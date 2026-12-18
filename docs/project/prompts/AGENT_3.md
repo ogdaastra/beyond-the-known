@@ -1,7 +1,7 @@
 # Session prompt: Agent 3 (Universe architect)
 
-Copy everything inside the box into a new session of the account assigned to Agent 3, with
-the `beyond-the-known` repository attached. For later sessions, paste the continuation prompt
+Copy everything inside the box into a new Claude Code cloud session of the account assigned to
+Agent 3, on that account's `beyond-the-known` environment (docs/project/LAUNCH.md). For later sessions, paste the continuation prompt
 from `docs/project/handoffs/AGENT_3.md` instead.
 
 ```text

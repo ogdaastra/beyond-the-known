@@ -8,7 +8,8 @@ the build pipeline and deployment, and the composition root where everything is 
 ## You own
 
 `src/ui/`, `src/audio/`, `src/persistence/`, `src/core/content/`, `src/main.ts`, `index.html`,
-`public/`, `tests/`, `tools/validators/`, `content/_mock/`, `playwright.config.ts`,
+`public/`, `tests/`, `tools/validators/`, `tools/cloud/` (the agents' environment setup script),
+`content/_mock/`, `playwright.config.ts`,
 `vitest.config.ts`. You draft changes to `.github/` (coordinator approves).
 
 ## Contracts you implement

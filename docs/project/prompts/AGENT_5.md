@@ -1,7 +1,7 @@
 # Session prompt: Agent 5 (Gameplay architect)
 
-Copy everything inside the box into a new session of the account assigned to Agent 5, with
-the `beyond-the-known` repository attached. For later sessions, paste the continuation prompt
+Copy everything inside the box into a new Claude Code cloud session of the account assigned to
+Agent 5, on that account's `beyond-the-known` environment (docs/project/LAUNCH.md). For later sessions, paste the continuation prompt
 from `docs/project/handoffs/AGENT_5.md` instead.
 
 ```text

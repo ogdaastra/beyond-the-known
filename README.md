@@ -24,17 +24,17 @@ set with `?content=mock` or `?content=main`.
 
 ## Technology
 
-| Area        | Choice                                                        |
-| ----------- | ------------------------------------------------------------- |
-| Language    | TypeScript (strict)                                           |
-| Rendering   | Three.js on WebGL 2 (WebGPU later, optional)                  |
-| Physics     | Rapier (`@dimforge/rapier3d-compat`)                          |
-| Build       | Vite                                                          |
-| Data        | JSON content validated with Zod schemas                       |
-| Saves       | IndexedDB, versioned sections, export/import                  |
-| Tests       | Vitest (unit), Playwright (browser)                           |
-| CI / deploy | GitHub Actions, Azure Static Web Apps (free plan)             |
-| Assets      | glTF binary (GLB), KTX2 textures, authored in Blender or code |
+| Area        | Choice                                                                 |
+| ----------- | ---------------------------------------------------------------------- |
+| Language    | TypeScript (strict)                                                    |
+| Rendering   | Three.js on WebGL 2 (WebGPU later, optional)                           |
+| Physics     | Rapier (`@dimforge/rapier3d-compat`)                                   |
+| Build       | Vite                                                                   |
+| Data        | JSON content validated with Zod schemas                                |
+| Saves       | IndexedDB, versioned sections, export/import                           |
+| Tests       | Vitest (unit), Playwright (browser)                                    |
+| CI / deploy | GitHub Actions, Azure Static Web Apps (free plan)                      |
+| Assets      | glTF binary (GLB), KTX2 textures, authored in code or headless Blender |
 
 ## Repository map
 

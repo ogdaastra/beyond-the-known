@@ -7,14 +7,14 @@ Every path has exactly one owner. The machine-readable version is
 
 ## Agents
 
-| Agent | Role                                | Owns                                                                                                                                                                                                  |
-| ----- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A1    | Engine architect                    | `src/core/` (except `src/core/content/`), `src/rendering/` (except `materials/`), `src/physics/`, `tests/perf/`, `docs/technical/PERFORMANCE.md`                                                      |
-| A2    | World architect                     | `src/world/`, `content/regions/`, `tools/world-editor/`, `docs/design/world/`, `public/streamed/`                                                                                                     |
-| A3    | Universe architect                  | `docs/lore/`, `content/discoveries/`, `content/patterns/`, `content/insights/`, `content/puzzles/`, `content/creatures/`, `content/structures/`, `tools/mystery-editor/`                              |
-| A4    | Art and atmosphere director         | `assets/`, `src/rendering/materials/`, `tools/asset-pipeline/`, `docs/design/ART_DIRECTION.md`                                                                                                        |
-| A5    | Gameplay architect                  | `src/player/`, `src/gameplay/`, `src/discovery/`                                                                                                                                                      |
-| A6    | Experience and integration engineer | `src/ui/`, `src/audio/`, `src/persistence/`, `src/core/content/`, `src/main.ts`, `index.html`, `public/`, `tests/`, `tools/validators/`, `content/_mock/`, `playwright.config.ts`, `vitest.config.ts` |
+| Agent | Role                                | Owns                                                                                                                                                                                                                  |
+| ----- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A1    | Engine architect                    | `src/core/` (except `src/core/content/`), `src/rendering/` (except `materials/`), `src/physics/`, `tests/perf/`, `docs/technical/PERFORMANCE.md`                                                                      |
+| A2    | World architect                     | `src/world/`, `content/regions/`, `tools/world-editor/`, `docs/design/world/`, `public/streamed/`                                                                                                                     |
+| A3    | Universe architect                  | `docs/lore/`, `content/discoveries/`, `content/patterns/`, `content/insights/`, `content/puzzles/`, `content/creatures/`, `content/structures/`, `tools/mystery-editor/`                                              |
+| A4    | Art and atmosphere director         | `assets/`, `src/rendering/materials/`, `tools/asset-pipeline/`, `tools/blender/`, `docs/design/ART_DIRECTION.md`                                                                                                      |
+| A5    | Gameplay architect                  | `src/player/`, `src/gameplay/`, `src/discovery/`                                                                                                                                                                      |
+| A6    | Experience and integration engineer | `src/ui/`, `src/audio/`, `src/persistence/`, `src/core/content/`, `src/main.ts`, `index.html`, `public/`, `tests/`, `tools/validators/`, `tools/cloud/`, `content/_mock/`, `playwright.config.ts`, `vitest.config.ts` |
 
 Notes:
 
