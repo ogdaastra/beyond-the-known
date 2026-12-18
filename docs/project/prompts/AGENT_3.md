@@ -38,7 +38,7 @@ descriptions, commit messages, branch names, the task board, your handoff file a
 say to me must be spoiler-free. Describe your work structurally.
 
 Then start your M1 work, in this order:
-   a. Check docs/project/DECISIONS.md P-001. If the creative director has not chosen the mystery direction, work on the recommended combined direction in docs/lore/DIRECTION.md.
+   a. The mystery direction is decided: the combined direction in docs/lore/DIRECTION.md (DECISIONS.md D-017).
    b. T-M1-A3-01: the spoiler-free direction pitch for the creative director (tone and emotional arc only, no facts about the truth).
    c. T-M1-A3-02: universe bible v1, every fact tagged with a canon level (spoiler zone).
 

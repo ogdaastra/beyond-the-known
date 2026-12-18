@@ -5,8 +5,8 @@ reading the details. Agent 3 develops the details in the spoiler files.
 
 ## Status
 
-**Pending creative director confirmation** (DECISIONS.md, P-001). Until confirmed, Agent 3
-works on the recommended direction below and keeps the details flexible.
+**Confirmed by the creative director** (DECISIONS.md, D-017): the combined direction below.
+Agent 3 develops it in the spoiler files.
 
 ## The four candidate directions (from the master plan)
 
@@ -17,7 +17,7 @@ works on the recommended direction below and keeps the details flexible.
 | C      | The broken universe       | Discoveries reveal the laws of reality are not what the player believes.                                        |
 | D      | Something beneath         | The planet contains something of such scale and significance that understanding it changes everything.          |
 
-## Recommended direction
+## Chosen direction
 
 **One coherent mystery combining elements of all four**, rather than four storylines: an
 impossible planet (A) whose builders vanished (B) for reasons tied to the nature of reality (C),

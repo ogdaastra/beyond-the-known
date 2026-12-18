@@ -7,11 +7,7 @@ Format: `D-<nnn>` accepted, `P-<nnn>` pending the creative director.
 
 ## Pending the creative director
 
-| ID    | Question                                               | Recommendation                                                                                               | Blocks                                                  |
-| ----- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| P-001 | Direction of the central mystery (A/B/C/D or combined) | Combine all four into one coherent mystery (docs/lore/DIRECTION.md)                                          | Agent 3's bible (works on the recommendation meanwhile) |
-| P-002 | Target hardware definition                             | Baseline integrated GPU at 1080p low/30 FPS; target mid-range discrete at 1080p high/60 FPS (PERFORMANCE.md) | Perf acceptance in M1+                                  |
-| P-003 | Combat                                                 | None. Danger is environmental                                                                                | Nothing yet                                             |
+None. P-001 to P-004 are resolved (D-014, D-017 to D-019).
 
 ## Accepted
 
@@ -33,3 +29,6 @@ Format: `D-<nnn>` accepted, `P-<nnn>` pending the creative director.
 | D-014 | 2026-12-18 | Azure Static Web App `zealous-ground-02a972e10` (free plan) serves `main`; `deploy.yml` is the only deploy workflow and runs after CI passes. No pull request preview deployments                                                                                   | One build path, red builds never ship, and the free plan allows only 3 preview environments |
 | D-015 | 2026-12-18 | All six agents work in Claude Code cloud sessions. Blender runs headless there as the PyPI `bpy` module (pinned in `tools/blender/install.sh`) with Mesa software rendering; the creative director's computer is used only when nothing in the cloud can do the job | No local setup for the creative director; every asset stays scriptable and reproducible     |
 | D-016 | 2026-12-18 | Cloud sessions have no GPU: automated and per-PR measurements cover CPU time, draw calls, triangles, memory and downloads; real GPU frame time comes from the creative director's play-tests on the live site                                                       | Software-rendered frame rates do not predict real hardware                                  |
+| D-017 | 2026-12-18 | Central mystery: one coherent mystery combining all four candidate directions, each strand one face of a single truth (resolves P-001; docs/lore/DIRECTION.md)                                                                                                      | Evidence from any region can recontextualise every other region                             |
+| D-018 | 2026-12-18 | Target hardware: baseline integrated GPU at 1080p, low preset, stable 30 FPS; target mid-range discrete GPU at 1080p, high preset, stable 60 FPS (resolves P-002; PERFORMANCE.md)                                                                                   | Fixed bar for performance acceptance from M1                                                |
+| D-019 | 2026-12-18 | No combat. Danger is environmental: depth, darkness, falls, the unknown (resolves P-003)                                                                                                                                                                            | Keeps the game about understanding, not fighting                                            |
