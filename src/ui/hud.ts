@@ -1,0 +1,105 @@
+import {
+  SYSTEM_ORDER,
+  type GameServices,
+  type GameSystem,
+  type NotificationKind,
+} from '../contracts';
+import type { PerfMonitor } from '../core';
+import './hud.css';
+
+export interface HudOptions {
+  readonly root: HTMLElement;
+  readonly perf: PerfMonitor;
+  readonly version: string;
+  readonly showDebug: boolean;
+}
+
+const NOTIFICATION_MS = 4000;
+const DEBUG_REFRESH_SECONDS = 0.25;
+
+/**
+ * Minimal DOM HUD: a debug readout (toggle with F3) and an accessible notification stack.
+ * M0 scaffold; Agent 6 owns the interface framework, journal and menus.
+ */
+export function createHudSystem(options: HudOptions): GameSystem {
+  const hud = document.createElement('div');
+  hud.className = 'hud';
+
+  const debug = document.createElement('div');
+  debug.className = 'hud-debug';
+  debug.hidden = !options.showDebug;
+
+  const notifications = document.createElement('div');
+  notifications.className = 'hud-notifications';
+  notifications.setAttribute('role', 'status');
+  notifications.setAttribute('aria-live', 'polite');
+
+  hud.append(debug, notifications);
+
+  let services: GameServices | null = null;
+  let sinceRefresh = DEBUG_REFRESH_SECONDS;
+
+  const notify = (kind: NotificationKind, text: string): void => {
+    const item = document.createElement('div');
+    item.className = 'hud-notification';
+    item.dataset['kind'] = kind;
+    item.textContent = text;
+    notifications.append(item);
+    window.setTimeout(() => {
+      item.remove();
+    }, NOTIFICATION_MS);
+  };
+
+  const onKey = (event: KeyboardEvent): void => {
+    if (event.code === 'F3') {
+      event.preventDefault();
+      debug.hidden = !debug.hidden;
+    }
+  };
+
+  return {
+    id: 'hud',
+    order: SYSTEM_ORDER.ui,
+    init(s) {
+      services = s;
+      options.root.append(hud);
+      window.addEventListener('keydown', onKey);
+      s.bus.on('ui:notification', (e) => {
+        notify(e.kind, e.text);
+      });
+      s.bus.on('discovery:recorded', (e) => {
+        notify(
+          'discovery',
+          `New journal entry: ${s.content.discovery(e.discovery)?.title ?? e.discovery}`,
+        );
+      });
+      s.bus.on('insight:earned', (e) => {
+        notify('insight', `Insight: ${s.content.insight(e.insight)?.title ?? e.insight}`);
+      });
+    },
+    update(dt) {
+      if (debug.hidden || !services) return;
+      sinceRefresh += dt;
+      if (sinceRefresh < DEBUG_REFRESH_SECONDS) return;
+      sinceRefresh = 0;
+      const perf = options.perf.snapshot();
+      const render = services.render.stats();
+      const systems = Object.entries(perf.systemsMs)
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 6)
+        .map(([id, ms]) => `  ${id.padEnd(20)} ${ms.toFixed(2)} ms`)
+        .join('\n');
+      debug.textContent = [
+        `Beyond the Known ${options.version}`,
+        `fps ${perf.fps.toFixed(0)}  frame ${perf.frameMsAvg.toFixed(1)} ms  p95 ${perf.frameMsP95.toFixed(1)} ms`,
+        `cpu ${perf.cpuMsAvg.toFixed(2)} ms  draws ${render.drawCalls}  tris ${render.triangles}`,
+        `quality ${services.render.quality.preset}`,
+        systems,
+      ].join('\n');
+    },
+    dispose() {
+      window.removeEventListener('keydown', onKey);
+      hud.remove();
+    },
+  };
+}

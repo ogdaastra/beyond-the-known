@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Beyond the Known</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0b0f17;
+      }
+      #game-canvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+      }
+      #boot-error {
+        position: fixed;
+        inset: auto 0 40% 0;
+        margin: 0 auto;
+        max-width: 560px;
+        padding: 16px 20px;
+        color: #e8eefc;
+        background: #1a2133;
+        border-radius: 6px;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label="Beyond the Known game view"></canvas>
+    <div id="ui-root"></div>
+    <p id="boot-error" role="alert" hidden></p>
+    <noscript>Beyond the Known needs JavaScript and WebGL 2.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

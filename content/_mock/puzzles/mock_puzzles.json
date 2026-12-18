@@ -1,0 +1,10 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "mock_door_a",
+    "region": "mock_test_range",
+    "mechanism": "Placeholder: pressing the door's panel in a three-beat rhythm opens it. Works from the first minute for any player who tries it.",
+    "explainedBy": ["mock_insight_shared_rhythm"],
+    "spoilerTier": 0
+  }
+]

@@ -1,0 +1,42 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "mock_signal_a",
+    "region": "mock_test_range",
+    "type": "signal",
+    "title": "Test Signal A",
+    "observation": "Placeholder: a faint three-beat pulse is audible near the first test pillar.",
+    "trigger": "listen",
+    "location": { "position": [0, 2, 0], "radius": 6 },
+    "relatedDiscoveries": ["mock_symbol_a"],
+    "reveals": ["mock_pattern_pulse"],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "mock_symbol_a",
+    "region": "mock_test_range",
+    "type": "symbol",
+    "title": "Test Symbol A",
+    "observation": "Placeholder: three grooves are cut into the base of the second test pillar.",
+    "trigger": "scan",
+    "location": { "position": [10, 1, -10], "radius": 3 },
+    "relatedDiscoveries": ["mock_signal_a"],
+    "reveals": ["mock_pattern_pulse"],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "mock_signal_b",
+    "region": "mock_test_pool",
+    "type": "signal",
+    "title": "Test Signal B",
+    "observation": "Placeholder: the same three-beat pulse, louder, from beneath the test pool.",
+    "trigger": "listen",
+    "location": { "position": [300, -4, 0], "radius": 8 },
+    "relatedDiscoveries": ["mock_signal_a"],
+    "reveals": ["mock_pattern_pulse"],
+    "prerequisites": ["mock_signal_a"],
+    "spoilerTier": 0
+  }
+]

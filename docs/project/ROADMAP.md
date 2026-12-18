@@ -1,0 +1,104 @@
+# Roadmap
+
+Illustrative schedule with overlapping workstreams. Dates depend on integration, agent
+availability and playtesting. A milestone is complete when its acceptance criteria are met,
+not when the calendar says so.
+
+| Milestone | Name                    | Indicative timing | Status                                |
+| --------- | ----------------------- | ----------------- | ------------------------------------- |
+| M0        | Project foundation      | Days 1–2          | **Complete** (repository initialised) |
+| M1        | Technical foundations   | Weeks 1–2         | **Current**                           |
+| M2        | Core exploration        | Weeks 2–4         | Planned                               |
+| M3        | First mystery chain     | Weeks 3–5         | Planned                               |
+| M4        | Vertical slice          | Weeks 5–8         | Planned                               |
+| M5        | World expansion         | Weeks 9–16        | Planned                               |
+| M6        | Content and atmosphere  | Weeks 13–20       | Planned                               |
+| M7        | Alpha and blind testing | Weeks 21–24       | Planned                               |
+| M8        | Polish and release      | Weeks 25–32+      | Planned                               |
+
+---
+
+## M0: Project foundation
+
+Repository, shared instructions, architecture, contracts, content schemas, ownership, testing
+infrastructure, CI and Azure deployment configuration.
+
+**Acceptance:** all six accounts can clone the repository, run the same development build and
+work independently without needing another account to finish first.
+
+Delivered: contracts for every service and event, a running build with stubs for every service,
+content schemas with a mystery-graph validator, boundary/ownership/asset/size checks, CI and
+deploy workflows, all project documents and six role briefs with session prompts.
+
+## M1: Technical foundations (current)
+
+| Agent | Goal                                                                                                                                                                    |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A1    | Rapier physics service, renderer baseline (sky v0, fog, tone mapping), quality presets, asset loader (GLB, KTX2, meshopt), technical test environment, perf runs        |
+| A2    | Chunk grid and streaming around a focus point, terrain chunk meshing in a worker with LOD, real `WorldService`, region loading, world editor v0                         |
+| A3    | Approved creative direction, canon rules in practice, universe bible v1, timeline, mystery architecture and the first chain outlined (no JSON yet)                      |
+| A4    | Art direction v1, asset pipeline (GLB + meshopt + KTX2, reproducible generation), first modular kit (placeholder quality is fine), material library v0                  |
+| A5    | Keyboard/mouse `InputService` with rebinding, first-person controller (walk, run, crouch, jump), interaction framework with focus raycast, scanner v0                   |
+| A6    | IndexedDB persistence with export/import, UI framework (HUD, pause menu, settings shell with accessibility options), Web Audio engine v0, CI hardening, deploy to Azure |
+
+**Acceptance:** a player can walk around a test world, interact with objects and save their
+position, without significant performance problems.
+
+## M2: Core exploration
+
+Exploration tools, environmental interactions, swimming and diving (pressure, light, sound),
+scanner and signal receiver, basic alien wildlife, initial atmospheric effects (weather, water,
+sky), first real terrain of Arrival Basin.
+
+**Acceptance:** exploring the world feels enjoyable even without the narrative.
+
+## M3: First mystery chain
+
+Discovery engine complete, journal with player-made connections and insight annotations,
+evidence graph tooling (mystery editor), first interconnected chain of 15–25 meaningful
+discoveries across three locations.
+
+**Acceptance:** a blind playtester can independently connect several clues and experience a
+genuine revelation without the game explicitly explaining the answer.
+
+## M4: Vertical slice (the most important milestone)
+
+- **Arrival Basin:** fully realised starting environment with landmarks, vegetation and sound.
+- **Submerged Ruins:** a second environment with interconnected clues, diving and hidden
+  discoveries.
+- **The first revelation:** a carefully constructed moment that changes the player's
+  understanding of the starting region.
+
+**Acceptance:** 30–60 minutes of polished gameplay that represents the full experience, inside
+the performance budgets. **Gate:** if it is not compelling, we revise the game before building
+more regions.
+
+## M5: World expansion
+
+Silent City, Drowned Expanse, the Fracture and the Hollow. Physical and narrative connections
+between regions, additional traversal mechanics, multiple paths through the mystery.
+
+## M6: Content and atmosphere
+
+Discovery network towards 150–250 entries (quality over quota), distinctive species, refined
+sound design, unique architecture per region, optional mysteries for especially curious players.
+
+## M7: Alpha and blind testing
+
+Players who have never seen the design documents. Measure curiosity, confusion, theory forming,
+revelations and voluntary continued exploration, not just playtime.
+
+## M8: Polish and release
+
+Loading, memory and frame-rate optimisation; progression-blocker fixes; accessibility; save
+compatibility validation; public browser release.
+
+## Main risks
+
+| Risk                                | Mitigation                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------------ |
+| Browser rendering performance       | Budgets from day one, perf runs, quality presets, early target-hardware checks |
+| Asset production without paid tools | Reproducible generated assets, CC0 sources, strong art direction over detail   |
+| Integration between six agents      | Contracts, boundary checks, stubs, small PRs, daily integration on `main`      |
+| Quality of the central mystery      | Graph validation, early blind tests of the first chain (M3), the M4 gate       |
+| Scope creep                         | Pillars, out-of-scope list in GAME_DESIGN.md, the M4 gate                      |

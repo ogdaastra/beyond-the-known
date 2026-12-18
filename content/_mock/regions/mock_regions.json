@@ -1,0 +1,21 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "mock_test_range",
+    "name": "Test Range",
+    "biome": "mock_flat",
+    "bounds": { "min": [-200, -50, -200], "max": [200, 200, 200] },
+    "adjacent": ["mock_test_pool"],
+    "spawn": [0, 1.7, 12],
+    "notes": "Placeholder region for engine and gameplay development. Not canon."
+  },
+  {
+    "schemaVersion": 1,
+    "id": "mock_test_pool",
+    "name": "Test Pool",
+    "biome": "mock_water",
+    "bounds": { "min": [200, -50, -200], "max": [400, 200, 200] },
+    "adjacent": ["mock_test_range"],
+    "notes": "Placeholder water region. Not canon."
+  }
+]

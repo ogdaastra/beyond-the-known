@@ -1,0 +1,20 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "mock_insight_shared_rhythm",
+    "title": "Test Insight: Shared Rhythm",
+    "statement": "Placeholder: the pulse and the grooves share the same three-part rhythm.",
+    "supportedBy": ["mock_signal_a", "mock_symbol_a"],
+    "earnedBy": [
+      { "kind": "connection", "discoveries": ["mock_signal_a", "mock_symbol_a"] },
+      { "kind": "solution", "puzzle": "mock_door_a" }
+    ],
+    "recontextualizes": [
+      {
+        "discovery": "mock_signal_a",
+        "annotation": "Placeholder: the pulse may be a key, not a message."
+      }
+    ],
+    "spoilerTier": 0
+  }
+]

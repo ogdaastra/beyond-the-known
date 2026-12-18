@@ -1,0 +1,15 @@
+# Normalise line endings: the creative director works on Windows, agents on Linux.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ktx2 binary
+*.glb binary
+*.bin binary
+*.ogg binary
+*.mp3 binary
+*.m4a binary
+*.wav binary
+*.wasm binary
+*.blend binary
