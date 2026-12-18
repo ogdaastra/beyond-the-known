@@ -113,7 +113,7 @@ Current milestone: **M1: Technical foundations** (see [ROADMAP.md](ROADMAP.md)).
 | T-M1-A6-02 | UI framework: layer manager, pause menu, settings shell (sensitivity, invert, FOV, motion reduction, volume, key rebinding UI via `InputService`) | ready  |
 | T-M1-A6-03 | Web Audio engine v0: unlock on first gesture, cue registry, positional sounds, ambience bus                                                       | ready  |
 | T-M1-A6-04 | Journal skeleton: list recorded discoveries by region, show earned insights (uses mock content)                                                   | ready  |
-| T-M1-A6-05 | CI hardening and Azure deployment with the creative director (see LAUNCH.md)                                                                      | ready  |
+| T-M1-A6-05 | CI hardening (Azure deployment is live from `main`; verify each deploy and keep `deploy.yml` the only deploy workflow, see LAUNCH.md)             | ready  |
 | T-M1-A6-06 | Integration duty: wire each agent's real service into `main.ts` as it lands; keep e2e green                                                       | ready  |
 
 **Requests:**

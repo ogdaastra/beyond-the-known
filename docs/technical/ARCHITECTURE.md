@@ -136,7 +136,8 @@ Browser tests use `window.__BTK_STATUS__` (always present) and `window.__BTK__` 
 ## Deployment
 
 - CI (`.github/workflows/ci.yml`) runs on every pull request and push to `main`.
-- Deploy (`.github/workflows/deploy.yml`) builds `main` and uploads `dist/` to Azure Static Web
-  Apps. It is skipped until the `AZURE_STATIC_WEB_APPS_API_TOKEN` secret exists.
+- Deploy (`.github/workflows/deploy.yml`) builds `main` after CI passes and uploads `dist/` to
+  Azure Static Web Apps (https://zealous-ground-02a972e10.6.azurestaticapps.net). It is the only
+  deploy workflow; see docs/project/LAUNCH.md for the token secret.
 - `public/staticwebapp.config.json` sets MIME types (`.wasm`, `.glb`, `.ktx2`), caching and
   security headers.
