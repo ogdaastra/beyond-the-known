@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import { discoveryId, insightId, puzzleId, type GameEventMap } from '../contracts';
+import { SimulationClock, TypedEventBus, createContentService, parseContent } from '../core';
+import mockDiscoveries from '../../content/_mock/discoveries/mock_discoveries.json';
+import mockInsights from '../../content/_mock/insights/mock_insights.json';
+import mockPatterns from '../../content/_mock/patterns/mock_patterns.json';
+import mockPuzzles from '../../content/_mock/puzzles/mock_puzzles.json';
+import mockRegions from '../../content/_mock/regions/mock_regions.json';
+import { DiscoveryEngine } from './discovery-engine';
+
+function setup() {
+  const { bundle, issues } = parseContent(
+    [
+      { path: 'content/_mock/regions/r.json', data: mockRegions },
+      { path: 'content/_mock/discoveries/d.json', data: mockDiscoveries },
+      { path: 'content/_mock/patterns/p.json', data: mockPatterns },
+      { path: 'content/_mock/insights/i.json', data: mockInsights },
+      { path: 'content/_mock/puzzles/z.json', data: mockPuzzles },
+    ],
+    'mock',
+  );
+  expect(issues).toEqual([]);
+  const bus = new TypedEventBus<GameEventMap>();
+  const events: string[] = [];
+  bus.on('discovery:recorded', (e) => events.push(`recorded:${e.discovery}`));
+  bus.on('insight:earned', (e) => events.push(`insight:${e.insight}:${e.via}`));
+  const engine = new DiscoveryEngine({
+    content: createContentService(bundle),
+    bus,
+    clock: new SimulationClock(),
+  });
+  return { engine, events };
+}
+
+const signalA = discoveryId('mock_signal_a');
+const symbolA = discoveryId('mock_symbol_a');
+const signalB = discoveryId('mock_signal_b');
+const rhythm = insightId('mock_insight_shared_rhythm');
+
+describe('DiscoveryEngine', () => {
+  it('records evidence once and emits an event', () => {
+    const { engine, events } = setup();
+    expect(engine.record(signalA)).toBe(true);
+    expect(engine.record(signalA)).toBe(false);
+    expect(events).toEqual(['recorded:mock_signal_a']);
+  });
+
+  it('respects prerequisites', () => {
+    const { engine } = setup();
+    expect(engine.record(signalB)).toBe(false);
+    engine.record(signalA);
+    expect(engine.record(signalB)).toBe(true);
+  });
+
+  it('does not grant insights for merely collecting evidence', () => {
+    const { engine } = setup();
+    engine.record(signalA);
+    engine.record(symbolA);
+    expect(engine.hasInsight(rhythm)).toBe(false);
+  });
+
+  it('grants an insight when the player makes the right connection', () => {
+    const { engine, events } = setup();
+    engine.record(signalA);
+    engine.record(symbolA);
+    expect(engine.proposeConnection([signalA])).toBeNull();
+    expect(engine.proposeConnection([symbolA, signalA])).toBe(rhythm);
+    expect(events).toContain('insight:mock_insight_shared_rhythm:connection');
+  });
+
+  it('refuses connections involving unrecorded evidence', () => {
+    const { engine } = setup();
+    engine.record(signalA);
+    expect(engine.proposeConnection([signalA, symbolA])).toBeNull();
+  });
+
+  it('grants an insight to a player who solves the puzzle with no evidence at all', () => {
+    const { engine } = setup();
+    expect(engine.notifyPuzzleSolved(puzzleId('mock_door_a'))).toEqual([rhythm]);
+    expect(engine.earnedInsights()[0]?.via).toBe('solution');
+  });
+
+  it('round-trips through its save section without emitting events', () => {
+    const { engine } = setup();
+    engine.record(signalA);
+    engine.notifyPuzzleSolved(puzzleId('mock_door_a'));
+    const saved = engine.saveProvider().capture();
+
+    const fresh = setup();
+    const provider = fresh.engine.saveProvider();
+    provider.restore(provider.parse(JSON.parse(JSON.stringify(saved))));
+    expect(fresh.engine.isRecorded(signalA)).toBe(true);
+    expect(fresh.engine.hasInsight(rhythm)).toBe(true);
+    expect(fresh.events).toEqual([]);
+  });
+});

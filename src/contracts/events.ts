@@ -1,0 +1,92 @@
+/**
+ * The typed event map: the only way systems tell each other that something HAPPENED.
+ *
+ * Rules (see docs/technical/INTERFACES.md):
+ *  - Event names are `<domain>:<past-tense-fact>`; payloads are readonly, serialisable plain data.
+ *  - Events report facts. To ask another system to DO something, call its service interface.
+ *  - Adding an event is a minor Interface Change; changing or removing one is a major one.
+ */
+import type { InsightTriggerKind } from './content';
+import type {
+  AudioCueId,
+  DiscoveryId,
+  EntityId,
+  InsightId,
+  PuzzleId,
+  RegionId,
+  SaveSlotId,
+} from './ids';
+import type { Vec3 } from './math';
+import type { InteractionVerb, Medium, MovementMode } from './player';
+import type { QualityPreset } from './quality';
+
+export type ChunkLod = 'full' | 'low';
+export type SaveReason = 'manual' | 'auto' | 'checkpoint';
+export type PuzzleState = 'dormant' | 'active' | 'solved';
+export type NotificationKind = 'discovery' | 'insight' | 'system';
+
+export interface GameEventMap {
+  // Engine (Agent 1)
+  'engine:ready': { readonly startedAt: number };
+  'engine:paused': { readonly paused: boolean };
+  'engine:quality-changed': { readonly preset: QualityPreset };
+
+  // World (Agent 2)
+  'world:region-entered': { readonly region: RegionId; readonly previous: RegionId | null };
+  'world:chunk-loaded': { readonly chunk: string; readonly lod: ChunkLod };
+  'world:chunk-unloaded': { readonly chunk: string };
+
+  // Player and interaction (Agent 5)
+  'player:spawned': { readonly position: Vec3 };
+  'player:movement-mode-changed': { readonly mode: MovementMode; readonly previous: MovementMode };
+  'player:medium-changed': { readonly medium: Medium; readonly depth: number };
+  'interaction:focus-changed': {
+    readonly target: EntityId | null;
+    readonly verb: InteractionVerb | null;
+  };
+  'interaction:performed': { readonly target: EntityId; readonly verb: InteractionVerb };
+  'scanner:scan-completed': {
+    readonly target: EntityId;
+    readonly discovery: DiscoveryId | null;
+  };
+  'puzzle:state-changed': { readonly puzzle: PuzzleId; readonly state: PuzzleState };
+
+  // Discovery (Agent 5 engine, Agent 3 content)
+  'discovery:recorded': {
+    readonly discovery: DiscoveryId;
+    readonly region: RegionId;
+    readonly playtimeSeconds: number;
+  };
+  'insight:earned': {
+    readonly insight: InsightId;
+    readonly via: InsightTriggerKind;
+    readonly playtimeSeconds: number;
+  };
+
+  // Interface (Agent 6)
+  'journal:opened': Record<string, never>;
+  'journal:closed': Record<string, never>;
+  'ui:notification': { readonly kind: NotificationKind; readonly text: string };
+
+  // Persistence (Agent 6)
+  'save:requested': { readonly reason: SaveReason };
+  'save:completed': { readonly slot: SaveSlotId; readonly reason: SaveReason };
+  'save:failed': { readonly slot: SaveSlotId; readonly error: string };
+  'save:loaded': { readonly slot: SaveSlotId };
+
+  // Audio requests are fire-and-forget facts ("this cue should be heard"), owned by Agent 6.
+  'audio:cue': { readonly cue: AudioCueId; readonly position: Vec3 | null };
+
+  // Developer tools
+  'debug:teleport-requested': { readonly position: Vec3 };
+}
+
+export type GameEventType = keyof GameEventMap;
+export type GameEventHandler<K extends GameEventType> = (payload: GameEventMap[K]) => void;
+export type Unsubscribe = () => void;
+
+export interface EventBus<M extends object = GameEventMap> {
+  on<K extends keyof M>(type: K, handler: (payload: M[K]) => void): Unsubscribe;
+  once<K extends keyof M>(type: K, handler: (payload: M[K]) => void): Unsubscribe;
+  emit<K extends keyof M>(type: K, payload: M[K]): void;
+}

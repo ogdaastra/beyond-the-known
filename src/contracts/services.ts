@@ -1,0 +1,303 @@
+/**
+ * Service interfaces: how one system asks another to DO something.
+ *
+ * Each interface has exactly one owning agent who implements it. Everyone else codes against
+ * the interface, never the implementation, so work proceeds in parallel against stubs.
+ * Implementations are wired together only in the composition root (src/main.ts).
+ */
+import type { Object3D, PerspectiveCamera, Scene } from 'three';
+import type {
+  ContentBundle,
+  CreatureDefinition,
+  DiscoveryDefinition,
+  InsightDefinition,
+  InsightTriggerKind,
+  PatternDefinition,
+  PuzzleDefinition,
+  RegionDefinition,
+  StructureDefinition,
+} from './content';
+import type { EventBus, SaveReason } from './events';
+import type {
+  AudioCueId,
+  CreatureId,
+  DiscoveryId,
+  InsightId,
+  PatternId,
+  PuzzleId,
+  RegionId,
+  SaveSlotId,
+  StructureId,
+} from './ids';
+import type { Vec2, Vec3 } from './math';
+import type { QualityPreset, QualitySettings } from './quality';
+import type { SaveEnvelope, SaveSectionProvider, SaveSlotSummary } from './save';
+
+// ---------------------------------------------------------------------------------------------
+// Clock (Agent 1)
+
+export interface GameClock {
+  /** Simulation time in seconds (excludes paused time). */
+  readonly elapsed: number;
+  /** Number of rendered frames. */
+  readonly frame: number;
+  readonly paused: boolean;
+  setPaused(paused: boolean): void;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Rendering (Agent 1)
+
+export type RenderLayer = 'world' | 'effects' | 'debug';
+
+export interface RenderStats {
+  readonly drawCalls: number;
+  readonly triangles: number;
+  readonly geometries: number;
+  readonly textures: number;
+}
+
+export interface RenderService {
+  readonly scene: Scene;
+  readonly camera: PerspectiveCamera;
+  readonly quality: QualitySettings;
+  add(object: Object3D, layer?: RenderLayer): void;
+  remove(object: Object3D): void;
+  setQuality(preset: QualityPreset): void;
+  stats(): RenderStats;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Physics (Agent 1)
+
+export type CollisionGroup = 'terrain' | 'static' | 'dynamic' | 'player' | 'creature' | 'trigger';
+
+export interface RaycastHit {
+  readonly point: Vec3;
+  readonly normal: Vec3;
+  readonly distance: number;
+  readonly group: CollisionGroup;
+  /** Optional link back to a gameplay entity. */
+  readonly userData: string | null;
+}
+
+export interface CharacterDesc {
+  /** FEET position (bottom of the capsule). The player controller adds eye height. */
+  readonly position: Vec3;
+  readonly radius: number;
+  readonly height: number;
+  /** Highest step the character climbs automatically, in metres. */
+  readonly stepHeight: number;
+  /** Steepest walkable slope, in radians. */
+  readonly maxSlope: number;
+}
+
+export interface CharacterMoveResult {
+  readonly position: Vec3;
+  readonly grounded: boolean;
+  /** Movement actually applied after collisions. */
+  readonly applied: Vec3;
+}
+
+export interface CharacterBody {
+  /** Feet position. */
+  readonly position: Vec3;
+  readonly grounded: boolean;
+  /** Attempt to move by `delta` this fixed step; collisions are resolved by physics. */
+  move(delta: Vec3): CharacterMoveResult;
+  teleport(position: Vec3): void;
+  dispose(): void;
+}
+
+export type ColliderShape =
+  | { readonly kind: 'box'; readonly halfExtents: Vec3 }
+  | { readonly kind: 'sphere'; readonly radius: number }
+  | { readonly kind: 'capsule'; readonly radius: number; readonly halfHeight: number }
+  | {
+      readonly kind: 'heightfield';
+      readonly rows: number;
+      readonly cols: number;
+      readonly heights: Float32Array;
+      readonly scale: Vec3;
+    }
+  | { readonly kind: 'trimesh'; readonly vertices: Float32Array; readonly indices: Uint32Array };
+
+export interface ColliderDesc {
+  readonly shape: ColliderShape;
+  readonly position: Vec3;
+  readonly group: CollisionGroup;
+  readonly sensor?: boolean;
+  readonly userData?: string;
+}
+
+export interface ColliderHandle {
+  readonly id: number;
+}
+
+export interface PhysicsService {
+  createCharacter(desc: CharacterDesc): CharacterBody;
+  addCollider(desc: ColliderDesc): ColliderHandle;
+  removeCollider(handle: ColliderHandle): void;
+  raycast(
+    origin: Vec3,
+    direction: Vec3,
+    maxDistance: number,
+    groups?: readonly CollisionGroup[],
+  ): RaycastHit | null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// World (Agent 2)
+
+export interface WaterSample {
+  readonly submerged: boolean;
+  /** Metres below the surface (0 when not submerged). */
+  readonly depth: number;
+  readonly surfaceY: number | null;
+  /** Current velocity in m/s, if any. */
+  readonly current: Vec3 | null;
+}
+
+export interface WorldService {
+  /** Terrain height at (x, z), or null where no terrain is loaded. */
+  heightAt(x: number, z: number): number | null;
+  sampleWater(position: Vec3): WaterSample;
+  regionAt(position: Vec3): RegionId | null;
+  /** Streaming focus, normally the player position; called every frame. */
+  setFocus(position: Vec3): void;
+  spawnPoint(): Vec3;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Input (Agent 5)
+
+export type InputAction =
+  | 'move_forward'
+  | 'move_back'
+  | 'move_left'
+  | 'move_right'
+  | 'jump'
+  | 'sprint'
+  | 'crouch'
+  | 'swim_up'
+  | 'swim_down'
+  | 'interact'
+  | 'scan'
+  | 'use_equipment'
+  | 'journal'
+  | 'pause'
+  | 'debug_menu';
+
+export interface InputService {
+  isDown(action: InputAction): boolean;
+  /** True only on the frame the action was pressed. */
+  wasPressed(action: InputAction): boolean;
+  /** Mouse look delta accumulated since the last frame, in pixels. */
+  lookDelta(): Vec2;
+  readonly pointerLocked: boolean;
+  requestPointerLock(): void;
+  /** Keyboard `KeyboardEvent.code` values bound to each action (rebindable for accessibility). */
+  bindings(): Readonly<Record<InputAction, readonly string[]>>;
+  rebind(action: InputAction, codes: readonly string[]): void;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Audio (Agent 6)
+
+export interface PlayOptions {
+  readonly position?: Vec3;
+  readonly volume?: number;
+  readonly loop?: boolean;
+}
+
+export interface AudioHandle {
+  stop(fadeSeconds?: number): void;
+}
+
+export interface AudioService {
+  /** Browsers block audio until a user gesture; `resume` is called from the first input. */
+  readonly unlocked: boolean;
+  resume(): Promise<void>;
+  play(cue: AudioCueId, options?: PlayOptions): AudioHandle | null;
+  setListener(position: Vec3, forward: Vec3): void;
+  setAmbience(cue: AudioCueId | null): void;
+  setMasterVolume(volume: number): void;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Content database (Agent 6 maintains the loader; Agent 3 and 2 own the data)
+
+export interface ContentService {
+  readonly bundle: ContentBundle;
+  region(id: RegionId): RegionDefinition | undefined;
+  discovery(id: DiscoveryId): DiscoveryDefinition | undefined;
+  pattern(id: PatternId): PatternDefinition | undefined;
+  insight(id: InsightId): InsightDefinition | undefined;
+  puzzle(id: PuzzleId): PuzzleDefinition | undefined;
+  creature(id: CreatureId): CreatureDefinition | undefined;
+  structure(id: StructureId): StructureDefinition | undefined;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Discovery (Agent 5)
+
+export interface DiscoveryRecord {
+  readonly discovery: DiscoveryId;
+  readonly playtimeSeconds: number;
+}
+
+export interface InsightRecord {
+  readonly insight: InsightId;
+  readonly via: InsightTriggerKind;
+  readonly playtimeSeconds: number;
+}
+
+export interface DiscoveryService {
+  /** Record evidence. Returns false if already recorded or prerequisites are not yet met. */
+  record(id: DiscoveryId): boolean;
+  isRecorded(id: DiscoveryId): boolean;
+  recordedDiscoveries(): readonly DiscoveryRecord[];
+  /**
+   * The player links evidence in the journal. If the set matches an insight's `connection`
+   * trigger exactly, that insight is earned and returned; otherwise null (no hint is given).
+   */
+  proposeConnection(discoveries: readonly DiscoveryId[]): InsightId | null;
+  /** Called by gameplay when a puzzle is solved; earns any insight with a matching trigger. */
+  notifyPuzzleSolved(puzzle: PuzzleId): readonly InsightId[];
+  /**
+   * For the JOURNAL and presentation only. Never gate a door, mechanism or route on this:
+   * mechanisms respond to the correct action, regardless of what the game thinks the player knows.
+   */
+  hasInsight(id: InsightId): boolean;
+  earnedInsights(): readonly InsightRecord[];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Persistence (Agent 6)
+
+export interface PersistenceService {
+  register<T>(provider: SaveSectionProvider<T>): void;
+  save(slot: SaveSlotId, reason: SaveReason): Promise<void>;
+  /** Loads, migrates and restores every registered section. Returns false if the slot is empty. */
+  load(slot: SaveSlotId): Promise<boolean>;
+  list(): Promise<readonly SaveSlotSummary[]>;
+  remove(slot: SaveSlotId): Promise<void>;
+  /** Serialised envelope suitable for a downloadable file. */
+  exportSlot(slot: SaveSlotId): Promise<string>;
+  importSave(json: string): Promise<SaveEnvelope>;
+}
+
+// ---------------------------------------------------------------------------------------------
+
+export interface GameServices {
+  readonly bus: EventBus;
+  readonly clock: GameClock;
+  readonly content: ContentService;
+  readonly render: RenderService;
+  readonly physics: PhysicsService;
+  readonly world: WorldService;
+  readonly input: InputService;
+  readonly audio: AudioService;
+  readonly discovery: DiscoveryService;
+  readonly persistence: PersistenceService;
+}

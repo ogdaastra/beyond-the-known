@@ -1,0 +1,125 @@
+# Interfaces
+
+The contracts in `src/contracts/` are the boundary between all six workstreams. This document
+explains them and the rules for changing them. The code is authoritative; keep this in sync.
+
+## Change process
+
+| Change                                                        | Class  | Process                                        |
+| ------------------------------------------------------------- | ------ | ---------------------------------------------- |
+| New event, new optional field, new service method with a stub | Minor  | `[contract]` in PR title; update this file     |
+| Rename/remove anything; change a type or semantics; new kind  | Major  | Proposal first (`docs/project/proposals/`)     |
+| Content schema change                                         | Major* | Proposal; bump `schemaVersion` if not additive |
+| Save section format change                                    | Owner  | Bump the section `version`, add a migration    |
+
+\* Adding an optional field with a default is minor.
+
+Every contract change must keep all modules compiling, all stubs implementing the interface,
+and `npm run check` green in the same PR.
+
+## Stable IDs (`ids.ts`)
+
+- Format: lowercase `snake_case`, max 64 characters, regex `STABLE_ID_PATTERN`.
+- Globally unique across all content kinds (enforced by the validator).
+- Permanent once merged to `main`. Retire with `deprecated: true`; never delete or reuse.
+- Branded types (`RegionId`, `DiscoveryId`, …) prevent mixing kinds at compile time. Create
+  them with the constructors (`discoveryId('basin_signal_001')`), which validate the format.
+
+## Math (`math.ts`)
+
+`Vec3` is a readonly `[x, y, z]` tuple, `Quat` is `[x, y, z, w]`. Metres, +Y up. Contracts
+never expose Three.js objects except in `RenderService`, so simulation code stays testable.
+
+## Events (`events.ts`)
+
+Names are `domain:past-tense-fact`; payloads are readonly, serialisable plain data. Handlers
+run synchronously; a throwing handler is isolated and logged.
+
+| Event                                    | Emitted by | Meaning                                       |
+| ---------------------------------------- | ---------- | --------------------------------------------- |
+| `engine:ready`                           | main       | Boot finished, loop running                   |
+| `engine:paused`                          | A1/A6      | Pause state changed                           |
+| `engine:quality-changed`                 | A1         | Quality preset changed                        |
+| `world:region-entered`                   | A2         | Player crossed into a region                  |
+| `world:chunk-loaded/unloaded`            | A2         | Streaming changed                             |
+| `player:spawned`                         | A5         | Player controller took over the camera        |
+| `player:movement-mode-changed`           | A5         | Walking/running/swimming/…                    |
+| `player:medium-changed`                  | A5         | Camera entered or left water                  |
+| `interaction:focus-changed`              | A5         | Interactable under the crosshair changed      |
+| `interaction:performed`                  | A5         | Player used/touched/read something            |
+| `scanner:scan-completed`                 | A5         | A scan finished (with or without a discovery) |
+| `puzzle:state-changed`                   | A5         | A mechanism changed state                     |
+| `discovery:recorded`                     | A5         | New evidence in the journal                   |
+| `insight:earned`                         | A5         | Player demonstrated an understanding          |
+| `journal:opened/closed`                  | A6         | Journal visibility                            |
+| `ui:notification`                        | any        | Show a short message                          |
+| `save:requested/completed/failed/loaded` | A6         | Save lifecycle                                |
+| `audio:cue`                              | any        | A sound should be heard (position optional)   |
+| `debug:teleport-requested`               | tools      | Developer teleport                            |
+
+## Services (`services.ts`)
+
+See [ARCHITECTURE.md](ARCHITECTURE.md#services-and-events) for owners. Key semantics:
+
+- **PhysicsService**: `CharacterBody.position` is the **feet** position. `move(delta)` is
+  called once per fixed step with the desired displacement; physics resolves collisions and
+  returns what was applied and whether the body is grounded.
+- **WorldService**: `heightAt` returns `null` where nothing is loaded; callers must handle it.
+  `setFocus` is called every frame with the player position.
+- **InputService**: actions, not keys. Bindings use `KeyboardEvent.code` (layout-independent)
+  and are rebindable. `wasPressed` is true for exactly one frame.
+- **DiscoveryService**: `record` returns false for duplicates and unmet prerequisites.
+  `proposeConnection` earns an insight only for an exact match of a `connection` trigger, and
+  gives no hint otherwise. `hasInsight` is for presentation only; **never gate on it**.
+- **PersistenceService**: providers register once at boot; `load` restores all registered
+  sections atomically.
+- **AudioService**: `play` returns `null` while audio is locked by the browser.
+
+## Systems (`system.ts`)
+
+`GameSystem { id, order, init?, fixedUpdate?, update?, dispose? }`. Fixed step is 1/60 s. Use
+the `SYSTEM_ORDER` band for your module and keep per-frame work inside your budget.
+
+## Content schemas (`content.ts`)
+
+All definitions share `schemaVersion: 1`, `id`, optional `deprecated`. Objects are strict:
+unknown fields are errors.
+
+| Kind          | Key fields                                                                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `regions`     | `name`, `biome`, `bounds {min,max}`, `adjacent[]`, `spawn?`, `ambience?`, `notes?`                                                                           |
+| `discoveries` | `region`, `type`, `title`, `observation`, `trigger`, `location?`, `relatedDiscoveries[]`, `reveals[]` (patterns), `prerequisites[]`, `spoilerTier`           |
+| `patterns`    | `description` (internal), `spoilerTier`                                                                                                                      |
+| `insights`    | `title`, `statement`, `supportedBy[]`, `earnedBy[]` (`connection` / `solution` / `observation`), `recontextualizes[] {discovery, annotation}`, `spoilerTier` |
+| `puzzles`     | `region`, `mechanism` (internal), `explainedBy[]` (insights, author-facing), `spoilerTier`                                                                   |
+| `creatures`   | `name`, `regions[]`, `model?`, `scanDiscovery?`, `spoilerTier`                                                                                               |
+| `structures`  | `name`, `region`, `model?`, `position?`, `discoveries[]`, `spoilerTier`                                                                                      |
+
+### Graph validation (`tools/validators/content-graph.ts`)
+
+Errors (fail CI): duplicate IDs, missing references, invalid bounds, self-prerequisites,
+prerequisite cycles, unreachable discoveries, unreachable insights, duplicate connection members.
+Warnings: unused or lonely patterns (a pattern needs at least two discoveries), isolated
+discoveries, insights earned only by observation, references to deprecated content.
+
+## Save format (`save.ts`)
+
+```jsonc
+{
+  "format": "beyond-the-known-save",
+  "envelopeVersion": 1,
+  "gameVersion": "0.1.0+abc1234",
+  "slot": "slot_1",
+  "createdAt": "…",
+  "updatedAt": "…",
+  "playtimeSeconds": 1234.5,
+  "sections": {
+    "discovery": { "version": 1, "data": { "discoveries": [], "insights": [] } },
+  },
+}
+```
+
+- Section keys: `player`, `discovery`, `world`, `puzzles`, `settings` (adding one is minor).
+- Each section owner bumps its `version` when its data shape changes and adds a
+  `SaveMigration { from, migrate }`. Migrations are never deleted.
+- A section newer than the running game is rejected (no silent data loss).

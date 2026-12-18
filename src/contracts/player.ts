@@ -1,0 +1,18 @@
+import type { Vec3 } from './math';
+
+export type MovementMode =
+  'walking' | 'running' | 'crouching' | 'airborne' | 'swimming' | 'diving' | 'climbing';
+
+/** The medium the camera is in; drives fog, audio filtering and UI tint. */
+export type Medium = 'air' | 'water';
+
+export interface PlayerSnapshot {
+  readonly position: Vec3;
+  /** Yaw and pitch in radians. */
+  readonly yaw: number;
+  readonly pitch: number;
+  readonly mode: MovementMode;
+  readonly medium: Medium;
+}
+
+export type InteractionVerb = 'use' | 'scan' | 'listen' | 'read' | 'touch' | 'take';
