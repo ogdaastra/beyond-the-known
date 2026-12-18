@@ -37,8 +37,8 @@ All of them: you integrate everything in `src/main.ts`.
 ## First session
 
 1. Session start checklist (AGENTS.md section 4). Confirm CI ran green on `main` on GitHub.
-2. **T-M1-A6-05**: walk the creative director through Azure setup (LAUNCH.md, step 6) when they
-   are ready; until then make sure `deploy.yml` skips cleanly.
+2. **T-M1-A6-05**: CI hardening. Azure deployment is already live from `main` (LAUNCH.md);
+   check that each deploy succeeds and that `deploy.yml` stays the only deploy workflow.
 3. **T-M1-A6-01**: IndexedDB persistence behind the same `PersistenceService` (reuse
    `save-envelope.ts`), autosave on `save:requested`, export to a downloadable file and import
    from a file picker. Unit-test with an IndexedDB shim only if it is free and small; otherwise
