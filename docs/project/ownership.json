@@ -40,6 +40,7 @@
         "assets/",
         "src/rendering/materials/",
         "tools/asset-pipeline/",
+        "tools/blender/",
         "docs/design/ART_DIRECTION.md"
       ]
     },
@@ -60,6 +61,7 @@
         "public/",
         "tests/",
         "tools/validators/",
+        "tools/cloud/",
         "content/_mock/",
         "playwright.config.ts",
         "vitest.config.ts"

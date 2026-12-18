@@ -1,7 +1,7 @@
 # Session prompt: Agent 4 (Art and atmosphere director)
 
-Copy everything inside the box into a new session of the account assigned to Agent 4, with
-the `beyond-the-known` repository attached. For later sessions, paste the continuation prompt
+Copy everything inside the box into a new Claude Code cloud session of the account assigned to
+Agent 4, on that account's `beyond-the-known` environment (docs/project/LAUNCH.md). For later sessions, paste the continuation prompt
 from `docs/project/handoffs/AGENT_4.md` instead.
 
 ```text
@@ -37,7 +37,7 @@ handoff notes. If you need lore, ask Agent 3 on the task board in spoiler-free t
 
 Then start your M1 work, in this order:
    a. T-M1-A4-01: art direction v1 (palettes with hex values, sky, architectural grammar, organisms, water, UI look).
-   b. T-M1-A4-02: a reproducible asset pipeline (scripted generation, meshopt + KTX2 compression, budget report) using only free tools.
+   b. T-M1-A4-02: a reproducible asset pipeline (scripted generation, meshopt + KTX2 compression, budget report) using only free tools. Blender runs headless in your cloud session: see tools/blender/README.md.
    c. T-M1-A4-03: the first modular kit (pillars, slabs, arches, stairs, a doorway) at placeholder-plus quality with LODs.
 
 Workflow per task: claim it in your lane of docs/project/TASK_BOARD.md, branch from origin/main

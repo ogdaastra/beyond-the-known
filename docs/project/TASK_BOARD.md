@@ -69,14 +69,14 @@ Current milestone: **M1: Technical foundations** (see [ROADMAP.md](ROADMAP.md)).
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                                                                                         | Status |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| T-M1-A4-01 | Art direction v1: palettes, sky, architecture grammar, organisms, water, UI look (in ART_DIRECTION.md)                                       | ready  |
-| T-M1-A4-02 | Asset pipeline in `tools/asset-pipeline/`: reproducible generation (Node/Three or Blender Python), meshopt + KTX2 compression, budget report | ready  |
-| T-M1-A4-03 | First modular kit: pillars, slabs, arches, stairs, a doorway, at placeholder-plus quality, with LODs                                         | ready  |
-| T-M1-A4-04 | Material library v0 in `src/rendering/materials/` (stone, metal-like alien alloy, emissive life, water tint)                                 | ready  |
-| T-M1-A4-05 | Look-dev scene (dev-only) to review kit and materials under the sky and fog                                                                  | ready  |
-| T-M1-A4-06 | `assets/CREDITS.md` and licence checks                                                                                                       | ready  |
+| ID         | Task                                                                                                                                                                     | Status |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| T-M1-A4-01 | Art direction v1: palettes, sky, architecture grammar, organisms, water, UI look (in ART_DIRECTION.md)                                                                   | ready  |
+| T-M1-A4-02 | Asset pipeline in `tools/asset-pipeline/`: reproducible generation (Node/Three or headless Blender via `tools/blender/`), meshopt + KTX2 compression, budget report      | ready  |
+| T-M1-A4-03 | First modular kit: pillars, slabs, arches, stairs, a doorway, at placeholder-plus quality, with LODs                                                                     | ready  |
+| T-M1-A4-04 | Material library v0 in `src/rendering/materials/` (stone, metal-like alien alloy, emissive life, water tint)                                                             | ready  |
+| T-M1-A4-05 | Look-dev scene to review kit and materials under the sky and fog, reachable on the live site (for example `?lookdev`) so the creative director can review in the browser | ready  |
+| T-M1-A4-06 | `assets/CREDITS.md` and licence checks                                                                                                                                   | ready  |
 
 **Requests:**
 
@@ -107,14 +107,15 @@ Current milestone: **M1: Technical foundations** (see [ROADMAP.md](ROADMAP.md)).
 
 ## Lane A6: Experience and integration engineer
 
-| ID         | Task                                                                                                                                              | Status |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| T-M1-A6-01 | IndexedDB `PersistenceService` (same envelope/migration code), autosave, export/import file UI                                                    | ready  |
-| T-M1-A6-02 | UI framework: layer manager, pause menu, settings shell (sensitivity, invert, FOV, motion reduction, volume, key rebinding UI via `InputService`) | ready  |
-| T-M1-A6-03 | Web Audio engine v0: unlock on first gesture, cue registry, positional sounds, ambience bus                                                       | ready  |
-| T-M1-A6-04 | Journal skeleton: list recorded discoveries by region, show earned insights (uses mock content)                                                   | ready  |
-| T-M1-A6-05 | CI hardening (Azure deployment is live from `main`; verify each deploy and keep `deploy.yml` the only deploy workflow, see LAUNCH.md)             | ready  |
-| T-M1-A6-06 | Integration duty: wire each agent's real service into `main.ts` as it lands; keep e2e green                                                       | ready  |
+| ID         | Task                                                                                                                                                                     | Status |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| T-M1-A6-01 | IndexedDB `PersistenceService` (same envelope/migration code), autosave, export/import file UI                                                                           | ready  |
+| T-M1-A6-02 | UI framework: layer manager, pause menu, settings shell (sensitivity, invert, FOV, motion reduction, volume, key rebinding UI via `InputService`)                        | ready  |
+| T-M1-A6-03 | Web Audio engine v0: unlock on first gesture, cue registry, positional sounds, ambience bus                                                                              | ready  |
+| T-M1-A6-04 | Journal skeleton: list recorded discoveries by region, show earned insights (uses mock content)                                                                          | ready  |
+| T-M1-A6-05 | CI hardening (Azure deployment is live from `main`; verify each deploy and keep `deploy.yml` the only deploy workflow, see LAUNCH.md)                                    | ready  |
+| T-M1-A6-06 | Integration duty: wire each agent's real service into `main.ts` as it lands; keep e2e green                                                                              | ready  |
+| T-M1-A6-07 | Copyable performance report in the `?debug` readout (fps, frame ms, draw calls, GPU and browser) so the creative director can paste real-hardware numbers into a request | ready  |
 
 **Requests:**
 

@@ -64,6 +64,13 @@ assigns work. Neither is an agent you can message: you communicate through the r
 
 ## 4. Session start checklist
 
+You run in a Claude Code cloud session on your account's `beyond-the-known` environment
+([LAUNCH.md](docs/project/LAUNCH.md)). The container is fresh each session and is discarded
+when the session ends, so push often. It has Node, Chromium for Playwright, and, where the
+environment installs it, headless Blender (`tools/blender/`). It has no GPU: see
+[PERFORMANCE.md](docs/technical/PERFORMANCE.md) for what you can measure. Ask the creative
+director to do something on their computer only when nothing in the cloud can do it.
+
 Do these in order, every session, before writing code:
 
 1. `git fetch origin && git checkout main && git pull` (or sync the branch your session gave you
@@ -76,7 +83,8 @@ Do these in order, every session, before writing code:
    **Requests** section for anything addressed to you (`@A<N>`).
 5. Skim [docs/project/DECISIONS.md](docs/project/DECISIONS.md) for decisions newer than your
    last session.
-6. `npm ci && npm run check` to confirm `main` is green before you change anything. If `main`
+6. `npm ci && npm run check` to confirm `main` is green before you change anything (the
+   environment's setup script has usually run `npm ci` already). If `main`
    is red and it is not yours to fix, note it in your lane and work around it on your branch.
 
 ## 5. Workflow

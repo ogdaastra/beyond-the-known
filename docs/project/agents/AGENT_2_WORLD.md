@@ -59,6 +59,9 @@ materials from Agent 4, region lore and names from Agent 3 (spoiler-free working
 - Agent 3 decides what places _mean_; you decide where they _are_. Request names and moods as
   spoiler-free working briefs.
 - Agent 1 owns colliders and rendering; agree on heightfield formats early.
+- Headless Blender is available in your cloud session if your environment installs it
+  (`tools/blender/README.md`, owned by Agent 4), for example for hand-shaped landforms. Ask
+  Agent 4 before adding Blender scripts outside your own folders.
 - Agent 5 needs walkable slopes, climbable surfaces and water volumes with clear rules.
 - Streamed data outside the initial download goes under `public/streamed/` (served at
   `/streamed/`), which the size budget treats separately.

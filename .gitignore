@@ -11,6 +11,7 @@ Thumbs.db
 .env.*
 !.env.example
 *.blend1
+.previews/
 *.blend2
 .vscode/*
 !.vscode/extensions.json

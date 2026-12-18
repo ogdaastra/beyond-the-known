@@ -66,9 +66,15 @@ Any PR that renders, streams or runs per frame states in its description:
   in the test environment or the affected region.
 - Any new download weight.
 
-Agent 1 adds automated perf runs under `tests/perf/` in M1 (headless Chromium is software
-rendered, so automated runs track CPU time and draw calls; GPU timing is checked by hand on
-target hardware).
+Agent 1 adds automated perf runs under `tests/perf/` in M1.
+
+## Measuring without a GPU
+
+Agents work in cloud sessions with no graphics card: Chromium renders in software
+(SwiftShader), so frame rates there say nothing about real hardware. In the cloud, measure what
+is hardware-independent: CPU ms per system, draw calls, triangles, texture memory, download
+size, main-thread stalls. Real GPU frame time comes from the creative director's play-tests on
+the live site with `?debug`; ask on the task board when a change needs that check.
 
 ## CI budget
 
