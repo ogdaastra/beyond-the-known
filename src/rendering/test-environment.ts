@@ -23,7 +23,7 @@ export function buildTestEnvironment(render: RenderService): Group {
   root.name = 'test-environment';
 
   render.scene.background = new Color(0x1b2233);
-  render.scene.fog = new FogExp2(0x1b2233, 0.0022);
+  render.scene.fog ??= new FogExp2(0x1b2233, 0.0022);
 
   root.add(new HemisphereLight(0x9fb7ff, 0x2a1f1a, 1.2));
   const sun = new DirectionalLight(0xffe2c4, 2.2);
