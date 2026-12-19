@@ -1,0 +1,151 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { FIXED_TIMESTEP_SECONDS, SYSTEM_ORDER, type Vec3 } from '../contracts';
+import { createPhysicsSystem, createRapierPhysics, type RapierPhysics } from './rapier-physics';
+
+let physics: RapierPhysics;
+const desc = {
+  position: [0, 0, 0] as const,
+  height: 1.8,
+  radius: 0.35,
+  stepHeight: 0.32,
+  maxSlope: Math.PI / 4,
+};
+const down: Vec3 = [0, -1, 0];
+function box(position: Vec3, halfExtents: Vec3) {
+  return physics.addCollider({ shape: { kind: 'box', halfExtents }, position, group: 'static' });
+}
+beforeEach(async () => {
+  physics = await createRapierPhysics();
+});
+afterEach(() => {
+  physics.dispose();
+});
+
+describe('Rapier fixed world', () => {
+  it('steps, teleports and releases a capsule positioned by its feet', () => {
+    const system = createPhysicsSystem(physics);
+    expect(system.order).toBe(SYSTEM_ORDER.physics);
+    box([0, -1, 0], [5, 1, 5]);
+    const body = physics.createCharacter({ ...desc, position: [0, 2, 0] });
+    const hit = body.move([0, -4, 0]);
+    expect(hit.position[1]).toBeCloseTo(0.01, 2);
+    expect(hit.applied[1]).toBeCloseTo(-1.99, 2);
+    expect(body.grounded).toBe(true);
+    system.fixedUpdate?.(FIXED_TIMESTEP_SECONDS);
+    body.teleport([2, 3, 0]);
+    expect(body.grounded).toBe(false);
+    expect(physics.raycast([2, 6, 0], down, 3, ['player'])?.distance).toBeCloseTo(1.2);
+    body.dispose();
+    body.dispose();
+    expect(physics.raycast([2, 6, 0], down, 3)).toBeNull();
+    system.dispose?.();
+    expect(() => {
+      physics.step(1 / 60);
+    }).toThrow(/disposed/);
+  });
+  it('filters sensors, normalizes rays and removes stale handles', () => {
+    const handle = physics.addCollider({
+      group: 'trigger',
+      sensor: true,
+      userData: 'test',
+      shape: { kind: 'sphere', radius: 1 },
+      position: [0, 3, 0],
+    });
+    box([0, -1, 0], [4, 1, 4]);
+    const from: Vec3 = [0, 6, 0];
+    expect(physics.raycast(from, [0, -2, 0], 3)).toMatchObject({
+      point: [0, 4, 0],
+      normal: [0, 1, 0],
+      distance: 2,
+      group: 'trigger',
+      userData: 'test',
+    });
+    expect(physics.raycast(from, down, 5, ['static'])).toBeNull();
+    expect(physics.raycast(from, down, 7, ['terrain', 'static'])?.distance).toBeCloseTo(6);
+    expect(physics.raycast(from, down, 7, [])).toBeNull();
+    expect(physics.raycast(from, [0, 0, 0], 7)).toBeNull();
+    const body = physics.createCharacter({ ...desc, position: [0, 5, 0] });
+    expect(body.move([0, -7, 0]).position[1]).toBeCloseTo(0.01, 2);
+    physics.removeCollider(handle);
+    physics.addCollider({
+      group: 'creature',
+      shape: { kind: 'capsule', radius: 0.5, halfHeight: 1 },
+      position: [0, 3, 0],
+    });
+    physics.removeCollider(handle);
+    expect(physics.raycast(from, down, 7)?.group).toBe('creature');
+  });
+  it('uses column-major terrain cells and rejects malformed samples before WASM', () => {
+    const shape = {
+      kind: 'heightfield' as const,
+      rows: 1,
+      cols: 2,
+      heights: new Float32Array([0, 0, 1, 1, 2, 2]),
+      scale: [4, 2, 2] as const,
+    };
+    physics.addCollider({ shape, position: [5, 1, 0], group: 'terrain' });
+    expect(physics.raycast([6, 10, 0], down, 10)?.point[1]).toBeCloseTo(4);
+    expect(() =>
+      physics.addCollider({ shape: { ...shape, rows: 2 }, position: [0, 0, 0], group: 'terrain' }),
+    ).toThrow(RangeError);
+  });
+  it('places upward-facing terrain triangles relative to the northwest corner', () => {
+    physics.addCollider({
+      group: 'terrain',
+      position: [-64, 3, 128],
+      shape: {
+        kind: 'trimesh',
+        vertices: new Float32Array([0, 0, 0, 0, 0, 32, 32, 0, 0, 32, 0, 32]),
+        indices: new Uint32Array([0, 1, 2, 2, 1, 3]),
+      },
+    });
+    const hit = physics.raycast([-60, 8, 140], down, 10, ['terrain']);
+    expect(hit?.point).toEqual([-60, 3, 140]);
+    expect(hit?.normal[1]).toBeCloseTo(1);
+    expect(physics.raycast([-65, 8, 140], down, 10)).toBeNull();
+  });
+  it.each([0.2, 0.65])('respects step height on a %sm block', (height) => {
+    box([0, -1, 0], [6, 1, 3]);
+    box([3, height / 2, 0], [2, height / 2, 2]);
+    const body = physics.createCharacter(desc);
+    for (let i = 0; i < 50; i++) {
+      body.move([0.05, -0.03, 0]);
+      physics.step(1 / 60);
+    }
+    if (height < desc.stepHeight) {
+      expect(body.position[0]).toBeGreaterThan(2);
+      expect(body.position[1]).toBeCloseTo(height + 0.01, 1);
+    } else expect(body.position[0]).toBeLessThan(1);
+  });
+  it.each([0.4, 1.6])('respects the climb angle on a ramp with rise/run %s', (rise) => {
+    box([-2, -1, 0], [3, 1, 3]);
+    const top = 4 * rise;
+    physics.addCollider({
+      group: 'static',
+      position: [1, 0, 0],
+      shape: {
+        kind: 'trimesh',
+        vertices: new Float32Array([0, 0, -2, 0, 0, 2, 4, top, -2, 4, top, 2]),
+        indices: new Uint32Array([0, 1, 2, 2, 1, 3]),
+      },
+    });
+    const body = physics.createCharacter(desc);
+    for (let i = 0; i < 60; i++) {
+      body.move([0.06, -0.025, 0]);
+      physics.step(1 / 60);
+    }
+    if (Math.atan(rise) < desc.maxSlope) expect(body.position[1]).toBeGreaterThan(0.5);
+    else expect(body.position[0]).toBeLessThan(1.2);
+  });
+  it('snaps down a short drop but goes airborne over a ledge', () => {
+    box([0, -1, 0], [1, 1, 3]);
+    box([2, -1.16, 0], [1, 1, 3]);
+    const body = physics.createCharacter(desc);
+    for (let i = 0; i < 42; i++) body.move([0.05, -0.01, 0]);
+    expect(body.grounded).toBe(true);
+    expect(body.position[1]).toBeCloseTo(-0.15, 1);
+    for (let i = 0; i < 40; i++) body.move([0.05, -0.04, 0]);
+    expect(body.grounded).toBe(false);
+    expect(body.position[1]).toBeLessThan(-0.5);
+  });
+});

@@ -1,0 +1,238 @@
+import type * as RapierModule from '@dimforge/rapier3d-compat';
+import type { Collider, ColliderDesc, Vector } from '@dimforge/rapier3d-compat';
+import {
+  SYSTEM_ORDER,
+  type ColliderShape,
+  type CollisionGroup,
+  type GameSystem,
+  type PhysicsService,
+  type Vec3,
+} from '../contracts';
+
+type Rapier = typeof RapierModule;
+export interface RapierPhysics extends PhysicsService {
+  step(dt: number): void;
+  dispose(): void;
+}
+
+const bits: Record<CollisionGroup, number> = {
+  terrain: 1,
+  static: 2,
+  dynamic: 4,
+  player: 8,
+  creature: 16,
+  trigger: 32,
+};
+const membership = (group: CollisionGroup): number => (bits[group] << 16) | 0xffff;
+const vector = ([x, y, z]: Vec3): Vector => ({ x, y, z });
+
+function shapeFor(R: Rapier, shape: ColliderShape): ColliderDesc {
+  const D = R.ColliderDesc;
+  switch (shape.kind) {
+    case 'box':
+      return D.cuboid(...shape.halfExtents);
+    case 'sphere':
+      return D.ball(shape.radius);
+    case 'capsule':
+      return D.capsule(shape.halfHeight, shape.radius);
+    case 'trimesh':
+      return D.trimesh(shape.vertices, shape.indices);
+    case 'heightfield': {
+      const { rows, cols, heights, scale } = shape;
+      if (
+        !Number.isInteger(rows) ||
+        !Number.isInteger(cols) ||
+        rows < 1 ||
+        cols < 1 ||
+        heights.length !== (rows + 1) * (cols + 1)
+      )
+        throw new RangeError('Expected (rows+1) × (cols+1) height samples');
+      return D.heightfield(
+        rows,
+        cols,
+        heights,
+        vector(scale),
+        R.HeightFieldFlags.FIX_INTERNAL_EDGES,
+      );
+    }
+  }
+}
+
+let init: Promise<void> | undefined;
+export async function createRapierPhysics(): Promise<RapierPhysics> {
+  const R = await import('@dimforge/rapier3d-compat');
+  await (init ??= R.init());
+  const world = new R.World({ x: 0, y: 0, z: 0 });
+  const colliders = new Map<number, Collider>();
+  const metadata = new Map<number, { group: CollisionGroup; userData: string | null }>();
+  const ray = new R.Ray(vector([0, 0, 0]), vector([0, 0, 0]));
+  let nextId = 1;
+  let dirty = false;
+  let disposed = false;
+
+  function assertLive(): void {
+    if (disposed) throw new Error('Physics world disposed');
+  }
+
+  // Rapier refreshes its query BVH on step. Batch static edits until the first
+  // query, including queries made by the player before the first fixed update.
+  // This world contains only standalone colliders, so no dynamics advance here.
+  function syncQueries(): void {
+    assertLive();
+    if (dirty) {
+      world.step();
+      dirty = false;
+    }
+  }
+
+  function remove(collider: Collider): void {
+    metadata.delete(collider.handle);
+    world.removeCollider(collider, false);
+    dirty = true;
+  }
+
+  return {
+    step(dt) {
+      assertLive();
+      world.timestep = dt;
+      world.step();
+      dirty = false;
+    },
+    addCollider(desc) {
+      assertLive();
+      const shape = shapeFor(R, desc.shape)
+        .setTranslation(...desc.position)
+        .setSensor(desc.sensor ?? false)
+        .setCollisionGroups(membership(desc.group));
+      const collider = world.createCollider(shape);
+      const id = nextId++;
+      colliders.set(id, collider);
+      metadata.set(collider.handle, { group: desc.group, userData: desc.userData ?? null });
+      dirty = true;
+      return { id };
+    },
+    removeCollider({ id }) {
+      const collider = colliders.get(id);
+      if (!collider) return;
+      colliders.delete(id);
+      remove(collider);
+    },
+    createCharacter(desc) {
+      assertLive();
+      const half = desc.height / 2;
+      if (!(desc.radius > 0 && half >= desc.radius && desc.stepHeight >= 0))
+        throw new RangeError('Invalid capsule or step height');
+      const feet: [number, number, number] = [...desc.position];
+      const center = vector(feet);
+      center.y += half;
+      const capsule = world.createCollider(
+        R.ColliderDesc.capsule(half - desc.radius, desc.radius)
+          .setTranslation(center.x, center.y, center.z)
+          .setCollisionGroups(membership('player')),
+      );
+      metadata.set(capsule.handle, { group: 'player', userData: null });
+      dirty = true;
+      const controller = world.createCharacterController(0.01);
+      if (desc.stepHeight > 0) controller.enableAutostep(desc.stepHeight, desc.radius / 2, false);
+      controller.setMaxSlopeClimbAngle(desc.maxSlope);
+      controller.setMinSlopeSlideAngle(desc.maxSlope);
+      controller.enableSnapToGround(Math.max(0.05, desc.stepHeight));
+      const movement = vector([0, 0, 0]);
+      const applied: [number, number, number] = [0, 0, 0];
+      const result = { position: feet, grounded: false, applied };
+      let removed = false;
+      function place(x: number, y: number, z: number): void {
+        center.x = feet[0] = x;
+        center.y = (feet[1] = y) + half;
+        center.z = feet[2] = z;
+        capsule.setTranslation(center);
+        dirty = true;
+      }
+      return {
+        position: feet,
+        get grounded() {
+          return result.grounded;
+        },
+        move(delta) {
+          if (removed) throw new Error('Character disposed');
+          syncQueries();
+          movement.x = delta[0];
+          movement.y = delta[1];
+          movement.z = delta[2];
+          controller.computeColliderMovement(capsule, movement, R.QueryFilterFlags.EXCLUDE_SENSORS);
+          controller.computedMovement(movement);
+          applied[0] = movement.x;
+          applied[1] = movement.y;
+          applied[2] = movement.z;
+          place(feet[0] + movement.x, feet[1] + movement.y, feet[2] + movement.z);
+          result.grounded = controller.computedGrounded();
+          return result;
+        },
+        teleport(position) {
+          assertLive();
+          if (removed) throw new Error('Character disposed');
+          place(...position);
+          result.grounded = false;
+        },
+        dispose() {
+          if (removed || disposed) return;
+          removed = true;
+          world.removeCharacterController(controller);
+          remove(capsule);
+        },
+      };
+    },
+    raycast(origin, direction, maxDistance, groups) {
+      const length = Math.hypot(...direction);
+      if (!(maxDistance > 0 && length > 0 && Number.isFinite(length))) return null;
+      let mask = groups ? 0 : 0xffff;
+      if (groups) for (const group of groups) mask |= bits[group];
+      if (!mask) return null;
+      syncQueries();
+      ray.origin.x = origin[0];
+      ray.origin.y = origin[1];
+      ray.origin.z = origin[2];
+      ray.dir.x = direction[0] / length;
+      ray.dir.y = direction[1] / length;
+      ray.dir.z = direction[2] / length;
+      const hit = world.castRayAndGetNormal(
+        ray,
+        maxDistance,
+        true,
+        undefined,
+        (0xffff0000 | mask) >>> 0,
+      );
+      if (!hit) return null;
+      const data = metadata.get(hit.collider.handle);
+      if (!data) return null;
+      const { timeOfImpact: distance, normal } = hit;
+      const point = ray.pointAt(distance);
+      return {
+        point: [point.x, point.y, point.z],
+        normal: [normal.x, normal.y, normal.z],
+        distance,
+        ...data,
+      };
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      colliders.clear();
+      metadata.clear();
+      world.free();
+    },
+  };
+}
+
+export function createPhysicsSystem(physics: RapierPhysics): GameSystem {
+  return {
+    id: 'physics',
+    order: SYSTEM_ORDER.physics,
+    fixedUpdate(dt) {
+      physics.step(dt);
+    },
+    dispose() {
+      physics.dispose();
+    },
+  };
+}
