@@ -1,2 +1,3 @@
 export * from './memory-persistence';
 export * from './save-envelope';
+export * from './persistence';
