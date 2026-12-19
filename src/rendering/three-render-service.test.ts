@@ -20,7 +20,7 @@ vi.mock('three', async (importOriginal) => {
   };
 });
 
-function setup() {
+function setup(clientWidth = 800, clientHeight = 400) {
   const disconnect = vi.fn();
   const browser = { devicePixelRatio: 3, addEventListener: vi.fn(), removeEventListener: vi.fn() };
   vi.stubGlobal('window', browser);
@@ -31,9 +31,9 @@ function setup() {
       disconnect = disconnect;
     },
   );
-  const canvas = { clientWidth: 800, clientHeight: 400 } as HTMLCanvasElement;
+  const canvas = { clientWidth, clientHeight } as HTMLCanvasElement;
   const service = createThreeRenderService(canvas);
-  return { service, browser, disconnect, canvas };
+  return { service, browser, disconnect };
 }
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -79,9 +79,7 @@ describe('render baseline', () => {
   ] as const)(
     'keeps low within the 1080p workload at %i × %i and %f DPR',
     (width, height, ratio, expected) => {
-      const { service, browser, canvas } = setup();
-      canvas.clientWidth = width;
-      canvas.clientHeight = height;
+      const { service, browser } = setup(width, height);
       browser.devicePixelRatio = ratio;
       service.setQuality('low');
       expect(resizeBuffer).toHaveBeenLastCalledWith(width, height, expected);
