@@ -11,6 +11,11 @@ access is blocked, copy from the selected text box. Nothing is uploaded.
 
 ## Pause and settings
 
+Use Journal from the pause menu or press J during play. The configured journal keys
+apply immediately. Tab opens it only with pointer lock so keyboard navigation remains
+available. The view reads recorded observations by region and earned insights on open.
+Escape returns to the previous layer. No unearned content or author links are listed.
+
 Open with Escape, the bound pause key or the Pause button. The native dialog keeps focus
 inside the active layer. Escape cancels key capture, goes back one layer or resumes.
 Rebind each key independently using physical keyboard codes. Shared keys require
