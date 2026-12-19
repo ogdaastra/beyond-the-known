@@ -60,6 +60,10 @@ export function bindBasinSky(
           return;
         }
         lease = result;
+        // Raw half-float KTX2 loads as nearest/clamped. Interpolate the
+        // low-frequency light and cross the longitude seam like the study.
+        result.asset.magFilter = result.asset.minFilter = LinearFilter;
+        result.asset.wrapS = RepeatWrapping;
         bind(result.asset);
       },
       () => {
