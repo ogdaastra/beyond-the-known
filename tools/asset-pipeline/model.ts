@@ -52,13 +52,27 @@ export async function model(input: unknown) {
 // Takes ownership of non-indexed, flat-shaded triangle batches.
 export async function encodeMesh(
   name: string,
-  batches: { geometry: BufferGeometry; tint: string }[],
+  batches: { geometry: BufferGeometry; tint: string; node?: string }[],
 ) {
   const bounds = new Box3();
   const streams: Buffer[] = [];
   let count = 0;
   const v = new Vector3();
-  for (const { geometry, tint } of batches) {
+  const parts = [];
+  for (const { geometry, tint, node } of batches) {
+    if (node) {
+      geometry.computeBoundingBox();
+      const box = geometry.boundingBox;
+      if (!box) throw new Error('Missing bounds');
+      parts.push({
+        name: node,
+        first: count,
+        count: geometry.getAttribute('position').count,
+        min: box.min.toArray(),
+        max: box.max.toArray(),
+      });
+    }
+    const colors = geometry.hasAttribute('color') ? geometry.getAttribute('color') : undefined;
     const pos = geometry.getAttribute('position');
     const normal = geometry.getAttribute('normal');
     const color = new Color(tint);
@@ -77,6 +91,7 @@ export async function encodeMesh(
       stream.writeFloatLE(v.x, start + 12);
       stream.writeFloatLE(v.y, start + 16);
       stream.writeFloatLE(v.z, start + 20);
+      if (colors) color.fromBufferAttribute(colors, i);
       stream.set(
         [Math.round(color.r * 255), Math.round(color.g * 255), Math.round(color.b * 255), 255],
         start + 24,
@@ -93,22 +108,43 @@ export async function encodeMesh(
   const raw = Buffer.concat(streams);
   const encoded = Buffer.from(MeshoptEncoder.encodeGltfBuffer(raw, count, stride, 'ATTRIBUTES'));
   // An unbacked fallback buffer describes the layout after decompression.
+  if (!parts.length) parts.push({ name, first: 0, count, min, max });
+  else if (parts.length !== batches.length) throw new Error('Name every node or none');
   const json = {
     asset: { version: '2.0' },
     extensionsUsed: [extension],
     extensionsRequired: [extension],
     scene: 0,
-    scenes: [{ nodes: [0] }],
-    nodes: [{ mesh: 0, name }],
-    meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 1, COLOR_0: 2 }, material: 0 }] }],
+    scenes: [{ nodes: parts.map((_, i) => i) }],
+    nodes: parts.map(({ name }, mesh) => ({ mesh, name })),
+    meshes: parts.map((_, i) => ({
+      primitives: [
+        { attributes: { POSITION: i * 3, NORMAL: i * 3 + 1, COLOR_0: i * 3 + 2 }, material: 0 },
+      ],
+    })),
     materials: [
       { name: 'mineral', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.82 } },
     ],
-    accessors: [
-      { bufferView: 0, byteOffset: 0, componentType: 5126, type: 'VEC3', count, min, max },
-      { bufferView: 0, byteOffset: 12, componentType: 5126, type: 'VEC3', count },
-      { bufferView: 0, byteOffset: 24, componentType: 5121, type: 'VEC4', count, normalized: true },
-    ],
+    accessors: parts.flatMap(({ first, count, min, max }) => [
+      {
+        bufferView: 0,
+        byteOffset: first * stride,
+        componentType: 5126,
+        type: 'VEC3',
+        count,
+        min,
+        max,
+      },
+      { bufferView: 0, byteOffset: first * stride + 12, componentType: 5126, type: 'VEC3', count },
+      {
+        bufferView: 0,
+        byteOffset: first * stride + 24,
+        componentType: 5121,
+        type: 'VEC4',
+        count,
+        normalized: true,
+      },
+    ]),
     bufferViews: [
       {
         buffer: 1,

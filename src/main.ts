@@ -40,6 +40,9 @@ import {
   createRenderSystem,
   createThreeRenderService,
 } from './rendering';
+import { attachBasinArt } from './rendering/materials/basin-art';
+import { basinMarkers, basinPatches } from './world/basin-sites';
+import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
@@ -196,6 +199,10 @@ async function boot(): Promise<void> {
   const settings = new Settings(input, matchMedia('(prefers-reduced-motion: reduce)').matches);
   const content = createContentService(bundle);
   const render = createThreeRenderService(canvas);
+  const detachArt =
+    set === 'main'
+      ? attachBasinArt(bus, render, basinMarkers.placements, basinPatches, CHUNK_SIZE)
+      : undefined;
   let streamed: StreamedWorld | undefined;
   try {
     if (set === 'main')
@@ -206,6 +213,7 @@ async function boot(): Promise<void> {
         physics,
       });
   } catch (error) {
+    detachArt?.();
     input.dispose();
     physics.dispose();
     render.dispose();
@@ -272,6 +280,7 @@ async function boot(): Promise<void> {
       order: 0,
       dispose() {
         removeScene();
+        detachArt?.();
         streamed?.dispose();
         input.dispose();
       },

@@ -1,0 +1,95 @@
+import { Group, Mesh, MeshStandardMaterial } from 'three';
+import url from '../../../assets/models/placeholder/basin.glb?url';
+import type { GameServices, RenderService, Vec3 } from '../../contracts';
+import { createCoastalPlants, type PlantSite } from './coastal';
+import { landmarkKeys } from './landmarks';
+
+interface Site {
+  readonly id: string;
+  readonly position: Vec3;
+  readonly yawDegrees: number;
+}
+
+// Subscribe before createWorld: the first load event precedes its resolution.
+export function attachBasinArt(
+  bus: GameServices['bus'],
+  render: Pick<RenderService, 'add' | 'remove' | 'assets'>,
+  sites: readonly Site[],
+  patches: readonly (readonly PlantSite[])[],
+  tileSize: number,
+) {
+  const tile = ([x, , z]: Vec3) => [Math.floor(x / tileSize), Math.floor(z / tileSize)].join(',');
+  const resident = new Map<string, () => void>();
+  function evict(chunk: string) {
+    resident.get(chunk)?.();
+    resident.delete(chunk);
+  }
+  const offLoad = bus.on('world:chunk-loaded', ({ chunk, lod }) => {
+    evict(chunk);
+    const level = lod === 'full' ? 0 : 1;
+    const local = sites.filter(
+      (site) => tile(site.position) === chunk && /^basin_site_\d{2}$/.test(site.id),
+    );
+    const plants = patches
+      .filter((patch) => patch[0] && tile(patch[0].foot) === chunk)
+      .map(createCoastalPlants);
+    if (!local.length && !plants.length) return;
+    const root = new Group();
+    root.name = 'basin-art-' + chunk;
+    for (const patch of plants) {
+      patch.setLevel(level);
+      root.add(patch.group);
+    }
+    render.add(root);
+    // Keep fog hooks off immutable library materials.
+    const stone = new MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+    const models = new Group();
+    let active = true;
+    let release: (() => void) | undefined;
+    resident.set(chunk, () => {
+      active = false;
+      render.remove(root);
+      render.remove(models);
+      for (const patch of plants) patch.dispose();
+      models.clear();
+      stone.dispose();
+      release?.();
+    });
+    if (!local.length || !render.assets) return;
+    void render.assets
+      .loadModel(url)
+      .then((lease) => {
+        if (!active) {
+          lease.release();
+          return;
+        }
+        release = () => {
+          lease.release();
+        };
+        for (const site of local) {
+          const key = landmarkKeys[Number(site.id.slice(-2)) - 1];
+          if (!key) continue;
+          const source = lease.asset.scene.getObjectByName(key + '-' + String(level));
+          if (!(source instanceof Mesh)) continue;
+          const clone = new Mesh((source as Mesh).geometry, stone);
+          clone.name = site.id;
+          clone.position.set(...site.position);
+          clone.rotation.y = (site.yawDegrees * Math.PI) / 180;
+          clone.receiveShadow = true;
+          models.add(clone);
+        }
+        render.add(models);
+      })
+      .catch((error: unknown) => {
+        if (active) console.warn('Basin art unavailable', error);
+      });
+  });
+  const offUnload = bus.on('world:chunk-unloaded', ({ chunk }) => {
+    evict(chunk);
+  });
+  return () => {
+    offLoad();
+    offUnload();
+    for (const chunk of resident.keys()) evict(chunk);
+  };
+}
