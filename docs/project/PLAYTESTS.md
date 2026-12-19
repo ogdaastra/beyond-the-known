@@ -41,3 +41,18 @@ the range, and CPU time halved because the range's test objects are gone. Still 
 
 **Still wanted:** the same report on the low preset, and later on a scene with plants, landmarks
 and the creature, which add draws.
+
+## 2026-12-19: build d389bac, populated Arrival Basin (M2 acceptance play-test)
+
+The creative director played the default game after round 5. **M2 acceptance is not met.**
+
+Findings, in the creative director's terms (spoiler-free):
+
+- Not enjoyable: there is nothing to do and no reason to move.
+- Objects look scattered at random, with no purpose or composition.
+- No visible player: no hands, arms or tools in first person.
+- The world is barren and nothing looks good.
+- Water is a few small pools, so swimming is pointless.
+- Swimming pushes the player back to the surface unless C is held (treated as a bug).
+
+Follow-up: D-032 (the creative director's decisions) and the focus-area plan in PRIORITIES.md.
