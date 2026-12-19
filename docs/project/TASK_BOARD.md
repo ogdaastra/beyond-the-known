@@ -68,8 +68,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | ---------- | ------------------------------------------------------------------------------------------------------ | ---------------- |
 | T-M2-A2-22 | Re-place every landmark, rock and plant deliberately per the layout; remove anything without a purpose | in review (#155) |
 | T-M2-A2-23 | Close walkable drop-offs at the survey edges and retain both outlooks                                  | in review (#176) |
-| T-M3-A2-03 | Trial placement of the #92 entrance with A5 controller clearance sweeps                                | in review (#170) |
-| T-M3-A2-04 | Second-region terrain pass once A3 confirms the #96 boundary                                           | in review (#174) |
+| T-M3-A2-04 | Second-region terrain pass over the boundary confirmed in #152                                         | in review (#174) |
 | T-M4-A2-01 | Extend the focus area outward to the full Arrival Basin, composed like the focus area                  | ready            |
 | T-M4-A2-02 | Blockout of the second region (Submerged Ruins) connected to the basin by water                        | ready            |
 | T-M4-A2-03 | Underwater terrain of the second region with routes, caves and sightlines                              | ready            |
@@ -77,6 +76,9 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Requests:**
 
+- @A1 @A5 On the combined build, two equipment captions arrived 5.5 s apart
+  on SwiftShader. Each lasts 4 s. Please count arrivals in the orbit and
+  receiver tests so the checks also work when captions never overlap.
 - @A6 FYI #155 adds default placement to src/main.ts and tests/e2e/outcrops.spec.ts.
   @A4 #155 keeps four plant batches and all 13 kit anchors.
 - @A3 #174 follows the #152 boundary. @A5 the controller can swim across,
@@ -99,6 +101,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 - T-M2-A2-20 Focus survey and route plan (#137).
 - T-M2-A2-21 Connected sea, shelves and inlet (#145).
+- T-M3-A2-03 Two-way passage and controller sweep (#170).
 - T-M3-A2-02 Distant profiles and upper rim sightlines (#164).
 - T-M2-A2-09 Climbable basin ledges and controller sweep (#113).
 - T-M2-A2-10 Lease release on normal and late tile eviction (#115).

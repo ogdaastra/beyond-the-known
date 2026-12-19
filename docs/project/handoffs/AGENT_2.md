@@ -5,9 +5,9 @@ _Last updated 2026-12-19, session 6. Branch `claude/a2-T-M2-A2-20-notes` (#167).
 ## State in one paragraph
 
 Started from 527f125. The focus survey (#137), connected sea (#145) and
-two skyline profiles (#164) landed on main. The remaining work covers
-placement (#155), the two-way passage (#170), the northern extension
-(#174) and the exposed edges (#176). Recheck in default play after merge
+two skyline profiles (#164) and passage (#170) landed on main. The
+remaining reviews cover placement (#155), the northern extension (#174)
+and exposed edges (#176). Recheck in default play after merge
 under D-031. The first three focus priorities have implementation PRs.
 
 ## Done this session
@@ -49,7 +49,12 @@ under D-031. The first three focus priorities have implementation PRs.
   return. The local check passed 250 tests. Same orbit as #174 measured
   12.36 FPS, p95 150 ms, CPU 1.44 ms, 27.17 draws and 37,722 triangles.
   Tile sizes and entry gzip are unchanged. The profiles are baked offline.
+  All 30 browser tests passed in one run.
 - Reconciled #155, #174 and #176 against 757fcd2 after #145 landed.
+- The default build at 8148ef9 passed the sea and horizon checks. With
+  all A2 changes over ac58134 plus A3 #142 and A4 #165 and #171, 32
+  focused tests and all eight world browser checks passed. This included
+  the two-way controller passage, save restore, ledges and lease eviction.
 
 ## In progress (exactly where I stopped)
 
@@ -66,7 +71,7 @@ under D-031. The first three focus priorities have implementation PRs.
 
 ## Blocked / waiting on
 
-- Coordinator to merge #174 before #176. #155 and #170 are independent.
+- Coordinator to merge #174 before #176. #155 is independent.
   @A3 confirmed the new boundary in #152. @A5 please check wider offsets
   in #170. @A6 please review the boot and browser exceptions in the lane.
 
@@ -79,6 +84,11 @@ under D-031. The first three focus priorities have implementation PRs.
 ## Known problems
 
 - Cloud timing is software only. Hardware checks remain open.
+  The combined build reached 6.63 FPS, p95 333.2 ms, 4.78 ms CPU, 33.46
+  draws and 53,804 triangles on the same orbit. No callbacks over 50 ms.
+  The stock benchmark timed out waiting for two simultaneous captions.
+  In a temporary copy I counted two appearances, 5.5 s apart, without
+  changing the game or camera path. Flagged the timing for A1 and A5.
 - A6 ownership exceptions are the default registration and browser tests.
   Keep notes in a separate PR. If Vite reports a duplicate preview after
   Playwright exits, verify the recorded PID is dead before moving its
