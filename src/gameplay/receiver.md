@@ -1,3 +1,8 @@
+On sites with a listen prompt, holding the equipment action for a second
+records the same observation as the primary action. Both paths remain available.
+The offshore bearing uses the authored location once the streamed bed confirms
+water there. Until then it retains the original source. Eviction cannot reset it.
+
 The default basin registers one Receiver. Hold the equipment binding (F) for pulses.
 Pass true to the constructor for press-to-toggle. Pause clears the toggle.
 The existing positional pulse is a temporary sound. Its cadence and volume track
