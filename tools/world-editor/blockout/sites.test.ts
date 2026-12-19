@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { basinMarkers, basinPatches } from '../../../src/world/basin-sites';
+import { basinMarkers, basinPatches, basinStones } from '../../../src/world/basin-sites';
 import { exportPlacements, type Marker } from '../placements';
 import { survey } from '../survey';
 import layout from '../../../public/streamed/world.json';
@@ -23,10 +23,11 @@ it('round trips the grounded marker set through the editor with the authored spa
   expect(exportPlacements(region.id, markers, start)).toEqual(basinMarkers);
 });
 
-it('keeps two compact dry patches clear of marker pivots and limits instanced draws', () => {
+it('grounds four plant batches along the approach, shore and both dive shelves', () => {
   const used = new Set<string>();
-  for (const patch of basinPatches) {
-    expect(new Set(patch.map((site) => site.form)).size).toBeLessThanOrEqual(2);
+  expect(basinPatches).toHaveLength(4);
+  for (const [index, patch] of basinPatches.entries()) {
+    expect(new Set(patch.map((site) => site.form)).size).toBe(1);
     const [cx, , cz] = patch[0].foot;
     for (const {
       foot: [x, y, z],
@@ -34,18 +35,27 @@ it('keeps two compact dry patches clear of marker pivots and limits instanced dr
       yaw,
     } of patch) {
       expect(sample(x, z)).toBe(y);
-      expect(y).toBeGreaterThan(0);
-      expect(Math.hypot(x - cx, z - cz)).toBeLessThan(11);
+      expect(Math.floor(x / 128)).toBe(Math.floor(cx / 128));
+      expect(Math.floor(z / 128)).toBe(Math.floor(cz / 128));
+      if (index < 2) expect(y).toBeGreaterThan(0);
+      else expect(y + height).toBeLessThan(-2);
       expect(height).toBeGreaterThanOrEqual(0.15);
-      expect(height).toBeLessThanOrEqual(0.6);
+      expect(height).toBeLessThanOrEqual(3);
       expect(yaw).toBeGreaterThanOrEqual(0);
       expect(yaw).toBeLessThan(Math.PI * 2);
       for (const {
         position: [u, , v],
       } of basinMarkers.placements)
         expect(Math.hypot(x - u, z - v)).toBeGreaterThanOrEqual(2);
-      used.add([x, z].join(','));
+      for (const [[u, , v], [w, , d], angle] of basinStones) {
+        const dx = (x - u) * Math.cos(angle) - (z - v) * Math.sin(angle);
+        const dz = (x - u) * Math.sin(angle) + (z - v) * Math.cos(angle);
+        if (Math.abs(dx) < w / 2 && Math.abs(dz) < d / 2)
+          throw new Error('Plant inside stone at ' + [x, z].join(','));
+      }
+      const key = [x, z].join(',');
+      expect(used.has(key)).toBe(false);
+      used.add(key);
     }
   }
-  expect(used.size).toBe(16);
 });

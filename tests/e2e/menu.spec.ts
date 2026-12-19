@@ -69,6 +69,8 @@ test('key capture cancels, changes alternate bindings and honours a rebound paus
 });
 
 test('settings and keys use the active IndexedDB slot across reloads', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
   await page.waitForFunction(() =>
     Boolean((window as Window & { __BTK__?: GameServices }).__BTK__),

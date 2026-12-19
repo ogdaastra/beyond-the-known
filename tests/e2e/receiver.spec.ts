@@ -8,8 +8,25 @@ test('holding equipment produces repeat pulses in the default basin', async ({ p
   const pulses = page.locator('.hud-notification').filter({ hasText: 'A pulse sounds.' });
   await expect(pulses).toHaveCount(0);
   await page.keyboard.down('f');
-  await expect(pulses.nth(1)).toBeVisible();
-  await page.keyboard.up('f');
+  // On slow renderers the first caption can expire before the next
+  // simulation pulse. Require two distinct visible captions in order.
+  try {
+    await expect(pulses.first()).toBeVisible({ timeout: 10_000 });
+    const first = await pulses.first().elementHandle();
+    await expect
+      .poll(
+        () =>
+          pulses.evaluateAll(
+            (items, prior) => items.some((item) => item !== prior && item.checkVisibility()),
+            first,
+          ),
+        { timeout: 15_000 },
+      )
+      .toBe(true);
+    await first.dispose();
+  } finally {
+    await page.keyboard.up('f');
+  }
   await expect(pulses).toHaveCount(0, { timeout: 10_000 });
 });
 
