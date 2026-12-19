@@ -10,7 +10,8 @@ import {
   type Object3D,
   type Scene,
 } from 'three';
-import type { QualityPreset } from '../contracts';
+import type { Medium, QualityPreset } from '../contracts';
+import { waterTint } from './materials';
 
 // Day study in ART_DIRECTION.md. Three converts the sRGB inputs to linear.
 const HORIZON = 0xdfe8dd;
@@ -50,6 +51,8 @@ export function applyHeightFog(object: Object3D): void {
 
 export function createAtmosphere(scene: Scene) {
   const fog = new FogExp2(HORIZON, DENSITY);
+  const underwater = { value: false };
+  const deep = waterTint(50, new Color());
   const halo = { value: 1 };
   const material = new ShaderMaterial({
     uniforms: {
@@ -58,6 +61,8 @@ export function createAtmosphere(scene: Scene) {
       sunlight: { value: new Color(0xffe1b2) },
       sunDirection: { value: new Vector3(0.48, 0.32, -1).normalize() },
       halo,
+      underwater,
+      overhead: { value: waterTint(12, new Color()) },
     },
     side: BackSide,
     depthWrite: false,
@@ -74,8 +79,15 @@ export function createAtmosphere(scene: Scene) {
     varying vec3 direction;
     uniform vec3 horizon, zenith, sunlight, sunDirection;
     uniform float halo;
+    uniform bool underwater;
+    uniform vec3 overhead;
     void main(){
       vec3 ray=normalize(direction);
+      if (underwater) {
+        gl_FragColor = vec4(mix(horizon, overhead, smoothstep(0.0, 1.0, ray.y)), 1.0);
+        #include <colorspace_fragment>
+        return;
+      }
       // sin(5 degrees) and sin(70 degrees).
       float t=smoothstep(0.087156,0.939693,ray.y);
       vec3 sky=mix(horizon,zenith,t);
@@ -95,6 +107,12 @@ export function createAtmosphere(scene: Scene) {
   scene.add(sky);
   scene.fog = fog;
   return {
+    setMedium(medium: Medium) {
+      underwater.value = medium === 'water';
+      if (underwater.value) fog.color.copy(deep);
+      else fog.color.setHex(HORIZON);
+      fog.density = underwater.value ? Math.sqrt(Math.LN2) / 12 : DENSITY;
+    },
     setQuality(preset: QualityPreset) {
       halo.value = preset === 'low' ? 0 : 1;
     },

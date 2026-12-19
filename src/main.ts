@@ -38,6 +38,7 @@ import {
   createRenderSystem,
   createThreeRenderService,
 } from './rendering';
+import { createBasinTerrainView } from './rendering/materials/basin';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { createHudSystem } from './ui';
@@ -165,7 +166,13 @@ async function boot(): Promise<void> {
   const render = createThreeRenderService(canvas);
   let streamed: StreamedWorld | undefined;
   try {
-    if (set === 'main') streamed = await createWorld({ bus, content, render, physics });
+    if (set === 'main')
+      streamed = await createWorld({
+        bus,
+        content,
+        render: createBasinTerrainView(render),
+        physics,
+      });
   } catch (error) {
     input.dispose();
     physics.dispose();
@@ -217,7 +224,9 @@ async function boot(): Promise<void> {
 
   const orbitOnly = params.has('debug') && params.has('orbit');
   const orbit = createDebugOrbitCameraSystem();
-  const player = new FirstPersonController();
+  const player = new FirstPersonController(
+    streamed ? { prepareGround: streamed.prepareGround.bind(streamed) } : {},
+  );
   const interaction = new InteractionSystem();
   const target = entityId('range_receiver');
   const removeScene = streamed ? lightBasin(services) : buildRange(services, interaction, target);

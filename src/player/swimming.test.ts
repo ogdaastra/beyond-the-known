@@ -1,6 +1,7 @@
 import { PerspectiveCamera } from 'three';
 import { expect, it, vi } from 'vitest';
 import { FIXED_TIMESTEP_SECONDS as dt, type InputAction, type Vec3 } from '../contracts';
+import { TypedEventBus } from '../core';
 import { FirstPersonController } from './first-person-controller';
 
 function pool(x = 210, y = 0, current: Vec3 | null = null) {
@@ -9,7 +10,8 @@ function pool(x = 210, y = 0, current: Vec3 | null = null) {
   const pressed = new Set<InputAction>();
   const camera = new PerspectiveCamera();
   const clock = { frame: 0, paused: false };
-  const emit = vi.fn();
+  const bus = new TypedEventBus();
+  const emit = vi.spyOn(bus, 'emit');
   const heightAt = (x: number) => (x >= 200 ? -10 : 0);
   const move = vi.fn(([dx, dy, dz]: Vec3) => {
     const old = feet[1];
@@ -26,7 +28,7 @@ function pool(x = 210, y = 0, current: Vec3 | null = null) {
   const player = new FirstPersonController({ toggleCrouch: true });
   player.init({
     clock,
-    bus: { emit },
+    bus,
     render: { camera },
     world: {
       heightAt,
@@ -46,7 +48,9 @@ function pool(x = 210, y = 0, current: Vec3 | null = null) {
           return feet[1] === heightAt(feet[0]);
         },
         move,
-        teleport: vi.fn(),
+        teleport: ([x, y, z]) => {
+          feet.splice(0, 3, x, y, z);
+        },
         dispose: vi.fn(),
       }),
     },
@@ -68,7 +72,7 @@ function pool(x = 210, y = 0, current: Vec3 | null = null) {
     emit.mock.calls
       .filter(([event]) => event === 'player:medium-changed')
       .map(([, value]) => value as { medium: string; depth: number });
-  return { feet, held, pressed, clock, camera, emit, move, advance, media, player };
+  return { feet, held, pressed, clock, camera, emit, move, advance, media, player, bus };
 }
 
 it.each([1, 2])('falls into buoyant surface travel at %i steps per frame', (steps) => {
@@ -140,4 +144,20 @@ it('uses physical currents and floats back up without input', () => {
   expect(feet[1]).toBeGreaterThan(-4);
   advance(240);
   expect(feet[1]).toBeCloseTo(-1.4);
+});
+
+it('updates mode and eye medium immediately on a paused teleport into and out of water', () => {
+  const { player, bus, camera, clock, media } = pool(0);
+  clock.paused = true;
+  for (const [position, mode] of [
+    [[205, -4, 0], 'diving'],
+    [[205, -1.4, 0], 'swimming'],
+    [[0, 2, 0], 'airborne'],
+  ] as const) {
+    bus.emit('debug:teleport-requested', { position });
+    player.update(0, 0);
+    expect(camera.position.y).toBeCloseTo(position[1] + 1.62);
+    expect(player.saveProvider().capture()).toMatchObject({ mode, position });
+  }
+  expect(media().map((e) => e.medium)).toEqual(['water', 'air']);
 });

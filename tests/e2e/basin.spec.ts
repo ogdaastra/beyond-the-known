@@ -68,6 +68,18 @@ test('walk across the basin seam and restore on streamed ground', async ({ page 
   expect(restored?.z).toBeCloseTo(saved?.z ?? 80, 2);
   expect(restored?.eye).toBeCloseTo(1.62, 1);
 
+  // Teleport back to the start through the same ground preparation used on restore.
+  await page.evaluate(() => {
+    const game = (window as DebugWindow).__BTK__;
+    if (!game) throw new Error('Missing player');
+    game.bus.emit('debug:teleport-requested', { position: game.world.spawnPoint() });
+  });
+  await expect.poll(read).toMatchObject({
+    x: expect.closeTo(16, 2),
+    z: expect.closeTo(80, 2),
+    eye: expect.closeTo(1.62, 1),
+  });
+
   await page.goto('/?debug&range');
   await expect.poll(read).toMatchObject({ z: expect.closeTo(12, 3) });
   await expect(page.locator('.save-controls')).toContainText('Autosaves');

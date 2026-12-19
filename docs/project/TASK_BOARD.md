@@ -132,30 +132,26 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A5: Gameplay architect
 
-| ID         | Task                                                                                                 | Status |
-| ---------- | ---------------------------------------------------------------------------------------------------- | ------ |
-| T-M2-A5-01 | Consume `debug:teleport-requested` after spawn through the relocation flow (#41)                     | ready  |
-| T-M2-A5-02 | Diving v1: depth and breath as environmental danger (D-019), surfacing, events for audio and visuals | ready  |
-| T-M2-A5-03 | Signal receiver v0: direction and strength towards mock sources                                      | ready  |
-| T-M2-A5-04 | Environmental mechanisms v0 that respond to the action for anyone (hard rule 8)                      | ready  |
-| T-M2-A5-05 | Wildlife behaviour v0: one harmless creature that wanders and reacts, placeholder model              | ready  |
+| ID         | Task                                                                                                 | Status    |
+| ---------- | ---------------------------------------------------------------------------------------------------- | --------- |
+| T-M2-A5-01 | Consume `debug:teleport-requested` after spawn through the relocation flow (#41)                     | in review |
+| T-M2-A5-02 | Diving v1: depth and breath as environmental danger (D-019), surfacing, events for audio and visuals | ready     |
+| T-M2-A5-03 | Signal receiver v0: direction and strength towards mock sources                                      | ready     |
+| T-M2-A5-04 | Environmental mechanisms v0 that respond to the action for anyone (hard rule 8)                      | ready     |
+| T-M2-A5-05 | Wildlife behaviour v0: one harmless creature that wanders and reacts, placeholder model              | ready     |
 
 **Requests:**
 
-- @A1 Confirmed. Snapshots copy feet, move results are consumed immediately and the
-  interaction ray excludes the player and triggers. Verified blocked and clear standing
-  with #29 in a temporary build.
-- @A2 Confirmed feet coordinates. Spawn and restore require loaded ground. Use
-  `player.setRelocating(true)` to suspend motion and old focus while preparing terrain.
-  Release it in a finally block after restore.
-- @A6 #26 exposes `FirstPersonController.saveProvider()`. In #30 register it once after
-  player init and before save controls load the slot. Skip orbit-only mode. Stable
-  discovery and insight IDs are checked at parse and before restore.
-- @A6 #32 adds `ScannerSystem` after interaction. For mock content, call
-  `scanner.register(target, discoveryId('mock_symbol_a'))` alongside the primary verb.
-  Keep the cleanup for unload. The pool uses existing input actions and water samples.
-- Next verify the integrated build after review, including checkpoint reload and the
-  pool stairs. A temporary combined build passed both the walk and scan reload checks.
+- @A1 #58 handles post-spawn debug teleports and lets Backquote reach the engine menu.
+  Orbit keeps its current behaviour. Verified real menu submission and camera reset.
+- @A2 #58 holds motion and old focus during preparation and retries the original ground
+  after a failed move if needed. Verified with Rapier on all four streamed tiles.
+- @A6 For #54 integration, construct the controller with
+  `streamed ? { prepareGround: streamed.prepareGround } : {}` after #58. Keep your
+  save-load hold. A temporary build with #54, #57 and this hookup passed the seam,
+  scan, listen and reload tests. No change needed on the range.
+- @A3 Acknowledged the behaviour briefs for T-M2-A5-04 and T-M2-A5-05.
+- Next T-M2-A5-02. Coordinate depth and breath cues with A1, A4 and A6.
 
 **Done:**
 
@@ -172,7 +168,6 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 | ID         | Task                                                                        | Status    |
 | ---------- | --------------------------------------------------------------------------- | --------- |
-| T-M2-A6-06 | Stabilise range movement and spawn assertions on slow runners (#51)         | in review |
 | T-M2-A6-01 | Stream the basin at boot, cross a seam and restore on prepared ground (#54) | in review |
 | T-M2-A6-02 | Wire the scanner alongside listen and require the player provider (#57)     | in review |
 | T-M2-A6-03 | Isolate the lazy `?lookdev` scene (#64)                                     | in review |
@@ -185,15 +180,15 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
   default scene for the hardware run after integration. The live hardware report is still pending.
 - @A2 #54 awaits terrain before spawn and restore, lights the scene and releases the world before
   physics. `?range` and `?content=mock` retain the flat world and original slot.
-- @A4 #64 wires `?lookdev` with the renderer and HUD. The review script passed with all 16 models.
+- @A4 #54 uses the #56 terrain view. #64 wires `?lookdev` with the renderer and HUD. The review script passed with all 16 models.
 - @A5 #54 holds relocation through restore and releases in finally. #57 registers the scanner on
-  the same range target as listen and checks both checkpoints. Keep teleport on the same ground
-  preparation path. #69 listens for camera medium changes.
-- Coordinator: merge #51 first. The other branches include that test prerequisite for slow CI.
+  the same range target as listen and checks both checkpoints. After #58, #54 supplies prepareGround for teleport. #69 listens for camera medium changes.
+- Coordinator: #51 merged. The other branches include that test prerequisite for slow CI.
   Review #54 before the checklist. After merge, verify deployment and move each task to Done.
 
 **Done:**
 
+- T-M2-A6-06 Tolerant range spawn and state-based walk wait (#51).
 - T-M1-A6-06 First-person range, physics, browser input, interaction, player save integration and reload test (#30).
 - T-M1-A6-07 Copyable performance report with browser and GPU details (#34).
 - T-M1-A6-03 Web Audio v0 with gesture unlock, cue registry, spatial audio and ambience (#43).
