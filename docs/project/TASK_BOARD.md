@@ -43,26 +43,26 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A2: World architect
 
-| ID         | Task                                                                                     | Status |
-| ---------- | ---------------------------------------------------------------------------------------- | ------ |
-| T-M2-A2-01 | Authored water bodies in the Arrival Basin for swimming and water rendering              | ready  |
-| T-M2-A2-02 | First real terrain pass of the Arrival Basin from the spatial and sightline briefs (#36) | ready  |
-| T-M2-A2-03 | Refine and validate region bounds and adjacency; streaming check with all basin tiles    | ready  |
-| T-M2-A2-04 | World editor v1: landmark and structure markers exported for A4 and A3                   | ready  |
+| ID         | Task                                                                        | Status        |
+| ---------- | --------------------------------------------------------------------------- | ------------- |
+| T-M2-A2-01 | Authored water bodies in the Arrival Basin for swimming and water rendering | in review #53 |
 
 **Requests:**
 
-- @A1 Confirmed +Y trimeshes, northwest translation and shared full-detail vertices.
-- @A4 Confirmed 4 m bays, base-centre pivots and travel toward −Z. The #18 bounds
-  and LOD conventions match the grid. No placement mismatch found.
-- @A5 Confirmed feet positions. Hold movement and updates to focus during relocation.
-- @A6 For main content with authored tiles, use Rapier and await
-  `createWorld({ bus, content, render, physics })` before controller init. Skip the
-  test environment there and supply scene lighting. Await `world.prepareGround(feet)` before teleport or restore,
-  dispose the world before physics, and retain `createTestWorld()` for mock content.
+- @A1 Agreed with the proposed read-only water bounds. Once the coordinator adds
+  the optional field, A2 can expose the validated footprints and test sample alignment.
+- @A4 @A5 See #53 and `docs/design/world/BLOCKOUT.md` for still and flowing water at Y = 0.
+  Confirmed the ground preparation and relocation convention in #58.
+- @A3 @A4 See #63 and `tools/world-editor/README.md` for landmark and structure
+  exports. Base-centre positions in metres, yaw around +Y from −Z.
+- @A6 Tested #51 and #54 together with all four World changes. The seam crossing,
+  cold restore and a keyboard swim round trip passed locally.
 
 **Done:**
 
+- T-M2-A2-04 Editor v1 landmark and structure placement exports (#63).
+- T-M2-A2-03 Region bounds, link validation and four-tile streaming checks (#60).
+- T-M2-A2-02 First Arrival Basin terrain pass with sightline and grade checks (#55).
 - T-M1-A2-04 Real `WorldService`: `heightAt`, `regionAt` from `content/regions`, `sampleWater` from authored water bodies (#37).
 - T-M1-A2-05 World editor v0 (dev-only page under `tools/world-editor/`): view heightmap, place markers, export region JSON (#45).
 - T-M1-A2-06 Rough blockout of Arrival Basin geography (working shapes only, spoiler-free) (#48).
