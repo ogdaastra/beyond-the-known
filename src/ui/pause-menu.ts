@@ -1,5 +1,6 @@
 import { SYSTEM_ORDER, type GameSystem, type InputAction } from '../contracts';
 import { journalPages, renderJournal } from './journal';
+import { createControlHints } from './control-hints';
 import { Layers } from './layers';
 import type { Preferences, Settings } from './settings';
 import './pause-menu.css';
@@ -22,7 +23,11 @@ const labels: Record<InputAction, string> = {
   debug_menu: 'Debug menu',
 };
 
-export function createPauseMenu(root: HTMLElement, settings: Settings): GameSystem {
+export function createPauseMenu(
+  root: HTMLElement,
+  settings: Settings,
+  offerHints: boolean,
+): GameSystem {
   const opener = document.createElement('button');
   opener.className = 'pause-open';
   opener.textContent = 'Pause';
@@ -217,6 +222,24 @@ export function createPauseMenu(root: HTMLElement, settings: Settings): GameSyst
       close.setAttribute('data-focus', '');
       journal.prepend(close);
       home.append(resume, configure, bindings, browse);
+      if (offerHints) {
+        const hints = createControlHints(input, () => {
+          settings.values.controlHints = false;
+          changed();
+        });
+        root.append(hints.panel);
+        signal.addEventListener(
+          'abort',
+          () => {
+            hints.panel.remove();
+          },
+          { once: true },
+        );
+        refreshers.push(() => {
+          hints.refresh(settings.values.controlHints);
+        });
+        field('controlHints', 'Control hints');
+      }
       field('sensitivity', 'Mouse sensitivity', 0.1, 3, 0.1, '×');
       field('invertY', 'Invert vertical look');
       field('fov', 'Field of view', 50, 100, 1, '°');
