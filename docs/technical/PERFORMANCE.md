@@ -81,3 +81,26 @@ the live site with `?debug`; ask on the task board when a change needs that chec
 GitHub Free includes US$12 of Actions compute per month for private repositories (about 2,000
 minutes on standard Linux runners). With six agents opening PRs, CI must stay fast: target under
 5 minutes per run. Superseded runs are cancelled automatically.
+
+## Live hardware measurements
+
+The [19 December 2026 play-tests](../project/PLAYTESTS.md) used Edge 159 on Windows
+on Arm, Qualcomm Adreno X1-45 integrated graphics and ANGLE D3D11. Both ran on medium
+at a 2184 × 1266 drawing buffer (1.33 times the pixels of 1080p).
+
+| Scene      | Build     | FPS | Mean / p95 ms | CPU ms | Draws | Triangles |
+| ---------- | --------- | --: | ------------: | -----: | ----: | --------: |
+| Range      | `42c660f` |  90 |   11.1 / 11.2 |   0.46 |     8 |     8,464 |
+| Basin boot | `cfefe92` |  90 |   11.1 / 11.2 |   0.23 |     5 |    32,780 |
+
+The identical 90 FPS and nearly flat p95 suggest a display refresh cap. Neither
+report measures the uncapped frame rate. The basin drew almost four times the
+triangles in fewer calls. Its four terrain tiles predate the D-027 surface binding.
+The range interaction system measured 0.14 ms on hardware, well below the 1.71 ms
+software-rendering observation. System averages and frame CPU use different windows,
+so adding the displayed system rows need not reproduce the total.
+
+These snapshots exceed 30 FPS on this integrated GPU. Keep D-018 checks at 1080p
+low on baseline hardware and high on target hardware separate. Repeat the basin
+report with visible water and again after population. Include the review scene
+when measuring the shared asset path.
