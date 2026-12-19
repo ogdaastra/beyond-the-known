@@ -74,12 +74,12 @@ export function createThreeRenderService(
   function applyImmersion(value: number) {
     immersion = value;
     atmosphere.setImmersion(value);
-    if (airExposure !== undefined) renderer.toneMappingExposure = airExposure * (1 - 0.72 * value);
+    if (airExposure !== undefined)
+      renderer.toneMappingExposure = airExposure * (1 - (0.72 * value) / (value + 6));
   }
   function readDepth(depth: number, instant = false) {
     if (airExposure === undefined || !Number.isFinite(depth)) return;
-    const metres = Math.max(0, depth);
-    target = metres / (metres + 6);
+    target = Math.min(50, Math.max(0, depth));
     if (instant || quality.preset === 'low') applyImmersion(target);
   }
   function disconnect() {

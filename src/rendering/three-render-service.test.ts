@@ -181,6 +181,8 @@ it('uses camera entry, smooths dive bands and restores exposure across exits and
   service.advanceWeather(0.05);
   const partial = renderer.toneMappingExposure;
   expect(partial).toBeLessThan(1.25);
+  expect(fog.density).toBe(surface); // Still just inside the first two metres.
+  service.advanceWeather(0.05);
   expect(fog.density).toBeGreaterThan(surface);
   service.setQuality('low');
   expect(renderer.toneMappingExposure).toBeLessThan(partial);
@@ -206,6 +208,33 @@ it('uses camera entry, smooths dive bands and restores exposure across exits and
   service.dispose();
   next.emit('player:dive-changed', { depth: 6, phase: 'submerged', breath: 1 });
   expect(renderer.toneMappingExposure).toBe(1.25);
+});
+
+it.each([
+  [0, 12, 0x93ccc1],
+  [2, 12, 0x93ccc1],
+  [5, 11, 0x8ac1b8],
+  [12, 9, 0x6f9d9d],
+  [35, 6, 0x3c575f],
+  [50, 5, 0x152330],
+  [90, 5, 0x152330],
+] as const)('matches the underwater grade at %i metres', (depth, half, colour) => {
+  const { service } = setup();
+  const bus = new TypedEventBus();
+  service.connect(bus);
+  service.setQuality('low');
+  bus.emit('player:medium-changed', { medium: 'water', depth });
+  const fog = service.scene.fog;
+  if (!(fog instanceof FogExp2)) throw new Error('Missing fog');
+  expect(Math.exp(-((fog.density * half) ** 2))).toBeCloseTo(0.5);
+  expect(fog.color.getHex()).toBe(0x0b182a);
+  const sky = service.scene.getObjectByName('day-sky') as Three.Mesh<
+    Three.BoxGeometry,
+    Three.ShaderMaterial
+  >;
+  const overhead = sky.material.uniforms['overhead']?.value as Three.Color;
+  expect(overhead.getHex()).toBe(colour);
+  service.dispose();
 });
 
 vi.mock('./debug-menu', () => ({ installDebugMenu: () => () => {} }));
