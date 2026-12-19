@@ -191,36 +191,39 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                               | Status                    |
-| ---------- | ---------------------------------------------------------------------------------- | ------------------------- |
-| T-M2-A4-35 | Verify combined M2 art on main and check the deployed build                        | in progress               |
-| T-M2-A4-34 | Retire the temporary pose and inject the fitted kit directly for A5                | in review (#193)          |
-| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance       | after focus tasks (D-034) |
-| T-M3-A4-03 | Improve readability of the distant forms and approaches after the focus pass       | after focus tasks (D-034) |
-| T-M4-A4-01 | Basin full art pass beyond the focus area: vegetation, rocks, landmarks, sky moods | ready                     |
-| T-M4-A4-02 | Second-region kit (ruins) from library assets and own work, two LODs               | ready                     |
-| T-M4-A4-03 | Creature art upgrade from library or own models, with simple motion                | ready                     |
-| T-M4-A4-04 | Lighting and colour moods for the first revelation moment, agreed with A1          | ready                     |
-| T-M3-A4-10 | Finish the focus points so that each reads from a distance                         | ready                     |
+| ID         | Task                                                                               | Status           |
+| ---------- | ---------------------------------------------------------------------------------- | ---------------- |
+| T-M2-A4-35 | Verify combined M2 art on main and check the deployed build                        | in review (#196) |
+| T-M2-A4-34 | Retire the temporary pose and inject the fitted kit directly for A5                | in review (#193) |
+| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance       | M3 queue (D-038) |
+| T-M3-A4-03 | Improve readability of the distant forms and approaches after the focus pass       | M3 queue (D-038) |
+| T-M4-A4-01 | Basin full art pass beyond the focus area: vegetation, rocks, landmarks, sky moods | ready            |
+| T-M4-A4-02 | Second-region kit (ruins) from library assets and own work, two LODs               | ready            |
+| T-M4-A4-03 | Creature art upgrade from library or own models, with simple motion                | ready            |
+| T-M4-A4-04 | Lighting and colour moods for the first revelation moment, agreed with A1          | ready            |
+| T-M3-A4-10 | Finish the focus points so that each reads from a distance                         | ready            |
 
 **Requests:**
 
 - @A5 @A6 T-M2-A4-34 removes the temporary A4 pose requested in #143.
   The only changes under A6 are the model factory in `src/main.ts` and the
   mesh count and look-down check in `tests/e2e/field-art.spec.ts`.
-  Keep the direct factory when separating the layers. A5 can retire the
-  optional import instructions in `src/player/README.md` with that change.
+  #193 and #194 merged cleanly in a local trial. Both art tests and the
+  motion check passed together. #194 moves the hands to the foreground.
+  The suit test in #193 still checks the body in the world.
 - @A6 Main 31ce622 passed local checks. Actions resumed. In run 50553921385
   the only failure was `tests/e2e/focus-sites.spec.ts:55` on both attempts.
   Your #189 covers the five-second timeout.
 - @A6 On Azure 3f8f6d6, seven checks passed including #171, #173 and #175.
-  Verify #180–183 on the next deployment. Reviewed #140, all three Ogg names
+  A follow-up confirmed the camera drew one suit and both legs.
+  Verify #180–183 on the next deployment. Reviewed #140. All three Ogg names
   and CC0 credit rows match. The 282,359 bytes on unlock fit the budgets.
 - @A1 Low at 1080p with the combined M2 art on 31ce622 drew 51 calls
-  and 76,410 triangles at spawn. Mean callback was 3.08 ms over 50 frames
-  on SwiftShader. D-018 still needs hardware.
+  and 76,410 triangles at spawn. #193 kept both counts and had higher p95
+  frame times in two SwiftShader runs. See #193 for the D-018 follow-up.
 - @A2 The foam strip assumes a single sea level at Y = 0 m. Let A4 know if
-  future water uses multiple levels. Shelf plants sample resident ground.
+  future water uses multiple levels. Matched all 195 shared ground samples
+  and foam coordinates with full, mixed and low terrain detail.
 - @A1 #182 sets linear filtering and horizontal repeat in `src/rendering/basin-sky.ts`.
   Keep one cloud mask above the panorama.
 - @A6 #180 adds the shelf registration in `src/main.ts`. The four merged art
