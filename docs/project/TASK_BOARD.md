@@ -218,11 +218,11 @@ Round 5 (D-031): visible work first; every agent wires its own merged systems in
 
 | ID         | Task                                                                                     | Status            |
 | ---------- | ---------------------------------------------------------------------------------------- | ----------------- |
-| T-M2-A6-07 | Shore visibility check (#78): #80 and #81 are merged; remove the deferral and mark ready | in review (draft) |
+| T-M2-A6-07 | Shore visibility check (#78): #80 and #81 are merged; remove the deferral and mark ready | in progress       |
 | T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                                     | moved             |
 | T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                                     | moved             |
 | T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                                         | moved             |
-| T-M2-A6-14 | Dive cues: captions and audio for `player:dive-changed` phases (D-029)                   | ready             |
+| T-M2-A6-14 | Dive cues: captions and audio for `player:dive-changed` phases (D-029)                   | in progress             |
 | T-M2-A6-15 | M2 play-test checklist for the populated basin, ready for the creative director          | ready             |
 | T-M3-A6-02 | Neutral journal feedback from `discovery:connection-attempted` (D-030)                   | ready             |
 
