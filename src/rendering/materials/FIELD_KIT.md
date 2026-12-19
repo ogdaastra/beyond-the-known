@@ -13,5 +13,5 @@ The body follows eye position and yaw only. Swing the legs at their hip pivots.
 The hips share one mesh. No facial mesh, physics, input binding or save data.
 
 The main-branch stand-in `fieldKitPose()` supplies the stationary fit and tool
-selection while the moving rig is under review. Replace that one registration
-when injecting the factory into the motion system. Keep only one kit active.
+selection while the moving rig is under review. When the motion system registers
+first-person-kit, it consumes the factory and suppresses the stand-in automatically.

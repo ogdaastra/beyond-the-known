@@ -314,7 +314,7 @@ async function boot(): Promise<void> {
       update: () => (status.frames = clock.frame),
     },
   ];
-  if (streamed && !orbitOnly) systems.push(new Receiver(), fieldKitPose());
+  if (streamed && !orbitOnly) systems.push(new Receiver());
   if (set === 'mock' && !orbitOnly) {
     const scanner = new ScannerSystem();
     const unregisterScan = scanner.register(target, discoveryId('mock_symbol_a'));
@@ -332,6 +332,8 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
+    // A5's pose system consumes the fitted kit directly once registered.
+    if (!systems.some((system) => system.id === 'first-person-kit')) systems.push(fieldKitPose());
     systems.push(scanner, new Wildlife(interaction, scanner));
   }
   const loop = new GameLoop({ systems, clock, perf });
