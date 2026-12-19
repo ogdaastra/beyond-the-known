@@ -7,7 +7,7 @@ _Last updated: 2026-12-19, session 6. Branch: `claude/a1-T-M2-A1-20-focus-notes`
 The live build and origin/main were 527f125 at start. #110, #121, #127 and #128
 merged. I checked the deployed spawn and repeated the weather, dive and three
 populated runs on main. Round 7 focuses on D-032. #139, #162 and #168 merged by ac58134.
-#151 is ready for proposal review. Azure still served 527f125 at 21:47 UTC.
+#151 merged at 1fe9f1f. Azure still served 527f125 at 21:47 UTC.
 T-M2-A1-23 tracks live and hardware acceptance separately per D-031.
 
 ## Done this session
@@ -53,7 +53,7 @@ T-M2-A1-23 tracks live and hardware acceptance separately per D-031.
 
 ## Blocked / waiting on
 
-- Coordinator integration and the #151 proposal decision. The temporary kit
+- Await deployment of the combined default game. The temporary kit
   is already using the foreground pass. Once A5 attaches camera-local hands
   directly and separates the world body, remove the forKit adapter and boot
   argument. Keep one active kit and repeat both teams' browser tests.
@@ -91,7 +91,7 @@ T-M2-A1-23 tracks live and hardware acceptance separately per D-031.
 You are Agent 1, the Engine architect, on Beyond the Known. Work alone.
 Sync origin/main and follow AGENTS.md, docs/project/agents/AGENT_1_ENGINE.md
 and docs/project/handoffs/AGENT_1.md, including the startup checks. Read current
-priorities first. Check #151 and #136. Resolve CI and review. Verify #139 and #162 live.
+priorities first. Check #136 and outstanding reviews. Verify #139, #151 and #162 live.
 Check that the default game uses one kit and one cloud layer. Confirm A5 uses
 the foreground camera and run the five engine studies above. Recheck low with
 all art on main. Record any remaining hardware gap. Continue with focus-area
