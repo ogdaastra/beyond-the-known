@@ -28,7 +28,7 @@ at 1.65 m above the specified point. Reload to resume orbit. After `player:spawn
 controller owns movement and must handle `debug:teleport-requested`. The menu never moves
 a spawned body directly. Normal production boot skips the panel and its event handlers.
 
-## Water v0
+## Sea and immersion
 
 The renderer listens for `player:medium-changed` from the interpolated camera. Underwater
 it swaps the sun and sky for a dim overhead gradient and shortens the fog range. Returning
@@ -48,9 +48,17 @@ The [perf fixtures](../../tests/perf/README.md) exercise both sides independentl
 
 Opaque ground masks the transparent planes. Keep the bounds inside loaded terrain and
 avoid overlapping water. The two-sided shader uses the material library's palette,
-a grazing-angle horizon reflection and a brighter view toward the exit. Static waves
-keep reduced motion safe. Low skips the ripple calculations. This first pass approximates
-transmission with alpha and fog. It has no scene reflections, refraction or depth buffer pass.
+a grazing-angle horizon reflection, sun glints and a light window overhead. Long views
+fade into the air horizon between 65 and 255 metres. Surface meshes stop at the authored
+bounds. Keep offshore edges beyond the sightline and avoid overlaps.
+
+The height fog hook also shades submerged standard meshes in world coordinates. Warm
+wavelengths attenuate fastest. The first eight footprints receive this treatment.
+Shallow caustics fade by 14 m depth and 30 m range. They and the wave normals share a
+phase that stops on pause or Reduce motion. Low keeps absorption, horizon and broad
+glare, skipping caustics and fine waves. No extra pass, texture or terrain queries.
+Materials with custom compile hooks keep control. Exercise the actual seabed with
+`npx playwright test -c tests/perf/studies.config.ts sea.study.spec.ts` after building.
 
 ## Basin weather and dusk
 
