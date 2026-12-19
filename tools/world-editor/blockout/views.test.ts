@@ -86,7 +86,17 @@ it('seats the rock pivots and keeps the main walking and dive lanes clear', () =
     [-68, -44],
   ] as const)
     check(new Vector3(x, ground(x, z), z), new Vector3(x, 1, z));
-  check(new Vector3(-46, -8.45, -14), new Vector3(-68, -17, -44));
+  // Test the centre of the descent and both shoulders of the swimming lane.
+  for (const offset of [-1, 0, 1]) {
+    const side = new Vector3(0.8 * offset, 0, -0.6 * offset);
+    const start = new Vector3(-46, -8.45, -14).add(side);
+    const end = new Vector3(-68, -17, -44).add(side);
+    check(start, end);
+    for (let step = 0; step <= 150; step++) {
+      const { x, y, z } = start.clone().lerp(end, step / 150);
+      expect(y - ground(x, z), `${x},${z}`).toBeGreaterThan(0.65);
+    }
+  }
   for (const side of [-0.5, 0, 0.5]) {
     check(new Vector3(16 + side, 8.4, 80), new Vector3(8 + side, 6.4, 48));
     check(new Vector3(8 + side, 6.4, 48), new Vector3(-8 + side, 3.525, 28));

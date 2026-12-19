@@ -11,9 +11,9 @@ number from the A3 placement brief, except for the spawn marker. Convert
 `yawDegrees` to radians for display. Do not use marker IDs as discovery IDs.
 
 Pass each patch directly to A4's plant factory with an identity parent.
-Four single-form patches mark the start, shore and two dive shelves.
+Four single-form patches mark the start, shore, dive shelves and channel.
 Keep each patch inside one tile. Attach once on load, match tile detail
-and release on unload. Allow four draws and 3,432 near or 936 far triangles.
+and release on unload. Allow four draws and 16,236 near or 4,428 far triangles for the 82 plants.
 
 Pass `basinStones` into the terrain stream through the composition root.
 Each placement supplies a ground pivot, full dimensions and yaw in radians.

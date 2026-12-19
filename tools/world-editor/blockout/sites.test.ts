@@ -59,3 +59,19 @@ it('grounds four plant batches along the approach, shore and both dive shelves',
     }
   }
 });
+
+it('steps from one planted lip to the next with the trench still open between them', () => {
+  const lips = [
+    [-58, -24, -12],
+    [-56, -34, -14],
+    [-68, -34, -17],
+  ] as const;
+  for (const [x, z, depth] of lips) {
+    const nearby = (a: number, b: number) => Math.hypot(x - a, z - b) <= 3;
+    expect(sample(x, z)).toBeCloseTo(depth, 0);
+    const plants = basinPatches.flat().filter(({ foot: [u, , v] }) => nearby(u, v));
+    expect(plants.length).toBeGreaterThanOrEqual(3);
+    expect(basinStones.some(([[u, , v]]) => nearby(u, v))).toBe(true);
+  }
+  expect(sample(-62, -32)).toBeLessThan(-29);
+});

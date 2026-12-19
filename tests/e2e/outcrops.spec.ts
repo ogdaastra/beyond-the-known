@@ -17,19 +17,42 @@ test('default terrain frames the approach and both dive shelves with resident ar
           const { scene } = game.render;
           const bands = new Set<string>();
           let batches = 0;
+          let plants = 0;
+          let channelRocks = 0;
+          let channelPlants = 0;
           scene.traverseVisible((node) => {
-            if (node.name === 'basin-outcrops') batches++;
-            if (!node.name.startsWith('coastal-') || !('instanceMatrix' in node)) return;
+            const stone = node.name === 'basin-outcrops';
+            if ((!stone && !node.name.startsWith('coastal-')) || !('instanceMatrix' in node))
+              return;
+            if (stone) batches++;
+            else plants++;
             const matrix = node.instanceMatrix as { array: Float32Array };
             for (let i = 13; i < matrix.array.length; i += 16) {
+              const x = matrix.array[i - 1];
+              const z = matrix.array[i + 1];
+              if (x !== undefined && z !== undefined && x < -48 && z < -25 && z > -40) {
+                if (stone) channelRocks++;
+                else channelPlants++;
+              }
+              if (stone) continue;
               const y = matrix.array[i];
               if (y !== undefined)
                 bands.add(y < -16 ? 'deep' : y < 0 ? 'shelf' : y < 2 ? 'coast' : 'approach');
             }
           });
-          return { batches, bands: [...bands].sort() };
+          return {
+            batches,
+            plants,
+            channel: channelRocks >= 6 && channelPlants >= 10,
+            bands: [...bands].sort(),
+          };
         }),
       { timeout: 30000 },
     )
-    .toEqual({ batches: 4, bands: ['approach', 'coast', 'deep', 'shelf'] });
+    .toEqual({
+      batches: 4,
+      plants: 4,
+      channel: true,
+      bands: ['approach', 'coast', 'deep', 'shelf'],
+    });
 });
