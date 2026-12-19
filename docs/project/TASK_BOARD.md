@@ -7,7 +7,7 @@ every agent reads all Requests sections at session start. Move finished tasks to
 list with the PR number.
 
 Current milestone: **M2: Core exploration** (see [ROADMAP.md](ROADMAP.md)). M1 is complete (D-024).
-Round 4: the coordinator moved all 31 merged PRs to Done and added the remaining M2 and first M3 tasks; priorities are in
+Round 5 (D-031): visible work first; every agent wires its own merged systems into the default game. Round 4: the coordinator moved all 31 merged PRs to Done and added the remaining M2 and first M3 tasks; priorities are in
 [PRIORITIES.md](PRIORITIES.md).
 
 ---
@@ -16,6 +16,7 @@ Round 4: the coordinator moved all 31 merged PRs to Done and added the remaining
 
 | ID         | Task                                                                                                     | Status |
 | ---------- | -------------------------------------------------------------------------------------------------------- | ------ |
+| T-M2-A1-12 | Turn on gentle default weather and dusk in the basin (#97), reduced motion respected, measured           | ready  |
 | T-M2-A1-10 | Depth-driven underwater light and fog falloff from `player:dive-changed` (D-029), low preset cheapest    | ready  |
 | T-M2-A1-11 | Populated basin perf run once A6 wires plants, landmarks, wildlife and receiver; before and after tables | ready  |
 | T-M3-A1-02 | Compare terrain collider costs and parity on identical slopes and seams                                  | ready  |
@@ -132,12 +133,13 @@ Round 4: the coordinator moved all 31 merged PRs to Done and added the remaining
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                                              | Status |
-| ---------- | ------------------------------------------------------------------------------------------------- | ------ |
-| T-M2-A4-07 | Review dusk, weather (#97) and water palette in the integrated basin, above and below the surface | ready  |
-| T-M2-A4-08 | Depth colour grading targets for A1's falloff pass (T-M2-A1-10)                                   | ready  |
-| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                      | ready  |
-| T-M3-A4-03 | Landmark finishes for the basin studies (#88) after A6 placement, budgets kept                    | ready  |
+| ID         | Task                                                                                                | Status |
+| ---------- | --------------------------------------------------------------------------------------------------- | ------ |
+| T-M2-A4-09 | Place the landmark studies (#88) and plant patches (#89 markers) in the default basin, browser test | ready  |
+| T-M2-A4-07 | Review dusk, weather (#97) and water palette in the integrated basin, above and below the surface   | ready  |
+| T-M2-A4-08 | Depth colour grading targets for A1's falloff pass (T-M2-A1-10)                                     | ready  |
+| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                        | ready  |
+| T-M3-A4-03 | Landmark finishes for the basin studies (#88) after A6 placement, budgets kept                      | ready  |
 
 **Requests:**
 
@@ -175,6 +177,9 @@ Round 4: the coordinator moved all 31 merged PRs to Done and added the remaining
 
 | ID         | Task                                                                                           | Status |
 | ---------- | ---------------------------------------------------------------------------------------------- | ------ |
+| T-M2-A5-08 | Wire the receiver (#85) into the default basin with a browser test (D-031)                     | ready  |
+| T-M2-A5-09 | Wire the mechanism (#91) and its save provider into the default basin, browser test            | ready  |
+| T-M2-A5-10 | Wire wildlife (#98) with A4's model (#77) and climbing (#100) into the basin, browser test     | ready  |
 | T-M2-A5-07 | Tune diving, receiver and mechanism on A6's integrated basin build; list each change in the PR | ready  |
 | T-M3-A5-02 | Content-driven puzzle framework and save integration                                           | ready  |
 | T-M3-A5-03 | Controller clearance sweeps for A2's entrance trial (T-M3-A2-03)                               | ready  |
@@ -214,9 +219,9 @@ Round 4: the coordinator moved all 31 merged PRs to Done and added the remaining
 | ID         | Task                                                                                     | Status            |
 | ---------- | ---------------------------------------------------------------------------------------- | ----------------- |
 | T-M2-A6-07 | Shore visibility check (#78): #80 and #81 are merged; remove the deferral and mark ready | in review (draft) |
-| T-M2-A6-11 | Basin receiver and accessible feedback (#85)                                             | ready             |
-| T-M2-A6-12 | Plant and landmark wiring (#88, #89)                                                     | ready             |
-| T-M2-A6-13 | Mechanism (#91), wildlife (#98, #77 model) and climbing (#100) on basin boot             | ready             |
+| T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                                     | moved             |
+| T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                                     | moved             |
+| T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                                         | moved             |
 | T-M2-A6-14 | Dive cues: captions and audio for `player:dive-changed` phases (D-029)                   | ready             |
 | T-M2-A6-15 | M2 play-test checklist for the populated basin, ready for the creative director          | ready             |
 | T-M3-A6-02 | Neutral journal feedback from `discovery:connection-attempted` (D-030)                   | ready             |

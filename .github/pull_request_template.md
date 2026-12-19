@@ -6,6 +6,11 @@ Agent: A<N> · Task: T-M<k>-A<N>-<nn>
 
 What this changes and why, in a few lines.
 
+## What the creative director will see
+
+On the live site after merge: what looks, sounds or plays differently, and where (spoiler-free).
+Write "nothing visible" only for tooling, tests or docs.
+
 ## Changes
 
 -
