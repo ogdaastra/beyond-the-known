@@ -1,12 +1,16 @@
 import {
+  BoxGeometry,
   BufferAttribute,
   type BufferGeometry,
+  type Object3D,
   Color,
   MathUtils,
   Mesh,
   MeshLambertMaterial,
 } from 'three';
 import type { RenderService } from '../../contracts';
+
+import type { Finish } from './coast';
 
 const sand = new Color(0xbfa987);
 const salt = new Color(0xe2d7bb);
@@ -52,7 +56,8 @@ type TerrainView = Pick<RenderService, 'add' | 'remove' | 'quality'>;
  * Pass only to the terrain stream at composition time. It owns the shared Lambert
  * material and disposes it and each geometry. Leave other render clients unchanged.
  */
-export function createBasinTerrainView(render: TerrainView): TerrainView {
+export function createBasinTerrainView(render: TerrainView, finish?: Finish): TerrainView {
+  const shelves = new Map<Object3D, MeshLambertMaterial>();
   return {
     get quality() {
       return render.quality;
@@ -63,22 +68,51 @@ export function createBasinTerrainView(render: TerrainView): TerrainView {
         (layer === undefined || layer === 'world') &&
         tile &&
         tile.material instanceof MeshLambertMaterial &&
-        !tile.material.map &&
         !tile.geometry.hasAttribute('color')
       ) {
         colourBasinTile(tile.geometry, object.position.y);
-        const material = tile.material;
+
+        // World owns the shared ground material and geometry. A ledge needs
+        // a different sampler, but follows the same remove and reload path.
+        const shelf = tile.geometry instanceof BoxGeometry;
+        const material = shelf ? new MeshLambertMaterial() : tile.material;
+        if (shelf) {
+          shelves.set(tile, material);
+          tile.material = material;
+        }
+        const uv = new BufferAttribute(
+          new Float32Array(tile.geometry.getAttribute('position').count * 2),
+          2,
+        );
+        const pos = tile.geometry.getAttribute('position');
+        const normal = tile.geometry.getAttribute('normal');
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i) + tile.position.x,
+            y = pos.getY(i) + tile.position.y,
+            z = pos.getZ(i) + tile.position.z;
+          if (shelf)
+            uv.setXY(
+              i,
+              (Math.abs(normal.getX(i)) > 0.5 ? z : x) / 3,
+              (Math.abs(normal.getY(i)) > 0.5 ? z : y) / 3,
+            );
+          else uv.setXY(i, (x + 0.38 * z) / 8, (z - 0.38 * x) / 8);
+        }
+        tile.geometry.setAttribute('uv', uv);
         if (!material.vertexColors) {
           material.color.setHex(0xffffff);
           material.emissive.setHex(0);
           material.vertexColors = true;
           material.needsUpdate = true;
+          finish?.(material, shelf ? 'rock' : 'grain');
         }
       }
       render.add(object, layer);
     },
     remove(object) {
       render.remove(object);
+      shelves.get(object)?.dispose();
+      shelves.delete(object);
     },
   };
 }

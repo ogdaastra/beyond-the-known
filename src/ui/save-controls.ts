@@ -43,10 +43,12 @@ export function createSaveSystem(root: HTMLElement, slot: SaveSlotId): GameSyste
       let importing = false;
       const warn = (text: string) => {
         message.textContent = text;
+        panel.setAttribute('data-warning', '');
         heading.textContent = 'Saves · Attention';
         bus.emit('ui:notification', { kind: 'system', text });
       };
       const report = (text: string) => {
+        panel.removeAttribute('data-warning');
         heading.textContent = 'Saves';
         message.textContent = text;
       };

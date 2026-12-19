@@ -104,3 +104,26 @@ it('clears toggle on pause and stays silent after disposal', () => {
   receiver.update();
   expect(play).toHaveBeenCalledOnce();
 });
+
+it('keeps a distant pulse spatial without applying distance twice', () => {
+  const { clock, play, receiver, camera } = setup();
+  camera.position.set(3, 1, 15);
+  clock.elapsed = 2;
+  play.mockClear();
+  receiver.update();
+  const direction = receiver.reading?.direction;
+  if (!direction) throw new Error('No bearing');
+  expect(play).toHaveBeenCalledWith(
+    'range_pulse',
+    expect.objectContaining({
+      position: [
+        expect.closeTo(3 + direction[0]),
+        expect.closeTo(1 + direction[1]),
+        expect.closeTo(15 + direction[2]),
+      ],
+    }),
+  );
+  clock.elapsed = 2.4;
+  receiver.update();
+  expect(play).toHaveBeenCalledOnce();
+});

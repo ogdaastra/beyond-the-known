@@ -81,6 +81,10 @@ export class FirstPersonController implements GameSystem {
 
   constructor(private readonly options: ControllerOptions = {}) {}
 
+  get movementMode(): MovementMode {
+    return this.mode;
+  }
+
   init(services: PlayerServices): void {
     if (this.body) throw new Error('Player already active');
     const position = services.world.spawnPoint();
@@ -239,7 +243,8 @@ export class FirstPersonController implements GameSystem {
   private breathe(services: PlayerServices, depth: number, dt: number): void {
     if (depth === 0 && this.breath === 1 && this.lastPhase === 'ready') return;
     if (depth > 0) {
-      const cost = 1 + Math.min(1, depth / 10);
+      // Reserve enough air for a measured round trip and a short observation.
+      const cost = 1 + Math.min(0.75, depth / 8);
       this.breath = Math.max(0, this.breath - (dt * cost) / 36);
       if (this.breath === 0) this.forcedRise = true;
     } else {
@@ -308,15 +313,16 @@ export class FirstPersonController implements GameSystem {
       const inputY = this.forcedRise
         ? 1
         : Number(input.isDown('swim_up')) - Number(input.isDown('swim_down'));
-      // Buoyancy fades near equilibrium. Ascending cannot launch the player into the air.
+      // Stop on release, even mid-stroke. Only settle to the waterline with the eye in air.
+      const hovering = inputY === 0 && water.depth > this.eye;
       const lift = Math.min(inputY > 0 ? 2.6 : 1.1, (water.depth - FLOAT_DEPTH) * 4);
       const targetY = inputY < 0 ? -2.2 : lift;
       const damped = Math.max(-3, Math.min(3, this.verticalSpeed));
-      this.verticalSpeed = damped + (targetY - damped) * Math.min(1, 12 * dt);
+      this.verticalSpeed = hovering ? 0 : damped + (targetY - damped) * Math.min(1, 12 * dt);
       this.delta[1] = this.verticalSpeed * dt;
       if (water.current) {
         this.delta[0] += water.current[0] * dt;
-        this.delta[1] += water.current[1] * dt;
+        if (!hovering && !this.forcedRise) this.delta[1] += water.current[1] * dt;
         this.delta[2] += water.current[2] * dt;
       }
     } else if (climbing) {

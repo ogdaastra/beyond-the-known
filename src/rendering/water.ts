@@ -1,13 +1,28 @@
-import { Color, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, type Scene } from 'three';
+import {
+  Color,
+  DoubleSide,
+  Group,
+  Mesh,
+  PlaneGeometry,
+  ShaderMaterial,
+  type Vector3,
+  type Scene,
+} from 'three';
 import type { QualityPreset, WaterSurface } from '../contracts';
+import { createSeaLight } from './sea-light';
 import { waterTint } from './materials';
 
 /** Authored rectangles share one plane and one material. Opaque terrain masks the banks. */
-export function createWater(scene: Scene, horizon: Color) {
+export function createWater(
+  scene: Scene,
+  sky: { horizon: Color; sunlight: Color; sunDirection: Vector3 },
+) {
+  const light = createSeaLight();
+  let reducedMotion = false;
   const root = new Group();
   root.name = 'water-surfaces';
   const geometry = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const detail = { value: true };
+  const { seaDetail: detail, seaTime: time } = light.uniforms;
   const material = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -16,10 +31,13 @@ export function createWater(scene: Scene, horizon: Color) {
     toneMapped: false,
     uniforms: {
       detail,
+      time,
+      sunlight: { value: sky.sunlight },
+      sunDirection: { value: sky.sunDirection },
       shallow: { value: waterTint(0, new Color()) },
       middle: { value: waterTint(12, new Color()) },
       deep: { value: waterTint(50, new Color()) },
-      horizon: { value: horizon },
+      horizon: { value: sky.horizon },
     },
     vertexShader: `
       varying vec3 point;
@@ -32,17 +50,19 @@ export function createWater(scene: Scene, horizon: Color) {
       varying vec3 point;
       uniform vec3 shallow, middle, deep, horizon;
       uniform bool detail;
+      uniform float time;
+      uniform vec3 sunlight, sunDirection;
       void main() {
         vec3 offset = cameraPosition - point;
         float path = length(offset);
         vec3 view = offset / max(path, 0.001);
         vec3 normal = vec3(0.0, 1.0, 0.0);
         if (detail) {
-          // Static world-space slopes meet across adjacent rectangles. Fade subpixel ripples.
-          float swell = dot(point.xz, vec2(1.68, 1.26))
+          // World-space slopes meet across adjacent rectangles. Fade subpixel ripples.
+          float swell = dot(point.xz, vec2(1.68, 1.26)) - 0.83*time
             + 1.3 * sin(dot(point.xz, vec2(-0.72, 0.9)));
-          float crossWave = dot(point.xz, vec2(-2.5, 3.8)) + 0.85 * sin(swell);
-          float ripple = dot(point.xz, vec2(-7.0, 11.0)) + 1.7 * sin(crossWave);
+          float crossWave = dot(point.xz, vec2(-2.5, 3.8)) + 1.12*time + 0.85 * sin(swell);
+          float ripple = dot(point.xz, vec2(-7.0, 11.0)) - 1.39*time + 1.7 * sin(crossWave);
           normal.xz = vec2(0.055, 0.041) * cos(swell) * (1.0-smoothstep(1.0, 3.0, fwidth(swell)))
             + vec2(-0.033, 0.052) * cos(crossWave) * (1.0-smoothstep(1.0, 3.0, fwidth(crossWave)))
             + vec2(-0.026, 0.041) * cos(ripple) * (1.0-smoothstep(1.0, 3.0, fwidth(ripple)));
@@ -50,17 +70,39 @@ export function createWater(scene: Scene, horizon: Color) {
         }
         float edge = pow(1.0 - clamp(abs(dot(view, normal)), 0.0, 1.0), 5.0);
         if (gl_FrontFacing) {
-          gl_FragColor = vec4(mix(shallow, horizon, edge), mix(0.34, 0.94, edge));
+          // The long view converges to the same air horizon as terrain and sky.
+          float haze = smoothstep(65.0, 255.0, path);
+          float reflection = mix(0.025 + 0.87 * edge, 1.0, haze);
+          vec3 body = mix(shallow, middle, 0.48 + 0.44 * smoothstep(1.0, 18.0, path));
+          vec3 surface = mix(body, horizon, reflection);
+          vec3 reflected = reflect(-view, normal);
+          float sun = clamp(dot(reflected, sunDirection), 0.0, 1.0);
+          float glint = 0.22 * pow(sun, 96.0);
+          if (detail) glint += 1.35 * pow(sun, 1600.0);
+          surface += sunlight * glint * (1.0 - haze);
+          gl_FragColor = vec4(surface, mix(0.32, 1.0, max(reflection, min(1.0, glint))));
         } else {
           vec3 exitLight = mix(shallow, middle, smoothstep(2.0, 12.0, path));
           exitLight = mix(exitLight, deep, smoothstep(12.0, 45.0, path));
-          gl_FragColor = vec4(exitLight, 0.88 - 0.32 * edge);
+          // Total internal reflection outside the overhead light window.
+          float windowLight = smoothstep(0.57, 0.82, -dot(view, normal));
+          float reach = 1.0 - smoothstep(8.0, 42.0, path);
+          vec3 underside = mix(deep, exitLight, reach * (0.26 + 0.56 * windowLight));
+          gl_FragColor = vec4(underside, 1.0 - 0.46 * windowLight * reach);
         }
         #include <colorspace_fragment>
       }`,
   });
   return {
+    light,
+    advance(dt: number) {
+      if (!reducedMotion && detail.value && root.children.length) time.value += dt;
+    },
+    setReducedMotion(value: boolean) {
+      reducedMotion = value;
+    },
     replace(surfaces: readonly WaterSurface[]) {
+      light.replace(surfaces);
       root.clear();
       for (const { min, max, surfaceY } of surfaces) {
         const plane = new Mesh(geometry, material);
