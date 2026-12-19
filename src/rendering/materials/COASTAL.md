@@ -2,7 +2,7 @@
 
 Use **Plants** in the kit review to compare eight placements across three forms.
 The existing LOD button swaps the plants and stone together. The shared daylight
-study includes cached shadows. No wind, gameplay response or collision in v0.
+study includes cached shadows. The review holds a still pose. No gameplay response or collision.
 
 At composition time, `createCoastalPlants(sites)` in `coastal.ts` returns a group,
 `setLevel(0 | 1)` and `dispose()`. Pass the group through RenderService.add for fog.
@@ -23,3 +23,12 @@ The review patch is 1,584 or 432 triangles, in three draws. The default game sha
 
 World placement belongs to A2. Keep placement data separate from the renderer and
 wire at composition through contracts. Do not import this file into the world module.
+
+## Motion
+
+The environment passes simulation seconds and the motion preference into the loaded
+patches. Each visible plant rotates about its authored foot. A slow wind front runs
+across dry positions. Below sea datum a longer stroke reverses every 2.45 seconds.
+Each update starts from the original yaw and scale, so time jumps and LOD swaps agree.
+Paused frames and unchanged still poses skip uploads. Reduced motion restores the
+original matrices. The shared bounds include the range of the moving tips.

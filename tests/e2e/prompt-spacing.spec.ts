@@ -1,0 +1,47 @@
+import { expect, test } from '@playwright/test';
+import type { EntityId, GameServices } from '../../src/contracts';
+
+test('large captions leave the active prompt and scan area clear', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/?debug');
+  await expect(page.locator('.save-controls')).toContainText('Autosaves');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByLabel('Text size').press('End');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#ui-root')).toHaveCSS('--text-scale', '1.5');
+  const focus = (active: boolean) =>
+    page.evaluate((on) => {
+      const game = (window as Window & { __BTK__?: GameServices }).__BTK__;
+      if (!game) throw new Error('Missing game');
+      game.clock.setPaused(true);
+      game.bus.emit('interaction:focus-changed', {
+        target: on ? ('test_target' as EntityId) : null,
+        verb: on ? 'scan' : null,
+      });
+      if (on) {
+        for (const text of [
+          'A pulse sounds.',
+          'Underwater · sounds soften.',
+          'Catching breath · soft hum.',
+        ]) {
+          game.bus.emit('ui:notification', { kind: 'system', text });
+        }
+      }
+    }, active);
+  await focus(true);
+  const prompt = page.locator('.interaction-prompt');
+  await expect(prompt).toBeVisible();
+  const notices = page.locator('.hud-notifications');
+  const box = await notices.boundingBox();
+  const last = await notices.locator('.hud-notification').last().boundingBox();
+  if (!box || !last) throw new Error('No captions');
+  expect(box.y + box.height).toBeLessThan(0.42 * 360);
+  expect(last.y).toBeGreaterThanOrEqual(0);
+  expect(last.x).toBeGreaterThanOrEqual(0);
+  expect(last.x + last.width).toBeLessThanOrEqual(640);
+  await focus(false);
+  await expect(prompt).toBeHidden();
+  await expect(notices).toHaveCSS('bottom', '24px');
+});

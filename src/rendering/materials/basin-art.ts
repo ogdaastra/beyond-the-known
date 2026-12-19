@@ -21,6 +21,7 @@ export function attachBasinArt(
   finish?: Finish,
 ) {
   const tile = ([x, , z]: Vec3) => [Math.floor(x / tileSize), Math.floor(z / tileSize)].join(',');
+  const growth: ReturnType<typeof createCoastalPlants>[] = [];
   const resident = new Map<string, () => void>();
   function evict(chunk: string) {
     resident.get(chunk)?.();
@@ -41,6 +42,7 @@ export function attachBasinArt(
     for (const patch of plants) {
       patch.setLevel(level);
       root.add(patch.group);
+      growth.push(patch);
     }
     render.add(root);
     // Keep fog hooks off immutable library materials.
@@ -53,7 +55,10 @@ export function attachBasinArt(
       active = false;
       render.remove(root);
       render.remove(models);
-      for (const patch of plants) patch.dispose();
+      for (const patch of plants) {
+        growth.splice(growth.indexOf(patch), 1);
+        patch.dispose();
+      }
       models.clear();
       stone.dispose();
       release?.();
@@ -90,9 +95,14 @@ export function attachBasinArt(
   const offUnload = bus.on('world:chunk-unloaded', ({ chunk }) => {
     evict(chunk);
   });
-  return () => {
-    offLoad();
-    offUnload();
-    for (const chunk of resident.keys()) evict(chunk);
+  return {
+    pose(seconds: number, still: boolean) {
+      for (const patch of growth) patch.pose(seconds, still);
+    },
+    dispose() {
+      offLoad();
+      offUnload();
+      for (const chunk of resident.keys()) evict(chunk);
+    },
   };
 }
