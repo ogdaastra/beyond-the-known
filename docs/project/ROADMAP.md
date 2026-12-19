@@ -67,6 +67,22 @@ sky), first real terrain of Arrival Basin.
 
 **Acceptance:** exploring the world feels enjoyable even without the narrative.
 
+**Focus area (D-032).** The first play-test failed. M2 is now judged in one small, dense area
+around the start (roughly 300 m across, including a stretch of sea). Before asking the creative
+director to play again, the coordinator checks every point on the live site:
+
+1. From the spawn the player sees a clear destination and at least two other points of interest.
+2. Every object is placed for a reason: a path, a landmark, a reward or a view. Nothing is
+   scattered.
+3. At least four things worth doing or finding, on land and underwater, each with feedback.
+4. A real sea with depth, where swimming and diving lead somewhere and stay where the player
+   puts them (no forced surfacing while breath remains).
+5. First-person hands, arms and held tools; the body is visible when looking down.
+6. A consistent, good-looking art style built from CC0 libraries and A4's own work: terrain
+   textures, sky, rocks, plants, water. No flat untextured boxes.
+7. Layered ambient sound for land and underwater.
+8. Low preset holds 30 FPS on the creative director's machine.
+
 ## M3: First mystery chain
 
 Discovery engine complete, journal with player-made connections and insight annotations,

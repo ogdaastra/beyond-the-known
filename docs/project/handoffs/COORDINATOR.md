@@ -1,6 +1,6 @@
 # Coordinator handoff
 
-_Last updated: 2026-12-19 (round 6)._ Spoiler-free.
+_Last updated: 2026-12-19 (round 7)._ Spoiler-free.
 
 ## State
 
@@ -17,6 +17,16 @@ _Last updated: 2026-12-19 (round 6)._ Spoiler-free.
 - Initial download rose 1.82 → 2.12 MB of 20 MB: the D-026 lazy loader and Basis transcoder
   chunks are now counted. Entry chunk 201.9 kB gzip.
 - No new `docs/lore/` files this round. All PR descriptions were spoiler-free.
+
+## Round 7 note (most important)
+
+- **The creative director's M2 play-test failed** (PLAYTESTS.md). D-032 records their decisions:
+  first-person hands and tools, a real sea, CC0 libraries allowed, and one dense focus area with
+  M3 paused. The eight-point checklist is in ROADMAP.md. Do not ask the creative director to
+  play again until the coordinator has checked every point on the live site (screenshots).
+- Review standard from now on: judge visible PRs by the live result and their screenshots, not
+  by tests and numbers alone. Reject placeholders that replace finished work.
+- The creative director was asked to allow library hosts in each agent environment.
 
 ## Round 6 note
 
