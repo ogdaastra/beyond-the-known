@@ -65,7 +65,12 @@ function reef(x: number, z: number, bed: number) {
   const islets = 35 * spur(x + 104, z + 68, 9, 17, -0.5) + 32 * spur(x + 100, z + 36, 9, 15, 0.45);
   const pad = (y: number, target: number, d: number, inner: number, outer: number) =>
     target + (y - target) * ramp(inner, outer, d);
-  const deep = pad(bed + ribs + islets, -20, Math.hypot(x + 68, z + 44), 4, 13);
+  // Alternate the lips across the descent. Each bank catches light above
+  // the channel floor and leaves the opposing side open to deeper water.
+  const first = pad(bed + ribs + islets, -11.75, Math.hypot(x + 58, z + 24), 2.25, 5.75);
+  const middle = pad(first, -14, Math.hypot(x + 56, z + 34), 2.5, 6);
+  const last = pad(middle, -16.5, Math.hypot(x + 68, z + 34), 2.5, 6);
+  const deep = pad(last, -20, Math.hypot(x + 68, z + 44), 4, 13);
   const saddle = pad(deep, -10, Math.hypot(x + 46, z + 14), 4, 12);
   const flank = pad(saddle, -11.5, Math.hypot(x + 50, z + 22), 2, 6);
   // Preserve the old cross-water sightlines and the existing survey point.
