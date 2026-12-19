@@ -98,3 +98,47 @@ test('settings and keys use the active IndexedDB slot across reloads', async ({ 
   await menu.getByRole('button', { name: 'Key bindings', exact: true }).click();
   await expect(menu.getByRole('button', { name: 'Move forward: KeyT' })).toBeVisible();
 });
+
+test('mouse look clears the corners but keeps captions and pause controls accessible', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/');
+  const pause = page.locator('.pause-open');
+  const saves = page.locator('.save-controls summary');
+  await expect(pause).toBeVisible();
+  await expect(saves).toBeVisible();
+  await page.locator('#game-canvas').click();
+  await page.waitForFunction(() => document.pointerLockElement !== null);
+  await expect(pause).toBeHidden();
+  await expect(saves).toBeHidden();
+  await page.keyboard.down('f');
+  try {
+    await expect(page.locator('.hud-notifications')).toContainText('A pulse sounds.');
+  } finally {
+    await page.keyboard.up('f');
+  }
+  await page.evaluate(() => document.exitPointerLock());
+  const menu = page.getByRole('dialog', { name: 'Paused' });
+  await expect(menu.getByText('Resume')).toBeFocused();
+  await expect(saves).toBeVisible();
+  await saves.press('Enter');
+  await expect(menu.getByText('Save now')).toBeVisible();
+});
+
+test('a failed checkpoint keeps a visible warning during mouse look', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/?debug');
+  await expect(page.locator('.save-controls')).toContainText('Autosaves');
+  await page.locator('#game-canvas').click();
+  await expect(page.locator('.pause-open')).toBeHidden();
+  await page.evaluate(() => {
+    const game = (window as Window & { __BTK__?: GameServices }).__BTK__;
+    if (!game) throw new Error('Missing game');
+    game.persistence.save = () => Promise.reject(new Error('Storage unavailable'));
+    game.bus.emit('save:requested', { reason: 'checkpoint' });
+  });
+  await expect(page.locator('.save-controls summary')).toHaveText('Saves · Attention');
+  await expect(page.locator('.save-controls summary')).toBeVisible();
+  await expect(page.locator('.pause-open')).toBeHidden();
+});
