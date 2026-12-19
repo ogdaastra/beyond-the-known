@@ -59,3 +59,25 @@ describe.each(['Rapier', 'stub'])('%s character height', (backend) => {
     }
   });
 });
+
+it('can grow from the minimum diameter while touching the floor at spawn', async () => {
+  const physics = await createRapierPhysics();
+  try {
+    physics.addCollider({
+      group: 'terrain',
+      position: [0, -1, 0],
+      shape: { kind: 'box', halfExtents: [4, 1, 4] },
+    });
+    const body = physics.createCharacter({
+      position: [0, 0, 0],
+      height: 0.7,
+      radius: 0.35,
+      stepHeight: 0.32,
+      maxSlope: Math.PI / 4,
+    });
+    expect(body.trySetHeight?.(1.8)).toBe(true);
+    expect(body.position).toEqual([0, 0, 0]);
+  } finally {
+    physics.dispose();
+  }
+});

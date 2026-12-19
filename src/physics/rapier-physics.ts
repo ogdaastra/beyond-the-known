@@ -139,7 +139,8 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
       controller.enableSnapToGround(Math.max(0.05, desc.stepHeight));
       // Sweep the upper hemisphere along the extension. Querying the whole
       // proposed body would also hit ground already supporting the feet.
-      const extension = new R.Capsule(0, desc.radius);
+      const cap = new R.Ball(desc.radius);
+      const up = vector([0, 1, 0]);
       const probe = vector(feet);
       const upright = R.RotationOps.identity();
       const movement = vector([0, 0, 0]);
@@ -181,15 +182,18 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
           if (next === half) return true;
           if (next > half) {
             syncQueries();
-            extension.halfHeight = next - half;
             probe.x = feet[0];
-            probe.y = feet[1] + half + next - desc.radius;
+            probe.y = feet[1] + 2 * half - desc.radius;
             probe.z = feet[2];
             if (
-              world.intersectionWithShape(
+              world.castShape(
                 probe,
                 upright,
-                extension,
+                up,
+                cap,
+                0,
+                height - 2 * half,
+                false, // Ignore separating contact at the starting cap, e.g. the floor.
                 R.QueryFilterFlags.EXCLUDE_SENSORS,
                 undefined,
                 capsule,
