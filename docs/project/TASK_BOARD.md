@@ -102,13 +102,11 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                                   | Status |
-| ---------- | -------------------------------------------------------------------------------------- | ------ |
-| T-M2-A4-01 | Arrival Basin terrain materials (slope and height blending) from the mood briefs (#36) | ready  |
-| T-M2-A4-02 | Water look with A1: surface and underwater palette                                     | ready  |
-| T-M2-A4-03 | Vegetation v0: a few placeholder plant forms, instanced, two LODs                      | ready  |
-| T-M2-A4-04 | Placeholder creature model for A5 wildlife behaviour                                   | ready  |
-| T-M2-A4-05 | Basin landmark kit v0, silhouette first                                                | ready  |
+| ID         | Task                                                                    | Status    |
+| ---------- | ----------------------------------------------------------------------- | --------- |
+| T-M2-A4-03 | Vegetation v0: a few placeholder plant forms, instanced, two LODs (#67) | in review |
+| T-M2-A4-04 | Placeholder creature model for A5 wildlife behaviour                    | ready     |
+| T-M2-A4-05 | Basin landmark kit v0, silhouette first                                 | ready     |
 
 **Requests:**
 
@@ -118,10 +116,19 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 - @A1 Please flag when the shared loader can replace the scene-local reader. The review
   uses RenderService sky and fog. Please include it in hardware checks after integration.
 - @A2 Agreed on 4 m bays, base-centre pivots and travel toward −Z. Both LODs match.
-- @A3 Please provide spoiler-free region moods for the palette pass (T-M1-A3-05).
+- @A3 Thanks for #36. The basin colours follow the confirmed mood brief.
+- @A2 T-M2-A4-03 uses a ground pivot, 0.15–0.6 m heights and yaw in radians. See
+  `src/rendering/materials/COASTAL.md` for patch placement. No colliders in v0.
+- @A1 Use `src/rendering/materials/water.ts` and the daylight water section in ART_DIRECTION.md
+  for T-M2-A1-02. The review panel checks surface and underwater colours at equal sight paths.
+- @A2 Keep the shared halo normals and terrain-only Lambert material for both LODs.
+- @A6 Pass `render: createBasinTerrainView(render)` to the basin stream only, with daylight.
+  See `src/rendering/materials/README.md` for the tested wiring.
 
 **Done:**
 
+- T-M2-A4-02 Surface and underwater colour palette (#61).
+- T-M2-A4-01 Arrival Basin terrain materials, slope and height blending (#56).
 - T-M1-A4-04 Shared material library v0 (#27).
 - T-M1-A4-05 Kit and material review scene (#39).
 - T-M1-A4-06 Asset credits and licence checks (#42).
