@@ -42,6 +42,7 @@ import {
   createRenderSystem,
   createThreeRenderService,
 } from './rendering';
+import { fieldKitPose } from './rendering/materials/field-kit';
 import { attachBasinArt } from './rendering/materials/basin-art';
 import { basinMarkers, basinPatches } from './world/basin-sites';
 import { CHUNK_SIZE } from './world/chunk-grid';
@@ -313,7 +314,7 @@ async function boot(): Promise<void> {
       update: () => (status.frames = clock.frame),
     },
   ];
-  if (streamed && !orbitOnly) systems.push(new Receiver());
+  if (streamed && !orbitOnly) systems.push(new Receiver(), fieldKitPose());
   if (set === 'mock' && !orbitOnly) {
     const scanner = new ScannerSystem();
     const unregisterScan = scanner.register(target, discoveryId('mock_symbol_a'));

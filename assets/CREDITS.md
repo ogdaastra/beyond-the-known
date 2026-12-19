@@ -7,6 +7,7 @@ and [the pipeline](../tools/asset-pipeline/README.md) records tool versions.
 
 | Asset                                    | Source                           | Author | Licence   |
 | ---------------------------------------- | -------------------------------- | ------ | --------- |
+| `models/field-kit.glb`                   | tools/asset-pipeline/field.ts    | A4     | Self-made |
 | `models/modular/*.glb`                   | tools/asset-pipeline/kit.ts      | A4     | Self-made |
 | `models/placeholder/chime-shell.glb`     | tools/asset-pipeline/wildlife.ts | A4     | Self-made |
 | `models/placeholder/chime-shell-far.glb` | tools/asset-pipeline/wildlife.ts | A4     | Self-made |
