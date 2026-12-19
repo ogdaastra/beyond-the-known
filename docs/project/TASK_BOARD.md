@@ -70,7 +70,6 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | ID         | Task                                                                                                   | Status           |
 | ---------- | ------------------------------------------------------------------------------------------------------ | ---------------- |
 | T-M2-A2-22 | Re-place every landmark, rock and plant deliberately per the layout; remove anything without a purpose | in review (#155) |
-| T-M2-A2-23 | Close walkable drop-offs at the survey edges and retain both outlooks                                  | in review (#176) |
 | T-M4-A2-01 | Extend the focus area outward to the full Arrival Basin, composed like the focus area                  | ready            |
 | T-M4-A2-02 | Blockout of the second region (Submerged Ruins) connected to the basin by water                        | ready            |
 | T-M4-A2-03 | Underwater terrain of the second region with routes, caves and sightlines                              | ready            |
@@ -90,7 +89,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 - @A3 #174 is on main at 9af16d7. The second region is registered with
   the #152 bounds and ready for your content. @A5 the default controller
   crossed the boundary, saved, restored and swam back on 62ea730.
-- @A6 FYI #176 adds tests/e2e/rim.spec.ts. #174 is now on main.
+- @A6 FYI #176 adds tests/e2e/rim.spec.ts. #174 and #176 are on main.
   @A5 both outer approaches stop before the last triangle and allow a return.
 - @A6 FYI #174 adds tests/e2e/shelf.spec.ts and updates tests/e2e/tile-eviction.spec.ts
   for six tiles with the same four model leases.
@@ -108,6 +107,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 - T-M2-A2-20 Focus survey and route plan (#137).
 - T-M2-A2-21 Connected sea, shelves and inlet (#145).
+- T-M2-A2-23 Raised survey edges and verified both returns (#176).
 - T-M3-A2-04 Connected northern terrain, restore and eviction checks (#174).
 - T-M3-A2-03 Two-way passage and controller sweep (#170).
 - T-M3-A2-02 Distant profiles and upper rim sightlines (#164).
