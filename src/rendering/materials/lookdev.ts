@@ -1,6 +1,7 @@
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SYSTEM_ORDER, type GameSystem } from '../../contracts';
 import { buildStudy } from './study';
+import { waterReview } from './water-review';
 import './lookdev.css';
 
 export function createLookDev(canvas: HTMLCanvasElement, parent: HTMLElement): GameSystem {
@@ -20,6 +21,7 @@ export function createLookDev(canvas: HTMLCanvasElement, parent: HTMLElement): G
       const note = document.createElement('div');
       note.setAttribute('aria-live', 'polite');
       const bar = document.createElement('div');
+      const palette = waterReview();
       function button(text: string, action: () => void) {
         const el = document.createElement('button');
         el.textContent = text;
@@ -28,6 +30,7 @@ export function createLookDev(canvas: HTMLCanvasElement, parent: HTMLElement): G
         return el;
       }
       function frame(close: boolean) {
+        palette.hidden = true;
         if (close) {
           render.camera.position.set(-1, 1.35, 9.35);
           controls.target.set(-1, -0.07, 6.6);
@@ -46,6 +49,11 @@ export function createLookDev(canvas: HTMLCanvasElement, parent: HTMLElement): G
       button('Materials', () => {
         frame(true);
       });
+      button('Water', () => {
+        frame(false);
+        palette.hidden = false;
+        note.textContent = 'Above water · Down and grazing   /   Below · Level and up';
+      });
       let far = false;
       const detail = button('LOD 0', () => {
         far = !far;
@@ -57,7 +65,7 @@ export function createLookDev(canvas: HTMLCanvasElement, parent: HTMLElement): G
       exit.href = './';
       exit.textContent = 'Exit';
       bar.append(exit);
-      panel.append(note, bar);
+      panel.append(note, palette, bar);
       parent.append(panel);
       frame(false);
       teardown = () => {
