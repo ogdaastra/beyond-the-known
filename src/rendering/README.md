@@ -74,3 +74,11 @@ Underwater fog takes precedence until surfacing, including changes made while su
 Manual settings default to zero particles. Pass `reducedMotion: true` to suppress them. Low skips them,
 medium draws up to 96 and high up to 192 in one call. Their drift pauses with the
 game. Changing Reduce motion reapplies the basin defaults.
+
+## Drawing buffer on low
+
+Apply the existing resolution scale to at most 1920 × 1080 physical pixels
+of viewport area. Low therefore shades at most 1,166,400 pixels per frame
+(1440 × 810 at 16:9). Scale both dimensions equally. Keep the native camera
+aspect and CSS size. Smaller screens and the other presets retain their DPR
+behaviour. See the [focus run](../../tests/perf/README.md#low-preset-at-the-focus-area).

@@ -33,7 +33,7 @@ function setup() {
   );
   const canvas = { clientWidth: 800, clientHeight: 400 } as HTMLCanvasElement;
   const service = createThreeRenderService(canvas);
-  return { service, browser, disconnect };
+  return { service, browser, disconnect, canvas };
 }
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -70,6 +70,27 @@ describe('render baseline', () => {
       browser.addEventListener.mock.calls[0]?.[1],
     );
   });
+  it.each([
+    [1920, 1080, 1, 0.75],
+    [3840, 2160, 1, 0.375],
+    [1440, 810, 1.5, 1],
+    [810, 1440, 2, 1],
+    [1280, 720, 1, 0.75],
+  ] as const)(
+    'keeps low within the 1080p workload at %i × %i and %f DPR',
+    (width, height, ratio, expected) => {
+      const { service, browser, canvas } = setup();
+      canvas.clientWidth = width;
+      canvas.clientHeight = height;
+      browser.devicePixelRatio = ratio;
+      service.setQuality('low');
+      expect(resizeBuffer).toHaveBeenLastCalledWith(width, height, expected);
+      expect(service.camera.aspect).toBeCloseTo(width / height);
+      service.setQuality('high');
+      expect(resizeBuffer).toHaveBeenLastCalledWith(width, height, ratio);
+      service.dispose();
+    },
+  );
   it('sets half contrast at 150m, preserves authored hooks and releases the sky', () => {
     const { service } = setup();
     const sky = service.scene.getObjectByName('day-sky');
