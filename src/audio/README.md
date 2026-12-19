@@ -24,3 +24,22 @@ The WebAudio instance registered in main.ts listens for player:dive-changed.
 Low breath, assisted ascent, recovery and full breath each sound once on transition.
 Depth and reserve updates within a phase stay silent. Camera entry and exit keep
 their own cues. Gameplay warnings remain visible with sound captions disabled.
+
+## Coastal layers
+
+The main game supplies three CC0 Ogg Vorbis URLs to WebAudio. Only a gesture in
+the basin starts loading them. The existing air and current tones sit underneath
+and remain available if a recording fails. Leaving the bed aborts pending reads,
+discards late decodes and fades the loops. Master volume applies to all layers.
+
+A shared 4 Hz sample checks for real water at the camera and, on dry land, in
+eight directions at 4, 12 and 24 metres. Nearby water brings up surf and lowers
+wind. Above a high bank both distance and elevation matter. Below the surface,
+the low-pass filter closes, wind drops away and a deeper recording takes over
+from the waves over the first 12 metres. No new gameplay cues or captions.
+
+The [credits](../../assets/CREDITS.md) link the original recordings. Air combines
+Wind and Wind2 at a lower pitch. Surf uses beach clips 1, 4, 3 and 2 in stereo.
+Deep uses a mono excerpt of the ocean rumble starting at 18 seconds. All three
+have one-second equal-power wrap crossfades and different lengths (14, 13 and
+19 seconds) so the layers drift relative to each other.

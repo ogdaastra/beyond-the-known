@@ -4,6 +4,8 @@
  *
  * As each workstream lands its real implementation, swap the stub here in one line.
  */
+import { landmarkGeometry } from './rendering/materials/landmarks';
+import { placeHorizon } from './world/horizon';
 import { BoxGeometry, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial } from 'three';
 import {
   discoveryId,
@@ -26,11 +28,16 @@ import {
 } from './core';
 import { MemoryPersistence } from './persistence/memory-persistence';
 import { createNullInput } from './player/null-input';
+import air from '../assets/audio/basin-air.ogg?url';
+import surf from '../assets/audio/basin-surf.ogg?url';
+import deep from '../assets/audio/basin-deep.ogg?url';
 import { createNullAudio, WebAudio } from './audio';
 import { DiscoveryEngine } from './discovery';
 import { BasinMechanism } from './gameplay/mechanism';
 import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
+import { FirstPersonKit } from './player/first-person-kit';
+import type { makeFieldKit } from './player/field-kit';
 import { BrowserInput, FirstPersonController } from './player';
 import { InteractionSystem, ScannerSystem } from './gameplay';
 import { Receiver } from './gameplay/receiver';
@@ -50,6 +57,7 @@ import { createBasinTerrainView } from './rendering/materials/basin';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { Wildlife } from './gameplay/wildlife';
+import { fieldKitPose } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { basinLedges } from './world/ledges';
@@ -142,12 +150,14 @@ function buildRange(
 }
 
 function lightBasin({ render }: GameServices): () => void {
+  const removeHorizon = placeHorizon(render, landmarkGeometry);
   const sky = new HemisphereLight(0xfff4df, 0x6a7291, 1.45);
   const sun = new DirectionalLight(0xffdfac, 2.1);
   sun.position.set(-4, 3, -2);
   render.add(sky);
   render.add(sun);
   return () => {
+    removeHorizon();
     render.remove(sun);
     render.remove(sky);
     sun.dispose();
@@ -263,7 +273,10 @@ async function boot(): Promise<void> {
   });
   persistence.register(discovery.saveProvider());
 
-  const audio = new WebAudio(() => settings.values.captions);
+  const audio = new WebAudio(
+    () => settings.values.captions,
+    set === 'main' ? { air, surf, deep } : undefined,
+  );
   const services: GameServices = {
     bus,
     clock,
@@ -327,7 +340,23 @@ async function boot(): Promise<void> {
       update: () => (status.frames = clock.frame),
     },
   ];
-  if (streamed && !orbitOnly) systems.push(new Receiver());
+  if (streamed && !orbitOnly) {
+    // Optional until A4's field kit lands. Keep a single pose owner in either build.
+    type Kit = ReturnType<typeof makeFieldKit>;
+    const models = import.meta.glob<(assets: typeof render.assets) => Kit>(
+      './rendering/materials/field-kit.ts',
+      { eager: true, import: 'makeFieldKit' },
+    );
+    const createKit = models['./rendering/materials/field-kit.ts'];
+    systems.push(
+      new Receiver(),
+      new FirstPersonKit(
+        () => player.movementMode,
+        () => settings.values.reducedMotion,
+        createKit ? () => createKit(render.assets) : undefined,
+      ),
+    );
+  }
   if (set === 'mock' && !orbitOnly) {
     const scanner = new ScannerSystem();
     const unregisterScan = scanner.register(target, discoveryId('mock_symbol_a'));
@@ -345,6 +374,8 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
+    // A5's pose system consumes the fitted kit directly once registered.
+    if (!systems.some((system) => system.id === 'first-person-kit')) systems.push(fieldKitPose());
     systems.push(scanner, new Wildlife(interaction, scanner));
   }
   const loop = new GameLoop({ systems, clock, perf });

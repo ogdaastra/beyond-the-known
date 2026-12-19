@@ -116,11 +116,11 @@ it('streams all basin tiles once across seams and releases every collider and me
           )
             throw new Error('Coverage gap at ' + [x, z].join(','));
         }
-      expect(world.regionAt([-128, -16, -128])).toBe(layout.start);
+      expect(world.regionAt([-128, -40, -128])).toBe(layout.start);
       for (const p of [
         [128, 0, 0],
         [0, 96, 0],
-        [0, -17, 0],
+        [0, -41, 0],
         [0, 0, 128],
       ] satisfies Vec3[])
         expect(world.regionAt(p)).toBeNull();
