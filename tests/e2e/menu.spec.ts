@@ -118,7 +118,9 @@ test('mouse look clears the corners but keeps captions and pause controls access
   } finally {
     await page.keyboard.up('f');
   }
-  await page.evaluate(() => document.exitPointerLock());
+  await page.evaluate(() => {
+    document.exitPointerLock();
+  });
   const menu = page.getByRole('dialog', { name: 'Paused' });
   await expect(menu.getByText('Resume')).toBeFocused();
   await expect(saves).toBeVisible();
