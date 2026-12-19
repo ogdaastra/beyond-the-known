@@ -1,4 +1,5 @@
 import { PerspectiveCamera } from 'three';
+import { discoveryDefinitionSchema } from '../contracts';
 import { it, expect, vi } from 'vitest';
 import { Receiver } from './receiver';
 
@@ -58,4 +59,48 @@ it('clears toggle on pause and stays silent after disposal', () => {
   receiver.dispose();
   receiver.update();
   expect(play).toHaveBeenCalledOnce();
+});
+
+it('retains the existing bearing until offshore ground confirms water and survives eviction', () => {
+  const receiver = new Receiver();
+  const camera = new PerspectiveCamera();
+  camera.position.set(-48, -7, -32);
+  const clock = { elapsed: 0, paused: false };
+  let ready = false;
+  const definition = discoveryDefinitionSchema.parse({
+    schemaVersion: 1,
+    id: 'test_offshore',
+    region: 'arrival_basin',
+    title: 'Test',
+    observation: 'Test',
+    type: 'signal',
+    trigger: 'scan',
+    location: { position: [-48, -7, -42], radius: 5 },
+    spoilerTier: 0,
+  });
+  receiver.init({
+    clock,
+    content: { discovery: () => definition },
+    input: { isDown: () => true, wasPressed: () => false },
+    audio: { play: () => null },
+    render: { camera },
+    world: {
+      sampleWater: ([, , z]) => ({
+        submerged: z !== -42 || ready,
+        depth: 7,
+        current: null,
+        surfaceY: 0,
+      }),
+    },
+  });
+  receiver.update();
+  expect(receiver.reading?.direction).toEqual([0, 0, 0]);
+  ready = true;
+  clock.elapsed = 1;
+  receiver.update();
+  expect(receiver.reading?.direction).toEqual([0, 0, -1]);
+  ready = false;
+  clock.elapsed = 2;
+  receiver.update();
+  expect(receiver.reading?.direction).toEqual([0, 0, -1]);
 });
