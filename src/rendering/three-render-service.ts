@@ -6,6 +6,7 @@ import {
   WebGLRenderer,
   type Object3D,
 } from 'three';
+import { createRenderAssets } from './render-assets';
 import {
   QUALITY_PRESETS,
   SYSTEM_ORDER,
@@ -54,6 +55,7 @@ export function createThreeRenderService(
 
   let quality: QualitySettings = QUALITY_PRESETS[initialPreset];
 
+  const resources = createRenderAssets(renderer);
   const atmosphere = createAtmosphere(scene);
   const water = createWater(scene);
   let unsubscribeMedium: (() => void) | undefined;
@@ -81,6 +83,7 @@ export function createThreeRenderService(
   resize();
 
   return {
+    assets: resources.assets,
     setWaterSurfaces(surfaces) {
       water.replace(surfaces);
     },
@@ -135,7 +138,7 @@ export function createThreeRenderService(
       bus = undefined;
       water.dispose();
       atmosphere.dispose();
-      renderer.dispose();
+      resources.dispose();
     },
   };
 }
