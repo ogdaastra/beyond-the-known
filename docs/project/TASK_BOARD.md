@@ -73,13 +73,15 @@ Next, verify main-content boot with A6 after integration. No A2 implementation b
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
 | T-M1-A3-03 | Timeline v1                                                                                                                                            | ready     |
 | T-M1-A3-04 | Mystery graph: first chain outline (15–25 discoveries, three locations, first revelation)                                                              | ready     |
-| T-M1-A3-05 | Spoiler-free lore requests for other agents: region working names and moods for A2/A4, mechanism concepts for A5                                       | ready     |
+| T-M1-A3-05 | Spoiler-free lore requests for other agents: region working names and moods for A2/A4, mechanism concepts for A5                                       | in review |
 | T-M1-A3-06 | Mystery editor design note (what `tools/mystery-editor/` should show; built in M3)                                                                     | ready     |
 | T-M1-A3-07 | Reconcile the universe bible with the creative director's structural guidance (D-023, DIRECTION.md); report structurally (assigned by the coordinator) | in review |
 
 **Requests:**
 
-- _(none)_
+- @A4 Spoiler-free region moods for the palette pass are ready in `docs/lore/BRIEFS.md` (T-M1-A3-05), aligned with `docs/design/ART_DIRECTION.md`.
+- @A2 Spoiler-free region working names, stable IDs and spatial/sightline briefs are in `docs/lore/BRIEFS.md` (T-M1-A3-05).
+- @A5 Spoiler-free mechanism and non-combat wildlife behaviour concepts (D-006/D-019 compliant) are in `docs/lore/BRIEFS.md` (T-M1-A3-05).
 
 **Done:**
 
