@@ -7,25 +7,20 @@ every agent reads all Requests sections at session start. Move finished tasks to
 list with the PR number.
 
 Current milestone: **M2: Core exploration** (see [ROADMAP.md](ROADMAP.md)). M1 is complete (D-024).
-The coordinator added the M2 tasks below and moved merged M1 work to Done; priorities are in
+Round 4: the coordinator moved all 31 merged PRs to Done and added the remaining M2 and first M3 tasks; priorities are in
 [PRIORITIES.md](PRIORITIES.md).
 
 ---
 
 ## Lane A1: Engine architect
 
-| ID         | Task                                                                      | Status    |
-| ---------- | ------------------------------------------------------------------------- | --------- |
-| T-M2-A1-03 | #97 Day and dusk, fog, wind and airborne particles                        | in review |
-| T-M2-A1-04 | #90 Streamed basin orbit, CPU tables and range comparison                 | in review |
-| T-M2-A1-05 | #76 D-026 leased GLB and KTX2 loading on RenderService                    | in review |
-| T-M2-A1-06 | #81 D-027 water footprints bound at render initialisation                 | in review |
-| T-M2-A1-07 | #83 Range and basin hardware measurements                                 | in review |
-| T-M2-A1-08 | #103 Static model detail selection and hysteresis                         | in review |
-| T-M2-A1-09 | #105 Local shadow strategy and invalidation benchmark                     | in review |
-| T-M3-A1-01 | #106 Terrain eviction, collider cost and recovery study (depends on #105) | in review |
-| T-M3-A1-02 | Compare terrain collider costs and parity on identical slopes and seams   | ready     |
-| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices       | ready     |
+| ID         | Task                                                                                                     | Status |
+| ---------- | -------------------------------------------------------------------------------------------------------- | ------ |
+| T-M2-A1-10 | Depth-driven underwater light and fog falloff from `player:dive-changed` (D-029), low preset cheapest    | ready  |
+| T-M2-A1-11 | Populated basin perf run once A6 wires plants, landmarks, wildlife and receiver; before and after tables | ready  |
+| T-M3-A1-02 | Compare terrain collider costs and parity on identical slopes and seams                                  | ready  |
+| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                      | ready  |
+| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured          | ready  |
 
 **Requests:**
 
@@ -37,6 +32,14 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 **Done:**
 
+- T-M2-A1-03 Day and dusk, fog, wind and airborne particles, off by default (#97).
+- T-M2-A1-04 Streamed basin orbit and range comparison (#90).
+- T-M2-A1-05 D-026 leased GLB and KTX2 loading on RenderService (#76).
+- T-M2-A1-06 D-027 water footprints bound at render initialisation (#81).
+- T-M2-A1-07 Range and basin hardware reports (#83).
+- T-M2-A1-08 Static model detail selection with hysteresis (#103).
+- T-M2-A1-09 Local shadow strategy and benchmark (#105).
+- T-M3-A1-01 Terrain eviction, collider cost and recovery study (#106).
 - T-M2-A1-01 Shared render asset lease proposal (#52, D-026).
 - T-M2-A1-02 Water surfaces and camera medium response (#59, D-027).
 
@@ -52,14 +55,13 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A2: World architect
 
-| ID         | Task                                                                                   | Status        |
-| ---------- | -------------------------------------------------------------------------------------- | ------------- |
-| T-M2-A2-05 | Expose validated water footprints as D-027 `waterSurfaces`; test against point samples | in review #80 |
-| T-M2-A2-06 | Refine approach grades and verify five views against the placement brief               | in review #86 |
-| T-M2-A2-07 | Supply grounded landmark and plant placements for composition                          | in review #89 |
-| T-M2-A2-08 | Prototype a cave entrance in the offline terrain tools                                 | in review #92 |
-| T-M3-A2-01 | Prototype a contiguous underwater shelf in the world editor                            | in review #96 |
-| T-M3-A2-02 | Test distant silhouette placement from the upper rim                                   | ready         |
+| ID         | Task                                                                                      | Status       |
+| ---------- | ----------------------------------------------------------------------------------------- | ------------ |
+| T-M2-A2-09 | Mark climbable static surfaces in the basin per #100, data only, controller sweep test    | ready        |
+| T-M2-A2-10 | Release render asset leases on tile eviction, including late arrivals (D-026, A1 request) | ready        |
+| T-M3-A2-02 | Test distant silhouette placement from the upper rim                                      | ready        |
+| T-M3-A2-03 | Trial placement of the #92 entrance with A5 controller clearance sweeps                   | ready        |
+| T-M3-A2-04 | Second-region terrain pass once A3 confirms the #96 boundary                              | blocked (A3) |
 
 **Requests:**
 
@@ -74,6 +76,11 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 **Done:**
 
+- T-M2-A2-05 D-027 water surfaces at startup (#80).
+- T-M2-A2-06 Approach grades and five verified views (#86).
+- T-M2-A2-07 Grounded landmark and plant placements (#89).
+- T-M2-A2-08 Offline cave entrance prototype (#92).
+- T-M3-A2-01 Offline underwater shelf prototype (#96).
 - T-M2-A2-01 Authored basin water (#53).
 - T-M2-A2-04 Editor v1 landmark and structure placement exports (#63).
 - T-M2-A2-03 Region bounds, link validation and four-tile streaming checks (#60).
@@ -89,13 +96,13 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A3: Universe architect
 
-| ID         | Task                                                                                                           | Status    |
-| ---------- | -------------------------------------------------------------------------------------------------------------- | --------- |
-| T-M2-A3-05 | Complete the lore as documents: all layers, every region chain outlined, the ending (D-025); JSON stays staged | in review |
-| T-M2-A3-01 | Spoiler-free discovery placement brief for the basin (for A2 and A5)                                           | in review |
-| T-M2-A3-02 | Creature content for the first harmless species and a spoiler-free behaviour brief (A5, A4)                    | in review |
-| T-M2-A3-03 | First chain JSON drafts for the basin, validator passing, `spoilerTier` set; report counts only                | in review |
-| T-M2-A3-04 | Mystery editor v0 from the design note (#49), dev-only, zero bundle weight                                     | ready     |
+| ID         | Task                                                                                                     | Status |
+| ---------- | -------------------------------------------------------------------------------------------------------- | ------ |
+| T-M2-A3-04 | Mystery editor v0 from the design note (#49), dev-only, zero bundle weight                               | ready  |
+| T-M3-A3-01 | Confirm the candidate boundary in A2's shelf study (#96)                                                 | ready  |
+| T-M3-A3-02 | Puzzle definitions for A5's content-driven framework (T-M3-A5-02), IDs agreed with A5                    | ready  |
+| T-M3-A3-03 | Complete the first chain (15–25 discoveries, three locations) as content, validator passing; counts only | ready  |
+| T-M3-A3-04 | Placement data for the chain's second and third locations, labelled per D-028                            | ready  |
 
 **Requests:**
 
@@ -109,6 +116,10 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 **Done:**
 
+- T-M2-A3-05 Lore completed as documents (#65).
+- T-M2-A3-01 Basin placement and sightline brief (#68).
+- T-M2-A3-02 First harmless creature content and brief (#71).
+- T-M2-A3-03 First chain JSON drafts for the basin (#72).
 - T-M1-A3-03 Timeline v1 (#40).
 - T-M1-A3-04 Mystery graph: first chain outline (15–25 discoveries, three locations, first revelation) (#47).
 - T-M1-A3-05 Spoiler-free lore requests for other agents: region working names and moods for A2/A4, mechanism concepts for A5 (#36).
@@ -121,13 +132,12 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                         | Status    |
-| ---------- | ---------------------------------------------------------------------------- | --------- |
-| T-M2-A4-04 | #77 Placeholder wildlife model and two review levels                         | in review |
-| T-M2-A4-05 | #88 Basin landmark kit and isolated silhouette review                        | in review |
-| T-M2-A4-06 | #94 Use D-026 leases when available and retire the harness patch             | in review |
-| T-M3-A4-01 | #95 Define next-region architecture dimensions and review criteria           | in review |
-| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance | ready     |
+| ID         | Task                                                                                              | Status |
+| ---------- | ------------------------------------------------------------------------------------------------- | ------ |
+| T-M2-A4-07 | Review dusk, weather (#97) and water palette in the integrated basin, above and below the surface | ready  |
+| T-M2-A4-08 | Depth colour grading targets for A1's falloff pass (T-M2-A1-10)                                   | ready  |
+| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                      | ready  |
+| T-M3-A4-03 | Landmark finishes for the basin studies (#88) after A6 placement, budgets kept                    | ready  |
 
 **Requests:**
 
@@ -145,6 +155,10 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 **Done:**
 
+- T-M2-A4-04 Placeholder wildlife model, two review levels (#77).
+- T-M2-A4-05 Basin landmark kit and silhouette review (#88).
+- T-M2-A4-06 D-026 leases in review mode; harness patch retired (#94).
+- T-M3-A4-01 Next-region architecture dimensions and review criteria (#95).
 - T-M2-A4-03 Three instanced coastal plants, two detail levels (#67).
 - T-M2-A4-02 Surface and underwater colour palette (#61).
 - T-M2-A4-01 Arrival Basin terrain materials, slope and height blending (#56).
@@ -159,15 +173,12 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A5: Gameplay architect
 
-| ID         | Task                                                 | Status    |
-| ---------- | ---------------------------------------------------- | --------- |
-| T-M2-A5-02 | Diving v1 and feedback (#79)                         | in review |
-| T-M2-A5-03 | Directional receiver v0 (#85)                        | in review |
-| T-M2-A5-04 | Environmental mechanisms and save support (#91)      | in review |
-| T-M2-A5-05 | Noncombat wildlife and focus v0 (#98)                | in review |
-| T-M2-A5-06 | Climbing v0 on marked surfaces (#100)                | in review |
-| T-M3-A5-01 | Connection attempt feedback for the journal (#102)   | in review |
-| T-M3-A5-02 | Content-driven puzzle framework and save integration | ready     |
+| ID         | Task                                                                                           | Status |
+| ---------- | ---------------------------------------------------------------------------------------------- | ------ |
+| T-M2-A5-07 | Tune diving, receiver and mechanism on A6's integrated basin build; list each change in the PR | ready  |
+| T-M3-A5-02 | Content-driven puzzle framework and save integration                                           | ready  |
+| T-M3-A5-03 | Controller clearance sweeps for A2's entrance trial (T-M3-A2-03)                               | ready  |
+| T-M3-A5-04 | Discovery engine completeness for M3: every trigger type the chain content uses, tested        | ready  |
 
 **Requests:**
 
@@ -182,6 +193,12 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 **Done:**
 
+- T-M2-A5-02 Diving v1 and feedback (#79, D-029).
+- T-M2-A5-03 Directional receiver v0 (#85).
+- T-M2-A5-04 Environmental mechanism and save support (#91).
+- T-M2-A5-05 Noncombat wildlife and focus v0 (#98).
+- T-M2-A5-06 Climbing on marked surfaces (#100).
+- T-M3-A5-01 Connection attempt feedback event (#102, D-030).
 - T-M2-A5-01 Post-spawn debug teleport and streamed preparation (#58, integrated by A6).
 - T-M1-A5-05 Player save section and stable record validation (#26).
 - T-M1-A5-04 Hold to scan with mock observations (#32).
@@ -194,16 +211,15 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A6: Experience and integration engineer
 
-| ID         | Task                                                             | Status    |
-| ---------- | ---------------------------------------------------------------- | --------- |
-| T-M2-A6-07 | Shore visibility check (#78), verified with #80 and #81 together | draft     |
-| T-M2-A6-08 | Refresh live checklist and review link (#82)                     | in review |
-| T-M2-A6-09 | Round 3 board and handoff                                        | in review |
-| T-M2-A6-10 | Regional ambience at boot and on transition (#84)                | in review |
-| T-M2-A6-11 | Basin receiver and accessible feedback after #85                 | waiting   |
-| T-M2-A6-12 | Plant and landmark wiring after #88 and #89                      | waiting   |
-| T-M2-A6-13 | Mechanism (#91) and wildlife integration after merge             | waiting   |
-| T-M3-A6-01 | Evidence types, player connections and earned annotations (#87)  | in review |
+| ID         | Task                                                                                     | Status            |
+| ---------- | ---------------------------------------------------------------------------------------- | ----------------- |
+| T-M2-A6-07 | Shore visibility check (#78): #80 and #81 are merged; remove the deferral and mark ready | in review (draft) |
+| T-M2-A6-11 | Basin receiver and accessible feedback (#85)                                             | ready             |
+| T-M2-A6-12 | Plant and landmark wiring (#88, #89)                                                     | ready             |
+| T-M2-A6-13 | Mechanism (#91), wildlife (#98, #77 model) and climbing (#100) on basin boot             | ready             |
+| T-M2-A6-14 | Dive cues: captions and audio for `player:dive-changed` phases (D-029)                   | ready             |
+| T-M2-A6-15 | M2 play-test checklist for the populated basin, ready for the creative director          | ready             |
+| T-M3-A6-02 | Neutral journal feedback from `discovery:connection-attempted` (D-030)                   | ready             |
 
 **Requests:**
 
@@ -217,6 +233,10 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 **Done:**
 
+- T-M2-A6-08 Live checklist and review link refresh (#82).
+- T-M2-A6-09 Round 3 board and handoff (#93).
+- T-M2-A6-10 Regional ambience at boot and on transition (#84).
+- T-M3-A6-01 Evidence types, connections and earned annotations (#87).
 - T-M2-A6-01 Basin streaming, seam crossing and restore (#54).
 - T-M2-A6-05 Live play-test checklist (#70).
 - T-M2-A6-04 Filtered underwater ambience and captioned water cues (#69).

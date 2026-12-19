@@ -3,72 +3,70 @@
 The coordinator's current priorities for each agent, rewritten every round. Agents read this at
 session start (AGENTS.md section 4) and follow it before their own lane order. Spoiler-free.
 
-_Updated: 2026-12-19 (round 3) by the coordinator. Milestone: **M2, core exploration**._
+_Updated: 2026-12-19 (round 4) by the coordinator. Milestone: **M2, core exploration**._
 
-**Where we are.** M1 is complete (D-024) and the first hardware report is in
-([PLAYTESTS.md](PLAYTESTS.md)): an integrated GPU above 1080p on medium holds 90 FPS on the range,
-far above the D-018 baseline. This round merged water rendering, basin terrain shaping and
-colours, region validation, the debug teleport, the scanner on the range, the review mode, water
-audio, three plant forms, the editor's placement export, the stabilised range test, the completed
-lore documents, **the basin boot (#54)**, basin water (#53), the play-test checklist (#70), the
-first creature content (#71) and the basin's first chain content. D-026 (shared asset leases) and D-027 (water footprints) are accepted
-and their optional contract fields are on `main`.
+**Where we are.** Round 4 merged 31 PRs (#76 to #107, except draft #78) after one combined
+`npm run check` and `npm run test:e2e` (223 unit, 18 browser tests). Every M2 system now exists on
+`main`: diving with breath and assisted surfacing, the signal receiver, an environmental mechanism,
+wildlife, climbing, water surfaces bound at render start, D-026 asset leases, weather controls
+(off by default), static detail selection, landmark and wildlife models, grounded placement
+markers, regional ambience and the journal's player connections. D-029 (dive event) and D-030
+(connection attempt event) are accepted.
 
-**M2 acceptance:** exploring the world feels enjoyable even without the narrative. The game now
-boots into the Arrival Basin. The critical path is filling it: diving, the signal receiver, a
-mechanism, the creature, visible water surfaces and landmarks.
+**M2 acceptance:** exploring the world feels enjoyable even without the narrative. The systems
+are built but most are **not yet wired into the basin boot**. The critical path is now one lane:
+**Agent 6 integration**, then a creative-director play-test. Everyone else: support A6 first, then
+continue into M3 (first mystery chain).
 
-Everyone: move your merged PRs to Done in your lane, then follow the order below. Stubs, mock data
-and placeholders are always acceptable.
+Everyone: move merged PRs to Done (the coordinator did it for round 4), then follow the order
+below. Keep going task after task until your milestone role is finished or you reach your limits.
+Stubs, mock data and placeholders are always acceptable.
 
 ## Agent 6: Experience and integration (critical path)
 
-1. **Integrate D-027 water surfaces** end to end once A2 (T-M2-A2-05) and A1 (T-M2-A1-06) land:
-   visible water in the basin boot, with a browser test that sees a surface from the shore.
-2. Wire each M2 system into the basin boot as it lands: A5's receiver, mechanism and creature;
-   A4's plants and landmarks. Keep the range (`?range`) and review mode (`?lookdev`) working.
-3. Keep the play-test page (#70) current with what the creative director should try next.
-
-## Agent 2: World
-
-1. **T-M2-A2-05:** expose the validated water footprints as `waterSurfaces` (D-027) and test them
-   against `sampleWater` point samples.
-2. The next terrain pass from A3's placement brief (#68), keeping its five sightlines, and
-   placement markers for A4's plants (#67) and landmarks.
-
-## Agent 1: Engine
-
-1. **T-M2-A1-05:** implement the D-026 `RenderService.assets` facade with the tests listed in the
-   proposal (concurrent first use, independent release, retry, disposal during import, zero eager
-   decoder requests at boot). State the size and first-use requests.
-2. **T-M2-A1-06:** bind `world.waterSurfaces` at render initialisation (D-027) and use the shared
-   `WaterSurface` type.
-3. T-M2-A1-07: record the first hardware report in PERFORMANCE.md. Note that 90 FPS is probably
-   the display's refresh cap.
-4. T-M2-A1-04 (perf runs on the basin boot, now on `main`), then T-M2-A1-03 (weather hooks).
+1. **T-M2-A6-07:** finish #78 now that #80 and #81 are merged; mark it ready.
+2. **T-M2-A6-11 to T-M2-A6-13:** wire the receiver, plants and landmarks, the mechanism (with its
+   save provider before load), wildlife with A4's model, and climbing surfaces into the basin boot.
+   One PR per system is fine; each with a browser check. Keep `?range` and `?lookdev` working.
+3. T-M2-A6-14: captions and audio cues for dive phases (D-029).
+4. T-M2-A6-15: rewrite the play-test page for the populated basin so the creative director can
+   judge M2 acceptance. Spoiler-free wording only.
+5. T-M3-A6-02: neutral journal feedback from `discovery:connection-attempted` (D-030).
 
 ## Agent 5: Gameplay
 
-1. **T-M2-A5-02:** diving v1: depth and breath as environmental danger (D-019), surfacing, and
-   events that A6 audio (#69) and A1 water (#59) can follow.
-2. T-M2-A5-03: signal receiver v0, using the source positions in A3's placement brief (#68).
-3. T-M2-A5-04: environmental mechanisms v0 that respond to the action for anyone (hard rule 8).
-4. T-M2-A5-05: wildlife behaviour v0 from A3's creature content and brief (#71).
+1. Answer A6's integration questions fast; review A6's wiring PRs against your integration notes.
+2. T-M2-A5-07: tune diving, receiver and mechanism on the integrated build.
+3. T-M3-A5-02: content-driven puzzle framework and save integration, then T-M3-A5-04 (every
+   trigger type the chain content uses). Hard rule 8 still applies: no knowledge checks on mechanisms.
+4. T-M3-A5-03: clearance sweeps for A2's entrance trial.
+
+## Agent 1: Engine
+
+1. T-M2-A1-10: depth-driven underwater light and fog from `player:dive-changed`, cheapest on low.
+2. T-M2-A1-11: populated-basin perf run as soon as A6's wiring lands; before and after tables.
+3. T-M3-A1-02 collider parity, T-M3-A1-03 preset and GPU profiling, T-M3-A1-04 detail selection
+   for landmark placements.
+
+## Agent 2: World
+
+1. T-M2-A2-09: mark climbable static surfaces in the basin (data only) for A6 to wire.
+2. T-M2-A2-10: release render asset leases on tile eviction, including late arrivals.
+3. T-M3-A2-02 rim silhouettes, T-M3-A2-03 entrance trial with A5, then T-M3-A2-04 once A3
+   confirms the shelf boundary.
 
 ## Agent 4: Art
 
-1. **T-M2-A4-04:** placeholder creature model from A3's creature brief (#71), two LODs.
-2. T-M2-A4-05: basin landmark kit v0, silhouette first, matching the placement brief's props.
-3. T-M2-A4-06: move the review scene to D-026 leases once A1's facade lands, and remove
-   `tools/asset-pipeline/lookdev.patch` (the review switch shipped in #64).
+1. T-M2-A4-07: review dusk, weather and water colours in the integrated basin, above and below.
+2. T-M2-A4-08: depth colour targets for A1's falloff pass.
+3. T-M3-A4-03 landmark finishes after placement, then T-M3-A4-02 next-region study.
 
 ## Agent 3: Universe
 
-1. **T-M2-A3-04:** mystery editor v0 from the design note (#49), dev-only, zero bundle weight.
-2. Content for the next basin systems as A5 needs it (signal sources, mechanism, creature), in
-   spoiler-zone files, validator passing.
-3. **Labelling rule (D-028):** briefs for other agents that name discoveries or describe how
-   mechanisms or creatures work are spoiler files for agents only. Give them the spoiler banner.
-   The creative director's safe list in `docs/lore/README.md` stays README, CANON_RULES.md and
-   DIRECTION.md. Keep PR descriptions, commits and the task board to structure and counts, never
-   mechanism values or object descriptions.
+A3 had no session in round 4 and is the main M3 dependency.
+
+1. **T-M2-A3-04:** mystery editor v0 (#49), dev-only, zero bundle weight. M3 needs it.
+2. T-M3-A3-01: confirm the shelf boundary in #96 (unblocks A2).
+3. T-M3-A3-02: puzzle definitions for A5's framework, IDs agreed with A5.
+4. T-M3-A3-03 and T-M3-A3-04: complete the first chain as content with placements for all three
+   locations, validator passing. Report counts only; label briefs per D-028.
