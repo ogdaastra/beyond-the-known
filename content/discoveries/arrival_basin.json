@@ -192,5 +192,60 @@
     "reveals": ["pat_downward_orientation", "pat_selective_persistence"],
     "prerequisites": [],
     "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_sunken_rib_arch",
+    "region": "arrival_basin",
+    "type": "structure",
+    "title": "Submerged Stone Rib Arch",
+    "observation": "Ten metres below the waterline, heavy slate-grey stone ribs curve unbroken out of the coastal shelf and descend into the seabed. Their canted spacing mirrors the split-blade piers on the dry terrace above, with clean chisel faces untouched by collapse.",
+    "trigger": "scan",
+    "location": { "position": [-46, -10, -14], "radius": 6 },
+    "relatedDiscoveries": [
+      "basin_split_blade_arches",
+      "basin_submerged_vent_flute",
+      "basin_seabed_resonator"
+    ],
+    "reveals": ["pat_downward_orientation", "pat_liquid_coupling"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_submerged_vent_flute",
+    "region": "arrival_basin",
+    "type": "signal",
+    "title": "Submerged Wall Vent Tone",
+    "observation": "Fluted stone apertures set along the submerged rib shelf carry a clear, sustained harmonic tone through the surrounding seawater. Through the receiver, the submerged pitch reads sharper and less muffled than the vent on the dry terrace above.",
+    "trigger": "listen",
+    "location": { "position": [-50, -11.5, -22], "radius": 6 },
+    "relatedDiscoveries": [
+      "basin_subterranean_hum",
+      "basin_sunken_rib_arch",
+      "basin_seabed_resonator"
+    ],
+    "reveals": ["pat_liquid_coupling", "pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_seabed_resonator",
+    "region": "arrival_basin",
+    "type": "artifact",
+    "title": "Deep Seabed Alloy Dish",
+    "observation": "At twenty metres depth, a shallow circular stone-and-alloy dish rests recessed into the seabed pocket, ringed by swaying translucent fronds. Its brushed metallic rim holds zero silt, rust or marine crust while emitting the strongest twelve-second harmonic pulse in the basin.",
+    "trigger": "scan",
+    "location": { "position": [-68, -20, -44], "radius": 7 },
+    "relatedDiscoveries": [
+      "basin_subterranean_hum",
+      "basin_uncorroded_alloy",
+      "basin_sunken_rib_arch",
+      "basin_submerged_vent_flute"
+    ],
+    "reveals": ["pat_liquid_coupling", "pat_selective_persistence", "pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 1
   }
 ]

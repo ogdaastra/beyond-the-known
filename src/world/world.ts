@@ -12,6 +12,7 @@ import {
   type ColliderHandle,
 } from '../contracts';
 import { CHUNK_SIZE, chunkIndex, type Chunk } from './chunk-grid';
+import { bakeEntrance } from './entrance';
 import { ChunkStream } from './chunk-stream';
 import { TerrainMesher } from './terrain/mesher';
 import { groundHeight, type TerrainMesh } from './terrain/mesh';
@@ -40,6 +41,7 @@ interface Services {
   content: Pick<GameServices['content'], 'bundle'>;
   render: Pick<GameServices['render'], 'add' | 'remove' | 'quality'>;
   physics: Pick<GameServices['physics'], 'addCollider' | 'removeCollider'>;
+  passage?: Vec3;
 }
 export interface StreamedWorld extends WorldService {
   prepareGround(position: Vec3): Promise<number>;
@@ -71,6 +73,7 @@ export async function createWorld({
   content,
   render,
   physics,
+  passage,
 }: Services): Promise<StreamedWorld> {
   const response = await fetch('/streamed/world.json');
   if (!response.ok) throw new Error(`World layout request failed (${response.status})`);
@@ -101,6 +104,7 @@ export async function createWorld({
   let disposed = false;
 
   function install(chunk: Chunk, data: TerrainMesh) {
+    let arch: Mesh | undefined;
     const id = slot(chunk.x, chunk.z);
     const position: Vec3 = [chunk.x * CHUNK_SIZE, 0, chunk.z * CHUNK_SIZE];
     const geometry = new BufferGeometry();
@@ -122,6 +126,10 @@ export async function createWorld({
       if (collider) physics.removeCollider(collider);
       render.remove(mesh);
       geometry.dispose();
+      if (arch) {
+        render.remove(arch);
+        arch.geometry.dispose();
+      }
     }
     try {
       render.add(mesh);
@@ -142,6 +150,19 @@ export async function createWorld({
               userData,
             }),
           );
+      }
+      if (passage && chunkIndex(passage[0]) === chunk.x && chunkIndex(passage[2]) === chunk.z) {
+        const shape = bakeEntrance();
+        const shell = new BufferGeometry();
+        shell.setAttribute('position', new BufferAttribute(shape.vertices, 3));
+        shell.setIndex(new BufferAttribute(shape.indices, 1));
+        shell.computeVertexNormals();
+        arch = new Mesh(shell, material);
+        arch.name = 'basin-passage';
+        arch.position.set(...passage);
+        render.add(arch);
+        if (chunk.lod === 'full')
+          walls.push(physics.addCollider({ shape, position: passage, group: 'static' }));
       }
       if (chunk.lod === 'full') {
         collider = physics.addCollider({
