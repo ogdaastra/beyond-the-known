@@ -132,13 +132,13 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A5: Gameplay architect
 
-| ID         | Task                                                                                                 | Status |
-| ---------- | ---------------------------------------------------------------------------------------------------- | ------ |
-| T-M2-A5-01 | Consume `debug:teleport-requested` after spawn through the relocation flow (#41)                     | ready  |
-| T-M2-A5-02 | Diving v1: depth and breath as environmental danger (D-019), surfacing, events for audio and visuals | ready  |
-| T-M2-A5-03 | Signal receiver v0: direction and strength towards mock sources                                      | ready  |
-| T-M2-A5-04 | Environmental mechanisms v0 that respond to the action for anyone (hard rule 8)                      | ready  |
-| T-M2-A5-05 | Wildlife behaviour v0: one harmless creature that wanders and reacts, placeholder model              | ready  |
+| ID         | Task                                                                                                 | Status      |
+| ---------- | ---------------------------------------------------------------------------------------------------- | ----------- |
+| T-M2-A5-01 | Consume `debug:teleport-requested` after spawn through the relocation flow (#41)                     | in progress |
+| T-M2-A5-02 | Diving v1: depth and breath as environmental danger (D-019), surfacing, events for audio and visuals | ready       |
+| T-M2-A5-03 | Signal receiver v0: direction and strength towards mock sources                                      | ready       |
+| T-M2-A5-04 | Environmental mechanisms v0 that respond to the action for anyone (hard rule 8)                      | ready       |
+| T-M2-A5-05 | Wildlife behaviour v0: one harmless creature that wanders and reacts, placeholder model              | ready       |
 
 **Requests:**
 
