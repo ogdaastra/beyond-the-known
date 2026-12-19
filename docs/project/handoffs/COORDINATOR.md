@@ -1,37 +1,38 @@
 # Coordinator handoff
 
-_Last updated: 2026-12-19._ Spoiler-free.
+_Last updated: 2026-12-19 (round 3)._ Spoiler-free.
 
 ## State
 
-- **M1 is complete (D-024); M2, core exploration, is current.** All 39 M1 tasks are merged.
-  `main` boots into a first-person range on Rapier, with interaction, the player save section,
-  scanner and swimming code, Web Audio, the journal and a copyable performance report.
-- This round merged 23 PRs (#26 to #30, #32 to #49). Before merging, all of them were combined
-  locally: `npm run check` passed with 157 unit tests and `npm run test:e2e` with 14 browser tests.
-  The coordinator resolved the A3 task-board lane conflicts on #40, #47 and #49 (lane text only).
-- PRIORITIES.md, the task board and ROADMAP.md now carry M2 tasks for every lane
-  (`T-M2-A<N>-01` onwards). Merged M1 work was moved to each lane's Done list.
-- No proposals are open. D-024 recorded; D-025 (complete the lore now as documents, JSON staged) is the creative director's. Nothing pending with the creative director except the
-  real-hardware performance report.
+- **M2, core exploration, is current and on track.** M1 closed under D-024.
+- Round 3 merged 22 PRs (#51 to #72), each batch after a
+  combined local `npm run check` and `npm run test:e2e` (last: 185 unit, 18 browser tests). The
+  game now boots into the Arrival Basin (#54). The coordinator resolved A3 board and handoff
+  conflicts on #68, #71 and #72.
+- Decisions: D-026 (shared asset leases on `RenderService`), D-027 (`WorldService.waterSurfaces`),
+  D-028 (lore labelling). The coordinator added both optional contract fields and documented them
+  in INTERFACES.md. Proposals #52 and #59 have their Decision sections filled in.
+- First hardware report recorded in `docs/project/PLAYTESTS.md`: integrated Adreno X1-45 above
+  1080p on medium, 90 FPS (probably the refresh cap), CPU 0.46 ms, on the range scene.
+- Spoiler protection this round: trimmed lore detail from the #65 and #68 descriptions, relabelled
+  `BASIN_PLACEMENT.md` (#68), `BRIEFS.md` and `CREATURE_BRIEF.md` as agents-only, removed a
+  mechanism value from the A3 lane. The creative director's safe lore files are now README,
+  CANON_RULES and DIRECTION only.
+
+## Open PRs at hand-off
+
+- #73 (A4 board and handoff, draft). Everything else is merged.
 
 ## Watch next round
 
-- **Flaky browser test.** `range.spec.ts` (from #30) failed on CI for docs-only #47: exact float
-  compare at spawn and a 15 s walk timeout under software rendering. Assigned to A6 as
-  T-M2-A6-06, first. Until it lands, re-run a failed job once before judging a PR red.
-- **Real GPU numbers.** Ask the creative director for the `?debug` copy report (Shift+F3) from the
-  live site at 1080p. Software p95 frame time is noisy; #35 shows it is mostly software
-  rasterisation.
-- The range's interaction system measured 1.71 ms in software against the 2.0 ms gameplay share
-  (#30). Watch it once the scanner and mechanisms are wired.
-- The Rapier chunk is 1.67 MB gzip and loads at boot (initial download 1.74 MB of 20 MB).
-- `tools/asset-pipeline/lookdev.patch` is a patch file for A6 to apply (T-M2-A6-03); remove it
-  once the switch lands.
-- A1's asset-loading contract (T-M2-A1-01) needs a proposal and a decision before A4 and A2 load
-  GLBs outside `src/rendering/`.
-- Many agents run several PRs at once and consolidate board edits on one branch; that worked well
-  this round. Keep the merge order: implementations, then integration, then lane notes.
+- Second hardware report on the basin boot (now live), including the low preset; the play-test
+  page (`/playtest.html`) explains how.
+- Agents open many PRs at once; they consolidate board edits on one branch, but A3's parallel PRs
+  still collide on the lane and handoff. Resolve by keeping the newest text.
+- Re-run a failed browser job once before calling a PR red; #51 fixed the known range flake, but
+  branches older than #51 still carry it (update the branch from main).
+- Check every new `docs/lore/` file's label against D-028 before merging.
+- Initial download 1.82 MB of 20 MB (lazy review chunks are counted).
 
 ## Continuation prompt
 

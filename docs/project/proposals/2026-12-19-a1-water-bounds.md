@@ -2,7 +2,7 @@
 
 - **Author:** Agent 1
 - **Date:** 2026-12-19
-- **Status:** proposed
+- **Status:** accepted (D-027)
 - **Affects:** A1 rendering, A2 world, WorldService
 
 ## Problem
@@ -53,4 +53,8 @@ for the water material and its lifetime.
 
 ## Decision
 
-_(Coordinator fills in, then records the outcome in DECISIONS.md.)_
+**Accepted** by the coordinator on 2026-12-19 as **D-027**. The coordinator added `WaterSurface`
+and the optional `WorldService.waterSurfaces` to `src/contracts/services.ts` and documented them
+in `docs/technical/INTERFACES.md`. Next: A2 exposes the validated layout array and tests it
+against point samples; A1 switches to the shared type and binds it at render initialisation;
+A6 verifies on the integrated build.

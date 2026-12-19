@@ -1,6 +1,9 @@
-# Spoiler-free briefs for A2, A4 and A5
+> ⚠️ **SPOILERS (agents only, D-028).** These briefs describe mechanisms and creature behaviour.
+> Creative director: stop reading here.
 
-**Spoiler-free.** Safe for all agents and the creative director. Provides working region names,
+# Briefs for A2, A4 and A5
+
+For agents only (coordinator relabel under D-028). Provides working region names,
 stable IDs, spatial relationships, atmosphere and palette moods, and physical mechanism concepts
 without revealing lore answers or solutions.
 
