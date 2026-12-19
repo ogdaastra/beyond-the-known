@@ -19,7 +19,9 @@ test('default game draws a foreground pass independent of world projection and d
       const view = (window as Host).__BTK__?.render.view;
       let ready = false;
       view?.scene.traverseVisible((part) => {
-        if ((part as Mesh).geometry?.getAttribute('position')?.count) ready = true;
+        const node: { name: string; geometry?: { attributes: { position?: { count: number } } } } =
+          part;
+        if (node.geometry?.attributes.position?.count) ready = true;
       });
       return ready;
     },
