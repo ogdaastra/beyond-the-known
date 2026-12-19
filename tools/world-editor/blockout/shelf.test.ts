@@ -63,3 +63,11 @@ it('opens the western crossing without flooding the eastern shore', () => {
     expect(at(x, z)).toBe(y);
   expect(at(0, -206)).toBeLessThan(-20);
 });
+
+it('frames the open swim with distinct bearings above water', () => {
+  expect(at(-72, -216)).toBeGreaterThan(16);
+  expect(at(-86, -194)).toBeGreaterThan(15);
+  expect(at(48, -208)).toBeGreaterThan(24);
+  expect(at(-48, -248)).toBeGreaterThan(20);
+  expect(at(-36, -186)).toBeLessThan(-10);
+});

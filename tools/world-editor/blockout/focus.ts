@@ -49,7 +49,7 @@ function sea(x: number, z: number, ground: number) {
 }
 
 // Tilt each outcrop in plan and taper the crown across a steep shoulder.
-function spur(x: number, z: number, rx: number, rz: number, lean: number) {
+export function spur(x: number, z: number, rx: number, rz: number, lean: number) {
   const d = Math.hypot((x + lean * z) / rx, z / rz);
   return (1 - ramp(0.28, 1, d)) * (1 - Math.min(d, 1) * 0.42);
 }
