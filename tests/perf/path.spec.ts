@@ -1,0 +1,114 @@
+import { writeFile } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+import type { GameServices } from '../../src/contracts';
+
+type DebugWindow = Window & { __BTK__?: GameServices; __BTK_STATUS__?: { version: string } };
+
+test('measure a fixed orbit in the production build', async ({ page }, info) => {
+  const width = Number(process.env['PERF_WIDTH'] ?? 960);
+  const frames = Number(process.env['PERF_FRAMES'] ?? 120);
+  const variant = process.env['PERF_SCENE'] ?? 'full';
+  if (!Number.isInteger(width) || width < 320 || !Number.isInteger(frames) || frames < 20)
+    throw new Error('Invalid width or frame count');
+  if (!['full', 'no-sky', 'sky-only', 'empty'].includes(variant)) throw new Error('Unknown scene');
+  const viewport = { width, height: Math.round((width * 9) / 16) };
+  await page.setViewportSize(viewport);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?debug');
+  await page.waitForFunction(() => Boolean((window as DebugWindow).__BTK__));
+  const run = await page.evaluate(
+    async ({ frames, variant }) => {
+      const host = window as DebugWindow;
+      const services = host.__BTK__;
+      if (!services) throw new Error('Debug services missing');
+      const { clock, render } = services;
+      const sky = render.scene.getObjectByName('day-sky');
+      const range = render.scene.getObjectByName('test-environment');
+      if (variant !== 'full') {
+        if (!sky || !range) throw new Error('Isolation requires the M1 scene');
+        sky.visible = variant === 'sky-only';
+        range.visible = variant === 'no-sky';
+      }
+      const gl = document.querySelector('canvas')?.getContext('webgl2');
+      if (!gl) throw new Error('Missing WebGL 2');
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const renderer = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+      const samples: { cpuMs: number; frameMs: number; drawCalls: number; triangles: number }[] =
+        [];
+      const service = render as typeof render & { render(): void };
+      const draw = service.render.bind(service);
+      // Override camera pose immediately before submission, after normal player/orbit updates.
+      const warmup = 30;
+      let index = -warmup;
+      service.render = () => {
+        const angle = (2 * Math.PI * index) / frames;
+        render.camera.position.set(34 * Math.sin(angle), 9, 34 * Math.cos(angle));
+        render.camera.lookAt(0, 4, -8);
+        draw();
+      };
+      const schedule = window.requestAnimationFrame.bind(window);
+      let previous = 0;
+      await new Promise<void>((resolve) => {
+        // Only count callbacks which actually advance the game. The first callback
+        // was scheduled before instrumentation and is left out of the warmup.
+        window.requestAnimationFrame = (callback) =>
+          schedule((time) => {
+            const before = clock.frame;
+            const start = performance.now();
+            callback(time);
+            const cpuMs = performance.now() - start;
+            if (clock.frame === before || index >= frames) return;
+            if (index >= 0) {
+              const { drawCalls, triangles } = render.stats();
+              samples.push({ cpuMs, frameMs: time - previous, drawCalls, triangles });
+            }
+            previous = time;
+            if (++index === frames) resolve();
+          });
+      });
+      window.requestAnimationFrame = schedule;
+      service.render = draw;
+      return {
+        version: host.__BTK_STATUS__?.version,
+        renderer,
+        preset: render.quality.preset,
+        buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight],
+        warmup,
+        samples,
+      };
+    },
+    { frames, variant },
+  );
+  expect(errors).toEqual([]);
+  expect(run.samples).toHaveLength(frames);
+  expect(
+    run.samples.every(
+      (s) =>
+        s.cpuMs >= 0 &&
+        s.frameMs > 0 &&
+        Number.isFinite(s.triangles) &&
+        Number.isFinite(s.drawCalls),
+    ),
+  ).toBe(true);
+  if (variant !== 'empty')
+    expect(run.samples.some((s) => s.drawCalls > 0 && s.triangles > 0)).toBe(true);
+  const mean = (key: keyof (typeof run.samples)[number]) =>
+    run.samples.reduce((total, s) => total + s[key], 0) / frames;
+  const summary = {
+    fps: 1000 / mean('frameMs'),
+    frameMsP95: run.samples.map((s) => s.frameMs).sort((a, b) => a - b)[
+      Math.ceil(0.95 * frames) - 1
+    ],
+    cpuMs: mean('cpuMs'),
+    cpuStalls: run.samples.filter((s) => s.cpuMs > 50).length,
+    drawCalls: mean('drawCalls'),
+    triangles: mean('triangles'),
+  };
+  const path = process.env['PERF_OUT'] ?? info.outputPath('perf.json');
+  await writeFile(
+    path,
+    JSON.stringify({ variant, viewport, frames, summary, ...run }, null, 2) + '\n',
+  );
+  console.info(path, run.renderer, summary);
+});
