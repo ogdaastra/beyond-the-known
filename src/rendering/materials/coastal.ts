@@ -2,6 +2,7 @@ import {
   BufferGeometry,
   Color,
   DoubleSide,
+  DynamicDrawUsage,
   Float32BufferAttribute,
   Group,
   InstancedMesh,
@@ -114,7 +115,9 @@ export function createCoastalPlants(sites: readonly PlantSite[], finish?: Finish
   });
   finish?.(material, 'vane');
   const batches: InstancedMesh[] = [];
+  const poses: ((seconds: number, still: boolean) => void)[] = [];
   const transform = new Matrix4();
+  const tilt = new Matrix4();
   const scale = new Vector3();
   const pigment = new Color();
   for (const form of ['cup', 'sail', 'fan'] as const) {
@@ -133,6 +136,40 @@ export function createCoastalPlants(sites: readonly PlantSite[], finish?: Finish
         batch.setColorAt(i, pigmentAt(site, pigment));
         batch.setMatrixAt(i, transform.setPosition(...site.foot));
       }
+      batch.instanceMatrix.setUsage(DynamicDrawUsage);
+      batch.computeBoundingSphere();
+      // The farthest tip travels less than a fifth of plant height.
+      if (batch.boundingSphere)
+        batch.boundingSphere.radius += 0.2 * Math.max(...placements.map((p) => p.height));
+      const phase = placements.map(({ foot: [x, , z] }) => 0.32 * x - 0.19 * z);
+      let last: number | null = null;
+      poses.push((seconds, still) => {
+        if (!parent.visible) return;
+        const stamp = still ? null : seconds;
+        if (last === stamp) return;
+        last = stamp;
+        for (let i = 0; i < placements.length; i++) {
+          const site = placements[i];
+          if (!site) continue;
+          const offset = phase[i] ?? 0;
+          // A pulse crosses dry banks between lulls. Underwater the longer
+          // stroke reverses smoothly, with no wind-driven flutter.
+          const wet = site.foot[1] < 0;
+          const gust = Math.max(0, Math.cos(0.96 * seconds - offset * 0.32));
+          const angle = still
+            ? 0
+            : wet
+              ? 0.125 * Math.sin(1.28 * seconds - offset)
+              : 0.018 * Math.sin(1.43 * seconds - offset) +
+                gust * gust * (0.065 + 0.024 * Math.sin(4.1 * seconds - offset));
+          // Rebuild from the authored placement. Never accumulate rotations.
+          transform.makeRotationY(site.yaw);
+          if (!still) transform.premultiply(tilt.makeRotationZ(-angle));
+          transform.scale(scale.setScalar(site.height));
+          batch.setMatrixAt(i, transform.setPosition(...site.foot));
+        }
+        batch.instanceMatrix.needsUpdate = true;
+      });
       batches.push(batch);
       parent.add(batch);
     }
@@ -146,6 +183,10 @@ export function createCoastalPlants(sites: readonly PlantSite[], finish?: Finish
   return {
     group,
     setLevel,
+    pose(seconds: number, still: boolean) {
+      if (disposed) return;
+      for (const apply of poses) apply(seconds, still);
+    },
     dispose() {
       if (disposed) return;
       disposed = true;

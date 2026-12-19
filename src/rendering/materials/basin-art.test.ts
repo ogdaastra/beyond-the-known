@@ -12,7 +12,7 @@ it('ignores stale tile loads and removes clones before releasing the last lease'
   source.add(far);
   const release = vi.fn();
   const loadModel = vi.fn(() => Promise.resolve({ asset: { scene: source }, release }));
-  const detach = attachBasinArt(
+  const art = attachBasinArt(
     bus,
     {
       add: (obj: Object3D) => scene.add(obj),
@@ -36,7 +36,7 @@ it('ignores stale tile loads and removes clones before releasing the last lease'
   expect(scene.getObjectByName('coastal-cup')).toBeDefined();
   bus.emit('world:chunk-unloaded', { chunk });
   expect(scene.children).toHaveLength(0);
-  detach();
+  art.dispose();
   bus.emit('world:chunk-loaded', { chunk, lod: 'full' });
   expect(loadModel).toHaveBeenCalledTimes(2);
   expect(release).toHaveBeenCalledTimes(2);
