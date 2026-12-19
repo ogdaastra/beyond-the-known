@@ -1,0 +1,111 @@
+import { z } from 'zod';
+import type {
+  GameServices,
+  InputAction,
+  InputService,
+  SaveSectionProvider,
+  Vec2,
+} from '../contracts';
+
+const preferences = z.object({
+  sensitivity: z.number().min(0.1).max(3),
+  invertY: z.boolean(),
+  fov: z.number().int().min(50).max(100),
+  reducedMotion: z.boolean(),
+  textScale: z.number().int().min(100).max(150),
+  volume: z.number().int().min(0).max(100),
+  subtitles: z.boolean(),
+  captions: z.boolean(),
+});
+export type Preferences = z.infer<typeof preferences>;
+const section = preferences.extend({
+  bindings: z.record(
+    z.string(),
+    z
+      .array(z.string().regex(/^[A-Za-z][A-Za-z0-9]{0,39}$/))
+      .min(1)
+      .max(8)
+      .readonly(),
+  ),
+});
+type SettingsSave = z.infer<typeof section>;
+
+export function defaultPreferences(reducedMotion: boolean): Preferences {
+  return {
+    sensitivity: 1,
+    invertY: false,
+    fov: 70,
+    reducedMotion,
+    textScale: 100,
+    volume: 80,
+    subtitles: true,
+    captions: true,
+  };
+}
+
+/** Keep the service's physical key codes and pointer lock ownership intact. */
+export class Settings {
+  readonly actions: InputAction[];
+  readonly defaults: Preferences;
+  readonly input: InputService;
+  private readonly initial: ReturnType<InputService['bindings']>;
+  values: Preferences;
+
+  constructor(input: InputService, reducedMotion: boolean) {
+    this.initial = structuredClone(input.bindings());
+    this.actions = Object.keys(this.initial) as InputAction[];
+    this.defaults = defaultPreferences(reducedMotion);
+    this.values = { ...this.defaults };
+    this.input = {
+      isDown: (action) => input.isDown(action),
+      wasPressed: (action) => input.wasPressed(action),
+      get pointerLocked() {
+        return input.pointerLocked;
+      },
+      requestPointerLock: () => {
+        input.requestPointerLock();
+      },
+      bindings: () => input.bindings(),
+      rebind: (action, codes) => {
+        input.rebind(action, codes);
+      },
+      lookDelta: (): Vec2 => {
+        const delta = input.lookDelta();
+        const { sensitivity, invertY } = this.values;
+        if (sensitivity === 1 && !invertY) return delta;
+        return [delta[0] * sensitivity, delta[1] * sensitivity * (invertY ? -1 : 1)];
+      },
+    };
+  }
+
+  resetBindings(): void {
+    for (const action of this.actions) this.input.rebind(action, this.initial[action]);
+  }
+
+  provider(onRestore: () => void): SaveSectionProvider<SettingsSave> {
+    return {
+      key: 'settings',
+      version: 1,
+      migrations: [],
+      capture: () => ({ ...this.values, bindings: structuredClone(this.input.bindings()) }),
+      parse: (data) => section.parse(data),
+      restore: ({ bindings, ...values }) => {
+        this.values = values;
+        for (const action of this.actions)
+          this.input.rebind(action, bindings[action] ?? this.initial[action]);
+        onRestore();
+      },
+    };
+  }
+
+  apply({ render, audio }: Pick<GameServices, 'render' | 'audio'>, root: HTMLElement): void {
+    const { fov, volume, reducedMotion, textScale } = this.values;
+    if (render.camera.fov !== fov) {
+      render.camera.fov = fov;
+      render.camera.updateProjectionMatrix();
+    }
+    audio.setMasterVolume(volume / 100);
+    root.style.setProperty('--text-scale', String(textScale / 100));
+    root.dataset['motion'] = reducedMotion ? 'reduced' : 'full';
+  }
+}

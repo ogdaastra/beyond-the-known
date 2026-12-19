@@ -41,10 +41,12 @@
 
 .hud-notification {
   padding: 10px 14px;
-  background: rgb(8 12 20 / 78%);
+  background: #101c28;
   border-left: 3px solid #3fd6ff;
   border-radius: 4px;
-  font-size: 15px;
+  font-size: calc(1.125rem * var(--text-scale, 1));
+  line-height: 1.5;
+  color: #f0f1df;
 }
 
 .hud-notification[data-kind='insight'] {
@@ -52,7 +54,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hud-notification {
+  :not([data-motion='reduced']) > .hud .hud-notification {
     animation: hud-fade-in 240ms ease-out;
   }
 }

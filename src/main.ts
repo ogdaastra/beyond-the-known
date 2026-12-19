@@ -26,6 +26,8 @@ import {
   createRenderSystem,
   createThreeRenderService,
 } from './rendering';
+import { createPauseMenu } from './ui/pause-menu';
+import { Settings } from './ui/settings';
 import { createHudSystem } from './ui';
 import { createTestWorld } from './world';
 
@@ -96,6 +98,10 @@ async function boot(): Promise<void> {
   const bus = new TypedEventBus<GameEventMap>();
   const clock = new SimulationClock();
   const perf = new PerfMonitor();
+  const settings = new Settings(
+    createNullInput(),
+    matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
   const content = createContentService(bundle);
   const render = createThreeRenderService(canvas);
   const world = createTestWorld();
@@ -111,7 +117,7 @@ async function boot(): Promise<void> {
     render,
     physics,
     world,
-    input: createNullInput(),
+    input: settings.input,
     audio: createNullAudio(),
     discovery,
     persistence,
@@ -119,8 +125,16 @@ async function boot(): Promise<void> {
 
   buildTestEnvironment(render);
 
+  // The temporary orbit is a render update, so the fixed-step pause alone cannot stop it.
+  const orbit = createDebugOrbitCameraSystem();
   const systems: GameSystem[] = [
-    createDebugOrbitCameraSystem(),
+    createPauseMenu(uiRoot, settings),
+    {
+      ...orbit,
+      update(dt, alpha) {
+        orbit.update?.(clock.paused || settings.values.reducedMotion ? 0 : dt, alpha);
+      },
+    },
     createRenderSystem(render),
     createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
     {
