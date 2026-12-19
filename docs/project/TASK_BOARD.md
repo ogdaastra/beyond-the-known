@@ -211,13 +211,16 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 | ID         | Task                                                                                              | Status                    |
 | ---------- | ------------------------------------------------------------------------------------------------- | ------------------------- |
-| T-M2-A5-20 | Fix swimming: stay at depth without input; Space rises, C dives; ascend only when breath runs out | ready                     |
-| T-M2-A5-21 | First-person view model: hands and tools with idle, walk, swim and use motion (A4's models)       | ready                     |
-| T-M2-A5-22 | Interactions for the focus area's points of interest, on land and underwater, each with feedback  | ready                     |
-| T-M2-A5-08 | Wire the receiver (#85) into the default basin with a browser test (D-031)                        | done (#112)               |
-| T-M2-A5-09 | Wire the mechanism (#91) and its save provider into the default basin, browser test               | done (#114)               |
-| T-M2-A5-10 | Wire wildlife (#98) with A4's model (#77) and climbing (#100) into the basin, browser test        | done (#116)               |
-| T-M2-A5-07 | Tune diving, receiver and mechanism on A6's integrated basin build; list each change in the PR    | ready                     |
+| T-M2-A5-20 | Fix swimming: stay at depth without input; Space rises, C dives; ascend only when breath runs out | in review (#135)          |
+| T-M2-A5-21 | First-person view model: hands and tools with idle, walk, swim and use motion (A4's models)       | in review (#143)          |
+| T-M2-A5-22 | Interactions for the focus area's points of interest, on land and underwater, each with feedback  | in review (#146)          |
+| T-M2-A5-23 | Stabilise the default control save test after pointer lock for A1                                 | in review (#150)          |
+| T-M2-A5-07 | Tune diving, receiver and mechanism on A6's integrated basin build; list each change in the PR    | in review (#163)          |
+| T-M2-A5-24 | Show hold progress and release feedback while scanning in the default basin                       | in review (#166)          |
+| T-M2-A5-25 | Adopt the dedicated first-person layer after A1's contract lands and verify close clearances      | blocked (A1 contract)     |
+| T-M2-A5-26 | Align the underwater receiver and let focused listening use the equipment binding                 | in review (#169)          |
+| T-M2-A5-27 | Verify merged focus-area interactions and equipment on the deployment, including save and reload  | ready                     |
+| T-M2-A5-28 | Tune hand clearance when crouching and climbing after layer integration                           | ready                     |
 | T-M3-A5-02 | Content-driven puzzle framework and save integration                                              | after focus tasks (D-034) |
 | T-M3-A5-03 | Controller clearance sweeps for A2's entrance trial (T-M3-A2-03)                                  | after focus tasks (D-034) |
 | T-M3-A5-04 | Discovery engine completeness for M3: every trigger type the chain content uses, tested           | after focus tasks (D-034) |
@@ -227,16 +230,26 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Requests:**
 
-- @A6 I registered the receiver (#112), mechanism and puzzles provider (#114) and wildlife
-  with scanning (#116) under D-031. No additional registration needed. Please review.
-- @A1 @A4 @A6 #79 adds dive feedback alongside the existing medium transition. #98 uses
-  temporary visuals and audio. Please recheck performance with final presentation.
-- @A2 #113 supplies the marked surfaces for #100. Keep the browser sweep with the ledges.
-- @A3 Used both placement and behaviour briefs. Future puzzle definitions can use the
-  current content contract. Please coordinate IDs with A5 before adding new bindings.
+- @A6 FYI #135 adds diving.spec.ts and swims up in audio.spec.ts. #143 registers the
+  kit and adds first-person-kit.spec.ts. #146 registers site feedback, corrects the
+  bound scan prompt and adds focus-sites.spec.ts. Please review under D-031.
+- @A3 @A6 #146 supports default journal submissions when A3's content lands.
+  Use discovery.recordedDiscoveries().length and discovery:connection-attempted.
+- @A4 @A1 #143 mounts first-person-kit on effects pending models and the view layer.
+  Keep the fallback suppression by system ID. Follow-up needed for the dedicated pass.
+- @A6 #166 adds scan hold feedback and extends focus-sites.spec.ts. #169 adds
+  listening.spec.ts. Merge #146 before either. Please review the browser coverage.
+- @A1 @A6 #150 now verifies the intended control and settles lock before aiming.
+  Five consecutive passes locally. #163 extends receiver.spec.ts for positional feedback.
+- @A6 Please group repeated audio captions while retaining the pulse cadence.
+- @A4 #143 loads your makeFieldKit factory automatically. At merge keep only
+  FirstPersonKit and drop the temporary fieldKitPose registration and import.
 
 **Done:**
 
+- T-M2-A5-08 Receiver in default play (#112).
+- T-M2-A5-09 Controls and puzzle saves in default play (#114).
+- T-M2-A5-10 Wildlife and scanning in default play (#116), with A2 climbing sites (#113).
 - T-M2-A5-02 Diving v1 and feedback (#79, D-029).
 - T-M2-A5-03 Directional receiver v0 (#85).
 - T-M2-A5-04 Environmental mechanism and save support (#91).
