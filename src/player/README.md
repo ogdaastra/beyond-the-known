@@ -70,3 +70,7 @@ the suit and boots. Gait follows actual travel and reduced motion suppresses swa
 The composition root injects A4's model factory. Camera-local gloves and tools use
 the fixed 58° viewmodel camera in metres. The suit remains upright in the world.
 The system detaches both roots before returning the model to its owner for disposal.
+
+Swim and climb cycles follow actual camera travel. The free hand sweeps through
+the stroke while the grip counters it. Raising equipment steadies the grip.
+Reduced motion retains the functional poses without cycling.
