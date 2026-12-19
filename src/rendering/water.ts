@@ -3,7 +3,7 @@ import type { QualityPreset, WaterSurface } from '../contracts';
 import { waterTint } from './materials';
 
 /** Authored rectangles share one plane and one material. Opaque terrain masks the banks. */
-export function createWater(scene: Scene) {
+export function createWater(scene: Scene, horizon: Color) {
   const root = new Group();
   root.name = 'water-surfaces';
   const geometry = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -19,7 +19,7 @@ export function createWater(scene: Scene) {
       shallow: { value: waterTint(0, new Color()) },
       middle: { value: waterTint(12, new Color()) },
       deep: { value: waterTint(50, new Color()) },
-      horizon: { value: new Color(0xdfe8dd) },
+      horizon: { value: horizon },
     },
     vertexShader: `
       varying vec3 point;

@@ -265,7 +265,7 @@ async function boot(): Promise<void> {
 
   // Init order controls registration and reverse teardown. The loop sorts by system order.
   const systems: GameSystem[] = [
-    createRenderSystem(render),
+    createRenderSystem(render, streamed ? () => settings.values.reducedMotion : undefined),
     createPhysicsSystem(physics),
     {
       id: 'environment',

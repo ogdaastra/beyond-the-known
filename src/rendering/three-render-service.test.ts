@@ -188,3 +188,32 @@ it('binds stable world footprints once and clears them for worlds without water'
   expect(dry.scene.getObjectByName('water-surfaces')).toBeUndefined();
   range.dispose?.();
 });
+
+it('applies basin weather once per motion setting and reflects the air horizon in water', async () => {
+  const { service } = setup();
+  let reduced = true;
+  const system = createRenderSystem(service, () => reduced);
+  const weather = vi.spyOn(service, 'setWeather');
+  const bus = new TypedEventBus();
+  const world = { waterSurfaces: [{ min: [0, 0], max: [2, 2], surfaceY: 0 }] };
+  await system.init?.({ bus, world, clock: { paused: true } } as unknown as GameServices);
+  system.update?.(0.1, 0);
+  expect(service.scene.getObjectByName('air-motes')).toBeUndefined();
+  const plane = service.scene.getObjectByName('water-surfaces')?.children[0] as Three.Mesh<
+    Three.PlaneGeometry,
+    Three.ShaderMaterial
+  >;
+  const reflection: unknown = plane.material.uniforms['horizon']?.value;
+  const tint = service.scene.fog?.color.clone();
+  expect(tint?.getHex()).not.toBe(0xdfe8dd);
+  expect(reflection).toEqual(tint);
+  reduced = false;
+  system.update?.(0.1, 0);
+  system.update?.(0.1, 0);
+  expect(weather).toHaveBeenCalledTimes(2);
+  expect(service.scene.getObjectByName('air-motes')?.visible).toBe(true);
+  bus.emit('player:medium-changed', { medium: 'water', depth: 2 });
+  expect(reflection).toEqual(tint);
+  expect(service.scene.fog?.color).not.toEqual(tint);
+  system.dispose?.();
+});
