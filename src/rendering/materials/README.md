@@ -80,3 +80,11 @@ the key light. Only tile or prop residency changes rebuild the colour field. Eve
 resident ground keeps a copy of its original RGB8 and one float per vertex, 29,575
 extra bytes per full tile. Recomputing from that copy prevents compounding on reload.
 Authored landmark feet and upward deposits are baked offline in the shared model.
+
+## Distant profiles
+
+The two far placements share the world's untextured vertex-colour material.
+Their taper, offset shoulders and angled cuts carry the contrast through the haze.
+Keep the right crown split above the ridge from the initial camera, including
+at the smaller viewport in the horizon test. The two levels retain identical
+high points. Only the nearer level carries the thin metal band and extra rib.

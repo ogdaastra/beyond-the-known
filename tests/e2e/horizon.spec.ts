@@ -28,6 +28,9 @@ test('both profiles clear the upper rim and leave a third of the horizon open', 
     };
     const eye = camera.position.clone().set(16, floor(16, -80) + 1.55, -80);
     const results = [];
+    const spawn = camera.matrixWorld.clone();
+    let width = 0,
+      height = 0;
     for (const obj of scene.children.filter((o) => o.name.startsWith('basin-horizon-'))) {
       const points = (obj as typeof obj & { geometry: BufferGeometry }).geometry.getAttribute(
         'position',
@@ -57,17 +60,24 @@ test('both profiles clear the upper rim and leave a third of the horizon open', 
       }
       const before = scene.onBeforeRender.bind(scene),
         after = scene.onAfterRender.bind(scene);
-      const read = () =>
+      const read = (atSpawn = false) =>
         new Promise<Uint8Array>((resolve) => {
           scene.onBeforeRender = () => {
-            camera.position.copy(eye);
-            camera.lookAt(peak);
+            if (atSpawn) {
+              camera.position.setFromMatrixPosition(spawn);
+              camera.quaternion.setFromRotationMatrix(spawn);
+            } else {
+              camera.position.copy(eye);
+              camera.lookAt(peak);
+            }
             camera.updateMatrixWorld();
           };
           scene.onAfterRender = (renderer) => {
             const gl = renderer.getContext();
             const w = gl.drawingBufferWidth,
               h = gl.drawingBufferHeight;
+            width = w;
+            height = h;
             const pixels = new Uint8Array(w * h * 4);
             gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
             resolve(pixels);
@@ -80,7 +90,25 @@ test('both profiles clear the upper rim and leave a third of the horizon open', 
         let pixels = 0;
         for (let i = 0; i < hidden.length; i += 4)
           if (Math.abs((visible[i] ?? 0) - (hidden[i] ?? 0)) > 8) pixels++;
-        results.push({ clearance, closest, pixels });
+        // From spawn the right profile must have daylight between high tips.
+        // Count distinct spans on the same scanline above the near ridge.
+        let spans = 0;
+        if (obj.name === 'basin-horizon-cleft') {
+          const sky = await read(true);
+          obj.visible = true;
+          const framed = await read(true);
+          for (let y = Math.floor(height * 0.78); y < Math.floor(height); y++) {
+            let count = 0,
+              run = 0;
+            for (let x = Math.floor(width * 0.7); x < width; x++) {
+              const i = 4 * (y * width + x);
+              run = Math.abs((framed[i] ?? 0) - (sky[i] ?? 0)) > 8 ? run + 1 : 0;
+              if (run === 3) count++;
+            }
+            spans = Math.max(spans, count);
+          }
+        }
+        results.push({ clearance, closest, pixels, spans });
       } finally {
         obj.visible = true;
         scene.onBeforeRender = before;
@@ -90,6 +118,7 @@ test('both profiles clear the upper rim and leave a third of the horizon open', 
     return results;
   });
   expect(profiles).toHaveLength(2);
+  expect(Math.max(...profiles.map((p) => p.spans))).toBeGreaterThanOrEqual(2);
   for (const { clearance, closest, pixels } of profiles) {
     expect(clearance).toBeGreaterThan(0.1);
     expect(closest).toBeGreaterThan(60);
