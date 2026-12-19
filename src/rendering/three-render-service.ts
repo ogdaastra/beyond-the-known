@@ -63,7 +63,7 @@ export function createThreeRenderService(
 
   const resources = createRenderAssets(renderer);
   const atmosphere = createAtmosphere(scene);
-  const water = createWater(scene);
+  const water = createWater(scene, atmosphere.horizon);
   let unsubscribeMedium: (() => void) | undefined;
   let bus: EventBus | undefined;
   let lastDpr = 0;
@@ -155,7 +155,11 @@ export function createThreeRenderService(
   };
 }
 
-export function createRenderSystem(service: ThreeRenderService): GameSystem {
+export function createRenderSystem(
+  service: ThreeRenderService,
+  basinReducedMotion?: () => boolean,
+): GameSystem {
+  let lastMotion: boolean | undefined;
   let clock: GameClock | undefined;
   let removeMenu: (() => void) | undefined;
   return {
@@ -171,6 +175,19 @@ export function createRenderSystem(service: ThreeRenderService): GameSystem {
       }
     },
     update: (dt) => {
+      // Settings can change on restore or while paused. Keep manual overrides
+      // until the preference actually changes.
+      const reducedMotion = basinReducedMotion?.();
+      if (reducedMotion !== undefined && reducedMotion !== lastMotion) {
+        lastMotion = reducedMotion;
+        service.setWeather({
+          dusk: 0.45,
+          fogScale: 1.08,
+          particles: 0.5,
+          wind: [0.18, -0.07],
+          reducedMotion,
+        });
+      }
       if (!clock?.paused) service.advanceWeather(dt);
       service.render();
     },

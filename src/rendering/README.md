@@ -46,7 +46,12 @@ a grazing-angle horizon reflection and a brighter view toward the exit. Static w
 keep reduced motion safe. Low skips the ripple calculations. This first pass approximates
 transmission with alpha and fog. It has no scene reflections, refraction or depth buffer pass.
 
-## Weather and dusk study
+## Basin weather and dusk
+
+The default basin holds a 45% dusk blend with slightly denser air fog. Water reflects
+the same horizon. Wind carries 48 points on medium and 96 on high. Low and Reduce
+motion omit the particle draw. The renderer reads the preference before drawing,
+including while paused and after save restore. The range and review start in daylight.
 
 The concrete renderer has a manual study hook. In a debug build use
 
@@ -60,7 +65,6 @@ is limited to 0.5–4. Wind is XZ metres per second. Dusk changes the sky study 
 air fog, leaving scene lights and authored materials under their owners' control.
 Underwater fog takes precedence until surfacing, including changes made while submerged.
 
-Particles default off. Pass `reducedMotion: true` to suppress them. Low skips them,
+Manual settings default to zero particles. Pass `reducedMotion: true` to suppress them. Low skips them,
 medium draws up to 96 and high up to 192 in one call. Their drift pauses with the
-game. The study has no production weather schedule or automatic input from settings.
-A cross-module driver would need a contract proposal.
+game. Changing Reduce motion reapplies the basin defaults.

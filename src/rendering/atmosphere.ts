@@ -129,6 +129,7 @@ export function createAtmosphere(scene: Scene) {
   scene.add(sky);
   scene.fog = fog;
   return {
+    horizon,
     setMedium(medium: Medium) {
       underwater.value = medium === 'water';
       refresh();
