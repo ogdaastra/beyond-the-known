@@ -15,6 +15,10 @@ const probes = [4, 12, 24].flatMap((radius) =>
   }),
 );
 
+// A straight shoreline covers half the stencil. Cap concave banks at the
+// same level as open water at that elevation.
+const bankWeight = probes.reduce((sum, probe) => sum + probe[2], 0) / 2;
+
 export function shoreLevel(
   world: Pick<WorldService, 'sampleWater'>,
   position: Vec3,
@@ -24,14 +28,18 @@ export function shoreLevel(
   const surface = world.sampleWater(position).surfaceY;
   if (surface !== null) return Math.max(0, 1 - Math.abs(y - surface) / 24);
   let level = 0;
+  let ceiling = 0;
   for (const [dx, dz, weight] of probes) {
     probe[0] = x + dx;
     probe[1] = y;
     probe[2] = z + dz;
     const height = world.sampleWater(probe).surfaceY;
-    if (height !== null) level += weight * Math.max(0, 1 - Math.abs(y - height) / 24);
+    if (height === null) continue;
+    const proximity = Math.max(0, 1 - Math.abs(y - height) / 24);
+    ceiling = Math.max(ceiling, proximity);
+    level += weight * proximity;
   }
-  return Math.min(1, level / 4);
+  return Math.min(ceiling, level / bankWeight);
 }
 
 type Layer = keyof CoastTracks;
