@@ -38,14 +38,36 @@ const urls = import.meta.glob<string>('../../../assets/models/modular/*.glb', {
 });
 
 export async function buildStudy(
-  render: Pick<RenderService, 'add' | 'remove'>,
+  render: Pick<RenderService, 'add' | 'remove' | 'assets'>,
   read: (url: string) => Promise<ArrayBuffer> = async (url) => {
     const response = await fetch(url);
     if (!response.ok) throw new Error('Could not load kit piece: ' + url);
     return response.arrayBuffer();
   },
 ) {
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const assets = render.assets;
+  const loader = assets ? undefined : new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const releases: (() => void)[] = [];
+  async function placeModel(url: string, name: string) {
+    if (assets) {
+      const lease = await assets.loadModel(url);
+      releases.push(() => {
+        lease.release();
+      });
+      const source = lease.asset.scene.children[0];
+      if (!(source instanceof Mesh)) throw new Error('Expected mesh in ' + name);
+      // Transform and material assignments belong only to this placement.
+      return (source as Mesh).clone(false);
+    }
+    if (!loader) throw new Error('Missing review reader');
+    const gltf = await loader.parseAsync(await read(url), '');
+    const piece = gltf.scene.children[0];
+    if (!(piece instanceof Mesh)) throw new Error('Expected mesh in ' + name);
+    const mesh = piece as Mesh;
+    geometries.add(mesh.geometry);
+    for (const material of [mesh.material].flat()) material.dispose();
+    return mesh;
+  }
   const materials = createMaterials();
   const root = new Group();
   root.name = 'lookdev';
@@ -100,6 +122,8 @@ export async function buildStudy(
     waterSamples.dispose();
     sun.dispose();
     root.clear();
+    for (const release of releases) release();
+    releases.length = 0;
   }
 
   // Both levels stay resident for immediate comparisons. Only the selected level draws.
@@ -109,12 +133,7 @@ export async function buildStudy(
         const name = id + '-lod' + String(level);
         const url = urls['../../../assets/models/modular/' + name + '.glb'];
         if (!url) throw new Error('Missing review asset ' + name);
-        const gltf = await loader.parseAsync(await read(url), '');
-        const piece = gltf.scene.children[0];
-        if (!(piece instanceof Mesh)) throw new Error('Expected mesh in ' + name);
-        const mesh = piece as Mesh;
-        geometries.add(mesh.geometry);
-        for (const m of [mesh.material].flat()) m.dispose();
+        const mesh = await placeModel(url, name);
         mesh.material = materials.kitStone;
         mesh.castShadow = mesh.receiveShadow = true;
         mesh.position.set(position[0], position[1], position[2]);
