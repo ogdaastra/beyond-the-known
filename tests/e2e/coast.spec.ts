@@ -11,12 +11,14 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const loops: SoundWindow['loops'] = [];
     (window as SoundWindow).loops = loops;
-    const connect = AudioNode.prototype.connect;
+    const connect: unknown = Object.getOwnPropertyDescriptor(AudioNode.prototype, 'connect')?.value;
+    if (typeof connect !== 'function') throw new Error('Missing audio connection method');
     Object.defineProperty(AudioBufferSourceNode.prototype, 'connect', {
       value(this: AudioBufferSourceNode, ...args: unknown[]) {
         const [gain] = args;
         if (gain instanceof GainNode && this.loop) loops.push({ source: this, gain });
-        return Reflect.apply(connect, this, args);
+        const connected: unknown = Reflect.apply(connect, this, args);
+        return connected;
       },
     });
   });
