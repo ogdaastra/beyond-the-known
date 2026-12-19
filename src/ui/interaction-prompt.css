@@ -1,0 +1,15 @@
+.interaction-prompt {
+  position: fixed;
+  top: 56%;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  padding: 0.35em 0.8em;
+  border-bottom: 2px solid #3fd6ff;
+  color: #f0f1df;
+  background: #101c28;
+  font:
+    600 calc(1.125rem * var(--text-scale, 1))/1.5 system-ui,
+    sans-serif;
+  text-transform: capitalize;
+}
