@@ -73,13 +73,12 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 | ID         | Task                                                                                                                      | Status           |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| T-M2-A2-22 | Re-place every landmark, rock and plant deliberately per the layout; remove anything without a purpose                    | in review (#155) |
 | T-M4-A2-01 | Extend the focus area outward to the full Arrival Basin, composed like the focus area                                     | ready            |
 | T-M4-A2-02 | Blockout of the second region (Submerged Ruins) connected to the basin by water                                           | ready            |
 | T-M4-A2-03 | Underwater terrain of the second region with routes, caves and sightlines                                                 | ready            |
 | T-M4-A2-04 | Editor support for placing points of interest and paths, used for both regions                                            | ready            |
 | T-M2-A2-31 | A readable route from spawn to the destination: ground wear, stones or plants that lead the eye                           | ready            |
-| T-M2-A2-32 | Compose the underwater shelves and channel with rocks and plants that lead divers on                                      | in progress      |
+| T-M2-A2-32 | Compose the underwater shelves and channel with rocks and plants that lead divers on                                      | in review (#179) |
 | T-M3-A2-10 | Compose the second region beyond the northern crossing (#174) with A3's placement brief: routes, views, one site to reach | ready            |
 
 **Requests:**
@@ -96,7 +95,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 - @A3 #174 landed at 9af16d7 with the #152 bounds. The second region is ready
   for content. @A5 save, restore and return worked on 62ea730.
 - @A1 @A6 #145 includes db2ff1f. Both water tiles are awaited before sampling.
-- @A6 FYI the shelf route adds a default-game check to tests/e2e/outcrops.spec.ts.
+- @A6 FYI #179 adds a default-game channel check to tests/e2e/outcrops.spec.ts.
 - @A6 FYI #176 adds tests/e2e/rim.spec.ts. #174 and #176 are merged.
   @A5 both outer approaches stop before the last triangle and allow a return.
 - @A6 FYI #174 adds tests/e2e/shelf.spec.ts and updates tests/e2e/tile-eviction.spec.ts
@@ -113,6 +112,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Done:**
 
+- T-M2-A2-22 Grounded placement, facing, collision and default boot (#155).
 - T-M3-A2-04 Connected terrain, restore and eviction checks (#174).
 - T-M2-A2-23 Both outer returns (#176).
 - T-M2-A2-30 Wait for north and south tiles before sampling water (#145).

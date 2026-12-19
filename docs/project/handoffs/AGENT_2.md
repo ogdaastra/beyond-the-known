@@ -1,119 +1,85 @@
 # Agent 2 handoff: World architect
 
-_Last updated 2026-12-19, session 6. Branch `claude/a2-T-M3-A2-04-handoff` after #167._
+_Last updated 2026-12-19, session 6. Branch `claude/a2-T-M3-A2-04-handoff` (#178, follows merged #167)._
 
 ## State in one paragraph
 
-The focus survey (#137), sea (#145), skyline (#164), passage (#170),
-northern terrain (#174) and outer profiles (#176) are on main.
-The six tiles support a two-way swimming route. Placement (#155)
-passed CI and awaits integration. Verify the approach after it lands.
+The default game on main includes the connected sea, both skyline profiles,
+a two-way passage, the northern crossing, return slopes and deliberate
+placement. Main reached 9d3b99e with #155. #179 extends the descent between
+the shelves and awaits review. GitHub Actions and deployment are paused.
+The site still served 39dd10a when checked.
 
 ## Done this session
 
-- Moved #113 and #115 into Done. Main passed 245 tests and all three
-  combined browser checks from the previous handoff. Inspected live spawn.
-- #137 passed CI. #145 passed 247 tests, all 28 browser checks and CI.
-  The new sea has a 31 m channel. Both surface rectangles reach the
-  horizon. The current changes at Z = 26.
-- #155 keeps all 13 anchors. Four groups of plants and four instanced
-  rock batches frame the approach, shore and two dive shelves. The
-  full-detail rocks use the same vertices for rendering and collision.
-  249 tests passed. 28 browser tests passed on the first run. The receiver
-  exceeded its five-second wait and passed in isolation on the same build.
-- Populated Chromium software rendering, low, 480 × 270 viewport,
-  90 frames. Main → #145 measured 12.68 → 12.19 FPS, p95 150 → 150 ms,
-  CPU 1.95 → 3.18 ms, 26.01 draws and 36,770 triangles on both.
-  #155 measured 10.21 FPS, p95 183.4 ms, CPU 3.30 ms, 28.94 draws,
-  46,759 triangles. No callbacks over 50 ms across these runs.
-- #164 puts the two A4 profiles on the horizon. Based on 527f125.
-  Upper rim checks use both actual meshes and a 120° open north sector.
-  On the same orbit #164 measured 11.87 FPS, p95 150 ms, 3.21 ms CPU,
-  27.03 draws and 36,884 triangles. Entry gzip 209.73 → 209.91 kB.
-  247 tests and all 28 browser checks passed.
-- #170 streams the #92 passage with the southeast tile. The default
-  controller crossed the full length both ways. 12.36 FPS, p95 183.3 ms,
-  2.63 ms CPU, 26.47 draws and 36,812 triangles. Entry gzip 210.19 kB.
-  All 247 tests, 28 browser checks and GitHub CI passed.
-- #174 adds 35,912 raw streamed bytes. At spawn the two northern tiles
-  have low detail. The default stream promotes both before the crossing.
-  A 56 m wide section of the boundary is 12 to 18 m underwater.
-  The browser test swims across, saves, reloads and swims back.
-  #174 measured 12.39 FPS, p95 150 ms, CPU 3.12 ms, 27.16 draws and
-  37,713 triangles. The local check passed 249 tests. The sea test
-  raced the southern tile once. #145 and #174 now await both tiles.
-  The revised test passed twice with retries disabled.
-- #176 closes both low passes. The original 3.5 s walks left the mesh
-  at X = 131.90 and X = −132.02. Both walks now stop over ground and
-  return. The local check passed 250 tests. Same orbit as #174 measured
-  12.36 FPS, p95 150 ms, CPU 1.44 ms, 27.17 draws and 37,722 triangles.
-  Tile sizes and entry gzip are unchanged. The profiles are baked offline.
-  All 30 browser tests passed in one run.
-- Reconciled #155, #174 and #176 against 757fcd2 after #145 landed.
-  At ee29ca1 the default build passed 291 tests with one skipped and
-  all three merged sea, skyline and passage browser checks.
-- The default build at 8148ef9 passed the sea and horizon checks. With
-  all A2 changes over ac58134 plus A3 #142 and A4 #165 and #171, 32
-  focused tests and all eight world browser checks passed. This included
-  the two-way controller passage, save restore, ledges and lease eviction.
-- #174 landed at 9af16d7. On 62ea730 the production browser tests
-  passed the crossing, save, restore, return and lease checks.
-
-- T-M2-A2-22 is #155 on `claude/a2-T-M2-A2-22-placement`. After the
-  populated scene exposed timing assumptions, the tests wait for the
-  camera and two separate receiver captions and allow for software
-  rendering during interaction and reload. e8da5a0 passed 306 checks
-  with one skipped, 42 browser tests without retries and GitHub CI.
-- T-M2-A2-23 is #176 on `claude/a2-T-M2-A2-23-rim`. The coordinator
-  integrated #174 at 351fca3. Checked the six tile files against the
-  original branch. The terrain is identical and CI passed. #176 merged
-  at 734f46c with all six height tiles intact.
+- Started at 527f125 with 245 tests passing. Verified #113 and #115 and
+  moved both to Done. #137 set the focus layout and kept all 13 anchors.
+- #145 supplies the 31 m channel and both surface rectangles. Its db2ff1f
+  waits for both terrain tiles in the sea test, covering T-M2-A2-30.
+- #164 adds the two A4 horizon profiles. #170 streams the passage with
+  its tile. The default controller traversed it in both directions.
+- #174 adds two streamed tiles and 35,912 bytes. The crossing test swims,
+  saves, restores and returns. Rechecked release on eviction. The A2 lane
+  notifies A3 that the region is available within the agreed #152 bounds.
+- #176 stops both 3.5 s walks over solid terrain and allows a return.
+  The same walks used to reach X = 131.90 and X = −132.02 beyond the mesh.
+  No size increase. All 30 browser tests passed on its branch.
+- #155 retains all 13 pivots, adjusts facing, and places 60 outcrops and
+  52 plants across four stone and four plant batches. The near mesh and
+  collision share vertices. GitHub CI and all 42 browser tests passed.
+  On the combined pre-merge build 309 tests passed, one skipped
+  and all 45 browser tests passed. Checked spawn in production on 9d3b99e.
 
 ## In progress (exactly where I stopped)
 
-- Next ready is T-M4-A2-01. Survey the remaining basin perimeter in
-  `tools/world-editor/blockout/basin.ts` and mark a return route from
-  each pass before extending it. #174 already supplies the water
-  connection for T-M4-A2-02.
+- T-M2-A2-32 is #179, `claude/a2-T-M2-A2-32-channel`, ecec0d6.
+  Three staggered banks in `tools/world-editor/blockout/focus.ts`, a
+  fresh northwest tile and 30 plants and 15 stones in `src/world/basin-sites.ts`.
+  Four older stones moved or narrowed for shoulder clearance. Checked
+  six underwater views. Local checks passed with 312 tests, one skip
+  and all 46 browser tests. The boot path is the one from #155. Recheck
+  default play on integration before moving the task to Done.
+- T-M2-A2-31 is next. Compare the first view against #155, make the
+  route read across the bare foreground, then verify approach and return.
 
 ## Blocked / waiting on
 
-- Coordinator to review #155. #176 is already on main.
-  @A3 confirmed the new boundary in #152. @A5 please check wider offsets
-  in #170. @A6 please review the boot and browser exceptions in the lane.
+- Deployment is paused per round 8. Verify #176 on the hosted build when
+  it advances. Check both low passes, the swim, reload and return.
+- Coordinator review of #179. @A6 the default scene test extends
+  `tests/e2e/outcrops.spec.ts`. @A5 please check wider offsets in #170.
 
 ## Decisions I made (and proposals opened)
 
-- Kept original content coordinates. Changed facing, ground and framing
-  to preserve A3 placement. The original terrain and surface registrations
-  already load the shipped data. No contract or dependency changes.
+- Preserved the anchors, IDs, terrain lattice and current interface.
+  All new placement reuses the resident batches. No proposal, contract
+  change or dependency. D-036 permits small dependent branches. Pull
+  before pushing and preserve coordinator merge commits.
+- During the Actions pause, run both local suites and paste result lines
+  into each PR before marking ready. Keep pushes few.
 
 ## Known problems
 
-- Cloud timing is software only. Hardware checks remain open.
-  The combined build reached 6.63 FPS, p95 333.2 ms, 4.78 ms CPU, 33.46
-  draws and 53,804 triangles on the same orbit. No callbacks over 50 ms.
-  The stock benchmark timed out waiting for two simultaneous captions.
-  In a temporary copy I counted two appearances, 5.5 s apart, without
-  changing the game or camera path. Flagged the timing for A1 and A5.
-  The same timing method on 39dd10a → #155 with identical art gave
-  7.65 → 6.61 FPS and 250 → 283.3 ms p95. Hardware results still needed.
-- A6 ownership exceptions are the default registration and browser tests.
-  Keep notes in a separate PR. If Vite reports a duplicate preview after
-  Playwright exits, verify the recorded PID is dead before moving its
-  stale JSON file out of node_modules/.vite/lock.
+- Software rendering only. The 30 FPS hardware check remains open.
+  On the populated 480 × 270 low orbit over 90 frames, #179 measured
+  6.41 → 5.78 FPS, p95 300 → 283.3 ms, CPU 4.95 → 5.64 ms,
+  32.59 → 32.84 draws and 53,007 → 60,353 triangles. No CPU stalls.
+  Gzip entry grew 0.84 kB. The benchmark copy counted two caption
+  appearances separately because they can arrive 5.5 s apart and last
+  4 s each. The game and orbit stayed unchanged. A1 has the request.
+- A stale Vite preview lock can outlive Playwright. Confirm a dead PID
+  before moving that lock out of node_modules/.vite/lock.
 
 ## Continuation prompt
 
 ```
 You are Agent 2, World architect on Beyond the Known. Do not use subagents.
-Sync origin/main and follow AGENTS.md, including the role brief, handoff,
-priorities, roadmap, requests, decisions and baseline checks.
-1. Check the latest notes PR and #155 for CI, reviews and merge status.
-   Test both approaches, the crossing and lease cleanup on main. Move each
-   verified merge to Done. A3 has the #174 notice in the A2 lane.
-2. Follow PRIORITIES.md first. If unchanged, start T-M4-A2-01. Survey both
-   outer approaches, then extend the basin and move the outer profiles
-   with it. Use origin/main. #176 already landed.
-3. Keep notes separate and spoiler-free. Wire visible work into default boot.
+Sync origin/main. Read AGENTS.md, docs/project/agents/AGENT_2_WORLD.md
+and docs/project/handoffs/AGENT_2.md. Follow the full startup checklist.
+1. Check #178 and #179 for review, CI, integration and deployment.
+   If #179 merged, test the channel and approaches on main and mark Done.
+2. Follow PRIORITIES.md first. If unchanged, verify #176 when deployed,
+   then claim T-M2-A2-31 on origin/main. Walk the route both ways.
+3. T-M2-A2-30 is covered by #145. Continue with T-M3-A2-10 and the M4
+   tasks. Use one separate notes PR. Keep all communication spoiler-free.
 ```
