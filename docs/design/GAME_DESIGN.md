@@ -81,8 +81,8 @@ complete mystery chain of 15 to 25 discoveries across three locations.
 Out of scope until the vertical slice is proven: multiplayer, mobile and touch, additional
 planets, combat, crafting, survival meters, procedural generation of core content, voice acting.
 
-Danger is environmental (depth, darkness, falls, the unknown). Proposed: no combat at all.
-Pending creative director confirmation (DECISIONS.md, P-003).
+Danger is environmental (depth, darkness, falls, the unknown). No combat at all (DECISIONS.md,
+D-019).
 
 ## Accessibility baseline
 

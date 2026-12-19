@@ -2,17 +2,17 @@
 
 Spoiler-free. Tick items off as you go.
 
-| #   | Step                                                                                                        | Status |
-| --- | ----------------------------------------------------------------------------------------------------------- | ------ |
-| 1   | Create the private GitHub repository `beyond-the-known`                                                     | ☐      |
-| 2   | Push the initial repository (done by the initialising session)                                              | ☐      |
-| 3   | Give all six coding accounts access to the repository                                                       | ☐      |
-| 4   | Create a cloud environment in each of the six accounts (below)                                              | ☐      |
-| 5   | Decide the pending questions in DECISIONS.md (P-001 mystery direction, P-002 target hardware, P-003 combat) | ☐      |
-| 6   | Create the Azure Static Web App and link it to the repository (below)                                       | ☑      |
-| 7   | Start all six accounts with their prompts from `docs/project/prompts/AGENT_<N>.md`                          | ☐      |
-| 8   | Open your coordination conversation with `docs/project/prompts/COORDINATOR.md`                              | ☐      |
-| 9   | Open the live site in Chrome, Edge or Firefox and check it loads                                            | ☐      |
+| #   | Step                                                                               | Status |
+| --- | ---------------------------------------------------------------------------------- | ------ |
+| 1   | Create the private GitHub repository `beyond-the-known`                            | ☐      |
+| 2   | Push the initial repository (done by the initialising session)                     | ☐      |
+| 3   | Give all six coding accounts access to the repository                              | ☐      |
+| 4   | Create a cloud environment in each of the six accounts (below)                     | ☐      |
+| 5   | Decide the pending questions in DECISIONS.md (decided: D-017 to D-019)             | ☑      |
+| 6   | Create the Azure Static Web App and link it to the repository (below)              | ☑      |
+| 7   | Start all six accounts with their prompts from `docs/project/prompts/AGENT_<N>.md` | ☐      |
+| 8   | Open your coordination conversation with `docs/project/prompts/COORDINATOR.md`     | ☐      |
+| 9   | Open the live site in Chrome, Edge or Firefox and check it loads                   | ☐      |
 
 ## Assigning roles
 

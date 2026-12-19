@@ -2,7 +2,7 @@
 
 Performance is designed in, not fixed at the end. Owner: Agent 1. Every agent respects it.
 
-## Target hardware (proposed, pending confirmation: DECISIONS.md P-002)
+## Target hardware (confirmed: DECISIONS.md D-018)
 
 | Tier     | Example hardware                                                 | Resolution | Preset | Target        |
 | -------- | ---------------------------------------------------------------- | ---------- | ------ | ------------- |

@@ -42,8 +42,8 @@ The creative director will play this game. Everything you write in spoiler zones
 
 1. Session start checklist (AGENTS.md section 4). Read DESIGN_PILLARS.md and GAME_DESIGN.md
    carefully: pillars 1–3 are yours to deliver.
-2. Check DECISIONS.md **P-001**. If the creative director has not chosen a direction, work on
-   the recommended combined direction in DIRECTION.md and keep its specifics flexible.
+2. The creative director chose the combined direction (DECISIONS.md **D-017**, DIRECTION.md).
+   Build on it.
 3. **T-M1-A3-01**: write the spoiler-free pitch for the creative director (in DIRECTION.md,
    "What the creative director sees"): tone, emotional arc, what the player will _feel_, with
    no facts about the truth.
