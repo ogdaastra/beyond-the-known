@@ -33,6 +33,18 @@ test('walk across the basin seam and restore on streamed ground', async ({ page 
   } finally {
     await page.keyboard.up('a');
   }
+  // Flush both interpolation samples after key-up before freezing the camera.
+  await page.evaluate(async () => {
+    const game = (window as DebugWindow).__BTK__;
+    if (!game) throw new Error('Missing player');
+    const released = game.clock.elapsed;
+    while (game.clock.elapsed - released < 0.1)
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => {
+          resolve();
+        }),
+      );
+  });
   await page.keyboard.press('Escape');
   const saved = await read();
   expect(saved?.x).toBeLessThan(-2);

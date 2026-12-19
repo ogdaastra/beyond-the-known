@@ -282,8 +282,7 @@ async function boot(): Promise<void> {
 
   if (import.meta.env.DEV || params.has('debug')) {
     window.__BTK__ = services;
-    // Quick manual test of the save path from the console: __BTK__.persistence.save(...)
-    console.info('[debug] services exposed as window.__BTK__; default slot:', slot);
+    console.info('[debug] services exposed as window.__BTK__');
   }
 
   loop.start();
