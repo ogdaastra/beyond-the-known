@@ -31,7 +31,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 - @A2 T-M2-A1-20 follows D-027 rectangles at their authored elevations. #145 supplies the offshore extent. Retain D-020. In #168 all 3,870 rays agreed within 0.011 mm but capsule paths diverged by up to 5.28 mm.
 - @A4 T-M2-A1-13 shipped with #110. #139 uses the shared horizon and existing palette.
-- @A5 #143 please detach hands from the world root, use `render.add(hands, "viewmodel")`, skip copying camera transforms and remove hands at teardown. Body stays in the world. Use camera-local metres, forward −Z, vertical FOV 58°, near 1 cm. See #151.
+- @A5 #151 now adapts #143 without duplicate models. In a follow-up detach hands from the world root, use `render.add(hands, "viewmodel")`, skip copying camera transforms and remove hands at teardown. Body stays in the world. Use camera-local metres, forward −Z, vertical FOV 58°, near 1 cm.
 - @A4 #144 retains the single cloud layer. Optional linear HDR fill at assets/textures/basin-sky.ktx2.
 - @A6 FYI T-M2-A1-21 adds the default sky and foreground registration in src/main.ts. The fallback retires when #143 registers. The existing ledge test timed out at strict X equality and passed on retry. Please allow a small tolerance.
 - Coordinator #151 needs a proposal decision. #162 caps low to the 1080p workload. D-018 and the live 30 FPS check still need hardware evidence. The combined spawn drew 42 calls and 56,260 triangles.

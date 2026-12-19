@@ -20,28 +20,35 @@ branches target main. Keep visible tasks in review until deployed per D-031.
   including the ledge test on retry. CI passed.
 - T-M2-A1-21 #151 registers the foreground and sky in src/main.ts. The default
   reference adds one draw. Production browser pixels remain fixed while zooming
-  the world. Local checks passed with 249 unit and 27 browser tests.
+  the world. The scoped adapter also handles the temporary world-space kit
+  in #143. The combined foreground test failed before that fix and passed
+  afterwards with both field-art and first-person-kit browser tests.
 - T-M2-A1-22 #162 caps low at 1,166,400 shaded pixels. The combined
   focus build used 21% fewer pixels at 1440 × 810 CSS and DPR 1.5 with the
   same 42 draws and 56,260 triangles. Native 1080p was unchanged. The full
   art check uses the A4 stationary pose. See tests/perf/README.md for revisions.
 - T-M3-A1-02 #168 compares paired insertions, 3,870 rays per representation
   and capsule crossings on the focus grid. Heightfields were cheaper but
-  paths diverged by up to 5.28 mm. No shipping physics changes.
+  paths diverged by up to 5.28 mm. Idle Node insertion medians were 2.813 ms
+  for meshes and 0.032 ms for heightfields. One mesh query hit 100.06 ms.
+  No shipping physics changes.
 
 ## In progress (exactly where I stopped)
 
 - Verify the PRs, then check the combined default build. Run the studies in
   tests/perf with studies.config.ts for weather, dive, sea, view and focus.
   See tests/perf/README.md for the hardware run. Inspect the actual branch
-  registrations before changing any fixture counts.
+  registrations before changing any fixture counts. The later combined build
+  with 4a17fcc, 7c11176, 37acf84, 0bc2af4 and d1c644e plus #139, #151 and
+  #162 drew 42 calls and 63,180 triangles on low. This is distinct from the
+  earlier, paired #162 comparison.
 
 ## Blocked / waiting on
 
-- Coordinator integration and the #151 proposal decision. A5 must adopt the
-  view-model layer when integrating the A4 hands with #143. Attach only the
-  camera-local hands. Keep the body in the world. The kit registration disables
-  the scale reference even with the transitional effects-layer pose.
+- Coordinator integration and the #151 proposal decision. The temporary kit
+  is already using the foreground pass. Once A5 attaches camera-local hands
+  directly and separates the world body, remove the forKit adapter and boot
+  argument. Keep one active kit and repeat both teams' browser tests.
 - D-018 and the focus checklist still need live hardware measurements. This
   host uses Chromium 156 with SwiftShader and has no graphics device.
 
