@@ -28,6 +28,9 @@ import type { Weather } from './weather';
 
 const LAYER_INDEX: Readonly<Record<RenderLayer, number>> = { world: 0, effects: 1, debug: 2 };
 const MAX_PIXEL_RATIO = 2;
+// D-018 specifies 1080p at the preset's resolution scale. Constrain area
+// before applying that scale so wide windows keep their full aspect ratio.
+const LOW_DISPLAY_PIXELS = 1920 * 1080;
 
 export interface ThreeRenderService extends RenderService {
   readonly renderer: WebGLRenderer;
@@ -95,11 +98,11 @@ export function createThreeRenderService(
     const width = canvas.clientWidth || window.innerWidth;
     const height = canvas.clientHeight || window.innerHeight;
     lastDpr = window.devicePixelRatio || 1;
-    renderer.setDrawingBufferSize(
-      width,
-      height,
-      Math.min(lastDpr, MAX_PIXEL_RATIO) * quality.resolutionScale,
-    );
+    let ratio = Math.min(lastDpr, MAX_PIXEL_RATIO);
+    if (quality.preset === 'low') {
+      ratio = Math.min(ratio, Math.sqrt(LOW_DISPLAY_PIXELS / Math.max(1, width * height)));
+    }
+    renderer.setDrawingBufferSize(width, height, ratio * quality.resolutionScale);
     renderer.shadowMap.enabled = quality.shadowDistance > 0;
     water.setQuality(quality.preset);
     atmosphere.setQuality(quality.preset);

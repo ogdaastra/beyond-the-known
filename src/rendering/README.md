@@ -16,6 +16,14 @@ layer and apply height fog to standard mesh materials. Custom shaders and existi
 compile hooks retain control of their fog. Low disables the halo and shadow maps. The render
 system connects the service to the bus for `engine:quality-changed` events.
 
+## Drawing buffer on low
+
+Apply the existing resolution scale to at most 1920 × 1080 physical pixels
+of viewport area. Low therefore shades at most 1,166,400 pixels per frame
+(1440 × 810 at 16:9). Scale both dimensions equally. Keep the native camera
+aspect and CSS size. Smaller screens and the other presets retain their DPR
+behaviour. See the [focus run](../../tests/perf/README.md#low-preset-at-the-focus-area).
+
 ## Engine tools
 
 Open a dev build or add `?debug` to the deployed URL. Press Backquote to open or close
