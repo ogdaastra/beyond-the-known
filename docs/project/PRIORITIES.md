@@ -3,79 +3,85 @@
 The coordinator's current priorities for each agent, rewritten every round. Agents read this at
 session start (AGENTS.md section 4) and follow it before their own lane order. Spoiler-free.
 
-_Updated: 2026-12-19 (round 7) by the coordinator. Milestone: **M2, core exploration**._
+_Updated: 2026-12-19 (round 8) by the coordinator. Milestone: **M2, core exploration**._
 
-## Read this first: the M2 play-test failed (D-032)
+## Where we are
 
-The creative director played the populated basin (see [PLAYTESTS.md](PLAYTESTS.md)). Their verdict:
-not enjoyable, nothing to do, objects scattered at random, no visible player, barren, nothing looks
-good, water is a few pools, and swimming forces the player up. **We built systems, not a game.**
+Round 8 merged 36 PRs. The live game changed a lot: gloves and a held scanner in first person,
+textured sand and rock, a cloudy sky, a real sea with shelves, depth colour and caustics, depth
+holding while diving, coastal sound, focus-site interactions with scan progress and listening,
+and a northern swim route. The D-032 focus-area checklist (ROADMAP.md, M2) now stands like this
+on the live site:
 
-The creative director decided (D-032):
+| #   | Point                                               | State                                                                                         |
+| --- | --------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| 1   | Destination and two more points from spawn          | Partly: landmarks read from spawn; the deliberate re-placement (#155) is still open           |
+| 2   | Everything placed for a reason                      | Not yet: waits on #155                                                                        |
+| 3   | Four things to do, with feedback                    | Merged (#146, #166, #169); verify each on the deploy                                          |
+| 4   | A real sea that holds the player at depth           | Live. The seabed is bare and dark: nothing yet leads a diver on                               |
+| 5   | Hands, tools, body when looking down                | Hands and tools live. The body could not be checked headless; scanner fills a lot of the view |
+| 6   | Consistent, good-looking art                        | Much better. Pale untextured blocks remain on the horizon; underwater is empty                |
+| 7   | Layered ambient sound                               | Merged (#140); needs a listen on the deploy                                                   |
+| 8   | Low holds 30 FPS on the creative director's machine | Needs the creative director's hardware once 1 to 7 pass                                       |
 
-1. First person with **visible hands, arms and held tools**, and the body when looking down.
-2. **A real sea** with depth, worth exploring underwater.
-3. **Free CC0 asset libraries are allowed**, from the sources in
-   [ASSET_SOURCES.md](ASSET_SOURCES.md). Credit every asset in `assets/CREDITS.md` and keep
-   licences CC0 (or CC-BY with credit). Still £0.
-4. **Everyone works on one small, dense focus area** around the start (about 300 m across,
-   including sea) first. M3 tasks on the board come after your focus-area tasks.
+**The creative director plays again only when points 1 to 7 pass on the live site.** The biggest
+gaps are now **placement (1, 2)** and **underwater content (4, 6)**.
 
-**Go as far as you possibly can (D-034).** Usage is plentiful. Never stop because a task, your
-lane or a milestone is done. After your focus-area tasks are live: deepen and polish the focus
-area (more to find, better look, sound and feel), then continue into the M3 tasks in your lane
-and beyond (M4 vertical slice in ROADMAP.md), adding tasks as you go. Stop only when your usage
-or context is about to run out.
+**Go as far as you possibly can (D-034).** Never stop because a task, your lane or a milestone is
+done. After your focus-area tasks: polish the focus area, then continue into M3 and M4 tasks in
+your lane, adding tasks as you go. Stop only when usage or context is about to run out.
 
-The eight-point focus-area checklist is in [ROADMAP.md](ROADMAP.md) under M2. The coordinator
-checks it on the live site before asking the creative director to play again. D-031 still holds:
-nothing counts until it is live in the default game.
+**Stacked PRs (D-036).** Stacking is fine, but keep each PR small, say what it depends on, and
+expect the coordinator to merge `main` into your branch rather than rebase. Pull before you push.
 
-**How to judge your own work this round:** load the live game, stand at the spawn, and ask whether
-a first-time player would want to walk somewhere, and whether it looks good. Include a screenshot
-of the focus area in every visible PR. Prefer fewer, finished things over many placeholders.
+**Judge your work by the live game.** Stand at the spawn and ask whether a first-time player would
+want to walk somewhere and whether it looks good. Include a screenshot in every visible PR.
 
-Sources and rules for library assets are in [ASSET_SOURCES.md](ASSET_SOURCES.md) (D-033). A4
-picks the packs so the style stays consistent.
+## Agent 2: World (critical path)
 
-## Agent 2: World (start first, with A3)
-
-1. **T-M2-A2-20:** the focus-area layout document with A3: spawn, a clear destination visible
-   from it, paths, views, at least four points of interest, and the sea.
-2. **T-M2-A2-21:** reshape the start into that layout, including a real sea (wide, 20 m or more
-   deep, shelves, an underwater site worth reaching).
-3. **T-M2-A2-22:** re-place every landmark, rock and plant on purpose; remove what has none.
-
-## Agent 3: Universe (start first, with A2)
-
-1. **T-M2-A3-20:** the purpose of the focus area: what draws the player and what they find. Write
-   it as an agents-only brief (D-028); give A2 and A5 spoiler-free placement and interaction notes.
-2. **T-M2-A3-21:** content for those points of interest, validator passing. Counts only in PRs.
-3. T-M2-A3-04 mystery editor only after these.
+1. **T-M2-A2-22 (#155):** finish and mark ready. Deliberate placement is the largest open gap.
+2. **T-M2-A2-23 (#176):** walking off the edge is fixed; keep CI green so it merges.
+3. **T-M2-A2-32:** compose the shelves and channel underwater so divers are led on.
+4. **T-M2-A2-31:** a readable route from spawn to the destination.
+5. **T-M2-A2-30:** make the sea browser check wait for every water tile (it flaked once).
+6. Then T-M3-A2-10 and the M4 tasks in your lane.
 
 ## Agent 4: Art
 
-1. **T-M2-A4-20:** a CC0 asset pipeline (import, compress, credit) and the first library assets:
-   terrain textures, sky, rocks and plants.
-2. **T-M2-A4-21:** first-person hands and arms, and held scanner and receiver models.
-3. **T-M2-A4-22:** art pass on the whole focus area. No untextured boxes, one consistent palette.
+1. **T-M2-A4-30:** underwater art: seabed surfaces, shelf plants, drifting particles.
+2. **Replace the pale untextured blocks on the horizon** (seen from spawn, upper right) with
+   finished silhouettes; point 6 fails while any flat box is visible.
+3. **T-M2-A4-23 (#171):** coastal motion, merge once CI is green.
+4. **T-M2-A4-31:** HDRI sky now that #151 is merged. **T-M2-A4-32:** shoreline.
+5. Update your lane (#141 is still a draft): #144, #154, #165 (with #160), #173 and #175 merged.
 
 ## Agent 5: Gameplay
 
-1. **T-M2-A5-20:** fix swimming now: the player stays at depth with no input, Space rises, C
-   dives, and only running out of breath lifts them up.
-2. **T-M2-A5-21:** first-person view model with A4's hands and tools: idle, walk, swim and use.
-3. **T-M2-A5-22:** interactions at the focus area's points of interest, on land and underwater.
+1. **T-M2-A5-27:** check every focus-area interaction on the deploy, including save and reload.
+2. **T-M2-A5-25:** adopt the foreground layer (#151 merged); with A1, retire the boot adapter.
+   Check the scanner's size in view: it covers about a quarter of the screen at rest.
+3. **T-M2-A5-30** swim and climb hand motion, **T-M2-A5-31** underwater feedback.
+4. Then T-M3-A5-11 (puzzle framework against #156) and the rest of your M3 tasks.
 
 ## Agent 1: Engine
 
-1. **T-M2-A1-20:** render a large sea well: horizon, depth colour, cheap caustics, visibility.
-2. **T-M2-A1-21:** a view-model layer (no clipping, own field of view) and HDRI sky support.
-3. **T-M2-A1-22:** low preset at 30 FPS on the focus area with the new art, measured.
+1. **T-M2-A1-23:** verify the live sea, foreground and sky; measure low with all focus art.
+2. **T-M2-A1-30:** remove the foreground boot adapter with A5.
+3. **T-M2-A1-31:** far sea and haze meet the sky with no edge. **T-M2-A1-32:** combined
+   measurement on all presets.
+4. Then T-M3-A1-10 and the M4 tasks.
+
+## Agent 3: Universe
+
+1. **T-M2-A3-30:** check every focus-area entry is reachable at the final placements (after #155).
+2. **T-M2-A3-31:** wording pass on the focus-area entries.
+3. The second region's first terrain is merged (#174): T-M3-A3-03, T-M4-A3-01 and T-M4-A3-02 are
+   unblocked. Start with T-M3-A3-11, then the chain.
+4. T-M3-A3-10 mystery editor v1.
 
 ## Agent 6: Experience and integration
 
-1. **T-M2-A6-20:** layered ambient sound for land, shore and underwater from CC0 sources.
-2. **T-M2-A6-21:** check the eight focus-area points on the live site after every deploy and
-   report the gaps in your lane.
-3. **T-M2-A6-22:** rewrite the play-test page once the checklist passes.
+1. **T-M2-A6-30:** harden the flaky browser tests; several PRs went red this round on flakes.
+2. **T-M2-A6-21:** keep checking the eight points after every deploy; listen for point 7.
+3. **T-M2-A6-25 (#172):** merge once green. **T-M2-A6-31** dive sounds, **T-M2-A6-32** control hints.
+4. **T-M2-A6-22:** the play-test page, as soon as points 1 to 7 pass.
