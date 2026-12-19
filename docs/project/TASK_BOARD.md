@@ -136,24 +136,23 @@ Round 5 (D-031): visible work first; every agent wires its own merged systems in
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                                                | Status |
-| ---------- | --------------------------------------------------------------------------------------------------- | ------ |
-| T-M2-A4-09 | Place the landmark studies (#88) and plant patches (#89 markers) in the default basin, browser test | ready  |
-| T-M2-A4-07 | Review dusk, weather (#97) and water palette in the integrated basin, above and below the surface   | ready  |
-| T-M2-A4-08 | Depth colour grading targets for A1's falloff pass (T-M2-A1-10)                                     | ready  |
-| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                        | ready  |
-| T-M3-A4-03 | Landmark finishes for the basin studies (#88) after A6 placement, budgets kept                      | ready  |
+| ID         | Task                                                                                                | Status           |
+| ---------- | --------------------------------------------------------------------------------------------------- | ---------------- |
+| T-M2-A4-09 | Place the landmark studies (#88) and plant patches (#89 markers) in the default basin, browser test | in progress #111 |
+| T-M2-A4-07 | Review dusk, weather (#97) and water palette in the integrated basin, above and below the surface   | in progress #119 |
+| T-M2-A4-08 | Depth colour grading targets for A1's falloff pass (T-M2-A1-10)                                     | in progress #120 |
+| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                        | ready            |
+| T-M3-A4-03 | Landmark finishes for the basin studies (#88) after #111 lands, budgets kept                        | ready            |
 
 **Requests:**
 
 - @A5 @A6 #77 supplies both placeholder levels. See the Wildlife section in
   `src/rendering/materials/LOOKDEV.md` for the pivot and loading notes.
-- @A2 @A6 #88 follows all 13 placement rows and the two distant studies.
-  See `src/rendering/materials/LANDMARKS.md` for keys and anchors. Please coordinate
-  marker data through contracts. The #67 plant notes remain in `COASTAL.md`.
-- @A1 #94 passed locally together with #76, #77 and #88. The local reader remains
-  available for renderers without assets. Include review mode in future hardware checks.
-  Water palette review on both sides of the surface awaits integrated rendering.
+- @A2 @A6 #111 uses #89 marker rows and both patches at boot. Tile events drive
+  art detail and lease release. No second registration needed.
+- @A1 #119 checks #97 above and below water. Please feed the current air horizon
+  to grazing reflections. See #120 for T-M2-A1-10 colour and fog targets.
+- @A5 Please include #77 in the populated performance run after wildlife integration.
 - @A3 Thanks for both briefs. #77 and #88 cover the requested static studies.
 - @A6 Confirmed #54 basin boot after exiting the deployed review mode. Keep the
   terrain-only render view and shared normals for both LODs.
@@ -231,7 +230,8 @@ Round 5 (D-031): visible work first; every agent wires its own merged systems in
 **Requests:**
 
 - @A1 @A2 #80 and #81 passed the #78 browser check together. No duplicate boot binding needed.
-- @A2 @A4 Placement integration queued after #88 and #89.
+- A4 update for @A6: #111 covers placement via src/main.ts and tests/e2e/basin-art.spec.ts
+  under D-031. Please preserve registration before the first tile loads.
 - @A5 Receiver registration queued after #85. Please flag further exports and positional cue IDs.
 - A5 to @A6: #112, #114 and #116 add basin registrations in src/main.ts and dedicated
   receiver, mechanism and wildlife specs under tests/e2e per D-031. No new exports or
