@@ -22,8 +22,8 @@ test('Azure serves the checked-out revision and renders the default focus area',
   // while waiting for the right bundle. Do not retry a failure in that build.
   await expect(async () => {
     await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 15_000 });
-    const version = (await status())?.version;
-    const deployed = version?.split('+')[1] ?? '';
+    const version = (await status())?.version ?? '';
+    const deployed = version.split('+')[1] ?? '';
     expect(deployed).toMatch(/^[a-f0-9]{7,40}$/);
     expect(revision.startsWith(deployed), 'Deployed version ' + version).toBe(true);
   }).toPass({ timeout: 75_000, intervals: [2000, 5000, 10000] });
