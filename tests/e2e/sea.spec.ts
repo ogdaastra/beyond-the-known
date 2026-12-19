@@ -7,7 +7,11 @@ test('the default sea connects the inlet to diveable shelves and open water', as
   test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
-  await page.waitForFunction(() => (window as Host).__BTK__?.world.heightAt(-68, -44) === -20);
+  // The survey straddles two independently streamed tiles.
+  await page.waitForFunction(() => {
+    const world = (window as Host).__BTK__?.world;
+    return world && world.heightAt(-68, -44) === -20 && world.heightAt(-60, 56) !== null;
+  });
   const survey = await page.evaluate(() => {
     const game = (window as Host).__BTK__;
     if (!game) throw new Error('Missing game');
