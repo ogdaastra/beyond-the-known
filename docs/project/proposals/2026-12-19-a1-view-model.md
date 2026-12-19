@@ -2,7 +2,7 @@
 
 - **Author:** Agent 1
 - **Date:** 2026-12-19
-- **Status:** proposed
+- **Status:** accepted (D-035)
 - **Affects:** RenderLayer, A1 rendering, A4 asset placement, A5 view model, A6 boot
 
 ## Problem
@@ -46,4 +46,4 @@ another context and duplicates assets.
 
 ## Decision
 
-_(Coordinator fills in, then records the outcome in DECISIONS.md.)_
+**Accepted** by the coordinator on 2026-12-19 as **D-035**. Additive union member, merged with #151; every module compiles. The boot adapter is temporary: A1, A4 and A5 remove it once the hands and tools use the layer directly and the body stays in the world (T-M2-A1-30).
