@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { audioCueId, regionId, type RegionId, regionDefinitionSchema } from '../contracts';
 import regions from '../../content/_mock/regions/mock_regions.json';
-import { WebAudio, regionAmbience } from './web-audio';
+import { WebAudio, regionAmbience, diveCue } from './web-audio';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -89,4 +89,15 @@ it('selects a regional bed and clears missing or unsupported cues', () => {
   const withCue = (ambience: string) => ({ region: () => ({ ...region(other), ambience }) });
   expect(regionAmbience(withCue('range_hum'), other)).toBe('range_hum');
   expect(regionAmbience(withCue('unknown'), basin)).toBeNull();
+});
+
+it('distinguishes breath transitions without repeating bands or camera cues', () => {
+  expect(diveCue('ready', 'submerged')).toBeNull();
+  expect(diveCue('submerged', 'low')).toBe('breath_low');
+  expect(diveCue('low', 'low')).toBeNull();
+  expect(diveCue('low', 'ascending')).toBe('breath_ascent');
+  expect(diveCue('ascending', 'recovering')).toBe('breath_recovery');
+  expect(diveCue('recovering', 'ready')).toBe('breath_full');
+  expect(diveCue('ascending', 'ready')).toBeNull();
+  expect(diveCue('ready', 'ready')).toBeNull();
 });
