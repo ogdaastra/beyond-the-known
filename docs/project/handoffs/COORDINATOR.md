@@ -1,6 +1,6 @@
 # Coordinator handoff
 
-_Last updated: 2026-12-19 (round 5)._ Spoiler-free.
+_Last updated: 2026-12-19 (round 6)._ Spoiler-free.
 
 ## State
 
@@ -18,9 +18,17 @@ _Last updated: 2026-12-19 (round 5)._ Spoiler-free.
   chunks are now counted. Entry chunk 201.9 kB gzip.
 - No new `docs/lore/` files this round. All PR descriptions were spoiler-free.
 
+## Round 6 note
+
+- Round 5 merged 20 PRs (#78, #110 to #128) after one combined check: 245 unit and 27 browser
+  tests. The coordinator resolved #126's board conflict by keeping A6's own lane text.
+- The deployed build (d389bac) boots with no page errors; the opening view shows dusk, landmark
+  silhouettes, water and the two ledges. The ledges read as flat dark boxes (T-M2-A4-10).
+- Initial download 2.22 MB of 20 MB. M2 now waits on the creative director's play-test.
+
 ## Open PRs at hand-off
 
-- #78 (A6, draft): shore check; unblocked now that #80 and #81 are merged.
+- None.
 
 ## Watch next round
 
