@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { FirstPersonController } from '../../src/player/first-person-controller';
 import type { GameServices } from '../../src/contracts';
 
 test('walk to a solid, focus, listen and restore the checkpoint', async ({ page }) => {
@@ -29,11 +28,24 @@ test('walk to a solid, focus, listen and restore the checkpoint', async ({ page 
   await page.reload();
   await expect(page.locator('.save-controls')).toContainText('Local save restored');
   await expect.poll(async () => (await read())?.records).toEqual(['mock_signal_a']);
-  // Once A5's controller ships, a missing registration must fail this test.
-  if ('saveProvider' in FirstPersonController.prototype) {
-    expect((await read())?.z).toBeCloseTo(saved?.z ?? 12, 3);
-    await expect(prompt).toBeVisible();
+  expect((await read())?.z).toBeCloseTo(saved?.z ?? 12, 3);
+  await expect(prompt).toBeVisible();
+
+  // The same solid still supports the secondary action after a checkpoint reload.
+  await page.keyboard.down('q');
+  try {
+    await expect
+      .poll(async () => (await read())?.records, { timeout: 15_000 })
+      .toEqual(['mock_signal_a', 'mock_symbol_a']);
+  } finally {
+    await page.keyboard.up('q');
   }
+  await expect(page.locator('.save-controls')).toContainText('Saved on this device');
+  await page.reload();
+  await expect
+    .poll(async () => (await read())?.records)
+    .toEqual(['mock_signal_a', 'mock_symbol_a']);
+  await expect(prompt).toHaveText('E · listen');
 });
 
 test('orbit is explicitly debug-only', async ({ page }) => {
