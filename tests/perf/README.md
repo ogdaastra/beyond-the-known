@@ -12,14 +12,21 @@ temporary results folder. Set `PERF_OUT` to keep a named copy outside that folde
 default is one 34 m orbit at 960 × 540, 30 warm-up frames, then 120 measured frames.
 The camera follows the same angles at any refresh rate. New runs use fresh browser storage.
 
-| Variable    | Default                         | Meaning                                              |
-| ----------- | ------------------------------- | ---------------------------------------------------- |
-| PERF_MAP    | basin for full, range otherwise | basin or range (isolation needs range)               |
-| PERF_PRESET | medium                          | low, medium or high                                  |
-| PERF_WIDTH  | 960                             | Viewport width, 16:9 aspect, minimum 320             |
-| PERF_FRAMES | 120                             | Measured frames per orbit, minimum 20                |
-| PERF_SCENE  | full                            | full, no-sky, sky-only, empty, surface or underwater |
-| PERF_OUT    | Playwright output               | JSON filename in an existing directory               |
+| Variable       | Default                         | Meaning                                                 |
+| -------------- | ------------------------------- | ------------------------------------------------------- |
+| PERF_MAP       | basin for full, range otherwise | basin or range (isolation needs range)                  |
+| PERF_PRESET    | medium                          | low, medium or high                                     |
+| PERF_WIDTH     | 960                             | Viewport width, 16:9 aspect, minimum 320                |
+| PERF_FRAMES    | 120                             | Measured frames per orbit, minimum 20                   |
+| PERF_SCENE     | full                            | full, no-sky, sky-only, empty, surface or underwater    |
+| PERF_POPULATED | off                             | Set to 1 for the populated basin with the receiver held |
+| PERF_OUT       | Playwright output               | JSON filename in an existing directory                  |
+
+With `PERF_POPULATED=1` the full basin must load 13 sites, four visible plant batches
+and both detail levels for three wildlife models. The test holds F and checks for two
+pulses before warm-up. It records peak draws and triangles alongside means and fails
+if either peak reaches its preset budget. This option requires the populated game.
+Leaving it unset keeps the original orbit with the receiver idle.
 
 Compare the same Chromium, backend, preset, resolution and frame count on an otherwise
 idle machine. The JSON includes raw samples, mean draw calls and triangles, mean game
@@ -110,3 +117,33 @@ needs a separate trace. Use `PERF_MAP=range` for the original #35 reference and
 These four runs predate D-027 placement. A separate medium build combining #80 and
 #81 passed #78 and drew two surfaces at 7 draws, 32,784 triangles, 0.91 ms callback,
 29.8 FPS and 50.1 ms p95. Software FPS does not establish D-018 hardware performance.
+
+## Populated basin integration, 19 December 2026
+
+Compare the normal basin at `3f92a39` with a local production build of that same
+revision plus #110 (`e6e8bcc`), #111 (`837b310`), #112 (`6991f5f`), #114 (`d574050`),
+#116 (`c3e04f7`), #121 (`fbb7670`) and #122 (`a825edf`). These are candidate changes.
+Repeat the populated run on main after integration. The comparison includes all
+those changes together, including the held receiver, so it cannot isolate one effect.
+
+Use `PERF_POPULATED=1 PERF_PRESET=medium npx playwright test -c tests/perf path.spec.ts`
+after building, then repeat with low and high. Omit `PERF_POPULATED` on the baseline.
+Each run uses fresh storage in Chromium 143 with SwiftShader at 960 × 540 (low buffer
+720 × 405), 30 warm-up frames and 120 samples over a full orbit. Terrain stays resident.
+Both builds draw two water surfaces. Callback is the mean game callback in ms.
+Render is the final HUD average in ms. Stalls count callbacks over 50 ms.
+
+| Build and preset |  FPS | p95 ms | Callback | Render | Peak draws | Peak triangles | Stalls |
+| ---------------- | ---: | -----: | -------: | -----: | ---------: | -------------: | -----: |
+| Baseline low     | 39.6 |   33.4 |     0.89 |   0.73 |          7 |         32,784 |      0 |
+| Populated low    | 34.8 |   50.0 |     1.10 |   1.22 |         30 |         38,072 |      0 |
+| Baseline medium  | 29.4 |   50.0 |     1.09 |   0.82 |          7 |         32,784 |      0 |
+| Populated medium | 26.9 |   66.7 |     1.35 |   1.16 |         31 |         38,072 |      0 |
+| Baseline high    | 29.3 |   50.0 |     1.13 |   0.77 |          7 |         32,784 |      0 |
+| Populated high   | 25.0 |   83.2 |     1.36 |   1.32 |         31 |         38,072 |      0 |
+
+The combined build added 23–24 peak draws and 5,288 peak triangles. The mean
+callback rose by 0.21–0.26 ms. The size validator reported 2.12 → 2.22 MB initial
+gzip and 5.80 → 6.02 MB deployed. The observed HUD render cost stayed below the
+4 ms preparation budget. Longer frame intervals on SwiftShader still warrant a
+hardware check at 1080p low and high. These runs exclude cold load and tile eviction.
