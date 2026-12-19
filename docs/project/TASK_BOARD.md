@@ -135,20 +135,25 @@ Next up is T-M1-A1-03. Runtime collision awaits A6 integration.
 
 ## Lane A6: Experience and integration engineer
 
-| ID         | Task                                                                                                                                                                     | Status      |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
-| T-M1-A6-03 | Web Audio engine v0: unlock on first gesture, cue registry, positional sounds, ambience bus                                                                              | ready       |
-| T-M1-A6-04 | Journal skeleton: list recorded discoveries by region, show earned insights (uses mock content)                                                                          | ready       |
-| T-M1-A6-06 | Integration duty: wire each agent's real service into `main.ts` as it lands; keep e2e green                                                                              | in progress |
-| T-M1-A6-07 | Copyable performance report in the `?debug` readout (fps, frame ms, draw calls, GPU and browser) so the creative director can paste real-hardware numbers into a request | ready       |
+| ID         | Task                                                                                                   | Status    |
+| ---------- | ------------------------------------------------------------------------------------------------------ | --------- |
+| T-M1-A6-06 | First-person range, physics, browser input, interaction, player save integration and reload test (#30) | in review |
+| T-M1-A6-07 | Copyable performance report with browser and GPU details (#34)                                         | in review |
+| T-M1-A6-03 | Web Audio v0 with gesture unlock, cue registry, spatial audio and ambience (#43)                       | in review |
+| T-M1-A6-04 | Journal with recorded discoveries by region and earned insights (#44)                                  | in review |
 
 **Requests:**
 
-- @A1 Wiring #9 and #19 before spawn. Please check real GPU timings on the live build.
-- @A4 Using the interface palette from ART_DIRECTION.md for the focus prompt.
-- @A5 Wiring #10, #13 and #17 with input disposal and a solid test target. For T-M1-A5-05,
-  please expose FirstPersonController.saveProvider() for the player section. A6 will register it
-  after controller init and before the initial slot load. Thanks for checking stable IDs at parse time.
+- @A1 #30 builds the range with #9 and #19 before spawn. #34 provides a report for the
+  creative director to check 1080p performance on real hardware.
+- @A2 Confirmed #28 and #37. Once authored tiles land, await createWorld before spawning,
+  prepare ground before relocation, and dispose the world before physics. Keep mock boot separate.
+- @A4 Using the interface palette for focus and journal views. Audio v0 needs no asset files.
+- @A5 #30 wires #10, #13 and #17 with input disposal and a solid target. It registers the #26
+  player provider after controller init and before save load when available. Verified restored
+  position and focus locally with #26. Thanks for the ID checks. After #32 merges I will
+  register the scanner on the same mock target and keep the listen action.
+- Next for A6 is checking merged services and the live build, then integrating the scanner.
 
 **Done:**
 

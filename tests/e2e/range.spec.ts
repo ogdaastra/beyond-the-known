@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { FirstPersonController } from '../../src/player/first-person-controller';
 import type { GameServices } from '../../src/contracts';
 
 test('walk to a solid, focus, listen and restore the checkpoint', async ({ page }) => {
@@ -24,9 +25,15 @@ test('walk to a solid, focus, listen and restore the checkpoint', async ({ page 
   expect(z).toBeGreaterThan(0.4);
   await page.keyboard.press('e');
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
+  const saved = await read();
   await page.reload();
   await expect(page.locator('.save-controls')).toContainText('Local save restored');
   await expect.poll(async () => (await read())?.records).toEqual(['mock_signal_a']);
+  // Once A5's controller ships, a missing registration must fail this test.
+  if ('saveProvider' in FirstPersonController.prototype) {
+    expect((await read())?.z).toBeCloseTo(saved?.z ?? 12, 3);
+    await expect(prompt).toBeVisible();
+  }
 });
 
 test('orbit is explicitly debug-only', async ({ page }) => {

@@ -12,6 +12,7 @@ import {
   type GameEventMap,
   type GameServices,
   type GameSystem,
+  type SaveSectionProvider,
 } from './contracts';
 import {
   GameLoop,
@@ -142,7 +143,9 @@ async function boot(): Promise<void> {
   const environment = buildTestEnvironment(render, physics);
   const orbitOnly = params.has('debug') && params.has('orbit');
   const orbit = createDebugOrbitCameraSystem();
-  const player = new FirstPersonController();
+  // T-M1-A5-05 can merge independently. Only the controller owns the player section.
+  const player: GameSystem & { saveProvider?(): SaveSectionProvider<unknown> } =
+    new FirstPersonController();
   const interaction = new InteractionSystem();
   const target = entityId('range_receiver');
   const post = new Mesh(
@@ -213,7 +216,10 @@ async function boot(): Promise<void> {
     if (!event.persisted) dispose();
   };
   try {
-    for (const system of systems) await system.init?.(services);
+    for (const system of systems) {
+      await system.init?.(services);
+      if (system === player && player.saveProvider) persistence.register(player.saveProvider());
+    }
   } catch (error) {
     dispose();
     throw error;
