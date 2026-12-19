@@ -9,7 +9,9 @@ import { expect, it, vi } from 'vitest';
 import type { InputAction, MovementMode } from '../contracts';
 import { FirstPersonKit } from './first-person-kit';
 
-function mount() {
+import { makeFieldKit } from './field-kit';
+
+function mount(factory?: typeof makeFieldKit) {
   const scene = new Scene(),
     camera = new PerspectiveCamera();
   const held = new Set<InputAction>();
@@ -17,6 +19,7 @@ function mount() {
   const kit = new FirstPersonKit(
     () => state.mode,
     () => state.reduced,
+    factory,
   );
   kit.init({
     clock: state,
@@ -75,4 +78,17 @@ it('keeps the body upright while looking down and releases shared resources once
   kit.dispose();
   expect(scene.children).toHaveLength(0);
   expect(released).toHaveBeenCalledTimes(2);
+});
+
+it('delegates cleanup to the injected kit after detaching it', () => {
+  const model = makeFieldKit();
+  const dispose = vi.fn(() => {
+    expect(model.root.parent).toBeNull();
+    model.dispose();
+  });
+  const { kit, scene } = mount(() => ({ ...model, dispose }));
+  expect(scene.children).toEqual([model.root]);
+  kit.dispose();
+  kit.dispose();
+  expect(dispose).toHaveBeenCalledOnce();
 });

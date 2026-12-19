@@ -315,11 +315,19 @@ async function boot(): Promise<void> {
     },
   ];
   if (streamed && !orbitOnly) {
+    // Optional until A4's field kit lands. Keep a single pose owner in either build.
+    type Kit = ReturnType<typeof import('./player/field-kit').makeFieldKit>;
+    const models = import.meta.glob<(assets: typeof render.assets) => Kit>(
+      './rendering/materials/field-kit.ts',
+      { eager: true, import: 'makeFieldKit' },
+    );
+    const createKit = models['./rendering/materials/field-kit.ts'];
     systems.push(
       new Receiver(),
       new FirstPersonKit(
         () => player.movementMode,
         () => settings.values.reducedMotion,
+        createKit ? () => createKit(render.assets) : undefined,
       ),
     );
   }

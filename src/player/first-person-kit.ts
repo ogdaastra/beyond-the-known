@@ -23,11 +23,12 @@ export class FirstPersonKit implements GameSystem {
   constructor(
     private readonly movement: () => MovementMode,
     private readonly reducedMotion: () => boolean,
+    private readonly createKit: () => ReturnType<typeof makeFieldKit> = makeFieldKit,
   ) {}
   init(services: KitServices) {
     if (this.kit) throw new Error('Kit already active');
     this.services = services;
-    this.kit = makeFieldKit();
+    this.kit = this.createKit();
     this.last.copy(services.render.camera.position);
     this.phase = this.pace = this.raised = this.reach = 0;
     services.render.add(this.kit.root, 'effects');

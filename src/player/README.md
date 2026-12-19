@@ -68,5 +68,7 @@ FirstPersonKit follows the interpolated camera in the playable basin only. Hold 
 raise the scanner or F for the receiver. E reaches with the free hand. Look down for
 the suit and boots. Gait follows actual travel and reduced motion suppresses sway.
 The temporary meshes in field-kit.ts use a shared material with one draw per rigid
-part. Replace them with A4's models when available. The camera-relative hands use
+part. The composition root injects A4's model factory when present. Replace the
+optional glob with its static import once both branches merge. Keep one pose owner.
+The camera-relative hands use
 the effects layer pending A1's view-model pass. The body stays aligned with gravity.
