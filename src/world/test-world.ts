@@ -16,7 +16,7 @@ const WATER_SURFACE = 0;
  * Stand-in WorldService matching content/_mock regions: flat ground, plus a 10 m deep pool
  * for x >= 200 so swimming and diving can be built before Agent 2's terrain exists.
  */
-export function createTestWorld(): WorldService {
+export function createTestWorld(stream?: Pick<WorldService, 'setFocus'>): WorldService {
   const heightAt = (x: number, _z: number): number => (x >= POOL_MIN_X ? POOL_FLOOR : 0);
   return {
     heightAt,
@@ -32,8 +32,8 @@ export function createTestWorld(): WorldService {
     regionAt(position: Vec3) {
       return position[0] >= POOL_MIN_X ? POOL : RANGE;
     },
-    setFocus(_position: Vec3) {
-      // Nothing streams in the test world.
+    setFocus(position: Vec3) {
+      stream?.setFocus(position);
     },
     spawnPoint(): Vec3 {
       return [0, 0, 12];
