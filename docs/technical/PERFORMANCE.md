@@ -66,7 +66,7 @@ Any PR that renders, streams or runs per frame states in its description:
   in the test environment or the affected region.
 - Any new download weight.
 
-Agent 1 adds automated perf runs under `tests/perf/` in M1.
+See the [scripted camera run](../../tests/perf/README.md) for JSON capture, isolation modes and the M1 SwiftShader investigation.
 
 ## Measuring without a GPU
 
