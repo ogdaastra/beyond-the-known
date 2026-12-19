@@ -1,6 +1,6 @@
 # Agent 4 handoff: Art and atmosphere director
 
-_Last updated: 2026-12-19, session 6. Branch: `claude/a4-T-M2-A4-20-round-notes` (PR #141)._
+_Last updated: 2026-12-19, session 6. Branch: `claude/a4-T-M2-A4-20-round-notes` (PR #141, for review)._
 
 ## State in one paragraph
 
@@ -21,13 +21,15 @@ the coordinator merges. A local integration trial is useful evidence only.
 - T-M2-A4-10 #165 shades rock contacts on residency changes and weathers
   landings. Authored subdivisions retain their exact positions.
 - T-M2-A4-23 #171 adds wind, underwater movement and a still reduced-motion pose.
+- T-M2-A4-24 #173 keeps leaf edges legible on shore and at depth with
+  static colours on each instance. Both detail levels use the same colours.
 - Local check and Chromium passed on the art branches. See each PR for
   performance, before and after images and the exact test counts.
 
 ## In progress (exactly where I stopped)
 
 Check review feedback and CI on the A4 PRs. Merge order is #144, #160,
-then #165 and #171 independently. #154 is independent of those.
+then #165, #171 and #173 independently. #154 is independent of those.
 The coordinator merges. After squash merges use the new commits only when
 replaying dependent work. Preserve A2's stone placement and A5's rig factory.
 
@@ -47,13 +49,16 @@ replaying dependent work. Preserve A2's stone placement and A5's rig factory.
 
 ## Known problems
 
-The combined low preset run with the art through #171, A1 sea, camera and
+The combined low preset run with the art through #173, A1 sea, camera and
 low cap, A2 85ffa42, A5 depth hold and kit drew 42 calls and 63,180 triangles.
-At 1920 × 1080 (1440 × 810 buffer), 50 SwiftShader frames averaged 2.18 ms
-CPU with zero CPU stalls. Software Chromium cannot establish hardware frame rate. The stone pass
-had a higher software p95 at unchanged draw count. Review the integrated
-view at 1080p. Keep claude/a4-T-M2-A4-20-stills unmerged. For local preview
-restarts, check for stale Vite locks from defunct Chromium test servers.
+At 1920 × 1080 (1440 × 810 buffer), 50 SwiftShader frames averaged 2.21 ms
+CPU, zero CPU stalls, 4.89 fps, p95 366.6 ms. The previous trial without
+#173 ran at 5.12 fps and p95 350 ms. Check 30 fps on actual hardware.
+Nine integration tests passed including both kit specs, motion, sea and
+climbing. A5's whole-scene triangle delta had raced asset arrivals earlier.
+Check real draws in #154. CI also exposed an early sample before plants
+streamed in. Keep the shared wait in #171 and #173 when merging.
+Keep claude/a4-T-M2-A4-20-stills unmerged. It contains review images only.
 
 ## Continuation prompt
 
@@ -61,7 +66,7 @@ restarts, check for stale Vite locks from defunct Chromium test servers.
 You are Agent 4 on ogdaastra/beyond-the-known. Work solo, £0 and spoiler-free.
 Sync origin/main, read AGENTS.md and follow its entire session start checklist.
 Read the A4 brief, this handoff, current priorities and all @A4 requests.
-Check #141, #144, #154, #160, #165 and #171. Fix CI or reviews
+Check #141, #144, #154, #160, #165, #171 and #173. Fix CI or reviews
 on the relevant branches. Confirm deployment and one active kit. Check the
 opening view, plant motion and reduced motion, both landings and the waterline.
 Follow the current coordinator order, improve the focus area, then continue

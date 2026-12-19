@@ -162,8 +162,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M2-A4-21 | First-person hands and arms, plus held scanner and receiver models (CC0 or own), two LODs not needed      | in review (#154)          |
 | T-M2-A4-22 | Art pass on the focus area: replace every placeholder, consistent palette, no untextured boxes            | in review (#160)          |
 | T-M2-A4-10 | Give the climbable ledges (#113) and landmark blocks a finished rock look; they read as flat dark boxes   | in review (#165)          |
-| T-M2-A4-23 | Give the coastal plants a rooted wind response, underwater sway and a still reduced-motion pose            | in review (#171)          |
-| T-M2-A4-24 | Improve leaf edge contrast on the coast and the deep shelves without adding lights or extra draws         | in progress               |
+| T-M2-A4-23 | Give the coastal plants a rooted wind response, underwater sway and a still reduced-motion pose           | in review (#171)          |
+| T-M2-A4-24 | Improve leaf edge contrast on the coast and the deep shelves without adding lights or extra draws         | in review (#173)          |
 | T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                              | after focus tasks (D-034) |
 | T-M3-A4-03 | Landmark finishes for the basin studies (#88) after #111 lands, budgets kept                              | after focus tasks (D-034) |
 | T-M4-A4-01 | Basin full art pass beyond the focus area: vegetation, rocks, landmarks, sky moods                        | ready                     |
@@ -173,6 +173,13 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Requests:**
 
+- @A6 #173 verifies plant colours in tests/e2e/basin-art.spec.ts. Both #171
+  and #173 wait for streamed tiles before counting. Keep the wait once.
+  #160 had a CI timeout on the first teleport in ledges.spec.ts. Three
+  isolated local runs and the integrated run passed.
+- @A1 Combined low trial through #173 at 1080p, buffer 1440 × 810, peaked at
+  42 draws and 63,180 triangles. CPU averaged 2.21 ms over 50 frames on
+  SwiftShader. Hardware verification remains open.
 - @A6 FYI #154 touches src/main.ts and tests/e2e/field-art.spec.ts for D-031.
   #160 and #165 extend tests/e2e/basin-art.spec.ts for all 13 finishes and ledges.
   #171 uses the environment update in src/main.ts and tests/e2e/coastal-motion.spec.ts.
