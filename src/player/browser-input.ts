@@ -1,0 +1,159 @@
+import type { GameClock, InputAction, InputService, Vec2 } from '../contracts';
+import { DEFAULT_BINDINGS } from './default-bindings';
+
+const actions = Object.keys(DEFAULT_BINDINGS) as InputAction[];
+const still: Vec2 = [0, 0];
+
+/** Events between ticks belong to the next frame. Every reader sees the same edges and look. */
+export class BrowserInput implements InputService {
+  private readonly layout = { ...DEFAULT_BINDINGS };
+  private readonly held = new Set<string>();
+  private readonly pressed = new Map<InputAction, number>();
+  private readonly delta: [number, number] = [0, 0];
+  private motionFrame = -1;
+  private readonly listeners = new AbortController();
+
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly clock: Pick<GameClock, 'frame'>,
+  ) {
+    const doc = canvas.ownerDocument;
+    const options = { signal: this.listeners.signal };
+    canvas.addEventListener(
+      'click',
+      () => {
+        this.requestPointerLock();
+      },
+      options,
+    );
+    doc.addEventListener(
+      'pointerlockchange',
+      () => {
+        if (!this.pointerLocked) this.reset();
+      },
+      options,
+    );
+    doc.defaultView?.addEventListener(
+      'blur',
+      () => {
+        this.reset();
+      },
+      options,
+    );
+    doc.addEventListener(
+      'visibilitychange',
+      () => {
+        if (doc.hidden) this.reset();
+      },
+      options,
+    );
+    doc.addEventListener(
+      'keydown',
+      (event) => {
+        // Leave controls, editable elements and browser shortcuts to the UI.
+        if (
+          event.defaultPrevented ||
+          event.isComposing ||
+          event.metaKey ||
+          event.altKey ||
+          (event.target !== doc && event.target !== doc.body && event.target !== canvas)
+        )
+          return;
+        if (event.ctrlKey && !this.pointerLocked && !event.code.startsWith('Control')) return;
+        if (!actions.some((action) => this.layout[action].includes(event.code))) return;
+        if (this.pointerLocked || event.code !== 'Tab') event.preventDefault();
+        if (!event.repeat) this.press(event.code);
+      },
+      options,
+    );
+    doc.addEventListener('keyup', (event) => this.held.delete(event.code), options);
+    doc.addEventListener(
+      'mousemove',
+      (event) => {
+        if (!this.pointerLocked) return;
+        if (this.motionFrame !== clock.frame) {
+          this.delta[0] = this.delta[1] = 0;
+          this.motionFrame = clock.frame;
+        }
+        this.delta[0] += event.movementX;
+        this.delta[1] += event.movementY;
+      },
+      options,
+    );
+    doc.addEventListener(
+      'mousedown',
+      (event) => {
+        if (this.pointerLocked) this.press('Mouse' + String(event.button));
+      },
+      options,
+    );
+    doc.addEventListener(
+      'mouseup',
+      (event) => this.held.delete('Mouse' + String(event.button)),
+      options,
+    );
+    canvas.addEventListener(
+      'contextmenu',
+      (event) => {
+        if (this.pointerLocked) event.preventDefault();
+      },
+      options,
+    );
+  }
+
+  get pointerLocked(): boolean {
+    return this.canvas.ownerDocument.pointerLockElement === this.canvas;
+  }
+
+  requestPointerLock(): void {
+    if (this.pointerLocked || this.listeners.signal.aborted) return;
+    try {
+      // Older browsers return void. A denied request can be retried on the next click.
+      void Promise.resolve(this.canvas.requestPointerLock()).catch(() => undefined);
+    } catch {
+      // Unsupported or disallowed in this document.
+    }
+  }
+
+  private press(code: string): void {
+    for (const action of actions) {
+      if (this.layout[action].includes(code) && !this.isDown(action))
+        this.pressed.set(action, this.clock.frame);
+    }
+    this.held.add(code);
+  }
+
+  isDown(action: InputAction): boolean {
+    for (const code of this.layout[action]) if (this.held.has(code)) return true;
+    return false;
+  }
+
+  wasPressed(action: InputAction): boolean {
+    return this.pressed.get(action) === this.clock.frame;
+  }
+
+  lookDelta(): Vec2 {
+    return this.motionFrame === this.clock.frame ? this.delta : still;
+  }
+
+  bindings(): Readonly<Record<InputAction, readonly string[]>> {
+    return this.layout;
+  }
+
+  rebind(action: InputAction, codes: readonly string[]): void {
+    this.layout[action] = [...new Set(codes)];
+    this.pressed.delete(action);
+  }
+
+  private reset(): void {
+    this.held.clear();
+    this.pressed.clear();
+    this.motionFrame = -1;
+  }
+
+  dispose(): void {
+    this.listeners.abort();
+    this.reset();
+    if (this.pointerLocked) this.canvas.ownerDocument.exitPointerLock();
+  }
+}

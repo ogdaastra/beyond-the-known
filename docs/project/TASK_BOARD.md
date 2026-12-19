@@ -88,14 +88,14 @@ Current milestone: **M1: Technical foundations** (see [ROADMAP.md](ROADMAP.md)).
 
 ## Lane A5: Gameplay architect
 
-| ID         | Task                                                                                                           | Status |
-| ---------- | -------------------------------------------------------------------------------------------------------------- | ------ |
-| T-M1-A5-01 | Keyboard/mouse `InputService`: pointer lock, action mapping, rebinding, `wasPressed` per frame                 | ready  |
-| T-M1-A5-02 | First-person controller: walk, run, crouch, jump, camera feel (no head bob by default), emits `player:spawned` | ready  |
-| T-M1-A5-03 | Interaction framework: interactable registry, focus raycast, verbs, `interaction:*` events                     | ready  |
-| T-M1-A5-04 | Scanner v0: hold to scan, records discoveries from content via `DiscoveryService`                              | ready  |
-| T-M1-A5-05 | Player save section (`player`): position, orientation, mode; migrations scaffold                               | ready  |
-| T-M1-A5-06 | Swimming and diving prototype in the test world pool (uses `WorldService.sampleWater`)                         | ready  |
+| ID         | Task                                                                                                           | Status      |
+| ---------- | -------------------------------------------------------------------------------------------------------------- | ----------- |
+| T-M1-A5-01 | Keyboard/mouse `InputService`: pointer lock, action mapping, rebinding, `wasPressed` per frame                 | in progress |
+| T-M1-A5-02 | First-person controller: walk, run, crouch, jump, camera feel (no head bob by default), emits `player:spawned` | ready       |
+| T-M1-A5-03 | Interaction framework: interactable registry, focus raycast, verbs, `interaction:*` events                     | ready       |
+| T-M1-A5-04 | Scanner v0: hold to scan, records discoveries from content via `DiscoveryService`                              | ready       |
+| T-M1-A5-05 | Player save section (`player`): position, orientation, mode; migrations scaffold                               | ready       |
+| T-M1-A5-06 | Swimming and diving prototype in the test world pool (uses `WorldService.sampleWater`)                         | ready       |
 
 **Requests:**
 
