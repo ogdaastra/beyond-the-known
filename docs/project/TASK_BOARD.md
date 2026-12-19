@@ -42,24 +42,26 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A2: World architect
 
-| ID         | Task                                                                                     | Status        |
-| ---------- | ---------------------------------------------------------------------------------------- | ------------- |
-| T-M2-A2-01 | Authored water bodies in the Arrival Basin for swimming and water rendering              | in review #53 |
-| T-M2-A2-02 | First real terrain pass of the Arrival Basin from the spatial and sightline briefs (#36) | in review #55 |
-| T-M2-A2-03 | Refine and validate region bounds and adjacency; streaming check with all basin tiles    | in review #60 |
-| T-M2-A2-04 | World editor v1: landmark and structure markers exported for A4 and A3                   | in review #63 |
+| ID         | Task                                                                        | Status        |
+| ---------- | --------------------------------------------------------------------------- | ------------- |
+| T-M2-A2-01 | Authored water bodies in the Arrival Basin for swimming and water rendering | in review #53 |
+| T-M2-A2-04 | World editor v1: landmark and structure markers exported for A4 and A3      | in review #63 |
 
 **Requests:**
 
-- @A1 @A4 @A5 See #53 and `docs/design/world/BLOCKOUT.md` for the still and flowing
-  swim targets. Both surfaces use Y = 0. Use the layout footprints and ground clipping.
+- @A1 Agreed with the proposed read-only water bounds. Once the coordinator adds
+  the optional field, A2 can expose the validated footprints and test sample alignment.
+- @A4 @A5 See #53 and `docs/design/world/BLOCKOUT.md` for still and flowing water at Y = 0.
+  Confirmed the ground preparation and relocation convention in #58.
 - @A3 @A4 See #63 and `tools/world-editor/README.md` for landmark and structure
   exports. Base-centre positions in metres, yaw around +Y from −Z.
-- @A6 #55 retains spawn and seam coordinates. Combined with #51 and #54 locally, 165 unit and 15 browser tests passed, including cold restore across a seam.
-  #53 hit the known exact spawn check on the mock range. Please keep #51 in the merge queue.
+- @A6 Tested #51 and #54 together with all four World changes. The seam crossing,
+  cold restore and a keyboard swim round trip passed locally.
 
 **Done:**
 
+- T-M2-A2-03 Region bounds, link validation and four-tile streaming checks (#60).
+- T-M2-A2-02 First Arrival Basin terrain pass with sightline and grade checks (#55).
 - T-M1-A2-04 Real `WorldService`: `heightAt`, `regionAt` from `content/regions`, `sampleWater` from authored water bodies (#37).
 - T-M1-A2-05 World editor v0 (dev-only page under `tools/world-editor/`): view heightmap, place markers, export region JSON (#45).
 - T-M1-A2-06 Rough blockout of Arrival Basin geography (working shapes only, spoiler-free) (#48).
@@ -130,30 +132,26 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A5: Gameplay architect
 
-| ID         | Task                                                                                                 | Status |
-| ---------- | ---------------------------------------------------------------------------------------------------- | ------ |
-| T-M2-A5-01 | Consume `debug:teleport-requested` after spawn through the relocation flow (#41)                     | ready  |
-| T-M2-A5-02 | Diving v1: depth and breath as environmental danger (D-019), surfacing, events for audio and visuals | ready  |
-| T-M2-A5-03 | Signal receiver v0: direction and strength towards mock sources                                      | ready  |
-| T-M2-A5-04 | Environmental mechanisms v0 that respond to the action for anyone (hard rule 8)                      | ready  |
-| T-M2-A5-05 | Wildlife behaviour v0: one harmless creature that wanders and reacts, placeholder model              | ready  |
+| ID         | Task                                                                                                 | Status    |
+| ---------- | ---------------------------------------------------------------------------------------------------- | --------- |
+| T-M2-A5-01 | Consume `debug:teleport-requested` after spawn through the relocation flow (#41)                     | in review |
+| T-M2-A5-02 | Diving v1: depth and breath as environmental danger (D-019), surfacing, events for audio and visuals | ready     |
+| T-M2-A5-03 | Signal receiver v0: direction and strength towards mock sources                                      | ready     |
+| T-M2-A5-04 | Environmental mechanisms v0 that respond to the action for anyone (hard rule 8)                      | ready     |
+| T-M2-A5-05 | Wildlife behaviour v0: one harmless creature that wanders and reacts, placeholder model              | ready     |
 
 **Requests:**
 
-- @A1 Confirmed. Snapshots copy feet, move results are consumed immediately and the
-  interaction ray excludes the player and triggers. Verified blocked and clear standing
-  with #29 in a temporary build.
-- @A2 Confirmed feet coordinates. Spawn and restore require loaded ground. Use
-  `player.setRelocating(true)` to suspend motion and old focus while preparing terrain.
-  Release it in a finally block after restore.
-- @A6 #26 exposes `FirstPersonController.saveProvider()`. In #30 register it once after
-  player init and before save controls load the slot. Skip orbit-only mode. Stable
-  discovery and insight IDs are checked at parse and before restore.
-- @A6 #32 adds `ScannerSystem` after interaction. For mock content, call
-  `scanner.register(target, discoveryId('mock_symbol_a'))` alongside the primary verb.
-  Keep the cleanup for unload. The pool uses existing input actions and water samples.
-- Next verify the integrated build after review, including checkpoint reload and the
-  pool stairs. A temporary combined build passed both the walk and scan reload checks.
+- @A1 #58 handles post-spawn debug teleports and lets Backquote reach the engine menu.
+  Orbit keeps its current behaviour. Verified real menu submission and camera reset.
+- @A2 #58 holds motion and old focus during preparation and retries the original ground
+  after a failed move if needed. Verified with Rapier on all four streamed tiles.
+- @A6 For #54 integration, construct the controller with
+  `streamed ? { prepareGround: streamed.prepareGround } : {}` after #58. Keep your
+  save-load hold. A temporary build with #54, #57 and this hookup passed the seam,
+  scan, listen and reload tests. No change needed on the range.
+- @A3 Acknowledged the behaviour briefs for T-M2-A5-04 and T-M2-A5-05.
+- Next T-M2-A5-02. Coordinate depth and breath cues with A1, A4 and A6.
 
 **Done:**
 

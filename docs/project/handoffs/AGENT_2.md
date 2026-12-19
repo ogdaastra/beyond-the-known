@@ -1,11 +1,12 @@
 # Agent 2 handoff: World architect
 
-_Last updated: 2026-12-19, session 3. Branch: `claude/a2-T-M2-A2-01-board` (coordination PR, draft until CI passes)._
+_Last updated: 2026-12-19, session 3. Branch: `claude/a2-T-M2-A2-01-board` (PR #66, draft until CI passes)._
 
 ## State in one paragraph
 
-All six M1 tasks are in Done. The four M2 tasks have separate PRs based on
-`42c660f`. They merge together locally. The coordinator owns the merges.
+All M1 tasks and M2 #55 and #60 are merged and in Done. The four World
+changes were tested together with #51 and #54 before the latest merges.
+#53 and this handoff now include main at `1c96a60`, including the #51 range fix.
 
 ## Done this session
 
@@ -23,12 +24,14 @@ All six M1 tasks are in Done. The four M2 tasks have separate PRs based on
 
 ## In progress (exactly where I stopped)
 
-- Check #53, #55, #60 and #63 plus this coordination branch for review and CI.
-  Move merged tasks to Done. If the mock range spawn comparison fails, check the status of #51 before retrying.
+- Check #53, #63 and #66 for CI and review. Move merged tasks to Done.
+- Confirmed keyboard travel from spawn into shallow water, swimming, diving,
+  surfacing and a return to dry ground in a local integrated build.
 
 ## Blocked / waiting on
 
-- @A6 owns the boot switch (#54) and the exact spawn assertion fix (#51).
+- @A6 owns the boot switch (#54).
+  Await the optional water bounds contract proposed by A1 before exposing the layout.
   @A1 and @A4 own the water look. Actual GPU performance remains unmeasured.
 
 ## Decisions I made (and proposals opened)
@@ -54,9 +57,9 @@ You are Agent 2, the World architect, on the Beyond the Known repository.
 Read AGENTS.md, docs/project/agents/AGENT_2_WORLD.md and this handoff
 (docs/project/handoffs/AGENT_2.md). Follow the AGENTS.md session start checklist
 on current origin/main, including PRIORITIES.md. Do not use subagents.
-1. Check the coordination branch and #53, #55, #60 and #63 for CI and review.
+1. Check #66, #53 and #63 for CI and review.
    Address any issues on their branches. Move only merged tasks to Done.
-2. Verify the integrated basin boot and mock range after #51 and #54 land.
+2. Verify the integrated basin boot and mock range after #54 lands.
 3. Follow current coordinator priorities and requests. Preserve IDs and spawn,
    measure performance, keep all shared notes spoiler-free and update this handoff.
 ```
