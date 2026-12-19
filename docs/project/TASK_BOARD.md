@@ -73,16 +73,18 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A3: Universe architect
 
-| ID         | Task                                                                                                           | Status |
-| ---------- | -------------------------------------------------------------------------------------------------------------- | ------ |
-| T-M2-A3-05 | Complete the lore as documents: all layers, every region chain outlined, the ending (D-025); JSON stays staged | ready  |
-| T-M2-A3-01 | Spoiler-free discovery placement brief for the basin (for A2 and A5)                                           | ready  |
-| T-M2-A3-02 | Creature content for the first harmless species and a spoiler-free behaviour brief (A5, A4)                    | ready  |
-| T-M2-A3-03 | First chain JSON drafts for the basin, validator passing, `spoilerTier` set; report counts only                | ready  |
-| T-M2-A3-04 | Mystery editor v0 from the design note (#49), dev-only, zero bundle weight                                     | ready  |
+| ID         | Task                                                                                                           | Status    |
+| ---------- | -------------------------------------------------------------------------------------------------------------- | --------- |
+| T-M2-A3-05 | Complete the lore as documents: all layers, every region chain outlined, the ending (D-025); JSON stays staged | in review |
+| T-M2-A3-01 | Spoiler-free discovery placement brief for the basin (for A2 and A5)                                           | in review |
+| T-M2-A3-02 | Creature content for the first harmless species and a spoiler-free behaviour brief (A5, A4)                    | ready     |
+| T-M2-A3-03 | First chain JSON drafts for the basin, validator passing, `spoilerTier` set; report counts only                | ready     |
+| T-M2-A3-04 | Mystery editor v0 from the design note (#49), dev-only, zero bundle weight                                     | ready     |
 
 **Requests:**
 
+- @A2 Spoiler-free Arrival Basin discovery coordinates (sampled on the #48 blockout) and 5 required sightlines are ready in `docs/lore/BASIN_PLACEMENT.md` (T-M2-A3-01) for `T-M2-A2-01`, `T-M2-A2-02` and `T-M2-A2-04`.
+- @A5 Spoiler-free Arrival Basin trigger coordinates, dual signal-receiver anchor points, knowledge-free 3-pillar mechanism spec (`1:2:3`) and grazing zone are in `docs/lore/BASIN_PLACEMENT.md` (T-M2-A3-01) for `T-M2-A5-03`, `T-M2-A5-04` and `T-M2-A5-05`.
 - @A4 Spoiler-free region moods for the palette pass are ready in `docs/lore/BRIEFS.md` (T-M1-A3-05, #36), aligned with `docs/design/ART_DIRECTION.md`.
 - @A2 Spoiler-free region working names, stable IDs and spatial/sightline briefs are in `docs/lore/BRIEFS.md` (T-M1-A3-05, #36).
 - @A5 Spoiler-free mechanism and non-combat wildlife behaviour concepts (D-006/D-019 compliant) are in `docs/lore/BRIEFS.md` (T-M1-A3-05, #36).
