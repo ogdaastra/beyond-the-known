@@ -54,6 +54,9 @@ export function createAtmosphere(scene: Scene) {
   const fog = new FogExp2(HORIZON, DENSITY);
   const underwater = { value: false };
   const deep = waterTint(50, new Color());
+  const shallowLight = waterTint(12, new Color());
+  const overhead = { value: shallowLight.clone() };
+  let waterDensity = Math.sqrt(Math.LN2) / 12;
   const halo = { value: 1 };
   const horizon = new Color(HORIZON);
   const zenith = new Color(0x396884);
@@ -70,7 +73,7 @@ export function createAtmosphere(scene: Scene) {
   let motes: ReturnType<typeof createMotes> | undefined;
   function refresh() {
     fog.color.copy(underwater.value ? deep : horizon);
-    fog.density = underwater.value ? Math.sqrt(Math.LN2) / 12 : density;
+    fog.density = underwater.value ? waterDensity : density;
     const limit = underwater.value || preset === 'low' ? 0 : preset === 'high' ? 192 : 96;
     const count = Math.round(amount * limit);
     if (count > 0) motes ??= createMotes(scene, sunlight);
@@ -84,7 +87,7 @@ export function createAtmosphere(scene: Scene) {
       sunDirection: { value: sunDirection },
       halo,
       underwater,
-      overhead: { value: waterTint(12, new Color()) },
+      overhead,
     },
     side: BackSide,
     depthWrite: false,
@@ -132,6 +135,12 @@ export function createAtmosphere(scene: Scene) {
     setMedium(medium: Medium) {
       underwater.value = medium === 'water';
       refresh();
+    },
+    // Keep the overhead direction legible even at maximum attenuation.
+    setImmersion(fraction: number) {
+      overhead.value.lerpColors(shallowLight, deep, 0.8 * fraction);
+      waterDensity = Math.sqrt(Math.LN2) / (12 - 7 * fraction);
+      if (underwater.value) fog.density = waterDensity;
     },
     setWeather(weather: Weather) {
       const {

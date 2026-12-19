@@ -11,6 +11,7 @@ vi.mock('three', async (importOriginal) => {
   return {
     ...three,
     WebGLRenderer: class {
+      toneMappingExposure = 1;
       shadowMap = { enabled: false };
       setDrawingBufferSize = resizeBuffer;
       render = vi.fn();
@@ -157,6 +158,53 @@ describe('water rendering', () => {
     expect(geometry).toHaveBeenCalledOnce();
     expect(material).toHaveBeenCalledOnce();
   });
+});
+
+it('uses camera entry, smooths dive bands and restores exposure across exits and reconnects', () => {
+  const { service } = setup();
+  const { renderer, scene } = service;
+  const fog = scene.fog;
+  if (!(fog instanceof FogExp2)) throw new Error('Missing fog');
+  const bus = new TypedEventBus();
+  const dive = (depth: number) =>
+    bus.emit('player:dive-changed', { depth, breath: 0.7, phase: 'submerged' });
+  service.connect(bus);
+  renderer.toneMappingExposure = 1.25;
+  const air = fog.density;
+  dive(6);
+  service.advanceWeather(1);
+  expect(fog.density).toBe(air);
+  bus.emit('player:medium-changed', { medium: 'water', depth: 0 });
+  const surface = fog.density;
+  dive(6);
+  service.advanceWeather(0.05);
+  const partial = renderer.toneMappingExposure;
+  expect(partial).toBeLessThan(1.25);
+  expect(fog.density).toBeGreaterThan(surface);
+  service.setQuality('low');
+  expect(renderer.toneMappingExposure).toBeLessThan(partial);
+  expect(renderer.toneMappingExposure).toBeCloseTo(0.8);
+  const deep = fog.density;
+  dive(NaN);
+  service.setWeather({ fogScale: 2 });
+  expect(fog.density).toBe(deep);
+  dive(2);
+  expect(fog.density).toBeLessThan(deep);
+  bus.emit('player:medium-changed', { medium: 'air', depth: 0 });
+  dive(8);
+  expect(renderer.toneMappingExposure).toBe(1.25);
+  expect(fog.density).toBe(air * 2);
+  bus.emit('player:medium-changed', { medium: 'water', depth: 6 });
+  expect(fog.density).toBe(deep);
+  const next = new TypedEventBus();
+  service.connect(next);
+  expect(renderer.toneMappingExposure).toBe(1.25);
+  next.emit('player:medium-changed', { medium: 'water', depth: 0 });
+  dive(6);
+  expect(fog.density).toBe(surface);
+  service.dispose();
+  next.emit('player:dive-changed', { depth: 6, phase: 'submerged', breath: 1 });
+  expect(renderer.toneMappingExposure).toBe(1.25);
 });
 
 vi.mock('./debug-menu', () => ({ installDebugMenu: () => () => {} }));

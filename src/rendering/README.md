@@ -32,7 +32,12 @@ a spawned body directly. Normal production boot skips the panel and its event ha
 
 The renderer listens for `player:medium-changed` from the interpolated camera. Underwater
 it swaps the sun and sky for a dim overhead gradient and shortens the fog range. Returning
-to air restores the daylight palette. No player position polling or extra render pass.
+to air restores the current weather and the original exposure. The render system
+in the normal boot uses the camera event for instant entry and exit, then follows
+eye depth from `player:dive-changed`. At 6 m the overhead gradient has faded 40%
+toward deep water, exposure is 64% of its air value and fog half-contrast distance
+is 8.5 m instead of 12 m. Low applies each sample immediately. Medium and high ease
+between metre bands while playing. No position polling or extra render pass.
 
 At render system initialisation the renderer reads `world.waterSurfaces` once (D-027).
 The optional list is stable for the lifetime of a world. Missing or empty means no
