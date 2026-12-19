@@ -18,11 +18,13 @@ basin and review switches and A1's water rendering.
 - T-M2-A4-03 on `claude/a4-T-M2-A4-03-coastal-plants` instances three forms.
   See COASTAL.md. Both LODs use identical placements. Each PR links 2× stills.
 - Local check, strict ownership and all 14 production browser tests passed on each
-  branch. Unit counts were 160, 159 and 160. Check final remote status before continuing.
+  branch. Unit counts were 160, 159 and 160. Combined check passed 165 tests and all 14 browser tests.
+- All 2,423 repeated tile samples matched across detail levels. Combined review controls
+  passed at low, medium and high in the separate production build.
 
 ## In progress (exactly where I stopped)
 
-- #56, #61 and #67 await review and integration. Check PR feedback and merges before
+- #56 merged. Check integration and the status of #61 and #67. Check PR feedback and merges before
   new work. Next ready is T-M2-A4-04, then T-M2-A4-05, subject to PRIORITIES.md.
 
 ## Blocked / waiting on
