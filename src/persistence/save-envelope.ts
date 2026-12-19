@@ -83,10 +83,10 @@ export interface RestoreResult {
 }
 
 /** Migrates and parses EVERY section before restoring ANY, so a bad save changes nothing. */
-export function restoreEnvelope(
+export function prepareRestore(
   envelope: SaveEnvelope,
   providers: readonly AnySectionProvider[],
-): RestoreResult {
+): () => RestoreResult {
   const ready: { provider: AnySectionProvider; data: unknown }[] = [];
   const missing: SaveSectionKey[] = [];
   for (const provider of providers) {
@@ -97,6 +97,26 @@ export function restoreEnvelope(
     }
     ready.push({ provider, data: provider.parse(migrateSection(provider, section)) as unknown });
   }
-  for (const { provider, data } of ready) provider.restore(data);
-  return { restored: ready.map((r) => r.provider.key), missing };
+  return () => {
+    const snapshots = ready.map(({ provider }) => structuredClone(provider.capture()) as unknown);
+    let index = 0;
+    try {
+      for (const { provider, data } of ready) {
+        index++;
+        provider.restore(data);
+      }
+    } catch (error) {
+      // Even a provider that threw midway may already have mutated its state.
+      for (let i = index - 1; i >= 0; i--) ready[i]?.provider.restore(snapshots[i]);
+      throw error;
+    }
+    return { restored: ready.map((r) => r.provider.key), missing };
+  };
+}
+
+export function restoreEnvelope(
+  envelope: SaveEnvelope,
+  providers: readonly AnySectionProvider[],
+): RestoreResult {
+  return prepareRestore(envelope, providers)();
 }

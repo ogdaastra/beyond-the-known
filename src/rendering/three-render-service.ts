@@ -9,6 +9,7 @@ import {
 import {
   QUALITY_PRESETS,
   SYSTEM_ORDER,
+  type EventBus,
   type GameSystem,
   type QualityPreset,
   type QualitySettings,
@@ -17,19 +18,21 @@ import {
   type RenderStats,
 } from '../contracts';
 
+import { applyHeightFog, createAtmosphere } from './atmosphere';
+
 const LAYER_INDEX: Readonly<Record<RenderLayer, number>> = { world: 0, effects: 1, debug: 2 };
 const MAX_PIXEL_RATIO = 2;
 
 export interface ThreeRenderService extends RenderService {
   readonly renderer: WebGLRenderer;
+  connect(bus: EventBus): void;
   render(): void;
   resize(): void;
   dispose(): void;
 }
 
 /**
- * Baseline WebGL 2 renderer. M0 scaffold: Agent 1 owns and evolves this (sky, atmosphere,
- * shadows, post-processing, quality scaling). Throws if WebGL 2 is unavailable.
+ * WebGL 2 renderer with a camera-relative sky and quality-scaled drawing buffer.
  */
 export function createThreeRenderService(
   canvas: HTMLCanvasElement,
@@ -49,21 +52,33 @@ export function createThreeRenderService(
 
   let quality: QualitySettings = QUALITY_PRESETS[initialPreset];
 
+  const atmosphere = createAtmosphere(scene);
+  let bus: EventBus | undefined;
+  let lastDpr = 0;
   const resize = (): void => {
     const width = canvas.clientWidth || window.innerWidth;
     const height = canvas.clientHeight || window.innerHeight;
-    renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO) * quality.resolutionScale,
+    lastDpr = window.devicePixelRatio || 1;
+    renderer.setDrawingBufferSize(
+      width,
+      height,
+      Math.min(lastDpr, MAX_PIXEL_RATIO) * quality.resolutionScale,
     );
-    renderer.setSize(width, height, false);
+    renderer.shadowMap.enabled = quality.shadowDistance > 0;
+    atmosphere.setQuality(quality.preset);
     camera.aspect = width / Math.max(1, height);
     camera.far = quality.viewDistance;
     camera.updateProjectionMatrix();
   };
   window.addEventListener('resize', resize);
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
   resize();
 
   return {
+    connect(events) {
+      bus = events;
+    },
     renderer,
     scene,
     camera,
@@ -74,6 +89,7 @@ export function createThreeRenderService(
       const index = LAYER_INDEX[layer];
       object.traverse((child) => {
         child.layers.set(index);
+        applyHeightFog(child);
       });
       scene.add(object);
     },
@@ -81,8 +97,10 @@ export function createThreeRenderService(
       scene.remove(object);
     },
     setQuality(preset: QualityPreset) {
+      if (preset === quality.preset) return;
       quality = QUALITY_PRESETS[preset];
       resize();
+      bus?.emit('engine:quality-changed', { preset });
     },
     stats(): RenderStats {
       const { render, memory } = renderer.info;
@@ -94,11 +112,15 @@ export function createThreeRenderService(
       };
     },
     render() {
+      if ((window.devicePixelRatio || 1) !== lastDpr) resize();
       renderer.render(scene, camera);
     },
     resize,
     dispose() {
       window.removeEventListener('resize', resize);
+      observer.disconnect();
+      bus = undefined;
+      atmosphere.dispose();
       renderer.dispose();
     },
   };
@@ -108,6 +130,9 @@ export function createRenderSystem(service: ThreeRenderService): GameSystem {
   return {
     id: 'render',
     order: SYSTEM_ORDER.render,
+    init({ bus }) {
+      service.connect(bus);
+    },
     update: () => {
       service.render();
     },

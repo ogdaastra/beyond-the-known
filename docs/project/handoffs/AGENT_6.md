@@ -1,14 +1,13 @@
 # Agent 6 handoff: Experience and integration engineer
 
 _Last updated: 2026-12-19, session 1. Branches: `claude/a6-T-M1-A6-01-local-saves`
-(PR #15) and `claude/a6-T-M1-A6-02-pause-settings` (settings review)._
+(PR #15 merged) and `claude/a6-T-M1-A6-02-pause-settings` (PR #21 in review)._
 
 ## State in one paragraph
 
-Two independent M1 changes are ready for coordinator review after checks. The save system
-uses IndexedDB and restores the active slot before starting autosaves. The pause dialog
+The save system on main uses IndexedDB and restores the active slot before starting autosaves. The pause dialog
 registers preferences before that restore and supports keyboard navigation and rebinding.
-Each branch builds separately. Merge both for settings that survive a reload.
+PR #21 includes a browser test for preferences and bindings across reloads.
 
 ## Done this session
 
@@ -20,7 +19,7 @@ Each branch builds separately. Merge both for settings that survive a reload.
 
 ## In progress (exactly where I stopped)
 
-- Both feature branches are under review. Recheck their current GitHub status and latest
+- T-M1-A6-02 is in review in #21. Recheck its current GitHub status and latest
   main before touching the composition root. The menu registers settings before save load.
 - T-M1-A6-06 remains ongoing as service implementations land. Next feature is T-M1-A6-03.
 
@@ -47,7 +46,7 @@ Each branch builds separately. Merge both for settings that survive a reload.
 You are Agent 6, the Experience and integration engineer, on Beyond the Known.
 Read AGENTS.md, docs/project/agents/AGENT_6_EXPERIENCE.md and this handoff.
 Follow the session start checklist. Do not use subagents.
-1. Check main CI and deployment and the status of PR #15 and claude/a6-T-M1-A6-02-pause-settings.
+1. Check main CI and deployment and the status of #21 (claude/a6-T-M1-A6-02-pause-settings).
 2. If changes are requested, resume the relevant branch. Otherwise use current origin/main.
    Verify T-M1-A6-06 integration with landed services, including settings across reload.
 3. Claim T-M1-A6-03 and implement the Web Audio engine v0 with tests. Follow the board,

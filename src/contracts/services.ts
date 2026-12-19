@@ -106,6 +106,13 @@ export interface CharacterBody {
   /** Attempt to move by `delta` this fixed step; collisions are resolved by physics. */
   move(delta: Vec3): CharacterMoveResult;
   teleport(position: Vec3): void;
+  /**
+   * Optional: change the capsule's total height in metres, keeping feet, radius and identity.
+   * Growing checks the added volume against blocking geometry (not sensors or self); on
+   * obstruction, or for a non-finite height or one below the capsule's diameter, returns
+   * false and changes nothing. Callers must handle implementations that omit it.
+   */
+  trySetHeight?(height: number): boolean;
   dispose(): void;
 }
 

@@ -17,7 +17,8 @@ import {
 } from './core';
 import { createNullAudio } from './audio';
 import { DiscoveryEngine } from './discovery';
-import { MemoryPersistence } from './persistence';
+import { createSaveSystem } from './ui/save-controls';
+import { Persistence } from './persistence';
 import { createNullInput } from './player';
 import { createHeightFieldPhysicsStub } from './physics';
 import {
@@ -107,7 +108,14 @@ async function boot(): Promise<void> {
   const world = createTestWorld();
   const physics = createHeightFieldPhysicsStub((x, z) => world.heightAt(x, z) ?? 0);
   const discovery = new DiscoveryEngine({ content, bus, clock });
-  const persistence = new MemoryPersistence({ bus, clock, gameVersion: VERSION });
+  const persistence = new Persistence({
+    bus,
+    clock,
+    gameVersion: VERSION,
+    restoreElapsed: (seconds) => {
+      clock.restoreElapsed(seconds);
+    },
+  });
   persistence.register(discovery.saveProvider());
 
   const services: GameServices = {
@@ -137,6 +145,7 @@ async function boot(): Promise<void> {
     },
     createRenderSystem(render),
     createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
+    createSaveSystem(uiRoot, saveSlotId('slot_1')),
     {
       id: 'boot-status',
       order: Number.MAX_SAFE_INTEGER,

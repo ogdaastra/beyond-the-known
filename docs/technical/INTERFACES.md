@@ -64,6 +64,9 @@ See [ARCHITECTURE.md](ARCHITECTURE.md#services-and-events) for owners. Key seman
 - **PhysicsService**: `CharacterBody.position` is the **feet** position. `move(delta)` is
   called once per fixed step with the desired displacement; physics resolves collisions and
   returns what was applied and whether the body is grounded.
+  The optional `trySetHeight(height)` resizes the capsule in place (feet fixed); growing is
+  refused, without change, when blocked. Callers keep the current stance when it is missing
+  or returns false.
 - **WorldService**: `heightAt` returns `null` where nothing is loaded; callers must handle it.
   `setFocus` is called every frame with the player position.
 - **InputService**: actions, not keys. Bindings use `KeyboardEvent.code` (layout-independent)

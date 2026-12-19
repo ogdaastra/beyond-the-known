@@ -1,0 +1,164 @@
+import { PerspectiveCamera } from 'three';
+import { expect, it, vi } from 'vitest';
+import {
+  FIXED_TIMESTEP_SECONDS as dt,
+  SYSTEM_ORDER,
+  type CharacterBody,
+  type InputAction,
+  type Vec3,
+} from '../contracts';
+import { FirstPersonController, type ControllerOptions } from './first-person-controller';
+
+function setup(options?: ControllerOptions) {
+  const camera = new PerspectiveCamera();
+  const clock = { frame: 0, paused: false };
+  const emit = vi.fn();
+  const setFocus = vi.fn();
+  const held = new Set<InputAction>();
+  const pressed = new Set<InputAction>();
+  const look: [number, number] = [0, 0];
+  const feet: [number, number, number] = [1, 0, 10];
+  let grounded = true;
+  const body = {
+    position: feet,
+    get grounded() {
+      return grounded;
+    },
+    move: vi.fn(([x, y, z]: Vec3) => {
+      const old = feet[1];
+      feet[0] += x;
+      feet[1] = Math.min(0.8, Math.max(0, old + y));
+      feet[2] += z;
+      grounded = feet[1] === 0;
+      return { position: feet, grounded, applied: [x, feet[1] - old, z] as Vec3 };
+    }),
+    teleport: vi.fn(),
+    dispose: vi.fn(),
+  } satisfies CharacterBody;
+  const controller = new FirstPersonController(options);
+  controller.init({
+    clock,
+    render: { camera },
+    world: { spawnPoint: () => feet, setFocus },
+    bus: { emit },
+    physics: { createCharacter: () => body },
+    input: { isDown: (a) => held.has(a), wasPressed: (a) => pressed.has(a), lookDelta: () => look },
+  });
+  function frame(steps = 1, alpha = 1) {
+    for (let i = 0; i < steps; i++) controller.fixedUpdate(dt);
+    controller.update(steps * dt, alpha);
+    clock.frame++;
+    pressed.clear();
+    look.fill(0);
+  }
+  return { camera, clock, emit, setFocus, held, pressed, look, feet, body, controller, frame };
+}
+
+it('spawns at feet plus eye height, follows physics, interpolates reused positions and disposes once', () => {
+  const { controller, body, held, frame, camera, emit, setFocus } = setup();
+  expect(controller.order).toBe(SYSTEM_ORDER.player);
+  expect(camera.position.toArray()).toEqual([1, 1.62, 10]);
+  held.add('move_forward');
+  frame(2, 0.5);
+  expect(body.move).toHaveBeenCalledTimes(2);
+  expect(camera.position.z).toBeCloseTo(10 - 1.5 * 3.4 * dt);
+  expect(setFocus).toHaveBeenLastCalledWith([1, 0, 10 - 2 * 3.4 * dt]);
+  expect(emit).toHaveBeenCalledWith('player:spawned', { position: [1, 0, 10] });
+  controller.dispose();
+  controller.dispose();
+  frame();
+  expect(body.dispose).toHaveBeenCalledOnce();
+  expect(body.move).toHaveBeenCalledTimes(2);
+});
+
+it('moves equal distances at 30 and 60 fps and normalizes diagonal input', () => {
+  for (const steps of [1, 2]) {
+    const { feet, held, frame } = setup();
+    held.add('move_forward');
+    held.add('move_right');
+    for (let i = 0; i < 60 / steps; i++) frame(steps);
+    expect(Math.hypot(feet[0] - 1, feet[2] - 10)).toBeCloseTo(3.4);
+    held.add('move_back');
+    held.add('move_left');
+    const previous = [...feet];
+    frame();
+    expect(feet).toEqual(previous);
+  }
+});
+
+it('applies yaw once before movement, clamps pitch and ignores paused input', () => {
+  const { held, look, feet, camera, clock, frame } = setup({
+    sensitivity: Math.PI / 2,
+    invertY: true,
+  });
+  held.add('move_forward');
+  look[0] = 1;
+  look[1] = 10;
+  frame(2);
+  expect(feet[0]).toBeCloseTo(1 + 2 * dt * 3.4);
+  expect(feet[2]).toBeCloseTo(10);
+  expect(camera.rotation.x).toBeGreaterThan(1.5);
+  expect(camera.rotation.x).toBeLessThan(Math.PI / 2);
+  clock.paused = true;
+  look[0] = 1;
+  frame(0);
+  expect(camera.rotation.y).toBeCloseTo(-Math.PI / 2);
+});
+
+it('prioritises crouch over sprint and emits transitions once with smooth eye travel', () => {
+  const { held, emit, frame, camera, feet } = setup();
+  held.add('move_forward');
+  held.add('sprint');
+  frame();
+  expect(feet[2]).toBeCloseTo(10 - 6 * dt);
+  held.add('crouch');
+  frame();
+  expect(camera.position.y).toBeGreaterThan(1.05);
+  expect(camera.position.y).toBeLessThan(1.62);
+  for (let i = 0; i < 10; i++) frame();
+  expect(camera.position.y).toBeCloseTo(1.05);
+  expect(feet[2]).toBeCloseTo(10 - (6 + 11 * 1.65) * dt);
+  expect(emit).toHaveBeenCalledTimes(3);
+  expect(emit).toHaveBeenLastCalledWith('player:movement-mode-changed', {
+    previous: 'running',
+    mode: 'crouching',
+  });
+});
+
+it('buffers a tap across zero steps, respects the ceiling, rejects midair jumps and lands', () => {
+  const { pressed, held, frame, feet, emit } = setup();
+  pressed.add('jump');
+  frame(0);
+  frame(2);
+  expect(feet[1]).toBeGreaterThan(0);
+  for (let i = 0; i < 10; i++) frame();
+  expect(feet[1]).toBeCloseTo(0.8);
+  pressed.add('jump');
+  held.add('jump');
+  frame();
+  expect(feet[1]).toBeLessThan(0.8);
+  for (let i = 0; i < 60; i++) frame();
+  expect(feet[1]).toBe(0);
+  expect(emit).toHaveBeenCalledTimes(3);
+  expect(emit).toHaveBeenLastCalledWith('player:movement-mode-changed', {
+    previous: 'airborne',
+    mode: 'walking',
+  });
+});
+
+it('toggles crouch and sprint once even on multi-step frames', () => {
+  const { frame, held, pressed, emit } = setup({ toggleCrouch: true, toggleSprint: true });
+  held.add('move_right');
+  pressed.add('sprint');
+  frame(2);
+  frame(2);
+  pressed.add('crouch');
+  frame(2);
+  frame(2);
+  pressed.add('crouch');
+  frame(2);
+  expect(emit).toHaveBeenLastCalledWith('player:movement-mode-changed', {
+    previous: 'crouching',
+    mode: 'running',
+  });
+});
