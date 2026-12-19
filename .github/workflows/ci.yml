@@ -2,10 +2,15 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
-# Six agents push often: cancel superseded runs to stay inside the free Actions allowance.
+# Six agents push often. Keep runs cheap and fast:
+# - cancel a superseded run as soon as a newer push arrives;
+# - draft PRs are skipped entirely (agents verify locally; marking ready runs CI);
+# - a change that touches only Markdown or docs/ runs no build or tests;
+# - browser tests run on ready PRs and on main.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -16,6 +21,7 @@ permissions:
 jobs:
   check:
     name: Check, build and browser smoke test
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -23,43 +29,70 @@ jobs:
         with:
           fetch-depth: 0 # the ownership report diffs against the base branch
 
+      - name: Decide whether code changed
+        id: scope
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git rev-parse -q --verify "$BASE^{commit}" >/dev/null; then
+            echo "code=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if git diff --name-only "$BASE"...HEAD | grep -qvE '^docs/|\.md$'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Only documentation changed; skipping build and tests."
+          fi
+
       - uses: actions/setup-node@v7
+        if: steps.scope.outputs.code == 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - run: npm ci
+        if: steps.scope.outputs.code == 'true'
 
       - name: Typecheck
+        if: steps.scope.outputs.code == 'true'
         run: npm run typecheck
       - name: Lint
+        if: steps.scope.outputs.code == 'true'
         run: npm run lint
       - name: Formatting
+        if: steps.scope.outputs.code == 'true'
         run: npm run format:check
       - name: Unit tests
+        if: steps.scope.outputs.code == 'true'
         run: npm test
       - name: Content, boundaries and assets
+        if: steps.scope.outputs.code == 'true'
         run: npm run validate
       - name: Build
+        if: steps.scope.outputs.code == 'true'
         run: npm run build
       - name: Bundle size budget
+        if: steps.scope.outputs.code == 'true'
         run: npm run validate:size
 
       - name: Ownership report (warnings only)
-        if: github.event_name == 'pull_request'
+        if: steps.scope.outputs.code == 'true' && (github.event_name == 'pull_request')
         run: npm run validate:ownership -- --base origin/${{ github.base_ref }}
 
       - name: Cache Playwright browsers
+        if: steps.scope.outputs.code == 'true'
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium
+        if: steps.scope.outputs.code == 'true'
         run: npx playwright install --with-deps chromium
       - name: Browser smoke tests
+        if: steps.scope.outputs.code == 'true'
         run: npm run test:e2e
       - name: Upload Playwright report
-        if: failure()
+        if: steps.scope.outputs.code == 'true' && (failure())
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report

@@ -35,10 +35,9 @@ on the live site:
 **The creative director plays again only when points 1 to 7 pass on the live site.** The biggest
 gaps are now **placement (1, 2)** and **underwater content (4, 6)**.
 
-**Do your whole section, then keep going (D-034, D-037).** Finish every item in your section below
-and every ready task in your lane this session, without waiting for CI, review or merges. Never stop because a task, your lane or a milestone is
-done. After your focus-area tasks: polish the focus area, then continue into M3 and M4 tasks in
-your lane, adding tasks as you go. Stop only when usage or context is about to run out.
+**Do your whole part of the milestone (D-037, D-038).** Finish every item in your section below
+and every task in your lane for M2, from start to finish and live in the game, without waiting
+for CI, review or merges. That is the only reason to stop: not usage, not context length.
 
 **Stacked PRs (D-036).** Stacking is fine, but keep each PR small, say what it depends on, and
 expect the coordinator to merge `main` into your branch rather than rebase. Pull before you push.

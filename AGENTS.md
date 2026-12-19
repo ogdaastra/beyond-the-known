@@ -160,15 +160,15 @@ Shared files (see OWNERSHIP.md, "Shared") include `src/contracts/`, configuratio
 - **New npm dependency**: proposal required. It must be free, actively maintained, and worth
   its bundle cost. Dev-only tools are usually fine; runtime dependencies need strong reasons.
 
-## 8. Usage limits and handoffs
+## 8. Session length and handoffs
 
 Your session can end at any moment (usage limits, context limits, timeouts). Leave the
 repository so the next session, possibly a fresh account with no memory, can continue at once.
 
-- **At about 5% remaining usage** (where you can observe it), wrap up at the next convenient
-  point; don't worry about it much. Push often anyway, so a session that ends suddenly loses
-  little. When you stop, commit and push what you have, even if unfinished, on your branch, and
-  mark an unfinished PR as draft and say what is missing.
+- **Your session ends when your whole part of the current milestone is done** (D-038), not
+  before: not at a finished task, an open PR, CI, review, merges, usage or a long context. Push
+  after every commit, so a session that ends unexpectedly loses nothing. If it does end early,
+  mark any unfinished PR as draft and say what is missing.
 - **Always** update `docs/project/handoffs/AGENT_<N>.md` at the end of a session, following
   [the template](docs/project/handoffs/TEMPLATE.md). It must end with a **continuation prompt**:
   a copy-and-paste message that lets a fresh session resume your exact task.
