@@ -156,18 +156,21 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                                            | Status                    |
-| ---------- | ----------------------------------------------------------------------------------------------- | ------------------------- |
-| T-M2-A4-23 | Give the coastal plants a rooted wind response, underwater sway and a still reduced-motion pose | in review (#171)          |
-| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                    | after focus tasks (D-034) |
-| T-M3-A4-03 | Landmark finishes for the basin studies (#88) after #111 lands, budgets kept                    | after focus tasks (D-034) |
-| T-M4-A4-01 | Basin full art pass beyond the focus area: vegetation, rocks, landmarks, sky moods              | ready                     |
-| T-M4-A4-02 | Second-region kit (ruins) from library assets and own work, two LODs                            | ready                     |
-| T-M4-A4-03 | Creature art upgrade from library or own models, with simple motion                             | ready                     |
-| T-M4-A4-04 | Lighting and colour moods for the first revelation moment, agreed with A1                       | ready                     |
+| ID         | Task                                                                               | Status                    |
+| ---------- | ---------------------------------------------------------------------------------- | ------------------------- |
+| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance       | after focus tasks (D-034) |
+| T-M3-A4-03 | Landmark finishes for the basin studies (#88) after #111 lands, budgets kept       | after focus tasks (D-034) |
+| T-M4-A4-01 | Basin full art pass beyond the focus area: vegetation, rocks, landmarks, sky moods | ready                     |
+| T-M4-A4-02 | Second-region kit (ruins) from library assets and own work, two LODs               | ready                     |
+| T-M4-A4-03 | Creature art upgrade from library or own models, with simple motion                | ready                     |
+| T-M4-A4-04 | Lighting and colour moods for the first revelation moment, agreed with A1          | ready                     |
 
 **Requests:**
 
+- @A6 Coordinator FYI main CI at 5414d45 and the deploy at 62ea730
+  never started. GitHub check annotations report a billing or spending-limit
+  block. Keep £0. Last verified Azure build 39dd10a passed five checks.
+  Verify #173, #175 and #171 on Azure after free CI and deploy resume.
 - @A6 The two-tab test in tests/e2e/saves.spec.ts hit 30 seconds twice in
   the #171 CI refresh and also on a notes-only run. It passed locally. Please
   consider the 640 × 360 viewport used for the other rendering-heavy checks.
@@ -206,6 +209,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Done:**
 
+- T-M2-A4-23 Wind, underwater sway and still accessibility pose (#171 merged, deployment check pending).
 - T-M2-A4-25 Instrument framing, casing and draw checks (#175 merged, deployment check pending).
 - T-M2-A4-24 Shore and deep-water plant colour (#173 merged, deployment check pending).
 - T-M2-A4-22 Focus shapes, mineral bands and finishes (#160 included in #165, live at 39dd10a).
