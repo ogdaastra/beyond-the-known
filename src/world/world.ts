@@ -1,0 +1,231 @@
+import { BufferAttribute, BufferGeometry, Mesh, MeshLambertMaterial } from 'three';
+import { z } from 'zod';
+import {
+  regionId,
+  stableIdSchema,
+  type GameServices,
+  type RegionId,
+  type Vec3,
+  type WaterSample,
+  type WorldService,
+  type ColliderHandle,
+} from '../contracts';
+import { CHUNK_SIZE, chunkIndex, type Chunk } from './chunk-grid';
+import { ChunkStream } from './chunk-stream';
+import { TerrainMesher } from './terrain/mesher';
+import { groundHeight, type TerrainMesh } from './terrain/mesh';
+
+const index = z.int().min(-6).max(5);
+const point = z.tuple([z.number(), z.number()]);
+const layoutSchema = z.strictObject({
+  start: stableIdSchema,
+  tiles: z.array(
+    z.strictObject({ x: index, z: index, file: z.string().regex(/^[a-z0-9_-]+\.bin$/) }),
+  ),
+  water: z.array(
+    z
+      .strictObject({
+        min: point,
+        max: point,
+        surfaceY: z.number().min(-512).max(512),
+        current: z.tuple([z.number(), z.number(), z.number()]).optional(),
+      })
+      .refine(({ min, max }) => min[0] < max[0] && min[1] < max[1], 'Empty water footprint'),
+  ),
+});
+interface Services {
+  bus: Pick<GameServices['bus'], 'emit'>;
+  content: Pick<GameServices['content'], 'bundle'>;
+  render: Pick<GameServices['render'], 'add' | 'remove' | 'quality'>;
+  physics: Pick<GameServices['physics'], 'addCollider' | 'removeCollider'>;
+}
+export interface StreamedWorld extends WorldService {
+  prepareGround(position: Vec3): Promise<number>;
+  dispose(): void;
+}
+
+const dry: WaterSample = Object.freeze({
+  submerged: false,
+  depth: 0,
+  surfaceY: null,
+  current: null,
+});
+
+// Numeric keys avoid allocating strings on the hot path. Only valid in the grid.
+function slot(x: number, z: number): number {
+  return x >= -6 && x < 6 && z >= -6 && z < 6 ? (z + 6) * 12 + x + 6 : -1;
+}
+
+interface Waiter {
+  slot: number;
+  resolve: () => void;
+  reject: (reason: unknown) => void;
+}
+
+/** Composition-root entry point. Resolve only after the spawn collider is live. */
+export async function createWorld({
+  bus,
+  content,
+  render,
+  physics,
+}: Services): Promise<StreamedWorld> {
+  const response = await fetch('/streamed/world.json');
+  if (!response.ok) throw new Error(`World layout request failed (${response.status})`);
+  const layout = layoutSchema.parse(await response.json());
+  const sources = new Map<number, string>();
+  for (const tile of layout.tiles) {
+    const id = slot(tile.x, tile.z);
+    if (sources.has(id)) throw new Error('Duplicate terrain tile');
+    sources.set(id, `/streamed/${tile.file}`);
+  }
+  const regions = content.bundle.regions
+    .filter((r) => !r.deprecated)
+    .map((r) => ({ ...r, id: regionId(r.id) }));
+  const start = regions.find((r) => r.id === layout.start)?.spawn;
+  if (!start) throw new Error('Missing start region or spawn');
+  const spawn: Vec3 = [...start];
+  const water: { submerged: boolean; depth: number; surfaceY: number; current: Vec3 | null } = {
+    submerged: false,
+    depth: 0,
+    surfaceY: 0,
+    current: null,
+  };
+  const ground = new Map<number, TerrainMesh>();
+  const mesher = new TerrainMesher(({ x, z }) => sources.get(slot(x, z)) ?? null);
+  const material = new MeshLambertMaterial({ color: 0x84948b, emissive: 0x2b3839 });
+  let previous: RegionId | null = null;
+  let waiting: Waiter | undefined;
+  let disposed = false;
+
+  function install(chunk: Chunk, data: TerrainMesh) {
+    const id = slot(chunk.x, chunk.z);
+    const position: Vec3 = [chunk.x * CHUNK_SIZE, 0, chunk.z * CHUNK_SIZE];
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
+    geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
+    geometry.setIndex(new BufferAttribute(data.indices, 1));
+    const mesh = new Mesh(geometry, material);
+    mesh.position.set(...position);
+    let collider: ColliderHandle | undefined;
+    function release() {
+      if (ground.get(id) === data) ground.delete(id);
+      if (collider) physics.removeCollider(collider);
+      render.remove(mesh);
+      geometry.dispose();
+    }
+    try {
+      render.add(mesh);
+      if (chunk.lod === 'full') {
+        collider = physics.addCollider({
+          position,
+          group: 'terrain',
+          shape: { kind: 'trimesh', vertices: data.positions, indices: data.indices },
+        });
+        ground.set(id, data);
+        if (waiting?.slot === id) {
+          waiting.resolve();
+          waiting = undefined;
+        }
+      }
+      return release;
+    } catch (error) {
+      release();
+      throw error;
+    }
+  }
+
+  const stream = new ChunkStream({
+    bus,
+    quality: () => render.quality,
+    prepare: mesher.prepare,
+    install,
+    onError(chunk, error) {
+      if (waiting?.slot === slot(chunk.x, chunk.z)) {
+        waiting.reject(error);
+        waiting = undefined;
+      } else console.error('Terrain load failed', chunk.key, error);
+    },
+  });
+
+  function heightAt(x: number, z: number) {
+    const cx = chunkIndex(x),
+      cz = chunkIndex(z);
+    const tile = ground.get(slot(cx, cz));
+    return tile ? groundHeight(tile, x - cx * CHUNK_SIZE, z - cz * CHUNK_SIZE) : null;
+  }
+  function regionAt([x, y, z]: Vec3) {
+    for (const region of regions) {
+      const { min, max } = region.bounds;
+      if (x >= min[0] && x < max[0] && y >= min[1] && y < max[1] && z >= min[2] && z < max[2])
+        return region.id;
+    }
+    return null;
+  }
+  function cancel() {
+    waiting?.reject(new Error('Ground request cancelled'));
+    waiting = undefined;
+  }
+  async function prepareGround(position: Vec3) {
+    const [x, , z] = position;
+    const id = slot(chunkIndex(x), chunkIndex(z));
+    if (disposed || !sources.has(id)) throw new Error('Ground unavailable');
+    cancel();
+    if (!ground.has(id)) {
+      await new Promise<void>((resolve, reject) => {
+        waiting = { slot: id, resolve, reject };
+        stream.setFocus(position, true);
+      });
+    } else stream.setFocus(position);
+    const height = heightAt(x, z);
+    if (height === null) throw new Error('Ground released');
+    return height;
+  }
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    cancel();
+    stream.dispose();
+    mesher.dispose();
+    material.dispose();
+  }
+  try {
+    const y = await prepareGround(spawn);
+    if (Math.abs(y - spawn[1]) > 0.01 || regionAt(spawn) !== layout.start)
+      throw new Error('Spawn must lie on ground in start region');
+  } catch (error) {
+    dispose();
+    throw error;
+  }
+  return {
+    heightAt,
+    regionAt,
+    prepareGround,
+    dispose,
+    spawnPoint: () => spawn,
+    setFocus(position) {
+      if (disposed) return;
+      if (waiting && waiting.slot !== slot(chunkIndex(position[0]), chunkIndex(position[2])))
+        cancel();
+      stream.setFocus(position);
+      const region = regionAt(position);
+      if (region === previous) return;
+      const from = previous;
+      previous = region;
+      if (region) bus.emit('world:region-entered', { region, previous: from });
+    },
+    sampleWater([x, y, z]) {
+      for (const { min, max, surfaceY, current } of layout.water) {
+        if (x < min[0] || x >= max[0] || z < min[1] || z >= max[1]) continue;
+        const floor = heightAt(x, z);
+        if (floor === null || floor >= surfaceY || y < floor) continue;
+        const submerged = y < surfaceY;
+        water.surfaceY = surfaceY;
+        water.submerged = submerged;
+        water.depth = submerged ? surfaceY - y : 0;
+        water.current = submerged && current ? current : null;
+        return water;
+      }
+      return dry;
+    },
+  };
+}
