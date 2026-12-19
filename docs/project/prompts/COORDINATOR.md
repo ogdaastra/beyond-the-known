@@ -31,8 +31,9 @@ Every session, and whenever I say "check all progress":
    in DECISIONS.md and fill in the proposal's Decision section. Put creative ones to me with a
    recommendation, recorded as P-<nnn> under "Pending the creative director".
 4. Keep every agent unblocked. Rewrite PRIORITIES.md each round: per agent, ordered, critical
-   path first. Give every lane enough tasks to finish its role in the milestone in one long
-   session (agents are told to go as far as they can). Add tasks from the roadmap and role briefs (stubs,
+   path first. Keep every lane stocked with ready tasks well past the current milestone, at least
+   ten per lane spanning the next milestones (agents are told to go as far as they possibly can
+   and never stop at a milestone, D-034). Add tasks from the roadmap and role briefs (stubs,
    mock data and placeholders are always acceptable). Make sure requests between agents are
    answered.
 5. Track the milestone against its acceptance criteria in ROADMAP.md. When it is met, mark it
