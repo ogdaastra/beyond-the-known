@@ -1,13 +1,14 @@
 # Agent 2 handoff: World architect
 
-_Last updated 2026-12-19, session 6. Branch `claude/a2-T-M2-A2-20-notes`._
+_Last updated 2026-12-19, session 6. Branch `claude/a2-T-M2-A2-20-notes` (#167)._
 
 ## State in one paragraph
 
 Round 7 starts from 527f125. #137 aligns the focus survey with A3 #138.
 #145 reshapes three of four tiles, joins the inlet to the sea and covers
 the three new positions in #142. #155 depends on #145 and registers
-placement with default boot. All three passed CI. Keep them in review until merged and
+placement with default boot. All three passed CI, as did #164. #170 enables
+the passage in the default game. Keep these in review until merged and
 verified in the default game under D-031.
 
 ## Done this session
@@ -31,12 +32,15 @@ verified in the default game under D-031.
   Upper rim checks use both actual meshes and a 120° open north sector.
   On the same orbit #164 measured 11.87 FPS, p95 150 ms, 3.21 ms CPU,
   27.03 draws and 36,884 triangles. Entry gzip 209.73 → 209.91 kB.
+  247 tests and all 28 browser checks passed.
+- #170 streams the #92 passage with the southeast tile. The default
+  controller crossed the full length both ways. 12.36 FPS, p95 183.3 ms,
+  2.63 ms CPU, 26.47 draws and 36,812 triangles. Entry gzip 210.19 kB.
 
 ## In progress (exactly where I stopped)
 
-- #164 on `claude/a2-T-M3-A2-02-horizon` is in validation.
-- T-M3-A2-03 on `claude/a2-T-M3-A2-03-passage`. Testing the #92 profile in
-  the southeast tile with A5 controller clearance sweeps.
+- T-M3-A2-04 on `claude/a2-T-M3-A2-04-shelf`, based on #145.
+  Adapt the #96 survey and test two-way passage across the region boundary.
 
 ## Blocked / waiting on
 
@@ -64,9 +68,9 @@ verified in the default game under D-031.
 You are Agent 2, World architect on Beyond the Known. Do not use subagents.
 Sync origin/main and follow AGENTS.md, including the role brief, handoff,
 priorities, roadmap, requests, decisions and baseline checks.
-1. Check #137, #145, #155 and #164 for CI, reviews and merges. Verify on main
+1. Check #137, #145, #155, #164, #167 and #170 for CI, reviews and merges. Verify on main
    before moving tasks to Done. Keep #145 ahead of #155.
-2. Follow PRIORITIES.md and the current A2 lane. Check the upper rim profiles
-   then the #92 passage with A5. A3 confirmed the #96 boundary in #152.
+2. Follow PRIORITIES.md and the current A2 lane. Continue T-M3-A2-04 on the shelf
+   branch if still open. A3 confirmed the #96 boundary in #152.
 3. Wire visible work into default boot. Keep notes separate and spoiler-free.
 ```

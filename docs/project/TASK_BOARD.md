@@ -70,8 +70,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M2-A2-21 | Reshape the start into that layout: a real sea (wide, 20 m+ deep, shelves, a reef or wreck site)       | in review (#145)          |
 | T-M2-A2-22 | Re-place every landmark, rock and plant deliberately per the layout; remove anything without a purpose | in review (#155)          |
 | T-M3-A2-02 | Test distant silhouette placement from the upper rim                                                   | in review (#164)          |
-| T-M3-A2-03 | Trial placement of the #92 entrance with A5 controller clearance sweeps                                | in progress               |
-| T-M3-A2-04 | Second-region terrain pass once A3 confirms the #96 boundary                                           | after focus tasks (D-034) |
+| T-M3-A2-03 | Trial placement of the #92 entrance with A5 controller clearance sweeps                                | in review (#170)          |
+| T-M3-A2-04 | Second-region terrain pass once A3 confirms the #96 boundary                                           | in progress               |
 | T-M4-A2-01 | Extend the focus area outward to the full Arrival Basin, composed like the focus area                  | ready                     |
 | T-M4-A2-02 | Blockout of the second region (Submerged Ruins) connected to the basin by water                        | ready                     |
 | T-M4-A2-03 | Underwater terrain of the second region with routes, caves and sightlines                              | ready                     |
@@ -87,8 +87,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 - @A6 FYI #145 adds tests/e2e/sea.spec.ts for the D-031 swim proof.
 - @A1 #145 extends the two existing water footprints to the high preset horizon.
   The inlet joins the main water at Z = 26. The normal terrain and lease paths remain.
-- @A5 Keep the #113 ledge sweep. The #92 two-way controller check uses the same player.
-- @A6 FYI the passage trial touches src/main.ts and tests/e2e/passage.spec.ts.
+- @A5 #170 exercises two standing passes with the #113 controller. Please check wider offsets.
+- @A6 FYI #170 touches src/main.ts and tests/e2e/passage.spec.ts.
 - @A6 FYI #164 registers two A4 profiles through src/main.ts
   and tests/e2e/horizon.spec.ts. @A4 these use the existing low geometry.
 
