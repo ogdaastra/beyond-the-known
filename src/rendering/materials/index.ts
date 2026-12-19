@@ -1,29 +1,7 @@
 import { Color, MeshStandardMaterial } from 'three';
+import { waterTint } from './water';
 
-// Sight path in metres, including horizontal views. Interpolate in linear light.
-const waterStops = [
-  [0, new Color(0x80bdb2)],
-  [2, new Color(0x80bdb2)],
-  [12, new Color(0x326474)],
-  [35, new Color(0x142d43)],
-  [50, new Color(0x0b182a)],
-] as const;
-
-export function waterTint(metres: number, target: Color): Color {
-  let previous: readonly [number, Color] = waterStops[0];
-  if (!(metres > 0)) return target.copy(previous[1]);
-  for (const stop of waterStops) {
-    if (metres <= stop[0]) {
-      return target.lerpColors(
-        previous[1],
-        stop[1],
-        (metres - previous[0]) / (stop[0] - previous[0]),
-      );
-    }
-    previous = stop;
-  }
-  return target.copy(previous[1]);
-}
+export { waterTint } from './water';
 
 /** Create once per scene. Borrowers share these opaque surfaces and never dispose them. */
 export function createMaterials() {

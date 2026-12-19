@@ -100,6 +100,22 @@ Blend by distance through water, including horizontal views. Keep the exit surfa
 than the depths. Confine soft caustics to sunlit shallows. On low or reduced motion a static
 light gradient carries the same information. Avoid full-screen distortion and camera rocking.
 
+### Daylight water palette for A1
+
+Use the reference samplers in `src/rendering/materials/water.ts` with a reusable Three
+Color. All mixes are linear. Measure metres along the submerged part of the viewing ray.
+A horizontal ray can have a long sight path even just below the surface.
+
+- Above water, `surfaceTint` mixes the path colour toward day haze `#DFE8DD`. Pass the
+  clamped cosine between surface normal and direction to the viewer. Reflection rises
+  from 2% looking straight down to 88% at grazing angles with a fifth-power falloff.
+- Below water, `underwaterTint` keeps the path colour for horizontal and downward views.
+  Pass the world Y component of the unit viewing ray. Ease into overhead light
+  `#AFE4D8` between 0.58 and 0.90. Fade the maximum mix from 36% at 2 m to 1% at
+  50 m, retaining a faint cue in still water.
+- These are colour targets. Keep the renderer in charge of depth, contacts and motion.
+  Use the Water panel in the review scene to check both sides at the same distance.
+
 ## Field journal and HUD
 
 For A6, use an opaque ink panel (`#101C28`), paper text (`#F0F1DF`), secondary text
