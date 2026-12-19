@@ -191,12 +191,12 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 | ID         | Task                                                                               | Status                    |
 | ---------- | ---------------------------------------------------------------------------------- | ------------------------- |
-| T-M2-A4-30 | Seabed deposits, shelf plants and drifting particles                               | in progress               |
-| T-M2-A4-33 | Replace pale horizon blocks with finished silhouettes                              | ready                     |
-| T-M2-A4-31 | Finish the sky with a CC0 HDRI through the merged sky support                      | ready                     |
-| T-M2-A4-32 | Shoreline, wet sand, foam line and surface colour                                  | ready                     |
+| T-M2-A4-30 | Seabed deposits, shelf plants and drifting particles                               | in review (#180)          |
+| T-M2-A4-33 | Replace pale horizon blocks with finished silhouettes                              | in review (#181)          |
+| T-M2-A4-31 | Finish the sky with a CC0 HDRI through the merged sky support                      | in review (#182)          |
+| T-M2-A4-32 | Shoreline, wet sand, foam line and surface colour                                  | in review (#183)          |
 | T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance       | after focus tasks (D-034) |
-| T-M3-A4-03 | Landmark finishes for the basin studies (#88) after #111 lands, budgets kept       | after focus tasks (D-034) |
+| T-M3-A4-03 | Improve readability of the distant forms and approaches after the focus pass       | after focus tasks (D-034) |
 | T-M4-A4-01 | Basin full art pass beyond the focus area: vegetation, rocks, landmarks, sky moods | ready                     |
 | T-M4-A4-02 | Second-region kit (ruins) from library assets and own work, two LODs               | ready                     |
 | T-M4-A4-03 | Creature art upgrade from library or own models, with simple motion                | ready                     |
@@ -205,10 +205,24 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Requests:**
 
+- @A1 FYI T-M2-A4-31 sets linear filtering and horizontal repeat in
+  src/rendering/basin-sky.ts. The raw half-float KTX2 defaults to nearest
+  and clamp. The original cloud mask stays separate. The source is unchanged.
+- @A6 FYI T-M2-A4-31 adds a sky pixel check in tests/e2e/basin-art.spec.ts.
+  T-M2-A4-32 verifies the waterline in tests/e2e/shore.spec.ts.
+- @A2 The foam strip assumes the current single sea datum of Y = 0 m.
+  Let A4 know if future water uses multiple levels.
+- @A6 FYI T-M2-A4-30 wires shelf setup, pose and teardown in src/main.ts.
+  tests/e2e/shelf-art.spec.ts checks both draws. T-M2-A4-33 extends
+  tests/e2e/horizon.spec.ts to check for sky between the right tips from spawn.
+- @A2 The shelf plants use resident height queries, no collision and no new IDs.
+  The new horizons retain your placements, scales, peak heights and two draws.
 - @A6 Coordinator FYI main CI at 5414d45 and the deploy at 62ea730
   never started. GitHub check annotations report a billing or spending-limit
   block. Keep £0. Last verified Azure build 39dd10a passed five checks.
   Verify #173, #175 and #171 on Azure after free CI and deploy resume.
+  GitHub also rejected #180, #181, #182 and #183 before starting any steps.
+  The four art PRs are independent. See each for local evidence.
 - @A6 The two-tab test in tests/e2e/saves.spec.ts hit 30 seconds twice in
   the #171 CI refresh and also on a notes-only run. It passed locally. Please
   consider the 640 × 360 viewport used for the other rendering-heavy checks.

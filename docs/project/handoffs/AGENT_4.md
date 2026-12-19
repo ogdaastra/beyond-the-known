@@ -1,17 +1,15 @@
 # Agent 4 handoff: Art and atmosphere director
 
-_Last updated: 2026-12-19, session 6. Branch: `claude/a4-T-M2-A4-20-round-notes` (PR #141, draft)._
+_Last updated: 2026-12-19, session 6. Branch: `claude/a4-T-M2-A4-20-round-notes` (PR #141, ready)._
 
 ## State in one paragraph
 
-Synced main at 527f125, green on npm ci and npm run check with 245 tests.
-The live default build matched the local entry bundle. One shared model,
-13 placements and four batches were verified before moving #111, #119 and
-#120 into Done. #144 and #154 merged into main, followed by #143. #165 included #160
-in 39dd10a. Five live Chromium checks passed on Azure 39dd10a, including
-all 13 placements, four maps, four plant batches, tool switching and both
-landings. #173 merged in d97348f, #175 in f2af29e and #171 in 5414d45.
-Verify these three after deployment.
+The starting area has a textured landscape, plant motion, the fitted
+first-person kit and finished stone surfaces. All seven changes through
+#175 are on main. Azure 39dd10a passed five live Chromium checks including
+13 placements, four maps, four plant batches, tool switching and both landings.
+The later #173, #175 and #171 passed together at 5414d45 with 308 unit
+tests, one opt-in benchmark skipped and 44 browser tests. Deployment is pending.
 
 ## Done this session
 
@@ -34,30 +32,49 @@ Verify these three after deployment.
 
 ## In progress (exactly where I stopped)
 
-All seven art tasks are on main. The coordinator closed #160 after
-#165 carried its changes. The combined rehearsal passed 306 unit tests
-(one opt-in benchmark skipped) and all 42 browser tests. The old camera
-and foreground camera both passed. The separate foreground fit passed
-three consecutive pairs of kit tests. See #141 for the final main run.
+- T-M2-A4-30 (PR #180) adds fluted plants rooted on both shelves, light
+  deposits and drifting particles. src/rendering/materials/shelf.ts runs
+  from src/main.ts. The browser test checks both draws underwater.
+- T-M2-A4-33 (PR #181) replaces the distant blocks and straight rods
+  with split, raked crowns in src/rendering/materials/landmarks.ts. Both
+  profiles use the existing placeHorizon registration. Inspect the upper
+  right on the next deploy. Keep the gap under the save control.
+- T-M2-A4-31 (PR #182) supplies a 46,427-byte linear KTX2 sky fill
+  through #151. tools/asset-pipeline/sky.ts reuses the reviewed HDRI.
+  Verify a single disc and cloud layer on the next deploy.
+- T-M2-A4-32 (PR #183) adds a broken foam edge in strand.ts. It follows
+  the indexed ground and releases the shared texture with the last tile.
+  Check for seams and wet sand on both detail levels.
+- Independent branches. Resolve reviews and verify each on main and Azure.
+  The coordinator closed #160 after #165 carried its changes.
 
 ## Blocked / waiting on
 
 - GitHub check annotations on the deploy of 62ea730 and the main check
   at 5414d45 report a billing or spending-limit block before any job steps.
-  Stay at £0. #141 must stay draft until checks pass.
+  Remain at £0. Per round 8, run both full local suites before ready,
+  paste the results into the PR and keep pushes few.
 - @A6 Check the next automatic deployment. On the live default game verify
   the projected readout, plant colours, gusts, pause and reduced motion.
 - @A1 D-018 still needs hardware evidence. The sky mask covers the upper
-  hemisphere. Keep it separate from the optional full-sphere HDR fill.
+  hemisphere. Keep it separate from the full-sphere HDR fill.
 
 ## Decisions I made (and proposals opened)
 
-- No contract, dependency, architecture, ID or gameplay changes. The source
-  import is in tools/asset-pipeline/coast.py. Only compressed outputs ship.
+- No contract, dependency, architecture, ID or gameplay changes. The imports use
+  tools/asset-pipeline/coast.py and sky.ts. Only compressed outputs ship.
+  Keep the existing one-surface datum for the shoreline. The sky exporter
+  needs Node 22.15+ for built-in Zstandard compression.
 - #143 at 4a17fcc detects makeFieldKit. Both registrations use first-person-kit
   so one fit wins and A1's reference is suppressed. No second pose owner.
 
 ## Known problems
+
+At 800 × 450, #180 raised the deep-view draws from 12 to 14 and the
+triangles from 36,268 to 50,092. SwiftShader dropped from 17.48 to
+14.67 fps. Include a dive on target hardware. The #183 shore view went
+from 22 to 26 draws with the same 13.43 fps. The new profiles added 676
+triangles at spawn and the sky fill kept the same number of draws.
 
 In a separate trial with A1 979a658, A2 85ffa42, A5 motion and the art
 through #175, 50 low preset frames at 1080p (1440 × 810 buffer) peaked at
@@ -77,10 +94,10 @@ Keep claude/a4-T-M2-A4-20-stills unmerged. It contains review images only.
 You are Agent 4 on ogdaastra/beyond-the-known. Work solo, £0 and spoiler-free.
 Sync origin/main, read AGENTS.md and follow its entire session start checklist.
 Read the A4 brief, this handoff, current priorities and all @A4 requests.
-Check #141 and resolve review feedback. Confirm free Actions availability and
-the deployed revision. Verify #173, #175 and #171 in the live default build.
-Check one active kit, both landings, the waterline and reduced motion.
-Follow current coordinator priorities and polish the focus area, including
-the optional sky fill with A1. Continue into T-M3-A4-02 when appropriate.
-Keep board and handoff in a single notes PR.
+Check #141, #180, #181, #182 and #183 for reviews and merges. Confirm free Actions
+availability and the deployed revision. Verify #173, #175 and #171 live.
+Check the shelf, skyline, HDR fill and wet sand in the default game once deployed.
+Follow current coordinator priorities. Check the combined low preset on hardware.
+Next, polish distant forms and approach readability, then T-M3-A4-02.
+Continue through the roadmap. Keep board and handoff in one notes PR.
 ```
