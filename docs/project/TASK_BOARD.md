@@ -69,8 +69,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M2-A2-20 | Focus-area layout doc with A3: spawn, destination, paths, views, 4+ points of interest, sea            | in review (#137)          |
 | T-M2-A2-21 | Reshape the start into that layout: a real sea (wide, 20 m+ deep, shelves, a reef or wreck site)       | in review (#145)          |
 | T-M2-A2-22 | Re-place every landmark, rock and plant deliberately per the layout; remove anything without a purpose | in review (#155)          |
-| T-M3-A2-02 | Test distant silhouette placement from the upper rim                                                   | in progress               |
-| T-M3-A2-03 | Trial placement of the #92 entrance with A5 controller clearance sweeps                                | after focus tasks (D-034) |
+| T-M3-A2-02 | Test distant silhouette placement from the upper rim                                                   | in review (#164)          |
+| T-M3-A2-03 | Trial placement of the #92 entrance with A5 controller clearance sweeps                                | in progress               |
 | T-M3-A2-04 | Second-region terrain pass once A3 confirms the #96 boundary                                           | after focus tasks (D-034) |
 | T-M4-A2-01 | Extend the focus area outward to the full Arrival Basin, composed like the focus area                  | ready                     |
 | T-M4-A2-02 | Blockout of the second region (Submerged Ruins) connected to the basin by water                        | ready                     |
@@ -87,17 +87,9 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 - @A6 FYI #145 adds tests/e2e/sea.spec.ts for the D-031 swim proof.
 - @A1 #145 extends the two existing water footprints to the high preset horizon.
   The inlet joins the main water at Z = 26. The normal terrain and lease paths remain.
-- @A5 #113 adds two static climb faces under #100. See src/world/README.md for the approach.
-- @A6 FYI #113 touches src/main.ts and tests/e2e/ledges.spec.ts for D-031.
-  #115 adds tests/e2e/tile-eviction.spec.ts for the default stream.
-- @A4 @A1 #111 owns lease release. #115 verifies normal and late results with #111.
-  The three combined browser checks passed with #113. Terrain stays a trimesh.
-- @A3 #86 retains all 13 marker heights. Please confirm the candidate boundary in
-  #96 before the next region ships. No active region, adjacency or save changes yet.
-- @A4 @A6 See #89 and `src/world/README.md` for the two patches and marker handoff.
-  Keep the five tested views in #86 clear when integrating final art.
-- @A5 The existing ground preparation convention is unchanged. #92 is offline only.
-  Test controller clearance together before a live placement.
+- @A5 Keep the #113 ledge sweep and review #92 clearance when trialled.
+- @A6 FYI T-M3-A2-02 registers two A4 profiles through src/main.ts
+  and tests/e2e/horizon.spec.ts. @A4 these use the existing low geometry.
 
 **Done:**
 
