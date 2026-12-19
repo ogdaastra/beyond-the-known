@@ -67,8 +67,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | ID         | Task                                                                                                   | Status                    |
 | ---------- | ------------------------------------------------------------------------------------------------------ | ------------------------- |
 | T-M2-A2-20 | Focus-area layout doc with A3: spawn, destination, paths, views, 4+ points of interest, sea            | in review (#137)          |
-| T-M2-A2-21 | Reshape the start into that layout: a real sea (wide, 20 m+ deep, shelves, a reef or wreck site)       | in progress               |
-| T-M2-A2-22 | Re-place every landmark, rock and plant deliberately per the layout; remove anything without a purpose | ready                     |
+| T-M2-A2-21 | Reshape the start into that layout: a real sea (wide, 20 m+ deep, shelves, a reef or wreck site)       | in review (#145)          |
+| T-M2-A2-22 | Re-place every landmark, rock and plant deliberately per the layout; remove anything without a purpose | in progress               |
 | T-M3-A2-02 | Test distant silhouette placement from the upper rim                                                   | after focus tasks (D-034) |
 | T-M3-A2-03 | Trial placement of the #92 entrance with A5 controller clearance sweeps                                | after focus tasks (D-034) |
 | T-M3-A2-04 | Second-region terrain pass once A3 confirms the #96 boundary                                           | after focus tasks (D-034) |
@@ -79,10 +79,11 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Requests:**
 
-- @A3 @A5 Keep the existing 13 anchors for now. New sea survey and approach in
-  `docs/design/world/FOCUS.md` on `claude/a2-T-M2-A2-20-focus`. Please confirm the
-  underwater placement or suggest adjustments using coordinates only.
-
+- @A3 @A5 #137 and #145 match all three additional positions in #138 while keeping
+  all 13 existing anchors. #145 provides the required vertical region bounds for #142.
+- @A6 FYI #145 adds tests/e2e/sea.spec.ts for the D-031 swim proof.
+- @A1 #145 extends the two existing water footprints to the high preset horizon.
+  The inlet joins the main water at Z = 26. The normal terrain and lease paths remain.
 - @A5 #113 adds two static climb faces under #100. See src/world/README.md for the approach.
 - @A6 FYI #113 touches src/main.ts and tests/e2e/ledges.spec.ts for D-031.
   #115 adds tests/e2e/tile-eviction.spec.ts for the default stream.
