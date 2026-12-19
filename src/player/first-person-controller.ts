@@ -3,13 +3,14 @@ import {
   type CharacterBody,
   type GameServices,
   type GameSystem,
+  type Medium,
   type MovementMode,
 } from '../contracts';
 
 interface PlayerServices {
   clock: Pick<GameServices['clock'], 'frame' | 'paused'>;
   input: Pick<GameServices['input'], 'lookDelta' | 'isDown' | 'wasPressed'>;
-  world: Pick<GameServices['world'], 'spawnPoint' | 'setFocus'>;
+  world: Pick<GameServices['world'], 'spawnPoint' | 'setFocus' | 'heightAt' | 'sampleWater'>;
   physics: Pick<GameServices['physics'], 'createCharacter'>;
   render: Pick<GameServices['render'], 'camera'>;
   bus: Pick<GameServices['bus'], 'emit'>;
@@ -27,6 +28,10 @@ const STANDING_HEIGHT = 1.8;
 const CROUCH_HEIGHT = 1.2;
 const STANDING_EYE = 1.62;
 const CROUCH_EYE = 1.05;
+// Start floating at waist depth. Leave enough clearance above the surface to see.
+const SWIM_DEPTH = 0.85;
+const FLOAT_DEPTH = STANDING_EYE - 0.22;
+const SWIM_SPEED = 2.4;
 const GRAVITY = 18;
 const JUMP_SPEED = 6;
 const PITCH_LIMIT = Math.PI / 2 - 0.01;
@@ -37,6 +42,8 @@ export class FirstPersonController implements GameSystem {
   private services: PlayerServices | null = null;
   private body: CharacterBody | null = null;
   private mode: MovementMode = 'walking';
+  private medium: Medium = 'air';
+  private readonly viewPosition: [number, number, number] = [0, 0, 0];
   private sampledFrame = -1;
   private yaw = 0;
   private pitch = 0;
@@ -63,6 +70,7 @@ export class FirstPersonController implements GameSystem {
       maxSlope: Math.PI / 4,
     });
     this.mode = 'walking';
+    this.medium = 'air';
     this.yaw = this.pitch = this.verticalSpeed = this.jumpBuffer = 0;
     this.wantsCrouch = this.crouch = this.sprint = false;
     this.eye = this.previousEye = STANDING_EYE;
@@ -102,6 +110,13 @@ export class FirstPersonController implements GameSystem {
     const services = this.services;
     if (!body || !services || services.clock.paused) return;
     this.sample(services);
+    const water = services.world.sampleWater(body.position);
+    const swimming = water.submerged && water.depth >= SWIM_DEPTH;
+    if (swimming) {
+      // Swim controls share default keys with jump/crouch, including toggle crouch.
+      this.jumpBuffer = 0;
+      this.wantsCrouch = false;
+    }
     // Keep intent separate so a blocked stand retries without another tap.
     if (this.crouch !== this.wantsCrouch) {
       const height = this.wantsCrouch ? CROUCH_HEIGHT : STANDING_HEIGHT;
@@ -111,20 +126,35 @@ export class FirstPersonController implements GameSystem {
     const forward = Number(input.isDown('move_forward')) - Number(input.isDown('move_back'));
     const right = Number(input.isDown('move_right')) - Number(input.isDown('move_left'));
     const running = this.sprint && !this.crouch && (forward !== 0 || right !== 0);
-    const speed = this.crouch ? 1.65 : running ? 6 : 3.4;
+    const speed = swimming ? SWIM_SPEED : this.crouch ? 1.65 : running ? 6 : 3.4;
     const distance = (speed * dt) / (forward && right ? Math.SQRT2 : 1);
     const sin = Math.sin(this.yaw),
       cos = Math.cos(this.yaw);
     this.delta[0] = (right * cos - forward * sin) * distance;
     this.delta[2] = (-forward * cos - right * sin) * distance;
 
-    if (body.grounded && this.jumpBuffer > 0) {
-      this.verticalSpeed = JUMP_SPEED;
-      this.jumpBuffer = 0;
+    if (swimming) {
+      const inputY = Number(input.isDown('swim_up')) - Number(input.isDown('swim_down'));
+      // Buoyancy fades near equilibrium. Ascending cannot launch the player into the air.
+      const lift = Math.min(inputY > 0 ? 2.6 : 1.1, (water.depth - FLOAT_DEPTH) * 4);
+      const targetY = inputY < 0 ? -2.2 : lift;
+      const damped = Math.max(-3, Math.min(3, this.verticalSpeed));
+      this.verticalSpeed = damped + (targetY - damped) * Math.min(1, 12 * dt);
+      this.delta[1] = this.verticalSpeed * dt;
+      if (water.current) {
+        this.delta[0] += water.current[0] * dt;
+        this.delta[1] += water.current[1] * dt;
+        this.delta[2] += water.current[2] * dt;
+      }
+    } else {
+      if (body.grounded && this.jumpBuffer > 0) {
+        this.verticalSpeed = JUMP_SPEED;
+        this.jumpBuffer = 0;
+      }
+      this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
+      this.verticalSpeed = Math.max(-45, this.verticalSpeed - GRAVITY * dt);
+      this.delta[1] = this.verticalSpeed * dt;
     }
-    this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
-    this.verticalSpeed = Math.max(-45, this.verticalSpeed - GRAVITY * dt);
-    this.delta[1] = this.verticalSpeed * dt;
     // Some physics implementations update the same feet tuple in place.
     const [x, y, z] = body.position;
     this.previous[0] = x;
@@ -137,13 +167,17 @@ export class FirstPersonController implements GameSystem {
     const result = body.move(this.delta);
     if (result.grounded || (this.delta[1] > 0 && result.applied[1] < this.delta[1] - 0.001))
       this.verticalSpeed = 0;
-    const mode = !result.grounded
-      ? 'airborne'
-      : this.crouch
-        ? 'crouching'
-        : running
-          ? 'running'
-          : 'walking';
+    const mode = swimming
+      ? water.surfaceY !== null && body.position[1] + this.eye < water.surfaceY
+        ? 'diving'
+        : 'swimming'
+      : !result.grounded
+        ? 'airborne'
+        : this.crouch
+          ? 'crouching'
+          : running
+            ? 'running'
+            : 'walking';
     if (this.mode !== mode) {
       const previous = this.mode;
       this.mode = mode;
@@ -165,6 +199,14 @@ export class FirstPersonController implements GameSystem {
     camera.position.set(px + (x - px) * alpha, py + (y - py) * alpha + eye, pz + (z - pz) * alpha);
     camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     services.world.setFocus(body.position);
+    // Fog and audio follow the interpolated camera, not simulated feet.
+    camera.position.toArray(this.viewPosition);
+    const water = services.world.sampleWater(this.viewPosition);
+    const medium = water.submerged ? 'water' : 'air';
+    if (medium !== this.medium) {
+      this.medium = medium;
+      services.bus.emit('player:medium-changed', { medium, depth: water.depth });
+    }
   }
 
   dispose(): void {

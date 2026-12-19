@@ -8,6 +8,12 @@ capsule and standing requests 1.8 m. A blocked stand keeps the low view and spee
 the body confirms clearance. Bodies without trySetHeight retain standing collision
 clearance while the eye and speed still change.
 
+In the proving grounds, enter the pool from the steps near x=200, z=12. At waist
+depth the controller floats, with a resting eye height 22 cm above water. Steer with
+movement keys. Hold swim_down (Control or C) to dive and swim_up (Space) for a faster
+ascent. Release to float up. Swim back onto the steps to walk out. The controller
+samples water at the feet for motion and the interpolated eye for medium events.
+
 Input (`InputService`), first-person controller, equipment (scanner, receiver).
 `null-input.ts` is the M0 stand-in; `default-bindings.ts` is the default key map
 (`KeyboardEvent.code` values).

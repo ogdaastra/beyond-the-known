@@ -36,11 +36,17 @@ function setup(options?: ControllerOptions, resize?: NonNullable<CharacterBody['
     teleport: vi.fn(),
     dispose: vi.fn(),
   } satisfies CharacterBody;
+  const heightAt = vi.fn<() => number | null>(() => 0);
   const controller = new FirstPersonController(options);
   controller.init({
     clock,
     render: { camera },
-    world: { spawnPoint: () => feet, setFocus },
+    world: {
+      spawnPoint: () => feet,
+      setFocus,
+      heightAt,
+      sampleWater: () => ({ submerged: false, depth: 0, surfaceY: null, current: null }),
+    },
     bus: { emit },
     physics: { createCharacter: () => body },
     input: { isDown: (a) => held.has(a), wasPressed: (a) => pressed.has(a), lookDelta: () => look },
