@@ -53,3 +53,12 @@ it('keeps the five standing views open across the full collision mesh', () => {
   clear(north, bend);
   clear(north, deep);
 });
+
+it('frames both branches from spawn and preserves clearance on the submerged approach', () => {
+  clear([16, 80], [32, -24], 15);
+  clear([16, 80], [-46, -14], 0);
+  clear([16, 80], [-64, -18]);
+  clear([8, 48], [0, 12]);
+  clear([32, -24], [-46, -14]);
+  clear([-46, -14], [-68, -44], -17);
+});

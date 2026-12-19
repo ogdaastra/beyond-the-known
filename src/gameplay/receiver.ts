@@ -98,10 +98,15 @@ export class Receiver implements GameSystem {
     const direction = camera.worldToLocal(this.local.fromArray(selected.position)).normalize();
     this.current = { strength, direction: [direction.x, direction.y, direction.z] };
     if (now >= this.nextPulse) {
-      this.nextPulse = now + 1.25 - strength;
+      this.nextPulse = now + 1.5 - strength;
+      // Strength already includes range. Place the audible bearing at the ear's
+      // reference distance to avoid a second inverse-distance falloff in Web Audio.
+      const bearing = this.local.fromArray(selected.position);
+      const [x, y, z] = this.eye;
+      bearing.set(bearing.x - x, bearing.y - y, bearing.z - z).clampLength(0, 1);
       this.sound?.stop(0.02);
       this.sound = s.audio.play(pulse, {
-        position: selected.position,
+        position: [x + bearing.x, y + bearing.y, z + bearing.z],
         volume: Math.sqrt(strength),
       });
     }

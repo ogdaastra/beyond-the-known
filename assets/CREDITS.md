@@ -19,6 +19,14 @@ and [the pipeline](../tools/asset-pipeline/README.md) records tool versions.
 The [coastal import](../tools/asset-pipeline/coast.py) adapts the 1k diffuse scans and
 HDR panorama under the [Poly Haven dedication](https://polyhaven.com/license).
 
+## Basin audio
+
+| Asset                  | Source                                                            | Author   | Licence |
+| ---------------------- | ----------------------------------------------------------------- | -------- | ------- |
+| `audio/basin-air.ogg`  | https://opengameart.org/content/wind                              | IgnasD   | CC0     |
+| `audio/basin-surf.ogg` | https://opengameart.org/content/beach-ocean-waves                 | jasinski | CC0     |
+| `audio/basin-deep.ogg` | https://opengameart.org/content/underwater-or-space-engine-rumble | gmason   | CC0     |
+
 ## Recording a new asset
 
 Use one row per file, with its exact path relative to this folder in backticks.
@@ -31,3 +39,9 @@ The kit row covers only outputs listed in the generator. CI rebuilds each in mem
 and compares bytes. Other wildcards are invalid. The credit check runs with
 `npm run check` or separately with `npm test -- tools/asset-pipeline/credits.test.ts`.
 Use `npm run validate:assets` for formats, naming and size limits.
+
+## Equipment
+
+| Asset                  | Source                        | Author | Licence   |
+| ---------------------- | ----------------------------- | ------ | --------- |
+| `models/field-kit.glb` | tools/asset-pipeline/field.ts | A4     | Self-made |

@@ -10,8 +10,8 @@ clearance while the eye and speed still change.
 
 In the proving grounds, enter the pool from the steps near x=200, z=12. At waist
 depth the controller floats, with a resting eye height 22 cm above water. Steer with
-movement keys. Hold swim_down (Control or C) to dive and swim_up (Space) for a faster
-ascent. Release to float up. Swim back onto the steps to walk out. The controller
+movement keys. Hold swim_down (Control or C) to dive and swim_up (Space) to rise.
+Release underwater to hold depth, even after a save restore. Swim back onto the steps to walk out. The controller
 samples water at the feet for motion and the interpolated eye for medium events.
 
 Input (`InputService`), first-person controller, equipment (scanner, receiver).
@@ -56,10 +56,19 @@ If neither the destination nor the original ground loads, simulation stays suspe
 until a successful retry or save load. The test world needs no callback.
 
 Diving uses simulated eye depth. A full breath lasts 36 seconds near the surface,
-down to 18 seconds in deep water. A low reserve warns before automatic ascent.
+down to about 21 seconds in deep water. A low reserve warns before automatic ascent.
 Steer around overhead obstacles even during ascent. Surface air refills the reserve
 in four seconds. After exhaustion, descend again once half full. Reloading or
 debug relocation starts a fresh breath. This temporary state is outside player v1.
 
 Subscribe to `player:dive-changed` for phase changes and metre or tenth-reserve
 bands. Keep fog transitions on `player:medium-changed` at the interpolated eye.
+
+FirstPersonKit follows the interpolated camera in the playable basin only. Hold Q to
+raise the scanner or F for the receiver. E reaches with the free hand. Look down for
+the suit and boots. Gait follows actual travel and reduced motion suppresses sway.
+The temporary meshes in field-kit.ts use a shared material with one draw per rigid
+part. The composition root injects A4's model factory when present. Replace the
+optional glob with its static import once both branches merge. Keep one pose owner.
+The camera-relative hands use
+the effects layer pending A1's view-model pass. The body stays aligned with gravity.

@@ -53,6 +53,7 @@ export async function model(input: unknown) {
 export async function encodeMesh(
   name: string,
   batches: { geometry: BufferGeometry; tint: string; node?: string }[],
+  origin: 'base' | 'joint' = 'base',
 ) {
   const bounds = new Box3();
   // Only complete, named model libraries opt in. Profile extrusions keep
@@ -116,8 +117,11 @@ export async function encodeMesh(
   }
   const min = bounds.min.toArray(),
     max = bounds.max.toArray();
-  if (Math.abs(bounds.min.y) > 1e-5 || ![...min, ...max].every(Number.isFinite))
-    throw new Error('Expected finite geometry with base at Y=0');
+  if (
+    (origin === 'base' && Math.abs(bounds.min.y) > 1e-5) ||
+    ![...min, ...max].every(Number.isFinite)
+  )
+    throw new Error('Expected finite geometry with base at Y=0 or a joint pivot');
   await MeshoptEncoder.ready;
   const raw = Buffer.concat(streams);
   const encoded = Buffer.from(MeshoptEncoder.encodeGltfBuffer(raw, count, stride, 'ATTRIBUTES'));
