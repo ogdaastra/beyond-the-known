@@ -81,6 +81,10 @@ export class FirstPersonController implements GameSystem {
 
   constructor(private readonly options: ControllerOptions = {}) {}
 
+  get movementMode(): MovementMode {
+    return this.mode;
+  }
+
   init(services: PlayerServices): void {
     if (this.body) throw new Error('Player already active');
     const position = services.world.spawnPoint();

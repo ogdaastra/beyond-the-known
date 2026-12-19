@@ -36,6 +36,8 @@ import { DiscoveryEngine } from './discovery';
 import { BasinMechanism } from './gameplay/mechanism';
 import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
+import { FirstPersonKit } from './player/first-person-kit';
+import type { makeFieldKit } from './player/field-kit';
 import { BrowserInput, FirstPersonController } from './player';
 import { InteractionSystem, ScannerSystem } from './gameplay';
 import { Receiver } from './gameplay/receiver';
@@ -335,7 +337,23 @@ async function boot(): Promise<void> {
       update: () => (status.frames = clock.frame),
     },
   ];
-  if (streamed && !orbitOnly) systems.push(new Receiver());
+  if (streamed && !orbitOnly) {
+    // Optional until A4's field kit lands. Keep a single pose owner in either build.
+    type Kit = ReturnType<typeof makeFieldKit>;
+    const models = import.meta.glob<(assets: typeof render.assets) => Kit>(
+      './rendering/materials/field-kit.ts',
+      { eager: true, import: 'makeFieldKit' },
+    );
+    const createKit = models['./rendering/materials/field-kit.ts'];
+    systems.push(
+      new Receiver(),
+      new FirstPersonKit(
+        () => player.movementMode,
+        () => settings.values.reducedMotion,
+        createKit ? () => createKit(render.assets) : undefined,
+      ),
+    );
+  }
   if (set === 'mock' && !orbitOnly) {
     const scanner = new ScannerSystem();
     const unregisterScan = scanner.register(target, discoveryId('mock_symbol_a'));
