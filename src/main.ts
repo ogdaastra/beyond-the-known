@@ -158,7 +158,7 @@ async function boot(): Promise<void> {
   });
   persistence.register(discovery.saveProvider());
 
-  const audio = new WebAudio();
+  const audio = new WebAudio(() => settings.values.captions);
   const services: GameServices = {
     bus,
     clock,
