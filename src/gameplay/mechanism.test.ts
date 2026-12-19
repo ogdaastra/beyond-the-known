@@ -77,3 +77,14 @@ it('checkpoints an action once and never writes back on restore', () => {
   provider.restore(provider.capture());
   expect(checkpoint).toHaveBeenCalledOnce();
 });
+
+it('emits one local response per accepted action and none on load', () => {
+  const { bus, provider, use } = setup();
+  const cue = vi.fn<(event: { position: readonly number[] | null }) => void>();
+  bus.on('audio:cue', cue);
+  use(1);
+  provider.restore(provider.capture());
+  use(7);
+  expect(cue).toHaveBeenCalledOnce();
+  expect(cue.mock.calls[0]?.[0].position).toHaveLength(3);
+});
