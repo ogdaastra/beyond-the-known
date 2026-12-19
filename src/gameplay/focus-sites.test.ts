@@ -9,7 +9,6 @@ import {
 } from '../contracts';
 import { TypedEventBus } from '../core';
 import { FocusSites } from './focus-sites';
-import data from '../../content/discoveries/arrival_basin.json';
 
 function fixture() {
   const bus = new TypedEventBus();
@@ -27,7 +26,19 @@ function fixture() {
   bus.on('save:requested', save);
   bus.on('audio:cue', cue);
   bus.on('ui:notification', notice);
-  const discoveries = data.map((d) => discoveryDefinitionSchema.parse(d));
+  const discoveries = ['listen', 'scan', 'proximity', 'read', 'interact'].map((trigger) =>
+    discoveryDefinitionSchema.parse({
+      schemaVersion: 1,
+      type: 'location',
+      region: 'arrival_basin',
+      id: trigger === 'interact' ? 'basin_sealed_aperture' : 'test_' + trigger,
+      title: 'Test',
+      observation: 'Test',
+      trigger,
+      location: { position: [0, 0, 0], radius: 3 },
+      spoilerTier: 0,
+    }),
+  );
   const unregister = vi.fn();
   const focus = vi.fn(() => unregister),
     scan = vi.fn(() => unregister);
