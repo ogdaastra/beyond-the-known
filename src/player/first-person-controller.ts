@@ -23,6 +23,8 @@ export interface ControllerOptions {
   readonly toggleCrouch?: boolean;
 }
 
+const STANDING_HEIGHT = 1.8;
+const CROUCH_HEIGHT = 1.2;
 const STANDING_EYE = 1.62;
 const CROUCH_EYE = 1.05;
 const GRAVITY = 18;
@@ -40,6 +42,7 @@ export class FirstPersonController implements GameSystem {
   private pitch = 0;
   private verticalSpeed = 0;
   private jumpBuffer = 0;
+  private wantsCrouch = false;
   private crouch = false;
   private sprint = false;
   private eye = STANDING_EYE;
@@ -55,13 +58,13 @@ export class FirstPersonController implements GameSystem {
     this.body = services.physics.createCharacter({
       position: services.world.spawnPoint(),
       radius: 0.32,
-      height: 1.8,
+      height: STANDING_HEIGHT,
       stepHeight: 0.35,
       maxSlope: Math.PI / 4,
     });
     this.mode = 'walking';
     this.yaw = this.pitch = this.verticalSpeed = this.jumpBuffer = 0;
-    this.crouch = this.sprint = false;
+    this.wantsCrouch = this.crouch = this.sprint = false;
     this.eye = this.previousEye = STANDING_EYE;
     this.sampledFrame = -1;
     const [x, y, z] = this.body.position;
@@ -86,8 +89,8 @@ export class FirstPersonController implements GameSystem {
     const pitch = this.pitch + dy * sensitivity * (this.options.invertY ? 1 : -1);
     this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, pitch));
     if (input.wasPressed('jump')) this.jumpBuffer = 0.1;
-    this.crouch = this.options.toggleCrouch
-      ? this.crouch !== input.wasPressed('crouch')
+    this.wantsCrouch = this.options.toggleCrouch
+      ? this.wantsCrouch !== input.wasPressed('crouch')
       : input.isDown('crouch');
     this.sprint = this.options.toggleSprint
       ? this.sprint !== input.wasPressed('sprint')
@@ -99,6 +102,11 @@ export class FirstPersonController implements GameSystem {
     const services = this.services;
     if (!body || !services || services.clock.paused) return;
     this.sample(services);
+    // Keep intent separate so a blocked stand retries without another tap.
+    if (this.crouch !== this.wantsCrouch) {
+      const height = this.wantsCrouch ? CROUCH_HEIGHT : STANDING_HEIGHT;
+      if (body.trySetHeight?.(height) ?? true) this.crouch = this.wantsCrouch;
+    }
     const { input } = services;
     const forward = Number(input.isDown('move_forward')) - Number(input.isDown('move_back'));
     const right = Number(input.isDown('move_right')) - Number(input.isDown('move_left'));
