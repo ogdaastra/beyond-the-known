@@ -1,6 +1,9 @@
+> ⚠️ **SPOILERS.** This file names discoveries and describes mechanisms. Creative director:
+> stop reading here unless you want parts of the Arrival Basin spoiled.
+
 # Arrival Basin discovery placement and sightline brief
 
-**Spoiler-free.** Safe for all agents and the creative director. Specifies where Arrival Basin's 13
+For agents only (coordinator relabel: discovery IDs, props and mechanism details are spoilers). Specifies where Arrival Basin's 13
 first-chain discovery targets, signal sources, physical mechanism and wildlife grazing zone sit on
 the D-020 world grid, and which sightlines must stay clear across Agent 2's terrain pass
 (`T-M2-A2-01`, `T-M2-A2-02`, `T-M2-A2-04`) and Agent 5's gameplay hooks (`T-M2-A5-03`,
