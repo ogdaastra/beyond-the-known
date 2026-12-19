@@ -239,7 +239,8 @@ export class FirstPersonController implements GameSystem {
   private breathe(services: PlayerServices, depth: number, dt: number): void {
     if (depth === 0 && this.breath === 1 && this.lastPhase === 'ready') return;
     if (depth > 0) {
-      const cost = 1 + Math.min(1, depth / 10);
+      // Reserve enough air for a measured round trip and a short observation.
+      const cost = 1 + Math.min(0.75, depth / 8);
       this.breath = Math.max(0, this.breath - (dt * cost) / 36);
       if (this.breath === 0) this.forcedRise = true;
     } else {

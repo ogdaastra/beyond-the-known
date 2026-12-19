@@ -4,7 +4,7 @@ import { FIXED_TIMESTEP_SECONDS as dt, type InputAction, type Vec3 } from '../co
 import { TypedEventBus } from '../core';
 import { FirstPersonController } from './first-person-controller';
 
-function pool(x = 210, y = 0, current: Vec3 | null = null) {
+function pool(x = 210, y = 0, current: Vec3 | null = null, bed = -10) {
   const feet: [number, number, number] = [x, y, 0];
   const held = new Set<InputAction>();
   const pressed = new Set<InputAction>();
@@ -12,7 +12,7 @@ function pool(x = 210, y = 0, current: Vec3 | null = null) {
   const clock = { frame: 0, paused: false };
   const bus = new TypedEventBus();
   const emit = vi.spyOn(bus, 'emit');
-  const heightAt = (x: number) => (x >= 200 ? -10 : 0);
+  const heightAt = (x: number) => (x >= 200 ? bed : 0);
   const move = vi.fn(([dx, dy, dz]: Vec3) => {
     const old = feet[1];
     feet[0] += dx;
@@ -228,4 +228,26 @@ it('charges more at depth and clears the reserve warning on restore', () => {
   expect(reserve).toBeLessThan(0.25);
   player.saveProvider().restore(saved);
   expect(reserve).toBe(1);
+});
+
+it.each([
+  [10, 0, 0.35, 0.45],
+  [20, 60, 0.7, 0.85],
+] as const)('keeps enough reserve for a controlled %i m return', (depth, dwell, min, max) => {
+  const { camera, bus, held, advance } = pool(210, -1.4, null, -depth - 1.62);
+  let used = 0;
+  bus.on('player:dive-changed', ({ phase, breath }) => {
+    expect(phase).not.toBe('ascending');
+    if (phase === 'recovering') used = Math.max(used, 1 - breath);
+  });
+  held.add('swim_down');
+  for (let i = 0; i < 900 && camera.position.y > -depth + 0.001; i++) advance(1);
+  expect(camera.position.y).toBeCloseTo(-depth, 2);
+  advance(dwell);
+  held.clear();
+  held.add('swim_up');
+  advance(600);
+  expect(camera.position.y).toBeGreaterThan(0);
+  expect(used).toBeGreaterThanOrEqual(min);
+  expect(used).toBeLessThanOrEqual(max);
 });
