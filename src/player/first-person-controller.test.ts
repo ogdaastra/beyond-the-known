@@ -43,7 +43,12 @@ function setup(options?: ControllerOptions, resize?: NonNullable<CharacterBody['
   controller.init({
     clock,
     render: { camera },
-    world: { spawnPoint: () => feet, setFocus, heightAt },
+    world: {
+      spawnPoint: () => feet,
+      setFocus,
+      heightAt,
+      sampleWater: () => ({ submerged: false, depth: 0, surfaceY: null, current: null }),
+    },
     bus: { emit },
     physics: { createCharacter: () => body },
     input: { isDown: (a) => held.has(a), wasPressed: (a) => pressed.has(a), lookDelta: () => look },
@@ -299,4 +304,38 @@ it('rejects invalid poses and unloaded terrain before touching the character', (
     provider.restore(spawn);
   }).toThrow(/not loaded/);
   expect(body.teleport).not.toHaveBeenCalled();
+});
+
+it('holds motion and focus while ground loads, then resumes from restored feet', () => {
+  const { controller, frame, held, body, setFocus, feet } = setup();
+  const provider = controller.saveProvider();
+  controller.setRelocating(true);
+  held.add('move_forward');
+  setFocus.mockClear();
+  frame(3);
+  expect(body.move).not.toHaveBeenCalled();
+  expect(setFocus).not.toHaveBeenCalled();
+  provider.restore({
+    ...provider.capture(),
+    position: [210, -2, 0],
+    mode: 'diving',
+    crouched: true,
+  });
+  expect(setFocus).toHaveBeenCalledExactlyOnceWith([210, -2, 0]);
+  controller.setRelocating(false);
+  frame();
+  expect(feet[2]).toBeLessThan(0);
+});
+
+it('keeps the previous pose if a restored stand is blocked at the destination', () => {
+  const { controller, held, frame } = setup({}, (height) => height <= 1.2);
+  const provider = controller.saveProvider();
+  const stand = provider.capture();
+  held.add('crouch');
+  frame();
+  const before = provider.capture();
+  expect(() => {
+    provider.restore({ ...stand, position: [5, 0, 10] });
+  }).toThrow(/Cannot stand/);
+  expect(provider.capture()).toEqual(before);
 });

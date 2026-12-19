@@ -11,7 +11,7 @@ import { PITCH_LIMIT, playerMigrations, playerSaveV1, type PlayerSaveV1 } from '
 interface PlayerServices {
   clock: Pick<GameServices['clock'], 'frame' | 'paused'>;
   input: Pick<GameServices['input'], 'lookDelta' | 'isDown' | 'wasPressed'>;
-  world: Pick<GameServices['world'], 'spawnPoint' | 'setFocus' | 'heightAt'>;
+  world: Pick<GameServices['world'], 'spawnPoint' | 'setFocus' | 'heightAt' | 'sampleWater'>;
   physics: Pick<GameServices['physics'], 'createCharacter'>;
   render: Pick<GameServices['render'], 'camera'>;
   bus: Pick<GameServices['bus'], 'emit'>;
@@ -43,6 +43,7 @@ export class FirstPersonController implements GameSystem {
   private pitch = 0;
   private verticalSpeed = 0;
   private jumpBuffer = 0;
+  private relocating = false;
   private wantsCrouch = false;
   private crouch = false;
   private sprint = false;
@@ -101,10 +102,16 @@ export class FirstPersonController implements GameSystem {
       : input.isDown('sprint');
   }
 
+  /** Keep the old focus from competing with terrain preparation during a load. */
+  setRelocating(active: boolean): void {
+    this.relocating = active;
+    this.jumpBuffer = 0;
+  }
+
   fixedUpdate(dt: number): void {
     const body = this.body;
     const services = this.services;
-    if (!body || !services || services.clock.paused) return;
+    if (this.relocating || !body || !services || services.clock.paused) return;
     this.sample(services);
     // Keep intent separate so a blocked stand retries without another tap.
     if (this.crouch !== this.wantsCrouch) {
@@ -156,7 +163,7 @@ export class FirstPersonController implements GameSystem {
   }
 
   update(_dt: number, alpha: number): void {
-    if (!this.body || !this.services) return;
+    if (this.relocating || !this.body || !this.services) return;
     this.sample(this.services);
     this.placeCamera(this.services, this.body, alpha);
   }
@@ -202,9 +209,12 @@ export class FirstPersonController implements GameSystem {
     // Shrink before entering cover. Test expansion at the destination, never at the old feet.
     if (saved.crouched && body.trySetHeight?.(CROUCH_HEIGHT) === false)
       throw new Error('Cannot restore crouched height');
+    const origin = [...body.position] as const;
     body.teleport(saved.position);
-    if (!saved.crouched && this.crouch && body.trySetHeight?.(STANDING_HEIGHT) === false)
+    if (!saved.crouched && this.crouch && body.trySetHeight?.(STANDING_HEIGHT) === false) {
+      body.teleport(origin);
       throw new Error('Cannot stand at saved position');
+    }
 
     this.previous[0] = x;
     this.previous[1] = y;
@@ -221,6 +231,7 @@ export class FirstPersonController implements GameSystem {
   }
 
   dispose(): void {
+    this.relocating = false;
     this.body?.dispose();
     this.body = null;
     this.services = null;

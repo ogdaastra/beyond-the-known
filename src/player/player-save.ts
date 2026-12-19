@@ -25,7 +25,9 @@ export const playerSaveV1 = z
     // Mode alone cannot distinguish a crouched jump from a standing one.
     crouched: z.boolean(),
   })
-  .refine(({ mode, crouched }) => mode === 'airborne' || (mode === 'crouching') === crouched);
+  .refine(({ mode, crouched }) =>
+    mode === 'crouching' ? crouched : !crouched || (mode !== 'walking' && mode !== 'running'),
+  );
 
 export type PlayerSaveV1 = z.infer<typeof playerSaveV1>;
 
