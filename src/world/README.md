@@ -32,6 +32,15 @@ until replacement or departure. See the [M1 grid](../../docs/design/world/WORLD_
 [Terrain worker](terrain/README.md) documents transferable height tiles, the
 two-tile test source and wiring `TerrainMesher.prepare` into the stream.
 
+## Tile asset lifetime (D-026)
+
+A loaded event replaces the previous detail even without an unload. Bind before
+creating the world. The consumer that acquires the lease removes its clones before
+release. Invalidate pending attachments on replacement, departure and shutdown.
+Release late results immediately, even if the same key has since returned. The
+stream owns terrain and emits departures. It must never release another consumer's
+lease. See `tests/e2e/tile-eviction.spec.ts` for two complete residency cycles.
+
 ## Authored boot (A6)
 
 Use main content after the layout and its start region land. Retain the mock path and
