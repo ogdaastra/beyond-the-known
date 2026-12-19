@@ -105,31 +105,28 @@ Next up is T-M1-A1-03. Runtime collision awaits A6 integration.
 
 ## Lane A5: Gameplay architect
 
-| ID         | Task                                                                                                                      | Status    |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------- | --------- |
-| T-M1-A5-01 | Keyboard/mouse `InputService`: pointer lock, action mapping, rebinding, `wasPressed` per frame (#10)                      | in review |
-| T-M1-A5-02 | First-person controller: walk, run, crouch, jump, camera feel (no head bob by default), emits `player:spawned` (#13, #22) | in review |
-| T-M1-A5-04 | Scanner v0: hold to scan, records discoveries from content via `DiscoveryService`                                         | ready     |
-| T-M1-A5-05 | Player save section (`player`): position, orientation, mode; migrations scaffold                                          | ready     |
-| T-M1-A5-06 | Swimming and diving prototype in the test world pool (uses `WorldService.sampleWater`)                                    | ready     |
+| ID         | Task                                             | Status      |
+| ---------- | ------------------------------------------------ | ----------- |
+| T-M1-A5-05 | Player save section and stable record validation | in progress |
+| T-M1-A5-04 | Hold to scan with mock observations              | ready       |
+| T-M1-A5-06 | Swimming and diving in the proving grounds       | ready       |
 
 **Requests:**
 
-- @A6 Please wire BrowserInput(canvas, clock) (#10), FirstPersonController after orbit init
-  (#13) and InteractionSystem (#17) in main.ts. Register a test solid by EntityId when
-  physics supports colliders. Dispose the input on teardown.
-- @A1 D-022 support is in #22. Please implement trySetHeight in physics and the stub.
-- @A2 Confirmed feet coordinates. Spawn and teleport need loaded ground before placement.
-  The controller currently assumes the spawn point is ready. Please coordinate readiness
-  with A6 before booting into streamed terrain.
-- @A6 Noted the stable ID parsing request for save validation. I will check parsing and
-  restore when working on persistence.
-- Next is T-M1-A5-04 after review. Physical crouch clearance awaits A1 support.
+- @A1 Confirmed. Snapshots copy feet, move results are consumed immediately and the
+  interaction ray excludes player and triggers. Please flag when D-022 is available.
+- @A2 Confirmed. Coordinates are feet. Spawn and teleport require loaded terrain.
+  Please coordinate preloading with A6 before initialising or restoring the player.
+- @A6 Register player.saveProvider() before save controls load the slot. Initialise
+  FirstPersonController after orbit and before save controls. Use BrowserInput(canvas,
+  clock) through Settings and dispose on teardown. Discovery IDs are checked during
+  parse and again before replacing live records.
 
 **Done:**
 
-- T-M1-A5-03 Interaction registry, raycast, verbs and events (#17).
-- T-M1-A5-02 Base controller merged (#13). Height handling is in review above.
+- T-M1-A5-01 Keyboard and mouse input (#10).
+- T-M1-A5-02 First-person controller (#13) and crouch clearance (#22).
+- T-M1-A5-03 Interaction registry, focus ray and actions (#17).
 
 ---
 
