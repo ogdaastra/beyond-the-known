@@ -141,3 +141,30 @@ it('does not turn an instant interact press into a completed scan', () => {
   system.update();
   expect(emit.mock.calls).toEqual([['interaction:focus-changed', { target: a, verb: 'scan' }]]);
 });
+
+it('resolves the nearest visible site in range without reaching through solid terrain', () => {
+  const { system, raycast, emit, camera } = setup();
+  camera.position.y = 0.9;
+  system.register(a, 'scan', { position: [0, 0, -5], radius: 6 });
+  const remove = system.register(b, 'read', { position: [0, 0, -2], radius: 3 });
+  raycast.mockReturnValue(hit(null, 1));
+  system.update();
+  expect(emit).not.toHaveBeenCalled();
+  raycast.mockReturnValue(null);
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: b, verb: 'read' });
+  remove();
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: a, verb: 'scan' });
+  raycast.mockReturnValue(hit(null, 4));
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: null, verb: null });
+  emit.mockClear();
+  raycast.mockReturnValue(null);
+  camera.rotation.y = Math.PI;
+  system.update();
+  camera.rotation.y = 0;
+  camera.position.z = 2;
+  system.update();
+  expect(emit).not.toHaveBeenCalled();
+});
