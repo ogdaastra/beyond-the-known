@@ -50,14 +50,14 @@ Current milestone: **M1: Technical foundations** (see [ROADMAP.md](ROADMAP.md)).
 
 ## Lane A3: Universe architect
 
-| ID         | Task                                                                                                             | Status |
-| ---------- | ---------------------------------------------------------------------------------------------------------------- | ------ |
-| T-M1-A3-01 | Spoiler-free direction pitch for the creative director (update DIRECTION.md "What the creative director sees")   | ready  |
-| T-M1-A3-02 | Universe bible v1 (central truth, planet, builders, the thing beneath, reality, regions, revelations)            | ready  |
-| T-M1-A3-03 | Timeline v1                                                                                                      | ready  |
-| T-M1-A3-04 | Mystery graph: first chain outline (15–25 discoveries, three locations, first revelation)                        | ready  |
-| T-M1-A3-05 | Spoiler-free lore requests for other agents: region working names and moods for A2/A4, mechanism concepts for A5 | ready  |
-| T-M1-A3-06 | Mystery editor design note (what `tools/mystery-editor/` should show; built in M3)                               | ready  |
+| ID         | Task                                                                                                             | Status    |
+| ---------- | ---------------------------------------------------------------------------------------------------------------- | --------- |
+| T-M1-A3-01 | Spoiler-free direction pitch for the creative director (update DIRECTION.md "What the creative director sees")   | in review |
+| T-M1-A3-02 | Universe bible v1 (central truth, planet, builders, the thing beneath, reality, regions, revelations)            | ready     |
+| T-M1-A3-03 | Timeline v1                                                                                                      | ready     |
+| T-M1-A3-04 | Mystery graph: first chain outline (15–25 discoveries, three locations, first revelation)                        | ready     |
+| T-M1-A3-05 | Spoiler-free lore requests for other agents: region working names and moods for A2/A4, mechanism concepts for A5 | ready     |
+| T-M1-A3-06 | Mystery editor design note (what `tools/mystery-editor/` should show; built in M3)                               | ready     |
 
 **Requests:**
 
