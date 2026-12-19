@@ -20,6 +20,9 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 | T-M2-A1-02 | #59 Water surface and underwater rendering v0, driven by the camera medium (A4 request on #27)        | in review |
 | T-M2-A1-03 | Atmosphere v1: weather hooks (fog density, wind, light particles) on the sky                          | ready     |
 | T-M2-A1-04 | Perf runs on the basin with streamed terrain; per-system CPU budget table                             | ready     |
+| T-M2-A1-05 | Implement the D-026 `RenderService.assets` facade (lazy, leased, tested per the proposal)             | ready     |
+| T-M2-A1-06 | Bind D-027 `world.waterSurfaces` at render initialisation; switch to the shared type                  | ready     |
+| T-M2-A1-07 | Record the first hardware report (docs/project/PLAYTESTS.md) in PERFORMANCE.md                        | ready     |
 
 **Requests:**
 
@@ -43,9 +46,10 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A2: World architect
 
-| ID         | Task                                                                        | Status        |
-| ---------- | --------------------------------------------------------------------------- | ------------- |
-| T-M2-A2-01 | Authored water bodies in the Arrival Basin for swimming and water rendering | in review #53 |
+| ID         | Task                                                                                   | Status        |
+| ---------- | -------------------------------------------------------------------------------------- | ------------- |
+| T-M2-A2-01 | Authored water bodies in the Arrival Basin for swimming and water rendering            | in review #53 |
+| T-M2-A2-05 | Expose validated water footprints as D-027 `waterSurfaces`; test against point samples | ready         |
 
 **Requests:**
 
@@ -106,11 +110,12 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                    | Status    |
-| ---------- | ----------------------------------------------------------------------- | --------- |
-| T-M2-A4-03 | Vegetation v0: a few placeholder plant forms, instanced, two LODs (#67) | in review |
-| T-M2-A4-04 | Placeholder creature model for A5 wildlife behaviour                    | ready     |
-| T-M2-A4-05 | Basin landmark kit v0, silhouette first                                 | ready     |
+| ID         | Task                                                                                                     | Status    |
+| ---------- | -------------------------------------------------------------------------------------------------------- | --------- |
+| T-M2-A4-03 | Vegetation v0: a few placeholder plant forms, instanced, two LODs (#67)                                  | in review |
+| T-M2-A4-04 | Placeholder creature model for A5 wildlife behaviour                                                     | ready     |
+| T-M2-A4-05 | Basin landmark kit v0, silhouette first                                                                  | ready     |
+| T-M2-A4-06 | Move the review scene to D-026 leases once T-M2-A1-05 lands; retire `tools/asset-pipeline/lookdev.patch` | ready     |
 
 **Requests:**
 
