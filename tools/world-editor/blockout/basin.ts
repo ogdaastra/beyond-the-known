@@ -50,7 +50,17 @@ function relief(x: number, z: number, base: number) {
     16 * crest(94, 6, 6, 13, 0.3);
   const ridge = 17 * crest(-104, -68, 12, 22, -0.65) + 23 * crest(-100, -36, 10, 18, 0.6);
   const lip = Math.max(0, Math.min(1, (-z - 120) / 4));
-  return base + east * (ledge - base) * 0.82 + fins + ridge + lip * (1 - lip) * 9;
+  // A shallow saddle below the pad opens the downhill view without moving the feet markers.
+  const saddle = 1.15 * crest(9, 63, 27, 13, -0.35);
+  // Two lower passes in the outer wall. Smooth their shoulders into the existing rim.
+  const pass = (distance: number, width: number) => {
+    const t = Math.min(1, Math.max(0, (Math.abs(distance) - width) / 16));
+    return 1 - t * t * (3 - 2 * t);
+  };
+  const westGap = pass(z - 64, 10) * Math.min(1, Math.max(0, (-x - 72) / 30));
+  const eastGap = pass(z - 64 + (x - 64) * 0.41, 7) * Math.min(1, Math.max(0, (x - 76) / 34));
+  const rock = base + east * (ledge - base) * 0.82 + fins + ridge - saddle + lip * (1 - lip) * 9;
+  return rock - westGap * Math.max(0, rock - 12) - eastGap * Math.max(0, rock - 18);
 }
 
 function height(x: number, z: number) {
