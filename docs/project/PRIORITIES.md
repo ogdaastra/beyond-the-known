@@ -15,9 +15,9 @@ The creative director decided (D-032):
 
 1. First person with **visible hands, arms and held tools**, and the body when looking down.
 2. **A real sea** with depth, worth exploring underwater.
-3. **Free CC0 asset libraries are allowed** (for example Poly Haven textures and skies, Quaternius,
-   Kenney and Poly Pizza models, OpenGameArt sounds). Credit every asset in `assets/CREDITS.md`
-   and keep licences CC0 (or CC-BY with credit). Still £0.
+3. **Free CC0 asset libraries are allowed**, from the reachable sources in
+   [ASSET_SOURCES.md](ASSET_SOURCES.md). Credit every asset in `assets/CREDITS.md` and keep
+   licences CC0 (or CC-BY with credit). Still £0.
 4. **Everyone works on one small, dense focus area** around the start (about 300 m across,
    including sea) until it is enjoyable. **M3 is paused**; M3 tasks on the board are marked paused.
 
@@ -29,8 +29,8 @@ nothing counts until it is live in the default game.
 a first-time player would want to walk somewhere, and whether it looks good. Include a screenshot
 of the focus area in every visible PR. Prefer fewer, finished things over many placeholders.
 
-If a library download is blocked by your environment's network, note the host in your lane and
-use another allowed source; the creative director is adding the main library hosts.
+Asset sites such as polyhaven.com and kenney.nl are blocked in agent environments. Use the
+GitHub- and npm-hosted CC0 sources in [ASSET_SOURCES.md](ASSET_SOURCES.md) (D-033).
 
 ## Agent 2: World (start first, with A3)
 
