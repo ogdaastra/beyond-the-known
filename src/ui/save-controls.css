@@ -1,0 +1,36 @@
+.save-controls {
+  font:
+    1em/1.5 system-ui,
+    sans-serif;
+  color: #edf5f9;
+  background: #0d1a25;
+  border: 1px solid #557385;
+  border-radius: 0.5em;
+  padding: 0.55em 0.9em;
+}
+#ui-root > .save-controls {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  max-width: min(23em, 80vw);
+}
+.save-controls summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.save-controls button {
+  font: inherit;
+  color: inherit;
+  padding: 0.4em 0.65em;
+  margin: 0 0.3em 0.3em 0;
+  cursor: pointer;
+  background: #203b4c;
+  border: 1px solid #648a9e;
+  border-radius: 0.35em;
+}
+.save-controls button:disabled {
+  opacity: 0.65;
+}
+.save-controls :focus-visible {
+  outline: 3px solid #ffd27a;
+}

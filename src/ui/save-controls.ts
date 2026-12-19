@@ -1,0 +1,159 @@
+import { SYSTEM_ORDER, type GameSystem, type SaveSlotId, type SaveReason } from '../contracts';
+import './save-controls.css';
+
+function download(json: string, slot: SaveSlotId): void {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  link.download = `beyond-the-known-${slot}.json`;
+  link.click();
+  window.setTimeout(() => {
+    URL.revokeObjectURL(link.href);
+  }, 1000);
+}
+
+/** One active slot in the M1 interface. Restore before enabling any automatic writes. */
+export function createSaveSystem(root: HTMLElement, slot: SaveSlotId): GameSystem {
+  const panel = document.createElement('details');
+  panel.className = 'save-controls';
+  const heading = document.createElement('summary');
+  heading.textContent = 'Saves';
+  const message = document.createElement('p');
+  message.setAttribute('role', 'status');
+  const save = document.createElement('button');
+  save.textContent = 'Save now';
+  const exportFile = document.createElement('button');
+  exportFile.textContent = 'Export save';
+  const importFile = document.createElement('button');
+  importFile.textContent = 'Import save';
+  const picker = document.createElement('input');
+  picker.type = 'file';
+  picker.accept = '.json,application/json';
+  picker.hidden = true;
+  picker.setAttribute('aria-label', 'Save file');
+  panel.append(heading, message, save, exportFile, importFile, picker);
+  const stop = new AbortController();
+  let dispose = () => {};
+
+  return {
+    id: 'saves',
+    order: SYSTEM_ORDER.ui,
+    async init({ bus, clock, persistence }) {
+      root.append(panel);
+      let enabled = false;
+      let importing = false;
+      const warn = (text: string) => {
+        message.textContent = text;
+        heading.textContent = 'Saves · Attention';
+        bus.emit('ui:notification', { kind: 'system', text });
+      };
+      const report = (text: string) => {
+        heading.textContent = 'Saves';
+        message.textContent = text;
+      };
+      try {
+        report(
+          (await persistence.load(slot))
+            ? 'Local save restored.'
+            : 'Autosaves every two minutes on this device.',
+        );
+        enabled = true;
+      } catch {
+        save.disabled = true;
+        warn('Cannot restore. Autosave is off. Try exporting before importing a replacement.');
+      }
+
+      const request = (reason: SaveReason) => {
+        if (!enabled || importing) return;
+        void persistence.save(slot, reason).then(
+          () => {
+            report('Saved on this device.');
+          },
+          () => {
+            warn('Save failed. Check storage and other open game tabs.');
+          },
+        );
+      };
+      const off = bus.on('save:requested', ({ reason }) => {
+        request(reason);
+      });
+      const timer = window.setInterval(() => {
+        if (!clock.paused) request('auto');
+      }, 120_000);
+      document.addEventListener(
+        'visibilitychange',
+        () => {
+          if (document.hidden) request('auto');
+        },
+        { signal: stop.signal },
+      );
+      dispose = () => {
+        off();
+        window.clearInterval(timer);
+        stop.abort();
+      };
+
+      save.onclick = () => {
+        request('manual');
+      };
+      exportFile.onclick = () => {
+        void persistence
+          .exportSlot(slot)
+          .then((json) => {
+            download(json, slot);
+          })
+          .catch(() => {
+            warn('No readable save. Save before exporting.');
+          });
+      };
+      importFile.onclick = () => {
+        picker.click();
+      };
+      picker.onchange = async () => {
+        const file = picker.files?.[0];
+        picker.value = '';
+        if (
+          !file ||
+          !window.confirm('Replace local progress with this file? Export first to keep a backup.')
+        )
+          return;
+        importing = true;
+        save.disabled = importFile.disabled = exportFile.disabled = true;
+        try {
+          const data: unknown = JSON.parse(await file.text());
+          if (!data || typeof data !== 'object' || !('slot' in data) || data.slot !== slot)
+            throw new Error('Wrong slot');
+          // A provider can still throw during restore even after its parser succeeds.
+          const backup =
+            enabled && (await persistence.list()).some((entry) => entry.slot === slot)
+              ? await persistence.exportSlot(slot)
+              : undefined;
+          await persistence.importSave(JSON.stringify(data));
+          const wasEnabled = enabled;
+          enabled = false;
+          try {
+            if (!(await persistence.load(slot))) throw new Error('Cannot restore');
+          } catch (error) {
+            if (backup !== undefined) await persistence.importSave(backup);
+            else if (wasEnabled) await persistence.remove(slot);
+            enabled = wasEnabled;
+            throw error;
+          }
+          enabled = true;
+          report('Save imported and restored.');
+        } catch {
+          warn(
+            enabled ? 'Import failed. Local save unchanged.' : 'Cannot restore. Autosave is off.',
+          );
+        } finally {
+          importing = false;
+          save.disabled = !enabled;
+          importFile.disabled = exportFile.disabled = false;
+        }
+      };
+    },
+    dispose() {
+      dispose();
+      panel.remove();
+    },
+  };
+}

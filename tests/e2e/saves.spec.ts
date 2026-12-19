@@ -1,0 +1,82 @@
+import { expect, test, type Page } from '@playwright/test';
+import type { GameServices } from '../../src/contracts';
+
+async function start(page: Page) {
+  await page.goto('/?debug');
+  await page.waitForFunction(() =>
+    Boolean((window as Window & { __BTK__?: GameServices }).__BTK__),
+  );
+}
+
+test('event autosaves persist across reload, export and confirmed import', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const game = (window as Window & { __BTK__?: GameServices }).__BTK__;
+    game?.bus.emit('save:requested', { reason: 'checkpoint' });
+  });
+  const panel = page.locator('.save-controls');
+  await expect(panel).toContainText('Saved on this device');
+  await page.reload();
+  await panel.locator('summary').click();
+  await expect(panel).toContainText('Local save restored');
+  const downloading = page.waitForEvent('download');
+  await panel.getByText('Export save').click();
+  const file = await downloading;
+  expect(file.suggestedFilename()).toContain('slot_1.json');
+  page.on('dialog', async (dialog) => {
+    await dialog.accept();
+  });
+  const picker = panel.locator('input');
+  await picker.setInputFiles({
+    name: 'bad.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{}'),
+  });
+  await expect(panel).toContainText('Local save unchanged');
+  await picker.setInputFiles(await file.path());
+  await expect(panel).toContainText('Save imported and restored');
+});
+
+test('a stale tab cannot silently overwrite progress', async ({ page, context }) => {
+  await start(page);
+  const other = await context.newPage();
+  await start(other);
+  for (const tab of [page, other]) {
+    await tab.locator('.save-controls summary').click();
+    await tab.getByText('Save now').click();
+    await expect(tab.locator('.save-controls')).toContainText(
+      tab === page ? 'Saved on this device' : 'Save failed',
+    );
+  }
+});
+
+test('a provider restore failure preserves the previous file', async ({ page }) => {
+  await start(page);
+  const panel = page.locator('.save-controls');
+  await panel.locator('summary').click();
+  await panel.getByText('Save now').click();
+  await expect(panel).toContainText('Saved on this device');
+  const json = await page.evaluate(async () => {
+    const game = (window as Window & { __BTK__?: GameServices }).__BTK__;
+    if (!game) throw new Error('missing services');
+    const [entry] = await game.persistence.list();
+    if (!entry) throw new Error('missing save');
+    return game.persistence.exportSlot(entry.slot);
+  });
+  const bad = json.replace(
+    '"discoveries":[]',
+    '"discoveries":[{"discovery":"INVALID","playtimeSeconds":1}]',
+  );
+  expect(bad).not.toBe(json);
+  page.once('dialog', async (dialog) => {
+    await dialog.accept();
+  });
+  await panel.locator('input').setInputFiles({
+    name: 'invalid.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(bad),
+  });
+  await expect(panel).toContainText('Local save unchanged');
+  await page.reload();
+  await expect(panel).toContainText('Local save restored');
+});
