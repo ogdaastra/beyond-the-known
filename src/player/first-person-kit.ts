@@ -77,10 +77,10 @@ export class FirstPersonKit implements GameSystem {
     hands.scale.setScalar(0.46);
     left.position.set(
       (-0.32 + 0.09 * this.reach) * spread,
-      -0.318 + breath + 0.035 * stride + 0.09 * this.reach + (swimming ? 0.05 : 0),
+      -0.28 + breath + 0.035 * stride + 0.09 * this.reach + (swimming ? 0.05 : 0),
       -0.49 - 0.066 * stride - 0.1 * this.reach,
     );
-    left.rotation.set(0.46 + 0.18 * wave, -0.34, -0.88 + wave * 0.27);
+    left.rotation.set(0.46 + 0.18 * wave, -0.34, -1.38 + wave * 0.27);
     right.position.set(
       (0.296 - 0.082 * active) * spread,
       -0.305 + breath - 0.024 * stride + 0.102 * active,

@@ -3,7 +3,7 @@ import {
   Scene,
   Mesh,
   type BufferGeometry,
-  type MeshStandardMaterial,
+  type MeshLambertMaterial,
 } from 'three';
 import { expect, it, vi } from 'vitest';
 import type { InputAction, MovementMode } from '../contracts';
@@ -30,7 +30,7 @@ function mount() {
   const part = (name: string) => {
     const object = scene.getObjectByName(name);
     if (!(object instanceof Mesh)) throw new Error('Missing ' + name);
-    return object as Mesh<BufferGeometry, MeshStandardMaterial>;
+    return object as Mesh<BufferGeometry, MeshLambertMaterial>;
   };
   return { kit, held, state, camera, scene, part };
 }

@@ -4,7 +4,7 @@ import {
   CylinderGeometry,
   Group,
   Mesh,
-  MeshStandardMaterial,
+  MeshLambertMaterial,
   type BufferGeometry,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -38,7 +38,7 @@ class Panels {
   ring(tint: number, z: number, front: number, back: number, length: number, y = 0) {
     this.add(new CylinderGeometry(back, front, length, 12).rotateX(Math.PI / 2), tint, 0, y, z);
   }
-  finish(name: string, material: MeshStandardMaterial) {
+  finish(name: string, material: MeshLambertMaterial) {
     const mesh = new Mesh(mergeGeometries(this.pieces), material);
     mesh.name = name;
     for (const g of this.pieces) g.dispose();
@@ -46,11 +46,11 @@ class Panels {
   }
 }
 
-function glove(grip: boolean, material: MeshStandardMaterial) {
+function glove(grip: boolean, material: MeshLambertMaterial) {
   const p = new Panels();
-  p.ring(cloth, 0.205, 0.057, 0.082, 0.264);
+  p.ring(cloth, 0.228, 0.062, 0.082, 0.104);
   p.ring(shell, 0.145, 0.064, 0.072, 0.091);
-  p.ring(stripe, 0.156, 0.068, 0.069, 0.021);
+  p.ring(stripe, 0.156, 0.07, 0.072, 0.021);
   p.ring(seal, 0.084, 0.059, 0.065, 0.033);
   p.ring(light, 0.076, 0.062, 0.063, 0.005);
   p.ring(seal, 0.047, 0.049, 0.052, 0.048);
@@ -68,7 +68,7 @@ function glove(grip: boolean, material: MeshStandardMaterial) {
   return p.finish(grip ? 'grip' : 'open-glove', material);
 }
 
-function tool(receiver: boolean, material: MeshStandardMaterial) {
+function tool(receiver: boolean, material: MeshLambertMaterial) {
   const p = new Panels();
   p.panel(seal, 0, -0.069, -0.067, 0.052, 0.04, 0.058);
   p.panel(seal, 0, 0.041, -0.062, 0.047, 0.101, 0.051);
@@ -100,10 +100,9 @@ function tool(receiver: boolean, material: MeshStandardMaterial) {
 }
 
 export function makeFieldKit() {
-  const material = new MeshStandardMaterial({
+  const material = new MeshLambertMaterial({
     vertexColors: true,
-    roughness: 0.65,
-    metalness: 0.16,
+    emissive: 0x091120,
   });
   const root = new Group(),
     hands = new Group(),
@@ -118,12 +117,15 @@ export function makeFieldKit() {
   right.add(glove(true, material), scanner, receiver);
   hands.add(left, right);
   const vest = new Panels();
-  vest.panel(cloth, 0, -0.56, 0.047, 0.38, 0.56, 0.244);
-  vest.panel(seal, 0, -0.711, 0.025, 0.407, 0.089, 0.282);
-  vest.panel(shell, 0, -0.704, -0.13, 0.108, 0.064, 0.041);
+  vest.panel(cloth, 0, -0.57, 0.249, 0.35, 0.54, 0.22);
+  vest.panel(seal, 0, -0.39, 0.14, 0.32, 0.18, 0.05);
+  vest.panel(shell, 0, -0.39, 0.109, 0.19, 0.18, 0.024);
+  vest.panel(stripe, 0, -0.39, 0.095, 0.055, 0.17, 0.01);
+  vest.panel(seal, 0, -0.711, 0.202, 0.407, 0.089, 0.282);
+  vest.panel(shell, 0, -0.704, 0.049, 0.108, 0.064, 0.041);
   for (const side of [-1, 1]) {
-    vest.panel(stripe, side * 0.139, -0.51, -0.08, 0.044, 0.328, 0.026);
-    vest.panel(cloth, side * 0.14, -0.71, -0.107, 0.107, 0.144, 0.078);
+    vest.panel(stripe, side * 0.139, -0.51, 0.124, 0.044, 0.328, 0.026);
+    vest.panel(cloth, side * 0.14, -0.71, 0.077, 0.107, 0.144, 0.078);
   }
   body.add(vest.finish('suit', material));
   const leg = (side: number) => {
@@ -133,7 +135,7 @@ export function makeFieldKit() {
     p.panel(seal, 0, -0.74, -0.049, 0.174, 0.181, 0.304);
     p.panel(stripe, 0, -0.689, -0.137, 0.16, 0.024, 0.063);
     const mesh = p.finish('leg', material);
-    mesh.position.set(side * 0.113, -0.785, 0);
+    mesh.position.set(side * 0.113, -0.785, 0.113);
     body.add(mesh);
     return mesh;
   };
