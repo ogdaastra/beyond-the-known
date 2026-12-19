@@ -48,6 +48,7 @@ export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
     lean = 0,
     taper = 1,
     yaw = 0,
+    crownCut = 0,
   ) {
     const cos = Math.cos(yaw),
       sin = Math.sin(yaw);
@@ -59,7 +60,8 @@ export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
       const scale = top ? taper : 1;
       const a = u * w * 0.5 * scale + (top ? lean : 0),
         b = v * d * 0.5 * scale;
-      return [x + a * cos + b * sin, top ? y + h : y, z + b * cos - a * sin];
+      const cutHeight = (Math.abs(crownCut) - u * crownCut) * 0.5;
+      return [x + a * cos + b * sin, top ? y + h - cutHeight : y, z + b * cos - a * sin];
     }
     const step = level === 0 ? 1 : 2;
     color.setHex(tint);
@@ -93,26 +95,60 @@ export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
       );
     }
   }
-  function blade(x: number, z: number, h: number, yaw: number) {
-    const w = h * 0.18;
-    block(x, 0, z, w, h * 0.24, w * 0.9, joint, 0, 0.92, yaw);
+  // The horizon sits in haze. Carry the split, the slope of each cut and
+  // the deep blue faces through both levels. Thin seams drop out first.
+  function blade(x: number, z: number, h: number, width: number, sweep: number, yaw: number) {
+    const base = h * 0.32;
+    const depth = width * 0.72;
+    block(x, 0, z, width * 1.25, base, depth * 1.2, joint, 0, 0.83, yaw);
     for (const side of [-1, 1]) {
-      const shift = w * 0.24 * side;
-      const rise = h * (side < 0 ? 0.76 : 0.6);
+      const offset = width * side * 0.25;
+      const tall = side === (sweep > 0 ? -1 : 1);
+      const rise = (tall ? h : h * 0.87) - base;
       block(
-        x + shift * Math.cos(yaw),
-        h * 0.24,
-        z - shift * Math.sin(yaw),
-        w * 0.39,
+        x + offset * Math.cos(yaw),
+        base,
+        z - offset * Math.sin(yaw),
+        width * 0.49,
         rise,
-        w * 0.65,
-        stone,
-        w * 0.51,
-        0.68,
+        depth,
+        tall ? 0x295355 : 0x476b68,
+        sweep + side * width * 0.14,
+        tall ? 0.48 : 0.32,
         yaw,
+        -side * h * 0.115,
       );
     }
-    if (!level) block(x, h * 0.232, z, w * 0.95, h * 0.014, w * 0.85, metal, 0, 1, yaw);
+    // A weathered lamina climbing out of the footing on the approach face.
+    block(
+      x + depth * 0.34 * Math.sin(yaw),
+      0,
+      z + depth * 0.34 * Math.cos(yaw),
+      width * 0.53,
+      h * 0.63,
+      depth * 0.51,
+      joint,
+      sweep * 0.48,
+      0.28,
+      yaw,
+      -h * 0.19,
+    );
+    if (!level) {
+      block(x, base * 0.94, z, width * 1.12, base * 0.06, depth * 1.15, metal, 0, 1, yaw);
+      block(
+        x - width * 0.39,
+        0,
+        z + depth * 0.41,
+        width * 0.31,
+        h * 0.52,
+        depth * 0.36,
+        patina,
+        sweep * 0.28,
+        0.46,
+        yaw,
+        h * 0.12,
+      );
+    }
   }
   switch (key) {
     case 'landing':
@@ -209,11 +245,17 @@ export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
       }
       break;
     case 'fins':
-      for (const i of [-2, -1, 0, 1, 2]) blade(i * 13, i * i * 3, 58 - i * i * 7 + i * 3, 0.1 * i);
+      blade(-26, 11, 28, 10, -6, -0.3);
+      blade(-14, 3, 51, 15, -11, -0.08);
+      blade(1, 0, 58, 16, -6, 0.12);
+      blade(13, 5, 38, 11, 4, 0.1);
+      blade(24, 11, 31, 8, 9, 0.28);
       break;
     case 'cleft':
-      block(-22, 0, 0, 41, 48, 24, salt, 14, 0.83);
-      block(22, 0, 0, 41, 32, 24, salt, 14, 0.94);
+      blade(-36, 1, 39, 15, -6, -0.21);
+      blade(-18, 6, 48, 27, 11, 0.12);
+      blade(14, 2, 36, 20, 10, -0.16);
+      blade(33, -4, 29, 14, 18, 0.26);
       break;
   }
   const geometry = new BufferGeometry();

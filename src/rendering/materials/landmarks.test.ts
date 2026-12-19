@@ -66,3 +66,24 @@ it('keeps a walkable cut and projects every stone face without collapsed UVs', (
     }
   }
 });
+
+it('retains several sloping cuts across both distant profiles at either detail', () => {
+  for (const level of [0, 1] as const) {
+    for (const key of ['fins', 'cleft'] as const) {
+      const geometry = landmarkGeometry(key, level);
+      const position = geometry.getAttribute('position');
+      const height = key === 'fins' ? 58 : 48;
+      expect(geometry.boundingBox?.max.y).toBe(height);
+      const cuts = new Set<number>();
+      for (let i = 0; i < position.count; i += 3) {
+        const y = [position.getY(i), position.getY(i + 1), position.getY(i + 2)];
+        if (Math.min(...y) < 0.65 * height) continue;
+        // Every high cap slopes. A tower with a level roof breaks the profile.
+        expect(Math.max(...y) - Math.min(...y)).toBeGreaterThan(0.01);
+        cuts.add(Math.round(Math.max(...y)));
+      }
+      expect(cuts.size).toBeGreaterThanOrEqual(4);
+      geometry.dispose();
+    }
+  }
+});
