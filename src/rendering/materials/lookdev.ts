@@ -70,8 +70,8 @@ export function createLookDev(canvas: HTMLCanvasElement, parent: HTMLElement): G
       });
       button('Wildlife', () => {
         frame(false);
-        render.camera.position.set(-2.55, 0.33, 2.29);
-        controls.target.set(-3, 0.055, 2);
+        render.camera.position.set(-2.55, 0.83, 2.29);
+        controls.target.set(-3, 0.555, 2);
         controls.update();
         note.textContent = 'Wildlife  ·  Life size  /  Compare detail levels';
       });

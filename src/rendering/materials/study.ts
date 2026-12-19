@@ -27,7 +27,7 @@ const placements = {
   doorway: [4, 1.5, 1],
   'slab-deck': [4, 1, 1],
   'slab-bridge': [-3, 0, 1.5],
-  'chime-shell': [-3, 0, 2],
+  'chime-shell': [-3, 0.5, 2],
   stairs: [4, -0.5, 5],
 } as const;
 
