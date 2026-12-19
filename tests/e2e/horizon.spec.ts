@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Mesh } from 'three';
+import type { BufferGeometry } from 'three';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & { __BTK__?: GameServices };
 
@@ -29,7 +29,9 @@ test('both profiles clear the upper rim and leave a third of the horizon open', 
     const eye = camera.position.clone().set(16, floor(16, -80) + 1.55, -80);
     const results = [];
     for (const obj of scene.children.filter((o) => o.name.startsWith('basin-horizon-'))) {
-      const points = (obj as Mesh).geometry.getAttribute('position');
+      const points = (obj as typeof obj & { geometry: BufferGeometry }).geometry.getAttribute(
+        'position',
+      );
       const vertex = eye.clone(),
         peak = eye.clone();
       obj.updateMatrixWorld();
@@ -53,8 +55,8 @@ test('both profiles clear the upper rim and leave a third of the horizon open', 
           clearance = Math.min(clearance, vertex.y - floor(vertex.x, vertex.z));
         }
       }
-      const before = scene.onBeforeRender,
-        after = scene.onAfterRender;
+      const before = scene.onBeforeRender.bind(scene),
+        after = scene.onAfterRender.bind(scene);
       const read = () =>
         new Promise<Uint8Array>((resolve) => {
           scene.onBeforeRender = () => {

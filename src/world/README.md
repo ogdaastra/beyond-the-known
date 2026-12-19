@@ -82,7 +82,7 @@ its tile. Low detail retains only the mesh. Ground queries still sample terrain.
 
 ## Upper rim
 
-The default basin lighting setup places two low-detail profiles for the
+The default basin lighting setup places two distant profiles for the
 lifetime of the scene. A4 supplies their geometry through the composition
 root. Both stand beyond the survey and inside the low preset view distance.
 They have no colliders, content IDs or per-frame work. Tile changes leave

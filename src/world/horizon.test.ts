@@ -13,12 +13,12 @@ function view(scene: Scene) {
   };
 }
 
-it('keeps two low silhouettes and disposes their shared finish exactly once', () => {
+it('keeps two resident silhouettes and disposes their shared finish exactly once', () => {
   const scene = new Scene();
   const make = vi.fn(() => new BoxGeometry());
   const dispose = placeHorizon(view(scene), make);
   expect(make).toHaveBeenCalledWith('fins', 1);
-  expect(make).toHaveBeenCalledWith('cleft', 1);
+  expect(make).toHaveBeenCalledWith('cleft', 0);
   const [a, b] = scene.children;
   if (!(a instanceof Mesh) || !(b instanceof Mesh)) throw new Error('Missing profiles');
   expect(a.material).toBe(b.material);
