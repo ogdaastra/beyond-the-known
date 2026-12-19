@@ -22,26 +22,43 @@ test('default hands draw, raise each tool and reveal the suit when looking down'
       };
     });
   await expect.poll(pose).toEqual({ scanner: true, receiver: false, raised: false, suit: false });
-  const visible = await page.evaluate(async () => {
-    const game = (window as Host).__BTK__;
-    const kit = game?.render.scene.getObjectByName('first-person-kit');
-    if (!game || !kit) throw new Error('Missing kit');
-    game.clock.setPaused(true);
-    const frames = async () => {
-      for (let i = 0; i < 3; i++)
-        await new Promise<number>((resolve) => requestAnimationFrame(resolve));
-      return game.render.stats().triangles;
-    };
-    try {
-      const before = await frames();
-      kit.visible = false;
-      return before - (await frames());
-    } finally {
-      kit.visible = true;
-      game.clock.setPaused(false);
-    }
-  });
-  expect(visible).toBeGreaterThan(0);
+  // Other tiles can finish loading even while paused. Only count the kit's
+  // own draws, including the first frame after the model lease resolves.
+  const draws = () =>
+    page.evaluate(async () => {
+      const game = (window as Host).__BTK__;
+      const kit = game?.render.scene.getObjectByName('first-person-kit');
+      if (!game || !kit) throw new Error('Missing kit');
+      const restore: (() => void)[] = [];
+      let count = 0;
+      kit.traverse((child) => {
+        const original = child.onAfterRender.bind(child);
+        child.onAfterRender = (...args) => {
+          original(...args);
+          if (args[3].hasAttribute('position') && args[3].getAttribute('position').count) count++;
+        };
+        restore.push(() => {
+          child.onAfterRender = original;
+        });
+      });
+      const frames = async () => {
+        count = 0;
+        for (let i = 0; i < 3; i++)
+          await new Promise<number>((resolve) => requestAnimationFrame(resolve));
+        return count;
+      };
+      game.clock.setPaused(true);
+      try {
+        const visible = await frames();
+        kit.visible = false;
+        return { visible: visible > 0, hidden: await frames() };
+      } finally {
+        for (const reset of restore) reset();
+        kit.visible = true;
+        game.clock.setPaused(false);
+      }
+    });
+  await expect.poll(draws, { timeout: 15000 }).toEqual({ visible: true, hidden: 0 });
   await page.keyboard.down('q');
   await expect.poll(pose).toMatchObject({ raised: true, scanner: true });
   await page.keyboard.up('q');
