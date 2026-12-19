@@ -35,6 +35,7 @@ export function createLookDev(canvas: HTMLCanvasElement, parent: HTMLElement): G
       function frame(close: boolean) {
         palette.hidden = true;
         studies.mesh.visible = false;
+        study.showKit(true);
         if (close) {
           render.camera.position.set(-1, 1.35, 9.35);
           controls.target.set(-1, -0.07, 6.6);
@@ -61,6 +62,7 @@ export function createLookDev(canvas: HTMLCanvasElement, parent: HTMLElement): G
       button('Landmarks', () => {
         palette.hidden = true;
         note.textContent = studies.next();
+        study.showKit(false);
         render.camera.position.set(1.85, 51.82, 3.6);
         controls.target.set(0, 49.68, 0);
         controls.update();
