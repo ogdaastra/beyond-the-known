@@ -11,6 +11,7 @@ import {
 import type { RenderService } from '../../contracts';
 
 import type { Finish } from './coast';
+import { breakCorners, createRockShade, rockTint } from './stone';
 
 const iron = new Color(0xba745c);
 const shale = new Color(0x435769);
@@ -60,6 +61,7 @@ type TerrainView = Pick<RenderService, 'add' | 'remove' | 'quality'>;
  * material and disposes it and each geometry. Leave other render clients unchanged.
  */
 export function createBasinTerrainView(render: TerrainView, finish?: Finish): TerrainView {
+  const shade = createRockShade();
   const shelves = new Map<Object3D, MeshLambertMaterial>();
   return {
     get quality() {
@@ -73,11 +75,12 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
         tile.material instanceof MeshLambertMaterial &&
         !tile.geometry.hasAttribute('color')
       ) {
+        const shelf = tile.geometry instanceof BoxGeometry;
+        if (tile.geometry instanceof BoxGeometry) breakCorners(tile.geometry);
         colourBasinTile(tile.geometry, object.position.y);
 
         // World owns the shared ground material and geometry. A ledge needs
         // a different sampler, but follows the same remove and reload path.
-        const shelf = tile.geometry instanceof BoxGeometry;
         const material = shelf ? new MeshLambertMaterial() : tile.material;
         if (shelf) {
           shelves.set(tile, material);
@@ -91,18 +94,16 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
         const normal = tile.geometry.getAttribute('normal');
         const colors = tile.geometry.getAttribute('color');
         const tint = new Color();
+        if (shelf) tile.geometry.computeBoundingBox();
+        const box = tile.geometry.boundingBox;
         for (let i = 0; i < pos.count; i++) {
           const x = pos.getX(i) + tile.position.x,
             y = pos.getY(i) + tile.position.y,
             z = pos.getZ(i) + tile.position.z;
           tint.fromBufferAttribute(colors, i);
-          if (shelf) {
-            const up = normal.getY(i);
-            const band = Math.sin(3.15 * y + 0.56 * x - 0.31 * z);
-            tint
-              .copy(shale)
-              .lerp(iron, 0.2 + 0.16 * band)
-              .lerp(chalk, 0.52 * smoothstep(up, 0.1, 1));
+          if (shelf && box) {
+            const height = (pos.getY(i) - box.min.y) / (box.max.y - box.min.y);
+            rockTint(x, y, z, height, normal.getY(i), tint);
             uv.setXY(
               i,
               (Math.abs(normal.getX(i)) > 0.5 ? z : x) / 3,
@@ -123,6 +124,7 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
           colors.setXYZ(i, tint.r, tint.g, tint.b);
         }
         tile.geometry.setAttribute('uv', uv);
+        shade.add(tile, shelf);
         if (!material.vertexColors) {
           material.color.setHex(0xffffff);
           material.emissive.setHex(shelf ? 0x171922 : 0);
@@ -135,6 +137,7 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
     },
     remove(object) {
       render.remove(object);
+      shade.remove(object);
       shelves.get(object)?.dispose();
       shelves.delete(object);
     },

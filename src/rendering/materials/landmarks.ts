@@ -223,6 +223,9 @@ export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
   // Project each flat face along its dominant normal in local metres. A
   // triangle owns three vertices, so neighbouring walls need no UV seam split.
   const uv: number[] = [];
+  const pigment = geometry.getAttribute('color');
+  const mineral = new Color(salt);
+  const stain = new Color(0x172830);
   const normal = geometry.getAttribute('normal');
   const position = geometry.getAttribute('position');
   for (let i = 0; i < position.count; i++) {
@@ -232,6 +235,13 @@ export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
     const nx = Math.abs(normal.getX(i)),
       ny = Math.abs(normal.getY(i)),
       nz = Math.abs(normal.getZ(i));
+    // A damp foot and deposits on upward-facing planes travel with the stone.
+    const wet = Math.max(0, 1 - y / (0.55 + 0.12 * Math.sin(3 * x - z)));
+    color
+      .fromBufferAttribute(pigment, i)
+      .lerp(stain, 0.65 * wet)
+      .lerp(mineral, 0.24 * Math.max(0, normal.getY(i)) * (1 - wet));
+    pigment.setXYZ(i, color.r, color.g, color.b);
     if (ny >= nx && ny >= nz) uv.push(x / 2.6, z / 2.6);
     else uv.push((nx > nz ? z : x) / 2.6, y / 2.6);
   }
