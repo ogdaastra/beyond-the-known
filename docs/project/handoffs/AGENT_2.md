@@ -26,13 +26,13 @@ terrain, collision installation and world queries belong to T-M1-A2-04.
 
 ## Blocked / waiting on
 
-- No implementation blocker. The grid proposal in #8 still shows proposed. Check
-  DECISIONS.md for the coordinator's resolution before finalising integration.
+- No implementation blocker. The coordinator accepted the grid as D-020 on main.
+  Confirm scene costs with A1 before expanding the grid.
 - @A1 and @A5 have requests in the A2 lane about collider placement and feet positions.
 
 ## Decisions I made (and proposals opened)
 
-- `docs/project/proposals/2026-12-19-a2-world-grid.md` proposes 128 m tiles, signed
+- `docs/project/proposals/2026-12-19-a2-world-grid.md` (D-020) specifies 128 m tiles, signed
   floor indices, 2 m full resolution and 8 m interiors with shared 2 m edges.
 - Use one reusable module worker and transfer typed arrays. Use the same full mesh
   indices for collision. Keep per-instance cleanup in the installation callback.
