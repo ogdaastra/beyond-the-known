@@ -63,8 +63,11 @@ under D-031. The first three focus priorities have implementation PRs.
 - T-M2-A2-22 on `claude/a2-T-M2-A2-22-placement` had CI timeouts
   on the climb and two-tab save after integrating 757fcd2. Commit
   87c63f4 waits for camera readiness, limits both tab viewports and
-  checks distinct receiver captions even if they never overlap. Look
-  at CI on the latest head before merging.
+  checks distinct receiver captions even if they never overlap. All
+  35 local browser tests passed. Retained the paused climb check from
+  #165. The updated branch passed 301 tests and seven local browser
+  checks. A later CI run timed out on focus progress and menu reload.
+  e8da5a0 adapts those waits over d10afe6. Check CI on the latest head.
 - T-M2-A2-23 is #176 on `claude/a2-T-M2-A2-23-rim`. Check it against
   #174 after integration. The two PRs share six terrain files. If #174
   is squash merged, retain #176's outer profiles on all six tiles.
@@ -96,6 +99,8 @@ under D-031. The first three focus priorities have implementation PRs.
   The stock benchmark timed out waiting for two simultaneous captions.
   In a temporary copy I counted two appearances, 5.5 s apart, without
   changing the game or camera path. Flagged the timing for A1 and A5.
+  The same timing method on 39dd10a → #155 with identical art gave
+  7.65 → 6.61 FPS and 250 → 283.3 ms p95. Hardware results still needed.
 - A6 ownership exceptions are the default registration and browser tests.
   Keep notes in a separate PR. If Vite reports a duplicate preview after
   Playwright exits, verify the recorded PID is dead before moving its
