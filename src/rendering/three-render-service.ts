@@ -6,6 +6,7 @@ import {
   WebGLRenderer,
   type Object3D,
 } from 'three';
+import { createRenderAssets } from './render-assets';
 import {
   QUALITY_PRESETS,
   SYSTEM_ORDER,
@@ -18,7 +19,6 @@ import {
   type RenderStats,
 } from '../contracts';
 
-import { createRenderAssets } from './render-assets';
 import { createWater, type WaterSurface } from './water';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 
