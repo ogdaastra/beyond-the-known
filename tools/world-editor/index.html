@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>World editor · Beyond the Known</title>
+    <link rel="stylesheet" href="./survey.css" />
+  </head>
+  <body>
+    <header>
+      <span class="brand">BEYOND THE KNOWN</span><span>WORLD EDITOR &nbsp; / &nbsp; V0</span>
+    </header>
+    <main>
+      <section>
+        <div class="row">
+          <h1>Terrain survey</h1>
+          <span id="source">Loading tiles…</span>
+        </div>
+        <div class="frame">
+          <div class="row"><span id="extent"></span><span>↑ &nbsp; N</span></div>
+          <canvas
+            width="768"
+            height="384"
+            tabindex="0"
+            aria-label="Heightmap. Use arrows to move and Enter to place a marker."
+          ></canvas>
+          <div class="row">
+            <span id="low"></span><i></i><span id="high"></span
+            ><label><input type="checkbox" id="grid" checked /> Grid</label>
+          </div>
+        </div>
+        <output id="coords">Move across the map to sample ground</output>
+        <p>Click to place a marker. Use arrow keys to move 2 m and Enter to place.</p>
+      </section>
+      <aside>
+        <h2>Region</h2>
+        <label>Stable ID<input id="id" value="survey_region" spellcheck="false" /></label>
+        <label>Display name<input id="name" value="Survey region" maxlength="60" /></label>
+        <label>Biome<input id="biome" value="rock" spellcheck="false" /></label>
+        <div class="row">
+          <h2>Markers</h2>
+          <span id="count">0</span>
+        </div>
+        <div id="markers"></div>
+        <p id="status" role="status">Choose a point on the map to set spawn.</p>
+        <button id="region" disabled>Export region JSON</button>
+        <button id="points" disabled>Export markers</button>
+      </aside>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
