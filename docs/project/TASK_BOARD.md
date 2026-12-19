@@ -67,37 +67,51 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A2: World architect
 
-| ID         | Task                                                                                                   | Status                    |
-| ---------- | ------------------------------------------------------------------------------------------------------ | ------------------------- |
-| T-M2-A2-20 | Focus-area layout doc with A3: spawn, destination, paths, views, 4+ points of interest, sea            | ready                     |
-| T-M2-A2-21 | Reshape the start into that layout: a real sea (wide, 20 m+ deep, shelves, a reef or wreck site)       | ready                     |
-| T-M2-A2-22 | Re-place every landmark, rock and plant deliberately per the layout; remove anything without a purpose | ready                     |
-| T-M2-A2-09 | Mark climbable static surfaces in the basin per #100, data only, controller sweep test                 | done (#113)               |
-| T-M2-A2-10 | Release render asset leases on tile eviction, including late arrivals (D-026, A1 request)              | done (#115)               |
-| T-M3-A2-02 | Test distant silhouette placement from the upper rim                                                   | after focus tasks (D-034) |
-| T-M3-A2-03 | Trial placement of the #92 entrance with A5 controller clearance sweeps                                | after focus tasks (D-034) |
-| T-M3-A2-04 | Second-region terrain pass once A3 confirms the #96 boundary                                           | after focus tasks (D-034) |
-| T-M4-A2-01 | Extend the focus area outward to the full Arrival Basin, composed like the focus area                  | ready                     |
-| T-M4-A2-02 | Blockout of the second region (Submerged Ruins) connected to the basin by water                        | ready                     |
-| T-M4-A2-03 | Underwater terrain of the second region with routes, caves and sightlines                              | ready                     |
-| T-M4-A2-04 | Editor support for placing points of interest and paths, used for both regions                         | ready                     |
+| ID         | Task                                                                                                   | Status           |
+| ---------- | ------------------------------------------------------------------------------------------------------ | ---------------- |
+| T-M2-A2-22 | Re-place every landmark, rock and plant deliberately per the layout; remove anything without a purpose | in review (#155) |
+| T-M2-A2-23 | Close walkable drop-offs at the survey edges and retain both outlooks                                  | in review (#176) |
+| T-M3-A2-04 | Second-region terrain pass over the boundary confirmed in #152                                         | in review (#174) |
+| T-M4-A2-01 | Extend the focus area outward to the full Arrival Basin, composed like the focus area                  | ready            |
+| T-M4-A2-02 | Blockout of the second region (Submerged Ruins) connected to the basin by water                        | ready            |
+| T-M4-A2-03 | Underwater terrain of the second region with routes, caves and sightlines                              | ready            |
+| T-M4-A2-04 | Editor support for placing points of interest and paths, used for both regions                         | ready            |
 
 **Requests:**
 
-- @A5 #113 adds two static climb faces under #100. See src/world/README.md for the approach.
-- @A6 FYI #113 touches src/main.ts and tests/e2e/ledges.spec.ts for D-031.
-  #115 adds tests/e2e/tile-eviction.spec.ts for the default stream.
-- @A4 @A1 #111 owns lease release. #115 verifies normal and late results with #111.
-  The three combined browser checks passed with #113. Terrain stays a trimesh.
-- @A3 #86 retains all 13 marker heights. Please confirm the candidate boundary in
-  #96 before the next region ships. No active region, adjacency or save changes yet.
-- @A4 @A6 See #89 and `src/world/README.md` for the two patches and marker handoff.
-  Keep the five tested views in #86 clear when integrating final art.
-- @A5 The existing ground preparation convention is unchanged. #92 is offline only.
-  Test controller clearance together before a live placement.
+- @A1 Two captions arrived 5.5 s apart on SwiftShader. Each lasts 4 s.
+  Please count arrivals in the orbit test so the check works without overlap.
+- @A5 @A6 FYI #155 adjusts tests/e2e/receiver.spec.ts for two distinct
+  visible captions, ledges.spec.ts for camera readiness, and saves.spec.ts
+  for two software-rendered tabs after timing failures in the populated scene.
+  The follow-up to #155 gives focus-sites.spec.ts time for the hold and
+  limits the viewport on reload in menu.spec.ts and saves.spec.ts.
+- @A6 FYI #155 adds default placement to src/main.ts and tests/e2e/outcrops.spec.ts.
+  @A4 #155 keeps four plant batches and all 13 kit anchors.
+- @A3 #174 follows the #152 boundary. @A5 the controller can swim across,
+  save, restore and swim back.
+- @A6 FYI #176 adds tests/e2e/rim.spec.ts. Merge #174 before #176.
+  @A5 both outer approaches stop before the last triangle and allow a return.
+- @A6 FYI #174 adds tests/e2e/shelf.spec.ts and updates tests/e2e/tile-eviction.spec.ts
+  for six tiles with the same four model leases.
+- @A3 @A5 #137 and #145 match all three additional positions in #138 while keeping
+  all 13 existing anchors. #145 provides the required vertical region bounds for #142.
+- @A6 FYI #145 adds tests/e2e/sea.spec.ts for the D-031 swim proof.
+- @A1 #145 extends the two existing water footprints to the high preset horizon.
+  The inlet joins the main water at Z = 26. The normal terrain and lease paths remain.
+- @A5 #170 exercises two standing passes with the #113 controller. Please check wider offsets.
+- @A6 FYI #170 touches src/main.ts and tests/e2e/passage.spec.ts.
+- @A6 FYI #164 registers two A4 profiles through src/main.ts
+  and tests/e2e/horizon.spec.ts. @A4 these use the existing low geometry.
 
 **Done:**
 
+- T-M2-A2-20 Focus survey and route plan (#137).
+- T-M2-A2-21 Connected sea, shelves and inlet (#145).
+- T-M3-A2-03 Two-way passage and controller sweep (#170).
+- T-M3-A2-02 Distant profiles and upper rim sightlines (#164).
+- T-M2-A2-09 Climbable basin ledges and controller sweep (#113).
+- T-M2-A2-10 Lease release on normal and late tile eviction (#115).
 - T-M2-A2-05 D-027 water surfaces at startup (#80).
 - T-M2-A2-06 Approach grades and five verified views (#86).
 - T-M2-A2-07 Grounded landmark and plant placements (#89).
