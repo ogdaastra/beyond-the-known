@@ -12,6 +12,9 @@ import type { RenderService } from '../../contracts';
 
 import type { Finish } from './coast';
 
+const iron = new Color(0xba745c);
+const shale = new Color(0x435769);
+const chalk = new Color(0xf4d6a3);
 const sand = new Color(0xbfa987);
 const salt = new Color(0xe2d7bb);
 const face = new Color(0x635959);
@@ -86,22 +89,43 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
         );
         const pos = tile.geometry.getAttribute('position');
         const normal = tile.geometry.getAttribute('normal');
+        const colors = tile.geometry.getAttribute('color');
+        const tint = new Color();
         for (let i = 0; i < pos.count; i++) {
           const x = pos.getX(i) + tile.position.x,
             y = pos.getY(i) + tile.position.y,
             z = pos.getZ(i) + tile.position.z;
-          if (shelf)
+          tint.fromBufferAttribute(colors, i);
+          if (shelf) {
+            const up = normal.getY(i);
+            const band = Math.sin(3.15 * y + 0.56 * x - 0.31 * z);
+            tint
+              .copy(shale)
+              .lerp(iron, 0.2 + 0.16 * band)
+              .lerp(chalk, 0.52 * smoothstep(up, 0.1, 1));
             uv.setXY(
               i,
               (Math.abs(normal.getX(i)) > 0.5 ? z : x) / 3,
               (Math.abs(normal.getY(i)) > 0.5 ? z : y) / 3,
             );
-          else uv.setXY(i, (x + 0.38 * z) / 8, (z - 0.38 * x) / 8);
+          } else {
+            // Broad deposits interrupt repetition without offsetting shared tile UVs.
+            // Evaluate in metres so full and low tiles meet on the same sample.
+            const sweep = Math.sin(x * 0.14 + z * 0.073) + 0.55 * Math.sin(z * 0.37 - x * 0.15);
+            const dry = smoothstep(y, -1, 3);
+            tint
+              .lerp(iron, 0.36 * dry * smoothstep(sweep, -0.15, 1.35))
+              .lerp(chalk, 0.24 * dry * smoothstep(-sweep, 0.42, 1.5));
+            const veins = Math.sin(1.32 * y + 0.073 * x + 0.15 * z);
+            tint.lerp(shale, (1 - smoothstep(normal.getY(i), 0.6, 0.96)) * (0.36 + 0.28 * veins));
+            uv.setXY(i, (x + 0.38 * z) / 8, (z - 0.38 * x) / 8);
+          }
+          colors.setXYZ(i, tint.r, tint.g, tint.b);
         }
         tile.geometry.setAttribute('uv', uv);
         if (!material.vertexColors) {
           material.color.setHex(0xffffff);
-          material.emissive.setHex(0);
+          material.emissive.setHex(shelf ? 0x171922 : 0);
           material.vertexColors = true;
           material.needsUpdate = true;
           finish?.(material, shelf ? 'rock' : 'grain');

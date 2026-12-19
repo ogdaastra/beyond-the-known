@@ -20,10 +20,10 @@ export const landmarkKeys = [
 ] as const;
 export type LandmarkKey = (typeof landmarkKeys)[number];
 
-const stone = 0x56616a,
-  salt = 0xb6b9aa,
+const stone = 0x729190,
+  salt = 0xd7d7be,
   joint = 0x233040,
-  metal = 0xb78962,
+  metal = 0xe29e62,
   patina = 0x55857e;
 type Point = [number, number, number];
 
@@ -127,11 +127,31 @@ export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
       for (const s of [-1, 1]) block(s * 2.2, 0, 0, 3.8, 0.82, 0.65, stone, 0, 0.91, s * 0.22);
       break;
     case 'arc':
-      for (const r of [4, 6])
-        for (const i of [-2, -1, 1, 2]) {
-          const angle = i * 0.55;
-          blade(r * Math.sin(angle), r * Math.cos(angle) - 3, r * 0.84, angle);
+      // Frame a clear gap three metres across. The two cantilevers stop
+      // short of meeting. Low shoulders lead the eye up to a single high cut.
+      for (const side of [-1, 1]) {
+        const h = side < 0 ? 10.8 : 8.3;
+        const x = side * 3.22;
+        block(x, 0, 0, 2.45, 1.15, 3.35, joint, 0, 0.92);
+        block(x, 1.15, 0, 2.22, 0.21, 3.1, metal, 0, 0.96);
+        block(x, 1.36, 0, 2.08, h - 2.36, 2.88, stone, side * 0.5, 0.75);
+        block(x + side * 0.5, h - 1, 0, 1.56, 1, 2.16, salt, -side * 0.47, 0.75);
+        // A weathered return and a narrow reveal on the approach face.
+        block(x - side * 0.64, 1.36, 1.31, 0.26, h * 0.5, 0.51, salt, side * 0.26, 0.68);
+        block(x + side * 0.66, 1.36, 1.23, 0.19, h * 0.65, 0.72, metal, side * 0.32, 0.62);
+        block(side * 2.5, 5.08, -0.35, 2.05, 1.44, 1.7, patina, -side * 1.16, 0.72);
+        block(side * 2.2, 6.52, -0.35, 3.06, 0.19, 1.72, salt, side * 0.07, 0.96);
+        block(side * 5.02, 0, -1.14, 1.14, h * 0.58, 1.53, stone, side * 1.3, 0.61);
+        block(side * 5.02, 0, 0.42, 1.01, h * 0.38, 1.14, patina, side * 0.69, 0.71);
+        block(side * 4.21, 0, -1.43, 0.71, h * 0.83, 0.9, stone, side * 0.92, 0.47);
+        if (!level) {
+          block(x, 0.73, 0, 2.47, 0.12, 3.4, metal);
+          block(x, 1.39, 0, 2.14, 0.09, 2.94, joint);
+          block(side * 4.49, 0, 1.65, 0.82, 2.81, 0.86, salt, side * 0.54, 0.44);
+          for (let i = 0; i < 3; i++)
+            block(x + side * 0.13, 1.71 + i * 0.35, 1.38, 0.66, 0.054, 0.25, patina);
         }
+      }
       break;
     case 'steps':
       for (let i = 0; i < 6; i++) {
@@ -200,6 +220,22 @@ export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
   geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
+  // Project each flat face along its dominant normal in local metres. A
+  // triangle owns three vertices, so neighbouring walls need no UV seam split.
+  const uv: number[] = [];
+  const normal = geometry.getAttribute('normal');
+  const position = geometry.getAttribute('position');
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i),
+      y = position.getY(i),
+      z = position.getZ(i);
+    const nx = Math.abs(normal.getX(i)),
+      ny = Math.abs(normal.getY(i)),
+      nz = Math.abs(normal.getZ(i));
+    if (ny >= nx && ny >= nz) uv.push(x / 2.6, z / 2.6);
+    else uv.push((nx > nz ? z : x) / 2.6, y / 2.6);
+  }
+  geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
   geometry.computeBoundingBox();
   return geometry;
 }

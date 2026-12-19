@@ -43,15 +43,20 @@ test('the default coast decodes the sky, ground, ledge and plant textures', asyn
       () =>
         page.evaluate(() => {
           const names = new Set<string>();
+          let textured = 0;
           (window as ArtWindow).__BTK__?.render.scene.traverseVisible((child) => {
             if (child.name === 'coast-cloud') names.add(child.name);
             const mesh: { material?: { map?: { name: string } | null } } & { name: string } = child;
             const name = mesh.material?.map?.name;
             if (name?.startsWith('coast-')) names.add(name);
+            if (child.name.startsWith('basin_site_') && name === 'coast-rock') textured++;
           });
-          return [...names].sort();
+          return { textures: [...names].sort(), textured };
         }),
       { timeout: 15000 },
     )
-    .toEqual(['coast-cloud', 'coast-grain', 'coast-rock', 'coast-vane']);
+    .toEqual({
+      textures: ['coast-cloud', 'coast-grain', 'coast-rock', 'coast-vane'],
+      textured: 13,
+    });
 });

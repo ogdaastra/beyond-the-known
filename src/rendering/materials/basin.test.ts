@@ -108,5 +108,5 @@ it('keeps ground texture coordinates continuous across tile boundaries after dec
   material.map = new Texture();
   view.add(b);
   expect(a.geometry.getAttribute('uv').array).toEqual(b.geometry.getAttribute('uv').array);
-  expect(b.geometry.hasAttribute('color')).toBe(true);
+  expect(b.geometry.getAttribute('color').array).toEqual(a.geometry.getAttribute('color').array);
 });
