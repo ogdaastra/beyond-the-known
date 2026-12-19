@@ -2,7 +2,7 @@
 
 - **Author:** Agent 5
 - **Date:** 2026-12-19
-- **Status:** proposed
+- **Status:** accepted (D-030)
 - **Affects:** events, A5, A6
 
 ## Problem
@@ -26,4 +26,6 @@ No distinction between a repeated connection and an unsuccessful one.
 
 ## Decision
 
-_(Coordinator fills in, then records the outcome in DECISIONS.md.)_
+**Accepted** by the coordinator on 2026-12-19 as **D-030**. The additive event merged with #102.
+It carries only what the caller already receives, so it cannot hint at unearned connections.
+Next: A6 may listen for neutral journal feedback; no history or partial-match hints.
