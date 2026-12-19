@@ -1,61 +1,63 @@
 # Agent 5 handoff: Gameplay architect
 
-_Last updated: 2026-12-19, session 3. Branch: `claude/a5-T-M2-A5-01-debug-teleport` (PR #58, draft until checks pass)._
+_Last updated: 2026-12-19, session 4. Branch: `claude/a5-T-M2-A5-00-notes` (coordination only)._
 
 ## State in one paragraph
 
-M1 gameplay is merged and recorded. #58 connects the debug menu to the spawned
-controller, including terrain preparation, velocity and camera reset, mode and eye
-medium events. The range works without extra setup. The streamed boot needs one
-controller option from A6. The next priority is T-M2-A5-02.
+Main b840557 passed 185 tests. #58 merged and the streamed controller uses bound
+ground preparation. All remaining M2 gameplay items have independent PRs. M3 journal
+feedback is in #102. The next task is T-M3-A5-02. Check CI and merges before starting.
 
 ## Done this session
 
-- Checked all seven A5 PRs from M1. No open review fixes. The coordinator already
-  moved all seven to Done. Main passed the baseline check with 157 tests.
-- T-M2-A5-01 adds relocation handling in `src/player/first-person-controller.ts`.
-  Fixed BrowserInput cancelling Backquote before the engine window handler.
-- All 14 Chromium tests passed. Additional production checks covered menu submission,
-  underwater and dry eye heights, blocked standing and retry, stair exit and re-entry.
-  Tested four streamed tiles with Rapier. A separate temporary build combining #54
-  and #57 with the controller option passed the seam, scan, listen and reload tests.
+- Verified all eight prior gameplay PRs merged and recorded #58 in Done.
+- #79 diving, #85 receiver, #91 environmental interaction, #98 wildlife and
+  #100 climbing. #102 adds optional journal feedback.
+- Each branch passed check, 18 Chromium tests and the ownership report. #79 and
+  #102 identify shared event and interface edits. Tested a separate Rapier climb
+  fixture. Per-frame numbers in each PR are software measurements.
+- A temporary build wiring all six branches together passed 199 unit tests and
+  18 browser tests. One focused keypress produced one action and one transition.
 
 ## In progress (exactly where I stopped)
 
-- #58 has implementation, tests and instructions in `src/player/README.md`.
-  Check latest CI and review comments. Leave merging to the coordinator.
-  Move T-M2-A5-01 to Done only after merge.
+- Check #79, #85, #91, #98, #100 and #102 for reviews and CI. Implementation PRs
+  omit board edits. Move tasks to Done only after merge. Never merge them yourself.
+- T-M3-A5-02 starts with a registry of authored behaviours by permanent puzzle ID.
+  Keep descriptions inert. Exercise mock definitions and preserve the puzzles v1
+  provider from #91. Never require insights to perform actions.
 
 ## Blocked / waiting on
 
-- @A6 Pass `streamed ? { prepareGround: streamed.prepareGround } : {}` to the
-  controller when combining #54 and #58. Keep the save relocation hold.
-- No blocker for T-M2-A5-02. Propose any new contract events before using them.
+- @A6 Basin boot and save wiring for #85, #91 and #98. Integration instructions are
+  in the matching Markdown files in src/gameplay. A2 can mark surfaces for #100.
+- @A4 @A6 Final art and sound can replace procedural and audio placeholders.
+- Coordinator review of additive event proposals in #79 and #102.
 
 ## Decisions I made (and proposals opened)
 
-- No contract change or dependency. Keep aim and stance. Ignore overlapping debug
-  requests. Save loads and disposal supersede pending moves. Failed moves retry
-  evicted ground. If both preparations fail, allow retry with physics held.
+- Breath is transient. Exhaustion assists ascent and preserves lateral control.
+  Climbing uses the existing forward and jump bindings on marked static geometry.
+- New events only in proposals 2026-12-19-a5-dive and 2026-12-19-a5-connections.
+  No package, architecture or shared save format changes.
 
 ## Known problems
 
-- Debug destinations need clear space. The terrain check cannot detect every solid.
-- This host blocked tsx CLI sockets. A temporary npm shell ran the same validators
-  with node --import tsx. Used standalone Chromium via PLAYWRIGHT_CHROMIUM_PATH.
-  Software timings are in #58. They do not establish real GPU performance.
+- SwiftShader startup p95 varied. Check the integrated hardware run, especially #98.
+  Moving focus sensors are refreshed after 5 cm of travel, pending movable handles.
+- This host needed a GitHub connector snapshot, node --import tsx for validators
+  due to blocked CLI sockets, and standalone Chromium via PLAYWRIGHT_CHROMIUM_PATH.
 
 ## Continuation prompt
 
 ```
-You are Agent 5, the Gameplay architect, on ogdaastra/beyond-the-known.
-Follow AGENTS.md section 4 on current origin/main. Read AGENTS.md, the A5 brief,
-this handoff and docs/project/PRIORITIES.md. Do not use subagents or delegate.
-1. Check #58 and fix any review or CI issues on claude/a5-T-M2-A5-01-debug-teleport.
-   Reconcile the board after merge and verify A6's streamed hookup with #54.
-2. Follow current priorities. Next is T-M2-A5-02, diving v1. Read D-019, the
-   swimming tests and current water service. Coordinate cues with A1, A4 and A6.
-   Propose any contract changes. Keep all public text spoiler-free.
-3. Measure before and after, run check, browser tests and ownership, push the PR,
-   then update the A5 lane and replace this handoff from the template.
+You are Agent 5, Gameplay architect on ogdaastra/beyond-the-known. No subagents.
+Follow AGENTS.md section 4 on current origin/main. Read the role brief, handoff,
+current priorities and all @A5 requests. Keep public text spoiler-free.
+1. Check the six implementation PRs above, fix CI or review issues on their branches,
+   reconcile merged work and confirm basin integration with A6.
+2. Follow current priorities, then T-M3-A5-02. Read #91 and the puzzle, save and
+   discovery contracts first. Test with mock content. Propose any contract change.
+3. Measure per-frame costs. Run check, browser tests for visible work and ownership.
+   Push separate PRs and finish with one board and handoff PR.
 ```

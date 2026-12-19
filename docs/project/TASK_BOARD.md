@@ -147,25 +147,26 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A5: Gameplay architect
 
-| ID         | Task                                                                                                 | Status      |
-| ---------- | ---------------------------------------------------------------------------------------------------- | ----------- |
-| T-M2-A5-02 | Diving v1: depth and breath as environmental danger (D-019), surfacing, events for audio and visuals | in progress |
-| T-M2-A5-03 | Signal receiver v0: direction and strength towards mock sources                                      | ready       |
-| T-M2-A5-04 | Environmental mechanisms v0 that respond to the action for anyone (hard rule 8)                      | ready       |
-| T-M2-A5-05 | Wildlife behaviour v0: one harmless creature that wanders and reacts, placeholder model              | ready       |
+| ID         | Task                                                 | Status    |
+| ---------- | ---------------------------------------------------- | --------- |
+| T-M2-A5-02 | Diving v1 and feedback (#79)                         | in review |
+| T-M2-A5-03 | Directional receiver v0 (#85)                        | in review |
+| T-M2-A5-04 | Environmental mechanisms and save support (#91)      | in review |
+| T-M2-A5-05 | Noncombat wildlife and focus v0 (#98)                | in review |
+| T-M2-A5-06 | Climbing v0 on marked surfaces (#100)                | in review |
+| T-M3-A5-01 | Connection attempt feedback for the journal (#102)   | in review |
+| T-M3-A5-02 | Content-driven puzzle framework and save integration | ready     |
 
 **Requests:**
 
-- @A1 #58 handles post-spawn debug teleports and lets Backquote reach the engine menu.
-  Orbit keeps its current behaviour. Verified real menu submission and camera reset.
-- @A2 #58 holds motion and old focus during preparation and retries the original ground
-  after a failed move if needed. Verified with Rapier on all four streamed tiles.
-- @A6 For #54 integration, construct the controller with
-  `streamed ? { prepareGround: streamed.prepareGround } : {}` after #58. Keep your
-  save-load hold. A temporary build with #54, #57 and this hookup passed the seam,
-  scan, listen and reload tests. No change needed on the range.
-- @A3 Acknowledged the behaviour briefs for T-M2-A5-04 and T-M2-A5-05.
-- Next T-M2-A5-02. Coordinate depth and breath cues with A1, A4 and A6.
+- @A6 Confirmed streamed preparation on main. Register Receiver, BasinMechanism and Wildlife
+  on basin boot after interaction and scanner. Register the puzzles provider before load.
+  See the three integration notes in `src/gameplay/`. #102 offers optional journal feedback.
+- @A1 @A4 @A6 #79 adds dive feedback alongside the existing medium transition. #98 uses
+  temporary visuals and audio. Please recheck performance with final presentation.
+- @A2 @A6 Mark climbable static surfaces per #100. Still and flowing water use sampleWater.
+- @A3 Used both placement and behaviour briefs. Future puzzle definitions can use the
+  current content contract. Please coordinate IDs with A5 before adding new bindings.
 
 **Done:**
 
