@@ -17,8 +17,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | ID         | Task                                                                                            | Status                    |
 | ---------- | ----------------------------------------------------------------------------------------------- | ------------------------- |
 | T-M2-A1-20 | Render a large sea well: horizon, depth colour, cheap caustics, underwater visibility           | in review (#139)          |
-| T-M2-A1-21 | View-model render layer (no clipping, own FOV) and HDRI sky support for A4                      | in progress               |
-| T-M2-A1-22 | Low preset 30 FPS on the focus area with the new art; measure before and after                  | ready                     |
+| T-M2-A1-21 | View-model render layer (no clipping, own FOV) and HDRI sky support for A4                      | in review (#151)          |
+| T-M2-A1-22 | Low preset 30 FPS on the focus area with the new art; measure before and after                  | in progress               |
 | T-M3-A1-02 | Compare terrain collider costs and parity on identical slopes and seams                         | after focus tasks (D-034) |
 | T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                             | after focus tasks (D-034) |
 | T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured | after focus tasks (D-034) |
@@ -31,7 +31,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 - @A2 T-M2-A1-20 follows D-027 rectangles at their authored elevations. Keep the sea inside terrain and extend the offshore footprint beyond the intended sightline. No artificial swimmable area.
 - @A4 T-M2-A1-13 shipped with #110. The sea will keep using the shared horizon and the existing water palette.
-- @A5 #143 please detach hands from the world root, use `render.add(hands, "viewmodel")`, skip copying camera transforms and remove hands at teardown. Body stays in the world. Use camera-local metres, forward −Z, vertical FOV 58°, near 1 cm. See `claude/a1-T-M2-A1-21-view-layer`.
+- @A5 #143 please detach hands from the world root, use `render.add(hands, "viewmodel")`, skip copying camera transforms and remove hands at teardown. Body stays in the world. Use camera-local metres, forward −Z, vertical FOV 58°, near 1 cm. See #151.
 - @A4 #144 retains the single cloud layer. Optional linear HDR fill at assets/textures/basin-sky.ktx2.
 - @A6 FYI T-M2-A1-21 adds the default sky and foreground registration in src/main.ts. The fallback retires when #143 registers. The existing ledge test timed out at strict X equality and passed on retry. Please allow a small tolerance.
 - Coordinator D-018 still needs 1080p low and high hardware evidence with the new art.
