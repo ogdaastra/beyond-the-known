@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   discoveryId,
   insightId,
+  stableIdSchema,
   type ContentService,
   type DiscoveryId,
   type DiscoveryRecord,
@@ -23,10 +24,10 @@ export interface DiscoveryEngineDeps {
 }
 
 const discoverySaveV1 = z.object({
-  discoveries: z.array(z.object({ discovery: z.string(), playtimeSeconds: z.number() })),
+  discoveries: z.array(z.object({ discovery: stableIdSchema, playtimeSeconds: z.number() })),
   insights: z.array(
     z.object({
-      insight: z.string(),
+      insight: stableIdSchema,
       via: z.enum(['connection', 'solution', 'observation']),
       playtimeSeconds: z.number(),
     }),
@@ -132,7 +133,8 @@ export class DiscoveryEngine implements DiscoveryService {
         discoveries: this.recordedDiscoveries().map((r) => ({ ...r })),
         insights: this.earnedInsights().map((r) => ({ ...r })),
       }),
-      restore: (data) => {
+      restore: (raw) => {
+        const data = discoverySaveV1.parse(raw);
         // Restoring never emits events: nothing is newly discovered by loading a save.
         this.discoveries.clear();
         this.insights.clear();

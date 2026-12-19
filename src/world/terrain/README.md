@@ -26,4 +26,4 @@ const stream = new ChunkStream({ bus, quality, prepare: mesher.prepare, install,
 The installation callback can supply the same positions
 and indices to the renderer and, at full detail, to the terrain trimesh collider.
 Translate each by the tile's northwest corner. Release geometry and collider together.
-The M0 test world stays independent until service integration in T-M1-A2-04.
+The authored service uses this pattern. The mock world stays independent.

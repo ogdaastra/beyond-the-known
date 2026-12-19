@@ -1,0 +1,10 @@
+{
+  "start": "arrival_basin",
+  "tiles": [
+    { "x": -1, "z": -1, "file": "basin-nw.bin" },
+    { "x": 0, "z": -1, "file": "basin-ne.bin" },
+    { "x": -1, "z": 0, "file": "basin-sw.bin" },
+    { "x": 0, "z": 0, "file": "basin-se.bin" }
+  ],
+  "water": [{ "min": [-96, -80], "max": [16, 48], "surfaceY": 0 }]
+}

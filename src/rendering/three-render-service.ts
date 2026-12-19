@@ -127,16 +127,22 @@ export function createThreeRenderService(
 }
 
 export function createRenderSystem(service: ThreeRenderService): GameSystem {
+  let removeMenu: (() => void) | undefined;
   return {
     id: 'render',
     order: SYSTEM_ORDER.render,
-    init({ bus }) {
-      service.connect(bus);
+    async init(services) {
+      service.connect(services.bus);
+      if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('debug')) {
+        const { installDebugMenu } = await import('./debug-menu');
+        removeMenu = installDebugMenu(services);
+      }
     },
     update: () => {
       service.render();
     },
     dispose: () => {
+      removeMenu?.();
       service.dispose();
     },
   };

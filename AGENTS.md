@@ -78,6 +78,8 @@ Do these in order, every session, before writing code:
 2. Read this file, then your role brief in `docs/project/agents/`.
 3. Read your handoff file `docs/project/handoffs/AGENT_<N>.md`. It holds your last
    continuation prompt.
+   Then read [docs/project/PRIORITIES.md](docs/project/PRIORITIES.md): the coordinator's
+   current priorities, which come before your own lane order.
 4. Read [docs/project/ROADMAP.md](docs/project/ROADMAP.md) (current milestone) and
    [docs/project/TASK_BOARD.md](docs/project/TASK_BOARD.md): your lane, and every other lane's
    **Requests** section for anything addressed to you (`@A<N>`).

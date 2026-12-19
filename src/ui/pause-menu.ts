@@ -1,4 +1,5 @@
 import { SYSTEM_ORDER, type GameSystem, type InputAction } from '../contracts';
+import { journalPages, renderJournal } from './journal';
 import { Layers } from './layers';
 import type { Preferences, Settings } from './settings';
 import './pause-menu.css';
@@ -34,7 +35,10 @@ export function createPauseMenu(root: HTMLElement, settings: Settings): GameSyst
   const home = document.createElement('section');
   const options = document.createElement('section');
   const keys = document.createElement('section');
-  const views = [home, options, keys];
+  const journal = document.createElement('section');
+  const pages = document.createElement('div');
+  pages.className = 'journal-pages';
+  const views = [home, options, keys, journal];
 
   function button(text: string, run: () => void): HTMLButtonElement {
     const control = document.createElement('button');
@@ -54,6 +58,8 @@ export function createPauseMenu(root: HTMLElement, settings: Settings): GameSyst
   title(home, 'Paused', 'pause-title');
   title(options, 'Settings', 'settings-title');
   title(keys, 'Key bindings', 'keys-title');
+  title(journal, 'Journal', 'journal-title');
+  journal.append(pages);
   const brand = document.createElement('div');
   brand.className = 'menu-brand';
   brand.textContent = 'Beyond the Known';
@@ -68,6 +74,7 @@ export function createPauseMenu(root: HTMLElement, settings: Settings): GameSyst
   let saves: HTMLDetailsElement | null = null;
   const refreshers: (() => void)[] = [];
   let finish = () => {};
+  let closeJournal = () => {};
 
   return {
     id: 'pause-menu',
@@ -156,6 +163,7 @@ export function createPauseMenu(root: HTMLElement, settings: Settings): GameSyst
           cancelCapture();
           return;
         }
+        closeJournal();
         layers.back();
         if (!dialog.open) finish();
       }
@@ -167,7 +175,22 @@ export function createPauseMenu(root: HTMLElement, settings: Settings): GameSyst
       const bindings = button('Key bindings', () => {
         layers.push(keys, bindings);
       });
-      home.append(resume, configure, bindings);
+      function showJournal(trigger: HTMLButtonElement) {
+        renderJournal(pages, journalPages(services.content, services.discovery));
+        layers.push(journal, trigger);
+        bus.emit('journal:opened', {});
+      }
+      closeJournal = () => {
+        if (!journal.hidden) bus.emit('journal:closed', {});
+      };
+      const browse = button('Journal', () => {
+        showJournal(browse);
+      });
+      const close = button('Back', back);
+      close.className = 'menu-back';
+      close.setAttribute('data-focus', '');
+      journal.prepend(close);
+      home.append(resume, configure, bindings, browse);
       field('sensitivity', 'Mouse sensitivity', 0.1, 3, 0.1, '×');
       field('invertY', 'Invert vertical look');
       field('fov', 'Field of view', 50, 100, 1, '°');
@@ -206,7 +229,7 @@ export function createPauseMenu(root: HTMLElement, settings: Settings): GameSyst
       persistence.register(settings.provider(refresh));
       root.append(opener, dialog);
 
-      function open() {
+      function open(withJournal = false) {
         if (dialog.open) return;
         previouslyPaused = clock.paused;
         relock = input.pointerLocked;
@@ -217,7 +240,8 @@ export function createPauseMenu(root: HTMLElement, settings: Settings): GameSyst
         }
         saves = root.querySelector<HTMLDetailsElement>(':scope > .save-controls');
         if (saves) home.append(saves);
-        layers.push(home, opener);
+        if (withJournal) showJournal(opener);
+        else layers.push(home, opener);
       }
       finish = () => {
         if (saves) {
@@ -244,7 +268,9 @@ export function createPauseMenu(root: HTMLElement, settings: Settings): GameSyst
         },
         { signal },
       );
-      opener.onclick = open;
+      opener.onclick = () => {
+        open();
+      };
       dialog.oncancel = (event) => {
         event.preventDefault();
         back();
@@ -255,7 +281,28 @@ export function createPauseMenu(root: HTMLElement, settings: Settings): GameSyst
           if (event.isComposing || event.altKey || event.metaKey) return;
           const escape = event.code === 'Escape';
           const pause = escape || input.bindings().pause.includes(event.code);
-          if (!capture && !pause) return;
+          // Keep native Tab navigation outside pointer lock and inside the dialog.
+          const journalKey =
+            !event.ctrlKey &&
+            input.bindings().journal.includes(event.code) &&
+            (event.code !== 'Tab' || input.pointerLocked);
+          if (!capture && !pause) {
+            if (!journalKey || (dialog.open && journal.hidden)) return;
+            if (
+              !dialog.open &&
+              event.target !== document.body &&
+              event.target !== opener &&
+              !(event.target instanceof HTMLCanvasElement)
+            )
+              return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (!event.repeat) {
+              if (dialog.open) back();
+              else open(true);
+            }
+            return;
+          }
           event.preventDefault();
           event.stopImmediatePropagation();
           if (event.repeat) return;
@@ -316,6 +363,7 @@ export function createPauseMenu(root: HTMLElement, settings: Settings): GameSyst
       controller.abort();
       if (dialog.open) {
         relock = false;
+        closeJournal();
         dialog.close();
         finish();
       }
