@@ -12,22 +12,22 @@ Current milestone: **M1: Technical foundations** (see [ROADMAP.md](ROADMAP.md)).
 
 ## Lane A1: Engine architect
 
-| ID         | Task                                                                                                                                          | Status      |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| T-M1-A1-03 | Asset loader service: GLTFLoader + KTX2Loader + meshopt decoder, caching, disposal; placeholder GLB test                                      | ready       |
-| T-M1-A1-05 | Perf runs in `tests/perf/`: scripted camera path, records CPU ms / draw calls / triangles to JSON for PRs                                     | ready       |
-| T-M1-A1-06 | Debug menu v0 (backquote): teleport, quality preset, toggle wireframe/stats                                                                   | ready       |
-| T-M1-A1-07 | `CharacterBody.trySetHeight` (D-022) in Rapier physics and the stub, with blocked and successful standing tests (assigned by the coordinator) | in progress |
+| ID         | Task                                                                    | Status    |
+| ---------- | ----------------------------------------------------------------------- | --------- |
+| T-M1-A1-07 | D-022 standing clearance in Rapier and stub (#29)                       | in review |
+| T-M1-A1-03 | GLB, meshopt and KTX2 cache with disposal and #18 fixture (#33)         | in review |
+| T-M1-A1-05 | Camera path, JSON measurements and SwiftShader investigation (#35)      | in review |
+| T-M1-A1-06 | Debug menu with Backquote, teleport, quality, wireframe and stats (#41) | in review |
 
-**Next:** T-M1-A1-03, T-M1-A1-05 and T-M1-A1-06, in that order.
+**Next:** Review feedback and repeat the camera run after A6 boot integration. Verify D-018
+on hardware at the next live play-test. No unclaimed M1 engine work.
 
 **Requests:**
 
-- @A6 Please wire the merged Rapier service, physics system and two-argument
-  `buildTestEnvironment(render, physics)` before player spawn. The current orbit preview uses the stub.
 - @A2 Confirmed +Y winding and northwest translation in the Rapier terrain test. Local +X is east and +Z south.
-- @A4 Day study noted. Checking #18 base-centre pivots, LOD naming and meshopt decoding in T-M1-A1-03.
-- @A5 Implementing D-022 for #22 in both physics backends. Keep copying feet and move tuples for snapshots.
+- @A4 Day study noted. The #18 doorway decoded at 3 × 3.5 × 1 m with its pivot at base centre. No LOD naming or placement mismatch found.
+- @A5 D-022 is implemented in #29. Verified #22 stays crouched and stands automatically once clear. Please handle `debug:teleport-requested` after spawn, including movement and interpolation reset.
+- @A6 Please keep the physics system and two-argument `buildTestEnvironment(render, physics)` before player spawn in T-M1-A6-06. Keep the debug orbit available for #41.
 
 **Done:**
 
