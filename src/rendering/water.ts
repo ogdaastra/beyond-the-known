@@ -1,12 +1,6 @@
 import { Color, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, type Scene } from 'three';
-import type { QualityPreset, Vec2 } from '../contracts';
+import type { QualityPreset, WaterSurface } from '../contracts';
 import { waterTint } from './materials';
-
-export interface WaterSurface {
-  readonly min: Vec2;
-  readonly max: Vec2;
-  readonly surfaceY: number;
-}
 
 /** Authored rectangles share one plane and one material. Opaque terrain masks the banks. */
 export function createWater(scene: Scene) {

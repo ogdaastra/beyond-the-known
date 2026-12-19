@@ -16,9 +16,10 @@ import {
   type RenderLayer,
   type RenderService,
   type RenderStats,
+  type WaterSurface,
 } from '../contracts';
 
-import { createWater, type WaterSurface } from './water';
+import { createWater } from './water';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 
 const LAYER_INDEX: Readonly<Record<RenderLayer, number>> = { world: 0, effects: 1, debug: 2 };
@@ -147,6 +148,7 @@ export function createRenderSystem(service: ThreeRenderService): GameSystem {
     order: SYSTEM_ORDER.render,
     async init(services) {
       service.connect(services.bus);
+      service.setWaterSurfaces(services.world.waterSurfaces ?? []);
       if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('debug')) {
         const { installDebugMenu } = await import('./debug-menu');
         removeMenu = installDebugMenu(services);
