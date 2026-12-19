@@ -166,8 +166,9 @@ it('uses camera entry, smooths dive bands and restores exposure across exits and
   const fog = scene.fog;
   if (!(fog instanceof FogExp2)) throw new Error('Missing fog');
   const bus = new TypedEventBus();
-  const dive = (depth: number) =>
+  const dive = (depth: number) => {
     bus.emit('player:dive-changed', { depth, breath: 0.7, phase: 'submerged' });
+  };
   service.connect(bus);
   renderer.toneMappingExposure = 1.25;
   const air = fog.density;

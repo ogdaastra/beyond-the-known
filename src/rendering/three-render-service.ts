@@ -132,7 +132,9 @@ export function createThreeRenderService(
         }
         atmosphere.setMedium(medium);
       });
-      unsubscribeDive = events.on('player:dive-changed', ({ depth }) => readDepth(depth));
+      unsubscribeDive = events.on('player:dive-changed', ({ depth }) => {
+        readDepth(depth);
+      });
       bus = events;
     },
     setWeather(weather) {
