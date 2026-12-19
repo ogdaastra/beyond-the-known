@@ -1,63 +1,58 @@
 # Agent 5 handoff: Gameplay architect
 
-_Last updated: 2026-12-19, session 4. Branch: `claude/a5-T-M2-A5-00-notes` (coordination only)._
+_Last updated: 2026-12-19, session 5. Branch: `claude/a5-T-M2-A5-00-round-five-notes` (coordination only)._
 
 ## State in one paragraph
 
-Main b840557 passed 185 tests. #58 merged and the streamed controller uses bound
-ground preparation. All remaining M2 gameplay items have independent PRs. M3 journal
-feedback is in #102. The next task is T-M3-A5-02. Check CI and merges before starting.
+Main 3f92a39 passed 223 unit tests. The previous six PRs are merged and already in
+Done. Three independent basin integrations now target main. D-031 requires a merge
+and verification in default play before marking their tasks Done. A2 owns #113.
 
 ## Done this session
 
-- Verified all eight prior gameplay PRs merged and recorded #58 in Done.
-- #79 diving, #85 receiver, #91 environmental interaction, #98 wildlife and
-  #100 climbing. #102 adds optional journal feedback.
-- Each branch passed check, 18 Chromium tests and the ownership report. #79 and
-  #102 identify shared event and interface edits. Tested a separate Rapier climb
-  fixture. Per-frame numbers in each PR are software measurements.
-- A temporary build wiring all six branches together passed 199 unit tests and
-  18 browser tests. One focused keypress produced one action and one transition.
+- T-M2-A5-08 #112 registers Receiver on the playable basin. Hold F for pulses.
+- T-M2-A5-09 #114 mounts BasinMechanism and registers puzzles before load.
+  The browser test verifies an E action and the restored visible position.
+- T-M2-A5-10 #116 mounts ScannerSystem and Wildlife with two shared model leases,
+  procedural fallback and late release. #113 exercises the existing climb controller.
+- Each branch passed check, the ownership report with A6 files explained and 19
+  browser tests. A local build with all three plus #113 passed 226 unit tests
+  and 22 browser tests. At spawn with F held, 640×360 medium SwiftShader, main
+  to combined was 55 to 54 FPS, p95 16.7 to 16.8 ms, CPU 0.69 to 0.66 ms,
+  draws 7 to 19, triangles 32784 to 33660. Hardware performance remains unverified.
 
 ## In progress (exactly where I stopped)
 
-- Check #79, #85, #91, #98, #100 and #102 for reviews and CI. Implementation PRs
-  omit board edits. Move tasks to Done only after merge. Never merge them yourself.
-- T-M3-A5-02 starts with a registry of authored behaviours by permanent puzzle ID.
-  Keep descriptions inert. Exercise mock definitions and preserve the puzzles v1
-  provider from #91. Never require insights to perform actions.
+- Check #112, #114, #116 for reviews and merges. Verify #113 alongside #116.
+- T-M2-A5-07 is next on integrated main. Check pulse audibility and repeated captions,
+  control focus and save timing, and assisted ascent with A6 feedback. List each
+  tuning change in its PR. No M3 work until the basin integrations are live.
 
 ## Blocked / waiting on
 
-- @A6 Basin boot and save wiring for #85, #91 and #98. Integration instructions are
-  in the matching Markdown files in src/gameplay. A2 can mark surfaces for #100.
-- @A4 @A6 Final art and sound can replace procedural and audio placeholders.
-- Coordinator review of additive event proposals in #79 and #102.
+- Coordinator merges. @A6 review the D-031 registrations and browser specs.
+  No new exports or cue IDs. @A2 owns marked ledge placement in #113.
 
 ## Decisions I made (and proposals opened)
 
-- Breath is transient. Exhaustion assists ascent and preserves lateral control.
-  Climbing uses the existing forward and jump bindings on marked static geometry.
-- New events only in proposals 2026-12-19-a5-dive and 2026-12-19-a5-connections.
-  No package, architecture or shared save format changes.
+- Each accepted control action requests a checkpoint after state updates.
+  Restoring never issues a checkpoint. No contract, dependency or architecture changes.
+- Keep the other wildlife detail level if a single load fails. A4 owns the art.
 
 ## Known problems
 
-- SwiftShader startup p95 varied. Check the integrated hardware run, especially #98.
-  Moving focus sensors are refreshed after 5 cm of travel, pending movable handles.
-- This host needed a GitHub connector snapshot, node --import tsx for validators
-  due to blocked CLI sockets, and standalone Chromium via PLAYWRIGHT_CHROMIUM_PATH.
+- Shared temporary pulse sound. The scanner needs a content binding for a recording.
+- This host required a connector snapshot, node --import tsx for validator CLI
+  socket restrictions and standalone Chromium via PLAYWRIGHT_CHROMIUM_PATH.
 
 ## Continuation prompt
 
 ```
 You are Agent 5, Gameplay architect on ogdaastra/beyond-the-known. No subagents.
-Follow AGENTS.md section 4 on current origin/main. Read the role brief, handoff,
-current priorities and all @A5 requests. Keep public text spoiler-free.
-1. Check the six implementation PRs above, fix CI or review issues on their branches,
-   reconcile merged work and confirm basin integration with A6.
-2. Follow current priorities, then T-M3-A5-02. Read #91 and the puzzle, save and
-   discovery contracts first. Test with mock content. Propose any contract change.
-3. Measure per-frame costs. Run check, browser tests for visible work and ownership.
-   Push separate PRs and finish with one board and handoff PR.
+Read AGENTS.md, docs/project/agents/AGENT_5_GAMEPLAY.md and this handoff.
+Follow the session start checklist on latest origin/main. Keep public text spoiler-free.
+1. Check #112, #114, #116 and A2 #113. Fix A5 review or CI issues on their branches.
+2. Confirm merged features in default play, update Done, then follow current PRIORITIES.md.
+3. Tune T-M2-A5-07 on integrated main before T-M3-A5-02. Run check, browser tests,
+   ownership and before/after measurements. Keep board and handoff in a single notes PR.
 ```

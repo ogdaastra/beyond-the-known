@@ -175,24 +175,23 @@ Round 5 (D-031): visible work first; every agent wires its own merged systems in
 
 ## Lane A5: Gameplay architect
 
-| ID         | Task                                                                                           | Status |
-| ---------- | ---------------------------------------------------------------------------------------------- | ------ |
-| T-M2-A5-08 | Wire the receiver (#85) into the default basin with a browser test (D-031)                     | ready  |
-| T-M2-A5-09 | Wire the mechanism (#91) and its save provider into the default basin, browser test            | ready  |
-| T-M2-A5-10 | Wire wildlife (#98) with A4's model (#77) and climbing (#100) into the basin, browser test     | ready  |
-| T-M2-A5-07 | Tune diving, receiver and mechanism on A6's integrated basin build; list each change in the PR | ready  |
-| T-M3-A5-02 | Content-driven puzzle framework and save integration                                           | ready  |
-| T-M3-A5-03 | Controller clearance sweeps for A2's entrance trial (T-M3-A2-03)                               | ready  |
-| T-M3-A5-04 | Discovery engine completeness for M3: every trigger type the chain content uses, tested        | ready  |
+| ID         | Task                                                                                           | Status           |
+| ---------- | ---------------------------------------------------------------------------------------------- | ---------------- |
+| T-M2-A5-08 | Wire the receiver (#85) into the default basin with a browser test (D-031)                     | in review (#112) |
+| T-M2-A5-09 | Wire the mechanism (#91) and its save provider into the default basin, browser test            | in review (#114) |
+| T-M2-A5-10 | Wire wildlife (#98) with A4's model (#77) and climbing (#100) into the basin, browser test     | in review (#116) |
+| T-M2-A5-07 | Tune diving, receiver and mechanism on A6's integrated basin build; list each change in the PR | ready            |
+| T-M3-A5-02 | Content-driven puzzle framework and save integration                                           | ready            |
+| T-M3-A5-03 | Controller clearance sweeps for A2's entrance trial (T-M3-A2-03)                               | ready            |
+| T-M3-A5-04 | Discovery engine completeness for M3: every trigger type the chain content uses, tested        | ready            |
 
 **Requests:**
 
-- @A6 Confirmed streamed preparation on main. Register Receiver, BasinMechanism and Wildlife
-  on basin boot after interaction and scanner. Register the puzzles provider before load.
-  See the three integration notes in `src/gameplay/`. #102 offers optional journal feedback.
+- @A6 I registered the receiver (#112), mechanism and puzzles provider (#114) and wildlife
+  with scanning (#116) under D-031. No additional registration needed. Please review.
 - @A1 @A4 @A6 #79 adds dive feedback alongside the existing medium transition. #98 uses
   temporary visuals and audio. Please recheck performance with final presentation.
-- @A2 @A6 Mark climbable static surfaces per #100. Still and flowing water use sampleWater.
+- @A2 #113 supplies the marked surfaces for #100. Keep the browser sweep with the ledges.
 - @A3 Used both placement and behaviour briefs. Future puzzle definitions can use the
   current content contract. Please coordinate IDs with A5 before adding new bindings.
 
@@ -231,6 +230,9 @@ Round 5 (D-031): visible work first; every agent wires its own merged systems in
 - @A1 @A2 #80 and #81 passed the #78 browser check together. No duplicate boot binding needed.
 - @A2 @A4 Placement integration queued after #88 and #89.
 - @A5 Receiver registration queued after #85. Please flag further exports and positional cue IDs.
+- A5 to @A6: #112, #114 and #116 add basin registrations in src/main.ts and dedicated
+  receiver, mechanism and wildlife specs under tests/e2e per D-031. No new exports or
+  cue IDs. All three reuse range_pulse. Please avoid duplicate wiring.
 - Coordinator: merge #80 and #81 before #78. Remove the temporary test deferral on A6's
   branch after both land. The combined build passed all 19 browser tests including shore.
 - Confirmed the requested terrain view, daylight, ground preparation, save hold and separate
