@@ -28,6 +28,7 @@ import { MemoryPersistence } from './persistence/memory-persistence';
 import { createNullInput } from './player/null-input';
 import { createNullAudio, WebAudio } from './audio';
 import { DiscoveryEngine } from './discovery';
+import { BasinMechanism } from './gameplay/mechanism';
 import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
 import { BrowserInput, FirstPersonController } from './player';
@@ -260,6 +261,8 @@ async function boot(): Promise<void> {
     streamed ? { prepareGround: streamed.prepareGround.bind(streamed) } : {},
   );
   const interaction = new InteractionSystem();
+  const mechanism = streamed && !orbitOnly ? new BasinMechanism(interaction) : null;
+  if (mechanism) persistence.register(mechanism.saveProvider());
   const target = entityId('range_receiver');
   const removeScene = streamed ? lightBasin(services) : buildRange(services, interaction, target);
 
@@ -289,6 +292,7 @@ async function boot(): Promise<void> {
       : [player, interaction, createInteractionPrompt(uiRoot)]),
     createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
     audio,
+    ...(mechanism ? [mechanism] : []),
     createSaveSystem(uiRoot, slot),
     {
       id: 'boot-status',

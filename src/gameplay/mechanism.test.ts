@@ -24,7 +24,15 @@ function setup() {
   const use = (index: number) => {
     bus.emit('interaction:performed', { target: targets[index] ?? entityId('other'), verb: 'use' });
   };
-  return { unit, notifyPuzzleSolved, use, release, removeCollider, provider: unit.saveProvider() };
+  return {
+    bus,
+    unit,
+    notifyPuzzleSolved,
+    use,
+    release,
+    removeCollider,
+    provider: unit.saveProvider(),
+  };
 }
 it('solves without prior knowledge and latches until restore', () => {
   const { use, notifyPuzzleSolved, provider } = setup();
@@ -58,4 +66,14 @@ it('rejects bad saves and unregisters every target and collider', () => {
   expect(provider.capture()).toEqual(before);
   expect(release).toHaveBeenCalledTimes(3);
   expect(removeCollider).toHaveBeenCalledTimes(3);
+});
+
+it('checkpoints an action once and never writes back on restore', () => {
+  const { bus, use, provider } = setup();
+  const checkpoint = vi.fn();
+  bus.on('save:requested', checkpoint);
+  use(0);
+  expect(checkpoint).toHaveBeenCalledWith({ reason: 'checkpoint' });
+  provider.restore(provider.capture());
+  expect(checkpoint).toHaveBeenCalledOnce();
 });
