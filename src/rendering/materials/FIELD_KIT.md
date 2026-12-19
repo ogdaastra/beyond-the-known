@@ -9,6 +9,9 @@ root. Never dispose borrowed geometry. Each visible part costs one draw.
 Metres, +Y up, −Z forward. Both wrist pivots are at the centre of the palm.
 The open left hand is already left-handed. Rotate it palm down. The right
 hand and both instruments use one grip pivot. Display just one instrument.
+Keep the rear face of the scanner forward of the palm. Its bright markings
+must fit the narrower 58-degree foreground camera at rest. Check both the
+main camera and the separate layer when changing the housing or tool pose.
 The body follows eye position and yaw only. Swing the legs at their hip pivots.
 The hips share one mesh. No facial mesh, physics, input binding or save data.
 

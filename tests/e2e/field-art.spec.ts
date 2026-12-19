@@ -21,8 +21,23 @@ test('the playable basin draws both gloves and switches the fitted tools', async
         const original = child.onAfterRender.bind(child);
         child.onAfterRender = (...args) => {
           original(...args);
-          if (args[3].hasAttribute('position') && args[3].getAttribute('position').count)
-            names.add(child.name);
+          const [, , camera, geometry] = args;
+          const pos = geometry.getAttribute('position');
+          if (!pos?.count) return;
+          names.add(child.name);
+          if (child.name !== 'held-scanner') return;
+          // Check the bright graduations against the camera that drew the model.
+          // This also works when the separate foreground layer is present.
+          const colour = geometry.getAttribute('color');
+          const point = camera.position.clone();
+          let marks = 0;
+          for (let i = 0; i < pos.count; i++) {
+            if (colour.getY(i) < 0.98 || colour.getZ(i) < 0.7) continue;
+            point.fromBufferAttribute(pos, i).applyMatrix4(child.matrixWorld).project(camera);
+            if (Math.abs(point.x) > 1 || Math.abs(point.y) > 0.98 || Math.abs(point.z) > 1) return;
+            marks++;
+          }
+          if (marks) names.add('readout');
         };
         restore.push(() => {
           child.onAfterRender = original;
@@ -36,9 +51,11 @@ test('the playable basin draws both gloves and switches the fitted tools', async
         for (const reset of restore) reset();
       }
     });
-  await expect.poll(parts, { timeout: 15000 }).toEqual(['grip', 'held-scanner', 'open-glove']);
+  await expect
+    .poll(parts, { timeout: 15000 })
+    .toEqual(['grip', 'held-scanner', 'open-glove', 'readout']);
   await page.keyboard.down('f');
   await expect.poll(parts).toEqual(['grip', 'held-receiver', 'open-glove']);
   await page.keyboard.up('f');
-  await expect.poll(parts).toEqual(['grip', 'held-scanner', 'open-glove']);
+  await expect.poll(parts).toEqual(['grip', 'held-scanner', 'open-glove', 'readout']);
 });

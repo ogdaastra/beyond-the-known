@@ -205,20 +205,24 @@ function tool(receiver: boolean) {
       p.panel([i * 8, 128, -8], 4, [40, 17, 31, 11][Math.abs(i)] ?? 10, 4, aqua);
     for (const i of [-1, 0, 1]) p.panel([i * 14, 76, -25], 10, 5, 14, i === 1 ? orange : gasket);
   } else {
+    // Keep the palm and handle fixed. Carry the display forward so its
+    // bottom graduation stays in the 58 degree foreground view at rest.
     p.shell(
-      [0, 118, 0],
+      [0, 118, -33],
       [
         [-207, 41, 41, glass],
         [-199, 53, 53, gasket],
         [-185, 55, 55, liner],
+        [-180, 56, 56, gasket],
         [-163, 55, 55, copper],
         [-156, 54, 54, orange],
+        [-144, 53, 53, liner],
         [-101, 52, 52, weave],
       ],
       16,
     );
     p.shell(
-      [0, 116, 0],
+      [0, 116, -39],
       [
         [-133, 59, 42, liner],
         [-116, 77, 58, lip],
@@ -226,6 +230,8 @@ function tool(receiver: boolean) {
         [-65, 77, 58, copper],
         [-60, 78, 59, orange],
         [-24, 80, 60, enamel],
+        [-18, 78, 58, liner],
+        [-13, 79, 59, gasket],
         [4, 79, 58, enamel],
         [14, 74, 54, lip],
         [20, 72, 52, gasket],
@@ -234,19 +240,31 @@ function tool(receiver: boolean) {
       false,
       true,
     );
-    p.panel([0, 121, 21], 128, 72, 7, glass);
+    // The dorsal rib catches the key light. Leave a dark seam between
+    // the service plate and the ceramic shell, even in direct sun.
+    p.panel([0, 174, -115], 40, 9, 78, liner);
+    p.panel([0, 180, -116], 34, 5, 68, gasket);
+    p.panel([0, 184, -135], 22, 4, 21, copper);
+    for (let i = 0; i < 4; i++) p.panel([0, 184, -117 + 10 * i], 23, 4, 4, lip);
+    p.panel([0, 121, -18], 128, 72, 7, glass);
     // Graduated reticle with an open centre. No simulated discovery state.
     for (let i = 0; i < 16; i++) {
       const t = (i * Math.PI) / 8;
-      p.panel([22 * Math.cos(t), 121 + 22 * Math.sin(t), 26], 4, i % 4 === 0 ? 7 : 4, 3, aqua);
+      p.panel([22 * Math.cos(t), 121 + 22 * Math.sin(t), -13], 4, i % 4 === 0 ? 7 : 4, 3, aqua);
     }
     for (const side of [-1, 1]) {
-      p.panel([side * 43, 121, 26], 21, 3, 3, aqua);
-      p.panel([side * 69, 121, 9], 10, 51, 25, liner);
-      for (let i = 0; i < 4; i++) p.panel([side * 69, 103 + i * 11, 23], 7, 4, 4, lip);
+      p.panel([side * 43, 121, -13], 21, 3, 3, aqua);
+      p.panel([side * 69, 121, -30], 10, 51, 25, liner);
+      for (let i = 0; i < 4; i++) p.panel([side * 69, 103 + i * 11, -16], 7, 4, 4, lip);
+      // Pair of recessed side vents and a latch below the display rim.
+      p.panel([side * 77, 117, -134], 6, 37, 33, liner);
+      for (let i = 0; i < 3; i++) p.panel([side * 81, 107 + i * 10, -134], 4, 4, 26, gasket);
+      p.panel([side * 79, 114, -79], 5, 27, 18, copper);
+      p.panel([side * 82, 116, -79], 4, 18, 12, lip);
     }
-    for (let i = 0; i < 4; i++) p.panel([-46 + i * 14, 76, 22], 10, 6, 5, i === 0 ? orange : weave);
-    p.panel([42, 76, 23], 29, 8, 7, copper);
+    for (let i = 0; i < 4; i++)
+      p.panel([-46 + i * 14, 76, -17], 10, 6, 5, i === 0 ? orange : weave);
+    p.panel([42, 76, -16], 29, 8, 7, copper);
   }
   return p.finish(receiver ? 'held-receiver' : 'held-scanner');
 }
