@@ -7,7 +7,7 @@ Format: `D-<nnn>` accepted, `P-<nnn>` pending the creative director.
 
 ## Pending the creative director
 
-None. P-001 to P-004 are resolved (D-014, D-017 to D-019). D-020 and D-021 were decided by the coordinator under the creative director's standing delegation.
+None. P-001 to P-004 are resolved (D-014, D-017 to D-019). D-020 to D-022 were decided by the coordinator under the creative director's standing delegation.
 
 ## Accepted
 
@@ -34,3 +34,4 @@ None. P-001 to P-004 are resolved (D-014, D-017 to D-019). D-020 and D-021 were 
 | D-019 | 2026-12-18 | No combat. Danger is environmental: depth, darkness, falls, the unknown (resolves P-003)                                                                                                                                                                                                                                                                                 | Keeps the game about understanding, not fighting                                                   |
 | D-020 | 2026-12-19 | World grid for M1: right-handed metres, +X east, +Y up, −Z north, Y = 0 sea datum; 12 × 12 tiles of 128 m centred on the origin (1,536 m envelope, expandable by adding tiles); 2 m height sampling with an 8 m low-detail interior and shared 2 m edges; terrain trimesh colliders ([proposal](proposals/2026-12-19-a2-world-grid.md), docs/design/world/WORLD_SPEC.md) | Seamless chunks and one ground truth for rendering, physics and saves, inside the draw-call budget |
 | D-021 | 2026-12-19 | Offline asset compression: meshoptimizer encoder (MIT) and the Basis Universal CLI (Apache-2.0) for Agent 4's generator, kept out of the game bundle. Before the tool PR merges: a pinned, checksummed install script for the CLI under `tools/`, and the versions used recorded in the pipeline README (proposal `2026-12-19-a4-offline-encoders.md`, PR #11)           | Free, reproducible GLB and KTX2 output in every cloud session without new runtime dependencies     |
+| D-022 | 2026-12-19 | `CharacterBody` gains the optional `trySetHeight(height): boolean` (total metres, feet fixed, refused without change when growing is blocked); Agent 1 implements it in physics and the stub, Agent 5 uses it for crouching (proposal `2026-12-19-a5-character-height.md`, PR #13)                                                                                       | Low passages need a shorter capsule without recreating the body or risking intersections           |
