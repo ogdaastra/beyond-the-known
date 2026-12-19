@@ -38,9 +38,13 @@ test('event autosaves persist across reload, export and confirmed import', async
 });
 
 test('a stale tab cannot silently overwrite progress', async ({ page, context }) => {
-  await start(page);
+  // Two live WebGL scenes share one software renderer in CI.
+  test.slow();
   const other = await context.newPage();
-  await start(other);
+  for (const tab of [page, other]) {
+    await tab.setViewportSize({ width: 640, height: 360 });
+    await start(tab);
+  }
   for (const tab of [page, other]) {
     await tab.locator('.save-controls summary').click();
     await tab.getByText('Save now').click();
