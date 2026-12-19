@@ -10,6 +10,7 @@ import {
 } from 'three';
 import type { RenderService } from '../../contracts';
 
+import { createStrand } from './strand';
 import type { Finish } from './coast';
 import { breakCorners, createRockShade, rockTint } from './stone';
 
@@ -19,7 +20,7 @@ const chalk = new Color(0xf4d6a3);
 const sand = new Color(0xbfa987);
 const salt = new Color(0xe2d7bb);
 const face = new Color(0x635959);
-const wet = new Color(0x856b59);
+const wet = new Color(0x574745);
 const bed = new Color(0x51696a);
 const { smoothstep } = MathUtils;
 
@@ -31,7 +32,7 @@ export function basinTint(height: number, up: number, target: Color): Color {
   target.copy(sand).lerp(salt, 0.65 * Math.max(rim, strand));
   // Expose the darker rock below the crust between roughly 20 and 50 degrees.
   target.lerp(face, 1 - smoothstep(up, 0.64, 0.94));
-  target.lerp(wet, 0.72 * (1 - smoothstep(height, -0.5, 1.5)));
+  target.lerp(wet, 0.91 * (1 - smoothstep(height, 0.04, 1.15)));
   return target.lerp(bed, 1 - smoothstep(height, -6, 0));
 }
 
@@ -62,6 +63,7 @@ type TerrainView = Pick<RenderService, 'add' | 'remove' | 'quality'>;
  */
 export function createBasinTerrainView(render: TerrainView, finish?: Finish): TerrainView {
   const shade = createRockShade();
+  const strand = createStrand();
   const shelves = new Map<Object3D, MeshLambertMaterial>();
   return {
     get quality() {
@@ -125,6 +127,7 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
         }
         tile.geometry.setAttribute('uv', uv);
         shade.add(tile, shelf);
+        if (!shelf) strand.add(tile);
         if (!material.vertexColors) {
           material.color.setHex(0xffffff);
           material.emissive.setHex(shelf ? 0x171922 : 0);
@@ -138,6 +141,7 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
     remove(object) {
       render.remove(object);
       shade.remove(object);
+      strand.remove(object);
       shelves.get(object)?.dispose();
       shelves.delete(object);
     },

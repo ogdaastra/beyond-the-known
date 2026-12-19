@@ -13,6 +13,17 @@ fade reaches the deep colour at 50 m for this study. Sample at placement time.
 There are no shader patches, textures, update callbacks or extra passes. A1 owns surface
 reflection, transmission and the eventual water renderer.
 
+## Waterline
+
+The current basin has one sea level at world Y = 0. For each resident ground
+tile, project only triangles touching the first 58 cm of water onto that plane.
+Signed depth interpolates across each face, matching the original waterline
+even at a tile seam. Transparent borders hide the rest of each projected face.
+A shared 256 × 64 texture puts broken white foam over a pale green wash.
+The texture stays anchored to the bank while A1's sea moves below it. A
+darker band shades wet sand up to 1.15 m. No wave simulation or collision
+changes. Revisit the datum if new regions have water at other elevations.
+
 ## Arrival Basin terrain
 
 The composition root creates one `createCoastFinishes` per basin and passes its

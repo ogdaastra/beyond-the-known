@@ -27,6 +27,9 @@ HDR panorama under the [Poly Haven dedication](https://polyhaven.com/license).
 | `audio/basin-surf.ogg` | https://opengameart.org/content/beach-ocean-waves                 | jasinski | CC0     |
 | `audio/basin-deep.ogg` | https://opengameart.org/content/underwater-or-space-engine-rumble | gmason   | CC0     |
 
+The shoreline foam mask is self-made by A4 at load time in
+`src/rendering/materials/strand.ts`. It uses no source photographs.
+
 ## Recording a new asset
 
 Use one row per file, with its exact path relative to this folder in backticks.
