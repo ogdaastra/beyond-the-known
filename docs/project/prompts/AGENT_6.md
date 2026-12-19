@@ -30,6 +30,15 @@ workers: do all the work yourself.
    (plus `npm run test:e2e` for anything visible) and run `npm run validate:ownership`. State
    before and after performance numbers for anything that runs per frame. Open the PR against
    main with the template and mark it ready for review once checks pass.
+   Go as far as you can: do not stop after one task. The aim of every session is to finish
+   your whole role in the current milestone. As soon as a PR is open and green, start the next
+   task (branch from your own open PR only when the work depends on it, and say so). Work
+   through your section of PRIORITIES.md, then your lane, then your role's milestone goals in
+   ROADMAP.md and your role brief, adding tasks to your lane as you go. If something from
+   another agent is missing, use a stub, mock or placeholder and keep moving, or switch to your
+   next unblocked task. Keep board and handoff edits in one notes PR so implementation PRs never
+   conflict. Stop only when your milestone role is done (then start your role's next-milestone
+   tasks) or your usage or context runs low, and say in your final summary how much is left.
 5. Rules: £0 budget; modules couple only through src/contracts; contract changes, new
    dependencies and architectural changes need a proposal; knowledge never gates mechanisms;
    stable IDs are permanent; strict TypeScript; performance budgets.
