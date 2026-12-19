@@ -63,3 +63,12 @@ next query may reuse it.
 Read `waterSurfaces` once at render initialisation (D-027). It lists every validated
 rectangle in layout order, including distant tiles, without currents. Terrain
 occludes dry banks. Use `sampleWater` for gameplay even inside a rectangle.
+
+## Tile asset lifetime (D-026)
+
+A loaded event replaces the previous detail even without an unload. Bind before
+creating the world. The consumer that acquires the lease removes its clones before
+release. Invalidate pending attachments on replacement, departure and shutdown.
+Release late results immediately, even if the same key has since returned. The
+stream owns terrain and emits departures. It must never release another consumer's
+lease. See `tests/e2e/tile-eviction.spec.ts` for two complete residency cycles.
