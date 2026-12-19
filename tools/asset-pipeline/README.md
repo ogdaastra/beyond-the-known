@@ -51,15 +51,17 @@ geometry, with no UVs, animation, imported Blender files or engine dependencies.
 
 ## Separate colour atlases
 
-Use a free Basis Universal CLI outside the checkout. The reference encoder is the Linux
-x64 binary reporting v1.15 in the basisu 1.16.3 distribution. See the
-[authoring proposal](../../docs/project/proposals/2026-12-19-a4-offline-encoders.md).
-For a reproducible Linux setup and a self-made, power-of-two sRGB PNG (up to 2048 per side):
+The reference encoder is **Basis Universal v1.15**, official GitHub release
+`v1.15_rel2`. The [authoring proposal](../../docs/project/proposals/2026-12-19-a4-offline-encoders.md)
+describes the original trial. The installer pins and checks both the release archive and
+the Linux x86-64 SSE4.1 binary with SHA-256. It needs curl, unzip and sha256sum. It prints
+the executable path and reuses a verified installation without downloading again.
+Set BTK_BASISU_PREFIX to override the default ~/.cache/btk-basisu/v1.15_rel2 directory.
+For a self-made, power-of-two sRGB PNG (up to 2048 per side):
 
 ```sh
-encoder=$(mktemp -d)
-npm install --prefix "$encoder" --ignore-scripts --no-audit --no-fund basisu@1.16.3
-export BASISU="$encoder/node_modules/basisu/bin/linux/x64/basisu"
+BASISU=$(bash tools/asset-pipeline/install-basisu.sh)
+export BASISU
 node --import tsx tools/asset-pipeline/pipeline.ts /tmp/mineral.png
 "$BASISU" -validate -file assets/textures/mineral.ktx2
 ```
