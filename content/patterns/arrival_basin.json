@@ -1,0 +1,26 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "pat_downward_orientation",
+    "description": "Surface arches, stepped channels, ratio carvings and deeper ribs all orient and transfer structural load straight downward into bedrock.",
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pat_hollow_mass_anomaly",
+    "description": "Shallow void acoustic reflections, steady ~1g surface pull, tight horizon curvature, vertical vent tides and long floor echoes contradict a solid rocky interior.",
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pat_radial_pulse_sync",
+    "description": "The subterranean tone, vertical tide-pool swells, coastal flora movement and survey craft course deflection share one repeating periodic rhythm.",
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pat_selective_persistence",
+    "description": "Inlaid matte alloy lips and conduits remain completely free of corrosion, pitting or wear while adjacent stone shows ages of natural erosion.",
+    "spoilerTier": 1
+  }
+]
