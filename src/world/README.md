@@ -47,3 +47,15 @@ Regions use all three axes and do not depend on residency. Low detail is visual 
 Height and water queries need full ground. Water clips to the terrain and reports
 surface elevation even above water. Copy the returned sample for snapshots, as the
 next query may reuse it.
+
+### Basin placement data
+
+A6 can import `basinMarkers` and `basinPatches` from `./world/basin-sites`
+at the composition root. The editor v1 marker IDs end in the two-digit row
+number from the A3 placement brief, except for the spawn marker. Convert
+`yawDegrees` to radians for display. Do not use marker IDs as discovery IDs.
+
+Pass each patch directly to A4's plant factory with an identity parent.
+Both patches occupy the southwest tile. Attach once on load, match tile
+detail and release on unload. Allow four draws and 1,056 near or 288 far
+triangles total. These data have no renderer or boot dependency.
