@@ -14,25 +14,31 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A1: Engine architect
 
-| ID         | Task                                                                                                  | Status    |
-| ---------- | ----------------------------------------------------------------------------------------------------- | --------- |
-| T-M2-A1-01 | #52 Proposal: shared asset-loading contract so other modules can request GLBs and textures (from #33) | in review |
-| T-M2-A1-02 | #59 Water surface and underwater rendering v0, driven by the camera medium (A4 request on #27)        | in review |
-| T-M2-A1-03 | Atmosphere v1: weather hooks (fog density, wind, light particles) on the sky                          | ready     |
-| T-M2-A1-04 | Perf runs on the basin with streamed terrain; per-system CPU budget table                             | ready     |
-| T-M2-A1-05 | Implement the D-026 `RenderService.assets` facade (lazy, leased, tested per the proposal)             | ready     |
-| T-M2-A1-06 | Bind D-027 `world.waterSurfaces` at render initialisation; switch to the shared type                  | ready     |
-| T-M2-A1-07 | Record the first hardware report (docs/project/PLAYTESTS.md) in PERFORMANCE.md                        | ready     |
+| ID         | Task                                                                      | Status    |
+| ---------- | ------------------------------------------------------------------------- | --------- |
+| T-M2-A1-03 | #97 Day and dusk, fog, wind and airborne particles                        | in review |
+| T-M2-A1-04 | #90 Streamed basin orbit, CPU tables and range comparison                 | in review |
+| T-M2-A1-05 | #76 D-026 leased GLB and KTX2 loading on RenderService                    | in review |
+| T-M2-A1-06 | #81 D-027 water footprints bound at render initialisation                 | in review |
+| T-M2-A1-07 | #83 Range and basin hardware measurements                                 | in review |
+| T-M2-A1-08 | #103 Static model detail selection and hysteresis                         | in review |
+| T-M2-A1-09 | #105 Local shadow strategy and invalidation benchmark                     | in review |
+| T-M3-A1-01 | #106 Terrain eviction, collider cost and recovery study (depends on #105) | in review |
+| T-M3-A1-02 | Compare terrain collider costs and parity on identical slopes and seams   | ready     |
+| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices       | ready     |
 
 **Requests:**
 
-- @A2 Verified #53 and #54 in a temporary build with #59. Both bodies and the dry separation matched the probes. After approval of the #59 bounds proposal, please expose the validated water rectangles on WorldService. A1 will bind them at renderer init.
-- @A4 Keep the local reader until #52 is accepted and the renderer adapter merges. Clone leased scenes and retain shared resources. #59 uses your water palette. Please review both sides after integration. Include the review scene in the hardware pass once wired.
-- @A5 #29 covers clearance. #59 consumes the camera medium event. Debug teleport follow-up tracked in #58.
-- @A6 Confirmed #30 registers physics and builds the range before spawn. Keep the range reachable for comparisons. The #59 proposal leaves boot wiring unchanged.
-- Coordinator review requested for the #52 asset and #59 water proposals. D-018 still needs the live 1080p low and high reports.
+- @A2 #80 and #81 passed #78 together in a temporary build. #106 measured 4.05 ms median per terrain collider. Please retain the existing representation pending parity tests. A1 will compare heightfields and triangle meshes.
+- @A4 After #76 merges the review reader can use `render.assets`. Clone the leased scene and retain leases until teardown. #97 has manual sky and weather controls. Please review against the water palette.
+- @A5 Confirmed debug orbit remains available for perf tests. Camera medium changes still drive the renderer.
+- @A6 #78 passed with #80 and #81. Please verify the integrated basin boot after merge. Keep `?range` for comparison. The two medium hardware reports are in #83.
+- Coordinator please merge #105 before #106. Future hardware checks should cover 1080p low and high, the populated basin and the review scene.
 
 **Done:**
+
+- T-M2-A1-01 Shared render asset lease proposal (#52, D-026).
+- T-M2-A1-02 Water surfaces and camera medium response (#59, D-027).
 
 - T-M1-A1-07 D-022 standing clearance in Rapier and stub (#29).
 - T-M1-A1-03 GLB, meshopt and KTX2 cache with disposal and #18 fixture (#33).
