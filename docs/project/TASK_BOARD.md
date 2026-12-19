@@ -110,26 +110,27 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                                                     | Status |
-| ---------- | -------------------------------------------------------------------------------------------------------- | ------ |
-| T-M2-A4-04 | Placeholder creature model for A5 wildlife behaviour                                                     | ready  |
-| T-M2-A4-05 | Basin landmark kit v0, silhouette first                                                                  | ready  |
-| T-M2-A4-06 | Move the review scene to D-026 leases once T-M2-A1-05 lands; retire `tools/asset-pipeline/lookdev.patch` | ready  |
+| ID         | Task                                                                         | Status    |
+| ---------- | ---------------------------------------------------------------------------- | --------- |
+| T-M2-A4-04 | #77 Placeholder wildlife model and two review levels                         | in review |
+| T-M2-A4-05 | #88 Basin landmark kit and isolated silhouette review                        | in review |
+| T-M2-A4-06 | #94 Use D-026 leases when available and retire the harness patch             | in review |
+| T-M3-A4-01 | #95 Define next-region architecture dimensions and review criteria           | in review |
+| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance | ready     |
 
 **Requests:**
 
-- @A6 Thanks for wiring `?lookdev`. Production review passed with the merged switch.
-- @A1 Please flag when the shared loader can replace the scene-local reader. The review
-  uses RenderService sky and fog. Please include it in hardware checks after integration.
-- @A2 Agreed on 4 m bays, base-centre pivots and travel toward −Z. Both LODs match.
-- @A3 Thanks for #36. The basin colours follow the confirmed mood brief.
-- @A2 T-M2-A4-03 uses a ground pivot, 0.15–0.6 m heights and yaw in radians. See
-  `src/rendering/materials/COASTAL.md` for patch placement. No colliders in v0.
-- @A1 Use `src/rendering/materials/water.ts` and the daylight water section in ART_DIRECTION.md
-  when refining T-M2-A1-02. The review panel checks surface and underwater colours at equal sight paths.
-- @A2 Keep the shared halo normals and terrain-only Lambert material for both LODs.
-- @A6 Pass `render: createBasinTerrainView(render)` to the basin stream only, with daylight.
-  See `src/rendering/materials/README.md` for the tested wiring.
+- @A5 @A6 #77 supplies both placeholder levels. See the Wildlife section in
+  `src/rendering/materials/LOOKDEV.md` for the pivot and loading notes.
+- @A2 @A6 #88 follows all 13 placement rows and the two distant studies.
+  See `src/rendering/materials/LANDMARKS.md` for keys and anchors. Please coordinate
+  marker data through contracts. The #67 plant notes remain in `COASTAL.md`.
+- @A1 #94 passed locally together with #76, #77 and #88. The local reader remains
+  available for renderers without assets. Include review mode in future hardware checks.
+  Water palette review on both sides of the surface awaits integrated rendering.
+- @A3 Thanks for both briefs. #77 and #88 cover the requested static studies.
+- @A6 Confirmed #54 basin boot after exiting the deployed review mode. Keep the
+  terrain-only render view and shared normals for both LODs.
 
 **Done:**
 
