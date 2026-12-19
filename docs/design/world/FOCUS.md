@@ -3,9 +3,8 @@
 D-032, T-M2-A2-20. North is −Z. Coordinates below are X, Z in metres.
 One 256 m square, four existing tiles. Keep the pad, IDs and A3's thirteen
 survey anchors fixed while reshaping the land around them. This plan uses
-the numbered rows of A3's basin placement brief. A3 owns meaning and
-content, A5 owns responses. The new dive position is a proposal for those
-two owners pending their focus pass. Keep content details out of this map.
+the numbered rows of A3's basin placement brief and the focus survey in #138. A3 owns meaning and
+content, A5 owns responses. Three new underwater positions follow A3's focus brief. Keep content details out of this map.
 
 ## First view
 
@@ -33,16 +32,16 @@ the foreground. Leave the centre of the path empty.
 
 ## Routes and views
 
-| Stop          | X, Z     | Approach and view                                                 | Rows      |
-| ------------- | -------- | ----------------------------------------------------------------- | --------- |
-| Start         | 16, 80   | Leave room to turn back and to walk west across the seam.         | 01        |
-| Split ridge   | 8, 48    | Follow the shallow saddle. Look through to the lower bank.        | 03        |
-| Upper circuit | 26, 71   | Climb north or walk around to (64, 64). Look across the water.    | 02        |
-| Lower fork    | −8, 28   | Turn left to the beach or take the dry branch to (20, 4).         | 04–06     |
-| Eastern rise  | 32, −24  | Cross the dry spine at X = 16. Look back over the northern shelf. | 07        |
-| Foreshore     | −20, 12  | Walk down from the fork. Wade north or swim out west.             | 08–09     |
-| North shelf   | −26, −56 | Follow the coast via (−4, −24). Turn back to frame the ridge.     | 10–13     |
-| Reef saddle   | −48, −16 | Approach from the shallows. Leave a clear vertical return to air. | A3 review |
+| Stop          | X, Z     | Approach and view                                                 | Rows    |
+| ------------- | -------- | ----------------------------------------------------------------- | ------- |
+| Start         | 16, 80   | Leave room to turn back and to walk west across the seam.         | 01      |
+| Split ridge   | 8, 48    | Follow the shallow saddle. Look through to the lower bank.        | 03      |
+| Upper circuit | 26, 71   | Climb north or walk around to (64, 64). Look across the water.    | 02      |
+| Lower fork    | −8, 28   | Turn left to the beach or take the dry branch to (20, 4).         | 04–06   |
+| Eastern rise  | 32, −24  | Cross the dry spine at X = 16. Look back over the northern shelf. | 07      |
+| Foreshore     | −20, 12  | Walk down from the fork. Wade north or swim out west.             | 08–09   |
+| North shelf   | −26, −56 | Follow the coast via (−4, −24). Turn back to frame the ridge.     | 10–13   |
+| Reef saddle   | −46, −14 | Approach from the shallows. Leave a clear vertical return to air. | A3 #138 |
 
 ## Water and placement handoff
 
@@ -51,12 +50,12 @@ the foreground. Leave the centre of the path empty.
   main sea. Keep a still southern approach and a mild northward drift
   offshore. Keep dry ground around the outer cuts. Retain (−58, 70)
   as a dry observation point.
-- A3 and A5 can stage a short dive on the reef around (−48, −16), target
-  bed Y = −9 m. Reserve the deeper water west of it for longer dives.
+- A3 and A5 can stage a short dive on the reef around (−46, −14), target
+  bed Y = −10 m. Keep (−50, −22) at −11.5 m and (−68, −44) at −20 m.
   Provide more than 20 m of water around (−76, −32). Test the dive from
   overhead with a full breath and an unobstructed ascent.
-- A4 can frame the split ridge with two low plant groups at the edges of
-  the approach. Keep the northbound lane, climb faces and shore access
+- A4 can frame the approach with growth by the shore and on both submerged
+  shelves. Keep the northbound lane, climb faces and shore access
   clear. Use the two-digit marker suffixes for model selection. A2 will
   set pivots, facing and rock profiles. A4 retains materials and models.
 
