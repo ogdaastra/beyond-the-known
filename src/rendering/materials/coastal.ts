@@ -27,11 +27,11 @@ export interface PlantSite {
 }
 
 const root = new Color(0x482f45);
-const skin = new Color(0x80535d);
-const lip = new Color(0xd58c73);
-const underside = new Color(0xdadc8d);
+const skin = new Color(0x964662);
+const lip = new Color(0xff9569);
+const underside = new Color(0xfbe59c);
 
-/** Three pleated vanes. Both levels keep the same foot, bend and tips. */
+/** Three tall vanes and a shorter, counter-rotating skirt. Both levels keep the same foot, bend and tips. */
 function plantGeometry(form: PlantSite['form'], far: boolean) {
   const { reach, width, twist } = forms[form];
   const xyz: number[] = [];
@@ -40,14 +40,15 @@ function plantGeometry(form: PlantSite['form'], far: boolean) {
   const indices: number[] = [];
   const sections = far ? [0, 0.6, 1] : [0, 0.18, 0.38, 0.6, 0.8, 0.94, 1];
   const tint = new Color();
-  for (const [blade, height] of [1, 0.76, 0.91].entries()) {
+  for (const [blade, height] of [1, 0.76, 0.91, 0.42, 0.59, 0.37, 0.68, 0.51, 0.46].entries()) {
+    const outer = blade >= 3;
     let start = 0;
     for (const t of sections) {
-      const theta = blade * 2.14 + twist * t;
+      const theta = outer ? 0.85 + blade * 1.047 - twist * t : blade * 2.14 + twist * t;
       const x = Math.cos(theta);
       const z = Math.sin(theta);
-      const radius = 0.024 + reach * t * t;
-      const span = width * (0.08 + 0.92 * Math.sin(Math.PI * t ** 1.45));
+      const radius = outer ? 0.046 + reach * 0.88 * t : 0.024 + reach * t * t;
+      const span = (outer ? 0.56 : 1.08) * width * (0.08 + 0.92 * Math.sin(Math.PI * t ** 1.45));
       const row = xyz.length / 3;
       // The tip is a single vertex. No collapsed triangles or seams along the crease.
       const tip = t === 1;
@@ -59,7 +60,9 @@ function plantGeometry(form: PlantSite['form'], far: boolean) {
           .copy(root)
           .lerp(skin, Math.min(1, t * 2))
           .lerp(lip, t * t);
-        if (side === -1 || tip) tint.lerp(underside, t ** 4);
+        if (side === -1 || tip) tint.lerp(underside, t ** 3);
+        if (side === 0 && !tip) tint.lerp(lip, 0.28 * t);
+        if (outer) tint.multiplyScalar(0.74);
         rgb.push(tint.r, tint.g, tint.b);
       }
       if (t > 0) {
@@ -90,7 +93,8 @@ export function createCoastalPlants(sites: readonly PlantSite[], finish?: Finish
   const material = new MeshStandardMaterial({
     vertexColors: true,
     side: DoubleSide,
-    roughness: 0.76,
+    roughness: 0.71,
+    emissive: 0x32111a,
   });
   finish?.(material, 'vane');
   const batches: InstancedMesh[] = [];

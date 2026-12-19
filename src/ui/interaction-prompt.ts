@@ -15,7 +15,9 @@ export function createInteractionPrompt(root: HTMLElement): GameSystem {
       root.append(prompt);
       off = bus.on('interaction:focus-changed', ({ verb }) => {
         prompt.hidden = !verb;
-        const key = input.bindings().interact[0]?.replace(/^Key(?=[A-Z]$)/, '');
+        const action = verb === 'scan' ? 'scan' : 'interact';
+        const code = input.bindings()[action][0]?.replace(/^Key(?=[A-Z]$)/, '');
+        const key = code && verb === 'scan' ? 'Hold ' + code : code;
         prompt.textContent = verb ? [key, verb].filter(Boolean).join(' · ') : '';
       });
     },

@@ -70,3 +70,13 @@ make horizontal silhouettes disappear into a bright wall.
 
 These targets describe the requested renderer pass. The current renderer uses
 a fixed underwater fog density.
+
+## Rock contacts
+
+The terrain view bevels the plain box fallback and preserves any authored subdivisions.
+Climb centres and top elevations remain flush. Cut rock batches use the same mineral
+bands. Baked ground shade follows each rock footprint, with a small offset away from
+the key light. Only tile or prop residency changes rebuild the colour field. Every
+resident ground keeps a copy of its original RGB8 and one float per vertex, 29,575
+extra bytes per full tile. Recomputing from that copy prevents compounding on reload.
+Authored landmark feet and upward deposits are baked offline in the shared model.

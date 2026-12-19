@@ -23,3 +23,11 @@ Hold the scan binding (default Q) on one target for one second. Release, loss of
 focus, pause or loading cancels progress. The primary interact binding cannot skip
 the hold. Completion reports the newly recorded discovery or null if no new evidence
 was recorded. Only active scan-trigger definitions are offered to DiscoveryService.
+
+In the default basin register FocusSites after ScannerSystem. A location can supply
+a non-solid aim target at its authored radius. The nearest site under the camera
+ray is eligible unless solid scenery blocks it. Solid controls keep their normal
+reach. Hold the bound scan key for a second or use the primary action to listen
+and read. Proximity is checked at 5 Hz. First records request checkpoints and
+repeat visits give feedback. The mechanism already saves its physical transition.
+Only explicitly acoustic wildlife bindings can scan a listening record.

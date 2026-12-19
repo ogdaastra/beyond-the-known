@@ -1,0 +1,10 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "puz_basin_upper_conduit",
+    "region": "arrival_basin",
+    "mechanism": "Three waist-high stone-and-alloy pillars beside the northern coastal aperture each cycle through states 1 to 4 on interact. Aligning them to 1:2:3 engages the recessed hatch and emits a sustained triad chord without checking any insight.",
+    "explainedBy": ["ins_harmonic_grammar"],
+    "spoilerTier": 0
+  }
+]

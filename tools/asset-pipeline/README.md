@@ -49,6 +49,16 @@ Each file has one opaque primitive, linear vertex colours and an EXT_meshopt_com
 stream. Set Three's MeshoptDecoder before loading. The generator targets flat modular
 geometry, with no UVs, animation, imported Blender files or engine dependencies.
 
+## Field kit
+
+Six rigid parts share one meshopt stream. The joint origin option keeps signed
+coordinates around each wrist, grip, eye or hip. Grounded kit pieces still use
+the base check. Author in millimetres and export in metres. Rebuild with
+
+```sh
+node --import tsx --input-type=module -e "import {fieldKitModel} from './tools/asset-pipeline/field.ts'; import {writeFileSync} from 'node:fs'; writeFileSync('assets/models/field-kit.glb',(await fieldKitModel()).glb)"
+```
+
 ## Separate colour atlases
 
 The reference encoder is **Basis Universal v1.15**, official GitHub release

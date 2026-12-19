@@ -11,12 +11,19 @@ test('climb both basin faces and walk onto the upper landing', async ({ page }) 
   await page.evaluate(() => {
     const game = (window as Host).__BTK__;
     if (!game) throw new Error('No game');
+    // Check the exact starting position before the next physics step.
+    // On a slow first draw several fixed steps can run between browser polls.
+    game.clock.setPaused(true);
     game.bus.emit('debug:teleport-requested', { position: [26, 8, 71] });
   });
-  await page.waitForFunction(() => {
-    const p = (window as Host).__BTK__?.render.camera.position;
-    return p && Math.abs(p.x - 26) < 0.05 && Math.abs(p.z - 71) < 0.15;
-  });
+  try {
+    await page.waitForFunction(() => {
+      const position = (window as Host).__BTK__?.render.camera.position;
+      return position?.x === 26 && position.z === 71;
+    });
+  } finally {
+    await page.evaluate(() => (window as Host).__BTK__?.clock.setPaused(false));
+  }
   await page.keyboard.down('w');
   try {
     await page.waitForFunction(() => {
