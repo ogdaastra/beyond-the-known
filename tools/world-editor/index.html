@@ -8,7 +8,7 @@
   </head>
   <body>
     <header>
-      <span class="brand">BEYOND THE KNOWN</span><span>WORLD EDITOR &nbsp; / &nbsp; V0</span>
+      <span class="brand">BEYOND THE KNOWN</span><span>WORLD EDITOR &nbsp; / &nbsp; V1</span>
     </header>
     <main>
       <section>
@@ -30,7 +30,9 @@
           </div>
         </div>
         <output id="coords">Move across the map to sample ground</output>
-        <p>Click to place a marker. Use arrow keys to move 2 m and Enter to place.</p>
+        <p>
+          Click to add or select. Gold marks spawn. Use arrow keys to move 2 m and Enter to place.
+        </p>
       </section>
       <aside>
         <h2>Region</h2>
@@ -42,9 +44,23 @@
           <span id="count">0</span>
         </div>
         <div id="markers"></div>
-        <p id="status" role="status">Choose a point on the map to set spawn.</p>
+        <fieldset id="inspector" hidden>
+          <legend>Selected marker</legend>
+          <label>Placement ID<input id="marker-id" spellcheck="false" maxlength="64" /></label>
+          <div class="row">
+            <label
+              >Kind<select id="kind">
+                <option value="landmark">Landmark</option>
+                <option value="structure">Structure</option>
+              </select></label
+            >
+            <label>Yaw (°)<input type="number" id="yaw" min="0" max="359.999" step="any" /></label>
+          </div>
+          <button id="spawn">Set as spawn</button>
+        </fieldset>
+        <p id="status" role="status">Place a marker to begin.</p>
         <button id="region" disabled>Export region JSON</button>
-        <button id="points" disabled>Export markers</button>
+        <button id="points" disabled>Export placements</button>
       </aside>
     </main>
     <script type="module" src="./main.ts"></script>

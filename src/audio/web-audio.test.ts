@@ -20,6 +20,7 @@ it('defers ambience, routes it separately and fades it only once', async () => {
   });
   const master = gainNode();
   const ambience = gainNode();
+  const filter = { ...node(), frequency: { value: 0 } };
   const envelope = gainNode();
   const source = { ...node(), frequency: { value: 0 }, start: vi.fn(), stop: vi.fn() };
   const close = vi.fn(() => Promise.resolve());
@@ -29,6 +30,7 @@ it('defers ambience, routes it separately and fades it only once', async () => {
       state = 'running';
       currentTime = 1;
       destination = node();
+      createBiquadFilter = () => filter;
       createGain = vi
         .fn()
         .mockReturnValueOnce(master)
@@ -47,7 +49,9 @@ it('defers ambience, routes it separately and fades it only once', async () => {
   expect(source.start).not.toHaveBeenCalled();
   await audio.resume();
   expect(master.gain.value).toBe(0.25);
-  expect(ambience.connect).toHaveBeenCalledWith(master);
+  expect(ambience.connect).toHaveBeenCalledWith(filter);
+  expect(filter.connect).toHaveBeenCalledWith(master);
+  expect(filter.frequency.value).toBe(20000);
   expect(envelope.connect).toHaveBeenCalledWith(ambience);
   audio.setAmbience(cue);
   expect(source.start).toHaveBeenCalledTimes(1);

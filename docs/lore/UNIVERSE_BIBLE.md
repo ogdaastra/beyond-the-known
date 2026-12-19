@@ -3,34 +3,41 @@
 
 # Universe bible
 
-**Status: v2 (M1, T-M1-A3-07, reconciled with D-023).** Single source of truth for the universe of
-_Beyond the Known_. Every fact carries a canon tag from [CANON_RULES.md](CANON_RULES.md):
-`[CANON]`, `[PROVISIONAL]`, `[OPEN]` or `[RETIRED]`.
+**Status: v3 — Complete Lore (M2, T-M2-A3-05, reconciled with D-023 and completed under D-025).**
+Single source of truth for the universe of _Beyond the Known_. Every fact carries a canon tag from
+[CANON_RULES.md](CANON_RULES.md): `[CANON]`, `[PROVISIONAL]`, `[OPEN]` or `[RETIRED]`. Per D-025,
+the entire universe truth, all four layers, all six regions, the harmonic notation grammar, the
+ecology, optional mysteries and the two-way physical ending are specified here; specifics that the
+M4 vertical-slice gate could adjust (expansion sub-location counts, numerical tuning, optional
+side-chains and post-slice pacing) are marked `[PROVISIONAL]`.
 
 ---
 
 ## 1. The central truth
 
-`[CANON]` Physical reality—gravity, atomic binding, the steady passage of time—is not a permanent,
-self-sustaining backdrop of the cosmos; it is a local **standing wave** of harmonic equilibrium
-that slowly decays toward featureless silence. **Orelis** is not a natural planet. At its hollow
-centre hangs the **Anchor**, an unimaginably ancient, half-mineral, half-living cosmological
-oscillator that broadcasts the physical constants holding this entire region of space coherent. The
-planet's thin crust and seas accreted around the Anchor over eons as a direct consequence of its
-metric field. Long ago, an advanced people—the **Miren**—traced the fraying of their own distant
+`[CANON]` Physical reality—gravity, atomic binding, light propagation and the steady passage of
+time—is not a permanent, self-sustaining backdrop of the cosmos; it is a local **standing wave** of
+harmonic equilibrium that slowly decays toward featureless silence. **Orelis** is not a natural
+planet. At its hollow centre hangs the **Anchor** (denoted in builder ratio-glyphs as the **First
+Chord**), an unimaginably ancient, half-mineral, half-living cosmological oscillator that broadcasts
+the physical constants holding this entire region of space coherent. The planet's thin crust and
+seas accreted around the Anchor over geological eons as a direct consequence of its metric field.
+Long ago, an advanced space-faring people—the **Miren**—traced the fraying of their own distant
 stars back to Orelis and spent their recorded history on this world bracing, thickening and
 acoustically coupling its crust to keep the Anchor in tune. Nothing they built on Orelis was a
 city, temple or home; every surface arch, sunken corridor and towering spire is load-bearing,
 oriented downward toward the Hollow. When purely mechanical tuning proved incapable of holding the
 wave forever—and a desperate crustal amplifier tore **The Fracture**—the Miren confirmed that the
 standing wave is **observer-coupled**: it requires conscious perception to hold its phase. They did
-not die or flee; they descended into the Hollow and folded their collective awareness into the
-Anchor, becoming the living **Chorus** that sustains the chord. Eons later, existing inside the
-wave without an outside reference frame, the Chorus is slowly drifting out of phase. The outer
-beacons called across the dark for an outside observer—the player—who, upon reaching the Anchor,
-must decide by physical action whether to **Harmonise** the standing wave (locking the constants
-and continuing the Chorus's vigil) or **Unbind** it (releasing the Chorus and dissolving the metric
-veil into an open, unknown cosmos).
+not die or flee; they closed their surface vaults, walked down into the Hollow in an orderly
+procession, and folded their collective awareness into the Anchor, becoming the living **Chorus**
+that sustains the chord. Eons later, existing inside the wave without an outside reference frame,
+the Chorus is slowly drifting out of phase. Their contingency surface arrays broadcast a patient,
+pure-interval beacon across the dark for an outside observer—the player—who, upon reaching the
+Anchor's central coupler ring, must decide by physical action whether to **Harmonise** the standing
+wave (locking the external reference and continuing Orelis and the Chorus's vigil for another age)
+or **Unbind** it (releasing the Chorus and letting the metric veil dissolve gently into an open,
+un-refracted cosmos).
 
 ### How the four strands stack (D-017 + D-023)
 
@@ -39,28 +46,39 @@ a fixed depth order (**A → B → D → C**), where each layer recontextualises
 the player's physical descent through the planet _is_ the structure of the mystery:
 
 1. `[CANON]` **Layer 1 — The impossible planet (A, opening hook — surface, Arrival Basin):**
-   Measurable on foot from the first hour with the scanner and signal receiver: ~1g surface gravity
-   above a thin hollow crust, moonless tides pulsing radially from below, zero-erosion alloy joints
-   in weathered stone, and a faint beat-frequency wobble in the subterranean hum. _(Foreshadows C
-   so the ending feels inevitable rather than a rug-pull.)_
+   Measurable on foot from the first hour with the scanner, signal receiver and direct observation:
+   ~1g surface gravity above a thin hollow crust, moonless tides pulsing radially upward from floor
+   vents, zero-erosion alloy joints set in weathered stone, a tight horizon curve, and a faint
+   beat-frequency wobble in the subterranean hum. _(Foreshadows C so the ending feels inevitable
+   rather than a rug-pull.)_
 2. `[CANON]` **Layer 2 — The vanished builders (B, surface-to-sea twist — Submerged Ruins → Silent
    City):** What first reads as a flooded coastal settlement and abandoned city overturns on a
-   second reading: there are no dwellings, markets, temples or graves. Every structure is
-   load-bearing, downward-oriented, and engineered for acoustic and fluid coupling—and deeper strata
-   show the builders spent ages thickening and bracing the crust itself. _(Explains the instruments
-   behind A; foreshadows D.)_
+   second reading: there are no dwellings, kitchens, markets, temples, weapons or graves. Every
+   structure is load-bearing, downward-oriented, and engineered for acoustic fluid coupling or
+   crustal ballast—and deeper strata show the builders spent ages thickening and bracing the planetary
+   shell itself. _(Explains the instruments behind A; foreshadows D.)_
 3. `[CANON]` **Layer 3 — Something beneath (D, descent spine — Drowned Expanse → The Fracture):**
    Descending into the abyssal trench and torn crustal seam reveals that the builders did not create
-   what lies beneath: Orelis accreted around the older **Anchor**, and the Miren built their
-   crust-bracing works to steady it. When mechanical amplification tore the Fracture, the Miren
-   survived and walked calmly down into the Hollow to become the Anchor's living sustain.
-   _(Explains B's downward architecture and peaceful absence.)_
+   what lies beneath: Orelis accreted around the older **Anchor**, and the Miren came from drifting
+   stars to steady it. When mechanical amplification tore the Fracture, the Miren survived without
+   panic and descended calmly into the Hollow to become the Anchor's living sustain. _(Explains B's
+   downward architecture and immaculate absence; previews C through nodal stasis planes.)_
 4. `[CANON]` **Layer 4 — The nature of reality (C, endgame climax — The Hollow):** Never used as a
    foundation; landed on at the bottom of the planet. The opening physics anomalies resolve at last:
    the constants of gravity, matter and time are not immutable laws, but a maintained harmonic
-   equilibrium drifting out of phase. Because the world and its life are genuinely real—never a
-   simulation or illusion—the player's investment stands, culminating in a physical decision made by
-   acting in the world. _(Resolves A; completes the circle back to minute one.)_
+   equilibrium drifting out of phase. Because Orelis, its seas, its history and its native life are
+   genuinely physically real—never a simulation, dream or illusion—the player's investment stands,
+   culminating in a clear physical decision made by acting in the world. _(Resolves A; completes the
+   circle back to minute one.)_
+
+### M4 vertical-slice gate boundary (D-025)
+
+`[CANON]` The central truth, the four-layer depth order (`A → B → D → C`), the knowledge-free rule
+for mechanisms (D-006), the non-combat rule (D-019) and the two-way physical ending decision are
+fixed canon. `[PROVISIONAL]` Specifics belonging to M5/M6 expansion regions (`silent_city`,
+`drowned_expanse`, `the_fracture`, `the_hollow`)—exact sub-location counts, puzzle input ratios,
+expansion organism placements and optional side-mystery chains—are marked `[PROVISIONAL]` so the M4
+vertical-slice gate can tighten pacing, prune branches or merge chambers before M5 JSON is authored.
 
 ---
 
@@ -68,54 +86,81 @@ the player's physical descent through the planet _is_ the structure of the myste
 
 - `[CANON]` **Name:** **Orelis** (internal and late-game canon name; early journal entries refer to
   it simply as "the planet" or "this world").
+- `[CANON]` **Planetary cross-section (surface to core):**
+  1. **Upper crust & plateau (+140 m down to 0 m sea datum):** Sunlit weathered basalt, salt-pale
+     sedimentary terraces and Miren counterweight/calibration arrays (`arrival_basin`, `silent_city`,
+     upper `the_fracture`).
+  2. **Shallow & abyssal ocean (0 m down to −350 m+):** Clear turquoise coastal shelves dropping
+     into a dark, cold, acoustic ocean trench where the planetary crust thins above the interior
+     cavity (`submerged_ruins`, `drowned_expanse`). `[PROVISIONAL]` Exact playable dive floor depth
+     in M5 (`−250 m` to `−350 m`) will be tuned against A5's diving pressure model.
+  3. **Basaltic shell & pre-accretion boundary (~2–4 km acoustic thickness):** Thin accreted rock
+     shell braced by deep Miren tension roots and perforated only by two tuned passages (the abyssal
+     root gate in `drowned_expanse` and the damped phase seam in `the_fracture`).
+  4. **The Hollow (central void):** A kilometres-wide spherical interior cavity filled with warm,
+     breathable, mist-laced air held by the Anchor's inner metric boundary, at whose centre hangs
+     the **Anchor**.
 - `[CANON]` **Ground-level first-hour anomalies (no orbit):** The player begins on foot with no
   orbital view. Every core anomaly of Layer A is directly measurable from the ground in the first
   hour using the scanner, signal receiver and direct observation:
   - **Hollow-mass contradiction:** Downward acoustic and seismic scanner returns in Arrival Basin
-    bounce off a vast void only kilometres beneath the crust, yet surface gravity holds steady at
-    ~1g—a mass-to-volume contradiction under ordinary physics.
+    bounce cleanly off a vast void only kilometres beneath the crust, yet surface gravity holds
+    steady at ~1g (`9.8 m/s²`)—a mass-to-volume contradiction under ordinary gravitation.
   - **Radial moonless tides:** Orelis has no moon, yet its coastal pools and seas rise and fall on a
-    slow, steady cycle. Crucially, the tide pulses **radially** upward and outward from deep trenches
-    rather than sweeping east-to-west, driven by periodic breathing in the Anchor's standing wave.
-  - **Chemical persistence:** Near active Miren conduits, basaltic stone shows eons of water wear
-    while inlaid matte alloy joints show zero corrosion or mineral fatigue—because the standing wave
-    reinforces atomic binding along tuned lines.
-  - **Beat-frequency hum:** A pure low subterranean tone is audible from the first minute, carrying
-    a slow, measurable **beat frequency** (wobble) caused by accumulated phase drift between the
-    surface arrays and the Core.
+    slow, steady cycle. Crucially, the tide pulses **radially** upward and outward from vertical
+    floor vents and deep trenches rather than sweeping east-to-west, driven by periodic breathing in
+    the Anchor's standing wave.
+  - **Selective atomic persistence:** Near active Miren conduits, basaltic stone shows eons of water
+    and salt wear while inlaid matte alloy joints show zero corrosion, pitting or mineral fatigue—
+    because the standing wave reinforces atomic binding along phase-locked harmonic lines.
+  - **Beat-frequency hum:** A pure low subterranean tone is audible and measurable on the signal
+    receiver from the first minute, carrying a slow, repeating **beat frequency** (amplitude wobble)
+    caused by accumulated phase drift between the outer surface arrays and the Chorus below.
+    `[PROVISIONAL]` Default audio/receiver beat period is ~12 seconds (0.083 Hz modulation over a
+    low fundamental), adjustable with A5/A6 during M2–M4 audio tuning.
 - `[CANON]` **Physical scale and horizon:** Orelis is far smaller in radius than a natural rocky
-  world capable of producing ~1g gravity; from high ridges, the tight horizon and proximity of
-  distant megastructures subtly corroborate the hollow-mass readings.
+  world capable of producing ~1g gravity; from high ridges, the tight horizon curvature and
+  proximity of distant megastructures (`silent_city` fins, `the_fracture` cleft) subtly corroborate
+  the hollow-mass readings.
 - `[CANON]` **Sky and light:** A single pale star (**Aurel**) hangs in a hazy, pearlescent sky,
   moving across a slow, unbroken arc. `[PROVISIONAL]` The day-night cycle is deliberately long and
   gentle (roughly 24–30 minutes of real time, or region-weighted lighting) so dusk, dawn and pale
   starlight are experienced naturally without hurrying the player.
 - `[CANON]` **The veiled starfield:** Beyond the pale atmospheric haze, distant stars appear faint
-  and subtly smeared—not from cloud cover, but because the Anchor's metric boundary refracts light
-  crossing from wider space into Orelis's stabilised field.
-- `[CANON]` **The age paradox:** Deep scanner readings show that Orelis's basaltic crust and
-  sediment are far younger than the Anchor's core lattice—and that deep foundations have rock fused
-  _around_ them rather than cut _into_ them. Orelis accreted around the Anchor; the Anchor was not
-  buried inside an existing planet.
+  and softly smeared into tiny chromatic arcs—not from cloud cover, but because the Anchor's outer
+  metric boundary refracts light crossing from drifting external space into Orelis's stabilised
+  pocket.
+- `[CANON]` **The age paradox:** Deep scanner readings in `silent_city` core archives and
+  `drowned_expanse` root vaults show that Orelis's basaltic crust and marine sediment are billions
+  of years younger than the Anchor's core lattice—and that primary structural roots have volcanic
+  rock condensed and fused _around_ them rather than quarried _into_ them. Orelis accreted around
+  the Anchor; the Anchor was never buried inside a pre-existing planet.
 - `[PROVISIONAL]` **Climate and weather:** Mild, mist-prone coastal weather in Arrival Basin and
   Silent City; calm, glassy swells over the Drowned Expanse; eerie, windless stasis pockets near the
-  Fracture. No lethal storms or survival-meter weather hazards.
+  Fracture; warm, luminous stillness inside the Hollow. Zero lethal storms or survival-meter hazards.
 
 ---
 
 ## 3. The builders
 
 - `[CANON]` **Name:** The **Miren** (used in the bible; the player never reads an encyclopaedia
-  entry naming them—they know them only through their architecture, ratio notation and traces).
+  entry naming them—they know them solely through their architecture, ratio notation, instruments
+  and phase echoes).
+- `[CANON]` **Physical stature and trace:** `[PROVISIONAL]` Subtle architectural ergonomics—step
+  risers, waist-high tuning pillars (`~1.1 m`), narrow steward transit alcoves and faint phase-echo
+  silhouettes in `the_fracture`—suggest upright, slender, long-limbed beings roughly `2.1–2.3 m`
+  tall who navigated equally comfortably in air and shallow water, with keen sensitivity to acoustic
+  and vibrational intervals. No skeletons, corpses or statues ever appear.
 - `[CANON]` **Origin:** The Miren did not originate on Orelis. They were an ancient, space-faring
   civilisation who detected subtle drift in the physical constants of their wider stellar
-  neighbourhood—stars cooling off-curve, delicate chemistry failing, distances subtly stretching.
-  Tracing the only un-drifting harmonic reference in their cosmos led them to Orelis.
+  neighbourhood—stars cooling off-curve, delicate molecular chemistry failing, orbital periods
+  stretching. Tracing the sole un-drifting harmonic reference in their reachable cosmos led them to
+  Orelis.
 - `[CANON]` **Purpose on Orelis (the Layer B twist):** When the Miren arrived, the Anchor was
-  already ancient and slowly losing coherence. They did not settle Orelis as a homeland, nor did
-  they worship, weaponise or mine the Anchor. They treated the planet as a **shell around a failing
-  instrument** and devoted generations to thickening the crust, anchoring vertical counterweights,
-  and tuning fluid-coupled resonators to hold the Anchor steady.
+  already unimaginably ancient and slowly losing phase coherence. They did not settle Orelis as a
+  homeland, nor did they worship, weaponise or mine the Anchor. They treated the planet as a **thin
+  shell around a failing instrument** and devoted generations to thickening the crust, anchoring
+  vertical counterweights, and tuning fluid-coupled resonators to hold the Anchor steady.
 - `[CANON]` **Architectural grammar:**
   - `[CANON]` **Everything is load-bearing and downward-oriented:** What first looks like ruined
     plazas, shrines or a skyline of towers is in fact a planet-wide structural harness—tension
@@ -124,20 +169,31 @@ the player's physical descent through the planet _is_ the structure of the myste
   - `[CANON]` **No civilian settlement or warfare:** There are **no dwellings, no kitchens, no
     markets, no temples, no fortifications, no weapons and no graves** anywhere on Orelis. Only
     observatories, calibration vaults, stratigraphic core archives, conduits and stark, minimal
-    transit alcoves used by rotating stewards.
-  - `[CANON]` **Harmonic proportion:** Structures use whole-number ratios (1:2, 2:3, 3:4, 4:5),
-    pairing dense local stone (for mass and damping) with pale, matte resonant alloy (for conduction
-    and phase locking).
-  - `[CANON]` **Engineered for water:** Lower Miren facilities were **deliberately built to operate
-    underwater**, using seawater as an acoustic and resonant coupling medium that conducts deep
-    frequencies far more cleanly than air.
+    transit alcoves used by rotating stewards during active tuning shifts.
+  - `[CANON]` **Harmonic proportion:** Structures use whole-number ratios (`1:2`, `2:3`, `3:4`,
+    `4:5`), pairing dense local basalt/slate (for mass and damping) with pale, matte resonant alloy
+    (for conduction and phase locking).
+  - `[CANON]` **Engineered for water:** Lower Miren facilities (`submerged_ruins`, `drowned_expanse`)
+    were **deliberately built underwater from day one**, using seawater as an acoustic and resonant
+    coupling medium that conducts deep sub-harmonics far more cleanly than air.
+- `[CANON]` **Three historical building phases (readable in masonry strata):**
+  1. _Early Survey & Rim Collars (Era 4):_ Simple concentric stone rings and surface listening wells
+     around natural crustal vents (`arrival_basin` upper rim, oldest `silent_city` datum markers).
+  2. _Crust Bracing & Fluid Chambers (Eras 5–6):_ Monumental downward-bolted ballast spires,
+     multi-layered crustal masonry blankets and submerged fluid-coupled resonance halls
+     (`submerged_ruins`, `silent_city`, `drowned_expanse`).
+  3. _High-Gain Amplification & Final Closure (Eras 7–9):_ High-tension alloy-laced boosters at
+     `the_fracture` (shattered in Era 7), followed by serene, unadorned closure seals, the outer
+     contingency beacon, and the dual coupler ring in `the_hollow`.
 - `[CANON]` **What happened to them:** After ages of thickening the crust and tuning mechanical
-  arrays—culminating in a crustal amplifier at **The Fracture** that sheared local phase rather than
-  locking it—the Miren proved that lifeless matter alone cannot hold the standing wave's phase
-  against drift. Conscious perception is part of the circuit. Rather than flee or watch their region
-  of space unweave, the Miren calmly closed their surface vaults, walked down into the Hollow in an
-  orderly procession, and folded their collective awareness into the Anchor to become its living
-  sustain (the **Chorus**).
+  arrays—culminating in the crustal amplifier at **The Fracture** that sheared local phase rather
+  than locking it—the Miren proved that lifeless matter alone cannot hold the standing wave's phase
+  against entropy. Conscious perception is part of the circuit. Rather than flee or watch their
+  region of space unweave, the Miren calmly sealed their surface archives, set the contingency
+  beacon, built both the **Calibration Bridge** and the **Release Conduit** in the Hollow so a
+  future outside mind would not be trapped into one path, walked down into the Hollow in an orderly
+  procession, and folded their collective awareness into the Anchor to become its living sustain
+  (the **Chorus**).
 - `[CANON]` **Intended early misconceptions (wrong-but-reasonable theories):**
   - _Misconception 1 (Arrival Basin):_ "An alien coastal settlement was abandoned after rising seas
     flooded the lower shore." _(Disproved in Submerged Ruins when underwater architecture proves
@@ -145,301 +201,387 @@ the player's physical descent through the planet _is_ the structure of the myste
   - _Misconception 2 (Submerged Ruins → Silent City):_ "A vast alien metropolis thrived here and
     built a subterranean machine or mined a power source until it failed." _(Disproved across Silent
     City and Drowned Expanse by the absence of dwellings, the crust-thickening strata, and the age
-    paradox proving the Anchor predates the planet.)_
+    paradox proving the Anchor predates the planet's rock.)_
   - _Misconception 3 (Drowned Expanse → The Fracture):_ "The Fracture was a catastrophe that wiped
-    out the builders while they tried to seal or repair the Core." _(Disproved in The Fracture when
-    phase echoes record a calm, post-Fracture descent into the Hollow.)_
+    out the builders while they tried to seal or destroy a dangerous core." _(Disproved in The
+    Fracture when post-accident calibration tablets and calm temporal echoes record an unhurried,
+    orderly descent into the Hollow.)_
+  - _Misconception 4 (Approaching The Hollow):_ "The anomalies are local planetary quirks and my
+    crash here was an accident; I only need to switch the machine back on." _(Disproved in The
+    Hollow when the Anchor reveals that physical constants themselves are the held chord, the
+    surface beacon deliberately invited an outside reference frame, and the Miren left a genuine
+    two-way counterweight choice.)_
 
 ---
 
 ## 4. The thing beneath
 
 - `[CANON]` **Name:** The **Anchor** (also denoted in builder ratio-glyphs as the **First Chord**).
-- `[CANON]` **Nature:** Neither a mortal-made machine nor a biological monster. The Anchor is a
-  cosmological boundary-organ: a vast, nested, crystalline-organic lattice suspended at the centre
-  of the Hollow, vibrating across multiple physical octaves (gravitational, electromagnetic,
-  acoustic and temporal). Its primary emotional register is **awe and solemn wonder**, never horror
-  or malice.
-- `[CANON]` **Origin:** `[OPEN]` Who or what first set the Anchor ringing before the Miren found it
-  is deliberately left unstated—it predates both the planet and the Miren by an incomprehensible
-  gulf of time, preserving cosmic scale without weakening the clarity of the playable mystery.
-- `[CANON]` **Scale:** Kilometres across, suspended in a luminous central void so vast that its far
-  wall disappears into atmospheric depth. Slow harmonic pulses ripple visibly as curved bands of
-  light and suspended mist around its lattice.
-- `[CANON]` **Current state (the Drift):** Because the Miren's folded Chorus now exists _inside_
-  the Anchor's standing wave, they have no external frame of reference. Over millennia, small phase
-  errors have accumulated between the Core's fundamental frequency and the planet's outer surface
-  resonators—heard from minute one as the slow **beat frequency** in the subterranean hum.
+- `[CANON]` **Nature:** Neither a mortal-made computer nor a biological monster. The Anchor is a
+  cosmological boundary-organ: a vast, nested, crystalline-organic polyhedral lattice suspended in
+  weightless equilibrium at the centre of the Hollow, vibrating across coupled physical octaves
+  (gravitational, electromagnetic, atomic-binding, acoustic and temporal). Its primary emotional
+  register is **awe, stillness and solemn wonder**, never horror or malice.
+- `[CANON]` **Origin:** `[OPEN]` Who or what first set the Anchor ringing before Orelis accreted and
+  before the Miren found it is deliberately left unrecorded—it predates both the planet and the
+  builders by an incomprehensible gulf of time, preserving cosmic awe without leaving any playable
+  deduction unresolved.
+- `[CANON]` **Scale and appearance:** Kilometres across, suspended in a luminous spherical cavern so
+  vast that the opposite inner shell wall recedes into warm golden-citron atmospheric haze. Nested
+  ribs of dark translucent mineral and living golden filaments breathe in slow counter-rotating
+  harmonic waves; around its equatorial band hang thousands of gossamer **Chorus filaments** linking
+  the Miren's folded presence to the lattice.
+- `[CANON]` **Current state (the Drift):** Because the Miren's folded Chorus exists _inside_ the
+  Anchor's standing wave, they share its internal time and phase—they have no external reference
+  bar against which to measure drift. Over millennia, tiny phase errors have accumulated between
+  the Core's fundamental chord and the planet's outer crustal resonators, creating the slow **beat
+  frequency** audible on the surface since minute one and slowly straining the seam at The Fracture.
 - `[CANON]` **Relationship to mechanisms (no knowledge gates):** Every Miren sluice, resonator,
-  conduit and phase coupler—including the two final mechanisms in the Hollow—is a passive physical
-  instrument coupled to the Anchor's harmonics. They never check who the player is or what insights
-  are in the journal; they respond solely to the right physical frequency, fluid state or geometric
-  alignment.
+  ballast lock, damper and phase coupler—including the two final mechanisms in the Hollow—is a
+  passive physical instrument coupled to the Anchor's harmonics. None of them checks who the player
+  is or what insights exist in the journal; every mechanism responds solely to physical interval,
+  fluid state, damping or geometric alignment from minute one.
 
 ---
 
 ## 5. The nature of reality
 
 - `[CANON]` **Pacing rule (D-023 — land on C, never build on it):** The nature of reality is the
-  **climactic revelation**, never the starting premise. In early and mid-game regions, the world
-  behaves as a solid, tangible physical place with specific, measurable anomalies (Layer A). Only in
-  the deepest seam of The Fracture and inside The Hollow does the player assemble why those
-  anomalies exist.
+  **climactic revelation**, never the starting premise. Across `arrival_basin`, `submerged_ruins`,
+  `silent_city` and `drowned_expanse`, the world behaves as a solid, tangible physical place with
+  specific, measurable anomalies (Layer A). Only in the frayed nodal planes of `the_fracture`
+  (preview) and inside `the_hollow` (climax) does the player assemble why those anomalies exist.
 - `[CANON]` **Reality as a maintained standing wave:** What the player assumes are immutable
-  universal constants—gravity, atomic binding, light propagation and uniform time—are locally
-  enforced by the Anchor's harmonic field. Crucially, **everything on Orelis is physically real**
-  (never a simulation or dream); the standing wave is the physical medium that keeps matter
-  coherent.
-- `[CANON]` **Coherent zones (normal play):** Across Arrival Basin, Submerged Ruins, Silent City
-  and Drowned Expanse, the standing wave is strong enough that physics behaves predictably for
-  movement, swimming and diving; anomalies appear only as subtle, measurable clues (hollow-mass
-  gravity, radial tides, non-decaying alloy, harmonic echoes, beat-frequency drift).
-- `[CANON]` **Frayed zones (The Fracture):** Where the Miren's failed crustal amplifier sheared a
-  permanent phase seam, the standing wave interferes with itself destructively—giving the player
-  their first direct glimpse of constants loosening:
-  - `[CANON]` **Suspended matter:** Water droplets, mist sheets and loose stone hang motionless
-    along crisp nodal planes where local gravity cancels out.
-  - `[CANON]` **Temporal echoes:** Past acoustic and visual impressions from the Miren's final
-    orderly descent replay on a slow harmonic loop whenever the player stands on a phase node.
-  - `[PROVISIONAL]` **Scale and sightline distortion:** Distant silhouettes in the Fracture shift
-    subtly in apparent depth across the phase cycle, creating reverent unease without inducing
-    motion sickness (must respect the accessibility motion-reduction setting).
-- `[CANON]` **Observer coupling:** Conscious observation acts as a phase reference. In gameplay
-  terms, this is never a supernatural power—it explains _why_ the Miren entered the Hollow, _why_
-  lifeless machines eventually drift, and _why_ an outside observer arriving from beyond the metric
-  veil can physically re-reference or unbind the Anchor.
+  universal constants—gravitational coupling, atomic persistence, invariant light propagation and
+  uniform time—are locally enforced by the Anchor's harmonic standing wave. Crucially, **everything
+  on Orelis is physically real** (never a simulation, hologram or dream): the rock, ocean, native
+  creatures, the Miren's sacrifice and the player's own body are real matter existing inside a
+  stabilised metric pocket of an aging, slowly unweaving cosmos.
+- `[CANON]` **How Layer C resolves every Layer A anomaly from hour one:**
+  - _Hollow mass + ~1g gravity:_ Gravity on Orelis is set by the Anchor's radial metric gradient
+    rather than planetary rock mass; rock condensed at the radial shell node where that gradient
+    settled.
+  - _Radial moonless tides:_ Seawater rises and falls vertically through crustal vents as the
+    Anchor's fundamental wave breathes through its slow harmonic cycle.
+  - _Uncorroded alloy beside worn stone:_ Resonant alloy conduits tuned to the Anchor's exact
+    binding harmonics receive continuous atomic phase-reinforcement, preventing chemical oxidation
+    or lattice fatigue while untuned surrounding basalt erodes normally.
+  - _Veiled, smeared stars and inert craft drive:_ Crossing the metric veil between external
+    drifting space and Orelis's locked constants refracts incoming starlight and renders external
+    propulsion drives out of phase without damaging a single component.
+- `[CANON]` **Coherent zones (normal play):** Across `arrival_basin`, `submerged_ruins`,
+  `silent_city` and `drowned_expanse`, the standing wave holds coherently so movement, jumping,
+  swimming and diving follow crisp, reliable physical rules.
+- `[CANON]` **Frayed zones (`the_fracture`):** Where the Era 7 crustal amplifier sheared a permanent
+  phase seam, the standing wave interferes with itself destructively—giving the player their first
+  direct physical interaction with loosened constants:
+  - `[CANON]` **Suspended matter along nodal planes:** Water sheets, mist and loose stone slabs hang
+    motionless along crisp horizontal nodal planes where local gravitational gradient cancels to
+    zero, providing walkable stone stepping planes when tuned.
+  - `[CANON]` **Temporal phase echoes:** Acoustic and faint refractive impressions from the Miren's
+    final orderly descent replay on a slow harmonic loop along phase nodes—audible with the signal
+    receiver and captionable in text.
+  - `[PROVISIONAL]` **Sightline refraction:** Distant cleft walls shift subtly in apparent optical
+    depth across the 12-second beat cycle, strictly respecting the accessibility `reducedMotion`
+    setting (collapsing to a steady static shimmer when reduced motion is enabled).
+- `[CANON]` **Observer coupling:** Conscious perception acts as a non-drifting phase boundary. In
+  gameplay, this grants zero magic powers—it simply explains _why_ mechanical boosters failed at The
+  Fracture, _why_ the Miren entered the Hollow to become the Chorus, and _why_ an outside observer
+  carrying a fresh external reference frame (and coupling the surface arrays back to the core) can
+  either re-lock or gently unwind the chord.
 
 ---
 
-## 6. The player
+## 6. The player and the ending decision
 
-- `[CANON]` **Identity:** A lone explorer who arrives on Orelis without companions, command voice
-  or radio contact. No backstory monologue or named faction; the player's identity is simply their
-  curiosity and attention.
-- `[CANON]` **How the player arrived:** The player's small survey craft lies intact but unpowered in
-  Arrival Basin. `[PROVISIONAL]` Scanning its silent hull and navigation recorder yields a neutral
-  observation: its course was deflected toward an unusually pure, mathematically structured
-  reference signal originating from this planet, and its drive systems went inert upon entering the
-  local field—not damaged by weapons, simply out of phase with external space.
-- `[CANON]` **Why the player is here:** Before descending into the Hollow, the Miren set the outer
-  surface arrays as a last contingency: if the Chorus ever drifted past a threshold, the planet
-  would broadcast a patient, pure-interval beacon into wider space to draw an **outside observer**—
-  someone whose reference frame is not yet locked inside the wave.
-- `[CANON]` **No chosen-one magic:** The player has no special bloodline or innate power. Any
-  perceptive mind who arrived and learned how the instrument works could act at the Anchor. Every
-  mechanism responds to correct physical action from minute one.
-- `[CANON]` **The ending (a physical decision, clear and earned — D-023):** Reaching the Anchor's
-  central ring in the Hollow, the player finds two opposing physical configurations built into the
-  same harmonic grammar learned across Orelis. Both are open to **anyone who reaches the Hollow and
-  performs the physical alignment**, regardless of what the game believes they know (no insight
-  flags). Both preserve awe and quiet wonder as the primary tone:
-  1. **Harmonise (Hold the Chord):** Align the three phase couplers on the **Calibration Bridge** in
-     constructive lock to feed the surface arrays' external reference back into the Anchor. The
-     beat-frequency drift stills into a single pure chord; the Fracture calms; Orelis, its living
-     seas and this coherent pocket of space endure for another age—at the poignant cost that the
-     Miren's Chorus remains woven in eternal vigil, holding the boundary closed.
-  2. **Unbind (Release the Chorus):** Invert the phase couplers onto the **Release Conduit**—the
-     quiet counterweight the Miren built beside the bridge but could never bring themselves to
-     engage—to let the standing wave unwind gently rather than snapping back. The Chorus is finally
-     released from its eons-long sustain; the veiled sky dissolves to unveil a breathtaking,
-     un-refracted cosmos of sharp, unfamiliar stars; and Orelis's held constants give way to a
-     luminous, unknown new equilibrium—ending stasis so the universe can move on.
-- `[PROVISIONAL]` **Post-ending state:** After either ending sequence completes, the player may
-  reload prior to the final alignment (or continue exploring from the pre-decision save state) to
-  pursue remaining optional mysteries.
-
----
-
-## 7. Life
-
-- `[CANON]` **Core ecological rule:** Life on Orelis is native to the planet's post-accretion era
-  and evolved _inside_ the Anchor's harmonic field. Organisms are never decorative background noise;
-  their behaviours, migrations and bioluminescence are living instruments that reveal the planet's
-  hidden rules to an observant player.
-- `[CANON]` **No hostile monsters (D-019):** No creature hunts, attacks or deals combat damage to
-  the player. Some deep-water or Fracture-adjacent organisms are vast and humbling, creating awe or
-  caution through sheer scale, never aggression.
-- `[PROVISIONAL]` **Initial organism archetypes (for M2 collaboration with A4 and A5):**
-  1. **Tide-glass fronds (flora, Arrival Basin & Submerged Ruins):** Translucent coastal and
-     submerged stalks that sway in time with the _radial_ subterranean pulse rather than surface
-     wind or waves; they close when a nearby resonator is out of tune and reveal a pale citron
-     underside when harmonised.
-  2. **Phase-drifters (fauna, Submerged Ruins & Drowned Expanse):** Slow, translucent pelagic
-     swimmers (hollow spindle with continuous skirt) that cluster around active underwater conduits
-     and pulse at the conduit's exact harmonic ratio—giving attentive divers a visual cue for nearby
-     resonant frequencies.
-  3. **Chime-shells (fauna, Arrival Basin & Silent City):** Small, mineral-shelled grazers clinging
-     to Miren stonework. When disturbed or when the radial tide turns, they emit a pure harmonic
-     overtone that echoes off hollow cavities—inadvertently revealing hidden chambers behind stone.
-  4. **Abyssal looms (fauna, Drowned Expanse):** Colossal, slow-moving deep-trench filter feeders
-     that drift along the planet's deep pressure resonators. Entirely peaceful; their silhouettes
-     against the deep blue murk provide unforgettable scale references.
-  5. **Still-motes (phenomenon-life, The Fracture):** Pale, crystalline micro-organisms that settle
-     strictly along stable nodal planes in the Fracture, visually mapping where local gravity and
-     time remain coherent.
+- `[CANON]` **Identity:** A lone explorer who arrives on Orelis without companions, command voice,
+  narration or faction politics. The player's identity is defined entirely by their curiosity,
+  observation and final choice.
+- `[CANON]` **How the player arrived:** The player's small survey craft rests intact on the upper
+  terrace of `arrival_basin`. `[CANON]` Scanning its undamaged hull and flight recorder yields
+  purely neutral evidence: its trajectory was deflected toward a pure whole-number periodic signal
+  from this world, and its drive coils went quietly inert upon crossing an atmospheric/metric
+  threshold—zero weapon damage, zero crash gore.
+- `[CANON]` **Why the player is here:** Before descending in Era 9, the Miren configured Silent
+  City's outer meridian array as a passive threshold beacon: if beat-frequency drift between the
+  surface shell and the Hollow ever exceeded safety margins, the array would transmit a pure
+  harmonic reference call into wider space to draw an **outside observer** whose perceptual and
+  physical reference frame had not drifted with the interior wave.
+- `[CANON]` **No chosen-one gating:** Any traveller who reached the Hollow and performed the
+  physical coupler alignment would trigger the same physical outcome. No door, shaft or endgame
+  coupler ever queries `hasInsight()`.
+- `[CANON]` **The ending (a physical decision in `the_hollow`, D-023):** At the centre of the
+  Hollow, suspended on a ring walkway facing the Anchor, stand two physical four-coupler mechanisms
+  sharing the exact whole-number ratio grammar (`1:2:3:4` vs `4:3:2:1` counter-phase) taught across
+  the planet. A central reference mast carries the un-drifted outer-shell tone down from the surface
+  arrays. The player physically sets either mechanism—no dialogue prompt, no UI "pick A or B" modal,
+  only direct world interaction (with clear physical state indicators so accidental activation
+  requires deliberate multi-coupler alignment and final engagement lever):
+  1. `[CANON]` **Harmonise — The Calibration Bridge (`puz_hollow_calibration_bridge`):**
+     - _Physical action:_ Align the four bridge couplers in ascending constructive lock (`1:2:3:4`)
+       and close the master bridge latch, coupling the outer surface reference mast directly into
+       the Anchor's fundamental.
+     - _Immediate world transformation:_ The 12-second beat-frequency wobble that has pulsed beneath
+       the entire game resolves into one pure, vast, resonant chord. Bands of golden-citron light
+       synchronise across the Anchor's lattice; upward through the shaft, the strained shimmer of
+       The Fracture stills; Orelis, its seas, its chime-shells and drifters, and this entire
+       island of coherent stars endure in peace for another geological age.
+     - _Emotional weight:_ Deep awe mingled with quiet poignancy—the Chorus filaments glow steady
+       and unbroken, continuing their eternal silent vigil to hold the dark at bay.
+  2. `[CANON]` **Unbind — The Release Conduit (`puz_hollow_release_conduit`):**
+     - _Physical action:_ Align the four opposing conduit couplers in descending counter-phase
+       attenuation (`4:3:2:1`)—the merciful counterweight the Miren engineered beside the bridge
+       because they could not know whether eternal stasis was right—and open the release sluice.
+     - _Immediate world transformation:_ Instead of a violent snap like The Fracture, the counter-
+       phase damper lets the standing wave unwind smoothly octave by octave. The Chorus filaments
+       lift, separate into luminous motes and dissolve in profound quiet relief after eons of duty;
+       looking upward through the Hollow's aperture (or outer shell projection), Orelis's blurred,
+       veiled sky clears for the first time to reveal a breathtaking, razor-sharp expanse of
+       un-refracted stars and unfamiliar cosmic light as the held pocket opens back into the wider,
+       evolving universe.
+     - _Emotional weight:_ Transcendent wonder and bittersweet release—ending a beautiful stasis so
+       the Chorus can rest and whatever comes next in the cosmos can begin.
+- `[PROVISIONAL]` **Post-ending continuation:** After the silent visual-musical ending sequence and
+  credits conclude, reloading the save places the player at the Hollow's outer overlook checkpoint
+  just prior to engaging the final latch (preserving all recorded discoveries and earned insights,
+  including `ins_rev4_maintained_chord`), so players can freely revisit earlier regions with new
+  annotations or complete optional mysteries.
 
 ---
 
-## 8. Regions
+## 7. Complete planetary biosphere
 
-Working names match [GAME_DESIGN.md](../design/GAME_DESIGN.md). Final player-facing names may be
-refined in M2/M3 while preserving stable region IDs. Together, the six regions form a continuous
-descent through the four mystery layers (**A → B → D → C**).
+- `[CANON]` **Core ecological rule:** All native organisms evolved in Era 2 inside the Anchor's
+  standing wave. None is mere decoration, and per **D-019** **no organism ever attacks, chases or
+  deals combat damage**. Every species is a living physical indicator of a planetary rule:
 
-### Arrival Basin _(M4 vertical slice — Layer A)_
+| #   | Species (bible / player-facing)              | Stable ID (`content/creatures/`) | Regions                              | Observable physical behaviour (evidence, never combat)                                                                                                  | Layer clue served                      | Canon           |
+| --- | -------------------------------------------- | -------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | --------------- |
+| 1   | **Chime-shell** (`Chime-Shell Grazer`)       | `basin_chime_shell`              | `arrival_basin`, `silent_city`       | Slow, palm-sized mineral-shelled grazer on weathered stone terraces; pauses, tucks down and emits a pure harmonic ping when approached or at tide turn. | Ping echo duration maps hollow crust   | `[CANON]`       |
+| 2   | **Tide-glass frond** (`Tide-Glass Frond`)    | `basin_tide_glass_frond`         | `arrival_basin`, `submerged_ruins`   | Rooted translucent coastal/shallow stalks swaying to the _radial_ subterranean pulse rather than wind; citron undersides open only near tuned conduits. | Visualises radial pulse & phase lock   | `[CANON]`       |
+| 3   | **Phase-drifter** (`Hollow-Spindle Swimmer`) | `ruins_phase_drifter`            | `submerged_ruins`, `drowned_expanse` | Peaceful pelagic swimmer with hollow spindle body and undulating skirt; clusters along active submerged conduits and flashes at exact interval ratios.  | Marks active underwater harmonic lines | `[CANON]`       |
+| 4   | **Silt-weaver polyp** (`Alloy-Rim Polyp`)    | `ruins_silt_weaver`              | `submerged_ruins`, `drowned_expanse` | `[PROVISIONAL]` Colonial calcareous reef-builder that encrusts eroded basalt thickly while stopping cleanly at the edge of uncorroded resonant alloy.   | Highlights selective alloy persistence | `[PROVISIONAL]` |
+| 5   | **Shaft-kite** (`Thermal Spire Glider`)      | `city_shaft_kite`                | `silent_city`                        | `[PROVISIONAL]` Silent, paper-thin translucent glider circling warm acoustic updrafts rising out of Silent City's deep vertical ballast shafts.         | Draws eye downward into deep shafts    | `[PROVISIONAL]` |
+| 6   | **Abyssal loom** (`Abyssal Trench Loom`)     | `expanse_abyssal_loom`           | `drowned_expanse`                    | `[PROVISIONAL]` Colossal (`30 m+`), tranquil deep-water filter feeder gliding along isobaric standing-wave nodes between abyssal tension pylons.        | Delivers deep-ocean awe and scale      | `[PROVISIONAL]` |
+| 7   | **Still-mote** (`Nodal Crystalline Mote`)    | `fracture_still_mote`            | `the_fracture`                       | `[PROVISIONAL]` Drifting crystalline micro-organisms that come to complete rest along zero-gravity nodal planes, outlining safe suspended surfaces.     | Maps constructive/destructive nodes    | `[PROVISIONAL]` |
+| 8   | **Chorus-bloom** (`Luminous Shell Filament`) | `hollow_chorus_bloom`            | `the_hollow`                         | `[PROVISIONAL]` Delicate mineral-organic filaments along the Hollow's outer ring that sway in sympathy with the 12-second beat drift until harmonised.  | Bridges native life and the Anchor     | `[PROVISIONAL]` |
 
-- `[CANON]` **What it was:** The upper aperture and atmospheric calibration rim of the planet's
-  primary northern resonator—a wide terraced dish aimed straight down into the crust.
-- `[CANON]` **What it is now:** A calm, sunlit coastal basin of leaning split-blade monoliths, dry
-  stepped channels, radial tide-pools and the player's silent arrival craft.
-- `[CANON]` **Truth it holds (Layer A):** Establishes the measurable opening physics anomalies from
-  the ground in the first hour: hollow-crust acoustic return under ~1g gravity, moonless radial
-  tides, non-corroding alloy joints, and the faint beat-frequency wobble in the subterranean hum.
-- `[CANON]` **Key evidence:** The silent craft's deflected course; stone piers aligned to exact
-  whole-number ratios; tide-pools rising radially out of sync with the pale sun; downward acoustic
-  sounding showing a vast void beneath; a sealed upper conduit openable immediately once its
-  harmonic interval is matched.
-- `[CANON]` **Connections:** Slopes directly into the coastal shelf of **Submerged Ruins**; its
-  distant horizon frames the staggered spires of **Silent City** and the pale scar of **The
-  Fracture**.
-
-### Submerged Ruins _(M4 vertical slice — Layer B, part 1)_
-
-- `[CANON]` **What it was:** The liquid-coupled acoustic chamber directly beneath Arrival Basin's
-  outer rim—built underwater from day one so seawater would conduct the Anchor's deep sub-harmonics
-  without atmospheric loss.
-- `[CANON]` **What it is now:** A serene, sunken labyrinth of intact suspended ribs, fluted
-  corridors, flooded resonance bells and glowing marine life descending from shallow turquoise
-  shelves into deep blue shadow.
-- `[CANON]` **Truth it holds (Revelation 1 — Layer B):** Overturns the "flooded settlement" theory.
-  The structures were engineered for water and oriented downward; Arrival Basin above is merely the
-  dry upper collar of an enormous buried instrument.
-- `[CANON]` **Key evidence:** Zero-erosion alloy joints inside water-worn stone; acoustic flutes
-  that only resonate cleanly when submerged; load-bearing ribs and tension anchors aimed straight
-  into the seabed; ratio-glyphs depicting wave propagation through liquid from below; signal
-  receiver readings that grow _clearer_ and _stronger_ the deeper you dive; phase-drifters pulsing
-  in lockstep with the seabed tone.
-- `[CANON]` **Connections:** Directly continuous with **Arrival Basin** above; its deepest unsealed
-  conduit opens out toward the abyssal drop-off of the **Drowned Expanse**.
-
-### Silent City _(M5 expansion — Layer B, part 2)_
-
-- `[CANON]` **What it was:** The Miren's primary surface counterweight array, observatory complex and
-  crust-thickening archive—a dense forest of staggered ballast spires and calibration vaults built
-  to brace the northern crust and measure distant starlight drift.
-- `[CANON]` **What it is now:** A monumental, austere expanse of tall, uncluttered stone fins, still
-  reflecting pools and hushed archive vaults—immaculately empty, with no signs of struggle, haste or
-  violence, and conspicuously devoid of dwellings or civilian life.
-- `[CANON]` **Truth it holds (Layer B twist completed → bridge to D):** Shatters the "vanished
-  metropolis" assumption. Nothing here was residential; every tower is a downward-loaded structural
-  bolt, and stratigraphic core archives reveal that the Miren came from distant drifting stars and
-  spent their entire era thickening Orelis's crust around something already older than the planet.
-- `[CANON]` **Key evidence:** Complete absence of dwellings, kitchens or graves across a vast
-  complex; structural stress diagrams showing every spire loading downward into bedrock; celestial
-  ratio-tables recording distant stars drifting off-period while Orelis's deep pulse stayed steady;
-  core samples proving the Anchor's core lattice predates Orelis's basalt crust.
-- `[CANON]` **Connections:** Overland viaducts link back to **Arrival Basin**; a sheared causeway
-  leads toward **The Fracture**; deep vertical transit shafts descend toward the **Drowned Expanse**.
-
-### Drowned Expanse _(M5 expansion — Layer D, part 1)_
-
-- `[CANON]` **What it was:** The planet's deep-octave anchoring array—immense vertical tension
-  pylons and pressure-tuned chambers sunk into the abyssal trench where the crust is thinnest above
-  the Hollow.
-- `[CANON]` **What it is now:** A vast, dark ocean abyss punctuated by distant bioluminescent reefs,
-  colossal resonant pylons vanishing into darkness, and peaceful abyssal looms.
-- `[CANON]` **Truth it holds (Revelation 2 — Layer D):** Physically proves what lies beneath the
-  crust. The ocean floor is a thin accreted shell braced from above by Miren pylons; beneath the
-  seabed hangs an immense, ancient luminous structure far older than the builders, generating the
-  planet's radial tides and inexplicable gravity.
-- `[CANON]` **Key evidence:** Deep acoustic sounding mapping a kilometres-wide central void directly
-  under the seabed; constant ~1g gravity measurements above empty space; primary structural roots
-  fused into accreted rock (older than any Miren masonry); faint, warm harmonic light seeping upward
-  through sealed abyssal vents from the Hollow.
-- `[CANON]` **Connections:** Reached by descending beyond **Submerged Ruins** or via the deep
-  transit shafts of **Silent City**; its lowest resonant gate is one of two physical passages into
-  **The Hollow**.
-
-### The Fracture _(M5 expansion — Layer D, part 2 → C foreshadowing)_
-
-- `[CANON]` **What it was:** The site of the Miren's final mechanical experiment—a massive crustal
-  amplifier intended to lock the Anchor's frequency automatically without living intervention.
-- `[CANON]` **What it is now:** A stark, cleft highland of opposed diagonal planes where the failed
-  amplifier sheared local phase: water hangs mid-air in translucent sheets, stones hover along quiet
-  nodal planes, and ghostly acoustic echoes replay fragments of the past.
-- `[CANON]` **Truth it holds (Revelation 3 — Layer D completed):** Overturns the "catastrophe wiped
-  them out" theory. The shattered amplifier proved lifeless matter cannot hold the wave; acoustic
-  phase echoes record the Miren surviving the Fracture and walking calmly down into the Hollow to
-  become the Anchor's living sustain. Meanwhile, the hovering water and nodal planes give the first
-  direct physical preview of Layer C.
-- `[CANON]` **Key evidence:** Shattered mechanical boosters whose ratio-glyphs show runaway phase
-  interference; suspended-matter pockets obeying exact nodal geometry; calm, synchronised acoustic
-  echoes of the Miren's orderly descent downward; still-motes mapping safe paths through frayed
-  space.
-- `[CANON]` **Connections:** Borders the high ridge between **Arrival Basin** and **Silent City**;
-  its deepest phase-seam provides the second physical descent route into **The Hollow**.
-
-### The Hollow _(M5 expansion — Layer C climax & ending decision)_
-
-- `[CANON]` **What it was and is:** The planetary heart—a breathtaking spherical cavity beneath the
-  crust where the **Anchor** hangs in quiet, luminous equilibrium, surrounded by the folded Chorus
-  of the Miren.
-- `[CANON]` **Truth it holds (Revelation 4 — Layer C):** Lands on the nature of reality and hands
-  the player the final decision. The opening anomalies from hour one resolve completely: physical
-  constants are the Anchor's maintained standing wave, held by the Chorus and now drifting out of
-  phase. Facing the **Calibration Bridge** and the **Release Conduit**, the player chooses by
-  physical action whether to **Harmonise** or **Unbind**.
-- `[CANON]` **Key evidence:** Direct sight of the Anchor's impossible scale and living geometry;
-  audible proof that the surface beat-frequency matches the Chorus's internal phase drift; the dual
-  phase-coupler ring responsive to the complete harmonic grammar learned across all surface and
-  ocean regions.
-- `[CANON]` **Connections:** Reachable through the abyssal gate of **Drowned Expanse** or the deep
-  seam of **The Fracture**.
+_Note on staging:_ Per D-025, only species in built regions are committed to `content/creatures/`
+during M2–M4 (`basin_chime_shell` first in T-M2-A3-02); expansion species remain staged here until
+their regions exist in `content/regions/`.
 
 ---
 
-## 9. Revelations
+## 8. Regions (complete six-region specification)
 
-All four revelations follow the D-023 depth order (**A → B → D → C**). Each one overturns a
-reasonable early theory and **recontextualises earlier journal entries** (`recontextualizes`
-annotations in `src/contracts/content.ts`), making earlier places worth revisiting.
+Working display names and permanent stable IDs match [BRIEFS.md](BRIEFS.md) and
+[GAME_DESIGN.md](../design/GAME_DESIGN.md). Together they form one continuous vertical descent
+through **A → B → D → C**.
 
-| #   | Layer   | Revelation (summary)                                                                                                                                             | Overturns wrong theory                                             | Recontextualises earlier evidence                                                                                                             | First reachable                     | Canon     |
-| --- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | --------- |
-| 1   | **B**   | **The downward instrument:** The submerged ruins were built for water, and Arrival Basin is the dry upper rim of a load-bearing instrument aimed into the crust. | "A coastal alien settlement was abandoned after rising seas."      | Arrival Basin arches, dry channels, radial tide-pools and subterranean hum now read as parts of a downward-listening acoustic dish.           | Submerged Ruins (M4 vertical slice) | `[CANON]` |
-| 2   | **B→D** | **The braced shell:** Silent City was never a home; every spire braces the crust around an ancient hollow interior and an Anchor older than the planet's rock.   | "A vanished metropolis built a deep machine or mine that broke."   | Silent City's empty towers read as structural counterweights; Arrival Basin's hollow acoustic return and alloy persistence point to the Core. | Silent City / Drowned Expanse (M5)  | `[CANON]` |
-| 3   | **D**   | **The living sustain:** The Fracture did not kill the builders; when machines failed, they walked calmly into the Hollow and folded themselves into the Anchor.  | "The builders perished in the catastrophe that tore the Fracture." | The orderly silence of Silent City reads as a deliberate departure; the steady ground pulse heard since minute one is the Chorus itself.      | The Fracture (M5)                   | `[CANON]` |
-| 4   | **C**   | **The maintained chord & the choice:** Physical constants are the Anchor's drifting standing wave; the player must physically choose to Harmonise or Unbind it.  | "Physics anomalies are local quirks, and my arrival was bad luck." | The opening gravity-mass paradox, veiled stars and silent craft now read as an invitation—resolving Layer A and framing the final decision.   | The Hollow (M5/M6)                  | `[CANON]` |
+### 8.1 Arrival Basin (`arrival_basin` — M4 vertical slice, Layer A)
+
+- `[CANON]` **True function:** Upper atmospheric calibration dish and dry outer tuning collar of the
+  planet's primary northern acoustic resonator.
+- `[CANON]` **Sub-locations:**
+  1. _Upper Rim & Arrival Ridge:_ Flat landing terrace holding the player's silent survey craft,
+     overlooking concentric split-blade monoliths, dry stepped sluice channels and the tight horizon
+     framing `silent_city` and `the_fracture`.
+  2. _Tidal Shelf & Coastal Aperture:_ Stepped shoreline of radial vertical-vent tide-pools,
+     tide-glass fronds, chime-shell terraces, salt-worn basalt inlaid with pristine matte alloy,
+     downward ratio-glyphs (`1:2`, `2:3`) and the three-pillar upper conduit (`puz_basin_upper_conduit`).
+- `[CANON]` **Layer & misconception arc:** Delivers all four ground-level Layer A anomalies in hour
+  one while allowing the player to hold Misconception 1 ("ruined coastal shrine/settlement flooded
+  at the shore").
+- `[CANON]` **Physical links:** Continuous shoreline and tuned conduit shaft descending into
+  `submerged_ruins`; `[PROVISIONAL]` northern overland viaduct gate leading to `silent_city` and
+  high eastern ridge path toward `the_fracture` (sealed/impassable by terrain drop in M4 slice,
+  connected in M5).
+
+### 8.2 Submerged Ruins (`submerged_ruins` — M4 vertical slice, Layer B part 1 & Revelation 1)
+
+- `[CANON]` **True function:** Purpose-built liquid-coupled resonance chamber directly under Arrival
+  Basin's coastal collar, using seawater to conduct deep sub-harmonics without air attenuation.
+- `[CANON]` **Sub-locations:**
+  1. _Flooded Resonance Chamber & Sluice Vault:_ Shallow turquoise shelves stepping down through
+     unbroken downward-bracing stone ribs, submerged vs dry acoustic wall flutes, silt-free alloy
+     seams, pulsing phase-drifters, wave-propagation medium glyphs, and the air-locked resonance
+     sluice (`puz_ruins_resonance_sluice`) opening onto the abyssal overlook.
+- `[CANON]` **Layer & misconception arc:** Delivers **Revelation 1 (`ins_rev1_downward_instrument`)**,
+  overturning Misconception 1 and recontextualising five Arrival Basin discoveries.
+- `[CANON]` **Physical links:** Continuous swim/climb up to `arrival_basin`; `[PROVISIONAL]` deep
+  abyssal shelf drop-off continuing into `drowned_expanse` in M5.
+
+### 8.3 Silent City (`silent_city` — M5 expansion, Layer B part 2) `[PROVISIONAL]`
+
+- `[CANON]` **True function:** Primary northern crustal counterweight array, stratigraphic archive
+  and stellar-drift observatory.
+- `[PROVISIONAL]` **Sub-locations (3):**
+  1. _Ballast Spire Plaza:_ Monumental grid of towering indigo-slate spires, reflecting pools and
+     minimal steward transit alcoves—conspicuously devoid of a single dwelling, hearth, market or
+     grave, with stress-vector carvings showing every tower bolted downward into bedrock
+     (`puz_city_counterweight_shaft`).
+  2. _Stratigraphic Core Archive:_ Hushed subterranean gallery storing cylindrical rock cores pulled
+     from increasing depths over generations, documenting the Miren systematically thickening
+     Orelis's thin shell and encountering core crystal older than the planet's oldest basalt.
+  3. _Star-Drift Observatory & Threshold Array:_ High open meridian court with dual-aperture sky
+     shutters (`puz_city_observatory_shutter`), ratio-tables recording distant stars drifting off
+     harmonic curve while Orelis's deep pulse held steady, and the passive outer contingency
+     transmitter set to call an outside observer when beat-drift crossed threshold.
+- `[CANON]` **Layer & misconception arc:** Completes Layer B and bridges to Layer D—shattering
+  Misconception 2 ("vanished residential metropolis") and proving the builders came from afar as
+  engineers of an older world.
+- `[PROVISIONAL]` **Physical links:** Overland viaduct to `arrival_basin`; deep vertical ballast
+  transit shaft descending directly to `drowned_expanse`; sheared eastern causeway entering
+  `the_fracture`.
+
+### 8.4 Drowned Expanse (`drowned_expanse` — M5 expansion, Layer D part 1 & Revelation 2) `[PROVISIONAL]`
+
+- `[CANON]` **True function:** Deep-octave abyssal anchoring array bracing the thinnest section of
+  Orelis's oceanic crust directly above the Hollow.
+- `[PROVISIONAL]` **Sub-locations (3):**
+  1. _Upper Trench Drop-Off:_ Broad dark-water ledges below `submerged_ruins` where colossal
+     vertical tension pylons descend out of sight into `#0B182A` abyssal blue and peaceful abyssal
+     looms glide along pressure nodes.
+  2. _Abyssal Tension Pylons & Pressure Bells:_ Mid-trench diving stations (`puz_expanse_pressure_bell`)
+     with breathable air-bell pockets, upward-pulling tension anchors proving the crust is being
+     held _together_ around a buoyant/resonant interior, and downward sonar returns showing empty
+     space less than a kilometre below the trench bed.
+  3. _Pre-Basalt Root Vault:_ The deepest seafloor floor where Miren masonry terminates against
+     vast, translucent crystalline-organic **Anchor roots** around which ancient pillow basalt
+     visibly condensed and fused, lit from below by warm golden-citron light seeping through the
+     sealed abyssal harmonic gate (`puz_expanse_abyssal_gate`).
+- `[CANON]` **Layer & misconception arc:** Delivers **Revelation 2 (`ins_rev2_braced_shell`)**—the
+  planet is a thin accreted shell braced around an unimaginably older body beneath.
+- `[PROVISIONAL]` **Physical links:** Upper shelf rises to `submerged_ruins`; ballast shaft elevator/
+  column links to `silent_city`; `puz_expanse_abyssal_gate` opens one of two physical passages into
+  `the_hollow`.
+
+### 8.5 The Fracture (`the_fracture` — M5 expansion, Layer D part 2 → C preview & Revelation 3) `[PROVISIONAL]`
+
+- `[CANON]` **True function:** Ruined high-ridge crustal amplifier from Era 7 where runaway
+  mechanical phase-forcing tore a permanent standing-wave interference seam.
+- `[PROVISIONAL]` **Sub-locations (3):**
+  1. _Sheared Amplifier Ridge:_ Opposed diagonal rust-iron rock planes and split alloy booster coils
+     whose diagnostic glyphs record mechanical feedback shearing phase instead of locking it—yet
+     with zero blast craters, corpses or panic.
+  2. _Nodal Stasis Terrace:_ Windless canyon pockets where sheets of water, mist and flat stone
+     slabs hang motionless along crisp horizontal zero-gravity planes (`puz_fracture_nodal_bridge`),
+     outlined by resting still-motes—giving the player direct physical evidence that gravity itself
+     is wave-governed.
+  3. _Procession Seam & Deep Threshold:_ Intact post-Fracture calibration tablets proving lifeless
+     matter lacks a stable phase reference, paired with repeating temporal phase echoes of Miren
+     stewards calmly powering down surface relays and walking single-file down through the quieted
+     damper threshold (`puz_fracture_seam_descent`) into the Hollow.
+- `[CANON]` **Layer & misconception arc:** Delivers **Revelation 3 (`ins_rev3_living_sustain`)**,
+  overturning Misconception 3 ("the Fracture catastrophe killed them") and revealing that the
+  builders survived and descended alive to become the Chorus.
+- `[PROVISIONAL]` **Physical links:** High ridge overlook back to `arrival_basin`; sheared causeway
+  from `silent_city`; `puz_fracture_seam_descent` opens the second physical passage into
+  `the_hollow`.
+
+### 8.6 The Hollow (`the_hollow` — M5/M6 climax, Layer C & Revelation 4) `[PROVISIONAL]`
+
+- `[CANON]` **True function:** The spherical core cavity of Orelis housing the **Anchor**, the
+  folded **Chorus**, and the dual-outcome central coupler ring.
+- `[PROVISIONAL]` **Sub-locations (3):**
+  1. _Outer Shell Overlook:_ Cathedral-scale arrival balcony emerging through the inner face of
+     Orelis's accreted basalt shell—delivering the first breathtaking full-scale view of the Anchor
+     suspended kilometres across in warm golden-citron mist, with gravity orienting gently toward
+     the walkable ring causeways.
+  2. _Chorus Filament Gallery:_ Sweeping resonant causeway lined with living Chorus filaments and
+     the Miren's final harmony records, demonstrating audibly and visually that the 12-second
+     surface beat wobble is phase drift between the outer reference mast and the inner Chorus—and
+     that the Anchor's chord is what holds atomic binding, light refraction and gravity coherent.
+  3. _Central Coupler Ring:_ The suspended inner ring holding the outer-shell reference mast flanked
+     by two complete, symmetric physical instruments: the **Calibration Bridge**
+     (`puz_hollow_calibration_bridge` — **Harmonise**) and the **Release Conduit**
+     (`puz_hollow_release_conduit` — **Unbind**).
+- `[CANON]` **Layer & misconception arc:** Delivers **Revelation 4 (`ins_rev4_maintained_chord`)**,
+  completing Layer C, recontextualising the opening hour's anomalies and silent craft, and placing
+  the final physical decision in the player's hands.
+- `[PROVISIONAL]` **Physical links:** Reached via either `drowned_expanse` (`puz_expanse_abyssal_gate`)
+  or `the_fracture` (`puz_fracture_seam_descent`), honouring non-linear exploration while converging
+  cleanly on the central truth.
 
 ---
 
-## 10. Language and naming
+## 9. Revelations and optional mysteries
 
-- `[CANON]` **Visual-mathematical notation (no prose alphabet):** Miren inscriptions are **ratio
-  glyphs**—nested arcs, dots and notched bars expressing harmonic intervals (1:2, 2:3, 3:4, 4:5),
-  wave direction and medium (air vs. water vs. stone). They are read visually and musically, never
-  translated into paragraphs of English lore.
+### 9.1 The four core revelations (D-023 order: A → B → D → C)
+
+| #   | Insight ID                     | Layer   | Revelation summary                                                                                                                                              | Overturns wrong theory                                             | Primary recontextualised regions                              | First reachable              | Canon     |
+| --- | ------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------- | ---------------------------- | --------- |
+| 1   | `ins_rev1_downward_instrument` | **B**   | **The downward instrument:** Submerged Ruins were built underwater for acoustic coupling; Arrival Basin is the dry upper rim of one downward-aimed instrument.  | "A coastal alien settlement was abandoned after rising seas."      | `arrival_basin` (5 entries)                                   | `submerged_ruins` (M4 slice) | `[CANON]` |
+| 2   | `ins_rev2_braced_shell`        | **B→D** | **The braced shell:** Silent City had no residents; every spire and abyssal pylon braces a thin accreted crust around an ancient body older than the planet.    | "A vanished metropolis built a deep machine or mine that failed."  | `arrival_basin`, `submerged_ruins`, `silent_city` (6 entries) | `drowned_expanse` (M5)       | `[CANON]` |
+| 3   | `ins_rev3_living_sustain`      | **D**   | **The living sustain:** The Fracture did not kill the builders; when machines proved unable to hold phase, they descended calmly into the Hollow as the Chorus. | "The builders perished in the catastrophe that tore the Fracture." | `arrival_basin`, `silent_city`, `drowned_expanse` (6 entries) | `the_fracture` (M5)          | `[CANON]` |
+| 4   | `ins_rev4_maintained_chord`    | **C**   | **The maintained chord & the choice:** Local physical constants are the Anchor's drifting standing wave; the player physically chooses to Harmonise or Unbind.  | "Anomalies are local quirks and my arrival here was an accident."  | `arrival_basin`, `silent_city`, `the_fracture` (7 entries)    | `the_hollow` (M5/M6)         | `[CANON]` |
+
+### 9.2 Optional cross-region mysteries (Pillar 5 — never required, deeply rewarding) `[PROVISIONAL]`
+
+1. **`ins_opt_beacon_invitation` — The Patient Call (`spoilerTier: 3`):** Connecting the survey
+   craft's deflected nav log (`basin_silent_craft`), Silent City's threshold beacon
+   (`city_contingency_transmitter`) and the Hollow's external reference port
+   (`hollow_external_reference_port`) reveals the exact mathematical contingency by which Orelis
+   called for an un-drifted mind—recontextualising the player's silent craft in Arrival Basin from
+   "shipwreck" to "answered invitation".
+2. **`ins_opt_steward_vigil` — The Rotating Watch (`spoilerTier: 2`):** Connecting the austere,
+   identical steward transit alcoves across `silent_city`, `drowned_expanse` and `the_fracture`
+   reveals how small crews rotated across Orelis for centuries without ever building private homes,
+   keeping watch with quiet devotion.
+3. **`ins_opt_living_instruments` — The Tuned Biosphere (`spoilerTier: 2`):** Connecting native
+   species discoveries across four regions (`basin_tide_glass_fronds`, `basin_chime_shell_echo`,
+   `ruins_phase_drifters`, `fracture_still_motes`) reveals that Orelis's entire native biosphere
+   evolved around standing-wave nodes, turning wildlife across the whole planet into a legible map
+   of local harmonic health.
+
+---
+
+## 10. Language, harmonic ratio grammar and naming
+
+- `[CANON]` **Visual-mathematical notation (zero prose translation):** Miren carvings are **ratio
+  glyphs**—a unified geometric-musical diagram system readable directly by the player's eye and ear
+  without any "alien-to-English dictionary":
+  - **Four canonical interval bars:** Notched vertical or radial bars pairing lengths in whole-number
+    harmonic ratios:
+    - `1:2` _(octave — fundamental alignment & aperture collars, first seen in Arrival Basin)_
+    - `2:3` _(perfect fifth — structural load & ballast locks, Arrival Basin → Silent City)_
+    - `3:4` _(perfect fourth — fluid-column & pressure coupling, Submerged Ruins → Drowned Expanse)_
+    - `4:5` _(major third — fine phase trim & observer coupling, The Fracture → The Hollow)_
+  - **Three medium bands:**
+    - _Open parallel arcs_ = air / surface atmosphere
+    - _Continuous sinusoidal wave band_ = seawater / fluid coupling
+    - _Hatched / striated block band_ = basalt crust / solid mass damping
+  - **Propagation & phase markers:**
+    - _Downward nested chevrons_ = load or acoustic transmission directed toward the core
+    - _Concentric locked circle_ = constructive phase lock (**Harmonise** / steady chord)
+    - _Inverted split-arc_ = counter-phase attenuation / gentle unwinding (**Unbind** / damper zero)
 - `[CANON]` **Phonetic palette (for proper names in canon and late-game terms):** Soft, resonant,
   two-to-three-syllable names favouring open vowels (`a, e, i, o`) and flowing consonants
   (`l, r, n, s, v, m, t`). Examples: **Orelis** (the planet), **Aurel** (the pale star), **Miren**
-  (the builders). No real-world names, no borrowed fiction terms, no harsh consonant-cluster clichés.
-- `[CANON]` **Player-facing naming rule:** Early-game discoveries and structures use plain,
-  evocative, neutral English descriptions (_"Terraced Arch"_, _"Submerged Conduit"_, _"Low
-  Subterranean Pulse"_) in **British English**. Interpretive names appear only in earned insights.
-- `[CANON]` **Content IDs:** Permanent lowercase `snake_case`, prefixed by region where helpful
-  (`basin_pulse_001`, `ruins_flute_002`, `city_archive_001`), following
-  [CANON_RULES.md](CANON_RULES.md).
-- `[CANON]` **Spoiler-safe working names:** In PRs, commits, the task board and handoffs, always
-  refer to regions by their spoiler-safe working names (`Arrival Basin`, `Submerged Ruins`, `Silent
-City`, `Drowned Expanse`, `The Fracture`, `The Hollow`) and describe lore structurally without
-  naming the Anchor, the Chorus, the Miren's fate or any revelation.
+  (the builders). Zero real-world brands/places, zero borrowed genre terms, zero harsh apostrophe-
+  heavy sci-fi clichés.
+- `[CANON]` **Player-facing text rules (British English):**
+  - Discovery `title`: Plain, concrete, non-interpretive (_"Split-Blade Stone Piers"_, _"Submerged
+    Wall Flutes"_, _"Inert Survey Craft"_).
+  - Discovery `observation`: Present tense, concrete, sensory, strictly neutral (_what is seen,
+    heard or measured_, never what it implies). British English spelling (`harmonise`, `colour`,
+    `kilometres`, `centre`, `traveller`, `stabilise`).
+  - Insight `statement`: Earned first-person plural or clear impersonal realisation, concise and
+    weighty.
+- `[CANON]` **Content IDs:** Permanent lowercase `snake_case` matching `/^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/`
+  (`<= 64` chars), prefixed by region or kind (`basin_…`, `ruins_…`, `city_…`, `expanse_…`,
+  `fracture_…`, `hollow_…`, `pat_…`, `puz_…`, `ins_…`).
+- `[CANON]` **Spoiler-safe external reporting:** Outside spoiler zones, refer only to working region
+  names (`Arrival Basin`, `Submerged Ruins`, `Silent City`, `Drowned Expanse`, `The Fracture`, `The
+Hollow`) and structural graph counts (`discoveries`, `patterns`, `puzzles`, `insights`,
+  `recontextualizes` edges, `spoilerTier` distribution).
 
 ---
 
 ## 11. Retired canon (history)
 
-Kept per [CANON_RULES.md](CANON_RULES.md). No JSON files in `content/` relied on these entries at
-the time of retirement (M1, 0 discoveries in `content/`).
+Kept per [CANON_RULES.md](CANON_RULES.md). Zero JSON files in `content/` relied on these entries at
+retirement.
 
 - `[RETIRED 2026-12-19]` _(v1, Section 3 & 8)_ Silent City described as containing "living
   quarters" and "domestic chambers". Retired under D-023 to sharpen the Layer B architectural twist:

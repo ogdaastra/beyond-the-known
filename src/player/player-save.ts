@@ -5,9 +5,10 @@ export const PITCH_LIMIT = Math.PI / 2 - 0.01;
 
 // An imported JSON number can be finite in JS but overflow the physics engine's floats.
 const coordinate = z.number().refine((n) => Number.isFinite(Math.fround(n)));
+export const feetPosition = z.tuple([coordinate, coordinate, coordinate]);
 export const playerSaveV1 = z
   .object({
-    position: z.tuple([coordinate, coordinate, coordinate]),
+    position: feetPosition,
     yaw: z
       .number()
       .min(-2 * Math.PI)

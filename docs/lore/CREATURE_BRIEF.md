@@ -1,6 +1,9 @@
+> ⚠️ **SPOILERS.** This file describes a creature's behaviour. Creative director: stop reading
+> here unless you want to know it before you meet it in play.
+
 # First harmless creature brief: Chime-Shell Grazer (`basin_chime_shell`)
 
-**Spoiler-free.** Safe for all agents and the creative director. Provides the gameplay behaviour
+For agents only (coordinator relabel under D-028). Provides the gameplay behaviour
 specification for Agent 5 (`T-M2-A5-05`) and the visual/technical model specification for Agent 4
 (`T-M2-A4-04`), paired with `content/creatures/basin_chime_shell.json`.
 
