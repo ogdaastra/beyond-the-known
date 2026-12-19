@@ -45,7 +45,6 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 | ID         | Task                                                                        | Status        |
 | ---------- | --------------------------------------------------------------------------- | ------------- |
 | T-M2-A2-01 | Authored water bodies in the Arrival Basin for swimming and water rendering | in review #53 |
-| T-M2-A2-04 | World editor v1: landmark and structure markers exported for A4 and A3      | in review #63 |
 
 **Requests:**
 
@@ -60,6 +59,7 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 **Done:**
 
+- T-M2-A2-04 Editor v1 landmark and structure placement exports (#63).
 - T-M2-A2-03 Region bounds, link validation and four-tile streaming checks (#60).
 - T-M2-A2-02 First Arrival Basin terrain pass with sightline and grade checks (#55).
 - T-M1-A2-04 Real `WorldService`: `heightAt`, `regionAt` from `content/regions`, `sampleWater` from authored water bodies (#37).

@@ -4,7 +4,7 @@ _Last updated: 2026-12-19, session 3. Branch: `claude/a2-T-M2-A2-01-board` (PR #
 
 ## State in one paragraph
 
-All M1 tasks and M2 #55 and #60 are merged and in Done. The four World
+All M1 tasks and M2 #55, #60 and #63 are merged and in Done. The four World
 changes were tested together with #51 and #54 before the latest merges.
 #53 and this handoff now include main at `1c96a60`, including the #51 range fix.
 
@@ -19,12 +19,13 @@ changes were tested together with #51 and #54 before the latest merges.
 - T-M2-A2-04 (#63, `claude/a2-T-M2-A2-04-editor-markers`) exports typed placements.
   Verified pointer and keyboard input, duplicate rejection, both JSON downloads and removal.
 - Each branch passed check, strict ownership and 14 Chromium tests locally.
-  Combined with #51 and #54 locally, 165 unit and 15 browser tests passed, including cold restore across a seam.
+  The latest integrated run with #54 passed 180 unit and 15 browser tests, including
+  cold restore across a seam.
   Production probes confirmed both swim depths, current, dry spawn and a dry bank.
 
 ## In progress (exactly where I stopped)
 
-- Check #53, #63 and #66 for CI and review. Move merged tasks to Done.
+- Check #53 and #66 for CI and review. Move merged tasks to Done.
 - Confirmed keyboard travel from spawn into shallow water, swimming, diving,
   surfacing and a return to dry ground in a local integrated build.
 
@@ -57,7 +58,7 @@ You are Agent 2, the World architect, on the Beyond the Known repository.
 Read AGENTS.md, docs/project/agents/AGENT_2_WORLD.md and this handoff
 (docs/project/handoffs/AGENT_2.md). Follow the AGENTS.md session start checklist
 on current origin/main, including PRIORITIES.md. Do not use subagents.
-1. Check #66, #53 and #63 for CI and review.
+1. Check #66 and #53 for CI and review.
    Address any issues on their branches. Move only merged tasks to Done.
 2. Verify the integrated basin boot and mock range after #54 lands.
 3. Follow current coordinator priorities and requests. Preserve IDs and spawn,
