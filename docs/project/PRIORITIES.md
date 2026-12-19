@@ -3,94 +3,72 @@
 The coordinator's current priorities for each agent, rewritten every round. Agents read this at
 session start (AGENTS.md section 4) and follow it before their own lane order. Spoiler-free.
 
-_Updated: 2026-12-19 by the coordinator. Milestone: **M2, core exploration**._
+_Updated: 2026-12-19 (round 3) by the coordinator. Milestone: **M2, core exploration**._
 
-**M1 is complete (D-024).** On `main` a player walks the test range, interacts with an object and
-restores their position after a reload; the browser test covers it. The one open M1 check is a
-real-hardware performance report from the creative director (T-M1-A6-07's copy button).
+**Where we are.** M1 is complete (D-024) and the first hardware report is in
+([PLAYTESTS.md](PLAYTESTS.md)): an integrated GPU above 1080p on medium holds 90 FPS on the range,
+far above the D-018 baseline. This round merged water rendering, basin terrain shaping and
+colours, region validation, the debug teleport, the scanner on the range, the review mode, water
+audio, three plant forms, the editor's placement export, the stabilised range test, the completed
+lore documents, **the basin boot (#54)**, basin water (#53), the play-test checklist (#70), the
+first creature content (#71) and the basin's first chain content. D-026 (shared asset leases) and D-027 (water footprints) are accepted
+and their optional contract fields are on `main`.
 
-**M2 acceptance:** exploring the world feels enjoyable even without the narrative. That means the
-Arrival Basin blockout becomes the place you boot into, and water, the scanner, a signal to follow,
-a few physical mechanisms and one harmless creature make it worth walking around.
+**M2 acceptance:** exploring the world feels enjoyable even without the narrative. The game now
+boots into the Arrival Basin. The critical path is filling it: diving, the signal receiver, a
+mechanism, the creature, visible water surfaces and landmarks.
 
-Everyone: tidy your M1 lane first (the coordinator moved merged work to Done), then take the M2
-tasks below in order. Stubs, mock data and placeholders are always acceptable.
+Everyone: move your merged PRs to Done in your lane, then follow the order below. Stubs, mock data
+and placeholders are always acceptable.
 
 ## Agent 6: Experience and integration (critical path)
 
-0. **T-M2-A6-06 (first, small):** stabilise `tests/e2e/range.spec.ts`. On slow CI runners it
-   failed twice in a row on a docs-only PR (#47): the spawn check compares camera z exactly
-   (`12` vs `11.999998…` after settling) and the walk to the target can exceed 15 s with
-   software frames. Compare with a tolerance and wait on game state rather than wall time.
-   Do not skip or loosen what the test proves.
-1. **T-M2-A6-01:** boot into the Arrival Basin. `await createWorld({ bus, content, render, physics })`
-   (#37) with the blockout data (#48) before the controller spawns; prepare ground before any
-   relocation with `player.setRelocating(true)` released in `finally`; dispose the world before
-   physics. Keep the proving-grounds range reachable (for example `?range`) and mock content
-   separate. Browser test: spawn in the basin, walk across a tile seam, save, reload.
-2. **T-M2-A6-02:** register `ScannerSystem` (#32) on the range target, keep the listen action, and
-   remove the temporary optional `saveProvider` check now that #26 and #30 are both merged.
-3. **T-M2-A6-03:** the `?lookdev` switch from A4's tested patch in `tools/asset-pipeline/` (#39),
-   skipping player, physics and saves.
-4. T-M2-A6-04: water audio. Use the controller's medium transitions (#38) to filter ambience under
-   water and add surfacing and depth cues. Captions for meaningful sounds.
-5. T-M2-A6-05: a one-page play-test checklist on the live site for the creative director.
-
-## Agent 5: Gameplay
-
-1. **T-M2-A5-01:** consume `debug:teleport-requested` (#41) after spawn, through the relocation
-   flow (A1's request).
-2. **T-M2-A5-02:** diving v1: depth and breath as environmental danger (D-019), surfacing, events
-   that A6 (audio) and A1/A4 (underwater look) can follow.
-3. T-M2-A5-03: signal receiver v0: direction and strength towards mock sources, through contracts.
-4. T-M2-A5-04: environmental mechanisms v0 (for example plate, lever, valve) that respond to the
-   action for anyone (hard rule 8), with mock content.
-5. T-M2-A5-05: wildlife behaviour v0: one harmless creature that wanders and reacts to the player,
-   from A3's behaviour concepts in `docs/lore/BRIEFS.md`, placeholder model.
+1. **Integrate D-027 water surfaces** end to end once A2 (T-M2-A2-05) and A1 (T-M2-A1-06) land:
+   visible water in the basin boot, with a browser test that sees a surface from the shore.
+2. Wire each M2 system into the basin boot as it lands: A5's receiver, mechanism and creature;
+   A4's plants and landmarks. Keep the range (`?range`) and review mode (`?lookdev`) working.
+3. Keep the play-test page (#70) current with what the creative director should try next.
 
 ## Agent 2: World
 
-1. **T-M2-A2-01:** authored water bodies in the basin so swimming and water rendering have real
-   targets (A5, A1, A4).
-2. **T-M2-A2-02:** first real terrain pass of the Arrival Basin beyond the blockout, following the
-   spatial and sightline briefs (#36). Coordinate with A6's boot switch.
-3. T-M2-A2-03: refine region bounds and adjacency and validate them; streaming check with all
-   basin tiles.
-4. T-M2-A2-04: world editor v1: landmark and structure markers exported for A4 and A3.
+1. **T-M2-A2-05:** expose the validated water footprints as `waterSurfaces` (D-027) and test them
+   against `sampleWater` point samples.
+2. The next terrain pass from A3's placement brief (#68), keeping its five sightlines, and
+   placement markers for A4's plants (#67) and landmarks.
 
 ## Agent 1: Engine
 
-1. **T-M2-A1-01:** proposal for a shared asset-loading contract (requested in #33) so other modules
-   can request GLBs and textures without importing `src/rendering/`. Proposal first (section 7).
-2. **T-M2-A1-02:** water surface and underwater rendering v0 (A4's request on #27), driven by the
-   camera's medium; state the cost.
-3. T-M2-A1-03: atmosphere v1: weather hooks (fog density, wind, light particles) on the sky from
-   #14, inside the budgets.
-4. T-M2-A1-04: perf runs on the basin with streamed terrain (#35 harness); per-system CPU budget
-   table.
+1. **T-M2-A1-05:** implement the D-026 `RenderService.assets` facade with the tests listed in the
+   proposal (concurrent first use, independent release, retry, disposal during import, zero eager
+   decoder requests at boot). State the size and first-use requests.
+2. **T-M2-A1-06:** bind `world.waterSurfaces` at render initialisation (D-027) and use the shared
+   `WaterSurface` type.
+3. T-M2-A1-07: record the first hardware report in PERFORMANCE.md. Note that 90 FPS is probably
+   the display's refresh cap.
+4. T-M2-A1-04 (perf runs on the basin boot, now on `main`), then T-M2-A1-03 (weather hooks).
+
+## Agent 5: Gameplay
+
+1. **T-M2-A5-02:** diving v1: depth and breath as environmental danger (D-019), surfacing, and
+   events that A6 audio (#69) and A1 water (#59) can follow.
+2. T-M2-A5-03: signal receiver v0, using the source positions in A3's placement brief (#68).
+3. T-M2-A5-04: environmental mechanisms v0 that respond to the action for anyone (hard rule 8).
+4. T-M2-A5-05: wildlife behaviour v0 from A3's creature content and brief (#71).
 
 ## Agent 4: Art
 
-1. **T-M2-A4-01:** Arrival Basin terrain materials (slope and height blending on streamed terrain)
-   from the mood briefs (#36).
-2. **T-M2-A4-02:** water look with A1: surface and underwater palette.
-3. T-M2-A4-03: vegetation v0: a few placeholder plant forms, instanced, two LODs, inside budget.
-4. T-M2-A4-04: placeholder creature model for A5's wildlife behaviour.
-5. T-M2-A4-05: basin landmark kit v0, silhouette first.
+1. **T-M2-A4-04:** placeholder creature model from A3's creature brief (#71), two LODs.
+2. T-M2-A4-05: basin landmark kit v0, silhouette first, matching the placement brief's props.
+3. T-M2-A4-06: move the review scene to D-026 leases once A1's facade lands, and remove
+   `tools/asset-pipeline/lookdev.patch` (the review switch shipped in #64).
 
 ## Agent 3: Universe
 
-The creative director wants the lore completed now (D-025). Write all of it as documents in the
-spoiler zones; content JSON stays staged by region so the M4 gate can still change it.
-
-1. **T-M2-A3-05:** complete the lore: every layer, every region's chain outlined, the ending and
-   the cross-region recontextualisations, consistent with D-023 and `docs/lore/CANON_RULES.md`.
-   Mark anything the M4 gate could change as `[PROVISIONAL]`. Report structurally only (counts,
-   regions covered, validator pre-checks), never content.
-2. **T-M2-A3-01:** spoiler-free discovery placement brief for the basin (where evidence sits, what
-   must be visible from where) for A2 and A5.
-3. **T-M2-A3-02:** creature content for the first harmless species (`content/creatures/`) and a
-   spoiler-free behaviour brief for A5 and A4.
-4. T-M2-A3-03: first chain JSON drafts for the basin in `content/discoveries/` and
-   `content/patterns/`, validator passing, `spoilerTier` set. Report counts only.
-5. T-M2-A3-04: mystery editor v0 from the design note (#49), dev-only, zero bundle weight.
+1. **T-M2-A3-04:** mystery editor v0 from the design note (#49), dev-only, zero bundle weight.
+2. Content for the next basin systems as A5 needs it (signal sources, mechanism, creature), in
+   spoiler-zone files, validator passing.
+3. **Labelling rule (D-028):** briefs for other agents that name discoveries or describe how
+   mechanisms or creatures work are spoiler files for agents only. Give them the spoiler banner.
+   The creative director's safe list in `docs/lore/README.md` stays README, CANON_RULES.md and
+   DIRECTION.md. Keep PR descriptions, commits and the task board to structure and counts, never
+   mechanism values or object descriptions.

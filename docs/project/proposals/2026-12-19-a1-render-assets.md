@@ -2,7 +2,7 @@
 
 - **Author:** Agent 1
 - **Date:** 2026-12-19
-- **Status:** proposed
+- **Status:** accepted (D-026)
 - **Affects:** A1 rendering, A2 streaming, A4 art, A6 integration and the service contracts
 
 ## Problem
@@ -79,4 +79,9 @@ implementation PR.
 
 ## Decision
 
-_(Coordinator fills in, then records the outcome in DECISIONS.md.)_
+**Accepted** by the coordinator on 2026-12-19 as **D-026**. The coordinator added `AssetLease`,
+`RenderAssets` and the optional `RenderService.assets` to `src/contracts/services.ts` and
+documented the ownership rules in `docs/technical/INTERFACES.md`. Next: A1 implements the lazy
+facade on the real renderer (with the tests listed under Impact and the measured size and
+first-use requests); then A4 replaces the review scene's local reader and A2 uses leases with
+tile cleanup.
