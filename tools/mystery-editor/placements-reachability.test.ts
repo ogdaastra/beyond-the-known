@@ -167,7 +167,7 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
     const basinStructures = bundle.structures.filter(
       (s) => s.region === 'arrival_basin' && !s.deprecated,
     );
-    expect(basinStructures.length).toBeGreaterThanOrEqual(5);
+    expect(basinStructures.length).toBeGreaterThanOrEqual(9);
 
     for (const s of basinStructures) {
       expect(s.position, `${s.id} must define a position`).toBeDefined();
@@ -185,43 +185,50 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
     }
   });
 
-  it('allows earning both Arrival Basin Layer A insights through real discovery connections and puzzle solution', () => {
+  it('maintains symmetric relatedDiscoveries links across the main content bundle', () => {
+    const { bundle } = loadMainBundle();
+    const byId = new Map(bundle.discoveries.map((d) => [d.id, d]));
+    for (const d of bundle.discoveries) {
+      for (const related of d.relatedDiscoveries) {
+        const peer = byId.get(related);
+        expect(peer, `${d.id} related discovery ${related} exists`).toBeDefined();
+        expect(
+          peer?.relatedDiscoveries.includes(d.id),
+          `${related} should reciprocally reference ${d.id}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('allows earning every Layer A Arrival Basin insight via each authored connection and solution route', () => {
     const { bundle } = loadMainBundle();
     const content = createContentService(bundle);
 
-    // Path 1: earn both insights purely via journal connections.
-    const engineA = new DiscoveryEngine({
-      content,
-      bus: new TypedEventBus(),
-      clock: new SimulationClock(),
-    });
-    expect(engineA.record(discoveryId('basin_hollow_sounding'))).toBe(true);
-    expect(engineA.record(discoveryId('basin_gravity_reading'))).toBe(true);
-    expect(
-      engineA.proposeConnection([
-        discoveryId('basin_hollow_sounding'),
-        discoveryId('basin_gravity_reading'),
-      ]),
-    ).toBe(insightId('ins_hollow_world'));
+    for (const targetId of ['ins_hollow_world', 'ins_harmonic_grammar'] as const) {
+      const def = bundle.insights.find((i) => i.id === targetId);
+      expect(def, `${targetId} exists`).toBeDefined();
+      if (!def) continue;
 
-    expect(engineA.record(discoveryId('basin_split_blade_arches'))).toBe(true);
-    expect(engineA.record(discoveryId('basin_coastal_glyphs'))).toBe(true);
-    expect(
-      engineA.proposeConnection([
-        discoveryId('basin_split_blade_arches'),
-        discoveryId('basin_coastal_glyphs'),
-      ]),
-    ).toBe(insightId('ins_harmonic_grammar'));
-
-    // Path 2: puzzle solution earns ins_harmonic_grammar without requiring prior insights (D-006).
-    const engineB = new DiscoveryEngine({
-      content,
-      bus: new TypedEventBus(),
-      clock: new SimulationClock(),
-    });
-    expect(engineB.notifyPuzzleSolved(puzzleId('puz_basin_upper_conduit'))).toEqual([
-      insightId('ins_harmonic_grammar'),
-    ]);
-    expect(engineB.hasInsight(insightId('ins_harmonic_grammar'))).toBe(true);
+      for (const trigger of def.earnedBy) {
+        const engine = new DiscoveryEngine({
+          content,
+          bus: new TypedEventBus(),
+          clock: new SimulationClock(),
+        });
+        if (trigger.kind === 'connection') {
+          for (const d of trigger.discoveries) {
+            expect(engine.record(discoveryId(d)), `${targetId} records ${d}`).toBe(true);
+          }
+          expect(engine.proposeConnection(trigger.discoveries.map((d) => discoveryId(d)))).toBe(
+            insightId(targetId),
+          );
+        } else if (trigger.kind === 'solution') {
+          expect(engine.notifyPuzzleSolved(puzzleId(trigger.puzzle))).toContain(
+            insightId(targetId),
+          );
+        }
+        expect(engine.hasInsight(insightId(targetId))).toBe(true);
+      }
+    }
   });
 });
