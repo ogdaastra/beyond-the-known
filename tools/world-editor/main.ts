@@ -1,4 +1,5 @@
-import { sources, survey, type Point } from './survey';
+import { exportPlacements, type Marker } from './placements';
+import { sources, survey } from './survey';
 import { z as schema } from 'zod';
 
 function find(selector: string): HTMLElement;
@@ -98,8 +99,29 @@ async function load() {
       bg.fillStyle = 'rgb(' + rgb.join(',') + ')';
       bg.fillRect(px(x), py(z), scale, scale);
     }
-  const markers: Point[] = [];
-  let spawn: Point | undefined;
+  const markers: Marker[] = [];
+  let spawn: Marker | undefined, selected: Marker | undefined;
+  let serial = 0;
+  const inspector = find('#inspector');
+  const id = find('#marker-id', HTMLInputElement),
+    kind = find('#kind', HTMLSelectElement),
+    yaw = find('#yaw', HTMLInputElement),
+    setSpawn = find('#spawn', HTMLButtonElement);
+  id.oninput = () => {
+    if (selected) selected.id = id.value;
+  };
+  kind.onchange = () => {
+    if (selected) selected.kind = kind.value === 'structure' ? 'structure' : 'landmark';
+    update();
+  };
+  yaw.oninput = () => {
+    if (selected) selected.yaw = yaw.value;
+    draw();
+  };
+  setSpawn.onclick = () => {
+    spawn = selected;
+    update();
+  };
   let x = west,
     z = north;
   function draw() {
@@ -116,10 +138,11 @@ async function load() {
     ctx.textBaseline = 'middle';
     ctx.font = `bold ${12 * unit}px monospace`;
     markers.forEach((p, i) => {
-      const u = px(p[0]) + scale / 2,
-        v = py(p[2]) + scale / 2;
+      const u = px(p.position[0]) + scale / 2,
+        v = py(p.position[2]) + scale / 2;
       ctx.beginPath();
-      ctx.arc(u, v, 11 * unit, 0, 2 * Math.PI);
+      if (p.kind === 'structure') ctx.rect(u - 10 * unit, v - 10 * unit, 20 * unit, 20 * unit);
+      else ctx.arc(u, v, 11 * unit, 0, 2 * Math.PI);
       ctx.fillStyle = p === spawn ? '#ffcb73' : 'white';
       ctx.fill();
       ctx.strokeStyle = '#12252a';
@@ -127,6 +150,17 @@ async function load() {
       ctx.stroke();
       ctx.fillStyle = '#12252a';
       ctx.fillText(String(i + 1), u, v);
+      if (p === selected) {
+        const angle = (Number(p.yaw) * Math.PI) / 180;
+        ctx.beginPath();
+        ctx.arc(u, v, 16 * unit, 0, 2 * Math.PI);
+        if (Number.isFinite(angle)) {
+          ctx.moveTo(u - 16 * unit * Math.sin(angle), v - 16 * unit * Math.cos(angle));
+          ctx.lineTo(u - 26 * unit * Math.sin(angle), v - 26 * unit * Math.cos(angle));
+        }
+        ctx.strokeStyle = '#fff';
+        ctx.stroke();
+      }
     });
     const h = sample(x, z);
     find('#coords').textContent =
@@ -145,11 +179,11 @@ async function load() {
         pick = document.createElement('button'),
         remove = document.createElement('button');
       row.className = 'row';
-      pick.textContent = `${i + 1} · ${p[0]}, ${p[1].toFixed(2)}, ${p[2]}`;
-      pick.setAttribute('aria-pressed', String(p === spawn));
-      pick.title = 'Use as spawn';
+      pick.textContent = `${i + 1} · ${p.kind}${p === spawn ? ' · spawn' : ''}\n${p.position[0]}, ${p.position[1].toFixed(2)}, ${p.position[2]}`;
+      pick.setAttribute('aria-pressed', String(p === selected));
+      pick.title = 'Edit marker';
       pick.onclick = () => {
-        spawn = p;
+        selected = p;
         update();
       };
       remove.textContent = '×';
@@ -157,15 +191,24 @@ async function load() {
       remove.onclick = () => {
         markers.splice(i, 1);
         if (spawn === p) spawn = markers[0];
+        if (selected === p) selected = spawn;
         update();
       };
       row.append(pick, remove);
       find('#markers').append(row);
     });
     points.disabled = region.disabled = !spawn;
+    inspector.hidden = !selected;
+    if (selected) {
+      id.value = selected.id;
+      kind.value = selected.kind;
+      yaw.value = selected.yaw;
+      setSpawn.disabled = selected === spawn;
+      setSpawn.textContent = selected === spawn ? 'Current spawn' : 'Set as spawn';
+    }
     status.textContent = spawn
-      ? 'Highlighted marker is spawn. Select another to change it.'
-      : 'Choose a point on the map to set spawn.';
+      ? 'Circles are landmarks. Squares are structures.'
+      : 'Place a marker to begin.';
     draw();
   }
   function place() {
@@ -174,10 +217,16 @@ async function load() {
       status.textContent = 'No ground at this location.';
       return;
     }
-    const existing = markers.find((p) => p[0] === x && p[2] === z);
-    if (existing) spawn = existing;
+    const existing = markers.find((p) => p.position[0] === x && p.position[2] === z);
+    if (existing) selected = existing;
     else {
-      const p: Point = [x, y, z];
+      const p: Marker = {
+        position: [x, y, z],
+        kind: 'landmark',
+        id: 'marker_' + String(++serial),
+        yaw: '0',
+      };
+      selected = p;
       markers.push(p);
       spawn ??= p;
     }
@@ -220,9 +269,9 @@ async function load() {
   region.onclick = () => {
     if (!spawn) return;
     try {
-      const data = exportRegion(input('id'), input('name'), input('biome'), spawn);
+      const data = exportRegion(input('id'), input('name'), input('biome'), spawn.position);
       download(data.id, data);
-      status.textContent = 'Region exported. Save extra markers separately.';
+      status.textContent = 'Region exported. Save placements separately.';
     } catch (error) {
       status.textContent =
         error instanceof schema.ZodError
@@ -233,10 +282,19 @@ async function load() {
     }
   };
   points.onclick = () => {
-    download(
-      'survey-markers',
-      markers.map((p) => ({ position: p, spawn: p === spawn })),
-    );
+    if (!spawn) return;
+    try {
+      const data = exportPlacements(input('id'), markers, spawn);
+      download(data.region + '-placements', data);
+      status.textContent = 'Exported ' + String(data.placements.length) + ' placements.';
+    } catch (error) {
+      status.textContent =
+        error instanceof schema.ZodError
+          ? 'Check the region ID. Use lowercase snake_case.'
+          : error instanceof Error
+            ? error.message
+            : String(error);
+    }
   };
   update();
 }
