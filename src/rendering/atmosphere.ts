@@ -11,6 +11,7 @@ import {
   type Scene,
 } from 'three';
 import type { Medium, QualityPreset } from '../contracts';
+import { createMotes, type Weather } from './weather';
 import { waterTint } from './materials';
 
 // Day study in ART_DIRECTION.md. Three converts the sRGB inputs to linear.
@@ -54,12 +55,33 @@ export function createAtmosphere(scene: Scene) {
   const underwater = { value: false };
   const deep = waterTint(50, new Color());
   const halo = { value: 1 };
+  const horizon = new Color(HORIZON);
+  const zenith = new Color(0x396884);
+  const sunlight = new Color(0xffe1b2);
+  const sunDirection = new Vector3(0.48, 0.32, -1).normalize();
+  const duskHorizon = new Color(0xdc8779);
+  const duskZenith = new Color(0x393554);
+  const duskSun = new Color(0xffa064);
+  let density = DENSITY;
+  let preset: QualityPreset = 'medium';
+  let amount = 0;
+  let windX = 0,
+    windZ = 0;
+  let motes: ReturnType<typeof createMotes> | undefined;
+  function refresh() {
+    fog.color.copy(underwater.value ? deep : horizon);
+    fog.density = underwater.value ? Math.sqrt(Math.LN2) / 12 : density;
+    const limit = underwater.value || preset === 'low' ? 0 : preset === 'high' ? 192 : 96;
+    const count = Math.round(amount * limit);
+    if (count > 0) motes ??= createMotes(scene, sunlight);
+    motes?.setCount(count);
+  }
   const material = new ShaderMaterial({
     uniforms: {
       horizon: { value: fog.color },
-      zenith: { value: new Color(0x396884) },
-      sunlight: { value: new Color(0xffe1b2) },
-      sunDirection: { value: new Vector3(0.48, 0.32, -1).normalize() },
+      zenith: { value: zenith },
+      sunlight: { value: sunlight },
+      sunDirection: { value: sunDirection },
       halo,
       underwater,
       overhead: { value: waterTint(12, new Color()) },
@@ -109,14 +131,39 @@ export function createAtmosphere(scene: Scene) {
   return {
     setMedium(medium: Medium) {
       underwater.value = medium === 'water';
-      if (underwater.value) fog.color.copy(deep);
-      else fog.color.setHex(HORIZON);
-      fog.density = underwater.value ? Math.sqrt(Math.LN2) / 12 : DENSITY;
+      refresh();
     },
-    setQuality(preset: QualityPreset) {
+    setWeather(weather: Weather) {
+      const {
+        dusk = 0,
+        fogScale = 1,
+        wind = [0, 0],
+        particles = 0,
+        reducedMotion = false,
+      } = weather;
+      if (![dusk, fogScale, ...wind, particles].every(Number.isFinite))
+        throw new RangeError('Invalid weather');
+      const t = Math.min(1, Math.max(0, dusk));
+      horizon.setHex(HORIZON).lerp(duskHorizon, t);
+      zenith.setHex(0x396884).lerp(duskZenith, t);
+      sunlight.setHex(0xffe1b2).lerp(duskSun, t);
+      sunDirection.set(0.48, 0.32 - 0.25 * t, -1).normalize();
+      density = DENSITY * Math.min(4, Math.max(0.5, fogScale));
+      amount = reducedMotion ? 0 : Math.min(1, Math.max(0, particles));
+      windX = wind[0];
+      windZ = wind[1];
+      refresh();
+    },
+    advance(dt: number) {
+      motes?.advance(dt, windX, windZ);
+    },
+    setQuality(next: QualityPreset) {
+      preset = next;
       halo.value = preset === 'low' ? 0 : 1;
+      refresh();
     },
     dispose() {
+      motes?.dispose();
       scene.remove(sky);
       if (scene.fog === fog) scene.fog = null;
       sky.geometry.dispose();
