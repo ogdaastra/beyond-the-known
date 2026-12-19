@@ -26,3 +26,9 @@ immediately and request an autosave. Motion reduction defaults to the browser pr
 and stops the temporary camera orbit and HUD animation. The input adapter applies sensitivity
 and inversion, the render service supplies the camera and the audio service receives volume.
 Subtitle and caption choices are saved for future dialogue and sound cues.
+
+## Proving grounds
+
+Click the canvas for mouse look. Walk forward from spawn to the cyan receiver and use
+the displayed interaction key. Mock content records the observation in the active slot.
+The player camera also runs with `?debug`. Use `?debug&orbit` for the passive overview.

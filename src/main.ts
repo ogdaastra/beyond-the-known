@@ -4,7 +4,16 @@
  *
  * As each workstream lands its real implementation, swap the stub here in one line.
  */
-import { saveSlotId, type GameEventMap, type GameServices, type GameSystem } from './contracts';
+import { BoxGeometry, Mesh, MeshStandardMaterial } from 'three';
+import {
+  discoveryId,
+  entityId,
+  saveSlotId,
+  type GameEventMap,
+  type GameServices,
+  type GameSystem,
+  type SaveSectionProvider,
+} from './contracts';
 import {
   GameLoop,
   PerfMonitor,
@@ -19,8 +28,10 @@ import { WebAudio } from './audio';
 import { DiscoveryEngine } from './discovery';
 import { createSaveSystem } from './ui/save-controls';
 import { Persistence } from './persistence';
-import { createNullInput } from './player';
-import { createHeightFieldPhysicsStub } from './physics';
+import { BrowserInput, FirstPersonController } from './player';
+import { InteractionSystem } from './gameplay';
+import { createInteractionPrompt } from './ui/interaction-prompt';
+import { createPhysicsSystem, createRapierPhysics } from './physics';
 import {
   buildTestEnvironment,
   createDebugOrbitCameraSystem,
@@ -99,14 +110,12 @@ async function boot(): Promise<void> {
   const bus = new TypedEventBus<GameEventMap>();
   const clock = new SimulationClock();
   const perf = new PerfMonitor();
-  const settings = new Settings(
-    createNullInput(),
-    matchMedia('(prefers-reduced-motion: reduce)').matches,
-  );
+  const physics = await createRapierPhysics();
+  const input = new BrowserInput(canvas, clock);
+  const settings = new Settings(input, matchMedia('(prefers-reduced-motion: reduce)').matches);
   const content = createContentService(bundle);
   const render = createThreeRenderService(canvas);
   const world = createTestWorld();
-  const physics = createHeightFieldPhysicsStub((x, z) => world.heightAt(x, z) ?? 0);
   const discovery = new DiscoveryEngine({ content, bus, clock });
   const persistence = new Persistence({
     bus,
@@ -132,19 +141,63 @@ async function boot(): Promise<void> {
     persistence,
   };
 
-  buildTestEnvironment(render);
-
-  // The temporary orbit is a render update, so the fixed-step pause alone cannot stop it.
+  const environment = buildTestEnvironment(render, physics);
+  const orbitOnly = params.has('debug') && params.has('orbit');
   const orbit = createDebugOrbitCameraSystem();
+  // T-M1-A5-05 can merge independently. Only the controller owns the player section.
+  const player: GameSystem & { saveProvider?(): SaveSectionProvider<unknown> } =
+    new FirstPersonController();
+  const interaction = new InteractionSystem();
+  const target = entityId('range_receiver');
+  const post = new Mesh(
+    new BoxGeometry(0.8, 2, 0.8),
+    new MeshStandardMaterial({ color: 0x3fd6ff }),
+  );
+  post.position.set(0, 1, 0);
+  render.add(post);
+  const handle = physics.addCollider({
+    position: [0, 1, 0],
+    group: 'static',
+    shape: { kind: 'box', halfExtents: [0.4, 1, 0.4] },
+    userData: target,
+  });
+  const unregister = interaction.register(target, 'listen');
+  const off = bus.on('interaction:performed', (event) => {
+    if (event.target !== target) return;
+    const recorded = set === 'mock' && discovery.record(discoveryId('mock_signal_a'));
+    if (recorded) bus.emit('save:requested', { reason: 'checkpoint' });
+    else bus.emit('ui:notification', { kind: 'system', text: 'Receiver active.' });
+  });
+
+  // Init order controls registration and reverse teardown. The loop sorts by system order.
   const systems: GameSystem[] = [
-    createPauseMenu(uiRoot, settings),
+    createRenderSystem(render),
+    createPhysicsSystem(physics),
     {
-      ...orbit,
-      update(dt, alpha) {
-        orbit.update?.(clock.paused || settings.values.reducedMotion ? 0 : dt, alpha);
+      id: 'test-range',
+      order: 0,
+      dispose() {
+        off();
+        unregister();
+        physics.removeCollider(handle);
+        render.remove(post);
+        post.geometry.dispose();
+        post.material.dispose();
+        environment.dispose();
+        input.dispose();
       },
     },
-    createRenderSystem(render),
+    createPauseMenu(uiRoot, settings),
+    ...(orbitOnly
+      ? [
+          {
+            ...orbit,
+            update(dt: number, alpha: number) {
+              orbit.update?.(clock.paused || settings.values.reducedMotion ? 0 : dt, alpha);
+            },
+          },
+        ]
+      : [player, interaction, createInteractionPrompt(uiRoot)]),
     createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
     audio,
     createSaveSystem(uiRoot, saveSlotId('slot_1')),
@@ -154,7 +207,30 @@ async function boot(): Promise<void> {
       update: () => (status.frames = clock.frame),
     },
   ];
-  for (const system of systems) await system.init?.(services);
+  const loop = new GameLoop({ systems, clock, perf });
+  const dispose = () => {
+    loop.stop();
+    status.ready = false;
+    delete window.__BTK__;
+    for (const system of [...systems].reverse()) system.dispose?.();
+  };
+  const onHide = (event: PageTransitionEvent) => {
+    if (!event.persisted) dispose();
+  };
+  try {
+    for (const system of systems) {
+      await system.init?.(services);
+      if (system === player && player.saveProvider) persistence.register(player.saveProvider());
+    }
+  } catch (error) {
+    dispose();
+    throw error;
+  }
+  window.addEventListener('pagehide', onHide);
+  import.meta.hot?.dispose(() => {
+    window.removeEventListener('pagehide', onHide);
+    dispose();
+  });
 
   if (import.meta.env.DEV || params.has('debug')) {
     window.__BTK__ = services;
@@ -162,7 +238,7 @@ async function boot(): Promise<void> {
     console.info('[debug] services exposed as window.__BTK__; default slot:', saveSlotId('slot_1'));
   }
 
-  new GameLoop({ systems, clock, perf }).start();
+  loop.start();
   status.ready = true;
   bus.emit('engine:ready', { startedAt: performance.now() });
 }
