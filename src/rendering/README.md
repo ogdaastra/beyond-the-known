@@ -16,6 +16,14 @@ layer and apply height fog to standard mesh materials. Custom shaders and existi
 compile hooks retain control of their fog. Low disables the halo and shadow maps. The render
 system connects the service to the bus for `engine:quality-changed` events.
 
+## Drawing buffer on low
+
+Apply the existing resolution scale to at most 1920 × 1080 physical pixels
+of viewport area. Low therefore shades at most 1,166,400 pixels per frame
+(1440 × 810 at 16:9). Scale both dimensions equally. Keep the native camera
+aspect and CSS size. Smaller screens and the other presets retain their DPR
+behaviour. See the [focus run](../../tests/perf/README.md#low-preset-at-the-focus-area).
+
 ## Engine tools
 
 Open a dev build or add `?debug` to the deployed URL. Press Backquote to open or close
@@ -28,7 +36,7 @@ at 1.65 m above the specified point. Reload to resume orbit. After `player:spawn
 controller owns movement and must handle `debug:teleport-requested`. The menu never moves
 a spawned body directly. Normal production boot skips the panel and its event handlers.
 
-## Water v0
+## Sea and immersion
 
 The renderer listens for `player:medium-changed` from the interpolated camera. Underwater
 it swaps the sun and sky for a dim overhead gradient and shortens the fog range. Returning
@@ -48,9 +56,17 @@ The [perf fixtures](../../tests/perf/README.md) exercise both sides independentl
 
 Opaque ground masks the transparent planes. Keep the bounds inside loaded terrain and
 avoid overlapping water. The two-sided shader uses the material library's palette,
-a grazing-angle horizon reflection and a brighter view toward the exit. Static waves
-keep reduced motion safe. Low skips the ripple calculations. This first pass approximates
-transmission with alpha and fog. It has no scene reflections, refraction or depth buffer pass.
+a grazing-angle horizon reflection, sun glints and a light window overhead. Long views
+fade into the air horizon between 65 and 255 metres. Surface meshes stop at the authored
+bounds. Keep offshore edges beyond the sightline and avoid overlaps.
+
+The height fog hook also shades submerged standard meshes in world coordinates. Warm
+wavelengths attenuate fastest. The first eight footprints receive this treatment.
+Shallow caustics fade by 14 m depth and 30 m range. They and the wave normals share a
+phase that stops on pause or Reduce motion. Low keeps absorption, horizon and broad
+glare, skipping caustics and fine waves. No extra pass, texture or terrain queries.
+Materials with custom compile hooks keep control. Exercise the actual seabed with
+`npx playwright test -c tests/perf/studies.config.ts sea.study.spec.ts` after building.
 
 ## Basin weather and dusk
 
