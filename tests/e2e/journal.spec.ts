@@ -53,15 +53,20 @@ test('journal pauses, emits once per transition and shows only recorded evidence
   await signal.press('Space');
   await expect(connect).toBeDisabled();
   await other.check();
-  const before = await journal.innerText();
+  const feedback = journal.getByRole('status');
+  const entries = journal.locator('.journal-pages');
+  const before = await entries.innerText();
   await connect.click();
   await expect(signal).not.toBeChecked();
-  expect(await journal.innerText()).toBe(before);
+  await expect(feedback).toHaveText('Selection cleared.');
+  expect(await entries.innerText()).toBe(before);
   await expect(journal.locator('.journal-annotation')).toHaveCount(0);
   await signal.check();
+  await expect(feedback).toBeEmpty();
   await symbol.check();
   await connect.press('Enter');
   await expect(journal.getByRole('heading', { name: 'Insights' })).toBeFocused();
+  await expect(feedback).toHaveText('New insight recorded.');
   await expect(journal).toContainText('Test Insight');
   await expect(journal.locator('.journal-annotation')).toHaveCount(1);
   await page.keyboard.press('Escape');
@@ -73,4 +78,25 @@ test('journal pauses, emits once per transition and shows only recorded evidence
   await page.waitForFunction(() => Boolean((window as JournalWindow).__BTK__));
   await page.keyboard.press('j');
   await expect(journal.locator('.journal-annotation')).toHaveCount(1);
+});
+
+test('default basin journal scopes attempt feedback to the open view', async ({ page }) => {
+  await page.goto('/?debug');
+  await page.waitForFunction(() => Boolean((window as JournalWindow).__BTK__));
+  const attempt = () =>
+    page.evaluate(() => {
+      (window as JournalWindow).__BTK__?.bus.emit('discovery:connection-attempted', {
+        count: 2,
+        insight: null,
+      });
+    });
+  const status = page.getByRole('dialog', { name: 'Journal' }).getByRole('status');
+  await attempt();
+  await page.keyboard.press('j');
+  await expect(status).toBeEmpty();
+  await attempt();
+  await expect(status).toHaveText('Selection cleared.');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('j');
+  await expect(status).toBeEmpty();
 });
