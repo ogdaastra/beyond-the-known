@@ -42,7 +42,6 @@ import {
   createRenderSystem,
   createThreeRenderService,
 } from './rendering';
-import { fieldKitPose } from './rendering/materials/field-kit';
 import { attachBasinArt } from './rendering/materials/basin-art';
 import { basinMarkers, basinPatches } from './world/basin-sites';
 import { CHUNK_SIZE } from './world/chunk-grid';
@@ -50,6 +49,7 @@ import { createBasinTerrainView } from './rendering/materials/basin';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { Wildlife } from './gameplay/wildlife';
+import { fieldKitPose } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { basinLedges } from './world/ledges';
