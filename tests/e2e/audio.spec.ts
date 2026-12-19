@@ -95,11 +95,15 @@ test('basin dive cues sound once per phase and recover on a real swim', async ({
     if (!game) throw new Error('No basin');
     const messages: string[] = [];
     const off = game.bus.on('ui:notification', ({ text }) => messages.push(text));
-    const original = AudioContext.prototype.createOscillator;
+    const descriptor = Object.getOwnPropertyDescriptor(
+      BaseAudioContext.prototype,
+      'createOscillator',
+    );
+    if (!descriptor) throw new Error('Missing oscillator factory');
     let tones = 0;
-    AudioContext.prototype.createOscillator = function () {
+    BaseAudioContext.prototype.createOscillator = function () {
       tones++;
-      return original.call(this);
+      return new OscillatorNode(this);
     };
     try {
       for (const breath of [0.24, 0.1, 0]) {
@@ -111,7 +115,7 @@ test('basin dive cues sound once per phase and recover on a real swim', async ({
       }
     } finally {
       off();
-      AudioContext.prototype.createOscillator = original;
+      Object.defineProperty(BaseAudioContext.prototype, 'createOscillator', descriptor);
     }
     return { messages, tones };
   });
