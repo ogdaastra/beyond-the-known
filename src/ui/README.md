@@ -13,7 +13,10 @@ access is blocked, copy from the selected text box. Nothing is uploaded.
 
 Use Journal from the pause menu or press J during play. The configured journal keys
 apply immediately. Tab opens it only with pointer lock so keyboard navigation remains
-available. The view reads recorded observations by region and earned insights on open.
+available. The view reads recorded observations by region with their types.
+Select at least two entries, even across regions, then choose Connect observations.
+A match refreshes earned insights and annotations and requests a checkpoint.
+Unmatched sets clear without revealing potential connections.
 Escape returns to the previous layer. No unearned content or author links are listed.
 
 Open with Escape, the bound pause key or the Pause button. The native dialog keeps focus
