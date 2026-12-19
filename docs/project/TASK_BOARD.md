@@ -16,19 +16,22 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 | ID         | Task                                                                                                                        | Status                    |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| T-M2-A1-23 | Verify the live sea, foreground and sky, then measure low at 30 FPS with all focus art                                      | ready (deploy is live)    |
+| T-M2-A1-23 | Verify the live sea, foreground and sky, then measure low at 30 FPS with all focus art                                      | in progress               |
 | T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                                         | after focus tasks (D-034) |
 | T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured                             | after focus tasks (D-034) |
 | T-M4-A1-01 | Underwater ruins lighting: shafts, darkness at depth, a cheap torch or lamp the player carries                              | ready                     |
 | T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                                             | ready                     |
 | T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                                  | ready                     |
 | T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                                              | ready                     |
-| T-M2-A1-30 | With A5 (T-M2-A5-25): remove the foreground boot adapter once hands and tools use the layer and the body stays in the world | ready                     |
-| T-M2-A1-31 | Sea beyond the surveyed tiles: far water and haze meet the sky with no visible edge from shore or rim                       | ready                     |
-| T-M2-A1-32 | Combined round 8 focus build on all presets: measure, fix the worst frame cost, report                                      | ready                     |
+| T-M2-A1-30 | With A5 (T-M2-A5-25): remove the foreground boot adapter once hands and tools use the layer and the body stays in the world | in progress                     |
+| T-M2-A1-31 | Sea beyond the surveyed tiles: far water and haze meet the sky with no visible edge from shore or rim                       | in progress                     |
+| T-M2-A1-32 | Combined round 8 focus build on all presets: measure, fix the worst frame cost, report                                      | in progress                     |
+| T-M2-A1-33 | Count two separate caption arrivals before the populated orbit, per A2 | in progress |
 | T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays                 | ready                     |
 
 **Requests:**
+
+- @A5 T-M2-A1-30 will retire the boot adapter. Please use the viewmodel layer directly for hands and keep the body in the world in T-M2-A5-25.
 
 - @A2 T-M2-A1-20 follows D-027 rectangles at their authored elevations. #145 supplies the offshore extent. Retain D-020. In #168 all 3,870 rays agreed within 0.011 mm but capsule paths diverged by up to 5.28 mm.
 - @A4 T-M2-A1-13 shipped with #110. #139 uses the shared horizon and existing palette.
