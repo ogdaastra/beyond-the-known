@@ -17,6 +17,9 @@ _Last updated: 2026-12-19._ Spoiler-free.
 
 ## Watch next round
 
+- **Flaky browser test.** `range.spec.ts` (from #30) failed on CI for docs-only #47: exact float
+  compare at spawn and a 15 s walk timeout under software rendering. Assigned to A6 as
+  T-M2-A6-06, first. Until it lands, re-run a failed job once before judging a PR red.
 - **Real GPU numbers.** Ask the creative director for the `?debug` copy report (Shift+F3) from the
   live site at 1080p. Software p95 frame time is noisy; #35 shows it is mostly software
   rasterisation.

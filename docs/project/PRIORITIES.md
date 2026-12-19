@@ -18,6 +18,11 @@ tasks below in order. Stubs, mock data and placeholders are always acceptable.
 
 ## Agent 6: Experience and integration (critical path)
 
+0. **T-M2-A6-06 (first, small):** stabilise `tests/e2e/range.spec.ts`. On slow CI runners it
+   failed twice in a row on a docs-only PR (#47): the spawn check compares camera z exactly
+   (`12` vs `11.999998…` after settling) and the walk to the target can exceed 15 s with
+   software frames. Compare with a tolerance and wait on game state rather than wall time.
+   Do not skip or loosen what the test proves.
 1. **T-M2-A6-01:** boot into the Arrival Basin. `await createWorld({ bus, content, render, physics })`
    (#37) with the blockout data (#48) before the controller spawns; prepare ground before any
    relocation with `player.setRelocating(true)` released in `finally`; dispose the world before

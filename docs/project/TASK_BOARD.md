@@ -172,6 +172,7 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 | ID         | Task                                                                                                      | Status |
 | ---------- | --------------------------------------------------------------------------------------------------------- | ------ |
+| T-M2-A6-06 | Stabilise the range browser test on slow CI (tolerant spawn check, state-based walk wait); do it first    | ready  |
 | T-M2-A6-01 | Boot into the Arrival Basin with `createWorld` (#37) and the blockout (#48); keep the range; browser test | ready  |
 | T-M2-A6-02 | Register the scanner (#32) on the range target; remove the temporary `saveProvider` check                 | ready  |
 | T-M2-A6-03 | `?lookdev` switch from the tested patch in #39                                                            | ready  |
