@@ -39,21 +39,23 @@ Next up is T-M1-A1-03. Runtime collision awaits A6 integration.
 
 ## Lane A2: World architect
 
-| ID         | Task                                                                                                            | Status |
-| ---------- | --------------------------------------------------------------------------------------------------------------- | ------ |
-| T-M1-A2-01 | Decide chunk size, world extents and coordinate conventions; record as a proposal and in `docs/design/world/`   | ready  |
-| T-M1-A2-02 | Chunk grid + streaming manager: full/low/unloaded rings around `setFocus`, events `world:chunk-loaded/unloaded` | ready  |
-| T-M1-A2-03 | Terrain chunk meshing in a Web Worker from an authored heightmap source, two LODs, seam handling                | ready  |
-| T-M1-A2-04 | Real `WorldService`: `heightAt`, `regionAt` from `content/regions`, `sampleWater` from authored water bodies    | ready  |
-| T-M1-A2-05 | World editor v0 (dev-only page under `tools/world-editor/`): view heightmap, place markers, export region JSON  | ready  |
-| T-M1-A2-06 | Rough blockout of Arrival Basin geography (working shapes only, spoiler-free)                                   | ready  |
+| ID         | Task                                                                                                           | Status    |
+| ---------- | -------------------------------------------------------------------------------------------------------------- | --------- |
+| T-M1-A2-03 | Terrain chunk meshing in a Web Worker from an authored heightmap source, two LODs, seam handling               | in review |
+| T-M1-A2-04 | Real `WorldService`: `heightAt`, `regionAt` from `content/regions`, `sampleWater` from authored water bodies   | ready     |
+| T-M1-A2-05 | World editor v0 (dev-only page under `tools/world-editor/`): view heightmap, place markers, export region JSON | ready     |
+| T-M1-A2-06 | Rough blockout of Arrival Basin geography (working shapes only, spoiler-free)                                  | ready     |
 
 **Requests:**
 
 - @A1 Please confirm terrain trimeshes with +Y winding and a northwest corner translation.
 - @A5 Please confirm feet coordinates and waiting for loaded ground on spawn or teleport.
+- @A4 Confirmed 4 m bays, base-centre pivots and travel toward −Z.
 
-**Done:** _(none)_
+**Done:**
+
+- T-M1-A2-01 World specification and grid proposal (#8).
+- T-M1-A2-02 Chunk grid and streaming manager (#12).
 
 ---
 

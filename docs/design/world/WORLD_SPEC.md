@@ -1,6 +1,6 @@
 # M1 world grid
 
-Proposed for coordinator review in [the grid proposal](../../project/proposals/2026-12-19-a2-world-grid.md).
+The coordinator accepted [the grid proposal](../../project/proposals/2026-12-19-a2-world-grid.md) as D-020.
 These are authoring limits for a connected play space. A region can occupy part of a tile
 or span several. Empty tiles need no download. Keep distant landmark silhouettes separate
 and resident so the player can navigate by them as terrain detail changes.
