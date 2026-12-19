@@ -1,0 +1,174 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #10191c;
+  color: #eef2e8;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+header,
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+header {
+  border-bottom: 1px solid #354649;
+  padding: 20px 5vw;
+  letter-spacing: 0.14em;
+  color: #9db9b4;
+}
+header,
+.row span,
+output,
+#markers {
+  font:
+    13px/1.5 ui-monospace,
+    monospace;
+}
+.brand {
+  color: #f7cc86;
+  font-weight: 700;
+}
+main {
+  max-width: 1340px;
+  margin: auto;
+  padding: 4vh 5vw;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 4vw;
+}
+h1,
+h2 {
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+h1 {
+  font-size: clamp(26px, 3vw, 40px);
+}
+h2 {
+  font-size: 21px;
+}
+p,
+label,
+span {
+  color: #b5c6c4;
+}
+p {
+  font-size: 14px;
+}
+.frame,
+aside {
+  border: 1px solid #354649;
+  background: #192529;
+  padding: 20px;
+  border-radius: 12px;
+}
+.frame {
+  margin: 18px 0;
+}
+aside {
+  align-self: start;
+}
+canvas {
+  display: block;
+  margin: 18px auto;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  max-height: 60vh;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+i {
+  flex: auto;
+  height: 6px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #133750, #318987, #909d73, #e0bf80, #fff2d8);
+}
+output {
+  color: #f7cc86;
+}
+aside label {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+}
+input:not([type='checkbox']),
+button {
+  display: block;
+  border: 1px solid #46585b;
+  border-radius: 6px;
+  padding: 9px 11px;
+  background: #121d20;
+  color: inherit;
+  font: inherit;
+  width: 100%;
+  margin: 5px 0;
+}
+input:not([type='checkbox']) {
+  font-size: 15px;
+  color: white;
+}
+input {
+  accent-color: #f7cc86;
+}
+button {
+  cursor: pointer;
+}
+button:hover {
+  border-color: #f7cc86;
+}
+:focus-visible {
+  outline: 2px solid #f7cc86;
+  outline-offset: 2px;
+}
+aside > .row {
+  margin: 24px 0 10px;
+}
+#markers {
+  max-height: 220px;
+  overflow: auto;
+}
+#markers .row {
+  gap: 6px;
+}
+#markers button {
+  text-align: left;
+  padding: 8px;
+}
+#markers button:last-child {
+  width: auto;
+}
+#markers [aria-pressed='true'] {
+  color: #ffda9d;
+  border-color: #e4bb70;
+}
+#region {
+  background: #f7cc86;
+  color: #142427;
+  font-weight: 600;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (max-width: 850px) {
+  main {
+    grid-template-columns: 1fr;
+  }
+  header {
+    font-size: 10px;
+  }
+  .row {
+    flex-wrap: wrap;
+  }
+  .frame {
+    padding: 12px;
+  }
+}
