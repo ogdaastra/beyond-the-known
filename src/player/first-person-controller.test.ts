@@ -9,7 +9,7 @@ import {
 } from '../contracts';
 import { FirstPersonController, type ControllerOptions } from './first-person-controller';
 
-function setup(options?: ControllerOptions) {
+function setup(options?: ControllerOptions, resize?: NonNullable<CharacterBody['trySetHeight']>) {
   const camera = new PerspectiveCamera();
   const clock = { frame: 0, paused: false };
   const emit = vi.fn();
@@ -20,6 +20,7 @@ function setup(options?: ControllerOptions) {
   const feet: [number, number, number] = [1, 0, 10];
   let grounded = true;
   const body = {
+    ...(resize ? { trySetHeight: resize } : {}),
     position: feet,
     get grounded() {
       return grounded;
@@ -161,4 +162,51 @@ it('toggles crouch and sprint once even on multi-step frames', () => {
     previous: 'crouching',
     mode: 'running',
   });
+});
+
+it.each([true, false])(
+  'keeps the low stance until standing is safe (toggle %s)',
+  (toggleCrouch) => {
+    let blocked = true;
+    const resize = vi.fn((height: number) => height <= 1.2 || !blocked);
+    const { frame, held, pressed, emit, camera, feet } = setup({ toggleCrouch }, resize);
+    held.add('sprint');
+    held.add('move_forward');
+    held.add('crouch');
+    pressed.add('crouch');
+    for (let i = 0; i < 12; i++) frame();
+    expect(resize).toHaveBeenCalledExactlyOnceWith(1.2);
+    held.delete('crouch');
+    if (toggleCrouch) pressed.add('crouch');
+    const start = feet[2];
+    frame(2);
+    expect(resize.mock.calls).toEqual([[1.2], [1.8], [1.8]]);
+    expect(camera.position.y).toBeCloseTo(1.05);
+    expect(start - feet[2]).toBeCloseTo(2 * 1.65 * dt);
+    expect(emit).toHaveBeenLastCalledWith('player:movement-mode-changed', {
+      previous: 'walking',
+      mode: 'crouching',
+    });
+    blocked = false;
+    for (let i = 0; i < 12; i++) frame();
+    expect(resize).toHaveBeenCalledTimes(4);
+    expect(camera.position.y).toBeCloseTo(1.62);
+    expect(emit).toHaveBeenLastCalledWith('player:movement-mode-changed', {
+      previous: 'crouching',
+      mode: 'running',
+    });
+  },
+);
+
+it('can cancel a blocked toggle stand and stay low after leaving cover', () => {
+  const resize = vi.fn((height: number) => height === 1.2);
+  const { pressed, frame, camera } = setup({ toggleCrouch: true }, resize);
+  for (let i = 0; i < 3; i++) {
+    pressed.add('crouch');
+    frame();
+  }
+  resize.mockReturnValue(true);
+  for (let i = 0; i < 12; i++) frame();
+  expect(resize.mock.calls).toEqual([[1.2], [1.8]]);
+  expect(camera.position.y).toBeCloseTo(1.05);
 });
