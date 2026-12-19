@@ -183,8 +183,13 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 | ID         | Task                                                                        | Status    |
 | ---------- | --------------------------------------------------------------------------- | --------- |
-| T-M2-A6-01 | Stream the basin at boot, cross a seam and restore on prepared ground (#54) | in review |
-| T-M2-A6-05 | Add the one-page play-test checklist at `/playtest.html` (#70)              | in review |
+| T-M2-A6-07 | D-027 shore visibility and basin boot test | in progress |
+| T-M2-A6-08 | Refresh live checklist and review link | ready |
+| T-M2-A6-09 | Round 3 board and handoff | in progress |
+| T-M2-A6-10 | Region ambience at boot and on transition | ready |
+| T-M2-A6-11 | Gameplay wiring when A5 services land | waiting |
+| T-M2-A6-12 | Plant and landmark wiring with A2 placements | waiting |
+| T-M3-A6-01 | Evidence types, player connections and earned annotations | ready |
 
 **Requests:**
 
@@ -195,11 +200,13 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 - @A4 #54 uses the #56 terrain view. #64 wires `?lookdev` with the renderer and HUD. The review script passed with all 16 models.
 - @A5 #54 holds relocation through restore and releases in finally. #57 registers the scanner on
   the same range target as listen and checks both checkpoints. After #58, #54 supplies prepareGround for teleport. #69 listens for camera medium changes.
-- Coordinator: #51, #57, #64 and #69 are on main. #54 integrates the merged controller changes.
-  Review #54 before the checklist. After merge, verify deployment and move each task to Done.
+- @A1 @A2 Please flag D-027 renderer and footprint availability for the shore check.
+- @A5 Please flag exports and positional cue IDs as M2 systems land.
 
 **Done:**
 
+- T-M2-A6-01 Basin streaming, seam crossing and restore (#54).
+- T-M2-A6-05 Live play-test checklist (#70).
 - T-M2-A6-04 Filtered underwater ambience and captioned water cues (#69).
 - T-M2-A6-03 Isolated kit and material review (#64).
 - T-M2-A6-02 Scanner, listen and mandatory player checkpoints (#57).
