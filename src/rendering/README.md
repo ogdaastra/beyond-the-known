@@ -32,7 +32,13 @@ a spawned body directly. Normal production boot skips the panel and its event ha
 
 The renderer listens for `player:medium-changed` from the interpolated camera. Underwater
 it swaps the sun and sky for a dim overhead gradient and shortens the fog range. Returning
-to air restores the daylight palette. No player position polling or extra render pass.
+to air restores the current weather and the original exposure. The render system
+in the normal boot uses the camera event for instant entry and exit, then follows
+eye depth from `player:dive-changed`. The overhead gradient follows the material library's
+vertical tint. At 6 m, exposure is 64% of its air value. Fog half-contrast distance
+holds at 12 m through the first 2 m of depth, then reaches 11, 9, 6 and 5 m at
+depths of 5, 12, 35 and 50 m respectively. Low applies each sample immediately. Medium and high ease
+between metre bands while playing. No position polling or extra render pass.
 
 At render system initialisation the renderer reads `world.waterSurfaces` once (D-027).
 The optional list is stable for the lifetime of a world. Missing or empty means no
@@ -46,7 +52,12 @@ a grazing-angle horizon reflection and a brighter view toward the exit. Static w
 keep reduced motion safe. Low skips the ripple calculations. This first pass approximates
 transmission with alpha and fog. It has no scene reflections, refraction or depth buffer pass.
 
-## Weather and dusk study
+## Basin weather and dusk
+
+The default basin holds a 45% dusk blend with slightly denser air fog. Water reflects
+the same horizon. Wind carries 48 points on medium and 96 on high. Low and Reduce
+motion omit the particle draw. The renderer reads the preference before drawing,
+including while paused and after save restore. The range and review start in daylight.
 
 The concrete renderer has a manual study hook. In a debug build use
 
@@ -60,7 +71,6 @@ is limited to 0.5–4. Wind is XZ metres per second. Dusk changes the sky study 
 air fog, leaving scene lights and authored materials under their owners' control.
 Underwater fog takes precedence until surfacing, including changes made while submerged.
 
-Particles default off. Pass `reducedMotion: true` to suppress them. Low skips them,
+Manual settings default to zero particles. Pass `reducedMotion: true` to suppress them. Low skips them,
 medium draws up to 96 and high up to 192 in one call. Their drift pauses with the
-game. The study has no production weather schedule or automatic input from settings.
-A cross-module driver would need a contract proposal.
+game. Changing Reduce motion reapplies the basin defaults.

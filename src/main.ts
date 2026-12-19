@@ -28,10 +28,12 @@ import { MemoryPersistence } from './persistence/memory-persistence';
 import { createNullInput } from './player/null-input';
 import { createNullAudio, WebAudio } from './audio';
 import { DiscoveryEngine } from './discovery';
+import { BasinMechanism } from './gameplay/mechanism';
 import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
 import { BrowserInput, FirstPersonController } from './player';
 import { InteractionSystem, ScannerSystem } from './gameplay';
+import { Receiver } from './gameplay/receiver';
 import { createInteractionPrompt } from './ui/interaction-prompt';
 import { createHeightFieldPhysicsStub, createPhysicsSystem, createRapierPhysics } from './physics';
 import {
@@ -40,11 +42,16 @@ import {
   createRenderSystem,
   createThreeRenderService,
 } from './rendering';
+import { attachBasinArt } from './rendering/materials/basin-art';
+import { basinMarkers, basinPatches } from './world/basin-sites';
+import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
+import { Wildlife } from './gameplay/wildlife';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
+import { basinLedges } from './world/ledges';
 
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
@@ -196,6 +203,10 @@ async function boot(): Promise<void> {
   const settings = new Settings(input, matchMedia('(prefers-reduced-motion: reduce)').matches);
   const content = createContentService(bundle);
   const render = createThreeRenderService(canvas);
+  const detachArt =
+    set === 'main'
+      ? attachBasinArt(bus, render, basinMarkers.placements, basinPatches, CHUNK_SIZE)
+      : undefined;
   let streamed: StreamedWorld | undefined;
   try {
     if (set === 'main')
@@ -203,9 +214,11 @@ async function boot(): Promise<void> {
         bus,
         content,
         render: createBasinTerrainView(render),
+        ledges: basinLedges,
         physics,
       });
   } catch (error) {
+    detachArt?.();
     input.dispose();
     physics.dispose();
     render.dispose();
@@ -260,18 +273,21 @@ async function boot(): Promise<void> {
     streamed ? { prepareGround: streamed.prepareGround.bind(streamed) } : {},
   );
   const interaction = new InteractionSystem();
+  const mechanism = streamed && !orbitOnly ? new BasinMechanism(interaction) : null;
+  if (mechanism) persistence.register(mechanism.saveProvider());
   const target = entityId('range_receiver');
   const removeScene = streamed ? lightBasin(services) : buildRange(services, interaction, target);
 
   // Init order controls registration and reverse teardown. The loop sorts by system order.
   const systems: GameSystem[] = [
-    createRenderSystem(render),
+    createRenderSystem(render, streamed ? () => settings.values.reducedMotion : undefined),
     createPhysicsSystem(physics),
     {
       id: 'environment',
       order: 0,
       dispose() {
         removeScene();
+        detachArt?.();
         streamed?.dispose();
         input.dispose();
       },
@@ -289,6 +305,7 @@ async function boot(): Promise<void> {
       : [player, interaction, createInteractionPrompt(uiRoot)]),
     createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
     audio,
+    ...(mechanism ? [mechanism] : []),
     createSaveSystem(uiRoot, slot),
     {
       id: 'boot-status',
@@ -296,6 +313,7 @@ async function boot(): Promise<void> {
       update: () => (status.frames = clock.frame),
     },
   ];
+  if (streamed && !orbitOnly) systems.push(new Receiver());
   if (set === 'mock' && !orbitOnly) {
     const scanner = new ScannerSystem();
     const unregisterScan = scanner.register(target, discoveryId('mock_symbol_a'));
@@ -310,6 +328,10 @@ async function boot(): Promise<void> {
         unregisterScan();
       },
     });
+  }
+  if (streamed && !orbitOnly) {
+    const scanner = new ScannerSystem();
+    systems.push(scanner, new Wildlife(interaction, scanner));
   }
   const loop = new GameLoop({ systems, clock, perf });
   await startScene(services, systems, loop, player);

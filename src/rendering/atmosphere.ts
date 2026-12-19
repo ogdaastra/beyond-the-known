@@ -12,7 +12,7 @@ import {
 } from 'three';
 import type { Medium, QualityPreset } from '../contracts';
 import { createMotes, type Weather } from './weather';
-import { waterTint } from './materials';
+import { underwaterTint, waterTint } from './materials/water';
 
 // Day study in ART_DIRECTION.md. Three converts the sRGB inputs to linear.
 const HORIZON = 0xdfe8dd;
@@ -50,10 +50,21 @@ export function applyHeightFog(object: Object3D): void {
   else installFog(materials);
 }
 
+// A4's contrast targets, before the material height correction.
+function halfContrast(depth: number): number {
+  if (depth <= 2) return 12;
+  if (depth <= 5) return 12 - (depth - 2) / 3;
+  if (depth <= 12) return 11 - (2 * (depth - 5)) / 7;
+  if (depth <= 35) return 9 - (3 * (depth - 12)) / 23;
+  return 6 - (Math.min(50, depth) - 35) / 15;
+}
+
 export function createAtmosphere(scene: Scene) {
   const fog = new FogExp2(HORIZON, DENSITY);
   const underwater = { value: false };
   const deep = waterTint(50, new Color());
+  const overhead = { value: underwaterTint(0, 1, new Color()) };
+  let waterDensity = Math.sqrt(Math.LN2) / 12;
   const halo = { value: 1 };
   const horizon = new Color(HORIZON);
   const zenith = new Color(0x396884);
@@ -70,7 +81,7 @@ export function createAtmosphere(scene: Scene) {
   let motes: ReturnType<typeof createMotes> | undefined;
   function refresh() {
     fog.color.copy(underwater.value ? deep : horizon);
-    fog.density = underwater.value ? Math.sqrt(Math.LN2) / 12 : density;
+    fog.density = underwater.value ? waterDensity : density;
     const limit = underwater.value || preset === 'low' ? 0 : preset === 'high' ? 192 : 96;
     const count = Math.round(amount * limit);
     if (count > 0) motes ??= createMotes(scene, sunlight);
@@ -84,7 +95,7 @@ export function createAtmosphere(scene: Scene) {
       sunDirection: { value: sunDirection },
       halo,
       underwater,
-      overhead: { value: waterTint(12, new Color()) },
+      overhead,
     },
     side: BackSide,
     depthWrite: false,
@@ -129,9 +140,16 @@ export function createAtmosphere(scene: Scene) {
   scene.add(sky);
   scene.fog = fog;
   return {
+    horizon,
     setMedium(medium: Medium) {
       underwater.value = medium === 'water';
       refresh();
+    },
+    // Keep the overhead direction legible even at maximum attenuation.
+    setImmersion(depth: number) {
+      underwaterTint(depth, 1, overhead.value);
+      waterDensity = Math.sqrt(Math.LN2) / halfContrast(depth);
+      if (underwater.value) fog.density = waterDensity;
     },
     setWeather(weather: Weather) {
       const {

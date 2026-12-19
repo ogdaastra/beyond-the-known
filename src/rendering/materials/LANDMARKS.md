@@ -15,3 +15,18 @@ chamfers and small trim while preserving height. Distant forms can start at 1.
 These are static, self-made silhouette proxies. Surface finishes, transparency,
 terrain cuts, collisions and behaviour are outside this pass. No runtime world
 placement or content import is part of the review.
+
+## Default basin
+
+The composition root passes marker data and grid size to `attachBasinArt` before
+streaming starts. Each resident tile borrows a single shared model by URL. Each
+numbered row uses one named mesh at the tile's detail level. The spawn point
+and two unplaced horizon studies are excluded. Both plant patches follow the
+same tile events. On replacement or eviction, detach meshes before returning
+the lease. A late decode immediately returns its lease. No update loop is needed.
+
+Regenerate both levels from the repository root with
+
+```sh
+node --import tsx --input-type=module -e "import {basinModel} from './tools/asset-pipeline/basin.ts'; import {writeFileSync} from 'node:fs'; writeFileSync('assets/models/placeholder/basin.glb',(await basinModel()).glb)"
+```

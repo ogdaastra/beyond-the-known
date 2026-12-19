@@ -1,4 +1,5 @@
-import { BufferAttribute, BufferGeometry, Mesh, MeshLambertMaterial } from 'three';
+import type { Ledge } from './ledges';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Mesh, MeshLambertMaterial } from 'three';
 import { z } from 'zod';
 import {
   regionId,
@@ -34,6 +35,7 @@ const layoutSchema = z.strictObject({
   ),
 });
 interface Services {
+  ledges?: readonly Ledge[];
   bus: Pick<GameServices['bus'], 'emit'>;
   content: Pick<GameServices['content'], 'bundle'>;
   render: Pick<GameServices['render'], 'add' | 'remove' | 'quality'>;
@@ -65,6 +67,7 @@ interface Waiter {
 /** Composition-root entry point. Resolve only after the spawn collider is live. */
 export async function createWorld({
   bus,
+  ledges = [],
   content,
   render,
   physics,
@@ -107,7 +110,14 @@ export async function createWorld({
     const mesh = new Mesh(geometry, material);
     mesh.position.set(...position);
     let collider: ColliderHandle | undefined;
+    const shelves: Mesh<BoxGeometry>[] = [];
+    const walls: ColliderHandle[] = [];
     function release() {
+      for (const handle of walls) physics.removeCollider(handle);
+      for (const shelf of shelves) {
+        render.remove(shelf);
+        shelf.geometry.dispose();
+      }
       if (ground.get(id) === data) ground.delete(id);
       if (collider) physics.removeCollider(collider);
       render.remove(mesh);
@@ -115,6 +125,24 @@ export async function createWorld({
     }
     try {
       render.add(mesh);
+      for (const { id: userData, position: centre, halfExtents } of ledges) {
+        if (chunkIndex(centre[0]) !== chunk.x || chunkIndex(centre[2]) !== chunk.z) continue;
+        const [x, y, z] = halfExtents;
+        const shelf = new Mesh(new BoxGeometry(2 * x, 2 * y, 2 * z), material);
+        shelf.name = userData;
+        shelf.position.set(...centre);
+        shelves.push(shelf);
+        render.add(shelf);
+        if (chunk.lod === 'full')
+          walls.push(
+            physics.addCollider({
+              position: centre,
+              shape: { kind: 'box', halfExtents },
+              group: 'static',
+              userData,
+            }),
+          );
+      }
       if (chunk.lod === 'full') {
         collider = physics.addCollider({
           position,

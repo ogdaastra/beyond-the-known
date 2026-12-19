@@ -73,9 +73,62 @@ test('water cues follow the camera and respect captions even before unlock', asy
     const bus = (window as WaterWindow).__BTK__?.bus;
     const off = bus?.on('ui:notification', ({ text }) => notices.push(text));
     bus?.emit('player:medium-changed', { medium: 'water', depth: 4 });
+    bus?.emit('player:dive-changed', { phase: 'low', breath: 0.2, depth: 4 });
     off?.();
     return notices;
   });
   expect(observed).toEqual([]);
   await expect.poll(cutoff).toBeLessThan(200);
+});
+
+test('basin dive cues sound once per phase and recover on a real swim', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/?debug');
+  await page.waitForFunction(() => Boolean((window as AudioWindow).__BTK__));
+  await page.keyboard.press('z');
+  await expect
+    .poll(() => page.evaluate(() => (window as AudioWindow).__BTK__?.audio.unlocked))
+    .toBe(true);
+  const warnings = await page.evaluate(() => {
+    const game = (window as AudioWindow).__BTK__;
+    if (!game) throw new Error('No basin');
+    const messages: string[] = [];
+    const off = game.bus.on('ui:notification', ({ text }) => messages.push(text));
+    const descriptor = Object.getOwnPropertyDescriptor(
+      BaseAudioContext.prototype,
+      'createOscillator',
+    );
+    if (!descriptor) throw new Error('Missing oscillator factory');
+    let tones = 0;
+    BaseAudioContext.prototype.createOscillator = function () {
+      tones++;
+      return new OscillatorNode(this);
+    };
+    try {
+      for (const breath of [0.24, 0.1, 0]) {
+        game.bus.emit('player:dive-changed', {
+          depth: 2,
+          breath,
+          phase: breath ? 'low' : 'ascending',
+        });
+      }
+    } finally {
+      off();
+      Object.defineProperty(BaseAudioContext.prototype, 'createOscillator', descriptor);
+    }
+    return { messages, tones };
+  });
+  expect(warnings).toEqual({
+    messages: ['Breath low · falling tone.', 'Assisted ascent · rising tone.'],
+    tones: 2,
+  });
+  await page.evaluate(() => {
+    (window as AudioWindow).__BTK__?.bus.emit('debug:teleport-requested', {
+      position: [-58, -2.8, 56],
+    });
+  });
+  const hud = page.locator('.hud-notifications');
+  await expect(hud).toContainText('Catching breath', { timeout: 30000 });
+  await expect(hud).toContainText('Breath restored', { timeout: 30000 });
 });

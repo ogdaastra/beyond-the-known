@@ -32,6 +32,15 @@ until replacement or departure. See the [M1 grid](../../docs/design/world/WORLD_
 [Terrain worker](terrain/README.md) documents transferable height tiles, the
 two-tile test source and wiring `TerrainMesher.prepare` into the stream.
 
+## Tile asset lifetime (D-026)
+
+A loaded event replaces the previous detail even without an unload. Bind before
+creating the world. The consumer that acquires the lease removes its clones before
+release. Invalidate pending attachments on replacement, departure and shutdown.
+Release late results immediately, even if the same key has since returned. The
+stream owns terrain and emits departures. It must never release another consumer's
+lease. See `tests/e2e/tile-eviction.spec.ts` for two complete residency cycles.
+
 ## Authored boot (A6)
 
 Use main content after the layout and its start region land. Retain the mock path and
@@ -63,3 +72,10 @@ next query may reuse it.
 Read `waterSurfaces` once at render initialisation (D-027). It lists every validated
 rectangle in layout order, including distant tiles, without currents. Terrain
 occludes dry banks. Use `sampleWater` for gameplay even inside a rectangle.
+
+## Basin ledges
+
+The default composition passes two ledges from `ledges.ts` into the stream.
+Approach from (26, 8, 71) facing north. Hold forward and jump against each face.
+The static boxes and visible meshes share bounds. Keep each footprint within
+its tile. Low detail retains only the mesh. Ground queries still sample terrain.

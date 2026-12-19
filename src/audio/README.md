@@ -19,3 +19,8 @@ while submerged and unpaused. This cue has no gameplay effect.
 
 Sound captions use the HUD live region and the current Settings preference, including
 when muted or locked. Discoveries already have an equivalent text notification.
+
+The WebAudio instance registered in main.ts listens for player:dive-changed.
+Low breath, assisted ascent, recovery and full breath each sound once on transition.
+Depth and reserve updates within a phase stay silent. Camera entry and exit keep
+their own cues. Gameplay warnings remain visible with sound captions disabled.

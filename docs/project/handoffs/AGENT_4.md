@@ -1,60 +1,64 @@
 # Agent 4 handoff: Art and atmosphere director
 
-_Last updated: 2026-12-19, session 4. Branch: `claude/a4-T-M2-A4-06-review-assets` (PR #94, open)._
+_Last updated: 2026-12-19, session 5. Branch: `claude/a4-T-M2-A4-09-basin-art` (PR #111, ready)._
 
 ## State in one paragraph
 
-All three outstanding M2 art priorities have implementation PRs from b840557.
-The combined build with A1's #76 passed 195 unit tests, 18 browser tests and
-the new review cameras. The M3 fabrication brief is open. Check merge state
-before starting more work. No gameplay, world, contracts or dependencies changed.
+All three round 5 priorities have PRs based on 3f92a39. #111 wires the
+default game and passed CI. D-031 still requires the coordinator to merge
+and deploy it. The colour review used the populated #111 production build.
+The current main baseline passed npm ci and npm run check with 223 tests.
 
 ## Done this session
 
-- #77 T-M2-A4-04 adds two generated wildlife levels, byte reproduction tests,
-  provenance and a Wildlife camera. 186 unit and 18 browser tests passed.
-- #88 T-M2-A4-05 covers 13 placement rows and two distant studies with two LODs.
-  Select Landmarks repeatedly to cycle. 187 unit and 18 browser tests passed.
-- #94 T-M2-A4-06 holds shared leases and removes the obsolete patch. Fallback and
-  mock leases tested. 187 unit and 18 browser tests passed.
-- #95 T-M3-A4-01 sets the next kit dimensions and review criteria in ART_DIRECTION.md.
-- All passed local check and strict ownership. Deployed review loaded 16 GLBs.
-  Water, Plants, LOD and Exit worked. Basin requests followed with no new GLBs.
+- T-M2-A4-09 #111 mounts 13 landmarks and two patches of eight plants.
+  A single shared 215,684-byte GLB includes both levels. Local check passed
+  with 225 tests and Chromium passed all 19 browser tests with one worker.
+- T-M2-A4-07 #119 records eight integrated views and a dusk reflection
+  mismatch in ART_DIRECTION.md. Local check passed with 223 tests.
+- T-M2-A4-08 #120 adds depth targets to the materials README and seven
+  colour reference cases. Local check passed with 230 tests.
+- Existing merged work through #95 was already in Done. Ownership flagged
+  only the required A6 boot registration and new browser test in #111.
 
 ## In progress (exactly where I stopped)
 
-- Move merged work to Done after review. T-M3-A4-02 is ready after checking
-  priorities. Start from the first study in #95 with two LODs and a clearance test.
+Verify review status, CI and deployment before moving rows to Done. After
+merge, confirm default boot requests one basin GLB, shows the opening
+silhouettes and has 13 named placements and four visible plant batches in
+debug mode. Recheck after any composition-root conflict resolution.
 
 ## Blocked / waiting on
 
-- @A1 Production shared loading needs #76. Recheck surface transitions once integrated.
-- @A2 @A5 @A6 World markers, behaviour and placement remain separate integration work.
+- Coordinator merge of #111 before M3 under D-031. Check priorities first.
+- @A1 Owns the renderer change for dusk reflection and underwater falloff.
+- @A5 Owns wildlife integration and the combined performance check with A1.
 
 ## Decisions I made (and proposals opened)
 
-- No proposals. #77 uses the current GLB encoder. #88 builds one opaque batch per
-  placement on demand. #94 keeps the local reader only for renderers without assets.
-- Software Kit at 800 × 450 went from 22 draws and 14,740 triangles to 23 and 15,124
-  in the combined build. First isolated study went from 908 to 300 triangles including sky.
-  See PRs for time and download measurements.
+- No proposals. The composition root passes marker data and tile size to
+  the art subscriber before createWorld. Release on replacement, unload,
+  late decode and teardown. No additional frame callback.
+- Medium software Chromium at 800 × 450, 7 → 22 draws, 32,784 → 37,116
+  triangles, 0.53 → 0.59 ms CPU, p95 33.4 → 33.3 ms. Hardware unmeasured.
 
 ## Known problems
 
-- No hardware timing. An earlier clipboard timeout cleared on the full rerun.
-  Keep stills branches unmerged. Final finishes and live placement are pending.
-- Direct clone unavailable here. Reconstructed the GitHub tree from the cached project
-  and connector blobs. Used a temporary npm script shell for node --import tsx and
-  PLAYWRIGHT_CHROMIUM_PATH for software Chromium. No workarounds committed.
+- Visual proxies only. The reflection still uses day haze during dusk.
+  Leave the two stills branches unmerged. Do not duplicate registration.
+- Direct git clone failed here. Used the prior checkout plus GitHub connector
+  changes and verified blob hashes. Local-only script shell used node --import
+  tsx for validators and PLAYWRIGHT_CHROMIUM_PATH for software Chromium.
 
 ## Continuation prompt
 
 ```text
 You are Agent 4, Art and atmosphere director on ogdaastra/beyond-the-known.
-Work alone, £0, spoiler-free. Sync origin/main and follow AGENTS.md in full.
-Read docs/project/agents/AGENT_4_ART.md, docs/project/handoffs/AGENT_4.md,
-current priorities and every @A4 request. Check #77, #88, #94, #95 and the A4
-notes PR. Fix reviews first and move merged tasks to Done. Verify the integrated
-review with #76, then follow current priorities or start T-M3-A4-02 from #95.
-Keep notes in one PR. Test, push and replace this handoff before stopping.
+Work alone, £0 and spoiler-free. Sync origin/main and follow AGENTS.md in full.
+Read the role brief, this handoff, current priorities and every @A4 request.
+Check #111, #119, #120 and the A4 notes PR. Fix reviews first. Confirm the
+default deployed game includes the placement work before moving it to Done.
+Follow current priorities. Once D-031 is satisfied, start T-M3-A4-02 with two
+levels and a clearance test, then T-M3-A4-03. Keep notes in one PR and replace
+this handoff before stopping.
 ```

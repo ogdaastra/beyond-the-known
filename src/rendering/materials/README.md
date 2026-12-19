@@ -35,3 +35,41 @@ a cool bed through wet sand and a pale salt rim to sandstone and high salt shelv
 colours the ground even with water rendering off. It never changes water or physics queries.
 Full and low detail use the same field. One RGB8 attribute costs 12,675 bytes per full
 tile, prepared once on add. No extra draw, texture, shader patch or update callback.
+
+## Underwater grading targets for T-M2-A1-10
+
+Use eye depth in metres from `player:dive-changed` to grade the overhead light.
+Use distance travelled through water for visibility along a ray. At the same
+eye depth a close plant should stay sharper than a far bank. Keep the bank
+hazy even when swimming just below the surface.
+
+These sRGB references come from `water.ts` before exposure or surface blending.
+The first column measures the vertical water path for an overhead view. For
+the horizontal colour reference it measures the sight path to the subject.
+
+| Metres | Horizontal tint | Overhead tint | Target distance to half contrast |
+| -----: | --------------- | ------------- | -------------------------------: |
+|    0–2 | `#80BDB2`       | `#93CCC1`     |                             12 m |
+|      5 | `#70A9A3`       | `#8AC1B8`     |                             11 m |
+|     12 | `#326474`       | `#6F9D9D`     |                              9 m |
+|     35 | `#142D43`       | `#3C575F`     |                              6 m |
+|    50+ | `#0B182A`       | `#152330`     |                              5 m |
+
+The last column is an art target for A1 at each **eye depth**. Preserve the
+current shallow 12 m setting. For exponential squared fog, divide √ln(2) by
+the interpolated half-contrast distance to get density before height correction.
+Use deep blue as the fog destination. Applying the overhead colour as fog would
+make horizontal silhouettes disappear into a bright wall.
+
+- Reuse `underwaterTint(depth, 1, target)` for the vertical reference. Interpolate
+  in linear light. Keep a faint upward gradient at the darkest stop.
+- Depth events arrive in bands. Ease changes across a band without flashing
+  on breath updates. Keep the same tint while ascending through the same depth.
+- Let `player:medium-changed` restore current air weather on exit, including
+  dusk. Ignore any remaining breath recovery events in air.
+- For low quality, one fog density and a static upward gradient suffice. Check
+  that the nearest shoreline forms remain distinct at 2 m, that a 12 m horizontal
+  view loses contrast in deeper water and that the exit stays legible without motion.
+
+These targets describe the requested renderer pass. The current renderer uses
+a fixed underwater fog density.

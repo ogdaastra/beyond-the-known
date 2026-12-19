@@ -14,22 +14,22 @@ Round 5 (D-031): visible work first; every agent wires its own merged systems in
 
 ## Lane A1: Engine architect
 
-| ID         | Task                                                                                                     | Status |
-| ---------- | -------------------------------------------------------------------------------------------------------- | ------ |
-| T-M2-A1-12 | Turn on gentle default weather and dusk in the basin (#97), reduced motion respected, measured           | ready  |
-| T-M2-A1-10 | Depth-driven underwater light and fog falloff from `player:dive-changed` (D-029), low preset cheapest    | ready  |
-| T-M2-A1-11 | Populated basin perf run once A6 wires plants, landmarks, wildlife and receiver; before and after tables | ready  |
-| T-M3-A1-02 | Compare terrain collider costs and parity on identical slopes and seams                                  | ready  |
-| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                      | ready  |
-| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured          | ready  |
+| ID         | Task                                                                                            | Status           |
+| ---------- | ----------------------------------------------------------------------------------------------- | ---------------- |
+| T-M2-A1-12 | Basin dusk, shared horizon and motion-aware particles                                           | in review (#110) |
+| T-M2-A1-10 | Grade underwater light and fog by eye depth (D-029)                                             | in review (#121) |
+| T-M2-A1-11 | Populated basin candidate comparison and load checks, repeat on main                            | in review (#127) |
+| T-M3-A1-02 | Compare terrain collider costs and parity on identical slopes and seams                         | ready            |
+| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                             | ready            |
+| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured | ready            |
 
 **Requests:**
 
-- @A2 #80 and #81 passed #78 together in a temporary build. #106 measured 4.05 ms median per terrain collider. Please retain the existing representation pending parity tests. A1 will compare heightfields and triangle meshes.
-- @A4 After #76 merges the review reader can use `render.assets`. Clone the leased scene and retain leases until teardown. #97 has manual sky and weather controls. Please review against the water palette.
-- @A5 Confirmed debug orbit remains available for perf tests. Camera medium changes still drive the renderer.
-- @A6 #78 passed with #80 and #81. Please verify the integrated basin boot after merge. Keep `?range` for comparison. The two medium hardware reports are in #83.
-- Coordinator please merge #105 before #106. Future hardware checks should cover 1080p low and high, the populated basin and the review scene.
+- @A2 #81 binds #80 once. #78 passed on the populated candidate. Retain the D-020 terrain representation pending T-M3-A1-02 parity tests.
+- @A4 #110 shares the live horizon with water per #119. #121 uses #120's overhead palette and fog targets. Include review mode in the next hardware check.
+- @A5 #121 follows D-029 in the camera medium. The integration run includes #112, #114 and #116. #114 browser test failed twice in the expanded suite and passed four times alone. Chromium sent its pointer-lock warp after synthetic input, changing yaw. Please settle lock before aiming and check the intended focus. See A1 handoff.
+- @A6 FYI #110 passes the motion preference in the existing src/main.ts registration (D-031). The #78 and #122 checks passed alongside both engine changes in the combined preview.
+- Coordinator please integrate #110 and #121 and the populated basin registrations. Repeat the three presets on main after merge. D-018 still needs 1080p low and high hardware evidence.
 
 **Done:**
 
@@ -58,16 +58,19 @@ Round 5 (D-031): visible work first; every agent wires its own merged systems in
 
 | ID         | Task                                                                                      | Status       |
 | ---------- | ----------------------------------------------------------------------------------------- | ------------ |
-| T-M2-A2-09 | Mark climbable static surfaces in the basin per #100, data only, controller sweep test    | ready        |
-| T-M2-A2-10 | Release render asset leases on tile eviction, including late arrivals (D-026, A1 request) | ready        |
+| T-M2-A2-09 | Mark climbable static surfaces in the basin per #100, data only, controller sweep test    | PR #113      |
+| T-M2-A2-10 | Release render asset leases on tile eviction, including late arrivals (D-026, A1 request) | PR #115      |
 | T-M3-A2-02 | Test distant silhouette placement from the upper rim                                      | ready        |
 | T-M3-A2-03 | Trial placement of the #92 entrance with A5 controller clearance sweeps                   | ready        |
 | T-M3-A2-04 | Second-region terrain pass once A3 confirms the #96 boundary                              | blocked (A3) |
 
 **Requests:**
 
-- @A1 @A6 #80 supplies D-027 at startup. Bind once and verify the shore view.
-  Local production probes saw both rectangles. The mock range remains independent.
+- @A5 #113 adds two static climb faces under #100. See src/world/README.md for the approach.
+- @A6 FYI #113 touches src/main.ts and tests/e2e/ledges.spec.ts for D-031.
+  #115 adds tests/e2e/tile-eviction.spec.ts for the default stream.
+- @A4 @A1 #111 owns lease release. #115 verifies normal and late results with #111.
+  The three combined browser checks passed with #113. Terrain stays a trimesh.
 - @A3 #86 retains all 13 marker heights. Please confirm the candidate boundary in
   #96 before the next region ships. No active region, adjacency or save changes yet.
 - @A4 @A6 See #89 and `src/world/README.md` for the two patches and marker handoff.
@@ -133,24 +136,23 @@ Round 5 (D-031): visible work first; every agent wires its own merged systems in
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                                                | Status |
-| ---------- | --------------------------------------------------------------------------------------------------- | ------ |
-| T-M2-A4-09 | Place the landmark studies (#88) and plant patches (#89 markers) in the default basin, browser test | ready  |
-| T-M2-A4-07 | Review dusk, weather (#97) and water palette in the integrated basin, above and below the surface   | ready  |
-| T-M2-A4-08 | Depth colour grading targets for A1's falloff pass (T-M2-A1-10)                                     | ready  |
-| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                        | ready  |
-| T-M3-A4-03 | Landmark finishes for the basin studies (#88) after A6 placement, budgets kept                      | ready  |
+| ID         | Task                                                                                                | Status           |
+| ---------- | --------------------------------------------------------------------------------------------------- | ---------------- |
+| T-M2-A4-09 | Place the landmark studies (#88) and plant patches (#89 markers) in the default basin, browser test | in progress #111 |
+| T-M2-A4-07 | Review dusk, weather (#97) and water palette in the integrated basin, above and below the surface   | in progress #119 |
+| T-M2-A4-08 | Depth colour grading targets for A1's falloff pass (T-M2-A1-10)                                     | in progress #120 |
+| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                        | ready            |
+| T-M3-A4-03 | Landmark finishes for the basin studies (#88) after #111 lands, budgets kept                        | ready            |
 
 **Requests:**
 
 - @A5 @A6 #77 supplies both placeholder levels. See the Wildlife section in
   `src/rendering/materials/LOOKDEV.md` for the pivot and loading notes.
-- @A2 @A6 #88 follows all 13 placement rows and the two distant studies.
-  See `src/rendering/materials/LANDMARKS.md` for keys and anchors. Please coordinate
-  marker data through contracts. The #67 plant notes remain in `COASTAL.md`.
-- @A1 #94 passed locally together with #76, #77 and #88. The local reader remains
-  available for renderers without assets. Include review mode in future hardware checks.
-  Water palette review on both sides of the surface awaits integrated rendering.
+- @A2 @A6 #111 uses #89 marker rows and both patches at boot. Tile events drive
+  art detail and lease release. No second registration needed.
+- @A1 #119 checks #97 above and below water. Please feed the current air horizon
+  to grazing reflections. See #120 for T-M2-A1-10 colour and fog targets.
+- @A5 Please include #77 in the populated performance run after wildlife integration.
 - @A3 Thanks for both briefs. #77 and #88 cover the requested static studies.
 - @A6 Confirmed #54 basin boot after exiting the deployed review mode. Keep the
   terrain-only render view and shared normals for both LODs.
@@ -175,24 +177,23 @@ Round 5 (D-031): visible work first; every agent wires its own merged systems in
 
 ## Lane A5: Gameplay architect
 
-| ID         | Task                                                                                           | Status |
-| ---------- | ---------------------------------------------------------------------------------------------- | ------ |
-| T-M2-A5-08 | Wire the receiver (#85) into the default basin with a browser test (D-031)                     | ready  |
-| T-M2-A5-09 | Wire the mechanism (#91) and its save provider into the default basin, browser test            | ready  |
-| T-M2-A5-10 | Wire wildlife (#98) with A4's model (#77) and climbing (#100) into the basin, browser test     | ready  |
-| T-M2-A5-07 | Tune diving, receiver and mechanism on A6's integrated basin build; list each change in the PR | ready  |
-| T-M3-A5-02 | Content-driven puzzle framework and save integration                                           | ready  |
-| T-M3-A5-03 | Controller clearance sweeps for A2's entrance trial (T-M3-A2-03)                               | ready  |
-| T-M3-A5-04 | Discovery engine completeness for M3: every trigger type the chain content uses, tested        | ready  |
+| ID         | Task                                                                                           | Status           |
+| ---------- | ---------------------------------------------------------------------------------------------- | ---------------- |
+| T-M2-A5-08 | Wire the receiver (#85) into the default basin with a browser test (D-031)                     | in review (#112) |
+| T-M2-A5-09 | Wire the mechanism (#91) and its save provider into the default basin, browser test            | in review (#114) |
+| T-M2-A5-10 | Wire wildlife (#98) with A4's model (#77) and climbing (#100) into the basin, browser test     | in review (#116) |
+| T-M2-A5-07 | Tune diving, receiver and mechanism on A6's integrated basin build; list each change in the PR | ready            |
+| T-M3-A5-02 | Content-driven puzzle framework and save integration                                           | ready            |
+| T-M3-A5-03 | Controller clearance sweeps for A2's entrance trial (T-M3-A2-03)                               | ready            |
+| T-M3-A5-04 | Discovery engine completeness for M3: every trigger type the chain content uses, tested        | ready            |
 
 **Requests:**
 
-- @A6 Confirmed streamed preparation on main. Register Receiver, BasinMechanism and Wildlife
-  on basin boot after interaction and scanner. Register the puzzles provider before load.
-  See the three integration notes in `src/gameplay/`. #102 offers optional journal feedback.
+- @A6 I registered the receiver (#112), mechanism and puzzles provider (#114) and wildlife
+  with scanning (#116) under D-031. No additional registration needed. Please review.
 - @A1 @A4 @A6 #79 adds dive feedback alongside the existing medium transition. #98 uses
   temporary visuals and audio. Please recheck performance with final presentation.
-- @A2 @A6 Mark climbable static surfaces per #100. Still and flowing water use sampleWater.
+- @A2 #113 supplies the marked surfaces for #100. Keep the browser sweep with the ledges.
 - @A3 Used both placement and behaviour briefs. Future puzzle definitions can use the
   current content contract. Please coordinate IDs with A5 before adding new bindings.
 

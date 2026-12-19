@@ -11,6 +11,7 @@ vi.mock('three', async (importOriginal) => {
   return {
     ...three,
     WebGLRenderer: class {
+      toneMappingExposure = 1;
       shadowMap = { enabled: false };
       setDrawingBufferSize = resizeBuffer;
       render = vi.fn();
@@ -159,6 +160,83 @@ describe('water rendering', () => {
   });
 });
 
+it('uses camera entry, smooths dive bands and restores exposure across exits and reconnects', () => {
+  const { service } = setup();
+  const { renderer, scene } = service;
+  const fog = scene.fog;
+  if (!(fog instanceof FogExp2)) throw new Error('Missing fog');
+  const bus = new TypedEventBus();
+  const dive = (depth: number) => {
+    bus.emit('player:dive-changed', { depth, breath: 0.7, phase: 'submerged' });
+  };
+  service.connect(bus);
+  renderer.toneMappingExposure = 1.25;
+  const air = fog.density;
+  dive(6);
+  service.advanceWeather(1);
+  expect(fog.density).toBe(air);
+  bus.emit('player:medium-changed', { medium: 'water', depth: 0 });
+  const surface = fog.density;
+  dive(6);
+  service.advanceWeather(0.05);
+  const partial = renderer.toneMappingExposure;
+  expect(partial).toBeLessThan(1.25);
+  expect(fog.density).toBe(surface); // Still just inside the first two metres.
+  service.advanceWeather(0.05);
+  expect(fog.density).toBeGreaterThan(surface);
+  service.setQuality('low');
+  expect(renderer.toneMappingExposure).toBeLessThan(partial);
+  expect(renderer.toneMappingExposure).toBeCloseTo(0.8);
+  const deep = fog.density;
+  dive(NaN);
+  service.setWeather({ fogScale: 2 });
+  expect(fog.density).toBe(deep);
+  dive(2);
+  expect(fog.density).toBeLessThan(deep);
+  bus.emit('player:medium-changed', { medium: 'air', depth: 0 });
+  dive(8);
+  expect(renderer.toneMappingExposure).toBe(1.25);
+  expect(fog.density).toBe(air * 2);
+  bus.emit('player:medium-changed', { medium: 'water', depth: 6 });
+  expect(fog.density).toBe(deep);
+  const next = new TypedEventBus();
+  service.connect(next);
+  expect(renderer.toneMappingExposure).toBe(1.25);
+  next.emit('player:medium-changed', { medium: 'water', depth: 0 });
+  dive(6);
+  expect(fog.density).toBe(surface);
+  service.dispose();
+  next.emit('player:dive-changed', { depth: 6, phase: 'submerged', breath: 1 });
+  expect(renderer.toneMappingExposure).toBe(1.25);
+});
+
+it.each([
+  [0, 12, 0x93ccc1],
+  [2, 12, 0x93ccc1],
+  [5, 11, 0x8ac1b8],
+  [12, 9, 0x6f9d9d],
+  [35, 6, 0x3c575f],
+  [50, 5, 0x152330],
+  [90, 5, 0x152330],
+] as const)('matches the underwater grade at %i metres', (depth, half, colour) => {
+  const { service } = setup();
+  const bus = new TypedEventBus();
+  service.connect(bus);
+  service.setQuality('low');
+  bus.emit('player:medium-changed', { medium: 'water', depth });
+  const fog = service.scene.fog;
+  if (!(fog instanceof FogExp2)) throw new Error('Missing fog');
+  expect(Math.exp(-((fog.density * half) ** 2))).toBeCloseTo(0.5);
+  expect(fog.color.getHex()).toBe(0x0b182a);
+  const sky = service.scene.getObjectByName('day-sky') as Three.Mesh<
+    Three.BoxGeometry,
+    Three.ShaderMaterial
+  >;
+  const overhead = sky.material.uniforms['overhead']?.value as Three.Color;
+  expect(overhead.getHex()).toBe(colour);
+  service.dispose();
+});
+
 vi.mock('./debug-menu', () => ({ installDebugMenu: () => () => {} }));
 
 it('binds stable world footprints once and clears them for worlds without water', async () => {
@@ -187,4 +265,33 @@ it('binds stable world footprints once and clears them for worlds without water'
   await range.init?.({ bus, world: {} } as unknown as GameServices);
   expect(dry.scene.getObjectByName('water-surfaces')).toBeUndefined();
   range.dispose?.();
+});
+
+it('applies basin weather once per motion setting and reflects the air horizon in water', async () => {
+  const { service } = setup();
+  let reduced = true;
+  const system = createRenderSystem(service, () => reduced);
+  const weather = vi.spyOn(service, 'setWeather');
+  const bus = new TypedEventBus();
+  const world = { waterSurfaces: [{ min: [0, 0], max: [2, 2], surfaceY: 0 }] };
+  await system.init?.({ bus, world, clock: { paused: true } } as unknown as GameServices);
+  system.update?.(0.1, 0);
+  expect(service.scene.getObjectByName('air-motes')).toBeUndefined();
+  const plane = service.scene.getObjectByName('water-surfaces')?.children[0] as Three.Mesh<
+    Three.PlaneGeometry,
+    Three.ShaderMaterial
+  >;
+  const reflection: unknown = plane.material.uniforms['horizon']?.value;
+  const tint = service.scene.fog?.color.clone();
+  expect(tint?.getHex()).not.toBe(0xdfe8dd);
+  expect(reflection).toEqual(tint);
+  reduced = false;
+  system.update?.(0.1, 0);
+  system.update?.(0.1, 0);
+  expect(weather).toHaveBeenCalledTimes(2);
+  expect(service.scene.getObjectByName('air-motes')?.visible).toBe(true);
+  bus.emit('player:medium-changed', { medium: 'water', depth: 2 });
+  expect(reflection).toEqual(tint);
+  expect(service.scene.fog?.color).not.toEqual(tint);
+  system.dispose?.();
 });

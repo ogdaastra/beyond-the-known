@@ -4,7 +4,7 @@ test('play-test page works by keyboard without starting the game', async ({ page
   await page.goto('/playtest.html');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Play-test checklist');
   await expect(page.locator('canvas, script')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Open game' })).toHaveAttribute('href', '/?debug');
+  await expect(page.getByRole('link', { name: 'Open game' })).toHaveAttribute('href', '/');
   await expect(page.getByRole('link', { name: 'Open test range' })).toHaveAttribute(
     'href',
     '/?debug&range',
@@ -14,7 +14,16 @@ test('play-test page works by keyboard without starting the game', async ({ page
     '/?lookdev',
   );
   const steps = page.getByRole('checkbox');
-  await expect(steps).toHaveCount(7);
+  for (const action of [
+    /hold W and Space/i,
+    /hold C to dive/i,
+    /hold F and turn/i,
+    /Interact and return.*press E.*Reload/i,
+    /Shift\+F3/,
+  ]) {
+    await expect(page.getByRole('checkbox', { name: action })).toHaveCount(1);
+  }
+  await expect(steps).toHaveCount(11);
   for (const step of await steps.all()) {
     await expect(step).toHaveAccessibleName(/.+/);
     await step.press('Space');
