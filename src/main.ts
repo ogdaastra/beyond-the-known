@@ -4,6 +4,8 @@
  *
  * As each workstream lands its real implementation, swap the stub here in one line.
  */
+import { landmarkGeometry } from './rendering/materials/landmarks';
+import { placeHorizon } from './world/horizon';
 import { BoxGeometry, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial } from 'three';
 import {
   discoveryId,
@@ -144,12 +146,14 @@ function buildRange(
 }
 
 function lightBasin({ render }: GameServices): () => void {
+  const removeHorizon = placeHorizon(render, landmarkGeometry);
   const sky = new HemisphereLight(0xfff4df, 0x6a7291, 1.45);
   const sun = new DirectionalLight(0xffdfac, 2.1);
   sun.position.set(-4, 3, -2);
   render.add(sky);
   render.add(sun);
   return () => {
+    removeHorizon();
     render.remove(sun);
     render.remove(sky);
     sun.dispose();
