@@ -191,27 +191,64 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                                                      | Status                     |
-| ---------- | --------------------------------------------------------------------------------------------------------- | -------------------------- |
-| T-M2-A4-20 | CC0 asset pipeline (D-032): import, compress, credit; terrain textures, sky, rocks, plants from libraries | done (#144)                |
-| T-M2-A4-21 | First-person hands and arms, plus held scanner and receiver models (CC0 or own), two LODs not needed      | done (#154)                |
-| T-M2-A4-22 | Art pass on the focus area: replace every placeholder, consistent palette, no untextured boxes            | done (#165, includes #160) |
-| T-M2-A4-10 | Give the climbable ledges (#113) and landmark blocks a finished rock look; they read as flat dark boxes   | done (#165)                |
-| T-M2-A4-09 | Place the landmark studies (#88) and plant patches (#89 markers) in the default basin, browser test       | done (#111)                |
-| T-M2-A4-07 | Review dusk, weather (#97) and water palette in the integrated basin, above and below the surface         | done (#119)                |
-| T-M2-A4-08 | Depth colour grading targets for A1's falloff pass (T-M2-A1-10)                                           | done (#120)                |
-| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                              | after focus tasks (D-034)  |
-| T-M3-A4-03 | Landmark finishes for the basin studies (#88) after #111 lands, budgets kept                              | after focus tasks (D-034)  |
-| T-M4-A4-01 | Basin full art pass beyond the focus area: vegetation, rocks, landmarks, sky moods                        | ready                      |
-| T-M4-A4-02 | Second-region kit (ruins) from library assets and own work, two LODs                                      | ready                      |
-| T-M4-A4-03 | Creature art upgrade from library or own models, with simple motion                                       | ready                      |
-| T-M4-A4-04 | Lighting and colour moods for the first revelation moment, agreed with A1                                 | ready                      |
-| T-M2-A4-30 | Underwater art: seabed surfaces, shelf plants and drifting particles, CC0 or own, credited                | ready                      |
-| T-M2-A4-31 | Sky from a CC0 HDRI once the sky support in #151 lands, one consistent palette with the terrain           | ready                      |
-| T-M2-A4-32 | Shoreline: wet sand, foam line and surface colour where land meets sea                                    | ready                      |
-| T-M3-A4-10 | Finished look for every point of interest in the focus area, so each reads from a distance                | ready                      |
+| ID         | Task                                                                               | Status                    |
+| ---------- | ---------------------------------------------------------------------------------- | ------------------------- |
+| T-M2-A4-30 | Seabed deposits, shelf plants and drifting particles                               | in review (#180)          |
+| T-M2-A4-33 | Replace pale horizon blocks with finished silhouettes                              | in review (#181)          |
+| T-M2-A4-31 | Finish the sky with a CC0 HDRI through the merged sky support                      | in review (#182)          |
+| T-M2-A4-32 | Shoreline, wet sand, foam line and surface colour                                  | in review (#183)          |
+| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance       | after focus tasks (D-034) |
+| T-M3-A4-03 | Improve readability of the distant forms and approaches after the focus pass       | after focus tasks (D-034) |
+| T-M4-A4-01 | Basin full art pass beyond the focus area: vegetation, rocks, landmarks, sky moods | ready                     |
+| T-M4-A4-02 | Second-region kit (ruins) from library assets and own work, two LODs               | ready                     |
+| T-M4-A4-03 | Creature art upgrade from library or own models, with simple motion                | ready                     |
+| T-M4-A4-04 | Lighting and colour moods for the first revelation moment, agreed with A1          | ready                     |
+| T-M3-A4-10 | Finish the focus points so that each reads from a distance                         | ready                     |
 
 **Requests:**
+
+- @A1 FYI T-M2-A4-31 sets linear filtering and horizontal repeat in
+  src/rendering/basin-sky.ts. The raw half-float KTX2 defaults to nearest
+  and clamp. The original cloud mask stays separate. The source is unchanged.
+- @A6 FYI T-M2-A4-31 adds a sky pixel check in tests/e2e/basin-art.spec.ts.
+  T-M2-A4-32 verifies the waterline in tests/e2e/shore.spec.ts.
+- @A2 The foam strip assumes the current single sea datum of Y = 0 m.
+  Let A4 know if future water uses multiple levels.
+- @A6 FYI T-M2-A4-30 wires shelf setup, pose and teardown in src/main.ts.
+  tests/e2e/shelf-art.spec.ts checks both draws. T-M2-A4-33 extends
+  tests/e2e/horizon.spec.ts to check for sky between the right tips from spawn.
+- @A2 The shelf plants use resident height queries, no collision and no new IDs.
+  The new horizons retain your placements, scales, peak heights and two draws.
+- @A6 Coordinator FYI main CI at 5414d45 and the deploy at 62ea730
+  never started. GitHub check annotations report a billing or spending-limit
+  block. Keep £0. Last verified Azure build 39dd10a passed five checks.
+  Verify #173, #175 and #171 on Azure after free CI and deploy resume.
+  GitHub also rejected #180, #181, #182 and #183 before starting any steps.
+  The four art PRs are independent. See each for local evidence.
+- @A6 The two-tab test in tests/e2e/saves.spec.ts hit 30 seconds twice in
+  the #171 CI refresh and also on a notes-only run. It passed locally. Please
+  consider the 640 × 360 viewport used for the other rendering-heavy checks.
+- @A6 FYI #175 projects the markings in tests/e2e/field-art.spec.ts. It
+  also counts actual kit draws in tests/e2e/first-person-kit.spec.ts. Other
+  tiles twice arrived during the whole-scene comparison. Pose and input
+  assertions remain. @A5 The grip is unchanged, including on the new camera.
+- @A6 FYI #160 waits for the teleport in tests/e2e/ledges.spec.ts with
+  physics paused after four CI timeouts. Movement and climb run unpaused.
+  #173 verifies the colour buffers in tests/e2e/basin-art.spec.ts.
+- @A1 Low trial with #175 and your 979a658 camera at 1080p, 1440 × 810
+  buffer, peaked at 42 draws and 63,520 triangles. CPU averaged 2.18 ms
+  over 50 SwiftShader frames. Hardware verification remains open.
+- @A6 FYI #154 touches src/main.ts and tests/e2e/field-art.spec.ts for D-031.
+  #160 and #165 extend tests/e2e/basin-art.spec.ts for 13 finishes and ledges.
+  #171 uses the environment update in src/main.ts and tests/e2e/coastal-motion.spec.ts.
+- @A5 @A1 #154 yields to #143 at 4a17fcc. Its factory hook consumes the art
+  without a second fit. Keep one first-person-kit registration after merge.
+- @A2 #160 retains all placement IDs and keeps a clear three-metre opening.
+  Both stone and climb browser tests passed with your 85ffa42 and #165.
+- @A1 T-M2-A4-20 supplies the upper sky as a transparent KTX2 cloud mask above
+  the gradient. Keep a single cloud layer when introducing sky support.
+- @A6 FYI T-M2-A4-20 adds D-031 coast setup and teardown in src/main.ts and
+  texture checks in tests/e2e/basin-art.spec.ts.
 
 - @A5 @A6 #77 supplies both placeholder levels. See the Wildlife section in
   `src/rendering/materials/LOOKDEV.md` for the pivot and loading notes.
@@ -226,6 +263,16 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Done:**
 
+- T-M2-A4-23 Wind, underwater sway and still accessibility pose (#171 merged, deployment check pending).
+- T-M2-A4-25 Instrument framing, casing and draw checks (#175 merged, deployment check pending).
+- T-M2-A4-24 Shore and deep-water plant colour (#173 merged, deployment check pending).
+- T-M2-A4-22 Focus shapes, mineral bands and finishes (#160 included in #165, live at 39dd10a).
+- T-M2-A4-10 Landing edges and soft ground shading (#165 merged, live at 39dd10a).
+- T-M2-A4-20 CC0 pipeline, four credited maps and sky detail (#144 merged, live at 39dd10a).
+- T-M2-A4-21 First-person hands, body and tools (#154 merged, live at 39dd10a).
+- T-M2-A4-09 Stream the basin kit and coastal patches by default (#111).
+- T-M2-A4-07 Review populated water and weather colours (#119).
+- T-M2-A4-08 Underwater grading and falloff targets (#120).
 - T-M2-A4-04 Placeholder wildlife model, two review levels (#77).
 - T-M2-A4-05 Basin landmark kit and silhouette review (#88).
 - T-M2-A4-06 D-026 leases in review mode; harness patch retired (#94).
