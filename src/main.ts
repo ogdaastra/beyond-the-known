@@ -51,7 +51,7 @@ import {
 } from './rendering';
 import { createCoastFinishes } from './rendering/materials/coast';
 import { attachBasinArt } from './rendering/materials/basin-art';
-import { basinMarkers, basinPatches } from './world/basin-sites';
+import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
 import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
 import { createPauseMenu } from './ui/pause-menu';
@@ -238,6 +238,7 @@ async function boot(): Promise<void> {
         content,
         render: createBasinTerrainView(render, coast?.finish),
         ledges: basinLedges,
+        stones: basinStones,
         physics,
       });
   } catch (error) {
