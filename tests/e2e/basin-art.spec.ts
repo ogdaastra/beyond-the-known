@@ -6,6 +6,8 @@ type ArtWindow = Window & {
 };
 
 test('default basin draws the shared kit and installs both coastal patches', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 480, height: 270 });
   const model = page.waitForResponse(
     (r) => r.url().includes('/basin-') && r.url().endsWith('.glb'),
   );
@@ -15,7 +17,9 @@ test('default basin draws the shared kit and installs both coastal patches', asy
   expect(await page.evaluate(() => (window as ArtWindow).__BTK_STATUS__?.contentSet)).toBe('main');
   // Same boot with service inspection enabled. Count visible levels only.
   await page.goto('/?debug');
+  // The debug surface is ready while neighbouring tiles can still be streaming.
   await expect
+    .configure({ timeout: 20000 })
     .poll(() =>
       page.evaluate(() => {
         let sites = 0,

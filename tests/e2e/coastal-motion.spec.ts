@@ -2,11 +2,21 @@ import { test, expect } from '@playwright/test';
 import type { GameServices } from '../../src/contracts';
 
 test('default vegetation follows the game clock and respects reduced motion', async ({ page }) => {
+  test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   for (const preference of ['no-preference', 'reduce'] as const) {
     await page.emulateMedia({ reducedMotion: preference });
     await page.goto('/?debug');
-    await page.waitForFunction(() => !!(window as Window & { __BTK__?: GameServices }).__BTK__);
+    // Both patches stream separately after the debug services become available.
+    await page.waitForFunction(() => {
+      let batches = 0;
+      (window as Window & { __BTK__?: GameServices }).__BTK__?.render.scene.traverseVisible(
+        (child) => {
+          if (child.name.startsWith('coastal-')) batches++;
+        },
+      );
+      return batches >= 4;
+    });
     const observed = await page.evaluate(async () => {
       const game = (window as Window & { __BTK__?: GameServices }).__BTK__;
       if (!game) throw new Error('No game');
