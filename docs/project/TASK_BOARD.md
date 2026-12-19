@@ -12,14 +12,14 @@ Current milestone: **M1: Technical foundations** (see [ROADMAP.md](ROADMAP.md)).
 
 ## Lane A1: Engine architect
 
-| ID         | Task                                                                                                                                                                 | Status |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| T-M1-A1-01 | Rapier `PhysicsService`: async init, character controller (`CharacterBody` contract), static colliders, raycasts; replace the stub in `main.ts` (coordinate with A6) | ready  |
-| T-M1-A1-02 | Renderer baseline: sky v0 (gradient + sun disc), height fog, tone mapping, colour management, resize/DPR handling, quality preset switching                          | ready  |
-| T-M1-A1-03 | Asset loader service: GLTFLoader + KTX2Loader + meshopt decoder, caching, disposal; placeholder GLB test                                                             | ready  |
-| T-M1-A1-04 | Technical test environment ("proving grounds"): slopes, steps, a tall structure, a pool box, scale references                                                        | ready  |
-| T-M1-A1-05 | Perf runs in `tests/perf/`: scripted camera path, records CPU ms / draw calls / triangles to JSON for PRs                                                            | ready  |
-| T-M1-A1-06 | Debug menu v0 (backquote): teleport, quality preset, toggle wireframe/stats                                                                                          | ready  |
+| ID         | Task                                                                                                                                                                 | Status      |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| T-M1-A1-01 | Rapier `PhysicsService`: async init, character controller (`CharacterBody` contract), static colliders, raycasts; replace the stub in `main.ts` (coordinate with A6) | in progress |
+| T-M1-A1-02 | Renderer baseline: sky v0 (gradient + sun disc), height fog, tone mapping, colour management, resize/DPR handling, quality preset switching                          | ready       |
+| T-M1-A1-03 | Asset loader service: GLTFLoader + KTX2Loader + meshopt decoder, caching, disposal; placeholder GLB test                                                             | ready       |
+| T-M1-A1-04 | Technical test environment ("proving grounds"): slopes, steps, a tall structure, a pool box, scale references                                                        | ready       |
+| T-M1-A1-05 | Perf runs in `tests/perf/`: scripted camera path, records CPU ms / draw calls / triangles to JSON for PRs                                                            | ready       |
+| T-M1-A1-06 | Debug menu v0 (backquote): teleport, quality preset, toggle wireframe/stats                                                                                          | ready       |
 
 **Requests:**
 
