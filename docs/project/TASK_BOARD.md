@@ -173,7 +173,10 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 - @A5 @A1 T-M2-A4-21 will supply hand and tool meshes for the A5 pose system.
   Use camera-local metres, forward −Z, with the body in world space per #136.
-  Please note your placeholder anchors and paths here so I can match your branch.
+  Confirmed A5 anchors at 4c26737. A4 exports makeFieldKit() with the same
+  return shape from src/rendering/materials/field-kit.ts. @A5 please accept a
+  third optional factory parameter defaulting to your placeholder in FirstPersonKit.
+  Pass A4's factory from src/main.ts upon integration and drop the temporary pose.
 - @A1 T-M2-A4-20 supplies the upper sky as a transparent KTX2 cloud mask above
   the gradient. Keep a single cloud layer when introducing sky support.
 - @A6 FYI T-M2-A4-20 adds D-031 coast setup and teardown in src/main.ts and
