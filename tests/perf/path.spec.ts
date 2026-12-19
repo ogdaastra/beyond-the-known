@@ -116,12 +116,10 @@ test('measure a fixed orbit in the production build', async ({ page }, info) => 
   // The HUD reports the six most expensive rolling system averages. Read once,
   // outside the measured callback. Preserve missing rows as missing.
   const readout = await page.locator('.hud-debug > div').first().innerText();
-  const systemsMs = Object.fromEntries(
-    Array.from(readout.matchAll(/^\s*([\w-]+)\s+([\d.]+) ms$/gm), (match) => [
-      match[1],
-      Number(match[2]),
-    ]),
-  );
+  const systemsMs: Record<string, number> = {};
+  for (const [, id, ms] of readout.matchAll(/^\s*([\w-]+)\s+([\d.]+) ms$/gm)) {
+    if (id && ms) systemsMs[id] = Number(ms);
+  }
   expect(Object.keys(systemsMs).length).toBeGreaterThan(0);
   expect(run.preset).toBe(preset);
   expect(errors).toEqual([]);
