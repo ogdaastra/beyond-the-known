@@ -13,5 +13,8 @@ cloud session of its account, and the coordinator prompt into a new coordination
 | [AGENT_6.md](AGENT_6.md)         | Experience and integration engineer |
 | [COORDINATOR.md](COORDINATOR.md) | The creative director's coordinator |
 
+Suggested Codex reasoning effort (the creative director's sessions): A1, A2, A3 and A4 on
+**xhigh**; A5 and A6 on **high**. Use max only for a single problem an agent is stuck on.
+
 Per-round priorities do not go in prompts: the coordinator keeps them in
 [docs/project/PRIORITIES.md](../PRIORITIES.md).
