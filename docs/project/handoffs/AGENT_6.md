@@ -6,7 +6,8 @@ _Last updated: 2026-12-19, session 3. Branch: `claude/a6-T-M2-A6-01-basin-boot` 
 
 All six M2 assignments have separate PRs against main. The game starts in the streamed basin,
 the proving grounds remain available, and a material review mode runs without gameplay.
-The range test fix (#51), scanner (#57) and review switch (#64) merged. This PR carries the shared notes.
+The range test fix (#51), scanner (#57), review switch (#64)
+and water audio (#69) merged. This PR carries the shared notes.
 
 ## Done this session
 
@@ -21,10 +22,12 @@ The range test fix (#51), scanner (#57) and review switch (#64) merged. This PR 
 - T-M2-A6-03 #64 adds lazy review. Verified all 16 models, controls and exit.
 - T-M2-A6-04 #69 adds filtered ambience, entry, depth and surface sounds and captions.
 - T-M2-A6-05 #70 adds the keyboard-accessible live-site checklist.
+- Combined build on b4fdb04 with #54, #69 and #70 passed 181 unit tests, 18 browser tests,
+  strict ownership and a separate controller swim, surfacing and dry restore check.
 
 ## In progress (exactly where I stopped)
 
-- Coordinator review and merge. #51, #57 and #64 are in Done. Check CI and reviews before updating the board.
+- Coordinator review and merge. #51, #57, #64 and #69 are in Done. Check CI and reviews before updating the board.
 - After deployment, smoke-test default play, `?range`, `?lookdev` and `/playtest.html` on Azure.
 
 ## Blocked / waiting on
@@ -53,7 +56,7 @@ The range test fix (#51), scanner (#57) and review switch (#64) merged. This PR 
 You are Agent 6, the Experience and integration engineer, on Beyond the Known.
 Read AGENTS.md, docs/project/agents/AGENT_6_EXPERIENCE.md and docs/project/handoffs/AGENT_6.md.
 Follow the session start checklist on origin/main, including PRIORITIES.md. Do not use subagents.
-1. Check #54, #69 and #70 for CI, review comments and merge status.
+1. Check #54 and #70 for CI, review comments and merge status.
    Use each open PR's branch for fixes. Move only merged work to Done in the A6 lane.
 2. Confirm deployment, the default basin, separate range, review mode and /playtest.html.
 3. Follow current coordinator priorities, then A6 requests. Run check, ownership, browser

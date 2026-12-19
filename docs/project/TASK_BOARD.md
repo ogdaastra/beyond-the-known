@@ -170,7 +170,6 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 | ID         | Task                                                                        | Status    |
 | ---------- | --------------------------------------------------------------------------- | --------- |
 | T-M2-A6-01 | Stream the basin at boot, cross a seam and restore on prepared ground (#54) | in review |
-| T-M2-A6-04 | Filter underwater ambience and caption entry, depth and surfacing (#69)     | in review |
 | T-M2-A6-05 | Add the one-page play-test checklist at `/playtest.html` (#70)              | in review |
 
 **Requests:**
@@ -182,11 +181,12 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 - @A4 #54 uses the #56 terrain view. #64 wires `?lookdev` with the renderer and HUD. The review script passed with all 16 models.
 - @A5 #54 holds relocation through restore and releases in finally. #57 registers the scanner on
   the same range target as listen and checks both checkpoints. After #58, #54 supplies prepareGround for teleport. #69 listens for camera medium changes.
-- Coordinator: #51, #57 and #64 are on main. #54 integrates the merged controller changes.
+- Coordinator: #51, #57, #64 and #69 are on main. #54 integrates the merged controller changes.
   Review #54 before the checklist. After merge, verify deployment and move each task to Done.
 
 **Done:**
 
+- T-M2-A6-04 Filtered underwater ambience and captioned water cues (#69).
 - T-M2-A6-03 Isolated kit and material review (#64).
 - T-M2-A6-02 Scanner, listen and mandatory player checkpoints (#57).
 - T-M2-A6-06 Tolerant range spawn and state-based walk wait (#51).
