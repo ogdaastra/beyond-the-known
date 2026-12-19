@@ -18,6 +18,7 @@ import {
   type RenderStats,
 } from '../contracts';
 
+import { createRenderAssets } from './render-assets';
 import { createWater, type WaterSurface } from './water';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 
@@ -54,6 +55,7 @@ export function createThreeRenderService(
 
   let quality: QualitySettings = QUALITY_PRESETS[initialPreset];
 
+  const resources = createRenderAssets(renderer);
   const atmosphere = createAtmosphere(scene);
   const water = createWater(scene);
   let unsubscribeMedium: (() => void) | undefined;
@@ -81,6 +83,7 @@ export function createThreeRenderService(
   resize();
 
   return {
+    assets: resources.assets,
     setWaterSurfaces(surfaces) {
       water.replace(surfaces);
     },
@@ -135,7 +138,7 @@ export function createThreeRenderService(
       bus = undefined;
       water.dispose();
       atmosphere.dispose();
-      renderer.dispose();
+      resources.dispose();
     },
   };
 }

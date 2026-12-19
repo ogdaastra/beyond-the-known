@@ -1,13 +1,16 @@
 # Loading render assets
 
-Dynamically import `./asset-loader` when the first region needs art. Create one
-`createAssetLoader(service.renderer)` per renderer. Pass bundled URLs (Vite
-`?url` imports) or deployed URLs to `loadModel` for a GLB or `loadTexture` for KTX2.
-Three supplies the meshopt decoder and Basis transcoder. No CDN is required.
+Use `services.render.assets` (D-026). Keep a placeholder when the service is absent
+or loading fails. Pass the same bundled URL (Vite `?url`) or deployed URL for each
+use. The first request loads the decoders. No CDN or caller-owned worker is required.
 
-Each call returns a lease. Clone `lease.asset.scene` for static placements or instance its
-meshes. Treat shared geometries, textures and materials as immutable. Keep the lease until
-all of its placements have been removed, then call `lease.release()`. The last release frees
-shared resources. Failed requests can be retried. At shutdown remove all placements and
-`await loader.dispose()` before disposing the renderer. This drains pending loads and
-invalidates every lease. Assets are loaded on demand and the boot scene needs no decoder.
+- `loadModel(url)` leases a GLB's default scene. Clone `lease.asset.scene` for static
+  placements or instance its meshes. Only replace materials on the clones.
+- `loadTexture(url)` leases a KTX2 texture. Treat all shared resources as immutable.
+- Keep leases until all placements are removed. Call `lease.release()` on unload,
+  including results arriving after unload or partial failure. The final release frees
+  shared resources. Dispose any caller-owned replacements separately.
+
+Concurrent requests share one decoder setup and one decode per exact URL and kind.
+Failures can be retried. Renderer shutdown rejects new requests immediately and drains
+in-flight loads before releasing WebGL. Consumers should clean up before shutdown.

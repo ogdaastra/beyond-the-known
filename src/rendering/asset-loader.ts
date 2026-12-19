@@ -3,11 +3,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 
-export interface AssetLease<T> {
-  /** Shared source. Clone the scene before placing it. */
-  readonly asset: T;
-  release(): void;
-}
+import type { AssetLease } from '../contracts';
 
 function disposeModel(model: GLTF): void {
   const resources = new Set<{ dispose(): void }>();
