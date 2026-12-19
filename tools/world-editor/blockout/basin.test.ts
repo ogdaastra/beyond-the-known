@@ -35,7 +35,7 @@ it('reproduces all four authored tiles and agrees on every shared halo sample', 
 it('starts on a level pad with a dry northward approach across a tile boundary', () => {
   const region = regionDefinitionSchema.parse(definition);
   expect(layout.start).toBe(region.id);
-  expect(region.bounds).toEqual({ min: [-128, -16, -128], max: [128, 96, 128] });
+  expect(region.bounds).toEqual({ min: [-128, -40, -128], max: [128, 96, 128] });
   if (!region.spawn) throw new Error('Missing spawn');
   const [x, y, z] = region.spawn;
   for (let i = -4; i <= 4; i += 2)
@@ -45,35 +45,40 @@ it('starts on a level pad with a dry northward approach across a tile boundary',
     expect(Math.abs(height(x, j) - height(x, j - 2))).toBeLessThan(1);
   }
 });
-it('keeps a dry collar around each sea-level footprint, including the shared cut', () => {
-  for (const water of layout.water) {
-    const [left, top] = water.min,
-      [right, bottom] = water.max;
-    if (left === undefined || top === undefined || right === undefined || bottom === undefined)
-      throw new Error('Missing bound');
-    expect(water.surfaceY).toBe(0);
-    for (let x = left; x <= right; x += 2)
-      for (const z of [top, bottom]) expect(height(x, z)).toBeGreaterThan(0);
-    for (let z = top; z <= bottom; z += 2)
-      for (const x of [left, right]) expect(height(x, z)).toBeGreaterThan(0);
-  }
+it('covers every wet vertex exactly once through the shared water cut and keeps a dry rim', () => {
+  let swimming = 0;
+  for (const water of layout.water) expect(water.surfaceY).toBe(0);
   for (let z = -128; z < 128; z += 2)
     for (let x = -128; x < 128; x += 2) {
-      if (height(x, z) >= 0) continue;
-      expect(
-        layout.water.filter(
-          ({ min: [l, t], max: [r, b] }) =>
-            l !== undefined &&
-            t !== undefined &&
-            r !== undefined &&
-            b !== undefined &&
-            x > l &&
-            x < r &&
-            z > t &&
-            z < b,
-        ),
-      ).toHaveLength(1);
+      const y = height(x, z);
+      if (x === -128 || z === -128 || x === 126 || z === 126) expect(y).toBeGreaterThan(0);
+      if (y >= 0) continue;
+      if (y < -0.85) swimming++;
+      const wet = layout.water.filter(
+        ({ min: [l, t], max: [r, b] }) =>
+          l !== undefined &&
+          t !== undefined &&
+          r !== undefined &&
+          b !== undefined &&
+          x >= l &&
+          x < r &&
+          z >= t &&
+          z < b,
+      );
+      if (wet.length !== 1) throw new Error('Water gap or overlap at ' + [x, z].join(','));
     }
+  expect(swimming * 4).toBeGreaterThan(12000);
+});
+
+it('connects the inlet across the current boundary with a shallow exit and two dive shelves', () => {
+  for (let z = -74; z <= 56; z += 2) expect(height(-60, z)).toBeLessThan(-2);
+  for (let z = -8; z < 12; z += 2) {
+    expect(Math.abs(height(-20, z + 2) - height(-20, z)) / 2).toBeLessThan(Math.tan(Math.PI / 12));
+  }
+  expect(height(-46, -14)).toBe(-10);
+  expect(height(-50, -22)).toBe(-11.5);
+  expect(height(-68, -44)).toBe(-20);
+  expect(height(-76, -32)).toBeLessThan(-25);
 });
 it('connects the wading apron to still swimming water and keeps the deeper current separate', () => {
   const [outer, inner] = layout.water;

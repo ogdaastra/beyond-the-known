@@ -10,6 +10,7 @@ import {
   type Object3D,
   type Scene,
 } from 'three';
+import type { createSeaLight } from './sea-light';
 import type { Medium, QualityPreset } from '../contracts';
 import { createMotes, type Weather } from './weather';
 import { underwaterTint, waterTint } from './materials/water';
@@ -29,7 +30,9 @@ const heightFog = `
   #endif
 `;
 
-function installFog(material: Material): void {
+type SeaLight = ReturnType<typeof createSeaLight>;
+
+function installFog(material: Material, sea: SeaLight): void {
   // Leave authored shaders and material hooks under their owner's control.
   if (
     material.onBeforeCompile !== Material.prototype.onBeforeCompile ||
@@ -38,16 +41,20 @@ function installFog(material: Material): void {
   )
     return;
   material.onBeforeCompile = (shader) => {
+    sea.install(shader);
     shader.vertexShader = shader.vertexShader.replace('#include <fog_vertex>', heightFog);
   };
   material.needsUpdate = true;
 }
 
-export function applyHeightFog(object: Object3D): void {
+export function applyHeightFog(object: Object3D, sea: SeaLight): void {
   if (!(object instanceof Mesh)) return;
   const materials = (object as Mesh).material;
-  if (Array.isArray(materials)) materials.forEach(installFog);
-  else installFog(materials);
+  if (Array.isArray(materials))
+    materials.forEach((material) => {
+      installFog(material, sea);
+    });
+  else installFog(materials, sea);
 }
 
 // A4's contrast targets, before the material height correction.
@@ -141,6 +148,8 @@ export function createAtmosphere(scene: Scene) {
   scene.fog = fog;
   return {
     horizon,
+    sunlight,
+    sunDirection,
     setMedium(medium: Medium) {
       underwater.value = medium === 'water';
       refresh();
