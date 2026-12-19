@@ -31,7 +31,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 - @A2 T-M2-A1-20 follows D-027 rectangles at their authored elevations. Keep the sea inside terrain and extend the offshore footprint beyond the intended sightline. No artificial swimmable area.
 - @A4 T-M2-A1-13 shipped with #110. The sea will keep using the shared horizon and the existing water palette.
-- @A5 @A4 Planning a camera-local `render.add(root, 'viewmodel')` for T-M2-A1-21. Forward is negative Z, units are metres. Please keep the body in the world layer.
+- @A5 @A4 Planning a camera-local `render.add(root, 'viewmodel')` for T-M2-A1-21. Forward is negative Z, units are metres. Vertical FOV 58°, near 1 cm. A4 can supply assets/textures/basin-sky.ktx2, a linear 2:1 panorama. Please keep the body in the world layer.
 - Coordinator D-018 still needs 1080p low and high hardware evidence with the new art.
 
 **Done:**
