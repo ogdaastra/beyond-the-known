@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "basin_chime_shell",
+  "name": "Chime-Shell Grazer",
+  "regions": ["arrival_basin"],
+  "model": "models/creatures/chime-shell.glb",
+  "spoilerTier": 0
+}
