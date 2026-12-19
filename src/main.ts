@@ -15,7 +15,7 @@ import {
   type ContentFile,
   type ContentSet,
 } from './core';
-import { createNullAudio } from './audio';
+import { WebAudio } from './audio';
 import { DiscoveryEngine } from './discovery';
 import { createSaveSystem } from './ui/save-controls';
 import { Persistence } from './persistence';
@@ -118,6 +118,7 @@ async function boot(): Promise<void> {
   });
   persistence.register(discovery.saveProvider());
 
+  const audio = new WebAudio();
   const services: GameServices = {
     bus,
     clock,
@@ -126,7 +127,7 @@ async function boot(): Promise<void> {
     physics,
     world,
     input: settings.input,
-    audio: createNullAudio(),
+    audio,
     discovery,
     persistence,
   };
@@ -145,6 +146,7 @@ async function boot(): Promise<void> {
     },
     createRenderSystem(render),
     createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
+    audio,
     createSaveSystem(uiRoot, saveSlotId('slot_1')),
     {
       id: 'boot-status',
