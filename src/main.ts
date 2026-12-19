@@ -60,6 +60,7 @@ import { Wildlife } from './gameplay/wildlife';
 import { fieldKitPose } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
+import { basinPassage } from './world/entrance';
 import { basinLedges } from './world/ledges';
 
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
@@ -230,6 +231,7 @@ async function boot(): Promise<void> {
   try {
     if (set === 'main')
       streamed = await createWorld({
+        passage: basinPassage,
         bus,
         content,
         render: createBasinTerrainView(render, coast?.finish),

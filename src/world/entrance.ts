@@ -1,4 +1,7 @@
-import type { ColliderShape } from '../../../src/contracts';
+import type { ColliderShape, Vec3 } from '../contracts';
+
+// Near mouth, pointing north along a level terrace in tile (0, 0).
+export const basinPassage: Vec3 = [58, 4.8, 14];
 
 // Local metres, looking north. The existing terrain passes through the open
 // bottom of the arch at y=0 and remains the only floor for height queries.
