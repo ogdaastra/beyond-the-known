@@ -55,6 +55,7 @@ import { createBasinTerrainView } from './rendering/materials/basin';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { Wildlife } from './gameplay/wildlife';
+import { fieldKitPose } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { basinLedges } from './world/ledges';
@@ -352,6 +353,8 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
+    // A5's pose system consumes the fitted kit directly once registered.
+    if (!systems.some((system) => system.id === 'first-person-kit')) systems.push(fieldKitPose());
     systems.push(scanner, new Wildlife(interaction, scanner));
   }
   const loop = new GameLoop({ systems, clock, perf });
