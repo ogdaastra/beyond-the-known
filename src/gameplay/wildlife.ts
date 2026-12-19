@@ -1,0 +1,244 @@
+import { Group, Mesh, MeshStandardMaterial, SphereGeometry } from 'three';
+import {
+  audioCueId,
+  creatureId,
+  discoveryId,
+  entityId,
+  SYSTEM_ORDER,
+  type ColliderHandle,
+  type GameServices,
+  type GameSystem,
+  type Unsubscribe,
+} from '../contracts';
+import type { InteractionSystem } from './interaction-system';
+import type { ScannerSystem } from './scanner-system';
+
+type Services = {
+  render: Pick<GameServices['render'], 'add' | 'remove' | 'camera'>;
+  physics: Pick<GameServices['physics'], 'addCollider' | 'removeCollider'>;
+  world: Pick<GameServices['world'], 'heightAt'>;
+  content: Pick<GameServices['content'], 'creature'>;
+  bus: GameServices['bus'];
+  clock: Pick<GameServices['clock'], 'paused'>;
+};
+const species = creatureId('basin_chime_shell');
+const cue = audioCueId('range_pulse');
+const homes = [
+  [-6, -26],
+  [-4, -23],
+  [-1, -25],
+] as const;
+const geo = () => new SphereGeometry(1, 12, 6);
+
+class Animal {
+  readonly target;
+  readonly view = new Group();
+  private sensor: ColliderHandle | null = null;
+  private sx = Infinity;
+  private sz = Infinity;
+  private heading: number;
+  private turn = 0;
+  private wait: number;
+  private travel = 0;
+  private quiet = 0;
+  private resting = false;
+  private calm = false;
+  private cooldown = 0;
+  private glow = 0;
+  private lowering = 0;
+  private readonly rim;
+  constructor(
+    index: number,
+    shape: SphereGeometry,
+    stone: MeshStandardMaterial,
+    light: MeshStandardMaterial,
+  ) {
+    this.target = entityId('basin_wildlife_' + String(index + 1));
+    const [x, z] = homes[index] ?? homes[0];
+    this.view.position.set(x, 0, z);
+    this.view.visible = false;
+    this.heading = index * 2;
+    this.wait = 3 + index;
+    const shell = new Mesh(shape, stone);
+    shell.scale.set(0.23, 0.14, 0.19);
+    shell.position.y = 0.14;
+    this.rim = new Mesh(shape, light);
+    this.rim.scale.set(0.235, 0.028, 0.19);
+    this.rim.position.y = 0.09;
+    this.view.add(shell, this.rim);
+  }
+  call(s: Services) {
+    if (this.cooldown || !this.view.visible) return;
+    this.cooldown = 8;
+    this.glow = 5.5;
+    const { x, y, z } = this.view.position;
+    s.bus.emit('audio:cue', { cue, position: [x, y, z] });
+  }
+  hide(s: Services) {
+    if (this.sensor) s.physics.removeCollider(this.sensor);
+    this.sensor = null;
+    this.view.visible = false;
+  }
+  step(s: Services, dt: number, loud: boolean, moving: boolean) {
+    const p = this.view.position;
+    const y = s.world.heightAt(p.x, p.z);
+    if (y === null || y <= 0.5) {
+      this.hide(s);
+      return;
+    }
+    this.view.visible = true;
+    const eye = s.render.camera.position;
+    const distance = Math.hypot(eye.x - p.x, eye.z - p.z, Math.max(0, Math.abs(eye.y - y) - 1.62));
+    this.cooldown = Math.max(0, this.cooldown - dt);
+    this.glow = Math.max(0, this.glow - dt);
+    if (distance > 4.5 || moving || loud) this.calm = false;
+    if (!this.resting && !this.calm && (distance < 3.5 || (loud && distance < 6))) {
+      this.resting = true;
+      this.quiet = 0;
+      p.y = y;
+      this.call(s);
+    }
+    if (this.resting) {
+      this.quiet = moving || loud ? 0 : this.quiet + dt;
+      if ((distance > 4.5 && !loud) || distance >= 6 || this.quiet >= 5) {
+        this.resting = false;
+        this.calm = this.quiet >= 5;
+      }
+    }
+    this.lowering = this.resting
+      ? Math.min(1, this.lowering + dt / 0.35)
+      : Math.max(0, this.lowering - dt / 0.5);
+    this.rim.visible = this.glow > 0;
+    this.rim.scale.y = 0.028 * Math.min(1, this.glow / 1.5);
+    let ground = y;
+    if (!this.resting && !this.lowering) {
+      if (this.wait > 0) this.wait -= dt;
+      else {
+        if (this.travel <= 0) {
+          this.travel = 3;
+          this.turn += 2.4;
+        }
+        const angle = this.turn - this.heading;
+        this.heading += Math.max(
+          -1.2 * dt,
+          Math.min(1.2 * dt, Math.atan2(Math.sin(angle), Math.cos(angle))),
+        );
+        const step = 0.32 * dt;
+        const x = p.x + Math.sin(this.heading) * step;
+        const z = p.z + Math.cos(this.heading) * step;
+        const next = s.world.heightAt(x, z);
+        if (
+          next === null ||
+          next <= 0.5 ||
+          Math.abs(next - y) > 0.57735 * step ||
+          Math.hypot(x + 4, z + 24) > 7
+        ) {
+          this.turn = Math.atan2(-4 - p.x, -24 - p.z);
+        } else {
+          p.x = x;
+          p.z = z;
+          ground = next;
+        }
+        this.travel -= dt;
+        if (this.travel <= 0) this.wait = 4.5;
+      }
+    }
+    p.y = ground - 0.05 * this.lowering;
+    this.view.rotation.y = this.heading;
+    // The physics contract only provides static handles. Bound sensor drift to 5 cm.
+    if (!this.sensor || Math.hypot(p.x - this.sx, p.z - this.sz) >= 0.05) {
+      if (this.sensor) s.physics.removeCollider(this.sensor);
+      this.sx = p.x;
+      this.sz = p.z;
+      this.sensor = s.physics.addCollider({
+        group: 'creature',
+        sensor: true,
+        userData: this.target,
+        position: [p.x, ground + 0.12, p.z],
+        shape: { kind: 'sphere', radius: 0.25 },
+      });
+    }
+  }
+}
+
+export class Wildlife implements GameSystem {
+  readonly id = 'wildlife';
+  readonly order = SYSTEM_ORDER.gameplay + 4;
+  private services: Services | null = null;
+  private readonly animals: Animal[] = [];
+  private readonly release: Unsubscribe[] = [];
+  private running = false;
+  private landed = false;
+  private x = 0;
+  private z = 0;
+  constructor(
+    private readonly interactions: Pick<InteractionSystem, 'register'>,
+    private readonly scanner?: Pick<ScannerSystem, 'register'>,
+  ) {}
+  init(s: Services) {
+    if (this.services) throw new Error('Wildlife already active');
+    const definition = s.content.creature(species);
+    if (definition?.deprecated) return;
+    this.services = s;
+    const shape = geo();
+    const stone = new MeshStandardMaterial({ color: 0x728d90, flatShading: true });
+    const light = new MeshStandardMaterial({ color: 0xdadc8d, emissive: 0xdadc8d });
+    this.release.push(() => {
+      shape.dispose();
+      stone.dispose();
+      light.dispose();
+    });
+    this.release.push(
+      s.bus.on('player:movement-mode-changed', ({ mode, previous }) => {
+        this.running = mode === 'running';
+        if (
+          previous === 'airborne' &&
+          (mode === 'walking' || mode === 'running' || mode === 'crouching')
+        )
+          this.landed = true;
+      }),
+    );
+    try {
+      for (let i = 0; i < homes.length; i++) {
+        const animal = new Animal(i, shape, stone, light);
+        this.animals.push(animal);
+        s.render.add(animal.view);
+        const scan = definition?.scanDiscovery;
+        this.release.push(
+          this.interactions.register(animal.target, scan && this.scanner ? 'scan' : 'listen'),
+        );
+        if (scan && this.scanner)
+          this.release.push(this.scanner.register(animal.target, discoveryId(scan)));
+      }
+      this.release.push(
+        s.bus.on('interaction:performed', ({ target, verb }) => {
+          if (verb === 'listen') this.animals.find((a) => a.target === target)?.call(s);
+        }),
+      );
+    } catch (error) {
+      this.dispose();
+      throw error;
+    }
+  }
+  fixedUpdate(dt: number) {
+    const s = this.services;
+    if (!s || s.clock.paused) return;
+    const pos = s.render.camera.position;
+    const moving = Math.hypot(pos.x - this.x, pos.z - this.z) > 0.001;
+    this.x = pos.x;
+    this.z = pos.z;
+    for (const a of this.animals) a.step(s, dt, this.running || this.landed, moving);
+    this.landed = false;
+  }
+  dispose() {
+    if (!this.services) return;
+    for (const a of this.animals) {
+      a.hide(this.services);
+      this.services.render.remove(a.view);
+    }
+    for (const off of this.release.reverse()) off();
+    this.animals.length = this.release.length = 0;
+    this.services = null;
+    this.running = this.landed = false;
+  }
+}
