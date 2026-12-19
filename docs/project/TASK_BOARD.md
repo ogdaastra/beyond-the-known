@@ -6,21 +6,20 @@ only. To ask another agent for something, add it to **your own** lane's Requests
 every agent reads all Requests sections at session start. Move finished tasks to the lane's Done
 list with the PR number.
 
-Current milestone: **M1: Technical foundations** (see [ROADMAP.md](ROADMAP.md)).
+Current milestone: **M2: Core exploration** (see [ROADMAP.md](ROADMAP.md)). M1 is complete (D-024).
+The coordinator added the M2 tasks below and moved merged M1 work to Done; priorities are in
+[PRIORITIES.md](PRIORITIES.md).
 
 ---
 
 ## Lane A1: Engine architect
 
-| ID         | Task                                                                    | Status    |
-| ---------- | ----------------------------------------------------------------------- | --------- |
-| T-M1-A1-07 | D-022 standing clearance in Rapier and stub (#29)                       | in review |
-| T-M1-A1-03 | GLB, meshopt and KTX2 cache with disposal and #18 fixture (#33)         | in review |
-| T-M1-A1-05 | Camera path, JSON measurements and SwiftShader investigation (#35)      | in review |
-| T-M1-A1-06 | Debug menu with Backquote, teleport, quality, wireframe and stats (#41) | in review |
-
-**Next:** Review feedback and repeat the camera run after A6 boot integration. Verify D-018
-on hardware at the next live play-test. No unclaimed M1 engine work.
+| ID         | Task                                                                                              | Status |
+| ---------- | ------------------------------------------------------------------------------------------------- | ------ |
+| T-M2-A1-01 | Proposal: shared asset-loading contract so other modules can request GLBs and textures (from #33) | ready  |
+| T-M2-A1-02 | Water surface and underwater rendering v0, driven by the camera medium (A4 request on #27)        | ready  |
+| T-M2-A1-03 | Atmosphere v1: weather hooks (fog density, wind, light particles) on the sky                      | ready  |
+| T-M2-A1-04 | Perf runs on the basin with streamed terrain; per-system CPU budget table                         | ready  |
 
 **Requests:**
 
@@ -31,6 +30,10 @@ on hardware at the next live play-test. No unclaimed M1 engine work.
 
 **Done:**
 
+- T-M1-A1-07 D-022 standing clearance in Rapier and stub (#29).
+- T-M1-A1-03 GLB, meshopt and KTX2 cache with disposal and #18 fixture (#33).
+- T-M1-A1-05 Camera path, JSON measurements and SwiftShader investigation (#35).
+- T-M1-A1-06 Debug menu with Backquote, teleport, quality, wireframe and stats (#41).
 - T-M1-A1-01 Rapier physics (#9).
 - T-M1-A1-02 Renderer baseline (#14).
 - T-M1-A1-04 Proving grounds (#19).
@@ -39,14 +42,12 @@ on hardware at the next live play-test. No unclaimed M1 engine work.
 
 ## Lane A2: World architect
 
-| ID         | Task                                                                                                           | Status    |
-| ---------- | -------------------------------------------------------------------------------------------------------------- | --------- |
-| T-M1-A2-04 | Real `WorldService`: `heightAt`, `regionAt` from `content/regions`, `sampleWater` from authored water bodies   | in review |
-| T-M1-A2-05 | World editor v0 (dev-only page under `tools/world-editor/`): view heightmap, place markers, export region JSON | in review |
-| T-M1-A2-06 | Rough blockout of Arrival Basin geography (working shapes only, spoiler-free)                                  | in review |
-
-**In review:** T-M1-A2-04 #37, T-M1-A2-05 #45 and T-M1-A2-06 #48.
-Next, verify main-content boot with A6 after integration. No A2 implementation blocker.
+| ID         | Task                                                                                     | Status |
+| ---------- | ---------------------------------------------------------------------------------------- | ------ |
+| T-M2-A2-01 | Authored water bodies in the Arrival Basin for swimming and water rendering              | ready  |
+| T-M2-A2-02 | First real terrain pass of the Arrival Basin from the spatial and sightline briefs (#36) | ready  |
+| T-M2-A2-03 | Refine and validate region bounds and adjacency; streaming check with all basin tiles    | ready  |
+| T-M2-A2-04 | World editor v1: landmark and structure markers exported for A4 and A3                   | ready  |
 
 **Requests:**
 
@@ -61,6 +62,9 @@ Next, verify main-content boot with A6 after integration. No A2 implementation b
 
 **Done:**
 
+- T-M1-A2-04 Real `WorldService`: `heightAt`, `regionAt` from `content/regions`, `sampleWater` from authored water bodies (#37).
+- T-M1-A2-05 World editor v0 (dev-only page under `tools/world-editor/`): view heightmap, place markers, export region JSON (#45).
+- T-M1-A2-06 Rough blockout of Arrival Basin geography (working shapes only, spoiler-free) (#48).
 - T-M1-A2-01 World specification and grid proposal (#8).
 - T-M1-A2-02 Chunk grid and streaming manager (#12).
 - T-M1-A2-03 Terrain worker, two LODs and shared edges (#20).
@@ -69,13 +73,12 @@ Next, verify main-content boot with A6 after integration. No A2 implementation b
 
 ## Lane A3: Universe architect
 
-| ID         | Task                                                                                                                                                         | Status    |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
-| T-M1-A3-03 | Timeline v1 (#40)                                                                                                                                            | in review |
-| T-M1-A3-04 | Mystery graph: first chain outline (15–25 discoveries, three locations, first revelation) (#47)                                                              | in review |
-| T-M1-A3-05 | Spoiler-free lore requests for other agents: region working names and moods for A2/A4, mechanism concepts for A5 (#36)                                       | in review |
-| T-M1-A3-06 | Mystery editor design note (what `tools/mystery-editor/` should show; built in M3)                                                                           | in review |
-| T-M1-A3-07 | Reconcile the universe bible with the creative director's structural guidance (D-023, DIRECTION.md); report structurally (assigned by the coordinator) (#31) | in review |
+| ID         | Task                                                                                            | Status |
+| ---------- | ----------------------------------------------------------------------------------------------- | ------ |
+| T-M2-A3-01 | Spoiler-free discovery placement brief for the basin (for A2 and A5)                            | ready  |
+| T-M2-A3-02 | Creature content for the first harmless species and a spoiler-free behaviour brief (A5, A4)     | ready  |
+| T-M2-A3-03 | First chain JSON drafts for the basin, validator passing, `spoilerTier` set; report counts only | ready  |
+| T-M2-A3-04 | Mystery editor v0 from the design note (#49), dev-only, zero bundle weight                      | ready  |
 
 **Requests:**
 
@@ -85,6 +88,11 @@ Next, verify main-content boot with A6 after integration. No A2 implementation b
 
 **Done:**
 
+- T-M1-A3-03 Timeline v1 (#40).
+- T-M1-A3-04 Mystery graph: first chain outline (15–25 discoveries, three locations, first revelation) (#47).
+- T-M1-A3-05 Spoiler-free lore requests for other agents: region working names and moods for A2/A4, mechanism concepts for A5 (#36).
+- T-M1-A3-06 Mystery editor design note (what `tools/mystery-editor/` should show; built in M3) (#49).
+- T-M1-A3-07 Reconcile the universe bible with the creative director's structural guidance (D-023, DIRECTION.md); report structurally (assigned by the coordinator) (#31).
 - T-M1-A3-01 Spoiler-free direction pitch for the creative director (#5).
 - T-M1-A3-02 Universe bible v1 (#7).
 
@@ -92,13 +100,13 @@ Next, verify main-content boot with A6 after integration. No A2 implementation b
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                              | Status    |
-| ---------- | ----------------------------------------------------------------- | --------- |
-| T-M1-A4-04 | Shared material library v0 (#27)                                  | in review |
-| T-M1-A4-05 | Kit and material review scene (#39), awaiting A6 boot integration | in review |
-| T-M1-A4-06 | Asset credits and licence checks (#42)                            | in review |
-
-Review #27 before #39. Next verify `?lookdev` on the live site after integration and deployment.
+| ID         | Task                                                                                   | Status |
+| ---------- | -------------------------------------------------------------------------------------- | ------ |
+| T-M2-A4-01 | Arrival Basin terrain materials (slope and height blending) from the mood briefs (#36) | ready  |
+| T-M2-A4-02 | Water look with A1: surface and underwater palette                                     | ready  |
+| T-M2-A4-03 | Vegetation v0: a few placeholder plant forms, instanced, two LODs                      | ready  |
+| T-M2-A4-04 | Placeholder creature model for A5 wildlife behaviour                                   | ready  |
+| T-M2-A4-05 | Basin landmark kit v0, silhouette first                                                | ready  |
 
 **Requests:**
 
@@ -112,6 +120,9 @@ Review #27 before #39. Next verify `?lookdev` on the live site after integration
 
 **Done:**
 
+- T-M1-A4-04 Shared material library v0 (#27).
+- T-M1-A4-05 Kit and material review scene (#39).
+- T-M1-A4-06 Asset credits and licence checks (#42).
 - T-M1-A4-01 Art direction v1 (#6).
 - T-M1-A4-02 Reproducible asset pipeline and budget report (#11).
 - T-M1-A4-03 First modular kit, eight pieces with two LODs (#18).
@@ -120,11 +131,13 @@ Review #27 before #39. Next verify `?lookdev` on the live site after integration
 
 ## Lane A5: Gameplay architect
 
-| ID         | Task                                             | Status          |
-| ---------- | ------------------------------------------------ | --------------- |
-| T-M1-A5-05 | Player save section and stable record validation | in review (#26) |
-| T-M1-A5-04 | Hold to scan with mock observations              | in review (#32) |
-| T-M1-A5-06 | Swimming and diving in the proving grounds       | in review (#38) |
+| ID         | Task                                                                                                 | Status |
+| ---------- | ---------------------------------------------------------------------------------------------------- | ------ |
+| T-M2-A5-01 | Consume `debug:teleport-requested` after spawn through the relocation flow (#41)                     | ready  |
+| T-M2-A5-02 | Diving v1: depth and breath as environmental danger (D-019), surfacing, events for audio and visuals | ready  |
+| T-M2-A5-03 | Signal receiver v0: direction and strength towards mock sources                                      | ready  |
+| T-M2-A5-04 | Environmental mechanisms v0 that respond to the action for anyone (hard rule 8)                      | ready  |
+| T-M2-A5-05 | Wildlife behaviour v0: one harmless creature that wanders and reacts, placeholder model              | ready  |
 
 **Requests:**
 
@@ -145,6 +158,9 @@ Review #27 before #39. Next verify `?lookdev` on the live site after integration
 
 **Done:**
 
+- T-M1-A5-05 Player save section and stable record validation (#26).
+- T-M1-A5-04 Hold to scan with mock observations (#32).
+- T-M1-A5-06 Swimming and diving in the proving grounds (#38).
 - T-M1-A5-01 Keyboard and mouse input (#10).
 - T-M1-A5-02 First-person controller (#13) and crouch clearance (#22).
 - T-M1-A5-03 Interaction registry, focus ray and actions (#17).
@@ -153,12 +169,13 @@ Review #27 before #39. Next verify `?lookdev` on the live site after integration
 
 ## Lane A6: Experience and integration engineer
 
-| ID         | Task                                                                                                   | Status    |
-| ---------- | ------------------------------------------------------------------------------------------------------ | --------- |
-| T-M1-A6-06 | First-person range, physics, browser input, interaction, player save integration and reload test (#30) | in review |
-| T-M1-A6-07 | Copyable performance report with browser and GPU details (#34)                                         | in review |
-| T-M1-A6-03 | Web Audio v0 with gesture unlock, cue registry, spatial audio and ambience (#43)                       | in review |
-| T-M1-A6-04 | Journal with recorded discoveries by region and earned insights (#44)                                  | in review |
+| ID         | Task                                                                                                      | Status |
+| ---------- | --------------------------------------------------------------------------------------------------------- | ------ |
+| T-M2-A6-01 | Boot into the Arrival Basin with `createWorld` (#37) and the blockout (#48); keep the range; browser test | ready  |
+| T-M2-A6-02 | Register the scanner (#32) on the range target; remove the temporary `saveProvider` check                 | ready  |
+| T-M2-A6-03 | `?lookdev` switch from the tested patch in #39                                                            | ready  |
+| T-M2-A6-04 | Water audio from medium transitions (#38); captions for meaningful sounds                                 | ready  |
+| T-M2-A6-05 | One-page live-site play-test checklist for the creative director                                          | ready  |
 
 **Requests:**
 
@@ -175,6 +192,10 @@ Review #27 before #39. Next verify `?lookdev` on the live site after integration
 
 **Done:**
 
+- T-M1-A6-06 First-person range, physics, browser input, interaction, player save integration and reload test (#30).
+- T-M1-A6-07 Copyable performance report with browser and GPU details (#34).
+- T-M1-A6-03 Web Audio v0 with gesture unlock, cue registry, spatial audio and ambience (#43).
+- T-M1-A6-04 Journal with recorded discoveries by region and earned insights (#44).
 - T-M1-A6-02 Pause, settings, accessibility and rebinding (#21).
 - T-M1-A6-01 IndexedDB, autosave and file controls (#15).
 - T-M1-A6-05 CI and Azure verified on 9482188 (#15). Only deploy.yml deploys.

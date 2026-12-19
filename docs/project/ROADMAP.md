@@ -7,8 +7,8 @@ not when the calendar says so.
 | Milestone | Name                    | Indicative timing | Status                                |
 | --------- | ----------------------- | ----------------- | ------------------------------------- |
 | M0        | Project foundation      | Days 1–2          | **Complete** (repository initialised) |
-| M1        | Technical foundations   | Weeks 1–2         | **Current**                           |
-| M2        | Core exploration        | Weeks 2–4         | Planned                               |
+| M1        | Technical foundations   | Weeks 1–2         | **Complete** (D-024)                  |
+| M2        | Core exploration        | Weeks 2–4         | **Current**                           |
 | M3        | First mystery chain     | Weeks 3–5         | Planned                               |
 | M4        | Vertical slice          | Weeks 5–8         | Planned                               |
 | M5        | World expansion         | Weeks 9–16        | Planned                               |
@@ -30,7 +30,7 @@ Delivered: contracts for every service and event, a running build with stubs for
 content schemas with a mystery-graph validator, boundary/ownership/asset/size checks, CI and
 deploy workflows, all project documents and six role briefs with session prompts.
 
-## M1: Technical foundations (current)
+## M1: Technical foundations (complete)
 
 | Agent | Goal                                                                                                                                                                    |
 | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -44,7 +44,22 @@ deploy workflows, all project documents and six role briefs with session prompts
 **Acceptance:** a player can walk around a test world, interact with objects and save their
 position, without significant performance problems.
 
-## M2: Core exploration
+**Met on 2026-12-19 (D-024).** `main` boots into a first-person test range on Rapier physics; the
+browser test walks to a solid, focuses it, interacts and restores the position and record after a
+reload. All 39 M1 tasks are merged. Software-rendered measurements stay inside the CPU, draw-call,
+triangle and download budgets; the real-GPU check on D-018 hardware comes from the creative
+director's report on the live site.
+
+## M2: Core exploration (current)
+
+| Agent | Goal                                                                                                                   |
+| ----- | ---------------------------------------------------------------------------------------------------------------------- |
+| A1    | Shared asset-loading contract (proposal), water surface and underwater rendering, weather hooks, basin perf runs       |
+| A2    | Authored basin water, first real Arrival Basin terrain from the briefs, region bounds, world editor v1 markers         |
+| A3    | Discovery placement brief, first creature content, first chain JSON drafts for the basin, mystery editor v0            |
+| A4    | Basin terrain materials, water look, vegetation v0, placeholder creature model, basin landmark kit v0                  |
+| A5    | Debug teleport, diving v1 (depth and breath as danger), signal receiver v0, environmental mechanisms, wildlife v0      |
+| A6    | Boot into the basin, scanner wiring, `?lookdev`, water audio and captions, the creative director's play-test checklist |
 
 Exploration tools, environmental interactions, swimming and diving (pressure, light, sound),
 scanner and signal receiver, basic alien wildlife, initial atmospheric effects (weather, water,

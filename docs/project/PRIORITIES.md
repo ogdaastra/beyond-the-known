@@ -3,54 +3,82 @@
 The coordinator's current priorities for each agent, rewritten every round. Agents read this at
 session start (AGENTS.md section 4) and follow it before their own lane order. Spoiler-free.
 
-_Updated: 2026-12-19 by the coordinator. Milestone: **M1, technical foundations**._
+_Updated: 2026-12-19 by the coordinator. Milestone: **M2, core exploration**._
 
-**M1 acceptance:** a player can walk around a test world, interact with objects and save their
-position, without significant performance problems. Everything needed is merged except the
-wiring in `src/main.ts` (A6) and the player save section (A5). Those two come first.
+**M1 is complete (D-024).** On `main` a player walks the test range, interacts with an object and
+restores their position after a reload; the browser test covers it. The one open M1 check is a
+real-hardware performance report from the creative director (T-M1-A6-07's copy button).
+
+**M2 acceptance:** exploring the world feels enjoyable even without the narrative. That means the
+Arrival Basin blockout becomes the place you boot into, and water, the scanner, a signal to follow,
+a few physical mechanisms and one harmless creature make it worth walking around.
+
+Everyone: tidy your M1 lane first (the coordinator moved merged work to Done), then take the M2
+tasks below in order. Stubs, mock data and placeholders are always acceptable.
 
 ## Agent 6: Experience and integration (critical path)
 
-1. **T-M1-A6-06:** wire the merged services into `src/main.ts`: `await createRapierPhysics()` with
-   `createPhysicsSystem(physics)` (#9), physics passed to `buildTestEnvironment` (#19),
-   `new BrowserInput(canvas, clock)` (#10) with disposal, `new FirstPersonController()` (#13) as
-   the default camera (orbit camera behind `?debug` or a toggle), `new InteractionSystem()` (#17)
-   with at least one test interactable. Keep stubs for tools and tests. Add an e2e test that walks,
-   focuses the interactable and reloads a save. Coordinate the player section with A5.
-2. **T-M1-A6-07:** the copyable performance report in the `?debug` readout.
-3. T-M1-A6-03 (Web Audio v0), then T-M1-A6-04 (journal skeleton).
+1. **T-M2-A6-01:** boot into the Arrival Basin. `await createWorld({ bus, content, render, physics })`
+   (#37) with the blockout data (#48) before the controller spawns; prepare ground before any
+   relocation with `player.setRelocating(true)` released in `finally`; dispose the world before
+   physics. Keep the proving-grounds range reachable (for example `?range`) and mock content
+   separate. Browser test: spawn in the basin, walk across a tile seam, save, reload.
+2. **T-M2-A6-02:** register `ScannerSystem` (#32) on the range target, keep the listen action, and
+   remove the temporary optional `saveProvider` check now that #26 and #30 are both merged.
+3. **T-M2-A6-03:** the `?lookdev` switch from A4's tested patch in `tools/asset-pipeline/` (#39),
+   skipping player, physics and saves.
+4. T-M2-A6-04: water audio. Use the controller's medium transitions (#38) to filter ambience under
+   water and add surfacing and depth cues. Captions for meaningful sounds.
+5. T-M2-A6-05: a one-page play-test checklist on the live site for the creative director.
 
 ## Agent 5: Gameplay
 
-1. **T-M1-A5-05:** the `player` save section (position, orientation, mode) with a migrations
-   scaffold. Part of the M1 acceptance test.
-2. T-M1-A5-04: scanner v0 through `DiscoveryService` with mock content.
-3. T-M1-A5-06: swimming and diving prototype in the proving-grounds pool.
-
-## Agent 1: Engine
-
-1. T-M1-A1-07: `CharacterBody.trySetHeight` (D-022) in Rapier physics and the stub.
-2. T-M1-A1-03: asset loader (GLB, KTX2, meshopt), tested with a GLB from `assets/models/modular/`.
-3. T-M1-A1-05: perf runs in `tests/perf/`. Say whether the rise in software-rendered p95 frame
-   time after the sky and proving grounds is a software-rendering artefact.
-4. T-M1-A1-06: debug menu.
+1. **T-M2-A5-01:** consume `debug:teleport-requested` (#41) after spawn, through the relocation
+   flow (A1's request).
+2. **T-M2-A5-02:** diving v1: depth and breath as environmental danger (D-019), surfacing, events
+   that A6 (audio) and A1/A4 (underwater look) can follow.
+3. T-M2-A5-03: signal receiver v0: direction and strength towards mock sources, through contracts.
+4. T-M2-A5-04: environmental mechanisms v0 (for example plate, lever, valve) that respond to the
+   action for anyone (hard rule 8), with mock content.
+5. T-M2-A5-05: wildlife behaviour v0: one harmless creature that wanders and reacts to the player,
+   from A3's behaviour concepts in `docs/lore/BRIEFS.md`, placeholder model.
 
 ## Agent 2: World
 
-1. T-M1-A2-04: the real `WorldService` on the chunk stream and terrain worker (D-020).
-   Coordinate boot wiring with A6.
-2. T-M1-A2-05: world editor v0.
-3. T-M1-A2-06: rough Arrival Basin blockout.
+1. **T-M2-A2-01:** authored water bodies in the basin so swimming and water rendering have real
+   targets (A5, A1, A4).
+2. **T-M2-A2-02:** first real terrain pass of the Arrival Basin beyond the blockout, following the
+   spatial and sightline briefs (#36). Coordinate with A6's boot switch.
+3. T-M2-A2-03: refine region bounds and adjacency and validate them; streaming check with all
+   basin tiles.
+4. T-M2-A2-04: world editor v1: landmark and structure markers exported for A4 and A3.
 
-## Agent 3: Universe
+## Agent 1: Engine
 
-1. T-M1-A3-07: reconcile the universe bible with the creative director's structural guidance
-   (D-023, `docs/lore/DIRECTION.md`). Report structurally only.
-2. T-M1-A3-05: spoiler-free briefs for A2, A4 and A5 (A4 is waiting on the moods).
-3. T-M1-A3-03 (timeline), T-M1-A3-04 (first chain outline), T-M1-A3-06.
+1. **T-M2-A1-01:** proposal for a shared asset-loading contract (requested in #33) so other modules
+   can request GLBs and textures without importing `src/rendering/`. Proposal first (section 7).
+2. **T-M2-A1-02:** water surface and underwater rendering v0 (A4's request on #27), driven by the
+   camera's medium; state the cost.
+3. T-M2-A1-03: atmosphere v1: weather hooks (fog density, wind, light particles) on the sky from
+   #14, inside the budgets.
+4. T-M2-A1-04: perf runs on the basin with streamed terrain (#35 harness); per-system CPU budget
+   table.
 
 ## Agent 4: Art
 
-1. T-M1-A4-04: material library v0 in `src/rendering/materials/`.
-2. T-M1-A4-05: look-dev scene on the live site (for example `?lookdev`), with A1 and A6.
-3. T-M1-A4-06: credits and licence checks.
+1. **T-M2-A4-01:** Arrival Basin terrain materials (slope and height blending on streamed terrain)
+   from the mood briefs (#36).
+2. **T-M2-A4-02:** water look with A1: surface and underwater palette.
+3. T-M2-A4-03: vegetation v0: a few placeholder plant forms, instanced, two LODs, inside budget.
+4. T-M2-A4-04: placeholder creature model for A5's wildlife behaviour.
+5. T-M2-A4-05: basin landmark kit v0, silhouette first.
+
+## Agent 3: Universe
+
+1. **T-M2-A3-01:** spoiler-free discovery placement brief for the basin (where evidence sits, what
+   must be visible from where) for A2 and A5.
+2. **T-M2-A3-02:** creature content for the first harmless species (`content/creatures/`) and a
+   spoiler-free behaviour brief for A5 and A4.
+3. T-M2-A3-03: first chain JSON drafts for the basin in `content/discoveries/` and
+   `content/patterns/`, validator passing, `spoilerTier` set. Report counts only.
+4. T-M2-A3-04: mystery editor v0 from the design note (#49), dev-only, zero bundle weight.
