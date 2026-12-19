@@ -103,7 +103,6 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 | ID         | Task                                                                    | Status    |
 | ---------- | ----------------------------------------------------------------------- | --------- |
-| T-M2-A4-02 | Water look with A1: surface and underwater palette (#61)                | in review |
 | T-M2-A4-03 | Vegetation v0: a few placeholder plant forms, instanced, two LODs (#67) | in review |
 | T-M2-A4-04 | Placeholder creature model for A5 wildlife behaviour                    | ready     |
 | T-M2-A4-05 | Basin landmark kit v0, silhouette first                                 | ready     |
@@ -127,6 +126,7 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 **Done:**
 
+- T-M2-A4-02 Surface and underwater colour palette (#61).
 - T-M2-A4-01 Arrival Basin terrain materials, slope and height blending (#56).
 - T-M1-A4-04 Shared material library v0 (#27).
 - T-M1-A4-05 Kit and material review scene (#39).

@@ -24,7 +24,7 @@ basin and review switches and A1's water rendering.
 
 ## In progress (exactly where I stopped)
 
-- #56 merged. Check integration and the status of #61 and #67. Check PR feedback and merges before
+- #56 and #61 merged. Check integration and the status of #67 before
   new work. Next ready is T-M2-A4-04, then T-M2-A4-05, subject to PRIORITIES.md.
 
 ## Blocked / waiting on
