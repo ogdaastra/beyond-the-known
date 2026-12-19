@@ -109,7 +109,9 @@ it('rejects invalid discovery and insight IDs before replacing any records', () 
     },
   ]) {
     expect(() => provider.parse(invalid)).toThrow();
-    expect(() => provider.restore(invalid)).toThrow();
+    expect(() => {
+      provider.restore(invalid);
+    }).toThrow();
     expect(provider.capture()).toEqual(saved);
   }
 });

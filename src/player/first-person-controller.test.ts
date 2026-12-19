@@ -273,7 +273,9 @@ it('drops jump velocity and buffered taps on load and guards inactive providers'
   expect(feet).toEqual(spawn.position);
   controller.dispose();
   expect(() => provider.capture()).toThrow(/not active/);
-  expect(() => provider.restore(spawn)).toThrow(/not active/);
+  expect(() => {
+    provider.restore(spawn);
+  }).toThrow(/not active/);
 });
 
 it('rejects invalid poses and unloaded terrain before touching the character', () => {
@@ -289,8 +291,12 @@ it('rejects invalid poses and unloaded terrain before touching the character', (
     { mode: 'crouching' },
   ])
     expect(() => provider.parse({ ...spawn, ...patch })).toThrow();
-  expect(() => provider.restore({ ...spawn, pitch: Infinity })).toThrow();
+  expect(() => {
+    provider.restore({ ...spawn, pitch: Infinity });
+  }).toThrow();
   heightAt.mockReturnValue(null);
-  expect(() => provider.restore(spawn)).toThrow(/not loaded/);
+  expect(() => {
+    provider.restore(spawn);
+  }).toThrow(/not loaded/);
   expect(body.teleport).not.toHaveBeenCalled();
 });

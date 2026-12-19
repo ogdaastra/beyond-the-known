@@ -187,7 +187,9 @@ export class FirstPersonController implements GameSystem {
           crouched: this.crouch,
         };
       },
-      restore: (data) => this.restore(playerSaveV1.parse(data)),
+      restore: (data) => {
+        this.restore(playerSaveV1.parse(data));
+      },
     };
   }
 
