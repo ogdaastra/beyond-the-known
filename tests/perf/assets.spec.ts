@@ -36,7 +36,7 @@ test('keeps decoder requests out of boot and shares real production decodes', as
     t.release();
     const shared = a.asset.scene === b.asset.scene && t.asset === u.asset;
     const mesh = Boolean(b.asset.scene.getObjectByName('doorway-lod0'));
-    const size = u.asset.mipmaps?.[0]?.width;
+    const size = u.asset.mipmaps[0]?.width;
     b.release();
     u.release();
     return { shared, mesh, size };
