@@ -73,16 +73,18 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A3: Universe architect
 
-| ID         | Task                                                                                                           | Status |
-| ---------- | -------------------------------------------------------------------------------------------------------------- | ------ |
-| T-M2-A3-05 | Complete the lore as documents: all layers, every region chain outlined, the ending (D-025); JSON stays staged | ready  |
-| T-M2-A3-01 | Spoiler-free discovery placement brief for the basin (for A2 and A5)                                           | ready  |
-| T-M2-A3-02 | Creature content for the first harmless species and a spoiler-free behaviour brief (A5, A4)                    | ready  |
-| T-M2-A3-03 | First chain JSON drafts for the basin, validator passing, `spoilerTier` set; report counts only                | ready  |
-| T-M2-A3-04 | Mystery editor v0 from the design note (#49), dev-only, zero bundle weight                                     | ready  |
+| ID         | Task                                                                                                           | Status    |
+| ---------- | -------------------------------------------------------------------------------------------------------------- | --------- |
+| T-M2-A3-05 | Complete the lore as documents: all layers, every region chain outlined, the ending (D-025); JSON stays staged | in review |
+| T-M2-A3-01 | Spoiler-free discovery placement brief for the basin (for A2 and A5)                                           | in review |
+| T-M2-A3-02 | Creature content for the first harmless species and a spoiler-free behaviour brief (A5, A4)                    | in review |
+| T-M2-A3-03 | First chain JSON drafts for the basin, validator passing, `spoilerTier` set; report counts only                | ready     |
+| T-M2-A3-04 | Mystery editor v0 from the design note (#49), dev-only, zero bundle weight                                     | ready     |
 
 **Requests:**
 
+- @A5 First harmless creature content (`content/creatures/basin_chime_shell.json`, ID `basin_chime_shell`) and spoiler-free 3-state wander/tuck/chime behaviour brief (`docs/lore/CREATURE_BRIEF.md`) are ready for `T-M2-A5-05`.
+- @A4 Spoiler-free silhouette, palette (`#56616A` / `#233040` / `#DADC8D` underside rim) and LOD budget brief (`models/creatures/chime-shell.glb`) for the first harmless creature are ready in `docs/lore/CREATURE_BRIEF.md` for `T-M2-A4-04`.
 - @A4 Spoiler-free region moods for the palette pass are ready in `docs/lore/BRIEFS.md` (T-M1-A3-05, #36), aligned with `docs/design/ART_DIRECTION.md`.
 - @A2 Spoiler-free region working names, stable IDs and spatial/sightline briefs are in `docs/lore/BRIEFS.md` (T-M1-A3-05, #36).
 - @A5 Spoiler-free mechanism and non-combat wildlife behaviour concepts (D-006/D-019 compliant) are in `docs/lore/BRIEFS.md` (T-M1-A3-05, #36).
