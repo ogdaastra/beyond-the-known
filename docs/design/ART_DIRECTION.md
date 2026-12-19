@@ -70,6 +70,36 @@ fixed across LODs. Give A2 separate, simple collision dimensions. Do not mirror 
   Use broad vertex tints and one shared surface for blockouts. Remove small seams before
   silhouette cuts at distance. Check every piece in flat light.
 
+### Submerged architecture blockout
+
+The first silhouette test is a gap. From below, leave a single clear wedge of bright
+water between two offset stone ribs. From above, let a broken landing cast a broad
+shadow across the next bay. Use the same stone cuts as the shore kit, but move the
+weight above eye level. A diver should be able to tell up from down in a still frame
+with colour disabled.
+
+Use the following fabrication dimensions in metres. X spans the bay, Y is height
+above its floor and the long axis follows −Z. Origins sit on the floor plane, even
+for suspended pieces. The centreline is X = 0.
+
+| Study        | Width × height × depth | Placement and clearance                                                                                        |
+| ------------ | ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Rib pair     | 8 × 8 × 1              | Feet at X = ±3.5. Keep X = −2 to +2 empty up to Y = 5. Leave a 1 m slot at the crown.                          |
+| Half landing | 4 × 0.5 × 4            | Top at Y = 0.5. Snap side edges to adjacent decks. Chamfer only the underside at joins.                        |
+| Return       | 4 × 4 × 1              | Seat against an outer rib face. End the short arm 1 m below its high corner. Keep it outside the swim opening. |
+
+Start with a pair, then an empty 4 m bay, then a second pair rotated 180° about Y.
+Offset the landing to one side of the route. Leave the other side open to depth.
+Use plain side boxes and a lintel above Y = 5 as collision references for A2.
+Keep both levels of detail outside the clear volume. Clip trim to its host.
+
+Test the group at 2, 12 and 35 m along the viewing ray using the water study below.
+At 2 m check the feet and joins. At 12 m the central gap must survive a 160 px
+greyscale reduction with shadows off. At 35 m lose the joints before losing the
+opening. If the opening closes, widen the cut before raising contrast. Keep the
+regional accent out of this test. Target one vertex-colour batch per repeated piece
+and detail level, with no lights or textures added for readability.
+
 ## Living forms
 
 Ground growth has three flexible vanes rising from a common low cup. Cluster in sheltered
