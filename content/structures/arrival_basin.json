@@ -1,0 +1,47 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "struct_basin_split_arches",
+    "name": "Split-Blade Stone Piers",
+    "region": "arrival_basin",
+    "position": [8, 6, 48],
+    "discoveries": ["basin_split_blade_arches"],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_basin_dry_channels",
+    "name": "Dry Stepped Channels",
+    "region": "arrival_basin",
+    "position": [-8, 3.13, 28],
+    "discoveries": ["basin_dry_channels"],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_basin_aperture",
+    "name": "Coastal Conduit Aperture",
+    "region": "arrival_basin",
+    "position": [-26, 1.13, -56],
+    "discoveries": ["basin_sealed_aperture", "basin_coastal_glyphs", "basin_uncorroded_alloy"],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_basin_sunken_rib_arch",
+    "name": "Submerged Stone Rib Arch",
+    "region": "arrival_basin",
+    "position": [-46, -10, -14],
+    "discoveries": ["basin_sunken_rib_arch", "basin_submerged_vent_flute"],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_basin_seabed_resonator",
+    "name": "Deep Seabed Alloy Dish",
+    "region": "arrival_basin",
+    "position": [-68, -20, -44],
+    "discoveries": ["basin_seabed_resonator"],
+    "spoilerTier": 1
+  }
+]

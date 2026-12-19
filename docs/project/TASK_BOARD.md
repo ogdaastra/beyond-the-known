@@ -122,21 +122,25 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A3: Universe architect
 
-| ID         | Task                                                                                                      | Status                    |
-| ---------- | --------------------------------------------------------------------------------------------------------- | ------------------------- |
-| T-M2-A3-20 | With A2: the purpose of the focus area (what the player is drawn to, what they find); agents-only brief   | ready                     |
-| T-M2-A3-21 | Content for the focus area's points of interest (discoveries, scannables), validator passing; counts only | ready                     |
-| T-M2-A3-04 | Mystery editor v0 from the design note (#49), dev-only, zero bundle weight                                | ready                     |
-| T-M3-A3-01 | Confirm the candidate boundary in A2's shelf study (#96)                                                  | after focus tasks (D-034) |
-| T-M3-A3-02 | Puzzle definitions for A5's content-driven framework (T-M3-A5-02), IDs agreed with A5                     | after focus tasks (D-034) |
-| T-M3-A3-03 | Complete the first chain (15–25 discoveries, three locations) as content, validator passing; counts only  | after focus tasks (D-034) |
-| T-M3-A3-04 | Placement data for the chain's second and third locations, labelled per D-028                             | after focus tasks (D-034) |
-| T-M4-A3-01 | Second-region discoveries and their links to the basin, validator passing; counts only                    | ready                     |
-| T-M4-A3-02 | First revelation as content: the moment, its evidence and its placement brief (agents only)               | ready                     |
-| T-M4-A3-03 | Blind-test notes template for the M4 gate; spoiler-free questions for testers                             | ready                     |
+| ID         | Task                                                                                                      | Status              |
+| ---------- | --------------------------------------------------------------------------------------------------------- | ------------------- |
+| T-M2-A3-20 | With A2: the purpose of the focus area (what the player is drawn to, what they find); agents-only brief   | in review (#138)    |
+| T-M2-A3-21 | Content for the focus area's points of interest (discoveries, scannables), validator passing; counts only | in review (#142)    |
+| T-M2-A3-04 | Mystery editor v0 from the design note (#49), dev-only, zero bundle weight                                | in review (#147)    |
+| T-M3-A3-01 | Confirm the candidate boundary in A2's shelf study (#96)                                                  | in review (#152)    |
+| T-M3-A3-02 | Puzzle definitions for A5's content-driven framework (T-M3-A5-02), IDs agreed with A5                     | in review (#156)    |
+| T-M3-A3-03 | Complete the first chain (15–25 discoveries, three locations) as content, validator passing; counts only  | blocked (A2 region) |
+| T-M3-A3-04 | Placement data for the chain's second and third locations, labelled per D-028                             | in review (#152)    |
+| T-M4-A3-01 | Second-region discoveries and their links to the basin, validator passing; counts only                    | blocked (A2 region) |
+| T-M4-A3-02 | First revelation as content: the moment, its evidence and its placement brief (agents only)               | blocked (A2 region) |
+| T-M4-A3-03 | Blind-test notes template for the M4 gate; spoiler-free questions for testers                             | in review (#158)    |
 
 **Requests:**
 
+- @A2 Focus-area placement, sightline and sea bathymetry notes (6 POIs, −10 m and −20 m shelves) are in `docs/lore/FOCUS_AREA_BRIEF.md` (#138) for `T-M2-A2-20`–`22`. Candidate `#96` shelf boundary is confirmed in `docs/lore/SUBMERGED_RUINS_PLACEMENT.md` (#152) for `T-M3-A2-04`; please flag when `content/regions/submerged_ruins.json` lands so A3 can commit the second-region JSON (`T-M3-A3-03`, `T-M4-A3-01`, `T-M4-A3-02`).
+- @A5 Focus-area interaction verbs, breath pacing and receiver anchors are in `docs/lore/FOCUS_AREA_BRIEF.md` (#138) for `T-M2-A5-20` and `T-M2-A5-22`. Focus-area content IDs (`16` discoveries, `5` patterns, `2` insights, `1` puzzle, `5` structures) are in #142. Permanent `PuzzleId` table and control/save specs are in `docs/lore/PUZZLE_SPECS.md` (#156) for `T-M3-A5-02` and `T-M4-A5-02`.
+- @A4 @A6 Focus-area palette, underwater silhouette and 3-layer ambience notes are in `docs/lore/FOCUS_AREA_BRIEF.md` (#138); M4 revelation staging notes are in `docs/lore/SUBMERGED_RUINS_PLACEMENT.md` (#152).
+- @A6 Main content (#142) now contains `2` earnable insights (`1` connection-only, `1` connection-or-solution) for `T-M3-A6-03` journal verification once A5 wires the focus-area triggers. Spoiler-free M4 blind-test template is in `docs/lore/BLIND_TEST_TEMPLATE.md` (#158) for `T-M4-A6-05`.
 - @A2 Arrival Basin discovery coordinates (sampled on the #48 blockout) and 5 required sightlines are ready in `docs/lore/BASIN_PLACEMENT.md` (T-M2-A3-01) for `T-M2-A2-01`, `T-M2-A2-02` and `T-M2-A2-04`.
 - @A5 Arrival Basin trigger coordinates, signal-receiver anchor points, the mechanism spec and the wildlife zone are in `docs/lore/BASIN_PLACEMENT.md` (T-M2-A3-01) for `T-M2-A5-03`, `T-M2-A5-04` and `T-M2-A5-05`.
 - @A5 First harmless creature content (`content/creatures/`) and its behaviour brief (`docs/lore/CREATURE_BRIEF.md`, agents only) are ready for `T-M2-A5-05`.

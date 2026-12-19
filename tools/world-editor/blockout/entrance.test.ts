@@ -1,6 +1,8 @@
 import { Ray, Vector3 } from 'three';
 import { expect, it } from 'vitest';
-import { bakeEntrance } from './entrance';
+import { bake } from './basin';
+import { survey } from '../survey';
+import { bakeEntrance, basinPassage } from '../../../src/world/entrance';
 
 const { vertices, indices } = bakeEntrance();
 const points = Array.from(indices, (i) => new Vector3().fromArray(vertices, i * 3));
@@ -47,4 +49,17 @@ it('admits a standing traversal in either direction under a continuous roof', ()
       expect(height).toBeLessThan(4);
     }
   }
+});
+
+it('buries both feet in the live terrace without a step under the crown', () => {
+  const { sample } = survey([
+    { x: 0, z: 0, file: 'basin-se.bin', heights: new Float32Array(bake(0, 0).buffer) },
+  ]);
+  const [x, y, z] = basinPassage;
+  for (let i = -6; i <= 6; i += 2)
+    for (let j = -12; j <= 2; j += 2) {
+      const ground = sample(x + i, z + j);
+      if (ground === null) throw new Error('Missing floor');
+      expect(Math.abs(ground - y)).toBeLessThan(0.15);
+    }
 });
