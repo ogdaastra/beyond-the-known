@@ -9,13 +9,10 @@ to the game. Append `&debug` to `?lookdev` for the existing readout.
 
 ## Integration for A6
 
-Lazy-import `./rendering/materials/lookdev` from the composition root only when
-`params.has('lookdev')`. Register `createLookDev(canvas, uiRoot)` in place of
-gameplay, the test environment, orbit camera and save/menu controls. Keep the
-renderer, HUD and boot status. The system loads the kit in `init`, responds to
-input without an update loop and releases controls and GPU resources in `dispose`.
-The test harness patch in `tools/asset-pipeline/lookdev.patch` demonstrates the
-wiring against e532520. Adapt it if player wiring has changed.
+The production switch in the composition root registers the review instead of
+gameplay. The study uses D-026 when the renderer supplies `assets`. It clones each
+placement, shares immutable geometry, and releases all successful leases on disposal
+or partial failure. A failed lease never retries through the fallback reader.
 
 ## Review scope
 
@@ -25,7 +22,7 @@ decoder until A1's loader is available. The far silhouettes use instanced LOD 1.
 The still water study uses baked vertex tints and a pale horizon. The four swatches
 isolate the actual tint stops. No live reflections, animation or refraction.
 
-Once wired, run `npm run build` then `node --import tsx tools/asset-pipeline/review.ts`
+Run `npm run build` then `node --import tsx tools/asset-pipeline/review.ts`
 with Playwright Chromium available. This checks that ordinary boot requests no kit
 files, exercises both framings and the LOD control, verifies Exit and records 2×
 screenshots in the ignored `.previews/` directory.
