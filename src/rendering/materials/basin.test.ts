@@ -1,4 +1,5 @@
 import {
+  Texture,
   type Object3D,
   BufferAttribute,
   BufferGeometry,
@@ -90,4 +91,22 @@ it('prepares the shared surface before add, forwards quality and leaves release 
   view.remove(next);
   expect(scene.children).toHaveLength(0);
   expect(released).not.toHaveBeenCalled();
+});
+
+it('keeps ground texture coordinates continuous across tile boundaries after decode', () => {
+  const view = createBasinTerrainView({
+    quality: QUALITY_PRESETS.low,
+    add: vi.fn(),
+    remove: vi.fn(),
+  });
+  const material = new MeshLambertMaterial();
+  const a = new Mesh(tile([1], [1]), material);
+  const b = new Mesh(tile([1], [1]), material);
+  a.geometry.translate(128, 0, 0);
+  b.position.x = 128;
+  view.add(a);
+  material.map = new Texture();
+  view.add(b);
+  expect(a.geometry.getAttribute('uv').array).toEqual(b.geometry.getAttribute('uv').array);
+  expect(b.geometry.hasAttribute('color')).toBe(true);
 });

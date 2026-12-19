@@ -28,6 +28,9 @@ import type { Weather } from './weather';
 
 const LAYER_INDEX: Readonly<Record<RenderLayer, number>> = { world: 0, effects: 1, debug: 2 };
 const MAX_PIXEL_RATIO = 2;
+// D-018 specifies 1080p at the preset's resolution scale. Constrain area
+// before applying that scale so wide windows keep their full aspect ratio.
+const LOW_DISPLAY_PIXELS = 1920 * 1080;
 
 export interface ThreeRenderService extends RenderService {
   readonly renderer: WebGLRenderer;
@@ -63,7 +66,7 @@ export function createThreeRenderService(
 
   const resources = createRenderAssets(renderer);
   const atmosphere = createAtmosphere(scene);
-  const water = createWater(scene, atmosphere.horizon);
+  const water = createWater(scene, atmosphere);
   let unsubscribeMedium: (() => void) | undefined;
   let bus: EventBus | undefined;
   let lastDpr = 0;
@@ -95,11 +98,11 @@ export function createThreeRenderService(
     const width = canvas.clientWidth || window.innerWidth;
     const height = canvas.clientHeight || window.innerHeight;
     lastDpr = window.devicePixelRatio || 1;
-    renderer.setDrawingBufferSize(
-      width,
-      height,
-      Math.min(lastDpr, MAX_PIXEL_RATIO) * quality.resolutionScale,
-    );
+    let ratio = Math.min(lastDpr, MAX_PIXEL_RATIO);
+    if (quality.preset === 'low') {
+      ratio = Math.min(ratio, Math.sqrt(LOW_DISPLAY_PIXELS / Math.max(1, width * height)));
+    }
+    renderer.setDrawingBufferSize(width, height, ratio * quality.resolutionScale);
     renderer.shadowMap.enabled = quality.shadowDistance > 0;
     water.setQuality(quality.preset);
     atmosphere.setQuality(quality.preset);
@@ -139,6 +142,7 @@ export function createThreeRenderService(
     },
     setWeather(weather) {
       atmosphere.setWeather(weather);
+      water.setReducedMotion(weather.reducedMotion ?? false);
     },
     advanceWeather(dt) {
       // D-029 reports in metre bands. Ease between them without polling the world.
@@ -147,6 +151,7 @@ export function createThreeRenderService(
         applyImmersion(Math.abs(delta) < 0.0001 ? target : target - delta * Math.exp(-8 * dt));
       }
       atmosphere.advance(dt);
+      water.advance(dt);
     },
     renderer,
     scene,
@@ -158,7 +163,7 @@ export function createThreeRenderService(
       const index = LAYER_INDEX[layer];
       object.traverse((child) => {
         child.layers.set(index);
-        applyHeightFog(child);
+        applyHeightFog(child, water.light);
       });
       scene.add(object);
     },

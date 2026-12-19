@@ -1,7 +1,7 @@
 # Region survey
 
 The basin covers all four tile interiors with half-open X and Z intervals
-[−128, 128) and Y in [−16, 96). This leaves room for the swim bed, the
+[−128, 128) and Y in [−40, 96). This leaves room for the swim bed, the
 highest crest, and headroom. No other region is live yet, so its adjacency
 list is empty. Add both directions when a neighbouring volume and a route
 are authored. Mere contact need not imply a traversable route.

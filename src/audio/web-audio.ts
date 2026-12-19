@@ -1,3 +1,4 @@
+import { Coast, type CoastTracks } from './coast';
 import { Vector3 } from 'three';
 import {
   SYSTEM_ORDER,
@@ -142,6 +143,7 @@ export class WebAudio implements AudioService, GameSystem {
   private master?: GainNode;
   private ambience?: GainNode;
   private filter?: BiquadFilterNode;
+  private coast: Coast | undefined;
   private current: AudioHandle | null = null;
   private underwater = false;
   private deep = false;
@@ -159,7 +161,10 @@ export class WebAudio implements AudioService, GameSystem {
   private readonly forward: [number, number, number] = [0, 0, -1];
   private spatial = 0;
 
-  constructor(private readonly captionsEnabled: () => boolean = () => true) {}
+  constructor(
+    private readonly captionsEnabled: () => boolean = () => true,
+    private readonly tracks?: CoastTracks,
+  ) {}
 
   get unlocked(): boolean {
     return this.context?.state === 'running' && !this.events.signal.aborted;
@@ -235,12 +240,12 @@ export class WebAudio implements AudioService, GameSystem {
     const wet = medium === 'water';
     if (this.underwater === wet) return;
     this.underwater = wet;
+    this.sampleIn = 0;
     if (this.context)
       this.filter?.frequency.setTargetAtTime(wet ? 180 : 20000, this.context.currentTime, 0.045);
     if (wet) {
       this.startCurrent();
       this.play(audioCueId('water_entry'));
-      this.sampleIn = 0.25;
       this.checkDepth(depth);
     } else {
       this.deep = false;
@@ -268,9 +273,15 @@ export class WebAudio implements AudioService, GameSystem {
   setAmbience(cue: AudioCueId | null): void {
     if (cue && !cues.has(cue)) return;
     if (cue === this.desired && this.bed) return;
+    this.coast?.stop();
+    this.coast = undefined;
     this.desired = cue;
     this.bed?.stop(0.3);
     this.bed = cue ? this.start(cue, { loop: true }, this.ambience) : null;
+    if (this.bed && cue === 'basin_air' && this.tracks && this.context && this.ambience) {
+      this.coast = new Coast(this.context, this.ambience, this.tracks);
+      this.sampleIn = 0;
+    }
   }
 
   play(cue: AudioCueId, options: PlayOptions = {}): AudioHandle | null {
@@ -354,13 +365,20 @@ export class WebAudio implements AudioService, GameSystem {
   }
 
   update(dt = 0): void {
-    // The controller emits crossings only. Sample camera depth at 4 Hz while submerged.
-    if (this.underwater && this.services && this.camera && !this.services.clock.paused) {
+    // The controller emits crossings only. Share a 4 Hz sample with the coastal mix.
+    if (
+      (this.underwater || this.coast) &&
+      this.services &&
+      this.camera &&
+      !this.services.clock.paused
+    ) {
       this.sampleIn -= dt;
       if (this.sampleIn <= 0) {
         this.sampleIn = 0.25;
         this.camera.position.toArray(this.position);
-        this.checkDepth(this.services.world.sampleWater(this.position).depth);
+        const depth = this.underwater ? this.services.world.sampleWater(this.position).depth : 0;
+        if (this.underwater) this.checkDepth(depth);
+        this.coast?.sample(this.services.world, this.position, depth);
       }
     }
     if (!this.spatial || !this.camera) return;
@@ -372,6 +390,8 @@ export class WebAudio implements AudioService, GameSystem {
   dispose(): void {
     if (this.events.signal.aborted) return;
     this.events.abort();
+    this.coast?.stop();
+    this.coast = undefined;
     for (const off of this.subscriptions) off();
     for (const voice of this.voices) voice.stop();
     this.voices.clear();
