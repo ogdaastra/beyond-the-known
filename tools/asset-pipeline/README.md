@@ -1,3 +1,70 @@
-# tools/asset-pipeline
+# Modular asset pipeline
 
-Not started (Agent 4, T-M1-A4-02).
+From the repository root, run `npm ci`, then use Node 22.12+ with the locked tsx loader.
+Mesh compression uses meshoptimizer 1.1.1 from the existing lock. No browser or Blender
+installation is needed for these generated shapes.
+
+```sh
+node --import tsx tools/asset-pipeline/pipeline.ts
+node --import tsx tools/asset-pipeline/pipeline.ts /tmp/shapes.json
+npm run validate:assets
+```
+
+With no inputs the command reports the current assets total. With inputs it checks all
+outputs together before replacing matching paths. It prints bounds, triangles, decoded
+vertex bytes, compressed file bytes and draw count per model. Limits are 5,000 triangles
+per piece, 8 MiB per file and 150 MiB for the tree, including unchanged files.
+
+## Model recipe
+
+Save this example as /tmp/shapes.json. Each array entry becomes a separate GLB in
+`assets/models/modular/`. Generate a separate entry for each LOD. Test samples can be
+removed after review.
+
+```json
+[
+  {
+    "name": "sample-lod0",
+    "parts": [
+      {
+        "outline": [
+          [-1, 0],
+          [1, 0],
+          [1, 0.8],
+          [0.8, 1],
+          [-1, 1]
+        ],
+        "depth": 0.5,
+        "tint": "#56616a"
+      }
+    ]
+  }
+]
+```
+
+Supply simple closed profiles without repeating the first point. Coordinates are X,Y in
+metres. Extrude along Z about optional `centre` (default 0). For stairs use `side: true`
+to draw along −Z,Y and extrude along X. Keep the lowest Y at zero. Use flat sRGB tints.
+Each file has one opaque primitive, linear vertex colours and an EXT_meshopt_compression
+stream. Set Three's MeshoptDecoder before loading. The generator targets flat modular
+geometry, with no UVs, animation, imported Blender files or engine dependencies.
+
+## Separate colour atlases
+
+Use a free Basis Universal CLI outside the checkout. The reference encoder is the Linux
+x64 binary reporting v1.15 in the basisu 1.16.3 distribution. See the
+[authoring proposal](../../docs/project/proposals/2026-12-19-a4-offline-encoders.md).
+For a reproducible Linux setup and a self-made, power-of-two sRGB PNG (up to 2048 per side):
+
+```sh
+encoder=$(mktemp -d)
+npm install --prefix "$encoder" --ignore-scripts --no-audit --no-fund basisu@1.16.3
+export BASISU="$encoder/node_modules/basisu/bin/linux/x64/basisu"
+node --import tsx tools/asset-pipeline/pipeline.ts /tmp/mineral.png
+"$BASISU" -validate -file assets/textures/mineral.ktx2
+```
+
+The command accepts multiple JSON and PNG paths. The PNG basename becomes the texture
+name. Use lowercase kebab-case. The CLI generates single-threaded ETC1S KTX2 with a full
+mip chain for later use by materials. Keep original artwork or its generation script and
+provenance. Do not use this colour path for normals or linear data.
