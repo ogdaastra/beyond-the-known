@@ -1,9 +1,10 @@
-import { Color, Material } from 'three';
+import { Color } from 'three';
 import { expect, it, vi } from 'vitest';
 import { createMaterials, waterTint } from './index';
 
 it('leaves vertex colours, fog hooks and opaque depth writes intact', () => {
-  const { stone, wetStone, kitStone, alloy, life, water, dispose } = createMaterials();
+  const library = createMaterials();
+  const { stone, wetStone, kitStone, alloy, life, water } = library;
   expect(stone.color.getHex()).toBe(0x56616a);
   expect(stone.roughness).toBe(0.82);
   expect(stone.metalness).toBe(0);
@@ -18,11 +19,11 @@ it('leaves vertex colours, fog hooks and opaque depth writes intact', () => {
   const released = vi.fn();
   for (const surface of [stone, wetStone, kitStone, alloy, life, water]) {
     expect(surface).toMatchObject({ map: null, transparent: false, depthWrite: true, fog: true });
-    expect(surface.onBeforeCompile).toBe(Material.prototype.onBeforeCompile);
+    expect(Object.hasOwn(surface, 'onBeforeCompile')).toBe(false);
     surface.addEventListener('dispose', released);
   }
-  dispose();
-  dispose();
+  library.dispose();
+  library.dispose();
   expect(released).toHaveBeenCalledTimes(6);
 });
 
