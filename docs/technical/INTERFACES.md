@@ -51,6 +51,7 @@ run synchronously; a throwing handler is isolated and logged.
 | `puzzle:state-changed`                   | A5         | A mechanism changed state                     |
 | `discovery:recorded`                     | A5         | New evidence in the journal                   |
 | `insight:earned`                         | A5         | Player demonstrated an understanding          |
+| `discovery:connection-attempted`         | A5         | Recorded set size and new insight or null     |
 | `journal:opened/closed`                  | A6         | Journal visibility                            |
 | `ui:notification`                        | any        | Show a short message                          |
 | `save:requested/completed/failed/loaded` | A6         | Save lifecycle                                |

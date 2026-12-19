@@ -29,7 +29,7 @@ function setup() {
     bus,
     clock: new SimulationClock(),
   });
-  return { engine, events };
+  return { engine, events, bus };
 }
 
 const signalA = discoveryId('mock_signal_a');
@@ -114,4 +114,36 @@ it('rejects invalid discovery and insight IDs before replacing any records', () 
     }).toThrow();
     expect(provider.capture()).toEqual(saved);
   }
+});
+
+it('reports only eligible attempts after resolving them, with no partial-match hints', () => {
+  const { engine, bus } = setup();
+  const attempts: GameEventMap['discovery:connection-attempted'][] = [];
+  const order: string[] = [];
+  bus.on('discovery:connection-attempted', (event) => {
+    attempts.push(event);
+    order.push('attempt');
+  });
+  bus.on('insight:earned', () => {
+    order.push('earned');
+  });
+  engine.record(signalA);
+  engine.proposeConnection([signalA, signalA]);
+  engine.proposeConnection([signalA, symbolA]);
+  expect(attempts).toEqual([]);
+  engine.record(symbolA);
+  engine.record(signalB);
+  order.length = 0;
+  engine.proposeConnection([signalA, symbolA, signalB]);
+  engine.proposeConnection([symbolA, signalA, symbolA]);
+  engine.proposeConnection([signalA, symbolA]);
+  expect(order).toEqual(['attempt', 'earned', 'attempt', 'attempt']);
+  expect(attempts).toEqual([
+    { count: 3, insight: null },
+    { count: 2, insight: rhythm },
+    { count: 2, insight: null },
+  ]);
+  const provider = engine.saveProvider();
+  provider.restore(provider.capture());
+  expect(attempts).toHaveLength(3);
 });

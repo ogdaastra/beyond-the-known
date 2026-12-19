@@ -63,6 +63,8 @@ export interface GameEventMap {
     readonly playtimeSeconds: number;
   };
 
+  'discovery:connection-attempted': { readonly count: number; readonly insight: InsightId | null };
+
   // Interface (Agent 6)
   'journal:opened': Record<string, never>;
   'journal:closed': Record<string, never>;
