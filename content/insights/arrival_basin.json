@@ -1,0 +1,50 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "ins_hollow_world",
+    "title": "Weight Without a Solid Interior",
+    "statement": "Beneath this thin basalt shell lies a vast hollow cavity, yet gravity holds steady at ~1g and the coastal pools pulse straight upward from below as though something immense breathes underneath.",
+    "supportedBy": [
+      "basin_hollow_sounding",
+      "basin_gravity_reading",
+      "basin_radial_tide_pools",
+      "basin_compact_horizon"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["basin_hollow_sounding", "basin_gravity_reading"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["basin_hollow_sounding", "basin_radial_tide_pools"]
+      }
+    ],
+    "recontextualizes": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_harmonic_grammar",
+    "title": "Whole-Number Tuning Intervals",
+    "statement": "The notched coastal plinth and the spacing of the split-blade piers mark simple whole-number ratios; matching those intervals physically tunes the basin's conduits.",
+    "supportedBy": ["basin_split_blade_arches", "basin_coastal_glyphs", "basin_sealed_aperture"],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["basin_split_blade_arches", "basin_coastal_glyphs"]
+      },
+      {
+        "kind": "solution",
+        "puzzle": "puz_basin_upper_conduit"
+      }
+    ],
+    "recontextualizes": [
+      {
+        "discovery": "basin_split_blade_arches",
+        "annotation": "The 1:2 and 2:3 spacing of these piers is not decorative symmetry; the same ratio grammar physically tunes the coastal conduit."
+      }
+    ],
+    "spoilerTier": 1
+  }
+]

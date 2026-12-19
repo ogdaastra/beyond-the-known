@@ -281,11 +281,13 @@ export function createPauseMenu(root: HTMLElement, settings: Settings): GameSyst
         }
         if (relock) input.requestPointerLock();
       };
-      let wasLocked = Boolean(document.pointerLockElement);
+      let wasLocked = input.pointerLocked;
+      root.toggleAttribute('data-mouse-look', wasLocked);
       document.addEventListener(
         'pointerlockchange',
         () => {
-          const locked = Boolean(document.pointerLockElement);
+          const locked = input.pointerLocked;
+          root.toggleAttribute('data-mouse-look', locked);
           if (wasLocked && !locked && !dialog.open) {
             open();
             relock = true;
@@ -387,6 +389,7 @@ export function createPauseMenu(root: HTMLElement, settings: Settings): GameSyst
     },
     dispose() {
       controller.abort();
+      root.removeAttribute('data-mouse-look');
       if (dialog.open) {
         relock = false;
         closeJournal();
