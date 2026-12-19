@@ -1,0 +1,171 @@
+diff --git a/src/main.ts b/src/main.ts
+index d3d6eb2..ae62943 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -28,10 +28,15 @@ import { createNullAudio } from './audio';
+ import { DiscoveryEngine } from './discovery';
+ import { createSaveSystem } from './ui/save-controls';
+ import { Persistence } from './persistence';
+-import { BrowserInput, FirstPersonController } from './player';
++import { BrowserInput, FirstPersonController, createNullInput } from './player';
+ import { InteractionSystem } from './gameplay';
+ import { createInteractionPrompt } from './ui/interaction-prompt';
+-import { createPhysicsSystem, createRapierPhysics } from './physics';
++import {
++  type RapierPhysics,
++  createPhysicsSystem,
++  createRapierPhysics,
++  createHeightFieldPhysicsStub,
++} from './physics';
+ import {
+   buildTestEnvironment,
+   createDebugOrbitCameraSystem,
+@@ -110,9 +115,13 @@ async function boot(): Promise<void> {
+   const bus = new TypedEventBus<GameEventMap>();
+   const clock = new SimulationClock();
+   const perf = new PerfMonitor();
+-  const physics = await createRapierPhysics();
+-  const input = new BrowserInput(canvas, clock);
+-  const settings = new Settings(input, matchMedia('(prefers-reduced-motion: reduce)').matches);
++  const mode = params.has('lookdev')
++    ? { review: (await import('./rendering/materials/lookdev')).createLookDev(canvas, uiRoot) }
++    : { physics: await createRapierPhysics(), input: new BrowserInput(canvas, clock) };
++  const settings = new Settings(
++    mode.input ?? createNullInput(),
++    matchMedia('(prefers-reduced-motion: reduce)').matches,
++  );
+   const content = createContentService(bundle);
+   const render = createThreeRenderService(canvas);
+   const world = createTestWorld();
+@@ -132,7 +141,7 @@ async function boot(): Promise<void> {
+     clock,
+     content,
+     render,
+-    physics,
++    physics: mode.physics ?? createHeightFieldPhysicsStub(() => 0),
+     world,
+     input: settings.input,
+     audio: createNullAudio(),
+@@ -140,65 +149,70 @@ async function boot(): Promise<void> {
+     persistence,
+   };
+ 
+-  const environment = buildTestEnvironment(render, physics);
+-  const orbitOnly = params.has('debug') && params.has('orbit');
+-  const orbit = createDebugOrbitCameraSystem();
+   // T-M1-A5-05 can merge independently. Only the controller owns the player section.
+   const player: GameSystem & { saveProvider?(): SaveSectionProvider<unknown> } =
+     new FirstPersonController();
+-  const interaction = new InteractionSystem();
+-  const target = entityId('range_receiver');
+-  const post = new Mesh(
+-    new BoxGeometry(0.8, 2, 0.8),
+-    new MeshStandardMaterial({ color: 0x3fd6ff }),
+-  );
+-  post.position.set(0, 1, 0);
+-  render.add(post);
+-  const handle = physics.addCollider({
+-    position: [0, 1, 0],
+-    group: 'static',
+-    shape: { kind: 'box', halfExtents: [0.4, 1, 0.4] },
+-    userData: target,
+-  });
+-  const unregister = interaction.register(target, 'listen');
+-  const off = bus.on('interaction:performed', (event) => {
+-    if (event.target !== target) return;
+-    const recorded = set === 'mock' && discovery.record(discoveryId('mock_signal_a'));
+-    if (recorded) bus.emit('save:requested', { reason: 'checkpoint' });
+-    else bus.emit('ui:notification', { kind: 'system', text: 'Receiver active.' });
+-  });
++  const rangeSystems = (physics: RapierPhysics, input: BrowserInput): GameSystem[] => {
++    const environment = buildTestEnvironment(render, physics);
++    const orbitOnly = params.has('debug') && params.has('orbit');
++    const orbit = createDebugOrbitCameraSystem();
++    const interaction = new InteractionSystem();
++    const target = entityId('range_receiver');
++    const post = new Mesh(
++      new BoxGeometry(0.8, 2, 0.8),
++      new MeshStandardMaterial({ color: 0x3fd6ff }),
++    );
++    post.position.set(0, 1, 0);
++    render.add(post);
++    const handle = physics.addCollider({
++      position: [0, 1, 0],
++      group: 'static',
++      shape: { kind: 'box', halfExtents: [0.4, 1, 0.4] },
++      userData: target,
++    });
++    const unregister = interaction.register(target, 'listen');
++    const off = bus.on('interaction:performed', (event) => {
++      if (event.target !== target) return;
++      const recorded = set === 'mock' && discovery.record(discoveryId('mock_signal_a'));
++      if (recorded) bus.emit('save:requested', { reason: 'checkpoint' });
++      else bus.emit('ui:notification', { kind: 'system', text: 'Receiver active.' });
++    });
+ 
+-  // Init order controls registration and reverse teardown. The loop sorts by system order.
+-  const systems: GameSystem[] = [
+-    createRenderSystem(render),
+-    createPhysicsSystem(physics),
+-    {
+-      id: 'test-range',
+-      order: 0,
+-      dispose() {
+-        off();
+-        unregister();
+-        physics.removeCollider(handle);
+-        render.remove(post);
+-        post.geometry.dispose();
+-        post.material.dispose();
+-        environment.dispose();
+-        input.dispose();
++    // Init order controls registration and reverse teardown. The loop sorts by system order.
++    return [
++      createPhysicsSystem(physics),
++      {
++        id: 'test-range',
++        order: 0,
++        dispose() {
++          off();
++          unregister();
++          physics.removeCollider(handle);
++          render.remove(post);
++          post.geometry.dispose();
++          post.material.dispose();
++          environment.dispose();
++          input.dispose();
++        },
+       },
+-    },
+-    createPauseMenu(uiRoot, settings),
+-    ...(orbitOnly
+-      ? [
+-          {
+-            ...orbit,
+-            update(dt: number, alpha: number) {
+-              orbit.update?.(clock.paused || settings.values.reducedMotion ? 0 : dt, alpha);
++      createPauseMenu(uiRoot, settings),
++      ...(orbitOnly
++        ? [
++            {
++              ...orbit,
++              update(dt: number, alpha: number) {
++                orbit.update?.(clock.paused || settings.values.reducedMotion ? 0 : dt, alpha);
++              },
+             },
+-          },
+-        ]
+-      : [player, interaction, createInteractionPrompt(uiRoot)]),
++          ]
++        : [player, interaction, createInteractionPrompt(uiRoot)]),
++      createSaveSystem(uiRoot, saveSlotId('slot_1')),
++    ];
++  };
++  const systems: GameSystem[] = [
++    createRenderSystem(render),
++    ...(mode.review ? [mode.review] : rangeSystems(mode.physics, mode.input)),
+     createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
+-    createSaveSystem(uiRoot, saveSlotId('slot_1')),
+     {
+       id: 'boot-status',
+       order: Number.MAX_SAFE_INTEGER,
