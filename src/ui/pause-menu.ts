@@ -59,7 +59,10 @@ export function createPauseMenu(root: HTMLElement, settings: Settings): GameSyst
   title(options, 'Settings', 'settings-title');
   title(keys, 'Key bindings', 'keys-title');
   title(journal, 'Journal', 'journal-title');
-  journal.append(pages);
+  const feedback = document.createElement('div');
+  feedback.setAttribute('role', 'status');
+  feedback.setAttribute('aria-atomic', 'true');
+  journal.append(feedback, pages);
   const brand = document.createElement('div');
   brand.className = 'menu-brand';
   brand.textContent = 'Beyond the Known';
@@ -175,7 +178,22 @@ export function createPauseMenu(root: HTMLElement, settings: Settings): GameSyst
       const bindings = button('Key bindings', () => {
         layers.push(keys, bindings);
       });
+      // Keep the live region mounted while successful submissions rebuild the pages.
+      const offAttempt = bus.on('discovery:connection-attempted', ({ insight }) => {
+        if (journal.hidden) return;
+        feedback.textContent = insight ? 'New insight recorded.' : 'Selection cleared.';
+      });
+      signal.addEventListener('abort', offAttempt, { once: true });
+      pages.addEventListener(
+        'change',
+        () => {
+          feedback.textContent = '';
+        },
+        { signal },
+      );
+
       function showJournal(trigger: HTMLButtonElement) {
+        feedback.textContent = '';
         function refresh() {
           renderJournal(pages, journalPages(services.content, services.discovery), (ids) => {
             if (!services.discovery.proposeConnection(ids)) return false;

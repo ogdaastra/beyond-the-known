@@ -16,7 +16,8 @@ apply immediately. Tab opens it only with pointer lock so keyboard navigation re
 available. The view reads recorded observations by region with their types.
 Select at least two entries, even across regions, then choose Connect observations.
 A match refreshes earned insights and annotations and requests a checkpoint.
-Unmatched sets clear without revealing potential connections.
+A live status announces a new insight or confirms the selection cleared. It gives no hints
+and resets when the selection changes or the journal reopens.
 Escape returns to the previous layer. No unearned content or author links are listed.
 
 Open with Escape, the bound pause key or the Pause button. The native dialog keeps focus
