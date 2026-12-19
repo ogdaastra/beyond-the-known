@@ -64,7 +64,11 @@ branches target main. Keep visible tasks in review until deployed per D-031.
 ## Known problems
 
 - The ledge browser test in #139 timed out once on the exact X coordinate
-  after teleport and passed on retry. All 27 passed first try on #151.
+  after teleport and passed on retry. On #151 all 27 passed locally before
+  the adapter update. The final full local run timed out at ledges.spec.ts:16
+  on both attempts. CI passed. In three traces the camera reached X = 26 on
+  the first frame. In two, the next frame was already at 25.999993 or
+  25.999996. A6 has a request to use a small tolerance for the teleport.
 - One 52.2 ms callback occurred on software WebGL in the 1080p run after
   #162. There is no workload change at that resolution. Repeat on device.
 - A stale Vite preview lock can survive a completed suite here. After verifying
