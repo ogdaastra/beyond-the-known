@@ -251,26 +251,27 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A6: Experience and integration engineer
 
-| ID         | Task                                                                                              | Status                    |
-| ---------- | ------------------------------------------------------------------------------------------------- | ------------------------- |
-| T-M2-A6-20 | Layered ambient sound for land, shore and underwater from CC0 sources, credited                   | ready                     |
-| T-M2-A6-21 | Check the eight focus-area points (ROADMAP) on the live site each deploy; report in your lane     | ready                     |
-| T-M2-A6-22 | Rewrite the play-test page for the focus area once the checklist passes                           | ready                     |
-| T-M2-A6-17 | After each deploy, check every merged PR's "what you will see" line on the live site; report gaps | ready                     |
-| T-M2-A6-07 | Require visible water in the default basin (#78)                                                  | done (#78)                |
-| T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                                              | moved                     |
-| T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                                              | moved                     |
-| T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                                                  | moved                     |
-| T-M2-A6-14 | Dive audio and captions (#122)                                                                    | done (#122)               |
-| T-M2-A6-15 | Default basin play-test checklist (#124)                                                          | done (#124)               |
-| T-M2-A6-16 | Round 5 integration review and handoff                                                            | done (#126)               |
-| T-M3-A6-02 | Neutral journal feedback (#125)                                                                   | done (#125)               |
-| T-M3-A6-03 | Verify default journal submissions after placement and content integration                        | after focus tasks (D-034) |
-| T-M4-A6-01 | Journal pass for the slice: entries, connections and annotations feel good to use                 | ready                     |
-| T-M4-A6-02 | Music and ambience for the second region and the revelation moment, CC0                           | ready                     |
-| T-M4-A6-03 | Settings, accessibility and onboarding pass for a first-time player on the slice route            | ready                     |
-| T-M4-A6-04 | Save, load and checkpoint robustness on the full slice route, browser tests                       | ready                     |
-| T-M4-A6-05 | Release checklist for the M4 build and the blind-test page                                        | ready                     |
+| ID         | Task                                                                                                | Status                    |
+| ---------- | --------------------------------------------------------------------------------------------------- | ------------------------- |
+| T-M2-A6-20 | Layered ambient sound for land, shore and underwater from CC0 sources, credited                     | ready                     |
+| T-M2-A6-21 | Check the eight focus-area points (ROADMAP) on the live site each deploy; report in your lane       | ready                     |
+| T-M2-A6-22 | Rewrite the play-test page for the focus area once the checklist passes                             | ready                     |
+| T-M2-A6-23 | `tools/cloud/setup.sh --all`: also install Playwright Chromium, basisu and ffmpeg; warn, never fail | ready                     |
+| T-M2-A6-17 | After each deploy, check every merged PR's "what you will see" line on the live site; report gaps   | ready                     |
+| T-M2-A6-07 | Require visible water in the default basin (#78)                                                    | done (#78)                |
+| T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                                                | moved                     |
+| T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                                                | moved                     |
+| T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                                                    | moved                     |
+| T-M2-A6-14 | Dive audio and captions (#122)                                                                      | done (#122)               |
+| T-M2-A6-15 | Default basin play-test checklist (#124)                                                            | done (#124)               |
+| T-M2-A6-16 | Round 5 integration review and handoff                                                              | done (#126)               |
+| T-M3-A6-02 | Neutral journal feedback (#125)                                                                     | done (#125)               |
+| T-M3-A6-03 | Verify default journal submissions after placement and content integration                          | after focus tasks (D-034) |
+| T-M4-A6-01 | Journal pass for the slice: entries, connections and annotations feel good to use                   | ready                     |
+| T-M4-A6-02 | Music and ambience for the second region and the revelation moment, CC0                             | ready                     |
+| T-M4-A6-03 | Settings, accessibility and onboarding pass for a first-time player on the slice route              | ready                     |
+| T-M4-A6-04 | Save, load and checkpoint robustness on the full slice route, browser tests                         | ready                     |
+| T-M4-A6-05 | Release checklist for the M4 build and the blind-test page                                          | ready                     |
 
 **Requests:**
 

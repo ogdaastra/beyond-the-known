@@ -32,13 +32,23 @@ Keep this table on your computer rather than committing account details.
 
 ## Cloud environments for the agents
 
-All six agents run in Claude Code cloud sessions, and so does Blender (headless). In each
-account, create one cloud environment (claude.ai/code, environment settings) with:
+Each account needs one cloud environment for the repository. The agents run either in Claude
+Code cloud sessions or in Codex Cloud; set up whichever the account uses. Both give the same
+tools: Node 22 and the npm dependencies, Chromium for the browser tests, and, where an agent
+needs them, headless Blender, the `basisu` texture tool and `ffmpeg` for audio.
+
+Agents download free assets directly from the sites in
+[ASSET_SOURCES.md](ASSET_SOURCES.md) (D-033), so give them public internet access. Package
+managers alone are not enough: that blocks the asset sites and the live-site check.
+
+### Claude Code cloud
+
+In each account, create one environment (claude.ai/code, environment settings) with:
 
 - **Name:** `beyond-the-known`
 - **Repository:** `beyond-the-known` (the account needs GitHub access to it, step 3)
-- **Network:** limited, with package managers allowed (the default). Optionally add the live
-  site's host, `zealous-ground-02a972e10.6.azurestaticapps.net`, so the agent can check deploys
+- **Network:** unrestricted, or limited with package managers allowed plus the asset hosts in
+  ASSET_SOURCES.md and the live site's host, `zealous-ground-02a972e10.6.azurestaticapps.net`
 - **Setup script:** the one below for that agent
 
 Agents 1, 3, 5 and 6:
@@ -55,7 +65,37 @@ if [ -d beyond-the-known ]; then bash beyond-the-known/tools/cloud/setup.sh --bl
 
 The script installs the npm dependencies and, with `--blender`, Blender as a Python module with
 software rendering (tools/blender/README.md). It never stops a session from starting: if a step
-fails, the agent sees a warning and can run it by hand.
+fails, the agent sees a warning and can run it by hand. Claude Code sessions already include
+Chromium for Playwright.
+
+### Codex Cloud
+
+In each account, open **Settings → Codex Cloud → Environments → Create environment**, select
+the `beyond-the-known` repository, and turn on **Allow unrestricted internet access** under
+**Network access**. Codex inspects the repository, installs and tests the tools, and shows a
+setup report before you publish. Paste this into that setup conversation:
+
+> Set up this environment for the beyond-the-known repository, used by a coding agent that
+> builds and tests a browser game.
+>
+> - Network: allow unrestricted internet access (the agent downloads free assets and checks the
+>   live site).
+> - Install, and check each works:
+>   1. Node 22 (the repository's `.nvmrc`), then `npm ci`.
+>   2. Playwright Chromium with its system dependencies: `npx playwright install --with-deps chromium`.
+>   3. Headless Blender: `bash tools/blender/install.sh` (installs into `/opt/btk-blender`;
+>      needs Python 3.13 or `uv`).
+>   4. basisu: `bash tools/asset-pipeline/install-basisu.sh`.
+>   5. ffmpeg from apt.
+> - Verify: `npm run check` and `npm run test:e2e` pass, `/opt/btk-blender/bin/python -c "import bpy"`
+>   works, `basisu -version` runs, and `ffmpeg -version` runs.
+> - The agent pushes to `claude/*` branches and opens pull requests against `main`.
+> - Show me the setup report, including anything that failed, before publishing.
+
+Publishing saves the prepared machine, so new tasks start with everything installed. If the
+repository's dependencies change, edit the environment and republish. Blender and basisu matter
+most to Agent 4; if either fails in the setup report, the other agents are unaffected, and
+basisu needs an ordinary x86-64 processor.
 
 ### What still needs your computer
 
