@@ -83,7 +83,7 @@ export class InteractionSystem implements GameSystem {
     const target =
       hit?.userData && hit.distance <= this.reach ? (this.targets.get(hit.userData) ?? null) : null;
     this.focus(target);
-    if (target) this.perform(services, target);
+    if (target && target.verb !== 'scan') this.perform(services, target);
   }
 
   private perform({ clock, input, bus }: InteractionServices, target: Target): void {

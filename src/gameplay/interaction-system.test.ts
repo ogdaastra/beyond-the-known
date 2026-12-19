@@ -133,3 +133,11 @@ it('clears focus on pause and disposal and skips further queries', () => {
   expect(raycast).toHaveBeenCalledTimes(2);
   expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: null, verb: null });
 });
+
+it('does not turn an instant interact press into a completed scan', () => {
+  const { system, wasPressed, emit } = setup();
+  system.register(a, 'scan');
+  wasPressed.mockReturnValue(true);
+  system.update();
+  expect(emit.mock.calls).toEqual([['interaction:focus-changed', { target: a, verb: 'scan' }]]);
+});
