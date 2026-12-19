@@ -4,6 +4,7 @@ import {
   FIXED_TIMESTEP_SECONDS as dt,
   SYSTEM_ORDER,
   type CharacterBody,
+  type PhysicsService,
   type InputAction,
   type Vec3,
 } from '../contracts';
@@ -44,6 +45,7 @@ function setup(options?: ControllerOptions, resize?: NonNullable<CharacterBody['
     dispose: vi.fn(),
   } satisfies CharacterBody;
   const heightAt = vi.fn<() => number | null>(() => 0);
+  const raycast = vi.fn<PhysicsService['raycast']>(() => null);
   const controller = new FirstPersonController(options);
   controller.init({
     clock,
@@ -55,7 +57,7 @@ function setup(options?: ControllerOptions, resize?: NonNullable<CharacterBody['
       sampleWater: () => ({ submerged: false, depth: 0, surfaceY: null, current: null }),
     },
     bus,
-    physics: { createCharacter: () => body },
+    physics: { createCharacter: () => body, raycast },
     input: { isDown: (a) => held.has(a), wasPressed: (a) => pressed.has(a), lookDelta: () => look },
   });
   function frame(steps = 1, alpha = 1) {
@@ -66,6 +68,7 @@ function setup(options?: ControllerOptions, resize?: NonNullable<CharacterBody['
     look.fill(0);
   }
   return {
+    raycast,
     heightAt,
     bus,
     teleport,
@@ -499,4 +502,48 @@ it('keeps physics off missing ground after a double failure and allows retry', a
   frame();
   expect(body.teleport).toHaveBeenCalledExactlyOnceWith([10, 0, 3]);
   expect(body.move).toHaveBeenCalledOnce();
+});
+
+it('only probes on intent, ascends a marked face and drops on release', () => {
+  const { held, frame, raycast, feet, controller } = setup();
+  held.add('move_forward');
+  frame();
+  expect(raycast).not.toHaveBeenCalled();
+  raycast.mockReturnValue({
+    point: [1, 0, 9.6],
+    normal: [0, 0, 1],
+    group: 'static',
+    distance: 0.34,
+    userData: 'climb_test',
+  });
+  held.add('jump');
+  frame(12);
+  expect(feet[1]).toBeCloseTo(1.7 * 12 * dt);
+  expect(controller.saveProvider().capture().mode).toBe('climbing');
+  held.clear();
+  frame(2);
+  expect(controller.saveProvider().capture().mode).toBe('airborne');
+  expect(feet[1]).toBeLessThan(1.7 * 12 * dt);
+});
+
+it('rejects unmarked and glancing surfaces and respects blocked overhead motion', () => {
+  const { held, frame, raycast, feet, controller } = setup();
+  held.add('move_forward');
+  held.add('jump');
+  const hit = {
+    point: [1, 0, 9.6],
+    normal: [0, 0, 1],
+    group: 'static',
+    distance: 0.34,
+    userData: 'climb_test',
+  } as const;
+  raycast
+    .mockReturnValueOnce({ ...hit, userData: null })
+    .mockReturnValueOnce({ ...hit, normal: [1, 0, 0] })
+    .mockReturnValue(hit);
+  frame(2);
+  expect(feet[1]).toBe(0);
+  frame(50);
+  expect(feet[1]).toBe(0.8);
+  expect(controller.saveProvider().capture().mode).not.toBe('climbing');
 });

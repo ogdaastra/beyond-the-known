@@ -21,7 +21,8 @@ interface PlayerServices {
   clock: Pick<GameServices['clock'], 'frame' | 'paused'>;
   input: Pick<GameServices['input'], 'lookDelta' | 'isDown' | 'wasPressed'>;
   world: Pick<GameServices['world'], 'spawnPoint' | 'setFocus' | 'heightAt' | 'sampleWater'>;
-  physics: Pick<GameServices['physics'], 'createCharacter'>;
+  physics: Pick<GameServices['physics'], 'createCharacter'> &
+    Partial<Pick<GameServices['physics'], 'raycast'>>;
   render: Pick<GameServices['render'], 'camera'>;
   bus: Pick<GameServices['bus'], 'emit' | 'on'>;
 }
@@ -44,6 +45,7 @@ const CROUCH_EYE = 1.05;
 const SWIM_DEPTH = 0.85;
 const FLOAT_DEPTH = STANDING_EYE - 0.22;
 const SWIM_SPEED = 2.4;
+const CLIMB_SOLIDS = ['terrain', 'static', 'dynamic'] as const;
 const GRAVITY = 18;
 const JUMP_SPEED = 6;
 
@@ -68,6 +70,8 @@ export class FirstPersonController implements GameSystem {
   private sprint = false;
   private eye = STANDING_EYE;
   private previousEye = STANDING_EYE;
+  private readonly probe: [number, number, number] = [0, 0, 0];
+  private readonly facing: [number, number, number] = [0, 0, 0];
   private readonly previous: [number, number, number] = [0, 0, 0];
   private readonly delta: [number, number, number] = [0, 0, 0];
 
@@ -101,6 +105,23 @@ export class FirstPersonController implements GameSystem {
       void this.teleport(position);
     });
     services.bus.emit('player:spawned', { position: [x, y, z] });
+  }
+
+  private canClimb({ physics }: PlayerServices, feet: Vec3, sin: number, cos: number): boolean {
+    if (!physics.raycast) return false;
+    // Probe near the feet so the capsule clears the lip before regular travel resumes.
+    this.probe[0] = feet[0];
+    this.probe[1] = feet[1] + 0.12;
+    this.probe[2] = feet[2];
+    this.facing[0] = -sin;
+    this.facing[2] = -cos;
+    const hit = physics.raycast(this.probe, this.facing, 0.5, CLIMB_SOLIDS);
+    return (
+      hit?.group === 'static' &&
+      !!hit.userData?.startsWith('climb_') &&
+      Math.abs(hit.normal[1]) < 0.25 &&
+      hit.normal[0] * sin + hit.normal[2] * cos > 0.75
+    );
   }
 
   // Fixed steps precede update, but a high-refresh frame may have no fixed step at all.
@@ -232,6 +253,12 @@ export class FirstPersonController implements GameSystem {
     const distance = (speed * dt) / (forward && right ? Math.SQRT2 : 1);
     const sin = Math.sin(this.yaw),
       cos = Math.cos(this.yaw);
+    const climbing =
+      !swimming &&
+      !this.crouch &&
+      forward > 0 &&
+      input.isDown('jump') &&
+      this.canClimb(services, body.position, sin, cos);
     this.delta[0] = (right * cos - forward * sin) * distance;
     this.delta[2] = (-forward * cos - right * sin) * distance;
 
@@ -248,6 +275,12 @@ export class FirstPersonController implements GameSystem {
         this.delta[1] += water.current[1] * dt;
         this.delta[2] += water.current[2] * dt;
       }
+    } else if (climbing) {
+      this.jumpBuffer = 0;
+      this.verticalSpeed = 0;
+      this.delta[0] = -sin * 0.45 * dt;
+      this.delta[2] = -cos * 0.45 * dt;
+      this.delta[1] = 1.7 * dt;
     } else {
       if (body.grounded && this.jumpBuffer > 0) {
         this.verticalSpeed = JUMP_SPEED;
@@ -273,13 +306,15 @@ export class FirstPersonController implements GameSystem {
       ? water.surfaceY !== null && body.position[1] + this.eye < water.surfaceY
         ? 'diving'
         : 'swimming'
-      : !result.grounded
-        ? 'airborne'
-        : this.crouch
-          ? 'crouching'
-          : running
-            ? 'running'
-            : 'walking';
+      : climbing && result.applied[1] > 0.001
+        ? 'climbing'
+        : !result.grounded
+          ? 'airborne'
+          : this.crouch
+            ? 'crouching'
+            : running
+              ? 'running'
+              : 'walking';
     if (this.mode !== mode) {
       const previous = this.mode;
       this.mode = mode;
