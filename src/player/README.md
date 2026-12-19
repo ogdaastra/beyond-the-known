@@ -48,3 +48,12 @@ from the composition root. The controller suspends motion and old focus while wa
 A save load takes priority. Further debug requests during preparation are ignored.
 If neither the destination nor the original ground loads, simulation stays suspended
 until a successful retry or save load. The test world needs no callback.
+
+Diving uses simulated eye depth. A full breath lasts 36 seconds near the surface,
+down to 18 seconds in deep water. A low reserve warns before automatic ascent.
+Steer around overhead obstacles even during ascent. Surface air refills the reserve
+in four seconds. After exhaustion, descend again once half full. Reloading or
+debug relocation starts a fresh breath. This temporary state is outside player v1.
+
+Subscribe to `player:dive-changed` for phase changes and metre or tenth-reserve
+bands. Keep fog transitions on `player:medium-changed` at the interpolated eye.
