@@ -63,3 +63,10 @@ debug relocation starts a fresh breath. This temporary state is outside player v
 
 Subscribe to `player:dive-changed` for phase changes and metre or tenth-reserve
 bands. Keep fog transitions on `player:medium-changed` at the interpolated eye.
+
+FirstPersonKit follows the interpolated camera in the playable basin only. Hold Q to
+raise the scanner or F for the receiver. E reaches with the free hand. Look down for
+the suit and boots. Gait follows actual travel and reduced motion suppresses sway.
+The temporary meshes in field-kit.ts use a shared material with one draw per rigid
+part. Replace them with A4's models when available. The camera-relative hands use
+the effects layer pending A1's view-model pass. The body stays aligned with gravity.

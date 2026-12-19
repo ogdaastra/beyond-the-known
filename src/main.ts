@@ -31,6 +31,7 @@ import { DiscoveryEngine } from './discovery';
 import { BasinMechanism } from './gameplay/mechanism';
 import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
+import { FirstPersonKit } from './player/first-person-kit';
 import { BrowserInput, FirstPersonController } from './player';
 import { InteractionSystem, ScannerSystem } from './gameplay';
 import { Receiver } from './gameplay/receiver';
@@ -313,7 +314,15 @@ async function boot(): Promise<void> {
       update: () => (status.frames = clock.frame),
     },
   ];
-  if (streamed && !orbitOnly) systems.push(new Receiver());
+  if (streamed && !orbitOnly) {
+    systems.push(
+      new Receiver(),
+      new FirstPersonKit(
+        () => player.movementMode,
+        () => settings.values.reducedMotion,
+      ),
+    );
+  }
   if (set === 'mock' && !orbitOnly) {
     const scanner = new ScannerSystem();
     const unregisterScan = scanner.register(target, discoveryId('mock_symbol_a'));

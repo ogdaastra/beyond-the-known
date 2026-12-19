@@ -1,0 +1,78 @@
+import {
+  PerspectiveCamera,
+  Scene,
+  Mesh,
+  type BufferGeometry,
+  type MeshStandardMaterial,
+} from 'three';
+import { expect, it, vi } from 'vitest';
+import type { InputAction, MovementMode } from '../contracts';
+import { FirstPersonKit } from './first-person-kit';
+
+function mount() {
+  const scene = new Scene(),
+    camera = new PerspectiveCamera();
+  const held = new Set<InputAction>();
+  const state = { mode: 'walking' as MovementMode, reduced: false, paused: false, elapsed: 0 };
+  const kit = new FirstPersonKit(
+    () => state.mode,
+    () => state.reduced,
+  );
+  kit.init({
+    clock: state,
+    input: { isDown: (key) => held.has(key), wasPressed: (key) => held.has(key) },
+    render: {
+      camera,
+      add: (object) => scene.add(object),
+      remove: (object) => scene.remove(object),
+    },
+  });
+  const part = (name: string) => {
+    const object = scene.getObjectByName(name);
+    if (!(object instanceof Mesh)) throw new Error('Missing ' + name);
+    return object as Mesh<BufferGeometry, MeshStandardMaterial>;
+  };
+  return { kit, held, state, camera, scene, part };
+}
+it('poses from actual travel, freezes for pause and respects reduced motion', () => {
+  const { kit, held, state, camera, part } = mount();
+  const hand = part('open-glove');
+  const rest = hand.position.clone();
+  camera.position.z -= 0.1;
+  kit.update(1 / 30);
+  expect(hand.position.equals(rest)).toBe(false);
+  const walking = hand.position.clone();
+  state.paused = true;
+  held.add('use_equipment');
+  kit.update(1);
+  expect(hand.position.equals(walking)).toBe(true);
+  expect(part('held-receiver').visible).toBe(false);
+  state.paused = false;
+  state.reduced = true;
+  kit.update(1 / 30);
+  expect(hand.position.equals(rest)).toBe(true);
+  expect(part('held-receiver').visible).toBe(true);
+  expect(part('held-scanner').visible).toBe(false);
+  state.mode = 'diving';
+  kit.update(1 / 30);
+  expect(hand.position.y).toBeGreaterThan(rest.y);
+  kit.dispose();
+});
+it('keeps the body upright while looking down and releases shared resources once', () => {
+  const { kit, scene, part, camera } = mount();
+  const body = part('suit').parent;
+  expect(body?.visible).toBe(false);
+  camera.rotation.set(-1.5, 0.7, 0, 'YXZ');
+  kit.update(1 / 60);
+  expect(body?.visible).toBe(true);
+  expect(body?.rotation.x).toBe(0);
+  expect(body?.rotation.y).toBe(0.7);
+  const released = vi.fn();
+  const mesh = part('suit');
+  mesh.material.addEventListener('dispose', released);
+  mesh.geometry.addEventListener('dispose', released);
+  kit.dispose();
+  kit.dispose();
+  expect(scene.children).toHaveLength(0);
+  expect(released).toHaveBeenCalledTimes(2);
+});

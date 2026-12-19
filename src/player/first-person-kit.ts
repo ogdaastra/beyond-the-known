@@ -1,0 +1,112 @@
+import { Vector3 } from 'three';
+import { SYSTEM_ORDER, type GameServices, type GameSystem, type MovementMode } from '../contracts';
+import { makeFieldKit } from './field-kit';
+
+interface KitServices {
+  render: Pick<GameServices['render'], 'add' | 'remove' | 'camera'>;
+  clock: Pick<GameServices['clock'], 'paused' | 'elapsed'>;
+  input: Pick<GameServices['input'], 'isDown' | 'wasPressed'>;
+}
+
+/** Follow the final interpolated eye. No simulation, colliders or camera motion. */
+export class FirstPersonKit implements GameSystem {
+  readonly id = 'first-person-kit';
+  readonly order = SYSTEM_ORDER.gameplay + 3;
+  private services: KitServices | null = null;
+  private kit: ReturnType<typeof makeFieldKit> | null = null;
+  private readonly last = new Vector3();
+  private phase = 0;
+  private pace = 0;
+  private raised = 0;
+  private reach = 0;
+
+  constructor(
+    private readonly movement: () => MovementMode,
+    private readonly reducedMotion: () => boolean,
+  ) {}
+  init(services: KitServices) {
+    if (this.kit) throw new Error('Kit already active');
+    this.services = services;
+    this.kit = makeFieldKit();
+    this.last.copy(services.render.camera.position);
+    this.phase = this.pace = this.raised = this.reach = 0;
+    services.render.add(this.kit.root, 'effects');
+    this.update(0);
+  }
+
+  update(dt: number) {
+    const s = this.services,
+      k = this.kit;
+    if (!s || !k) return;
+    const {
+      clock,
+      input,
+      render: { camera },
+    } = s;
+    const { hands, body, left, right, scanner, receiver, leftLeg, rightLeg } = k;
+    const mode = this.movement();
+    const swimming = mode === 'swimming' || mode === 'diving';
+    const still = this.reducedMotion();
+    const distance = camera.position.distanceTo(this.last);
+    this.last.copy(camera.position);
+    if (!clock.paused) {
+      const moving = distance > 0.0001 && distance < 1 && mode !== 'airborne';
+      const ease = still ? 1 : 1 - Math.exp(-12 * dt);
+      this.pace += ((!still && moving ? 1 : 0) - this.pace) * ease;
+      if (!still && moving)
+        this.phase = (this.phase + distance * (swimming ? 1.8 : 2.9)) % (Math.PI * 2);
+      receiver.visible = input.isDown('use_equipment');
+      scanner.visible = !receiver.visible;
+      const using = receiver.visible || input.isDown('scan');
+      this.raised += (Number(using) - this.raised) * ease;
+      this.reach = still
+        ? 0
+        : input.wasPressed('interact')
+          ? 1
+          : Math.max(0, this.reach - 3.6 * dt);
+    }
+
+    const stride = Math.sin(this.phase) * this.pace;
+    const wave = swimming ? stride : 0;
+    const breath = still ? 0 : Math.sin(clock.elapsed * 1.7) * 0.004;
+    const active = this.raised;
+    const spread = Math.min(1, camera.aspect / 1.4);
+    // Until the dedicated layer lands, keep hands inside the player's collision envelope.
+    hands.position.copy(camera.position);
+    hands.quaternion.copy(camera.quaternion);
+    hands.scale.setScalar(0.46);
+    left.position.set(
+      (-0.32 + 0.09 * this.reach) * spread,
+      -0.318 + breath + 0.035 * stride + 0.09 * this.reach + (swimming ? 0.05 : 0),
+      -0.49 - 0.066 * stride - 0.1 * this.reach,
+    );
+    left.rotation.set(0.46 + 0.18 * wave, -0.34, -0.88 + wave * 0.27);
+    right.position.set(
+      (0.296 - 0.082 * active) * spread,
+      -0.305 + breath - 0.024 * stride + 0.102 * active,
+      -0.49 + 0.047 * stride - 0.05 * active,
+    );
+    right.rotation.set(
+      0.47 - 0.19 * active - 0.12 * wave,
+      0.35 - 0.12 * active,
+      -0.08 + 0.045 * stride,
+    );
+
+    body.visible = camera.rotation.x < -0.42;
+    if (!body.visible) return;
+    body.position.copy(camera.position);
+    body.rotation.set(0, camera.rotation.y, 0);
+    body.scale.y = mode === 'crouching' ? 0.64 : 1;
+    leftLeg.rotation.x = -0.35 * stride;
+    rightLeg.rotation.x = 0.35 * stride;
+  }
+
+  dispose() {
+    if (this.kit) {
+      this.services?.render.remove(this.kit.root);
+      this.kit.dispose();
+    }
+    this.services = null;
+    this.kit = null;
+  }
+}
