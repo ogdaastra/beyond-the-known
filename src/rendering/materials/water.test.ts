@@ -30,3 +30,20 @@ it('holds horizontal stops and fades overhead light down to a faint deep cue', (
   expect(underwaterTint(100, 1, tint)).toEqual(underwaterTint(50, 1, new Color()));
   expect(tint.g - waterTint(50, new Color()).g).toBeLessThan(0.01);
 });
+
+it.each([
+  [0, '80bdb2', '93ccc1'],
+  [2, '80bdb2', '93ccc1'],
+  [5, '70a9a3', '8ac1b8'],
+  [12, '326474', '6f9d9d'],
+  [35, '142d43', '3c575f'],
+  [50, '0b182a', '152330'],
+  [80, '0b182a', '152330'],
+] as const)(
+  'keeps the documented horizontal and upward grading references at %i m',
+  (metres, horizontal, up) => {
+    const target = new Color();
+    expect(underwaterTint(metres, 0, target).getHexString()).toBe(horizontal);
+    expect(underwaterTint(metres, 1, target).getHexString()).toBe(up);
+  },
+);
