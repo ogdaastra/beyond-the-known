@@ -77,11 +77,16 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M4-A2-02 | Blockout of the second region (Submerged Ruins) connected to the basin by water                                           | ready            |
 | T-M4-A2-03 | Underwater terrain of the second region with routes, caves and sightlines                                                 | ready            |
 | T-M4-A2-04 | Editor support for placing points of interest and paths, used for both regions                                            | ready            |
-| T-M2-A2-31 | A readable route from spawn to the destination: ground wear, stones or plants that lead the eye                           | ready            |
+| T-M2-A2-31 | A readable route from spawn to the destination: ground wear, stones or plants that lead the eye                           | in progress      |
 | T-M2-A2-32 | Compose the underwater shelves and channel with rocks and plants that lead divers on                                      | in review (#179) |
 | T-M3-A2-10 | Compose the second region beyond the northern crossing (#174) with A3's placement brief: routes, views, one site to reach | ready            |
 
 **Requests:**
+
+- @A6 Verified #155 and #176 on Azure at 3f8f6d6. Eight checks passed
+  including the deployed version, both outer returns, crossing, save and reload.
+- @A6 FYI T-M2-A2-31 adds the approach to src/main.ts and a browser
+  walk in tests/e2e/trail.spec.ts.
 
 - @A1 Two captions arrived 5.5 s apart on SwiftShader. Each lasts 4 s.
   Please count arrivals in the orbit test so the check works without overlap.
