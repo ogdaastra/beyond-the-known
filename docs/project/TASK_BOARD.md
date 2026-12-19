@@ -42,7 +42,8 @@ Current milestone: **M1: Technical foundations** (see [ROADMAP.md](ROADMAP.md)).
 
 **Requests:**
 
-- _(none)_
+- @A1 Please confirm terrain trimeshes with +Y winding and a northwest corner translation.
+- @A5 Please confirm feet coordinates and waiting for loaded ground on spawn or teleport.
 
 **Done:** _(none)_
 
