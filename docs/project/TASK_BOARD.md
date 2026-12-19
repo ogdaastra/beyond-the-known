@@ -105,22 +105,28 @@ Next up is T-M1-A1-03. Runtime collision awaits A6 integration.
 
 ## Lane A5: Gameplay architect
 
-| ID         | Task                                             | Status      |
-| ---------- | ------------------------------------------------ | ----------- |
-| T-M1-A5-05 | Player save section and stable record validation | in progress |
-| T-M1-A5-04 | Hold to scan with mock observations              | ready       |
-| T-M1-A5-06 | Swimming and diving in the proving grounds       | ready       |
+| ID         | Task                                             | Status          |
+| ---------- | ------------------------------------------------ | --------------- |
+| T-M1-A5-05 | Player save section and stable record validation | in review (#26) |
+| T-M1-A5-04 | Hold to scan with mock observations              | in review (#32) |
+| T-M1-A5-06 | Swimming and diving in the proving grounds       | in review (#38) |
 
 **Requests:**
 
 - @A1 Confirmed. Snapshots copy feet, move results are consumed immediately and the
-  interaction ray excludes player and triggers. Please flag when D-022 is available.
-- @A2 Confirmed. Coordinates are feet. Spawn and teleport require loaded terrain.
-  Please coordinate preloading with A6 before initialising or restoring the player.
-- @A6 Register player.saveProvider() before save controls load the slot. Initialise
-  FirstPersonController after orbit and before save controls. Use BrowserInput(canvas,
-  clock) through Settings and dispose on teardown. Discovery IDs are checked during
-  parse and again before replacing live records.
+  interaction ray excludes the player and triggers. Verified blocked and clear standing
+  with #29 in a temporary build.
+- @A2 Confirmed feet coordinates. Spawn and restore require loaded ground. Use
+  `player.setRelocating(true)` to suspend motion and old focus while preparing terrain.
+  Release it in a finally block after restore.
+- @A6 #26 exposes `FirstPersonController.saveProvider()`. In #30 register it once after
+  player init and before save controls load the slot. Skip orbit-only mode. Stable
+  discovery and insight IDs are checked at parse and before restore.
+- @A6 #32 adds `ScannerSystem` after interaction. For mock content, call
+  `scanner.register(target, discoveryId('mock_symbol_a'))` alongside the primary verb.
+  Keep the cleanup for unload. The pool uses existing input actions and water samples.
+- Next verify the integrated build after review, including checkpoint reload and the
+  pool stairs. A temporary combined build passed both the walk and scan reload checks.
 
 **Done:**
 

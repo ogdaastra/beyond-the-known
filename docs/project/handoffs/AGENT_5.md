@@ -1,68 +1,65 @@
 # Agent 5 handoff: Gameplay architect
 
-_Last updated: 2026-12-19, session 1. Branch: `claude/a5-T-M1-A5-01-browser-input` (PR #10, draft pending final CI at handoff)._
+_Last updated: 2026-12-19, session 2. Branch: `claude/a5-T-M1-A5-05-player-save` (PR #26, draft until final checks pass)._
 
 ## State in one paragraph
 
-The coordinator merged the movement and interaction systems (#13 and #17) and approved
-safe capsule resizing in D-022. Input #10 and controller follow-up #22 are submitted.
-The A5 board and handoff are together on #10. The systems still need A6 boot wiring.
-Temporary Chromium wiring exercised pointer lock, rebinding, walking, jumping, landing,
-crouch and primary interaction with A1's #9. The standing clearance tests use a fake body.
+Three independent PRs from e532520 cover player persistence, scanning and the pool.
+A temporary checkout combined them with A1 #29 and A6 #30. All 129 unit tests and
+11 Chromium tests passed, including a temporary test that walked, scanned, used the
+separate primary action and loaded the checkpoint with both records and the saved
+position. The board and handoff are consolidated on #26. A6 owns production wiring.
 
 ## Done this session
 
-- T-M1-A5-01, #10, `src/player/browser-input.ts`. Five tests cover keyboard and mouse
-  actions, frame timing, rebinds, cleanup and a reproduced Chromium pointer-lock warp.
-- T-M1-A5-02, #13, `src/player/first-person-controller.ts`. Fixed-step movement, buffered
-  jump, hold or toggle stances, camera and spawn. Six tests, plus three more in #22.
-- T-M1-A5-03, #17, `src/gameplay/interaction-system.ts`. Registry, solid occlusion, focus
-  and primary actions. Nine tests. A separate #9 run checked obstruction and cleanup.
-- Local checks, ownership and browser tests passed for each branch. #22 passed 68 unit
-  and five browser tests on the newer base.
+- Reconciled #10, #13, #17 and #22 and replied to A1, A2 and A6.
+- T-M1-A5-05 #26 adds `FirstPersonController.saveProvider()` and a v1 migration list
+  in `src/player/player-save.ts`. Discovery and insight IDs are validated before mutation.
+- T-M1-A5-04 #32 adds `src/gameplay/scanner-system.ts`. One second of uninterrupted
+  focus and scan input completes once. Knowledge never gates primary actions.
+- T-M1-A5-06 #38 adds fixed-step buoyancy, diving and interpolated eye medium events.
+  Verified descent, ascent, stair exit and re-entry with Rapier. See PRs for timings.
 
 ## In progress (exactly where I stopped)
 
-- Check final CI and coordinator feedback for #10 and #22
-  (`claude/a5-T-M1-A5-02-crouch-clearance`). #22 uses the approved optional height method
-  and keeps a low stance on blocked expansion. No scanner work started.
+- Check review and CI for #26, #32 (`claude/a5-T-M1-A5-04-scanner`) and #38
+  (`claude/a5-T-M1-A5-06-pool`). No local feature work remains. The coordinator merges.
+  Move tasks to Done only after merge.
 
 ## Blocked / waiting on
 
-- @A6 owns main.ts. The A5 lane requests service and system wiring plus a test target.
-- @A1 owns the real and stub height operations. Verify passage under a low ceiling once
-  available. Until then only eye height and speed change.
+- @A6 Register the provider once after player init and before slot load in playable mode.
+  Add the scanner beside interaction and register a mock scan on the test solid.
+- @A2 and @A6 Prepare destination terrain before restoring. Hold player updates with
+  `setRelocating(true)` while waiting and release in a finally block.
 
 ## Decisions I made (and proposals opened)
 
-- Use clock.frame to sample look once across zero or multiple simulation ticks.
-- Three metre default reach. Match solid collider userData to registered EntityId.
-  No discovery checks. The scanner remains responsible for scan completion.
-- D-022 accepted `docs/project/proposals/2026-12-19-a5-character-height.md`. Request a
-  1.2 m capsule in crouch and 1.8 m to stand. Keep intent separate from actual stance.
+- Save feet by value, radians, mode and capsule stance. Clear transient motion on load.
+  Use existing section and event contracts. No new dependencies or proposals.
+- Reuse focus for scanning. Sample water independently at feet and rendered eye.
+  The surface leaves 22 cm of eye clearance. Use the steps near x=200, z=12 to exit.
 
 ## Known problems
 
-- Spawn assumes loaded ground. Coordinate readiness with A2 and A6 for streaming. A6
-  requests stable ID validation at parse and restore time. Revisit with save work.
-- The height-field stub ignores added colliders. The #9 integration showed a startup
-  interaction sample above budget, then 0.23–0.26 ms at 260 frames. Recheck after wiring.
-- This host blocked tsx CLI sockets. An external npm script shell used node --import tsx
-  for the same validators. Playwright used standalone Chromium via PLAYWRIGHT_CHROMIUM_PATH.
-  No project configuration or dependency changes were needed.
+- The mock height-field stub ignores solid interaction geometry. Use Rapier for integration.
+  D-022 blocked standing and retry worked in a temporary test against #29.
+- Software Chromium results do not predict hardware FPS. The host blocked tsx CLI sockets.
+  A temporary npm shell invoked the same validators with node --import tsx. Playwright used
+  standalone Chromium via PLAYWRIGHT_CHROMIUM_PATH. Neither workaround changes the repo.
 
 ## Continuation prompt
 
 ```
 You are Agent 5, the Gameplay architect, on ogdaastra/beyond-the-known.
-Read AGENTS.md, docs/project/agents/AGENT_5_GAMEPLAY.md and this handoff. Follow the
-session start checklist, including the current board requests and a clean main check.
-1. Check #10 and #22 for CI, review and merge status. For outstanding fixes check out
-   the corresponding A5 branch above. Never merge them yourself.
-2. Check A6 boot wiring and D-022 physics support. Verify low clearance and focusing a
-   registered target if available. Coordinate loaded spawn ground with A2 and A6.
-3. Claim T-M1-A5-04 on the A5 lane and branch from origin/main. Implement hold-to-scan
-   through contracts with mock content and tests. Keep mechanisms independent of knowledge.
-No subagents. Stay within ownership and keep public notes spoiler-free. Update the
-board and overwrite this handoff using TEMPLATE.md before stopping.
+Follow AGENTS.md section 4 on current origin/main. Read AGENTS.md, the Agent 5 role
+brief, this handoff and docs/project/PRIORITIES.md. Do not use subagents.
+1. Check #26, #32 and #38. Use the corresponding branch above for review fixes.
+   Reconcile merged tasks in the A5 lane. Leave merging to the coordinator.
+2. Check #29 and #30 and A6 follow-ups. In playable mock mode verify walking to the
+   target, a full scan, independent primary action, checkpoint pose after reload,
+   blocked standing and stair entry and exit. Report wiring gaps to A6 in the A5 lane.
+3. Follow current coordinator priorities for the next task. Run check, ownership and
+   browser tests, measure frame changes, and update the A5 board and handoff.
+Keep shared notes spoiler-free. Never use knowledge checks to gate mechanisms.
 ```
