@@ -7,10 +7,14 @@ test('play-test page works by keyboard without starting the game', async ({ page
   await expect(page.getByRole('link', { name: 'Open game' })).toHaveAttribute('href', '/?debug');
   await expect(page.getByRole('link', { name: 'Open test range' })).toHaveAttribute(
     'href',
-    '/?debug&content=mock',
+    '/?debug&range',
+  );
+  await expect(page.getByRole('link', { name: 'Open material review' })).toHaveAttribute(
+    'href',
+    '/?lookdev',
   );
   const steps = page.getByRole('checkbox');
-  await expect(steps).toHaveCount(6);
+  await expect(steps).toHaveCount(7);
   for (const step of await steps.all()) {
     await expect(step).toHaveAccessibleName(/.+/);
     await step.press('Space');
