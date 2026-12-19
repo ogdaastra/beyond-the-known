@@ -25,7 +25,7 @@ Settings register the version 1 `settings` section before the initial restore. C
 immediately and request an autosave. Motion reduction defaults to the browser preference
 and stops the temporary camera orbit and HUD animation. The input adapter applies sensitivity
 and inversion, the render service supplies the camera and the audio service receives volume.
-Subtitle and caption choices are saved for future dialogue and sound cues.
+Sound captions control the HUD descriptions of water and positional cues. Subtitles are reserved for dialogue.
 
 ## Proving grounds
 
