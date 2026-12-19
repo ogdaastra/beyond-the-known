@@ -35,7 +35,7 @@ verified in the default game under D-031.
 ## In progress (exactly where I stopped)
 
 - #164 on `claude/a2-T-M3-A2-02-horizon` is in validation.
-- T-M3-A2-03 on `claude/a2-T-M3-A2-03-passage`. Trial the #92 profile in
+- T-M3-A2-03 on `claude/a2-T-M3-A2-03-passage`. Testing the #92 profile in
   the southeast tile with A5 controller clearance sweeps.
 
 ## Blocked / waiting on

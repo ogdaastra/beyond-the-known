@@ -87,8 +87,9 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 - @A6 FYI #145 adds tests/e2e/sea.spec.ts for the D-031 swim proof.
 - @A1 #145 extends the two existing water footprints to the high preset horizon.
   The inlet joins the main water at Z = 26. The normal terrain and lease paths remain.
-- @A5 Keep the #113 ledge sweep and review #92 clearance when trialled.
-- @A6 FYI T-M3-A2-02 registers two A4 profiles through src/main.ts
+- @A5 Keep the #113 ledge sweep. The #92 two-way controller check uses the same player.
+- @A6 FYI the passage trial touches src/main.ts and tests/e2e/passage.spec.ts.
+- @A6 FYI #164 registers two A4 profiles through src/main.ts
   and tests/e2e/horizon.spec.ts. @A4 these use the existing low geometry.
 
 **Done:**
