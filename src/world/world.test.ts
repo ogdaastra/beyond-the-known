@@ -203,3 +203,34 @@ it('publishes stable render bounds and matches point queries on both sides of a 
   expect(world.waterSurfaces).toBe(bounds);
   world.dispose();
 });
+
+it('keeps a visible ledge at low detail and releases its static collider on demotion', async () => {
+  const { services, add, remove, addCollider, removeCollider } = setup();
+  const position = [-12, 1, 12] as const;
+  const halfExtents = [2, 2, 2] as const;
+  const world = await createWorld({
+    ...services,
+    ledges: [{ id: 'climb_test', position, halfExtents }],
+  });
+  expect(addCollider).toHaveBeenCalledWith({
+    position,
+    group: 'static',
+    shape: { kind: 'box', halfExtents },
+    userData: 'climb_test',
+  });
+  const shelf: unknown = add.mock.calls[1]?.[0];
+  if (!(shelf instanceof Mesh)) throw new Error('Missing ledge');
+  expect(shelf.position.toArray()).toEqual(position);
+  const disposed = vi.spyOn(shelf.geometry as BufferGeometry, 'dispose');
+  await world.prepareGround([129, 50, 1]);
+  await vi.waitFor(() => {
+    expect(remove).toHaveBeenCalledWith(shelf);
+  });
+  expect(disposed).toHaveBeenCalledOnce();
+  expect(add.mock.calls.filter(([o]) => o instanceof Mesh && o.name === 'climb_test')).toHaveLength(
+    2,
+  );
+  expect(removeCollider).toHaveBeenCalledTimes(2);
+  world.dispose();
+  expect(removeCollider).toHaveBeenCalledTimes(3);
+});

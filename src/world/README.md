@@ -63,3 +63,10 @@ next query may reuse it.
 Read `waterSurfaces` once at render initialisation (D-027). It lists every validated
 rectangle in layout order, including distant tiles, without currents. Terrain
 occludes dry banks. Use `sampleWater` for gameplay even inside a rectangle.
+
+## Basin ledges
+
+The default composition passes two ledges from `ledges.ts` into the stream.
+Approach from (26, 8, 71) facing north. Hold forward and jump against each face.
+The static boxes and visible meshes share bounds. Keep each footprint within
+its tile. Low detail retains only the mesh. Ground queries still sample terrain.
