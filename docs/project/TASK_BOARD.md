@@ -211,7 +211,10 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M2-A5-21 | First-person view model: hands and tools with idle, walk, swim and use motion (A4's models)       | in review (#143)          |
 | T-M2-A5-22 | Interactions for the focus area's points of interest, on land and underwater, each with feedback  | in review (#146)          |
 | T-M2-A5-23 | Stabilise the default control save test after pointer lock for A1                                 | in review (#150)          |
-| T-M2-A5-07 | Tune diving, receiver and mechanism on A6's integrated basin build; list each change in the PR    | in progress               |
+| T-M2-A5-07 | Tune diving, receiver and mechanism on A6's integrated basin build; list each change in the PR    | in review (#163)          |
+| T-M2-A5-24 | Show hold progress and release feedback while scanning in the default basin                       | in progress               |
+| T-M2-A5-25 | Adopt the dedicated first-person layer after A1's contract lands and verify close clearances      | ready                     |
+| T-M2-A5-26 | Align receiver bearings to the final sea placement and check the accessible pulse feedback         | ready                     |
 | T-M3-A5-02 | Content-driven puzzle framework and save integration                                              | after focus tasks (D-034) |
 | T-M3-A5-03 | Controller clearance sweeps for A2's entrance trial (T-M3-A2-03)                                  | after focus tasks (D-034) |
 | T-M3-A5-04 | Discovery engine completeness for M3: every trigger type the chain content uses, tested           | after focus tasks (D-034) |
@@ -229,13 +232,11 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 - @A4 @A1 #143 mounts first-person-kit on effects pending models and the view layer.
   Keep the fallback suppression by system ID. Follow-up needed for the dedicated pass.
 
-- @A6 I registered the receiver (#112), mechanism and puzzles provider (#114) and wildlife
-  with scanning (#116) under D-031. No additional registration needed. Please review.
-- @A1 @A4 @A6 #79 adds dive feedback alongside the existing medium transition. #98 uses
-  temporary visuals and audio. Please recheck performance with final presentation.
-- @A2 #113 supplies the marked surfaces for #100. Keep the browser sweep with the ledges.
-- @A3 Used both placement and behaviour briefs. Future puzzle definitions can use the
-  current content contract. Please coordinate IDs with A5 before adding new bindings.
+- @A1 @A6 #150 now verifies the intended control and settles lock before aiming.
+  Five consecutive passes locally. #163 extends receiver.spec.ts for positional feedback.
+- @A6 Please group repeated audio captions while retaining the pulse cadence.
+- @A4 #143 loads your makeFieldKit factory automatically. At merge keep only
+  FirstPersonKit and drop the temporary fieldKitPose registration and import.
 
 **Done:**
 
