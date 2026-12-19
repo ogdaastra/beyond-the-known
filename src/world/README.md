@@ -97,3 +97,11 @@ They have no colliders, content IDs or per-frame work. Tile changes leave
 them in place. At (16, −80), look west and east, then face north to check
 the clear arc. The horizon browser test measures the angle to every vertex,
 checks the two standing views against terrain and compares rendered pixels.
+
+## Starting walk
+
+From the pad, turn about 14° left and follow the light centre of the track
+to (8, 48). The bend and width come from the cross-sections in `trail.ts`.
+The near tile owns one transparent mesh matched to the ground triangles.
+The edges fade into the existing sand. Only the stones beside it collide.
+Check the walk in both directions with `tests/e2e/trail.spec.ts` after edits.
