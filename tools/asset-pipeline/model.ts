@@ -1,3 +1,4 @@
+import type { BufferGeometry } from 'three';
 import { MeshoptEncoder } from 'meshoptimizer';
 import { Box3, Color, ExtrudeGeometry, Shape, Vector3 } from 'three';
 import { z } from 'zod';
@@ -42,15 +43,25 @@ function chunk(type: number, bytes: Buffer, padding: number) {
 
 export async function model(input: unknown) {
   const { name, parts } = recipe.parse(input);
+  return encodeMesh(
+    name,
+    parts.map((part) => ({ geometry: extrude(part), tint: part.tint })),
+  );
+}
+
+// Takes ownership of non-indexed, flat-shaded triangle batches.
+export async function encodeMesh(
+  name: string,
+  batches: { geometry: BufferGeometry; tint: string }[],
+) {
   const bounds = new Box3();
   const streams: Buffer[] = [];
   let count = 0;
   const v = new Vector3();
-  for (const part of parts) {
-    const geometry = extrude(part);
+  for (const { geometry, tint } of batches) {
     const pos = geometry.getAttribute('position');
     const normal = geometry.getAttribute('normal');
-    const color = new Color(part.tint);
+    const color = new Color(tint);
     count += pos.count;
     if (!pos.count || count > 15000) throw new Error('Empty geometry or over 5000 triangles');
     const stream = Buffer.alloc(pos.count * stride);

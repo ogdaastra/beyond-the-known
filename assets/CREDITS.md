@@ -5,9 +5,11 @@ uses hand-authored profiles and vertex colours. It contains no imported meshes,
 images or textures. The [kit notes](models/modular/README.md) describe generation
 and [the pipeline](../tools/asset-pipeline/README.md) records tool versions.
 
-| Asset                  | Source                      | Author | Licence   |
-| ---------------------- | --------------------------- | ------ | --------- |
-| `models/modular/*.glb` | tools/asset-pipeline/kit.ts | A4     | Self-made |
+| Asset                                    | Source                           | Author | Licence   |
+| ---------------------------------------- | -------------------------------- | ------ | --------- |
+| `models/modular/*.glb`                   | tools/asset-pipeline/kit.ts      | A4     | Self-made |
+| `models/placeholder/chime-shell.glb`     | tools/asset-pipeline/wildlife.ts | A4     | Self-made |
+| `models/placeholder/chime-shell-far.glb` | tools/asset-pipeline/wildlife.ts | A4     | Self-made |
 
 ## Recording a new asset
 

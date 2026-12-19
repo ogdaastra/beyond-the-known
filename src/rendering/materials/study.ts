@@ -27,11 +27,12 @@ const placements = {
   doorway: [4, 1.5, 1],
   'slab-deck': [4, 1, 1],
   'slab-bridge': [-3, 0, 1.5],
+  'chime-shell': [-3, 0, 2],
   stairs: [4, -0.5, 5],
 } as const;
 
 // Produce asset URLs at build time. No public folder, dev server or external CDN needed.
-const urls = import.meta.glob<string>('../../../assets/models/modular/*.glb', {
+const urls = import.meta.glob<string>('../../../assets/models/{modular,placeholder}/*.glb', {
   eager: true,
   query: '?url&no-inline',
   import: 'default',
@@ -106,8 +107,11 @@ export async function buildStudy(
   const results = await Promise.allSettled(
     levels.flatMap((group, level) =>
       Object.entries(placements).map(async ([id, position]) => {
-        const name = id + '-lod' + String(level);
-        const url = urls['../../../assets/models/modular/' + name + '.glb'];
+        const name =
+          id === 'chime-shell'
+            ? 'placeholder/' + id + (level ? '-far' : '')
+            : 'modular/' + id + '-lod' + String(level);
+        const url = urls['../../../assets/models/' + name + '.glb'];
         if (!url) throw new Error('Missing review asset ' + name);
         const gltf = await loader.parseAsync(await read(url), '');
         const piece = gltf.scene.children[0];

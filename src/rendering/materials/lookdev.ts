@@ -68,6 +68,13 @@ export function createLookDev(canvas: HTMLCanvasElement, parent: HTMLElement): G
         controls.update();
         note.textContent = 'Cup  ·  Sail  ·  Fan     /     Switch LOD to compare the silhouettes';
       });
+      button('Wildlife', () => {
+        frame(false);
+        render.camera.position.set(-2.55, 0.33, 2.29);
+        controls.target.set(-3, 0.055, 2);
+        controls.update();
+        note.textContent = 'Wildlife  ·  Life size  /  Compare detail levels';
+      });
       const exit = document.createElement('a');
       exit.href = './';
       exit.textContent = 'Exit';

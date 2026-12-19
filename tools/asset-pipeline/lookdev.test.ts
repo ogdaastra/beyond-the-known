@@ -16,7 +16,7 @@ function renderer(scene: Scene) {
 
 async function read(url: string) {
   const file = url.split('?')[0];
-  if (!file?.startsWith('/assets/models/modular/')) throw new Error('Unexpected URL ' + url);
+  if (!file?.startsWith('/assets/models/')) throw new Error('Unexpected URL ' + url);
   return Uint8Array.from(await readFile('.' + file)).buffer;
 }
 

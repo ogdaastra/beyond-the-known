@@ -46,9 +46,11 @@ try {
     await page.goto(url + '?lookdev');
     const button = (name: string) => page.getByRole('button', { name, exact: true });
     await button('Kit').waitFor();
-    assert.equal(models.size, 16);
+    assert.equal(models.size, 18);
     assert.equal(await page.locator('.save-controls').count(), 0);
     await capture('kit');
+    await button('Wildlife').click();
+    await capture('wildlife');
     await button('Materials').click();
     await capture('materials');
     await button('Water').click();
