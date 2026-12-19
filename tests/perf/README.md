@@ -24,7 +24,9 @@ The camera follows the same angles at any refresh rate. New runs use fresh brows
 
 With `PERF_POPULATED=1` the full basin must load 13 sites, four visible plant batches
 and both detail levels for three wildlife models. The test holds F and checks for two
-pulses before warm-up. It records peak draws and triangles alongside means and fails
+distinct visible pulse captions before warm-up. They may arrive farther apart than
+the notification lifetime on slower devices. The check releases its references
+before measurement. It records peak draws and triangles alongside means and fails
 if either peak reaches its preset budget. This option requires the populated game.
 Leaving it unset keeps the original orbit with the receiver idle.
 
