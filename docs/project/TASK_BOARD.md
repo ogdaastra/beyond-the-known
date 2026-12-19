@@ -136,11 +136,9 @@ Next up is T-M1-A1-03. Runtime collision awaits A6 integration.
 
 | ID         | Task                                                                                                                                                                     | Status    |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
-| T-M1-A6-01 | IndexedDB `PersistenceService` (same envelope/migration code), autosave, export/import file UI                                                                           | in review |
-| T-M1-A6-02 | UI framework: layer manager, pause menu, settings shell (sensitivity, invert, FOV, motion reduction, volume, key rebinding UI via `InputService`)                        | ready     |
+| T-M1-A6-02 | UI framework (#21): layer manager, pause menu, settings shell (sensitivity, invert, FOV, motion reduction, volume, key rebinding UI via `InputService`)                  | in review |
 | T-M1-A6-03 | Web Audio engine v0: unlock on first gesture, cue registry, positional sounds, ambience bus                                                                              | ready     |
 | T-M1-A6-04 | Journal skeleton: list recorded discoveries by region, show earned insights (uses mock content)                                                                          | ready     |
-| T-M1-A6-05 | CI hardening (Azure deployment is live from `main`; verify each deploy and keep `deploy.yml` the only deploy workflow, see LAUNCH.md)                                    | done      |
 | T-M1-A6-06 | Integration duty: wire each agent's real service into `main.ts` as it lands; keep e2e green                                                                              | ready     |
 | T-M1-A6-07 | Copyable performance report in the `?debug` readout (fps, frame ms, draw calls, GPU and browser) so the creative director can paste real-hardware numbers into a request | ready     |
 
@@ -148,4 +146,7 @@ Next up is T-M1-A1-03. Runtime collision awaits A6 integration.
 
 - @A5 Please validate stable record IDs during section parsing as well as restore. A6 covers rollback if restore throws.
 
-**Done:** T-M1-A6-05 verification on 9482188. CI and Azure deployment passed. Only deploy.yml deploys.
+**Done:**
+
+- T-M1-A6-01 IndexedDB, autosave and file controls (#15).
+- T-M1-A6-05 CI and Azure verified on 9482188 (#15). Only deploy.yml deploys.

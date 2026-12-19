@@ -2,3 +2,16 @@
 
 DOM-based interface over the canvas: HUD, journal, menus, settings, accessibility.
 `hud.ts` (M0) provides the debug readout (F3) and an accessible notification stack.
+
+## Pause and settings
+
+Open with Escape, the bound pause key or the Pause button. The native dialog keeps focus
+inside the active layer. Escape cancels key capture, goes back one layer or resumes.
+Rebind each key independently using physical keyboard codes. Shared keys require
+confirmation. Reset bindings restores the initial InputService mapping.
+
+Settings register the version 1 `settings` section before the initial restore. Changes apply
+immediately and request an autosave. Motion reduction defaults to the browser preference
+and stops the temporary camera orbit and HUD animation. The input adapter applies sensitivity
+and inversion, the render service supplies the camera and the audio service receives volume.
+Subtitle and caption choices are saved for future dialogue and sound cues.

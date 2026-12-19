@@ -1,0 +1,326 @@
+import { SYSTEM_ORDER, type GameSystem, type InputAction } from '../contracts';
+import { Layers } from './layers';
+import type { Preferences, Settings } from './settings';
+import './pause-menu.css';
+
+const labels: Record<InputAction, string> = {
+  move_forward: 'Move forward',
+  move_back: 'Move back',
+  move_left: 'Move left',
+  move_right: 'Move right',
+  jump: 'Jump',
+  sprint: 'Sprint',
+  crouch: 'Crouch',
+  swim_up: 'Swim up',
+  swim_down: 'Swim down',
+  interact: 'Interact',
+  scan: 'Scan',
+  use_equipment: 'Use equipment',
+  journal: 'Journal',
+  pause: 'Pause',
+  debug_menu: 'Debug menu',
+};
+
+export function createPauseMenu(root: HTMLElement, settings: Settings): GameSystem {
+  const opener = document.createElement('button');
+  opener.className = 'pause-open';
+  opener.textContent = 'Pause';
+  opener.setAttribute('aria-haspopup', 'dialog');
+  const dialog = document.createElement('dialog');
+  dialog.className = 'pause-menu';
+  const layers = new Layers(dialog);
+  const controller = new AbortController();
+  const signal = controller.signal;
+  const home = document.createElement('section');
+  const options = document.createElement('section');
+  const keys = document.createElement('section');
+  const views = [home, options, keys];
+
+  function button(text: string, run: () => void): HTMLButtonElement {
+    const control = document.createElement('button');
+    control.textContent = text;
+    control.onclick = run;
+    return control;
+  }
+
+  function title(view: HTMLElement, name: string, id: string): void {
+    const heading = document.createElement('h2');
+    heading.textContent = name;
+    heading.id = id;
+    view.append(heading);
+    view.hidden = true;
+  }
+
+  title(home, 'Paused', 'pause-title');
+  title(options, 'Settings', 'settings-title');
+  title(keys, 'Key bindings', 'keys-title');
+  const brand = document.createElement('div');
+  brand.className = 'menu-brand';
+  brand.textContent = 'Beyond the Known';
+  dialog.append(brand, ...views);
+  const instructions = document.createElement('p');
+  instructions.setAttribute('role', 'status');
+  const rows = document.createElement('div');
+  const controls = new Map<InputAction, HTMLElement>();
+  let capture: { action: InputAction; index: number } | undefined;
+  let previouslyPaused = false;
+  let relock = false;
+  let saves: HTMLDetailsElement | null = null;
+  const refreshers: (() => void)[] = [];
+  let finish = () => {};
+
+  return {
+    id: 'pause-menu',
+    order: SYSTEM_ORDER.ui,
+    init(services) {
+      const { input, bus, clock, persistence } = services;
+      const refresh = () => {
+        settings.apply(services, root);
+        for (const update of refreshers) update();
+        for (const [action, row] of controls) {
+          const codes = input.bindings()[action];
+          if (row.childElementCount !== codes.length) {
+            row.replaceChildren(labels[action]);
+            codes.forEach((_, index) => {
+              const control = button('', () => {
+                cancelCapture();
+                capture = { action, index };
+                control.textContent = 'Press a key…';
+                instructions.textContent = `New key for ${labels[action]}. Escape cancels.`;
+              });
+              row.append(control);
+            });
+          }
+          row.querySelectorAll('button').forEach((control, index) => {
+            control.textContent = codes[index] ?? '';
+            control.setAttribute('aria-label', `${labels[action]}: ${control.textContent}`);
+          });
+        }
+      };
+      const changed = () => {
+        refresh();
+        bus.emit('save:requested', { reason: 'auto' });
+      };
+      const field = (
+        key: keyof Preferences,
+        label: string,
+        min = 0,
+        max = 1,
+        step = 1,
+        unit = '',
+      ) => {
+        const row = document.createElement('label');
+        const name = document.createElement('span');
+        name.textContent = label;
+        const control = document.createElement('input');
+        control.setAttribute('aria-label', label);
+        control.name = key;
+        const reading = document.createElement('span');
+        reading.className = 'reading';
+        const numeric = typeof settings.values[key] === 'number';
+        control.type = numeric ? 'range' : 'checkbox';
+        if (numeric) {
+          control.min = String(min);
+          control.max = String(max);
+          control.step = String(step);
+        }
+        const update = () => {
+          const value = settings.values[key];
+          if (typeof value === 'number') {
+            control.value = String(value);
+            reading.textContent = String(value) + unit;
+            control.setAttribute('aria-valuetext', reading.textContent);
+          } else control.checked = value;
+        };
+        refreshers.push(update);
+        control.oninput = () => {
+          settings.values = {
+            ...settings.values,
+            [key]: numeric ? control.valueAsNumber : control.checked,
+          };
+          settings.apply(services, root);
+          update();
+        };
+        control.onchange = changed;
+        row.append(name, control);
+        if (numeric) row.append(reading);
+        options.append(row);
+      };
+      function cancelCapture() {
+        capture = undefined;
+        instructions.textContent = 'Select an action, then press a key. Escape cancels.';
+        refresh();
+      }
+      function back() {
+        if (capture) {
+          cancelCapture();
+          return;
+        }
+        layers.back();
+        if (!dialog.open) finish();
+      }
+      const resume = button('Resume', back);
+      resume.setAttribute('data-focus', '');
+      const configure = button('Settings', () => {
+        layers.push(options, configure);
+      });
+      const bindings = button('Key bindings', () => {
+        layers.push(keys, bindings);
+      });
+      home.append(resume, configure, bindings);
+      field('sensitivity', 'Mouse sensitivity', 0.1, 3, 0.1, '×');
+      field('invertY', 'Invert vertical look');
+      field('fov', 'Field of view', 50, 100, 1, '°');
+      field('reducedMotion', 'Reduce motion');
+      field('textScale', 'Text size', 100, 150, 5, '%');
+      field('volume', 'Master volume', 0, 100, 1, '%');
+      field('subtitles', 'Subtitles');
+      field('captions', 'Sound captions');
+      options.append(
+        button('Reset settings', () => {
+          settings.values = { ...settings.defaults };
+          changed();
+        }),
+      );
+      keys.append(instructions, rows);
+      for (const action of settings.actions) {
+        const row = document.createElement('div');
+        row.className = 'binding';
+        controls.set(action, row);
+        rows.append(row);
+      }
+      keys.append(
+        button('Reset bindings', () => {
+          settings.resetBindings();
+          cancelCapture();
+          changed();
+        }),
+      );
+      cancelCapture();
+      for (const view of [options, keys]) {
+        const close = button('Back', back);
+        close.className = 'menu-back';
+        view.prepend(close);
+        view.querySelector('input, .binding button')?.setAttribute('data-focus', '');
+      }
+      persistence.register(settings.provider(refresh));
+      root.append(opener, dialog);
+
+      function open() {
+        if (dialog.open) return;
+        previouslyPaused = clock.paused;
+        relock = input.pointerLocked;
+        if (document.pointerLockElement) document.exitPointerLock();
+        if (!previouslyPaused) {
+          clock.setPaused(true);
+          bus.emit('engine:paused', { paused: true });
+        }
+        saves = root.querySelector<HTMLDetailsElement>(':scope > .save-controls');
+        if (saves) home.append(saves);
+        layers.push(home, opener);
+      }
+      finish = () => {
+        if (saves) {
+          saves.open = false;
+          root.append(saves);
+          saves = null;
+        }
+        if (!previouslyPaused) {
+          clock.setPaused(false);
+          bus.emit('engine:paused', { paused: false });
+        }
+        if (relock) input.requestPointerLock();
+      };
+      let wasLocked = Boolean(document.pointerLockElement);
+      document.addEventListener(
+        'pointerlockchange',
+        () => {
+          const locked = Boolean(document.pointerLockElement);
+          if (wasLocked && !locked && !dialog.open) {
+            open();
+            relock = true;
+          }
+          wasLocked = locked;
+        },
+        { signal },
+      );
+      opener.onclick = open;
+      dialog.oncancel = (event) => {
+        event.preventDefault();
+        back();
+      };
+      window.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.isComposing || event.altKey || event.metaKey) return;
+          const escape = event.code === 'Escape';
+          const pause = escape || input.bindings().pause.includes(event.code);
+          if (!capture && !pause) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          if (event.repeat) return;
+          if (capture) {
+            if (escape) {
+              cancelCapture();
+              return;
+            }
+            const { action, index } = capture;
+            if (
+              !event.code ||
+              event.code === 'Unidentified' ||
+              event.code === 'F3' ||
+              (action === 'pause' &&
+                ['Enter', 'NumpadEnter', 'Tab', 'Space'].includes(event.code)) ||
+              (action !== 'pause' && pause) ||
+              (action === 'pause' &&
+                settings.actions.some(
+                  (a) => a !== 'pause' && input.bindings()[a].includes(event.code),
+                ))
+            ) {
+              instructions.textContent =
+                'That key is reserved. Choose another key or press Escape.';
+              return;
+            }
+            const codes = [...input.bindings()[action]];
+            if (codes.some((code, i) => i !== index && code === event.code)) {
+              instructions.textContent =
+                'Already assigned to this action. Choose another key or press Escape.';
+              return;
+            }
+            const conflict = settings.actions.find(
+              (other) => other !== action && input.bindings()[other].includes(event.code),
+            );
+            if (
+              conflict &&
+              !window.confirm(
+                `Also use ${event.code} for ${labels[action]}? It is bound to ${labels[conflict]}.`,
+              )
+            ) {
+              cancelCapture();
+              return;
+            }
+            codes[index] = event.code;
+            input.rebind(action, codes);
+            cancelCapture();
+            changed();
+          } else if (dialog.open) back();
+          else open();
+        },
+        { capture: true, signal },
+      );
+      dialog.onkeydown = (event) => {
+        event.stopPropagation();
+      };
+    },
+    dispose() {
+      controller.abort();
+      if (dialog.open) {
+        relock = false;
+        dialog.close();
+        finish();
+      }
+      opener.remove();
+      dialog.remove();
+    },
+  };
+}

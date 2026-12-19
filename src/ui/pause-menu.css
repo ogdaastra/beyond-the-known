@@ -1,0 +1,156 @@
+.pause-menu,
+.pause-open {
+  color: #f0f1df;
+  background: #101c28;
+  font:
+    calc(1.125rem * var(--text-scale, 1))/1.5 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid #517080;
+}
+.pause-open {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+.pause-open::before {
+  content: '';
+  display: inline-block;
+  height: 0.75em;
+  width: 0.19em;
+  border-inline: 0.18em solid currentColor;
+  color: #3fd6ff;
+  margin-right: 8px;
+}
+.pause-menu {
+  padding: clamp(16px, 4vw, 32px);
+  box-sizing: border-box;
+  width: min(94vw, 34em);
+  max-height: 92vh;
+  overscroll-behavior: contain;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+}
+.pause-menu::backdrop {
+  background: rgb(5 12 21 / 68%);
+}
+.menu-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-transform: uppercase;
+  font-size: max(1rem, 0.9em);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #b1c5ca;
+}
+.menu-brand::before {
+  content: '';
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #3fd6ff;
+  background:
+    radial-gradient(circle at 65% 35%, #f0f1df 0 2px, transparent 3px),
+    linear-gradient(
+      -20deg,
+      transparent 39%,
+      #3fd6ff 40% 43%,
+      transparent 44% 50%,
+      #3fd6ff 51% 53%,
+      transparent 54%
+    );
+}
+.pause-menu h2 {
+  font-size: 1.8em;
+  font-weight: 500;
+  margin: 16px 0 24px;
+  line-height: 1.15;
+}
+.pause-menu p {
+  color: #b1c5ca;
+}
+.pause-menu button {
+  font: inherit;
+  padding: 8px 16px;
+  background: #1b3042;
+  color: inherit;
+  border: 1px solid #507282;
+  cursor: pointer;
+}
+.pause-menu section > button:not(.menu-back),
+.pause-menu details {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  margin-top: 12px;
+}
+.pause-menu section > button:first-of-type[data-focus] {
+  color: #101c28;
+  background: #3fd6ff;
+  font-weight: 650;
+}
+.pause-menu button:hover,
+.pause-open:hover {
+  border-color: #3fd6ff;
+}
+.pause-menu :focus-visible,
+.pause-open:focus-visible {
+  outline: 2px solid #3fd6ff;
+  outline-offset: 3px;
+}
+.pause-menu button:focus-visible {
+  box-shadow: inset 4px 0 currentColor;
+}
+.pause-menu label,
+.binding {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid #344c5c;
+}
+.pause-menu label span:first-child {
+  flex: 1 0 10em;
+}
+.pause-menu .reading {
+  min-width: 4em;
+  text-align: right;
+  color: #b1c5ca;
+}
+.pause-menu input {
+  accent-color: #3fd6ff;
+  cursor: pointer;
+  margin: 0;
+}
+.pause-menu input[type='range'] {
+  width: min(9em, 50%);
+  font: inherit;
+}
+.pause-menu input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+}
+.pause-menu .binding button {
+  font-size: max(1rem, 0.9em);
+  overflow-wrap: anywhere;
+}
+
+.pause-menu .menu-back {
+  float: right;
+  margin-left: 8px;
+  padding: 4px 16px;
+}
+.binding button:first-of-type {
+  margin-left: auto;
+}
+.pause-menu .binding {
+  justify-content: flex-start;
+}
+.pause-menu .save-controls {
+  border-radius: 0;
+}
