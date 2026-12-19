@@ -52,8 +52,8 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 | T-M2-A2-06 | Refine approach grades and verify five views against the placement brief               | in review #86 |
 | T-M2-A2-07 | Supply grounded landmark and plant placements for composition                          | in review #89 |
 | T-M2-A2-08 | Prototype a cave entrance in the offline terrain tools                                 | in review #92 |
-| T-M3-A2-01 | Prototype a contiguous underwater shelf in the world editor                             | in review #96 |
-| T-M3-A2-02 | Test distant silhouette placement from the upper rim                                     | ready         |
+| T-M3-A2-01 | Prototype a contiguous underwater shelf in the world editor                            | in review #96 |
+| T-M3-A2-02 | Test distant silhouette placement from the upper rim                                   | ready         |
 
 **Requests:**
 
