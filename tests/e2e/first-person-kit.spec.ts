@@ -32,9 +32,9 @@ test('default hands draw, raise each tool and reveal the suit when looking down'
       const restore: (() => void)[] = [];
       let count = 0;
       kit.traverse((child) => {
-        const original = child.onAfterRender;
+        const original = child.onAfterRender.bind(child);
         child.onAfterRender = (...args) => {
-          original.call(child, ...args);
+          original(...args);
           if (args[3].hasAttribute('position') && args[3].getAttribute('position').count) count++;
         };
         restore.push(() => {
