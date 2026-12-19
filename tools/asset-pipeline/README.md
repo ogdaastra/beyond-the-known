@@ -49,6 +49,16 @@ Each file has one opaque primitive, linear vertex colours and an EXT_meshopt_com
 stream. Set Three's MeshoptDecoder before loading. The generator targets flat modular
 geometry, with no UVs, animation, imported Blender files or engine dependencies.
 
+## Field kit
+
+Six rigid parts share one meshopt stream. The joint origin option keeps signed
+coordinates around each wrist, grip, eye or hip. Grounded kit pieces still use
+the base check. Author in millimetres and export in metres. Rebuild with
+
+```sh
+node --import tsx --input-type=module -e "import {fieldKitModel} from './tools/asset-pipeline/field.ts'; import {writeFileSync} from 'node:fs'; writeFileSync('assets/models/field-kit.glb',(await fieldKitModel()).glb)"
+```
+
 ## Separate colour atlases
 
 The reference encoder is **Basis Universal v1.15**, official GitHub release
@@ -70,3 +80,16 @@ The command accepts multiple JSON and PNG paths. The PNG basename becomes the te
 name. Use lowercase kebab-case. The CLI generates single-threaded ETC1S KTX2 with a full
 mip chain for later use by materials. Keep original artwork or its generation script and
 provenance. Do not use this colour path for normals or linear data.
+
+## Photographic coast surfaces
+
+Run `bash tools/blender/run.sh tools/asset-pipeline/coast.py` at the repository root
+with the pinned Blender environment, curl and the Basis encoder on PATH. The script
+fetches four 1k Poly Haven sources into temporary storage, verifies SHA-256, then uses
+Blender's linear pixels to extract relief colour, a leaf crop and a cloud mask. The
+existing texture step checks mip counts, compression and budgets before writing.
+Only the KTX2 derivatives ship. The browser never contacts the library.
+
+Check each source page and author against [credits](../../assets/CREDITS.md) before
+changing any digest. Add one exact credit row per output. Run `npm run check` to
+validate coverage and the asset caps. Then check the decoded maps in the basin browser test.

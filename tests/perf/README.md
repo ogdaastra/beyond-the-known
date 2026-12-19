@@ -147,3 +147,41 @@ callback rose by 0.21–0.26 ms. The size validator reported 2.12 → 2.22 MB in
 gzip and 5.80 → 6.02 MB deployed. The observed HUD render cost stayed below the
 4 ms preparation budget. Longer frame intervals on SwiftShader still warrant a
 hardware check at 1080p low and high. These runs exclude cold load and tile eviction.
+
+## Low preset at the focus area
+
+Build first. This run keeps the normal camera and player at spawn. It excludes
+the first 20 game callbacks, reports FPS from mean frame interval and records
+the p95 frame interval, mean game callback time, stalls over 50 ms, draw calls,
+triangles and drawing buffer size. The orbit remains a separate moving view.
+
+```sh
+# Dense desktop, including on a baseline build before all art lands
+FOCUS_WIDTH=1440 FOCUS_HEIGHT=810 FOCUS_DPR=1.5 FOCUS_FRAMES=30 \
+  npx playwright test -c tests/perf/studies.config.ts focus.study.spec.ts
+# After the focus area lands, on the D-018 baseline machine
+FOCUS_ART=1 FOCUS_HARDWARE=1 FOCUS_FRAMES=300 FOCUS_OUT=focus.json \
+  npx playwright test -c tests/perf/studies.config.ts focus.study.spec.ts
+```
+
+`FOCUS_ART=1` requires the sea, four stone batches, the four coast textures
+and the visible gloves and instrument before warming up. It will time out on
+older builds. `FOCUS_HARDWARE=1` removes the forced SwiftShader flags and uses
+a visible Chromium window. Check the device identity in the report. The run
+requires 1920 × 1080 at DPR 1, art checks and at least 300 frames. Allow 0.2 ms
+of timestamp rounding at 30 Hz. Software runs cannot pass the hardware check.
+Use `FOCUS_IMAGE=spawn.jpg` for a post-run screenshot. The stationary sample
+does not cover traversal or replace the creative director's live route check.
+
+### Focus candidate, 19 December 2026
+
+The [low capture](evidence/low-spawn.jpg) comes from a local combined production
+build. Start at 527f125 and include d1c644e (swimming), 4641eb0 (fitted equipment),
+9fa00a9 (coast), 0bc2af4 (sea and placements), 9ab1ead (water light) and c1788fe
+(foreground and sky). Use the A4 stationary pose for this comparison, with the
+A1 reference suppressed. No other agent's source is part of the low preset patch.
+
+On Chromium 156 SwiftShader, both 1440 × 810 at DPR 1.5 and 1920 × 1080 at DPR 1
+drew 42 calls and 56,260 triangles at spawn. The denser display's low buffer
+went from 1620 × 911 to 1440 × 810 (21% fewer pixels). The 1080p display retained
+1440 × 810. This is a fill cost limit. Verify sustained FPS on hardware.
