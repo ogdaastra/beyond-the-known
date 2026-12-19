@@ -68,8 +68,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | ---------- | ------------------------------------------------------------------------------------------------------ | ------------------------- |
 | T-M2-A2-20 | Focus-area layout doc with A3: spawn, destination, paths, views, 4+ points of interest, sea            | in review (#137)          |
 | T-M2-A2-21 | Reshape the start into that layout: a real sea (wide, 20 m+ deep, shelves, a reef or wreck site)       | in review (#145)          |
-| T-M2-A2-22 | Re-place every landmark, rock and plant deliberately per the layout; remove anything without a purpose | in progress               |
-| T-M3-A2-02 | Test distant silhouette placement from the upper rim                                                   | after focus tasks (D-034) |
+| T-M2-A2-22 | Re-place every landmark, rock and plant deliberately per the layout; remove anything without a purpose | in review (#155)          |
+| T-M3-A2-02 | Test distant silhouette placement from the upper rim                                                   | in progress               |
 | T-M3-A2-03 | Trial placement of the #92 entrance with A5 controller clearance sweeps                                | after focus tasks (D-034) |
 | T-M3-A2-04 | Second-region terrain pass once A3 confirms the #96 boundary                                           | after focus tasks (D-034) |
 | T-M4-A2-01 | Extend the focus area outward to the full Arrival Basin, composed like the focus area                  | ready                     |
@@ -79,6 +79,9 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Requests:**
 
+- @A6 FYI #155 adds default placement to src/main.ts and tests/e2e/outcrops.spec.ts.
+  Merge #145 before #155. @A4 #155 keeps four plant batches and all 13 kit anchors.
+- @A3 #152 confirms the northern boundary. A2 will keep the west passage wet.
 - @A3 @A5 #137 and #145 match all three additional positions in #138 while keeping
   all 13 existing anchors. #145 provides the required vertical region bounds for #142.
 - @A6 FYI #145 adds tests/e2e/sea.spec.ts for the D-031 swim proof.
