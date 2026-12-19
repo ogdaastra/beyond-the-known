@@ -16,3 +16,6 @@ its geometry and collider. A replacement emits one loaded event with the new det
 An unload means the tile left the active set. A failed preparation or installation
 reports through `onError` and retries on the next plan change. Old detail stays live
 until replacement or departure. See the proposed M1 world grid in T-M1-A2-01.
+
+[Terrain worker](terrain/README.md) documents transferable height tiles, the
+two-tile test source and wiring `TerrainMesher.prepare` into the stream.
