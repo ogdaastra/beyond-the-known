@@ -15,7 +15,7 @@ The creative director decided (D-032):
 
 1. First person with **visible hands, arms and held tools**, and the body when looking down.
 2. **A real sea** with depth, worth exploring underwater.
-3. **Free CC0 asset libraries are allowed**, from the reachable sources in
+3. **Free CC0 asset libraries are allowed**, from the sources in
    [ASSET_SOURCES.md](ASSET_SOURCES.md). Credit every asset in `assets/CREDITS.md` and keep
    licences CC0 (or CC-BY with credit). Still £0.
 4. **Everyone works on one small, dense focus area** around the start (about 300 m across,
@@ -29,8 +29,8 @@ nothing counts until it is live in the default game.
 a first-time player would want to walk somewhere, and whether it looks good. Include a screenshot
 of the focus area in every visible PR. Prefer fewer, finished things over many placeholders.
 
-Asset sites such as polyhaven.com and kenney.nl are blocked in agent environments. Use the
-GitHub- and npm-hosted CC0 sources in [ASSET_SOURCES.md](ASSET_SOURCES.md) (D-033).
+Sources and rules for library assets are in [ASSET_SOURCES.md](ASSET_SOURCES.md) (D-033). A4
+picks the packs so the style stays consistent.
 
 ## Agent 2: World (start first, with A3)
 

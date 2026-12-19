@@ -26,7 +26,7 @@ _Last updated: 2026-12-19 (round 7)._ Spoiler-free.
   play again until the coordinator has checked every point on the live site (screenshots).
 - Review standard from now on: judge visible PRs by the live result and their screenshots, not
   by tests and numbers alone. Reject placeholders that replace finished work.
-- The creative director cannot widen agent networks. D-033 points agents at GitHub- and npm-hosted CC0 sources (ASSET_SOURCES.md). Firecrawl cannot download image files, so the coordinator cannot mirror assets.
+- Agents have web access (the creative director confirmed), so they download library assets directly; D-033 and ASSET_SOURCES.md list sources and rules.
 
 ## Round 6 note
 
