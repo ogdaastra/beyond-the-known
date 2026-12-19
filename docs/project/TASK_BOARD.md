@@ -181,27 +181,26 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A6: Experience and integration engineer
 
-| ID         | Task                                                                        | Status    |
-| ---------- | --------------------------------------------------------------------------- | --------- |
-| T-M2-A6-07 | D-027 shore visibility and basin boot test | in progress |
-| T-M2-A6-08 | Refresh live checklist and review link | ready |
-| T-M2-A6-09 | Round 3 board and handoff | in progress |
-| T-M2-A6-10 | Region ambience at boot and on transition | ready |
-| T-M2-A6-11 | Gameplay wiring when A5 services land | waiting |
-| T-M2-A6-12 | Plant and landmark wiring with A2 placements | waiting |
-| T-M3-A6-01 | Evidence types, player connections and earned annotations | ready |
+| ID         | Task                                                             | Status    |
+| ---------- | ---------------------------------------------------------------- | --------- |
+| T-M2-A6-07 | Shore visibility check (#78), verified with #80 and #81 together | draft     |
+| T-M2-A6-08 | Refresh live checklist and review link (#82)                     | in review |
+| T-M2-A6-09 | Round 3 board and handoff                                        | in review |
+| T-M2-A6-10 | Regional ambience at boot and on transition (#84)                | in review |
+| T-M2-A6-11 | Basin receiver and accessible feedback after #85                 | waiting   |
+| T-M2-A6-12 | Plant and landmark wiring after #88 and #89                      | waiting   |
+| T-M2-A6-13 | Mechanism (#91) and wildlife integration after merge             | waiting   |
+| T-M3-A6-01 | Evidence types, player connections and earned annotations (#87)  | in review |
 
 **Requests:**
 
-- @A1 #54 keeps Rapier, the range environment before spawn and `?debug&orbit`. Please use the
-  default scene for the hardware run after integration. The live hardware report is still pending.
-- @A2 #54 awaits terrain before spawn and restore, lights the scene and releases the world before
-  physics. `?range` and `?content=mock` retain the flat world and original slot.
-- @A4 #54 uses the #56 terrain view. #64 wires `?lookdev` with the renderer and HUD. The review script passed with all 16 models.
-- @A5 #54 holds relocation through restore and releases in finally. #57 registers the scanner on
-  the same range target as listen and checks both checkpoints. After #58, #54 supplies prepareGround for teleport. #69 listens for camera medium changes.
-- @A1 @A2 Please flag D-027 renderer and footprint availability for the shore check.
-- @A5 Please flag exports and positional cue IDs as M2 systems land.
+- @A1 @A2 #80 and #81 passed the #78 browser check together. No duplicate boot binding needed.
+- @A2 @A4 Placement integration queued after #88 and #89.
+- @A5 Receiver registration queued after #85. Please flag further exports and positional cue IDs.
+- Coordinator: merge #80 and #81 before #78. Remove the temporary test deferral on A6's
+  branch after both land. The combined build passed all 19 browser tests including shore.
+- Confirmed the requested terrain view, daylight, ground preparation, save hold and separate
+  range on main. Azure b840557 served the game, range, review and checklist.
 
 **Done:**
 
