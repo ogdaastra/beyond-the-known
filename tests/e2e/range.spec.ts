@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { FirstPersonController } from '../../src/player/first-person-controller';
 import type { GameServices } from '../../src/contracts';
 
 test('walk to a solid, focus, listen and restore the checkpoint', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug&content=mock');
   const read = () =>
     page.evaluate(() => {
@@ -14,12 +15,32 @@ test('walk to a solid, focus, listen and restore the checkpoint', async ({ page 
         }
       );
     });
-  await expect.poll(read).toEqual({ z: 12, records: [] });
+  await expect.poll(read, { timeout: 30_000 }).toEqual({
+    z: expect.closeTo(12, 3),
+    records: [],
+  });
   const prompt = page.locator('.interaction-prompt');
   await expect(prompt).toBeHidden();
+  const start = await page.evaluate(
+    () => (window as Window & { __BTK__?: GameServices }).__BTK__?.clock.elapsed ?? 0,
+  );
   await page.keyboard.down('w');
-  await expect(prompt).toHaveText('E · listen', { timeout: 15000 });
-  await page.keyboard.up('w');
+  try {
+    // The fixed-step loop caps catch-up on slow frames. Bound the walk in game seconds.
+    await page.waitForFunction(
+      (started) => {
+        const game = (window as Window & { __BTK__?: GameServices }).__BTK__;
+        if (game && game.clock.elapsed - started > 10) throw new Error('Walk stalled');
+        return game && game.render.camera.position.z < 3;
+      },
+      start,
+      { timeout: 0 },
+    );
+    await expect(prompt).toHaveText('E · listen');
+    await expect(prompt).toBeVisible();
+  } finally {
+    await page.keyboard.up('w');
+  }
   const z = (await read())?.z;
   expect(z).toBeLessThan(3.5);
   expect(z).toBeGreaterThan(0.4);
@@ -29,11 +50,24 @@ test('walk to a solid, focus, listen and restore the checkpoint', async ({ page 
   await page.reload();
   await expect(page.locator('.save-controls')).toContainText('Local save restored');
   await expect.poll(async () => (await read())?.records).toEqual(['mock_signal_a']);
-  // Once A5's controller ships, a missing registration must fail this test.
-  if ('saveProvider' in FirstPersonController.prototype) {
-    expect((await read())?.z).toBeCloseTo(saved?.z ?? 12, 3);
-    await expect(prompt).toBeVisible();
+  expect((await read())?.z).toBeCloseTo(saved?.z ?? 12, 3);
+  await expect(prompt).toBeVisible();
+
+  // The same solid still supports the secondary action after a checkpoint reload.
+  await page.keyboard.down('q');
+  try {
+    await expect
+      .poll(async () => (await read())?.records, { timeout: 15_000 })
+      .toEqual(['mock_signal_a', 'mock_symbol_a']);
+  } finally {
+    await page.keyboard.up('q');
   }
+  await expect(page.locator('.save-controls')).toContainText('Saved on this device');
+  await page.reload();
+  await expect
+    .poll(async () => (await read())?.records)
+    .toEqual(['mock_signal_a', 'mock_symbol_a']);
+  await expect(prompt).toHaveText('E · listen');
 });
 
 test('orbit is explicitly debug-only', async ({ page }) => {

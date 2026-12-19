@@ -10,3 +10,11 @@ a positional sound, or null for centred audio. The listener follows the camera w
 spatial voices exist. Call setAmbience with `range_hum` to start a quiet loop on the
 ambience bus, or null to fade it out. No bed plays by default. Ambience requested while
 locked starts after unlock. One-shot requests while locked and unknown cues are ignored.
+
+Camera medium changes fade the ambience low-pass filter and an independent underwater
+loop. Surface and entry use rising and falling tones. A low pulse marks three metres of
+camera depth and resets above 2.5 m. The depth sample runs at most four times a second
+while submerged and unpaused. This cue has no gameplay effect.
+
+Sound captions use the HUD live region and the current Settings preference, including
+when muted or locked. Discoveries already have an equivalent text notification.

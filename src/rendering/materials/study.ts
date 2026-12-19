@@ -16,6 +16,7 @@ import {
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { RenderService } from '../../contracts';
+import { createCoastalPlants } from './coastal';
 import { createMaterials, waterTint } from './index';
 
 const placements = {
@@ -69,12 +70,28 @@ export async function buildStudy(
   sun.shadow.normalBias = 0.016;
   root.add(sun, new HemisphereLight(0xdfe8ff, 0xbfa987, 1.8), ...levels);
 
+  const plants = createCoastalPlants([
+    { form: 'cup', foot: [-3.67, -0.12, 0.44], height: 0.47, yaw: 0.5 },
+    { form: 'cup', foot: [-3.91, -0.12, 0.69], height: 0.19, yaw: 2 },
+    { form: 'cup', foot: [-3.36, -0.12, 0.63], height: 0.24, yaw: 1.3 },
+    { form: 'sail', foot: [-3.06, -0.12, 0.36], height: 0.6, yaw: 0.7 },
+    { form: 'sail', foot: [-2.87, -0.12, 0.29], height: 0.45, yaw: 1.6 },
+    { form: 'sail', foot: [-3.22, -0.12, 0.28], height: 0.39, yaw: 2.2 },
+    { form: 'fan', foot: [-2.42, -0.12, 0.49], height: 0.38, yaw: 1.3 },
+    { form: 'fan', foot: [-2.08, -0.12, 0.65], height: 0.18, yaw: 2.7 },
+  ]);
+  plants.group.position.set(-3, 0, 3);
+  plants.group.traverse((child) => {
+    if (child instanceof InstancedMesh) child.castShadow = true;
+  });
+  root.add(plants.group);
   let disposed = false;
   function dispose() {
     if (disposed) return;
     disposed = true;
     if (root.parent) render.remove(root);
     for (const geometry of geometries) geometry.dispose();
+    plants.dispose();
     root.traverse((child) => {
       if (child instanceof InstancedMesh) child.dispose();
     });
@@ -146,6 +163,8 @@ export async function buildStudy(
   const box = new BoxGeometry();
   // Stagger salt shelves in the same 0.5 m grid as the kit. One sand draw.
   const shelves = [
+    [-6, -0.12, 3.32, 2.5, 1.24],
+    [-6.4, -0.24, 3.7, 2.3, 0.85],
     [-3, 0, -2.5, 12, 3.5],
     [9, 0, -4, 7, 2.5],
     [4, 1, 1, 4, 4],
@@ -226,6 +245,7 @@ export async function buildStudy(
   root.add(swatches);
   function setLevel(level: 0 | 1) {
     sun.shadow.needsUpdate = true;
+    plants.setLevel(level);
     levels[0].visible = level === 0;
     levels[1].visible = level === 1;
   }

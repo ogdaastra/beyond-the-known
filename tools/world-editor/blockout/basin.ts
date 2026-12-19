@@ -6,20 +6,20 @@ import layout from '../../../public/streamed/world.json';
 // North first, every 16 m. Each row is an authored cross section from X -128 to 128.
 // prettier-ignore
 const rows = [
- [54,55,60,58,50,41,38,45,64,80,88,75,56,45,45,51,48],
- [46,35,42,46,29,19,16,24,44,59,68,49,28,18,19,25,46],
- [43,22,19,28,18,12, 7, 9,16,24,36,31,17, 9,10,16,42],
- [46,17, 9,12, 8, 5, 4, 5, 8,10,13,16,10, 6, 8,17,48],
- [58,25,11, 7, 3, 1, 2, 4, 5, 7, 8, 9, 6, 6,11,28,57],
- [67,32,12, 4, 0,-3,-2, 2, 4, 8,19,12, 5, 7,19,38,60],
- [59,27, 8, 1,-4,-7,-4,-1, 3, 7,23,12, 5, 8,25,42,64],
- [44,13, 5, 1,-3,-6,-5,-2, 2, 5,12, 7, 4, 6,16,29,53],
- [41,12, 6, 3, 1,-2,-3,-1, 2, 4, 5, 4, 4, 6, 9,18,43],
- [44,18,10, 7, 4, 2, 0, 1, 3, 4, 4, 4, 5, 7, 9,14,38],
- [56,30,23,14, 7, 4, 3, 3, 4, 5, 5, 7,11,12,13,19,42],
- [68,42,32,16, 8, 6, 5, 5, 6, 6, 7,12,20,25,22,23,49],
- [65,36,21,12, 8, 7, 7, 8, 8, 8, 8,14,25,32,33,29,55],
- [52,23,14,10,10,12,10, 9, 8, 8, 8,10,16,23,26,28,52],
+ [43,31,20, 9, 7, 6, 6, 5, 5, 6, 7, 8, 7, 6, 7, 9,25],
+ [48,33,19, 7, 4, 3, 2, 2, 3, 4, 4, 3, 3, 3, 4, 7,29],
+ [57,39,24,12, 8, 5, 5, 6, 8, 9, 8, 6, 6, 5, 7,12,38],
+ [51,30,18,10, 7, 5, 5, 7,10,12,10, 7, 6, 7,12,22,48],
+ [46,24,11, 7, 3, 1, 2, 4, 7,10, 9, 7, 6, 7,14,26,55],
+ [67,32,12, 4, 0,-3,-2, 2, 4, 8,12,10, 7, 7,15,35,59],
+ [59,27, 8, 1,-4,-7,-4,-1, 3, 7,14,12, 7, 8,17,30,54],
+ [44,13, 5, 1,-3,-6,-5,-2, 2, 5,10, 8, 6, 7,13,23,43],
+ [41,12, 6, 3, 1,-2,-3,-1, 2, 4, 6, 5, 5, 7,10,18,38],
+ [44,18,10, 7, 4, 2, 0, 1, 3, 4, 4, 5, 5, 7,10,17,38],
+ [56,30,23,14, 7, 4, 3, 3, 4, 5, 5, 6, 8,10,12,19,43],
+ [68,42,32,16, 8, 6, 5, 5, 6, 6, 7, 8,12,15,16,25,49],
+ [65,36,21,12, 8, 7, 7, 8, 8, 8, 8,10,15,21,23,31,55],
+ [52,23,14,10,10,12,10, 9, 8, 8, 8, 9,14,19,20,28,52],
  [55,26,17,19,24,28,18,12, 8, 8, 8, 9,11,14,17,23,45],
  [63,37,31,38,49,41,29,21,16,15,15,18,23,21,21,27,50],
  [70,63,58,66,75,71,63,55,46,39,40,46,55,57,52,56,60],
@@ -31,6 +31,28 @@ function control(i: number, j: number) {
   return h;
 }
 
+// Shape the upper terraces on the full lattice. Clamp the outer halo before
+// sculpting so central differences also agree at the survey perimeter.
+function relief(x: number, z: number, base: number) {
+  const east = Math.max(0, Math.min(1, (x - 44) / 24));
+  const shelf = 4 * Math.floor(base / 4);
+  const rise = (base - shelf) / 4;
+  const ledge = shelf + 4 * rise * rise * (3 - 2 * rise);
+  const crest = (cx: number, cz: number, rx: number, rz: number, lean: number) => {
+    const u = (x - cx + lean * (z - cz)) / rx;
+    const v = (z - cz) / rz;
+    return Math.max(0, 1 - u * u - v * v) ** 2;
+  };
+  // Staggered eastern fins and opposed faces of the western cleft.
+  const fins =
+    20 * crest(92, -46, 8, 21, 0.3) +
+    30 * crest(104, -20, 7, 17, 0.3) +
+    16 * crest(94, 6, 6, 13, 0.3);
+  const ridge = 17 * crest(-104, -68, 12, 22, -0.65) + 23 * crest(-100, -36, 10, 18, 0.6);
+  const lip = Math.max(0, Math.min(1, (-z - 120) / 4));
+  return base + east * (ledge - base) * 0.82 + fins + ridge + lip * (1 - lip) * 9;
+}
+
 function height(x: number, z: number) {
   const u = Math.max(0, Math.min(16, (x + 128) / 16));
   const v = Math.max(0, Math.min(16, (z + 128) / 16));
@@ -38,7 +60,7 @@ function height(x: number, z: number) {
     j = Math.min(15, Math.floor(v));
   const north = control(i, j) * (1 - u + i) + control(i + 1, j) * (u - i);
   const south = control(i, j + 1) * (1 - u + i) + control(i + 1, j + 1) * (u - i);
-  return north * (1 - v + j) + south * (v - j);
+  return relief(16 * u - 128, 16 * v - 128, north * (1 - v + j) + south * (v - j));
 }
 
 export function bake(x: number, z: number) {

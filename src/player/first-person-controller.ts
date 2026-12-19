@@ -6,8 +6,16 @@ import {
   type Medium,
   type MovementMode,
   type SaveSectionProvider,
+  type Unsubscribe,
+  type Vec3,
 } from '../contracts';
-import { PITCH_LIMIT, playerMigrations, playerSaveV1, type PlayerSaveV1 } from './player-save';
+import {
+  feetPosition,
+  PITCH_LIMIT,
+  playerMigrations,
+  playerSaveV1,
+  type PlayerSaveV1,
+} from './player-save';
 
 interface PlayerServices {
   clock: Pick<GameServices['clock'], 'frame' | 'paused'>;
@@ -15,7 +23,7 @@ interface PlayerServices {
   world: Pick<GameServices['world'], 'spawnPoint' | 'setFocus' | 'heightAt' | 'sampleWater'>;
   physics: Pick<GameServices['physics'], 'createCharacter'>;
   render: Pick<GameServices['render'], 'camera'>;
-  bus: Pick<GameServices['bus'], 'emit'>;
+  bus: Pick<GameServices['bus'], 'emit' | 'on'>;
 }
 
 export interface ControllerOptions {
@@ -24,6 +32,8 @@ export interface ControllerOptions {
   readonly invertY?: boolean;
   readonly toggleSprint?: boolean;
   readonly toggleCrouch?: boolean;
+  /** Supplied at boot for streamed worlds. Resolves when the destination collider is live. */
+  readonly prepareGround?: (feet: Vec3) => Promise<number>;
 }
 
 const STANDING_HEIGHT = 1.8;
@@ -50,7 +60,9 @@ export class FirstPersonController implements GameSystem {
   private pitch = 0;
   private verticalSpeed = 0;
   private jumpBuffer = 0;
-  private relocating = false;
+  private relocation: 'preparing' | 'missing-ground' | null = null;
+  private offTeleport: Unsubscribe | null = null;
+  private debugDestination: Vec3 | null = null;
   private wantsCrouch = false;
   private crouch = false;
   private sprint = false;
@@ -85,6 +97,9 @@ export class FirstPersonController implements GameSystem {
     this.previous[1] = y;
     this.previous[2] = z;
     this.placeCamera(services, this.body, 1);
+    this.offTeleport = services.bus.on('debug:teleport-requested', ({ position }) => {
+      void this.teleport(position);
+    });
     services.bus.emit('player:spawned', { position: [x, y, z] });
   }
 
@@ -112,14 +127,90 @@ export class FirstPersonController implements GameSystem {
 
   /** Keep the old focus from competing with terrain preparation during a load. */
   setRelocating(active: boolean): void {
-    this.relocating = active;
+    // A save load takes precedence over any outstanding debug request.
+    this.debugDestination = null;
+    this.relocation = active ? 'preparing' : null;
     this.jumpBuffer = 0;
+  }
+
+  private async teleport(position: Vec3): Promise<void> {
+    const { services, body } = this;
+    if (!services || !body || this.relocation === 'preparing') return;
+    const destination = feetPosition.safeParse(position);
+    if (!destination.success) {
+      services.bus.emit('ui:notification', {
+        kind: 'system',
+        text: 'Invalid teleport coordinates.',
+      });
+      return;
+    }
+
+    // The parsed tuple is a private copy and identifies this request across awaits.
+    const feet = destination.data;
+    const { world, bus } = services;
+    const { prepareGround } = this.options;
+    this.setRelocating(true);
+    this.debugDestination = feet;
+    try {
+      if (prepareGround) await prepareGround(feet);
+      if (this.debugDestination !== feet) return;
+      const [x, y, z] = feet;
+      const ground = world.heightAt(x, z);
+      if (ground === null || y < ground - 0.01) throw new Error('Invalid destination ground');
+      const previous = this.mode;
+      const water = world.sampleWater(feet);
+      const eye = this.crouch ? CROUCH_EYE : STANDING_EYE;
+      const mode =
+        water.submerged && water.depth >= SWIM_DEPTH
+          ? water.depth > eye
+            ? 'diving'
+            : 'swimming'
+          : y > ground + 0.01
+            ? 'airborne'
+            : this.crouch
+              ? 'crouching'
+              : 'walking';
+      this.restore({
+        position: feet,
+        yaw: this.yaw,
+        pitch: this.pitch,
+        crouched: this.crouch,
+        mode,
+      });
+      if (mode !== previous) bus.emit('player:movement-mode-changed', { mode, previous });
+    } catch {
+      if (this.debugDestination !== feet) return;
+      bus.emit('ui:notification', {
+        kind: 'system',
+        text: 'Teleport failed. Check destination ground.',
+      });
+      // A failed remote load can have evicted the original collider.
+      const [x, , z] = body.position;
+      if (prepareGround && world.heightAt(x, z) === null) {
+        try {
+          await prepareGround(body.position);
+        } catch {
+          if (this.debugDestination !== feet) return;
+          // Keep physics off missing ground but allow a new teleport or save load.
+          this.debugDestination = null;
+          this.relocation = 'missing-ground';
+          bus.emit('ui:notification', {
+            kind: 'system',
+            text: 'Ground unavailable. Retry teleport or load a save.',
+          });
+          return;
+        }
+      }
+      if (this.debugDestination === feet) world.setFocus(body.position);
+    } finally {
+      if (this.debugDestination === feet) this.setRelocating(false);
+    }
   }
 
   fixedUpdate(dt: number): void {
     const body = this.body;
     const services = this.services;
-    if (this.relocating || !body || !services || services.clock.paused) return;
+    if (this.relocation || !body || !services || services.clock.paused) return;
     this.sample(services);
     const water = services.world.sampleWater(body.position);
     const swimming = water.submerged && water.depth >= SWIM_DEPTH;
@@ -197,7 +288,7 @@ export class FirstPersonController implements GameSystem {
   }
 
   update(_dt: number, alpha: number): void {
-    if (this.relocating || !this.body || !this.services) return;
+    if (this.relocation || !this.body || !this.services) return;
     this.sample(this.services);
     this.placeCamera(this.services, this.body, alpha);
   }
@@ -237,7 +328,10 @@ export class FirstPersonController implements GameSystem {
         };
       },
       restore: (data) => {
-        this.restore(playerSaveV1.parse(data));
+        const saved = playerSaveV1.parse(data);
+        const debugHold = this.debugDestination || this.relocation === 'missing-ground';
+        this.restore(saved);
+        if (debugHold) this.setRelocating(false);
       },
     };
   }
@@ -273,7 +367,9 @@ export class FirstPersonController implements GameSystem {
   }
 
   dispose(): void {
-    this.relocating = false;
+    this.offTeleport?.();
+    this.offTeleport = null;
+    this.setRelocating(false);
     this.body?.dispose();
     this.body = null;
     this.services = null;

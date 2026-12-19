@@ -1,5 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import type { ThreeRenderService } from '../../src/rendering';
 import type { GameServices } from '../../src/contracts';
 
 type DebugWindow = Window & { __BTK__?: GameServices; __BTK_STATUS__?: { version: string } };
@@ -10,10 +11,15 @@ test('measure a fixed orbit in the production build', async ({ page }, info) => 
   const variant = process.env['PERF_SCENE'] ?? 'full';
   if (!Number.isInteger(width) || width < 320 || !Number.isInteger(frames) || frames < 20)
     throw new Error('Invalid width or frame count');
-  if (!['full', 'no-sky', 'sky-only', 'empty'].includes(variant)) throw new Error('Unknown scene');
+  if (!['full', 'no-sky', 'sky-only', 'empty', 'surface', 'underwater'].includes(variant))
+    throw new Error('Unknown scene');
   const viewport = { width, height: Math.round((width * 9) / 16) };
   await page.setViewportSize(viewport);
   const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' && message.text().includes('THREE.WebGLProgram'))
+      errors.push(message.text());
+  });
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as DebugWindow).__BTK__));
@@ -25,7 +31,18 @@ test('measure a fixed orbit in the production build', async ({ page }, info) => 
       const { clock, render } = services;
       const sky = render.scene.getObjectByName('day-sky');
       const range = render.scene.getObjectByName('test-environment');
-      if (variant !== 'full') {
+      const service = render as ThreeRenderService;
+      if (variant === 'surface' || variant === 'underwater') {
+        // Reuse the reference orbit. Only the water level and camera medium change.
+        const submerged = variant === 'underwater';
+        service.setWaterSurfaces([
+          { min: [-48, -48], max: [48, 48], surfaceY: submerged ? 11 : 1 },
+        ]);
+        services.bus.emit('player:medium-changed', {
+          medium: submerged ? 'water' : 'air',
+          depth: submerged ? 2 : 0,
+        });
+      } else if (variant !== 'full') {
         if (!sky || !range) throw new Error('Isolation requires the M1 scene');
         sky.visible = variant === 'sky-only';
         range.visible = variant === 'no-sky';
@@ -36,7 +53,6 @@ test('measure a fixed orbit in the production build', async ({ page }, info) => 
       const renderer = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
       const samples: { cpuMs: number; frameMs: number; drawCalls: number; triangles: number }[] =
         [];
-      const service = render as typeof render & { render(): void };
       const draw = service.render.bind(service);
       // Override camera pose immediately before submission, after normal player/orbit updates.
       const warmup = 30;

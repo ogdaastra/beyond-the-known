@@ -7,6 +7,7 @@ import {
   type AudioHandle,
   type GameSystem,
   type GameServices,
+  type Medium,
   type PlayOptions,
   type Unsubscribe,
   type Vec3,
@@ -14,6 +15,8 @@ import {
 
 interface Tone {
   readonly frequency: number;
+  readonly endFrequency?: number;
+  readonly caption?: string;
   readonly seconds: number;
   readonly gain: number;
 }
@@ -21,7 +24,41 @@ interface Tone {
 // Small original synthesised cues keep v0 independent of downloads and decoding.
 const cues = new Map<AudioCueId, Tone>([
   [audioCueId('journal_entry'), { frequency: 523.25, seconds: 0.32, gain: 0.06 }],
-  [audioCueId('range_pulse'), { frequency: 330, seconds: 0.7, gain: 0.12 }],
+  [
+    audioCueId('range_pulse'),
+    { frequency: 330, seconds: 0.7, gain: 0.12, caption: 'A pulse sounds.' },
+  ],
+  [
+    audioCueId('water_entry'),
+    {
+      frequency: 360,
+      endFrequency: 85,
+      seconds: 0.45,
+      gain: 0.05,
+      caption: 'Underwater · sounds soften.',
+    },
+  ],
+  [
+    audioCueId('water_surface'),
+    {
+      frequency: 150,
+      endFrequency: 510,
+      seconds: 0.38,
+      gain: 0.045,
+      caption: 'Surfacing · sounds clear.',
+    },
+  ],
+  [
+    audioCueId('water_depth'),
+    {
+      frequency: 110,
+      endFrequency: 65,
+      seconds: 0.85,
+      gain: 0.06,
+      caption: 'Deep water · low pulse.',
+    },
+  ],
+  [audioCueId('water_current'), { frequency: 92, seconds: 2, gain: 0.022 }],
   [audioCueId('range_hum'), { frequency: 110, seconds: 2, gain: 0.035 }],
 ]);
 
@@ -35,6 +72,12 @@ export class WebAudio implements AudioService, GameSystem {
   private context?: AudioContext;
   private master?: GainNode;
   private ambience?: GainNode;
+  private filter?: BiquadFilterNode;
+  private current: AudioHandle | null = null;
+  private underwater = false;
+  private deep = false;
+  private sampleIn = 0;
+  private services?: Pick<GameServices, 'bus' | 'world' | 'clock'>;
   private bed: AudioHandle | null = null;
   private desired: AudioCueId | null = null;
   private level = 1;
@@ -47,11 +90,14 @@ export class WebAudio implements AudioService, GameSystem {
   private readonly forward: [number, number, number] = [0, 0, -1];
   private spatial = 0;
 
+  constructor(private readonly captionsEnabled: () => boolean = () => true) {}
+
   get unlocked(): boolean {
     return this.context?.state === 'running' && !this.events.signal.aborted;
   }
 
-  init({ bus, render }: GameServices): void {
+  init({ bus, render, world, clock }: GameServices): void {
+    this.services = { bus, world, clock };
     this.camera = render.camera;
     const unlock = () => {
       if (!this.unlocked)
@@ -70,6 +116,9 @@ export class WebAudio implements AudioService, GameSystem {
       options,
     );
     this.subscriptions.push(
+      bus.on('player:medium-changed', ({ medium, depth }) => {
+        this.changeMedium(medium, depth);
+      }),
       bus.on('audio:cue', ({ cue, position }) => {
         this.play(cue, position ? { position } : {});
       }),
@@ -87,11 +136,48 @@ export class WebAudio implements AudioService, GameSystem {
       this.master.gain.value = this.level;
       this.master.connect(ctx.destination);
       this.ambience = ctx.createGain();
-      this.ambience.connect(this.master);
+      this.filter = ctx.createBiquadFilter();
+      this.filter.type = 'lowpass';
+      this.filter.frequency.value = this.underwater ? 180 : 20000;
+      this.ambience.connect(this.filter);
+      this.filter.connect(this.master);
       this.context = ctx;
     }
     await this.context.resume();
     if (this.desired && !this.bed) this.setAmbience(this.desired);
+    if (this.underwater && !this.current) this.startCurrent();
+  }
+
+  private startCurrent(): void {
+    this.current = this.start(audioCueId('water_current'), { loop: true }, this.ambience);
+  }
+
+  private changeMedium(medium: Medium, depth: number): void {
+    const wet = medium === 'water';
+    if (this.underwater === wet) return;
+    this.underwater = wet;
+    if (this.context)
+      this.filter?.frequency.setTargetAtTime(wet ? 180 : 20000, this.context.currentTime, 0.045);
+    if (wet) {
+      this.startCurrent();
+      this.play(audioCueId('water_entry'));
+      this.sampleIn = 0.25;
+      this.checkDepth(depth);
+    } else {
+      this.deep = false;
+      this.current?.stop(0.25);
+      this.current = null;
+      this.play(audioCueId('water_surface'));
+    }
+  }
+
+  private checkDepth(depth: number): void {
+    // Hysteresis prevents repeated pulses while floating near the threshold.
+    if (depth < 2.5) this.deep = false;
+    if (!this.deep && depth >= 3) {
+      this.deep = true;
+      this.play(audioCueId('water_depth'));
+    }
   }
 
   setMasterVolume(value: number): void {
@@ -109,6 +195,9 @@ export class WebAudio implements AudioService, GameSystem {
   }
 
   play(cue: AudioCueId, options: PlayOptions = {}): AudioHandle | null {
+    const text = cues.get(cue)?.caption;
+    if (text && this.captionsEnabled())
+      this.services?.bus.emit('ui:notification', { kind: 'system', text });
     return this.start(cue, options, this.master);
   }
 
@@ -120,6 +209,10 @@ export class WebAudio implements AudioService, GameSystem {
     const envelope = ctx.createGain();
     const now = ctx.currentTime;
     source.frequency.value = tone.frequency;
+    if (tone.endFrequency) {
+      source.frequency.setValueAtTime(tone.frequency, now);
+      source.frequency.exponentialRampToValueAtTime(tone.endFrequency, now + tone.seconds);
+    }
     source.connect(envelope);
     let panner: PannerNode | undefined;
     if (options.position) {
@@ -181,7 +274,16 @@ export class WebAudio implements AudioService, GameSystem {
     listener.forwardZ.value = fz;
   }
 
-  update(): void {
+  update(dt = 0): void {
+    // The controller emits crossings only. Sample camera depth at 4 Hz while submerged.
+    if (this.underwater && this.services && this.camera && !this.services.clock.paused) {
+      this.sampleIn -= dt;
+      if (this.sampleIn <= 0) {
+        this.sampleIn = 0.25;
+        this.camera.position.toArray(this.position);
+        this.checkDepth(this.services.world.sampleWater(this.position).depth);
+      }
+    }
     if (!this.spatial || !this.camera) return;
     this.camera.getWorldPosition(this.vector).toArray(this.position);
     this.camera.getWorldDirection(this.vector).toArray(this.forward);
@@ -196,6 +298,7 @@ export class WebAudio implements AudioService, GameSystem {
     this.voices.clear();
     this.master?.disconnect();
     this.ambience?.disconnect();
+    this.filter?.disconnect();
     void this.context?.close().catch(() => undefined);
   }
 }

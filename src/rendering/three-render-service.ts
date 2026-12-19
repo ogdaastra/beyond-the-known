@@ -18,6 +18,7 @@ import {
   type RenderStats,
 } from '../contracts';
 
+import { createWater, type WaterSurface } from './water';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 
 const LAYER_INDEX: Readonly<Record<RenderLayer, number>> = { world: 0, effects: 1, debug: 2 };
@@ -25,6 +26,7 @@ const MAX_PIXEL_RATIO = 2;
 
 export interface ThreeRenderService extends RenderService {
   readonly renderer: WebGLRenderer;
+  setWaterSurfaces(surfaces: readonly WaterSurface[]): void;
   connect(bus: EventBus): void;
   render(): void;
   resize(): void;
@@ -53,6 +55,8 @@ export function createThreeRenderService(
   let quality: QualitySettings = QUALITY_PRESETS[initialPreset];
 
   const atmosphere = createAtmosphere(scene);
+  const water = createWater(scene);
+  let unsubscribeMedium: (() => void) | undefined;
   let bus: EventBus | undefined;
   let lastDpr = 0;
   const resize = (): void => {
@@ -65,6 +69,7 @@ export function createThreeRenderService(
       Math.min(lastDpr, MAX_PIXEL_RATIO) * quality.resolutionScale,
     );
     renderer.shadowMap.enabled = quality.shadowDistance > 0;
+    water.setQuality(quality.preset);
     atmosphere.setQuality(quality.preset);
     camera.aspect = width / Math.max(1, height);
     camera.far = quality.viewDistance;
@@ -76,7 +81,14 @@ export function createThreeRenderService(
   resize();
 
   return {
+    setWaterSurfaces(surfaces) {
+      water.replace(surfaces);
+    },
     connect(events) {
+      unsubscribeMedium?.();
+      unsubscribeMedium = events.on('player:medium-changed', ({ medium }) => {
+        atmosphere.setMedium(medium);
+      });
       bus = events;
     },
     renderer,
@@ -119,7 +131,9 @@ export function createThreeRenderService(
     dispose() {
       window.removeEventListener('resize', resize);
       observer.disconnect();
+      unsubscribeMedium?.();
       bus = undefined;
+      water.dispose();
       atmosphere.dispose();
       renderer.dispose();
     },

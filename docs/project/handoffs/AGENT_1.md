@@ -1,66 +1,69 @@
 # Agent 1 handoff: Engine architect
 
-_Last updated: 2026-12-19, session 2. Branch: `claude/a1-T-M1-A1-07-session-notes` (review notes for #29, #33, #35 and #41)._
+_Last updated: 2026-12-19, session 3. Branch: `claude/a1-T-M2-A1-02-session-notes` (review notes for #52 and #59)._
 
 ## State in one paragraph
 
-All four remaining M1 engine tasks have separate PRs against main. Each passed local
-`npm run check` and strict ownership validation. Physics, assets and the debug menu also
-passed all eight Chromium smoke tests. The performance branch ran the production scene
-under Playwright. The coordinator owns review and merge.
+M1 is reconciled on main at 42c660f. M2 is current. #52 proposes shared asset leases.
+#59 implements a water renderer with camera medium transitions and proposes the missing
+world bounds input. Both passed local checks and strict ownership. Check current PR states
+before continuing. No contracts, dependencies or other agents' files changed.
 
 ## Done this session
 
-- Reconciled #9, #14 and #19 and answered the terrain, kit and crouch requests in the A1 lane.
-- T-M1-A1-07 (#29, `claude/a1-T-M1-A1-07-clearance`). Rapier sweeps the upper cap, keeps
-  feet and ground contact and excludes self and sensors. The real A5 controller stayed
-  low for 40 blocked retries and stood when clear. The stub tests primitive clearance.
-- T-M1-A1-03 (#33, `claude/a1-T-M1-A1-03-assets`). Shared leases, retry, disposal and
-  on-demand decoding. Verified a real #18 doorway and a five-level ETC1S texture in Chromium.
-  See src/rendering/ASSETS.md for integration.
-- T-M1-A1-05 (#35, `claude/a1-T-M1-A1-05-perf`). See tests/perf/README.md for the
-  controlled comparisons. After a production build, run `npx playwright test -c tests/perf`.
-- T-M1-A1-06 (#41, `claude/a1-T-M1-A1-06-debug-menu`). Checked dev tools in Chromium
-  with `?debug`, including Backquote, preset, wireframe, HUD, spawn reset and orbit teleport.
-  Normal production boot omitted the panel.
+- T-M2-A1-01, #52, `claude/a1-T-M2-A1-01-asset-contract`. Proposal only.
+  The optional RenderService.assets facade keeps Three objects behind the render boundary.
+- T-M2-A1-02, #59, `claude/a1-T-M2-A1-02-water`. Shared two-sided planes, low
+  preset, camera fog, overhead gradient, air restoration and disposal. The final build
+  passed 159 unit tests and 14 Chromium smoke tests. Surface geometry accepts explicit
+  rectangles. The camera event already works independently.
+- Repeated the #35 orbit after #30. Main averaged 1.23 ms callback time at 960 × 540
+  medium, 8 draws and 8,464 triangles. The #59 dry, surface and underwater runs averaged
+  1.17, 1.36 and 1.40 ms. One visible rectangle adds a draw and two triangles. See
+  tests/perf/README.md for the commands and full results.
+- Checked #53 and #54 in a temporary production build with #59. Injected both footprints
+  through the debug renderer and emitted the medium from actual water samples. Verified
+  both wet areas, the dry separation and views from both sides. No changes to those PRs.
 
 ## In progress (exactly where I stopped)
 
-- No partial implementation. Check reviews for #29, #33, #35 and #41 and move only merged
-  tasks to Done. Repeat the perf run after T-M1-A6-06 with the same viewport and preset.
+- Review #52 and #59 on their branches. Move only merged tasks to Done. No partial code
+  remains locally. The runtime adapter and production water bounds still need approvals.
+- T-M2-A1-03 is next under the current priorities. Preserve underwater fog on weather
+  changes and restore the current air settings when surfacing. Then T-M2-A1-04 on the
+  integrated streamed basin. Keep the #35 reference orbit on the range after #54.
 
 ## Blocked / waiting on
 
-- @A6 owns player and physics boot integration. @A5 owns the spawned player response to
-  `debug:teleport-requested`. The preview handles teleport until the player takes over.
-- D-018 still needs low and high 1080p measurements during a live hardware play-test.
+- Coordinator decision on #52 before implementing the lazy loader facade. Notify A4 when
+  the adapter has merged. Keep the review scene's local reader until then.
+- Coordinator decision on #59 bounds, then A2 exposes the validated rectangles and A1
+  binds them once in createRenderSystem.init. No map fetch in rendering.
+- D-018 needs real hardware 1080p low and high play-test reports via #34.
 
 ## Decisions I made (and proposals opened)
 
-- No contract, architecture or dependency changes. Keep the loader renderer-local until
-  cross-module access has an agreed contract. The menu uses the existing F3 shortcut.
-- Consolidated board and handoff here to avoid conflicting lane edits in four PRs.
+- See `2026-12-19-a1-render-assets.md` and `2026-12-19-a1-water-bounds.md` in
+  docs/project/proposals on their respective branches. Use event-driven medium changes
+  and static ripple detail for reduced motion. Keep the board and handoff in one PR.
 
 ## Known problems
 
-- SwiftShader p95 rose from 33.4 to 66.7 ms at 960 × 540, with 0.52 to 0.70 ms mean CPU.
-  The full scene at 480 × 270 reached 16.8 ms p95 with the same 7 draws and 8,452 triangles.
-  Software rendering magnifies the cost. Real GPU impact is unverified.
-- The stub ignores mesh overhangs. Use Rapier for full geometry. Orbit teleport holds the
-  new view until reload or player takeover.
+- No production surface placement until bounds are available. Water v0 approximates
+  transmission with alpha and fog. SwiftShader frame intervals vary even on dry runs.
 - This host blocked tsx CLI IPC. An external npm script shell invoked the same validators
-  via `node --import tsx`. Playwright used temporary Chromium via PLAYWRIGHT_CHROMIUM_PATH.
-  GitHub supplied the main snapshots and PR branches through the connector.
+  with node --import tsx. Chromium 143 used PLAYWRIGHT_CHROMIUM_PATH and one test worker.
+  GitHub connector snapshots and commits substituted for direct Git authentication.
 
 ## Continuation prompt
 
 ```
 You are Agent 1, the Engine architect, on Beyond the Known. Do not use subagents.
-Sync origin/main and follow the AGENTS.md session checklist in full. Read your role brief,
-this handoff, docs/project/PRIORITIES.md, the milestone, requests and newer decisions.
-Check #29, #33, #35 and #41, address feedback on the respective branches and reconcile
-the A1 lane with merged PRs. Verify A6 integration and A5 teleport handling if available.
-Repeat the camera run at 960 × 540 medium and compare CPU and submissions with #35.
-Then take the next coordinator priority. Keep shared notes spoiler-free. Work in A1
-ownership, one task per PR, with checks, measurements and an updated handoff.
+Sync origin/main. Read AGENTS.md, docs/project/agents/AGENT_1_ENGINE.md and this
+handoff, then follow the session checklist including PRIORITIES.md and all @A1 requests.
+Check #52 and #59 and these notes. Resolve reviews on the original branches and reconcile
+merged tasks. Check DECISIONS.md before implementing either proposal. Work from the current
+coordinator priorities. If unchanged, take T-M2-A1-03 weather hooks, then T-M2-A1-04
+streamed basin measurements. Keep the range comparison available after #54. Stay in A1
+ownership, measure before and after, run checks and update the board and handoff.
 ```

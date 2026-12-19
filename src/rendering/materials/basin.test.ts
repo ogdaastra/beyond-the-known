@@ -1,0 +1,93 @@
+import {
+  type Object3D,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  Mesh,
+  MeshLambertMaterial,
+  Scene,
+} from 'three';
+import { expect, it, vi } from 'vitest';
+import { QUALITY_PRESETS } from '../../contracts';
+import { basinTint, colourBasinTile, createBasinTerrainView } from './basin';
+
+function tile(heights: number[], up: number[]) {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute(
+    'position',
+    new BufferAttribute(new Float32Array(heights.flatMap((y) => [0, y, 0])), 3),
+  );
+  geometry.setAttribute(
+    'normal',
+    new BufferAttribute(new Float32Array(up.flatMap((y) => [Math.sqrt(1 - y * y), y, 0])), 3),
+  );
+  return geometry;
+}
+
+it('blends the exposed face in linear light, with salt above and a darker bed below', () => {
+  const tint = new Color();
+  expect(basinTint(8, 1, tint)).toBe(tint);
+  expect(tint.getHex()).toBe(0xbfa987);
+  expect(basinTint(8, 0, tint).getHex()).toBe(0x635959);
+  const mid = new Color(0xbfa987).lerp(new Color(0x635959), 0.5);
+  expect(basinTint(8, 0.79, tint).r).toBeCloseTo(mid.r, 6);
+  expect(basinTint(46, 1, tint).r).toBeGreaterThan(new Color(0xbfa987).r);
+  expect(basinTint(1.5, 1, tint).r).toBeGreaterThan(new Color(0xbfa987).r);
+  expect(basinTint(0, 1, tint).r).toBeLessThan(new Color(0xbfa987).r);
+  expect(basinTint(-6, 1, tint).getHex()).toBe(0x51696a);
+  expect(basinTint(-100, 0, tint).getHex()).toBe(0x51696a);
+});
+
+it('matches shared samples across levels and origins without changing collision data', () => {
+  const near = tile([0, 2, 4], [1, 0.8, 0.7]);
+  const far = tile([-2, 2], [1, 0.7]);
+  const position = near.getAttribute('position');
+  colourBasinTile(near, 0);
+  colourBasinTile(far, 2);
+  const rgb = near.getAttribute('color');
+  expect(rgb.normalized).toBe(true);
+  expect(rgb.array.byteLength).toBe(9);
+  expect([...far.getAttribute('color').array]).toEqual([
+    ...rgb.array.slice(0, 3),
+    ...rgb.array.slice(6),
+  ]);
+  expect(near.getAttribute('position')).toBe(position);
+  expect(position.getY(2)).toBe(4);
+  expect(() => {
+    colourBasinTile(tile([1], []), 0);
+  }).toThrow('normal');
+});
+
+it('prepares the shared surface before add, forwards quality and leaves release to the stream', () => {
+  const scene = new Scene();
+  const render = {
+    quality: QUALITY_PRESETS.low,
+    add: (object: Object3D) => scene.add(object),
+    remove: (object: Object3D) => scene.remove(object),
+  };
+  const view = createBasinTerrainView(render);
+  const material = new MeshLambertMaterial({ color: 0x84948b, emissive: 0x2b3839 });
+  const released = vi.fn();
+  material.addEventListener('dispose', released);
+  const first = new Mesh(tile([8], [1]), material);
+  const next = new Mesh(tile([0], [1]), material);
+  next.position.y = 8;
+  view.add(first);
+  expect(scene.children).toEqual([first]);
+  const version = material.version;
+  view.add(next);
+  expect(first.material).toBe(next.material);
+  expect(material.vertexColors).toBe(true);
+  expect(material.color.getHex()).toBe(0xffffff);
+  expect(material.emissive.getHex()).toBe(0);
+  expect(material.version).toBe(version);
+  expect(first.geometry.getAttribute('color').array).toEqual(
+    next.geometry.getAttribute('color').array,
+  );
+  render.quality = QUALITY_PRESETS.high;
+  expect(view.quality).toBe(QUALITY_PRESETS.high);
+  view.remove(first);
+  view.remove(next);
+  expect(scene.children).toHaveLength(0);
+  expect(released).not.toHaveBeenCalled();
+});
