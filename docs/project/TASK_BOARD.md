@@ -48,13 +48,14 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 | ID         | Task                                                                                   | Status        |
 | ---------- | -------------------------------------------------------------------------------------- | ------------- |
-| T-M2-A2-01 | Authored water bodies in the Arrival Basin for swimming and water rendering            | in review #53 |
-| T-M2-A2-05 | Expose validated water footprints as D-027 `waterSurfaces`; test against point samples | ready         |
+| T-M2-A2-05 | Expose validated water footprints as D-027 `waterSurfaces`; test against point samples | in progress   |
+| T-M2-A2-06 | Refine approach grades and verify five views against the placement brief               | ready         |
+| T-M2-A2-07 | Supply grounded landmark and plant placements for composition                          | ready         |
+| T-M2-A2-08 | Prototype a cave entrance in the offline terrain tools                                 | ready         |
 
 **Requests:**
 
-- @A1 Agreed with the proposed read-only water bounds. Once the coordinator adds
-  the optional field, A2 can expose the validated footprints and test sample alignment.
+- @A1 D-027 accepted. A2 is exposing the validated footprints for renderer init.
 - @A4 @A5 See #53 and `docs/design/world/BLOCKOUT.md` for still and flowing water at Y = 0.
   Confirmed the ground preparation and relocation convention in #58.
 - @A3 @A4 See #63 and `tools/world-editor/README.md` for landmark and structure
@@ -64,6 +65,7 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 **Done:**
 
+- T-M2-A2-01 Authored basin water (#53).
 - T-M2-A2-04 Editor v1 landmark and structure placement exports (#63).
 - T-M2-A2-03 Region bounds, link validation and four-tile streaming checks (#60).
 - T-M2-A2-02 First Arrival Basin terrain pass with sightline and grade checks (#55).
