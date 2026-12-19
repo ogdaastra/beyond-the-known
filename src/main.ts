@@ -42,6 +42,7 @@ import {
   createRenderSystem,
   createThreeRenderService,
 } from './rendering';
+import { createCoastFinishes } from './rendering/materials/coast';
 import { attachBasinArt } from './rendering/materials/basin-art';
 import { basinMarkers, basinPatches } from './world/basin-sites';
 import { CHUNK_SIZE } from './world/chunk-grid';
@@ -203,9 +204,17 @@ async function boot(): Promise<void> {
   const settings = new Settings(input, matchMedia('(prefers-reduced-motion: reduce)').matches);
   const content = createContentService(bundle);
   const render = createThreeRenderService(canvas);
+  const coast = set === 'main' ? createCoastFinishes(bus, render) : undefined;
   const detachArt =
     set === 'main'
-      ? attachBasinArt(bus, render, basinMarkers.placements, basinPatches, CHUNK_SIZE)
+      ? attachBasinArt(
+          bus,
+          render,
+          basinMarkers.placements,
+          basinPatches,
+          CHUNK_SIZE,
+          coast?.finish,
+        )
       : undefined;
   let streamed: StreamedWorld | undefined;
   try {
@@ -213,12 +222,13 @@ async function boot(): Promise<void> {
       streamed = await createWorld({
         bus,
         content,
-        render: createBasinTerrainView(render),
+        render: createBasinTerrainView(render, coast?.finish),
         ledges: basinLedges,
         physics,
       });
   } catch (error) {
     detachArt?.();
+    coast?.dispose();
     input.dispose();
     physics.dispose();
     render.dispose();
@@ -288,6 +298,7 @@ async function boot(): Promise<void> {
       dispose() {
         removeScene();
         detachArt?.();
+        coast?.dispose();
         streamed?.dispose();
         input.dispose();
       },

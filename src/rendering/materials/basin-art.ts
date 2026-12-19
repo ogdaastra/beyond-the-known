@@ -2,6 +2,7 @@ import { Group, Mesh, MeshStandardMaterial } from 'three';
 import url from '../../../assets/models/placeholder/basin.glb?url';
 import type { GameServices, RenderService, Vec3 } from '../../contracts';
 import { createCoastalPlants, type PlantSite } from './coastal';
+import type { Finish } from './coast';
 import { landmarkKeys } from './landmarks';
 
 interface Site {
@@ -17,6 +18,7 @@ export function attachBasinArt(
   sites: readonly Site[],
   patches: readonly (readonly PlantSite[])[],
   tileSize: number,
+  finish?: Finish,
 ) {
   const tile = ([x, , z]: Vec3) => [Math.floor(x / tileSize), Math.floor(z / tileSize)].join(',');
   const resident = new Map<string, () => void>();
@@ -32,7 +34,7 @@ export function attachBasinArt(
     );
     const plants = patches
       .filter((patch) => patch[0] && tile(patch[0].foot) === chunk)
-      .map(createCoastalPlants);
+      .map((patch) => createCoastalPlants(patch, finish));
     if (!local.length && !plants.length) return;
     const root = new Group();
     root.name = 'basin-art-' + chunk;
