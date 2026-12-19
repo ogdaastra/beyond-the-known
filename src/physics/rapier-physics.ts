@@ -119,7 +119,7 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
     },
     createCharacter(desc) {
       assertLive();
-      const half = desc.height / 2;
+      let half = desc.height / 2;
       if (!(desc.radius > 0 && half >= desc.radius && desc.stepHeight >= 0))
         throw new RangeError('Invalid capsule or step height');
       const feet: [number, number, number] = [...desc.position];
@@ -137,6 +137,12 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
       controller.setMaxSlopeClimbAngle(desc.maxSlope);
       controller.setMinSlopeSlideAngle(desc.maxSlope);
       controller.enableSnapToGround(Math.max(0.05, desc.stepHeight));
+      // Sweep the upper hemisphere along the extension. Querying the whole
+      // proposed body would also hit ground already supporting the feet.
+      const cap = new R.Ball(desc.radius);
+      const up = vector([0, 1, 0]);
+      const probe = vector(feet);
+      const upright = R.RotationOps.identity();
       const movement = vector([0, 0, 0]);
       const applied: [number, number, number] = [0, 0, 0];
       const result = { position: feet, grounded: false, applied };
@@ -167,6 +173,38 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
           place(feet[0] + movement.x, feet[1] + movement.y, feet[2] + movement.z);
           result.grounded = controller.computedGrounded();
           return result;
+        },
+        trySetHeight(height) {
+          assertLive();
+          if (removed) throw new Error('Character disposed');
+          const next = height / 2;
+          if (!Number.isFinite(height) || next < desc.radius) return false;
+          if (next === half) return true;
+          if (next > half) {
+            syncQueries();
+            probe.x = feet[0];
+            probe.y = feet[1] + 2 * half - desc.radius;
+            probe.z = feet[2];
+            if (
+              world.castShape(
+                probe,
+                upright,
+                up,
+                cap,
+                0,
+                height - 2 * half,
+                false, // Ignore separating contact at the starting cap, e.g. the floor.
+                R.QueryFilterFlags.EXCLUDE_SENSORS,
+                undefined,
+                capsule,
+              )
+            )
+              return false;
+          }
+          half = next;
+          capsule.setHalfHeight(half - desc.radius);
+          place(...feet);
+          return true;
         },
         teleport(position) {
           assertLive();

@@ -3,7 +3,18 @@
 DOM-based interface over the canvas: HUD, journal, menus, settings, accessibility.
 `hud.ts` (M0) provides the debug readout (F3) and an accessible notification stack.
 
+## Performance report
+
+Open `?debug` or press F3. Choose Copy performance report or press Shift+F3 with the
+readout visible. The snapshot includes browser and GPU details when available. If clipboard
+access is blocked, copy from the selected text box. Nothing is uploaded.
+
 ## Pause and settings
+
+Use Journal from the pause menu or press J during play. The configured journal keys
+apply immediately. Tab opens it only with pointer lock so keyboard navigation remains
+available. The view reads recorded observations by region and earned insights on open.
+Escape returns to the previous layer. No unearned content or author links are listed.
 
 Open with Escape, the bound pause key or the Pause button. The native dialog keeps focus
 inside the active layer. Escape cancels key capture, goes back one layer or resumes.
@@ -15,3 +26,9 @@ immediately and request an autosave. Motion reduction defaults to the browser pr
 and stops the temporary camera orbit and HUD animation. The input adapter applies sensitivity
 and inversion, the render service supplies the camera and the audio service receives volume.
 Subtitle and caption choices are saved for future dialogue and sound cues.
+
+## Proving grounds
+
+Click the canvas for mouse look. Walk forward from spawn to the cyan receiver and use
+the displayed interaction key. Mock content records the observation in the active slot.
+The player camera also runs with `?debug`. Use `?debug&orbit` for the passive overview.

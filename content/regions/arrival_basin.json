@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "arrival_basin",
+  "name": "Arrival Basin",
+  "biome": "rock_basin",
+  "bounds": { "min": [-128, -512, -128], "max": [128, 512, 128] },
+  "adjacent": [],
+  "spawn": [16, 8, 80]
+}

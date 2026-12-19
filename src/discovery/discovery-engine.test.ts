@@ -94,3 +94,24 @@ describe('DiscoveryEngine', () => {
     expect(fresh.events).toEqual([]);
   });
 });
+
+it('rejects invalid discovery and insight IDs before replacing any records', () => {
+  const { engine } = setup();
+  engine.record(signalA);
+  engine.notifyPuzzleSolved(puzzleId('mock_door_a'));
+  const provider = engine.saveProvider();
+  const saved = provider.capture();
+  for (const invalid of [
+    { ...saved, discoveries: [{ discovery: 'bad__id', playtimeSeconds: 0 }] },
+    {
+      ...saved,
+      insights: [{ insight: 'x'.repeat(65), via: 'solution' as const, playtimeSeconds: 0 }],
+    },
+  ]) {
+    expect(() => provider.parse(invalid)).toThrow();
+    expect(() => {
+      provider.restore(invalid);
+    }).toThrow();
+    expect(provider.capture()).toEqual(saved);
+  }
+});

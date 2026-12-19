@@ -3,13 +3,16 @@ import {
   type CharacterBody,
   type GameServices,
   type GameSystem,
+  type Medium,
   type MovementMode,
+  type SaveSectionProvider,
 } from '../contracts';
+import { PITCH_LIMIT, playerMigrations, playerSaveV1, type PlayerSaveV1 } from './player-save';
 
 interface PlayerServices {
   clock: Pick<GameServices['clock'], 'frame' | 'paused'>;
   input: Pick<GameServices['input'], 'lookDelta' | 'isDown' | 'wasPressed'>;
-  world: Pick<GameServices['world'], 'spawnPoint' | 'setFocus'>;
+  world: Pick<GameServices['world'], 'spawnPoint' | 'setFocus' | 'heightAt' | 'sampleWater'>;
   physics: Pick<GameServices['physics'], 'createCharacter'>;
   render: Pick<GameServices['render'], 'camera'>;
   bus: Pick<GameServices['bus'], 'emit'>;
@@ -27,9 +30,12 @@ const STANDING_HEIGHT = 1.8;
 const CROUCH_HEIGHT = 1.2;
 const STANDING_EYE = 1.62;
 const CROUCH_EYE = 1.05;
+// Start floating at waist depth. Leave enough clearance above the surface to see.
+const SWIM_DEPTH = 0.85;
+const FLOAT_DEPTH = STANDING_EYE - 0.22;
+const SWIM_SPEED = 2.4;
 const GRAVITY = 18;
 const JUMP_SPEED = 6;
-const PITCH_LIMIT = Math.PI / 2 - 0.01;
 
 export class FirstPersonController implements GameSystem {
   readonly id = 'player';
@@ -37,11 +43,14 @@ export class FirstPersonController implements GameSystem {
   private services: PlayerServices | null = null;
   private body: CharacterBody | null = null;
   private mode: MovementMode = 'walking';
+  private medium: Medium = 'air';
+  private readonly viewPosition: [number, number, number] = [0, 0, 0];
   private sampledFrame = -1;
   private yaw = 0;
   private pitch = 0;
   private verticalSpeed = 0;
   private jumpBuffer = 0;
+  private relocating = false;
   private wantsCrouch = false;
   private crouch = false;
   private sprint = false;
@@ -54,15 +63,19 @@ export class FirstPersonController implements GameSystem {
 
   init(services: PlayerServices): void {
     if (this.body) throw new Error('Player already active');
+    const position = services.world.spawnPoint();
+    if (services.world.heightAt(position[0], position[2]) === null)
+      throw new Error('Spawn terrain is not loaded');
     this.services = services;
     this.body = services.physics.createCharacter({
-      position: services.world.spawnPoint(),
+      position,
       radius: 0.32,
       height: STANDING_HEIGHT,
       stepHeight: 0.35,
       maxSlope: Math.PI / 4,
     });
     this.mode = 'walking';
+    this.medium = 'air';
     this.yaw = this.pitch = this.verticalSpeed = this.jumpBuffer = 0;
     this.wantsCrouch = this.crouch = this.sprint = false;
     this.eye = this.previousEye = STANDING_EYE;
@@ -97,11 +110,24 @@ export class FirstPersonController implements GameSystem {
       : input.isDown('sprint');
   }
 
+  /** Keep the old focus from competing with terrain preparation during a load. */
+  setRelocating(active: boolean): void {
+    this.relocating = active;
+    this.jumpBuffer = 0;
+  }
+
   fixedUpdate(dt: number): void {
     const body = this.body;
     const services = this.services;
-    if (!body || !services || services.clock.paused) return;
+    if (this.relocating || !body || !services || services.clock.paused) return;
     this.sample(services);
+    const water = services.world.sampleWater(body.position);
+    const swimming = water.submerged && water.depth >= SWIM_DEPTH;
+    if (swimming) {
+      // Swim controls share default keys with jump/crouch, including toggle crouch.
+      this.jumpBuffer = 0;
+      this.wantsCrouch = false;
+    }
     // Keep intent separate so a blocked stand retries without another tap.
     if (this.crouch !== this.wantsCrouch) {
       const height = this.wantsCrouch ? CROUCH_HEIGHT : STANDING_HEIGHT;
@@ -111,20 +137,35 @@ export class FirstPersonController implements GameSystem {
     const forward = Number(input.isDown('move_forward')) - Number(input.isDown('move_back'));
     const right = Number(input.isDown('move_right')) - Number(input.isDown('move_left'));
     const running = this.sprint && !this.crouch && (forward !== 0 || right !== 0);
-    const speed = this.crouch ? 1.65 : running ? 6 : 3.4;
+    const speed = swimming ? SWIM_SPEED : this.crouch ? 1.65 : running ? 6 : 3.4;
     const distance = (speed * dt) / (forward && right ? Math.SQRT2 : 1);
     const sin = Math.sin(this.yaw),
       cos = Math.cos(this.yaw);
     this.delta[0] = (right * cos - forward * sin) * distance;
     this.delta[2] = (-forward * cos - right * sin) * distance;
 
-    if (body.grounded && this.jumpBuffer > 0) {
-      this.verticalSpeed = JUMP_SPEED;
-      this.jumpBuffer = 0;
+    if (swimming) {
+      const inputY = Number(input.isDown('swim_up')) - Number(input.isDown('swim_down'));
+      // Buoyancy fades near equilibrium. Ascending cannot launch the player into the air.
+      const lift = Math.min(inputY > 0 ? 2.6 : 1.1, (water.depth - FLOAT_DEPTH) * 4);
+      const targetY = inputY < 0 ? -2.2 : lift;
+      const damped = Math.max(-3, Math.min(3, this.verticalSpeed));
+      this.verticalSpeed = damped + (targetY - damped) * Math.min(1, 12 * dt);
+      this.delta[1] = this.verticalSpeed * dt;
+      if (water.current) {
+        this.delta[0] += water.current[0] * dt;
+        this.delta[1] += water.current[1] * dt;
+        this.delta[2] += water.current[2] * dt;
+      }
+    } else {
+      if (body.grounded && this.jumpBuffer > 0) {
+        this.verticalSpeed = JUMP_SPEED;
+        this.jumpBuffer = 0;
+      }
+      this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
+      this.verticalSpeed = Math.max(-45, this.verticalSpeed - GRAVITY * dt);
+      this.delta[1] = this.verticalSpeed * dt;
     }
-    this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
-    this.verticalSpeed = Math.max(-45, this.verticalSpeed - GRAVITY * dt);
-    this.delta[1] = this.verticalSpeed * dt;
     // Some physics implementations update the same feet tuple in place.
     const [x, y, z] = body.position;
     this.previous[0] = x;
@@ -137,13 +178,17 @@ export class FirstPersonController implements GameSystem {
     const result = body.move(this.delta);
     if (result.grounded || (this.delta[1] > 0 && result.applied[1] < this.delta[1] - 0.001))
       this.verticalSpeed = 0;
-    const mode = !result.grounded
-      ? 'airborne'
-      : this.crouch
-        ? 'crouching'
-        : running
-          ? 'running'
-          : 'walking';
+    const mode = swimming
+      ? water.surfaceY !== null && body.position[1] + this.eye < water.surfaceY
+        ? 'diving'
+        : 'swimming'
+      : !result.grounded
+        ? 'airborne'
+        : this.crouch
+          ? 'crouching'
+          : running
+            ? 'running'
+            : 'walking';
     if (this.mode !== mode) {
       const previous = this.mode;
       this.mode = mode;
@@ -152,7 +197,7 @@ export class FirstPersonController implements GameSystem {
   }
 
   update(_dt: number, alpha: number): void {
-    if (!this.body || !this.services) return;
+    if (this.relocating || !this.body || !this.services) return;
     this.sample(this.services);
     this.placeCamera(this.services, this.body, alpha);
   }
@@ -165,9 +210,70 @@ export class FirstPersonController implements GameSystem {
     camera.position.set(px + (x - px) * alpha, py + (y - py) * alpha + eye, pz + (z - pz) * alpha);
     camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     services.world.setFocus(body.position);
+    // Fog and audio follow the interpolated camera, not simulated feet.
+    camera.position.toArray(this.viewPosition);
+    const water = services.world.sampleWater(this.viewPosition);
+    const medium = water.submerged ? 'water' : 'air';
+    if (medium !== this.medium) {
+      this.medium = medium;
+      services.bus.emit('player:medium-changed', { medium, depth: water.depth });
+    }
+  }
+
+  saveProvider(): SaveSectionProvider<PlayerSaveV1> {
+    return {
+      key: 'player',
+      version: 1,
+      migrations: playerMigrations,
+      parse: (data) => playerSaveV1.parse(data),
+      capture: () => {
+        if (!this.body) throw new Error('Player is not active');
+        return {
+          position: [...this.body.position],
+          yaw: this.yaw,
+          pitch: this.pitch,
+          mode: this.mode,
+          crouched: this.crouch,
+        };
+      },
+      restore: (data) => {
+        this.restore(playerSaveV1.parse(data));
+      },
+    };
+  }
+
+  private restore(saved: PlayerSaveV1): void {
+    const { body, services } = this;
+    if (!body || !services) throw new Error('Player is not active');
+    const [x, y, z] = saved.position;
+    if (services.world.heightAt(x, z) === null) throw new Error('Restore terrain is not loaded');
+
+    // Shrink before entering cover. Test expansion at the destination, never at the old feet.
+    if (saved.crouched && body.trySetHeight?.(CROUCH_HEIGHT) === false)
+      throw new Error('Cannot restore crouched height');
+    const origin = [...body.position] as const;
+    body.teleport(saved.position);
+    if (!saved.crouched && this.crouch && body.trySetHeight?.(STANDING_HEIGHT) === false) {
+      body.teleport(origin);
+      throw new Error('Cannot stand at saved position');
+    }
+
+    this.previous[0] = x;
+    this.previous[1] = y;
+    this.previous[2] = z;
+    this.yaw = saved.yaw;
+    this.pitch = saved.pitch;
+    this.mode = saved.mode;
+    this.wantsCrouch = this.crouch = saved.crouched;
+    this.sprint = saved.mode === 'running' && Boolean(this.options.toggleSprint);
+    this.eye = this.previousEye = this.crouch ? CROUCH_EYE : STANDING_EYE;
+    this.verticalSpeed = this.jumpBuffer = 0;
+    this.sampledFrame = services.clock.frame;
+    this.placeCamera(services, body, 1);
   }
 
   dispose(): void {
+    this.relocating = false;
     this.body?.dispose();
     this.body = null;
     this.services = null;

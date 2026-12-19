@@ -12,3 +12,14 @@ unregistered solids block the ray. The player and trigger volumes are excluded.
 `interaction:focus-changed` reports target and verb, or nulls on loss. Listen for
 `interaction:performed` to react to the primary action. An action can be performed
 without prior discoveries. Scanner timing and completion belong to the scanner.
+
+Register `new ScannerSystem()` alongside interactions. It runs directly after focus
+selection and shares the existing occlusion and range checks. With mock content, use
+`interactions.register(id, 'scan')` and `scanner.register(id, discoveryId('mock_symbol_a'))`
+for a solid with matching userData. Call both cleanup functions on unload. A target
+with a different primary verb can still be scanned and used independently.
+
+Hold the scan binding (default Q) on one target for one second. Release, loss of
+focus, pause or loading cancels progress. The primary interact binding cannot skip
+the hold. Completion reports the newly recorded discovery or null if no new evidence
+was recorded. Only active scan-trigger definitions are offered to DiscoveryService.

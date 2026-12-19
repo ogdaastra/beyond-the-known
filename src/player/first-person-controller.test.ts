@@ -33,14 +33,22 @@ function setup(options?: ControllerOptions, resize?: NonNullable<CharacterBody['
       grounded = feet[1] === 0;
       return { position: feet, grounded, applied: [x, feet[1] - old, z] as Vec3 };
     }),
-    teleport: vi.fn(),
+    teleport: vi.fn(([x, y, z]: Vec3) => {
+      feet.splice(0, 3, x, y, z);
+    }),
     dispose: vi.fn(),
   } satisfies CharacterBody;
+  const heightAt = vi.fn<() => number | null>(() => 0);
   const controller = new FirstPersonController(options);
   controller.init({
     clock,
     render: { camera },
-    world: { spawnPoint: () => feet, setFocus },
+    world: {
+      spawnPoint: () => feet,
+      setFocus,
+      heightAt,
+      sampleWater: () => ({ submerged: false, depth: 0, surfaceY: null, current: null }),
+    },
     bus: { emit },
     physics: { createCharacter: () => body },
     input: { isDown: (a) => held.has(a), wasPressed: (a) => pressed.has(a), lookDelta: () => look },
@@ -52,7 +60,20 @@ function setup(options?: ControllerOptions, resize?: NonNullable<CharacterBody['
     pressed.clear();
     look.fill(0);
   }
-  return { camera, clock, emit, setFocus, held, pressed, look, feet, body, controller, frame };
+  return {
+    heightAt,
+    camera,
+    clock,
+    emit,
+    setFocus,
+    held,
+    pressed,
+    look,
+    feet,
+    body,
+    controller,
+    frame,
+  };
 }
 
 it('spawns at feet plus eye height, follows physics, interpolates reused positions and disposes once', () => {
@@ -209,4 +230,112 @@ it('can cancel a blocked toggle stand and stay low after leaving cover', () => {
   for (let i = 0; i < 12; i++) frame();
   expect(resize.mock.calls).toEqual([[1.2], [1.8]]);
   expect(camera.position.y).toBeCloseTo(1.05);
+});
+
+it('round-trips feet, stance and aim without interpolation, old input or duplicate spawn', () => {
+  const resize = vi.fn(() => true);
+  const { controller, frame, held, look, camera, feet, setFocus, emit } = setup({}, resize);
+  const provider = controller.saveProvider();
+  expect(provider).toMatchObject({ key: 'player', version: 1, migrations: [] });
+  held.add('crouch');
+  look.splice(0, 2, 100, -50);
+  frame();
+  const saved = provider.capture();
+  expect(saved).toEqual({
+    position: [1, 0, 10],
+    yaw: -0.2,
+    pitch: 0.1,
+    mode: 'crouching',
+    crouched: true,
+  });
+  held.clear();
+  held.add('move_forward');
+  frame(3);
+  expect(feet).not.toEqual(saved.position);
+  emit.mockClear();
+  look[0] = 300;
+  provider.restore(provider.parse(JSON.parse(JSON.stringify(saved))));
+  controller.update(0, 0);
+  expect(provider.capture()).toEqual(saved);
+  expect(camera.position.toArray()).toEqual([1, 1.05, 10]);
+  expect([camera.rotation.y, camera.rotation.x]).toEqual([-0.2, 0.1]);
+  expect(setFocus).toHaveBeenLastCalledWith(saved.position);
+  expect(resize).toHaveBeenLastCalledWith(1.2);
+  expect(emit).not.toHaveBeenCalled();
+});
+
+it('drops jump velocity and buffered taps on load and guards inactive providers', () => {
+  const { controller, frame, pressed, feet } = setup();
+  const provider = controller.saveProvider();
+  const spawn = provider.capture();
+  pressed.add('jump');
+  frame();
+  expect(provider.capture().mode).toBe('airborne');
+  pressed.add('jump');
+  frame(0);
+  provider.restore(spawn);
+  frame(2);
+  expect(feet).toEqual(spawn.position);
+  controller.dispose();
+  expect(() => provider.capture()).toThrow(/not active/);
+  expect(() => {
+    provider.restore(spawn);
+  }).toThrow(/not active/);
+});
+
+it('rejects invalid poses and unloaded terrain before touching the character', () => {
+  const { controller, heightAt, body } = setup();
+  const provider = controller.saveProvider();
+  const spawn = provider.capture();
+  for (const patch of [
+    { position: [1, 2] },
+    { position: [1e80, 0, 0] },
+    { yaw: NaN },
+    { pitch: 2 },
+    { mode: 'unknown' },
+    { mode: 'crouching' },
+  ])
+    expect(() => provider.parse({ ...spawn, ...patch })).toThrow();
+  expect(() => {
+    provider.restore({ ...spawn, pitch: Infinity });
+  }).toThrow();
+  heightAt.mockReturnValue(null);
+  expect(() => {
+    provider.restore(spawn);
+  }).toThrow(/not loaded/);
+  expect(body.teleport).not.toHaveBeenCalled();
+});
+
+it('holds motion and focus while ground loads, then resumes from restored feet', () => {
+  const { controller, frame, held, body, setFocus, feet } = setup();
+  const provider = controller.saveProvider();
+  controller.setRelocating(true);
+  held.add('move_forward');
+  setFocus.mockClear();
+  frame(3);
+  expect(body.move).not.toHaveBeenCalled();
+  expect(setFocus).not.toHaveBeenCalled();
+  provider.restore({
+    ...provider.capture(),
+    position: [210, -2, 0],
+    mode: 'diving',
+    crouched: true,
+  });
+  expect(setFocus).toHaveBeenCalledExactlyOnceWith([210, -2, 0]);
+  controller.setRelocating(false);
+  frame();
+  expect(feet[2]).toBeLessThan(0);
+});
+
+it('keeps the previous pose if a restored stand is blocked at the destination', () => {
+  const { controller, held, frame } = setup({}, (height) => height <= 1.2);
+  const provider = controller.saveProvider();
+  const stand = provider.capture();
+  held.add('crouch');
+  frame();
+  const before = provider.capture();
+  expect(() => {
+    provider.restore({ ...stand, position: [5, 0, 10] });
+  }).toThrow(/Cannot stand/);
+  expect(provider.capture()).toEqual(before);
 });

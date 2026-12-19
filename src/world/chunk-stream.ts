@@ -28,12 +28,12 @@ export class ChunkStream<Data> implements Pick<WorldService, 'setFocus'> {
 
   constructor(private readonly options: StreamOptions<Data>) {}
 
-  setFocus(position: Vec3): void {
+  setFocus(position: Vec3, refresh = false): void {
     if (this.disposed) return;
     const x = chunkIndex(position[0]);
     const z = chunkIndex(position[2]);
     const distance = this.options.quality().viewDistance;
-    if (x === this.cx && z === this.cz && distance === this.distance) return;
+    if (!refresh && x === this.cx && z === this.cz && distance === this.distance) return;
     this.cx = x;
     this.cz = z;
     this.distance = distance;

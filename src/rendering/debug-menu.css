@@ -1,0 +1,73 @@
+.engine-debug {
+  position: fixed;
+  inset: 1rem 1rem auto auto;
+  margin: 0;
+  width: min(20rem, 88vw);
+  max-height: 85vh;
+  box-sizing: border-box;
+  padding: 1rem;
+  background: #101c28;
+  color: #f0f1df;
+  border: 1px solid #517080;
+  border-top: 3px solid #3fd6ff;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+  color-scheme: dark;
+}
+.engine-debug::backdrop {
+  background: transparent;
+}
+.engine-debug :is(header, div, fieldset),
+.engine-debug > label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 0.9rem;
+}
+.engine-debug header {
+  font-weight: 650;
+  font-size: 1.15rem;
+}
+.engine-debug fieldset {
+  padding: 0.5rem 0;
+  border: 0;
+  min-width: 0;
+  border-top: 1px solid #517080;
+}
+.engine-debug legend {
+  color: #b1c5ca;
+  padding: 0 0.4rem 0 0;
+}
+.engine-debug :is(input, select, button) {
+  box-sizing: border-box;
+  padding: 0.4rem 0.55rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  background: #1b3244;
+  border: 1px solid #517080;
+  border-radius: 4px;
+}
+.engine-debug input {
+  width: 100%;
+  display: block;
+}
+.engine-debug fieldset label {
+  min-width: 0;
+}
+.engine-debug :is(button, select) {
+  cursor: pointer;
+}
+.engine-debug button:is(:hover, [aria-pressed='true'], [type='submit']) {
+  background: #3fd6ff;
+  color: #101c28;
+}
+.engine-debug :focus-visible {
+  outline: 2px solid #ffe1b2;
+  outline-offset: 2px;
+}
+.engine-debug form div {
+  margin-bottom: 0;
+}

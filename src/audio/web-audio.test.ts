@@ -1,0 +1,73 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { audioCueId } from '../contracts';
+import { WebAudio } from './web-audio';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+it('defers ambience, routes it separately and fades it only once', async () => {
+  const node = () => ({ connect: vi.fn(), disconnect: vi.fn() });
+  const gainNode = () => ({
+    ...node(),
+    gain: {
+      value: 1,
+      setTargetAtTime: vi.fn(),
+      setValueAtTime: vi.fn(),
+      linearRampToValueAtTime: vi.fn(),
+      cancelScheduledValues: vi.fn(),
+    },
+  });
+  const master = gainNode();
+  const ambience = gainNode();
+  const envelope = gainNode();
+  const source = { ...node(), frequency: { value: 0 }, start: vi.fn(), stop: vi.fn() };
+  const close = vi.fn(() => Promise.resolve());
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      state = 'running';
+      currentTime = 1;
+      destination = node();
+      createGain = vi
+        .fn()
+        .mockReturnValueOnce(master)
+        .mockReturnValueOnce(ambience)
+        .mockReturnValue(envelope);
+      createOscillator = () => source;
+      resume = () => Promise.resolve();
+      close = close;
+    },
+  );
+  const audio = new WebAudio();
+  const cue = audioCueId('range_hum');
+  audio.setMasterVolume(0.25);
+  audio.setAmbience(cue);
+  expect(audio.play(cue)).toBeNull();
+  expect(source.start).not.toHaveBeenCalled();
+  await audio.resume();
+  expect(master.gain.value).toBe(0.25);
+  expect(ambience.connect).toHaveBeenCalledWith(master);
+  expect(envelope.connect).toHaveBeenCalledWith(ambience);
+  audio.setAmbience(cue);
+  expect(source.start).toHaveBeenCalledTimes(1);
+  expect(audio.play(audioCueId('missing'))).toBeNull();
+  audio.setMasterVolume(2);
+  expect(master.gain.setTargetAtTime).toHaveBeenCalledWith(1, 1, 0.015);
+  audio.setAmbience(null);
+  expect(source.stop).toHaveBeenCalledWith(1.3);
+  audio.dispose();
+  audio.dispose();
+  expect(source.stop).toHaveBeenCalledTimes(1);
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(audio.unlocked).toBe(false);
+});
+
+it('stays silent when Web Audio is unavailable', async () => {
+  vi.stubGlobal('AudioContext', undefined);
+  const audio = new WebAudio();
+  await audio.resume();
+  expect(audio.unlocked).toBe(false);
+  expect(audio.play(audioCueId('range_pulse'))).toBeNull();
+  audio.dispose();
+});

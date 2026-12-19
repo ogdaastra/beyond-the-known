@@ -1,15 +1,17 @@
 # Prompts
 
-| File                               | Use                                                                   |
-| ---------------------------------- | --------------------------------------------------------------------- |
-| [AGENT_1.md](AGENT_1.md)           | First session of the Engine architect                                 |
-| [AGENT_2.md](AGENT_2.md)           | First session of the World architect                                  |
-| [AGENT_3.md](AGENT_3.md)           | First session of the Universe architect                               |
-| [AGENT_4.md](AGENT_4.md)           | First session of the Art and atmosphere director                      |
-| [AGENT_5.md](AGENT_5.md)           | First session of the Gameplay architect                               |
-| [AGENT_6.md](AGENT_6.md)           | First session of the Experience and integration engineer              |
-| [NEXT_SESSION.md](NEXT_SESSION.md) | Coordinator's prompts for each agent's next session (current round)   |
-| [COORDINATOR.md](COORDINATOR.md)   | Opening message for the creative director's coordination conversation |
+Every prompt here works for every session, first or later. Paste the agent's prompt into a new
+cloud session of its account, and the coordinator prompt into a new coordination conversation.
 
-After the first session, resume an agent with the continuation prompt at the end of its
-handoff file in `docs/project/handoffs/`.
+| File                             | Use                                 |
+| -------------------------------- | ----------------------------------- |
+| [AGENT_1.md](AGENT_1.md)         | Engine architect                    |
+| [AGENT_2.md](AGENT_2.md)         | World architect                     |
+| [AGENT_3.md](AGENT_3.md)         | Universe architect                  |
+| [AGENT_4.md](AGENT_4.md)         | Art and atmosphere director         |
+| [AGENT_5.md](AGENT_5.md)         | Gameplay architect                  |
+| [AGENT_6.md](AGENT_6.md)         | Experience and integration engineer |
+| [COORDINATOR.md](COORDINATOR.md) | The creative director's coordinator |
+
+Per-round priorities do not go in prompts: the coordinator keeps them in
+[docs/project/PRIORITIES.md](../PRIORITIES.md).
