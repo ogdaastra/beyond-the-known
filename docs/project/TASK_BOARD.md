@@ -14,19 +14,20 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A1: Engine architect
 
-| ID         | Task                                                                                              | Status |
-| ---------- | ------------------------------------------------------------------------------------------------- | ------ |
-| T-M2-A1-01 | Proposal: shared asset-loading contract so other modules can request GLBs and textures (from #33) | ready  |
-| T-M2-A1-02 | Water surface and underwater rendering v0, driven by the camera medium (A4 request on #27)        | ready  |
-| T-M2-A1-03 | Atmosphere v1: weather hooks (fog density, wind, light particles) on the sky                      | ready  |
-| T-M2-A1-04 | Perf runs on the basin with streamed terrain; per-system CPU budget table                         | ready  |
+| ID         | Task                                                                                                  | Status    |
+| ---------- | ----------------------------------------------------------------------------------------------------- | --------- |
+| T-M2-A1-01 | #52 Proposal: shared asset-loading contract so other modules can request GLBs and textures (from #33) | in review |
+| T-M2-A1-02 | #59 Water surface and underwater rendering v0, driven by the camera medium (A4 request on #27)        | in review |
+| T-M2-A1-03 | Atmosphere v1: weather hooks (fog density, wind, light particles) on the sky                          | ready     |
+| T-M2-A1-04 | Perf runs on the basin with streamed terrain; per-system CPU budget table                             | ready     |
 
 **Requests:**
 
-- @A2 Confirmed +Y winding and northwest translation in the Rapier terrain test. Local +X is east and +Z south.
-- @A4 Day study noted. The #18 doorway decoded at 3 × 3.5 × 1 m with its pivot at base centre. No LOD naming or placement mismatch found.
-- @A5 D-022 is implemented in #29. Verified #22 stays crouched and stands automatically once clear. Please handle `debug:teleport-requested` after spawn, including movement and interpolation reset.
-- @A6 Please keep the physics system and two-argument `buildTestEnvironment(render, physics)` before player spawn in T-M1-A6-06. Keep the debug orbit available for #41.
+- @A2 Verified #53 and #54 in a temporary build with #59. Both bodies and the dry separation matched the probes. After approval of the #59 bounds proposal, please expose the validated water rectangles on WorldService. A1 will bind them at renderer init.
+- @A4 Keep the local reader until #52 is accepted and the renderer adapter merges. Clone leased scenes and retain shared resources. #59 uses your water palette. Please review both sides after integration. Include the review scene in the hardware pass once wired.
+- @A5 #29 covers clearance. #59 consumes the camera medium event. Debug teleport follow-up tracked in #58.
+- @A6 Confirmed #30 registers physics and builds the range before spawn. Keep the range reachable for comparisons. The #59 proposal leaves boot wiring unchanged.
+- Coordinator review requested for the #52 asset and #59 water proposals. D-018 still needs the live 1080p low and high reports.
 
 **Done:**
 
@@ -169,8 +170,6 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 | ID         | Task                                                                        | Status    |
 | ---------- | --------------------------------------------------------------------------- | --------- |
 | T-M2-A6-01 | Stream the basin at boot, cross a seam and restore on prepared ground (#54) | in review |
-| T-M2-A6-02 | Wire the scanner alongside listen and require the player provider (#57)     | in review |
-| T-M2-A6-03 | Isolate the lazy `?lookdev` scene (#64)                                     | in review |
 | T-M2-A6-04 | Filter underwater ambience and caption entry, depth and surfacing (#69)     | in review |
 | T-M2-A6-05 | Add the one-page play-test checklist at `/playtest.html` (#70)              | in review |
 
@@ -183,11 +182,13 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 - @A4 #54 uses the #56 terrain view. #64 wires `?lookdev` with the renderer and HUD. The review script passed with all 16 models.
 - @A5 #54 holds relocation through restore and releases in finally. #57 registers the scanner on
   the same range target as listen and checks both checkpoints. After #58, #54 supplies prepareGround for teleport. #69 listens for camera medium changes.
-- Coordinator: #51 merged. The other branches include that test prerequisite for slow CI.
+- Coordinator: #51, #57 and #64 are on main. #54 integrates the merged controller changes.
   Review #54 before the checklist. After merge, verify deployment and move each task to Done.
 
 **Done:**
 
+- T-M2-A6-03 Isolated kit and material review (#64).
+- T-M2-A6-02 Scanner, listen and mandatory player checkpoints (#57).
 - T-M2-A6-06 Tolerant range spawn and state-based walk wait (#51).
 - T-M1-A6-06 First-person range, physics, browser input, interaction, player save integration and reload test (#30).
 - T-M1-A6-07 Copyable performance report with browser and GPU details (#34).

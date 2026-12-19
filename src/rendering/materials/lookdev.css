@@ -32,3 +32,30 @@
 .lookdev :focus-visible {
   outline: 2px solid #ffd27a;
 }
+.water-review > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  color: #f0f1df;
+  margin-block: 0.5rem;
+}
+.water-review .water-chip {
+  height: 2rem;
+  border: 1px solid #64788a;
+}
+.water-review > div span {
+  font: 0.875rem monospace;
+}
+.water-review label {
+  display: flex;
+  gap: 0.75rem;
+  color: #f0f1df;
+}
+.water-review input {
+  flex: 1;
+  accent-color: #3fd6ff;
+}
+.water-review label span {
+  min-width: 3rem;
+  text-align: right;
+}

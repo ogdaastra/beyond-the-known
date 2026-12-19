@@ -29,3 +29,11 @@ Once wired, run `npm run build` then `node --import tsx tools/asset-pipeline/rev
 with Playwright Chromium available. This checks that ordinary boot requests no kit
 files, exercises both framings and the LOD control, verifies Exit and records 2×
 screenshots in the ignored `.previews/` directory.
+
+## Water palette
+
+**Water** returns to the kit view and opens four sRGB swatches. Drag the sight path
+slider or use arrow keys in 1 m steps. Home and End compare 0 and 50 m. Down and
+Grazing compare the surface from above. Level and Up compare the same optical path
+underwater. The panel shows unlit targets outside the scene's tone mapping. It updates
+on input only and does not simulate a dive or recolour the static study plane.

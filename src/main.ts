@@ -24,14 +24,16 @@ import {
   type ContentFile,
   type ContentSet,
 } from './core';
-import { WebAudio } from './audio';
+import { MemoryPersistence } from './persistence/memory-persistence';
+import { createNullInput } from './player/null-input';
+import { createNullAudio, WebAudio } from './audio';
 import { DiscoveryEngine } from './discovery';
 import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
 import { BrowserInput, FirstPersonController } from './player';
-import { InteractionSystem } from './gameplay';
+import { InteractionSystem, ScannerSystem } from './gameplay';
 import { createInteractionPrompt } from './ui/interaction-prompt';
-import { createPhysicsSystem, createRapierPhysics } from './physics';
+import { createHeightFieldPhysicsStub, createPhysicsSystem, createRapierPhysics } from './physics';
 import {
   buildTestEnvironment,
   createDebugOrbitCameraSystem,
@@ -159,6 +161,36 @@ async function boot(): Promise<void> {
   const bus = new TypedEventBus<GameEventMap>();
   const clock = new SimulationClock();
   const perf = new PerfMonitor();
+  if (params.has('lookdev')) {
+    const { createLookDev } = await import('./rendering/materials/lookdev');
+    const render = createThreeRenderService(canvas);
+    const content = createContentService(bundle);
+    // Review has no gameplay loop or device storage. Keep debug services safe to inspect.
+    const services: GameServices = {
+      bus,
+      clock,
+      content,
+      render,
+      physics: createHeightFieldPhysicsStub(),
+      world: createTestWorld(),
+      input: createNullInput(),
+      audio: createNullAudio(),
+      discovery: new DiscoveryEngine({ content, bus, clock }),
+      persistence: new MemoryPersistence({ bus, clock, gameVersion: VERSION }),
+    };
+    const systems = [
+      createRenderSystem(render),
+      createLookDev(canvas, uiRoot),
+      createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
+      {
+        id: 'boot-status',
+        order: Number.MAX_SAFE_INTEGER,
+        update: () => (status.frames = clock.frame),
+      },
+    ];
+    return startScene(services, systems, new GameLoop({ systems, clock, perf }));
+  }
+
   const physics = await createRapierPhysics();
   const input = new BrowserInput(canvas, clock);
   const settings = new Settings(input, matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -264,7 +296,32 @@ async function boot(): Promise<void> {
       update: () => (status.frames = clock.frame),
     },
   ];
+  if (set === 'mock' && !orbitOnly) {
+    const scanner = new ScannerSystem();
+    const unregisterScan = scanner.register(target, discoveryId('mock_symbol_a'));
+    const offScan = bus.on('scanner:scan-completed', ({ discovery }) => {
+      if (discovery) bus.emit('save:requested', { reason: 'checkpoint' });
+    });
+    systems.push(scanner, {
+      id: 'range-scan-target',
+      order: scanner.order,
+      dispose() {
+        offScan();
+        unregisterScan();
+      },
+    });
+  }
   const loop = new GameLoop({ systems, clock, perf });
+  await startScene(services, systems, loop, player);
+}
+
+async function startScene(
+  services: GameServices,
+  systems: readonly GameSystem[],
+  loop: GameLoop,
+  player?: FirstPersonController,
+): Promise<void> {
+  const { bus, persistence } = services;
   const dispose = () => {
     loop.stop();
     status.ready = false;
