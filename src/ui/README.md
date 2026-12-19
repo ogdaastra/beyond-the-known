@@ -3,6 +3,12 @@
 DOM-based interface over the canvas: HUD, journal, menus, settings, accessibility.
 `hud.ts` (M0) provides the debug readout (F3) and an accessible notification stack.
 
+## Performance report
+
+Open `?debug` or press F3. Choose Copy performance report or press Shift+F3 with the
+readout visible. The snapshot includes browser and GPU details when available. If clipboard
+access is blocked, copy from the selected text box. Nothing is uploaded.
+
 ## Pause and settings
 
 Open with Escape, the bound pause key or the Pause button. The native dialog keeps focus
