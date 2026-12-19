@@ -77,9 +77,13 @@ export function focusHeight(x: number, z: number, ground: number) {
   const west = ramp(-90, -124, x) * ramp(-126, -100, z) * ramp(76, 36, z);
   const cove = 3.2 * spur(x + 14, z - 60, 23, 14, 0.3);
   const bed = sea(x, z, ground * (1 - 0.94 * west) - cove);
-  if (x < -20 && z < 10) {
+  if (x < -16 && z < 10) {
     const channel = 1.25 * spur(x + 30, z + 16, 7, 6, 0);
-    return reef(x, z, bed - channel);
+    const floor = reef(x, z, bed - channel);
+    // A broad submerged pass. Keep both banks and the eastern outlook intact.
+    const shoulder = ramp(-108, -88, x) * ramp(-16, -32, x);
+    const cut = -12 - 6 * ramp(28, 0, Math.abs(x + 60));
+    return floor + (Math.min(cut, floor) - floor) * shoulder * ramp(-94, -124, z);
   }
   // The gap lines up with the saddle on foot, then opens towards the fork.
   const left = 10 * spur(x + 32, z - 30, 5, 7, -0.34) + 6 * spur(x + 36, z - 28, 5, 7, -0.34);

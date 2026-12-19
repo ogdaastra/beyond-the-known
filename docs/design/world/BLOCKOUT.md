@@ -15,7 +15,7 @@ The hand-drawn height table in `tools/world-editor/blockout/basin.ts` uses
 each patch onto the 2 m lattice and repeats perimeter values at the outer
 halo. The final pass in `focus.ts` cuts the western sea from hand-drawn
 sections, then sculpts the lower shelves and the skyline. Each binary stores 67 × 67 little-endian floats, including the halo.
-Regenerate all four together from the repository root.
+Regenerate all six tiles, including the two in [the north](SHELF.md), together from the repository root.
 
 ```sh
 node --import tsx tools/world-editor/blockout/basin.ts

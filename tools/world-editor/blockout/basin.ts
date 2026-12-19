@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bakeShelf } from './shelf';
 import { focusHeight } from './focus';
 import layout from '../../../public/streamed/world.json';
 
@@ -87,7 +88,8 @@ function shore(x: number, z: number) {
   return Math.min(ground, bed + (ground - bed) * bank);
 }
 
-export function bake(x: number, z: number) {
+export function bake(x: number, z: number): Buffer {
+  if (z === -2) return bakeShelf(x, bake(x, -1));
   const bytes = Buffer.alloc(67 * 67 * 4);
   for (let j = -1; j <= 65; j++)
     for (let i = -1; i <= 65; i++) {
