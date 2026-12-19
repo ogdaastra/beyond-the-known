@@ -172,3 +172,16 @@ requires 1920 × 1080 at DPR 1, art checks and at least 300 frames. Allow 0.2 ms
 of timestamp rounding at 30 Hz. Software runs cannot pass the hardware check.
 Use `FOCUS_IMAGE=spawn.jpg` for a post-run screenshot. The stationary sample
 does not cover traversal or replace the creative director's live route check.
+
+### Focus candidate, 19 December 2026
+
+The [low capture](evidence/low-spawn.jpg) comes from a local combined production
+build. Start at 527f125 and include d1c644e (swimming), 4641eb0 (fitted equipment),
+9fa00a9 (coast), 0bc2af4 (sea and placements), 9ab1ead (water light) and c1788fe
+(foreground and sky). Use the A4 stationary pose for this comparison, with the
+A1 reference suppressed. No other agent's source is part of the low preset patch.
+
+On Chromium 156 SwiftShader, both 1440 × 810 at DPR 1.5 and 1920 × 1080 at DPR 1
+drew 42 calls and 56,260 triangles at spawn. The denser display's low buffer
+went from 1620 × 911 to 1440 × 810 (21% fewer pixels). The 1080p display retained
+1440 × 810. This is a fill cost limit. Verify sustained FPS on hardware.
