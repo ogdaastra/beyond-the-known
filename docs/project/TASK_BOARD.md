@@ -207,12 +207,9 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 | ID         | Task                                                                                              | Status                    |
 | ---------- | ------------------------------------------------------------------------------------------------- | ------------------------- |
-| T-M2-A5-20 | Fix swimming: stay at depth without input; Space rises, C dives; ascend only when breath runs out | ready                     |
+| T-M2-A5-20 | Fix swimming: stay at depth without input; Space rises, C dives; ascend only when breath runs out | in progress               |
 | T-M2-A5-21 | First-person view model: hands and tools with idle, walk, swim and use motion (A4's models)       | ready                     |
 | T-M2-A5-22 | Interactions for the focus area's points of interest, on land and underwater, each with feedback  | ready                     |
-| T-M2-A5-08 | Wire the receiver (#85) into the default basin with a browser test (D-031)                        | done (#112)               |
-| T-M2-A5-09 | Wire the mechanism (#91) and its save provider into the default basin, browser test               | done (#114)               |
-| T-M2-A5-10 | Wire wildlife (#98) with A4's model (#77) and climbing (#100) into the basin, browser test        | done (#116)               |
 | T-M2-A5-07 | Tune diving, receiver and mechanism on A6's integrated basin build; list each change in the PR    | ready                     |
 | T-M3-A5-02 | Content-driven puzzle framework and save integration                                              | after focus tasks (D-034) |
 | T-M3-A5-03 | Controller clearance sweeps for A2's entrance trial (T-M3-A2-03)                                  | after focus tasks (D-034) |
@@ -233,6 +230,9 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Done:**
 
+- T-M2-A5-08 Receiver in default play (#112).
+- T-M2-A5-09 Controls and puzzle saves in default play (#114).
+- T-M2-A5-10 Wildlife and scanning in default play (#116), with A2 climbing sites (#113).
 - T-M2-A5-02 Diving v1 and feedback (#79, D-029).
 - T-M2-A5-03 Directional receiver v0 (#85).
 - T-M2-A5-04 Environmental mechanism and save support (#91).
