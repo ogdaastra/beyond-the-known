@@ -17,8 +17,8 @@ function height(x: number, z: number) {
   );
 }
 
-it('reproduces all four authored tiles and agrees on every shared halo sample', () => {
-  expect(tiles).toHaveLength(4);
+it('reproduces all six authored tiles and agrees on every shared halo sample', () => {
+  expect(tiles).toHaveLength(6);
   const lattice = new Map<string, number>();
   for (const tile of tiles) {
     expect(tile.data.equals(bake(tile.x, tile.z))).toBe(true);
@@ -30,7 +30,7 @@ it('reproduces all four authored tiles and agrees on every shared halo sample', 
         lattice.set(key, h);
       }
   }
-  expect(lattice.size).toBe(131 ** 2);
+  expect(lattice.size).toBe(131 * 195);
 });
 it('starts on a level pad with a dry northward approach across a tile boundary', () => {
   const region = regionDefinitionSchema.parse(definition);
@@ -48,12 +48,12 @@ it('starts on a level pad with a dry northward approach across a tile boundary',
 it('covers every wet vertex exactly once through the shared water cut and keeps a dry rim', () => {
   let swimming = 0;
   for (const water of layout.water) expect(water.surfaceY).toBe(0);
-  for (let z = -128; z < 128; z += 2)
+  for (let z = -256; z < 128; z += 2)
     for (let x = -128; x < 128; x += 2) {
       const y = height(x, z);
-      if (x === -128 || z === -128 || x === 126 || z === 126) expect(y).toBeGreaterThan(0);
+      if (x === -128 || z === -256 || x === 126 || z === 126) expect(y).toBeGreaterThan(0);
       if (y >= 0) continue;
-      if (y < -0.85) swimming++;
+      if (z >= -128 && y < -0.85) swimming++;
       const wet = layout.water.filter(
         ({ min: [l, t], max: [r, b] }) =>
           l !== undefined &&

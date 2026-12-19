@@ -65,7 +65,7 @@ test('tile eviction releases resident and late model leases exactly once', async
           };
         };
         world.setFocus(world.spawnPoint());
-        await until(() => loaded.size === 4 && releases.length >= expected);
+        await until(() => loaded.size === 6 && releases.length >= expected);
         const mounted = roots();
         evict();
         resume?.();
@@ -84,10 +84,10 @@ test('tile eviction releases resident and late model leases exactly once', async
       on();
     }
   });
-  // Terrain-only builds have no model leases. With #111 all four tiles own one each.
+  // Terrain-only builds have no model leases. Only the four basin tiles own one each.
   expect([0, 4]).toContain(result.expected);
   expect(result.departures.sort()).toEqual(
-    ['-1,-1', '-1,0', '0,-1', '0,0'].flatMap((key) => [key, key]),
+    ['-1,-1', '-1,-2', '-1,0', '0,-1', '0,-2', '0,0'].flatMap((key) => [key, key]),
   );
   for (const cycle of result.cycles) {
     expect(cycle.mounted).toBe(result.expected);

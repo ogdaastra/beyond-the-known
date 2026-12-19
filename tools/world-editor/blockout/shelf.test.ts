@@ -1,13 +1,12 @@
 import { expect, it } from 'vitest';
 import { bake } from './basin';
-import { bakeShelf } from './shelf';
 import { survey } from '../survey';
 
 const tiles = ([-1, 0] as const).map((x) => ({
   x,
   z: -2,
-  file: 'study.bin',
-  heights: bakeShelf(x),
+  file: 'shelf.bin',
+  heights: new Float32Array(bake(x, -2).buffer),
 }));
 const { sample } = survey(tiles);
 function at(x: number, z: number) {
@@ -16,6 +15,7 @@ function at(x: number, z: number) {
   return y;
 }
 it('matches both existing shore halos and the new internal seam', () => {
+  const bakeShelf = (x: number) => new Float32Array(bake(x, -2).buffer);
   for (const x of [-1, 0] as const) {
     const existing = new Float32Array(bake(x, -1).buffer);
     expect(bakeShelf(x).slice(64 * 67)).toEqual(existing.slice(0, 3 * 67));
@@ -25,7 +25,7 @@ it('matches both existing shore halos and the new internal seam', () => {
   for (let i = 0; i < 67; i++)
     expect(west.slice(i * 67 + 64, i * 67 + 67)).toEqual(east.slice(i * 67, i * 67 + 3));
 });
-it('descends from a dry seam into two shelves with a deeper off-axis cut', () => {
+it('descends from the eastern shore into two shelves with a deeper off-axis cut', () => {
   expect(at(0, -130)).toBeGreaterThan(0);
   for (let z = -130; z > -224; z -= 2) {
     const drop = at(0, z) - at(0, z - 2);
@@ -39,6 +39,35 @@ it('descends from a dry seam into two shelves with a deeper off-axis cut', () =>
     for (let x = -128; x < 128; x += 2) {
       const h = at(x, z);
       expect(h).toBeGreaterThan(-55);
-      if (x === -128 || x === 126 || z === -256 || z === -130) expect(h).toBeGreaterThan(0);
+      if (x === -128 || x === 126 || z === -256 || (z === -130 && x >= -16))
+        expect(h).toBeGreaterThan(0);
     }
+});
+
+it('opens the western crossing without flooding the eastern shore', () => {
+  for (let x = -88; x <= -32; x += 2) {
+    const y = at(x, -130);
+    expect(y).toBeGreaterThanOrEqual(-20);
+    expect(y).toBeLessThanOrEqual(-12);
+  }
+  for (let z = -130; z >= -176; z -= 2) {
+    const x = 2 * Math.round((-30 * (z + 176)) / 46);
+    for (const offset of [-4, 0, 4]) expect(at(x + offset, z)).toBeLessThan(-8);
+  }
+  for (const [x, y, z] of [
+    [18, -13, -184],
+    [-16, -15, -192],
+    [14, -24, -218],
+    [-18, -26, -224],
+  ] as const)
+    expect(at(x, z)).toBe(y);
+  expect(at(0, -206)).toBeLessThan(-20);
+});
+
+it('frames the open swim with distinct bearings above water', () => {
+  expect(at(-72, -216)).toBeGreaterThan(16);
+  expect(at(-86, -194)).toBeGreaterThan(15);
+  expect(at(48, -208)).toBeGreaterThan(24);
+  expect(at(-48, -248)).toBeGreaterThan(20);
+  expect(at(-36, -186)).toBeLessThan(-10);
 });

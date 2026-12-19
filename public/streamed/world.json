@@ -1,6 +1,8 @@
 {
   "start": "arrival_basin",
   "tiles": [
+    { "x": -1, "z": -2, "file": "shelf-w.bin" },
+    { "x": 0, "z": -2, "file": "shelf-e.bin" },
     { "x": -1, "z": -1, "file": "basin-nw.bin" },
     { "x": 0, "z": -1, "file": "basin-ne.bin" },
     { "x": -1, "z": 0, "file": "basin-sw.bin" },
