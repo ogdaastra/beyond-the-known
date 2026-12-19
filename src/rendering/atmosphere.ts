@@ -87,6 +87,7 @@ export function createAtmosphere(scene: Scene) {
       #include <colorspace_fragment>
     }`,
   });
+  material.allowOverride = false; // Keep the camera-relative sky out of debug wireframe.
   const sky = new Mesh(new BoxGeometry(2, 2, 2), material);
   sky.name = 'day-sky';
   sky.frustumCulled = false;
