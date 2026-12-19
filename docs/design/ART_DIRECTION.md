@@ -126,7 +126,8 @@ Budgets are in [PERFORMANCE.md](../technical/PERFORMANCE.md). Summary for asset 
 | Vegetation (instanced) | ≤ 500            | 2    | Atlas, alpha-tested sparingly |
 
 - Format: GLB (glTF binary). Meshes compressed with meshopt; textures as KTX2 (Basis Universal).
-  Compression tooling (glTF-Transform, KTX-Software) is free and runs in the asset pipeline.
+  The [offline pipeline](../../tools/asset-pipeline/README.md) uses meshoptimizer 1.1.1 and
+  the Basis Universal v1.15 CLI (v1.15_rel2).
 - Units: metres, +Y up, origin at the base of the object, scale applied.
 - Naming: `assets/models/<category>/<name>.glb`, lowercase, words separated by `-` or `_`.
 - Per-file cap 8 MB, total assets budget 150 MB (`npm run validate:assets`).
