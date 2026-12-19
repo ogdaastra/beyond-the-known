@@ -1,3 +1,4 @@
+import type { Mesh, BufferGeometry, ShaderMaterial, DataTexture } from 'three';
 import { test, expect } from '@playwright/test';
 import type { GameServices } from '../../src/contracts';
 type ArtWindow = Window & {
@@ -86,4 +87,60 @@ test('the default coast decodes the sky, ground, ledge and plant textures', asyn
       textured: 13,
       ledges: 2,
     });
+});
+
+test('the default sky draws its HDR fill and keeps the low gradient available', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const skyRequest = page.waitForResponse((r) => /\/basin-sky-.*\.ktx2$/.test(r.url()));
+  await page.goto('/?debug');
+  expect((await skyRequest).ok()).toBe(true);
+  await page.waitForFunction(() => Boolean((window as ArtWindow).__BTK__));
+  const result = await page.evaluate(async () => {
+    const game = (window as ArtWindow).__BTK__;
+    if (!game) throw new Error('Missing game');
+    const { scene } = game.render;
+    const sky = scene.getObjectByName('day-sky') as
+      Mesh<BufferGeometry, ShaderMaterial> | undefined;
+    if (!sky) throw new Error('Missing day sky');
+    const { panorama, hasPanorama } = sky.material.uniforms;
+    if (!panorama || !hasPanorama) throw new Error('Missing uniforms');
+    for (let i = 0; i < 90 && !panorama.value; i++) await new Promise(requestAnimationFrame);
+    const texture = panorama.value as DataTexture | null;
+    if (!texture) throw new Error('Sky did not decode');
+    game.clock.setPaused(true);
+    const active = Boolean(hasPanorama.value);
+    const draw = (enabled: boolean) =>
+      new Promise<Uint8Array>((resolve) => {
+        const original = scene.onAfterRender.bind(scene);
+        hasPanorama.value = enabled;
+        scene.onAfterRender = (renderer) => {
+          scene.onAfterRender = original;
+          const gl = renderer.getContext();
+          const w = gl.drawingBufferWidth,
+            h = Math.floor(gl.drawingBufferHeight / 4);
+          const data = new Uint8Array(w * h * 4);
+          gl.readPixels(0, gl.drawingBufferHeight - h, w, h, gl.RGBA, gl.UNSIGNED_BYTE, data);
+          resolve(data);
+        };
+      });
+    const on = await draw(active);
+    const off = await draw(false);
+    let changed = 0;
+    for (let i = 0; i < on.length; i += 4)
+      if (Math.abs((on[i] ?? 0) - (off[i] ?? 0)) > 4) changed++;
+    game.render.setQuality('low');
+    const low = Boolean(hasPanorama.value);
+    game.render.setQuality('medium');
+    return {
+      active,
+      low,
+      restored: Boolean(hasPanorama.value),
+      width: texture.image.width,
+      changed,
+    };
+  });
+  expect(result).toMatchObject({ active: true, low: false, restored: true, width: 128 });
+  expect(result.changed).toBeGreaterThan(1000);
 });

@@ -15,6 +15,7 @@ and [the pipeline](../tools/asset-pipeline/README.md) records tool versions.
 | `textures/coast-rock.ktx2`               | https://polyhaven.com/a/rock_boulder_dry                     | Dimitrios Savva and Rico Cilliers      | CC0       |
 | `textures/coast-vane.ktx2`               | https://polyhaven.com/a/cheiridopsis_succulent               | James Ray Cock and Jenelle van Heerden | CC0       |
 | `textures/coast-cloud.ktx2`              | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | Greg Zaal and Jarod Guest              | CC0       |
+| `textures/basin-sky.ktx2`                | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | Greg Zaal and Jarod Guest              | CC0       |
 
 The [coastal import](../tools/asset-pipeline/coast.py) adapts the 1k diffuse scans and
 HDR panorama under the [Poly Haven dedication](https://polyhaven.com/license).

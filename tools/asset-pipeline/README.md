@@ -93,3 +93,19 @@ Only the KTX2 derivatives ship. The browser never contacts the library.
 Check each source page and author against [credits](../../assets/CREDITS.md) before
 changing any digest. Add one exact credit row per output. Run `npm run check` to
 validate coverage and the asset caps. Then check the decoded maps in the basin browser test.
+
+## Sky radiance
+
+Use the same original CC0 Kloofendal HDRI as the cloud mask. The importer checks
+its digest. Use Node 22.15 or later for built-in Zstandard support.
+
+```sh
+curl -fsSL https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_48d_partly_cloudy_puresky_1k.hdr -o /tmp/basin.hdr
+node --import tsx tools/asset-pipeline/sky.ts /tmp/basin.hdr
+```
+
+The 128 × 64, linear RGBA16F KTX2 carries a single blurred level sampled at LOD 0.
+The Zstandard payload preserves values above white. ETC1S would clip them.
+There is no second cloud layer. The existing sky shader supplies the disc,
+horizon blend and low-preset gradient. The file is loaded by the existing
+Basin sky hook, with linear filtering and repeat along longitude.
