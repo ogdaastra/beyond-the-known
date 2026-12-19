@@ -22,8 +22,9 @@ function setup(args: string[], mode: 'installed' | 'fresh' | 'broken') {
     copyFileSync('tools/cloud/setup.sh', script);
     symlinkSync('/bin/bash', join(bin, 'bash'));
     symlinkSync('/usr/bin/dirname', join(bin, 'dirname'));
-    const stub = (file: string, body: string) =>
+    const stub = (file: string, body: string) => {
       writeFileSync(join(root, file), '#!/bin/bash\n' + body + '\n', { mode: 0o755 });
+    };
     const fail = mode === 'broken' ? 'exit 1' : 'exit 0';
     stub('bin/npm', 'echo "npm $*"\n' + fail);
     stub('tools/blender/install.sh', 'echo blender\n' + fail);
