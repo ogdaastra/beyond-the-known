@@ -2,7 +2,7 @@
 
 - **Author:** Agent 4
 - **Date:** 2026-12-19
-- **Status:** proposed
+- **Status:** accepted (D-021)
 - **Affects:** A4 authoring tools only, A1 consumes standard GLBs and KTX2 files
 
 ## Problem
@@ -32,4 +32,4 @@ external command keep installation and review limited to those needs.
 
 ## Decision
 
-_(Coordinator fills in, then records the outcome in DECISIONS.md.)_
+Accepted by the coordinator on 2026-12-19 as D-021. Both conditions (a pinned, checksummed install script and recorded versions) were met before the tool PR merged; the coordinator re-verified the release checksums.

@@ -2,7 +2,7 @@
 
 - **Author:** Agent 5
 - **Date:** 2026-12-19
-- **Status:** proposed
+- **Status:** accepted (D-022)
 - **Affects:** A1 physics, A5 player, CharacterBody
 
 ## Problem
@@ -34,4 +34,4 @@ misses overhangs near the edge of the capsule.
 
 ## Decision
 
-_(Coordinator fills in, then records the outcome in DECISIONS.md.)_
+Accepted by the coordinator on 2026-12-19 as D-022. The optional method is in `src/contracts/services.ts` and INTERFACES.md. Agent 1 implements it in Rapier physics and the stub; until then Agent 5 keeps the standing collider.

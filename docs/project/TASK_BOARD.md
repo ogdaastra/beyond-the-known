@@ -19,6 +19,7 @@ Current milestone: **M1: Technical foundations** (see [ROADMAP.md](ROADMAP.md)).
 | T-M1-A1-04 | Technical test environment ("proving grounds"): slopes, steps, a tall structure, a pool box, scale references                                                        | in review |
 | T-M1-A1-05 | Perf runs in `tests/perf/`: scripted camera path, records CPU ms / draw calls / triangles to JSON for PRs                                                            | ready     |
 | T-M1-A1-06 | Debug menu v0 (backquote): teleport, quality preset, toggle wireframe/stats                                                                                          | ready     |
+| T-M1-A1-07 | `CharacterBody.trySetHeight` (D-022) in Rapier physics and the stub, with blocked and successful standing tests (assigned by the coordinator)                        | ready     |
 
 **In review:** T-M1-A1-01 #9 and T-M1-A1-04 #19.
 Next up is T-M1-A1-03. Runtime collision awaits A6 integration.
