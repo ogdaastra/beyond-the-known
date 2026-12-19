@@ -146,6 +146,29 @@ A horizontal ray can have a long sight path even just below the surface.
 - These are colour targets. Keep the renderer in charge of depth, contacts and motion.
   Use the Water panel in the review scene to check both sides at the same distance.
 
+### Populated basin colour review (T-M2-A4-07)
+
+Checked the production basin with placement enabled in Chromium, medium, 800 × 450
+at 2×. Use the same eye and aim in metres for comparisons. Restore clear day
+between passes. Dusk and mist use the renderer's manual weather controls.
+
+| Eye → aim                           | Comparison                         | Result and direction                                                                                                     |
+| ----------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| (16, 9.62, 80) → (8, 5, 48)         | Day, full dusk, 65% dusk at 2× fog | Uprights separate cleanly against the sky. The far ridge softens before the near silhouettes. Keep the current contrast. |
+| (−22, 2, 18) → (−20, 0.25, 12)      | Day and full dusk                  | Warm leaves read against sand. Water holds the pale day reflection even under a coral sky.                               |
+| (−16, −0.65, −5) → (−16, −0.65, −8) | Day and full dusk at 2× fog        | The plants stay distinct against the blue band. Both images match. Keep airborne particles out of the water.             |
+| (−16, −0.65, −5) → (−16, 2, −8)     | Full dusk                          | The exit remains lighter than the horizontal view. Preserve this cue on low and with motion reduced.                     |
+
+At the bank, sampling the frame downscaled to CSS pixels from the top left, sky
+(388, 72) changed from RGB (232, 238, 225) to (229, 141, 123). Water (80, 194)
+changed only from (143, 167, 155) to (143, 165, 153). Treat these as comparisons
+on one renderer, not pixel thresholds across devices.
+
+For A1's next water pass, feed the current air horizon to the grazing reflection
+in `water.ts`. Keep the near-normal shelf tint and underwater exit independent.
+Check that the dusk reflection warms towards the sky while the bottom stays
+visible looking down. Reset to day and verify the pale reflection returns.
+
 ## Field journal and HUD
 
 For A6, use an opaque ink panel (`#101C28`), paper text (`#F0F1DF`), secondary text
