@@ -36,7 +36,12 @@
     "observation": "Tall slate-grey piers, split at the crown into unequal vertical tines, stand in paired arcs across the terrace. Scanner ranging measures their gaps and pier heights in clean 1:2 and 2:3 proportions, canted inwards towards the lower basin floor.",
     "trigger": "scan",
     "location": { "position": [8, 6, 48], "radius": 6 },
-    "relatedDiscoveries": ["basin_dry_channels", "basin_coastal_glyphs", "basin_sunken_rib_arch"],
+    "relatedDiscoveries": [
+      "basin_dry_channels",
+      "basin_coastal_glyphs",
+      "basin_sunken_rib_arch",
+      "ruins_submerged_ribs"
+    ],
     "reveals": ["pat_downward_orientation"],
     "prerequisites": [],
     "spoilerTier": 0
@@ -50,7 +55,11 @@
     "observation": "Straight stone channels descend the slope in regular stepped drops towards the western water edge. Their inner basalt walls are worn glassy-smooth along the lower third, with no collapsed masonry, yet the upper beds sit dry.",
     "trigger": "scan",
     "location": { "position": [-8, 3.125, 28], "radius": 5 },
-    "relatedDiscoveries": ["basin_split_blade_arches", "basin_radial_tide_pools"],
+    "relatedDiscoveries": [
+      "basin_split_blade_arches",
+      "basin_radial_tide_pools",
+      "ruins_liquid_wave_glyphs"
+    ],
     "reveals": ["pat_downward_orientation"],
     "prerequisites": [],
     "spoilerTier": 0
@@ -69,7 +78,8 @@
       "basin_radial_tide_pools",
       "basin_tide_glass_fronds",
       "basin_submerged_vent_flute",
-      "basin_seabed_resonator"
+      "basin_seabed_resonator",
+      "ruins_deep_signal_clarity"
     ],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
@@ -134,7 +144,11 @@
     "observation": "Clusters of translucent three-vaned stalks anchor in submerged rock cracks along the shallow shelf. Independent of surface gusts across the water, the vanes open and close on a steady twelve-second beat, exposing a pale citron inner rim.",
     "trigger": "scan",
     "location": { "position": [-16, -1.5, -8], "radius": 4 },
-    "relatedDiscoveries": ["basin_radial_tide_pools", "basin_subterranean_hum"],
+    "relatedDiscoveries": [
+      "basin_radial_tide_pools",
+      "basin_subterranean_hum",
+      "ruins_phase_drifters"
+    ],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 0
@@ -162,7 +176,11 @@
     "observation": "Basalt along the northern waterline is deeply pitted and rounded, yet a thin warm-toned metallic lip recessed into the stone joint retains razor-crisp bevels with no oxide, pitting or mineral crust.",
     "trigger": "scan",
     "location": { "position": [-12, 1.25, -40], "radius": 4 },
-    "relatedDiscoveries": ["basin_sealed_aperture", "basin_seabed_resonator"],
+    "relatedDiscoveries": [
+      "basin_sealed_aperture",
+      "basin_seabed_resonator",
+      "ruins_submerged_alloy_seam"
+    ],
     "reveals": ["pat_selective_persistence"],
     "prerequisites": [],
     "spoilerTier": 1
@@ -176,7 +194,11 @@
     "observation": "A low stone plinth beside the northern shore bears three vertical bars notched at 1, 2 and 3 equal divisions inside nested arcs, above a column of angled chevrons pointing straight downwards towards the water.",
     "trigger": "read",
     "location": { "position": [-22, 1.1875, -52], "radius": 4 },
-    "relatedDiscoveries": ["basin_split_blade_arches", "basin_sealed_aperture"],
+    "relatedDiscoveries": [
+      "basin_split_blade_arches",
+      "basin_sealed_aperture",
+      "ruins_liquid_wave_glyphs"
+    ],
     "reveals": ["pat_downward_orientation"],
     "prerequisites": [],
     "spoilerTier": 1
@@ -190,7 +212,11 @@
     "observation": "Three waist-high stone pillars stand beside a flush recessed stone hatch overlooking the northern water. Pressing each pillar steps a luminous inset bar through four heights and distinct pitches.",
     "trigger": "interact",
     "location": { "position": [-26, 1.125, -56], "radius": 4 },
-    "relatedDiscoveries": ["basin_coastal_glyphs", "basin_uncorroded_alloy"],
+    "relatedDiscoveries": [
+      "basin_coastal_glyphs",
+      "basin_uncorroded_alloy",
+      "ruins_flooded_sluice_gate"
+    ],
     "reveals": ["pat_downward_orientation", "pat_selective_persistence"],
     "prerequisites": [],
     "spoilerTier": 0
@@ -207,7 +233,8 @@
     "relatedDiscoveries": [
       "basin_split_blade_arches",
       "basin_submerged_vent_flute",
-      "basin_seabed_resonator"
+      "basin_seabed_resonator",
+      "ruins_submerged_ribs"
     ],
     "reveals": ["pat_downward_orientation", "pat_liquid_coupling"],
     "prerequisites": [],
@@ -225,7 +252,8 @@
     "relatedDiscoveries": [
       "basin_subterranean_hum",
       "basin_sunken_rib_arch",
-      "basin_seabed_resonator"
+      "basin_seabed_resonator",
+      "ruins_acoustic_flutes"
     ],
     "reveals": ["pat_liquid_coupling", "pat_radial_pulse_sync"],
     "prerequisites": [],
@@ -244,7 +272,9 @@
       "basin_subterranean_hum",
       "basin_uncorroded_alloy",
       "basin_sunken_rib_arch",
-      "basin_submerged_vent_flute"
+      "basin_submerged_vent_flute",
+      "ruins_submerged_alloy_seam",
+      "ruins_deep_signal_clarity"
     ],
     "reveals": ["pat_liquid_coupling", "pat_selective_persistence", "pat_radial_pulse_sync"],
     "prerequisites": [],
