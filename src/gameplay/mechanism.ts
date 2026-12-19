@@ -41,6 +41,7 @@ export class BasinMechanism implements GameSystem {
   init(s: Services) {
     if (this.paint) throw new Error('Mechanism already mounted');
     const root = new Group();
+    root.name = this.id;
     root.position.fromArray(anchor);
     const box = new BoxGeometry();
     const stone = new MeshStandardMaterial({ color: 0x48606a });
@@ -71,6 +72,7 @@ export class BasinMechanism implements GameSystem {
         const x = (index - 1) * 1.1;
         part(x, 0.45, 0, 0.52, 1.1, 0.5);
         const mark = part(x, 0.3, 0.255, 0.16, 0.1, 0.02, true);
+        mark.name = target;
         const handle = s.physics.addCollider({
           group: 'static',
           position: [anchor[0] + x, anchor[1] + 0.45, anchor[2]],
@@ -108,6 +110,7 @@ export class BasinMechanism implements GameSystem {
             s.bus.emit('ui:notification', { kind: 'system', text: 'Mechanism engaged.' });
             s.discovery.notifyPuzzleSolved(id);
           }
+          s.bus.emit('save:requested', { reason: 'checkpoint' });
         }),
       );
     } catch (error) {
