@@ -91,6 +91,10 @@ test('settings and keys use the active IndexedDB slot across reloads', async ({ 
     await (window as Window & { __BTK__?: GameServices }).__BTK__?.persistence.list();
   });
   await page.reload();
+  // Restoring a streamed pose can outlast the default DOM assertion timeout.
+  await page.waitForFunction(() =>
+    Boolean((window as Window & { __BTK__?: GameServices }).__BTK__),
+  );
   await expect(page.locator('.save-controls')).toContainText('Local save restored');
   await page.keyboard.press('Escape');
   await menu.getByRole('button', { name: 'Settings', exact: true }).click();
