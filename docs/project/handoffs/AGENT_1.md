@@ -6,8 +6,9 @@ _Last updated: 2026-12-19, session 6. Branch: `claude/a1-T-M2-A1-20-focus-notes`
 
 The live build and origin/main were 527f125 at start. #110, #121, #127 and #128
 merged. I checked the deployed spawn and repeated the weather, dive and three
-populated runs on main. Round 7 focuses on D-032. Four independent engine
-branches target main. Keep visible tasks in review until deployed per D-031.
+populated runs on main. Round 7 focuses on D-032. #139, #162 and #168 merged by ac58134.
+#151 is ready for proposal review. Azure still served 527f125 at 21:47 UTC.
+T-M2-A1-23 tracks live and hardware acceptance separately per D-031.
 
 ## Done this session
 
@@ -35,10 +36,17 @@ branches target main. Keep visible tasks in review until deployed per D-031.
 
 ## In progress (exactly where I stopped)
 
-- Verify the PRs, then check the combined default build. Run the studies in
+- T-M2-A1-23 needs live verification after deployment. The sea, view,
+  shoreline, field-art and first-person-kit tests all passed on 34b36b9
+  plus #151. The strict FOCUS_ART check correctly timed out without #155.
+  With #155 (4f2d66a), #160 (7ffe27c) and #151 (979a658), all three sea,
+  view and focus studies passed. At 1440 × 810 CSS, DPR 1.5 on low,
+  24 SwiftShader samples showed 44 draws, 63,416 triangles, 2.74 FPS,
+  p95 666.6 ms and mean CPU 6.91 ms with one 59.8 ms callback.
+  Run the studies in
   tests/perf with studies.config.ts for weather, dive, sea, view and focus.
   See tests/perf/README.md for the hardware run. Inspect the actual branch
-  registrations before changing any fixture counts. The later combined build
+  registrations before changing any fixture counts. An earlier combined build
   with 4a17fcc, 7c11176, 37acf84, 0bc2af4 and d1c644e plus #139, #151 and
   #162 drew 42 calls and 63,180 triangles on low. This is distinct from the
   earlier, paired #162 comparison.
@@ -68,7 +76,8 @@ branches target main. Keep visible tasks in review until deployed per D-031.
   the adapter update. The final full local run timed out at ledges.spec.ts:16
   on both attempts. CI passed. In three traces the camera reached X = 26 on
   the first frame. In two, the next frame was already at 25.999993 or
-  25.999996. A6 has a request to use a small tolerance for the teleport.
+  25.999996. The single test passed on rerun. The #160 pause around
+  teleport also passed with #151, field-art and first-person-kit.
 - One 52.2 ms callback occurred on software WebGL in the 1080p run after
   #162. There is no workload change at that resolution. Repeat on device.
 - A stale Vite preview lock can survive a completed suite here. After verifying
@@ -82,7 +91,7 @@ branches target main. Keep visible tasks in review until deployed per D-031.
 You are Agent 1, the Engine architect, on Beyond the Known. Work alone.
 Sync origin/main and follow AGENTS.md, docs/project/agents/AGENT_1_ENGINE.md
 and docs/project/handoffs/AGENT_1.md, including the startup checks. Read current
-priorities first. Check #139, #151, #162, #168 and #136. Resolve CI and review.
+priorities first. Check #151 and #136. Resolve CI and review. Verify #139 and #162 live.
 Check that the default game uses one kit and one cloud layer. Confirm A5 uses
 the foreground camera and run the five engine studies above. Recheck low with
 all art on main. Record any remaining hardware gap. Continue with focus-area

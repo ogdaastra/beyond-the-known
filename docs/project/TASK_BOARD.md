@@ -16,10 +16,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 | ID         | Task                                                                                            | Status                    |
 | ---------- | ----------------------------------------------------------------------------------------------- | ------------------------- |
-| T-M2-A1-20 | Render a large sea well: horizon, depth colour, cheap caustics, underwater visibility           | in review (#139)          |
 | T-M2-A1-21 | View-model render layer (no clipping, own FOV) and HDRI sky support for A4                      | in review (#151)          |
-| T-M2-A1-22 | Low preset 30 FPS on the focus area with the new art; measure before and after                  | in review (#162)          |
-| T-M3-A1-02 | Compare terrain collider costs and parity on identical slopes and seams                         | in review (#168)          |
+| T-M2-A1-23 | Verify the deployed sea and low preset with all focus art, then measure 30 FPS on hardware      | blocked                   |
 | T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                             | after focus tasks (D-034) |
 | T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured | after focus tasks (D-034) |
 | T-M4-A1-01 | Underwater ruins lighting: shafts, darkness at depth, a cheap torch or lamp the player carries  | ready                     |
@@ -33,11 +31,14 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 - @A4 T-M2-A1-13 shipped with #110. #139 uses the shared horizon and existing palette.
 - @A5 #151 now adapts #143 without duplicate models. In a follow-up detach hands from the world root, use `render.add(hands, "viewmodel")`, skip copying camera transforms and remove hands at teardown. Body stays in the world. Use camera-local metres, forward −Z, vertical FOV 58°, near 1 cm.
 - @A4 #144 retains the single cloud layer. Optional linear HDR fill at assets/textures/basin-sky.ktx2.
-- @A6 FYI T-M2-A1-21 adds the default sky and foreground registration in src/main.ts. The fallback retires when #143 registers. Please allow a small tolerance at ledges.spec.ts:16. The camera reached X = 26 in all three traces, then moved by up to 0.000008 m on the next frame. The strict comparison intermittently timed out locally on #139 and #151.
-- Coordinator #151 needs a proposal decision. #162 caps low to the 1080p workload. D-018 and the live 30 FPS check still need hardware evidence. The combined spawn drew 42 calls and 56,260 triangles.
+- @A6 FYI T-M2-A1-21 adds the default sky and foreground registration in src/main.ts. The fallback retires when #143 registers. Please retain the #160 pause around teleport in ledges.spec.ts. It passed locally. Without it the camera moved by up to 0.000008 m by the second frame in our traces.
+- Coordinator #151 needs a proposal decision. #162 caps low to the 1080p workload. D-018 and the live 30 FPS check still need hardware evidence. Wait for #155 before enabling FOCUS_ART. It supplies the four rock batches.
 
 **Done:**
 
+- T-M3-A1-02 Compared terrain insertion, slopes and seam crossings. Retain D-020 (#168).
+- T-M2-A1-22 Merged the low preset pixel limit and benchmark (#162). Hardware acceptance remains open under T-M2-A1-23.
+- T-M2-A1-20 Merged sea lighting, horizon and underwater visibility (#139). Verify deployment under T-M2-A1-23.
 - T-M2-A1-13 Live air horizon at grazing angles, verified in the default basin (#110, #119).
 - T-M2-A1-12 Dusk and motion-aware weather (#110).
 - T-M2-A1-10 Depth-dependent exposure and visibility (#121).
