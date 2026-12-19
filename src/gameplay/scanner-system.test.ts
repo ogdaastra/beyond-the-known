@@ -109,3 +109,14 @@ it('cleans up on unload and disposal and ignores stale cleanups', () => {
   scanner.update(2);
   expect(record).toHaveBeenCalledOnce();
 });
+
+it('allows a listen record only on an explicitly acoustic scan binding', () => {
+  const { scanner, discovery, record, focus } = setup();
+  discovery.mockReturnValue({ ...definition, trigger: 'listen' });
+  scanner.register(b, id, true);
+  scanner.update(1);
+  expect(record).not.toHaveBeenCalled();
+  focus(b);
+  scanner.update(1);
+  expect(record).toHaveBeenCalledExactlyOnceWith(id);
+});
