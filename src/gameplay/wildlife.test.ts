@@ -1,9 +1,10 @@
-import { PerspectiveCamera, type Object3D } from 'three';
+import { Group, PerspectiveCamera, type Object3D } from 'three';
 import { expect, it, vi } from 'vitest';
+import type { RenderAssets } from '../contracts';
 import { TypedEventBus } from '../core';
 import { Wildlife } from './wildlife';
 
-function habitat() {
+function habitat(assets?: RenderAssets) {
   const camera = new PerspectiveCamera();
   const bus = new TypedEventBus();
   const sound = vi.fn();
@@ -21,6 +22,7 @@ function habitat() {
     content: { creature: () => undefined },
     physics: { addCollider, removeCollider },
     render: {
+      ...(assets ? { assets } : {}),
       camera,
       add: (o) => {
         views.push(o);
@@ -82,4 +84,25 @@ it('responds to a landing farther away and rejects steep travel', () => {
   world.heightAt = vi.fn((x?: number) => (x === -6 ? 1 : 3));
   advance(320);
   expect(views[0]?.position.x).toBe(-6);
+});
+
+it('shares both model leases and releases late results after teardown', async () => {
+  const release = vi.fn();
+  const scene = new Group();
+  const loadModel = vi.fn(() => Promise.resolve({ asset: { scene }, release }));
+  const assets = { loadModel, loadTexture: vi.fn() };
+  const live = habitat(assets);
+  await Promise.resolve();
+  expect(loadModel).toHaveBeenCalledTimes(2);
+  for (const view of live.views) {
+    expect(view.getObjectsByProperty('name', 'wildlife-model')).toHaveLength(2);
+  }
+  expect(scene.parent).toBeNull();
+  live.system.dispose();
+  expect(release).toHaveBeenCalledTimes(2);
+  const late = habitat(assets);
+  late.system.dispose();
+  await Promise.resolve();
+  expect(release).toHaveBeenCalledTimes(4);
+  expect(late.views[0]?.getObjectByName('wildlife-model')).toBeUndefined();
 });

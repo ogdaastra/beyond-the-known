@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshStandardMaterial, SphereGeometry } from 'three';
+import { LOD, Group, type Object3D, Mesh, MeshStandardMaterial, SphereGeometry } from 'three';
 import {
   audioCueId,
   creatureId,
@@ -14,7 +14,7 @@ import type { InteractionSystem } from './interaction-system';
 import type { ScannerSystem } from './scanner-system';
 
 type Services = {
-  render: Pick<GameServices['render'], 'add' | 'remove' | 'camera'>;
+  render: Pick<GameServices['render'], 'add' | 'remove' | 'camera' | 'assets'>;
   physics: Pick<GameServices['physics'], 'addCollider' | 'removeCollider'>;
   world: Pick<GameServices['world'], 'heightAt'>;
   content: Pick<GameServices['content'], 'creature'>;
@@ -47,6 +47,16 @@ class Animal {
   private glow = 0;
   private lowering = 0;
   private readonly rim;
+  private readonly shell;
+  private readonly detail = new LOD();
+  install(source: Object3D, distance: number) {
+    const model = source.clone();
+    model.name = 'wildlife-model';
+    // The model faces -Z, while the steering vector advances along +Z.
+    model.rotation.y = Math.PI;
+    this.detail.addLevel(model, distance, 0.1);
+    this.shell.visible = false;
+  }
   constructor(
     index: number,
     shape: SphereGeometry,
@@ -59,13 +69,14 @@ class Animal {
     this.view.visible = false;
     this.heading = index * 2;
     this.wait = 3 + index;
-    const shell = new Mesh(shape, stone);
-    shell.scale.set(0.23, 0.14, 0.19);
-    shell.position.y = 0.14;
+    this.shell = new Mesh(shape, stone);
+    this.shell.scale.set(0.23, 0.14, 0.19);
+    this.shell.position.y = 0.14;
     this.rim = new Mesh(shape, light);
     this.rim.scale.set(0.235, 0.028, 0.19);
     this.rim.position.y = 0.09;
-    this.view.add(shell, this.rim);
+    this.view.name = this.target;
+    this.view.add(this.shell, this.rim, this.detail);
   }
   call(s: Services) {
     if (this.cooldown || !this.view.visible) return;
@@ -209,6 +220,30 @@ export class Wildlife implements GameSystem {
         );
         if (scan && this.scanner)
           this.release.push(this.scanner.register(animal.target, discoveryId(scan)));
+      }
+      const assets = s.render.assets;
+      if (assets) {
+        const first = this.animals[0];
+        const load = async (url: string, distance: number) => {
+          const lease = await assets.loadModel(url);
+          if (!first || this.animals[0] !== first) {
+            lease.release();
+            return;
+          }
+          this.release.push(() => {
+            lease.release();
+          });
+          for (const animal of this.animals) animal.install(lease.asset.scene, distance);
+        };
+        // Independent loads leave the other level usable if one fails.
+        void load(
+          new URL('../../assets/models/placeholder/chime-shell.glb', import.meta.url).href,
+          0,
+        ).catch(() => undefined);
+        void load(
+          new URL('../../assets/models/placeholder/chime-shell-far.glb', import.meta.url).href,
+          16,
+        ).catch(() => undefined);
       }
       this.release.push(
         s.bus.on('interaction:performed', ({ target, verb }) => {
