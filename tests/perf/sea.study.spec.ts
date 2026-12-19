@@ -14,7 +14,9 @@ test('default water lights the bed, animates on medium and holds still on low', 
   });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/?debug');
-  await page.waitForFunction(() => (window as Host).__BTK__?.world.heightAt(-48, -32) != null);
+  await page.waitForFunction(
+    () => typeof (window as Host).__BTK__?.world.heightAt(-48, -32) === 'number',
+  );
   const result = await page.evaluate(() => {
     const game = (window as Host).__BTK__;
     if (!game) throw new Error('Missing game');

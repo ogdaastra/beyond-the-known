@@ -50,7 +50,10 @@ function installFog(material: Material, sea: SeaLight): void {
 export function applyHeightFog(object: Object3D, sea: SeaLight): void {
   if (!(object instanceof Mesh)) return;
   const materials = (object as Mesh).material;
-  if (Array.isArray(materials)) materials.forEach((material) => installFog(material, sea));
+  if (Array.isArray(materials))
+    materials.forEach((material) => {
+      installFog(material, sea);
+    });
   else installFog(materials, sea);
 }
 
