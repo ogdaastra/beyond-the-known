@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { audioCueId } from '../contracts';
-import { WebAudio } from './web-audio';
+import { audioCueId, regionId, type RegionId, regionDefinitionSchema } from '../contracts';
+import regions from '../../content/_mock/regions/mock_regions.json';
+import { WebAudio, regionAmbience } from './web-audio';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -74,4 +75,18 @@ it('stays silent when Web Audio is unavailable', async () => {
   expect(audio.unlocked).toBe(false);
   expect(audio.play(audioCueId('range_pulse'))).toBeNull();
   audio.dispose();
+});
+
+it('selects a regional bed and clears missing or unsupported cues', () => {
+  const definition = regionDefinitionSchema.parse(regions[0]);
+  const basin = regionId('arrival_basin');
+  const other = regionId('test_region');
+  const region = (id: RegionId) => ({ ...definition, id });
+  expect(regionAmbience({ region }, basin)).toBe('basin_air');
+  expect(regionAmbience({ region }, other)).toBeNull();
+  expect(regionAmbience({ region: () => undefined }, basin)).toBeNull();
+  expect(regionAmbience({ region }, null)).toBeNull();
+  const withCue = (ambience: string) => ({ region: () => ({ ...region(other), ambience }) });
+  expect(regionAmbience(withCue('range_hum'), other)).toBe('range_hum');
+  expect(regionAmbience(withCue('unknown'), basin)).toBeNull();
 });
