@@ -53,6 +53,13 @@ export function createLookDev(canvas: HTMLCanvasElement, parent: HTMLElement): G
         detail.textContent = far ? 'LOD 1' : 'LOD 0';
       });
       detail.title = 'Switch between near and far geometry';
+      button('Plants', () => {
+        frame(false);
+        render.camera.position.set(-6, 0.58, 4.78);
+        controls.target.set(-6, 0.04, 3.44);
+        controls.update();
+        note.textContent = 'Cup  ·  Sail  ·  Fan     /     Switch LOD to compare the silhouettes';
+      });
       const exit = document.createElement('a');
       exit.href = './';
       exit.textContent = 'Exit';

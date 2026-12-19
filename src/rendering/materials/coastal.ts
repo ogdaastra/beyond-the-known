@@ -1,0 +1,134 @@
+import {
+  BufferGeometry,
+  Color,
+  DoubleSide,
+  Float32BufferAttribute,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  Vector3,
+  MeshStandardMaterial,
+} from 'three';
+import type { Vec3 } from '../../contracts';
+
+// Proportions relative to a one-metre plant. All three share a narrow foot.
+const forms = {
+  cup: { reach: 0.48, width: 0.27, twist: 0.25 },
+  sail: { reach: 0.22, width: 0.13, twist: -0.42 },
+  fan: { reach: 0.9, width: 0.2, twist: 0.56 },
+} as const;
+
+export interface PlantSite {
+  readonly form: keyof typeof forms;
+  readonly foot: Vec3;
+  readonly height: number;
+  readonly yaw: number;
+}
+
+const root = new Color(0x482f45);
+const skin = new Color(0x80535d);
+const lip = new Color(0xd58c73);
+const underside = new Color(0xdadc8d);
+
+/** Three pleated vanes. Both levels keep the same foot, bend and tips. */
+function plantGeometry(form: PlantSite['form'], far: boolean) {
+  const { reach, width, twist } = forms[form];
+  const xyz: number[] = [];
+  const rgb: number[] = [];
+  const indices: number[] = [];
+  const sections = far ? [0, 0.6, 1] : [0, 0.18, 0.38, 0.6, 0.8, 0.94, 1];
+  const tint = new Color();
+  for (const [blade, height] of [1, 0.76, 0.91].entries()) {
+    let start = 0;
+    for (const t of sections) {
+      const theta = blade * 2.14 + twist * t;
+      const x = Math.cos(theta);
+      const z = Math.sin(theta);
+      const radius = 0.024 + reach * t * t;
+      const span = width * (0.08 + 0.92 * Math.sin(Math.PI * t ** 1.45));
+      const row = xyz.length / 3;
+      // The tip is a single vertex. No collapsed triangles or seams along the crease.
+      const tip = t === 1;
+      for (const side of tip ? [0] : [-1, 0, 1]) {
+        const r = radius + (side === 0 && !tip ? span * 0.44 : 0);
+        xyz.push(x * r - z * side * span, t * height, z * r + x * side * span);
+        tint
+          .copy(root)
+          .lerp(skin, Math.min(1, t * 2))
+          .lerp(lip, t * t);
+        if (side === -1 || tip) tint.lerp(underside, t ** 4);
+        rgb.push(tint.r, tint.g, tint.b);
+      }
+      if (t > 0) {
+        for (let j = 0; j < 2; j++) {
+          const a = start + j;
+          const b = tip ? row : row + j;
+          indices.push(a, a + 1, b);
+          if (!tip) indices.push(b, a + 1, b + 1);
+        }
+      }
+      start = row;
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(xyz, 3));
+  geometry.setAttribute('color', new Float32BufferAttribute(rgb, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** One batch per occupied form at each detail. Call setLevel on a tile LOD event. */
+export function createCoastalPlants(sites: readonly PlantSite[]) {
+  const group = new Group();
+  const levels = [new Group(), new Group()] as const;
+  group.add(...levels);
+  const material = new MeshStandardMaterial({
+    vertexColors: true,
+    side: DoubleSide,
+    roughness: 0.76,
+  });
+  const batches: InstancedMesh[] = [];
+  const transform = new Matrix4();
+  const scale = new Vector3();
+  for (const form of ['cup', 'sail', 'fan'] as const) {
+    const placements = sites.filter((site) => site.form === form);
+    if (!placements.length) continue;
+    for (const [level, parent] of levels.entries()) {
+      const batch = new InstancedMesh(
+        plantGeometry(form, level === 1),
+        material,
+        placements.length,
+      );
+      batch.name = 'coastal-' + form;
+      batch.receiveShadow = true;
+      for (const [i, site] of placements.entries()) {
+        transform.makeRotationY(site.yaw).scale(scale.setScalar(site.height));
+        batch.setMatrixAt(i, transform.setPosition(...site.foot));
+      }
+      batches.push(batch);
+      parent.add(batch);
+    }
+  }
+  function setLevel(level: 0 | 1) {
+    levels[0].visible = level === 0;
+    levels[1].visible = level === 1;
+  }
+  setLevel(0);
+  let disposed = false;
+  return {
+    group,
+    setLevel,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      group.removeFromParent();
+      for (const batch of batches) {
+        batch.geometry.dispose();
+        batch.dispose();
+      }
+      material.dispose();
+      group.clear();
+    },
+  };
+}
