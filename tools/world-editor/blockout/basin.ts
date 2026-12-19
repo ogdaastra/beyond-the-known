@@ -41,11 +41,24 @@ function height(x: number, z: number) {
   return north * (1 - v + j) + south * (v - j);
 }
 
+// A shallow east apron, a neck and a sheltered swimming hollow. Fade the
+// cut back into the authored banks before the edge of the water footprint.
+function shore(x: number, z: number) {
+  const ground = height(x, z);
+  const apron = Math.hypot((x + 38) / 13, (z - 48) / 9);
+  const hollow = Math.hypot((x + 58) / 16, (z - 56) / 13);
+  const distance = Math.min(apron, hollow);
+  if (distance >= 1.65) return ground;
+  const bed = Math.min(-0.56 + 0.56 * apron ** 2, -3.2 + 3.2 * hollow ** 2);
+  const bank = Math.min(1, Math.max(0, (distance - 1) / 0.65));
+  return Math.min(ground, bed + (ground - bed) * bank);
+}
+
 export function bake(x: number, z: number) {
   const bytes = Buffer.alloc(67 * 67 * 4);
   for (let j = -1; j <= 65; j++)
     for (let i = -1; i <= 65; i++)
-      bytes.writeFloatLE(height(x * 128 + i * 2, z * 128 + j * 2), ((j + 1) * 67 + i + 1) * 4);
+      bytes.writeFloatLE(shore(x * 128 + i * 2, z * 128 + j * 2), ((j + 1) * 67 + i + 1) * 4);
   return bytes;
 }
 
