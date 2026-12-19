@@ -5,6 +5,7 @@ import {
   type AudioService,
   type AudioCueId,
   type AudioHandle,
+  type GameEventMap,
   type GameSystem,
   type GameServices,
   type Medium,
@@ -21,6 +22,26 @@ interface Tone {
   readonly caption?: string;
   readonly seconds: number;
   readonly gain: number;
+}
+
+type Phase = GameEventMap['player:dive-changed']['phase'];
+
+// Entry and exit already follow the interpolated camera. Breath updates can repeat
+// within one phase, and a fresh spawn or restore can report ready directly.
+export function diveCue(previous: Phase, phase: Phase): AudioCueId | null {
+  if (previous === phase) return null;
+  switch (phase) {
+    case 'low':
+      return audioCueId('breath_low');
+    case 'ascending':
+      return audioCueId('breath_ascent');
+    case 'recovering':
+      return audioCueId('breath_recovery');
+    case 'ready':
+      return previous === 'recovering' ? audioCueId('breath_full') : null;
+    case 'submerged':
+      return null;
+  }
 }
 
 // Small original synthesised cues keep v0 independent of downloads and decoding.
@@ -59,6 +80,40 @@ const cues = new Map<AudioCueId, Tone>([
       gain: 0.06,
       caption: 'Deep water · low pulse.',
     },
+  ],
+  [
+    audioCueId('breath_low'),
+    {
+      frequency: 280,
+      endFrequency: 125,
+      seconds: 0.55,
+      gain: 0.065,
+      caption: 'Breath low · falling tone.',
+    },
+  ],
+  [
+    audioCueId('breath_ascent'),
+    {
+      frequency: 130,
+      endFrequency: 620,
+      seconds: 0.9,
+      gain: 0.065,
+      caption: 'Assisted ascent · rising tone.',
+    },
+  ],
+  [
+    audioCueId('breath_recovery'),
+    {
+      frequency: 215,
+      endFrequency: 265,
+      seconds: 0.65,
+      gain: 0.035,
+      caption: 'Catching breath · soft hum.',
+    },
+  ],
+  [
+    audioCueId('breath_full'),
+    { frequency: 530, seconds: 0.26, gain: 0.035, caption: 'Breath restored · clear chime.' },
   ],
   [audioCueId('water_current'), { frequency: 92, seconds: 2, gain: 0.022 }],
   [audioCueId('basin_air'), { frequency: 82, seconds: 2, gain: 0.012 }],
@@ -130,7 +185,13 @@ export class WebAudio implements AudioService, GameSystem {
       options,
     );
     this.setAmbience(regionAmbience(content, world.regionAt(world.spawnPoint())));
+    let previous: Phase = 'ready';
     this.subscriptions.push(
+      bus.on('player:dive-changed', ({ phase }) => {
+        const cue = diveCue(previous, phase);
+        previous = phase;
+        if (cue) this.play(cue);
+      }),
       bus.on('world:region-entered', ({ region }) => {
         this.setAmbience(regionAmbience(content, region));
       }),
