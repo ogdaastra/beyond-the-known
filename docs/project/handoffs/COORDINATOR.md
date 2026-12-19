@@ -1,6 +1,6 @@
 # Coordinator handoff
 
-_Last updated: 2026-12-19 (round 4)._ Spoiler-free.
+_Last updated: 2026-12-19 (round 5)._ Spoiler-free.
 
 ## State
 
@@ -23,6 +23,12 @@ _Last updated: 2026-12-19 (round 4)._ Spoiler-free.
 - #78 (A6, draft): shore check; unblocked now that #80 and #81 are merged.
 
 ## Watch next round
+
+- **D-031 (visible or it is not done).** The creative director saw no change after round 4's 31
+  merges: systems were built in isolation and left for A6 to wire. From round 5, every feature
+  owner wires its own system into `src/main.ts`. When reviewing, reject feature PRs that leave a
+  system unwired without a follow-up wiring PR, and check the "What the creative director will
+  see" section against the live site after deploy.
 
 - A3 had no session in round 4. The mystery editor and the first chain content are the M3
   dependency; start an A3 session.
