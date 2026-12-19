@@ -1,0 +1,34 @@
+.lookdev {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 96vw;
+  background: #101c28;
+  color: #b1c5ca;
+  text-align: center;
+  padding: 0.5rem 1rem;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+.lookdev button,
+.lookdev a {
+  display: inline-block;
+  cursor: pointer;
+  background: none;
+  color: #f0f1df;
+  border: 0;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  text-decoration: none;
+}
+.lookdev :is(button, a):hover {
+  color: #3fd6ff;
+}
+.lookdev :focus-visible {
+  outline: 2px solid #ffd27a;
+}

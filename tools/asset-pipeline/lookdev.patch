@@ -1,0 +1,24 @@
+diff --git a/src/main.ts b/src/main.ts
+index b0f683c..5120fa1 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -133,3 +133,6 @@ async function boot(): Promise<void> {
+
+-  buildTestEnvironment(render);
++  const review = params.has('lookdev')
++    ? (await import('./rendering/materials/lookdev')).createLookDev(canvas, uiRoot)
++    : undefined;
++  if (!review) buildTestEnvironment(render);
+
+@@ -138,4 +141,4 @@ async function boot(): Promise<void> {
+   const systems: GameSystem[] = [
+-    createPauseMenu(uiRoot, settings),
+-    {
++    ...(review ? [] : [createPauseMenu(uiRoot, settings)]),
++    review ?? {
+       ...orbit,
+@@ -147,3 +150,3 @@ async function boot(): Promise<void> {
+     createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
+-    createSaveSystem(uiRoot, saveSlotId('slot_1')),
++    ...(review ? [] : [createSaveSystem(uiRoot, saveSlotId('slot_1'))]),
+     {
