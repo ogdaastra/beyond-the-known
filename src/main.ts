@@ -12,7 +12,6 @@ import {
   type GameEventMap,
   type GameServices,
   type GameSystem,
-  type SaveSectionProvider,
 } from './contracts';
 import {
   GameLoop,
@@ -29,7 +28,7 @@ import { DiscoveryEngine } from './discovery';
 import { createSaveSystem } from './ui/save-controls';
 import { Persistence } from './persistence';
 import { BrowserInput, FirstPersonController } from './player';
-import { InteractionSystem } from './gameplay';
+import { InteractionSystem, ScannerSystem } from './gameplay';
 import { createInteractionPrompt } from './ui/interaction-prompt';
 import { createPhysicsSystem, createRapierPhysics } from './physics';
 import {
@@ -144,9 +143,7 @@ async function boot(): Promise<void> {
   const environment = buildTestEnvironment(render, physics);
   const orbitOnly = params.has('debug') && params.has('orbit');
   const orbit = createDebugOrbitCameraSystem();
-  // T-M1-A5-05 can merge independently. Only the controller owns the player section.
-  const player: GameSystem & { saveProvider?(): SaveSectionProvider<unknown> } =
-    new FirstPersonController();
+  const player = new FirstPersonController();
   const interaction = new InteractionSystem();
   const target = entityId('range_receiver');
   const post = new Mesh(
@@ -207,6 +204,21 @@ async function boot(): Promise<void> {
       update: () => (status.frames = clock.frame),
     },
   ];
+  if (set === 'mock' && !orbitOnly) {
+    const scanner = new ScannerSystem();
+    const unregisterScan = scanner.register(target, discoveryId('mock_symbol_a'));
+    const offScan = bus.on('scanner:scan-completed', ({ discovery }) => {
+      if (discovery) bus.emit('save:requested', { reason: 'checkpoint' });
+    });
+    systems.push(scanner, {
+      id: 'range-scan-target',
+      order: scanner.order,
+      dispose() {
+        offScan();
+        unregisterScan();
+      },
+    });
+  }
   const loop = new GameLoop({ systems, clock, perf });
   const dispose = () => {
     loop.stop();
@@ -220,7 +232,7 @@ async function boot(): Promise<void> {
   try {
     for (const system of systems) {
       await system.init?.(services);
-      if (system === player && player.saveProvider) persistence.register(player.saveProvider());
+      if (system === player) persistence.register(player.saveProvider());
     }
   } catch (error) {
     dispose();

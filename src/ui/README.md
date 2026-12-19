@@ -32,3 +32,6 @@ Subtitle and caption choices are saved for future dialogue and sound cues.
 Click the canvas for mouse look. Walk forward from spawn to the cyan receiver and use
 the displayed interaction key. Mock content records the observation in the active slot.
 The player camera also runs with `?debug`. Use `?debug&orbit` for the passive overview.
+
+With mock content, hold the scan binding (Q by default) for one second while the receiver
+is focused. Listening and scanning work independently. Each new record saves a checkpoint.
