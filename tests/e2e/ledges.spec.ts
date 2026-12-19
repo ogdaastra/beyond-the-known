@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 import type { GameServices } from '../../src/contracts';
 
-type Host = Window & { __BTK__?: GameServices };
+type Host = Window & { __BTK__?: GameServices; __BTK_STATUS__?: { ready: boolean } };
 
 test('climb both basin faces and walk onto the upper landing', async ({ page }) => {
   test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
-  await page.waitForFunction(() => !!(window as Host).__BTK__);
+  await page.waitForFunction(() => (window as Host).__BTK_STATUS__?.ready);
   await page.evaluate(() => {
     const game = (window as Host).__BTK__;
     if (!game) throw new Error('No game');

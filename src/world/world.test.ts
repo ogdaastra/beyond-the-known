@@ -1,6 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { Mesh, BufferGeometry } from 'three';
-import { emptyContentBundle, QUALITY_PRESETS, type RegionDefinition } from '../contracts';
+import { Mesh, BufferGeometry, InstancedMesh, Matrix4, Vector3, type BoxGeometry } from 'three';
+import {
+  type ColliderDesc,
+  emptyContentBundle,
+  QUALITY_PRESETS,
+  type RegionDefinition,
+} from '../contracts';
 import { meshTerrain } from './terrain/mesh';
 import type { MeshReply, MeshRequest } from './terrain/mesher';
 import { bakeEntrance } from './entrance';
@@ -51,7 +56,7 @@ function setup() {
     add = vi.fn(),
     remove = vi.fn(),
     removeCollider = vi.fn(),
-    addCollider = vi.fn(() => ({ id: 1 }));
+    addCollider = vi.fn<(desc: ColliderDesc) => { id: number }>(() => ({ id: 1 }));
   const services = {
     bus: { emit },
     content: {
@@ -259,4 +264,49 @@ it('keeps a visible ledge at low detail and releases its static collider on demo
   expect(removeCollider).toHaveBeenCalledTimes(2);
   world.dispose();
   expect(removeCollider).toHaveBeenCalledTimes(3);
+});
+
+it('batches stone by tile, matches the displayed collision and releases it on departure', async () => {
+  const { services, add, remove, addCollider, removeCollider } = setup();
+  const world = await createWorld({
+    ...services,
+    stones: [
+      [[-18, 0, 10], [3, 4, 2], 0.45],
+      [[-16, 0, 12], [2, 3, 2], 0.21],
+      [[132, 0, 20], [2, 3, 3], 0.35],
+    ],
+  });
+  const batch: unknown = add.mock.calls[1]?.[0];
+  if (!(batch instanceof InstancedMesh)) throw new Error('Missing stone batch');
+  expect(batch.count).toBe(2);
+  const dispose = vi.spyOn(batch, 'dispose');
+  const geometry = batch.geometry as BoxGeometry;
+  const release = vi.spyOn(geometry, 'dispose');
+  const { shape } = addCollider.mock.calls[0]?.[0] ?? {};
+  if (shape?.kind !== 'trimesh') throw new Error('Missing stone collision');
+  const pos = geometry.getAttribute('position');
+  const index = geometry.getIndex();
+  if (!index) throw new Error('No stone indices');
+  const transform = new Matrix4();
+  const point = new Vector3();
+  for (let i = 0; i < batch.count; i++) {
+    batch.getMatrixAt(i, transform);
+    for (let j = 0; j < pos.count; j++) {
+      point.fromBufferAttribute(pos, j).applyMatrix4(transform);
+      expect(
+        point.distanceTo(new Vector3().fromArray(shape.vertices, 3 * (i * pos.count + j))),
+      ).toBeLessThan(0.00001);
+    }
+    for (let j = 0; j < index.count; j++)
+      expect(shape.indices[i * index.count + j]).toBe(index.getX(j) + i * pos.count);
+  }
+  await world.prepareGround([129, 50, 1]);
+  await vi.waitFor(() => {
+    expect(remove).toHaveBeenCalledWith(batch);
+  });
+  expect(dispose).toHaveBeenCalledOnce();
+  expect(release).toHaveBeenCalledOnce();
+  expect(removeCollider).toHaveBeenCalledTimes(2);
+  world.dispose();
+  expect(removeCollider).toHaveBeenCalledTimes(4);
 });
