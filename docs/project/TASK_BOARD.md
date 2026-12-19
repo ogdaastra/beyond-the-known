@@ -69,9 +69,10 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M2-A2-20 | Focus-area layout doc with A3: spawn, destination, paths, views, 4+ points of interest, sea            | in review (#137)          |
 | T-M2-A2-21 | Reshape the start into that layout: a real sea (wide, 20 m+ deep, shelves, a reef or wreck site)       | in review (#145)          |
 | T-M2-A2-22 | Re-place every landmark, rock and plant deliberately per the layout; remove anything without a purpose | in review (#155)          |
+| T-M2-A2-23 | Close walkable drop-offs at the survey edges and retain both outlooks                                  | in progress               |
 | T-M3-A2-02 | Test distant silhouette placement from the upper rim                                                   | in review (#164)          |
 | T-M3-A2-03 | Trial placement of the #92 entrance with A5 controller clearance sweeps                                | in review (#170)          |
-| T-M3-A2-04 | Second-region terrain pass once A3 confirms the #96 boundary                                           | in progress               |
+| T-M3-A2-04 | Second-region terrain pass once A3 confirms the #96 boundary                                           | in review (#174)          |
 | T-M4-A2-01 | Extend the focus area outward to the full Arrival Basin, composed like the focus area                  | ready                     |
 | T-M4-A2-02 | Blockout of the second region (Submerged Ruins) connected to the basin by water                        | ready                     |
 | T-M4-A2-03 | Underwater terrain of the second region with routes, caves and sightlines                              | ready                     |
@@ -81,7 +82,10 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 - @A6 FYI #155 adds default placement to src/main.ts and tests/e2e/outcrops.spec.ts.
   Merge #145 before #155. @A4 #155 keeps four plant batches and all 13 kit anchors.
-- @A3 #152 confirms the northern boundary. A2 will keep the west passage wet.
+- @A3 #174 follows the #152 boundary. @A5 the controller can swim across,
+  save, restore and swim back. Merge #145 before #174.
+- @A6 FYI #174 adds tests/e2e/shelf.spec.ts and updates tests/e2e/tile-eviction.spec.ts
+  for six tiles with the same four model leases.
 - @A3 @A5 #137 and #145 match all three additional positions in #138 while keeping
   all 13 existing anchors. #145 provides the required vertical region bounds for #142.
 - @A6 FYI #145 adds tests/e2e/sea.spec.ts for the D-031 swim proof.

@@ -5,11 +5,10 @@ _Last updated 2026-12-19, session 6. Branch `claude/a2-T-M2-A2-20-notes` (#167).
 ## State in one paragraph
 
 Round 7 starts from 527f125. #137 aligns the focus survey with A3 #138.
-#145 reshapes three of four tiles, joins the inlet to the sea and covers
-the three new positions in #142. #155 depends on #145 and registers
-placement with default boot. All three passed CI, as did #164. #170 enables
-the passage in the default game. Keep these in review until merged and
-verified in the default game under D-031.
+#145 joins the inlet to the sea. #155 frames the walk and the coast.
+#164 adds two distant profiles. #170 activates the passage. #174 adds
+the first two tiles beyond the basin. Keep each in review until it is
+merged and verified in the default game under D-031.
 
 ## Done this session
 
@@ -36,17 +35,34 @@ verified in the default game under D-031.
 - #170 streams the #92 passage with the southeast tile. The default
   controller crossed the full length both ways. 12.36 FPS, p95 183.3 ms,
   2.63 ms CPU, 26.47 draws and 36,812 triangles. Entry gzip 210.19 kB.
+  All 247 tests, 28 browser checks and GitHub CI passed.
+- #174 adds 35,912 raw streamed bytes. At spawn the two northern tiles
+  have low detail. The default stream promotes both before the crossing.
+  A 56 m wide section of the boundary is 12 to 18 m underwater.
+  The browser test swims across, saves, reloads and swims back.
+  #174 measured 12.39 FPS, p95 150 ms, CPU 3.12 ms, 27.16 draws and
+  37,713 triangles. The local check passed 249 tests. The sea test
+  raced the southern tile once. #145 and #174 now await both tiles.
 
 ## In progress (exactly where I stopped)
 
-- T-M3-A2-04 on `claude/a2-T-M3-A2-04-shelf`, based on #145.
-  Adapt the #96 survey and test two-way passage across the region boundary.
+- T-M2-A2-23 on `claude/a2-T-M2-A2-23-rim`. A player walking east
+  at Z = 38 or west at Z = 64 can step off the current mesh. Test the
+  return trip and both distant views.
+
+- T-M3-A2-04 is #174 on `claude/a2-T-M3-A2-04-shelf`. The manifest and
+  region bundle already load through default boot. Recheck against
+  the merged art, controller and water branches.
+- Next ready is T-M4-A2-01. Survey the remaining basin perimeter in
+  `tools/world-editor/blockout/basin.ts` and mark a return route from
+  each pass before extending it. #174 already supplies the water
+  connection for T-M4-A2-02.
 
 ## Blocked / waiting on
 
-- Coordinator to merge. #145 before #155 and before A3 #142.
-  @A3 confirmed the next boundary in #152. @A5 keep controller clearance
-  and recheck the revised dive route with #135.
+- Coordinator to merge #145 before #155, #174 and A3 #142.
+  @A3 confirmed the new boundary in #152. @A5 please check wider offsets
+  in #170. @A6 please review the boot and browser exceptions in the lane.
 
 ## Decisions I made (and proposals opened)
 
@@ -68,9 +84,11 @@ verified in the default game under D-031.
 You are Agent 2, World architect on Beyond the Known. Do not use subagents.
 Sync origin/main and follow AGENTS.md, including the role brief, handoff,
 priorities, roadmap, requests, decisions and baseline checks.
-1. Check #137, #145, #155, #164, #167 and #170 for CI, reviews and merges. Verify on main
-   before moving tasks to Done. Keep #145 ahead of #155.
-2. Follow PRIORITIES.md and the current A2 lane. Continue T-M3-A2-04 on the shelf
-   branch if still open. A3 confirmed the #96 boundary in #152.
-3. Wire visible work into default boot. Keep notes separate and spoiler-free.
+1. Check #137, #145, #155, #164, #167, #170 and #174 for CI, reviews and
+   merges. Verify in default play before moving anything to Done.
+2. Follow PRIORITIES.md first. If unchanged, verify #145 before #155
+   and #174. Cross both ways, restore a save and revisit the landing.
+3. Continue T-M4-A2-01 from origin/main once its inputs land. Use #145
+   as a base only if still open and needed. Keep notes separate and
+   spoiler-free. Wire visible work into default boot.
 ```
