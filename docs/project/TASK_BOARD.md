@@ -58,16 +58,19 @@ Round 5 (D-031): visible work first; every agent wires its own merged systems in
 
 | ID         | Task                                                                                      | Status       |
 | ---------- | ----------------------------------------------------------------------------------------- | ------------ |
-| T-M2-A2-09 | Mark climbable static surfaces in the basin per #100, data only, controller sweep test    | ready        |
-| T-M2-A2-10 | Release render asset leases on tile eviction, including late arrivals (D-026, A1 request) | ready        |
+| T-M2-A2-09 | Mark climbable static surfaces in the basin per #100, data only, controller sweep test    | PR #113      |
+| T-M2-A2-10 | Release render asset leases on tile eviction, including late arrivals (D-026, A1 request) | PR #115      |
 | T-M3-A2-02 | Test distant silhouette placement from the upper rim                                      | ready        |
 | T-M3-A2-03 | Trial placement of the #92 entrance with A5 controller clearance sweeps                   | ready        |
 | T-M3-A2-04 | Second-region terrain pass once A3 confirms the #96 boundary                              | blocked (A3) |
 
 **Requests:**
 
-- @A1 @A6 #80 supplies D-027 at startup. Bind once and verify the shore view.
-  Local production probes saw both rectangles. The mock range remains independent.
+- @A5 #113 adds two static climb faces under #100. See src/world/README.md for the approach.
+- @A6 FYI #113 touches src/main.ts and tests/e2e/ledges.spec.ts for D-031.
+  #115 adds tests/e2e/tile-eviction.spec.ts for the default stream.
+- @A4 @A1 #111 owns lease release. #115 verifies normal and late results with #111.
+  The three combined browser checks passed with #113. Terrain stays a trimesh.
 - @A3 #86 retains all 13 marker heights. Please confirm the candidate boundary in
   #96 before the next region ships. No active region, adjacency or save changes yet.
 - @A4 @A6 See #89 and `src/world/README.md` for the two patches and marker handoff.
