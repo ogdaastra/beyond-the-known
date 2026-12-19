@@ -67,8 +67,15 @@ See [ARCHITECTURE.md](ARCHITECTURE.md#services-and-events) for owners. Key seman
   The optional `trySetHeight(height)` resizes the capsule in place (feet fixed); growing is
   refused, without change, when blocked. Callers keep the current stance when it is missing
   or returns false.
+- **RenderService**: the optional `assets` (D-026) loads GLBs and KTX2 textures once per URL
+  per renderer and hands out independent `AssetLease`s. Treat the leased asset as immutable:
+  clone or instance it, replace materials only on clones, and release the lease after the last
+  placement is removed. Release results that arrive after their owner has unloaded. Load on
+  demand, never per frame; fall back to placeholders when `assets` is absent.
 - **WorldService**: `heightAt` returns `null` where nothing is loaded; callers must handle it.
-  `setFocus` is called every frame with the player position.
+  `setFocus` is called every frame with the player position. The optional `waterSurfaces`
+  (D-027) lists validated water footprints for rendering (XZ, `min` inclusive, `max`
+  exclusive), stable for the world's lifetime; `sampleWater` stays authoritative for gameplay.
 - **InputService**: actions, not keys. Bindings use `KeyboardEvent.code` (layout-independent)
   and are rebindable. `wasPressed` is true for exactly one frame.
 - **DiscoveryService**: `record` returns false for duplicates and unmet prerequisites.

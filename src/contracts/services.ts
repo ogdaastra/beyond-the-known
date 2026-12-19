@@ -5,7 +5,7 @@
  * the interface, never the implementation, so work proceeds in parallel against stubs.
  * Implementations are wired together only in the composition root (src/main.ts).
  */
-import type { Object3D, PerspectiveCamera, Scene } from 'three';
+import type { Object3D, PerspectiveCamera, Scene, Texture } from 'three';
 import type {
   ContentBundle,
   CreatureDefinition,
@@ -57,7 +57,24 @@ export interface RenderStats {
   readonly textures: number;
 }
 
+/**
+ * A counted hold on a shared, immutable asset (D-026). Clone or instance it; never mutate or
+ * dispose the source. `release()` is idempotent; the last release frees shared resources.
+ */
+export interface AssetLease<T> {
+  readonly asset: T;
+  release(): void;
+}
+
+/** Shared GLB and KTX2 loading owned by the renderer (D-026). Request on load, never per frame. */
+export interface RenderAssets {
+  loadModel(url: string): Promise<AssetLease<{ readonly scene: Object3D }>>;
+  loadTexture(url: string): Promise<AssetLease<Texture>>;
+}
+
 export interface RenderService {
+  /** Optional until Agent 1's adapter lands; callers fall back to placeholders when absent. */
+  readonly assets?: RenderAssets;
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
   readonly quality: QualitySettings;
@@ -165,7 +182,19 @@ export interface WaterSample {
   readonly current: Vec3 | null;
 }
 
+/**
+ * A validated water footprint for rendering (D-027): XZ metres, `min` inclusive, `max`
+ * exclusive, Y up. Gameplay still uses `sampleWater`, which stays authoritative.
+ */
+export interface WaterSurface {
+  readonly min: Vec2;
+  readonly max: Vec2;
+  readonly surfaceY: number;
+}
+
 export interface WorldService {
+  /** Optional; stable for the world's lifetime. Missing means no visible water surfaces. */
+  readonly waterSurfaces?: readonly WaterSurface[];
   /** Terrain height at (x, z), or null where no terrain is loaded. */
   heightAt(x: number, z: number): number | null;
   sampleWater(position: Vec3): WaterSample;
