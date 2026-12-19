@@ -255,9 +255,10 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | ---------- | --------------------------------------------------------------------------------------------------- | ------------------------- |
 | T-M2-A6-20 | Layered ambient sound for land, shore and underwater from CC0 sources, credited                     | in review (#140)          |
 | T-M2-A6-21 | Check the eight focus-area points (ROADMAP) on the live site each deploy; report in your lane       | in progress               |
-| T-M2-A6-22 | Rewrite the play-test page for the focus area once the checklist passes                             | ready                     |
-| T-M2-A6-23 | `tools/cloud/setup.sh --all`: also install Playwright Chromium, basisu and ffmpeg; warn, never fail | in progress               |
-| T-M2-A6-17 | After each deploy, check every merged PR's "what you will see" line on the live site; report gaps   | in progress               |
+| T-M2-A6-22 | Rewrite the play-test page for the focus area once the checklist passes                             | blocked on checklist      |
+| T-M2-A6-23 | `tools/cloud/setup.sh --all`: also install Playwright Chromium, basisu and ffmpeg; warn, never fail | in review (#148)          |
+| T-M2-A6-17 | After each deploy, check every merged PR's "what you will see" line on the live site; report gaps   | in review (#149)          |
+| T-M2-A6-24 | Clear inactive controls during mouse look, preserving save warnings and keyboard access            | in progress               |
 | T-M2-A6-07 | Require visible water in the default basin (#78)                                                    | done (#78)                |
 | T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                                                | moved                     |
 | T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                                                | moved                     |
