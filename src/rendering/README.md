@@ -45,3 +45,22 @@ avoid overlapping water. The two-sided shader uses the material library's palett
 a grazing-angle horizon reflection and a brighter view toward the exit. Static waves
 keep reduced motion safe. Low skips the ripple calculations. This first pass approximates
 transmission with alpha and fog. It has no scene reflections, refraction or depth buffer pass.
+
+## Weather and dusk study
+
+The concrete renderer has a manual study hook. In a debug build use
+
+```js
+window.__BTK__.render.setWeather({ dusk: 0.8, fogScale: 1.3, wind: [1, -0.4], particles: 0.8 });
+```
+
+Pass `{}` to restore clear day. Every call replaces the previous settings. The
+day-to-dusk blend and particle amount range from 0 to 1. The fog density multiplier
+is limited to 0.5–4. Wind is XZ metres per second. Dusk changes the sky study and
+air fog, leaving scene lights and authored materials under their owners' control.
+Underwater fog takes precedence until surfacing, including changes made while submerged.
+
+Particles default off. Pass `reducedMotion: true` to suppress them. Low skips them,
+medium draws up to 96 and high up to 192 in one call. Their drift pauses with the
+game. The study has no production weather schedule or automatic input from settings.
+A cross-module driver would need a contract proposal.

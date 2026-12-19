@@ -11,6 +11,7 @@ import {
   QUALITY_PRESETS,
   SYSTEM_ORDER,
   type EventBus,
+  type GameClock,
   type GameSystem,
   type QualityPreset,
   type QualitySettings,
@@ -23,6 +24,8 @@ import {
 import { createWater } from './water';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 
+import type { Weather } from './weather';
+
 const LAYER_INDEX: Readonly<Record<RenderLayer, number>> = { world: 0, effects: 1, debug: 2 };
 const MAX_PIXEL_RATIO = 2;
 
@@ -30,6 +33,8 @@ export interface ThreeRenderService extends RenderService {
   readonly renderer: WebGLRenderer;
   setWaterSurfaces(surfaces: readonly WaterSurface[]): void;
   connect(bus: EventBus): void;
+  setWeather(weather: Weather): void;
+  advanceWeather(dt: number): void;
   render(): void;
   resize(): void;
   dispose(): void;
@@ -95,6 +100,12 @@ export function createThreeRenderService(
       });
       bus = events;
     },
+    setWeather(weather) {
+      atmosphere.setWeather(weather);
+    },
+    advanceWeather(dt) {
+      atmosphere.advance(dt);
+    },
     renderer,
     scene,
     camera,
@@ -145,11 +156,13 @@ export function createThreeRenderService(
 }
 
 export function createRenderSystem(service: ThreeRenderService): GameSystem {
+  let clock: GameClock | undefined;
   let removeMenu: (() => void) | undefined;
   return {
     id: 'render',
     order: SYSTEM_ORDER.render,
     async init(services) {
+      clock = services.clock;
       service.connect(services.bus);
       service.setWaterSurfaces(services.world.waterSurfaces ?? []);
       if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('debug')) {
@@ -157,7 +170,8 @@ export function createRenderSystem(service: ThreeRenderService): GameSystem {
         removeMenu = installDebugMenu(services);
       }
     },
-    update: () => {
+    update: (dt) => {
+      if (!clock?.paused) service.advanceWeather(dt);
       service.render();
     },
     dispose: () => {
