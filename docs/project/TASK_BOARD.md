@@ -259,6 +259,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M2-A6-23 | `tools/cloud/setup.sh --all`: also install Playwright Chromium, basisu and ffmpeg; warn, never fail | in review (#148)          |
 | T-M2-A6-17 | After each deploy, check every merged PR's "what you will see" line on the live site; report gaps   | in review (#149)          |
 | T-M2-A6-24 | Clear inactive controls during mouse look, preserving save warnings and keyboard access             | in review (#153)          |
+| T-M2-A6-25 | Keep large captions and notifications clear of active interaction prompts                           | in progress               |
 | T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                                                | moved                     |
 | T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                                                | moved                     |
 | T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                                                    | moved                     |
