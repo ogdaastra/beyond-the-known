@@ -210,8 +210,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M2-A5-20 | Fix swimming: stay at depth without input; Space rises, C dives; ascend only when breath runs out | in review (#135)          |
 | T-M2-A5-21 | First-person view model: hands and tools with idle, walk, swim and use motion (A4's models)       | in review (#143)          |
 | T-M2-A5-22 | Interactions for the focus area's points of interest, on land and underwater, each with feedback  | in review (#146)          |
-| T-M2-A5-23 | Stabilise the default control save test after pointer lock for A1                                 | in progress               |
-| T-M2-A5-07 | Tune diving, receiver and mechanism on A6's integrated basin build; list each change in the PR    | ready                     |
+| T-M2-A5-23 | Stabilise the default control save test after pointer lock for A1                                 | in review (#150)          |
+| T-M2-A5-07 | Tune diving, receiver and mechanism on A6's integrated basin build; list each change in the PR    | in progress               |
 | T-M3-A5-02 | Content-driven puzzle framework and save integration                                              | after focus tasks (D-034) |
 | T-M3-A5-03 | Controller clearance sweeps for A2's entrance trial (T-M3-A2-03)                                  | after focus tasks (D-034) |
 | T-M3-A5-04 | Discovery engine completeness for M3: every trigger type the chain content uses, tested           | after focus tasks (D-034) |
