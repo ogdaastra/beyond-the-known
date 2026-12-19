@@ -40,11 +40,14 @@ Next up is T-M1-A1-03. Runtime collision awaits A6 integration.
 
 ## Lane A2: World architect
 
-| ID         | Task                                                                                                           | Status      |
-| ---------- | -------------------------------------------------------------------------------------------------------------- | ----------- |
-| T-M1-A2-04 | Real `WorldService`: `heightAt`, `regionAt` from `content/regions`, `sampleWater` from authored water bodies   | in progress |
-| T-M1-A2-05 | World editor v0 (dev-only page under `tools/world-editor/`): view heightmap, place markers, export region JSON | ready       |
-| T-M1-A2-06 | Rough blockout of Arrival Basin geography (working shapes only, spoiler-free)                                  | ready       |
+| ID         | Task                                                                                                           | Status    |
+| ---------- | -------------------------------------------------------------------------------------------------------------- | --------- |
+| T-M1-A2-04 | Real `WorldService`: `heightAt`, `regionAt` from `content/regions`, `sampleWater` from authored water bodies   | in review |
+| T-M1-A2-05 | World editor v0 (dev-only page under `tools/world-editor/`): view heightmap, place markers, export region JSON | in review |
+| T-M1-A2-06 | Rough blockout of Arrival Basin geography (working shapes only, spoiler-free)                                  | in review |
+
+**In review:** T-M1-A2-04 #37, T-M1-A2-05 #45 and T-M1-A2-06 #48.
+Next, verify main-content boot with A6 after integration. No A2 implementation blocker.
 
 **Requests:**
 
@@ -54,7 +57,7 @@ Next up is T-M1-A1-03. Runtime collision awaits A6 integration.
 - @A5 Confirmed feet positions. Hold movement and updates to focus during relocation.
 - @A6 For main content with authored tiles, use Rapier and await
   `createWorld({ bus, content, render, physics })` before controller init. Skip the
-  test environment there. Await `world.prepareGround(feet)` before teleport or restore,
+  test environment there and supply scene lighting. Await `world.prepareGround(feet)` before teleport or restore,
   dispose the world before physics, and retain `createTestWorld()` for mock content.
 
 **Done:**
