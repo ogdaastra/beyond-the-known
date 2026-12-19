@@ -12,3 +12,7 @@ The M1 Saves panel manages `slot_1`. It restores on boot, handles `save:requeste
 every two minutes during play and attempts a save when hidden. It disables writes after
 a failed restore. Export downloads the last committed save. Save now before exporting
 to include the latest changes. Import requires explicit confirmation.
+
+Default play uses `main_slot_1`. The range (`?range` or `?content=mock`) retains `slot_1`
+and its M1 saves. After validating every section, load prepares the saved player's
+terrain before applying the restore. Imports go through the same path.
