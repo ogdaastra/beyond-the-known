@@ -37,6 +37,8 @@ test('the basin surface changes visible pixels from dry ground', async ({ page }
     if (!water?.visible) throw new Error('Missing water in the basin scene');
     // Read the same paused view before compositing clears the drawing buffer.
     const original = scene.onAfterRender.bind(scene);
+    const strips = scene.getObjectsByProperty('name', 'basin-strand');
+    const aim = scene.onBeforeRender.bind(scene);
     function capture() {
       return new Promise<Uint8Array>((resolve) => {
         scene.onAfterRender = (renderer) => {
@@ -58,11 +60,26 @@ test('the basin surface changes visible pixels from dry ground', async ({ page }
       for (let i = 0; i < bed.length; i += 4) {
         if (Math.abs((surface[i + 2] ?? 0) - (bed[i + 2] ?? 0)) > 8) different++;
       }
-      return different;
+      water.visible = true;
+      // Look down at the same bank. Only the foam strip changes across these two frames.
+      scene.onBeforeRender = () => {
+        game.render.camera.rotation.x = -0.7;
+        game.render.camera.updateMatrixWorld();
+      };
+      const wash = await capture();
+      for (const strip of strips) strip.visible = false;
+      const bare = await capture();
+      let foam = 0;
+      for (let i = 0; i < bare.length; i += 4)
+        if ((wash[i + 1] ?? 0) - (bare[i + 1] ?? 0) > 12) foam++;
+      return { different, foam };
     } finally {
       water.visible = true;
+      for (const strip of strips) strip.visible = true;
+      scene.onBeforeRender = aim;
       scene.onAfterRender = original;
     }
   });
-  expect(changed).toBeGreaterThan(500);
+  expect(changed.different).toBeGreaterThan(500);
+  expect(changed.foam).toBeGreaterThan(500);
 });
