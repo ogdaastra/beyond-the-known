@@ -72,6 +72,8 @@ it('locks on click, ignores the entry click and accumulates relative motion only
   expect(canvas.requestPointerLock).toHaveBeenCalledOnce();
   doc.pointerLockElement = canvas;
   expect(input.wasPressed('interact')).toBe(false);
+  send('mousemove', { clientX: 640, clientY: 360, movementX: -640, movementY: -360 });
+  expect(input.lookDelta()).toEqual([0, 0]);
   move();
   move();
   expect(input.lookDelta()).toEqual([8, -6]);
@@ -86,6 +88,9 @@ it('locks on click, ignores the entry click and accumulates relative motion only
   send('pointerlockchange', {});
   expect(input.isDown('interact')).toBe(false);
   expect(input.lookDelta()).toEqual([0, 0]);
+  doc.pointerLockElement = canvas;
+  move();
+  expect(input.lookDelta()).toEqual([4, -3]);
 });
 
 it('clears held keys on blur and removes listeners on disposal', () => {

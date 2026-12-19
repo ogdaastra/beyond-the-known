@@ -11,6 +11,7 @@ export class BrowserInput implements InputService {
   private readonly pressed = new Map<InputAction, number>();
   private readonly delta: [number, number] = [0, 0];
   private motionFrame = -1;
+  private firstMotion = true;
   private readonly listeners = new AbortController();
 
   constructor(
@@ -71,6 +72,11 @@ export class BrowserInput implements InputService {
       'mousemove',
       (event) => {
         if (!this.pointerLocked) return;
+        if (this.firstMotion) {
+          // Chromium can report a warp to (0, 0) when acquiring lock.
+          this.firstMotion = false;
+          if (event.movementX === -event.clientX && event.movementY === -event.clientY) return;
+        }
         if (this.motionFrame !== clock.frame) {
           this.delta[0] = this.delta[1] = 0;
           this.motionFrame = clock.frame;
@@ -149,6 +155,7 @@ export class BrowserInput implements InputService {
     this.held.clear();
     this.pressed.clear();
     this.motionFrame = -1;
+    this.firstMotion = true;
   }
 
   dispose(): void {
