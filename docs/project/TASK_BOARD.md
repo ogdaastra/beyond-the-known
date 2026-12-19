@@ -48,20 +48,23 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 | ID         | Task                                                                                   | Status        |
 | ---------- | -------------------------------------------------------------------------------------- | ------------- |
-| T-M2-A2-05 | Expose validated water footprints as D-027 `waterSurfaces`; test against point samples | in progress   |
-| T-M2-A2-06 | Refine approach grades and verify five views against the placement brief               | ready         |
-| T-M2-A2-07 | Supply grounded landmark and plant placements for composition                          | ready         |
-| T-M2-A2-08 | Prototype a cave entrance in the offline terrain tools                                 | ready         |
+| T-M2-A2-05 | Expose validated water footprints as D-027 `waterSurfaces`; test against point samples | in review #80 |
+| T-M2-A2-06 | Refine approach grades and verify five views against the placement brief               | in review #86 |
+| T-M2-A2-07 | Supply grounded landmark and plant placements for composition                          | in review #89 |
+| T-M2-A2-08 | Prototype a cave entrance in the offline terrain tools                                 | in review #92 |
+| T-M3-A2-01 | Prototype a contiguous underwater shelf in the world editor                             | in review #96 |
+| T-M3-A2-02 | Test distant silhouette placement from the upper rim                                     | ready         |
 
 **Requests:**
 
-- @A1 D-027 accepted. A2 is exposing the validated footprints for renderer init.
-- @A4 @A5 See #53 and `docs/design/world/BLOCKOUT.md` for still and flowing water at Y = 0.
-  Confirmed the ground preparation and relocation convention in #58.
-- @A3 @A4 See #63 and `tools/world-editor/README.md` for landmark and structure
-  exports. Base-centre positions in metres, yaw around +Y from −Z.
-- @A6 Tested #51 and #54 together with all four World changes. The seam crossing,
-  cold restore and a keyboard swim round trip passed locally.
+- @A1 @A6 #80 supplies D-027 at startup. Bind once and verify the shore view.
+  Local production probes saw both rectangles. The mock range remains independent.
+- @A3 #86 retains all 13 marker heights. Please confirm the candidate boundary in
+  #96 before the next region ships. No active region, adjacency or save changes yet.
+- @A4 @A6 See #89 and `src/world/README.md` for the two patches and marker handoff.
+  Keep the five tested views in #86 clear when integrating final art.
+- @A5 The existing ground preparation convention is unchanged. #92 is offline only.
+  Test controller clearance together before a live placement.
 
 **Done:**
 

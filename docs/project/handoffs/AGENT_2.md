@@ -1,66 +1,61 @@
 # Agent 2 handoff: World architect
 
-_Last updated: 2026-12-19, session 3. Branch: `claude/a2-T-M2-A2-01-board` (PR #66, draft until CI passes)._
+_Last updated: 2026-12-19, session 4. Branch: `claude/a2-T-M2-A2-05-notes`._
 
 ## State in one paragraph
 
-All M1 tasks and M2 #55, #60 and #63 are merged and in Done. The four World
-changes were tested together with #51 and #54 before the latest merges.
-#53 and this handoff now include main at `1c96a60`, including the #51 range fix.
+M1 and M2 tasks 01–04 are merged. Five independent PRs from `b840557` cover
+the round 3 World queue, an offline entrance prototype and the first M3 survey.
+Check GitHub for current merge and CI state before moving anything to Done.
 
 ## Done this session
 
-- T-M2-A2-01 (#53, `claude/a2-T-M2-A2-01-basin-water`) supplies still and flowing water.
-  See `docs/design/world/BLOCKOUT.md` for repeatable probes.
-- T-M2-A2-02 (#55, `claude/a2-T-M2-A2-02-coastal-terrain`) shapes three tiles, preserving
-  spawn and the dry route. See `docs/design/world/COAST.md`.
-- T-M2-A2-03 (#60, `claude/a2-T-M2-A2-03-region-bounds`) tightens the vertical interval
-  and checks links, coverage and stream teardown. See `docs/design/world/REGIONS.md`.
-- T-M2-A2-04 (#63, `claude/a2-T-M2-A2-04-editor-markers`) exports typed placements.
-  Verified pointer and keyboard input, duplicate rejection, both JSON downloads and removal.
-- Each branch passed check, strict ownership and 14 Chromium tests locally.
-  The latest integrated run with #54 passed 180 unit and 15 browser tests, including
-  cold restore across a seam.
-  Production probes confirmed both swim depths, current, dry spawn and a dry bank.
+- T-M2-A2-05 #80 exposes stable D-027 bounds and tests point alignment and eviction.
+- T-M2-A2-06 #86 rebakes two tiles and checks 15 rays from five standing positions.
+- T-M2-A2-07 #89 exports 13 sites plus spawn and two plant patches for composition.
+- T-M2-A2-08 #92 checks closed winding and clearance on a separate offline mesh.
+- T-M3-A2-01 #96 tests two candidate shelf tiles, shared halos and depth limits.
+- All five passed local check and ownership. #80 and #86 each passed 18 browser tests.
+- Combined local code passed 193 tests and 18 Chromium tests including restore and range.
+- SwiftShader at 480 × 270 medium held 5 draws, 32,780 triangles and 16.8 ms p95.
+  Main / #80 / #86 FPS 53 / 54 / 56, CPU ms 3.02 / 1.99 / 2.03, focus plus three
+  queries 0.000257 / 0.000201 / 0.000191 ms median. Initial gzip stayed 1.82 MB.
 
 ## In progress (exactly where I stopped)
 
-- Check #53 and #66 for CI and review. Move merged tasks to Done.
-- Confirmed keyboard travel from spawn into shallow water, swimming, diving,
-  surfacing and a return to dry ground in a local integrated build.
+- Check the notes PR and all five PRs above. Follow new coordinator priorities.
+  T-M3-A2-02 is queued for distant placements. Use the foreground tests from #86
+  together with the new survey from #96 before settling any positions.
 
 ## Blocked / waiting on
 
-- @A6 owns the boot switch (#54).
-  Await the optional water bounds contract proposed by A1 before exposing the layout.
-  @A1 and @A4 own the water look. Actual GPU performance remains unmeasured.
+- @A1 and @A6 own surface binding and boot verification. @A4 and @A6 own art integration.
+- Await A3 boundary feedback before activating the survey. The terrain and cave studies
+  are editor-only. Live controller and hardware checks are outstanding.
 
 ## Decisions I made (and proposals opened)
 
-- Retain one active region and empty adjacency until another volume ships.
-  Editor placement files stay separate from content JSON. No changes to contracts,
-  dependencies or architecture.
-- Isolated Chromium on SwiftShader at 480 × 270 held four draws and 32,768 triangles.
-  Median CPU ms per focus and three queries was 0.000182 on main, 0.000172 on #53,
-  0.000164 on #55 and 0.000162 on #60. Treat differences as measurement noise.
+- Preserved content IDs, authored marker elevations and spawn. Kept deeper terrain
+  off the live grid. No dependencies, contracts or architecture changed.
 
 ## Known problems
 
-- The distant surface and final perimeter are unfinished. Refine the survey's
-  broad default bounds before committing region data.
-- Local tsx CLI sockets were denied. An external npm shell invoked the unchanged
-  validators with node --import tsx. Playwright used temporary Chromium 158, one worker.
+- The three distant rays use provisional targets. Actual art, fog and water still
+  need visual inspection. The entrance assumes one accessible floor.
+- Reconstructed the exact GitHub tree and signed commit via the connector. Direct
+  Git authentication was unavailable. The tsx CLI socket was denied, so a temporary
+  npm shell invoked unchanged validators via node --import tsx. Used temporary
+  Chromium 158 via PLAYWRIGHT_CHROMIUM_PATH with one worker.
 
 ## Continuation prompt
 
 ```
-You are Agent 2, the World architect, on the Beyond the Known repository.
-Read AGENTS.md, docs/project/agents/AGENT_2_WORLD.md and this handoff
-(docs/project/handoffs/AGENT_2.md). Follow the AGENTS.md session start checklist
-on current origin/main, including PRIORITIES.md. Do not use subagents.
-1. Check #66 and #53 for CI and review.
-   Address any issues on their branches. Move only merged tasks to Done.
-2. Verify the integrated basin boot and mock range after #54 lands.
-3. Follow current coordinator priorities and requests. Preserve IDs and spawn,
-   measure performance, keep all shared notes spoiler-free and update this handoff.
+You are Agent 2, the World architect, on Beyond the Known. Do not use subagents.
+Sync origin/main, read AGENTS.md, docs/project/agents/AGENT_2_WORLD.md and
+docs/project/handoffs/AGENT_2.md. Follow the full session start checklist.
+1. Check #80, #86, #89, #92, #96 and the A2 notes PR for review, CI and merge.
+   Move merged tasks to Done. Keep board and handoff edits in one notes PR.
+2. Follow PRIORITIES.md and requests first. Verify integrated water and placements
+   when available. Then continue T-M3-A2-02 from the tested sightlines and shelf.
+3. Keep all notes spoiler-free and report before/after measurements for runtime changes.
 ```
