@@ -45,18 +45,44 @@ it('starts on a level pad with a dry northward approach across a tile boundary',
     expect(Math.abs(height(x, j) - height(x, j - 2))).toBeLessThan(1);
   }
 });
-it('keeps the wet bed inside the footprint with dry banks and no cut-off water', () => {
-  const water = layout.water[0];
-  if (!water) throw new Error('Missing water');
-  expect(height(-48, -32)).toBeLessThan(water.surfaceY);
+it('keeps a dry collar around each sea-level footprint, including the shared cut', () => {
+  for (const water of layout.water) {
+    const [left, top] = water.min,
+      [right, bottom] = water.max;
+    if (left === undefined || top === undefined || right === undefined || bottom === undefined)
+      throw new Error('Missing bound');
+    expect(water.surfaceY).toBe(0);
+    for (let x = left; x <= right; x += 2)
+      for (const z of [top, bottom]) expect(height(x, z)).toBeGreaterThan(0);
+    for (let z = top; z <= bottom; z += 2)
+      for (const x of [left, right]) expect(height(x, z)).toBeGreaterThan(0);
+  }
   for (let z = -128; z < 128; z += 2)
     for (let x = -128; x < 128; x += 2) {
-      if (height(x, z) < water.surfaceY) {
-        const [left, top] = water.min,
-          [right, bottom] = water.max;
-        if (left === undefined || top === undefined || right === undefined || bottom === undefined)
-          throw new Error('Missing bound');
-        expect(x > left && x < right && z > top && z < bottom).toBe(true);
-      }
+      if (height(x, z) >= 0) continue;
+      expect(
+        layout.water.filter(
+          ({ min: [l, t], max: [r, b] }) =>
+            l !== undefined &&
+            t !== undefined &&
+            r !== undefined &&
+            b !== undefined &&
+            x > l &&
+            x < r &&
+            z > t &&
+            z < b,
+        ),
+      ).toHaveLength(1);
     }
+});
+it('connects the wading apron to still swimming water and keeps the deeper current separate', () => {
+  const [outer, inner] = layout.water;
+  expect(outer?.current).toEqual([0, 0, -0.16]);
+  expect(inner?.current).toBeUndefined();
+  expect(height(-48, -32)).toBeLessThanOrEqual(-6);
+  expect(height(-38, 48)).toBeCloseTo(-0.56);
+  expect(height(-58, 56)).toBeLessThan(-3);
+  for (let x = -58; x <= -38; x += 2) expect(height(x, 52)).toBeLessThan(0);
+  for (let x = -38; x <= -22; x += 2)
+    expect(Math.abs(height(x, 48) - height(x + 2, 48))).toBeLessThan(1.8);
 });
