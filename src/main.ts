@@ -205,7 +205,7 @@ async function boot(): Promise<void> {
   const content = createContentService(bundle);
   const render = createThreeRenderService(canvas);
   const coast = set === 'main' ? createCoastFinishes(bus, render) : undefined;
-  const detachArt =
+  const basinArt =
     set === 'main'
       ? attachBasinArt(
           bus,
@@ -227,7 +227,7 @@ async function boot(): Promise<void> {
         physics,
       });
   } catch (error) {
-    detachArt?.();
+    basinArt?.dispose();
     coast?.dispose();
     input.dispose();
     physics.dispose();
@@ -295,9 +295,12 @@ async function boot(): Promise<void> {
     {
       id: 'environment',
       order: 0,
+      update() {
+        basinArt?.pose(clock.elapsed, settings.values.reducedMotion);
+      },
       dispose() {
         removeScene();
-        detachArt?.();
+        basinArt?.dispose();
         coast?.dispose();
         streamed?.dispose();
         input.dispose();

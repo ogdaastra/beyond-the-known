@@ -25,7 +25,7 @@ streaming starts. Each resident tile borrows a single shared model by URL. Each
 numbered row uses one named mesh at the tile's detail level. The spawn point
 and two unplaced horizon studies are excluded. Both plant patches follow the
 same tile events. On replacement or eviction, detach meshes before returning
-the lease. A late decode immediately returns its lease. No update loop is needed.
+the lease. A late decode immediately returns its lease. Only resident plant batches receive the environment pose.
 
 Regenerate both levels from the repository root with
 
