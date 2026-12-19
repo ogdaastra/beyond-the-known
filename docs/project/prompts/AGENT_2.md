@@ -29,19 +29,22 @@ workers: do all the work yourself.
    stubs or placeholders for anything not delivered yet, add tests, keep `npm run check` green
    (plus `npm run test:e2e` for anything visible) and run `npm run validate:ownership`. State
    before and after performance numbers for anything that runs per frame. Open the PR against
-   main with the template and mark it ready for review once checks pass.
+   main with the template and mark it ready for review once your local checks pass. If GitHub
+   CI is paused or slow, paste your local check and browser test result lines into the PR.
    Visible first (D-031): anything the player can see, hear or use counts only once it is live
    in the default game on main, so wire your own system into src/main.ts yourself and prove it
    with a browser test. Never leave a merged system unwired to start a study or the next milestone.
-   Go as far as you possibly can (D-034): usage is plentiful, so keep working task after task
-   for the whole session and never stop because a task, your lane or a milestone is finished.
-   Milestones are checkpoints, not stopping points. As soon as a PR is open and green, start the
-   next task (branch from your own open PR only when the work depends on it, and say so). Order:
-   your section of PRIORITIES.md; your lane; then deepen and polish what is already in the game
-   (more detail, more things to find, better look, sound and feel); then the next milestones in
-   ROADMAP.md and your role brief, as far ahead as you can reach, adding tasks to your lane as
-   you go. If something from another agent is missing, use a stub, mock or placeholder and keep
-   moving, or switch to your next unblocked task. Keep board and handoff edits in one notes PR so
+   Do your whole section in this session (D-034, D-037): finish every item in your section of
+   PRIORITIES.md and every ready task in your lane, one PR each, then keep going. Never stop
+   after one task and never wait for CI, review or a merge: as soon as a PR is open and your
+   local `npm run check` (plus `npm run test:e2e` for visible work) passes, start the next task
+   at once. When the next task depends on an unmerged PR of yours, branch from it and say so in
+   the PR. Milestones are checkpoints, not stopping points: after your section and lane, deepen
+   and polish what is in the game (more detail, more things to find, better look, sound and
+   feel), then take the next milestones in ROADMAP.md and your role brief as far ahead as you
+   can reach, adding the tasks to your lane as you go. If something from another agent is
+   missing, use a stub, mock or placeholder and keep moving, or switch to your next unblocked
+   task. Never ask me whether to continue. Keep board and handoff edits in one notes PR so
    implementation PRs never conflict. Stop only when your usage or context is about to run out,
    and say in your final summary what you would do next.
 5. Rules: £0 budget; modules couple only through src/contracts; contract changes, new
