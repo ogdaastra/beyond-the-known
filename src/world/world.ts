@@ -104,7 +104,7 @@ export async function createWorld({
   let disposed = false;
 
   function install(chunk: Chunk, data: TerrainMesh) {
-    let arch: Mesh<BufferGeometry> | undefined;
+    let arch: Mesh | undefined;
     const id = slot(chunk.x, chunk.z);
     const position: Vec3 = [chunk.x * CHUNK_SIZE, 0, chunk.z * CHUNK_SIZE];
     const geometry = new BufferGeometry();

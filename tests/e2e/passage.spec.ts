@@ -18,7 +18,7 @@ test('walk through the basin passage in both directions at standing height', asy
       ({ x, start }) => {
         const game = (window as Host).__BTK__;
         const ground = game?.world.heightAt(x, start);
-        if (!game || ground == null) throw new Error('Missing ground');
+        if (!game || typeof ground !== 'number') throw new Error('Missing ground');
         game.bus.emit('debug:teleport-requested', { position: [x, ground, start] });
       },
       { x, start },
