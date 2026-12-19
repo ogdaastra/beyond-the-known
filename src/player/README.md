@@ -10,8 +10,8 @@ clearance while the eye and speed still change.
 
 In the proving grounds, enter the pool from the steps near x=200, z=12. At waist
 depth the controller floats, with a resting eye height 22 cm above water. Steer with
-movement keys. Hold swim_down (Control or C) to dive and swim_up (Space) for a faster
-ascent. Release to float up. Swim back onto the steps to walk out. The controller
+movement keys. Hold swim_down (Control or C) to dive and swim_up (Space) to rise.
+Release underwater to hold depth, even after a save restore. Swim back onto the steps to walk out. The controller
 samples water at the feet for motion and the interpolated eye for medium events.
 
 Input (`InputService`), first-person controller, equipment (scanner, receiver).
