@@ -76,9 +76,11 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Requests:**
 
-- @A1 @A5 On the combined build, two equipment captions arrived 5.5 s apart
-  on SwiftShader. Each lasts 4 s. Please count arrivals in the orbit and
-  receiver tests so the checks also work when captions never overlap.
+- @A1 Two captions arrived 5.5 s apart on SwiftShader. Each lasts 4 s.
+  Please count arrivals in the orbit test so the check works without overlap.
+- @A5 @A6 FYI #155 adjusts tests/e2e/receiver.spec.ts for two distinct
+  visible captions, ledges.spec.ts for camera readiness, and saves.spec.ts
+  for two software-rendered tabs after timing failures in the populated scene.
 - @A6 FYI #155 adds default placement to src/main.ts and tests/e2e/outcrops.spec.ts.
   @A4 #155 keeps four plant batches and all 13 kit anchors.
 - @A3 #174 follows the #152 boundary. @A5 the controller can swim across,

@@ -51,6 +51,8 @@ under D-031. The first three focus priorities have implementation PRs.
   Tile sizes and entry gzip are unchanged. The profiles are baked offline.
   All 30 browser tests passed in one run.
 - Reconciled #155, #174 and #176 against 757fcd2 after #145 landed.
+  At ee29ca1 the default build passed 291 tests with one skipped and
+  all three merged sea, skyline and passage browser checks.
 - The default build at 8148ef9 passed the sea and horizon checks. With
   all A2 changes over ac58134 plus A3 #142 and A4 #165 and #171, 32
   focused tests and all eight world browser checks passed. This included
@@ -58,6 +60,11 @@ under D-031. The first three focus priorities have implementation PRs.
 
 ## In progress (exactly where I stopped)
 
+- T-M2-A2-22 on `claude/a2-T-M2-A2-22-placement` had CI timeouts
+  on the climb and two-tab save after integrating 757fcd2. Commit
+  87c63f4 waits for camera readiness, limits both tab viewports and
+  checks distinct receiver captions even if they never overlap. Look
+  at CI on the latest head before merging.
 - T-M2-A2-23 is #176 on `claude/a2-T-M2-A2-23-rim`. Check it against
   #174 after integration. The two PRs share six terrain files. If #174
   is squash merged, retain #176's outer profiles on all six tiles.
