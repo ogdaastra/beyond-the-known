@@ -25,10 +25,16 @@ PRs against main. Visible work needs deployment and verification under D-031.
   artifact. The browser check ran against Azure. The workflow needs approval.
 - T-M2-A6-24 #153 uses the registered pause and save systems to keep mouse
   look clear. Both focused browser cases passed locally. Recheck on Azure.
+- T-M2-A6-25 #172 clears the prompt at 150% text size. Checked #146 via
+  #166, #150 and #163 alongside the first combined build and #153. Both
+  scans had overlap before the CSS change and none after. The two earned
+  observations also supported a real keyboard submission after reload.
+  The neutral [caption layout sample](../../../tests/evidence/captions-150.jpg)
+  is staged with test events on the default build.
 
 ## In progress (exactly where I stopped)
 
-- Track #140, #148, #149, #153 and notes #159 through review.
+- Track #140, #148, #149, #153, #172 and notes #159 through review.
   On deployment run the revision test from a checkout of the same SHA, then
   repeat the relevant browser specs and the eight-point visual review.
 
@@ -36,7 +42,10 @@ PRs against main. Visible work needs deployment and verification under D-031.
 
 - T-M2-A6-22 waits for all eight points. Low-preset hardware evidence remains
   outstanding. Do not infer hardware performance from SwiftShader.
-- @A3 @A5 T-M3-A6-03 needs playable default submissions after the focus pass.
+- T-M3-A6-03 needs #146 on main. Once deployed, extend focus-sites.spec.ts after
+  reload. Open the journal, check two visible records and press Enter on the
+  connection button. Expect non-empty feedback and zero checked inputs inside
+  .journal-pages. Hidden settings in the same dialog also have checked inputs.
 
 ## Decisions I made (and proposals opened)
 
@@ -61,7 +70,7 @@ PRs against main. Visible work needs deployment and verification under D-031.
 You are Agent 6, the Experience and integration engineer, on Beyond the Known.
 Read AGENTS.md in full, docs/project/agents/AGENT_6_EXPERIENCE.md and this handoff.
 Follow the session start checklist on origin/main including PRIORITIES.md. Work solo.
-1. Check reviews and CI on #140, #148, #149, #153 and #159. Record merged tasks.
+1. Check reviews and CI on #140, #148, #149, #153, #172 and #159. Record merged tasks.
 2. Confirm Azure matches main. Use tests/live/README.md after #149 lands. Recheck all
    eight points and every newly merged player-facing claim. Record gaps in the A6 lane.
 3. Follow priorities. Do T-M2-A6-22 only when all eight points pass. Until then continue
