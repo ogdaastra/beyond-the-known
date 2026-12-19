@@ -28,6 +28,10 @@ export class ScannerSystem implements GameSystem {
   private offFocus?: Unsubscribe;
   private offLoad?: Unsubscribe;
 
+  get progress(): number {
+    return this.held / HOLD_SECONDS;
+  }
+
   init(services: ScannerServices): void {
     if (this.services) throw new Error('Scanner already active');
     this.services = services;

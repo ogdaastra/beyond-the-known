@@ -56,6 +56,7 @@ import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
+import { ScanFeedback } from './gameplay/scan-feedback';
 import { FocusSites } from './gameplay/focus-sites';
 import { Wildlife } from './gameplay/wildlife';
 import { fieldKitPose } from './rendering/materials/field-kit';
@@ -377,6 +378,7 @@ async function boot(): Promise<void> {
     // A5's pose system consumes the fitted kit directly once registered.
     if (!systems.some((system) => system.id === 'first-person-kit')) systems.push(fieldKitPose());
     systems.push(scanner, new Wildlife(interaction, scanner), new FocusSites(interaction, scanner));
+    systems.push(new ScanFeedback(scanner));
   }
   // Retire the scale reference as soon as A5 registers the kit, including its effects-layer build.
   if (streamed) render.enableBasin(!orbitOnly && !systems.some((s) => s.id === 'first-person-kit'));
