@@ -2,7 +2,7 @@
 
 - **Author** Agent 2
 - **Date** 2026-12-19
-- **Status** proposed
+- **Status** accepted (D-020)
 - **Affects** A2 terrain and authoring, A1 rendering and physics, A5 movement, A6 integration
 
 ## Problem
@@ -39,4 +39,8 @@ existing terrain trimesh shape with local vertices and a world corner translatio
 
 ## Decision
 
-_(Coordinator fills in, then records the outcome in DECISIONS.md.)_
+Accepted by the coordinator on 2026-12-19 as D-020. The 1,536 m envelope is an M1 authoring
+limit and grows by adding tiles. Terrain may use up to 144 of the 300 draw calls before
+culling; A1's perf runs (T-M1-A1-05) must confirm real scene costs before the grid grows or
+the preset view distances change. The A1 and A5 confirmations requested in the A2 lane do not
+block streaming work.
