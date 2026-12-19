@@ -12,6 +12,14 @@ and [the pipeline](../tools/asset-pipeline/README.md) records tool versions.
 | `models/placeholder/chime-shell-far.glb` | tools/asset-pipeline/wildlife.ts | A4     | Self-made |
 | `models/placeholder/basin.glb`           | tools/asset-pipeline/basin.ts    | A4     | Self-made |
 
+## Basin audio
+
+| Asset                  | Source                                                            | Author   | Licence |
+| ---------------------- | ----------------------------------------------------------------- | -------- | ------- |
+| `audio/basin-air.ogg`  | https://opengameart.org/content/wind                              | IgnasD   | CC0     |
+| `audio/basin-surf.ogg` | https://opengameart.org/content/beach-ocean-waves                 | jasinski | CC0     |
+| `audio/basin-deep.ogg` | https://opengameart.org/content/underwater-or-space-engine-rumble | gmason   | CC0     |
+
 ## Recording a new asset
 
 Use one row per file, with its exact path relative to this folder in backticks.

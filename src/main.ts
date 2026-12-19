@@ -26,6 +26,9 @@ import {
 } from './core';
 import { MemoryPersistence } from './persistence/memory-persistence';
 import { createNullInput } from './player/null-input';
+import air from '../assets/audio/basin-air.ogg?url';
+import surf from '../assets/audio/basin-surf.ogg?url';
+import deep from '../assets/audio/basin-deep.ogg?url';
 import { createNullAudio, WebAudio } from './audio';
 import { DiscoveryEngine } from './discovery';
 import { BasinMechanism } from './gameplay/mechanism';
@@ -253,7 +256,10 @@ async function boot(): Promise<void> {
   });
   persistence.register(discovery.saveProvider());
 
-  const audio = new WebAudio(() => settings.values.captions);
+  const audio = new WebAudio(
+    () => settings.values.captions,
+    set === 'main' ? { air, surf, deep } : undefined,
+  );
   const services: GameServices = {
     bus,
     clock,
