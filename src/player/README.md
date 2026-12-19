@@ -17,3 +17,11 @@ Click the canvas to lock the pointer. Rebind with physical key codes or locked m
 buttons (`Mouse0`, `Mouse1`, `Mouse2` for left, middle, right). An empty list unbinds.
 A press and the summed mouse delta are visible throughout one clock frame, including
 every fixed step. Treat the delta as a borrowed value and apply it once per frame.
+
+Register `persistence.register(player.saveProvider())` once. Initialise the controller
+after orbit and before save controls load the slot. Spawn and restore require loaded
+terrain at the destination. Preload that ground before calling either operation.
+The v1 player section stores a copy of feet in metres, yaw and pitch in radians, mode
+and capsule stance. Loading resets interpolation, velocity and buffered input. Held
+actions resume on the next simulation step. Missing sections leave the spawn intact.
+Add future one-version upgrades to `playerMigrations` in `player-save.ts`.

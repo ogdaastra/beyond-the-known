@@ -4,12 +4,14 @@ import {
   type GameServices,
   type GameSystem,
   type MovementMode,
+  type SaveSectionProvider,
 } from '../contracts';
+import { PITCH_LIMIT, playerMigrations, playerSaveV1, type PlayerSaveV1 } from './player-save';
 
 interface PlayerServices {
   clock: Pick<GameServices['clock'], 'frame' | 'paused'>;
   input: Pick<GameServices['input'], 'lookDelta' | 'isDown' | 'wasPressed'>;
-  world: Pick<GameServices['world'], 'spawnPoint' | 'setFocus'>;
+  world: Pick<GameServices['world'], 'spawnPoint' | 'setFocus' | 'heightAt'>;
   physics: Pick<GameServices['physics'], 'createCharacter'>;
   render: Pick<GameServices['render'], 'camera'>;
   bus: Pick<GameServices['bus'], 'emit'>;
@@ -29,7 +31,6 @@ const STANDING_EYE = 1.62;
 const CROUCH_EYE = 1.05;
 const GRAVITY = 18;
 const JUMP_SPEED = 6;
-const PITCH_LIMIT = Math.PI / 2 - 0.01;
 
 export class FirstPersonController implements GameSystem {
   readonly id = 'player';
@@ -54,9 +55,12 @@ export class FirstPersonController implements GameSystem {
 
   init(services: PlayerServices): void {
     if (this.body) throw new Error('Player already active');
+    const position = services.world.spawnPoint();
+    if (services.world.heightAt(position[0], position[2]) === null)
+      throw new Error('Spawn terrain is not loaded');
     this.services = services;
     this.body = services.physics.createCharacter({
-      position: services.world.spawnPoint(),
+      position,
       radius: 0.32,
       height: STANDING_HEIGHT,
       stepHeight: 0.35,
@@ -165,6 +169,53 @@ export class FirstPersonController implements GameSystem {
     camera.position.set(px + (x - px) * alpha, py + (y - py) * alpha + eye, pz + (z - pz) * alpha);
     camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     services.world.setFocus(body.position);
+  }
+
+  saveProvider(): SaveSectionProvider<PlayerSaveV1> {
+    return {
+      key: 'player',
+      version: 1,
+      migrations: playerMigrations,
+      parse: (data) => playerSaveV1.parse(data),
+      capture: () => {
+        if (!this.body) throw new Error('Player is not active');
+        return {
+          position: [...this.body.position],
+          yaw: this.yaw,
+          pitch: this.pitch,
+          mode: this.mode,
+          crouched: this.crouch,
+        };
+      },
+      restore: (data) => this.restore(playerSaveV1.parse(data)),
+    };
+  }
+
+  private restore(saved: PlayerSaveV1): void {
+    const { body, services } = this;
+    if (!body || !services) throw new Error('Player is not active');
+    const [x, y, z] = saved.position;
+    if (services.world.heightAt(x, z) === null) throw new Error('Restore terrain is not loaded');
+
+    // Shrink before entering cover. Test expansion at the destination, never at the old feet.
+    if (saved.crouched && body.trySetHeight?.(CROUCH_HEIGHT) === false)
+      throw new Error('Cannot restore crouched height');
+    body.teleport(saved.position);
+    if (!saved.crouched && this.crouch && body.trySetHeight?.(STANDING_HEIGHT) === false)
+      throw new Error('Cannot stand at saved position');
+
+    this.previous[0] = x;
+    this.previous[1] = y;
+    this.previous[2] = z;
+    this.yaw = saved.yaw;
+    this.pitch = saved.pitch;
+    this.mode = saved.mode;
+    this.wantsCrouch = this.crouch = saved.crouched;
+    this.sprint = saved.mode === 'running' && Boolean(this.options.toggleSprint);
+    this.eye = this.previousEye = this.crouch ? CROUCH_EYE : STANDING_EYE;
+    this.verticalSpeed = this.jumpBuffer = 0;
+    this.sampledFrame = services.clock.frame;
+    this.placeCamera(services, body, 1);
   }
 
   dispose(): void {
