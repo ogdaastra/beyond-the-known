@@ -37,7 +37,7 @@ test('the basin surface changes visible pixels from dry ground', async ({ page }
     const water = scene.getObjectByName('water-surfaces');
     if (!water?.visible) throw new Error('Missing water in the basin scene');
     // Read the same paused view before compositing clears the drawing buffer.
-    const original = scene.onAfterRender;
+    const original = scene.onAfterRender.bind(scene);
     function capture() {
       return new Promise<Uint8Array>((resolve) => {
         scene.onAfterRender = (renderer) => {
