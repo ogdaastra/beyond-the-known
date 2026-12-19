@@ -66,8 +66,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 | ID         | Task                                                                                                   | Status                    |
 | ---------- | ------------------------------------------------------------------------------------------------------ | ------------------------- |
-| T-M2-A2-20 | Focus-area layout doc with A3: spawn, destination, paths, views, 4+ points of interest, sea            | in progress               |
-| T-M2-A2-21 | Reshape the start into that layout: a real sea (wide, 20 m+ deep, shelves, a reef or wreck site)       | ready                     |
+| T-M2-A2-20 | Focus-area layout doc with A3: spawn, destination, paths, views, 4+ points of interest, sea            | in review (#137)          |
+| T-M2-A2-21 | Reshape the start into that layout: a real sea (wide, 20 m+ deep, shelves, a reef or wreck site)       | in progress               |
 | T-M2-A2-22 | Re-place every landmark, rock and plant deliberately per the layout; remove anything without a purpose | ready                     |
 | T-M3-A2-02 | Test distant silhouette placement from the upper rim                                                   | after focus tasks (D-034) |
 | T-M3-A2-03 | Trial placement of the #92 entrance with A5 controller clearance sweeps                                | after focus tasks (D-034) |
