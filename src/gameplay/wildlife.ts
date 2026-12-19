@@ -219,7 +219,7 @@ export class Wildlife implements GameSystem {
           this.interactions.register(animal.target, scan && this.scanner ? 'scan' : 'listen'),
         );
         if (scan && this.scanner)
-          this.release.push(this.scanner.register(animal.target, discoveryId(scan)));
+          this.release.push(this.scanner.register(animal.target, discoveryId(scan), true));
       }
       const assets = s.render.assets;
       if (assets) {
@@ -246,6 +246,9 @@ export class Wildlife implements GameSystem {
         ).catch(() => undefined);
       }
       this.release.push(
+        s.bus.on('scanner:scan-completed', ({ target }) => {
+          this.animals.find((a) => a.target === target)?.call(s);
+        }),
         s.bus.on('interaction:performed', ({ target, verb }) => {
           if (verb === 'listen') this.animals.find((a) => a.target === target)?.call(s);
         }),

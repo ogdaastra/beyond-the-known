@@ -1,6 +1,6 @@
 # Coordinator handoff
 
-_Last updated: 2026-12-19 (round 7)._ Spoiler-free.
+_Last updated: 2026-12-19 (round 8)._ Spoiler-free.
 
 ## State
 
@@ -18,7 +18,30 @@ _Last updated: 2026-12-19 (round 7)._ Spoiler-free.
   chunks are now counted. Entry chunk 201.9 kB gzip.
 - No new `docs/lore/` files this round. All PR descriptions were spoiler-free.
 
-## Round 7 note (most important)
+## Round 8 note (most important)
+
+- Merged 39 PRs: #135 to #140, #142 to #154, #156 to #159, #161 to #176 except #160. #160
+  was closed as included in #165 (D-036).
+- One combined local `npm run check` (296 unit tests) and `npm run test:e2e` (44 browser tests)
+  passed before merging; the sea test flaked once and passed on re-run. Initial download about
+  3.0 MB of 20 MB.
+- Decisions: D-035 (`'viewmodel'` render layer, #151, proposal filled in) and D-036 (stacked PRs
+  are merged in order and synced by merge commit).
+- Live site at 39dd10a: boots, no page errors; gloves and scanner in view, textured ground,
+  clouds, sea with shelves and caustics. Gaps: deliberate placement (#155 draft), bare seabed,
+  pale untextured horizon blocks, scanner large in view. Checklist table is in PRIORITIES.md.
+- Squash merges made stacked PRs conflict repeatedly; the coordinator merged `main` into
+  #146, #155, #166, #169, #171, #172, #173 and #176 to resolve. Two CI runs died in `npm ci`
+  (infrastructure) and needed re-runs.
+- The creative director asked why CI waits are long. Merge in larger groups after one combined
+  local run, and do docs and live checks while CI runs instead of sleeping.
+
+## Open PRs at hand-off
+
+- #155 (A2, draft) and #141 (A4 notes, draft). #171, #172 and #176 merged after this file was
+  first written.
+
+## Round 7 note
 
 - D-034: the creative director wants agents to go as far as they possibly can and never stop at
   a milestone. Prompts updated; keep at least ten ready tasks per lane (M4 tasks added).
@@ -38,10 +61,6 @@ _Last updated: 2026-12-19 (round 7)._ Spoiler-free.
 - The deployed build (d389bac) boots with no page errors; the opening view shows dusk, landmark
   silhouettes, water and the two ledges. The ledges read as flat dark boxes (T-M2-A4-10).
 - Initial download 2.22 MB of 20 MB. M2 now waits on the creative director's play-test.
-
-## Open PRs at hand-off
-
-- None.
 
 ## Watch next round
 

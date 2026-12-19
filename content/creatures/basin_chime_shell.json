@@ -4,5 +4,6 @@
   "name": "Chime-Shell Grazer",
   "regions": ["arrival_basin"],
   "model": "models/creatures/chime-shell.glb",
+  "scanDiscovery": "basin_chime_shell_echo",
   "spoilerTier": 0
 }

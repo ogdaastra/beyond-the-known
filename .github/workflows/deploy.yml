@@ -62,3 +62,18 @@ jobs:
           app_location: dist
           skip_app_build: true
           skip_api_build: true
+
+      - name: Verify the deployed revision in Chrome
+        if: steps.token.outputs.present == 'true'
+        run: |
+          export PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome)"
+          test -x "$PLAYWRIGHT_CHROMIUM_PATH"
+          npx playwright test -c tests/live deployed.spec.ts
+
+      - name: Keep the spawn view for the focus-area review
+        if: steps.token.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: focus-area
+          path: test-results/live/**/focus.jpg
+          retention-days: 3

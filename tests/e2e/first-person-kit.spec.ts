@@ -1,0 +1,76 @@
+import { expect, test } from '@playwright/test';
+import type { GameServices } from '../../src/contracts';
+
+type Host = Window & { __BTK__?: GameServices };
+
+test('default hands draw, raise each tool and reveal the suit when looking down', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/?debug');
+  await page.waitForFunction(() => !!(window as Host).__BTK__);
+  const pose = () =>
+    page.evaluate(() => {
+      const game = (window as Host).__BTK__;
+      const kit = game?.render.scene.getObjectByName('first-person-kit');
+      const scanner = kit?.getObjectByName('held-scanner');
+      return {
+        scanner: scanner?.visible,
+        receiver: kit?.getObjectByName('held-receiver')?.visible,
+        raised: (scanner?.parent?.position.y ?? -1) > -0.24,
+        suit: kit?.getObjectByName('suit')?.parent?.visible,
+      };
+    });
+  await expect.poll(pose).toEqual({ scanner: true, receiver: false, raised: false, suit: false });
+  // Other tiles can finish loading even while paused. Only count the kit's
+  // own draws, including the first frame after the model lease resolves.
+  const draws = () =>
+    page.evaluate(async () => {
+      const game = (window as Host).__BTK__;
+      const kit = game?.render.scene.getObjectByName('first-person-kit');
+      if (!game || !kit) throw new Error('Missing kit');
+      const restore: (() => void)[] = [];
+      let count = 0;
+      kit.traverse((child) => {
+        const original = child.onAfterRender.bind(child);
+        child.onAfterRender = (...args) => {
+          original(...args);
+          if (args[3].hasAttribute('position') && args[3].getAttribute('position').count) count++;
+        };
+        restore.push(() => {
+          child.onAfterRender = original;
+        });
+      });
+      const frames = async () => {
+        count = 0;
+        for (let i = 0; i < 3; i++)
+          await new Promise<number>((resolve) => requestAnimationFrame(resolve));
+        return count;
+      };
+      game.clock.setPaused(true);
+      try {
+        const visible = await frames();
+        kit.visible = false;
+        return { visible: visible > 0, hidden: await frames() };
+      } finally {
+        for (const reset of restore) reset();
+        kit.visible = true;
+        game.clock.setPaused(false);
+      }
+    });
+  await expect.poll(draws, { timeout: 15000 }).toEqual({ visible: true, hidden: 0 });
+  await page.keyboard.down('q');
+  await expect.poll(pose).toMatchObject({ raised: true, scanner: true });
+  await page.keyboard.up('q');
+  await page.keyboard.down('f');
+  await expect.poll(pose).toMatchObject({ raised: true, receiver: true, scanner: false });
+  await page.keyboard.up('f');
+  await page.locator('#game-canvas').click();
+  await page.waitForFunction(() => document.pointerLockElement !== null);
+  await page.evaluate(async () => {
+    for (let i = 0; i < 3; i++)
+      await new Promise<number>((resolve) => requestAnimationFrame(resolve));
+    document.dispatchEvent(new MouseEvent('mousemove', { movementY: 770 }));
+  });
+  await expect.poll(pose).toMatchObject({ suit: true, receiver: false });
+});

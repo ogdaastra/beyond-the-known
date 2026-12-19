@@ -1,4 +1,5 @@
 import { PerspectiveCamera } from 'three';
+import { discoveryDefinitionSchema } from '../contracts';
 import { it, expect, vi } from 'vitest';
 import { Receiver } from './receiver';
 
@@ -16,6 +17,50 @@ function setup(submerged = false, toggle = false) {
   receiver.update();
   return { receiver, camera, world, clock, input, stop, play };
 }
+it('retains the existing bearing until offshore ground confirms water and survives eviction', () => {
+  const receiver = new Receiver();
+  const camera = new PerspectiveCamera();
+  camera.position.set(-48, -7, -32);
+  const clock = { elapsed: 0, paused: false };
+  let ready = false;
+  const definition = discoveryDefinitionSchema.parse({
+    schemaVersion: 1,
+    id: 'test_offshore',
+    region: 'arrival_basin',
+    title: 'Test',
+    observation: 'Test',
+    type: 'signal',
+    trigger: 'scan',
+    location: { position: [-48, -7, -42], radius: 5 },
+    spoilerTier: 0,
+  });
+  receiver.init({
+    clock,
+    content: { discovery: () => definition },
+    input: { isDown: () => true, wasPressed: () => false },
+    audio: { play: () => null },
+    render: { camera },
+    world: {
+      sampleWater: ([, , z]) => ({
+        submerged: z !== -42 || ready,
+        depth: 7,
+        current: null,
+        surfaceY: 0,
+      }),
+    },
+  });
+  receiver.update();
+  expect(receiver.reading?.direction).toEqual([0, 0, 0]);
+  ready = true;
+  clock.elapsed = 1;
+  receiver.update();
+  expect(receiver.reading?.direction).toEqual([0, 0, -1]);
+  ready = false;
+  clock.elapsed = 2;
+  receiver.update();
+  expect(receiver.reading?.direction).toEqual([0, 0, -1]);
+});
+
 it('tracks local direction, aim, distance and beat without mutating older readings', () => {
   const { receiver, camera, clock } = setup();
   const first = receiver.reading;
@@ -56,6 +101,29 @@ it('clears toggle on pause and stays silent after disposal', () => {
   receiver.update();
   expect(receiver.reading).toBeNull();
   receiver.dispose();
+  receiver.update();
+  expect(play).toHaveBeenCalledOnce();
+});
+
+it('keeps a distant pulse spatial without applying distance twice', () => {
+  const { clock, play, receiver, camera } = setup();
+  camera.position.set(3, 1, 15);
+  clock.elapsed = 2;
+  play.mockClear();
+  receiver.update();
+  const direction = receiver.reading?.direction;
+  if (!direction) throw new Error('No bearing');
+  expect(play).toHaveBeenCalledWith(
+    'range_pulse',
+    expect.objectContaining({
+      position: [
+        expect.closeTo(3 + direction[0]),
+        expect.closeTo(1 + direction[1]),
+        expect.closeTo(15 + direction[2]),
+      ],
+    }),
+  );
+  clock.elapsed = 2.4;
   receiver.update();
   expect(play).toHaveBeenCalledOnce();
 });

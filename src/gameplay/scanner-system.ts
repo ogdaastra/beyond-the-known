@@ -22,11 +22,15 @@ export class ScannerSystem implements GameSystem {
   readonly id = 'scanner';
   readonly order = SYSTEM_ORDER.gameplay + 1;
   private services: ScannerServices | null = null;
-  private readonly targets = new Map<EntityId, { discovery: DiscoveryId }>();
+  private readonly targets = new Map<EntityId, { discovery: DiscoveryId; acoustic: boolean }>();
   private focus: EntityId | null = null;
   private held = 0;
   private offFocus?: Unsubscribe;
   private offLoad?: Unsubscribe;
+
+  get progress(): number {
+    return this.held / HOLD_SECONDS;
+  }
 
   init(services: ScannerServices): void {
     if (this.services) throw new Error('Scanner already active');
@@ -40,9 +44,9 @@ export class ScannerSystem implements GameSystem {
     });
   }
 
-  register(id: EntityId, discovery: DiscoveryId): Unsubscribe {
+  register(id: EntityId, discovery: DiscoveryId, acoustic = false): Unsubscribe {
     if (this.targets.has(id)) throw new Error(`Duplicate scan target: ${id}`);
-    const entry = { discovery };
+    const entry = { discovery, acoustic };
     this.targets.set(id, entry);
     return () => {
       if (this.targets.get(id) !== entry) return;
@@ -67,7 +71,7 @@ export class ScannerSystem implements GameSystem {
     this.held = HOLD_SECONDS;
     const definition = services.content.discovery(entry.discovery);
     const recorded =
-      definition?.trigger === 'scan' &&
+      (definition?.trigger === 'scan' || (entry.acoustic && definition?.trigger === 'listen')) &&
       !definition.deprecated &&
       services.discovery.record(entry.discovery);
     services.bus.emit('scanner:scan-completed', {

@@ -2,6 +2,7 @@ import { Group, Mesh, MeshStandardMaterial } from 'three';
 import url from '../../../assets/models/placeholder/basin.glb?url';
 import type { GameServices, RenderService, Vec3 } from '../../contracts';
 import { createCoastalPlants, type PlantSite } from './coastal';
+import type { Finish } from './coast';
 import { landmarkKeys } from './landmarks';
 
 interface Site {
@@ -17,8 +18,10 @@ export function attachBasinArt(
   sites: readonly Site[],
   patches: readonly (readonly PlantSite[])[],
   tileSize: number,
+  finish?: Finish,
 ) {
   const tile = ([x, , z]: Vec3) => [Math.floor(x / tileSize), Math.floor(z / tileSize)].join(',');
+  const growth: ReturnType<typeof createCoastalPlants>[] = [];
   const resident = new Map<string, () => void>();
   function evict(chunk: string) {
     resident.get(chunk)?.();
@@ -32,17 +35,19 @@ export function attachBasinArt(
     );
     const plants = patches
       .filter((patch) => patch[0] && tile(patch[0].foot) === chunk)
-      .map(createCoastalPlants);
+      .map((patch) => createCoastalPlants(patch, finish));
     if (!local.length && !plants.length) return;
     const root = new Group();
     root.name = 'basin-art-' + chunk;
     for (const patch of plants) {
       patch.setLevel(level);
       root.add(patch.group);
+      growth.push(patch);
     }
     render.add(root);
     // Keep fog hooks off immutable library materials.
     const stone = new MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+    finish?.(stone, 'rock');
     const models = new Group();
     let active = true;
     let release: (() => void) | undefined;
@@ -50,7 +55,10 @@ export function attachBasinArt(
       active = false;
       render.remove(root);
       render.remove(models);
-      for (const patch of plants) patch.dispose();
+      for (const patch of plants) {
+        growth.splice(growth.indexOf(patch), 1);
+        patch.dispose();
+      }
       models.clear();
       stone.dispose();
       release?.();
@@ -87,9 +95,14 @@ export function attachBasinArt(
   const offUnload = bus.on('world:chunk-unloaded', ({ chunk }) => {
     evict(chunk);
   });
-  return () => {
-    offLoad();
-    offUnload();
-    for (const chunk of resident.keys()) evict(chunk);
+  return {
+    pose(seconds: number, still: boolean) {
+      for (const patch of growth) patch.pose(seconds, still);
+    },
+    dispose() {
+      offLoad();
+      offUnload();
+      for (const chunk of resident.keys()) evict(chunk);
+    },
   };
 }

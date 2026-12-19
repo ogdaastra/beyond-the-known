@@ -15,26 +15,23 @@ reflection, transmission and the eventual water renderer.
 
 ## Arrival Basin terrain
 
-Use the terrain-only view when composing the streamed basin. Keep the original renderer
-for all other systems. The current world only submits its terrain tiles to this view.
+The composition root creates one `createCoastFinishes` per basin and passes its
+`finish` function to the terrain view and art subscriber. D-026 holds four KTX2
+textures for the basin lifetime. Teardown removes the cloud print, disposes shared
+sampler clones and releases even late leases. A missing map leaves the existing
+vertex colour visible. No runtime calls to the source library are needed.
 
-```ts
-import { createBasinTerrainView } from './rendering/materials/basin';
-
-const world = await createWorld({ bus, content, physics, render: createBasinTerrainView(render) });
-```
-
-Supply hemisphere fill and directional daylight. The view prepares the stream's plain shared
-Lambert material for vertex colour before the renderer attaches height fog. World still owns
-the material, tile geometry and teardown. Do not share this material with props. If the
-stream adds props later, scope the view to terrain before doing so.
+Ground uses world XZ in a rotated eight-metre grid. Ledges get a separate face-projected
+rock material, released on removal. The stream still owns the shared ground material
+and geometries. Plant UVs follow the fold at both levels. One far-plane hemisphere
+draws the cloud mask above water. The renderer supplies the sky gradient and sun.
 
 Use upright, unscaled tiles with halo-derived unit normals. Height is local Y plus tile Y,
 in metres from sea datum. Exposed slopes darken from 20° to 50°. Level ground shifts from
 a cool bed through wet sand and a pale salt rim to sandstone and high salt shelves. This
 colours the ground even with water rendering off. It never changes water or physics queries.
-Full and low detail use the same field. One RGB8 attribute costs 12,675 bytes per full
-tile, prepared once on add. No extra draw, texture, shader patch or update callback.
+Full and low detail use the same field. RGB8 and float UVs cost 46,475 bytes per full
+tile, prepared once on add. Ground and vegetation keep their draw counts.
 
 ## Underwater grading targets for T-M2-A1-10
 
@@ -73,3 +70,13 @@ make horizontal silhouettes disappear into a bright wall.
 
 These targets describe the requested renderer pass. The current renderer uses
 a fixed underwater fog density.
+
+## Rock contacts
+
+The terrain view bevels the plain box fallback and preserves any authored subdivisions.
+Climb centres and top elevations remain flush. Cut rock batches use the same mineral
+bands. Baked ground shade follows each rock footprint, with a small offset away from
+the key light. Only tile or prop residency changes rebuild the colour field. Every
+resident ground keeps a copy of its original RGB8 and one float per vertex, 29,575
+extra bytes per full tile. Recomputing from that copy prevents compounding on reload.
+Authored landmark feet and upward deposits are baked offline in the shared model.

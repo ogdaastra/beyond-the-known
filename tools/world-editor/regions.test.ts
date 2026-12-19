@@ -64,7 +64,7 @@ it('checks every live region and rejects ambiguous or unreachable neighbours', (
   }).toThrow(/Overlapping/);
 });
 
-it('streams all basin tiles once across seams and releases every collider and mesh', async () => {
+it('streams both regions, upgrades the approach and releases every collider and mesh', async () => {
   class WorkerStub {
     onmessage?: (event: { data: MeshReply }) => void;
     postMessage({ heights, lod }: MeshRequest) {
@@ -92,47 +92,60 @@ it('streams all basin tiles once across seams and releases every collider and me
       physics: { addCollider: () => ({ id: ++n }), removeCollider },
     });
     try {
-      await vi.waitFor(() => {
-        expect(n).toBe(4);
-      });
-      const route: Vec3[] = [
-        [16, 8, 80],
-        [16, 4, -2],
-        [-2, 4, -2],
-        [-2, 4, 2],
-        [16, 8, 80],
-      ];
-      for (const point of route) {
+      async function visit(point: Vec3, installations: number) {
         await world.prepareGround(point);
         world.setFocus(point);
+        await vi.waitFor(() => {
+          expect(add).toHaveBeenCalledTimes(installations);
+        });
       }
-      for (let z = -128; z < 128; z += 2)
+      // The two far tiles start at low detail. Crossing the middle row
+      // promotes both before the player reaches the regional boundary.
+      await visit([16, 8, 80], 6);
+      expect(n).toBe(4);
+      expect(world.heightAt(0, -176)).toBeNull();
+      await visit([16, 4, -2], 8);
+      await visit([-2, 4, -2], 8);
+      expect(n).toBe(6);
+      for (let z = -256; z < 128; z += 2)
         for (let x = -128; x < 128; x += 2) {
+          const region = z < -128 ? 'submerged_ruins' : layout.start;
           const y = world.heightAt(x, z);
           if (
             y === null ||
-            world.regionAt([x, y, z]) !== layout.start ||
-            world.regionAt([x, y + 2, z]) !== layout.start
+            world.regionAt([x, y, z]) !== region ||
+            world.regionAt([x, y + 2, z]) !== region
           )
             throw new Error('Coverage gap at ' + [x, z].join(','));
         }
-      expect(world.regionAt([-128, -16, -128])).toBe(layout.start);
+      expect(world.regionAt([-128, -40, -128])).toBe(layout.start);
       for (const p of [
         [128, 0, 0],
         [0, 96, 0],
-        [0, -17, 0],
+        [0, -41, 0],
         [0, 0, 128],
       ] satisfies Vec3[])
         expect(world.regionAt(p)).toBeNull();
-      expect(fetchTile).toHaveBeenCalledTimes(5);
-      expect(add).toHaveBeenCalledTimes(4);
-      expect(emit.mock.calls.filter(([event]) => event === 'world:region-entered')).toHaveLength(1);
+      await visit([-60, -1, -128], 8);
+      await visit([-60, -1, -130], 10);
+      expect(world.heightAt(16, 80)).toBeNull();
+      expect(world.sampleWater([-60, -2, -130]).submerged).toBe(true);
+      await visit([-60, -1, -126], 12);
+      await visit([16, 8, 80], 14);
+      expect(world.heightAt(16, 80)).toBe(8);
+      expect(world.heightAt(0, -176)).toBeNull();
+      expect(fetchTile).toHaveBeenCalledTimes(15);
+      expect(emit.mock.calls.filter(([event]) => event === 'world:region-entered')).toEqual([
+        ['world:region-entered', { region: layout.start, previous: null }],
+        ['world:region-entered', { region: 'submerged_ruins', previous: layout.start }],
+        ['world:region-entered', { region: layout.start, previous: 'submerged_ruins' }],
+      ]);
     } finally {
       world.dispose();
     }
-    expect(remove).toHaveBeenCalledTimes(4);
-    expect(removeCollider).toHaveBeenCalledTimes(4);
-    expect(emit.mock.calls.filter(([event]) => event === 'world:chunk-unloaded')).toHaveLength(4);
+    expect(remove).toHaveBeenCalledTimes(add.mock.calls.length);
+    expect(removeCollider).toHaveBeenCalledTimes(n);
+    expect(emit.mock.calls.filter(([event]) => event === 'world:chunk-unloaded')).toHaveLength(6);
   } finally {
     vi.unstubAllGlobals();
   }

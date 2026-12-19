@@ -1,0 +1,154 @@
+import { PerspectiveCamera } from 'three';
+import { expect, it, vi } from 'vitest';
+import {
+  discoveryDefinitionSchema,
+  discoveryId,
+  entityId,
+  puzzleId,
+  type DiscoveryId,
+} from '../contracts';
+import { TypedEventBus } from '../core';
+import { FocusSites } from './focus-sites';
+
+function fixture() {
+  const bus = new TypedEventBus();
+  const camera = new PerspectiveCamera();
+  const clock = { paused: false };
+  const entries = new Set<DiscoveryId>();
+  const record = vi.fn((id: DiscoveryId) => {
+    if (entries.has(id)) return false;
+    entries.add(id);
+    return true;
+  });
+  const save = vi.fn(),
+    cue = vi.fn(),
+    notice = vi.fn();
+  bus.on('save:requested', save);
+  bus.on('audio:cue', cue);
+  bus.on('ui:notification', notice);
+  const discoveries = ['listen', 'scan', 'proximity', 'read', 'interact'].map((trigger) =>
+    discoveryDefinitionSchema.parse({
+      schemaVersion: 1,
+      type: 'location',
+      region: 'arrival_basin',
+      id: trigger === 'interact' ? 'basin_sealed_aperture' : 'test_' + trigger,
+      title: 'Test',
+      observation: 'Test',
+      trigger,
+      location: { position: [0, 0, 0], radius: 3 },
+      spoilerTier: 0,
+    }),
+  );
+  const unregister = vi.fn();
+  const focus = vi.fn(() => unregister),
+    scan = vi.fn(() => unregister);
+  const sites = new FocusSites({ register: focus }, { register: scan });
+  const bundle = {
+    discoveries,
+    regions: [],
+    puzzles: [],
+    patterns: [],
+    insights: [],
+    creatures: [],
+    structures: [],
+  };
+  const isDown = vi.fn(() => false);
+  sites.init({
+    input: { isDown },
+    clock,
+    bus,
+    render: { camera },
+    content: { bundle },
+    discovery: { record, isRecorded: (id) => entries.has(id) },
+  });
+  return {
+    isDown,
+    sites,
+    clock,
+    camera,
+    bus,
+    entries,
+    record,
+    save,
+    cue,
+    notice,
+    focus,
+    scan,
+    unregister,
+    discoveries,
+  };
+}
+it('records once on approach, ignores pauses and revisits after a slot change', () => {
+  const { sites, clock, camera, entries, save, cue, discoveries } = fixture();
+  const site = discoveries.find((d) => d.trigger === 'proximity')?.location;
+  if (!site) throw new Error('Missing location');
+  camera.position.fromArray(site.position);
+  clock.paused = true;
+  sites.update(1);
+  expect(entries.size).toBe(0);
+  clock.paused = false;
+  sites.update(0.25);
+  sites.update(0.25);
+  expect(save).toHaveBeenCalledOnce();
+  expect(cue).toHaveBeenCalledOnce();
+  entries.clear();
+  sites.update(0.25);
+  expect(entries.size).toBe(1);
+});
+it('supports repeat feedback without duplicate checkpoints and cleans up bindings', () => {
+  const { sites, bus, save, cue, notice, record, focus, scan, unregister, discoveries } = fixture();
+  for (const verb of ['listen', 'read'] as const) {
+    const def = discoveries.find((d) => d.trigger === verb);
+    if (!def) throw new Error('Missing site');
+    const target = entityId(def.id);
+    for (let i = 0; i < 2; i++) bus.emit('interaction:performed', { target, verb });
+    expect(record).toHaveBeenCalledWith(discoveryId(def.id));
+  }
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(cue).toHaveBeenCalledTimes(4);
+  expect(notice).toHaveBeenCalledTimes(2);
+  sites.dispose();
+  expect(unregister).toHaveBeenCalledTimes(focus.mock.calls.length + scan.mock.calls.length);
+  bus.emit('scanner:scan-completed', { target: entityId('none'), discovery: discoveryId('none') });
+  expect(save).toHaveBeenCalledTimes(2);
+});
+it('records a physical solution before the mechanism owns its single checkpoint', () => {
+  const { bus, record, save } = fixture();
+  const puzzle = puzzleId('puz_basin_upper_conduit');
+  bus.emit('puzzle:state-changed', { puzzle, state: 'active' });
+  expect(record).not.toHaveBeenCalled();
+  bus.emit('puzzle:state-changed', { puzzle, state: 'solved' });
+  expect(record).toHaveBeenCalledExactlyOnceWith(discoveryId('basin_sealed_aperture'));
+  expect(save).not.toHaveBeenCalled();
+});
+
+it('requires sustained receiver focus and never double-saves an overlapping action', () => {
+  const { sites, bus, isDown, clock, camera, save, record, cue } = fixture();
+  camera.position.z = 20;
+  isDown.mockReturnValue(true);
+  const target = entityId('test_listen');
+  const focus = () => {
+    bus.emit('interaction:focus-changed', { target, verb: 'listen' });
+  };
+  focus();
+  sites.update(0.6);
+  clock.paused = true;
+  sites.update(1);
+  clock.paused = false;
+  sites.update(0.6);
+  bus.emit('interaction:focus-changed', { target: null, verb: null });
+  sites.update(1);
+  focus();
+  sites.update(0.6);
+  expect(record).not.toHaveBeenCalled();
+  sites.update(0.4);
+  sites.update(1);
+  expect(record).toHaveBeenCalledOnce();
+  expect(save).toHaveBeenCalledOnce();
+  expect(cue).not.toHaveBeenCalled();
+  focus();
+  bus.emit('interaction:performed', { target, verb: 'listen' });
+  sites.update(1);
+  expect(record).toHaveBeenCalledTimes(2);
+  expect(save).toHaveBeenCalledOnce();
+});

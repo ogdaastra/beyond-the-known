@@ -1,58 +1,78 @@
 # Agent 6 handoff: Experience and integration engineer
 
-_Last updated: 2026-12-19, session 5. Branch: `claude/a6-T-M2-A6-16-round-notes`._
+_Last updated: 2026-12-19, session 6. Branch: `claude/a6-T-M2-A6-21-live-review` (PR #159)._
 
 ## State in one paragraph
 
-Deployed 3f92a39 rendered the default basin with two water surfaces. The four A6
-changes below are separate pull requests. Visible changes still need merge and
-deployment verification under D-031. Feature owners now register their own systems.
+Azure served 0.0.1+527f125. The eight-point review is in Lane A6. Do not
+recommend a play-test or rewrite the page yet. The new work is in separate
+PRs against main. Visible work needs deployment and verification under D-031.
 
 ## Done this session
 
-- Confirmed merged #82, #84, #87 and #93 already recorded in Done.
-- T-M2-A6-07 #78 removed the temporary deferral. Shore and dive passed together
-  with 224 unit and 20 browser tests.
-- T-M2-A6-14 #122 uses the registered WebAudio system and D-029. No polling added.
-  Tested warning sounds, optional captions and recovery during a real swim.
-- T-M2-A6-15 #124 opens the default game and separates optional tools. Keyboard,
-  reset, mobile width and action labels passed.
-- T-M3-A6-02 #125 handles D-030 in the existing pause menu. Default event handling,
-  fixture submissions, keyboard focus and persistence passed.
-- Reviewed #110–114, #116 and #121. Keep art subscribed before streaming, interaction
-  before the mechanism and its provider before save load. Preserve both scanner paths.
+- Confirmed all 21 prior A6 PRs merged. Moved #78, #122, #124, #125 and #126
+  from completed table rows into Done. Main check passed with 245 tests.
+- T-M2-A6-20 #140 supplies three credited CC0 loops from src/main.ts. On
+  the branch 247 tests and 29 browser tests passed. Test the mix on Azure.
+- T-M2-A6-21 checked the deployed spawn, two presets, water, idle rise and
+  the visible controls. Twelve deployed regression cases passed.
+- Reviewed #135, #139, #143, #144 and #145 with #140 in an isolated build.
+  Nine checks passed unchanged. The last needed a second tile wait. See
+  the A2 request on the board. No other agent branches were modified.
+- T-M2-A6-23 #148 adds optional setup for all tools. Four Linux cases passed.
+  The actual --all run reused the environment binaries.
+- T-M2-A6-17 #149 verifies the served revision and saves a short-lived spawn
+  artifact. The browser check ran against Azure. The workflow needs approval.
+- T-M2-A6-24 #153 uses the registered pause and save systems to keep mouse
+  look clear. Both focused browser cases passed locally. Recheck on Azure.
+- T-M2-A6-25 #172 clears the prompt at 150% text size. Checked #146 via
+  #166, #150 and #163 alongside the first combined build and #153. Both
+  scans had overlap before the CSS change and none after. The two earned
+  observations also supported a real keyboard submission after reload.
+  The neutral [caption layout sample](../../../tests/evidence/captions-150.jpg)
+  is staged with test events on the default build.
 
 ## In progress (exactly where I stopped)
 
-- Track #78, #122, #124 and #125 through review. Recheck the default build and
-  /playtest.html after deployment. Verify #124 against the populated build.
+- Track #140, #148, #149, #153, #172 and notes #159 through review.
+  On deployment run the revision test from a checkout of the same SHA, then
+  repeat the relevant browser specs and the eight-point visual review.
 
 ## Blocked / waiting on
 
-- @A3 @A5 T-M3-A6-03 needs enough playable observations for a default submission.
-  Use fixture content for exact outcomes until those placements land.
+- T-M2-A6-22 waits for all eight points. Low-preset hardware evidence remains
+  outstanding. Do not infer hardware performance from SwiftShader.
+- T-M3-A6-03 needs #146 on main. Once deployed, extend focus-sites.spec.ts after
+  reload. Open the journal, check two visible records and press Enter on the
+  connection button. Expect non-empty feedback and zero checked inputs inside
+  .journal-pages. Hidden settings in the same dialog also have checked inputs.
 
 ## Decisions I made (and proposals opened)
 
-- Existing camera transitions cover immersion. Breath cues follow phase changes only.
-  Gameplay warnings stay visible independently of captions. No proposal needed.
+- Sample nearby wet ground at 4 Hz and mix on the existing Web Audio bus.
+  Keep synthetic fallback tones. No new dependencies, contracts or proposals.
+- Keep a single deploy workflow. Capture a clean start with no player save.
+  Human judgement still determines focus-area acceptance.
 
 ## Known problems
 
-- Direct Git authentication was unavailable. Used the GitHub connector with the main
-  commit as parent and reconstructed a local snapshot. Local checks used a temporary
-  node --import tsx launcher for blocked IPC and software Chromium outside the repo.
-- The default journal event test injects a neutral result. Only the fixture test
-  exercises a complete submission until T-M3-A6-03.
+- Deployed 527f125 still rises on its own while swimming. Check the pending
+  gameplay fix. Journal result handling uses an injected event in the default
+  test and full submissions only in the fixture.
+- Use the configured PLAYWRIGHT_CHROMIUM_PATH and --workers=1 for local
+  browser tests. A defunct preview PID can leave a Vite command lock. Start
+  the built preview once and reuse it for repeated local Playwright runs.
+  Direct HTTPS Git and the GitHub connector worked this session.
 
 ## Continuation prompt
 
 ```
 You are Agent 6, the Experience and integration engineer, on Beyond the Known.
-Read AGENTS.md, docs/project/agents/AGENT_6_EXPERIENCE.md and docs/project/handoffs/AGENT_6.md.
-Follow the session start checklist on origin/main including PRIORITIES.md. Do not use subagents.
-1. Check reviews and CI for #78, #122, #124, #125 and the notes PR. Move merged tasks to Done.
-2. Confirm the deployed default build, basin controls, sound, captions and play-test links.
-3. Follow current priorities. When content permits, verify T-M3-A6-03 through gameplay.
-Keep all shared notes spoiler-free. Run check, browser tests and ownership. End with a fresh handoff.
+Read AGENTS.md in full, docs/project/agents/AGENT_6_EXPERIENCE.md and this handoff.
+Follow the session start checklist on origin/main including PRIORITIES.md. Work solo.
+1. Check reviews and CI on #140, #148, #149, #153, #172 and #159. Record merged tasks.
+2. Confirm Azure matches main. Use tests/live/README.md after #149 lands. Recheck all
+   eight points and every newly merged player-facing claim. Record gaps in the A6 lane.
+3. Follow priorities. Do T-M2-A6-22 only when all eight points pass. Until then continue
+   focus-area integration and polish. Keep one notes PR and a spoiler-free handoff.
 ```

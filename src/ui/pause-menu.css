@@ -154,3 +154,10 @@
 .pause-menu .save-controls {
   border-radius: 0;
 }
+
+/* A captured pointer cannot click these controls. Keep the dialog, captions,
+   interaction prompt and any persistent save warning available. */
+[data-mouse-look] > .pause-open,
+[data-mouse-look] > .save-controls:not([data-warning]) {
+  display: none;
+}

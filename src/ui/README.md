@@ -39,3 +39,14 @@ The player camera also runs with `?debug`. Use `?debug&orbit` for the passive ov
 
 With mock content, hold the scan binding (Q by default) for one second while the receiver
 is focused. Listening and scanning work independently. Each new record saves a checkpoint.
+
+While a target is in focus, the notification stack grows upward above the
+reticle. This leaves the action label and scan progress clear even with large
+text. Outside focus the stack returns to the lower corner.
+
+## Mouse look
+
+Click the canvas to look around. While the pointer is captured, the two corner
+controls leave the view. Captions, gameplay feedback and persistent save warnings
+remain available. Release the pointer with Escape to reach the pause menu and
+Saves. Without pointer lock the controls remain available by mouse or keyboard.

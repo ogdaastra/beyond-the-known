@@ -1,4 +1,8 @@
 import {
+  Texture,
+  BoxGeometry,
+  InstancedMesh,
+  Matrix4,
   type Object3D,
   BufferAttribute,
   BufferGeometry,
@@ -90,4 +94,76 @@ it('prepares the shared surface before add, forwards quality and leaves release 
   view.remove(next);
   expect(scene.children).toHaveLength(0);
   expect(released).not.toHaveBeenCalled();
+});
+
+it('keeps ground texture coordinates continuous across tile boundaries after decode', () => {
+  const view = createBasinTerrainView({
+    quality: QUALITY_PRESETS.low,
+    add: vi.fn(),
+    remove: vi.fn(),
+  });
+  const material = new MeshLambertMaterial();
+  const a = new Mesh(tile([1], [1]), material);
+  const b = new Mesh(tile([1], [1]), material);
+  a.geometry.translate(128, 0, 0);
+  b.position.x = 128;
+  view.add(a);
+  material.map = new Texture();
+  view.add(b);
+  expect(a.geometry.getAttribute('uv').array).toEqual(b.geometry.getAttribute('uv').array);
+  expect(b.geometry.getAttribute('color').array).toEqual(a.geometry.getAttribute('color').array);
+});
+
+it('grounds both sides of a tile seam, then restores the exact colours on eviction', () => {
+  const view = createBasinTerrainView({
+    quality: QUALITY_PRESETS.low,
+    add: vi.fn(),
+    remove: vi.fn(),
+  });
+  const material = new MeshLambertMaterial();
+  const left = new Mesh(tile([1], [1]), material);
+  const right = new Mesh(tile([1], [1]), material);
+  left.geometry.translate(128, 0, 0);
+  right.position.x = 128;
+  view.add(left);
+  const color = () => [...left.geometry.getAttribute('color').array];
+  const original = color();
+  const ledge = new Mesh(new BoxGeometry(4, 3, 4), material);
+  ledge.position.set(128, 1.5, 0);
+  view.add(ledge);
+  expect(color()[0]).toBeLessThan(original[0] ?? 0);
+  expect(ledge.geometry.getAttribute('position').count).toBeGreaterThan(24);
+  expect(ledge.geometry.boundingBox?.max.y).toBe(1.5);
+  expect(ledge.geometry.boundingBox?.max.x).toBe(2);
+  view.add(right);
+  expect([...right.geometry.getAttribute('color').array]).toEqual(color());
+  view.remove(ledge);
+  expect(color()).toEqual(original);
+  view.remove(left);
+  view.remove(right);
+});
+
+it('respects shaped stone positions and reads the full transform of each instance', () => {
+  const view = createBasinTerrainView({
+    quality: QUALITY_PRESETS.low,
+    add: vi.fn(),
+    remove: vi.fn(),
+  });
+  const material = new MeshLambertMaterial();
+  const ground = new Mesh(tile([0, 0], [1, 1]), material);
+  ground.geometry.getAttribute('position').setX(1, 5);
+  view.add(ground);
+  const groundTint = ground.geometry.getAttribute('color');
+  const base = groundTint.getX(1);
+  const batch = new InstancedMesh(new BoxGeometry(2, 2, 2, 4, 4, 4), material, 2);
+  const pos = batch.geometry.getAttribute('position');
+  const initial = pos.array.slice();
+  batch.setMatrixAt(0, new Matrix4().makeTranslation(-20, 0, 0));
+  batch.setMatrixAt(1, new Matrix4().makeScale(2, 1, 2).setPosition(5, 0, 0));
+  view.add(batch);
+  expect(pos.array).toEqual(initial);
+  expect(groundTint.getX(1)).toBeLessThan(base);
+  view.remove(batch);
+  expect(groundTint.getX(1)).toBe(base);
+  view.remove(ground);
 });

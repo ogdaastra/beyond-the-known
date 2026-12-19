@@ -22,5 +22,11 @@
     "id": "pat_selective_persistence",
     "description": "Inlaid matte alloy lips and conduits remain completely free of corrosion, pitting or wear while adjacent stone shows ages of natural erosion.",
     "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pat_liquid_coupling",
+    "description": "Submerged stone ribs, fluted underwater vents and deep alloy dishes transmit the subterranean harmonic tone more cleanly through seawater than through open air.",
+    "spoilerTier": 2
   }
 ]

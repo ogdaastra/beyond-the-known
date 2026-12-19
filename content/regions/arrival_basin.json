@@ -3,7 +3,7 @@
   "id": "arrival_basin",
   "name": "Arrival Basin",
   "biome": "rock_basin",
-  "bounds": { "min": [-128, -16, -128], "max": [128, 96, 128] },
-  "adjacent": [],
+  "bounds": { "min": [-128, -40, -128], "max": [128, 96, 128] },
+  "adjacent": ["submerged_ruins"],
   "spawn": [16, 8, 80]
 }

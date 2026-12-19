@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import {
   audioCueId,
+  discoveryId,
   SYSTEM_ORDER,
   type GameServices,
   type GameSystem,
@@ -17,7 +18,9 @@ const anchors: readonly Source[] = [
   { position: [-48, -7, -32], submerged: true },
 ];
 const pulse = audioCueId('range_pulse');
+const offshore = discoveryId('basin_seabed_resonator');
 type Services = {
+  content?: Pick<GameServices['content'], 'discovery'>;
   clock: Pick<GameServices['clock'], 'elapsed' | 'paused'>;
   input: Pick<GameServices['input'], 'isDown' | 'wasPressed'>;
   render: Pick<GameServices['render'], 'camera'>;
@@ -43,6 +46,8 @@ export class Receiver implements GameSystem {
   private sound: AudioHandle | null = null;
   private enabled = false;
   private current: Reading | null = null;
+  private pending: { probe: Vec3; source: Source } | null = null;
+  private offshoreSource: Source | null = null;
   constructor(
     private readonly toggle = false,
     private readonly sources: readonly Source[] = anchors,
@@ -52,6 +57,16 @@ export class Receiver implements GameSystem {
   }
   init(services: Services) {
     this.services = services;
+    this.offshoreSource = null;
+    const site = this.sources === anchors ? services.content?.discovery(offshore) : undefined;
+    if (site?.location && !site.deprecated) {
+      const [x, y, z] = site.location.position;
+      // The height field may differ slightly from the authored ground pivot.
+      this.pending = {
+        probe: [x, y + 0.5, z],
+        source: { position: site.location.position, submerged: true },
+      };
+    } else this.pending = null;
   }
   update() {
     const s = this.services;
@@ -77,9 +92,16 @@ export class Receiver implements GameSystem {
     this.nextSample = now + 0.1;
     camera.getWorldPosition(this.local).toArray(this.eye);
     const wet = s.world.sampleWater(this.eye).depth > 1;
+    // An unloaded tile cannot confirm water. Retry at the sample rate until its
+    // terrain is live. Once confirmed, eviction must not change the bearing.
+    if (this.pending && s.world.sampleWater(this.pending.probe).submerged) {
+      this.offshoreSource = this.pending.source;
+      this.pending = null;
+    }
     let best = 0;
     let selected: Source | undefined;
-    for (const source of this.sources) {
+    for (const anchor of this.sources) {
+      const source = anchor.submerged && this.offshoreSource ? this.offshoreSource : anchor;
       camera.worldToLocal(this.local.fromArray(source.position));
       const range = this.local.length();
       const aim = range === 0 ? 1 : Math.max(0, -this.local.z / range);
@@ -98,10 +120,15 @@ export class Receiver implements GameSystem {
     const direction = camera.worldToLocal(this.local.fromArray(selected.position)).normalize();
     this.current = { strength, direction: [direction.x, direction.y, direction.z] };
     if (now >= this.nextPulse) {
-      this.nextPulse = now + 1.25 - strength;
+      this.nextPulse = now + 1.5 - strength;
+      // Strength already includes range. Place the audible bearing at the ear's
+      // reference distance to avoid a second inverse-distance falloff in Web Audio.
+      const bearing = this.local.fromArray(selected.position);
+      const [x, y, z] = this.eye;
+      bearing.set(bearing.x - x, bearing.y - y, bearing.z - z).clampLength(0, 1);
       this.sound?.stop(0.02);
       this.sound = s.audio.play(pulse, {
-        position: selected.position,
+        position: [x + bearing.x, y + bearing.y, z + bearing.z],
         volume: Math.sqrt(strength),
       });
     }
