@@ -158,13 +158,10 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 | ID         | Task                                                                                                      | Status                    |
 | ---------- | --------------------------------------------------------------------------------------------------------- | ------------------------- |
-| T-M2-A4-20 | CC0 asset pipeline (D-032): import, compress, credit; terrain textures, sky, rocks, plants from libraries | ready                     |
+| T-M2-A4-20 | CC0 asset pipeline (D-032): import, compress, credit; terrain textures, sky, rocks, plants from libraries | in progress               |
 | T-M2-A4-21 | First-person hands and arms, plus held scanner and receiver models (CC0 or own), two LODs not needed      | ready                     |
 | T-M2-A4-22 | Art pass on the focus area: replace every placeholder, consistent palette, no untextured boxes            | ready                     |
 | T-M2-A4-10 | Give the climbable ledges (#113) and landmark blocks a finished rock look; they read as flat dark boxes   | ready                     |
-| T-M2-A4-09 | Place the landmark studies (#88) and plant patches (#89 markers) in the default basin, browser test       | done (#111)               |
-| T-M2-A4-07 | Review dusk, weather (#97) and water palette in the integrated basin, above and below the surface         | done (#119)               |
-| T-M2-A4-08 | Depth colour grading targets for A1's falloff pass (T-M2-A1-10)                                           | done (#120)               |
 | T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                              | after focus tasks (D-034) |
 | T-M3-A4-03 | Landmark finishes for the basin studies (#88) after #111 lands, budgets kept                              | after focus tasks (D-034) |
 | T-M4-A4-01 | Basin full art pass beyond the focus area: vegetation, rocks, landmarks, sky moods                        | ready                     |
@@ -187,6 +184,9 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Done:**
 
+- T-M2-A4-09 Stream the basin kit and coastal patches by default (#111).
+- T-M2-A4-07 Review populated water and weather colours (#119).
+- T-M2-A4-08 Underwater grading and falloff targets (#120).
 - T-M2-A4-04 Placeholder wildlife model, two review levels (#77).
 - T-M2-A4-05 Basin landmark kit and silhouette review (#88).
 - T-M2-A4-06 D-026 leases in review mode; harness patch retired (#94).
