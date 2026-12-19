@@ -39,3 +39,9 @@ The kit row covers only outputs listed in the generator. CI rebuilds each in mem
 and compares bytes. Other wildcards are invalid. The credit check runs with
 `npm run check` or separately with `npm test -- tools/asset-pipeline/credits.test.ts`.
 Use `npm run validate:assets` for formats, naming and size limits.
+
+## Equipment
+
+| Asset                  | Source                        | Author | Licence   |
+| ---------------------- | ----------------------------- | ------ | --------- |
+| `models/field-kit.glb` | tools/asset-pipeline/field.ts | A4     | Self-made |

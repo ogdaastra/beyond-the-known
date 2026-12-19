@@ -36,6 +36,8 @@ import { DiscoveryEngine } from './discovery';
 import { BasinMechanism } from './gameplay/mechanism';
 import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
+import { FirstPersonKit } from './player/first-person-kit';
+import type { makeFieldKit } from './player/field-kit';
 import { BrowserInput, FirstPersonController } from './player';
 import { InteractionSystem, ScannerSystem } from './gameplay';
 import { Receiver } from './gameplay/receiver';
@@ -54,9 +56,13 @@ import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
+import { ScanFeedback } from './gameplay/scan-feedback';
+import { FocusSites } from './gameplay/focus-sites';
 import { Wildlife } from './gameplay/wildlife';
+import { fieldKitPose } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
+import { basinPassage } from './world/entrance';
 import { basinLedges } from './world/ledges';
 
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
@@ -227,6 +233,7 @@ async function boot(): Promise<void> {
   try {
     if (set === 'main')
       streamed = await createWorld({
+        passage: basinPassage,
         bus,
         content,
         render: createBasinTerrainView(render, coast?.finish),
@@ -334,7 +341,23 @@ async function boot(): Promise<void> {
       update: () => (status.frames = clock.frame),
     },
   ];
-  if (streamed && !orbitOnly) systems.push(new Receiver());
+  if (streamed && !orbitOnly) {
+    // Optional until A4's field kit lands. Keep a single pose owner in either build.
+    type Kit = ReturnType<typeof makeFieldKit>;
+    const models = import.meta.glob<(assets: typeof render.assets) => Kit>(
+      './rendering/materials/field-kit.ts',
+      { eager: true, import: 'makeFieldKit' },
+    );
+    const createKit = models['./rendering/materials/field-kit.ts'];
+    systems.push(
+      new Receiver(),
+      new FirstPersonKit(
+        () => player.movementMode,
+        () => settings.values.reducedMotion,
+        createKit ? () => createKit(render.assets) : undefined,
+      ),
+    );
+  }
   if (set === 'mock' && !orbitOnly) {
     const scanner = new ScannerSystem();
     const unregisterScan = scanner.register(target, discoveryId('mock_symbol_a'));
@@ -352,10 +375,15 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
-    systems.push(scanner, new Wildlife(interaction, scanner));
+    // A5's pose system consumes the fitted kit directly once registered.
+    if (!systems.some((system) => system.id === 'first-person-kit')) systems.push(fieldKitPose());
+    systems.push(scanner, new Wildlife(interaction, scanner), new FocusSites(interaction, scanner));
+    systems.push(new ScanFeedback(scanner));
   }
+  // Retire the scale reference as soon as A5 registers the kit, including its effects-layer build.
+  if (streamed) render.enableBasin(!orbitOnly && !systems.some((s) => s.id === 'first-person-kit'));
   const loop = new GameLoop({ systems, clock, perf });
-  await startScene(services, systems, loop, player);
+  await startScene(services, systems, loop, player, render.view.forKit(render));
 }
 
 async function startScene(
@@ -363,6 +391,7 @@ async function startScene(
   systems: readonly GameSystem[],
   loop: GameLoop,
   player?: FirstPersonController,
+  kitRender?: GameServices['render'],
 ): Promise<void> {
   const { bus, persistence } = services;
   const dispose = () => {
@@ -376,7 +405,8 @@ async function startScene(
   };
   try {
     for (const system of systems) {
-      await system.init?.(services);
+      const kit = kitRender && system.id === 'first-person-kit';
+      await system.init?.(kit ? { ...services, render: kitRender } : services);
       if (system === player) persistence.register(player.saveProvider());
     }
   } catch (error) {

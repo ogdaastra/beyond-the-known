@@ -1,0 +1,147 @@
+import {
+  audioCueId,
+  discoveryId,
+  entityId,
+  puzzleId,
+  SYSTEM_ORDER,
+  type DiscoveryDefinition,
+  type EntityId,
+  type GameServices,
+  type GameSystem,
+  type Unsubscribe,
+} from '../contracts';
+import type { InteractionSystem } from './interaction-system';
+import type { ScannerSystem } from './scanner-system';
+
+interface Services {
+  input: Pick<GameServices['input'], 'isDown'>;
+  bus: GameServices['bus'];
+  content: Pick<GameServices['content'], 'bundle'>;
+  discovery: Pick<GameServices['discovery'], 'record' | 'isRecorded'>;
+  clock: Pick<GameServices['clock'], 'paused'>;
+  render: Pick<GameServices['render'], 'camera'>;
+}
+const cue = audioCueId('range_pulse');
+const mechanism = puzzleId('puz_basin_upper_conduit');
+const controlRecord = discoveryId('basin_sealed_aperture');
+
+/** Bind location data to focus without adding invisible walls or journal gates. */
+export class FocusSites implements GameSystem {
+  readonly id = 'focus-sites';
+  readonly order = SYSTEM_ORDER.gameplay + 4;
+  private services: Services | null = null;
+  private readonly cleanup: Unsubscribe[] = [];
+  private readonly sites = new Map<EntityId, DiscoveryDefinition>();
+  private readonly nearby: DiscoveryDefinition[] = [];
+  private elapsed = 0;
+  private listening: DiscoveryDefinition | null = null;
+  private held = 0;
+  constructor(
+    private readonly interactions: Pick<InteractionSystem, 'register'>,
+    private readonly scanner: Pick<ScannerSystem, 'register'>,
+  ) {}
+
+  init(s: Services) {
+    if (this.services) throw new Error('Sites already active');
+    this.services = s;
+    try {
+      for (const def of s.content.bundle.discoveries) {
+        if (def.deprecated || !def.location || def.region !== 'arrival_basin') continue;
+        const { trigger } = def;
+        const target = entityId(def.id);
+        this.sites.set(target, def);
+        if (trigger === 'proximity') {
+          this.nearby.push(def);
+        } else if (trigger !== 'interact') {
+          this.cleanup.push(this.interactions.register(target, trigger, def.location));
+          if (trigger === 'scan')
+            this.cleanup.push(this.scanner.register(target, discoveryId(def.id)));
+        }
+      }
+      this.cleanup.push(
+        s.bus.on('interaction:focus-changed', ({ target, verb }) => {
+          const site = target && verb === 'listen' ? this.sites.get(target) : null;
+          this.listening = site?.trigger === 'listen' ? site : null;
+          this.held = 0;
+        }),
+        s.bus.on('interaction:performed', ({ target, verb }) => {
+          const def = this.sites.get(target);
+          if (!def || (verb !== 'listen' && verb !== 'read') || def.trigger !== verb) return;
+          if (this.listening === def && s.input.isDown('use_equipment')) this.held = 1;
+          this.respond(s, def, s.discovery.record(discoveryId(def.id)));
+        }),
+        s.bus.on('scanner:scan-completed', ({ target, discovery }) => {
+          const def = this.sites.get(target);
+          if (def?.trigger === 'scan') this.respond(s, def, discovery !== null);
+          else if (discovery) s.bus.emit('save:requested', { reason: 'checkpoint' });
+        }),
+        s.bus.on('puzzle:state-changed', ({ puzzle, state }) => {
+          // The mechanism owns the checkpoint after this synchronous event.
+          if (
+            puzzle === mechanism &&
+            state === 'solved' &&
+            this.sites.get(entityId(controlRecord))?.trigger === 'interact'
+          )
+            s.discovery.record(controlRecord);
+        }),
+        s.bus.on('save:loaded', () => {
+          this.held = 0;
+          this.elapsed = 0;
+        }),
+      );
+    } catch (error) {
+      this.dispose();
+      throw error;
+    }
+  }
+  private respond(s: Services, def: DiscoveryDefinition, fresh: boolean) {
+    s.bus.emit('audio:cue', { cue, position: def.location?.position ?? null });
+    if (fresh) s.bus.emit('save:requested', { reason: 'checkpoint' });
+    else
+      s.bus.emit('ui:notification', {
+        kind: 'system',
+        text: s.discovery.isRecorded(discoveryId(def.id)) ? 'Already in journal.' : 'No new entry.',
+      });
+  }
+
+  update(dt: number) {
+    const s = this.services;
+    if (!s || s.clock.paused) {
+      this.held = 0;
+      return;
+    }
+    // A sustained, focused receiver reading is an alternative to the primary
+    // listen action. The receiver already supplies the sound.
+    if (!this.listening || !s.input.isDown('use_equipment')) this.held = 0;
+    else if (this.held < 1) {
+      this.held += dt;
+      if (this.held + 1e-9 >= 1) {
+        this.held = 1;
+        if (s.discovery.record(discoveryId(this.listening.id)))
+          s.bus.emit('save:requested', { reason: 'checkpoint' });
+      }
+    }
+    this.elapsed += dt;
+    if (this.elapsed < 0.2) return;
+    this.elapsed = 0;
+    const eye = s.render.camera.position;
+    for (const def of this.nearby) {
+      const site = def.location;
+      if (!site) continue;
+      const [x, y, z] = site.position;
+      if ((eye.x - x) ** 2 + (eye.y - y) ** 2 + (eye.z - z) ** 2 > site.radius ** 2) continue;
+      const id = discoveryId(def.id);
+      if (!s.discovery.isRecorded(id) && s.discovery.record(id)) this.respond(s, def, true);
+    }
+  }
+
+  dispose() {
+    for (const off of this.cleanup.reverse()) off();
+    this.nearby.length = this.cleanup.length = 0;
+    this.listening = null;
+    this.held = 0;
+    this.sites.clear();
+    this.elapsed = 0;
+    this.services = null;
+  }
+}

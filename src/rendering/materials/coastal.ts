@@ -5,6 +5,7 @@ import {
   Float32BufferAttribute,
   Group,
   InstancedMesh,
+  MathUtils,
   Matrix4,
   Vector3,
   MeshStandardMaterial,
@@ -27,11 +28,24 @@ export interface PlantSite {
 }
 
 const root = new Color(0x482f45);
-const skin = new Color(0x80535d);
-const lip = new Color(0xd58c73);
+const skin = new Color(0x964662);
+const lip = new Color(0xff9569);
 const underside = new Color(0xdadc8d);
+const pearl = new Color(0xe1ffda);
 
-/** Three pleated vanes. Both levels keep the same foot, bend and tips. */
+/** Pale edges return more blue and green at depth. Keep the root dark.
+ * Allow the sea material to attenuate the resulting light normally. */
+function pigmentAt(site: PlantSite, target: Color) {
+  const depth = MathUtils.smoothstep(-site.foot[1], 0, 20);
+  const change = 0.5 + 0.5 * Math.cos(site.yaw * 2 + site.height);
+  return target.setRGB(
+    1.06 - 0.27 * change,
+    0.84 + 0.32 * change + 3.6 * depth,
+    0.94 + 0.14 * change + 7 * depth,
+  );
+}
+
+/** Three tall vanes and a shorter, counter-rotating skirt. Both levels keep the same foot, bend and tips. */
 function plantGeometry(form: PlantSite['form'], far: boolean) {
   const { reach, width, twist } = forms[form];
   const xyz: number[] = [];
@@ -40,14 +54,15 @@ function plantGeometry(form: PlantSite['form'], far: boolean) {
   const indices: number[] = [];
   const sections = far ? [0, 0.6, 1] : [0, 0.18, 0.38, 0.6, 0.8, 0.94, 1];
   const tint = new Color();
-  for (const [blade, height] of [1, 0.76, 0.91].entries()) {
+  for (const [blade, height] of [1, 0.76, 0.91, 0.42, 0.59, 0.37, 0.68, 0.51, 0.46].entries()) {
+    const outer = blade >= 3;
     let start = 0;
     for (const t of sections) {
-      const theta = blade * 2.14 + twist * t;
+      const theta = outer ? 0.85 + blade * 1.047 - twist * t : blade * 2.14 + twist * t;
       const x = Math.cos(theta);
       const z = Math.sin(theta);
-      const radius = 0.024 + reach * t * t;
-      const span = width * (0.08 + 0.92 * Math.sin(Math.PI * t ** 1.45));
+      const radius = outer ? 0.046 + reach * 0.88 * t : 0.024 + reach * t * t;
+      const span = (outer ? 0.56 : 1.08) * width * (0.08 + 0.92 * Math.sin(Math.PI * t ** 1.45));
       const row = xyz.length / 3;
       // The tip is a single vertex. No collapsed triangles or seams along the crease.
       const tip = t === 1;
@@ -59,7 +74,11 @@ function plantGeometry(form: PlantSite['form'], far: boolean) {
           .copy(root)
           .lerp(skin, Math.min(1, t * 2))
           .lerp(lip, t * t);
-        if (side === -1 || tip) tint.lerp(underside, t ** 4);
+        if (side === -1 || tip) tint.lerp(underside, t * t);
+        if (side === 1 && !outer) tint.lerp(pearl, 0.76 * t ** 3);
+        if (tip) tint.lerp(pearl, 0.54).multiplyScalar(1.35);
+        if (side === 0 && !tip) tint.lerp(lip, 0.28 * t);
+        if (outer) tint.multiplyScalar(0.74);
         rgb.push(tint.r, tint.g, tint.b);
       }
       if (t > 0) {
@@ -90,12 +109,14 @@ export function createCoastalPlants(sites: readonly PlantSite[], finish?: Finish
   const material = new MeshStandardMaterial({
     vertexColors: true,
     side: DoubleSide,
-    roughness: 0.76,
+    roughness: 0.71,
+    emissive: 0x32111a,
   });
   finish?.(material, 'vane');
   const batches: InstancedMesh[] = [];
   const transform = new Matrix4();
   const scale = new Vector3();
+  const pigment = new Color();
   for (const form of ['cup', 'sail', 'fan'] as const) {
     const placements = sites.filter((site) => site.form === form);
     if (!placements.length) continue;
@@ -109,6 +130,7 @@ export function createCoastalPlants(sites: readonly PlantSite[], finish?: Finish
       batch.receiveShadow = true;
       for (const [i, site] of placements.entries()) {
         transform.makeRotationY(site.yaw).scale(scale.setScalar(site.height));
+        batch.setColorAt(i, pigmentAt(site, pigment));
         batch.setMatrixAt(i, transform.setPosition(...site.foot));
       }
       batches.push(batch);

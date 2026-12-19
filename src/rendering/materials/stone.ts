@@ -1,0 +1,153 @@
+import {
+  BoxGeometry,
+  Color,
+  InstancedMesh,
+  MathUtils,
+  Matrix4,
+  type Mesh,
+  type Object3D,
+} from 'three';
+
+const { smoothstep } = MathUtils;
+const shale = new Color(0x475b69);
+const clay = new Color(0xa16f52);
+const limestone = new Color(0xefdcb3);
+
+/** Plain landings have no edge samples. Keep the centre of each face and
+ * top elevation exact. Subdivided world geometry already has authored cuts. */
+export function breakCorners(box: BoxGeometry) {
+  if (box.getAttribute('position').count !== 24) return;
+  box.computeBoundingBox();
+  const bounds = box.boundingBox;
+  if (!bounds) return;
+  const { x, y, z } = bounds.max;
+  const cut = new BoxGeometry(2, 2, 2, 6, 10, 6);
+  const pos = cut.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const u = pos.getX(i),
+      v = pos.getY(i),
+      w = pos.getZ(i);
+    const corner = smoothstep(Math.abs(u) + Math.abs(w), 1.3, 2);
+    const scar = 0.15 + 0.04 * Math.sin(v * 9 + u * 2 + w) + 0.035 * v;
+    const edge = 1 - corner * scar;
+    pos.setXYZ(i, x * u * edge, y * v, z * w * edge);
+  }
+  cut.computeVertexNormals();
+  box.copy(cut);
+  cut.dispose();
+}
+
+/** A compact pale cap, alternating oxide and blue-grey beds, then a shadowed foot. */
+export function rockTint(
+  x: number,
+  y: number,
+  z: number,
+  height: number,
+  up: number,
+  target: Color,
+) {
+  const phase = 6.3 * y + 0.41 * x - 0.67 * z;
+  const deposit = smoothstep(Math.cos(phase), 0.36, 0.96);
+  target.copy(shale).lerp(clay, 0.12 + 0.45 * deposit);
+  const cap = smoothstep(height, 0.68, 1);
+  return target
+    .lerp(limestone, 0.18 * cap + 0.36 * smoothstep(up, 0.15, 1))
+    .multiplyScalar((0.48 + 0.52 * smoothstep(height, 0.14, 0.64)) * (1 - 0.35 * deposit));
+}
+
+interface Contact {
+  x: number;
+  z: number;
+  rx: number;
+  rz: number;
+}
+function footprints(mesh: Mesh) {
+  const contacts: Contact[] = [];
+  mesh.geometry.computeBoundingBox();
+  const box = mesh.geometry.boundingBox;
+  if (!box) return contacts;
+  const matrix = new Matrix4();
+  const instances = mesh instanceof InstancedMesh ? mesh : null;
+  for (let i = 0; i < (instances?.count ?? 1); i++) {
+    instances?.getMatrixAt(i, matrix);
+    const m = matrix.elements;
+    const w = (box.max.x - box.min.x) * 0.5;
+    const d = (box.max.z - box.min.z) * 0.5;
+    // Project half axes into XZ. The penumbra is at least one terrain sample wide.
+    const rx = Math.hypot(m[0] * w, m[8] * d) + 1.65;
+    const rz = Math.hypot(m[2] * w, m[10] * d) + 1.65;
+    contacts.push({
+      x: mesh.position.x + m[12] + 0.25 * rx,
+      z: mesh.position.z + m[14] + 0.125 * rz,
+      rx,
+      rz,
+    });
+  }
+  return contacts;
+}
+
+// Bake broad contact shade into the existing terrain colour attribute on load.
+// All resident tiles use the same world-space spots, including both sides of a seam.
+export function createRockShade() {
+  const ground = new Map<Object3D, () => void>();
+  const stones = new Map<Object3D, Contact[]>();
+  function refresh() {
+    for (const paint of ground.values()) paint();
+  }
+  return {
+    add(mesh: Mesh, rock: boolean) {
+      if (rock) {
+        stones.set(mesh, footprints(mesh));
+        refresh();
+        return;
+      }
+      const pos = mesh.geometry.getAttribute('position');
+      const color = mesh.geometry.getAttribute('color');
+      const original = color.array.slice();
+      const shade = new Float32Array(pos.count);
+      mesh.geometry.computeBoundingBox();
+      const bounds = mesh.geometry.boundingBox;
+      if (!bounds) return;
+      const ox = mesh.position.x,
+        oz = mesh.position.z;
+      function paint() {
+        if (!bounds) return;
+        shade.fill(0);
+        for (const spots of stones.values())
+          for (const spot of spots) {
+            const x = spot.x - ox,
+              z = spot.z - oz;
+            if (
+              x + spot.rx < bounds.min.x ||
+              x - spot.rx > bounds.max.x ||
+              z + spot.rz < bounds.min.z ||
+              z - spot.rz > bounds.max.z
+            )
+              continue;
+            for (let i = 0; i < pos.count; i++) {
+              const dx = (pos.getX(i) - x) / spot.rx;
+              if (Math.abs(dx) >= 1) continue;
+              const dz = (pos.getZ(i) - z) / spot.rz;
+              const falloff = 1 - dx * dx - dz * dz;
+              if (falloff > 0) shade[i] = Math.max(shade[i] ?? 0, falloff * falloff);
+            }
+          }
+        for (let i = 0; i < pos.count; i++) {
+          const s = shade[i] ?? 0;
+          // Bake from original RGB8 every time so replacement never compounds the shade.
+          const j = i * 3;
+          color.array[j] = Math.round((original[j] ?? 0) * (1 - 0.76 * s));
+          color.array[j + 1] = Math.round((original[j + 1] ?? 0) * (1 - 0.68 * s));
+          color.array[j + 2] = Math.round((original[j + 2] ?? 0) * (1 - 0.5 * s));
+        }
+        color.needsUpdate = true;
+      }
+      ground.set(mesh, paint);
+      if (stones.size) paint();
+    },
+    remove(mesh: Object3D) {
+      ground.delete(mesh);
+      if (stones.delete(mesh)) refresh();
+    },
+  };
+}
