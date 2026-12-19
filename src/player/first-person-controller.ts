@@ -1,0 +1,167 @@
+import {
+  SYSTEM_ORDER,
+  type CharacterBody,
+  type GameServices,
+  type GameSystem,
+  type MovementMode,
+} from '../contracts';
+
+interface PlayerServices {
+  clock: Pick<GameServices['clock'], 'frame' | 'paused'>;
+  input: Pick<GameServices['input'], 'lookDelta' | 'isDown' | 'wasPressed'>;
+  world: Pick<GameServices['world'], 'spawnPoint' | 'setFocus'>;
+  physics: Pick<GameServices['physics'], 'createCharacter'>;
+  render: Pick<GameServices['render'], 'camera'>;
+  bus: Pick<GameServices['bus'], 'emit'>;
+}
+
+export interface ControllerOptions {
+  /** Radians per pixel. */
+  readonly sensitivity?: number;
+  readonly invertY?: boolean;
+  readonly toggleSprint?: boolean;
+  readonly toggleCrouch?: boolean;
+}
+
+const STANDING_EYE = 1.62;
+const CROUCH_EYE = 1.05;
+const GRAVITY = 18;
+const JUMP_SPEED = 6;
+const PITCH_LIMIT = Math.PI / 2 - 0.01;
+
+export class FirstPersonController implements GameSystem {
+  readonly id = 'player';
+  readonly order = SYSTEM_ORDER.player;
+  private services: PlayerServices | null = null;
+  private body: CharacterBody | null = null;
+  private mode: MovementMode = 'walking';
+  private sampledFrame = -1;
+  private yaw = 0;
+  private pitch = 0;
+  private verticalSpeed = 0;
+  private jumpBuffer = 0;
+  private crouch = false;
+  private sprint = false;
+  private eye = STANDING_EYE;
+  private previousEye = STANDING_EYE;
+  private readonly previous: [number, number, number] = [0, 0, 0];
+  private readonly delta: [number, number, number] = [0, 0, 0];
+
+  constructor(private readonly options: ControllerOptions = {}) {}
+
+  init(services: PlayerServices): void {
+    if (this.body) throw new Error('Player already active');
+    this.services = services;
+    this.body = services.physics.createCharacter({
+      position: services.world.spawnPoint(),
+      radius: 0.32,
+      height: 1.8,
+      stepHeight: 0.35,
+      maxSlope: Math.PI / 4,
+    });
+    this.mode = 'walking';
+    this.yaw = this.pitch = this.verticalSpeed = this.jumpBuffer = 0;
+    this.crouch = this.sprint = false;
+    this.eye = this.previousEye = STANDING_EYE;
+    this.sampledFrame = -1;
+    const [x, y, z] = this.body.position;
+    this.previous[0] = x;
+    this.previous[1] = y;
+    this.previous[2] = z;
+    this.placeCamera(services, this.body, 1);
+    services.bus.emit('player:spawned', { position: [x, y, z] });
+  }
+
+  // Fixed steps precede update, but a high-refresh frame may have no fixed step at all.
+  private sample({ clock, input }: PlayerServices): void {
+    if (this.sampledFrame === clock.frame) return;
+    this.sampledFrame = clock.frame;
+    if (clock.paused) {
+      this.jumpBuffer = 0;
+      return;
+    }
+    const [dx, dy] = input.lookDelta();
+    const sensitivity = this.options.sensitivity ?? 0.002;
+    this.yaw = (this.yaw - dx * sensitivity) % (2 * Math.PI);
+    const pitch = this.pitch + dy * sensitivity * (this.options.invertY ? 1 : -1);
+    this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, pitch));
+    if (input.wasPressed('jump')) this.jumpBuffer = 0.1;
+    this.crouch = this.options.toggleCrouch
+      ? this.crouch !== input.wasPressed('crouch')
+      : input.isDown('crouch');
+    this.sprint = this.options.toggleSprint
+      ? this.sprint !== input.wasPressed('sprint')
+      : input.isDown('sprint');
+  }
+
+  fixedUpdate(dt: number): void {
+    const body = this.body;
+    const services = this.services;
+    if (!body || !services || services.clock.paused) return;
+    this.sample(services);
+    const { input } = services;
+    const forward = Number(input.isDown('move_forward')) - Number(input.isDown('move_back'));
+    const right = Number(input.isDown('move_right')) - Number(input.isDown('move_left'));
+    const running = this.sprint && !this.crouch && (forward !== 0 || right !== 0);
+    const speed = this.crouch ? 1.65 : running ? 6 : 3.4;
+    const distance = (speed * dt) / (forward && right ? Math.SQRT2 : 1);
+    const sin = Math.sin(this.yaw),
+      cos = Math.cos(this.yaw);
+    this.delta[0] = (right * cos - forward * sin) * distance;
+    this.delta[2] = (-forward * cos - right * sin) * distance;
+
+    if (body.grounded && this.jumpBuffer > 0) {
+      this.verticalSpeed = JUMP_SPEED;
+      this.jumpBuffer = 0;
+    }
+    this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
+    this.verticalSpeed = Math.max(-45, this.verticalSpeed - GRAVITY * dt);
+    this.delta[1] = this.verticalSpeed * dt;
+    // Some physics implementations update the same feet tuple in place.
+    const [x, y, z] = body.position;
+    this.previous[0] = x;
+    this.previous[1] = y;
+    this.previous[2] = z;
+    this.previousEye = this.eye;
+    const target = this.crouch ? CROUCH_EYE : STANDING_EYE;
+    this.eye += Math.max(-4 * dt, Math.min(4 * dt, target - this.eye));
+
+    const result = body.move(this.delta);
+    if (result.grounded || (this.delta[1] > 0 && result.applied[1] < this.delta[1] - 0.001))
+      this.verticalSpeed = 0;
+    const mode = !result.grounded
+      ? 'airborne'
+      : this.crouch
+        ? 'crouching'
+        : running
+          ? 'running'
+          : 'walking';
+    if (this.mode !== mode) {
+      const previous = this.mode;
+      this.mode = mode;
+      services.bus.emit('player:movement-mode-changed', { mode, previous });
+    }
+  }
+
+  update(_dt: number, alpha: number): void {
+    if (!this.body || !this.services) return;
+    this.sample(this.services);
+    this.placeCamera(this.services, this.body, alpha);
+  }
+
+  private placeCamera(services: PlayerServices, body: CharacterBody, alpha: number): void {
+    const { camera } = services.render;
+    const [x, y, z] = body.position;
+    const [px, py, pz] = this.previous;
+    const eye = this.previousEye + (this.eye - this.previousEye) * alpha;
+    camera.position.set(px + (x - px) * alpha, py + (y - py) * alpha + eye, pz + (z - pz) * alpha);
+    camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+    services.world.setFocus(body.position);
+  }
+
+  dispose(): void {
+    this.body?.dispose();
+    this.body = null;
+    this.services = null;
+  }
+}
