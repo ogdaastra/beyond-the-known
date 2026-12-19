@@ -102,7 +102,10 @@ export function createViewLayer() {
       if (roots.children.length === 0) return;
       // The world draw just updated the inverted eye pose. Cancel it once,
       // including pitch, without altering any animated node or allocating.
-      if (eye) posed.matrix.copy(eye.matrixWorldInverse);
+      if (eye) {
+        posed.matrix.copy(eye.matrixWorldInverse);
+        posed.matrixWorldNeedsUpdate = true;
+      }
       const clear = renderer.autoClear;
       const reset = renderer.info.autoReset;
       try {
