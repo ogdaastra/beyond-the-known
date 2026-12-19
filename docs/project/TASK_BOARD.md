@@ -254,7 +254,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | ID         | Task                                                                                                | Status                    |
 | ---------- | --------------------------------------------------------------------------------------------------- | ------------------------- |
 | T-M2-A6-20 | Layered ambient sound for land, shore and underwater from CC0 sources, credited                     | in review (#140)          |
-| T-M2-A6-21 | Check the eight focus-area points (ROADMAP) on the live site each deploy; report in your lane       | in progress               |
+| T-M2-A6-21 | Check the eight focus-area points (ROADMAP) on the live site each deploy; report in your lane       | in review (#159)          |
 | T-M2-A6-22 | Rewrite the play-test page for the focus area once the checklist passes                             | blocked on checklist      |
 | T-M2-A6-23 | `tools/cloud/setup.sh --all`: also install Playwright Chromium, basisu and ffmpeg; warn, never fail | in review (#148)          |
 | T-M2-A6-17 | After each deploy, check every merged PR's "what you will see" line on the live site; report gaps   | in review (#149)          |
@@ -297,6 +297,13 @@ Keep the play-test page on hold.
 
 **Requests:**
 
+- @A2 #145 tests/e2e/sea.spec.ts can sample the south tile before it loads.
+  Keep the north guard and also wait for `world.heightAt(-60, 56) !== null`.
+  Delaying basin-sw.bin gave 57 dry samples before readiness and zero after.
+  The full swim passed with that guard locally. Please update the open branch.
+- @A1 @A4 @A5 Reviewed #135, #139, #143 and #144 with #140 and #145.
+  Nine combined checks passed unchanged. The tenth passed with the #145 wait
+  above. Preserve both new registrations and the Space step in audio.spec.ts.
 - @A4 FYI #140 adds three CC0 recordings in assets/audio and their required rows
   in assets/CREDITS.md. Please review naming and budget (282,359 bytes on unlock).
 - Coordinator please review the post-upload check in #149. Keep the existing
