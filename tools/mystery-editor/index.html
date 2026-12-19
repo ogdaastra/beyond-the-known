@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Mystery editor · Beyond the Known</title>
+    <link rel="stylesheet" href="./mystery-editor.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand">BEYOND THE KNOWN</span>
+        <span class="subtitle">MYSTERY EDITOR / V0 (DEV ONLY)</span>
+      </div>
+      <div class="toolbar">
+        <label class="control">
+          Dataset
+          <select id="dataset">
+            <option value="main">Main (content/)</option>
+            <option value="mock">Mock (content/_mock/)</option>
+          </select>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="spoiler-safe" checked />
+          Spoiler-safe mode (D-012)
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="issues-only" />
+          Issues only
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="show-deprecated" />
+          Deprecated
+        </label>
+        <button id="reset-view" type="button">Reset view</button>
+        <button id="copy-summary" type="button" class="primary">Copy structural summary</button>
+      </div>
+    </header>
+
+    <section class="filters" aria-label="Graph filters">
+      <fieldset id="kind-filters">
+        <legend>Kinds</legend>
+        <label><input type="checkbox" data-kind="discovery" checked /> Discovery</label>
+        <label><input type="checkbox" data-kind="pattern" checked /> Pattern</label>
+        <label><input type="checkbox" data-kind="puzzle" checked /> Puzzle</label>
+        <label><input type="checkbox" data-kind="insight" checked /> Insight</label>
+      </fieldset>
+      <fieldset id="tier-filters">
+        <legend>Spoiler tier</legend>
+        <label><input type="checkbox" data-tier="0" checked /> T0</label>
+        <label><input type="checkbox" data-tier="1" checked /> T1</label>
+        <label><input type="checkbox" data-tier="2" checked /> T2</label>
+        <label><input type="checkbox" data-tier="3" checked /> T3</label>
+      </fieldset>
+      <fieldset id="region-filters">
+        <legend>Regions</legend>
+        <span id="region-list"></span>
+      </fieldset>
+      <output id="status-msg" role="status">Loading content bundle…</output>
+    </section>
+
+    <main class="workspace">
+      <aside class="sidebar" aria-label="Validator and structural health">
+        <h2>Structural health</h2>
+        <dl id="counts" class="counts"></dl>
+        <div class="section-head">
+          <h2>Validator issues</h2>
+          <span id="issue-badge" class="badge">0</span>
+        </div>
+        <ul id="issue-list" class="issue-list"></ul>
+      </aside>
+
+      <section class="canvas-pane" aria-label="Mystery evidence graph">
+        <div class="legend">
+          <span><strong>Rect:</strong> Discovery</span>
+          <span><strong>Dashed oval:</strong> Pattern (author-only)</span>
+          <span><strong>Hexagon:</strong> Puzzle (D-006)</span>
+          <span><strong>Diamond:</strong> Insight (double = Revelation)</span>
+          <span class="amber-key"><strong>Curved amber:</strong> Recontextualises</span>
+        </div>
+        <div id="stage" class="stage" tabindex="0" aria-label="Interactive graph canvas">
+          <svg id="graph-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </section>
+
+      <aside class="inspector" aria-label="Node inspector">
+        <h2>Inspector</h2>
+        <div id="inspector-body" class="inspector-body">
+          <p class="muted">Select any node on the canvas or click a validator issue to inspect.</p>
+        </div>
+      </aside>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
