@@ -378,7 +378,7 @@ async function boot(): Promise<void> {
     systems.push(scanner, new Wildlife(interaction, scanner), new FocusSites(interaction, scanner));
     systems.push(new ScanFeedback(scanner));
   }
-  if (streamed) render.enableBasin(false);
+  if (streamed) render.enableBasin();
   const loop = new GameLoop({ systems, clock, perf });
   await startScene(services, systems, loop, player);
 }

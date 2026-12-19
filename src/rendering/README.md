@@ -98,8 +98,9 @@ relative to the eye (+Y up, −Z forward), with a vertical FOV of 58° and depth
 0.01–3 m. Do not copy the world camera transform. Keep body, physics and interaction
 in the world. Remove the root before releasing the caller's resources. A separate
 lit scene draws after a depth clear. Frame statistics accumulate both passes.
-An empty layer costs no pass. The default scale reference retires when a real root
-arrives or when the first-person kit system is registered at boot.
+An empty layer costs no pass. The registered kit owns both roots. The hand
+hierarchy belongs exclusively to `view.scene` and the suit stays in the world.
+The foreground is independent of camera movement, world fog and depth.
 
 ## Basin sky
 
@@ -113,15 +114,7 @@ gradient during load or on failure.
 
 After building, run `npx playwright test -c tests/perf/studies.config.ts view.study.spec.ts`
 to check both passes, visible pixels through a world zoom and low sky fallback.
-
-### Transitional world-space pose
-
-The composition root gives only the registered `first-person-kit` system a
-scoped render service. Its current `effects` root includes both hands and suit
-and already follows the eye in world space. The adapter cancels the eye transform
-once before the foreground draw. The root remains discoverable in scene queries,
-but its layer is excluded from the world camera. Other systems retain normal
-effects rendering. Native `viewmodel` and `world` calls pass straight through.
-
-Once the kit submits camera-local hands and separate world body, remove
-`forKit` and its boot argument. Keep the independent view camera and depth clear.
+Run `npx playwright test -c tests/perf/studies.config.ts kit.study.spec.ts`
+to count the actual submissions at rest and looking down. The two legs and
+suit draw with the world camera, and the held tool and gloves draw with the
+foreground camera. Set `KIT_IMAGE=kit.jpg` to save the resting view.
