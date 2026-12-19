@@ -47,3 +47,16 @@ The wading apron joins the sea on the 2 m lattice after interpolation.
 Use `tests/e2e/sea.spec.ts` for the keyboard dive and return. The terrain
 stream, collider and surface registration all run on the existing default
 boot path. The offshore water past the surveyed perimeter is visual only.
+
+## Outer approaches
+
+The low western and eastern passes end in a rock slope. On the original
+mesh a normal walk went beyond the last sample in both places. The
+profiles in `tools/world-editor/blockout/rim.ts` control the final four
+metres of the survey. Keep the two adjacent regions open to one another
+and use the same triangles for collision and rendering. Move the outer
+profiles with the survey when extending the terrain.
+
+Run `npm run test:e2e -- rim.spec.ts` for the two outward walks and
+returns. The editor tests cover the slopes, normal samples, two metres
+of headroom inside region bounds and the long views over both saddles.

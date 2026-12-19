@@ -91,3 +91,15 @@ it('connects the wading apron to still swimming water and keeps the deeper curre
   for (let x = -38; x <= -22; x += 2)
     expect(Math.abs(height(x, 48) - height(x + 2, 48))).toBeLessThan(1.8);
 });
+
+it('returns both side approaches to the survey before the last triangle', () => {
+  for (let z = -252; z <= 124; z += 2) {
+    expect(height(-126, z) - height(-124, z)).toBeGreaterThan(2.5);
+    expect(height(-128, z) - height(-126, z)).toBeGreaterThan(2.5);
+    expect(height(126, z) - height(124, z)).toBeGreaterThan(2.5);
+  }
+  for (let x = -124; x <= 124; x += 2) {
+    expect(height(x, -254) - height(x, -252)).toBeGreaterThan(2.5);
+    expect(height(x, 126) - height(x, 124)).toBeGreaterThan(2.5);
+  }
+});
