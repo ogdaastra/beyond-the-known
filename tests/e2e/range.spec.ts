@@ -3,6 +3,8 @@ import { FirstPersonController } from '../../src/player/first-person-controller'
 import type { GameServices } from '../../src/contracts';
 
 test('walk to a solid, focus, listen and restore the checkpoint', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug&content=mock');
   const read = () =>
     page.evaluate(() => {
@@ -14,12 +16,32 @@ test('walk to a solid, focus, listen and restore the checkpoint', async ({ page 
         }
       );
     });
-  await expect.poll(read).toEqual({ z: 12, records: [] });
+  await expect.poll(read, { timeout: 30_000 }).toEqual({
+    z: expect.closeTo(12, 3),
+    records: [],
+  });
   const prompt = page.locator('.interaction-prompt');
   await expect(prompt).toBeHidden();
+  const start = await page.evaluate(
+    () => (window as Window & { __BTK__?: GameServices }).__BTK__?.clock.elapsed ?? 0,
+  );
   await page.keyboard.down('w');
-  await expect(prompt).toHaveText('E · listen', { timeout: 15000 });
-  await page.keyboard.up('w');
+  try {
+    // The fixed-step loop caps catch-up on slow frames. Bound the walk in game seconds.
+    await page.waitForFunction(
+      (started) => {
+        const game = (window as Window & { __BTK__?: GameServices }).__BTK__;
+        if (game && game.clock.elapsed - started > 10) throw new Error('Walk stalled');
+        return game && game.render.camera.position.z < 3;
+      },
+      start,
+      { timeout: 0 },
+    );
+    await expect(prompt).toHaveText('E · listen');
+    await expect(prompt).toBeVisible();
+  } finally {
+    await page.keyboard.up('w');
+  }
   const z = (await read())?.z;
   expect(z).toBeLessThan(3.5);
   expect(z).toBeGreaterThan(0.4);
