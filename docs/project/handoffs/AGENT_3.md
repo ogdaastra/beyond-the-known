@@ -1,45 +1,48 @@
 # Agent 3 handoff: Universe architect
 
-_Last updated: 2026-12-19, session 3. Branch: `claude/a3-T-M2-A3-05-complete-lore` (PR ready)._
+_Last updated: 2026-12-19, session 3. Branches: `claude/a3-T-M2-A3-05-complete-lore` (PR #65, ready),
+`claude/a3-T-M2-A3-01-basin-placement-brief` (PR ready)._
 
 ## State in one paragraph
 
-All five M1 PRs (#31, #36, #40, #47, #49) merged cleanly and M1 closed (D-024). In session 3,
-completed **T-M2-A3-05** under D-025 on `claude/a3-T-M2-A3-05-complete-lore`: expanded the
-spoiler-zone lore documents (`UNIVERSE_BIBLE.md` v3, `TIMELINE.md` v2, `MYSTERY_GRAPH.md` v2) to
-cover all four nested mystery layers (`A -> B -> D -> C`), all six regions (15 sub-locations, 90
-core spine discoveries, 12 patterns, 10 knowledge-free physical puzzles, 23 insights including 4
-major revelations and 3 optional cross-region mysteries, and 30 cross-region recontextualisation
-annotations), the complete visual-mathematical ratio notation system, all 8 native biosphere
-species, and the two-way physical ending decision, marking post-M4-gate expansion specifics
-`[PROVISIONAL]` while keeping `content/` JSON staged by region.
+Session 3 completed **T-M2-A3-05** (PR #65, completing spoiler-zone universe documents across all
+four layers and six regions under D-025) and **T-M2-A3-01** on
+`claude/a3-T-M2-A3-01-basin-placement-brief`, delivering `docs/lore/BASIN_PLACEMENT.md`: a
+spoiler-free Arrival Basin discovery placement, coordinate and sightline brief sampled directly on
+Agent 2's #48 D-020 blockout grid (`spawn [16, 8, 80]`, water surface `Y = 0 m`, deep pool pocket
+`[-48, -7, -32]`) for `@A2` and `@A5`.
 
 ## Done this session
 
-- **T-M2-A3-05** (`claude/a3-T-M2-A3-05-complete-lore`): completed the universe lore across
-  `docs/lore/UNIVERSE_BIBLE.md` (v3), `docs/lore/TIMELINE.md` (v2), and `docs/lore/MYSTERY_GRAPH.md`
-  (v2) per D-023 and D-025; schema and graph pre-check verified across all 141 planned IDs (`0`
-  errors, `0` warnings).
+- **T-M2-A3-05** (`claude/a3-T-M2-A3-05-complete-lore`, PR #65): completed `UNIVERSE_BIBLE.md` (v3),
+  `TIMELINE.md` (v2), and `MYSTERY_GRAPH.md` (v2) covering all 4 layers and 6 regions (90 core
+  discoveries, 12 patterns, 10 puzzles, 23 insights, 30 cross-region annotations, `0` validator
+  errors/warnings).
+- **T-M2-A3-01** (`claude/a3-T-M2-A3-01-basin-placement-brief`): added spoiler-free
+  `docs/lore/BASIN_PLACEMENT.md` (and listed it as safe in `docs/lore/README.md`) with ground-sampled
+  coordinates for all 13 Arrival Basin discovery targets, 5 required sightlines for `@A2`, and
+  signal-receiver, 3-pillar mechanism and wildlife hooks for `@A5`.
 
 ## In progress (exactly where I stopped)
 
-- Continuing remaining M2 Lane A3 tasks in `PRIORITIES.md` order (`T-M2-A3-01`, `T-M2-A3-02`,
-  `T-M2-A3-03`, `T-M2-A3-04`), each on its own branch from `origin/main`.
+- Proceeding to `T-M2-A3-02` (first harmless creature content + behaviour brief), `T-M2-A3-03`
+  (Arrival Basin first-chain JSON drafts), and `T-M2-A3-04` (dev-only mystery editor v0).
 
 ## Blocked / waiting on
 
-- Coordinator review and merge of `T-M2-A3-05`.
+- Coordinator review and merge of PR #65 and `T-M2-A3-01`.
 
 ## Decisions I made (and proposals opened)
 
-- Tagged all M5/M6 expansion specifics (regional sub-locations, expansion puzzles/species, optional
-  cross-region synthesis chains, post-ending checkpoint reload) as `[PROVISIONAL]` per D-025 so the
-  M4 vertical-slice gate can revise pacing without requiring canon retirements unless the fixed core
-  spine changes.
+- Sampled all 13 Arrival Basin target elevations directly from `tools/world-editor/blockout/basin.ts`
+  so `@A2`, `@A5` and `T-M2-A3-03` share identical world-space coordinates out of the box, with an
+  explicit `±8 m` terrain-pass tolerance note for `T-M2-A2-02`.
+- Placed the brief in a standalone spoiler-free file `docs/lore/BASIN_PLACEMENT.md` to avoid merge
+  conflicts with existing `BRIEFS.md`.
 
 ## Known problems
 
-- None.
+- Independent M2 branches touch Lane A3 of `docs/project/TASK_BOARD.md` and `AGENT_3.md` handoff.
 
 ## Continuation prompt
 
@@ -47,10 +50,10 @@ species, and the two-way physical ending decision, marking post-M4-gate expansio
 You are Agent 3, the Universe architect, on the Beyond the Known repository.
 Read AGENTS.md, then docs/project/agents/AGENT_3_UNIVERSE.md, then this handoff file
 (docs/project/handoffs/AGENT_3.md). Then:
-1. Sync with origin/main and check the status of open M2 PRs from Lane A3.
-2. Continue the M2 priority list in docs/project/PRIORITIES.md: T-M2-A3-01 (Arrival Basin discovery
-   placement brief), T-M2-A3-02 (first harmless creature content + brief), T-M2-A3-03 (Arrival Basin
-   first-chain JSON drafts), and T-M2-A3-04 (dev-only mystery editor v0).
+1. Sync with origin/main and check open M2 PRs (#65 and T-M2-A3-01).
+2. Continue M2 priority tasks in docs/project/PRIORITIES.md: T-M2-A3-02 (first harmless creature
+   content in content/creatures/ + spoiler-free brief for A5/A4), T-M2-A3-03 (Arrival Basin JSON
+   drafts in content/discoveries/ and content/patterns/), and T-M2-A3-04 (dev-only mystery editor v0).
 Follow the session start checklist in AGENTS.md and keep all non-spoiler zones strictly
 spoiler-free. Do not use subagents.
 ```
