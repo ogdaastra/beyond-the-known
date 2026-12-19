@@ -34,6 +34,31 @@ so evidence from any region can recontextualise evidence from every other region
 - Tone: awe and wonder first; melancholy and unease allowed; no gore, no cynicism.
 - The ending must be understandable, not ambiguous for its own sake.
 
+## Structural guidance from the creative director (D-023, 2026-12-19)
+
+These rules come from the creative director's own brainstorm and refine D-017. They are about
+structure only. The brainstorm's concrete story suggestions are in
+[CD_BRAINSTORM_2026-12-19.md](CD_BRAINSTORM_2026-12-19.md) as non-binding input: Agent 3 may
+keep, change or replace any of them, and never tells the creative director which survived.
+
+- **Layers, not neighbours.** The four strands are layers of one idea. Each layer must
+  recontextualise the one before it. A layer that only adds "and also there's this" is cut.
+- **Order follows depth.** The strands reveal in the order impossible planet (A), vanished
+  builders (B), something beneath (D), nature of reality (C). The player's route down through
+  the planet is the plot's structure: the deeper they go, the deeper the layer.
+- **The anomaly is measurable early.** The impossible-planet strand opens the game as something
+  the player can observe and measure themselves, from the ground, in the first hour.
+- **The ruins earn their place by a twist.** Builder structures must tell a different story on a
+  second reading than on the first; familiar precursor ruins without that turn are not enough.
+- **Land on C, never build on it.** The reality strand is the ending, prepared by the opening
+  anomaly so that it feels inevitable. It must never invalidate the player's investment.
+- **The ending is a decision.** The final revelation leads to a meaningful choice that the player
+  makes by acting in the world. Like every mechanism, it is open to whoever reaches it and
+  performs the action, whatever the game believes they know. Awe stays the primary tone.
+- **Differentiate.** The closest existing game in the genre shares this shape. Ours must differ in
+  soul (deciding rather than accepting) and in every specific: no borrowed names, places,
+  devices or imagery.
+
 ## What the creative director sees
 
 Spoiler-free pitch paragraphs for each region, the emotional arc of the game, and structural
