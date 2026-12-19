@@ -45,6 +45,7 @@ export function attachBasinArt(
     render.add(root);
     // Keep fog hooks off immutable library materials.
     const stone = new MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+    finish?.(stone, 'rock');
     const models = new Group();
     let active = true;
     let release: (() => void) | undefined;

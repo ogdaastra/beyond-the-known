@@ -12,9 +12,11 @@ Share a vertex-colour material, reuse geometry per key and level, and dispose
 geometry on final release. Each placement has one opaque batch. LOD 1 drops
 chamfers and small trim while preserving height. Distant forms can start at 1.
 
-These are static, self-made silhouette proxies. Surface finishes, transparency,
-terrain cuts, collisions and behaviour are outside this pass. No runtime world
-placement or content import is part of the review.
+Each face projects its local coordinates along the dominant normal at 2.6 m per
+repeat. The default basin maps the shared rock texture onto this stream. The
+review scene keeps the untinted light study. The central opening stays clear
+across three metres at walking height in both levels. Terrain, collision and
+behaviour remain independent of the visible kit.
 
 ## Default basin
 
