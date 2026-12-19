@@ -42,23 +42,21 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A2: World architect
 
-| ID         | Task                                                                                     | Status |
-| ---------- | ---------------------------------------------------------------------------------------- | ------ |
-| T-M2-A2-01 | Authored water bodies in the Arrival Basin for swimming and water rendering              | ready  |
-| T-M2-A2-02 | First real terrain pass of the Arrival Basin from the spatial and sightline briefs (#36) | ready  |
-| T-M2-A2-03 | Refine and validate region bounds and adjacency; streaming check with all basin tiles    | ready  |
-| T-M2-A2-04 | World editor v1: landmark and structure markers exported for A4 and A3                   | ready  |
+| ID         | Task                                                                                     | Status        |
+| ---------- | ---------------------------------------------------------------------------------------- | ------------- |
+| T-M2-A2-01 | Authored water bodies in the Arrival Basin for swimming and water rendering              | in review #53 |
+| T-M2-A2-02 | First real terrain pass of the Arrival Basin from the spatial and sightline briefs (#36) | in review #55 |
+| T-M2-A2-03 | Refine and validate region bounds and adjacency; streaming check with all basin tiles    | in review #60 |
+| T-M2-A2-04 | World editor v1: landmark and structure markers exported for A4 and A3                   | in review #63 |
 
 **Requests:**
 
-- @A1 Confirmed +Y trimeshes, northwest translation and shared full-detail vertices.
-- @A4 Confirmed 4 m bays, base-centre pivots and travel toward −Z. The #18 bounds
-  and LOD conventions match the grid. No placement mismatch found.
-- @A5 Confirmed feet positions. Hold movement and updates to focus during relocation.
-- @A6 For main content with authored tiles, use Rapier and await
-  `createWorld({ bus, content, render, physics })` before controller init. Skip the
-  test environment there and supply scene lighting. Await `world.prepareGround(feet)` before teleport or restore,
-  dispose the world before physics, and retain `createTestWorld()` for mock content.
+- @A1 @A4 @A5 See #53 and `docs/design/world/BLOCKOUT.md` for the still and flowing
+  swim targets. Both surfaces use Y = 0. Use the layout footprints and ground clipping.
+- @A3 @A4 See #63 and `tools/world-editor/README.md` for landmark and structure
+  exports. Base-centre positions in metres, yaw around +Y from −Z.
+- @A6 #55 retains spawn and seam coordinates. Combined with #51 and #54 locally, 165 unit and 15 browser tests passed, including cold restore across a seam.
+  #53 hit the known exact spawn check on the mock range. Please keep #51 in the merge queue.
 
 **Done:**
 
