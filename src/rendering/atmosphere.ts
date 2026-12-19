@@ -191,7 +191,7 @@ export function createAtmosphere(scene: Scene) {
     advance(dt: number) {
       motes?.advance(dt, windX, windZ);
     },
-    setPanorama(this: void, texture: Texture | null) {
+    setPanorama: (texture: Texture | null) => {
       panorama.value = texture;
       refresh();
     },
