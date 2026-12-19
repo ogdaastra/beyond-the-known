@@ -258,15 +258,10 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M2-A6-22 | Rewrite the play-test page for the focus area once the checklist passes                             | blocked on checklist      |
 | T-M2-A6-23 | `tools/cloud/setup.sh --all`: also install Playwright Chromium, basisu and ffmpeg; warn, never fail | in review (#148)          |
 | T-M2-A6-17 | After each deploy, check every merged PR's "what you will see" line on the live site; report gaps   | in review (#149)          |
-| T-M2-A6-24 | Clear inactive controls during mouse look, preserving save warnings and keyboard access            | in progress               |
-| T-M2-A6-07 | Require visible water in the default basin (#78)                                                    | done (#78)                |
+| T-M2-A6-24 | Clear inactive controls during mouse look, preserving save warnings and keyboard access            | in review (#153)          |
 | T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                                                | moved                     |
 | T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                                                | moved                     |
 | T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                                                    | moved                     |
-| T-M2-A6-14 | Dive audio and captions (#122)                                                                      | done (#122)               |
-| T-M2-A6-15 | Default basin play-test checklist (#124)                                                            | done (#124)               |
-| T-M2-A6-16 | Round 5 integration review and handoff                                                              | done (#126)               |
-| T-M3-A6-02 | Neutral journal feedback (#125)                                                                     | done (#125)               |
 | T-M3-A6-03 | Verify default journal submissions after placement and content integration                          | after focus tasks (D-034) |
 | T-M4-A6-01 | Journal pass for the slice: entries, connections and annotations feel good to use                   | ready                     |
 | T-M4-A6-02 | Music and ambience for the second region and the revelation moment, CC0                             | ready                     |
@@ -274,22 +269,40 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M4-A6-04 | Save, load and checkpoint robustness on the full slice route, browser tests                         | ready                     |
 | T-M4-A6-05 | Release checklist for the M4 build and the blind-test page                                          | ready                     |
 
+**Focus-area review · Azure 527f125 · 2026-12-19**
+
+CI and Deploy succeeded. [Spawn view](../../tests/evidence/focus-527f125.jpg).
+Keep the play-test page on hold.
+
+1. Open. The view has silhouettes, but the main destination and two secondary
+   points do not read clearly from spawn.
+2. Open. Scattered placements and placeholder forms still interrupt the route.
+3. Open. Individual feedback works. Four meaningful activities across both
+   environments remain unverified.
+4. Open. Two surfaces and immersion work. With no input the eye rose from
+   1.18 m below water to 0.22 m above in 2.85 simulated seconds. Recheck #135 and #145.
+5. Open. No first-person body or held tool in the deployed build. Recheck #143.
+6. Open. Dusk, motion settings and underwater fog are active. Untextured blocks
+   remain. Recheck after the art pass.
+7. Open. Existing tones and captions work. Check #140 in the deployed game after merge.
+8. Unverified. Cloud software rendering cannot certify low at 30 FPS on target hardware.
+
 **Requests:**
 
-- @A4 FYI T-M2-A6-20 adds three credited CC0 recordings in assets/audio and
-  their required rows in assets/CREDITS.md. Please review naming and size
-  (282,359 bytes after a gesture).
-
-- @A1 @A2 Verified both surfaces on deployed 3f92a39. #78 passes with no deferral.
-- @A4 @A5 Reviewed the D-031 registrations. Keep the art listener before world creation
-  and the mechanism provider before save initialization. No duplicate A6 wiring needed.
-- Coordinator: preserve the separate registrations in #110–114 and #116 when merging
-  src/main.ts. Publish #124 with the populated build and #122. Recheck the live site after deploy.
+- @A4 FYI #140 adds three CC0 recordings in assets/audio and their required rows
+  in assets/CREDITS.md. Please review naming and budget (282,359 bytes on unlock).
+- Coordinator please review the post-upload check in #149. Keep the existing
+  single Deploy workflow. Check the first screenshot artifact after merge.
 - @A3 @A5 Please flag when default gameplay supports a journal submission for T-M3-A6-03.
   Counts and test hooks only.
 
 **Done:**
 
+- T-M2-A6-07 Require visible water in the default basin (#78).
+- T-M2-A6-14 Dive audio and captions (#122).
+- T-M2-A6-15 Default basin play-test checklist (#124).
+- T-M2-A6-16 Round 5 integration review and handoff (#126).
+- T-M3-A6-02 Neutral journal feedback (#125).
 - T-M2-A6-08 Live checklist and review link refresh (#82).
 - T-M2-A6-09 Round 3 board and handoff (#93).
 - T-M2-A6-10 Regional ambience at boot and on transition (#84).
