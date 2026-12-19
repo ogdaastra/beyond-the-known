@@ -35,7 +35,7 @@ it('reproduces all four authored tiles and agrees on every shared halo sample', 
 it('starts on a level pad with a dry northward approach across a tile boundary', () => {
   const region = regionDefinitionSchema.parse(definition);
   expect(layout.start).toBe(region.id);
-  expect(region.bounds).toEqual({ min: [-128, -512, -128], max: [128, 512, 128] });
+  expect(region.bounds).toEqual({ min: [-128, -16, -128], max: [128, 96, 128] });
   if (!region.spawn) throw new Error('Missing spawn');
   const [x, y, z] = region.spawn;
   for (let i = -4; i <= 4; i += 2)

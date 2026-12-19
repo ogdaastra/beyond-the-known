@@ -62,7 +62,9 @@ export class BrowserInput implements InputService {
           return;
         if (event.ctrlKey && !this.pointerLocked && !event.code.startsWith('Control')) return;
         if (!actions.some((action) => this.layout[action].includes(event.code))) return;
-        if (this.pointerLocked || event.code !== 'Tab') event.preventDefault();
+        // Engine tools listen on window and ignore already-cancelled key events.
+        if (event.code !== 'Backquote' && (this.pointerLocked || event.code !== 'Tab'))
+          event.preventDefault();
         if (!event.repeat) this.press(event.code);
       },
       options,
