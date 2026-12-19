@@ -23,7 +23,7 @@ test('the playable basin draws both gloves and switches the fitted tools', async
           original(...args);
           const [, , camera, geometry] = args;
           const pos = geometry.getAttribute('position');
-          if (!pos?.count) return;
+          if (!geometry.hasAttribute('position') || !pos.count) return;
           names.add(child.name);
           if (child.name !== 'held-scanner') return;
           // Check the bright graduations against the camera that drew the model.
