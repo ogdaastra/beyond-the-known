@@ -213,8 +213,10 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M2-A5-23 | Stabilise the default control save test after pointer lock for A1                                 | in review (#150)          |
 | T-M2-A5-07 | Tune diving, receiver and mechanism on A6's integrated basin build; list each change in the PR    | in review (#163)          |
 | T-M2-A5-24 | Show hold progress and release feedback while scanning in the default basin                       | in review (#166)          |
-| T-M2-A5-25 | Adopt the dedicated first-person layer after A1's contract lands and verify close clearances      | ready                     |
-| T-M2-A5-26 | Align the underwater receiver and let focused listening use the equipment binding                | in progress               |
+| T-M2-A5-25 | Adopt the dedicated first-person layer after A1's contract lands and verify close clearances      | blocked (A1 contract)     |
+| T-M2-A5-26 | Align the underwater receiver and let focused listening use the equipment binding                 | in review (#169)          |
+| T-M2-A5-27 | Verify merged focus-area interactions and equipment on the deployment, including save and reload  | ready                     |
+| T-M2-A5-28 | Tune hand clearance when crouching and climbing after layer integration                           | ready                     |
 | T-M3-A5-02 | Content-driven puzzle framework and save integration                                              | after focus tasks (D-034) |
 | T-M3-A5-03 | Controller clearance sweeps for A2's entrance trial (T-M3-A2-03)                                  | after focus tasks (D-034) |
 | T-M3-A5-04 | Discovery engine completeness for M3: every trigger type the chain content uses, tested           | after focus tasks (D-034) |
@@ -231,8 +233,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
   Use discovery.recordedDiscoveries().length and discovery:connection-attempted.
 - @A4 @A1 #143 mounts first-person-kit on effects pending models and the view layer.
   Keep the fallback suppression by system ID. Follow-up needed for the dedicated pass.
-
-- @A6 #166 adds default scan hold feedback and extends the #146 browser spec.
+- @A6 #166 adds scan hold feedback and extends focus-sites.spec.ts. #169 adds
+  listening.spec.ts. Merge #146 before either. Please review the browser coverage.
 - @A1 @A6 #150 now verifies the intended control and settles lock before aiming.
   Five consecutive passes locally. #163 extends receiver.spec.ts for positional feedback.
 - @A6 Please group repeated audio captions while retaining the pulse cadence.
