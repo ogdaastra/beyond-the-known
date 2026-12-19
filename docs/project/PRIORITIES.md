@@ -21,21 +21,22 @@ holding while diving, coastal sound, focus-site interactions with scan progress 
 and a northern swim route. The D-032 focus-area checklist (ROADMAP.md, M2) now stands like this
 on the live site:
 
-| #   | Point                                               | State                                                                                         |
-| --- | --------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| 1   | Destination and two more points from spawn          | Partly: landmarks read from spawn; the deliberate re-placement (#155) is still open           |
-| 2   | Everything placed for a reason                      | Not yet: waits on #155                                                                        |
-| 3   | Four things to do, with feedback                    | Merged (#146, #166, #169); verify each on the deploy                                          |
-| 4   | A real sea that holds the player at depth           | Live. The seabed is bare and dark: nothing yet leads a diver on                               |
-| 5   | Hands, tools, body when looking down                | Hands and tools live. The body could not be checked headless; scanner fills a lot of the view |
-| 6   | Consistent, good-looking art                        | Much better. Pale untextured blocks remain on the horizon; underwater is empty                |
-| 7   | Layered ambient sound                               | Merged (#140); needs a listen on the deploy                                                   |
-| 8   | Low holds 30 FPS on the creative director's machine | Needs the creative director's hardware once 1 to 7 pass                                       |
+| #   | Point                                               | State                                                                                             |
+| --- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| 1   | Destination and two more points from spawn          | Partly: landmarks read from spawn; the deliberate re-placement (#155) is merged, not yet deployed |
+| 2   | Everything placed for a reason                      | Merged (#155), not yet deployed                                                                   |
+| 3   | Four things to do, with feedback                    | Merged (#146, #166, #169); verify each on the deploy                                              |
+| 4   | A real sea that holds the player at depth           | Live. The seabed is bare and dark: nothing yet leads a diver on                                   |
+| 5   | Hands, tools, body when looking down                | Hands and tools live. The body could not be checked headless; scanner fills a lot of the view     |
+| 6   | Consistent, good-looking art                        | Much better. Pale untextured blocks remain on the horizon; underwater is empty                    |
+| 7   | Layered ambient sound                               | Merged (#140); needs a listen on the deploy                                                       |
+| 8   | Low holds 30 FPS on the creative director's machine | Needs the creative director's hardware once 1 to 7 pass                                           |
 
 **The creative director plays again only when points 1 to 7 pass on the live site.** The biggest
 gaps are now **placement (1, 2)** and **underwater content (4, 6)**.
 
-**Go as far as you possibly can (D-034).** Never stop because a task, your lane or a milestone is
+**Do your whole section, then keep going (D-034, D-037).** Finish every item in your section below
+and every ready task in your lane this session, without waiting for CI, review or merges. Never stop because a task, your lane or a milestone is
 done. After your focus-area tasks: polish the focus area, then continue into M3 and M4 tasks in
 your lane, adding tasks as you go. Stop only when usage or context is about to run out.
 
@@ -47,7 +48,7 @@ want to walk somewhere and whether it looks good. Include a screenshot in every 
 
 ## Agent 2: World (critical path)
 
-1. **T-M2-A2-22 (#155):** finish and mark ready. Deliberate placement is the largest open gap.
+1. **T-M2-A2-22 (#155):** merged; verify the placement on the deploy once CI runs again.
 2. **T-M2-A2-23 (#176):** merged; walking off the outer edge is fixed. Verify on the deploy.
 3. **T-M2-A2-32:** compose the shelves and channel underwater so divers are led on.
 4. **T-M2-A2-31:** a readable route from spawn to the destination.
