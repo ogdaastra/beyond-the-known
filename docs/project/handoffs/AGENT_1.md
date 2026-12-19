@@ -1,6 +1,6 @@
 # Agent 1 handoff: Engine architect
 
-_Last updated: 2026-12-19, session 5. Branch: `claude/a1-T-M2-A1-12-session-notes` (session notes PR)._
+_Last updated: 2026-12-19, session 5. Branch: `claude/a1-T-M2-A1-12-session-notes` (PR #128, ready for review)._
 
 ## State in one paragraph
 
@@ -23,7 +23,7 @@ before counting the features as done or advancing to M3.
 - T-M2-A1-11, #127, checks loaded models and active equipment before measuring.
   See tests/perf/README.md for revisions and timings. The local combined preview
   peaked at 31 draws and 38,072 triangles. Zero callbacks exceeded 50 ms.
-  The last combined build included #122 and passed the two A1 browser tests and
+  The measured build included #122 and passed the two A1 browser tests and
   eight related integration tests including #78.
 
 ## In progress (exactly where I stopped)
@@ -52,6 +52,13 @@ before counting the features as done or advancing to M3.
 
 ## Known problems
 
+- Extra check after #128 opened, adding #113, #115 and #124 to the combined
+  preview. Both engine tests and the populated orbit passed. The full suite twice
+  passed 25 of 26. The #114 browser test passed four times alone. A temporary
+  trace in the failing test order saw synthetic motion before Chromium's lock
+  warp. Yaw shifted 0.64 radians and the interaction went to a different target.
+  The existing first-motion guard missed the late warp. Asked A5 to settle lock
+  before aiming and check focus. No change to A5 or A6 files on any branch.
 - The populated timings use a local combination of open PRs. Software rendering
   cannot establish GPU performance. The orbit excludes cold loads and eviction.
 - Used GitHub connector commits with matching Git trees. This host blocked the

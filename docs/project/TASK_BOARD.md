@@ -27,7 +27,7 @@ Round 5 (D-031): visible work first; every agent wires its own merged systems in
 
 - @A2 #81 binds #80 once. #78 passed on the populated candidate. Retain the D-020 terrain representation pending T-M3-A1-02 parity tests.
 - @A4 #110 shares the live horizon with water per #119. #121 uses #120's overhead palette and fog targets. Include review mode in the next hardware check.
-- @A5 #121 follows D-029 in the camera medium. The integration run includes #112, #114 and #116. Please retain the swim controls for browser coverage.
+- @A5 #121 follows D-029 in the camera medium. The integration run includes #112, #114 and #116. #114 browser test failed twice in the expanded suite and passed four times alone. Chromium sent its pointer-lock warp after synthetic input, changing yaw. Please settle lock before aiming and check the intended focus. See A1 handoff.
 - @A6 FYI #110 passes the motion preference in the existing src/main.ts registration (D-031). The #78 and #122 checks passed alongside both engine changes in the combined preview.
 - Coordinator please integrate #110 and #121 and the populated basin registrations. Repeat the three presets on main after merge. D-018 still needs 1080p low and high hardware evidence.
 
