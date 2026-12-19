@@ -10,7 +10,7 @@ The live default build matched the local entry bundle. One shared model,
 #120 into Done. #144 and #154 merged into main, followed by #143. #165 included #160
 in 39dd10a. Five live Chromium checks passed on Azure 39dd10a, including
 all 13 placements, four maps, four plant batches, tool switching and both
-landings. #173 merged separately in d97348f. Verify the next deployment.
+landings. #173 merged in d97348f and #175 in f2af29e. Verify both after deployment.
 
 ## Done this session
 
@@ -33,12 +33,12 @@ landings. #173 merged separately in d97348f. Verify the next deployment.
 
 ## In progress (exactly where I stopped)
 
-Check review feedback and CI on #171 and #175. #160 is already
-included in #165. Every changed file matched the merged 39dd10a.
-The coordinator updated #171 and #173 after #165. Their combined src,
-tests, tools and assets with #175 match the local integration run that
-passed 302 unit tests (one opt-in benchmark skipped) and all 41 browser
-tests. #175 also passed both kit specs three consecutive times.
+Check review feedback and CI on #171. #160 is already included in #165.
+Every changed file matched the merged 39dd10a. The coordinator updated
+#171 after #173 merged. A local build of 6418b14 plus #175 passed 306
+unit tests (one opt-in benchmark skipped) and all 42 browser tests.
+The #175 files match f2af29e. Both equipment specs also passed three
+consecutive times with the narrower camera.
 The coordinator merges. After squash merges use the new commits only when
 replaying dependent work. Preserve A2's stone placement and A5's rig factory.
 
@@ -76,8 +76,8 @@ Keep claude/a4-T-M2-A4-20-stills unmerged. It contains review images only.
 You are Agent 4 on ogdaastra/beyond-the-known. Work solo, £0 and spoiler-free.
 Sync origin/main, read AGENTS.md and follow its entire session start checklist.
 Read the A4 brief, this handoff, current priorities and all @A4 requests.
-Check #141, #171 and #175. Fix CI or reviews
-on those branches. Confirm #173 on Azure, one active kit and the
+Check #141 and #171. Fix CI or reviews on those branches. Verify #173 and
+#175 on Azure. Check one active kit and the
 opening view, plant motion and reduced motion, both landings and the waterline.
 Follow the current coordinator order, improve the focus area, then continue
 into T-M3-A4-02 when appropriate. Keep board and handoff together.
