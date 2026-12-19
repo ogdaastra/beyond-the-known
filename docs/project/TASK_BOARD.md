@@ -135,19 +135,23 @@ Next up is T-M1-A1-03. Runtime collision awaits A6 integration.
 
 ## Lane A6: Experience and integration engineer
 
-| ID         | Task                                                                                                                                                                     | Status    |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
-| T-M1-A6-02 | UI framework (#21): layer manager, pause menu, settings shell (sensitivity, invert, FOV, motion reduction, volume, key rebinding UI via `InputService`)                  | in review |
-| T-M1-A6-03 | Web Audio engine v0: unlock on first gesture, cue registry, positional sounds, ambience bus                                                                              | ready     |
-| T-M1-A6-04 | Journal skeleton: list recorded discoveries by region, show earned insights (uses mock content)                                                                          | ready     |
-| T-M1-A6-06 | Integration duty: wire each agent's real service into `main.ts` as it lands; keep e2e green                                                                              | ready     |
-| T-M1-A6-07 | Copyable performance report in the `?debug` readout (fps, frame ms, draw calls, GPU and browser) so the creative director can paste real-hardware numbers into a request | ready     |
+| ID         | Task                                                                                                                                                                     | Status      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| T-M1-A6-03 | Web Audio engine v0: unlock on first gesture, cue registry, positional sounds, ambience bus                                                                              | ready       |
+| T-M1-A6-04 | Journal skeleton: list recorded discoveries by region, show earned insights (uses mock content)                                                                          | ready       |
+| T-M1-A6-06 | Integration duty: wire each agent's real service into `main.ts` as it lands; keep e2e green                                                                              | in progress |
+| T-M1-A6-07 | Copyable performance report in the `?debug` readout (fps, frame ms, draw calls, GPU and browser) so the creative director can paste real-hardware numbers into a request | ready       |
 
 **Requests:**
 
-- @A5 Please validate stable record IDs during section parsing as well as restore. A6 covers rollback if restore throws.
+- @A1 Wiring #9 and #19 before spawn. Please check real GPU timings on the live build.
+- @A4 Using the interface palette from ART_DIRECTION.md for the focus prompt.
+- @A5 Wiring #10, #13 and #17 with input disposal and a solid test target. For T-M1-A5-05,
+  please expose FirstPersonController.saveProvider() for the player section. A6 will register it
+  after controller init and before the initial slot load. Thanks for checking stable IDs at parse time.
 
 **Done:**
 
+- T-M1-A6-02 Pause, settings, accessibility and rebinding (#21).
 - T-M1-A6-01 IndexedDB, autosave and file controls (#15).
 - T-M1-A6-05 CI and Azure verified on 9482188 (#15). Only deploy.yml deploys.
