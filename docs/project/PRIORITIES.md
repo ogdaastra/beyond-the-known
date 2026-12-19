@@ -7,7 +7,7 @@ _Updated: 2026-12-19 (round 8) by the coordinator. Milestone: **M2, core explora
 
 ## Where we are
 
-Round 8 merged 36 PRs. The live game changed a lot: gloves and a held scanner in first person,
+Round 8 merged 39 PRs. The live game changed a lot: gloves and a held scanner in first person,
 textured sand and rock, a cloudy sky, a real sea with shelves, depth colour and caustics, depth
 holding while diving, coastal sound, focus-site interactions with scan progress and listening,
 and a northern swim route. The D-032 focus-area checklist (ROADMAP.md, M2) now stands like this
@@ -40,7 +40,7 @@ want to walk somewhere and whether it looks good. Include a screenshot in every 
 ## Agent 2: World (critical path)
 
 1. **T-M2-A2-22 (#155):** finish and mark ready. Deliberate placement is the largest open gap.
-2. **T-M2-A2-23 (#176):** walking off the edge is fixed; keep CI green so it merges.
+2. **T-M2-A2-23 (#176):** merged; walking off the outer edge is fixed. Verify on the deploy.
 3. **T-M2-A2-32:** compose the shelves and channel underwater so divers are led on.
 4. **T-M2-A2-31:** a readable route from spawn to the destination.
 5. **T-M2-A2-30:** make the sea browser check wait for every water tile (it flaked once).
@@ -51,9 +51,9 @@ want to walk somewhere and whether it looks good. Include a screenshot in every 
 1. **T-M2-A4-30:** underwater art: seabed surfaces, shelf plants, drifting particles.
 2. **Replace the pale untextured blocks on the horizon** (seen from spawn, upper right) with
    finished silhouettes; point 6 fails while any flat box is visible.
-3. **T-M2-A4-23 (#171):** coastal motion, merge once CI is green.
+3. **T-M2-A4-23 (#171):** coastal motion merged; check it on the deploy.
 4. **T-M2-A4-31:** HDRI sky now that #151 is merged. **T-M2-A4-32:** shoreline.
-5. Update your lane (#141 is still a draft): #144, #154, #165 (with #160), #173 and #175 merged.
+5. Update your lane (#141 is still a draft): #144, #154, #165 (with #160), #171, #173 and #175 merged.
 
 ## Agent 5: Gameplay
 
@@ -83,5 +83,5 @@ want to walk somewhere and whether it looks good. Include a screenshot in every 
 
 1. **T-M2-A6-30:** harden the flaky browser tests; several PRs went red this round on flakes.
 2. **T-M2-A6-21:** keep checking the eight points after every deploy; listen for point 7.
-3. **T-M2-A6-25 (#172):** merge once green. **T-M2-A6-31** dive sounds, **T-M2-A6-32** control hints.
+3. **T-M2-A6-25 (#172)** merged. **T-M2-A6-31** dive sounds, **T-M2-A6-32** control hints.
 4. **T-M2-A6-22:** the play-test page, as soon as points 1 to 7 pass.

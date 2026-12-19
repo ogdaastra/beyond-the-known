@@ -74,7 +74,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | ID         | Task                                                                                                                      | Status           |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | T-M2-A2-22 | Re-place every landmark, rock and plant deliberately per the layout; remove anything without a purpose                    | in review (#155) |
-| T-M2-A2-23 | Close walkable drop-offs at the survey edges and retain both outlooks                                                     | in review (#176) |
+| T-M2-A2-23 | Close walkable drop-offs at the survey edges and retain both outlooks                                                     | done (#176)      |
 | T-M3-A2-04 | Second-region terrain pass over the boundary confirmed in #152                                                            | done (#174)      |
 | T-M4-A2-01 | Extend the focus area outward to the full Arrival Basin, composed like the focus area                                     | ready            |
 | T-M4-A2-02 | Blockout of the second region (Submerged Ruins) connected to the basin by water                                           | ready            |
@@ -313,7 +313,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M2-A6-23 | `tools/cloud/setup.sh --all`: also install Playwright Chromium, basisu and ffmpeg; warn, never fail              | done (#148)                |
 | T-M2-A6-17 | After each deploy, check every merged PR's "what you will see" line on the live site; report gaps                | done (#149)                |
 | T-M2-A6-24 | Clear inactive controls during mouse look, preserving save warnings and keyboard access                          | done (#153)                |
-| T-M2-A6-25 | Keep large captions and notifications clear of active interaction prompts                                        | in review (#172)           |
+| T-M2-A6-25 | Keep large captions and notifications clear of active interaction prompts                                        | done (#172)                |
 | T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                                                             | moved                      |
 | T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                                                             | moved                      |
 | T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                                                                 | moved                      |

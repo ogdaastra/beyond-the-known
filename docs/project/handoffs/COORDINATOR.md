@@ -20,7 +20,7 @@ _Last updated: 2026-12-19 (round 8)._ Spoiler-free.
 
 ## Round 8 note (most important)
 
-- Merged 36 PRs: #135 to #140, #142 to #154, #156 to #159, #161 to #170, #173 to #175. #160
+- Merged 39 PRs: #135 to #140, #142 to #154, #156 to #159, #161 to #176 except #160. #160
   was closed as included in #165 (D-036).
 - One combined local `npm run check` (296 unit tests) and `npm run test:e2e` (44 browser tests)
   passed before merging; the sea test flaked once and passed on re-run. Initial download about
@@ -38,9 +38,8 @@ _Last updated: 2026-12-19 (round 8)._ Spoiler-free.
 
 ## Open PRs at hand-off
 
-- #155 (A2, draft), #171 (A4, CI re-running after a main sync), #172 (A6, CI running), #176
-  (A2, synced with main, CI running), #141 (A4 notes, draft). Merge the green ones first next
-  round.
+- #155 (A2, draft) and #141 (A4 notes, draft). #171, #172 and #176 merged after this file was
+  first written.
 
 ## Round 7 note
 
