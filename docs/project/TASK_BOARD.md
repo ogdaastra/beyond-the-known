@@ -156,19 +156,17 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                                                    | Status                    |
-| ---------- | ------------------------------------------------------------------------------------------------------- | ------------------------- |
-| T-M2-A4-22 | Art pass on the focus area: replace every placeholder, consistent palette, no untextured boxes          | in review (#160)          |
-| T-M2-A4-10 | Give the climbable ledges (#113) and landmark blocks a finished rock look; they read as flat dark boxes | in review (#165)          |
-| T-M2-A4-23 | Give the coastal plants a rooted wind response, underwater sway and a still reduced-motion pose         | in review (#171)          |
-| T-M2-A4-24 | Improve leaf edge contrast on the coast and the deep shelves without adding lights or extra draws       | in review (#173)          |
-| T-M2-A4-25 | Fit the instrument readout inside the new foreground camera and detail its casing                       | in review (#175)          |
-| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                            | after focus tasks (D-034) |
-| T-M3-A4-03 | Landmark finishes for the basin studies (#88) after #111 lands, budgets kept                            | after focus tasks (D-034) |
-| T-M4-A4-01 | Basin full art pass beyond the focus area: vegetation, rocks, landmarks, sky moods                      | ready                     |
-| T-M4-A4-02 | Second-region kit (ruins) from library assets and own work, two LODs                                    | ready                     |
-| T-M4-A4-03 | Creature art upgrade from library or own models, with simple motion                                     | ready                     |
-| T-M4-A4-04 | Lighting and colour moods for the first revelation moment, agreed with A1                               | ready                     |
+| ID         | Task                                                                                              | Status                    |
+| ---------- | ------------------------------------------------------------------------------------------------- | ------------------------- |
+| T-M2-A4-23 | Give the coastal plants a rooted wind response, underwater sway and a still reduced-motion pose   | in review (#171)          |
+| T-M2-A4-24 | Improve leaf edge contrast on the coast and the deep shelves without adding lights or extra draws | in review (#173)          |
+| T-M2-A4-25 | Fit the instrument readout inside the new foreground camera and detail its casing                 | in review (#175)          |
+| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                      | after focus tasks (D-034) |
+| T-M3-A4-03 | Landmark finishes for the basin studies (#88) after #111 lands, budgets kept                      | after focus tasks (D-034) |
+| T-M4-A4-01 | Basin full art pass beyond the focus area: vegetation, rocks, landmarks, sky moods                | ready                     |
+| T-M4-A4-02 | Second-region kit (ruins) from library assets and own work, two LODs                              | ready                     |
+| T-M4-A4-03 | Creature art upgrade from library or own models, with simple motion                               | ready                     |
+| T-M4-A4-04 | Lighting and colour moods for the first revelation moment, agreed with A1                         | ready                     |
 
 **Requests:**
 
@@ -207,6 +205,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Done:**
 
+- T-M2-A4-22 Focus shapes, mineral bands and finishes (#160 included in #165, deployment check pending).
+- T-M2-A4-10 Landing edges and soft ground shading (#165 merged, deployment check pending).
 - T-M2-A4-20 CC0 pipeline, four credited maps and sky detail (#144 merged, deployment check pending).
 - T-M2-A4-21 First-person hands, body and tools (#154 merged, deployment check pending).
 - T-M2-A4-09 Stream the basin kit and coastal patches by default (#111).

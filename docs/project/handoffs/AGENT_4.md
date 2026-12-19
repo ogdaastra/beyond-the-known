@@ -7,9 +7,9 @@ _Last updated: 2026-12-19, session 6. Branch: `claude/a4-T-M2-A4-20-round-notes`
 Synced main at 527f125, green on npm ci and npm run check with 245 tests.
 The live default build matched the local entry bundle. One shared model,
 13 placements and four batches were verified before moving #111, #119 and
-#120 into Done. #144 and #154 merged into main, followed by #143. The last Azure
-check still returned 527f125. Verify deployment for D-031 before calling
-the new art live. The remaining art is in review.
+#120 into Done. #144 and #154 merged into main, followed by #143. #165 included #160
+in 39dd10a. The last Azure check still returned 527f125. Verify deployment
+for D-031 before calling the new art live.
 
 ## Done this session
 
@@ -32,9 +32,12 @@ the new art live. The remaining art is in review.
 
 ## In progress (exactly where I stopped)
 
-Check review feedback and CI on #160, #165, #171, #173 and #175.
-#160 precedes #165, #171 and #173. #175 is independent of those.
-Updated these branches after #144, #154 and #143 merged, through 34b36b9.
+Check review feedback and CI on #171, #173 and #175. #160 is already
+included in #165. Every changed file matched the merged 39dd10a.
+The coordinator updated #171 and #173 after #165. Their combined src,
+tests, tools and assets with #175 match the local integration run that
+passed 302 unit tests (one opt-in benchmark skipped) and all 41 browser
+tests. #175 also passed both kit specs three consecutive times.
 The coordinator merges. After squash merges use the new commits only when
 replaying dependent work. Preserve A2's stone placement and A5's rig factory.
 
@@ -54,7 +57,7 @@ replaying dependent work. Preserve A2's stone placement and A5's rig factory.
 
 ## Known problems
 
-With the pending A1 979a658 camera, A2 85ffa42, A5 motion and the art
+In a separate trial with A1 979a658, A2 85ffa42, A5 motion and the art
 through #175, 50 low preset frames at 1080p (1440 × 810 buffer) peaked at
 42 draws and 63,520 triangles. SwiftShader measured 2.18 ms CPU, no CPU
 stalls, 4.49 fps and 433.3 ms p95. Before #175 it ran at 5.09 fps and
@@ -70,8 +73,8 @@ Keep claude/a4-T-M2-A4-20-stills unmerged. It contains review images only.
 You are Agent 4 on ogdaastra/beyond-the-known. Work solo, £0 and spoiler-free.
 Sync origin/main, read AGENTS.md and follow its entire session start checklist.
 Read the A4 brief, this handoff, current priorities and all @A4 requests.
-Check #141, #160, #165, #171, #173 and #175. Fix CI or reviews
-on those branches. Check #144 and #154 on Azure and one active kit. Verify the
+Check #141, #171, #173 and #175. Fix CI or reviews
+on those branches. Confirm #144, #154 and #165 on Azure, one active kit and the
 opening view, plant motion and reduced motion, both landings and the waterline.
 Follow the current coordinator order, improve the focus area, then continue
 into T-M3-A4-02 when appropriate. Keep board and handoff together.
