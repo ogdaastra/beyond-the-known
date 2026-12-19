@@ -13,6 +13,12 @@ test('measure a fixed orbit in the production build', async ({ page }, info) => 
     throw new Error('Invalid width or frame count');
   if (!['full', 'no-sky', 'sky-only', 'empty', 'surface', 'underwater'].includes(variant))
     throw new Error('Unknown scene');
+  const preset = process.env['PERF_PRESET'] ?? 'medium';
+  if (preset !== 'low' && preset !== 'medium' && preset !== 'high')
+    throw new Error('Unknown quality preset');
+  const location = process.env['PERF_MAP'] ?? (variant === 'full' ? 'basin' : 'range');
+  if (location !== 'range' && location !== 'basin') throw new Error('Unknown map');
+  if (location === 'basin' && variant !== 'full') throw new Error('Isolation uses the range');
   const viewport = { width, height: Math.round((width * 9) / 16) };
   await page.setViewportSize(viewport);
   const errors: string[] = [];
@@ -21,14 +27,24 @@ test('measure a fixed orbit in the production build', async ({ page }, info) => 
       errors.push(message.text());
   });
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/?debug');
+  await page.goto(location === 'basin' ? '/?debug' : '/?debug&range');
   await page.waitForFunction(() => Boolean((window as DebugWindow).__BTK__));
+  if (location === 'basin') {
+    // Check all four quadrants before warm-up, independently of mesh names.
+    await page.waitForFunction(() => {
+      const game = (window as DebugWindow).__BTK__;
+      return (
+        game && [-16, 16].every((x) => [-16, 16].every((z) => game.world.heightAt(x, z) !== null))
+      );
+    });
+  }
   const run = await page.evaluate(
-    async ({ frames, variant }) => {
+    async ({ frames, variant, preset }) => {
       const host = window as DebugWindow;
       const services = host.__BTK__;
       if (!services) throw new Error('Debug services missing');
       const { clock, render } = services;
+      render.setQuality(preset);
       const sky = render.scene.getObjectByName('day-sky');
       const range = render.scene.getObjectByName('test-environment');
       const service = render as ThreeRenderService;
@@ -86,6 +102,7 @@ test('measure a fixed orbit in the production build', async ({ page }, info) => 
       window.requestAnimationFrame = schedule;
       service.render = draw;
       return {
+        surfaces: render.scene.getObjectByName('water-surfaces')?.children.length ?? 0,
         version: host.__BTK_STATUS__?.version,
         renderer,
         preset: render.quality.preset,
@@ -94,8 +111,17 @@ test('measure a fixed orbit in the production build', async ({ page }, info) => 
         samples,
       };
     },
-    { frames, variant },
+    { frames, variant, preset } as const,
   );
+  // The HUD reports the six most expensive rolling system averages. Read once,
+  // outside the measured callback. Preserve missing rows as missing.
+  const readout = await page.locator('.hud-debug > div').first().innerText();
+  const systemsMs: Record<string, number> = {};
+  for (const [, id, ms] of readout.matchAll(/^\s*([\w-]+)\s+([\d.]+) ms$/gm)) {
+    if (id && ms) systemsMs[id] = Number(ms);
+  }
+  expect(Object.keys(systemsMs).length).toBeGreaterThan(0);
+  expect(run.preset).toBe(preset);
   expect(errors).toEqual([]);
   expect(run.samples).toHaveLength(frames);
   expect(
@@ -124,7 +150,8 @@ test('measure a fixed orbit in the production build', async ({ page }, info) => 
   const path = process.env['PERF_OUT'] ?? info.outputPath('perf.json');
   await writeFile(
     path,
-    JSON.stringify({ variant, viewport, frames, summary, ...run }, null, 2) + '\n',
+    JSON.stringify({ location, systemsMs, variant, viewport, frames, summary, ...run }, null, 2) +
+      '\n',
   );
-  console.info(path, run.renderer, summary);
+  console.info(path, location, preset, run.renderer, summary, systemsMs);
 });

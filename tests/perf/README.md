@@ -1,10 +1,10 @@
-# Proving grounds performance run
+# Basin and range performance run
 
 From the repository root, with the Playwright Chromium browser installed, run
 
 ```sh
 npm run build
-npx playwright test -c tests/perf
+npx playwright test -c tests/perf path.spec.ts
 ```
 
 The runner starts its own preview on port 4173. It prints the JSON path under Playwright's
@@ -12,12 +12,14 @@ temporary results folder. Set `PERF_OUT` to keep a named copy outside that folde
 default is one 34 m orbit at 960 × 540, 30 warm-up frames, then 120 measured frames.
 The camera follows the same angles at any refresh rate. New runs use fresh browser storage.
 
-| Variable    | Default           | Meaning                                              |
-| ----------- | ----------------- | ---------------------------------------------------- |
-| PERF_WIDTH  | 960               | Viewport width, 16:9 aspect, minimum 320             |
-| PERF_FRAMES | 120               | Measured frames per orbit, minimum 20                |
-| PERF_SCENE  | full              | full, no-sky, sky-only, empty, surface or underwater |
-| PERF_OUT    | Playwright output | JSON filename in an existing directory               |
+| Variable    | Default                         | Meaning                                              |
+| ----------- | ------------------------------- | ---------------------------------------------------- |
+| PERF_MAP    | basin for full, range otherwise | basin or range (isolation needs range)               |
+| PERF_PRESET | medium                          | low, medium or high                                  |
+| PERF_WIDTH  | 960                             | Viewport width, 16:9 aspect, minimum 320             |
+| PERF_FRAMES | 120                             | Measured frames per orbit, minimum 20                |
+| PERF_SCENE  | full                            | full, no-sky, sky-only, empty, surface or underwater |
+| PERF_OUT    | Playwright output               | JSON filename in an existing directory               |
 
 Compare the same Chromium, backend, preset, resolution and frame count on an otherwise
 idle machine. The JSON includes raw samples, mean draw calls and triangles, mean game
@@ -73,3 +75,38 @@ Compared with the dry run on the same build, one visible footprint added one dra
 two triangles and 0.19–0.23 ms of mean callback time in these samples. The main JS
 chunk grew by 1.17 kB gzip. The dry p95 also varied between runs. Use real hardware
 for frame-rate conclusions and repeat with authored terrain after integration.
+
+## Streamed basin, 19 December 2026
+
+Main `b840557`, Chromium 143 with SwiftShader. Fresh production preview at 960 × 540,
+30 warm-up frames and 120 samples per run. Low renders at 720 × 405. All four terrain
+quadrants returned heights before measurement. The player stays at spawn while the
+camera orbits. This measures resident tiles, excluding initial fetch and cooking.
+No measured game callback exceeded 50 ms.
+
+| Map / preset |  FPS | p95 ms | Callback ms | Draws | Triangles |
+| ------------ | ---: | -----: | ----------: | ----: | --------: |
+| Basin low    | 40.0 |   33.4 |        0.82 |     5 |    32,780 |
+| Basin medium | 29.0 |   50.1 |        1.06 |     5 |    32,780 |
+| Basin high   | 29.6 |   50.0 |        1.00 |     5 |    32,780 |
+| Range medium | 23.5 |   83.3 |        1.39 |     8 |     8,464 |
+
+The JSON includes `systemsMs`, the last debug HUD snapshot of up to six systems in
+milliseconds per frame. The HUD uses decaying totals including startup, rounded to
+0.01 ms. Its rows cannot be summed to reconstruct the independently timed callbacks.
+Shared [CPU budgets](../../docs/technical/PERFORMANCE.md) apply to each group as a whole.
+
+| System      |       Group budget | Basin low | Medium | High | Range medium |
+| ----------- | -----------------: | --------: | -----: | ---: | -----------: |
+| render      |               4 ms |      0.58 |   0.76 | 0.71 |         1.37 |
+| player      |      3 ms movement |      0.64 |   1.71 | 0.92 |         0.39 |
+| physics     |      same movement |      0.09 |   0.12 | 0.13 |         0.36 |
+| interaction |      2 ms gameplay |      0.01 |   0.00 | 0.01 |         0.43 |
+| hud         | 2 ms miscellaneous |      0.03 |   0.03 | 0.04 |         0.04 |
+
+No displayed group exceeds its allocation. Streaming work outside the game loop
+needs a separate trace. Use `PERF_MAP=range` for the original #35 reference and
+`PERF_PRESET=low` or `high` to repeat each basin tier. Check `surfaces` in the JSON.
+These four runs predate D-027 placement. A separate medium build combining #80 and
+#81 passed #78 and drew two surfaces at 7 draws, 32,784 triangles, 0.91 ms callback,
+29.8 FPS and 50.1 ms p95. Software FPS does not establish D-018 hardware performance.
