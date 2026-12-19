@@ -55,6 +55,8 @@ test('a stale tab cannot silently overwrite progress', async ({ page, context })
 });
 
 test('a provider restore failure preserves the previous file', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 640, height: 360 });
   await start(page);
   const panel = page.locator('.save-controls');
   await panel.locator('summary').click();

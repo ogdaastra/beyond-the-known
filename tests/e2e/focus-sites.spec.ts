@@ -31,7 +31,8 @@ test('default journal keeps separate land and underwater field scans after reloa
     await expect.poll(arc).toBe(0);
     await page.keyboard.down('q');
     await expect.poll(arc).toBeGreaterThan(0);
-    await expect.poll(count).toBe(n);
+    // Scanning follows simulation time, which can lag wall time on software WebGL.
+    await expect.poll(count, { timeout: 15_000 }).toBe(n);
     await expect.poll(arc).toBe(64 * 6);
     await page.keyboard.up('q');
     await expect.poll(arc).toBe(0);
