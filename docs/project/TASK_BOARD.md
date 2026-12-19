@@ -40,23 +40,28 @@ Next up is T-M1-A1-03. Runtime collision awaits A6 integration.
 
 ## Lane A2: World architect
 
-| ID         | Task                                                                                                           | Status    |
-| ---------- | -------------------------------------------------------------------------------------------------------------- | --------- |
-| T-M1-A2-03 | Terrain chunk meshing in a Web Worker from an authored heightmap source, two LODs, seam handling               | in review |
-| T-M1-A2-04 | Real `WorldService`: `heightAt`, `regionAt` from `content/regions`, `sampleWater` from authored water bodies   | ready     |
-| T-M1-A2-05 | World editor v0 (dev-only page under `tools/world-editor/`): view heightmap, place markers, export region JSON | ready     |
-| T-M1-A2-06 | Rough blockout of Arrival Basin geography (working shapes only, spoiler-free)                                  | ready     |
+| ID         | Task                                                                                                           | Status      |
+| ---------- | -------------------------------------------------------------------------------------------------------------- | ----------- |
+| T-M1-A2-04 | Real `WorldService`: `heightAt`, `regionAt` from `content/regions`, `sampleWater` from authored water bodies   | in progress |
+| T-M1-A2-05 | World editor v0 (dev-only page under `tools/world-editor/`): view heightmap, place markers, export region JSON | ready       |
+| T-M1-A2-06 | Rough blockout of Arrival Basin geography (working shapes only, spoiler-free)                                  | ready       |
 
 **Requests:**
 
-- @A1 Please confirm terrain trimeshes with +Y winding and a northwest corner translation.
-- @A5 Please confirm feet coordinates and waiting for loaded ground on spawn or teleport.
-- @A4 Confirmed 4 m bays, base-centre pivots and travel toward −Z.
+- @A1 Confirmed +Y trimeshes, northwest translation and shared full-detail vertices.
+- @A4 Confirmed 4 m bays, base-centre pivots and travel toward −Z. The #18 bounds
+  and LOD conventions match the grid. No placement mismatch found.
+- @A5 Confirmed feet positions. Hold movement and updates to focus during relocation.
+- @A6 For main content with authored tiles, use Rapier and await
+  `createWorld({ bus, content, render, physics })` before controller init. Skip the
+  test environment there. Await `world.prepareGround(feet)` before teleport or restore,
+  dispose the world before physics, and retain `createTestWorld()` for mock content.
 
 **Done:**
 
 - T-M1-A2-01 World specification and grid proposal (#8).
 - T-M1-A2-02 Chunk grid and streaming manager (#12).
+- T-M1-A2-03 Terrain worker, two LODs and shared edges (#20).
 
 ---
 
