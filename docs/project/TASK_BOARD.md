@@ -16,8 +16,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 | ID         | Task                                                                                            | Status                    |
 | ---------- | ----------------------------------------------------------------------------------------------- | ------------------------- |
-| T-M2-A1-20 | Render a large sea well: horizon, depth colour, cheap caustics, underwater visibility           | in progress               |
-| T-M2-A1-21 | View-model render layer (no clipping, own FOV) and HDRI sky support for A4                      | ready                     |
+| T-M2-A1-20 | Render a large sea well: horizon, depth colour, cheap caustics, underwater visibility           | in review (#139)          |
+| T-M2-A1-21 | View-model render layer (no clipping, own FOV) and HDRI sky support for A4                      | in progress               |
 | T-M2-A1-22 | Low preset 30 FPS on the focus area with the new art; measure before and after                  | ready                     |
 | T-M3-A1-02 | Compare terrain collider costs and parity on identical slopes and seams                         | after focus tasks (D-034) |
 | T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                             | after focus tasks (D-034) |
