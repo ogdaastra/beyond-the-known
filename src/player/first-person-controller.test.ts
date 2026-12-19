@@ -7,12 +7,17 @@ import {
   type InputAction,
   type Vec3,
 } from '../contracts';
+import { TypedEventBus } from '../core';
 import { FirstPersonController, type ControllerOptions } from './first-person-controller';
 
 function setup(options?: ControllerOptions, resize?: NonNullable<CharacterBody['trySetHeight']>) {
   const camera = new PerspectiveCamera();
   const clock = { frame: 0, paused: false };
-  const emit = vi.fn();
+  const bus = new TypedEventBus();
+  const emit = vi.spyOn(bus, 'emit');
+  const teleport = (position: Vec3) => {
+    bus.emit('debug:teleport-requested', { position });
+  };
   const setFocus = vi.fn();
   const held = new Set<InputAction>();
   const pressed = new Set<InputAction>();
@@ -49,7 +54,7 @@ function setup(options?: ControllerOptions, resize?: NonNullable<CharacterBody['
       heightAt,
       sampleWater: () => ({ submerged: false, depth: 0, surfaceY: null, current: null }),
     },
-    bus: { emit },
+    bus,
     physics: { createCharacter: () => body },
     input: { isDown: (a) => held.has(a), wasPressed: (a) => pressed.has(a), lookDelta: () => look },
   });
@@ -62,6 +67,8 @@ function setup(options?: ControllerOptions, resize?: NonNullable<CharacterBody['
   }
   return {
     heightAt,
+    bus,
+    teleport,
     camera,
     clock,
     emit,
@@ -338,4 +345,158 @@ it('keeps the previous pose if a restored stand is blocked at the destination', 
     provider.restore({ ...stand, position: [5, 0, 10] });
   }).toThrow(/Cannot stand/);
   expect(provider.capture()).toEqual(before);
+});
+
+it('teleports feet once, preserving aim and clearing jump, sprint and interpolation', () => {
+  const {
+    frame,
+    pressed,
+    look,
+    held,
+    emit,
+    body,
+    feet,
+    camera,
+    setFocus,
+    teleport,
+    controller,
+    bus,
+  } = setup({ toggleSprint: true });
+  pressed.add('sprint');
+  held.add('move_forward');
+  look[0] = 100;
+  frame();
+  pressed.add('jump');
+  frame();
+  pressed.add('jump');
+  frame(0);
+  look[0] = 50;
+  emit.mockClear();
+  teleport([8, 0, 4]);
+  controller.update(0, 0);
+  expect(camera.position.toArray()).toEqual([8, 1.62, 4]);
+  expect(camera.rotation.y).toBeCloseTo(-0.2);
+  expect(setFocus).toHaveBeenLastCalledWith([8, 0, 4]);
+  expect(emit).toHaveBeenCalledWith('player:movement-mode-changed', {
+    previous: 'airborne',
+    mode: 'walking',
+  });
+  expect(emit).not.toHaveBeenCalledWith('player:spawned', expect.anything());
+  frame(2);
+  expect(feet[1]).toBe(0);
+  expect(controller.saveProvider().capture().mode).toBe('walking');
+  controller.dispose();
+  expect(bus.listenerCount('debug:teleport-requested')).toBe(0);
+  teleport([4, 1, 3]);
+  expect(body.teleport).toHaveBeenCalledTimes(1);
+});
+
+it('copies the request and suspends motion and old focus until the collider is ready', async () => {
+  let finish!: (height: number) => void;
+  const ready = new Promise<number>((resolve) => {
+    finish = resolve;
+  });
+  const prepareGround = vi.fn(() => ready);
+  const { teleport, body, setFocus, frame, held, camera, feet, controller } = setup({
+    prepareGround,
+  });
+  const target: [number, number, number] = [20, 0, 3];
+  held.add('crouch');
+  frame();
+  held.clear();
+  body.move.mockClear();
+  setFocus.mockClear();
+  teleport(target);
+  target[0] = 99;
+  teleport([4, 0, 6]);
+  frame(3);
+  expect(prepareGround).toHaveBeenCalledExactlyOnceWith([20, 0, 3]);
+  expect(body.move).not.toHaveBeenCalled();
+  expect(setFocus).not.toHaveBeenCalled();
+  expect(body.teleport).not.toHaveBeenCalled();
+  finish(0);
+  await ready;
+  expect(feet).toEqual([20, 0, 3]);
+  expect(camera.position.toArray()).toEqual([20, 1.05, 3]);
+  expect(controller.saveProvider().capture().mode).toBe('crouching');
+  expect(setFocus).toHaveBeenCalledExactlyOnceWith([20, 0, 3]);
+  frame();
+  expect(body.move).toHaveBeenCalledOnce();
+});
+
+it('rejects bad coordinates, buried feet and missing terrain without moving the body', () => {
+  const { teleport, body, heightAt, frame } = setup();
+  for (const x of [Infinity, NaN, 1e80]) teleport([x, 0, 0]);
+  teleport([8, -2, 1]);
+  heightAt.mockReturnValue(null);
+  teleport([1, 0, 4]);
+  expect(body.teleport).not.toHaveBeenCalled();
+  frame();
+  expect(body.move).toHaveBeenCalledOnce();
+});
+
+it('prepares evicted origin ground on failure and resumes at the old pose', async () => {
+  const prepareGround = vi
+    .fn<NonNullable<ControllerOptions['prepareGround']>>()
+    .mockRejectedValueOnce(new Error('missing tile'))
+    .mockResolvedValueOnce(0);
+  const { teleport, body, heightAt, setFocus, frame, emit } = setup({ prepareGround });
+  heightAt.mockReturnValueOnce(null);
+  setFocus.mockClear();
+  teleport([50, 0, 0]);
+  await Promise.resolve();
+  frame();
+  expect(body.move).not.toHaveBeenCalled();
+  expect(prepareGround).toHaveBeenLastCalledWith([1, 0, 10]);
+  await Promise.resolve();
+  expect(setFocus).toHaveBeenCalledExactlyOnceWith([1, 0, 10]);
+  expect(emit).toHaveBeenCalledWith('ui:notification', expect.objectContaining({ kind: 'system' }));
+  expect(body.teleport).not.toHaveBeenCalled();
+  frame();
+  expect(body.move).toHaveBeenCalledOnce();
+});
+
+it.each(['load', 'dispose', 'restore'])(
+  'ignores pending teleport completion after %s',
+  async (action) => {
+    const { controller, teleport, frame, body } = setup({
+      prepareGround: () => Promise.resolve(0),
+    });
+    teleport([30, 0, 0]);
+    if (action === 'dispose') controller.dispose();
+    if (action === 'load') {
+      controller.setRelocating(true);
+      teleport([40, 0, 0]);
+    }
+    if (action === 'restore') {
+      const provider = controller.saveProvider();
+      provider.restore(provider.capture());
+      body.teleport.mockClear();
+    }
+    await Promise.resolve();
+    expect(body.teleport).not.toHaveBeenCalled();
+    frame();
+    expect(body.move).toHaveBeenCalledTimes(action === 'restore' ? 1 : 0);
+  },
+);
+
+it('keeps physics off missing ground after a double failure and allows retry', async () => {
+  const prepareGround = vi
+    .fn<NonNullable<ControllerOptions['prepareGround']>>()
+    .mockRejectedValueOnce(new Error('destination'))
+    .mockRejectedValueOnce(new Error('origin'))
+    .mockResolvedValueOnce(0);
+  const { teleport, body, frame, heightAt } = setup({ prepareGround });
+  heightAt.mockReturnValue(null);
+  teleport([30, 0, 4]);
+  await Promise.resolve();
+  await Promise.resolve();
+  frame(4);
+  expect(body.move).not.toHaveBeenCalled();
+  heightAt.mockReturnValue(0);
+  teleport([10, 0, 3]);
+  await Promise.resolve();
+  frame();
+  expect(body.teleport).toHaveBeenCalledExactlyOnceWith([10, 0, 3]);
+  expect(body.move).toHaveBeenCalledOnce();
 });
