@@ -19,6 +19,8 @@ test('measure a fixed orbit in the production build', async ({ page }, info) => 
   const location = process.env['PERF_MAP'] ?? (variant === 'full' ? 'basin' : 'range');
   if (location !== 'range' && location !== 'basin') throw new Error('Unknown map');
   if (location === 'basin' && variant !== 'full') throw new Error('Isolation uses the range');
+  const populated = process.env['PERF_POPULATED'] === '1';
+  if (populated && location !== 'basin') throw new Error('Population checks require the basin');
   const viewport = { width, height: Math.round((width * 9) / 16) };
   await page.setViewportSize(viewport);
   const errors: string[] = [];
@@ -37,6 +39,33 @@ test('measure a fixed orbit in the production build', async ({ page }, info) => 
         game && [-16, 16].every((x) => [-16, 16].every((z) => game.world.heightAt(x, z) !== null))
       );
     });
+  }
+  if (populated) {
+    // Terrain can be ready before asynchronous model leases. Never benchmark
+    // placeholders or a partially loaded basin as the populated scene.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const scene = (window as DebugWindow).__BTK__?.render.scene;
+            let sites = 0,
+              patches = 0,
+              models = 0;
+            scene?.traverseVisible(({ name }) => {
+              if (name.startsWith('basin_site_')) sites++;
+              if (name.startsWith('coastal-')) patches++;
+              if (name === 'wildlife-model') models++;
+            });
+            const levels = scene?.getObjectsByProperty('name', 'wildlife-model').length;
+            return { sites, patches, models, levels };
+          }),
+        { timeout: 30_000 },
+      )
+      .toEqual({ sites: 13, patches: 4, models: 3, levels: 6 });
+    await page.keyboard.down('f');
+    await expect(
+      page.locator('.hud-notification').filter({ hasText: 'A pulse sounds.' }).nth(1),
+    ).toBeVisible({ timeout: 10_000 });
   }
   const run = await page.evaluate(
     async ({ frames, variant, preset }) => {
@@ -113,6 +142,7 @@ test('measure a fixed orbit in the production build', async ({ page }, info) => 
     },
     { frames, variant, preset } as const,
   );
+  if (populated) await page.keyboard.up('f');
   // The HUD reports the six most expensive rolling system averages. Read once,
   // outside the measured callback. Preserve missing rows as missing.
   const readout = await page.locator('.hud-debug > div').first().innerText();
@@ -147,11 +177,22 @@ test('measure a fixed orbit in the production build', async ({ page }, info) => 
     drawCalls: mean('drawCalls'),
     triangles: mean('triangles'),
   };
+  const peaks = {
+    draws: Math.max(...run.samples.map((s) => s.drawCalls)),
+    triangles: Math.max(...run.samples.map((s) => s.triangles)),
+  };
   const path = process.env['PERF_OUT'] ?? info.outputPath('perf.json');
   await writeFile(
     path,
-    JSON.stringify({ location, systemsMs, variant, viewport, frames, summary, ...run }, null, 2) +
-      '\n',
+    JSON.stringify(
+      { location, populated, systemsMs, variant, viewport, frames, summary, peaks, ...run },
+      null,
+      2,
+    ) + '\n',
   );
-  console.info(path, location, preset, run.renderer, summary, systemsMs);
+  console.info(path, location, preset, run.renderer, summary, peaks, systemsMs);
+  if (populated) {
+    expect(peaks.draws).toBeLessThan(300);
+    expect(peaks.triangles).toBeLessThan(preset === 'low' ? 750_000 : 2_000_000);
+  }
 });
