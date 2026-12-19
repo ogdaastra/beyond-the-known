@@ -129,6 +129,13 @@ test('basin dive cues sound once per phase and recover on a real swim', async ({
     });
   });
   const hud = page.locator('.hud-notifications');
+  // Neutral buoyancy holds this depth until the swimmer chooses to rise.
+  await page.waitForFunction(() => {
+    const camera = (window as AudioWindow).__BTK__?.render.camera;
+    return camera && camera.position.y < 0;
+  });
+  await page.keyboard.down('Space');
   await expect(hud).toContainText('Catching breath', { timeout: 30000 });
+  await page.keyboard.up('Space');
   await expect(hud).toContainText('Breath restored', { timeout: 30000 });
 });

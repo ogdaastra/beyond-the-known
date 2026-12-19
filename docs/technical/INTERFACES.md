@@ -74,6 +74,11 @@ See [ARCHITECTURE.md](ARCHITECTURE.md#services-and-events) for owners. Key seman
   clone or instance it, replace materials only on clones, and release the lease after the last
   placement is removed. Release results that arrive after their owner has unloaded. Load on
   demand, never per frame; fall back to placeholders when `assets` is absent.
+  Use `render.add(root, 'viewmodel')` for first-person hands and held tools. This layer
+  uses camera-local metres, +Y up, −Z forward, 58° vertical field of view and a 1 cm to
+  3 m depth range. The renderer clears depth after the world. Remove the root with
+  `render.remove(root)` before disposing or releasing its assets. Keep body and interaction
+  targets in the world.
 - **WorldService**: `heightAt` returns `null` where nothing is loaded; callers must handle it.
   `setFocus` is called every frame with the player position. The optional `waterSurfaces`
   (D-027) lists validated water footprints for rendering (XZ, `min` inclusive, `max`

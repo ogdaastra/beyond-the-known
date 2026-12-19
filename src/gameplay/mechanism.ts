@@ -105,8 +105,11 @@ export class BasinMechanism implements GameSystem {
           this.paint?.();
           const solved = this.solved();
           s.bus.emit('puzzle:state-changed', { puzzle: id, state: solved ? 'solved' : 'active' });
+          s.bus.emit('audio:cue', {
+            cue: audioCueId('range_pulse'),
+            position: [anchor[0] + (index - 1) * 1.1, anchor[1] + 0.45, anchor[2]],
+          });
           if (solved) {
-            s.bus.emit('audio:cue', { cue: audioCueId('range_pulse'), position: anchor });
             s.bus.emit('ui:notification', { kind: 'system', text: 'Mechanism engaged.' });
             s.discovery.notifyPuzzleSolved(id);
           }
