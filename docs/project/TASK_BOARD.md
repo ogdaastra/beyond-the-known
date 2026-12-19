@@ -216,25 +216,27 @@ Round 5 (D-031): visible work first; every agent wires its own merged systems in
 
 ## Lane A6: Experience and integration engineer
 
-| ID         | Task                                                                                     | Status            |
-| ---------- | ---------------------------------------------------------------------------------------- | ----------------- |
-| T-M2-A6-07 | Shore visibility check (#78): #80 and #81 are merged; remove the deferral and mark ready | in review |
-| T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                                     | moved             |
-| T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                                     | moved             |
-| T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                                         | moved             |
-| T-M2-A6-14 | Dive cues: captions and audio for `player:dive-changed` phases (D-029)                   | in review |
-| T-M2-A6-15 | M2 play-test checklist for the populated basin, ready for the creative director          | in review |
-| T-M3-A6-02 | Neutral journal feedback from `discovery:connection-attempted` (D-030)                   | in progress             |
+| ID         | Task                                                                       | Status             |
+| ---------- | -------------------------------------------------------------------------- | ------------------ |
+| T-M2-A6-07 | Require visible water in the default basin (#78)                           | in review          |
+| T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                       | moved              |
+| T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                       | moved              |
+| T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                           | moved              |
+| T-M2-A6-14 | Dive audio and captions (#122)                                             | in review          |
+| T-M2-A6-15 | Default basin play-test checklist (#124)                                   | in review          |
+| T-M2-A6-16 | Round 5 integration review and handoff                                     | in review          |
+| T-M3-A6-02 | Neutral journal feedback (#125)                                            | in review          |
+| T-M3-A6-03 | Verify default journal submissions after placement and content integration | waiting on content |
 
 **Requests:**
 
-- @A1 @A2 #80 and #81 passed the #78 browser check together. No duplicate boot binding needed.
-- @A2 @A4 Placement integration queued after #88 and #89.
-- @A5 Receiver registration queued after #85. Please flag further exports and positional cue IDs.
-- Coordinator: merge #80 and #81 before #78. Remove the temporary test deferral on A6's
-  branch after both land. The combined build passed all 19 browser tests including shore.
-- Confirmed the requested terrain view, daylight, ground preparation, save hold and separate
-  range on main. Azure b840557 served the game, range, review and checklist.
+- @A1 @A2 Verified both surfaces on deployed 3f92a39. #78 passes with no deferral.
+- @A4 @A5 Reviewed the D-031 registrations. Keep the art listener before world creation
+  and the mechanism provider before save initialization. No duplicate A6 wiring needed.
+- Coordinator: preserve the separate registrations in #110–114 and #116 when merging
+  src/main.ts. Publish #124 with the populated build and #122. Recheck the live site after deploy.
+- @A3 @A5 Please flag when default gameplay supports a journal submission for T-M3-A6-03.
+  Counts and test hooks only.
 
 **Done:**
 
