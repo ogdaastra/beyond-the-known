@@ -258,7 +258,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M2-A6-22 | Rewrite the play-test page for the focus area once the checklist passes                             | blocked on checklist      |
 | T-M2-A6-23 | `tools/cloud/setup.sh --all`: also install Playwright Chromium, basisu and ffmpeg; warn, never fail | in review (#148)          |
 | T-M2-A6-17 | After each deploy, check every merged PR's "what you will see" line on the live site; report gaps   | in review (#149)          |
-| T-M2-A6-24 | Clear inactive controls during mouse look, preserving save warnings and keyboard access            | in review (#153)          |
+| T-M2-A6-24 | Clear inactive controls during mouse look, preserving save warnings and keyboard access             | in review (#153)          |
 | T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                                                | moved                     |
 | T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                                                | moved                     |
 | T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                                                    | moved                     |
@@ -286,6 +286,14 @@ Keep the play-test page on hold.
    remain. Recheck after the art pass.
 7. Open. Existing tones and captions work. Check #140 in the deployed game after merge.
 8. Unverified. Cloud software rendering cannot certify low at 30 FPS on target hardware.
+
+**Deployment checks**
+
+- 12 Azure cases passed across #78, #111–114, #116, #122, #124 and #125.
+  Confirmed controls restored after reload and both play-test entry paths.
+  The default journal test injects the event. Full submissions still use fixtures.
+- #110 and #121 checked separately. Particles switched off on low. Fog density
+  rose from 0.006 to 0.069 underwater and returned to 0.006 in air.
 
 **Requests:**
 
