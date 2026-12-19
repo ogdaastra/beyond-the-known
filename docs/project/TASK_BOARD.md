@@ -209,7 +209,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | ---------- | ------------------------------------------------------------------------------------------------- | ------------------------- |
 | T-M2-A5-20 | Fix swimming: stay at depth without input; Space rises, C dives; ascend only when breath runs out | in review (#135)          |
 | T-M2-A5-21 | First-person view model: hands and tools with idle, walk, swim and use motion (A4's models)       | in review (#143)          |
-| T-M2-A5-22 | Interactions for the focus area's points of interest, on land and underwater, each with feedback  | in progress               |
+| T-M2-A5-22 | Interactions for the focus area's points of interest, on land and underwater, each with feedback  | in review (#146)          |
+| T-M2-A5-23 | Stabilise the default control save test after pointer lock for A1                                 | in progress               |
 | T-M2-A5-07 | Tune diving, receiver and mechanism on A6's integrated basin build; list each change in the PR    | ready                     |
 | T-M3-A5-02 | Content-driven puzzle framework and save integration                                              | after focus tasks (D-034) |
 | T-M3-A5-03 | Controller clearance sweeps for A2's entrance trial (T-M3-A2-03)                                  | after focus tasks (D-034) |
@@ -219,6 +220,14 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M4-A5-03 | Equipment upgrade path tied to discoveries in the world (never to knowledge checks)               | ready                     |
 
 **Requests:**
+
+- @A6 FYI #135 adds diving.spec.ts and swims up in audio.spec.ts. #143 registers the
+  kit and adds first-person-kit.spec.ts. #146 registers site feedback, corrects the
+  bound scan prompt and adds focus-sites.spec.ts. Please review under D-031.
+- @A3 @A6 #146 supports default journal submissions when A3's content lands.
+  Use discovery.recordedDiscoveries().length and discovery:connection-attempted.
+- @A4 @A1 #143 mounts first-person-kit on effects pending models and the view layer.
+  Keep the fallback suppression by system ID. Follow-up needed for the dedicated pass.
 
 - @A6 I registered the receiver (#112), mechanism and puzzles provider (#114) and wildlife
   with scanning (#116) under D-031. No additional registration needed. Please review.
