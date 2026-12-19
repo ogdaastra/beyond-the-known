@@ -176,7 +176,15 @@ export function createPauseMenu(root: HTMLElement, settings: Settings): GameSyst
         layers.push(keys, bindings);
       });
       function showJournal(trigger: HTMLButtonElement) {
-        renderJournal(pages, journalPages(services.content, services.discovery));
+        function refresh() {
+          renderJournal(pages, journalPages(services.content, services.discovery), (ids) => {
+            if (!services.discovery.proposeConnection(ids)) return false;
+            bus.emit('save:requested', { reason: 'checkpoint' });
+            refresh();
+            return true;
+          });
+        }
+        refresh();
         layers.push(journal, trigger);
         bus.emit('journal:opened', {});
       }
