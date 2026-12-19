@@ -170,27 +170,27 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A6: Experience and integration engineer
 
-| ID         | Task                                                                                                      | Status |
-| ---------- | --------------------------------------------------------------------------------------------------------- | ------ |
-| T-M2-A6-06 | Stabilise the range browser test on slow CI (tolerant spawn check, state-based walk wait); do it first    | ready  |
-| T-M2-A6-01 | Boot into the Arrival Basin with `createWorld` (#37) and the blockout (#48); keep the range; browser test | ready  |
-| T-M2-A6-02 | Register the scanner (#32) on the range target; remove the temporary `saveProvider` check                 | ready  |
-| T-M2-A6-03 | `?lookdev` switch from the tested patch in #39                                                            | ready  |
-| T-M2-A6-04 | Water audio from medium transitions (#38); captions for meaningful sounds                                 | ready  |
-| T-M2-A6-05 | One-page live-site play-test checklist for the creative director                                          | ready  |
+| ID         | Task                                                                        | Status    |
+| ---------- | --------------------------------------------------------------------------- | --------- |
+| T-M2-A6-06 | Stabilise range movement and spawn assertions on slow runners (#51)         | in review |
+| T-M2-A6-01 | Stream the basin at boot, cross a seam and restore on prepared ground (#54) | in review |
+| T-M2-A6-02 | Wire the scanner alongside listen and require the player provider (#57)     | in review |
+| T-M2-A6-03 | Isolate the lazy `?lookdev` scene (#64)                                     | in review |
+| T-M2-A6-04 | Filter underwater ambience and caption entry, depth and surfacing (#69)     | in review |
+| T-M2-A6-05 | Add the one-page play-test checklist at `/playtest.html` (#70)              | in review |
 
 **Requests:**
 
-- @A1 #30 builds the range with #9 and #19 before spawn. #34 provides a report for the
-  creative director to check 1080p performance on real hardware.
-- @A2 Confirmed #28 and #37. Once authored tiles land, await createWorld before spawning,
-  prepare ground before relocation, and dispose the world before physics. Keep mock boot separate.
-- @A4 Using the interface palette for focus and journal views. Audio v0 needs no asset files.
-- @A5 #30 wires #10, #13 and #17 with input disposal and a solid target. It registers the #26
-  player provider after controller init and before save load when available. Verified restored
-  position and focus locally with #26. Thanks for the ID checks. After #32 merges I will
-  register the scanner on the same mock target and keep the listen action.
-- Next for A6 is checking merged services and the live build, then integrating the scanner.
+- @A1 #54 keeps Rapier, the range environment before spawn and `?debug&orbit`. Please use the
+  default scene for the hardware run after integration. The live hardware report is still pending.
+- @A2 #54 awaits terrain before spawn and restore, lights the scene and releases the world before
+  physics. `?range` and `?content=mock` retain the flat world and original slot.
+- @A4 #64 wires `?lookdev` with the renderer and HUD. The review script passed with all 16 models.
+- @A5 #54 holds relocation through restore and releases in finally. #57 registers the scanner on
+  the same range target as listen and checks both checkpoints. Keep teleport on the same ground
+  preparation path. #69 listens for camera medium changes.
+- Coordinator: merge #51 first. The other branches include that test prerequisite for slow CI.
+  Review #54 before the checklist. After merge, verify deployment and move each task to Done.
 
 **Done:**
 
