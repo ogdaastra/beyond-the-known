@@ -19,8 +19,11 @@ export function cutStone(landing: boolean, full: boolean) {
     const t = (y + 1) / 2;
     const corner = Math.max(0, Math.abs(x) + Math.abs(z) - 1.35);
     const lip = y === 0 ? 0.06 : y === 0.5 ? -0.025 : 0;
+    // Undercut the upper band and bevel the crown. Keep the centre
+    // flush to the climb collider and break up the exposed shoulders.
+    const recess = Math.max(0, Math.abs(x) + Math.abs(z) - 1.45);
     const edge = landing
-      ? 1 - corner * (0.12 + lip)
+      ? 1 - recess * (0.4 + 1.4 * lip + 0.12 * t + 0.05 * x)
       : (1 - corner * 0.42) * (1 - t * t * 0.36 - lip);
     const lean = landing ? 0 : 0.32 * t;
     const crown = landing ? y : y - t * (0.25 + 0.19 * x - 0.11 * z + 0.21 * corner);
