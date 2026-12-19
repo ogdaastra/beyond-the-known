@@ -41,7 +41,7 @@ Skip provider registration in an orbit-only session with no active character.
 With a player active, the debug menu teleports feet in metres. The controller keeps
 aim and stance, clears momentum and buffered input, and places the view immediately.
 Choose clear space at or above the terrain. The ground check does not test arbitrary
-solid overlaps. In the test world try (205, -4, 12), then use the spawn button.
+solid overlaps. In the test world try (205, -4, 0), then use the spawn button.
 
 For streamed boot pass `new FirstPersonController({ prepareGround: world.prepareGround })`
 from the composition root. The controller suspends motion and old focus while waiting.
