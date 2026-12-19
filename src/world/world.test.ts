@@ -196,7 +196,9 @@ it('publishes stable render bounds and matches point queries on both sides of a 
     }
   }
   await world.prepareGround([128, 0, 0]);
-  await vi.waitFor(() => expect(world.heightAt(-128, 0)).toBeNull());
+  await vi.waitFor(() => {
+    expect(world.heightAt(-128, 0)).toBeNull();
+  });
   expect(world.sampleWater([-128, 1, 0]).surfaceY).toBeNull();
   expect(world.waterSurfaces).toBe(bounds);
   world.dispose();
