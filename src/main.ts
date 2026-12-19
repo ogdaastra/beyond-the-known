@@ -32,6 +32,7 @@ import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
 import { BrowserInput, FirstPersonController } from './player';
 import { InteractionSystem, ScannerSystem } from './gameplay';
+import { Receiver } from './gameplay/receiver';
 import { createInteractionPrompt } from './ui/interaction-prompt';
 import { createHeightFieldPhysicsStub, createPhysicsSystem, createRapierPhysics } from './physics';
 import {
@@ -296,6 +297,7 @@ async function boot(): Promise<void> {
       update: () => (status.frames = clock.frame),
     },
   ];
+  if (streamed && !orbitOnly) systems.push(new Receiver());
   if (set === 'mock' && !orbitOnly) {
     const scanner = new ScannerSystem();
     const unregisterScan = scanner.register(target, discoveryId('mock_symbol_a'));
