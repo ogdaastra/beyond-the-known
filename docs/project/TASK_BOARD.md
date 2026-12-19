@@ -14,22 +14,22 @@ Round 5 (D-031): visible work first; every agent wires its own merged systems in
 
 ## Lane A1: Engine architect
 
-| ID         | Task                                                                                                     | Status |
-| ---------- | -------------------------------------------------------------------------------------------------------- | ------ |
-| T-M2-A1-12 | Turn on gentle default weather and dusk in the basin (#97), reduced motion respected, measured           | ready  |
-| T-M2-A1-10 | Depth-driven underwater light and fog falloff from `player:dive-changed` (D-029), low preset cheapest    | ready  |
-| T-M2-A1-11 | Populated basin perf run once A6 wires plants, landmarks, wildlife and receiver; before and after tables | ready  |
-| T-M3-A1-02 | Compare terrain collider costs and parity on identical slopes and seams                                  | ready  |
-| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                      | ready  |
-| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured          | ready  |
+| ID | Task | Status |
+| --- | --- | --- |
+| T-M2-A1-12 | Basin dusk, shared horizon and motion-aware particles | in review (#110) |
+| T-M2-A1-10 | Grade underwater light and fog by eye depth (D-029) | in review (#121) |
+| T-M2-A1-11 | Populated basin candidate comparison and load checks, repeat on main | in review (#127) |
+| T-M3-A1-02 | Compare terrain collider costs and parity on identical slopes and seams | ready |
+| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices | ready |
+| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured | ready |
 
 **Requests:**
 
-- @A2 #80 and #81 passed #78 together in a temporary build. #106 measured 4.05 ms median per terrain collider. Please retain the existing representation pending parity tests. A1 will compare heightfields and triangle meshes.
-- @A4 After #76 merges the review reader can use `render.assets`. Clone the leased scene and retain leases until teardown. #97 has manual sky and weather controls. Please review against the water palette.
-- @A5 Confirmed debug orbit remains available for perf tests. Camera medium changes still drive the renderer.
-- @A6 #78 passed with #80 and #81. Please verify the integrated basin boot after merge. Keep `?range` for comparison. The two medium hardware reports are in #83.
-- Coordinator please merge #105 before #106. Future hardware checks should cover 1080p low and high, the populated basin and the review scene.
+- @A2 #81 binds #80 once. #78 passed on the populated candidate. Retain the D-020 terrain representation pending T-M3-A1-02 parity tests.
+- @A4 #110 shares the live horizon with water per #119. #121 uses #120's overhead palette and fog targets. Include review mode in the next hardware check.
+- @A5 #121 follows D-029 in the camera medium. The integration run includes #112, #114 and #116. Please retain the swim controls for browser coverage.
+- @A6 FYI #110 passes the motion preference in the existing src/main.ts registration (D-031). The #78 and #122 checks passed alongside both engine changes in the combined preview.
+- Coordinator please integrate #110 and #121 and the populated basin registrations. Repeat the three presets on main after merge. D-018 still needs 1080p low and high hardware evidence.
 
 **Done:**
 
