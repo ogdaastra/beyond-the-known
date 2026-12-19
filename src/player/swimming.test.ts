@@ -161,3 +161,38 @@ it('updates mode and eye medium immediately on a paused teleport into and out of
   }
   expect(media().map((e) => e.medium)).toEqual(['water', 'air']);
 });
+
+it.each([1, 2])('warns, forces ascent and recovers with descent held (%i steps)', (steps) => {
+  const { held, advance, bus, camera, clock } = pool(210, -10);
+  const transitions: string[] = [];
+  bus.on('player:dive-changed', ({ phase }) => {
+    if (phase !== transitions.at(-1)) transitions.push(phase);
+  });
+  held.add('swim_down');
+  advance(60, steps);
+  clock.paused = true;
+  advance(1800, steps);
+  expect(transitions).toEqual(['submerged']);
+  clock.paused = false;
+  advance(1200, steps);
+  expect(transitions).toEqual(['submerged', 'low', 'ascending']);
+  advance(204, steps);
+  expect(camera.position.y).toBeGreaterThan(0);
+  held.clear();
+  advance(270, steps);
+  expect(transitions.slice(-2)).toEqual(['recovering', 'ready']);
+});
+
+it('charges more at depth and clears the reserve warning on restore', () => {
+  const { held, advance, bus, player } = pool(210, -10);
+  const saved = player.saveProvider().capture();
+  let reserve = 1;
+  bus.on('player:dive-changed', ({ breath }) => {
+    reserve = breath;
+  });
+  held.add('swim_down');
+  advance(960);
+  expect(reserve).toBeLessThan(0.25);
+  player.saveProvider().restore(saved);
+  expect(reserve).toBe(1);
+});

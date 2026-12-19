@@ -45,6 +45,7 @@ run synchronously; a throwing handler is isolated and logged.
 | `player:spawned`                         | A5         | Player controller took over the camera        |
 | `player:movement-mode-changed`           | A5         | Walking/running/swimming/…                    |
 | `player:medium-changed`                  | A5         | Camera entered or left water                  |
+| `player:dive-changed`                    | A5         | Eye depth (m), breath (0–1), phase changes    |
 | `interaction:focus-changed`              | A5         | Interactable under the crosshair changed      |
 | `interaction:performed`                  | A5         | Player used/touched/read something            |
 | `scanner:scan-completed`                 | A5         | A scan finished (with or without a discovery) |

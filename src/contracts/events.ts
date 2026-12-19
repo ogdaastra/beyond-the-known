@@ -40,6 +40,11 @@ export interface GameEventMap {
   'player:spawned': { readonly position: Vec3 };
   'player:movement-mode-changed': { readonly mode: MovementMode; readonly previous: MovementMode };
   'player:medium-changed': { readonly medium: Medium; readonly depth: number };
+  'player:dive-changed': {
+    readonly depth: number;
+    readonly breath: number;
+    readonly phase: 'submerged' | 'low' | 'ascending' | 'recovering' | 'ready';
+  };
   'interaction:focus-changed': {
     readonly target: EntityId | null;
     readonly verb: InteractionVerb | null;
