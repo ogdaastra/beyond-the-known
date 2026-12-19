@@ -31,7 +31,11 @@ export class FirstPersonKit implements GameSystem {
     this.kit = this.createKit();
     this.last.copy(services.render.camera.position);
     this.phase = this.pace = this.raised = this.reach = 0;
-    services.render.add(this.kit.root, 'effects');
+    const { root, hands } = this.kit;
+    hands.name = 'first-person-hands';
+    root.remove(hands);
+    services.render.add(root, 'world');
+    services.render.add(hands, 'viewmodel');
     this.update(0);
   }
 
@@ -44,7 +48,7 @@ export class FirstPersonKit implements GameSystem {
       input,
       render: { camera },
     } = s;
-    const { hands, body, left, right, scanner, receiver, leftLeg, rightLeg } = k;
+    const { body, left, right, scanner, receiver, leftLeg, rightLeg } = k;
     const mode = this.movement();
     const swimming = mode === 'swimming' || mode === 'diving';
     const still = this.reducedMotion();
@@ -72,10 +76,6 @@ export class FirstPersonKit implements GameSystem {
     const breath = still ? 0 : Math.sin(clock.elapsed * 1.7) * 0.004;
     const active = this.raised;
     const spread = Math.min(1, camera.aspect / 1.4);
-    // Until the dedicated layer lands, keep hands inside the player's collision envelope.
-    hands.position.copy(camera.position);
-    hands.quaternion.copy(camera.quaternion);
-    hands.scale.setScalar(0.46);
     left.position.set(
       (-0.32 + 0.09 * this.reach) * spread,
       -0.28 + breath + 0.035 * stride + 0.09 * this.reach + (swimming ? 0.05 : 0),
@@ -83,9 +83,9 @@ export class FirstPersonKit implements GameSystem {
     );
     left.rotation.set(0.46 + 0.18 * wave, -0.34, -1.38 + wave * 0.27);
     right.position.set(
-      (0.296 - 0.082 * active) * spread,
-      -0.305 + breath - 0.024 * stride + 0.102 * active,
-      -0.49 + 0.047 * stride - 0.05 * active,
+      (0.365 - 0.151 * active) * spread,
+      -0.336 + breath - 0.024 * stride + 0.133 * active,
+      -0.598 + 0.035 * stride + 0.058 * active,
     );
     right.rotation.set(
       0.47 - 0.19 * active - 0.12 * wave,
@@ -104,7 +104,10 @@ export class FirstPersonKit implements GameSystem {
 
   dispose() {
     if (this.kit) {
+      this.services?.render.remove(this.kit.hands);
       this.services?.render.remove(this.kit.root);
+      // Restore the factory's ownership tree before releasing shared resources.
+      this.kit.root.add(this.kit.hands);
       this.kit.dispose();
     }
     this.services = null;
