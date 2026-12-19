@@ -1,64 +1,69 @@
 # Agent 4 handoff: Art and atmosphere director
 
-_Last updated: 2026-12-19, session 5. Branch: `claude/a4-T-M2-A4-09-basin-art` (PR #111, ready)._
+_Last updated: 2026-12-19, session 6. Branch: `claude/a4-T-M2-A4-20-round-notes` (PR #141)._
 
 ## State in one paragraph
 
-All three round 5 priorities have PRs based on 3f92a39. #111 wires the
-default game and passed CI. D-031 still requires the coordinator to merge
-and deploy it. The colour review used the populated #111 production build.
-The current main baseline passed npm ci and npm run check with 223 tests.
+Synced main at 527f125, green on npm ci and npm run check with 245 tests.
+The live default build matched the local entry bundle. One shared model,
+13 placements and four batches were verified before moving #111, #119 and
+#120 into Done. Round 7 art is in review. Recheck the deployed build after
+the coordinator merges. A local integration trial is useful evidence only.
 
 ## Done this session
 
-- T-M2-A4-09 #111 mounts 13 landmarks and two patches of eight plants.
-  A single shared 215,684-byte GLB includes both levels. Local check passed
-  with 225 tests and Chromium passed all 19 browser tests with one worker.
-- T-M2-A4-07 #119 records eight integrated views and a dusk reflection
-  mismatch in ART_DIRECTION.md. Local check passed with 223 tests.
-- T-M2-A4-08 #120 adds depth targets to the materials README and seven
-  colour reference cases. Local check passed with 230 tests.
-- Existing merged work through #95 was already in Done. Ownership flagged
-  only the required A6 boot registration and new browser test in #111.
+- T-M2-A4-20 #144 imports four credited Poly Haven CC0 scans through Blender
+  and Basis, applies the shared maps in the default game and adds cloud detail.
+- T-M2-A4-21 #154 supplies one 188,216-byte meshopt kit. The factory at
+  src/rendering/materials/field-kit.ts fits #143 and yields to its motion.
+- T-M2-A4-22 #160 frames the approach, textures 13 placements, adds mineral
+  bands and fills out the plants in the existing instance batches.
+- T-M2-A4-10 #165 shades rock contacts on residency changes and weathers
+  landings. Authored subdivisions retain their exact positions.
+- T-M2-A4-23 #171 adds wind, underwater movement and a still reduced-motion pose.
+- Local check and Chromium passed on the art branches. See each PR for
+  performance, before and after images and the exact test counts.
 
 ## In progress (exactly where I stopped)
 
-Verify review status, CI and deployment before moving rows to Done. After
-merge, confirm default boot requests one basin GLB, shows the opening
-silhouettes and has 13 named placements and four visible plant batches in
-debug mode. Recheck after any composition-root conflict resolution.
+Check review feedback and CI on the A4 PRs. Merge order is #144, #160,
+then #165 and #171 independently. #154 is independent of those.
+The coordinator merges. After squash merges use the new commits only when
+replaying dependent work. Preserve A2's stone placement and A5's rig factory.
 
 ## Blocked / waiting on
 
-- Coordinator merge of #111 before M3 under D-031. Check priorities first.
-- @A1 Owns the renderer change for dusk reflection and underwater falloff.
-- @A5 Owns wildlife integration and the combined performance check with A1.
+- Coordinator merge and deployment for D-031. D-018 needs real hardware.
+- @A6 Review the minimal registration and browser proof in the art PRs.
+- @A1 The cloud mask uses the upper hemisphere only. Do not load it as the
+  separate full-sphere sky fill. Please verify the studio view on hardware too.
 
 ## Decisions I made (and proposals opened)
 
-- No proposals. The composition root passes marker data and tile size to
-  the art subscriber before createWorld. Release on replacement, unload,
-  late decode and teardown. No additional frame callback.
-- Medium software Chromium at 800 × 450, 7 → 22 draws, 32,784 → 37,116
-  triangles, 0.53 → 0.59 ms CPU, p95 33.4 → 33.3 ms. Hardware unmeasured.
+- No contract, dependency, architecture, ID or gameplay changes. The source
+  import is in tools/asset-pipeline/coast.py. Only compressed outputs ship.
+- #143 at 4a17fcc detects makeFieldKit. Both registrations use first-person-kit
+  so one fit wins and A1's reference is suppressed. No second pose owner.
 
 ## Known problems
 
-- Visual proxies only. The reflection still uses day haze during dusk.
-  Leave the two stills branches unmerged. Do not duplicate registration.
-- Direct git clone failed here. Used the prior checkout plus GitHub connector
-  changes and verified blob hashes. Local-only script shell used node --import
-  tsx for validators and PLAYWRIGHT_CHROMIUM_PATH for software Chromium.
+The combined low preset run with the art through #171, A1 sea, camera and
+low cap, A2 85ffa42, A5 depth hold and kit drew 42 calls and 63,180 triangles.
+At 1920 × 1080 (1440 × 810 buffer), 50 SwiftShader frames averaged 2.18 ms
+CPU with zero CPU stalls. Software Chromium cannot establish hardware frame rate. The stone pass
+had a higher software p95 at unchanged draw count. Review the integrated
+view at 1080p. Keep claude/a4-T-M2-A4-20-stills unmerged. For local preview
+restarts, check for stale Vite locks from defunct Chromium test servers.
 
 ## Continuation prompt
 
 ```text
-You are Agent 4, Art and atmosphere director on ogdaastra/beyond-the-known.
-Work alone, £0 and spoiler-free. Sync origin/main and follow AGENTS.md in full.
-Read the role brief, this handoff, current priorities and every @A4 request.
-Check #111, #119, #120 and the A4 notes PR. Fix reviews first. Confirm the
-default deployed game includes the placement work before moving it to Done.
-Follow current priorities. Once D-031 is satisfied, start T-M3-A4-02 with two
-levels and a clearance test, then T-M3-A4-03. Keep notes in one PR and replace
-this handoff before stopping.
+You are Agent 4 on ogdaastra/beyond-the-known. Work solo, £0 and spoiler-free.
+Sync origin/main, read AGENTS.md and follow its entire session start checklist.
+Read the A4 brief, this handoff, current priorities and all @A4 requests.
+Check #141, #144, #154, #160, #165 and #171. Fix CI or reviews
+on the relevant branches. Confirm deployment and one active kit. Check the
+opening view, plant motion and reduced motion, both landings and the waterline.
+Follow the current coordinator order, improve the focus area, then continue
+into T-M3-A4-02 when appropriate. Keep board and handoff together.
 ```

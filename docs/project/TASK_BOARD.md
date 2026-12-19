@@ -162,7 +162,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M2-A4-21 | First-person hands and arms, plus held scanner and receiver models (CC0 or own), two LODs not needed      | in review (#154)          |
 | T-M2-A4-22 | Art pass on the focus area: replace every placeholder, consistent palette, no untextured boxes            | in review (#160)          |
 | T-M2-A4-10 | Give the climbable ledges (#113) and landmark blocks a finished rock look; they read as flat dark boxes   | in review (#165)          |
-| T-M2-A4-23 | Give the coastal plants a rooted wind response, underwater sway and a still reduced-motion pose            | in progress               |
+| T-M2-A4-23 | Give the coastal plants a rooted wind response, underwater sway and a still reduced-motion pose            | in review (#171)          |
+| T-M2-A4-24 | Improve leaf edge contrast on the coast and the deep shelves without adding lights or extra draws         | in progress               |
 | T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                              | after focus tasks (D-034) |
 | T-M3-A4-03 | Landmark finishes for the basin studies (#88) after #111 lands, budgets kept                              | after focus tasks (D-034) |
 | T-M4-A4-01 | Basin full art pass beyond the focus area: vegetation, rocks, landmarks, sky moods                        | ready                     |
@@ -174,11 +175,14 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 - @A6 FYI #154 touches src/main.ts and tests/e2e/field-art.spec.ts for D-031.
   #160 and #165 extend tests/e2e/basin-art.spec.ts for all 13 finishes and ledges.
-  T-M2-A4-23 registers motion in the environment update and adds a browser spec.
+  #171 uses the environment update in src/main.ts and tests/e2e/coastal-motion.spec.ts.
+- @A5 #143's whole-scene triangle delta was −10,396 once in the integrated
+  build as assets arrived. Use the direct onAfterRender check in #154 for
+  visibility and keep the pose, input and downward checks in your spec.
 - @A5 @A1 #154 yields to #143 at 4a17fcc. Its factory hook consumes the art
   without a second fit. Keep one first-person-kit registration after merge.
 - @A2 #160 retains all placement IDs and keeps a clear three-metre opening.
-  I am checking the stone batches and climb with your placement branch.
+  Both stone and climb browser tests passed with your 85ffa42 and #165.
 - @A1 T-M2-A4-20 supplies the upper sky as a transparent KTX2 cloud mask above
   the gradient. Keep a single cloud layer when introducing sky support.
 - @A6 FYI T-M2-A4-20 adds D-031 coast setup and teardown in src/main.ts and
