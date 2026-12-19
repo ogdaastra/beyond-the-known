@@ -50,6 +50,7 @@ import {
   createThreeRenderService,
 } from './rendering';
 import { createCoastFinishes } from './rendering/materials/coast';
+import { attachShelf } from './rendering/materials/shelf';
 import { attachBasinArt } from './rendering/materials/basin-art';
 import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
 import { CHUNK_SIZE } from './world/chunk-grid';
@@ -250,6 +251,7 @@ async function boot(): Promise<void> {
     throw error;
   }
   const world = streamed ?? createTestWorld();
+  const shelf = streamed ? attachShelf(bus, render, streamed) : undefined;
   // Preserve M1 saves in the range. Mock IDs and flat-ground poses cannot enter the basin.
   const slot = saveSlotId(streamed ? 'main_slot_1' : 'slot_1');
   const discovery = new DiscoveryEngine({ content, bus, clock });
@@ -315,9 +317,11 @@ async function boot(): Promise<void> {
       order: 0,
       update() {
         basinArt?.pose(clock.elapsed, settings.values.reducedMotion);
+        shelf?.update(clock.elapsed, settings.values.reducedMotion);
       },
       dispose() {
         removeScene();
+        shelf?.dispose();
         basinArt?.dispose();
         coast?.dispose();
         streamed?.dispose();

@@ -21,6 +21,8 @@ const salt = new Color(0xe2d7bb);
 const face = new Color(0x635959);
 const wet = new Color(0x856b59);
 const bed = new Color(0x51696a);
+const silt = new Color(0xbad2a3);
+const basalt = new Color(0x16253b);
 const { smoothstep } = MathUtils;
 
 /** World metres above sea datum and the up component of a unit surface normal. */
@@ -119,6 +121,13 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
               .lerp(chalk, 0.24 * dry * smoothstep(-sweep, 0.42, 1.5));
             const veins = Math.sin(1.32 * y + 0.073 * x + 0.15 * z);
             tint.lerp(shale, (1 - smoothstep(normal.getY(i), 0.6, 0.96)) * (0.36 + 0.28 * veins));
+            if (y < -1) {
+              const submerged = smoothstep(-y, 1, 8);
+              const ripple = Math.sin(0.64 * z - 0.31 * x + sweep + y * 0.47);
+              tint
+                .lerp(silt, submerged * smoothstep(ripple, -0.35, 0.97) * 0.64)
+                .lerp(basalt, submerged * (1 - smoothstep(normal.getY(i), 0.42, 0.9)));
+            }
             uv.setXY(i, (x + 0.38 * z) / 8, (z - 0.38 * x) / 8);
           }
           colors.setXYZ(i, tint.r, tint.g, tint.b);

@@ -45,3 +45,7 @@ Use `npm run validate:assets` for formats, naming and size limits.
 | Asset                  | Source                        | Author | Licence   |
 | ---------------------- | ----------------------------- | ------ | --------- |
 | `models/field-kit.glb` | tools/asset-pipeline/field.ts | A4     | Self-made |
+
+The fluted shelf plants, underwater sediment colours and suspended particles
+are self-made by A4 in `src/rendering/materials/shelf.ts` and `basin.ts`.
+They reuse the credited coastal sand map and add no downloaded artwork.

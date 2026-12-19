@@ -32,3 +32,15 @@ across dry positions. Below sea datum a longer stroke reverses every 2.45 second
 Each update starts from the original yaw and scale, so time jumps and LOD swaps agree.
 Paused frames and unchanged still poses skip uploads. Reduced motion restores the
 original matrices. The shared bounds include the range of the moving tips.
+
+## Shelf garden
+
+`attachShelf` samples resident ground for 12 authored clumps of four plants.
+Each has three fluted cups. One instanced draw holds all 48 plants, with
+a 72 m horizontal cutoff around the beds. The shared sea pass shades their
+coloured rims. Sediment bands use the existing terrain vertex colours.
+
+A single 240-point cloud wraps around the submerged eye in world metres.
+The simulation clock drives drift. A stationary paused or reduced-motion view
+skips uploads. Leaving the water hides the cloud. Teardown removes the
+load, unload and medium subscriptions before releasing the two draws.
