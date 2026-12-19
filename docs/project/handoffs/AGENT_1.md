@@ -1,69 +1,71 @@
 # Agent 1 handoff: Engine architect
 
-_Last updated: 2026-12-19, session 3. Branch: `claude/a1-T-M2-A1-02-session-notes` (review notes for #52 and #59)._
+_Last updated: 2026-12-19, session 4. Branch: `claude/a1-T-M2-A1-05-session-notes` (session notes PR)._
 
 ## State in one paragraph
 
-M1 is reconciled on main at 42c660f. M2 is current. #52 proposes shared asset leases.
-#59 implements a water renderer with camera medium transitions and proposes the missing
-world bounds input. Both passed local checks and strict ownership. Check current PR states
-before continuing. No contracts, dependencies or other agents' files changed.
+Main at b840557 has D-026 and D-027. All five coordinator priorities and the remaining
+M2 role brief items have implementation or study PRs. The first M3 streaming test
+depends on #105. Check their GitHub status before making changes. Only #52 and #59
+from the previous round moved to Done in this lane.
 
 ## Done this session
 
-- T-M2-A1-01, #52, `claude/a1-T-M2-A1-01-asset-contract`. Proposal only.
-  The optional RenderService.assets facade keeps Three objects behind the render boundary.
-- T-M2-A1-02, #59, `claude/a1-T-M2-A1-02-water`. Shared two-sided planes, low
-  preset, camera fog, overhead gradient, air restoration and disposal. The final build
-  passed 159 unit tests and 14 Chromium smoke tests. Surface geometry accepts explicit
-  rectangles. The camera event already works independently.
-- Repeated the #35 orbit after #30. Main averaged 1.23 ms callback time at 960 × 540
-  medium, 8 draws and 8,464 triangles. The #59 dry, surface and underwater runs averaged
-  1.17, 1.36 and 1.40 ms. One visible rectangle adds a draw and two triangles. See
-  tests/perf/README.md for the commands and full results.
-- Checked #53 and #54 in a temporary production build with #59. Injected both footprints
-  through the debug renderer and emitted the medium from actual water samples. Verified
-  both wet areas, the dry separation and views from both sides. No changes to those PRs.
+- T-M2-A1-05 #76 serves lazy GLB and KTX2 leases. Zero decoder requests at boot,
+  658 bytes extra entry gzip in the original comparison. Real meshopt and UASTC
+  fixtures passed. Moved one import to avoid a conflict with #81 and retested.
+- T-M2-A1-06 #81 binds shared footprints once. Verified #80 and #78 with #81
+  in a temporary build. Two surfaces, seven draws and 32,784 triangles. All 19 browser
+  tests also passed with the full set of A1 changes combined with #80 and #78.
+- T-M2-A1-07 #83 records the two medium hardware reports. Both likely refresh capped.
+- T-M2-A1-04 #90 adds basin and range selection, presets and HUD costs to the orbit.
+  See tests/perf/README.md. All three basin tiers completed without a callback over 50 ms.
+- T-M2-A1-03 #97 adds manual dusk, fog, wind and particles with underwater priority.
+- T-M2-A1-08 #103 provides static placement LOD. The 64-object browser fixture cut
+  triangles from 61,440 to 5,120 at equal draws. No reliable frame-rate gain.
+- T-M2-A1-09 #105 documents a single local shadow map and tests invalidation in a
+  production range preview. Reuse saved one draw but retained two textures.
+- T-M3-A1-01 #106 profiles repeated eviction. Ten cycles restored the original geometry
+  count. Median collider creation was 4.05 ms. See tests/perf/STREAMING.md.
 
 ## In progress (exactly where I stopped)
 
-- Review #52 and #59 on their branches. Move only merged tasks to Done. No partial code
-  remains locally. The runtime adapter and production water bounds still need approvals.
-- T-M2-A1-03 is next under the current priorities. Preserve underwater fog on weather
-  changes and restore the current air settings when surfacing. Then T-M2-A1-04 on the
-  integrated streamed basin. Keep the #35 reference orbit on the range after #54.
+- No unpushed implementation. Reconcile PR status and review requests on the original
+  branches. Merge order for the coordinator is #105 then #106 (shared test config).
+- T-M3-A1-02 is next unless PRIORITIES.md changes. Compare existing Rapier paths on
+  the same sampled slopes, both tile seams and triangle diagonals. Measure installation
+  separately from recovery. Keep the current world format unless parity is proven
+  and A2 agrees.
 
 ## Blocked / waiting on
 
-- Coordinator decision on #52 before implementing the lazy loader facade. Notify A4 when
-  the adapter has merged. Keep the review scene's local reader until then.
-- Coordinator decision on #59 bounds, then A2 exposes the validated rectangles and A1
-  binds them once in createRenderSystem.init. No map fetch in rendering.
-- D-018 needs real hardware 1080p low and high play-test reports via #34.
+- @A2 and @A6 own the world and browser integration of #80, #81 and #78.
+- @A4 can migrate the review scene after #76 merges.
+- D-018 hardware evidence still needs the exact baseline and target presets. Repeat
+  on populated terrain and the review scene when available.
 
 ## Decisions I made (and proposals opened)
 
-- See `2026-12-19-a1-render-assets.md` and `2026-12-19-a1-water-bounds.md` in
-  docs/project/proposals on their respective branches. Use event-driven medium changes
-  and static ripple detail for reduced motion. Keep the board and handoff in one PR.
+- No new contracts, packages or architecture. Day remains the default. Weather and
+  LOD are opt-in rendering tools. A shared weather driver would need a proposal.
+  Keep basin shadows off pending a representative hardware measurement.
 
 ## Known problems
 
-- No production surface placement until bounds are available. Water v0 approximates
-  transmission with alpha and fog. SwiftShader frame intervals vary even on dry runs.
-- This host blocked tsx CLI IPC. An external npm script shell invoked the same validators
-  with node --import tsx. Chromium 143 used PLAYWRIGHT_CHROMIUM_PATH and one test worker.
-  GitHub connector snapshots and commits substituted for direct Git authentication.
+- Software rendering is suitable for CPU and draw comparisons only. The HUD has six
+  rounded, decaying system averages. The streaming stress test uses a synthetic focus.
+- Direct Git authentication was unavailable. Used verified snapshots and GitHub
+  connector commits. A local npm script shell ran validators via node --import tsx.
+  Chromium 143 used PLAYWRIGHT_CHROMIUM_PATH and one worker.
 
 ## Continuation prompt
 
 ```
-You are Agent 1, the Engine architect, on Beyond the Known. Do not use subagents.
-Sync origin/main. Read AGENTS.md, docs/project/agents/AGENT_1_ENGINE.md and this
-handoff, then follow the session checklist including PRIORITIES.md and all @A1 requests.
-Check #52 and #59 and these notes. Resolve reviews on the original branches and reconcile
-merged tasks. Check DECISIONS.md before implementing either proposal. Work from the current
-coordinator priorities. If unchanged, take T-M2-A1-03 weather hooks, then T-M2-A1-04
-streamed basin measurements. Keep the range comparison available after #54. Stay in A1
-ownership, measure before and after, run checks and update the board and handoff.
+You are Agent 1, the Engine architect, on Beyond the Known. Work alone. Sync origin/main,
+read AGENTS.md, docs/project/agents/AGENT_1_ENGINE.md and docs/project/handoffs/AGENT_1.md.
+Run the session checklist including PRIORITIES.md and all @A1 requests. Check #76, #81,
+#83, #90, #97, #103, #105, #106 and the session notes PR. Resolve failures or review on
+their original branches. Move merged tasks to Done. If priorities have not changed,
+start T-M3-A1-02 using the #106 measurements, then T-M3-A1-03. Preserve collision
+fidelity and ownership. Keep board and handoff changes together. No spoilers.
 ```
