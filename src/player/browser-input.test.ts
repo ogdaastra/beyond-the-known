@@ -105,3 +105,14 @@ it('clears held keys on blur and removes listeners on disposal', () => {
   expect(doc.exitPointerLock).toHaveBeenCalledOnce();
   expect(input.wasPressed('interact')).toBe(false);
 });
+
+it('leaves Backquote uncancelled for the engine tools window handler', () => {
+  const { input, canvas, doc, down, up } = setup();
+  expect(down('Backquote')).toBe(true);
+  expect(input.wasPressed('debug_menu')).toBe(true);
+  up('Backquote');
+  doc.pointerLockElement = canvas;
+  expect(down('Backquote')).toBe(true);
+  expect(input.isDown('debug_menu')).toBe(true);
+  expect(down('Space')).toBe(false);
+});
