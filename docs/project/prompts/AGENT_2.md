@@ -30,6 +30,9 @@ workers: do all the work yourself.
    (plus `npm run test:e2e` for anything visible) and run `npm run validate:ownership`. State
    before and after performance numbers for anything that runs per frame. Open the PR against
    main with the template and mark it ready for review once checks pass.
+   Visible first (D-031): anything the player can see, hear or use counts only once it is live
+   in the default game on main, so wire your own system into src/main.ts yourself and prove it
+   with a browser test. Never leave a merged system unwired to start a study or the next milestone.
    Go as far as you can: do not stop after one task. The aim of every session is to finish
    your whole role in the current milestone. As soon as a PR is open and green, start the next
    task (branch from your own open PR only when the work depends on it, and say so). Work

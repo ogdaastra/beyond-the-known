@@ -2,7 +2,8 @@ import type * as Three from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ACESFilmicToneMapping, FogExp2, Mesh, MeshStandardMaterial, SRGBColorSpace } from 'three';
 import { TypedEventBus } from '../core/event-bus';
-import { createThreeRenderService } from './three-render-service';
+import type { GameServices } from '../contracts';
+import { createRenderSystem, createThreeRenderService } from './three-render-service';
 
 const resizeBuffer = vi.hoisted(() => vi.fn());
 vi.mock('three', async (importOriginal) => {
@@ -156,4 +157,34 @@ describe('water rendering', () => {
     expect(geometry).toHaveBeenCalledOnce();
     expect(material).toHaveBeenCalledOnce();
   });
+});
+
+vi.mock('./debug-menu', () => ({ installDebugMenu: () => () => {} }));
+
+it('binds stable world footprints once and clears them for worlds without water', async () => {
+  const { service } = setup();
+  const system = createRenderSystem(service);
+  const bus = new TypedEventBus();
+  const read = vi.fn(() => [{ min: [-2, 1], max: [8, 5], surfaceY: 3 }] as const);
+  const world = {
+    get waterSurfaces() {
+      return read();
+    },
+  };
+  await system.init?.({ bus, world } as unknown as GameServices);
+  system.update?.(1 / 60, 0);
+  system.update?.(1 / 60, 0);
+  expect(read).toHaveBeenCalledOnce();
+  const root = service.scene.getObjectByName('water-surfaces');
+  expect(root?.children).toHaveLength(1);
+  expect(root?.children[0]?.position.toArray()).toEqual([3, 3, 3]);
+  system.dispose?.();
+  expect(root?.parent).toBeNull();
+
+  const dry = setup().service;
+  dry.setWaterSurfaces(read());
+  const range = createRenderSystem(dry);
+  await range.init?.({ bus, world: {} } as unknown as GameServices);
+  expect(dry.scene.getObjectByName('water-surfaces')).toBeUndefined();
+  range.dispose?.();
 });

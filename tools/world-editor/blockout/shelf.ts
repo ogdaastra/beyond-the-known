@@ -1,0 +1,53 @@
+import { bake } from './basin';
+
+// Offline extension north of the current survey. Rows run away from shore
+// at 16 m intervals, columns west to east every 32 m.
+// prettier-ignore
+const depths = [
+  [23, 12,  5,  2,  0,  2,  4, 10, 22],
+  [21,  8, -1, -4, -6, -5,  0,  7, 24],
+  [19,  5, -4,-11,-12, -8, -5,  4, 18],
+  [16,  2, -9,-12,-13,-18, -9,  3, 15],
+  [20,  4,-13,-24,-22,-19,-13,  4, 17],
+  [24,  8,-18,-27,-26,-24,-16,  6, 21],
+  [26, 12, -4,-11,-16,-12, -8,  7, 20],
+  [29, 18, 12,  8,  7,  9, 11, 15, 24],
+];
+
+function row(i: number, x: number) {
+  const profile = depths[i];
+  const column = Math.min(7, Math.floor(x));
+  const a = profile?.[column],
+    b = profile?.[column + 1];
+  if (a === undefined || b === undefined) throw new RangeError('Missing shelf control');
+  return a + (b - a) * (x - column);
+}
+
+function floor(x: number, d: number, edge: number) {
+  const u = (Math.min(128, Math.max(-128, x)) + 128) / 32;
+  const v = Math.min(7, (d - 16) / 16);
+  const i = Math.floor(v);
+  const a = i < 0 ? edge : row(i, u);
+  const b = row(Math.min(7, i + 1), u);
+  const mix = i < 0 ? (d - 2) / 14 : v - i;
+  const radius = Math.hypot((x + 30) / 18, (d - 92) / 16);
+  const cut = 26 * Math.max(0, 1 - radius ** 4) ** 2;
+  return a + mix * (b - a) - cut;
+}
+
+export function bakeShelf(x: -1 | 0) {
+  const existing = bake(x, -1);
+  const heights = new Float32Array(67 ** 2);
+  for (let column = 0; column < 67; column++) {
+    // Copy all three shared rows including both normal samples.
+    const edge = existing.readFloatLE(column * 4);
+    for (let j = -1; j <= 65; j++) {
+      const d = 128 - 2 * j;
+      heights[(j + 1) * 67 + column] =
+        d <= 2
+          ? existing.readFloatLE(((j - 63) * 67 + column) * 4)
+          : floor(x * 128 + 2 * (column - 1), d, edge);
+    }
+  }
+  return heights;
+}

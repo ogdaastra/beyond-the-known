@@ -1,40 +1,41 @@
 # Coordinator handoff
 
-_Last updated: 2026-12-19 (round 3)._ Spoiler-free.
+_Last updated: 2026-12-19 (round 5)._ Spoiler-free.
 
 ## State
 
-- **M2, core exploration, is current and on track.** M1 closed under D-024.
-- Round 3 merged 22 PRs (#51 to #72), each batch after a
-  combined local `npm run check` and `npm run test:e2e` (last: 185 unit, 18 browser tests). The
-  game now boots into the Arrival Basin (#54). The coordinator resolved A3 board and handoff
-  conflicts on #68, #71 and #72.
-- Decisions: D-026 (shared asset leases on `RenderService`), D-027 (`WorldService.waterSurfaces`),
-  D-028 (lore labelling). The coordinator added both optional contract fields and documented them
-  in INTERFACES.md. Proposals #52 and #59 have their Decision sections filled in.
-- First hardware report recorded in `docs/project/PLAYTESTS.md`: integrated Adreno X1-45 above
-  1080p on medium, 90 FPS (probably the refresh cap), CPU 0.46 ms, on the range scene.
-- Spoiler protection this round: trimmed lore detail from the #65 and #68 descriptions, relabelled
-  `BASIN_PLACEMENT.md` (#68), `BRIEFS.md` and `CREATURE_BRIEF.md` as agents-only, removed a
-  mechanism value from the A3 lane. The creative director's safe lore files are now README,
-  CANON_RULES and DIRECTION only.
+- **M2, core exploration, is current and on track.** Every M2 system is on `main`; most are not
+  yet wired into the basin boot. Critical path: A6 integration (T-M2-A6-07, -11 to -15), then a
+  creative-director play-test against the acceptance line.
+- Round 4 merged 31 PRs (#76 to #107 except draft #78), all green individually and together:
+  one combined local `npm run check` and `npm run test:e2e` (223 unit, 18 browser tests) before
+  merging. No conflicts this round; board and handoff PRs were one per agent.
+- Decisions: D-029 (`player:dive-changed`) and D-030 (`discovery:connection-attempted`), both
+  additive, merged with #79 and #102; proposal Decision sections filled in.
+- The coordinator moved all merged work to Done in every lane (including A3's round 3 items) and
+  added the remaining M2 tasks plus first M3 tasks to each lane.
+- Initial download rose 1.82 → 2.12 MB of 20 MB: the D-026 lazy loader and Basis transcoder
+  chunks are now counted. Entry chunk 201.9 kB gzip.
+- No new `docs/lore/` files this round. All PR descriptions were spoiler-free.
 
 ## Open PRs at hand-off
 
-- #73 (A4 board and handoff, draft). Everything else is merged.
+- #78 (A6, draft): shore check; unblocked now that #80 and #81 are merged.
 
 ## Watch next round
 
-- Second hardware report received (basin, medium, 90 FPS capped; PLAYTESTS.md). Still want the
-  low preset and a report once plants, landmarks and the creature are in.
-- Agent prompts now tell agents to go as far as they can and finish their milestone role in one
-  session (creative director, 2026-12-19). Keep enough tasks in every lane.
-- Agents open many PRs at once; they consolidate board edits on one branch, but A3's parallel PRs
-  still collide on the lane and handoff. Resolve by keeping the newest text.
-- Re-run a failed browser job once before calling a PR red; #51 fixed the known range flake, but
-  branches older than #51 still carry it (update the branch from main).
+- **D-031 (visible or it is not done).** The creative director saw no change after round 4's 31
+  merges: systems were built in isolation and left for A6 to wire. From round 5, every feature
+  owner wires its own system into `src/main.ts`. When reviewing, reject feature PRs that leave a
+  system unwired without a follow-up wiring PR, and check the "What the creative director will
+  see" section against the live site after deploy.
+
+- A3 had no session in round 4. The mystery editor and the first chain content are the M3
+  dependency; start an A3 session.
+- When A6's wiring lands, ask A1 for the populated-basin perf run and the creative director for
+  a hardware report on low and for the M2 play-test.
+- Re-run a failed browser job once before calling a PR red.
 - Check every new `docs/lore/` file's label against D-028 before merging.
-- Initial download 1.82 MB of 20 MB (lazy review chunks are counted).
 
 ## Continuation prompt
 

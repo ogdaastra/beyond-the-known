@@ -11,7 +11,6 @@ test('the basin surface changes visible pixels from dry ground', async ({ page }
   const count = await page.evaluate(
     () => (window as DebugWindow).__BTK__?.world.waterSurfaces?.length,
   );
-  test.fixme(count === undefined, 'Waiting for D-027 world footprints');
   expect(count).toBeGreaterThan(0);
   await page.evaluate(() => {
     // Freeze before relocating so gravity cannot slide the player down the bank.

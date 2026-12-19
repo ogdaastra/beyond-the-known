@@ -86,6 +86,7 @@ export class DiscoveryEngine implements DiscoveryService {
     if (proposed.size < 2 || ![...proposed].every((d) => this.discoveries.has(d as DiscoveryId))) {
       return null;
     }
+    let result: InsightId | null = null;
     for (const insight of this.deps.content.bundle.insights) {
       const id = insightId(insight.id);
       if (insight.deprecated === true || this.insights.has(id)) continue;
@@ -97,10 +98,12 @@ export class DiscoveryEngine implements DiscoveryService {
       );
       if (matches) {
         this.earn(id, 'connection');
-        return id;
+        result = id;
+        break;
       }
     }
-    return null;
+    this.deps.bus.emit('discovery:connection-attempted', { count: proposed.size, insight: result });
+    return result;
   }
 
   notifyPuzzleSolved(puzzle: PuzzleId): readonly InsightId[] {

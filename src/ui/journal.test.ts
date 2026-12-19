@@ -30,6 +30,9 @@ it('groups records by region and omits missing definitions and unearned insights
     ['Test Pool', 1],
   ]);
   expect(pages.regions[0]?.entries[0]).toEqual({
+    id: 'mock_signal_a',
+    type: discoveries[0]?.type,
+    annotations: [],
     title: discoveries[0]?.title,
     text: discoveries[0]?.observation,
   });

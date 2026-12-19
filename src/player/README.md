@@ -38,6 +38,12 @@ preparation, then restore and release the hold in a finally block with
 from the previous location. Restore itself sets focus at the prepared destination.
 Skip provider registration in an orbit-only session with no active character.
 
+Climbing v0 uses the existing forward and jump bindings held together while
+standing and facing a marked wall. Release to drop. For a test fixture use a
+static vertical box with userData starting with `climb_` and an unobstructed
+top. The first solid within half a metre must be that face. Capsule movement
+still owns clearance. No probe runs while walking normally or swimming.
+
 With a player active, the debug menu teleports feet in metres. The controller keeps
 aim and stance, clears momentum and buffered input, and places the view immediately.
 Choose clear space at or above the terrain. The ground check does not test arbitrary
@@ -48,3 +54,12 @@ from the composition root. The controller suspends motion and old focus while wa
 A save load takes priority. Further debug requests during preparation are ignored.
 If neither the destination nor the original ground loads, simulation stays suspended
 until a successful retry or save load. The test world needs no callback.
+
+Diving uses simulated eye depth. A full breath lasts 36 seconds near the surface,
+down to 18 seconds in deep water. A low reserve warns before automatic ascent.
+Steer around overhead obstacles even during ascent. Surface air refills the reserve
+in four seconds. After exhaustion, descend again once half full. Reloading or
+debug relocation starts a fresh breath. This temporary state is outside player v1.
+
+Subscribe to `player:dive-changed` for phase changes and metre or tenth-reserve
+bands. Keep fog transitions on `player:medium-changed` at the interpolated eye.

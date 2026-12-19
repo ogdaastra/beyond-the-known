@@ -8,6 +8,8 @@ import {
   type GameSystem,
   type GameServices,
   type Medium,
+  type RegionId,
+  type ContentService,
   type PlayOptions,
   type Unsubscribe,
   type Vec3,
@@ -59,8 +61,20 @@ const cues = new Map<AudioCueId, Tone>([
     },
   ],
   [audioCueId('water_current'), { frequency: 92, seconds: 2, gain: 0.022 }],
+  [audioCueId('basin_air'), { frequency: 82, seconds: 2, gain: 0.012 }],
   [audioCueId('range_hum'), { frequency: 110, seconds: 2, gain: 0.035 }],
 ]);
+
+/** Respect authored silence outside the basin. Never carry a previous bed into an unknown region. */
+export function regionAmbience(content: Pick<ContentService, 'region'>, id: RegionId | null) {
+  if (!id) return null;
+  const region = content.region(id);
+  if (!region) return null;
+  const name = region.ambience ?? (id === 'arrival_basin' ? 'basin_air' : null);
+  if (!name) return null;
+  const cue = audioCueId(name);
+  return cues.has(cue) ? cue : null;
+}
 
 function volume(level: number): number {
   return Number.isFinite(level) ? Math.max(0, Math.min(1, level)) : 0;
@@ -96,7 +110,7 @@ export class WebAudio implements AudioService, GameSystem {
     return this.context?.state === 'running' && !this.events.signal.aborted;
   }
 
-  init({ bus, render, world, clock }: GameServices): void {
+  init({ bus, render, world, clock, content }: GameServices): void {
     this.services = { bus, world, clock };
     this.camera = render.camera;
     const unlock = () => {
@@ -115,7 +129,11 @@ export class WebAudio implements AudioService, GameSystem {
       },
       options,
     );
+    this.setAmbience(regionAmbience(content, world.regionAt(world.spawnPoint())));
     this.subscriptions.push(
+      bus.on('world:region-entered', ({ region }) => {
+        this.setAmbience(regionAmbience(content, region));
+      }),
       bus.on('player:medium-changed', ({ medium, depth }) => {
         this.changeMedium(medium, depth);
       }),

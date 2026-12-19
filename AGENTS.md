@@ -61,6 +61,10 @@ assigns work. Neither is an agent you can message: you communicate through the r
     anything that could cost frame time.
 12. **Desktop browsers only** for now: Chrome, Edge, Firefox (Safari tested separately). No
     experimental browser features for essential gameplay.
+13. **Visible or it is not done (D-031).** A feature the player can see, hear or use is done
+    only when it is live in the default game on `main`. Wire your own system into the
+    composition root in the same PR, or in the next PR before you start anything else. A system
+    that is merged but not in the game is unfinished work, however well tested.
 
 ## 4. Session start checklist
 
@@ -130,7 +134,8 @@ session. Never force-push `main`. Never merge a red PR.
 src/contracts/   shared types: IDs, events, services, content schemas, save format (coordinator)
 src/core/        engine kernel: loop, event bus, clock, perf monitor (Agent 1); content loader (Agent 6)
 src/<module>/    one folder per workstream, see OWNERSHIP.md
-src/main.ts      composition root: the only file that wires implementations together (Agent 6)
+src/main.ts      composition root: the only file that wires implementations together (Agent 6;
+                 feature owners add their own system's registration here, D-031)
 content/         game data as JSON, validated by schemas (regions: Agent 2; mystery: Agent 3)
 content/_mock/   placeholder data for building systems before real content exists
 assets/          models (GLB), textures (KTX2/PNG), shaders, audio (Agent 4; audio files: Agent 6)
@@ -189,6 +194,9 @@ The creative director will play this game and must not be spoiled.
 A task is done when:
 
 - It does what the task says, inside the owner's area, against contracts.
+- If the player can see, hear or use it, it is live in the default game on `main` (D-031), the
+  PR says what the creative director will notice, and a browser test proves it runs there.
+  Studies, prototypes and tooling come after the visible work in your lane, never instead of it.
 - Tests cover its logic (unit tests beside the code); browser-visible changes pass e2e.
 - `npm run check` passes locally and CI is green on the PR.
 - No new frame-time, memory or download cost beyond budget (state the measured cost in the PR

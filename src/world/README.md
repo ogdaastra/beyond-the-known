@@ -3,6 +3,18 @@
 Terrain, streaming, water bodies, regions. Implements `WorldService`.
 `test-world.ts` is the M0 stand-in (flat ground, a pool at x ≥ 200) matching `content/_mock/`.
 
+## Basin placement data
+
+A6 can import `basinMarkers` and `basinPatches` from `./world/basin-sites`
+at the composition root. The editor v1 marker IDs end in the two-digit row
+number from the A3 placement brief, except for the spawn marker. Convert
+`yawDegrees` to radians for display. Do not use marker IDs as discovery IDs.
+
+Pass each patch directly to A4's plant factory with an identity parent.
+Both patches occupy the southwest tile. Attach once on load, match tile
+detail and release on unload. Allow four draws and 1,056 near or 288 far
+triangles total. These data have no renderer or boot dependency.
+
 ## Streaming
 
 Pass a `ChunkStream` to `createTestWorld(stream)` to drive it through the existing
@@ -47,3 +59,7 @@ Regions use all three axes and do not depend on residency. Low detail is visual 
 Height and water queries need full ground. Water clips to the terrain and reports
 surface elevation even above water. Copy the returned sample for snapshots, as the
 next query may reuse it.
+
+Read `waterSurfaces` once at render initialisation (D-027). It lists every validated
+rectangle in layout order, including distant tiles, without currents. Terrain
+occludes dry banks. Use `sampleWater` for gameplay even inside a rectangle.

@@ -1,0 +1,205 @@
+import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
+
+// Placement brief row order, followed by the two horizon studies. No content lookup.
+export const landmarkKeys = [
+  'landing',
+  'overlook',
+  'arc',
+  'steps',
+  'vent',
+  'slab',
+  'datum',
+  'pool',
+  'stalks',
+  'shelf',
+  'inlay',
+  'plinth',
+  'cluster',
+  'fins',
+  'cleft',
+] as const;
+export type LandmarkKey = (typeof landmarkKeys)[number];
+
+const stone = 0x56616a,
+  salt = 0xb6b9aa,
+  joint = 0x233040,
+  metal = 0xb78962,
+  patina = 0x55857e;
+type Point = [number, number, number];
+
+// One opaque vertex-coloured batch per silhouette. Positive yaw turns +Z toward +X.
+export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
+  const points: number[] = [],
+    colors: number[] = [];
+  const color = new Color();
+  function triangle(a: Point, b: Point, c: Point) {
+    points.push(...a, ...b, ...c);
+    for (let i = 0; i < 3; i++) color.toArray(colors, colors.length);
+  }
+  // Chamfered plan, swept towards a narrower offset crown. Far keeps the same extrema.
+  function block(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    tint = stone,
+    lean = 0,
+    taper = 1,
+    yaw = 0,
+  ) {
+    const cos = Math.cos(yaw),
+      sin = Math.sin(yaw);
+    function corner(i: number, top: boolean): Point {
+      const sign = i % 8;
+      const cut = level === 0 ? 0.68 : 1;
+      const u = (sign < 2 || sign > 5 ? 1 : -1) * (sign % 4 === 0 || sign % 4 === 3 ? 1 : cut);
+      const v = (sign < 4 ? 1 : -1) * (sign % 4 === 1 || sign % 4 === 2 ? 1 : cut);
+      const scale = top ? taper : 1;
+      const a = u * w * 0.5 * scale + (top ? lean : 0),
+        b = v * d * 0.5 * scale;
+      return [x + a * cos + b * sin, top ? y + h : y, z + b * cos - a * sin];
+    }
+    const step = level === 0 ? 1 : 2;
+    color.setHex(tint);
+    for (let i = 0; i < 8; i += step) {
+      const a = corner(i, false),
+        b = corner(i + step, false),
+        c = corner(i, true),
+        e = corner(i + step, true);
+      triangle(a, c, e);
+      triangle(a, e, b);
+      if (i > 0 && i + step < 8) {
+        triangle(corner(0, false), a, b);
+        triangle(corner(0, true), e, c);
+      }
+    }
+  }
+  function ring(radius: number, count: number, h: number, d: number, tint: number) {
+    for (let i = 0; i < count; i++) {
+      const yaw = (i * Math.PI * 2) / count;
+      block(
+        radius * Math.sin(yaw),
+        0,
+        radius * Math.cos(yaw),
+        2 * radius * Math.tan(Math.PI / count) * 0.96,
+        h,
+        d,
+        tint,
+        0,
+        0.92,
+        yaw,
+      );
+    }
+  }
+  function blade(x: number, z: number, h: number, yaw: number) {
+    const w = h * 0.18;
+    block(x, 0, z, w, h * 0.24, w * 0.9, joint, 0, 0.92, yaw);
+    for (const side of [-1, 1]) {
+      const shift = w * 0.24 * side;
+      const rise = h * (side < 0 ? 0.76 : 0.6);
+      block(
+        x + shift * Math.cos(yaw),
+        h * 0.24,
+        z - shift * Math.sin(yaw),
+        w * 0.39,
+        rise,
+        w * 0.65,
+        stone,
+        w * 0.51,
+        0.68,
+        yaw,
+      );
+    }
+    if (!level) block(x, h * 0.232, z, w * 0.95, h * 0.014, w * 0.85, metal, 0, 1, yaw);
+  }
+  switch (key) {
+    case 'landing':
+      for (const s of [-1, 1]) {
+        block(s * 1.42, 0, 0, 0.55, 0.84, 3, joint, -s * 0.3, 0.85);
+        block(s * 1.46, 0.66, 0.38, 0.94, 0.65, 3.3, metal, -s * 0.16, 0.55);
+      }
+      block(0, 0.48, 0, 2.24, 1.14, 4.7, salt, 0, 0.75);
+      block(0, 1.62, 0.24, 1.55, 0.68, 2.26, joint, 0, 0.66);
+      break;
+    case 'overlook':
+      for (const s of [-1, 1]) block(s * 2.2, 0, 0, 3.8, 0.82, 0.65, stone, 0, 0.91, s * 0.22);
+      break;
+    case 'arc':
+      for (const r of [4, 6])
+        for (const i of [-2, -1, 1, 2]) {
+          const angle = i * 0.55;
+          blade(r * Math.sin(angle), r * Math.cos(angle) - 3, r * 0.84, angle);
+        }
+      break;
+    case 'steps':
+      for (let i = 0; i < 6; i++) {
+        const z = i * 0.85 - 2.125;
+        block(0, 0, z, 2.1, 0.12 + i * 0.2, 0.83, stone);
+        for (const s of [-1, 1]) block(s * 1.24, 0, z, 0.32, 0.48 + i * 0.2, 0.82, salt);
+      }
+      break;
+    case 'vent':
+      ring(0.72, 8, 0.17, 0.4, stone);
+      block(0, 0, 0, 1.15, 0.04, 1.15, joint);
+      for (let i = -2; i <= 2; i++) block(i * 0.19, 0.04, 0, 0.055, 0.05, 0.85, metal);
+      break;
+    case 'slab':
+      block(0, 0, 0, 3.4, 0.29, 2.4, joint, 0.14, 0.91);
+      block(0.14, 0.29, 0, 3.08, 0.09, 2.14, stone);
+      break;
+    case 'datum':
+      block(0, 0, 0, 1.4, 0.5, 1.4, stone, 0, 0.7);
+      block(-0.25, 0.5, 0, 0.42, 3.8, 0.6, salt, 0.1, 0.74);
+      block(0.16, 4.3, 0, 1.1, 0.22, 0.46, metal);
+      block(0.52, 1, 0, 0.055, 3.3, 0.055, joint);
+      break;
+    case 'pool':
+      ring(2.6, 12, 0.37, 0.82, stone);
+      ring(0.44, 6, 0.72, 0.26, joint);
+      break;
+    case 'stalks':
+      for (const x of [-0.42, 0.1, 0.45]) {
+        const h = 0.9 + x * 0.58;
+        block(x, 0, x * x, 0.065, h, 0.065, joint);
+        for (let i = 0; i < 3; i++)
+          block(x, h, x * x, 0.085, 0.46, 0.14, patina, 0.32, 0.45, (i * 2 * Math.PI) / 3);
+      }
+      break;
+    case 'shelf':
+      block(-0.2, 0, 0, 2.94, 0.35, 1.75, joint, 0.22);
+      block(0, 0.35, 0, 4, 0.27, 2.1, stone, -0.1, 0.87);
+      break;
+    case 'inlay':
+      block(0, 0, 0, 1.65, 1.05, 1.27, stone, -0.1, 0.85);
+      block(-0.1, 1.05, 0, 1.45, 0.09, 1.1, metal);
+      break;
+    case 'plinth':
+      block(0, 0, 0, 1.6, 0.8, 1, stone, 0, 0.84);
+      for (let i = -2; i <= 2; i++) block(i * 0.25, 0.8, 0, 0.12, 0.09, 0.45 + 0.08 * i, metal);
+      break;
+    case 'cluster':
+      block(0, 0, 0, 1.55, 0.07, 1.55, joint);
+      for (let i = -1; i <= 1; i++) {
+        const x = 1.3 * i,
+          z = -1.22 * (1 - i * i);
+        block(x, 0, z, 0.55, 1, 0.55, stone, 0, 0.86);
+        block(x, 1, z, 0.49, 0.085, 0.49, metal);
+      }
+      break;
+    case 'fins':
+      for (const i of [-2, -1, 0, 1, 2]) blade(i * 13, i * i * 3, 58 - i * i * 7 + i * 3, 0.1 * i);
+      break;
+    case 'cleft':
+      block(-22, 0, 0, 41, 48, 24, salt, 14, 0.83);
+      block(22, 0, 0, 41, 32, 24, salt, 14, 0.94);
+      break;
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  geometry.computeBoundingBox();
+  return geometry;
+}
