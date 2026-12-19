@@ -69,7 +69,9 @@ export async function buildStudy(
     far: 45,
   });
   sun.shadow.normalBias = 0.016;
-  root.add(sun, new HemisphereLight(0xdfe8ff, 0xbfa987, 1.8), ...levels);
+  const kit = new Group();
+  root.add(sun, new HemisphereLight(0xdfe8ff, 0xbfa987, 1.8), kit);
+  kit.add(...levels);
 
   const plants = createCoastalPlants([
     { form: 'cup', foot: [-3.67, -0.12, 0.44], height: 0.47, yaw: 0.5 },
@@ -85,7 +87,7 @@ export async function buildStudy(
   plants.group.traverse((child) => {
     if (child instanceof InstancedMesh) child.castShadow = true;
   });
-  root.add(plants.group);
+  kit.add(plants.group);
   let disposed = false;
   function dispose() {
     if (disposed) return;
@@ -139,7 +141,7 @@ export async function buildStudy(
               new Matrix4().makeScale(scale, scale, scale).setPosition(x, -12, z),
             );
           }
-          root.add(ridge);
+          kit.add(ridge);
         }
       }),
     ),
@@ -161,7 +163,7 @@ export async function buildStudy(
     const mesh = new Mesh(geometry, surface);
     mesh.position.set(x, y, z);
     mesh.castShadow = mesh.receiveShadow = true;
-    root.add(mesh);
+    kit.add(mesh);
     return mesh;
   }
   const box = new BoxGeometry();
@@ -200,7 +202,7 @@ export async function buildStudy(
     bank.setMatrixAt(i, new Matrix4().makeScale(w, h, d).setPosition(x, top - h / 2, z));
   }
   bank.castShadow = bank.receiveShadow = true;
-  root.add(bank);
+  kit.add(bank);
 
   // Bake a still, faceted swell and shallow-to-deep colour falloff once.
   const plane = new PlaneGeometry(2, 2, 64, 64);
@@ -246,7 +248,7 @@ export async function buildStudy(
     );
     swatches.setColorAt(i, waterTint(path, new Color()));
   }
-  root.add(swatches);
+  kit.add(swatches);
   function setLevel(level: 0 | 1) {
     sun.shadow.needsUpdate = true;
     plants.setLevel(level);
@@ -255,5 +257,12 @@ export async function buildStudy(
   }
   setLevel(0);
   render.add(root);
-  return { setLevel, dispose };
+  return {
+    setLevel,
+    dispose,
+    showKit(visible: boolean) {
+      kit.visible = visible;
+      sun.shadow.needsUpdate = true;
+    },
+  };
 }

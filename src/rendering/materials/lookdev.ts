@@ -1,5 +1,6 @@
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SYSTEM_ORDER, type GameSystem } from '../../contracts';
+import { landmarkReview } from './landmark-review';
 import { buildStudy } from './study';
 import { waterReview } from './water-review';
 import './lookdev.css';
@@ -11,6 +12,8 @@ export function createLookDev(canvas: HTMLCanvasElement, parent: HTMLElement): G
     order: SYSTEM_ORDER.render - 1,
     async init({ render }) {
       const study = await buildStudy(render);
+      const studies = landmarkReview();
+      render.add(studies.mesh);
       const controls = new OrbitControls(render.camera, canvas);
       controls.minDistance = 0.5;
       controls.maxDistance = 65;
@@ -31,6 +34,8 @@ export function createLookDev(canvas: HTMLCanvasElement, parent: HTMLElement): G
       }
       function frame(close: boolean) {
         palette.hidden = true;
+        studies.mesh.visible = false;
+        study.showKit(true);
         if (close) {
           render.camera.position.set(-1, 1.35, 9.35);
           controls.target.set(-1, -0.07, 6.6);
@@ -54,9 +59,18 @@ export function createLookDev(canvas: HTMLCanvasElement, parent: HTMLElement): G
         palette.hidden = false;
         note.textContent = 'Above water · Down and grazing   /   Below · Level and up';
       });
+      button('Landmarks', () => {
+        palette.hidden = true;
+        note.textContent = studies.next();
+        study.showKit(false);
+        render.camera.position.set(1.85, 51.82, 3.6);
+        controls.target.set(0, 49.68, 0);
+        controls.update();
+      });
       let far = false;
       const detail = button('LOD 0', () => {
         far = !far;
+        studies.detail(far ? 1 : 0);
         study.setLevel(far ? 1 : 0);
         detail.textContent = far ? 'LOD 1' : 'LOD 0';
       });
@@ -83,6 +97,8 @@ export function createLookDev(canvas: HTMLCanvasElement, parent: HTMLElement): G
       parent.append(panel);
       frame(false);
       teardown = () => {
+        render.remove(studies.mesh);
+        studies.dispose();
         controls.dispose();
         study.dispose();
         panel.remove();
