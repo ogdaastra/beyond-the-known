@@ -15,3 +15,9 @@ opening. Check distant silhouettes with A4 as they become available.
 The last northern shelf reserves room for a future connection. The open
 horizon still needs the distant ocean surface. The local survey ends at the
 tile edge. Keep the steep lip until there is ground beyond it.
+
+The second pass lowers a saddle below the pad and cuts two shallow passes in
+the perimeter. The five standing views in `blockout/views.test.ts` use the
+full collision triangles at 25 cm intervals with a conservative 1.55 m eye.
+The distant probes test foreground clearance against provisional tips only.
+Retest with actual art, fog and water when integrated.
