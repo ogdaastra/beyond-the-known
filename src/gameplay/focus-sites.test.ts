@@ -127,7 +127,9 @@ it('requires sustained receiver focus and never double-saves an overlapping acti
   camera.position.z = 20;
   isDown.mockReturnValue(true);
   const target = entityId('test_listen');
-  const focus = () => bus.emit('interaction:focus-changed', { target, verb: 'listen' });
+  const focus = () => {
+    bus.emit('interaction:focus-changed', { target, verb: 'listen' });
+  };
   focus();
   sites.update(0.6);
   clock.paused = true;
