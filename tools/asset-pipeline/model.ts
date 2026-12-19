@@ -16,7 +16,7 @@ export const recipe = z.strictObject({
 });
 
 // One flat-shaded triangle stream. Positions and normals are floats, tint is linear RGBA8.
-const stride = 28;
+
 const extension = 'EXT_meshopt_compression';
 
 function extrude(p: z.output<typeof part>) {
@@ -56,6 +56,11 @@ export async function encodeMesh(
   origin: 'base' | 'joint' = 'base',
 ) {
   const bounds = new Box3();
+  // Only complete, named model libraries opt in. Profile extrusions keep
+  // the original position, normal and colour layout and their exact bytes.
+  const textured = batches.every(({ node, geometry }) => node && geometry.hasAttribute('uv'));
+  const stride = textured ? 36 : 28;
+  const fields = textured ? 4 : 3;
   const streams: Buffer[] = [];
   let count = 0;
   const v = new Vector3();
@@ -76,6 +81,7 @@ export async function encodeMesh(
     const colors = geometry.hasAttribute('color') ? geometry.getAttribute('color') : undefined;
     const pos = geometry.getAttribute('position');
     const normal = geometry.getAttribute('normal');
+    const uv = textured ? geometry.getAttribute('uv') : undefined;
     const color = new Color(tint);
     count += pos.count;
     if (!pos.count || count > 15000) throw new Error('Empty geometry or over 5000 triangles');
@@ -92,6 +98,14 @@ export async function encodeMesh(
       stream.writeFloatLE(v.x, start + 12);
       stream.writeFloatLE(v.y, start + 16);
       stream.writeFloatLE(v.z, start + 20);
+      if (uv) {
+        const u = uv.getX(i),
+          t = uv.getY(i);
+        if (!Number.isFinite(u) || !Number.isFinite(t))
+          throw new Error('Invalid surface coordinates');
+        stream.writeFloatLE(u, start + 28);
+        stream.writeFloatLE(t, start + 32);
+      }
       if (colors) color.fromBufferAttribute(colors, i);
       stream.set(
         [Math.round(color.r * 255), Math.round(color.g * 255), Math.round(color.b * 255), 255],
@@ -123,7 +137,15 @@ export async function encodeMesh(
     nodes: parts.map(({ name }, mesh) => ({ mesh, name })),
     meshes: parts.map((_, i) => ({
       primitives: [
-        { attributes: { POSITION: i * 3, NORMAL: i * 3 + 1, COLOR_0: i * 3 + 2 }, material: 0 },
+        {
+          attributes: {
+            POSITION: i * fields,
+            NORMAL: i * fields + 1,
+            COLOR_0: i * fields + 2,
+            ...(textured ? { TEXCOORD_0: i * fields + 3 } : {}),
+          },
+          material: 0,
+        },
       ],
     })),
     materials: [
@@ -148,6 +170,17 @@ export async function encodeMesh(
         count,
         normalized: true,
       },
+      ...(textured
+        ? [
+            {
+              bufferView: 0,
+              byteOffset: first * stride + 28,
+              componentType: 5126,
+              type: 'VEC2',
+              count,
+            },
+          ]
+        : []),
     ]),
     bufferViews: [
       {

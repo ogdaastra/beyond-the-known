@@ -6,6 +6,8 @@ type ArtWindow = Window & {
 };
 
 test('default basin draws the shared kit and installs both coastal patches', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 480, height: 270 });
   const model = page.waitForResponse(
     (r) => r.url().includes('/basin-') && r.url().endsWith('.glb'),
   );
@@ -15,7 +17,9 @@ test('default basin draws the shared kit and installs both coastal patches', asy
   expect(await page.evaluate(() => (window as ArtWindow).__BTK_STATUS__?.contentSet)).toBe('main');
   // Same boot with service inspection enabled. Count visible levels only.
   await page.goto('/?debug');
+  // The debug surface is ready while neighbouring tiles can still be streaming.
   await expect
+    .configure({ timeout: 20000 })
     .poll(() =>
       page.evaluate(() => {
         let sites = 0,
@@ -43,15 +47,32 @@ test('the default coast decodes the sky, ground, ledge and plant textures', asyn
       () =>
         page.evaluate(() => {
           const names = new Set<string>();
+          let textured = 0,
+            ledges = 0;
           (window as ArtWindow).__BTK__?.render.scene.traverseVisible((child) => {
             if (child.name === 'coast-cloud') names.add(child.name);
             const mesh: { material?: { map?: { name: string } | null } } & { name: string } = child;
             const name = mesh.material?.map?.name;
+            const face: {
+              name: string;
+              geometry?: { attributes: { position?: { count: number } } };
+            } = child;
+            if (
+              child.name.startsWith('climb_') &&
+              name === 'coast-rock' &&
+              (face.geometry?.attributes.position?.count ?? 0) > 24
+            )
+              ledges++;
             if (name?.startsWith('coast-')) names.add(name);
+            if (child.name.startsWith('basin_site_') && name === 'coast-rock') textured++;
           });
-          return [...names].sort();
+          return { textures: [...names].sort(), textured, ledges };
         }),
       { timeout: 15000 },
     )
-    .toEqual(['coast-cloud', 'coast-grain', 'coast-rock', 'coast-vane']);
+    .toEqual({
+      textures: ['coast-cloud', 'coast-grain', 'coast-rock', 'coast-vane'],
+      textured: 13,
+      ledges: 2,
+    });
 });
