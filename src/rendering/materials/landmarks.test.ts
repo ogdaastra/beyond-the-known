@@ -40,3 +40,29 @@ it('cycles every study, keeps the camera target and releases previous geometry',
   expect(review.next()).toBe(first);
   review.dispose();
 });
+
+it('keeps a walkable cut and projects every stone face without collapsed UVs', () => {
+  for (const level of [0, 1] as const) {
+    for (const key of landmarkKeys) {
+      const geometry = landmarkGeometry(key, level);
+      const uv = geometry.getAttribute('uv'),
+        position = geometry.getAttribute('position');
+      expect(uv.count).toBe(position.count);
+      for (let i = 0; i < uv.count; i += 3) {
+        const u = uv.getX(i),
+          v = uv.getY(i);
+        const area =
+          (uv.getX(i + 1) - u) * (uv.getY(i + 2) - v) - (uv.getX(i + 2) - u) * (uv.getY(i + 1) - v);
+        if (!(Math.abs(area) > 1e-9)) throw new Error('Invalid projection ' + key);
+        if (key !== 'arc') continue;
+        const vertices = [i, i + 1, i + 2];
+        if (vertices.every((j) => position.getY(j) > 3)) continue;
+        expect(
+          vertices.every((j) => position.getX(j) > 1.5) ||
+            vertices.every((j) => position.getX(j) < -1.5),
+        ).toBe(true);
+      }
+      geometry.dispose();
+    }
+  }
+});

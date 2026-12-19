@@ -11,7 +11,11 @@ import {
 import type { RenderService } from '../../contracts';
 
 import type { Finish } from './coast';
+import { breakCorners, createRockShade, rockTint } from './stone';
 
+const iron = new Color(0xba745c);
+const shale = new Color(0x435769);
+const chalk = new Color(0xf4d6a3);
 const sand = new Color(0xbfa987);
 const salt = new Color(0xe2d7bb);
 const face = new Color(0x635959);
@@ -57,6 +61,7 @@ type TerrainView = Pick<RenderService, 'add' | 'remove' | 'quality'>;
  * material and disposes it and each geometry. Leave other render clients unchanged.
  */
 export function createBasinTerrainView(render: TerrainView, finish?: Finish): TerrainView {
+  const shade = createRockShade();
   const shelves = new Map<Object3D, MeshLambertMaterial>();
   return {
     get quality() {
@@ -70,11 +75,12 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
         tile.material instanceof MeshLambertMaterial &&
         !tile.geometry.hasAttribute('color')
       ) {
+        const shelf = tile.geometry instanceof BoxGeometry;
+        if (tile.geometry instanceof BoxGeometry) breakCorners(tile.geometry);
         colourBasinTile(tile.geometry, object.position.y);
 
         // World owns the shared ground material and geometry. A ledge needs
         // a different sampler, but follows the same remove and reload path.
-        const shelf = tile.geometry instanceof BoxGeometry;
         const material = shelf ? new MeshLambertMaterial() : tile.material;
         if (shelf) {
           shelves.set(tile, material);
@@ -86,22 +92,42 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
         );
         const pos = tile.geometry.getAttribute('position');
         const normal = tile.geometry.getAttribute('normal');
+        const colors = tile.geometry.getAttribute('color');
+        const tint = new Color();
+        if (shelf) tile.geometry.computeBoundingBox();
+        const box = tile.geometry.boundingBox;
         for (let i = 0; i < pos.count; i++) {
           const x = pos.getX(i) + tile.position.x,
             y = pos.getY(i) + tile.position.y,
             z = pos.getZ(i) + tile.position.z;
-          if (shelf)
+          tint.fromBufferAttribute(colors, i);
+          if (shelf && box) {
+            const height = (pos.getY(i) - box.min.y) / (box.max.y - box.min.y);
+            rockTint(x, y, z, height, normal.getY(i), tint);
             uv.setXY(
               i,
               (Math.abs(normal.getX(i)) > 0.5 ? z : x) / 3,
               (Math.abs(normal.getY(i)) > 0.5 ? z : y) / 3,
             );
-          else uv.setXY(i, (x + 0.38 * z) / 8, (z - 0.38 * x) / 8);
+          } else {
+            // Broad deposits interrupt repetition without offsetting shared tile UVs.
+            // Evaluate in metres so full and low tiles meet on the same sample.
+            const sweep = Math.sin(x * 0.14 + z * 0.073) + 0.55 * Math.sin(z * 0.37 - x * 0.15);
+            const dry = smoothstep(y, -1, 3);
+            tint
+              .lerp(iron, 0.36 * dry * smoothstep(sweep, -0.15, 1.35))
+              .lerp(chalk, 0.24 * dry * smoothstep(-sweep, 0.42, 1.5));
+            const veins = Math.sin(1.32 * y + 0.073 * x + 0.15 * z);
+            tint.lerp(shale, (1 - smoothstep(normal.getY(i), 0.6, 0.96)) * (0.36 + 0.28 * veins));
+            uv.setXY(i, (x + 0.38 * z) / 8, (z - 0.38 * x) / 8);
+          }
+          colors.setXYZ(i, tint.r, tint.g, tint.b);
         }
         tile.geometry.setAttribute('uv', uv);
+        shade.add(tile, shelf);
         if (!material.vertexColors) {
           material.color.setHex(0xffffff);
-          material.emissive.setHex(0);
+          material.emissive.setHex(shelf ? 0x171922 : 0);
           material.vertexColors = true;
           material.needsUpdate = true;
           finish?.(material, shelf ? 'rock' : 'grain');
@@ -111,6 +137,7 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
     },
     remove(object) {
       render.remove(object);
+      shade.remove(object);
       shelves.get(object)?.dispose();
       shelves.delete(object);
     },
