@@ -48,6 +48,7 @@ import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
+import { Wildlife } from './gameplay/wildlife';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { basinLedges } from './world/ledges';
@@ -327,6 +328,10 @@ async function boot(): Promise<void> {
         unregisterScan();
       },
     });
+  }
+  if (streamed && !orbitOnly) {
+    const scanner = new ScannerSystem();
+    systems.push(scanner, new Wildlife(interaction, scanner));
   }
   const loop = new GameLoop({ systems, clock, perf });
   await startScene(services, systems, loop, player);
