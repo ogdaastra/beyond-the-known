@@ -97,3 +97,15 @@ gradient during load or on failure.
 
 After building, run `npx playwright test -c tests/perf/studies.config.ts view.study.spec.ts`
 to check both passes, visible pixels through a world zoom and low sky fallback.
+
+### Transitional world-space pose
+
+The composition root gives only the registered `first-person-kit` system a
+scoped render service. Its current `effects` root includes both hands and suit
+and already follows the eye in world space. The adapter cancels the eye transform
+once before the foreground draw. The root remains discoverable in scene queries,
+but its layer is excluded from the world camera. Other systems retain normal
+effects rendering. Native `viewmodel` and `world` calls pass straight through.
+
+Once the kit submits camera-local hands and separate world body, remove
+`forKit` and its boot argument. Keep the independent view camera and depth clear.

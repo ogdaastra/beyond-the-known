@@ -13,7 +13,19 @@ test('default game draws a foreground pass independent of world projection and d
     if (m.type() === 'error') errors.push(m.text());
   });
   await page.goto('/?debug');
-  await page.waitForFunction(() => Boolean((window as Host).__BTK__));
+  // Fitted equipment can arrive on an asynchronous GLB lease after boot.
+  await page.waitForFunction(
+    () => {
+      const view = (window as Host).__BTK__?.render.view;
+      let ready = false;
+      view?.scene.traverseVisible((part) => {
+        if ((part as Mesh).geometry?.getAttribute('position')?.count) ready = true;
+      });
+      return ready;
+    },
+    undefined,
+    { timeout: 30000 },
+  );
   const result = await page.evaluate(() => {
     const render = (window as Host).__BTK__?.render;
     if (!render) throw new Error('Game unavailable');

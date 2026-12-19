@@ -20,6 +20,15 @@ camera and fresh depth. A5 owns animation and root lifetime. A4 authors the asse
 Place the body in the world as usual. Leave collisions, interaction rays and
 world FOV unchanged. The renderer releases its placeholder once a real root arrives.
 
+### Compatibility during integration
+
+The A4 and A5 pose registrations currently submit a single world-posed root
+through `effects`. Scope an adapter to that system at boot. Cancel the camera
+transform on a parent group and render the kit in the foreground with its
+existing pose until the two parts can be separated. Keep the root in the
+inspected hierarchy. This adapter is removable after adoption. All other
+effects keep their existing layer.
+
 ## Alternatives considered
 
 Disabling depth tests loses self-occlusion. Shortening the world near plane costs

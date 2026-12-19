@@ -336,7 +336,7 @@ async function boot(): Promise<void> {
   // Retire the scale reference as soon as A5 registers the kit, including its effects-layer build.
   if (streamed) render.enableBasin(!orbitOnly && !systems.some((s) => s.id === 'first-person-kit'));
   const loop = new GameLoop({ systems, clock, perf });
-  await startScene(services, systems, loop, player);
+  await startScene(services, systems, loop, player, render.view.forKit(render));
 }
 
 async function startScene(
@@ -344,6 +344,7 @@ async function startScene(
   systems: readonly GameSystem[],
   loop: GameLoop,
   player?: FirstPersonController,
+  kitRender?: GameServices['render'],
 ): Promise<void> {
   const { bus, persistence } = services;
   const dispose = () => {
@@ -357,7 +358,8 @@ async function startScene(
   };
   try {
     for (const system of systems) {
-      await system.init?.(services);
+      const kit = kitRender && system.id === 'first-person-kit';
+      await system.init?.(kit ? { ...services, render: kitRender } : services);
       if (system === player) persistence.register(player.saveProvider());
     }
   } catch (error) {
