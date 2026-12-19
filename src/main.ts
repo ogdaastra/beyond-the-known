@@ -48,6 +48,7 @@ import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
+import { basinLedges } from './world/ledges';
 
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
@@ -210,6 +211,7 @@ async function boot(): Promise<void> {
         bus,
         content,
         render: createBasinTerrainView(render),
+        ledges: basinLedges,
         physics,
       });
   } catch (error) {
