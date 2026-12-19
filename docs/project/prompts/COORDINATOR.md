@@ -25,11 +25,14 @@ Every session, and whenever I say "check all progress":
    (squash) the ones that pass, in this order: contracts and shared changes, then
    implementations, then integration. Resolve trivial conflicts (task board, formatting) yourself;
    otherwise say what is needed on the PR. Never merge a red PR or a draft; never force-push main.
+   Agents keep opening PRs while you work: re-check the list before you stop and handle the new
+   ones too.
 3. Proposals in docs/project/proposals/: decide technical ones yourself, record them as D-<nnn>
    in DECISIONS.md and fill in the proposal's Decision section. Put creative ones to me with a
    recommendation, recorded as P-<nnn> under "Pending the creative director".
 4. Keep every agent unblocked. Rewrite PRIORITIES.md each round: per agent, ordered, critical
-   path first. Add tasks to a lane that is running low, from the roadmap and role briefs (stubs,
+   path first. Give every lane enough tasks to finish its role in the milestone in one long
+   session (agents are told to go as far as they can). Add tasks from the roadmap and role briefs (stubs,
    mock data and placeholders are always acceptable). Make sure requests between agents are
    answered.
 5. Track the milestone against its acceptance criteria in ROADMAP.md. When it is met, mark it

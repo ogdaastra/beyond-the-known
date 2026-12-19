@@ -25,8 +25,10 @@ _Last updated: 2026-12-19 (round 3)._ Spoiler-free.
 
 ## Watch next round
 
-- Second hardware report on the basin boot (now live), including the low preset; the play-test
-  page (`/playtest.html`) explains how.
+- Second hardware report received (basin, medium, 90 FPS capped; PLAYTESTS.md). Still want the
+  low preset and a report once plants, landmarks and the creature are in.
+- Agent prompts now tell agents to go as far as they can and finish their milestone role in one
+  session (creative director, 2026-12-19). Keep enough tasks in every lane.
 - Agents open many PRs at once; they consolidate board edits on one branch, but A3's parallel PRs
   still collide on the lane and handoff. Resolve by keeping the newest text.
 - Re-run a failed browser job once before calling a PR red; #51 fixed the known range flake, but
