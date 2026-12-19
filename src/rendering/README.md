@@ -90,3 +90,38 @@ Underwater fog takes precedence until surfacing, including changes made while su
 Manual settings default to zero particles. Pass `reducedMotion: true` to suppress them. Low skips them,
 medium draws up to 96 and high up to 192 in one call. Their drift pauses with the
 game. Changing Reduce motion reapplies the basin defaults.
+
+## First-person layer
+
+Use `render.add(root, 'viewmodel')` for the hands and tools. Author the root in metres
+relative to the eye (+Y up, −Z forward), with a vertical FOV of 58° and depth range
+0.01–3 m. Do not copy the world camera transform. Keep body, physics and interaction
+in the world. Remove the root before releasing the caller's resources. A separate
+lit scene draws after a depth clear. Frame statistics accumulate both passes.
+An empty layer costs no pass. The default scale reference retires when a real root
+arrives or when the first-person kit system is registered at boot.
+
+## Basin sky
+
+The default basin blends a 2:1 linear HDR panorama into the sky above five degrees.
+The horizon, sun, water and immersion response retain the weather palette. Low uses
+the gradient alone. A4 owns the single cloud layer. To replace the built-in 64 × 32
+light study, supply `assets/textures/basin-sky.ktx2` (linear HDR, top row at zenith,
++X at centre and −Z at one quarter). Use a seamless, sunless, cloudless source. Vite
+resolves the URL at build time. The renderer holds one D-026 lease and keeps the
+gradient during load or on failure.
+
+After building, run `npx playwright test -c tests/perf/studies.config.ts view.study.spec.ts`
+to check both passes, visible pixels through a world zoom and low sky fallback.
+
+### Transitional world-space pose
+
+The composition root gives only the registered `first-person-kit` system a
+scoped render service. Its current `effects` root includes both hands and suit
+and already follows the eye in world space. The adapter cancels the eye transform
+once before the foreground draw. The root remains discoverable in scene queries,
+but its layer is excluded from the world camera. Other systems retain normal
+effects rendering. Native `viewmodel` and `world` calls pass straight through.
+
+Once the kit submits camera-local hands and separate world body, remove
+`forKit` and its boot argument. Keep the independent view camera and depth clear.

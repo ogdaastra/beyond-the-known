@@ -1,18 +1,21 @@
-# Cave entrance study
+# Basin passage trial
 
-Run `npx vitest run tools/world-editor/blockout/entrance.test.ts` to check
-the offline prototype. The arch uses four hand-drawn sections over 10 m,
-with both ends open. Its toes extend below the local ground. The inner faces
+The default basin places the #92 profile at (58, 4.8, 14), pointing north
+across the level eastern terrace. The far mouth is at Z = 4. Approach
+from the upper path or enter from the far end. The two-way standing
+controller check is in `tests/e2e/passage.spec.ts`.
+
+Four hand-drawn sections span 10 m. Both ends stay open. The inner faces
 point into the passage and the outer faces face the sky and banks. The same
 48 vertices and 92 triangles serve rendering and a static terrain trimesh.
+The shell uses the tile finish. It follows tile replacement and disposal.
+Low detail retains the visible profile only.
 
-For a trial placement, use a level cut 10 m wide with the near centre at
-local (0, 0, 0), travel toward −Z and keep the roof inaccessible from above.
-Match banks to the outer shoulders. Leave the existing height tiles continuous
-under the passage. The 1.6 m central strip has more than 2 m clearance.
-Check bank intersections, lighting and controller sweeps before shipping.
+Keep both toes buried. The 1.6 m central strip has more than 2 m clearance.
+The height tiles remain continuous under the passage. The floor is the
+only walking level for height queries and restore. Keep the roof out of
+jump range from adjacent placements.
 
-Keep this study out of boot. A future placement should share the tile's
-transform and lifetime, releasing geometry and collider at unload. A second
-walkable level above the floor would need a separate design for ground
-queries and restore. This prototype intentionally tests one floor only.
+Run `npm test -- tools/world-editor/blockout/entrance.test.ts src/world/world.test.ts`
+after editing `src/world/entrance.ts`. Check both banks, the standing travel
+strip and the relationship between the visible shell and its physics shape.

@@ -48,7 +48,8 @@ export interface GameClock {
 // ---------------------------------------------------------------------------------------------
 // Rendering (Agent 1)
 
-export type RenderLayer = 'world' | 'effects' | 'debug';
+/** View models use camera-local metres, +Y up, -Z forward, 58 degrees vertical FOV. */
+export type RenderLayer = 'world' | 'effects' | 'debug' | 'viewmodel';
 
 export interface RenderStats {
   readonly drawCalls: number;

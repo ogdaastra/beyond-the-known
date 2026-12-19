@@ -3,6 +3,7 @@ import {
   SYSTEM_ORDER,
   type CollisionGroup,
   type EntityId,
+  type Vec3,
   type GameServices,
   type GameSystem,
   type InteractionVerb,
@@ -17,9 +18,15 @@ interface InteractionServices {
   bus: Pick<GameServices['bus'], 'emit'>;
 }
 
+interface Site {
+  readonly position: Vec3;
+  readonly radius: number;
+}
+
 interface Target {
   readonly id: EntityId;
   readonly verb: InteractionVerb;
+  readonly site?: Site;
 }
 
 // Solid scenery must occlude targets. The player's capsule and trigger volumes must not.
@@ -30,6 +37,8 @@ export class InteractionSystem implements GameSystem {
   readonly order = SYSTEM_ORDER.gameplay;
   private services: InteractionServices | null = null;
   private readonly targets = new Map<string, Target>();
+  private readonly sites: Target[] = [];
+  private siteDistance = Infinity;
   private focused: Target | null = null;
   private readonly vector = new Vector3();
   private readonly origin: [number, number, number] = [0, 0, 0];
@@ -47,13 +56,15 @@ export class InteractionSystem implements GameSystem {
   }
 
   /** Match the solid collider's userData. Keep the returned cleanup with its owner. */
-  register(id: EntityId, verb: InteractionVerb): Unsubscribe {
+  register(id: EntityId, verb: InteractionVerb, site?: Site): Unsubscribe {
     if (this.targets.has(id)) throw new Error(`Duplicate interactable: ${id}`);
-    const target = { id, verb };
+    const target: Target = site ? { id, verb, site } : { id, verb };
+    if (site) this.sites.push(target);
     this.targets.set(id, target);
     return () => {
       if (this.targets.get(id) !== target) return;
       this.targets.delete(id);
+      if (site) this.sites.splice(this.sites.indexOf(target), 1);
       if (this.focused === target) this.focus(null);
     };
   }
@@ -65,6 +76,36 @@ export class InteractionSystem implements GameSystem {
       target: target?.id ?? null,
       verb: target?.verb ?? null,
     });
+  }
+
+  // Non-solid landmarks have ground pivots. Aim at the first metre above the
+  // pivot with some tolerance for large silhouettes. Keep the ray solid-aware.
+  private aimedSite(): Target | null {
+    const [ox, oy, oz] = this.origin;
+    const [dx, dy, dz] = this.direction;
+    let best: Target | null = null;
+    let nearest = Infinity;
+    for (let i = 0; i < this.sites.length; i++) {
+      const target = this.sites[i];
+      const site = target?.site;
+      if (!target || !site) continue;
+      const x = site.position[0] - ox;
+      const y = site.position[1] + 0.9 - oy;
+      const z = site.position[2] - oz;
+      const lengthSq = x * x + y * y + z * z;
+      if (lengthSq > site.radius * site.radius) continue;
+      const along = x * dx + y * dy + z * dz;
+      if (
+        along <= 0 ||
+        along >= nearest ||
+        lengthSq - along * along > Math.min(1.21, lengthSq * 0.2)
+      )
+        continue;
+      best = target;
+      nearest = along;
+    }
+    this.siteDistance = nearest;
+    return best;
   }
 
   update(): void {
@@ -79,9 +120,12 @@ export class InteractionSystem implements GameSystem {
     // Use this frame's interpolated camera, including parent transforms.
     render.camera.getWorldPosition(this.vector).toArray(this.origin);
     render.camera.getWorldDirection(this.vector).toArray(this.direction);
-    const hit = physics.raycast(this.origin, this.direction, this.reach, solids);
-    const target =
+    const site = this.aimedSite();
+    const range = site ? Math.max(this.reach, this.siteDistance) : this.reach;
+    const hit = physics.raycast(this.origin, this.direction, range, solids);
+    const solid =
       hit?.userData && hit.distance <= this.reach ? (this.targets.get(hit.userData) ?? null) : null;
+    const target = solid ?? (!hit || hit.distance >= this.siteDistance ? site : null);
     this.focus(target);
     if (target && target.verb !== 'scan') this.perform(services, target);
   }
@@ -101,6 +145,7 @@ export class InteractionSystem implements GameSystem {
 
   dispose(): void {
     this.targets.clear();
+    this.sites.length = 0;
     this.focus(null);
     this.services = null;
   }
