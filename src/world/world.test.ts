@@ -1,0 +1,181 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { Mesh, BufferGeometry } from 'three';
+import { emptyContentBundle, QUALITY_PRESETS, type RegionDefinition } from '../contracts';
+import { meshTerrain } from './terrain/mesh';
+import type { MeshReply, MeshRequest } from './terrain/mesher';
+import { createWorld } from './world';
+
+const layout = {
+  start: 'west',
+  tiles: [
+    { x: -1, z: 0, file: 'west.bin' },
+    { x: 1, z: 0, file: 'east.bin' },
+  ],
+  water: [{ min: [-128, 0], max: [-32, 64], surfaceY: 4, current: [1, 0, 0] }],
+};
+const west: RegionDefinition = {
+  schemaVersion: 1,
+  id: 'west',
+  name: 'West',
+  biome: 'test',
+  bounds: { min: [-128, -10, 0], max: [0, 20, 128] },
+  adjacent: [],
+  spawn: [-128, 0, 0],
+};
+const east: RegionDefinition = {
+  ...west,
+  id: 'east',
+  bounds: { min: [0, -10, 0], max: [256, 20, 128] },
+};
+const terminate = vi.fn();
+class WorkerStub {
+  onmessage?: (reply: { data: MeshReply }) => void;
+  postMessage({ heights, lod }: MeshRequest) {
+    this.onmessage?.({ data: { mesh: meshTerrain(heights, lod) } });
+  }
+  terminate = terminate;
+}
+
+function setup() {
+  vi.stubGlobal('Worker', WorkerStub);
+  const heights = new Float32Array(67 * 67);
+  heights[67 + 2] = 2;
+  heights[134 + 1] = 4;
+  heights[134 + 2] = 10;
+  const fetchTile = vi.fn((url: string) =>
+    Promise.resolve(url.endsWith('.json') ? Response.json(layout) : new Response(heights)),
+  );
+  vi.stubGlobal('fetch', fetchTile);
+  const emit = vi.fn<(type: string, payload: unknown) => void>(),
+    add = vi.fn(),
+    remove = vi.fn(),
+    removeCollider = vi.fn(),
+    addCollider = vi.fn(() => ({ id: 1 }));
+  const services = {
+    bus: { emit },
+    content: {
+      bundle: {
+        ...emptyContentBundle(),
+        regions: [{ ...west, id: 'old', deprecated: true }, west, east],
+      },
+    },
+    render: { quality: QUALITY_PRESETS.low, add, remove },
+    physics: { addCollider, removeCollider },
+  };
+  return { services, fetchTile, emit, add, remove, addCollider, removeCollider };
+}
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+it('waits for full ground, samples both planes and swaps colliders with detail', async () => {
+  const { services, add, remove, addCollider, removeCollider, fetchTile } = setup();
+  const world = await createWorld(services);
+  expect(world.spawnPoint()).toEqual(west.spawn);
+  const mesh: unknown = add.mock.calls[0]?.[0];
+  if (!(mesh instanceof Mesh) || !(mesh.geometry instanceof BufferGeometry))
+    throw new Error('No mesh');
+  const geometry = mesh.geometry as BufferGeometry;
+  const disposed = vi.spyOn(geometry, 'dispose');
+  expect(mesh.position.toArray()).toEqual([-128, 0, 0]);
+  expect(addCollider).toHaveBeenCalledWith({
+    position: [-128, 0, 0],
+    group: 'terrain',
+    shape: {
+      kind: 'trimesh',
+      vertices: geometry.getAttribute('position').array,
+      indices: geometry.index?.array,
+    },
+  });
+  expect(world.heightAt(-127.5, 0.5)).toBe(1.5);
+  expect(world.heightAt(-127, 1)).toBe(3);
+  expect(world.heightAt(-126.5, 1.5)).toBe(6.5);
+  expect(world.heightAt(0, 0)).toBeNull();
+  await vi.waitFor(() => {
+    expect(add).toHaveBeenCalledTimes(2);
+  });
+  expect(fetchTile).toHaveBeenCalledTimes(3);
+  expect(world.heightAt(128, 0)).toBeNull();
+  expect(addCollider).toHaveBeenCalledOnce();
+  await expect(world.prepareGround([129, 50, 1])).resolves.toBe(3);
+  await vi.waitFor(() => {
+    expect(world.heightAt(-128, 0)).toBeNull();
+  });
+  expect(removeCollider).toHaveBeenCalledOnce();
+  world.dispose();
+  world.dispose();
+  expect(disposed).toHaveBeenCalledOnce();
+  expect(remove).toHaveBeenCalledTimes(4);
+  expect(removeCollider).toHaveBeenCalledTimes(2);
+  expect(terminate).toHaveBeenCalledOnce();
+  expect(world.heightAt(129, 1)).toBeNull();
+});
+
+it('uses half-open 3D bounds, ignores retired regions and emits only transitions', async () => {
+  const { services, emit } = setup();
+  const world = await createWorld(services);
+  expect(world.regionAt([-1, 20, 0])).toBeNull();
+  expect(world.regionAt([0, 0, 0])).toBe('east');
+  for (const x of [-2, -1, 0, 256, 1]) world.setFocus([x, 0, 0]);
+  expect(
+    emit.mock.calls.filter(([type]) => type === 'world:region-entered').map((call) => call[1]),
+  ).toEqual([
+    { region: 'west', previous: null },
+    { region: 'east', previous: 'west' },
+    { region: 'east', previous: null },
+  ]);
+  world.dispose();
+});
+
+it('clips water to its footprint and the loaded bed', async () => {
+  const { services } = setup();
+  const world = await createWorld(services);
+  expect(world.sampleWater([-127, 3, 1])).toEqual({
+    submerged: true,
+    depth: 1,
+    surfaceY: 4,
+    current: [1, 0, 0],
+  });
+  expect(world.sampleWater([-127, 4, 1])).toEqual({
+    submerged: false,
+    depth: 0,
+    surfaceY: 4,
+    current: null,
+  });
+  expect(world.sampleWater([-127, 2, 1]).surfaceY).toBeNull();
+  expect(world.sampleWater([-126, 12, 2]).surfaceY).toBeNull();
+  expect(world.sampleWater([-32, 2, 0]).surfaceY).toBeNull();
+  world.dispose();
+});
+
+it('rejects unavailable or superseded relocation without leaking pending work', async () => {
+  const { services } = setup();
+  const world = await createWorld(services);
+  await expect(world.prepareGround([0, 0, 0])).rejects.toThrow('unavailable');
+  const pending = world.prepareGround([128, 0, 0]);
+  world.setFocus([-128, 0, 0]);
+  await expect(pending).rejects.toThrow('cancelled');
+  const next = world.prepareGround([128, 0, 0]);
+  world.dispose();
+  await expect(next).rejects.toThrow('cancelled');
+});
+
+it('rolls back a failed collider before rejecting boot', async () => {
+  const { services, addCollider, remove } = setup();
+  addCollider.mockImplementation(() => {
+    throw new Error('bad collider');
+  });
+  await expect(createWorld(services)).rejects.toThrow('bad collider');
+  expect(remove).toHaveBeenCalledOnce();
+  expect(terminate).toHaveBeenCalledOnce();
+});
+
+it('rejects duplicate layout coordinates before starting the worker', async () => {
+  const { services, fetchTile } = setup();
+  fetchTile.mockResolvedValueOnce(
+    Response.json({ ...layout, tiles: layout.tiles.concat(layout.tiles) }),
+  );
+  await expect(createWorld(services)).rejects.toThrow('Duplicate');
+  expect(fetchTile).toHaveBeenCalledOnce();
+});

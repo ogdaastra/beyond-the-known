@@ -18,3 +18,7 @@ There is no implicit floor. The stub remains available without initialising WASM
 - Standalone colliders are fixed, regardless of group. Sensor hits are queryable but never
   block a character. Ray distances are in metres. Select groups explicitly to exclude the
   player from camera rays. Remove chunk handles before dropping their owning chunk.
+- D-022 uses total height in metres. Request a new stance before moving. A failed growth
+  leaves the old shape, feet and ground contact intact. Retry while standing is desired.
+  Rapier checks the volume swept by the top cap. The height sampler stub checks solid
+  boxes, spheres and capsules for clearance only. Use Rapier for mesh overhangs.

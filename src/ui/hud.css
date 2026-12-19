@@ -65,3 +65,25 @@
     transform: translateY(6px);
   }
 }
+
+.hud-debug button,
+.hud-debug textarea {
+  pointer-events: auto;
+  font: inherit;
+  color: #f0f1df;
+  background: #101c28;
+  border: 1px solid #3fd6ff;
+  padding: 6px;
+  margin: 6px 8px 0 0;
+}
+
+.hud-debug button {
+  cursor: pointer;
+}
+
+.hud-debug textarea:not([hidden]) {
+  display: block;
+  width: min(38em, 80vw);
+  height: min(12em, 25vh);
+  user-select: text;
+}

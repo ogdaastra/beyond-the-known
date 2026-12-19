@@ -104,3 +104,23 @@ export function meshTerrain(heights: Float32Array, lod: ChunkLod): TerrainMesh {
   }
   return { positions, normals, indices };
 }
+
+/** Full meshes emit [NW, SW, NE, NE, SW, SE] per row-major cell. */
+export function groundHeight(mesh: TerrainMesh, x: number, z: number): number {
+  const i = Math.floor(x / PITCH);
+  const j = Math.floor(z / PITCH);
+  const u = x / PITCH - i;
+  const v = z / PITCH - j;
+  const start = (j * CELLS + i) * 6;
+  const sw = vertexHeight(mesh, start + 1);
+  const ne = vertexHeight(mesh, start + 2);
+  if (u + v <= 1) return vertexHeight(mesh, start) * (1 - u - v) + sw * v + ne * u;
+  return vertexHeight(mesh, start + 5) * (u + v - 1) + sw * (1 - u) + ne * (1 - v);
+}
+
+function vertexHeight(mesh: TerrainMesh, index: number): number {
+  const vertex = mesh.indices[index];
+  const y = vertex === undefined ? undefined : mesh.positions[vertex * 3 + 1];
+  if (y === undefined) throw new RangeError('Missing ground vertex');
+  return y;
+}

@@ -14,14 +14,16 @@ export type HeightSampler = (x: number, z: number) => number;
 
 /**
  * Stand-in PhysicsService: characters slide over a height function, raycasts hit only that
- * surface, colliders are accepted and ignored. Lets gameplay be written against the real
- * interface before Agent 1's Rapier implementation lands. Not for shipping.
+ * surface, primitive colliders affect only stance clearance.
+ * Use Rapier for movement against objects or mesh/heightfield overhangs.
  */
 export function createHeightFieldPhysicsStub(heightAt: HeightSampler = () => 0): PhysicsService {
+  const obstacles = new Map<number, ColliderDesc>();
   let nextCollider = 1;
   return {
     createCharacter(desc: CharacterDesc): CharacterBody {
       let position: Vec3 = desc.position;
+      let height = desc.height;
       let grounded = false;
       return {
         get position() {
@@ -43,6 +45,36 @@ export function createHeightFieldPhysicsStub(heightAt: HeightSampler = () => 0):
           position = [x, clampedY, z];
           return { position, grounded, applied };
         },
+        trySetHeight(next) {
+          const r = desc.radius;
+          if (!Number.isFinite(next) || next < 2 * r) return false;
+          if (next > height) {
+            const bottom = position[1] + height - r;
+            const top = position[1] + next - r;
+            for (const {
+              shape,
+              position: [x, y, z],
+            } of obstacles.values()) {
+              const dx = Math.abs(x - position[0]);
+              const dz = Math.abs(z - position[2]);
+              const dy = Math.max(bottom - y, y - top, 0);
+              if (shape.kind === 'box') {
+                const [w, h, d] = shape.halfExtents;
+                if (
+                  Math.hypot(Math.max(0, dx - w), Math.max(0, dy - h), Math.max(0, dz - d)) <
+                  r - 1e-8
+                )
+                  return false;
+              } else if (shape.kind === 'sphere' || shape.kind === 'capsule') {
+                const half = shape.kind === 'capsule' ? shape.halfHeight : 0;
+                if (Math.hypot(dx, Math.max(0, dy - half), dz) < r + shape.radius - 1e-8)
+                  return false;
+              }
+            }
+          }
+          height = next;
+          return true;
+        },
         teleport(target: Vec3) {
           position = target;
         },
@@ -51,11 +83,13 @@ export function createHeightFieldPhysicsStub(heightAt: HeightSampler = () => 0):
         },
       };
     },
-    addCollider(_desc: ColliderDesc): ColliderHandle {
-      return { id: nextCollider++ };
+    addCollider(desc: ColliderDesc): ColliderHandle {
+      const id = nextCollider++;
+      if (!desc.sensor) obstacles.set(id, desc);
+      return { id };
     },
-    removeCollider(_handle: ColliderHandle) {
-      // Colliders are not simulated by the stub.
+    removeCollider(handle: ColliderHandle) {
+      obstacles.delete(handle.id);
     },
     raycast(
       origin: Vec3,

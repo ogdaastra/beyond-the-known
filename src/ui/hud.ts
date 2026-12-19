@@ -5,6 +5,7 @@ import {
   type NotificationKind,
 } from '../contracts';
 import type { PerfMonitor } from '../core';
+import { createReportControls } from './performance-report';
 import './hud.css';
 
 export interface HudOptions {
@@ -28,6 +29,9 @@ export function createHudSystem(options: HudOptions): GameSystem {
   const debug = document.createElement('div');
   debug.className = 'hud-debug';
   debug.hidden = !options.showDebug;
+  const readout = document.createElement('div');
+  const { copy, status, manual } = createReportControls(readout);
+  debug.append(readout, copy, status, manual);
 
   const notifications = document.createElement('div');
   notifications.className = 'hud-notifications';
@@ -53,7 +57,15 @@ export function createHudSystem(options: HudOptions): GameSystem {
   const onKey = (event: KeyboardEvent): void => {
     if (event.code === 'F3') {
       event.preventDefault();
+      if (event.repeat) return;
+      if (event.shiftKey && !debug.hidden) {
+        copy.click();
+        return;
+      }
       debug.hidden = !debug.hidden;
+      manual.hidden = true;
+      status.textContent = '';
+      sinceRefresh = DEBUG_REFRESH_SECONDS;
     }
   };
 
@@ -89,7 +101,7 @@ export function createHudSystem(options: HudOptions): GameSystem {
         .slice(0, 6)
         .map(([id, ms]) => `  ${id.padEnd(20)} ${ms.toFixed(2)} ms`)
         .join('\n');
-      debug.textContent = [
+      readout.textContent = [
         `Beyond the Known ${options.version}`,
         `fps ${perf.fps.toFixed(0)}  frame ${perf.frameMsAvg.toFixed(1)} ms  p95 ${perf.frameMsP95.toFixed(1)} ms`,
         `cpu ${perf.cpuMsAvg.toFixed(2)} ms  draws ${render.drawCalls}  tris ${render.triangles}`,

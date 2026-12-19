@@ -19,3 +19,31 @@ until replacement or departure. See the [M1 grid](../../docs/design/world/WORLD_
 
 [Terrain worker](terrain/README.md) documents transferable height tiles, the
 two-tile test source and wiring `TerrainMesher.prepare` into the stream.
+
+## Authored boot (A6)
+
+Use main content after the layout and its start region land. Retain the mock path and
+test environment separately. Supply scene lighting for the neutral Lambert material.
+
+```ts
+const physics = await createRapierPhysics();
+const world = await createWorld({ bus, content, render, physics });
+// Safe to initialise the controller at world.spawnPoint() now.
+```
+
+The factory checks spawn feet against the full surface (1 cm tolerance). It rejects on
+missing or invalid ground. Hold movement and focus updates during restore or teleport.
+Await `world.prepareGround(feet)` for the destination height before placing the body.
+A different focus cancels a pending request. Retry explicitly after failure. Resume
+`setFocus` from actual feet to emit region entry. Call `world.dispose()` before physics
+or renderer teardown.
+
+The loader reads `/streamed/world.json` with a `start` region ID from the content bundle,
+`tiles` entries like `{ "x": -1, "z": 0, "file": "test-west.bin" }` and a `water` array.
+The blockout PR supplies the production layout. Tile names are relative to /streamed/.
+Water uses XZ min/max pairs, surfaceY and an optional three-component current in m/s.
+Bounds include min and exclude max. First matching active region or wet footprint wins.
+Regions use all three axes and do not depend on residency. Low detail is visual only.
+Height and water queries need full ground. Water clips to the terrain and reports
+surface elevation even above water. Copy the returned sample for snapshots, as the
+next query may reuse it.
