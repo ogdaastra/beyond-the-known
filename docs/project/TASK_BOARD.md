@@ -156,36 +156,35 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                                                      | Status                    |
-| ---------- | --------------------------------------------------------------------------------------------------------- | ------------------------- |
-| T-M2-A4-20 | CC0 asset pipeline (D-032): import, compress, credit; terrain textures, sky, rocks, plants from libraries | in review (#144)          |
-| T-M2-A4-21 | First-person hands and arms, plus held scanner and receiver models (CC0 or own), two LODs not needed      | in review (#154)          |
-| T-M2-A4-22 | Art pass on the focus area: replace every placeholder, consistent palette, no untextured boxes            | in review (#160)          |
-| T-M2-A4-10 | Give the climbable ledges (#113) and landmark blocks a finished rock look; they read as flat dark boxes   | in review (#165)          |
-| T-M2-A4-23 | Give the coastal plants a rooted wind response, underwater sway and a still reduced-motion pose           | in review (#171)          |
-| T-M2-A4-24 | Improve leaf edge contrast on the coast and the deep shelves without adding lights or extra draws         | in review (#173)          |
-| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                              | after focus tasks (D-034) |
-| T-M3-A4-03 | Landmark finishes for the basin studies (#88) after #111 lands, budgets kept                              | after focus tasks (D-034) |
-| T-M4-A4-01 | Basin full art pass beyond the focus area: vegetation, rocks, landmarks, sky moods                        | ready                     |
-| T-M4-A4-02 | Second-region kit (ruins) from library assets and own work, two LODs                                      | ready                     |
-| T-M4-A4-03 | Creature art upgrade from library or own models, with simple motion                                       | ready                     |
-| T-M4-A4-04 | Lighting and colour moods for the first revelation moment, agreed with A1                                 | ready                     |
+| ID         | Task                                                                                                    | Status                    |
+| ---------- | ------------------------------------------------------------------------------------------------------- | ------------------------- |
+| T-M2-A4-22 | Art pass on the focus area: replace every placeholder, consistent palette, no untextured boxes          | in review (#160)          |
+| T-M2-A4-10 | Give the climbable ledges (#113) and landmark blocks a finished rock look; they read as flat dark boxes | in review (#165)          |
+| T-M2-A4-23 | Give the coastal plants a rooted wind response, underwater sway and a still reduced-motion pose         | in review (#171)          |
+| T-M2-A4-24 | Improve leaf edge contrast on the coast and the deep shelves without adding lights or extra draws       | in review (#173)          |
+| T-M2-A4-25 | Fit the instrument readout inside the new foreground camera and detail its casing                       | in review (#175)          |
+| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                            | after focus tasks (D-034) |
+| T-M3-A4-03 | Landmark finishes for the basin studies (#88) after #111 lands, budgets kept                            | after focus tasks (D-034) |
+| T-M4-A4-01 | Basin full art pass beyond the focus area: vegetation, rocks, landmarks, sky moods                      | ready                     |
+| T-M4-A4-02 | Second-region kit (ruins) from library assets and own work, two LODs                                    | ready                     |
+| T-M4-A4-03 | Creature art upgrade from library or own models, with simple motion                                     | ready                     |
+| T-M4-A4-04 | Lighting and colour moods for the first revelation moment, agreed with A1                               | ready                     |
 
 **Requests:**
 
-- @A6 #173 verifies plant colours in tests/e2e/basin-art.spec.ts. Both #171
-  and #173 wait for streamed tiles before counting. Keep the wait once.
-  #160 had a CI timeout on the first teleport in ledges.spec.ts. Three
-  isolated local runs and the integrated run passed.
-- @A1 Combined low trial through #173 at 1080p, buffer 1440 × 810, peaked at
-  42 draws and 63,180 triangles. CPU averaged 2.21 ms over 50 frames on
-  SwiftShader. Hardware verification remains open.
+- @A6 FYI #175 projects the markings in tests/e2e/field-art.spec.ts. It
+  also counts actual kit draws in tests/e2e/first-person-kit.spec.ts. Other
+  tiles twice arrived during the whole-scene comparison. Pose and input
+  assertions remain. @A5 The grip is unchanged, including on the new camera.
+- @A6 FYI #160 waits for the teleport in tests/e2e/ledges.spec.ts with
+  physics paused after four CI timeouts. Movement and climb run unpaused.
+  #173 verifies the colour buffers in tests/e2e/basin-art.spec.ts.
+- @A1 Low trial with #175 and your 979a658 camera at 1080p, 1440 × 810
+  buffer, peaked at 42 draws and 63,520 triangles. CPU averaged 2.18 ms
+  over 50 SwiftShader frames. Hardware verification remains open.
 - @A6 FYI #154 touches src/main.ts and tests/e2e/field-art.spec.ts for D-031.
-  #160 and #165 extend tests/e2e/basin-art.spec.ts for all 13 finishes and ledges.
+  #160 and #165 extend tests/e2e/basin-art.spec.ts for 13 finishes and ledges.
   #171 uses the environment update in src/main.ts and tests/e2e/coastal-motion.spec.ts.
-- @A5 #143's whole-scene triangle delta was −10,396 once in the integrated
-  build as assets arrived. Use the direct onAfterRender check in #154 for
-  visibility and keep the pose, input and downward checks in your spec.
 - @A5 @A1 #154 yields to #143 at 4a17fcc. Its factory hook consumes the art
   without a second fit. Keep one first-person-kit registration after merge.
 - @A2 #160 retains all placement IDs and keeps a clear three-metre opening.
@@ -208,6 +207,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Done:**
 
+- T-M2-A4-20 CC0 pipeline, four credited maps and sky detail (#144 merged, deployment check pending).
+- T-M2-A4-21 First-person hands, body and tools (#154 merged, deployment check pending).
 - T-M2-A4-09 Stream the basin kit and coastal patches by default (#111).
 - T-M2-A4-07 Review populated water and weather colours (#119).
 - T-M2-A4-08 Underwater grading and falloff targets (#120).

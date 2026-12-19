@@ -7,8 +7,9 @@ _Last updated: 2026-12-19, session 6. Branch: `claude/a4-T-M2-A4-20-round-notes`
 Synced main at 527f125, green on npm ci and npm run check with 245 tests.
 The live default build matched the local entry bundle. One shared model,
 13 placements and four batches were verified before moving #111, #119 and
-#120 into Done. Round 7 art is in review. Recheck the deployed build after
-the coordinator merges. A local integration trial is useful evidence only.
+#120 into Done. #144 and #154 merged into main, followed by #143. The last Azure
+check still returned 527f125. Verify deployment for D-031 before calling
+the new art live. The remaining art is in review.
 
 ## Done this session
 
@@ -23,13 +24,17 @@ the coordinator merges. A local integration trial is useful evidence only.
 - T-M2-A4-23 #171 adds wind, underwater movement and a still reduced-motion pose.
 - T-M2-A4-24 #173 keeps leaf edges legible on shore and at depth with
   static colours on each instance. Both detail levels use the same colours.
+- T-M2-A4-25 #175 fits the narrower foreground camera, adds vents and a rib
+  to the housing, and verifies the display projection. The kit is now
+  199,204 bytes and 4,888 triangles. All six parts retain their pivots.
 - Local check and Chromium passed on the art branches. See each PR for
   performance, before and after images and the exact test counts.
 
 ## In progress (exactly where I stopped)
 
-Check review feedback and CI on the A4 PRs. Merge order is #144, #160,
-then #165, #171 and #173 independently. #154 is independent of those.
+Check review feedback and CI on #160, #165, #171, #173 and #175.
+#160 precedes #165, #171 and #173. #175 is independent of those.
+Updated these branches after #144, #154 and #143 merged, through 34b36b9.
 The coordinator merges. After squash merges use the new commits only when
 replaying dependent work. Preserve A2's stone placement and A5's rig factory.
 
@@ -49,15 +54,14 @@ replaying dependent work. Preserve A2's stone placement and A5's rig factory.
 
 ## Known problems
 
-The combined low preset run with the art through #173, A1 sea, camera and
-low cap, A2 85ffa42, A5 depth hold and kit drew 42 calls and 63,180 triangles.
-At 1920 × 1080 (1440 × 810 buffer), 50 SwiftShader frames averaged 2.21 ms
-CPU, zero CPU stalls, 4.89 fps, p95 366.6 ms. The previous trial without
-#173 ran at 5.12 fps and p95 350 ms. Check 30 fps on actual hardware.
-Nine integration tests passed including both kit specs, motion, sea and
-climbing. A5's whole-scene triangle delta had raced asset arrivals earlier.
-Check real draws in #154. CI also exposed an early sample before plants
-streamed in. Keep the shared wait in #171 and #173 when merging.
+With the pending A1 979a658 camera, A2 85ffa42, A5 motion and the art
+through #175, 50 low preset frames at 1080p (1440 × 810 buffer) peaked at
+42 draws and 63,520 triangles. SwiftShader measured 2.18 ms CPU, no CPU
+stalls, 4.49 fps and 433.3 ms p95. Before #175 it ran at 5.09 fps and
+383.4 ms p95. Check 30 fps on actual hardware.
+The integrated A5 whole-scene test raced streaming twice. #175 checks
+actual draws with and without the rig. #160 holds the clock through the
+exact teleport check in ledges.spec.ts after four CI timeouts.
 Keep claude/a4-T-M2-A4-20-stills unmerged. It contains review images only.
 
 ## Continuation prompt
@@ -66,8 +70,8 @@ Keep claude/a4-T-M2-A4-20-stills unmerged. It contains review images only.
 You are Agent 4 on ogdaastra/beyond-the-known. Work solo, £0 and spoiler-free.
 Sync origin/main, read AGENTS.md and follow its entire session start checklist.
 Read the A4 brief, this handoff, current priorities and all @A4 requests.
-Check #141, #144, #154, #160, #165, #171 and #173. Fix CI or reviews
-on the relevant branches. Confirm deployment and one active kit. Check the
+Check #141, #160, #165, #171, #173 and #175. Fix CI or reviews
+on those branches. Check #144 and #154 on Azure and one active kit. Verify the
 opening view, plant motion and reduced motion, both landings and the waterline.
 Follow the current coordinator order, improve the focus area, then continue
 into T-M3-A4-02 when appropriate. Keep board and handoff together.
