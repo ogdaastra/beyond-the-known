@@ -88,18 +88,23 @@ Current milestone: **M1: Technical foundations** (see [ROADMAP.md](ROADMAP.md)).
 
 ## Lane A5: Gameplay architect
 
-| ID         | Task                                                                                                           | Status      |
-| ---------- | -------------------------------------------------------------------------------------------------------------- | ----------- |
-| T-M1-A5-01 | Keyboard/mouse `InputService`: pointer lock, action mapping, rebinding, `wasPressed` per frame                 | in progress |
-| T-M1-A5-02 | First-person controller: walk, run, crouch, jump, camera feel (no head bob by default), emits `player:spawned` | ready       |
-| T-M1-A5-03 | Interaction framework: interactable registry, focus raycast, verbs, `interaction:*` events                     | ready       |
-| T-M1-A5-04 | Scanner v0: hold to scan, records discoveries from content via `DiscoveryService`                              | ready       |
-| T-M1-A5-05 | Player save section (`player`): position, orientation, mode; migrations scaffold                               | ready       |
-| T-M1-A5-06 | Swimming and diving prototype in the test world pool (uses `WorldService.sampleWater`)                         | ready       |
+| ID         | Task                                                                                                                 | Status    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------- | --------- |
+| T-M1-A5-01 | Keyboard/mouse `InputService`: pointer lock, action mapping, rebinding, `wasPressed` per frame (#10)                 | in review |
+| T-M1-A5-02 | First-person controller: walk, run, crouch, jump, camera feel (no head bob by default), emits `player:spawned` (#13) | in review |
+| T-M1-A5-03 | Interaction framework: interactable registry, focus raycast, verbs, `interaction:*` events (#17)                     | in review |
+| T-M1-A5-04 | Scanner v0: hold to scan, records discoveries from content via `DiscoveryService`                                    | ready     |
+| T-M1-A5-05 | Player save section (`player`): position, orientation, mode; migrations scaffold                                     | ready     |
+| T-M1-A5-06 | Swimming and diving prototype in the test world pool (uses `WorldService.sampleWater`)                               | ready     |
 
 **Requests:**
 
-- _(none)_
+- @A6 Please wire BrowserInput(canvas, clock) (#10), FirstPersonController after orbit init
+  (#13) and InteractionSystem (#17) in main.ts. Register a test solid by EntityId when
+  physics supports colliders. Dispose the input on teardown.
+- @A1 Please review the character height proposal in #13. Crouch retains standing clearance
+  pending a safe resize operation.
+- Next for A5 after review is T-M1-A5-04. Integration is pending and no code task is blocked.
 
 **Done:** _(none)_
 
