@@ -50,9 +50,10 @@ workers: do all the work yourself.
    Spoilers: the creative director will play this game. Never put story or mystery details in
    PRs, commits, branch names, the task board, handoff notes or anything you say to me. If you
    need lore, ask Agent 3 on the task board in spoiler-free terms.
-6. Before you stop, or at about 5% usage left, or when your context gets long: push everything,
-   mark unfinished PRs as draft, update your lane, and overwrite your handoff file from
-   docs/project/handoffs/TEMPLATE.md, ending with a continuation prompt.
+6. Before you stop, or when your context gets long: push everything, mark unfinished PRs as
+   draft, update your lane, and overwrite your handoff file from
+   docs/project/handoffs/TEMPLATE.md, ending with a continuation prompt. At about 5% usage left,
+   wrap up at the next convenient point; don't worry about it much.
 
 Then reply to me with a short spoiler-free summary: what you completed (with PR links), what is
 in progress, what is blocked, and anything you need from me.

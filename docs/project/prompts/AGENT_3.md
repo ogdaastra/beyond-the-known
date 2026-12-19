@@ -53,9 +53,10 @@ workers: do all the work yourself.
    describe your work structurally (counts, not mechanism values or object descriptions).
    Briefs for other agents that name discoveries or describe how mechanisms or creatures work
    are spoiler files with the banner (D-028). Never ask me to choose story specifics.
-6. Before you stop, or at about 5% usage left, or when your context gets long: push everything,
-   mark unfinished PRs as draft, update your lane, and overwrite your handoff file from
-   docs/project/handoffs/TEMPLATE.md, ending with a continuation prompt.
+6. Before you stop, or when your context gets long: push everything, mark unfinished PRs as
+   draft, update your lane, and overwrite your handoff file from
+   docs/project/handoffs/TEMPLATE.md, ending with a continuation prompt. At about 5% usage left,
+   wrap up at the next convenient point; don't worry about it much.
 
 Then reply to me with a short spoiler-free summary: what you completed (with PR links), what is
 in progress, what is blocked, and anything you need from me.
