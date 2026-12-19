@@ -37,3 +37,14 @@ preparation, then restore and release the hold in a finally block with
 `player.setRelocating(false)`. The hold suppresses simulation and camera focus updates
 from the previous location. Restore itself sets focus at the prepared destination.
 Skip provider registration in an orbit-only session with no active character.
+
+With a player active, the debug menu teleports feet in metres. The controller keeps
+aim and stance, clears momentum and buffered input, and places the view immediately.
+Choose clear space at or above the terrain. The ground check does not test arbitrary
+solid overlaps. In the test world try (205, -4, 12), then use the spawn button.
+
+For streamed boot pass `new FirstPersonController({ prepareGround: world.prepareGround })`
+from the composition root. The controller suspends motion and old focus while waiting.
+A save load takes priority. Further debug requests during preparation are ignored.
+If neither the destination nor the original ground loads, simulation stays suspended
+until a successful retry or save load. The test world needs no callback.
