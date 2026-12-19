@@ -179,3 +179,27 @@ it('rejects duplicate layout coordinates before starting the worker', async () =
   await expect(createWorld(services)).rejects.toThrow('Duplicate');
   expect(fetchTile).toHaveBeenCalledOnce();
 });
+
+it('publishes stable render bounds and matches point queries on both sides of a shared edge', async () => {
+  const { services, fetchTile } = setup();
+  const water = [...layout.water, { min: [-32, 0], max: [0, 64], surfaceY: 2 }];
+  fetchTile.mockResolvedValueOnce(Response.json({ ...layout, water }));
+  const world = await createWorld(services);
+  const bounds = world.waterSurfaces;
+  expect(bounds).toEqual(water.map(({ min, max, surfaceY }) => ({ min, max, surfaceY })));
+  for (const x of [-128, -32.01, -32, -0.01, 0]) {
+    for (const z of [0, 63.99, 64]) {
+      const hit = bounds?.find(
+        ({ min, max }) => x >= min[0] && x < max[0] && z >= min[1] && z < max[1],
+      );
+      expect(world.sampleWater([x, 1, z]).surfaceY).toBe(hit?.surfaceY ?? null);
+    }
+  }
+  await world.prepareGround([128, 0, 0]);
+  await vi.waitFor(() => {
+    expect(world.heightAt(-128, 0)).toBeNull();
+  });
+  expect(world.sampleWater([-128, 1, 0]).surfaceY).toBeNull();
+  expect(world.waterSurfaces).toBe(bounds);
+  world.dispose();
+});

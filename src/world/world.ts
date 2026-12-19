@@ -201,6 +201,12 @@ export async function createWorld({
     regionAt,
     prepareGround,
     dispose,
+    // Keep distant surfaces available independently of full terrain residency.
+    waterSurfaces: Object.freeze(
+      layout.water.map(({ min, max, surfaceY }) =>
+        Object.freeze({ min: Object.freeze(min), max: Object.freeze(max), surfaceY }),
+      ),
+    ),
     spawnPoint: () => spawn,
     setFocus(position) {
       if (disposed) return;
