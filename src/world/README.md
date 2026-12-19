@@ -79,3 +79,13 @@ The default composition passes two ledges from `ledges.ts` into the stream.
 Approach from (26, 8, 71) facing north. Hold forward and jump against each face.
 The static boxes and visible meshes share bounds. Keep each footprint within
 its tile. Low detail retains only the mesh. Ground queries still sample terrain.
+
+## Upper rim
+
+The default basin lighting setup places two low-detail profiles for the
+lifetime of the scene. A4 supplies their geometry through the composition
+root. Both stand beyond the survey and inside the low preset view distance.
+They have no colliders, content IDs or per-frame work. Tile changes leave
+them in place. At (16, −80), look west and east, then face north to check
+the clear arc. The horizon browser test measures the angle to every vertex,
+checks the two standing views against terrain and compares rendered pixels.

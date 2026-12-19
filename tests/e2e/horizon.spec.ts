@@ -1,0 +1,96 @@
+import { expect, test } from '@playwright/test';
+import type { Mesh } from 'three';
+import type { GameServices } from '../../src/contracts';
+type Host = Window & { __BTK__?: GameServices };
+
+test('both profiles clear the upper rim and leave a third of the horizon open', async ({
+  page,
+}) => {
+  test.slow();
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/?debug');
+  await page.waitForFunction(() => {
+    const world = (window as Host).__BTK__?.world;
+    return world && [-1, 1].every((x) => [-1, 1].every((z) => world.heightAt(x, z) !== null));
+  });
+  const profiles = await page.evaluate(async () => {
+    const game = (window as Host).__BTK__;
+    if (!game) throw new Error('No game');
+    game.clock.setPaused(true);
+    const {
+      world,
+      render: { scene, camera },
+    } = game;
+    const floor = (x: number, z: number) => {
+      const y = world.heightAt(x, z);
+      if (y === null) throw new Error('Missing survey');
+      return y;
+    };
+    const eye = camera.position.clone().set(16, floor(16, -80) + 1.55, -80);
+    const results = [];
+    for (const obj of scene.children.filter((o) => o.name.startsWith('basin-horizon-'))) {
+      const points = (obj as Mesh).geometry.getAttribute('position');
+      const vertex = eye.clone(),
+        peak = eye.clone();
+      obj.updateMatrixWorld();
+      let closest = 180;
+      for (let i = 0; i < points.count; i++) {
+        vertex.fromBufferAttribute(points, i).applyMatrix4(obj.matrixWorld);
+        if (vertex.y > peak.y) peak.copy(vertex);
+        closest = Math.min(
+          closest,
+          (Math.abs(Math.atan2(vertex.x - eye.x, eye.z - vertex.z)) * 180) / Math.PI,
+        );
+      }
+      // Trace from both outlooks to the actual highest vertex, stopping at
+      // the edge of the basin. The two meshes live beyond the tile ring.
+      let clearance = Infinity;
+      for (const origin of [eye, eye.clone().set(64, floor(64, 64) + 1.55, 64)]) {
+        const steps = Math.ceil(origin.distanceTo(peak) * 4);
+        for (let i = 0; i < steps; i++) {
+          vertex.lerpVectors(origin, peak, i / steps);
+          if (Math.max(Math.abs(vertex.x), Math.abs(vertex.z)) >= 128) break;
+          clearance = Math.min(clearance, vertex.y - floor(vertex.x, vertex.z));
+        }
+      }
+      const before = scene.onBeforeRender,
+        after = scene.onAfterRender;
+      const read = () =>
+        new Promise<Uint8Array>((resolve) => {
+          scene.onBeforeRender = () => {
+            camera.position.copy(eye);
+            camera.lookAt(peak);
+            camera.updateMatrixWorld();
+          };
+          scene.onAfterRender = (renderer) => {
+            const gl = renderer.getContext();
+            const w = gl.drawingBufferWidth,
+              h = gl.drawingBufferHeight;
+            const pixels = new Uint8Array(w * h * 4);
+            gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+            resolve(pixels);
+          };
+        });
+      try {
+        const visible = await read();
+        obj.visible = false;
+        const hidden = await read();
+        let pixels = 0;
+        for (let i = 0; i < hidden.length; i += 4)
+          if (Math.abs((visible[i] ?? 0) - (hidden[i] ?? 0)) > 8) pixels++;
+        results.push({ clearance, closest, pixels });
+      } finally {
+        obj.visible = true;
+        scene.onBeforeRender = before;
+        scene.onAfterRender = after;
+      }
+    }
+    return results;
+  });
+  expect(profiles).toHaveLength(2);
+  for (const { clearance, closest, pixels } of profiles) {
+    expect(clearance).toBeGreaterThan(0.1);
+    expect(closest).toBeGreaterThan(60);
+    expect(pixels).toBeGreaterThan(100);
+  }
+});
