@@ -5,12 +5,27 @@ uses hand-authored profiles and vertex colours. It contains no imported meshes,
 images or textures. The [kit notes](models/modular/README.md) describe generation
 and [the pipeline](../tools/asset-pipeline/README.md) records tool versions.
 
-| Asset                                    | Source                           | Author | Licence   |
-| ---------------------------------------- | -------------------------------- | ------ | --------- |
-| `models/modular/*.glb`                   | tools/asset-pipeline/kit.ts      | A4     | Self-made |
-| `models/placeholder/chime-shell.glb`     | tools/asset-pipeline/wildlife.ts | A4     | Self-made |
-| `models/placeholder/chime-shell-far.glb` | tools/asset-pipeline/wildlife.ts | A4     | Self-made |
-| `models/placeholder/basin.glb`           | tools/asset-pipeline/basin.ts    | A4     | Self-made |
+| Asset                                    | Source                                                       | Author                                 | Licence   |
+| ---------------------------------------- | ------------------------------------------------------------ | -------------------------------------- | --------- |
+| `models/modular/*.glb`                   | tools/asset-pipeline/kit.ts                                  | A4                                     | Self-made |
+| `models/placeholder/chime-shell.glb`     | tools/asset-pipeline/wildlife.ts                             | A4                                     | Self-made |
+| `models/placeholder/chime-shell-far.glb` | tools/asset-pipeline/wildlife.ts                             | A4                                     | Self-made |
+| `models/placeholder/basin.glb`           | tools/asset-pipeline/basin.ts                                | A4                                     | Self-made |
+| `textures/coast-grain.ktx2`              | https://polyhaven.com/a/coast_sand_01                        | Rob Tuytel                             | CC0       |
+| `textures/coast-rock.ktx2`               | https://polyhaven.com/a/rock_boulder_dry                     | Dimitrios Savva and Rico Cilliers      | CC0       |
+| `textures/coast-vane.ktx2`               | https://polyhaven.com/a/cheiridopsis_succulent               | James Ray Cock and Jenelle van Heerden | CC0       |
+| `textures/coast-cloud.ktx2`              | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | Greg Zaal and Jarod Guest              | CC0       |
+
+The [coastal import](../tools/asset-pipeline/coast.py) adapts the 1k diffuse scans and
+HDR panorama under the [Poly Haven dedication](https://polyhaven.com/license).
+
+## Basin audio
+
+| Asset                  | Source                                                            | Author   | Licence |
+| ---------------------- | ----------------------------------------------------------------- | -------- | ------- |
+| `audio/basin-air.ogg`  | https://opengameart.org/content/wind                              | IgnasD   | CC0     |
+| `audio/basin-surf.ogg` | https://opengameart.org/content/beach-ocean-waves                 | jasinski | CC0     |
+| `audio/basin-deep.ogg` | https://opengameart.org/content/underwater-or-space-engine-rumble | gmason   | CC0     |
 
 ## Recording a new asset
 

@@ -4,7 +4,7 @@ import { FIXED_TIMESTEP_SECONDS as dt, type InputAction, type Vec3 } from '../co
 import { TypedEventBus } from '../core';
 import { FirstPersonController } from './first-person-controller';
 
-function pool(x = 210, y = 0, current: Vec3 | null = null) {
+function pool(x = 210, y = 0, current: Vec3 | null = null, bed = -10) {
   const feet: [number, number, number] = [x, y, 0];
   const held = new Set<InputAction>();
   const pressed = new Set<InputAction>();
@@ -12,7 +12,7 @@ function pool(x = 210, y = 0, current: Vec3 | null = null) {
   const clock = { frame: 0, paused: false };
   const bus = new TypedEventBus();
   const emit = vi.spyOn(bus, 'emit');
-  const heightAt = (x: number) => (x >= 200 ? -10 : 0);
+  const heightAt = (x: number) => (x >= 200 ? bed : 0);
   const move = vi.fn(([dx, dy, dz]: Vec3) => {
     const old = feet[1];
     feet[0] += dx;
@@ -136,14 +136,47 @@ it('changes medium at the interpolated eye, including submerged spawn', () => {
   expect(media()[1]?.medium).toBe('air');
 });
 
-it('uses physical currents and floats back up without input', () => {
-  const { feet, advance } = pool(210, -4, [1, 0, -0.5]);
+it('holds depth against vertical flow while drifting with horizontal currents', () => {
+  const { feet, advance } = pool(210, -4, [1, 0.5, -0.5]);
   advance(60);
   expect(feet[0]).toBeCloseTo(211);
   expect(feet[2]).toBeCloseTo(-0.5);
-  expect(feet[1]).toBeGreaterThan(-4);
-  advance(240);
-  expect(feet[1]).toBeCloseTo(-1.4);
+  expect(feet[1]).toBe(-4);
+});
+
+it.each([1, 2])('holds on release in both directions until exhausted (%i steps)', (steps) => {
+  const { held, advance, camera, media, player, bus } = pool(210, -1.4);
+  held.add('swim_down');
+  advance(120, steps);
+  const saved = player.saveProvider().capture();
+  const deep = camera.position.y;
+  expect(deep).toBeLessThan(-3);
+  held.clear();
+  advance(180, steps);
+  expect(camera.position.y).toBe(deep);
+  held.add('swim_up');
+  advance(60, steps);
+  const shallow = camera.position.y;
+  expect(shallow).toBeGreaterThan(deep);
+  expect(shallow).toBeLessThan(0);
+  held.clear();
+  advance(180, steps);
+  expect(camera.position.y).toBe(shallow);
+  player.saveProvider().restore(saved);
+  const exhausted = vi.fn();
+  bus.on('player:dive-changed', ({ phase, breath }) => {
+    if (phase === 'ascending') {
+      expect(breath).toBe(0);
+      exhausted();
+    }
+  });
+  for (let i = 0; i < 2200 && !exhausted.mock.calls.length; i += steps) {
+    expect(camera.position.y).toBe(deep);
+    advance(steps, steps);
+  }
+  expect(exhausted).toHaveBeenCalled();
+  advance(240, steps);
+  expect(media().map((e) => e.medium)).toEqual(['water', 'air']);
 });
 
 it('updates mode and eye medium immediately on a paused teleport into and out of water', () => {
@@ -195,4 +228,26 @@ it('charges more at depth and clears the reserve warning on restore', () => {
   expect(reserve).toBeLessThan(0.25);
   player.saveProvider().restore(saved);
   expect(reserve).toBe(1);
+});
+
+it.each([
+  [10, 0, 0.35, 0.45],
+  [20, 60, 0.7, 0.85],
+] as const)('keeps enough reserve for a controlled %i m return', (depth, dwell, min, max) => {
+  const { camera, bus, held, advance } = pool(210, -1.4, null, -depth - 1.62);
+  let used = 0;
+  bus.on('player:dive-changed', ({ phase, breath }) => {
+    expect(phase).not.toBe('ascending');
+    if (phase === 'recovering') used = Math.max(used, 1 - breath);
+  });
+  held.add('swim_down');
+  for (let i = 0; i < 900 && camera.position.y > -depth + 0.001; i++) advance(1);
+  expect(camera.position.y).toBeCloseTo(-depth, 2);
+  advance(dwell);
+  held.clear();
+  held.add('swim_up');
+  advance(600);
+  expect(camera.position.y).toBeGreaterThan(0);
+  expect(used).toBeGreaterThanOrEqual(min);
+  expect(used).toBeLessThanOrEqual(max);
 });
