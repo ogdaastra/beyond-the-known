@@ -19,7 +19,13 @@ The creative director decided (D-032):
    [ASSET_SOURCES.md](ASSET_SOURCES.md). Credit every asset in `assets/CREDITS.md` and keep
    licences CC0 (or CC-BY with credit). Still £0.
 4. **Everyone works on one small, dense focus area** around the start (about 300 m across,
-   including sea) until it is enjoyable. **M3 is paused**; M3 tasks on the board are marked paused.
+   including sea) first. M3 tasks on the board come after your focus-area tasks.
+
+**Go as far as you possibly can (D-034).** Usage is plentiful. Never stop because a task, your
+lane or a milestone is done. After your focus-area tasks are live: deepen and polish the focus
+area (more to find, better look, sound and feel), then continue into the M3 tasks in your lane
+and beyond (M4 vertical slice in ROADMAP.md), adding tasks as you go. Stop only when your usage
+or context is about to run out.
 
 The eight-point focus-area checklist is in [ROADMAP.md](ROADMAP.md) under M2. The coordinator
 checks it on the live site before asking the creative director to play again. D-031 still holds:

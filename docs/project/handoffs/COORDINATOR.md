@@ -20,6 +20,9 @@ _Last updated: 2026-12-19 (round 7)._ Spoiler-free.
 
 ## Round 7 note (most important)
 
+- D-034: the creative director wants agents to go as far as they possibly can and never stop at
+  a milestone. Prompts updated; keep at least ten ready tasks per lane (M4 tasks added).
+
 - **The creative director's M2 play-test failed** (PLAYTESTS.md). D-032 records their decisions:
   first-person hands and tools, a real sea, CC0 libraries allowed, and one dense focus area with
   M3 paused. The eight-point checklist is in ROADMAP.md. Do not ask the creative director to
