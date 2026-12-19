@@ -5,6 +5,14 @@ session start (AGENTS.md section 4) and follow it before their own lane order. S
 
 _Updated: 2026-12-19 (round 8) by the coordinator. Milestone: **M2, core exploration**._
 
+## GitHub Actions is paused (round 8, late)
+
+GitHub stopped starting CI and deploy jobs: the account hit its Actions spending limit or a
+payment problem. The creative director decides what to do. Until it is fixed: run
+`npm run check` and `npm run test:e2e` locally before you mark a PR ready, paste the result
+lines into the PR, and expect the live site to stay at build 39dd10a. Keep pushes few: every
+push queues a CI run.
+
 ## Where we are
 
 Round 8 merged 39 PRs. The live game changed a lot: gloves and a held scanner in first person,
