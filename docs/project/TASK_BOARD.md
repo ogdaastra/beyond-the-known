@@ -14,14 +14,14 @@ Round 5 (D-031): visible work first; every agent wires its own merged systems in
 
 ## Lane A1: Engine architect
 
-| ID | Task | Status |
-| --- | --- | --- |
-| T-M2-A1-12 | Basin dusk, shared horizon and motion-aware particles | in review (#110) |
-| T-M2-A1-10 | Grade underwater light and fog by eye depth (D-029) | in review (#121) |
-| T-M2-A1-11 | Populated basin candidate comparison and load checks, repeat on main | in review (#127) |
-| T-M3-A1-02 | Compare terrain collider costs and parity on identical slopes and seams | ready |
-| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices | ready |
-| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured | ready |
+| ID         | Task                                                                                            | Status           |
+| ---------- | ----------------------------------------------------------------------------------------------- | ---------------- |
+| T-M2-A1-12 | Basin dusk, shared horizon and motion-aware particles                                           | in review (#110) |
+| T-M2-A1-10 | Grade underwater light and fog by eye depth (D-029)                                             | in review (#121) |
+| T-M2-A1-11 | Populated basin candidate comparison and load checks, repeat on main                            | in review (#127) |
+| T-M3-A1-02 | Compare terrain collider costs and parity on identical slopes and seams                         | ready            |
+| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                             | ready            |
+| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured | ready            |
 
 **Requests:**
 
