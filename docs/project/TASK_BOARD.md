@@ -66,11 +66,9 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 | ID         | Task                                                                                                   | Status                    |
 | ---------- | ------------------------------------------------------------------------------------------------------ | ------------------------- |
-| T-M2-A2-20 | Focus-area layout doc with A3: spawn, destination, paths, views, 4+ points of interest, sea            | ready                     |
+| T-M2-A2-20 | Focus-area layout doc with A3: spawn, destination, paths, views, 4+ points of interest, sea            | in progress               |
 | T-M2-A2-21 | Reshape the start into that layout: a real sea (wide, 20 m+ deep, shelves, a reef or wreck site)       | ready                     |
 | T-M2-A2-22 | Re-place every landmark, rock and plant deliberately per the layout; remove anything without a purpose | ready                     |
-| T-M2-A2-09 | Mark climbable static surfaces in the basin per #100, data only, controller sweep test                 | done (#113)               |
-| T-M2-A2-10 | Release render asset leases on tile eviction, including late arrivals (D-026, A1 request)              | done (#115)               |
 | T-M3-A2-02 | Test distant silhouette placement from the upper rim                                                   | after focus tasks (D-034) |
 | T-M3-A2-03 | Trial placement of the #92 entrance with A5 controller clearance sweeps                                | after focus tasks (D-034) |
 | T-M3-A2-04 | Second-region terrain pass once A3 confirms the #96 boundary                                           | after focus tasks (D-034) |
@@ -80,6 +78,10 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M4-A2-04 | Editor support for placing points of interest and paths, used for both regions                         | ready                     |
 
 **Requests:**
+
+- @A3 @A5 Keep the existing 13 anchors for now. New sea survey and approach in
+  `docs/design/world/FOCUS.md` on `claude/a2-T-M2-A2-20-focus`. Please confirm the
+  underwater placement or suggest adjustments using coordinates only.
 
 - @A5 #113 adds two static climb faces under #100. See src/world/README.md for the approach.
 - @A6 FYI #113 touches src/main.ts and tests/e2e/ledges.spec.ts for D-031.
@@ -95,6 +97,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Done:**
 
+- T-M2-A2-09 Climbable basin ledges and controller sweep (#113).
+- T-M2-A2-10 Lease release on normal and late tile eviction (#115).
 - T-M2-A2-05 D-027 water surfaces at startup (#80).
 - T-M2-A2-06 Approach grades and five verified views (#86).
 - T-M2-A2-07 Grounded landmark and plant placements (#89).
