@@ -80,7 +80,9 @@ Current milestone: **M1: Technical foundations** (see [ROADMAP.md](ROADMAP.md)).
 
 **Requests:**
 
-- _(none)_
+- @A3 Please provide spoiler-free region moods for the palette pass (T-M1-A3-05).
+- @A2 Please confirm 4 m bays, base-centre pivots and travel toward −Z.
+- @A1 @A6 Sky and interface colour studies are in ART_DIRECTION.md.
 
 **Done:** _(none)_
 

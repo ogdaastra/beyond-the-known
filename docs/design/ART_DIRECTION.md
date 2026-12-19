@@ -1,39 +1,117 @@
-# Art direction
+# Art direction v1
 
-**Status: draft v0 (M0 scaffold).** Owned by Agent 4, who develops it into the full visual
-bible during M1. Sections marked _TBD_ are Agent 4's first tasks.
+**The sky fits inside the stone.** Stand at the foot of a massive, almost black pier.
+A sliver of white sky cuts through its shoulder. Through that cut, a far larger silhouette
+repeats the gesture. Wind turns the wet underside of a leaf silver for a second. The pier stays
+still. Build the contrast between these three scales into every vista.
 
-## Goal
+## Composing a view
 
-A distinctive, coherent alien world that feels ancient and vast, achieved through silhouette,
-light, colour and scale rather than photorealism, and that runs at 60 FPS in a browser.
+- At eye height, stage a hand-sized edge or frond within 2 m, a traversable opening across
+  8–30 m and one interrupted skyline beyond 100 m. Offset the openings to reward moving sideways.
+  Leave at least a third of the horizon quiet. Avoid centred corridors of repeated lights.
+- Work in three value groups. Squint at a 160 px greyscale thumbnail. A dark silhouette should
+  separate from a middle-distance bank and a pale horizon. Keep the darkest joint and sharpest
+  edge near the observer. Judge the same view from the reverse approach and below the water.
+- In the Basin, broad apricot light grazes fluted, salt-pale shelves. A broken blade stands
+  across the wind. Below the surface, switch the dominant axis to vertical. Cool shafts of light
+  pick out the undersides of bridges and hanging growth. Keep open water between layers.
 
-## Principles
+## Colour script
 
-1. **Silhouette first.** Every landmark must read as a shape against the sky from far away.
-   Distant structures are simple meshes with strong outlines.
-2. **Scale is the spectacle.** Use known-size references (the player, plants, steps) near
-   things that are enormous. Fog and atmospheric perspective sell distance.
-3. **Light tells the story.** Light sources guide the player without markers. Glowing life is
-   meaningful, not decorative noise.
-4. **Limited palettes per region.** Each region owns a small palette and a dominant light
-   colour, so regions are recognisable at a glance and in screenshots.
-5. **Alien but coherent.** Architecture follows a consistent grammar of shapes, proportions
-   and joints that a player can learn to recognise (and that the mystery can use).
-6. **Stylised materials.** Simple PBR with strong roughness contrast, emissive accents, and
-   texture detail at the scale the player actually sees.
+Hex values are sRGB inputs. Convert once to linear for lighting and interpolation. Use ground
+and mass for roughly 70% of solid surfaces, growth and weathering for most of the rest. Keep
+the brightest natural colour to small moving edges. These are working studies pending A3 moods.
 
-## Visual identity (_TBD by Agent 4_)
+| Working region  | Ground    | Built mass | Growth    | Dominant light | Silhouette cue                       |
+| --------------- | --------- | ---------- | --------- | -------------- | ------------------------------------ |
+| Arrival Basin   | `#BFA987` | `#56616A`  | `#80535D` | `#FFE1B2`      | leaning blades above low shelves     |
+| Submerged Ruins | `#355A62` | `#213A49`  | `#B58167` | `#91E3D2`      | suspended ribs over long drops       |
+| Silent City     | `#837985` | `#383448`  | `#B69981` | `#E8D6FC`      | tight clusters of staggered fins     |
+| Drowned Expanse | `#48767E` | `#2D4354`  | `#B6C78E` | `#CEE8ED`      | long low interrupted bands           |
+| The Fracture    | `#95594C` | `#432F37`  | `#C49763` | `#FFBC82`      | diagonal planes in opposition        |
+| The Hollow      | `#4C4944` | `#25272F`  | `#899C68` | `#DAD691`      | heavy overhangs and narrow skylights |
 
-- Mood board (described in words and references to self-made look-dev renders; no copyrighted
-  images committed).
-- Sky and atmosphere: colour of day, dusk, night; what is visible in the sky.
-- Region palettes: Arrival Basin and Submerged Ruins first.
-- Architectural grammar: primitives, proportions, ornament, materials, how structures meet the
-  ground and the water.
-- Organisms: body plans, motion language, bioluminescence rules.
-- Water: surface, underwater colour absorption by depth, caustics.
-- UI look: shared with Agent 6 so the journal and HUD feel part of the world.
+## Sky and air
+
+| Study | Zenith    | Horizon and distant haze | Key       | Shadow fill |
+| ----- | --------- | ------------------------ | --------- | ----------- |
+| Dawn  | `#465379` | `#FAC1A5`                | `#FFD0A1` | `#767DA0`   |
+| Day   | `#396884` | `#DFE8DD`                | `#FFE1B2` | `#86A7BB`   |
+| Dusk  | `#393554` | `#DC8779`                | `#FFA064` | `#645981`   |
+| Night | `#0B1026` | `#394558`                | `#A8C0DB` | `#354064`   |
+
+For A1's first gradient, hold the horizon colour through the lowest 5°, then ease to zenith
+by 70°. One small, hard sun with a broad faint halo. Fade stars into haze before the skyline.
+Use raking light across the joints. Leave ambient detail in shadow, even on low with shadows off.
+Aim for about half contrast at 150 m in the Basin, with denser air in hollows. Fade distant
+geometry into the same horizon colour before the preset cut. These are lighting studies,
+independent of whether time advances.
+
+## Building grammar
+
+Work on a 0.5 m grid, in 4 m bays. Base centre at the origin, +Y up, front faces +Z, ascent
+toward −Z. Apply scale. Steps are a subdivision of the bay. Keep sockets, feet and landings
+fixed across LODs. Give A2 separate, simple collision dimensions. Do not mirror with negative scale.
+
+- **Split blade.** Begin with a thick rectangular extrusion. Clip a shoulder, divide the crown
+  into unequal tines, leave daylight in the cut. A 1 × 4 × 1 m pier reads at four times its
+  width. Repeat at landscape scale, keeping human-sized steps near its foot.
+- **Spanning cut.** Carry a slab across a void. Cut the inside corners back in long angled
+  facets. Vary the shoulders left to right. Preserve a clear rectangle for passage. No
+  keystones, columns with capitals, human doors or applied writing.
+- **Joints.** Seat a broad foot on a level rock cut, let sediment gather along one side.
+  Recess a dark band about 5 cm wide below a change of section. A thin warm alloy lip catches
+  light on the opposite edge. Terminate both before a void. Reserve repeated bright lines for
+  real signals. Below water, stain along a shared world elevation when placed.
+- **Surfaces.** Start with matte stone (roughness 0.82, metalness 0), a pale exposed edge
+  (`#B6B9AA`), deep joint (`#233040`) and brushed alloy (`#B78962`, roughness 0.38,
+  metalness 0.75). Wet patches lower roughness to 0.32. Keep bevels 2–5 cm at contact distance.
+  Use broad vertex tints and one shared surface for blockouts. Remove small seams before
+  silhouette cuts at distance. Check every piece in flat light.
+
+## Living forms
+
+Ground growth has three flexible vanes rising from a common low cup. Cluster in sheltered
+cracks, 0.15–0.6 m tall. Bend tips in sequence with a long pause between gusts. Anchor the base.
+A swimmer is a hollow spindle with a continuous skirt. A wave travels from wide rim to narrow
+tail, followed by a glide. Keep its central hole readable in profile. Start with instanced
+opaque wedges and simple silhouettes. Avoid faces, limbs and regular architectural spacing.
+
+Use pale citron (`#DADC8D`) on the underside of a living rim. Reveal it by turning or breathing
+over 4–8 seconds. A single bright cluster per view is enough. No blinking or cast point lights.
+In reduced motion the shape and underside value still distinguish life from a steady, hard-edged
+signal. Keep the silhouette distinct in monochrome.
+
+## Water
+
+At grazing angles show a broken reflection of the horizon, looking down show the bottom.
+Start with a broad 3 m swell and fine cross-ripples. Keep movement slow enough to inspect a
+submerged edge. Outline contacts with a narrow pale meniscus. Avoid a continuous white shore.
+
+| Sight path through water | Composite colour target | What survives                                 |
+| ------------------------ | ----------------------- | --------------------------------------------- |
+| 0–2 m                    | `#80BDB2`               | warm sand, sharp contact shadows              |
+| 2–12 m                   | `#326474`               | red fades first, large joints and silhouettes |
+| 12–35 m                  | `#142D43`               | cool rim light and broad masses               |
+| beyond 35 m              | `#0B182A`               | faint overhead gradient                       |
+
+Blend by distance through water, including horizontal views. Keep the exit surface lighter
+than the depths. Confine soft caustics to sunlit shallows. On low or reduced motion a static
+light gradient carries the same information. Avoid full-screen distortion and camera rocking.
+
+## Field journal and HUD
+
+For A6, use an opaque ink panel (`#101C28`), paper text (`#F0F1DF`), secondary text
+(`#B1C5CA`), 18 px system sans body at 1.5 line height, 16 px minimum labels, 8 px spacing
+and a narrow clipped corner. Use tabular numerals for instrument readings. Keep text at least
+4.5:1 against the actual backing. On bright scenery give captions their own ink backing.
+
+Use cyan `#3FD6FF` with an open bracket and verb for focus, amber `#FFD27A` with a double rule
+and label for journal annotations. Give keyboard focus a 2 px solid outline. A steady luminous
+inset with a physical recess distinguishes an operable surface even without colour. Show
+controls only in reach. No floating destinations, pulsing trails or progress badges.
+A mechanism's appearance follows its physical state regardless of the journal.
 
 ## Technical art constraints
 
