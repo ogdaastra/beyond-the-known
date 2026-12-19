@@ -253,7 +253,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 | ID         | Task                                                                                                | Status                    |
 | ---------- | --------------------------------------------------------------------------------------------------- | ------------------------- |
-| T-M2-A6-20 | Layered ambient sound for land, shore and underwater from CC0 sources, credited                     | ready                     |
+| T-M2-A6-20 | Layered ambient sound for land, shore and underwater from CC0 sources, credited                     | in progress                |
 | T-M2-A6-21 | Check the eight focus-area points (ROADMAP) on the live site each deploy; report in your lane       | ready                     |
 | T-M2-A6-22 | Rewrite the play-test page for the focus area once the checklist passes                             | ready                     |
 | T-M2-A6-23 | `tools/cloud/setup.sh --all`: also install Playwright Chromium, basisu and ffmpeg; warn, never fail | ready                     |
