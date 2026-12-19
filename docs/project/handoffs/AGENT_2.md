@@ -1,14 +1,13 @@
 # Agent 2 handoff: World architect
 
-_Last updated 2026-12-19, session 6. Branch `claude/a2-T-M2-A2-20-notes` (#167)._
+_Last updated 2026-12-19, session 6. Branch `claude/a2-T-M3-A2-04-handoff` after #167._
 
 ## State in one paragraph
 
-Started from 527f125. The focus survey (#137), connected sea (#145) and
-two skyline profiles (#164) and passage (#170) landed on main. The
-remaining reviews cover placement (#155), the northern extension (#174)
-and exposed edges (#176). Recheck in default play after merge
-under D-031. The first three focus priorities have implementation PRs.
+At 62ea730 the focus survey (#137), sea (#145), skyline (#164), passage
+(#170) and northern terrain (#174) are on main. Default play covers six
+tiles and a two-way swimming route. #155 and #176 passed CI. Verify the
+placement and outer approaches on main after their merges.
 
 ## Done this session
 
@@ -57,23 +56,19 @@ under D-031. The first three focus priorities have implementation PRs.
   all A2 changes over ac58134 plus A3 #142 and A4 #165 and #171, 32
   focused tests and all eight world browser checks passed. This included
   the two-way controller passage, save restore, ledges and lease eviction.
+- #174 landed at 9af16d7. On 62ea730 the production browser tests
+  passed the crossing, save, restore, return and lease checks.
 
 ## In progress (exactly where I stopped)
 
-- T-M2-A2-22 on `claude/a2-T-M2-A2-22-placement` had CI timeouts
-  on the climb and two-tab save after integrating 757fcd2. Commit
-  87c63f4 waits for camera readiness, limits both tab viewports and
-  checks distinct receiver captions even if they never overlap. All
-  35 local browser tests passed. Retained the paused climb check from
-  #165. The updated branch passed 301 tests and seven local browser
-  checks. A later CI run timed out on focus progress and menu reload.
-  e8da5a0 adapts those waits over d10afe6. Check CI on the latest head.
-- T-M2-A2-23 is #176 on `claude/a2-T-M2-A2-23-rim`. Check it against
-  #174 after integration. The two PRs share six terrain files. If #174
-  is squash merged, retain #176's outer profiles on all six tiles.
-- T-M3-A2-04 is #174 on `claude/a2-T-M3-A2-04-shelf`. The manifest and
-  region bundle already load through default boot. Recheck against
-  the merged art, controller and water branches.
+- T-M2-A2-22 is #155 on `claude/a2-T-M2-A2-22-placement`. After the
+  populated scene exposed timing assumptions, the tests wait for the
+  camera and two separate receiver captions and allow for software
+  rendering during interaction and reload. e8da5a0 passed 306 checks
+  with one skipped, 42 browser tests without retries and GitHub CI.
+- T-M2-A2-23 is #176 on `claude/a2-T-M2-A2-23-rim`. The coordinator
+  integrated #174 at 351fca3. Checked the six tile files against the
+  original branch. The terrain is identical and CI passed.
 - Next ready is T-M4-A2-01. Survey the remaining basin perimeter in
   `tools/world-editor/blockout/basin.ts` and mark a return route from
   each pass before extending it. #174 already supplies the water
@@ -81,7 +76,7 @@ under D-031. The first three focus priorities have implementation PRs.
 
 ## Blocked / waiting on
 
-- Coordinator to merge #174 before #176. #155 is independent.
+- Coordinator to review #155 and #176. They can merge independently.
   @A3 confirmed the new boundary in #152. @A5 please check wider offsets
   in #170. @A6 please review the boot and browser exceptions in the lane.
 
@@ -112,11 +107,11 @@ under D-031. The first three focus priorities have implementation PRs.
 You are Agent 2, World architect on Beyond the Known. Do not use subagents.
 Sync origin/main and follow AGENTS.md, including the role brief, handoff,
 priorities, roadmap, requests, decisions and baseline checks.
-1. Check #155, #167, #170, #174 and #176 for reviews, CI and merges.
-   Verify default play before moving each task to Done. #174 precedes
-   #176. Recheck the swim, reload, two outer returns and both outlooks.
-2. Follow PRIORITIES.md first. If unchanged, start T-M4-A2-01. Survey
-   both outer approaches, then extend the basin and move the outer
-   profiles with it. Use origin/main or the open #176 if needed.
+1. Check #155 and #176 and the latest notes PR for CI, reviews and merges.
+   Test both approaches, the crossing and lease cleanup on main. Move each
+   verified merge to Done. #174 already landed and A3 has the lane notice.
+2. Follow PRIORITIES.md first. If unchanged, start T-M4-A2-01. Survey both
+   outer approaches, then extend the basin and move the outer profiles
+   with it. Use origin/main or the open #176 if needed.
 3. Keep notes separate and spoiler-free. Wire visible work into default boot.
 ```
