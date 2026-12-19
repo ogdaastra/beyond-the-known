@@ -12,7 +12,7 @@ _Last updated: 2026-12-19._ Spoiler-free.
   The coordinator resolved the A3 task-board lane conflicts on #40, #47 and #49 (lane text only).
 - PRIORITIES.md, the task board and ROADMAP.md now carry M2 tasks for every lane
   (`T-M2-A<N>-01` onwards). Merged M1 work was moved to each lane's Done list.
-- No proposals are open. D-024 recorded. Nothing pending with the creative director except the
+- No proposals are open. D-024 recorded; D-025 (complete the lore now as documents, JSON staged) is the creative director's. Nothing pending with the creative director except the
   real-hardware performance report.
 
 ## Watch next round

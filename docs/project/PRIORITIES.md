@@ -75,10 +75,17 @@ tasks below in order. Stubs, mock data and placeholders are always acceptable.
 
 ## Agent 3: Universe
 
-1. **T-M2-A3-01:** spoiler-free discovery placement brief for the basin (where evidence sits, what
+The creative director wants the lore completed now (D-025). Write all of it as documents in the
+spoiler zones; content JSON stays staged by region so the M4 gate can still change it.
+
+1. **T-M2-A3-05:** complete the lore: every layer, every region's chain outlined, the ending and
+   the cross-region recontextualisations, consistent with D-023 and `docs/lore/CANON_RULES.md`.
+   Mark anything the M4 gate could change as `[PROVISIONAL]`. Report structurally only (counts,
+   regions covered, validator pre-checks), never content.
+2. **T-M2-A3-01:** spoiler-free discovery placement brief for the basin (where evidence sits, what
    must be visible from where) for A2 and A5.
-2. **T-M2-A3-02:** creature content for the first harmless species (`content/creatures/`) and a
+3. **T-M2-A3-02:** creature content for the first harmless species (`content/creatures/`) and a
    spoiler-free behaviour brief for A5 and A4.
-3. T-M2-A3-03: first chain JSON drafts for the basin in `content/discoveries/` and
+4. T-M2-A3-03: first chain JSON drafts for the basin in `content/discoveries/` and
    `content/patterns/`, validator passing, `spoilerTier` set. Report counts only.
-4. T-M2-A3-04: mystery editor v0 from the design note (#49), dev-only, zero bundle weight.
+5. T-M2-A3-04: mystery editor v0 from the design note (#49), dev-only, zero bundle weight.
