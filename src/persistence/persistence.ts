@@ -4,6 +4,7 @@ import type {
   PersistenceService,
   SaveEnvelope,
   SaveReason,
+  SaveSection,
   SaveSectionProvider,
   SaveSlotId,
   SaveSlotSummary,
@@ -11,7 +12,6 @@ import type {
 import {
   buildEnvelope,
   parseEnvelope,
-  restoreEnvelope,
   prepareRestore,
   type AnySectionProvider,
 } from './save-envelope';
@@ -23,6 +23,8 @@ export interface PersistenceDeps {
   readonly clock: GameClock;
   readonly gameVersion: string;
   readonly restoreElapsed?: (seconds: number) => void;
+  /** Hold the player still while loading terrain, through the atomic restore. */
+  readonly withPlayerRestore?: (section: SaveSection, apply: () => void) => Promise<void>;
   readonly now?: () => Date;
 }
 
@@ -99,7 +101,11 @@ export class Persistence implements PersistenceService {
       }
       const envelope = parseEnvelope(JSON.parse(json));
       if (envelope.slot !== slot) throw new Error('Wrong save slot');
-      restoreEnvelope(envelope, [...this.providers.values()]);
+      const apply = prepareRestore(envelope, [...this.providers.values()]);
+      const player = envelope.sections.player;
+      if (player && this.providers.has('player') && this.deps.withPlayerRestore)
+        await this.deps.withPlayerRestore(player, apply);
+      else apply();
       this.revisions.set(slot, json);
       this.deps.restoreElapsed?.(envelope.playtimeSeconds);
       this.deps.bus.emit('save:loaded', { slot });

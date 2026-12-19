@@ -1,0 +1,86 @@
+import { expect, test } from '@playwright/test';
+import type { GameServices } from '../../src/contracts';
+
+type DebugWindow = Window & { __BTK__?: GameServices };
+
+test('walk across the basin seam and restore on streamed ground', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 640, height: 360 });
+  const read = () =>
+    page.evaluate(() => {
+      const game = (window as DebugWindow).__BTK__;
+      if (!game) return null;
+      const { x, y, z } = game.render.camera.position;
+      const ground = game.world.heightAt(x, z);
+      return { x, z, eye: ground === null ? null : y - ground, spawn: game.world.spawnPoint() };
+    });
+  await page.goto('/?debug');
+  await expect.poll(read, { timeout: 30_000 }).toMatchObject({
+    spawn: [16, 8, 80],
+    x: expect.closeTo(16, 2),
+    z: expect.closeTo(80, 2),
+  });
+  await page.keyboard.down('a');
+  try {
+    await page.waitForFunction(
+      () => {
+        const game = (window as DebugWindow).__BTK__;
+        return game && game.render.camera.position.x < -2;
+      },
+      undefined,
+      { timeout: 0 },
+    );
+  } finally {
+    await page.keyboard.up('a');
+  }
+  // Flush both interpolation samples after key-up before freezing the camera.
+  await page.evaluate(async () => {
+    const game = (window as DebugWindow).__BTK__;
+    if (!game) throw new Error('Missing player');
+    const released = game.clock.elapsed;
+    while (game.clock.elapsed - released < 0.1)
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => {
+          resolve();
+        }),
+      );
+  });
+  await page.keyboard.press('Escape');
+  const saved = await read();
+  expect(saved?.x).toBeLessThan(-2);
+  expect(saved?.eye).toBeCloseTo(1.62, 1);
+  await page.locator('.save-controls summary').click();
+  await page.getByText('Save now').click();
+  await expect(page.locator('.save-controls')).toContainText('Saved on this device');
+  // Verify that the destination tile is requested again on a cold restore.
+  let fetched = false;
+  await page.route('**/basin-sw.bin', async (route) => {
+    fetched = true;
+    await route.continue();
+  });
+  await page.reload();
+  await expect(page.locator('.save-controls')).toContainText('Local save restored', {
+    timeout: 30_000,
+  });
+  expect(fetched).toBe(true);
+  const restored = await read();
+  expect(restored?.x).toBeCloseTo(saved?.x ?? 16, 2);
+  expect(restored?.z).toBeCloseTo(saved?.z ?? 80, 2);
+  expect(restored?.eye).toBeCloseTo(1.62, 1);
+
+  // Teleport back to the start through the same ground preparation used on restore.
+  await page.evaluate(() => {
+    const game = (window as DebugWindow).__BTK__;
+    if (!game) throw new Error('Missing player');
+    game.bus.emit('debug:teleport-requested', { position: game.world.spawnPoint() });
+  });
+  await expect.poll(read).toMatchObject({
+    x: expect.closeTo(16, 2),
+    z: expect.closeTo(80, 2),
+    eye: expect.closeTo(1.62, 1),
+  });
+
+  await page.goto('/?debug&range');
+  await expect.poll(read).toMatchObject({ z: expect.closeTo(12, 3) });
+  await expect(page.locator('.save-controls')).toContainText('Autosaves');
+});

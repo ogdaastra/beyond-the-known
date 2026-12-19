@@ -23,7 +23,7 @@ on Agent 2's #55/#60 Arrival Basin terrain and passing `npm run validate:content
 - **T-M2-A3-01** (`claude/a3-T-M2-A3-01-basin-placement-brief`, PR #68): added spoiler-free
   `docs/lore/BASIN_PLACEMENT.md` for `@A2` and `@A5`.
 - **T-M2-A3-02** (`claude/a3-T-M2-A3-02-first-creature-content`, PR #71): added
-  `content/creatures/basin_chime_shell.json` and spoiler-free `docs/lore/CREATURE_BRIEF.md`.
+  the first creature entry in `content/creatures/` and the agents-only `docs/lore/CREATURE_BRIEF.md`.
 - **T-M2-A3-03** (`claude/a3-T-M2-A3-03-basin-chain-json`): added
   `content/discoveries/arrival_basin.json` (`13` discoveries: `T0 9, T1 4`) and
   `content/patterns/arrival_basin.json` (`4` patterns: `T1 4`), passing `validate:content --

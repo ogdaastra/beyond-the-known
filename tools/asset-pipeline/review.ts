@@ -51,7 +51,18 @@ try {
     await capture('kit');
     await button('Materials').click();
     await capture('materials');
+    await button('Water').click();
+    const path = page.getByRole('slider', { name: 'Sight path through water in metres' });
+    assert.equal(await path.inputValue(), '12');
+    const level = page.locator('.water-review > div span').nth(2);
+    assert.equal(await level.textContent(), '#326474');
+    await capture('water');
+    await path.press('End');
+    assert.equal(await level.textContent(), '#0B182A');
+    await path.press('Home');
+    assert.equal(await level.textContent(), '#80BDB2');
     await button('Kit').click();
+    assert.equal(await path.isVisible(), false);
     await button('LOD 0').click();
     await button('LOD 1').waitFor();
     await capture('far');

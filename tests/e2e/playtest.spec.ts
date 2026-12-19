@@ -1,0 +1,23 @@
+import { expect, test } from '@playwright/test';
+
+test('play-test page works by keyboard without starting the game', async ({ page }) => {
+  await page.goto('/playtest.html');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Play-test checklist');
+  await expect(page.locator('canvas, script')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Open game' })).toHaveAttribute('href', '/?debug');
+  await expect(page.getByRole('link', { name: 'Open test range' })).toHaveAttribute(
+    'href',
+    '/?debug&content=mock',
+  );
+  const steps = page.getByRole('checkbox');
+  await expect(steps).toHaveCount(6);
+  for (const step of await steps.all()) {
+    await expect(step).toHaveAccessibleName(/.+/);
+    await step.press('Space');
+    await expect(step).toBeChecked();
+  }
+  await page.getByRole('button', { name: 'Clear ticks' }).press('Enter');
+  await expect(page.locator(':checked')).toHaveCount(0);
+  await page.setViewportSize({ width: 360, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

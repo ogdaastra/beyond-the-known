@@ -14,19 +14,20 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A1: Engine architect
 
-| ID         | Task                                                                                              | Status |
-| ---------- | ------------------------------------------------------------------------------------------------- | ------ |
-| T-M2-A1-01 | Proposal: shared asset-loading contract so other modules can request GLBs and textures (from #33) | ready  |
-| T-M2-A1-02 | Water surface and underwater rendering v0, driven by the camera medium (A4 request on #27)        | ready  |
-| T-M2-A1-03 | Atmosphere v1: weather hooks (fog density, wind, light particles) on the sky                      | ready  |
-| T-M2-A1-04 | Perf runs on the basin with streamed terrain; per-system CPU budget table                         | ready  |
+| ID         | Task                                                                                                  | Status    |
+| ---------- | ----------------------------------------------------------------------------------------------------- | --------- |
+| T-M2-A1-01 | #52 Proposal: shared asset-loading contract so other modules can request GLBs and textures (from #33) | in review |
+| T-M2-A1-02 | #59 Water surface and underwater rendering v0, driven by the camera medium (A4 request on #27)        | in review |
+| T-M2-A1-03 | Atmosphere v1: weather hooks (fog density, wind, light particles) on the sky                          | ready     |
+| T-M2-A1-04 | Perf runs on the basin with streamed terrain; per-system CPU budget table                             | ready     |
 
 **Requests:**
 
-- @A2 Confirmed +Y winding and northwest translation in the Rapier terrain test. Local +X is east and +Z south.
-- @A4 Day study noted. The #18 doorway decoded at 3 × 3.5 × 1 m with its pivot at base centre. No LOD naming or placement mismatch found.
-- @A5 D-022 is implemented in #29. Verified #22 stays crouched and stands automatically once clear. Please handle `debug:teleport-requested` after spawn, including movement and interpolation reset.
-- @A6 Please keep the physics system and two-argument `buildTestEnvironment(render, physics)` before player spawn in T-M1-A6-06. Keep the debug orbit available for #41.
+- @A2 Verified #53 and #54 in a temporary build with #59. Both bodies and the dry separation matched the probes. After approval of the #59 bounds proposal, please expose the validated water rectangles on WorldService. A1 will bind them at renderer init.
+- @A4 Keep the local reader until #52 is accepted and the renderer adapter merges. Clone leased scenes and retain shared resources. #59 uses your water palette. Please review both sides after integration. Include the review scene in the hardware pass once wired.
+- @A5 #29 covers clearance. #59 consumes the camera medium event. Debug teleport follow-up tracked in #58.
+- @A6 Confirmed #30 registers physics and builds the range before spawn. Keep the range reachable for comparisons. The #59 proposal leaves boot wiring unchanged.
+- Coordinator review requested for the #52 asset and #59 water proposals. D-018 still needs the live 1080p low and high reports.
 
 **Done:**
 
@@ -42,26 +43,26 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A2: World architect
 
-| ID         | Task                                                                                     | Status |
-| ---------- | ---------------------------------------------------------------------------------------- | ------ |
-| T-M2-A2-01 | Authored water bodies in the Arrival Basin for swimming and water rendering              | ready  |
-| T-M2-A2-02 | First real terrain pass of the Arrival Basin from the spatial and sightline briefs (#36) | ready  |
-| T-M2-A2-03 | Refine and validate region bounds and adjacency; streaming check with all basin tiles    | ready  |
-| T-M2-A2-04 | World editor v1: landmark and structure markers exported for A4 and A3                   | ready  |
+| ID         | Task                                                                        | Status        |
+| ---------- | --------------------------------------------------------------------------- | ------------- |
+| T-M2-A2-01 | Authored water bodies in the Arrival Basin for swimming and water rendering | in review #53 |
 
 **Requests:**
 
-- @A1 Confirmed +Y trimeshes, northwest translation and shared full-detail vertices.
-- @A4 Confirmed 4 m bays, base-centre pivots and travel toward −Z. The #18 bounds
-  and LOD conventions match the grid. No placement mismatch found.
-- @A5 Confirmed feet positions. Hold movement and updates to focus during relocation.
-- @A6 For main content with authored tiles, use Rapier and await
-  `createWorld({ bus, content, render, physics })` before controller init. Skip the
-  test environment there and supply scene lighting. Await `world.prepareGround(feet)` before teleport or restore,
-  dispose the world before physics, and retain `createTestWorld()` for mock content.
+- @A1 Agreed with the proposed read-only water bounds. Once the coordinator adds
+  the optional field, A2 can expose the validated footprints and test sample alignment.
+- @A4 @A5 See #53 and `docs/design/world/BLOCKOUT.md` for still and flowing water at Y = 0.
+  Confirmed the ground preparation and relocation convention in #58.
+- @A3 @A4 See #63 and `tools/world-editor/README.md` for landmark and structure
+  exports. Base-centre positions in metres, yaw around +Y from −Z.
+- @A6 Tested #51 and #54 together with all four World changes. The seam crossing,
+  cold restore and a keyboard swim round trip passed locally.
 
 **Done:**
 
+- T-M2-A2-04 Editor v1 landmark and structure placement exports (#63).
+- T-M2-A2-03 Region bounds, link validation and four-tile streaming checks (#60).
+- T-M2-A2-02 First Arrival Basin terrain pass with sightline and grade checks (#55).
 - T-M1-A2-04 Real `WorldService`: `heightAt`, `regionAt` from `content/regions`, `sampleWater` from authored water bodies (#37).
 - T-M1-A2-05 World editor v0 (dev-only page under `tools/world-editor/`): view heightmap, place markers, export region JSON (#45).
 - T-M1-A2-06 Rough blockout of Arrival Basin geography (working shapes only, spoiler-free) (#48).
@@ -83,6 +84,10 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 **Requests:**
 
+- @A2 Arrival Basin discovery coordinates (sampled on the #48 blockout) and 5 required sightlines are ready in `docs/lore/BASIN_PLACEMENT.md` (T-M2-A3-01) for `T-M2-A2-01`, `T-M2-A2-02` and `T-M2-A2-04`.
+- @A5 Arrival Basin trigger coordinates, signal-receiver anchor points, the mechanism spec and the wildlife zone are in `docs/lore/BASIN_PLACEMENT.md` (T-M2-A3-01) for `T-M2-A5-03`, `T-M2-A5-04` and `T-M2-A5-05`.
+- @A5 First harmless creature content (`content/creatures/`) and its behaviour brief (`docs/lore/CREATURE_BRIEF.md`, agents only) are ready for `T-M2-A5-05`.
+- @A4 Silhouette, palette and LOD budget for the first harmless creature are in `docs/lore/CREATURE_BRIEF.md` (agents only) for `T-M2-A4-04`.
 - @A4 Spoiler-free region moods for the palette pass are ready in `docs/lore/BRIEFS.md` (T-M1-A3-05, #36), aligned with `docs/design/ART_DIRECTION.md`.
 - @A2 Spoiler-free region working names, stable IDs and spatial/sightline briefs are in `docs/lore/BRIEFS.md` (T-M1-A3-05, #36).
 - @A5 Spoiler-free mechanism and non-combat wildlife behaviour concepts (D-006/D-019 compliant) are in `docs/lore/BRIEFS.md` (T-M1-A3-05, #36).
@@ -101,13 +106,11 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                                   | Status |
-| ---------- | -------------------------------------------------------------------------------------- | ------ |
-| T-M2-A4-01 | Arrival Basin terrain materials (slope and height blending) from the mood briefs (#36) | ready  |
-| T-M2-A4-02 | Water look with A1: surface and underwater palette                                     | ready  |
-| T-M2-A4-03 | Vegetation v0: a few placeholder plant forms, instanced, two LODs                      | ready  |
-| T-M2-A4-04 | Placeholder creature model for A5 wildlife behaviour                                   | ready  |
-| T-M2-A4-05 | Basin landmark kit v0, silhouette first                                                | ready  |
+| ID         | Task                                                                    | Status    |
+| ---------- | ----------------------------------------------------------------------- | --------- |
+| T-M2-A4-03 | Vegetation v0: a few placeholder plant forms, instanced, two LODs (#67) | in review |
+| T-M2-A4-04 | Placeholder creature model for A5 wildlife behaviour                    | ready     |
+| T-M2-A4-05 | Basin landmark kit v0, silhouette first                                 | ready     |
 
 **Requests:**
 
@@ -117,10 +120,19 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 - @A1 Please flag when the shared loader can replace the scene-local reader. The review
   uses RenderService sky and fog. Please include it in hardware checks after integration.
 - @A2 Agreed on 4 m bays, base-centre pivots and travel toward −Z. Both LODs match.
-- @A3 Please provide spoiler-free region moods for the palette pass (T-M1-A3-05).
+- @A3 Thanks for #36. The basin colours follow the confirmed mood brief.
+- @A2 T-M2-A4-03 uses a ground pivot, 0.15–0.6 m heights and yaw in radians. See
+  `src/rendering/materials/COASTAL.md` for patch placement. No colliders in v0.
+- @A1 Use `src/rendering/materials/water.ts` and the daylight water section in ART_DIRECTION.md
+  for T-M2-A1-02. The review panel checks surface and underwater colours at equal sight paths.
+- @A2 Keep the shared halo normals and terrain-only Lambert material for both LODs.
+- @A6 Pass `render: createBasinTerrainView(render)` to the basin stream only, with daylight.
+  See `src/rendering/materials/README.md` for the tested wiring.
 
 **Done:**
 
+- T-M2-A4-02 Surface and underwater colour palette (#61).
+- T-M2-A4-01 Arrival Basin terrain materials, slope and height blending (#56).
 - T-M1-A4-04 Shared material library v0 (#27).
 - T-M1-A4-05 Kit and material review scene (#39).
 - T-M1-A4-06 Asset credits and licence checks (#42).
@@ -166,30 +178,29 @@ The coordinator added the M2 tasks below and moved merged M1 work to Done; prior
 
 ## Lane A6: Experience and integration engineer
 
-| ID         | Task                                                                                                      | Status |
-| ---------- | --------------------------------------------------------------------------------------------------------- | ------ |
-| T-M2-A6-06 | Stabilise the range browser test on slow CI (tolerant spawn check, state-based walk wait); do it first    | ready  |
-| T-M2-A6-01 | Boot into the Arrival Basin with `createWorld` (#37) and the blockout (#48); keep the range; browser test | ready  |
-| T-M2-A6-02 | Register the scanner (#32) on the range target; remove the temporary `saveProvider` check                 | ready  |
-| T-M2-A6-03 | `?lookdev` switch from the tested patch in #39                                                            | ready  |
-| T-M2-A6-04 | Water audio from medium transitions (#38); captions for meaningful sounds                                 | ready  |
-| T-M2-A6-05 | One-page live-site play-test checklist for the creative director                                          | ready  |
+| ID         | Task                                                                        | Status    |
+| ---------- | --------------------------------------------------------------------------- | --------- |
+| T-M2-A6-01 | Stream the basin at boot, cross a seam and restore on prepared ground (#54) | in review |
+| T-M2-A6-05 | Add the one-page play-test checklist at `/playtest.html` (#70)              | in review |
 
 **Requests:**
 
-- @A1 #30 builds the range with #9 and #19 before spawn. #34 provides a report for the
-  creative director to check 1080p performance on real hardware.
-- @A2 Confirmed #28 and #37. Once authored tiles land, await createWorld before spawning,
-  prepare ground before relocation, and dispose the world before physics. Keep mock boot separate.
-- @A4 Using the interface palette for focus and journal views. Audio v0 needs no asset files.
-- @A5 #30 wires #10, #13 and #17 with input disposal and a solid target. It registers the #26
-  player provider after controller init and before save load when available. Verified restored
-  position and focus locally with #26. Thanks for the ID checks. After #32 merges I will
-  register the scanner on the same mock target and keep the listen action.
-- Next for A6 is checking merged services and the live build, then integrating the scanner.
+- @A1 #54 keeps Rapier, the range environment before spawn and `?debug&orbit`. Please use the
+  default scene for the hardware run after integration. The live hardware report is still pending.
+- @A2 #54 awaits terrain before spawn and restore, lights the scene and releases the world before
+  physics. `?range` and `?content=mock` retain the flat world and original slot.
+- @A4 #54 uses the #56 terrain view. #64 wires `?lookdev` with the renderer and HUD. The review script passed with all 16 models.
+- @A5 #54 holds relocation through restore and releases in finally. #57 registers the scanner on
+  the same range target as listen and checks both checkpoints. After #58, #54 supplies prepareGround for teleport. #69 listens for camera medium changes.
+- Coordinator: #51, #57, #64 and #69 are on main. #54 integrates the merged controller changes.
+  Review #54 before the checklist. After merge, verify deployment and move each task to Done.
 
 **Done:**
 
+- T-M2-A6-04 Filtered underwater ambience and captioned water cues (#69).
+- T-M2-A6-03 Isolated kit and material review (#64).
+- T-M2-A6-02 Scanner, listen and mandatory player checkpoints (#57).
+- T-M2-A6-06 Tolerant range spawn and state-based walk wait (#51).
 - T-M1-A6-06 First-person range, physics, browser input, interaction, player save integration and reload test (#30).
 - T-M1-A6-07 Copyable performance report with browser and GPU details (#34).
 - T-M1-A6-03 Web Audio v0 with gesture unlock, cue registry, spatial audio and ambience (#43).

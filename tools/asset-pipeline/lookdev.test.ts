@@ -65,3 +65,24 @@ it('does not attach a partial scene if one download fails', async () => {
   ).rejects.toThrow('missing file');
   expect(scene.children).toHaveLength(0);
 });
+
+it('switches the three plant forms with the kit and releases their batches once', async () => {
+  const scene = new Scene();
+  const study = await buildStudy(renderer(scene), read);
+  function active() {
+    const result: Mesh[] = [];
+    scene.traverseVisible((child) => {
+      if (child instanceof Mesh && child.name.startsWith('coastal-')) result.push(child as Mesh);
+    });
+    return result;
+  }
+  const near = active();
+  expect(near).toHaveLength(3);
+  study.setLevel(1);
+  const far = active();
+  expect(far.map((b) => b.name)).toEqual(near.map((b) => b.name));
+  const release = vi.fn();
+  for (const batch of [...near, ...far]) batch.geometry.addEventListener('dispose', release);
+  study.dispose();
+  expect(release).toHaveBeenCalledTimes(6);
+});

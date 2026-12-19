@@ -4,15 +4,15 @@
  *
  * As each workstream lands its real implementation, swap the stub here in one line.
  */
-import { BoxGeometry, Mesh, MeshStandardMaterial } from 'three';
+import { BoxGeometry, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial } from 'three';
 import {
   discoveryId,
   entityId,
   saveSlotId,
+  type EntityId,
   type GameEventMap,
   type GameServices,
   type GameSystem,
-  type SaveSectionProvider,
 } from './contracts';
 import {
   GameLoop,
@@ -24,24 +24,27 @@ import {
   type ContentFile,
   type ContentSet,
 } from './core';
-import { WebAudio } from './audio';
+import { MemoryPersistence } from './persistence/memory-persistence';
+import { createNullInput } from './player/null-input';
+import { createNullAudio, WebAudio } from './audio';
 import { DiscoveryEngine } from './discovery';
 import { createSaveSystem } from './ui/save-controls';
-import { Persistence } from './persistence';
+import { migrateSection, Persistence } from './persistence';
 import { BrowserInput, FirstPersonController } from './player';
-import { InteractionSystem } from './gameplay';
+import { InteractionSystem, ScannerSystem } from './gameplay';
 import { createInteractionPrompt } from './ui/interaction-prompt';
-import { createPhysicsSystem, createRapierPhysics } from './physics';
+import { createHeightFieldPhysicsStub, createPhysicsSystem, createRapierPhysics } from './physics';
 import {
   buildTestEnvironment,
   createDebugOrbitCameraSystem,
   createRenderSystem,
   createThreeRenderService,
 } from './rendering';
+import { createBasinTerrainView } from './rendering/materials/basin';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { createHudSystem } from './ui';
-import { createTestWorld } from './world';
+import { createTestWorld, createWorld, type StreamedWorld } from './world';
 
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
@@ -81,10 +84,7 @@ function loadContent(): { files: ContentFile[]; set: ContentSet } {
     path: path.replace(/^(\.\.\/)+/, ''),
     data,
   }));
-  const requested = params.get('content');
-  const hasMain = files.some((f) => f.path.startsWith('content/discoveries/'));
-  const set: ContentSet =
-    requested === 'mock' || (!hasMain && requested !== 'main') ? 'mock' : 'main';
+  const set: ContentSet = params.has('range') || params.get('content') === 'mock' ? 'mock' : 'main';
   return { files, set };
 }
 
@@ -94,6 +94,57 @@ function showBootError(message: string): void {
     element.hidden = false;
     element.textContent = message;
   }
+}
+
+function buildRange(
+  { render, physics, bus, discovery }: GameServices,
+  interaction: InteractionSystem,
+  target: EntityId,
+): () => void {
+  const environment = buildTestEnvironment(render, physics);
+  const post = new Mesh(
+    new BoxGeometry(0.8, 2, 0.8),
+    new MeshStandardMaterial({ color: 0x3fd6ff }),
+  );
+  post.position.set(0, 1, 0);
+  render.add(post);
+  const handle = physics.addCollider({
+    position: [0, 1, 0],
+    group: 'static',
+    shape: { kind: 'box', halfExtents: [0.4, 1, 0.4] },
+    userData: target,
+  });
+  const unregister = interaction.register(target, 'listen');
+  const off = bus.on('interaction:performed', (event) => {
+    if (event.target !== target) return;
+    const recorded = discovery.record(discoveryId('mock_signal_a'));
+    if (recorded) bus.emit('save:requested', { reason: 'checkpoint' });
+    else bus.emit('ui:notification', { kind: 'system', text: 'Receiver active.' });
+  });
+
+  return () => {
+    off();
+    unregister();
+    physics.removeCollider(handle);
+    render.remove(post);
+    post.geometry.dispose();
+    post.material.dispose();
+    environment.dispose();
+  };
+}
+
+function lightBasin({ render }: GameServices): () => void {
+  const sky = new HemisphereLight(0xfff4df, 0x6a7291, 1.45);
+  const sun = new DirectionalLight(0xffdfac, 2.1);
+  sun.position.set(-4, 3, -2);
+  render.add(sky);
+  render.add(sun);
+  return () => {
+    render.remove(sun);
+    render.remove(sky);
+    sun.dispose();
+    sky.dispose();
+  };
 }
 
 async function boot(): Promise<void> {
@@ -110,24 +161,86 @@ async function boot(): Promise<void> {
   const bus = new TypedEventBus<GameEventMap>();
   const clock = new SimulationClock();
   const perf = new PerfMonitor();
+  if (params.has('lookdev')) {
+    const { createLookDev } = await import('./rendering/materials/lookdev');
+    const render = createThreeRenderService(canvas);
+    const content = createContentService(bundle);
+    // Review has no gameplay loop or device storage. Keep debug services safe to inspect.
+    const services: GameServices = {
+      bus,
+      clock,
+      content,
+      render,
+      physics: createHeightFieldPhysicsStub(),
+      world: createTestWorld(),
+      input: createNullInput(),
+      audio: createNullAudio(),
+      discovery: new DiscoveryEngine({ content, bus, clock }),
+      persistence: new MemoryPersistence({ bus, clock, gameVersion: VERSION }),
+    };
+    const systems = [
+      createRenderSystem(render),
+      createLookDev(canvas, uiRoot),
+      createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
+      {
+        id: 'boot-status',
+        order: Number.MAX_SAFE_INTEGER,
+        update: () => (status.frames = clock.frame),
+      },
+    ];
+    return startScene(services, systems, new GameLoop({ systems, clock, perf }));
+  }
+
   const physics = await createRapierPhysics();
   const input = new BrowserInput(canvas, clock);
   const settings = new Settings(input, matchMedia('(prefers-reduced-motion: reduce)').matches);
   const content = createContentService(bundle);
   const render = createThreeRenderService(canvas);
-  const world = createTestWorld();
+  let streamed: StreamedWorld | undefined;
+  try {
+    if (set === 'main')
+      streamed = await createWorld({
+        bus,
+        content,
+        render: createBasinTerrainView(render),
+        physics,
+      });
+  } catch (error) {
+    input.dispose();
+    physics.dispose();
+    render.dispose();
+    throw error;
+  }
+  const world = streamed ?? createTestWorld();
+  // Preserve M1 saves in the range. Mock IDs and flat-ground poses cannot enter the basin.
+  const slot = saveSlotId(streamed ? 'main_slot_1' : 'slot_1');
   const discovery = new DiscoveryEngine({ content, bus, clock });
   const persistence = new Persistence({
     bus,
     clock,
     gameVersion: VERSION,
+    async withPlayerRestore(section, apply) {
+      if (!streamed || orbitOnly) {
+        apply();
+        return;
+      }
+      const provider = player.saveProvider();
+      const { position } = provider.parse(migrateSection(provider, section));
+      player.setRelocating(true);
+      try {
+        await streamed.prepareGround(position);
+        apply();
+      } finally {
+        player.setRelocating(false);
+      }
+    },
     restoreElapsed: (seconds) => {
       clock.restoreElapsed(seconds);
     },
   });
   persistence.register(discovery.saveProvider());
 
-  const audio = new WebAudio();
+  const audio = new WebAudio(() => settings.values.captions);
   const services: GameServices = {
     bus,
     clock,
@@ -141,49 +254,25 @@ async function boot(): Promise<void> {
     persistence,
   };
 
-  const environment = buildTestEnvironment(render, physics);
   const orbitOnly = params.has('debug') && params.has('orbit');
   const orbit = createDebugOrbitCameraSystem();
-  // T-M1-A5-05 can merge independently. Only the controller owns the player section.
-  const player: GameSystem & { saveProvider?(): SaveSectionProvider<unknown> } =
-    new FirstPersonController();
+  const player = new FirstPersonController(
+    streamed ? { prepareGround: streamed.prepareGround.bind(streamed) } : {},
+  );
   const interaction = new InteractionSystem();
   const target = entityId('range_receiver');
-  const post = new Mesh(
-    new BoxGeometry(0.8, 2, 0.8),
-    new MeshStandardMaterial({ color: 0x3fd6ff }),
-  );
-  post.position.set(0, 1, 0);
-  render.add(post);
-  const handle = physics.addCollider({
-    position: [0, 1, 0],
-    group: 'static',
-    shape: { kind: 'box', halfExtents: [0.4, 1, 0.4] },
-    userData: target,
-  });
-  const unregister = interaction.register(target, 'listen');
-  const off = bus.on('interaction:performed', (event) => {
-    if (event.target !== target) return;
-    const recorded = set === 'mock' && discovery.record(discoveryId('mock_signal_a'));
-    if (recorded) bus.emit('save:requested', { reason: 'checkpoint' });
-    else bus.emit('ui:notification', { kind: 'system', text: 'Receiver active.' });
-  });
+  const removeScene = streamed ? lightBasin(services) : buildRange(services, interaction, target);
 
   // Init order controls registration and reverse teardown. The loop sorts by system order.
   const systems: GameSystem[] = [
     createRenderSystem(render),
     createPhysicsSystem(physics),
     {
-      id: 'test-range',
+      id: 'environment',
       order: 0,
       dispose() {
-        off();
-        unregister();
-        physics.removeCollider(handle);
-        render.remove(post);
-        post.geometry.dispose();
-        post.material.dispose();
-        environment.dispose();
+        removeScene();
+        streamed?.dispose();
         input.dispose();
       },
     },
@@ -200,14 +289,39 @@ async function boot(): Promise<void> {
       : [player, interaction, createInteractionPrompt(uiRoot)]),
     createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
     audio,
-    createSaveSystem(uiRoot, saveSlotId('slot_1')),
+    createSaveSystem(uiRoot, slot),
     {
       id: 'boot-status',
       order: Number.MAX_SAFE_INTEGER,
       update: () => (status.frames = clock.frame),
     },
   ];
+  if (set === 'mock' && !orbitOnly) {
+    const scanner = new ScannerSystem();
+    const unregisterScan = scanner.register(target, discoveryId('mock_symbol_a'));
+    const offScan = bus.on('scanner:scan-completed', ({ discovery }) => {
+      if (discovery) bus.emit('save:requested', { reason: 'checkpoint' });
+    });
+    systems.push(scanner, {
+      id: 'range-scan-target',
+      order: scanner.order,
+      dispose() {
+        offScan();
+        unregisterScan();
+      },
+    });
+  }
   const loop = new GameLoop({ systems, clock, perf });
+  await startScene(services, systems, loop, player);
+}
+
+async function startScene(
+  services: GameServices,
+  systems: readonly GameSystem[],
+  loop: GameLoop,
+  player?: FirstPersonController,
+): Promise<void> {
+  const { bus, persistence } = services;
   const dispose = () => {
     loop.stop();
     status.ready = false;
@@ -220,7 +334,7 @@ async function boot(): Promise<void> {
   try {
     for (const system of systems) {
       await system.init?.(services);
-      if (system === player && player.saveProvider) persistence.register(player.saveProvider());
+      if (system === player) persistence.register(player.saveProvider());
     }
   } catch (error) {
     dispose();
@@ -234,8 +348,7 @@ async function boot(): Promise<void> {
 
   if (import.meta.env.DEV || params.has('debug')) {
     window.__BTK__ = services;
-    // Quick manual test of the save path from the console: __BTK__.persistence.save(...)
-    console.info('[debug] services exposed as window.__BTK__; default slot:', saveSlotId('slot_1'));
+    console.info('[debug] services exposed as window.__BTK__');
   }
 
   loop.start();
