@@ -1,3 +1,6 @@
+import { DoubleSide, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
+import { basinStones } from '../../../src/world/basin-sites';
+import { stoneBatch } from '../../../src/world/stone';
 import { expect, it } from 'vitest';
 import { groundHeight, meshTerrain } from '../../../src/world/terrain/mesh';
 import { bake } from './basin';
@@ -61,4 +64,35 @@ it('frames both branches from spawn and preserves clearance on the submerged app
   clear([8, 48], [0, 12]);
   clear([32, -24], [-46, -14]);
   clear([-46, -14], [-68, -44], -17);
+});
+
+it('seats the rock pivots and keeps the main walking and dive lanes clear', () => {
+  for (const [[x, y, z]] of basinStones) expect(ground(x, z)).toBeCloseTo(y, 2);
+  const material = new MeshBasicMaterial({ side: DoubleSide });
+  const { mesh } = stoneBatch(basinStones, material, true);
+  const ray = new Raycaster();
+  const check = (from: Vector3, to: Vector3) => {
+    ray.far = from.distanceTo(to);
+    ray.set(from, to.clone().sub(from).normalize());
+    expect(ray.intersectObject(mesh), from.toArray().join(',')).toHaveLength(0);
+  };
+  const pad = new Vector3(16, 9.55, 80);
+  check(pad, new Vector3(8, 6.25, 48));
+  check(pad, new Vector3(-46, 0, -14));
+  check(pad, new Vector3(32, 15, -24));
+  for (const [x, z] of [
+    [-46, -14],
+    [-50, -22],
+    [-68, -44],
+  ] as const)
+    check(new Vector3(x, ground(x, z), z), new Vector3(x, 1, z));
+  check(new Vector3(-46, -8.45, -14), new Vector3(-68, -17, -44));
+  for (const side of [-0.5, 0, 0.5]) {
+    check(new Vector3(16 + side, 8.4, 80), new Vector3(8 + side, 6.4, 48));
+    check(new Vector3(8 + side, 6.4, 48), new Vector3(-8 + side, 3.525, 28));
+    check(new Vector3(26 + side, 8.4, 72), new Vector3(26 + side, 8.4, 70));
+  }
+  mesh.dispose();
+  mesh.geometry.dispose();
+  material.dispose();
 });

@@ -11,9 +11,17 @@ number from the A3 placement brief, except for the spawn marker. Convert
 `yawDegrees` to radians for display. Do not use marker IDs as discovery IDs.
 
 Pass each patch directly to A4's plant factory with an identity parent.
-Both patches occupy the southwest tile. Attach once on load, match tile
-detail and release on unload. Allow four draws and 1,056 near or 288 far
-triangles total. These data have no renderer or boot dependency.
+Four single-form patches mark the start, shore and two dive shelves.
+Keep each patch inside one tile. Attach once on load, match tile detail
+and release on unload. Allow four draws and 3,432 near or 936 far triangles.
+
+Pass `basinStones` into the terrain stream through the composition root.
+Each placement supplies a ground pivot, full dimensions and yaw in radians.
+The cut stone mesh buries its lower fifth. One instanced draw per occupied
+tile shares the terrain finish path. Full detail has one matching static
+trimesh per batch. Remove the collider, the instance buffer and the geometry
+on replacement or eviction. Test survey pivots and sightlines after any
+terrain bake. Keep the water above each underwater pivot clear.
 
 ## Streaming
 
@@ -77,5 +85,5 @@ occludes dry banks. Use `sampleWater` for gameplay even inside a rectangle.
 
 The default composition passes two ledges from `ledges.ts` into the stream.
 Approach from (26, 8, 71) facing north. Hold forward and jump against each face.
-The static boxes and visible meshes share bounds. Keep each footprint within
+The static boxes and chamfered meshes share a flat top and face centres. Keep each footprint within
 its tile. Low detail retains only the mesh. Ground queries still sample terrain.

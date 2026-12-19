@@ -1,5 +1,12 @@
+import { cutStone, stoneBatch, type Stone } from './stone';
 import type { Ledge } from './ledges';
-import { BoxGeometry, BufferAttribute, BufferGeometry, Mesh, MeshLambertMaterial } from 'three';
+import {
+  type BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  Mesh,
+  MeshLambertMaterial,
+} from 'three';
 import { z } from 'zod';
 import {
   regionId,
@@ -36,6 +43,7 @@ const layoutSchema = z.strictObject({
 });
 interface Services {
   ledges?: readonly Ledge[];
+  stones?: readonly Stone[];
   bus: Pick<GameServices['bus'], 'emit'>;
   content: Pick<GameServices['content'], 'bundle'>;
   render: Pick<GameServices['render'], 'add' | 'remove' | 'quality'>;
@@ -68,6 +76,7 @@ interface Waiter {
 export async function createWorld({
   bus,
   ledges = [],
+  stones = [],
   content,
   render,
   physics,
@@ -112,8 +121,14 @@ export async function createWorld({
     let collider: ColliderHandle | undefined;
     const shelves: Mesh<BoxGeometry>[] = [];
     const walls: ColliderHandle[] = [];
+    let rocks: ReturnType<typeof stoneBatch> | undefined;
     function release() {
       for (const handle of walls) physics.removeCollider(handle);
+      if (rocks) {
+        render.remove(rocks.mesh);
+        rocks.mesh.dispose();
+        rocks.mesh.geometry.dispose();
+      }
       for (const shelf of shelves) {
         render.remove(shelf);
         shelf.geometry.dispose();
@@ -125,10 +140,21 @@ export async function createWorld({
     }
     try {
       render.add(mesh);
+      const local = stones.filter(
+        ([[x, , z]]) => chunkIndex(x) === chunk.x && chunkIndex(z) === chunk.z,
+      );
+      if (local.length) {
+        rocks = stoneBatch(local, material, chunk.lod === 'full');
+        render.add(rocks.mesh);
+        if (rocks.shape)
+          walls.push(
+            physics.addCollider({ position: [0, 0, 0], shape: rocks.shape, group: 'static' }),
+          );
+      }
       for (const { id: userData, position: centre, halfExtents } of ledges) {
         if (chunkIndex(centre[0]) !== chunk.x || chunkIndex(centre[2]) !== chunk.z) continue;
         const [x, y, z] = halfExtents;
-        const shelf = new Mesh(new BoxGeometry(2 * x, 2 * y, 2 * z), material);
+        const shelf = new Mesh(cutStone(true, chunk.lod === 'full').scale(x, y, z), material);
         shelf.name = userData;
         shelf.position.set(...centre);
         shelves.push(shelf);
