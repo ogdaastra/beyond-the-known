@@ -105,3 +105,33 @@ it('rolls back providers even when a restore throws after mutation', async () =>
   ).toThrow();
   expect(provider.capture()).toBe(2);
 });
+
+it('prepares only on load and keeps the current state if ground is unavailable', async () => {
+  const { bus, clock, provider } = setup();
+  let unavailable = true;
+  const events: string[] = [];
+  const service = new MemoryPersistence({
+    bus,
+    clock,
+    gameVersion: 'test',
+    async withPlayerRestore(section, apply) {
+      events.push('prepare');
+      expect(section.data).toBe(1);
+      await Promise.resolve();
+      if (unavailable) throw new Error('No ground');
+      apply();
+      events.push('applied');
+    },
+  });
+  bus.on('save:loaded', () => events.push('loaded'));
+  service.register(provider);
+  await service.save(slot, 'manual');
+  provider.restore(2);
+  await expect(service.load(slot)).rejects.toThrow('No ground');
+  expect(provider.capture()).toBe(2);
+  expect(events).toEqual(['prepare']);
+  unavailable = false;
+  await service.load(slot);
+  expect(provider.capture()).toBe(1);
+  expect(events).toEqual(['prepare', 'prepare', 'applied', 'loaded']);
+});
