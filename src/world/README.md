@@ -47,3 +47,7 @@ Regions use all three axes and do not depend on residency. Low detail is visual 
 Height and water queries need full ground. Water clips to the terrain and reports
 surface elevation even above water. Copy the returned sample for snapshots, as the
 next query may reuse it.
+
+Read `waterSurfaces` once at render initialisation (D-027). It lists every validated
+rectangle in layout order, including distant tiles, without currents. Terrain
+occludes dry banks. Use `sampleWater` for gameplay even inside a rectangle.
