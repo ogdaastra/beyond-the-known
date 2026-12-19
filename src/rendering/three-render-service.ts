@@ -67,6 +67,30 @@ export function createThreeRenderService(
   let unsubscribeMedium: (() => void) | undefined;
   let bus: EventBus | undefined;
   let lastDpr = 0;
+  let unsubscribeDive: (() => void) | undefined;
+  let airExposure: number | undefined;
+  let immersion = 0;
+  let target = 0;
+  function applyImmersion(value: number) {
+    immersion = value;
+    atmosphere.setImmersion(value);
+    if (airExposure !== undefined)
+      renderer.toneMappingExposure = airExposure * (1 - (0.72 * value) / (value + 6));
+  }
+  function readDepth(depth: number, instant = false) {
+    if (airExposure === undefined || !Number.isFinite(depth)) return;
+    target = Math.min(50, Math.max(0, depth));
+    if (instant || quality.preset === 'low') applyImmersion(target);
+  }
+  function disconnect() {
+    unsubscribeMedium?.();
+    unsubscribeDive?.();
+    if (airExposure !== undefined) {
+      applyImmersion(0);
+      airExposure = undefined;
+      atmosphere.setMedium('air');
+    }
+  }
   const resize = (): void => {
     const width = canvas.clientWidth || window.innerWidth;
     const height = canvas.clientHeight || window.innerHeight;
@@ -79,6 +103,7 @@ export function createThreeRenderService(
     renderer.shadowMap.enabled = quality.shadowDistance > 0;
     water.setQuality(quality.preset);
     atmosphere.setQuality(quality.preset);
+    if (quality.preset === 'low' && airExposure !== undefined) applyImmersion(target);
     camera.aspect = width / Math.max(1, height);
     camera.far = quality.viewDistance;
     camera.updateProjectionMatrix();
@@ -94,9 +119,21 @@ export function createThreeRenderService(
       water.replace(surfaces);
     },
     connect(events) {
-      unsubscribeMedium?.();
-      unsubscribeMedium = events.on('player:medium-changed', ({ medium }) => {
+      disconnect();
+      // The interpolated camera owns the boundary. Fixed-step dive events can
+      // arrive just before entry or after surfacing.
+      unsubscribeMedium = events.on('player:medium-changed', ({ medium, depth }) => {
+        if (medium === 'water') {
+          airExposure ??= renderer.toneMappingExposure;
+          readDepth(depth, true);
+        } else {
+          applyImmersion(0);
+          airExposure = undefined;
+        }
         atmosphere.setMedium(medium);
+      });
+      unsubscribeDive = events.on('player:dive-changed', ({ depth }) => {
+        readDepth(depth);
       });
       bus = events;
     },
@@ -104,6 +141,11 @@ export function createThreeRenderService(
       atmosphere.setWeather(weather);
     },
     advanceWeather(dt) {
+      // D-029 reports in metre bands. Ease between them without polling the world.
+      if (airExposure !== undefined && immersion !== target) {
+        const delta = target - immersion;
+        applyImmersion(Math.abs(delta) < 0.0001 ? target : target - delta * Math.exp(-8 * dt));
+      }
       atmosphere.advance(dt);
     },
     renderer,
@@ -146,7 +188,7 @@ export function createThreeRenderService(
     dispose() {
       window.removeEventListener('resize', resize);
       observer.disconnect();
-      unsubscribeMedium?.();
+      disconnect();
       bus = undefined;
       water.dispose();
       atmosphere.dispose();
