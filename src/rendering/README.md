@@ -57,8 +57,19 @@ The [perf fixtures](../../tests/perf/README.md) exercise both sides independentl
 Opaque ground masks the transparent planes. Keep the bounds inside loaded terrain and
 avoid overlapping water. The two-sided shader uses the material library's palette,
 a grazing-angle horizon reflection, sun glints and a light window overhead. Long views
-fade into the air horizon between 65 and 255 metres. Surface meshes stop at the authored
-bounds. Keep offshore edges beyond the sightline and avoid overlaps.
+stop transmitting the seabed between 12 and 55 m. The sea fades into the air horizon
+from 65 to 255 m at normal fog density. A change to air fog scales both distances
+inversely. Even at half density, the sea reaches the sky colour by 510 m, before
+the 600 m low far plane. The sun halo fades out at the horizon. Surface meshes
+still stop at the authored bounds. Keep offshore edges beyond the sightline and
+avoid overlaps.
+
+After building, run
+`npx playwright test -c tests/perf/studies.config.ts horizon.study.spec.ts`.
+The test checks the normal shoreline and rim views, then isolates the same sky
+and sea along the sun azimuth to measure their colour difference on every preset.
+Set `HORIZON_IMAGE=coast` to save `coast-shore.jpg` and `coast-rim.jpg` from the
+full scene.
 
 The height fog hook also shades submerged standard meshes in world coordinates. Warm
 wavelengths attenuate fastest. The first eight footprints receive this treatment.
