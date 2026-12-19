@@ -19,11 +19,22 @@ test('default journal keeps separate land and underwater field scans after reloa
   };
   const count = () =>
     page.evaluate(() => (window as Host).__BTK__?.discovery.recordedDiscoveries().length);
+  const arc = () =>
+    page.evaluate(() => {
+      const root = (window as Host).__BTK__?.render.scene.getObjectByName('scan-feedback');
+      const fill = root?.getObjectByName('scan-progress') as
+        { geometry: { drawRange: { count: number } } } | undefined;
+      return root?.visible ? fill?.geometry.drawRange.count : 0;
+    });
   const scan = async (n: number) => {
     await expect(page.locator('.interaction-prompt')).toHaveText('Hold Q · scan');
+    await expect.poll(arc).toBe(0);
     await page.keyboard.down('q');
+    await expect.poll(arc).toBeGreaterThan(0);
     await expect.poll(count).toBe(n);
+    await expect.poll(arc).toBe(64 * 6);
     await page.keyboard.up('q');
+    await expect.poll(arc).toBe(0);
     await expect(page.locator('.hud-notifications')).toContainText('New journal entry');
   };
   await go(24, 9, 87);

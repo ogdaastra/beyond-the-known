@@ -120,3 +120,24 @@ it('allows a listen record only on an explicitly acoustic scan binding', () => {
   scanner.update(1);
   expect(record).toHaveBeenCalledExactlyOnceWith(id);
 });
+
+it('exposes the actual held fraction and clears it immediately when interrupted', () => {
+  const { scanner, clock, isDown, focus } = setup();
+  scanner.update(0.4);
+  expect(scanner.progress).toBeCloseTo(0.4);
+  clock.paused = true;
+  scanner.update(1);
+  expect(scanner.progress).toBe(0);
+  clock.paused = false;
+  scanner.update(0.2);
+  focus(b);
+  expect(scanner.progress).toBe(0);
+  scanner.update(1);
+  expect(scanner.progress).toBe(0);
+  focus(a);
+  scanner.update(2);
+  expect(scanner.progress).toBe(1);
+  isDown.mockReturnValue(false);
+  scanner.update(0);
+  expect(scanner.progress).toBe(0);
+});

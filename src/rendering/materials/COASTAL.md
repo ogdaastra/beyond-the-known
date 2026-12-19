@@ -11,6 +11,11 @@ Place in compact patches so culling can reject a whole patch. Give each plant a
 in metres (typically 0.15–1.5) and `yaw` in radians. Keep the parent upright. Both levels use
 the same placement transforms. Shadow casting is off by default outside review.
 
+The tips and edges use pale vertex colours. Each placement also carries a
+static tint derived from its height, yaw and depth below the waterline at y=0.
+Use world-space feet for submerged patches. Green and blue gains ease in over
+the first 20 metres and then hold. Both levels have identical instance tints.
+
 At a tile detail change use 0 for full, 1 for low. At unload call RenderService.remove
 then dispose the patch. Each occupied form is one instanced draw, sharing an opaque
 two-sided material across both levels. Cost per plant is 198 triangles near or 54 far.

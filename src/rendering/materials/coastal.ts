@@ -6,6 +6,7 @@ import {
   Float32BufferAttribute,
   Group,
   InstancedMesh,
+  MathUtils,
   Matrix4,
   Vector3,
   MeshStandardMaterial,
@@ -30,7 +31,20 @@ export interface PlantSite {
 const root = new Color(0x482f45);
 const skin = new Color(0x964662);
 const lip = new Color(0xff9569);
-const underside = new Color(0xfbe59c);
+const underside = new Color(0xdadc8d);
+const pearl = new Color(0xe1ffda);
+
+/** Pale edges return more blue and green at depth. Keep the root dark.
+ * Allow the sea material to attenuate the resulting light normally. */
+function pigmentAt(site: PlantSite, target: Color) {
+  const depth = MathUtils.smoothstep(-site.foot[1], 0, 20);
+  const change = 0.5 + 0.5 * Math.cos(site.yaw * 2 + site.height);
+  return target.setRGB(
+    1.06 - 0.27 * change,
+    0.84 + 0.32 * change + 3.6 * depth,
+    0.94 + 0.14 * change + 7 * depth,
+  );
+}
 
 /** Three tall vanes and a shorter, counter-rotating skirt. Both levels keep the same foot, bend and tips. */
 function plantGeometry(form: PlantSite['form'], far: boolean) {
@@ -61,7 +75,9 @@ function plantGeometry(form: PlantSite['form'], far: boolean) {
           .copy(root)
           .lerp(skin, Math.min(1, t * 2))
           .lerp(lip, t * t);
-        if (side === -1 || tip) tint.lerp(underside, t ** 3);
+        if (side === -1 || tip) tint.lerp(underside, t * t);
+        if (side === 1 && !outer) tint.lerp(pearl, 0.76 * t ** 3);
+        if (tip) tint.lerp(pearl, 0.54).multiplyScalar(1.35);
         if (side === 0 && !tip) tint.lerp(lip, 0.28 * t);
         if (outer) tint.multiplyScalar(0.74);
         rgb.push(tint.r, tint.g, tint.b);
@@ -103,6 +119,7 @@ export function createCoastalPlants(sites: readonly PlantSite[], finish?: Finish
   const transform = new Matrix4();
   const tilt = new Matrix4();
   const scale = new Vector3();
+  const pigment = new Color();
   for (const form of ['cup', 'sail', 'fan'] as const) {
     const placements = sites.filter((site) => site.form === form);
     if (!placements.length) continue;
@@ -116,6 +133,7 @@ export function createCoastalPlants(sites: readonly PlantSite[], finish?: Finish
       batch.receiveShadow = true;
       for (const [i, site] of placements.entries()) {
         transform.makeRotationY(site.yaw).scale(scale.setScalar(site.height));
+        batch.setColorAt(i, pigmentAt(site, pigment));
         batch.setMatrixAt(i, transform.setPosition(...site.foot));
       }
       batch.instanceMatrix.setUsage(DynamicDrawUsage);
