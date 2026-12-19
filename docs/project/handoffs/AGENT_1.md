@@ -12,7 +12,7 @@ stub on these branches. An in-memory Vite boot override verified the three chang
 ## Done this session
 
 - T-M1-A1-01 (#9) implements Rapier startup, kinematic movement, five collider shapes, ray
-  filtering, fixed stepping and disposal. Eight new tests exercise the actual WASM world.
+  filtering, fixed stepping and disposal. Nine new tests exercise the actual WASM world.
 - T-M1-A1-02 (#14, `claude/a1-T-M1-A1-02-sky`) adds the day sky, height fog, live quality
   events and canvas/DPR handling. Checked three presets in Chromium.
 - T-M1-A1-04 (#19, `claude/a1-T-M1-A1-04-proving-grounds`) adds a measured movement range.
@@ -21,7 +21,7 @@ stub on these branches. An in-memory Vite boot override verified the three chang
 
 ## In progress (exactly where I stopped)
 
-- Await review and coordinator merge of #9, #14 and #19. Check current CI and any feedback.
+- Renderer #14 merged. Await coordinator review of #9 and #19. Check current CI and any feedback.
   No partially implemented files. Next unclaimed engine task is T-M1-A1-03.
 
 ## Blocked / waiting on
@@ -40,6 +40,9 @@ stub on these branches. An in-memory Vite boot override verified the three chang
 
 ## Known problems
 
+- The optional CharacterBody.trySetHeight method landed on main after #9 opened. The
+  controller can use its fallback. Coordinate physical crouch clearance with A5 next.
+- Confirmed A2 terrain trimesh placement with a translated +Y winding test.
 - Software rendering does not verify the 1080p hardware targets. Check low and high during
   the next live play-test. The embedded Rapier chunk warns on raw size but fits the gzip budget.
 - This host denied tsx CLI IPC. An external shell invoked the same validators through

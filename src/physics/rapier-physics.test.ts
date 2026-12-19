@@ -89,6 +89,21 @@ describe('Rapier fixed world', () => {
       physics.addCollider({ shape: { ...shape, rows: 2 }, position: [0, 0, 0], group: 'terrain' }),
     ).toThrow(RangeError);
   });
+  it('places upward-facing terrain triangles relative to the northwest corner', () => {
+    physics.addCollider({
+      group: 'terrain',
+      position: [-64, 3, 128],
+      shape: {
+        kind: 'trimesh',
+        vertices: new Float32Array([0, 0, 0, 0, 0, 32, 32, 0, 0, 32, 0, 32]),
+        indices: new Uint32Array([0, 1, 2, 2, 1, 3]),
+      },
+    });
+    const hit = physics.raycast([-60, 8, 140], down, 10, ['terrain']);
+    expect(hit?.point).toEqual([-60, 3, 140]);
+    expect(hit?.normal[1]).toBeCloseTo(1);
+    expect(physics.raycast([-65, 8, 140], down, 10)).toBeNull();
+  });
   it.each([0.2, 0.65])('respects step height on a %sm block', (height) => {
     box([0, -1, 0], [6, 1, 3]);
     box([3, height / 2, 0], [2, height / 2, 2]);

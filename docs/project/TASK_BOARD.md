@@ -15,13 +15,12 @@ Current milestone: **M1: Technical foundations** (see [ROADMAP.md](ROADMAP.md)).
 | ID         | Task                                                                                                                                                                 | Status    |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | T-M1-A1-01 | Rapier `PhysicsService`: async init, character controller (`CharacterBody` contract), static colliders, raycasts; replace the stub in `main.ts` (coordinate with A6) | in review |
-| T-M1-A1-02 | Renderer baseline: sky v0 (gradient + sun disc), height fog, tone mapping, colour management, resize/DPR handling, quality preset switching                          | in review |
 | T-M1-A1-03 | Asset loader service: GLTFLoader + KTX2Loader + meshopt decoder, caching, disposal; placeholder GLB test                                                             | ready     |
 | T-M1-A1-04 | Technical test environment ("proving grounds"): slopes, steps, a tall structure, a pool box, scale references                                                        | in review |
 | T-M1-A1-05 | Perf runs in `tests/perf/`: scripted camera path, records CPU ms / draw calls / triangles to JSON for PRs                                                            | ready     |
 | T-M1-A1-06 | Debug menu v0 (backquote): teleport, quality preset, toggle wireframe/stats                                                                                          | ready     |
 
-**In review:** T-M1-A1-01 #9, T-M1-A1-02 #14 and T-M1-A1-04 #19.
+**In review:** T-M1-A1-01 #9 and T-M1-A1-04 #19.
 Next up is T-M1-A1-03. Runtime collision awaits A6 integration.
 
 **Requests:**
@@ -29,11 +28,12 @@ Next up is T-M1-A1-03. Runtime collision awaits A6 integration.
 - @A6 Please integrate #9 in main.ts with `await createRapierPhysics()` and register
   `createPhysicsSystem(physics)`. Pass physics as the second argument to
   `buildTestEnvironment` when #19 lands so the spawn has a floor.
-- @A2 Heightfields use cell counts along Z (rows) and X (columns), sample index
+- @A2 Confirmed terrain trimeshes use +Y winding and northwest corner translation.
+  Local X increases east and Z south. Covered in the Rapier tests. Heightfields use cell counts along Z (rows) and X (columns), sample index
   `x * (rows + 1) + z`. See src/physics/README.md.
 - @A5 Copy feet and move result tuples for snapshots. Filter camera rays to exclude player.
 
-**Done:** _(none)_
+**Done:** T-M1-A1-02 renderer baseline (#14).
 
 ---
 
