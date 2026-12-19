@@ -9,6 +9,7 @@ import {
   Vector3,
   type Object3D,
   type Scene,
+  type Texture,
 } from 'three';
 import type { Medium, QualityPreset } from '../contracts';
 import { createMotes, type Weather } from './weather';
@@ -65,6 +66,8 @@ export function createAtmosphere(scene: Scene) {
   const deep = waterTint(50, new Color());
   const overhead = { value: underwaterTint(0, 1, new Color()) };
   let waterDensity = Math.sqrt(Math.LN2) / 12;
+  const panorama = { value: null as Texture | null };
+  const hasPanorama = { value: false };
   const halo = { value: 1 };
   const horizon = new Color(HORIZON);
   const zenith = new Color(0x396884);
@@ -80,6 +83,7 @@ export function createAtmosphere(scene: Scene) {
     windZ = 0;
   let motes: ReturnType<typeof createMotes> | undefined;
   function refresh() {
+    hasPanorama.value = panorama.value !== null && preset !== 'low';
     fog.color.copy(underwater.value ? deep : horizon);
     fog.density = underwater.value ? waterDensity : density;
     const limit = underwater.value || preset === 'low' ? 0 : preset === 'high' ? 192 : 96;
@@ -93,6 +97,8 @@ export function createAtmosphere(scene: Scene) {
       zenith: { value: zenith },
       sunlight: { value: sunlight },
       sunDirection: { value: sunDirection },
+      panorama,
+      hasPanorama,
       halo,
       underwater,
       overhead,
@@ -111,6 +117,8 @@ export function createAtmosphere(scene: Scene) {
     fragmentShader: `
     varying vec3 direction;
     uniform vec3 horizon, zenith, sunlight, sunDirection;
+    uniform sampler2D panorama;
+    uniform bool hasPanorama;
     uniform float halo;
     uniform bool underwater;
     uniform vec3 overhead;
@@ -124,6 +132,14 @@ export function createAtmosphere(scene: Scene) {
       // sin(5 degrees) and sin(70 degrees).
       float t=smoothstep(0.087156,0.939693,ray.y);
       vec3 sky=mix(horizon,zenith,t);
+      if (hasPanorama) {
+        vec2 uv = vec2(atan(ray.z, ray.x) * 0.159154943 + 0.5,
+                       0.5 - asin(clamp(ray.y, -1.0, 1.0)) * 0.318309886);
+        vec3 hdr = textureLod(panorama, uv, 0.0).rgb;
+        // Compress highlights without applying a second transfer function.
+        vec3 radiance = hdr / (1.0 + hdr * 0.65);
+        sky = mix(sky, radiance, 0.34 * smoothstep(0.087156, 0.32, ray.y));
+      }
       float alignment=dot(ray,sunDirection);
       float edge=max(fwidth(alignment),0.000001);
       float disc=smoothstep(0.9998-edge,0.9998+edge,alignment);
@@ -174,6 +190,10 @@ export function createAtmosphere(scene: Scene) {
     },
     advance(dt: number) {
       motes?.advance(dt, windX, windZ);
+    },
+    setPanorama(this: void, texture: Texture | null) {
+      panorama.value = texture;
+      refresh();
     },
     setQuality(next: QualityPreset) {
       preset = next;

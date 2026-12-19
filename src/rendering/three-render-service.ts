@@ -6,6 +6,9 @@ import {
   WebGLRenderer,
   type Object3D,
 } from 'three';
+import { bindBasinSky } from './basin-sky';
+import { createViewLayer } from './view-model';
+import { createViewPreview } from './view-preview';
 import { createRenderAssets } from './render-assets';
 import {
   QUALITY_PRESETS,
@@ -26,11 +29,17 @@ import { applyHeightFog, createAtmosphere } from './atmosphere';
 
 import type { Weather } from './weather';
 
-const LAYER_INDEX: Readonly<Record<RenderLayer, number>> = { world: 0, effects: 1, debug: 2 };
+const LAYER_INDEX: Readonly<Record<Exclude<RenderLayer, 'viewmodel'>, number>> = {
+  world: 0,
+  effects: 1,
+  debug: 2,
+};
 const MAX_PIXEL_RATIO = 2;
 
 export interface ThreeRenderService extends RenderService {
   readonly renderer: WebGLRenderer;
+  readonly view: ReturnType<typeof createViewLayer>;
+  enableBasin(firstPerson: boolean): void;
   setWaterSurfaces(surfaces: readonly WaterSurface[]): void;
   connect(bus: EventBus): void;
   setWeather(weather: Weather): void;
@@ -61,6 +70,8 @@ export function createThreeRenderService(
 
   let quality: QualitySettings = QUALITY_PRESETS[initialPreset];
 
+  const view = createViewLayer();
+  let releaseSky: (() => void) | undefined;
   const resources = createRenderAssets(renderer);
   const atmosphere = createAtmosphere(scene);
   const water = createWater(scene, atmosphere.horizon);
@@ -105,6 +116,7 @@ export function createThreeRenderService(
     atmosphere.setQuality(quality.preset);
     if (quality.preset === 'low' && airExposure !== undefined) applyImmersion(target);
     camera.aspect = width / Math.max(1, height);
+    view.resize(camera.aspect);
     camera.far = quality.viewDistance;
     camera.updateProjectionMatrix();
   };
@@ -114,6 +126,11 @@ export function createThreeRenderService(
   resize();
 
   return {
+    view,
+    enableBasin(firstPerson) {
+      releaseSky ??= bindBasinSky(resources.assets, atmosphere.setPanorama);
+      if (firstPerson) view.preview(createViewPreview());
+    },
     assets: resources.assets,
     setWaterSurfaces(surfaces) {
       water.replace(surfaces);
@@ -155,6 +172,10 @@ export function createThreeRenderService(
       return quality;
     },
     add(object: Object3D, layer: RenderLayer = 'world') {
+      if (layer === 'viewmodel') {
+        view.add(object);
+        return;
+      }
       const index = LAYER_INDEX[layer];
       object.traverse((child) => {
         child.layers.set(index);
@@ -163,6 +184,7 @@ export function createThreeRenderService(
       scene.add(object);
     },
     remove(object: Object3D) {
+      view.remove(object);
       scene.remove(object);
     },
     setQuality(preset: QualityPreset) {
@@ -183,6 +205,7 @@ export function createThreeRenderService(
     render() {
       if ((window.devicePixelRatio || 1) !== lastDpr) resize();
       renderer.render(scene, camera);
+      view.draw(renderer);
     },
     resize,
     dispose() {
@@ -190,6 +213,8 @@ export function createThreeRenderService(
       observer.disconnect();
       disconnect();
       bus = undefined;
+      releaseSky?.();
+      view.dispose();
       water.dispose();
       atmosphere.dispose();
       resources.dispose();

@@ -333,6 +333,8 @@ async function boot(): Promise<void> {
     const scanner = new ScannerSystem();
     systems.push(scanner, new Wildlife(interaction, scanner));
   }
+  // Retire the scale reference as soon as A5 registers the kit, including its effects-layer build.
+  if (streamed) render.enableBasin(!orbitOnly && !systems.some((s) => s.id === 'first-person-kit'));
   const loop = new GameLoop({ systems, clock, perf });
   await startScene(services, systems, loop, player);
 }
