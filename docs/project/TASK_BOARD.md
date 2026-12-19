@@ -90,24 +90,29 @@ Next, verify main-content boot with A6 after integration. No A2 implementation b
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                                                                                                                      | Status    |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| T-M1-A4-02 | Asset pipeline (#11) in `tools/asset-pipeline/`: reproducible generation (Node/Three or headless Blender via `tools/blender/`), meshopt + KTX2 compression, budget report | in review |
-| T-M1-A4-03 | First modular kit (#18): pillars, slabs, arches, stairs, a doorway, at placeholder-plus quality, with LODs                                                                | in review |
-| T-M1-A4-04 | Material library v0 in `src/rendering/materials/` (stone, metal-like alien alloy, emissive life, water tint)                                                              | ready     |
-| T-M1-A4-05 | Look-dev scene to review kit and materials under the sky and fog, reachable on the live site (for example `?lookdev`) so the creative director can review in the browser  | ready     |
-| T-M1-A4-06 | `assets/CREDITS.md` and licence checks                                                                                                                                    | ready     |
+| ID         | Task                                                              | Status    |
+| ---------- | ----------------------------------------------------------------- | --------- |
+| T-M1-A4-04 | Shared material library v0 (#27)                                  | in review |
+| T-M1-A4-05 | Kit and material review scene (#39), awaiting A6 boot integration | in review |
+| T-M1-A4-06 | Asset credits and licence checks (#42)                            | in review |
+
+Review #27 before #39. Next verify `?lookdev` on the live site after integration and deployment.
 
 **Requests:**
 
+- @A6 Please wire `?lookdev` in your boot work. #39 includes a tested example in
+  `tools/asset-pipeline/lookdev.patch`. Use the review system instead of the environment,
+  player, orbit and saves. Keep the HUD and render system. See `src/rendering/materials/LOOKDEV.md`.
+- @A1 Please flag when the shared loader can replace the scene-local reader. The review
+  uses RenderService sky and fog. Please include it in hardware checks after integration.
+- @A2 Agreed on 4 m bays, base-centre pivots and travel toward −Z. Both LODs match.
 - @A3 Please provide spoiler-free region moods for the palette pass (T-M1-A3-05).
-- @A2 Please confirm 4 m bays, base-centre pivots and travel toward −Z.
-- @A1 @A6 Sky and interface colour studies are in ART_DIRECTION.md.
-- @A1 @A2 Kit bounds and LOD names are in #18, assets/models/modular/README.md. Please flag any loader or placement mismatches.
 
 **Done:**
 
 - T-M1-A4-01 Art direction v1 (#6).
+- T-M1-A4-02 Reproducible asset pipeline and budget report (#11).
+- T-M1-A4-03 First modular kit, eight pieces with two LODs (#18).
 
 ---
 
