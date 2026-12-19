@@ -23,15 +23,26 @@ test('default basin draws the shared kit and installs both coastal patches', asy
     .poll(() =>
       page.evaluate(() => {
         let sites = 0,
-          batches = 0;
+          batches = 0,
+          tinted = 0;
         (window as ArtWindow).__BTK__?.render.scene.traverseVisible((child) => {
           if (child.name.startsWith('basin_site_')) sites++;
-          if (child.name.startsWith('coastal-')) batches++;
+          if (!child.name.startsWith('coastal-')) return;
+          batches++;
+          if ('instanceColor' in child && child.instanceColor) {
+            const colours = child.instanceColor as { count: number; array: Float32Array };
+            if (
+              'count' in child &&
+              colours.count === child.count &&
+              colours.array.every((v) => v > 0)
+            )
+              tinted++;
+          }
         });
-        return [sites, batches];
+        return [sites, batches, tinted];
       }),
     )
-    .toEqual([13, 4]);
+    .toEqual([13, 4, 4]);
 });
 
 test('the default coast decodes the sky, ground, ledge and plant textures', async ({ page }) => {

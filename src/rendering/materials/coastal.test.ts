@@ -16,6 +16,25 @@ function visible(group: Group) {
   return result;
 }
 
+it('holds individual edge colours across LODs and lifts cool channels at depth', () => {
+  const sites: PlantSite[] = [0, -10, -20, -35].map((y) => ({
+    form: 'fan',
+    foot: [0, y, 0],
+    yaw: 0.4,
+    height: 1,
+  }));
+  const plants = createCoastalPlants(sites);
+  const near = visible(plants.group)[0]?.instanceColor;
+  if (!near) throw new Error('Missing colour');
+  expect(near.getX(0)).toBe(near.getX(2));
+  expect(near.getY(1)).toBeGreaterThan(near.getY(0));
+  expect(near.getZ(2)).toBeGreaterThan(near.getZ(1));
+  expect(near.getZ(2)).toBe(near.getZ(3));
+  plants.setLevel(1);
+  expect(visible(plants.group)[0]?.instanceColor?.array).toEqual(near.array);
+  plants.dispose();
+});
+
 it('batches by form, preserving pivots, tips and scale through detail swaps', () => {
   const plants = createCoastalPlants(sites);
   const near = visible(plants.group);
