@@ -29,3 +29,29 @@ test('default basin draws the shared kit and installs both coastal patches', asy
     )
     .toEqual([13, 4]);
 });
+
+test('the default coast decodes the sky, ground, ledge and plant textures', async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 270 });
+  const cloud = page.waitForResponse(
+    (r) => r.url().includes('/coast-cloud-') && r.url().endsWith('.ktx2'),
+  );
+  await page.goto('/');
+  expect((await cloud).ok()).toBe(true);
+  await page.goto('/?debug');
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const names = new Set<string>();
+          (window as ArtWindow).__BTK__?.render.scene.traverseVisible((child) => {
+            if (child.name === 'coast-cloud') names.add(child.name);
+            const mesh: { material?: { map?: { name: string } | null } } & { name: string } = child;
+            const name = mesh.material?.map?.name;
+            if (name?.startsWith('coast-')) names.add(name);
+          });
+          return [...names].sort();
+        }),
+      { timeout: 15000 },
+    )
+    .toEqual(['coast-cloud', 'coast-grain', 'coast-rock', 'coast-vane']);
+});

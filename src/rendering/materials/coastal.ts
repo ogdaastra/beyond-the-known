@@ -9,6 +9,7 @@ import {
   Vector3,
   MeshStandardMaterial,
 } from 'three';
+import type { Finish } from './coast';
 import type { Vec3 } from '../../contracts';
 
 // Proportions relative to a one-metre plant. All three share a narrow foot.
@@ -34,6 +35,7 @@ const underside = new Color(0xdadc8d);
 function plantGeometry(form: PlantSite['form'], far: boolean) {
   const { reach, width, twist } = forms[form];
   const xyz: number[] = [];
+  const uv: number[] = [];
   const rgb: number[] = [];
   const indices: number[] = [];
   const sections = far ? [0, 0.6, 1] : [0, 0.18, 0.38, 0.6, 0.8, 0.94, 1];
@@ -50,6 +52,7 @@ function plantGeometry(form: PlantSite['form'], far: boolean) {
       // The tip is a single vertex. No collapsed triangles or seams along the crease.
       const tip = t === 1;
       for (const side of tip ? [0] : [-1, 0, 1]) {
+        uv.push(0.5 + 0.48 * side, 1 - t);
         const r = radius + (side === 0 && !tip ? span * 0.44 : 0);
         xyz.push(x * r - z * side * span, t * height, z * r + x * side * span);
         tint
@@ -72,6 +75,7 @@ function plantGeometry(form: PlantSite['form'], far: boolean) {
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(xyz, 3));
+  geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
   geometry.setAttribute('color', new Float32BufferAttribute(rgb, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
@@ -79,7 +83,7 @@ function plantGeometry(form: PlantSite['form'], far: boolean) {
 }
 
 /** One batch per occupied form at each detail. Call setLevel on a tile LOD event. */
-export function createCoastalPlants(sites: readonly PlantSite[]) {
+export function createCoastalPlants(sites: readonly PlantSite[], finish?: Finish) {
   const group = new Group();
   const levels = [new Group(), new Group()] as const;
   group.add(...levels);
@@ -88,6 +92,7 @@ export function createCoastalPlants(sites: readonly PlantSite[]) {
     side: DoubleSide,
     roughness: 0.76,
   });
+  finish?.(material, 'vane');
   const batches: InstancedMesh[] = [];
   const transform = new Matrix4();
   const scale = new Vector3();
