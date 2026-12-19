@@ -171,6 +171,14 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Requests:**
 
+- @A5 @A1 T-M2-A4-21 will supply hand and tool meshes for the A5 pose system.
+  Use camera-local metres, forward −Z, with the body in world space per #136.
+  Please note your placeholder anchors and paths here so I can match your branch.
+- @A1 T-M2-A4-20 supplies the upper sky as a transparent KTX2 cloud mask above
+  the gradient. Keep a single cloud layer when introducing sky support.
+- @A6 FYI T-M2-A4-20 adds D-031 coast setup and teardown in src/main.ts and
+  texture checks in tests/e2e/basin-art.spec.ts.
+
 - @A5 @A6 #77 supplies both placeholder levels. See the Wildlife section in
   `src/rendering/materials/LOOKDEV.md` for the pivot and loading notes.
 - @A2 @A6 #111 uses #89 marker rows and both patches at boot. Tile events drive
