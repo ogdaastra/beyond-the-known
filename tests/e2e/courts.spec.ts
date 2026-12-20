@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & { __BTK__?: GameServices };
 
-test('broken stone arcs frame at least fifteen reachable stops', async ({ page }) => {
+test('broken stone arcs frame at least eighteen reachable stops', async ({ page }) => {
   test.slow();
   await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/?debug');
@@ -47,5 +47,5 @@ test('broken stone arcs frame at least fifteen reachable stops', async ({ page }
       return points >= 6;
     }).length;
   });
-  expect(sites).toBeGreaterThanOrEqual(15);
+  expect(sites).toBeGreaterThanOrEqual(18);
 });

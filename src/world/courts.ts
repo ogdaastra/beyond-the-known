@@ -7,6 +7,7 @@ import type { Stonework } from './stonework';
 // live placements. Keep the first two metres on either approach free.
 const courts: ReadonlyMap<string, number> = new Map([
   ['basin_silent_craft', -1.9],
+  ['basin_compact_horizon', -1.5],
   ['basin_split_blade_arches', 0.24],
   ['basin_dry_channels', 0.54],
   ['basin_subterranean_hum', -0.42],
@@ -25,9 +26,52 @@ const courts: ReadonlyMap<string, number> = new Map([
   ['ruins_submerged_alloy_seam', 0.65],
   ['ruins_phase_drifters', 0],
   ['ruins_liquid_wave_glyphs', -0.42],
+  ['ruins_east_passage_carving', 0],
   ['ruins_deep_signal_clarity', 0],
   ['ruins_flooded_sluice_gate', Math.PI / 2],
 ]);
+
+// Approach and departure bearings differ at a turn. Reserve a clear
+// corridor on both sides, including the step back from the controls.
+const walk = [
+  [16, 80],
+  [8, 48],
+  [-8, 28],
+  [0, 12],
+  [-20, 12],
+  [-16, -8],
+  [-4, -24],
+  [-12, -40],
+  [-22, -52],
+  [-26, -54],
+  [-31, -56],
+  [-40, -64],
+] as const;
+const swim = [
+  [0, -167],
+  [0, -176],
+  [0, -185],
+  [18, -184],
+  [3, -185],
+  [0, -190],
+  [-16, -192],
+  [0, -206],
+  [14, -218],
+  [0, -218],
+  [0, -224],
+  [-21, -224],
+] as const;
+function inLane(x: number, z: number) {
+  const path = z < -128 ? swim : walk;
+  return path.some(([u, v], i) => {
+    const next = path[i + 1];
+    if (!next) return false;
+    const dx = next[0] - u,
+      dz = next[1] - v;
+    const t = Math.max(0, Math.min(1, ((x - u) * dx + (z - v) * dz) / (dx * dx + dz * dz)));
+    return (x - u - t * dx) ** 2 + (z - v - t * dz) ** 2 < 1.25 ** 2;
+  });
+}
 
 // Two broken arcs rise behind each stop. Individual feet follow the
 // slope, including across tile boundaries. No platform over a drop.
@@ -57,7 +101,7 @@ export function placeCourts(
         const x = cx + radius * Math.sin(a),
           z = cz + radius * Math.cos(a);
         // Leave a clear through-line for a swimmer or a player following the trail.
-        if (Math.abs(x - cx) < 1.05 || Math.abs(radius * Math.sin(angle)) < 1.05) continue;
+        if ((Math.abs(x - cx) < 1.05 && site.trigger !== 'interact') || inLane(x, z)) continue;
         if (chunkIndex(x) !== chunk.x || chunkIndex(z) !== chunk.z) continue;
         const y = groundHeight(ground, x - chunk.x * CHUNK_SIZE, z - chunk.z * CHUNK_SIZE);
         if (Math.abs(y - cy) > 2 * scale) continue;
