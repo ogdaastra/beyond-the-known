@@ -1,0 +1,41 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "ins_opt_flank_conduits",
+    "title": "Flanking Relief Ducts",
+    "statement": "The outer passages and coves around both regions are not natural caves alone; flanking alloy collars and side vents bleed the same twelve-second pulse outwards from the central shaft.",
+    "supportedBy": [
+      "basin_east_passage_fluting",
+      "basin_northern_rim_datum",
+      "basin_west_ridge_vent",
+      "ruins_west_passage_vent",
+      "ruins_east_passage_carving",
+      "ruins_north_wall_collar"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["basin_west_ridge_vent", "ruins_west_passage_vent"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["ruins_west_passage_vent", "ruins_east_passage_carving"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["basin_east_passage_fluting", "ruins_east_passage_carving"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["basin_northern_rim_datum", "ruins_north_wall_collar"]
+      }
+    ],
+    "recontextualizes": [
+      {
+        "discovery": "basin_east_passage_fluting",
+        "annotation": "The smooth lower grooves in this dry eastern passage match the submerged side ducts below—both belong to an outer ring of relief channels around the central basin."
+      }
+    ],
+    "spoilerTier": 1
+  }
+]

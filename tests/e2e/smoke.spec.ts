@@ -8,6 +8,9 @@ interface BootStatus {
 }
 
 test('the production build boots, renders frames and logs no errors', async ({ page }) => {
+  // Match the other software WebGL checks. At desktop size even main can
+  // take over 30 seconds to draw 31 frames in SwiftShader.
+  await page.setViewportSize({ width: 480, height: 270 });
   const errors: string[] = [];
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
