@@ -65,6 +65,10 @@ assigns work. Neither is an agent you can message: you communicate through the r
     only when it is live in the default game on `main`. Wire your own system into the
     composition root in the same PR, or in the next PR before you start anything else. A system
     that is merged but not in the game is unfinished work, however well tested.
+14. **Player-facing output first (D-044).** While the playable story slice is the goal, every PR
+    adds or changes something the player does, reads, hears or sees in the default game. Plans,
+    briefs, drafts for later, studies, measurements, tooling, test-only and notes-only PRs wait.
+    Verify with `npm run check` and the browser tests for what you touched; CI runs the rest.
 
 ## 4. Session start checklist
 

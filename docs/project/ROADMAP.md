@@ -8,8 +8,8 @@ not when the calendar says so.
 | --------- | ----------------------- | ----------------- | ------------------------------------- |
 | M0        | Project foundation      | Days 1–2          | **Complete** (repository initialised) |
 | M1        | Technical foundations   | Weeks 1–2         | **Complete** (D-024)                  |
-| M2        | Core exploration        | Weeks 2–4         | **Current**                           |
-| M3        | First mystery chain     | Weeks 3–5         | Planned                               |
+| M2        | Core exploration        | Weeks 2–4         | Open: the creative director's verdict |
+| M3        | Playable story slice    | Now (D-044)       | **Current**                           |
 | M4        | Vertical slice          | Weeks 5–8         | Planned                               |
 | M5        | World expansion         | Weeks 9–16        | Planned                               |
 | M6        | Content and atmosphere  | Weeks 13–20       | Planned                               |
@@ -83,7 +83,27 @@ director to play again, the coordinator checks every point on the live site:
 7. Layered ambient sound for land and underwater.
 8. Low preset holds 30 FPS on the creative director's machine.
 
-## M3: First mystery chain
+## M3: Playable story slice (current, D-044)
+
+The creative director asked for huge gameplay and story changes: a real game with a story. M3 and
+the core of M4 are now one goal, built on the two existing regions. Acceptance, checked by the
+coordinator on the live site before the creative director plays:
+
+1. **Opening.** A title screen and an arrival sequence give the player a reason to explore
+   within the first minute.
+2. **Always a goal.** The player can always see what to investigate next (never the
+   conclusion), and it updates as they make progress.
+3. **Story in the world.** The player meets the story on the route: at least 15 story moments
+   (things to read, hear or witness) across both regions, each with its own art and sound.
+4. **The first chain end to end.** Scan, record, connect in the journal, then a physical action
+   that opens the way onward. Knowledge never gates mechanisms.
+5. **Progression you feel.** Discoveries in the world give equipment that reaches new places.
+6. **The first revelation.** A staged moment (light, sound, a change in the world) at the end of
+   the second region.
+7. **Length.** 30–45 minutes from a fresh start to the revelation, saved and resumable.
+8. **Still inside the performance budgets** on the creative director's laptop.
+
+Original M3 scope, still included:
 
 Discovery engine complete, journal with player-made connections and insight annotations,
 evidence graph tooling (mystery editor), first interconnected chain of 15–25 meaningful
