@@ -1,4 +1,4 @@
-# World editor v1
+# World editor v2
 
 Run `npm run dev` and open [the survey](http://localhost:5173/tools/world-editor/).
 This separate Vite page is excluded from the production game. It reads the tiles in
@@ -31,3 +31,32 @@ The editor cannot check other files for ID collisions.
 A4 can use the positions and rotations to stage models. A3 can copy the region
 and positions into the matching definitions. Keep the placement file outside
 the content folders. It is an editor export with no game loader dependency.
+
+## Paths and points of interest
+
+Choose a region under **Start a survey** to load an example grounded on
+the shipped tiles. The basin route connects the pad to the north shore.
+The second route crosses the upper and lower shelves. Switching examples
+replaces the current work after confirmation. These are editing examples.
+The start of a path is not an instruction to move the game spawn.
+
+1. Select a marker and tick **Point of interest**. A diamond marks it
+   on the map. The original landmark or structure kind is preserved.
+2. Choose **New path** and enter a unique ID. While tracing, click the
+   map or press Enter to add points. An existing marker can be reused.
+   Choose **Stop tracing** to go back to ordinary marker placement.
+3. **Add selected** adds a list selection to the path. **Undo stop**
+   removes the last reference. **Delete path** keeps its markers. A point
+   in use is protected against deletion. A loop may return to its start.
+4. **Export survey with paths** downloads a v2 JSON file containing the
+   v1 placement fields, a list of marker IDs in `pointsOfInterest` and
+   ordered `paths` with `id` and `stops`. The length sums straight 3D
+   segments. Check grades, obstructions and swimming in the game.
+   The original placement and region downloads remain separate.
+
+Survey files are for authoring only. The game uses the baked tiles and
+its existing placement data. Keep the files outside content directories.
+
+Run `npx playwright test -c tools/world-editor/playwright.config.ts`
+from the repository root to check both examples, trace a new path and
+verify the downloaded files in Chromium.
