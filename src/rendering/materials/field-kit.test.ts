@@ -37,3 +37,21 @@ it('never installs a late model after shutdown', async () => {
   expect(kit.leftLeg.geometry).not.toBe(leg.geometry);
   expect(release).toHaveBeenCalledOnce();
 });
+
+it('keeps the moving rig pose and selected tool while the shared model loads', async () => {
+  const { kit, scene } = fixture();
+  const tool = new Mesh();
+  tool.name = 'held-receiver';
+  scene.add(tool);
+  kit.scanner.visible = false;
+  kit.receiver.visible = true;
+  kit.right.position.set(0.2, -0.2, -0.54);
+  const wrist = kit.right.position.clone();
+  await Promise.resolve();
+  expect(kit.receiver.geometry).toBe(tool.geometry);
+  expect(kit.receiver.parent).toBe(kit.right);
+  expect(kit.right.position).toEqual(wrist);
+  expect(kit.receiver.visible).toBe(true);
+  expect(kit.scanner.visible).toBe(false);
+  kit.dispose();
+});

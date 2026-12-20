@@ -15,7 +15,7 @@ import { waterTint } from './materials';
 /** Authored rectangles share one plane and one material. Opaque terrain masks the banks. */
 export function createWater(
   scene: Scene,
-  sky: { horizon: Color; sunlight: Color; sunDirection: Vector3 },
+  sky: { airFogScale: { value: number }; horizon: Color; sunlight: Color; sunDirection: Vector3 },
 ) {
   const light = createSeaLight();
   let reducedMotion = false;
@@ -38,6 +38,7 @@ export function createWater(
       middle: { value: waterTint(12, new Color()) },
       deep: { value: waterTint(50, new Color()) },
       horizon: { value: sky.horizon },
+      airFogScale: sky.airFogScale,
     },
     vertexShader: `
       varying vec3 point;
@@ -50,7 +51,7 @@ export function createWater(
       varying vec3 point;
       uniform vec3 shallow, middle, deep, horizon;
       uniform bool detail;
-      uniform float time;
+      uniform float time, airFogScale;
       uniform vec3 sunlight, sunDirection;
       void main() {
         vec3 offset = cameraPosition - point;
@@ -71,7 +72,9 @@ export function createWater(
         float edge = pow(1.0 - clamp(abs(dot(view, normal)), 0.0, 1.0), 5.0);
         if (gl_FrontFacing) {
           // The long view converges to the same air horizon as terrain and sky.
-          float haze = smoothstep(65.0, 255.0, path);
+          // Even the clearest weather reaches full haze at 510 m, inside
+          // the 600 m low far plane. Keep the nearby bed visible.
+          float haze = smoothstep(65.0, 255.0, path * airFogScale);
           float reflection = mix(0.025 + 0.87 * edge, 1.0, haze);
           vec3 body = mix(shallow, middle, 0.48 + 0.44 * smoothstep(1.0, 18.0, path));
           vec3 surface = mix(body, horizon, reflection);
@@ -80,7 +83,9 @@ export function createWater(
           float glint = 0.22 * pow(sun, 96.0);
           if (detail) glint += 1.35 * pow(sun, 1600.0);
           surface += sunlight * glint * (1.0 - haze);
-          gl_FragColor = vec4(surface, mix(0.32, 1.0, max(reflection, min(1.0, glint))));
+          // Stop transmitting the bottom before distant terrain ends.
+          float opacity = max(smoothstep(12.0, 55.0, path), max(reflection, min(1.0, glint)));
+          gl_FragColor = vec4(surface, mix(0.32, 1.0, opacity));
         } else {
           vec3 exitLight = mix(shallow, middle, smoothstep(2.0, 12.0, path));
           exitLight = mix(exitLight, deep, smoothstep(12.0, 45.0, path));

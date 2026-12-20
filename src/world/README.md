@@ -13,7 +13,7 @@ number from the A3 placement brief, except for the spawn marker. Convert
 Pass each patch directly to A4's plant factory with an identity parent.
 Four single-form patches mark the start, shore, dive shelves and channel.
 Keep each patch inside one tile. Attach once on load, match tile detail
-and release on unload. Allow four draws and 16,236 near or 4,428 far triangles for the 82 plants.
+and release on unload. Allow four draws and 21,582 near or 5,886 far triangles for the 109 plants.
 
 Pass `basinStones` into the terrain stream through the composition root.
 Each placement supplies a ground pivot, full dimensions and yaw in radians.
@@ -97,3 +97,11 @@ They have no colliders, content IDs or per-frame work. Tile changes leave
 them in place. At (16, −80), look west and east, then face north to check
 the clear arc. The horizon browser test measures the angle to every vertex,
 checks the two standing views against terrain and compares rendered pixels.
+
+## Starting walk
+
+From the pad, turn about 14° left and follow the light centre of the track
+to (8, 48). The bend and width come from the cross-sections in `trail.ts`.
+The near tile owns one transparent mesh matched to the ground triangles.
+The edges fade into the existing sand. Only the stones beside it collide.
+Check the walk in both directions with `tests/e2e/trail.spec.ts` after edits.

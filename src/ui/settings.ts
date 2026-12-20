@@ -16,6 +16,7 @@ const preferences = z.object({
   volume: z.number().int().min(0).max(100),
   subtitles: z.boolean(),
   captions: z.boolean(),
+  controlHints: z.boolean().default(true),
 });
 export type Preferences = z.infer<typeof preferences>;
 const section = preferences.extend({
@@ -40,6 +41,7 @@ export function defaultPreferences(reducedMotion: boolean): Preferences {
     volume: 80,
     subtitles: true,
     captions: true,
+    controlHints: true,
   };
 }
 

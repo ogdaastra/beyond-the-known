@@ -28,12 +28,15 @@ import {
 } from './core';
 import { MemoryPersistence } from './persistence/memory-persistence';
 import { createNullInput } from './player/null-input';
+import bubbles from '../assets/audio/dive-bubbles.ogg?url';
+import surface from '../assets/audio/dive-surface.ogg?url';
+import breath from '../assets/audio/dive-breath.ogg?url';
 import air from '../assets/audio/basin-air.ogg?url';
 import surf from '../assets/audio/basin-surf.ogg?url';
 import deep from '../assets/audio/basin-deep.ogg?url';
 import { createNullAudio, WebAudio } from './audio';
 import { DiscoveryEngine } from './discovery';
-import { BasinMechanism } from './gameplay/mechanism';
+import { basinMechanism } from './gameplay/mechanism';
 import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
 import { FirstPersonKit } from './player/first-person-kit';
@@ -54,6 +57,7 @@ import { attachBasinArt } from './rendering/materials/basin-art';
 import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
 import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
+import { cullTerrain } from './rendering/terrain-ranges';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { ScanFeedback } from './gameplay/scan-feedback';
@@ -62,6 +66,7 @@ import { Wildlife } from './gameplay/wildlife';
 import { makeFieldKit } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
+import { makeApproach } from './world/trail';
 import { basinPassage } from './world/entrance';
 import { basinLedges } from './world/ledges';
 
@@ -233,10 +238,11 @@ async function boot(): Promise<void> {
   try {
     if (set === 'main')
       streamed = await createWorld({
+        approach: makeApproach,
         passage: basinPassage,
         bus,
         content,
-        render: createBasinTerrainView(render, coast?.finish),
+        render: cullTerrain(createBasinTerrainView(render, coast?.finish)),
         ledges: basinLedges,
         stones: basinStones,
         physics,
@@ -282,6 +288,7 @@ async function boot(): Promise<void> {
   const audio = new WebAudio(
     () => settings.values.captions,
     set === 'main' ? { air, surf, deep } : undefined,
+    set === 'main' ? { bubbles, surface, breath } : undefined,
   );
   const services: GameServices = {
     bus,
@@ -302,7 +309,7 @@ async function boot(): Promise<void> {
     streamed ? { prepareGround: streamed.prepareGround.bind(streamed) } : {},
   );
   const interaction = new InteractionSystem();
-  const mechanism = streamed && !orbitOnly ? new BasinMechanism(interaction) : null;
+  const mechanism = streamed && !orbitOnly ? basinMechanism(content, interaction) : null;
   if (mechanism) persistence.register(mechanism.saveProvider());
   const target = entityId('range_receiver');
   const removeScene = streamed ? lightBasin(services) : buildRange(services, interaction, target);
@@ -327,7 +334,7 @@ async function boot(): Promise<void> {
         input.dispose();
       },
     },
-    createPauseMenu(uiRoot, settings),
+    createPauseMenu(uiRoot, settings, set === 'main' && !orbitOnly),
     ...(orbitOnly
       ? [
           {
