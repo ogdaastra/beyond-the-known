@@ -30,3 +30,19 @@ rock on the opposite side stays in view. Swim north from (−60, −104)
 through the final pair. From the north the same gaps lead back. A strip
 eight metres wide remains open for a shallow dive or a direct return
 to the surface. These shapes are part of the existing northwest tile.
+
+## Upper walk
+
+Stop on the dry rim at (16, −80) and face just west of north.
+The gap between two low rock groups lines up with the two sides
+of the next swim. Follow the crest east to (62, −78) and look
+north again. The taller, more distant blade is visible on the right.
+Both openings leave the east–west walking line intact.
+
+## Entrance bearings
+
+From (−60, −132) the left crown splits in two and the right
+one tapers to a single high point. Follow the right shoulder
+of the first low projection to X −53 and continue north.
+That lane stays submerged between both landmarks. They use
+the terrain finish and the same triangles as the ground collider.
