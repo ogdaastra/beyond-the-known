@@ -1,7 +1,7 @@
 import { PerspectiveCamera } from 'three';
 import { discoveryDefinitionSchema } from '../contracts';
 import { it, expect, vi } from 'vitest';
-import { Receiver } from './receiver';
+import { Receiver, bearingLabel } from './receiver';
 
 function setup(submerged = false, toggle = false) {
   const camera = new PerspectiveCamera();
@@ -126,4 +126,13 @@ it('keeps a distant pulse spatial without applying distance twice', () => {
   clock.elapsed = 2.4;
   receiver.update();
   expect(play).toHaveBeenCalledOnce();
+});
+
+it('calibrates bearings in the view plane even at the poles', () => {
+  const label = (x: number, y: number, z: number) =>
+    bearingLabel({ strength: 1, direction: [x, y, z] });
+  expect(label(0, 0, -1)).toBe('CENTRE  ·  LEVEL');
+  expect(label(1, -1, 0)).toBe('R 90°  ·  DOWN 45°');
+  expect(label(-1, 0, -1)).toBe('L 45°  ·  LEVEL');
+  expect(label(0, 1, 0)).toBe('CENTRE  ·  UP 90°');
 });

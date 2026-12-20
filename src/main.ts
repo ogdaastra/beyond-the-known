@@ -328,8 +328,8 @@ async function boot(): Promise<void> {
     streamed && !orbitOnly
       ? [basinMechanism(content, interaction), shelfControl].filter((system) => system !== null)
       : [];
-  if (mechanisms.length)
-    persistence.register(puzzleSave(mechanisms.map((system) => system.binding())));
+  const physical = mechanisms.map((system) => system.binding());
+  if (physical.length) persistence.register(puzzleSave(physical));
   const target = entityId('range_receiver');
   const removeScene = streamed ? lightBasin(services) : buildRange(services, interaction, target);
 
@@ -376,7 +376,10 @@ async function boot(): Promise<void> {
   ];
   if (streamed && !orbitOnly) {
     systems.push(
-      new Receiver(),
+      new Receiver(false, undefined, {
+        root: uiRoot,
+        calibrated: () => physical.some(({ bank }) => bank.solved),
+      }),
       new FirstPersonKit(
         () => player.movementMode,
         () => settings.values.reducedMotion,
