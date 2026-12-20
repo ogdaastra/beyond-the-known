@@ -7,6 +7,7 @@ import {
   type Material,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
+import { contactShade, type Footprint } from './contact-shade';
 import type { Finish } from './materials/coast';
 
 /** Three includes defines in its program key, even before the colour map decodes. */
@@ -113,8 +114,12 @@ const surface = `
 
 export function createRelief() {
   let map: DataTexture | undefined;
+  let contact: DataTexture | undefined;
   const fine = { value: true };
   return {
+    bake(stones: readonly Footprint[]) {
+      contact ??= contactShade(stones);
+    },
     setDetail(enabled: boolean) {
       fine.value = enabled;
     },
@@ -126,8 +131,20 @@ export function createRelief() {
       shader.fragmentShader =
         'uniform sampler2D coastRelief;\nuniform bool fineRelief;\n' +
         shader.fragmentShader.replace('#include <normal_fragment_maps>', surface);
+      if (contact && material.defines['BTK_STONE'] === 0) {
+        shader.uniforms['groundContact'] = { value: contact };
+        shader.fragmentShader =
+          'uniform sampler2D groundContact;\n' +
+          shader.fragmentShader.replace(
+            '#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>
+          float contact = texture2D(groundContact, seaPosition.xz / 256.0 + 0.5).r;
+          diffuseColor.rgb *= 1.0 - contact * vec3(0.89, 0.79, 0.59);`,
+          );
+      }
     },
     dispose() {
+      contact?.dispose();
       map?.dispose();
     },
   };

@@ -23,6 +23,7 @@ import {
   type WaterSurface,
 } from '../contracts';
 
+import type { Footprint } from './contact-shade';
 import { createRelief } from './coast-relief';
 import { createWater } from './water';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
@@ -42,7 +43,7 @@ const LOW_DISPLAY_PIXELS = 1920 * 1080;
 export interface ThreeRenderService extends RenderService {
   readonly renderer: WebGLRenderer;
   readonly view: ReturnType<typeof createViewLayer>;
-  enableBasin(): void;
+  enableBasin(stones: readonly Footprint[]): void;
   setWaterSurfaces(surfaces: readonly WaterSurface[]): void;
   connect(bus: EventBus): void;
   setWeather(weather: Weather): void;
@@ -132,7 +133,8 @@ export function createThreeRenderService(
 
   return {
     view,
-    enableBasin() {
+    enableBasin(stones) {
+      relief.bake(stones);
       releaseSky ??= bindBasinSky(resources.assets, atmosphere.setPanorama);
     },
     assets: resources.assets,

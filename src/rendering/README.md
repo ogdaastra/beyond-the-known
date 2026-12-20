@@ -155,3 +155,12 @@ Medium and high blend projections in world metres. Low samples the top plane
 only. Detail fades out by 38 m. Plants, collision and the mock range are unchanged.
 Run `npx playwright test -c tests/perf/studies.config.ts coast.study.spec.ts`
 after building to compare actual ground and stone pixels at spawn.
+
+## Spawn lighting
+
+The basin key follows the sky disc in azimuth, with cool hemispheric fill.
+At basin setup, static stone and ledge placements bake short soft shadows into
+one 1024² R8 contact mask (1.33 MiB with mip levels). It shades ground in
+world metres on all presets, independently of streaming and the shadow map
+switch. Outer texels stay clear for the neighbouring region. The renderer
+disposes the mask alongside the relief texture.

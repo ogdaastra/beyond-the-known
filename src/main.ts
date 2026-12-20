@@ -165,9 +165,10 @@ function buildRange(
 
 function lightBasin({ render }: GameServices): () => void {
   const removeHorizon = placeHorizon(render, landmarkGeometry);
-  const sky = new HemisphereLight(0xfff4df, 0x6a7291, 1.45);
-  const sun = new DirectionalLight(0xffdfac, 2.1);
-  sun.position.set(-4, 3, -2);
+  const sky = new HemisphereLight(0xe2edff, 0x796781, 1.34);
+  const sun = new DirectionalLight(0xffc088, 3.7);
+  // Match the azimuth of the sky disc and the baked contact shadows.
+  sun.position.set(0.48, 0.54, -1);
   render.add(sky);
   render.add(sun);
   return () => {
@@ -402,7 +403,13 @@ async function boot(): Promise<void> {
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
     );
   }
-  if (streamed) render.enableBasin();
+  if (streamed)
+    render.enableBasin([
+      ...basinStones,
+      ...basinLedges.map(
+        ({ position, halfExtents: [x, y, z] }) => [position, [2 * x, 2 * y, 2 * z], 0] as const,
+      ),
+    ]);
   const loop = new GameLoop({ systems, clock, perf });
   await startScene(services, systems, loop, player);
 }
