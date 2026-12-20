@@ -22,11 +22,14 @@ HDR panorama under the [Poly Haven dedication](https://polyhaven.com/license).
 
 ## Basin audio
 
-| Asset                  | Source                                                            | Author   | Licence |
-| ---------------------- | ----------------------------------------------------------------- | -------- | ------- |
-| `audio/basin-air.ogg`  | https://opengameart.org/content/wind                              | IgnasD   | CC0     |
-| `audio/basin-surf.ogg` | https://opengameart.org/content/beach-ocean-waves                 | jasinski | CC0     |
-| `audio/basin-deep.ogg` | https://opengameart.org/content/underwater-or-space-engine-rumble | gmason   | CC0     |
+| Asset                    | Source                                                            | Author        | Licence |
+| ------------------------ | ----------------------------------------------------------------- | ------------- | ------- |
+| `audio/basin-air.ogg`    | https://opengameart.org/content/wind                              | IgnasD        | CC0     |
+| `audio/basin-surf.ogg`   | https://opengameart.org/content/beach-ocean-waves                 | jasinski      | CC0     |
+| `audio/basin-deep.ogg`   | https://opengameart.org/content/underwater-or-space-engine-rumble | gmason        | CC0     |
+| `audio/dive-bubbles.ogg` | https://bigsoundbank.com/water-bubble-2-s0183.html                | Joseph Sardin | CC0     |
+| `audio/dive-surface.ogg` | https://bigsoundbank.com/splash-small-2-s1530.html                | Joseph Sardin | CC0     |
+| `audio/dive-breath.ogg`  | https://bigsoundbank.com/man-breathing-s2195.html                 | Joseph Sardin | CC0     |
 
 The shoreline foam mask is self-made by A4 at load time in
 `src/rendering/materials/strand.ts`. It uses no source photographs.

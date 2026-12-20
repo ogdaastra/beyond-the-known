@@ -1,6 +1,11 @@
-import type { ContentBundle, DiscoveryDefinition, SpoilerTier } from '../../src/contracts';
-import { parseContent, type ContentFile, type ContentSet } from '../../src/core/content';
-import { validateContentGraph, type GraphReport } from '../validators/content-graph';
+import type {
+  DiscoveryDefinition,
+  InsightDefinition,
+  PuzzleDefinition,
+  SpoilerTier,
+} from '../../src/contracts';
+import type { ContentFile, ContentSet } from '../../src/core/content';
+import { MysteryEditorState } from './editor-state';
 import {
   buildMysteryGraph,
   filterMysteryGraph,
@@ -9,12 +14,26 @@ import {
   type GraphNode,
 } from './graph-model';
 import { buildStructuralSummary, computeStructuralCounts, maskSpoilerText } from './summary';
+import {
+  downloadContentFile,
+  pickContentDirectory,
+  supportsDirectoryPicker,
+  writeFilesToDirectoryHandle,
+  writeFilesToLocalBridge,
+  type DirectoryHandleLike,
+} from './writeback';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function byId<T extends HTMLElement>(id: string, ctor: new () => T): T {
   const el = document.getElementById(id);
   if (!(el instanceof ctor)) throw new Error(`Missing element #${id}`);
+  return el;
+}
+
+function requireSvg(id: string): SVGSVGElement {
+  const el = document.getElementById(id);
+  if (!(el instanceof SVGSVGElement)) throw new Error(`Missing #${id}`);
   return el;
 }
 
@@ -39,30 +58,34 @@ const allFiles: ContentFile[] = Object.entries(contentModules).map(([path, data]
 
 const datasetSelect = byId('dataset', HTMLSelectElement);
 const spoilerSafeBox = byId('spoiler-safe', HTMLInputElement);
+const validatorOverlayBox = byId('validator-overlay-toggle', HTMLInputElement);
 const issuesOnlyBox = byId('issues-only', HTMLInputElement);
 const showDeprecatedBox = byId('show-deprecated', HTMLInputElement);
+const undoBtn = byId('undo-btn', HTMLButtonElement);
+const redoBtn = byId('redo-btn', HTMLButtonElement);
+const revertBtn = byId('revert-btn', HTMLButtonElement);
+const connectDirBtn = byId('connect-dir', HTMLButtonElement);
+const writeBackBtn = byId('write-back', HTMLButtonElement);
+const exportJsonBtn = byId('export-json', HTMLButtonElement);
 const resetViewBtn = byId('reset-view', HTMLButtonElement);
 const copySummaryBtn = byId('copy-summary', HTMLButtonElement);
 const regionListEl = byId('region-list', HTMLSpanElement);
 const statusMsg = byId('status-msg', HTMLOutputElement);
 const countsEl = byId('counts', HTMLDListElement);
+const dirtyBadgeEl = byId('dirty-badge', HTMLSpanElement);
+const dirtyListEl = byId('dirty-list', HTMLUListElement);
 const issueBadgeEl = byId('issue-badge', HTMLSpanElement);
 const issueListEl = byId('issue-list', HTMLUListElement);
 const stageEl = byId('stage', HTMLDivElement);
-function requireSvg(id: string): SVGSVGElement {
-  const el = document.getElementById(id);
-  if (!(el instanceof SVGSVGElement)) throw new Error(`Missing #${id}`);
-  return el;
-}
-
+const overlayHudEl = byId('validator-overlay', HTMLDivElement);
 const svgRoot: SVGSVGElement = requireSvg('graph-svg');
 const inspectorBody = byId('inspector-body', HTMLDivElement);
 
-let currentSet: ContentSet = 'main';
-let currentBundle: ContentBundle;
-let currentReport: GraphReport;
+let editor: MysteryEditorState;
+let baselineEdgeKeys = new Set<string>();
 let fullLayout: GraphLayout;
 let selectedId: string | null = null;
+let directoryHandle: DirectoryHandleLike | null = null;
 let panX = 24;
 let panY = 24;
 let zoom = 1;
@@ -94,26 +117,52 @@ function selectedTiers(): Set<SpoilerTier> {
   return tiers;
 }
 
-function loadDataset(set: ContentSet): void {
-  currentSet = set;
-  const parsed = parseContent(allFiles, set);
-  currentBundle = parsed.bundle;
-  currentReport = validateContentGraph(currentBundle);
-  fullLayout = buildMysteryGraph(currentBundle, currentReport);
+function captureBaselineEdges(): void {
+  const base = editor.baseline;
+  const baseLayout = buildMysteryGraph(base.bundle, base.report);
+  baselineEdgeKeys = new Set(baseLayout.edges.map((e) => e.key));
+}
 
-  activeRegions.clear();
-  for (const r of fullLayout.regions) activeRegions.add(r);
+function loadDataset(set: ContentSet): void {
+  editor = new MysteryEditorState(allFiles, set);
+  captureBaselineEdges();
+  rebuildView(`Loaded "${set}"`);
+}
+
+function rebuildView(notice?: string): void {
+  fullLayout = buildMysteryGraph(editor.bundle, editor.report, { baselineEdgeKeys });
+
+  if (activeRegions.size === 0) {
+    for (const r of fullLayout.regions) activeRegions.add(r);
+  } else {
+    for (const r of fullLayout.regions) {
+      if (!activeRegions.has(r)) activeRegions.add(r);
+    }
+  }
   renderRegionCheckboxes();
 
   if (selectedId && !fullLayout.nodes.some((n) => n.id === selectedId)) {
     selectedId = null;
   }
 
+  const dirty = editor.dirtyFiles();
+  undoBtn.disabled = !editor.canUndo;
+  redoBtn.disabled = !editor.canRedo;
+  revertBtn.disabled = dirty.length === 0;
+  writeBackBtn.disabled = dirty.length === 0;
+  exportJsonBtn.disabled = dirty.length === 0;
+  writeBackBtn.textContent = `Write back (${String(dirty.length)})`;
+
   const schemaNote =
-    parsed.issues.length > 0 ? ` · ${String(parsed.issues.length)} schema issue(s)` : '';
-  statusMsg.textContent = `Loaded "${set}": ${String(fullLayout.nodes.length)} nodes, ${String(fullLayout.edges.length)} edges${schemaNote}`;
+    editor.schemaIssues.length > 0
+      ? ` · ${String(editor.schemaIssues.length)} schema issue(s)`
+      : '';
+  const dirtyNote = dirty.length > 0 ? ` · ${String(dirty.length)} unsaved file(s)` : '';
+  const prefix = notice ? `${notice} · ` : '';
+  statusMsg.textContent = `${prefix}${String(fullLayout.nodes.length)} nodes, ${String(fullLayout.edges.length)} edges${dirtyNote}${schemaNote}`;
 
   renderSidebar();
+  renderOverlayHud();
   renderGraph();
   renderInspector();
 }
@@ -136,7 +185,7 @@ function renderRegionCheckboxes(): void {
 }
 
 function renderSidebar(): void {
-  const c = computeStructuralCounts(currentBundle, currentReport);
+  const c = computeStructuralCounts(editor.bundle, editor.report);
   countsEl.innerHTML = '';
   const rows: readonly [string, string][] = [
     ['Regions', String(c.regions)],
@@ -155,8 +204,26 @@ function renderSidebar(): void {
     countsEl.append(dt, dd);
   }
 
-  const allIssues = [...currentReport.errors, ...currentReport.warnings];
-  issueBadgeEl.textContent = `${String(currentReport.errors.length)}E · ${String(currentReport.warnings.length)}W`;
+  const dirty = editor.dirtyFiles();
+  dirtyBadgeEl.textContent = String(dirty.length);
+  dirtyBadgeEl.className = dirty.length > 0 ? 'badge dirty' : 'badge';
+  dirtyListEl.innerHTML = '';
+  if (dirty.length === 0) {
+    const li = document.createElement('li');
+    li.className = 'muted';
+    li.textContent = 'Clean — matches content/ JSON.';
+    dirtyListEl.append(li);
+  } else {
+    for (const file of dirty) {
+      const li = document.createElement('li');
+      li.className = 'dirty-item';
+      li.textContent = file.path;
+      dirtyListEl.append(li);
+    }
+  }
+
+  const allIssues = [...editor.report.errors, ...editor.report.warnings];
+  issueBadgeEl.textContent = `${String(editor.report.errors.length)}E · ${String(editor.report.warnings.length)}W`;
   issueListEl.innerHTML = '';
 
   if (allIssues.length === 0) {
@@ -187,6 +254,52 @@ function renderSidebar(): void {
     li.append(btn);
     issueListEl.append(li);
   }
+}
+
+function formatDelta(n: number): string {
+  if (n > 0) return ` (+${String(n)})`;
+  if (n < 0) return ` (${String(n)})`;
+  return '';
+}
+
+function renderOverlayHud(): void {
+  const visible = validatorOverlayBox.checked;
+  overlayHudEl.hidden = !visible;
+  if (!visible) return;
+
+  const delta = editor.validatorDelta();
+  const dirty = editor.dirtyFiles();
+  const unreachable =
+    editor.bundle.discoveries.filter(
+      (d) => !d.deprecated && !editor.report.reachableDiscoveries.has(d.id),
+    ).length +
+    editor.bundle.insights.filter(
+      (i) => !i.deprecated && !editor.report.reachableInsights.has(i.id),
+    ).length;
+
+  const statusKind = delta.currentErrors > 0 ? 'error' : delta.currentWarnings > 0 ? 'warn' : 'ok';
+  const statusLabel =
+    statusKind === 'error'
+      ? 'VALIDATOR · BLOCKED'
+      : statusKind === 'warn'
+        ? 'VALIDATOR · WARNINGS'
+        : 'VALIDATOR · STRICT CLEAN';
+
+  overlayHudEl.className = `validator-overlay ${statusKind}`;
+  overlayHudEl.innerHTML = '';
+
+  const head = document.createElement('div');
+  head.className = `overlay-head ${statusKind}`;
+  head.textContent = statusLabel;
+
+  const counts = document.createElement('div');
+  counts.textContent = `Errors: ${String(delta.currentErrors)}${formatDelta(delta.errorDelta)} · Warnings: ${String(delta.currentWarnings)}${formatDelta(delta.warningDelta)}`;
+
+  const reach = document.createElement('div');
+  reach.className = 'muted';
+  reach.textContent = `Unreachable: ${String(unreachable)} · Unsaved files: ${String(dirty.length)}`;
+
+  overlayHudEl.append(head, counts, reach);
 }
 
 function focusNode(id: string): void {
@@ -224,7 +337,6 @@ function nodeShapeElement(node: GraphNode): SVGElement[] {
     const pts = `${String(cut)},0 ${String(w - cut)},0 ${String(w)},${String(h / 2)} ${String(w - cut)},${String(h)} ${String(cut)},${String(h)} 0,${String(h / 2)}`;
     return [svgEl('polygon', { class: 'node-shape', points: pts })];
   }
-  // Insight: diamond-chamfered frame; double border for revelations.
   const c = 14;
   const outer = `${String(c)},0 ${String(w - c)},0 ${String(w)},${String(h / 2)} ${String(w - c)},${String(h)} ${String(c)},${String(h)} 0,${String(h / 2)}`;
   const shapes: SVGElement[] = [svgEl('polygon', { class: 'node-shape', points: outer })];
@@ -243,6 +355,7 @@ function nodeShapeElement(node: GraphNode): SVGElement[] {
 }
 
 function renderGraph(): void {
+  const overlayOn = validatorOverlayBox.checked;
   const filtered = filterMysteryGraph(fullLayout, {
     regions: activeRegions,
     kinds: selectedKinds(),
@@ -271,6 +384,8 @@ function renderGraph(): void {
   addMarker('arrow-default', '#7696ad');
   addMarker('arrow-earned', '#7cc4fa');
   addMarker('arrow-amber', '#f5b951');
+  addMarker('arrow-added', '#5ef2d6');
+  addMarker('arrow-error', '#ff7b7b');
   svgRoot.append(defs);
 
   const viewport = svgEl('g', {
@@ -316,16 +431,25 @@ function renderGraph(): void {
       labelY = (startY + endY) / 2 - 4;
     }
 
-    const markerEnd =
+    const edgeClasses = ['edge', `edge-${edge.kind}`];
+    let markerEnd =
       edge.kind === 'recontextualizes'
         ? 'url(#arrow-amber)'
         : edge.kind === 'earnedBy'
           ? 'url(#arrow-earned)'
           : 'url(#arrow-default)';
 
+    if (overlayOn && edge.isCycle) {
+      edgeClasses.push('edge-cycle');
+      markerEnd = 'url(#arrow-error)';
+    } else if (edge.isAdded) {
+      edgeClasses.push('edge-added');
+      markerEnd = 'url(#arrow-added)';
+    }
+
     viewport.append(
       svgEl('path', {
-        class: `edge edge-${edge.kind}`,
+        class: edgeClasses.join(' '),
         d,
         'marker-end': markerEnd,
       }),
@@ -347,7 +471,11 @@ function renderGraph(): void {
     const classes = ['node', `node-${node.kind}`];
     if (node.isRevelation) classes.push('node-revelation');
     if (node.id === selectedId) classes.push('node-selected');
-    if (node.issues.some((i) => i.severity === 'error')) classes.push('node-error');
+    if (overlayOn) {
+      if (node.errorCount > 0) classes.push('node-error');
+      else if (node.warningCount > 0) classes.push('node-warning');
+      if (!node.reachable && !node.deprecated) classes.push('node-unreachable');
+    }
 
     const group = svgEl('g', {
       class: classes.join(' '),
@@ -374,8 +502,32 @@ function renderGraph(): void {
       'text-anchor': 'middle',
     });
     badge.textContent = node.badge;
-
     group.append(title, badge);
+
+    // Live validator overlay badge pill on any node carrying errors or warnings.
+    if (overlayOn && (node.errorCount > 0 || node.warningCount > 0)) {
+      const severity = node.errorCount > 0 ? 'error' : 'warning';
+      const label = `${node.errorCount > 0 ? `${String(node.errorCount)}E` : `${String(node.warningCount)}W`} · ${node.primaryIssueCode ?? severity}`;
+      const pillW = Math.min(node.width, Math.max(76, label.length * 6.2 + 14));
+      const pillX = node.width - pillW + 6;
+      const pillY = -11;
+      const bg = svgEl('rect', {
+        class: `overlay-pill-bg ${severity}`,
+        x: pillX,
+        y: pillY,
+        width: pillW,
+        height: 18,
+      });
+      const text = svgEl('text', {
+        class: 'overlay-pill-text',
+        x: pillX + pillW / 2,
+        y: pillY + 12,
+        'text-anchor': 'middle',
+      });
+      text.textContent = label;
+      group.append(bg, text);
+    }
+
     group.addEventListener('click', (event) => {
       event.stopPropagation();
       selectedId = node.id;
@@ -396,13 +548,331 @@ function renderGraph(): void {
   svgRoot.append(viewport);
 }
 
+function makeSelect(options: readonly string[], placeholder: string): HTMLSelectElement {
+  const select = document.createElement('select');
+  const empty = document.createElement('option');
+  empty.value = '';
+  empty.textContent = placeholder;
+  select.append(empty);
+  for (const opt of options) {
+    const item = document.createElement('option');
+    item.value = opt;
+    item.textContent = opt;
+    select.append(item);
+  }
+  return select;
+}
+
+function renderEditableChipSection(
+  title: string,
+  values: readonly string[],
+  availableOptions: readonly string[],
+  placeholder: string,
+  onAdd: (value: string) => boolean,
+  onRemove: (value: string) => boolean,
+  allowRemoveLast = true,
+  extraControl?: HTMLElement,
+): HTMLDivElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'editable-group';
+
+  const h4 = document.createElement('h4');
+  h4.textContent = `${title} (${String(values.length)})`;
+  wrap.append(h4);
+
+  const chips = document.createElement('div');
+  chips.className = 'chip-row';
+  if (values.length === 0) {
+    const empty = document.createElement('span');
+    empty.className = 'muted';
+    empty.textContent = 'None';
+    chips.append(empty);
+  } else {
+    for (const val of values) {
+      const chip = document.createElement('span');
+      chip.className = 'edit-chip';
+      const label = document.createElement('span');
+      label.textContent = val;
+      chip.append(label);
+      if (allowRemoveLast || values.length > 1) {
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.textContent = '×';
+        rm.setAttribute('aria-label', `Remove ${val} from ${title}`);
+        rm.addEventListener('click', () => {
+          if (onRemove(val)) rebuildView(`Removed ${val}`);
+        });
+        chip.append(rm);
+      }
+      chips.append(chip);
+    }
+  }
+  wrap.append(chips);
+
+  const candidates = availableOptions.filter((opt) => !values.includes(opt));
+  const row = document.createElement('div');
+  row.className = 'add-row';
+  const select = makeSelect(candidates, placeholder);
+  const addBtn = document.createElement('button');
+  addBtn.type = 'button';
+  addBtn.textContent = 'Add';
+  addBtn.disabled = candidates.length === 0;
+  addBtn.addEventListener('click', () => {
+    if (!select.value) return;
+    if (onAdd(select.value)) rebuildView(`Linked ${select.value}`);
+  });
+  row.append(select, addBtn);
+  if (extraControl) row.append(extraControl);
+  wrap.append(row);
+
+  return wrap;
+}
+
+function renderDiscoveryLinkEditor(d: DiscoveryDefinition): HTMLDivElement {
+  const card = document.createElement('div');
+  card.className = 'card';
+  const h3 = document.createElement('h3');
+  h3.textContent = 'Edit links in place';
+  card.append(h3);
+
+  const allDiscIds = editor.bundle.discoveries
+    .map((item) => item.id)
+    .filter((id) => id !== d.id)
+    .sort();
+  const allPatternIds = editor.bundle.patterns.map((p) => p.id).sort();
+
+  const symLabel = document.createElement('label');
+  symLabel.className = 'toggle';
+  const symBox = document.createElement('input');
+  symBox.type = 'checkbox';
+  symBox.checked = true;
+  symLabel.append(symBox, 'Symmetric');
+
+  card.append(
+    renderEditableChipSection(
+      'Prerequisites',
+      d.prerequisites,
+      allDiscIds,
+      'Add prerequisite…',
+      (target) => editor.addDiscoveryPrerequisite(d.id, target),
+      (target) => editor.removeDiscoveryPrerequisite(d.id, target),
+    ),
+    renderEditableChipSection(
+      'Reveals patterns',
+      d.reveals,
+      allPatternIds,
+      'Add pattern…',
+      (target) => editor.addDiscoveryPattern(d.id, target),
+      (target) => editor.removeDiscoveryPattern(d.id, target),
+    ),
+    renderEditableChipSection(
+      'Related discoveries',
+      d.relatedDiscoveries,
+      allDiscIds,
+      'Add related discovery…',
+      (target) => editor.addDiscoveryRelated(d.id, target, symBox.checked),
+      (target) => editor.removeDiscoveryRelated(d.id, target, symBox.checked),
+      true,
+      symLabel,
+    ),
+  );
+  return card;
+}
+
+function renderPuzzleLinkEditor(z: PuzzleDefinition): HTMLDivElement {
+  const card = document.createElement('div');
+  card.className = 'card';
+  const h3 = document.createElement('h3');
+  h3.textContent = 'Edit links in place (non-gating, D-006)';
+  card.append(h3);
+
+  const allInsightIds = editor.bundle.insights.map((i) => i.id).sort();
+  card.append(
+    renderEditableChipSection(
+      'Explained by insights',
+      z.explainedBy,
+      allInsightIds,
+      'Add explaining insight…',
+      (target) => editor.addPuzzleExplainedBy(z.id, target),
+      (target) => editor.removePuzzleExplainedBy(z.id, target),
+    ),
+  );
+  return card;
+}
+
+function renderInsightLinkEditor(ins: InsightDefinition, safe: boolean): HTMLDivElement {
+  const card = document.createElement('div');
+  card.className = 'card';
+  const h3 = document.createElement('h3');
+  h3.textContent = 'Edit insight links in place';
+  card.append(h3);
+
+  const allDiscIds = editor.bundle.discoveries.map((d) => d.id).sort();
+  const allPuzzleIds = editor.bundle.puzzles.map((p) => p.id).sort();
+
+  card.append(
+    renderEditableChipSection(
+      'Supported by discoveries',
+      ins.supportedBy,
+      allDiscIds,
+      'Add supporting discovery…',
+      (target) => editor.addInsightSupportedBy(ins.id, target),
+      (target) => editor.removeInsightSupportedBy(ins.id, target),
+      false,
+    ),
+  );
+
+  // Earned-by triggers editor
+  const trigGroup = document.createElement('div');
+  trigGroup.className = 'editable-group';
+  const th = document.createElement('h4');
+  th.textContent = `Earned by triggers (${String(ins.earnedBy.length)})`;
+  trigGroup.append(th);
+
+  ins.earnedBy.forEach((trig, index) => {
+    const row = document.createElement('div');
+    row.className = 'trigger-item';
+    const code = document.createElement('code');
+    if (trig.kind === 'connection') {
+      code.textContent = `connection: ${trig.discoveries.join(' + ')}`;
+    } else if (trig.kind === 'solution') {
+      code.textContent = `solution: ${trig.puzzle}`;
+    } else {
+      code.textContent = `observation: ${trig.discovery}`;
+    }
+    row.append(code);
+    if (ins.earnedBy.length > 1) {
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'danger';
+      rm.textContent = '×';
+      rm.setAttribute('aria-label', `Remove trigger ${String(index + 1)}`);
+      rm.addEventListener('click', () => {
+        if (editor.removeInsightTrigger(ins.id, index)) rebuildView('Removed insight trigger');
+      });
+      row.append(rm);
+    }
+    trigGroup.append(row);
+  });
+
+  // Add connection trigger (multi-select >= 2 discoveries)
+  const connMulti = document.createElement('select');
+  connMulti.multiple = true;
+  connMulti.className = 'multi-select';
+  connMulti.setAttribute('aria-label', 'Select 2 or more discoveries for a connection trigger');
+  for (const id of allDiscIds) {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = id;
+    connMulti.append(opt);
+  }
+  const addConnBtn = document.createElement('button');
+  addConnBtn.type = 'button';
+  addConnBtn.textContent = 'Add connection (2+ selected)';
+  addConnBtn.addEventListener('click', () => {
+    const picked = Array.from(connMulti.selectedOptions, (o) => o.value);
+    if (picked.length < 2) {
+      statusMsg.textContent = 'Select at least 2 discoveries to add a connection trigger.';
+      return;
+    }
+    if (editor.addInsightTrigger(ins.id, { kind: 'connection', discoveries: picked })) {
+      rebuildView(`Added connection trigger (${String(picked.length)} discoveries)`);
+    }
+  });
+  trigGroup.append(connMulti, addConnBtn);
+
+  // Add puzzle solution trigger
+  const solRow = document.createElement('div');
+  solRow.className = 'add-row';
+  solRow.style.marginTop = '0.45rem';
+  const solSelect = makeSelect(allPuzzleIds, 'Add puzzle solution trigger…');
+  const addSolBtn = document.createElement('button');
+  addSolBtn.type = 'button';
+  addSolBtn.textContent = 'Add solution';
+  addSolBtn.addEventListener('click', () => {
+    if (!solSelect.value) return;
+    if (editor.addInsightTrigger(ins.id, { kind: 'solution', puzzle: solSelect.value })) {
+      rebuildView(`Added solution trigger (${solSelect.value})`);
+    }
+  });
+  solRow.append(solSelect, addSolBtn);
+  trigGroup.append(solRow);
+  card.append(trigGroup);
+
+  // Recontextualises editor
+  const reconGroup = document.createElement('div');
+  reconGroup.className = 'editable-group';
+  const rh = document.createElement('h4');
+  rh.textContent = `Recontextualises (${String(ins.recontextualizes.length)})`;
+  reconGroup.append(rh);
+
+  const discMap = new Map(editor.bundle.discoveries.map((d) => [d.id, d]));
+  for (const entry of ins.recontextualizes) {
+    const target = discMap.get(entry.discovery);
+    const pair = document.createElement('div');
+    pair.className = 'recon-pair';
+
+    const before = document.createElement('div');
+    before.className = 'recon-before';
+    before.textContent = `Before (${entry.discovery}): ${
+      target ? maskSpoilerText(target.observation, target.spoilerTier, safe) : '[missing discovery]'
+    }`;
+
+    const after = document.createElement('div');
+    after.className = 'recon-after';
+    after.textContent = `After (annotation): ${maskSpoilerText(entry.annotation, ins.spoilerTier, safe)}`;
+
+    const actions = document.createElement('div');
+    actions.className = 'recon-actions';
+    const rmBtn = document.createElement('button');
+    rmBtn.type = 'button';
+    rmBtn.className = 'danger';
+    rmBtn.textContent = 'Remove';
+    rmBtn.addEventListener('click', () => {
+      if (editor.removeInsightRecontextualizes(ins.id, entry.discovery)) {
+        rebuildView(`Removed recontextualisation on ${entry.discovery}`);
+      }
+    });
+    actions.append(rmBtn);
+
+    pair.append(before, after, actions);
+    reconGroup.append(pair);
+  }
+
+  const addReconRow = document.createElement('div');
+  addReconRow.className = 'add-row';
+  addReconRow.style.marginTop = '0.5rem';
+  const reconTargetSelect = makeSelect(allDiscIds, 'Target discovery to recontextualise…');
+  const reconInput = document.createElement('textarea');
+  reconInput.className = 'recon-input';
+  reconInput.placeholder = 'British English recontextualisation annotation…';
+  const addReconBtn = document.createElement('button');
+  addReconBtn.type = 'button';
+  addReconBtn.textContent = 'Save annotation';
+  addReconBtn.addEventListener('click', () => {
+    if (!reconTargetSelect.value || reconInput.value.trim().length === 0) {
+      statusMsg.textContent = 'Choose a target discovery and enter annotation text.';
+      return;
+    }
+    if (editor.upsertInsightRecontextualizes(ins.id, reconTargetSelect.value, reconInput.value)) {
+      rebuildView(`Updated recontextualisation on ${reconTargetSelect.value}`);
+    }
+  });
+  addReconRow.append(reconTargetSelect, reconInput, addReconBtn);
+  reconGroup.append(addReconRow);
+  card.append(reconGroup);
+
+  return card;
+}
+
 function renderInspector(): void {
   inspectorBody.innerHTML = '';
   const node = fullLayout.nodes.find((n) => n.id === selectedId);
   if (!node) {
     const p = document.createElement('p');
     p.className = 'muted';
-    p.textContent = 'Select any node on the canvas or click a validator issue to inspect.';
+    p.textContent =
+      'Select any node on the canvas or click a validator issue to inspect and edit links in place.';
     inspectorBody.append(p);
     return;
   }
@@ -423,6 +893,8 @@ function renderInspector(): void {
     dd.textContent = v;
     dl.append(dt, dd);
   };
+  const sourcePath = editor.sourcePathOf(node.id);
+  if (sourcePath) addMeta('File', sourcePath);
   addMeta('Spoiler tier', `T${String(node.spoilerTier)}`);
   addMeta('Reachable', node.reachable ? 'Yes' : 'No');
   if (node.region) addMeta('Region', node.region);
@@ -447,13 +919,22 @@ function renderInspector(): void {
   metaCard.append(dl);
   inspectorBody.append(metaCard);
 
-  // Incoming & outgoing links
+  // In-place link editors by kind
+  if (node.kind === 'discovery') {
+    inspectorBody.append(renderDiscoveryLinkEditor(node.raw as DiscoveryDefinition));
+  } else if (node.kind === 'puzzle') {
+    inspectorBody.append(renderPuzzleLinkEditor(node.raw as PuzzleDefinition));
+  } else if (node.kind === 'insight') {
+    inspectorBody.append(renderInsightLinkEditor(node.raw as InsightDefinition, safe));
+  }
+
+  // Incoming & outgoing links navigation
   const outgoing = fullLayout.edges.filter((e) => e.from === node.id);
   const incoming = fullLayout.edges.filter((e) => e.to === node.id);
   const linksCard = document.createElement('div');
   linksCard.className = 'card';
   const lh = document.createElement('h3');
-  lh.textContent = `Links (${String(incoming.length)} in · ${String(outgoing.length)} out)`;
+  lh.textContent = `Graph edges (${String(incoming.length)} in · ${String(outgoing.length)} out)`;
   linksCard.append(lh);
 
   const linkWrap = document.createElement('div');
@@ -479,42 +960,6 @@ function renderInspector(): void {
   linksCard.append(linkWrap);
   inspectorBody.append(linksCard);
 
-  // Recontextualisation side-by-side comparison for Insights
-  if (
-    node.kind === 'insight' &&
-    'recontextualizes' in node.raw &&
-    node.raw.recontextualizes.length > 0
-  ) {
-    const reconCard = document.createElement('div');
-    reconCard.className = 'card';
-    const rh = document.createElement('h3');
-    rh.textContent = `Recontextualises (${String(node.raw.recontextualizes.length)})`;
-    reconCard.append(rh);
-
-    const discMap = new Map(currentBundle.discoveries.map((d) => [d.id, d]));
-    for (const entry of node.raw.recontextualizes) {
-      const target = discMap.get(entry.discovery);
-      const pair = document.createElement('div');
-      pair.className = 'recon-pair';
-
-      const before = document.createElement('div');
-      before.className = 'recon-before';
-      before.textContent = `Before (${entry.discovery}): ${
-        target
-          ? maskSpoilerText(target.observation, target.spoilerTier, safe)
-          : '[missing discovery]'
-      }`;
-
-      const after = document.createElement('div');
-      after.className = 'recon-after';
-      after.textContent = `After (annotation): ${maskSpoilerText(entry.annotation, node.spoilerTier, safe)}`;
-
-      pair.append(before, after);
-      reconCard.append(pair);
-    }
-    inspectorBody.append(reconCard);
-  }
-
   // Issues for this node
   if (node.issues.length > 0) {
     const issCard = document.createElement('div');
@@ -528,6 +973,55 @@ function renderInspector(): void {
       issCard.append(p);
     }
     inspectorBody.append(issCard);
+  }
+}
+
+async function handleWriteBack(): Promise<void> {
+  const prepared = editor.prepareWriteBack();
+  if (!prepared.ok) {
+    statusMsg.textContent = `Write-back blocked by schema errors: ${prepared.errors[0] ?? 'invalid JSON'}`;
+    return;
+  }
+  if (prepared.files.length === 0) {
+    statusMsg.textContent = 'No unsaved changes to write back.';
+    return;
+  }
+
+  try {
+    if (directoryHandle) {
+      const written = await writeFilesToDirectoryHandle(directoryHandle, prepared.files);
+      editor.markSaved();
+      captureBaselineEdges();
+      rebuildView(`Wrote ${String(written.length)} file(s) to content/`);
+      return;
+    }
+
+    // Try local dev write-back bridge (`npx tsx tools/mystery-editor/writeback-node.ts`) first.
+    try {
+      const written = await writeFilesToLocalBridge(prepared.files);
+      editor.markSaved();
+      captureBaselineEdges();
+      rebuildView(`Wrote ${String(written.length)} file(s) via local bridge`);
+      return;
+    } catch {
+      // Fall back to File System Access directory picker if available.
+    }
+
+    if (supportsDirectoryPicker()) {
+      directoryHandle = await pickContentDirectory();
+      connectDirBtn.textContent = `Connected: ${directoryHandle.name}/`;
+      const written = await writeFilesToDirectoryHandle(directoryHandle, prepared.files);
+      editor.markSaved();
+      captureBaselineEdges();
+      rebuildView(`Wrote ${String(written.length)} file(s) to ${directoryHandle.name}/`);
+      return;
+    }
+
+    // Universal fallback: download each modified JSON file.
+    for (const file of prepared.files) downloadContentFile(file);
+    statusMsg.textContent = `Downloaded ${String(prepared.files.length)} modified JSON file(s).`;
+  } catch (error) {
+    statusMsg.textContent = `Write-back cancelled or failed: ${error instanceof Error ? error.message : String(error)}`;
   }
 }
 
@@ -584,10 +1078,15 @@ stageEl.addEventListener('keydown', (event) => {
 });
 
 datasetSelect.addEventListener('change', () => {
+  activeRegions.clear();
   loadDataset(datasetSelect.value === 'mock' ? 'mock' : 'main');
 });
 
 spoilerSafeBox.addEventListener('change', renderInspector);
+validatorOverlayBox.addEventListener('change', () => {
+  renderOverlayHud();
+  renderGraph();
+});
 issuesOnlyBox.addEventListener('change', renderGraph);
 showDeprecatedBox.addEventListener('change', renderGraph);
 
@@ -595,6 +1094,49 @@ const filterCheckboxes = document.querySelectorAll('#kind-filters input, #tier-f
 for (let i = 0; i < filterCheckboxes.length; i += 1) {
   filterCheckboxes[i]?.addEventListener('change', renderGraph);
 }
+
+undoBtn.addEventListener('click', () => {
+  if (editor.undo()) rebuildView('Undid link edit');
+});
+
+redoBtn.addEventListener('click', () => {
+  if (editor.redo()) rebuildView('Redid link edit');
+});
+
+revertBtn.addEventListener('click', () => {
+  if (editor.revertAll()) rebuildView('Reverted unsaved link edits');
+});
+
+connectDirBtn.addEventListener('click', () => {
+  if (!supportsDirectoryPicker()) {
+    statusMsg.textContent =
+      'Directory picker unavailable in this browser; run `npx tsx tools/mystery-editor/writeback-node.ts` or use Export JSON.';
+    return;
+  }
+  void pickContentDirectory()
+    .then((handle) => {
+      directoryHandle = handle;
+      connectDirBtn.textContent = `Connected: ${handle.name}/`;
+      statusMsg.textContent = `Connected folder "${handle.name}/" for direct write-back.`;
+    })
+    .catch(() => {
+      statusMsg.textContent = 'Folder connection cancelled.';
+    });
+});
+
+writeBackBtn.addEventListener('click', () => {
+  void handleWriteBack();
+});
+
+exportJsonBtn.addEventListener('click', () => {
+  const prepared = editor.prepareWriteBack();
+  if (!prepared.ok) {
+    statusMsg.textContent = `Export blocked by schema errors: ${prepared.errors[0] ?? 'invalid JSON'}`;
+    return;
+  }
+  for (const file of prepared.files) downloadContentFile(file);
+  statusMsg.textContent = `Exported ${String(prepared.files.length)} modified JSON file(s).`;
+});
 
 resetViewBtn.addEventListener('click', () => {
   panX = 24;
@@ -604,7 +1146,7 @@ resetViewBtn.addEventListener('click', () => {
 });
 
 copySummaryBtn.addEventListener('click', () => {
-  const summary = buildStructuralSummary(currentSet, currentBundle, currentReport);
+  const summary = buildStructuralSummary(editor.set, editor.bundle, editor.report);
   void navigator.clipboard
     .writeText(summary)
     .then(() => {
