@@ -135,3 +135,11 @@
   background: transparent;
   color: #bdeafa;
 }
+
+.journal-total {
+  display: inline-block;
+  margin-inline-start: 0.4em;
+  color: #b1c5ca;
+  font-weight: 400;
+  font-size: 0.8em;
+}

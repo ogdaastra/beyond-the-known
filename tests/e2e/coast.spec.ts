@@ -82,3 +82,34 @@ test('missing surf leaves both other loops running on the default page', async (
     )
     .toEqual([14, 19]);
 });
+
+test('a return swim keeps the same recording loops across the region boundary', async ({
+  page,
+}) => {
+  test.slow();
+  await page.goto('/?debug');
+  await page.waitForFunction(() => !!(window as SoundWindow).__BTK__);
+  await page.keyboard.press('z');
+  const layers = () => page.evaluate(() => (window as SoundWindow).loops?.length);
+  await expect.poll(layers, { timeout: 15000 }).toBe(3);
+  await page.evaluate(() => {
+    const game = (window as SoundWindow).__BTK__;
+    game?.render.setQuality('low');
+    game?.bus.emit('debug:teleport-requested', { position: [-56, -5, -126] });
+  });
+  await page.waitForFunction(
+    () => (window as SoundWindow).__BTK__?.render.camera.position.x === -56,
+  );
+  for (const [key, text] of [
+    ['w', 'Low tones deepen.'],
+    ['s', 'Low tones lift.'],
+  ] as const) {
+    await page.keyboard.down(key);
+    try {
+      await expect(page.locator('.hud-notifications')).toContainText(text, { timeout: 15000 });
+    } finally {
+      await page.keyboard.up(key);
+    }
+  }
+  expect(await layers()).toBe(3);
+});
