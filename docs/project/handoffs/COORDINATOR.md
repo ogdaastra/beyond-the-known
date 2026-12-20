@@ -33,7 +33,7 @@ _Last updated: 2026-12-20 (round 12)._ Spoiler-free.
   #305, #311), #318 (A1, incl. #291, #299, #306), #308 (A4, incl. #293), #323 (A4, incl. #301,
   #321), #314, #317, #297 (A6 title and opening, incl. #292). Lower PRs closed as included.
   #300 was based on #296's branch, so its squash landed there: **#296 now carries #296 and #300
-  and must be merged into `main` once its CI re-run passes** (if this session ended first).
+  and was merged after one CI re-run** (the first-person kit test flaked once).
 - Combined local run before merging: `npm run check` (448 unit tests) and 95 browser tests, one
   failure (`menu.spec.ts:47`) that is a local speed limit: it passes in CI (25 s of 30 s) and
   fails at 30 s in this container on #297 alone. Ask A6 to mark it `test.slow()`.
@@ -131,7 +131,7 @@ _Last updated: 2026-12-20 (round 12)._ Spoiler-free.
 
 ## Open PRs at hand-off
 
-- #296 (A2, carries #300; merge when green), the sent-back stacks above, and the coordinator's round 12 PR.
+- The sent-back stacks above (A5 tip #313, A6 tip #326, A2 tip #315). #296 (with #300) merged after a CI re-run (a flaky first-person kit test).
 
 ## Round 7 note
 

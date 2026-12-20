@@ -101,8 +101,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | ID         | Task                                                                                                             | Status         |
 | ---------- | ---------------------------------------------------------------------------------------------------------------- | -------------- |
 | T-M3-A2-16 | Story slice: the revelation site is reachable on foot and by swimming from the route, no teleport; browser test  | ready          |
-| T-M3-A2-11 | Story slice: one continuous route from the spawn through both regions, with landmarks that pull the player on    | in review #296 |
-| T-M3-A2-12 | Story slice: places on the route for 15 or more story moments, agreed with A3                                    | in review #296 |
+| T-M3-A2-11 | Story slice: one continuous route from the spawn through both regions, with landmarks that pull the player on    | done #296      |
+| T-M3-A2-12 | Story slice: places on the route for 15 or more story moments, agreed with A3                                    | done #296      |
 | T-M3-A2-13 | Story slice: the way into the second region stays physically closed until the player opens it, with A5           | sent back #309 |
 | T-M3-A2-14 | Story slice: build the revelation site at the end of the second region                                           | sent back #312 |
 | T-M3-A2-15 | Story slice: a quick way back to the spawn once the revelation is reached                                        | sent back #315 |
