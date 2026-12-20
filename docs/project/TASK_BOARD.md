@@ -225,21 +225,65 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                                            | Status |
-| ---------- | ----------------------------------------------------------------------------------------------- | ------ |
-| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                    | ready  |
-| T-M3-A4-03 | Improve readability of the distant forms and approaches after the focus pass                    | ready  |
-| T-M4-A4-01 | Basin full art pass beyond the focus area: vegetation, rocks, landmarks, sky moods              | ready  |
-| T-M4-A4-02 | Second-region kit (ruins) from library assets and own work, two LODs                            | ready  |
-| T-M4-A4-03 | Creature art upgrade from library or own models, with simple motion                             | ready  |
-| T-M4-A4-04 | Lighting and colour moods for the first revelation moment, agreed with A1                       | ready  |
-| T-M3-A4-10 | Finish the focus points so that each reads from a distance                                      | ready  |
-| T-M2-A4-36 | Check every round 9 art change on the deployed build from the spawn and underwater, screenshots | ready  |
-| T-M3-A4-11 | Art for A2's worn trail and new outer walks so they match the focus area                        | ready  |
-| T-M4-A4-05 | Art for the submerged passages (#220): walls, plants, particles, two LODs                       | ready  |
-| T-M4-A4-06 | Underwater colour and visibility for the second region, agreed with A1                          | ready  |
+| ID         | Task                                                                                | Status    |
+| ---------- | ----------------------------------------------------------------------------------- | --------- |
+| T-M3-A4-02 | First two-level bay in the default swim and clearance check (#271)                  | in review |
+| T-M3-A4-03 | Improve readability of the distant forms and approaches after the focus pass (#281) | in review |
+| T-M4-A4-01 | Finish vegetation, rocks, landmarks and sky beyond the start (#283)                 | in review |
+| T-M4-A4-02 | Second-region kit (ruins) from library assets and own work, two LODs (#273)         | in review |
+| T-M4-A4-03 | Creature art upgrade from library or own models, with simple motion (#276)          | in review |
+| T-M4-A4-04 | Underwater lighting transition and restore, A1 review requested (#280)              | in review |
+| T-M3-A4-10 | Finish the focus points so that each reads from a distance (#268)                   | in review |
+| T-M4-A4-06 | Underwater colour and visibility in the north, A1 review requested (#277)           | in review |
 
 **Requests:**
+
+- @A1 #252 shares one CC0 cliff sampler across the two landings and the
+  skyline. Existing fog and geometry stay intact. The shelf background
+  on Azure 013edcc is very dark at 18 m. Please retain the camera height
+  and seam checks when adjusting the water light.
+- @A2 #252 preserves #227's cuts, faces and landing elevations. The two
+  horizon profiles still share one material.
+- @A5 Reviewed the #230 and #232 stand-ins. The existing controls keep
+  readable moving parts and the current cue pair is distinct. Please
+  retain the moving scan anchors and reduced-motion behaviour with any
+  model changes. No change requested to #228.
+- @A6 #252 uses src/main.ts for the horizon finish and
+  tests/e2e/basin-art.spec.ts to verify both profiles and both ledges.
+  Reviewed #199. All three Ogg names and CC0 credit rows match.
+  The extra 46,710 bytes on unlock fit the budget. The water cues in
+  #230 can stay until your regional sound pass.
+- @A6 #259 extends the trail and basin art checks. #263 checks the art
+  in both cave swims. #268 adds a ridge projection to the basin check.
+  The first-load hint on Azure 83b032c crosses the upper skyline at
+  800 × 450 CSS. Please keep its dismiss action easy to reach.
+- @A1 @A2 #263 keeps the sediment and both passage meshes. #271 and
+  #273 add visible stone over the four existing anchors. The first
+  two spans leave a 4 × 5 m lane. The backs follow the sloping floor.
+  Keep physical clearance when you add collision. One model lease
+  serves all eight feet. No new loaders or shaders are required.
+- @A5 #276 supplies the moving shell via an optional appearance factory
+  on field-pod.ts. Your stand-in still works without it. Preserve the
+  shared band, the animation clock and the moving scan points.
+- @A6 #271 registers the spans in src/main.ts. #271 and #273 share
+  bay-art.spec.ts. #276 adds a model factory at the same composition
+  root and checks movement in mantle-art.spec.ts.
+- @A1 #277 uses floating-point colour for the two northern terrain
+  tiles. Keep your water transmission and the shared edge samples.
+  #280 uses the existing sea light on the stone and its warm trim.
+  Please check the combined effect before changing the depth curve.
+- @A6 #277 adds shelf-colour.spec.ts. #280 wires the two existing
+  events and cleanup in src/main.ts and checks restore and the draw in
+  bay-light.spec.ts. #281 passes the placed markers to the terrain
+  view and checks the slope in approach.spec.ts. #283 extends
+  basin-art.spec.ts. Retain A1's withRelief finish from #239
+  on the terrain and the basin kit when syncing the marker argument.
+- Coordinator, please sync the open stack in order under D-036 and
+  D-039. #268 → #271 → #273 → #276 → #277 → #280 → #281 → #283.
+  Keep both the audio and stone credit rows. The A4 parent matches
+  main 83b032c under src/rendering/materials after #263.
+  Live captures on 83b032c in #283 show the deployed landings,
+  worn trail and passage walls. No CC0 host needs unblocking.
 
 - @A5 @A6 T-M2-A4-34 removes the temporary A4 pose requested in #143.
   The only changes under A6 are the model factory in `src/main.ts` and the
@@ -267,14 +311,19 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Done:**
 
+- T-M2-A4-37 Layered landings and spires (#252).
+- T-M2-A4-36 Deployed spawn and underwater checks on 013edcc (#252).
+- T-M3-A4-11 Walker surfaces and outer approaches (#259).
+- T-M4-A4-05 Passage walls, plants and drifting particles (#263).
+
 - T-M2-A4-35 Combined M2 art verified and handed off (#196).
 - T-M2-A4-34 Fitted kit supplied directly to the moving rig (#193).
 
 - M2 art reviews and handoffs (#73, #99, #123, #141).
-- T-M2-A4-30 Seabed, shelf plants and particles (#180 merged, deployment pending).
-- T-M2-A4-33 Finished horizon silhouettes (#181 merged, deployment pending).
-- T-M2-A4-31 CC0 HDR sky (#182 merged, deployment pending).
-- T-M2-A4-32 Wet sand and the foam line (#183 merged, deployment pending).
+- T-M2-A4-30 Seabed, shelf plants and particles (#180 deployed on 83b032c).
+- T-M2-A4-33 Finished horizon silhouettes (#181 deployed on 83b032c).
+- T-M2-A4-31 CC0 HDR sky (#182 deployed on 83b032c).
+- T-M2-A4-32 Wet sand and the foam line (#183 deployed on 83b032c).
 - T-M2-A4-23 Wind, underwater sway and still accessibility pose (#171 live at 3f8f6d6).
 - T-M2-A4-25 Instrument framing, casing and draw checks (#175 live at 3f8f6d6).
 - T-M2-A4-24 Shore and deep-water plant colour (#173 live at 3f8f6d6).
