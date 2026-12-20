@@ -215,9 +215,9 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
       expect(engine.record(discoveryId(id)), `record ${id}`).toBe(true);
     };
 
-    expect(bundle.discoveries.length).toBeGreaterThanOrEqual(23);
+    expect(bundle.discoveries.length).toBeGreaterThanOrEqual(29);
     expect(bundle.puzzles.length).toBeGreaterThanOrEqual(2);
-    expect(bundle.insights.length).toBeGreaterThanOrEqual(4);
+    expect(bundle.insights.length).toBeGreaterThanOrEqual(5);
 
     const rev1 = bundle.insights.find((i) => i.id === 'ins_rev1_downward_instrument');
     expect(rev1, 'First Revelation exists').toBeDefined();
@@ -261,7 +261,7 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
     const ruinsDiscoveries = bundle.discoveries.filter(
       (d) => d.region === 'submerged_ruins' && !d.deprecated,
     );
-    expect(ruinsDiscoveries).toHaveLength(7);
+    expect(ruinsDiscoveries.length).toBeGreaterThanOrEqual(10);
 
     for (const d of ruinsDiscoveries) {
       expect(d.location, `${d.id} must define a location`).toBeDefined();
