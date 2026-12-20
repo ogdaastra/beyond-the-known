@@ -34,6 +34,10 @@ test('default journal keeps separate land and underwater field scans after reloa
     // Scanning follows simulation time, which can lag wall time on software WebGL.
     await expect.poll(count, { timeout: 15_000 }).toBe(n);
     await expect.poll(arc).toBe(64 * 6);
+    const bubbles = page.locator('.dive-confirmation circle');
+    await expect(bubbles).toHaveCount(6);
+    if (n === 2) await expect(bubbles.first()).toBeVisible();
+    else await expect(bubbles.first()).toBeHidden();
     await page.keyboard.up('q');
     await expect.poll(arc).toBe(0);
     await expect(page.locator('.hud-notifications')).toContainText('New journal entry');
@@ -68,6 +72,9 @@ test('default journal keeps separate land and underwater field scans after reloa
   await page.evaluate(() => {
     const g = (window as Host).__BTK__;
     if (!g) throw new Error('No game');
+    g.bus.on('audio:cue', ({ cue }) => {
+      if (cue === 'water_current') document.body.dataset['softCue'] = 'yes';
+    });
     const off = g.bus.on('save:completed', () => {
       off();
       document.body.dataset['saved'] = 'yes';
@@ -76,6 +83,7 @@ test('default journal keeps separate land and underwater field scans after reloa
   await scan(2);
   expect(await page.evaluate(submerged)).toBe(true);
   await page.keyboard.up('c');
+  await expect(page.locator('body')).toHaveAttribute('data-soft-cue', 'yes');
   await page.waitForFunction(() => document.body.dataset['saved'] === 'yes');
   await page.reload();
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));

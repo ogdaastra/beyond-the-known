@@ -24,6 +24,22 @@ of viewport area. Low therefore shades at most 1,166,400 pixels per frame
 aspect and CSS size. Smaller screens and the other presets retain their DPR
 behaviour. See the [focus run](../../tests/perf/README.md#low-preset-at-the-focus-area).
 
+## Terrain draw ranges
+
+The basin terrain view uses `terrain-ranges.ts` for rigid indexed ground. Each tile
+stores local bounds for consecutive groups of 128 triangles at installation. The
+renderer checks both ends against the current camera frustum and draws the remaining
+contiguous range in the original order. It keeps the 1 mm margin at tile edges.
+This works at every preset and leaves the index buffer and collision data intact.
+The draw range resets after each camera. Unloading a tile releases its hooks.
+
+Keep vertex-displaced and animated geometry outside this view. Existing custom
+hooks, partial draws, material groups and instanced meshes pass through unchanged.
+After building, run
+`npx playwright test -c tests/perf/studies.config.ts terrain.study.spec.ts`
+to compare full and trimmed frames at spawn. Set `TERRAIN_IMAGE` to a JPEG path
+to save the default view.
+
 ## Engine tools
 
 Open a dev build or add `?debug` to the deployed URL. Press Backquote to open or close
@@ -57,8 +73,19 @@ The [perf fixtures](../../tests/perf/README.md) exercise both sides independentl
 Opaque ground masks the transparent planes. Keep the bounds inside loaded terrain and
 avoid overlapping water. The two-sided shader uses the material library's palette,
 a grazing-angle horizon reflection, sun glints and a light window overhead. Long views
-fade into the air horizon between 65 and 255 metres. Surface meshes stop at the authored
-bounds. Keep offshore edges beyond the sightline and avoid overlaps.
+stop transmitting the seabed between 12 and 55 m. The sea fades into the air horizon
+from 65 to 255 m at normal fog density. A change to air fog scales both distances
+inversely. Even at half density, the sea reaches the sky colour by 510 m, before
+the 600 m low far plane. The sun halo fades out at the horizon. Surface meshes
+still stop at the authored bounds. Keep offshore edges beyond the sightline and
+avoid overlaps.
+
+After building, run
+`npx playwright test -c tests/perf/studies.config.ts horizon.study.spec.ts`.
+The test checks the normal shoreline and rim views, then isolates the same sky
+and sea along the sun azimuth to measure their colour difference on every preset.
+Set `HORIZON_IMAGE=coast` to save `coast-shore.jpg` and `coast-rim.jpg` from the
+full scene.
 
 The height fog hook also shades submerged standard meshes in world coordinates. Warm
 wavelengths attenuate fastest. The first eight footprints receive this treatment.
@@ -98,8 +125,9 @@ relative to the eye (+Y up, −Z forward), with a vertical FOV of 58° and depth
 0.01–3 m. Do not copy the world camera transform. Keep body, physics and interaction
 in the world. Remove the root before releasing the caller's resources. A separate
 lit scene draws after a depth clear. Frame statistics accumulate both passes.
-An empty layer costs no pass. The default scale reference retires when a real root
-arrives or when the first-person kit system is registered at boot.
+An empty layer costs no pass. The registered kit owns both roots. The hand
+hierarchy belongs exclusively to `view.scene` and the suit stays in the world.
+The foreground is independent of camera movement, world fog and depth.
 
 ## Basin sky
 
@@ -113,15 +141,7 @@ gradient during load or on failure.
 
 After building, run `npx playwright test -c tests/perf/studies.config.ts view.study.spec.ts`
 to check both passes, visible pixels through a world zoom and low sky fallback.
-
-### Transitional world-space pose
-
-The composition root gives only the registered `first-person-kit` system a
-scoped render service. Its current `effects` root includes both hands and suit
-and already follows the eye in world space. The adapter cancels the eye transform
-once before the foreground draw. The root remains discoverable in scene queries,
-but its layer is excluded from the world camera. Other systems retain normal
-effects rendering. Native `viewmodel` and `world` calls pass straight through.
-
-Once the kit submits camera-local hands and separate world body, remove
-`forKit` and its boot argument. Keep the independent view camera and depth clear.
+Run `npx playwright test -c tests/perf/studies.config.ts kit.study.spec.ts`
+to count the actual submissions at rest and looking down. The two legs and
+suit draw with the world camera, and the held tool and gloves draw with the
+foreground camera. Set `KIT_IMAGE=kit.jpg` to save the resting view.

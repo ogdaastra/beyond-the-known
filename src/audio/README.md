@@ -43,3 +43,16 @@ Wind and Wind2 at a lower pitch. Surf uses beach clips 1, 4, 3 and 2 in stereo.
 Deep uses a mono excerpt of the ocean rumble starting at 18 seconds. All three
 have one-second equal-power wrap crossfades and different lengths (14, 13 and
 19 seconds) so the layers drift relative to each other.
+
+## Dive recordings
+
+The default game loads three short CC0 clips on the first gesture. The camera
+crossing into water plays bubbles, crossing out plays a splash and entering
+recovery plays one inhalation 400 ms later, clear of the splash. These
+one-shots use the master bus, outside the ambience filter. The original tones
+and captions remain available independently for each pending or unavailable
+file. Nothing replays after a late decode.
+
+The [sources](../../assets/CREDITS.md) were trimmed at 6.48 s, 0.085 s and
+0.19 s respectively, filtered and faded at both ends. The bubble and splash
+clips play at 90% and 82% of source speed. All are mono 32 kHz Vorbis.

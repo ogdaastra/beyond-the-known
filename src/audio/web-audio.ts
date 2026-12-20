@@ -17,7 +17,14 @@ import {
   type Vec3,
 } from '../contracts';
 
+interface DiveTracks {
+  readonly bubbles: string;
+  readonly surface: string;
+  readonly breath: string;
+}
+
 interface Tone {
+  readonly recording?: { key: keyof DiveTracks; gain: number; caption: string };
   readonly frequency: number;
   readonly endFrequency?: number;
   readonly caption?: string;
@@ -55,6 +62,7 @@ const cues = new Map<AudioCueId, Tone>([
   [
     audioCueId('water_entry'),
     {
+      recording: { key: 'bubbles', gain: 0.31, caption: 'Underwater · bubbles.' },
       frequency: 360,
       endFrequency: 85,
       seconds: 0.45,
@@ -65,6 +73,7 @@ const cues = new Map<AudioCueId, Tone>([
   [
     audioCueId('water_surface'),
     {
+      recording: { key: 'surface', gain: 0.26, caption: 'Surfacing · splash.' },
       frequency: 150,
       endFrequency: 510,
       seconds: 0.38,
@@ -105,6 +114,7 @@ const cues = new Map<AudioCueId, Tone>([
   [
     audioCueId('breath_recovery'),
     {
+      recording: { key: 'breath', gain: 0.57, caption: 'Catching breath · inhale.' },
       frequency: 215,
       endFrequency: 265,
       seconds: 0.65,
@@ -143,6 +153,7 @@ export class WebAudio implements AudioService, GameSystem {
   private master?: GainNode;
   private ambience?: GainNode;
   private filter?: BiquadFilterNode;
+  private readonly clips = new Map<keyof DiveTracks, AudioBuffer>();
   private coast: Coast | undefined;
   private current: AudioHandle | null = null;
   private underwater = false;
@@ -164,6 +175,7 @@ export class WebAudio implements AudioService, GameSystem {
   constructor(
     private readonly captionsEnabled: () => boolean = () => true,
     private readonly tracks?: CoastTracks,
+    private readonly dive?: DiveTracks,
   ) {}
 
   get unlocked(): boolean {
@@ -226,10 +238,25 @@ export class WebAudio implements AudioService, GameSystem {
       this.ambience.connect(this.filter);
       this.filter.connect(this.master);
       this.context = ctx;
+      if (this.dive) {
+        for (const key of ['bubbles', 'surface', 'breath'] as const) {
+          void this.loadClip(ctx, key, this.dive[key]).catch(() => {
+            // Each cue keeps its original tone until an optional recording is ready.
+          });
+        }
+      }
     }
     await this.context.resume();
     if (this.desired && !this.bed) this.setAmbience(this.desired);
     if (this.underwater && !this.current) this.startCurrent();
+  }
+
+  private async loadClip(ctx: AudioContext, key: keyof DiveTracks, url: string): Promise<void> {
+    const { signal } = this.events;
+    const response = await fetch(url, { signal });
+    if (!response.ok) return;
+    const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+    if (!signal.aborted) this.clips.set(key, buffer);
   }
 
   private startCurrent(): void {
@@ -285,7 +312,9 @@ export class WebAudio implements AudioService, GameSystem {
   }
 
   play(cue: AudioCueId, options: PlayOptions = {}): AudioHandle | null {
-    const text = cues.get(cue)?.caption;
+    const tone = cues.get(cue);
+    const clip = tone?.recording;
+    const text = clip && this.clips.has(clip.key) && !options.loop ? clip.caption : tone?.caption;
     if (text && this.captionsEnabled())
       this.services?.bus.emit('ui:notification', { kind: 'system', text });
     return this.start(cue, options, this.master);
@@ -295,13 +324,23 @@ export class WebAudio implements AudioService, GameSystem {
     const ctx = this.context;
     const tone = cues.get(cue);
     if (!ctx || !output || !tone || !this.unlocked) return null;
-    const source = ctx.createOscillator();
     const envelope = ctx.createGain();
     const now = ctx.currentTime;
-    source.frequency.value = tone.frequency;
-    if (tone.endFrequency) {
-      source.frequency.setValueAtTime(tone.frequency, now);
-      source.frequency.exponentialRampToValueAtTime(tone.endFrequency, now + tone.seconds);
+    const clip = !options.loop ? tone.recording : undefined;
+    const buffer = clip && this.clips.get(clip.key);
+    let source: AudioScheduledSourceNode;
+    if (buffer) {
+      const player = ctx.createBufferSource();
+      player.buffer = buffer;
+      source = player;
+    } else {
+      const oscillator = ctx.createOscillator();
+      oscillator.frequency.value = tone.frequency;
+      if (tone.endFrequency) {
+        oscillator.frequency.setValueAtTime(tone.frequency, now);
+        oscillator.frequency.exponentialRampToValueAtTime(tone.endFrequency, now + tone.seconds);
+      }
+      source = oscillator;
     }
     source.connect(envelope);
     let panner: PannerNode | undefined;
@@ -320,7 +359,7 @@ export class WebAudio implements AudioService, GameSystem {
     const gain = envelope.gain;
     gain.setValueAtTime(0, now);
     gain.linearRampToValueAtTime(
-      tone.gain * volume(options.volume ?? 1),
+      (buffer ? clip.gain : tone.gain) * volume(options.volume ?? 1),
       now + (options.loop ? 0.25 : 0.015),
     );
     let stopped = false;
@@ -345,8 +384,9 @@ export class WebAudio implements AudioService, GameSystem {
       if (panner) this.spatial--;
     };
     this.voices.add(handle);
-    source.start(now);
-    if (!options.loop) {
+    // Leave the splash transient clear before the recovery breath.
+    source.start(buffer && clip.key === 'breath' ? now + 0.4 : now);
+    if (!options.loop && !buffer) {
       gain.linearRampToValueAtTime(0, now + tone.seconds);
       source.stop(now + tone.seconds);
     }
@@ -390,6 +430,7 @@ export class WebAudio implements AudioService, GameSystem {
   dispose(): void {
     if (this.events.signal.aborted) return;
     this.events.abort();
+    this.clips.clear();
     this.coast?.stop();
     this.coast = undefined;
     for (const off of this.subscriptions) off();

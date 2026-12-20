@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { GameServices } from '../../src/contracts';
+import type { AudioCueId, GameServices } from '../../src/contracts';
 
 test('holding equipment produces repeat pulses in the default basin', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
@@ -9,7 +9,7 @@ test('holding equipment produces repeat pulses in the default basin', async ({ p
   await expect(pulses).toHaveCount(0);
   await page.keyboard.down('f');
   // On slow renderers the first caption can expire before the next
-  // simulation pulse. Require two distinct visible captions in order.
+  // simulation pulse. Accept a fresh row or an updated count.
   try {
     await expect(pulses.first()).toBeVisible({ timeout: 10_000 });
     const first = await pulses.first().elementHandle();
@@ -17,7 +17,11 @@ test('holding equipment produces repeat pulses in the default basin', async ({ p
       .poll(
         () =>
           pulses.evaluateAll(
-            (items, prior) => items.some((item) => item !== prior && item.checkVisibility()),
+            (items, prior) =>
+              items.some(
+                (item) =>
+                  item.checkVisibility() && (item !== prior || item.textContent.includes('×')),
+              ),
             first,
           ),
         { timeout: 15_000 },
@@ -54,4 +58,32 @@ test('receiver plays a local directional cue at default spawn', async ({ page })
     .poll(() => page.evaluate(() => Number(document.body.dataset['pulseDistance'])))
     .toBeCloseTo(1, 2);
   await page.keyboard.up('f');
+});
+
+test('a burst keeps one counted caption, other notices and every cue', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/?debug');
+  await page.waitForFunction(() =>
+    Boolean((window as Window & { __BTK__?: GameServices }).__BTK__),
+  );
+  const received = await page.evaluate(() => {
+    const game = (window as Window & { __BTK__?: GameServices }).__BTK__;
+    if (!game) throw new Error('Missing game');
+    let arrivals = 0;
+    const off = game.bus.on('ui:notification', ({ text }) => {
+      if (text === 'A pulse sounds.') arrivals++;
+    });
+    const pulse = () => {
+      game.bus.emit('audio:cue', { cue: 'range_pulse' as AudioCueId, position: null });
+    };
+    pulse();
+    game.bus.emit('ui:notification', { kind: 'system', text: 'Other notice' });
+    pulse();
+    pulse();
+    off();
+    return arrivals;
+  });
+  expect(received).toBe(3);
+  const rows = page.locator('.hud-notification');
+  await expect(rows).toHaveText(['A pulse sounds. × 3', 'Other notice']);
 });
