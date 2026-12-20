@@ -1,3 +1,4 @@
+import type { InstancedMesh } from 'three';
 import { expect, test } from '@playwright/test';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & { __BTK__?: GameServices };
@@ -36,4 +37,67 @@ test('the last pair of exposed crests brackets a swim into the next region', asy
     };
   });
   expect(arrival).toEqual({ region: 'submerged_ruins', wet: true });
+});
+
+test('the split and tapered rock faces draw on opposite sides of the swim', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 480, height: 270 });
+  await page.goto('/?debug');
+  await page.waitForFunction(() =>
+    Boolean((window as Host).__BTK__?.render.scene.getObjectByName('east-blade-rock-1')),
+  );
+  await page.evaluate(() => {
+    const game = (window as Host).__BTK__;
+    game?.render.setQuality('low');
+    game?.bus.emit('debug:teleport-requested', { position: [-60, 0.25, -132] });
+  });
+  await page.waitForFunction(
+    () => ((window as Host).__BTK__?.render.camera.position.z ?? 0) < -131,
+  );
+  const result = await page.evaluate(async () => {
+    const game = (window as Host).__BTK__;
+    if (!game) throw new Error('Missing game');
+    const seen = new Set<string>();
+    const restore: (() => void)[] = [];
+    const { scene, camera } = game.render;
+    const point = camera.position.clone(),
+      matrix = camera.matrix.clone();
+    let west = -Infinity,
+      east = Infinity;
+    for (const name of ['west-crown', 'east-blade']) {
+      for (const level of [0, 1]) {
+        const obj = scene.getObjectByName(name + '-rock-' + String(level));
+        if (!obj) throw new Error('Missing profile');
+        const batch = obj as typeof obj & Pick<InstancedMesh, 'geometry' | 'getMatrixAt' | 'count'>;
+        batch.updateWorldMatrix(true, false);
+        const pos = batch.geometry.getAttribute('position');
+        for (let i = 0; i < batch.count; i++) {
+          batch.getMatrixAt(i, matrix);
+          matrix.premultiply(batch.matrixWorld);
+          for (let j = 0; j < pos.count; j++) {
+            point.fromBufferAttribute(pos, j).applyMatrix4(matrix);
+            if (name === 'west-crown') west = Math.max(west, point.x);
+            else east = Math.min(east, point.x);
+          }
+        }
+        const original = obj.onAfterRender.bind(obj);
+        obj.onAfterRender = (...args) => {
+          original(...args);
+          seen.add(name);
+        };
+        restore.push(() => {
+          obj.onAfterRender = original;
+        });
+      }
+    }
+    try {
+      for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+      return { drawn: seen.size, west, east };
+    } finally {
+      for (const off of restore) off();
+    }
+  });
+  expect(result.drawn).toBe(2);
+  expect(result.west).toBeLessThan(-65);
+  expect(result.east).toBeGreaterThan(-53);
 });
