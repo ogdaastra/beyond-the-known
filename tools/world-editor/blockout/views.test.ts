@@ -106,3 +106,26 @@ it('seats the rock pivots and keeps the main walking and dive lanes clear', () =
   mesh.geometry.dispose();
   material.dispose();
 });
+
+it('clears the entire northward sightline from each rim gap at standing height', () => {
+  for (const [x, z, u, v] of [
+    [16, -80, -40, -160],
+    [16, -80, -8, -182],
+    [16, -80, 8, -176],
+    [62, -78, 8, -176],
+    [62, -78, 48, -208],
+  ] as const) {
+    const eye = ground(x, z) + 1.55,
+      tip = ground(u, v) + 0.25;
+    const length = Math.hypot(u - x, v - z);
+    let clearance = Infinity;
+    for (let distance = 0; distance < length; distance += 0.25) {
+      const t = distance / length;
+      clearance = Math.min(
+        clearance,
+        eye + (tip - eye) * t - ground(x + (u - x) * t, z + (v - z) * t),
+      );
+    }
+    expect(clearance, [x, z, u, v].join(',')).toBeGreaterThan(0.1);
+  }
+});
