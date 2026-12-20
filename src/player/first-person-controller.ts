@@ -33,6 +33,7 @@ export interface ControllerOptions {
   readonly invertY?: boolean;
   readonly toggleSprint?: boolean;
   readonly toggleCrouch?: boolean;
+  readonly inAirStream?: (feet: Vec3) => boolean;
   /** Supplied at boot for streamed worlds. Resolves when the destination collider is live. */
   readonly prepareGround?: (feet: Vec3) => Promise<number>;
 }
@@ -240,9 +241,9 @@ export class FirstPersonController implements GameSystem {
     }
   }
 
-  private breathe(services: PlayerServices, depth: number, dt: number): void {
+  private breathe(services: PlayerServices, depth: number, dt: number, refuge = false): void {
     if (depth === 0 && this.breath === 1 && this.lastPhase === 'ready') return;
-    if (depth > 0) {
+    if (depth > 0 && !refuge) {
       // Reserve enough air for a measured round trip and a short observation.
       const cost = 1 + Math.min(0.75, depth / 8);
       this.breath = Math.max(0, this.breath - (dt * cost) / 36);
@@ -252,7 +253,7 @@ export class FirstPersonController implements GameSystem {
       if (this.breath >= 0.5) this.forcedRise = false;
     }
     const phase =
-      depth === 0
+      depth === 0 || refuge
         ? this.breath === 1
           ? 'ready'
           : 'recovering'
@@ -281,7 +282,8 @@ export class FirstPersonController implements GameSystem {
     this.sample(services);
     const water = services.world.sampleWater(body.position);
     const swimming = water.submerged && water.depth >= SWIM_DEPTH;
-    this.breathe(services, swimming ? Math.max(0, water.depth - this.eye) : 0, dt);
+    const refuge = swimming && !!this.options.inAirStream?.(body.position);
+    this.breathe(services, swimming ? Math.max(0, water.depth - this.eye) : 0, dt, refuge);
     if (swimming) {
       // Swim controls share default keys with jump/crouch, including toggle crouch.
       this.jumpBuffer = 0;
@@ -320,7 +322,7 @@ export class FirstPersonController implements GameSystem {
       const damped = Math.max(-3, Math.min(3, this.verticalSpeed));
       this.verticalSpeed = hovering ? 0 : damped + (targetY - damped) * Math.min(1, 12 * dt);
       this.delta[1] = this.verticalSpeed * dt;
-      if (water.current) {
+      if (water.current && !refuge) {
         this.delta[0] += water.current[0] * dt;
         if (!hovering && !this.forcedRise) this.delta[1] += water.current[1] * dt;
         this.delta[2] += water.current[2] * dt;

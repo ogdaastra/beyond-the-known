@@ -4,7 +4,7 @@ import { FIXED_TIMESTEP_SECONDS as dt, type InputAction, type Vec3 } from '../co
 import { TypedEventBus } from '../core';
 import { FirstPersonController } from './first-person-controller';
 
-function pool(x = 210, y = 0, current: Vec3 | null = null, bed = -10) {
+function pool(x = 210, y = 0, current: Vec3 | null = null, bed = -10, inAirStream = () => false) {
   const feet: [number, number, number] = [x, y, 0];
   const held = new Set<InputAction>();
   const pressed = new Set<InputAction>();
@@ -25,7 +25,7 @@ function pool(x = 210, y = 0, current: Vec3 | null = null, bed = -10) {
       applied: [dx, feet[1] - old, dz] as Vec3,
     };
   });
-  const player = new FirstPersonController({ toggleCrouch: true });
+  const player = new FirstPersonController({ toggleCrouch: true, inAirStream });
   player.init({
     clock,
     bus,
@@ -250,4 +250,24 @@ it.each([
   expect(camera.position.y).toBeGreaterThan(0);
   expect(used).toBeGreaterThanOrEqual(min);
   expect(used).toBeLessThanOrEqual(max);
+});
+
+it('refills in still water without changing eye depth or medium, then resumes drift', () => {
+  let inside = false;
+  const { advance, bus, feet, media } = pool(210, -6, [0, 0, -0.16], -10, () => inside);
+  let reserve = 0;
+  bus.on('player:dive-changed', (e) => {
+    reserve = e.breath;
+    expect(e.depth).toBeCloseTo(4.38);
+  });
+  advance(600);
+  expect(reserve).toBeLessThan(0.7);
+  inside = true;
+  advance(240);
+  expect(reserve).toBe(1);
+  expect(feet[2]).toBeCloseTo(-1.6);
+  inside = false;
+  advance(60);
+  expect(feet[2]).toBeCloseTo(-1.76);
+  expect(media()).toHaveLength(1);
 });
