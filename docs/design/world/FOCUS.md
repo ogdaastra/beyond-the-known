@@ -80,3 +80,12 @@ Follow the descending valley between the paired fins to the passage at
 (58, 14). Continue on the eastern terrace via (60, −56) to (62, −78).
 Turn west towards the open view, then south along X = 16. The old passes
 and the full pad stay clear. All of this fits the four original tiles.
+
+## Walk from the opening to the water
+
+Follow the low line of stones on the right and the taller plants on
+the left from (8, 48) through (−8, 28). At the second bend the low
+growth leads to the beach at (−20, 12). Wade past (−27, 4) between
+a low cluster and two exposed tips. Turn west at (−33, −7) and swim
+at eye depth 2 m to (−46, −14). Keep the first drop free of rocks.
+Test the underwater stretch with `tests/e2e/shallows.spec.ts`.
