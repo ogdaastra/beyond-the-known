@@ -1,3 +1,4 @@
+import { bakePlateau, eastApproach } from './plateau';
 import { crossingRelief } from './crossing';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -92,6 +93,7 @@ function shore(x: number, z: number) {
 }
 
 export function bake(x: number, z: number): Buffer {
+  if (x === 1 && z === 0) return bakePlateau(bake(0, 0));
   if (z === -2) return shapeRim(bakeShelf(x, bake(x, -1)), x, z);
   const bytes = Buffer.alloc(67 * 67 * 4);
   for (let j = -1; j <= 65; j++)
@@ -103,7 +105,8 @@ export function bake(x: number, z: number): Buffer {
         ((j + 1) * 67 + i + 1) * 4,
       );
     }
-  return shapeRim(bytes, x, z);
+  const shaped = shapeRim(bytes, x, z);
+  return x === 0 && z === 0 ? eastApproach(shaped) : shaped;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

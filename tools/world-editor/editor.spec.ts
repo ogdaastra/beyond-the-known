@@ -1,3 +1,4 @@
+import layout from '../../public/streamed/world.json' with { type: 'json' };
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
@@ -14,7 +15,7 @@ test('edit and download paths and points in both surveys', async ({ page }) => {
     void dialog.accept();
   });
   await page.goto('/tools/world-editor/');
-  await expect(page.locator('#source')).toContainText('6 tiles');
+  await expect(page.locator('#source')).toContainText(String(layout.tiles.length) + ' tiles');
   async function download() {
     const event = page.waitForEvent('download');
     await page.locator('#survey').click();
