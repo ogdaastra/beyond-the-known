@@ -83,7 +83,7 @@ export function createAtmosphere(scene: Scene) {
   const duskHorizon = new Color(0xdc8779);
   const duskZenith = new Color(0x393554);
   const duskSun = new Color(0xffa064);
-  let density = DENSITY;
+  const airFogScale = { value: 1 };
   let preset: QualityPreset = 'medium';
   let amount = 0;
   let windX = 0,
@@ -92,7 +92,7 @@ export function createAtmosphere(scene: Scene) {
   function refresh() {
     hasPanorama.value = panorama.value !== null && preset !== 'low';
     fog.color.copy(underwater.value ? deep : horizon);
-    fog.density = underwater.value ? waterDensity : density;
+    fog.density = underwater.value ? waterDensity : DENSITY * airFogScale.value;
     const limit = underwater.value || preset === 'low' ? 0 : preset === 'high' ? 192 : 96;
     const count = Math.round(amount * limit);
     if (count > 0) motes ??= createMotes(scene, sunlight);
@@ -151,6 +151,9 @@ export function createAtmosphere(scene: Scene) {
       float edge=max(fwidth(alignment),0.000001);
       float disc=smoothstep(0.9998-edge,0.9998+edge,alignment);
       float glow=halo*0.16*exp(32.0*(alignment-1.0));
+      // Below the horizon even the solar halo must converge to the same
+      // colour as the sea and fog. The lowest sun centre is above 0.06.
+      glow *= smoothstep(0.0, 0.06, ray.y);
       gl_FragColor=vec4(mix(sky+sunlight*glow,sunlight*1.4,disc),1.0);
       #include <colorspace_fragment>
     }`,
@@ -164,6 +167,7 @@ export function createAtmosphere(scene: Scene) {
   scene.fog = fog;
   return {
     horizon,
+    airFogScale,
     sunlight,
     sunDirection,
     setMedium(medium: Medium) {
@@ -191,7 +195,7 @@ export function createAtmosphere(scene: Scene) {
       zenith.setHex(0x396884).lerp(duskZenith, t);
       sunlight.setHex(0xffe1b2).lerp(duskSun, t);
       sunDirection.set(0.48, 0.32 - 0.25 * t, -1).normalize();
-      density = DENSITY * Math.min(4, Math.max(0.5, fogScale));
+      airFogScale.value = Math.min(4, Math.max(0.5, fogScale));
       amount = reducedMotion ? 0 : Math.min(1, Math.max(0, particles));
       windX = wind[0];
       windZ = wind[1];
