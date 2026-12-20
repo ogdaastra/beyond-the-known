@@ -8,6 +8,7 @@ test('default journal keeps separate land and underwater field scans after reloa
   test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
+  await page.waitForFunction(() => Boolean((window as Host).__BTK__));
   await expect(page.locator('.save-controls')).toContainText('Autosaves');
   const go = async (x: number, y: number, z: number) => {
     await page.evaluate(

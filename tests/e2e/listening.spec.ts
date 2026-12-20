@@ -7,6 +7,7 @@ test('a focused receiver hold records once in the default journal', async ({ pag
   test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
+  await page.waitForFunction(() => Boolean((window as Host).__BTK__));
   await expect(page.locator('.save-controls')).toContainText('Autosaves');
   const count = () =>
     page.evaluate(() => (window as Host).__BTK__?.discovery.recordedDiscoveries().length);
