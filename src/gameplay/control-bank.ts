@@ -7,7 +7,8 @@ export class ControlBank {
   constructor(
     private readonly first: number,
     private readonly last: number,
-    private readonly goal: readonly number[],
+    goal: readonly number[],
+    ...alternatives: (readonly number[])[]
   ) {
     if (
       !Number.isSafeInteger(first) ||
@@ -17,11 +18,20 @@ export class ControlBank {
     )
       throw new RangeError('Invalid control range');
     this.schema = z.array(z.number().int().min(first).max(last)).length(goal.length);
-    this.goal = this.parse(goal);
+    this.solution = this.circuit(goal, ...alternatives);
     this.values = goal.map(() => first);
   }
+  private readonly solution: () => number;
+
+  /** A secondary circuit can share controls without latching the primary one.
+   * Validate and copy the routes once. The returned index survives save restore
+   * because it is derived from positions, never from the order of inputs. */
+  circuit(first: readonly number[], ...alternatives: (readonly number[])[]) {
+    const goals = [first, ...alternatives].map((goal) => this.parse(goal));
+    return () => goals.findIndex((goal) => goal.every((value, i) => value === this.values[i]));
+  }
   get solved() {
-    return this.goal.every((value, i) => value === this.values[i]);
+    return this.solution() >= 0;
   }
   at(index: number) {
     const value = this.values[index];
