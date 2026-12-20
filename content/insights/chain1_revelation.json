@@ -5,6 +5,7 @@
     "title": "The Downward Instrument",
     "statement": "Nothing here was a coastal settlement. Arrival Basin is the dry upper rim of a single load-bearing instrument aimed straight down into the planet.",
     "supportedBy": [
+      "basin_silent_craft",
       "basin_split_blade_arches",
       "basin_dry_channels",
       "basin_subterranean_hum",
@@ -14,7 +15,8 @@
       "ruins_submerged_ribs",
       "ruins_acoustic_flutes",
       "ruins_deep_signal_clarity",
-      "ruins_liquid_wave_glyphs"
+      "ruins_liquid_wave_glyphs",
+      "ruins_flooded_sluice_gate"
     ],
     "earnedBy": [
       {
@@ -52,9 +54,21 @@
       {
         "kind": "connection",
         "discoveries": ["basin_dry_channels", "ruins_submerged_ribs", "ruins_deep_signal_clarity"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["basin_silent_craft", "ruins_submerged_ribs", "ruins_deep_signal_clarity"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["basin_split_blade_arches", "ruins_flooded_sluice_gate"]
       }
     ],
     "recontextualizes": [
+      {
+        "discovery": "basin_silent_craft",
+        "annotation": "The survey craft was not pulled down by chance interference—the low-frequency bearing it followed comes straight from the active downward instrument beneath this basin."
+      },
       {
         "discovery": "basin_split_blade_arches",
         "annotation": "Not ceremonial plazas—these concentric piers are the dry upper tuning collar of a downward-aimed instrument."

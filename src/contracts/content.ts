@@ -299,6 +299,34 @@ export const equipmentGrantSchema = z
   .strict();
 export type EquipmentGrant = z.infer<typeof equipmentGrantSchema>;
 
+export const revelationBeatSchema = z
+  .object({
+    id: stableIdSchema,
+    heading: z.string().min(1).max(80),
+    text: z.string().min(1),
+    caption: z.string().min(1).max(120),
+    durationSeconds: z.number().positive().max(30),
+    audioCue: stableIdSchema.optional(),
+  })
+  .strict();
+export type RevelationBeat = z.infer<typeof revelationBeatSchema>;
+
+export const revelationStagingSchema = z
+  .object({
+    id: stableIdSchema,
+    insight: stableIdSchema,
+    puzzle: stableIdSchema,
+    region: stableIdSchema,
+    position: vec3Schema,
+    lightShiftSeconds: z.number().positive().max(15),
+    worldChange: z.string().min(1).max(240),
+    returnPrompt: z.string().min(1).max(160),
+    beats: z.array(revelationBeatSchema).min(2),
+    spoilerTier: spoilerTierSchema,
+  })
+  .strict();
+export type RevelationStaging = z.infer<typeof revelationStagingSchema>;
+
 export const storySliceSchema = z
   .object({
     ...base,
@@ -316,6 +344,7 @@ export const storySliceSchema = z
     chapters: z.array(chapterDefinitionSchema).min(1),
     goals: z.array(goalStepSchema).min(1),
     equipmentGrants: z.array(equipmentGrantSchema).default([]),
+    revelation: revelationStagingSchema.optional(),
     spoilerTier: spoilerTierSchema,
   })
   .strict();

@@ -128,4 +128,25 @@ describe('Chain 1 story slice opening and goal lines (T-M3-A3-23, T-M3-A3-25)', 
       ).toBe(false);
     }
   });
+
+  it('stages the first revelation at the second-region sluice with beats and Arrival Basin recontextualisations (T-M3-A3-26)', () => {
+    const { bundle } = loadMainBundle();
+    const slice = (bundle.story ?? []).find((s) => s.id === 'story_chain1_slice');
+    expect(slice?.revelation).toBeDefined();
+    const rev = slice?.revelation;
+    if (!rev) return;
+
+    expect(rev.region).toBe('submerged_ruins');
+    expect(rev.insight).toBe('ins_rev1_downward_instrument');
+    expect(rev.puzzle).toBe('puz_ruins_resonance_sluice');
+    expect(rev.beats.length).toBeGreaterThanOrEqual(3);
+    for (const beat of rev.beats) {
+      expect(US_SPELLING.test(beat.text), `${beat.id} British English`).toBe(false);
+    }
+
+    const insight = bundle.insights.find((i) => i.id === rev.insight);
+    expect(insight).toBeDefined();
+    expect(insight?.recontextualizes.length).toBeGreaterThanOrEqual(6);
+    expect(insight?.earnedBy.length).toBeGreaterThanOrEqual(9);
+  });
 });

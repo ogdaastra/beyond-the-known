@@ -218,6 +218,40 @@
         "spoilerTier": 1
       }
     ],
+    "revelation": {
+      "id": "rev_first_downward_instrument",
+      "insight": "ins_rev1_downward_instrument",
+      "puzzle": "puz_ruins_resonance_sluice",
+      "region": "submerged_ruins",
+      "position": [-18, -26, -224],
+      "lightShiftSeconds": 2.5,
+      "worldChange": "The western sluice shutter retracts into the sill, flooding the dry inner chamber, coupling the deep harmonic cleanly through seawater and opening the sheer drop into the fifty-metre abyssal cut.",
+      "returnPrompt": "Connect your Arrival Basin and Submerged Ruins observations in the journal, then return to the surface with new eyes.",
+      "beats": [
+        {
+          "id": "rev_beat_01_flood",
+          "heading": "Seawater Coupling",
+          "text": "Seawater floods the air-locked chamber. At once, the muffled rattle against the dry wall clears into a resonant low chord carrying effortlessly through the water column.",
+          "caption": "Chamber flooded. Deep resonance coupled.",
+          "durationSeconds": 4.5
+        },
+        {
+          "id": "rev_beat_02_overlook",
+          "heading": "The Abyssal Cut",
+          "text": "As the alloy shutter glides down into the sill, pale citron alloy seams brighten along the plunging ribs below—descending unbroken fifty metres into dark bedrock.",
+          "caption": "Alloy seams brighten along the plunging stone ribs.",
+          "durationSeconds": 5.5
+        },
+        {
+          "id": "rev_beat_03_lookback",
+          "heading": "One Continuous Structure",
+          "text": "Looking back up the central channel towards the sunlit surface, the same canted masonry rises without a single break from the abyssal cut all the way to the dry piers of Arrival Basin.",
+          "caption": "A steady twelve-second harmonic settles across both benches.",
+          "durationSeconds": 5.5
+        }
+      ],
+      "spoilerTier": 2
+    },
     "spoilerTier": 1
   }
 ]
