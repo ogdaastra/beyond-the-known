@@ -1,10 +1,10 @@
 import { SYSTEM_ORDER, type GameSystem, type SaveSlotId, type SaveReason } from '../contracts';
 import './save-controls.css';
 
-function download(json: string, slot: SaveSlotId): void {
+function download(json: string, slot: SaveSlotId, suffix = ''): void {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-  link.download = `beyond-the-known-${slot}.json`;
+  link.download = `beyond-the-known-${slot}${suffix}.json`;
   link.click();
   window.setTimeout(() => {
     URL.revokeObjectURL(link.href);
@@ -25,12 +25,18 @@ export function createSaveSystem(root: HTMLElement, slot: SaveSlotId): GameSyste
   exportFile.textContent = 'Export save';
   const importFile = document.createElement('button');
   importFile.textContent = 'Import save';
+  const previous = document.createElement('button');
+  previous.textContent = 'Download previous save';
+  previous.hidden = true;
+  const details = document.createElement('p');
+  details.className = 'save-details';
+  details.hidden = true;
   const picker = document.createElement('input');
   picker.type = 'file';
   picker.accept = '.json,application/json';
   picker.hidden = true;
   picker.setAttribute('aria-label', 'Save file');
-  panel.append(heading, message, save, exportFile, importFile, picker);
+  panel.append(heading, message, details, save, exportFile, importFile, previous, picker);
   const stop = new AbortController();
   let dispose = () => {};
 
@@ -41,6 +47,30 @@ export function createSaveSystem(root: HTMLElement, slot: SaveSlotId): GameSyste
       root.append(panel);
       let enabled = false;
       let importing = false;
+      let backupFile: string | undefined;
+      previous.onclick = () => {
+        if (backupFile) download(backupFile, slot, '-previous');
+      };
+      const describe = () => {
+        if (!panel.open) return;
+        void persistence
+          .list()
+          .then((entries) => {
+            const current = entries.find((entry) => entry.slot === slot);
+            details.hidden = !current;
+            if (!current) return;
+            const minutes = Math.floor(current.playtimeSeconds / 60);
+            const seconds = String(Math.floor(current.playtimeSeconds % 60)).padStart(2, '0');
+            const at = new Date(current.updatedAt).toLocaleString();
+            details.textContent =
+              `Saved ${at} · Play time ${minutes}:${seconds}` +
+              (backupFile ? ' · Previous save available until reload.' : '');
+          })
+          .catch(() => {
+            details.hidden = true;
+          });
+      };
+      panel.ontoggle = describe;
       const warn = (text: string) => {
         message.textContent = text;
         panel.setAttribute('data-warning', '');
@@ -51,6 +81,7 @@ export function createSaveSystem(root: HTMLElement, slot: SaveSlotId): GameSyste
         panel.removeAttribute('data-warning');
         heading.textContent = 'Saves';
         message.textContent = text;
+        describe();
       };
       try {
         report(
@@ -141,6 +172,8 @@ export function createSaveSystem(root: HTMLElement, slot: SaveSlotId): GameSyste
             throw error;
           }
           enabled = true;
+          backupFile = backup;
+          previous.hidden = !backupFile;
           report('Save imported and restored.');
         } catch {
           warn(

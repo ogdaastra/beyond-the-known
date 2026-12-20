@@ -34,3 +34,16 @@ test('play-test page works by keyboard without starting the game', async ({ page
   await page.setViewportSize({ width: 360, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
+
+test('the facilitator sheet works offline without launching the game', async ({ page }) => {
+  await page.goto('/blind-test.html');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Blind session');
+  await expect(page.locator('script, canvas, form')).toHaveCount(0);
+  const checks = page.getByRole('checkbox');
+  await expect(checks).toHaveCount(5);
+  for (const check of await checks.all()) {
+    await expect(check).toHaveAccessibleName(/.+/);
+    await check.press('Space');
+    await expect(check).toBeChecked();
+  }
+});

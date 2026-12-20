@@ -62,3 +62,30 @@ keys before mouse look. Use the dismiss button by mouse or keyboard to hide
 them for this save. Pause and select Settings → Control hints to bring them
 back. The strip gives way to focused actions, mouse look, menus, the debug
 readout and expanded or warning save controls. Older settings default to on.
+
+## Long journals
+
+Jump to section moves keyboard focus to a recorded region or to earned insights.
+Numbers in this menu count the player's own entries. The selection count and
+Connect observations stay outside the scrolling pages. Moving between sections
+keeps every check until a submission or closing the journal.
+
+Each region counts recorded entries with earned annotations once. From Insights,
+use a region's update button to revisit the first such entry. Clear returns
+focus to the first selected observation without submitting or requesting a save.
+
+On taller displays the initial hints explain mouse look and Escape alongside
+the current interaction and journal bindings. Short displays keep the compact
+strip. Settings group the controls for view, reading, motion and sound.
+
+Expanded Saves shows the local timestamp and elapsed minutes and seconds
+of the stored checkpoint. After a confirmed successful import, Download
+previous save exports the displaced slot verbatim until the next successful
+import or reload. Use Export save beforehand for a durable backup.
+
+## Slice sessions
+
+Pause shows the running build and whether resuming will request mouse look.
+The separate /blind-test.html sheet is for the facilitator. Use it only after
+the coordinator clears the focus checks and the release checklist passes.
+Print a fresh copy per session. No observations leave the browser.

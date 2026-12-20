@@ -1,0 +1,134 @@
+import {
+  DataTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  MathUtils,
+  RepeatWrapping,
+  type Material,
+  type WebGLProgramParametersWithUniforms,
+} from 'three';
+import type { Finish } from './materials/coast';
+
+/** Three includes defines in its program key, even before the colour map decodes. */
+export function withRelief(finish: Finish): Finish {
+  return (material, key) => {
+    if (key !== 'vane')
+      material.defines = { ...material.defines, BTK_STONE: key === 'rock' ? 1 : 0 };
+    finish(material, key);
+  };
+}
+
+// Tileable height field. Each octave wraps at a whole lattice period, including
+// the neighbours used for the central differences at the four texture edges.
+const size = 128;
+function index(x: number, y: number) {
+  return (x & (size - 1)) + (y & (size - 1)) * size;
+}
+export function reliefMap() {
+  const heights = new Float32Array(size * size);
+  const pixels = new Uint8Array(size * size * 4);
+  const { lerp, smoothstep, clamp } = MathUtils;
+  let seed = 3841;
+  for (let period = 4; period <= size; period *= 2) {
+    const grid = new Float32Array(period * period);
+    for (let i = 0; i < grid.length; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      grid[i] = seed / 2147483648 - 1;
+    }
+    const sample = (x: number, y: number) => grid[(x % period) + (y % period) * period] ?? 0;
+    for (let y = 0; y < size; y++) {
+      const v = (y * period) / size,
+        j = Math.floor(v),
+        t = smoothstep(v - j, 0, 1);
+      for (let x = 0; x < size; x++) {
+        const u = (x * period) / size,
+          i = Math.floor(u),
+          s = smoothstep(u - i, 0, 1);
+        const h = lerp(
+          lerp(sample(i, j), sample(i + 1, j), s),
+          lerp(sample(i, j + 1), sample(i + 1, j + 1), s),
+          t,
+        );
+        const k = index(x, y);
+        heights[k] = (heights[k] ?? 0) + h * Math.sqrt(4 / period);
+      }
+    }
+  }
+  // Pack XY normal, mottling and a broken mineral seam into one linear sample.
+  const height = (x: number, y: number) => heights[index(x, y)] ?? 0;
+  const encode = (n: number) => Math.round(255 * clamp(0.5 + n * 0.5, 0, 1));
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const h = height(x, y);
+      const dx = height(x - 1, y) - height(x + 1, y);
+      const dy = height(x, y - 1) - height(x, y + 1);
+      const length = Math.sqrt(dx * dx + dy * dy + 0.25);
+      const k = 4 * index(x, y);
+      pixels[k] = encode(dx / length);
+      pixels[k + 1] = encode(dy / length);
+      pixels[k + 2] = encode(h * 0.8);
+      pixels[k + 3] = Math.round(255 * (1 - smoothstep(Math.abs(h), 0, 0.19)));
+    }
+  }
+  const map = new DataTexture(pixels, size, size);
+  map.name = 'coast-relief';
+  map.wrapS = map.wrapT = RepeatWrapping;
+  map.magFilter = LinearFilter;
+  map.minFilter = LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  return map;
+}
+
+// Use the transformed position from the sea pass. Project onto three planes
+// on steep slopes so instanced rocks never inherit stretched box UVs.
+const surface = `
+  #include <normal_fragment_maps>
+  vec3 up = normal * mat3(viewMatrix);
+  vec3 p = seaPosition;
+  float stone = max(float(BTK_STONE), 1.0 - smoothstep(0.54, 0.94, up.y));
+  vec3 w = up * up;
+  w *= w;
+  w /= dot(w, vec3(1.0));
+  vec4 top = texture2D(coastRelief, p.xz * 0.64);
+  vec4 grain = top;
+  vec3 slope = vec3(top.r * 2.0 - 1.0, 0.0, top.g * 2.0 - 1.0);
+  if (fineRelief) {
+    vec2 wall = vec2(0.29, 0.87);
+    vec4 side = texture2D(coastRelief, p.zy * wall);
+    vec4 front = texture2D(coastRelief, p.xy * wall);
+    grain = w.x * side + w.y * top + w.z * front;
+    slope = w.y * slope + w.x * vec3(0.0, side.gr * 2.0 - 1.0)
+                        + w.z * vec3(front.rg * 2.0 - 1.0, 0.0);
+  }
+  float closeUp = 1.0 - smoothstep(6.0, 38.0, length(vViewPosition));
+  float bed = p.y + dot(p.xz, vec2(0.049, -0.071)) + 0.16 * grain.b;
+  float seam = smoothstep(0.46, 0.96, sin(bed * 8.0)) * stone;
+  float cut = seam * (0.36 + grain.a);
+  diffuseColor.rgb *= 1.0 + closeUp * ((grain.b - 0.5) * 0.72 - 0.52 * cut);
+  diffuseColor.rgb += closeUp * stone * vec3(0.067, 0.047, 0.031) * grain.b * (1.0 - seam);
+  vec3 tangentSlope = slope - up * dot(up, slope);
+  normal = normalize(normal + mat3(viewMatrix) * tangentSlope * closeUp * mix(0.48, 0.83, stone));
+`;
+
+export function createRelief() {
+  let map: DataTexture | undefined;
+  const fine = { value: true };
+  return {
+    setDetail(enabled: boolean) {
+      fine.value = enabled;
+    },
+    install(material: Material, shader: WebGLProgramParametersWithUniforms) {
+      if (material.defines?.['BTK_STONE'] === undefined) return;
+      map ??= reliefMap();
+      shader.uniforms['coastRelief'] = { value: map };
+      shader.uniforms['fineRelief'] = fine;
+      shader.fragmentShader =
+        'uniform sampler2D coastRelief;\nuniform bool fineRelief;\n' +
+        shader.fragmentShader.replace('#include <normal_fragment_maps>', surface);
+    },
+    dispose() {
+      map?.dispose();
+    },
+  };
+}
