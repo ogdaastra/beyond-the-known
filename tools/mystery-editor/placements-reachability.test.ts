@@ -314,6 +314,22 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
     expect(drifter?.regions).toContain('submerged_ruins');
     expect(drifter?.scanDiscovery).toBe('ruins_phase_drifters');
 
+    // Every creature entry links to a live discovery inside one of its declared regions.
+    const discById = new Map(bundle.discoveries.map((d) => [d.id, d]));
+    for (const creature of bundle.creatures) {
+      if (creature.deprecated) continue;
+      expect(creature.model, `${creature.id} model path`).toMatch(/^models\/creatures\/.+\.glb$/);
+      expect(creature.scanDiscovery, `${creature.id} scanDiscovery`).toBeDefined();
+      if (creature.scanDiscovery) {
+        const linked = discById.get(creature.scanDiscovery);
+        expect(linked && !linked.deprecated, `${creature.id} linked discovery is live`).toBe(true);
+        expect(
+          creature.regions.includes(linked?.region ?? ''),
+          `${creature.id} region matches scanDiscovery region`,
+        ).toBe(true);
+      }
+    }
+
     // Verify depth-1 prerequisite on ruins_deep_signal_clarity.
     const content = createContentService(bundle);
     const engine = new DiscoveryEngine({

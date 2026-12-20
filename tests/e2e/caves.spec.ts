@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test';
 import type { Mesh, MeshLambertMaterial, BufferGeometry } from 'three';
 import type { GameServices } from '../../src/contracts';
-type Host = Window & { echoes?: number; __BTK__?: GameServices };
+type Host = Window & {
+  echoes?: number;
+  __BTK__?: GameServices & { render: { view: { scene: GameServices['render']['scene'] } } };
+};
 
 test('both submerged passages carry the player under a solid ceiling to open water', async ({
   page,
@@ -108,6 +111,11 @@ test('swimming straight up below the west roof leads back to air', async ({ page
   });
   await page.keyboard.down('Space');
   try {
+    await page.waitForFunction(
+      () =>
+        ((window as Host).__BTK__?.render.view.scene.getObjectByName('open-glove')?.rotation.x ??
+          0) > 0.92,
+    );
     await page.waitForFunction(
       () => ((window as Host).__BTK__?.render.camera.position.y ?? -1) > 0,
     );

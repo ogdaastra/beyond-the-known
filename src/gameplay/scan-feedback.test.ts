@@ -6,7 +6,8 @@ it('fills whole segments, follows the view and releases owned geometry', () => {
   const scene = new Scene(),
     camera = new PerspectiveCamera(70, 16 / 9, 0.1, 500);
   const scanner = { progress: 0 };
-  const display = new ScanFeedback(scanner);
+  let wet = false;
+  const display = new ScanFeedback(scanner, () => wet);
   display.init({
     render: {
       camera,
@@ -31,6 +32,10 @@ it('fills whole segments, follows the view and releases owned geometry', () => {
   const view = root.getWorldPosition(new Vector3()).project(camera);
   expect(view.x).toBeCloseTo(0);
   expect(view.y).toBeCloseTo(0.095);
+  const dryScale = root.scale.x;
+  wet = true;
+  display.update();
+  expect(root.scale.x).toBeGreaterThan(dryScale);
   scanner.progress = 1;
   display.update();
   expect(geometry.drawRange.count).toBe(64 * 6);

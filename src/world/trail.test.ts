@@ -41,3 +41,22 @@ it('keeps worn sand on the same ground triangles and fades to bare terrain', () 
   geometry.dispose();
   material.dispose();
 });
+
+it('fits two scoured strips to the northern tiles without adding a collider', () => {
+  const data = Float32Array.from({ length: 67 ** 2 }, (_, i) => Math.sin(i));
+  const ground = meshTerrain(data, 'full');
+  for (const x of [-1, 0]) {
+    const tile = { x, z: -2, lod: 'full', key: [x, -2].join(',') } as const;
+    expect(makeApproach({ ...tile, lod: 'low' }, ground)).toBeUndefined();
+    const sand = makeApproach(tile, ground);
+    if (!sand) throw new Error('Missing return strip');
+    const pos = sand.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const u = pos.getX(i) - 128 * x,
+        v = pos.getZ(i) + 256;
+      expect(pos.getY(i)).toBeCloseTo(groundHeight(ground, u, v), 5);
+    }
+    sand.geometry.dispose();
+    sand.material.dispose();
+  }
+});
