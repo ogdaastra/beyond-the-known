@@ -4,6 +4,7 @@ import type { GameServices } from '../../src/contracts';
 type DebugWindow = Window & { __BTK__?: GameServices };
 
 test('using a basin control restores its visible position after reload', async ({ page }) => {
+  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
   await expect(page.locator('.save-controls')).toContainText('Autosaves');
@@ -52,12 +53,63 @@ test('using a basin control restores its visible position after reload', async (
   });
   await expect(page.locator('body')).toHaveAttribute('data-test-focus', 'basin_control_2');
   await expect(page.locator('.interaction-prompt')).toHaveText('E · use');
+  expect(
+    await page.evaluate(
+      () => (window as DebugWindow).__BTK__?.discovery.recordedDiscoveries().length,
+    ),
+  ).toBe(0);
   await page.keyboard.press('e');
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   const changed = await marker();
   expect(changed).toBeDefined();
   expect(changed).not.toEqual(initial);
   await page.reload();
-  await expect(page.locator('.save-controls')).toContainText('Local save restored');
+  await expect(page.locator('.save-controls')).toContainText('Local save restored', {
+    timeout: 15000,
+  });
   expect(await marker()).toEqual(changed);
+  // Resume a partial physical state with no journal prerequisites. Check
+  // completion and persistence using only the ordinary interaction input.
+  await page.locator('#game-canvas').click();
+  await page.waitForFunction(() => document.pointerLockElement !== null);
+  await page.evaluate(async () => {
+    const game = (window as DebugWindow).__BTK__;
+    if (!game) throw new Error('No game');
+    game.bus.on('interaction:focus-changed', ({ target }) => {
+      document.body.dataset['resumeFocus'] = target ?? '';
+    });
+    game.bus.on('save:completed', ({ reason }) => {
+      if (reason === 'checkpoint')
+        document.body.dataset['actions'] = String(
+          Number(document.body.dataset['actions'] ?? 0) + 1,
+        );
+    });
+    for (let i = 0; i < 3; i++) await new Promise<number>((r) => requestAnimationFrame(r));
+    const { rotation } = game.render.camera;
+    document.dispatchEvent(
+      new MouseEvent('mousemove', {
+        movementX: Math.round((rotation.y + 0.502) / 0.002),
+        movementY: Math.round((rotation.x + 0.33) / 0.002),
+      }),
+    );
+  });
+  await expect(page.locator('body')).toHaveAttribute('data-resume-focus', 'basin_control_3', {
+    timeout: 15000,
+  });
+  for (let i = 1; i <= 2; i++) {
+    await page.keyboard.press('e');
+    await expect(page.locator('body')).toHaveAttribute('data-actions', String(i), {
+      timeout: 15000,
+    });
+  }
+  await expect(page.locator('.hud-notifications')).toContainText('Mechanism engaged.');
+  const count = () =>
+    page.evaluate(() => (window as DebugWindow).__BTK__?.discovery.recordedDiscoveries().length);
+  expect(await count()).toBe(1);
+  await page.reload();
+  await expect(page.locator('.save-controls')).toContainText('Local save restored', {
+    timeout: 15000,
+  });
+  expect(await count()).toBe(1);
+  await expect(page.locator('.hud-notifications')).not.toContainText('Mechanism engaged.');
 });
