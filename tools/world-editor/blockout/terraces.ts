@@ -1,3 +1,4 @@
+import { shelfPassages } from '../../../src/world/shelf-passages';
 import { spur } from './focus';
 
 // Each step in the middle channel can be seen from the preceding one.
@@ -46,5 +47,25 @@ export function terraceHeight(x: number, d: number, bed: number) {
     6 * spur(x - 37, d - 39, 6, 12, 0.22) +
     12 * spur(x - 56, d - 58, 8, 16, -0.5) +
     9 * spur(x - 66, d - 52, 9, 18, -0.5);
-  return centralFloor(x, d, bed) + buttresses(x, d) + west + east;
+  let y = centralFloor(x, d, bed) + buttresses(x, d) + west + east;
+  for (const {
+    position: [cx, cy, cz],
+    lift,
+  } of shelfPassages) {
+    const across = Math.abs(x - cx);
+    const along = Math.abs(-128 - d - cz + 5);
+    // Bury the springing on both sides. Blend past the mouths to keep
+    // the approaches clear for a horizontal swim in either direction.
+    const t = Math.min(1, Math.max(0, across - 6, along - 8) / 5);
+    const floor = cy + (y - cy) * t * t * (3 - 2 * t);
+    // Bury each shell into two unequal spurs. Reverse the high side at the
+    // second crossing and stagger the tips to frame either entrance.
+    const u = (x - cx) * (cx < 0 ? 1 : -1);
+    const v = -128 - d - cz;
+    const rock =
+      (lift + 3) * spur(u - 7, v + 7, 4.6, 9, 0.12) +
+      (lift + 1) * spur(u + 7.5, v + 4, 4.8, 10, 0.08);
+    y = floor + rock * Math.min(1, Math.max(0, across - 3) / 2);
+  }
+  return y;
 }

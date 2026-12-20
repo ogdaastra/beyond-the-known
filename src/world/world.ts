@@ -20,6 +20,7 @@ import {
   type ColliderHandle,
 } from '../contracts';
 import { CHUNK_SIZE, chunkIndex, type Chunk } from './chunk-grid';
+import type { Passage } from './shelf-passages';
 import { bakeEntrance } from './entrance';
 import { ChunkStream } from './chunk-stream';
 import { TerrainMesher } from './terrain/mesher';
@@ -50,6 +51,7 @@ interface Services {
   content: Pick<GameServices['content'], 'bundle'>;
   render: Pick<GameServices['render'], 'add' | 'remove' | 'quality'>;
   physics: Pick<GameServices['physics'], 'addCollider' | 'removeCollider'>;
+  underwater?: readonly Passage[];
   passage?: Vec3;
   approach?: typeof makeApproach;
 }
@@ -84,12 +86,23 @@ export async function createWorld({
   content,
   render,
   physics,
+  underwater = [],
   passage,
   approach,
 }: Services): Promise<StreamedWorld> {
   const response = await fetch('/streamed/world.json');
   if (!response.ok) throw new Error(`World layout request failed (${response.status})`);
   const layout = layoutSchema.parse(await response.json());
+  const arches = new Map<number, Passage>();
+  const passages: readonly Passage[] = passage
+    ? [{ name: 'basin-passage', position: passage, lift: 0 }, ...underwater]
+    : underwater;
+  for (const entry of passages) {
+    const [x, , z] = entry.position;
+    const key = slot(chunkIndex(x), chunkIndex(z));
+    if (arches.has(key)) throw new Error('Overlapping passage tiles');
+    arches.set(key, entry);
+  }
   const sources = new Map<number, string>();
   for (const tile of layout.tiles) {
     const id = slot(tile.x, tile.z);
@@ -188,18 +201,19 @@ export async function createWorld({
             }),
           );
       }
-      if (passage && chunkIndex(passage[0]) === chunk.x && chunkIndex(passage[2]) === chunk.z) {
-        const shape = bakeEntrance();
+      const entry = arches.get(id);
+      if (entry) {
+        const shape = bakeEntrance(entry.lift);
         const shell = new BufferGeometry();
         shell.setAttribute('position', new BufferAttribute(shape.vertices, 3));
         shell.setIndex(new BufferAttribute(shape.indices, 1));
         shell.computeVertexNormals();
         arch = new Mesh(shell, material);
-        arch.name = 'basin-passage';
-        arch.position.set(...passage);
+        arch.name = entry.name;
+        arch.position.set(...entry.position);
         render.add(arch);
         if (chunk.lod === 'full')
-          walls.push(physics.addCollider({ shape, position: passage, group: 'static' }));
+          walls.push(physics.addCollider({ shape, position: entry.position, group: 'static' }));
       }
       if (chunk.lod === 'full') {
         collider = physics.addCollider({

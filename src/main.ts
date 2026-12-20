@@ -70,6 +70,7 @@ import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { makeApproach } from './world/trail';
 import { basinPassage } from './world/entrance';
 import { basinLedges } from './world/ledges';
+import { shelfPassages } from './world/shelf-passages';
 
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
@@ -241,6 +242,7 @@ async function boot(): Promise<void> {
       streamed = await createWorld({
         approach: makeApproach,
         passage: basinPassage,
+        underwater: shelfPassages,
         bus,
         content,
         render: cullTerrain(createBasinTerrainView(render, coast?.finish)),

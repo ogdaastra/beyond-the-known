@@ -15,7 +15,7 @@ const profile = [
   [2.5, -1, 4.8, -1],
 ] as const;
 
-export function bakeEntrance(): Extract<ColliderShape, { kind: 'trimesh' }> {
+export function bakeEntrance(lift = 0): Extract<ColliderShape, { kind: 'trimesh' }> {
   const vertices: number[] = [];
   const indices: number[] = [];
   function quad(a: number, b: number, c: number, d: number) {
@@ -33,7 +33,17 @@ export function bakeEntrance(): Extract<ColliderShape, { kind: 'trimesh' }> {
     const start = vertices.length / 3;
     for (const [x, y, u, v] of profile) {
       const i = vertices.length / 3;
-      vertices.push(offset + x * width, y * rise, z, offset + u * width, v * rise, z);
+      // A continuous uphill ceiling leads an ascending swimmer to open
+      // water. Keep the buried toes fixed, including at the high mouth.
+      const roof = (-z / 10) * lift;
+      vertices.push(
+        offset + x * width,
+        y * rise + (y > 0 ? roof : 0),
+        z,
+        offset + u * width,
+        v * rise + (v > 0 ? roof : 0),
+        z,
+      );
       if (i === start) continue;
       const j = i - stride;
       if (start === 0) quad(i - 2, i, i + 1, i - 1);

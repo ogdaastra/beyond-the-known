@@ -81,6 +81,15 @@ Read `waterSurfaces` once at render initialisation (D-027). It lists every valid
 rectangle in layout order, including distant tiles, without currents. Terrain
 occludes dry banks. Use `sampleWater` for gameplay even inside a rectangle.
 
+## Streamed passages
+
+The default world registers the dry passage and both submerged passages
+in `src/main.ts`. The current layout uses one shell per occupied tile.
+Full detail supplies a matching static collider. Both shapes retire on
+eviction. When moving an underwater passage, edit `shelf-passages.ts`,
+rebake both northern tiles and check the floor and overhead clearance.
+See [the passage notes](../../docs/design/world/ENTRANCE.md).
+
 ## Basin ledges
 
 The default composition passes two ledges from `ledges.ts` into the stream.
