@@ -150,6 +150,9 @@ it('streams every region, upgrades the approach and releases every collider and 
       await visit([-60, -1, -130]);
       expect(world.heightAt(16, 80)).toBeNull();
       expect(world.sampleWater([-60, -2, -130]).submerged).toBe(true);
+      await visit([-32, -39, -266]);
+      coverage(-1, -3, 'drowned_expanse');
+      await visit([-32, -39, -246]);
       await visit([-60, -1, -126]);
       await visit([16, 8, 80]);
       expect(world.heightAt(16, 80)).toBe(8);
@@ -161,6 +164,8 @@ it('streams every region, upgrades the approach and releases every collider and 
       expect(emit.mock.calls.filter(([event]) => event === 'world:region-entered')).toEqual([
         ['world:region-entered', { region: layout.start, previous: null }],
         ['world:region-entered', { region: 'submerged_ruins', previous: layout.start }],
+        ['world:region-entered', { region: 'drowned_expanse', previous: 'submerged_ruins' }],
+        ['world:region-entered', { region: 'submerged_ruins', previous: 'drowned_expanse' }],
         ['world:region-entered', { region: layout.start, previous: 'submerged_ruins' }],
         ['world:region-entered', { region: 'silent_city', previous: layout.start }],
         ['world:region-entered', { region: layout.start, previous: 'silent_city' }],

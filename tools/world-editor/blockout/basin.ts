@@ -1,3 +1,4 @@
+import { bakeDeep, openChannel } from './deep';
 import { bakePlateau, eastApproach } from './plateau';
 import { crossingRelief } from './crossing';
 import { writeFileSync } from 'node:fs';
@@ -94,7 +95,11 @@ function shore(x: number, z: number) {
 
 export function bake(x: number, z: number): Buffer {
   if (x === 1 && z === 0) return bakePlateau(bake(0, 0));
-  if (z === -2) return shapeRim(bakeShelf(x, bake(x, -1)), x, z);
+  if (z === -3 && x === -1) return bakeDeep(bake(-1, -2));
+  if (z === -2) {
+    const north = shapeRim(bakeShelf(x, bake(x, -1)), x, z);
+    return x === -1 ? openChannel(north) : north;
+  }
   const bytes = Buffer.alloc(67 * 67 * 4);
   for (let j = -1; j <= 65; j++)
     for (let i = -1; i <= 65; i++) {
