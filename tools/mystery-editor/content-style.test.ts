@@ -71,4 +71,25 @@ describe('player-facing journal text conventions (T-M2-A3-31)', () => {
       ).toBe(false);
     }
   });
+
+  it('keeps discovery observations neutral and free of conclusions or exposition (Pillar 2, T-M4-A3-05)', () => {
+    const CONCLUSIVE_RULES: readonly { pattern: RegExp; hint: string }[] = [
+      { pattern: /\bproves?\b/i, hint: 'avoid concluding "proves"; describe observable evidence' },
+      { pattern: /\bmeans?\s+that\b/i, hint: 'avoid stating what evidence means in observations' },
+      { pattern: /\bmust\s+have\s+been\b/i, hint: 'avoid speculative conclusions' },
+      {
+        pattern: /\b(built|designed|engineered|made)\s+to\b/i,
+        hint: 'avoid stating purpose in observations',
+      },
+      { pattern: /\bin\s+order\s+to\b/i, hint: 'avoid explaining intent in observations' },
+      { pattern: /\b(clearly|obviously|undoubtedly)\b/i, hint: 'avoid editorial adverbs' },
+      { pattern: /\bancient\s+builders?\b/i, hint: 'do not name builders in raw observations' },
+    ];
+    const bundle = loadMainBundle();
+    for (const d of bundle.discoveries) {
+      for (const rule of CONCLUSIVE_RULES) {
+        expect(rule.pattern.test(d.observation), `${d.id}: ${rule.hint}`).toBe(false);
+      }
+    }
+  });
 });

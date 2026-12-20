@@ -22,7 +22,11 @@
     "observation": "From the south-eastern overlook, the sea horizon curves down at a steep angle. Through pale coastal haze, tall split dark-slate crests to the north-west and an angled cleft ridge to the north-east stand sharp above the curve.",
     "trigger": "proximity",
     "location": { "position": [64, 15.25625, 64], "radius": 10 },
-    "relatedDiscoveries": ["basin_hollow_sounding", "basin_gravity_reading"],
+    "relatedDiscoveries": [
+      "basin_hollow_sounding",
+      "basin_gravity_reading",
+      "basin_northern_rim_datum"
+    ],
     "reveals": ["pat_hollow_mass_anomaly"],
     "prerequisites": [],
     "spoilerTier": 0
@@ -58,6 +62,7 @@
     "relatedDiscoveries": [
       "basin_split_blade_arches",
       "basin_radial_tide_pools",
+      "basin_east_passage_fluting",
       "ruins_liquid_wave_glyphs"
     ],
     "reveals": ["pat_downward_orientation"],
@@ -79,6 +84,7 @@
       "basin_tide_glass_fronds",
       "basin_submerged_vent_flute",
       "basin_seabed_resonator",
+      "basin_west_ridge_vent",
       "ruins_deep_signal_clarity"
     ],
     "reveals": ["pat_radial_pulse_sync"],
@@ -129,7 +135,8 @@
     "relatedDiscoveries": [
       "basin_subterranean_hum",
       "basin_tide_glass_fronds",
-      "basin_dry_channels"
+      "basin_dry_channels",
+      "basin_west_ridge_vent"
     ],
     "reveals": ["pat_radial_pulse_sync", "pat_hollow_mass_anomaly"],
     "prerequisites": [],
@@ -279,5 +286,55 @@
     "reveals": ["pat_liquid_coupling", "pat_selective_persistence", "pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_east_passage_fluting",
+    "region": "arrival_basin",
+    "type": "structure",
+    "title": "Eastern Passage Footing Grooves",
+    "observation": "Just beyond the eastern rock passage's north mouth, parallel fluted grooves line the inner stone footing at regular 2:3 spacing. Although dry salt dust fills the upper joints, the lower stone face carries the same glassy smoothing seen along the western channels.",
+    "trigger": "scan",
+    "location": { "position": [58, 4.820624828338623, 0], "radius": 5 },
+    "relatedDiscoveries": ["basin_dry_channels", "basin_northern_rim_datum"],
+    "reveals": ["pat_downward_orientation"],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_northern_rim_datum",
+    "region": "arrival_basin",
+    "type": "symbol",
+    "title": "Northern Rim Sightline Plinth",
+    "observation": "A weathered stone marker along the outer northern rim bears three notched vertical bars beside an angled sightline cut pointing straight north across the sea towards the distant split skyline.",
+    "trigger": "read",
+    "location": { "position": [44, 7.5, -64], "radius": 5 },
+    "relatedDiscoveries": [
+      "basin_compact_horizon",
+      "basin_east_passage_fluting",
+      "ruins_north_wall_collar"
+    ],
+    "reveals": ["pat_downward_orientation", "pat_hollow_mass_anomaly"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_west_ridge_vent",
+    "region": "arrival_basin",
+    "type": "signal",
+    "title": "Southwestern Ridge Fissure Pulse",
+    "observation": "Along the sheltered southwestern ridge above the inlet, a hairline rock fissure breathes a faint, rhythmic low pulse every twelve seconds. Aiming the receiver straight down into the crack returns the same slow swell heard on the central terrace.",
+    "trigger": "listen",
+    "location": { "position": [-44, 7.154624938964844, 72], "radius": 5 },
+    "relatedDiscoveries": [
+      "basin_subterranean_hum",
+      "basin_radial_tide_pools",
+      "ruins_west_passage_vent"
+    ],
+    "reveals": ["pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 0
   }
 ]
