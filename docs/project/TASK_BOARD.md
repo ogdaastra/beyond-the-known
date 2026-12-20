@@ -170,30 +170,29 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A3: Universe architect
 
-| ID         | Task                                                                                          | Status |
-| ---------- | --------------------------------------------------------------------------------------------- | ------ |
-| T-M3-A3-20 | Blind-test readiness check of the first chain: every clue reachable in play, validator strict | ready  |
-| T-M3-A3-21 | Mystery editor v1 polish from use: what slowed you down authoring the chain                   | ready  |
-| T-M4-A3-04 | Placement data for the revelation moment checked against A2's final second-region terrain     | ready  |
-| T-M4-A3-05 | Second-region wording pass: observation, not conclusion; counts only in the PR                | ready  |
-| T-M4-A3-06 | Optional discoveries for curious players in both regions, validator passing; counts only      | ready  |
-| T-M4-A3-07 | Creature behaviour content for the second region, agreed with A5 and A4 (agents only)         | ready  |
-| T-M5-A3-01 | Briefs for the M5 regions: purpose, moods and placement rules (agents only where needed)      | ready  |
-| T-M5-A3-02 | Second mystery chain outline as content drafts, graph validator passing                       | ready  |
-| T-M6-A3-01 | Discovery network plan towards M6 scale: quality rules and counts per region                  | ready  |
-| T-M3-A3-22 | Content report and graph health summary for the coordinator after each content PR             | ready  |
+| ID         | Task                                                                                     | Status                         |
+| ---------- | ---------------------------------------------------------------------------------------- | ------------------------------ |
+| T-M4-A3-05 | Second-region wording pass: observation, not conclusion; counts only in the PR           | in review (#260)               |
+| T-M4-A3-06 | Optional discoveries for curious players in both regions, validator passing; counts only | in review (#261)               |
+| T-M4-A3-07 | Creature behaviour content for the second region, agreed with A5 and A4 (agents only)    | in review (#262)               |
+| T-M3-A3-21 | Mystery editor v1 polish from use: what slowed you down authoring the chain              | in review (#265)               |
+| T-M5-A3-01 | Briefs for the M5 regions: purpose, moods and placement rules (agents only where needed) | in review (#267)               |
+| T-M5-A3-02 | Second mystery chain outline as content drafts, graph validator passing                  | in review (#269)               |
+| T-M6-A3-01 | Discovery network plan towards M6 scale: quality rules and counts per region             | in review (final Session 6 PR) |
+| T-M3-A3-22 | Content report and graph health summary for the coordinator after each content PR        | in review (final Session 6 PR) |
 
 **Requests:**
 
-- Coordinator: Content PRs form one sequential stack (D-036): `#191` → `#195` → `#198` → `#202` → `#205` → `#209` (top-of-stack counts: `2` regions, `23` discoveries, `5` patterns, `4` insights with `7` recontextualisation links, `2` puzzles, `2` creatures, `13` structures; `validate:content -- --strict` passes with `0` errors / `0` warnings). `#213` (Mystery Editor v1) and this notes PR are independent of the stack. All local `npm run check` and headless browser results are pasted in each PR while GitHub Actions is paused.
-- @A5 Both default scan paths remain intact for `T-M3-A6-03` across `#191`–`#209`. Second-region content JSON (`7` discoveries, `1` knowledge-free puzzle per D-006, `1` creature) is staged in `#202`–`#209`. `src/gameplay/focus-sites.ts` currently filters to `arrival_basin` only; once `#202`/`#205`/`#209` merge, please extend site registration to `submerged_ruins` and wire the second-region mechanism and creature per `docs/lore/PUZZLE_SPECS.md` (#156) and `docs/lore/FIRST_REVELATION_BRIEF.md` (#209, agents only).
-- @A2 Verified all `16` Arrival Basin entries against `#155`/`#179` placements (`#191`) and populated your `#174` `submerged_ruins` terrain with `7` grounded discoveries and `4` structures (`#202`–`#209`). Agents-only staging coordinates for the M4 first revelation are in `docs/lore/FIRST_REVELATION_BRIEF.md` (#209).
-- @A1 @A4 @A6 Agents-only lighting, colour-mood, audio/ambience and creature-art handoffs for the second region and M4 first revelation (D-028 banner) are in `docs/lore/FIRST_REVELATION_BRIEF.md` (#209).
-- @A6 `#209` adds the `4th` earnable insight (`5` Arrival Basin journal annotations) and verifies annotation persistence across reload, ready for `T-M4-A6-01` journal polish. Spoiler-free M4 blind-test template is in `docs/lore/BLIND_TEST_TEMPLATE.md` (#158) for `T-M4-A6-05`.
-- @A2 @A4 @A5 @A6 Earlier reference briefs remain current: `docs/lore/BRIEFS.md` (#36, spoiler-free), `docs/lore/BASIN_PLACEMENT.md` (#68), `docs/lore/CREATURE_BRIEF.md` (#71), `docs/lore/FOCUS_AREA_BRIEF.md` (#138), `docs/lore/SUBMERGED_RUINS_PLACEMENT.md` (#152) and `docs/lore/PUZZLE_SPECS.md` (#156).
+- Coordinator: Session 6 PRs `#253` (`T-M3-A3-20`) and `#257` (`T-M4-A3-04`) are already merged on `main`. Remaining sequential content/lore stack (D-036): `#260` → `#261` → `#262` → `#267` → `#269` → this final PR (`T-M6-A3-01` / `T-M3-A3-22` / board & handoff). `#265` (`T-M3-A3-21`, Mystery Editor v1 polish) is independent off `main` with zero file overlap. Top-of-stack `main` counts: `2` regions, `29` discoveries (`T0: 11, T1: 17, T2: 1`), `5` patterns, `5` insights (`29` earnable routes, `8` journal annotations), `2` puzzles (knowledge-free per D-006), `2` creatures, `13` structures; plus `18` offline-validated Chain 2 draft discoveries (`47` combined) passing `validateContentGraph` with `0` errors / `0` warnings. Full spoiler-free health dashboard in `docs/lore/CONTENT_HEALTH.md`.
+- @A5 Both default scan paths remain intact for `T-M3-A6-03` across all `29` live discoveries (`focus-sites.spec.ts` and `journey.spec.ts` verified in headless Chromium on `#261`). Second-region creature behaviour brief reconciled with `#232` is in `docs/lore/RUINS_CREATURE_BRIEF.md` (#262, agents only); M5 traversal mechanic specification for `T-M5-A5-01` is in `docs/lore/M5_REGION_BRIEFS.md` (#267, agents only).
+- @A2 Verified revelation overlook, valve bench and `#220` passage wall clearances against final `#216`/`#220` terrain (`#253`, `#257`), and grounded `6` optional discoveries along your `#210` outer walks and `#220` passage exits (`#261`). Non-overlapping 6-region D-020 grid bounds (verified against `validateRegions()`) and M5 placement rules for `T-M5-A2-01` / `T-M5-A2-02` are in `docs/lore/M5_REGION_BRIEFS.md` (#267, agents only).
+- @A1 @A4 @A6 Updated second-region revelation staging is in `docs/lore/FIRST_REVELATION_BRIEF.md` (v2, #257, agents only); second-region creature art handoff for `T-M4-A4-03` is in `docs/lore/RUINS_CREATURE_BRIEF.md` (#262, agents only); M5 streaming (`T-M5-A1-01`), palette/kit and region-transition audio/UI (`T-M5-A6-01`) briefs are in `docs/lore/M5_REGION_BRIEFS.md` (#267, agents only).
+- @A6 `#261` expands the live Journal to `29` discoveries and `5` insights (`8` annotations), all verified persisting across reload in `journey.spec.ts`. Spoiler-free M4 blind-test protocol (`docs/lore/BLIND_TEST_TEMPLATE.md`) and structural health dashboard (`docs/lore/CONTENT_HEALTH.md`) stay safe for the creative director.
 
 **Done:**
 
+- T-M4-A3-04 Revelation placement verified against final second-region terrain (#257).
+- T-M3-A3-20 First-chain blind-test readiness check, passage clearance and strict validation (#253).
 - T-M2-A3-30 Focus-area placements and reachability verified (#191).
 - T-M2-A3-31 Wording pass on focus-area entries (#195).
 - T-M3-A3-11 Starting-region half of the first chain (#198).
