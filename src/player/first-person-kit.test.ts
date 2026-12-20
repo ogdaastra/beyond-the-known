@@ -116,3 +116,67 @@ it('keeps a metre-scale foreground independent of world pitch, zoom and nearby w
   expect(foreground.children).toHaveLength(0);
   expect(release).toHaveBeenCalledOnce();
 });
+
+it.each(['swimming', 'diving', 'climbing'] as const)(
+  'uses travel to alternate hands while %s',
+  (mode) => {
+    const { kit, held, state, camera, part } = mount();
+    state.mode = mode;
+    state.reduced = true; // Capture the exact stationary pose for this stance.
+    kit.update(0);
+    state.reduced = false;
+    const glove = part('open-glove');
+    const wrist = part('held-scanner').parent;
+    if (!wrist) throw new Error('Missing wrist');
+    const left = glove.position.clone(),
+      right = wrist.position.clone();
+    for (let i = 0; i < 8; i++) {
+      camera.position.y += 0.05;
+      kit.update(1 / 30);
+    }
+    expect(glove.position.y).toBeGreaterThan(left.y);
+    expect(wrist.position.y).toBeLessThan(right.y);
+    kit.update(1);
+    expect(glove.position.distanceTo(left)).toBeLessThan(0.001);
+    held.add('scan');
+    kit.update(1);
+    const raised = wrist.position.clone();
+    camera.position.z -= 0.2;
+    kit.update(1 / 30);
+    expect(wrist.position.distanceTo(raised)).toBeLessThan(0.001);
+    state.reduced = true;
+    kit.update(1 / 60);
+    expect(glove.position).toEqual(left);
+    kit.dispose();
+  },
+);
+
+it('tucks both wrists in tight stances without displacing a raised instrument', () => {
+  const { part, kit, state, held } = mount();
+  const hand = part('open-glove'),
+    grip = part('held-scanner').parent;
+  if (!grip) throw new Error('Missing wrist');
+  state.reduced = true;
+  kit.update(0);
+  const left = hand.position.clone(),
+    rest = grip.position.clone();
+  held.add('scan');
+  kit.update(0);
+  const raised = grip.position.clone();
+  for (const mode of ['crouching', 'climbing'] as const) {
+    state.mode = mode;
+    held.clear();
+    kit.update(0);
+    expect(hand.position.z).toBeGreaterThan(left.z);
+    expect(grip.position.z).toBeGreaterThan(rest.z);
+    expect(grip.position.y).toBeLessThan(rest.y);
+    held.add('scan');
+    kit.update(0);
+    expect(grip.position).toEqual(raised);
+  }
+  held.clear();
+  state.mode = 'walking';
+  kit.update(0);
+  expect(grip.position).toEqual(rest);
+  kit.dispose();
+});
