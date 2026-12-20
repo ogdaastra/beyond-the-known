@@ -81,6 +81,7 @@ body {
 select,
 button,
 input[type='text'],
+input[type='search'],
 textarea {
   background: var(--panel-alt);
   color: var(--text);
@@ -88,6 +89,43 @@ textarea {
   border-radius: 4px;
   padding: 0.28rem 0.55rem;
   font: inherit;
+}
+
+.search-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.search-box input {
+  width: 220px;
+}
+
+.hygiene-actions {
+  margin: 0.35rem 0;
+}
+
+.chip-jump {
+  background: transparent;
+  border: none;
+  color: inherit;
+  padding: 0;
+  text-decoration: underline dotted var(--border);
+}
+
+.chip-jump:hover {
+  color: var(--accent);
+}
+
+.text-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.text-edit-form textarea {
+  min-height: 76px;
+  resize: vertical;
 }
 
 select,
