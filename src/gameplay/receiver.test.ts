@@ -136,3 +136,35 @@ it('calibrates bearings in the view plane even at the poles', () => {
   expect(label(-1, 0, -1)).toBe('L 45°  ·  LEVEL');
   expect(label(0, 1, 0)).toBe('CENTRE  ·  UP 90°');
 });
+
+it('doubles submerged deep gain and limits near-field pulses', () => {
+  const camera = new PerspectiveCamera();
+  const clock = { elapsed: 0, paused: false };
+  const receiver = new Receiver();
+  const lower = discoveryDefinitionSchema.parse({
+    schemaVersion: 1,
+    id: 'ruins_deep_signal_clarity',
+    trigger: 'listen',
+    type: 'signal',
+    title: 'Signal',
+    observation: 'Test',
+    spoilerTier: 0,
+    region: 'submerged_ruins',
+    location: { position: [0, -26, -224], radius: 8 },
+  });
+  camera.position.set(0, -26, -200);
+  receiver.init({
+    clock,
+    content: { discovery: (id) => (id === lower.id ? lower : undefined) },
+    input: { isDown: () => true, wasPressed: () => false },
+    render: { camera },
+    audio: { play: () => null },
+    world: { sampleWater: () => ({ depth: 26, submerged: true, current: null, surfaceY: 0 }) },
+  });
+  receiver.update();
+  expect(receiver.reading?.strength).toBeCloseTo(2 / 3);
+  camera.position.z = -223;
+  clock.elapsed = 1;
+  receiver.update();
+  expect(receiver.reading?.strength).toBe(1);
+});
