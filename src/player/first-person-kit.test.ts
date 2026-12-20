@@ -180,3 +180,26 @@ it('tucks both wrists in tight stances without displacing a raised instrument', 
   expect(grip.position).toEqual(rest);
   kit.dispose();
 });
+
+it('lowers the resting grip while retaining the raised working position', () => {
+  const { part, camera, state, kit, held } = mount();
+  camera.aspect = 16 / 9;
+  state.reduced = true;
+  kit.update(0);
+  const wrist = part('held-scanner').parent;
+  if (!wrist) throw new Error('Missing grip');
+  const rest = wrist.position.clone();
+  expect(rest.y).toBeLessThan(-0.46);
+  expect(rest.z).toBeLessThan(-0.8);
+  for (const action of ['scan', 'use_equipment'] as const) {
+    held.add(action);
+    kit.update(0);
+    expect(wrist.position.x).toBeCloseTo(0.214);
+    expect(wrist.position.y).toBeCloseTo(-0.203);
+    expect(wrist.position.z).toBeCloseTo(-0.54);
+    held.clear();
+    kit.update(0);
+    expect(wrist.position).toEqual(rest);
+  }
+  kit.dispose();
+});

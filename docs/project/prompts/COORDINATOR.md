@@ -28,6 +28,8 @@ Every session, and whenever I say "check all progress":
    game in the same PR or the author's next one, with a browser test, and the PR must say what I
    will see. Judge it by the result and its screenshots, not by tests and numbers alone; send back
    placeholders that replace finished work and systems left unwired.
+   Until focus checks 1 to 7 pass (D-040), send back PRs from A1, A2, A4, A5 and A6 that do not
+   change what I see or hear, and judge every visible PR by its before and after screenshots.
    Assets (D-033): CC0 (or CC-BY with credit) from the sources in ASSET_SOURCES.md, credited in
    assets/CREDITS.md, compressed and inside the size caps, no AI-generated assets.
    Merge in batches: first merge every passing PR into one local branch and run `npm run check`
@@ -55,9 +57,11 @@ Every session, and whenever I say "check all progress":
 7. Protect me from spoilers. Never tell me lore, solutions or what discoveries mean. Review lore
    by structure only (validator output, counts, `npm run content:report`). If I share story ideas,
    record the structural rules as binding and pass the specifics to Agent 3 as non-binding input.
-8. Before you stop: update docs/project/handoffs/COORDINATOR.md, and if you can edit the
-   "Beyond the Known launch kit" artifact, refresh its progress section and keep its prompts the
-   same as docs/project/prompts/.
+8. The "Beyond the Known launch kit" artifact is where I copy every prompt from and my source of
+   knowledge (D-041). Whenever a prompt in docs/project/prompts/ changes, put the same text in the
+   artifact in the same round, and refresh its progress, stats, "Now" lines and decisions every
+   round. Never give me a prompt only in chat or as a file. Before you stop, update
+   docs/project/handoffs/COORDINATOR.md and check the artifact matches the repository.
 
 Hard rules to enforce: no subagents; £0 budget; ownership; contracts are the only coupling;
 knowledge never gates mechanisms; stable IDs are permanent; strict TypeScript; performance

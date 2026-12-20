@@ -1,0 +1,103 @@
+import { Group } from 'three';
+import { it, expect, vi } from 'vitest';
+import { TypedEventBus } from '../core';
+import { entityId, type EntityId } from '../contracts';
+import { puzzleSave } from './puzzle-save';
+import { ShelfControl } from './shelf-control';
+
+function setup() {
+  const bus = new TypedEventBus();
+  const scene = new Group();
+  const clock = { paused: false };
+  const live = new Set<number>();
+  const targets: EntityId[] = [];
+  const solve = vi.fn(() => []);
+  const save = vi.fn();
+  const release = vi.fn();
+  bus.on('save:requested', save);
+  const control = new ShelfControl(
+    [0, 0, 0],
+    {
+      register: (target) => {
+        targets.push(target);
+        return release;
+      },
+    },
+    () => false,
+  );
+  let next = 0;
+  control.init({
+    bus,
+    clock,
+    render: {
+      add: (item) => {
+        scene.add(item);
+      },
+      remove: (item) => {
+        scene.remove(item);
+      },
+    },
+    physics: {
+      addCollider: () => {
+        const id = ++next;
+        live.add(id);
+        return { id };
+      },
+      removeCollider: ({ id }) => {
+        expect(live.delete(id)).toBe(true);
+      },
+    },
+    discovery: { notifyPuzzleSolved: solve },
+  });
+  const use = (index: number) => {
+    bus.emit('interaction:performed', {
+      target: targets[index] ?? entityId('unknown'),
+      verb: 'use',
+    });
+  };
+  const state = puzzleSave([control.binding()]);
+  const panel = scene.getObjectByName('shelf-panel');
+  if (!panel) throw new Error('Missing panel');
+  return { clock, live, solve, save, use, state, panel, control, release };
+}
+
+it('restores partial progress and open geometry without new awards or saves', () => {
+  const { clock, live, solve, save, use, state, panel, control, release } = setup();
+  const closed = state.capture();
+  use(9);
+  use(1);
+  const partial = state.capture();
+  use(1);
+  expect(state.capture()).toEqual(closed);
+  state.restore(partial);
+  expect(solve).not.toHaveBeenCalled();
+  use(0);
+  const solved = state.capture();
+  expect(solve).toHaveBeenCalledOnce();
+  clock.paused = true;
+  control.update(2);
+  expect(panel.position.y).toBe(0);
+  clock.paused = false;
+  control.update(0.5);
+  expect(panel.position.y).toBeLessThan(0);
+  state.restore(closed);
+  control.update(2);
+  expect(panel.visible).toBe(true);
+  expect(panel.position.y).toBe(0);
+  expect(live.size).toBe(4);
+  state.restore(solved);
+  use(1);
+  expect(panel.visible).toBe(false);
+  expect(live.size).toBe(3);
+  expect(save).toHaveBeenCalledTimes(3);
+  expect(solve).toHaveBeenCalledOnce();
+  state.restore({});
+  expect(state.capture()).toEqual(closed);
+  expect(live.size).toBe(4);
+  control.dispose();
+  control.dispose();
+  use(1);
+  expect(save).toHaveBeenCalledTimes(3);
+  expect(release).toHaveBeenCalledTimes(2);
+  expect(live.size).toBe(0);
+});

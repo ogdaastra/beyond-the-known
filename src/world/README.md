@@ -13,7 +13,7 @@ number from the A3 placement brief, except for the spawn marker. Convert
 Pass each patch directly to A4's plant factory with an identity parent.
 Four single-form patches mark the start, shore, dive shelves and channel.
 Keep each patch inside one tile. Attach once on load, match tile detail
-and release on unload. Allow four draws and 21,582 near or 5,886 far triangles for the 109 plants.
+and release on unload. Allow four draws and 28,710 near or 7,830 far triangles for the 145 plants.
 
 Pass `basinStones` into the terrain stream through the composition root.
 Each placement supplies a ground pivot, full dimensions and yaw in radians.
@@ -114,3 +114,12 @@ to (8, 48). The bend and width come from the cross-sections in `trail.ts`.
 The near tile owns one transparent mesh matched to the ground triangles.
 The edges fade into the existing sand. Only the stones beside it collide.
 Check the walk in both directions with `tests/e2e/trail.spec.ts` after edits.
+
+## Northern ground cover
+
+`shelf-sites.ts` holds two plant patches and a rock group for each
+northern tile. Each patch has one form and follows the same art residency
+as the basin. The six tiles share four model leases. The northern pair
+load no models. The two rock batches supply near collision only.
+Keep the central swim, both ends of each passage and the seven vertical
+approaches clear. Recheck the ground pivots after any terrain change.

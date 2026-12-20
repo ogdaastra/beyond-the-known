@@ -102,7 +102,37 @@ it('seats the rock pivots and keeps the main walking and dive lanes clear', () =
     check(new Vector3(8 + side, 6.4, 48), new Vector3(-8 + side, 3.525, 28));
     check(new Vector3(26 + side, 8.4, 72), new Vector3(26 + side, 8.4, 70));
   }
+  // The first descent from the beach used to run straight into a rock.
+  for (const offset of [-0.45, 0, 0.45]) {
+    for (const y of [-3.65, -3, -2.1]) {
+      check(new Vector3(-33 + offset, y, -6.7), new Vector3(-46 + offset, y, -14));
+    }
+    check(new Vector3(-8 + offset, 3.55, 28), new Vector3(-20 + offset, 0.6, 12));
+  }
   mesh.dispose();
   mesh.geometry.dispose();
   material.dispose();
+});
+
+it('clears the entire northward sightline from each rim gap at standing height', () => {
+  for (const [x, z, u, v] of [
+    [16, -80, -40, -160],
+    [16, -80, -8, -182],
+    [16, -80, 8, -176],
+    [62, -78, 8, -176],
+    [62, -78, 48, -208],
+  ] as const) {
+    const eye = ground(x, z) + 1.55,
+      tip = ground(u, v) + 0.25;
+    const length = Math.hypot(u - x, v - z);
+    let clearance = Infinity;
+    for (let distance = 0; distance < length; distance += 0.25) {
+      const t = distance / length;
+      clearance = Math.min(
+        clearance,
+        eye + (tip - eye) * t - ground(x + (u - x) * t, z + (v - z) * t),
+      );
+    }
+    expect(clearance, [x, z, u, v].join(',')).toBeGreaterThan(0.1);
+  }
 });

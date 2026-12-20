@@ -108,17 +108,19 @@ export class FirstPersonKit implements GameSystem {
       -0.34 - 0.24 * sweep,
       -1.38 + wave * 0.32 + 0.17 * pull,
     );
+    // Carry the wrist lower and farther forward when idle. Keep the
+    // original working position and the fitted scanner at full scale.
     right.position.set(
-      (0.365 - 0.151 * active - 0.036 * tuck - grip * (0.025 * sweep + 0.025 * lift)) * spread,
-      -0.336 +
+      (0.535 - 0.321 * active - 0.036 * tuck - grip * (0.025 * sweep + 0.025 * lift)) * spread,
+      -0.49 +
         breath -
         0.024 * stride +
-        0.133 * active -
+        0.287 * active -
         0.014 * tuck -
         grip * (0.033 * wave + 0.06 * pull),
-      -0.598 +
+      -0.835 +
         0.035 * stride +
-        0.058 * active +
+        0.295 * active +
         0.05 * tuck +
         grip * (0.045 * sweep + 0.025 * lift),
     );

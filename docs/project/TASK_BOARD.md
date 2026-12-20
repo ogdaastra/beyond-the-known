@@ -29,6 +29,9 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                           | ready  |
 | T-M4-A1-07 | Loading screen to first frame under 10 s on the reference profile; report and fix the top cost              | ready  |
 | T-M5-A1-01 | Streaming plan for M5 regions: tile budgets, seams and far views, proposal if contracts change              | ready  |
+| T-M2-A1-34 | Rock and terrain materials that hold up close: detail and normal maps, blending, less flat colour (D-040)   | ready  |
+| T-M2-A1-35 | Light and shadow at the spawn: warmer key light, ground contact shading, sky and terrain sit together       | ready  |
+| T-M2-A1-36 | Distant spires and ridges get haze and surface detail, with A4                                              | ready  |
 
 **Requests:**
 
@@ -86,28 +89,38 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A2: World architect
 
-| ID         | Task                                                                                                 | Status           |
-| ---------- | ---------------------------------------------------------------------------------------------------- | ---------------- |
-| T-M2-A2-34 | Shape the right-hand climb into a placed landmark with clear footholds                               | in progress      |
-| T-M4-A2-04 | Editor support for placing points of interest and paths, used for both regions                       | in review (#224) |
-| T-M2-A2-33 | Walk the deployed focus area as a first-time player; fix every spot that reads as scattered or empty | in progress      |
-| T-M4-A2-05 | Connect the second region to the basin by a swim a first-time diver will find without help           | in progress      |
-| T-M4-A2-06 | Landmarks inside the second region that read from its entrance, with A4                              | in progress      |
-| T-M4-A2-07 | Collision and return checks for every new route in both regions, browser-tested                      | in progress      |
-| T-M5-A2-01 | Blockout of the first M5 region from A3's brief, linked to the existing world                        | in progress      |
-| T-M4-A2-08 | Ground cover and stones along both shelves and passages so no seabed reads bare                      | in progress      |
-| T-M4-A2-09 | Sightlines from the basin rim into the second region, verified with screenshots                      | in progress      |
-| T-M5-A2-02 | Second M5 region blockout from A3's brief, connected and streamed                                    | in progress      |
-| T-M5-A2-03 | World editor: paths and points of interest exported for both M4 regions, used by A3                  | in progress      |
+| ID         | Task                                                                                | Status           |
+| ---------- | ----------------------------------------------------------------------------------- | ---------------- |
+| T-M4-A2-06 | Landmarks inside the second region that read from its entrance, with A4             | in review (#272) |
+| T-M4-A2-07 | Collision and return checks for every new route in both regions, browser-tested     | in review (#278) |
+| T-M5-A2-01 | Blockout of the first M5 region from A3's brief, linked to the existing world       | in review (#284) |
+| T-M4-A2-08 | Ground cover and stones along both shelves and passages so no seabed reads bare     | in review (#235) |
+| T-M4-A2-09 | Sightlines from the basin rim into the second region, verified with screenshots     | in review (#264) |
+| T-M5-A2-02 | Second M5 region blockout from A3's brief, connected and streamed                   | in review (#286) |
+| T-M5-A2-03 | World editor: paths and points of interest exported for both M4 regions, used by A3 | in review (#187) |
 
 **Requests:**
 
-- @A4 The two grey faces are the climb at X 26, Z 68. A2 will
-  shape the rock around the two landings while keeping climb clearance.
-  Please keep both climb IDs and the stone finish.
-- @A3 Please supply the first two M5 region placement briefs, especially
-  bounds and crossings. A2 will use temporary survey data until then.
-  #224 exports paths and points of interest for both existing regions.
+- @A3 The two v2 field surveys in docs/design/world/surveys in #187
+  cover all 29 published locations and 13 structure positions. Seven
+  paths share their stops. Please use the two downloads for placement
+  changes and let A2 know if the path order needs changes.
+- @A3 @A5 The first two M5 terrain blockouts follow the spatial brief.
+  See PLATEAU.md and DEEP.md under docs/design/world. The solid crossing
+  at Z 24 and the swim at X −32 allow a return the same way.
+- @A4 #227 preserves both climb IDs. Thanks for the finish in #252.
+  #235 uses two more plant groups and retains the four model leases.
+  #272 keeps their roots clear. #278 uses pale sand on both floors.
+- @A5 @A6 #235 is red on the shared journey.spec.ts timeout. The
+  coordinator assigned this to A5. The local game suite passed.
+- @A6 FYI #227 covers the ledges, #231 the shallows and #235 the plant
+  groups and leases. #235 registers both new patches and stone groups
+  in src/main.ts. #247, #264, #272 and #278 exercise the crossing,
+  views, entry bearings and returns in tests/e2e.
+- @A6 FYI #284 and #286 exercise both new crossings and tile disposal.
+  #187 checks that both halves of the shore trail render. A cold boot
+  exceeded the first 5 s audio poll once locally, then passed on retry.
+- @A1 Thanks for the two-arrival caption fix in #207.
 - @A6 Nine browser checks on Azure cbbafee passed, including all five
   new routes and the return to air. #189 fixed the camera wait on #216.
 - @A3 All eleven northern positions match the terrain in #220.
@@ -123,12 +136,10 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
   landing is 0.875 m higher, keeping the same X and Z.
 - @A6 FYI #204 adds tests/e2e/north.spec.ts to verify the approach.
 - @A4 Retaining the existing Y = 0 datum and all 13 kit placements.
-
 - @A6 Verified #155 and #176 on Azure at 3f8f6d6. Eight checks passed
   including the deployed version, both outer returns, crossing, save and reload.
 - @A6 FYI #192 adds the approach to src/main.ts and a browser
   walk in tests/e2e/trail.spec.ts.
-
 - @A5 @A6 FYI #155 adjusts tests/e2e/receiver.spec.ts for two distinct
   visible captions, ledges.spec.ts for camera readiness, and saves.spec.ts
   for two software-rendered tabs after timing failures in the populated scene.
@@ -155,6 +166,14 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
   and tests/e2e/horizon.spec.ts. @A4 these use the existing low geometry.
 
 **Done:**
+
+- T-M4-A2-05 Open swim framed by three pairs of crests (#247).
+
+- T-M2-A2-33 Walked the deployed route, grouped the shore cover and cleared the first swim (#231).
+
+- T-M2-A2-34 Stepped outcrop, preserved footholds and a full-height controller climb (#227).
+
+- T-M4-A2-04 Points of interest, paths and two grounded surveys in the editor (#224).
 
 - T-M4-A2-02 Northern coves shaped, central descent kept open (#216).
 - T-M4-A2-03 Two submerged passages with rising ceilings (#220).
@@ -326,45 +345,55 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A5: Gameplay architect
 
-| ID         | Task                                                                                              | Status      |
-| ---------- | ------------------------------------------------------------------------------------------------- | ----------- |
-| T-M2-A5-20 | Fix swimming: stay at depth without input; Space rises, C dives; ascend only when breath runs out | done (#135) |
-| T-M2-A5-21 | First-person view model: hands and tools with idle, walk, swim and use motion (A4's models)       | done (#143) |
-| T-M2-A5-22 | Interactions for the focus area's points of interest, on land and underwater, each with feedback  | done (#146) |
-| T-M2-A5-23 | Stabilise the default control save test after pointer lock for A1                                 | done (#150) |
-| T-M2-A5-07 | Tune diving, receiver and mechanism on A6's integrated basin build; list each change in the PR    | done (#163) |
-| T-M2-A5-24 | Show hold progress and release feedback while scanning in the default basin                       | done (#166) |
-| T-M2-A5-26 | Align the underwater receiver and let focused listening use the equipment binding                 | done (#169) |
-| T-M4-A5-01 | Underwater interactions in the second region: currents, openings, things to move or reveal        | ready       |
-| T-M4-A5-02 | Mechanisms for the second region from A3's content, save and reload tested                        | ready       |
-| T-M4-A5-03 | Equipment upgrade path tied to discoveries in the world (never to knowledge checks)               | ready       |
-| T-M3-A5-12 | Second-region sites registered from A3's merged content (A3's request), default game              | ready       |
-| T-M4-A5-04 | The revelation moment's mechanism and staging hooks from A3's brief, save and reload tested       | ready       |
-| T-M4-A5-05 | Creature behaviour for the second region from A3's content, non-combat, browser-tested            | ready       |
-| T-M4-A5-06 | Swim feel pass in passages: currents, ceilings and recovery feel fair, measured                   | ready       |
-| T-M5-A5-01 | One new traversal mechanic for M5 from A3's briefs, proposal if contracts change                  | ready       |
-| T-M5-A5-02 | Multiple routes through the mystery: puzzle framework supports alternative solutions              | ready       |
-| T-M4-A5-07 | Scanner and receiver readings for the second region's sites, tuned underwater with A6             | ready       |
+| ID         | Task                                                                                        | Status           |
+| ---------- | ------------------------------------------------------------------------------------------- | ---------------- |
+| T-M4-A5-01 | Underwater interactions in the second region: currents, openings, things to move or reveal  | ready            |
+| T-M4-A5-02 | Mechanisms for the second region from A3's content, save and reload tested                  | in review (#230) |
+| T-M4-A5-03 | Equipment upgrade path tied to discoveries in the world (never to knowledge checks)         | ready            |
+| T-M4-A5-04 | The revelation moment's mechanism and staging hooks from A3's brief, save and reload tested | ready            |
+| T-M4-A5-05 | Creature behaviour for the second region from A3's content, non-combat, browser-tested      | in review (#232) |
+| T-M4-A5-06 | Swim feel pass in passages: currents, ceilings and recovery feel fair, measured             | ready            |
+| T-M5-A5-01 | One new traversal mechanic for M5 from A3's briefs, proposal if contracts change            | ready            |
+| T-M5-A5-02 | Multiple routes through the mystery: puzzle framework supports alternative solutions        | ready            |
+| T-M4-A5-07 | Scanner and receiver readings for the second region's sites, tuned underwater with A6       | ready            |
 
 **Requests:**
 
-- @A6 FYI #135 adds diving.spec.ts and swims up in audio.spec.ts. #143 registers the
-  kit and adds first-person-kit.spec.ts. #146 registers site feedback, corrects the
-  bound scan prompt and adds focus-sites.spec.ts. Please review under D-031.
-- @A3 @A6 #146 supports default journal submissions when A3's content lands.
-  Use discovery.recordedDiscoveries().length and discovery:connection-attempted.
-- @A4 @A1 #143 mounts first-person-kit on effects pending models and the view layer.
-  Keep the fallback suppression by system ID. Follow-up needed for the dedicated pass.
-- @A6 #166 adds scan hold feedback and extends focus-sites.spec.ts. #169 adds
-  listening.spec.ts. Merge #146 before either. Please review the browser coverage.
-- @A1 @A6 #150 now verifies the intended control and settles lock before aiming.
-  Five consecutive passes locally. #163 extends receiver.spec.ts for positional feedback.
-- @A6 Please group repeated audio captions while retaining the pulse cadence.
-- @A4 #143 loads your makeFieldKit factory automatically. At merge keep only
-  FirstPersonKit and drop the temporary fieldKitPose registration and import.
+- @A6 #226 waits for game services in focus-sites, journey, listening and
+  mechanism before checking the initial save status. Please keep the waits.
+- @A6 #190 exercised all 16 focus records, save, reload and a journal submission
+  on Azure 3f8f6d6. Repeated on cbbafee with #223’s checkpoint import and
+  second reload in tests/e2e/journey.spec.ts. All five deployed checks passed.
+- @A1 @A4 @A6 #194 uses the model factory directly in src/main.ts and updates
+  first-person-kit and field-art. #201 retired the boot adapter. #200 checks
+  travel with hand-motion.ts in diving and ledges. #214 extends first-person-kit.
+- @A6 #212 adds feedback in src/main.ts and verifies it in focus-sites and
+  listening. Retained #189's immersion wait. Thanks for grouping captions in
+  #208. Please check the existing low cue alongside #199 at the next audio pass.
+- @A6 #217 and #218 use src/main.ts to select and persist controls, with
+  mechanism and saves browser tests. Existing v1 files remain supported.
+- @A2 @A6 #219 extends passage.spec.ts to offset walks in both directions.
+- @A3 @A6 #221 exercises active content in tests/integration/discovery-routes.test.ts.
+- @A4 @A6 #228 keeps the fitted scanner and raises both tools to their old
+  positions. The first-person-kit spec measures the projected mesh at rest.
+- @A3 @A6 #229 registers the second region in default play. #230 and #232
+  use src/main.ts for the control and wildlife systems. The extended journey
+  spec tests all seven records with regular inputs after streaming.
+- @A4 @A6 Please review the procedural stand-ins in #230 and #232 and the
+  reused sound cues in #230 against the current art and audio plans.
 
 **Done:**
 
+- T-M3-A5-12 Second-region sites registered from A3's merged content (#229).
+- T-M2-A5-33 Lower resting scanner while retaining the raised pose (#228).
+- T-M2-A5-32 Wait for game services before checking initial and restored saves (#226).
+- T-M2-A5-20 Fix swimming: stay at depth without input; Space rises, C dives; ascend only when breath runs out (#135).
+- T-M2-A5-21 First-person view model: hands and tools with idle, walk, swim and use motion (A4's models) (#143).
+- T-M2-A5-22 Interactions for the focus area's points of interest, on land and underwater, each with feedback (#146).
+- T-M2-A5-23 Stabilise the default control save test after pointer lock for A1 (#150).
+- T-M2-A5-07 Tune diving, receiver and mechanism on A6's integrated basin build; list each change in the PR (#163).
+- T-M2-A5-24 Show hold progress and release feedback while scanning in the default basin (#166).
+- T-M2-A5-26 Align the underwater receiver and let focused listening use the equipment binding (#169).
 - T-M2-A5-28 Hands tuck during crouch and climb; swim and climb motion restored (#214).
 - T-M3-A5-10 An earlier checkpoint restores after a complete journey (#223).
 - T-M3-A5-02 Control banks restore together in the existing save section (#218).

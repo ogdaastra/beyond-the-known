@@ -37,6 +37,7 @@ import deep from '../assets/audio/basin-deep.ogg?url';
 import { createNullAudio, WebAudio } from './audio';
 import { DiscoveryEngine } from './discovery';
 import { puzzleSave } from './gameplay/puzzle-save';
+import { shelfMechanism } from './gameplay/shelf-control';
 import { basinMechanism } from './gameplay/mechanism';
 import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
@@ -52,7 +53,9 @@ import {
   createRenderSystem,
   createThreeRenderService,
 } from './rendering';
-import { createCoastFinishes } from './rendering/materials/coast';
+import { withRelief } from './rendering/coast-relief';
+import { horizonView } from './rendering/materials/stone';
+import { createCoastFinishes, type Finish } from './rendering/materials/coast';
 import { attachShelf } from './rendering/materials/shelf';
 import { attachBasinArt } from './rendering/materials/basin-art';
 import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
@@ -64,6 +67,7 @@ import { Settings } from './ui/settings';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
 import { ScanFeedback } from './gameplay/scan-feedback';
 import { FocusSites } from './gameplay/focus-sites';
+import { fieldPod } from './gameplay/field-pod';
 import { Wildlife } from './gameplay/wildlife';
 import { makeFieldKit } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
@@ -72,6 +76,7 @@ import { makeApproach } from './world/trail';
 import { basinPassage } from './world/entrance';
 import { basinLedges } from './world/ledges';
 import { shelfPassages } from './world/shelf-passages';
+import { shelfPatches, shelfStones } from './world/shelf-sites';
 
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
@@ -160,8 +165,8 @@ function buildRange(
   };
 }
 
-function lightBasin({ render }: GameServices): () => void {
-  const removeHorizon = placeHorizon(render, landmarkGeometry);
+function lightBasin({ render }: GameServices, finish?: Finish): () => void {
+  const removeHorizon = placeHorizon(horizonView(render, finish), landmarkGeometry);
   const sky = new HemisphereLight(0xfff4df, 0x6a7291, 1.45);
   const sun = new DirectionalLight(0xffdfac, 2.1);
   sun.position.set(-4, 3, -2);
@@ -226,15 +231,16 @@ async function boot(): Promise<void> {
   const content = createContentService(bundle);
   const render = createThreeRenderService(canvas);
   const coast = set === 'main' ? createCoastFinishes(bus, render) : undefined;
+  const finish = coast && withRelief(coast.finish);
   const basinArt =
     set === 'main'
       ? attachBasinArt(
           bus,
           render,
           basinMarkers.placements,
-          basinPatches,
+          [...basinPatches, ...shelfPatches],
           CHUNK_SIZE,
-          coast?.finish,
+          finish,
         )
       : undefined;
   let streamed: StreamedWorld | undefined;
@@ -246,9 +252,9 @@ async function boot(): Promise<void> {
         underwater: shelfPassages,
         bus,
         content,
-        render: cullTerrain(createBasinTerrainView(render, coast?.finish)),
+        render: cullTerrain(createBasinTerrainView(render, finish)),
         ledges: basinLedges,
-        stones: basinStones,
+        stones: [...basinStones, ...shelfStones],
         physics,
       });
   } catch (error) {
@@ -313,10 +319,19 @@ async function boot(): Promise<void> {
     streamed ? { prepareGround: streamed.prepareGround.bind(streamed) } : {},
   );
   const interaction = new InteractionSystem();
-  const mechanism = streamed && !orbitOnly ? basinMechanism(content, interaction) : null;
-  if (mechanism) persistence.register(puzzleSave([mechanism.binding()]));
+  const mechanisms =
+    streamed && !orbitOnly
+      ? [
+          basinMechanism(content, interaction),
+          shelfMechanism(content, interaction, () => settings.values.reducedMotion),
+        ].filter((system) => system !== null)
+      : [];
+  if (mechanisms.length)
+    persistence.register(puzzleSave(mechanisms.map((system) => system.binding())));
   const target = entityId('range_receiver');
-  const removeScene = streamed ? lightBasin(services) : buildRange(services, interaction, target);
+  const removeScene = streamed
+    ? lightBasin(services, coast?.finish)
+    : buildRange(services, interaction, target);
 
   // Init order controls registration and reverse teardown. The loop sorts by system order.
   const systems: GameSystem[] = [
@@ -338,7 +353,7 @@ async function boot(): Promise<void> {
         input.dispose();
       },
     },
-    createPauseMenu(uiRoot, settings, set === 'main' && !orbitOnly),
+    createPauseMenu(uiRoot, settings, set === 'main' && !orbitOnly, VERSION),
     ...(orbitOnly
       ? [
           {
@@ -351,7 +366,7 @@ async function boot(): Promise<void> {
       : [player, interaction, createInteractionPrompt(uiRoot)]),
     createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
     audio,
-    ...(mechanism ? [mechanism] : []),
+    ...mechanisms,
     createSaveSystem(uiRoot, slot),
     {
       id: 'boot-status',
@@ -386,7 +401,13 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
-    systems.push(scanner, new Wildlife(interaction, scanner), new FocusSites(interaction, scanner));
+    const pod = fieldPod(content, () => settings.values.reducedMotion);
+    if (pod) systems.push(pod);
+    systems.push(
+      scanner,
+      new Wildlife(interaction, scanner),
+      new FocusSites(interaction, scanner, pod),
+    );
     systems.push(
       new ScanFeedback(scanner),
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),

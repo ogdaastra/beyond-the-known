@@ -8,7 +8,7 @@
   </head>
   <body>
     <header>
-      <span class="brand">BEYOND THE KNOWN</span><span>WORLD EDITOR &nbsp; / &nbsp; V1</span>
+      <span class="brand">BEYOND THE KNOWN</span><span>WORLD EDITOR &nbsp; / &nbsp; V2</span>
     </header>
     <main>
       <section>
@@ -31,14 +31,31 @@
         </div>
         <output id="coords">Move across the map to sample ground</output>
         <p>
-          Click to add or select. Gold marks spawn. Use arrow keys to move 2 m and Enter to place.
+          Click or press Enter to add a marker. Arrow keys move 2 m. Gold marks the start. Diamonds
+          mark points of interest.
         </p>
       </section>
       <aside>
         <h2>Region</h2>
-        <label>Stable ID<input id="id" value="survey_region" spellcheck="false" /></label>
-        <label>Display name<input id="name" value="Survey region" maxlength="60" /></label>
-        <label>Biome<input id="biome" value="rock" spellcheck="false" /></label>
+        <label
+          >Start a survey<select id="example">
+            <option value="">Blank survey</option>
+            <optgroup label="Field surveys">
+              <option value="field-arrival_basin">Basin paths and points</option>
+              <option value="field-submerged_ruins">Northern paths and points</option>
+            </optgroup>
+            <optgroup label="Practice">
+              <option value="arrival_basin">Arrival Basin</option>
+              <option value="submerged_ruins">Submerged Ruins</option>
+            </optgroup>
+          </select></label
+        >
+        <details>
+          <summary>Region details</summary>
+          <label>Stable ID<input id="id" value="survey_region" spellcheck="false" /></label>
+          <label>Display name<input id="name" value="Survey region" maxlength="60" /></label>
+          <label>Biome<input id="biome" value="rock" spellcheck="false" /></label>
+        </details>
         <div class="row">
           <h2>Markers</h2>
           <span id="count">0</span>
@@ -56,11 +73,35 @@
             >
             <label>Yaw (°)<input type="number" id="yaw" min="0" max="359.999" step="any" /></label>
           </div>
+          <label><input type="checkbox" id="poi" /> Point of interest</label>
           <button id="spawn">Set as spawn</button>
         </fieldset>
+      </aside>
+      <aside class="paths-panel">
+        <fieldset id="routes">
+          <legend>Paths</legend>
+          <div class="row">
+            <select id="paths" aria-label="Selected path"></select>
+            <button id="new-path">New path</button>
+          </div>
+          <div id="editing" hidden>
+            <label>Path ID<input id="path-id" spellcheck="false" maxlength="64" /></label>
+            <div class="row">
+              <button id="trace" aria-pressed="false">Trace on map</button>
+              <button id="append">Add selected</button>
+              <button id="undo">Undo stop</button>
+              <button id="delete-path">Delete path</button>
+            </div>
+            <p id="length"></p>
+          </div>
+        </fieldset>
         <p id="status" role="status">Place a marker to begin.</p>
-        <button id="region" disabled>Export region JSON</button>
-        <button id="points" disabled>Export placements</button>
+        <button id="survey" disabled>Export survey with paths</button>
+        <details>
+          <summary>Region and placement exports</summary>
+          <button id="region" disabled>Export region JSON</button>
+          <button id="points" disabled>Export placements</button>
+        </details>
       </aside>
     </main>
     <script type="module" src="./main.ts"></script>

@@ -11,6 +11,7 @@ import {
   type Unsubscribe,
 } from '../contracts';
 import { eyeSubmerged } from './dive-feedback';
+import type { FieldPod } from './field-pod';
 import type { InteractionSystem } from './interaction-system';
 import type { ScannerSystem } from './scanner-system';
 
@@ -26,8 +27,10 @@ interface Services {
 const cue = audioCueId('range_pulse');
 // Reuse A6's soft 92 Hz underwater voice for the short confirmation.
 const submergedCue = audioCueId('water_current');
-const mechanism = puzzleId('puz_basin_upper_conduit');
-const controlRecord = discoveryId('basin_sealed_aperture');
+const controls = new Map([
+  [puzzleId('puz_basin_upper_conduit'), discoveryId('basin_sealed_aperture')],
+  [puzzleId('puz_ruins_resonance_sluice'), discoveryId('ruins_flooded_sluice_gate')],
+]);
 
 /** Bind location data to focus without adding invisible walls or journal gates. */
 export class FocusSites implements GameSystem {
@@ -44,6 +47,7 @@ export class FocusSites implements GameSystem {
   constructor(
     private readonly interactions: Pick<InteractionSystem, 'register'>,
     private readonly scanner: Pick<ScannerSystem, 'register'>,
+    private readonly pod: Pick<FieldPod, 'site' | 'members'> | null = null,
   ) {}
 
   init(s: Services) {
@@ -52,8 +56,18 @@ export class FocusSites implements GameSystem {
     this.wet = eyeSubmerged(s);
     try {
       for (const def of s.content.bundle.discoveries) {
-        if (def.deprecated || !def.location || def.region !== 'arrival_basin') continue;
+        if (def.deprecated || !def.location) continue;
+        if (def.region !== 'arrival_basin' && def.region !== 'submerged_ruins') continue;
         const { trigger } = def;
+        if (trigger === 'scan' && def.id === this.pod?.site) {
+          // Attach the focus spheres to the swimmers instead of empty water.
+          for (const member of this.pod.members) {
+            this.sites.set(member.target, def);
+            this.cleanup.push(this.interactions.register(member.target, 'scan', member));
+            this.cleanup.push(this.scanner.register(member.target, discoveryId(def.id)));
+          }
+          continue;
+        }
         const target = entityId(def.id);
         this.sites.set(target, def);
         if (trigger === 'proximity') {
@@ -86,12 +100,13 @@ export class FocusSites implements GameSystem {
         }),
         s.bus.on('puzzle:state-changed', ({ puzzle, state }) => {
           // The mechanism owns the checkpoint after this synchronous event.
+          const record = controls.get(puzzle);
           if (
-            puzzle === mechanism &&
             state === 'solved' &&
-            this.sites.get(entityId(controlRecord))?.trigger === 'interact'
+            record &&
+            this.sites.get(entityId(record))?.trigger === 'interact'
           )
-            s.discovery.record(controlRecord);
+            s.discovery.record(record);
         }),
         s.bus.on('save:loaded', () => {
           this.held = 0;

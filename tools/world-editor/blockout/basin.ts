@@ -1,3 +1,6 @@
+import { bakeDeep, openChannel } from './deep';
+import { bakePlateau, eastApproach } from './plateau';
+import { crossingRelief } from './crossing';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -91,18 +94,24 @@ function shore(x: number, z: number) {
 }
 
 export function bake(x: number, z: number): Buffer {
-  if (z === -2) return shapeRim(bakeShelf(x, bake(x, -1)), x, z);
+  if (x === 1 && z === 0) return bakePlateau(bake(0, 0));
+  if (z === -3 && x === -1) return bakeDeep(bake(-1, -2));
+  if (z === -2) {
+    const north = shapeRim(bakeShelf(x, bake(x, -1)), x, z);
+    return x === -1 ? openChannel(north) : north;
+  }
   const bytes = Buffer.alloc(67 * 67 * 4);
   for (let j = -1; j <= 65; j++)
     for (let i = -1; i <= 65; i++) {
       const u = Math.max(-128, Math.min(128, x * 128 + i * 2));
       const v = Math.max(-128, Math.min(128, z * 128 + j * 2));
       bytes.writeFloatLE(
-        inletWalk(u, v, focusHeight(u, v, shore(u, v)) + outerRelief(u, v)),
+        inletWalk(u, v, focusHeight(u, v, shore(u, v)) + outerRelief(u, v) + crossingRelief(u, v)),
         ((j + 1) * 67 + i + 1) * 4,
       );
     }
-  return shapeRim(bytes, x, z);
+  const shaped = shapeRim(bytes, x, z);
+  return x === 0 && z === 0 ? eastApproach(shaped) : shaped;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
