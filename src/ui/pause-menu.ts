@@ -294,7 +294,7 @@ export function createPauseMenu(
       root.append(opener, dialog);
 
       function open(withJournal = false, releasedPointer = false) {
-        if (dialog.open) return;
+        if (dialog.open || root.querySelector('dialog[open]')) return;
         previouslyPaused = clock.paused;
         relock = input.pointerLocked || releasedPointer;
         look.textContent = relock
@@ -348,6 +348,7 @@ export function createPauseMenu(
         'keydown',
         (event) => {
           if (event.isComposing || event.altKey || event.metaKey) return;
+          if (!dialog.open && clock.paused) return;
           const escape = event.code === 'Escape';
           const pause = escape || input.bindings().pause.includes(event.code);
           // Keep native Tab navigation outside pointer lock and inside the dialog.

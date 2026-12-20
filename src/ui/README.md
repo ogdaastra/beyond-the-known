@@ -92,3 +92,10 @@ Print a fresh copy per session. No observations leave the browser.
 
 The regional headings count only observations in the current save. A sound
 caption names the region when the ambient pitch changes on crossing.
+
+## Title
+
+On the default route the title holds simulation and autosaves until a choice.
+Continue restores the local checkpoint. New game carries settings forward, offers
+a download and requires confirmation to replace an existing save. The write checks
+the revision shown at the title. Debug, range and material review still start directly.

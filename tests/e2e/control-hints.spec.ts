@@ -1,3 +1,4 @@
+import { enterGame } from '../enter-game';
 import { expect, test } from '@playwright/test';
 
 test('the default control hints follow settings, bindings and keyboard dismissal', async ({
@@ -6,6 +7,7 @@ test('the default control hints follow settings, bindings and keyboard dismissal
   test.slow();
   await page.setViewportSize({ width: 960, height: 600 });
   await page.goto('/');
+  await enterGame(page);
   const hints = page.getByRole('complementary', { name: 'Control hints' });
   const dismiss = page.getByRole('button', { name: 'Dismiss control hints' });
   const save = page.locator('.save-controls');
@@ -27,6 +29,7 @@ test('the default control hints follow settings, bindings and keyboard dismissal
   await expect(hints).toBeHidden();
   await expect(save).toContainText('Saved on this device');
   await page.reload();
+  await enterGame(page, true);
   await expect(save).toContainText('Local save restored', { timeout: 20_000 });
   await expect(hints).toBeHidden();
   await page.keyboard.press('Escape');

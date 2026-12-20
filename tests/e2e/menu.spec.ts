@@ -1,3 +1,4 @@
+import { enterGame } from '../enter-game';
 import { test, expect } from '@playwright/test';
 import type { GameServices } from '../../src/contracts';
 
@@ -47,6 +48,7 @@ test('key capture cancels, changes alternate bindings and honours a rebound paus
   page,
 }) => {
   await page.goto('/');
+  await enterGame(page);
   await page.getByRole('button', { name: 'Pause' }).click();
   const menu = page.getByRole('dialog');
   await menu.getByRole('button', { name: 'Key bindings', exact: true }).click();
@@ -112,6 +114,7 @@ test('mouse look clears the corners but keeps captions and pause controls access
 }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/');
+  await enterGame(page);
   const pause = page.locator('.pause-open');
   const saves = page.locator('.save-controls summary');
   await expect(pause).toBeVisible();

@@ -408,7 +408,16 @@ async function boot(): Promise<void> {
     createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
     audio,
     ...mechanisms,
-    createSaveSystem(uiRoot, slot),
+    createSaveSystem(
+      uiRoot,
+      slot,
+      streamed && !params.has('debug')
+        ? {
+            preview: () => persistence.preview(slot),
+            restart: () => persistence.startNew(slot),
+          }
+        : undefined,
+    ),
     {
       id: 'boot-status',
       order: Number.MAX_SAFE_INTEGER,
