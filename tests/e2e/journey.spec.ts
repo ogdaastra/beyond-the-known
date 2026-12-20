@@ -39,8 +39,8 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
     const local = active.filter((d) => d.region === destination);
     const needed = new Set(local.flatMap((d) => d.prerequisites));
     const prior = active.filter((d) => d.region !== destination && needed.has(d.id));
-    return [...prior, ...local].flatMap(({ id, trigger, location, region }) =>
-      location ? [{ id, trigger, position: location.position, region }] : [],
+    return [...prior, ...local].flatMap(({ id, trigger, location, region, type }) =>
+      location ? [{ id, trigger, position: location.position, region, type }] : [],
     );
   }, destination);
   expect(sites.filter((s) => s.region === destination).length).toBeGreaterThanOrEqual(
@@ -102,6 +102,7 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
       id,
       trigger,
       region,
+      type,
       position: [x, y, z],
     },
   ] of sites.entries()) {
@@ -144,7 +145,14 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
           z + (trigger === 'proximity' ? 0 : 2.25),
         );
         if (trigger !== 'proximity') {
-          await aim(id, x, y + 0.9, z);
+          if (region === 'submerged_ruins' && type === 'organism') {
+            const position = await page.evaluate((id) => {
+              const view = (window as Host).__BTK__?.render.scene.getObjectByName(id);
+              if (!view?.visible) throw new Error('Missing swimmer');
+              return view.position.toArray();
+            }, id);
+            await aim(id, ...position);
+          } else await aim(id, x, y + 0.9, z);
           const key = trigger === 'scan' ? 'q' : trigger === 'listen' ? 'f' : 'e';
           await page.keyboard.down(key);
           try {

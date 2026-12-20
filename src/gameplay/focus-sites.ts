@@ -11,6 +11,7 @@ import {
   type Unsubscribe,
 } from '../contracts';
 import { eyeSubmerged } from './dive-feedback';
+import type { FieldPod } from './field-pod';
 import type { InteractionSystem } from './interaction-system';
 import type { ScannerSystem } from './scanner-system';
 
@@ -46,6 +47,7 @@ export class FocusSites implements GameSystem {
   constructor(
     private readonly interactions: Pick<InteractionSystem, 'register'>,
     private readonly scanner: Pick<ScannerSystem, 'register'>,
+    private readonly pod: Pick<FieldPod, 'site' | 'members'> | null = null,
   ) {}
 
   init(s: Services) {
@@ -57,6 +59,15 @@ export class FocusSites implements GameSystem {
         if (def.deprecated || !def.location) continue;
         if (def.region !== 'arrival_basin' && def.region !== 'submerged_ruins') continue;
         const { trigger } = def;
+        if (trigger === 'scan' && def.id === this.pod?.site) {
+          // Attach the focus spheres to the swimmers instead of empty water.
+          for (const member of this.pod.members) {
+            this.sites.set(member.target, def);
+            this.cleanup.push(this.interactions.register(member.target, 'scan', member));
+            this.cleanup.push(this.scanner.register(member.target, discoveryId(def.id)));
+          }
+          continue;
+        }
         const target = entityId(def.id);
         this.sites.set(target, def);
         if (trigger === 'proximity') {

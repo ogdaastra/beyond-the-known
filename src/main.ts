@@ -65,6 +65,7 @@ import { Settings } from './ui/settings';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
 import { ScanFeedback } from './gameplay/scan-feedback';
 import { FocusSites } from './gameplay/focus-sites';
+import { fieldPod } from './gameplay/field-pod';
 import { Wildlife } from './gameplay/wildlife';
 import { makeFieldKit } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
@@ -394,7 +395,13 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
-    systems.push(scanner, new Wildlife(interaction, scanner), new FocusSites(interaction, scanner));
+    const pod = fieldPod(content, () => settings.values.reducedMotion);
+    if (pod) systems.push(pod);
+    systems.push(
+      scanner,
+      new Wildlife(interaction, scanner),
+      new FocusSites(interaction, scanner, pod),
+    );
     systems.push(
       new ScanFeedback(scanner),
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
