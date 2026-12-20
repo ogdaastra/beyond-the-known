@@ -7,7 +7,7 @@ it('keeps worn sand on the same ground triangles and fades to bare terrain', () 
   const ground = meshTerrain(data, 'full');
   const tile = { x: 0, z: 0, key: '0,0', lod: 'full' } as const;
   expect(makeApproach({ ...tile, lod: 'low' }, ground)).toBeUndefined();
-  expect(makeApproach({ ...tile, x: -1 }, ground)).toBeUndefined();
+  expect(makeApproach({ ...tile, x: 1 }, ground)).toBeUndefined();
   const strip = makeApproach(tile, ground);
   if (!strip) throw new Error('No wear');
   const { geometry, material } = strip;
@@ -34,7 +34,7 @@ it('keeps worn sand on the same ground triangles and fades to bare terrain', () 
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i),
       z = pos.getZ(i);
-    if (x === 4 || x === 20 || z === 46 || z === 82) expect(tint.getW(i)).toBe(0);
+    if (x === 20 || z === 10 || z === 82) expect(tint.getW(i)).toBe(0);
     if (Math.abs(x - (z - 16) / 4) < 1 && tint.getW(i) > 0.25) rows.add(z);
   }
   for (let z = 50; z <= 78; z += 0.5) expect(rows.has(z), String(z)).toBe(true);
@@ -59,4 +59,21 @@ it('fits two scoured strips to the northern tiles without adding a collider', ()
     sand.geometry.dispose();
     sand.material.dispose();
   }
+});
+
+it('carries the sand profile across the shared survey seam to the shore', () => {
+  const ground = meshTerrain(new Float32Array(67 ** 2), 'full');
+  const columns = [-1, 0].map((x) => {
+    const mesh = makeApproach({ x, z: 0, key: [x, 0].join(','), lod: 'full' }, ground);
+    if (!mesh) throw new Error('Missing shore');
+    const pos = mesh.geometry.getAttribute('position');
+    const tint = mesh.geometry.getAttribute('color');
+    const seam: number[] = [];
+    for (let i = 0; i < pos.count; i++) if (pos.getX(i) === 0) seam.push(tint.getW(i));
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+    return seam;
+  });
+  expect(columns[0]).toEqual(columns[1]);
+  expect(Math.max(...(columns[0] ?? []))).toBeGreaterThan(0.3);
 });
