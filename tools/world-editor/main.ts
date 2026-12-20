@@ -1,3 +1,6 @@
+import { example, exportSurvey, pathLength, type Path } from './paths';
+import basin from '../../content/regions/arrival_basin.json';
+import northRegion from '../../content/regions/submerged_ruins.json';
 import { exportPlacements, type Marker } from './placements';
 import { sources, survey } from './survey';
 import { z as schema } from 'zod';
@@ -100,6 +103,105 @@ async function load() {
       bg.fillRect(px(x), py(z), scale, scale);
     }
   const markers: Marker[] = [];
+  const interests = new Set<Marker>();
+  const routes: Path[] = [];
+  let current: Path | undefined,
+    tracing = false,
+    pathSerial = 0;
+  const choose = find('#paths', HTMLSelectElement);
+  const pathId = find('#path-id', HTMLInputElement);
+  const poi = find('#poi', HTMLInputElement);
+  const trace = find('#trace', HTMLButtonElement);
+  const saveSurvey = find('#survey', HTMLButtonElement);
+  const start = find('#example', HTMLSelectElement);
+  start.disabled = Boolean(test);
+  let initial = '';
+  start.onchange = () => {
+    if (
+      (markers.length || routes.length) &&
+      !window.confirm('Replace this survey? Export it first to keep your work.')
+    ) {
+      start.value = initial;
+      return;
+    }
+    try {
+      const def = [basin, northRegion].find((d) => d.id === start.value);
+      const data = def ? example(def.id, sample) : undefined;
+      markers.length = routes.length = 0;
+      interests.clear();
+      current = data?.path;
+      tracing = false;
+      if (data) {
+        markers.push(...data.markers);
+        for (const m of data.points) interests.add(m);
+        routes.push(data.path);
+      }
+      initial = start.value;
+      find('#id', HTMLInputElement).value = def?.id ?? 'survey_region';
+      find('#name', HTMLInputElement).value = def?.name ?? 'Survey region';
+      find('#biome', HTMLInputElement).value = def?.biome ?? 'rock';
+      spawn = selected = markers[0];
+      update();
+    } catch (error) {
+      start.value = initial;
+      status.textContent = String(error);
+    }
+  };
+  function append(p: Marker) {
+    if (current && current.stops.at(-1) !== p) current.stops.push(p);
+  }
+  find('#new-path').onclick = () => {
+    current = { id: 'path_' + String(++pathSerial), stops: [] };
+    routes.push(current);
+    tracing = true;
+    update();
+  };
+  choose.onchange = () => {
+    current = routes[choose.selectedIndex];
+    tracing = false;
+    update();
+  };
+  pathId.oninput = () => {
+    if (current) current.id = pathId.value;
+    const option = choose.selectedOptions[0];
+    if (option) option.textContent = pathId.value;
+  };
+  trace.onclick = () => {
+    tracing = !tracing;
+    update();
+  };
+  find('#append').onclick = () => {
+    if (selected) append(selected);
+    update();
+  };
+  find('#undo').onclick = () => {
+    current?.stops.pop();
+    update();
+  };
+  find('#delete-path').onclick = () => {
+    if (current) routes.splice(routes.indexOf(current), 1);
+    current = routes.at(-1);
+    tracing = false;
+    update();
+  };
+  poi.onchange = () => {
+    if (!selected) return;
+    if (poi.checked) interests.add(selected);
+    else interests.delete(selected);
+    update();
+  };
+  saveSurvey.onclick = () => {
+    if (!spawn) return;
+    try {
+      const data = exportSurvey(input('id'), markers, spawn, routes, interests);
+      download(data.region + '-survey', data);
+      const n = data.paths.length;
+      const m = data.pointsOfInterest.length;
+      status.textContent = `Exported ${n} ${n === 1 ? 'path' : 'paths'} and ${m} ${m === 1 ? 'point' : 'points'} of interest.`;
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : String(error);
+    }
+  };
   let spawn: Marker | undefined, selected: Marker | undefined;
   let serial = 0;
   const inspector = find('#inspector');
@@ -134,6 +236,21 @@ async function load() {
       for (let i = 0; i < canvas.width; i += scale * 16) ctx.fillRect(i, 0, unit, canvas.height);
       for (let j = 0; j < canvas.height; j += scale * 16) ctx.fillRect(0, j, canvas.width, unit);
     }
+    for (const path of routes) {
+      if (path.stops.length < 2) continue;
+      ctx.beginPath();
+      for (const {
+        position: [u, , v],
+      } of path.stops)
+        ctx.lineTo(px(u) + scale / 2, py(v) + scale / 2);
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 5 * unit;
+      ctx.strokeStyle = '#12252a';
+      ctx.stroke();
+      ctx.lineWidth = 2.5 * unit;
+      ctx.strokeStyle = path === current ? '#f7cc86' : '#95e8e0';
+      ctx.stroke();
+    }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `bold ${12 * unit}px monospace`;
@@ -141,7 +258,14 @@ async function load() {
       const u = px(p.position[0]) + scale / 2,
         v = py(p.position[2]) + scale / 2;
       ctx.beginPath();
-      if (p.kind === 'structure') ctx.rect(u - 10 * unit, v - 10 * unit, 20 * unit, 20 * unit);
+      if (interests.has(p)) {
+        ctx.moveTo(u, v - 13 * unit);
+        ctx.lineTo(u + 13 * unit, v);
+        ctx.lineTo(u, v + 13 * unit);
+        ctx.lineTo(u - 13 * unit, v);
+        ctx.closePath();
+      } else if (p.kind === 'structure')
+        ctx.rect(u - 10 * unit, v - 10 * unit, 20 * unit, 20 * unit);
       else ctx.arc(u, v, 11 * unit, 0, 2 * Math.PI);
       ctx.fillStyle = p === spawn ? '#ffcb73' : 'white';
       ctx.fill();
@@ -172,7 +296,26 @@ async function load() {
     }
   }
   function update() {
-    find('#markers').replaceChildren();
+    choose.replaceChildren(...routes.map((path) => new Option(path.id)));
+    choose.disabled = !current;
+    choose.selectedIndex = current ? routes.indexOf(current) : -1;
+    find('#editing').hidden = !current;
+    if (current) {
+      pathId.value = current.id;
+      trace.setAttribute('aria-pressed', String(tracing));
+      trace.textContent = tracing ? 'Stop tracing' : 'Trace on map';
+      find('#append', HTMLButtonElement).disabled = !selected || current.stops.at(-1) === selected;
+      find('#undo', HTMLButtonElement).disabled = !current.stops.length;
+      const order = current.stops.map((stop) => markers.indexOf(stop) + 1).join(' → ');
+      find('#length').textContent =
+        pathLength(current).toFixed(1) +
+        ' m in straight segments · ' +
+        (order || 'Choose the first stop');
+    }
+    saveSurvey.disabled = !spawn;
+    const list = find('#markers');
+    const scroll = list.scrollTop;
+    list.replaceChildren();
     find('#count').textContent = String(markers.length);
     markers.forEach((p, i) => {
       const row = document.createElement('div'),
@@ -189,26 +332,36 @@ async function load() {
       remove.textContent = '×';
       remove.setAttribute('aria-label', 'Remove marker ' + String(i + 1));
       remove.onclick = () => {
+        if (routes.some((path) => path.stops.includes(p))) {
+          status.textContent = 'Undo this stop or delete its path before removing the marker.';
+          return;
+        }
+        interests.delete(p);
         markers.splice(i, 1);
         if (spawn === p) spawn = markers[0];
         if (selected === p) selected = spawn;
         update();
       };
       row.append(pick, remove);
-      find('#markers').append(row);
+      list.append(row);
     });
+    list.scrollTop = scroll;
     points.disabled = region.disabled = !spawn;
     inspector.hidden = !selected;
     if (selected) {
+      [x, , z] = selected.position;
+      poi.checked = interests.has(selected);
       id.value = selected.id;
       kind.value = selected.kind;
       yaw.value = selected.yaw;
       setSpawn.disabled = selected === spawn;
       setSpawn.textContent = selected === spawn ? 'Current spawn' : 'Set as spawn';
     }
-    status.textContent = spawn
-      ? 'Circles are landmarks. Squares are structures.'
-      : 'Place a marker to begin.';
+    status.textContent = tracing
+      ? 'Tracing a path. Click the map or press Enter to add stops.'
+      : spawn
+        ? 'Circles are landmarks. Squares are structures.'
+        : 'Place a marker to begin.';
     draw();
   }
   function place() {
@@ -230,6 +383,7 @@ async function load() {
       markers.push(p);
       spawn ??= p;
     }
+    if (tracing) append(selected);
     update();
   }
   function locate(e: MouseEvent) {
