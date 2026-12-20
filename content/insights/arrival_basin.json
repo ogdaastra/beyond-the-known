@@ -27,6 +27,14 @@
       {
         "kind": "connection",
         "discoveries": ["basin_compact_horizon", "basin_hollow_sounding"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["basin_chime_shell_echo", "basin_gravity_reading"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["basin_compact_horizon", "basin_gravity_reading"]
       }
     ],
     "recontextualizes": [],
