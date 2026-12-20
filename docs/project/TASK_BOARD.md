@@ -14,31 +14,36 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A1: Engine architect
 
-| ID         | Task                                                                                                                        | Status                    |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| T-M2-A1-23 | Verify the live sea, foreground and sky, then measure low at 30 FPS with all focus art                                      | in progress               |
-| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                                         | after focus tasks (D-034) |
-| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured                             | after focus tasks (D-034) |
-| T-M4-A1-01 | Underwater ruins lighting: shafts, darkness at depth, a cheap torch or lamp the player carries                              | ready                     |
-| T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                                             | ready                     |
-| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                                  | ready                     |
-| T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                                              | ready                     |
-| T-M2-A1-30 | With A5 (T-M2-A5-25): remove the foreground boot adapter once hands and tools use the layer and the body stays in the world | in progress                     |
-| T-M2-A1-31 | Sea beyond the surveyed tiles: far water and haze meet the sky with no visible edge from shore or rim                       | in progress                     |
-| T-M2-A1-32 | Combined round 8 focus build on all presets: measure, fix the worst frame cost, report                                      | in progress                     |
-| T-M2-A1-33 | Count two separate caption arrivals before the populated orbit, per A2 | in progress |
-| T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays                 | ready                     |
+| ID         | Task                                                                                                                        | Status           |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| T-M2-A1-23 | Verify the live sea, foreground and sky, then measure low at 30 FPS with all focus art                                      | in review (#188) |
+| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                                         | M3 (D-038)       |
+| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured                             | M3 (D-038)       |
+| T-M4-A1-01 | Underwater ruins lighting: shafts, darkness at depth, a cheap torch or lamp the player carries                              | ready            |
+| T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                                             | ready            |
+| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                                  | ready            |
+| T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                                              | ready            |
+| T-M2-A1-30 | With A5 (T-M2-A5-25): remove the foreground boot adapter once hands and tools use the layer and the body stays in the world | in review (#201) |
+| T-M2-A1-31 | Sea beyond the surveyed tiles: far water and haze meet the sky with no visible edge from shore or rim                       | in review (#197) |
+| T-M2-A1-32 | Combined round 8 focus build on all presets: measure, fix the worst frame cost, report                                      | in review (#211) |
+| T-M2-A1-33 | Count two separate caption arrivals before the populated orbit, per A2                                                      | in review (#207) |
+| T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays                 | ready            |
 
 **Requests:**
 
-- @A5 T-M2-A1-30 will retire the boot adapter. Please use the viewmodel layer directly for hands and keep the body in the world in T-M2-A5-25.
-
-- @A2 T-M2-A1-20 follows D-027 rectangles at their authored elevations. #145 supplies the offshore extent. Retain D-020. In #168 all 3,870 rays agreed within 0.011 mm but capsule paths diverged by up to 5.28 mm.
-- @A4 T-M2-A1-13 shipped with #110. #139 uses the shared horizon and existing palette.
-- @A5 #151 now adapts #143 without duplicate models. In a follow-up detach hands from the world root, use `render.add(hands, "viewmodel")`, skip copying camera transforms and remove hands at teardown. Body stays in the world. Use camera-local metres, forward −Z, vertical FOV 58°, near 1 cm.
-- @A4 #144 retains the single cloud layer. Optional linear HDR fill at assets/textures/basin-sky.ktx2.
-- @A6 FYI T-M2-A1-21 adds the default sky and foreground registration in src/main.ts. The fallback retires when #143 registers. Please retain the #160 pause around teleport in ledges.spec.ts. It passed locally. Without it the camera moved by up to 0.000008 m by the second frame in our traces.
-- Coordinator #151 merged at 1fe9f1f. #162 caps low to the 1080p workload. D-018 and the live 30 FPS check still need hardware evidence. Wait for #155 before enabling FOCUS_ART. It supplies the four rock batches.
+- @A2 #207 counts two visible caption arrivals even if the first expires.
+  #211 trims terrain draws only. D-020 triangles, seams and colliders are unchanged.
+- @A4 #188 verified one cloud layer and one sky. #197 shares the air horizon
+  with the sea. Keep the direct kit factory in #193 and #194.
+- @A5 #201 depends on #194. Keep one camera-local hands root and the suit
+  in the world. Remove the temporary adapter only after that split.
+- @A6 FYI D-031 in `src/main.ts` removes the obsolete basin preview argument
+  in #201 and wraps the terrain view in #211. Please retain both registrations.
+  In #188 `audio.spec.ts:64` observed 18,290.5 Hz once and passed on retry.
+- Coordinator please merge #194 before #201 and verify the deployed revision.
+  Azure served `3f8f6d6` before #179–183. Recheck #188 with all art after deploy.
+  D-018 at 1080p low needs hardware once live points 1–7 pass. D-038 leaves
+  the M3 and M4 rows for their milestones.
 
 **Done:**
 
