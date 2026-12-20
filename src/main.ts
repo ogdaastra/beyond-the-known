@@ -64,6 +64,7 @@ import { Wildlife } from './gameplay/wildlife';
 import { fieldKitPose } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
+import { makeApproach } from './world/trail';
 import { basinPassage } from './world/entrance';
 import { basinLedges } from './world/ledges';
 
@@ -235,6 +236,7 @@ async function boot(): Promise<void> {
   try {
     if (set === 'main')
       streamed = await createWorld({
+        approach: makeApproach,
         passage: basinPassage,
         bus,
         content,
