@@ -84,6 +84,7 @@ test('all basin observation paths survive a single journey and reload', async ({
     );
     await page.waitForFunction((id) => (window as Host).focused === id, id, { timeout: 5000 });
   };
+  let checkpoint = '';
   for (const [
     index,
     {
@@ -131,6 +132,14 @@ test('all basin observation paths survive a single journey and reload', async ({
           id,
         ),
       ).toBe(true);
+      if (index === 0) {
+        checkpoint = await page.evaluate(async () => {
+          const game = (window as Host).__BTK__;
+          const slot = (await game?.persistence.list())?.[0]?.slot;
+          if (!game || !slot) throw new Error('Missing checkpoint');
+          return game.persistence.exportSlot(slot);
+        });
+      }
     });
   }
   await page.reload();
@@ -151,4 +160,29 @@ test('all basin observation paths survive a single journey and reload', async ({
   await entries.nth(1).check();
   await journal.getByRole('button', { name: 'Connect observations' }).click();
   await expect(journal.getByRole('status')).toHaveText(/Selection cleared|New insight recorded/);
+
+  await page.keyboard.press('j');
+  await expect(journal).toBeHidden();
+  // Replace later progress with the earlier, unmodified checkpoint via
+  // the normal file picker. No direct writes to discovery or player state.
+  await panel.locator('summary').click();
+  page.once('dialog', async (dialog) => {
+    await dialog.accept();
+  });
+  await panel.locator('input').setInputFiles({
+    name: 'checkpoint.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(checkpoint),
+  });
+  await expect(panel).toContainText('Save imported and restored', { timeout: 15000 });
+  const restored = () =>
+    page.evaluate((id) => {
+      const game = (window as Host).__BTK__;
+      const entries = game?.discovery.recordedDiscoveries();
+      return entries?.length === 1 && entries[0]?.discovery === id;
+    }, sites[0]?.id);
+  expect(await restored()).toBe(true);
+  await page.reload();
+  await expect(panel).toContainText('Local save restored', { timeout: 15000 });
+  expect(await restored()).toBe(true);
 });
