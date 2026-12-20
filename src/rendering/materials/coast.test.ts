@@ -28,7 +28,7 @@ it('shares the sampler between tiles, skips evicted surfaces and hides clouds on
   bus.emit('player:medium-changed', { medium: 'water', depth: 1 });
   await Promise.resolve();
   coast.finish(b, 'grain');
-  expect(loadTexture).toHaveBeenCalledTimes(5);
+  expect(loadTexture).toHaveBeenCalledTimes(6);
   expect(a.map).toBe(b.map);
   expect(a.map?.wrapS).toBe(RepeatWrapping);
   expect(original.wrapS).toBe(ClampToEdgeWrapping);
@@ -46,7 +46,7 @@ it('shares the sampler between tiles, skips evicted surfaces and hides clouds on
   expect(scene.children).toHaveLength(0);
   expect(dispose).toHaveBeenCalledOnce();
   expect(b.map).toBeNull();
-  expect(release).toHaveBeenCalledTimes(5);
+  expect(release).toHaveBeenCalledTimes(6);
 });
 
 it('returns all late leases even when the world fails during boot', async () => {
@@ -54,5 +54,5 @@ it('returns all late leases even when the world fails during boot', async () => 
   coast.dispose();
   await Promise.resolve();
   expect(scene.children).toHaveLength(0);
-  expect(release).toHaveBeenCalledTimes(5);
+  expect(release).toHaveBeenCalledTimes(6);
 });
