@@ -1,0 +1,161 @@
+{
+  "asOf": "20 December 2026, round 11b",
+  "hero": "Six agents, one alien planet. The game now looks far better than a week ago, but you said it still has no real gameplay or story, and you are right: an audit showed agents spent more effort on tests, documents and tools than on the game. <b>New goal (D-044): the playable story slice.</b> From a fresh start: an opening with a reason to explore, a goal always on screen, the story met in the world, the first chain played end to end, equipment that opens new places and a staged first revelation, 30 to 45 minutes long. Every agent change must now be something you can do, read, hear or see. <b>This page is spoiler-free.</b>",
+  "stats": [
+    ["0 of 8", "story-slice checks passing (just started)"],
+    ["288", "pull requests merged"],
+    ["5 min", "full test run (was 25)"]
+  ],
+  "next": "Next: start all six agents with the prompts below (all rewritten today), in this order: Agent 5, Agent 3 and Agent 6 first (the game loop, the story and how it reaches you), then Agents 2, 4 and 1. The coordinator checks every point on the live site before asking you to play.",
+  "inGame": [
+    "A first-person explorer with visible hands, tools and suit, in a dusk basin by the sea.",
+    "A worn trail from the spawn to a gateway, with composed rocks, plants, cliffs and far spires.",
+    "Swimming and diving with breath, planted underwater shelves, passages, a deep lamp and a glide.",
+    "A scanner, a signal receiver, a journal where you record and connect observations, and physical controls that change the world and stay changed after a reload.",
+    "Two regions joined by a swim, wildlife, layered land and underwater sound that crossfades between regions.",
+    "Missing, and now the priority: a title screen and opening, goals on screen, the story in the world, equipment progression and the first revelation."
+  ],
+  "milestones": [
+    ["M0", "Project foundation", "Complete", ""],
+    ["M1", "Technical foundations: walk, interact and save", "Complete · 39 of 39", ""],
+    ["M2", "Core exploration in one dense area", "Open · 6 of 8 checks, awaiting your verdict", ""],
+    [
+      "M3",
+      "Playable story slice: opening, goals, story, progression, first revelation",
+      "Current (D-044)",
+      "now"
+    ],
+    ["M4", "Vertical slice polish: the go or revise gate", "Next", ""],
+    ["M5", "World expansion: the remaining four regions", "Planned", ""],
+    ["M6", "Content and atmosphere", "Planned", ""],
+    ["M7", "Alpha and blind testing", "Planned", ""],
+    ["M8", "Polish and release", "Planned", ""]
+  ],
+  "accTitle": "M3 acceptance: a real game with a story",
+  "acceptance": [
+    [
+      "To do",
+      "Opening.",
+      "A title screen and an arrival that give you a reason to explore within a minute."
+    ],
+    ["To do", "Always a goal.", "You can always see what to investigate next, never the answer."],
+    [
+      "To do",
+      "Story in the world.",
+      "15 or more story moments to read, hear or witness across both regions."
+    ],
+    [
+      "Pieces exist",
+      "The first chain end to end.",
+      "Scan, record, connect, then a physical action that opens the way on."
+    ],
+    ["To do", "Progression you feel.", "Discoveries give equipment that reaches new places."],
+    [
+      "To do",
+      "The first revelation.",
+      "A staged moment with light, sound and a change in the world."
+    ],
+    ["To do", "Length.", "30 to 45 minutes from a fresh start, saved and resumable."],
+    [
+      "Good so far",
+      "Performance.",
+      "Your laptop held 90 FPS in the basin; checked again on low once the slice is in."
+    ]
+  ],
+  "bars": [
+    ["A1 Engine", 0, 4],
+    ["A2 World", 0, 5],
+    ["A3 Universe", 0, 6],
+    ["A4 Art", 0, 4],
+    ["A5 Gameplay", 0, 6],
+    ["A6 Experience", 0, 6]
+  ],
+  "agents": [
+    [
+      5,
+      "high",
+      "Gameplay architect",
+      "Movement, equipment, scanning, puzzles, wildlife, discovery engine",
+      "Start first: goals on screen, story moments, equipment that opens new places"
+    ],
+    [
+      3,
+      "xhigh",
+      "Universe architect",
+      "Central mystery, discoveries, revelations, canon",
+      "Start first: put the story on screen: the opening, goal lines, story moments"
+    ],
+    [
+      6,
+      "high",
+      "Experience and integration",
+      "Journal, UI, sound, saves, tests, CI, wiring",
+      "Start first: title screen, opening sequence, goal line, story reader"
+    ],
+    [
+      2,
+      "high",
+      "World architect",
+      "Terrain, regions, streaming, world editor",
+      "One story route through both regions, the way between them, the revelation site"
+    ],
+    [
+      4,
+      "xhigh",
+      "Art and atmosphere director",
+      "Visual identity, architecture, materials, assets",
+      "Art for story moments, then the spawn view's unfinished peak and spires"
+    ],
+    [
+      1,
+      "xhigh",
+      "Engine architect",
+      "Rendering, physics, frame loop, performance",
+      "Smooth sky, light on story moments, staging for the revelation"
+    ]
+  ],
+  "decisions": [
+    [
+      "D-044",
+      "Story slice first",
+      "Your call: huge gameplay and story changes now. Every agent change must be something you can do, read, hear or see. Plans, drafts, studies and test-only work are sent back."
+    ],
+    [
+      "D-043",
+      "Faster tests",
+      "The full test run is split over eight machines: about 5 minutes instead of 25. Every merge deploys."
+    ],
+    [
+      "D-042",
+      "Safe merging",
+      "The coordinator checks the game against the tested combination after every batch."
+    ],
+    [
+      "D-041",
+      "This page",
+      "Every prompt is generated from the repository, so this page always has the current prompts. It is your single source of knowledge."
+    ],
+    [
+      "D-032",
+      "Your reset",
+      "First person with hands and tools; a real sea; free CC0 art libraries; one dense area first."
+    ],
+    ["D-031", "Visible or not done", "A feature only counts once you can see it in the live game."],
+    [
+      "D-028",
+      "Your safe reading",
+      "In docs/lore only README, CANON_RULES, DIRECTION, BLIND_TEST_TEMPLATE and CONTENT_HEALTH are safe for you."
+    ],
+    [
+      "D-023, D-017",
+      "Mystery",
+      "One coherent mystery; your structural rules are binding, story specifics are Agent 3's so they can surprise you."
+    ],
+    ["D-019", "Combat", "None. Danger is environmental: depth, darkness, height, the unknown."],
+    [
+      "D-018",
+      "Target hardware",
+      "Integrated GPU at 1080p low, 30 FPS; mid-range discrete GPU at 1080p high, 60 FPS."
+    ]
+  ]
+}
