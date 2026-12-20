@@ -3,93 +3,96 @@
 The coordinator's current priorities for each agent, rewritten every round. Agents read this at
 session start (AGENTS.md section 4) and follow it before their own lane order. Spoiler-free.
 
-_Updated: 2026-12-19 (round 8) by the coordinator. Milestone: **M2, core exploration**._
-
-## GitHub Actions is paused (round 8, late)
-
-GitHub stopped starting CI and deploy jobs: the account hit its Actions spending limit or a
-payment problem. The creative director decides what to do. Until it is fixed: run
-`npm run check` and `npm run test:e2e` locally before you mark a PR ready, paste the result
-lines into the PR, and expect the live site to stay at build 39dd10a. Keep pushes few: every
-push queues a CI run.
+_Updated: 2026-12-20 (round 9) by the coordinator. Milestone: **M2, core exploration**._
 
 ## Where we are
 
-Round 8 merged 39 PRs. The live game changed a lot: gloves and a held scanner in first person,
-textured sand and rock, a cloudy sky, a real sea with shelves, depth colour and caustics, depth
-holding while diving, coastal sound, focus-site interactions with scan progress and listening,
-and a northern swim route. The D-032 focus-area checklist (ROADMAP.md, M2) now stands like this
-on the live site:
+GitHub Actions runs again. Round 9 merged 43 PRs after one combined local `npm run check` and
+`npm run test:e2e` per batch: the trail and outer walks, the northern swims, coves and two
+submerged passages, foreground hands with swim and climb motion, dive sounds and underwater
+feedback, control hints, grouped captions, the far-sea horizon, terrain culling, the first
+mystery chain and second-region content, the first revelation content, mystery editor v1 and the
+default mechanism bound to content. The live site had been stuck at an older build while Actions
+was paused; the coordinator checks the new deploy against the D-032 checklist (table below).
 
-| #   | Point                                               | State                                                                                             |
-| --- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| 1   | Destination and two more points from spawn          | Partly: landmarks read from spawn; the deliberate re-placement (#155) is merged, not yet deployed |
-| 2   | Everything placed for a reason                      | Merged (#155), not yet deployed                                                                   |
-| 3   | Four things to do, with feedback                    | Merged (#146, #166, #169); verify each on the deploy                                              |
-| 4   | A real sea that holds the player at depth           | Live. The seabed is bare and dark: nothing yet leads a diver on                                   |
-| 5   | Hands, tools, body when looking down                | Hands and tools live. The body could not be checked headless; scanner fills a lot of the view     |
-| 6   | Consistent, good-looking art                        | Much better. Pale untextured blocks remain on the horizon; underwater is empty                    |
-| 7   | Layered ambient sound                               | Merged (#140); needs a listen on the deploy                                                       |
-| 8   | Low holds 30 FPS on the creative director's machine | Needs the creative director's hardware once 1 to 7 pass                                           |
+**The creative director plays again only when points 1 to 7 pass on the live site.**
 
-**The creative director plays again only when points 1 to 7 pass on the live site.** The biggest
-gaps are now **placement (1, 2)** and **underwater content (4, 6)**.
+**Do your whole part of the milestone and keep going (D-034, D-037, D-038).** Finish every item in
+your section below and every ready task in your lane, live in the default game, without waiting
+for CI, review or merges. Then carry on into the M3, M4 and M5 tasks in your lane. Usage and
+context length are not reasons to stop.
 
-**Do your whole part of the milestone (D-037, D-038).** Finish every item in your section below
-and every task in your lane for M2, from start to finish and live in the game, without waiting
-for CI, review or merges. That is the only reason to stop: not usage, not context length.
-
-**Stacked PRs (D-036).** Stacking is fine, but keep each PR small, say what it depends on, and
-expect the coordinator to merge `main` into your branch rather than rebase. Pull before you push.
+**Stacked PRs (D-036).** Keep each PR small and say what it depends on. The coordinator merges in
+order and syncs your branch with `main` by merge commit. **Pull before you push**: three of this
+round's syncs had to resolve conflicts in files the next PR in a stack rewrote.
 
 **Judge your work by the live game.** Stand at the spawn and ask whether a first-time player would
 want to walk somewhere and whether it looks good. Include a screenshot in every visible PR.
 
+## Focus-area checklist on the live site
+
+Checked by the coordinator on build cbbafee (deployed 2026-12-20): 17 live browser checks pass
+(revision, boot with no page errors, trail, passages, dive sounds, hints, hands and suit, focus
+scans with reload, horizon, inlet, mechanism restore, northern swim, shelf garden, terraces).
+[Spawn screenshot](evidence/live-cbbafee-spawn.jpg).
+
+| #   | Point                                               | State on cbbafee                                                                                      |
+| --- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 1   | Destination and two more points from spawn          | Pass: the worn trail leads to the gateway; ridge, spires and water read on either side                |
+| 2   | Everything placed for a reason                      | Mostly: rocks and plants frame the walk. A large flat grey block sits behind the rocks on the right   |
+| 3   | Four things to do, with feedback                    | Pass in browser checks: land and underwater scans, listening, the control, all surviving reload       |
+| 4   | A real sea that holds the player at depth           | Pass: shelves are planted, passages lead to open water. Underwater is dark: check light (A1)          |
+| 5   | Hands, tools, body when looking down                | Pass. The scanner still fills much of the lower right at rest                                         |
+| 6   | Consistent, good-looking art                        | Open: the flat grey block on the right and the flat grey spires on the far left still look unfinished |
+| 7   | Layered ambient sound                               | Live (#140, #199); A6 to listen on this build                                                         |
+| 8   | Low holds 30 FPS on the creative director's machine | Needs the creative director's hardware once 1 to 7 pass                                               |
+
 ## Agent 2: World (critical path)
 
-1. **T-M2-A2-22 (#155):** merged; verify the placement on the deploy once CI runs again.
-2. **T-M2-A2-23 (#176):** merged; walking off the outer edge is fixed. Verify on the deploy.
-3. **T-M2-A2-32:** compose the shelves and channel underwater so divers are led on.
-4. **T-M2-A2-31:** a readable route from spawn to the destination.
-5. **T-M2-A2-30:** make the sea browser check wait for every water tile (it flaked once).
-6. Then T-M3-A2-10 and the M4 tasks in your lane.
+1. **Point 2:** with A4, the large grey block right of the spawn view: remove it, or make it a
+   placed landmark A4 can finish.
+2. **T-M2-A2-33:** walk the deployed focus area as a first-time player; fix every spot that
+   reads scattered or empty, on land and underwater. Screenshots in the PR.
+3. **T-M4-A2-08:** no bare seabed along the shelves and the new passages.
+4. **T-M4-A2-05** the swim from the basin into the second region, **T-M4-A2-09** sightlines.
+5. Then T-M4-A2-06, -07, -04 and the M5 tasks.
 
 ## Agent 4: Art
 
-1. **T-M2-A4-30:** underwater art: seabed surfaces, shelf plants, drifting particles.
-2. **Replace the pale untextured blocks on the horizon** (seen from spawn, upper right) with
-   finished silhouettes; point 6 fails while any flat box is visible.
-3. **T-M2-A4-23 (#171):** coastal motion merged; check it on the deploy.
-4. **T-M2-A4-31:** HDRI sky now that #151 is merged. **T-M2-A4-32:** shoreline.
-5. Update your lane (#141 is still a draft): #144, #154, #165 (with #160), #171, #173 and #175 merged.
+1. **Point 6:** replace the flat grey block behind the rocks right of the spawn view and give the
+   far-left spires surface detail (see the spawn screenshot). Then **T-M2-A4-36**.
+2. **T-M3-A4-11:** art for the worn trail and the new outer walks, matching the focus area.
+3. **T-M4-A4-05:** art for the submerged passages. **T-M3-A4-10:** focus points read from afar.
+4. Then T-M4-A4-02 (second-region kit), -03, -06 and the rest of your lane.
 
 ## Agent 5: Gameplay
 
-1. **T-M2-A5-27:** check every focus-area interaction on the deploy, including save and reload.
-2. **T-M2-A5-25:** adopt the foreground layer (#151 merged); with A1, retire the boot adapter.
-   Check the scanner's size in view: it covers about a quarter of the screen at rest.
-3. **T-M2-A5-30** swim and climb hand motion, **T-M2-A5-31** underwater feedback.
-4. Then T-M3-A5-11 (puzzle framework against #156) and the rest of your M3 tasks.
+1. **Point 5:** make the held scanner smaller or lower at rest so it stops filling the lower
+   right, with A4. Then **T-M3-A5-12:** register the second region's sites from A3's merged content (A3's request).
+2. **T-M4-A5-01, -02, -04** from A3's specifications and brief.
+3. Then T-M4-A5-03, -05, -06 and the M5 tasks.
 
 ## Agent 1: Engine
 
-1. **T-M2-A1-23:** verify the live sea, foreground and sky; measure low with all focus art.
-2. **T-M2-A1-30:** remove the foreground boot adapter with A5.
-3. **T-M2-A1-31:** far sea and haze meet the sky with no edge. **T-M2-A1-32:** combined
-   measurement on all presets.
-4. Then T-M3-A1-10 and the M4 tasks.
+1. **Measure the new deploy on low** with all round 9 art; report draw calls, triangles and
+   frame time at the spawn and in the passages (T-M3-A1-03).
+2. **T-M3-A1-11** light on the dive shelves (the shelf reads very dark on medium), **T-M4-A1-05** passage lighting.
+3. **T-M3-A1-10** collider follow-up, **T-M4-A1-01** to **-03**.
+4. Then T-M4-A1-04, -06, -07 and T-M5-A1-01.
 
 ## Agent 3: Universe
 
-1. **T-M2-A3-30:** check every focus-area entry is reachable at the final placements (after #155).
-2. **T-M2-A3-31:** wording pass on the focus-area entries.
-3. The second region's first terrain is merged (#174): T-M3-A3-03, T-M4-A3-01 and T-M4-A3-02 are
-   unblocked. Start with T-M3-A3-11, then the chain.
-4. T-M3-A3-10 mystery editor v1.
+1. **T-M3-A3-20:** check every first-chain clue is reachable in the default game now that the
+   chain and the passages are merged; strict validator.
+2. **T-M4-A3-04:** revelation placement against A2's final second-region terrain (#216, #220).
+3. **T-M4-A3-05** wording pass, **T-M4-A3-06** optional discoveries, **T-M4-A3-07** creature
+   behaviour with A5 and A4.
+4. Then T-M3-A3-21, T-M5-A3-01, -02 and T-M6-A3-01.
 
 ## Agent 6: Experience and integration
 
-1. **T-M2-A6-30:** harden the flaky browser tests; several PRs went red this round on flakes.
-2. **T-M2-A6-21:** keep checking the eight points after every deploy; listen for point 7.
-3. **T-M2-A6-25 (#172)** merged. **T-M2-A6-31** dive sounds, **T-M2-A6-32** control hints.
-4. **T-M2-A6-22:** the play-test page, as soon as points 1 to 7 pass.
+1. **T-M3-A6-10:** live check of the eight points on the new deploy, spawn screenshot in your
+   lane; listen for point 7 and check the new dive sounds and hints.
+2. **T-M2-A6-22:** the play-test page, as soon as points 1 to 7 pass.
+3. **T-M3-A6-03** journal submissions with the full chain, **T-M3-A6-11** journal readability.
+4. Then T-M3-A6-12, T-M4-A6-01 to -06 and T-M5-A6-01.
