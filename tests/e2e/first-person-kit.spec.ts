@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
-import type { Scene } from 'three';
+import type { Camera, Mesh, Scene } from 'three';
 import type { GameServices } from '../../src/contracts';
 
-type Host = Window & { __BTK__?: GameServices & { render: { view: { scene: Scene } } } };
+type Host = Window & {
+  __BTK__?: GameServices & { render: { view: { scene: Scene; camera: Camera } } };
+};
 
 test('default hands draw, raise each tool and reveal the suit when looking down', async ({
   page,
@@ -19,7 +21,7 @@ test('default hands draw, raise each tool and reveal the suit when looking down'
       return {
         scanner: scanner?.visible,
         receiver: kit?.getObjectByName('held-receiver')?.visible,
-        tucked: (scanner?.parent?.position.z ?? -1) > -0.58,
+        tucked: (scanner?.parent?.position.z ?? -1) > -0.817,
         raised: (scanner?.parent?.position.y ?? -1) > -0.24,
         suit: game?.render.scene.getObjectByName('suit')?.parent?.visible,
       };
@@ -27,6 +29,29 @@ test('default hands draw, raise each tool and reveal the suit when looking down'
   await expect
     .poll(pose)
     .toEqual({ scanner: true, receiver: false, raised: false, tucked: false, suit: false });
+  // Measure the actual fitted geometry in the camera that draws the tool.
+  // Keep its highest point in the bottom 30% of the picture at rest.
+  const top = () =>
+    page.evaluate(() => {
+      const view = (window as Host).__BTK__?.render.view;
+      const scanner = view?.scene.getObjectByName('held-scanner') as Mesh | undefined;
+      if (!view || !scanner) throw new Error('Missing scanner');
+      // The foreground joint exists before its asynchronous mesh lease resolves.
+      if (!scanner.geometry.hasAttribute('position')) return 0;
+      const positions = scanner.geometry.getAttribute('position');
+      if (positions.count === 0) return 0;
+      const point = scanner.position.clone();
+      let highest = -Infinity;
+      for (let i = 0; i < positions.count; i++) {
+        point
+          .fromBufferAttribute(positions, i)
+          .applyMatrix4(scanner.matrixWorld)
+          .project(view.camera);
+        highest = Math.max(highest, point.y);
+      }
+      return (1 - highest) / 2;
+    });
+  await expect.poll(top, { timeout: 15000 }).toBeGreaterThan(0.7);
   // Other tiles can finish loading even while paused. Only count the kit's
   // own draws, including the first frame after the model lease resolves.
   const draws = () =>
