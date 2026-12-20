@@ -195,6 +195,93 @@ export const structureDefinitionSchema = z
 export type StructureDefinition = z.infer<typeof structureDefinitionSchema>;
 
 // ---------------------------------------------------------------------------------------------
+// Story slices: opening beats, arrival cards, chapters and goal lines (owner: Agent 3)
+
+export const openingBeatSchema = z
+  .object({
+    id: stableIdSchema,
+    heading: z.string().min(1).max(80).optional(),
+    text: z.string().min(1),
+    caption: z.string().min(1).max(120).optional(),
+    durationSeconds: z.number().positive().max(30),
+  })
+  .strict();
+export type OpeningBeat = z.infer<typeof openingBeatSchema>;
+
+export const arrivalCardSchema = z
+  .object({
+    region: stableIdSchema,
+    title: z.string().min(1).max(60),
+    subtitle: z.string().min(1).max(100),
+  })
+  .strict();
+export type ArrivalCard = z.infer<typeof arrivalCardSchema>;
+
+export const goalConditionSchema = z.discriminatedUnion('kind', [
+  z
+    .object({ kind: z.literal('any_discovery'), discoveries: z.array(stableIdSchema).min(1) })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('min_discoveries'),
+      discoveries: z.array(stableIdSchema).min(2),
+      count: z.number().int().min(1),
+    })
+    .strict(),
+  z
+    .object({ kind: z.literal('all_discoveries'), discoveries: z.array(stableIdSchema).min(1) })
+    .strict(),
+  z.object({ kind: z.literal('any_insight'), insights: z.array(stableIdSchema).min(1) }).strict(),
+  z.object({ kind: z.literal('puzzle_solved'), puzzle: stableIdSchema }).strict(),
+]);
+export type GoalCondition = z.infer<typeof goalConditionSchema>;
+
+export const goalStepSchema = z
+  .object({
+    id: stableIdSchema,
+    order: z.number().int().min(1),
+    chapter: z.number().int().min(1).max(6),
+    region: stableIdSchema,
+    /** On-screen investigation line: what to look into next, never a conclusion. */
+    prompt: z.string().min(1).max(140),
+    detail: z.string().min(1).max(260).optional(),
+    completeWhen: goalConditionSchema.optional(),
+  })
+  .strict();
+export type GoalStep = z.infer<typeof goalStepSchema>;
+
+export const chapterDefinitionSchema = z
+  .object({
+    number: z.number().int().min(1).max(6),
+    id: stableIdSchema,
+    title: z.string().min(1).max(60),
+    summary: z.string().min(1).max(200),
+  })
+  .strict();
+export type ChapterDefinition = z.infer<typeof chapterDefinitionSchema>;
+
+export const storySliceSchema = z
+  .object({
+    ...base,
+    title: z.string().min(1).max(80),
+    regions: z.array(stableIdSchema).min(1),
+    opening: z
+      .object({
+        title: z.string().min(1).max(80),
+        subtitle: z.string().min(1).max(120),
+        beats: z.array(openingBeatSchema).min(1),
+        firstGoal: stableIdSchema,
+      })
+      .strict(),
+    arrivalCards: z.array(arrivalCardSchema).default([]),
+    chapters: z.array(chapterDefinitionSchema).min(1),
+    goals: z.array(goalStepSchema).min(1),
+    spoilerTier: spoilerTierSchema,
+  })
+  .strict();
+export type StorySliceDefinition = z.infer<typeof storySliceSchema>;
+
+// ---------------------------------------------------------------------------------------------
 // Registry of content kinds: folder name -> schema. Adding a kind is an Interface Change.
 
 export const CONTENT_KINDS = {
@@ -205,6 +292,7 @@ export const CONTENT_KINDS = {
   puzzles: puzzleDefinitionSchema,
   creatures: creatureDefinitionSchema,
   structures: structureDefinitionSchema,
+  story: storySliceSchema,
 } as const;
 
 export type ContentKind = keyof typeof CONTENT_KINDS;
@@ -217,6 +305,7 @@ export interface ContentBundle {
   readonly puzzles: readonly PuzzleDefinition[];
   readonly creatures: readonly CreatureDefinition[];
   readonly structures: readonly StructureDefinition[];
+  readonly story?: readonly StorySliceDefinition[];
 }
 
 export const CONTENT_KIND_NAMES = Object.keys(CONTENT_KINDS) as ContentKind[];
@@ -234,5 +323,6 @@ export function emptyContentBundle(): ContentBundle {
     puzzles: [],
     creatures: [],
     structures: [],
+    story: [],
   };
 }

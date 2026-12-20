@@ -57,6 +57,7 @@ export function parseContent(files: readonly ContentFile[], set: ContentSet): Co
     puzzles: [],
     creatures: [],
     structures: [],
+    story: [],
   };
 
   for (const file of files) {
