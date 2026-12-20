@@ -1,0 +1,34 @@
+.field-goal {
+  position: fixed;
+  left: clamp(10px, 2vw, 32px);
+  bottom: clamp(12px, 4vh, 40px);
+  box-sizing: border-box;
+  width: min(22rem, 35vw);
+  padding: 0.75em 1em;
+  background: linear-gradient(110deg, #051820f5, #09202dd9);
+  border-left: 3px solid #81dfcf;
+  color: #f6f4df;
+  pointer-events: none;
+  font:
+    500 calc(1rem * var(--text-scale, 1))/1.4 system-ui,
+    sans-serif;
+}
+.field-goal strong {
+  display: block;
+  color: #9befde;
+  margin-bottom: 0.35em;
+  font: bold 0.72em/1.25 monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+}
+@media (max-width: 750px), (max-height: 400px) {
+  .field-goal {
+    padding: 0.4em 0.65em;
+    font-size: calc(0.75rem * var(--text-scale, 1));
+    bottom: 6px;
+    width: 36vw;
+  }
+  .field-goal strong {
+    display: none;
+  }
+}
