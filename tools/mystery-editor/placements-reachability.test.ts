@@ -167,7 +167,7 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
     const basinStructures = bundle.structures.filter(
       (s) => s.region === 'arrival_basin' && !s.deprecated,
     );
-    expect(basinStructures.length).toBeGreaterThanOrEqual(5);
+    expect(basinStructures.length).toBeGreaterThanOrEqual(9);
 
     for (const s of basinStructures) {
       expect(s.position, `${s.id} must define a position`).toBeDefined();
@@ -185,43 +185,142 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
     }
   });
 
-  it('allows earning both Arrival Basin Layer A insights through real discovery connections and puzzle solution', () => {
+  it('maintains symmetric relatedDiscoveries links across the main content bundle', () => {
+    const { bundle } = loadMainBundle();
+    const byId = new Map(bundle.discoveries.map((d) => [d.id, d]));
+    for (const d of bundle.discoveries) {
+      for (const related of d.relatedDiscoveries) {
+        const peer = byId.get(related);
+        expect(peer, `${d.id} related discovery ${related} exists`).toBeDefined();
+        expect(
+          peer?.relatedDiscoveries.includes(d.id),
+          `${related} should reciprocally reference ${d.id}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('allows earning every insight via each authored connection and solution route', () => {
     const { bundle } = loadMainBundle();
     const content = createContentService(bundle);
+    const discById = new Map(bundle.discoveries.map((d) => [d.id, d]));
 
-    // Path 1: earn both insights purely via journal connections.
-    const engineA = new DiscoveryEngine({
+    const recordWithPrereqs = (engine: DiscoveryEngine, id: string): void => {
+      if (engine.isRecorded(discoveryId(id))) return;
+      const def = discById.get(id);
+      expect(def, `discovery ${id} exists`).toBeDefined();
+      for (const pre of def?.prerequisites ?? []) recordWithPrereqs(engine, pre);
+      expect(engine.record(discoveryId(id)), `record ${id}`).toBe(true);
+    };
+
+    expect(bundle.discoveries.length).toBeGreaterThanOrEqual(23);
+    expect(bundle.puzzles.length).toBeGreaterThanOrEqual(2);
+    expect(bundle.insights.length).toBeGreaterThanOrEqual(4);
+
+    const rev1 = bundle.insights.find((i) => i.id === 'ins_rev1_downward_instrument');
+    expect(rev1, 'First Revelation exists').toBeDefined();
+    expect(rev1?.recontextualizes).toHaveLength(5);
+    for (const recon of rev1?.recontextualizes ?? []) {
+      expect(discById.get(recon.discovery)?.region).toBe('arrival_basin');
+    }
+
+    for (const def of bundle.insights) {
+      if (def.deprecated) continue;
+      for (const trigger of def.earnedBy) {
+        const engine = new DiscoveryEngine({
+          content,
+          bus: new TypedEventBus(),
+          clock: new SimulationClock(),
+        });
+        if (trigger.kind === 'connection') {
+          for (const d of trigger.discoveries) recordWithPrereqs(engine, d);
+          expect(engine.proposeConnection(trigger.discoveries.map((d) => discoveryId(d)))).toBe(
+            insightId(def.id),
+          );
+        } else if (trigger.kind === 'solution') {
+          // Knowledge-free rule (D-006): puzzle solution works with zero prior discoveries/insights.
+          expect(engine.notifyPuzzleSolved(puzzleId(trigger.puzzle))).toContain(insightId(def.id));
+        }
+        expect(engine.hasInsight(insightId(def.id))).toBe(true);
+      }
+    }
+  });
+
+  it('grounds Submerged Ruins discoveries and structures on #174 shelf terrain reachable by swimming from spawn', () => {
+    const { bundle } = loadMainBundle();
+    const { sample } = loadSurvey();
+    const basin = bundle.regions.find((r) => r.id === 'arrival_basin');
+    const ruins = bundle.regions.find((r) => r.id === 'submerged_ruins');
+    expect(basin?.spawn).toBeDefined();
+    expect(ruins).toBeDefined();
+    if (!basin?.spawn || !ruins) return;
+
+    const visited = reachableCellsFromSpawn(sample, basin.spawn);
+    const ruinsDiscoveries = bundle.discoveries.filter(
+      (d) => d.region === 'submerged_ruins' && !d.deprecated,
+    );
+    expect(ruinsDiscoveries).toHaveLength(7);
+
+    for (const d of ruinsDiscoveries) {
+      expect(d.location, `${d.id} must define a location`).toBeDefined();
+      if (!d.location) continue;
+      const [x, y, z] = d.location.position;
+
+      expect(x, `${d.id} X in bounds`).toBeGreaterThanOrEqual(ruins.bounds.min[0]);
+      expect(x, `${d.id} X in bounds`).toBeLessThanOrEqual(ruins.bounds.max[0]);
+      expect(y, `${d.id} underwater`).toBeLessThan(0);
+      expect(y, `${d.id} Y in bounds`).toBeGreaterThanOrEqual(ruins.bounds.min[1]);
+      expect(z, `${d.id} Z in bounds`).toBeGreaterThanOrEqual(ruins.bounds.min[2]);
+      expect(z, `${d.id} Z in bounds`).toBeLessThanOrEqual(ruins.bounds.max[2]);
+      expect(d.location.radius, `${d.id} interaction radius`).toBeGreaterThanOrEqual(4);
+
+      const ground = sample(x, z);
+      expect(ground, `${d.id} lies on streamed shelf terrain`).not.toBeNull();
+      if (ground !== null) {
+        if (d.type === 'organism') {
+          // Pelagic swimmers hover slightly above the lower shelf floor.
+          expect(y - ground, `${d.id} hovers cleanly above floor`).toBeGreaterThanOrEqual(0);
+          expect(y - ground, `${d.id} stays close to shelf floor`).toBeLessThanOrEqual(2);
+        } else {
+          expect(Math.abs(y - ground), `${d.id} Y drift against shelf terrain`).toBeLessThan(0.001);
+        }
+      }
+
+      const gx = Math.round(x / 2) * 2;
+      const gz = Math.round(z / 2) * 2;
+      expect(visited.has(`${String(gx)},${String(gz)}`), `${d.id} reachable from basin spawn`).toBe(
+        true,
+      );
+    }
+
+    const ruinsStructures = bundle.structures.filter(
+      (s) => s.region === 'submerged_ruins' && !s.deprecated,
+    );
+    expect(ruinsStructures).toHaveLength(4);
+    for (const s of ruinsStructures) {
+      expect(s.position).toBeDefined();
+      if (!s.position) continue;
+      const [x, y, z] = s.position;
+      const ground = sample(x, z);
+      expect(ground).not.toBeNull();
+      if (ground !== null) {
+        expect(Math.abs(y - ground), `${s.id} grounded on shelf`).toBeLessThan(0.001);
+      }
+    }
+
+    const drifter = bundle.creatures.find((c) => c.id === 'ruins_phase_drifter');
+    expect(drifter?.regions).toContain('submerged_ruins');
+    expect(drifter?.scanDiscovery).toBe('ruins_phase_drifters');
+
+    // Verify depth-1 prerequisite on ruins_deep_signal_clarity.
+    const content = createContentService(bundle);
+    const engine = new DiscoveryEngine({
       content,
       bus: new TypedEventBus(),
       clock: new SimulationClock(),
     });
-    expect(engineA.record(discoveryId('basin_hollow_sounding'))).toBe(true);
-    expect(engineA.record(discoveryId('basin_gravity_reading'))).toBe(true);
-    expect(
-      engineA.proposeConnection([
-        discoveryId('basin_hollow_sounding'),
-        discoveryId('basin_gravity_reading'),
-      ]),
-    ).toBe(insightId('ins_hollow_world'));
-
-    expect(engineA.record(discoveryId('basin_split_blade_arches'))).toBe(true);
-    expect(engineA.record(discoveryId('basin_coastal_glyphs'))).toBe(true);
-    expect(
-      engineA.proposeConnection([
-        discoveryId('basin_split_blade_arches'),
-        discoveryId('basin_coastal_glyphs'),
-      ]),
-    ).toBe(insightId('ins_harmonic_grammar'));
-
-    // Path 2: puzzle solution earns ins_harmonic_grammar without requiring prior insights (D-006).
-    const engineB = new DiscoveryEngine({
-      content,
-      bus: new TypedEventBus(),
-      clock: new SimulationClock(),
-    });
-    expect(engineB.notifyPuzzleSolved(puzzleId('puz_basin_upper_conduit'))).toEqual([
-      insightId('ins_harmonic_grammar'),
-    ]);
-    expect(engineB.hasInsight(insightId('ins_harmonic_grammar'))).toBe(true);
+    expect(engine.record(discoveryId('ruins_deep_signal_clarity'))).toBe(false);
+    expect(engine.record(discoveryId('basin_subterranean_hum'))).toBe(true);
+    expect(engine.record(discoveryId('ruins_deep_signal_clarity'))).toBe(true);
   });
 });
