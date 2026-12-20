@@ -35,3 +35,8 @@ Only explicitly acoustic wildlife bindings can scan a listening record.
 ScanFeedback reads ScannerSystem.progress after the scan update. The stationary
 arc fills during a valid hold, stays full until release, and disappears on pause,
 loss of focus or load. Its geometry is reused. It never directs the player to a site.
+
+DiveFeedback confirms a fresh underwater journal record with a tick and six
+instanced bubbles. Reduced motion keeps only the tick. The response clears on
+surfacing, pause or restore. The existing medium event switches site responses
+to A6's low water tone while the eye is submerged. The journal cue stays separate.

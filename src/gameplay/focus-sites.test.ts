@@ -10,7 +10,7 @@ import {
 import { TypedEventBus } from '../core';
 import { FocusSites } from './focus-sites';
 
-function fixture() {
+function fixture(submerged = false) {
   const bus = new TypedEventBus();
   const camera = new PerspectiveCamera();
   const clock = { paused: false };
@@ -57,6 +57,9 @@ function fixture() {
     input: { isDown },
     clock,
     bus,
+    world: {
+      sampleWater: () => ({ submerged, surfaceY: 0, depth: submerged ? 1 : 0, current: null }),
+    },
     render: { camera },
     content: { bundle },
     discovery: { record, isRecorded: (id) => entries.has(id) },
@@ -151,4 +154,25 @@ it('requires sustained receiver focus and never double-saves an overlapping acti
   sites.update(1);
   expect(record).toHaveBeenCalledTimes(2);
   expect(save).toHaveBeenCalledOnce();
+});
+
+it('changes the response at the eye boundary, including held listening', () => {
+  const { sites, bus, isDown, camera, cue, save } = fixture();
+  camera.position.z = 20;
+  const target = entityId('test_listen');
+  bus.emit('player:medium-changed', { medium: 'water', depth: 1 });
+  bus.emit('interaction:focus-changed', { target, verb: 'listen' });
+  isDown.mockReturnValue(true);
+  sites.update(1);
+  expect(cue).toHaveBeenCalledExactlyOnceWith({ cue: 'water_current', position: [0, 0, 0] });
+  bus.emit('player:medium-changed', { medium: 'air', depth: 0 });
+  bus.emit('interaction:performed', { target, verb: 'listen' });
+  expect(cue).toHaveBeenLastCalledWith({ cue: 'range_pulse', position: [0, 0, 0] });
+  expect(save).toHaveBeenCalledOnce();
+});
+
+it('uses the restored medium even if the eye was submerged before registration', () => {
+  const { bus, cue } = fixture(true);
+  bus.emit('interaction:performed', { target: entityId('test_read'), verb: 'read' });
+  expect(cue).toHaveBeenCalledExactlyOnceWith({ cue: 'water_current', position: [0, 0, 0] });
 });

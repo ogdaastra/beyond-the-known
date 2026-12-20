@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
+import type { Scene } from 'three';
 import type { GameServices } from '../../src/contracts';
-type Host = Window & { __BTK__?: GameServices };
+type Host = Window & { __BTK__?: GameServices & { render: { view: { scene: Scene } } } };
 
 test('default journal keeps separate land and underwater field scans after reload', async ({
   page,
@@ -67,6 +68,17 @@ test('default journal keeps separate land and underwater field scans after reloa
   await page.evaluate(() => {
     const g = (window as Host).__BTK__;
     if (!g) throw new Error('No game');
+    g.bus.on('audio:cue', ({ cue }) => {
+      if (cue === 'water_current') document.body.dataset['softCue'] = 'yes';
+    });
+    const bubbles = g.render.view.scene.getObjectByName('confirmation-bubbles');
+    if (!bubbles) throw new Error('Missing feedback');
+    const original = bubbles.onAfterRender.bind(bubbles);
+    bubbles.onAfterRender = (...args) => {
+      original(...args);
+      document.body.dataset['bubbles'] = 'drawn';
+      bubbles.onAfterRender = original;
+    };
     const off = g.bus.on('save:completed', () => {
       off();
       document.body.dataset['saved'] = 'yes';
@@ -75,6 +87,8 @@ test('default journal keeps separate land and underwater field scans after reloa
   await scan(2);
   expect(await submerged()).toBe(true);
   await page.keyboard.up('c');
+  await expect(page.locator('body')).toHaveAttribute('data-bubbles', 'drawn');
+  await expect(page.locator('body')).toHaveAttribute('data-soft-cue', 'yes');
   await page.waitForFunction(() => document.body.dataset['saved'] === 'yes');
   await page.reload();
   await expect(page.locator('.save-controls')).toContainText('Local save restored');
