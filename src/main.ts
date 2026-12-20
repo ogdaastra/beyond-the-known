@@ -60,6 +60,8 @@ import { horizonView } from './rendering/materials/stone';
 import { createCoastFinishes, type Finish } from './rendering/materials/coast';
 import { attachShelf } from './rendering/materials/shelf';
 import { attachRibs } from './rendering/materials/mount-ribs';
+import { attachStoryKit } from './rendering/materials/story-kit';
+import { attachStage } from './rendering/materials/stage';
 import { attachBasinArt } from './rendering/materials/basin-art';
 import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
 import { CHUNK_SIZE } from './world/chunk-grid';
@@ -321,6 +323,7 @@ async function boot(): Promise<void> {
     persistence,
   };
 
+  const removeStoryKit = streamed ? attachStoryKit(services, coast?.finish) : undefined;
   const orbitOnly = params.has('debug') && params.has('orbit');
   const orbit = createDebugOrbitCameraSystem();
   const interaction = new InteractionSystem();
@@ -341,11 +344,14 @@ async function boot(): Promise<void> {
     streamed && !orbitOnly ? [basinControl, shelfControl].filter((system) => system !== null) : [];
   const physical = mechanisms.map((system) => system.binding());
   if (physical.length) persistence.register(puzzleSave(physical));
+  let removeStage: (() => void) | undefined;
   const deepRegion = streamed && content.region(regionId('submerged_ruins'));
   if (deepRegion) {
     const id = puzzleId('puz_ruins_resonance_sluice');
     const local = physical.find((entry) => entry.puzzle === id);
     const anchor = content.discovery(discoveryId('ruins_flooded_sluice_gate'))?.location?.position;
+    if (anchor && ribs)
+      removeStage = attachStage(render, anchor, ribs.light.line.color, coast?.finish);
     render.diveLight.bind(
       deepRegion.bounds,
       bus,
@@ -388,6 +394,8 @@ async function boot(): Promise<void> {
         removeScene();
         stopLight?.();
         stopRestore?.();
+        removeStoryKit?.();
+        removeStage?.();
         ribs?.dispose();
         shelf?.dispose();
         basinArt?.dispose();
