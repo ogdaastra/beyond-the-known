@@ -513,10 +513,7 @@ async function boot(): Promise<void> {
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
     const pod = fieldPod(content, () => settings.values.reducedMotion, createMantle);
-    if (pod) {
-      audio.followSwimmers(pod.members);
-      systems.push(pod);
-    }
+    if (pod) systems.push(pod);
     systems.push(
       scanner,
       new Wildlife(interaction, scanner),
@@ -526,6 +523,7 @@ async function boot(): Promise<void> {
       new ScanFeedback(scanner, () => player.movementMode === 'diving'),
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
     );
+    if (pod) audio.followSwimmers(pod.members);
   }
   if (streamed)
     render.enableBasin(
