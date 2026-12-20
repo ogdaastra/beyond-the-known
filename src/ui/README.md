@@ -50,3 +50,11 @@ Click the canvas to look around. While the pointer is captured, the two corner
 controls leave the view. Captions, gameplay feedback and persistent save warnings
 remain available. Release the pointer with Escape to reach the pause menu and
 Saves. Without pointer lock the controls remain available by mouse or keyboard.
+
+## Control hints
+
+The default game shows the current movement, scanner, listening and swimming
+keys before mouse look. Use the dismiss button by mouse or keyboard to hide
+them for this save. Pause and select Settings → Control hints to bring them
+back. The strip gives way to focused actions, mouse look, menus, the debug
+readout and expanded or warning save controls. Older settings default to on.
