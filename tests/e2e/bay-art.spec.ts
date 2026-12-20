@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import type { GameServices } from '../../src/contracts';
-import type { Mesh, BufferGeometry, MeshLambertMaterial } from 'three';
 type Host = Window & { __BTK__?: GameServices };
 
 test('the two folded spans draw at the upper landing and clear the swim lane', async ({ page }) => {
@@ -23,12 +22,12 @@ test('the two folded spans draw at the upper landing and clear the swim lane', a
     if (!game) throw new Error('No game');
     const meshes = game.render.scene.getObjectsByProperty('name', 'bay-rib');
     const drawn = new Set<number>();
-    const restore = meshes.map((object) => {
-      const mesh = object as Mesh<BufferGeometry, MeshLambertMaterial>;
+    const restore = meshes.map((mesh) => {
       const original = mesh.onAfterRender.bind(mesh);
       mesh.onAfterRender = (...args) => {
         original(...args);
-        if (mesh.material.map?.name === 'coast-cliff') drawn.add(mesh.id);
+        const surface = args[4] as { map?: { name: string } };
+        if (surface.map?.name === 'coast-cliff') drawn.add(mesh.id);
       };
       return () => {
         mesh.onAfterRender = original;
