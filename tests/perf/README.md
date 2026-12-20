@@ -150,6 +150,46 @@ gzip and 5.80 → 6.02 MB deployed. The observed HUD render cost stayed below th
 4 ms preparation budget. Longer frame intervals on SwiftShader still warrant a
 hardware check at 1080p low and high. These runs exclude cold load and tile eviction.
 
+## Focus terrain, 20 December 2026
+
+Compare `5fad336` (the `31ce622` game with the #207 caption check) with
+`aaae7e8` using the same #207 test. Both include #179–183. Chromium 156
+SwiftShader, 640 × 360, DPR 1, low buffer 480 × 270. After building each
+revision with the same fixture, run the following on an idle host.
+
+```sh
+for preset in low medium high
+do
+  PERF_POPULATED=1 PERF_WIDTH=640 PERF_FRAMES=48 PERF_PRESET="$preset" \
+    npx playwright test -c tests/perf path.spec.ts
+done
+npx playwright test -c tests/perf/studies.config.ts terrain.study.spec.ts
+```
+
+The second command requires the trimmed build. It compares four camera
+orientations at each quality with and without terrain hooks in the same
+frame. All 12 captures were byte-identical. At spawn, 6,912 triangles were
+omitted. Looking down saved 22,272. Neither view added draws.
+
+The populated orbit uses 30 warm-up frames and 48 samples per run. Callback,
+draws and triangles are means. Stalls count game callbacks over 50 ms.
+
+| Preset | Range   |  FPS | p95 ms | Callback ms | Draws | Triangles | Peak draws | Peak triangles | Stalls |
+| ------ | ------- | ---: | -----: | ----------: | ----: | --------: | ---------: | -------------: | -----: |
+| low    | full    | 8.45 |  166.7 |        3.86 | 36.17 |    63,858 |         43 |         78,356 |      0 |
+| low    | trimmed | 9.14 |  200.0 |        3.47 | 36.08 |    52,575 |         43 |         66,708 |      0 |
+| medium | full    | 6.71 |  283.4 |        3.16 | 37.17 |    63,858 |         44 |         78,356 |      0 |
+| medium | trimmed | 7.18 |  299.9 |        2.94 | 37.08 |    52,575 |         44 |         66,708 |      0 |
+| high   | full    | 6.08 |  266.6 |        3.28 | 37.17 |    63,858 |         44 |         78,356 |      0 |
+| high   | trimmed | 7.04 |  266.7 |        5.04 | 37.08 |    52,575 |         44 |         66,708 |      0 |
+
+The orbit submitted **17.7% fewer triangles** at each quality. Peak calls
+did not change. Low and medium p95 increased and high mean callback time
+rose by 1.76 ms. Timing includes synchronous driver waits. The HUD's rolling
+system averages also include initial shader work on these short runs.
+Repeat timing on D-018 hardware before drawing conclusions about frame pacing.
+The entry script grew by 0.48 kB gzip. No new runtime assets.
+
 ## Low preset at the focus area
 
 Build first. This run keeps the normal camera and player at spawn. It excludes

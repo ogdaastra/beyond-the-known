@@ -24,6 +24,22 @@ of viewport area. Low therefore shades at most 1,166,400 pixels per frame
 aspect and CSS size. Smaller screens and the other presets retain their DPR
 behaviour. See the [focus run](../../tests/perf/README.md#low-preset-at-the-focus-area).
 
+## Terrain draw ranges
+
+The basin terrain view uses `terrain-ranges.ts` for rigid indexed ground. Each tile
+stores local bounds for consecutive groups of 128 triangles at installation. The
+renderer checks both ends against the current camera frustum and draws the remaining
+contiguous range in the original order. It keeps the 1 mm margin at tile edges.
+This works at every preset and leaves the index buffer and collision data intact.
+The draw range resets after each camera. Unloading a tile releases its hooks.
+
+Keep vertex-displaced and animated geometry outside this view. Existing custom
+hooks, partial draws, material groups and instanced meshes pass through unchanged.
+After building, run
+`npx playwright test -c tests/perf/studies.config.ts terrain.study.spec.ts`
+to compare full and trimmed frames at spawn. Set `TERRAIN_IMAGE` to a JPEG path
+to save the default view.
+
 ## Engine tools
 
 Open a dev build or add `?debug` to the deployed URL. Press Backquote to open or close
