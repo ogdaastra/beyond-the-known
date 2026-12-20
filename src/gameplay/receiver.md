@@ -11,3 +11,13 @@ Null means idle. Strength is normalised and direction is camera-relative.
 
 Pulses are spaced 0.5 to 1.5 seconds apart. The positional cue uses a bearing
 within one metre of the listener. Signal strength already accounts for distance.
+
+Completing a physical field control calibrates the receiver. Hold the equipment
+binding to see azimuth and elevation relative to the view. Calibration follows
+the restored hardware, including rollback to an earlier checkpoint. It never
+consults the journal or changes access to a mechanism.
+
+At depth, the receiver displays signal strength alongside any calibrated
+bearing. The deeper field source joins once water is confirmed on its tile.
+Underwater gain doubles for that source. Strength remains capped at one.
+The diving scan arc is larger and amber while sampling.

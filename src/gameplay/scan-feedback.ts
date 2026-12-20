@@ -27,7 +27,10 @@ export class ScanFeedback implements GameSystem {
   private readonly fill = ring(0.69, 0.9, 0x71ddff);
   private render: Render | null = null;
 
-  constructor(private readonly scanner: Pick<ScannerSystem, 'progress'>) {
+  constructor(
+    private readonly scanner: Pick<ScannerSystem, 'progress'>,
+    private readonly diving = () => false,
+  ) {
     this.root.name = this.id;
     this.fill.name = 'scan-progress';
     this.track.material.opacity = 0.84;
@@ -51,7 +54,8 @@ export class ScanFeedback implements GameSystem {
     // above the interaction prompt, including on low-resolution presets.
     const count = Math.max(1, Math.floor(progress * segments));
     this.fill.geometry.setDrawRange(0, count * 6);
-    this.fill.material.color.setHex(progress === 1 ? 0x8fffc3 : 0x71ddff);
+    const wet = this.diving();
+    this.fill.material.color.setHex(progress === 1 ? 0x8fffc3 : wet ? 0xffdf8e : 0x71ddff);
     const { camera } = this.render;
     const halfHeight = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom;
     this.root.position
@@ -59,7 +63,7 @@ export class ScanFeedback implements GameSystem {
       .applyQuaternion(camera.quaternion)
       .add(camera.position);
     this.root.quaternion.copy(camera.quaternion);
-    this.root.scale.setScalar(halfHeight * 0.057);
+    this.root.scale.setScalar(halfHeight * (wet ? 0.071 : 0.057));
   }
 
   dispose() {

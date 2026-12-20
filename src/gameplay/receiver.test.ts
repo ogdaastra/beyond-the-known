@@ -1,7 +1,7 @@
 import { PerspectiveCamera } from 'three';
 import { discoveryDefinitionSchema } from '../contracts';
 import { it, expect, vi } from 'vitest';
-import { Receiver } from './receiver';
+import { Receiver, bearingLabel } from './receiver';
 
 function setup(submerged = false, toggle = false) {
   const camera = new PerspectiveCamera();
@@ -126,4 +126,45 @@ it('keeps a distant pulse spatial without applying distance twice', () => {
   clock.elapsed = 2.4;
   receiver.update();
   expect(play).toHaveBeenCalledOnce();
+});
+
+it('calibrates bearings in the view plane even at the poles', () => {
+  const label = (x: number, y: number, z: number) =>
+    bearingLabel({ strength: 1, direction: [x, y, z] });
+  expect(label(0, 0, -1)).toBe('CENTRE  ·  LEVEL');
+  expect(label(1, -1, 0)).toBe('R 90°  ·  DOWN 45°');
+  expect(label(-1, 0, -1)).toBe('L 45°  ·  LEVEL');
+  expect(label(0, 1, 0)).toBe('CENTRE  ·  UP 90°');
+});
+
+it('doubles submerged deep gain and limits near-field pulses', () => {
+  const camera = new PerspectiveCamera();
+  const clock = { elapsed: 0, paused: false };
+  const receiver = new Receiver();
+  const lower = discoveryDefinitionSchema.parse({
+    schemaVersion: 1,
+    id: 'ruins_deep_signal_clarity',
+    trigger: 'listen',
+    type: 'signal',
+    title: 'Signal',
+    observation: 'Test',
+    spoilerTier: 0,
+    region: 'submerged_ruins',
+    location: { position: [0, -26, -224], radius: 8 },
+  });
+  camera.position.set(0, -26, -200);
+  receiver.init({
+    clock,
+    content: { discovery: (id) => (id === lower.id ? lower : undefined) },
+    input: { isDown: () => true, wasPressed: () => false },
+    render: { camera },
+    audio: { play: () => null },
+    world: { sampleWater: () => ({ depth: 26, submerged: true, current: null, surfaceY: 0 }) },
+  });
+  receiver.update();
+  expect(receiver.reading?.strength).toBeCloseTo(2 / 3);
+  camera.position.z = -223;
+  clock.elapsed = 1;
+  receiver.update();
+  expect(receiver.reading?.strength).toBe(1);
 });
