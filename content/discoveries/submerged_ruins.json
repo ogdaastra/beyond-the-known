@@ -7,7 +7,11 @@
     "title": "Descending Submerged Stone Ribs",
     "observation": "Twelve metres below the surface, heavy slate-grey stone ribs curve continuously out of the upper shelf and descend straight into the deeper seabed between staggered rock shoulders. Their dressed faces hold clean 1:2 and 2:3 canted intervals with no rubble or toppled masonry below.",
     "trigger": "scan",
-    "location": { "position": [0, -12, -176], "radius": 7 },
+    "location": {
+      "position": [0, -12, -176],
+      "radius": 7
+    },
+    "chapter": 3,
     "storyMoment": {
       "kind": "witness",
       "chapter": 3,
@@ -34,7 +38,11 @@
     "title": "Submerged Fluted Wall Apertures",
     "observation": "Fluted stone openings cut along the eastern submerged wall carry a clear, sustained harmonic tone through the surrounding seawater. Compared with the muted pitch heard through dry stone above the waterline, the overtones ring sharp and clean across the bench.",
     "trigger": "listen",
-    "location": { "position": [18, -13, -184], "radius": 6 },
+    "location": {
+      "position": [18, -13, -184],
+      "radius": 6
+    },
+    "chapter": 3,
     "storyMoment": {
       "kind": "listen",
       "chapter": 3,
@@ -62,7 +70,11 @@
     "title": "Silt-Free Deep Alloy Seam",
     "observation": "Along the fifteen-metre descent wall, a wide brushed matte alloy seam joins adjacent stone courses without a gap. While neighbouring basalt carries heavy silt and mineral crust, the metal surface remains bright, sharp-edged and free of pitting or corrosion.",
     "trigger": "scan",
-    "location": { "position": [-16, -15, -192], "radius": 5 },
+    "location": {
+      "position": [-16, -15, -192],
+      "radius": 5
+    },
+    "chapter": 3,
     "storyMoment": {
       "kind": "witness",
       "chapter": 3,
@@ -90,7 +102,11 @@
     "title": "Hollow-Spindle Swimmers",
     "observation": "A slow pod of three hollow-spindle swimmers glides twenty metres down in a calm figure-eight above the lower shelf. Their pale citron rims brighten together on a steady twelve-second cycle, and the pod eases to a quiet hover whenever scanned.",
     "trigger": "scan",
-    "location": { "position": [0, -20, -206], "radius": 8 },
+    "location": {
+      "position": [0, -20, -206],
+      "radius": 8
+    },
+    "chapter": 3,
     "storyMoment": {
       "kind": "witness",
       "chapter": 3,
@@ -112,7 +128,11 @@
     "title": "Deep Resonance Floor Clarity",
     "observation": "Over the twenty-six-metre seabed dish, the receiver locks onto the same twelve-second low-frequency beat recorded on the dry upper terrace. Here through the deep water column, the signal registers far stronger and richer in crisp overtones.",
     "trigger": "listen",
-    "location": { "position": [0, -26, -224], "radius": 8 },
+    "location": {
+      "position": [0, -26, -224],
+      "radius": 8
+    },
+    "chapter": 4,
     "storyMoment": {
       "kind": "listen",
       "chapter": 4,
@@ -141,7 +161,11 @@
     "title": "Submerged Medium Wave Carvings",
     "observation": "A carved stone tablet in the eastern alcove pairs downward chevrons with two stacked bands: broad, unbroken wave arcs expanding through rippled lower grooves, narrowing sharply where they cross straight, open upper lines.",
     "trigger": "read",
-    "location": { "position": [14, -24, -218], "radius": 5 },
+    "location": {
+      "position": [14, -24, -218],
+      "radius": 5
+    },
+    "chapter": 4,
     "storyMoment": {
       "kind": "read",
       "chapter": 4,
@@ -170,7 +194,11 @@
     "title": "Shuttered Resonance Sluice",
     "observation": "On the western edge of the twenty-six-metre bench stands a stone-and-alloy shutter frame flanked by two rotating valve rings facing the deeper drop. Before both valves turn open to retract the panel, the seabed tone against the closed wall reads only as a faint rattle.",
     "trigger": "interact",
-    "location": { "position": [-18, -26, -224], "radius": 5 },
+    "location": {
+      "position": [-18, -26, -224],
+      "radius": 5
+    },
+    "chapter": 4,
     "storyMoment": {
       "kind": "witness",
       "chapter": 4,
@@ -197,7 +225,11 @@
     "title": "Western Passage Cove Slot",
     "observation": "Beyond the rising roof of the western submerged passage, a narrow stone slot vents a crisp twelve-second harmonic pulse straight into the open cove. The tone carries cleanly through the water without echo distortion from the rock walls.",
     "trigger": "listen",
-    "location": { "position": [-32, -12.972000122070312, -194], "radius": 6 },
+    "location": {
+      "position": [-32, -12.972000122070312, -194],
+      "radius": 6
+    },
+    "chapter": 3,
     "relatedDiscoveries": [
       "basin_west_ridge_vent",
       "ruins_acoustic_flutes",
@@ -215,7 +247,11 @@
     "title": "Eastern Passage Branching Relief",
     "observation": "Outside the north exit of the eastern submerged passage, a recessed basalt panel holds carved concentric wave arcs branching sideways from a central downward spine into flanking side ducts.",
     "trigger": "read",
-    "location": { "position": [24, -20.640249252319336, -214], "radius": 5 },
+    "location": {
+      "position": [24, -20.640249252319336, -214],
+      "radius": 5
+    },
+    "chapter": 4,
     "storyMoment": {
       "kind": "read",
       "chapter": 4,
@@ -241,7 +277,11 @@
     "title": "Northern Back-Wall Alloy Collar",
     "observation": "Set into the far northern submerged wall behind the lower dish, a wide matte alloy collar spans the rock face without silt, pitting or marine crust. Its dressed groove points north into deeper bedrock beyond the shelf.",
     "trigger": "scan",
-    "location": { "position": [0, -18.5, -236], "radius": 6 },
+    "location": {
+      "position": [0, -18.5, -236],
+      "radius": 6
+    },
+    "chapter": 4,
     "relatedDiscoveries": [
       "basin_northern_rim_datum",
       "ruins_submerged_alloy_seam",

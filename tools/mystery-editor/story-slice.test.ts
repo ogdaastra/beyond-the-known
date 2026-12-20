@@ -149,4 +149,30 @@ describe('Chain 1 story slice opening and goal lines (T-M3-A3-23, T-M3-A3-25)', 
     expect(insight?.recontextualizes.length).toBeGreaterThanOrEqual(5);
     expect(insight?.earnedBy.length).toBeGreaterThanOrEqual(9);
   });
+
+  it('assigns every live slice discovery to a valid chapter matching its story moment (T-M3-A3-27)', () => {
+    const { bundle } = loadMainBundle();
+    const slice = (bundle.story ?? []).find((s) => s.id === 'story_chain1_slice');
+    expect(slice).toBeDefined();
+    if (!slice) return;
+
+    const validChapters = new Set(slice.chapters.map((c) => c.number));
+    const sliceRegions = new Set(slice.regions);
+    const active = bundle.discoveries.filter((d) => !d.deprecated && sliceRegions.has(d.region));
+    expect(active.length).toBeGreaterThanOrEqual(29);
+
+    for (const d of active) {
+      expect(d.chapter, `${d.id} must be assigned a chapter`).toBeDefined();
+      if (d.chapter !== undefined) {
+        expect(validChapters.has(d.chapter), `${d.id} chapter ${String(d.chapter)} exists`).toBe(
+          true,
+        );
+      }
+      if (d.storyMoment) {
+        expect(d.chapter, `${d.id} chapter matches storyMoment.chapter`).toBe(
+          d.storyMoment.chapter,
+        );
+      }
+    }
+  });
 });
