@@ -17,6 +17,9 @@ import {
   type Vec3,
 } from '../contracts';
 
+const up: Vec3 = [0, 1, 0];
+const solid = ['static'] as const;
+
 interface DiveTracks {
   readonly bubbles: string;
   readonly surface: string;
@@ -24,7 +27,7 @@ interface DiveTracks {
 }
 
 interface Tone {
-  readonly recording?: { key: keyof DiveTracks; gain: number; caption: string };
+  readonly recording?: { key: keyof DiveTracks; gain: number; caption: string; rate?: number };
   readonly frequency: number;
   readonly endFrequency?: number;
   readonly caption?: string;
@@ -126,6 +129,18 @@ const cues = new Map<AudioCueId, Tone>([
     audioCueId('breath_full'),
     { frequency: 530, seconds: 0.26, gain: 0.035, caption: 'Breath restored · clear chime.' },
   ],
+  [
+    audioCueId('passage_echo'),
+    {
+      recording: { key: 'bubbles', gain: 0.19, rate: 0.52, caption: 'Bubbles echo overhead.' },
+      frequency: 175,
+      endFrequency: 110,
+      seconds: 1.6,
+      gain: 0.028,
+      caption: 'A low echo overhead.',
+    },
+  ],
+  [audioCueId('shelf_water'), { frequency: 69, seconds: 2, gain: 0.016 }],
   [audioCueId('water_current'), { frequency: 92, seconds: 2, gain: 0.022 }],
   [audioCueId('basin_air'), { frequency: 82, seconds: 2, gain: 0.012 }],
   [audioCueId('range_hum'), { frequency: 110, seconds: 2, gain: 0.035 }],
@@ -136,7 +151,9 @@ export function regionAmbience(content: Pick<ContentService, 'region'>, id: Regi
   if (!id) return null;
   const region = content.region(id);
   if (!region) return null;
-  const name = region.ambience ?? (id === 'arrival_basin' ? 'basin_air' : null);
+  const name =
+    region.ambience ??
+    (id === 'arrival_basin' ? 'basin_air' : id === 'submerged_ruins' ? 'shelf_water' : null);
   if (!name) return null;
   const cue = audioCueId(name);
   return cues.has(cue) ? cue : null;
@@ -158,8 +175,9 @@ export class WebAudio implements AudioService, GameSystem {
   private current: AudioHandle | null = null;
   private underwater = false;
   private deep = false;
+  private enclosed = false;
   private sampleIn = 0;
-  private services?: Pick<GameServices, 'bus' | 'world' | 'clock'>;
+  private services?: Pick<GameServices, 'bus' | 'world' | 'clock' | 'physics'>;
   private bed: AudioHandle | null = null;
   private desired: AudioCueId | null = null;
   private level = 1;
@@ -182,8 +200,8 @@ export class WebAudio implements AudioService, GameSystem {
     return this.context?.state === 'running' && !this.events.signal.aborted;
   }
 
-  init({ bus, render, world, clock, content }: GameServices): void {
-    this.services = { bus, world, clock };
+  init({ bus, render, world, clock, physics, content }: GameServices): void {
+    this.services = { bus, world, clock, physics };
     this.camera = render.camera;
     const unlock = () => {
       if (!this.unlocked)
@@ -276,6 +294,7 @@ export class WebAudio implements AudioService, GameSystem {
       this.checkDepth(depth);
     } else {
       this.deep = false;
+      this.enclosed = false;
       this.current?.stop(0.25);
       this.current = null;
       this.play(audioCueId('water_surface'));
@@ -303,9 +322,16 @@ export class WebAudio implements AudioService, GameSystem {
     this.coast?.stop();
     this.coast = undefined;
     this.desired = cue;
+    this.enclosed = false;
     this.bed?.stop(0.3);
     this.bed = cue ? this.start(cue, { loop: true }, this.ambience) : null;
-    if (this.bed && cue === 'basin_air' && this.tracks && this.context && this.ambience) {
+    if (
+      this.bed &&
+      (cue === 'basin_air' || cue === 'shelf_water') &&
+      this.tracks &&
+      this.context &&
+      this.ambience
+    ) {
       this.coast = new Coast(this.context, this.ambience, this.tracks);
       this.sampleIn = 0;
     }
@@ -332,6 +358,7 @@ export class WebAudio implements AudioService, GameSystem {
     if (buffer) {
       const player = ctx.createBufferSource();
       player.buffer = buffer;
+      player.playbackRate.value = clip.rate ?? 1;
       source = player;
     } else {
       const oscillator = ctx.createOscillator();
@@ -417,7 +444,15 @@ export class WebAudio implements AudioService, GameSystem {
         this.sampleIn = 0.25;
         this.camera.position.toArray(this.position);
         const depth = this.underwater ? this.services.world.sampleWater(this.position).depth : 0;
-        if (this.underwater) this.checkDepth(depth);
+        if (this.underwater) {
+          this.checkDepth(depth);
+          // Use collision geometry so open water at the same depth stays quiet.
+          if (this.desired === 'shelf_water') {
+            const roof = this.services.physics.raycast(this.position, up, 8, solid);
+            if (roof && !this.enclosed) this.play(audioCueId('passage_echo'));
+            this.enclosed = !!roof;
+          }
+        }
         this.coast?.sample(this.services.world, this.position, depth);
       }
     }

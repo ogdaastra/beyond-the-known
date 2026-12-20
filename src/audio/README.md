@@ -56,3 +56,11 @@ file. Nothing replays after a late decode.
 The [sources](../../assets/CREDITS.md) were trimmed at 6.48 s, 0.085 s and
 0.19 s respectively, filtered and faded at both ends. The bubble and splash
 clips play at 90% and 82% of source speed. All are mono 32 kHz Vorbis.
+
+## Shelf dives
+
+In the second region the coast recordings continue over a lower fundamental.
+While submerged, the existing 4 Hz sample checks for a solid ceiling within
+eight metres. Entering cover plays Joseph Sardin's CC0 bubbles at 52% speed
+once, with a caption. Open water rearms the echo. The synthesised fallback
+works without the clip. The [credits](../../assets/CREDITS.md) list all sources.
