@@ -447,7 +447,11 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
-    const pod = fieldPod(content, () => settings.values.reducedMotion, createMantle);
+    const pod = fieldPod(
+      content,
+      () => settings.values.reducedMotion,
+      (glow) => createMantle(glow, render.assets),
+    );
     if (pod) systems.push(pod);
     systems.push(
       scanner,
