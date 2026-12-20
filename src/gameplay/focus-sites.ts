@@ -26,8 +26,10 @@ interface Services {
 const cue = audioCueId('range_pulse');
 // Reuse A6's soft 92 Hz underwater voice for the short confirmation.
 const submergedCue = audioCueId('water_current');
-const mechanism = puzzleId('puz_basin_upper_conduit');
-const controlRecord = discoveryId('basin_sealed_aperture');
+const controls = new Map([
+  [puzzleId('puz_basin_upper_conduit'), discoveryId('basin_sealed_aperture')],
+  [puzzleId('puz_ruins_resonance_sluice'), discoveryId('ruins_flooded_sluice_gate')],
+]);
 
 /** Bind location data to focus without adding invisible walls or journal gates. */
 export class FocusSites implements GameSystem {
@@ -52,7 +54,8 @@ export class FocusSites implements GameSystem {
     this.wet = eyeSubmerged(s);
     try {
       for (const def of s.content.bundle.discoveries) {
-        if (def.deprecated || !def.location || def.region !== 'arrival_basin') continue;
+        if (def.deprecated || !def.location) continue;
+        if (def.region !== 'arrival_basin' && def.region !== 'submerged_ruins') continue;
         const { trigger } = def;
         const target = entityId(def.id);
         this.sites.set(target, def);
@@ -86,12 +89,13 @@ export class FocusSites implements GameSystem {
         }),
         s.bus.on('puzzle:state-changed', ({ puzzle, state }) => {
           // The mechanism owns the checkpoint after this synchronous event.
+          const record = controls.get(puzzle);
           if (
-            puzzle === mechanism &&
             state === 'solved' &&
-            this.sites.get(entityId(controlRecord))?.trigger === 'interact'
+            record &&
+            this.sites.get(entityId(record))?.trigger === 'interact'
           )
-            s.discovery.record(controlRecord);
+            s.discovery.record(record);
         }),
         s.bus.on('save:loaded', () => {
           this.held = 0;

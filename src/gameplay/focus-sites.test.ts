@@ -10,7 +10,7 @@ import {
 import { TypedEventBus } from '../core';
 import { FocusSites } from './focus-sites';
 
-function fixture(submerged = false) {
+function fixture(submerged = false, region = 'arrival_basin') {
   const bus = new TypedEventBus();
   const camera = new PerspectiveCamera();
   const clock = { paused: false };
@@ -30,8 +30,13 @@ function fixture(submerged = false) {
     discoveryDefinitionSchema.parse({
       schemaVersion: 1,
       type: 'location',
-      region: 'arrival_basin',
-      id: trigger === 'interact' ? 'basin_sealed_aperture' : 'test_' + trigger,
+      region,
+      id:
+        trigger === 'interact'
+          ? region === 'arrival_basin'
+            ? 'basin_sealed_aperture'
+            : 'ruins_flooded_sluice_gate'
+          : 'test_' + trigger,
       title: 'Test',
       observation: 'Test',
       trigger,
@@ -175,4 +180,20 @@ it('uses the restored medium even if the eye was submerged before registration',
   const { bus, cue } = fixture(true);
   bus.emit('interaction:performed', { target: entityId('test_read'), verb: 'read' });
   expect(cue).toHaveBeenCalledExactlyOnceWith({ cue: 'water_current', position: [0, 0, 0] });
+});
+
+it('binds the second region and keeps the two physical sources separate', () => {
+  const { bus, record, save, focus, scan } = fixture(true, 'submerged_ruins');
+  expect(focus).toHaveBeenCalledTimes(3);
+  expect(scan).toHaveBeenCalledOnce();
+  const puzzle = puzzleId('puz_ruins_resonance_sluice');
+  bus.emit('puzzle:state-changed', {
+    puzzle: puzzleId('puz_basin_upper_conduit'),
+    state: 'solved',
+  });
+  bus.emit('puzzle:state-changed', { puzzle, state: 'active' });
+  expect(record).not.toHaveBeenCalled();
+  bus.emit('puzzle:state-changed', { puzzle, state: 'solved' });
+  expect(record).toHaveBeenCalledExactlyOnceWith(discoveryId('ruins_flooded_sluice_gate'));
+  expect(save).not.toHaveBeenCalled();
 });
