@@ -307,3 +307,22 @@ it.each([1, 2])(
     expect(player.bracing).toBe(false);
   },
 );
+
+it.each([1, 2])('glides on explicit descent and brakes at depth at %i steps per frame', (steps) => {
+  const { held, advance, player, feet } = pool(210, -4, null, -100);
+  held.add('sprint');
+  advance(60, steps);
+  expect(feet[1]).toBe(-4);
+  held.add('swim_down');
+  advance(60, steps);
+  expect(feet[1]).toBeCloseTo(-8.107, 2);
+  expect(player.gliding).toBe(true);
+  const stop = feet[1];
+  held.delete('swim_down');
+  advance(60, steps);
+  expect(feet[1]).toBe(stop);
+  expect(player.gliding).toBe(false);
+  held.add('swim_down');
+  advance(1200, steps);
+  expect(player.gliding).toBe(false);
+});

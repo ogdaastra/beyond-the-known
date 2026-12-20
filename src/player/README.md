@@ -82,3 +82,7 @@ Raising either instrument returns its readout to the usual working pose.
 On ascent, a short upward probe checks for the underside of static cover.
 The free hand braces and neutral steering follows the uphill component of
 the surface normal. Any horizontal input takes control immediately.
+
+To streamline a descent through deep shafts, hold sprint and swim down
+together. At eye depth the descent speed approaches 4.4 m/s. Release the
+dive binding to hover. Forced ascent always overrides the glide.
