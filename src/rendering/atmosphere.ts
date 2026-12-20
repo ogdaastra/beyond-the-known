@@ -11,6 +11,7 @@ import {
   type Scene,
   type Texture,
 } from 'three';
+import type { createRelief } from './coast-relief';
 import type { createSeaLight } from './sea-light';
 import type { Medium, QualityPreset } from '../contracts';
 import { createMotes, type Weather } from './weather';
@@ -31,9 +32,10 @@ const heightFog = `
   #endif
 `;
 
+type Relief = ReturnType<typeof createRelief>;
 type SeaLight = ReturnType<typeof createSeaLight>;
 
-function installFog(material: Material, sea: SeaLight): void {
+function installFog(material: Material, sea: SeaLight, relief: Relief): void {
   // Leave authored shaders and material hooks under their owner's control.
   if (
     material.onBeforeCompile !== Material.prototype.onBeforeCompile ||
@@ -43,19 +45,20 @@ function installFog(material: Material, sea: SeaLight): void {
     return;
   material.onBeforeCompile = (shader) => {
     sea.install(shader);
+    relief.install(material, shader);
     shader.vertexShader = shader.vertexShader.replace('#include <fog_vertex>', heightFog);
   };
   material.needsUpdate = true;
 }
 
-export function applyHeightFog(object: Object3D, sea: SeaLight): void {
+export function applyHeightFog(object: Object3D, sea: SeaLight, relief: Relief): void {
   if (!(object instanceof Mesh)) return;
   const materials = (object as Mesh).material;
   if (Array.isArray(materials))
     materials.forEach((material) => {
-      installFog(material, sea);
+      installFog(material, sea, relief);
     });
-  else installFog(materials, sea);
+  else installFog(materials, sea, relief);
 }
 
 // A4's contrast targets, before the material height correction.

@@ -76,9 +76,15 @@ def cliff(folder):
          + (scan - value) * 0.55 - 0.2 * np.maximum(1 - strata, 0))
 
 
+def gravel(folder):
+    scan = load(folder, 'rocky_trail', 'Textures',
+                '7f20d83cd4a67f9c38abf72f39f5a3749a962e90bdc156998be027b1227a5bd6')
+    save(folder, 'coast-gravel', surface(scan, 1.05))
+
+
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)
-    imports = {'coast': coast, 'cliff': cliff}
+    imports = {'coast': coast, 'cliff': cliff, 'gravel': gravel}
     for key in sys.argv[1:] or imports:
         imports[key](folder)
     subprocess.run(['node', '--import', 'tsx', 'tools/asset-pipeline/pipeline.ts',

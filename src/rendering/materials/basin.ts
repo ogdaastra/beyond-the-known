@@ -11,6 +11,8 @@ import {
 } from 'three';
 import type { RenderService } from '../../contracts';
 
+import { outerWear, trailWear } from './walk';
+import { dressPassage } from './passage';
 import { createStrand } from './strand';
 import type { Finish } from './coast';
 import { breakCorners, createRockShade, landingTint, rockTint } from './stone';
@@ -67,6 +69,7 @@ type TerrainView = Pick<RenderService, 'add' | 'remove' | 'quality'>;
 export function createBasinTerrainView(render: TerrainView, finish?: Finish): TerrainView {
   const shade = createRockShade();
   const strand = createStrand();
+  const tunnels = new Map<Object3D, () => void>();
   const shelves = new Map<Object3D, MeshLambertMaterial>();
   return {
     get quality() {
@@ -74,6 +77,21 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
     },
     add(object, layer) {
       const tile: Mesh | null = object instanceof Mesh ? object : null;
+      if (
+        tile &&
+        (tile.name === 'shelf-west' || tile.name === 'shelf-east') &&
+        !tile.geometry.hasAttribute('color')
+      ) {
+        tunnels.set(tile, dressPassage(tile, finish));
+      }
+      if (
+        tile?.name === 'basin-trail' &&
+        tile.material instanceof MeshLambertMaterial &&
+        !tile.geometry.hasAttribute('uv')
+      ) {
+        trailWear(tile.geometry);
+        finish?.(tile.material, 'gravel');
+      }
       if (
         (layer === undefined || layer === 'world') &&
         tile &&
@@ -138,6 +156,7 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
               .lerp(chalk, 0.24 * dry * smoothstep(-sweep, 0.42, 1.5));
             const veins = Math.sin(1.32 * y + 0.073 * x + 0.15 * z);
             tint.lerp(shale, (1 - smoothstep(normal.getY(i), 0.6, 0.96)) * (0.36 + 0.28 * veins));
+            if (y > 0.5) outerWear(x, y, z, normal.getY(i), tint);
             if (y < -1) {
               const submerged = smoothstep(-y, 1, 8);
               const ripple = Math.sin(0.64 * z - 0.31 * x + sweep + y * 0.47);
@@ -168,6 +187,8 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
       strand.remove(object);
       shelves.get(object)?.dispose();
       shelves.delete(object);
+      tunnels.get(object)?.();
+      tunnels.delete(object);
     },
   };
 }
