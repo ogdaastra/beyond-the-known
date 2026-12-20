@@ -82,7 +82,12 @@ export function renderJournal(
   toolbar.className = 'journal-tools';
   const count = document.createElement('span');
   count.setAttribute('aria-live', 'polite');
+  const clear = document.createElement('button');
+  clear.type = 'button';
+  clear.textContent = 'Clear';
+  clear.setAttribute('aria-label', 'Clear selection');
   const update = () => {
+    clear.hidden = !selected.size;
     count.textContent = selected.size ? String(selected.size) + ' selected' : 'Select at least two';
     connect.disabled = selected.size < 2;
   };
@@ -108,6 +113,7 @@ export function renderJournal(
   };
   if (pages.regions.length + Number(pages.insights.length > 0) > 1) toolbar.append(index);
   root.append(toolbar, book);
+  const revisions: HTMLButtonElement[] = [];
   for (const region of pages.regions) {
     const list = document.createElement('ul');
     for (const entry of region.entries) {
@@ -132,28 +138,51 @@ export function renderJournal(
       }
       list.append(row);
     }
-    section(region.name, region.name + ' (' + String(region.entries.length) + ')');
+    const changes = region.entries.filter((entry) => entry.annotations.length > 0).length;
+    const summary = changes === 1 ? '1 entry updated' : String(changes) + ' entries updated';
+    const heading = section(region.name, region.name + ' (' + String(region.entries.length) + ')');
+    if (changes) {
+      const badge = document.createElement('span');
+      badge.className = 'journal-updates';
+      badge.textContent = summary;
+      heading.append(' ', badge);
+      const jump = document.createElement('button');
+      jump.type = 'button';
+      jump.textContent = region.name + ' · ' + summary;
+      jump.onclick = () => {
+        const first = list.querySelector<HTMLInputElement>('li:has(.journal-annotation) input');
+        first?.focus({ preventScroll: true });
+        first?.closest('li')?.scrollIntoView({ block: 'start' });
+      };
+      revisions.push(jump);
+    }
     book.append(list);
   }
   if (!pages.regions.length) root.append(labelled('p', 'No observations recorded yet.'));
   if (controls.length > 1) {
     update();
-    toolbar.append(count, connect);
+    toolbar.append(count, clear, connect);
+    const resetSelection = () => {
+      const first = controls.find((check) => check.checked);
+      selected.clear();
+      for (const check of controls) check.checked = false;
+      update();
+      first?.focus();
+    };
+    clear.onclick = resetSelection;
     connect.onclick = () => {
       const gained = propose([...selected]);
       if (gained) {
         root.querySelector<HTMLElement>('[data-insights]')?.focus();
         return;
       }
-      selected.clear();
-      for (const check of controls) check.checked = false;
-      update();
-      controls[0]?.focus();
+      resetSelection();
     };
   }
   if (pages.insights.length) {
     const heading = section('Insights', 'Insights (' + String(pages.insights.length) + ')');
     heading.dataset['insights'] = '';
+    book.append(...revisions);
 
     for (const entry of pages.insights)
       book.append(labelled('h4', entry.title), labelled('p', entry.text));

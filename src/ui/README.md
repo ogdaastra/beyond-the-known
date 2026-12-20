@@ -69,3 +69,7 @@ Jump to section moves keyboard focus to a recorded region or to earned insights.
 Numbers in this menu count the player's own entries. The selection count and
 Connect observations stay outside the scrolling pages. Moving between sections
 keeps every check until a submission or closing the journal.
+
+Each region counts recorded entries with earned annotations once. From Insights,
+use a region's update button to revisit the first such entry. Clear returns
+focus to the first selected observation without submitting or requesting a save.
