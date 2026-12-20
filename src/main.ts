@@ -33,6 +33,7 @@ import {
 } from './core';
 import { MemoryPersistence } from './persistence/memory-persistence';
 import { createNullInput } from './player/null-input';
+import hum from '../assets/audio/underwater-hum.ogg?url';
 import bubbles from '../assets/audio/dive-bubbles.ogg?url';
 import surface from '../assets/audio/dive-surface.ogg?url';
 import breath from '../assets/audio/dive-breath.ogg?url';
@@ -325,7 +326,7 @@ async function boot(): Promise<void> {
   const audio = new WebAudio(
     () => settings.values.captions,
     set === 'main' ? { air, surf, deep } : undefined,
-    set === 'main' ? { bubbles, surface, breath } : undefined,
+    set === 'main' ? { bubbles, surface, breath, hum } : undefined,
     score,
   );
   const stopScore = bus.on('revelation:staged', () => {
@@ -500,7 +501,10 @@ async function boot(): Promise<void> {
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
     const pod = fieldPod(content, () => settings.values.reducedMotion, createMantle);
-    if (pod) systems.push(pod);
+    if (pod) {
+      audio.followSwimmers(pod.members);
+      systems.push(pod);
+    }
     systems.push(
       scanner,
       new Wildlife(interaction, scanner),

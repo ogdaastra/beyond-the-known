@@ -76,9 +76,9 @@ No polling or saved flags are needed. Restoring a save does not replay the music
 
 ## Regional crossings
 
-The two coastal regions share running recordings. On a boundary crossing only
+The coastal regions share running recordings. On a boundary crossing only
 the fundamental changes, with a 1.2 second crossfade in Web Audio. The caption
-follows Settings and names the arriving region. First spawn remains quiet.
+follows Settings and names the arriving region. The first gesture introduces the wind.
 Changing to an unrelated ambience or disposing still releases all three loops.
 
 ## Story music
@@ -93,3 +93,17 @@ The opening, arrival, three reader modes and final staging have distinct phrases
 Replacing a cue fades its voices and discards late decodes. The long phrase
 has priority over ordinary cues and duplicate staging signals. Restore clears it.
 Only the score uses Music volume. Master volume still applies to everything.
+
+## Exposure and close sounds
+
+The existing quarter-second coast sample tracks exposed ground. The CC0 wind
+rises and runs faster on the rim and high crossing. Deeper shelves slow and
+strengthen the CC0 rumble while waves recede. The same three loops continue
+through all four regions. Captions mark the changes without repeating on slopes.
+
+The chord is captioned as one sound. The reader and opening caption their own
+notes inline. Shore, current and deep rumble captions follow the mix.
+
+The nearest visible swimmer within ten metres sounds on the twelve-second crest.
+The positional call uses 2.8 seconds of the credited piano from 10.05 seconds,
+band-limited, faded and played at 58 percent speed. It falls back to a tone.

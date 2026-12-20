@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { WorldService } from '../contracts';
-import { shoreLevel, layerVolume } from './coast';
+import { shoreLevel, layerVolume, windExposure } from './coast';
 
 it('follows a wet bank, not dry terrain within a footprint', () => {
   const probe: [number, number, number] = [0, 0, 0];
@@ -29,4 +29,12 @@ it('keeps wind above water and trades breaking waves for low water as depth incr
   expect(layerVolume('deep', 1, 0)).toBe(0);
   expect(layerVolume('deep', 1, 1)).toBeLessThan(layerVolume('deep', 1, 12));
   expect(layerVolume('deep', 1, 50)).toBe(layerVolume('deep', 1, 12));
+});
+
+it('exposes both upper views and the eastern span but shelters spawn and submerged ears', () => {
+  expect(windExposure([16, 9.62, 80], 0)).toBe(0);
+  expect(windExposure([16, 13.63, -80], 0)).toBe(1);
+  expect(windExposure([62, 7.78, -78], 0)).toBe(1);
+  expect(windExposure([142, 14, 24], 0)).toBe(1);
+  expect(windExposure([62, 7.78, -78], 1)).toBe(0);
 });
