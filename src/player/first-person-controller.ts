@@ -47,6 +47,7 @@ const SWIM_DEPTH = 0.85;
 const FLOAT_DEPTH = STANDING_EYE - 0.22;
 const SWIM_SPEED = 2.4;
 const CLIMB_SOLIDS = ['terrain', 'static', 'dynamic'] as const;
+const UP: Vec3 = [0, 1, 0];
 const GRAVITY = 18;
 const JUMP_SPEED = 6;
 
@@ -63,6 +64,10 @@ export class FirstPersonController implements GameSystem {
   private pitch = 0;
   private verticalSpeed = 0;
   private breath = 1;
+  private reaching = false;
+  get bracing() {
+    return this.reaching;
+  }
   private forcedRise = false;
   private lastBand = 10;
   private lastPhase = 'ready';
@@ -102,6 +107,7 @@ export class FirstPersonController implements GameSystem {
     this.mode = 'walking';
     this.medium = 'air';
     this.breath = 1;
+    this.reaching = false;
     this.forcedRise = false;
     this.lastPhase = 'ready';
     this.lastBand = 10;
@@ -311,6 +317,7 @@ export class FirstPersonController implements GameSystem {
     this.delta[0] = (right * cos - forward * sin) * distance;
     this.delta[2] = (-forward * cos - right * sin) * distance;
 
+    this.reaching = false;
     if (swimming) {
       const inputY = this.forcedRise
         ? 1
@@ -322,6 +329,21 @@ export class FirstPersonController implements GameSystem {
       const damped = Math.max(-3, Math.min(3, this.verticalSpeed));
       this.verticalSpeed = hovering ? 0 : damped + (targetY - damped) * Math.min(1, 12 * dt);
       this.delta[1] = this.verticalSpeed * dt;
+      // A rising swimmer can follow a sloping underside out of a passage.
+      // Only assist neutral horizontal input. Leave steering to the diver.
+      if (inputY > 0 && water.depth > this.eye && services.physics.raycast) {
+        this.probe[0] = body.position[0];
+        this.probe[1] = body.position[1] + this.eye;
+        this.probe[2] = body.position[2];
+        const hit = services.physics.raycast(this.probe, UP, 1.55, CLIMB_SOLIDS);
+        if (hit?.group === 'static' && hit.normal[1] < -0.55) {
+          this.reaching = true;
+          if (!forward && !right) {
+            this.delta[0] += hit.normal[0] * dt * 1.6;
+            this.delta[2] += hit.normal[2] * dt * 1.6;
+          }
+        }
+      }
       if (water.current && !refuge) {
         this.delta[0] += water.current[0] * dt;
         if (!hovering && !this.forcedRise) this.delta[1] += water.current[1] * dt;
@@ -450,6 +472,7 @@ export class FirstPersonController implements GameSystem {
     this.eye = this.previousEye = this.crouch ? CROUCH_EYE : STANDING_EYE;
     this.verticalSpeed = this.jumpBuffer = 0;
     this.breath = 1;
+    this.reaching = false;
     this.forcedRise = false;
     this.breathe(services, 0, 0);
     this.sampledFrame = services.clock.frame;

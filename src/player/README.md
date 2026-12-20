@@ -78,3 +78,7 @@ Reduced motion retains the functional poses without cycling.
 The crouch and climb stances draw both wrists back, with the idle tool lowered.
 The controller's confirmed stance owns the transition, including blocked stands.
 Raising either instrument returns its readout to the usual working pose.
+
+On ascent, a short upward probe checks for the underside of static cover.
+The free hand braces and neutral steering follows the uphill component of
+the surface normal. Any horizontal input takes control immediately.
