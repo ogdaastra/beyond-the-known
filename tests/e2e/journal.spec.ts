@@ -63,6 +63,11 @@ test('journal pauses, emits once per transition and shows only recorded evidence
   await expect(journal.locator('.journal-annotation')).toHaveCount(0);
   await signal.check();
   await expect(feedback).toBeEmpty();
+  await journal.getByRole('button', { name: 'Clear selection' }).click();
+  await expect(signal).not.toBeChecked();
+  await expect(signal).toBeFocused();
+  await expect(feedback).toBeEmpty();
+  await signal.check();
   await symbol.check();
   await connect.press('Enter');
   await expect(journal.getByRole('heading', { name: 'Insights' })).toBeFocused();
@@ -153,4 +158,7 @@ test('a full default journal keeps selections across sections and submits a reco
   await page.waitForFunction(() => Boolean((window as JournalWindow).__BTK__));
   await page.keyboard.press('j');
   await expect(journal.locator('.journal-annotation')).toHaveCount(5);
+  await expect(journal.locator('.journal-updates')).toHaveText('5 entries updated');
+  await journal.getByRole('button', { name: /5 entries updated/ }).press('Enter');
+  await expect(journal.locator('li:has(.journal-annotation) input').first()).toBeFocused();
 });
