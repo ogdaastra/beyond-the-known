@@ -73,3 +73,7 @@ keeps every check until a submission or closing the journal.
 Each region counts recorded entries with earned annotations once. From Insights,
 use a region's update button to revisit the first such entry. Clear returns
 focus to the first selected observation without submitting or requesting a save.
+
+On taller displays the initial hints explain mouse look and Escape alongside
+the current interaction and journal bindings. Short displays keep the compact
+strip. Settings group the controls for view, reading, motion and sound.

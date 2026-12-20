@@ -222,6 +222,12 @@ export function createPauseMenu(
       close.setAttribute('data-focus', '');
       journal.prepend(close);
       home.append(resume, configure, bindings, browse);
+      function group(name: string) {
+        const heading = document.createElement('h3');
+        heading.textContent = name;
+        options.append(heading);
+      }
+      group('View and movement');
       if (offerHints) {
         const hints = createControlHints(input, () => {
           settings.values.controlHints = false;
@@ -243,8 +249,10 @@ export function createPauseMenu(
       field('sensitivity', 'Mouse sensitivity', 0.1, 3, 0.1, '×');
       field('invertY', 'Invert vertical look');
       field('fov', 'Field of view', 50, 100, 1, '°');
+      group('Reading and motion');
       field('reducedMotion', 'Reduce motion');
       field('textScale', 'Text size', 100, 150, 5, '%');
+      group('Audio and captions');
       field('volume', 'Master volume', 0, 100, 1, '%');
       field('subtitles', 'Subtitles');
       field('captions', 'Sound captions');
