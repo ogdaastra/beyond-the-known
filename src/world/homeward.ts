@@ -90,7 +90,9 @@ export function mountReturn(
     }
   };
   paint();
-  const notify = (text: string) => bus.emit('ui:notification', { kind: 'system', text });
+  const notify = (text: string) => {
+    bus.emit('ui:notification', { kind: 'system', text });
+  };
   const travel = async () => {
     const destination = world.spawnPoint();
     busy = true;

@@ -1,6 +1,6 @@
 # Agent 2 handoff — World architect
 
-_Last updated 2026-12-20, session 8. Branch `claude/a2-T-M3-A2-15-homeward` (in review)._
+_Last updated 2026-12-20, session 8. Branch `claude/a2-T-M3-A2-15-homeward` (#315, in review)._
 
 ## State in one paragraph
 
@@ -19,7 +19,7 @@ The coordinator owns merging and live verification.
   matches A5 at b3bddb2. The swim works without the deck.
 - T-M3-A2-14 #312 frames the drop, leaving room to surface. A3 at
   8a7bd84 uses the same centre.
-- T-M3-A2-15 adds an optional return that prepares the spawn tile,
+- T-M3-A2-15 #315 adds an optional return that prepares the spawn tile,
   moves the player and requests a checkpoint.
 
 ## In progress (exactly where I stopped)

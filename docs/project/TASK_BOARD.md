@@ -106,7 +106,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M3-A2-12 | Story slice: places on the route for 15 or more story moments, agreed with A3 (#300)                                 | in review |
 | T-M3-A2-13 | Story slice: the way into the second region stays physically closed until the player opens it, with A5 (#309)        | in review |
 | T-M3-A2-14 | Story slice: build the revelation site at the end of the second region (#312)                                        | in review |
-| T-M3-A2-15 | Story slice: a quick way back to the spawn once the revelation is reached                                            | in review |
+| T-M3-A2-15 | Story slice: a quick way back to the spawn once the revelation is reached (#315)                                     | in review |
 | T-M2-A2-35 | Walk the deployed spawn area after round 11 as a first-time player; fix every spot that reads scattered or empty     | ready     |
 | T-M5-A2-04 | Replace the solid stand-in on the eastern crossing (#284) with the final span, walkable both ways                    | ready     |
 | T-M5-A2-05 | Third M5 region blockout from A3's briefs, connected and streamed                                                    | ready     |

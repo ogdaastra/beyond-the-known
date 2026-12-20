@@ -369,17 +369,17 @@ async function boot(): Promise<void> {
       ? mountReturn(services, streamed, localLight.puzzle, () => localLight.bank.solved, {
           register: () => interaction.register(returnTarget, 'use'),
           move: (position) => {
-            player
-              .saveProvider()
-              .restore({
-                position: [...position],
-                yaw: 0,
-                pitch: 0,
-                crouched: false,
-                mode: 'walking',
-              });
+            player.saveProvider().restore({
+              position: [...position],
+              yaw: 0,
+              pitch: 0,
+              crouched: false,
+              mode: 'walking',
+            });
           },
-          hold: (active) => player.setRelocating(active),
+          hold: (active) => {
+            player.setRelocating(active);
+          },
         })
       : undefined;
   const stopLight =
