@@ -105,3 +105,10 @@ captioned sound and a reduced-motion presentation. Skip or press Escape to play.
 Continue bypasses the sequence. Replay opening in Pause returns to that menu.
 The temporary copy of A3's four beats in src/ui/arrival.json gives
 way to the authored story collection when available.
+
+## Investigation and arrivals
+
+The question stays on screen during movement and updates from goal events.
+Until A5's producer is present, the UI reads recorded observations and earned
+insights against A3's ordered questions. Only the first unfinished prompt is
+shown. Regional arrivals wait until the title and opening release the clock.

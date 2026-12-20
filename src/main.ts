@@ -65,6 +65,7 @@ import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
 import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
 import { cullTerrain } from './rendering/terrain-ranges';
+import { routeHud, type GoalEvents } from './ui/route';
 import { showOpening } from './ui/opening';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
@@ -198,7 +199,7 @@ async function boot(): Promise<void> {
   for (const issue of issues) console.error(`[content] ${issue.path}: ${issue.message}`);
   status.contentSet = set;
 
-  const bus = new TypedEventBus<GameEventMap>();
+  const bus = new TypedEventBus<GameEventMap & GoalEvents>();
   const clock = new SimulationClock();
   const perf = new PerfMonitor();
   if (params.has('lookdev')) {
@@ -431,6 +432,7 @@ async function boot(): Promise<void> {
   ];
   if (streamed && !orbitOnly) {
     systems.push(
+      routeHud(uiRoot, bus),
       new Receiver(false, undefined, {
         root: uiRoot,
         calibrated: () => !!basinControl?.calibrated || physical.some(({ bank }) => bank.solved),
