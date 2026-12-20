@@ -20,18 +20,20 @@ export class FirstPersonKit implements GameSystem {
   private raised = 0;
   private reach = 0;
   private tuck = 0;
+  private brace = 0;
 
   constructor(
     private readonly movement: () => MovementMode,
     private readonly reducedMotion: () => boolean,
     private readonly createKit: () => ReturnType<typeof makeFieldKit> = makeFieldKit,
+    private readonly bracing: () => boolean = () => false,
   ) {}
   init(services: KitServices) {
     if (this.kit) throw new Error('Kit already active');
     this.services = services;
     this.kit = this.createKit();
     this.last.copy(services.render.camera.position);
-    this.phase = this.pace = this.raised = this.reach = this.tuck = 0;
+    this.phase = this.pace = this.raised = this.reach = this.tuck = this.brace = 0;
     const { root, hands } = this.kit;
     hands.name = 'first-person-hands';
     root.remove(hands);
@@ -62,6 +64,7 @@ export class FirstPersonKit implements GameSystem {
       // A close stance keeps the tool below the line of sight. A blocked
       // stand keeps the crouched pose until the controller actually rises.
       const targetTuck = climbing ? 1 : mode === 'crouching' ? 0.65 : 0;
+      this.brace += (Number(swimming && this.bracing()) - this.brace) * ease;
       this.tuck += (targetTuck - this.tuck) * ease;
       this.pace += ((!still && moving ? 1 : 0) - this.pace) * ease;
       if (!still && moving)
@@ -95,6 +98,7 @@ export class FirstPersonKit implements GameSystem {
     left.position.set(
       (-0.32 + 0.09 * this.reach + 0.055 * this.tuck + 0.065 * sweep + 0.03 * lift) * spread,
       -0.28 +
+        0.21 * this.brace +
         breath +
         0.035 * stride +
         0.09 * this.reach +
@@ -104,7 +108,7 @@ export class FirstPersonKit implements GameSystem {
       -0.49 - 0.066 * stride - 0.1 * this.reach + 0.045 * this.tuck - 0.09 * sweep - 0.048 * lift,
     );
     left.rotation.set(
-      0.46 + 0.24 * wave + 0.25 * lift,
+      0.46 + 0.72 * this.brace + 0.24 * wave + 0.25 * lift,
       -0.34 - 0.24 * sweep,
       -1.38 + wave * 0.32 + 0.17 * pull,
     );

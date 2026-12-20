@@ -4,7 +4,14 @@ import { FIXED_TIMESTEP_SECONDS as dt, type InputAction, type Vec3 } from '../co
 import { TypedEventBus } from '../core';
 import { FirstPersonController } from './first-person-controller';
 
-function pool(x = 210, y = 0, current: Vec3 | null = null, bed = -10, inAirStream = () => false) {
+function pool(
+  x = 210,
+  y = 0,
+  current: Vec3 | null = null,
+  bed = -10,
+  inAirStream = () => false,
+  roof = false,
+) {
   const feet: [number, number, number] = [x, y, 0];
   const held = new Set<InputAction>();
   const pressed = new Set<InputAction>();
@@ -42,6 +49,16 @@ function pool(x = 210, y = 0, current: Vec3 | null = null, bed = -10, inAirStrea
       }),
     },
     physics: {
+      raycast: () =>
+        roof
+          ? {
+              point: [210, -4, 0],
+              normal: [0, -0.8, -0.6],
+              distance: 0.7,
+              group: 'static',
+              userData: null,
+            }
+          : null,
       createCharacter: () => ({
         position: feet,
         get grounded() {
@@ -271,3 +288,22 @@ it('refills in still water without changing eye depth or medium, then resumes dr
   expect(feet[2]).toBeCloseTo(-1.76);
   expect(media()).toHaveLength(1);
 });
+
+it.each([1, 2])(
+  'follows sloping cover on ascent and yields to steering at %i steps per frame',
+  (steps) => {
+    const { advance, feet, held, player } = pool(210, -9, null, -10, undefined, true);
+    advance(30, steps);
+    expect(player.bracing).toBe(false);
+    held.add('swim_up');
+    advance(30, steps);
+    expect(feet[2]).toBeCloseTo(-0.48);
+    expect(player.bracing).toBe(true);
+    held.add('move_back');
+    advance(30, steps);
+    expect(feet[2]).toBeCloseTo(0.72);
+    held.clear();
+    advance(2, steps);
+    expect(player.bracing).toBe(false);
+  },
+);
