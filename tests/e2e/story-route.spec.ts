@@ -56,7 +56,16 @@ test('field investigation advances through play and resumes at the next question
   await page.keyboard.down('q');
   await expect(goal).toHaveAttribute('data-goal', 'basin_split_blade_arches', { timeout: 15000 });
   await page.keyboard.up('q');
+  const reader = page.locator('.field-reader');
+  await expect(reader).toHaveAttribute('data-kind', 'witness');
+  await expect(reader.locator('p')).not.toBeEmpty();
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   await page.reload();
   await expect(goal).toHaveAttribute('data-goal', 'basin_split_blade_arches', { timeout: 30000 });
+  await expect(reader).toBeHidden();
+  await enter(page);
+  await aim(page, [24, 8.9, 84]);
+  await page.keyboard.down('q');
+  await expect(reader).toHaveAttribute('data-replay', 'true', { timeout: 15000 });
+  await page.keyboard.up('q');
 });

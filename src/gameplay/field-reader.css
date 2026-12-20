@@ -1,0 +1,64 @@
+.field-reader {
+  position: fixed;
+  pointer-events: none;
+  top: clamp(10px, 4vh, 40px);
+  left: clamp(10px, 2vw, 32px);
+  width: min(36vw, 26rem);
+  box-sizing: border-box;
+  color: #f1f4eb;
+  background: #081a25ef;
+  padding: 1em 1.2em;
+  font:
+    calc(1rem * var(--text-scale, 1))/1.5 system-ui,
+    sans-serif;
+  border-top: 2px solid var(--ink, #9befde);
+}
+.field-reader[data-kind='listen'] {
+  --ink: #8fd8ff;
+}
+.field-reader[data-kind='read'] {
+  --ink: #ffce83;
+}
+.field-reader strong {
+  color: var(--ink, #9befde);
+  font: bold 0.75em monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.field-reader h2 {
+  font-size: 1.12em;
+  line-height: 1.2;
+  margin: 0.5em 0;
+}
+.field-reader p {
+  margin: 0;
+}
+@media (max-height: 600px), (max-width: 800px) {
+  .field-reader {
+    font-size: calc(0.82rem * var(--text-scale, 1));
+    line-height: 1.35;
+    padding: 0.75em;
+  }
+}
+@media (max-height: 420px) {
+  .field-reader {
+    font-size: calc(0.7rem * var(--text-scale, 1));
+    padding: 0.5em;
+    width: 42vw;
+  }
+  .field-reader h2 {
+    margin: 0.2em 0;
+  }
+}
+
+/* Keep captions beside the page while both are on screen in short windows. */
+@media (max-height: 540px) {
+  #ui-root:has(> .field-reader:not([hidden])) .hud-notifications {
+    left: 48%;
+    align-items: flex-end;
+  }
+  #ui-root:has(> .field-reader:not([hidden])) .hud-notification {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}

@@ -69,6 +69,7 @@ import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
 import { ScanFeedback } from './gameplay/scan-feedback';
+import { fieldReader } from './gameplay/field-reader';
 import { fieldGoals } from './gameplay/field-goals';
 import { FocusSites } from './gameplay/focus-sites';
 import { fieldPod } from './gameplay/field-pod';
@@ -455,6 +456,7 @@ async function boot(): Promise<void> {
       new Wildlife(interaction, scanner),
       new FocusSites(interaction, scanner, pod),
       fieldGoals(uiRoot),
+      fieldReader(uiRoot),
     );
     systems.push(
       new ScanFeedback(scanner, () => player.movementMode === 'diving'),
