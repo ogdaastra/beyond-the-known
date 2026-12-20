@@ -1,3 +1,4 @@
+import { crossingRelief } from './crossing';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -98,7 +99,7 @@ export function bake(x: number, z: number): Buffer {
       const u = Math.max(-128, Math.min(128, x * 128 + i * 2));
       const v = Math.max(-128, Math.min(128, z * 128 + j * 2));
       bytes.writeFloatLE(
-        inletWalk(u, v, focusHeight(u, v, shore(u, v)) + outerRelief(u, v)),
+        inletWalk(u, v, focusHeight(u, v, shore(u, v)) + outerRelief(u, v) + crossingRelief(u, v)),
         ((j + 1) * 67 + i + 1) * 4,
       );
     }
