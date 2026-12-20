@@ -1,4 +1,11 @@
-import { Group, Mesh, MeshStandardMaterial, SphereGeometry, TorusGeometry } from 'three';
+import {
+  type Object3D,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  SphereGeometry,
+  TorusGeometry,
+} from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   SYSTEM_ORDER,
@@ -11,6 +18,8 @@ import {
   type Unsubscribe,
 } from '../contracts';
 
+type Model = (glow: MeshStandardMaterial) => { make(): Object3D; dispose(): void };
+
 type Services = {
   render: Pick<GameServices['render'], 'camera' | 'add' | 'remove'>;
   world: Pick<GameServices['world'], 'heightAt'>;
@@ -21,6 +30,7 @@ type Services = {
 export function fieldPod(
   content: Pick<GameServices['content'], 'creature' | 'discovery'>,
   reduced: () => boolean,
+  model?: Model,
 ) {
   const species = content.creature(creatureId('ruins_phase_drifter'));
   if (!species?.scanDiscovery || species.deprecated || !species.regions.includes('submerged_ruins'))
@@ -33,7 +43,7 @@ export function fieldPod(
     site.region !== 'submerged_ruins'
   )
     return null;
-  return new FieldPod(site.id, site.location.position, site.location.radius, reduced);
+  return new FieldPod(site.id, site.location.position, site.location.radius, reduced, model);
 }
 
 /** Moving focus points share the same evidence ID. No contact forces or blocking sensors. */
@@ -49,6 +59,7 @@ export class FieldPod implements GameSystem {
     private readonly origin: Vec3,
     radius: number,
     private readonly reduced: () => boolean,
+    private readonly model?: Model,
   ) {
     this.members = [0, 2.1, 4.2].map((phase, i) => {
       const target = entityId(i ? site + '_' + String(i + 1) : site);
@@ -69,28 +80,37 @@ export class FieldPod implements GameSystem {
   init(s: Services) {
     if (this.services) throw new Error('Pod already mounted');
     this.services = s;
-    // A4 can replace this procedural silhouette when the model is available.
-    const body = new SphereGeometry(1, 12, 8).scale(0.19, 0.14, 0.48);
-    const pieces = [body];
-    for (const side of [-1, 1]) {
-      pieces.push(
-        new SphereGeometry(1, 10, 5)
-          .scale(0.27, 0.032, 0.11)
-          .rotateY(-side * 0.52)
-          .translate(side * 0.24, 0, -0.07),
-      );
-      pieces.push(
-        new SphereGeometry(1, 8, 4)
-          .scale(0.07, 0.034, 0.23)
-          .rotateY(side * 0.36)
-          .translate(side * 0.07, 0, -0.47),
-      );
-    }
-    const shape = mergeGeometries(pieces);
-    for (const piece of pieces) piece.dispose();
-    const rim = new TorusGeometry(0.187, 0.024, 6, 18).scale(1, 0.76, 1);
-    const skin = new MeshStandardMaterial({ color: 0x39716f, emissive: 0x328784 });
     const glow = (this.glow = new MeshStandardMaterial({ color: 0xeeffb1, emissive: 0xeaff91 }));
+    const fallback = () => {
+      const body = new SphereGeometry(1, 12, 8).scale(0.19, 0.14, 0.48);
+      const pieces = [body];
+      for (const side of [-1, 1]) {
+        pieces.push(
+          new SphereGeometry(1, 10, 5)
+            .scale(0.27, 0.032, 0.11)
+            .rotateY(-side * 0.52)
+            .translate(side * 0.24, 0, -0.07),
+        );
+        pieces.push(
+          new SphereGeometry(1, 8, 4)
+            .scale(0.07, 0.034, 0.23)
+            .rotateY(side * 0.36)
+            .translate(side * 0.07, 0, -0.47),
+        );
+      }
+      const shape = mergeGeometries(pieces);
+      for (const piece of pieces) piece.dispose();
+      const rim = new TorusGeometry(0.187, 0.024, 6, 18).scale(1, 0.76, 1);
+      const skin = new MeshStandardMaterial({ color: 0x39716f, emissive: 0x328784 });
+
+      return {
+        make: () => new Group().add(new Mesh(shape, skin), new Mesh(rim, glow)),
+        dispose() {
+          for (const resource of [shape, rim, skin]) resource.dispose();
+        },
+      };
+    };
+    const model = this.model?.(glow) ?? fallback();
     const off = s.bus.on('scanner:scan-completed', ({ target }) => {
       if (this.members.some((member) => member.target === target))
         for (const member of this.members) member.rest = 3;
@@ -103,11 +123,12 @@ export class FieldPod implements GameSystem {
         member.view.visible = false;
         member.position[0] = Infinity;
       }
-      for (const resource of [shape, rim, skin, glow]) resource.dispose();
+      model.dispose();
+      glow.dispose();
     };
     try {
       for (const { view } of this.members) {
-        view.add(new Mesh(shape, skin), new Mesh(rim, glow));
+        view.add(model.make());
         s.render.add(view);
       }
     } catch (error) {

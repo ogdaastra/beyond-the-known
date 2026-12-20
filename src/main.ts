@@ -72,6 +72,7 @@ import { ScanFeedback } from './gameplay/scan-feedback';
 import { FocusSites } from './gameplay/focus-sites';
 import { fieldPod } from './gameplay/field-pod';
 import { Wildlife } from './gameplay/wildlife';
+import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
@@ -431,7 +432,7 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
-    const pod = fieldPod(content, () => settings.values.reducedMotion);
+    const pod = fieldPod(content, () => settings.values.reducedMotion, createMantle);
     if (pod) systems.push(pod);
     systems.push(
       scanner,
