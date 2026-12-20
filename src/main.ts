@@ -55,6 +55,7 @@ import { attachBasinArt } from './rendering/materials/basin-art';
 import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
 import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
+import { cullTerrain } from './rendering/terrain-ranges';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { ScanFeedback } from './gameplay/scan-feedback';
@@ -63,6 +64,7 @@ import { Wildlife } from './gameplay/wildlife';
 import { fieldKitPose } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
+import { makeApproach } from './world/trail';
 import { basinPassage } from './world/entrance';
 import { basinLedges } from './world/ledges';
 
@@ -234,10 +236,11 @@ async function boot(): Promise<void> {
   try {
     if (set === 'main')
       streamed = await createWorld({
+        approach: makeApproach,
         passage: basinPassage,
         bus,
         content,
-        render: createBasinTerrainView(render, coast?.finish),
+        render: cullTerrain(createBasinTerrainView(render, coast?.finish)),
         ledges: basinLedges,
         stones: basinStones,
         physics,

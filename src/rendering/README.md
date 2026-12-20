@@ -24,6 +24,22 @@ of viewport area. Low therefore shades at most 1,166,400 pixels per frame
 aspect and CSS size. Smaller screens and the other presets retain their DPR
 behaviour. See the [focus run](../../tests/perf/README.md#low-preset-at-the-focus-area).
 
+## Terrain draw ranges
+
+The basin terrain view uses `terrain-ranges.ts` for rigid indexed ground. Each tile
+stores local bounds for consecutive groups of 128 triangles at installation. The
+renderer checks both ends against the current camera frustum and draws the remaining
+contiguous range in the original order. It keeps the 1 mm margin at tile edges.
+This works at every preset and leaves the index buffer and collision data intact.
+The draw range resets after each camera. Unloading a tile releases its hooks.
+
+Keep vertex-displaced and animated geometry outside this view. Existing custom
+hooks, partial draws, material groups and instanced meshes pass through unchanged.
+After building, run
+`npx playwright test -c tests/perf/studies.config.ts terrain.study.spec.ts`
+to compare full and trimmed frames at spawn. Set `TERRAIN_IMAGE` to a JPEG path
+to save the default view.
+
 ## Engine tools
 
 Open a dev build or add `?debug` to the deployed URL. Press Backquote to open or close
@@ -57,8 +73,19 @@ The [perf fixtures](../../tests/perf/README.md) exercise both sides independentl
 Opaque ground masks the transparent planes. Keep the bounds inside loaded terrain and
 avoid overlapping water. The two-sided shader uses the material library's palette,
 a grazing-angle horizon reflection, sun glints and a light window overhead. Long views
-fade into the air horizon between 65 and 255 metres. Surface meshes stop at the authored
-bounds. Keep offshore edges beyond the sightline and avoid overlaps.
+stop transmitting the seabed between 12 and 55 m. The sea fades into the air horizon
+from 65 to 255 m at normal fog density. A change to air fog scales both distances
+inversely. Even at half density, the sea reaches the sky colour by 510 m, before
+the 600 m low far plane. The sun halo fades out at the horizon. Surface meshes
+still stop at the authored bounds. Keep offshore edges beyond the sightline and
+avoid overlaps.
+
+After building, run
+`npx playwright test -c tests/perf/studies.config.ts horizon.study.spec.ts`.
+The test checks the normal shoreline and rim views, then isolates the same sky
+and sea along the sun azimuth to measure their colour difference on every preset.
+Set `HORIZON_IMAGE=coast` to save `coast-shore.jpg` and `coast-rim.jpg` from the
+full scene.
 
 The height fog hook also shades submerged standard meshes in world coordinates. Warm
 wavelengths attenuate fastest. The first eight footprints receive this treatment.

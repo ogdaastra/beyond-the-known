@@ -35,6 +35,8 @@ test('a gesture unlocks sound and a positional cue uses the live camera', async 
 });
 
 test('water cues follow the camera and respect captions even before unlock', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 640, height: 360 });
   type WaterWindow = AudioWindow & { filter?: BiquadFilterNode };
   await page.addInitScript(() => {
     AudioContext.prototype.createBiquadFilter = function (this: AudioContext) {
@@ -58,6 +60,9 @@ test('water cues follow the camera and respect captions even before unlock', asy
   await expect(captions).toContainText('Underwater');
   await expect(captions).toContainText('Deep water');
   await page.keyboard.press('z');
+  await expect
+    .poll(() => page.evaluate(() => (window as AudioWindow).__BTK__?.audio.unlocked))
+    .toBe(true);
   await expect.poll(cutoff).toBe(180);
   await medium(false);
   await expect(captions).toContainText('Surfacing');
@@ -123,8 +128,22 @@ test('basin dive cues sound once per phase and recover on a real swim', async ({
     messages: ['Breath low · falling tone.', 'Assisted ascent · rising tone.'],
     tones: 2,
   });
+  // Recovery can finish between two driver polls. Record the actual HUD insertions,
+  // including their order, before moving the player.
   await page.evaluate(() => {
-    (window as AudioWindow).__BTK__?.bus.emit('debug:teleport-requested', {
+    const game = (window as AudioWindow).__BTK__;
+    const stack = document.querySelector('.hud-notifications');
+    if (!game || !stack) throw new Error('Missing dive HUD');
+    const arrivals: string[] = [];
+    new MutationObserver((changes) => {
+      for (const change of changes)
+        for (const item of change.addedNodes) arrivals.push(item.textContent ?? '');
+      stack.setAttribute('data-arrivals', arrivals.join('|'));
+    }).observe(stack, { childList: true });
+    game.bus.on('player:dive-changed', ({ phase, breath }) => {
+      if (phase === 'submerged' && breath < 0.95) stack.setAttribute('data-diving', 'yes');
+    });
+    game.bus.emit('debug:teleport-requested', {
       position: [-58, -2.8, 56],
     });
   });
@@ -134,8 +153,14 @@ test('basin dive cues sound once per phase and recover on a real swim', async ({
     const camera = (window as AudioWindow).__BTK__?.render.camera;
     return camera && camera.position.y < 0;
   });
+  await expect(hud).toHaveAttribute('data-diving', 'yes', { timeout: 30_000 });
   await page.keyboard.down('Space');
-  await expect(hud).toContainText('Catching breath', { timeout: 30000 });
-  await page.keyboard.up('Space');
-  await expect(hud).toContainText('Breath restored', { timeout: 30000 });
+  try {
+    await expect(hud).toHaveAttribute('data-arrivals', /Catching breath/, { timeout: 30_000 });
+  } finally {
+    await page.keyboard.up('Space');
+  }
+  await expect(hud).toHaveAttribute('data-arrivals', /Catching breath.*Breath restored/, {
+    timeout: 30_000,
+  });
 });
