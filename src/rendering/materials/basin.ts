@@ -12,6 +12,7 @@ import {
 import type { RenderService } from '../../contracts';
 
 import { outerWear, trailWear } from './walk';
+import { dressPassage } from './passage';
 import { createStrand } from './strand';
 import type { Finish } from './coast';
 import { breakCorners, createRockShade, landingTint, rockTint } from './stone';
@@ -68,6 +69,7 @@ type TerrainView = Pick<RenderService, 'add' | 'remove' | 'quality'>;
 export function createBasinTerrainView(render: TerrainView, finish?: Finish): TerrainView {
   const shade = createRockShade();
   const strand = createStrand();
+  const tunnels = new Map<Object3D, () => void>();
   const shelves = new Map<Object3D, MeshLambertMaterial>();
   return {
     get quality() {
@@ -75,6 +77,13 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
     },
     add(object, layer) {
       const tile: Mesh | null = object instanceof Mesh ? object : null;
+      if (
+        tile &&
+        (tile.name === 'shelf-west' || tile.name === 'shelf-east') &&
+        !tile.geometry.hasAttribute('color')
+      ) {
+        tunnels.set(tile, dressPassage(tile, finish));
+      }
       if (
         tile?.name === 'basin-trail' &&
         tile.material instanceof MeshLambertMaterial &&
@@ -178,6 +187,8 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
       strand.remove(object);
       shelves.get(object)?.dispose();
       shelves.delete(object);
+      tunnels.get(object)?.();
+      tunnels.delete(object);
     },
   };
 }
