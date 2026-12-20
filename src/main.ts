@@ -76,6 +76,7 @@ import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
+import { mountLookout } from './world/lookout';
 import { mountDivide } from './world/divide';
 import { makeBearings } from './world/wayfinding';
 import { makeApproach } from './world/trail';
@@ -359,6 +360,9 @@ async function boot(): Promise<void> {
     ? mountDivide(services, latch.puzzle, () => latch.bank.solved)
     : undefined;
   const localLight = shelfControl?.binding();
+  const removeLookout = localLight
+    ? mountLookout(services, localLight.puzzle, () => localLight.bank.solved)
+    : undefined;
   const stopLight =
     localLight && ribs
       ? bus.on('puzzle:state-changed', ({ puzzle, state }) => {
@@ -391,6 +395,7 @@ async function boot(): Promise<void> {
       },
       dispose() {
         removeScene();
+        removeLookout?.();
         removeDivide?.();
         stopLight?.();
         stopRestore?.();

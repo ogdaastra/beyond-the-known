@@ -139,3 +139,7 @@ Each block samples its own terrain triangle, even across the seam.
 `mountDivide` spans the shared edge. Its centre follows the saved
 basin latch on interaction and restore. Both wings stay solid. The
 14 m swim and the 8 m opening for the deck both allow return travel.
+
+At the lower overlook, paired buttresses anchor the drop and leave
+the centre open. Their inlays and the lower terraces follow the
+physical state on interaction and save load without a frame callback.
