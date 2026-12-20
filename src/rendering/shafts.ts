@@ -5,6 +5,8 @@ import { passageField } from './passage-light';
 // The last few metres contribute little, so cap the integral at 14 metres.
 export const shafts = `
   ${passageField}
+  uniform float deepZone;
+  uniform vec4 localLight;
   float seaBeams(vec3 samplePoint, float phase) {
     vec2 q = samplePoint.xz - samplePoint.y * vec2(0.32, -0.51);
     float fold = sin(dot(q, vec2(0.24, 0.67)) + phase * 0.23);
@@ -20,6 +22,11 @@ export const shafts = `
                      + seaBeams(cameraPosition + 0.86 * segment, phase)) / 3.0;
     }
     float strength = smoothstep(0.0, 1.5, depth) * (1.0 - smoothstep(14.0, 42.0, depth));
+    if (deepZone > 0.0) {
+      float response = localLight.w * (1.0 - smoothstep(3.0, 18.0, distance(cameraPosition, localLight.xyz)));
+      float lift = mix(1.18, 0.41, smoothstep(14.0, 28.0, depth)) + 0.66 * response;
+      strength *= mix(1.0, lift, deepZone);
+    }
     float overhead = smoothstep(-0.55, 0.66, ray.y);
     // Only scatter the light up to the first opaque hit. A ray through
     // either opening crosses a lit pool before meeting the distant fog.

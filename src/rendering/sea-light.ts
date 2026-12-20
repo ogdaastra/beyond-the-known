@@ -1,5 +1,6 @@
 import { Color, Vector4, type WebGLProgramParametersWithUniforms } from 'three';
 import type { WaterSurface } from '../contracts';
+import { createDiveLight, lamp } from './dive-light';
 import { createPassageLight } from './passage-light';
 import { shafts } from './shafts';
 import { waterTint } from './materials/water';
@@ -34,6 +35,10 @@ const light = `
       vec3 absorption = mix(vec3(0.31, 0.12, 0.08), vec3(0.18, 0.047, 0.045), shelf);
       vec3 transmission = exp2(-depth * absorption);
       outgoingLight = outgoingLight * transmission + seaTint * (1.0 - transmission) * (0.23 + 0.42 * shelf);
+      // Strongest daylight near the upper shelf, then indigo, then near-black.
+      float drop = smoothstep(14.0,28.0,depth);
+      outgoingLight *= mix(vec3(1.0), mix(vec3(0.95,1.24,1.1),vec3(0.28,0.43,0.76),drop)
+        * (1.0 - 0.65 * smoothstep(28.0,45.0,depth)),deepZone);
       vec2 archLight = passageLight(seaPosition);
       outgoingLight *= 1.0 - archLight.x * 0.52;
       outgoingLight += (diffuseColor.rgb + 0.034) * vec3(0.34, 1.35, 1.04) * archLight.y;
@@ -55,8 +60,10 @@ const light = `
 `;
 
 export function createSeaLight() {
+  const dive = createDiveLight();
   const passages = createPassageLight();
   const uniforms = {
+    ...dive.uniforms,
     ...passages.uniforms,
     seaBounds: { value: Array.from({ length: LIMIT }, () => new Vector4()) },
     seaLevel: { value: new Float32Array(LIMIT) },
@@ -70,6 +77,7 @@ export function createSeaLight() {
   return {
     uniforms,
     passages,
+    dive,
     replace(surfaces: readonly WaterSurface[]) {
       uniforms.seaCount.value = Math.min(surfaces.length, LIMIT);
       uniforms.seaTop.value = -1e6;
@@ -99,6 +107,7 @@ export function createSeaLight() {
               vec3 waterOffset = seaPosition - cameraPosition;
               float path = length(waterOffset);
               gl_FragColor.rgb += seaScatter(waterOffset / max(path, 0.001), path, seaEyeDepth, seaTime, seaDetail);
+              ${lamp}
             }`,
         );
     },

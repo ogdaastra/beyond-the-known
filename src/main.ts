@@ -10,6 +10,8 @@ import { BoxGeometry, DirectionalLight, HemisphereLight, Mesh, MeshStandardMater
 import {
   discoveryId,
   entityId,
+  regionId,
+  puzzleId,
   saveSlotId,
   type EntityId,
   type GameEventMap,
@@ -334,6 +336,18 @@ async function boot(): Promise<void> {
     streamed && !orbitOnly ? [basinControl, shelfControl].filter((system) => system !== null) : [];
   const physical = mechanisms.map((system) => system.binding());
   if (physical.length) persistence.register(puzzleSave(physical));
+  const deepRegion = streamed && content.region(regionId('submerged_ruins'));
+  if (deepRegion) {
+    const id = puzzleId('puz_ruins_resonance_sluice');
+    const local = physical.find((entry) => entry.puzzle === id);
+    const anchor = content.discovery(discoveryId('ruins_flooded_sluice_gate'))?.location?.position;
+    render.diveLight.bind(
+      deepRegion.bounds,
+      bus,
+      anchor,
+      local && { id, active: () => local.bank.solved },
+    );
+  }
   const target = entityId('range_receiver');
   const removeScene = streamed
     ? lightBasin(services, finish)
