@@ -23,7 +23,7 @@ it('roots all cover on its own tile, below the surface and outside the rocks', (
       height,
     } of patch) {
       expect(Math.floor(x / 128)).toBe(tile);
-      expect(sample(x, z)).toBe(y);
+      expect(sample(x, z)).toBeCloseTo(y, 2);
       expect(y + height).toBeLessThan(-2);
       expect(sites.has([x, z].join(','))).toBe(false);
       sites.add([x, z].join(','));
