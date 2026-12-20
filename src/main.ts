@@ -33,6 +33,7 @@ import surf from '../assets/audio/basin-surf.ogg?url';
 import deep from '../assets/audio/basin-deep.ogg?url';
 import { createNullAudio, WebAudio } from './audio';
 import { DiscoveryEngine } from './discovery';
+import { puzzleSave } from './gameplay/puzzle-save';
 import { basinMechanism } from './gameplay/mechanism';
 import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
@@ -304,7 +305,7 @@ async function boot(): Promise<void> {
   );
   const interaction = new InteractionSystem();
   const mechanism = streamed && !orbitOnly ? basinMechanism(content, interaction) : null;
-  if (mechanism) persistence.register(mechanism.saveProvider());
+  if (mechanism) persistence.register(puzzleSave([mechanism.binding()]));
   const target = entityId('range_receiver');
   const removeScene = streamed ? lightBasin(services) : buildRange(services, interaction, target);
 

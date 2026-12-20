@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { TypedEventBus } from '../core';
 import { entityId, puzzleDefinitionSchema, type EntityId } from '../contracts';
+import { puzzleSave } from './puzzle-save';
 import { ControlBank } from './control-bank';
 import { BasinMechanism, basinMechanism } from './mechanism';
 
@@ -32,7 +33,7 @@ function setup() {
     use,
     release,
     removeCollider,
-    provider: unit.saveProvider(),
+    provider: puzzleSave([unit.binding()]),
   };
 }
 it('solves without prior knowledge and latches until restore', () => {
