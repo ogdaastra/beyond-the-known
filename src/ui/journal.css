@@ -31,3 +31,107 @@
   justify-content: flex-start;
   cursor: pointer;
 }
+
+.pause-menu[aria-labelledby='journal-title'] {
+  width: min(94vw, 44em);
+}
+.journal-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 1em;
+  padding-block: 0.5em;
+  font-size: 0.95em;
+  color: #bdeafa;
+}
+.journal-tools:empty,
+.journal-book:empty {
+  display: none;
+}
+.journal-tools select {
+  font: inherit;
+  color: #f0f1df;
+  background: #1b3042;
+  border: 1px solid #507282;
+  padding: 0.45em;
+  max-width: 100%;
+}
+.journal-tools button {
+  margin-inline-start: auto;
+}
+.journal-tools button:disabled {
+  color: #a1b3bb;
+  cursor: default;
+}
+.journal-tools button:enabled {
+  background: #3fd6ff;
+  color: #101c28;
+}
+.journal-book {
+  max-height: clamp(9rem, 92vh - 14em, 31em);
+  padding: 0.45em 0.8em 0.45em 0.45em;
+  overflow-y: auto;
+  scrollbar-color: #517080 #101c28;
+  scroll-padding-block: 0.45em;
+}
+.journal-book h3:first-child {
+  margin-top: 0;
+}
+.journal-book li {
+  padding: 0 0.75em 0.75em;
+  border-inline-start: 3px solid transparent;
+}
+.journal-book li:has(:checked) {
+  border-color: #3fd6ff;
+  background: #162f41;
+}
+.journal-book h4 label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75em;
+}
+.journal-book li p {
+  max-width: 65ch;
+  margin-inline-start: calc(24px + 0.75em);
+}
+@media (max-height: 520px) {
+  .pause-menu[aria-labelledby='journal-title'] {
+    padding: 12px;
+  }
+  .pause-menu[aria-labelledby='journal-title'] .menu-brand {
+    display: none;
+  }
+  #journal-title {
+    font-size: 1.25em;
+    margin: 0;
+  }
+  .journal-tools {
+    font-size: max(16px, 0.85em);
+    gap: 0.35em;
+  }
+  .journal-tools button {
+    padding: 4px;
+  }
+  .journal-book {
+    max-height: max(7rem, 92vh - 9em);
+  }
+}
+
+.journal-updates {
+  display: inline-block;
+  margin-inline-start: 0.4em;
+  font-size: 0.8em;
+  font-weight: 500;
+  color: #ffd27a;
+}
+.journal-book button {
+  display: block;
+  margin: 0.65em 0;
+  color: #ffd27a;
+  font-size: 0.9em;
+}
+.journal-tools button[aria-label] {
+  margin: 0;
+  background: transparent;
+  color: #bdeafa;
+}
