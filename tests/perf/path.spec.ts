@@ -30,9 +30,13 @@ test('the orbit counts separate visible pulses even after the first expires', as
     await page
       .locator('.hud-notification')
       .first()
-      .evaluate((node) => node.remove());
+      .evaluate((node) => {
+        node.remove();
+      });
     expect(await pulses.count()).toBe(1);
-    await page.evaluate((html) => document.body.insertAdjacentHTML('beforeend', html), caption);
+    await page.evaluate((html) => {
+      document.body.insertAdjacentHTML('beforeend', html);
+    }, caption);
     expect(await pulses.count()).toBe(2);
   } finally {
     await pulses.dispose();
