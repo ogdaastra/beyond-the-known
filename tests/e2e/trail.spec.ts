@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { Mesh, MeshLambertMaterial, BufferGeometry } from 'three';
 import type { GameServices } from '../../src/contracts';
 
 type Host = Window & { __BTK__?: GameServices };
@@ -10,6 +11,11 @@ test('the worn approach is drawn from spawn and walkable both ways', async ({ pa
   await page.waitForFunction(
     () => (window as Host).__BTK__?.render.scene.getObjectByName('basin_site_03') !== undefined,
   );
+  await page.waitForFunction(() => {
+    const path = (window as Host).__BTK__?.render.scene.getObjectByName('basin-trail') as
+      Mesh<BufferGeometry, MeshLambertMaterial> | undefined;
+    return path?.material.map?.name === 'coast-gravel' && path.geometry.hasAttribute('uv');
+  });
   // Check submission at the unmodified starting view before turning to walk.
   await page.evaluate(async () => {
     const path = (window as Host).__BTK__?.render.scene.getObjectByName('basin-trail');

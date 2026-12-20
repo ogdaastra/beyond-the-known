@@ -20,6 +20,13 @@ and [the pipeline](../tools/asset-pipeline/README.md) records tool versions.
 The [coastal import](../tools/asset-pipeline/coast.py) adapts the 1k diffuse scans and
 HDR panorama under the [Poly Haven dedication](https://polyhaven.com/license).
 
+## Exposed faces
+
+| Asset                        | Source                              | Author                                                | Licence |
+| ---------------------------- | ----------------------------------- | ----------------------------------------------------- | ------- |
+| `textures/coast-cliff.ktx2`  | https://polyhaven.com/a/cliff_side  | James Ray Cock, Jenelle van Heerden and Dario Barresi | CC0     |
+| `textures/coast-gravel.ktx2` | https://polyhaven.com/a/rocky_trail | Amal Kumar                                            | CC0     |
+
 ## Basin audio
 
 | Asset                    | Source                                                            | Author        | Licence |

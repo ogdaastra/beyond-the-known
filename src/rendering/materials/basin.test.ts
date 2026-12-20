@@ -167,3 +167,40 @@ it('respects shaped stone positions and reads the full transform of each instanc
   expect(groundTint.getX(1)).toBe(base);
   view.remove(ground);
 });
+
+it('keeps the weathered face projection continuous across corners and independent of the rock batches', () => {
+  const finish = vi.fn();
+  const view = createBasinTerrainView(
+    { quality: QUALITY_PRESETS.low, add: vi.fn(), remove: vi.fn() },
+    finish,
+  );
+  const common = new MeshLambertMaterial();
+  const ledge = new Mesh(new BoxGeometry(4, 3, 4, 8, 12, 8), common);
+  ledge.position.set(26, 8.25, 68);
+  const walls = ledge.geometry.getAttribute('position').array.slice();
+  const batch = new InstancedMesh(new BoxGeometry(2, 2, 2, 4, 4, 4), common, 1);
+  view.add(ledge);
+  view.add(batch);
+  expect(finish).toHaveBeenCalledWith(ledge.material, 'cliff');
+  expect(finish).toHaveBeenCalledWith(batch.material, 'rock');
+  expect(ledge.geometry.getAttribute('position').array).toEqual(walls);
+  const uv = ledge.geometry.getAttribute('uv');
+  const face = ledge.geometry.getAttribute('color');
+  const red = new Set<number>();
+  for (let j = 0; j < 13; j++) {
+    const i = j * 9;
+    red.add(face.getX(i));
+    expect(uv.getX(i + 8) - uv.getX(i)).toBeCloseTo(0.92);
+    expect(uv.getY(i + 8) - uv.getY(i)).toBeCloseTo(0.13);
+  }
+  expect(red.size).toBeGreaterThan(8);
+  // A bright chalk lip must stay warm after normalized RGB8 conversion.
+  for (let i = 0; i < face.count; i++)
+    if (ledge.geometry.getAttribute('normal').getY(i) > 0.95)
+      expect(face.getX(i)).toBeGreaterThanOrEqual(face.getY(i));
+  const release = vi.fn();
+  ledge.material.addEventListener('dispose', release);
+  view.remove(ledge);
+  view.remove(batch);
+  expect(release).toHaveBeenCalledOnce();
+});

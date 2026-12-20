@@ -1,6 +1,6 @@
 # Coordinator handoff
 
-_Last updated: 2026-12-20 (round 9)._ Spoiler-free.
+_Last updated: 2026-12-20 (round 10)._ Spoiler-free.
 
 ## State
 
@@ -18,7 +18,23 @@ _Last updated: 2026-12-20 (round 9)._ Spoiler-free.
   chunks are now counted. Entry chunk 201.9 kB gzip.
 - No new `docs/lore/` files this round. All PR descriptions were spoiler-free.
 
-## Round 9 note (most important)
+## Round 10 note (most important)
+
+- D-040 (visible work only) and D-041 (the launch kit artifact is the creative director's source
+  for every prompt and for status; update it every round, prompts word for word) are merged.
+- Merged #231, #236, #237, #239, #241, #244, #245, #247, #249, #251 to #255, #256, #257, #259,
+  #260, #261, #263, #265 (250 merged PRs in total). Three combined local runs (check plus 65 to
+  66 browser tests) before merging; `main` matched each tested tree afterwards. Stacks were synced
+  by the D-039 rule; #239's `src/main.ts` import conflict was resolved by hand.
+- Main's browser tests only run on code merges, and docs-only merges cancel them, so the full
+  suite rarely runs on `main`. A5's second-region journey test times out on GitHub runners; it is
+  first in A5's priorities. It keeps #235 (A2) red.
+- Open at hand-off: #267 (A3, CI running), #262 (A3, red), #258 (A6, no CI yet), #235 (A2, red
+  on A5's test), and drafts.
+- Not yet checked on the live site: everything merged since cbbafee. Check the spawn view first
+  (A4's layered cliffs and trail art, A1's ground relief), then underwater (passage art, planting).
+
+## Round 9 note
 
 - GitHub Actions runs again (paused late in round 8). The live site had stayed at 39dd10a.
 - Merged 43 PRs: #186 and #188 to #223 except #187 (A2 notes, draft) and #222 (closed). Batch 1 (29
