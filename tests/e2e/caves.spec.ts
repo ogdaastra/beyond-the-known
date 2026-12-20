@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & {
+  echoes?: number;
   __BTK__?: GameServices & { render: { view: { scene: GameServices['render']['scene'] } } };
 };
 
@@ -11,6 +12,14 @@ test('both submerged passages carry the player under a solid ceiling to open wat
   await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));
+  await page.keyboard.press('z');
+  await page.evaluate(() => {
+    const host = window as Host;
+    host.echoes = 0;
+    host.__BTK__?.bus.on('ui:notification', ({ text }) => {
+      if (text === 'Bubbles echo overhead.') host.echoes = (host.echoes ?? 0) + 1;
+    });
+  });
   for (const [name, x, y, z] of [
     ['shelf-west', -32, -12, -178],
     ['shelf-east', 24, -19, -198],
@@ -62,6 +71,7 @@ test('both submerged passages carry the player under a solid ceiling to open wat
       const { x, y, z } = game.render.camera.position;
       return { open: !game.physics.raycast([x, y, z], [0, 1, 0], 30, ['static']), y };
     });
+    expect(await page.evaluate(() => (window as Host).echoes)).toBe(name === 'shelf-west' ? 1 : 2);
     expect(exit.open).toBe(true);
     expect(exit.y).toBeCloseTo(y + 0.5 + 1.62, 1);
   }
