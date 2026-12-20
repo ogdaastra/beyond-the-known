@@ -1,8 +1,8 @@
 import {
   BoxGeometry,
   BufferGeometry,
-  InstancedMesh,
-  LOD,
+  type InstancedMesh,
+  type LOD,
   Matrix4,
   Mesh,
   MeshLambertMaterial,
@@ -32,7 +32,7 @@ it('keeps wall triangles in place, unwraps the ceiling and changes plant detail 
     lod.update(camera);
     expect(lod.getCurrentLevel()).toBe(i);
     if (i === 2) break;
-    const mesh = lod.levels[i]?.object as InstancedMesh<BufferGeometry>;
+    const mesh = lod.levels[i]?.object as InstancedMesh;
     const positions = mesh.geometry.getAttribute('position');
     const matrix = new Matrix4();
     const vertex = new Vector3();
