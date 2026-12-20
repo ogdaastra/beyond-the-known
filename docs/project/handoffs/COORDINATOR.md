@@ -35,6 +35,9 @@ _Last updated: 2026-12-20 (round 9)._ Spoiler-free.
 - Main CI cancels in-progress runs on every merge, so the deploy only follows the last merge of
   a batch. Merge a batch quickly, then let one main run finish.
 - Every lane has at least ten ready tasks (M3 to M6).
+- Live site at cbbafee: deploy succeeded, 17 live browser checks pass, no page errors. Gaps for
+  the checklist: a flat grey block right of the spawn view and flat grey far spires (point 6),
+  the scanner still large at rest (point 5), a dark shelf on medium. Table in PRIORITIES.md.
 
 ## Round 8 note
 

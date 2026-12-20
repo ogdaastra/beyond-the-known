@@ -31,29 +31,44 @@ want to walk somewhere and whether it looks good. Include a screenshot in every 
 
 ## Focus-area checklist on the live site
 
-See the coordinator's handoff for the latest live check. Open gaps from round 8 that this round's
-merges target: deliberate placement (1, 2: #155, #192, #210), underwater content (4, 6: #179,
-#180, #220), pale horizon blocks (6: #181), scanner size in view (5: #193, #194, #201).
-Point 8 needs the creative director's hardware once 1 to 7 pass.
+Checked by the coordinator on build cbbafee (deployed 2026-12-20): 17 live browser checks pass
+(revision, boot with no page errors, trail, passages, dive sounds, hints, hands and suit, focus
+scans with reload, horizon, inlet, mechanism restore, northern swim, shelf garden, terraces).
+[Spawn screenshot](evidence/live-cbbafee-spawn.jpg).
+
+| #   | Point                                               | State on cbbafee                                                                                      |
+| --- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 1   | Destination and two more points from spawn          | Pass: the worn trail leads to the gateway; ridge, spires and water read on either side                |
+| 2   | Everything placed for a reason                      | Mostly: rocks and plants frame the walk. A large flat grey block sits behind the rocks on the right   |
+| 3   | Four things to do, with feedback                    | Pass in browser checks: land and underwater scans, listening, the control, all surviving reload       |
+| 4   | A real sea that holds the player at depth           | Pass: shelves are planted, passages lead to open water. Underwater is dark: check light (A1)          |
+| 5   | Hands, tools, body when looking down                | Pass. The scanner still fills much of the lower right at rest                                         |
+| 6   | Consistent, good-looking art                        | Open: the flat grey block on the right and the flat grey spires on the far left still look unfinished |
+| 7   | Layered ambient sound                               | Live (#140, #199); A6 to listen on this build                                                         |
+| 8   | Low holds 30 FPS on the creative director's machine | Needs the creative director's hardware once 1 to 7 pass                                               |
 
 ## Agent 2: World (critical path)
 
-1. **T-M2-A2-33:** walk the deployed focus area as a first-time player; fix every spot that
+1. **Point 2:** with A4, the large grey block right of the spawn view: remove it, or make it a
+   placed landmark A4 can finish.
+2. **T-M2-A2-33:** walk the deployed focus area as a first-time player; fix every spot that
    reads scattered or empty, on land and underwater. Screenshots in the PR.
-2. **T-M4-A2-08:** no bare seabed along the shelves and the new passages.
-3. **T-M4-A2-05** the swim from the basin into the second region, **T-M4-A2-09** sightlines.
-4. Then T-M4-A2-06, -07, -04 and the M5 tasks.
+3. **T-M4-A2-08:** no bare seabed along the shelves and the new passages.
+4. **T-M4-A2-05** the swim from the basin into the second region, **T-M4-A2-09** sightlines.
+5. Then T-M4-A2-06, -07, -04 and the M5 tasks.
 
 ## Agent 4: Art
 
-1. **T-M2-A4-36:** check every round 9 art change on the deploy from the spawn and underwater.
+1. **Point 6:** replace the flat grey block behind the rocks right of the spawn view and give the
+   far-left spires surface detail (see the spawn screenshot). Then **T-M2-A4-36**.
 2. **T-M3-A4-11:** art for the worn trail and the new outer walks, matching the focus area.
 3. **T-M4-A4-05:** art for the submerged passages. **T-M3-A4-10:** focus points read from afar.
 4. Then T-M4-A4-02 (second-region kit), -03, -06 and the rest of your lane.
 
 ## Agent 5: Gameplay
 
-1. **T-M3-A5-12:** register the second region's sites from A3's merged content (A3's request).
+1. **Point 5:** make the held scanner smaller or lower at rest so it stops filling the lower
+   right, with A4. Then **T-M3-A5-12:** register the second region's sites from A3's merged content (A3's request).
 2. **T-M4-A5-01, -02, -04** from A3's specifications and brief.
 3. Then T-M4-A5-03, -05, -06 and the M5 tasks.
 
@@ -61,7 +76,7 @@ Point 8 needs the creative director's hardware once 1 to 7 pass.
 
 1. **Measure the new deploy on low** with all round 9 art; report draw calls, triangles and
    frame time at the spawn and in the passages (T-M3-A1-03).
-2. **T-M3-A1-11** light on the dive shelves, **T-M4-A1-05** passage lighting.
+2. **T-M3-A1-11** light on the dive shelves (the shelf reads very dark on medium), **T-M4-A1-05** passage lighting.
 3. **T-M3-A1-10** collider follow-up, **T-M4-A1-01** to **-03**.
 4. Then T-M4-A1-04, -06, -07 and T-M5-A1-01.
 
