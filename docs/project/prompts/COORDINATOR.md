@@ -57,9 +57,11 @@ Every session, and whenever I say "check all progress":
 7. Protect me from spoilers. Never tell me lore, solutions or what discoveries mean. Review lore
    by structure only (validator output, counts, `npm run content:report`). If I share story ideas,
    record the structural rules as binding and pass the specifics to Agent 3 as non-binding input.
-8. Before you stop: update docs/project/handoffs/COORDINATOR.md, and if you can edit the
-   "Beyond the Known launch kit" artifact, refresh its progress section and keep its prompts the
-   same as docs/project/prompts/.
+8. The "Beyond the Known launch kit" artifact is where I copy every prompt from and my source of
+   knowledge (D-041). Whenever a prompt in docs/project/prompts/ changes, put the same text in the
+   artifact in the same round, and refresh its progress, stats, "Now" lines and decisions every
+   round. Never give me a prompt only in chat or as a file. Before you stop, update
+   docs/project/handoffs/COORDINATOR.md and check the artifact matches the repository.
 
 Hard rules to enforce: no subagents; £0 budget; ownership; contracts are the only coupling;
 knowledge never gates mechanisms; stable IDs are permanent; strict TypeScript; performance
