@@ -9,13 +9,14 @@ import {
   type Texture,
 } from 'three';
 import grain from '../../../assets/textures/coast-grain.ktx2?url';
+import gravel from '../../../assets/textures/coast-gravel.ktx2?url';
 import cliff from '../../../assets/textures/coast-cliff.ktx2?url';
 import rock from '../../../assets/textures/coast-rock.ktx2?url';
 import vane from '../../../assets/textures/coast-vane.ktx2?url';
 import cloud from '../../../assets/textures/coast-cloud.ktx2?url';
 import type { GameServices, RenderService } from '../../contracts';
 
-const sources = { grain, rock, cliff, vane };
+const sources = { grain, gravel, rock, cliff, vane };
 type Surface = MeshLambertMaterial | MeshStandardMaterial;
 export type Finish = (material: Surface, key: keyof typeof sources) => void;
 
@@ -135,6 +136,7 @@ export function createCoastFinishes(
   }
   const maps = {
     grain: surface('grain'),
+    gravel: surface('gravel'),
     cliff: surface('cliff'),
     rock: surface('rock'),
     vane: surface('vane'),
