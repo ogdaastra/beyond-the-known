@@ -224,3 +224,12 @@ A wash crosses the receivers and shafts while the world lens eases in, holds
 for 1.75 seconds and releases. The original projection returns before the
 foreground draw. Look and movement stay live. Outside 25 m there is no lift.
 Restore and reduced motion go straight to steady light.
+
+## Route detail on low
+
+The first-person world draw submits only in-view members of the coastal
+plant and outcrop batches. Colours follow their transforms and the full
+arrays are restored after the draw. The submerged far plane keeps the
+overhead surface and the full reach of the site lights. Above water the
+normal preset range applies. Low uses one stationary sample of the shared
+relief texture for sun glints and ripples, with no extra texture lease.

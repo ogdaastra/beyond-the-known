@@ -64,6 +64,7 @@ import { attachBasinArt } from './rendering/materials/basin-art';
 import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
 import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
+import { landmarkDetail } from './rendering/static-lod';
 import { cullTerrain } from './rendering/terrain-ranges';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
@@ -241,7 +242,7 @@ async function boot(): Promise<void> {
     set === 'main'
       ? attachBasinArt(
           bus,
-          render,
+          landmarkDetail(render),
           basinMarkers.placements,
           [...basinPatches, ...shelfPatches],
           CHUNK_SIZE,

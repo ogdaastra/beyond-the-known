@@ -6,6 +6,7 @@ import {
   WebGLRenderer,
   type Object3D,
 } from 'three';
+import { createRouteDetail } from './route-detail';
 import { createSiteLights } from './site-light';
 import { lightClouds } from './cloud-light';
 import { bindBasinSky } from './basin-sky';
@@ -91,6 +92,7 @@ export function createThreeRenderService(
   const seaLight = createSeaLight();
   const atmosphere = createAtmosphere(scene, seaLight);
   const relief = createRelief();
+  const route = createRouteDetail();
   let sites: ReturnType<typeof createSiteLights> | undefined;
   let still = false;
   const water = createWater(scene, atmosphere, seaLight);
@@ -161,6 +163,7 @@ export function createThreeRenderService(
     diveLight: seaLight.dive,
     enableBasin(stones, passages, content) {
       seaLight.passages.replace(passages);
+      water.setRippleMap(relief.grain);
       if (content)
         sites ??= createSiteLights(
           scene,
@@ -228,10 +231,12 @@ export function createThreeRenderService(
       object.traverse((child) => {
         child.layers.set(index);
         applyHeightFog(child, water.light, relief);
+        route.register(child);
       });
       scene.add(object);
     },
     remove(object: Object3D) {
+      object.traverse(route.remove);
       view.remove(object);
       scene.remove(object);
     },
@@ -257,17 +262,26 @@ export function createThreeRenderService(
       // Tighten the world view for one beat. Never write the player's
       // orientation or leave a changed projection for aiming or the kit.
       const hold = seaLight.dive.uniforms.stageLight.value.y;
-      if (hold > 0 && immersion > 0) {
-        const original = camera.zoom;
-        camera.zoom *= 1 + 0.16 * hold;
-        camera.updateProjectionMatrix();
-        try {
-          renderer.render(scene, camera);
-        } finally {
-          camera.zoom = original;
+      const low = quality.preset === 'low';
+      const originalZoom = camera.zoom;
+      const originalFar = camera.far;
+      // Keep the entire overhead window and the 44 m site light fade.
+      // Beyond this the water column has already lost all contrast.
+      if (low && immersion > 0) camera.far = Math.min(originalFar, 56 + immersion);
+      if (hold > 0 && immersion > 0) camera.zoom *= 1 + 0.16 * hold;
+      const changed = originalZoom !== camera.zoom || originalFar !== camera.far;
+      if (changed) camera.updateProjectionMatrix();
+      if (low) route.begin();
+      try {
+        renderer.render(scene, camera);
+      } finally {
+        if (low) route.end();
+        if (changed) {
+          camera.zoom = originalZoom;
+          camera.far = originalFar;
           camera.updateProjectionMatrix();
         }
-      } else renderer.render(scene, camera);
+      }
       view.draw(renderer);
     },
     resize,
@@ -278,6 +292,7 @@ export function createThreeRenderService(
       bus = undefined;
       releaseSky?.();
       view.dispose();
+      scene.traverse(route.remove);
       sites?.dispose();
       relief.dispose();
       seaLight.dive.dispose();

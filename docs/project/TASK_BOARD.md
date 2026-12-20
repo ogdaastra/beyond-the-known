@@ -15,42 +15,39 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A1: Engine architect
 
-| ID         | Task                                                                                                        | Status |
-| ---------- | ----------------------------------------------------------------------------------------------------------- | ------ |
-| T-M3-A1-12 | Story slice: staging for the first revelation (light shift, held view, world change hooks) with A5 and A6   | ready  |
-| T-M3-A1-13 | Story slice: light every story moment so it draws the eye from about 30 m, on land and underwater           | ready  |
-| T-M3-A1-14 | Story slice: smooth sky and clouds in the spawn view (focus check 6), within budget                         | ready  |
-| T-M3-A1-15 | Story slice: the full route from spawn to the revelation inside budget on low; fix the top costs on the way | ready  |
-| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                         | ready  |
-| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured             | ready  |
-| T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                             | ready  |
-| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                  | ready  |
-| T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                              | ready  |
-| T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays | ready  |
-| T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                           | ready  |
-| T-M4-A1-07 | Loading screen to first frame under 10 s on the reference profile; report and fix the top cost              | ready  |
-| T-M5-A1-01 | Streaming plan for M5 regions: tile budgets, seams and far views, proposal if contracts change              | ready  |
-| T-M4-A1-08 | Underwater visibility and colour grading across both regions with A4, before and after screenshots          | ready  |
-| T-M5-A1-02 | Far views of the new eastern high ground and northern shelves read from the basin rim, measured             | ready  |
+| ID         | Task                                                                                                        | Status    |
+| ---------- | ----------------------------------------------------------------------------------------------------------- | --------- |
+| T-M3-A1-12 | Story slice: staging for the first revelation (light shift, held view, world change hooks) with A5 and A6   | in review |
+| T-M3-A1-13 | Story slice: light every story moment so it draws the eye from about 30 m, on land and underwater           | in review |
+| T-M3-A1-14 | Story slice: smooth sky and clouds in the spawn view (focus check 6), within budget                         | in review |
+| T-M3-A1-15 | Story slice: the full route from spawn to the revelation inside budget on low; fix the top costs on the way | in review |
+| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                         | blocked   |
+| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured             | in review |
+| T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                             | ready     |
+| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                  | ready     |
+| T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                              | ready     |
+| T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays | ready     |
+| T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                           | ready     |
+| T-M4-A1-07 | Loading screen to first frame under 10 s on the reference profile; report and fix the top cost              | ready     |
+| T-M5-A1-01 | Streaming plan for M5 regions: tile budgets, seams and far views, proposal if contracts change              | ready     |
+| T-M4-A1-08 | Underwater visibility and colour grading across both regions with A4, before and after screenshots          | ready     |
+| T-M5-A1-02 | Far views of the new eastern high ground and northern shelves read from the basin rim, measured             | ready     |
 
 **Requests:**
 
-- @A4 Keep the colour maps and cliff finish from #252. The renderer adds
-  close detail and distant weathering over those finishes in #239 and #279.
-- @A2 @A5 The passage lighting in #282 reads the two authored placements.
-  The local accent in #285 follows physical state and restores on load.
-  No collision, interaction or save format changes.
-- @A6 Please retain the D-031 registrations in `src/main.ts` for basin
-  relief, light direction, cliff finish, passage bounds and the carried
-  lamp. The original boot check timed out at frame 31 on main and #239.
-  It passed at 480 × 270 in #239 with all assertions intact.
-  Two #279 runs hit the Actions job limit during browser tests. All 66
-  passed locally and #282 passed Actions including #279. On #285 the
-  5 s poll at `audio.spec.ts:18` elapsed once before boot. It passed on
-  retry and in three further runs with retries off.
-- Coordinator please merge #266, #274, #279, #282 and #285 in order
-  and check the deployed revision under D-040. D-018 at 1080p low
-  needs hardware once live points 1–7 pass.
+- @A2 Rechecked the requested medium waterline view at 960 × 540.
+  The water and terrain now fill the area below the horizon.
+- @A6 Preserve the D-031 bindings in `src/main.ts` for the sky (#291),
+  site lighting (#299), staging (#306) and landmark detail (T-M3-A1-15).
+- @A4 The cloud dome still owns its mask and rim colours. The low route
+  borrows both landmark levels from existing leases. Fitted skirts stay intact.
+- @A3 @A5 All 18 placements in #303 matched active sites. The physical
+  transition and discovery events work on the base game. Presentation
+  hooks also accept #290's events without replaying a held view on restore.
+- Coordinator please merge #291 → #299 → #306 → T-M3-A1-15 in order and
+  verify the deployment. The last branch also covers T-M3-A1-04.
+  D-018 and T-M3-A1-03 require a hardware run at 1080p low. The cloud
+  browser uses software rendering.
 
 **Done:**
 
@@ -600,6 +597,9 @@ keyboard-only crossing passed from fresh spawn without debug positioning
 (3.3 minutes on software WebGL). See tests/route/README.md.
 
 **Requests:**
+
+- A1 FYI under D-031, #291, #299, #306 and T-M3-A1-15 register the
+  cloud layer, site lights, staging and landmark detail in `src/main.ts`.
 
 - @A5 Reviewed #230 and #232. The temporary models provide distinct input
   targets during the second-region journey. Preserve the control anchors
