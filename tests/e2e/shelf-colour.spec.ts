@@ -31,7 +31,7 @@ test('the floor keeps its pale shell bands under the northern water', async ({ p
         pos = g.getAttribute('position'),
         tint = g.getAttribute('color'),
         normal = g.getAttribute('normal');
-      if (!tint || !normal) continue;
+      if (!g.hasAttribute('color') || !g.hasAttribute('normal')) continue;
       for (let i = 0; i < pos.count; i++) {
         if (pos.getY(i) > -8 || pos.getZ(i) > 90) continue;
         if (normal.getY(i) > 0.9 && tint.getY(i) > 1.25) bright++;
