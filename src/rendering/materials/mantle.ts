@@ -1,0 +1,123 @@
+import {
+  BufferGeometry,
+  Color,
+  Float32BufferAttribute,
+  Group,
+  LOD,
+  Mesh,
+  MeshStandardMaterial,
+} from 'three';
+
+type Section = [z: number, radius: number, colour: number, flute: number];
+
+// Cross sections travel from the trailing hem to the lip, then back down
+// the dark inner wall. The open ends are part of the silhouette at both LODs.
+function surface(steps: number, sections: Section[], closed: boolean) {
+  const positions: number[] = [],
+    rgb: number[] = [],
+    indices: number[] = [];
+  const tint = new Color();
+  for (const [row, [z, radius, hex, flute]] of sections.entries()) {
+    for (let j = 0; j < steps; j++) {
+      const t = (j * 2 * Math.PI) / steps;
+      const fan = Math.cos(6 * t);
+      const ridge = Math.pow(Math.max(0, Math.cos(3 * t)), 4);
+      const radiusHere = radius * (1 + flute * fan + 0.12 * ridge);
+      const theta = t + 0.56 * z;
+      positions.push(
+        0.306 * radiusHere * Math.cos(theta),
+        0.411 * radiusHere * Math.sin(theta),
+        z + 0.38 * flute * fan,
+      );
+      tint.setHex(hex);
+      if (closed && row > 1 && z < 0.46 && radius > 0.6) tint.lerp(crest, ridge * 0.88);
+      rgb.push(tint.r, tint.g, tint.b);
+      if (row === sections.length - 1 && !closed) continue;
+      const next = (row + 1) % sections.length;
+      const a = row * steps + j,
+        b = row * steps + ((j + 1) % steps);
+      const c = next * steps + j,
+        d = next * steps + ((j + 1) % steps);
+      indices.push(a, b, c, b, d, c);
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new Float32BufferAttribute(rgb, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+const crest = new Color(0xa3bfad);
+const slate = 0x38626e,
+  dark = 0x182d3a;
+function shell(far: boolean) {
+  const skirt: Section[] = [
+    [-0.645, 0.84, 0x95c3ba, 0.14],
+    [-0.45, 0.49, 0x275163, 0.08],
+  ];
+  const wall: Section[] = [
+    [-0.31, 0.54, slate, 0.035],
+    [-0.07, 0.95, slate, 0],
+    [0.15, 1, slate, 0],
+    [0.36, 0.83, 0x52888c, 0],
+    [0.62, 0.45, slate, 0],
+    [0.7, 0.33, 0xadd3bd, 0],
+    [0.68, 0.23, dark, 0],
+    [0.34, 0.22, dark, 0],
+    [-0.44, 0.28, dark, 0],
+    [-0.64, 0.76, 0x203d50, 0.14],
+  ];
+  const folded: Section[] = far
+    ? []
+    : [
+        [-0.38, 0.46, dark, 0.047],
+        [-0.35, 0.47, 0xa4bcb0, 0.04],
+      ];
+  const ring: Section[] = [
+    [0.15, 1.004, 0xffffff, 0],
+    [0.226, 0.947, 0xffffff, 0],
+  ];
+  return {
+    body: surface(far ? 12 : 36, [...skirt, ...folded, ...wall], true),
+    band: surface(far ? 12 : 36, ring, false),
+  };
+}
+
+/** Three moving views share one set of buffers and A5's pulse material. */
+export function createMantle(glow: MeshStandardMaterial) {
+  const levels = [shell(false), shell(true)];
+  const skin = new MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.68,
+    emissive: 0x163944,
+  });
+  skin.color.setRGB(2, 2.4, 2);
+  glow.color.setHex(0xdadc8d);
+  glow.emissive.setHex(0xdadc8d);
+  // The band is an emitter at depth. Counter some of the red absorption
+  // on this local surface while leaving the water path to A1.
+  glow.emissive.multiply(new Color().setRGB(20, 2.4, 1.12));
+  return {
+    make() {
+      const lod = new LOD();
+      for (const [i, level] of levels.entries()) {
+        const group = new Group();
+        const wall = new Mesh(level.body, skin);
+        wall.name = i ? 'mantle-far' : 'mantle-close';
+        const ring = new Mesh(level.band, glow);
+        ring.name = 'mantle-band';
+        group.add(wall, ring);
+        lod.addLevel(group, i ? 12 : 0, 0.1);
+      }
+      return lod;
+    },
+    dispose() {
+      skin.dispose();
+      for (const level of levels) {
+        level.body.dispose();
+        level.band.dispose();
+      }
+    },
+  };
+}
