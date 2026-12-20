@@ -48,7 +48,7 @@ _Last updated: 2026-12-20 (round 12)._ Spoiler-free.
 - D-045 recorded. Launch kit refreshed (round 12) and published.
 - Live site at 0e21db7: title, opening and goal line present, no page errors; focus check 6 now
   looks right from the spawn. The goal box covers the Pause button (sent to A5 and A6).
-- D-046 (#329-ish, coordinator CI PR): main CI runs were silently replaced while queued; each
+- D-046 (#328): main CI runs were silently replaced while queued; each
   main push now has its own group, and deploy skips runs that are no longer main's head.
 
 ## Round 11 note
