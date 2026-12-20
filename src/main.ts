@@ -76,6 +76,7 @@ import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
+import { mountDivide } from './world/divide';
 import { makeBearings } from './world/wayfinding';
 import { makeApproach } from './world/trail';
 import { basinPassage } from './world/entrance';
@@ -353,6 +354,10 @@ async function boot(): Promise<void> {
       local && { id, active: () => local.bank.solved },
     );
   }
+  const latch = basinControl?.binding();
+  const removeDivide = latch
+    ? mountDivide(services, latch.puzzle, () => latch.bank.solved)
+    : undefined;
   const localLight = shelfControl?.binding();
   const stopLight =
     localLight && ribs
@@ -386,6 +391,7 @@ async function boot(): Promise<void> {
       },
       dispose() {
         removeScene();
+        removeDivide?.();
         stopLight?.();
         stopRestore?.();
         ribs?.dispose();

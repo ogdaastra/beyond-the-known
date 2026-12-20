@@ -1,3 +1,4 @@
+import { openCrossing } from './crossing-input';
 import { expect, test } from '@playwright/test';
 import type { GameServices } from '../../src/contracts';
 
@@ -5,9 +6,10 @@ type Host = Window & { __BTK__?: GameServices };
 
 test('swim across the streamed region boundary, restore and swim back', async ({ page }) => {
   test.slow();
-  await page.setViewportSize({ width: 480, height: 270 });
+  await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/?debug');
   await page.waitForFunction(() => !!(window as Host).__BTK__);
+  await page.evaluate(() => (window as Host).__BTK__?.render.setQuality('low'));
   await page.evaluate(() => {
     (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position: [-60, -1.4, -125] });
   });
@@ -45,12 +47,29 @@ test('swim across the streamed region boundary, restore and swim back', async ({
       await page.keyboard.up(key);
     }
   };
+  await page.keyboard.down('w');
+  try {
+    await page.waitForFunction(
+      () => ((window as Host).__BTK__?.render.camera.position.z ?? 0) < -126.4,
+    );
+    await page.evaluate(async () => {
+      for (let i = 0; i < 12; i++) await new Promise(requestAnimationFrame);
+    });
+    expect(
+      await page.evaluate(() => (window as Host).__BTK__?.render.camera.position.z),
+    ).toBeGreaterThan(-127);
+  } finally {
+    await page.keyboard.up('w');
+  }
+  await openCrossing(page);
   await swim('w');
   await page.keyboard.press('Escape');
   await page.locator('.save-controls summary').click();
   await page.getByText('Save now').click();
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   await page.reload();
+  await page.waitForFunction(() => Boolean((window as Host).__BTK__));
+  await page.evaluate(() => (window as Host).__BTK__?.render.setQuality('low'));
   await expect(page.locator('.save-controls')).toContainText('Local save restored', {
     timeout: 30000,
   });

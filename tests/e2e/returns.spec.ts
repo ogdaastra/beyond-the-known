@@ -1,3 +1,4 @@
+import { openCrossing } from './crossing-input';
 import { expect, test, type Page } from '@playwright/test';
 import type { GameServices, Vec3 } from '../../src/contracts';
 type Host = Window & { __BTK__?: GameServices };
@@ -98,6 +99,7 @@ test('swim back between the two banks of the upper shelf', async ({ page }) => {
 test('swim back through the outer gap and reach the basin', async ({ page }) => {
   test.setTimeout(120000);
   await place(page, [-60, -3, -132]);
+  await openCrossing(page);
   const out = await swimBack(page, -104);
   expect(out.region).toBe('arrival_basin');
   expect(out.x).toBeCloseTo(-60, 1);

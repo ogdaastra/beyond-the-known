@@ -135,3 +135,7 @@ to surface and keep both approaches to the controls clear.
 The broken arcs in `courts.ts` share that batch. Their centres follow
 the live discovery positions. Keep the gaps facing the approaches.
 Each block samples its own terrain triangle, even across the seam.
+
+`mountDivide` spans the shared edge. Its centre follows the saved
+basin latch on interaction and restore. Both wings stay solid. The
+14 m swim and the 8 m opening for the deck both allow return travel.
