@@ -5,7 +5,7 @@
     "region": "submerged_ruins",
     "type": "structure",
     "title": "Descending Submerged Stone Ribs",
-    "observation": "Twelve metres below the surface, colossal slate-grey stone ribs curve continuously out of the upper shelf and plunge straight down into the deeper seabed. Their dressed faces show clean 1:2 and 2:3 canted intervals with no rubble or toppled masonry below.",
+    "observation": "Twelve metres below the surface, heavy slate-grey stone ribs curve continuously out of the upper shelf and descend straight into the deeper seabed between staggered rock shoulders. Their dressed faces hold clean 1:2 and 2:3 canted intervals with no rubble or toppled masonry below.",
     "trigger": "scan",
     "location": { "position": [0, -12, -176], "radius": 7 },
     "relatedDiscoveries": [
@@ -24,14 +24,15 @@
     "region": "submerged_ruins",
     "type": "structure",
     "title": "Submerged Fluted Wall Apertures",
-    "observation": "Fluted stone apertures cut along the eastern submerged wall carry a clear, sustained harmonic tone through the surrounding seawater. Higher along the dry rim above the waterline, matching apertures of the same dimensions emit only a thin, muffled rasp.",
+    "observation": "Fluted stone openings cut along the eastern submerged wall carry a clear, sustained harmonic tone through the surrounding seawater. Compared with the muted pitch heard through dry stone above the waterline, the overtones ring sharp and clean across the bench.",
     "trigger": "listen",
     "location": { "position": [18, -13, -184], "radius": 6 },
     "relatedDiscoveries": [
       "basin_submerged_vent_flute",
       "ruins_deep_signal_clarity",
       "ruins_liquid_wave_glyphs",
-      "ruins_flooded_sluice_gate"
+      "ruins_flooded_sluice_gate",
+      "ruins_west_passage_vent"
     ],
     "reveals": ["pat_liquid_coupling"],
     "prerequisites": [],
@@ -43,14 +44,15 @@
     "region": "submerged_ruins",
     "type": "artifact",
     "title": "Silt-Free Deep Alloy Seam",
-    "observation": "Along the fifteen-metre descent wall, a wide brushed matte alloy seam joins adjacent stone courses cleanly. While neighbouring basalt carries heavy silt and mineral encrustation, the metal surface remains bright, sharp-edged and free of corrosion.",
+    "observation": "Along the fifteen-metre descent wall, a wide brushed matte alloy seam joins adjacent stone courses without a gap. While neighbouring basalt carries heavy silt and mineral crust, the metal surface remains bright, sharp-edged and free of pitting or corrosion.",
     "trigger": "scan",
     "location": { "position": [-16, -15, -192], "radius": 5 },
     "relatedDiscoveries": [
       "basin_uncorroded_alloy",
       "basin_seabed_resonator",
       "ruins_submerged_ribs",
-      "ruins_flooded_sluice_gate"
+      "ruins_flooded_sluice_gate",
+      "ruins_north_wall_collar"
     ],
     "reveals": ["pat_selective_persistence"],
     "prerequisites": [],
@@ -62,7 +64,7 @@
     "region": "submerged_ruins",
     "type": "organism",
     "title": "Hollow-Spindle Swimmers",
-    "observation": "A slow cluster of translucent, hollow-spindle swimmers hovers twenty metres down above the lower shelf. Their undulating skirts pulse pale citron light in unison on a steady twelve-second cycle, holding station beside the submerged stone seams.",
+    "observation": "A slow pod of three hollow-spindle swimmers glides twenty metres down in a calm figure-eight above the lower shelf. Their pale citron rims brighten together on a steady twelve-second cycle, and the pod eases to a quiet hover whenever scanned.",
     "trigger": "scan",
     "location": { "position": [0, -20, -206], "radius": 8 },
     "relatedDiscoveries": ["basin_tide_glass_fronds", "ruins_deep_signal_clarity"],
@@ -76,7 +78,7 @@
     "region": "submerged_ruins",
     "type": "signal",
     "title": "Deep Resonance Floor Clarity",
-    "observation": "Over the twenty-six-metre seabed dish, the receiver locks onto the same twelve-second low-frequency beat recorded on the dry upper terrace, now far stronger, cleaner and richer in clear overtones through the deep water column.",
+    "observation": "Over the twenty-six-metre seabed dish, the receiver locks onto the same twelve-second low-frequency beat recorded on the dry upper terrace. Here through the deep water column, the signal registers far stronger and richer in crisp overtones.",
     "trigger": "listen",
     "location": { "position": [0, -26, -224], "radius": 8 },
     "relatedDiscoveries": [
@@ -97,15 +99,16 @@
     "region": "submerged_ruins",
     "type": "symbol",
     "title": "Submerged Medium Wave Carvings",
-    "observation": "A carved stone gallery tablet in the eastern alcove pairs downward chevrons with two stacked bands: wide, unbroken wave arcs expanding through wavy liquid lines below, narrowing sharply where they cross open parallel air lines above.",
+    "observation": "A carved stone tablet in the eastern alcove pairs downward chevrons with two stacked bands: broad, unbroken wave arcs expanding through rippled lower grooves, narrowing sharply where they cross straight, open upper lines.",
     "trigger": "read",
-    "location": { "position": [14, -24, -218], "radius": 4 },
+    "location": { "position": [14, -24, -218], "radius": 5 },
     "relatedDiscoveries": [
       "basin_coastal_glyphs",
       "basin_dry_channels",
       "ruins_acoustic_flutes",
       "ruins_deep_signal_clarity",
-      "ruins_flooded_sluice_gate"
+      "ruins_flooded_sluice_gate",
+      "ruins_east_passage_carving"
     ],
     "reveals": ["pat_liquid_coupling", "pat_downward_orientation"],
     "prerequisites": [],
@@ -116,8 +119,8 @@
     "id": "ruins_flooded_sluice_gate",
     "region": "submerged_ruins",
     "type": "structure",
-    "title": "Air-Locked Resonance Sluice",
-    "observation": "On the western edge of the twenty-six-metre bench stands a sealed, dry inner stone chamber flanked by two heavy seawater intake valves and a shuttered wall facing the deeper drop. Through the dry inner wall, the seabed tone registers only as a faint rattle.",
+    "title": "Shuttered Resonance Sluice",
+    "observation": "On the western edge of the twenty-six-metre bench stands a stone-and-alloy shutter frame flanked by two rotating valve rings facing the deeper drop. Before both valves turn open to retract the panel, the seabed tone against the closed wall reads only as a faint rattle.",
     "trigger": "interact",
     "location": { "position": [-18, -26, -224], "radius": 5 },
     "relatedDiscoveries": [
@@ -127,6 +130,60 @@
       "ruins_liquid_wave_glyphs"
     ],
     "reveals": ["pat_liquid_coupling", "pat_selective_persistence"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ruins_west_passage_vent",
+    "region": "submerged_ruins",
+    "type": "signal",
+    "title": "Western Passage Cove Slot",
+    "observation": "Beyond the rising roof of the western submerged passage, a narrow stone slot vents a crisp twelve-second harmonic pulse straight into the open cove. The tone carries cleanly through the water without echo distortion from the rock walls.",
+    "trigger": "listen",
+    "location": { "position": [-32, -12.972000122070312, -194], "radius": 6 },
+    "relatedDiscoveries": [
+      "basin_west_ridge_vent",
+      "ruins_acoustic_flutes",
+      "ruins_east_passage_carving"
+    ],
+    "reveals": ["pat_liquid_coupling", "pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ruins_east_passage_carving",
+    "region": "submerged_ruins",
+    "type": "symbol",
+    "title": "Eastern Passage Branching Relief",
+    "observation": "Outside the north exit of the eastern submerged passage, a recessed basalt panel holds carved concentric wave arcs branching sideways from a central downward spine into flanking side ducts.",
+    "trigger": "read",
+    "location": { "position": [24, -20.640249252319336, -214], "radius": 5 },
+    "relatedDiscoveries": [
+      "ruins_liquid_wave_glyphs",
+      "ruins_west_passage_vent",
+      "ruins_north_wall_collar"
+    ],
+    "reveals": ["pat_liquid_coupling", "pat_downward_orientation"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ruins_north_wall_collar",
+    "region": "submerged_ruins",
+    "type": "artifact",
+    "title": "Northern Back-Wall Alloy Collar",
+    "observation": "Set into the far northern submerged wall behind the lower dish, a wide matte alloy collar spans the rock face without silt, pitting or marine crust. Its dressed groove points north into deeper bedrock beyond the shelf.",
+    "trigger": "scan",
+    "location": { "position": [0, -18.5, -236], "radius": 6 },
+    "relatedDiscoveries": [
+      "basin_northern_rim_datum",
+      "ruins_submerged_alloy_seam",
+      "ruins_east_passage_carving"
+    ],
+    "reveals": ["pat_selective_persistence", "pat_downward_orientation"],
     "prerequisites": [],
     "spoilerTier": 1
   }

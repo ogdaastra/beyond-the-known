@@ -4,7 +4,7 @@ test('the default control hints follow settings, bindings and keyboard dismissal
   page,
 }) => {
   test.slow();
-  await page.setViewportSize({ width: 640, height: 360 });
+  await page.setViewportSize({ width: 960, height: 600 });
   await page.goto('/');
   const hints = page.getByRole('complementary', { name: 'Control hints' });
   const dismiss = page.getByRole('button', { name: 'Dismiss control hints' });
@@ -17,6 +17,12 @@ test('the default control hints follow settings, bindings and keyboard dismissal
     'Ctrl / C Dive',
     'Space Rise',
   ]);
+  await expect(hints).toContainText('Click the view to look around');
+  await expect(hints).toContainText('E to interact');
+  await expect(hints).toContainText('J for journal');
+  await expect(hints.locator('.control-guide')).toBeVisible();
+  await page.setViewportSize({ width: 640, height: 360 });
+  await expect(hints.locator('.control-guide')).toBeHidden();
   await dismiss.press('Enter');
   await expect(hints).toBeHidden();
   await expect(save).toContainText('Saved on this device');
@@ -28,6 +34,7 @@ test('the default control hints follow settings, bindings and keyboard dismissal
   const option = page.getByRole('checkbox', { name: 'Control hints' });
   await expect(option).not.toBeChecked();
   await option.check();
+  await expect(page.getByRole('heading', { name: 'Audio and captions' })).toBeAttached();
   await page.getByLabel('Text size').press('End');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Key bindings', exact: true }).click();
