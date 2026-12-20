@@ -82,3 +82,10 @@ Expanded Saves shows the local timestamp and elapsed minutes and seconds
 of the stored checkpoint. After a confirmed successful import, Download
 previous save exports the displaced slot verbatim until the next successful
 import or reload. Use Export save beforehand for a durable backup.
+
+## Slice sessions
+
+Pause shows the running build and whether resuming will request mouse look.
+The separate /blind-test.html sheet is for the facilitator. Use it only after
+the coordinator clears the focus checks and the release checklist passes.
+Print a fresh copy per session. No observations leave the browser.

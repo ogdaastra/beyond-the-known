@@ -347,7 +347,7 @@ async function boot(): Promise<void> {
         input.dispose();
       },
     },
-    createPauseMenu(uiRoot, settings, set === 'main' && !orbitOnly),
+    createPauseMenu(uiRoot, settings, set === 'main' && !orbitOnly, VERSION),
     ...(orbitOnly
       ? [
           {

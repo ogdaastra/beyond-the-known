@@ -27,6 +27,7 @@ export function createPauseMenu(
   root: HTMLElement,
   settings: Settings,
   offerHints: boolean,
+  version: string,
 ): GameSystem {
   const opener = document.createElement('button');
   opener.className = 'pause-open';
@@ -221,7 +222,13 @@ export function createPauseMenu(
       close.className = 'menu-back';
       close.setAttribute('data-focus', '');
       journal.prepend(close);
-      home.append(resume, configure, bindings, browse);
+      const context = document.createElement('p');
+      context.className = 'pause-context';
+      const build = document.createElement('span');
+      build.textContent = 'Build ' + version;
+      const look = document.createElement('span');
+      context.append(look, build);
+      home.append(context, resume, configure, bindings, browse);
       function group(name: string) {
         const heading = document.createElement('h3');
         heading.textContent = name;
@@ -286,10 +293,14 @@ export function createPauseMenu(
       persistence.register(settings.provider(refresh));
       root.append(opener, dialog);
 
-      function open(withJournal = false) {
+      function open(withJournal = false, releasedPointer = false) {
         if (dialog.open) return;
         previouslyPaused = clock.paused;
-        relock = input.pointerLocked;
+        relock = input.pointerLocked || releasedPointer;
+        look.textContent = relock
+          ? 'Resuming will return to mouse look.'
+          : 'Click the view after resuming to look around.';
+        look.hidden = !offerHints;
         if (document.pointerLockElement) document.exitPointerLock();
         if (!previouslyPaused) {
           clock.setPaused(true);
@@ -320,8 +331,7 @@ export function createPauseMenu(
           const locked = input.pointerLocked;
           root.toggleAttribute('data-mouse-look', locked);
           if (wasLocked && !locked && !dialog.open) {
-            open();
-            relock = true;
+            open(false, true);
           }
           wasLocked = locked;
         },
