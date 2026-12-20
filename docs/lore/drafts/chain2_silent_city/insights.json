@@ -1,0 +1,136 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "ins_no_one_lived_here",
+    "title": "A Rotating Watch, Never a Home",
+    "statement": "This skyline was never a city of homes. Across every court and hall there are no dwellings, no markets and no graves—only orderly workstations maintained by a rotating watch.",
+    "supportedBy": [
+      "city_empty_plazas",
+      "city_transit_alcoves",
+      "city_unhurried_tool_racks",
+      "city_archive_closure_seal"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["city_empty_plazas", "city_transit_alcoves"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["city_empty_plazas", "city_unhurried_tool_racks"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["city_transit_alcoves", "city_unhurried_tool_racks"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["city_empty_plazas", "city_archive_closure_seal"]
+      }
+    ],
+    "recontextualizes": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_city_structural_harness",
+    "title": "Spire-Bolts Pinning the Shell",
+    "statement": "Every spire in Silent City is a solid basalt counterweight bolted straight through the crust to pin a thin shell downward.",
+    "supportedBy": [
+      "city_ballast_spires",
+      "city_load_vector_glyphs",
+      "city_counterweight_lock",
+      "city_shaft_kite_updraft"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["city_ballast_spires", "city_load_vector_glyphs"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["city_ballast_spires", "city_counterweight_lock"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["city_load_vector_glyphs", "city_counterweight_lock"]
+      },
+      {
+        "kind": "solution",
+        "puzzle": "puz_city_counterweight_shaft"
+      }
+    ],
+    "recontextualizes": [
+      {
+        "discovery": "basin_compact_horizon",
+        "annotation": "The distant skyline of towers visible from Arrival Basin's rim is not a capital city—it is a field of solid structural bolts weighting down the planet's shell."
+      }
+    ],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_crust_thickening_eras",
+    "title": "Ages Spent Thickening a Thin Crust",
+    "statement": "Generation after generation laid new dressed stone over old to reinforce a planetary shell that was dangerously thin—resting directly above something billions of years older than the rock itself.",
+    "supportedBy": [
+      "city_shallow_basalt_cores",
+      "city_layered_masonry_blanket",
+      "city_pre_basalt_crystal_core",
+      "city_deep_void_sounding"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["city_shallow_basalt_cores", "city_layered_masonry_blanket"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["city_layered_masonry_blanket", "city_pre_basalt_crystal_core"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["city_shallow_basalt_cores", "city_pre_basalt_crystal_core"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["city_layered_masonry_blanket", "city_deep_void_sounding"]
+      }
+    ],
+    "recontextualizes": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_external_constant_drift",
+    "title": "Refuge from Drifting Stars",
+    "statement": "Whoever built these towers tracked distant stars whose physical rhythms were drifting apart, drawn to this world as the last steady harmonic reference in reach.",
+    "supportedBy": [
+      "city_star_drift_tables",
+      "city_steady_fundamental_bar",
+      "city_veiled_sky_prism",
+      "city_meridian_shutter",
+      "city_contingency_transmitter"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["city_star_drift_tables", "city_steady_fundamental_bar"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["city_star_drift_tables", "city_veiled_sky_prism"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["city_steady_fundamental_bar", "city_contingency_transmitter"]
+      },
+      {
+        "kind": "solution",
+        "puzzle": "puz_city_observatory_shutter"
+      }
+    ],
+    "recontextualizes": [],
+    "spoilerTier": 2
+  }
+]

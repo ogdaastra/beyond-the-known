@@ -1,3 +1,4 @@
+import { entranceRelief } from './beacons';
 import { terraceHeight } from './terraces';
 import { spur } from './focus';
 
@@ -81,7 +82,7 @@ function floor(x: number, d: number, edge: number) {
     const t = Math.min(1, Math.max(0, (Math.hypot(x - cx, d - cd) - 2) / 6));
     bed = y + (bed - y) * t * t * (3 - 2 * t);
   }
-  return terraceHeight(x, d, bed);
+  return terraceHeight(x, d, bed) + entranceRelief(x, -128 - d);
 }
 
 const landings = [

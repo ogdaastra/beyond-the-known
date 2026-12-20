@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "silent_city",
+  "name": "Silent City",
+  "biome": "coastal_plateau",
+  "bounds": { "min": [128, -16, 0], "max": [256, 160, 128] },
+  "adjacent": ["arrival_basin"]
+}

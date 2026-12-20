@@ -1,0 +1,32 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "pat_absence_of_dwellings",
+    "description": "Across monumental courts, archives and minimal watch alcoves, zero dwellings, kitchens, markets, storage rooms or burial markers exist.",
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pat_crust_bracing_strata",
+    "description": "Deep-anchored basalt fins, downward compression ratio carvings, thin-crust drill cores and five-era stone blankets show ages spent thickening a thin planetary shell.",
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pat_pre_accretion_age",
+    "description": "Deepest stratigraphic drill cores terminate abruptly against a pale translucent crystalline lattice far older than the volcanic basalt resting on top of it.",
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pat_distant_star_drift",
+    "description": "Observatory ratio tables, refracted sky optics, an un-drifted fundamental reference bar and an upward beacon contrast drifting distant stars with Orelis's steady pulse.",
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pat_orderly_descent_trace",
+    "description": "Stowed calibration tools, neatly covered cradles, single-bench watch niches and a pristine downward-facing vault seal record an unhurried, orderly departure.",
+    "spoilerTier": 2
+  }
+]

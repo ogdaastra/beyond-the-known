@@ -76,6 +76,7 @@ import { makeApproach } from './world/trail';
 import { basinPassage } from './world/entrance';
 import { basinLedges } from './world/ledges';
 import { shelfPassages } from './world/shelf-passages';
+import { shelfPatches, shelfStones } from './world/shelf-sites';
 
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
@@ -234,7 +235,14 @@ async function boot(): Promise<void> {
   const finish = coast && withRelief(coast.finish);
   const basinArt =
     set === 'main'
-      ? attachBasinArt(bus, render, basinMarkers.placements, basinPatches, CHUNK_SIZE, finish)
+      ? attachBasinArt(
+          bus,
+          render,
+          basinMarkers.placements,
+          [...basinPatches, ...shelfPatches],
+          CHUNK_SIZE,
+          finish,
+        )
       : undefined;
   let streamed: StreamedWorld | undefined;
   try {
@@ -247,7 +255,7 @@ async function boot(): Promise<void> {
         content,
         render: cullTerrain(createBasinTerrainView(render, finish)),
         ledges: basinLedges,
-        stones: basinStones,
+        stones: [...basinStones, ...shelfStones],
         physics,
       });
   } catch (error) {
@@ -308,19 +316,24 @@ async function boot(): Promise<void> {
 
   const orbitOnly = params.has('debug') && params.has('orbit');
   const orbit = createDebugOrbitCameraSystem();
-  const player = new FirstPersonController(
-    streamed ? { prepareGround: streamed.prepareGround.bind(streamed) } : {},
-  );
   const interaction = new InteractionSystem();
-  const mechanisms =
+  const shelfControl =
     streamed && !orbitOnly
-      ? [
-          basinMechanism(content, interaction),
-          shelfMechanism(content, interaction, () => settings.values.reducedMotion),
-        ].filter((system) => system !== null)
-      : [];
-  if (mechanisms.length)
-    persistence.register(puzzleSave(mechanisms.map((system) => system.binding())));
+      ? shelfMechanism(content, interaction, () => settings.values.reducedMotion)
+      : null;
+  const player = new FirstPersonController(
+    streamed
+      ? {
+          prepareGround: streamed.prepareGround.bind(streamed),
+          inAirStream: (feet) => shelfControl?.inAirStream(feet) ?? false,
+        }
+      : {},
+  );
+  const basinControl = streamed && !orbitOnly ? basinMechanism(content, interaction) : null;
+  const mechanisms =
+    streamed && !orbitOnly ? [basinControl, shelfControl].filter((system) => system !== null) : [];
+  const physical = mechanisms.map((system) => system.binding());
+  if (physical.length) persistence.register(puzzleSave(physical));
   const target = entityId('range_receiver');
   const removeScene = streamed
     ? lightBasin(services, finish)
@@ -369,11 +382,16 @@ async function boot(): Promise<void> {
   ];
   if (streamed && !orbitOnly) {
     systems.push(
-      new Receiver(),
+      new Receiver(false, undefined, {
+        root: uiRoot,
+        calibrated: () => !!basinControl?.calibrated || physical.some(({ bank }) => bank.solved),
+      }),
       new FirstPersonKit(
         () => player.movementMode,
         () => settings.values.reducedMotion,
         () => makeFieldKit(render.assets),
+        () => player.bracing,
+        () => player.gliding,
       ),
     );
   }
@@ -402,7 +420,7 @@ async function boot(): Promise<void> {
       new FocusSites(interaction, scanner, pod),
     );
     systems.push(
-      new ScanFeedback(scanner),
+      new ScanFeedback(scanner, () => player.movementMode === 'diving'),
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
     );
   }

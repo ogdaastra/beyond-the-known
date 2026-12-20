@@ -7,6 +7,7 @@ import {
   type RegionDefinition,
   type Vec3,
 } from '../../src/contracts';
+import { chunkIndex, chunkPlan } from '../../src/world/chunk-grid';
 import { createWorld } from '../../src/world';
 import { meshTerrain } from '../../src/world/terrain/mesh';
 import type { MeshReply, MeshRequest } from '../../src/world/terrain/mesher';
@@ -64,7 +65,7 @@ it('checks every live region and rejects ambiguous or unreachable neighbours', (
   }).toThrow(/Overlapping/);
 });
 
-it('streams both regions, upgrades the approach and releases every collider and mesh', async () => {
+it('streams every region, upgrades the approach and releases every collider and mesh', async () => {
   class WorkerStub {
     onmessage?: (event: { data: MeshReply }) => void;
     postMessage({ heights, lod }: MeshRequest) {
@@ -92,60 +93,91 @@ it('streams both regions, upgrades the approach and releases every collider and 
       physics: { addCollider: () => ({ id: ++n }), removeCollider },
     });
     try {
-      async function visit(point: Vec3, installations: number) {
+      let installations = 0;
+      let colliders = 0;
+      const levels = new Map<string, string>();
+      async function visit(point: Vec3) {
+        const plan = chunkPlan(
+          chunkIndex(point[0]),
+          chunkIndex(point[2]),
+          QUALITY_PRESETS.low.viewDistance,
+        );
+        for (const { x, z } of layout.tiles) {
+          const key = [x, z].join(',');
+          const lod = plan.get(key)?.lod;
+          if (!lod) throw new Error('Expected the whole survey inside the low view distance');
+          if (levels.get(key) !== lod) {
+            installations++;
+            if (lod === 'full') colliders++;
+            levels.set(key, lod);
+          }
+        }
         await world.prepareGround(point);
         world.setFocus(point);
         await vi.waitFor(() => {
           expect(add).toHaveBeenCalledTimes(installations);
+          expect(n).toBe(colliders);
         });
       }
-      // The two far tiles start at low detail. Crossing the middle row
-      // promotes both before the player reaches the regional boundary.
-      await visit([16, 8, 80], 6);
-      expect(n).toBe(4);
+      // Verify both the ground and standing eye against each region volume.
+      function coverage(tx: number, tz: number, region: string) {
+        for (let z = tz * 128; z < (tz + 1) * 128; z += 2)
+          for (let x = tx * 128; x < (tx + 1) * 128; x += 2) {
+            const y = world.heightAt(x, z);
+            if (
+              y === null ||
+              world.regionAt([x, y, z]) !== region ||
+              world.regionAt([x, y + 2, z]) !== region
+            )
+              throw new Error('Coverage gap at ' + [x, z].join(','));
+          }
+      }
+      await visit([16, 8, 80]);
       expect(world.heightAt(0, -176)).toBeNull();
-      await visit([16, 4, -2], 8);
-      await visit([-2, 4, -2], 8);
-      expect(n).toBe(6);
-      for (let z = -256; z < 128; z += 2)
-        for (let x = -128; x < 128; x += 2) {
-          const region = z < -128 ? 'submerged_ruins' : layout.start;
-          const y = world.heightAt(x, z);
-          if (
-            y === null ||
-            world.regionAt([x, y, z]) !== region ||
-            world.regionAt([x, y + 2, z]) !== region
-          )
-            throw new Error('Coverage gap at ' + [x, z].join(','));
-        }
+      await visit([16, 4, -2]);
+      await visit([-2, 4, -2]);
+      for (const z of [-2, -1, 0])
+        for (const x of [-1, 0]) coverage(x, z, z === -2 ? 'submerged_ruins' : layout.start);
       expect(world.regionAt([-128, -40, -128])).toBe(layout.start);
       for (const p of [
-        [128, 0, 0],
+        [256, 0, 0],
         [0, 96, 0],
         [0, -41, 0],
         [0, 0, 128],
       ] satisfies Vec3[])
         expect(world.regionAt(p)).toBeNull();
-      await visit([-60, -1, -128], 8);
-      await visit([-60, -1, -130], 10);
+      await visit([-60, -1, -128]);
+      await visit([-60, -1, -130]);
       expect(world.heightAt(16, 80)).toBeNull();
       expect(world.sampleWater([-60, -2, -130]).submerged).toBe(true);
-      await visit([-60, -1, -126], 12);
-      await visit([16, 8, 80], 14);
+      await visit([-32, -39, -266]);
+      coverage(-1, -3, 'drowned_expanse');
+      await visit([-32, -39, -246]);
+      await visit([-60, -1, -126]);
+      await visit([16, 8, 80]);
       expect(world.heightAt(16, 80)).toBe(8);
       expect(world.heightAt(0, -176)).toBeNull();
-      expect(fetchTile).toHaveBeenCalledTimes(15);
+      await visit([148, 24, 24]);
+      coverage(1, 0, 'silent_city');
+      await visit([16, 8, 80]);
+      expect(fetchTile).toHaveBeenCalledTimes(installations + 1);
       expect(emit.mock.calls.filter(([event]) => event === 'world:region-entered')).toEqual([
         ['world:region-entered', { region: layout.start, previous: null }],
         ['world:region-entered', { region: 'submerged_ruins', previous: layout.start }],
+        ['world:region-entered', { region: 'drowned_expanse', previous: 'submerged_ruins' }],
+        ['world:region-entered', { region: 'submerged_ruins', previous: 'drowned_expanse' }],
         ['world:region-entered', { region: layout.start, previous: 'submerged_ruins' }],
+        ['world:region-entered', { region: 'silent_city', previous: layout.start }],
+        ['world:region-entered', { region: layout.start, previous: 'silent_city' }],
       ]);
     } finally {
       world.dispose();
     }
     expect(remove).toHaveBeenCalledTimes(add.mock.calls.length);
     expect(removeCollider).toHaveBeenCalledTimes(n);
-    expect(emit.mock.calls.filter(([event]) => event === 'world:chunk-unloaded')).toHaveLength(6);
+    expect(emit.mock.calls.filter(([event]) => event === 'world:chunk-unloaded')).toHaveLength(
+      layout.tiles.length,
+    );
   } finally {
     vi.unstubAllGlobals();
   }
