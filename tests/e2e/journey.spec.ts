@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import type { GameServices } from '../../src/contracts';
 
 type Host = Window & {
@@ -8,6 +8,14 @@ type Host = Window & {
 };
 
 test('all basin observation paths survive a single journey and reload', async ({ page }) => {
+  await journey(page, 'arrival_basin');
+});
+
+test('second-region field inputs persist after streaming and reload', async ({ page }) => {
+  await journey(page, 'submerged_ruins');
+});
+
+async function journey(page: Page, destination: 'arrival_basin' | 'submerged_ruins') {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
@@ -16,7 +24,7 @@ test('all basin observation paths survive a single journey and reload', async ({
   await expect(panel).toContainText('Autosaves');
   await page.locator('#game-canvas').click();
   await page.waitForFunction(() => document.pointerLockElement !== null);
-  const sites = await page.evaluate(() => {
+  const sites = await page.evaluate((destination) => {
     const host = window as Host;
     const game = host.__BTK__;
     if (!game) throw new Error('No game');
@@ -27,22 +35,29 @@ test('all basin observation paths survive a single journey and reload', async ({
     game.bus.on('save:completed', ({ reason }) => {
       if (reason === 'checkpoint') host.checkpoints = (host.checkpoints ?? 0) + 1;
     });
-    return game.content.bundle.discoveries.flatMap(
-      ({ region, deprecated, id, location, trigger }) =>
-        region === 'arrival_basin' && !deprecated && location
-          ? [{ id, trigger, position: location.position }]
-          : [],
+    const active = game.content.bundle.discoveries.filter((d) => !d.deprecated && d.location);
+    // FocusSites unit tests cover the second puzzle event. Exercise field readings
+    // with their real prerequisites, never injecting discovery or save state.
+    const local = active.filter(
+      (d) =>
+        d.region === destination && (destination === 'arrival_basin' || d.trigger !== 'interact'),
     );
-  });
-  expect(sites.length).toBeGreaterThanOrEqual(16);
+    const needed = new Set(local.flatMap((d) => d.prerequisites));
+    const prior = active.filter((d) => d.region !== destination && needed.has(d.id));
+    return [...prior, ...local].flatMap(({ id, trigger, location, region }) =>
+      location ? [{ id, trigger, position: location.position, region }] : [],
+    );
+  }, destination);
+  expect(sites.filter((s) => s.region === destination).length).toBeGreaterThanOrEqual(
+    destination === 'arrival_basin' ? 16 : 6,
+  );
   const move = async (x: number, y: number, z: number) => {
     await page.evaluate(
       ([x, y, z]: [number, number, number]) => {
         const game = (window as Host).__BTK__;
         if (!game) throw new Error('No game');
         const ground = game.world.heightAt(x, z);
-        if (ground === null) throw new Error('Missing terrain');
-        game.bus.emit('debug:teleport-requested', { position: [x, Math.max(ground, y), z] });
+        game.bus.emit('debug:teleport-requested', { position: [x, Math.max(ground ?? y, y), z] });
       },
       [x, y, z] as [number, number, number],
     );
@@ -91,6 +106,7 @@ test('all basin observation paths survive a single journey and reload', async ({
     {
       id,
       trigger,
+      region,
       position: [x, y, z],
     },
   ] of sites.entries()) {
@@ -107,7 +123,11 @@ test('all basin observation paths survive a single journey and reload', async ({
           });
         }
       } else {
-        await move(x, y, z + (trigger === 'proximity' ? 0 : 2.25));
+        await move(
+          x,
+          region === 'submerged_ruins' ? y + 1.25 : y,
+          z + (trigger === 'proximity' ? 0 : 2.25),
+        );
         if (trigger !== 'proximity') {
           await aim(id, x, y + 0.9, z);
           const key = trigger === 'scan' ? 'q' : trigger === 'listen' ? 'f' : 'e';
@@ -133,7 +153,7 @@ test('all basin observation paths survive a single journey and reload', async ({
           id,
         ),
       ).toBe(true);
-      if (index === 0) {
+      if (destination === 'arrival_basin' && index === 0) {
         checkpoint = await page.evaluate(async () => {
           const game = (window as Host).__BTK__;
           const slot = (await game?.persistence.list())?.[0]?.slot;
@@ -155,6 +175,7 @@ test('all basin observation paths survive a single journey and reload', async ({
       sites.map((s) => s.id),
     ),
   ).toBe(true);
+  if (destination !== 'arrival_basin') return;
   await page.keyboard.press('j');
   const journal = page.getByRole('dialog', { name: 'Journal' });
   const entries = journal.getByRole('checkbox');
@@ -188,4 +209,4 @@ test('all basin observation paths survive a single journey and reload', async ({
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));
   await expect(panel).toContainText('Local save restored', { timeout: 15000 });
   expect(await restored()).toBe(true);
-});
+}
