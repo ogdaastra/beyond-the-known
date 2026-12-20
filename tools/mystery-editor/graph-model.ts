@@ -51,6 +51,8 @@ export interface GraphFilter {
   readonly tiers: ReadonlySet<SpoilerTier> | null;
   readonly showDeprecated: boolean;
   readonly issuesOnly: boolean;
+  /** Optional case-insensitive substring match against ID, region or structural badge. */
+  readonly query?: string;
 }
 
 export interface GraphLayout {
@@ -339,12 +341,17 @@ export function buildMysteryGraph(
 }
 
 export function filterMysteryGraph(layout: GraphLayout, filter: GraphFilter): GraphLayout {
+  const needle = filter.query?.trim().toLowerCase() ?? '';
   const visibleNodes = layout.nodes.filter((node) => {
     if (!filter.showDeprecated && node.deprecated) return false;
     if (filter.issuesOnly && node.issues.length === 0) return false;
     if (filter.kinds && !filter.kinds.has(node.kind)) return false;
     if (filter.tiers && !filter.tiers.has(node.spoilerTier)) return false;
     if (filter.regions && node.region !== null && !filter.regions.has(node.region)) return false;
+    if (needle.length > 0) {
+      const hay = `${node.id} ${node.region ?? ''} ${node.badge}`.toLowerCase();
+      if (!hay.includes(needle)) return false;
+    }
     return true;
   });
 
