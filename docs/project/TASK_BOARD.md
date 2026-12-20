@@ -384,21 +384,19 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A6: Experience and integration engineer
 
-| ID         | Task                                                                              | Status               |
-| ---------- | --------------------------------------------------------------------------------- | -------------------- |
-| T-M2-A6-22 | Replace the focus play-test page after the coordinator clears points 1–7          | blocked on checklist |
-| T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                              | moved                |
-| T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                              | moved                |
-| T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                                  | moved                |
-| T-M3-A6-10 | Live focus checks after deploy                                                    | coordinator, D-040   |
-| T-M4-A6-04 | Checkpoint details and previous slot download after import                        | review #254          |
-| T-M4-A6-05 | Return to mouse look, identify the build and prepare a separate facilitator sheet | review #255          |
-| T-M4-A6-06 | Both regions on one fresh slot with input and reload                              | review #258          |
-| T-M5-A6-01 | Regional crossfade, captions and recorded totals                                  | review #258          |
+| ID         | Task                                                                     | Status               |
+| ---------- | ------------------------------------------------------------------------ | -------------------- |
+| T-M2-A6-22 | Replace the focus play-test page after the coordinator clears points 1–7 | blocked on checklist |
+| T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                     | moved                |
+| T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                     | moved                |
+| T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                         | moved                |
+| T-M3-A6-10 | Live focus checks after deploy                                           | coordinator, D-040   |
+| T-M4-A6-06 | Both regions on one fresh slot with input and reload                     | review #258          |
+| T-M5-A6-01 | Regional crossfade, captions and recorded totals                         | review #258          |
 
 **Integration · 2026-12-20**
 
-Merge top to bottom, once per PR. The coordinator owns the live checklist in
+The coordinator owns the live checklist in
 [Priorities](PRIORITIES.md). No invitation to play yet. Heard the land, surf,
 dive and deeper layers in the Azure 013edcc master capture. Local Chromium
 uses software WebGL, so point 8 still needs target hardware after 1–7.
@@ -427,6 +425,9 @@ keyboard-only crossing passed from fresh spawn without debug positioning
 - @A3 @A5 Keep the two default scan paths available for T-M3-A6-03.
 
 **Done:**
+
+- T-M4-A6-04 Checkpoint details and previous slot download after import (#254).
+- T-M4-A6-05 Return to mouse look, identify the build and prepare a separate facilitator sheet (#255).
 
 - T-M3-A6-12 Coast, depth and covered swim audio from credited CC0 recordings (#241).
 - T-M3-A6-11 Long journal layout, section navigation and selection count (#244).

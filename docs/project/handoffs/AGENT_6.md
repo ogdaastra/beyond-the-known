@@ -4,8 +4,8 @@ _Last updated 2026-12-20, session 8. Branch `claude/a6-T-M5-A6-01-region-crossin
 
 ## State in one paragraph
 
-On main this round: #241, #244, #245, #249, #251.
-Remaining PRs in merge order: #254, #255, #258.
+The coordinator merged #241, #244, #245, #249, #251, #254 and #255.
+The regional crossing and handoff are in #258.
 Each changes the default game and includes before and after screenshots.
 The coordinator does live checks under D-040. Hold the focus play-test.
 
