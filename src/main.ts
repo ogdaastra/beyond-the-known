@@ -76,6 +76,7 @@ import { makeApproach } from './world/trail';
 import { basinPassage } from './world/entrance';
 import { basinLedges } from './world/ledges';
 import { shelfPassages } from './world/shelf-passages';
+import { shelfPatches, shelfStones } from './world/shelf-sites';
 
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
@@ -233,7 +234,14 @@ async function boot(): Promise<void> {
   const finish = coast && withRelief(coast.finish);
   const basinArt =
     set === 'main'
-      ? attachBasinArt(bus, render, basinMarkers.placements, basinPatches, CHUNK_SIZE, finish)
+      ? attachBasinArt(
+          bus,
+          render,
+          basinMarkers.placements,
+          [...basinPatches, ...shelfPatches],
+          CHUNK_SIZE,
+          finish,
+        )
       : undefined;
   let streamed: StreamedWorld | undefined;
   try {
@@ -246,7 +254,7 @@ async function boot(): Promise<void> {
         content,
         render: cullTerrain(createBasinTerrainView(render, finish)),
         ledges: basinLedges,
-        stones: basinStones,
+        stones: [...basinStones, ...shelfStones],
         physics,
       });
   } catch (error) {
