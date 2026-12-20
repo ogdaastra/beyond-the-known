@@ -1,6 +1,6 @@
 # Coordinator handoff
 
-_Last updated: 2026-12-20 (round 11b)._ Spoiler-free.
+_Last updated: 2026-12-20 (round 12)._ Spoiler-free.
 
 ## State
 
@@ -24,7 +24,30 @@ _Last updated: 2026-12-20 (round 11b)._ Spoiler-free.
   chunks are now counted. Entry chunk 201.9 kB gzip.
 - No new `docs/lore/` files this round. All PR descriptions were spoiler-free.
 
-## Round 11 note (most important)
+## Round 12 note (most important)
+
+- 37 agent PRs (#290 to #326), all player-facing. Every agent shipped mostly game code and
+  content (A6 about 2.5k lines of game code in its stack, A5 0.6k, A3 0.7k of content, A1 0.6k,
+  A4 1k plus models, A2 0.3k merged).
+- Merged: #290 and #295 (contracts), then by tip (D-045): #319 (A3 story content, incl. #303,
+  #305, #311), #318 (A1, incl. #291, #299, #306), #308 (A4, incl. #293), #323 (A4, incl. #301,
+  #321), #314, #317, #297 (A6 title and opening, incl. #292). Lower PRs closed as included.
+  #300 was based on #296's branch, so its squash landed there: **#296 now carries #296 and #300
+  and must be merged into `main` once its CI re-run passes** (if this session ended first).
+- Combined local run before merging: `npm run check` (448 unit tests) and 95 browser tests, one
+  failure (`menu.spec.ts:47`) that is a local speed limit: it passes in CI (25 s of 30 s) and
+  fails at 30 s in this container on #297 alone. Ask A6 to mark it `test.slow()`.
+- **Sent back** with exact failures in PR comments: A5's stack (#294, #298, #307, tip #313;
+  goals must read A3's content, and controls lose focus near #319's story sites), A6's stack
+  (#302 to tip #326; A5's interim `goal:changed` text replaces the content goal line) and A2's
+  red crossing stack (#309, #312, tip #315). #313's branch was already synced with `main` by
+  the coordinator (D-042 rule).
+- Bisection method that worked: a second worktree, check out a tip, merge one other tip, run
+  only the failing specs with `--workers=1`. Never switch branches in the directory a browser
+  run is using: it fails every later spec at 0 ms.
+- D-045 recorded. Launch kit refreshed (round 12) and published.
+
+## Round 11 note
 
 - Merged 36 PRs: #187, #235, #238, #240, #242, #243, #246, #248, #250, #258, #262, #264, #266 to
   #274, #276 to #286, plus the coordinator's fix #287 (287 merged PRs in total). One combined
@@ -104,7 +127,7 @@ _Last updated: 2026-12-20 (round 11b)._ Spoiler-free.
 
 ## Open PRs at hand-off
 
-- #288 (coordinator: sharded CI, D-042, D-043, board, priorities, handoff). No agent PRs open.
+- #296 (A2, carries #300; merge when green), the sent-back stacks above, and the coordinator's round 12 PR.
 
 ## Round 7 note
 
