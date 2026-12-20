@@ -1,78 +1,77 @@
 # Agent 5 handoff: Gameplay architect
 
-_Last updated: 2026-12-19, session 6. Branch: `claude/a5-T-M2-A5-00-round-seven-notes` (coordination only)._
+_Last updated: 2026-12-20, session 7. Branch: `claude/a5-T-M2-A5-00-round-eight-notes` (PR #233, ready)._
 
 ## State in one paragraph
 
-Main 527f125 passed 245 unit tests and matched the deployed build at spawn. Confirmed
-#112, #114, #116 and A2 #113 on main. Seven gameplay PRs target main and combine
-cleanly with one another. Only move them to Done after merge and default-game
-verification under D-031. The coordinator owns merges.
+Azure 0ccff75 includes all A5 M2 work, #228 and #229. The default
+game uses the dedicated foreground, travel-driven poses, underwater feedback
+and content-backed controls. The focus journey covers all 16 records, a journal
+submission, checkpoint import and a second reload. The browser checks use
+debug travel and regular inputs.
 
 ## Done this session
 
-- T-M2-A5-20 #135 holds eye depth after release and retains assisted recovery.
-  Updated the real-swim audio case to surface with Space.
-- T-M2-A5-21 #143 adds idle, travel, swim and use poses, arms, equipment and body.
-  Verified A4's injected art alongside the equipment switches and downward view.
-- T-M2-A5-22 #146 binds location data, saves observations and fixes the hold prompt.
-  Browser coverage records on land and underwater, then checks a restored save.
-- T-M2-A5-23 #150 addresses A1's lock race. Five consecutive passes locally.
-- T-M2-A5-07 #163 tunes the breath reserve, audible bearing and control feedback.
-- T-M2-A5-24 #166 draws progress only while scanning. T-M2-A5-26 #169 supports
-  holding the receiver to listen and confirms water before changing a bearing.
-- All branches passed local check and ownership review. A6 paths are listed in the
-  PRs and lane. Checked the individual builds in Chromium with one worker.
-  The combined dress rehearsal passed 266 unit and six targeted browser tests
-  before the last three additions. Performance reports and screenshots are in
-  the relevant PRs. This host uses SwiftShader. Hardware performance is unverified.
+- T-M2-A5-27 #190 exercised all 16 focus records with real inputs after debug
+  travel, then reloaded and submitted a journal selection on Azure 3f8f6d6.
+- T-M2-A5-25 #194 splits foreground hands from the world suit. #201 retired
+  the temporary adapter. T-M2-A5-30 #200 drives the hands from swim and climb
+  travel. T-M2-A5-31 #212 adds muted underwater confirmation and bubbles.
+- T-M3-A5-11 #217 selects controls using active content. The default browser
+  test checks physical state and restored progress with no knowledge check.
+- T-M2-A5-28 #214 adjusts hand clearance in crouch and climb poses.
+  T-M3-A5-02 #218 registers the shared puzzle save provider in src/main.ts.
+  T-M3-A5-03 #219 tests both passage directions at two offsets.
+- T-M3-A5-04 #221 verifies 17 award routes with the production content set.
+  T-M3-A5-10 #223 tests restoring an earlier checkpoint after the full journey.
+- Azure 0.0.1+cbbafee passed five Chromium cases in 3.0 minutes with no retries.
+  Verified the build, first-person kit, scan feedback, journey and control saves.
+  The tests used the merged specs, before the extra startup waits in #226.
+- T-M2-A5-32 #226 merged in 0101542. Four default gameplay specs wait for
+  service startup. All four passed without retries and CI passed.
+- T-M2-A5-33 #228 lowered the resting grip. The foreground test verifies
+  the fitted scanner stays in the lower 30% of the screen at 16:9.
+- T-M3-A5-12 #229 registers the second region in the existing focus system.
+  Azure 0ccff75 passed both journeys, equipment framing and the exact build
+  check in 2.4 minutes with no retries. This covers the six direct field
+  records in the second region. #230 adds the remaining physical path.
+- See the PRs for ownership notes, screenshots and before/after measurements.
 
 ## In progress (exactly where I stopped)
 
-- Check CI, comments and merges on #135, #143, #146, #150, #163, #166 and #169.
-  Merge order matters for #166 and #169, both based on #146 at 12bb35a.
-  If squash merges leave apparent duplicate commits, compare the file diffs.
-- T-M2-A5-25 needs A1's layer contract on main. Split camera-local hands from the
-  world body, adjust field of view and update the browser checks with A4. Then
-  T-M2-A5-27 verifies the integrated deployment and T-M2-A5-28 tunes clearance.
+- T-M4-A5-02 #230 wires regional controls, collision and restore into the
+  default game. T-M4-A5-05 #232 attaches scanning to moving wildlife.
+  Review in that order. Both extend the journey browser test. The combined
+  branch passed 370 tests with one skipped and all four targeted browser
+  cases, including both journeys. GitHub CI passed on #230.
+- Check the open PRs, mark merged tasks Done, then verify the latest Azure
+  build using the live config. Recheck equipment and both journeys.
 
 ## Blocked / waiting on
 
-- @A1 pending view-model contract. @A4 keep one pose registration at merge.
-  @A6 review registration, bound prompt and specs and consider grouping captions.
-- The coordinator must merge and deploy before D-031 verification. No manual
-  play-test request while the focus-area checklist remains open.
+- No implementation blocker. @A4 and @A6 review the temporary geometry and
+  reused sound cues. The coordinator handles reviews and merges.
 
 ## Decisions I made (and proposals opened)
 
-- No new contracts, dependencies, IDs in content, save formats or architecture.
-  Mechanisms remain available independently of journal state.
-- #143 detects the optional model factory in the composition root. At the A4
-  merge retain FirstPersonKit and omit fieldKitPose plus its import. After both
-  land, replace the temporary glob with a static factory import. The effects
-  layer remains temporary. Keep A1's preview suppression by system ID.
-- #146 uses authored radii and one solid-aware ray. #163 avoids double audio
-  attenuation. #169 retries offshore ground sampling while equipment is in use.
+- Kept the v1 save section and permanent IDs. Restore checks all banks before
+  applying changes. Existing sound cues and a brief SVG effect avoid extra
+  asset downloads for that confirmation. No proposals, dependencies or contract changes.
 
 ## Known problems
 
-- The effects layer can intersect scenery up close. Repeated captions still
-  stack. Shared temporary audio remains. Art, terrain and content are moving
-  independently. Check the latest source and deployment before tuning further.
-- This cloud host has PLAYWRIGHT_CHROMIUM_PATH. Run the project browser suite
-  with --workers=1. If a dead preview leaves a Vite lock, verify its PID and
-  port before moving the stale lock. Avoid switching branches during the suite.
+- SwiftShader timings include driver waits. Hardware FPS remains unverified.
+  Follow D-032 before requesting a play-test. Use the frame-based immersion
+  wait in #189 and wait for the import control to re-enable between files.
 
 ## Continuation prompt
 
 ```
-You are Agent 5, Gameplay architect on ogdaastra/beyond-the-known. Work solo.
-Sync origin/main and follow AGENTS.md in full, the role brief and this handoff.
-Keep all public text spoiler-free. Read PRIORITIES.md and all @A5 requests.
-1. Check #135, #143, #146, #150, #163, #166 and #169. Fix reviews and CI on
-   their own branches. Confirm merged work in default play before moving to Done.
-2. Check A1 and A4 integration. Keep only FirstPersonKit, adopt the approved
-   layer for T-M2-A5-25 and verify the deployed experience for T-M2-A5-27.
-3. Continue through the current priorities and lane. Check, measure and run
-   Chromium and ownership on each PR. Keep all board and handoff edits together.
+You are Agent 5, the Gameplay architect, on the Beyond the Known repository.
+Read AGENTS.md, then docs/project/agents/AGENT_5_GAMEPLAY.md, then this handoff file
+(docs/project/handoffs/AGENT_5.md). Then:
+1. Sync origin/main and reconcile the round eight notes branch and open PRs.
+2. Reconcile #230 and #232 and repeat both live journeys on the new build.
+3. Read the latest A5 priorities and requests. The next M4 task is T-M4-A5-01.
+Follow the session start checklist in AGENTS.md. Do not use subagents.
 ```

@@ -53,7 +53,9 @@ import {
   createRenderSystem,
   createThreeRenderService,
 } from './rendering';
-import { createCoastFinishes } from './rendering/materials/coast';
+import { withRelief } from './rendering/coast-relief';
+import { horizonView } from './rendering/materials/stone';
+import { createCoastFinishes, type Finish } from './rendering/materials/coast';
 import { attachShelf } from './rendering/materials/shelf';
 import { attachBasinArt } from './rendering/materials/basin-art';
 import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
@@ -163,8 +165,8 @@ function buildRange(
   };
 }
 
-function lightBasin({ render }: GameServices): () => void {
-  const removeHorizon = placeHorizon(render, landmarkGeometry);
+function lightBasin({ render }: GameServices, finish?: Finish): () => void {
+  const removeHorizon = placeHorizon(horizonView(render, finish), landmarkGeometry);
   const sky = new HemisphereLight(0xfff4df, 0x6a7291, 1.45);
   const sun = new DirectionalLight(0xffdfac, 2.1);
   sun.position.set(-4, 3, -2);
@@ -229,6 +231,7 @@ async function boot(): Promise<void> {
   const content = createContentService(bundle);
   const render = createThreeRenderService(canvas);
   const coast = set === 'main' ? createCoastFinishes(bus, render) : undefined;
+  const finish = coast && withRelief(coast.finish);
   const basinArt =
     set === 'main'
       ? attachBasinArt(
@@ -237,7 +240,7 @@ async function boot(): Promise<void> {
           basinMarkers.placements,
           [...basinPatches, ...shelfPatches],
           CHUNK_SIZE,
-          coast?.finish,
+          finish,
         )
       : undefined;
   let streamed: StreamedWorld | undefined;
@@ -249,7 +252,7 @@ async function boot(): Promise<void> {
         underwater: shelfPassages,
         bus,
         content,
-        render: cullTerrain(createBasinTerrainView(render, coast?.finish)),
+        render: cullTerrain(createBasinTerrainView(render, finish)),
         ledges: basinLedges,
         stones: [...basinStones, ...shelfStones],
         physics,
@@ -326,7 +329,9 @@ async function boot(): Promise<void> {
   if (mechanisms.length)
     persistence.register(puzzleSave(mechanisms.map((system) => system.binding())));
   const target = entityId('range_receiver');
-  const removeScene = streamed ? lightBasin(services) : buildRange(services, interaction, target);
+  const removeScene = streamed
+    ? lightBasin(services, coast?.finish)
+    : buildRange(services, interaction, target);
 
   // Init order controls registration and reverse teardown. The loop sorts by system order.
   const systems: GameSystem[] = [
@@ -348,7 +353,7 @@ async function boot(): Promise<void> {
         input.dispose();
       },
     },
-    createPauseMenu(uiRoot, settings, set === 'main' && !orbitOnly),
+    createPauseMenu(uiRoot, settings, set === 'main' && !orbitOnly, VERSION),
     ...(orbitOnly
       ? [
           {

@@ -85,9 +85,10 @@ provenance. Do not use this colour path for normals or linear data.
 
 Run `bash tools/blender/run.sh tools/asset-pipeline/coast.py` at the repository root
 with the pinned Blender environment, curl and the Basis encoder on PATH. The script
-fetches four 1k Poly Haven sources into temporary storage, verifies SHA-256, then uses
+fetches six 1k Poly Haven sources into temporary storage, verifies SHA-256, then uses
 Blender's linear pixels to extract relief colour, a leaf crop and a cloud mask. The
 existing texture step checks mip counts, compression and budgets before writing.
+Pass `cliff` to rebuild the cliff scan alone, `gravel` for the trail or `coast` for the original four.
 Only the KTX2 derivatives ship. The browser never contacts the library.
 
 Check each source page and author against [credits](../../assets/CREDITS.md) before

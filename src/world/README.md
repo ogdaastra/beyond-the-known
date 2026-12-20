@@ -13,7 +13,7 @@ number from the A3 placement brief, except for the spawn marker. Convert
 Pass each patch directly to A4's plant factory with an identity parent.
 Four single-form patches mark the start, shore, dive shelves and channel.
 Keep each patch inside one tile. Attach once on load, match tile detail
-and release on unload. Allow four draws and 21,582 near or 5,886 far triangles for the 109 plants.
+and release on unload. Allow four draws and 28,710 near or 7,830 far triangles for the 145 plants.
 
 Pass `basinStones` into the terrain stream through the composition root.
 Each placement supplies a ground pivot, full dimensions and yaw in radians.

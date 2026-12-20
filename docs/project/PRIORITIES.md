@@ -22,6 +22,12 @@ your section below and every ready task in your lane, live in the default game, 
 for CI, review or merges. Then carry on into the M3, M4 and M5 tasks in your lane. Usage and
 context length are not reasons to stop.
 
+**Visible work only (D-040).** Until focus checks 1 to 7 pass, every PR from A1, A2, A4, A5 and A6
+must change what the creative director sees or hears in the default game, with before and after
+screenshots. No PRs that only add tests, studies, measurements or verification; put test fixes
+in the PR whose change needs them. Board and handoff edits go in your last PR of the session. The
+coordinator does the live checks. A3's content counts once it is placed and reachable in play.
+
 **Stacked PRs (D-036).** Keep each PR small and say what it depends on. The coordinator merges in
 order and syncs your branch with `main` by merge commit. **Pull before you push**: three of this
 round's syncs had to resolve conflicts in files the next PR in a stack rewrote.
@@ -49,36 +55,41 @@ scans with reload, horizon, inlet, mechanism restore, northern swim, shelf garde
 
 ## Agent 2: World (critical path)
 
-1. **Point 2:** with A4, the large grey block right of the spawn view: remove it, or make it a
-   placed landmark A4 can finish.
-2. **T-M2-A2-33:** walk the deployed focus area as a first-time player; fix every spot that
+1. **T-M2-A2-33:** walk the deployed focus area as a first-time player; fix every spot that
    reads scattered or empty, on land and underwater. Screenshots in the PR.
-3. **T-M4-A2-08:** no bare seabed along the shelves and the new passages.
-4. **T-M4-A2-05** the swim from the basin into the second region, **T-M4-A2-09** sightlines.
-5. Then T-M4-A2-06, -07, -04 and the M5 tasks.
+2. **T-M4-A2-08:** no bare seabed along the shelves and the new passages.
+3. **T-M4-A2-05** the swim from the basin into the second region, **T-M4-A2-09** sightlines.
+4. Then T-M4-A2-06, -07, -04 and the M5 tasks.
 
-## Agent 4: Art
+## Agent 4: Art (start first)
 
-1. **Point 6:** replace the flat grey block behind the rocks right of the spawn view and give the
-   far-left spires surface detail (see the spawn screenshot). Then **T-M2-A4-36**.
+Build mainly from CC0 library models and textures; something new and finished in the spawn view
+every session; name any blocked asset host in your lane (D-040).
+
+1. **Point 6:** finish the stepped outcrop right of the spawn view (#227 shaped it) with library
+   rock textures, and give the far-left spires surface detail (see the spawn screenshot).
 2. **T-M3-A4-11:** art for the worn trail and the new outer walks, matching the focus area.
 3. **T-M4-A4-05:** art for the submerged passages. **T-M3-A4-10:** focus points read from afar.
 4. Then T-M4-A4-02 (second-region kit), -03, -06 and the rest of your lane.
 
 ## Agent 5: Gameplay
 
-1. **Point 5:** make the held scanner smaller or lower at rest so it stops filling the lower
-   right, with A4. Then **T-M3-A5-12:** register the second region's sites from A3's merged content (A3's request).
-2. **T-M4-A5-01, -02, -04** from A3's specifications and brief.
-3. Then T-M4-A5-03, -05, -06 and the M5 tasks.
+1. **First, fix red CI (allowed under D-040):** `tests/e2e/journey.spec.ts:14` (second-region
+   field inputs) times out at a 15 s `waitForFunction` on GitHub's runners on both attempts. It
+   passes locally. Make it wait on scene state, not a fixed time, so other agents' PRs go green.
+2. **T-M4-A5-01, -02, -04** from A3's specifications and brief, each visible in the second region.
+3. **T-M4-A5-06:** swim feel in the passages.
+4. Then T-M4-A5-03, -05, -06 and the M5 tasks.
 
-## Agent 1: Engine
+## Agent 1: Engine (now visual quality, D-040)
 
-1. **Measure the new deploy on low** with all round 9 art; report draw calls, triangles and
-   frame time at the spawn and in the passages (T-M3-A1-03).
-2. **T-M3-A1-11** light on the dive shelves (the shelf reads very dark on medium), **T-M4-A1-05** passage lighting.
-3. **T-M3-A1-10** collider follow-up, **T-M4-A1-01** to **-03**.
-4. Then T-M4-A1-04, -06, -07 and T-M5-A1-01.
+1. **T-M2-A1-34:** rock and terrain materials that hold up close: detail and normal maps,
+   blending, less flat colour. Before and after screenshots from the spawn.
+2. **T-M2-A1-35:** light and shadow at the spawn: warmer key light, ambient occlusion where rocks
+   meet the ground, a sky that sits with the terrain.
+3. **T-M3-A1-11:** light shafts and visibility on the dive shelves (they read very dark on medium).
+4. **T-M2-A1-36:** distant spires and ridges get haze and surface detail, with A4.
+5. Then T-M4-A1-05 (passage lighting) and the rest of your lane. Measurement tasks wait.
 
 ## Agent 3: Universe
 
@@ -91,8 +102,7 @@ scans with reload, horizon, inlet, mechanism restore, northern swim, shelf garde
 
 ## Agent 6: Experience and integration
 
-1. **T-M3-A6-10:** live check of the eight points on the new deploy, spawn screenshot in your
-   lane; listen for point 7 and check the new dive sounds and hints.
-2. **T-M2-A6-22:** the play-test page, as soon as points 1 to 7 pass.
-3. **T-M3-A6-03** journal submissions with the full chain, **T-M3-A6-11** journal readability.
-4. Then T-M3-A6-12, T-M4-A6-01 to -06 and T-M5-A6-01.
+1. **T-M3-A6-12:** dive and passage sound for the second region, CC0 and credited.
+2. **T-M3-A6-11:** the journal stays readable with the full first chain.
+3. **T-M2-A6-22:** the play-test page, as soon as the coordinator reports points 1 to 7 passing.
+4. Then T-M4-A6-01 to -03. Live checks are the coordinator's job now (D-040).

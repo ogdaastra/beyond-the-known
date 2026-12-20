@@ -60,7 +60,8 @@ test('the default coast decodes the sky, ground, ledge and plant textures', asyn
         page.evaluate(() => {
           const names = new Set<string>();
           let textured = 0,
-            ledges = 0;
+            ledges = 0,
+            spires = 0;
           (window as ArtWindow).__BTK__?.render.scene.traverseVisible((child) => {
             if (child.name === 'coast-cloud') names.add(child.name);
             const mesh: { material?: { map?: { name: string } | null } } & { name: string } = child;
@@ -71,21 +72,30 @@ test('the default coast decodes the sky, ground, ledge and plant textures', asyn
             } = child;
             if (
               child.name.startsWith('climb_') &&
-              name === 'coast-rock' &&
+              name === 'coast-cliff' &&
               (face.geometry?.attributes.position?.count ?? 0) > 24
             )
               ledges++;
+            if (child.name.startsWith('basin-horizon-') && name === 'coast-cliff') spires++;
             if (name?.startsWith('coast-')) names.add(name);
             if (child.name.startsWith('basin_site_') && name === 'coast-rock') textured++;
           });
-          return { textures: [...names].sort(), textured, ledges };
+          return { textures: [...names].sort(), textured, ledges, spires };
         }),
       { timeout: 15000 },
     )
     .toEqual({
-      textures: ['coast-cloud', 'coast-grain', 'coast-rock', 'coast-vane'],
+      textures: [
+        'coast-cliff',
+        'coast-cloud',
+        'coast-grain',
+        'coast-gravel',
+        'coast-rock',
+        'coast-vane',
+      ],
       textured: 13,
       ledges: 2,
+      spires: 2,
     });
 });
 
