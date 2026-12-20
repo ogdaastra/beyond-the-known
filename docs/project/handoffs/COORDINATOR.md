@@ -35,7 +35,7 @@ _Last updated: 2026-12-20 (round 11)._ Spoiler-free.
   banner; `CONTENT_HEALTH.md` is structural counts only. No spoilers in titles or descriptions.
 - CI (D-043, #288): main's run hit the 15-minute job limit in browser tests, and docs-only merges
   cancelled code runs, so the coordinator deployed `main` by workflow dispatch. #288 splits the
-  browser tests into four parallel shards (about 8 minutes) and stops cancelling main runs.
+  browser tests into eight parallel shards (about 8 minutes) and stops cancelling main runs.
 - Live site at a35623a: deploy succeeded, 33 live browser checks pass, no page errors. Points 1 to
   5 and 7 pass; point 6 is open (a smooth untextured peak right of the gateway, blocky clouds, a
   hazy spire cluster on the left). Ask the creative director to play once point 6 passes.
