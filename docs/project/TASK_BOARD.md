@@ -29,6 +29,9 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                           | ready  |
 | T-M4-A1-07 | Loading screen to first frame under 10 s on the reference profile; report and fix the top cost              | ready  |
 | T-M5-A1-01 | Streaming plan for M5 regions: tile budgets, seams and far views, proposal if contracts change              | ready  |
+| T-M2-A1-34 | Rock and terrain materials that hold up close: detail and normal maps, blending, less flat colour (D-040)   | ready  |
+| T-M2-A1-35 | Light and shadow at the spawn: warmer key light, ground contact shading, sky and terrain sit together       | ready  |
+| T-M2-A1-36 | Distant spires and ridges get haze and surface detail, with A4                                              | ready  |
 
 **Requests:**
 

@@ -28,6 +28,8 @@ Every session, and whenever I say "check all progress":
    game in the same PR or the author's next one, with a browser test, and the PR must say what I
    will see. Judge it by the result and its screenshots, not by tests and numbers alone; send back
    placeholders that replace finished work and systems left unwired.
+   Until focus checks 1 to 7 pass (D-040), send back PRs from A1, A2, A4, A5 and A6 that do not
+   change what I see or hear, and judge every visible PR by its before and after screenshots.
    Assets (D-033): CC0 (or CC-BY with credit) from the sources in ASSET_SOURCES.md, credited in
    assets/CREDITS.md, compressed and inside the size caps, no AI-generated assets.
    Merge in batches: first merge every passing PR into one local branch and run `npm run check`
