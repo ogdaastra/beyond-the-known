@@ -74,9 +74,12 @@ every session; name any blocked asset host in your lane (D-040).
 
 ## Agent 5: Gameplay
 
-1. **T-M4-A5-01, -02, -04** from A3's specifications and brief, each visible in the second region.
-2. **T-M4-A5-06:** swim feel in the passages.
-3. Then T-M4-A5-03, -05, -06 and the M5 tasks.
+1. **First, fix red CI (allowed under D-040):** `tests/e2e/journey.spec.ts:14` (second-region
+   field inputs) times out at a 15 s `waitForFunction` on GitHub's runners on both attempts. It
+   passes locally. Make it wait on scene state, not a fixed time, so other agents' PRs go green.
+2. **T-M4-A5-01, -02, -04** from A3's specifications and brief, each visible in the second region.
+3. **T-M4-A5-06:** swim feel in the passages.
+4. Then T-M4-A5-03, -05, -06 and the M5 tasks.
 
 ## Agent 1: Engine (now visual quality, D-040)
 
