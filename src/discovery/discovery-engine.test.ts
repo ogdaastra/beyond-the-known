@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { discoveryId, insightId, puzzleId, type GameEventMap } from '../contracts';
+import {
+  discoveryId,
+  insightId,
+  puzzleId,
+  insightDefinitionSchema,
+  type GameEventMap,
+  type InsightDefinition,
+} from '../contracts';
 import { SimulationClock, TypedEventBus, createContentService, parseContent } from '../core';
 import mockDiscoveries from '../../content/_mock/discoveries/mock_discoveries.json';
 import mockInsights from '../../content/_mock/insights/mock_insights.json';
@@ -8,7 +15,7 @@ import mockPuzzles from '../../content/_mock/puzzles/mock_puzzles.json';
 import mockRegions from '../../content/_mock/regions/mock_regions.json';
 import { DiscoveryEngine } from './discovery-engine';
 
-function setup() {
+function setup(extra: InsightDefinition[] = []) {
   const { bundle, issues } = parseContent(
     [
       { path: 'content/_mock/regions/r.json', data: mockRegions },
@@ -25,7 +32,7 @@ function setup() {
   bus.on('discovery:recorded', (e) => events.push(`recorded:${e.discovery}`));
   bus.on('insight:earned', (e) => events.push(`insight:${e.insight}:${e.via}`));
   const engine = new DiscoveryEngine({
-    content: createContentService(bundle),
+    content: createContentService({ ...bundle, insights: [...bundle.insights, ...extra] }),
     bus,
     clock: new SimulationClock(),
   });
@@ -146,4 +153,27 @@ it('reports only eligible attempts after resolving them, with no partial-match h
   const provider = engine.saveProvider();
   provider.restore(provider.capture());
   expect(attempts).toHaveLength(3);
+});
+
+it('uses the same active-content rule for observation, solution and connection', () => {
+  const make = (id: string, deprecated: boolean) =>
+    insightDefinitionSchema.parse({
+      ...mockInsights[0],
+      id,
+      deprecated,
+      earnedBy: [
+        { kind: 'observation', discovery: signalA },
+        { kind: 'solution', puzzle: 'mock_door_a' },
+        { kind: 'connection', discoveries: [signalA, symbolA] },
+      ],
+    });
+  const { engine, events } = setup([make('retired', true), make('active', false)]);
+  expect(engine.record(signalA)).toBe(true);
+  expect(engine.earnedInsights().map((r) => r.via)).toEqual(['observation']);
+  expect(engine.hasInsight(insightId('active'))).toBe(true);
+  engine.record(symbolA);
+  engine.proposeConnection([signalA, symbolA]);
+  engine.notifyPuzzleSolved(puzzleId('mock_door_a'));
+  expect(events.filter((e) => e.startsWith('insight:active:'))).toHaveLength(1);
+  expect(engine.hasInsight(insightId('retired'))).toBe(false);
 });

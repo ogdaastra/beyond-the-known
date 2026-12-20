@@ -11,3 +11,7 @@ Journal submissions with at least two distinct recorded entries emit
 `discovery:connection-attempted` after any new award. The count excludes duplicates.
 Null gives no hint about a match. Ignore incomplete selections locally. Restoring
 a save never replays attempts.
+
+Observation, solution and exact-set connection awards all ignore retired content.
+Existing awards survive restore. A second qualifying route never changes the first
+record's source or timestamp.
