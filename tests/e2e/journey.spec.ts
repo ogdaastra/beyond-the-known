@@ -11,6 +11,7 @@ test('all basin observation paths survive a single journey and reload', async ({
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
+  await page.waitForFunction(() => Boolean((window as Host).__BTK__));
   const panel = page.locator('.save-controls');
   await expect(panel).toContainText('Autosaves');
   await page.locator('#game-canvas').click();
@@ -143,6 +144,7 @@ test('all basin observation paths survive a single journey and reload', async ({
     });
   }
   await page.reload();
+  await page.waitForFunction(() => Boolean((window as Host).__BTK__));
   await expect(panel).toContainText('Local save restored');
   expect(
     await page.evaluate(
@@ -183,6 +185,7 @@ test('all basin observation paths survive a single journey and reload', async ({
     }, sites[0]?.id);
   expect(await restored()).toBe(true);
   await page.reload();
+  await page.waitForFunction(() => Boolean((window as Host).__BTK__));
   await expect(panel).toContainText('Local save restored', { timeout: 15000 });
   expect(await restored()).toBe(true);
 });

@@ -7,6 +7,7 @@ test('using a basin control restores its visible position after reload', async (
   test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
+  await page.waitForFunction(() => Boolean((window as DebugWindow).__BTK__));
   await expect(page.locator('.save-controls')).toContainText('Autosaves');
   const marker = () =>
     page.evaluate(
@@ -64,6 +65,7 @@ test('using a basin control restores its visible position after reload', async (
   expect(changed).toBeDefined();
   expect(changed).not.toEqual(initial);
   await page.reload();
+  await page.waitForFunction(() => Boolean((window as DebugWindow).__BTK__));
   await expect(page.locator('.save-controls')).toContainText('Local save restored', {
     timeout: 15000,
   });
@@ -107,6 +109,7 @@ test('using a basin control restores its visible position after reload', async (
     page.evaluate(() => (window as DebugWindow).__BTK__?.discovery.recordedDiscoveries().length);
   expect(await count()).toBe(1);
   await page.reload();
+  await page.waitForFunction(() => Boolean((window as DebugWindow).__BTK__));
   await expect(page.locator('.save-controls')).toContainText('Local save restored', {
     timeout: 15000,
   });
