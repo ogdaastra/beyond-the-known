@@ -425,12 +425,15 @@ async function boot(): Promise<void> {
     );
   }
   if (streamed)
-    render.enableBasin([
-      ...basinStones,
-      ...basinLedges.map(
-        ({ position, halfExtents: [x, y, z] }) => [position, [2 * x, 2 * y, 2 * z], 0] as const,
-      ),
-    ]);
+    render.enableBasin(
+      [
+        ...basinStones,
+        ...basinLedges.map(
+          ({ position, halfExtents: [x, y, z] }) => [position, [2 * x, 2 * y, 2 * z], 0] as const,
+        ),
+      ],
+      shelfPassages,
+    );
   const loop = new GameLoop({ systems, clock, perf });
   await startScene(services, systems, loop, player);
 }

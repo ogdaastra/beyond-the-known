@@ -33,6 +33,7 @@ export function createWater(
     uniforms: {
       detail,
       time,
+      ...light.passages.uniforms,
       seaEyeDepth: light.uniforms.seaEyeDepth,
       sunlight: { value: sky.sunlight },
       sunDirection: { value: sky.sunDirection },
