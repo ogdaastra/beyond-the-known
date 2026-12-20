@@ -89,7 +89,7 @@ full scene.
 
 The height fog hook also shades submerged standard meshes in world coordinates. Warm
 wavelengths attenuate fastest. The first eight footprints receive this treatment.
-Shallow caustics fade by 14 m depth and 30 m range. They and the wave normals share a
+Shelf caustics fade by 26 m depth and 30 m range. They and the wave normals share a
 phase that stops on pause or Reduce motion. Low keeps absorption, horizon and broad
 glare, skipping caustics and fine waves. No extra pass, texture or terrain queries.
 Materials with custom compile hooks keep control. Exercise the actual seabed with
@@ -155,3 +155,49 @@ Medium and high blend projections in world metres. Low samples the top plane
 only. Detail fades out by 38 m. Plants, collision and the mock range are unchanged.
 Run `npx playwright test -c tests/perf/studies.config.ts coast.study.spec.ts`
 after building to compare actual ground and stone pixels at spawn.
+
+## Spawn lighting
+
+The basin key follows the sky disc in azimuth, with cool hemispheric fill.
+At basin setup, static stone and ledge placements bake short soft shadows into
+one 1024² R8 contact mask (1.33 MiB with mip levels). It shades ground in
+world metres on all presets, independently of streaming and the shadow map
+switch. Outer texels stay clear for the neighbouring region. The renderer
+disposes the mask alongside the relief texture.
+
+## Shelf lighting
+
+The camera immersion, sky, underside and solid receivers share one animation
+phase and eye depth. A short integral through refracted light stops at the
+nearer of the receiver or 14 m. Medium and high take three samples, low takes
+one stationary sample. The shafts fade with depth and reduced motion freezes
+their phase. Less absorption in the middle depths preserves green and blue
+surface detail. The existing fog distance, exposure curve, water bounds and
+swim physics are unchanged.
+
+## Ridge and spire haze
+
+Beyond the near relief, a broader projection of the same field picks out
+weathered beds on exposed high ground and the cliff finish. The colour texture
+and UVs still come from A4. In air, distant height fog uses part of the slant
+distance to avoid clearing the haze when turning towards a screen edge.
+Exposed tips retain more contrast than their feet. The adjustment fades out
+at sea level, preserving the underwater visibility curve.
+
+## Covered water
+
+Bind the two ten-metre passages from the composition root alongside the
+static stone footprints. Their mouth positions and roof lifts shape a local
+field that suppresses shafts and caustics under cover and adds reflected
+light near either opening. The same field reaches the walls, plants, bed
+and water column. No extra light, draw or collision geometry is required.
+
+## Deep swim
+
+The second region blends in over the first 10 m inside its bounds. Shafts
+weaken as depth increases. The carried light comes up between 10 and 17 m
+of eye depth and reaches submerged surfaces within 16 m of the camera.
+It shares the existing fog pass and adds no light object or textures.
+The optional local accent follows physical state over 2.5 seconds of
+unpaused weather time. Restore and reduced motion apply it immediately.
+The lamp works independently of that accent.

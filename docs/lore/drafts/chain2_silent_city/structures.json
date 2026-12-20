@@ -1,0 +1,57 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "struct_city_ballast_spires",
+    "name": "Staggered Ballast Spires",
+    "region": "silent_city",
+    "position": [-204, 24, -108],
+    "discoveries": [
+      "city_ballast_spires",
+      "city_empty_plazas",
+      "city_transit_alcoves",
+      "city_load_vector_glyphs",
+      "city_reflecting_pool_nodes"
+    ],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_city_counterweight_shaft",
+    "name": "Northern Counterweight Shaft",
+    "region": "silent_city",
+    "position": [-232, 24, -148],
+    "discoveries": ["city_counterweight_lock", "city_shaft_kite_updraft"],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_city_core_archive",
+    "name": "Stratigraphic Core Archive",
+    "region": "silent_city",
+    "position": [-278, 14, -196],
+    "discoveries": [
+      "city_shallow_basalt_cores",
+      "city_layered_masonry_blanket",
+      "city_deep_void_sounding",
+      "city_pre_basalt_crystal_core",
+      "city_archive_closure_seal"
+    ],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_city_meridian_observatory",
+    "name": "Western Meridian Observatory",
+    "region": "silent_city",
+    "position": [-312, 86, -72],
+    "discoveries": [
+      "city_meridian_shutter",
+      "city_star_drift_tables",
+      "city_steady_fundamental_bar",
+      "city_veiled_sky_prism",
+      "city_contingency_transmitter",
+      "city_unhurried_tool_racks"
+    ],
+    "spoilerTier": 2
+  }
+]
