@@ -266,9 +266,7 @@ async function boot(): Promise<void> {
   }
   const world = streamed ?? createTestWorld();
   const shelf = streamed ? attachShelf(bus, render, streamed) : undefined;
-  const removeRibs = streamed
-    ? attachRibs(render, content.bundle.structures, coast?.finish)
-    : undefined;
+  const ribs = streamed ? attachRibs(render, content.bundle.structures, coast?.finish) : undefined;
   // Preserve M1 saves in the range. Mock IDs and flat-ground poses cannot enter the basin.
   const slot = saveSlotId(streamed ? 'main_slot_1' : 'slot_1');
   const discovery = new DiscoveryEngine({ content, bus, clock });
@@ -328,6 +326,20 @@ async function boot(): Promise<void> {
           shelfMechanism(content, interaction, () => settings.values.reducedMotion),
         ].filter((system) => system !== null)
       : [];
+  const localLight = mechanisms.find((system) => system.id === 'shelf-control')?.binding();
+  const stopLight =
+    localLight && ribs
+      ? bus.on('puzzle:state-changed', ({ puzzle, state }) => {
+          if (puzzle === localLight.puzzle)
+            ribs.light.set(state === 'solved', settings.values.reducedMotion);
+        })
+      : undefined;
+  const stopRestore =
+    localLight && ribs
+      ? bus.on('save:loaded', () => {
+          ribs.light.set(localLight.bank.solved, true);
+        })
+      : undefined;
   if (mechanisms.length)
     persistence.register(puzzleSave(mechanisms.map((system) => system.binding())));
   const target = entityId('range_receiver');
@@ -342,13 +354,16 @@ async function boot(): Promise<void> {
     {
       id: 'environment',
       order: 0,
-      update() {
+      update(dt) {
+        ribs?.light.update(dt, settings.values.reducedMotion);
         basinArt?.pose(clock.elapsed, settings.values.reducedMotion);
         shelf?.update(clock.elapsed, settings.values.reducedMotion);
       },
       dispose() {
         removeScene();
-        removeRibs?.();
+        stopLight?.();
+        stopRestore?.();
+        ribs?.dispose();
         shelf?.dispose();
         basinArt?.dispose();
         coast?.dispose();

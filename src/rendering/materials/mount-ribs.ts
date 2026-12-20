@@ -2,6 +2,7 @@ import { Group, LOD, Mesh, MeshLambertMaterial } from 'three';
 import url from '../../../assets/models/shelf-rock.glb?url';
 import type { GameServices, StructureDefinition } from '../../contracts';
 import type { Finish } from './coast';
+import { inlay, bayLight } from './bay-light';
 import { ribGeometry } from './ribs';
 
 /** Each pair leaves the floor and overhead opening unobstructed. The scan
@@ -17,6 +18,8 @@ export function attachRibs(
   const stone = new MeshLambertMaterial({ vertexColors: true, emissive: 0x0a2130 });
   stone.color.setRGB(1, 1.8, 2.2);
   finish?.(stone, 'rock');
+  const light = bayLight(material);
+  const seam = inlay();
   const pair = [ribGeometry(false), ribGeometry(true)];
   const root = new Group();
   root.name = 'shelf-ribs';
@@ -39,8 +42,14 @@ export function attachRibs(
       for (const [i, geometry] of pair.entries()) {
         const mesh = new Mesh(geometry, material);
         mesh.name = i ? 'bay-rib-far' : 'bay-rib';
-        mesh.visible = false;
-        lod.addLevel(mesh, i ? 18 : 0, 0.12);
+
+        const trim = new Mesh(seam, light.line);
+        trim.name = 'bay-trim';
+        const shell = new Group();
+        shell.add(mesh, trim);
+        mesh.visible = true;
+        shell.visible = false;
+        lod.addLevel(shell, i ? 18 : 0, 0.12);
       }
       lod.addLevel(new Group(), 54, 0.12);
       bay.add(lod);
@@ -91,12 +100,17 @@ export function attachRibs(
       .catch((error: unknown) => {
         if (active) console.warn('Missing shelf detail', error);
       });
-  return () => {
-    active = false;
-    render.remove(root);
-    material.dispose();
-    stone.dispose();
-    for (const geo of pair) geo.dispose();
-    release?.();
+  return {
+    light,
+    dispose() {
+      seam.dispose();
+      light.line.dispose();
+      active = false;
+      render.remove(root);
+      material.dispose();
+      stone.dispose();
+      for (const geo of pair) geo.dispose();
+      release?.();
+    },
   };
 }
