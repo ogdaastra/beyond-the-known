@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { observeStroke } from './hand-motion';
 import type { GameServices } from '../../src/contracts';
 
 type Host = Window & { __BTK__?: GameServices };
@@ -12,6 +13,7 @@ test('dive, hover in open water and swim back up in the default basin', async ({
     (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position: [-48, -1.4, -32] }),
   );
   await page.waitForFunction(() => (window as Host).__BTK__?.render.camera.position.x === -48);
+  await observeStroke(page, 'diving');
   await page.keyboard.down('c');
   await page.waitForFunction(
     () => ((window as Host).__BTK__?.render.camera.position.y ?? 0) < -1.5,
@@ -42,4 +44,5 @@ test('dive, hover in open water and swim back up in the default basin', async ({
   await page.keyboard.down('Space');
   await page.waitForFunction(() => ((window as Host).__BTK__?.render.camera.position.y ?? 0) > 0.1);
   await page.keyboard.up('Space');
+  await expect(page.locator('body')).toHaveAttribute('data-stroke', 'seen');
 });

@@ -47,3 +47,15 @@ it('captures independent bindings and preferences and validates imports before a
   expect(settings.values.captions).toBe(false);
   expect(settings.input.bindings().move_forward).toEqual(['KeyY', 'ArrowUp']);
 });
+
+it('shows control hints on older slots and preserves dismissal on new saves', () => {
+  const settings = setup();
+  const provider = settings.provider(() => {});
+  const old = { ...provider.capture(), controlHints: undefined };
+  settings.values.controlHints = false;
+  const dismissed = provider.capture();
+  provider.restore(provider.parse(old));
+  expect(settings.values.controlHints).toBe(true);
+  provider.restore(provider.parse(dismissed));
+  expect(settings.values.controlHints).toBe(false);
+});

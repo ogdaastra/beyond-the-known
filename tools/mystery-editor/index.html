@@ -3,14 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Mystery editor · Beyond the Known</title>
+    <title>Mystery editor v1 · Beyond the Known</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./mystery-editor.css" />
   </head>
   <body>
     <header class="topbar">
       <div class="brand-group">
         <span class="brand">BEYOND THE KNOWN</span>
-        <span class="subtitle">MYSTERY EDITOR / V0 (DEV ONLY)</span>
+        <span class="subtitle">MYSTERY EDITOR / V1 (DEV ONLY)</span>
       </div>
       <div class="toolbar">
         <label class="control">
@@ -22,7 +23,11 @@
         </label>
         <label class="toggle">
           <input type="checkbox" id="spoiler-safe" checked />
-          Spoiler-safe mode (D-012)
+          Spoiler-safe (D-012)
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="validator-overlay-toggle" checked />
+          Validator overlay
         </label>
         <label class="toggle">
           <input type="checkbox" id="issues-only" />
@@ -32,8 +37,14 @@
           <input type="checkbox" id="show-deprecated" />
           Deprecated
         </label>
+        <button id="undo-btn" type="button" disabled>Undo</button>
+        <button id="redo-btn" type="button" disabled>Redo</button>
+        <button id="revert-btn" type="button" disabled>Revert</button>
+        <button id="connect-dir" type="button">Connect content/</button>
+        <button id="write-back" type="button" class="primary" disabled>Write back (0)</button>
+        <button id="export-json" type="button" disabled>Export JSON</button>
         <button id="reset-view" type="button">Reset view</button>
-        <button id="copy-summary" type="button" class="primary">Copy structural summary</button>
+        <button id="copy-summary" type="button">Copy summary</button>
       </div>
     </header>
 
@@ -64,6 +75,11 @@
         <h2>Structural health</h2>
         <dl id="counts" class="counts"></dl>
         <div class="section-head">
+          <h2>Unsaved files</h2>
+          <span id="dirty-badge" class="badge">0</span>
+        </div>
+        <ul id="dirty-list" class="dirty-list"></ul>
+        <div class="section-head">
           <h2>Validator issues</h2>
           <span id="issue-badge" class="badge">0</span>
         </div>
@@ -77,16 +93,22 @@
           <span><strong>Hexagon:</strong> Puzzle (D-006)</span>
           <span><strong>Diamond:</strong> Insight (double = Revelation)</span>
           <span class="amber-key"><strong>Curved amber:</strong> Recontextualises</span>
+          <span class="added-key"><strong>Bright cyan:</strong> Added link</span>
+          <span class="error-key"><strong>Crimson:</strong> Cycle / error</span>
         </div>
         <div id="stage" class="stage" tabindex="0" aria-label="Interactive graph canvas">
+          <div id="validator-overlay" class="validator-overlay" aria-live="polite"></div>
           <svg id="graph-svg" xmlns="http://www.w3.org/2000/svg"></svg>
         </div>
       </section>
 
-      <aside class="inspector" aria-label="Node inspector">
-        <h2>Inspector</h2>
+      <aside class="inspector" aria-label="Node inspector and link editor">
+        <h2>Inspector &amp; link editor</h2>
         <div id="inspector-body" class="inspector-body">
-          <p class="muted">Select any node on the canvas or click a validator issue to inspect.</p>
+          <p class="muted">
+            Select any node on the canvas or click a validator issue to inspect and edit links in
+            place.
+          </p>
         </div>
       </aside>
     </main>
