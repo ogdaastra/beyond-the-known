@@ -35,29 +35,34 @@ never expose Three.js objects except in `RenderService`, so simulation code stay
 Names are `domain:past-tense-fact`; payloads are readonly, serialisable plain data. Handlers
 run synchronously; a throwing handler is isolated and logged.
 
-| Event                                    | Emitted by | Meaning                                       |
-| ---------------------------------------- | ---------- | --------------------------------------------- |
-| `engine:ready`                           | main       | Boot finished, loop running                   |
-| `engine:paused`                          | A1/A6      | Pause state changed                           |
-| `engine:quality-changed`                 | A1         | Quality preset changed                        |
-| `world:region-entered`                   | A2         | Player crossed into a region                  |
-| `world:chunk-loaded/unloaded`            | A2         | Streaming changed                             |
-| `player:spawned`                         | A5         | Player controller took over the camera        |
-| `player:movement-mode-changed`           | A5         | Walking/running/swimming/…                    |
-| `player:medium-changed`                  | A5         | Camera entered or left water                  |
-| `player:dive-changed`                    | A5         | Eye depth (m), breath (0–1), phase changes    |
-| `interaction:focus-changed`              | A5         | Interactable under the crosshair changed      |
-| `interaction:performed`                  | A5         | Player used/touched/read something            |
-| `scanner:scan-completed`                 | A5         | A scan finished (with or without a discovery) |
-| `puzzle:state-changed`                   | A5         | A mechanism changed state                     |
-| `discovery:recorded`                     | A5         | New evidence in the journal                   |
-| `insight:earned`                         | A5         | Player demonstrated an understanding          |
-| `discovery:connection-attempted`         | A5         | Recorded set size and new insight or null     |
-| `journal:opened/closed`                  | A6         | Journal visibility                            |
-| `ui:notification`                        | any        | Show a short message                          |
-| `save:requested/completed/failed/loaded` | A6         | Save lifecycle                                |
-| `audio:cue`                              | any        | A sound should be heard (position optional)   |
-| `debug:teleport-requested`               | tools      | Developer teleport                            |
+| Event                                    | Emitted by | Meaning                                                |
+| ---------------------------------------- | ---------- | ------------------------------------------------------ |
+| `engine:ready`                           | main       | Boot finished, loop running                            |
+| `engine:paused`                          | A1/A6      | Pause state changed                                    |
+| `engine:quality-changed`                 | A1         | Quality preset changed                                 |
+| `world:region-entered`                   | A2         | Player crossed into a region                           |
+| `world:chunk-loaded/unloaded`            | A2         | Streaming changed                                      |
+| `player:spawned`                         | A5         | Player controller took over the camera                 |
+| `player:movement-mode-changed`           | A5         | Walking/running/swimming/…                             |
+| `player:medium-changed`                  | A5         | Camera entered or left water                           |
+| `player:dive-changed`                    | A5         | Eye depth (m), breath (0–1), phase changes             |
+| `interaction:focus-changed`              | A5         | Interactable under the crosshair changed               |
+| `interaction:performed`                  | A5         | Player used/touched/read something                     |
+| `scanner:scan-completed`                 | A5         | A scan finished (with or without a discovery)          |
+| `puzzle:state-changed`                   | A5         | A mechanism changed state                              |
+| `goal:changed`                           | A5         | Current investigation at boot, on progress and restore |
+| `story:moment-experienced`               | A5         | Observation and mode, including deliberate replay      |
+| `equipment:changed`                      | A5         | Full equipment state, including restore                |
+| `passage:opened`                         | A5         | Physical transition only, no replay on load            |
+| `revelation:staged`                      | A5         | Local staging started by physical play, never on load  |
+| `discovery:recorded`                     | A5         | New evidence in the journal                            |
+| `insight:earned`                         | A5         | Player demonstrated an understanding                   |
+| `discovery:connection-attempted`         | A5         | Recorded set size and new insight or null              |
+| `journal:opened/closed`                  | A6         | Journal visibility                                     |
+| `ui:notification`                        | any        | Show a short message                                   |
+| `save:requested/completed/failed/loaded` | A6         | Save lifecycle                                         |
+| `audio:cue`                              | any        | A sound should be heard (position optional)            |
+| `debug:teleport-requested`               | tools      | Developer teleport                                     |
 
 ## Services (`services.ts`)
 
