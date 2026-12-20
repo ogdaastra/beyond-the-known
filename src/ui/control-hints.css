@@ -55,3 +55,15 @@
   > .control-hints {
   display: none;
 }
+
+.control-guide {
+  color: #d2e9f2;
+  margin-block-end: 0.45em;
+  padding-block-end: 0.4em;
+  border-bottom: 1px solid #426475;
+}
+@media (max-height: 440px) {
+  .control-guide {
+    display: none;
+  }
+}
