@@ -5,6 +5,7 @@ import { createWater } from './water';
 function setup() {
   return createWater(new Scene(), {
     horizon: new Color(),
+    airFogScale: { value: 1 },
     sunlight: new Color(),
     sunDirection: new Vector3(),
   });

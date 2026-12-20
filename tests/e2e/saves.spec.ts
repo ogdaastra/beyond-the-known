@@ -52,14 +52,18 @@ test('a stale tab cannot silently overwrite progress', async ({ page, context })
   for (const tab of [page, other]) {
     await tab.setViewportSize({ width: 640, height: 360 });
     await start(tab);
+    await expect(tab.locator('.save-controls')).toContainText('Autosaves');
+    await tab.locator('.save-controls summary').press('Enter');
   }
   for (const tab of [page, other]) {
-    await tab.locator('.save-controls summary').click();
-    await tab.getByText('Save now').click();
+    // Keyboard activation avoids waiting for mouse stability on a background tab.
+    await tab.getByRole('button', { name: 'Save now' }).press('Enter');
     await expect(tab.locator('.save-controls')).toContainText(
       tab === page ? 'Saved on this device' : 'Save failed',
+      { timeout: 15_000 },
     );
   }
+  await expect(other.locator('.save-controls summary')).toHaveText('Saves · Attention');
 });
 
 test('a provider restore failure preserves the previous file', async ({ page }) => {
@@ -92,5 +96,6 @@ test('a provider restore failure preserves the previous file', async ({ page }) 
   });
   await expect(panel).toContainText('Local save unchanged');
   await page.reload();
+  await waitForRestore(page);
   await expect(panel).toContainText('Local save restored');
 });

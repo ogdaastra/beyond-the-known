@@ -26,3 +26,17 @@ The existing default world loader reads all six entries in
 `public/streamed/world.json`. At spawn the northern pair uses low detail.
 Both receive colliders as the player enters the northern half of the basin.
 Far water remains cosmetic outside the authored perimeter.
+
+## Upper landing
+
+Two lines of rock lead away from the western gap. From (−60, −128),
+swim northeast with the first high point on the left. Turn east towards
+the taller of the last two crests. Dive in the gap at (0, −176).
+A second approach follows the shallow bank due north from (0, −144).
+The deeper central transect passes through the surveyed −20 m point at
+Z = −206. Both routes have room to surface without a detour.
+
+The default game streams these heights from the same two shelf files.
+Keep the western shoulders outside the eight-metre swimming lane. Run
+`npm run test:e2e -- north.spec.ts shelf.spec.ts` to check the approach
+and the crossing with the player controller.

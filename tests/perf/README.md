@@ -24,7 +24,9 @@ The camera follows the same angles at any refresh rate. New runs use fresh brows
 
 With `PERF_POPULATED=1` the full basin must load 13 sites, four visible plant batches
 and both detail levels for three wildlife models. The test holds F and checks for two
-pulses before warm-up. It records peak draws and triangles alongside means and fails
+distinct visible pulse captions before warm-up. They may arrive farther apart than
+the notification lifetime on slower devices. The check releases its references
+before measurement. It records peak draws and triangles alongside means and fails
 if either peak reaches its preset budget. This option requires the populated game.
 Leaving it unset keeps the original orbit with the receiver idle.
 
@@ -148,6 +150,46 @@ gzip and 5.80 → 6.02 MB deployed. The observed HUD render cost stayed below th
 4 ms preparation budget. Longer frame intervals on SwiftShader still warrant a
 hardware check at 1080p low and high. These runs exclude cold load and tile eviction.
 
+## Focus terrain, 20 December 2026
+
+Compare `5fad336` (the `31ce622` game with the #207 caption check) with
+`aaae7e8` using the same #207 test. Both include #179–183. Chromium 156
+SwiftShader, 640 × 360, DPR 1, low buffer 480 × 270. After building each
+revision with the same fixture, run the following on an idle host.
+
+```sh
+for preset in low medium high
+do
+  PERF_POPULATED=1 PERF_WIDTH=640 PERF_FRAMES=48 PERF_PRESET="$preset" \
+    npx playwright test -c tests/perf path.spec.ts
+done
+npx playwright test -c tests/perf/studies.config.ts terrain.study.spec.ts
+```
+
+The second command requires the trimmed build. It compares four camera
+orientations at each quality with and without terrain hooks in the same
+frame. All 12 captures were byte-identical. At spawn, 6,912 triangles were
+omitted. Looking down saved 22,272. Neither view added draws.
+
+The populated orbit uses 30 warm-up frames and 48 samples per run. Callback,
+draws and triangles are means. Stalls count game callbacks over 50 ms.
+
+| Preset | Range   |  FPS | p95 ms | Callback ms | Draws | Triangles | Peak draws | Peak triangles | Stalls |
+| ------ | ------- | ---: | -----: | ----------: | ----: | --------: | ---------: | -------------: | -----: |
+| low    | full    | 8.45 |  166.7 |        3.86 | 36.17 |    63,858 |         43 |         78,356 |      0 |
+| low    | trimmed | 9.14 |  200.0 |        3.47 | 36.08 |    52,575 |         43 |         66,708 |      0 |
+| medium | full    | 6.71 |  283.4 |        3.16 | 37.17 |    63,858 |         44 |         78,356 |      0 |
+| medium | trimmed | 7.18 |  299.9 |        2.94 | 37.08 |    52,575 |         44 |         66,708 |      0 |
+| high   | full    | 6.08 |  266.6 |        3.28 | 37.17 |    63,858 |         44 |         78,356 |      0 |
+| high   | trimmed | 7.04 |  266.7 |        5.04 | 37.08 |    52,575 |         44 |         66,708 |      0 |
+
+The orbit submitted **17.7% fewer triangles** at each quality. Peak calls
+did not change. Low and medium p95 increased and high mean callback time
+rose by 1.76 ms. Timing includes synchronous driver waits. The HUD's rolling
+system averages also include initial shader work on these short runs.
+Repeat timing on D-018 hardware before drawing conclusions about frame pacing.
+The entry script grew by 0.48 kB gzip. No new runtime assets.
+
 ## Low preset at the focus area
 
 Build first. This run keeps the normal camera and player at spawn. It excludes
@@ -185,3 +227,34 @@ On Chromium 156 SwiftShader, both 1440 × 810 at DPR 1.5 and 1920 × 1080 at DPR
 drew 42 calls and 56,260 triangles at spawn. The denser display's low buffer
 went from 1620 × 911 to 1440 × 810 (21% fewer pixels). The 1080p display retained
 1440 × 810. This is a fill cost limit. Verify sustained FPS on hardware.
+
+### Live verification and resident art
+
+Use the live smoke suite's Azure URL instead of starting a preview by setting
+`BTK_LIVE=1`. The view check prints the deployed revision and waits for the
+panorama, cloud mask and fitted instrument before comparing pixels. The focus
+report includes its own revision. Check both before comparing runs.
+
+```sh
+BTK_LIVE=1 FOCUS_ART=1 FOCUS_FRAMES=24 npx playwright test -c tests/perf/studies.config.ts \
+  '(weather|dive|sea|view|focus).study'
+```
+
+The stricter art guard also requires all 13 visible site roots and four plant
+batches. Omit the live flag to repeat against the local production build.
+Use the hardware settings above for acceptance.
+
+On 19 December 2026 Azure served `3f8f6d6`. Dive, weather, sea lighting, foreground
+and low checks passed. One sky, one cloud mask and one scanner were present.
+18,338 pixels stayed fixed through a world FOV change. The deployment preceded
+the latest coastal art. The live sample used the original terrain and water
+guard. The local sample required all focus art.
+
+| Build                         |  FPS | p95 ms | Callback ms | Draws | Triangles | Callbacks >50 ms |
+| ----------------------------- | ---: | -----: | ----------: | ----: | --------: | ---------------: |
+| Azure `3f8f6d6`               | 1.00 | 1599.9 |        7.17 |    47 |    65,496 |                0 |
+| Local `31ce622` with #179–183 | 1.90 |  849.9 |        2.78 |    51 |    76,410 |                0 |
+
+Chromium 156 SwiftShader, 1920 × 1080, low buffer 1440 × 810, 20 warm-up and
+24 measured frames. These are two inventories with different art and load
+conditions. Neither measures the D-018 devices or establishes a speedup.
