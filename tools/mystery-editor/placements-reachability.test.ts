@@ -215,7 +215,14 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
 
     expect(bundle.discoveries.length).toBeGreaterThanOrEqual(23);
     expect(bundle.puzzles.length).toBeGreaterThanOrEqual(2);
-    expect(bundle.insights.length).toBeGreaterThanOrEqual(3);
+    expect(bundle.insights.length).toBeGreaterThanOrEqual(4);
+
+    const rev1 = bundle.insights.find((i) => i.id === 'ins_rev1_downward_instrument');
+    expect(rev1, 'First Revelation exists').toBeDefined();
+    expect(rev1?.recontextualizes).toHaveLength(5);
+    for (const recon of rev1?.recontextualizes ?? []) {
+      expect(discById.get(recon.discovery)?.region).toBe('arrival_basin');
+    }
 
     for (const def of bundle.insights) {
       if (def.deprecated) continue;
