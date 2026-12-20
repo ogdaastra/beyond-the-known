@@ -40,3 +40,15 @@ The default game streams these heights from the same two shelf files.
 Keep the western shoulders outside the eight-metre swimming lane. Run
 `npm run test:e2e -- north.spec.ts shelf.spec.ts` to check the approach
 and the crossing with the player controller.
+
+## Second region blockout
+
+Four exposed points shelter the two side swims. At the first landing
+look down the gap between three staggered pairs of shoulders. Follow
+the centre to the deeper landing, or surface and take the western or
+eastern route. The centre stays clear across the shared tile edge.
+The bed follows two grades through the existing survey points.
+
+Edit the outer coves and shoulder profiles in `terraces.ts`. Bake both
+tiles together. The terrace tests check the sightline at eye height,
+the side swims and the contrast between each bank and the floor.

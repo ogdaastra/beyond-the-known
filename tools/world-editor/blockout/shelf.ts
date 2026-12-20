@@ -1,3 +1,4 @@
+import { terraceHeight } from './terraces';
 import { spur } from './focus';
 
 // Northern terrain. Rows run away from shore
@@ -80,7 +81,7 @@ function floor(x: number, d: number, edge: number) {
     const t = Math.min(1, Math.max(0, (Math.hypot(x - cx, d - cd) - 2) / 6));
     bed = y + (bed - y) * t * t * (3 - 2 * t);
   }
-  return bed;
+  return terraceHeight(x, d, bed);
 }
 
 const landings = [
