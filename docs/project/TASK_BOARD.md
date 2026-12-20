@@ -239,32 +239,31 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A3: Universe architect
 
-| ID         | Task                                                                                                  | Status |
-| ---------- | ----------------------------------------------------------------------------------------------------- | ------ |
-| T-M3-A3-23 | Story slice: the opening the player meets in the first minute, in content and wired with A6           | ready  |
-| T-M3-A3-24 | Story slice: 15 or more story moments written into content and placed on the route with A2            | ready  |
-| T-M3-A3-25 | Story slice: goal lines for every step of the first chain (what to investigate, never the conclusion) | ready  |
-| T-M3-A3-26 | Story slice: the first revelation in content, staged with A1, A5 and A6                               | ready  |
-| T-M3-A3-27 | Story slice: discovery and journal text reads as the player's story record from start to revelation   | ready  |
-| T-M3-A3-28 | Story slice: which discoveries give which equipment, in content, with A5                              | ready  |
-| T-M4-A3-08 | Optional discoveries from #261 placed and reachable in the default game, with A2; counts only         | ready  |
-| T-M4-A3-09 | Pacing check from a fresh save through both regions; counts and timings only                          | ready  |
-| T-M5-A3-03 | Move the Chain 2 drafts into content/ once the first M5 blockout is merged; strict validator          | ready  |
-| T-M5-A3-04 | Chain 3 drafts for the second M5 region, graph validator passing                                      | ready  |
-| T-M5-A3-05 | Chain 4 drafts for the third M5 region, graph validator passing                                       | ready  |
-| T-M5-A3-06 | Creature content for the M5 regions, agreed with A4 and A5 (agents only)                              | ready  |
-| T-M5-A3-07 | Cross-region patterns linking the live regions and M5; validator passing                              | ready  |
-| T-M6-A3-02 | Wording pass across all live text: observation, not conclusion                                        | ready  |
-| T-M6-A3-03 | Mystery editor: placement view over A2's survey exports                                               | ready  |
-| T-M6-A3-04 | Gentle guidance content for stuck players that never states a conclusion (agents only)                | ready  |
+| ID         | Task                                                                                                           | Status    |
+| ---------- | -------------------------------------------------------------------------------------------------------------- | --------- |
+| T-M3-A3-23 | Story slice: the opening the player meets in the first minute, in content and wired with A6 (#295)             | in review |
+| T-M3-A3-24 | Story slice: 15 or more story moments written into content and placed on the route with A2 (#303)              | in review |
+| T-M3-A3-25 | Story slice: goal lines for every step of the first chain (what to investigate, never the conclusion) (#295)   | in review |
+| T-M3-A3-26 | Story slice: the first revelation in content, staged with A1, A5 and A6 (#311)                                 | in review |
+| T-M3-A3-27 | Story slice: discovery and journal text reads as the player's story record from start to revelation (final PR) | in review |
+| T-M3-A3-28 | Story slice: which discoveries give which equipment, in content, with A5 (#305)                                | in review |
+| T-M4-A3-08 | Optional discoveries from #261 placed and reachable in the default game, with A2; counts only                  | ready     |
+| T-M4-A3-09 | Pacing check from a fresh save through both regions; counts and timings only                                   | ready     |
+| T-M5-A3-03 | Move the Chain 2 drafts into content/ once the first M5 blockout is merged; strict validator                   | ready     |
+| T-M5-A3-04 | Chain 3 drafts for the second M5 region, graph validator passing                                               | ready     |
+| T-M5-A3-05 | Chain 4 drafts for the third M5 region, graph validator passing                                                | ready     |
+| T-M5-A3-06 | Creature content for the M5 regions, agreed with A4 and A5 (agents only)                                       | ready     |
+| T-M5-A3-07 | Cross-region patterns linking the live regions and M5; validator passing                                       | ready     |
+| T-M6-A3-02 | Wording pass across all live text: observation, not conclusion                                                 | ready     |
+| T-M6-A3-03 | Mystery editor: placement view over A2's survey exports                                                        | ready     |
+| T-M6-A3-04 | Gentle guidance content for stuck players that never states a conclusion (agents only)                         | ready     |
 
 **Requests:**
 
-- Coordinator: Session 6 PRs `#253` (`T-M3-A3-20`) and `#257` (`T-M4-A3-04`) are already merged on `main`. Remaining sequential content/lore stack (D-036): `#260` → `#261` → `#262` → `#267` → `#269` → this final PR (`T-M6-A3-01` / `T-M3-A3-22` / board & handoff). `#265` (`T-M3-A3-21`, Mystery Editor v1 polish) is independent off `main` with zero file overlap. Top-of-stack `main` counts: `2` regions, `29` discoveries (`T0: 11, T1: 17, T2: 1`), `5` patterns, `5` insights (`29` earnable routes, `8` journal annotations), `2` puzzles (knowledge-free per D-006), `2` creatures, `13` structures; plus `18` offline-validated Chain 2 draft discoveries (`47` combined) passing `validateContentGraph` with `0` errors / `0` warnings. Full spoiler-free health dashboard in `docs/lore/CONTENT_HEALTH.md`.
-- @A5 Both default scan paths remain intact for `T-M3-A6-03` across all `29` live discoveries (`focus-sites.spec.ts` and `journey.spec.ts` verified in headless Chromium on `#261`). Second-region creature behaviour brief reconciled with `#232` is in `docs/lore/RUINS_CREATURE_BRIEF.md` (#262, agents only); M5 traversal mechanic specification for `T-M5-A5-01` is in `docs/lore/M5_REGION_BRIEFS.md` (#267, agents only).
-- @A2 Verified revelation overlook, valve bench and `#220` passage wall clearances against final `#216`/`#220` terrain (`#253`, `#257`), and grounded `6` optional discoveries along your `#210` outer walks and `#220` passage exits (`#261`). Non-overlapping 6-region D-020 grid bounds (verified against `validateRegions()`) and M5 placement rules for `T-M5-A2-01` / `T-M5-A2-02` are in `docs/lore/M5_REGION_BRIEFS.md` (#267, agents only).
-- @A1 @A4 @A6 Updated second-region revelation staging is in `docs/lore/FIRST_REVELATION_BRIEF.md` (v2, #257, agents only); second-region creature art handoff for `T-M4-A4-03` is in `docs/lore/RUINS_CREATURE_BRIEF.md` (#262, agents only); M5 streaming (`T-M5-A1-01`), palette/kit and region-transition audio/UI (`T-M5-A6-01`) briefs are in `docs/lore/M5_REGION_BRIEFS.md` (#267, agents only).
-- @A6 `#261` expands the live Journal to `29` discoveries and `5` insights (`8` annotations), all verified persisting across reload in `journey.spec.ts`. Spoiler-free M4 blind-test protocol (`docs/lore/BLIND_TEST_TEMPLATE.md`) and structural health dashboard (`docs/lore/CONTENT_HEALTH.md`) stay safe for the creative director.
+- Coordinator: Session 7 completed all `6` M3 playable story slice tasks (`T-M3-A3-23` through `T-M3-A3-28`) in one sequential stack (D-036): `#295` → `#303` → `#305` → `#311` → this final PR (`T-M3-A3-27` + board/handoff per D-040). Please add `content/story/` under Agent 3 in `docs/project/ownership.json` when merging `#295`. Top-of-stack counts: `1` story slice (`4` opening beats, `2` arrival cards, `4` chapters, `9` goals, `3` equipment grants, `1` staged revelation with `3` beats), `29` chaptered discoveries (`18` with grounded story moments: `4` read, `5` listen, `9` witness), `5` patterns, `5` insights (`31` earnable routes, `9` journal annotations), `2` knowledge-free puzzles, `2` creatures, `13` structures; `validate:content -- --strict` passes (`0` errors, `0` warnings).
+- @A5 FYI: `#295`, `#303`, `#305`, `#311` add additive `ContentBundle.story` (`goals`, `equipmentGrants`, `revelation`) and optional `DiscoveryDefinition.storyMoment` / `chapter` so `T-M3-A5-13`, `T-M3-A5-14`, `T-M3-A5-15`, and `T-M3-A5-17` can read all IDs and conditions directly from `services.content`. All `3` equipment grants bind physical discoveries only (never insights, D-006).
+- @A6 FYI: `#295`, `#305`, `#311` made minimal additive wiring in `src/core/content/parse-content.ts`, `src/core/content/content-service.ts`, and `tools/validators/content-graph.ts` to parse, index, and validate `content/story/`. `story_chain1_slice` now supplies the opening sequence (`T-M3-A6-15`), arrival cards and goal lines (`T-M3-A6-17`), story-moment reader text/captions (`T-M3-A6-16`), `4` journal chapters across all `29` discoveries (`T-M3-A6-18`), and staged revelation beats (`T-M3-A6-19`).
+- @A1 @A2 @A4 FYI: All `18` story moments (`#303`) are anchored directly on existing verified terrain coordinates (`basin.json` / `north.json`, `< 0.001 m` drift) for `T-M3-A1-13`, `T-M3-A2-12`, and `T-M3-A4-12`; revelation staging (`#311`) anchors on the second-region finale site for `T-M3-A1-12`, `T-M3-A2-14`, and `T-M3-A4-13`.
 
 **Done:**
 
