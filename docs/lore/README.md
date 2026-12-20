@@ -18,6 +18,7 @@ other file starts with a spoiler banner, including the briefs written for other 
 | [FIRST_REVELATION_BRIEF.md](FIRST_REVELATION_BRIEF.md)       | **Yes**  | M4 first-revelation staging, audio/lighting mood and creature brief (agents)  |
 | [CREATURE_BRIEF.md](CREATURE_BRIEF.md)                       | **Yes**  | First harmless creature brief for A5 and A4 (agents only)                     |
 | [RUINS_CREATURE_BRIEF.md](RUINS_CREATURE_BRIEF.md)           | **Yes**  | Second-region creature behaviour and model brief for A5 and A4 (agents only)  |
+| [M5_REGION_BRIEFS.md](M5_REGION_BRIEFS.md)                   | **Yes**  | M5 region bounds, moods, placement rules and traversal specs (agents only)    |
 | [UNIVERSE_BIBLE.md](UNIVERSE_BIBLE.md)                       | **Yes**  | The truth of the world: what happened, what is, and why                       |
 | [TIMELINE.md](TIMELINE.md)                                   | **Yes**  | Chronology of events, deep past to the player's arrival                       |
 | [MYSTERY_GRAPH.md](MYSTERY_GRAPH.md)                         | **Yes**  | How discoveries and insights build towards revelations                        |
