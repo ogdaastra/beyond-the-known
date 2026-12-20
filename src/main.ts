@@ -37,6 +37,7 @@ import deep from '../assets/audio/basin-deep.ogg?url';
 import { createNullAudio, WebAudio } from './audio';
 import { DiscoveryEngine } from './discovery';
 import { puzzleSave } from './gameplay/puzzle-save';
+import { shelfMechanism } from './gameplay/shelf-control';
 import { basinMechanism } from './gameplay/mechanism';
 import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
@@ -313,8 +314,15 @@ async function boot(): Promise<void> {
     streamed ? { prepareGround: streamed.prepareGround.bind(streamed) } : {},
   );
   const interaction = new InteractionSystem();
-  const mechanism = streamed && !orbitOnly ? basinMechanism(content, interaction) : null;
-  if (mechanism) persistence.register(puzzleSave([mechanism.binding()]));
+  const mechanisms =
+    streamed && !orbitOnly
+      ? [
+          basinMechanism(content, interaction),
+          shelfMechanism(content, interaction, () => settings.values.reducedMotion),
+        ].filter((system) => system !== null)
+      : [];
+  if (mechanisms.length)
+    persistence.register(puzzleSave(mechanisms.map((system) => system.binding())));
   const target = entityId('range_receiver');
   const removeScene = streamed ? lightBasin(services) : buildRange(services, interaction, target);
 
@@ -351,7 +359,7 @@ async function boot(): Promise<void> {
       : [player, interaction, createInteractionPrompt(uiRoot)]),
     createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
     audio,
-    ...(mechanism ? [mechanism] : []),
+    ...mechanisms,
     createSaveSystem(uiRoot, slot),
     {
       id: 'boot-status',

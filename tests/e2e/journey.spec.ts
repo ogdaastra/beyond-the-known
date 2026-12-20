@@ -36,12 +36,7 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
       if (reason === 'checkpoint') host.checkpoints = (host.checkpoints ?? 0) + 1;
     });
     const active = game.content.bundle.discoveries.filter((d) => !d.deprecated && d.location);
-    // FocusSites unit tests cover the second puzzle event. Exercise field readings
-    // with their real prerequisites, never injecting discovery or save state.
-    const local = active.filter(
-      (d) =>
-        d.region === destination && (destination === 'arrival_basin' || d.trigger !== 'interact'),
-    );
+    const local = active.filter((d) => d.region === destination);
     const needed = new Set(local.flatMap((d) => d.prerequisites));
     const prior = active.filter((d) => d.region !== destination && needed.has(d.id));
     return [...prior, ...local].flatMap(({ id, trigger, location, region }) =>
@@ -49,7 +44,7 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
     );
   }, destination);
   expect(sites.filter((s) => s.region === destination).length).toBeGreaterThanOrEqual(
-    destination === 'arrival_basin' ? 16 : 6,
+    destination === 'arrival_basin' ? 16 : 7,
   );
   const move = async (x: number, y: number, z: number) => {
     await page.evaluate(
@@ -112,7 +107,27 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
   ] of sites.entries()) {
     await test.step('Input path ' + String(index + 1), async () => {
       const before = await page.evaluate(() => (window as Host).checkpoints ?? 0);
-      if (trigger === 'interact') {
+      if (trigger === 'interact' && region === 'submerged_ruins') {
+        await move(x + 2.1, y + 0.5, z);
+        for (const [i, control] of ['outer', 'inner'].entries()) {
+          await aim(
+            'ruins_sluice_valve_' + control,
+            x + 0.46,
+            y + 1.55,
+            z + (i === 0 ? -1.62 : 1.62),
+          );
+          const n = await page.evaluate(() => (window as Host).checkpoints ?? 0);
+          await page.keyboard.press('e');
+          await page.waitForFunction((n) => ((window as Host).checkpoints ?? 0) > n, n, {
+            timeout: 15000,
+          });
+        }
+        await page.waitForFunction(
+          () =>
+            (window as Host).__BTK__?.render.scene.getObjectByName('shelf-panel')?.visible ===
+            false,
+        );
+      } else if (trigger === 'interact') {
         await move(x, y, z + 2);
         for (const control of [2, 3, 3]) {
           await aim('basin_control_' + String(control), x + (control - 2) * 1.1, y + 0.45, z);
@@ -175,7 +190,14 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
       sites.map((s) => s.id),
     ),
   ).toBe(true);
-  if (destination !== 'arrival_basin') return;
+  if (destination !== 'arrival_basin') {
+    expect(
+      await page.evaluate(
+        () => (window as Host).__BTK__?.render.scene.getObjectByName('shelf-panel')?.visible,
+      ),
+    ).toBe(false);
+    return;
+  }
   await page.keyboard.press('j');
   const journal = page.getByRole('dialog', { name: 'Journal' });
   const entries = journal.getByRole('checkbox');
