@@ -12,7 +12,8 @@ import {
   type Texture,
 } from 'three';
 import type { createRelief } from './coast-relief';
-import type { createSeaLight } from './sea-light';
+import { shafts } from './shafts';
+import { createSeaLight } from './sea-light';
 import type { Medium, QualityPreset } from '../contracts';
 import { createMotes, type Weather } from './weather';
 import { underwaterTint, waterTint } from './materials/water';
@@ -28,7 +29,13 @@ const heightFog = `
   #include <fog_vertex>
   #ifdef USE_FOG
     float midHeight = cameraPosition.y + 0.5 * dot(viewMatrix[1].xyz, mvPosition.xyz);
-    vFogDepth *= clamp(exp2(-midHeight / 55.0), 0.7, 1.8);
+    // Use the slant distance for wide views. Let the highest tips clear
+    // the denser bank at their feet, even near the edge of the frame.
+    float slant = length(mvPosition.xyz);
+    float farAir = smoothstep(35.0, 125.0, slant) * smoothstep(0.0, 2.0, cameraPosition.y);
+    vFogDepth = mix(vFogDepth, slant, 0.55 * farAir);
+    float floorDensity = 0.7 - 0.19 * farAir * smoothstep(17.0, 48.0, midHeight);
+    vFogDepth *= clamp(exp2(-midHeight / 55.0), floorDensity, 1.8);
   #endif
 `;
 
@@ -70,7 +77,7 @@ function halfContrast(depth: number): number {
   return 6 - (Math.min(50, depth) - 35) / 15;
 }
 
-export function createAtmosphere(scene: Scene) {
+export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
   const fog = new FogExp2(HORIZON, DENSITY);
   const underwater = { value: false };
   const deep = waterTint(50, new Color());
@@ -112,6 +119,11 @@ export function createAtmosphere(scene: Scene) {
       halo,
       underwater,
       overhead,
+      ...sea.dive.uniforms,
+      ...sea.passages.uniforms,
+      seaEyeDepth: sea.uniforms.seaEyeDepth,
+      seaTime: sea.uniforms.seaTime,
+      seaDetail: sea.uniforms.seaDetail,
     },
     side: BackSide,
     depthWrite: false,
@@ -132,15 +144,20 @@ export function createAtmosphere(scene: Scene) {
     uniform float halo;
     uniform bool underwater;
     uniform vec3 overhead;
+    uniform float seaEyeDepth, seaTime;
+    uniform bool seaDetail;
+    ${shafts}
     void main(){
       vec3 ray=normalize(direction);
       if (underwater) {
         gl_FragColor = vec4(mix(horizon, overhead, smoothstep(0.0, 1.0, ray.y)), 1.0);
         #include <colorspace_fragment>
+        gl_FragColor.rgb += seaScatter(ray, 14.0, seaEyeDepth, seaTime, seaDetail);
         return;
       }
       // sin(5 degrees) and sin(70 degrees).
       float t=smoothstep(0.087156,0.939693,ray.y);
+      t = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t);
       vec3 sky=mix(horizon,zenith,t);
       if (hasPanorama) {
         vec2 uv = vec2(atan(ray.z, ray.x) * 0.159154943 + 0.5,
@@ -148,12 +165,12 @@ export function createAtmosphere(scene: Scene) {
         vec3 hdr = textureLod(panorama, uv, 0.0).rgb;
         // Compress highlights without applying a second transfer function.
         vec3 radiance = hdr / (1.0 + hdr * 0.65);
-        sky = mix(sky, radiance, 0.34 * smoothstep(0.087156, 0.32, ray.y));
+        sky = mix(sky, radiance, 0.27 * smoothstep(0.087156, 0.32, ray.y));
       }
       float alignment=dot(ray,sunDirection);
       float edge=max(fwidth(alignment),0.000001);
       float disc=smoothstep(0.9998-edge,0.9998+edge,alignment);
-      float glow=halo*0.16*exp(32.0*(alignment-1.0));
+      float glow=halo*0.35*exp(14.0*(alignment-1.0));
       // Below the horizon even the solar halo must converge to the same
       // colour as the sea and fog. The lowest sun centre is above 0.06.
       glow *= smoothstep(0.0, 0.06, ray.y);
@@ -179,6 +196,7 @@ export function createAtmosphere(scene: Scene) {
     },
     // Keep the overhead direction legible even at maximum attenuation.
     setImmersion(depth: number) {
+      sea.uniforms.seaEyeDepth.value = depth;
       underwaterTint(depth, 1, overhead.value);
       waterDensity = Math.sqrt(Math.LN2) / halfContrast(depth);
       if (underwater.value) fog.density = waterDensity;

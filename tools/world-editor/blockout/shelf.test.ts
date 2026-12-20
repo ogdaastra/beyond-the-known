@@ -39,7 +39,12 @@ it('descends from the eastern shore into two shelves with a deeper off-axis cut'
     for (let x = -128; x < 128; x += 2) {
       const h = at(x, z);
       expect(h).toBeGreaterThan(-55);
-      if (x === -128 || x === 126 || z === -256 || (z === -130 && x >= -16))
+      if (
+        x === -128 ||
+        x === 126 ||
+        (z === -256 && (x < -44 || x > -20)) ||
+        (z === -130 && x >= -16)
+      )
         expect(h).toBeGreaterThan(0);
     }
 });

@@ -46,3 +46,50 @@ test('dive, hover in open water and swim back up in the default basin', async ({
   await page.keyboard.up('Space');
   await expect(page.locator('body')).toHaveAttribute('data-stroke', 'seen');
 });
+
+test('streamlined descent covers four metres in a second then brakes', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 320, height: 180 });
+  await page.goto('/?debug');
+  await page.waitForFunction(() => !!(window as Host).__BTK__);
+  await page.evaluate(() =>
+    (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position: [0, -6, -224] }),
+  );
+  await page.waitForFunction(
+    () => ((window as Host).__BTK__?.render.camera.position.z ?? 0) < -223,
+  );
+  await page.keyboard.down('Shift');
+  await page.keyboard.down('c');
+  const speed = await page.evaluate(async () => {
+    const game = (window as Host).__BTK__;
+    if (!game) throw new Error('Missing player');
+    const {
+      clock,
+      render: { camera },
+    } = game;
+    const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
+    while (camera.position.y > -5) await frame();
+    const start = clock.elapsed;
+    const y = camera.position.y;
+    while (clock.elapsed - start < 1) await frame();
+    return (y - camera.position.y) / (clock.elapsed - start);
+  });
+  await page.keyboard.up('c');
+  await page.keyboard.up('Shift');
+  expect(speed).toBeGreaterThan(3.7);
+  const drift = await page.evaluate(async () => {
+    const game = (window as Host).__BTK__;
+    if (!game) throw new Error('Missing player');
+    const {
+      clock,
+      render: { camera },
+    } = game;
+    const start = clock.elapsed;
+    const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
+    while (clock.elapsed - start < 0.25) await frame();
+    const y = camera.position.y;
+    while (clock.elapsed - start < 0.75) await frame();
+    return camera.position.y - y;
+  });
+  expect(Math.abs(drift)).toBeLessThan(0.01);
+});

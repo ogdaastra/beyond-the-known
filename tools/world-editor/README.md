@@ -60,3 +60,23 @@ its existing placement data. Keep the files outside content directories.
 Run `npx playwright test -c tools/world-editor/playwright.config.ts`
 from the repository root to check both examples, trace a new path and
 verify the downloaded files in Chromium.
+
+## Field surveys for placement
+
+Choose **Basin paths and points** or **Northern paths and points** in
+**Start a survey**. The practice examples remain available separately.
+The full surveys open with seven paths across the two regions. Multiple
+paths can share a marker. Use **Export survey with paths** to reproduce
+[the basin file](../../docs/design/world/surveys/basin.json) or
+[the northern file](../../docs/design/world/surveys/north.json).
+
+For content placement, resolve each stop through the matching placement
+ID and copy its position in metres. Start with the 19 basin or 10 northern
+points of interest. The basin pad is a separate start marker. The first
+northern point is the survey origin only. A line between stops shows
+their survey order. Swim clearance and walkability are tested separately.
+
+After moving terrain, verify the downloads and run
+`npm test -- tools/world-editor/routes.test.ts`. It checks the current
+coordinates in both content directories against the grounded surveys,
+without importing content text or IDs into the editor.

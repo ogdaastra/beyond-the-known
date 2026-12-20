@@ -1,5 +1,7 @@
-import { Color, Scene, Vector3 } from 'three';
+import { type Mesh, type BufferGeometry, type ShaderMaterial, Color, Scene, Vector3 } from 'three';
 import { expect, it } from 'vitest';
+import { createSeaLight } from './sea-light';
+import { createAtmosphere } from './atmosphere';
 import { createWater } from './water';
 
 function setup() {
@@ -46,4 +48,27 @@ it('shares one phase for detail, holding it on low, reduced motion and dry world
   water.advance(0.25);
   expect(seaTime.value).toBe(0.75);
   water.dispose();
+});
+
+it('shares immersion and animation state between the sky and water surface', () => {
+  const scene = new Scene();
+  const light = createSeaLight();
+  const air = createAtmosphere(scene, light);
+  const water = createWater(scene, air, light);
+  water.replace([{ min: [-20, -20], max: [20, 20], surfaceY: 0 }]);
+  const sky = scene.getObjectByName('day-sky') as Mesh<BufferGeometry, ShaderMaterial>;
+  const plane = scene.getObjectByName('water-surfaces')?.children[0] as Mesh<
+    BufferGeometry,
+    ShaderMaterial
+  >;
+  air.setImmersion(18);
+  water.advance(1);
+  expect(sky.material.uniforms['seaEyeDepth']?.value).toBe(18);
+  expect(plane.material.uniforms['seaEyeDepth']).toBe(light.uniforms.seaEyeDepth);
+  expect(plane.material.uniforms['time']).toBe(sky.material.uniforms['seaTime']);
+  expect(sky.material.uniforms['seaTime']?.value).toBe(1);
+  air.setImmersion(0);
+  expect(plane.material.uniforms['seaEyeDepth']?.value).toBe(0);
+  water.dispose();
+  air.dispose();
 });

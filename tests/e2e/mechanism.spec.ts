@@ -16,6 +16,13 @@ test('using a basin control restores its visible position after reload', async (
           .getObjectByName('basin-mechanism')
           ?.getObjectByName('basin_control_2')?.position.y,
     );
+  const dial = page.locator('.field-bearing');
+  await page.keyboard.down('f');
+  await expect(page.locator('.hud-notifications')).toContainText('A pulse sounds.', {
+    timeout: 15000,
+  });
+  await expect(dial).toBeHidden();
+  await page.keyboard.up('f');
   const initial = await marker();
   expect(initial).toBeDefined();
   await page.evaluate(() => {
@@ -115,4 +122,15 @@ test('using a basin control restores its visible position after reload', async (
   });
   expect(await count()).toBe(1);
   await expect(page.locator('.hud-notifications')).not.toContainText('Mechanism engaged.');
+  await page.keyboard.down('f');
+  expect(
+    await page.evaluate(
+      () =>
+        (window as DebugWindow).__BTK__?.render.scene.getObjectByName('calibration-line')?.visible,
+    ),
+  ).toBe(true);
+  await expect(dial).toBeVisible();
+  await expect(dial).toContainText('·');
+  await page.keyboard.up('f');
+  await expect(dial).toBeHidden();
 });

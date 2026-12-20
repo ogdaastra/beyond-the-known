@@ -1,3 +1,4 @@
+import layout from '../../public/streamed/world.json' with { type: 'json' };
 import { expect, test } from '@playwright/test';
 import type { GameServices } from '../../src/contracts';
 
@@ -9,12 +10,16 @@ test('tile eviction releases resident and late model leases exactly once', async
   await page.goto('/?debug');
   await page.waitForFunction(() => {
     const game = (window as Host).__BTK__;
-    return game && [-1, 1].every((x) => [-1, 1].every((z) => game.world.heightAt(x, z) !== null));
+    return (
+      game &&
+      game.render.scene.children.filter((o) => o.name.startsWith('basin-art-')).length === 6 &&
+      [-1, 1].every((x) => [-1, 1].every((z) => game.world.heightAt(x, z) !== null))
+    );
   });
   // Freeze player-driven focus while exercising the production stream.
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => (window as Host).__BTK__?.clock.paused);
-  const result = await page.evaluate(async () => {
+  const result = await page.evaluate(async (tileCount) => {
     const game = (window as Host).__BTK__;
     if (!game?.render.assets) throw new Error('No model service');
     const { world, bus, render } = game;
@@ -30,6 +35,7 @@ test('tile eviction releases resident and late model leases exactly once', async
     });
     const roots = () => render.scene.children.filter((o) => o.name.startsWith('basin-art-')).length;
     const expected = roots();
+    const leases = 4;
     const evict = () => {
       world.setFocus([800, 0, 0]);
     };
@@ -65,7 +71,7 @@ test('tile eviction releases resident and late model leases exactly once', async
           };
         };
         world.setFocus(world.spawnPoint());
-        await until(() => loaded.size === 6 && releases.length >= expected);
+        await until(() => loaded.size === tileCount && releases.length >= leases);
         const mounted = roots();
         evict();
         resume?.();
@@ -77,21 +83,24 @@ test('tile eviction releases resident and late model leases exactly once', async
           stale: !!render.scene.getObjectByName('basin_site_01'),
         });
       }
-      return { expected, cycles, departures };
+      return { expected, leases, cycles, departures };
     } finally {
       assets.loadModel = load;
       off();
       on();
     }
-  });
+  }, layout.tiles.length);
   // Terrain-only builds have no model leases. Only the four basin tiles own one each.
-  expect([0, 4]).toContain(result.expected);
+  expect(result.expected).toBe(6);
   expect(result.departures.sort()).toEqual(
-    ['-1,-1', '-1,-2', '-1,0', '0,-1', '0,-2', '0,0'].flatMap((key) => [key, key]),
+    layout.tiles
+      .map(({ x, z }) => [x, z].join(','))
+      .sort()
+      .flatMap((key) => [key, key]),
   );
   for (const cycle of result.cycles) {
     expect(cycle.mounted).toBe(result.expected);
-    expect(cycle.releases).toEqual(Array.from({ length: result.expected }, () => 1));
+    expect(cycle.releases).toEqual(Array.from({ length: result.leases }, () => 1));
     expect(cycle.remaining).toBe(0);
     expect(cycle.stale).toBe(false);
   }
