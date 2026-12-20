@@ -22,11 +22,16 @@ permissions:
 
 jobs:
   check:
-    name: Check, build and browser smoke test
+    name: Check, build and browser smoke test (${{ matrix.shard }}/4)
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    # 87 browser tests on two software-WebGL workers take about 25 minutes (D-043).
-    timeout-minutes: 40
+    # Browser tests render in software and are split across four parallel jobs (D-043).
+    # Shard 1 also runs the static checks. Public repository: Actions minutes are free.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -57,29 +62,29 @@ jobs:
         if: steps.scope.outputs.code == 'true'
 
       - name: Typecheck
-        if: steps.scope.outputs.code == 'true'
+        if: steps.scope.outputs.code == 'true' && matrix.shard == 1
         run: npm run typecheck
       - name: Lint
-        if: steps.scope.outputs.code == 'true'
+        if: steps.scope.outputs.code == 'true' && matrix.shard == 1
         run: npm run lint
       - name: Formatting
-        if: steps.scope.outputs.code == 'true'
+        if: steps.scope.outputs.code == 'true' && matrix.shard == 1
         run: npm run format:check
       - name: Unit tests
-        if: steps.scope.outputs.code == 'true'
+        if: steps.scope.outputs.code == 'true' && matrix.shard == 1
         run: npm test
       - name: Content, boundaries and assets
-        if: steps.scope.outputs.code == 'true'
+        if: steps.scope.outputs.code == 'true' && matrix.shard == 1
         run: npm run validate
       - name: Build
         if: steps.scope.outputs.code == 'true'
         run: npm run build
       - name: Bundle size budget
-        if: steps.scope.outputs.code == 'true'
+        if: steps.scope.outputs.code == 'true' && matrix.shard == 1
         run: npm run validate:size
 
       - name: Ownership report (warnings only)
-        if: steps.scope.outputs.code == 'true' && (github.event_name == 'pull_request')
+        if: steps.scope.outputs.code == 'true' && matrix.shard == 1 && (github.event_name == 'pull_request')
         run: npm run validate:ownership -- --base origin/${{ github.base_ref }}
 
       - name: Cache Playwright browsers
@@ -93,11 +98,11 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser smoke tests
         if: steps.scope.outputs.code == 'true'
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
       - name: Upload Playwright report
         if: steps.scope.outputs.code == 'true' && (failure())
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7

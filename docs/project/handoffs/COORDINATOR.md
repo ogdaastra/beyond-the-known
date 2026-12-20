@@ -1,12 +1,11 @@
 # Coordinator handoff
 
-_Last updated: 2026-12-20 (round 10)._ Spoiler-free.
+_Last updated: 2026-12-20 (round 11)._ Spoiler-free.
 
 ## State
 
-- **M2, core exploration, is current and on track.** Every M2 system is on `main`; most are not
-  yet wired into the basin boot. Critical path: A6 integration (T-M2-A6-07, -11 to -15), then a
-  creative-director play-test against the acceptance line.
+- **M2, core exploration, is current.** Judged by the D-032 focus checklist on the live site
+  (table in PRIORITIES.md). The creative director plays again once points 1 to 7 pass.
 - Round 4 merged 31 PRs (#76 to #107 except draft #78), all green individually and together:
   one combined local `npm run check` and `npm run test:e2e` (223 unit, 18 browser tests) before
   merging. No conflicts this round; board and handoff PRs were one per agent.
@@ -18,7 +17,30 @@ _Last updated: 2026-12-20 (round 10)._ Spoiler-free.
   chunks are now counted. Entry chunk 201.9 kB gzip.
 - No new `docs/lore/` files this round. All PR descriptions were spoiler-free.
 
-## Round 10 note (most important)
+## Round 11 note (most important)
+
+- Merged 36 PRs: #187, #235, #238, #240, #242, #243, #246, #248, #250, #258, #262, #264, #266 to
+  #274, #276 to #286, plus the coordinator's fix #287 (287 merged PRs in total). One combined
+  local `npm run check` (437 unit tests) and `npm run test:e2e` (87 browser tests, all passing)
+  before merging; afterwards `main` was byte-identical to the tested tree.
+- Six stacks (A1 5, A2 7, A3 4, A4 8, A5 7, A6 1). The A4 stack and #258 conflicted with `main`
+  before merging; the coordinator synced them by hand (`src/main.ts`, landmark tests, credits).
+- A sync of #248 compared against the parent's synced head, took a stale `src/main.ts` and
+  dropped #239's relief wiring. The diff against the tested tree caught it; #287 restored it.
+  D-042 refines the D-039 sync rule (compare against the PR's own ancestor copy).
+- A5's stack fixed the second-region journey test that timed out on GitHub runners.
+- GitHub's API returned 503s for several minutes twice during the merges; waiting worked.
+- Lanes restocked: every lane has at least ten ready tasks (M2 polish, M4, M5, M6).
+- New `docs/lore/` files (M5 briefs, M6 plan, creature brief, chain 2 drafts) carry the D-028
+  banner; `CONTENT_HEALTH.md` is structural counts only. No spoilers in titles or descriptions.
+- CI (D-043, #288): main's run hit the 15-minute job limit in browser tests, and docs-only merges
+  cancelled code runs, so the coordinator deployed `main` by workflow dispatch. #288 splits the
+  browser tests into four parallel shards (about 8 minutes) and stops cancelling main runs.
+- Live site at a35623a: deploy succeeded, 33 live browser checks pass, no page errors. Points 1 to
+  5 and 7 pass; point 6 is open (a smooth untextured peak right of the gateway, blocky clouds, a
+  hazy spire cluster on the left). Ask the creative director to play once point 6 passes.
+
+## Round 10 note
 
 - D-040 (visible work only) and D-041 (the launch kit artifact is the creative director's source
   for every prompt and for status; update it every round, prompts word for word) are merged.
@@ -75,11 +97,7 @@ _Last updated: 2026-12-20 (round 10)._ Spoiler-free.
 
 ## Open PRs at hand-off
 
-- #231 (A2, draft) and #187 (A2 notes, draft).
-- Merged after the live check, not yet checked on the live site: #224 (world editor paths),
-  #226 (test), #227 (the grey block right of the spawn becomes a stepped outcrop), #228 (smaller
-  resting scanner), #229 (second-region sites), #230 and #232 (second-region control and
-  wildlife scans). Check them, and the far-left spires (point 6), on the next deploy.
+- #288 (coordinator: sharded CI, D-042, D-043, board, priorities, handoff). No agent PRs open.
 
 ## Round 7 note
 
