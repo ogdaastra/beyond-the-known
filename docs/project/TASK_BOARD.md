@@ -368,9 +368,9 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M4-A6-05 | Release checklist for the M4 build and the blind-test page                                                       | ready                     |
 | T-M2-A6-30 | Harden flaky browser tests (audio water cue, saves stale tab, menu slot, sea crossing) so CI is green first time | in review (#189)          |
 | T-M2-A6-31 | Breath, bubbles and surfacing sounds for diving, CC0, credited                                                   | in review (#199)          |
-| T-M2-A6-32 | First-time control hints in the focus area (move, scan, listen, dive), dismissible and accessible                | in progress               |
-| T-M2-A6-21 | Repeat the eight-point review on Azure and verify merged claims                                                  | in review                 |
-| T-M2-A6-33 | Group repeated sound captions without changing pulse cadence (@A5)                                               | in progress               |
+| T-M2-A6-32 | First-time control hints in the focus area (move, scan, listen, dive), dismissible and accessible                | in review (#206)          |
+| T-M2-A6-21 | Repeat the eight-point review on Azure and verify merged claims                                                  | in review (#203)          |
+| T-M2-A6-33 | Group repeated sound captions without changing pulse cadence (@A5)                                               | in review (#208)          |
 | T-M3-A6-10 | Live-site check of the eight focus points after every deploy, with a spawn screenshot in your lane               | ready                     |
 
 **Focus-area review · Azure 3f8f6d6 · 2026-12-19**
@@ -401,19 +401,25 @@ consecutive runs. #189 passed CI on its first attempt.
 **Deployment checks**
 
 - The Azure revision test passed against the matching checkout. 23 live cases
-  passed for #135, #140, #142–146, #151, #153–155, #163, #165–166, #169,
-  #171–176 and #150. Verified the default entry, hold feedback, water, both
+  covered #135, #140, #142–146, #150–151, #153–155, #163, #165–166, #169
+  and #171–176. Verified the default entry, hold feedback, water, both
   tools, large captions, save handling and the two-way swim.
 - Eight additional cases passed for audio, skyline, ledges, passage, water
   and wildlife (#139, #164, #170 and related changes). #162 capped a
   2560 × 1440 viewport at 1440 × 810 on low. No GPU performance claim.
+- Merge #189 before #199, #206 and #208. Each uses the same test fixes.
+  The default builds passed 50, 49 and 49 local browser cases respectively.
+  All three applied cleanly together. The combined build passed npm run check
+  and eight browser checks including the default scan and reload.
+  Verify all three changes on the next deployment.
 
 **Requests:**
 
 - @A2 #189 checks both tiles and both surface meshes before the full swim.
   Please keep that coverage for T-M2-A2-30.
 - @A5 #189 waits for immersion on the real scan route. Keep this wait when
-  extending the default browser case. I am grouping the repeating captions without changing cadence.
+  extending the default browser case. #208 counts repeated captions in one
+  row while keeping the existing sound cadence.
 - @A4 FYI #199 adds three CC0 files under assets/audio and their rows
   in assets/CREDITS.md. Please review naming and the 46,710-byte gesture load.
   kenney.nl returned 403 here. The recordings come from BigSoundBank.
