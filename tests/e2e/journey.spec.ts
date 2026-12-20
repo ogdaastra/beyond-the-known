@@ -150,15 +150,50 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
           region === 'submerged_ruins' ? y + 1.25 : y,
           z + (trigger === 'proximity' ? 0 : 2.25),
         );
-        if (trigger !== 'proximity') {
-          if (region === 'submerged_ruins' && type === 'organism') {
-            const position = await page.evaluate((id) => {
-              const view = (window as Host).__BTK__?.render.scene.getObjectByName(id);
-              if (!view?.visible) throw new Error('Missing swimmer');
-              return view.position.toArray();
-            }, id);
-            await aim(id, ...position);
-          } else await aim(id, x, y + 0.9, z);
+        if (region === 'submerged_ruins' && type === 'organism' && trigger === 'scan') {
+          // The swimmer can leave scan range during a hold. Approach the
+          // live mesh, then keep aiming with mouse input until recorded.
+          await page.waitForFunction(
+            (id) => (window as Host).__BTK__?.render.scene.getObjectByName(id)?.visible,
+            id,
+          );
+          const [sx, sy, sz] = await page.evaluate((id) => {
+            const game = (window as Host).__BTK__;
+            const p = game?.render.scene.getObjectByName(id)?.position;
+            if (!p || !game) throw new Error('Missing swimmer');
+            const z = p.z + 3;
+            return [p.x, Math.max(p.y - 1.62, game.world.heightAt(p.x, z) ?? p.y), z] as const;
+          }, id);
+          await move(sx, sy, sz);
+          await page.keyboard.down('q');
+          try {
+            await page.waitForFunction(
+              (id) => {
+                const game = (window as Host).__BTK__;
+                const view = game?.render.scene.getObjectByName(id);
+                if (!game || !view?.visible) return false;
+                if (game.discovery.recordedDiscoveries().some((r) => r.discovery === id))
+                  return true;
+                const { position: p, rotation: r } = game.render.camera;
+                const { x, y, z } = view.position;
+                const yaw = Math.atan2(p.x - x, p.z - z);
+                const pitch = Math.atan2(y - p.y, Math.hypot(x - p.x, z - p.z));
+                document.dispatchEvent(
+                  new MouseEvent('mousemove', {
+                    movementX: Math.round((r.y - yaw) / 0.002),
+                    movementY: Math.round((r.x - pitch) / 0.002),
+                  }),
+                );
+                return false;
+              },
+              id,
+              { polling: 'raf', timeout: 0 },
+            );
+          } finally {
+            await page.keyboard.up('q');
+          }
+        } else if (trigger !== 'proximity') {
+          await aim(id, x, y + 0.9, z);
           const key = trigger === 'scan' ? 'q' : trigger === 'listen' ? 'f' : 'e';
           await page.keyboard.down(key);
           try {
