@@ -295,6 +295,8 @@ export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
   const uv: number[] = [];
   const pigment = geometry.getAttribute('color');
   const mineral = new Color(salt);
+  const glaze = new Color(0x87d7ca);
+  const edge = new Color(0xffdb9a);
   const stain = new Color(0x172830);
   const normal = geometry.getAttribute('normal');
   const position = geometry.getAttribute('position');
@@ -311,6 +313,15 @@ export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
       .fromBufferAttribute(pigment, i)
       .lerp(stain, 0.65 * wet)
       .lerp(mineral, 0.24 * Math.max(0, normal.getY(i)) * (1 - wet));
+    if (key !== 'fins' && key !== 'cleft') {
+      // Carry light around the windward edge without brightening recessed joints.
+      const rise = Math.min(1, Math.max(0, (y - 0.75) / 3.4));
+      const warm = color.r > color.g * 1.4;
+      const trim = warm ? edge : glaze;
+      const amount =
+        rise * (0.12 + 0.48 * Math.max(0, -normal.getX(i)) + 0.21 * Math.max(0, normal.getY(i)));
+      color.lerp(trim, amount);
+    }
     pigment.setXYZ(i, color.r, color.g, color.b);
     if (ny >= nx && ny >= nz) uv.push(x / 2.6, z / 2.6);
     else uv.push((nx > nz ? z : x) / 2.6, y / 2.6);
