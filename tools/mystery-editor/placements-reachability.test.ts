@@ -11,6 +11,8 @@ import {
 } from '../../src/core';
 import { DiscoveryEngine } from '../../src/discovery';
 import { basinMarkers, basinStones } from '../../src/world/basin-sites';
+import { basinPassage } from '../../src/world/entrance';
+import { shelfPassages } from '../../src/world/shelf-passages';
 import layout from '../../public/streamed/world.json';
 import { validateContentGraph } from '../validators/content-graph';
 import { listFiles, repoRoot } from '../validators/fs-utils';
@@ -213,9 +215,9 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
       expect(engine.record(discoveryId(id)), `record ${id}`).toBe(true);
     };
 
-    expect(bundle.discoveries.length).toBeGreaterThanOrEqual(23);
+    expect(bundle.discoveries.length).toBeGreaterThanOrEqual(29);
     expect(bundle.puzzles.length).toBeGreaterThanOrEqual(2);
-    expect(bundle.insights.length).toBeGreaterThanOrEqual(4);
+    expect(bundle.insights.length).toBeGreaterThanOrEqual(5);
 
     const rev1 = bundle.insights.find((i) => i.id === 'ins_rev1_downward_instrument');
     expect(rev1, 'First Revelation exists').toBeDefined();
@@ -259,7 +261,7 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
     const ruinsDiscoveries = bundle.discoveries.filter(
       (d) => d.region === 'submerged_ruins' && !d.deprecated,
     );
-    expect(ruinsDiscoveries).toHaveLength(7);
+    expect(ruinsDiscoveries.length).toBeGreaterThanOrEqual(10);
 
     for (const d of ruinsDiscoveries) {
       expect(d.location, `${d.id} must define a location`).toBeDefined();
@@ -322,5 +324,118 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
     expect(engine.record(discoveryId('ruins_deep_signal_clarity'))).toBe(false);
     expect(engine.record(discoveryId('basin_subterranean_hum'))).toBe(true);
     expect(engine.record(discoveryId('ruins_deep_signal_clarity'))).toBe(true);
+  });
+
+  it('keeps Chain 1 blind-test ready across #216/#220 passages, approach points and insight connections (T-M3-A3-20)', () => {
+    const { bundle } = loadMainBundle();
+    const { sample } = loadSurvey();
+    const basin = bundle.regions.find((r) => r.id === 'arrival_basin');
+    expect(basin?.spawn).toBeDefined();
+    if (!basin?.spawn) return;
+
+    const visited = reachableCellsFromSpawn(sample, basin.spawn);
+
+    // Every submerged passage entry and open-water exit is reachable by swimming from spawn.
+    const passages = [
+      { name: 'basin-east', position: basinPassage },
+      ...shelfPassages.map((p) => ({ name: p.name, position: p.position })),
+    ];
+    for (const passage of shelfPassages) {
+      const [px, , pz] = passage.position;
+      expect(
+        visited.has(`${String(Math.round(px / 2) * 2)},${String(Math.round(pz / 2) * 2)}`),
+        `${passage.name} south mouth reachable`,
+      ).toBe(true);
+      expect(
+        visited.has(`${String(Math.round(px / 2) * 2)},${String(Math.round((pz - 10) / 2) * 2)}`),
+        `${passage.name} north exit reachable`,
+      ).toBe(true);
+    }
+
+    // No discovery or structure sits inside a passage wall footprint, and every live approach point is clear.
+    for (const d of bundle.discoveries) {
+      if (d.deprecated || !d.location) continue;
+      const [x, , z] = d.location.position;
+      for (const passage of passages) {
+        const [px, , pz] = passage.position;
+        const inShellZ = z <= pz + 0.5 && z >= pz - 10.5;
+        const inWallX = Math.abs(x - px) >= 1.8 && Math.abs(x - px) <= 5.0;
+        expect(inShellZ && inWallX, `${d.id} must not overlap ${passage.name} passage wall`).toBe(
+          false,
+        );
+      }
+
+      if (d.trigger !== 'proximity') {
+        const approachX = d.trigger === 'interact' && d.region === 'submerged_ruins' ? x + 2.1 : x;
+        const approachZ = d.trigger === 'interact' && d.region === 'submerged_ruins' ? z : z + 2.25;
+        expect(
+          sample(Math.round(approachX / 2) * 2, Math.round(approachZ / 2) * 2),
+          `${d.id} approach point sits on streamed terrain`,
+        ).not.toBeNull();
+        expect(
+          isBlockedByBasinStone(approachX, approachZ),
+          `${d.id} approach point must not sit inside a stone outcrop`,
+        ).toBe(false);
+      }
+    }
+
+    // Connection sets are globally unique across all insights and backed by supportedBy.
+    const seenConnections = new Map<string, string>();
+    for (const insight of bundle.insights) {
+      if (insight.deprecated) continue;
+      const supported = new Set(insight.supportedBy);
+      for (const trigger of insight.earnedBy) {
+        if (trigger.kind !== 'connection') continue;
+        for (const id of trigger.discoveries) {
+          expect(
+            supported.has(id),
+            `${insight.id} connection member ${id} should appear in supportedBy`,
+          ).toBe(true);
+        }
+        const key = [...trigger.discoveries].sort().join('+');
+        expect(
+          seenConnections.has(key),
+          `duplicate connection set "${key}" between ${seenConnections.get(key) ?? ''} and ${insight.id}`,
+        ).toBe(false);
+        seenConnections.set(key, insight.id);
+      }
+    }
+  });
+
+  it('verifies M4 revelation overlook drop, valve bench and central look-back sightline on #216/#220 terrain (T-M4-A3-04)', () => {
+    const { bundle } = loadMainBundle();
+    const { sample } = loadSurvey();
+
+    const sluice = bundle.discoveries.find((d) => d.id === 'ruins_flooded_sluice_gate');
+    expect(sluice?.location?.position).toEqual([-18, -26, -224]);
+
+    // Flat 4 m bench at -26 m for ShelfControl and valve approach from the east.
+    for (const x of [-16, -18, -20]) {
+      expect(sample(x, -224), `sluice bench at X=${String(x)}`).toBeCloseTo(-26, 3);
+    }
+
+    // Sheer unobstructed due-west drop from the shelf lip (X=-20, 2 m past the retracted shutter) into the -52.7 m abyssal cut.
+    expect(sample(-24, -224) ?? 0).toBeLessThan(-40);
+    expect(sample(-30, -224) ?? 0).toBeLessThan(-52);
+    for (let x = -20; x >= -30; x -= 2) {
+      const t = (-20 - x) / 10;
+      const rayY = -24.4 + (-50 - -24.4) * t;
+      const ground = sample(x, -224);
+      expect(ground).not.toBeNull();
+      if (ground !== null) {
+        expect(rayY - ground, `overlook ray clearance at X=${String(x)}`).toBeGreaterThan(1.0);
+      }
+    }
+
+    // Central Bench 2 -> Bench 1 upward look-back sightline stays unobstructed between #216 buttresses.
+    for (let z = -224; z <= -176; z += 2) {
+      const t = (z - -224) / 48;
+      const rayY = -24.4 + (-10.5 - -24.4) * t;
+      const ground = sample(0, z);
+      expect(ground).not.toBeNull();
+      if (ground !== null) {
+        expect(rayY - ground, `central look-back clearance at Z=${String(z)}`).toBeGreaterThan(0.5);
+      }
+    }
   });
 });

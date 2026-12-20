@@ -406,6 +406,76 @@ export class MysteryEditorState {
     });
   }
 
+  updateDiscoveryText(
+    discoveryId: string,
+    patch: { readonly title?: string; readonly observation?: string },
+  ): boolean {
+    const nextTitle = patch.title?.trim();
+    const nextObs = patch.observation?.trim();
+    if (nextTitle !== undefined && (nextTitle.length === 0 || nextTitle.length > 80)) return false;
+    if (nextObs !== undefined && nextObs.length === 0) return false;
+    return this.mutateEntries('discoveries', (entries) => {
+      const target = entries.find((d) => d.id === discoveryId) as DiscoveryDefinition | undefined;
+      if (!target) return false;
+      let changed = false;
+      if (nextTitle !== undefined && target.title !== nextTitle) {
+        target.title = nextTitle;
+        changed = true;
+      }
+      if (nextObs !== undefined && target.observation !== nextObs) {
+        target.observation = nextObs;
+        changed = true;
+      }
+      return changed;
+    });
+  }
+
+  updateInsightText(
+    insightId: string,
+    patch: { readonly title?: string; readonly statement?: string },
+  ): boolean {
+    const nextTitle = patch.title?.trim();
+    const nextStmt = patch.statement?.trim();
+    if (nextTitle !== undefined && (nextTitle.length === 0 || nextTitle.length > 80)) return false;
+    if (nextStmt !== undefined && nextStmt.length === 0) return false;
+    return this.mutateEntries('insights', (entries) => {
+      const target = entries.find((i) => i.id === insightId) as InsightDefinition | undefined;
+      if (!target) return false;
+      let changed = false;
+      if (nextTitle !== undefined && target.title !== nextTitle) {
+        target.title = nextTitle;
+        changed = true;
+      }
+      if (nextStmt !== undefined && target.statement !== nextStmt) {
+        target.statement = nextStmt;
+        changed = true;
+      }
+      return changed;
+    });
+  }
+
+  /** Makes every one-way relatedDiscoveries edge bidirectional in a single undoable edit. */
+  fixAllAsymmetricLinks(): number {
+    let fixed = 0;
+    this.mutateEntries('discoveries', (entries) => {
+      const byId = new Map(
+        entries.map((entry) => [String(entry.id), entry as unknown as DiscoveryDefinition]),
+      );
+      for (const entry of byId.values()) {
+        if (entry.deprecated) continue;
+        for (const rel of entry.relatedDiscoveries) {
+          const peer = byId.get(rel);
+          if (peer && !peer.deprecated && !peer.relatedDiscoveries.includes(entry.id)) {
+            peer.relatedDiscoveries = uniquePush(peer.relatedDiscoveries, entry.id);
+            fixed += 1;
+          }
+        }
+      }
+      return fixed > 0;
+    });
+    return fixed;
+  }
+
   // ---------------------------------------------------------------------------
   // Internal helpers
 
