@@ -54,7 +54,7 @@ test('journal pauses, emits once per transition and shows only recorded evidence
   await expect(connect).toBeDisabled();
   await other.check();
   const feedback = journal.getByRole('status');
-  const entries = journal.locator('.journal-pages');
+  const entries = journal.locator('.journal-book');
   const before = await entries.innerText();
   await connect.click();
   await expect(signal).not.toBeChecked();
@@ -63,6 +63,11 @@ test('journal pauses, emits once per transition and shows only recorded evidence
   await expect(journal.locator('.journal-annotation')).toHaveCount(0);
   await signal.check();
   await expect(feedback).toBeEmpty();
+  await journal.getByRole('button', { name: 'Clear selection' }).click();
+  await expect(signal).not.toBeChecked();
+  await expect(signal).toBeFocused();
+  await expect(feedback).toBeEmpty();
+  await signal.check();
   await symbol.check();
   await connect.press('Enter');
   await expect(journal.getByRole('heading', { name: 'Insights' })).toBeFocused();
@@ -99,4 +104,61 @@ test('default basin journal scopes attempt feedback to the open view', async ({ 
   await page.keyboard.press('Escape');
   await page.keyboard.press('j');
   await expect(status).toBeEmpty();
+});
+
+test('a full default journal keeps selections across sections and submits a recorded set', async ({
+  page,
+}) => {
+  test.slow();
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/?debug');
+  await page.waitForFunction(() => Boolean((window as JournalWindow).__BTK__));
+  const route = await page.evaluate(() => {
+    const game = (window as JournalWindow).__BTK__;
+    if (!game) throw new Error('No game');
+    const { content, discovery } = game;
+    // Exercise the real catalogue, including any prerequisite ordering.
+    const observe = (id: DiscoveryId) => {
+      if (discovery.isRecorded(id)) return;
+      for (const prior of content.discovery(id)?.prerequisites ?? []) observe(prior as DiscoveryId);
+      if (!discovery.record(id)) throw new Error('Could not populate journal');
+    };
+    const entries = content.bundle.discoveries.filter((d) => !d.deprecated);
+    for (const d of entries) observe(d.id as DiscoveryId);
+    const target = content.bundle.insights.find(
+      (i) => !i.deprecated && i.recontextualizes.length === 5,
+    );
+    const path = target?.earnedBy.find((t) => t.kind === 'connection');
+    if (!path) throw new Error('No connection route');
+    return {
+      count: entries.length,
+      titles: path.discoveries.map((id) => content.discovery(id as DiscoveryId)?.title ?? ''),
+    };
+  });
+  await page.keyboard.press('j');
+  const journal = page.getByRole('dialog', { name: 'Journal' });
+  const sections = journal.getByRole('combobox', { name: 'Journal section' });
+  const connect = journal.getByRole('button', { name: 'Connect observations' });
+  expect(route.count).toBeGreaterThanOrEqual(23);
+  await expect(journal.getByRole('checkbox')).toHaveCount(route.count);
+  for (const [index, title] of route.titles.entries()) {
+    await journal.getByRole('checkbox', { name: title + ' ·', exact: false }).check();
+    await sections.selectOption({ index: (index % 2) + 1 });
+    await expect(journal.locator('h3:focus')).toBeVisible();
+    await expect(journal.getByText(String(index + 1) + ' selected', { exact: true })).toBeVisible();
+  }
+  await expect(connect).toBeInViewport();
+  await connect.press('Enter');
+  await expect(journal.getByRole('heading', { name: 'Insights' })).toBeFocused();
+  await expect(journal.getByRole('status')).toHaveText('New insight recorded.');
+  await expect(journal.locator('.journal-annotation')).toHaveCount(5);
+  await page.keyboard.press('j');
+  await expect(page.locator('.save-controls')).toContainText('Saved on this device.');
+  await page.reload();
+  await page.waitForFunction(() => Boolean((window as JournalWindow).__BTK__));
+  await page.keyboard.press('j');
+  await expect(journal.locator('.journal-annotation')).toHaveCount(5);
+  await expect(journal.locator('.journal-updates')).toHaveText('5 entries updated');
+  await journal.getByRole('button', { name: /5 entries updated/ }).press('Enter');
+  await expect(journal.locator('li:has(.journal-annotation) input').first()).toBeFocused();
 });
