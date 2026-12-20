@@ -401,4 +401,41 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
       }
     }
   });
+
+  it('verifies M4 revelation overlook drop, valve bench and central look-back sightline on #216/#220 terrain (T-M4-A3-04)', () => {
+    const { bundle } = loadMainBundle();
+    const { sample } = loadSurvey();
+
+    const sluice = bundle.discoveries.find((d) => d.id === 'ruins_flooded_sluice_gate');
+    expect(sluice?.location?.position).toEqual([-18, -26, -224]);
+
+    // Flat 4 m bench at -26 m for ShelfControl and valve approach from the east.
+    for (const x of [-16, -18, -20]) {
+      expect(sample(x, -224), `sluice bench at X=${String(x)}`).toBeCloseTo(-26, 3);
+    }
+
+    // Sheer unobstructed due-west drop from the shelf lip (X=-20, 2 m past the retracted shutter) into the -52.7 m abyssal cut.
+    expect(sample(-24, -224) ?? 0).toBeLessThan(-40);
+    expect(sample(-30, -224) ?? 0).toBeLessThan(-52);
+    for (let x = -20; x >= -30; x -= 2) {
+      const t = (-20 - x) / 10;
+      const rayY = -24.4 + (-50 - -24.4) * t;
+      const ground = sample(x, -224);
+      expect(ground).not.toBeNull();
+      if (ground !== null) {
+        expect(rayY - ground, `overlook ray clearance at X=${String(x)}`).toBeGreaterThan(1.0);
+      }
+    }
+
+    // Central Bench 2 -> Bench 1 upward look-back sightline stays unobstructed between #216 buttresses.
+    for (let z = -224; z <= -176; z += 2) {
+      const t = (z - -224) / 48;
+      const rayY = -24.4 + (-10.5 - -24.4) * t;
+      const ground = sample(0, z);
+      expect(ground).not.toBeNull();
+      if (ground !== null) {
+        expect(rayY - ground, `central look-back clearance at Z=${String(z)}`).toBeGreaterThan(0.5);
+      }
+    }
+  });
 });

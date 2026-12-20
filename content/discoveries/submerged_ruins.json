@@ -99,7 +99,7 @@
     "title": "Submerged Medium Wave Carvings",
     "observation": "A carved stone gallery tablet in the eastern alcove pairs downward chevrons with two stacked bands: wide, unbroken wave arcs expanding through wavy liquid lines below, narrowing sharply where they cross open parallel air lines above.",
     "trigger": "read",
-    "location": { "position": [14, -24, -218], "radius": 4 },
+    "location": { "position": [14, -24, -218], "radius": 5 },
     "relatedDiscoveries": [
       "basin_coastal_glyphs",
       "basin_dry_channels",
