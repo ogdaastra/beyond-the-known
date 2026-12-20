@@ -1,4 +1,5 @@
 import { Group, Mesh, MeshStandardMaterial, BoxGeometry } from 'three';
+import type { PuzzleBinding } from './puzzle-save';
 import { ControlBank } from './control-bank';
 import {
   audioCueId,
@@ -8,7 +9,6 @@ import {
   type ContentService,
   type GameServices,
   type GameSystem,
-  type SaveSectionProvider,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -122,29 +122,13 @@ export class BasinMechanism implements GameSystem {
       throw error;
     }
   }
-  saveProvider(): SaveSectionProvider<Record<string, number[]>> {
-    const parse = (data: unknown) => {
-      if (
-        !data ||
-        typeof data !== 'object' ||
-        Object.keys(data).length !== 1 ||
-        !Object.hasOwn(data, id)
-      )
-        throw new Error('Missing mechanism state');
-      return { [id]: this.bank.parse((data as Record<string, unknown>)[id]) };
-    };
+  binding(): PuzzleBinding {
     return {
-      key: 'puzzles',
-      version: 1,
-      migrations: [],
-      capture: () => ({ [id]: this.bank.capture() }),
-      parse,
-      restore: (data) => {
-        const positions = parse(data)[id];
-        if (positions) {
-          this.bank.restore(positions);
-          this.paint?.();
-        }
+      puzzle: id,
+      bank: this.bank,
+      requiredInV1: true,
+      repaint: () => {
+        this.paint?.();
       },
     };
   }

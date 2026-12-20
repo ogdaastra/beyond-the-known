@@ -8,3 +8,8 @@ retired definitions do not mount. The mechanism description and explanatory link
 are author-facing only. ControlBank validates each integer and the bank width,
 wraps inputs within the configured range and latches a physical match. It has no
 access to discovery state.
+
+Register puzzleSave once before loading. Bind each bank at its initial settings.
+The original v1 bank is required in an existing section. Later banks missing from
+older saves start at their original settings. Validate the complete section before
+changing a control, retain inactive banks and repaint only after all restores.
