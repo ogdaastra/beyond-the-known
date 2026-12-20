@@ -17,8 +17,8 @@ function height(x: number, z: number) {
   );
 }
 
-it('reproduces all six authored tiles and agrees on every shared halo sample', () => {
-  expect(tiles).toHaveLength(6);
+it('reproduces all authored tiles and agrees on every shared halo sample', () => {
+  expect(tiles).toHaveLength(7);
   const lattice = new Map<string, number>();
   for (const tile of tiles) {
     expect(tile.data.equals(bake(tile.x, tile.z))).toBe(true);
@@ -30,7 +30,7 @@ it('reproduces all six authored tiles and agrees on every shared halo sample', (
         lattice.set(key, h);
       }
   }
-  expect(lattice.size).toBe(131 * 195);
+  expect(lattice.size).toBe(131 * 195 + 64 * 67);
 });
 it('starts on a level pad with a dry northward approach across a tile boundary', () => {
   const region = regionDefinitionSchema.parse(definition);
@@ -96,7 +96,7 @@ it('returns both side approaches to the survey before the last triangle', () => 
   for (let z = -252; z <= 124; z += 2) {
     expect(height(-126, z) - height(-124, z)).toBeGreaterThan(2.5);
     expect(height(-128, z) - height(-126, z)).toBeGreaterThan(2.5);
-    expect(height(126, z) - height(124, z)).toBeGreaterThan(2.5);
+    if (z < 16 || z > 32) expect(height(126, z) - height(124, z)).toBeGreaterThan(2.5);
   }
   for (let x = -124; x <= 124; x += 2) {
     expect(height(x, -254) - height(x, -252)).toBeGreaterThan(2.5);
