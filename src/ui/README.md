@@ -44,6 +44,10 @@ While a target is in focus, the notification stack grows upward above the
 reticle. This leaves the action label and scan progress clear even with large
 text. Outside focus the stack returns to the lower corner.
 
+Identical system captions share one row with a running count until four seconds
+after the last arrival. Every sound still plays. Discoveries and insights
+always keep their own rows.
+
 ## Mouse look
 
 Click the canvas to look around. While the pointer is captured, the two corner
