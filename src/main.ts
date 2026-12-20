@@ -53,6 +53,7 @@ import {
   createRenderSystem,
   createThreeRenderService,
 } from './rendering';
+import { withRelief } from './rendering/coast-relief';
 import { createCoastFinishes } from './rendering/materials/coast';
 import { attachShelf } from './rendering/materials/shelf';
 import { attachBasinArt } from './rendering/materials/basin-art';
@@ -228,16 +229,10 @@ async function boot(): Promise<void> {
   const content = createContentService(bundle);
   const render = createThreeRenderService(canvas);
   const coast = set === 'main' ? createCoastFinishes(bus, render) : undefined;
+  const finish = coast && withRelief(coast.finish);
   const basinArt =
     set === 'main'
-      ? attachBasinArt(
-          bus,
-          render,
-          basinMarkers.placements,
-          basinPatches,
-          CHUNK_SIZE,
-          coast?.finish,
-        )
+      ? attachBasinArt(bus, render, basinMarkers.placements, basinPatches, CHUNK_SIZE, finish)
       : undefined;
   let streamed: StreamedWorld | undefined;
   try {
@@ -248,7 +243,7 @@ async function boot(): Promise<void> {
         underwater: shelfPassages,
         bus,
         content,
-        render: cullTerrain(createBasinTerrainView(render, coast?.finish)),
+        render: cullTerrain(createBasinTerrainView(render, finish)),
         ledges: basinLedges,
         stones: basinStones,
         physics,

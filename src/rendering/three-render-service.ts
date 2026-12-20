@@ -23,6 +23,7 @@ import {
   type WaterSurface,
 } from '../contracts';
 
+import { createRelief } from './coast-relief';
 import { createWater } from './water';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 
@@ -76,6 +77,7 @@ export function createThreeRenderService(
   let releaseSky: (() => void) | undefined;
   const resources = createRenderAssets(renderer);
   const atmosphere = createAtmosphere(scene);
+  const relief = createRelief();
   const water = createWater(scene, atmosphere);
   let unsubscribeMedium: (() => void) | undefined;
   let bus: EventBus | undefined;
@@ -115,6 +117,7 @@ export function createThreeRenderService(
     renderer.setDrawingBufferSize(width, height, ratio * quality.resolutionScale);
     renderer.shadowMap.enabled = quality.shadowDistance > 0;
     water.setQuality(quality.preset);
+    relief.setDetail(quality.preset !== 'low');
     atmosphere.setQuality(quality.preset);
     if (quality.preset === 'low' && airExposure !== undefined) applyImmersion(target);
     camera.aspect = width / Math.max(1, height);
@@ -182,7 +185,7 @@ export function createThreeRenderService(
       const index = LAYER_INDEX[layer];
       object.traverse((child) => {
         child.layers.set(index);
-        applyHeightFog(child, water.light);
+        applyHeightFog(child, water.light, relief);
       });
       scene.add(object);
     },
@@ -218,6 +221,7 @@ export function createThreeRenderService(
       bus = undefined;
       releaseSky?.();
       view.dispose();
+      relief.dispose();
       water.dispose();
       atmosphere.dispose();
       resources.dispose();
