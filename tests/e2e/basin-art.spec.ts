@@ -188,3 +188,52 @@ test('the ridge fork draws above the first walk on the default camera', async ({
   });
   expect(projection).toBeGreaterThan(18);
 });
+
+test('the default basin draws tinted upland plants, blue stone shadows and layered clouds', async ({
+  page,
+}) => {
+  test.slow();
+  await page.setViewportSize({ width: 480, height: 270 });
+  await page.goto('/?debug');
+  await page.waitForFunction(() => {
+    const scene = (window as ArtWindow).__BTK__?.render.scene;
+    return Boolean(scene?.getObjectByName('coast-cloud') && scene.getObjectByName('basin_site_02'));
+  });
+  const result = await page.evaluate(() => {
+    const scene = (window as ArtWindow).__BTK__?.render.scene;
+    if (!scene) throw new Error('No scene');
+    const sky = scene.getObjectByName('coast-cloud') as Mesh<BufferGeometry, ShaderMaterial>;
+    const stone = scene.getObjectByName('basin_site_02') as {
+      material?: { emissive: { g: number } };
+    };
+    const plants = scene.getObjectByName('basin-art-0,0');
+    let highest = 0;
+    plants?.traverseVisible((c) => {
+      const mesh = c as { instanceColor?: { getY(i: number): number; count: number } };
+      const pigment = mesh.instanceColor;
+      if (pigment)
+        for (let i = 0; i < pigment.count; i++) highest = Math.max(highest, pigment.getY(i));
+    });
+    const original = sky.onAfterRender.bind(sky);
+    await new Promise<void>((resolve) => {
+      sky.onAfterRender = (...args) => {
+        original(...args);
+        sky.onAfterRender = original;
+        resolve();
+      };
+    });
+    const clouds = sky.material.uniforms as {
+      lowRim?: { value: { b: number } };
+      highRim?: { value: { b: number } };
+    };
+    return {
+      highest,
+      bounce: stone.material?.emissive.g,
+      low: clouds.lowRim?.value.b,
+      high: clouds.highRim?.value.b,
+    };
+  });
+  expect(result.highest).toBeGreaterThan(2);
+  expect(result.bounce).toBeGreaterThan(0.01);
+  expect(result.high).toBeGreaterThan(result.low ?? 1);
+});

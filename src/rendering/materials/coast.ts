@@ -1,5 +1,6 @@
 import {
   BackSide,
+  Color,
   Mesh,
   RepeatWrapping,
   ShaderMaterial,
@@ -24,7 +25,11 @@ export type Finish = (material: Surface, key: keyof typeof sources) => void;
 // fog, sun disc and water pass. Only the sky can pass the far-plane depth test.
 function cloudPrint(mask: Texture) {
   const material = new ShaderMaterial({
-    uniforms: { mask: { value: mask } },
+    uniforms: {
+      mask: { value: mask },
+      highRim: { value: new Color(0xebfffd) },
+      lowRim: { value: new Color(0xffe6bd) },
+    },
     transparent: true,
     depthWrite: false,
     side: BackSide,
@@ -41,12 +46,18 @@ function cloudPrint(mask: Texture) {
     fragmentShader: `
       varying vec2 atlas;
       varying float altitude;
-      uniform sampler2D mask;
+      uniform sampler2D mask; uniform vec3 lowRim,highRim;
       void main() {
         float cover = texture2D(mask, atlas).r;
         float fade = smoothstep(0.015, 0.18, altitude);
-        vec3 lit = mix(vec3(0.26, 0.27, 0.33), vec3(1.0, 0.92, 0.8), cover);
-        gl_FragColor = vec4(lit, cover * fade * 0.69);
+        // Low banks catch amber light. The higher, thinner cover
+        // borrows its blue from the sea. Leave the horizon to the fog.
+        float high = smoothstep(0.08, 0.68, altitude);
+        vec3 shade = mix(vec3(0.34, 0.23, 0.24), vec3(0.09, 0.24, 0.33), high);
+        vec3 rim = mix(lowRim, highRim, high);
+        float edge = smoothstep(0.42, 0.85, cover);
+        vec3 lit = mix(shade, rim, edge);
+        gl_FragColor = vec4(lit, fade * (cover * 0.66 + high * 0.19));
         #include <colorspace_fragment>
       }`,
   });
