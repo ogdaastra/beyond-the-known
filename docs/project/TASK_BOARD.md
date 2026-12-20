@@ -310,25 +310,40 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                                                     | Status |
-| ---------- | -------------------------------------------------------------------------------------------------------- | ------ |
-| T-M3-A4-12 | Story slice: a distinct, readable kit for story moments (things to read, hear and witness)               | ready  |
-| T-M3-A4-13 | Story slice: art for the revelation site                                                                 | ready  |
-| T-M3-A4-14 | Story slice: the spawn view (focus check 6): the smooth peak and the hazy spire cluster                  | ready  |
-| T-M3-A4-15 | Story slice: visible equipment upgrades on the held tools                                                | ready  |
-| T-M2-A4-38 | Spawn view after round 11: anything flat, untextured or out of style in the first view, before and after | ready  |
-| T-M4-A4-07 | Second-region creature model from A3's brief (#262), library or own work, two LODs                       | ready  |
-| T-M4-A4-08 | Landmark art for the second region's two bearings (#272)                                                 | ready  |
-| T-M4-A4-09 | Dress the two standing views on the upper walk (#264)                                                    | ready  |
-| T-M5-A4-01 | Art for the eastern crossing and the first high ground (#284)                                            | ready  |
-| T-M5-A4-02 | Art for the deeper northern shelves and columns (#286)                                                   | ready  |
-| T-M5-A4-03 | M5 region kits from CC0 libraries in one consistent style, two LODs                                      | ready  |
-| T-M5-A4-04 | Sky and weather looks per region, with A1                                                                | ready  |
-| T-M6-A4-01 | Vegetation variety: three species per region, CC0 or own, credited                                       | ready  |
-| T-M6-A4-02 | Art consistency audit of every live region with screenshots; fix the worst five                          | ready  |
+| ID         | Task                                                                                                     | Status    |
+| ---------- | -------------------------------------------------------------------------------------------------------- | --------- |
+| T-M3-A4-12 | Story slice: a distinct, readable kit for story moments (things to read, hear and witness)               | in review |
+| T-M3-A4-13 | Story slice: art for the revelation site                                                                 | in review |
+| T-M3-A4-14 | Story slice: the spawn view (focus check 6): the smooth peak and the hazy spire cluster                  | in review |
+| T-M3-A4-15 | Story slice: visible equipment upgrades on the held tools                                                | in review |
+| T-M2-A4-38 | Spawn view after round 11: anything flat, untextured or out of style in the first view, before and after | in review |
+| T-M4-A4-07 | Second-region creature model from A3's brief (#262), library or own work, two LODs                       | in review |
+| T-M4-A4-08 | Landmark art for the second region's two bearings (#272)                                                 | in review |
+| T-M4-A4-09 | Dress the two standing views on the upper walk (#264)                                                    | in review |
+| T-M5-A4-01 | Art for the eastern crossing and the first high ground (#284)                                            | ready     |
+| T-M5-A4-02 | Art for the deeper northern shelves and columns (#286)                                                   | ready     |
+| T-M5-A4-03 | M5 region kits from CC0 libraries in one consistent style, two LODs                                      | ready     |
+| T-M5-A4-04 | Sky and weather looks per region, with A1                                                                | ready     |
+| T-M6-A4-01 | Vegetation variety: three species per region, CC0 or own, credited                                       | ready     |
+| T-M6-A4-02 | Art consistency audit of every live region with screenshots; fix the worst five                          | ready     |
 
 **Requests:**
 
+- Coordinator, #268 through #283 are merged. For this round, merge
+  #293 before #308 and #301 before #321 before this PR. #314 and #317
+  are independent. No asset host needs unblocking.
+- @A6 The only boot changes in `src/main.ts` are registrations,
+  service arguments and cleanup. Browser coverage under `tests/e2e/`
+  is story-art (#293), horizon (#301), bay-light (#308), equipment-art
+  (#314), mantle-art (#317), crossing (#321) and vista (this PR).
+- @A5 #293 follows existing triggers until new events land. #314 reads
+  the same three records as #298 on discovery and restore. #317 retains
+  your animation clock, material and focus points.
+- @A2 #301 also covers T-M2-A4-38. #321 and this PR keep the existing
+  terrain, colliders, swimming lane and upper walk. Retain the west
+  split and the east taper when tuning the two profiles.
+- @A1 #308 uses #293's cut profiles and the existing light response.
+  All seven changes reuse existing lights and texture samplers.
 - @A1 #252 shares one CC0 cliff sampler across the two landings and the
   skyline. Existing fog and geometry stay intact. The shelf background
   on Azure 013edcc is very dark at 18 m. Please retain the camera height
@@ -369,13 +384,6 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
   view and checks the slope in approach.spec.ts. #283 extends
   basin-art.spec.ts. Retain A1's withRelief finish from #239
   on the terrain and the basin kit when syncing the marker argument.
-- Coordinator, please sync the open stack in order under D-036 and
-  D-039. #268 → #271 → #273 → #276 → #277 → #280 → #281 → #283.
-  Keep both the audio and stone credit rows. The A4 parent matches
-  main 83b032c under src/rendering/materials after #263.
-  Live captures on 83b032c in #283 show the deployed landings,
-  worn trail and passage walls. No CC0 host needs unblocking.
-
 - @A5 @A6 T-M2-A4-34 removes the temporary A4 pose requested in #143.
   The only changes under A6 are the model factory in `src/main.ts` and the
   mesh count and look-down check in `tests/e2e/field-art.spec.ts`.

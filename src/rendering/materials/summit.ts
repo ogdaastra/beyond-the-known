@@ -13,6 +13,7 @@ import {
 import url from '../../../assets/models/shelf-rock.glb?url';
 import type { RenderService } from '../../contracts';
 import type { Finish } from './coast';
+import { overlooks } from './overlooks';
 
 // Seat the long side of the rock scan on the two exposed faces of the
 // starting ridge. A positive pitch turns its upper surface towards the path.
@@ -38,7 +39,7 @@ type Bed = readonly [
   depth: number,
   tint: number,
 ];
-type Profile = {
+export type Profile = {
   name: string;
   centre: readonly [number, number, number];
   near: number;
@@ -49,6 +50,7 @@ type Profile = {
 // The long axes tilt into the existing slopes. Keep the split crown two
 // distinct heights and let the narrower, warmer profile end in a blade.
 const profiles: Profile[] = [
+  ...overlooks,
   { name: 'summit', centre: [32, 16, 52], near: 48, range: 155, beds },
   {
     name: 'west-crown',
