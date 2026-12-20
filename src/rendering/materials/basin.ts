@@ -5,6 +5,7 @@ import {
   type Object3D,
   Color,
   MathUtils,
+  InstancedMesh,
   Mesh,
   MeshLambertMaterial,
 } from 'three';
@@ -12,7 +13,7 @@ import type { RenderService } from '../../contracts';
 
 import { createStrand } from './strand';
 import type { Finish } from './coast';
-import { breakCorners, createRockShade, rockTint } from './stone';
+import { breakCorners, createRockShade, landingTint, rockTint } from './stone';
 
 const iron = new Color(0xba745c);
 const shale = new Color(0x435769);
@@ -80,7 +81,9 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
         !tile.geometry.hasAttribute('color')
       ) {
         const shelf = tile.geometry instanceof BoxGeometry;
+        const landing = shelf && !(tile instanceof InstancedMesh);
         if (tile.geometry instanceof BoxGeometry) breakCorners(tile.geometry);
+        const islands = tile.geometry.getAttribute('uv');
         colourBasinTile(tile.geometry, object.position.y);
 
         // World owns the shared ground material and geometry. A ledge needs
@@ -107,12 +110,24 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
           tint.fromBufferAttribute(colors, i);
           if (shelf && box) {
             const height = (pos.getY(i) - box.min.y) / (box.max.y - box.min.y);
-            rockTint(x, y, z, height, normal.getY(i), tint);
-            uv.setXY(
-              i,
-              (Math.abs(normal.getX(i)) > 0.5 ? z : x) / 3,
-              (Math.abs(normal.getY(i)) > 0.5 ? z : y) / 3,
-            );
+            if (landing) {
+              landingTint(x, y, z, height, normal.getY(i), tint);
+              // The existing UV islands do not switch axes at bevels.
+              const u = islands.getX(i),
+                v = islands.getY(i);
+              uv.setXY(
+                i,
+                u * 0.92 + tile.position.x * 0.37,
+                (v * (box.max.y - box.min.y)) / 3.1 + u * 0.13 + tile.position.z * 0.24,
+              );
+            } else {
+              rockTint(x, y, z, height, normal.getY(i), tint);
+              uv.setXY(
+                i,
+                (Math.abs(normal.getX(i)) > 0.5 ? z : x) / 3,
+                (Math.abs(normal.getY(i)) > 0.5 ? z : y) / 3,
+              );
+            }
           } else {
             // Broad deposits interrupt repetition without offsetting shared tile UVs.
             // Evaluate in metres so full and low tiles meet on the same sample.
@@ -139,10 +154,10 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
         if (!shelf) strand.add(tile);
         if (!material.vertexColors) {
           material.color.setHex(0xffffff);
-          material.emissive.setHex(shelf ? 0x171922 : 0);
+          material.emissive.setHex(landing ? 0x0c0b12 : shelf ? 0x171922 : 0);
           material.vertexColors = true;
           material.needsUpdate = true;
-          finish?.(material, shelf ? 'rock' : 'grain');
+          finish?.(material, landing ? 'cliff' : shelf ? 'rock' : 'grain');
         }
       }
       render.add(object, layer);
