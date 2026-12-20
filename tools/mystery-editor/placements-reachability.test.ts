@@ -231,4 +231,82 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
       }
     }
   });
+
+  it('grounds Submerged Ruins discoveries and structures on #174 shelf terrain reachable by swimming from spawn', () => {
+    const { bundle } = loadMainBundle();
+    const { sample } = loadSurvey();
+    const basin = bundle.regions.find((r) => r.id === 'arrival_basin');
+    const ruins = bundle.regions.find((r) => r.id === 'submerged_ruins');
+    expect(basin?.spawn).toBeDefined();
+    expect(ruins).toBeDefined();
+    if (!basin?.spawn || !ruins) return;
+
+    const visited = reachableCellsFromSpawn(sample, basin.spawn);
+    const ruinsDiscoveries = bundle.discoveries.filter(
+      (d) => d.region === 'submerged_ruins' && !d.deprecated,
+    );
+    expect(ruinsDiscoveries).toHaveLength(7);
+
+    for (const d of ruinsDiscoveries) {
+      expect(d.location, `${d.id} must define a location`).toBeDefined();
+      if (!d.location) continue;
+      const [x, y, z] = d.location.position;
+
+      expect(x, `${d.id} X in bounds`).toBeGreaterThanOrEqual(ruins.bounds.min[0]);
+      expect(x, `${d.id} X in bounds`).toBeLessThanOrEqual(ruins.bounds.max[0]);
+      expect(y, `${d.id} underwater`).toBeLessThan(0);
+      expect(y, `${d.id} Y in bounds`).toBeGreaterThanOrEqual(ruins.bounds.min[1]);
+      expect(z, `${d.id} Z in bounds`).toBeGreaterThanOrEqual(ruins.bounds.min[2]);
+      expect(z, `${d.id} Z in bounds`).toBeLessThanOrEqual(ruins.bounds.max[2]);
+      expect(d.location.radius, `${d.id} interaction radius`).toBeGreaterThanOrEqual(4);
+
+      const ground = sample(x, z);
+      expect(ground, `${d.id} lies on streamed shelf terrain`).not.toBeNull();
+      if (ground !== null) {
+        if (d.type === 'organism') {
+          // Pelagic swimmers hover slightly above the lower shelf floor.
+          expect(y - ground, `${d.id} hovers cleanly above floor`).toBeGreaterThanOrEqual(0);
+          expect(y - ground, `${d.id} stays close to shelf floor`).toBeLessThanOrEqual(2);
+        } else {
+          expect(Math.abs(y - ground), `${d.id} Y drift against shelf terrain`).toBeLessThan(0.001);
+        }
+      }
+
+      const gx = Math.round(x / 2) * 2;
+      const gz = Math.round(z / 2) * 2;
+      expect(visited.has(`${String(gx)},${String(gz)}`), `${d.id} reachable from basin spawn`).toBe(
+        true,
+      );
+    }
+
+    const ruinsStructures = bundle.structures.filter(
+      (s) => s.region === 'submerged_ruins' && !s.deprecated,
+    );
+    expect(ruinsStructures).toHaveLength(4);
+    for (const s of ruinsStructures) {
+      expect(s.position).toBeDefined();
+      if (!s.position) continue;
+      const [x, y, z] = s.position;
+      const ground = sample(x, z);
+      expect(ground).not.toBeNull();
+      if (ground !== null) {
+        expect(Math.abs(y - ground), `${s.id} grounded on shelf`).toBeLessThan(0.001);
+      }
+    }
+
+    const drifter = bundle.creatures.find((c) => c.id === 'ruins_phase_drifter');
+    expect(drifter?.regions).toContain('submerged_ruins');
+    expect(drifter?.scanDiscovery).toBe('ruins_phase_drifters');
+
+    // Verify depth-1 prerequisite on ruins_deep_signal_clarity.
+    const content = createContentService(bundle);
+    const engine = new DiscoveryEngine({
+      content,
+      bus: new TypedEventBus(),
+      clock: new SimulationClock(),
+    });
+    expect(engine.record(discoveryId('ruins_deep_signal_clarity'))).toBe(false);
+    expect(engine.record(discoveryId('basin_subterranean_hum'))).toBe(true);
+    expect(engine.record(discoveryId('ruins_deep_signal_clarity'))).toBe(true);
+  });
 });
