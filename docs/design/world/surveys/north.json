@@ -1,0 +1,109 @@
+{
+  "version": 2,
+  "region": "submerged_ruins",
+  "spawn": "north_upper",
+  "placements": [
+    {
+      "id": "north_upper",
+      "kind": "structure",
+      "position": [0, -12, -176],
+      "yawDegrees": 0
+    },
+    {
+      "id": "north_east",
+      "kind": "structure",
+      "position": [18, -13, -184],
+      "yawDegrees": 0
+    },
+    {
+      "id": "north_west",
+      "kind": "landmark",
+      "position": [-16, -15, -192],
+      "yawDegrees": 0
+    },
+    {
+      "id": "north_slope",
+      "kind": "landmark",
+      "position": [0, -20, -206],
+      "yawDegrees": 0
+    },
+    {
+      "id": "north_lower",
+      "kind": "structure",
+      "position": [0, -26, -224],
+      "yawDegrees": 0
+    },
+    {
+      "id": "north_lower_east",
+      "kind": "landmark",
+      "position": [14, -24, -218],
+      "yawDegrees": 0
+    },
+    {
+      "id": "north_lower_west",
+      "kind": "structure",
+      "position": [-18, -26, -224],
+      "yawDegrees": 0
+    },
+    {
+      "id": "north_west_exit",
+      "kind": "landmark",
+      "position": [-32, -12.972000122070312, -194],
+      "yawDegrees": 0
+    },
+    {
+      "id": "north_east_exit",
+      "kind": "landmark",
+      "position": [24, -20.640249252319336, -214],
+      "yawDegrees": 0
+    },
+    {
+      "id": "north_edge",
+      "kind": "landmark",
+      "position": [0, -18.5, -236],
+      "yawDegrees": 0
+    }
+  ],
+  "pointsOfInterest": [
+    "north_upper",
+    "north_east",
+    "north_west",
+    "north_slope",
+    "north_lower",
+    "north_lower_east",
+    "north_lower_west",
+    "north_west_exit",
+    "north_east_exit",
+    "north_edge"
+  ],
+  "paths": [
+    {
+      "id": "north_descent",
+      "stops": ["north_upper", "north_slope", "north_lower", "north_edge"]
+    },
+    {
+      "id": "north_upper_loop",
+      "stops": [
+        "north_upper",
+        "north_east",
+        "north_slope",
+        "north_west",
+        "north_west_exit",
+        "north_west",
+        "north_upper"
+      ]
+    },
+    {
+      "id": "north_lower_loop",
+      "stops": [
+        "north_slope",
+        "north_lower_east",
+        "north_east_exit",
+        "north_lower_east",
+        "north_lower",
+        "north_lower_west",
+        "north_slope"
+      ]
+    }
+  ]
+}

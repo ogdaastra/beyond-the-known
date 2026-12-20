@@ -1,3 +1,4 @@
+import { fieldSurvey } from './routes';
 import { example, exportSurvey, pathLength, type Path } from './paths';
 import basin from '../../content/regions/arrival_basin.json';
 import northRegion from '../../content/regions/submerged_ruins.json';
@@ -125,16 +126,23 @@ async function load() {
       return;
     }
     try {
-      const def = [basin, northRegion].find((d) => d.id === start.value);
-      const data = def ? example(def.id, sample) : undefined;
+      const field = start.value.startsWith('field-');
+      const def = [basin, northRegion].find((d) => d.id === start.value.replace(/^field-/, ''));
+      const data = def
+        ? field
+          ? fieldSurvey(def.id, sample)
+          : example(def.id, sample)
+        : undefined;
       markers.length = routes.length = 0;
       interests.clear();
-      current = data?.path;
+      current = undefined;
       tracing = false;
       if (data) {
         markers.push(...data.markers);
         for (const m of data.points) interests.add(m);
-        routes.push(data.path);
+        if ('paths' in data) routes.push(...data.paths);
+        else routes.push(data.path);
+        current = routes[0];
       }
       initial = start.value;
       find('#id', HTMLInputElement).value = def?.id ?? 'survey_region';

@@ -40,3 +40,7 @@ DiveFeedback confirms a fresh underwater journal record with a tick and six
 bubbles in a single SVG group. Reduced motion keeps only the tick. The response clears on
 surfacing, pause or restore. The existing medium event switches site responses
 to A6's low water tone while the eye is submerged. The journal cue stays separate.
+
+The paired vent streams indicate slack water within reach of the controls.
+Holding position there restores air at surface speed without changing immersion.
+Leaving restores normal current and depth cost. No previous action is required.
