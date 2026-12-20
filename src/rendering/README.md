@@ -89,7 +89,7 @@ full scene.
 
 The height fog hook also shades submerged standard meshes in world coordinates. Warm
 wavelengths attenuate fastest. The first eight footprints receive this treatment.
-Shallow caustics fade by 14 m depth and 30 m range. They and the wave normals share a
+Shelf caustics fade by 26 m depth and 30 m range. They and the wave normals share a
 phase that stops on pause or Reduce motion. Low keeps absorption, horizon and broad
 glare, skipping caustics and fine waves. No extra pass, texture or terrain queries.
 Materials with custom compile hooks keep control. Exercise the actual seabed with
@@ -164,3 +164,13 @@ one 1024² R8 contact mask (1.33 MiB with mip levels). It shades ground in
 world metres on all presets, independently of streaming and the shadow map
 switch. Outer texels stay clear for the neighbouring region. The renderer
 disposes the mask alongside the relief texture.
+
+## Shelf lighting
+
+The camera immersion, sky, underside and solid receivers share one animation
+phase and eye depth. A short integral through refracted light stops at the
+nearer of the receiver or 14 m. Medium and high take three samples, low takes
+one stationary sample. The shafts fade with depth and reduced motion freezes
+their phase. Less absorption in the middle depths preserves green and blue
+surface detail. The existing fog distance, exposure curve, water bounds and
+swim physics are unchanged.
