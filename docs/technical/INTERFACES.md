@@ -102,16 +102,16 @@ the `SYSTEM_ORDER` band for your module and keep per-frame work inside your budg
 All definitions share `schemaVersion: 1`, `id`, optional `deprecated`. Objects are strict:
 unknown fields are errors.
 
-| Kind          | Key fields                                                                                                                                                   |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `regions`     | `name`, `biome`, `bounds {min,max}`, `adjacent[]`, `spawn?`, `ambience?`, `notes?`                                                                           |
-| `discoveries` | `region`, `type`, `title`, `observation`, `trigger`, `location?`, `relatedDiscoveries[]`, `reveals[]` (patterns), `prerequisites[]`, `spoilerTier`           |
-| `patterns`    | `description` (internal), `spoilerTier`                                                                                                                      |
-| `insights`    | `title`, `statement`, `supportedBy[]`, `earnedBy[]` (`connection` / `solution` / `observation`), `recontextualizes[] {discovery, annotation}`, `spoilerTier` |
-| `puzzles`     | `region`, `mechanism` (internal), `explainedBy[]` (insights, author-facing), `spoilerTier`                                                                   |
-| `creatures`   | `name`, `regions[]`, `model?`, `scanDiscovery?`, `spoilerTier`                                                                                               |
-| `structures`  | `name`, `region`, `model?`, `position?`, `discoveries[]`, `spoilerTier`                                                                                      |
-| `story`       | `title`, `regions[]`, `opening {title, subtitle, beats[], firstGoal}`, `arrivalCards[]`, `chapters[]`, `goals[]`, `spoilerTier`                              |
+| Kind          | Key fields                                                                                                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `regions`     | `name`, `biome`, `bounds {min,max}`, `adjacent[]`, `spawn?`, `ambience?`, `notes?`                                                                                             |
+| `discoveries` | `region`, `type`, `title`, `observation`, `trigger`, `location?`, `chapter?`, `storyMoment?`, `relatedDiscoveries[]`, `reveals[]` (patterns), `prerequisites[]`, `spoilerTier` |
+| `patterns`    | `description` (internal), `spoilerTier`                                                                                                                                        |
+| `insights`    | `title`, `statement`, `supportedBy[]`, `earnedBy[]` (`connection` / `solution` / `observation`), `recontextualizes[] {discovery, annotation}`, `spoilerTier`                   |
+| `puzzles`     | `region`, `mechanism` (internal), `explainedBy[]` (insights, author-facing), `spoilerTier`                                                                                     |
+| `creatures`   | `name`, `regions[]`, `model?`, `scanDiscovery?`, `spoilerTier`                                                                                                                 |
+| `structures`  | `name`, `region`, `model?`, `position?`, `discoveries[]`, `spoilerTier`                                                                                                        |
+| `story`       | `title`, `regions[]`, `opening {title, subtitle, beats[], firstGoal}`, `arrivalCards[]`, `chapters[]`, `goals[]`, `spoilerTier`                                                |
 
 ### Graph validation (`tools/validators/content-graph.ts`)
 

@@ -71,6 +71,24 @@ export type DiscoveryType = z.infer<typeof discoveryTypeSchema>;
 export const discoveryTriggerSchema = z.enum(['scan', 'proximity', 'interact', 'listen', 'read']);
 export type DiscoveryTrigger = z.infer<typeof discoveryTriggerSchema>;
 
+export const storyMomentKindSchema = z.enum(['read', 'listen', 'witness']);
+export type StoryMomentKind = z.infer<typeof storyMomentKindSchema>;
+
+export const storyMomentSchema = z
+  .object({
+    kind: storyMomentKindSchema,
+    chapter: z.number().int().min(1).max(6),
+    order: z.number().int().min(1),
+    heading: z.string().min(1).max(80),
+    /** Evocative, observation-only story beat shown in the story-moment reader. */
+    body: z.string().min(1),
+    /** Short sound or atmospheric caption for captions/accessibility. */
+    caption: z.string().min(1).max(120).optional(),
+    audioCue: stableIdSchema.optional(),
+  })
+  .strict();
+export type StoryMoment = z.infer<typeof storyMomentSchema>;
+
 export const discoveryDefinitionSchema = z
   .object({
     ...base,
@@ -82,6 +100,10 @@ export const discoveryDefinitionSchema = z
     observation: z.string().min(1),
     trigger: discoveryTriggerSchema,
     location: z.object({ position: vec3Schema, radius: z.number().positive() }).optional(),
+    /** Optional chapter index (1–6) for chaptered journal organisation. */
+    chapter: z.number().int().min(1).max(6).optional(),
+    /** Optional authored story moment presented when this route site is experienced. */
+    storyMoment: storyMomentSchema.optional(),
     /** Author-facing links used by graph validation and editors. Never shown as "these connect". */
     relatedDiscoveries: z.array(stableIdSchema).default([]),
     /** Pattern IDs this evidence exhibits. Patterns are author-facing tags, never shown as text. */

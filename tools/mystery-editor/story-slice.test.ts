@@ -66,4 +66,39 @@ describe('Chain 1 story slice opening and goal lines (T-M3-A3-23, T-M3-A3-25)', 
       }
     }
   });
+
+  it('places at least 15 grounded story moments across both regions covering read, listen and witness (T-M3-A3-24)', () => {
+    const { bundle } = loadMainBundle();
+    const moments = bundle.discoveries.filter((d) => !d.deprecated && d.storyMoment);
+    expect(moments.length).toBeGreaterThanOrEqual(15);
+
+    const byRegion = new Map<string, number>();
+    const byKind = new Map<string, number>();
+    const orders: number[] = [];
+
+    for (const d of moments) {
+      expect(d.location, `${d.id} story moment must be grounded with a location`).toBeDefined();
+      const sm = d.storyMoment;
+      if (!sm) continue;
+      byRegion.set(d.region, (byRegion.get(d.region) ?? 0) + 1);
+      byKind.set(sm.kind, (byKind.get(sm.kind) ?? 0) + 1);
+      orders.push(sm.order);
+      expect(US_SPELLING.test(sm.body), `${d.id}.storyMoment.body British English`).toBe(false);
+      expect(CONCLUSIVE_PHRASING.test(sm.body), `${d.id}.storyMoment.body observation only`).toBe(
+        false,
+      );
+      expect(sm.body.trim().endsWith('.'), `${d.id}.storyMoment.body ends with full stop`).toBe(
+        true,
+      );
+    }
+
+    expect(byRegion.get('arrival_basin') ?? 0).toBeGreaterThanOrEqual(8);
+    expect(byRegion.get('submerged_ruins') ?? 0).toBeGreaterThanOrEqual(7);
+    expect(byKind.get('read') ?? 0).toBeGreaterThanOrEqual(3);
+    expect(byKind.get('listen') ?? 0).toBeGreaterThanOrEqual(4);
+    expect(byKind.get('witness') ?? 0).toBeGreaterThanOrEqual(6);
+
+    orders.sort((a, b) => a - b);
+    expect(orders).toEqual(orders.map((_, i) => i + 1));
+  });
 });
