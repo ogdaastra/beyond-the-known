@@ -5,10 +5,42 @@ import type { Vec3 } from '../contracts';
 // fifth is buried, even on a flat surface.
 export type Stone = readonly [foot: Vec3, size: Vec3, yaw: number];
 
+// Weathered bedding planes. Deep seams alternate with shallow shelves. Keep the
+// centre of each wall flush with its box and the middle of the crown flat.
+function landingStone(full: boolean) {
+  const n = full ? 8 : 6;
+  const layers = full ? 12 : 6;
+  const geometry = new BoxGeometry(2, 2, 2, n, layers, n);
+  const pos = geometry.getAttribute('position');
+  const cuts = [0, 0.01, 0.075, 0.02, 0.005, 0.105, 0.045, 0.01, 0.125, 0.035, 0.015, 0.09, 0];
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i),
+      y = pos.getY(i),
+      z = pos.getZ(i);
+    const row = Math.round((1 + y) * 6);
+    const lip = cuts[row] ?? 0;
+    const corner = Math.max(0, Math.abs(x) + Math.abs(z) - 1.5);
+    const r = Math.max(Math.abs(x), Math.abs(z));
+    const rim = Math.max(0, (r - 0.75) * 4);
+    const flank = Math.max(
+      0,
+      Math.min(1, (Math.min(Math.abs(x), Math.abs(z)) - (full ? 0.25 : 0.334)) * 2.3),
+    );
+    const inset = flank * (lip + 0.015 * (x - z + 2)) + corner * (0.28 + 0.065 * x + 0.05 * y);
+    const shelf = 1 - inset;
+    const tilt = (0.085 * x - 0.065 * z) * Math.min(1, (1 - Math.abs(y)) * 2);
+    const bevel = y === 1 ? rim * (0.03 + 0.045 * flank + 0.06 * corner) : 0;
+    pos.setXYZ(i, x * shelf, y + tilt - bevel, z * shelf);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 /** Cut a subdivided block along its bedding planes. Shared edge vertices
  * receive identical cuts. Climbable faces retain a level crown and a flush
  * centre strip on all four sides for the controller's box sweep. */
 export function cutStone(landing: boolean, full: boolean) {
+  if (landing) return landingStone(full);
   const n = full ? 4 : 2;
   const geometry = new BoxGeometry(2, 2, 2, n, 4, n);
   const positions = geometry.getAttribute('position');
@@ -19,14 +51,9 @@ export function cutStone(landing: boolean, full: boolean) {
     const t = (y + 1) / 2;
     const corner = Math.max(0, Math.abs(x) + Math.abs(z) - 1.35);
     const lip = y === 0 ? 0.06 : y === 0.5 ? -0.025 : 0;
-    // Undercut the upper band and bevel the crown. Keep the centre
-    // flush to the climb collider and break up the exposed shoulders.
-    const recess = Math.max(0, Math.abs(x) + Math.abs(z) - 1.45);
-    const edge = landing
-      ? 1 - recess * (0.4 + 1.4 * lip + 0.12 * t + 0.05 * x)
-      : (1 - corner * 0.42) * (1 - t * t * 0.36 - lip);
-    const lean = landing ? 0 : 0.32 * t;
-    const crown = landing ? y : y - t * (0.25 + 0.19 * x - 0.11 * z + 0.21 * corner);
+    const edge = (1 - corner * 0.42) * (1 - t * t * 0.36 - lip);
+    const lean = 0.32 * t;
+    const crown = y - t * (0.25 + 0.19 * x - 0.11 * z + 0.21 * corner);
     positions.setXYZ(i, x * edge + lean, crown, z * edge);
   }
   geometry.computeVertexNormals();

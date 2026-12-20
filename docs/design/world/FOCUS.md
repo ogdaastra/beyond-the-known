@@ -80,3 +80,13 @@ Follow the descending valley between the paired fins to the passage at
 (58, 14). Continue on the eastern terrace via (60, −56) to (62, −78).
 Turn west towards the open view, then south along X = 16. The old passes
 and the full pad stay clear. All of this fits the four original tiles.
+
+## Right-hand climb
+
+Keep a clear approach at X = 26 from Z = 72 to the face at Z = 70.
+The two climb boxes and their IDs remain the controller surface. The
+visible stone has shallow, tilted seams and chipped lips, with the
+central grips and landing surfaces kept flush. Taller flanking stones
+stand behind the nearest footholds. Small chips step down towards the
+pad and leave a break for the player to approach from either side.
+Check the spawn view and climb both faces after changing these groups.

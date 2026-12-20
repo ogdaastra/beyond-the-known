@@ -28,6 +28,22 @@ test('climb both basin faces and walk onto the upper landing', async ({ page }) 
   } finally {
     await page.evaluate(() => (window as Host).__BTK__?.clock.setPaused(false));
   }
+  const faces = await page.evaluate(() => {
+    const scene = (window as Host).__BTK__?.render.scene;
+    return ['climb_basin_lower', 'climb_basin_upper'].map((name) => {
+      const ledge = scene?.getObjectByName(name);
+      if (!ledge?.visible || !('geometry' in ledge)) return 0;
+      const positions = (ledge.geometry as import('three').BufferGeometry).getAttribute('position');
+      // The exposed wall recedes at the seams. The central grip remains flush.
+      const depths = new Set<number>();
+      for (let i = 0; i < positions.count; i++) {
+        if (Math.abs(positions.getX(i)) > 0.7 && positions.getZ(i) > 1.5)
+          depths.add(positions.getZ(i));
+      }
+      return depths.size;
+    });
+  });
+  for (const count of faces) expect(count).toBeGreaterThan(10);
   await observeStroke(page, 'climbing');
   await page.keyboard.down('w');
   try {
