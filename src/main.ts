@@ -53,7 +53,8 @@ import {
   createRenderSystem,
   createThreeRenderService,
 } from './rendering';
-import { createCoastFinishes } from './rendering/materials/coast';
+import { horizonView } from './rendering/materials/stone';
+import { createCoastFinishes, type Finish } from './rendering/materials/coast';
 import { attachShelf } from './rendering/materials/shelf';
 import { attachBasinArt } from './rendering/materials/basin-art';
 import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
@@ -162,8 +163,8 @@ function buildRange(
   };
 }
 
-function lightBasin({ render }: GameServices): () => void {
-  const removeHorizon = placeHorizon(render, landmarkGeometry);
+function lightBasin({ render }: GameServices, finish?: Finish): () => void {
+  const removeHorizon = placeHorizon(horizonView(render, finish), landmarkGeometry);
   const sky = new HemisphereLight(0xfff4df, 0x6a7291, 1.45);
   const sun = new DirectionalLight(0xffdfac, 2.1);
   sun.position.set(-4, 3, -2);
@@ -331,7 +332,9 @@ async function boot(): Promise<void> {
   const physical = mechanisms.map((system) => system.binding());
   if (physical.length) persistence.register(puzzleSave(physical));
   const target = entityId('range_receiver');
-  const removeScene = streamed ? lightBasin(services) : buildRange(services, interaction, target);
+  const removeScene = streamed
+    ? lightBasin(services, coast?.finish)
+    : buildRange(services, interaction, target);
 
   // Init order controls registration and reverse teardown. The loop sorts by system order.
   const systems: GameSystem[] = [
@@ -353,7 +356,7 @@ async function boot(): Promise<void> {
         input.dispose();
       },
     },
-    createPauseMenu(uiRoot, settings, set === 'main' && !orbitOnly),
+    createPauseMenu(uiRoot, settings, set === 'main' && !orbitOnly, VERSION),
     ...(orbitOnly
       ? [
           {
