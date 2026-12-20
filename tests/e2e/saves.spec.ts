@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import type { GameServices } from '../../src/contracts';
 
@@ -26,6 +27,7 @@ test('event autosaves persist across reload, export and confirmed import', async
   await waitForRestore(page);
   await panel.locator('summary').click();
   await expect(panel).toContainText('Local save restored');
+  await expect(panel.locator('.save-details')).toContainText('Play time');
   const downloading = page.waitForEvent('download');
   await panel.getByText('Export save').click();
   const file = await downloading;
@@ -41,8 +43,22 @@ test('event autosaves persist across reload, export and confirmed import', async
   });
   await expect(panel).toContainText('Local save unchanged', { timeout: 15000 });
   await expect(panel.getByText('Import save')).toBeEnabled();
+  await panel.getByText('Save now').click();
+  await expect(panel).toContainText('Saved on this device');
+  const original = await page.evaluate(async () => {
+    const game = (window as Window & { __BTK__?: GameServices }).__BTK__;
+    const slot = (await game?.persistence.list())?.[0]?.slot;
+    if (!game || !slot) throw new Error('Missing checkpoint');
+    return game.persistence.exportSlot(slot);
+  });
   await picker.setInputFiles(await file.path());
   await expect(panel).toContainText('Save imported and restored', { timeout: 15000 });
+  await expect(panel).toContainText('Previous save available until reload.');
+  const backup = page.waitForEvent('download');
+  await panel.getByText('Download previous save').click();
+  const copy = await backup;
+  expect(copy.suggestedFilename()).toContain('-previous.json');
+  expect(await readFile(await copy.path(), 'utf8')).toBe(original);
 });
 
 test('a stale tab cannot silently overwrite progress', async ({ page, context }) => {

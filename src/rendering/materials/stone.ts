@@ -1,12 +1,16 @@
 import {
   BoxGeometry,
+  type BufferGeometry,
   Color,
   InstancedMesh,
   MathUtils,
   Matrix4,
-  type Mesh,
+  Mesh,
+  MeshLambertMaterial,
   type Object3D,
 } from 'three';
+import type { RenderService } from '../../contracts';
+import type { Finish } from './coast';
 
 const { smoothstep } = MathUtils;
 const shale = new Color(0x475b69);
@@ -53,6 +57,70 @@ export function rockTint(
   return target
     .lerp(limestone, 0.18 * cap + 0.36 * smoothstep(up, 0.15, 1))
     .multiplyScalar((0.48 + 0.52 * smoothstep(height, 0.14, 0.64)) * (1 - 0.35 * deposit));
+}
+
+/** The metre-scale landings are already cut and carry six separate UV islands.
+ * Keep the photograph vertical through the weathered corners of each wall. */
+export function landingTint(
+  x: number,
+  y: number,
+  z: number,
+  height: number,
+  up: number,
+  target: Color,
+) {
+  const bed = Math.sin(5.1 * y - 0.64 * x + 0.26 * Math.sin(z * 2 + x));
+  const ledge = smoothstep(up, 0, 0.65);
+  const crest = smoothstep(height, 0.82, 1);
+  return target
+    .copy(shale)
+    .lerp(clay, 0.24 + 0.74 * smoothstep(bed, -0.72, 0.6))
+    .lerp(limestone, 0.08 + 0.4 * ledge + 0.32 * crest)
+    .multiplyScalar(
+      (0.48 + 0.74 * smoothstep(height, 0.22, 0.85)) * (1 - 0.66 * smoothstep(-bed, 0.38, 1)),
+    );
+}
+
+/** A metre of real cliff spans a whole distant buttress. Project on the
+ * existing flat-face islands so the seams follow the silhouette cuts. */
+export function horizonView(
+  render: Pick<RenderService, 'add' | 'remove'>,
+  finish?: Finish,
+): Pick<RenderService, 'add' | 'remove'> {
+  const coated = new Set<MeshLambertMaterial>();
+  return {
+    add(object, layer) {
+      if (object instanceof Mesh && object.material instanceof MeshLambertMaterial) {
+        const { geometry, material } = object as Mesh<BufferGeometry, MeshLambertMaterial>;
+        if (!coated.has(material)) {
+          coated.add(material);
+          finish?.(material, 'cliff');
+        }
+        const uv = geometry.getAttribute('uv');
+        const pos = geometry.getAttribute('position');
+        const normal = geometry.getAttribute('normal');
+        const colors = geometry.getAttribute('color');
+        const shade = new Color();
+        for (let i = 0; i < pos.count; i++) {
+          const y = pos.getY(i);
+          const u = uv.getX(i),
+            v = uv.getY(i);
+          uv.setXY(i, u * 0.15, v * 0.21 + 0.025 * u);
+          const sunward = smoothstep(-normal.getX(i), -0.38, 0.97);
+          const exposure = smoothstep(y, 10, 52);
+          shade
+            .fromBufferAttribute(colors, i)
+            .lerp(limestone, (0.012 + 0.68 * sunward ** 2) * exposure)
+            .multiplyScalar(0.47 + exposure * 1.7);
+          colors.setXYZ(i, shade.r, shade.g, shade.b);
+        }
+      }
+      render.add(object, layer);
+    },
+    remove(object) {
+      render.remove(object);
+    },
+  };
 }
 
 interface Contact {
