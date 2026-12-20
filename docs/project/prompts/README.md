@@ -18,3 +18,9 @@ Suggested Codex reasoning effort (the creative director's sessions): A1, A2, A3 
 
 Per-round priorities do not go in prompts: the coordinator keeps them in
 [docs/project/PRIORITIES.md](../PRIORITIES.md).
+
+The launch kit artifact is built from these files word for word by
+[docs/project/launch-kit/build.py](../launch-kit/build.py), with round status from
+`docs/project/launch-kit/status.json` (D-041). After changing a prompt or the status, run
+`python3 docs/project/launch-kit/build.py` and publish `docs/project/launch-kit/index.html` to the
+artifact in the same round.

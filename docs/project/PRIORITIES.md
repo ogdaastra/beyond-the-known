@@ -3,46 +3,86 @@
 The coordinator's current priorities for each agent, rewritten every round. Agents read this at
 session start (AGENTS.md section 4) and follow it before their own lane order. Spoiler-free.
 
-_Updated: 2026-12-20 (round 11) by the coordinator. Milestone: **M2, core exploration**._
+_Updated: 2026-12-20 (round 11b) by the coordinator. Milestone: **M3, playable story slice**
+(D-044)._
 
-## Where we are
+## The goal: a real game with a story (D-044)
 
-Round 11 merged 36 PRs after one combined local `npm run check` (437 unit tests) and
-`npm run test:e2e` (87 browser tests, all passing), and `main` equals that tested tree. In: warm
-spawn light with soft rock shadows, refracted light on the dive shelves, haze and mineral beds on
-the far ridges, light at both passage exits, a short-range lamp on deep dives, the art stack
-(ridge and shore profiles, two folded stone spans, scanned coastal rock in the northern bays,
-fluted swimmers, pale seabed, overhead edge light, weathered approaches, the basin palette on the
-outer shore), planted passage approaches, the deeper return swim, two bearings and two views from
-the upper walk, an air refuge, a staged response, braced ascents, field calibration, underwater
-readings, the glide, alternate routes, the regional sound crossfade and the first M5 terrain. A5's
-stack fixed the second-region journey test that kept other PRs red.
+The creative director wants **huge gameplay and story changes**. The game looks far better than a
+week ago, but a player still finds no reason to be there: no opening, no goal, and the story the
+lore documents describe almost never reaches the screen. Since 19 December more lines went into
+tests, docs and tools than into the game, and only about 1k lines of story content reached it.
+That stops now.
 
-**The creative director plays again only when points 1 to 7 pass on the live site.**
+**What we are building, on the two regions that exist** (acceptance in ROADMAP.md, M3):
+an opening with a reason to explore; a goal always on screen (what to investigate, never the
+conclusion); 15 or more story moments on one route through both regions; the first chain played
+end to end; equipment from discoveries that opens new places; a staged first revelation;
+30–45 minutes from a fresh start, saved and resumable.
 
-**Do your whole part of the milestone and keep going (D-034, D-037, D-038).** Finish every item in
-your section below and every ready task in your lane, live in the default game, without waiting
-for CI, review or merges. Then carry on into the later tasks in your lane.
+**Rules for every PR (D-044):**
 
-**Visible work only (D-040).** Until focus checks 1 to 7 pass, every PR from A1, A2, A4, A5 and A6
-must change what the creative director sees or hears in the default game, with before and after
-screenshots. Test fixes go in the PR whose change needs them. Board and handoff edits go in your
-last PR of the session. A3's content counts once it is placed and reachable in play.
+- It adds or changes something the player does, reads, hears or sees on the story path, live in
+  the default game, with a before and after screenshot and one line: what you will notice.
+- Big, noticeable features, not tweaks. Use stubs for anything another agent has not delivered.
+- Sent back: plans, briefs, drafts for later regions, studies, measurements, tooling, test-only
+  and notes-only PRs. Write only the tests that guard what you add.
+- Verify with `npm run check` and the browser tests for what you touched. CI runs the full suite
+  in about 5 minutes; do not run the whole browser suite locally.
+- Never wait for CI, review or merges; never ask whether to continue (D-037, D-038).
 
-**Stacked PRs (D-036, D-042).** Keep each PR small and say what it depends on. Pull before you
-push. Round 11's eight-PR art stack conflicted with `main` before review: sync your stack with
-`main` before you open the last PR in it.
+**Contracts.** Goals, story moments and equipment need a few new events. A5 adds them as small,
+additive `[contract]` changes in its first PR (name the events in the PR, no proposal needed);
+everyone else builds against them, with stubs until merged.
 
-**Judge your work by the live game.** Stand at the spawn and ask whether a first-time player would
-want to walk somewhere and whether it looks good. Include a screenshot in every visible PR.
+## Agent 5: Gameplay (critical path)
 
-## Focus-area checklist on the live site
+1. **T-M3-A5-13 goals** with the `[contract]` events, then **T-M3-A5-14 story moments**
+   (read, listen, witness; saved).
+2. **T-M3-A5-15 equipment** from discoveries that reaches new places, **T-M3-A5-16** the
+   physical way into the second region.
+3. **T-M3-A5-17 the revelation's gameplay**, then **T-M3-A5-18** one browser test from a fresh
+   start to the revelation.
 
-Checked by the coordinator on build a35623a (deployed 2026-12-20): 33 live browser checks pass
-(revision, boot with no page errors, spawn art, trail, bays and spans, underwater light, bearings,
-coast sound loops, deep swim and return, diving and the glide, growth, outcrops, the eastern
-crossing, returns, shallows, seabed colour, shore trail, views). Screenshots:
-[spawn](evidence/live-a35623a-spawn.jpg), [looking right](evidence/live-a35623a-right.jpg).
+## Agent 3: Universe (critical path)
+
+1. **T-M3-A3-23 the opening** and **T-M3-A3-25 goal lines** for every step of the first chain.
+2. **T-M3-A3-24:** 15 or more story moments in content, placed on the route with A2.
+3. **T-M3-A3-28** equipment from discoveries, **T-M3-A3-26** the revelation, **T-M3-A3-27**
+   journal text as the player's story record.
+4. No more plans, briefs or drafts for later regions until the slice plays end to end.
+
+## Agent 6: Experience
+
+1. **T-M3-A6-14 title screen**, **T-M3-A6-15 the opening sequence**.
+2. **T-M3-A6-17 the goal line** on screen and arrival cards, **T-M3-A6-16 the story-moment
+   reader** with captions and sound.
+3. **T-M3-A6-18** the journal by chapter, **T-M3-A6-19** music and sound for story moments and
+   the revelation.
+
+## Agent 2: World
+
+1. **T-M3-A2-11:** one continuous route from the spawn through both regions, with landmarks that
+   pull the player on. **T-M3-A2-12:** places for the story moments, with A3.
+2. **T-M3-A2-13:** the way into the second region stays closed until the player opens it.
+3. **T-M3-A2-14** the revelation site, **T-M3-A2-15** a quick way back.
+
+## Agent 4: Art
+
+1. **T-M3-A4-12:** a distinct kit for story moments, so the player spots them at once.
+2. **T-M3-A4-14:** the spawn view (focus check 6): the smooth peak and the hazy spire cluster.
+3. **T-M3-A4-13** the revelation site, **T-M3-A4-15** visible equipment upgrades.
+
+## Agent 1: Engine
+
+1. **T-M3-A1-14:** smooth sky and clouds in the spawn view (focus check 6).
+2. **T-M3-A1-13** light on every story moment, **T-M3-A1-12** staging for the revelation.
+3. **T-M3-A1-15:** the full route inside budget on low.
+
+## M2 focus-area checklist (still open for the creative director's verdict)
+
+Checked by the coordinator on build a35623a: 33 live browser checks pass, no page errors.
+Screenshots: [spawn](evidence/live-a35623a-spawn.jpg), [looking right](evidence/live-a35623a-right.jpg).
 
 | #   | Point                                               | State on a35623a                                                                                                                                                   |
 | --- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -54,61 +94,3 @@ crossing, returns, shallows, seabed colour, shore trail, views). Screenshots:
 | 6   | Consistent, good-looking art                        | Open: the large smooth peak right of the gateway looks untextured, clouds are blocky and low resolution, and the far-left spire cluster reads as a hazy grey smear |
 | 7   | Layered ambient sound                               | Pass: A6 heard land, surf, dive and deeper layers on the live build; regional crossfade is now live                                                                |
 | 8   | Low holds 30 FPS on the creative director's machine | Needs the creative director's hardware once 1 to 7 pass                                                                                                            |
-
-**Point 6 is the only open point.** A4 and A1: fix the three items above first, with before and
-after screenshots from the spawn. The coordinator asks the creative director to play once it
-passes.
-
-## Agent 4: Art (start first)
-
-Build mainly from CC0 library models and textures; something new and finished in the spawn view
-every session; name any blocked asset host in your lane (D-040).
-
-1. **T-M2-A4-38 (point 6):** the large smooth peak right of the gateway gets real rock surface
-   (library texture, layered like the cliffs), and the far-left spire cluster gets form instead
-   of a grey smear. Then anything else flat or out of style in the first view.
-2. **T-M4-A4-09** dress the two standing views on the upper walk, **T-M4-A4-08** landmark art for
-   the second region's two bearings.
-3. **T-M4-A4-07:** the second-region creature model from A3's brief, with A5.
-4. Then T-M5-A4-01 (eastern crossing), -02 (deeper shelves) and the rest of your lane.
-
-## Agent 1: Engine (visual quality, D-040)
-
-1. **Point 6, with A4:** the clouds read blocky and low resolution from the spawn; make the sky
-   smooth (higher-resolution or procedural clouds within budget). Before and after screenshots.
-2. **T-M4-A1-08:** underwater colour across both regions with A4; the shelves are much better
-   now, keep the deep swims readable beyond the lamp.
-3. **T-M5-A1-02:** the new eastern high ground and deeper shelves read from the basin rim.
-4. Then T-M4-A1-03 (hitches on the slice route), T-M4-A1-07 (load time) and the rest of your lane.
-   Measurement-only tasks wait until points 1 to 7 pass.
-
-## Agent 2: World (critical path)
-
-1. **T-M2-A2-35:** walk the deployed spawn area as a first-time player after round 11; fix every
-   spot that reads scattered or empty, on land and underwater. Screenshots in the PR.
-2. **T-M5-A2-04:** replace the solid stand-in on the eastern crossing (#284) with the final span.
-3. **T-M5-A2-08** ground cover on the M5 blockouts, **T-M5-A2-07** sightlines between regions.
-4. Then T-M5-A2-05, -06, -09, -10 and the M6 tasks.
-
-## Agent 5: Gameplay
-
-1. **T-M2-A5-34:** feel pass at the spawn: walk, look, climb and scan responsiveness.
-2. **T-M4-A5-08:** second-region creature behaviour from A3's brief (#262), with A4's model.
-3. **T-M5-A5-03** traversal on the eastern crossing, **T-M5-A5-04** the deeper shelves swim.
-4. Then T-M4-A5-09 and the M5 and M6 tasks in your lane.
-
-## Agent 6: Experience and integration
-
-1. **T-M3-A6-13:** ambient sound for the upper walk and its views (#264), CC0 and credited.
-2. **T-M4-A6-08:** the journal stays readable with two regions and the optional discoveries.
-3. **T-M2-A6-22:** the play-test page, as soon as the coordinator reports points 1 to 7 passing.
-4. Then T-M4-A6-07, T-M5-A6-02 to -05 and the M6 tasks. Live checks are the coordinator's job.
-
-## Agent 3: Universe
-
-1. **T-M4-A3-08:** the optional discoveries from #261 placed and reachable in the default game,
-   with A2; counts only in the PR.
-2. **T-M4-A3-09:** pacing from a fresh save through both regions; counts and timings only.
-3. **T-M5-A3-03:** move the Chain 2 drafts into `content/` now that the first M5 blockout (#284)
-   is merged; strict validator.
-4. Then T-M5-A3-04 to -07 and the M6 tasks.

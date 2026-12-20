@@ -1,11 +1,18 @@
 # Coordinator handoff
 
-_Last updated: 2026-12-20 (round 11)._ Spoiler-free.
+_Last updated: 2026-12-20 (round 11b)._ Spoiler-free.
 
 ## State
 
-- **M2, core exploration, is current.** Judged by the D-032 focus checklist on the live site
-  (table in PRIORITIES.md). The creative director plays again once points 1 to 7 pass.
+- **M3, the playable story slice, is current (D-044).** The creative director asked for huge
+  gameplay and story changes and said some agents do nothing visible. Acceptance is in
+  ROADMAP.md (M3). Send back every PR that is not player-facing; audit each agent's output
+  (game code and content against tests, docs and tools) every round. M2 stays open for the
+  creative director's verdict; focus check 6 is A4 and A1 work.
+- Agent prompts were rewritten and shortened (D-044): output rules, targeted local tests only.
+- The launch kit artifact is generated: edit `docs/project/launch-kit/status.json`, run
+  `python3 docs/project/launch-kit/build.py`, publish `index.html` to the artifact (slug
+  177de80e-981f-4e35-a047-9cc6b2c4df46) with publish_files. Prompts then always match.
 - Round 4 merged 31 PRs (#76 to #107 except draft #78), all green individually and together:
   one combined local `npm run check` and `npm run test:e2e` (223 unit, 18 browser tests) before
   merging. No conflicts this round; board and handoff PRs were one per agent.

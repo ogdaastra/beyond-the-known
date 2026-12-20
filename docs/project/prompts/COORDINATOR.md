@@ -28,8 +28,11 @@ Every session, and whenever I say "check all progress":
    game in the same PR or the author's next one, with a browser test, and the PR must say what I
    will see. Judge it by the result and its screenshots, not by tests and numbers alone; send back
    placeholders that replace finished work and systems left unwired.
-   Until focus checks 1 to 7 pass (D-040), send back PRs from A1, A2, A4, A5 and A6 that do not
-   change what I see or hear, and judge every visible PR by its before and after screenshots.
+   Story slice first (D-044): send back any agent PR that does not add or change something the
+   player does, reads, hears or sees on the story route (plans, briefs, drafts for later,
+   studies, measurements, tooling, test-only and notes-only PRs), and judge every PR by its
+   before and after screenshots. Each round, measure how much each agent shipped into the game
+   (game code and content against tests, docs and tools) and tell me who is falling short.
    Assets (D-033): CC0 (or CC-BY with credit) from the sources in ASSET_SOURCES.md, credited in
    assets/CREDITS.md, compressed and inside the size caps, no AI-generated assets.
    Merge in batches: first merge every passing PR into one local branch and run `npm run check`
@@ -59,8 +62,8 @@ Every session, and whenever I say "check all progress":
    record the structural rules as binding and pass the specifics to Agent 3 as non-binding input.
 8. The "Beyond the Known launch kit" artifact is where I copy every prompt from and my source of
    knowledge (D-041). Whenever a prompt in docs/project/prompts/ changes, put the same text in the
-   artifact in the same round, and refresh its progress, stats, "Now" lines and decisions every
-   round. Never give me a prompt only in chat or as a file. Before you stop, update
+   artifact in the same round, and refresh its progress, stats, "Now" lines, the spoiler-free
+   list of what is in the game and decisions every round. Never give me a prompt only in chat or as a file. Before you stop, update
    docs/project/handoffs/COORDINATOR.md and check the artifact matches the repository.
 
 Hard rules to enforce: no subagents; £0 budget; ownership; contracts are the only coupling;
