@@ -1,6 +1,6 @@
 # Agent 6 handoff: Experience and integration engineer
 
-_Last updated 2026-12-20, session 9. Branch `claude/a6-T-M3-A6-20-sequence` (in review)._
+_Last updated 2026-12-20, session 9. Branch `claude/a6-T-M3-A6-20-sequence` (#326, ready)._
 
 ## State in one paragraph
 
@@ -25,7 +25,7 @@ Main was 9d7354d at the last sync. The coordinator owns merging and live checks.
 - #322 T-M5-A6-04 covers download through first draw and boot errors.
   #324 T-M5-A6-05 adds three local slots with safe copy and delete.
   #325 T-M6-A6-03 adds saved graphics presets and explains scale and FOV.
-- T-M3-A6-20 presents the staged passage in the reader and retains it in
+- #326 T-M3-A6-20 presents the staged passage in the reader and retains it in
   the journal via the existing physical save. No new save section.
 - npm run check and relevant single-worker Chromium cases passed locally.
   The latest run had 443 unit tests passing and one skipped. The initial
@@ -39,7 +39,7 @@ Main was 9d7354d at the last sync. The coordinator owns merging and live checks.
 
 - T-M3-A6-14 to T-M3-A6-20 and the linked lane rows are in review.
   Check #292, #297, #302, #304, #310, #316, #320, #322, #324, #325 and
-  the sequence PR in dependency order. Fix red checks and answer reviews.
+  #326 in dependency order. Fix red checks and answer reviews.
   Move each merged task to Done after confirming the merge on origin/main.
 
 ## Blocked / waiting on

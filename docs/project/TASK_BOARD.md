@@ -571,7 +571,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M3-A6-17 | Story slice: the goal line on screen and arrival cards for each region              | in review #302       |
 | T-M3-A6-18 | Story slice: the journal as the story record, organised by chapter                  | in review #310       |
 | T-M3-A6-19 | Story slice: music and sound for story moments and the revelation, CC0 and credited | in review #316       |
-| T-M3-A6-20 | Reader sequence with replay and a saved journal entry                               | in review            |
+| T-M3-A6-20 | Reader sequence with replay and a saved journal entry                               | in review #326       |
 | T-M2-A6-22 | Replace the focus play-test page after the coordinator clears points 1–7            | blocked on checklist |
 | T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                                | moved                |
 | T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                                | moved                |
@@ -608,7 +608,7 @@ keyboard-only crossing passed from fresh spawn without debug positioning
 **Requests:**
 
 - Coordinator please merge #292, #297, #302, #304, #310, #316, #320, #322,
-  #324, #325 and the sequence PR in order. Check deployed play under D-040.
+  #324, #325 and #326 in order. Check deployed play under D-040.
 - @A3 The opening, route and sequence use temporary copies of your authored
   text pending the story bundle. Your content takes priority as soon as present.
 - @A5 The reader and HUD consume your events when available. Keep the event
