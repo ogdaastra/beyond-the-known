@@ -28,15 +28,21 @@ export interface GraphNode {
   readonly width: number;
   readonly height: number;
   readonly issues: readonly GraphIssue[];
+  readonly errorCount: number;
+  readonly warningCount: number;
+  readonly primaryIssueCode: string | null;
   readonly raw: DiscoveryDefinition | PatternDefinition | PuzzleDefinition | InsightDefinition;
 }
 
 export interface GraphEdge {
   readonly id: string;
+  readonly key: string;
   readonly kind: EditorEdgeKind;
   readonly from: string;
   readonly to: string;
   readonly label?: string;
+  readonly isCycle: boolean;
+  readonly isAdded: boolean;
 }
 
 export interface GraphFilter {
@@ -53,6 +59,15 @@ export interface GraphLayout {
   readonly width: number;
   readonly height: number;
   readonly regions: readonly string[];
+}
+
+export interface GraphBuildOptions {
+  /** Edge keys present in the saved baseline; edges not in this set are flagged `isAdded`. */
+  readonly baselineEdgeKeys?: ReadonlySet<string>;
+}
+
+export function edgeKey(kind: EditorEdgeKind, from: string, to: string, label?: string): string {
+  return `${kind}|${from}|${to}|${label ?? ''}`;
 }
 
 const COLUMN_X: Record<EditorNodeKind, number> = {
@@ -74,13 +89,72 @@ const TOP_PADDING = 52;
 const BOTTOM_PADDING = 52;
 const RIGHT_PADDING = 140;
 
-export function buildMysteryGraph(bundle: ContentBundle, report: GraphReport): GraphLayout {
+function extractCycleEdgeKeys(report: GraphReport): Set<string> {
+  const keys = new Set<string>();
+  for (const issue of report.errors) {
+    if (issue.code !== 'prerequisite-cycle') continue;
+    const prefix = 'prerequisite cycle: ';
+    const idx = issue.message.indexOf(prefix);
+    if (idx === -1) continue;
+    const chain = issue.message
+      .slice(idx + prefix.length)
+      .split(' -> ')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    for (let i = 0; i < chain.length - 1; i += 1) {
+      const dependent = chain[i];
+      const prereq = chain[i + 1];
+      if (dependent && prereq) {
+        keys.add(edgeKey('prerequisite', prereq, dependent));
+      }
+    }
+  }
+  return keys;
+}
+
+export function buildMysteryGraph(
+  bundle: ContentBundle,
+  report: GraphReport,
+  options: GraphBuildOptions = {},
+): GraphLayout {
   const issuesById = new Map<string, GraphIssue[]>();
   for (const issue of [...report.errors, ...report.warnings]) {
     const list = issuesById.get(issue.id);
     if (list) list.push(issue);
     else issuesById.set(issue.id, [issue]);
   }
+  const cycleEdges = extractCycleEdgeKeys(report);
+  const baselineEdgeKeys = options.baselineEdgeKeys;
+
+  const issueStats = (
+    id: string,
+  ): {
+    issues: readonly GraphIssue[];
+    errorCount: number;
+    warningCount: number;
+    primaryIssueCode: string | null;
+  } => {
+    const issues = issuesById.get(id) ?? [];
+    let errorCount = 0;
+    let warningCount = 0;
+    let firstError: string | null = null;
+    let firstWarning: string | null = null;
+    for (const item of issues) {
+      if (item.severity === 'error') {
+        errorCount += 1;
+        firstError ??= item.code;
+      } else {
+        warningCount += 1;
+        firstWarning ??= item.code;
+      }
+    }
+    return {
+      issues,
+      errorCount,
+      warningCount,
+      primaryIssueCode: firstError ?? firstWarning,
+    };
+  };
 
   const patternUses = new Map<string, number>();
   for (const d of bundle.discoveries) {
@@ -116,7 +190,7 @@ export function buildMysteryGraph(bundle: ContentBundle, report: GraphReport): G
       y: discY,
       width: size.width,
       height: size.height,
-      issues: issuesById.get(d.id) ?? [],
+      ...issueStats(d.id),
       raw: d,
     });
     nodeIds.add(d.id);
@@ -142,7 +216,7 @@ export function buildMysteryGraph(bundle: ContentBundle, report: GraphReport): G
       y: midY,
       width: size.width,
       height: size.height,
-      issues: issuesById.get(p.id) ?? [],
+      ...issueStats(p.id),
       raw: p,
     });
     nodeIds.add(p.id);
@@ -170,7 +244,7 @@ export function buildMysteryGraph(bundle: ContentBundle, report: GraphReport): G
       y: midY,
       width: size.width,
       height: size.height,
-      issues: issuesById.get(z.id) ?? [],
+      ...issueStats(z.id),
       raw: z,
     });
     nodeIds.add(z.id);
@@ -201,7 +275,7 @@ export function buildMysteryGraph(bundle: ContentBundle, report: GraphReport): G
       y: insY,
       width: size.width,
       height: size.height,
-      issues: issuesById.get(ins.id) ?? [],
+      ...issueStats(ins.id),
       raw: ins,
     });
     nodeIds.add(ins.id);
@@ -213,12 +287,16 @@ export function buildMysteryGraph(bundle: ContentBundle, report: GraphReport): G
   const addEdge = (kind: EditorEdgeKind, from: string, to: string, label?: string): void => {
     if (!nodeIds.has(from) || !nodeIds.has(to)) return;
     edgeSeq += 1;
+    const key = edgeKey(kind, from, to, label);
     edges.push({
       id: `e_${String(edgeSeq)}_${kind}`,
+      key,
       kind,
       from,
       to,
       ...(label !== undefined ? { label } : {}),
+      isCycle: cycleEdges.has(key),
+      isAdded: baselineEdgeKeys ? !baselineEdgeKeys.has(key) : false,
     });
   };
 

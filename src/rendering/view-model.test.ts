@@ -1,11 +1,9 @@
 import { expect, it, vi } from 'vitest';
-import type { RenderService } from '../contracts';
-import { Group, Scene, PerspectiveCamera, Vector3, type WebGLRenderer } from 'three';
+import { Group, PerspectiveCamera, Vector3, type WebGLRenderer } from 'three';
 import { createViewLayer } from './view-model';
 
-it('keeps caller roots, replaces the reference once and skips empty passes', () => {
+it('restores renderer state after failure and skips empty passes', () => {
   const layer = createViewLayer();
-  const fallback = { root: new Group(), dispose: vi.fn() };
   const draw = vi.fn();
   const clear = vi.fn();
   const renderer = { render: draw, clearDepth: clear, autoClear: true, info: { autoReset: true } };
@@ -14,13 +12,10 @@ it('keeps caller roots, replaces the reference once and skips empty passes', () 
   };
   frame();
   expect(clear).not.toHaveBeenCalled();
-  layer.preview(fallback);
   layer.resize(1.5);
   expect(layer.camera.aspect).toBe(1.5);
   const rig = new Group();
   layer.add(rig);
-  expect(fallback.dispose).toHaveBeenCalledOnce();
-  expect(fallback.root.parent).toBeNull();
   draw.mockImplementationOnce(() => {
     expect(renderer.autoClear).toBe(false);
     expect(renderer.info.autoReset).toBe(false);
@@ -36,36 +31,27 @@ it('keeps caller roots, replaces the reference once and skips empty passes', () 
   frame();
   expect(draw).toHaveBeenCalledTimes(2);
   layer.dispose();
-  expect(fallback.dispose).toHaveBeenCalledOnce();
   expect(rig.parent).toBeNull();
 });
 
-it('cancels the world pose of the registered kit without touching the source transform', () => {
+it('retains camera-local poses without sharing a parent with the world', () => {
   const layer = createViewLayer();
-  const scene = new Scene();
-  const camera = new PerspectiveCamera();
-  camera.position.set(3, 12, 7);
-  camera.rotation.set(-0.5, 0.6, 0);
-  camera.updateMatrixWorld();
-  const model = new Group();
-  const hand = new Group();
-  model.add(hand);
-  hand.position.copy(camera.position);
-  hand.quaternion.copy(camera.quaternion);
-  const add = vi.fn();
-  const base = { scene, camera, add, remove: vi.fn() } as unknown as RenderService;
-  const adapter = layer.forKit(base);
-  adapter.add(model, 'effects');
-  expect(scene.getObjectById(hand.id)).toBe(hand);
-  expect(camera.layers.test(hand.layers)).toBe(false);
-  expect(layer.camera.layers.test(hand.layers)).toBe(true);
+  const eye = new PerspectiveCamera();
+  eye.position.set(3, 12, 7);
+  eye.rotation.set(-0.5, 0.6, 0);
+  eye.updateMatrixWorld();
+  const hands = new Group();
+  const tool = new Group();
+  tool.position.set(0.25, -0.15, -0.48);
+  hands.add(tool);
+  layer.add(hands);
+  expect(layer.scene.parent).toBeNull();
+  expect(eye.layers.test(tool.layers)).toBe(false);
+  expect(layer.camera.layers.test(tool.layers)).toBe(true);
+  const original = tool.position.clone();
   layer.draw({ clearDepth: vi.fn(), info: {}, render: vi.fn() } as unknown as WebGLRenderer);
-  expect(hand.getWorldPosition(new Vector3()).length()).toBeLessThan(1e-6);
-  expect(hand.position.equals(camera.position)).toBe(true);
-  adapter.remove(model);
-  expect(scene.children).toHaveLength(0);
-  expect(model.parent).toBeNull();
-  adapter.add(hand, 'viewmodel');
-  expect(add).toHaveBeenCalledWith(hand, 'viewmodel');
+  expect(tool.getWorldPosition(new Vector3())).toEqual(original);
   layer.dispose();
+  expect(hands.parent).toBeNull();
+  expect(tool.parent).toBe(hands);
 });
