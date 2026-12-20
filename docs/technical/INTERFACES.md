@@ -116,6 +116,7 @@ unknown fields are errors.
 | `puzzles`     | `region`, `mechanism` (internal), `explainedBy[]` (insights, author-facing), `spoilerTier`                                                                   |
 | `creatures`   | `name`, `regions[]`, `model?`, `scanDiscovery?`, `spoilerTier`                                                                                               |
 | `structures`  | `name`, `region`, `model?`, `position?`, `discoveries[]`, `spoilerTier`                                                                                      |
+| `story`       | `title`, `regions[]`, `opening {title, subtitle, beats[], firstGoal}`, `arrivalCards[]`, `chapters[]`, `goals[]`, `spoilerTier`                              |
 
 ### Graph validation (`tools/validators/content-graph.ts`)
 

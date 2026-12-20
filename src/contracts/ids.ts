@@ -19,6 +19,7 @@ export type PatternId = Brand<string, 'PatternId'>;
 export type PuzzleId = Brand<string, 'PuzzleId'>;
 export type CreatureId = Brand<string, 'CreatureId'>;
 export type StructureId = Brand<string, 'StructureId'>;
+export type StoryId = Brand<string, 'StoryId'>;
 /** Runtime entity in the world (an interactable object, a creature instance, a door). */
 export type EntityId = Brand<string, 'EntityId'>;
 /** Logical sound name; the audio engine maps cues to actual files. */
@@ -50,6 +51,7 @@ export const puzzleId = (value: string): PuzzleId => checked('PuzzleId', value) 
 export const creatureId = (value: string): CreatureId => checked('CreatureId', value) as CreatureId;
 export const structureId = (value: string): StructureId =>
   checked('StructureId', value) as StructureId;
+export const storyId = (value: string): StoryId => checked('StoryId', value) as StoryId;
 export const entityId = (value: string): EntityId => checked('EntityId', value) as EntityId;
 export const audioCueId = (value: string): AudioCueId => checked('AudioCueId', value) as AudioCueId;
 export const saveSlotId = (value: string): SaveSlotId => checked('SaveSlotId', value) as SaveSlotId;
