@@ -95,6 +95,39 @@ export function validateContentGraph(bundle: ContentBundle): GraphReport {
     ref(regions, s.region, s.id, 'region');
     for (const d of s.discoveries) ref(discoveries, d, s.id, 'discovery');
   }
+  for (const st of bundle.story ?? []) {
+    for (const r of st.regions) ref(regions, r, st.id, 'region');
+    for (const card of st.arrivalCards) ref(regions, card.region, st.id, 'region');
+    const goalIds = new Set(st.goals.map((g) => g.id));
+    if (!goalIds.has(st.opening.firstGoal)) {
+      error(
+        'missing-reference',
+        st.id,
+        `opening.firstGoal references unknown goal "${st.opening.firstGoal}"`,
+      );
+    }
+    for (const goal of st.goals) {
+      ref(regions, goal.region, goal.id, 'region');
+      const cond = goal.completeWhen;
+      if (!cond) continue;
+      if (cond.kind === 'any_discovery' || cond.kind === 'all_discoveries') {
+        for (const d of cond.discoveries) ref(discoveries, d, goal.id, 'discovery');
+      } else if (cond.kind === 'min_discoveries') {
+        for (const d of cond.discoveries) ref(discoveries, d, goal.id, 'discovery');
+        if (cond.count > cond.discoveries.length) {
+          error(
+            'invalid-goal-count',
+            goal.id,
+            `requires ${String(cond.count)} discoveries but only lists ${String(cond.discoveries.length)}`,
+          );
+        }
+      } else if (cond.kind === 'any_insight') {
+        for (const i of cond.insights) ref(insights, i, goal.id, 'insight');
+      } else {
+        ref(puzzles, cond.puzzle, goal.id, 'puzzle');
+      }
+    }
+  }
   const triggerRefs = (t: InsightTrigger, from: string): void => {
     if (t.kind === 'connection')
       for (const d of t.discoveries) ref(discoveries, d, from, 'discovery');

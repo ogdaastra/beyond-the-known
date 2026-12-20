@@ -7,6 +7,7 @@ import type {
   PatternDefinition,
   PuzzleDefinition,
   RegionDefinition,
+  StorySliceDefinition,
   StructureDefinition,
 } from '../../contracts';
 
@@ -22,6 +23,7 @@ export function createContentService(bundle: ContentBundle): ContentService {
   const puzzles = index<PuzzleDefinition>(bundle.puzzles);
   const creatures = index<CreatureDefinition>(bundle.creatures);
   const structures = index<StructureDefinition>(bundle.structures);
+  const story = index<StorySliceDefinition>(bundle.story ?? []);
   return {
     bundle,
     region: (id) => regions.get(id),
@@ -31,5 +33,6 @@ export function createContentService(bundle: ContentBundle): ContentService {
     puzzle: (id) => puzzles.get(id),
     creature: (id) => creatures.get(id),
     structure: (id) => structures.get(id),
+    story: (id) => story.get(id),
   };
 }
