@@ -1,3 +1,4 @@
+import { enterGame } from '../enter-game';
 import { expect, test } from '@playwright/test';
 import type { GameServices, Vec3 } from '../../src/contracts';
 
@@ -68,6 +69,7 @@ test('default coastal recordings fade from air to surf to deep water and back', 
 test('missing surf leaves both other loops running on the default page', async ({ page }) => {
   await page.route('**/basin-surf-*.ogg', (route) => route.fulfill({ status: 404 }));
   await page.goto('/');
+  await enterGame(page);
   await expect(page.locator('.save-controls')).toContainText('Autosaves');
   await page.keyboard.press('z');
   await expect
