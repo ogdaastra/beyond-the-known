@@ -44,3 +44,7 @@ to A6's low water tone while the eye is submerged. The journal cue stays separat
 The paired vent streams indicate slack water within reach of the controls.
 Holding position there restores air at surface speed without changing immersion.
 Leaving restores normal current and depth cost. No previous action is required.
+
+FieldGoals derives the current question from saved records at engine readiness,
+checkpoint import and each new discovery or insight. It supplies a fallback line
+for the default game. A6 can replace the display using `goal:changed`.
