@@ -33,7 +33,30 @@ test('edit and download paths and points in both surveys', async ({ page }) => {
   await expect(page.locator('#coords')).toContainText('X -32 m');
   await page.locator('#new-path').click();
   await page.locator('#path-id').fill('survey_loop');
-  await page.locator('canvas').click({ position: { x: 135, y: 80 } });
+  // Start on the western shelf, even when a new tile extends the map.
+  const canvas = page.locator('canvas');
+  const size = await canvas.boundingBox();
+  if (!size) throw new Error('Missing survey canvas');
+  const fraction = (value: number, tiles: number[]) => {
+    const start = Math.min(...tiles);
+    return (value / 128 - start) / (1 + Math.max(...tiles) - start);
+  };
+  await canvas.click({
+    position: {
+      x:
+        size.width *
+        fraction(
+          -84,
+          layout.tiles.map((t) => t.x),
+        ),
+      y:
+        size.height *
+        fraction(
+          -152,
+          layout.tiles.map((t) => t.z),
+        ),
+    },
+  });
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
   await page.locator('#trace').click();

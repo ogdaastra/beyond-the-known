@@ -18,7 +18,7 @@ function height(x: number, z: number) {
 }
 
 it('reproduces all authored tiles and agrees on every shared halo sample', () => {
-  expect(tiles).toHaveLength(7);
+  expect(tiles).toHaveLength(8);
   const lattice = new Map<string, number>();
   for (const tile of tiles) {
     expect(tile.data.equals(bake(tile.x, tile.z))).toBe(true);
@@ -30,7 +30,7 @@ it('reproduces all authored tiles and agrees on every shared halo sample', () =>
         lattice.set(key, h);
       }
   }
-  expect(lattice.size).toBe(131 * 195 + 64 * 67);
+  expect(lattice.size).toBe(131 * 195 + 2 * 64 * 67);
 });
 it('starts on a level pad with a dry northward approach across a tile boundary', () => {
   const region = regionDefinitionSchema.parse(definition);
@@ -51,7 +51,8 @@ it('covers every wet vertex exactly once through the shared water cut and keeps 
   for (let z = -256; z < 128; z += 2)
     for (let x = -128; x < 128; x += 2) {
       const y = height(x, z);
-      if (x === -128 || z === -256 || x === 126 || z === 126) expect(y).toBeGreaterThan(0);
+      if (x === -128 || (z === -256 && (x < -44 || x > -20)) || x === 126 || z === 126)
+        expect(y).toBeGreaterThan(0);
       if (y >= 0) continue;
       if (z >= -128 && y < -0.85) swimming++;
       const wet = layout.water.filter(
@@ -99,7 +100,7 @@ it('returns both side approaches to the survey before the last triangle', () => 
     if (z < 16 || z > 32) expect(height(126, z) - height(124, z)).toBeGreaterThan(2.5);
   }
   for (let x = -124; x <= 124; x += 2) {
-    expect(height(x, -254) - height(x, -252)).toBeGreaterThan(2.5);
+    if (x < -44 || x > -20) expect(height(x, -254) - height(x, -252)).toBeGreaterThan(2.5);
     expect(height(x, 126) - height(x, 124)).toBeGreaterThan(2.5);
   }
 });
