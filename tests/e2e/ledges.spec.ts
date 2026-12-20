@@ -1,3 +1,4 @@
+import type { BufferGeometry } from 'three';
 import { expect, test } from '@playwright/test';
 import { observeStroke } from './hand-motion';
 import type { GameServices } from '../../src/contracts';
@@ -33,7 +34,7 @@ test('climb both basin faces and walk onto the upper landing', async ({ page }) 
     return ['climb_basin_lower', 'climb_basin_upper'].map((name) => {
       const ledge = scene?.getObjectByName(name);
       if (!ledge?.visible || !('geometry' in ledge)) return 0;
-      const positions = (ledge.geometry as import('three').BufferGeometry).getAttribute('position');
+      const positions = (ledge.geometry as BufferGeometry).getAttribute('position');
       // The exposed wall recedes at the seams. The central grip remains flush.
       const depths = new Set<number>();
       for (let i = 0; i < positions.count; i++) {
