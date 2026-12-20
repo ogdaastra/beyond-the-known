@@ -5,6 +5,7 @@ type Host = Window & {
   __BTK__?: GameServices;
   focused?: string | null;
   checkpoints?: number;
+  music?: string[];
 };
 
 test('all basin observation paths survive a single journey and reload', async ({ page }) => {
@@ -29,6 +30,11 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
     const game = host.__BTK__;
     if (!game) throw new Error('No game');
     host.checkpoints = 0;
+    host.music = [];
+    game.bus.on('ui:notification', ({ text }) => {
+      if (text === 'A low chord swells and fades.' || text === 'A muffled rattle.')
+        host.music?.push(text);
+    });
     game.bus.on('interaction:focus-changed', ({ target }) => {
       host.focused = target;
     });
@@ -123,6 +129,10 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
             timeout: 15000,
           });
         }
+        expect(await page.evaluate(() => (window as Host).music)).toEqual([
+          'A muffled rattle.',
+          'A low chord swells and fades.',
+        ]);
         await page.waitForFunction(
           () =>
             (window as Host).__BTK__?.render.scene.getObjectByName('shelf-panel')?.visible ===
