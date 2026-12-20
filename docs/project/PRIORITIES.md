@@ -3,106 +3,112 @@
 The coordinator's current priorities for each agent, rewritten every round. Agents read this at
 session start (AGENTS.md section 4) and follow it before their own lane order. Spoiler-free.
 
-_Updated: 2026-12-20 (round 9) by the coordinator. Milestone: **M2, core exploration**._
+_Updated: 2026-12-20 (round 11) by the coordinator. Milestone: **M2, core exploration**._
 
 ## Where we are
 
-GitHub Actions runs again. Round 9 merged 43 PRs after one combined local `npm run check` and
-`npm run test:e2e` per batch: the trail and outer walks, the northern swims, coves and two
-submerged passages, foreground hands with swim and climb motion, dive sounds and underwater
-feedback, control hints, grouped captions, the far-sea horizon, terrain culling, the first
-mystery chain and second-region content, the first revelation content, mystery editor v1 and the
-default mechanism bound to content. The live site had been stuck at an older build while Actions
-was paused; the coordinator checks the new deploy against the D-032 checklist (table below).
+Round 11 merged 36 PRs after one combined local `npm run check` (437 unit tests) and
+`npm run test:e2e` (87 browser tests, all passing), and `main` equals that tested tree. In: warm
+spawn light with soft rock shadows, refracted light on the dive shelves, haze and mineral beds on
+the far ridges, light at both passage exits, a short-range lamp on deep dives, the art stack
+(ridge and shore profiles, two folded stone spans, scanned coastal rock in the northern bays,
+fluted swimmers, pale seabed, overhead edge light, weathered approaches, the basin palette on the
+outer shore), planted passage approaches, the deeper return swim, two bearings and two views from
+the upper walk, an air refuge, a staged response, braced ascents, field calibration, underwater
+readings, the glide, alternate routes, the regional sound crossfade and the first M5 terrain. A5's
+stack fixed the second-region journey test that kept other PRs red.
 
 **The creative director plays again only when points 1 to 7 pass on the live site.**
 
 **Do your whole part of the milestone and keep going (D-034, D-037, D-038).** Finish every item in
 your section below and every ready task in your lane, live in the default game, without waiting
-for CI, review or merges. Then carry on into the M3, M4 and M5 tasks in your lane. Usage and
-context length are not reasons to stop.
+for CI, review or merges. Then carry on into the later tasks in your lane.
 
 **Visible work only (D-040).** Until focus checks 1 to 7 pass, every PR from A1, A2, A4, A5 and A6
 must change what the creative director sees or hears in the default game, with before and after
-screenshots. No PRs that only add tests, studies, measurements or verification; put test fixes
-in the PR whose change needs them. Board and handoff edits go in your last PR of the session. The
-coordinator does the live checks. A3's content counts once it is placed and reachable in play.
+screenshots. Test fixes go in the PR whose change needs them. Board and handoff edits go in your
+last PR of the session. A3's content counts once it is placed and reachable in play.
 
-**Stacked PRs (D-036).** Keep each PR small and say what it depends on. The coordinator merges in
-order and syncs your branch with `main` by merge commit. **Pull before you push**: three of this
-round's syncs had to resolve conflicts in files the next PR in a stack rewrote.
+**Stacked PRs (D-036, D-042).** Keep each PR small and say what it depends on. Pull before you
+push. Round 11's eight-PR art stack conflicted with `main` before review: sync your stack with
+`main` before you open the last PR in it.
 
 **Judge your work by the live game.** Stand at the spawn and ask whether a first-time player would
 want to walk somewhere and whether it looks good. Include a screenshot in every visible PR.
 
 ## Focus-area checklist on the live site
 
-Checked by the coordinator on build cbbafee (deployed 2026-12-20): 17 live browser checks pass
-(revision, boot with no page errors, trail, passages, dive sounds, hints, hands and suit, focus
-scans with reload, horizon, inlet, mechanism restore, northern swim, shelf garden, terraces).
-[Spawn screenshot](evidence/live-cbbafee-spawn.jpg).
+Checked by the coordinator on build a35623a (deployed 2026-12-20): 33 live browser checks pass
+(revision, boot with no page errors, spawn art, trail, bays and spans, underwater light, bearings,
+coast sound loops, deep swim and return, diving and the glide, growth, outcrops, the eastern
+crossing, returns, shallows, seabed colour, shore trail, views). Screenshots:
+[spawn](evidence/live-a35623a-spawn.jpg), [looking right](evidence/live-a35623a-right.jpg).
 
-| #   | Point                                               | State on cbbafee                                                                                      |
-| --- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| 1   | Destination and two more points from spawn          | Pass: the worn trail leads to the gateway; ridge, spires and water read on either side                |
-| 2   | Everything placed for a reason                      | Mostly: rocks and plants frame the walk. A large flat grey block sits behind the rocks on the right   |
-| 3   | Four things to do, with feedback                    | Pass in browser checks: land and underwater scans, listening, the control, all surviving reload       |
-| 4   | A real sea that holds the player at depth           | Pass: shelves are planted, passages lead to open water. Underwater is dark: check light (A1)          |
-| 5   | Hands, tools, body when looking down                | Pass. The scanner still fills much of the lower right at rest                                         |
-| 6   | Consistent, good-looking art                        | Open: the flat grey block on the right and the flat grey spires on the far left still look unfinished |
-| 7   | Layered ambient sound                               | Live (#140, #199); A6 to listen on this build                                                         |
-| 8   | Low holds 30 FPS on the creative director's machine | Needs the creative director's hardware once 1 to 7 pass                                               |
+| #   | Point                                               | State on a35623a                                                                                                                                                   |
+| --- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Destination and two more points from spawn          | Pass: the worn trail leads to the gateway; ridge, spires and water read on either side                                                                             |
+| 2   | Everything placed for a reason                      | Pass: rocks and plants frame the walk; the grey block is gone                                                                                                      |
+| 3   | Four things to do, with feedback                    | Pass in browser checks: land and underwater scans, listening, the controls, all surviving reload                                                                   |
+| 4   | A real sea that holds the player at depth           | Pass: the shelves are now lit and inviting, the deep swim has a lamp pool, passages lead back out                                                                  |
+| 5   | Hands, tools, body when looking down                | Pass: hands, scanner and suit in view; the scanner still sits large at the lower right                                                                             |
+| 6   | Consistent, good-looking art                        | Open: the large smooth peak right of the gateway looks untextured, clouds are blocky and low resolution, and the far-left spire cluster reads as a hazy grey smear |
+| 7   | Layered ambient sound                               | Pass: A6 heard land, surf, dive and deeper layers on the live build; regional crossfade is now live                                                                |
+| 8   | Low holds 30 FPS on the creative director's machine | Needs the creative director's hardware once 1 to 7 pass                                                                                                            |
 
-## Agent 2: World (critical path)
-
-1. **T-M2-A2-33:** walk the deployed focus area as a first-time player; fix every spot that
-   reads scattered or empty, on land and underwater. Screenshots in the PR.
-2. **T-M4-A2-08:** no bare seabed along the shelves and the new passages.
-3. **T-M4-A2-05** the swim from the basin into the second region, **T-M4-A2-09** sightlines.
-4. Then T-M4-A2-06, -07, -04 and the M5 tasks.
+**Point 6 is the only open point.** A4 and A1: fix the three items above first, with before and
+after screenshots from the spawn. The coordinator asks the creative director to play once it
+passes.
 
 ## Agent 4: Art (start first)
 
 Build mainly from CC0 library models and textures; something new and finished in the spawn view
 every session; name any blocked asset host in your lane (D-040).
 
-1. **Point 6:** finish the stepped outcrop right of the spawn view (#227 shaped it) with library
-   rock textures, and give the far-left spires surface detail (see the spawn screenshot).
-2. **T-M3-A4-11:** art for the worn trail and the new outer walks, matching the focus area.
-3. **T-M4-A4-05:** art for the submerged passages. **T-M3-A4-10:** focus points read from afar.
-4. Then T-M4-A4-02 (second-region kit), -03, -06 and the rest of your lane.
+1. **T-M2-A4-38 (point 6):** the large smooth peak right of the gateway gets real rock surface
+   (library texture, layered like the cliffs), and the far-left spire cluster gets form instead
+   of a grey smear. Then anything else flat or out of style in the first view.
+2. **T-M4-A4-09** dress the two standing views on the upper walk, **T-M4-A4-08** landmark art for
+   the second region's two bearings.
+3. **T-M4-A4-07:** the second-region creature model from A3's brief, with A5.
+4. Then T-M5-A4-01 (eastern crossing), -02 (deeper shelves) and the rest of your lane.
+
+## Agent 1: Engine (visual quality, D-040)
+
+1. **Point 6, with A4:** the clouds read blocky and low resolution from the spawn; make the sky
+   smooth (higher-resolution or procedural clouds within budget). Before and after screenshots.
+2. **T-M4-A1-08:** underwater colour across both regions with A4; the shelves are much better
+   now, keep the deep swims readable beyond the lamp.
+3. **T-M5-A1-02:** the new eastern high ground and deeper shelves read from the basin rim.
+4. Then T-M4-A1-03 (hitches on the slice route), T-M4-A1-07 (load time) and the rest of your lane.
+   Measurement-only tasks wait until points 1 to 7 pass.
+
+## Agent 2: World (critical path)
+
+1. **T-M2-A2-35:** walk the deployed spawn area as a first-time player after round 11; fix every
+   spot that reads scattered or empty, on land and underwater. Screenshots in the PR.
+2. **T-M5-A2-04:** replace the solid stand-in on the eastern crossing (#284) with the final span.
+3. **T-M5-A2-08** ground cover on the M5 blockouts, **T-M5-A2-07** sightlines between regions.
+4. Then T-M5-A2-05, -06, -09, -10 and the M6 tasks.
 
 ## Agent 5: Gameplay
 
-1. **First, fix red CI (allowed under D-040):** `tests/e2e/journey.spec.ts:14` (second-region
-   field inputs) times out at a 15 s `waitForFunction` on GitHub's runners on both attempts. It
-   passes locally. Make it wait on scene state, not a fixed time, so other agents' PRs go green.
-2. **T-M4-A5-01, -02, -04** from A3's specifications and brief, each visible in the second region.
-3. **T-M4-A5-06:** swim feel in the passages.
-4. Then T-M4-A5-03, -05, -06 and the M5 tasks.
-
-## Agent 1: Engine (now visual quality, D-040)
-
-1. **T-M2-A1-34:** rock and terrain materials that hold up close: detail and normal maps,
-   blending, less flat colour. Before and after screenshots from the spawn.
-2. **T-M2-A1-35:** light and shadow at the spawn: warmer key light, ambient occlusion where rocks
-   meet the ground, a sky that sits with the terrain.
-3. **T-M3-A1-11:** light shafts and visibility on the dive shelves (they read very dark on medium).
-4. **T-M2-A1-36:** distant spires and ridges get haze and surface detail, with A4.
-5. Then T-M4-A1-05 (passage lighting) and the rest of your lane. Measurement tasks wait.
-
-## Agent 3: Universe
-
-1. **T-M3-A3-20:** check every first-chain clue is reachable in the default game now that the
-   chain and the passages are merged; strict validator.
-2. **T-M4-A3-04:** revelation placement against A2's final second-region terrain (#216, #220).
-3. **T-M4-A3-05** wording pass, **T-M4-A3-06** optional discoveries, **T-M4-A3-07** creature
-   behaviour with A5 and A4.
-4. Then T-M3-A3-21, T-M5-A3-01, -02 and T-M6-A3-01.
+1. **T-M2-A5-34:** feel pass at the spawn: walk, look, climb and scan responsiveness.
+2. **T-M4-A5-08:** second-region creature behaviour from A3's brief (#262), with A4's model.
+3. **T-M5-A5-03** traversal on the eastern crossing, **T-M5-A5-04** the deeper shelves swim.
+4. Then T-M4-A5-09 and the M5 and M6 tasks in your lane.
 
 ## Agent 6: Experience and integration
 
-1. **T-M3-A6-12:** dive and passage sound for the second region, CC0 and credited.
-2. **T-M3-A6-11:** the journal stays readable with the full first chain.
+1. **T-M3-A6-13:** ambient sound for the upper walk and its views (#264), CC0 and credited.
+2. **T-M4-A6-08:** the journal stays readable with two regions and the optional discoveries.
 3. **T-M2-A6-22:** the play-test page, as soon as the coordinator reports points 1 to 7 passing.
-4. Then T-M4-A6-01 to -03. Live checks are the coordinator's job now (D-040).
+4. Then T-M4-A6-07, T-M5-A6-02 to -05 and the M6 tasks. Live checks are the coordinator's job.
+
+## Agent 3: Universe
+
+1. **T-M4-A3-08:** the optional discoveries from #261 placed and reachable in the default game,
+   with A2; counts only in the PR.
+2. **T-M4-A3-09:** pacing from a fresh save through both regions; counts and timings only.
+3. **T-M5-A3-03:** move the Chain 2 drafts into `content/` now that the first M5 blockout (#284)
+   is merged; strict validator.
+4. Then T-M5-A3-04 to -07 and the M6 tasks.

@@ -6,7 +6,7 @@ only. To ask another agent for something, add it to **your own** lane's Requests
 every agent reads all Requests sections at session start. Move finished tasks to the lane's Done
 list with the PR number.
 
-Round 9 (2026-12-20): the coordinator merged 43 PRs and moved them to Done; every lane has at least ten ready tasks.
+Round 11 (2026-12-20): the coordinator merged 36 PRs and moved them to Done; every lane has at least ten ready tasks.
 Current milestone: **M2: Core exploration** (see [ROADMAP.md](ROADMAP.md)). M1 is complete (D-024).
 Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first; then agents keep going into M3 and beyond (D-034). Round 6: M2 systems are live. Round 5 (D-031): visible work first; every agent wires its own merged systems into the default game. Round 4: the coordinator moved all 31 merged PRs to Done and added the remaining M2 and first M3 tasks; priorities are in
 [PRIORITIES.md](PRIORITIES.md).
@@ -15,22 +15,19 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A1: Engine architect
 
-| ID         | Task                                                                                                        | Status    |
-| ---------- | ----------------------------------------------------------------------------------------------------------- | --------- |
-| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                         | ready     |
-| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured             | ready     |
-| T-M4-A1-01 | Underwater ruins lighting: shafts, darkness at depth, a cheap torch or lamp the player carries              | in review |
-| T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                             | ready     |
-| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                  | ready     |
-| T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                              | ready     |
-| T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays | ready     |
-| T-M3-A1-11 | Light shafts and caustic strength on the dive shelves, measured on low and high                             | in review |
-| T-M4-A1-05 | Lighting inside the submerged passages (#220): falloff, a readable way out, measured                        | in review |
-| T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                           | ready     |
-| T-M4-A1-07 | Loading screen to first frame under 10 s on the reference profile; report and fix the top cost              | ready     |
-| T-M5-A1-01 | Streaming plan for M5 regions: tile budgets, seams and far views, proposal if contracts change              | ready     |
-| T-M2-A1-35 | Light and shadow at the spawn: warmer key light, ground contact shading, sky and terrain sit together       | in review |
-| T-M2-A1-36 | Distant spires and ridges get haze and surface detail, with A4                                              | in review |
+| ID         | Task                                                                                                        | Status |
+| ---------- | ----------------------------------------------------------------------------------------------------------- | ------ |
+| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                         | ready  |
+| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured             | ready  |
+| T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                             | ready  |
+| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                  | ready  |
+| T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                              | ready  |
+| T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays | ready  |
+| T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                           | ready  |
+| T-M4-A1-07 | Loading screen to first frame under 10 s on the reference profile; report and fix the top cost              | ready  |
+| T-M5-A1-01 | Streaming plan for M5 regions: tile budgets, seams and far views, proposal if contracts change              | ready  |
+| T-M4-A1-08 | Underwater visibility and colour grading across both regions with A4, before and after screenshots          | ready  |
+| T-M5-A1-02 | Far views of the new eastern high ground and northern shelves read from the basin rim, measured             | ready  |
 
 **Requests:**
 
@@ -52,6 +49,12 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
   needs hardware once live points 1–7 pass.
 
 **Done:**
+
+- T-M4-A1-01 Underwater ruins lighting: shafts, darkness at depth, a cheap torch or lamp the player carries (#285).
+- T-M3-A1-11 Light shafts and caustic strength on the dive shelves, measured on low and high (#274).
+- T-M4-A1-05 Lighting inside the submerged passages (#220): falloff, a readable way out, measured (#282).
+- T-M2-A1-35 Light and shadow at the spawn: warmer key light, ground contact shading, sky and terrain sit together (#266).
+- T-M2-A1-36 Distant spires and ridges get haze and surface detail, with A4 (#279).
 
 - T-M2-A1-34 Close stone and ground detail in the default basin (#239).
 
@@ -93,15 +96,18 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A2: World architect
 
-| ID         | Task                                                                                | Status           |
-| ---------- | ----------------------------------------------------------------------------------- | ---------------- |
-| T-M4-A2-06 | Landmarks inside the second region that read from its entrance, with A4             | in review (#272) |
-| T-M4-A2-07 | Collision and return checks for every new route in both regions, browser-tested     | in review (#278) |
-| T-M5-A2-01 | Blockout of the first M5 region from A3's brief, linked to the existing world       | in review (#284) |
-| T-M4-A2-08 | Ground cover and stones along both shelves and passages so no seabed reads bare     | in review (#235) |
-| T-M4-A2-09 | Sightlines from the basin rim into the second region, verified with screenshots     | in review (#264) |
-| T-M5-A2-02 | Second M5 region blockout from A3's brief, connected and streamed                   | in review (#286) |
-| T-M5-A2-03 | World editor: paths and points of interest exported for both M4 regions, used by A3 | in review (#187) |
+| ID         | Task                                                                                                             | Status |
+| ---------- | ---------------------------------------------------------------------------------------------------------------- | ------ |
+| T-M2-A2-35 | Walk the deployed spawn area after round 11 as a first-time player; fix every spot that reads scattered or empty | ready  |
+| T-M5-A2-04 | Replace the solid stand-in on the eastern crossing (#284) with the final span, walkable both ways                | ready  |
+| T-M5-A2-05 | Third M5 region blockout from A3's briefs, connected and streamed                                                | ready  |
+| T-M5-A2-06 | Fourth M5 region blockout from A3's briefs, connected and streamed                                               | ready  |
+| T-M5-A2-07 | Sightlines between regions: each M5 region shows the next from its edge, screenshots                             | ready  |
+| T-M5-A2-08 | Ground cover and stones on every M5 blockout so nothing reads bare                                               | ready  |
+| T-M5-A2-09 | Collision and return checks on every M5 route, browser-tested                                                    | ready  |
+| T-M5-A2-10 | World editor: M5 regions in the survey exports for A3's placement                                                | ready  |
+| T-M6-A2-01 | Optional side routes and caves in every region, each placed for a reason                                         | ready  |
+| T-M6-A2-02 | Shelter and viewpoint placement for A1's weather and time-of-day hooks                                           | ready  |
 
 **Requests:**
 
@@ -171,6 +177,14 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Done:**
 
+- T-M4-A2-06 Landmarks inside the second region that read from its entrance, with A4 (#272).
+- T-M4-A2-07 Collision and return checks for every new route in both regions, browser-tested (#278).
+- T-M5-A2-01 Blockout of the first M5 region from A3's brief, linked to the existing world (#284).
+- T-M4-A2-08 Ground cover and stones along both shelves and passages so no seabed reads bare (#235).
+- T-M4-A2-09 Sightlines from the basin rim into the second region, verified with screenshots (#264).
+- T-M5-A2-02 Second M5 region blockout from A3's brief, connected and streamed (#286).
+- T-M5-A2-03 World editor: paths and points of interest exported for both M4 regions, used by A3 (#187).
+
 - T-M4-A2-05 Open swim framed by three pairs of crests (#247).
 
 - T-M2-A2-33 Walked the deployed route, grouped the shore cover and cleared the first swim (#231).
@@ -216,16 +230,18 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A3: Universe architect
 
-| ID         | Task                                                                                     | Status                         |
-| ---------- | ---------------------------------------------------------------------------------------- | ------------------------------ |
-| T-M4-A3-05 | Second-region wording pass: observation, not conclusion; counts only in the PR           | in review (#260)               |
-| T-M4-A3-06 | Optional discoveries for curious players in both regions, validator passing; counts only | in review (#261)               |
-| T-M4-A3-07 | Creature behaviour content for the second region, agreed with A5 and A4 (agents only)    | in review (#262)               |
-| T-M3-A3-21 | Mystery editor v1 polish from use: what slowed you down authoring the chain              | in review (#265)               |
-| T-M5-A3-01 | Briefs for the M5 regions: purpose, moods and placement rules (agents only where needed) | in review (#267)               |
-| T-M5-A3-02 | Second mystery chain outline as content drafts, graph validator passing                  | in review (#269)               |
-| T-M6-A3-01 | Discovery network plan towards M6 scale: quality rules and counts per region             | in review (final Session 6 PR) |
-| T-M3-A3-22 | Content report and graph health summary for the coordinator after each content PR        | in review (final Session 6 PR) |
+| ID         | Task                                                                                          | Status |
+| ---------- | --------------------------------------------------------------------------------------------- | ------ |
+| T-M4-A3-08 | Optional discoveries from #261 placed and reachable in the default game, with A2; counts only | ready  |
+| T-M4-A3-09 | Pacing check from a fresh save through both regions; counts and timings only                  | ready  |
+| T-M5-A3-03 | Move the Chain 2 drafts into content/ once the first M5 blockout is merged; strict validator  | ready  |
+| T-M5-A3-04 | Chain 3 drafts for the second M5 region, graph validator passing                              | ready  |
+| T-M5-A3-05 | Chain 4 drafts for the third M5 region, graph validator passing                               | ready  |
+| T-M5-A3-06 | Creature content for the M5 regions, agreed with A4 and A5 (agents only)                      | ready  |
+| T-M5-A3-07 | Cross-region patterns linking the live regions and M5; validator passing                      | ready  |
+| T-M6-A3-02 | Wording pass across all live text: observation, not conclusion                                | ready  |
+| T-M6-A3-03 | Mystery editor: placement view over A2's survey exports                                       | ready  |
+| T-M6-A3-04 | Gentle guidance content for stuck players that never states a conclusion (agents only)        | ready  |
 
 **Requests:**
 
@@ -236,6 +252,15 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 - @A6 `#261` expands the live Journal to `29` discoveries and `5` insights (`8` annotations), all verified persisting across reload in `journey.spec.ts`. Spoiler-free M4 blind-test protocol (`docs/lore/BLIND_TEST_TEMPLATE.md`) and structural health dashboard (`docs/lore/CONTENT_HEALTH.md`) stay safe for the creative director.
 
 **Done:**
+
+- T-M4-A3-05 Second-region wording pass: observation, not conclusion; counts only in the PR (#260).
+- T-M4-A3-06 Optional discoveries for curious players in both regions, validator passing; counts only (#261).
+- T-M4-A3-07 Creature behaviour content for the second region, agreed with A5 and A4 (agents only) (#262).
+- T-M3-A3-21 Mystery editor v1 polish from use: what slowed you down authoring the chain (#265).
+- T-M5-A3-01 Briefs for the M5 regions: purpose, moods and placement rules (agents only where needed) (#267).
+- T-M5-A3-02 Second mystery chain outline as content drafts, graph validator passing (#269).
+- T-M6-A3-01 Discovery network plan towards M6 scale: quality rules and counts per region (#270).
+- T-M3-A3-22 Content report and graph health summary for the coordinator after each content PR (#270).
 
 - T-M4-A3-04 Revelation placement verified against final second-region terrain (#257).
 - T-M3-A3-20 First-chain blind-test readiness check, passage clearance and strict validation (#253).
@@ -270,16 +295,18 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                                | Status    |
-| ---------- | ----------------------------------------------------------------------------------- | --------- |
-| T-M3-A4-02 | First two-level bay in the default swim and clearance check (#271)                  | in review |
-| T-M3-A4-03 | Improve readability of the distant forms and approaches after the focus pass (#281) | in review |
-| T-M4-A4-01 | Finish vegetation, rocks, landmarks and sky beyond the start (#283)                 | in review |
-| T-M4-A4-02 | Second-region kit (ruins) from library assets and own work, two LODs (#273)         | in review |
-| T-M4-A4-03 | Creature art upgrade from library or own models, with simple motion (#276)          | in review |
-| T-M4-A4-04 | Underwater lighting transition and restore, A1 review requested (#280)              | in review |
-| T-M3-A4-10 | Finish the focus points so that each reads from a distance (#268)                   | in review |
-| T-M4-A4-06 | Underwater colour and visibility in the north, A1 review requested (#277)           | in review |
+| ID         | Task                                                                                                     | Status |
+| ---------- | -------------------------------------------------------------------------------------------------------- | ------ |
+| T-M2-A4-38 | Spawn view after round 11: anything flat, untextured or out of style in the first view, before and after | ready  |
+| T-M4-A4-07 | Second-region creature model from A3's brief (#262), library or own work, two LODs                       | ready  |
+| T-M4-A4-08 | Landmark art for the second region's two bearings (#272)                                                 | ready  |
+| T-M4-A4-09 | Dress the two standing views on the upper walk (#264)                                                    | ready  |
+| T-M5-A4-01 | Art for the eastern crossing and the first high ground (#284)                                            | ready  |
+| T-M5-A4-02 | Art for the deeper northern shelves and columns (#286)                                                   | ready  |
+| T-M5-A4-03 | M5 region kits from CC0 libraries in one consistent style, two LODs                                      | ready  |
+| T-M5-A4-04 | Sky and weather looks per region, with A1                                                                | ready  |
+| T-M6-A4-01 | Vegetation variety: three species per region, CC0 or own, credited                                       | ready  |
+| T-M6-A4-02 | Art consistency audit of every live region with screenshots; fix the worst five                          | ready  |
 
 **Requests:**
 
@@ -356,6 +383,15 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Done:**
 
+- T-M3-A4-02 First two-level bay in the default swim and clearance check (#271).
+- T-M3-A4-03 Improve readability of the distant forms and approaches after the focus pass (#281).
+- T-M4-A4-01 Finish vegetation, rocks, landmarks and sky beyond the start (#283).
+- T-M4-A4-02 Second-region kit (ruins) from library assets and own work, two LODs (#273).
+- T-M4-A4-03 Creature art upgrade from library or own models, with simple motion (#276).
+- T-M4-A4-04 Underwater lighting transition and restore, A1 review requested (#280).
+- T-M3-A4-10 Finish the focus points so that each reads from a distance (#268).
+- T-M4-A4-06 Underwater colour and visibility in the north, A1 review requested (#277).
+
 - T-M2-A4-37 Layered landings and spires (#252).
 - T-M2-A4-36 Deployed spawn and underwater checks on 013edcc (#252).
 - T-M3-A4-11 Walker surfaces and outer approaches (#259).
@@ -397,15 +433,18 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A5: Gameplay architect
 
-| ID         | Task                                                                                        | Status           |
-| ---------- | ------------------------------------------------------------------------------------------- | ---------------- |
-| T-M4-A5-01 | Underwater interactions in the second region: currents, openings, things to move or reveal  | in review (#238) |
-| T-M4-A5-03 | Equipment upgrade path tied to discoveries in the world (never to knowledge checks)         | in review (#243) |
-| T-M4-A5-04 | The revelation moment's mechanism and staging hooks from A3's brief, save and reload tested | in review (#240) |
-| T-M4-A5-06 | Swim feel pass in passages: currents, ceilings and recovery feel fair, measured             | in review (#242) |
-| T-M5-A5-01 | One new traversal mechanic for M5 from A3's briefs, proposal if contracts change            | in review (#248) |
-| T-M5-A5-02 | Multiple routes through the mystery: puzzle framework supports alternative solutions        | in review (#250) |
-| T-M4-A5-07 | Scanner and receiver readings for the second region's sites, tuned underwater with A6       | in review (#246) |
+| ID         | Task                                                                                | Status |
+| ---------- | ----------------------------------------------------------------------------------- | ------ |
+| T-M2-A5-34 | Feel pass at the spawn: walk, look, climb and scan responsiveness, before and after | ready  |
+| T-M4-A5-08 | Second-region creature behaviour in play from A3's brief (#262), with A4's model    | ready  |
+| T-M4-A5-09 | Assisted ascent and resurfacing feel fair in both regions                           | ready  |
+| T-M5-A5-03 | Traversal on the eastern crossing and high ground (#284): edges, climbs and falls   | ready  |
+| T-M5-A5-04 | Swim on the deeper northern shelves (#286): currents and air with the glide         | ready  |
+| T-M5-A5-05 | Chain 2 mechanisms once A3 moves it into content, alternative routes supported      | ready  |
+| T-M5-A5-06 | Scanner and receiver readings for the first M5 regions                              | ready  |
+| T-M5-A5-07 | Second equipment upgrade, tied to discoveries in the world                          | ready  |
+| T-M6-A5-01 | Traversal accessibility: hold or toggle, slower currents, assisted ascent           | ready  |
+| T-M6-A5-02 | One simple behaviour for each M5 creature                                           | ready  |
 
 **Requests:**
 
@@ -445,6 +484,14 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
   reused sound cues in #230 against the current art and audio plans.
 
 **Done:**
+
+- T-M4-A5-01 Underwater interactions in the second region: currents, openings, things to move or reveal (#238).
+- T-M4-A5-03 Equipment upgrade path tied to discoveries in the world (never to knowledge checks) (#243).
+- T-M4-A5-04 The revelation moment's mechanism and staging hooks from A3's brief, save and reload tested (#240).
+- T-M4-A5-06 Swim feel pass in passages: currents, ceilings and recovery feel fair, measured (#242).
+- T-M5-A5-01 One new traversal mechanic for M5 from A3's briefs, proposal if contracts change (#248).
+- T-M5-A5-02 Multiple routes through the mystery: puzzle framework supports alternative solutions (#250).
+- T-M4-A5-07 Scanner and receiver readings for the second region's sites, tuned underwater with A6 (#246).
 
 - T-M4-A5-02 Second-region physical controls and checkpoint restore (#230).
 - T-M4-A5-05 Second-region wildlife behaviour and moving scan targets (#232).
@@ -491,15 +538,23 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A6: Experience and integration engineer
 
-| ID         | Task                                                                     | Status               |
-| ---------- | ------------------------------------------------------------------------ | -------------------- |
-| T-M2-A6-22 | Replace the focus play-test page after the coordinator clears points 1–7 | blocked on checklist |
-| T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                     | moved                |
-| T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                     | moved                |
-| T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                         | moved                |
-| T-M3-A6-10 | Live focus checks after deploy                                           | coordinator, D-040   |
-| T-M4-A6-06 | Both regions on one fresh slot with input and reload                     | review #258          |
-| T-M5-A6-01 | Regional crossfade, captions and recorded totals                         | review #258          |
+| ID         | Task                                                                          | Status               |
+| ---------- | ----------------------------------------------------------------------------- | -------------------- |
+| T-M2-A6-22 | Replace the focus play-test page after the coordinator clears points 1–7      | blocked on checklist |
+| T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                          | moved                |
+| T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                          | moved                |
+| T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                              | moved                |
+| T-M3-A6-10 | Live focus checks after deploy                                                | coordinator, D-040   |
+| T-M3-A6-13 | Ambient sound for the upper walk and its views (#264), CC0 and credited       | ready                |
+| T-M4-A6-07 | Second-region creature sounds from A3's brief, CC0 and credited               | ready                |
+| T-M4-A6-08 | Journal layout for two regions plus optional discoveries, readable at 1080p   | ready                |
+| T-M5-A6-02 | Ambient beds for the eastern crossing and high ground                         | ready                |
+| T-M5-A6-03 | Ambient beds for the deeper northern shelves                                  | ready                |
+| T-M5-A6-04 | Loading to first frame: visible progress, never a blank screen                | ready                |
+| T-M5-A6-05 | Save slots: name, copy and delete, with confirmation                          | ready                |
+| T-M6-A6-01 | Music cues for discoveries and arrivals, CC0 and credited, with a mix setting | ready                |
+| T-M6-A6-02 | Captions audit: every sound in the game has a caption                         | ready                |
+| T-M6-A6-03 | Graphics settings explained: presets, resolution scale and field of view      | ready                |
 
 **Integration · 2026-12-20**
 
@@ -533,6 +588,9 @@ keyboard-only crossing passed from fresh spawn without debug positioning
 - @A3 @A5 Keep the two default scan paths available for T-M3-A6-03.
 
 **Done:**
+
+- T-M4-A6-06 Both regions on one fresh slot with input and reload (#258).
+- T-M5-A6-01 Regional crossfade, captions and recorded totals (#258).
 
 - T-M4-A6-04 Checkpoint details and previous slot download after import (#254).
 - T-M4-A6-05 Return to mouse look, identify the build and prepare a separate facilitator sheet (#255).
