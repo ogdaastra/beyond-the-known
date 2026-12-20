@@ -1,7 +1,8 @@
-import { Vector3 } from 'three';
+import { Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { it, expect, vi } from 'vitest';
 import { landmarkGeometry, landmarkKeys } from './landmarks';
 import { landmarkReview } from './landmark-review';
+import { horizonView } from './stone';
 
 it('keeps both levels grounded, opaque, finite and within a single batch per placement', () => {
   expect(new Set(landmarkKeys).size).toBe(15);
@@ -86,4 +87,27 @@ it('retains several sloping cuts across both distant profiles at either detail',
       geometry.dispose();
     }
   }
+});
+
+it('shares the cliff finish across the skyline without moving the silhouette', () => {
+  const finish = vi.fn();
+  const render = { add: vi.fn(), remove: vi.fn() };
+  const view = horizonView(render, finish);
+  const material = new MeshLambertMaterial({ vertexColors: true });
+  for (const key of ['cleft', 'fins'] as const) {
+    const g = landmarkGeometry(key, 1);
+    const pos = g.getAttribute('position').array.slice();
+    const uv = g.getAttribute('uv');
+    const u = uv.getX(0);
+    const mesh = new Mesh(g, material);
+    view.add(mesh);
+    expect(g.getAttribute('position').array).toEqual(pos);
+    expect(uv.getX(0)).toBeCloseTo(u * 0.15);
+    expect(uv.array.every(Number.isFinite)).toBe(true);
+    view.remove(mesh);
+    g.dispose();
+  }
+  expect(finish).toHaveBeenCalledExactlyOnceWith(material, 'cliff');
+  expect(render.remove).toHaveBeenCalledTimes(2);
+  material.dispose();
 });

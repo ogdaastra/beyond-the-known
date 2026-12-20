@@ -3,6 +3,7 @@ import hashlib
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
 
 import bpy
 import numpy as np
@@ -44,8 +45,7 @@ def surface(rgb, relief):
     return 0.76 + relief * (value / value.mean() - 1) + 0.24 * (rgb - value)
 
 
-with tempfile.TemporaryDirectory() as tmp:
-    folder = Path(tmp)
+def coast(folder):
     sand = load(folder, 'coast_sand_01', 'Textures',
                 '58af2e40100f7f405703a86d593af64379f822c4786850def23ecfc921450d54')
     stone = load(folder, 'rock_boulder_dry', 'Textures',
@@ -65,5 +65,21 @@ with tempfile.TemporaryDirectory() as tmp:
     white = upper[:, :, 0:1] / np.maximum(upper[:, :, 2:3], 0.001)
     save(folder, 'coast-cloud', (white - 0.36) * 1.7)
 
+
+def cliff(folder):
+    # Hold cracks dark while keeping clear headroom for the warm exposed caps.
+    scan = load(folder, 'cliff_side', 'Textures',
+                '5c6858541108fc34e5726ecf4d8d942d6301155c489e7341619260f2909570c5')
+    value = scan.mean(axis=2, keepdims=True)
+    strata = (value / value.mean()) ** 1.65
+    save(folder, 'coast-cliff', 0.04 + 0.91 * strata / (0.56 + strata) ** 1.05
+         + (scan - value) * 0.55 - 0.2 * np.maximum(1 - strata, 0))
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    folder = Path(tmp)
+    imports = {'coast': coast, 'cliff': cliff}
+    for key in sys.argv[1:] or imports:
+        imports[key](folder)
     subprocess.run(['node', '--import', 'tsx', 'tools/asset-pipeline/pipeline.ts',
                     *map(str, sorted(folder.glob('*.png')))], check=True)
