@@ -5,14 +5,17 @@ import {
   type Object3D,
   Color,
   MathUtils,
+  InstancedMesh,
   Mesh,
   MeshLambertMaterial,
 } from 'three';
 import type { RenderService } from '../../contracts';
 
+import { outerWear, trailWear } from './walk';
+import { dressPassage } from './passage';
 import { createStrand } from './strand';
 import type { Finish } from './coast';
-import { breakCorners, createRockShade, rockTint } from './stone';
+import { breakCorners, createRockShade, landingTint, rockTint } from './stone';
 
 const iron = new Color(0xba745c);
 const shale = new Color(0x435769);
@@ -66,6 +69,7 @@ type TerrainView = Pick<RenderService, 'add' | 'remove' | 'quality'>;
 export function createBasinTerrainView(render: TerrainView, finish?: Finish): TerrainView {
   const shade = createRockShade();
   const strand = createStrand();
+  const tunnels = new Map<Object3D, () => void>();
   const shelves = new Map<Object3D, MeshLambertMaterial>();
   return {
     get quality() {
@@ -74,13 +78,30 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
     add(object, layer) {
       const tile: Mesh | null = object instanceof Mesh ? object : null;
       if (
+        tile &&
+        (tile.name === 'shelf-west' || tile.name === 'shelf-east') &&
+        !tile.geometry.hasAttribute('color')
+      ) {
+        tunnels.set(tile, dressPassage(tile, finish));
+      }
+      if (
+        tile?.name === 'basin-trail' &&
+        tile.material instanceof MeshLambertMaterial &&
+        !tile.geometry.hasAttribute('uv')
+      ) {
+        trailWear(tile.geometry);
+        finish?.(tile.material, 'gravel');
+      }
+      if (
         (layer === undefined || layer === 'world') &&
         tile &&
         tile.material instanceof MeshLambertMaterial &&
         !tile.geometry.hasAttribute('color')
       ) {
         const shelf = tile.geometry instanceof BoxGeometry;
+        const landing = shelf && !(object instanceof InstancedMesh);
         if (tile.geometry instanceof BoxGeometry) breakCorners(tile.geometry);
+        const islands = tile.geometry.getAttribute('uv');
         colourBasinTile(tile.geometry, object.position.y);
 
         // World owns the shared ground material and geometry. A ledge needs
@@ -107,12 +128,24 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
           tint.fromBufferAttribute(colors, i);
           if (shelf && box) {
             const height = (pos.getY(i) - box.min.y) / (box.max.y - box.min.y);
-            rockTint(x, y, z, height, normal.getY(i), tint);
-            uv.setXY(
-              i,
-              (Math.abs(normal.getX(i)) > 0.5 ? z : x) / 3,
-              (Math.abs(normal.getY(i)) > 0.5 ? z : y) / 3,
-            );
+            if (landing) {
+              landingTint(x, y, z, height, normal.getY(i), tint);
+              // The existing UV islands do not switch axes at bevels.
+              const u = islands.getX(i),
+                v = islands.getY(i);
+              uv.setXY(
+                i,
+                u * 0.92 + tile.position.x * 0.37,
+                (v * (box.max.y - box.min.y)) / 3.1 + u * 0.13 + tile.position.z * 0.24,
+              );
+            } else {
+              rockTint(x, y, z, height, normal.getY(i), tint);
+              uv.setXY(
+                i,
+                (Math.abs(normal.getX(i)) > 0.5 ? z : x) / 3,
+                (Math.abs(normal.getY(i)) > 0.5 ? z : y) / 3,
+              );
+            }
           } else {
             // Broad deposits interrupt repetition without offsetting shared tile UVs.
             // Evaluate in metres so full and low tiles meet on the same sample.
@@ -123,6 +156,7 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
               .lerp(chalk, 0.24 * dry * smoothstep(-sweep, 0.42, 1.5));
             const veins = Math.sin(1.32 * y + 0.073 * x + 0.15 * z);
             tint.lerp(shale, (1 - smoothstep(normal.getY(i), 0.6, 0.96)) * (0.36 + 0.28 * veins));
+            if (y > 0.5) outerWear(x, y, z, normal.getY(i), tint);
             if (y < -1) {
               const submerged = smoothstep(-y, 1, 8);
               const ripple = Math.sin(0.64 * z - 0.31 * x + sweep + y * 0.47);
@@ -139,10 +173,10 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
         if (!shelf) strand.add(tile);
         if (!material.vertexColors) {
           material.color.setHex(0xffffff);
-          material.emissive.setHex(shelf ? 0x171922 : 0);
+          material.emissive.setHex(landing ? 0x0c0b12 : shelf ? 0x171922 : 0);
           material.vertexColors = true;
           material.needsUpdate = true;
-          finish?.(material, shelf ? 'rock' : 'grain');
+          finish?.(material, landing ? 'cliff' : shelf ? 'rock' : 'grain');
         }
       }
       render.add(object, layer);
@@ -153,6 +187,8 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
       strand.remove(object);
       shelves.get(object)?.dispose();
       shelves.delete(object);
+      tunnels.get(object)?.();
+      tunnels.delete(object);
     },
   };
 }
