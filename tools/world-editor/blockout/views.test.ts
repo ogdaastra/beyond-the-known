@@ -102,6 +102,13 @@ it('seats the rock pivots and keeps the main walking and dive lanes clear', () =
     check(new Vector3(8 + side, 6.4, 48), new Vector3(-8 + side, 3.525, 28));
     check(new Vector3(26 + side, 8.4, 72), new Vector3(26 + side, 8.4, 70));
   }
+  // The first descent from the beach used to run straight into a rock.
+  for (const offset of [-0.45, 0, 0.45]) {
+    for (const y of [-3.65, -3, -2.1]) {
+      check(new Vector3(-33 + offset, y, -6.7), new Vector3(-46 + offset, y, -14));
+    }
+    check(new Vector3(-8 + offset, 3.55, 28), new Vector3(-20 + offset, 0.6, 12));
+  }
   mesh.dispose();
   mesh.geometry.dispose();
   material.dispose();

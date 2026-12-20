@@ -21,3 +21,12 @@ the perimeter. The five standing views in `blockout/views.test.ts` use the
 full collision triangles at 25 cm intervals with a conservative 1.55 m eye.
 The distant probes test foreground clearance against provisional tips only.
 Retest with actual art, fog and water when integrated.
+
+## Crossing
+
+Surface over the outer shelf at (−68, −44). Look north between the low
+tips, then follow the gaps between the alternating high points. The first
+rock on the opposite side stays in view. Swim north from (−60, −104)
+through the final pair. From the north the same gaps lead back. A strip
+eight metres wide remains open for a shallow dive or a direct return
+to the surface. These shapes are part of the existing northwest tile.

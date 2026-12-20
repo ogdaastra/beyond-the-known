@@ -24,6 +24,8 @@ export function createControlHints(input: InputService, dismiss: () => void) {
   const panel = document.createElement('aside');
   panel.className = 'control-hints';
   panel.setAttribute('aria-label', 'Control hints');
+  const guide = document.createElement('div');
+  guide.className = 'control-guide';
   const list = document.createElement('ul');
   const hide = document.createElement('button');
   hide.type = 'button';
@@ -31,12 +33,14 @@ export function createControlHints(input: InputService, dismiss: () => void) {
   hide.title = 'Show again in Settings';
   hide.textContent = '×';
   hide.onclick = dismiss;
-  panel.append(list, hide);
+  panel.append(guide, list, hide);
   return {
     panel,
     refresh(enabled: boolean) {
       panel.hidden = !enabled;
       if (!enabled) return;
+      const { journal, interact } = input.bindings();
+      guide.textContent = `Click the view to look around · Esc to pause · ${key(interact[0] ?? '')} to interact · ${key(journal[0] ?? '')} for journal`;
       list.replaceChildren(
         ...controlHints(input.bindings()).map(([keys, action]) => {
           const row = document.createElement('li');

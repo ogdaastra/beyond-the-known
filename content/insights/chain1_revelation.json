@@ -40,6 +40,18 @@
       {
         "kind": "connection",
         "discoveries": ["basin_subterranean_hum", "ruins_submerged_ribs", "ruins_acoustic_flutes"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["basin_split_blade_arches", "ruins_submerged_ribs"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["basin_split_blade_arches", "basin_sunken_rib_arch", "ruins_submerged_ribs"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["basin_dry_channels", "ruins_submerged_ribs", "ruins_deep_signal_clarity"]
       }
     ],
     "recontextualizes": [
