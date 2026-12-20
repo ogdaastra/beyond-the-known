@@ -1,5 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { Mesh, BufferGeometry, InstancedMesh, Matrix4, Vector3, type BoxGeometry } from 'three';
+import {
+  Mesh,
+  BufferGeometry,
+  InstancedMesh,
+  Matrix4,
+  Vector3,
+  type Material,
+  type BoxGeometry,
+} from 'three';
 import {
   type ColliderDesc,
   emptyContentBundle,
@@ -8,6 +16,7 @@ import {
 } from '../contracts';
 import { meshTerrain } from './terrain/mesh';
 import type { MeshReply, MeshRequest } from './terrain/mesher';
+import { makeApproach } from './trail';
 import { bakeEntrance } from './entrance';
 import { createWorld } from './world';
 
@@ -327,4 +336,25 @@ it('batches stone by tile, matches the displayed collision and releases it on de
   expect(removeCollider).toHaveBeenCalledTimes(2);
   world.dispose();
   expect(removeCollider).toHaveBeenCalledTimes(4);
+});
+
+it('releases the approach geometry and material with its full tile', async () => {
+  const { services, remove, addCollider } = setup();
+  const world = await createWorld({
+    ...services,
+    // The test layout starts one tile west of the real pad.
+    approach: (chunk, ground) => makeApproach({ ...chunk, x: chunk.x + 1 }, ground),
+  });
+  const trail: unknown = services.render.add.mock.calls[1]?.[0];
+  if (!(trail instanceof Mesh)) throw new Error('Missing approach');
+  const geometry = vi.spyOn(trail.geometry as BufferGeometry, 'dispose');
+  const material = vi.spyOn(trail.material as Material, 'dispose');
+  expect(addCollider).toHaveBeenCalledOnce();
+  await world.prepareGround([129, 50, 1]);
+  await vi.waitFor(() => {
+    expect(remove).toHaveBeenCalledWith(trail);
+  });
+  world.dispose();
+  expect(geometry).toHaveBeenCalledOnce();
+  expect(material).toHaveBeenCalledOnce();
 });

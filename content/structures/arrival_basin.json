@@ -13,7 +13,7 @@
     "id": "struct_basin_dry_channels",
     "name": "Dry Stepped Channels",
     "region": "arrival_basin",
-    "position": [-8, 3.13, 28],
+    "position": [-8, 3.125, 28],
     "discoveries": ["basin_dry_channels"],
     "spoilerTier": 0
   },
@@ -22,7 +22,7 @@
     "id": "struct_basin_aperture",
     "name": "Coastal Conduit Aperture",
     "region": "arrival_basin",
-    "position": [-26, 1.13, -56],
+    "position": [-26, 1.125, -56],
     "discoveries": ["basin_sealed_aperture", "basin_coastal_glyphs", "basin_uncorroded_alloy"],
     "spoilerTier": 0
   },

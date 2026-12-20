@@ -143,6 +143,36 @@ describe('water rendering', () => {
     expect(fog.density).toBe(air.density);
   });
 
+  it('keeps offshore haze in sync with air weather across immersion and quality changes', () => {
+    const { service } = setup();
+    const bus = new TypedEventBus();
+    service.connect(bus);
+    service.setWaterSurfaces([{ min: [-3200, -3200], max: [3200, 3200], surfaceY: 0 }]);
+    const plane = service.scene.getObjectByName('water-surfaces')?.children[0] as Three.Mesh<
+      Three.PlaneGeometry,
+      Three.ShaderMaterial
+    >;
+    const { airFogScale, horizon } = plane.material.uniforms;
+    const fog = service.scene.fog;
+    if (!(fog instanceof FogExp2)) throw new Error('Missing fog');
+    const base = fog.density;
+    service.setWeather({ fogScale: 1.08, dusk: 0.45 });
+    expect(airFogScale?.value).toBe(1.08);
+    expect(horizon?.value).toEqual(fog.color);
+    bus.emit('player:medium-changed', { medium: 'water', depth: 9 });
+    service.setWeather({ fogScale: 0, dusk: 1 });
+    service.setQuality('low');
+    expect(airFogScale?.value).toBe(0.5);
+    expect(service.camera.far).toBeGreaterThan(255 / 0.5);
+    expect(horizon?.value).not.toEqual(fog.color);
+    bus.emit('player:medium-changed', { medium: 'air', depth: 0 });
+    expect(fog.density).toBeCloseTo(base * 0.5, 6);
+    expect(horizon?.value).toEqual(fog.color);
+    service.setWeather({ fogScale: 5 });
+    expect(airFogScale?.value).toBe(4);
+    service.dispose();
+  });
+
   it('places shared planes in XZ and replaces footprints without leaking drawables', () => {
     const { service } = setup();
     const surfaces = [

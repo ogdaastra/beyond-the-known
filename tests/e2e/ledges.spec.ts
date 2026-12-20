@@ -1,7 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { observeStroke } from './hand-motion';
 import type { GameServices } from '../../src/contracts';
 
-type Host = Window & { __BTK__?: GameServices; __BTK_STATUS__?: { ready: boolean } };
+type Host = Window & {
+  __BTK__?: GameServices;
+  __BTK_STATUS__?: { ready: boolean };
+};
 
 test('climb both basin faces and walk onto the upper landing', async ({ page }) => {
   test.slow();
@@ -24,6 +28,7 @@ test('climb both basin faces and walk onto the upper landing', async ({ page }) 
   } finally {
     await page.evaluate(() => (window as Host).__BTK__?.clock.setPaused(false));
   }
+  await observeStroke(page, 'climbing');
   await page.keyboard.down('w');
   try {
     await page.waitForFunction(() => {
@@ -42,4 +47,5 @@ test('climb both basin faces and walk onto the upper landing', async ({ page }) 
   await expect
     .poll(() => page.evaluate(() => (window as Host).__BTK__?.render.camera.position.y))
     .toBeCloseTo(11.75 + 1.62, 1);
+  await expect(page.locator('body')).toHaveAttribute('data-stroke', 'seen');
 });

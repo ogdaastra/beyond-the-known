@@ -43,15 +43,27 @@ export function createHudSystem(options: HudOptions): GameSystem {
   let services: GameServices | null = null;
   let sinceRefresh = DEBUG_REFRESH_SECONDS;
 
+  // Repeated system captions share one row until four seconds after the last arrival.
+  // Keep individual discoveries and insights distinct, even when their titles match.
+  const active = new Map<string, { item: HTMLElement; count: number; timer: number }>();
   const notify = (kind: NotificationKind, text: string): void => {
-    const item = document.createElement('div');
-    item.className = 'hud-notification';
-    item.dataset['kind'] = kind;
-    item.textContent = text;
-    notifications.append(item);
-    window.setTimeout(() => {
+    const prior = kind === 'system' ? active.get(text) : undefined;
+    const item = prior?.item ?? document.createElement('div');
+    const count = (prior?.count ?? 0) + 1;
+    if (prior) {
+      window.clearTimeout(prior.timer);
+      item.textContent = text + ' × ' + String(count);
+    } else {
+      item.className = 'hud-notification';
+      item.dataset['kind'] = kind;
+      item.textContent = text;
+      notifications.append(item);
+    }
+    const timer = window.setTimeout(() => {
+      if (kind === 'system') active.delete(text);
       item.remove();
     }, NOTIFICATION_MS);
+    if (kind === 'system') active.set(text, { item, count, timer });
   };
 
   const onKey = (event: KeyboardEvent): void => {
@@ -111,6 +123,8 @@ export function createHudSystem(options: HudOptions): GameSystem {
     },
     dispose() {
       window.removeEventListener('keydown', onKey);
+      for (const { timer } of active.values()) window.clearTimeout(timer);
+      active.clear();
       hud.remove();
     },
   };

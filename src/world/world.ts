@@ -1,3 +1,4 @@
+import type { makeApproach } from './trail';
 import { cutStone, stoneBatch, type Stone } from './stone';
 import type { Ledge } from './ledges';
 import {
@@ -52,6 +53,7 @@ interface Services {
   physics: Pick<GameServices['physics'], 'addCollider' | 'removeCollider'>;
   underwater?: readonly Passage[];
   passage?: Vec3;
+  approach?: typeof makeApproach;
 }
 export interface StreamedWorld extends WorldService {
   prepareGround(position: Vec3): Promise<number>;
@@ -86,6 +88,7 @@ export async function createWorld({
   physics,
   underwater = [],
   passage,
+  approach,
 }: Services): Promise<StreamedWorld> {
   const response = await fetch('/streamed/world.json');
   if (!response.ok) throw new Error(`World layout request failed (${response.status})`);
@@ -127,6 +130,7 @@ export async function createWorld({
 
   function install(chunk: Chunk, data: TerrainMesh) {
     let arch: Mesh | undefined;
+    let trail: ReturnType<typeof makeApproach>;
     const id = slot(chunk.x, chunk.z);
     const position: Vec3 = [chunk.x * CHUNK_SIZE, 0, chunk.z * CHUNK_SIZE];
     const geometry = new BufferGeometry();
@@ -154,6 +158,11 @@ export async function createWorld({
       if (collider) physics.removeCollider(collider);
       render.remove(mesh);
       geometry.dispose();
+      if (trail) {
+        render.remove(trail);
+        trail.geometry.dispose();
+        trail.material.dispose();
+      }
       if (arch) {
         render.remove(arch);
         arch.geometry.dispose();
@@ -161,6 +170,8 @@ export async function createWorld({
     }
     try {
       render.add(mesh);
+      trail = approach?.(chunk, data);
+      if (trail) render.add(trail);
       const local = stones.filter(
         ([[x, , z]]) => chunkIndex(x) === chunk.x && chunkIndex(z) === chunk.z,
       );

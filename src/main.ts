@@ -28,16 +28,18 @@ import {
 } from './core';
 import { MemoryPersistence } from './persistence/memory-persistence';
 import { createNullInput } from './player/null-input';
+import bubbles from '../assets/audio/dive-bubbles.ogg?url';
+import surface from '../assets/audio/dive-surface.ogg?url';
+import breath from '../assets/audio/dive-breath.ogg?url';
 import air from '../assets/audio/basin-air.ogg?url';
 import surf from '../assets/audio/basin-surf.ogg?url';
 import deep from '../assets/audio/basin-deep.ogg?url';
 import { createNullAudio, WebAudio } from './audio';
 import { DiscoveryEngine } from './discovery';
-import { BasinMechanism } from './gameplay/mechanism';
+import { basinMechanism } from './gameplay/mechanism';
 import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
 import { FirstPersonKit } from './player/first-person-kit';
-import type { makeFieldKit } from './player/field-kit';
 import { BrowserInput, FirstPersonController } from './player';
 import { InteractionSystem, ScannerSystem } from './gameplay';
 import { Receiver } from './gameplay/receiver';
@@ -55,14 +57,17 @@ import { attachBasinArt } from './rendering/materials/basin-art';
 import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
 import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
+import { cullTerrain } from './rendering/terrain-ranges';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
+import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
 import { ScanFeedback } from './gameplay/scan-feedback';
 import { FocusSites } from './gameplay/focus-sites';
 import { Wildlife } from './gameplay/wildlife';
-import { fieldKitPose } from './rendering/materials/field-kit';
+import { makeFieldKit } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
+import { makeApproach } from './world/trail';
 import { basinPassage } from './world/entrance';
 import { basinLedges } from './world/ledges';
 import { shelfPassages } from './world/shelf-passages';
@@ -235,11 +240,12 @@ async function boot(): Promise<void> {
   try {
     if (set === 'main')
       streamed = await createWorld({
+        approach: makeApproach,
         passage: basinPassage,
         underwater: shelfPassages,
         bus,
         content,
-        render: createBasinTerrainView(render, coast?.finish),
+        render: cullTerrain(createBasinTerrainView(render, coast?.finish)),
         ledges: basinLedges,
         stones: basinStones,
         physics,
@@ -285,6 +291,7 @@ async function boot(): Promise<void> {
   const audio = new WebAudio(
     () => settings.values.captions,
     set === 'main' ? { air, surf, deep } : undefined,
+    set === 'main' ? { bubbles, surface, breath } : undefined,
   );
   const services: GameServices = {
     bus,
@@ -305,7 +312,7 @@ async function boot(): Promise<void> {
     streamed ? { prepareGround: streamed.prepareGround.bind(streamed) } : {},
   );
   const interaction = new InteractionSystem();
-  const mechanism = streamed && !orbitOnly ? new BasinMechanism(interaction) : null;
+  const mechanism = streamed && !orbitOnly ? basinMechanism(content, interaction) : null;
   if (mechanism) persistence.register(mechanism.saveProvider());
   const target = entityId('range_receiver');
   const removeScene = streamed ? lightBasin(services) : buildRange(services, interaction, target);
@@ -330,7 +337,7 @@ async function boot(): Promise<void> {
         input.dispose();
       },
     },
-    createPauseMenu(uiRoot, settings),
+    createPauseMenu(uiRoot, settings, set === 'main' && !orbitOnly),
     ...(orbitOnly
       ? [
           {
@@ -352,19 +359,12 @@ async function boot(): Promise<void> {
     },
   ];
   if (streamed && !orbitOnly) {
-    // Optional until A4's field kit lands. Keep a single pose owner in either build.
-    type Kit = ReturnType<typeof makeFieldKit>;
-    const models = import.meta.glob<(assets: typeof render.assets) => Kit>(
-      './rendering/materials/field-kit.ts',
-      { eager: true, import: 'makeFieldKit' },
-    );
-    const createKit = models['./rendering/materials/field-kit.ts'];
     systems.push(
       new Receiver(),
       new FirstPersonKit(
         () => player.movementMode,
         () => settings.values.reducedMotion,
-        createKit ? () => createKit(render.assets) : undefined,
+        () => makeFieldKit(render.assets),
       ),
     );
   }
@@ -385,15 +385,15 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
-    // A5's pose system consumes the fitted kit directly once registered.
-    if (!systems.some((system) => system.id === 'first-person-kit')) systems.push(fieldKitPose());
     systems.push(scanner, new Wildlife(interaction, scanner), new FocusSites(interaction, scanner));
-    systems.push(new ScanFeedback(scanner));
+    systems.push(
+      new ScanFeedback(scanner),
+      new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
+    );
   }
-  // Retire the scale reference as soon as A5 registers the kit, including its effects-layer build.
-  if (streamed) render.enableBasin(!orbitOnly && !systems.some((s) => s.id === 'first-person-kit'));
+  if (streamed) render.enableBasin();
   const loop = new GameLoop({ systems, clock, perf });
-  await startScene(services, systems, loop, player, render.view.forKit(render));
+  await startScene(services, systems, loop, player);
 }
 
 async function startScene(
@@ -401,7 +401,6 @@ async function startScene(
   systems: readonly GameSystem[],
   loop: GameLoop,
   player?: FirstPersonController,
-  kitRender?: GameServices['render'],
 ): Promise<void> {
   const { bus, persistence } = services;
   const dispose = () => {
@@ -415,8 +414,7 @@ async function startScene(
   };
   try {
     for (const system of systems) {
-      const kit = kitRender && system.id === 'first-person-kit';
-      await system.init?.(kit ? { ...services, render: kitRender } : services);
+      await system.init?.(services);
       if (system === player) persistence.register(player.saveProvider());
     }
   } catch (error) {
