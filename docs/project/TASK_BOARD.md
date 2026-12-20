@@ -399,8 +399,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M4-A6-03 | First-use keys, mouse look and grouped settings                                   | review #251          |
 | T-M4-A6-04 | Checkpoint details and previous slot download after import                        | review #254          |
 | T-M4-A6-05 | Return to mouse look, identify the build and prepare a separate facilitator sheet | review #255          |
-| T-M4-A6-06 | Both regions on one fresh slot with input and reload                              | review this PR       |
-| T-M5-A6-01 | Regional crossfade, captions and recorded totals                                  | review this PR       |
+| T-M4-A6-06 | Both regions on one fresh slot with input and reload                              | review #258          |
+| T-M5-A6-01 | Regional crossfade, captions and recorded totals                                  | review #258          |
 
 **Integration · 2026-12-20**
 
@@ -409,6 +409,9 @@ Merge top to bottom, once per PR. The coordinator owns the live checklist in
 dive and deeper layers in the Azure 013edcc master capture. Local Chromium
 uses software WebGL, so point 8 still needs target hardware after 1–7.
 The new facilitator sheet is separate from the held focus page.
+The two-region journey passed with 23 records after reload. A separate
+keyboard-only crossing passed from fresh spawn without debug positioning
+(3.3 minutes on software WebGL). See tests/route/README.md.
 
 **Requests:**
 

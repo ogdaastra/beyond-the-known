@@ -6,16 +6,23 @@ type Host = Window & { __BTK__?: GameServices };
 test('reach the next region from a fresh spawn entirely by walking and swimming', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 320, height: 180 });
+  await page.setViewportSize({ width: 240, height: 135 });
   await page.goto('/?debug');
   await page.waitForFunction(() => !!(window as Host).__BTK__);
   await expect(page.locator('.save-controls')).toContainText('Autosaves');
   await page.evaluate(() => (window as Host).__BTK__?.render.setQuality('low'));
+  // Pass the windbreak on its south side, then follow the graded bank.
+  await page.keyboard.down('a');
+  await page.waitForFunction(() => ((window as Host).__BTK__?.render.camera.position.x ?? 16) < 0);
+  await page.keyboard.up('a');
+  await page.keyboard.down('w');
+  await page.waitForFunction(() => ((window as Host).__BTK__?.render.camera.position.z ?? 80) < 74);
+  await page.keyboard.up('w');
   await page.keyboard.down('Shift');
   await page.keyboard.down('a');
   try {
     await page.waitForFunction(
-      () => ((window as Host).__BTK__?.render.camera.position.x ?? 0) < -55,
+      () => ((window as Host).__BTK__?.render.camera.position.x ?? 0) < -58,
       null,
       { timeout: 120000 },
     );

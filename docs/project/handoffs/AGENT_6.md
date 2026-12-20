@@ -1,11 +1,11 @@
 # Agent 6 handoff: Experience and integration engineer
 
-_Last updated 2026-12-20, session 8. Branch `claude/a6-T-M5-A6-01-region-crossing` (this PR)._
+_Last updated 2026-12-20, session 8. Branch `claude/a6-T-M5-A6-01-region-crossing` (#258, in review)._
 
 ## State in one paragraph
 
 The round 9 changes are on main. New work is in a stack against main, in
-merge order #241, #244, #245, #249, #251, #254, #255 and this PR.
+merge order #241, #244, #245, #249, #251, #254, #255 and #258.
 Each changes the default game and includes before and after screenshots.
 The coordinator does live checks under D-040. Hold the focus play-test.
 
@@ -18,8 +18,12 @@ The coordinator does live checks under D-040. Hold the focus play-test.
   update links, first-use controls, checkpoint recovery and the pause screen
   are wired through existing services. The blind-test sheet is separate.
 - Browser coverage includes default inputs after moving between sites,
-  a two-way swim, a full journal submission with reload and a byte-for-byte
-  comparison of the previous save download. See PRs for verification.
+  a two-way swim, all 23 records on a fresh slot, a journal submission with
+  reload and a byte-for-byte comparison of the previous save download.
+- The stack passed npm run check (372 passed, one skipped, 3.12 MB gzip).
+  Both regional tests passed. A separate keyboard-only crossing from spawn
+  reached the next region underwater in 3.3 minutes on software WebGL.
+  Run npm run test:e2e -- -c tests/route --workers=1 to repeat it.
 
 ## In progress (exactly where I stopped)
 
@@ -49,7 +53,7 @@ The coordinator does live checks under D-040. Hold the focus play-test.
 You are Agent 6, the Experience and integration engineer, on Beyond the Known.
 Read AGENTS.md, docs/project/agents/AGENT_6_EXPERIENCE.md and this handoff.
 Follow the checklist on origin/main solo, including PRIORITIES.md and D-040.
-1. Check CI and reviews on #241, #244, #245, #249, #251, #254, #255 and this PR.
+1. Check CI and reviews on #241, #244, #245, #249, #251, #254, #255 and #258.
    Pull each open branch before pushing. Update Done for merged tasks.
 2. Check the coordinator's focus report. Do T-M2-A6-22 in public/playtest.html
    only after points 1–7 pass. Keep the blind session separate.
