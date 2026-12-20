@@ -69,6 +69,7 @@ import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
 import { ScanFeedback } from './gameplay/scan-feedback';
+import { crossing } from './gameplay/crossing';
 import { SurveyGear } from './gameplay/gear';
 import { fieldReader } from './gameplay/field-reader';
 import { fieldGoals } from './gameplay/field-goals';
@@ -422,6 +423,9 @@ async function boot(): Promise<void> {
   ];
   if (streamed && !orbitOnly) {
     systems.push(
+      ...(basinControl
+        ? [crossing(basinControl.binding().puzzle, () => basinControl.binding().bank.solved)]
+        : []),
       gear,
       new Receiver(false, undefined, {
         extended: () => gear.receiver,

@@ -119,4 +119,68 @@ test('field investigation advances through play and resumes at the next question
   await page.keyboard.down('f');
   await expect(page.locator('.field-bearing')).toBeVisible();
   await page.keyboard.up('f');
+  async function connect(ids: string[]) {
+    const titles = await page.evaluate(
+      (ids) =>
+        ids.map((id) => {
+          const title = (window as Host).__BTK__?.content.bundle.discoveries.find(
+            (d) => d.id === id,
+          )?.title;
+          if (!title) throw new Error('Missing journal entry');
+          return title;
+        }),
+      ids,
+    );
+    await page.keyboard.press('j');
+    const journal = page.getByRole('dialog', { name: 'Journal' });
+    for (const name of titles) await journal.getByRole('checkbox', { name }).check();
+    await journal.getByRole('button', { name: 'Connect observations' }).click();
+    await expect(journal.getByRole('status')).toHaveText('New insight recorded.');
+    await page.keyboard.press('j');
+    await expect(journal).toBeHidden();
+    if (!(await page.evaluate(() => !!document.pointerLockElement))) await enter(page);
+  }
+  await connect(['basin_split_blade_arches', 'basin_coastal_glyphs']);
+  await approach(page, [-26, 1.125, -54]);
+  await page.evaluate(() => {
+    const game = (window as Host).__BTK__;
+    game?.bus.on('interaction:focus-changed', ({ target }) => {
+      document.body.dataset['control'] = target ?? '';
+    });
+    let n = 0;
+    game?.bus.on('puzzle:state-changed', () => {
+      document.body.dataset['actions'] = String(++n);
+    });
+  });
+  async function use(target: string, point: Vec3, count: number) {
+    await aim(page, point);
+    await expect(page.locator('body')).toHaveAttribute('data-control', target);
+    await page.keyboard.press('e');
+    await expect(page.locator('body')).toHaveAttribute('data-actions', String(count));
+  }
+  for (const [i, index] of [2, 3, 3].entries()) {
+    await use('basin_control_' + String(index), [-26 + (index - 2) * 1.1, 1.58, -56], i + 1);
+  }
+  await page.waitForFunction(
+    () => (window as Host).__BTK__?.render.scene.getObjectByName('field-crossing')?.visible,
+  );
+  // Walk across the region boundary on the actual new deck.
+  await approach(page, [-46, 1.42, -125]);
+  await aim(page, [-46, 2, -130]);
+  await page.keyboard.down('w');
+  try {
+    await page.waitForFunction(
+      () => {
+        const game = (window as Host).__BTK__;
+        const p = game?.render.camera.position;
+        return (
+          p && p.y > 2.9 && p.z < -129 && game.world.regionAt([p.x, p.y, p.z]) === 'submerged_ruins'
+        );
+      },
+      undefined,
+      { timeout: 20000 },
+    );
+  } finally {
+    await page.keyboard.up('w');
+  }
 });

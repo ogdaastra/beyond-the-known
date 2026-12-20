@@ -22,7 +22,7 @@ const approach = [
 ] as const;
 const crossing = [
   ['basin_sealed_aperture', 'Try the three controls beside the coastal markings.'],
-  ['ruins_submerged_ribs', 'Survey the first submerged terrace across the northern channel.'],
+  ['ruins_submerged_ribs', 'Follow the lit crossing west and north. Scan below the far end.'],
   ['ruins_acoustic_flutes', 'Listen east of the first submerged arches.'],
   ['ruins_submerged_alloy_seam', 'Scan the joint on the western edge of the terrace.'],
   ['ruins_liquid_wave_glyphs', 'Read the carving on the east side of the lower shelf.'],
