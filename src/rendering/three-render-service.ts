@@ -6,6 +6,7 @@ import {
   WebGLRenderer,
   type Object3D,
 } from 'three';
+import { createSiteLights } from './site-light';
 import { lightClouds } from './cloud-light';
 import { bindBasinSky } from './basin-sky';
 import { createViewLayer } from './view-model';
@@ -14,6 +15,7 @@ import {
   QUALITY_PRESETS,
   SYSTEM_ORDER,
   type EventBus,
+  type DiscoveryDefinition,
   type GameClock,
   type GameSystem,
   type QualityPreset,
@@ -48,7 +50,11 @@ export interface ThreeRenderService extends RenderService {
   readonly diveLight: ReturnType<typeof createSeaLight>['dive'];
   readonly renderer: WebGLRenderer;
   readonly view: ReturnType<typeof createViewLayer>;
-  enableBasin(stones: readonly Footprint[], passages: readonly CoveredSwim[]): void;
+  enableBasin(
+    stones: readonly Footprint[],
+    passages: readonly CoveredSwim[],
+    sites?: { bus: EventBus; discoveries: readonly DiscoveryDefinition[] },
+  ): void;
   setWaterSurfaces(surfaces: readonly WaterSurface[]): void;
   connect(bus: EventBus): void;
   setWeather(weather: Weather): void;
@@ -85,6 +91,8 @@ export function createThreeRenderService(
   const seaLight = createSeaLight();
   const atmosphere = createAtmosphere(scene, seaLight);
   const relief = createRelief();
+  let sites: ReturnType<typeof createSiteLights> | undefined;
+  let still = false;
   const water = createWater(scene, atmosphere, seaLight);
   let unsubscribeMedium: (() => void) | undefined;
   let bus: EventBus | undefined;
@@ -125,6 +133,7 @@ export function createThreeRenderService(
     renderer.shadowMap.enabled = quality.shadowDistance > 0;
     water.setQuality(quality.preset);
     relief.setDetail(quality.preset !== 'low');
+    sites?.setDetail(quality.preset !== 'low');
     atmosphere.setQuality(quality.preset);
     if (quality.preset === 'low' && airExposure !== undefined) applyImmersion(target);
     camera.aspect = width / Math.max(1, height);
@@ -150,9 +159,11 @@ export function createThreeRenderService(
       },
     },
     diveLight: seaLight.dive,
-    enableBasin(stones, passages) {
+    enableBasin(stones, passages, content) {
       seaLight.passages.replace(passages);
-      relief.bake(stones);
+      if (content) sites ??= createSiteLights(scene, content.bus, content.discoveries, relief);
+      sites?.setDetail(quality.preset !== 'low');
+      relief.bake(stones, sites?.field);
       releaseSky ??= bindBasinSky(resources.assets, atmosphere.setPanorama);
     },
     assets: resources.assets,
@@ -180,8 +191,9 @@ export function createThreeRenderService(
     },
     setWeather(weather) {
       atmosphere.setWeather(weather);
-      seaLight.dive.reduce(weather.reducedMotion ?? false);
-      water.setReducedMotion(weather.reducedMotion ?? false);
+      still = weather.reducedMotion ?? false;
+      seaLight.dive.reduce(still);
+      water.setReducedMotion(still);
     },
     advanceWeather(dt) {
       // D-029 reports in metre bands. Ease between them without polling the world.
@@ -189,6 +201,7 @@ export function createThreeRenderService(
         const delta = target - immersion;
         applyImmersion(Math.abs(delta) < 0.0001 ? target : target - delta * Math.exp(-8 * dt));
       }
+      sites?.advance(dt, still);
       atmosphere.advance(dt);
       seaLight.dive.advance(dt);
       water.advance(dt);
@@ -245,6 +258,7 @@ export function createThreeRenderService(
       bus = undefined;
       releaseSky?.();
       view.dispose();
+      sites?.dispose();
       relief.dispose();
       seaLight.dive.dispose();
       water.dispose();

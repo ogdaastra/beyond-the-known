@@ -468,6 +468,7 @@ async function boot(): Promise<void> {
         ),
       ],
       shelfPassages,
+      { bus, discoveries: content.bundle.discoveries },
     );
   const loop = new GameLoop({ systems, clock, perf });
   await startScene(services, systems, loop, player);

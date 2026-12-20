@@ -207,3 +207,12 @@ It shares the existing fog pass and adds no light object or textures.
 The optional local accent follows physical state over 2.5 seconds of
 unpaused weather time. Restore and reduced motion apply it immediately.
 The lamp works independently of that accent.
+
+## Site lighting
+
+The default game lights every placed, active discovery. The terrain and
+coast kit share a 192 KiB field of light intensity and elevation. One
+depth-tested batch catches the light in the air or water out to 44 m.
+Low keeps eight layers per site and freezes the drift. A new record or
+replay lifts the light locally for two seconds. Reduced motion keeps it
+steady. The effect has no input, interaction or save state.
