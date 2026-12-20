@@ -381,10 +381,9 @@ async function boot(): Promise<void> {
     systems.push(scanner, new Wildlife(interaction, scanner), new FocusSites(interaction, scanner));
     systems.push(new ScanFeedback(scanner));
   }
-  // Retire the scale reference as soon as A5 registers the kit, including its effects-layer build.
-  if (streamed) render.enableBasin(!orbitOnly && !systems.some((s) => s.id === 'first-person-kit'));
+  if (streamed) render.enableBasin(false);
   const loop = new GameLoop({ systems, clock, perf });
-  await startScene(services, systems, loop, player, render.view.forKit(render));
+  await startScene(services, systems, loop, player);
 }
 
 async function startScene(
@@ -392,7 +391,6 @@ async function startScene(
   systems: readonly GameSystem[],
   loop: GameLoop,
   player?: FirstPersonController,
-  kitRender?: GameServices['render'],
 ): Promise<void> {
   const { bus, persistence } = services;
   const dispose = () => {
@@ -406,8 +404,7 @@ async function startScene(
   };
   try {
     for (const system of systems) {
-      const kit = kitRender && system.id === 'first-person-kit';
-      await system.init?.(kit ? { ...services, render: kitRender } : services);
+      await system.init?.(services);
       if (system === player) persistence.register(player.saveProvider());
     }
   } catch (error) {
