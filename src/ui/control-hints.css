@@ -1,0 +1,57 @@
+.control-hints {
+  position: fixed;
+  inset: 1rem auto auto 1rem;
+  box-sizing: border-box;
+  max-width: calc(100vw - 10rem);
+  padding: 0.6em 2.9em 0.6em 0.9em;
+  border-inline-start: 3px solid #3fd6ff;
+  border-radius: 3px;
+  background: rgb(10 24 36 / 94%);
+  color: #f0f1df;
+  font:
+    calc(1rem * var(--text-scale, 1))/1.5 system-ui,
+    sans-serif;
+}
+.control-hints ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 1.25em;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.control-hints kbd {
+  font:
+    650 1em/1.25 system-ui,
+    sans-serif;
+  color: #75e1fa;
+}
+.control-hints button {
+  position: absolute;
+  right: 0.3em;
+  top: 0.3em;
+  width: 1.6em;
+  height: 1.6em;
+  font:
+    1.25em/1 system-ui,
+    sans-serif;
+  background: #203b4c;
+  color: inherit;
+  border: 1px solid #648a9e;
+  cursor: pointer;
+}
+.control-hints button:focus-visible {
+  outline: 2px solid #ffd27a;
+}
+[data-mouse-look] > .control-hints,
+#ui-root:has(
+    .hud-debug:not([hidden]),
+    .interaction-prompt:not([hidden]),
+    .save-controls[open],
+    .save-controls[data-warning],
+    dialog[open]
+  )
+  > .control-hints {
+  display: none;
+}

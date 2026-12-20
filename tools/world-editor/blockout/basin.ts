@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bakeShelf } from './shelf';
 import { shapeRim } from './rim';
+import { inletWalk, outerRelief } from './outer';
 import { focusHeight } from './focus';
 import layout from '../../../public/streamed/world.json';
 
@@ -96,7 +97,10 @@ export function bake(x: number, z: number): Buffer {
     for (let i = -1; i <= 65; i++) {
       const u = Math.max(-128, Math.min(128, x * 128 + i * 2));
       const v = Math.max(-128, Math.min(128, z * 128 + j * 2));
-      bytes.writeFloatLE(focusHeight(u, v, shore(u, v)), ((j + 1) * 67 + i + 1) * 4);
+      bytes.writeFloatLE(
+        inletWalk(u, v, focusHeight(u, v, shore(u, v)) + outerRelief(u, v)),
+        ((j + 1) * 67 + i + 1) * 4,
+      );
     }
   return shapeRim(bytes, x, z);
 }

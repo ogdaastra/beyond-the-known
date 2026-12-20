@@ -1,0 +1,326 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { discoveryId, insightId, puzzleId } from '../../src/contracts';
+import {
+  SimulationClock,
+  TypedEventBus,
+  createContentService,
+  parseContent,
+  type ContentFile,
+} from '../../src/core';
+import { DiscoveryEngine } from '../../src/discovery';
+import { basinMarkers, basinStones } from '../../src/world/basin-sites';
+import layout from '../../public/streamed/world.json';
+import { validateContentGraph } from '../validators/content-graph';
+import { listFiles, repoRoot } from '../validators/fs-utils';
+import { survey } from '../world-editor/survey';
+
+function loadMainBundle() {
+  const files: ContentFile[] = listFiles('content', (p) => p.endsWith('.json')).map((path) => ({
+    path,
+    data: JSON.parse(readFileSync(join(repoRoot, path), 'utf8')) as unknown,
+  }));
+  return parseContent(files, 'main');
+}
+
+function loadSurvey() {
+  const tiles = layout.tiles.map((t) => {
+    const buf = readFileSync(join(repoRoot, 'public/streamed', t.file));
+    return {
+      ...t,
+      heights: new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4),
+    };
+  });
+  return survey(tiles);
+}
+
+function isBlockedByBasinStone(x: number, z: number): boolean {
+  return basinStones.some(([[u, sy, v], [w, sh, d], yaw]) => {
+    // Deep submerged stones can be swum over freely.
+    if (sy + 0.8 * sh < -1.5) return false;
+    const dx = (x - u) * Math.cos(yaw) - (z - v) * Math.sin(yaw);
+    const dz = (x - u) * Math.sin(yaw) + (z - v) * Math.cos(yaw);
+    return Math.abs(dx) < w / 2 + 0.3 && Math.abs(dz) < d / 2 + 0.3;
+  });
+}
+
+function reachableCellsFromSpawn(
+  sample: (x: number, z: number) => number | null,
+  spawn: readonly [number, number, number],
+): Set<string> {
+  const startX = Math.round(spawn[0] / 2) * 2;
+  const startZ = Math.round(spawn[2] / 2) * 2;
+  const key = (x: number, z: number) => `${String(x)},${String(z)}`;
+  const visited = new Set<string>([key(startX, startZ)]);
+  const queue: [number, number][] = [[startX, startZ]];
+  const dirs: readonly [number, number][] = [
+    [2, 0],
+    [-2, 0],
+    [0, 2],
+    [0, -2],
+  ];
+
+  while (queue.length > 0) {
+    const current = queue.shift();
+    if (!current) break;
+    const [cx, cz] = current;
+    const cy = sample(cx, cz);
+    if (cy === null) continue;
+    for (const [dx, dz] of dirs) {
+      const nx = cx + dx;
+      const nz = cz + dz;
+      if (nx < -128 || nx > 126 || nz < -256 || nz > 126) continue;
+      const nextKey = key(nx, nz);
+      if (visited.has(nextKey)) continue;
+      const ny = sample(nx, nz);
+      if (ny === null || isBlockedByBasinStone(nx, nz)) continue;
+      // 45° walkable limit (2 m height change over 2 m grid pitch) or swimmable water column.
+      const swimmable = cy < -0.85 && ny < -0.85;
+      const walkable = Math.abs(ny - cy) <= 2.0;
+      if (swimmable || walkable) {
+        visited.add(nextKey);
+        queue.push([nx, nz]);
+      }
+    }
+  }
+  return visited;
+}
+
+describe('focus-area placements and reachability (T-M2-A3-30)', () => {
+  it('passes schema and strict mystery-graph validation with zero errors or warnings', () => {
+    const { bundle, issues } = loadMainBundle();
+    expect(issues).toEqual([]);
+    const report = validateContentGraph(bundle);
+    expect(report.errors).toEqual([]);
+    expect(report.warnings).toEqual([]);
+  });
+
+  it('grounds every Arrival Basin discovery on A2 final terrain, clear of outcrops and reachable from spawn', () => {
+    const { bundle } = loadMainBundle();
+    const { sample } = loadSurvey();
+    const region = bundle.regions.find((r) => r.id === 'arrival_basin');
+    expect(region?.spawn).toBeDefined();
+    if (!region?.spawn) return;
+
+    const visited = reachableCellsFromSpawn(sample, region.spawn);
+    const basinDiscoveries = bundle.discoveries.filter(
+      (d) => d.region === 'arrival_basin' && !d.deprecated,
+    );
+    expect(basinDiscoveries.length).toBeGreaterThanOrEqual(16);
+
+    for (const d of basinDiscoveries) {
+      expect(d.location, `${d.id} must define a location`).toBeDefined();
+      if (!d.location) continue;
+      const [x, y, z] = d.location.position;
+
+      // Inside authored region bounds.
+      expect(x, `${d.id} X in bounds`).toBeGreaterThanOrEqual(region.bounds.min[0]);
+      expect(x, `${d.id} X in bounds`).toBeLessThanOrEqual(region.bounds.max[0]);
+      expect(y, `${d.id} Y in bounds`).toBeGreaterThanOrEqual(region.bounds.min[1]);
+      expect(y, `${d.id} Y in bounds`).toBeLessThanOrEqual(region.bounds.max[1]);
+      expect(z, `${d.id} Z in bounds`).toBeGreaterThanOrEqual(region.bounds.min[2]);
+      expect(z, `${d.id} Z in bounds`).toBeLessThanOrEqual(region.bounds.max[2]);
+
+      // Grounded on the baked terrain surface within sub-millimetre tolerance.
+      const ground = sample(x, z);
+      expect(ground, `${d.id} must lie on streamed terrain`).not.toBeNull();
+      if (ground !== null) {
+        expect(Math.abs(y - ground), `${d.id} Y drift against baked terrain`).toBeLessThan(0.001);
+      }
+
+      // If anchored on an A2 basinMarkers placement, exact X/Y/Z agreement.
+      const marker = basinMarkers.placements.find(
+        (p) => p.position[0] === x && p.position[2] === z,
+      );
+      if (marker) {
+        expect(Math.abs(y - marker.position[1]), `${d.id} matches ${marker.id}`).toBeLessThan(
+          0.001,
+        );
+      }
+
+      // No stone outcrop overlaps the discovery pivot.
+      for (const [[u, , v], [w, , depth], yaw] of basinStones) {
+        const dx = (x - u) * Math.cos(yaw) - (z - v) * Math.sin(yaw);
+        const dz = (x - u) * Math.sin(yaw) + (z - v) * Math.cos(yaw);
+        const insideStone = Math.abs(dx) < w / 2 + 0.25 && Math.abs(dz) < depth / 2 + 0.25;
+        expect(insideStone, `${d.id} must not sit inside outcrop at [${u}, ${v}]`).toBe(false);
+      }
+
+      // Comfortable interaction radius for InteractionSystem aiming and proximity checks.
+      expect(d.location.radius, `${d.id} interaction radius`).toBeGreaterThanOrEqual(4);
+
+      // Reachable by continuous walk/swim traversal from spawn.
+      const gx = Math.round(x / 2) * 2;
+      const gz = Math.round(z / 2) * 2;
+      expect(visited.has(`${String(gx)},${String(gz)}`), `${d.id} reachable from spawn`).toBe(true);
+    }
+  });
+
+  it('grounds every Arrival Basin structure on baked terrain inside region bounds', () => {
+    const { bundle } = loadMainBundle();
+    const { sample } = loadSurvey();
+    const region = bundle.regions.find((r) => r.id === 'arrival_basin');
+    expect(region).toBeDefined();
+    if (!region) return;
+
+    const basinStructures = bundle.structures.filter(
+      (s) => s.region === 'arrival_basin' && !s.deprecated,
+    );
+    expect(basinStructures.length).toBeGreaterThanOrEqual(9);
+
+    for (const s of basinStructures) {
+      expect(s.position, `${s.id} must define a position`).toBeDefined();
+      if (!s.position) continue;
+      const [x, y, z] = s.position;
+      const ground = sample(x, z);
+      expect(ground, `${s.id} must lie on streamed terrain`).not.toBeNull();
+      if (ground !== null) {
+        expect(Math.abs(y - ground), `${s.id} Y drift against baked terrain`).toBeLessThan(0.001);
+      }
+      expect(x).toBeGreaterThanOrEqual(region.bounds.min[0]);
+      expect(x).toBeLessThanOrEqual(region.bounds.max[0]);
+      expect(z).toBeGreaterThanOrEqual(region.bounds.min[2]);
+      expect(z).toBeLessThanOrEqual(region.bounds.max[2]);
+    }
+  });
+
+  it('maintains symmetric relatedDiscoveries links across the main content bundle', () => {
+    const { bundle } = loadMainBundle();
+    const byId = new Map(bundle.discoveries.map((d) => [d.id, d]));
+    for (const d of bundle.discoveries) {
+      for (const related of d.relatedDiscoveries) {
+        const peer = byId.get(related);
+        expect(peer, `${d.id} related discovery ${related} exists`).toBeDefined();
+        expect(
+          peer?.relatedDiscoveries.includes(d.id),
+          `${related} should reciprocally reference ${d.id}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('allows earning every insight via each authored connection and solution route', () => {
+    const { bundle } = loadMainBundle();
+    const content = createContentService(bundle);
+    const discById = new Map(bundle.discoveries.map((d) => [d.id, d]));
+
+    const recordWithPrereqs = (engine: DiscoveryEngine, id: string): void => {
+      if (engine.isRecorded(discoveryId(id))) return;
+      const def = discById.get(id);
+      expect(def, `discovery ${id} exists`).toBeDefined();
+      for (const pre of def?.prerequisites ?? []) recordWithPrereqs(engine, pre);
+      expect(engine.record(discoveryId(id)), `record ${id}`).toBe(true);
+    };
+
+    expect(bundle.discoveries.length).toBeGreaterThanOrEqual(23);
+    expect(bundle.puzzles.length).toBeGreaterThanOrEqual(2);
+    expect(bundle.insights.length).toBeGreaterThanOrEqual(4);
+
+    const rev1 = bundle.insights.find((i) => i.id === 'ins_rev1_downward_instrument');
+    expect(rev1, 'First Revelation exists').toBeDefined();
+    expect(rev1?.recontextualizes).toHaveLength(5);
+    for (const recon of rev1?.recontextualizes ?? []) {
+      expect(discById.get(recon.discovery)?.region).toBe('arrival_basin');
+    }
+
+    for (const def of bundle.insights) {
+      if (def.deprecated) continue;
+      for (const trigger of def.earnedBy) {
+        const engine = new DiscoveryEngine({
+          content,
+          bus: new TypedEventBus(),
+          clock: new SimulationClock(),
+        });
+        if (trigger.kind === 'connection') {
+          for (const d of trigger.discoveries) recordWithPrereqs(engine, d);
+          expect(engine.proposeConnection(trigger.discoveries.map((d) => discoveryId(d)))).toBe(
+            insightId(def.id),
+          );
+        } else if (trigger.kind === 'solution') {
+          // Knowledge-free rule (D-006): puzzle solution works with zero prior discoveries/insights.
+          expect(engine.notifyPuzzleSolved(puzzleId(trigger.puzzle))).toContain(insightId(def.id));
+        }
+        expect(engine.hasInsight(insightId(def.id))).toBe(true);
+      }
+    }
+  });
+
+  it('grounds Submerged Ruins discoveries and structures on #174 shelf terrain reachable by swimming from spawn', () => {
+    const { bundle } = loadMainBundle();
+    const { sample } = loadSurvey();
+    const basin = bundle.regions.find((r) => r.id === 'arrival_basin');
+    const ruins = bundle.regions.find((r) => r.id === 'submerged_ruins');
+    expect(basin?.spawn).toBeDefined();
+    expect(ruins).toBeDefined();
+    if (!basin?.spawn || !ruins) return;
+
+    const visited = reachableCellsFromSpawn(sample, basin.spawn);
+    const ruinsDiscoveries = bundle.discoveries.filter(
+      (d) => d.region === 'submerged_ruins' && !d.deprecated,
+    );
+    expect(ruinsDiscoveries).toHaveLength(7);
+
+    for (const d of ruinsDiscoveries) {
+      expect(d.location, `${d.id} must define a location`).toBeDefined();
+      if (!d.location) continue;
+      const [x, y, z] = d.location.position;
+
+      expect(x, `${d.id} X in bounds`).toBeGreaterThanOrEqual(ruins.bounds.min[0]);
+      expect(x, `${d.id} X in bounds`).toBeLessThanOrEqual(ruins.bounds.max[0]);
+      expect(y, `${d.id} underwater`).toBeLessThan(0);
+      expect(y, `${d.id} Y in bounds`).toBeGreaterThanOrEqual(ruins.bounds.min[1]);
+      expect(z, `${d.id} Z in bounds`).toBeGreaterThanOrEqual(ruins.bounds.min[2]);
+      expect(z, `${d.id} Z in bounds`).toBeLessThanOrEqual(ruins.bounds.max[2]);
+      expect(d.location.radius, `${d.id} interaction radius`).toBeGreaterThanOrEqual(4);
+
+      const ground = sample(x, z);
+      expect(ground, `${d.id} lies on streamed shelf terrain`).not.toBeNull();
+      if (ground !== null) {
+        if (d.type === 'organism') {
+          // Pelagic swimmers hover slightly above the lower shelf floor.
+          expect(y - ground, `${d.id} hovers cleanly above floor`).toBeGreaterThanOrEqual(0);
+          expect(y - ground, `${d.id} stays close to shelf floor`).toBeLessThanOrEqual(2);
+        } else {
+          expect(Math.abs(y - ground), `${d.id} Y drift against shelf terrain`).toBeLessThan(0.001);
+        }
+      }
+
+      const gx = Math.round(x / 2) * 2;
+      const gz = Math.round(z / 2) * 2;
+      expect(visited.has(`${String(gx)},${String(gz)}`), `${d.id} reachable from basin spawn`).toBe(
+        true,
+      );
+    }
+
+    const ruinsStructures = bundle.structures.filter(
+      (s) => s.region === 'submerged_ruins' && !s.deprecated,
+    );
+    expect(ruinsStructures).toHaveLength(4);
+    for (const s of ruinsStructures) {
+      expect(s.position).toBeDefined();
+      if (!s.position) continue;
+      const [x, y, z] = s.position;
+      const ground = sample(x, z);
+      expect(ground).not.toBeNull();
+      if (ground !== null) {
+        expect(Math.abs(y - ground), `${s.id} grounded on shelf`).toBeLessThan(0.001);
+      }
+    }
+
+    const drifter = bundle.creatures.find((c) => c.id === 'ruins_phase_drifter');
+    expect(drifter?.regions).toContain('submerged_ruins');
+    expect(drifter?.scanDiscovery).toBe('ruins_phase_drifters');
+
+    // Verify depth-1 prerequisite on ruins_deep_signal_clarity.
+    const content = createContentService(bundle);
+    const engine = new DiscoveryEngine({
+      content,
+      bus: new TypedEventBus(),
+      clock: new SimulationClock(),
+    });
+    expect(engine.record(discoveryId('ruins_deep_signal_clarity'))).toBe(false);
+    expect(engine.record(discoveryId('basin_subterranean_hum'))).toBe(true);
+    expect(engine.record(discoveryId('ruins_deep_signal_clarity'))).toBe(true);
+  });
+});

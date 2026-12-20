@@ -61,7 +61,7 @@ it('opens the western crossing without flooding the eastern shore', () => {
     [-18, -26, -224],
   ] as const)
     expect(at(x, z)).toBe(y);
-  expect(at(0, -206)).toBeLessThan(-20);
+  expect(at(0, -206)).toBe(-20);
 });
 
 it('frames the open swim with distinct bearings above water', () => {
@@ -70,4 +70,30 @@ it('frames the open swim with distinct bearings above water', () => {
   expect(at(48, -208)).toBeGreaterThan(24);
   expect(at(-48, -248)).toBeGreaterThan(20);
   expect(at(-36, -186)).toBeLessThan(-10);
+});
+
+it('keeps a continuous swim between the exposed crests and the upper landing', () => {
+  for (const [x, z] of [
+    [-64, -144],
+    [-40, -160],
+    [-16, -154],
+    [-8, -182],
+    [8, -176],
+  ] as const)
+    expect(at(x, z)).toBeGreaterThan(2);
+  for (let z = -152; z >= -192; z -= 2)
+    for (const x of [-2, 0, 2]) expect(at(x, z)).toBeLessThan(-2);
+  // Leave all approaches open for a direct vertical return to air.
+  for (const [x, y, z] of [
+    [0, -12, -176],
+    [18, -13, -184],
+    [-16, -15, -192],
+    [0, -20, -206],
+    [0, -26, -224],
+    [14, -24, -218],
+    [-18, -26, -224],
+  ] as const) {
+    expect(at(x, z)).toBe(y);
+    for (const side of [-2, 2]) expect(at(x + side, z)).toBeLessThan(y + 2);
+  }
 });

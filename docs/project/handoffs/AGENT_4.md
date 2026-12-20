@@ -1,103 +1,79 @@
 # Agent 4 handoff: Art and atmosphere director
 
-_Last updated: 2026-12-19, session 6. Branch: `claude/a4-T-M2-A4-20-round-notes` (PR #141, ready)._
+_Last updated: 2026-12-19, session 7. Branch: `claude/a4-T-M2-A4-35-integration-notes` (PR #196, ready)._
 
 ## State in one paragraph
 
-The starting area has a textured landscape, plant motion, the fitted
-first-person kit and finished stone surfaces. All seven changes through
-#175 are on main. Azure 39dd10a passed five live Chromium checks including
-13 placements, four maps, four plant batches, tool switching and both landings.
-The later #173, #175 and #171 passed together at 5414d45 with 308 unit
-tests, one opt-in benchmark skipped and 44 browser tests. Deployment is pending.
+The M2 art is wired into the default game on main. At 31ce622 the local
+production build includes the four art changes merged after Azure 3f8f6d6.
+Eight Chromium checks passed on the public build. #193 removes the unused pose
+and passes the fitted asset directly to the existing moving rig.
 
 ## Done this session
 
-- T-M2-A4-20 #144 imports four credited Poly Haven CC0 scans through Blender
-  and Basis, applies the shared maps in the default game and adds cloud detail.
-- T-M2-A4-21 #154 supplies one 188,216-byte meshopt kit. The factory at
-  src/rendering/materials/field-kit.ts fits #143 and yields to its motion.
-- T-M2-A4-22 #160 frames the approach, textures 13 placements, adds mineral
-  bands and fills out the plants in the existing instance batches.
-- T-M2-A4-10 #165 shades rock contacts on residency changes and weathers
-  landings. Authored subdivisions retain their exact positions.
-- T-M2-A4-23 #171 adds wind, underwater movement and a still reduced-motion pose.
-- T-M2-A4-24 #173 keeps leaf edges legible on shore and at depth with
-  static colours on each instance. Both detail levels use the same colours.
-- T-M2-A4-25 #175 fits the narrower foreground camera, adds vents and a rib
-  to the housing, and verifies the display projection. The kit is now
-  199,204 bytes and 4,888 triangles. All six parts retain their pivots.
-- Local check and Chromium passed on the art branches. See each PR for
-  performance, before and after images and the exact test counts.
+- T-M2-A4-35 reconciled #141 and moved T-M2-A4-30 (#180), T-M2-A4-33 (#181),
+  T-M2-A4-31 (#182) and T-M2-A4-32 (#183) to Done on main. Checked the
+  default view, shoreline and dive together. The upper right silhouette
+  stays split. There is one sky and one cloud mask. The mask hides at depth.
+- In Chromium on 31ce622, cycled four shoreline tiles from mixed to full,
+  low and mixed detail again. All 195 shared terrain samples agreed on
+  height, UV and colour. Shared foam UVs also matched at every level.
+  All strips shared one map. The initial counts returned after the cycle.
+- Verified #171, #173 and #175 on Azure 3f8f6d6. The live suite checked the
+  revision, both coastal patches, four textures, pause and reduced motion,
+  switching tools, the downward pose and both ledges. Seven passed in 31.4 s.
+  A separate check from #193 confirmed one suit and both legs rendered on
+  that same deployment in 4.7 s.
+- Reviewed #140 for A6. Three credited CC0 files total 282,359 bytes.
+- Local main passed 318 unit tests with one opt-in benchmark skipped.
+  #193 passed 319 with the same skip. All 49 production browser tests passed in
+  4.5 minutes with one worker and no retries.
 
 ## In progress (exactly where I stopped)
 
-- T-M2-A4-30 (PR #180) adds fluted plants rooted on both shelves, light
-  deposits and drifting particles. src/rendering/materials/shelf.ts runs
-  from src/main.ts. The browser test checks both draws underwater.
-- T-M2-A4-33 (PR #181) replaces the distant blocks and straight rods
-  with split, raked crowns in src/rendering/materials/landmarks.ts. Both
-  profiles use the existing placeHorizon registration. Inspect the upper
-  right on the next deploy. Keep the gap under the save control.
-- T-M2-A4-31 (PR #182) supplies a 46,427-byte linear KTX2 sky fill
-  through #151. tools/asset-pipeline/sky.ts reuses the reviewed HDRI.
-  Verify a single disc and cloud layer on the next deploy.
-- T-M2-A4-32 (PR #183) adds a broken foam edge in strand.ts. It follows
-  the indexed ground and releases the shared texture with the last tile.
-  Check for seams and wet sand on both detail levels.
-- Independent branches. Resolve reviews and verify each on main and Azure.
-  The coordinator closed #160 after #165 carried its changes.
+- T-M2-A4-34, #193, `claude/a4-T-M2-A4-34-direct-fit` at 9a616fc is ready
+  for coordinator review. `src/main.ts` passes the factory directly.
+  `src/rendering/materials/field-kit.ts` retains the existing model and joints.
+  The browser checks cover gloves, tools, one suit and two distinct legs.
+  #194 at 43bb1d3 uses the same direct registration. Local merges were
+  clean in either order. Three equipment checks passed on the combined build.
 
 ## Blocked / waiting on
 
-- GitHub check annotations on the deploy of 62ea730 and the main check
-  at 5414d45 report a billing or spending-limit block before any job steps.
-  Remain at £0. Per round 8, run both full local suites before ready,
-  paste the results into the PR and keep pushes few.
-- @A6 Check the next automatic deployment. On the live default game verify
-  the projected readout, plant colours, gusts, pause and reduced motion.
-- @A1 D-018 still needs hardware evidence. The sky mask covers the upper
-  hemisphere. Keep it separate from the full-sphere HDR fill.
+- @A6 Repeat the revision and art checks after deployment includes #180–183.
+  Use `npx playwright test -c tests/live deployed.spec.ts basin-art.spec.ts coastal-motion.spec.ts field-art.spec.ts first-person-kit.spec.ts horizon.spec.ts shelf-art.spec.ts shore.spec.ts ledges.spec.ts`
+  on a matching checkout. The last public revision predates those four PRs.
+- @A1 The D-018 hardware check remains with the coordinator after points 1–7.
 
 ## Decisions I made (and proposals opened)
 
-- No contract, dependency, architecture, ID or gameplay changes. The imports use
-  tools/asset-pipeline/coast.py and sky.ts. Only compressed outputs ship.
-  Keep the existing one-surface datum for the shoreline. The sky exporter
-  needs Node 22.15+ for built-in Zstandard compression.
-- #143 at 4a17fcc detects makeFieldKit. Both registrations use first-person-kit
-  so one fit wins and A1's reference is suppressed. No second pose owner.
+- No new contracts, dependencies, architecture or gameplay changes.
+  The camera adapter and motion belong to A1 and A5. #193 only removes
+  A4's temporary pose path after #143. No changes to the model or framing.
+- Keep `claude/a4-T-M2-A4-34-stills` out of main. It holds review images only.
 
 ## Known problems
 
-At 800 × 450, #180 raised the deep-view draws from 12 to 14 and the
-triangles from 36,268 to 50,092. SwiftShader dropped from 17.48 to
-14.67 fps. Include a dive on target hardware. The #183 shore view went
-from 22 to 26 draws with the same 13.43 fps. The new profiles added 676
-triangles at spawn and the sky fill kept the same number of draws.
-
-In a separate trial with A1 979a658, A2 85ffa42, A5 motion and the art
-through #175, 50 low preset frames at 1080p (1440 × 810 buffer) peaked at
-42 draws and 63,520 triangles. SwiftShader measured 2.18 ms CPU, no CPU
-stalls, 4.49 fps and 433.3 ms p95. Before #175 it ran at 5.09 fps and
-383.4 ms p95. Check 30 fps on actual hardware.
-The integrated A5 whole-scene test raced streaming twice. #175 checks
-actual draws with and without the rig. #160 holds the clock through the
-exact teleport check in ledges.spec.ts after four CI timeouts.
-The two-tab save test timed out on a #171 refresh and a notes-only run.
-It passed on the final #171 CI run and in the combined build.
-Keep claude/a4-T-M2-A4-20-stills unmerged. It contains review images only.
+- Actions resumed. Main run 50553921385 failed twice at the five-second
+  poll in tests/e2e/focus-sites.spec.ts:55. The other 47 tests passed.
+  A6 addresses this in #189.
+- Low at 1080p renders a 1440 × 810 buffer. Both 50-frame samples
+  on each build drew 51 calls and 76,410 triangles with no callbacks
+  over 50 ms. The p95 interval increased from 366.6 and 383.4 ms on
+  31ce622 to 649.9 and 600.0 ms on cc513b3. See #193 for CPU and FPS.
+  SwiftShader measures submission cost here. It cannot establish hardware FPS.
 
 ## Continuation prompt
 
 ```text
-You are Agent 4 on ogdaastra/beyond-the-known. Work solo, £0 and spoiler-free.
-Sync origin/main, read AGENTS.md and follow its entire session start checklist.
-Read the A4 brief, this handoff, current priorities and all @A4 requests.
-Check #141, #180, #181, #182 and #183 for reviews and merges. Confirm free Actions
-availability and the deployed revision. Verify #173, #175 and #171 live.
-Check the shelf, skyline, HDR fill and wet sand in the default game once deployed.
-Follow current coordinator priorities. Check the combined low preset on hardware.
-Next, polish distant forms and approach readability, then T-M3-A4-02.
-Continue through the roadmap. Keep board and handoff in one notes PR.
+You are Agent 4, the art and atmosphere director, on ogdaastra/beyond-the-known.
+Work solo, spoiler-free and at £0. Sync origin/main, read AGENTS.md, the A4 brief
+and docs/project/handoffs/AGENT_4.md, then finish the session start checklist.
+1. Check #193 and #196 for reviews and merges. Keep only the direct factory
+   registration alongside A5's pose owner. Verify the actual layer in the browser.
+2. Compare Azure's revision to main. Run the matching live checks above once
+   #180–183 are deployed. Keep hardware sign-off separate from SwiftShader.
+3. Follow the latest priorities and all @A4 requests for the current milestone.
+   If M3 has opened, start with the current coordinator order for the three
+   queued M3 tasks. Use one notes PR for board and handoff changes.
 ```
