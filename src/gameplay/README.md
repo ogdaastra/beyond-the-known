@@ -62,3 +62,7 @@ reach and perception only. Restore and import rebuild the full kit.
 Crossing reads the saved physical bank at mount and on import. Its three
 continuous static spans match the deck. The journal never controls access.
 Water travel remains possible under and around the deck.
+
+ReturnFlow stages one local response after a physical solution. Restore and
+reduced motion show the settled state immediately. The current assists rising
+divers inside the lit area. Horizontal steering, hovering and diving stay free.

@@ -31,6 +31,7 @@ export function fieldPod(
   content: Pick<GameServices['content'], 'creature' | 'discovery'>,
   reduced: () => boolean,
   model?: Model,
+  active?: () => boolean,
 ) {
   const species = content.creature(creatureId('ruins_phase_drifter'));
   if (!species?.scanDiscovery || species.deprecated || !species.regions.includes('submerged_ruins'))
@@ -43,7 +44,14 @@ export function fieldPod(
     site.region !== 'submerged_ruins'
   )
     return null;
-  return new FieldPod(site.id, site.location.position, site.location.radius, reduced, model);
+  return new FieldPod(
+    site.id,
+    site.location.position,
+    site.location.radius,
+    reduced,
+    model,
+    active,
+  );
 }
 
 /** Moving focus points share the same evidence ID. No contact forces or blocking sensors. */
@@ -60,6 +68,7 @@ export class FieldPod implements GameSystem {
     radius: number,
     private readonly reduced: () => boolean,
     private readonly model?: Model,
+    private readonly active?: () => boolean,
   ) {
     this.members = [0, 2.1, 4.2].map((phase, i) => {
       const target = entityId(i ? site + '_' + String(i + 1) : site);
@@ -149,9 +158,10 @@ export class FieldPod implements GameSystem {
       return;
     }
     const still = this.reduced();
+    const floorLight = this.active?.() ? 3 : 2.6;
     this.glow.emissiveIntensity = still
-      ? 2.6
-      : 2.6 + 1.9 * Math.cos((s.clock.elapsed * Math.PI) / 6);
+      ? floorLight
+      : floorLight + 1.9 * Math.cos((s.clock.elapsed * Math.PI) / 6);
     for (const m of this.members) {
       m.rest = Math.max(0, m.rest - dt);
       m.speed += ((m.rest > 0 ? 0 : 0.5) - m.speed) * (1 - Math.exp(-5 * dt));

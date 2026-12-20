@@ -12,6 +12,7 @@ function pool(
   inAirStream = () => false,
   roof = false,
   hasReserve = () => false,
+  risingCurrent = () => false,
 ) {
   const feet: [number, number, number] = [x, y, 0];
   const held = new Set<InputAction>();
@@ -33,7 +34,12 @@ function pool(
       applied: [dx, feet[1] - old, dz] as Vec3,
     };
   });
-  const player = new FirstPersonController({ toggleCrouch: true, hasReserve, inAirStream });
+  const player = new FirstPersonController({
+    toggleCrouch: true,
+    hasReserve,
+    risingCurrent,
+    inAirStream,
+  });
   player.init({
     clock,
     bus,
@@ -335,4 +341,26 @@ it('can reach the deep floor and hold position with the field reserve', () => {
     advance(60 * 28);
     expect(feet[1] === -53).toBe(equipped);
   }
+});
+
+it('leaves depth under player control in the rising current', () => {
+  const { feet, held, advance } = pool(
+    210,
+    -41,
+    null,
+    -53,
+    undefined,
+    false,
+    undefined,
+    () => true,
+  );
+  advance(60);
+  expect(feet[1]).toBe(-41);
+  held.add('swim_up');
+  advance(60);
+  expect(feet[1]).toBeGreaterThan(-37.1);
+  held.clear();
+  const stop = feet[1];
+  advance(30);
+  expect(feet[1]).toBe(stop);
 });

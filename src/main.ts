@@ -69,6 +69,7 @@ import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
 import { ScanFeedback } from './gameplay/scan-feedback';
+import { returnFlow, inReturnFlow } from './gameplay/return-flow';
 import { crossing } from './gameplay/crossing';
 import { SurveyGear } from './gameplay/gear';
 import { fieldReader } from './gameplay/field-reader';
@@ -336,6 +337,7 @@ async function boot(): Promise<void> {
       ? {
           prepareGround: streamed.prepareGround.bind(streamed),
           hasReserve: () => gear.reserve,
+          risingCurrent: (feet) => !!localLight?.bank.solved && inReturnFlow(feet),
           inAirStream: (feet) => shelfControl?.inAirStream(feet) ?? false,
         }
       : {},
@@ -426,6 +428,15 @@ async function boot(): Promise<void> {
       ...(basinControl
         ? [crossing(basinControl.binding().puzzle, () => basinControl.binding().bank.solved)]
         : []),
+      ...(localLight
+        ? [
+            returnFlow(
+              localLight.puzzle,
+              () => localLight.bank.solved,
+              () => settings.values.reducedMotion,
+            ),
+          ]
+        : []),
       gear,
       new Receiver(false, undefined, {
         extended: () => gear.receiver,
@@ -459,7 +470,12 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
-    const pod = fieldPod(content, () => settings.values.reducedMotion, createMantle);
+    const pod = fieldPod(
+      content,
+      () => settings.values.reducedMotion,
+      createMantle,
+      () => !!localLight?.bank.solved,
+    );
     if (pod) systems.push(pod);
     systems.push(
       scanner,

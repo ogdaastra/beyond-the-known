@@ -183,4 +183,39 @@ test('field investigation advances through play and resumes at the next question
   } finally {
     await page.keyboard.up('w');
   }
+  for (const id of [
+    'ruins_submerged_ribs',
+    'ruins_acoustic_flutes',
+    'ruins_submerged_alloy_seam',
+    'ruins_liquid_wave_glyphs',
+    'ruins_deep_signal_clarity',
+  ])
+    await observe(id);
+  await expect(goal).toHaveAttribute('data-goal', 'ruins_flooded_sluice_gate');
+  await approach(page, [-15.9, -25.5, -224]);
+  await use('ruins_sluice_valve_outer', [-17.54, -24.45, -225.62], 4);
+  await use('ruins_sluice_valve_inner', [-17.54, -24.45, -222.38], 5);
+  await page.waitForFunction(() => {
+    const flow = (window as Host).__BTK__?.render.scene.getObjectByName('return-flow');
+    return flow?.visible && 'count' in flow && flow.count === 9;
+  });
+  await expect(goal).toHaveAttribute('data-goal', 'compare_regions');
+  await page.evaluate(() => {
+    (window as Host).__BTK__?.bus.on('save:completed', ({ reason }) => {
+      if (reason === 'checkpoint' && document.querySelector('[data-goal="return_survey"]'))
+        document.body.dataset['journalSaved'] = 'true';
+    });
+  });
+  await connect(['basin_split_blade_arches', 'ruins_submerged_ribs']);
+  await expect(page.locator('body')).toHaveAttribute('data-journal-saved', 'true', {
+    timeout: 15000,
+  });
+  await expect(goal).toHaveAttribute('data-goal', 'return_survey');
+  await page.reload();
+  await expect(goal).toHaveAttribute('data-goal', 'return_survey', { timeout: 30000 });
+  await page.waitForFunction(() =>
+    ['return-flow', 'field-crossing'].every(
+      (name) => (window as Host).__BTK__?.render.scene.getObjectByName(name)?.visible,
+    ),
+  );
 });
