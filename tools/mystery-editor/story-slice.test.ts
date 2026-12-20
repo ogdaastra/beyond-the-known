@@ -101,4 +101,31 @@ describe('Chain 1 story slice opening and goal lines (T-M3-A3-23, T-M3-A3-25)', 
     orders.sort((a, b) => a - b);
     expect(orders).toEqual(orders.map((_, i) => i + 1));
   });
+
+  it('binds equipment grants strictly to physical discoveries across all three capabilities (T-M3-A3-28)', () => {
+    const { bundle } = loadMainBundle();
+    const slice = (bundle.story ?? []).find((s) => s.id === 'story_chain1_slice');
+    expect(slice).toBeDefined();
+    if (!slice) return;
+
+    const liveDiscoveries = new Set(
+      bundle.discoveries.filter((d) => !d.deprecated).map((d) => d.id),
+    );
+    expect(slice.equipmentGrants.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(slice.equipmentGrants.map((g) => g.capability))).toEqual(
+      new Set(['signal_range', 'dive_depth', 'dive_light']),
+    );
+    for (const grant of slice.equipmentGrants) {
+      expect(liveDiscoveries.has(grant.discovery), `${grant.id} must bind a live discovery`).toBe(
+        true,
+      );
+      expect(US_SPELLING.test(grant.description), `${grant.id}.description British English`).toBe(
+        false,
+      );
+      expect(
+        CONCLUSIVE_PHRASING.test(grant.description),
+        `${grant.id}.description no conclusion`,
+      ).toBe(false);
+    }
+  });
 });

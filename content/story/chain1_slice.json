@@ -189,6 +189,35 @@
         "detail": "Earlier observations in the journal now carry annotations reflecting what you uncovered below."
       }
     ],
+    "equipmentGrants": [
+      {
+        "id": "equip_harmonic_receiver",
+        "name": "Tuned Signal Receiver",
+        "discovery": "basin_subterranean_hum",
+        "capability": "signal_range",
+        "description": "Calibrated to the twelve-second subterranean fundamental, extending bearing lock across the outer shelf and northern chambers.",
+        "notification": "Equipment calibrated: Tuned Signal Receiver (extended bearing range).",
+        "spoilerTier": 0
+      },
+      {
+        "id": "equip_pressure_rebreather",
+        "name": "Deep-Shelf Rebreather",
+        "discovery": "basin_seabed_resonator",
+        "capability": "dive_depth",
+        "description": "Seabed pressure calibration extends breath endurance for sustained dives into the twenty-six-metre northern benches.",
+        "notification": "Equipment fitted: Deep-Shelf Rebreather (extended dive endurance).",
+        "spoilerTier": 1
+      },
+      {
+        "id": "equip_abyssal_lamp",
+        "name": "Submerged Survey Lamp",
+        "discovery": "ruins_submerged_alloy_seam",
+        "capability": "dive_light",
+        "description": "High-contrast survey beam tuned to cut through deep teal-indigo twilight and illuminate carved tablets at depth.",
+        "notification": "Equipment upgraded: Submerged Survey Lamp (deeper reach in dark water).",
+        "spoilerTier": 1
+      }
+    ],
     "spoilerTier": 1
   }
 ]

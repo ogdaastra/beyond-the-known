@@ -282,6 +282,23 @@ export const chapterDefinitionSchema = z
   .strict();
 export type ChapterDefinition = z.infer<typeof chapterDefinitionSchema>;
 
+export const equipmentCapabilitySchema = z.enum(['signal_range', 'dive_depth', 'dive_light']);
+export type EquipmentCapability = z.infer<typeof equipmentCapabilitySchema>;
+
+export const equipmentGrantSchema = z
+  .object({
+    id: stableIdSchema,
+    name: z.string().min(1).max(60),
+    /** Physical discovery that grants this equipment (never an insight, Pillar 1 / D-006). */
+    discovery: stableIdSchema,
+    capability: equipmentCapabilitySchema,
+    description: z.string().min(1).max(240),
+    notification: z.string().min(1).max(120),
+    spoilerTier: spoilerTierSchema,
+  })
+  .strict();
+export type EquipmentGrant = z.infer<typeof equipmentGrantSchema>;
+
 export const storySliceSchema = z
   .object({
     ...base,
@@ -298,6 +315,7 @@ export const storySliceSchema = z
     arrivalCards: z.array(arrivalCardSchema).default([]),
     chapters: z.array(chapterDefinitionSchema).min(1),
     goals: z.array(goalStepSchema).min(1),
+    equipmentGrants: z.array(equipmentGrantSchema).default([]),
     spoilerTier: spoilerTierSchema,
   })
   .strict();

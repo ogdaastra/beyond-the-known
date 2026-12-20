@@ -127,6 +127,9 @@ export function validateContentGraph(bundle: ContentBundle): GraphReport {
         ref(puzzles, cond.puzzle, goal.id, 'puzzle');
       }
     }
+    for (const grant of st.equipmentGrants) {
+      ref(discoveries, grant.discovery, grant.id, 'discovery');
+    }
   }
   const triggerRefs = (t: InsightTrigger, from: string): void => {
     if (t.kind === 'connection')
