@@ -23,7 +23,10 @@ import {
   type WaterSurface,
 } from '../contracts';
 
+import type { Footprint } from './contact-shade';
 import { createRelief } from './coast-relief';
+import type { CoveredSwim } from './passage-light';
+import { createSeaLight } from './sea-light';
 import { createWater } from './water';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 
@@ -40,9 +43,10 @@ const MAX_PIXEL_RATIO = 2;
 const LOW_DISPLAY_PIXELS = 1920 * 1080;
 
 export interface ThreeRenderService extends RenderService {
+  readonly diveLight: ReturnType<typeof createSeaLight>['dive'];
   readonly renderer: WebGLRenderer;
   readonly view: ReturnType<typeof createViewLayer>;
-  enableBasin(): void;
+  enableBasin(stones: readonly Footprint[], passages: readonly CoveredSwim[]): void;
   setWaterSurfaces(surfaces: readonly WaterSurface[]): void;
   connect(bus: EventBus): void;
   setWeather(weather: Weather): void;
@@ -76,9 +80,10 @@ export function createThreeRenderService(
   const view = createViewLayer();
   let releaseSky: (() => void) | undefined;
   const resources = createRenderAssets(renderer);
-  const atmosphere = createAtmosphere(scene);
+  const seaLight = createSeaLight();
+  const atmosphere = createAtmosphere(scene, seaLight);
   const relief = createRelief();
-  const water = createWater(scene, atmosphere);
+  const water = createWater(scene, atmosphere, seaLight);
   let unsubscribeMedium: (() => void) | undefined;
   let bus: EventBus | undefined;
   let lastDpr = 0;
@@ -132,7 +137,10 @@ export function createThreeRenderService(
 
   return {
     view,
-    enableBasin() {
+    diveLight: seaLight.dive,
+    enableBasin(stones, passages) {
+      seaLight.passages.replace(passages);
+      relief.bake(stones);
       releaseSky ??= bindBasinSky(resources.assets, atmosphere.setPanorama);
     },
     assets: resources.assets,
@@ -160,6 +168,7 @@ export function createThreeRenderService(
     },
     setWeather(weather) {
       atmosphere.setWeather(weather);
+      seaLight.dive.reduce(weather.reducedMotion ?? false);
       water.setReducedMotion(weather.reducedMotion ?? false);
     },
     advanceWeather(dt) {
@@ -169,6 +178,7 @@ export function createThreeRenderService(
         applyImmersion(Math.abs(delta) < 0.0001 ? target : target - delta * Math.exp(-8 * dt));
       }
       atmosphere.advance(dt);
+      seaLight.dive.advance(dt);
       water.advance(dt);
     },
     renderer,
@@ -210,6 +220,8 @@ export function createThreeRenderService(
     },
     render() {
       if ((window.devicePixelRatio || 1) !== lastDpr) resize();
+      seaLight.dive.focus(camera.position.x, camera.position.z);
+      seaLight.passages.focus(camera.position.x, camera.position.z);
       renderer.render(scene, camera);
       view.draw(renderer);
     },
@@ -222,6 +234,7 @@ export function createThreeRenderService(
       releaseSky?.();
       view.dispose();
       relief.dispose();
+      seaLight.dive.dispose();
       water.dispose();
       atmosphere.dispose();
       resources.dispose();

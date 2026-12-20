@@ -50,8 +50,8 @@ test('default terrain frames the approach and both dive shelves with resident ar
       { timeout: 30000 },
     )
     .toEqual({
-      batches: 4,
-      plants: 4,
+      batches: 6,
+      plants: 6,
       channel: true,
       bands: ['approach', 'coast', 'deep', 'shelf'],
     });
