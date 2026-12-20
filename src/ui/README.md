@@ -112,3 +112,10 @@ The question stays on screen during movement and updates from goal events.
 Until A5's producer is present, the UI reads recorded observations and earned
 insights against A3's ordered questions. Only the first unfinished prompt is
 shown. Regional arrivals wait until the title and opening release the clock.
+
+## Field reader
+
+Record an observation to see a paged reader without losing mouse look or
+movement. Each page advances at reading speed. R moves ahead, closes on the
+last page or reopens the last observation. Rebinding R takes precedence.
+Captions follow the sound setting. The journal retains the full record.
