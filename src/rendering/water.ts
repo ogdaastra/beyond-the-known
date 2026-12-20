@@ -9,6 +9,7 @@ import {
   type Scene,
 } from 'three';
 import type { QualityPreset, WaterSurface } from '../contracts';
+import { shafts } from './shafts';
 import { createSeaLight } from './sea-light';
 import { waterTint } from './materials';
 
@@ -16,8 +17,8 @@ import { waterTint } from './materials';
 export function createWater(
   scene: Scene,
   sky: { airFogScale: { value: number }; horizon: Color; sunlight: Color; sunDirection: Vector3 },
+  light = createSeaLight(),
 ) {
-  const light = createSeaLight();
   let reducedMotion = false;
   const root = new Group();
   root.name = 'water-surfaces';
@@ -32,6 +33,7 @@ export function createWater(
     uniforms: {
       detail,
       time,
+      seaEyeDepth: light.uniforms.seaEyeDepth,
       sunlight: { value: sky.sunlight },
       sunDirection: { value: sky.sunDirection },
       shallow: { value: waterTint(0, new Color()) },
@@ -51,7 +53,8 @@ export function createWater(
       varying vec3 point;
       uniform vec3 shallow, middle, deep, horizon;
       uniform bool detail;
-      uniform float time, airFogScale;
+      uniform float time, airFogScale, seaEyeDepth;
+      ${shafts}
       uniform vec3 sunlight, sunDirection;
       void main() {
         vec3 offset = cameraPosition - point;
@@ -96,6 +99,9 @@ export function createWater(
           gl_FragColor = vec4(underside, 1.0 - 0.46 * windowLight * reach);
         }
         #include <colorspace_fragment>
+        if (!gl_FrontFacing && seaEyeDepth > 0.0) {
+          gl_FragColor.rgb += seaScatter(-view, path, seaEyeDepth, time, detail);
+        }
       }`,
   });
   return {

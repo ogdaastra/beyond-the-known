@@ -1,0 +1,24 @@
+// Integrate a refracted light field along the visible part of each eye ray.
+// The upper face, the opaque receiver and open water share the same phase.
+// The last few metres contribute little, so cap the integral at 14 metres.
+export const shafts = `
+  float seaBeams(vec3 samplePoint, float phase) {
+    vec2 q = samplePoint.xz - samplePoint.y * vec2(0.32, -0.51);
+    float fold = sin(dot(q, vec2(0.24, 0.67)) + phase * 0.23);
+    float ripple = sin(dot(q, vec2(1.17, 0.31)) + fold + phase * 0.18);
+    return smoothstep(0.22, 1.0, ripple) * (0.65 + 0.35 * fold);
+  }
+  vec3 seaScatter(vec3 ray, float path, float depth, float phase, bool detail) {
+    float reach = min(path, 14.0);
+    vec3 segment = ray * reach;
+    float bands = seaBeams(cameraPosition + 0.53 * segment, phase);
+    if (detail) {
+      bands = (bands + seaBeams(cameraPosition + 0.21 * segment, phase)
+                     + seaBeams(cameraPosition + 0.86 * segment, phase)) / 3.0;
+    }
+    float strength = smoothstep(0.0, 1.5, depth) * (1.0 - smoothstep(14.0, 42.0, depth));
+    float overhead = smoothstep(-0.55, 0.66, ray.y);
+    return vec3(0.19,0.57,0.55) * strength * (1.0 - exp(-reach * 0.18))
+      * (0.08 + 0.25 * overhead + (0.18 + 0.34 * overhead) * bands);
+  }
+`;

@@ -12,7 +12,8 @@ import {
   type Texture,
 } from 'three';
 import type { createRelief } from './coast-relief';
-import type { createSeaLight } from './sea-light';
+import { shafts } from './shafts';
+import { createSeaLight } from './sea-light';
 import type { Medium, QualityPreset } from '../contracts';
 import { createMotes, type Weather } from './weather';
 import { underwaterTint, waterTint } from './materials/water';
@@ -70,7 +71,7 @@ function halfContrast(depth: number): number {
   return 6 - (Math.min(50, depth) - 35) / 15;
 }
 
-export function createAtmosphere(scene: Scene) {
+export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
   const fog = new FogExp2(HORIZON, DENSITY);
   const underwater = { value: false };
   const deep = waterTint(50, new Color());
@@ -112,6 +113,9 @@ export function createAtmosphere(scene: Scene) {
       halo,
       underwater,
       overhead,
+      seaEyeDepth: sea.uniforms.seaEyeDepth,
+      seaTime: sea.uniforms.seaTime,
+      seaDetail: sea.uniforms.seaDetail,
     },
     side: BackSide,
     depthWrite: false,
@@ -132,11 +136,15 @@ export function createAtmosphere(scene: Scene) {
     uniform float halo;
     uniform bool underwater;
     uniform vec3 overhead;
+    uniform float seaEyeDepth, seaTime;
+    uniform bool seaDetail;
+    ${shafts}
     void main(){
       vec3 ray=normalize(direction);
       if (underwater) {
         gl_FragColor = vec4(mix(horizon, overhead, smoothstep(0.0, 1.0, ray.y)), 1.0);
         #include <colorspace_fragment>
+        gl_FragColor.rgb += seaScatter(ray, 14.0, seaEyeDepth, seaTime, seaDetail);
         return;
       }
       // sin(5 degrees) and sin(70 degrees).
@@ -180,6 +188,7 @@ export function createAtmosphere(scene: Scene) {
     },
     // Keep the overhead direction legible even at maximum attenuation.
     setImmersion(depth: number) {
+      sea.uniforms.seaEyeDepth.value = depth;
       underwaterTint(depth, 1, overhead.value);
       waterDensity = Math.sqrt(Math.LN2) / halfContrast(depth);
       if (underwater.value) fog.density = waterDensity;

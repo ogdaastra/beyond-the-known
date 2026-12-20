@@ -25,6 +25,7 @@ import {
 
 import type { Footprint } from './contact-shade';
 import { createRelief } from './coast-relief';
+import { createSeaLight } from './sea-light';
 import { createWater } from './water';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 
@@ -77,9 +78,10 @@ export function createThreeRenderService(
   const view = createViewLayer();
   let releaseSky: (() => void) | undefined;
   const resources = createRenderAssets(renderer);
-  const atmosphere = createAtmosphere(scene);
+  const seaLight = createSeaLight();
+  const atmosphere = createAtmosphere(scene, seaLight);
   const relief = createRelief();
-  const water = createWater(scene, atmosphere);
+  const water = createWater(scene, atmosphere, seaLight);
   let unsubscribeMedium: (() => void) | undefined;
   let bus: EventBus | undefined;
   let lastDpr = 0;
