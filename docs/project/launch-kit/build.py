@@ -63,9 +63,9 @@ page = f'''<!DOCTYPE html>
 <p>{esc(st['next'])}</p></div>
 {svg}</div></header>
 
-<section><div class="wrap"><h2>What is in the game now</h2><p class="sub">Spoiler-free. Live site: zealous-ground-02a972e10.6.azurestaticapps.net</p><ul class="acc">{ingame}</ul></div></section>
+<section><div class="wrap"><h2>What is in the game now</h2><p class="sub">Spoiler-free. Live site: beyond-the-known-smoky.vercel.app</p><ul class="acc">{ingame}</ul></div></section>
 
-<section class="band"><div class="wrap"><h2>Your routine</h2><p class="sub">The same four steps, every round.</p><ol class="loop"><li><b>Start agent sessions</b><span>Paste an agent's prompt below into a new cloud session of its account. It is the same prompt every time: the agent picks up from its handoff file and the coordinator's priorities.</span></li><li><b>Ask the coordinator</b><span>When pull requests come in, open a coordinator conversation with the coordinator prompt, or say "check all progress" in an existing one. It reviews, merges and tells you which agents to start next.</span></li><li><b>Play-test the live site</b><span>Open zealous-ground-02a972e10.6.azurestaticapps.net in Chrome, Edge or Firefox. Add ?debug for performance numbers and paste them to the coordinator.</span></li><li><b>Decide when asked</b><span>Only creative-direction questions come to you. Everything technical is decided by the coordinator.</span></li></ol></div></section>
+<section class="band"><div class="wrap"><h2>Your routine</h2><p class="sub">The same four steps, every round.</p><ol class="loop"><li><b>Start agent sessions</b><span>Paste an agent's prompt below into a new cloud session of its account. It is the same prompt every time: the agent picks up from its handoff file and the coordinator's priorities.</span></li><li><b>Ask the coordinator</b><span>When pull requests come in, open a coordinator conversation with the coordinator prompt, or say "check all progress" in an existing one. It reviews, merges and tells you which agents to start next.</span></li><li><b>Play-test the live site</b><span>Open beyond-the-known-smoky.vercel.app in Chrome, Edge or Firefox. Add ?debug for performance numbers and paste them to the coordinator.</span></li><li><b>Decide when asked</b><span>Only creative-direction questions come to you. Everything technical is decided by the coordinator.</span></li></ol></div></section>
 
 <section id="progress"><div class="wrap"><h2>Progress</h2>
 <p class="sub">As of {esc(st['asOf'])}. A milestone is complete when its acceptance test passes and you say so.</p>
@@ -87,7 +87,7 @@ page = f'''<!DOCTYPE html>
 <p class="sub">Recorded in docs/project/DECISIONS.md. To change one, tell the coordinator.</p>
 <table class="stack"><thead><tr><th>ID</th><th>Topic</th><th>Decision</th></tr></thead><tbody>{dec}</tbody></table></div></section>
 
-<footer><div class="wrap">This page is built from the repository by docs/project/launch-kit/build.py; the prompts are copied from docs/project/prompts/ word for word. Live site: zealous-ground-02a972e10.6.azurestaticapps.net.</div></footer>
+<footer><div class="wrap">This page is built from the repository by docs/project/launch-kit/build.py; the prompts are copied from docs/project/prompts/ word for word. Live site: beyond-the-known-smoky.vercel.app.</div></footer>
 <script>{{
 for(const b of document.querySelectorAll('button[data-copy]'))b.addEventListener('click',async()=>{{const s=b.nextElementSibling;try{{await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);s.textContent='Copied'}}catch(err){{s.textContent='Copy blocked: open "Show prompt" and select the text'}}setTimeout(()=>{{s.textContent=''}},4000)}});
 }}</script></body></html>
