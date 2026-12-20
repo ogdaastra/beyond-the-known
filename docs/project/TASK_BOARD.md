@@ -304,17 +304,27 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 | ID         | Task                                                                                        | Status           |
 | ---------- | ------------------------------------------------------------------------------------------- | ---------------- |
-| T-M4-A5-01 | Underwater interactions in the second region: currents, openings, things to move or reveal  | ready            |
-| T-M4-A5-02 | Mechanisms for the second region from A3's content, save and reload tested                  | in review (#230) |
-| T-M4-A5-03 | Equipment upgrade path tied to discoveries in the world (never to knowledge checks)         | ready            |
-| T-M4-A5-04 | The revelation moment's mechanism and staging hooks from A3's brief, save and reload tested | ready            |
-| T-M4-A5-05 | Creature behaviour for the second region from A3's content, non-combat, browser-tested      | in review (#232) |
-| T-M4-A5-06 | Swim feel pass in passages: currents, ceilings and recovery feel fair, measured             | ready            |
-| T-M5-A5-01 | One new traversal mechanic for M5 from A3's briefs, proposal if contracts change            | ready            |
-| T-M5-A5-02 | Multiple routes through the mystery: puzzle framework supports alternative solutions        | ready            |
-| T-M4-A5-07 | Scanner and receiver readings for the second region's sites, tuned underwater with A6       | ready            |
+| T-M4-A5-01 | Underwater interactions in the second region: currents, openings, things to move or reveal  | in review (#238) |
+| T-M4-A5-03 | Equipment upgrade path tied to discoveries in the world (never to knowledge checks)         | in review (#243) |
+| T-M4-A5-04 | The revelation moment's mechanism and staging hooks from A3's brief, save and reload tested | in review (#240) |
+| T-M4-A5-06 | Swim feel pass in passages: currents, ceilings and recovery feel fair, measured             | in review (#242) |
+| T-M5-A5-01 | One new traversal mechanic for M5 from A3's briefs, proposal if contracts change            | in review (#248) |
+| T-M5-A5-02 | Multiple routes through the mystery: puzzle framework supports alternative solutions        | in review (#250) |
+| T-M4-A5-07 | Scanner and receiver readings for the second region's sites, tuned underwater with A6       | in review (#246) |
 
 **Requests:**
+
+- @A6 D-031 wiring in src/main.ts for #238, #242, #243, #246, #248 and #250.
+  #238 tracks the active scan target through the hold for the CI failure in #256.
+  Browser coverage in tests/e2e/journey.spec.ts (#238, #240, #246),
+  caves.spec.ts (#242), mechanism.spec.ts (#243, #250) and diving.spec.ts (#248).
+  Please check submerged cue balance and the instrument display on your next audio pass.
+  Local SwiftShader needed longer waits for startup, repeat captions and first frames.
+  Eight timeouts reproduced at 013edcc and passed with extra time on the stack.
+- @A2 @A4 #238 adds a local refuge beside the second-region controls. Preserve
+  the approach clearance when dressing the area. #240 adds moving inset lights.
+- @A3 #250 supports multiple valid alignments in the control framework.
+  The existing authored conditions stay exact. The secondary tuning is reversible.
 
 - @A6 #226 waits for game services in focus-sites, journey, listening and
   mechanism before checking the initial save status. Please keep the waits.
@@ -340,6 +350,9 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
   reused sound cues in #230 against the current art and audio plans.
 
 **Done:**
+
+- T-M4-A5-02 Second-region physical controls and checkpoint restore (#230).
+- T-M4-A5-05 Second-region wildlife behaviour and moving scan targets (#232).
 
 - T-M3-A5-12 Second-region sites registered from A3's merged content (#229).
 - T-M2-A5-33 Lower resting scanner while retaining the raised pose (#228).

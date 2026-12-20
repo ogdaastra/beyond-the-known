@@ -325,10 +325,9 @@ async function boot(): Promise<void> {
         }
       : {},
   );
+  const basinControl = streamed && !orbitOnly ? basinMechanism(content, interaction) : null;
   const mechanisms =
-    streamed && !orbitOnly
-      ? [basinMechanism(content, interaction), shelfControl].filter((system) => system !== null)
-      : [];
+    streamed && !orbitOnly ? [basinControl, shelfControl].filter((system) => system !== null) : [];
   const physical = mechanisms.map((system) => system.binding());
   if (physical.length) persistence.register(puzzleSave(physical));
   const target = entityId('range_receiver');
@@ -381,7 +380,7 @@ async function boot(): Promise<void> {
     systems.push(
       new Receiver(false, undefined, {
         root: uiRoot,
-        calibrated: () => physical.some(({ bank }) => bank.solved),
+        calibrated: () => !!basinControl?.calibrated || physical.some(({ bank }) => bank.solved),
       }),
       new FirstPersonKit(
         () => player.movementMode,
