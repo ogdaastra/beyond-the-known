@@ -191,3 +191,13 @@ static stone footprints. Their mouth positions and roof lifts shape a local
 field that suppresses shafts and caustics under cover and adds reflected
 light near either opening. The same field reaches the walls, plants, bed
 and water column. No extra light, draw or collision geometry is required.
+
+## Deep swim
+
+The second region blends in over the first 10 m inside its bounds. Shafts
+weaken as depth increases. The carried light comes up between 10 and 17 m
+of eye depth and reaches submerged surfaces within 16 m of the camera.
+It shares the existing fog pass and adds no light object or textures.
+The optional local accent follows physical state over 2.5 seconds of
+unpaused weather time. Restore and reduced motion apply it immediately.
+The lamp works independently of that accent.

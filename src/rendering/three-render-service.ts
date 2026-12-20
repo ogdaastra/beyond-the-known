@@ -43,6 +43,7 @@ const MAX_PIXEL_RATIO = 2;
 const LOW_DISPLAY_PIXELS = 1920 * 1080;
 
 export interface ThreeRenderService extends RenderService {
+  readonly diveLight: ReturnType<typeof createSeaLight>['dive'];
   readonly renderer: WebGLRenderer;
   readonly view: ReturnType<typeof createViewLayer>;
   enableBasin(stones: readonly Footprint[], passages: readonly CoveredSwim[]): void;
@@ -136,6 +137,7 @@ export function createThreeRenderService(
 
   return {
     view,
+    diveLight: seaLight.dive,
     enableBasin(stones, passages) {
       seaLight.passages.replace(passages);
       relief.bake(stones);
@@ -166,6 +168,7 @@ export function createThreeRenderService(
     },
     setWeather(weather) {
       atmosphere.setWeather(weather);
+      seaLight.dive.reduce(weather.reducedMotion ?? false);
       water.setReducedMotion(weather.reducedMotion ?? false);
     },
     advanceWeather(dt) {
@@ -175,6 +178,7 @@ export function createThreeRenderService(
         applyImmersion(Math.abs(delta) < 0.0001 ? target : target - delta * Math.exp(-8 * dt));
       }
       atmosphere.advance(dt);
+      seaLight.dive.advance(dt);
       water.advance(dt);
     },
     renderer,
@@ -216,6 +220,7 @@ export function createThreeRenderService(
     },
     render() {
       if ((window.devicePixelRatio || 1) !== lastDpr) resize();
+      seaLight.dive.focus(camera.position.x, camera.position.z);
       seaLight.passages.focus(camera.position.x, camera.position.z);
       renderer.render(scene, camera);
       view.draw(renderer);
@@ -229,6 +234,7 @@ export function createThreeRenderService(
       releaseSky?.();
       view.dispose();
       relief.dispose();
+      seaLight.dive.dispose();
       water.dispose();
       atmosphere.dispose();
       resources.dispose();

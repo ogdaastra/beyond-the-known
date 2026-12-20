@@ -119,6 +119,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       halo,
       underwater,
       overhead,
+      ...sea.dive.uniforms,
       ...sea.passages.uniforms,
       seaEyeDepth: sea.uniforms.seaEyeDepth,
       seaTime: sea.uniforms.seaTime,

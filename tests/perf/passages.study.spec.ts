@@ -4,16 +4,14 @@ import type { ThreeRenderService } from '../../src/rendering';
 import type { Mesh, BufferGeometry, ShaderMaterial } from 'three';
 type Host = Window & { __BTK__?: GameServices };
 
-test('both ends of each covered swim receive light through the default water pass', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 400, height: 224 });
-  await page.goto('/?debug');
-  await page.waitForFunction(() => Boolean((window as Host).__BTK__));
-  for (const [name, x, y, z] of [
-    ['shelf-west', -32, -12, -178],
-    ['shelf-east', 24, -19, -198],
-  ] as const) {
+for (const [name, x, y, z] of [
+  ['shelf-west', -32, -12, -178],
+  ['shelf-east', 24, -19, -198],
+] as const) {
+  test(`both ends of ${name} receive light through the default water pass`, async ({ page }) => {
+    await page.setViewportSize({ width: 400, height: 224 });
+    await page.goto('/?debug');
+    await page.waitForFunction(() => Boolean((window as Host).__BTK__));
     await page.evaluate(
       ({ x, y, z }) =>
         (window as Host).__BTK__?.bus.emit('debug:teleport-requested', {
@@ -22,13 +20,23 @@ test('both ends of each covered swim receive light through the default water pas
       { x, y, z },
     );
     await page.waitForFunction(
-      ({ name, x }) => {
+      ({ name, x, y }) => {
         const game = (window as Host).__BTK__;
+        // Teleport places the camera before the first immersed render.
+        const sky = game?.render.scene.getObjectByName('day-sky') as
+          Mesh<BufferGeometry, ShaderMaterial> | undefined;
+        const bounds = sky?.material.uniforms['passageBounds']?.value as { x: number } | undefined;
         return (
-          game?.render.camera.position.x === x && game.render.scene.getObjectByName(name)?.visible
+          game?.render.camera.position.x === x &&
+          bounds?.x === x &&
+          Math.abs(game.render.camera.position.y - y - 2.12) < 0.3 &&
+          Math.abs(
+            Number(sky?.material.uniforms['seaEyeDepth']?.value) + game.render.camera.position.y,
+          ) < 0.5 &&
+          game.render.scene.getObjectByName(name)?.visible
         );
       },
-      { name, x },
+      { name, x, y },
     );
     const samples = await page.evaluate(
       ({ x, y, z }) => {
@@ -76,5 +84,5 @@ test('both ends of each covered swim receive light through the default water pas
     );
     console.info(name, samples);
     for (const result of samples) expect(result.gain).toBeGreaterThan(5);
-  }
-});
+  });
+}

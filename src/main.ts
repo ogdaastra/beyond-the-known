@@ -10,6 +10,8 @@ import { BoxGeometry, DirectionalLight, HemisphereLight, Mesh, MeshStandardMater
 import {
   discoveryId,
   entityId,
+  regionId,
+  puzzleId,
   saveSlotId,
   type EntityId,
   type GameEventMap,
@@ -319,8 +321,20 @@ async function boot(): Promise<void> {
           shelfMechanism(content, interaction, () => settings.values.reducedMotion),
         ].filter((system) => system !== null)
       : [];
-  if (mechanisms.length)
-    persistence.register(puzzleSave(mechanisms.map((system) => system.binding())));
+  const bindings = mechanisms.map((system) => system.binding());
+  if (bindings.length) persistence.register(puzzleSave(bindings));
+  const deepRegion = streamed && content.region(regionId('submerged_ruins'));
+  if (deepRegion) {
+    const id = puzzleId('puz_ruins_resonance_sluice');
+    const local = bindings.find((entry) => entry.puzzle === id);
+    const anchor = content.discovery(discoveryId('ruins_flooded_sluice_gate'))?.location?.position;
+    render.diveLight.bind(
+      deepRegion.bounds,
+      bus,
+      anchor,
+      local && { id, active: () => local.bank.solved },
+    );
+  }
   const target = entityId('range_receiver');
   const removeScene = streamed
     ? lightBasin(services, finish)
