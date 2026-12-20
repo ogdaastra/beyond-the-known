@@ -130,3 +130,11 @@ The optional authored chapter overrides the temporary chapter assignments.
 
 Music volume and Preview music in Settings adjust the score independently.
 Older settings default to 65 percent. Sound captions cover the score as well.
+
+## Graphics
+
+Pause and choose Settings to switch the scene between Low, Medium and High.
+The preset description uses the renderer's scale and maximum view distance.
+Low caps display area at 1080p before applying 75 percent scale. Menus and
+captions retain their own text size. The camera angle stays independent.
+The active slot remembers both choices and older saves default to Medium.

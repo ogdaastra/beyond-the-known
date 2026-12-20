@@ -180,3 +180,24 @@
   color: #75e1fa;
   font-variant-numeric: tabular-nums;
 }
+
+.pause-menu select[name='preset'] {
+  font: inherit;
+  padding: 0.35em 0.8em;
+  color: #ecf9ff;
+  background: #15354a;
+  border: 1px solid #7fa5b6;
+  min-width: min(12em, 100%);
+  cursor: pointer;
+}
+.pause-menu .graphics-detail {
+  font-size: max(1rem, 0.9em);
+  margin: 0 0 0.85em;
+  line-height: 1.45;
+}
+.pause-menu #graphics-detail {
+  background: #122c3d;
+  color: #cbe6ec;
+  padding: 0.6em 0.9em;
+  border-inline-start: 3px solid #88e5ed;
+}

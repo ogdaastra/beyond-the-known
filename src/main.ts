@@ -260,15 +260,16 @@ async function boot(): Promise<void> {
   loading(3, 'Preparing terrain…');
   const input = new BrowserInput(canvas, clock);
   const score = set === 'main' ? new StoryScore({ keys, air: texture }) : undefined;
+  const render = createThreeRenderService(canvas);
   const settings = new Settings(
     input,
     matchMedia('(prefers-reduced-motion: reduce)').matches,
     (level) => {
       score?.setVolume(level);
     },
+    render.quality.preset,
   );
   const content = createContentService(bundle);
-  const render = createThreeRenderService(canvas);
   const coast = set === 'main' ? createCoastFinishes(bus, render) : undefined;
   const finish = coast && withRelief(coast.finish);
   const basinArt =

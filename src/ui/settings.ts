@@ -10,6 +10,7 @@ import type {
 const preferences = z.object({
   sensitivity: z.number().min(0.1).max(3),
   invertY: z.boolean(),
+  preset: z.enum(['low', 'medium', 'high']).default('medium'),
   fov: z.number().int().min(50).max(100),
   reducedMotion: z.boolean(),
   textScale: z.number().int().min(100).max(150),
@@ -36,6 +37,7 @@ export function defaultPreferences(reducedMotion: boolean): Preferences {
   return {
     sensitivity: 1,
     invertY: false,
+    preset: 'medium',
     fov: 70,
     reducedMotion,
     textScale: 100,
@@ -54,15 +56,17 @@ export class Settings {
   readonly input: InputService;
   private readonly initial: ReturnType<InputService['bindings']>;
   values: Preferences;
+  private appliedPreset?: Preferences['preset'];
 
   constructor(
     input: InputService,
     reducedMotion: boolean,
     private readonly musicLevel?: (value: number) => void,
+    initialPreset: Preferences['preset'] = 'medium',
   ) {
     this.initial = structuredClone(input.bindings());
     this.actions = Object.keys(this.initial) as InputAction[];
-    this.defaults = defaultPreferences(reducedMotion);
+    this.defaults = { ...defaultPreferences(reducedMotion), preset: initialPreset };
     this.values = { ...this.defaults };
     this.input = {
       isDown: (action) => input.isDown(action),
@@ -108,6 +112,11 @@ export class Settings {
 
   apply({ render, audio }: Pick<GameServices, 'render' | 'audio'>, root: HTMLElement): void {
     const { fov, volume, reducedMotion, textScale } = this.values;
+    const { preset } = this.values;
+    if (preset !== this.appliedPreset) {
+      if (render.quality.preset !== preset) render.setQuality(preset);
+      this.appliedPreset = preset;
+    }
     if (render.camera.fov !== fov) {
       render.camera.fov = fov;
       render.camera.updateProjectionMatrix();
