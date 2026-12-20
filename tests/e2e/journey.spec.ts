@@ -160,7 +160,7 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
           const [sx, sy, sz] = await page.evaluate((id) => {
             const game = (window as Host).__BTK__;
             const p = game?.render.scene.getObjectByName(id)?.position;
-            if (!p || !game) throw new Error('Missing swimmer');
+            if (!game || !p) throw new Error('Missing swimmer');
             const z = p.z + 3;
             return [p.x, Math.max(p.y - 1.62, game.world.heightAt(p.x, z) ?? p.y), z] as const;
           }, id);
