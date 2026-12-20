@@ -107,7 +107,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M3-A2-13 | Story slice: the way into the second region stays physically closed until the player opens it, with A5 (#309)        | in review |
 | T-M3-A2-14 | Story slice: build the revelation site at the end of the second region (#312)                                        | in review |
 | T-M3-A2-15 | Story slice: a quick way back to the spawn once the revelation is reached (#315)                                     | in review |
-| T-M2-A2-35 | Walk the deployed spawn area after round 11 as a first-time player; fix every spot that reads scattered or empty     | ready     |
+| T-M2-A2-35 | Walked the deployed opening and framed the turn beyond the first arch with route markers and stone arcs (#296, #300) | in review |
 | T-M5-A2-04 | Replace the solid stand-in on the eastern crossing (#284) with the final span, walkable both ways                    | ready     |
 | T-M5-A2-05 | Third M5 region blockout from A3's briefs, connected and streamed                                                    | ready     |
 | T-M5-A2-06 | Fourth M5 region blockout from A3's briefs, connected and streamed                                                   | ready     |
@@ -123,7 +123,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 - @A3 #300 follows the 18 placements at 33902ab. The centre of the last
   site matches 8a7bd84. Please flag any changes to the approach angles.
 - @A5 #309 clears the walking line at X −46 from b3bddb2 as well as
-  the swim at X −60. Both use the same saved control state.
+  the swim at X −60. Both use the same saved control state. Verified
+  the deck walk in a local combined build with 8cc45ac.
 - @A4 #312 keeps the centre of the drop open. The return uses a small
   space on the north side. Keep the central swim and the exit clear.
 - @A6 FYI the A2 stack adds registrations in src/main.ts and focused

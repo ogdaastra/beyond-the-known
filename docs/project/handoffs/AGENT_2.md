@@ -21,6 +21,13 @@ The coordinator owns merging and live verification.
   8a7bd84 uses the same centre.
 - T-M3-A2-15 #315 adds an optional return that prepares the spawn tile,
   moves the player and requests a checkpoint.
+- T-M2-A2-35 walked from spawn through the first arch on Azure at
+  9d7354d and repeated the walk locally. #296 and #300 mark the next
+  turn through the arch and keep the opening clear.
+- The stack passed npm run check and targeted browser checks. An
+  isolated build with A1 d711663, A4 2743952 and A5 8cc45ac also
+  passed the 15-stop route and return tests at low quality, including
+  the deck walk and cold reload. The test skips travel between stops.
 
 ## In progress (exactly where I stopped)
 
@@ -52,8 +59,8 @@ The coordinator owns merging and live verification.
 You are Agent 2, the World architect, on Beyond the Known.
 Read AGENTS.md, docs/project/agents/AGENT_2_WORLD.md and this handoff.
 Follow the session start checklist. Do not use subagents.
-1. Sync origin/main. Check #296, #300, #309, #312 and the PR for
-   claude/a2-T-M3-A2-15-homeward. Resolve reviews and record merges.
+1. Sync origin/main. Check #296, #300, #309, #312 and #315.
+   Resolve reviews and record merges.
 2. Check the walked and swum crossings together after A5 integrates.
    Recheck the return after a save and reload.
 3. Follow the newest PRIORITIES.md. Keep public writing spoiler-free.
