@@ -27,10 +27,14 @@ changes. Revisit the datum if new regions have water at other elevations.
 ## Arrival Basin terrain
 
 The composition root creates one `createCoastFinishes` per basin and passes its
-`finish` function to the terrain view and art subscriber. D-026 holds four KTX2
+`finish` function to the terrain view and art subscriber. D-026 holds six KTX2
 textures for the basin lifetime. Teardown removes the cloud print, disposes shared
 sampler clones and releases even late leases. A missing map leaves the existing
 vertex colour visible. No runtime calls to the source library are needed.
+
+The worn approach carries a 2.7 m diagonal gravel repeat over its original fading
+edges. Elsewhere, the outer walks from the world survey use only dry slope tint.
+The brush samples world coordinates at tile installation, before contact shade.
 
 Ground uses world XZ in a rotated eight-metre grid. Ledges get a separate face-projected
 rock material, released on removal. The stream still owns the shared ground material
@@ -94,7 +98,10 @@ Authored landmark feet and upward deposits are baked offline in the shared model
 
 ## Distant profiles
 
-The two far placements share the world's untextured vertex-colour material.
+The two far placements and both climb faces borrow one CC0 cliff sampler.
+The photographic layers run across the landscape at large scale. The landings
+retain six distinct UV islands through the bevels and a pale upper lip.
+Tint and UV work happens at installation, before the first GPU upload.
 Their taper, offset shoulders and angled cuts carry the contrast through the haze.
 Keep the right crown split above the ridge from the initial camera, including
 at the smaller viewport in the horizon test. The two levels retain identical

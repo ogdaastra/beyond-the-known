@@ -11,7 +11,9 @@ test('pause stops simulation, manages focus and applies accessible settings', as
   await expect(pause).toBeVisible();
   await page.keyboard.press('Escape');
   const menu = page.getByRole('dialog');
-  const resume = menu.getByText('Resume');
+  await expect(menu.locator('.pause-context')).toContainText('Click the view');
+  await expect(menu.locator('.pause-context')).toContainText(/Build \d+\.\d+\.\d+\+/);
+  const resume = menu.getByText('Resume', { exact: true });
   await expect(resume).toBeFocused();
   const read = () =>
     page.evaluate(() => {
@@ -128,7 +130,8 @@ test('mouse look clears the corners but keeps captions and pause controls access
     document.exitPointerLock();
   });
   const menu = page.getByRole('dialog', { name: 'Paused' });
-  await expect(menu.getByText('Resume')).toBeFocused();
+  await expect(menu.getByText('Resume', { exact: true })).toBeFocused();
+  await expect(menu.locator('.pause-context')).toContainText('return to mouse look');
   await expect(saves).toBeVisible();
   await saves.press('Enter');
   await expect(menu.getByText('Save now')).toBeVisible();
