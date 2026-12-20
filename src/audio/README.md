@@ -9,7 +9,7 @@ The v0 registry synthesises original cues. Recording a discovery plays
 a positional sound, or null for centred audio. The listener follows the camera while
 spatial voices exist. Call setAmbience with `range_hum` to start a quiet loop on the
 ambience bus, or null to fade it out. At startup and on region entry the authored ambience selects the bed.
-The basin defaults to a quiet synthesised air tone. Missing or unknown beds elsewhere fade to silence. Ambience requested while
+The basin and shelf default to quiet air and water tones. Unknown beds fade to silence. Ambience requested while
 locked starts after unlock. One-shot requests while locked and unknown cues are ignored.
 
 Camera medium changes fade the ambience low-pass filter and an independent underwater
@@ -27,8 +27,8 @@ their own cues. Gameplay warnings remain visible with sound captions disabled.
 
 ## Coastal layers
 
-The main game supplies three CC0 Ogg Vorbis URLs to WebAudio. Only a gesture in
-the basin starts loading them. The existing air and current tones sit underneath
+The main game supplies three CC0 Ogg Vorbis URLs to WebAudio. A gesture unlocks
+loading in either coastal region. The existing air and current tones sit underneath
 and remain available if a recording fails. Leaving the bed aborts pending reads,
 discards late decodes and fades the loops. Master volume applies to all layers.
 
@@ -73,3 +73,10 @@ current. A solved event voices a quiet open fifth and octave over the shelf bed
 This original three-note score is dedicated to CC0 1.0. The pitches stay below
 the underwater cutoff. The voices share the master volume and captions setting.
 No polling or saved flags are needed. Restoring a save does not replay the music.
+
+## Regional crossings
+
+The two coastal regions share running recordings. On a boundary crossing only
+the fundamental changes, with a 1.2 second crossfade in Web Audio. The caption
+follows Settings and names the arriving region. First spawn remains quiet.
+Changing to an unrelated ambience or disposing still releases all three loops.

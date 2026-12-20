@@ -12,12 +12,14 @@ test('all basin observation paths survive a single journey and reload', async ({
   await journey(page, 'arrival_basin');
 });
 
-test('second-region field inputs persist after streaming and reload', async ({ page }) => {
+test('second-region field inputs follow a full basin journey and survive reload', async ({
+  page,
+}) => {
   await journey(page, 'submerged_ruins');
 });
 
 async function journey(page: Page, destination: 'arrival_basin' | 'submerged_ruins') {
-  test.setTimeout(180_000);
+  test.setTimeout(destination === 'arrival_basin' ? 180_000 : 270_000);
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));
@@ -43,8 +45,9 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
     });
     const active = game.content.bundle.discoveries.filter((d) => !d.deprecated && d.location);
     const local = active.filter((d) => d.region === destination);
-    const needed = new Set(local.flatMap((d) => d.prerequisites));
-    const prior = active.filter((d) => d.region !== destination && needed.has(d.id));
+    // Start with the full basin, including records unrelated to prerequisites.
+    const prior =
+      destination === 'submerged_ruins' ? active.filter((d) => d.region === 'arrival_basin') : [];
     return [...prior, ...local].flatMap(({ id, trigger, location, region, type }) =>
       location ? [{ id, trigger, position: location.position, region, type }] : [],
     );
@@ -262,6 +265,13 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
         () => (window as Host).__BTK__?.render.scene.getObjectByName('shelf-reveal')?.visible,
       ),
     ).toBe(true);
+    await page.keyboard.press('j');
+    const counts = page.locator('.journal-total');
+    const sizes = ['arrival_basin', 'submerged_ruins'].map(
+      (region) => sites.filter((s) => s.region === region).length,
+    );
+    expect(sizes[0]).toBeGreaterThanOrEqual(16);
+    await expect(counts).toHaveText(sizes.map((size) => String(size) + ' records'));
     return;
   }
   await page.keyboard.press('j');

@@ -8,6 +8,8 @@ interface BootStatus {
 }
 
 test('the production build boots, renders frames and logs no errors', async ({ page }) => {
+  // Software WebGL can take over 30 seconds to render 31 desktop frames.
+  test.slow();
   // Match the other software WebGL checks. At desktop size even main can
   // take over 30 seconds to draw 31 frames in SwiftShader.
   await page.setViewportSize({ width: 480, height: 270 });
@@ -20,15 +22,11 @@ test('the production build boots, renders frames and logs no errors', async ({ p
   await page.goto('/');
   await expect(page.locator('#game-canvas')).toBeVisible();
 
-  await page.waitForFunction(
-    () => {
-      const status = (window as unknown as { __BTK_STATUS__?: BootStatus }).__BTK_STATUS__;
-      if (!status) return false;
-      return status.error !== null || (status.ready && status.frames > 30);
-    },
-    undefined,
-    { timeout: 30_000 },
-  );
+  await page.waitForFunction(() => {
+    const status = (window as unknown as { __BTK_STATUS__?: BootStatus }).__BTK_STATUS__;
+    if (!status) return false;
+    return status.error !== null || (status.ready && status.frames > 30);
+  });
 
   const status = await page.evaluate(
     () => (window as unknown as { __BTK_STATUS__?: BootStatus }).__BTK_STATUS__,

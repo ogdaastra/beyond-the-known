@@ -141,6 +141,11 @@ export function renderJournal(
     const changes = region.entries.filter((entry) => entry.annotations.length > 0).length;
     const summary = changes === 1 ? '1 entry updated' : String(changes) + ' entries updated';
     const heading = section(region.name, region.name + ' (' + String(region.entries.length) + ')');
+    const total = document.createElement('span');
+    total.className = 'journal-total';
+    total.textContent =
+      region.entries.length === 1 ? '1 record' : String(region.entries.length) + ' records';
+    heading.append(' ', total);
     if (changes) {
       const badge = document.createElement('span');
       badge.className = 'journal-updates';

@@ -170,7 +170,7 @@ const cues = new Map<AudioCueId, Tone>([
   [audioCueId('range_hum'), { frequency: 110, seconds: 2, gain: 0.035 }],
 ]);
 
-/** Respect authored silence outside the basin. Never carry a previous bed into an unknown region. */
+/** Respect authored silence outside the coastal regions. Never carry a previous bed into an unknown region. */
 export function regionAmbience(content: Pick<ContentService, 'region'>, id: RegionId | null) {
   if (!id) return null;
   const region = content.region(id);
@@ -181,6 +181,10 @@ export function regionAmbience(content: Pick<ContentService, 'region'>, id: Regi
   if (!name) return null;
   const cue = audioCueId(name);
   return cues.has(cue) ? cue : null;
+}
+
+function coastal(cue: AudioCueId | null) {
+  return cue === 'basin_air' || cue === 'shelf_water';
 }
 
 function volume(level: number): number {
@@ -251,8 +255,14 @@ export class WebAudio implements AudioService, GameSystem {
         previous = phase;
         if (cue) this.play(cue);
       }),
-      bus.on('world:region-entered', ({ region }) => {
-        this.setAmbience(regionAmbience(content, region));
+      bus.on('world:region-entered', ({ region, previous }) => {
+        const next = regionAmbience(content, region);
+        const name = content.region(region)?.name;
+        if (previous && name && coastal(next) && this.desired !== next && this.captionsEnabled()) {
+          const description = next === 'shelf_water' ? 'Low tones deepen.' : 'Low tones lift.';
+          bus.emit('ui:notification', { kind: 'system', text: name + ' · ' + description });
+        }
+        this.setAmbience(next);
       }),
       bus.on('player:medium-changed', ({ medium, depth }) => {
         this.changeMedium(medium, depth);
@@ -352,19 +362,18 @@ export class WebAudio implements AudioService, GameSystem {
   setAmbience(cue: AudioCueId | null): void {
     if (cue && !cues.has(cue)) return;
     if (cue === this.desired && this.bed) return;
-    this.coast?.stop();
-    this.coast = undefined;
+    // Both mixes share the same phase-continuous coast. Only exchange the
+    // sustained notes, including during quick reversals on the seam.
+    const crossing = coastal(this.desired) && coastal(cue) && !!this.bed;
+    if (!coastal(cue)) {
+      this.coast?.stop();
+      this.coast = undefined;
+    }
     this.desired = cue;
     this.enclosed = false;
-    this.bed?.stop(0.3);
-    this.bed = cue ? this.start(cue, { loop: true }, this.ambience) : null;
-    if (
-      this.bed &&
-      (cue === 'basin_air' || cue === 'shelf_water') &&
-      this.tracks &&
-      this.context &&
-      this.ambience
-    ) {
+    this.bed?.stop(crossing ? 1.2 : 0.3);
+    this.bed = cue ? this.start(cue, { loop: true }, this.ambience, crossing ? 1.2 : 0.25) : null;
+    if (this.bed && coastal(cue) && !this.coast && this.tracks && this.context && this.ambience) {
       this.coast = new Coast(this.context, this.ambience, this.tracks);
       this.sampleIn = 0;
     }
@@ -379,7 +388,12 @@ export class WebAudio implements AudioService, GameSystem {
     return this.start(cue, options, this.master);
   }
 
-  private start(cue: AudioCueId, options: PlayOptions, output?: GainNode): AudioHandle | null {
+  private start(
+    cue: AudioCueId,
+    options: PlayOptions,
+    output?: GainNode,
+    attack = 0.25,
+  ): AudioHandle | null {
     const ctx = this.context;
     const tone = cues.get(cue);
     if (!ctx || !output || !tone || !this.unlocked) return null;
@@ -420,7 +434,7 @@ export class WebAudio implements AudioService, GameSystem {
     gain.setValueAtTime(0, now);
     gain.linearRampToValueAtTime(
       (buffer ? clip.gain : tone.gain) * volume(options.volume ?? 1),
-      now + (options.loop ? 0.25 : (tone.attack ?? 0.015)),
+      now + (options.loop ? attack : (tone.attack ?? 0.015)),
     );
     let stopped = false;
     const handle: AudioHandle = {
@@ -429,8 +443,9 @@ export class WebAudio implements AudioService, GameSystem {
         stopped = true;
         const at = ctx.currentTime;
         const fade = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+        const level = gain.value;
         gain.cancelScheduledValues(at);
-        gain.setValueAtTime(gain.value, at);
+        gain.setValueAtTime(level, at);
         if (fade > 0) gain.linearRampToValueAtTime(0, at + fade);
         source.stop(at + fade);
       },

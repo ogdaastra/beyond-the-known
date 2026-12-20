@@ -89,3 +89,6 @@ Pause shows the running build and whether resuming will request mouse look.
 The separate /blind-test.html sheet is for the facilitator. Use it only after
 the coordinator clears the focus checks and the release checklist passes.
 Print a fresh copy per session. No observations leave the browser.
+
+The regional headings count only observations in the current save. A sound
+caption names the region when the ambient pitch changes on crossing.

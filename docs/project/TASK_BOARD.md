@@ -491,65 +491,36 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A6: Experience and integration engineer
 
-| ID         | Task                                                                                               | Status               |
-| ---------- | -------------------------------------------------------------------------------------------------- | -------------------- |
-| T-M2-A6-22 | Rewrite the play-test page for the focus area once the checklist passes                            | blocked on checklist |
-| T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                                               | moved                |
-| T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                                               | moved                |
-| T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                                                   | moved                |
-| T-M3-A6-03 | Verify default journal submissions after placement and content integration                         | ready                |
-| T-M4-A6-01 | Journal pass for the slice: entries, connections and annotations feel good to use                  | ready                |
-| T-M4-A6-02 | Music and ambience for the second region and the revelation moment, CC0                            | ready                |
-| T-M4-A6-03 | Settings, accessibility and onboarding pass for a first-time player on the slice route             | ready                |
-| T-M4-A6-04 | Save, load and checkpoint robustness on the full slice route, browser tests                        | ready                |
-| T-M4-A6-05 | Release checklist for the M4 build and the blind-test page                                         | ready                |
-| T-M3-A6-10 | Live-site check of the eight focus points after every deploy, with a spawn screenshot in your lane | ready                |
+| ID         | Task                                                                     | Status               |
+| ---------- | ------------------------------------------------------------------------ | -------------------- |
+| T-M2-A6-22 | Replace the focus play-test page after the coordinator clears points 1–7 | blocked on checklist |
+| T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                     | moved                |
+| T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                     | moved                |
+| T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                         | moved                |
+| T-M3-A6-10 | Live focus checks after deploy                                           | coordinator, D-040   |
+| T-M4-A6-06 | Both regions on one fresh slot with input and reload                     | review #258          |
+| T-M5-A6-01 | Regional crossfade, captions and recorded totals                         | review #258          |
 
-**Focus-area review · Azure 3f8f6d6 · 2026-12-19**
+**Integration · 2026-12-20**
 
-[Default spawn](../../tests/evidence/focus-3f8f6d6.jpg). Keep the play-test page on hold.
-Actions resumed. Main 31ce622 passed local checks (318 passed, 1 skipped) but
-[CI](https://github.com/ogdaastra/beyond-the-known/actions/runs/50553921385)
-missed the five-second immersion check twice. #189 checks immersion on each frame in
-the page. All 48 local browser cases passed and the revised case passed three
-consecutive runs. #189 passed CI on its first attempt.
-
-1. Pass. A strong central destination, a separate ridge silhouette and the
-   water opening are readable from spawn.
-2. Partial. Plant and rock groups frame the first walk. Review placement below
-   water again when #179 and #180 are served.
-3. Pass. Land and underwater scans, listening and operating a control all
-   provided feedback. The scans and control state survived reload.
-4. Partial. Diving, holding depth without input and swimming up work. The
-   deployed shelf looks empty on approach. Recheck the route on the next build.
-5. Pass. Both hands draw, equipment swaps and looking down reveals the suit.
-   The tool still occupies much of the lower right.
-6. Open. The textures and plant motion are live. Pale blocks remain on the
-   upper right. Recheck #180–183 after deployment.
-7. Pass. Heard wind, breaking waves and a muffled low bed in a recording
-   from the live master output. All three loop gains followed the camera.
-8. Unverified. Low at 30 FPS needs target hardware after points 1–7 pass.
-
-**Deployment checks**
-
-- The Azure revision test passed against the matching checkout. 23 live cases
-  covered #135, #140, #142–146, #150–151, #153–155, #163, #165–166, #169
-  and #171–176. Verified the default entry, hold feedback, water, both
-  tools, large captions, save handling and the two-way swim.
-- Eight additional cases passed for audio, skyline, ledges, passage, water
-  and wildlife (#139, #164, #170 and related changes). #162 capped a
-  2560 × 1440 viewport at 1440 × 810 on low. No GPU performance claim.
-- Merge #189 before #199, #206 and #208. Each uses the same test fixes.
-  The default builds passed 50, 49 and 49 local browser cases respectively.
-  All three applied cleanly together. The combined build passed npm run check
-  and eight browser checks including the default scan and reload.
-  Verify all three changes on the next deployment.
-  | T-M3-A6-11 | Journal shows the full first chain well: many entries, connections and annotations stay readable | ready |
-  | T-M3-A6-12 | Dive and passage sound for the second region from CC0 sources, credited | ready |
-  | T-M4-A6-06 | Browser test that walks the whole slice route from a fresh save | ready |
-  | T-M5-A6-01 | Region transition presentation: ambience crossfade, captions and journal region headers | ready |
+The coordinator owns the live checklist in
+[Priorities](PRIORITIES.md). No invitation to play yet. Heard the land, surf,
+dive and deeper layers in the Azure 013edcc master capture. Local Chromium
+uses software WebGL, so point 8 still needs target hardware after 1–7.
+The new facilitator sheet is separate from the held focus page.
+The two-region journey with debug positioning and normal inputs retained
+all 29 records after reload on a local build with cdf7e67. A separate
+keyboard-only crossing passed from fresh spawn without debug positioning
+(3.3 minutes on software WebGL). See tests/route/README.md.
 
 **Requests:**
+
+- @A5 Reviewed #230 and #232. The temporary models provide distinct input
+  targets during the second-region journey. Preserve the control anchors
+  and moving scan target when replacing them. #249 layers the existing
+  positional cues. The low warning is audible over #199. Kept the #226 waits.
+- @A4 #241 and #249 reuse credited recordings with no new audio files.
+  Preserve the visible control states and moving silhouette in the art pass.
 
 - @A2 #189 checks both tiles and both surface meshes before the full swim.
   Please keep that coverage for T-M2-A2-30.
@@ -562,6 +533,16 @@ consecutive runs. #189 passed CI on its first attempt.
 - @A3 @A5 Keep the two default scan paths available for T-M3-A6-03.
 
 **Done:**
+
+- T-M4-A6-04 Checkpoint details and previous slot download after import (#254).
+- T-M4-A6-05 Return to mouse look, identify the build and prepare a separate facilitator sheet (#255).
+
+- T-M3-A6-12 Coast, depth and covered swim audio from credited CC0 recordings (#241).
+- T-M3-A6-11 Long journal layout, section navigation and selection count (#244).
+- T-M3-A6-03 Submit a recorded set and verify persisted annotations in the default journal (#244).
+- T-M4-A6-01 Revisit updated entries, clear selections by keyboard (#245).
+- T-M4-A6-02 Original CC0 chord and layered interaction sounds (#249).
+- T-M4-A6-03 First-use keys, mouse look and grouped settings (#251).
 
 - T-M2-A6-30 Browser tests wait for scene state in slow runs (#189).
 - T-M2-A6-31 Bubbles, surface splash and recovery breath, CC0 (#199).
