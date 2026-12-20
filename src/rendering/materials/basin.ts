@@ -9,6 +9,7 @@ import {
   Mesh,
   MeshLambertMaterial,
 } from 'three';
+import { weatherAprons } from './approaches';
 import type { RenderService } from '../../contracts';
 
 import { outerWear, trailWear } from './walk';
@@ -67,7 +68,12 @@ type TerrainView = Pick<RenderService, 'add' | 'remove' | 'quality'>;
  * Pass only to the terrain stream at composition time. It owns the shared Lambert
  * material and disposes it and each geometry. Leave other render clients unchanged.
  */
-export function createBasinTerrainView(render: TerrainView, finish?: Finish): TerrainView {
+export function createBasinTerrainView(
+  render: TerrainView,
+  finish?: Finish,
+  anchors: Parameters<typeof weatherAprons>[0] = [],
+): TerrainView {
+  const apron = weatherAprons(anchors);
   const shade = createRockShade();
   const strand = createStrand();
   const tunnels = new Map<Object3D, () => void>();
@@ -163,6 +169,7 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
             const veins = Math.sin(1.32 * y + 0.073 * x + 0.15 * z);
             tint.lerp(shale, (1 - smoothstep(normal.getY(i), 0.6, 0.96)) * (0.36 + 0.28 * veins));
             if (y > 0.5) outerWear(x, y, z, normal.getY(i), tint);
+            apron(x, y, z, normal.getY(i), tint);
             if (y < -1) {
               const submerged = smoothstep(-y, 1, 8);
               const ripple = Math.sin(0.64 * z - 0.31 * x + sweep + y * 0.47);

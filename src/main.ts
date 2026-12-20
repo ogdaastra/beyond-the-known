@@ -251,7 +251,7 @@ async function boot(): Promise<void> {
         underwater: shelfPassages,
         bus,
         content,
-        render: cullTerrain(createBasinTerrainView(render, coast?.finish)),
+        render: cullTerrain(createBasinTerrainView(render, coast?.finish, basinMarkers.placements)),
         ledges: basinLedges,
         stones: basinStones,
         physics,
