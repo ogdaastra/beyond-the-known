@@ -85,7 +85,14 @@ test('the default coast decodes the sky, ground, ledge and plant textures', asyn
       { timeout: 15000 },
     )
     .toEqual({
-      textures: ['coast-cliff', 'coast-cloud', 'coast-grain', 'coast-rock', 'coast-vane'],
+      textures: [
+        'coast-cliff',
+        'coast-cloud',
+        'coast-grain',
+        'coast-gravel',
+        'coast-rock',
+        'coast-vane',
+      ],
       textured: 13,
       ledges: 2,
       spires: 2,

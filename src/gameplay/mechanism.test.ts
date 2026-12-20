@@ -131,3 +131,41 @@ it('supports other control ranges and latches until a validated restore', () => 
   expect(bank.at(1)).toBe(1);
   expect(bank.solved).toBe(false);
 });
+
+it('validates and latches each independent route using the original save format', () => {
+  const second = [2, 1];
+  const bank = new ControlBank(1, 3, [1, 2], second);
+  second[0] = 3;
+  for (const i of [0, 1]) {
+    bank.restore([1, 1]);
+    expect(bank.advance(i)).toBe(true);
+    const state = bank.capture();
+    expect(bank.solved).toBe(true);
+    expect(bank.advance(1 - i)).toBe(false);
+    bank.restore(state);
+    expect(bank.solved).toBe(true);
+  }
+  expect(() => new ControlBank(1, 3, [1, 2], [2, 4])).toThrow();
+  expect(() => bank.circuit([2])).toThrow();
+});
+it('can tune from either direction without altering the original latch or granting evidence early', () => {
+  const { provider, unit, use, notifyPuzzleSolved } = setup();
+  const start = provider.capture();
+  use(0);
+  use(0);
+  use(1);
+  expect(unit.calibrated).toBe(true);
+  expect(notifyPuzzleSolved).not.toHaveBeenCalled();
+  const alternate = provider.capture();
+  use(0);
+  expect(unit.calibrated).toBe(false);
+  provider.restore(alternate);
+  expect(unit.calibrated).toBe(true);
+  provider.restore(start);
+  expect(unit.calibrated).toBe(false);
+  use(1);
+  use(2);
+  use(2);
+  expect(unit.calibrated).toBe(true);
+  expect(notifyPuzzleSolved).toHaveBeenCalledOnce();
+});
