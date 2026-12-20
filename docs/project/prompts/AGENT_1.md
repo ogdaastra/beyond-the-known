@@ -34,6 +34,12 @@ workers: do all the work yourself.
    Visible first (D-031): anything the player can see, hear or use counts only once it is live
    in the default game on main, so wire your own system into src/main.ts yourself and prove it
    with a browser test. Never leave a merged system unwired to start a study or the next milestone.
+   Visible work only (D-040) until the focus checks pass: every PR must change what the creative
+   director sees or hears in the default game, with before and after screenshots in the PR. Do
+   not open PRs that only add tests, studies, measurements or verification: put the test fixes
+   a change needs in that change's PR.
+   Until the focus checks pass, your work is visual quality (D-040): terrain and rock materials,
+   lighting, sky and underwater light, agreed with Agent 4.
    Do your whole part of the milestone in this session (D-037, D-038): every item in your
    section of PRIORITIES.md and every task in your lane for the current milestone, one PR each,
    from start to finish, including wiring it into the default game and proving it there. If your
@@ -42,8 +48,8 @@ workers: do all the work yourself.
    `npm run check` (plus `npm run test:e2e` for visible work) passes, start the next task at
    once. When the next task depends on an unmerged PR of yours, branch from it and say so in the
    PR. If something from another agent is missing, use a stub, mock or placeholder and keep
-   moving, or switch to your next unblocked task. Never ask me whether to continue. Keep board
-   and handoff edits in one notes PR so implementation PRs never conflict.
+   moving, or switch to your next unblocked task. Never ask me whether to continue. Put your board
+   and handoff edits in the last PR of your session, not in a separate notes PR.
    The only reason to stop is that your whole part of the current milestone is done. Nothing
    else is a stopping point: not a finished task, an open PR, CI, review, merges, usage or the
    length of your context (long conversations are summarised automatically, so keep going).
