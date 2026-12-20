@@ -181,6 +181,26 @@ export class ShelfControl implements GameSystem {
       this.cleanup.push(() => {
         s.physics.removeCollider(lintel);
       });
+      // Inset lights continue around the opening. They trace the travel of
+      // the shutter and stay lit on restore without replaying the transition.
+      const reveal = new Group();
+      reveal.name = 'shelf-reveal';
+      root.add(reveal);
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 8; i++) {
+          const y = 0.19 + i * 0.36;
+          const z = side * (1.08 - 0.03 * i);
+          part(reveal, light, [0.14, y, z], [0.085, 0.18, 0.045]).rotation.x = -side * 0.28;
+          part(reveal, metal, [0.09, y, z], [0.08, 0.25, 0.105]).rotation.x = -side * 0.28;
+        }
+      }
+      bake(reveal, light);
+      bake(reveal, metal);
+      const stage = (progress: number) => {
+        reveal.visible = progress > 0;
+        // Retract the unlit length below the threshold.
+        reveal.position.y = -3 * (1 - progress);
+      };
       const paint = () => {
         handles.forEach((bar, i) => {
           bar.rotation.x = (this.bank.at(i) * Math.PI) / 2;
@@ -190,6 +210,7 @@ export class ShelfControl implements GameSystem {
       this.repaint = () => {
         this.slide = null;
         paint();
+        stage(Number(this.bank.solved));
         panel.visible = !this.bank.solved;
         panel.position.y = 0;
         if (!panel.visible) clear();
@@ -215,7 +236,9 @@ export class ShelfControl implements GameSystem {
               if (s.clock.paused) return;
               t = this.reducedMotion() ? 1 : Math.min(1, t + dt / 1.2);
               // Retract into the sill while keeping the base below the floor.
-              panel.position.y = -3.16 * t * t * (3 - 2 * t);
+              const travel = t * t * (3 - 2 * t);
+              panel.position.y = -3.16 * travel;
+              stage(travel);
               if (t === 1) this.repaint?.();
             };
             s.bus.emit('audio:cue', { cue: audioCueId('water_entry'), position: this.anchor });

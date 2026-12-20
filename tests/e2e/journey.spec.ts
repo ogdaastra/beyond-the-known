@@ -255,6 +255,11 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
         () => (window as Host).__BTK__?.render.scene.getObjectByName('shelf-panel')?.visible,
       ),
     ).toBe(false);
+    expect(
+      await page.evaluate(
+        () => (window as Host).__BTK__?.render.scene.getObjectByName('shelf-reveal')?.visible,
+      ),
+    ).toBe(true);
     return;
   }
   await page.keyboard.press('j');

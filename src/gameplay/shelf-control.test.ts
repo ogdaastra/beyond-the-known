@@ -64,6 +64,8 @@ function setup() {
 
 it('restores partial progress and open geometry without new awards or saves', () => {
   const { clock, live, solve, save, use, state, panel, control, release } = setup();
+  const reveal = panel.parent?.getObjectByName('shelf-reveal');
+  expect(reveal?.visible).toBe(false);
   const closed = state.capture();
   use(9);
   use(1);
@@ -81,12 +83,17 @@ it('restores partial progress and open geometry without new awards or saves', ()
   clock.paused = false;
   control.update(0.5);
   expect(panel.position.y).toBeLessThan(0);
+  expect(reveal?.visible).toBe(true);
+  expect(reveal?.position.y).toBeLessThan(0);
   state.restore(closed);
+  expect(reveal?.visible).toBe(false);
   control.update(2);
   expect(panel.visible).toBe(true);
   expect(panel.position.y).toBe(0);
   expect(live.size).toBe(4);
   state.restore(solved);
+  expect(reveal?.visible).toBe(true);
+  expect(reveal?.position.y).toBeCloseTo(0);
   use(1);
   expect(panel.visible).toBe(false);
   expect(live.size).toBe(3);
