@@ -13,7 +13,9 @@ on:
 # - browser tests run on ready PRs and on main.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Only superseded PR runs are cancelled. Every push to main runs to the end, so a docs-only
+  # merge never cancels the browser tests and deploy of the code merge before it (D-043).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -23,7 +25,8 @@ jobs:
     name: Check, build and browser smoke test
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 87 browser tests on two software-WebGL workers take about 25 minutes (D-043).
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
         with:
