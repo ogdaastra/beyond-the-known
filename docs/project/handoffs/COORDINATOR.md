@@ -59,7 +59,11 @@ _Last updated: 2026-12-20 (round 9)._ Spoiler-free.
 
 ## Open PRs at hand-off
 
-- #187 (A2 notes, draft) only.
+- #231 (A2, draft) and #187 (A2 notes, draft).
+- Merged after the live check, not yet checked on the live site: #224 (world editor paths),
+  #226 (test), #227 (the grey block right of the spawn becomes a stepped outcrop), #228 (smaller
+  resting scanner), #229 (second-region sites), #230 and #232 (second-region control and
+  wildlife scans). Check them, and the far-left spires (point 6), on the next deploy.
 
 ## Round 7 note
 
