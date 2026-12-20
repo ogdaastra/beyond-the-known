@@ -1,0 +1,74 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { parseContent, type ContentFile } from '../../src/core';
+import { listFiles, repoRoot } from '../validators/fs-utils';
+
+const US_SPELLING_RULES: readonly { pattern: RegExp; hint: string }[] = [
+  { pattern: /\btoward\b/i, hint: 'use British English "towards"' },
+  { pattern: /\bmeters?\b/i, hint: 'use British English "metre(s)"' },
+  { pattern: /\bkilometers?\b/i, hint: 'use British English "kilometre(s)"' },
+  { pattern: /\bcolors?\b|\bcolored\b/i, hint: 'use British English "colour(ed)"' },
+  { pattern: /\bcenters?\b/i, hint: 'use British English "centre(s)"' },
+  { pattern: /\btravelers?\b/i, hint: 'use British English "traveller(s)"' },
+  { pattern: /\bstabiliz(?:e|ed|ing)\b/i, hint: 'use British English "stabilis-"' },
+  { pattern: /\bharmoniz(?:e|ed|ing)\b/i, hint: 'use British English "harmonis-"' },
+  { pattern: /\brecontextualiz(?:e|ed|ing)\b/i, hint: 'use British English "recontextualis-"' },
+];
+
+function loadMainBundle() {
+  const files: ContentFile[] = listFiles('content', (p) => p.endsWith('.json')).map((path) => ({
+    path,
+    data: JSON.parse(readFileSync(join(repoRoot, path), 'utf8')) as unknown,
+  }));
+  return parseContent(files, 'main').bundle;
+}
+
+describe('player-facing journal text conventions (T-M2-A3-31)', () => {
+  it('uses British English across all player-facing discovery and insight texts', () => {
+    const bundle = loadMainBundle();
+    const texts: { id: string; field: string; text: string }[] = [];
+
+    for (const d of bundle.discoveries) {
+      texts.push({ id: d.id, field: 'title', text: d.title });
+      texts.push({ id: d.id, field: 'observation', text: d.observation });
+    }
+    for (const ins of bundle.insights) {
+      texts.push({ id: ins.id, field: 'title', text: ins.title });
+      texts.push({ id: ins.id, field: 'statement', text: ins.statement });
+      for (const recon of ins.recontextualizes) {
+        texts.push({
+          id: `${ins.id}->${recon.discovery}`,
+          field: 'annotation',
+          text: recon.annotation,
+        });
+      }
+    }
+
+    for (const entry of texts) {
+      for (const rule of US_SPELLING_RULES) {
+        expect(rule.pattern.test(entry.text), `${entry.id}.${entry.field}: ${rule.hint}`).toBe(
+          false,
+        );
+      }
+    }
+  });
+
+  it('keeps discovery observations concise, punctuated and free of meta-game jargon', () => {
+    const bundle = loadMainBundle();
+    for (const d of bundle.discoveries) {
+      expect(
+        d.observation.trim().endsWith('.'),
+        `${d.id} observation should end with a full stop`,
+      ).toBe(true);
+      expect(
+        d.observation.length,
+        `${d.id} observation stays scannable in the journal`,
+      ).toBeLessThanOrEqual(340);
+      expect(
+        /\b(puzzle|quest|xp|npc|unlock|tutorial)\b/i.test(d.observation),
+        `${d.id} avoids meta-game jargon`,
+      ).toBe(false);
+    }
+  });
+});

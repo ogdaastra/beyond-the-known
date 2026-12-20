@@ -67,3 +67,16 @@ depth, outer banks, shared normals and all marker feet on the shipped
 surface. Repeat the standing views, controller climb and tile eviction
 tests. Use a browser to check the submerged route and return. Recheck
 framing after art or content changes.
+
+## Outer walks
+
+From the pad walk west along Z = 80, bend to (−40, 76), then follow
+the cut down to (−58, 70). Turn north and wade into the sheltered water.
+The bank leads back out of the inlet even without a jump. The left and
+right groups of low plants and stones pick out the first dry shelf.
+
+For the longer circuit head east to (54, 80) and turn up towards (64, 64).
+Follow the descending valley between the paired fins to the passage at
+(58, 14). Continue on the eastern terrace via (60, −56) to (62, −78).
+Turn west towards the open view, then south along X = 16. The old passes
+and the full pad stay clear. All of this fits the four original tiles.

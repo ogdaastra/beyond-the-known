@@ -13,8 +13,44 @@
     "id": "struct_basin_dry_channels",
     "name": "Dry Stepped Channels",
     "region": "arrival_basin",
-    "position": [-8, 3.13, 28],
+    "position": [-8, 3.125, 28],
     "discoveries": ["basin_dry_channels"],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_basin_acoustic_vent",
+    "name": "Terrace Floor Slatted Ring",
+    "region": "arrival_basin",
+    "position": [0, 2.75, 12],
+    "discoveries": ["basin_subterranean_hum"],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_basin_sounding_slab",
+    "name": "Exposed Bedrock Sounding Slab",
+    "region": "arrival_basin",
+    "position": [20, 4.375, 4],
+    "discoveries": ["basin_hollow_sounding"],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_basin_eastern_upright",
+    "name": "Eastern Knoll Stone Upright",
+    "region": "arrival_basin",
+    "position": [32, 12, -24],
+    "discoveries": ["basin_gravity_reading"],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_basin_tide_pools",
+    "name": "Stone-Rimmed Shore Pools",
+    "region": "arrival_basin",
+    "position": [-20, 0.1875, 12],
+    "discoveries": ["basin_radial_tide_pools"],
     "spoilerTier": 0
   },
   {
@@ -22,7 +58,7 @@
     "id": "struct_basin_aperture",
     "name": "Coastal Conduit Aperture",
     "region": "arrival_basin",
-    "position": [-26, 1.13, -56],
+    "position": [-26, 1.125, -56],
     "discoveries": ["basin_sealed_aperture", "basin_coastal_glyphs", "basin_uncorroded_alloy"],
     "spoilerTier": 0
   },

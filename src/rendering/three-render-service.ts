@@ -8,7 +8,6 @@ import {
 } from 'three';
 import { bindBasinSky } from './basin-sky';
 import { createViewLayer } from './view-model';
-import { createViewPreview } from './view-preview';
 import { createRenderAssets } from './render-assets';
 import {
   QUALITY_PRESETS,
@@ -42,7 +41,7 @@ const LOW_DISPLAY_PIXELS = 1920 * 1080;
 export interface ThreeRenderService extends RenderService {
   readonly renderer: WebGLRenderer;
   readonly view: ReturnType<typeof createViewLayer>;
-  enableBasin(firstPerson: boolean): void;
+  enableBasin(): void;
   setWaterSurfaces(surfaces: readonly WaterSurface[]): void;
   connect(bus: EventBus): void;
   setWeather(weather: Weather): void;
@@ -130,9 +129,8 @@ export function createThreeRenderService(
 
   return {
     view,
-    enableBasin(firstPerson) {
+    enableBasin() {
       releaseSky ??= bindBasinSky(resources.assets, atmosphere.setPanorama);
-      if (firstPerson) view.preview(createViewPreview());
     },
     assets: resources.assets,
     setWaterSurfaces(surfaces) {

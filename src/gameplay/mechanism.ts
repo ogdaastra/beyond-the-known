@@ -1,10 +1,11 @@
 import { Group, Mesh, MeshStandardMaterial, BoxGeometry } from 'three';
-import { z } from 'zod';
+import { ControlBank } from './control-bank';
 import {
   audioCueId,
   entityId,
   puzzleId,
   SYSTEM_ORDER,
+  type ContentService,
   type GameServices,
   type GameSystem,
   type SaveSectionProvider,
@@ -16,9 +17,15 @@ import type { InteractionSystem } from './interaction-system';
 const id = puzzleId('puz_basin_upper_conduit');
 const anchor: Vec3 = [-26, 1.13, -56];
 const controls = [-1, 0, 1].map((offset) => entityId('basin_control_' + String(offset + 2)));
-const value = z.number().int().min(1).max(4);
-const schema = z.strictObject({ [String(id)]: z.tuple([value, value, value]) });
-type Positions = [number, number, number];
+// Select executable bindings by stable ID. Never parse author-facing prose.
+export function basinMechanism(
+  content: Pick<ContentService, 'puzzle'>,
+  interactions: Pick<InteractionSystem, 'register'>,
+) {
+  const definition = content.puzzle(id);
+  if (!definition || definition.deprecated || definition.region !== 'arrival_basin') return null;
+  return new BasinMechanism(interactions);
+}
 type Services = {
   bus: GameServices['bus'];
   render: Pick<GameServices['render'], 'add' | 'remove'>;
@@ -30,14 +37,10 @@ type Services = {
 export class BasinMechanism implements GameSystem {
   readonly id = 'basin-mechanism';
   readonly order = SYSTEM_ORDER.gameplay + 3;
-  private positions: Positions = [1, 1, 1];
+  private readonly bank = new ControlBank(1, 4, [1, 2, 3]);
   private readonly cleanup: Unsubscribe[] = [];
   private paint: Unsubscribe | null = null;
   constructor(private readonly interactions: Pick<InteractionSystem, 'register'>) {}
-  private solved() {
-    const [a, b, c] = this.positions;
-    return a === 1 && b === 2 && c === 3;
-  }
   init(s: Services) {
     if (this.paint) throw new Error('Mechanism already mounted');
     const root = new Group();
@@ -89,9 +92,9 @@ export class BasinMechanism implements GameSystem {
       const strip = part(0, 1.04, 0, 2.7, 0.055, 0.15, true);
       this.paint = () => {
         marks.forEach((mark, i) => {
-          mark.position.y = 0.13 + 0.19 * (this.positions[i] ?? 1);
+          mark.position.y = 0.13 + 0.19 * this.bank.at(i);
         });
-        strip.visible = this.solved();
+        strip.visible = this.bank.solved;
         panel.position.y = strip.visible ? -0.09 : 0.04;
       };
       this.paint();
@@ -99,11 +102,9 @@ export class BasinMechanism implements GameSystem {
       this.cleanup.push(
         s.bus.on('interaction:performed', ({ target, verb }) => {
           const index = controls.indexOf(target);
-          const previous = this.positions[index];
-          if (previous === undefined || verb !== 'use' || this.solved()) return;
-          this.positions[index] = (previous % 4) + 1;
+          if (verb !== 'use' || !this.bank.advance(index)) return;
           this.paint?.();
-          const solved = this.solved();
+          const solved = this.bank.solved;
           s.bus.emit('puzzle:state-changed', { puzzle: id, state: solved ? 'solved' : 'active' });
           s.bus.emit('audio:cue', {
             cue: audioCueId('range_pulse'),
@@ -121,22 +122,27 @@ export class BasinMechanism implements GameSystem {
       throw error;
     }
   }
-  saveProvider(): SaveSectionProvider<Record<string, Positions>> {
+  saveProvider(): SaveSectionProvider<Record<string, number[]>> {
     const parse = (data: unknown) => {
-      const positions = schema.parse(data)[id];
-      if (!positions) throw new Error('Missing mechanism state');
-      return { [id]: positions };
+      if (
+        !data ||
+        typeof data !== 'object' ||
+        Object.keys(data).length !== 1 ||
+        !Object.hasOwn(data, id)
+      )
+        throw new Error('Missing mechanism state');
+      return { [id]: this.bank.parse((data as Record<string, unknown>)[id]) };
     };
     return {
       key: 'puzzles',
       version: 1,
       migrations: [],
-      capture: () => ({ [id]: [...this.positions] }),
+      capture: () => ({ [id]: this.bank.capture() }),
       parse,
       restore: (data) => {
         const positions = parse(data)[id];
         if (positions) {
-          this.positions = positions;
+          this.bank.restore(positions);
           this.paint?.();
         }
       },
