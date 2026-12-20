@@ -81,7 +81,7 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
         !tile.geometry.hasAttribute('color')
       ) {
         const shelf = tile.geometry instanceof BoxGeometry;
-        const landing = shelf && !(tile instanceof InstancedMesh);
+        const landing = shelf && !(object instanceof InstancedMesh);
         if (tile.geometry instanceof BoxGeometry) breakCorners(tile.geometry);
         const islands = tile.geometry.getAttribute('uv');
         colourBasinTile(tile.geometry, object.position.y);
