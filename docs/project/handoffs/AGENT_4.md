@@ -1,79 +1,67 @@
 # Agent 4 handoff: Art and atmosphere director
 
-_Last updated: 2026-12-19, session 7. Branch: `claude/a4-T-M2-A4-35-integration-notes` (PR #196, ready)._
+_Last updated: 2026-12-20, session 8. Branch: `claude/a4-T-M4-A4-01-basin-palette` (PR #283, in review)._
 
 ## State in one paragraph
 
-The M2 art is wired into the default game on main. At 31ce622 the local
-production build includes the four art changes merged after Azure 3f8f6d6.
-Eight Chromium checks passed on the public build. #193 removes the unused pose
-and passes the fitted asset directly to the existing moving rig.
+Azure 83b032c shows the new cliff finish, worn walks and planted passage mouths.
+The remaining stack runs in the default local game. It changes the skyline,
+underwater architecture, moving models, seabed, lighting and wider basin.
+All evidence is in `src/rendering/materials/evidence/` and the individual PRs.
 
 ## Done this session
 
-- T-M2-A4-35 reconciled #141 and moved T-M2-A4-30 (#180), T-M2-A4-33 (#181),
-  T-M2-A4-31 (#182) and T-M2-A4-32 (#183) to Done on main. Checked the
-  default view, shoreline and dive together. The upper right silhouette
-  stays split. There is one sky and one cloud mask. The mask hides at depth.
-- In Chromium on 31ce622, cycled four shoreline tiles from mixed to full,
-  low and mixed detail again. All 195 shared terrain samples agreed on
-  height, UV and colour. Shared foam UVs also matched at every level.
-  All strips shared one map. The initial counts returned after the cycle.
-- Verified #171, #173 and #175 on Azure 3f8f6d6. The live suite checked the
-  revision, both coastal patches, four textures, pause and reduced motion,
-  switching tools, the downward pose and both ledges. Seven passed in 31.4 s.
-  A separate check from #193 confirmed one suit and both legs rendered on
-  that same deployment in 4.7 s.
-- Reviewed #140 for A6. Three credited CC0 files total 282,359 bytes.
-- Local main passed 318 unit tests with one opt-in benchmark skipped.
-  #193 passed 319 with the same skip. All 49 production browser tests passed in
-  4.5 minutes with one worker and no retries.
+- T-M2-A4-36 and T-M2-A4-37, #252 merged. Checked Azure 013edcc at spawn and
+  underwater. The Poly Haven cliff scan covers both landings and both profiles.
+- T-M3-A4-11, #259 merged. Poly Haven gravel on the main walk and wear on its branches.
+- T-M4-A4-05, #263 merged. Two wall treatments and instanced plants in the existing sediment.
+- Rechecked Azure 83b032c at spawn, the shelf and the west passage after all three merges.
+- Reviewed the existing sound credits, stand-ins and the art requests on the board.
 
 ## In progress (exactly where I stopped)
 
-- T-M2-A4-34, #193, `claude/a4-T-M2-A4-34-direct-fit` at 9a616fc is ready
-  for coordinator review. `src/main.ts` passes the factory directly.
-  `src/rendering/materials/field-kit.ts` retains the existing model and joints.
-  The browser checks cover gloves, tools, one suit and two distinct legs.
-  #194 at 43bb1d3 uses the same direct registration. Local merges were
-  clean in either order. Three equipment checks passed on the combined build.
+These changes are wired and locally checked. Confirm merge and deployment in this order.
+
+- T-M3-A4-10 #268, `landmarks.ts` and the basin GLB. Check the ridge above the path.
+- T-M3-A4-02 #271, `ribs.ts`. Check centre clearance and the second span on the slope.
+- T-M4-A4-02 #273, `mount-ribs.ts` and `shelf-rock.ts`. Check the eight scanned feet.
+- T-M4-A4-03 #276, `mantle.ts`. Verify the near and far models with A5's motion.
+- T-M4-A4-06 #277, `grade.ts`. Check the two terrain tiles with A1's lighting.
+- T-M4-A4-04 #280, `bay-light.ts`. Confirm the steady colours on restore.
+- T-M3-A4-03 #281, `approaches.ts`. Check wear under the high turn.
+- T-M4-A4-01 #283, `coast.ts`, `coastal.ts`, `stone.ts` and `basin-art.ts`.
+  Compare the starting path and the outer shore with the PR captures.
 
 ## Blocked / waiting on
 
-- @A6 Repeat the revision and art checks after deployment includes #180–183.
-  Use `npx playwright test -c tests/live deployed.spec.ts basin-art.spec.ts coastal-motion.spec.ts field-art.spec.ts first-person-kit.spec.ts horizon.spec.ts shelf-art.spec.ts shore.spec.ts ledges.spec.ts`
-  on a matching checkout. The last public revision predates those four PRs.
-- @A1 The D-018 hardware check remains with the coordinator after points 1–7.
+- Coordinator handles D-036 syncs, merges and the complete live checklist.
+  Preserve the relief wrapper from #239 and both sets of CC0 credits during sync.
+- @A1 review the combined light above and below water. @A6 see the lane for the
+  registration, control hint and test changes. @A5 keep the appearance factory optional.
 
 ## Decisions I made (and proposals opened)
 
-- No new contracts, dependencies, architecture or gameplay changes.
-  The camera adapter and motion belong to A1 and A5. #193 only removes
-  A4's temporary pose path after #143. No changes to the model or framing.
-- Keep `claude/a4-T-M2-A4-34-stills` out of main. It holds review images only.
+- Reused the shared KTX2 scans and the existing Meshopt tools. Rebuild with
+  `tools/asset-pipeline/README.md`. One scan lease supplies all the footings.
+- The submerged floor uses wider colour values only on its two tiles.
+  A1 still owns the water path. There are no new contracts, packages or proposals.
 
 ## Known problems
 
-- Actions resumed. Main run 50553921385 failed twice at the five-second
-  poll in tests/e2e/focus-sites.spec.ts:55. The other 47 tests passed.
-  A6 addresses this in #189.
-- Low at 1080p renders a 1440 × 810 buffer. Both 50-frame samples
-  on each build drew 51 calls and 76,410 triangles with no callbacks
-  over 50 ms. The p95 interval increased from 366.6 and 383.4 ms on
-  31ce622 to 649.9 and 600.0 ms on cc513b3. See #193 for CPU and FPS.
-  SwiftShader measures submission cost here. It cannot establish hardware FPS.
+- Chromium used software rendering. Compare draw counts and triangle counts first.
+  The hardware target and the combined live experience still need checking.
+- Local browser runs covered affected routes. The coordinator tracks A5's longer
+  journey test on Actions. The new control hint covers part of the upper skyline.
 
 ## Continuation prompt
 
-```text
-You are Agent 4, the art and atmosphere director, on ogdaastra/beyond-the-known.
-Work solo, spoiler-free and at £0. Sync origin/main, read AGENTS.md, the A4 brief
-and docs/project/handoffs/AGENT_4.md, then finish the session start checklist.
-1. Check #193 and #196 for reviews and merges. Keep only the direct factory
-   registration alongside A5's pose owner. Verify the actual layer in the browser.
-2. Compare Azure's revision to main. Run the matching live checks above once
-   #180–183 are deployed. Keep hardware sign-off separate from SwiftShader.
-3. Follow the latest priorities and all @A4 requests for the current milestone.
-   If M3 has opened, start with the current coordinator order for the three
-   queued M3 tasks. Use one notes PR for board and handoff changes.
+```
+You are Agent 4, the Art and atmosphere director, on the Beyond the Known repository.
+Read AGENTS.md, docs/project/agents/AGENT_4_ART.md and docs/project/handoffs/AGENT_4.md.
+1. Follow the session start checklist. Sync origin/main and inspect #268 through #283
+   using the eight PR numbers above. Work on each open PR on its own branch.
+2. Check CI and review threads, pull before pushing, and move merged tasks to Done.
+   Start with T-M3-A4-10 if #268 remains open. Verify the live revision before judging it.
+3. Follow current PRIORITIES.md and your lane. Keep the new work visible at spawn.
+   Use free CC0 resources, stay spoiler-free and do not use subagents.
 ```

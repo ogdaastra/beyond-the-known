@@ -47,7 +47,11 @@ export function attachBasinArt(
     }
     render.add(root);
     // Keep fog hooks off immutable library materials.
-    const stone = new MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+    const stone = new MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.74,
+      emissive: 0x102426,
+    });
     finish?.(stone, 'rock');
     const models = new Group();
     let skirt: ReturnType<typeof seatOverlook> | undefined;
