@@ -45,3 +45,8 @@ pair five metres behind it. The opening is 4 m wide and 5 m high.
 The slot above is one metre wide. Both levels keep the same extremities
 and warm seams. The inner folds retire at 18 m. The sea hides both at
 54 m. The starting view has no additional draw or asset transfer.
+
+The other three bays follow their content anchors. One model lease serves
+all eight scanned feet. The shelf rock is a 1.5 m high scan before scaling,
+with its long axis along the wall. The rock reduces at 13 m and retires at
+38 m, while the tall ribs remain visible beyond the footings.
