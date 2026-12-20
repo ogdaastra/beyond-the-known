@@ -45,18 +45,29 @@ export class Receiver implements GameSystem {
   private nextPulse = 0;
   private sound: AudioHandle | null = null;
   private enabled = false;
+  private dial: HTMLElement | null = null;
   private current: Reading | null = null;
   private pending: { probe: Vec3; source: Source } | null = null;
   private offshoreSource: Source | null = null;
   constructor(
     private readonly toggle = false,
     private readonly sources: readonly Source[] = anchors,
+    private readonly display?: { root: HTMLElement; calibrated: () => boolean },
   ) {}
   get reading() {
     return this.current;
   }
   init(services: Services) {
     this.services = services;
+    if (this.display) {
+      const dial = this.display.root.ownerDocument.createElement('div');
+      dial.className = 'field-bearing';
+      dial.style.cssText =
+        'position:fixed;bottom:9%;left:50%;transform:translateX(-50%);pointer-events:none;white-space:pre;padding:.52em .94em;background:#051721da;border:1px solid #aee5d65c;border-radius:6px;color:#baffec;font:600 clamp(11px,1.7vh,16px) monospace;letter-spacing:.08em';
+      dial.hidden = true;
+      this.display.root.append(dial);
+      this.dial = dial;
+    }
     this.offshoreSource = null;
     const site = this.sources === anchors ? services.content?.discovery(offshore) : undefined;
     if (site?.location && !site.deprecated) {
@@ -119,6 +130,13 @@ export class Receiver implements GameSystem {
     const strength = best / 1.5;
     const direction = camera.worldToLocal(this.local.fromArray(selected.position)).normalize();
     this.current = { strength, direction: [direction.x, direction.y, direction.z] };
+    if (this.dial && this.display) {
+      this.dial.hidden = !this.display.calibrated();
+      if (!this.dial.hidden) {
+        const text = bearingLabel(this.current);
+        if (text !== this.dial.textContent) this.dial.textContent = text;
+      }
+    }
     if (now >= this.nextPulse) {
       this.nextPulse = now + 1.5 - strength;
       // Strength already includes range. Place the audible bearing at the ear's
@@ -136,12 +154,30 @@ export class Receiver implements GameSystem {
   private stop() {
     this.enabled = false;
     this.current = null;
+    if (this.dial) this.dial.hidden = true;
     this.sound?.stop(0.02);
     this.sound = null;
     this.nextSample = this.nextPulse = 0;
   }
   dispose() {
     this.stop();
+    this.dial?.remove();
+    this.dial = null;
     this.services = null;
   }
+}
+
+/** Relative azimuth and elevation, without naming or marking any destination. */
+export function bearingLabel({ direction: [x, y, z] }: Reading) {
+  const degrees = 180 / Math.PI;
+  const horizontal = Math.hypot(x, z);
+  const yaw = horizontal < 1e-6 ? 0 : Math.round(Math.atan2(x, -z) * degrees);
+  const pitch = Math.round(Math.atan2(y, horizontal) * degrees);
+  const turn =
+    Math.abs(yaw) < 3 ? 'CENTRE' : (yaw < 0 ? 'L ' : 'R ') + Math.abs(yaw).toString() + '°';
+  const tilt =
+    Math.abs(pitch) < 3
+      ? 'LEVEL'
+      : (pitch < 0 ? 'DOWN ' : 'UP ') + Math.abs(pitch).toString() + '°';
+  return turn + '  ·  ' + tilt;
 }
