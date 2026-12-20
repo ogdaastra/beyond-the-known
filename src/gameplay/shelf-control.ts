@@ -13,6 +13,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { ventPlumes } from './vent';
 import { ControlBank } from './control-bank';
 import type { InteractionSystem } from './interaction-system';
 import type { PuzzleBinding } from './puzzle-save';
@@ -21,7 +22,7 @@ const puzzle = puzzleId('puz_ruins_resonance_sluice');
 const controls = [entityId('ruins_sluice_valve_outer'), entityId('ruins_sluice_valve_inner')];
 type Services = {
   bus: GameServices['bus'];
-  render: Pick<GameServices['render'], 'add' | 'remove'>;
+  render: Pick<GameServices['render'], 'add' | 'remove' | 'camera'>;
   physics: Pick<GameServices['physics'], 'addCollider' | 'removeCollider'>;
   discovery: Pick<GameServices['discovery'], 'notifyPuzzleSolved'>;
   clock: Pick<GameServices['clock'], 'paused'>;
@@ -54,6 +55,7 @@ export class ShelfControl implements GameSystem {
   private readonly bank = new ControlBank(0, 1, [1, 1]);
   private readonly cleanup: Unsubscribe[] = [];
   private repaint: Unsubscribe | null = null;
+  private animateAir: ((dt: number) => void) | null = null;
   private slide: ((dt: number) => void) | null = null;
 
   constructor(
@@ -61,6 +63,12 @@ export class ShelfControl implements GameSystem {
     private readonly interactions: Pick<InteractionSystem, 'register'>,
     private readonly reducedMotion: () => boolean,
   ) {}
+
+  /** In the lee of the uprights the flow is still and the diver can refill. */
+  inAirStream([x, y, z]: Vec3) {
+    const [a, b, c] = this.anchor;
+    return x - a > 0.5 && x - a < 2.35 && y - b >= -0.6 && y - b < 1.9 && Math.abs(z - c) < 2.14;
+  }
 
   init(s: Services) {
     if (this.repaint) throw new Error('Already mounted');
@@ -116,6 +124,13 @@ export class ShelfControl implements GameSystem {
       for (const resource of [box, ring, stone, metal, light]) resource.dispose();
     });
     try {
+      const air = ventPlumes();
+      root.add(air.mesh);
+      this.cleanup.push(air.dispose);
+      this.animateAir = (dt) => {
+        air.mesh.visible = s.render.camera.position.distanceToSquared(root.position) < 32 * 32;
+        if (air.mesh.visible && !s.clock.paused && !this.reducedMotion()) air.update(dt);
+      };
       const panel = new Group();
       panel.name = 'shelf-panel';
       root.add(panel);
@@ -219,6 +234,7 @@ export class ShelfControl implements GameSystem {
     }
   }
   update(dt: number) {
+    this.animateAir?.(dt);
     this.slide?.(dt);
   }
   binding(): PuzzleBinding {
@@ -232,6 +248,7 @@ export class ShelfControl implements GameSystem {
   }
   dispose() {
     this.slide = null;
+    this.animateAir = null;
     this.repaint = null;
     for (const release of this.cleanup.reverse()) release();
     this.cleanup.length = 0;

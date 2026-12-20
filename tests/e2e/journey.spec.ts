@@ -110,6 +110,9 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
       const before = await page.evaluate(() => (window as Host).checkpoints ?? 0);
       if (trigger === 'interact' && region === 'submerged_ruins') {
         await move(x + 2.1, y + 0.5, z);
+        await page.waitForFunction(
+          () => (window as Host).__BTK__?.render.scene.getObjectByName('vent-plumes')?.visible,
+        );
         for (const [i, control] of ['outer', 'inner'].entries()) {
           await aim(
             'ruins_sluice_valve_' + control,
@@ -128,6 +131,9 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
             (window as Host).__BTK__?.render.scene.getObjectByName('shelf-panel')?.visible ===
             false,
         );
+        expect(
+          await page.evaluate(() => (window as Host).__BTK__?.render.camera.position.z),
+        ).toBeCloseTo(z, 1);
       } else if (trigger === 'interact') {
         await move(x, y, z + 2);
         for (const control of [2, 3, 3]) {

@@ -311,16 +311,22 @@ async function boot(): Promise<void> {
 
   const orbitOnly = params.has('debug') && params.has('orbit');
   const orbit = createDebugOrbitCameraSystem();
-  const player = new FirstPersonController(
-    streamed ? { prepareGround: streamed.prepareGround.bind(streamed) } : {},
-  );
   const interaction = new InteractionSystem();
+  const shelfControl =
+    streamed && !orbitOnly
+      ? shelfMechanism(content, interaction, () => settings.values.reducedMotion)
+      : null;
+  const player = new FirstPersonController(
+    streamed
+      ? {
+          prepareGround: streamed.prepareGround.bind(streamed),
+          inAirStream: (feet) => shelfControl?.inAirStream(feet) ?? false,
+        }
+      : {},
+  );
   const mechanisms =
     streamed && !orbitOnly
-      ? [
-          basinMechanism(content, interaction),
-          shelfMechanism(content, interaction, () => settings.values.reducedMotion),
-        ].filter((system) => system !== null)
+      ? [basinMechanism(content, interaction), shelfControl].filter((system) => system !== null)
       : [];
   if (mechanisms.length)
     persistence.register(puzzleSave(mechanisms.map((system) => system.binding())));
