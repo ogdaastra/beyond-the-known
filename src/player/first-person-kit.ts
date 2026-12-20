@@ -51,6 +51,7 @@ export class FirstPersonKit implements GameSystem {
     const { body, left, right, scanner, receiver, leftLeg, rightLeg } = k;
     const mode = this.movement();
     const swimming = mode === 'swimming' || mode === 'diving';
+    const climbing = mode === 'climbing';
     const still = this.reducedMotion();
     const distance = camera.position.distanceTo(this.last);
     this.last.copy(camera.position);
@@ -59,7 +60,8 @@ export class FirstPersonKit implements GameSystem {
       const ease = still ? 1 : 1 - Math.exp(-12 * dt);
       this.pace += ((!still && moving ? 1 : 0) - this.pace) * ease;
       if (!still && moving)
-        this.phase = (this.phase + distance * (swimming ? 1.8 : 2.9)) % (Math.PI * 2);
+        this.phase =
+          (this.phase + distance * (swimming ? 2.1 : climbing ? 5.4 : 2.9)) % (Math.PI * 2);
       receiver.visible = input.isDown('use_equipment');
       scanner.visible = !receiver.visible;
       const using = receiver.visible || input.isDown('scan');
@@ -71,26 +73,44 @@ export class FirstPersonKit implements GameSystem {
           : Math.max(0, this.reach - 3.6 * dt);
     }
 
-    const stride = Math.sin(this.phase) * this.pace;
-    const wave = swimming ? stride : 0;
+    // Travel advances the cycle. Stopping, pushing against a wall or
+    // hovering damps it. Keep a firm grip when the player raises a tool.
+    const push = Math.sin(this.phase) * this.pace;
+    const recovery = Math.cos(this.phase) * this.pace;
+    const stride = swimming || climbing ? 0 : push;
+    const wave = swimming ? push : 0;
+    const sweep = swimming ? recovery : 0;
+    const pull = climbing ? push : 0;
+    const lift = climbing ? recovery : 0;
+    const grip = 1 - this.raised;
     const breath = still ? 0 : Math.sin(clock.elapsed * 1.7) * 0.004;
     const active = this.raised;
     const spread = Math.min(1, camera.aspect / 1.4);
     left.position.set(
-      (-0.32 + 0.09 * this.reach) * spread,
-      -0.28 + breath + 0.035 * stride + 0.09 * this.reach + (swimming ? 0.05 : 0),
-      -0.49 - 0.066 * stride - 0.1 * this.reach,
+      (-0.32 + 0.09 * this.reach + 0.065 * sweep + 0.03 * lift) * spread,
+      -0.28 +
+        breath +
+        0.035 * stride +
+        0.09 * this.reach +
+        (swimming ? 0.065 : climbing ? 0.085 : 0) +
+        0.055 * wave +
+        0.105 * pull,
+      -0.49 - 0.066 * stride - 0.1 * this.reach - 0.09 * sweep - 0.048 * lift,
     );
-    left.rotation.set(0.46 + 0.18 * wave, -0.34, -1.38 + wave * 0.27);
+    left.rotation.set(
+      0.46 + 0.24 * wave + 0.25 * lift,
+      -0.34 - 0.24 * sweep,
+      -1.38 + wave * 0.32 + 0.17 * pull,
+    );
     right.position.set(
       (0.365 - 0.151 * active) * spread,
       -0.336 + breath - 0.024 * stride + 0.133 * active,
       -0.598 + 0.035 * stride + 0.058 * active,
     );
     right.rotation.set(
-      0.47 - 0.19 * active - 0.12 * wave,
+      0.47 - 0.19 * active - grip * (0.12 * wave + 0.09 * lift),
       0.35 - 0.12 * active,
-      -0.08 + 0.045 * stride,
+      -0.08 + 0.045 * stride - grip * (0.08 * sweep + 0.05 * pull),
     );
 
     body.visible = camera.rotation.x < -0.42;
