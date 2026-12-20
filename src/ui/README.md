@@ -62,3 +62,10 @@ keys before mouse look. Use the dismiss button by mouse or keyboard to hide
 them for this save. Pause and select Settings → Control hints to bring them
 back. The strip gives way to focused actions, mouse look, menus, the debug
 readout and expanded or warning save controls. Older settings default to on.
+
+## Long journals
+
+Jump to section moves keyboard focus to a recorded region or to earned insights.
+Numbers in this menu count the player's own entries. The selection count and
+Connect observations stay outside the scrolling pages. Moving between sections
+keeps every check until a submission or closing the journal.

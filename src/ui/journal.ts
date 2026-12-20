@@ -78,6 +78,36 @@ export function renderJournal(
   connect.textContent = 'Connect observations';
   connect.disabled = true;
   const controls: HTMLInputElement[] = [];
+  const toolbar = document.createElement('div');
+  toolbar.className = 'journal-tools';
+  const count = document.createElement('span');
+  count.setAttribute('aria-live', 'polite');
+  const update = () => {
+    count.textContent = selected.size ? String(selected.size) + ' selected' : 'Select at least two';
+    connect.disabled = selected.size < 2;
+  };
+  const book = document.createElement('div');
+  book.className = 'journal-book';
+  const index = document.createElement('select');
+  index.setAttribute('aria-label', 'Journal section');
+  index.add(new Option('Jump to section', ''));
+  const section = (name: string, label: string) => {
+    const heading = labelled('h3', name);
+    heading.tabIndex = -1;
+    heading.id = 'journal-section-' + String(index.length);
+    index.add(new Option(label, heading.id));
+    book.append(heading);
+    return heading;
+  };
+  index.onchange = () => {
+    const heading = document.getElementById(index.value);
+    if (!heading) return;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: 'start' });
+    index.selectedIndex = 0;
+  };
+  if (pages.regions.length + Number(pages.insights.length > 0) > 1) toolbar.append(index);
+  root.append(toolbar, book);
   for (const region of pages.regions) {
     const list = document.createElement('ul');
     for (const entry of region.entries) {
@@ -90,7 +120,7 @@ export function renderJournal(
       check.onchange = () => {
         if (check.checked) selected.add(entry.id);
         else selected.delete(entry.id);
-        connect.disabled = selected.size < 2;
+        update();
       };
       label.append(check, entry.title + ' · ' + entry.type);
       heading.append(label);
@@ -102,12 +132,13 @@ export function renderJournal(
       }
       list.append(row);
     }
-    root.append(labelled('h3', region.name), list);
+    section(region.name, region.name + ' (' + String(region.entries.length) + ')');
+    book.append(list);
   }
   if (!pages.regions.length) root.append(labelled('p', 'No observations recorded yet.'));
   if (controls.length > 1) {
-    root.prepend(labelled('p', 'Select two or more observations to connect them.'));
-    root.append(connect);
+    update();
+    toolbar.append(count, connect);
     connect.onclick = () => {
       const gained = propose([...selected]);
       if (gained) {
@@ -116,16 +147,15 @@ export function renderJournal(
       }
       selected.clear();
       for (const check of controls) check.checked = false;
-      connect.disabled = true;
+      update();
       controls[0]?.focus();
     };
   }
   if (pages.insights.length) {
-    const heading = labelled('h3', 'Insights');
-    heading.tabIndex = -1;
+    const heading = section('Insights', 'Insights (' + String(pages.insights.length) + ')');
     heading.dataset['insights'] = '';
-    root.append(heading);
+
     for (const entry of pages.insights)
-      root.append(labelled('h4', entry.title), labelled('p', entry.text));
+      book.append(labelled('h4', entry.title), labelled('p', entry.text));
   }
 }
