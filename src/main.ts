@@ -336,7 +336,7 @@ async function boot(): Promise<void> {
   if (physical.length) persistence.register(puzzleSave(physical));
   const target = entityId('range_receiver');
   const removeScene = streamed
-    ? lightBasin(services, coast?.finish)
+    ? lightBasin(services, finish)
     : buildRange(services, interaction, target);
 
   // Init order controls registration and reverse teardown. The loop sorts by system order.

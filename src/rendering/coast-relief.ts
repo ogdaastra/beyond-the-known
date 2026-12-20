@@ -14,7 +14,10 @@ import type { Finish } from './materials/coast';
 export function withRelief(finish: Finish): Finish {
   return (material, key) => {
     if (key !== 'vane')
-      material.defines = { ...material.defines, BTK_STONE: key === 'rock' ? 1 : 0 };
+      material.defines = {
+        ...material.defines,
+        BTK_STONE: key === 'rock' || key === 'cliff' ? 1 : 0,
+      };
     finish(material, key);
   };
 }
@@ -102,12 +105,24 @@ const surface = `
     slope = w.y * slope + w.x * vec3(0.0, side.gr * 2.0 - 1.0)
                         + w.z * vec3(front.rg * 2.0 - 1.0, 0.0);
   }
-  float closeUp = 1.0 - smoothstep(6.0, 38.0, length(vViewPosition));
+  float rangeM = length(vViewPosition);
+  float closeUp = 1.0 - smoothstep(6.0, 38.0, rangeM);
   float bed = p.y + dot(p.xz, vec2(0.049, -0.071)) + 0.16 * grain.b;
   float seam = smoothstep(0.46, 0.96, sin(bed * 8.0)) * stone;
   float cut = seam * (0.36 + grain.a);
   diffuseColor.rgb *= 1.0 + closeUp * ((grain.b - 0.5) * 0.72 - 0.52 * cut);
   diffuseColor.rgb += closeUp * stone * vec3(0.067, 0.047, 0.031) * grain.b * (1.0 - seam);
+  // Coarse folded beds replace the fine grain out on the skyline. Both
+  // profiles share a world-space vertical datum with the intervening ridges.
+  float ridge = smoothstep(19.0, 65.0, rangeM) * smoothstep(1.0, 11.0, p.y);
+  vec2 face = vec2(dot(p.xz, vec2(0.81, -0.59)), p.y);
+  vec4 fault = texture2D(coastRelief, face * vec2(0.017, 0.028));
+  float strata = sin(bed * 0.73 + 2.7 * fault.b);
+  float ledge = smoothstep(0.28, 0.98, strata);
+  float chalk = smoothstep(0.24, 0.84, fault.b + 0.26 * ledge);
+  diffuseColor.rgb *= 1.0 + ridge * (0.95 * (fault.b - 0.5) - 0.44 * ledge);
+  diffuseColor.rgb += ridge * chalk * mix(vec3(0.052, 0.07, 0.12), vec3(0.27, 0.16, 0.085),
+    smoothstep(-0.7, 0.45, dot(up, vec3(0.39, 0.45, -0.8))));
   vec3 tangentSlope = slope - up * dot(up, slope);
   normal = normalize(normal + mat3(viewMatrix) * tangentSlope * closeUp * mix(0.48, 0.83, stone));
 `;

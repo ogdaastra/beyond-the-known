@@ -29,7 +29,13 @@ const heightFog = `
   #include <fog_vertex>
   #ifdef USE_FOG
     float midHeight = cameraPosition.y + 0.5 * dot(viewMatrix[1].xyz, mvPosition.xyz);
-    vFogDepth *= clamp(exp2(-midHeight / 55.0), 0.7, 1.8);
+    // Use the slant distance for wide views. Let the highest tips clear
+    // the denser bank at their feet, even near the edge of the frame.
+    float slant = length(mvPosition.xyz);
+    float farAir = smoothstep(35.0, 125.0, slant) * smoothstep(0.0, 2.0, cameraPosition.y);
+    vFogDepth = mix(vFogDepth, slant, 0.55 * farAir);
+    float floorDensity = 0.7 - 0.19 * farAir * smoothstep(17.0, 48.0, midHeight);
+    vFogDepth *= clamp(exp2(-midHeight / 55.0), floorDensity, 1.8);
   #endif
 `;
 

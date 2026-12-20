@@ -174,3 +174,12 @@ one stationary sample. The shafts fade with depth and reduced motion freezes
 their phase. Less absorption in the middle depths preserves green and blue
 surface detail. The existing fog distance, exposure curve, water bounds and
 swim physics are unchanged.
+
+## Ridge and spire haze
+
+Beyond the near relief, a broader projection of the same field picks out
+weathered beds on exposed high ground and the cliff finish. The colour texture
+and UVs still come from A4. In air, distant height fog uses part of the slant
+distance to avoid clearing the haze when turning towards a screen edge.
+Exposed tips retain more contrast than their feet. The adjustment fades out
+at sea level, preserving the underwater visibility curve.
