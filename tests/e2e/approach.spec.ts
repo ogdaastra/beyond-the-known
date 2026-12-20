@@ -25,8 +25,15 @@ test('the chalk approach leads up to a shaded foot at the high turn', async ({ p
       throw new Error('Missing terrain sample');
     };
     const turn = scene.getObjectByName('basin_site_02') as { geometry?: BufferGeometry };
-    return { low: turn.geometry?.boundingBox?.min.y, base: sample(64, 64), walk: sample(58, 66) };
+    // Follow the centre of the walk. The next row crosses a shaded stone.
+    return {
+      low: turn.geometry?.boundingBox?.min.y,
+      base: sample(64, 64),
+      walk: sample(58, 64),
+      rock: sample(58, 66),
+    };
   });
   expect(result.low).toBeLessThan(-2);
   expect(result.walk).toBeGreaterThan(2 * result.base);
+  expect(result.walk).toBeGreaterThan(result.rock);
 });
