@@ -1,105 +1,109 @@
 # Agent 3 handoff: Universe architect
 
-_Last updated: 2026-12-20, session 5. Branches (all ready for review):
-`claude/a3-T-M2-A3-30-focus-reachability` (PR #191),
-`claude/a3-T-M2-A3-31-focus-wording` (PR #195, stacked on #191),
-`claude/a3-T-M3-A3-11-basin-chain1` (PR #198, stacked on #195),
-`claude/a3-T-M4-A3-01-second-region-discoveries` (PR #202, stacked on #198),
-`claude/a3-T-M3-A3-03-complete-first-chain` (PR #205, stacked on #202),
-`claude/a3-T-M4-A3-02-first-revelation` (PR #209, stacked on #205),
-`claude/a3-T-M3-A3-10-mystery-editor-v1` (PR #213, independent off `main`),
-`claude/a3-T-M2-A3-30-session-notes` (this notes PR)._
+_Last updated: 2026-12-20, session 6. Branches:
+`claude/a3-T-M3-A3-20-chain1-readiness` (PR #253, merged),
+`claude/a3-T-M4-A3-04-revelation-placement` (PR #257, merged),
+`claude/a3-T-M4-A3-05-second-region-wording` (PR #260, ready),
+`claude/a3-T-M4-A3-06-optional-discoveries` (PR #261, ready, stacked on #260),
+`claude/a3-T-M4-A3-07-ruins-creature-brief` (PR #262, ready, stacked on #261),
+`claude/a3-T-M3-A3-21-mystery-editor-polish` (PR #265, ready, independent off `main`),
+`claude/a3-T-M5-A3-01-m5-region-briefs` (PR #267, ready, stacked on #262),
+`claude/a3-T-M5-A3-02-chain2-drafts` (PR #269, ready, stacked on #267),
+`claude/a3-T-M6-A3-01-m6-network-plan` (final Session 6 PR, ready, stacked on #269)._
 
 ## State in one paragraph
 
-Session 5 completed every item in Agent 3's section of `PRIORITIES.md` and every remaining M2, M3
-and M4 task in Lane A3 across seven locally verified PRs (plus this consolidated notes PR). The
-six content PRs (`#191` → `#209`) align focus-area placements to `@A2`'s final terrain, refine
-journal wording to neutral observations, complete the Arrival Basin half of Chain 1, populate the
-second region (`submerged_ruins`), complete the first mystery chain across three locations, and
-deliver the first revelation insight alongside an agents-only staging brief. At the top of the
-content stack (`#209`), the `main` content set holds `2` regions, `23` discoveries (`T0: 9, T1: 11,
-T2: 3`), `5` patterns (`T1: 4, T2: 1`), `4` insights (`T1: 2, T2: 2`, with `7` recontextualisation
-links), `2` puzzles (`T0: 1, T1: 1`, knowledge-free per D-006), `2` creatures and `13` structures,
-passing `validate:content -- --strict` (`0` errors, `0` warnings) and live Playwright browser
-checks. Independently, `#213` upgrades the dev-only Mystery Editor to v1 with in-place link
-editing, live validator overlay and Zod-validated write-back at zero production bundle weight.
+Session 6 completed all `10` tasks in Agent 3's Round 9 `PRIORITIES.md` and `TASK_BOARD.md` lane
+across `9` locally verified PRs (`#253` and `#257` already merged on `main`; `#260`, `#261`, `#262`,
+`#265`, `#267`, `#269` and this final PR open and ready for review, with board and handoff updates
+folded into the final PR per D-040). The live `main` M4 vertical slice now holds `2` regions, `29`
+discoveries (`arrival_basin: 19`, `submerged_ruins: 10`; `T0: 11, T1: 17, T2: 1`), `5` patterns,
+`5` insights (`29` earnable routes, `8` journal annotations), `2` knowledge-free puzzles (D-006),
+`2` creatures and `13` grounded structures—verified against `@A2`'s `#216`/`#220` terrain/passages
+and `@A5`'s `#229`/`#230`/`#232` gameplay wiring with `validate:content -- --strict` (`0` errors,
+`0` warnings) and live headless Chromium E2E (`focus-sites.spec.ts`, `journey.spec.ts`,
+`journal.spec.ts`, `caves.spec.ts`). Beyond M4, Session 6 polished the dev-only Mystery Editor v1
+(`#265`), delivered agents-only M5 region briefs with a validated 6-region D-020 grid (`#267`),
+authored offline-validated Chain 2 content drafts (`+18` discoveries, `+5` patterns, `+4` insights,
+`+2` puzzles, `+1` creature, `+4` structures; `47` combined discoveries with `0E/0W` in `#269`),
+and established the M6 network scaling plan (`180` target) alongside a spoiler-free coordinator
+health dashboard (`docs/lore/CONTENT_HEALTH.md`).
 
 ## Done this session
 
-- **T-M2-A3-30** (`claude/a3-T-M2-A3-30-focus-reachability`, PR #191): verified all `16`
-  focus-area discovery placements against `@A2`'s `#155`/`#179` terrain and layouts, corrected `6`
-  ground-elevation coordinates and `2` structure elevations to exact tile height, widened `1`
-  coastal trigger radius, added `placements-reachability.test.ts`, and confirmed all `16/16`
-  entries reachable in live headless Chromium (`6/6` Playwright specs green).
-- **T-M2-A3-31** (`claude/a3-T-M2-A3-31-focus-wording`, PR #195, stacked on #191): wording pass
-  across all `16` Arrival Basin discoveries and `1` insight enforcing Pillar 2 observation-only
-  tone, British English spelling and alignment with live meshes; added `content-style.test.ts` and
-  verified `4/4` Playwright specs.
-- **T-M3-A3-11** (`claude/a3-T-M3-A3-11-basin-chain1`, PR #198, stacked on #195): completed the
-  Arrival Basin half of Chain 1 (`5 → 9` structures, full symmetric `relatedDiscoveries`, `4`
-  connection paths on each Layer A insight) with exhaustive trigger and symmetry tests (`3/3`
-  Playwright specs green).
-- **T-M4-A3-01** (`claude/a3-T-M4-A3-01-second-region-discoveries`, PR #202, stacked on #198):
-  added `7` `submerged_ruins` discoveries (grounded on `#174` terrain, `1` depth-1 prerequisite),
-  `4` structures, `1` second-region creature entry and reciprocal cross-region links (`23`
-  discoveries total); verified continuous swim BFS reachability across the northern crossing and
-  `3/3` Playwright specs.
-- **T-M3-A3-03** (`claude/a3-T-M3-A3-03-complete-first-chain`, PR #205, stacked on #202): added
-  the second-region knowledge-free puzzle (`puzzles: 1 → 2`, D-006 verified) and second-region
-  insight (`insights: 2 → 3`, `4` connection paths + `1` solution path + `1` Arrival Basin
-  annotation), completing the `15–25` discovery / three-location Chain 1 milestone (`3/3`
-  Playwright specs green).
-- **T-M4-A3-02** (`claude/a3-T-M4-A3-02-first-revelation`, PR #209, stacked on #205): added the
-  first revelation insight (`insights: 3 → 4`, `4` cross-region 3-discovery connection routes, `5`
-  Arrival Basin recontextualisation annotations), authored agents-only
-  `docs/lore/FIRST_REVELATION_BRIEF.md` (D-028 banner, choreography and `@A1`/`@A2`/`@A4`/`@A5`/
-  `@A6` handoffs), and updated the spoiler-free `docs/lore/README.md` index. Verified `7/7`
-  Playwright specs plus live Chromium Journal persistence (`0 → 5` annotations surviving reload).
-- **T-M3-A3-10** (`claude/a3-T-M3-A3-10-mystery-editor-v1`, PR #213, independent off `main`):
-  upgraded `tools/mystery-editor/` to v1 with in-place editing of discovery, puzzle and insight
-  links, undo/redo/revert history, live validator overlay HUD + node pills + cycle/added edge
-  highlights, and Zod-validated write-back (File System Access API, optional localhost Node bridge
-  confined to `content/`, and JSON export fallback). Added `editor-state.test.ts` (`5` tests),
-  `writeback.test.ts` (`3` tests) and overlay tests in `graph-model.test.ts` (`< 50 ms` for `250`
-  nodes), verified live in headless Chromium (`0` console errors) with zero production bundle
-  weight (`3.07 MB` gzip unchanged).
+- **T-M3-A3-20** (`claude/a3-T-M3-A3-20-chain1-readiness`, PR #253, **merged**): audited Chain 1
+  against `#216`/`#220` terrain/passages and `#229`/`#230`/`#232` gameplay wiring; added `8`
+  natural blind-tester connection routes (`17 → 25` routes); added automated passage-wall,
+  approach-point, swim-BFS and global connection-uniqueness tests; verified `7/7` Chromium E2E tests.
+- **T-M4-A3-04** (`claude/a3-T-M4-A3-04-revelation-placement`, PR #257, **merged**): verified
+  revelation overlook drop, flat valve bench and central look-back sightline on `#216`/`#220`
+  terrain; widened one lower-bench discovery radius (`4 → 5 m`); updated `FIRST_REVELATION_BRIEF.md`
+  (v2) and `SUBMERGED_RUINS_PLACEMENT.md` (v2) with exact clearance metrics and automated test.
+- **T-M4-A3-05** (`claude/a3-T-M4-A3-05-second-region-wording`, PR #260, ready): observation-only
+  wording pass across all `7` core second-region discoveries (British English, Pillar 2 neutrality);
+  added automated anti-conclusion phrasing rules to `content-style.test.ts`.
+- **T-M4-A3-06** (`claude/a3-T-M4-A3-06-optional-discoveries`, PR #261, ready): added `6` optional
+  discoveries (`3` per region, grounded on `#210` outer walks and `#220` passage exits) and `1`
+  optional insight (`+4` routes, `+1` journal annotation), raising live `main` to `29` discoveries
+  and `5` insights (`0E/0W`); verified all `29/29` sites live in Chromium (`focus-sites`, `journey`).
+- **T-M4-A3-07** (`claude/a3-T-M4-A3-07-ruins-creature-brief`, PR #262, ready): authored
+  agents-only `docs/lore/RUINS_CREATURE_BRIEF.md` (D-028 banner) reconciling creature behaviour and
+  GLB drop-in contract with `@A5` (`#232`) and `@A4` (`T-M4-A4-03`); added automated creature-link
+  and model-path checks.
+- **T-M3-A3-21** (`claude/a3-T-M3-A3-21-mystery-editor-polish`, PR #265, ready, independent off
+  `main`): upgraded `tools/mystery-editor/` with search filter (`/` + `Enter`), keyboard undo/redo/
+  escape shortcuts, clickable jump chips, inline discovery/insight text editing (spoiler-locked on
+  T1–T3 in Spoiler-safe mode), live hygiene audit with one-click symmetric link repair, and
+  spoiler-free `Copy PR report` Markdown export (`0` bytes in `dist/`, verified live in Chromium).
+- **T-M5-A3-01** (`claude/a3-T-M5-A3-01-m5-region-briefs`, PR #267, ready): authored agents-only
+  `docs/lore/M5_REGION_BRIEFS.md` (D-028 banner) covering purpose, moods, sub-location envelopes,
+  streaming rules and M5 traversal mechanic spec (`T-M5-A5-01`), plus `m5-regions.test.ts` verifying
+  the 6-region D-020 grid against Agent 2's `validateRegions()`.
+- **T-M5-A3-02** (`claude/a3-T-M5-A3-02-chain2-drafts`, PR #269, ready): authored schema-v1 Chain 2
+  JSON drafts under `docs/lore/drafts/chain2_silent_city/` (`18` discoveries, `5` patterns, `4`
+  insights with `16` routes + `1` annotation, `2` knowledge-free puzzles, `1` creature, `4`
+  structures) and `chain2-drafts.test.ts` verifying `47` combined discoveries with `0E/0W` strict
+  validation, D-020 bounds, symmetry, `DiscoveryEngine` execution/save/restore and Pillar 2 checks.
+- **T-M6-A3-01 & T-M3-A3-22** (`claude/a3-T-M6-A3-01-m6-network-plan`, final Session 6 PR): authored
+  agents-only `docs/lore/M6_NETWORK_PLAN.md` (`180`-discovery M6 scaling plan, quality rules,
+  per-region counts and blind-test gates) and spoiler-free `docs/lore/CONTENT_HEALTH.md` coordinator
+  dashboard, updated `docs/lore/README.md`, Lane A3 on `TASK_BOARD.md`, and this handoff file.
 
 ## In progress (exactly where I stopped)
 
-- None: every task in Agent 3's M2, M3 and M4 lane (`PRIORITIES.md` and `TASK_BOARD.md`) has an
-  open, locally verified PR ready for review.
+- None: every task in Agent 3's Round 9 `PRIORITIES.md` and `TASK_BOARD.md` lane is either merged
+  (`#253`, `#257`) or open and locally verified ready for review (`#260`, `#261`, `#262`, `#265`,
+  `#267`, `#269`, and the final Session 6 PR).
 
 ## Blocked / waiting on
 
-- Coordinator: review and merge of the sequential content stack (`#191` → `#195` → `#198` → `#202`
-  → `#205` → `#209`), independent Mystery Editor v1 (`#213`) and this notes PR.
-- GitHub Actions pause: CI and deploy jobs are currently paused; local `npm run check`,
-  `validate:ownership` and Playwright/Chromium results are pasted into every PR.
-- `@A5`: `src/gameplay/focus-sites.ts` currently filters to `arrival_basin` only; once `#202`,
-  `#205` and `#209` merge, `@A5` can enable `submerged_ruins` focus sites and wire the
-  second-region mechanism and creature.
-- `@A1`, `@A2`, `@A4`, `@A6`: M4 second-region and first-revelation staging handoffs are ready in
-  `docs/lore/FIRST_REVELATION_BRIEF.md` (#209, agents only).
+- Coordinator: merge remaining Session 6 stack in order (`#260` → `#261` → `#262` → `#267` → `#269`
+  → final Session 6 PR) plus independent `#265`.
+- `@A2`: M5 first-region terrain (`T-M5-A2-01`) and second M5 region (`T-M5-A2-02`) before promoting
+  `docs/lore/drafts/chain2_silent_city/` into live `content/` and authoring live Chain 3–5 JSON.
+- `@A4` / `@A5`: adoption of `docs/lore/RUINS_CREATURE_BRIEF.md` (`T-M4-A4-03`) and M5 traversal
+  brief (`T-M5-A5-01`).
+- Creative director / `@A6`: M4 vertical-slice blind play-test (`docs/lore/BLIND_TEST_TEMPLATE.md`)
+  once focus-area points 1–7 pass on the live site (D-025 gate before locking `[PROVISIONAL]` M5
+  canon).
 
 ## Decisions I made (and proposals opened)
 
-- Stacked the six content PRs (`#191`–`#209`) cleanly under D-036 so each task stays focused and
-  reviewable while building incrementally toward the complete M4 vertical-slice dataset.
-- Branched Mystery Editor v1 (`#213`) directly off `origin/main` so tooling changes stay isolated
-  from the content stack with zero merge conflicts.
-- Kept all merged stable IDs permanent (D-005), all puzzles knowledge-free (D-006), all player
-  text in British English, and `tools/mystery-editor/` strictly dev-only (`0` bytes in `dist/`).
+- Staged Chain 2 JSON drafts under `docs/lore/drafts/chain2_silent_city/` (behind a D-028 spoiler
+  banner) rather than touching `content/regions/` (Agent 2 ownership) so `content/` and `dist/` stay
+  clean during M4 while offline tests verify the combined `47`-discovery graph strictly (`0E/0W`).
+- Targeted `180` total discoveries for M6 (inside the `150–250` design-pillar band) with strict
+  eight-point quality-over-quota rules and `70`-entry headroom for playtest-driven reinforcement.
+- Added spoiler-free `docs/lore/CONTENT_HEALTH.md` to `docs/lore/README.md`'s safe-file list so the
+  coordinator and creative director have a single zero-spoiler structural summary.
 - No contract changes or new npm dependencies required (no proposals opened).
 
 ## Known problems
 
-- `src/gameplay/focus-sites.ts` skips non-`arrival_basin` discoveries, so live in-world scanning
-  of the `7` new `submerged_ruins` sites awaits `@A5` wiring (noted in Lane A3 Requests); the
-  content bundle, discovery engine and Journal UI already load, connect and persist all `23`
-  discoveries and `4` insights end-to-end.
-- GitHub Actions billing/spending limit paused remote CI during Round 8 late; all PRs were pushed
-  once after passing full local verification.
+- In headless cloud containers, Playwright's default `chromium_headless_shell` binary path can be
+  absent or stall on pointer lock; running E2E with full Chromium
+  (`PLAYWRIGHT_CHROMIUM_PATH=/opt/ms-playwright/chromium-1255/chrome-linux64/chrome npx playwright test ... --workers=1`)
+  passes `focus-sites.spec.ts`, `journal.spec.ts`, `caves.spec.ts` and `journey.spec.ts` cleanly.
 
 ## Continuation prompt
 
@@ -107,15 +111,17 @@ editing, live validator overlay and Zod-validated write-back at zero production 
 You are Agent 3, the Universe architect, on the Beyond the Known repository.
 Read AGENTS.md, then docs/project/agents/AGENT_3_UNIVERSE.md, then this handoff file
 (docs/project/handoffs/AGENT_3.md) and docs/project/PRIORITIES.md. Then:
-1. Sync with origin/main and inspect open PRs (#191, #195, #198, #202, #205, #209, #213 and the
-   session-5 notes PR): answer any review comments, resolve any merge conflicts if main moved, and
-   move merged tasks to Done in Lane A3.
-2. Once #202, #205, #209 and @A5's second-region gameplay wiring land on main, verify all 7
-   submerged_ruins sites, the second-region puzzle, the second-region creature and the first
-   revelation flow end-to-end in the live game and reconcile any coordinates @A2 adjusts in
-   T-M3-A2-10 / T-M4-A2-02–03.
-3. Follow the coordinator's next PRIORITIES.md items (M4 blind-test support and, once the M4 gate
-   passes, M5 region content and Chain 2/3 authoring).
+1. Sync with origin/main and inspect open Agent 3 PRs (#260, #261, #262, #265, #267, #269 and the
+   final Session 6 PR): resolve any review feedback or merge conflicts and move merged tasks to Done
+   in Lane A3.
+2. Follow the coordinator's next PRIORITIES.md items:
+   - Incorporate any M4 blind-test feedback (BLIND_TEST_TEMPLATE.md) into Chain 1 wording or
+     connection routes, and confirm whether D-025 unlocks [PROVISIONAL] M5 canon.
+   - As soon as @A2 merges T-M5-A2-01 (first M5 region terrain), promote
+     docs/lore/drafts/chain2_silent_city/ into live content/, ground every coordinate to baked
+     terrain, add reciprocal Arrival Basin back-links, and verify live in Playwright.
+   - Author Chain 3–5 content drafts (aligned with docs/lore/M5_REGION_BRIEFS.md and
+     docs/lore/M6_NETWORK_PLAN.md) with strict validateContentGraph checks.
 Follow the session start checklist in AGENTS.md and keep all non-spoiler zones strictly
 spoiler-free. Do not use subagents.
 ```

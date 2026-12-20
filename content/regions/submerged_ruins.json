@@ -4,5 +4,5 @@
   "name": "Submerged Ruins",
   "biome": "submerged_ruins",
   "bounds": { "min": [-128, -64, -256], "max": [128, 48, -128] },
-  "adjacent": ["arrival_basin"]
+  "adjacent": ["arrival_basin", "drowned_expanse"]
 }
