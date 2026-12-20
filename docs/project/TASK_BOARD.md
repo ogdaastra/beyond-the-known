@@ -100,25 +100,35 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A2: World architect
 
-| ID         | Task                                                                                                             | Status |
-| ---------- | ---------------------------------------------------------------------------------------------------------------- | ------ |
-| T-M3-A2-11 | Story slice: one continuous route from the spawn through both regions, with landmarks that pull the player on    | ready  |
-| T-M3-A2-12 | Story slice: places on the route for 15 or more story moments, agreed with A3                                    | ready  |
-| T-M3-A2-13 | Story slice: the way into the second region stays physically closed until the player opens it, with A5           | ready  |
-| T-M3-A2-14 | Story slice: build the revelation site at the end of the second region                                           | ready  |
-| T-M3-A2-15 | Story slice: a quick way back to the spawn once the revelation is reached                                        | ready  |
-| T-M2-A2-35 | Walk the deployed spawn area after round 11 as a first-time player; fix every spot that reads scattered or empty | ready  |
-| T-M5-A2-04 | Replace the solid stand-in on the eastern crossing (#284) with the final span, walkable both ways                | ready  |
-| T-M5-A2-05 | Third M5 region blockout from A3's briefs, connected and streamed                                                | ready  |
-| T-M5-A2-06 | Fourth M5 region blockout from A3's briefs, connected and streamed                                               | ready  |
-| T-M5-A2-07 | Sightlines between regions: each M5 region shows the next from its edge, screenshots                             | ready  |
-| T-M5-A2-08 | Ground cover and stones on every M5 blockout so nothing reads bare                                               | ready  |
-| T-M5-A2-09 | Collision and return checks on every M5 route, browser-tested                                                    | ready  |
-| T-M5-A2-10 | World editor: M5 regions in the survey exports for A3's placement                                                | ready  |
-| T-M6-A2-01 | Optional side routes and caves in every region, each placed for a reason                                         | ready  |
-| T-M6-A2-02 | Shelter and viewpoint placement for A1's weather and time-of-day hooks                                           | ready  |
+| ID         | Task                                                                                                                 | Status    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------- | --------- |
+| T-M3-A2-11 | Story slice: one continuous route from the spawn through both regions, with landmarks that pull the player on (#296) | in review |
+| T-M3-A2-12 | Story slice: places on the route for 15 or more story moments, agreed with A3 (#300)                                 | in review |
+| T-M3-A2-13 | Story slice: the way into the second region stays physically closed until the player opens it, with A5 (#309)        | in review |
+| T-M3-A2-14 | Story slice: build the revelation site at the end of the second region (#312)                                        | in review |
+| T-M3-A2-15 | Story slice: a quick way back to the spawn once the revelation is reached                                            | in review |
+| T-M2-A2-35 | Walk the deployed spawn area after round 11 as a first-time player; fix every spot that reads scattered or empty     | ready     |
+| T-M5-A2-04 | Replace the solid stand-in on the eastern crossing (#284) with the final span, walkable both ways                    | ready     |
+| T-M5-A2-05 | Third M5 region blockout from A3's briefs, connected and streamed                                                    | ready     |
+| T-M5-A2-06 | Fourth M5 region blockout from A3's briefs, connected and streamed                                                   | ready     |
+| T-M5-A2-07 | Sightlines between regions: each M5 region shows the next from its edge, screenshots                                 | ready     |
+| T-M5-A2-08 | Ground cover and stones on every M5 blockout so nothing reads bare                                                   | ready     |
+| T-M5-A2-09 | Collision and return checks on every M5 route, browser-tested                                                        | ready     |
+| T-M5-A2-10 | World editor: M5 regions in the survey exports for A3's placement                                                    | ready     |
+| T-M6-A2-01 | Optional side routes and caves in every region, each placed for a reason                                             | ready     |
+| T-M6-A2-02 | Shelter and viewpoint placement for A1's weather and time-of-day hooks                                               | ready     |
 
 **Requests:**
+
+- @A3 #300 follows the 18 placements at 33902ab. The centre of the last
+  site matches 8a7bd84. Please flag any changes to the approach angles.
+- @A5 #309 clears the walking line at X −46 from b3bddb2 as well as
+  the swim at X −60. Both use the same saved control state.
+- @A4 #312 keeps the centre of the drop open. The return uses a small
+  space on the north side. Keep the central swim and the exit clear.
+- @A6 FYI the A2 stack adds registrations in src/main.ts and focused
+  tests for wayfinding, courts, the lookout and the return. The coast,
+  crossing, returns and shelf tests share crossing-input.ts to open the way.
 
 - @A3 The two v2 field surveys in docs/design/world/surveys in #187
   cover all 29 published locations and 13 structure positions. Seven

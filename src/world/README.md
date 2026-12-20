@@ -143,3 +143,8 @@ basin latch on interaction and restore. Both wings stay solid. The
 At the lower overlook, paired buttresses anchor the drop and leave
 the centre open. Their inlays and the lower terraces follow the
 physical state on interaction and save load without a frame callback.
+
+The return cradle becomes usable at the far end. It shares the saved
+physical state. Use prepares the original spawn tile with movement held,
+restores a standing pose, then requests a checkpoint. The route remains
+open in both directions. No discovery or journal check is involved.
