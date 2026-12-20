@@ -16,7 +16,7 @@ import type { Vec3 } from '../../contracts';
 
 // Proportions relative to a one-metre plant. All three share a narrow foot.
 const forms = {
-  cup: { reach: 0.48, width: 0.27, twist: 0.25 },
+  cup: { reach: 0.81, width: 0.39, twist: 0.48 },
   sail: { reach: 0.22, width: 0.13, twist: -0.42 },
   fan: { reach: 0.9, width: 0.2, twist: 0.56 },
 } as const;
@@ -39,10 +39,16 @@ const pearl = new Color(0xe1ffda);
 function pigmentAt(site: PlantSite, target: Color) {
   const depth = MathUtils.smoothstep(-site.foot[1], 0, 20);
   const change = 0.5 + 0.5 * Math.cos(site.yaw * 2 + site.height);
+  // The upper fans have thin, translucent edges and a paler centre.
+  // Cool low plants keep their existing blue lift when submerged.
+  const shore =
+    site.form === 'cup' ? 1 - MathUtils.smoothstep(Math.abs(site.foot[1]), 0.25, 2.1) : 0;
+  const dry = MathUtils.smoothstep(site.foot[1], 0, 2);
+  const crown = MathUtils.smoothstep(site.foot[1], 4, 12);
   return target.setRGB(
-    1.06 - 0.27 * change,
-    0.84 + 0.32 * change + 3.6 * depth,
-    0.94 + 0.14 * change + 7 * depth,
+    1.06 - 0.27 * change + shore * 0.92 + dry * (0.38 + 0.59 * change),
+    0.84 + 0.32 * change + 3.6 * depth + shore * 1.8 + dry * 0.42 + crown * (1.25 + 1.2 * change),
+    0.94 + 0.14 * change + 7 * depth + dry * 0.18 + crown * 0.58,
   );
 }
 
@@ -62,7 +68,8 @@ export function plantGeometry(form: PlantSite['form'], far: boolean) {
       const theta = outer ? 0.85 + blade * 1.047 - twist * t : blade * 2.14 + twist * t;
       const x = Math.cos(theta);
       const z = Math.sin(theta);
-      const radius = outer ? 0.046 + reach * 0.88 * t : 0.024 + reach * t * t;
+      const curl = form === 'cup' ? 0.32 * Math.sin(Math.PI * t) : 0;
+      const radius = outer ? 0.046 + reach * 0.88 * t : 0.024 + reach * (t * t + curl);
       const span = (outer ? 0.56 : 1.08) * width * (0.08 + 0.92 * Math.sin(Math.PI * t ** 1.45));
       const row = xyz.length / 3;
       // The tip is a single vertex. No collapsed triangles or seams along the crease.

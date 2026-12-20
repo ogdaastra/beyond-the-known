@@ -54,3 +54,15 @@ it('shares one sampler between stone and sand, excluding plants and releasing it
   expect(released).toHaveBeenCalledOnce();
   for (const m of [ground, rock, leaf]) m.dispose();
 });
+
+it('keeps cliff faces out of the ground contact sampler and treats gravel as ground', () => {
+  const finish = withRelief(vi.fn());
+  const cliff = new MeshLambertMaterial();
+  const gravel = new MeshLambertMaterial();
+  finish(cliff, 'cliff');
+  finish(gravel, 'gravel');
+  expect(cliff.defines?.['BTK_STONE']).toBe(1);
+  expect(gravel.defines?.['BTK_STONE']).toBe(0);
+  cliff.dispose();
+  gravel.dispose();
+});

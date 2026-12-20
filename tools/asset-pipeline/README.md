@@ -110,3 +110,11 @@ The Zstandard payload preserves values above white. ETC1S would clip them.
 There is no second cloud layer. The existing sky shader supplies the disc,
 horizon blend and low-preset gradient. The file is loaded by the existing
 Basin sky hook, with linear filtering and repeat along longitude.
+
+## Scanned footings
+
+Run `node --import tsx tools/asset-pipeline/shelf-rock.ts` from the repository
+root. An optional path supplies the original Coast Land Rocks 03 binary offline.
+Verify its licence and accessor layout before changing the digest. The importer
+reprojects the reduced scan onto our existing CC0 map. Both levels have one
+origin and cover 8 × 5 m. Keep the original source out of Git.

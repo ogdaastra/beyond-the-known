@@ -3,6 +3,7 @@ import url from '../../../assets/models/placeholder/basin.glb?url';
 import type { GameServices, RenderService, Vec3 } from '../../contracts';
 import { createCoastalPlants, type PlantSite } from './coastal';
 import type { Finish } from './coast';
+import { seatOverlook } from './approaches';
 import { landmarkKeys } from './landmarks';
 
 interface Site {
@@ -46,9 +47,14 @@ export function attachBasinArt(
     }
     render.add(root);
     // Keep fog hooks off immutable library materials.
-    const stone = new MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+    const stone = new MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.74,
+      emissive: 0x102426,
+    });
     finish?.(stone, 'rock');
     const models = new Group();
+    let skirt: ReturnType<typeof seatOverlook> | undefined;
     let active = true;
     let release: (() => void) | undefined;
     resident.set(chunk, () => {
@@ -60,6 +66,7 @@ export function attachBasinArt(
         patch.dispose();
       }
       models.clear();
+      skirt?.dispose();
       stone.dispose();
       release?.();
     });
@@ -79,7 +86,9 @@ export function attachBasinArt(
           if (!key) continue;
           const source = lease.asset.scene.getObjectByName(key + '-' + String(level));
           if (!(source instanceof Mesh)) continue;
-          const clone = new Mesh((source as Mesh).geometry, stone);
+          const geometry = (source as Mesh).geometry;
+          if (key === 'overlook') skirt = seatOverlook(geometry);
+          const clone = new Mesh(key === 'overlook' ? skirt : geometry, stone);
           clone.name = site.id;
           clone.position.set(...site.position);
           clone.rotation.y = (site.yawDegrees * Math.PI) / 180;

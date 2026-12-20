@@ -1,5 +1,8 @@
 import { Color, Vector4, type WebGLProgramParametersWithUniforms } from 'three';
 import type { WaterSurface } from '../contracts';
+import { createDiveLight, lamp } from './dive-light';
+import { createPassageLight } from './passage-light';
+import { shafts } from './shafts';
 import { waterTint } from './materials/water';
 
 // Bound the cost of the optional floor treatment. All rectangles still get a
@@ -11,9 +14,10 @@ const declarations = `
   uniform vec4 seaBounds[${LIMIT}];
   uniform float seaLevel[${LIMIT}];
   uniform int seaCount;
-  uniform float seaTop, seaTime;
+  uniform float seaTop, seaTime, seaEyeDepth;
   uniform bool seaDetail;
   uniform vec3 seaTint;
+  ${shafts}
 `;
 
 const light = `
@@ -27,18 +31,27 @@ const light = `
 
       // Preferentially lose warm light in the water column. The existing
       // camera fog handles the separate path from the eye to this fragment.
-      vec3 transmission = exp2(-depth * vec3(0.31, 0.12, 0.08));
-      outgoingLight = outgoingLight * transmission + seaTint * (1.0 - transmission) * 0.23;
-      if (seaDetail && depth < 14.0) {
+      float shelf = smoothstep(1.0, 9.0, depth) * (1.0 - smoothstep(20.0, 38.0, depth));
+      vec3 absorption = mix(vec3(0.31, 0.12, 0.08), vec3(0.18, 0.047, 0.045), shelf);
+      vec3 transmission = exp2(-depth * absorption);
+      outgoingLight = outgoingLight * transmission + seaTint * (1.0 - transmission) * (0.23 + 0.42 * shelf);
+      // Strongest daylight near the upper shelf, then indigo, then near-black.
+      float drop = smoothstep(14.0,28.0,depth);
+      outgoingLight *= mix(vec3(1.0), mix(vec3(0.95,1.24,1.1),vec3(0.28,0.43,0.76),drop)
+        * (1.0 - 0.65 * smoothstep(28.0,45.0,depth)),deepZone);
+      vec2 archLight = passageLight(seaPosition);
+      outgoingLight *= 1.0 - archLight.x * 0.52;
+      outgoingLight += (diffuseColor.rgb + 0.034) * vec3(0.34, 1.35, 1.04) * archLight.y;
+      if (seaDetail && depth < 26.0) {
         // Intersect two warped wave trains on the actual bed. No projected
         // texture, screen-space swimming, or layers over dry silhouettes.
         vec2 q = p * 3.5 + depth * vec2(0.4, -0.25);
         vec2 bend = sin(q.yx * 0.73 + vec2(seaTime, -seaTime) * 0.46);
         vec2 waves = sin(q + 1.65 * bend + seaTime * vec2(-0.62, 0.48));
         float crest = 1.0 - smoothstep(0.0, 0.23, abs(waves.x + waves.y * 0.85));
-        float fade = smoothstep(0.0, 0.4, depth) * (1.0 - smoothstep(2.0, 14.0, depth));
+        float fade = smoothstep(0.0, 0.4, depth) * (1.0 - smoothstep(6.0, 26.0, depth));
         fade *= 1.0 - smoothstep(10.0, 30.0, distance(cameraPosition, seaPosition));
-        outgoingLight *= 1.0 + 0.65 * crest * fade;
+        outgoingLight *= 1.0 + 1.16 * crest * fade * (1.0 - archLight.x);
       }
       break;
     }
@@ -47,17 +60,24 @@ const light = `
 `;
 
 export function createSeaLight() {
+  const dive = createDiveLight();
+  const passages = createPassageLight();
   const uniforms = {
+    ...dive.uniforms,
+    ...passages.uniforms,
     seaBounds: { value: Array.from({ length: LIMIT }, () => new Vector4()) },
     seaLevel: { value: new Float32Array(LIMIT) },
     seaTop: { value: -1e6 },
     seaCount: { value: 0 },
     seaTime: { value: 0 },
+    seaEyeDepth: { value: 0 },
     seaDetail: { value: true },
     seaTint: { value: waterTint(12, new Color()) },
   };
   return {
     uniforms,
+    passages,
+    dive,
     replace(surfaces: readonly WaterSurface[]) {
       uniforms.seaCount.value = Math.min(surfaces.length, LIMIT);
       uniforms.seaTop.value = -1e6;
@@ -79,7 +99,17 @@ export function createSeaLight() {
           seaPosition = cameraPosition + mvPosition.xyz * mat3(viewMatrix);`,
         );
       shader.fragmentShader =
-        declarations + shader.fragmentShader.replace('#include <opaque_fragment>', light);
+        declarations +
+        shader.fragmentShader.replace('#include <opaque_fragment>', light).replace(
+          '#include <fog_fragment>',
+          `#include <fog_fragment>
+            if (seaEyeDepth > 0.0) {
+              vec3 waterOffset = seaPosition - cameraPosition;
+              float path = length(waterOffset);
+              gl_FragColor.rgb += seaScatter(waterOffset / max(path, 0.001), path, seaEyeDepth, seaTime, seaDetail);
+              ${lamp}
+            }`,
+        );
     },
   };
 }

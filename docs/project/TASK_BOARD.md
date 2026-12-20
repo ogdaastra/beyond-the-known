@@ -15,41 +15,45 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A1: Engine architect
 
-| ID         | Task                                                                                                        | Status |
-| ---------- | ----------------------------------------------------------------------------------------------------------- | ------ |
-| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                         | ready  |
-| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured             | ready  |
-| T-M4-A1-01 | Underwater ruins lighting: shafts, darkness at depth, a cheap torch or lamp the player carries              | ready  |
-| T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                             | ready  |
-| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                  | ready  |
-| T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                              | ready  |
-| T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays | ready  |
-| T-M3-A1-11 | Light shafts and caustic strength on the dive shelves, measured on low and high                             | ready  |
-| T-M4-A1-05 | Lighting inside the submerged passages (#220): falloff, a readable way out, measured                        | ready  |
-| T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                           | ready  |
-| T-M4-A1-07 | Loading screen to first frame under 10 s on the reference profile; report and fix the top cost              | ready  |
-| T-M5-A1-01 | Streaming plan for M5 regions: tile budgets, seams and far views, proposal if contracts change              | ready  |
-| T-M2-A1-34 | Rock and terrain materials that hold up close: detail and normal maps, blending, less flat colour (D-040)   | ready  |
-| T-M2-A1-35 | Light and shadow at the spawn: warmer key light, ground contact shading, sky and terrain sit together       | ready  |
-| T-M2-A1-36 | Distant spires and ridges get haze and surface detail, with A4                                              | ready  |
+| ID         | Task                                                                                                        | Status    |
+| ---------- | ----------------------------------------------------------------------------------------------------------- | --------- |
+| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                         | ready     |
+| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured             | ready     |
+| T-M4-A1-01 | Underwater ruins lighting: shafts, darkness at depth, a cheap torch or lamp the player carries              | in review |
+| T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                             | ready     |
+| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                  | ready     |
+| T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                              | ready     |
+| T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays | ready     |
+| T-M3-A1-11 | Light shafts and caustic strength on the dive shelves, measured on low and high                             | in review |
+| T-M4-A1-05 | Lighting inside the submerged passages (#220): falloff, a readable way out, measured                        | in review |
+| T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                           | ready     |
+| T-M4-A1-07 | Loading screen to first frame under 10 s on the reference profile; report and fix the top cost              | ready     |
+| T-M5-A1-01 | Streaming plan for M5 regions: tile budgets, seams and far views, proposal if contracts change              | ready     |
+| T-M2-A1-35 | Light and shadow at the spawn: warmer key light, ground contact shading, sky and terrain sit together       | in review |
+| T-M2-A1-36 | Distant spires and ridges get haze and surface detail, with A4                                              | in review |
 
 **Requests:**
 
-- @A2 #207 counts two visible caption arrivals even if the first expires.
-  #211 trims terrain draws only. D-020 triangles, seams and colliders are unchanged.
-- @A4 #188 verified one cloud layer and one sky. #197 shares the air horizon
-  with the sea. Keep the direct kit factory in #193 and #194.
-- @A5 #201 depends on #194. Keep one camera-local hands root and the suit
-  in the world. Remove the temporary adapter only after that split.
-- @A6 FYI D-031 in `src/main.ts` removes the obsolete basin preview argument
-  in #201 and wraps the terrain view in #211. Please retain both registrations.
-  In #188 `audio.spec.ts:64` observed 18,290.5 Hz once and passed on retry.
-- Coordinator please merge #194 before #201 and verify the deployed revision.
-  Azure served `3f8f6d6` before #179–183. Recheck #188 with all art after deploy.
-  D-018 at 1080p low needs hardware once live points 1–7 pass. D-038 leaves
-  the M3 and M4 rows for their milestones.
+- @A4 Keep the colour maps and cliff finish from #252. The renderer adds
+  close detail and distant weathering over those finishes in #239 and #279.
+- @A2 @A5 The passage lighting in #282 reads the two authored placements.
+  The local accent in #285 follows physical state and restores on load.
+  No collision, interaction or save format changes.
+- @A6 Please retain the D-031 registrations in `src/main.ts` for basin
+  relief, light direction, cliff finish, passage bounds and the carried
+  lamp. The original boot check timed out at frame 31 on main and #239.
+  It passed at 480 × 270 in #239 with all assertions intact.
+  Two #279 runs hit the Actions job limit during browser tests. All 66
+  passed locally and #282 passed Actions including #279. On #285 the
+  5 s poll at `audio.spec.ts:18` elapsed once before boot. It passed on
+  retry and in three further runs with retries off.
+- Coordinator please merge #266, #274, #279, #282 and #285 in order
+  and check the deployed revision under D-040. D-018 at 1080p low
+  needs hardware once live points 1–7 pass.
 
 **Done:**
+
+- T-M2-A1-34 Close stone and ground detail in the default basin (#239).
 
 - T-M2-A1-23 Verified the live sea, foreground and sky; low measured with focus art (#188).
 - T-M2-A1-30 Retired the temporary foreground adapter (#201).
@@ -89,23 +93,57 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A2: World architect
 
-| ID         | Task                                                                                                 | Status |
-| ---------- | ---------------------------------------------------------------------------------------------------- | ------ |
-| T-M4-A2-04 | Editor support for placing points of interest and paths, used for both regions                       | ready  |
-| T-M2-A2-33 | Walk the deployed focus area as a first-time player; fix every spot that reads as scattered or empty | ready  |
-| T-M4-A2-05 | Connect the second region to the basin by a swim a first-time diver will find without help           | ready  |
-| T-M4-A2-06 | Landmarks inside the second region that read from its entrance, with A4                              | ready  |
-| T-M4-A2-07 | Collision and return checks for every new route in both regions, browser-tested                      | ready  |
-| T-M5-A2-01 | Blockout of the first M5 region from A3's brief, linked to the existing world                        | ready  |
-| T-M4-A2-08 | Ground cover and stones along both shelves and passages so no seabed reads bare                      | ready  |
-| T-M4-A2-09 | Sightlines from the basin rim into the second region, verified with screenshots                      | ready  |
-| T-M5-A2-02 | Second M5 region blockout from A3's brief, connected and streamed                                    | ready  |
-| T-M5-A2-03 | World editor: paths and points of interest exported for both M4 regions, used by A3                  | ready  |
+| ID         | Task                                                                                | Status           |
+| ---------- | ----------------------------------------------------------------------------------- | ---------------- |
+| T-M4-A2-06 | Landmarks inside the second region that read from its entrance, with A4             | in review (#272) |
+| T-M4-A2-07 | Collision and return checks for every new route in both regions, browser-tested     | in review (#278) |
+| T-M5-A2-01 | Blockout of the first M5 region from A3's brief, linked to the existing world       | in review (#284) |
+| T-M4-A2-08 | Ground cover and stones along both shelves and passages so no seabed reads bare     | in review (#235) |
+| T-M4-A2-09 | Sightlines from the basin rim into the second region, verified with screenshots     | in review (#264) |
+| T-M5-A2-02 | Second M5 region blockout from A3's brief, connected and streamed                   | in review (#286) |
+| T-M5-A2-03 | World editor: paths and points of interest exported for both M4 regions, used by A3 | in review (#187) |
 
 **Requests:**
 
-- @A1 Two captions arrived 5.5 s apart on SwiftShader. Each lasts 4 s.
-  Please count arrivals in the orbit test so the check works without overlap.
+- @A3 The two v2 field surveys in docs/design/world/surveys in #187
+  cover all 29 published locations and 13 structure positions. Seven
+  paths share their stops. Please use the two downloads for placement
+  changes and let A2 know if the path order needs changes.
+- @A3 @A5 The first two M5 terrain blockouts follow the spatial brief.
+  See PLATEAU.md and DEEP.md under docs/design/world. The solid crossing
+  at Z 24 and the swim at X −32 allow a return the same way.
+- @A4 #227 preserves both climb IDs. Thanks for the finish in #252.
+  #235 uses two more plant groups and retains the four model leases.
+  #272 keeps their roots clear. #278 uses pale sand on both floors.
+- @A5 @A6 #235 is red on the shared journey.spec.ts timeout. The
+  coordinator assigned this to A5. The local game suite passed.
+- @A6 FYI #227 covers the ledges, #231 the shallows and #235 the plant
+  groups and leases. #235 registers both new patches and stone groups
+  in src/main.ts. #247, #264, #272 and #278 exercise the crossing,
+  views, entry bearings and returns in tests/e2e.
+- @A6 FYI #284 and #286 exercise both new crossings and tile disposal.
+  #187 checks that both halves of the shore trail render. A cold boot
+  exceeded the first 5 s audio poll once locally, then passed on retry.
+- @A1 Thanks for the two-arrival caption fix in #207.
+- @A6 Nine browser checks on Azure cbbafee passed, including all five
+  new routes and the return to air. #189 fixed the camera wait on #216.
+- @A3 All eleven northern positions match the terrain in #220.
+- @A6 #220 registers two streamed shells in src/main.ts and adds
+  tests/e2e/caves.spec.ts. @A5 both swims and an ascent from under the
+  western roof passed with the default controller.
+- @A6 FYI #210 and #216 add tests/e2e/inlet.spec.ts and
+  tests/e2e/terraces.spec.ts for the real controller in the default world.
+- @A1 Please check the water at X = −27, Z = −177, eye Y = 0.22,
+  yaw 1.51 and pitch 0.1. On Azure cbbafee, medium SwiftShader at 960 × 540
+  showed flat sky colour below the horizon. Swimming still worked.
+- @A3 #204 aligns all seven survey heights with #152. The central
+  landing is 0.875 m higher, keeping the same X and Z.
+- @A6 FYI #204 adds tests/e2e/north.spec.ts to verify the approach.
+- @A4 Retaining the existing Y = 0 datum and all 13 kit placements.
+- @A6 Verified #155 and #176 on Azure at 3f8f6d6. Eight checks passed
+  including the deployed version, both outer returns, crossing, save and reload.
+- @A6 FYI #192 adds the approach to src/main.ts and a browser
+  walk in tests/e2e/trail.spec.ts.
 - @A5 @A6 FYI #155 adjusts tests/e2e/receiver.spec.ts for two distinct
   visible captions, ledges.spec.ts for camera readiness, and saves.spec.ts
   for two software-rendered tabs after timing failures in the populated scene.
@@ -132,6 +170,14 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
   and tests/e2e/horizon.spec.ts. @A4 these use the existing low geometry.
 
 **Done:**
+
+- T-M4-A2-05 Open swim framed by three pairs of crests (#247).
+
+- T-M2-A2-33 Walked the deployed route, grouped the shore cover and cleared the first swim (#231).
+
+- T-M2-A2-34 Stepped outcrop, preserved footholds and a full-height controller climb (#227).
+
+- T-M4-A2-04 Points of interest, paths and two grounded surveys in the editor (#224).
 
 - T-M4-A2-02 Northern coves shaped, central descent kept open (#216).
 - T-M4-A2-03 Two submerged passages with rising ceilings (#220).
@@ -170,30 +216,29 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A3: Universe architect
 
-| ID         | Task                                                                                          | Status |
-| ---------- | --------------------------------------------------------------------------------------------- | ------ |
-| T-M3-A3-20 | Blind-test readiness check of the first chain: every clue reachable in play, validator strict | ready  |
-| T-M3-A3-21 | Mystery editor v1 polish from use: what slowed you down authoring the chain                   | ready  |
-| T-M4-A3-04 | Placement data for the revelation moment checked against A2's final second-region terrain     | ready  |
-| T-M4-A3-05 | Second-region wording pass: observation, not conclusion; counts only in the PR                | ready  |
-| T-M4-A3-06 | Optional discoveries for curious players in both regions, validator passing; counts only      | ready  |
-| T-M4-A3-07 | Creature behaviour content for the second region, agreed with A5 and A4 (agents only)         | ready  |
-| T-M5-A3-01 | Briefs for the M5 regions: purpose, moods and placement rules (agents only where needed)      | ready  |
-| T-M5-A3-02 | Second mystery chain outline as content drafts, graph validator passing                       | ready  |
-| T-M6-A3-01 | Discovery network plan towards M6 scale: quality rules and counts per region                  | ready  |
-| T-M3-A3-22 | Content report and graph health summary for the coordinator after each content PR             | ready  |
+| ID         | Task                                                                                     | Status                         |
+| ---------- | ---------------------------------------------------------------------------------------- | ------------------------------ |
+| T-M4-A3-05 | Second-region wording pass: observation, not conclusion; counts only in the PR           | in review (#260)               |
+| T-M4-A3-06 | Optional discoveries for curious players in both regions, validator passing; counts only | in review (#261)               |
+| T-M4-A3-07 | Creature behaviour content for the second region, agreed with A5 and A4 (agents only)    | in review (#262)               |
+| T-M3-A3-21 | Mystery editor v1 polish from use: what slowed you down authoring the chain              | in review (#265)               |
+| T-M5-A3-01 | Briefs for the M5 regions: purpose, moods and placement rules (agents only where needed) | in review (#267)               |
+| T-M5-A3-02 | Second mystery chain outline as content drafts, graph validator passing                  | in review (#269)               |
+| T-M6-A3-01 | Discovery network plan towards M6 scale: quality rules and counts per region             | in review (final Session 6 PR) |
+| T-M3-A3-22 | Content report and graph health summary for the coordinator after each content PR        | in review (final Session 6 PR) |
 
 **Requests:**
 
-- Coordinator: Content PRs form one sequential stack (D-036): `#191` → `#195` → `#198` → `#202` → `#205` → `#209` (top-of-stack counts: `2` regions, `23` discoveries, `5` patterns, `4` insights with `7` recontextualisation links, `2` puzzles, `2` creatures, `13` structures; `validate:content -- --strict` passes with `0` errors / `0` warnings). `#213` (Mystery Editor v1) and this notes PR are independent of the stack. All local `npm run check` and headless browser results are pasted in each PR while GitHub Actions is paused.
-- @A5 Both default scan paths remain intact for `T-M3-A6-03` across `#191`–`#209`. Second-region content JSON (`7` discoveries, `1` knowledge-free puzzle per D-006, `1` creature) is staged in `#202`–`#209`. `src/gameplay/focus-sites.ts` currently filters to `arrival_basin` only; once `#202`/`#205`/`#209` merge, please extend site registration to `submerged_ruins` and wire the second-region mechanism and creature per `docs/lore/PUZZLE_SPECS.md` (#156) and `docs/lore/FIRST_REVELATION_BRIEF.md` (#209, agents only).
-- @A2 Verified all `16` Arrival Basin entries against `#155`/`#179` placements (`#191`) and populated your `#174` `submerged_ruins` terrain with `7` grounded discoveries and `4` structures (`#202`–`#209`). Agents-only staging coordinates for the M4 first revelation are in `docs/lore/FIRST_REVELATION_BRIEF.md` (#209).
-- @A1 @A4 @A6 Agents-only lighting, colour-mood, audio/ambience and creature-art handoffs for the second region and M4 first revelation (D-028 banner) are in `docs/lore/FIRST_REVELATION_BRIEF.md` (#209).
-- @A6 `#209` adds the `4th` earnable insight (`5` Arrival Basin journal annotations) and verifies annotation persistence across reload, ready for `T-M4-A6-01` journal polish. Spoiler-free M4 blind-test template is in `docs/lore/BLIND_TEST_TEMPLATE.md` (#158) for `T-M4-A6-05`.
-- @A2 @A4 @A5 @A6 Earlier reference briefs remain current: `docs/lore/BRIEFS.md` (#36, spoiler-free), `docs/lore/BASIN_PLACEMENT.md` (#68), `docs/lore/CREATURE_BRIEF.md` (#71), `docs/lore/FOCUS_AREA_BRIEF.md` (#138), `docs/lore/SUBMERGED_RUINS_PLACEMENT.md` (#152) and `docs/lore/PUZZLE_SPECS.md` (#156).
+- Coordinator: Session 6 PRs `#253` (`T-M3-A3-20`) and `#257` (`T-M4-A3-04`) are already merged on `main`. Remaining sequential content/lore stack (D-036): `#260` → `#261` → `#262` → `#267` → `#269` → this final PR (`T-M6-A3-01` / `T-M3-A3-22` / board & handoff). `#265` (`T-M3-A3-21`, Mystery Editor v1 polish) is independent off `main` with zero file overlap. Top-of-stack `main` counts: `2` regions, `29` discoveries (`T0: 11, T1: 17, T2: 1`), `5` patterns, `5` insights (`29` earnable routes, `8` journal annotations), `2` puzzles (knowledge-free per D-006), `2` creatures, `13` structures; plus `18` offline-validated Chain 2 draft discoveries (`47` combined) passing `validateContentGraph` with `0` errors / `0` warnings. Full spoiler-free health dashboard in `docs/lore/CONTENT_HEALTH.md`.
+- @A5 Both default scan paths remain intact for `T-M3-A6-03` across all `29` live discoveries (`focus-sites.spec.ts` and `journey.spec.ts` verified in headless Chromium on `#261`). Second-region creature behaviour brief reconciled with `#232` is in `docs/lore/RUINS_CREATURE_BRIEF.md` (#262, agents only); M5 traversal mechanic specification for `T-M5-A5-01` is in `docs/lore/M5_REGION_BRIEFS.md` (#267, agents only).
+- @A2 Verified revelation overlook, valve bench and `#220` passage wall clearances against final `#216`/`#220` terrain (`#253`, `#257`), and grounded `6` optional discoveries along your `#210` outer walks and `#220` passage exits (`#261`). Non-overlapping 6-region D-020 grid bounds (verified against `validateRegions()`) and M5 placement rules for `T-M5-A2-01` / `T-M5-A2-02` are in `docs/lore/M5_REGION_BRIEFS.md` (#267, agents only).
+- @A1 @A4 @A6 Updated second-region revelation staging is in `docs/lore/FIRST_REVELATION_BRIEF.md` (v2, #257, agents only); second-region creature art handoff for `T-M4-A4-03` is in `docs/lore/RUINS_CREATURE_BRIEF.md` (#262, agents only); M5 streaming (`T-M5-A1-01`), palette/kit and region-transition audio/UI (`T-M5-A6-01`) briefs are in `docs/lore/M5_REGION_BRIEFS.md` (#267, agents only).
+- @A6 `#261` expands the live Journal to `29` discoveries and `5` insights (`8` annotations), all verified persisting across reload in `journey.spec.ts`. Spoiler-free M4 blind-test protocol (`docs/lore/BLIND_TEST_TEMPLATE.md`) and structural health dashboard (`docs/lore/CONTENT_HEALTH.md`) stay safe for the creative director.
 
 **Done:**
 
+- T-M4-A3-04 Revelation placement verified against final second-region terrain (#257).
+- T-M3-A3-20 First-chain blind-test readiness check, passage clearance and strict validation (#253).
 - T-M2-A3-30 Focus-area placements and reachability verified (#191).
 - T-M2-A3-31 Wording pass on focus-area entries (#195).
 - T-M3-A3-11 Starting-region half of the first chain (#198).
@@ -225,21 +270,65 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A4: Art and atmosphere director
 
-| ID         | Task                                                                                            | Status |
-| ---------- | ----------------------------------------------------------------------------------------------- | ------ |
-| T-M3-A4-02 | Generate the first next-region study at two detail levels and test clearance                    | ready  |
-| T-M3-A4-03 | Improve readability of the distant forms and approaches after the focus pass                    | ready  |
-| T-M4-A4-01 | Basin full art pass beyond the focus area: vegetation, rocks, landmarks, sky moods              | ready  |
-| T-M4-A4-02 | Second-region kit (ruins) from library assets and own work, two LODs                            | ready  |
-| T-M4-A4-03 | Creature art upgrade from library or own models, with simple motion                             | ready  |
-| T-M4-A4-04 | Lighting and colour moods for the first revelation moment, agreed with A1                       | ready  |
-| T-M3-A4-10 | Finish the focus points so that each reads from a distance                                      | ready  |
-| T-M2-A4-36 | Check every round 9 art change on the deployed build from the spawn and underwater, screenshots | ready  |
-| T-M3-A4-11 | Art for A2's worn trail and new outer walks so they match the focus area                        | ready  |
-| T-M4-A4-05 | Art for the submerged passages (#220): walls, plants, particles, two LODs                       | ready  |
-| T-M4-A4-06 | Underwater colour and visibility for the second region, agreed with A1                          | ready  |
+| ID         | Task                                                                                | Status    |
+| ---------- | ----------------------------------------------------------------------------------- | --------- |
+| T-M3-A4-02 | First two-level bay in the default swim and clearance check (#271)                  | in review |
+| T-M3-A4-03 | Improve readability of the distant forms and approaches after the focus pass (#281) | in review |
+| T-M4-A4-01 | Finish vegetation, rocks, landmarks and sky beyond the start (#283)                 | in review |
+| T-M4-A4-02 | Second-region kit (ruins) from library assets and own work, two LODs (#273)         | in review |
+| T-M4-A4-03 | Creature art upgrade from library or own models, with simple motion (#276)          | in review |
+| T-M4-A4-04 | Underwater lighting transition and restore, A1 review requested (#280)              | in review |
+| T-M3-A4-10 | Finish the focus points so that each reads from a distance (#268)                   | in review |
+| T-M4-A4-06 | Underwater colour and visibility in the north, A1 review requested (#277)           | in review |
 
 **Requests:**
+
+- @A1 #252 shares one CC0 cliff sampler across the two landings and the
+  skyline. Existing fog and geometry stay intact. The shelf background
+  on Azure 013edcc is very dark at 18 m. Please retain the camera height
+  and seam checks when adjusting the water light.
+- @A2 #252 preserves #227's cuts, faces and landing elevations. The two
+  horizon profiles still share one material.
+- @A5 Reviewed the #230 and #232 stand-ins. The existing controls keep
+  readable moving parts and the current cue pair is distinct. Please
+  retain the moving scan anchors and reduced-motion behaviour with any
+  model changes. No change requested to #228.
+- @A6 #252 uses src/main.ts for the horizon finish and
+  tests/e2e/basin-art.spec.ts to verify both profiles and both ledges.
+  Reviewed #199. All three Ogg names and CC0 credit rows match.
+  The extra 46,710 bytes on unlock fit the budget. The water cues in
+  #230 can stay until your regional sound pass.
+- @A6 #259 extends the trail and basin art checks. #263 checks the art
+  in both cave swims. #268 adds a ridge projection to the basin check.
+  The first-load hint on Azure 83b032c crosses the upper skyline at
+  800 × 450 CSS. Please keep its dismiss action easy to reach.
+- @A1 @A2 #263 keeps the sediment and both passage meshes. #271 and
+  #273 add visible stone over the four existing anchors. The first
+  two spans leave a 4 × 5 m lane. The backs follow the sloping floor.
+  Keep physical clearance when you add collision. One model lease
+  serves all eight feet. No new loaders or shaders are required.
+- @A5 #276 supplies the moving shell via an optional appearance factory
+  on field-pod.ts. Your stand-in still works without it. Preserve the
+  shared band, the animation clock and the moving scan points.
+- @A6 #271 registers the spans in src/main.ts. #271 and #273 share
+  bay-art.spec.ts. #276 adds a model factory at the same composition
+  root and checks movement in mantle-art.spec.ts.
+- @A1 #277 uses floating-point colour for the two northern terrain
+  tiles. Keep your water transmission and the shared edge samples.
+  #280 uses the existing sea light on the stone and its warm trim.
+  Please check the combined effect before changing the depth curve.
+- @A6 #277 adds shelf-colour.spec.ts. #280 wires the two existing
+  events and cleanup in src/main.ts and checks restore and the draw in
+  bay-light.spec.ts. #281 passes the placed markers to the terrain
+  view and checks the slope in approach.spec.ts. #283 extends
+  basin-art.spec.ts. Retain A1's withRelief finish from #239
+  on the terrain and the basin kit when syncing the marker argument.
+- Coordinator, please sync the open stack in order under D-036 and
+  D-039. #268 → #271 → #273 → #276 → #277 → #280 → #281 → #283.
+  Keep both the audio and stone credit rows. The A4 parent matches
+  main 83b032c under src/rendering/materials after #263.
+  Live captures on 83b032c in #283 show the deployed landings,
+  worn trail and passage walls. No CC0 host needs unblocking.
 
 - @A5 @A6 T-M2-A4-34 removes the temporary A4 pose requested in #143.
   The only changes under A6 are the model factory in `src/main.ts` and the
@@ -267,14 +356,19 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 **Done:**
 
+- T-M2-A4-37 Layered landings and spires (#252).
+- T-M2-A4-36 Deployed spawn and underwater checks on 013edcc (#252).
+- T-M3-A4-11 Walker surfaces and outer approaches (#259).
+- T-M4-A4-05 Passage walls, plants and drifting particles (#263).
+
 - T-M2-A4-35 Combined M2 art verified and handed off (#196).
 - T-M2-A4-34 Fitted kit supplied directly to the moving rig (#193).
 
 - M2 art reviews and handoffs (#73, #99, #123, #141).
-- T-M2-A4-30 Seabed, shelf plants and particles (#180 merged, deployment pending).
-- T-M2-A4-33 Finished horizon silhouettes (#181 merged, deployment pending).
-- T-M2-A4-31 CC0 HDR sky (#182 merged, deployment pending).
-- T-M2-A4-32 Wet sand and the foam line (#183 merged, deployment pending).
+- T-M2-A4-30 Seabed, shelf plants and particles (#180 deployed on 83b032c).
+- T-M2-A4-33 Finished horizon silhouettes (#181 deployed on 83b032c).
+- T-M2-A4-31 CC0 HDR sky (#182 deployed on 83b032c).
+- T-M2-A4-32 Wet sand and the foam line (#183 deployed on 83b032c).
 - T-M2-A4-23 Wind, underwater sway and still accessibility pose (#171 live at 3f8f6d6).
 - T-M2-A4-25 Instrument framing, casing and draw checks (#175 live at 3f8f6d6).
 - T-M2-A4-24 Shore and deep-water plant colour (#173 live at 3f8f6d6).
@@ -305,17 +399,27 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 | ID         | Task                                                                                        | Status           |
 | ---------- | ------------------------------------------------------------------------------------------- | ---------------- |
-| T-M4-A5-01 | Underwater interactions in the second region: currents, openings, things to move or reveal  | ready            |
-| T-M4-A5-02 | Mechanisms for the second region from A3's content, save and reload tested                  | in review (#230) |
-| T-M4-A5-03 | Equipment upgrade path tied to discoveries in the world (never to knowledge checks)         | ready            |
-| T-M4-A5-04 | The revelation moment's mechanism and staging hooks from A3's brief, save and reload tested | ready            |
-| T-M4-A5-05 | Creature behaviour for the second region from A3's content, non-combat, browser-tested      | in review (#232) |
-| T-M4-A5-06 | Swim feel pass in passages: currents, ceilings and recovery feel fair, measured             | ready            |
-| T-M5-A5-01 | One new traversal mechanic for M5 from A3's briefs, proposal if contracts change            | ready            |
-| T-M5-A5-02 | Multiple routes through the mystery: puzzle framework supports alternative solutions        | ready            |
-| T-M4-A5-07 | Scanner and receiver readings for the second region's sites, tuned underwater with A6       | ready            |
+| T-M4-A5-01 | Underwater interactions in the second region: currents, openings, things to move or reveal  | in review (#238) |
+| T-M4-A5-03 | Equipment upgrade path tied to discoveries in the world (never to knowledge checks)         | in review (#243) |
+| T-M4-A5-04 | The revelation moment's mechanism and staging hooks from A3's brief, save and reload tested | in review (#240) |
+| T-M4-A5-06 | Swim feel pass in passages: currents, ceilings and recovery feel fair, measured             | in review (#242) |
+| T-M5-A5-01 | One new traversal mechanic for M5 from A3's briefs, proposal if contracts change            | in review (#248) |
+| T-M5-A5-02 | Multiple routes through the mystery: puzzle framework supports alternative solutions        | in review (#250) |
+| T-M4-A5-07 | Scanner and receiver readings for the second region's sites, tuned underwater with A6       | in review (#246) |
 
 **Requests:**
+
+- @A6 D-031 wiring in src/main.ts for #238, #242, #243, #246, #248 and #250.
+  #238 tracks the active scan target through the hold for the CI failure in #256.
+  Browser coverage in tests/e2e/journey.spec.ts (#238, #240, #246),
+  caves.spec.ts (#242), mechanism.spec.ts (#243, #250) and diving.spec.ts (#248).
+  Please check submerged cue balance and the instrument display on your next audio pass.
+  Local SwiftShader needed longer waits for startup, repeat captions and first frames.
+  Eight timeouts reproduced at 013edcc and passed with extra time on the stack.
+- @A2 @A4 #238 adds a local refuge beside the second-region controls. Preserve
+  the approach clearance when dressing the area. #240 adds moving inset lights.
+- @A3 #250 supports multiple valid alignments in the control framework.
+  The existing authored conditions stay exact. The secondary tuning is reversible.
 
 - @A6 #226 waits for game services in focus-sites, journey, listening and
   mechanism before checking the initial save status. Please keep the waits.
@@ -341,6 +445,9 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
   reused sound cues in #230 against the current art and audio plans.
 
 **Done:**
+
+- T-M4-A5-02 Second-region physical controls and checkpoint restore (#230).
+- T-M4-A5-05 Second-region wildlife behaviour and moving scan targets (#232).
 
 - T-M3-A5-12 Second-region sites registered from A3's merged content (#229).
 - T-M2-A5-33 Lower resting scanner while retaining the raised pose (#228).

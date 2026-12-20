@@ -139,3 +139,19 @@ it('reverses the underwater stroke without drifting the root or accumulating til
   expect(batch.instanceMatrix.array).toEqual(peak);
   plants.dispose();
 });
+
+it('warms dry plants and carries the high pale margins into the far batch', () => {
+  const slope: PlantSite[] = [2, 12].map((y) => ({
+    form: 'fan',
+    foot: [0, y, 0],
+    height: 1,
+    yaw: 1,
+  }));
+  const plants = createCoastalPlants(slope);
+  const near = visible(plants.group)[0]?.instanceColor;
+  if (!near) throw new Error('Missing tint');
+  expect(near.getY(1)).toBeGreaterThan(near.getY(0) + 1);
+  plants.setLevel(1);
+  expect(visible(plants.group)[0]?.instanceColor?.array).toEqual(near.array);
+  plants.dispose();
+});

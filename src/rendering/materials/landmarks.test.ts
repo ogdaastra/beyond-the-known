@@ -111,3 +111,28 @@ it('shares the cliff finish across the skyline without moving the silhouette', (
   expect(render.remove).toHaveBeenCalledTimes(2);
   material.dispose();
 });
+
+it('retains a high split and contrasting heights on the ridge, the outer turn and the shore', () => {
+  for (const level of [0, 1] as const) {
+    const top = [];
+    for (const key of ['datum', 'overlook', 'cluster'] as const) {
+      const g = landmarkGeometry(key, level);
+      top.push(g.boundingBox?.max.y);
+      if (key === 'datum') {
+        const points = g.getAttribute('position');
+        const signs = new Set<number>();
+        for (let i = 0; i < points.count; i++) {
+          if (points.getY(i) < 6) continue;
+          const x = points.getX(i);
+          if (x > -0.5 && x < 0.48) throw new Error('Closed skyline gap');
+          signs.add(Math.sign(x));
+        }
+        expect(signs.size).toBe(2);
+      }
+      g.dispose();
+    }
+    expect(top[0]).toBeCloseTo(9.1);
+    expect(top[1]).toBeCloseTo(5.24);
+    expect(top[2]).toBeCloseTo(3.55);
+  }
+});

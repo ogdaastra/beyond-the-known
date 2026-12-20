@@ -15,6 +15,7 @@ import type { Finish } from './coast';
 const { smoothstep } = MathUtils;
 const shale = new Color(0x475b69);
 const clay = new Color(0xa16f52);
+const lichen = new Color(0x82aca2);
 const limestone = new Color(0xefdcb3);
 
 /** Plain landings have no edge samples. Keep the centre of each face and
@@ -54,9 +55,12 @@ export function rockTint(
   const deposit = smoothstep(Math.cos(phase), 0.36, 0.96);
   target.copy(shale).lerp(clay, 0.12 + 0.45 * deposit);
   const cap = smoothstep(height, 0.68, 1);
+  const green = smoothstep(Math.sin(x * 1.2 + z * 0.87 + phase * 0.3), -0.65, 0.84);
+  const damp = smoothstep(up, -0.15, 0.86) * smoothstep(height, 0.37, 0.93);
+  target.lerp(lichen, green * damp * 0.87);
   return target
-    .lerp(limestone, 0.18 * cap + 0.36 * smoothstep(up, 0.15, 1))
-    .multiplyScalar((0.48 + 0.52 * smoothstep(height, 0.14, 0.64)) * (1 - 0.35 * deposit));
+    .lerp(limestone, 0.19 * cap + 0.26 * smoothstep(up, 0.15, 1))
+    .multiplyScalar((0.48 + 0.96 * smoothstep(height, 0.14, 0.64)) * (1 - 0.35 * deposit));
 }
 
 /** The metre-scale landings are already cut and carry six separate UV islands.
@@ -172,6 +176,7 @@ export function createRockShade() {
       const pos = mesh.geometry.getAttribute('position');
       const color = mesh.geometry.getAttribute('color');
       const original = color.array.slice();
+      const encode = color.normalized ? Math.round : (value: number) => value;
       const shade = new Float32Array(pos.count);
       mesh.geometry.computeBoundingBox();
       const bounds = mesh.geometry.boundingBox;
@@ -202,11 +207,11 @@ export function createRockShade() {
           }
         for (let i = 0; i < pos.count; i++) {
           const s = shade[i] ?? 0;
-          // Bake from original RGB8 every time so replacement never compounds the shade.
+          // Bake from the unshaded sample every time so replacement never compounds the shade.
           const j = i * 3;
-          color.array[j] = Math.round((original[j] ?? 0) * (1 - 0.76 * s));
-          color.array[j + 1] = Math.round((original[j + 1] ?? 0) * (1 - 0.68 * s));
-          color.array[j + 2] = Math.round((original[j + 2] ?? 0) * (1 - 0.5 * s));
+          color.array[j] = encode((original[j] ?? 0) * (1 - 0.76 * s));
+          color.array[j + 1] = encode((original[j + 1] ?? 0) * (1 - 0.68 * s));
+          color.array[j + 2] = encode((original[j + 2] ?? 0) * (1 - 0.5 * s));
         }
         color.needsUpdate = true;
       }

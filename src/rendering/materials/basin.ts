@@ -9,10 +9,12 @@ import {
   Mesh,
   MeshLambertMaterial,
 } from 'three';
+import { weatherAprons } from './approaches';
 import type { RenderService } from '../../contracts';
 
 import { outerWear, trailWear } from './walk';
 import { dressPassage } from './passage';
+import { shelfLight } from './grade';
 import { createStrand } from './strand';
 import type { Finish } from './coast';
 import { breakCorners, createRockShade, landingTint, rockTint } from './stone';
@@ -66,7 +68,12 @@ type TerrainView = Pick<RenderService, 'add' | 'remove' | 'quality'>;
  * Pass only to the terrain stream at composition time. It owns the shared Lambert
  * material and disposes it and each geometry. Leave other render clients unchanged.
  */
-export function createBasinTerrainView(render: TerrainView, finish?: Finish): TerrainView {
+export function createBasinTerrainView(
+  render: TerrainView,
+  finish?: Finish,
+  anchors: Parameters<typeof weatherAprons>[0] = [],
+): TerrainView {
+  const apron = weatherAprons(anchors);
   const shade = createRockShade();
   const strand = createStrand();
   const tunnels = new Map<Object3D, () => void>();
@@ -117,7 +124,12 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
         );
         const pos = tile.geometry.getAttribute('position');
         const normal = tile.geometry.getAttribute('normal');
-        const colors = tile.geometry.getAttribute('color');
+        const base = tile.geometry.getAttribute('color');
+        // Only the two northern height fields need values above one. Retain
+        // the shared map, render material and RGB8 boundary samples.
+        const wide = !shelf && tile.position.z < -128;
+        const colors = wide ? new BufferAttribute(new Float32Array(pos.count * 3), 3) : base;
+        if (wide) tile.geometry.setAttribute('color', colors);
         const tint = new Color();
         if (shelf) tile.geometry.computeBoundingBox();
         const box = tile.geometry.boundingBox;
@@ -125,7 +137,7 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
           const x = pos.getX(i) + tile.position.x,
             y = pos.getY(i) + tile.position.y,
             z = pos.getZ(i) + tile.position.z;
-          tint.fromBufferAttribute(colors, i);
+          tint.fromBufferAttribute(base, i);
           if (shelf && box) {
             const height = (pos.getY(i) - box.min.y) / (box.max.y - box.min.y);
             if (landing) {
@@ -157,14 +169,20 @@ export function createBasinTerrainView(render: TerrainView, finish?: Finish): Te
             const veins = Math.sin(1.32 * y + 0.073 * x + 0.15 * z);
             tint.lerp(shale, (1 - smoothstep(normal.getY(i), 0.6, 0.96)) * (0.36 + 0.28 * veins));
             if (y > 0.5) outerWear(x, y, z, normal.getY(i), tint);
+            apron(x, y, z, normal.getY(i), tint);
             if (y < -1) {
               const submerged = smoothstep(-y, 1, 8);
               const ripple = Math.sin(0.64 * z - 0.31 * x + sweep + y * 0.47);
               tint
                 .lerp(silt, submerged * smoothstep(ripple, -0.35, 0.97) * 0.64)
                 .lerp(basalt, submerged * (1 - smoothstep(normal.getY(i), 0.42, 0.9)));
+              shelfLight(x, y, z, normal.getY(i), tint);
             }
             uv.setXY(i, (x + 0.38 * z) / 8, (z - 0.38 * x) / 8);
+          }
+          if (wide && z === -128) {
+            base.setXYZ(i, tint.r, tint.g, tint.b);
+            tint.fromBufferAttribute(base, i);
           }
           colors.setXYZ(i, tint.r, tint.g, tint.b);
         }

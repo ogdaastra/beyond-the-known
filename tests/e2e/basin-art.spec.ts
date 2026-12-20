@@ -6,7 +6,7 @@ type ArtWindow = Window & {
   __BTK_STATUS__?: { ready: boolean; contentSet: string };
 };
 
-test('default basin draws the shared kit and installs both coastal patches', async ({ page }) => {
+test('default basin draws the shared kit and installs all six plant groups', async ({ page }) => {
   test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   const model = page.waitForResponse(
@@ -43,7 +43,7 @@ test('default basin draws the shared kit and installs both coastal patches', asy
         return [sites, batches, tinted];
       }),
     )
-    .toEqual([13, 4, 4]);
+    .toEqual([13, 6, 6]);
 });
 
 test('the default coast decodes the sky, ground, ledge and plant textures', async ({ page }) => {
@@ -153,4 +153,87 @@ test('the default sky draws its HDR fill and keeps the low gradient available', 
   });
   expect(result).toMatchObject({ active: true, low: false, restored: true, width: 128 });
   expect(result.changed).toBeGreaterThan(1000);
+});
+
+test('the ridge fork draws above the first walk on the default camera', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/?debug');
+  await page.waitForFunction(() =>
+    Boolean((window as ArtWindow).__BTK__?.render.scene.getObjectByName('basin_site_07')),
+  );
+  const projection = await page.evaluate(async () => {
+    const game = (window as ArtWindow).__BTK__;
+    if (!game) throw new Error('No game');
+    const { scene, camera } = game.render;
+    const mesh = scene.getObjectByName('basin_site_07') as Mesh;
+    const after = mesh.onAfterRender.bind(mesh);
+    await new Promise<void>((resolve) => {
+      mesh.onAfterRender = (...args) => {
+        after(...args);
+        mesh.onAfterRender = after;
+        resolve();
+      };
+    });
+    const pos = mesh.geometry.getAttribute('position');
+    const point = camera.position.clone();
+    let crest = -1,
+      foot = 1;
+    for (let i = 0; i < pos.count; i++) {
+      point.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld).project(camera);
+      if (Math.abs(point.x) > 1) continue;
+      crest = Math.max(crest, point.y);
+      foot = Math.min(foot, point.y);
+    }
+    return (crest - foot) * 180;
+  });
+  expect(projection).toBeGreaterThan(18);
+});
+
+test('the default basin draws tinted upland plants, blue stone shadows and layered clouds', async ({
+  page,
+}) => {
+  test.slow();
+  await page.setViewportSize({ width: 480, height: 270 });
+  await page.goto('/?debug');
+  await page.waitForFunction(() => {
+    const scene = (window as ArtWindow).__BTK__?.render.scene;
+    return Boolean(scene?.getObjectByName('coast-cloud') && scene.getObjectByName('basin_site_02'));
+  });
+  const result = await page.evaluate(async () => {
+    const scene = (window as ArtWindow).__BTK__?.render.scene;
+    if (!scene) throw new Error('No scene');
+    const sky = scene.getObjectByName('coast-cloud') as Mesh<BufferGeometry, ShaderMaterial>;
+    const stone = scene.getObjectByName('basin_site_02') as {
+      material?: { emissive: { g: number } };
+    };
+    const plants = scene.getObjectByName('basin-art-0,0');
+    let highest = 0;
+    plants?.traverseVisible((c) => {
+      const mesh = c as { instanceColor?: { getY(i: number): number; count: number } };
+      const pigment = mesh.instanceColor;
+      if (pigment)
+        for (let i = 0; i < pigment.count; i++) highest = Math.max(highest, pigment.getY(i));
+    });
+    const original = sky.onAfterRender.bind(sky);
+    await new Promise<void>((resolve) => {
+      sky.onAfterRender = (...args) => {
+        original(...args);
+        sky.onAfterRender = original;
+        resolve();
+      };
+    });
+    const clouds = sky.material.uniforms as {
+      lowRim?: { value: { b: number } };
+      highRim?: { value: { b: number } };
+    };
+    return {
+      highest,
+      bounce: stone.material?.emissive.g,
+      low: clouds.lowRim?.value.b,
+      high: clouds.highRim?.value.b,
+    };
+  });
+  expect(result.highest).toBeGreaterThan(2);
+  expect(result.bounce).toBeGreaterThan(0.01);
+  expect(result.high).toBeGreaterThan(result.low ?? 1);
 });

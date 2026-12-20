@@ -10,6 +10,8 @@ import { BoxGeometry, DirectionalLight, HemisphereLight, Mesh, MeshStandardMater
 import {
   discoveryId,
   entityId,
+  regionId,
+  puzzleId,
   saveSlotId,
   type EntityId,
   type GameEventMap,
@@ -57,6 +59,7 @@ import { withRelief } from './rendering/coast-relief';
 import { horizonView } from './rendering/materials/stone';
 import { createCoastFinishes, type Finish } from './rendering/materials/coast';
 import { attachShelf } from './rendering/materials/shelf';
+import { attachRibs } from './rendering/materials/mount-ribs';
 import { attachBasinArt } from './rendering/materials/basin-art';
 import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
 import { CHUNK_SIZE } from './world/chunk-grid';
@@ -69,6 +72,7 @@ import { ScanFeedback } from './gameplay/scan-feedback';
 import { FocusSites } from './gameplay/focus-sites';
 import { fieldPod } from './gameplay/field-pod';
 import { Wildlife } from './gameplay/wildlife';
+import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
@@ -76,6 +80,7 @@ import { makeApproach } from './world/trail';
 import { basinPassage } from './world/entrance';
 import { basinLedges } from './world/ledges';
 import { shelfPassages } from './world/shelf-passages';
+import { shelfPatches, shelfStones } from './world/shelf-sites';
 
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
@@ -166,9 +171,10 @@ function buildRange(
 
 function lightBasin({ render }: GameServices, finish?: Finish): () => void {
   const removeHorizon = placeHorizon(horizonView(render, finish), landmarkGeometry);
-  const sky = new HemisphereLight(0xfff4df, 0x6a7291, 1.45);
-  const sun = new DirectionalLight(0xffdfac, 2.1);
-  sun.position.set(-4, 3, -2);
+  const sky = new HemisphereLight(0xe2edff, 0x796781, 1.34);
+  const sun = new DirectionalLight(0xffc088, 3.7);
+  // Match the azimuth of the sky disc and the baked contact shadows.
+  sun.position.set(0.48, 0.54, -1);
   render.add(sky);
   render.add(sun);
   return () => {
@@ -233,7 +239,14 @@ async function boot(): Promise<void> {
   const finish = coast && withRelief(coast.finish);
   const basinArt =
     set === 'main'
-      ? attachBasinArt(bus, render, basinMarkers.placements, basinPatches, CHUNK_SIZE, finish)
+      ? attachBasinArt(
+          bus,
+          render,
+          basinMarkers.placements,
+          [...basinPatches, ...shelfPatches],
+          CHUNK_SIZE,
+          finish,
+        )
       : undefined;
   let streamed: StreamedWorld | undefined;
   try {
@@ -244,9 +257,9 @@ async function boot(): Promise<void> {
         underwater: shelfPassages,
         bus,
         content,
-        render: cullTerrain(createBasinTerrainView(render, finish)),
+        render: cullTerrain(createBasinTerrainView(render, finish, basinMarkers.placements)),
         ledges: basinLedges,
-        stones: basinStones,
+        stones: [...basinStones, ...shelfStones],
         physics,
       });
   } catch (error) {
@@ -259,6 +272,7 @@ async function boot(): Promise<void> {
   }
   const world = streamed ?? createTestWorld();
   const shelf = streamed ? attachShelf(bus, render, streamed) : undefined;
+  const ribs = streamed ? attachRibs(render, content.bundle.structures, coast?.finish) : undefined;
   // Preserve M1 saves in the range. Mock IDs and flat-ground poses cannot enter the basin.
   const slot = saveSlotId(streamed ? 'main_slot_1' : 'slot_1');
   const discovery = new DiscoveryEngine({ content, bus, clock });
@@ -307,22 +321,53 @@ async function boot(): Promise<void> {
 
   const orbitOnly = params.has('debug') && params.has('orbit');
   const orbit = createDebugOrbitCameraSystem();
-  const player = new FirstPersonController(
-    streamed ? { prepareGround: streamed.prepareGround.bind(streamed) } : {},
-  );
   const interaction = new InteractionSystem();
-  const mechanisms =
+  const shelfControl =
     streamed && !orbitOnly
-      ? [
-          basinMechanism(content, interaction),
-          shelfMechanism(content, interaction, () => settings.values.reducedMotion),
-        ].filter((system) => system !== null)
-      : [];
-  if (mechanisms.length)
-    persistence.register(puzzleSave(mechanisms.map((system) => system.binding())));
+      ? shelfMechanism(content, interaction, () => settings.values.reducedMotion)
+      : null;
+  const player = new FirstPersonController(
+    streamed
+      ? {
+          prepareGround: streamed.prepareGround.bind(streamed),
+          inAirStream: (feet) => shelfControl?.inAirStream(feet) ?? false,
+        }
+      : {},
+  );
+  const basinControl = streamed && !orbitOnly ? basinMechanism(content, interaction) : null;
+  const mechanisms =
+    streamed && !orbitOnly ? [basinControl, shelfControl].filter((system) => system !== null) : [];
+  const physical = mechanisms.map((system) => system.binding());
+  if (physical.length) persistence.register(puzzleSave(physical));
+  const deepRegion = streamed && content.region(regionId('submerged_ruins'));
+  if (deepRegion) {
+    const id = puzzleId('puz_ruins_resonance_sluice');
+    const local = physical.find((entry) => entry.puzzle === id);
+    const anchor = content.discovery(discoveryId('ruins_flooded_sluice_gate'))?.location?.position;
+    render.diveLight.bind(
+      deepRegion.bounds,
+      bus,
+      anchor,
+      local && { id, active: () => local.bank.solved },
+    );
+  }
+  const localLight = shelfControl?.binding();
+  const stopLight =
+    localLight && ribs
+      ? bus.on('puzzle:state-changed', ({ puzzle, state }) => {
+          if (puzzle === localLight.puzzle)
+            ribs.light.set(state === 'solved', settings.values.reducedMotion);
+        })
+      : undefined;
+  const stopRestore =
+    localLight && ribs
+      ? bus.on('save:loaded', () => {
+          ribs.light.set(localLight.bank.solved, true);
+        })
+      : undefined;
   const target = entityId('range_receiver');
   const removeScene = streamed
-    ? lightBasin(services, coast?.finish)
+    ? lightBasin(services, finish)
     : buildRange(services, interaction, target);
 
   // Init order controls registration and reverse teardown. The loop sorts by system order.
@@ -332,12 +377,16 @@ async function boot(): Promise<void> {
     {
       id: 'environment',
       order: 0,
-      update() {
+      update(dt) {
+        ribs?.light.update(dt, settings.values.reducedMotion);
         basinArt?.pose(clock.elapsed, settings.values.reducedMotion);
         shelf?.update(clock.elapsed, settings.values.reducedMotion);
       },
       dispose() {
         removeScene();
+        stopLight?.();
+        stopRestore?.();
+        ribs?.dispose();
         shelf?.dispose();
         basinArt?.dispose();
         coast?.dispose();
@@ -368,11 +417,16 @@ async function boot(): Promise<void> {
   ];
   if (streamed && !orbitOnly) {
     systems.push(
-      new Receiver(),
+      new Receiver(false, undefined, {
+        root: uiRoot,
+        calibrated: () => !!basinControl?.calibrated || physical.some(({ bank }) => bank.solved),
+      }),
       new FirstPersonKit(
         () => player.movementMode,
         () => settings.values.reducedMotion,
         () => makeFieldKit(render.assets),
+        () => player.bracing,
+        () => player.gliding,
       ),
     );
   }
@@ -393,7 +447,7 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
-    const pod = fieldPod(content, () => settings.values.reducedMotion);
+    const pod = fieldPod(content, () => settings.values.reducedMotion, createMantle);
     if (pod) systems.push(pod);
     systems.push(
       scanner,
@@ -401,11 +455,20 @@ async function boot(): Promise<void> {
       new FocusSites(interaction, scanner, pod),
     );
     systems.push(
-      new ScanFeedback(scanner),
+      new ScanFeedback(scanner, () => player.movementMode === 'diving'),
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
     );
   }
-  if (streamed) render.enableBasin();
+  if (streamed)
+    render.enableBasin(
+      [
+        ...basinStones,
+        ...basinLedges.map(
+          ({ position, halfExtents: [x, y, z] }) => [position, [2 * x, 2 * y, 2 * z], 0] as const,
+        ),
+      ],
+      shelfPassages,
+    );
   const loop = new GameLoop({ systems, clock, perf });
   await startScene(services, systems, loop, player);
 }

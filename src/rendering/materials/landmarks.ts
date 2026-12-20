@@ -160,7 +160,23 @@ export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
       block(0, 1.62, 0.24, 1.55, 0.68, 2.26, joint, 0, 0.66);
       break;
     case 'overlook':
-      for (const s of [-1, 1]) block(s * 2.2, 0, 0, 3.8, 0.82, 0.65, stone, 0, 0.91, s * 0.22);
+      for (const s of [-1, 1]) {
+        block(s * 2.5, 0, 0, 3.1, 0.82, 0.78, stone, 0, 0.91, s * 0.22);
+        block(
+          s * 3.72,
+          0.52,
+          -0.3,
+          1.1,
+          s < 0 ? 4.72 : 3.06,
+          0.9,
+          s < 0 ? salt : patina,
+          -s * 0.87,
+          0.38,
+          s * 0.22,
+          s * 0.7,
+        );
+      }
+      block(-3.02, 0.82, -0.24, 0.6, 2.4, 0.6, metal, 0.61, 0.5, -0.17, -0.45);
       break;
     case 'arc':
       // Frame a clear gap three metres across. The two cantilevers stop
@@ -193,11 +209,16 @@ export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
       for (let i = 0; i < 6; i++) {
         const z = i * 0.85 - 2.125;
         block(0, 0, z, 2.1, 0.12 + i * 0.2, 0.83, stone);
-        for (const s of [-1, 1]) block(s * 1.24, 0, z, 0.32, 0.48 + i * 0.2, 0.82, salt);
+        if (!level)
+          for (const s of [-1, 1]) block(s * 1.24, 0, z, 0.32, 0.48 + i * 0.2, 0.82, salt);
       }
+      if (level)
+        for (const s of [-1, 1]) {
+          block(s * 1.24, 0, 0, 0.32, 1.48, 5.06, salt, 0, 1, 0, 0.3);
+        }
       break;
     case 'vent':
-      ring(0.72, 8, 0.17, 0.4, stone);
+      ring(0.72, 6, 0.17, 0.4, stone);
       block(0, 0, 0, 1.15, 0.04, 1.15, joint);
       for (let i = -2; i <= 2; i++) block(i * 0.19, 0.04, 0, 0.055, 0.05, 0.85, metal);
       break;
@@ -206,13 +227,19 @@ export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
       block(0.14, 0.29, 0, 3.08, 0.09, 2.14, stone);
       break;
     case 'datum':
-      block(0, 0, 0, 1.4, 0.5, 1.4, stone, 0, 0.7);
-      block(-0.25, 0.5, 0, 0.42, 3.8, 0.6, salt, 0.1, 0.74);
-      block(0.16, 4.3, 0, 1.1, 0.22, 0.46, metal);
-      block(0.52, 1, 0, 0.055, 3.3, 0.055, joint);
+      // The ridge is a narrow leaning fork against the sky, with a clean
+      // slot above the alloy seat. Both levels retain the split.
+      block(0, 0, 0, 3.2, 0.94, 2.4, joint, 0, 0.88);
+      block(0, 0.94, 0, 2.84, 0.32, 2.1, metal, 0, 0.98);
+      block(-0.8, 1.26, 0, 1.14, 7.84, 1.54, salt, -0.74, 0.52, 0.16, 1.26);
+      block(0.73, 1.26, 0, 1.22, 5.2, 1.54, patina, 0.32, 0.65, -0.1, -1.12);
+      block(-0.23, 1.26, 0.6, 0.47, 4.26, 0.58, metal, -0.39, 0.37, 0.08, 0.49);
+      block(-0.87, 1.26, -0.89, 1.18, 5.6, 0.87, stone, -0.55, 0.52, 0.16, -0.76);
+      block(0.73, 1.26, 0.68, 0.85, 2.1, 0.76, salt, 0.34, 0.64, -0.12, 0.42);
+      block(1.21, 0, 0, 0.97, 3.65, 1.75, stone, 0.9, 0.36, -0.05, -0.65);
       break;
     case 'pool':
-      ring(2.6, 12, 0.37, 0.82, stone);
+      ring(2.6, 10, 0.37, 0.82, stone);
       ring(0.44, 6, 0.72, 0.26, joint);
       break;
     case 'stalks':
@@ -240,8 +267,9 @@ export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
       for (let i = -1; i <= 1; i++) {
         const x = 1.3 * i,
           z = -1.22 * (1 - i * i);
-        block(x, 0, z, 0.55, 1, 0.55, stone, 0, 0.86);
-        block(x, 1, z, 0.49, 0.085, 0.49, metal);
+        const h = i === 0 ? 3.23 : 1.72 - 0.46 * i;
+        block(x, 0, z, 0.61, h, 0.66, stone, i * 0.32, 0.74);
+        block(x + i * 0.32, h, z, 0.47, 0.32, 0.49, metal, -i * 0.12, 0.84, 0, 0.19);
       }
       break;
     case 'fins':
@@ -267,6 +295,8 @@ export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
   const uv: number[] = [];
   const pigment = geometry.getAttribute('color');
   const mineral = new Color(salt);
+  const glaze = new Color(0x87d7ca);
+  const edge = new Color(0xffdb9a);
   const stain = new Color(0x172830);
   const normal = geometry.getAttribute('normal');
   const position = geometry.getAttribute('position');
@@ -283,6 +313,15 @@ export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
       .fromBufferAttribute(pigment, i)
       .lerp(stain, 0.65 * wet)
       .lerp(mineral, 0.24 * Math.max(0, normal.getY(i)) * (1 - wet));
+    if (key !== 'fins' && key !== 'cleft') {
+      // Carry light around the windward edge without brightening recessed joints.
+      const rise = Math.min(1, Math.max(0, (y - 0.75) / 3.4));
+      const warm = color.r > color.g * 1.4;
+      const trim = warm ? edge : glaze;
+      const amount =
+        rise * (0.12 + 0.48 * Math.max(0, -normal.getX(i)) + 0.21 * Math.max(0, normal.getY(i)));
+      color.lerp(trim, amount);
+    }
     pigment.setXYZ(i, color.r, color.g, color.b);
     if (ny >= nx && ny >= nz) uv.push(x / 2.6, z / 2.6);
     else uv.push((nx > nz ? z : x) / 2.6, y / 2.6);
