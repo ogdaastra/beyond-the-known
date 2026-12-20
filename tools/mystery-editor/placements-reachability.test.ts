@@ -11,6 +11,8 @@ import {
 } from '../../src/core';
 import { DiscoveryEngine } from '../../src/discovery';
 import { basinMarkers, basinStones } from '../../src/world/basin-sites';
+import { basinPassage } from '../../src/world/entrance';
+import { shelfPassages } from '../../src/world/shelf-passages';
 import layout from '../../public/streamed/world.json';
 import { validateContentGraph } from '../validators/content-graph';
 import { listFiles, repoRoot } from '../validators/fs-utils';
@@ -322,5 +324,81 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
     expect(engine.record(discoveryId('ruins_deep_signal_clarity'))).toBe(false);
     expect(engine.record(discoveryId('basin_subterranean_hum'))).toBe(true);
     expect(engine.record(discoveryId('ruins_deep_signal_clarity'))).toBe(true);
+  });
+
+  it('keeps Chain 1 blind-test ready across #216/#220 passages, approach points and insight connections (T-M3-A3-20)', () => {
+    const { bundle } = loadMainBundle();
+    const { sample } = loadSurvey();
+    const basin = bundle.regions.find((r) => r.id === 'arrival_basin');
+    expect(basin?.spawn).toBeDefined();
+    if (!basin?.spawn) return;
+
+    const visited = reachableCellsFromSpawn(sample, basin.spawn);
+
+    // Every submerged passage entry and open-water exit is reachable by swimming from spawn.
+    const passages = [
+      { name: 'basin-east', position: basinPassage },
+      ...shelfPassages.map((p) => ({ name: p.name, position: p.position })),
+    ];
+    for (const passage of shelfPassages) {
+      const [px, , pz] = passage.position;
+      expect(
+        visited.has(`${String(Math.round(px / 2) * 2)},${String(Math.round(pz / 2) * 2)}`),
+        `${passage.name} south mouth reachable`,
+      ).toBe(true);
+      expect(
+        visited.has(`${String(Math.round(px / 2) * 2)},${String(Math.round((pz - 10) / 2) * 2)}`),
+        `${passage.name} north exit reachable`,
+      ).toBe(true);
+    }
+
+    // No discovery or structure sits inside a passage wall footprint, and every live approach point is clear.
+    for (const d of bundle.discoveries) {
+      if (d.deprecated || !d.location) continue;
+      const [x, , z] = d.location.position;
+      for (const passage of passages) {
+        const [px, , pz] = passage.position;
+        const inShellZ = z <= pz + 0.5 && z >= pz - 10.5;
+        const inWallX = Math.abs(x - px) >= 1.8 && Math.abs(x - px) <= 5.0;
+        expect(inShellZ && inWallX, `${d.id} must not overlap ${passage.name} passage wall`).toBe(
+          false,
+        );
+      }
+
+      if (d.trigger !== 'proximity') {
+        const approachX = d.trigger === 'interact' && d.region === 'submerged_ruins' ? x + 2.1 : x;
+        const approachZ = d.trigger === 'interact' && d.region === 'submerged_ruins' ? z : z + 2.25;
+        expect(
+          sample(Math.round(approachX / 2) * 2, Math.round(approachZ / 2) * 2),
+          `${d.id} approach point sits on streamed terrain`,
+        ).not.toBeNull();
+        expect(
+          isBlockedByBasinStone(approachX, approachZ),
+          `${d.id} approach point must not sit inside a stone outcrop`,
+        ).toBe(false);
+      }
+    }
+
+    // Connection sets are globally unique across all insights and backed by supportedBy.
+    const seenConnections = new Map<string, string>();
+    for (const insight of bundle.insights) {
+      if (insight.deprecated) continue;
+      const supported = new Set(insight.supportedBy);
+      for (const trigger of insight.earnedBy) {
+        if (trigger.kind !== 'connection') continue;
+        for (const id of trigger.discoveries) {
+          expect(
+            supported.has(id),
+            `${insight.id} connection member ${id} should appear in supportedBy`,
+          ).toBe(true);
+        }
+        const key = [...trigger.discoveries].sort().join('+');
+        expect(
+          seenConnections.has(key),
+          `duplicate connection set "${key}" between ${seenConnections.get(key) ?? ''} and ${insight.id}`,
+        ).toBe(false);
+        seenConnections.set(key, insight.id);
+      }
+    }
   });
 });
