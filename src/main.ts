@@ -135,7 +135,17 @@ function loadContent(): { files: ContentFile[]; set: ContentSet } {
   return { files, set };
 }
 
+function loading(step: number, label: string): void {
+  const progress = document.querySelector<HTMLProgressElement>('#loading progress');
+  const message = document.querySelector('#loading span');
+  if (progress && message) {
+    progress.value = step;
+    message.textContent = label;
+  }
+}
+
 function showBootError(message: string): void {
+  document.getElementById('loading')?.remove();
   const element = document.getElementById('boot-error');
   if (element) {
     element.hidden = false;
@@ -245,7 +255,9 @@ async function boot(): Promise<void> {
     return startScene(services, systems, new GameLoop({ systems, clock, perf }));
   }
 
+  loading(2, 'Starting physics…');
   const physics = await createRapierPhysics();
+  loading(3, 'Preparing terrain…');
   const input = new BrowserInput(canvas, clock);
   const score = set === 'main' ? new StoryScore({ keys, air: texture }) : undefined;
   const settings = new Settings(
@@ -546,6 +558,7 @@ async function startScene(
     if (!event.persisted) dispose();
   };
   try {
+    loading(4, 'Setting up controls and saves…');
     for (const system of systems) {
       await system.init?.(services);
       if (system === player) persistence.register(player.saveProvider());
@@ -565,7 +578,12 @@ async function startScene(
     console.info('[debug] services exposed as window.__BTK__');
   }
 
+  loading(5, 'Drawing the first view…');
   loop.start();
+  // The loop queues its first draw before this one-shot handoff.
+  requestAnimationFrame(() => {
+    document.getElementById('loading')?.remove();
+  });
   status.ready = true;
   bus.emit('engine:ready', { startedAt: performance.now() });
 }
