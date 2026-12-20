@@ -210,30 +210,48 @@ it('publishes stable render bounds and matches point queries on both sides of a 
   world.dispose();
 });
 
-it('installs a passage over the ground and retires its shell and collider with the tile', async () => {
-  const { services, add, remove, addCollider, removeCollider } = setup();
-  const position = [-20, 0, 24] as const;
-  const world = await createWorld({ ...services, passage: position });
-  expect(world.heightAt(-20, 20)).toBe(0);
-  const arch: unknown = add.mock.calls[1]?.[0];
-  if (!(arch instanceof Mesh) || !(arch.geometry instanceof BufferGeometry))
-    throw new Error('Missing passage');
-  const geometry = arch.geometry as BufferGeometry;
-  const shape = bakeEntrance();
-  expect(arch.position.toArray()).toEqual(position);
-  expect(geometry.getAttribute('position').array).toEqual(shape.vertices);
-  expect(geometry.getIndex()?.array).toEqual(shape.indices);
-  expect(addCollider).toHaveBeenCalledWith({ position, shape, group: 'static' });
-  const disposed = vi.spyOn(geometry, 'dispose');
-  await world.prepareGround([129, 50, 1]);
-  await vi.waitFor(() => {
-    expect(remove).toHaveBeenCalledWith(arch);
-  });
-  expect(disposed).toHaveBeenCalledOnce();
-  expect(removeCollider).toHaveBeenCalledTimes(2);
-  world.dispose();
-  expect(removeCollider).toHaveBeenCalledTimes(3);
+it('rejects overlapping passage tiles before installing any shell', async () => {
+  const { services, add } = setup();
+  await expect(
+    createWorld({
+      ...services,
+      passage: [-20, 0, 24],
+      underwater: [{ name: 'submerged', position: [-80, -12, 44], lift: 4 }],
+    }),
+  ).rejects.toThrow('Overlapping passage tiles');
+  expect(add).not.toHaveBeenCalled();
 });
+
+it.each([0, 4, 6])(
+  'installs a passage with %d m lift over the ground and retires its shell and collider with the tile',
+  async (lift) => {
+    const { services, add, remove, addCollider, removeCollider } = setup();
+    const position = [-20, 0, 24] as const;
+    const world = await createWorld({
+      ...services,
+      ...(lift ? { underwater: [{ name: 'submerged', position, lift }] } : { passage: position }),
+    });
+    expect(world.heightAt(-20, 20)).toBe(0);
+    const arch: unknown = add.mock.calls[1]?.[0];
+    if (!(arch instanceof Mesh) || !(arch.geometry instanceof BufferGeometry))
+      throw new Error('Missing passage');
+    const geometry = arch.geometry as BufferGeometry;
+    const shape = bakeEntrance(lift);
+    expect(arch.position.toArray()).toEqual(position);
+    expect(geometry.getAttribute('position').array).toEqual(shape.vertices);
+    expect(geometry.getIndex()?.array).toEqual(shape.indices);
+    expect(addCollider).toHaveBeenCalledWith({ position, shape, group: 'static' });
+    const disposed = vi.spyOn(geometry, 'dispose');
+    await world.prepareGround([129, 50, 1]);
+    await vi.waitFor(() => {
+      expect(remove).toHaveBeenCalledWith(arch);
+    });
+    expect(disposed).toHaveBeenCalledOnce();
+    expect(removeCollider).toHaveBeenCalledTimes(2);
+    world.dispose();
+    expect(removeCollider).toHaveBeenCalledTimes(3);
+  },
+);
 
 it('keeps a visible ledge at low detail and releases its static collider on demotion', async () => {
   const { services, add, remove, addCollider, removeCollider } = setup();
