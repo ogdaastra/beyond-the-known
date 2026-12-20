@@ -57,6 +57,7 @@ import {
 } from './rendering';
 import { withRelief } from './rendering/coast-relief';
 import { horizonView } from './rendering/materials/stone';
+import { attachSummit } from './rendering/materials/summit';
 import { createCoastFinishes, type Finish } from './rendering/materials/coast';
 import { attachShelf } from './rendering/materials/shelf';
 import { attachRibs } from './rendering/materials/mount-ribs';
@@ -171,6 +172,7 @@ function buildRange(
 
 function lightBasin({ render }: GameServices, finish?: Finish): () => void {
   const removeHorizon = placeHorizon(horizonView(render, finish), landmarkGeometry);
+  const removeSummit = attachSummit(render, finish);
   const sky = new HemisphereLight(0xe2edff, 0x796781, 1.34);
   const sun = new DirectionalLight(0xffc088, 3.7);
   // Match the azimuth of the sky disc and the baked contact shadows.
@@ -179,6 +181,7 @@ function lightBasin({ render }: GameServices, finish?: Finish): () => void {
   render.add(sun);
   return () => {
     removeHorizon();
+    removeSummit();
     render.remove(sun);
     render.remove(sky);
     sun.dispose();

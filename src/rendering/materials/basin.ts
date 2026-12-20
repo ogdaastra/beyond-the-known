@@ -178,7 +178,14 @@ export function createBasinTerrainView(
                 .lerp(basalt, submerged * (1 - smoothstep(normal.getY(i), 0.42, 0.9)));
               shelfLight(x, y, z, normal.getY(i), tint);
             }
-            uv.setXY(i, (x + 0.38 * z) / 8, (z - 0.38 * x) / 8);
+            // Carry rock bedding down the steep height field beneath the
+            // starting crest. Fade back to the same sand UVs before the path.
+            const crest = x > 23 && x < 45 && z > 38 && z < 61 ? smoothstep(y, 9, 13) : 0;
+            if (crest) {
+              const strata = Math.cos(1.42 * y + 0.46 * x - 0.21 * z);
+              tint.lerp(shale, crest * 0.46).lerp(chalk, crest * (0.33 + 0.3 * strata));
+            }
+            uv.setXY(i, (x + 0.38 * z) / 8, (z - 0.38 * x - crest * (y - 9) * 1.46) / 8);
           }
           if (wide && z === -128) {
             base.setXYZ(i, tint.r, tint.g, tint.b);

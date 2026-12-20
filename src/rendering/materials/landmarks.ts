@@ -273,11 +273,12 @@ export function landmarkGeometry(key: LandmarkKey, level: 0 | 1) {
       }
       break;
     case 'fins':
-      blade(-26, 11, 28, 10, -6, -0.3);
-      blade(-14, 3, 51, 15, -11, -0.08);
-      blade(1, 0, 58, 16, -6, 0.12);
-      blade(13, 5, 38, 11, 4, 0.1);
-      blade(24, 11, 31, 8, 9, 0.28);
+      // Open two generous windows of sky between the tall western cuts.
+      blade(-35, 6, 30, 10, -8, -0.3);
+      blade(-21, 1, 50, 13, -10, -0.08);
+      blade(0, 0, 58, 16, -4, 0.12);
+      blade(17, 4, 34, 10, 6, 0.1);
+      blade(24, 13, 43, 9, 6, 0.28);
       break;
     case 'cleft':
       blade(-36, 1, 39, 15, -6, -0.21);

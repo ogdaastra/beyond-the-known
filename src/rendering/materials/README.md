@@ -98,6 +98,10 @@ Authored landmark feet and upward deposits are baked offline in the shared model
 
 ## Distant profiles
 
+The starting crest uses six instanced faces of the Poly Haven shelf-rock
+scan. The lower detail takes over at 48 m. Both levels use the same cliff
+sampler as the skyline. The western spires keep a wider gap above the fog.
+
 The two far placements and both climb faces borrow one CC0 cliff sampler.
 The photographic layers run across the landscape at large scale. The landings
 retain six distinct UV islands through the bevels and a pale upper lip.
