@@ -389,7 +389,7 @@ async function boot(): Promise<void> {
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
     );
   }
-  if (streamed) render.enableBasin(false);
+  if (streamed) render.enableBasin();
   const loop = new GameLoop({ systems, clock, perf });
   await startScene(services, systems, loop, player);
 }
