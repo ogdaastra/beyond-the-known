@@ -27,7 +27,7 @@ test('default coast draws both relief finishes at the starting view', async ({ p
     });
     const read = () =>
       new Promise<Uint8Array>((resolve) => {
-        const previous = scene.onAfterRender;
+        const previous = scene.onAfterRender.bind(scene);
         scene.onAfterRender = (renderer) => {
           scene.onAfterRender = previous;
           const gl = renderer.getContext();
