@@ -91,3 +91,15 @@
     margin: 0.4em 0;
   }
 }
+
+.story-reader[data-kind='sequence'] {
+  --accent: #ffe2ab;
+  background: linear-gradient(122deg, #031522fa, #16293bf2);
+  border-top: 0;
+  border-inline-start: 3px solid var(--accent);
+  box-shadow: 0 0.5em 2em #01101b40;
+}
+.story-reader[data-kind='sequence'] h2 {
+  color: var(--accent);
+  letter-spacing: 0.035em;
+}

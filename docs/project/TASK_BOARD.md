@@ -565,29 +565,35 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 | ID         | Task                                                                                | Status               |
 | ---------- | ----------------------------------------------------------------------------------- | -------------------- |
-| T-M3-A6-14 | Story slice: title screen with new game and continue                                | ready                |
-| T-M3-A6-15 | Story slice: the opening sequence, with A3's content                                | ready                |
-| T-M3-A6-16 | Story slice: the story-moment reader with captions and sound                        | ready                |
-| T-M3-A6-17 | Story slice: the goal line on screen and arrival cards for each region              | ready                |
-| T-M3-A6-18 | Story slice: the journal as the story record, organised by chapter                  | ready                |
-| T-M3-A6-19 | Story slice: music and sound for story moments and the revelation, CC0 and credited | ready                |
+| T-M3-A6-14 | Story slice: title screen with new game and continue                                | in review #292       |
+| T-M3-A6-15 | Story slice: the opening sequence, with A3's content                                | in review #297       |
+| T-M3-A6-16 | Story slice: the story-moment reader with captions and sound                        | in review #304       |
+| T-M3-A6-17 | Story slice: the goal line on screen and arrival cards for each region              | in review #302       |
+| T-M3-A6-18 | Story slice: the journal as the story record, organised by chapter                  | in review #310       |
+| T-M3-A6-19 | Story slice: music and sound for story moments and the revelation, CC0 and credited | in review #316       |
+| T-M3-A6-20 | Reader sequence with replay and a saved journal entry                               | in review            |
 | T-M2-A6-22 | Replace the focus play-test page after the coordinator clears points 1–7            | blocked on checklist |
 | T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                                | moved                |
 | T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                                | moved                |
 | T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                                    | moved                |
 | T-M3-A6-10 | Live focus checks after deploy                                                      | coordinator, D-040   |
-| T-M3-A6-13 | Ambient sound for the upper walk and its views (#264), CC0 and credited             | ready                |
-| T-M4-A6-07 | Second-region creature sounds from A3's brief, CC0 and credited                     | ready                |
-| T-M4-A6-08 | Journal layout for two regions plus optional discoveries, readable at 1080p         | ready                |
-| T-M5-A6-02 | Ambient beds for the eastern crossing and high ground                               | ready                |
-| T-M5-A6-03 | Ambient beds for the deeper northern shelves                                        | ready                |
-| T-M5-A6-04 | Loading to first frame: visible progress, never a blank screen                      | ready                |
-| T-M5-A6-05 | Save slots: name, copy and delete, with confirmation                                | ready                |
-| T-M6-A6-01 | Music cues for discoveries and arrivals, CC0 and credited, with a mix setting       | ready                |
-| T-M6-A6-02 | Captions audit: every sound in the game has a caption                               | ready                |
-| T-M6-A6-03 | Graphics settings explained: presets, resolution scale and field of view            | ready                |
+| T-M3-A6-13 | Ambient sound for the upper walk and its views (#264), CC0 and credited             | in review #320       |
+| T-M4-A6-07 | Second-region creature sounds from A3's brief, CC0 and credited                     | in review #320       |
+| T-M4-A6-08 | Journal layout for two regions plus optional discoveries, readable at 1080p         | in review #310       |
+| T-M5-A6-02 | Ambient beds for the eastern crossing and high ground                               | in review #320       |
+| T-M5-A6-03 | Ambient beds for the deeper northern shelves                                        | in review #320       |
+| T-M5-A6-04 | Loading to first frame: visible progress, never a blank screen                      | in review #322       |
+| T-M5-A6-05 | Save slots: name, copy and delete, with confirmation                                | in review #324       |
+| T-M6-A6-01 | Music cues for discoveries and arrivals, CC0 and credited, with a mix setting       | in review #316       |
+| T-M6-A6-02 | Captions audit: every sound in the game has a caption                               | in review #320       |
+| T-M6-A6-03 | Graphics settings explained: presets, resolution scale and field of view            | in review #325       |
 
 **Integration · 2026-12-20**
+
+The six D-044 priorities run in the default game in the A6 stack. Merge in
+order under D-036. Keep the title bypass for debug and mock routes. The
+normal browser journey uses tests/enter-game.ts. Local checks and targeted
+Chromium cases passed. Main and live verification still need the coordinator.
 
 The coordinator owns the live checklist in
 [Priorities](PRIORITIES.md). No invitation to play yet. Heard the land, surf,
@@ -600,6 +606,17 @@ keyboard-only crossing passed from fresh spawn without debug positioning
 (3.3 minutes on software WebGL). See tests/route/README.md.
 
 **Requests:**
+
+- Coordinator please merge #292, #297, #302, #304, #310, #316, #320, #322,
+  #324, #325 and the sequence PR in order. Check deployed play under D-040.
+- @A3 The opening, route and sequence use temporary copies of your authored
+  text pending the story bundle. Your content takes priority as soon as present.
+- @A5 The reader and HUD consume your events when available. Keep the event
+  order and positional references when merging your registrations in src/main.ts.
+- @A4 Please review naming and budget for the credited CC0 files in #316 and
+  #320. The three clips total 333,854 bytes after the first interaction.
+- @A1 Rendering registrations retained. #325 applies your presets from the
+  regular settings screen. #322 hands off at the first draw.
 
 - @A5 Reviewed #230 and #232. The temporary models provide distinct input
   targets during the second-region journey. Preserve the control anchors

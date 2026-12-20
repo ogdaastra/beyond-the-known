@@ -1,4 +1,5 @@
 import type { ContentService, DiscoveryId, DiscoveryService } from '../contracts';
+import type { Sequence } from './sequence';
 import { momentOf } from './reader';
 import assignments from './chapters.json';
 
@@ -20,6 +21,7 @@ interface Chapter {
 export function recordedChapters(
   content: Pick<ContentService, 'discovery'>,
   discovery: Pick<DiscoveryService, 'recordedDiscoveries'>,
+  sequence?: Sequence,
 ) {
   const chapters = new Map<number, Chapter>();
   let latest: DiscoveryId | undefined;
@@ -37,7 +39,7 @@ export function recordedChapters(
   const ordered = [...chapters.values()].sort(
     (a, b) => (a.number || Infinity) - (b.number || Infinity),
   );
-  return { ordered, latest };
+  return { ordered, latest, sequence };
 }
 
 export function renderChapters(

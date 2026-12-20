@@ -138,3 +138,15 @@ The preset description uses the renderer's scale and maximum view distance.
 Low caps display area at 1080p before applying 75 percent scale. Menus and
 captions retain their own text size. The camera angle stays independent.
 The active slot remembers both choices and older saves default to Medium.
+
+## Field sequence
+
+A completed physical interaction starts a sequence of captioned pages on
+the existing reader. The score accompanies the sequence. Movement remains
+available, R advances or replays, and Pause suspends the reading timer.
+The journal's section picker keeps the full sequence and follow-up prompt
+available, including after restore. The existing saved physical state
+determines availability. Reading it has no effect on gameplay.
+
+The temporary sequence excerpt matches A3 b224e89. The content bundle's
+authored sequence takes precedence when that stack lands.

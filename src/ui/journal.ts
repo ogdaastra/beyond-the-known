@@ -115,7 +115,11 @@ export function renderJournal(
     heading.scrollIntoView({ block: 'start' });
     index.selectedIndex = 0;
   };
-  if (story?.ordered.length || pages.regions.length + Number(pages.insights.length > 0) > 1)
+  if (
+    story?.sequence ||
+    story?.ordered.length ||
+    pages.regions.length + Number(pages.insights.length > 0) > 1
+  )
     toolbar.append(index);
   root.append(toolbar, book);
   const revisions: HTMLButtonElement[] = [];
@@ -197,6 +201,22 @@ export function renderJournal(
 
     for (const entry of pages.insights)
       book.append(labelled('h4', entry.title), labelled('p', entry.text));
+  }
+  if (story?.sequence) {
+    const heading = section('Field sequence', 'Field sequence');
+    heading.className = 'sequence-heading';
+    const sequence = document.createElement('article');
+    sequence.className = 'log-content sequence-record';
+    for (const beat of story.sequence.beats) {
+      sequence.append(labelled('h4', beat.heading), labelled('p', beat.text));
+      if (captions) {
+        const caption = labelled('p', '♪ ' + beat.caption);
+        caption.className = 'log-caption';
+        sequence.append(caption);
+      }
+    }
+    sequence.append(labelled('p', story.sequence.returnPrompt));
+    book.append(sequence);
   }
   if (story?.ordered.length) {
     index.add(new Option('Story record', 'story-record'));

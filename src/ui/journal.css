@@ -217,3 +217,18 @@
     font-size: 1.25em;
   }
 }
+
+.sequence-record {
+  border-inline-start: 3px solid #ffda91;
+  background: #152f41;
+  padding: 0.5em 1em;
+}
+.sequence-record h4:not(:first-child) {
+  margin-top: 1.25em;
+  border-top: 1px solid #486378;
+  padding-top: 0.7em;
+}
+.sequence-record p:last-child {
+  margin-block: 1.4em 0.7em;
+  color: #ffda91;
+}
