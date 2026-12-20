@@ -28,6 +28,7 @@ interface DiveTracks {
 
 interface Tone {
   readonly recording?: { key: keyof DiveTracks; gain: number; caption: string; rate?: number };
+  readonly attack?: number;
   readonly frequency: number;
   readonly endFrequency?: number;
   readonly caption?: string;
@@ -140,6 +141,29 @@ const cues = new Map<AudioCueId, Tone>([
       caption: 'A low echo overhead.',
     },
   ],
+  [
+    audioCueId('shelf_rattle'),
+    {
+      recording: { key: 'surface', gain: 0.12, rate: 1.75, caption: 'A muffled rattle.' },
+      frequency: 155,
+      endFrequency: 86,
+      seconds: 0.24,
+      gain: 0.03,
+      caption: 'A short knock.',
+    },
+  ],
+  [
+    audioCueId('shelf_root'),
+    {
+      frequency: 69,
+      seconds: 6.5,
+      attack: 0.65,
+      gain: 0.041,
+      caption: 'A low chord swells and fades.',
+    },
+  ],
+  [audioCueId('shelf_fifth'), { frequency: 103.5, seconds: 5.4, attack: 1.15, gain: 0.033 }],
+  [audioCueId('shelf_octave'), { frequency: 138, seconds: 4.8, attack: 1.8, gain: 0.022 }],
   [audioCueId('shelf_water'), { frequency: 69, seconds: 2, gain: 0.016 }],
   [audioCueId('water_current'), { frequency: 92, seconds: 2, gain: 0.022 }],
   [audioCueId('basin_air'), { frequency: 82, seconds: 2, gain: 0.012 }],
@@ -232,6 +256,15 @@ export class WebAudio implements AudioService, GameSystem {
       }),
       bus.on('player:medium-changed', ({ medium, depth }) => {
         this.changeMedium(medium, depth);
+      }),
+      bus.on('puzzle:state-changed', ({ puzzle, state }) => {
+        if (content.puzzle(puzzle)?.region !== 'submerged_ruins') return;
+        if (state === 'active') this.play(audioCueId('shelf_rattle'));
+        if (state === 'solved') {
+          this.play(audioCueId('shelf_root'));
+          this.play(audioCueId('shelf_fifth'));
+          this.play(audioCueId('shelf_octave'));
+        }
       }),
       bus.on('audio:cue', ({ cue, position }) => {
         this.play(cue, position ? { position } : {});
@@ -387,7 +420,7 @@ export class WebAudio implements AudioService, GameSystem {
     gain.setValueAtTime(0, now);
     gain.linearRampToValueAtTime(
       (buffer ? clip.gain : tone.gain) * volume(options.volume ?? 1),
-      now + (options.loop ? 0.25 : 0.015),
+      now + (options.loop ? 0.25 : (tone.attack ?? 0.015)),
     );
     let stopped = false;
     const handle: AudioHandle = {

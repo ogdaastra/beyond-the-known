@@ -64,3 +64,12 @@ While submerged, the existing 4 Hz sample checks for a solid ceiling within
 eight metres. Entering cover plays Joseph Sardin's CC0 bubbles at 52% speed
 once, with a caption. Open water rearms the echo. The synthesised fallback
 works without the clip. The [credits](../../assets/CREDITS.md) list all sources.
+
+## Second-region score
+
+Active controls layer the existing CC0 splash at 175% speed over the positional
+current. A solved event voices a quiet open fifth and octave over the shelf bed
+(69, 103.5 and 138 Hz), with staggered attacks and a six-and-a-half-second tail.
+This original three-note score is dedicated to CC0 1.0. The pitches stay below
+the underwater cutoff. The voices share the master volume and captions setting.
+No polling or saved flags are needed. Restoring a save does not replay the music.
