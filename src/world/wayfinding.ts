@@ -1,3 +1,5 @@
+import type { DiscoveryDefinition } from '../contracts';
+import { placeCourts } from './courts';
 import { CHUNK_SIZE, chunkIndex, type Chunk } from './chunk-grid';
 import { groundHeight, type TerrainMesh } from './terrain/mesh';
 import { Stonework, type Course } from './stonework';
@@ -79,7 +81,11 @@ function fin(stone: Stonework, x: number, y: number, z: number, h: number, yaw: 
   );
 }
 
-export function makeBearings(chunk: Chunk, ground: TerrainMesh) {
+export function makeBearings(
+  chunk: Chunk,
+  ground: TerrainMesh,
+  sites: readonly DiscoveryDefinition[],
+) {
   if (chunk.lod !== 'full') return;
   const stone = new Stonework();
   for (const [x, z, height, yaw] of bearings) {
@@ -87,5 +93,6 @@ export function makeBearings(chunk: Chunk, ground: TerrainMesh) {
     const y = groundHeight(ground, x - chunk.x * CHUNK_SIZE, z - chunk.z * CHUNK_SIZE);
     fin(stone, x, y, z, height, yaw);
   }
+  placeCourts(stone, chunk, ground, sites);
   return stone.build('route-fins-' + chunk.key);
 }

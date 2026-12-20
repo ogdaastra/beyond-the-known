@@ -178,11 +178,16 @@ export async function createWorld({
     }
     try {
       render.add(mesh);
-      fins = bearings?.(chunk, data);
+      fins = bearings?.(chunk, data, content.bundle.discoveries);
       if (fins) {
         render.add(fins.mesh);
         walls.push(
-          physics.addCollider({ shape: fins.shape, position: [0, 0, 0], group: 'static' }),
+          physics.addCollider({
+            shape: fins.shape,
+            userData: 'route-stone',
+            position: [0, 0, 0],
+            group: 'static',
+          }),
         );
       }
       trail = approach?.(chunk, data);
