@@ -468,8 +468,11 @@ async function boot(): Promise<void> {
       slot,
       streamed && !params.has('debug')
         ? {
-            preview: () => persistence.preview(slot),
-            restart: () => persistence.startNew(slot),
+            ids: [slot, saveSlotId('main_slot_2'), saveSlotId('main_slot_3')],
+            preview: (id, apply) => persistence.preview(id, apply),
+            restart: (id) => persistence.startNew(id),
+            copy: (from, to) => persistence.copyToEmpty(from, to),
+            remove: (id) => persistence.remove(id),
             playOpening,
           }
         : undefined,

@@ -1,0 +1,219 @@
+import type { SaveSlotId, SaveSlotSummary } from '../contracts';
+import './slots.css';
+
+export interface SlotMenu {
+  ids: readonly SaveSlotId[];
+  preview(slot: SaveSlotId, applySettings?: boolean): Promise<SaveSlotSummary | undefined>;
+  copy(source: SaveSlotId, target: SaveSlotId): Promise<void>;
+  remove(slot: SaveSlotId): Promise<void>;
+}
+
+const activeKey = 'btk.activeSlot';
+const labelKey = (id: SaveSlotId) => 'btk.slotName.' + id;
+
+export function preferredSlot(slots: SlotMenu, fallback: SaveSlotId) {
+  try {
+    const id = localStorage.getItem(activeKey);
+    return slots.ids.find((slot) => slot === id) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function slotName(id: SaveSlotId) {
+  const number = 'Slot ' + id.slice(id.lastIndexOf('_') + 1);
+  try {
+    const name = localStorage.getItem(labelKey(id));
+    if (name) return number + ' · ' + name;
+  } catch {
+    // Saving still works if only localStorage is unavailable.
+  }
+  return number;
+}
+
+export function checkpointTime(saved: SaveSlotSummary) {
+  const seconds = Math.floor(saved.playtimeSeconds);
+  return (
+    new Date(saved.updatedAt).toLocaleString() +
+    ' · ' +
+    String(Math.floor(seconds / 60)) +
+    ':' +
+    String(seconds % 60).padStart(2, '0')
+  );
+}
+
+/** Only the title may switch slots. Autosave stays disabled until launch. */
+export function manageSlots(
+  parent: HTMLDialogElement,
+  slots: SlotMenu,
+  active: SaveSlotId,
+  select: (id: SaveSlotId, checkpoint: SaveSlotSummary | undefined) => void,
+) {
+  const modal = document.createElement('dialog');
+  modal.className = 'slot-dialog';
+  modal.setAttribute('aria-label', 'Local saves');
+  const title = document.createElement('h2');
+  const status = document.createElement('p');
+  status.setAttribute('role', 'status');
+  const body = document.createElement('div');
+  modal.append(title, status, body);
+  parent.append(modal);
+  modal.showModal();
+  let busy = false;
+  let editing = false;
+  const button = (container: HTMLElement, text: string, fn: () => void) => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.textContent = text;
+    item.onclick = fn;
+    container.append(item);
+    return item;
+  };
+  const run = (action: () => Promise<void>) => {
+    if (busy) return;
+    busy = true;
+    body.inert = true;
+    void action()
+      .catch(() => {
+        title.textContent = 'Could not update saves';
+        status.textContent =
+          'Check storage or changes in other tabs, then reload to see current saves.';
+        body.replaceChildren();
+        button(body, 'Reload', () => {
+          location.reload();
+        });
+      })
+      .finally(() => {
+        busy = false;
+        body.inert = false;
+        body.querySelector('button')?.focus();
+      });
+  };
+  function use(id: SaveSlotId) {
+    run(async () => {
+      const checkpoint = await slots.preview(id);
+      try {
+        localStorage.setItem(activeKey, id);
+      } catch {
+        // The player can still select and use this slot for the current session.
+      }
+      modal.close();
+      modal.remove();
+      select(id, checkpoint);
+    });
+  }
+  const back = () => {
+    run(() => list());
+  };
+  const confirm = (heading: string, detail: string) => {
+    editing = true;
+    title.textContent = heading;
+    status.textContent = detail;
+    body.replaceChildren();
+    button(body, 'Cancel', back).focus();
+  };
+  function rename(id: SaveSlotId) {
+    confirm('Rename slot', 'Choose a name for ' + slotName(id) + ' on this device.');
+    const name = document.createElement('input');
+    name.maxLength = 32;
+    name.setAttribute('aria-label', 'Slot name');
+    name.placeholder = 'Slot name';
+    try {
+      name.value = localStorage.getItem(labelKey(id)) ?? '';
+    } catch {
+      status.textContent = 'Local names are unavailable in this browser.';
+      return;
+    }
+    body.prepend(name);
+    const save = button(body, 'Save name', () => {
+      try {
+        localStorage.setItem(labelKey(id), name.value.trim());
+        back();
+      } catch {
+        status.textContent = 'Could not store this name.';
+      }
+    });
+    name.onkeydown = (event) => {
+      if (event.key === 'Enter') save.click();
+    };
+    name.select();
+    name.focus();
+  }
+  function copy(id: SaveSlotId, empty: SaveSlotId[]) {
+    confirm(
+      'Copy save',
+      'Keep ' + slotName(id) + ' and copy its progress and settings to an empty slot.',
+    );
+    for (const target of empty) {
+      button(body, 'Copy to ' + slotName(target), () => {
+        run(async () => {
+          await slots.copy(id, target);
+          await list('Copied to ' + slotName(target) + '.');
+        });
+      });
+    }
+  }
+  function erase(id: SaveSlotId) {
+    confirm(
+      'Delete save?',
+      'Permanently erase progress and settings in ' + slotName(id) + ' on this device?',
+    );
+    button(body, 'Delete permanently', () => {
+      run(async () => {
+        await slots.remove(id);
+        await list('Deleted the save in ' + slotName(id) + '.');
+      });
+    });
+  }
+  async function list(message = 'Select a slot to continue or start a new game.') {
+    const saves = new Map<SaveSlotId, SaveSlotSummary>();
+    const empty: SaveSlotId[] = [];
+    for (const id of slots.ids) {
+      const save = await slots.preview(id, false);
+      if (save) saves.set(id, save);
+      else empty.push(id);
+    }
+    editing = false;
+    title.textContent = 'Local saves';
+    status.textContent = message;
+    body.replaceChildren();
+    for (const id of slots.ids) {
+      const row = document.createElement('section');
+      row.setAttribute('aria-label', slotName(id));
+      const heading = document.createElement('h3');
+      heading.textContent = slotName(id);
+      const save = saves.get(id);
+      const detail = document.createElement('p');
+      detail.textContent =
+        (id === active ? 'Selected  ·  ' : '') + (save ? checkpointTime(save) : 'Empty');
+      row.append(heading, detail);
+      button(row, 'Use slot', () => {
+        use(id);
+      });
+      button(row, 'Rename', () => {
+        rename(id);
+      });
+      if (save) {
+        const duplicate = button(row, 'Copy', () => {
+          copy(id, empty);
+        });
+        duplicate.disabled = !empty.length;
+        if (!empty.length) duplicate.title = 'Copy requires an empty slot';
+        button(row, 'Delete', () => {
+          erase(id);
+        });
+      }
+      body.append(row);
+    }
+    button(body, 'Back to title', () => {
+      use(active);
+    });
+  }
+  modal.oncancel = (event) => {
+    event.preventDefault();
+    if (busy) return;
+    if (editing) back();
+    else use(active);
+  };
+  back();
+}

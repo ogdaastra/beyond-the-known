@@ -172,3 +172,21 @@ it('restarts with fresh sections and refuses to overwrite a newer checkpoint', a
   store.set(slot, JSON.stringify(saved));
   await expect(tab.startNew(slot)).rejects.toThrow(/another tab/);
 });
+
+it('copies the selected snapshot once, protects occupied destinations and deletes independently', async () => {
+  const { service, clock } = setup();
+  const second = saveSlotId('main_slot_2');
+  clock.advance(17);
+  await service.save(slot, 'manual');
+  const original = await service.exportSlot(slot);
+  await service.preview(slot, false);
+  await service.copyToEmpty(slot, second);
+  await expect(service.copyToEmpty(slot, second)).rejects.toThrow(/changed/);
+  expect(parseEnvelope(JSON.parse(await service.exportSlot(second)))).toMatchObject({
+    slot: second,
+    playtimeSeconds: 17,
+    sections: { player: { data: 1 } },
+  });
+  await service.remove(second);
+  expect(await service.exportSlot(slot)).toBe(original);
+});
