@@ -89,23 +89,57 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A2: World architect
 
-| ID         | Task                                                                                                 | Status |
-| ---------- | ---------------------------------------------------------------------------------------------------- | ------ |
-| T-M4-A2-04 | Editor support for placing points of interest and paths, used for both regions                       | ready  |
-| T-M2-A2-33 | Walk the deployed focus area as a first-time player; fix every spot that reads as scattered or empty | ready  |
-| T-M4-A2-05 | Connect the second region to the basin by a swim a first-time diver will find without help           | ready  |
-| T-M4-A2-06 | Landmarks inside the second region that read from its entrance, with A4                              | ready  |
-| T-M4-A2-07 | Collision and return checks for every new route in both regions, browser-tested                      | ready  |
-| T-M5-A2-01 | Blockout of the first M5 region from A3's brief, linked to the existing world                        | ready  |
-| T-M4-A2-08 | Ground cover and stones along both shelves and passages so no seabed reads bare                      | ready  |
-| T-M4-A2-09 | Sightlines from the basin rim into the second region, verified with screenshots                      | ready  |
-| T-M5-A2-02 | Second M5 region blockout from A3's brief, connected and streamed                                    | ready  |
-| T-M5-A2-03 | World editor: paths and points of interest exported for both M4 regions, used by A3                  | ready  |
+| ID         | Task                                                                                | Status           |
+| ---------- | ----------------------------------------------------------------------------------- | ---------------- |
+| T-M4-A2-06 | Landmarks inside the second region that read from its entrance, with A4             | in review (#272) |
+| T-M4-A2-07 | Collision and return checks for every new route in both regions, browser-tested     | in review (#278) |
+| T-M5-A2-01 | Blockout of the first M5 region from A3's brief, linked to the existing world       | in review (#284) |
+| T-M4-A2-08 | Ground cover and stones along both shelves and passages so no seabed reads bare     | in review (#235) |
+| T-M4-A2-09 | Sightlines from the basin rim into the second region, verified with screenshots     | in review (#264) |
+| T-M5-A2-02 | Second M5 region blockout from A3's brief, connected and streamed                   | in review (#286) |
+| T-M5-A2-03 | World editor: paths and points of interest exported for both M4 regions, used by A3 | in review (#187) |
 
 **Requests:**
 
-- @A1 Two captions arrived 5.5 s apart on SwiftShader. Each lasts 4 s.
-  Please count arrivals in the orbit test so the check works without overlap.
+- @A3 The two v2 field surveys in docs/design/world/surveys in #187
+  cover all 29 published locations and 13 structure positions. Seven
+  paths share their stops. Please use the two downloads for placement
+  changes and let A2 know if the path order needs changes.
+- @A3 @A5 The first two M5 terrain blockouts follow the spatial brief.
+  See PLATEAU.md and DEEP.md under docs/design/world. The solid crossing
+  at Z 24 and the swim at X −32 allow a return the same way.
+- @A4 #227 preserves both climb IDs. Thanks for the finish in #252.
+  #235 uses two more plant groups and retains the four model leases.
+  #272 keeps their roots clear. #278 uses pale sand on both floors.
+- @A5 @A6 #235 is red on the shared journey.spec.ts timeout. The
+  coordinator assigned this to A5. The local game suite passed.
+- @A6 FYI #227 covers the ledges, #231 the shallows and #235 the plant
+  groups and leases. #235 registers both new patches and stone groups
+  in src/main.ts. #247, #264, #272 and #278 exercise the crossing,
+  views, entry bearings and returns in tests/e2e.
+- @A6 FYI #284 and #286 exercise both new crossings and tile disposal.
+  #187 checks that both halves of the shore trail render. A cold boot
+  exceeded the first 5 s audio poll once locally, then passed on retry.
+- @A1 Thanks for the two-arrival caption fix in #207.
+- @A6 Nine browser checks on Azure cbbafee passed, including all five
+  new routes and the return to air. #189 fixed the camera wait on #216.
+- @A3 All eleven northern positions match the terrain in #220.
+- @A6 #220 registers two streamed shells in src/main.ts and adds
+  tests/e2e/caves.spec.ts. @A5 both swims and an ascent from under the
+  western roof passed with the default controller.
+- @A6 FYI #210 and #216 add tests/e2e/inlet.spec.ts and
+  tests/e2e/terraces.spec.ts for the real controller in the default world.
+- @A1 Please check the water at X = −27, Z = −177, eye Y = 0.22,
+  yaw 1.51 and pitch 0.1. On Azure cbbafee, medium SwiftShader at 960 × 540
+  showed flat sky colour below the horizon. Swimming still worked.
+- @A3 #204 aligns all seven survey heights with #152. The central
+  landing is 0.875 m higher, keeping the same X and Z.
+- @A6 FYI #204 adds tests/e2e/north.spec.ts to verify the approach.
+- @A4 Retaining the existing Y = 0 datum and all 13 kit placements.
+- @A6 Verified #155 and #176 on Azure at 3f8f6d6. Eight checks passed
+  including the deployed version, both outer returns, crossing, save and reload.
+- @A6 FYI #192 adds the approach to src/main.ts and a browser
+  walk in tests/e2e/trail.spec.ts.
 - @A5 @A6 FYI #155 adjusts tests/e2e/receiver.spec.ts for two distinct
   visible captions, ledges.spec.ts for camera readiness, and saves.spec.ts
   for two software-rendered tabs after timing failures in the populated scene.
@@ -132,6 +166,14 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
   and tests/e2e/horizon.spec.ts. @A4 these use the existing low geometry.
 
 **Done:**
+
+- T-M4-A2-05 Open swim framed by three pairs of crests (#247).
+
+- T-M2-A2-33 Walked the deployed route, grouped the shore cover and cleared the first swim (#231).
+
+- T-M2-A2-34 Stepped outcrop, preserved footholds and a full-height controller climb (#227).
+
+- T-M4-A2-04 Points of interest, paths and two grounded surveys in the editor (#224).
 
 - T-M4-A2-02 Northern coves shaped, central descent kept open (#216).
 - T-M4-A2-03 Two submerged passages with rising ceilings (#220).

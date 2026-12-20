@@ -1,3 +1,4 @@
+import { basinMarkers } from './basin-sites';
 import { shelfPassages } from './shelf-passages';
 import { CHUNK_SIZE } from './chunk-grid';
 import type { Chunk } from './chunk-grid';
@@ -13,6 +14,11 @@ import { groundHeight, type TerrainMesh } from './terrain/mesh';
 
 // Cross-sections of the worn sand. X, Z and half-width in metres, walking
 // downhill. The open middle bends away from the rocks on alternate sides.
+function stop(id: string, width: number): Section {
+  const marker = basinMarkers.placements.find((m) => m.id === id);
+  if (!marker) throw new Error('Missing trail marker ' + id);
+  return [marker.position[0], marker.position[2], width];
+}
 const approach = [
   [16, 82, 1.9],
   [15.8, 78, 1.55],
@@ -23,8 +29,21 @@ const approach = [
   [11.3, 60, 1.6],
   [10.6, 57, 1.85],
   [8.3, 52, 1.55],
-  [8, 48, 1.2],
+  stop('basin_site_03', 1.2),
   [7, 46, 1],
+  [5.4, 44, 1.13],
+  [3.1, 42, 1.38],
+  [1.35, 40, 1.2],
+  [0, 38, 1.42],
+  [-2.9, 34, 1.3],
+  [-6.15, 30, 1.53],
+  stop('basin_site_04', 1.7),
+  [-10, 26, 1.48],
+  [-12.7, 23, 1.52],
+  [-14.4, 20, 1.25],
+  [-16, 17, 1.58],
+  stop('basin_site_08', 1.65),
+  [-20.5, 10, 1.85],
 ] as const;
 
 // The half-metre grid follows the same diagonal as each two-metre ground
@@ -32,7 +51,9 @@ const approach = [
 export function makeApproach(chunk: Chunk, ground: TerrainMesh) {
   if (chunk.lod !== 'full') return undefined;
   if (chunk.x === 0 && chunk.z === 0)
-    return strip(chunk, ground, approach, 4, 20, 'basin-trail', false);
+    return strip(chunk, ground, approach, 0, 20, 'basin-trail', false);
+  if (chunk.x === -1 && chunk.z === 0)
+    return strip(chunk, ground, approach, -24, 0, 'basin-trail', false);
   const passage = shelfPassages.find(
     ({ position: [x, , z] }) =>
       Math.floor(x / CHUNK_SIZE) === chunk.x && Math.floor(z / CHUNK_SIZE) === chunk.z,
@@ -103,7 +124,7 @@ function strip(
       colours.push(colour.r, colour.g, colour.b, alpha);
       const u = x - chunk.x * CHUNK_SIZE,
         v = z - chunk.z * CHUNK_SIZE;
-      positions.push(x, groundHeight(ground, u, v), z);
+      positions.push(x, groundHeight(ground, Math.min(u, CHUNK_SIZE - 1e-7), v), z);
       if (k && i >= columns) {
         const nw = i - 1,
           sw = nw - columns;

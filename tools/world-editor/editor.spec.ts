@@ -76,3 +76,27 @@ test('edit and download paths and points in both surveys', async ({ page }) => {
   await page.locator('#delete-path').click();
   expect((await download()).paths).toHaveLength(1);
 });
+
+test('download both full field surveys with shared junctions intact', async ({ page }) => {
+  page.on('dialog', (dialog) => {
+    void dialog.accept();
+  });
+  await page.goto('/tools/world-editor/');
+  for (const [region, file] of [
+    ['arrival_basin', 'basin'],
+    ['submerged_ruins', 'north'],
+  ] as const) {
+    await page.locator('#example').selectOption('field-' + region);
+    const event = page.waitForEvent('download');
+    await page.locator('#survey').click();
+    const data: unknown = JSON.parse(await readFile(await (await event).path(), 'utf8'));
+    const reference: unknown = JSON.parse(
+      await readFile(
+        new URL('../../docs/design/world/surveys/' + file + '.json', import.meta.url),
+        'utf8',
+      ),
+    );
+    expect(data).toEqual(reference);
+    expect(survey.parse(data).paths.length).toBeGreaterThan(1);
+  }
+});
