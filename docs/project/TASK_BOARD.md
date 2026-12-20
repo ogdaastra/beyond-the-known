@@ -391,12 +391,6 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                              | moved                |
 | T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                                  | moved                |
 | T-M3-A6-10 | Live focus checks after deploy                                                    | coordinator, D-040   |
-| T-M3-A6-12 | Coast, depth and covered swim audio from credited CC0 recordings                  | review #241          |
-| T-M3-A6-11 | Long journal layout, section navigation and selection count                       | review #244          |
-| T-M3-A6-03 | Submit a recorded set and verify persisted annotations in the default journal     | review #244          |
-| T-M4-A6-01 | Revisit updated entries, clear selections by keyboard                             | review #245          |
-| T-M4-A6-02 | Original CC0 chord and layered interaction sounds                                 | review #249          |
-| T-M4-A6-03 | First-use keys, mouse look and grouped settings                                   | review #251          |
 | T-M4-A6-04 | Checkpoint details and previous slot download after import                        | review #254          |
 | T-M4-A6-05 | Return to mouse look, identify the build and prepare a separate facilitator sheet | review #255          |
 | T-M4-A6-06 | Both regions on one fresh slot with input and reload                              | review #258          |
@@ -433,6 +427,13 @@ keyboard-only crossing passed from fresh spawn without debug positioning
 - @A3 @A5 Keep the two default scan paths available for T-M3-A6-03.
 
 **Done:**
+
+- T-M3-A6-12 Coast, depth and covered swim audio from credited CC0 recordings (#241).
+- T-M3-A6-11 Long journal layout, section navigation and selection count (#244).
+- T-M3-A6-03 Submit a recorded set and verify persisted annotations in the default journal (#244).
+- T-M4-A6-01 Revisit updated entries, clear selections by keyboard (#245).
+- T-M4-A6-02 Original CC0 chord and layered interaction sounds (#249).
+- T-M4-A6-03 First-use keys, mouse look and grouped settings (#251).
 
 - T-M2-A6-30 Browser tests wait for scene state in slow runs (#189).
 - T-M2-A6-31 Bubbles, surface splash and recovery breath, CC0 (#199).
