@@ -199,7 +199,7 @@ test('the default basin draws tinted upland plants, blue stone shadows and layer
     const scene = (window as ArtWindow).__BTK__?.render.scene;
     return Boolean(scene?.getObjectByName('coast-cloud') && scene.getObjectByName('basin_site_02'));
   });
-  const result = await page.evaluate(() => {
+  const result = await page.evaluate(async () => {
     const scene = (window as ArtWindow).__BTK__?.render.scene;
     if (!scene) throw new Error('No scene');
     const sky = scene.getObjectByName('coast-cloud') as Mesh<BufferGeometry, ShaderMaterial>;
