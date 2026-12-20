@@ -145,3 +145,13 @@ Run `npx playwright test -c tests/perf/studies.config.ts kit.study.spec.ts`
 to count the actual submissions at rest and looking down. The two legs and
 suit draw with the world camera, and the held tool and gloves draw with the
 foreground camera. Set `KIT_IMAGE=kit.jpg` to save the resting view.
+
+## Coastal relief
+
+The default basin wraps the art finish with `withRelief`. Stone and ground retain
+their leased colour maps. One renderer-owned 128 × 128 RGBA8 field supplies
+mipmapped normals and mineral variation, about 85 KiB including mip levels.
+Medium and high blend projections in world metres. Low samples the top plane
+only. Detail fades out by 38 m. Plants, collision and the mock range are unchanged.
+Run `npx playwright test -c tests/perf/studies.config.ts coast.study.spec.ts`
+after building to compare actual ground and stone pixels at spawn.

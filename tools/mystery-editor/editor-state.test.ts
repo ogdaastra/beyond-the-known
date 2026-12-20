@@ -237,4 +237,46 @@ describe('MysteryEditorState', () => {
       expect(prepared.errors.some((e) => e.includes('content/discoveries/reg_a.json'))).toBe(true);
     }
   });
+
+  it('edits discovery and insight wording in place with undo/redo and repairs asymmetric links (T-M3-A3-21)', () => {
+    const editor = new MysteryEditorState(fixtureFiles(), 'main');
+
+    expect(
+      editor.updateDiscoveryText('disc_a', {
+        title: 'Refined Signal A',
+        observation: 'Observed a steady twelve-second pulse.',
+      }),
+    ).toBe(true);
+    expect(editor.bundle.discoveries.find((d) => d.id === 'disc_a')?.title).toBe(
+      'Refined Signal A',
+    );
+    expect(editor.updateDiscoveryText('disc_a', { title: '   ' })).toBe(false);
+
+    expect(
+      editor.updateInsightText('ins_rev', {
+        statement: 'The pulse and carved notches share a single ratio.',
+      }),
+    ).toBe(true);
+    expect(editor.bundle.insights.find((i) => i.id === 'ins_rev')?.statement).toContain(
+      'single ratio',
+    );
+
+    // Introduce an asymmetric link and repair it in one undoable batch.
+    expect(editor.addDiscoveryRelated('disc_a', 'disc_c', false)).toBe(true);
+    expect(
+      editor.bundle.discoveries.find((d) => d.id === 'disc_c')?.relatedDiscoveries,
+    ).not.toContain('disc_a');
+
+    expect(editor.fixAllAsymmetricLinks()).toBe(1);
+    expect(editor.bundle.discoveries.find((d) => d.id === 'disc_c')?.relatedDiscoveries).toContain(
+      'disc_a',
+    );
+    expect(editor.fixAllAsymmetricLinks()).toBe(0);
+
+    expect(editor.prepareWriteBack().ok).toBe(true);
+    expect(editor.undo()).toBe(true);
+    expect(
+      editor.bundle.discoveries.find((d) => d.id === 'disc_c')?.relatedDiscoveries,
+    ).not.toContain('disc_a');
+  });
 });
