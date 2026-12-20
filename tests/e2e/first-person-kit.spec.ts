@@ -1,24 +1,26 @@
 import { expect, test } from '@playwright/test';
+import type { Scene } from 'three';
 import type { GameServices } from '../../src/contracts';
 
-type Host = Window & { __BTK__?: GameServices };
+type Host = Window & { __BTK__?: GameServices & { render: { view: { scene: Scene } } } };
 
 test('default hands draw, raise each tool and reveal the suit when looking down', async ({
   page,
 }) => {
+  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
   await page.waitForFunction(() => !!(window as Host).__BTK__);
   const pose = () =>
     page.evaluate(() => {
       const game = (window as Host).__BTK__;
-      const kit = game?.render.scene.getObjectByName('first-person-kit');
+      const kit = game?.render.view.scene.getObjectByName('first-person-hands');
       const scanner = kit?.getObjectByName('held-scanner');
       return {
         scanner: scanner?.visible,
         receiver: kit?.getObjectByName('held-receiver')?.visible,
         raised: (scanner?.parent?.position.y ?? -1) > -0.24,
-        suit: kit?.getObjectByName('suit')?.parent?.visible,
+        suit: game?.render.scene.getObjectByName('suit')?.parent?.visible,
       };
     });
   await expect.poll(pose).toEqual({ scanner: true, receiver: false, raised: false, suit: false });
@@ -27,7 +29,7 @@ test('default hands draw, raise each tool and reveal the suit when looking down'
   const draws = () =>
     page.evaluate(async () => {
       const game = (window as Host).__BTK__;
-      const kit = game?.render.scene.getObjectByName('first-person-kit');
+      const kit = game?.render.view.scene.getObjectByName('first-person-hands');
       if (!game || !kit) throw new Error('Missing kit');
       const restore: (() => void)[] = [];
       let count = 0;
@@ -58,6 +60,22 @@ test('default hands draw, raise each tool and reveal the suit when looking down'
         game.clock.setPaused(false);
       }
     });
+  await expect.poll(draws, { timeout: 15000 }).toEqual({ visible: true, hidden: 0 });
+  // Bring the world camera against a solid face. Only the foreground
+  // should still submit the gloves, independent of world zoom or depth.
+  await page.evaluate(() => {
+    const g = (window as Host).__BTK__;
+    if (!g) throw new Error('Missing game');
+    g.bus.emit('debug:teleport-requested', { position: [26, 8, 71] });
+  });
+  await page.waitForFunction(
+    () => Math.abs(((window as Host).__BTK__?.render.camera.position.x ?? 0) - 26) < 0.05,
+  );
+  await page.keyboard.down('w');
+  await page.waitForFunction(
+    () => ((window as Host).__BTK__?.render.camera.position.z ?? 71) < 70.49,
+  );
+  await page.keyboard.up('w');
   await expect.poll(draws, { timeout: 15000 }).toEqual({ visible: true, hidden: 0 });
   await page.keyboard.down('q');
   await expect.poll(pose).toMatchObject({ raised: true, scanner: true });

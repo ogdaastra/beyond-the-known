@@ -13,6 +13,7 @@ import { makeFieldKit } from './field-kit';
 
 function mount(factory?: typeof makeFieldKit) {
   const scene = new Scene(),
+    foreground = new Scene(),
     camera = new PerspectiveCamera();
   const held = new Set<InputAction>();
   const state = { mode: 'walking' as MovementMode, reduced: false, paused: false, elapsed: 0 };
@@ -26,16 +27,16 @@ function mount(factory?: typeof makeFieldKit) {
     input: { isDown: (key) => held.has(key), wasPressed: (key) => held.has(key) },
     render: {
       camera,
-      add: (object) => scene.add(object),
-      remove: (object) => scene.remove(object),
+      add: (object, layer) => (layer === 'viewmodel' ? foreground : scene).add(object),
+      remove: (object) => object.removeFromParent(),
     },
   });
   const part = (name: string) => {
-    const object = scene.getObjectByName(name);
+    const object = scene.getObjectByName(name) ?? foreground.getObjectByName(name);
     if (!(object instanceof Mesh)) throw new Error('Missing ' + name);
     return object as Mesh<BufferGeometry, MeshLambertMaterial>;
   };
-  return { kit, held, state, camera, scene, part };
+  return { kit, held, state, camera, scene, foreground, part };
 }
 it('poses from actual travel, freezes for pause and respects reduced motion', () => {
   const { kit, held, state, camera, part } = mount();
@@ -91,4 +92,27 @@ it('delegates cleanup to the injected kit after detaching it', () => {
   kit.dispose();
   kit.dispose();
   expect(dispose).toHaveBeenCalledOnce();
+});
+
+it('keeps a metre-scale foreground independent of world pitch, zoom and nearby walls', () => {
+  const { kit, state, scene, foreground, camera, part } = mount();
+  state.reduced = true;
+  kit.update(0);
+  const scanner = part('held-scanner');
+  const release = vi.fn();
+  scanner.geometry.addEventListener('dispose', release);
+  const initial = scanner.getWorldPosition(camera.position.clone());
+  camera.position.set(4, 2, -9);
+  camera.rotation.x = -1.4;
+  camera.fov = 95;
+  kit.update(1 / 60);
+  expect(scene.getObjectByName('suit')).toBeDefined();
+  expect(scene.getObjectByName('held-scanner')).toBeUndefined();
+  expect(foreground.getObjectByName('suit')).toBeUndefined();
+  expect(foreground.getObjectByName('held-scanner')).toBe(scanner);
+  expect(scanner.getWorldPosition(camera.position.clone())).toEqual(initial);
+  expect(initial.z).toBeLessThan(-0.55);
+  kit.dispose();
+  expect(foreground.children).toHaveLength(0);
+  expect(release).toHaveBeenCalledOnce();
 });
