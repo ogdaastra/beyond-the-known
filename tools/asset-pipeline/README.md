@@ -57,6 +57,7 @@ the base check. Author in millimetres and export in metres. Rebuild with
 
 ```sh
 node --import tsx --input-type=module -e "import {fieldKitModel} from './tools/asset-pipeline/field.ts'; import {writeFileSync} from 'node:fs'; writeFileSync('assets/models/field-kit.glb',(await fieldKitModel()).glb)"
+node --import tsx --input-type=module -e "import {fieldFittings} from './tools/asset-pipeline/field.ts'; import {writeFileSync} from 'node:fs'; writeFileSync('assets/models/field-fittings.glb',(await fieldFittings()).glb)"
 ```
 
 ## Separate colour atlases

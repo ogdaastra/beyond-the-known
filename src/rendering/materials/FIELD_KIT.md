@@ -1,6 +1,6 @@
 # First-person equipment
 
-At composition time supply `() => makeFieldKit(render.assets)` to the pose owner.
+At composition time supply `() => makeFieldKit(render.assets, { bus, discovery })` to the pose owner.
 The return value has root, hands, body, left, right, scanner, receiver, leftLeg,
 rightLeg and dispose. The factory returns immediately. The rigid joints receive
 shared geometry when one counted GLB lease resolves. Dispose after removing the
@@ -20,3 +20,9 @@ In the playable basin, `src/main.ts` passes the factory directly to
 The factory only builds the joints, attaches the leased geometry and
 releases resources. Keep the same joints through the asynchronous load
 so the player's current pose and tool survive it.
+
+After the first matching field record, one additional meshopt lease supplies
+all three fittings. They share the instrument material. The lamp and reserve
+cell ride the scanner and the copper winding rides the receiver. Visibility
+is derived on record and restore from the same three records as gameplay.
+No additional save keys or foreground lights are needed.
