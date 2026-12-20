@@ -1,4 +1,5 @@
 import { SYSTEM_ORDER, type GameSystem, type InputAction } from '../contracts';
+import type { recordedChapters } from './chapters';
 import { journalPages, renderJournal } from './journal';
 import { createControlHints } from './control-hints';
 import { Layers } from './layers';
@@ -26,10 +27,10 @@ const labels: Record<InputAction, string> = {
 export function createPauseMenu(
   root: HTMLElement,
   settings: Settings,
-  offerHints: boolean,
   version: string,
-  playOpening: () => void,
+  story?: { playOpening: () => void; chapters: () => ReturnType<typeof recordedChapters> },
 ): GameSystem {
+  const offerHints = !!story;
   const opener = document.createElement('button');
   opener.className = 'pause-open';
   opener.textContent = 'Pause';
@@ -202,12 +203,18 @@ export function createPauseMenu(
       function showJournal(trigger: HTMLButtonElement) {
         feedback.textContent = '';
         function refresh() {
-          renderJournal(pages, journalPages(services.content, services.discovery), (ids) => {
-            if (!services.discovery.proposeConnection(ids)) return false;
-            bus.emit('save:requested', { reason: 'checkpoint' });
-            refresh();
-            return true;
-          });
+          renderJournal(
+            pages,
+            journalPages(services.content, services.discovery),
+            (ids) => {
+              if (!services.discovery.proposeConnection(ids)) return false;
+              bus.emit('save:requested', { reason: 'checkpoint' });
+              refresh();
+              return true;
+            },
+            story?.chapters(),
+            settings.values.captions,
+          );
         }
         refresh();
         layers.push(journal, trigger);
@@ -230,7 +237,7 @@ export function createPauseMenu(
       const look = document.createElement('span');
       context.append(look, build);
       home.append(context, resume, configure, bindings, browse);
-      if (offerHints) home.append(button('Replay opening', playOpening));
+      if (story) home.append(button('Replay opening', story.playOpening));
       function group(name: string) {
         const heading = document.createElement('h3');
         heading.textContent = name;

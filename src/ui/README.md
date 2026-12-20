@@ -119,3 +119,11 @@ Record an observation to see a paged reader without losing mouse look or
 movement. Each page advances at reading speed. R moves ahead, closes on the
 last page or reopens the last observation. Rebinding R takes precedence.
 Captions follow the sound setting. The journal retains the full record.
+
+## Story record
+
+Open the journal to the last recorded moment. Only chapters with observations
+appear, with unsorted finds in Field notes. Each chapter follows the player's
+own discovery order and shows elapsed time. Show evidence returns to its exact
+checkbox and Jump to section returns to Story record without losing selections.
+The optional authored chapter overrides the temporary chapter assignments.

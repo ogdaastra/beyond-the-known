@@ -65,6 +65,7 @@ import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
 import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
 import { cullTerrain } from './rendering/terrain-ranges';
+import { recordedChapters } from './ui/chapters';
 import { storyReader, type MomentEvents } from './ui/reader';
 import { routeHud, type GoalEvents } from './ui/route';
 import { showOpening } from './ui/opening';
@@ -400,7 +401,17 @@ async function boot(): Promise<void> {
         input.dispose();
       },
     },
-    createPauseMenu(uiRoot, settings, set === 'main' && !orbitOnly, VERSION, playOpening),
+    createPauseMenu(
+      uiRoot,
+      settings,
+      VERSION,
+      streamed && !orbitOnly
+        ? {
+            playOpening,
+            chapters: () => recordedChapters(content, discovery),
+          }
+        : undefined,
+    ),
     ...(orbitOnly
       ? [
           {

@@ -1,0 +1,20 @@
+{
+  "basin_silent_craft": 1,
+  "basin_compact_horizon": 1,
+  "basin_split_blade_arches": 1,
+  "basin_dry_channels": 1,
+  "basin_subterranean_hum": 1,
+  "basin_hollow_sounding": 2,
+  "basin_radial_tide_pools": 2,
+  "basin_coastal_glyphs": 2,
+  "basin_sunken_rib_arch": 3,
+  "basin_seabed_resonator": 3,
+  "ruins_submerged_ribs": 3,
+  "ruins_acoustic_flutes": 3,
+  "ruins_submerged_alloy_seam": 3,
+  "ruins_phase_drifters": 3,
+  "ruins_deep_signal_clarity": 4,
+  "ruins_liquid_wave_glyphs": 4,
+  "ruins_flooded_sluice_gate": 4,
+  "ruins_east_passage_carving": 4
+}
