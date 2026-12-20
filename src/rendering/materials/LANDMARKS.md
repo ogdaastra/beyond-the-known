@@ -18,6 +18,11 @@ review scene keeps the untinted light study. The central opening stays clear
 across three metres at walking height in both levels. Terrain, collision and
 behaviour remain independent of the visible kit.
 
+The ridge carries a high fork, the upper turn has one tall swept end and
+the shore uses three short, unequal crowns. The low step side pieces merge into
+one per side and the two rings lose two segments to keep both levels together
+inside the pipeline cap. The central opening stays clear in the distance.
+
 ## Default basin
 
 The composition root passes marker data and grid size to `attachBasinArt` before

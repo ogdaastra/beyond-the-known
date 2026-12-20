@@ -154,3 +154,37 @@ test('the default sky draws its HDR fill and keeps the low gradient available', 
   expect(result).toMatchObject({ active: true, low: false, restored: true, width: 128 });
   expect(result.changed).toBeGreaterThan(1000);
 });
+
+test('the ridge fork draws above the first walk on the default camera', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/?debug');
+  await page.waitForFunction(() =>
+    Boolean((window as ArtWindow).__BTK__?.render.scene.getObjectByName('basin_site_07')),
+  );
+  const projection = await page.evaluate(async () => {
+    const game = (window as ArtWindow).__BTK__;
+    if (!game) throw new Error('No game');
+    const { scene, camera } = game.render;
+    const mesh = scene.getObjectByName('basin_site_07') as Mesh;
+    const after = mesh.onAfterRender.bind(mesh);
+    await new Promise<void>((resolve) => {
+      mesh.onAfterRender = (...args) => {
+        after(...args);
+        mesh.onAfterRender = after;
+        resolve();
+      };
+    });
+    const pos = mesh.geometry.getAttribute('position');
+    const point = camera.position.clone();
+    let crest = -1,
+      foot = 1;
+    for (let i = 0; i < pos.count; i++) {
+      point.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld).project(camera);
+      if (Math.abs(point.x) > 1) continue;
+      crest = Math.max(crest, point.y);
+      foot = Math.min(foot, point.y);
+    }
+    return (crest - foot) * 180;
+  });
+  expect(projection).toBeGreaterThan(18);
+});
