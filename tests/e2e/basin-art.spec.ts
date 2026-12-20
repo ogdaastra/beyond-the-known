@@ -6,7 +6,7 @@ type ArtWindow = Window & {
   __BTK_STATUS__?: { ready: boolean; contentSet: string };
 };
 
-test('default basin draws the shared kit and installs both coastal patches', async ({ page }) => {
+test('default basin draws the shared kit and installs all six plant groups', async ({ page }) => {
   test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   const model = page.waitForResponse(
@@ -43,7 +43,7 @@ test('default basin draws the shared kit and installs both coastal patches', asy
         return [sites, batches, tinted];
       }),
     )
-    .toEqual([13, 4, 4]);
+    .toEqual([13, 6, 6]);
 });
 
 test('the default coast decodes the sky, ground, ledge and plant textures', async ({ page }) => {
