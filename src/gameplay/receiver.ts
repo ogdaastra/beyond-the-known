@@ -12,6 +12,7 @@ import {
 interface Source {
   readonly position: Vec3;
   readonly submerged: boolean;
+  readonly gain?: number;
 }
 const anchors: readonly Source[] = [
   { position: [0, 1.5, 12], submerged: false },
@@ -48,7 +49,8 @@ export class Receiver implements GameSystem {
   private dial: HTMLElement | null = null;
   private current: Reading | null = null;
   private pending: { probe: Vec3; source: Source } | null = null;
-  private offshoreSource: Source | null = null;
+  private active: Source[] = [];
+  private deep: Source | null = null;
   constructor(
     private readonly toggle = false,
     private readonly sources: readonly Source[] = anchors,
@@ -68,7 +70,18 @@ export class Receiver implements GameSystem {
       this.display.root.append(dial);
       this.dial = dial;
     }
-    this.offshoreSource = null;
+    this.active = [...this.sources];
+    const lower =
+      this.sources === anchors
+        ? services.content?.discovery(discoveryId('ruins_deep_signal_clarity'))
+        : undefined;
+    this.deep =
+      lower?.location &&
+      !lower.deprecated &&
+      lower.trigger === 'listen' &&
+      lower.region === 'submerged_ruins'
+        ? { position: lower.location.position, submerged: true, gain: 2 }
+        : null;
     const site = this.sources === anchors ? services.content?.discovery(offshore) : undefined;
     if (site?.location && !site.deprecated) {
       const [x, y, z] = site.location.position;
@@ -106,17 +119,24 @@ export class Receiver implements GameSystem {
     // An unloaded tile cannot confirm water. Retry at the sample rate until its
     // terrain is live. Once confirmed, eviction must not change the bearing.
     if (this.pending && s.world.sampleWater(this.pending.probe).submerged) {
-      this.offshoreSource = this.pending.source;
+      this.active[1] = this.pending.source;
       this.pending = null;
+    }
+    if (this.deep && s.world.sampleWater(this.deep.position).submerged) {
+      this.active.push(this.deep);
+      this.deep = null;
     }
     let best = 0;
     let selected: Source | undefined;
-    for (const anchor of this.sources) {
-      const source = anchor.submerged && this.offshoreSource ? this.offshoreSource : anchor;
+    for (const source of this.active) {
       camera.worldToLocal(this.local.fromArray(source.position));
       const range = this.local.length();
       const aim = range === 0 ? 1 : Math.max(0, -this.local.z / range);
-      const gain = source.submerged ? (wet ? 1.5 : 1) : 0.8 + 0.2 * Math.cos((now * Math.PI) / 6);
+      const gain = source.submerged
+        ? wet
+          ? (source.gain ?? 1.5)
+          : 1
+        : 0.8 + 0.2 * Math.cos((now * Math.PI) / 6);
       const strength = (gain * (0.12 + 0.88 * aim ** 4)) / (1 + (range / 24) ** 2);
       if (strength > best) {
         best = strength;
@@ -127,13 +147,16 @@ export class Receiver implements GameSystem {
       this.stop();
       return;
     }
-    const strength = best / 1.5;
+    const strength = Math.min(1, best / 1.5);
     const direction = camera.worldToLocal(this.local.fromArray(selected.position)).normalize();
     this.current = { strength, direction: [direction.x, direction.y, direction.z] };
     if (this.dial && this.display) {
-      this.dial.hidden = !this.display.calibrated();
+      const calibrated = this.display.calibrated();
+      this.dial.hidden = !calibrated && !wet;
       if (!this.dial.hidden) {
-        const text = bearingLabel(this.current);
+        const bars = Math.round(strength * 8);
+        const signal = wet ? 'RX  ' + '▮'.repeat(bars) + '·'.repeat(8 - bars) : '';
+        const text = calibrated ? signal + (wet ? '   ' : '') + bearingLabel(this.current) : signal;
         if (text !== this.dial.textContent) this.dial.textContent = text;
       }
     }

@@ -207,6 +207,8 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
           const key = trigger === 'scan' ? 'q' : trigger === 'listen' ? 'f' : 'e';
           await page.keyboard.down(key);
           try {
+            if (region === 'submerged_ruins' && trigger === 'listen')
+              await expect(page.locator('.field-bearing')).toContainText('RX');
             await page.waitForFunction((n) => ((window as Host).checkpoints ?? 0) > n, before, {
               timeout: 15000,
             });

@@ -411,7 +411,7 @@ async function boot(): Promise<void> {
       new FocusSites(interaction, scanner, pod),
     );
     systems.push(
-      new ScanFeedback(scanner),
+      new ScanFeedback(scanner, () => player.movementMode === 'diving'),
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
     );
   }
