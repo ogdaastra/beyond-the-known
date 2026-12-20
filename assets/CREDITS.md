@@ -28,6 +28,9 @@ HDR panorama under the [Poly Haven dedication](https://polyhaven.com/license).
 | `textures/coast-gravel.ktx2` | https://polyhaven.com/a/rocky_trail         | Amal Kumar                                            | CC0     |
 | `models/shelf-rock.glb`      | https://polyhaven.com/a/coast_land_rocks_03 | Rob Tuytel and Rico Cilliers                          | CC0     |
 
+The story carvings in `src/rendering/materials/story-kit.ts` use the three
+CC0 assets coast-rock, coast-cliff and shelf-rock with original cut profiles by A4.
+
 ## Basin audio
 
 | Asset                    | Source                                                            | Author        | Licence |

@@ -60,6 +60,7 @@ import { horizonView } from './rendering/materials/stone';
 import { createCoastFinishes, type Finish } from './rendering/materials/coast';
 import { attachShelf } from './rendering/materials/shelf';
 import { attachRibs } from './rendering/materials/mount-ribs';
+import { attachStoryKit } from './rendering/materials/story-kit';
 import { attachBasinArt } from './rendering/materials/basin-art';
 import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
 import { CHUNK_SIZE } from './world/chunk-grid';
@@ -319,6 +320,7 @@ async function boot(): Promise<void> {
     persistence,
   };
 
+  const removeStoryKit = streamed ? attachStoryKit(services, coast?.finish) : undefined;
   const orbitOnly = params.has('debug') && params.has('orbit');
   const orbit = createDebugOrbitCameraSystem();
   const interaction = new InteractionSystem();
@@ -386,6 +388,7 @@ async function boot(): Promise<void> {
         removeScene();
         stopLight?.();
         stopRestore?.();
+        removeStoryKit?.();
         ribs?.dispose();
         shelf?.dispose();
         basinArt?.dispose();
