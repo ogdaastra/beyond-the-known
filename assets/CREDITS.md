@@ -28,9 +28,6 @@ HDR panorama under the [Poly Haven dedication](https://polyhaven.com/license).
 | `textures/coast-gravel.ktx2` | https://polyhaven.com/a/rocky_trail         | Amal Kumar                                            | CC0     |
 | `models/shelf-rock.glb`      | https://polyhaven.com/a/coast_land_rocks_03 | Rob Tuytel and Rico Cilliers                          | CC0     |
 
-The supplemental `models/field-fittings.glb` uses original profiles by A4 in
-`tools/asset-pipeline/field.ts`, fitted to the existing grip in millimetres.
-
 ## Basin audio
 
 | Asset                    | Source                                                            | Author        | Licence |
@@ -64,6 +61,9 @@ Use `npm run validate:assets` for formats, naming and size limits.
 | --------------------------- | ----------------------------- | ------ | --------- |
 | `models/field-kit.glb`      | tools/asset-pipeline/field.ts | A4     | Self-made |
 | `models/field-fittings.glb` | tools/asset-pipeline/field.ts | A4     | Self-made |
+
+The supplemental `models/field-fittings.glb` uses original profiles by A4 in
+`tools/asset-pipeline/field.ts`, fitted to the existing grip in millimetres.
 
 The fluted shelf plants, underwater sediment colours and suspended particles
 are self-made by A4 in `src/rendering/materials/shelf.ts` and `basin.ts`.
