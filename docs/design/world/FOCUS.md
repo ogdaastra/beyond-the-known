@@ -68,6 +68,15 @@ surface. Repeat the standing views, controller climb and tile eviction
 tests. Use a browser to check the submerged route and return. Recheck
 framing after art or content changes.
 
+## Walk from the opening to the water
+
+Follow the low line of stones on the right and the taller plants on
+the left from (8, 48) through (−8, 28). At the second bend the low
+growth leads to the beach at (−20, 12). Wade past (−27, 4) between
+a low cluster and two exposed tips. Turn west at (−33, −7) and swim
+at eye depth 2 m to (−46, −14). Keep the first drop free of rocks.
+Test the underwater stretch with `tests/e2e/shallows.spec.ts`.
+
 ## Outer walks
 
 From the pad walk west along Z = 80, bend to (−40, 76), then follow
