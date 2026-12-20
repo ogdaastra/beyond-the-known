@@ -19,11 +19,14 @@ test('default hands draw, raise each tool and reveal the suit when looking down'
       return {
         scanner: scanner?.visible,
         receiver: kit?.getObjectByName('held-receiver')?.visible,
+        tucked: (scanner?.parent?.position.z ?? -1) > -0.58,
         raised: (scanner?.parent?.position.y ?? -1) > -0.24,
         suit: game?.render.scene.getObjectByName('suit')?.parent?.visible,
       };
     });
-  await expect.poll(pose).toEqual({ scanner: true, receiver: false, raised: false, suit: false });
+  await expect
+    .poll(pose)
+    .toEqual({ scanner: true, receiver: false, raised: false, tucked: false, suit: false });
   // Other tiles can finish loading even while paused. Only count the kit's
   // own draws, including the first frame after the model lease resolves.
   const draws = () =>
@@ -77,6 +80,10 @@ test('default hands draw, raise each tool and reveal the suit when looking down'
   );
   await page.keyboard.up('w');
   await expect.poll(draws, { timeout: 15000 }).toEqual({ visible: true, hidden: 0 });
+  await page.keyboard.down('c');
+  await expect.poll(pose).toMatchObject({ tucked: true, raised: false });
+  await page.keyboard.up('c');
+  await expect.poll(pose).toMatchObject({ tucked: false, raised: false });
   await page.keyboard.down('q');
   await expect.poll(pose).toMatchObject({ raised: true, scanner: true });
   await page.keyboard.up('q');

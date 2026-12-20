@@ -19,6 +19,7 @@ export class FirstPersonKit implements GameSystem {
   private pace = 0;
   private raised = 0;
   private reach = 0;
+  private tuck = 0;
 
   constructor(
     private readonly movement: () => MovementMode,
@@ -30,7 +31,7 @@ export class FirstPersonKit implements GameSystem {
     this.services = services;
     this.kit = this.createKit();
     this.last.copy(services.render.camera.position);
-    this.phase = this.pace = this.raised = this.reach = 0;
+    this.phase = this.pace = this.raised = this.reach = this.tuck = 0;
     const { root, hands } = this.kit;
     hands.name = 'first-person-hands';
     root.remove(hands);
@@ -58,6 +59,10 @@ export class FirstPersonKit implements GameSystem {
     if (!clock.paused) {
       const moving = distance > 0.0001 && distance < 1 && mode !== 'airborne';
       const ease = still ? 1 : 1 - Math.exp(-12 * dt);
+      // A close stance keeps the tool below the line of sight. A blocked
+      // stand keeps the crouched pose until the controller actually rises.
+      const targetTuck = climbing ? 1 : mode === 'crouching' ? 0.65 : 0;
+      this.tuck += (targetTuck - this.tuck) * ease;
       this.pace += ((!still && moving ? 1 : 0) - this.pace) * ease;
       if (!still && moving)
         this.phase =
@@ -83,11 +88,12 @@ export class FirstPersonKit implements GameSystem {
     const pull = climbing ? push : 0;
     const lift = climbing ? recovery : 0;
     const grip = 1 - this.raised;
+    const tuck = this.tuck * grip;
     const breath = still ? 0 : Math.sin(clock.elapsed * 1.7) * 0.004;
     const active = this.raised;
     const spread = Math.min(1, camera.aspect / 1.4);
     left.position.set(
-      (-0.32 + 0.09 * this.reach + 0.065 * sweep + 0.03 * lift) * spread,
+      (-0.32 + 0.09 * this.reach + 0.055 * this.tuck + 0.065 * sweep + 0.03 * lift) * spread,
       -0.28 +
         breath +
         0.035 * stride +
@@ -95,7 +101,7 @@ export class FirstPersonKit implements GameSystem {
         (swimming ? 0.065 : climbing ? 0.085 : 0) +
         0.055 * wave +
         0.105 * pull,
-      -0.49 - 0.066 * stride - 0.1 * this.reach - 0.09 * sweep - 0.048 * lift,
+      -0.49 - 0.066 * stride - 0.1 * this.reach + 0.045 * this.tuck - 0.09 * sweep - 0.048 * lift,
     );
     left.rotation.set(
       0.46 + 0.24 * wave + 0.25 * lift,
@@ -103,12 +109,21 @@ export class FirstPersonKit implements GameSystem {
       -1.38 + wave * 0.32 + 0.17 * pull,
     );
     right.position.set(
-      (0.365 - 0.151 * active - grip * (0.025 * sweep + 0.025 * lift)) * spread,
-      -0.336 + breath - 0.024 * stride + 0.133 * active - grip * (0.033 * wave + 0.06 * pull),
-      -0.598 + 0.035 * stride + 0.058 * active + grip * (0.045 * sweep + 0.025 * lift),
+      (0.365 - 0.151 * active - 0.036 * tuck - grip * (0.025 * sweep + 0.025 * lift)) * spread,
+      -0.336 +
+        breath -
+        0.024 * stride +
+        0.133 * active -
+        0.014 * tuck -
+        grip * (0.033 * wave + 0.06 * pull),
+      -0.598 +
+        0.035 * stride +
+        0.058 * active +
+        0.05 * tuck +
+        grip * (0.045 * sweep + 0.025 * lift),
     );
     right.rotation.set(
-      0.47 - 0.19 * active - grip * (0.12 * wave + 0.09 * lift),
+      0.47 - 0.19 * active - 0.095 * tuck - grip * (0.12 * wave + 0.09 * lift),
       0.35 - 0.12 * active,
       -0.08 + 0.045 * stride - grip * (0.08 * sweep + 0.05 * pull),
     );

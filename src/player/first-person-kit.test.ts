@@ -122,7 +122,9 @@ it.each(['swimming', 'diving', 'climbing'] as const)(
   (mode) => {
     const { kit, held, state, camera, part } = mount();
     state.mode = mode;
+    state.reduced = true; // Capture the exact stationary pose for this stance.
     kit.update(0);
+    state.reduced = false;
     const glove = part('open-glove');
     const wrist = part('held-scanner').parent;
     if (!wrist) throw new Error('Missing wrist');
@@ -148,3 +150,33 @@ it.each(['swimming', 'diving', 'climbing'] as const)(
     kit.dispose();
   },
 );
+
+it('tucks both wrists in tight stances without displacing a raised instrument', () => {
+  const { part, kit, state, held } = mount();
+  const hand = part('open-glove'),
+    grip = part('held-scanner').parent;
+  if (!grip) throw new Error('Missing wrist');
+  state.reduced = true;
+  kit.update(0);
+  const left = hand.position.clone(),
+    rest = grip.position.clone();
+  held.add('scan');
+  kit.update(0);
+  const raised = grip.position.clone();
+  for (const mode of ['crouching', 'climbing'] as const) {
+    state.mode = mode;
+    held.clear();
+    kit.update(0);
+    expect(hand.position.z).toBeGreaterThan(left.z);
+    expect(grip.position.z).toBeGreaterThan(rest.z);
+    expect(grip.position.y).toBeLessThan(rest.y);
+    held.add('scan');
+    kit.update(0);
+    expect(grip.position).toEqual(raised);
+  }
+  held.clear();
+  state.mode = 'walking';
+  kit.update(0);
+  expect(grip.position).toEqual(rest);
+  kit.dispose();
+});

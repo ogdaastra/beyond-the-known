@@ -74,3 +74,7 @@ The system detaches both roots before returning the model to its owner for dispo
 Swim and climb cycles follow actual camera travel. The free hand sweeps through
 the stroke while the grip counters it. Raising equipment steadies the grip.
 Reduced motion retains the functional poses without cycling.
+
+The crouch and climb stances draw both wrists back, with the idle tool lowered.
+The controller's confirmed stance owns the transition, including blocked stands.
+Raising either instrument returns its readout to the usual working pose.
