@@ -44,9 +44,9 @@ test('the default kit draws each hand and the suit once with their own cameras',
             ].includes(part.name)
           )
             return;
-          const previous = part.onAfterRender;
-          part.onAfterRender = function (...args) {
-            previous.apply(this, args);
+          const previous = part.onAfterRender.bind(part);
+          part.onAfterRender = (...args) => {
+            previous(...args);
             const [, , eye, geometry] = args;
             if (!geometry.attributes['position']?.count) return;
             const pass = eye === camera ? 'world' : eye === view.camera ? 'view' : 'unknown';
