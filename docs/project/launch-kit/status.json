@@ -18,7 +18,12 @@
   "milestones": [
     ["M0", "Project foundation", "Complete", ""],
     ["M1", "Technical foundations: walk, interact and save", "Complete · 39 of 39", ""],
-    ["M2", "Core exploration in one dense area", "Open · 6 of 8 checks, awaiting your verdict", ""],
+    [
+      "M2",
+      "Core exploration in one dense area",
+      "Open · 7 of 8 checks (art now passes), awaiting your verdict",
+      ""
+    ],
     [
       "M3",
       "Playable story slice: opening, goals, story, progression, first revelation",
@@ -123,6 +128,11 @@
     ]
   ],
   "decisions": [
+    [
+      "D-046",
+      "Reliable test runs",
+      "Every change to the game now gets its full test run, and only the newest build goes live."
+    ],
     [
       "D-045",
       "Merging stacks",
