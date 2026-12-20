@@ -36,7 +36,7 @@ export function ventPlumes() {
       time = (time + dt) % 100;
       paint();
     },
-    dispose() {
+    dispose(this: void) {
       mesh.dispose();
       mesh.geometry.dispose();
       mesh.material.dispose();
