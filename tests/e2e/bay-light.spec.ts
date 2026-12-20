@@ -22,7 +22,11 @@ test('the lower inlay takes up steady light in reduced motion', async ({ page })
     const scene = game.render.scene;
     const trims = scene.getObjectsByProperty('name', 'bay-trim');
     const surface = trims[0] as { material?: { color: { r: number } } };
-    const sample = () => surface.material?.color.r ?? 0;
+    const stage = scene.getObjectsByProperty('name', 'gallery-inlay');
+    const seam = stage[0] as typeof surface | undefined;
+    if (!seam?.material || seam.material.color !== surface.material?.color)
+      throw new Error('The gallery did not take up the bay transition');
+    const sample = () => seam.material?.color.r ?? 0;
     const slot = 'main_slot_2' as SaveSlotId;
     await game.persistence.save(slot, 'manual');
     const before = sample();
@@ -33,7 +37,7 @@ test('the lower inlay takes up steady light in reduced motion', async ({ page })
     }
     const after = sample();
     const seen = new Set<number>();
-    const release = trims.map((mesh) => {
+    const release = [...trims, ...stage].map((mesh) => {
       const orig = mesh.onAfterRender.bind(mesh);
       mesh.onAfterRender = (...args) => {
         orig(...args);
@@ -47,12 +51,20 @@ test('the lower inlay takes up steady light in reduced motion', async ({ page })
       for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
       const settled = sample();
       if (!(await game.persistence.load(slot))) throw new Error('Missing restore');
-      return { before, after, settled, restored: sample(), seen: seen.size };
+      return {
+        before,
+        after,
+        settled,
+        restored: sample(),
+        seen: trims.some((mesh) => seen.has(mesh.id)),
+        gallery: stage.some((mesh) => seen.has(mesh.id)),
+      };
     } finally {
       for (const off of release) off();
     }
   });
-  expect(result.seen).toBeGreaterThan(0);
+  expect(result.seen).toBe(true);
+  expect(result.gallery).toBe(true);
   expect(result.after).toBeGreaterThan(result.before * 3);
   expect(result.settled).toBe(result.after);
   expect(result.restored).toBe(result.before);
