@@ -139,6 +139,12 @@ light study, supply `assets/textures/basin-sky.ktx2` (linear HDR, top row at zen
 resolves the URL at build time. The renderer holds one D-026 lease and keeps the
 gradient during load or on failure.
 
+The coast registers its one dome through `render.cloudLayer`. The renderer
+filters two levels of the existing mask and shares the relief texture for
+edge detail. Sun-facing banks pick up warm light. Medium and high sample a
+third level for directional shading. The coast still owns the mask, palette,
+visibility and teardown.
+
 After building, run `npx playwright test -c tests/perf/studies.config.ts view.study.spec.ts`
 to check both passes, visible pixels through a world zoom and low sky fallback.
 Run `npx playwright test -c tests/perf/studies.config.ts kit.study.spec.ts`

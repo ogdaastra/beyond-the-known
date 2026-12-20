@@ -56,6 +56,15 @@ test('default game draws a foreground pass independent of world projection and d
     };
     const normal = snapshot();
     const draws = render.stats().drawCalls;
+    const dome = scene.getObjectByName('coast-cloud') as Mesh<never, ShaderMaterial>;
+    const fine = dome.material.uniforms['detail'];
+    if (!fine?.value) throw new Error('Missing detailed cloud light');
+    dome.visible = false;
+    const clearSky = snapshot();
+    dome.visible = true;
+    let cloudPixels = 0;
+    for (let i = normal.length / 2; i < normal.length; i += 4)
+      if (Math.abs((normal[i] ?? 0) - (clearSky[i] ?? 0)) > 8) cloudPixels++;
     view.scene.visible = false;
     const background = snapshot();
     const worldDraws = render.stats().drawCalls;
@@ -79,6 +88,8 @@ test('default game draws a foreground pass independent of world projection and d
       draws,
       worldDraws,
       foreground,
+      cloudPixels,
+      fineOnLow: Boolean(fine.value),
       clears,
       fov: view.camera.fov,
       near: view.camera.near,
@@ -89,8 +100,16 @@ test('default game draws a foreground pass independent of world projection and d
   console.info('Default view', result);
   expect(result).toMatchObject({ clouds: 1, skies: 1, scanners: 1, reference: false });
   expect(errors).toEqual([]);
-  expect(result).toMatchObject({ clears: 3, fov: 58, near: 0.01, sky: true, low: false });
+  expect(result).toMatchObject({
+    clears: 4,
+    fineOnLow: false,
+    fov: 58,
+    near: 0.01,
+    sky: true,
+    low: false,
+  });
   expect(result.draws).toBeGreaterThan(result.worldDraws);
   expect(result.worldDraws).toBeGreaterThan(1);
+  expect(result.cloudPixels).toBeGreaterThan(500);
   expect(result.foreground).toBeGreaterThan(500);
 });

@@ -235,7 +235,7 @@ async function boot(): Promise<void> {
   const settings = new Settings(input, matchMedia('(prefers-reduced-motion: reduce)').matches);
   const content = createContentService(bundle);
   const render = createThreeRenderService(canvas);
-  const coast = set === 'main' ? createCoastFinishes(bus, render) : undefined;
+  const coast = set === 'main' ? createCoastFinishes(bus, render.cloudLayer) : undefined;
   const finish = coast && withRelief(coast.finish);
   const basinArt =
     set === 'main'

@@ -6,6 +6,7 @@ import {
   WebGLRenderer,
   type Object3D,
 } from 'three';
+import { lightClouds } from './cloud-light';
 import { bindBasinSky } from './basin-sky';
 import { createViewLayer } from './view-model';
 import { createRenderAssets } from './render-assets';
@@ -43,6 +44,7 @@ const MAX_PIXEL_RATIO = 2;
 const LOW_DISPLAY_PIXELS = 1920 * 1080;
 
 export interface ThreeRenderService extends RenderService {
+  readonly cloudLayer: Pick<RenderService, 'assets' | 'add' | 'remove'>;
   readonly diveLight: ReturnType<typeof createSeaLight>['dive'];
   readonly renderer: WebGLRenderer;
   readonly view: ReturnType<typeof createViewLayer>;
@@ -137,6 +139,16 @@ export function createThreeRenderService(
 
   return {
     view,
+    cloudLayer: {
+      assets: resources.assets,
+      add(object) {
+        lightClouds(object, atmosphere.sunDirection, relief);
+        scene.add(object);
+      },
+      remove(object) {
+        scene.remove(object);
+      },
+    },
     diveLight: seaLight.dive,
     enableBasin(stones, passages) {
       seaLight.passages.replace(passages);

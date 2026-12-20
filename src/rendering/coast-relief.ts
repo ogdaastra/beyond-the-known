@@ -132,6 +132,10 @@ export function createRelief() {
   let contact: DataTexture | undefined;
   const fine = { value: true };
   return {
+    fine,
+    get grain() {
+      return (map ??= reliefMap());
+    },
     bake(stones: readonly Footprint[]) {
       contact ??= contactShade(stones);
     },
@@ -140,8 +144,7 @@ export function createRelief() {
     },
     install(material: Material, shader: WebGLProgramParametersWithUniforms) {
       if (material.defines?.['BTK_STONE'] === undefined) return;
-      map ??= reliefMap();
-      shader.uniforms['coastRelief'] = { value: map };
+      shader.uniforms['coastRelief'] = { value: this.grain };
       shader.uniforms['fineRelief'] = fine;
       shader.fragmentShader =
         'uniform sampler2D coastRelief;\nuniform bool fineRelief;\n' +
