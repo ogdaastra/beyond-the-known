@@ -16,7 +16,7 @@ export function entranceRelief(x: number, z: number) {
     ) +
     Math.max(
       face(x + 46 + 0.25 * east, east, 7, 13, 37, 0.04),
-      face(x + 40 + 0.25 * east, east - 4, 4, 8, 19, 0.08),
+      face(x + 41 + 0.25 * east, east - 4, 3, 8, 19, 0.08),
     )
   );
 }
