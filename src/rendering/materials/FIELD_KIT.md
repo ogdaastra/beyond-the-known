@@ -15,6 +15,8 @@ main camera and the separate layer when changing the housing or tool pose.
 The body follows eye position and yaw only. Swing the legs at their hip pivots.
 The hips share one mesh. No facial mesh, physics, input binding or save data.
 
-The main-branch stand-in `fieldKitPose()` supplies the stationary fit and tool
-selection while the moving rig is under review. When the motion system registers
-first-person-kit, it consumes the factory and suppresses the stand-in automatically.
+In the playable basin, `src/main.ts` passes the factory directly to
+`FirstPersonKit`. This single system owns the pose and tool selection.
+The factory only builds the joints, attaches the leased geometry and
+releases resources. Keep the same joints through the asynchronous load
+so the player's current pose and tool survive it.

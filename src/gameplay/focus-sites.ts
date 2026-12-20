@@ -10,10 +10,12 @@ import {
   type GameSystem,
   type Unsubscribe,
 } from '../contracts';
+import { eyeSubmerged } from './dive-feedback';
 import type { InteractionSystem } from './interaction-system';
 import type { ScannerSystem } from './scanner-system';
 
 interface Services {
+  world: Pick<GameServices['world'], 'sampleWater'>;
   input: Pick<GameServices['input'], 'isDown'>;
   bus: GameServices['bus'];
   content: Pick<GameServices['content'], 'bundle'>;
@@ -22,6 +24,8 @@ interface Services {
   render: Pick<GameServices['render'], 'camera'>;
 }
 const cue = audioCueId('range_pulse');
+// Reuse A6's soft 92 Hz underwater voice for the short confirmation.
+const submergedCue = audioCueId('water_current');
 const mechanism = puzzleId('puz_basin_upper_conduit');
 const controlRecord = discoveryId('basin_sealed_aperture');
 
@@ -33,6 +37,7 @@ export class FocusSites implements GameSystem {
   private readonly cleanup: Unsubscribe[] = [];
   private readonly sites = new Map<EntityId, DiscoveryDefinition>();
   private readonly nearby: DiscoveryDefinition[] = [];
+  private wet = false;
   private elapsed = 0;
   private listening: DiscoveryDefinition | null = null;
   private held = 0;
@@ -44,6 +49,7 @@ export class FocusSites implements GameSystem {
   init(s: Services) {
     if (this.services) throw new Error('Sites already active');
     this.services = s;
+    this.wet = eyeSubmerged(s);
     try {
       for (const def of s.content.bundle.discoveries) {
         if (def.deprecated || !def.location || def.region !== 'arrival_basin') continue;
@@ -59,6 +65,9 @@ export class FocusSites implements GameSystem {
         }
       }
       this.cleanup.push(
+        s.bus.on('player:medium-changed', ({ medium }) => {
+          this.wet = medium === 'water';
+        }),
         s.bus.on('interaction:focus-changed', ({ target, verb }) => {
           const site = target && verb === 'listen' ? this.sites.get(target) : null;
           this.listening = site?.trigger === 'listen' ? site : null;
@@ -95,7 +104,10 @@ export class FocusSites implements GameSystem {
     }
   }
   private respond(s: Services, def: DiscoveryDefinition, fresh: boolean) {
-    s.bus.emit('audio:cue', { cue, position: def.location?.position ?? null });
+    s.bus.emit('audio:cue', {
+      cue: this.wet ? submergedCue : cue,
+      position: def.location?.position ?? null,
+    });
     if (fresh) s.bus.emit('save:requested', { reason: 'checkpoint' });
     else
       s.bus.emit('ui:notification', {
@@ -117,8 +129,9 @@ export class FocusSites implements GameSystem {
       this.held += dt;
       if (this.held + 1e-9 >= 1) {
         this.held = 1;
-        if (s.discovery.record(discoveryId(this.listening.id)))
-          s.bus.emit('save:requested', { reason: 'checkpoint' });
+        const fresh = s.discovery.record(discoveryId(this.listening.id));
+        if (this.wet) this.respond(s, this.listening, fresh);
+        else if (fresh) s.bus.emit('save:requested', { reason: 'checkpoint' });
       }
     }
     this.elapsed += dt;
@@ -141,6 +154,7 @@ export class FocusSites implements GameSystem {
     this.listening = null;
     this.held = 0;
     this.sites.clear();
+    this.wet = false;
     this.elapsed = 0;
     this.services = null;
   }

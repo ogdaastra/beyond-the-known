@@ -2,3 +2,14 @@ The default basin mounts BasinMechanism after interactions and before save loadi
 Each action requests a checkpoint, including intermediate positions.
 Restore updates the presentation without replaying rewards. No update loop.
 The procedural view and existing audio cue are placeholders for A4 and A6.
+
+The content service selects the runtime by permanent ID and region. Missing and
+retired definitions do not mount. The mechanism description and explanatory links
+are author-facing only. ControlBank validates each integer and the bank width,
+wraps inputs within the configured range and latches a physical match. It has no
+access to discovery state.
+
+Register puzzleSave once before loading. Bind each bank at its initial settings.
+The original v1 bank is required in an existing section. Later banks missing from
+older saves start at their original settings. Validate the complete section before
+changing a control, retain inactive banks and repaint only after all restores.

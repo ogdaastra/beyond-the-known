@@ -1,6 +1,6 @@
 # Coordinator handoff
 
-_Last updated: 2026-12-19 (round 8)._ Spoiler-free.
+_Last updated: 2026-12-20 (round 9)._ Spoiler-free.
 
 ## State
 
@@ -18,7 +18,28 @@ _Last updated: 2026-12-19 (round 8)._ Spoiler-free.
   chunks are now counted. Entry chunk 201.9 kB gzip.
 - No new `docs/lore/` files this round. All PR descriptions were spoiler-free.
 
-## Round 8 note (most important)
+## Round 9 note (most important)
+
+- GitHub Actions runs again (paused late in round 8). The live site had stayed at 39dd10a.
+- Merged 43 PRs: #186 and #188 to #223 except #187 (A2 notes, draft) and #222 (closed). Batch 1 (29
+  PRs) and batch 2 (6 PRs) each passed one combined local `npm run check` (354, then 364 unit
+  tests) and `npm run test:e2e` (57, then 61 browser tests) before merging. Initial download
+  3.11 MB of 20 MB.
+- Stacks synced by the coordinator: #210 (A2 stones, both sides kept), #200, #212, #201
+  (main.ts by hand), the A3 content stack #198 to #209 and #220. One sync used a blanket
+  conflict strategy and dropped #200's hand motion from `main`; A5's #214 restores it, so the
+  coordinator's own fix #222 was closed. D-039 records the sync rule.
+- A3's whole content stack is in: 2 regions, 23 discoveries, 5 patterns, 4 insights, 2 puzzles,
+  2 creatures, 13 structures (`npm run content:report`). New `docs/lore/FIRST_REVELATION_BRIEF.md`
+  carries the D-028 banner. No spoilers in titles or descriptions.
+- Main CI cancels in-progress runs on every merge, so the deploy only follows the last merge of
+  a batch. Merge a batch quickly, then let one main run finish.
+- Every lane has at least ten ready tasks (M3 to M6).
+- Live site at cbbafee: deploy succeeded, 17 live browser checks pass, no page errors. Gaps for
+  the checklist: a flat grey block right of the spawn view and flat grey far spires (point 6),
+  the scanner still large at rest (point 5), a dark shelf on medium. Table in PRIORITIES.md.
+
+## Round 8 note
 
 - Merged 39 PRs: #135 to #140, #142 to #154, #156 to #159, #161 to #176 except #160. #160
   was closed as included in #165 (D-036).
@@ -38,8 +59,7 @@ _Last updated: 2026-12-19 (round 8)._ Spoiler-free.
 
 ## Open PRs at hand-off
 
-- #155 (A2, draft) and #141 (A4 notes, draft). #171, #172 and #176 merged after this file was
-  first written.
+- #187 (A2 notes, draft) only.
 
 ## Round 7 note
 

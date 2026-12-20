@@ -1,0 +1,69 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "ins_rev1_downward_instrument",
+    "title": "The Downward Instrument",
+    "statement": "Nothing here was a coastal settlement. Arrival Basin is the dry upper rim of a single load-bearing instrument aimed straight down into the planet.",
+    "supportedBy": [
+      "basin_split_blade_arches",
+      "basin_dry_channels",
+      "basin_subterranean_hum",
+      "basin_radial_tide_pools",
+      "basin_uncorroded_alloy",
+      "basin_sunken_rib_arch",
+      "ruins_submerged_ribs",
+      "ruins_acoustic_flutes",
+      "ruins_deep_signal_clarity",
+      "ruins_liquid_wave_glyphs"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": [
+          "basin_split_blade_arches",
+          "ruins_submerged_ribs",
+          "ruins_deep_signal_clarity"
+        ]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["basin_dry_channels", "ruins_submerged_ribs", "ruins_liquid_wave_glyphs"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": [
+          "basin_split_blade_arches",
+          "ruins_submerged_ribs",
+          "ruins_liquid_wave_glyphs"
+        ]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["basin_subterranean_hum", "ruins_submerged_ribs", "ruins_acoustic_flutes"]
+      }
+    ],
+    "recontextualizes": [
+      {
+        "discovery": "basin_split_blade_arches",
+        "annotation": "Not ceremonial plazas—these concentric piers are the dry upper tuning collar of a downward-aimed instrument."
+      },
+      {
+        "discovery": "basin_dry_channels",
+        "annotation": "Not storm drains or ruined aqueducts—calibration channels feeding seawater down into the acoustic chambers."
+      },
+      {
+        "discovery": "basin_radial_tide_pools",
+        "annotation": "The pools well upwards from beneath because the entire coastal dish sits directly over a deep resonant conduit."
+      },
+      {
+        "discovery": "basin_subterranean_hum",
+        "annotation": "Not ambient geology—the instrument beneath the basin is still active and listening to a drifting pulse below."
+      },
+      {
+        "discovery": "basin_uncorroded_alloy",
+        "annotation": "The alloy joints stayed untouched because the basin's conduits still carry the same stabilising resonance below."
+      }
+    ],
+    "spoilerTier": 2
+  }
+]

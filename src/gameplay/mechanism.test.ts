@@ -1,7 +1,9 @@
 import { expect, it, vi } from 'vitest';
 import { TypedEventBus } from '../core';
-import { entityId, type EntityId } from '../contracts';
-import { BasinMechanism } from './mechanism';
+import { entityId, puzzleDefinitionSchema, type EntityId } from '../contracts';
+import { puzzleSave } from './puzzle-save';
+import { ControlBank } from './control-bank';
+import { BasinMechanism, basinMechanism } from './mechanism';
 
 function setup() {
   const bus = new TypedEventBus();
@@ -31,7 +33,7 @@ function setup() {
     use,
     release,
     removeCollider,
-    provider: unit.saveProvider(),
+    provider: puzzleSave([unit.binding()]),
   };
 }
 it('solves without prior knowledge and latches until restore', () => {
@@ -87,4 +89,45 @@ it('emits one local response per accepted action and none on load', () => {
   use(7);
   expect(cue).toHaveBeenCalledOnce();
   expect(cue.mock.calls[0]?.[0].position).toHaveLength(3);
+});
+
+it('selects only active basin content and ignores author-facing explanations', () => {
+  const interactions = { register: vi.fn() };
+  const definition = puzzleDefinitionSchema.parse({
+    schemaVersion: 1,
+    id: 'puz_basin_upper_conduit',
+    region: 'arrival_basin',
+    mechanism: 'Test',
+    explainedBy: ['unknown'],
+    spoilerTier: 0,
+  });
+  expect(basinMechanism({ puzzle: () => undefined }, interactions)).toBeNull();
+  expect(
+    basinMechanism({ puzzle: () => ({ ...definition, deprecated: true }) }, interactions),
+  ).toBeNull();
+  expect(
+    basinMechanism({ puzzle: () => ({ ...definition, region: 'other' }) }, interactions),
+  ).toBeNull();
+  expect(basinMechanism({ puzzle: () => definition }, interactions)).toBeInstanceOf(BasinMechanism);
+});
+it('supports other control ranges and latches until a validated restore', () => {
+  const target = [1, 1];
+  const bank = new ControlBank(0, 1, target);
+  target[0] = 0;
+  expect(bank.advance(2)).toBe(false);
+  expect(bank.advance(1)).toBe(true);
+  expect(bank.solved).toBe(false);
+  const partial = bank.capture();
+  expect(bank.advance(0)).toBe(true);
+  expect(bank.solved).toBe(true);
+  expect(bank.advance(0)).toBe(false);
+  for (const bad of [[0, 2], [0], [-1, 0], [0.5, 0], null])
+    expect(() => {
+      bank.restore(bad);
+    }).toThrow();
+  expect(bank.solved).toBe(true);
+  bank.restore(partial);
+  partial[1] = 0;
+  expect(bank.at(1)).toBe(1);
+  expect(bank.solved).toBe(false);
 });

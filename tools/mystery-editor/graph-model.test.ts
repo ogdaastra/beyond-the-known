@@ -193,4 +193,38 @@ describe('buildMysteryGraph', () => {
     expect(report.errors).toHaveLength(0);
     expect(elapsed).toBeLessThan(50);
   });
+
+  it('annotates validator overlay counts, cycle edges, and newly added edges', () => {
+    const base = sampleBundle();
+    const baseLayout = buildMysteryGraph(base, validateContentGraph(base));
+    const baselineEdgeKeys = new Set(baseLayout.edges.map((e) => e.key));
+
+    // Introduce a prerequisite cycle (disc_a <-> disc_b) and remove one pattern reveal to trigger lonely-pattern.
+    const edited: ContentBundle = {
+      ...base,
+      discoveries: base.discoveries.map((d) =>
+        d.id === 'disc_a'
+          ? { ...d, prerequisites: ['disc_b'] }
+          : d.id === 'disc_b'
+            ? { ...d, reveals: [] }
+            : d,
+      ),
+    };
+
+    const report = validateContentGraph(edited);
+    const layout = buildMysteryGraph(edited, report, { baselineEdgeKeys });
+
+    const discA = layout.nodes.find((n) => n.id === 'disc_a');
+    const patA = layout.nodes.find((n) => n.id === 'pat_a');
+    expect(discA?.errorCount).toBeGreaterThan(0);
+    expect(discA?.primaryIssueCode).toBe('prerequisite-cycle');
+    expect(patA?.warningCount).toBe(1);
+    expect(patA?.primaryIssueCode).toBe('lonely-pattern');
+
+    const cycleEdges = layout.edges.filter((e) => e.isCycle);
+    expect(cycleEdges.length).toBe(2);
+
+    const addedEdges = layout.edges.filter((e) => e.isAdded);
+    expect(addedEdges.map((e) => `${e.from}->${e.to}`)).toEqual(['disc_b->disc_a']);
+  });
 });

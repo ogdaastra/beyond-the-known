@@ -2,7 +2,10 @@ import { expect, test } from '@playwright/test';
 import type { ThreeRenderService } from '../../src/rendering';
 import type { Mesh, ShaderMaterial, Texture } from 'three';
 
-type Host = Window & { __BTK__?: { render: ThreeRenderService } };
+type Host = Window & {
+  __BTK__?: { render: ThreeRenderService };
+  __BTK_STATUS__?: { version: string };
+};
 
 test('default game draws a foreground pass independent of world projection and depth', async ({
   page,
@@ -13,20 +16,22 @@ test('default game draws a foreground pass independent of world projection and d
     if (m.type() === 'error') errors.push(m.text());
   });
   await page.goto('/?debug');
-  // Fitted equipment can arrive on an asynchronous GLB lease after boot.
+  // Equipment, panorama and cloud mask have independent asynchronous leases.
   await page.waitForFunction(
     () => {
-      const view = (window as Host).__BTK__?.render.view;
-      let ready = false;
-      view?.scene.traverseVisible((part) => {
-        const node: { name: string; geometry?: { attributes: { position?: { count: number } } } } =
-          part;
-        if (node.geometry?.attributes.position?.count) ready = true;
-      });
-      return ready;
+      const render = (window as Host).__BTK__?.render;
+      if (!render) return false;
+      const sky = render.scene.getObjectByName('day-sky') as
+        Mesh<never, ShaderMaterial> | undefined;
+      const tool = render.view.scene.getObjectByName('held-scanner') as Mesh | undefined;
+      return Boolean(
+        sky?.material.uniforms['hasPanorama']?.value &&
+        render.scene.getObjectByName('coast-cloud')?.visible &&
+        tool?.geometry.attributes['position']?.count,
+      );
     },
     undefined,
-    { timeout: 30000 },
+    { timeout: 30_000 },
   );
   const result = await page.evaluate(() => {
     const render = (window as Host).__BTK__?.render;
@@ -66,6 +71,11 @@ test('default game draws a foreground pass independent of world projection and d
     renderer.clearDepth = clear;
     render.setQuality('low');
     return {
+      version: (window as Host).__BTK_STATUS__?.version,
+      clouds: scene.getObjectsByProperty('name', 'coast-cloud').length,
+      skies: scene.getObjectsByProperty('name', 'day-sky').length,
+      scanners: view.scene.getObjectsByProperty('name', 'held-scanner').length,
+      reference: !!view.scene.getObjectByName('view-scale-reference'),
       draws,
       worldDraws,
       foreground,
@@ -76,6 +86,8 @@ test('default game draws a foreground pass independent of world projection and d
       low: Boolean(uniforms['hasPanorama']?.value),
     };
   });
+  console.info('Default view', result);
+  expect(result).toMatchObject({ clouds: 1, skies: 1, scanners: 1, reference: false });
   expect(errors).toEqual([]);
   expect(result).toMatchObject({ clears: 3, fov: 58, near: 0.01, sky: true, low: false });
   expect(result.draws).toBeGreaterThan(result.worldDraws);

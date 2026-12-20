@@ -3,12 +3,18 @@ import type { GameServices } from '../../src/contracts';
 
 async function start(page: Page) {
   await page.goto('/?debug');
+  await waitForRestore(page);
+}
+
+async function waitForRestore(page: Page) {
   await page.waitForFunction(() =>
     Boolean((window as Window & { __BTK__?: GameServices }).__BTK__),
   );
 }
 
 test('event autosaves persist across reload, export and confirmed import', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 640, height: 360 });
   await start(page);
   await page.evaluate(() => {
     const game = (window as Window & { __BTK__?: GameServices }).__BTK__;
@@ -17,6 +23,7 @@ test('event autosaves persist across reload, export and confirmed import', async
   const panel = page.locator('.save-controls');
   await expect(panel).toContainText('Saved on this device');
   await page.reload();
+  await waitForRestore(page);
   await panel.locator('summary').click();
   await expect(panel).toContainText('Local save restored');
   const downloading = page.waitForEvent('download');
@@ -32,9 +39,10 @@ test('event autosaves persist across reload, export and confirmed import', async
     mimeType: 'application/json',
     buffer: Buffer.from('{}'),
   });
-  await expect(panel).toContainText('Local save unchanged');
+  await expect(panel).toContainText('Local save unchanged', { timeout: 15000 });
+  await expect(panel.getByText('Import save')).toBeEnabled();
   await picker.setInputFiles(await file.path());
-  await expect(panel).toContainText('Save imported and restored');
+  await expect(panel).toContainText('Save imported and restored', { timeout: 15000 });
 });
 
 test('a stale tab cannot silently overwrite progress', async ({ page, context }) => {
@@ -44,14 +52,18 @@ test('a stale tab cannot silently overwrite progress', async ({ page, context })
   for (const tab of [page, other]) {
     await tab.setViewportSize({ width: 640, height: 360 });
     await start(tab);
+    await expect(tab.locator('.save-controls')).toContainText('Autosaves');
+    await tab.locator('.save-controls summary').press('Enter');
   }
   for (const tab of [page, other]) {
-    await tab.locator('.save-controls summary').click();
-    await tab.getByText('Save now').click();
+    // Keyboard activation avoids waiting for mouse stability on a background tab.
+    await tab.getByRole('button', { name: 'Save now' }).press('Enter');
     await expect(tab.locator('.save-controls')).toContainText(
       tab === page ? 'Saved on this device' : 'Save failed',
+      { timeout: 15_000 },
     );
   }
+  await expect(other.locator('.save-controls summary')).toHaveText('Saves · Attention');
 });
 
 test('a provider restore failure preserves the previous file', async ({ page }) => {
@@ -84,5 +96,6 @@ test('a provider restore failure preserves the previous file', async ({ page }) 
   });
   await expect(panel).toContainText('Local save unchanged');
   await page.reload();
+  await waitForRestore(page);
   await expect(panel).toContainText('Local save restored');
 });

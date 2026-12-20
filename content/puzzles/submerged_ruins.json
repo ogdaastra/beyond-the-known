@@ -1,0 +1,10 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "puz_ruins_resonance_sluice",
+    "region": "submerged_ruins",
+    "mechanism": "Two heavy seawater intake valves (outer and inner) flank the air-locked stone chamber on the western edge of the twenty-six-metre bench. Opening both valves [1, 1] floods the dry inner chamber, couples the seabed harmonic through seawater, and slides open the western overlook shutter without checking any insight.",
+    "explainedBy": ["ins_built_for_water"],
+    "spoilerTier": 1
+  }
+]
