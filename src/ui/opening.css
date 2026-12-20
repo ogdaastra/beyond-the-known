@@ -1,0 +1,127 @@
+#ui-root:has(> .opening[open]) > :not(.opening) {
+  visibility: hidden;
+}
+.opening {
+  margin: 0;
+  box-sizing: border-box;
+  border: none;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  background: transparent;
+  color: #fcf2dd;
+  font:
+    calc(1rem * var(--text-scale, 1))/1.5 system-ui,
+    sans-serif;
+}
+.opening[open] {
+  display: flex;
+  align-items: safe end;
+  justify-content: center;
+}
+.opening::backdrop {
+  background: linear-gradient(#03131f 0 7%, #071a2e44 30%, transparent 42%, #051320fa 75%);
+}
+.opening section {
+  width: 100%;
+  padding: 6vh 6vw;
+  text-align: center;
+}
+.opening small {
+  color: #ffd796;
+  text-shadow: 0 1px 5px #00131f;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font:
+    600 0.85em/1.5 system-ui,
+    sans-serif;
+}
+.opening p {
+  font:
+    clamp(1.3em, 2.35vw, 2em)/1.35 Georgia,
+    serif;
+  max-width: 46ch;
+  margin: 0.5em auto;
+  text-wrap: balance;
+  text-shadow: 0 1px 8px #020d19;
+}
+.opening section > div > div {
+  min-height: 1.5em;
+  color: #a9f4ff;
+}
+.opening button {
+  padding: 0.55em 1.2em;
+  margin: 0.7em 0.3em 0;
+  font:
+    600 1em/1.25 system-ui,
+    sans-serif;
+  border: 1px solid #7396a7;
+  border-radius: 2px;
+  color: #eef4ff;
+  background: #0e2638;
+  cursor: pointer;
+}
+.opening button:first-of-type {
+  background: #adf0fa;
+  color: #071c28;
+}
+.opening button:is(:hover, :focus-visible) {
+  outline: 2px solid #ffda89;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='full'] .opening[data-step='0']::backdrop {
+    animation: arrival-light 2.6s ease-out both;
+  }
+  [data-motion='full'] .opening[data-step='1'] p {
+    animation: arrival-listen 1.2s ease-out;
+  }
+}
+@keyframes arrival-light {
+  from {
+    background-color: #020b14;
+  }
+}
+@keyframes arrival-listen {
+  from {
+    color: #a9f4ff;
+    text-shadow: 0 0 20px #3fd6ff;
+  }
+}
+@media (max-height: 540px) {
+  .opening section {
+    background: #041927e8;
+    padding: 0.6em;
+  }
+  .opening p {
+    font-size: 1.1em;
+  }
+  .opening button {
+    padding: 0.4em 0.6em;
+  }
+}
+.opening h2 {
+  color: #ffdf9f;
+  margin: 0.3em 0 0;
+  font:
+    500 1.1em/1.25 system-ui,
+    sans-serif;
+  text-shadow: 0 1px 4px #00101b;
+}
+.opening button[aria-pressed='true'] {
+  color: #ffdf9f;
+  border-color: currentColor;
+}
+@media (max-height: 760px) {
+  .opening::backdrop {
+    background: linear-gradient(#03131fc9, #03131f50 20%, #03131fee 53%);
+  }
+  .opening section {
+    padding-block: 1.5em;
+  }
+  .opening p {
+    font-size: 1.25em;
+  }
+}

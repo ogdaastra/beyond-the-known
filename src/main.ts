@@ -65,6 +65,7 @@ import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
 import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
 import { cullTerrain } from './rendering/terrain-ranges';
+import { showOpening } from './ui/opening';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
@@ -370,6 +371,9 @@ async function boot(): Promise<void> {
     ? lightBasin(services, finish)
     : buildRange(services, interaction, target);
 
+  const playOpening = () => {
+    showOpening(uiRoot, services, settings.values.captions);
+  };
   // Init order controls registration and reverse teardown. The loop sorts by system order.
   const systems: GameSystem[] = [
     createRenderSystem(render, streamed ? () => settings.values.reducedMotion : undefined),
@@ -394,7 +398,7 @@ async function boot(): Promise<void> {
         input.dispose();
       },
     },
-    createPauseMenu(uiRoot, settings, set === 'main' && !orbitOnly, VERSION),
+    createPauseMenu(uiRoot, settings, set === 'main' && !orbitOnly, VERSION, playOpening),
     ...(orbitOnly
       ? [
           {
@@ -415,6 +419,7 @@ async function boot(): Promise<void> {
         ? {
             preview: () => persistence.preview(slot),
             restart: () => persistence.startNew(slot),
+            playOpening,
           }
         : undefined,
     ),

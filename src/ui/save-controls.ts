@@ -97,9 +97,16 @@ export function createSaveSystem(
       }
       try {
         if (title) {
-          const close = showTitle(root, services, await title.preview(), play, () => {
-            exportFile.click();
-          });
+          const close = showTitle(
+            root,
+            services,
+            await title.preview(),
+            play,
+            () => {
+              exportFile.click();
+            },
+            title.playOpening,
+          );
           stop.signal.addEventListener('abort', close);
         } else await play(false);
       } catch {

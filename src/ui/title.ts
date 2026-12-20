@@ -4,6 +4,7 @@ import './title.css';
 export interface StartMenu {
   preview(): Promise<SaveSlotSummary | undefined>;
   restart(): Promise<void>;
+  playOpening: () => void;
 }
 
 /** Keep the scene rendering, with input and automatic writes held until the choice is settled. */
@@ -13,6 +14,7 @@ export function showTitle(
   checkpoint: SaveSlotSummary | undefined,
   play: (fresh: boolean) => Promise<void>,
   backup: () => void,
+  playOpening: () => void,
 ): () => void {
   const dialog = document.createElement('dialog');
   dialog.className = 'title-screen';
@@ -47,6 +49,7 @@ export function showTitle(
       dialog.remove();
       clock.setPaused(false);
       bus.emit('engine:paused', { paused: false });
+      if (fresh) playOpening();
     } catch {
       busy = false;
       home();

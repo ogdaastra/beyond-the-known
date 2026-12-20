@@ -99,3 +99,9 @@ On the default route the title holds simulation and autosaves until a choice.
 Continue restores the local checkpoint. New game carries settings forward, offers
 a download and requires confirmation to replace an existing save. The write checks
 the revision shown at the title. Debug, range and material review still start directly.
+
+New game leads into a self-paced opening with optional automatic timing,
+captioned sound and a reduced-motion presentation. Skip or press Escape to play.
+Continue bypasses the sequence. Replay opening in Pause returns to that menu.
+The temporary copy of A3's four beats in src/ui/arrival.json gives
+way to the authored story collection when available.

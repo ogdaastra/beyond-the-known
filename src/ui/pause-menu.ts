@@ -28,6 +28,7 @@ export function createPauseMenu(
   settings: Settings,
   offerHints: boolean,
   version: string,
+  playOpening: () => void,
 ): GameSystem {
   const opener = document.createElement('button');
   opener.className = 'pause-open';
@@ -229,6 +230,7 @@ export function createPauseMenu(
       const look = document.createElement('span');
       context.append(look, build);
       home.append(context, resume, configure, bindings, browse);
+      if (offerHints) home.append(button('Replay opening', playOpening));
       function group(name: string) {
         const heading = document.createElement('h3');
         heading.textContent = name;
@@ -348,7 +350,11 @@ export function createPauseMenu(
         'keydown',
         (event) => {
           if (event.isComposing || event.altKey || event.metaKey) return;
-          if (!dialog.open && clock.paused) return;
+          if (
+            (!dialog.open && clock.paused) ||
+            (event.target instanceof Element && event.target.closest('.opening'))
+          )
+            return;
           const escape = event.code === 'Escape';
           const pause = escape || input.bindings().pause.includes(event.code);
           // Keep native Tab navigation outside pointer lock and inside the dialog.

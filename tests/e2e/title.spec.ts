@@ -24,6 +24,7 @@ test('the title offers a protected restart and a playable checkpoint', async ({ 
   await page.reload();
   await start.click();
   await page.getByRole('button', { name: 'Replace save' }).click();
+  await page.getByRole('button', { name: 'Skip opening' }).click();
   await expect(page.locator('.pause-open')).toBeVisible();
   await expect(page.locator('.control-hints')).toBeHidden();
 });
