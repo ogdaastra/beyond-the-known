@@ -33,6 +33,16 @@ Each update starts from the original yaw and scale, so time jumps and LOD swaps 
 Paused frames and unchanged still poses skip uploads. Reduced motion restores the
 original matrices. The shared bounds include the range of the moving tips.
 
+## Submerged passages
+
+Both through-caves have their own cliff material. Each triangle is projected
+along its dominant normal, with cool deposits around each mouth. A batch of
+twelve sail plants sits at the toes of each arch. The fine folds reduce to
+three sections at 17 m and leave the scene at 38 m. The existing suspended
+sediment crosses the opening and travels through the throat. All three effects
+use the normal water, pause and accessibility paths. Wall triangles and
+climb or swim volumes are unchanged.
+
 ## Shelf garden
 
 `attachShelf` samples resident ground for 12 authored clumps of four plants.

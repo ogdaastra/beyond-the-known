@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { Mesh, MeshLambertMaterial, BufferGeometry } from 'three';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & {
   echoes?: number;
@@ -41,6 +42,19 @@ test('both submerged passages carry the player under a solid ceiling to open wat
       },
       { name, x },
     );
+    await page.waitForFunction((name) => {
+      const game = (window as Host).__BTK__;
+      const wall = game?.render.scene.getObjectByName(name) as
+        Mesh<BufferGeometry, MeshLambertMaterial> | undefined;
+      const blades = wall?.getObjectByName('passage-reeds') as
+        Mesh<BufferGeometry, MeshLambertMaterial> | undefined;
+      return (
+        wall?.material.map?.name === 'coast-cliff' &&
+        blades?.visible &&
+        blades.material.map?.name === 'coast-vane' &&
+        game?.render.scene.getObjectByName('shelf-drift')?.visible
+      );
+    }, name);
     await page.keyboard.down('w');
     try {
       await page.waitForFunction(

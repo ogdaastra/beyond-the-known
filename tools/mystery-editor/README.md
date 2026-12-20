@@ -11,21 +11,28 @@ Run `npm run dev` and open `http://localhost:5173/tools/mystery-editor/`.
 ### Inspecting & filtering
 
 - Switch between the **Main** (`content/`) and **Mock** (`content/_mock/`) bundles.
-- Filter by region, content kind, spoiler tier (`T0`–`T3`), deprecated entries, or validator
-  issues only.
+- Filter by search query (`/` to focus, `Enter` to jump to first match), region, content kind,
+  spoiler tier (`T0`–`T3`), deprecated entries, or validator issues only.
 - **Spoiler-safe mode (D-012)** is on by default, masking `T1`–`T3` text while keeping IDs, shapes,
-  edges and counts inspectable. Use **Copy summary** to copy a verified spoiler-free health report.
-- Drag or use arrow keys on the canvas to pan; scroll wheel zooms; **Reset view** recentres.
+  edges and counts inspectable. Use **Copy summary** or **Copy PR report** to copy verified
+  spoiler-free coordinator health reports.
+- Drag or use arrow keys on the canvas to pan; scroll wheel zooms; **Reset view** recentres;
+  `Ctrl/Cmd+Z` / `Ctrl/Cmd+Shift+Z` (`Ctrl+Y`) undo and redo; `Escape` clears search or selection.
 
-### Editing links in place (v1)
+### Editing links & wording in place (v1)
 
 - Select any **Discovery**, **Puzzle** or **Insight** to add or remove links directly inside the
-  inspector:
-  - **Discoveries:** `prerequisites`, `reveals` (patterns), and `relatedDiscoveries` (with an
-    optional **Symmetric** toggle to keep links bidirectional in one click).
+  inspector (click any linked ID chip to jump straight to that node):
+  - **Discoveries:** `prerequisites`, `reveals` (patterns), `relatedDiscoveries` (with an optional
+    **Symmetric** toggle), plus inline `title` and `observation` wording editing (locked on `T1`–`T3`
+    while Spoiler-safe mode is active).
   - **Puzzles:** `explainedBy` (author-only, non-gating per D-006).
-  - **Insights:** `supportedBy`, `earnedBy` (`connection` sets and `solution` puzzles), and
-    `recontextualizes` (with side-by-side before/after annotation preview).
+  - **Insights:** `supportedBy`, `earnedBy` (`connection` sets and `solution` puzzles), inline
+    `title` and `statement` editing, and `recontextualizes` (with side-by-side before/after
+    annotation preview).
+- **Authoring hygiene panel:** live audit for asymmetric `relatedDiscoveries` links (with one-click
+  **Fix asymmetric links**), duplicate insight connection sets, and British English / Pillar 2
+  style warnings.
 - Use **Undo**, **Redo** and **Revert** at any time; the sidebar lists every modified `content/*.json`
   file.
 

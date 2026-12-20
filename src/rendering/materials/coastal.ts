@@ -47,7 +47,7 @@ function pigmentAt(site: PlantSite, target: Color) {
 }
 
 /** Three tall vanes and a shorter, counter-rotating skirt. Both levels keep the same foot, bend and tips. */
-function plantGeometry(form: PlantSite['form'], far: boolean) {
+export function plantGeometry(form: PlantSite['form'], far: boolean) {
   const { reach, width, twist } = forms[form];
   const xyz: number[] = [];
   const uv: number[] = [];
