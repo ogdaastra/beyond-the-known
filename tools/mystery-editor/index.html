@@ -45,10 +45,20 @@
         <button id="export-json" type="button" disabled>Export JSON</button>
         <button id="reset-view" type="button">Reset view</button>
         <button id="copy-summary" type="button">Copy summary</button>
+        <button id="copy-report" type="button">Copy PR report</button>
       </div>
     </header>
 
     <section class="filters" aria-label="Graph filters">
+      <label class="search-box">
+        Search
+        <input
+          id="search-query"
+          type="search"
+          placeholder="Filter ID / region / trigger (press /)"
+          autocomplete="off"
+        />
+      </label>
       <fieldset id="kind-filters">
         <legend>Kinds</legend>
         <label><input type="checkbox" data-kind="discovery" checked /> Discovery</label>
@@ -74,6 +84,14 @@
       <aside class="sidebar" aria-label="Validator and structural health">
         <h2>Structural health</h2>
         <dl id="counts" class="counts"></dl>
+        <div class="section-head">
+          <h2>Authoring hygiene</h2>
+          <span id="hygiene-badge" class="badge">0</span>
+        </div>
+        <div class="hygiene-actions">
+          <button id="fix-symmetry-btn" type="button" hidden>Fix asymmetric links</button>
+        </div>
+        <ul id="hygiene-list" class="issue-list"></ul>
         <div class="section-head">
           <h2>Unsaved files</h2>
           <span id="dirty-badge" class="badge">0</span>
