@@ -114,3 +114,12 @@ to (8, 48). The bend and width come from the cross-sections in `trail.ts`.
 The near tile owns one transparent mesh matched to the ground triangles.
 The edges fade into the existing sand. Only the stones beside it collide.
 Check the walk in both directions with `tests/e2e/trail.spec.ts` after edits.
+
+## Northern ground cover
+
+`shelf-sites.ts` holds two plant patches and a rock group for each
+northern tile. Each patch has one form and follows the same art residency
+as the basin. The six tiles share four model leases. The northern pair
+load no models. The two rock batches supply near collision only.
+Keep the central swim, both ends of each passage and the seven vertical
+approaches clear. Recheck the ground pivots after any terrain change.
