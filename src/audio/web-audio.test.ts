@@ -83,6 +83,7 @@ it('selects a regional bed and clears missing or unsupported cues', () => {
   const other = regionId('test_region');
   const region = (id: RegionId) => ({ ...definition, id });
   expect(regionAmbience({ region }, basin)).toBe('basin_air');
+  expect(regionAmbience({ region }, regionId('submerged_ruins'))).toBe('shelf_water');
   expect(regionAmbience({ region }, other)).toBeNull();
   expect(regionAmbience({ region: () => undefined }, basin)).toBeNull();
   expect(regionAmbience({ region }, null)).toBeNull();

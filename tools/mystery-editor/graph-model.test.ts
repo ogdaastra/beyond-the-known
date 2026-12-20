@@ -227,4 +227,29 @@ describe('buildMysteryGraph', () => {
     const addedEdges = layout.edges.filter((e) => e.isAdded);
     expect(addedEdges.map((e) => `${e.from}->${e.to}`)).toEqual(['disc_b->disc_a']);
   });
+
+  it('filters nodes by case-insensitive ID, region or badge query (T-M3-A3-21)', () => {
+    const bundle = sampleBundle();
+    const layout = buildMysteryGraph(bundle, validateContentGraph(bundle));
+
+    const byId = filterMysteryGraph(layout, {
+      regions: null,
+      kinds: null,
+      tiers: null,
+      showDeprecated: true,
+      issuesOnly: false,
+      query: 'DISC_B',
+    });
+    expect(byId.nodes.map((n) => n.id)).toEqual(['disc_b']);
+
+    const byTrigger = filterMysteryGraph(layout, {
+      regions: null,
+      kinds: null,
+      tiers: null,
+      showDeprecated: true,
+      issuesOnly: false,
+      query: 'listen',
+    });
+    expect(byTrigger.nodes.map((n) => n.id)).toEqual(['disc_a']);
+  });
 });

@@ -13,7 +13,13 @@ import {
   type GraphLayout,
   type GraphNode,
 } from './graph-model';
-import { buildStructuralSummary, computeStructuralCounts, maskSpoilerText } from './summary';
+import {
+  auditAuthoringHygiene,
+  buildCoordinatorMarkdownReport,
+  buildStructuralSummary,
+  computeStructuralCounts,
+  maskSpoilerText,
+} from './summary';
 import {
   downloadContentFile,
   pickContentDirectory,
@@ -61,6 +67,7 @@ const spoilerSafeBox = byId('spoiler-safe', HTMLInputElement);
 const validatorOverlayBox = byId('validator-overlay-toggle', HTMLInputElement);
 const issuesOnlyBox = byId('issues-only', HTMLInputElement);
 const showDeprecatedBox = byId('show-deprecated', HTMLInputElement);
+const searchInput = byId('search-query', HTMLInputElement);
 const undoBtn = byId('undo-btn', HTMLButtonElement);
 const redoBtn = byId('redo-btn', HTMLButtonElement);
 const revertBtn = byId('revert-btn', HTMLButtonElement);
@@ -69,9 +76,13 @@ const writeBackBtn = byId('write-back', HTMLButtonElement);
 const exportJsonBtn = byId('export-json', HTMLButtonElement);
 const resetViewBtn = byId('reset-view', HTMLButtonElement);
 const copySummaryBtn = byId('copy-summary', HTMLButtonElement);
+const copyReportBtn = byId('copy-report', HTMLButtonElement);
 const regionListEl = byId('region-list', HTMLSpanElement);
 const statusMsg = byId('status-msg', HTMLOutputElement);
 const countsEl = byId('counts', HTMLDListElement);
+const hygieneBadgeEl = byId('hygiene-badge', HTMLSpanElement);
+const hygieneListEl = byId('hygiene-list', HTMLUListElement);
+const fixSymmetryBtn = byId('fix-symmetry-btn', HTMLButtonElement);
 const dirtyBadgeEl = byId('dirty-badge', HTMLSpanElement);
 const dirtyListEl = byId('dirty-list', HTMLUListElement);
 const issueBadgeEl = byId('issue-badge', HTMLSpanElement);
@@ -202,6 +213,56 @@ function renderSidebar(): void {
     const dd = document.createElement('dd');
     dd.textContent = value;
     countsEl.append(dt, dd);
+  }
+
+  const hygiene = auditAuthoringHygiene(editor.bundle);
+  hygieneBadgeEl.textContent = String(hygiene.totalIssues);
+  hygieneBadgeEl.className = hygiene.totalIssues > 0 ? 'badge dirty' : 'badge';
+  fixSymmetryBtn.hidden = hygiene.asymmetricPairs.length === 0;
+  fixSymmetryBtn.textContent = `Fix asymmetric links (${String(hygiene.asymmetricPairs.length)})`;
+  hygieneListEl.innerHTML = '';
+  if (hygiene.totalIssues === 0) {
+    const li = document.createElement('li');
+    li.className = 'muted';
+    li.textContent = 'Symmetric links, unique connections, clean style.';
+    hygieneListEl.append(li);
+  } else {
+    for (const [a, b] of hygiene.asymmetricPairs) {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'issue-btn warning';
+      btn.textContent = `ASYM · ${a} → ${b} (missing reverse link)`;
+      btn.addEventListener('click', () => {
+        focusNode(a);
+      });
+      li.append(btn);
+      hygieneListEl.append(li);
+    }
+    for (const dup of hygiene.duplicateConnections) {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'issue-btn error';
+      btn.textContent = `COLLISION · ${dup.insights.join(' & ')} (${dup.key})`;
+      btn.addEventListener('click', () => {
+        if (dup.insights[0]) focusNode(dup.insights[0]);
+      });
+      li.append(btn);
+      hygieneListEl.append(li);
+    }
+    for (const st of hygiene.styleIssues) {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'issue-btn warning';
+      btn.textContent = `STYLE · ${st.id}: ${st.detail}`;
+      btn.addEventListener('click', () => {
+        focusNode(st.id);
+      });
+      li.append(btn);
+      hygieneListEl.append(li);
+    }
   }
 
   const dirty = editor.dirtyFiles();
@@ -362,6 +423,7 @@ function renderGraph(): void {
     tiers: selectedTiers(),
     showDeprecated: showDeprecatedBox.checked,
     issuesOnly: issuesOnlyBox.checked,
+    query: searchInput.value,
   });
 
   const nodeMap = new Map(filtered.nodes.map((n) => [n.id, n]));
@@ -591,8 +653,14 @@ function renderEditableChipSection(
     for (const val of values) {
       const chip = document.createElement('span');
       chip.className = 'edit-chip';
-      const label = document.createElement('span');
+      const label = document.createElement('button');
+      label.type = 'button';
+      label.className = 'chip-jump';
       label.textContent = val;
+      label.title = `Jump to ${val}`;
+      label.addEventListener('click', () => {
+        focusNode(val);
+      });
       chip.append(label);
       if (allowRemoveLast || values.length > 1) {
         const rm = document.createElement('button');
@@ -919,6 +987,55 @@ function renderInspector(): void {
   metaCard.append(dl);
   inspectorBody.append(metaCard);
 
+  // In-place wording editor (respects D-012 spoiler-safe lock on T1-T3 text)
+  if (node.kind === 'discovery' || node.kind === 'insight') {
+    const canEditText = !safe || node.spoilerTier === 0;
+    const textCard = document.createElement('div');
+    textCard.className = 'card';
+    const th = document.createElement('h3');
+    th.textContent = 'Edit wording in place';
+    textCard.append(th);
+    if (!canEditText) {
+      const locked = document.createElement('p');
+      locked.className = 'muted';
+      locked.textContent = `Disable Spoiler-safe (D-012) to edit T${String(node.spoilerTier)} text.`;
+      textCard.append(locked);
+    } else {
+      const form = document.createElement('div');
+      form.className = 'text-edit-form';
+      const isDisc = node.kind === 'discovery';
+      const disc = node.raw as DiscoveryDefinition;
+      const ins = node.raw as InsightDefinition;
+      const titleInput = document.createElement('input');
+      titleInput.type = 'text';
+      titleInput.maxLength = 80;
+      titleInput.value = isDisc ? disc.title : ins.title;
+      titleInput.setAttribute('aria-label', 'Entry title');
+      const bodyInput = document.createElement('textarea');
+      bodyInput.value = isDisc ? disc.observation : ins.statement;
+      bodyInput.setAttribute('aria-label', isDisc ? 'Discovery observation' : 'Insight statement');
+      const saveTextBtn = document.createElement('button');
+      saveTextBtn.type = 'button';
+      saveTextBtn.textContent = 'Apply wording';
+      saveTextBtn.addEventListener('click', () => {
+        const changed = isDisc
+          ? editor.updateDiscoveryText(node.id, {
+              title: titleInput.value,
+              observation: bodyInput.value,
+            })
+          : editor.updateInsightText(node.id, {
+              title: titleInput.value,
+              statement: bodyInput.value,
+            });
+        if (changed) rebuildView(`Updated wording on ${node.id}`);
+        else statusMsg.textContent = 'No wording change applied (empty or unchanged).';
+      });
+      form.append(titleInput, bodyInput, saveTextBtn);
+      textCard.append(form);
+    }
+    inspectorBody.append(textCard);
+  }
+
   // In-place link editors by kind
   if (node.kind === 'discovery') {
     inspectorBody.append(renderDiscoveryLinkEditor(node.raw as DiscoveryDefinition));
@@ -1155,6 +1272,78 @@ copySummaryBtn.addEventListener('click', () => {
     .catch(() => {
       statusMsg.textContent = summary;
     });
+});
+
+copyReportBtn.addEventListener('click', () => {
+  const md = buildCoordinatorMarkdownReport(editor.set, editor.bundle, editor.report);
+  void navigator.clipboard
+    .writeText(md)
+    .then(() => {
+      statusMsg.textContent = 'Copied spoiler-free Markdown PR report to clipboard.';
+    })
+    .catch(() => {
+      statusMsg.textContent = md;
+    });
+});
+
+fixSymmetryBtn.addEventListener('click', () => {
+  const count = editor.fixAllAsymmetricLinks();
+  if (count > 0) rebuildView(`Added ${String(count)} reciprocal link(s)`);
+});
+
+searchInput.addEventListener('input', renderGraph);
+searchInput.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    const filtered = filterMysteryGraph(fullLayout, {
+      regions: activeRegions,
+      kinds: selectedKinds(),
+      tiers: selectedTiers(),
+      showDeprecated: showDeprecatedBox.checked,
+      issuesOnly: issuesOnlyBox.checked,
+      query: searchInput.value,
+    });
+    if (filtered.nodes[0]) focusNode(filtered.nodes[0].id);
+  } else if (event.key === 'Escape') {
+    searchInput.value = '';
+    searchInput.blur();
+    renderGraph();
+  }
+});
+
+window.addEventListener('keydown', (event) => {
+  const target = event.target;
+  const inTextField =
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement;
+
+  if (!inTextField && event.key === '/') {
+    event.preventDefault();
+    searchInput.focus();
+    searchInput.select();
+    return;
+  }
+  if (!inTextField && event.key === 'Escape') {
+    if (searchInput.value.length > 0) {
+      searchInput.value = '';
+      renderGraph();
+    } else if (selectedId !== null) {
+      selectedId = null;
+      renderGraph();
+      renderInspector();
+    }
+    return;
+  }
+  if (!inTextField && (event.metaKey || event.ctrlKey)) {
+    const lower = event.key.toLowerCase();
+    if (lower === 'z' && !event.shiftKey) {
+      event.preventDefault();
+      if (editor.undo()) rebuildView('Undid edit');
+    } else if ((lower === 'z' && event.shiftKey) || lower === 'y') {
+      event.preventDefault();
+      if (editor.redo()) rebuildView('Redid edit');
+    }
+  }
 });
 
 loadDataset('main');
