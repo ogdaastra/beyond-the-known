@@ -172,6 +172,7 @@ export function createRockShade() {
       const pos = mesh.geometry.getAttribute('position');
       const color = mesh.geometry.getAttribute('color');
       const original = color.array.slice();
+      const encode = color.normalized ? Math.round : (value: number) => value;
       const shade = new Float32Array(pos.count);
       mesh.geometry.computeBoundingBox();
       const bounds = mesh.geometry.boundingBox;
@@ -202,11 +203,11 @@ export function createRockShade() {
           }
         for (let i = 0; i < pos.count; i++) {
           const s = shade[i] ?? 0;
-          // Bake from original RGB8 every time so replacement never compounds the shade.
+          // Bake from the unshaded sample every time so replacement never compounds the shade.
           const j = i * 3;
-          color.array[j] = Math.round((original[j] ?? 0) * (1 - 0.76 * s));
-          color.array[j + 1] = Math.round((original[j + 1] ?? 0) * (1 - 0.68 * s));
-          color.array[j + 2] = Math.round((original[j + 2] ?? 0) * (1 - 0.5 * s));
+          color.array[j] = encode((original[j] ?? 0) * (1 - 0.76 * s));
+          color.array[j + 1] = encode((original[j + 1] ?? 0) * (1 - 0.68 * s));
+          color.array[j + 2] = encode((original[j + 2] ?? 0) * (1 - 0.5 * s));
         }
         color.needsUpdate = true;
       }

@@ -204,3 +204,35 @@ it('keeps the weathered face projection continuous across corners and independen
   view.remove(batch);
   expect(release).toHaveBeenCalledOnce();
 });
+
+it('meets the next tile at the same colour and retains the lifted floor after a shade rebuild', () => {
+  const view = createBasinTerrainView({
+    quality: QUALITY_PRESETS.low,
+    add: vi.fn(),
+    remove: vi.fn(),
+  });
+  const map = new MeshLambertMaterial();
+  const south = new Mesh(tile([-12], [1]), map);
+  const north = new Mesh(tile([-12, -20], [1, 1]), map);
+  south.position.z = -128;
+  north.position.z = -256;
+  north.geometry.getAttribute('position').setZ(0, 128);
+  north.geometry.getAttribute('position').setZ(1, 52);
+  view.add(south);
+  view.add(north);
+  const a = south.geometry.getAttribute('color');
+  const b = north.geometry.getAttribute('color');
+  expect(a.getX(0)).toBeCloseTo(b.getX(0), 6);
+  expect(a.getY(0)).toBeCloseTo(b.getY(0), 6);
+  expect(a.getZ(0)).toBeCloseTo(b.getZ(0), 6);
+  const high = b.getY(1);
+  expect(high).toBeGreaterThan(1);
+  const ledge = new Mesh(new BoxGeometry(), map);
+  view.add(ledge);
+  expect(b.getY(1)).toBe(high);
+  for (const object of [north, south, ledge]) {
+    view.remove(object);
+    object.geometry.dispose();
+  }
+  map.dispose();
+});
