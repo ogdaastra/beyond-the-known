@@ -36,7 +36,7 @@
     "observation": "Tall slate-grey piers, split at the crown into unequal vertical tines, stand in paired arcs across the terrace. Scanner ranging measures their gaps and pier heights in clean 1:2 and 2:3 proportions, canted inwards towards the lower basin floor.",
     "trigger": "scan",
     "location": { "position": [8, 6, 48], "radius": 6 },
-    "relatedDiscoveries": ["basin_dry_channels", "basin_coastal_glyphs"],
+    "relatedDiscoveries": ["basin_dry_channels", "basin_coastal_glyphs", "basin_sunken_rib_arch"],
     "reveals": ["pat_downward_orientation"],
     "prerequisites": [],
     "spoilerTier": 0
@@ -67,7 +67,9 @@
     "relatedDiscoveries": [
       "basin_silent_craft",
       "basin_radial_tide_pools",
-      "basin_tide_glass_fronds"
+      "basin_tide_glass_fronds",
+      "basin_submerged_vent_flute",
+      "basin_seabed_resonator"
     ],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
@@ -160,7 +162,7 @@
     "observation": "Basalt along the northern waterline is deeply pitted and rounded, yet a thin warm-toned metallic lip recessed into the stone joint retains razor-crisp bevels with no oxide, pitting or mineral crust.",
     "trigger": "scan",
     "location": { "position": [-12, 1.25, -40], "radius": 4 },
-    "relatedDiscoveries": ["basin_sealed_aperture"],
+    "relatedDiscoveries": ["basin_sealed_aperture", "basin_seabed_resonator"],
     "reveals": ["pat_selective_persistence"],
     "prerequisites": [],
     "spoilerTier": 1

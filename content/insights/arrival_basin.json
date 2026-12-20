@@ -8,7 +8,8 @@
       "basin_hollow_sounding",
       "basin_gravity_reading",
       "basin_radial_tide_pools",
-      "basin_compact_horizon"
+      "basin_compact_horizon",
+      "basin_chime_shell_echo"
     ],
     "earnedBy": [
       {
@@ -18,6 +19,14 @@
       {
         "kind": "connection",
         "discoveries": ["basin_hollow_sounding", "basin_radial_tide_pools"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["basin_hollow_sounding", "basin_chime_shell_echo"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["basin_compact_horizon", "basin_hollow_sounding"]
       }
     ],
     "recontextualizes": [],
@@ -28,11 +37,24 @@
     "id": "ins_harmonic_grammar",
     "title": "Whole-Number Tuning Intervals",
     "statement": "The notched coastal plinth and the spacing of the split-blade piers mark simple whole-number ratios; matching those intervals physically tunes the basin's conduits.",
-    "supportedBy": ["basin_split_blade_arches", "basin_coastal_glyphs", "basin_sealed_aperture"],
+    "supportedBy": [
+      "basin_split_blade_arches",
+      "basin_coastal_glyphs",
+      "basin_sealed_aperture",
+      "basin_sunken_rib_arch"
+    ],
     "earnedBy": [
       {
         "kind": "connection",
         "discoveries": ["basin_split_blade_arches", "basin_coastal_glyphs"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["basin_coastal_glyphs", "basin_sealed_aperture"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["basin_sunken_rib_arch", "basin_coastal_glyphs"]
       },
       {
         "kind": "solution",

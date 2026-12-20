@@ -19,6 +19,42 @@
   },
   {
     "schemaVersion": 1,
+    "id": "struct_basin_acoustic_vent",
+    "name": "Terrace Floor Slatted Ring",
+    "region": "arrival_basin",
+    "position": [0, 2.75, 12],
+    "discoveries": ["basin_subterranean_hum"],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_basin_sounding_slab",
+    "name": "Exposed Bedrock Sounding Slab",
+    "region": "arrival_basin",
+    "position": [20, 4.375, 4],
+    "discoveries": ["basin_hollow_sounding"],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_basin_eastern_upright",
+    "name": "Eastern Knoll Stone Upright",
+    "region": "arrival_basin",
+    "position": [32, 12, -24],
+    "discoveries": ["basin_gravity_reading"],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_basin_tide_pools",
+    "name": "Stone-Rimmed Shore Pools",
+    "region": "arrival_basin",
+    "position": [-20, 0.1875, 12],
+    "discoveries": ["basin_radial_tide_pools"],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
     "id": "struct_basin_aperture",
     "name": "Coastal Conduit Aperture",
     "region": "arrival_basin",
