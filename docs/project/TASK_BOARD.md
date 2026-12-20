@@ -401,7 +401,8 @@ The coordinator owns the live checklist in
 dive and deeper layers in the Azure 013edcc master capture. Local Chromium
 uses software WebGL, so point 8 still needs target hardware after 1–7.
 The new facilitator sheet is separate from the held focus page.
-The two-region journey passed with 23 records after reload. A separate
+The two-region journey with debug positioning and normal inputs retained
+all 29 records after reload on a local build with cdf7e67. A separate
 keyboard-only crossing passed from fresh spawn without debug positioning
 (3.3 minutes on software WebGL). See tests/route/README.md.
 

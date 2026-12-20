@@ -18,16 +18,23 @@ The coordinator does live checks under D-040. Hold the focus play-test.
   update links, first-use controls, checkpoint recovery and the pause screen
   are wired through existing services. The blind-test sheet is separate.
 - Browser coverage includes default inputs after moving between sites,
-  a two-way swim, all 23 records on a fresh slot, a journal submission with
+  a two-way swim, all 29 records on a fresh slot, a journal submission with
   reload and a byte-for-byte comparison of the previous save download.
 - The stack passed npm run check (372 passed, one skipped, 3.12 MB gzip).
   Both regional tests passed. A separate keyboard-only crossing from spawn
   reached the next region underwater in 3.3 minutes on software WebGL.
   Run npm run test:e2e -- -c tests/route --workers=1 to repeat it.
+- The full browser run passed 64 of 65 cases. Desktop boot took over 30s
+  on software WebGL. Only that case now gets a longer deadline.
+  Combined locally with cdf7e67, npm run check passed (379 passed, one
+  skipped, 3.28 MB gzip). Five browser tests passed including desktop boot
+  (32.4s), the return swim, the full journal and both journeys.
 
 ## In progress (exactly where I stopped)
 
-- Coordinator review and deployment. Move each row to Done only after merge
+- Coordinator sync under D-036, review and deployment. The five conflicting
+  audio and UI files on 16b1ba6 match parent a4ce457. Recheck per D-039.
+  Move each row to Done only after merge
   and check the coordinator's live report before claiming D-031.
 
 ## Blocked / waiting on
