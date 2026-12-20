@@ -77,3 +77,8 @@ focus to the first selected observation without submitting or requesting a save.
 On taller displays the initial hints explain mouse look and Escape alongside
 the current interaction and journal bindings. Short displays keep the compact
 strip. Settings group the controls for view, reading, motion and sound.
+
+Expanded Saves shows the local timestamp and elapsed minutes and seconds
+of the stored checkpoint. After a confirmed successful import, Download
+previous save exports the displaced slot verbatim until the next successful
+import or reload. Use Export save beforehand for a durable backup.
