@@ -76,6 +76,7 @@ import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
+import { makeBearings } from './world/wayfinding';
 import { makeApproach } from './world/trail';
 import { basinPassage } from './world/entrance';
 import { basinLedges } from './world/ledges';
@@ -253,6 +254,7 @@ async function boot(): Promise<void> {
     if (set === 'main')
       streamed = await createWorld({
         approach: makeApproach,
+        bearings: makeBearings,
         passage: basinPassage,
         underwater: shelfPassages,
         bus,

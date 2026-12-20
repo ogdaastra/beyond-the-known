@@ -1,3 +1,4 @@
+import type { makeBearings } from './wayfinding';
 import type { makeApproach } from './trail';
 import { cutStone, stoneBatch, type Stone } from './stone';
 import type { Ledge } from './ledges';
@@ -53,6 +54,7 @@ interface Services {
   physics: Pick<GameServices['physics'], 'addCollider' | 'removeCollider'>;
   underwater?: readonly Passage[];
   passage?: Vec3;
+  bearings?: typeof makeBearings;
   approach?: typeof makeApproach;
 }
 export interface StreamedWorld extends WorldService {
@@ -88,6 +90,7 @@ export async function createWorld({
   physics,
   underwater = [],
   passage,
+  bearings,
   approach,
 }: Services): Promise<StreamedWorld> {
   const response = await fetch('/streamed/world.json');
@@ -130,6 +133,7 @@ export async function createWorld({
 
   function install(chunk: Chunk, data: TerrainMesh) {
     let arch: Mesh | undefined;
+    let fins: ReturnType<typeof makeBearings>;
     let trail: ReturnType<typeof makeApproach>;
     const id = slot(chunk.x, chunk.z);
     const position: Vec3 = [chunk.x * CHUNK_SIZE, 0, chunk.z * CHUNK_SIZE];
@@ -158,6 +162,10 @@ export async function createWorld({
       if (collider) physics.removeCollider(collider);
       render.remove(mesh);
       geometry.dispose();
+      if (fins) {
+        render.remove(fins.mesh);
+        fins.dispose();
+      }
       if (trail) {
         render.remove(trail);
         trail.geometry.dispose();
@@ -170,6 +178,13 @@ export async function createWorld({
     }
     try {
       render.add(mesh);
+      fins = bearings?.(chunk, data);
+      if (fins) {
+        render.add(fins.mesh);
+        walls.push(
+          physics.addCollider({ shape: fins.shape, position: [0, 0, 0], group: 'static' }),
+        );
+      }
       trail = approach?.(chunk, data);
       if (trail) render.add(trail);
       const local = stones.filter(
