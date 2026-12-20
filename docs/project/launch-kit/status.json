@@ -129,6 +129,11 @@
   ],
   "decisions": [
     [
+      "D-047",
+      "New live site",
+      "Azure was down, so the game now lives on Vercel at beyond-the-known-smoky.vercel.app and updates on every merge."
+    ],
+    [
       "D-046",
       "Reliable test runs",
       "Every change to the game now gets its full test run, and only the newest build goes live."

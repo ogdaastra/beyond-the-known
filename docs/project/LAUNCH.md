@@ -48,7 +48,7 @@ In each account, create one environment (claude.ai/code, environment settings) w
 - **Name:** `beyond-the-known`
 - **Repository:** `beyond-the-known` (the account needs GitHub access to it, step 3)
 - **Network:** unrestricted, or limited with package managers allowed plus the asset hosts in
-  ASSET_SOURCES.md and the live site's host, `zealous-ground-02a972e10.6.azurestaticapps.net`
+  ASSET_SOURCES.md and the live site's host, `beyond-the-known-smoky.vercel.app` (D-047)
 - **Setup script:** the one below for that agent
 
 Agents 1, 3, 5 and 6:
@@ -122,7 +122,8 @@ controller lands (Agent 5, M1) the camera slowly orbits the placeholder scene.
 
 ## Azure Static Web Apps (free plan)
 
-Live site: https://zealous-ground-02a972e10.6.azurestaticapps.net (deploys from `main`).
+Live site: https://beyond-the-known-smoky.vercel.app (Vercel, deploys from `main`, D-047). The old Azure Static Web Apps site,
+https://zealous-ground-02a972e10.6.azurestaticapps.net, is a fallback while Azure is down.
 
 The app is linked to this repository through GitHub, so Azure created the repository secret
 `AZURE_STATIC_WEB_APPS_API_TOKEN_ZEALOUS_GROUND_02A972E10`. The repository's own
