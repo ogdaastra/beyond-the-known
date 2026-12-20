@@ -18,7 +18,8 @@ fixing them is the whole critical path this round. A2's crossing stack (#309 to 
 
 **Stack rule (D-045).** When a stack is green, the coordinator squash-merges its tip and closes
 the lower PRs as included. Fix review findings **on the tip**, after syncing the stack onto
-`main`; do not open fix PRs below it.
+`main`; do not open fix PRs below it. The coordinator turned the sent-back PRs into drafts:
+mark the tip ready for review once it is green.
 
 **Rules for every PR (D-044):** player-facing on the story route, live in the default game, a
 before and after screenshot and one line on what the creative director will notice. Plans,
