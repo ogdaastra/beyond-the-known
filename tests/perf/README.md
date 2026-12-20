@@ -185,3 +185,34 @@ On Chromium 156 SwiftShader, both 1440 × 810 at DPR 1.5 and 1920 × 1080 at DPR
 drew 42 calls and 56,260 triangles at spawn. The denser display's low buffer
 went from 1620 × 911 to 1440 × 810 (21% fewer pixels). The 1080p display retained
 1440 × 810. This is a fill cost limit. Verify sustained FPS on hardware.
+
+### Live verification and resident art
+
+Use the live smoke suite's Azure URL instead of starting a preview by setting
+`BTK_LIVE=1`. The view check prints the deployed revision and waits for the
+panorama, cloud mask and fitted instrument before comparing pixels. The focus
+report includes its own revision. Check both before comparing runs.
+
+```sh
+BTK_LIVE=1 FOCUS_ART=1 FOCUS_FRAMES=24 npx playwright test -c tests/perf/studies.config.ts \
+  '(weather|dive|sea|view|focus).study'
+```
+
+The stricter art guard also requires all 13 visible site roots and four plant
+batches. Omit the live flag to repeat against the local production build.
+Use the hardware settings above for acceptance.
+
+On 19 December 2026 Azure served `3f8f6d6`. Dive, weather, sea lighting, foreground
+and low checks passed. One sky, one cloud mask and one scanner were present.
+18,338 pixels stayed fixed through a world FOV change. The deployment preceded
+the latest coastal art. The live sample used the original terrain and water
+guard. The local sample required all focus art.
+
+| Build                         |  FPS | p95 ms | Callback ms | Draws | Triangles | Callbacks >50 ms |
+| ----------------------------- | ---: | -----: | ----------: | ----: | --------: | ---------------: |
+| Azure `3f8f6d6`               | 1.00 | 1599.9 |        7.17 |    47 |    65,496 |                0 |
+| Local `31ce622` with #179–183 | 1.90 |  849.9 |        2.78 |    51 |    76,410 |                0 |
+
+Chromium 156 SwiftShader, 1920 × 1080, low buffer 1440 × 810, 20 warm-up and
+24 measured frames. These are two inventories with different art and load
+conditions. Neither measures the D-018 devices or establishes a speedup.
