@@ -25,6 +25,7 @@ import {
 
 import type { Footprint } from './contact-shade';
 import { createRelief } from './coast-relief';
+import type { CoveredSwim } from './passage-light';
 import { createSeaLight } from './sea-light';
 import { createWater } from './water';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
@@ -44,7 +45,7 @@ const LOW_DISPLAY_PIXELS = 1920 * 1080;
 export interface ThreeRenderService extends RenderService {
   readonly renderer: WebGLRenderer;
   readonly view: ReturnType<typeof createViewLayer>;
-  enableBasin(stones: readonly Footprint[]): void;
+  enableBasin(stones: readonly Footprint[], passages: readonly CoveredSwim[]): void;
   setWaterSurfaces(surfaces: readonly WaterSurface[]): void;
   connect(bus: EventBus): void;
   setWeather(weather: Weather): void;
@@ -135,7 +136,8 @@ export function createThreeRenderService(
 
   return {
     view,
-    enableBasin(stones) {
+    enableBasin(stones, passages) {
+      seaLight.passages.replace(passages);
       relief.bake(stones);
       releaseSky ??= bindBasinSky(resources.assets, atmosphere.setPanorama);
     },
@@ -214,6 +216,7 @@ export function createThreeRenderService(
     },
     render() {
       if ((window.devicePixelRatio || 1) !== lastDpr) resize();
+      seaLight.passages.focus(camera.position.x, camera.position.z);
       renderer.render(scene, camera);
       view.draw(renderer);
     },

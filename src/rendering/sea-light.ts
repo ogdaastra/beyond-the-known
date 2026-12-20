@@ -1,5 +1,6 @@
 import { Color, Vector4, type WebGLProgramParametersWithUniforms } from 'three';
 import type { WaterSurface } from '../contracts';
+import { createPassageLight } from './passage-light';
 import { shafts } from './shafts';
 import { waterTint } from './materials/water';
 
@@ -33,6 +34,9 @@ const light = `
       vec3 absorption = mix(vec3(0.31, 0.12, 0.08), vec3(0.18, 0.047, 0.045), shelf);
       vec3 transmission = exp2(-depth * absorption);
       outgoingLight = outgoingLight * transmission + seaTint * (1.0 - transmission) * (0.23 + 0.42 * shelf);
+      vec2 archLight = passageLight(seaPosition);
+      outgoingLight *= 1.0 - archLight.x * 0.52;
+      outgoingLight += (diffuseColor.rgb + 0.034) * vec3(0.34, 1.35, 1.04) * archLight.y;
       if (seaDetail && depth < 26.0) {
         // Intersect two warped wave trains on the actual bed. No projected
         // texture, screen-space swimming, or layers over dry silhouettes.
@@ -42,7 +46,7 @@ const light = `
         float crest = 1.0 - smoothstep(0.0, 0.23, abs(waves.x + waves.y * 0.85));
         float fade = smoothstep(0.0, 0.4, depth) * (1.0 - smoothstep(6.0, 26.0, depth));
         fade *= 1.0 - smoothstep(10.0, 30.0, distance(cameraPosition, seaPosition));
-        outgoingLight *= 1.0 + 1.16 * crest * fade;
+        outgoingLight *= 1.0 + 1.16 * crest * fade * (1.0 - archLight.x);
       }
       break;
     }
@@ -51,7 +55,9 @@ const light = `
 `;
 
 export function createSeaLight() {
+  const passages = createPassageLight();
   const uniforms = {
+    ...passages.uniforms,
     seaBounds: { value: Array.from({ length: LIMIT }, () => new Vector4()) },
     seaLevel: { value: new Float32Array(LIMIT) },
     seaTop: { value: -1e6 },
@@ -63,6 +69,7 @@ export function createSeaLight() {
   };
   return {
     uniforms,
+    passages,
     replace(surfaces: readonly WaterSurface[]) {
       uniforms.seaCount.value = Math.min(surfaces.length, LIMIT);
       uniforms.seaTop.value = -1e6;

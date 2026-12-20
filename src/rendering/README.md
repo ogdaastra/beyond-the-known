@@ -183,3 +183,11 @@ and UVs still come from A4. In air, distant height fog uses part of the slant
 distance to avoid clearing the haze when turning towards a screen edge.
 Exposed tips retain more contrast than their feet. The adjustment fades out
 at sea level, preserving the underwater visibility curve.
+
+## Covered water
+
+Bind the two ten-metre passages from the composition root alongside the
+static stone footprints. Their mouth positions and roof lifts shape a local
+field that suppresses shafts and caustics under cover and adds reflected
+light near either opening. The same field reaches the walls, plants, bed
+and water column. No extra light, draw or collision geometry is required.
