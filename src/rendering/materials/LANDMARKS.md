@@ -37,3 +37,11 @@ Regenerate both levels from the repository root with
 ```sh
 node --import tsx --input-type=module -e "import {basinModel} from './tools/asset-pipeline/basin.ts'; import {writeFileSync} from 'node:fs'; writeFileSync('assets/models/placeholder/basin.glb',(await basinModel()).glb)"
 ```
+
+## Folded bay
+
+The first northern site uses one pair of ribs and a second rotated
+pair five metres behind it. The opening is 4 m wide and 5 m high.
+The slot above is one metre wide. Both levels keep the same extremities
+and warm seams. The inner folds retire at 18 m. The sea hides both at
+54 m. The starting view has no additional draw or asset transfer.
