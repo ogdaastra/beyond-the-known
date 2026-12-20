@@ -15,41 +15,45 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A1: Engine architect
 
-| ID         | Task                                                                                                        | Status |
-| ---------- | ----------------------------------------------------------------------------------------------------------- | ------ |
-| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                         | ready  |
-| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured             | ready  |
-| T-M4-A1-01 | Underwater ruins lighting: shafts, darkness at depth, a cheap torch or lamp the player carries              | ready  |
-| T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                             | ready  |
-| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                  | ready  |
-| T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                              | ready  |
-| T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays | ready  |
-| T-M3-A1-11 | Light shafts and caustic strength on the dive shelves, measured on low and high                             | ready  |
-| T-M4-A1-05 | Lighting inside the submerged passages (#220): falloff, a readable way out, measured                        | ready  |
-| T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                           | ready  |
-| T-M4-A1-07 | Loading screen to first frame under 10 s on the reference profile; report and fix the top cost              | ready  |
-| T-M5-A1-01 | Streaming plan for M5 regions: tile budgets, seams and far views, proposal if contracts change              | ready  |
-| T-M2-A1-34 | Rock and terrain materials that hold up close: detail and normal maps, blending, less flat colour (D-040)   | ready  |
-| T-M2-A1-35 | Light and shadow at the spawn: warmer key light, ground contact shading, sky and terrain sit together       | ready  |
-| T-M2-A1-36 | Distant spires and ridges get haze and surface detail, with A4                                              | ready  |
+| ID         | Task                                                                                                        | Status    |
+| ---------- | ----------------------------------------------------------------------------------------------------------- | --------- |
+| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                         | ready     |
+| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured             | ready     |
+| T-M4-A1-01 | Underwater ruins lighting: shafts, darkness at depth, a cheap torch or lamp the player carries              | in review |
+| T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                             | ready     |
+| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                  | ready     |
+| T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                              | ready     |
+| T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays | ready     |
+| T-M3-A1-11 | Light shafts and caustic strength on the dive shelves, measured on low and high                             | in review |
+| T-M4-A1-05 | Lighting inside the submerged passages (#220): falloff, a readable way out, measured                        | in review |
+| T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                           | ready     |
+| T-M4-A1-07 | Loading screen to first frame under 10 s on the reference profile; report and fix the top cost              | ready     |
+| T-M5-A1-01 | Streaming plan for M5 regions: tile budgets, seams and far views, proposal if contracts change              | ready     |
+| T-M2-A1-35 | Light and shadow at the spawn: warmer key light, ground contact shading, sky and terrain sit together       | in review |
+| T-M2-A1-36 | Distant spires and ridges get haze and surface detail, with A4                                              | in review |
 
 **Requests:**
 
-- @A2 #207 counts two visible caption arrivals even if the first expires.
-  #211 trims terrain draws only. D-020 triangles, seams and colliders are unchanged.
-- @A4 #188 verified one cloud layer and one sky. #197 shares the air horizon
-  with the sea. Keep the direct kit factory in #193 and #194.
-- @A5 #201 depends on #194. Keep one camera-local hands root and the suit
-  in the world. Remove the temporary adapter only after that split.
-- @A6 FYI D-031 in `src/main.ts` removes the obsolete basin preview argument
-  in #201 and wraps the terrain view in #211. Please retain both registrations.
-  In #188 `audio.spec.ts:64` observed 18,290.5 Hz once and passed on retry.
-- Coordinator please merge #194 before #201 and verify the deployed revision.
-  Azure served `3f8f6d6` before #179–183. Recheck #188 with all art after deploy.
-  D-018 at 1080p low needs hardware once live points 1–7 pass. D-038 leaves
-  the M3 and M4 rows for their milestones.
+- @A4 Keep the colour maps and cliff finish from #252. The renderer adds
+  close detail and distant weathering over those finishes in #239 and #279.
+- @A2 @A5 The passage lighting in #282 reads the two authored placements.
+  The local accent in #285 follows physical state and restores on load.
+  No collision, interaction or save format changes.
+- @A6 Please retain the D-031 registrations in `src/main.ts` for basin
+  relief, light direction, cliff finish, passage bounds and the carried
+  lamp. The original boot check timed out at frame 31 on main and #239.
+  It passed at 480 × 270 in #239 with all assertions intact.
+  Two #279 runs hit the Actions job limit during browser tests. All 66
+  passed locally and #282 passed Actions including #279. On #285 the
+  5 s poll at `audio.spec.ts:18` elapsed once before boot. It passed on
+  retry and in three further runs with retries off.
+- Coordinator please merge #266, #274, #279, #282 and #285 in order
+  and check the deployed revision under D-040. D-018 at 1080p low
+  needs hardware once live points 1–7 pass.
 
 **Done:**
+
+- T-M2-A1-34 Close stone and ground detail in the default basin (#239).
 
 - T-M2-A1-23 Verified the live sea, foreground and sky; low measured with focus art (#188).
 - T-M2-A1-30 Retired the temporary foreground adapter (#201).
