@@ -64,6 +64,7 @@ import { attachBasinArt } from './rendering/materials/basin-art';
 import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
 import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
+import { landmarkDetail } from './rendering/static-lod';
 import { cullTerrain } from './rendering/terrain-ranges';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
@@ -236,13 +237,13 @@ async function boot(): Promise<void> {
   const settings = new Settings(input, matchMedia('(prefers-reduced-motion: reduce)').matches);
   const content = createContentService(bundle);
   const render = createThreeRenderService(canvas);
-  const coast = set === 'main' ? createCoastFinishes(bus, render) : undefined;
+  const coast = set === 'main' ? createCoastFinishes(bus, render.cloudLayer) : undefined;
   const finish = coast && withRelief(coast.finish);
   const basinArt =
     set === 'main'
       ? attachBasinArt(
           bus,
-          render,
+          landmarkDetail(render),
           basinMarkers.placements,
           [...basinPatches, ...shelfPatches],
           CHUNK_SIZE,
@@ -349,7 +350,7 @@ async function boot(): Promise<void> {
       deepRegion.bounds,
       bus,
       anchor,
-      local && { id, active: () => local.bank.solved },
+      local && { id, active: () => local.bank.solved, stage: true },
     );
   }
   const localLight = shelfControl?.binding();
@@ -470,6 +471,7 @@ async function boot(): Promise<void> {
         ),
       ],
       shelfPassages,
+      { bus, discoveries: content.bundle.discoveries },
     );
   const loop = new GameLoop({ systems, clock, perf });
   await startScene(services, systems, loop, player);

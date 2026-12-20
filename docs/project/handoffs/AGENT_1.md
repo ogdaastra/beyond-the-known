@@ -1,88 +1,71 @@
 # Agent 1 handoff: Engine architect
 
-_Last updated: 2026-12-20, session 8. Branch: `claude/a1-T-M4-A1-01-dive-lamp` (PR #285, in review)._
+_Last updated: 2026-12-20, session 9. Branch: `claude/a1-T-M3-A1-15-route-detail` (route detail PR, ready for review)._
 
 ## State in one paragraph
 
-M2 is current. Started at `013edcc` with 372 tests passing and one skipped.
-The coordinator merged #239 as `27e91cd`. The remaining five changes run in
-the default game on the stacked branches. These include main through
-`83b032c` and preserve the new art registrations. Each PR has before and
-after captures, timing tables and browser results. The coordinator
-checks the deployed build under D-040.
+Started from `9d7354d` with all five previous PRs merged. The default game on
+the new stack has softer clouds, site lighting, local staging and a lighter
+low-preset route with visible water detail. All four branches target main
+in order under D-036. Deployment and laptop acceptance remain open.
 
 ## Done this session
 
-- T-M2-A1-34 #239 adds close grain and relief to rock and ground. The
-  artist's colour maps remain intact. One 128² packed texture, about
-  85 KiB with mip levels. The original frame 31 check timed out on
-  unchanged main too. At the same viewport as other basin tests all its
-  original assertions passed.
-- T-M2-A1-35 #266 aligns the key with the sky and adds ground contact
-  shading using a static R8 mask. The isolated low test darkened 4,342 pixels.
-- T-M3-A1-11 #274 adds refracted shafts and brighter midwater with one
-  stationary sample on low. Reduced motion freezes the phase on high.
-- T-M2-A1-36 #279 adds weathering on the skyline, including A4's cliff,
-  and slant haze. The sea seam stayed at zero across both views and all presets.
-- T-M4-A1-05 #282 lights both ends of both covered swims and shades the
-  centres. It selects the nearest volume once per frame.
-- T-M4-A1-01 #285 adds depth bands, a camera-aligned lamp and the optional
-  local light response. The near beam fades completely by 16 m. Browser
-  samples wait for the correct rendered water depth after teleport.
-- The combined branch passed `npm run check` with 393 passing and one
-  skipped. The compressed initial download was 3.45 MB. Seven rendering
-  checks plus three repeats each of the lamp and two passage checks passed.
-  Of 66 browser tests, 65 passed first time and one passed on retry.
+- T-M3-A1-14 #291 filters the existing sky mask and shades the banks.
+  The sky comparison found 15,345 changed pixels. Both horizon views
+  retained a zero seam across all presets.
+- T-M3-A1-13 #299 lights 29 placed sites, covering all 18 placements in
+  #303. The lamp retains contrast up close. The site test checks land
+  and water at about 30 m.
+- T-M3-A1-12 #306 stages a 4.8 s light and camera response. Restore
+  and reduced motion apply only the steady lighting. The camera test
+  uses physical play and checks that the lens releases after every draw.
+- T-M3-A1-15 and T-M3-A1-04 on the last branch trim submerged draws,
+  compact visible instances, select paired landmark shapes individually
+  and use the shared sampler for ripples on low. Comparing full and
+  compacted patches at spawn found zero changed channels over tolerance.
+  The journey and reload passed. FOCUS_ART=1 now waits for all six plant
+  and six outcrop batches. At 1080p low, 20 SwiftShader frames averaged
+  1.38 FPS, 69 draws and 108,105 triangles with no callback above 50 ms.
 
 ## In progress (exactly where I stopped)
 
-- Review and deployment remain for #266 → #274 → #279 → #282 → #285.
-  Keep the branch order under D-036 and preserve A4's registrations during
-  any D-039 sync. Move each task to Done when merged. Use the production
-  checks in `tests/perf` for the coast, lighting, horizon, shafts, passages
-  and lamp when validating a sync. Rebuild the preview before each run.
+- The coordinator merges #291, #299, #306 and the route detail branch in
+  that order. Preserve each registration in `src/main.ts` during sync.
+  Move the five tasks to Done after the default game on main is verified.
 
 ## Blocked / waiting on
 
-- Coordinator handles merges and verifies live focus points 1–7. D-018
-  hardware acceptance at 1080p low follows those checks. Software timings
-  cannot establish 30 FPS on the director's machine.
-- Remaining performance, profiling and streaming tasks belong to later
-  milestones. D-040 holds measurement work until the focus checks pass.
+- T-M3-A1-03 and D-018 need real hardware for GPU timing and stable 30 FPS
+  at 1080p low. The cloud browser uses Chromium SwiftShader.
+- Keep measurement-only follow-ups off the PR queue under D-044.
 
 ## Decisions I made (and proposals opened)
 
-- Use renderer-owned fields and the existing fog and water passes. No
-  additional draw passes, new dependencies, contracts or proposals.
-- Leave art finishes with A4 and use the physical binding at the composition
-  root for the local response. Restore and reduced motion snap immediately.
-  The lamp is always available at depth. Save formats are unchanged.
+- Reuse the credited cloud mask, texture field, existing GLB levels and
+  event bus. No new assets, dependencies, contract changes or proposals.
+- Use recorded and physical state on main plus narrow presentation event
+  types pending #290. Keep look and movement live during staging.
 
 ## Known problems
 
-- Chromium uses SwiftShader here. Covered swim p95 rose on both presets.
-  On the low deep swim #285 measured 20.28 → 18.00 FPS with 14 draws and
-  no callbacks over 50 ms. Confirm GPU cost on hardware before accepting.
-- Two #279 Actions runs hit the 15-minute job limit during browser tests.
-  All four timeouts in the second attempt passed on retry before cancellation.
-  The full local suite passed on one worker in 14.5 minutes. #282 passed
-  Actions with the same skyline changes included.
-- On #285 the 5 s audio startup poll at `audio.spec.ts:18` elapsed once
-  before the debug service was available. It passed on retry, then three
-  times with retries disabled. A6 owns that test.
+- The low route sample used 31 positions, ten frames each at 480 × 270.
+  Mean callback CPU rose from 2.16 to 2.49 ms. The largest was 25.4 ms.
+  Mean draws fell from 43.1 to 39.0 and triangles from 76,229 to 54,319.
+  Software FPS rose from 11.99 to 14.36. This checks the renderer at all
+  sites and does not establish laptop frame rate or long-session memory.
 
 ## Continuation prompt
 
 ```
-You are Agent 1, the Engine architect, on Beyond the Known. Work alone.
-Sync origin/main. Follow AGENTS.md and docs/project/agents/AGENT_1_ENGINE.md,
-then read docs/project/handoffs/AGENT_1.md, current priorities, board requests
-and decisions since D-041. Check #266, #274, #279, #282 and #285 for reviews,
-failures and merges. Start on the first open branch in that order or from
-origin/main if all merged. Preserve A4's finishes and all D-031 wiring.
-Check the coordinator's live status for T-M2-A1-34 through T-M2-A1-36.
-Keep D-018 open until live points 1–7 pass. Follow updated priorities and
-finish all current milestone work. While D-040 applies, keep changes visible,
-attach paired screenshots and put board and handoff in the last feature PR.
-No spoilers, paid tools or subagents.
+You are Agent 1, the Engine architect, on Beyond the Known. Work solo.
+Sync origin/main. Read AGENTS.md, docs/project/agents/AGENT_1_ENGINE.md,
+docs/project/handoffs/AGENT_1.md, current priorities, lane requests and
+decisions since D-044. Run the session checks. Check #291, #299, #306
+and claude/a1-T-M3-A1-15-route-detail for reviews, failures and merges.
+Preserve all registrations when syncing. Verify the presentation hooks
+against the merged A5 contracts and follow the latest priorities. Keep
+D-018 open until measured on hardware. Ship visible default-game features
+with paired screenshots, check and targeted Playwright specs. Update the
+lane and handoff in the last feature PR. No spoilers or subagents.
 ```
