@@ -64,6 +64,10 @@ export class FirstPersonController implements GameSystem {
   private pitch = 0;
   private verticalSpeed = 0;
   private breath = 1;
+  private plunge = false;
+  get gliding() {
+    return this.plunge;
+  }
   private reaching = false;
   get bracing() {
     return this.reaching;
@@ -107,6 +111,7 @@ export class FirstPersonController implements GameSystem {
     this.mode = 'walking';
     this.medium = 'air';
     this.breath = 1;
+    this.plunge = false;
     this.reaching = false;
     this.forcedRise = false;
     this.lastPhase = 'ready';
@@ -317,6 +322,7 @@ export class FirstPersonController implements GameSystem {
     this.delta[0] = (right * cos - forward * sin) * distance;
     this.delta[2] = (-forward * cos - right * sin) * distance;
 
+    this.plunge = false;
     this.reaching = false;
     if (swimming) {
       const inputY = this.forcedRise
@@ -325,8 +331,11 @@ export class FirstPersonController implements GameSystem {
       // Stop on release, even mid-stroke. Only settle to the waterline with the eye in air.
       const hovering = inputY === 0 && water.depth > this.eye;
       const lift = Math.min(inputY > 0 ? 2.6 : 1.1, (water.depth - FLOAT_DEPTH) * 4);
-      const targetY = inputY < 0 ? -2.2 : lift;
-      const damped = Math.max(-3, Math.min(3, this.verticalSpeed));
+      // Streamline for shaft travel. Only an explicit descent at depth
+      // can engage the glide. Releasing descent still stops immediately.
+      this.plunge = inputY < 0 && this.sprint && water.depth > this.eye;
+      const targetY = inputY < 0 ? (this.plunge ? -4.4 : -2.2) : lift;
+      const damped = Math.max(this.plunge ? -4.4 : -3, Math.min(3, this.verticalSpeed));
       this.verticalSpeed = hovering ? 0 : damped + (targetY - damped) * Math.min(1, 12 * dt);
       this.delta[1] = this.verticalSpeed * dt;
       // A rising swimmer can follow a sloping underside out of a passage.
@@ -472,6 +481,7 @@ export class FirstPersonController implements GameSystem {
     this.eye = this.previousEye = this.crouch ? CROUCH_EYE : STANDING_EYE;
     this.verticalSpeed = this.jumpBuffer = 0;
     this.breath = 1;
+    this.plunge = false;
     this.reaching = false;
     this.forcedRise = false;
     this.breathe(services, 0, 0);

@@ -21,18 +21,21 @@ export class FirstPersonKit implements GameSystem {
   private reach = 0;
   private tuck = 0;
   private brace = 0;
+  private glide = 0;
 
   constructor(
     private readonly movement: () => MovementMode,
     private readonly reducedMotion: () => boolean,
     private readonly createKit: () => ReturnType<typeof makeFieldKit> = makeFieldKit,
     private readonly bracing: () => boolean = () => false,
+    private readonly gliding: () => boolean = () => false,
   ) {}
   init(services: KitServices) {
     if (this.kit) throw new Error('Kit already active');
     this.services = services;
     this.kit = this.createKit();
     this.last.copy(services.render.camera.position);
+    this.glide = 0;
     this.phase = this.pace = this.raised = this.reach = this.tuck = this.brace = 0;
     const { root, hands } = this.kit;
     hands.name = 'first-person-hands';
@@ -64,6 +67,7 @@ export class FirstPersonKit implements GameSystem {
       // A close stance keeps the tool below the line of sight. A blocked
       // stand keeps the crouched pose until the controller actually rises.
       const targetTuck = climbing ? 1 : mode === 'crouching' ? 0.65 : 0;
+      this.glide += (Number(swimming && this.gliding() && moving) - this.glide) * ease;
       this.brace += (Number(swimming && this.bracing()) - this.brace) * ease;
       this.tuck += (targetTuck - this.tuck) * ease;
       this.pace += ((!still && moving ? 1 : 0) - this.pace) * ease;
@@ -86,8 +90,8 @@ export class FirstPersonKit implements GameSystem {
     const push = Math.sin(this.phase) * this.pace;
     const recovery = Math.cos(this.phase) * this.pace;
     const stride = swimming || climbing ? 0 : push;
-    const wave = swimming ? push : 0;
-    const sweep = swimming ? recovery : 0;
+    const wave = swimming ? push * (1 - this.glide) : 0;
+    const sweep = swimming ? recovery * (1 - this.glide) : 0;
     const pull = climbing ? push : 0;
     const lift = climbing ? recovery : 0;
     const grip = 1 - this.raised;
@@ -96,21 +100,34 @@ export class FirstPersonKit implements GameSystem {
     const active = this.raised;
     const spread = Math.min(1, camera.aspect / 1.4);
     left.position.set(
-      (-0.32 + 0.09 * this.reach + 0.055 * this.tuck + 0.065 * sweep + 0.03 * lift) * spread,
+      (-0.32 +
+        0.13 * this.glide +
+        0.09 * this.reach +
+        0.055 * this.tuck +
+        0.065 * sweep +
+        0.03 * lift) *
+        spread,
       -0.28 +
         0.21 * this.brace +
+        0.08 * this.glide +
         breath +
         0.035 * stride +
         0.09 * this.reach +
         (swimming ? 0.065 : climbing ? 0.085 : 0) +
         0.055 * wave +
         0.105 * pull,
-      -0.49 - 0.066 * stride - 0.1 * this.reach + 0.045 * this.tuck - 0.09 * sweep - 0.048 * lift,
+      -0.49 -
+        0.15 * this.glide -
+        0.066 * stride -
+        0.1 * this.reach +
+        0.045 * this.tuck -
+        0.09 * sweep -
+        0.048 * lift,
     );
     left.rotation.set(
       0.46 + 0.72 * this.brace + 0.24 * wave + 0.25 * lift,
       -0.34 - 0.24 * sweep,
-      -1.38 + wave * 0.32 + 0.17 * pull,
+      -1.38 + 0.94 * this.glide + wave * 0.32 + 0.17 * pull,
     );
     // Carry the wrist lower and farther forward when idle. Keep the
     // original working position and the fitted scanner at full scale.

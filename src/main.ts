@@ -385,6 +385,7 @@ async function boot(): Promise<void> {
         () => settings.values.reducedMotion,
         () => makeFieldKit(render.assets),
         () => player.bracing,
+        () => player.gliding,
       ),
     );
   }
