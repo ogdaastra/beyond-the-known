@@ -27,9 +27,29 @@ test('the chapter reader links back to the exact observation and survives reload
   );
   await page.keyboard.press('j');
   const chapter = page.getByLabel('Story chapter');
-  await expect(chapter.locator('option')).toHaveCount(5);
-  await chapter.selectOption('1');
   const entry = page.getByLabel('Recorded moment');
+  const groups = await chapter
+    .locator('option')
+    .evaluateAll((items) => items.map((item) => item.getAttribute('value') ?? ''));
+  expect(groups.filter((value) => value !== '0')).toEqual(['1', '2', '3', '4']);
+  // Field notes only exist while some recorded finds have no assigned chapter.
+  const expected = await page.evaluate(() =>
+    (window as Window & { __BTK__?: GameServices }).__BTK__?.discovery
+      .recordedDiscoveries()
+      .map((r) => r.discovery)
+      .sort(),
+  );
+  const shown: string[] = [];
+  for (const group of groups) {
+    await chapter.selectOption(group);
+    const records = await entry
+      .locator('option')
+      .evaluateAll((items) => items.map((item) => item.getAttribute('value') ?? ''));
+    expect(records.length).toBeGreaterThan(0);
+    shown.push(...records);
+  }
+  expect(shown.sort()).toEqual(expected);
+  await chapter.selectOption('1');
   await entry.selectOption({ index: 1 });
   const pageTitle = await story.locator('h4').textContent();
   await expect(story.locator('.log-content p').first()).not.toBeEmpty();
