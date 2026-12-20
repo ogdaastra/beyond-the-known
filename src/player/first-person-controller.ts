@@ -33,6 +33,7 @@ export interface ControllerOptions {
   readonly invertY?: boolean;
   readonly toggleSprint?: boolean;
   readonly toggleCrouch?: boolean;
+  readonly hasReserve?: () => boolean;
   readonly inAirStream?: (feet: Vec3) => boolean;
   /** Supplied at boot for streamed worlds. Resolves when the destination collider is live. */
   readonly prepareGround?: (feet: Vec3) => Promise<number>;
@@ -257,7 +258,10 @@ export class FirstPersonController implements GameSystem {
     if (depth > 0 && !refuge) {
       // Reserve enough air for a measured round trip and a short observation.
       const cost = 1 + Math.min(0.75, depth / 8);
-      this.breath = Math.max(0, this.breath - (dt * cost) / 36);
+      this.breath = Math.max(
+        0,
+        this.breath - (dt * cost) / (this.options.hasReserve?.() ? 72 : 36),
+      );
       if (this.breath === 0) this.forcedRise = true;
     } else {
       this.breath = Math.min(1, this.breath + dt / 4);

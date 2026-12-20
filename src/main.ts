@@ -69,6 +69,7 @@ import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
 import { ScanFeedback } from './gameplay/scan-feedback';
+import { SurveyGear } from './gameplay/gear';
 import { fieldReader } from './gameplay/field-reader';
 import { fieldGoals } from './gameplay/field-goals';
 import { FocusSites } from './gameplay/focus-sites';
@@ -328,10 +329,12 @@ async function boot(): Promise<void> {
     streamed && !orbitOnly
       ? shelfMechanism(content, interaction, () => settings.values.reducedMotion)
       : null;
+  const gear = new SurveyGear(uiRoot);
   const player = new FirstPersonController(
     streamed
       ? {
           prepareGround: streamed.prepareGround.bind(streamed),
+          hasReserve: () => gear.reserve,
           inAirStream: (feet) => shelfControl?.inAirStream(feet) ?? false,
         }
       : {},
@@ -419,9 +422,12 @@ async function boot(): Promise<void> {
   ];
   if (streamed && !orbitOnly) {
     systems.push(
+      gear,
       new Receiver(false, undefined, {
+        extended: () => gear.receiver,
         root: uiRoot,
-        calibrated: () => !!basinControl?.calibrated || physical.some(({ bank }) => bank.solved),
+        calibrated: () =>
+          gear.receiver || !!basinControl?.calibrated || physical.some(({ bank }) => bank.solved),
       }),
       new FirstPersonKit(
         () => player.movementMode,

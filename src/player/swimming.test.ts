@@ -11,6 +11,7 @@ function pool(
   bed = -10,
   inAirStream = () => false,
   roof = false,
+  hasReserve = () => false,
 ) {
   const feet: [number, number, number] = [x, y, 0];
   const held = new Set<InputAction>();
@@ -32,7 +33,7 @@ function pool(
       applied: [dx, feet[1] - old, dz] as Vec3,
     };
   });
-  const player = new FirstPersonController({ toggleCrouch: true, inAirStream });
+  const player = new FirstPersonController({ toggleCrouch: true, hasReserve, inAirStream });
   player.init({
     clock,
     bus,
@@ -325,4 +326,13 @@ it.each([1, 2])('glides on explicit descent and brakes at depth at %i steps per 
   held.add('swim_down');
   advance(1200, steps);
   expect(player.gliding).toBe(false);
+});
+
+it('can reach the deep floor and hold position with the field reserve', () => {
+  for (const equipped of [false, true]) {
+    const { held, advance, feet } = pool(210, -1.6, null, -53, undefined, false, () => equipped);
+    held.add('swim_down');
+    advance(60 * 28);
+    expect(feet[1] === -53).toBe(equipped);
+  }
 });

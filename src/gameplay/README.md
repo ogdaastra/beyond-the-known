@@ -53,3 +53,8 @@ On success FocusSites also presents the authored observation through
 `story:moment-experienced`. The journal record is the durable history.
 FieldReader displays it during play. Reading, listening or scanning again
 replays the observation without another checkpoint. Loading never replays it.
+
+SurveyGear restores passive field upgrades from three observations. The lamp
+follows the camera underwater, the receiver's falloff distance changes from
+24 to 60 metres, and reserve air doubles time at a given depth. These affect
+reach and perception only. Restore and import rebuild the full kit.
