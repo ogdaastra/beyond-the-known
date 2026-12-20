@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import type { BufferGeometry } from 'three';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & { __BTK__?: GameServices };
 
@@ -9,6 +10,30 @@ test('the moving shells and bands draw on the northern swim', async ({ page }) =
   await page.waitForFunction(() =>
     Boolean((window as Host).__BTK__?.render.scene.getObjectByName('mantle-close')),
   );
+  // The indexed procedural fallback is available immediately. Both
+  // non-indexed detail levels must arrive before we measure the live draw.
+  const levels = () =>
+    page.evaluate(() => {
+      const scene = (window as Host).__BTK__?.render.scene;
+      return ['mantle-close', 'mantle-far'].map((name) => {
+        const group = scene?.getObjectByName(name)?.parent;
+        if (!group || group.children.length !== 2) return 0;
+        let triangles = 0;
+        for (const child of group.children) {
+          const geo = (child as typeof child & { geometry: BufferGeometry }).geometry;
+          if (geo.index) return 0;
+          triangles += geo.getAttribute('position').count / 3;
+        }
+        return triangles;
+      });
+    });
+  await expect
+    .poll(async () => (await levels()).every((n) => n > 0), { timeout: 15000 })
+    .toBe(true);
+  const [near = 0, far = 0] = await levels();
+  expect(near).toBeLessThanOrEqual(1500);
+  expect(far).toBeLessThanOrEqual(400);
+  expect(near).toBeGreaterThan(far);
   await page.evaluate(() => {
     (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position: [0, -18.25, -202] });
   });

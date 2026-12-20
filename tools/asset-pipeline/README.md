@@ -15,6 +15,15 @@ outputs together before replacing matching paths. It prints bounds, triangles, d
 vertex bytes, compressed file bytes and draw count per model. Limits are 5,000 triangles
 per piece, 8 MiB per file and 150 MiB for the tree, including unchanged files.
 
+## Swimming model
+
+Rebuild both detail levels and their separate light bands together.
+The open shell faces forward along +Z and shares the existing animation pivot.
+
+```sh
+node --import tsx --input-type=module -e "import {swimmerModel} from './tools/asset-pipeline/swimmer.ts'; import {writeFileSync} from 'node:fs'; writeFileSync('assets/models/creatures/phase-drifter.glb',(await swimmerModel()).glb)"
+```
+
 ## Model recipe
 
 Save this example as /tmp/shapes.json. Each array entry becomes a separate GLB in

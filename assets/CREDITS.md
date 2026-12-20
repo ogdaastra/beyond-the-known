@@ -45,6 +45,12 @@ CC0 assets coast-rock, coast-cliff and shelf-rock with original cut profiles by 
 The shoreline foam mask is self-made by A4 at load time in
 `src/rendering/materials/strand.ts`. It uses no source photographs.
 
+## Swimming models
+
+| Asset                                | Source                          | Author | Licence   |
+| ------------------------------------ | ------------------------------- | ------ | --------- |
+| `models/creatures/phase-drifter.glb` | tools/asset-pipeline/swimmer.ts | A4     | Self-made |
+
 ## Recording a new asset
 
 Use one row per file, with its exact path relative to this folder in backticks.
