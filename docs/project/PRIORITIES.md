@@ -32,6 +32,7 @@ merges; never ask whether to continue (D-037, D-038).
    - goals come from A3's content: read `bundle.story[0].goals` (with `completeWhen`), emit
      `goal:changed` with the content goal id and text, retire the interim copy;
    - one goal line on screen: A6's route HUD shows it (agree in Requests);
+   - the goal box must not cover the Pause button at the lower left (it does on 0e21db7);
    - physical controls keep focus near story sites (`story-route.spec.ts:44` fails at
      `basin_control_2` with #319's moments).
 2. **T-M3-A5-18:** one browser test from a fresh start to the revelation.
@@ -66,8 +67,7 @@ merges; never ask whether to continue (D-037, D-038).
 
 ## Agent 4: Art
 
-1. **T-M3-A4-14** spawn view (focus check 6): confirm the smooth peak and the hazy spire cluster
-   are fixed on the live build; screenshots from the spawn and looking right.
+1. **T-M3-A4-16:** the story-moment kit reads from 30 m in both regions on low (with A1's light).
 2. **T-M3-A4-16:** the story-moment kit reads at 30 m in both regions on low (with A1's light).
 3. Then your M4 tasks.
 
@@ -80,16 +80,16 @@ merges; never ask whether to continue (D-037, D-038).
 
 ## M2 focus-area checklist (still open for the creative director's verdict)
 
-Checked by the coordinator on build a35623a: 33 live browser checks pass, no page errors.
-Screenshots: [spawn](evidence/live-a35623a-spawn.jpg), [looking right](evidence/live-a35623a-right.jpg).
+Checked by the coordinator on build a35623a (points 1 to 5, 7) and 0e21db7 (point 6, after round 12): no page errors.
+Screenshots: [title](evidence/live-0e21db7-title.jpg), [spawn on 0e21db7](evidence/live-0e21db7-spawn.jpg), [spawn on a35623a](evidence/live-a35623a-spawn.jpg).
 
-| #   | Point                                               | State on a35623a                                                                                                                                                   |
-| --- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | Destination and two more points from spawn          | Pass: the worn trail leads to the gateway; ridge, spires and water read on either side                                                                             |
-| 2   | Everything placed for a reason                      | Pass: rocks and plants frame the walk; the grey block is gone                                                                                                      |
-| 3   | Four things to do, with feedback                    | Pass in browser checks: land and underwater scans, listening, the controls, all surviving reload                                                                   |
-| 4   | A real sea that holds the player at depth           | Pass: the shelves are now lit and inviting, the deep swim has a lamp pool, passages lead back out                                                                  |
-| 5   | Hands, tools, body when looking down                | Pass: hands, scanner and suit in view; the scanner still sits large at the lower right                                                                             |
-| 6   | Consistent, good-looking art                        | Open: the large smooth peak right of the gateway looks untextured, clouds are blocky and low resolution, and the far-left spire cluster reads as a hazy grey smear |
-| 7   | Layered ambient sound                               | Pass: A6 heard land, surf, dive and deeper layers on the live build; regional crossfade is now live                                                                |
-| 8   | Low holds 30 FPS on the creative director's machine | Needs the creative director's hardware once 1 to 7 pass                                                                                                            |
+| #   | Point                                               | State on a35623a                                                                                                                                           |
+| --- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Destination and two more points from spawn          | Pass: the worn trail leads to the gateway; ridge, spires and water read on either side                                                                     |
+| 2   | Everything placed for a reason                      | Pass: rocks and plants frame the walk; the grey block is gone                                                                                              |
+| 3   | Four things to do, with feedback                    | Pass in browser checks: land and underwater scans, listening, the controls, all surviving reload                                                           |
+| 4   | A real sea that holds the player at depth           | Pass: the shelves are now lit and inviting, the deep swim has a lamp pool, passages lead back out                                                          |
+| 5   | Hands, tools, body when looking down                | Pass: hands, scanner and suit in view; the scanner still sits large at the lower right                                                                     |
+| 6   | Consistent, good-looking art                        | Pass on 0e21db7: soft lit clouds, the right-hand peak is textured rock, the left spires read as sharp silhouettes. The creative director judges it in play |
+| 7   | Layered ambient sound                               | Pass: A6 heard land, surf, dive and deeper layers on the live build; regional crossfade is now live                                                        |
+| 8   | Low holds 30 FPS on the creative director's machine | Needs the creative director's hardware once 1 to 7 pass                                                                                                    |
