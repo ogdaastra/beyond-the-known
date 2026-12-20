@@ -8,6 +8,7 @@ import { landmarkGeometry } from './rendering/materials/landmarks';
 import { placeHorizon } from './world/horizon';
 import { BoxGeometry, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial } from 'three';
 import {
+  audioCueId,
   discoveryId,
   entityId,
   regionId,
@@ -17,6 +18,8 @@ import {
   type GameEventMap,
   type GameServices,
   type GameSystem,
+  type PuzzleId,
+  type Vec3,
 } from './contracts';
 import {
   GameLoop,
@@ -36,6 +39,9 @@ import breath from '../assets/audio/dive-breath.ogg?url';
 import air from '../assets/audio/basin-air.ogg?url';
 import surf from '../assets/audio/basin-surf.ogg?url';
 import deep from '../assets/audio/basin-deep.ogg?url';
+import keys from '../assets/audio/story-keys.ogg?url';
+import texture from '../assets/audio/story-air.ogg?url';
+import { StoryScore } from './audio/score';
 import { createNullAudio, WebAudio } from './audio';
 import { DiscoveryEngine } from './discovery';
 import { puzzleSave } from './gameplay/puzzle-save';
@@ -201,7 +207,11 @@ async function boot(): Promise<void> {
   for (const issue of issues) console.error(`[content] ${issue.path}: ${issue.message}`);
   status.contentSet = set;
 
-  const bus = new TypedEventBus<GameEventMap & GoalEvents & MomentEvents>();
+  const bus = new TypedEventBus<
+    GameEventMap &
+      GoalEvents &
+      MomentEvents & { 'revelation:staged': { readonly puzzle: PuzzleId; readonly position: Vec3 } }
+  >();
   const clock = new SimulationClock();
   const perf = new PerfMonitor();
   if (params.has('lookdev')) {
@@ -236,7 +246,14 @@ async function boot(): Promise<void> {
 
   const physics = await createRapierPhysics();
   const input = new BrowserInput(canvas, clock);
-  const settings = new Settings(input, matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const score = set === 'main' ? new StoryScore({ keys, air: texture }) : undefined;
+  const settings = new Settings(
+    input,
+    matchMedia('(prefers-reduced-motion: reduce)').matches,
+    (level) => {
+      score?.setVolume(level);
+    },
+  );
   const content = createContentService(bundle);
   const render = createThreeRenderService(canvas);
   const coast = set === 'main' ? createCoastFinishes(bus, render) : undefined;
@@ -309,7 +326,11 @@ async function boot(): Promise<void> {
     () => settings.values.captions,
     set === 'main' ? { air, surf, deep } : undefined,
     set === 'main' ? { bubbles, surface, breath } : undefined,
+    score,
   );
+  const stopScore = bus.on('revelation:staged', () => {
+    audio.play(audioCueId('score_revelation'));
+  });
   const services: GameServices = {
     bus,
     clock,
@@ -392,6 +413,7 @@ async function boot(): Promise<void> {
       dispose() {
         removeScene();
         stopLight?.();
+        stopScore();
         stopRestore?.();
         ribs?.dispose();
         shelf?.dispose();
@@ -401,6 +423,9 @@ async function boot(): Promise<void> {
         input.dispose();
       },
     },
+    ...(streamed && !orbitOnly
+      ? [routeHud(uiRoot, bus), storyReader(uiRoot, bus, () => settings.values.captions)]
+      : []),
     createPauseMenu(
       uiRoot,
       settings,
@@ -444,8 +469,6 @@ async function boot(): Promise<void> {
   ];
   if (streamed && !orbitOnly) {
     systems.push(
-      routeHud(uiRoot, bus),
-      storyReader(uiRoot, bus, () => settings.values.captions),
       new Receiver(false, undefined, {
         root: uiRoot,
         calibrated: () => !!basinControl?.calibrated || physical.some(({ bank }) => bank.solved),

@@ -80,3 +80,16 @@ The two coastal regions share running recordings. On a boundary crossing only
 the fundamental changes, with a 1.2 second crossfade in Web Audio. The caption
 follows Settings and names the arriving region. First spawn remains quiet.
 Changing to an unrelated ambience or disposing still releases all three loops.
+
+## Story music
+
+The first gesture loads two [CC0 excerpts](../../assets/CREDITS.md).
+The piano is the first 30 seconds of Kimiko Ishizaka's recording of Bach's Aria
+at 32 kHz. Kevin MacLeod's sustained texture is 41–67 seconds at 24 kHz.
+Both are mono Vorbis with a high-pass filter and a two-second tail fade.
+
+The Web Audio clock schedules offsets, speeds, fades and staggered entrances.
+The opening, arrival, three reader modes and final staging have distinct phrases.
+Replacing a cue fades its voices and discards late decodes. The long phrase
+has priority over ordinary cues and duplicate staging signals. Restore clears it.
+Only the score uses Music volume. Master volume still applies to everything.

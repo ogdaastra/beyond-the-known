@@ -127,3 +127,6 @@ appear, with unsorted finds in Field notes. Each chapter follows the player's
 own discovery order and shows elapsed time. Show evidence returns to its exact
 checkbox and Jump to section returns to Story record without losing selections.
 The optional authored chapter overrides the temporary chapter assignments.
+
+Music volume and Preview music in Settings adjust the score independently.
+Older settings default to 65 percent. Sound captions cover the score as well.

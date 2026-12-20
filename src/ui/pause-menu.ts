@@ -1,4 +1,4 @@
-import { SYSTEM_ORDER, type GameSystem, type InputAction } from '../contracts';
+import { audioCueId, SYSTEM_ORDER, type GameSystem, type InputAction } from '../contracts';
 import type { recordedChapters } from './chapters';
 import { journalPages, renderJournal } from './journal';
 import { createControlHints } from './control-hints';
@@ -270,6 +270,14 @@ export function createPauseMenu(
       field('textScale', 'Text size', 100, 150, 5, '%');
       group('Audio and captions');
       field('volume', 'Master volume', 0, 100, 1, '%');
+      if (story) {
+        field('music', 'Music volume', 0, 100, 1, '%');
+        options.append(
+          button('Preview music', () => {
+            services.audio.play(audioCueId('score_sample'));
+          }),
+        );
+      }
       field('subtitles', 'Subtitles');
       field('captions', 'Sound captions');
       options.append(

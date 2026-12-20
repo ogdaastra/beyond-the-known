@@ -1,5 +1,6 @@
 import {
   SYSTEM_ORDER,
+  audioCueId,
   type ContentBundle,
   type DiscoveryService,
   type EventBus,
@@ -85,7 +86,7 @@ export function routeHud(root: HTMLElement, events: Pick<EventBus<GoalEvents>, '
   return {
     id: 'route-hud',
     order: SYSTEM_ORDER.ui,
-    init({ bus, world, clock, content, discovery, render }) {
+    init({ bus, world, clock, content, discovery, render, audio }) {
       const route = routeData(content.bundle);
       let live = false;
       const show = (id: string, text: string, chapter?: number) => {
@@ -106,6 +107,7 @@ export function routeHud(root: HTMLElement, events: Pick<EventBus<GoalEvents>, '
         heading.textContent = arrival?.title ?? content.region(region)?.name ?? '';
         subtitle.textContent = arrival?.subtitle ?? '';
         card.hidden = false;
+        audio.play(audioCueId('score_arrival'));
         window.clearTimeout(timer);
         timer = window.setTimeout(() => {
           card.hidden = true;

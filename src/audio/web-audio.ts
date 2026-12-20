@@ -1,3 +1,4 @@
+import { scorePhrases, type StoryScore } from './score';
 import { Coast, type CoastTracks } from './coast';
 import { Vector3 } from 'three';
 import {
@@ -222,6 +223,7 @@ export class WebAudio implements AudioService, GameSystem {
     private readonly captionsEnabled: () => boolean = () => true,
     private readonly tracks?: CoastTracks,
     private readonly dive?: DiveTracks,
+    private readonly score?: StoryScore,
   ) {}
 
   get unlocked(): boolean {
@@ -274,7 +276,11 @@ export class WebAudio implements AudioService, GameSystem {
           this.play(audioCueId('shelf_root'));
           this.play(audioCueId('shelf_fifth'));
           this.play(audioCueId('shelf_octave'));
+          this.play(audioCueId('score_revelation'));
         }
+      }),
+      bus.on('save:loaded', () => {
+        this.score?.reset();
       }),
       bus.on('audio:cue', ({ cue, position }) => {
         this.play(cue, position ? { position } : {});
@@ -292,6 +298,7 @@ export class WebAudio implements AudioService, GameSystem {
       this.master = ctx.createGain();
       this.master.gain.value = this.level;
       this.master.connect(ctx.destination);
+      this.score?.connect(ctx, this.master, this.events.signal);
       this.ambience = ctx.createGain();
       this.filter = ctx.createBiquadFilter();
       this.filter.type = 'lowpass';
@@ -380,6 +387,11 @@ export class WebAudio implements AudioService, GameSystem {
   }
 
   play(cue: AudioCueId, options: PlayOptions = {}): AudioHandle | null {
+    if (this.score && scorePhrases(cue))
+      return this.score.play(cue, (text) => {
+        if (this.captionsEnabled())
+          this.services?.bus.emit('ui:notification', { kind: 'system', text });
+      });
     const tone = cues.get(cue);
     const clip = tone?.recording;
     const text = clip && this.clips.has(clip.key) && !options.loop ? clip.caption : tone?.caption;

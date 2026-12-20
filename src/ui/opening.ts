@@ -43,6 +43,7 @@ export function showOpening(
   back.textContent = 'Previous';
   panel.append(words, next, back, auto, skip);
   film.append(panel);
+  const music = audio.play(audioCueId('score_opening'));
   let step = 0;
   let timer = 0;
   let sound: ReturnType<GameServices['audio']['play']> = null;
@@ -61,6 +62,7 @@ export function showOpening(
   const finish = () => {
     window.clearTimeout(timer);
     sound?.stop(0.2);
+    music?.stop(0.6);
     film.close();
     film.remove();
     if (!paused) {

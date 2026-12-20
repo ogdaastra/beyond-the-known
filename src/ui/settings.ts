@@ -13,6 +13,7 @@ const preferences = z.object({
   fov: z.number().int().min(50).max(100),
   reducedMotion: z.boolean(),
   textScale: z.number().int().min(100).max(150),
+  music: z.number().int().min(0).max(100).default(65),
   volume: z.number().int().min(0).max(100),
   subtitles: z.boolean(),
   captions: z.boolean(),
@@ -39,6 +40,7 @@ export function defaultPreferences(reducedMotion: boolean): Preferences {
     reducedMotion,
     textScale: 100,
     volume: 80,
+    music: 65,
     subtitles: true,
     captions: true,
     controlHints: true,
@@ -53,7 +55,11 @@ export class Settings {
   private readonly initial: ReturnType<InputService['bindings']>;
   values: Preferences;
 
-  constructor(input: InputService, reducedMotion: boolean) {
+  constructor(
+    input: InputService,
+    reducedMotion: boolean,
+    private readonly musicLevel?: (value: number) => void,
+  ) {
     this.initial = structuredClone(input.bindings());
     this.actions = Object.keys(this.initial) as InputAction[];
     this.defaults = defaultPreferences(reducedMotion);
@@ -107,6 +113,7 @@ export class Settings {
       render.camera.updateProjectionMatrix();
     }
     audio.setMasterVolume(volume / 100);
+    this.musicLevel?.(this.values.music / 100);
     root.style.setProperty('--text-scale', String(textScale / 100));
     root.dataset['motion'] = reducedMotion ? 'reduced' : 'full';
   }

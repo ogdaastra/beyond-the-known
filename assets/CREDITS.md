@@ -42,6 +42,13 @@ HDR panorama under the [Poly Haven dedication](https://polyhaven.com/license).
 The shoreline foam mask is self-made by A4 at load time in
 `src/rendering/materials/strand.ts`. It uses no source photographs.
 
+## Story music
+
+| Asset                  | Source                                                                                           | Author                      | Licence |
+| ---------------------- | ------------------------------------------------------------------------------------------------ | --------------------------- | ------- |
+| `audio/story-keys.ogg` | https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_01_-_Aria.ogg                          | Kimiko Ishizaka, J. S. Bach | CC0     |
+| `audio/story-air.ogg`  | https://commons.wikimedia.org/wiki/File:Kevin_MacLeod_-_Alien_Spaceship_Atmosphere_%28cc0%29.ogg | Kevin MacLeod               | CC0     |
+
 ## Recording a new asset
 
 Use one row per file, with its exact path relative to this folder in backticks.

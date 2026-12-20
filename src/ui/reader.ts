@@ -150,6 +150,7 @@ export function storyReader(
         sound.hidden = !captions();
         sound.textContent = '♪ ' + (beat.caption ?? description);
         audio.play(audioCueId(beat.cue ?? cue));
+        audio.play(audioCueId('score_' + beat.kind));
         const scale = Number(root.style.getPropertyValue('--text-scale')) || 1;
         pages = passages(beat.text, Math.ceil((innerHeight <= 480 ? 95 : 180) / scale));
         progress.replaceChildren(...pages.map(() => document.createElement('i')));
