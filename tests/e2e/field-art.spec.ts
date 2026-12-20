@@ -63,3 +63,49 @@ test('the playable basin draws both gloves and switches the fitted tools', async
   await page.keyboard.up('f');
   await expect.poll(parts).toEqual(['grip', 'held-scanner', 'open-glove', 'readout']);
 });
+
+test('looking down draws a single fitted suit and both legs', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/?debug');
+  await page.waitForFunction(() => !!(window as Window & { __BTK__?: GameServices }).__BTK__);
+  await page.locator('#game-canvas').click();
+  await page.waitForFunction(() => document.pointerLockElement !== null);
+  await page.evaluate(async () => {
+    for (let i = 0; i < 3; i++)
+      await new Promise<number>((resolve) => requestAnimationFrame(resolve));
+    document.dispatchEvent(new MouseEvent('mousemove', { movementY: 770 }));
+  });
+
+  // Inspect the body independently of the camera used for hands and tools.
+  // Track submissions by object ID because the leg meshes share geometry.
+  const body = () =>
+    page.evaluate(async () => {
+      const scene = (window as Window & { __BTK__?: GameServices }).__BTK__?.render.scene;
+      const rigs = scene?.getObjectsByProperty('name', 'first-person-kit') ?? [];
+      const drawn = new Map<number, string>();
+      const restore: (() => void)[] = [];
+      for (const rig of rigs) {
+        rig.traverse((child) => {
+          if (child.name !== 'leg' && child.name !== 'suit') return;
+          const original = child.onAfterRender.bind(child);
+          child.onAfterRender = (...args) => {
+            original(...args);
+            const geometry = args[3];
+            if (geometry.hasAttribute('position') && geometry.getAttribute('position').count)
+              drawn.set(child.id, child.name);
+          };
+          restore.push(() => {
+            child.onAfterRender = original;
+          });
+        });
+      }
+      try {
+        for (let frame = 0; frame < 2; frame++)
+          await new Promise<number>((resolve) => requestAnimationFrame(resolve));
+        return { rigs: rigs.length, parts: [...drawn.values()].sort() };
+      } finally {
+        for (const reset of restore) reset();
+      }
+    });
+  await expect.poll(body, { timeout: 15000 }).toEqual({ rigs: 1, parts: ['leg', 'leg', 'suit'] });
+});

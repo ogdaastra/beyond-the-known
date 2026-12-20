@@ -43,6 +43,12 @@ test('low preset at the playable spawn with the resident focus area', async ({ p
         return false;
       if (!render.scene.getObjectByName('water-surfaces')?.children.length) return false;
       if (!full) return true;
+      let sites = 0,
+        plants = 0;
+      render.scene.traverseVisible(({ name }) => {
+        if (name.startsWith('basin_site_')) sites++;
+        if (name.startsWith('coastal-')) plants++;
+      });
       const uploaded = new Set<string>();
       const view = (render as typeof render & { view?: { scene: Scene } }).view;
       for (const scene of [render.scene, view?.scene]) {
@@ -67,6 +73,8 @@ test('low preset at the playable spawn with the resident focus area', async ({ p
           'coast-vane',
           'coast-cloud',
         ].every((name) => uploaded.has(name)) &&
+        sites === 13 &&
+        plants === 4 &&
         render.scene.getObjectsByProperty('name', 'basin-outcrops').length === 4 &&
         world.heightAt(-68, -44) === -20
       );
@@ -139,7 +147,7 @@ test('low preset at the playable spawn with the resident focus area', async ({ p
     process.env['FOCUS_OUT'] ?? info.outputPath('focus.json'),
     JSON.stringify(report, null, 2) + '\n',
   );
-  console.info(run.renderer, run.buffer, summary);
+  console.info(run.version, run.renderer, run.buffer, summary);
   const image = process.env['FOCUS_IMAGE'];
   if (image) {
     await page.keyboard.press('F3');
