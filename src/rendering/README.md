@@ -216,3 +216,11 @@ depth-tested batch catches the light in the air or water out to 44 m.
 Low keeps eight layers per site and freezes the drift. A new record or
 replay lifts the light locally for two seconds. Reduced motion keeps it
 steady. The effect has no input, interaction or save state.
+
+## Local staging
+
+The bound physical transition and the presentation event share one envelope.
+A wash crosses the receivers and shafts while the world lens eases in, holds
+for 1.75 seconds and releases. The original projection returns before the
+foreground draw. Look and movement stay live. Outside 25 m there is no lift.
+Restore and reduced motion go straight to steady light.

@@ -161,7 +161,14 @@ export function createThreeRenderService(
     diveLight: seaLight.dive,
     enableBasin(stones, passages, content) {
       seaLight.passages.replace(passages);
-      if (content) sites ??= createSiteLights(scene, content.bus, content.discoveries, relief);
+      if (content)
+        sites ??= createSiteLights(
+          scene,
+          content.bus,
+          content.discoveries,
+          relief,
+          seaLight.dive.uniforms,
+        );
       sites?.setDetail(quality.preset !== 'low');
       relief.bake(stones, sites?.field);
       releaseSky ??= bindBasinSky(resources.assets, atmosphere.setPanorama);
@@ -245,9 +252,22 @@ export function createThreeRenderService(
     },
     render() {
       if ((window.devicePixelRatio || 1) !== lastDpr) resize();
-      seaLight.dive.focus(camera.position.x, camera.position.z);
+      seaLight.dive.focus(camera.position.x, camera.position.z, camera.position.y);
       seaLight.passages.focus(camera.position.x, camera.position.z);
-      renderer.render(scene, camera);
+      // Tighten the world view for one beat. Never write the player's
+      // orientation or leave a changed projection for aiming or the kit.
+      const hold = seaLight.dive.uniforms.stageLight.value.y;
+      if (hold > 0 && immersion > 0) {
+        const original = camera.zoom;
+        camera.zoom *= 1 + 0.16 * hold;
+        camera.updateProjectionMatrix();
+        try {
+          renderer.render(scene, camera);
+        } finally {
+          camera.zoom = original;
+          camera.updateProjectionMatrix();
+        }
+      } else renderer.render(scene, camera);
       view.draw(renderer);
     },
     resize,

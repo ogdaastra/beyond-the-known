@@ -348,7 +348,7 @@ async function boot(): Promise<void> {
       deepRegion.bounds,
       bus,
       anchor,
-      local && { id, active: () => local.bank.solved },
+      local && { id, active: () => local.bank.solved, stage: true },
     );
   }
   const localLight = shelfControl?.binding();

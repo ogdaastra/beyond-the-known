@@ -57,3 +57,40 @@ it('ramps only the bound local accent over 2.5 s and honours restore, reduced mo
   restore();
   expect(localLight.value.w).toBe(1);
 });
+
+it('holds once, leaves a local change and never replays a camera move on restore', () => {
+  const light = createDiveLight();
+  const bus = new TypedEventBus();
+  const id = puzzleId('test_bank');
+  const stage = light.uniforms.stageLight.value;
+  let active = false;
+  light.bind(bounds, bus, [1, -24, -36], { id, stage: true, active: () => active });
+  const sample = (dt: number) => {
+    light.advance(dt);
+    light.focus(1, -36, -23);
+    return stage.y;
+  };
+  active = true;
+  const solve = () => {
+    bus.emit('puzzle:state-changed', { puzzle: id, state: 'solved' });
+  };
+  solve();
+  expect(sample(0)).toBe(0);
+  expect(sample(1.5)).toBe(1);
+  solve();
+  expect(sample(1.5)).toBe(1);
+  expect(sample(2)).toBe(0);
+  expect(stage.x).toBe(1);
+  light.focus(1, -76, -23);
+  expect(stage.x).toBe(0);
+  bus.emit('save:loaded', { slot: saveSlotId('test_slot') });
+  expect(sample(2)).toBe(0);
+  expect(stage.x).toBe(1);
+  active = false;
+  bus.emit('save:loaded', { slot: saveSlotId('test_slot') });
+  light.reduce(true);
+  solve();
+  expect(sample(1.6)).toBe(0);
+  expect(stage.x).toBe(1);
+  light.dispose();
+});

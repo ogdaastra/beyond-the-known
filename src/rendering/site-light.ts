@@ -14,6 +14,7 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import type { DiscoveryDefinition, EventBus, GameEventMap, Vec3 } from '../contracts';
+import type { createDiveLight } from './dive-light';
 import type { createRelief } from './coast-relief';
 
 // One metre per texel, with an empty border beyond the two playable regions.
@@ -75,7 +76,8 @@ const layers = 16;
 const vertexShader = `
   attribute vec4 emitter;
   uniform float seconds;
-  uniform vec4 response;
+  uniform vec4 response, localLight;
+  uniform vec3 stageLight;
   varying vec2 local;
   varying vec3 energy;
   void main(){
@@ -111,6 +113,10 @@ const vertexShader = `
     local = position.xy;
     gl_Position = projectionMatrix*eye;
     vec3 tint = wet ? vec3(0.48,1.0,0.83) : vec3(1.0,0.64,0.17);
+    if (wet && stageLight.x > 0.0) {
+      float reach = 1.0-smoothstep(10.0,27.0,distance(anchor,localLight.xyz));
+      tint = mix(tint,vec3(1.0,0.96,0.44),reach*stageLight.x);
+    }
     energy = mix(tint,vec3(1.0,0.97,0.72),0.48*bloom) * strength * fade;
   }`;
 
@@ -129,6 +135,7 @@ export function createSiteLights(
   bus: EventBus,
   sites: readonly DiscoveryDefinition[],
   relief: ReturnType<typeof createRelief>,
+  dive: ReturnType<typeof createDiveLight>['uniforms'],
 ) {
   const positions = new Map<string, Vec3>();
   for (const site of sites)
@@ -150,7 +157,7 @@ export function createSiteLights(
   const seconds = { value: 0 };
   const response = new Vector4(0, 0, 0, 0);
   const material = new ShaderMaterial({
-    uniforms: { seconds, response: { value: response }, grain: { value: relief.grain } },
+    uniforms: { ...dive, seconds, response: { value: response }, grain: { value: relief.grain } },
     vertexShader,
     fragmentShader,
     depthWrite: false,
