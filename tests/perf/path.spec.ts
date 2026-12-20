@@ -1,9 +1,47 @@
 import { writeFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import type { ThreeRenderService } from '../../src/rendering';
 import type { GameServices } from '../../src/contracts';
 
 type DebugWindow = Window & { __BTK__?: GameServices; __BTK_STATUS__?: { version: string } };
+
+// A slow renderer may let the HUD remove one caption before the next pulse.
+// Track DOM identities only during setup, outside the measured callbacks.
+async function pulseCounter(page: Page) {
+  const pulses = page.locator('.hud-notification').filter({ hasText: 'A pulse sounds.' });
+  const arrivals = await page.evaluateHandle(() => new Set<Element>());
+  return {
+    count: () =>
+      pulses.evaluateAll((items, seen) => {
+        for (const item of items) if (item.checkVisibility()) seen.add(item);
+        return seen.size;
+      }, arrivals),
+    dispose: () => arrivals.dispose(),
+  };
+}
+
+test('the orbit counts separate visible pulses even after the first expires', async ({ page }) => {
+  const caption = '<div class="hud-notification">A pulse sounds.</div>';
+  await page.setContent(caption + '<div hidden>' + caption + '</div>');
+  const pulses = await pulseCounter(page);
+  try {
+    expect(await pulses.count()).toBe(1);
+    expect(await pulses.count()).toBe(1);
+    await page
+      .locator('.hud-notification')
+      .first()
+      .evaluate((node) => {
+        node.remove();
+      });
+    expect(await pulses.count()).toBe(1);
+    await page.evaluate((html) => {
+      document.body.insertAdjacentHTML('beforeend', html);
+    }, caption);
+    expect(await pulses.count()).toBe(2);
+  } finally {
+    await pulses.dispose();
+  }
+});
 
 test('measure a fixed orbit in the production build', async ({ page }, info) => {
   const width = Number(process.env['PERF_WIDTH'] ?? 960);
@@ -62,10 +100,14 @@ test('measure a fixed orbit in the production build', async ({ page }, info) => 
         { timeout: 30_000 },
       )
       .toEqual({ sites: 13, patches: 4, models: 3, levels: 6 });
-    await page.keyboard.down('f');
-    await expect(
-      page.locator('.hud-notification').filter({ hasText: 'A pulse sounds.' }).nth(1),
-    ).toBeVisible({ timeout: 10_000 });
+    const pulses = await pulseCounter(page);
+    try {
+      expect(await pulses.count()).toBe(0);
+      await page.keyboard.down('f');
+      await expect.poll(pulses.count, { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
+    } finally {
+      await pulses.dispose();
+    }
   }
   const run = await page.evaluate(
     async ({ frames, variant, preset }) => {

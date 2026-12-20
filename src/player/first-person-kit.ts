@@ -103,9 +103,9 @@ export class FirstPersonKit implements GameSystem {
       -1.38 + wave * 0.32 + 0.17 * pull,
     );
     right.position.set(
-      (0.365 - 0.151 * active - grip * (0.025 * sweep + 0.025 * lift)) * spread,
-      -0.336 + breath - 0.024 * stride + 0.133 * active - grip * (0.033 * wave + 0.06 * pull),
-      -0.598 + 0.035 * stride + 0.058 * active + grip * (0.045 * sweep + 0.025 * lift),
+      (0.365 - 0.151 * active) * spread,
+      -0.336 + breath - 0.024 * stride + 0.133 * active,
+      -0.598 + 0.035 * stride + 0.058 * active,
     );
     right.rotation.set(
       0.47 - 0.19 * active - grip * (0.12 * wave + 0.09 * lift),

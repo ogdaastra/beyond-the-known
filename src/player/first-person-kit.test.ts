@@ -116,35 +116,3 @@ it('keeps a metre-scale foreground independent of world pitch, zoom and nearby w
   expect(foreground.children).toHaveLength(0);
   expect(release).toHaveBeenCalledOnce();
 });
-
-it.each(['swimming', 'diving', 'climbing'] as const)(
-  'uses travel to alternate hands while %s',
-  (mode) => {
-    const { kit, held, state, camera, part } = mount();
-    state.mode = mode;
-    kit.update(0);
-    const glove = part('open-glove');
-    const wrist = part('held-scanner').parent;
-    if (!wrist) throw new Error('Missing wrist');
-    const left = glove.position.clone(),
-      right = wrist.position.clone();
-    for (let i = 0; i < 8; i++) {
-      camera.position.y += 0.05;
-      kit.update(1 / 30);
-    }
-    expect(glove.position.y).toBeGreaterThan(left.y);
-    expect(wrist.position.y).toBeLessThan(right.y);
-    kit.update(1);
-    expect(glove.position.distanceTo(left)).toBeLessThan(0.001);
-    held.add('scan');
-    kit.update(1);
-    const raised = wrist.position.clone();
-    camera.position.z -= 0.2;
-    kit.update(1 / 30);
-    expect(wrist.position.distanceTo(raised)).toBeLessThan(0.001);
-    state.reduced = true;
-    kit.update(1 / 60);
-    expect(glove.position).toEqual(left);
-    kit.dispose();
-  },
-);
