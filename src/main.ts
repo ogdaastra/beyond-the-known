@@ -56,7 +56,7 @@ import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
-import { DiveFeedback } from './gameplay/dive-feedback';
+import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
 import { ScanFeedback } from './gameplay/scan-feedback';
 import { FocusSites } from './gameplay/focus-sites';
 import { Wildlife } from './gameplay/wildlife';
@@ -377,7 +377,10 @@ async function boot(): Promise<void> {
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
     systems.push(scanner, new Wildlife(interaction, scanner), new FocusSites(interaction, scanner));
-    systems.push(new ScanFeedback(scanner), new DiveFeedback(() => settings.values.reducedMotion));
+    systems.push(
+      new ScanFeedback(scanner),
+      new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
+    );
   }
   if (streamed) render.enableBasin(false);
   const loop = new GameLoop({ systems, clock, perf });
