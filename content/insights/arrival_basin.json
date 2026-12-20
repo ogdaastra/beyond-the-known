@@ -37,7 +37,12 @@
         "discoveries": ["basin_compact_horizon", "basin_gravity_reading"]
       }
     ],
-    "recontextualizes": [],
+    "recontextualizes": [
+      {
+        "discovery": "basin_compact_horizon",
+        "annotation": "The tight sea curve is not an atmospheric trick—this world is far smaller and more hollow than its 1g downward pull first implied."
+      }
+    ],
     "spoilerTier": 1
   },
   {

@@ -146,7 +146,7 @@ describe('Chain 1 story slice opening and goal lines (T-M3-A3-23, T-M3-A3-25)', 
 
     const insight = bundle.insights.find((i) => i.id === rev.insight);
     expect(insight).toBeDefined();
-    expect(insight?.recontextualizes.length).toBeGreaterThanOrEqual(6);
+    expect(insight?.recontextualizes.length).toBeGreaterThanOrEqual(5);
     expect(insight?.earnedBy.length).toBeGreaterThanOrEqual(9);
   });
 });

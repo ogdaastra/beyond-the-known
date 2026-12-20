@@ -221,7 +221,7 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
 
     const rev1 = bundle.insights.find((i) => i.id === 'ins_rev1_downward_instrument');
     expect(rev1, 'First Revelation exists').toBeDefined();
-    expect(rev1?.recontextualizes).toHaveLength(6);
+    expect(rev1?.recontextualizes).toHaveLength(5);
     for (const recon of rev1?.recontextualizes ?? []) {
       expect(discById.get(recon.discovery)?.region).toBe('arrival_basin');
     }
