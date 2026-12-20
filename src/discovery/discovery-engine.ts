@@ -66,6 +66,7 @@ export class DiscoveryEngine implements DiscoveryService {
     });
 
     for (const insight of this.deps.content.bundle.insights) {
+      if (insight.deprecated === true) continue;
       if (insight.earnedBy.some((t) => t.kind === 'observation' && t.discovery === id)) {
         this.earn(insightId(insight.id), 'observation');
       }
