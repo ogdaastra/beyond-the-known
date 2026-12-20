@@ -123,6 +123,12 @@ test('using a basin control restores its visible position after reload', async (
   expect(await count()).toBe(1);
   await expect(page.locator('.hud-notifications')).not.toContainText('Mechanism engaged.');
   await page.keyboard.down('f');
+  expect(
+    await page.evaluate(
+      () =>
+        (window as DebugWindow).__BTK__?.render.scene.getObjectByName('calibration-line')?.visible,
+    ),
+  ).toBe(true);
   await expect(dial).toBeVisible();
   await expect(dial).toContainText('·');
   await page.keyboard.up('f');

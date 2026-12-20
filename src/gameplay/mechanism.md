@@ -17,3 +17,8 @@ changing a control, retain inactive banks and repaint only after all restores.
 Inset lighting follows physical travel, including the reduced-motion setting.
 The save binding restores the terminal pose directly. Audio and journal responses
 continue to use the existing puzzle and discovery events.
+
+ControlBank accepts additional validated routes as positional arrays. The first
+match latches the bank. A separate circuit can evaluate reversible alignments
+against the same saved positions without changing the original completion rules.
+The field calibration strip uses this method in the default game.
