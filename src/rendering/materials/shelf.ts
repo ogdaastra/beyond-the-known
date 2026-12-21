@@ -145,8 +145,9 @@ export function attachShelf(
   render.add(cloud);
   const last = new Vector3(Infinity, 0, 0);
   let previous = -1;
-  const medium = bus.on('player:medium-changed', ({ medium }) => {
-    cloud.visible = medium === 'water';
+  const medium = bus.on('player:medium-changed', ({ medium, around }) => {
+    // The drift follows the eye, so it would float indoors as well.
+    cloud.visible = medium === 'water' && around === undefined;
   });
   const wrap = (v: number, centre: number) => v - 16 * Math.floor((v - centre + 8) / 16);
   return {

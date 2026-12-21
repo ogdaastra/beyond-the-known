@@ -70,6 +70,7 @@ export class FirstPersonController implements GameSystem {
   private body: CharacterBody | null = null;
   private mode: MovementMode = 'walking';
   private medium: Medium = 'air';
+  private sheltered = false;
   private readonly viewPosition: [number, number, number] = [0, 0, 0];
   private sampledFrame = -1;
   private yaw = 0;
@@ -129,6 +130,7 @@ export class FirstPersonController implements GameSystem {
     });
     this.mode = 'walking';
     this.medium = 'air';
+    this.sheltered = false;
     this.breath = 1;
     this.plunge = false;
     this.reaching = false;
@@ -273,7 +275,13 @@ export class FirstPersonController implements GameSystem {
     }
   }
 
-  private breathe(services: PlayerServices, depth: number, dt: number, refuge = false): void {
+  private breathe(
+    services: PlayerServices,
+    depth: number,
+    dt: number,
+    refuge = false,
+    stale = false,
+  ): void {
     if (depth === 0 && this.breath === 1 && this.lastPhase === 'ready' && this.lastBand === 10)
       return;
     let warning = 0.25;
@@ -288,7 +296,7 @@ export class FirstPersonController implements GameSystem {
       this.breath = Math.max(0, this.breath - dt * rate);
       if (this.breath === 0) this.forcedRise = true;
     } else {
-      this.breath = Math.min(1, this.breath + dt / 4);
+      this.breath = Math.min(1, this.breath + dt / (stale ? 40 : 4));
       if (this.breath >= 0.5) this.forcedRise = false;
     }
     const phase =
@@ -335,7 +343,13 @@ export class FirstPersonController implements GameSystem {
     const swimming = water.submerged && water.depth >= SWIM_DEPTH;
     const refuge = swimming && !!this.options.inAirStream?.(body.position);
     if (!swimming) this.releaseDive = false;
-    this.breathe(services, swimming ? Math.max(0, water.depth - this.eye) : 0, dt, refuge);
+    this.breathe(
+      services,
+      swimming ? Math.max(0, water.depth - this.eye) : 0,
+      dt,
+      refuge,
+      water.stale,
+    );
     if (swimming) {
       // Swim controls share default keys with jump/crouch, including toggle crouch.
       this.jumpBuffer = 0;
@@ -524,9 +538,15 @@ export class FirstPersonController implements GameSystem {
     camera.position.toArray(this.viewPosition);
     const water = services.world.sampleWater(this.viewPosition);
     const medium = water.submerged ? 'water' : 'air';
-    if (medium !== this.medium) {
+    const { around } = water;
+    if (medium !== this.medium || (around !== undefined) !== this.sheltered) {
       this.medium = medium;
-      services.bus.emit('player:medium-changed', { medium, depth: water.depth });
+      this.sheltered = around !== undefined;
+      services.bus.emit('player:medium-changed', {
+        medium,
+        depth: water.depth,
+        ...(around !== undefined && { around }),
+      });
     }
   }
 

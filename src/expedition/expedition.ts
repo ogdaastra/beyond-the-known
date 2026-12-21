@@ -8,12 +8,15 @@ import {
   type ItemAmount,
   type ItemDefinition,
   type ItemEffects,
+  type ModuleDefinition,
   type RecipeDefinition,
   type SalvageDefinition,
   type SalvagePart,
   type SaveSectionProvider,
 } from '../contracts';
+import { Habitats, homeSchema, type KeepOut } from './habitats';
 import { Inventory, type Slot } from './inventory';
+import { Reserve } from './reserve';
 
 const PACK_SLOTS = 16;
 const LOCKER_SLOTS = 24;
@@ -36,38 +39,9 @@ const saveSchema = z.object({
   opened: z.array(z.string()).default([]),
   /** Charge in the handheld drive, 0 to 1. */
   drive: z.number().min(0).max(1).default(1),
+  habitats: z.array(homeSchema).max(40).default([]),
 });
 export type ExpeditionSave = z.infer<typeof saveSchema>;
-
-/** A finite charge that refills by itself, so a flat bench is never a dead end. */
-export class Reserve {
-  private level: number;
-  private at = 0;
-  constructor(
-    readonly capacity: number,
-    private readonly perSecond: number,
-    private readonly now: () => number,
-  ) {
-    this.level = capacity;
-  }
-  get charge(): number {
-    const elapsed = Math.max(0, this.now() - this.at);
-    return Math.min(this.capacity, this.level + elapsed * this.perSecond);
-  }
-  set charge(value: number) {
-    this.level = Math.max(0, Math.min(this.capacity, value));
-    this.at = this.now();
-  }
-  /** The playtime clock jumped to a loaded save. Keep the level, not the gap. */
-  rebase(): void {
-    this.at = this.now();
-  }
-  draw(amount: number): boolean {
-    if (this.charge + 1e-6 < amount) return false;
-    this.charge -= amount;
-    return true;
-  }
-}
 
 /** Somewhere to make things: its own storage is searched along with the pack. */
 export interface Bench {
@@ -104,6 +78,7 @@ const neutral = {
   driveSpeed: 0,
   driveSeconds: 0,
   driveHandling: 0,
+  buildMetres: 0,
 };
 export type Loadout = Readonly<Record<keyof ItemEffects, number>>;
 
@@ -120,15 +95,18 @@ export class Expedition {
   readonly surveyed = new Set<string>();
   readonly resting = new Map<string, number>();
   readonly opened = new Set<string>();
+  /** Everything built, and the rules for building more. */
+  readonly habitats: Habitats;
   /** Charge in whichever handheld drive is fitted. */
   drive = 1;
   tracked: string | null = null;
   loadout: Loadout = neutral;
 
   constructor(
-    bundle: Pick<ContentBundle, 'items' | 'recipes' | 'salvage'>,
+    bundle: Pick<ContentBundle, 'items' | 'recipes' | 'salvage' | 'modules'>,
     private readonly bus: Bus,
     private readonly now: () => number,
+    keepOuts: readonly KeepOut[] = [],
   ) {
     const usable = <T extends { id: string; deprecated?: boolean | undefined }>(
       list: readonly T[] = [],
@@ -145,6 +123,7 @@ export class Expedition {
       storage: new Inventory(LOCKER_SLOTS, this.stackSize),
       power: new Reserve(40, 0.2, now),
     };
+    this.habitats = new Habitats(bundle.modules ?? [], this.stackSize, now, keepOuts);
   }
 
   readonly stackSize = (item: string): number => this.items.get(item)?.stack ?? 1;
@@ -300,8 +279,9 @@ export class Expedition {
       ...this.pack.contents().map((slot) => slot?.item),
     ]) {
       const tool = this.items.get(item ?? '');
-      if (tool?.equipment?.slot !== 'hand' || (tool.equipment.effects.toolTier ?? 0) < tier)
-        continue;
+      const reach = tool?.equipment?.slot === 'hand' ? tool.equipment.effects.toolTier : undefined;
+      // An assembler is held in the hand as well, but it does not gather.
+      if (!tool || !reach || reach < tier) continue;
       if (!best || speed(tool) > speed(best)) best = tool;
     }
     return best;
@@ -371,6 +351,7 @@ export class Expedition {
       total.driveSpeed = Math.max(total.driveSpeed, effects.driveSpeed ?? 0);
       total.driveSeconds = Math.max(total.driveSeconds, effects.driveSeconds ?? 0);
       total.driveHandling = Math.max(total.driveHandling, effects.driveHandling ?? 0);
+      total.buildMetres = Math.max(total.buildMetres, effects.buildMetres ?? 0);
     }
     this.loadout = total;
   }
@@ -414,6 +395,64 @@ export class Expedition {
   /** Call once the playtime clock matches the loaded save. */
   settle(): void {
     this.craft.power.rebase();
+    this.habitats.settle();
+  }
+
+  /** Metres the best assembler on the player reaches, worn or in the pack. */
+  get buildReach(): number {
+    let reach = this.loadout.buildMetres;
+    for (const slot of this.pack.contents())
+      reach = Math.max(
+        reach,
+        this.items.get(slot?.item ?? '')?.equipment?.effects.buildMetres ?? 0,
+      );
+    return reach;
+  }
+
+  knowsModule(module: ModuleDefinition): boolean {
+    return (
+      !module.deprecated &&
+      (module.unlock === 'start' || module.ingredients.every(({ item }) => this.handled.has(item)))
+    );
+  }
+
+  /** What a job needs, counting anything stored in the habitat it belongs to. */
+  tally(needs: readonly ItemAmount[], stores: readonly Inventory[] = []): Ingredient[] {
+    return needs.map(({ item, count }) => ({
+      item,
+      count,
+      held: [this.pack, ...stores].reduce((sum, store) => sum + store.count(item), 0),
+    }));
+  }
+
+  /** Take materials from the pack, then from storage: all of them or none. */
+  spend(needs: readonly ItemAmount[], stores: readonly Inventory[] = []): boolean {
+    if (!this.tally(needs, stores).every(({ held, count }) => held >= count)) return false;
+    for (const { item, count } of needs) {
+      let left = count;
+      for (const store of [this.pack, ...stores]) {
+        const part = Math.min(left, store.count(item));
+        if (part) store.remove([{ item, count: part }]);
+        left -= part;
+      }
+      this.changed(item, -count, 'used');
+    }
+    return true;
+  }
+
+  /** Everything a dismantled module was made of, back in the pack, or nothing. */
+  reclaim(parts: readonly ItemAmount[]): boolean {
+    if (!this.pack.add(parts)) return false;
+    for (const { item, count } of parts) this.changed(item, count, 'moved');
+    return true;
+  }
+
+  /** Rest. Gathering sites, crops and charge all have this long to recover. */
+  pass(seconds: number): void {
+    for (const [key, until] of this.resting) this.resting.set(key, until - seconds);
+    for (const { power } of [this.craft, ...this.habitats.homes])
+      power.charge = Math.max(0, power.charge + power.perSecond * seconds);
+    this.drive = 1;
   }
 
   reset(): void {
@@ -429,6 +468,7 @@ export class Expedition {
     this.resting.clear();
     this.opened.clear();
     this.drive = 1;
+    this.habitats.restore([]);
     this.tracked = null;
     this.measure();
   }
@@ -451,6 +491,7 @@ export class Expedition {
         tracked: this.tracked,
         opened: [...this.opened],
         drive: this.drive,
+        habitats: this.habitats.capture(),
       }),
       restore: (data) => {
         this.reset();
@@ -468,6 +509,7 @@ export class Expedition {
         for (const [key, until] of Object.entries(data.resting)) this.resting.set(key, until);
         for (const key of data.opened) this.opened.add(key);
         this.drive = data.drive;
+        this.habitats.restore(data.habitats);
         this.craft.power.charge = data.charge;
         this.tracked = data.tracked && this.recipes.has(data.tracked) ? data.tracked : null;
       },

@@ -410,6 +410,8 @@ export const itemEffectsSchema = z
     driveSeconds: z.number().positive().max(900),
     /** How quickly the drive answers a turn or the brake. */
     driveHandling: factor,
+    /** Assembles habitat modules up to this many metres away, worn or carried. */
+    buildMetres: z.number().positive().max(30),
   })
   .partial()
   .strict();
@@ -517,6 +519,41 @@ export const salvageDefinitionSchema = z
   .strict();
 export type SalvageDefinition = z.infer<typeof salvageDefinitionSchema>;
 
+/** One habitat module: what it costs and what it adds. Its size and look belong to its `shape`. */
+export const moduleDefinitionSchema = z
+  .object({
+    ...base,
+    name: z.string().min(1).max(32),
+    description: z.string().min(1).max(220),
+    group: z.enum(['rooms', 'power', 'fittings', 'outside']),
+    shape: stableIdSchema,
+    icon: stableIdSchema,
+    tint: z.string().regex(/^#[0-9a-f]{6}$/),
+    ingredients: z.array(itemAmountSchema).min(1).max(6),
+    /** As for recipes: known from the beginning, or once every ingredient has been handled. */
+    unlock: z.enum(['start', 'materials']),
+    /** Charge made each second, or used when negative. */
+    power: z.number().min(-1).max(2).default(0),
+    /** Makes less power the deeper it stands. */
+    sunlit: z.boolean().default(false),
+    /** Charge it can store. */
+    cell: z.number().min(0).max(500).default(0),
+    /** Storage spaces it adds to its habitat. */
+    spaces: z.number().int().min(0).max(40).default(0),
+    /** Works only this close to one kind of gathering site. */
+    beside: z
+      .object({ deposit: stableIdSchema, metres: z.number().positive().max(20) })
+      .strict()
+      .optional(),
+    /** Can be harvested, then grows back. Playtime seconds. */
+    grows: z
+      .object({ yields: z.array(itemAmountSchema).min(1).max(3), seconds: z.number().min(60) })
+      .strict()
+      .optional(),
+  })
+  .strict();
+export type ModuleDefinition = z.infer<typeof moduleDefinitionSchema>;
+
 // ---------------------------------------------------------------------------------------------
 // Registry of content kinds: folder name -> schema. Adding a kind is an Interface Change.
 
@@ -533,6 +570,7 @@ export const CONTENT_KINDS = {
   recipes: recipeDefinitionSchema,
   deposits: depositDefinitionSchema,
   salvage: salvageDefinitionSchema,
+  modules: moduleDefinitionSchema,
 } as const;
 
 export type ContentKind = keyof typeof CONTENT_KINDS;
@@ -550,6 +588,7 @@ export interface ContentBundle {
   readonly recipes?: readonly RecipeDefinition[];
   readonly deposits?: readonly DepositDefinition[];
   readonly salvage?: readonly SalvageDefinition[];
+  readonly modules?: readonly ModuleDefinition[];
 }
 
 export const CONTENT_KIND_NAMES = Object.keys(CONTENT_KINDS) as ContentKind[];
@@ -572,5 +611,6 @@ export function emptyContentBundle(): ContentBundle {
     recipes: [],
     deposits: [],
     salvage: [],
+    modules: [],
   };
 }

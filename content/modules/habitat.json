@@ -1,0 +1,460 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "hab_room",
+    "name": "Round room",
+    "description": "A sealed room with four sides that open. Everything else joins on to one of these.",
+    "group": "rooms",
+    "shape": "room",
+    "icon": "room",
+    "tint": "#d8d0ba",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 3
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 2
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 2
+      }
+    ],
+    "unlock": "start",
+    "power": -0.015
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_airlock",
+    "name": "Airlock",
+    "description": "Two doors and a pump. Under water it is the only way in that keeps the sea out. On land it comes with a ramp.",
+    "group": "rooms",
+    "shape": "airlock",
+    "icon": "airlock",
+    "tint": "#e8703a",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 1
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 1
+      }
+    ],
+    "unlock": "start",
+    "power": -0.01
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_corridor",
+    "name": "Corridor",
+    "description": "Four metres of passage with a glass roof. Joins two rooms, or leaves space for one later.",
+    "group": "rooms",
+    "shape": "corridor",
+    "icon": "corridor",
+    "tint": "#aab7c4",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 1
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 1
+      }
+    ],
+    "unlock": "start",
+    "power": -0.005
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_junction",
+    "name": "Junction",
+    "description": "A small crossing with an opening on every side.",
+    "group": "rooms",
+    "shape": "junction",
+    "icon": "junction",
+    "tint": "#aab7c4",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 2
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.005
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_window",
+    "name": "Window seat",
+    "description": "A deep bay of curved glass with a cushioned bench along it. For looking.",
+    "group": "rooms",
+    "shape": "window",
+    "icon": "window",
+    "tint": "#bfeaf2",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 3
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.005
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_dome",
+    "name": "Glass room",
+    "description": "The round room again, with panes for walls and roof. It holds the same furniture.",
+    "group": "rooms",
+    "shape": "dome",
+    "icon": "dome",
+    "tint": "#9ff3ff",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 3
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 6
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 3
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.015
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_solar",
+    "name": "Solar array",
+    "description": "Makes power from daylight. Water dims it, so it does best on land or in the shallows.",
+    "group": "power",
+    "shape": "solar",
+    "icon": "solar",
+    "tint": "#4f86b0",
+    "ingredients": [
+      {
+        "item": "itm_fused_glass",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      }
+    ],
+    "unlock": "start",
+    "power": 0.24,
+    "sunlit": true
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_thermal",
+    "name": "Thermal tap",
+    "description": "Makes steady power at any depth, but only beside a vent warm enough to crust with sulphur.",
+    "group": "power",
+    "shape": "thermal",
+    "icon": "thermal",
+    "tint": "#f2c84b",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 3
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_vent_sulphur",
+        "count": 2
+      },
+      {
+        "item": "itm_signal_board",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": 0.6,
+    "beside": {
+      "deposit": "dep_vent_sulphur",
+      "metres": 7
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_battery",
+    "name": "Battery bank",
+    "description": "Stores what the arrays make, for the hours when more is used than made.",
+    "group": "power",
+    "shape": "battery",
+    "icon": "battery",
+    "tint": "#7fe0c0",
+    "ingredients": [
+      {
+        "item": "itm_power_cell",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 1
+      },
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "cell": 90
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_fabricator",
+    "name": "Fabricator",
+    "description": "Makes everything the one aboard the survey craft makes, from the pack or from storage here.",
+    "group": "fittings",
+    "shape": "fabricator",
+    "icon": "fabricator",
+    "tint": "#7fe9ff",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_signal_board",
+        "count": 1
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.005
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_locker",
+    "name": "Lockers",
+    "description": "Twenty spaces. Every locker in a habitat opens the same store.",
+    "group": "fittings",
+    "shape": "locker",
+    "icon": "locker",
+    "tint": "#c3c0aa",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_horn_cord",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "spaces": 20
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_bunk",
+    "name": "Bunk",
+    "description": "A real mattress and a warm blanket. Rest here and the sites you have worked have time to recover.",
+    "group": "fittings",
+    "shape": "bunk",
+    "icon": "bunk",
+    "tint": "#4d7890",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      },
+      {
+        "item": "itm_horn_fibre",
+        "count": 4
+      },
+      {
+        "item": "itm_horn_cord",
+        "count": 1
+      }
+    ],
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_planter",
+    "name": "Growing tray",
+    "description": "Horn plants under a lamp. Ready to pick every few minutes, and they always come back.",
+    "group": "fittings",
+    "shape": "planter",
+    "icon": "planter",
+    "tint": "#8fc05c",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      },
+      {
+        "item": "itm_shell_chalk",
+        "count": 2
+      },
+      {
+        "item": "itm_horn_fibre",
+        "count": 2
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.01,
+    "grows": {
+      "yields": [
+        {
+          "item": "itm_horn_fibre",
+          "count": 2
+        },
+        {
+          "item": "itm_amber_resin",
+          "count": 1
+        }
+      ],
+      "seconds": 300
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_cradle",
+    "name": "Charging cradle",
+    "description": "Charges a skimmer whenever it is near, in the room or in the water just outside.",
+    "group": "fittings",
+    "shape": "cradle",
+    "icon": "cradle",
+    "tint": "#ffb45c",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_signal_board",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.002
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_tank",
+    "name": "Reef tank",
+    "description": "A little of the shallows behind glass, with something small and curious living in it.",
+    "group": "fittings",
+    "shape": "tank",
+    "icon": "tank",
+    "tint": "#5fe0c8",
+    "ingredients": [
+      {
+        "item": "itm_fused_glass",
+        "count": 3
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 1
+      },
+      {
+        "item": "itm_glass_sand",
+        "count": 2
+      },
+      {
+        "item": "itm_ribbon_weed",
+        "count": 2
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.005
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_shelf",
+    "name": "Shelf",
+    "description": "Books, a lamp, a plant from home and a drawing of the landing. It does nothing useful at all.",
+    "group": "fittings",
+    "shape": "shelf",
+    "icon": "shelf",
+    "tint": "#b98a3e",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      },
+      {
+        "item": "itm_amber_resin",
+        "count": 1
+      },
+      {
+        "item": "itm_horn_fibre",
+        "count": 1
+      }
+    ],
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_floodlight",
+    "name": "Floodlight",
+    "description": "A bright mast for finding the way back, and for seeing what is out there.",
+    "group": "outside",
+    "shape": "floodlight",
+    "icon": "floodlight",
+    "tint": "#ffe2b4",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      },
+      {
+        "item": "itm_spar_lens",
+        "count": 1
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.02
+  }
+]

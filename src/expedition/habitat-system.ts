@@ -1,0 +1,716 @@
+import { Color, InstancedMesh, IcosahedronGeometry, Matrix4, MeshBasicMaterial } from 'three';
+import {
+  audioCueId,
+  entityId,
+  SYSTEM_ORDER,
+  type AirPocket,
+  type AirSample,
+  type ColliderHandle,
+  type EntityId,
+  type GameServices,
+  type GameSystem,
+  type InteractionVerb,
+  type Unsubscribe,
+  type Vec3,
+} from '../contracts';
+import { Airlock } from './airlock';
+import type { Bench, Expedition } from './expedition';
+import { ModelShop } from './habitat-models';
+import { spin, turnPoint } from './habitat-shapes';
+import { coverSolid, doorSolid, solidsOf, type Solid } from './habitat-solids';
+import { HabitatPaint, HomeView, type Glow } from './habitat-view';
+import { HOME_LIMIT, type Home, type Piece } from './habitats';
+import type { KitTab } from './kit-menu';
+import type { Reserve } from './reserve';
+
+const VIEW = { low: 150, medium: 210, high: 280 } as const;
+/** Doors, fish and plants only move when they are close enough to be seen moving. */
+const LIVELY = 45;
+/** A cradle charges anything within this many metres of it. */
+const CRADLE = 6;
+/** What a rest gives the world time to do. */
+export const REST_SECONDS = 300;
+const VEIL_MS = 1100;
+const LOW = 0.2;
+
+interface Label {
+  readonly text: string;
+  readonly blocked?: boolean;
+}
+interface Registrar {
+  register(id: EntityId, verb: InteractionVerb, site?: undefined, label?: () => Label): Unsubscribe;
+  relabel(): void;
+}
+
+interface Door {
+  readonly piece: Piece;
+  readonly side: 'inner' | 'outer';
+  readonly target: EntityId;
+  handle: ColliderHandle | null;
+}
+
+interface Standing {
+  readonly home: Home;
+  readonly view: HomeView;
+  readonly solids: ColliderHandle[];
+  readonly doors: Door[];
+  readonly locks: Map<number, Airlock>;
+  readonly off: Unsubscribe[];
+  readonly at: Map<EntityId, { readonly piece: Piece; readonly side?: 'inner' | 'outer' }>;
+  glow: Glow;
+}
+
+export function growthKey(home: Home, piece: Piece): string {
+  return `hab:${String(home.id)}:${String(piece.id)}`;
+}
+
+const minutes = (seconds: number): string => {
+  if (seconds < 90) return `${String(Math.max(1, Math.ceil(seconds / 10) * 10))} seconds`;
+  return `${String(Math.round(seconds / 60))} minutes`;
+};
+
+/** Turns the player's habitats into places: walls, air, light, doors, and things that work. */
+export class HabitatSystem implements GameSystem, AirPocket {
+  readonly id = 'habitats';
+  // After the controller has moved, so doors answer to where the player is now.
+  readonly order = SYSTEM_ORDER.gameplay + 1;
+  private services: GameServices | null = null;
+  readonly shop = new ModelShop();
+  private readonly paint = new HabitatPaint();
+  private readonly standing = new Map<Home, Standing>();
+  private readonly off: Unsubscribe[] = [];
+  private readonly feet: [number, number, number] = [0, 0, 0];
+  private beacons: InstancedMesh<IcosahedronGeometry, MeshBasicMaterial> | null = null;
+  private refreshIn = 0;
+  private relabelIn = 0;
+  private inside: Home | null = null;
+  private powered = true;
+  private known = false;
+  private resting = 0;
+  private readonly veil = document.createElement('div');
+
+  constructor(
+    private readonly interactions: Registrar,
+    private readonly kit: Expedition,
+    private readonly root: HTMLElement,
+    private readonly open: (bench: Bench, tab: KitTab) => void,
+    private readonly refresh: () => void = () => undefined,
+    private readonly still: () => boolean = () => false,
+  ) {
+    this.veil.className = 'rest-veil';
+    this.veil.hidden = true;
+  }
+
+  init(services: GameServices): void {
+    if (this.services) throw new Error('Habitats already active');
+    this.services = services;
+    const { bus, render, world } = services;
+    this.root.append(this.veil);
+    const beacons = new InstancedMesh(
+      new IcosahedronGeometry(1, 1),
+      new MeshBasicMaterial({ fog: false }),
+      HOME_LIMIT,
+    );
+    beacons.name = 'habitat-beacons';
+    beacons.frustumCulled = false;
+    beacons.count = 0;
+    beacons.visible = false;
+    this.beacons = beacons;
+    render.add(beacons, 'effects');
+    const release = world.addAirPocket?.(this);
+    if (release) this.off.push(release);
+    this.off.push(
+      bus.on('save:loaded', () => {
+        this.known = false;
+        for (const entry of [...this.standing.values()]) this.lift(entry);
+        // Before the player's next step. A loaded save can stand on one of these floors.
+        this.refreshAll(services);
+      }),
+      bus.on('interaction:performed', ({ target }) => {
+        for (const entry of this.standing.values()) {
+          const thing = entry.at.get(target);
+          if (thing) this.work(services, entry, thing.piece, target, thing.side);
+        }
+      }),
+    );
+  }
+
+  // --------------------------------------------------------------------------------- Air
+
+  private readonly air: { -readonly [K in keyof AirSample]: AirSample[K] } = {
+    level: -Infinity,
+    stale: false,
+  };
+  /** The world asks this about every point it samples below the waterline. */
+  sample(position: Vec3): AirSample | null {
+    if (!this.standing.size) return null;
+    const found = this.kit.habitats.roomAt(position);
+    const entry = found && this.standing.get(found.home);
+    if (!entry) return null;
+    const lock = entry.locks.get(found.piece.id);
+    if (lock?.flooded) return null;
+    this.air.stale = !this.lit(found.home);
+    this.air.level = lock?.water
+      ? found.home.origin[1] + found.piece.y + lock.water * 2.42
+      : -Infinity;
+    return this.air;
+  }
+
+  /** Has it any power at all? */
+  lit({ power }: Home): boolean {
+    return power.charge > 0.01 || power.perSecond > 0;
+  }
+
+  /** The habitat the player is in, if any. */
+  here(): Home | null {
+    return this.kit.habitats.roomAt(this.standAt())?.home ?? null;
+  }
+  private standAt(): Vec3 {
+    const { feet } = this;
+    return [feet[0], feet[1] + 0.2, feet[2]];
+  }
+
+  /** Power for a skimmer held near one of the player's own cradles. */
+  dock([x, y, z]: Vec3): Reserve | null {
+    const { habitats } = this.kit;
+    for (const home of this.standing.keys()) {
+      if (!this.lit(home)) continue;
+      for (const piece of home.pieces) {
+        if (habitats.module(piece.module).shape !== 'cradle') continue;
+        const pose = habitats.pose(home, piece);
+        const at = home.toWorld(pose.x, pose.y + 1, pose.z);
+        if (Math.hypot(at[0] - x, at[1] - y, at[2] - z) < CRADLE) return home.power;
+      }
+    }
+    return null;
+  }
+
+  // ------------------------------------------------------------------------------- Scene
+
+  /** Raise, lift and hide whatever the last change or the last few steps call for. */
+  private refreshAll(services: GameServices): void {
+    const { homes } = this.kit.habitats;
+    const { camera } = services.render;
+    for (const [home, entry] of this.standing) if (!homes.includes(home)) this.lift(entry);
+    for (const home of homes) {
+      const [x, , z] = home.origin;
+      const entry = this.standing.get(home);
+      const ready = services.world.heightAt(x, z) !== null;
+      if (ready && !entry) this.raise(services, home);
+      else if (!ready && entry) this.lift(entry);
+      const shown = this.standing.get(home);
+      if (shown)
+        shown.view.root.visible =
+          Math.hypot(camera.position.x - x, camera.position.z - z) <
+          VIEW[services.render.quality.preset];
+    }
+    this.mark(services);
+  }
+
+  private raise(services: GameServices, home: Home): Standing {
+    const entry: Standing = {
+      home,
+      view: new HomeView(services.render, this.shop, this.paint, this.kit.habitats, home),
+      solids: [],
+      doors: [],
+      locks: new Map(),
+      off: [],
+      at: new Map(),
+      glow: 'steady',
+    };
+    this.standing.set(home, entry);
+    this.build(services, entry);
+    return entry;
+  }
+
+  /** A habitat gained or lost a module. `without` is one that is still being assembled. */
+  changed(home: Home, without: number | null = null): void {
+    const { services } = this;
+    if (!services) return;
+    if (!this.kit.habitats.homes.includes(home)) {
+      const entry = this.standing.get(home);
+      if (entry) this.lift(entry);
+      this.mark(services);
+      return;
+    }
+    const entry = this.standing.get(home);
+    if (entry) this.build(services, entry, without);
+    else this.build(services, this.raise(services, home), without);
+    this.mark(services);
+  }
+
+  /** The assembler has finished with a module. Only the picture changes. */
+  finished(home: Home): void {
+    const entry = this.standing.get(home);
+    if (entry && this.services) entry.view.rebuild(this.services.world);
+  }
+
+  private build(services: GameServices, entry: Standing, without: number | null = null): void {
+    const { habitats } = this.kit;
+    const { home, locks } = entry;
+    this.clear(services, entry);
+    const stood = habitats.roomAt([this.feet[0], this.feet[1] + 0.2, this.feet[2]]);
+    for (const piece of home.pieces) {
+      const shape = habitats.shape(piece);
+      const target = entityId(`hab_${String(home.id)}_${String(piece.id)}`);
+      let aimed = false;
+      for (const solid of solidsOf(habitats.module(piece.module).shape)) {
+        const id = solid.target ? target : undefined;
+        aimed ||= !!id;
+        entry.solids.push(this.solid(services, home, piece, solid, id));
+      }
+      if (aimed) {
+        entry.at.set(target, { piece });
+        entry.off.push(
+          this.interactions.register(target, this.verb(piece), undefined, () =>
+            this.label(entry, piece),
+          ),
+        );
+      }
+      for (const port of habitats.ports(piece)) {
+        if (habitats.beyond(home, port, piece.id)) continue;
+        const [x, z] = spin(coverSolid.at[0], coverSolid.at[2], (port.side * Math.PI) / 2);
+        entry.solids.push(
+          this.box(
+            services,
+            home,
+            [port.x + x, piece.y + coverSolid.at[1], port.z + z],
+            coverSolid.half,
+            (port.side * Math.PI) / 2,
+          ),
+        );
+      }
+      if (!shape.door) continue;
+      if (!locks.has(piece.id)) {
+        // Whoever is inside keeps their air. From outside, it stands open to the sea.
+        const flooded = piece.depth > 0 && stood?.home !== home;
+        locks.set(piece.id, new Airlock(piece.depth > 0, flooded));
+      }
+      for (const side of ['inner', 'outer'] as const) {
+        const id = entityId(`${target}_${side}`);
+        entry.doors.push({ piece, side, target: id, handle: null });
+        entry.at.set(id, { piece, side });
+        entry.off.push(
+          this.interactions.register(id, 'use', undefined, () => this.doorLabel(entry, piece)),
+        );
+      }
+    }
+    for (const id of [...locks.keys()])
+      if (!home.pieces.some((piece) => piece.id === id)) locks.delete(id);
+    this.hang(services, entry);
+    entry.view.rebuild(services.world, without);
+  }
+
+  private solid(
+    services: GameServices,
+    home: Home,
+    piece: Piece,
+    { at, half, turn }: Solid,
+    target?: EntityId,
+  ): ColliderHandle {
+    const pose = this.kit.habitats.pose(home, piece);
+    const [x, z] = spin(at[0], at[2], pose.angle);
+    return this.box(
+      services,
+      home,
+      [pose.x + x, pose.y + at[1], pose.z + z],
+      half,
+      pose.angle + turn,
+      target,
+    );
+  }
+
+  private box(
+    { physics }: GameServices,
+    home: Home,
+    local: Vec3,
+    halfExtents: Vec3,
+    turn: number,
+    userData?: EntityId,
+  ): ColliderHandle {
+    return physics.addCollider({
+      group: 'static',
+      position: home.toWorld(...local),
+      turn: home.heading + turn,
+      shape: { kind: 'box', halfExtents },
+      ...(userData && { userData }),
+    });
+  }
+
+  /** A shut door is solid. An open one is nothing at all. */
+  private hang(services: GameServices, entry: Standing): void {
+    for (const door of entry.doors) {
+      const lock = entry.locks.get(door.piece.id);
+      const place = this.kit.habitats.shape(door.piece).door;
+      if (!lock || !place) continue;
+      const shut = lock[door.side] < 0.5;
+      if (shut === !!door.handle) continue;
+      if (door.handle) {
+        services.physics.removeCollider(door.handle);
+        door.handle = null;
+      } else
+        door.handle = this.solid(
+          services,
+          entry.home,
+          door.piece,
+          doorSolid(place[door.side]),
+          door.target,
+        );
+    }
+  }
+
+  private clear({ physics }: GameServices, entry: Standing): void {
+    for (const off of entry.off.splice(0)) off();
+    for (const solid of entry.solids.splice(0)) physics.removeCollider(solid);
+    for (const { handle } of entry.doors.splice(0)) if (handle) physics.removeCollider(handle);
+    entry.at.clear();
+  }
+  private lift(entry: Standing): void {
+    if (this.services) this.clear(this.services, entry);
+    entry.view.dispose();
+    this.standing.delete(entry.home);
+  }
+
+  private readonly matrix = new Matrix4();
+  private readonly tint = new Color();
+  /** A lamp over every habitat that stays visible from far off, so that home can be found. */
+  private mark(services: GameServices): void {
+    const { beacons } = this;
+    if (!beacons) return;
+    const { camera } = services.render;
+    let n = 0;
+    for (const { home, glow } of this.standing.values()) {
+      const [first] = this.kit.habitats.rooms(home);
+      if (!first || n >= HOME_LIMIT) continue;
+      const [x, y, z] = home.toWorld(first.x, this.kit.habitats.shape(first).top + 0.42, first.z);
+      const distance = Math.hypot(
+        x - camera.position.x,
+        y - camera.position.y,
+        z - camera.position.z,
+      );
+      const beat = this.still() ? 0.7 : Math.max(0, Math.sin(services.clock.elapsed * 1.7)) ** 4;
+      const size = Math.max(0.08, distance * 0.0032);
+      beacons.setMatrixAt(n, this.matrix.makeScale(size, size, size).setPosition(x, y, z));
+      this.tint.set(glow === 'out' ? 0xff4a2c : 0xffc06a).multiplyScalar(0.35 + beat);
+      beacons.setColorAt(n, this.tint);
+      n++;
+    }
+    beacons.count = n;
+    beacons.visible = n > 0;
+    beacons.instanceMatrix.needsUpdate = true;
+    if (beacons.instanceColor) beacons.instanceColor.needsUpdate = true;
+  }
+
+  // ------------------------------------------------------------------------ Things to use
+
+  private verb(piece: Piece): InteractionVerb {
+    return this.kit.habitats.module(piece.module).grows ? 'take' : 'use';
+  }
+
+  private status(home: Home): string {
+    const { charge, capacity } = home.power;
+    return `${String(Math.floor(charge))} of ${String(capacity)}`;
+  }
+
+  /** 0 just planted, 1 ready to pick. */
+  growth(home: Home, piece: Piece): number {
+    const { grows } = this.kit.habitats.module(piece.module);
+    const until = this.kit.resting.get(growthKey(home, piece));
+    if (!grows || until === undefined) return 1;
+    const left = until - (this.services?.clock.elapsed ?? 0);
+    return Math.max(0, Math.min(1, 1 - left / grows.seconds));
+  }
+
+  private label({ home }: Standing, piece: Piece): Label {
+    const module = this.kit.habitats.module(piece.module);
+    const { shape, name, grows } = module;
+    if (grows) {
+      const grown = this.growth(home, piece);
+      if (grown >= 1) return { text: `Pick from the ${name.toLowerCase()}` };
+      const wait = this.lit(home)
+        ? `ready in ${minutes((1 - grown) * grows.seconds)}`
+        : 'waiting for power';
+      return { text: `${name} · ${wait}`, blocked: true };
+    }
+    if (shape === 'battery') return { text: `${name} · ${this.status(home)}` };
+    if (module.power > 0)
+      return {
+        text: `${name} · making ${String(
+          Math.round(this.kit.habitats.output(piece) * 600) / 10,
+        )} a minute`,
+      };
+    if (shape === 'bunk') return { text: 'Rest a while' };
+    if (shape === 'tank') return { text: 'Tap the glass' };
+    return { text: name };
+  }
+
+  private doorLabel(entry: Standing, piece: Piece): Label {
+    const lock = entry.locks.get(piece.id);
+    if (!lock) return { text: 'Airlock' };
+    if (lock.moving) return { text: 'Airlock working', blocked: true };
+    const cranked = this.lit(entry.home) ? '' : ' by hand';
+    return { text: `${lock.water ? 'Drain' : 'Flood'} the airlock${cranked}` };
+  }
+
+  private cue(name: string, position: Vec3 | null = null): void {
+    this.services?.bus.emit('audio:cue', { cue: audioCueId(name), position });
+  }
+  private notify(text: string): void {
+    this.services?.bus.emit('ui:notification', { kind: 'system', text });
+  }
+
+  private work(
+    services: GameServices,
+    entry: Standing,
+    piece: Piece,
+    target: EntityId,
+    side?: 'inner' | 'outer',
+  ): void {
+    const { kit } = this;
+    const { home } = entry;
+    const module = kit.habitats.module(piece.module);
+    const pose = kit.habitats.pose(home, piece);
+    const at = home.toWorld(pose.x, pose.y + 1.1, pose.z);
+    if (side) {
+      if (entry.locks.get(piece.id)?.cycle()) this.interactions.relabel();
+      else this.cue('denied');
+      return;
+    }
+    switch (module.shape) {
+      case 'fabricator':
+        this.open(home, 'make');
+        return;
+      case 'locker':
+        this.open(home, 'pack');
+        return;
+      case 'planter':
+        this.pick(services, home, piece, at);
+        return;
+      case 'bunk':
+        this.rest(services, home);
+        return;
+      case 'tank':
+        this.cue('glass_tap', at);
+        entry.view.startle();
+        return;
+      case 'cradle':
+        this.notify(
+          kit.loadout.driveSpeed
+            ? kit.drive >= 1
+              ? 'Your skimmer is fully charged.'
+              : 'Your skimmer is charging.'
+            : 'Bring a fitted skimmer near and it charges by itself.',
+        );
+        return;
+      default:
+        this.notify(this.report(home));
+        this.cue('kit_move');
+        void target;
+    }
+  }
+
+  /** The state of the power, in one sentence. */
+  report(home: Home): string {
+    const { made, used } = this.kit.habitats.flow(home);
+    const { charge, capacity } = home.power;
+    const net = made - used;
+    const rate = (value: number) => String(Math.round(value * 600) / 10);
+    const outlook =
+      net > 0.001
+        ? charge >= capacity - 0.5
+          ? 'Fully charged.'
+          : `Full in about ${minutes((capacity - charge) / net)}.`
+        : net < -0.001
+          ? charge > 0.01
+            ? `Runs out in about ${minutes(charge / -net)}.`
+            : 'Nothing is left.'
+          : 'Holding steady.';
+    return `Charge ${this.status(home)}. Making ${rate(made)} and using ${rate(used)} a minute. ${outlook}`;
+  }
+
+  private pick(services: GameServices, home: Home, piece: Piece, at: Vec3): void {
+    const { grows } = this.kit.habitats.module(piece.module);
+    if (!grows || this.growth(home, piece) < 1) {
+      this.cue('denied');
+      return;
+    }
+    if (!this.kit.gather(grows.yields)) {
+      this.cue('denied');
+      return;
+    }
+    this.kit.resting.set(growthKey(home, piece), services.clock.elapsed + grows.seconds);
+    this.cue('gather_plant', at);
+    this.interactions.relabel();
+    services.bus.emit('save:requested', { reason: 'checkpoint' });
+  }
+
+  /** The lights go down, time passes for everything that grows or charges, and they come up. */
+  private rest(services: GameServices, home: Home): void {
+    if (this.resting || services.clock.paused) return;
+    const { veil } = this;
+    services.clock.setPaused(true);
+    services.bus.emit('engine:paused', { paused: true });
+    veil.hidden = false;
+    veil.textContent = 'Resting';
+    veil.dataset['still'] = String(this.still());
+    requestAnimationFrame(() => veil.toggleAttribute('data-down', true));
+    this.cue('rest_down');
+    this.resting = window.setTimeout(() => {
+      this.kit.pass(REST_SECONDS);
+      veil.toggleAttribute('data-down', false);
+      this.resting = window.setTimeout(() => {
+        this.resting = 0;
+        veil.hidden = true;
+        // The pause menu can have opened over it. It then decides when play goes on.
+        if (!this.root.querySelector('dialog[open]')) {
+          services.clock.setPaused(false);
+          services.bus.emit('engine:paused', { paused: false });
+        }
+        this.notify(
+          this.lit(home)
+            ? 'Rested. Worked sites have had time to recover.'
+            : 'Rested, in the cold. The power is still out.',
+        );
+        services.bus.emit('save:requested', { reason: 'checkpoint' });
+      }, VEIL_MS / 2);
+    }, VEIL_MS + 700);
+  }
+
+  // ------------------------------------------------------------------------------- Frames
+
+  update(dt: number): void {
+    const { services, kit } = this;
+    if (!services || services.clock.paused) return;
+    const { camera } = services.render;
+    this.feet[0] = camera.position.x;
+    this.feet[1] = camera.position.y - 1.5;
+    this.feet[2] = camera.position.z;
+    this.refreshIn -= dt;
+    if (this.refreshIn <= 0) {
+      this.refreshIn = 0.3;
+      this.refreshAll(services);
+      this.refresh();
+    }
+    if (!this.standing.size) {
+      if (this.inside) this.shelter(services, null);
+      return;
+    }
+    const eye: Vec3 = [camera.position.x, camera.position.y, camera.position.z];
+    const room = kit.habitats.roomAt(eye);
+    this.shelter(services, room?.home ?? null);
+    for (const entry of this.standing.values()) {
+      this.supply(services, entry, dt);
+      this.cycle(services, entry, eye, dt);
+      const [x, , z] = entry.home.origin;
+      const lively = Math.hypot(x - eye[0], z - eye[2]) < LIVELY;
+      if (lively && entry.view.root.visible)
+        entry.view.update(dt, services.clock.elapsed, {
+          glow: entry.glow,
+          inside: this.inside === entry.home,
+          still: this.still(),
+          lock: (piece) => entry.locks.get(piece.id),
+          growth: (piece) => this.growth(entry.home, piece),
+        });
+    }
+    this.mark(services);
+    this.relabelIn -= dt;
+    if (this.relabelIn <= 0) {
+      this.relabelIn = 1;
+      if (this.inside) this.interactions.relabel();
+    }
+  }
+
+  private shelter(services: GameServices, home: Home | null): void {
+    const powered = !home || this.lit(home);
+    if (home === this.inside && powered === this.powered) return;
+    const entered = home && home !== this.inside;
+    this.inside = home;
+    this.powered = powered;
+    services.bus.emit('shelter:changed', { inside: !!home, powered });
+    if (!entered || this.known) return;
+    this.known = true;
+    this.notify(
+      powered
+        ? 'Dry, warm air. Your suit refills here.'
+        : 'Dry, but the air is stale. It needs power.',
+    );
+  }
+
+  /** Follow each habitat's charge, and say so before it runs out rather than after. */
+  private supply(services: GameServices, entry: Standing, dt: number): void {
+    const { home } = entry;
+    const { charge, capacity, perSecond } = home.power;
+    const lit = this.lit(home);
+    if (!lit) {
+      // Nothing grows in the dark.
+      for (const piece of home.pieces) {
+        const key = growthKey(home, piece);
+        const until = this.kit.resting.get(key);
+        if (until !== undefined && until > services.clock.elapsed)
+          this.kit.resting.set(key, until + dt);
+      }
+    }
+    const falling = perSecond < 0 && charge < capacity * LOW;
+    const glow: Glow = !lit ? 'out' : falling ? 'low' : 'steady';
+    if (glow === entry.glow) return;
+    const before = entry.glow;
+    entry.glow = glow;
+    const [x, y, z] = home.origin;
+    const close = Math.hypot(x - this.feet[0], z - this.feet[2]) < LIVELY;
+    if (!close) return;
+    const at: Vec3 = [x, y + 2, z];
+    if (glow === 'out') {
+      this.cue('power_out', at);
+      this.notify('Habitat power is out. Emergency light only, and the air is going stale.');
+    } else if (glow === 'low' && before === 'steady') {
+      this.cue('power_low', at);
+      this.notify('Habitat power is low. It uses more than it makes.');
+    } else if (before === 'out') this.cue('power_on', at);
+  }
+
+  private cycle(services: GameServices, entry: Standing, eye: Vec3, dt: number): void {
+    if (!entry.locks.size) return;
+    const { habitats } = this.kit;
+    const { home } = entry;
+    const [x, y, z] = home.toLocal(eye);
+    for (const piece of home.pieces) {
+      const lock = entry.locks.get(piece.id);
+      const place = habitats.shape(piece).door;
+      if (!lock || !place) continue;
+      const [lx, lz] = turnPoint(x - piece.x, z - piece.z, -piece.turn);
+      const level = y > -1.2 && y < 4;
+      const at = (door: number, reach: number, across: number) =>
+        level && Math.abs(lx - door) < reach && Math.abs(lz) < across;
+      const { moving } = lock;
+      const sound = lock.step(dt, {
+        powered: this.lit(home),
+        inDoorway: at(place.inner, 0.5, 1.1) || at(place.outer, 0.5, 1.1),
+        near: { inner: at(place.inner, 2.3, 1.7), outer: at(place.outer, 2.6, 1.9) },
+      });
+      if (sound) {
+        const spot = home.toWorld(piece.x, 1.2, piece.z);
+        this.cue(`lock_${sound}`, spot);
+      }
+      if (moving && !lock.moving) this.interactions.relabel();
+    }
+    this.hang(services, entry);
+  }
+
+  dispose(): void {
+    const { services } = this;
+    window.clearTimeout(this.resting);
+    this.veil.remove();
+    for (const entry of [...this.standing.values()]) this.lift(entry);
+    for (const off of this.off.splice(0)) off();
+    if (this.beacons) {
+      services?.render.remove(this.beacons);
+      this.beacons.geometry.dispose();
+      this.beacons.material.dispose();
+      this.beacons.dispose();
+      this.beacons = null;
+    }
+    this.paint.dispose();
+    this.shop.dispose();
+    this.services = null;
+  }
+}

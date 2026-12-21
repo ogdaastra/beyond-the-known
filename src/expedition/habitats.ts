@@ -1,0 +1,758 @@
+import { z } from 'zod';
+import type { ItemAmount, ModuleDefinition, Vec3 } from '../contracts';
+import {
+  FLOOR_CLEARANCE,
+  shapeOf,
+  spin,
+  turnPoint,
+  type Port,
+  type Rect,
+  type Shape,
+} from './habitat-shapes';
+import { Inventory, type Slot, type StackSize } from './inventory';
+import { Reserve } from './reserve';
+
+/** Charge every habitat can hold before it has any cells of its own. */
+const BASE_CELL = 30;
+/** Solar output falls to about a third at this depth. */
+const SUN_DEPTH = 9;
+export const PIECE_LIMIT = 48;
+export const HOME_LIMIT = 8;
+/** How far outside a habitat its cables reach. */
+export const CABLE = 18;
+const LEGS = 6.5;
+const UNEVEN = 2.4;
+
+export interface Piece {
+  readonly id: number;
+  readonly module: string;
+  /** Relative to the habitat. Fittings take theirs from the bay that holds them. */
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  /** Quarter turns for rooms, radians for anything standing alone. */
+  readonly turn: number;
+  readonly host: number | null;
+  readonly bay: number | null;
+  /** Metres of sea above it when it was built. */
+  readonly depth: number;
+}
+
+const pieceSchema = z.object({
+  id: z.number().int().min(1),
+  module: z.string(),
+  x: z.number(),
+  y: z.number(),
+  z: z.number(),
+  turn: z.number(),
+  host: z.number().int().nullable(),
+  bay: z.number().int().min(0).max(3).nullable(),
+  depth: z.number().min(0),
+});
+const slotSchema = z
+  .object({ item: z.string(), count: z.number().int().min(1).max(999) })
+  .nullable();
+export const homeSchema = z.object({
+  id: z.number().int().min(1),
+  origin: z.tuple([z.number(), z.number(), z.number()]),
+  heading: z.number(),
+  charge: z.number().min(0),
+  storage: z.array(slotSchema).max(400),
+  pieces: z.array(pieceSchema).max(200),
+});
+export type HomeSave = z.infer<typeof homeSchema>;
+
+/** One connected build: its own frame, power and storage. */
+export class Home {
+  pieces: readonly Piece[] = [];
+  readonly name = 'Habitat';
+  readonly storage: Inventory;
+  readonly power: Reserve;
+
+  constructor(
+    readonly id: number,
+    readonly origin: Vec3,
+    readonly heading: number,
+    stackSize: StackSize,
+    now: () => number,
+  ) {
+    this.storage = new Inventory(0, stackSize);
+    this.power = new Reserve(BASE_CELL, 0, now);
+  }
+
+  toWorld(x: number, y: number, z: number): [number, number, number] {
+    const [dx, dz] = spin(x, z, this.heading);
+    return [this.origin[0] + dx, this.origin[1] + y, this.origin[2] + dz];
+  }
+  toLocal([x, y, z]: Vec3): [number, number, number] {
+    const [dx, dz] = spin(x - this.origin[0], z - this.origin[2], -this.heading);
+    return [dx, y - this.origin[1], dz];
+  }
+}
+
+export interface Pose {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  /** Radians, in the habitat's own frame. */
+  readonly angle: number;
+}
+
+/** What the builder can find out about the place it is aimed at. */
+export interface Ground {
+  heightAt(x: number, z: number): number | null;
+  /** Metres of open sea above a point, or 0. */
+  depthAt(position: Vec3): number;
+  /** Something solid, other than the ground, stands inside this turned box. */
+  blocked(centre: Vec3, half: Vec3, angle: number): boolean;
+  /** Gathering sites of one kind. */
+  sites(deposit: string): readonly (readonly [number, number])[];
+}
+
+export interface KeepOut {
+  readonly at: readonly [number, number];
+  readonly radius: number;
+}
+
+export interface Aim {
+  readonly eye: Vec3;
+  /** Unit vector. */
+  readonly look: Vec3;
+  readonly feet: Vec3;
+  readonly reach: number;
+  /** How many times the player has turned the piece. */
+  readonly turns: number;
+}
+
+export interface Candidate {
+  readonly module: ModuleDefinition;
+  /** The habitat it joins. Null starts a new one at `origin`. */
+  readonly home: Home | null;
+  readonly origin: Vec3;
+  readonly heading: number;
+  readonly piece: Omit<Piece, 'id'>;
+  readonly pose: Pose;
+  /** Why it cannot go here, in words for the player. */
+  readonly problem: string | null;
+}
+
+/** A walkway from an outer door down to the ground, in metres. */
+export interface Ramp {
+  readonly run: number;
+  readonly drop: number;
+}
+
+export interface OpenPort {
+  readonly home: Home;
+  readonly port: Port;
+}
+
+const near = (a: number, b: number) => Math.abs(a - b) < 0.06;
+const facing = (side: number) => (((side % 4) + 4) % 4) + 0;
+
+/** Every habitat the player has built, and the rules for changing one. Holds no scene state. */
+export class Habitats {
+  readonly homes: Home[] = [];
+  readonly modules: ReadonlyMap<string, ModuleDefinition>;
+
+  constructor(
+    modules: readonly ModuleDefinition[],
+    private readonly stackSize: StackSize,
+    private readonly now: () => number,
+    private readonly keepOuts: readonly KeepOut[] = [],
+  ) {
+    this.modules = new Map(modules.map((module) => [module.id, module]));
+  }
+
+  module(id: string): ModuleDefinition {
+    const module = this.modules.get(id);
+    if (!module) throw new Error(`Unknown module: ${id}`);
+    return module;
+  }
+  shape(piece: Pick<Piece, 'module'>): Shape {
+    return shapeOf(this.module(piece.module).shape);
+  }
+
+  pose(home: Home, piece: Omit<Piece, 'id'>): Pose {
+    const host = piece.host === null ? undefined : home.pieces.find(({ id }) => id === piece.host);
+    if (!host) {
+      const loose = this.shape(piece).socket === 'yard';
+      const angle = loose ? piece.turn : (piece.turn * Math.PI) / 2;
+      return { x: piece.x, y: piece.y, z: piece.z, angle };
+    }
+    const bay = this.shape(host).bays[piece.bay ?? 0];
+    if (!bay) throw new Error('Missing bay');
+    const angle = (host.turn * Math.PI) / 2;
+    const [x, z] = spin(bay.x, bay.z, angle);
+    return { x: host.x + x, y: host.y, z: host.z + z, angle: angle + bay.angle };
+  }
+
+  /** Rooms, corridors and airlocks: everything a person can stand in. */
+  rooms(home: Home): Piece[] {
+    return home.pieces.filter((piece) => this.shape(piece).inside);
+  }
+
+  ports(piece: Pick<Piece, 'module' | 'x' | 'z' | 'turn'>): Port[] {
+    return this.shape(piece).ports.map((port) => {
+      const [x, z] = turnPoint(port.x, port.z, piece.turn);
+      return { x: piece.x + x, z: piece.z + z, side: facing(port.side + piece.turn) };
+    });
+  }
+
+  /** The room on the other side of a port, if one is joined there. */
+  beyond(home: Home, port: Port, except?: number): Piece | null {
+    for (const piece of home.pieces) {
+      if (piece.id === except) continue;
+      for (const other of this.ports(piece))
+        if (near(other.x, port.x) && near(other.z, port.z) && other.side === facing(port.side + 2))
+          return piece;
+    }
+    return null;
+  }
+
+  neighbours(home: Home, piece: Piece): Piece[] {
+    return this.ports(piece)
+      .map((port) => this.beyond(home, port, piece.id))
+      .filter((other) => other !== null);
+  }
+
+  /** Every opening that leads nowhere yet, where another room could join. */
+  openPorts(): OpenPort[] {
+    return this.homes.flatMap((home) =>
+      this.rooms(home).flatMap((piece) =>
+        this.ports(piece)
+          .filter((port) => !this.beyond(home, port, piece.id))
+          .map((port) => ({ home, port })),
+      ),
+    );
+  }
+
+  /** The room, corridor or airlock around a point. */
+  roomAt(position: Vec3): { readonly home: Home; readonly piece: Piece } | null {
+    for (const home of this.homes) {
+      const reach = Math.abs(position[0] - home.origin[0]) + Math.abs(position[2] - home.origin[2]);
+      if (reach > 160 || Math.abs(position[1] - home.origin[1]) > 6) continue;
+      const [x, y, z] = home.toLocal(position);
+      for (const piece of home.pieces) {
+        const { inside, ceiling = 0, cut = Infinity } = this.shape(piece);
+        if (!inside || y < -0.1 || y > ceiling) continue;
+        const [lx, lz] = turnPoint(x - piece.x, z - piece.z, -piece.turn);
+        if (Math.abs(lx) + Math.abs(lz) > cut) continue;
+        if (lx >= inside.x0 && lx <= inside.x1 && lz >= inside.z0 && lz <= inside.z1)
+          return { home, piece };
+      }
+    }
+    return null;
+  }
+
+  // ----------------------------------------------------------------------------- Placing
+
+  /** The best place for a module where the player is looking, whether or not it fits there. */
+  propose(module: ModuleDefinition, aim: Aim, ground: Ground): Candidate {
+    const shape = shapeOf(module.shape);
+    if (shape.socket === 'bay') return this.inBay(module, aim, ground);
+    if (shape.socket === 'yard') return this.inYard(module, shape, aim, ground);
+    const joined = this.onPort(module, shape, aim, ground);
+    if (joined) return joined;
+    return this.onGround(module, shape, aim, ground);
+  }
+
+  /** How far off the line of sight a point is, or null when it is out of reach. */
+  private score({ eye, look, reach }: Aim, [x, y, z]: Vec3, spread: number): number | null {
+    const dx = x - eye[0];
+    const dy = y - eye[1];
+    const dz = z - eye[2];
+    const distance = Math.hypot(dx, dy, dz);
+    if (distance > reach + 3) return null;
+    const along = (dx * look[0] + dy * look[1] + dz * look[2]) / Math.max(0.01, distance);
+    const angle = Math.acos(Math.max(-1, Math.min(1, along)));
+    return angle < spread ? angle + distance * 0.012 : null;
+  }
+
+  private onPort(
+    module: ModuleDefinition,
+    shape: Shape,
+    aim: Aim,
+    ground: Ground,
+  ): Candidate | null {
+    let best: OpenPort | null = null;
+    let lowest = Infinity;
+    for (const open of this.openPorts()) {
+      const { home, port } = open;
+      const score = this.score(aim, home.toWorld(port.x, 1.25, port.z), 0.5);
+      if (score === null || score >= lowest) continue;
+      lowest = score;
+      best = open;
+    }
+    if (!best) return null;
+    const { home, port } = best;
+    // Turning a piece brings its next opening round to this one.
+    const own = shape.ports[aim.turns % shape.ports.length];
+    if (!own) return null;
+    const turn = facing(port.side + 2 - own.side);
+    const [px, pz] = turnPoint(own.x, own.z, turn);
+    const piece = {
+      module: module.id,
+      x: port.x - px,
+      y: 0,
+      z: port.z - pz,
+      turn,
+      host: null,
+      bay: null,
+      depth: ground.depthAt(home.toWorld(port.x - px, 0, port.z - pz)),
+    };
+    const candidate = {
+      module,
+      home,
+      origin: home.origin,
+      heading: home.heading,
+      piece,
+      pose: { x: piece.x, y: 0, z: piece.z, angle: (turn * Math.PI) / 2 },
+    };
+    return { ...candidate, problem: this.obstacle(candidate, shape, aim, ground) };
+  }
+
+  private onGround(module: ModuleDefinition, shape: Shape, aim: Aim, ground: Ground): Candidate {
+    const [dx, dz] = level(aim.look);
+    const size = Math.max(shape.foot.x1, shape.foot.z1);
+    const distance = Math.max(size + 1.7, Math.min(aim.reach, reachOf(aim, ground)));
+    const x = aim.eye[0] + dx * distance;
+    const zz = aim.eye[2] + dz * distance;
+    // An opening faces the player. Each turn after that is a twelfth of a circle.
+    const heading = Math.atan2(-dz, dx) + (aim.turns * Math.PI) / 12;
+    const foot = heights(x, zz, heading, shape.foot, ground);
+    const floor = (foot?.high ?? aim.feet[1]) + FLOOR_CLEARANCE;
+    const origin: Vec3 = [x, floor, zz];
+    const piece = {
+      module: module.id,
+      x: 0,
+      y: 0,
+      z: 0,
+      turn: 0,
+      host: null,
+      bay: null,
+      depth: ground.depthAt(origin),
+    };
+    const candidate = {
+      module,
+      home: null,
+      origin,
+      heading,
+      piece,
+      pose: { x: 0, y: 0, z: 0, angle: 0 },
+    };
+    const problem =
+      shape.socket === 'port'
+        ? 'Aim at an open side of a room.'
+        : this.homes.length >= HOME_LIMIT
+          ? 'Every habitat marker is in use.'
+          : foot && foot.high - foot.low > UNEVEN
+            ? 'The ground is too steep here.'
+            : this.obstacle(candidate, shape, aim, ground);
+    return { ...candidate, problem };
+  }
+
+  private inYard(module: ModuleDefinition, shape: Shape, aim: Aim, ground: Ground): Candidate {
+    const [dx, dz] = level(aim.look);
+    const distance = Math.max(2.2, Math.min(aim.reach, reachOf(aim, ground)));
+    const x = aim.eye[0] + dx * distance;
+    const zz = aim.eye[2] + dz * distance;
+    const angle = Math.atan2(-dz, dx) + (aim.turns * Math.PI) / 12;
+    const foot = heights(x, zz, angle, shape.foot, ground);
+    const y = ground.heightAt(x, zz) ?? aim.feet[1];
+    let home: Home | null = null;
+    let closest = CABLE;
+    for (const other of this.homes) {
+      const [lx, , lz] = other.toLocal([x, y, zz]);
+      for (const piece of this.rooms(other)) {
+        const gap = Math.hypot(lx - piece.x, lz - piece.z);
+        if (gap >= closest) continue;
+        closest = gap;
+        home = other;
+      }
+    }
+    const origin: Vec3 = home?.origin ?? [x, y, zz];
+    const heading = home?.heading ?? 0;
+    const local = home?.toLocal([x, y, zz]) ?? [0, 0, 0];
+    const piece = {
+      module: module.id,
+      x: local[0],
+      y: local[1],
+      z: local[2],
+      turn: angle - heading,
+      host: null,
+      bay: null,
+      depth: ground.depthAt([x, y + 0.2, zz]),
+    };
+    const candidate = {
+      module,
+      home,
+      origin,
+      heading,
+      piece,
+      pose: { x: local[0], y: local[1], z: local[2], angle: angle - heading },
+    };
+    const source = module.beside;
+    const problem = !home
+      ? `Its cable reaches ${String(CABLE)} metres. Build closer to a habitat.`
+      : foot && foot.high - foot.low > 1.1
+        ? 'The ground is too steep here.'
+        : source &&
+            !ground
+              .sites(source.deposit)
+              .some(([sx, sz]) => Math.hypot(sx - x, sz - zz) <= source.metres)
+          ? 'It needs a warm vent beside it.'
+          : this.obstacle(candidate, shape, aim, ground);
+    return { ...candidate, problem };
+  }
+
+  private inBay(module: ModuleDefinition, aim: Aim, ground: Ground): Candidate {
+    let best: { home: Home; host: Piece; bay: number } | null = null;
+    let lowest = Infinity;
+    for (const home of this.homes)
+      for (const host of home.pieces)
+        for (const [bay, spot] of this.shape(host).bays.entries()) {
+          const [x, zz] = spin(spot.x, spot.z, (host.turn * Math.PI) / 2);
+          const score = this.score(aim, home.toWorld(host.x + x, 1, host.z + zz), 0.6);
+          if (score === null || score >= lowest) continue;
+          // Only from inside the same room. A wall in between would hide what was built.
+          const stood = this.roomAt([aim.feet[0], aim.feet[1] + 0.2, aim.feet[2]]);
+          if (stood?.piece.id !== host.id || stood.home !== home) continue;
+          lowest = score;
+          best = { home, host, bay };
+        }
+    if (!best) {
+      const [dx, dz] = level(aim.look);
+      const origin: Vec3 = [
+        aim.eye[0] + dx * 2.6,
+        (ground.heightAt(aim.eye[0] + dx * 2.6, aim.eye[2] + dz * 2.6) ?? aim.feet[1]) + 0.02,
+        aim.eye[2] + dz * 2.6,
+      ];
+      const piece = {
+        module: module.id,
+        x: 0,
+        y: 0,
+        z: 0,
+        turn: 0,
+        host: null,
+        bay: null,
+        depth: 0,
+      };
+      return {
+        module,
+        home: null,
+        origin,
+        heading: Math.atan2(dz, -dx),
+        piece,
+        pose: { x: 0, y: 0, z: 0, angle: 0 },
+        problem: 'It goes in the corner of a room. Stand inside one.',
+      };
+    }
+    const { home, host, bay } = best;
+    const piece = {
+      module: module.id,
+      x: 0,
+      y: 0,
+      z: 0,
+      turn: 0,
+      host: host.id,
+      bay,
+      depth: host.depth,
+    };
+    const taken = home.pieces.some((other) => other.host === host.id && other.bay === bay);
+    const pose = this.pose(home, piece);
+    const [fx, , fz] = home.toLocal(aim.feet);
+    return {
+      module,
+      home,
+      origin: home.origin,
+      heading: home.heading,
+      piece,
+      pose,
+      problem: taken
+        ? 'That corner is taken.'
+        : Math.hypot(fx - pose.x, fz - pose.z) < 1.05
+          ? 'Step back a little.'
+          : home.pieces.length >= PIECE_LIMIT
+            ? 'This habitat is as large as it can be.'
+            : null,
+    };
+  }
+
+  private obstacle(
+    { home, origin, heading, piece, pose }: Omit<Candidate, 'problem'>,
+    shape: Shape,
+    { feet }: Aim,
+    ground: Ground,
+  ): string | null {
+    const frame = home ?? new Home(0, origin, heading, this.stackSize, this.now);
+    if (home && home.pieces.length >= PIECE_LIMIT) return 'This habitat is as large as it can be.';
+    const box = boxOf(frame, pose, shape.foot);
+    const [fx, , fz] = frame.toLocal(feet);
+    const [bx, bz] = spin(fx - pose.x, fz - pose.z, -pose.angle);
+    const { foot, apron } = shape;
+    const [, base] = frame.toWorld(0, pose.y, 0);
+    if (
+      feet[1] < base + shape.top &&
+      feet[1] > base - 3 &&
+      bx > foot.x0 - 0.45 &&
+      bx < foot.x1 + 0.45 &&
+      bz > foot.z0 - 0.45 &&
+      bz < foot.z1 + 0.45
+    )
+      return 'Step back a little.';
+
+    for (const other of this.homes) {
+      for (const built of other.pieces) {
+        const its = this.shape(built);
+        if (its.socket === 'bay') continue;
+        const there = this.pose(other, built);
+        if (overlaps(box, boxOf(other, there, its.foot))) return 'Another module is in the way.';
+        if (its.apron && overlaps(box, boxOf(other, there, its.apron)))
+          return 'That would shut an airlock in.';
+        if (apron && overlaps(boxOf(frame, pose, apron), boxOf(other, there, its.foot)))
+          return 'The outer door needs open space in front of it.';
+      }
+    }
+    for (const { at, radius } of this.keepOuts) {
+      const [lx, , lz] = frame.toLocal([at[0], 0, at[1]]);
+      const [px, pz] = spin(lx - pose.x, lz - pose.z, -pose.angle);
+      const gapX = Math.max(foot.x0 - px, 0, px - foot.x1);
+      const gapZ = Math.max(foot.z0 - pz, 0, pz - foot.z1);
+      if (Math.hypot(gapX, gapZ) < radius) return 'This place should stay as it is.';
+    }
+
+    const [cx, , cz] = frame.toWorld(pose.x, 0, pose.z);
+    const land = heights(cx, cz, heading + pose.angle, foot, ground);
+    if (!land) return 'Go closer. The ground there is not mapped yet.';
+    if (shape.inside) {
+      if (land.high > base - 0.04) return 'The ground is in the way.';
+      if (base - land.low > LEGS) return 'The ground drops away too far for its legs.';
+      const top = ground.depthAt([cx, base + shape.top + 0.3, cz]);
+      const floor = ground.depthAt([cx, base, cz]);
+      const bed = ground.depthAt([cx, Math.max(land.low + 0.05, base - LEGS), cz]);
+      // A room is dry because it is sealed or because it is above the sea. Never half of each.
+      if (floor > 0 ? top === 0 : bed > 1.4) return 'Too close to the waterline.';
+      if (home && floor > 0 !== this.wet(home)) return 'Too close to the waterline.';
+      if (shape.door && floor === 0) {
+        const ramp = this.ramp(frame, pose, ground);
+        if (ramp === 'buried') return 'The ramp would run into the ground.';
+        if (ramp === 'steep') return 'Too high above the ground for a ramp.';
+      }
+    }
+    const half: Vec3 = [
+      (foot.x1 - foot.x0) / 2 - 0.05,
+      shape.top / 2 - 0.1,
+      (foot.z1 - foot.z0) / 2 - 0.05,
+    ];
+    const [ox, oz] = spin((foot.x0 + foot.x1) / 2, (foot.z0 + foot.z1) / 2, pose.angle);
+    const [mx, , mz] = frame.toWorld(pose.x + ox, 0, pose.z + oz);
+    const middle: Vec3 = [mx, base + shape.top / 2 + 0.1, mz];
+    if (ground.blocked(middle, half, heading + pose.angle)) return 'Something solid is in the way.';
+    return piece.depth > 90 ? 'The pressure here would crush it.' : null;
+  }
+
+  /** How far a ramp has to run from an outer door to meet the ground at a walkable angle. */
+  ramp(home: Home, pose: Pose, ground: Pick<Ground, 'heightAt'>): Ramp | 'buried' | 'steep' {
+    const y = home.origin[1] + pose.y;
+    for (let run = 1; run < 4.3; run += 0.3) {
+      const heights = [-0.7, 0.7].map((across) => {
+        const [x, z] = spin(1.5 + run, across, pose.angle);
+        const [wx, , wz] = home.toWorld(pose.x + x, 0, pose.z + z);
+        return ground.heightAt(wx, wz);
+      });
+      const [a = null, b = null] = heights;
+      if (a === null || b === null) return 'steep';
+      if (Math.max(a, b) > y - 0.02) return 'buried';
+      const drop = y - Math.min(a, b);
+      if (drop <= run * 0.6) return { run, drop };
+    }
+    return 'steep';
+  }
+
+  /** Is this habitat held dry against the sea? */
+  wet(home: Home): boolean {
+    return home.pieces.some((piece) => piece.depth > 0 && this.shape(piece).inside);
+  }
+
+  /** Records a new module. The caller has already checked and paid for it. */
+  add({ home, origin, heading, piece }: Candidate): { home: Home; piece: Piece } {
+    let target = home;
+    if (!target) {
+      const id = Math.max(0, ...this.homes.map((other) => other.id)) + 1;
+      target = new Home(id, origin, heading, this.stackSize, this.now);
+      target.power.charge = BASE_CELL;
+      this.homes.push(target);
+    }
+    const id = Math.max(0, ...target.pieces.map((other) => other.id)) + 1;
+    const built: Piece = { ...piece, id };
+    target.pieces = [...target.pieces, built];
+    this.measure(target);
+    return { home: target, piece: built };
+  }
+
+  // ------------------------------------------------------------------------- Taking apart
+
+  /** Why a module has to stay, or null when it can go. Rooms with people or things in do not. */
+  hold(home: Home, piece: Piece, feet: Vec3): string | null {
+    const shape = this.shape(piece);
+    const module = this.module(piece.module);
+    if (home.pieces.some(({ host }) => host === piece.id)) return 'Take out what is inside first.';
+    if (module.spaces && home.storage.used > home.storage.capacity - module.spaces)
+      return 'Empty the lockers first.';
+    if (!shape.inside) return null;
+    const rest = home.pieces.filter(({ id }) => id !== piece.id);
+    if (rest.length && !rest.some((other) => this.shape(other).inside))
+      return 'Take down what is wired to it first.';
+    const stood = this.roomAt([feet[0], feet[1] + 0.2, feet[2]]);
+    if (stood?.home !== home) return null;
+    if (stood.piece.id === piece.id) return 'You are standing in it.';
+    // Whoever is inside has to be able to walk to a door afterwards.
+    const without = new Set([piece.id]);
+    const open = [stood.piece];
+    for (let room = open.pop(); room; room = open.pop()) {
+      if (without.has(room.id)) continue;
+      if (this.shape(room).door) return null;
+      without.add(room.id);
+      open.push(...this.neighbours(home, room));
+    }
+    return 'That is your way out.';
+  }
+
+  remove(home: Home, piece: Piece): void {
+    home.pieces = home.pieces.filter(({ id }) => id !== piece.id);
+    this.measure(home);
+    if (!home.pieces.length) this.homes.splice(this.homes.indexOf(home), 1);
+  }
+
+  // -------------------------------------------------------------------------------- Power
+
+  output(piece: Piece): number {
+    const { power, sunlit } = this.module(piece.module);
+    return sunlit ? power * Math.exp(-piece.depth / SUN_DEPTH) : power;
+  }
+
+  /** Charge made and used each second, for the instruments. */
+  flow(home: Home): { readonly made: number; readonly used: number } {
+    let made = 0;
+    let used = 0;
+    for (const piece of home.pieces) {
+      const rate = this.output(piece);
+      if (rate > 0) made += rate;
+      else used -= rate;
+    }
+    return { made, used };
+  }
+
+  private measure(home: Home): void {
+    const modules = home.pieces.map((piece) => this.module(piece.module));
+    const cells = modules.reduce((sum, { cell }) => sum + cell, BASE_CELL);
+    const { made, used } = this.flow(home);
+    home.power.configure(cells, made - used);
+    home.storage.resize(modules.reduce((sum, { spaces }) => sum + spaces, 0));
+  }
+
+  // -------------------------------------------------------------------------------- Saves
+
+  capture(): HomeSave[] {
+    return this.homes.map(({ id, origin, heading, power, storage, pieces }) => ({
+      id,
+      origin: [...origin],
+      heading,
+      charge: power.charge,
+      storage: storage.capture(),
+      pieces: pieces.map((piece) => ({ ...piece })),
+    }));
+  }
+
+  restore(saved: readonly HomeSave[]): void {
+    this.homes.length = 0;
+    for (const data of saved) {
+      const home = new Home(data.id, data.origin, data.heading, this.stackSize, this.now);
+      // A module that no longer exists is left out rather than stopping the whole save.
+      home.pieces = data.pieces.filter(({ module }) => this.modules.has(module));
+      if (!home.pieces.length) continue;
+      this.measure(home);
+      home.storage.restore(data.storage as Slot[]);
+      home.power.charge = data.charge;
+      this.homes.push(home);
+    }
+  }
+
+  settle(): void {
+    for (const home of this.homes) home.power.rebase();
+  }
+
+  cost(piece: Pick<Piece, 'module'>): readonly ItemAmount[] {
+    return this.module(piece.module).ingredients;
+  }
+}
+
+function level([x, , z]: Vec3): readonly [number, number] {
+  const length = Math.hypot(x, z) || 1;
+  return [x / length, z / length];
+}
+
+/** Metres along the ground to where the player is looking. */
+function reachOf({ eye, look, reach }: Aim, ground: Ground): number {
+  const flat = Math.hypot(look[0], look[2]);
+  for (let t = 0.5; t < reach + 4; t += 0.4) {
+    const height = ground.heightAt(eye[0] + look[0] * t, eye[2] + look[2] * t);
+    if (height !== null && eye[1] + look[1] * t <= height) return t * flat;
+  }
+  return reach * 0.75;
+}
+
+function heights(x: number, z: number, angle: number, foot: Rect, ground: Ground) {
+  let low = Infinity;
+  let high = -Infinity;
+  for (let i = 0; i <= 6; i++)
+    for (let j = 0; j <= 6; j++) {
+      const [dx, dz] = spin(
+        foot.x0 + ((foot.x1 - foot.x0) * i) / 6,
+        foot.z0 + ((foot.z1 - foot.z0) * j) / 6,
+        angle,
+      );
+      const y = ground.heightAt(x + dx, z + dz);
+      if (y === null) return null;
+      low = Math.min(low, y);
+      high = Math.max(high, y);
+    }
+  return { low, high };
+}
+
+interface Box {
+  readonly x: number;
+  readonly z: number;
+  readonly halfX: number;
+  readonly halfZ: number;
+  readonly angle: number;
+}
+
+function boxOf(home: Home, pose: Pose, rect: Rect): Box {
+  const [dx, dz] = spin((rect.x0 + rect.x1) / 2, (rect.z0 + rect.z1) / 2, pose.angle);
+  const [x, , z] = home.toWorld(pose.x + dx, 0, pose.z + dz);
+  return {
+    x,
+    z,
+    // Joined modules share a face, which is not an overlap.
+    halfX: (rect.x1 - rect.x0) / 2 - 0.06,
+    halfZ: (rect.z1 - rect.z0) / 2 - 0.06,
+    angle: home.heading + pose.angle,
+  };
+}
+
+/** Separating axes for two turned rectangles. */
+function overlaps(a: Box, b: Box): boolean {
+  if (Math.hypot(a.x - b.x, a.z - b.z) > 12) return false;
+  for (const angle of [a.angle, a.angle + Math.PI / 2, b.angle, b.angle + Math.PI / 2]) {
+    const [ax, az] = spin(1, 0, angle);
+    const extent = ({ halfX, halfZ, angle: own }: Box) => {
+      const [ux, uz] = spin(1, 0, own);
+      const [vx, vz] = spin(0, 1, own);
+      return halfX * Math.abs(ux * ax + uz * az) + halfZ * Math.abs(vx * ax + vz * az);
+    };
+    if (Math.abs((b.x - a.x) * ax + (b.z - a.z) * az) >= extent(a) + extent(b)) return false;
+  }
+  return true;
+}

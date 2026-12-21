@@ -16,6 +16,7 @@ import {
   type GameServices,
   type RegionId,
   type Vec3,
+  type AirPocket,
   type WaterSample,
   type WorldService,
   type ColliderHandle,
@@ -118,6 +119,15 @@ export async function createWorld({
   const start = regions.find((r) => r.id === layout.start)?.spawn;
   if (!start) throw new Error('Missing start region or spawn');
   const spawn: Vec3 = [...start];
+  const pockets = new Set<AirPocket>();
+  const inside: { -readonly [K in keyof WaterSample]: WaterSample[K] } = {
+    submerged: false,
+    depth: 0,
+    surfaceY: null,
+    current: null,
+    around: 0,
+    stale: false,
+  };
   const water: { submerged: boolean; depth: number; surfaceY: number; current: Vec3 | null } = {
     submerged: false,
     depth: 0,
@@ -339,19 +349,40 @@ export async function createWorld({
       previous = region;
       if (region) bus.emit('world:region-entered', { region, previous: from });
     },
-    sampleWater([x, y, z]) {
-      for (const { min, max, surfaceY, current } of layout.water) {
-        if (x < min[0] || x >= max[0] || z < min[1] || z >= max[1]) continue;
-        const floor = heightAt(x, z);
-        if (floor === null || floor >= surfaceY || y < floor) continue;
-        const submerged = y < surfaceY;
-        water.surfaceY = surfaceY;
-        water.submerged = submerged;
-        water.depth = submerged ? surfaceY - y : 0;
-        water.current = submerged && current ? current : null;
-        return water;
+    addAirPocket(pocket) {
+      pockets.add(pocket);
+      return () => pockets.delete(pocket);
+    },
+    sampleWater(position) {
+      const open = sampleSea(position);
+      if (!open.submerged || !pockets.size) return open;
+      for (const pocket of pockets) {
+        const air = pocket.sample(position);
+        if (!air) continue;
+        const { level } = air;
+        inside.stale = air.stale;
+        inside.around = open.depth;
+        inside.submerged = position[1] < level;
+        inside.depth = inside.submerged ? level - position[1] : 0;
+        inside.surfaceY = Number.isFinite(level) ? level : null;
+        return inside;
       }
-      return dry;
+      return open;
     },
   };
+
+  function sampleSea([x, y, z]: Vec3): WaterSample {
+    for (const { min, max, surfaceY, current } of layout.water) {
+      if (x < min[0] || x >= max[0] || z < min[1] || z >= max[1]) continue;
+      const floor = heightAt(x, z);
+      if (floor === null || floor >= surfaceY || y < floor) continue;
+      const submerged = y < surfaceY;
+      water.surfaceY = surfaceY;
+      water.submerged = submerged;
+      water.depth = submerged ? surfaceY - y : 0;
+      water.current = submerged && current ? current : null;
+      return water;
+    }
+    return dry;
+  }
 }
