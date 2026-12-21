@@ -18,6 +18,7 @@ import {
   type GameServices,
   type GameSystem,
   type InteractionVerb,
+  type ItemDefinition,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -73,6 +74,16 @@ interface Node {
   spent: boolean;
   readonly pose: Matrix4;
   release: Unsubscribe | null;
+}
+
+/** Names the simplest tool that opens a site, with its article. */
+export function missingTool(items: Iterable<ItemDefinition>, tier: number): string {
+  let best: ItemDefinition | null = null;
+  const rank = (item: ItemDefinition | null) => item?.equipment?.effects.toolTier ?? 0;
+  for (const item of items)
+    if (rank(item) >= tier && (!best || rank(item) < rank(best))) best = item;
+  const name = best?.name ?? 'better tool';
+  return `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
 }
 
 /** What the hands are doing, for the first-person kit. */
@@ -212,16 +223,14 @@ export class Deposits implements GameSystem {
 
   private label(node: Node): Prompt {
     const { definition } = node.kind;
-    const { loadout, surveyed, items } = this.kit;
+    const { surveyed, items } = this.kit;
     const scan = surveyed.has(definition.id) ? undefined : 'Survey';
-    if (definition.toolTier <= loadout.toolTier) return { text: `Gather ${definition.name}`, scan };
-    let tool = 'better tool';
-    for (const item of items.values())
-      if ((item.equipment?.effects.toolTier ?? 0) >= definition.toolTier) {
-        tool = item.name;
-        break;
-      }
-    return { text: `${definition.name} · needs a ${tool}`, blocked: true, scan };
+    if (this.kit.canWork(definition.toolTier)) return { text: `Gather ${definition.name}`, scan };
+    return {
+      text: `${definition.name} · needs ${missingTool(items.values(), definition.toolTier)}`,
+      blocked: true,
+      scan,
+    };
   }
 
   private stand(node: Node, y: number, world: GameServices['world']): void {
@@ -335,7 +344,7 @@ export class Deposits implements GameSystem {
       if (this.worked === 0) this.struck = 0;
       return;
     }
-    if (definition.toolTier > this.kit.loadout.toolTier) {
+    if (this.worked === 0 && !this.kit.takeUpTool(definition.toolTier)) {
       this.refused = true;
       this.cue(audioCueId('denied'), node);
       return;

@@ -18,6 +18,7 @@ export const DEFAULT_BINDINGS: Readonly<Record<InputAction, readonly string[]>> 
   inventory: ['KeyI'],
   lamp: ['KeyL'],
   quick_use: ['KeyG'],
+  recharge: ['KeyB'],
   pause: ['Escape'],
   debug_menu: ['Backquote'],
 };

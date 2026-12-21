@@ -29,6 +29,12 @@
   margin-top: 0.4em;
   padding-top: 0.4em;
 }
+.dive-reserve + .dive-reserve:not([hidden]) {
+  margin-top: 0.3em;
+}
+.drive-reserve {
+  --cells: 12.5%;
+}
 .dive-reserve span {
   color: #fff6df;
   text-align: left;
@@ -43,8 +49,8 @@
   background: #34515c;
   mask-image: repeating-linear-gradient(
     to right,
-    black 0 calc(10% - 2px),
-    transparent calc(10% - 2px) 10%
+    black 0 calc(var(--cells, 10%) - 2px),
+    transparent calc(var(--cells, 10%) - 2px) var(--cells, 10%)
   );
 }
 .air-track i {

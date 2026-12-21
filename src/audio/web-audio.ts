@@ -1,4 +1,5 @@
 import { scorePhrases, type StoryScore } from './score';
+import { EngineVoice } from './engine-voice';
 import { fieldSounds, renderSound } from './field-sounds';
 import { Coast, windExposure, type CoastTracks } from './coast';
 import { Vector3 } from 'three';
@@ -236,6 +237,8 @@ export class WebAudio implements AudioService, GameSystem {
   private coast: Coast | undefined;
   private current: AudioHandle | null = null;
   private underwater = false;
+  private engine: EngineVoice | undefined;
+  private engineHeard = false;
   private deep = false;
   private enclosed = false;
   private sampleIn = 0;
@@ -354,6 +357,19 @@ export class WebAudio implements AudioService, GameSystem {
       }),
       bus.on('discovery:recorded', () => {
         this.play(audioCueId('journal_entry'));
+      }),
+      bus.on('engine:load', ({ load }) => {
+        if (!this.unlocked || !this.context || !this.master) return;
+        if (load > 0 && !this.engineHeard) {
+          this.engineHeard = true;
+          this.caption('Twin motors whirr.');
+        }
+        this.engine ??= new EngineVoice(this.context, this.master);
+        this.engine.set(load);
+      }),
+      // A menu stops the world, so nothing should be left running behind it.
+      bus.on('engine:paused', ({ paused }) => {
+        if (paused) this.engine?.set(0);
       }),
     );
   }
@@ -623,6 +639,7 @@ export class WebAudio implements AudioService, GameSystem {
     this.clips.clear();
     this.coast?.stop();
     this.coast = undefined;
+    this.engine?.stop();
     for (const off of this.subscriptions) off();
     for (const voice of this.voices) voice.stop();
     this.voices.clear();

@@ -302,6 +302,11 @@ vertical-slice gate can tighten pacing, prune branches or merge chambers before 
   purely neutral evidence: its trajectory was deflected toward a pure whole-number periodic signal
   from this world, and its drive coils went quietly inert upon crossing an atmospheric/metric
   threshold—zero weapon damage, zero crash gore.
+- `[CANON]` **What came down with it:** Eight unmanned equipment sleds were released ahead of the
+  craft and fell by canopy along the approach. They hold ordinary field stores and data plates about
+  the player's own kit. They carry no crew, no message and no evidence about this world, and nothing
+  in the mystery depends on them. Everything built from them runs on local electric charge, because
+  the craft's own drive stays inert.
 - `[CANON]` **Why the player is here:** Before descending in Era 9, the Miren configured Silent
   City's outer meridian array as a passive threshold beacon: if beat-frequency drift between the
   surface shell and the Hollow ever exceeded safety margins, the array would transmit a pure

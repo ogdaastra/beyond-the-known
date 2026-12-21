@@ -18,7 +18,7 @@ const labels: Record<InputAction, string> = {
   move_left: 'Move left',
   move_right: 'Move right',
   jump: 'Jump',
-  sprint: 'Sprint',
+  sprint: 'Sprint / drive throttle',
   crouch: 'Crouch',
   swim_up: 'Swim up',
   swim_down: 'Swim down',
@@ -29,6 +29,7 @@ const labels: Record<InputAction, string> = {
   inventory: 'Pack',
   lamp: 'Lamp',
   quick_use: 'Use air flask',
+  recharge: 'Fit power cell',
   pause: 'Pause',
   debug_menu: 'Debug menu',
 };

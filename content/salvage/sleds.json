@@ -1,0 +1,382 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "slv_sled_1",
+    "name": "Equipment sled",
+    "model": "sled",
+    "at": [39, 71],
+    "heading": 2.7,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Open the locker",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_hull_panel",
+            "count": 2
+          },
+          {
+            "item": "itm_wiring_loom",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the sealed bay",
+        "toolTier": 2,
+        "seconds": 3.2,
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 1
+          },
+          {
+            "item": "itm_cracked_cell",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_arc_cutter",
+        "note": "Sled 1 of 8. Contents: hand tools. A cutting tool opens the sealed bays."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_sled_2",
+    "name": "Equipment sled",
+    "model": "sled",
+    "at": [19, 14],
+    "heading": 0.6,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Open the locker",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_cracked_cell",
+            "count": 1
+          },
+          {
+            "item": "itm_wiring_loom",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the sealed bay",
+        "toolTier": 2,
+        "seconds": 3.2,
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 1
+          },
+          {
+            "item": "itm_power_cell",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_skimmer",
+        "note": "Sled 2 of 8. Contents: water kit, first half. The second half is on another sled."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_sled_3",
+    "name": "Equipment sled",
+    "model": "sled",
+    "at": [-36, 77],
+    "heading": -0.5,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Open the locker",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_hull_panel",
+            "count": 2
+          },
+          {
+            "item": "itm_air_flask",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the sealed bay",
+        "toolTier": 2,
+        "seconds": 3.2,
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 1
+          },
+          {
+            "item": "itm_signal_board",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_skimmer",
+        "note": "Sled 3 of 8. Contents: water kit, spare copy. Came down west of the ridge line."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_sled_4",
+    "name": "Equipment sled",
+    "model": "sled",
+    "at": [-12, -52],
+    "heading": 1.9,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Open the locker",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_hull_panel",
+            "count": 1
+          },
+          {
+            "item": "itm_wiring_loom",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the sealed bay",
+        "toolTier": 2,
+        "seconds": 3.2,
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 1
+          },
+          {
+            "item": "itm_hull_panel",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_skimmer",
+        "note": "Sled 4 of 8. Contents: water kit, second half. Drifted north before landing."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_sled_5",
+    "name": "Equipment sled",
+    "model": "sled",
+    "at": [-27, -28],
+    "heading": -2.2,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Open the locker",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_cracked_cell",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the sealed bay",
+        "toolTier": 2,
+        "seconds": 3.2,
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 1
+          },
+          {
+            "item": "itm_copper_wire",
+            "count": 4
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_long_skimmer",
+        "note": "Sled 5 of 8. Landed in water. Contents: magnet bearings, fitting notes."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_sled_6",
+    "name": "Equipment sled",
+    "model": "sled",
+    "at": [-57, -103],
+    "heading": 0.3,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Open the locker",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_air_flask",
+            "count": 2
+          },
+          {
+            "item": "itm_cracked_cell",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the sealed bay",
+        "toolTier": 2,
+        "seconds": 3.2,
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 1
+          },
+          {
+            "item": "itm_signal_board",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_long_skimmer",
+        "note": "Sled 6 of 8. Landed in water. Contents: motor control board, fitting notes."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_sled_7",
+    "name": "Equipment sled",
+    "model": "sled",
+    "at": [-36, -145],
+    "heading": 1.2,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Open the locker",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_hull_panel",
+            "count": 2
+          },
+          {
+            "item": "itm_wiring_loom",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the sealed bay",
+        "toolTier": 2,
+        "seconds": 3.2,
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 1
+          },
+          {
+            "item": "itm_signal_board",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_long_skimmer",
+        "note": "Sled 7 of 8. Deepest marker still transmitting. Contents: bearing spares."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_sled_8",
+    "name": "Equipment sled",
+    "model": "sled",
+    "at": [-27, -175],
+    "heading": -1.1,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Open the locker",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_air_flask",
+            "count": 3
+          },
+          {
+            "item": "itm_wiring_loom",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the sealed bay",
+        "toolTier": 2,
+        "seconds": 3.2,
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 2
+          },
+          {
+            "item": "itm_power_cell",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  }
+]

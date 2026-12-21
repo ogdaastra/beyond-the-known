@@ -4,12 +4,13 @@ import type {
   DiscoveryDefinition,
   ItemDefinition,
   RecipeDefinition,
+  SalvageDefinition,
 } from '../contracts';
 import { depositModel } from './deposit-models';
 import { iconNames } from './icons';
 
 const files = import.meta.glob<unknown[]>(
-  '../../content/{items,recipes,deposits,discoveries}/*.json',
+  '../../content/{items,recipes,deposits,salvage,discoveries}/*.json',
   {
     eager: true,
     import: 'default',
@@ -24,6 +25,7 @@ function load<T>(kind: string): T[] {
 const items = load<ItemDefinition>('items');
 const recipes = load<RecipeDefinition>('recipes');
 const deposits = load<DepositDefinition>('deposits');
+const sleds = load<SalvageDefinition>('salvage');
 
 it('draws every item and every kind of site', () => {
   for (const { id, icon } of items) expect(iconNames, id).toContain(icon);
@@ -39,6 +41,11 @@ it('draws every item and every kind of site', () => {
 
 it('can make everything from an empty pack, without a missable step', () => {
   const held = new Set<string>();
+  const plates = new Set<string>();
+  const found = (recipe: string) =>
+    sleds.filter(({ id, parts }) =>
+      parts.some(({ part, blueprint }) => blueprint === recipe && plates.has(`${id}:${part}`)),
+    ).length;
   let tier = 0;
   for (let grew = true; grew;) {
     grew = false;
@@ -50,12 +57,27 @@ it('can make everything from an empty pack, without a missable step', () => {
     };
     for (const deposit of deposits)
       if (deposit.toolTier <= tier) for (const { item } of deposit.yields) gain(item);
+    for (const { id, parts } of sleds)
+      for (const { part, toolTier = 0, yields = [], blueprint } of parts) {
+        if (toolTier > tier) continue;
+        for (const { item } of yields) gain(item);
+        if (blueprint && !plates.has(`${id}:${part}`)) {
+          plates.add(`${id}:${part}`);
+          grew = true;
+        }
+      }
     for (const recipe of recipes)
-      if (recipe.unlock !== 'blueprint' && recipe.ingredients.every(({ item }) => held.has(item)))
+      if (
+        (recipe.unlock !== 'blueprint' || found(recipe.id) >= (recipe.fragments ?? 1)) &&
+        recipe.ingredients.every(({ item }) => held.has(item))
+      )
         gain(recipe.result.item);
   }
   const needed = new Set(recipes.flatMap(({ ingredients }) => ingredients.map(({ item }) => item)));
-  for (const recipe of recipes) if (recipe.unlock !== 'blueprint') needed.add(recipe.result.item);
+  for (const recipe of recipes) needed.add(recipe.result.item);
+  // Every blueprint has more plates than it takes, or can be read right at the start.
+  for (const { id, unlock, fragments = 1 } of recipes)
+    if (unlock === 'blueprint') expect(found(id), id).toBeGreaterThanOrEqual(fragments);
   expect([...needed].filter((item) => !held.has(item))).toEqual([]);
   // One spent site is never the last of its kind.
   for (const { id, sites, regrowSeconds } of deposits) {
@@ -72,4 +94,21 @@ it('keeps gathering clear of recorded places', () => {
     for (const [x, z] of sites)
       for (const [px, , pz] of places)
         expect(Math.hypot(px - x, pz - z), `${id} ${String(x)},${String(z)}`).toBeGreaterThan(3);
+});
+
+it('lands sleds clear of recorded places, sites and each other', () => {
+  const places = load<DiscoveryDefinition>('discoveries').flatMap(({ location }) =>
+    location ? [[location.position[0], location.position[2]] as const] : [],
+  );
+  const sites = deposits.flatMap(({ sites }) => sites.map(([x, z]) => [x, z] as const));
+  for (const { id, at, parts } of sleds) {
+    const near = (list: readonly (readonly [number, number])[]) =>
+      Math.min(...list.map(([x, z]) => Math.hypot(x - at[0], z - at[1])));
+    expect(near(places), id).toBeGreaterThan(5);
+    expect(near(sites), id).toBeGreaterThan(2.4);
+    expect(near(sleds.filter((sled) => sled.id !== id).map((sled) => sled.at)), id).toBeGreaterThan(
+      20,
+    );
+    expect(new Set(parts.map(({ part }) => part)).size, id).toBe(parts.length);
+  }
 });

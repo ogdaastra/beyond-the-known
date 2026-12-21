@@ -1,0 +1,46 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_hull_panel",
+    "name": "Hull panel",
+    "category": "salvage",
+    "description": "A curved outer panel, scorched on one face. The bench can flatten it into good plate.",
+    "source": "Bolted to the equipment sleds that came down along the approach.",
+    "stack": 20,
+    "icon": "hull",
+    "tint": "#e7dec3"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_wiring_loom",
+    "name": "Wiring loom",
+    "category": "salvage",
+    "description": "A bundle of cut cable with its clips still on. Strips down to plenty of clean wire.",
+    "source": "Packed behind the lockers of equipment sleds.",
+    "stack": 20,
+    "icon": "loom",
+    "tint": "#f0a14a"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_cracked_cell",
+    "name": "Cracked cell",
+    "category": "salvage",
+    "description": "A power cell with a split case and no charge. New salts would bring it back.",
+    "source": "Stowed as spares in equipment sleds. Hard landings split most of them.",
+    "stack": 10,
+    "icon": "cracked_cell",
+    "tint": "#6d8fa3"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_drive_motor",
+    "name": "Drive motor",
+    "category": "salvage",
+    "description": "A sealed motor the size of a fist, wound for thrust. Nothing on the bench can make one of these.",
+    "source": "Kept in the sealed bays of equipment sleds.",
+    "stack": 5,
+    "icon": "motor",
+    "tint": "#c9d3d8"
+  }
+]

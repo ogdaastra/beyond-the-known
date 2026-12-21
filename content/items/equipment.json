@@ -95,5 +95,58 @@
         "lampMetres": 34
       }
     }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_arc_cutter",
+    "name": "Arc cutter",
+    "category": "equipment",
+    "description": "A blue-white arc on a short handle. Slower than a pick on open stone, but it goes through a sealed hatch.",
+    "stack": 1,
+    "icon": "cutter",
+    "tint": "#7fdcff",
+    "equipment": {
+      "slot": "hand",
+      "effects": {
+        "toolTier": 2,
+        "gatherSpeed": 1.2
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_skimmer",
+    "name": "Skimmer",
+    "category": "equipment",
+    "description": "Two ducted motors between a pair of grips. Hold sprint in the water and it pulls you along wherever you look.",
+    "stack": 1,
+    "icon": "skimmer",
+    "tint": "#f47736",
+    "equipment": {
+      "slot": "drive",
+      "effects": {
+        "driveSpeed": 5.6,
+        "driveSeconds": 80,
+        "driveHandling": 1
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_long_skimmer",
+    "name": "Long-range skimmer",
+    "category": "equipment",
+    "description": "The same frame with magnet bearings and a control board. Turns harder and runs twice as far on a charge.",
+    "stack": 1,
+    "icon": "skimmer",
+    "tint": "#67d8ff",
+    "equipment": {
+      "slot": "drive",
+      "effects": {
+        "driveSpeed": 6.4,
+        "driveSeconds": 170,
+        "driveHandling": 1.6
+      }
+    }
   }
 ]

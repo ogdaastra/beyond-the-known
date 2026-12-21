@@ -63,6 +63,8 @@ run synchronously; a throwing handler is isolated and logged.
 | `inventory:changed/full`                 | expedition | Items entered or left the pack, or had no room         |
 | `item:handled/crafted`                   | expedition | First contact with an item, a finished job             |
 | `recipe:learned`                         | expedition | A recipe became available                              |
+| `blueprint:recovered`                    | expedition | One plate read: how many are found and needed          |
+| `drive:changed`, `engine:load`           | expedition | A drive's charge and state, and how hard it is running |
 | `loadout:changed`                        | expedition | Worn equipment or the tracked recipe changed           |
 | `save:requested/completed/failed/loaded` | A6         | Save lifecycle                                         |
 | `audio:cue`                              | any        | A sound should be heard (position optional)            |
@@ -122,8 +124,9 @@ unknown fields are errors.
 | `structures`  | `name`, `region`, `model?`, `position?`, `discoveries[]`, `spoilerTier`                                                                                                        |
 | `story`       | `title`, `regions[]`, `opening {title, subtitle, beats[], firstGoal}`, `arrivalCards[]`, `chapters[]`, `goals[]`, `equipmentGrants[]`, `revelation?`, `spoilerTier`            |
 | `items`       | `name`, `description`, `source?`, `category`, `stack`, `icon`, `tint`, `equipment? {slot, effects}`, `use?`                                                                    |
-| `recipes`     | `group`, `ingredients[]`, `result`, `power`, `seconds`, `unlock` (`start` / `materials` / `blueprint`)                                                                         |
+| `recipes`     | `group`, `ingredients[]`, `result`, `power`, `seconds`, `unlock` (`start` / `materials` / `blueprint`), `fragments?`                                                           |
 | `deposits`    | `region`, `name`, `model`, `yields[]`, `toolTier`, `seconds`, `regrowSeconds`, `sites [x, z, size][]`                                                                          |
+| `salvage`     | `name`, `model`, `at [x, z]`, `heading`, `parts[] {part, label, toolTier, seconds, yields[], blueprint?, note?}`                                                               |
 
 `interaction:focus-changed` can carry `label` (names the target), `blocked` (the action cannot
 succeed yet, shown without a key) and `scan` (a second action on the scan key).

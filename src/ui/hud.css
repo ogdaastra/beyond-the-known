@@ -37,6 +37,8 @@
   flex-direction: column;
   gap: 8px;
   align-items: flex-end;
+  /* Stop short of the current direction, which holds the other corner. */
+  max-width: calc(100% - 24px - 2rem - min(25rem * var(--text-scale, 1), 35vw));
 }
 
 .hud-notification {

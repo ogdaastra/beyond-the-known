@@ -9,6 +9,34 @@ import {
 } from '../contracts';
 import './gear.css';
 
+/** One label, one state and one bar. The state is written out, so colour is never the only cue. */
+function gauge(root: HTMLElement, name: string) {
+  const panel = document.createElement('div');
+  panel.className = 'dive-reserve';
+  const label = document.createElement('span');
+  const state = document.createElement('strong');
+  const bar = document.createElement('div');
+  bar.className = 'air-track';
+  bar.setAttribute('role', 'meter');
+  bar.setAttribute('aria-label', name);
+  bar.setAttribute('aria-valuemin', '0');
+  bar.setAttribute('aria-valuemax', '100');
+  const fill = document.createElement('i');
+  bar.append(fill);
+  panel.append(label, state, bar);
+  panel.hidden = true;
+  root.append(panel);
+  return {
+    panel,
+    show(text: string, status: string, level: number) {
+      label.textContent = text;
+      state.textContent = status;
+      bar.setAttribute('aria-valuenow', String(Math.round(level * 100)));
+      fill.style.transform = 'scaleX(' + String(level) + ')';
+    },
+  };
+}
+
 const headings = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const readouts: Record<EquipmentCapability, string> = {
   dive_light: 'Lamp · 22 m',
@@ -47,21 +75,13 @@ export class SurveyGear implements GameSystem {
     const compact = document.createElement('span');
     compact.className = 'gear-compact';
     tools.append(this.heading, kit, compact);
-    const gauge = document.createElement('div');
-    gauge.className = 'dive-reserve';
-    const depthLabel = document.createElement('span');
-    const state = document.createElement('strong');
-    const bar = document.createElement('div');
-    bar.className = 'air-track';
-    bar.setAttribute('role', 'meter');
-    bar.setAttribute('aria-label', 'Air remaining');
-    bar.setAttribute('aria-valuemin', '0');
-    bar.setAttribute('aria-valuemax', '100');
-    const fill = document.createElement('i');
-    bar.append(fill);
-    gauge.append(depthLabel, state, bar);
-    gauge.hidden = true;
-    panel.append(tools, gauge);
+    panel.append(tools);
+    const air = gauge(panel, 'Air remaining');
+    const drive = gauge(panel, 'Drive charge');
+    drive.panel.classList.add('drive-reserve');
+    const settle = () => {
+      panel.hidden = tools.hidden && air.panel.hidden && drive.panel.hidden;
+    };
     panel.hidden = true;
     this.root.append(panel);
     const lamp = this.lamp;
@@ -84,7 +104,7 @@ export class SurveyGear implements GameSystem {
         .map((capability) => readouts[capability].split(' ')[0])
         .join(' · ');
       tools.hidden = !kit.textContent;
-      panel.hidden = tools.hidden && gauge.hidden;
+      settle();
       bus.emit('equipment:changed', {
         reserve: this.reserve,
         receiver: this.receiver,
@@ -94,12 +114,12 @@ export class SurveyGear implements GameSystem {
     };
     this.off.push(
       bus.on('player:dive-changed', ({ depth, breath, phase }) => {
-        gauge.hidden = phase === 'ready' && depth === 0;
-        panel.hidden = tools.hidden && gauge.hidden;
-        if (gauge.hidden) return;
-        gauge.dataset['phase'] = phase;
-        depthLabel.textContent = depth > 0 ? String(Math.floor(depth)) + ' m' : 'Surface';
-        state.textContent =
+        air.panel.hidden = phase === 'ready' && depth === 0;
+        settle();
+        if (air.panel.hidden) return;
+        air.panel.dataset['phase'] = phase;
+        air.show(
+          depth > 0 ? String(Math.floor(depth)) + ' m' : 'Surface',
           phase === 'ascending'
             ? 'Rising'
             : phase === 'low'
@@ -108,9 +128,24 @@ export class SurveyGear implements GameSystem {
                 ? 'Refilling'
                 : phase === 'ready'
                   ? 'Full air'
-                  : 'Air';
-        bar.setAttribute('aria-valuenow', String(Math.round(breath * 100)));
-        fill.style.transform = 'scaleX(' + String(breath) + ')';
+                  : 'Air',
+          breath,
+        );
+      }),
+      bus.on('drive:changed', ({ charge, state }) => {
+        drive.panel.hidden = state === 'stowed';
+        settle();
+        const low = charge < 0.2 && state !== 'charging';
+        drive.panel.dataset['phase'] = low ? 'low' : 'ready';
+        drive.show(
+          'Drive',
+          state === 'flat'
+            ? 'Flat'
+            : state === 'charging'
+              ? 'Charging'
+              : (low ? 'Low ' : '') + String(Math.ceil(charge * 100)) + '%',
+          charge,
+        );
       }),
       bus.on('engine:ready', () => {
         refresh(true);
