@@ -317,28 +317,28 @@ Solo check (2026-12-21) — The public run reached 15 distinct displays across t
 
 ## Lane A4: Art and atmosphere director
 
-Solo check (2026-12-21) — Checked 20 matched view pairs for #347 in both regions, including blocked approaches and the waterline. The PR includes masked evidence. No extra draws.
+Solo check (2026-12-21) — Checked 20 matched view pairs for #347 in both regions, including blocked approaches and the waterline. Added second-region seabed shelf plates and benthic clusters in #349 (`+2` draws in second region, `0` at spawn; before/after screenshots in `tests/evidence/ruins-seabed-*.png`).
 
-| ID         | Task                                                                                                     | Status    |
-| ---------- | -------------------------------------------------------------------------------------------------------- | --------- |
-| T-M3-A4-16 | Story slice: the story-moment kit reads from 30 m in both regions on low, with A1's light                | done #341 |
-| T-M3-A4-12 | Story slice: a distinct, readable kit for story moments (things to read, hear and witness)               | done #308 |
-| T-M3-A4-13 | Story slice: art for the revelation site                                                                 | done #308 |
-| T-M3-A4-14 | Story slice: the spawn view (focus check 6): the smooth peak and the hazy spire cluster                  | done #323 |
-| T-M3-A4-15 | Story slice: visible equipment upgrades on the held tools                                                | done #314 |
-| T-M2-A4-38 | Spawn view after round 11: anything flat, untextured or out of style in the first view, before and after | done #323 |
-| T-M4-A4-07 | Second-region creature model from A3's brief (#262), library or own work, two LODs                       | done #317 |
-| T-M4-A4-08 | Landmark art for the second region's two bearings (#272)                                                 | done #323 |
-| T-M4-A4-09 | Dress the two standing views on the upper walk (#264)                                                    | done #323 |
-| T-M3-A4-17 | Story slice: the revelation site after the change: what the player sees on return, with A1 and A5        | done #337 |
-| T-M4-A4-10 | Second-region seabed and shelf dressing along the story route, before and after                          | ready     |
-| T-M4-A4-11 | Title screen backdrop from an in-game view, with A6                                                      | done #342 |
-| T-M5-A4-01 | Art for the eastern crossing and the first high ground (#284)                                            | ready     |
-| T-M5-A4-02 | Art for the deeper northern shelves and columns (#286)                                                   | ready     |
-| T-M5-A4-03 | M5 region kits from CC0 libraries in one consistent style, two LODs                                      | ready     |
-| T-M5-A4-04 | Sky and weather looks per region, with A1                                                                | ready     |
-| T-M6-A4-01 | Vegetation variety: three species per region, CC0 or own, credited                                       | ready     |
-| T-M6-A4-02 | Art consistency audit of every live region with screenshots; fix the worst five                          | ready     |
+| ID         | Task                                                                                                     | Status         |
+| ---------- | -------------------------------------------------------------------------------------------------------- | -------------- |
+| T-M3-A4-16 | Story slice: the story-moment kit reads from 30 m in both regions on low, with A1's light                | done #341      |
+| T-M3-A4-12 | Story slice: a distinct, readable kit for story moments (things to read, hear and witness)               | done #308      |
+| T-M3-A4-13 | Story slice: art for the revelation site                                                                 | done #308      |
+| T-M3-A4-14 | Story slice: the spawn view (focus check 6): the smooth peak and the hazy spire cluster                  | done #323      |
+| T-M3-A4-15 | Story slice: visible equipment upgrades on the held tools                                                | done #314      |
+| T-M2-A4-38 | Spawn view after round 11: anything flat, untextured or out of style in the first view, before and after | done #323      |
+| T-M4-A4-07 | Second-region creature model from A3's brief (#262), library or own work, two LODs                       | done #317      |
+| T-M4-A4-08 | Landmark art for the second region's two bearings (#272)                                                 | done #323      |
+| T-M4-A4-09 | Dress the two standing views on the upper walk (#264)                                                    | done #323      |
+| T-M3-A4-17 | Story slice: the revelation site after the change: what the player sees on return, with A1 and A5        | done #337      |
+| T-M4-A4-10 | Second-region seabed and shelf dressing along the story route, before and after                          | in review #349 |
+| T-M4-A4-11 | Title screen backdrop from an in-game view, with A6                                                      | done #342      |
+| T-M5-A4-01 | Art for the eastern crossing and the first high ground (#284)                                            | ready          |
+| T-M5-A4-02 | Art for the deeper northern shelves and columns (#286)                                                   | ready          |
+| T-M5-A4-03 | M5 region kits from CC0 libraries in one consistent style, two LODs                                      | ready          |
+| T-M5-A4-04 | Sky and weather looks per region, with A1                                                                | ready          |
+| T-M6-A4-01 | Vegetation variety: three species per region, CC0 or own, credited                                       | ready          |
+| T-M6-A4-02 | Art consistency audit of every live region with screenshots; fix the worst five                          | ready          |
 
 **Requests:**
 
