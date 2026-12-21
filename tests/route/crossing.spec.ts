@@ -1,9 +1,10 @@
+import { openCrossing } from '../e2e/crossing-input';
 import { expect, test } from '@playwright/test';
 import type { GameServices } from '../../src/contracts';
 
 type Host = Window & { __BTK__?: GameServices };
 
-test('reach the next region from a fresh spawn entirely by walking and swimming', async ({
+test('reach the next region from the spawn with the crossing open by walking and swimming', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 240, height: 135 });
@@ -11,6 +12,7 @@ test('reach the next region from a fresh spawn entirely by walking and swimming'
   await page.waitForFunction(() => !!(window as Host).__BTK__);
   await expect(page.locator('.save-controls')).toContainText('Autosaves');
   await page.evaluate(() => (window as Host).__BTK__?.render.setQuality('low'));
+  await openCrossing(page);
   // Pass the windbreak on its south side, then follow the graded bank.
   await page.keyboard.down('a');
   await page.waitForFunction(() => ((window as Host).__BTK__?.render.camera.position.x ?? 16) < 0);
