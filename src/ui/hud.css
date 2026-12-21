@@ -114,3 +114,25 @@
     line-height: 1.2;
   }
 }
+
+/* A burst never climbs into the readouts, and at the smallest sizes one line is enough. */
+@media (max-height: 540px) {
+  .hud-notification:nth-last-child(n + 4) {
+    display: none;
+  }
+}
+@media (max-height: 300px) and (max-width: 540px) {
+  .hud-notifications {
+    right: 8px;
+    bottom: 8px;
+    max-width: calc(100% - 20px - 50vw);
+  }
+  .hud-notification {
+    padding: 4px 7px;
+    font-size: min(calc(0.86rem * var(--text-scale, 1)), 15px);
+    line-height: 1.25;
+  }
+  .hud-notification:not(:last-child) {
+    display: none;
+  }
+}
