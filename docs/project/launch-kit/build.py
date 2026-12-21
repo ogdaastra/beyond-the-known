@@ -75,9 +75,9 @@ page = f'''<!DOCTYPE html>
 </div></section>
 
 <section id="solo"><div class="wrap coord"><h2>One-shot prompt: one agent does it all</h2>
-<p class="sub">Instead of the six agents below: paste this into one new session of any coding agent (Claude Code, Codex or similar) with the highest effort you can spare. It does every agent's work for the story slice and merges its own green pull requests (D-048). Do not run it alongside the six agent sessions. Agents study the reference bundle in docs/design/REFERENCES.md for look and feel; you can browse it in the "Beyond the Known reference board" artifact.</p>
-<div class="row"><button data-copy="solo">Copy one-shot prompt</button><span class="ok" aria-live="polite"></span></div>
-<details><summary>Show prompt</summary><pre id="solo">{esc(prompt("SOLO.md"))}</pre></details></div></section>
+<p class="sub">Instead of the six agents below: paste this into one new session of any coding agent (Claude Code, Codex or similar) with the highest effort you can spare. It does every agent's work for the story slice and merges its own green pull requests (D-048). Do not run it alongside the six agent sessions. Agents review the images for their assignment individually using the <a href="https://github.com/ogdaastra/beyond-the-known/blob/main/docs/design/REFERENCES.md">reference guide</a>. These are game-design references, not visual targets. The old catalogue is optional.</p>
+<div class="row"><button data-copy="solo-prompt">Copy one-shot prompt</button><span class="ok" aria-live="polite"></span></div>
+<details><summary>Show prompt</summary><pre id="solo-prompt">{esc(prompt("SOLO.md"))}</pre></details></div></section>
 
 <section class="band" id="agents"><div class="wrap"><h2>Agent prompts</h2>
 <p class="sub">Generated word for word from docs/project/prompts/ in the repository, so they are always current. One per account; the same prompt works for every session. Set the reasoning effort shown on each card. Start them in the order shown.</p>
