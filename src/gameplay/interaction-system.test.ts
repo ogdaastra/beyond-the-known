@@ -168,3 +168,15 @@ it('resolves the nearest visible site in range without reaching through solid te
   system.update();
   expect(emit).not.toHaveBeenCalled();
 });
+
+it('keeps a reachable control under the reticle ahead of overlapping site prompts', () => {
+  const { system, camera, emit, raycast } = setup();
+  camera.position.y = 0.9;
+  system.register(a, 'use');
+  system.register(b, 'read', { position: [0, 0, -1], radius: 3 });
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: a, verb: 'use' });
+  raycast.mockReturnValue(null);
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: b, verb: 'read' });
+});

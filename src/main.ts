@@ -75,6 +75,10 @@ import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
 import { ScanFeedback } from './gameplay/scan-feedback';
+import { returnFlow, inReturnFlow } from './gameplay/return-flow';
+import { crossing } from './gameplay/crossing';
+import { SurveyGear } from './gameplay/gear';
+import { fieldReader } from './gameplay/field-reader';
 import { fieldGoals } from './gameplay/field-goals';
 import { FocusSites } from './gameplay/focus-sites';
 import { fieldPod } from './gameplay/field-pod';
@@ -340,10 +344,13 @@ async function boot(): Promise<void> {
     streamed && !orbitOnly
       ? shelfMechanism(content, interaction, () => settings.values.reducedMotion)
       : null;
+  const gear = new SurveyGear(uiRoot);
   const player = new FirstPersonController(
     streamed
       ? {
           prepareGround: streamed.prepareGround.bind(streamed),
+          hasReserve: () => gear.reserve,
+          risingCurrent: (feet) => !!localLight?.bank.solved && inReturnFlow(feet),
           inAirStream: (feet) => shelfControl?.inAirStream(feet) ?? false,
         }
       : {},
@@ -449,9 +456,24 @@ async function boot(): Promise<void> {
   ];
   if (streamed && !orbitOnly) {
     systems.push(
+      ...(basinControl
+        ? [crossing(basinControl.binding().puzzle, () => basinControl.binding().bank.solved)]
+        : []),
+      ...(localLight
+        ? [
+            returnFlow(
+              localLight.puzzle,
+              () => localLight.bank.solved,
+              () => settings.values.reducedMotion,
+            ),
+          ]
+        : []),
+      gear,
       new Receiver(false, undefined, {
+        extended: () => gear.receiver,
         root: uiRoot,
-        calibrated: () => !!basinControl?.calibrated || physical.some(({ bank }) => bank.solved),
+        calibrated: () =>
+          gear.receiver || !!basinControl?.calibrated || physical.some(({ bank }) => bank.solved),
       }),
       new FirstPersonKit(
         () => player.movementMode,
@@ -483,13 +505,15 @@ async function boot(): Promise<void> {
       content,
       () => settings.values.reducedMotion,
       (glow) => createMantle(glow, render.assets),
+      () => !!localLight?.bank.solved,
     );
     if (pod) systems.push(pod);
     systems.push(
       scanner,
       new Wildlife(interaction, scanner),
       new FocusSites(interaction, scanner, pod),
-      fieldGoals(uiRoot),
+      fieldGoals(uiRoot, (id) => physical.some(({ puzzle, bank }) => puzzle === id && bank.solved)),
+      fieldReader(uiRoot),
     );
     systems.push(
       new ScanFeedback(scanner, () => player.movementMode === 'diving'),

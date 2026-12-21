@@ -32,3 +32,6 @@
     display: none;
   }
 }
+#ui-root:not([data-mouse-look]) > .field-goal {
+  bottom: calc(3rem + 2rem * var(--text-scale, 1));
+}

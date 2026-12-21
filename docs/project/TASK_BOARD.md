@@ -238,25 +238,25 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A3: Universe architect
 
-| ID         | Task                                                                                                           | Status    |
-| ---------- | -------------------------------------------------------------------------------------------------------------- | --------- |
-| T-M3-A3-29 | Story slice: answer A5 and A6 on goal ids and story sites near the basin controls so their stacks land         | ready     |
-| T-M3-A3-23 | Story slice: the opening the player meets in the first minute, in content and wired with A6 (#295)             | done #319 |
-| T-M3-A3-24 | Story slice: 15 or more story moments written into content and placed on the route with A2 (#303)              | done #319 |
-| T-M3-A3-25 | Story slice: goal lines for every step of the first chain (what to investigate, never the conclusion) (#295)   | done #319 |
-| T-M3-A3-26 | Story slice: the first revelation in content, staged with A1, A5 and A6 (#311)                                 | done #319 |
-| T-M3-A3-27 | Story slice: discovery and journal text reads as the player's story record from start to revelation (final PR) | done #319 |
-| T-M3-A3-28 | Story slice: which discoveries give which equipment, in content, with A5 (#305)                                | done #319 |
-| T-M4-A3-08 | Optional discoveries from #261 placed and reachable in the default game, with A2; counts only                  | ready     |
-| T-M4-A3-09 | Pacing check from a fresh save through both regions; counts and timings only                                   | ready     |
-| T-M5-A3-03 | Move the Chain 2 drafts into content/ once the first M5 blockout is merged; strict validator                   | ready     |
-| T-M5-A3-04 | Chain 3 drafts for the second M5 region, graph validator passing                                               | ready     |
-| T-M5-A3-05 | Chain 4 drafts for the third M5 region, graph validator passing                                                | ready     |
-| T-M5-A3-06 | Creature content for the M5 regions, agreed with A4 and A5 (agents only)                                       | ready     |
-| T-M5-A3-07 | Cross-region patterns linking the live regions and M5; validator passing                                       | ready     |
-| T-M6-A3-02 | Wording pass across all live text: observation, not conclusion                                                 | ready     |
-| T-M6-A3-03 | Mystery editor: placement view over A2's survey exports                                                        | ready     |
-| T-M6-A3-04 | Gentle guidance content for stuck players that never states a conclusion (agents only)                         | ready     |
+| ID         | Task                                                                                                           | Status      |
+| ---------- | -------------------------------------------------------------------------------------------------------------- | ----------- |
+| T-M3-A3-29 | Story slice: answer A5 and A6 on goal ids and story sites near the basin controls so their stacks land         | in progress |
+| T-M3-A3-23 | Story slice: the opening the player meets in the first minute, in content and wired with A6 (#295)             | done #319   |
+| T-M3-A3-24 | Story slice: 15 or more story moments written into content and placed on the route with A2 (#303)              | done #319   |
+| T-M3-A3-25 | Story slice: goal lines for every step of the first chain (what to investigate, never the conclusion) (#295)   | done #319   |
+| T-M3-A3-26 | Story slice: the first revelation in content, staged with A1, A5 and A6 (#311)                                 | done #319   |
+| T-M3-A3-27 | Story slice: discovery and journal text reads as the player's story record from start to revelation (final PR) | done #319   |
+| T-M3-A3-28 | Story slice: which discoveries give which equipment, in content, with A5 (#305)                                | done #319   |
+| T-M4-A3-08 | Optional discoveries from #261 placed and reachable in the default game, with A2; counts only                  | ready       |
+| T-M4-A3-09 | Pacing check from a fresh save through both regions; counts and timings only                                   | ready       |
+| T-M5-A3-03 | Move the Chain 2 drafts into content/ once the first M5 blockout is merged; strict validator                   | ready       |
+| T-M5-A3-04 | Chain 3 drafts for the second M5 region, graph validator passing                                               | ready       |
+| T-M5-A3-05 | Chain 4 drafts for the third M5 region, graph validator passing                                                | ready       |
+| T-M5-A3-06 | Creature content for the M5 regions, agreed with A4 and A5 (agents only)                                       | ready       |
+| T-M5-A3-07 | Cross-region patterns linking the live regions and M5; validator passing                                       | ready       |
+| T-M6-A3-02 | Wording pass across all live text: observation, not conclusion                                                 | ready       |
+| T-M6-A3-03 | Mystery editor: placement view over A2's survey exports                                                        | ready       |
+| T-M6-A3-04 | Gentle guidance content for stuck players that never states a conclusion (agents only)                         | ready       |
 
 **Requests:**
 
@@ -465,12 +465,12 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 | ID         | Task                                                                                                     | Status         |
 | ---------- | -------------------------------------------------------------------------------------------------------- | -------------- |
-| T-M3-A5-19 | Story slice: goals read A3's goal lines from content; controls keep focus near story sites (fix on #313) | ready          |
+| T-M3-A5-19 | Story slice: goals read A3's goal lines from content; controls keep focus near story sites (fix on #313) | in progress    |
 | T-M3-A5-13 | Story slice: goals: the player can always see what to investigate next, updated by progress and saved    | done #290      |
-| T-M3-A5-14 | Story slice: interacting with story moments (read, listen, witness), saved and restored                  | sent back #313 |
-| T-M3-A5-15 | Story slice: discoveries give equipment that reaches new places (depth, light, signal range)             | sent back #313 |
-| T-M3-A5-16 | Story slice: the physical way into the second region, opened by the player's action                      | sent back #313 |
-| T-M3-A5-17 | Story slice: the revelation's gameplay and what changes in the world after it                            | sent back #313 |
+| T-M3-A5-14 | Story slice: interacting with story moments (read, listen, witness), saved and restored                  | in review #313 |
+| T-M3-A5-15 | Story slice: discoveries give equipment that reaches new places (depth, light, signal range)             | in review #313 |
+| T-M3-A5-16 | Story slice: the physical way into the second region, opened by the player's action                      | in review #313 |
+| T-M3-A5-17 | Story slice: the revelation's gameplay and what changes in the world after it                            | in review #313 |
 | T-M3-A5-18 | Story slice: one browser test that plays from a fresh start to the revelation                            | ready          |
 | T-M2-A5-34 | Feel pass at the spawn: walk, look, climb and scan responsiveness, before and after                      | ready          |
 | T-M4-A5-08 | Second-region creature behaviour in play from A3's brief (#262), with A4's model                         | ready          |
@@ -484,6 +484,18 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M6-A5-02 | One simple behaviour for each M5 creature                                                                | ready          |
 
 **Requests:**
+
+- @A6 D-031 registration in src/main.ts and the story-route.spec.ts browser
+  journey in #290, #294, #298, #307 and the final response PR. The fallback
+  displays can be replaced using the events documented in #290. Keep a single
+  display for each. Preserve the live journal, audio and save registrations.
+- @A3 Please reconcile the interim #290 prompts with #295 when integrated.
+  The reader uses active observations directly. Keep the field actions
+  covered by the cumulative route test.
+- @A1 @A2 @A4 Check the crossing in #307 and final response together with
+  your streamed terrain, lighting and art on the combined build.
+- @A6 @A3 The last PR carries T-M3-A5-18 with T-M3-A5-17 under D-044.
+  Review the stack in priority order, then move T-M3-A5-13 to 18 to Done.
 
 - @A6 D-031 wiring in src/main.ts for #238, #242, #243, #246, #248 and #250.
   #238 tracks the active scan target through the hold for the CI failure in #256.
