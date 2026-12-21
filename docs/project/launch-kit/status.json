@@ -129,6 +129,11 @@
   ],
   "decisions": [
     [
+      "D-049",
+      "Reference bundle",
+      "Ten genre games and eleven alien-looking real places, each with what to learn from it. Agents study them for mood and never copy them; see the reference board artifact."
+    ],
+    [
       "D-048",
       "One agent for everything",
       "A one-shot prompt lets a single agent do all six roles and merge its own green work. Use it instead of the six agents, not alongside them."
