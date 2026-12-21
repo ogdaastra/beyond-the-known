@@ -15,7 +15,7 @@
 [data-mouse-look] > .survey-gear {
   top: 1rem;
 }
-.dive-reserve:not([hidden]) {
+.suit-gauge:not([hidden]) {
   display: grid;
   grid-template-columns: auto 1fr;
   min-width: min(14em, 35vw);
@@ -24,23 +24,23 @@
   text-transform: uppercase;
   color: #91eafd;
 }
-.survey-gear > div:not([hidden]) + .dive-reserve {
+.survey-gear > div:not([hidden]) + .suit-gauge {
   border-top: 1px solid #b6fae43d;
   margin-top: 0.4em;
   padding-top: 0.4em;
 }
-.dive-reserve + .dive-reserve:not([hidden]) {
+.suit-gauge + .suit-gauge:not([hidden]) {
   margin-top: 0.3em;
 }
 .drive-reserve {
   --cells: 12.5%;
 }
-.dive-reserve span {
+.suit-gauge span {
   color: #fff6df;
   text-align: left;
 }
-.dive-reserve[data-phase='low'],
-.dive-reserve[data-phase='ascending'] {
+.suit-gauge[data-phase='low'],
+.suit-gauge[data-phase='ascending'] {
   color: #ffbf75;
 }
 .air-track {
@@ -75,13 +75,13 @@
     white-space: nowrap;
   }
   .survey-gear > div:first-child > span:not(.gear-compact),
-  .survey-gear:has(.dive-reserve:not([hidden])) > div:first-child {
+  .survey-gear:has(.suit-gauge:not([hidden])) > div:first-child {
     display: none;
   }
   .gear-compact {
     display: inline;
   }
-  .survey-gear > div.dive-reserve:not([hidden]) {
+  .survey-gear > div.suit-gauge:not([hidden]) {
     grid-template-columns: auto auto 1fr;
     align-items: center;
     gap: 0.5em;
@@ -91,7 +91,7 @@
     padding: 0;
     border: none;
   }
-  .dive-reserve .air-track {
+  .suit-gauge .air-track {
     grid-column: 3;
   }
 }

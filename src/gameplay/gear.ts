@@ -10,9 +10,9 @@ import {
 import './gear.css';
 
 /** One label, one state and one bar. The state is written out, so colour is never the only cue. */
-function gauge(root: HTMLElement, name: string) {
+function gauge(root: HTMLElement, kind: 'dive-reserve' | 'drive-reserve', name: string) {
   const panel = document.createElement('div');
-  panel.className = 'dive-reserve';
+  panel.className = `suit-gauge ${kind}`;
   const label = document.createElement('span');
   const state = document.createElement('strong');
   const bar = document.createElement('div');
@@ -76,9 +76,8 @@ export class SurveyGear implements GameSystem {
     compact.className = 'gear-compact';
     tools.append(this.heading, kit, compact);
     panel.append(tools);
-    const air = gauge(panel, 'Air remaining');
-    const drive = gauge(panel, 'Drive charge');
-    drive.panel.classList.add('drive-reserve');
+    const air = gauge(panel, 'dive-reserve', 'Air remaining');
+    const drive = gauge(panel, 'drive-reserve', 'Drive charge');
     const settle = () => {
       panel.hidden = tools.hidden && air.panel.hidden && drive.panel.hidden;
     };
