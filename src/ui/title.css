@@ -12,9 +12,8 @@
   max-height: none;
   border: none;
   color: #fff5de;
-  background:
-    linear-gradient(0deg, #04131ef5, transparent 45%),
-    linear-gradient(100deg, #041421fc, #061928db 27%, #03182966 56%, transparent 82%);
+  isolation: isolate;
+  background: linear-gradient(135deg, #071724 28%, #244152 70%, #b79072);
   font:
     1rem/1.5 system-ui,
     sans-serif;
@@ -25,6 +24,26 @@
 }
 .title-screen::backdrop {
   background: transparent;
+}
+.title-landscape,
+.title-screen::before {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.title-landscape {
+  z-index: -2;
+  object-fit: cover;
+  object-position: 68% 50%;
+}
+.title-screen::before {
+  content: '';
+  z-index: -1;
+  background:
+    linear-gradient(0deg, #03121ede, transparent 36%),
+    linear-gradient(95deg, #061725fc, #061b2bda 24%, #0619296e 45%, transparent 72%);
 }
 .title-content {
   width: min(100%, 44rem);

@@ -147,3 +147,8 @@ available, R advances or replays, and Pause suspends the reading timer.
 The journal's section picker keeps the full sequence and follow-up prompt
 available, including after restore. The existing saved physical state
 determines availability. Reading it has no effect on gameplay.
+
+The title uses one HUD-free frame of the game, framed independently of the
+active save. Its image sits behind the controls. It decodes asynchronously,
+never blocks New game or Continue, and leaves a CSS sky if loading fails.
+The title and its image are removed together before field controls resume.
