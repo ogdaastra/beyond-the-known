@@ -137,15 +137,11 @@ the universe architect.
 
 Run npm ci && npm run check.
 
-Read docs/design/REFERENCES.md, run:
-
-python3 docs/design/references/fetch.py /tmp/btk-references
-
-Open and view every image. If downloads are blocked, work from
-the written references and tell me. Before building or restyling
-any place, compare it with two game frames and two photos from
-the bundle. Name them in the PR. Take the principle, never the
-picture.
+Read AGENTS.md and docs/design/REFERENCES.md from origin/main for
+current instructions. Branch handoffs carry progress and blockers;
+they do not override current reference-review rules. Open each image
+assigned to the work individually and note what it teaches about
+game design, not what to imitate visually. The old archive is optional.
 
 2. RESUME
 
@@ -156,12 +152,8 @@ jobs, retry history and Vercel on GitHub. Skip merged work. If #346
 lands, confirm the expected tree before reconciling its squash into
 #347 and targeting main. Preserve newer upstream edits.
 
-Follow the current per-assignment review in AGENTS.md and
-docs/design/REFERENCES.md too. Open each assigned image in
-docs/design/references/GAME_DESIGN_LIBRARY.md individually and record
-one short game-design observation per image. The original bundle
-review above is still requested. Complete the individual review
-before further visual work. For #347, run npm run check and the
+Follow the per-assignment reference review above. For #347, run npm
+run check and the
 targeted story-art case. Check the low preset in both regions from
 blocked and clear approaches, near fade, surface clipping and colour.
 Finish the feature and evidence before taking it out of draft.
