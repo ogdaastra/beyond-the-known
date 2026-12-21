@@ -16,6 +16,7 @@
       "kind": "read",
       "chapter": 1,
       "order": 1,
+      "motif": [0, 2, 1],
       "heading": "Flight Recorder — Unplanned Landfall",
       "body": "The flight log shows no impact, hull breach or thermal spike. Twelve minutes before touch-down, the navigation heading curved smoothly off transit onto a steady low-frequency bearing straight beneath this stone basin—then the drive coils cooled to ambient temperature.",
       "caption": "Recorder readout chimes softly against coastal wind."
@@ -42,6 +43,7 @@
       "kind": "witness",
       "chapter": 1,
       "order": 2,
+      "motif": [1, 3, 4],
       "heading": "The Steep Horizon",
       "body": "From the high rim, the sea drops away far closer than an Earth-sized world would allow. Even through pale salt haze, distant split stone fins to the north-west and a sharp cleft ridge to the north-east already break clear above the water's curve.",
       "caption": "High coastal wind sweeps over the overlook."
@@ -72,6 +74,7 @@
       "kind": "witness",
       "chapter": 1,
       "order": 3,
+      "motif": [2, 0, 3],
       "heading": "Piers Canted Inward",
       "body": "Up close, the split-blade monoliths are not freestanding arches at all. Each pair leans subtly inward towards the lower floor, their cleft crowns and intervals repeating clean 1:2 and 2:3 proportions with no doorways, benches or domestic wear anywhere around their bases.",
       "caption": "Wind hums lightly through the split stone tines."
@@ -103,6 +106,7 @@
       "kind": "witness",
       "chapter": 1,
       "order": 4,
+      "motif": [3, 2, 0],
       "heading": "Glassy Dry Steps",
       "body": "The stepped basalt troughs run straight down the gradient towards the western sea. Dry salt dust coats the upper ledges, yet the lower third of every inner wall is polished glassy-smooth from long fluid flow, with every joint still intact.",
       "caption": "Dry gravel shifts beneath the stepped stone troughs."
@@ -134,6 +138,7 @@
       "kind": "listen",
       "chapter": 1,
       "order": 5,
+      "motif": [1, 0, 1],
       "heading": "Twelve-Second Pulse",
       "body": "Over the slatted stone ring, the faint tremor in the terrace resolves into a pure low fundamental. Every twelve seconds the tone swells, peaks, and dips with metronomic regularity—the exact bearing logged on the survey craft's descent.",
       "caption": "A steady low pitch swells and dips every twelve seconds."
@@ -168,6 +173,7 @@
       "kind": "listen",
       "chapter": 2,
       "order": 6,
+      "motif": [0, 3, 2],
       "heading": "Echo Over Empty Depth",
       "body": "The acoustic sounding pulse hits a clean lower boundary only a few kilometres beneath the terrace—far too shallow for a rocky mantle. After the sharp snap of the reflection, the return rings on and on into open, undamped space.",
       "caption": "Sharp downward ping trails into a hollow reverberation."
@@ -216,6 +222,7 @@
       "kind": "witness",
       "chapter": 2,
       "order": 7,
+      "motif": [2, 4, 3],
       "heading": "Tides Without a Moon",
       "body": "Nothing in the pale, moonless sky pulls these shore pools. Instead, clear seawater wells straight upwards out of vertical stone shafts in the pool floors, brims at the rim, and draws back down on the exact twelve-second beat heard on the terrace.",
       "caption": "Seawater wells and subsides inside the stone shore pools."
@@ -309,6 +316,7 @@
       "kind": "read",
       "chapter": 2,
       "order": 8,
+      "motif": [4, 1, 2],
       "heading": "Notched Interval Plinth",
       "body": "Cut cleanly into the dark shore plinth are three upright bars divided into 1, 2 and 3 equal segments inside nested arcs. Beneath them runs a vertical column of sharp chevrons, every point aimed straight down into the northern water.",
       "caption": "Surf washes softly against the northern rock shelf."
@@ -361,6 +369,7 @@
       "kind": "witness",
       "chapter": 3,
       "order": 9,
+      "motif": [3, 1, 0],
       "heading": "Ribs Beneath the Waterline",
       "body": "Ten metres beneath the surface, the same split-slate masonry from the upper terrace continues straight down into the seabed. No broken lintels or fallen blocks litter the sand; every dressed face holds exact 1:2 and 2:3 spacing.",
       "caption": "Muted underwater surf filters down through pale light shafts."
@@ -415,6 +424,7 @@
       "kind": "listen",
       "chapter": 3,
       "order": 10,
+      "motif": [0, 1, 3],
       "heading": "The Twenty-Metre Dish",
       "body": "Set flush into the twenty-metre seabed pocket lies a wide circular alloy dish, completely free of silt or marine crust. Hovering above its rim, the twelve-second pulse rings far clearer and richer through seawater than it ever carried through dry air—and the stronger bearing leads north into deeper water.",
       "caption": "Clear underwater harmonic swells from beneath the seabed dish."

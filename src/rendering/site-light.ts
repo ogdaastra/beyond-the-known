@@ -75,6 +75,7 @@ const layers = 16;
 // centre just above the ground and let the air catch light around the art.
 const vertexShader = `
   attribute vec4 emitter;
+  attribute float degree;
   uniform float seconds;
   uniform vec4 response, localLight;
   uniform vec3 stageLight;
@@ -102,6 +103,14 @@ const vertexShader = `
       centre.y += 1.05 + i*0.55;
       radius = i == 0.0 ? vec2(3.7,2.1) : vec2(1.1,2.6);
       strength = (i == 0.0 ? 0.29 : 0.20) + bloom*0.21;
+    } else if (degree >= 0.0) {
+      // Three of the original motes hang just off the rim. Space them across
+      // the view plane so swimming around a site never reverses the phrase.
+      centre.y += 2.06 + degree * 0.26;
+      centre += vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x) * (i-3.0) * 0.82;
+      float fleck = 0.125 + rangeM * 0.009;
+      radius = vec2(fleck * 0.86, fleck * 1.5);
+      strength = 1.85 + bloom;
     } else {
       centre.xz += vec2(cos(a),sin(a))*(0.64+rise*1.15);
       centre.y += 0.36 + rise*(3.1+bloom);
@@ -149,6 +158,17 @@ export function createSiteLights(
   );
   geometry.setIndex([0, 1, 2, 0, 2, 3]);
   const emitters = new Float32Array(points.length * layers * 4);
+  // Author once at upload. The low preset uses just the first eight layers.
+  const degrees = new Float32Array(points.length * layers).fill(-1);
+  let column = 0;
+  for (const site of sites) {
+    if (!site.location || site.deprecated) continue;
+    site.storyMoment?.motif?.forEach((degree, note) => {
+      degrees[(2 + note) * points.length + column] = degree;
+    });
+    column++;
+  }
+  geometry.setAttribute('degree', new InstancedBufferAttribute(degrees, 1));
   for (let i = 0; i < layers; i++)
     points.forEach((point, j) => {
       emitters.set([...point, i], (i * points.length + j) * 4);

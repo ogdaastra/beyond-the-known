@@ -107,3 +107,8 @@ notes inline. Shore, current and deep rumble captions follow the mix.
 The nearest visible swimmer within ten metres sounds on the twelve-second crest.
 The positional call uses 2.8 seconds of the credited piano from 10.05 seconds,
 band-limited, faded and played at 58 percent speed. It falls back to a tone.
+
+A field recording can carry a three-note motif. The Music bus schedules three
+sine tones on the audio clock alongside the existing phrase. A new recording,
+restore or shutdown fades both together. The tones work while the excerpts
+are still decoding and replay from the same three degrees in the content.

@@ -74,11 +74,17 @@ export type DiscoveryTrigger = z.infer<typeof discoveryTriggerSchema>;
 export const storyMomentKindSchema = z.enum(['read', 'listen', 'witness']);
 export type StoryMomentKind = z.infer<typeof storyMomentKindSchema>;
 
+const degree = z.number().int().min(0).max(4);
+export const fieldMotifSchema = z.tuple([degree, degree, degree]);
+export type FieldMotif = z.infer<typeof fieldMotifSchema>;
+
 export const storyMomentSchema = z
   .object({
     kind: storyMomentKindSchema,
     chapter: z.number().int().min(1).max(6),
     order: z.number().int().min(1),
+    /** Three scale degrees shared by the site's light and music. */
+    motif: fieldMotifSchema.optional(),
     heading: z.string().min(1).max(80),
     /** Evocative, observation-only story beat shown in the story-moment reader. */
     body: z.string().min(1),

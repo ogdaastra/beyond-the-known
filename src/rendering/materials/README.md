@@ -125,3 +125,8 @@ The frame uses the shared CC0 cliff map and the bay light colour reference.
 It follows the existing reduced-motion and save callbacks. Each of the two
 detail levels has one stone batch and one inlay batch. The profiles leave
 the moving parts and the central swim clear.
+
+The three outer cuts carry thin luminous edges that widen in the far mesh.
+At sites with a motif, three of the existing lights sit above the carving in
+the same low-to-high pattern as the notes in the reader. The three lights
+stay in the first eight layers on low and face the viewer on either approach.

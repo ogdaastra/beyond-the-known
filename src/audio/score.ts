@@ -1,4 +1,7 @@
-import type { AudioHandle } from '../contracts';
+import type { AudioHandle, FieldMotif } from '../contracts';
+
+// G, A, B, D, E. Keep the glass tones in the register of the piano.
+const pitches = [196, 220, 246.94, 293.66, 329.63] as const;
 
 type Stem = 'keys' | 'air';
 type Phrase = readonly [
@@ -78,7 +81,7 @@ export class StoryScore {
     this.active = null;
     this.protectedUntil = 0;
   }
-  play(cue: string, announce: (caption: string) => void): AudioHandle | null {
+  play(cue: string, announce: (caption: string) => void, motif?: FieldMotif): AudioHandle | null {
     const parts = scorePhrases(cue);
     const mix = this.mix;
     if (!parts || !mix || !this.level) return null;
@@ -89,7 +92,19 @@ export class StoryScore {
     if (cue === 'score_revelation') this.protectedUntil = start + 22;
     let stopped = false;
     let announced = false;
-    const voices = new Map<AudioBufferSourceNode, GainNode>();
+    const voices = new Map<AudioScheduledSourceNode, GainNode>();
+    const route = (source: AudioScheduledSourceNode) => {
+      const node = ctx.createGain();
+      source.connect(node);
+      node.connect(mix);
+      voices.set(source, node);
+      source.onended = () => {
+        voices.delete(source);
+        source.disconnect();
+        node.disconnect();
+      };
+      return node.gain;
+    };
     const handle: AudioHandle = {
       stop: (seconds = 0) => {
         if (stopped) return;
@@ -106,6 +121,25 @@ export class StoryScore {
       },
     };
     this.active = handle;
+    // The short answer is independent of download and decode latency. Use the
+    // same fades and cancellation as the stems when a new observation arrives.
+    if (motif) {
+      motif.forEach((degree, i) => {
+        const pitch = pitches[degree];
+        if (!pitch) return;
+        const at = start + 0.24 + i * 0.37;
+        const note = ctx.createOscillator();
+        note.frequency.value = pitch;
+        const gain = route(note);
+        gain.setValueAtTime(0, at);
+        gain.linearRampToValueAtTime(0.075, at + 0.045);
+        gain.exponentialRampToValueAtTime(0.0001, at + 1.15);
+        note.start(at);
+        note.stop(at + 1.2);
+      });
+      announced = true;
+      announce('Music · three soft, ringing notes.');
+    }
     for (const [stem, offset, delay, duration, rate, level] of parts) {
       void this.stems.get(stem)?.then((buffer) => {
         if (!buffer || stopped || ctx.state === 'closed' || ctx.currentTime > start + delay + 2)
@@ -115,20 +149,11 @@ export class StoryScore {
         const source = ctx.createBufferSource();
         source.buffer = buffer;
         source.playbackRate.value = rate;
-        const node = ctx.createGain();
-        const gain = node.gain;
+        const gain = route(source);
         gain.setValueAtTime(0, at);
         gain.linearRampToValueAtTime(level, at + (stem === 'air' ? 1.7 : 0.5));
         gain.setValueAtTime(level, end - Math.min(4, duration * 0.4));
         gain.linearRampToValueAtTime(0, end);
-        source.connect(node);
-        node.connect(mix);
-        voices.set(source, node);
-        source.onended = () => {
-          voices.delete(source);
-          source.disconnect();
-          node.disconnect();
-        };
         source.start(at, offset);
         source.stop(end);
         if (!announced) {

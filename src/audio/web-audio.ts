@@ -458,7 +458,7 @@ export class WebAudio implements AudioService, GameSystem {
   }
 
   play(cue: AudioCueId, options: PlayOptions = {}): AudioHandle | null {
-    if (this.score && scorePhrases(cue)) return this.score.play(cue, this.caption);
+    if (this.score && scorePhrases(cue)) return this.score.play(cue, this.caption, options.motif);
     const tone = cues.get(cue);
     const clip = tone?.recording;
     const text = clip && this.clips.has(clip.key) && !options.loop ? clip.caption : tone?.caption;
