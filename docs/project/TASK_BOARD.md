@@ -324,7 +324,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M4-A4-09 | Dress the two standing views on the upper walk (#264)                                                    | done #323 |
 | T-M3-A4-17 | Story slice: the revelation site after the change: what the player sees on return, with A1 and A5        | done #337 |
 | T-M4-A4-10 | Second-region seabed and shelf dressing along the story route, before and after                          | ready     |
-| T-M4-A4-11 | Title screen backdrop from an in-game view, with A6                                                      | ready     |
+| T-M4-A4-11 | Title screen backdrop from an in-game view, with A6                                                      | done #342 |
 | T-M5-A4-01 | Art for the eastern crossing and the first high ground (#284)                                            | ready     |
 | T-M5-A4-02 | Art for the deeper northern shelves and columns (#286)                                                   | ready     |
 | T-M5-A4-03 | M5 region kits from CC0 libraries in one consistent style, two LODs                                      | ready     |

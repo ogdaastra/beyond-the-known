@@ -1,5 +1,6 @@
 import type { GameServices, SaveSlotSummary, SaveSlotId } from '../contracts';
 import { manageSlots, checkpointTime, slotName, type SlotMenu } from './slots';
+import landscape from '../../assets/textures/title-horizon.webp?url';
 import './title.css';
 
 export interface StartMenu extends SlotMenu {
@@ -28,6 +29,17 @@ export function showTitle(
       <div class="title-actions"></div>
       <p role="status"></p>
     </div>`;
+  // Keep the menu independent of the current save and of terrain streaming.
+  // A missing image leaves the dark sky underneath the controls.
+  const view = document.createElement('img');
+  view.className = 'title-landscape';
+  view.alt = '';
+  view.decoding = 'async';
+  view.onerror = () => {
+    view.remove();
+  };
+  view.src = landscape;
+  dialog.prepend(view);
   const actions = dialog.querySelector('.title-actions');
   const status = dialog.querySelector('p');
   if (!actions || !status) throw new Error('Missing title elements');

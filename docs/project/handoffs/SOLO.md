@@ -1,36 +1,48 @@
 # Solo handoff for all six lanes
 
-_Last updated 2026-12-21. Branch `solo/T-M4-A5-09-dive-reserve`. Check GitHub for changes since this snapshot._
+_Last updated 2026-12-21 on `solo/T-M4-A4-11-title-vista`. Verify head and deployment on GitHub._
 
 ## State in one paragraph
 
-Main reached 9d4b9cc with the opening, investigation, journal, field equipment, physical route, staged change and assisted ascent. The last production smoke check was on 021ca36. On a fresh profile the opening appeared within four seconds, the automatic sequence and goal within 26 seconds, one goal cleared Pause by 19 px at 800 × 450, and walking produced no page errors. Full production acceptance is still open.
+Main reached 73e7b72. #338 (2f3bc77), #339 (b49ca57) and #340 (73e7b72)
+were squash-merged in order after green checks. Keep #315 and #336.
+The live fresh game at 73e7b72 reached one goal in 29.3 s with a 19 px gap
+to Pause at 800 × 450 and no page errors. The uninterrupted local run on
+that tree passed with 15 displays in two regions, two connections, three
+upgrades, a physical crossing, a staged change and Continue after reload.
+The eight minutes on software WebGL are scripted time only.
+
+At handoff the next order is #341 solo/T-M3-A4-16-field-motifs (8664359),
+then #342 solo/T-M4-A4-11-title-vista (this handoff). Both changes are
+ready for review from 73e7b72. Recheck the current heads and CI on GitHub.
+Skip anything already merged. No draft, auto-merge or local run is pending.
 
 ## Done this session
 
-- Squash-merged #326, #315, #334, #335 and #337 after green checks. Preserved the independent #336 workflow and verified the integrated trees. Closed #302, #304, #310, #316, #320, #322, #324, #325, #309 and #312 as included.
-- Fixed notification timing and key capture coverage in #315. The failed pose job on its revised head passed on one retry. The earlier runs on #326, #315 and #335 need no further retries.
-- Reconciled #338 with #337. Journey head f81fe30 incorporates #338 head 2191582, twelve adaptive investigation steps, clearer physical approaches and a separate input-driven test. The optional follow-up map is in the contracts and INTERFACES.md.
-- Local Chromium on low passed the full New game to Continue journey on f81fe30. The 5.5-minute scripted run verified 15 separate reader displays with captions across two regions, two journal connections, three upgrades, a walking crossing, physical controls, a single staged change, checkpoint restore and zero page errors. The 15 samples peaked at 82 draws and 164,029 triangles.
+- D-048. Compared each pre-squash and landed tree. Reconciled #340 after #339 without changing the tree of 31bd306. All twelve jobs and Vercel passed on each merged PR head.
+- Ran npm ci and npm run check on the starting main. Checks on the journey and dive heads passed with 458 and 460 tests respectively, one skipped each. Separate route-hud, story-route and dive-sounds specs passed.
+- A2 and A5. Continuous local low run on 31bd306, identical tree to 8a3bf0b and 73e7b72, used normal controls. Peak samples at the displays were 83 draws and 164,361 triangles. No page errors. Separately checked forced ascent and the fresh dive press in both regions using focused start positions.
+- A1 and A3. Verified the low and high sky in production on 9d4b9cc. Six optional records from #261 have active placements. The focused site checks use debug positioning and do not prove blind navigation.
+- T-M3-A4-16. Eighteen separate three-note phrases, corresponding field lights and reader marks. No extra draw calls at the matched views. Compared land and underwater views at 30 m on low. npm run check passed with 461 tests and one skip. Targeted reader, story-art and score tests passed. Recording and replay matched the actual pitches on the audio clock to the light data.
+- T-M4-A4-11 with A6. The title view is a HUD-free 1920 × 1080 WebP from our deployed renderer at 73e7b72. The composition stays independent of saves. Buttons and heading were inside 640 × 360, 1024 × 768 and 1920 × 1080. The title and opening specs passed, including image decode, save protection, slot changes, replay and Continue. The image weighs 314,320 bytes and adds no WebGL draws.
 
 ## In progress (exactly where I stopped)
 
-- #338 was open at 2191582 with run 50804356293 in progress. Check all twelve jobs and Vercel before squashing. Verify the parent tree against its squash, then update this branch without losing independent changes.
-- T-M3-A5-18 and T-M3-A2-16 in #339. The full local route passed. PR #339 at b98cb22 includes masked evidence. The final check passed with 458 tests and one skip. Run the short story-route and route-hud tests before merging. Use [contract] in the PR title for A3, A5 and A6. The walking turn uses the open path and broken silhouettes studied in Journey 03, The Witness 01, basalt-columns 01 and tufa-towers 01.
-- T-M4-A5-09 on `solo/T-M4-A5-09-dive-reserve` at 35bff1e adds depth, remaining air, an earlier warning at depth and protection against involuntary repeat dives. This branch now incorporates #339 and includes both masked screenshots. npm run check passed there with 460 unit tests and one skip. Verify surfacing in both regions and run the targeted dive-sounds cases.
+The context window filled during the last two features. I finished those steps under the 5% stopping rule without a numeric quota reading. The two PRs have separate evidence. CI was pending at the checkpoint. No half-applied changes or other WIP. The status edits for A1, A3, A4 and A5 are in #341. The title status and this handoff are in #342. A2 and A6 already reflect the merged work. Check for newer results before starting.
 
 ## Blocked / waiting on
 
-Blind timing and comprehension require an independent player. Laptop performance needs target hardware. The cloud computer renders WebGL in software. Never infer these results from local timings or geometry counts.
+The independent blind playthrough and the creative director's laptop are external checks. The cloud uses software WebGL.
 
 ## Decisions I made (and proposals opened)
 
-- A goal can point to what remains without requiring insights to operate mechanisms. The full test reads camera and event state and uses field controls for every action. The short browser checks may position the camera separately.
-- All 95 reference images were viewed and kept outside the repository. No new assets or dependencies.
+- D-048 covers all six lanes. I preserved #315 and #336. No new dependency, save key, puzzle condition or paid service.
+- The continuous route only uses player controls. The separate short cases may position the camera for focused checks.
+- All 95 references were inspected outside the repository. Masked evidence is in tests/evidence.
 
 ## Known problems
 
-Recheck the production revision after merging. Confirm individual sound and visual coverage, cloud quality on low and high (T-M3-A1-16), and recognition from 30 m on low in both regions (T-M3-A4-16). Keep the long test separate from the short per-PR suite.
+One underwater approach is almost entirely occluded by terrain even though two other 30 m views are clear. No claim of all-angle visibility. No full production route yet. One fresh opening cannot establish blind understanding, pacing, upgrade access, every goal transition or sustained performance.
 
 ## Continuation prompt
 
@@ -49,34 +61,28 @@ live on https://beyond-the-known-smoky.vercel.app, so I can
 play it from a fresh start. The acceptance list is in
 docs/project/ROADMAP.md.
 
-IMPORTANT — RESUME THE EXISTING WORK
-
-Use GitHub as the source of truth. Fetch origin/main and all
-solo/* branches. Check whether the following branches have
-advanced, been superseded or merged. Read the handoff FIRST on
-solo/T-M4-A5-09-dive-reserve, which includes #339. Use
+Use GitHub as the source of truth. Preserve local work and newer changes.
+Fetch main and the solo branches before working.
 
 git fetch origin '+refs/heads/main:refs/remotes/origin/main' '+refs/heads/solo/*:refs/remotes/origin/solo/*'
-git show origin/solo/T-M4-A5-09-dive-reserve:docs/project/handoffs/SOLO.md
 
-If already merged or deleted, check the newest handoff on main
-or the latest solo PR. Prefer current verified results. Do not reset or overwrite
-local work. Only one developer should work on these branches
-at a time.
+Read docs/project/handoffs/SOLO.md first on the newest relevant solo tip,
+or on main if it landed. Search by branch across all PR states. Compare
+each parent's head tree with its squash before reconciling ancestry.
+Only one developer should be using these branches at a time.
 
-At this checkpoint #313, #326, #315, #334, #335 and #337 had
-merged. Main was 9d4b9cc, including the independent twelve-job
-CI change #336. Included lower PRs were already closed.
-The last live New game check passed on 021ca36, with one goal
-clear of Pause and no page errors. Recheck the current build.
+Main reached 73e7b72. #338 (2f3bc77), #339 (b49ca57) and #340 (73e7b72)
+were squash-merged in order after green checks. Keep #315 and #336.
+The live fresh game at 73e7b72 reached one goal in 29.3 s with a 19 px gap
+to Pause at 800 × 450 and no page errors. The uninterrupted local run on
+that tree passed with 15 displays in two regions, two connections, three
+upgrades, a physical crossing, a staged change and Continue after reload.
+The eight minutes on software WebGL are scripted time only.
 
-Remaining order at this snapshot, skipping anything since merged:
-1. #338, solo/T-M3-A6-21-chapter-record, head 2191582.
-2. #339, solo/T-M3-A5-18-first-journey, head b98cb22.
-3. solo/T-M4-A5-09-dive-reserve, fetch its latest tip.
-
-Search by branch, including merged PRs, before creating anything.
-Both feature branches include masked before and after evidence.
+At handoff the next order is #341 solo/T-M3-A4-16-field-motifs (8664359),
+then #342 solo/T-M4-A4-11-title-vista (this handoff). Both changes are
+ready for review from 73e7b72. Recheck the current heads and CI on GitHub.
+Skip anything already merged. No draft, auto-merge or local run is pending.
 
 1. ORIENT
 
@@ -101,88 +107,48 @@ any place, compare it with two game frames and two photos from
 the bundle. Name them in the PR. Take the principle, never the
 picture.
 
-2. LAND THE EXISTING WORK
+2. RESUME
 
-Check #338 and workflow 50804356293 or its successor. It
-incorporates #337. The journey branch already includes 2191582.
-The dive branch integrates b98cb22. Recheck browser tests and
-npm run check on the combined branch. Merge in that order.
-Preserve #336, the test fixes in #315 and all newer main changes.
-When a parent is squashed, compare the pre-squash head and merged
-trees before reconciling ancestry. Do not discard independent work.
+Fetch and read the latest SOLO.md. At this checkpoint use
+git show origin/solo/T-M4-A4-11-title-vista:docs/project/handoffs/SOLO.md
+if available. Check #341 then #342, including retry history for any failures.
+Check main run 50810753660 and #341 run 50811985574 or their successors.
+Squash in that order after verifying the exact non-draft heads, all twelve
+jobs and Vercel. Keep the two PRs separate. Confirm deployed version and
+fresh start in headless Chromium on the public URL. Never assume local
+scratch files survive.
 
-The earlier reruns for #326, #315 and #335 are resolved. The
-notification and key-binding tests were fixed in #315. Its
-equipment pose job passed on one retry. No more action on these
-old workflow runs. Check retry history on any newer failures.
+Repeat npm run check on the integrated tree. The existing 15-stop route
+now checks Web Audio pitches, light data and the reader at every stop.
+These extra checks passed in focused recording and replay only. Run the
+whole route locally and on the matching live build. For live, use a
+temporary Playwright config with the same Chromium options, testDir set
+to tests/route, the live baseURL, no webServer, one worker and sufficient
+timeout for software WebGL. Verify the version before starting. Do not
+change gameplay to help the test.
 
-3. FINISH M3
+Finish the M3 gaps. Check whether all three upgrades open new places, the
+staged light and sound, uninterrupted goal legibility and saves along the
+way. Verify distinct art and sound on the route. Check low visibility
+from obstructed underwater approaches. Independent blind timing, clarity
+and laptop budgets remain unverified. Keep improving the default game and
+continue M4 without waiting for those external checks.
 
-Continue from solo/T-M3-A5-18-first-journey.
+3. VERIFY THE SLICE
 
-The journey branch has twelve steps, progress counts, adaptive
-follow-up questions, clearer directions, improved walking clearance
-and tests/route/first-journey.spec.ts. Rerun npm run check and:
-
+Keep tests/route/first-journey.spec.ts intact. Run
 npx playwright test -c tests/route first-journey.spec.ts --workers=1
+on the production build. Verify the revision in window.__BTK_STATUS__.
+Use only normal controls for traversal, recording, connecting and physical
+actions. Read-only diagnostics are fine. Never teleport, write saves, grant
+records or complete mechanisms directly in this test. Keep mechanisms usable
+without knowledge checks. Run route-hud, story-route and dive-sounds separately
+when applicable. Test from a fresh profile on the deployed build as well.
 
-The full continuous run on f81fe30 PASSED in local Chromium on
-low. It went from New game to the staged change, checkpoint,
-reload and Continue with no page errors. Both regions, 15 separate
-displays with captions, two journal connections, physical controls,
-the walking crossing, three upgrades and restored world changes
-were verified. Peak samples at the displays were 82 draws and
-164,029 triangles. 5.5 minutes is scripted software-renderer time.
-Blind play length, individual sound and art coverage, performance
-on my laptop and a full live route are still unverified.
-
-Preserve the test. Never teleport, inject discoveries, modify
-saves or directly complete a puzzle in this test. Read-only
-diagnostics are fine. Run targeted story-route and route-hud
-tests separately.
-
-Land T-M3-A5-18 and T-M3-A2-16. Include masked before/after
-evidence and [contract] in the journey PR title for the optional
-follow-up map. The approach used Journey 03, The Witness 01,
-basalt-columns 01 and tufa-towers 01. Review those yourself.
-
-Then finish T-M4-A5-09 on its own branch. It adds visible
-depth and air, earlier ascent warnings and a fresh dive press
-after forced surfacing. Verify both regions and the targeted
-dive-sounds test, then include its own masked evidence. Check
-T-M3-A1-16 and T-M3-A4-16 on the board for remaining visual work.
-Do not assume scratch files will carry over to a new environment.
-
-Verify all M3 acceptance points:
-
-- A title and opening that give a reason to explore within
-  the first minute.
-- One investigation goal always visible, never giving away
-  the answer or covering Pause.
-- At least 15 story moments experienced on one route across
-  both regions, with art and sound.
-- The first chain played end to end through scanning,
-  recording, journal connections and physical action.
-- Three equipment upgrades earned through discoveries that
-  open new places.
-- A physical route into the second region.
-- A staged first revelation with light, sound and a lasting
-  change in the world.
-- Saving, reloading and continuing throughout.
-- A 30–45 minute blind first playthrough.
-- Performance inside docs/technical/PERFORMANCE.md budgets.
-
-Never gate mechanisms behind knowledge.
-
-Do not confuse automated traversal time with genuine blind
-playthrough length. Do not claim laptop performance from
-software WebGL measurements.
-
-Finish pacing, wording, navigation and polish along the route.
-Keep improving the actual game wherever acceptance is missing.
-
-After M3, continue directly into M4 tasks from the lanes.
-Never stop at a milestone (D-034).
+Verify each M3 acceptance point in ROADMAP.md on the live game. Keep actual
+blind play length and comprehension separate from scripted traversal. Never
+infer laptop performance from software WebGL. Continue into M4 in lane order
+under D-034. Work alone.
 
 4. WHAT COUNTS
 
@@ -258,21 +224,47 @@ names, task boards, handoffs, screenshots or anything you
 say to me. Describe lore work by counts only. Mask story
 text in screenshot evidence.
 
-9. BEFORE STOPPING
+9. USAGE LIMIT AND STOPPING
 
 Work autonomously. Never ask me whether to continue.
 
-Stop only when the requested work is complete or you reach
-a genuine usage or context limit.
+Check your remaining usage limit and context window after
+each PR, and before starting any large task.
 
-Before stopping, push all work, mark finished tasks done in
-every lane of TASK_BOARD.md and update docs/project/handoffs/
-SOLO.md using TEMPLATE.md.
+When either one falls to 5% or below, start no new work.
+Stop at the nearest convenient point: finish only the step
+you are in, or roll it back if it can't be finished cheaply.
+Never leave a half-applied contract change, a broken build
+or a failing test on a pushed branch. If work is unfinished,
+commit it to its branch, push it and open or update a draft
+PR marked WIP. Never merge it. Do not wait for pending CI;
+leave those PRs open and record their merge order.
 
-End the handoff with an updated continuation prompt.
+Apart from that, stop only when the requested work is
+complete or you hit a hard limit before reaching 5%.
+
+10. BEFORE STOPPING
+
+Do these in order, so the most important steps happen
+first if you run out:
+
+a) Push all work.
+b) Mark finished tasks done in every lane of TASK_BOARD.md.
+   Mark the task in progress with how far it got.
+c) Update docs/project/handoffs/SOLO.md using TEMPLATE.md.
+   Note why you stopped (work complete, or the 5% limit),
+   the exact state of any WIP branch or draft PR, open PRs
+   and their merge order, and the first step the next
+   agent should take.
+d) End the handoff with an updated continuation prompt.
+   It must be complete and self-contained, and it must
+   copy this whole USAGE LIMIT AND STOPPING section and
+   this BEFORE STOPPING section word for word, so the next
+   agent follows the same rule.
 
 Reply with a short spoiler-free list of changes I will notice,
 one line per PR with its link, which M3 acceptance points
-actually pass, anything blocked, and a complete copy-paste
-prompt for the next agent.
+actually pass, anything blocked or left as WIP, why you
+stopped, and the complete copy-paste continuation prompt
+for the next agent.
 ```
