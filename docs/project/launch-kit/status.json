@@ -6,7 +6,7 @@
     ["301", "pull requests merged"],
     ["16", "held back to fix clashes"]
   ],
-  "next": "Next: start Agent 5 and Agent 6 first, together (their goal line and story stacks must fit each other and the new story content), then Agent 3 to help them, then Agents 2, 4 and 1. The prompts below are unchanged; the order of work is in PRIORITIES.md, which every agent reads first.",
+  "next": "Next: either paste the one-shot prompt into one session (one agent does everything), or start Agent 5 and Agent 6 first, together, then Agent 3, then Agents 2, 4 and 1. Not both at once. The order of work is in PRIORITIES.md, which every agent reads first.",
   "inGame": [
     "A first-person explorer with visible hands, tools and suit, in a dusk basin by the sea.",
     "New this round: a title screen, a captioned opening on a new game, and the story content (goal lines, story moments, chapters, equipment grants and the revelation) loaded into the game.",
@@ -128,6 +128,11 @@
     ]
   ],
   "decisions": [
+    [
+      "D-048",
+      "One agent for everything",
+      "A one-shot prompt lets a single agent do all six roles and merge its own green work. Use it instead of the six agents, not alongside them."
+    ],
     [
       "D-047",
       "New live site",
