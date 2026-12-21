@@ -97,15 +97,10 @@ the universe architect.
 
 Run npm ci && npm run check.
 
-Read docs/design/REFERENCES.md, run:
-
-python3 docs/design/references/fetch.py /tmp/btk-references
-
-Open and view every image. If downloads are blocked, work from
-the written references and tell me. Before building or restyling
-any place, compare it with two game frames and two photos from
-the bundle. Name them in the PR. Take the principle, never the
-picture.
+Read docs/design/REFERENCES.md from origin/main for the current
+creative direction, even when resuming an older feature branch.
+Use only the reference needed for the player-facing change; don't
+load the whole image bundle. Name the principle in the PR.
 
 2. RESUME
 
