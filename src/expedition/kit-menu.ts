@@ -546,7 +546,13 @@ export class KitMenu implements GameSystem {
   private makePage(): Node[] {
     const { kit, bench } = this;
     const known = kit.known();
-    this.recipe = known.some(({ id }) => id === this.recipe) ? this.recipe : null;
+    // Open on something useful: the last choice, then the tracked job, then one that can start.
+    const first =
+      known.find(({ id }) => id === this.recipe) ??
+      known.find(({ id }) => id === kit.tracked) ??
+      known.find((recipe) => kit.describe(recipe, bench)?.blocked === null) ??
+      known[0];
+    this.recipe = first?.id ?? null;
     const list = el('div', 'kit-list');
     for (const [group, title] of groups) {
       const rows = known.filter((recipe) => recipe.group === group);
@@ -572,8 +578,8 @@ export class KitMenu implements GameSystem {
           el(
             'small',
             '',
-            ready ? 'Ready' : '',
-            kit.tracked === recipe.id ? (ready ? ' · tracked' : 'Tracked') : '',
+            ready ? 'Ready' : state.blocked === 'materials' ? 'Missing parts' : 'Waiting',
+            kit.tracked === recipe.id ? ' · tracked' : '',
           ),
         );
         row.toggleAttribute('data-ready', ready);
@@ -594,18 +600,7 @@ export class KitMenu implements GameSystem {
     const panel = el('aside', 'kit-detail');
     const recipe = kit.recipes.get(this.recipe ?? '');
     const state = recipe && kit.describe(recipe, bench);
-    if (!recipe || !state) {
-      panel.append(
-        el(
-          'p',
-          'kit-hint',
-          bench
-            ? 'Choose what to make. Materials come from the locker first, then from your pack.'
-            : 'You can plan here. Making things needs a fabricator, such as the one aboard the survey craft.',
-        ),
-      );
-      return panel;
-    }
+    if (!recipe || !state) return panel;
     const { count } = recipe.result;
     panel.append(...this.describe(state.result));
     panel.append(
@@ -665,7 +660,15 @@ export class KitMenu implements GameSystem {
       ),
     );
     panel.append(actions);
-    if (bench && state.blocked) panel.append(el('p', 'kit-blocked', reasons[state.blocked]));
+    if (!bench)
+      panel.append(
+        el(
+          'p',
+          'kit-hint',
+          'Making things needs a fabricator, such as the one aboard the survey craft.',
+        ),
+      );
+    else if (state.blocked) panel.append(el('p', 'kit-blocked', reasons[state.blocked]));
     this.bar = el('i');
     const track = el('div', 'kit-progress', this.bar);
     track.hidden = !this.working;

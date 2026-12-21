@@ -28,6 +28,10 @@ export const craftOrigin: Vec3 = [29, 8, 85.2];
 export const benchTarget = entityId('craft_fabricator');
 export const lockerTarget = entityId('craft_locker');
 
+/** Beside the ramp, relative to the craft. The recorder has been read here since the first save. */
+const recorderAt: Vec3 = [-5, 0, -1.2];
+const recorderTarget = entityId('basin_silent_craft');
+
 const cream = 0xd8d0ba;
 const pale = 0xe9e3d0;
 const seam = 0x5c625f;
@@ -105,24 +109,32 @@ function shell(): BufferGeometry {
   f.collar(nose, { x: 3.62, half: 0.01, low: 1.29, high: 1.3 }, angles, () => steel, 1);
 
   // The door is a clamshell. Open, its upper half makes an awning over the ramp.
-  for (let i = 0; i < 7; i++) {
-    const z = -1.35 + i * 0.45;
-    const drop = 0.055 * (i - 3) ** 2;
-    f.panel(cream, [1.42, 0.07, 0.46], {
-      at: [-4.02, 3.06 - drop, z],
-      turn: [(i - 3) * -0.25, 0, -0.2],
-      tip: pale,
-      grain: 0,
-    });
-  }
-  f.panel(orange, [0.07, 0.1, 1.9], { at: [-4.7, 3.14, 0], grain: 0 });
+  const over = Array.from({ length: 25 }, (_, i) => Math.PI * (0.19 + (0.62 * i) / 24));
+  const canopy = (inset: number): Station[] =>
+    [
+      { x: -3.36, half: 2.03, high: 3.26 },
+      { x: -3.9, half: 2.0, high: 3.3 },
+      { x: -4.45, half: 1.9, high: 3.27 },
+      { x: -4.86, half: 1.74, high: 3.17 },
+    ].map(({ x, half, high }) => ({
+      x,
+      half: half - inset,
+      low: 0.2 + inset,
+      high: high - inset,
+      square: 3.4,
+    }));
+  const outer = canopy(0);
+  const inner = canopy(0.07);
+  f.loft([...outer].reverse(), over, (x) => (x < -4.72 ? orange : cream));
+  f.loft([...inner].reverse(), over, () => 0x9aa39d, true);
+  const [lipOut, lipIn] = [outer[3], inner[3]];
+  if (lipOut && lipIn) f.collar(lipOut, lipIn, over, () => orange, -1);
   for (const side of [-1, 1]) {
-    f.tube(steel, 0.03, 0.03, 1.35, 6, {
-      at: [-3.82, 2.62, side * 1.42],
-      turn: [0, 0, 0.98],
-    });
-    f.tube(dark, 0.05, 0.05, 0.7, 6, { at: [-3.62, 2.44, side * 1.42], turn: [0, 0, 0.98] });
+    f.tube(steel, 0.028, 0.028, 1.3, 8, { at: [-4.0, 2.42, side * 1.66], turn: [0, 0, 1.12] });
+    f.tube(dark, 0.048, 0.048, 0.62, 8, { at: [-3.7, 2.28, side * 1.66], turn: [0, 0, 1.12] });
   }
+
+  recorder(f);
 
   // Inert drive pods, one along each flank, with their cold coils exposed.
   for (const side of [-1, 1]) {
@@ -209,6 +221,40 @@ function shell(): BufferGeometry {
   return f.buildSmooth(0.5);
 }
 
+/** The flight recorder stands outside on its field tripod, opened for reading. */
+function recorder(f: Forge): void {
+  const [x, , z] = recorderAt;
+  for (let i = 0; i < 3; i++) {
+    const a = 0.5 + (i * Math.PI * 2) / 3;
+    const [dx, dz] = [Math.sin(a), Math.cos(a)];
+    f.tube(steel, 0.018, 0.014, 0.78, 6, {
+      at: [x + dx * 0.17, 0.36, z + dz * 0.17],
+      turn: [-dz * 0.36, 0, dx * 0.36],
+    });
+    f.tube(dark, 0.045, 0.055, 0.03, 8, { at: [x + dx * 0.31, 0.015, z + dz * 0.31] });
+  }
+  f.tube(dark, 0.09, 0.07, 0.08, 10, { at: [x, 0.74, z], grain: 0 });
+  f.panel(orange, [0.44, 0.2, 0.32], { at: [x, 0.88, z], tip: 0xf59560, grain: 0 });
+  f.box(dark, [0.45, 0.03, 0.33], { at: [x, 0.83, z], grain: 0 });
+  // The lid is up, with the readout inside it.
+  f.panel(orange, [0.44, 0.3, 0.035], { at: [x, 1.12, z - 0.17], turn: [-0.24, 0, 0], grain: 0 });
+  f.panel(cream, [0.36, 0.02, 0.22], { at: [x, 0.985, z + 0.02], grain: 0 }, 0.005);
+  for (let i = 0; i < 5; i++)
+    f.box(i === 2 ? orange : steel, [0.035, 0.02, 0.035], {
+      at: [x - 0.13 + i * 0.065, 1.0, z + 0.06],
+      grain: 0,
+    });
+  // Its lead runs back to the bay.
+  for (let i = 0; i < 9; i++) {
+    const t = (i + 0.5) / 9;
+    f.tube(dark, 0.014, 0.014, 0.26, 6, {
+      at: [x + 0.16 + t * 1.5, 0.02, z - 0.05 - 0.22 * Math.sin(t * Math.PI)],
+      turn: [Math.PI / 2, 0, Math.PI / 2 - 0.45 * Math.cos(t * Math.PI)],
+      grain: 0,
+    });
+  }
+}
+
 function dish(): BufferGeometry {
   const f = new Forge();
   const rim = Array.from({ length: 17 }, (_, i) => (i / 16) * Math.PI * 2);
@@ -228,7 +274,8 @@ function dish(): BufferGeometry {
 const lamps: readonly Lamp[] = [
   { at: [-2.1, 2.3, 0], colour: 0xffc98a, power: 1.15, reach: 0.95 },
   { at: [-0.4, 2.3, 0], colour: 0xffc07a, power: 1.25, reach: 0.95 },
-  { at: [0.35, 1.32, 0], colour: 0x7fe9ff, power: 0.8, reach: 0.5 },
+  { at: [0.72, 1.6, 0], colour: 0x7fe9ff, power: 1.7, reach: 0.42 },
+  { at: [0.1, 2.2, 0], colour: 0xffd9a8, power: 0.9, reach: 0.7 },
   { at: [-1.5, 1.62, -1.05], colour: 0xffb45c, power: 0.65, reach: 0.4 },
   // Daylight spills in from the open end.
   { at: [-4.6, 2.1, 0], colour: 0xcfe4f2, power: 1.5, reach: 1.1 },
@@ -237,18 +284,13 @@ const lamps: readonly Lamp[] = [
 function interior(): BufferGeometry {
   const f = new Forge();
   const trim: Paint = (x, y, z) => {
-    if (y < 0.3) return Math.abs(z) > 1.12 ? dark : 0x4a565e;
+    if (y < 0.3) return Math.abs(z) > 1.12 ? dark : 0x6d787d;
     if (y > 2.4) return 0x9ba19c;
     if (y < 0.72) return 0x55646c;
     if (y > 1.02 && y < 1.1) return orange;
     return Math.round(x / 0.9) % 2 ? 0xb7b19e : 0xc2bca8;
   };
-  f.loft(
-    liner,
-    Array.from({ length: 61 }, (_, i) => (i / 60) * Math.PI * 2),
-    trim,
-    true,
-  );
+  f.loft(liner, angles, trim, true);
   const end = liner[liner.length - 1];
   if (end)
     for (let i = 0; i < 4; i++) {
@@ -259,11 +301,11 @@ function interior(): BufferGeometry {
         high: 1.35 + 1.07 * t,
         square: 12,
       });
-      f.collar(at(1 - i / 4), at(Math.max(0.002, 0.75 - i / 4)), angles, () => 0x5b6b74, -1);
+      f.collar(at(1 - i / 4), at(Math.max(0.002, 0.75 - i / 4)), angles, () => 0x8b9896, -1);
     }
   // Floor grating and ribs.
   for (let i = 0; i < 14; i++)
-    f.box(i % 7 === 0 ? 0x6a767d : 0x39454d, [0.05, 0.02, 1.7], { at: [-3.1 + i * 0.3, 0.29, 0] });
+    f.box(i % 7 === 0 ? 0x8d979b : 0x4d5a62, [0.05, 0.02, 1.7], { at: [-3.1 + i * 0.3, 0.29, 0] });
   for (const x of [-2.3, -0.85, 0.42])
     for (const side of [-1, 1]) {
       f.panel(0x8b938f, [0.12, 2.1, 0.09], { at: [x, 1.35, side * 1.26], grain: 0 });
@@ -329,8 +371,8 @@ function interior(): BufferGeometry {
   f.panel(0xc9c4ae, [0.03, 0.56, 0.66], { at: [0.545, 0.68, -0.36], grain: 0 });
   f.panel(0xc9c4ae, [0.03, 0.56, 0.66], { at: [0.545, 0.68, 0.36], grain: 0 });
   for (const z of [-0.08, 0.08]) f.box(dark, [0.04, 0.2, 0.04], { at: [0.525, 0.78, z] });
-  f.panel(0x39474f, [0.6, 0.06, 1.5], { at: [0.85, 1.08, 0], grain: 0 });
-  f.panel(0x23323b, [0.05, 0.86, 1.46], { at: [1.12, 1.52, 0], grain: 0 });
+  f.panel(0x52646e, [0.6, 0.06, 1.5], { at: [0.85, 1.08, 0], grain: 0 });
+  f.panel(0x5a7884, [0.05, 0.86, 1.46], { at: [1.12, 1.52, 0], grain: 0 });
   for (const side of [-1, 1])
     f.panel(0x9aa19b, [0.6, 0.9, 0.1], { at: [0.86, 1.52, side * 0.7], grain: 0 });
   f.panel(0x9aa19b, [0.66, 0.3, 1.5], { at: [0.85, 2.06, 0], tip: 0xb9bcae, grain: 0 });
@@ -339,7 +381,7 @@ function interior(): BufferGeometry {
   // Feed bottles beside the plate.
   for (const [i, tint] of [0xbfeaf2, 0xe58a4e, 0xffcf7d].entries())
     f.tube(tint, 0.045, 0.045, 0.3, 10, { at: [1.0, 1.27, 0.34 + i * 0.12], grain: 0 });
-  return f.bakeRoom(lamps, 0x2a2622, room);
+  return f.bakeRoom(lamps, 0x6e685e, room);
 }
 
 /** Light strips, dials and the machine's own lamps. Unlit, and slightly over white. */
@@ -356,6 +398,20 @@ function lights(): BufferGeometry {
       at: [0.493, 2.0 + i * 0.045, 0.42],
       grain: 0,
     });
+  const [rx, , rz] = recorderAt;
+  f.box(0x0d3a45, [0.36, 0.22, 0.006], {
+    at: [rx, 1.125, rz - 0.148],
+    turn: [-0.24, 0, 0],
+    grain: 0,
+  });
+  for (let i = 0; i < 12; i++) {
+    const wave = 0.035 + 0.06 * Math.abs(Math.sin(i * 1.9));
+    f.box(0x8df1ff, [0.012, wave, 0.006], {
+      at: [rx - 0.15 + i * 0.027, 1.125, rz - 0.143],
+      turn: [-0.24, 0, 0],
+      grain: 0,
+    });
+  }
   for (let i = 0; i < 4; i++)
     f.box([0x86f3c8, 0x86f3c8, 0xffdc97, 0x86f3c8][i] ?? 0x86f3c8, [0.02, 0.03, 0.03], {
       at: [0.508, 2.09, -0.1 - i * 0.09],
@@ -524,6 +580,7 @@ export class SurveyCraft implements GameSystem {
     box([-1.3, 1.27, 1.08], [0.86, 0.99, 0.22], lockerTarget);
     box([-1.5, 0.5, -0.96], [0.94, 0.24, 0.36]);
     box([-2.3, 0.45, 2.98], [0.85, 0.45, 0.32]);
+    box([recorderAt[0], 0.6, recorderAt[2]], [0.22, 0.6, 0.18], recorderTarget);
     this.colliders.push(physics.addCollider(ramp()));
     this.off.push(
       this.interactions.register(benchTarget, 'use', undefined, () => ({ text: 'Fabricator' })),

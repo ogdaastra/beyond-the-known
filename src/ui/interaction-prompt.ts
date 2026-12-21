@@ -22,6 +22,7 @@ export function createInteractionPrompt(root: HTMLElement): GameSystem {
         const held = verb === 'scan' || verb === 'take';
         const key = code && held ? 'Hold ' + code : code;
         prompt.toggleAttribute('data-blocked', !!blocked);
+        prompt.toggleAttribute('data-named', !!label);
         prompt.textContent = verb
           ? [blocked ? '' : key, label ?? verb].filter(Boolean).join(' · ')
           : '';

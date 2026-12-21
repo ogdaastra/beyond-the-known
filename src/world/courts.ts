@@ -6,7 +6,6 @@ import type { Stonework } from './stonework';
 // Bearings of the open side, measured from south. The centres are A3's
 // live placements. Keep the first two metres on either approach free.
 const courts: ReadonlyMap<string, number> = new Map([
-  ['basin_silent_craft', -1.9],
   ['basin_compact_horizon', -1.5],
   ['basin_split_blade_arches', 0.24],
   ['basin_dry_channels', 0.54],

@@ -8,7 +8,7 @@
   padding: 0;
   overflow: hidden;
   color: #f0f1df;
-  background: linear-gradient(160deg, #12222ff7, #0b1720f7);
+  background: linear-gradient(160deg, #12222f, #0b1720);
   border: 1px solid #517080;
   clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
   font:

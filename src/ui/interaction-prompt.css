@@ -14,6 +14,11 @@
   text-transform: capitalize;
 }
 
+/* A named target reads as a sentence. Only bare verbs are capitalised here. */
+.interaction-prompt[data-named] {
+  text-transform: none;
+}
+
 .interaction-prompt[data-blocked] {
   color: #ffd9a0;
   border-color: #ffb35c;

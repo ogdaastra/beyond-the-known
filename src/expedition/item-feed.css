@@ -1,9 +1,10 @@
 .item-feed {
   position: fixed;
-  top: 68%;
-  left: 50%;
-  transform: translateX(-50%);
+  /* Below the depth and air readouts, clear of the aim point, prompts and captions. */
+  top: 27%;
+  right: 1.4vw;
   display: grid;
+  justify-items: end;
   gap: 4px;
   pointer-events: none;
   color: #f0f1df;
@@ -47,19 +48,16 @@
 }
 @media (max-height: 540px), (max-width: 820px) {
   .item-feed {
-    top: auto;
-    bottom: 8px;
-    left: auto;
+    top: 24%;
     right: 8px;
-    transform: none;
     max-width: 46vw;
     font-size: calc(0.82rem * var(--text-scale, 1));
   }
 }
 @media (max-height: 300px) {
-  /* The goal has the left half. Keep only the newest line beside it. */
+  /* Keep only the newest line at the smallest sizes. */
   .item-feed {
-    bottom: 4px;
+    top: 29%;
     right: 4px;
     font-size: min(calc(0.76rem * var(--text-scale, 1)), 14px);
   }

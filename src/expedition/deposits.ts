@@ -213,7 +213,7 @@ export class Deposits implements GameSystem {
   private label(node: Node): Prompt {
     const { definition } = node.kind;
     const { loadout, surveyed, items } = this.kit;
-    const scan = surveyed.has(definition.id) ? undefined : 'survey';
+    const scan = surveyed.has(definition.id) ? undefined : 'Survey';
     if (definition.toolTier <= loadout.toolTier) return { text: `Gather ${definition.name}`, scan };
     let tool = 'better tool';
     for (const item of items.values())

@@ -52,8 +52,10 @@ export interface Lamp {
 export function sectionPoint(station: Station, angle: number): Triple {
   const { x, half, low, high, square = 3 } = station;
   const power = 2 / square;
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
+  // A fractional power turns rounding noise at the quarter points into a visible crack.
+  const clean = (value: number) => (Math.abs(value) < 1e-9 ? 0 : value);
+  const c = clean(Math.cos(angle));
+  const s = clean(Math.sin(angle));
   return [
     x,
     (low + high) / 2 + ((high - low) / 2) * Math.sign(s) * Math.abs(s) ** power,
