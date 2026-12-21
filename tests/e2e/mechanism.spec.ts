@@ -109,7 +109,7 @@ test('using a basin control restores its visible position after reload', async (
   // WebGL the checkpoint can finish after the four-second caption expires.
   await page.locator('.hud-notifications').evaluate((hud) => {
     const observer = new MutationObserver(() => {
-      if (hud.textContent?.includes('Mechanism engaged.')) {
+      if (hud.textContent.includes('Mechanism engaged.')) {
         hud.setAttribute('data-confirmed', 'true');
         observer.disconnect();
       }
