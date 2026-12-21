@@ -1,6 +1,6 @@
 # Solo handoff for all six lanes
 
-_Last updated 2026-12-21. Branch `solo/T-M3-A5-18-first-journey`. Check GitHub for changes since this snapshot._
+_Last updated 2026-12-21. Branch `solo/T-M4-A5-09-dive-reserve`. Check GitHub for changes since this snapshot._
 
 ## State in one paragraph
 
@@ -16,8 +16,8 @@ Main reached 9d4b9cc with the opening, investigation, journal, field equipment, 
 ## In progress (exactly where I stopped)
 
 - #338 was open at 2191582 with run 50804356293 in progress. Check all twelve jobs and Vercel before squashing. Verify the parent tree against its squash, then update this branch without losing independent changes.
-- T-M3-A5-18 and T-M3-A2-16 on this branch. The full local route passed. Check for an existing PR by branch and run the short story-route and route-hud tests before merging. Use [contract] in the PR title for A3, A5 and A6. The walking turn uses the open path and broken silhouettes studied in Journey 03, The Witness 01, basalt-columns 01 and tufa-towers 01.
-- T-M4-A5-09 on `solo/T-M4-A5-09-dive-reserve` at 35bff1e adds depth, remaining air, an earlier warning at depth and protection against involuntary repeat dives. Its base is de02f31. Integrate the final journey changes before submitting. npm run check passed there with 460 unit tests and one skip. Verify surfacing in both regions and run the targeted dive-sounds cases.
+- T-M3-A5-18 and T-M3-A2-16 in #339. The full local route passed. PR #339 at b98cb22 includes masked evidence. The final check passed with 458 tests and one skip. Run the short story-route and route-hud tests before merging. Use [contract] in the PR title for A3, A5 and A6. The walking turn uses the open path and broken silhouettes studied in Journey 03, The Witness 01, basalt-columns 01 and tufa-towers 01.
+- T-M4-A5-09 on `solo/T-M4-A5-09-dive-reserve` at 35bff1e adds depth, remaining air, an earlier warning at depth and protection against involuntary repeat dives. This branch now incorporates #339 and includes both masked screenshots. npm run check passed there with 460 unit tests and one skip. Verify surfacing in both regions and run the targeted dive-sounds cases.
 
 ## Blocked / waiting on
 
@@ -54,10 +54,10 @@ IMPORTANT — RESUME THE EXISTING WORK
 Use GitHub as the source of truth. Fetch origin/main and all
 solo/* branches. Check whether the following branches have
 advanced, been superseded or merged. Read the handoff FIRST on
-solo/T-M3-A5-18-first-journey, not the older dive branch. Use
+solo/T-M4-A5-09-dive-reserve, which includes #339. Use
 
 git fetch origin '+refs/heads/main:refs/remotes/origin/main' '+refs/heads/solo/*:refs/remotes/origin/solo/*'
-git show origin/solo/T-M3-A5-18-first-journey:docs/project/handoffs/SOLO.md
+git show origin/solo/T-M4-A5-09-dive-reserve:docs/project/handoffs/SOLO.md
 
 If already merged or deleted, check the newest handoff on main
 or the latest solo PR. Prefer current verified results. Do not reset or overwrite
@@ -72,11 +72,11 @@ clear of Pause and no page errors. Recheck the current build.
 
 Remaining order at this snapshot, skipping anything since merged:
 1. #338, solo/T-M3-A6-21-chapter-record, head 2191582.
-2. solo/T-M3-A5-18-first-journey, fetch its latest tip.
-3. solo/T-M4-A5-09-dive-reserve, pushed through 35bff1e.
+2. #339, solo/T-M3-A5-18-first-journey, head b98cb22.
+3. solo/T-M4-A5-09-dive-reserve, fetch its latest tip.
 
 Search by branch, including merged PRs, before creating anything.
-The dive branch still needs a separate PR.
+Both feature branches include masked before and after evidence.
 
 1. ORIENT
 
@@ -105,8 +105,8 @@ picture.
 
 Check #338 and workflow 50804356293 or its successor. It
 incorporates #337. The journey branch already includes 2191582.
-The dive branch started at de02f31 and needs the final journey
-changes, including board and handoff updates. Merge in that order.
+The dive branch integrates b98cb22. Recheck browser tests and
+npm run check on the combined branch. Merge in that order.
 Preserve #336, the test fixes in #315 and all newer main changes.
 When a parent is squashed, compare the pre-squash head and merged
 trees before reconciling ancestry. Do not discard independent work.
@@ -146,7 +146,7 @@ evidence and [contract] in the journey PR title for the optional
 follow-up map. The approach used Journey 03, The Witness 01,
 basalt-columns 01 and tufa-towers 01. Review those yourself.
 
-Then integrate T-M4-A5-09 on its own branch. It adds visible
+Then finish T-M4-A5-09 on its own branch. It adds visible
 depth and air, earlier ascent warnings and a fresh dive press
 after forced surfacing. Verify both regions and the targeted
 dive-sounds test, then include its own masked evidence. Check

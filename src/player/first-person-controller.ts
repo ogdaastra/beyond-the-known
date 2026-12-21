@@ -48,6 +48,7 @@ const CROUCH_EYE = 1.05;
 const SWIM_DEPTH = 0.85;
 const FLOAT_DEPTH = STANDING_EYE - 0.22;
 const SWIM_SPEED = 2.4;
+const RISE_SPEED = 2.6;
 const CLIMB_SOLIDS = ['terrain', 'static', 'dynamic'] as const;
 const UP: Vec3 = [0, 1, 0];
 const GRAVITY = 18;
@@ -75,6 +76,7 @@ export class FirstPersonController implements GameSystem {
     return this.reaching;
   }
   private forcedRise = false;
+  private releaseDive = false;
   private lastBand = 10;
   private lastPhase = 'ready';
   private jumpBuffer = 0;
@@ -116,6 +118,7 @@ export class FirstPersonController implements GameSystem {
     this.plunge = false;
     this.reaching = false;
     this.forcedRise = false;
+    this.releaseDive = false;
     this.lastPhase = 'ready';
     this.lastBand = 10;
     this.yaw = this.pitch = this.verticalSpeed = this.jumpBuffer = 0;
@@ -255,14 +258,17 @@ export class FirstPersonController implements GameSystem {
   }
 
   private breathe(services: PlayerServices, depth: number, dt: number, refuge = false): void {
-    if (depth === 0 && this.breath === 1 && this.lastPhase === 'ready') return;
+    if (depth === 0 && this.breath === 1 && this.lastPhase === 'ready' && this.lastBand === 10)
+      return;
+    let warning = 0.25;
     if (depth > 0 && !refuge) {
       // Reserve enough air for a measured round trip and a short observation.
       const cost = 1 + Math.min(0.75, depth / 8);
-      this.breath = Math.max(
-        0,
-        this.breath - (dt * cost) / (this.options.hasReserve?.() ? 72 : 36),
-      );
+      const rate = cost / (this.options.hasReserve?.() ? 72 : 36);
+      // At depth the last quarter may not cover a normal ascent. Allow two
+      // seconds to react and budget for the slower, unassisted route.
+      warning = Math.max(warning, (depth / RISE_SPEED + 2) * rate);
+      this.breath = Math.max(0, this.breath - dt * rate);
       if (this.breath === 0) this.forcedRise = true;
     } else {
       this.breath = Math.min(1, this.breath + dt / 4);
@@ -275,7 +281,7 @@ export class FirstPersonController implements GameSystem {
           : 'recovering'
         : this.forcedRise
           ? 'ascending'
-          : this.breath <= 0.25
+          : this.breath <= warning
             ? 'low'
             : 'submerged';
     const band = Math.floor(depth) * 11 + Math.floor(this.breath * 10);
@@ -299,6 +305,7 @@ export class FirstPersonController implements GameSystem {
     const water = services.world.sampleWater(body.position);
     const swimming = water.submerged && water.depth >= SWIM_DEPTH;
     const refuge = swimming && !!this.options.inAirStream?.(body.position);
+    if (!swimming) this.releaseDive = false;
     this.breathe(services, swimming ? Math.max(0, water.depth - this.eye) : 0, dt, refuge);
     if (swimming) {
       // Swim controls share default keys with jump/crouch, including toggle crouch.
@@ -330,14 +337,17 @@ export class FirstPersonController implements GameSystem {
     this.plunge = false;
     this.reaching = false;
     if (swimming) {
+      // A held descent must not start a second dive during recovery.
+      const down = input.isDown('swim_down');
+      this.releaseDive = down && (this.forcedRise || this.releaseDive);
       const inputY = this.forcedRise
         ? 1
-        : Number(input.isDown('swim_up')) - Number(input.isDown('swim_down'));
+        : Number(input.isDown('swim_up')) - Number(down && !this.releaseDive);
       // Stop on release, even mid-stroke. Only settle to the waterline with the eye in air.
       const hovering = inputY === 0 && water.depth > this.eye;
       const assisted = inputY > 0 && this.options.risingCurrent?.(body.position);
       const lift = Math.min(
-        assisted ? 4.4 : inputY > 0 ? 2.6 : 1.1,
+        assisted ? 4.4 : inputY > 0 ? RISE_SPEED : 1.1,
         (water.depth - FLOAT_DEPTH) * 4,
       );
       // Streamline for shaft travel. Only an explicit descent at depth
@@ -496,6 +506,7 @@ export class FirstPersonController implements GameSystem {
     this.plunge = false;
     this.reaching = false;
     this.forcedRise = false;
+    this.releaseDive = false;
     this.breathe(services, 0, 0);
     this.sampledFrame = services.clock.frame;
     this.placeCamera(services, body, 1);
