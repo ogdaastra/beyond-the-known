@@ -14,7 +14,9 @@ by six independent AI agents under one human creative director. Depth over size,
 graphical complexity, discoveries over conventional progression.
 
 Read [docs/design/DESIGN_PILLARS.md](docs/design/DESIGN_PILLARS.md) once per session. Every
-decision is judged against it.
+decision is judged against it. For reference review, follow
+[docs/design/REFERENCES.md](docs/design/REFERENCES.md): review each image in the sections for
+your assignment individually. Use references for game design, not as visual targets.
 
 ## 2. Who you are
 

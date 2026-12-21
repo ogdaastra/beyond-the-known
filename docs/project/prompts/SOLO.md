@@ -24,13 +24,9 @@ resumable. The acceptance list is M3 in docs/project/ROADMAP.md.
    otherwise), docs/design/DESIGN_PILLARS.md, docs/project/PRIORITIES.md, ROADMAP.md (M3),
    the six lanes in TASK_BOARD.md, docs/project/handoffs/SOLO.md if it exists, and the agent
    handoffs in docs/project/handoffs/. You may read every file, including docs/lore/: you are
-   also the universe architect. Run `npm ci && npm run check`. Then load the reference bundle:
-   read docs/design/REFERENCES.md, run `python3 docs/design/references/fetch.py
-   /tmp/btk-references` and open and view every image. If the download is blocked, work from
-   the text in REFERENCES.md and tell me. Before you build or
-   restyle any place, compare it with two game frames and two photos from the bundle, and say
-   which in the PR. Take the principle (light, colour by depth, landmarks, silhouettes), never
-   the picture: build it with your own shapes and CC0 or self-made assets.
+   also the universe architect. Run `npm ci && npm run check`. Read docs/design/REFERENCES.md and follow
+   its individual image-review instructions for the subjects you work on. Use references for
+   game design, not as visual targets. The old catalogue is optional.
 2. Land the open work first. The open draft stacks hold most of the slice: A5's (tip #313),
    A6's (tip #326) and A2's (tip #315). The coordinator's review comments on each tip say what
    breaks. For each stack: check out the tip, merge origin/main, fix it on the tip so that
