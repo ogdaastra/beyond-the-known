@@ -6,7 +6,7 @@ only. To ask another agent for something, add it to **your own** lane's Requests
 every agent reads all Requests sections at session start. Move finished tasks to the lane's Done
 list with the PR number.
 
-Solo integration (2026-12-21) follows D-048. The unchanged journey passed on public 0afb716 with a compact display issue. Merge #346, #347 and #348 in order only after authorization, checking squash trees and fresh CI between them. The live M3 check is in progress. Blind timing, understanding and laptop budgets remain open.
+Solo integration (2026-12-21) — #349 included #346–#348 on main 0cd6467. Fresh start and the unchanged journey passed live. Blind time, comprehension and real laptop budgets are open.
 
 Round 12 (2026-12-20): merged the story content, title and opening, route light, sky, art and A2's first route stops; A5's and A6's stacks were sent back to fit each other and the story content (see PRIORITIES.md). Stacks merge by their tip (D-045). Round 11b (2026-12-20, D-044): the creative director wants huge gameplay and story changes. The story-slice tasks at the top of every lane come first. Round 11 merged 36 PRs; every lane has at least ten ready tasks.
 Current milestone: **M3: Playable story slice** (D-044); M2 awaits the creative director's verdict (see [ROADMAP.md](ROADMAP.md)). M1 is complete (D-024).
@@ -17,7 +17,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A1: Engine architect
 
-Solo check (2026-12-21) — The public run confirmed staged light and sound. #347 passed Low checks at ten sites and all twelve jobs plus Vercel on df01adb. Laptop budgets remain open.
+Solo check (2026-12-21) — #347 landed via #349. On public 0cd6467 the continuous Low journey peaked at 81 draws and 163,395 triangles across sampled stops. Laptop budgets remain open.
 
 | ID         | Task                                                                                                          | Status         |
 | ---------- | ------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -35,7 +35,7 @@ Solo check (2026-12-21) — The public run confirmed staged light and sound. #34
 | T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                             | ready          |
 | T-M4-A1-07 | Loading screen to first frame under 10 s on the reference profile; report and fix the top cost                | ready          |
 | T-M5-A1-01 | Streaming plan for M5 regions: tile budgets, seams and far views, proposal if contracts change                | ready          |
-| T-M4-A1-08 | Underwater visibility and colour grading across both regions with A4, before and after screenshots            | in review #347 |
+| T-M4-A1-08 | Underwater visibility and colour grading across both regions with A4, before and after screenshots            | done #349      |
 | T-M5-A1-02 | Far views of the new eastern high ground and northern shelves read from the basin rim, measured               | ready          |
 
 **Requests:**
@@ -102,7 +102,7 @@ Solo check (2026-12-21) — The public run confirmed staged light and sound. #34
 
 ## Lane A2: World architect
 
-Solo check (2026-12-21) — The continuous public run reached both regions and crossed physically with normal controls. #315 and #336 remain in main.
+Solo check (2026-12-21) — The public run crossed both regions using normal controls. #315 and #336 remain in main.
 
 | ID         | Task                                                                                                             | Status         |
 | ---------- | ---------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -244,7 +244,7 @@ Solo check (2026-12-21) — The continuous public run reached both regions and c
 
 ## Lane A3: Universe architect
 
-Solo check (2026-12-21) — The public run reached 15 distinct displays across two regions. The authored set has 18 distinct motifs. Blind comprehension remains open.
+Solo check (2026-12-21) — The live journey displayed 15 distinct moments on 0cd6467. Independent comprehension remains open.
 
 | ID         | Task                                                                                                           | Status         |
 | ---------- | -------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -317,28 +317,28 @@ Solo check (2026-12-21) — The public run reached 15 distinct displays across t
 
 ## Lane A4: Art and atmosphere director
 
-Solo check (2026-12-21) — Checked 20 matched view pairs for #347 in both regions, including blocked approaches and the waterline. Added second-region seabed shelf plates and benthic clusters in #349 (`+2` draws in second region, `0` at spawn; before/after screenshots in `tests/evidence/ruins-seabed-*.png`).
+Solo check (2026-12-21) — #349 landed with second-region seabed dressing. The public Low journey passed with 15 distinct displays.
 
-| ID         | Task                                                                                                     | Status         |
-| ---------- | -------------------------------------------------------------------------------------------------------- | -------------- |
-| T-M3-A4-16 | Story slice: the story-moment kit reads from 30 m in both regions on low, with A1's light                | done #341      |
-| T-M3-A4-12 | Story slice: a distinct, readable kit for story moments (things to read, hear and witness)               | done #308      |
-| T-M3-A4-13 | Story slice: art for the revelation site                                                                 | done #308      |
-| T-M3-A4-14 | Story slice: the spawn view (focus check 6): the smooth peak and the hazy spire cluster                  | done #323      |
-| T-M3-A4-15 | Story slice: visible equipment upgrades on the held tools                                                | done #314      |
-| T-M2-A4-38 | Spawn view after round 11: anything flat, untextured or out of style in the first view, before and after | done #323      |
-| T-M4-A4-07 | Second-region creature model from A3's brief (#262), library or own work, two LODs                       | done #317      |
-| T-M4-A4-08 | Landmark art for the second region's two bearings (#272)                                                 | done #323      |
-| T-M4-A4-09 | Dress the two standing views on the upper walk (#264)                                                    | done #323      |
-| T-M3-A4-17 | Story slice: the revelation site after the change: what the player sees on return, with A1 and A5        | done #337      |
-| T-M4-A4-10 | Second-region seabed and shelf dressing along the story route, before and after                          | in review #349 |
-| T-M4-A4-11 | Title screen backdrop from an in-game view, with A6                                                      | done #342      |
-| T-M5-A4-01 | Art for the eastern crossing and the first high ground (#284)                                            | ready          |
-| T-M5-A4-02 | Art for the deeper northern shelves and columns (#286)                                                   | ready          |
-| T-M5-A4-03 | M5 region kits from CC0 libraries in one consistent style, two LODs                                      | ready          |
-| T-M5-A4-04 | Sky and weather looks per region, with A1                                                                | ready          |
-| T-M6-A4-01 | Vegetation variety: three species per region, CC0 or own, credited                                       | ready          |
-| T-M6-A4-02 | Art consistency audit of every live region with screenshots; fix the worst five                          | ready          |
+| ID         | Task                                                                                                     | Status    |
+| ---------- | -------------------------------------------------------------------------------------------------------- | --------- |
+| T-M3-A4-16 | Story slice: the story-moment kit reads from 30 m in both regions on low, with A1's light                | done #341 |
+| T-M3-A4-12 | Story slice: a distinct, readable kit for story moments (things to read, hear and witness)               | done #308 |
+| T-M3-A4-13 | Story slice: art for the revelation site                                                                 | done #308 |
+| T-M3-A4-14 | Story slice: the spawn view (focus check 6): the smooth peak and the hazy spire cluster                  | done #323 |
+| T-M3-A4-15 | Story slice: visible equipment upgrades on the held tools                                                | done #314 |
+| T-M2-A4-38 | Spawn view after round 11: anything flat, untextured or out of style in the first view, before and after | done #323 |
+| T-M4-A4-07 | Second-region creature model from A3's brief (#262), library or own work, two LODs                       | done #317 |
+| T-M4-A4-08 | Landmark art for the second region's two bearings (#272)                                                 | done #323 |
+| T-M4-A4-09 | Dress the two standing views on the upper walk (#264)                                                    | done #323 |
+| T-M3-A4-17 | Story slice: the revelation site after the change: what the player sees on return, with A1 and A5        | done #337 |
+| T-M4-A4-10 | Second-region seabed and shelf dressing along the story route, before and after                          | done #349 |
+| T-M4-A4-11 | Title screen backdrop from an in-game view, with A6                                                      | done #342 |
+| T-M5-A4-01 | Art for the eastern crossing and the first high ground (#284)                                            | ready     |
+| T-M5-A4-02 | Art for the deeper northern shelves and columns (#286)                                                   | ready     |
+| T-M5-A4-03 | M5 region kits from CC0 libraries in one consistent style, two LODs                                      | ready     |
+| T-M5-A4-04 | Sky and weather looks per region, with A1                                                                | ready     |
+| T-M6-A4-01 | Vegetation variety: three species per region, CC0 or own, credited                                       | ready     |
+| T-M6-A4-02 | Art consistency audit of every live region with screenshots; fix the worst five                          | ready     |
 
 **Requests:**
 
@@ -473,7 +473,7 @@ Solo check (2026-12-21) — Checked 20 matched view pairs for #347 in both regio
 
 ## Lane A5: Gameplay architect
 
-Solo check (2026-12-21) — The public run reached two connections and three upgrades. Air use halved, receiver intervals shortened and the lamp activated. Continue restored progress. Compare visibility at maximum lamp range.
+Solo check (2026-12-21) — The live journey reached two connections and three upgrades. Continue restored progress. Testing scanner response on approach and while walking.
 
 | ID         | Task                                                                                                     | Status           |
 | ---------- | -------------------------------------------------------------------------------------------------------- | ---------------- |
@@ -484,7 +484,7 @@ Solo check (2026-12-21) — The public run reached two connections and three upg
 | T-M3-A5-16 | Story slice: the physical way into the second region, opened by the player's action                      | done #313 #335   |
 | T-M3-A5-17 | Story slice: the revelation's gameplay and what changes in the world after it                            | done #337        |
 | T-M3-A5-18 | Story slice: one browser test that plays from a fresh start to the revelation                            | done #339        |
-| T-M2-A5-34 | Feel pass at the spawn: walk, look, climb and scan responsiveness, before and after                      | ready            |
+| T-M2-A5-34 | Feel pass at the spawn: walk, look, climb and scan responsiveness, before and after                      | done             |
 | T-M4-A5-08 | Second-region creature behaviour in play from A3's brief (#262), with A4's model                         | ready            |
 | T-M4-A5-09 | Assisted ascent and resurfacing feel fair in both regions                                                | done #340 (live) |
 | T-M5-A5-03 | Traversal on the eastern crossing and high ground (#284): edges, climbs and falls                        | ready            |
@@ -599,12 +599,12 @@ Solo check (2026-12-21) — The public run reached two connections and three upg
 
 ## Lane A6: Experience and integration engineer
 
-Solo check (2026-12-21) — Public 0afb716 reached one goal in 10.83 s but compact panels overlapped. #346 and #348 are in review. All seven targeted tests passed locally. The integrated local and deployed journeys remain open.
+Solo check (2026-12-21) — #346 and #348 landed via #349. Public 0cd6467 opened and reached a single visible goal within 17 seconds. The 5.9-minute scripted journey passed without page errors.
 
 | ID         | Task                                                                                                             | Status               |
 | ---------- | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
-| T-M3-A6-23 | Keep every page and its controls readable in short windows at large text sizes                                   | in review #348       |
-| T-M3-A6-22 | Keep the investigation and reader legible together on compact screens and with larger text                       | in review #346       |
+| T-M3-A6-23 | Keep every page and its controls readable in short windows at large text sizes                                   | done #349            |
+| T-M3-A6-22 | Keep the investigation and reader legible together on compact screens and with larger text                       | done #349            |
 | T-M3-A6-21 | Story slice: retire the temporary text mirrors; title to revelation reads A3's text; one goal line (fix on #326) | done #338            |
 | T-M3-A6-14 | Story slice: title screen with new game and continue                                                             | done #297            |
 | T-M3-A6-15 | Story slice: the opening sequence, with A3's content                                                             | done #297            |

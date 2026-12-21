@@ -575,6 +575,7 @@ async function boot(): Promise<void> {
         () => makeFieldKit(render.assets, bus),
         () => player.bracing,
         () => player.gliding,
+        () => interaction.scanInFocus,
       ),
     );
   }

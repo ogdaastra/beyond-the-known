@@ -16,11 +16,20 @@ function mount(factory?: typeof makeFieldKit) {
     foreground = new Scene(),
     camera = new PerspectiveCamera();
   const held = new Set<InputAction>();
-  const state = { mode: 'walking' as MovementMode, reduced: false, paused: false, elapsed: 0 };
+  const state = {
+    mode: 'walking' as MovementMode,
+    reduced: false,
+    paused: false,
+    elapsed: 0,
+    focused: false,
+  };
   const kit = new FirstPersonKit(
     () => state.mode,
     () => state.reduced,
     factory,
+    undefined,
+    undefined,
+    () => state.focused,
   );
   kit.init({
     clock: state,
@@ -201,5 +210,40 @@ it('lowers the resting grip while retaining the raised working position', () => 
     kit.update(0);
     expect(wrist.position).toEqual(rest);
   }
+  kit.dispose();
+});
+
+it('readies the scanner on focus and settles a held scan through footsteps', () => {
+  const { part, state, held, kit, camera } = mount();
+  const hand = part('held-scanner').parent;
+  if (!hand) throw new Error('Missing grip');
+  const idle = hand.position.y;
+  state.focused = true;
+  kit.update(0.2);
+  const ready = hand.position.y;
+  expect(ready).toBeGreaterThan(idle + 0.08);
+  state.mode = 'climbing';
+  kit.update(0.5);
+  expect(hand.position.y).toBeLessThan(idle);
+  state.mode = 'walking';
+  kit.update(0.5);
+  held.add('scan');
+  kit.update(0.1);
+  expect(hand.position.y).toBeGreaterThan(ready + 0.14);
+  kit.update(0.4);
+  const raised = hand.position.clone();
+  const angle = hand.rotation.z;
+  for (let i = 0; i < 15; i++) {
+    camera.position.z -= 0.1;
+    state.elapsed += 1 / 30;
+    kit.update(1 / 30);
+    expect(hand.position.distanceTo(raised)).toBeLessThan(0.0001);
+    expect(hand.rotation.z).toBeCloseTo(angle, 4);
+  }
+  held.clear();
+  state.focused = false;
+  state.reduced = true;
+  kit.update(0);
+  expect(hand.position.y).toBe(idle);
   kit.dispose();
 });
