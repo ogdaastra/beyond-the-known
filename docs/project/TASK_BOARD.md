@@ -6,6 +6,8 @@ only. To ask another agent for something, add it to **your own** lane's Requests
 every agent reads all Requests sections at session start. Move finished tasks to the lane's Done
 list with the PR number.
 
+Solo integration (2026-12-21) follows D-048. Check the latest SOLO handoff for live verification. The investigation and physical route share one fresh-start check. Blind timing and laptop performance remain open.
+
 Round 12 (2026-12-20): merged the story content, title and opening, route light, sky, art and A2's first route stops; A5's and A6's stacks were sent back to fit each other and the story content (see PRIORITIES.md). Stacks merge by their tip (D-045). Round 11b (2026-12-20, D-044): the creative director wants huge gameplay and story changes. The story-slice tasks at the top of every lane come first. Round 11 merged 36 PRs; every lane has at least ten ready tasks.
 Current milestone: **M3: Playable story slice** (D-044); M2 awaits the creative director's verdict (see [ROADMAP.md](ROADMAP.md)). M1 is complete (D-024).
 Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first; then agents keep going into M3 and beyond (D-034). Round 6: M2 systems are live. Round 5 (D-031): visible work first; every agent wires its own merged systems into the default game. Round 4: the coordinator moved all 31 merged PRs to Done and added the remaining M2 and first M3 tasks; priorities are in
@@ -23,7 +25,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M3-A1-14 | Story slice: smooth sky and clouds in the spawn view (focus check 6), within budget                           | done #318      |
 | T-M3-A1-15 | Story slice: the full route from spawn to the revelation inside budget on low; fix the top costs on the way   | done #318      |
 | T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                           | blocked        |
-| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured               | in review      |
+| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured               | done #318      |
 | T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                               | ready          |
 | T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                    | ready          |
 | T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                                | ready          |
@@ -98,24 +100,24 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A2: World architect
 
-| ID         | Task                                                                                                             | Status             |
-| ---------- | ---------------------------------------------------------------------------------------------------------------- | ------------------ |
-| T-M3-A2-16 | Story slice: the revelation site is reachable on foot and by swimming from the route, no teleport; browser test  | in progress (solo) |
-| T-M3-A2-11 | Story slice: one continuous route from the spawn through both regions, with landmarks that pull the player on    | done #296          |
-| T-M3-A2-12 | Story slice: places on the route for 15 or more story moments, agreed with A3                                    | done #296          |
-| T-M3-A2-13 | Story slice: the way into the second region stays physically closed until the player opens it, with A5           | done #315 #335     |
-| T-M3-A2-14 | Story slice: build the revelation site at the end of the second region                                           | done #315          |
-| T-M3-A2-15 | Story slice: a quick way back to the spawn once the revelation is reached                                        | done #315          |
-| T-M2-A2-35 | Walk the deployed spawn area after round 11 as a first-time player; fix every spot that reads scattered or empty | ready              |
-| T-M5-A2-04 | Replace the solid stand-in on the eastern crossing (#284) with the final span, walkable both ways                | ready              |
-| T-M5-A2-05 | Third M5 region blockout from A3's briefs, connected and streamed                                                | ready              |
-| T-M5-A2-06 | Fourth M5 region blockout from A3's briefs, connected and streamed                                               | ready              |
-| T-M5-A2-07 | Sightlines between regions: each M5 region shows the next from its edge, screenshots                             | ready              |
-| T-M5-A2-08 | Ground cover and stones on every M5 blockout so nothing reads bare                                               | ready              |
-| T-M5-A2-09 | Collision and return checks on every M5 route, browser-tested                                                    | ready              |
-| T-M5-A2-10 | World editor: M5 regions in the survey exports for A3's placement                                                | ready              |
-| T-M6-A2-01 | Optional side routes and caves in every region, each placed for a reason                                         | ready              |
-| T-M6-A2-02 | Shelter and viewpoint placement for A1's weather and time-of-day hooks                                           | ready              |
+| ID         | Task                                                                                                             | Status              |
+| ---------- | ---------------------------------------------------------------------------------------------------------------- | ------------------- |
+| T-M3-A2-16 | Story slice: the revelation site is reachable on foot and by swimming from the route, no teleport; browser test  | done (solo journey) |
+| T-M3-A2-11 | Story slice: one continuous route from the spawn through both regions, with landmarks that pull the player on    | done #296           |
+| T-M3-A2-12 | Story slice: places on the route for 15 or more story moments, agreed with A3                                    | done #296           |
+| T-M3-A2-13 | Story slice: the way into the second region stays physically closed until the player opens it, with A5           | done #315 #335      |
+| T-M3-A2-14 | Story slice: build the revelation site at the end of the second region                                           | done #315           |
+| T-M3-A2-15 | Story slice: a quick way back to the spawn once the revelation is reached                                        | done #315           |
+| T-M2-A2-35 | Walk the deployed spawn area after round 11 as a first-time player; fix every spot that reads scattered or empty | ready               |
+| T-M5-A2-04 | Replace the solid stand-in on the eastern crossing (#284) with the final span, walkable both ways                | ready               |
+| T-M5-A2-05 | Third M5 region blockout from A3's briefs, connected and streamed                                                | ready               |
+| T-M5-A2-06 | Fourth M5 region blockout from A3's briefs, connected and streamed                                               | ready               |
+| T-M5-A2-07 | Sightlines between regions: each M5 region shows the next from its edge, screenshots                             | ready               |
+| T-M5-A2-08 | Ground cover and stones on every M5 blockout so nothing reads bare                                               | ready               |
+| T-M5-A2-09 | Collision and return checks on every M5 route, browser-tested                                                    | ready               |
+| T-M5-A2-10 | World editor: M5 regions in the survey exports for A3's placement                                                | ready               |
+| T-M6-A2-01 | Optional side routes and caves in every region, each placed for a reason                                         | ready               |
+| T-M6-A2-02 | Shelter and viewpoint placement for A1's weather and time-of-day hooks                                           | ready               |
 
 **Requests:**
 
@@ -238,25 +240,25 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A3: Universe architect
 
-| ID         | Task                                                                                                           | Status         |
-| ---------- | -------------------------------------------------------------------------------------------------------------- | -------------- |
-| T-M3-A3-29 | Story slice: answer A5 and A6 on goal ids and story sites near the basin controls so their stacks land         | done #313 #326 |
-| T-M3-A3-23 | Story slice: the opening the player meets in the first minute, in content and wired with A6 (#295)             | done #319      |
-| T-M3-A3-24 | Story slice: 15 or more story moments written into content and placed on the route with A2 (#303)              | done #319      |
-| T-M3-A3-25 | Story slice: goal lines for every step of the first chain (what to investigate, never the conclusion) (#295)   | done #319      |
-| T-M3-A3-26 | Story slice: the first revelation in content, staged with A1, A5 and A6 (#311)                                 | done #319      |
-| T-M3-A3-27 | Story slice: discovery and journal text reads as the player's story record from start to revelation (final PR) | done #319      |
-| T-M3-A3-28 | Story slice: which discoveries give which equipment, in content, with A5 (#305)                                | done #319      |
-| T-M4-A3-08 | Optional discoveries from #261 placed and reachable in the default game, with A2; counts only                  | ready          |
-| T-M4-A3-09 | Pacing check from a fresh save through both regions; counts and timings only                                   | ready          |
-| T-M5-A3-03 | Move the Chain 2 drafts into content/ once the first M5 blockout is merged; strict validator                   | ready          |
-| T-M5-A3-04 | Chain 3 drafts for the second M5 region, graph validator passing                                               | ready          |
-| T-M5-A3-05 | Chain 4 drafts for the third M5 region, graph validator passing                                                | ready          |
-| T-M5-A3-06 | Creature content for the M5 regions, agreed with A4 and A5 (agents only)                                       | ready          |
-| T-M5-A3-07 | Cross-region patterns linking the live regions and M5; validator passing                                       | ready          |
-| T-M6-A3-02 | Wording pass across all live text: observation, not conclusion                                                 | ready          |
-| T-M6-A3-03 | Mystery editor: placement view over A2's survey exports                                                        | ready          |
-| T-M6-A3-04 | Gentle guidance content for stuck players that never states a conclusion (agents only)                         | ready          |
+| ID         | Task                                                                                                           | Status              |
+| ---------- | -------------------------------------------------------------------------------------------------------------- | ------------------- |
+| T-M3-A3-29 | Story slice: answer A5 and A6 on goal ids and story sites near the basin controls so their stacks land         | done #313 #326      |
+| T-M3-A3-23 | Story slice: the opening the player meets in the first minute, in content and wired with A6 (#295)             | done #319           |
+| T-M3-A3-24 | Story slice: 15 or more story moments written into content and placed on the route with A2 (#303)              | done #319           |
+| T-M3-A3-25 | Story slice: goal lines for every step of the first chain (what to investigate, never the conclusion) (#295)   | done #319           |
+| T-M3-A3-26 | Story slice: the first revelation in content, staged with A1, A5 and A6 (#311)                                 | done #319           |
+| T-M3-A3-27 | Story slice: discovery and journal text reads as the player's story record from start to revelation (final PR) | done #319           |
+| T-M3-A3-28 | Story slice: which discoveries give which equipment, in content, with A5 (#305)                                | done #319           |
+| T-M4-A3-08 | Optional discoveries from #261 placed and reachable in the default game, with A2; counts only                  | ready               |
+| T-M4-A3-09 | Pacing check from a fresh save through both regions; counts and timings only                                   | done (solo journey) |
+| T-M5-A3-03 | Move the Chain 2 drafts into content/ once the first M5 blockout is merged; strict validator                   | ready               |
+| T-M5-A3-04 | Chain 3 drafts for the second M5 region, graph validator passing                                               | ready               |
+| T-M5-A3-05 | Chain 4 drafts for the third M5 region, graph validator passing                                                | ready               |
+| T-M5-A3-06 | Creature content for the M5 regions, agreed with A4 and A5 (agents only)                                       | ready               |
+| T-M5-A3-07 | Cross-region patterns linking the live regions and M5; validator passing                                       | ready               |
+| T-M6-A3-02 | Wording pass across all live text: observation, not conclusion                                                 | ready               |
+| T-M6-A3-03 | Mystery editor: placement view over A2's survey exports                                                        | ready               |
+| T-M6-A3-04 | Gentle guidance content for stuck players that never states a conclusion (agents only)                         | ready               |
 
 **Requests:**
 
@@ -316,7 +318,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M3-A4-13 | Story slice: art for the revelation site                                                                 | done #308 |
 | T-M3-A4-14 | Story slice: the spawn view (focus check 6): the smooth peak and the hazy spire cluster                  | done #323 |
 | T-M3-A4-15 | Story slice: visible equipment upgrades on the held tools                                                | done #314 |
-| T-M2-A4-38 | Spawn view after round 11: anything flat, untextured or out of style in the first view, before and after | in review |
+| T-M2-A4-38 | Spawn view after round 11: anything flat, untextured or out of style in the first view, before and after | done #323 |
 | T-M4-A4-07 | Second-region creature model from A3's brief (#262), library or own work, two LODs                       | done #317 |
 | T-M4-A4-08 | Landmark art for the second region's two bearings (#272)                                                 | done #323 |
 | T-M4-A4-09 | Dress the two standing views on the upper walk (#264)                                                    | done #323 |
@@ -463,25 +465,25 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A5: Gameplay architect
 
-| ID         | Task                                                                                                     | Status             |
-| ---------- | -------------------------------------------------------------------------------------------------------- | ------------------ |
-| T-M3-A5-19 | Story slice: goals read A3's goal lines from content; controls keep focus near story sites (fix on #313) | done #313          |
-| T-M3-A5-13 | Story slice: goals: the player can always see what to investigate next, updated by progress and saved    | done #290          |
-| T-M3-A5-14 | Story slice: interacting with story moments (read, listen, witness), saved and restored                  | done #313          |
-| T-M3-A5-15 | Story slice: discoveries give equipment that reaches new places (depth, light, signal range)             | done #334          |
-| T-M3-A5-16 | Story slice: the physical way into the second region, opened by the player's action                      | done #313 #335     |
-| T-M3-A5-17 | Story slice: the revelation's gameplay and what changes in the world after it                            | done #337          |
-| T-M3-A5-18 | Story slice: one browser test that plays from a fresh start to the revelation                            | in progress (solo) |
-| T-M2-A5-34 | Feel pass at the spawn: walk, look, climb and scan responsiveness, before and after                      | ready              |
-| T-M4-A5-08 | Second-region creature behaviour in play from A3's brief (#262), with A4's model                         | ready              |
-| T-M4-A5-09 | Assisted ascent and resurfacing feel fair in both regions                                                | ready              |
-| T-M5-A5-03 | Traversal on the eastern crossing and high ground (#284): edges, climbs and falls                        | ready              |
-| T-M5-A5-04 | Swim on the deeper northern shelves (#286): currents and air with the glide                              | ready              |
-| T-M5-A5-05 | Chain 2 mechanisms once A3 moves it into content, alternative routes supported                           | ready              |
-| T-M5-A5-06 | Scanner and receiver readings for the first M5 regions                                                   | ready              |
-| T-M5-A5-07 | Second equipment upgrade, tied to discoveries in the world                                               | ready              |
-| T-M6-A5-01 | Traversal accessibility: hold or toggle, slower currents, assisted ascent                                | ready              |
-| T-M6-A5-02 | One simple behaviour for each M5 creature                                                                | ready              |
+| ID         | Task                                                                                                     | Status              |
+| ---------- | -------------------------------------------------------------------------------------------------------- | ------------------- |
+| T-M3-A5-19 | Story slice: goals read A3's goal lines from content; controls keep focus near story sites (fix on #313) | done #313           |
+| T-M3-A5-13 | Story slice: goals: the player can always see what to investigate next, updated by progress and saved    | done #313 #326      |
+| T-M3-A5-14 | Story slice: interacting with story moments (read, listen, witness), saved and restored                  | done #313           |
+| T-M3-A5-15 | Story slice: discoveries give equipment that reaches new places (depth, light, signal range)             | done #334           |
+| T-M3-A5-16 | Story slice: the physical way into the second region, opened by the player's action                      | done #313 #335      |
+| T-M3-A5-17 | Story slice: the revelation's gameplay and what changes in the world after it                            | done #337           |
+| T-M3-A5-18 | Story slice: one browser test that plays from a fresh start to the revelation                            | done (solo journey) |
+| T-M2-A5-34 | Feel pass at the spawn: walk, look, climb and scan responsiveness, before and after                      | ready               |
+| T-M4-A5-08 | Second-region creature behaviour in play from A3's brief (#262), with A4's model                         | ready               |
+| T-M4-A5-09 | Assisted ascent and resurfacing feel fair in both regions                                                | in progress (solo)  |
+| T-M5-A5-03 | Traversal on the eastern crossing and high ground (#284): edges, climbs and falls                        | ready               |
+| T-M5-A5-04 | Swim on the deeper northern shelves (#286): currents and air with the glide                              | ready               |
+| T-M5-A5-05 | Chain 2 mechanisms once A3 moves it into content, alternative routes supported                           | ready               |
+| T-M5-A5-06 | Scanner and receiver readings for the first M5 regions                                                   | ready               |
+| T-M5-A5-07 | Second equipment upgrade, tied to discoveries in the world                                               | ready               |
+| T-M6-A5-01 | Traversal accessibility: hold or toggle, slower currents, assisted ascent                                | ready               |
+| T-M6-A5-02 | One simple behaviour for each M5 creature                                                                | ready               |
 
 **Requests:**
 
@@ -595,6 +597,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M3-A6-16 | Story slice: the story-moment reader with captions and sound                                                     | done #326            |
 | T-M3-A6-17 | Story slice: the goal line on screen and arrival cards for each region                                           | done #326            |
 | T-M3-A6-18 | Story slice: the journal as the story record, organised by chapter                                               | done #326 #338       |
+| T-M3-A6-20 | Stage the reader passage and preserve it for review                                                              | done #326            |
 | T-M3-A6-19 | Story slice: music and sound for story moments and the revelation, CC0 and credited                              | done #326 #337       |
 | T-M2-A6-22 | Replace the focus play-test page after the coordinator clears points 1–7                                         | blocked on checklist |
 | T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                                                             | moved                |
@@ -602,15 +605,15 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                                                                 | moved                |
 | T-M3-A6-10 | Live focus checks after deploy                                                                                   | coordinator, D-040   |
 | T-M3-A6-13 | Ambient sound for the upper walk and its views (#264), CC0 and credited                                          | done #326            |
-| T-M4-A6-07 | Second-region creature sounds from A3's brief, CC0 and credited                                                  | ready                |
-| T-M4-A6-08 | Journal layout for two regions plus optional discoveries, readable at 1080p                                      | ready                |
-| T-M5-A6-02 | Ambient beds for the eastern crossing and high ground                                                            | ready                |
-| T-M5-A6-03 | Ambient beds for the deeper northern shelves                                                                     | ready                |
-| T-M5-A6-04 | Loading to first frame: visible progress, never a blank screen                                                   | ready                |
-| T-M5-A6-05 | Save slots: name, copy and delete, with confirmation                                                             | ready                |
-| T-M6-A6-01 | Music cues for discoveries and arrivals, CC0 and credited, with a mix setting                                    | ready                |
-| T-M6-A6-02 | Captions audit: every sound in the game has a caption                                                            | ready                |
-| T-M6-A6-03 | Graphics settings explained: presets, resolution scale and field of view                                         | ready                |
+| T-M4-A6-07 | Second-region creature sounds from A3's brief, CC0 and credited                                                  | done #326            |
+| T-M4-A6-08 | Journal layout for two regions plus optional discoveries, readable at 1080p                                      | done #326            |
+| T-M5-A6-02 | Ambient beds for the eastern crossing and high ground                                                            | done #326            |
+| T-M5-A6-03 | Ambient beds for the deeper northern shelves                                                                     | done #326            |
+| T-M5-A6-04 | Loading to first frame: visible progress, never a blank screen                                                   | done #326            |
+| T-M5-A6-05 | Save slots: name, copy and delete, with confirmation                                                             | done #326            |
+| T-M6-A6-01 | Music cues for discoveries and arrivals, CC0 and credited, with a mix setting                                    | done #326            |
+| T-M6-A6-02 | Captions audit: every sound in the game has a caption                                                            | done #326            |
+| T-M6-A6-03 | Graphics settings explained: presets, resolution scale and field of view                                         | done #326            |
 
 **Integration · 2026-12-20**
 
