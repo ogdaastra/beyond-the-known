@@ -415,13 +415,16 @@ async function boot(): Promise<void> {
       },
     );
   }
+  // The long stone spans use the same contiguous index ranges as the ground.
+  // Only the rendered interval changes. Physics keeps the complete meshes.
+  const masonry = { physics, bus, render: cullTerrain(render) };
   const latch = basinControl?.binding();
   const removeDivide = latch
-    ? mountDivide(services, latch.puzzle, () => latch.bank.solved)
+    ? mountDivide(masonry, latch.puzzle, () => latch.bank.solved)
     : undefined;
   const localLight = shelfControl?.binding();
   const removeLookout = localLight
-    ? mountLookout(services, localLight.puzzle, () => localLight.bank.solved)
+    ? mountLookout(masonry, localLight.puzzle, () => localLight.bank.solved)
     : undefined;
   const removeReturn =
     streamed && localLight

@@ -17,7 +17,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A1: Engine architect
 
-Solo check (2026-12-21) — #347 landed via #349. On public 0cd6467 the continuous Low journey peaked at 81 draws and 163,395 triangles across sampled stops. Laptop budgets remain open.
+Solo check (2026-12-21) — #347 landed via #349. On public 0cd6467 the continuous Low journey peaked at 81 draws and 163,395 triangles across sampled stops. The Low frame-pacing pass reduced submitted triangles at all four sampled stops, including 64,854 to 49,632 underwater. Frame time varied. Laptop budgets remain open.
 
 | ID         | Task                                                                                                          | Status         |
 | ---------- | ------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -29,7 +29,7 @@ Solo check (2026-12-21) — #347 landed via #349. On public 0cd6467 the continuo
 | T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                           | blocked        |
 | T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured               | done #318      |
 | T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                               | ready          |
-| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                    | ready          |
+| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                    | done           |
 | T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                                | ready          |
 | T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays   | ready          |
 | T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                             | ready          |
@@ -102,7 +102,7 @@ Solo check (2026-12-21) — #347 landed via #349. On public 0cd6467 the continuo
 
 ## Lane A2: World architect
 
-Solo check (2026-12-21) — The public run crossed both regions using normal controls. #315 and #336 remain in main. Grouped upland fans around the gravel and the turn towards the climb.
+Solo check (2026-12-21) — The public run crossed both regions using normal controls. #315 and #336 remain in main. #352 grouped upland fans around the gravel and the turn towards the climb. Both builds reached the upper landing.
 
 | ID         | Task                                                                                                             | Status         |
 | ---------- | ---------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -112,7 +112,7 @@ Solo check (2026-12-21) — The public run crossed both regions using normal con
 | T-M3-A2-13 | Story slice: the way into the second region stays physically closed until the player opens it, with A5           | done #315 #335 |
 | T-M3-A2-14 | Story slice: build the revelation site at the end of the second region                                           | done #315      |
 | T-M3-A2-15 | Story slice: a quick way back to the spawn once the revelation is reached                                        | done #315      |
-| T-M2-A2-35 | Walk the deployed spawn area after round 11 as a first-time player; fix every spot that reads scattered or empty | done           |
+| T-M2-A2-35 | Walk the deployed spawn area after round 11 as a first-time player; fix every spot that reads scattered or empty | done #352      |
 | T-M5-A2-04 | Replace the solid stand-in on the eastern crossing (#284) with the final span, walkable both ways                | ready          |
 | T-M5-A2-05 | Third M5 region blockout from A3's briefs, connected and streamed                                                | ready          |
 | T-M5-A2-06 | Fourth M5 region blockout from A3's briefs, connected and streamed                                               | ready          |
@@ -473,7 +473,7 @@ Solo check (2026-12-21) — #349 landed with second-region seabed dressing. The 
 
 ## Lane A5: Gameplay architect
 
-Solo check (2026-12-21) — The live journey reached two connections and three upgrades. Continue restored progress. #351 steadies the scanner on approach and while walking. Both landings reached on foot.
+Solo check (2026-12-21) — The live journey reached two connections and three upgrades. Continue restored progress. #351 landed as 7c218b6 and steadies the scanner on approach and while walking. Both landings reached on foot.
 
 | ID         | Task                                                                                                     | Status           |
 | ---------- | -------------------------------------------------------------------------------------------------------- | ---------------- |

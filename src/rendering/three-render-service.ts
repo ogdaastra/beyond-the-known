@@ -271,7 +271,7 @@ export function createThreeRenderService(
       if (hold > 0 && immersion > 0) camera.zoom *= 1 + 0.16 * hold;
       const changed = originalZoom !== camera.zoom || originalFar !== camera.far;
       if (changed) camera.updateProjectionMatrix();
-      if (low) route.begin();
+      if (low) route.begin(camera, canvas.height);
       try {
         renderer.render(scene, camera);
       } finally {

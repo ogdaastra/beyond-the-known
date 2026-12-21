@@ -75,7 +75,7 @@ function prepare(mesh: Ground) {
   };
 }
 
-/** Only for the terrain stream's rigid meshes. Never rewrite shared asset or physics data. */
+/** Rigid terrain and stonework only. Never rewrite shared asset or physics data. */
 export function cullTerrain(view: TerrainView): TerrainView {
   const release = new WeakMap<Object3D, () => void>();
   return {
