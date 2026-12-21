@@ -424,7 +424,7 @@ footer {
 </div></section>
 
 <section id="solo"><div class="wrap coord"><h2>One-shot prompt: one agent does it all</h2>
-<p class="sub">Instead of the six agents below: paste this into one new cloud session with the highest effort you can spare. It does every agent's work for the story slice and merges its own green pull requests (D-048). Do not run it alongside the six agent sessions. Agents study the reference bundle in docs/design/REFERENCES.md for look and feel; you can browse it in the "Beyond the Known reference board" artifact.</p>
+<p class="sub">Instead of the six agents below: paste this into one new session of any coding agent (Claude Code, Codex or similar) with the highest effort you can spare. It does every agent's work for the story slice and merges its own green pull requests (D-048). Do not run it alongside the six agent sessions. Agents study the reference bundle in docs/design/REFERENCES.md for look and feel; you can browse it in the "Beyond the Known reference board" artifact.</p>
 <div class="row"><button data-copy="solo">Copy one-shot prompt</button><span class="ok" aria-live="polite"></span></div>
 <details><summary>Show prompt</summary><pre id="solo">You are the solo developer of &quot;Beyond the Known&quot;: a first-person browser exploration game on one
 alien planet, in the GitHub repository ogdaastra/beyond-the-known. I am the creative director.
@@ -446,7 +446,8 @@ resumable. The acceptance list is M3 in docs/project/ROADMAP.md.
    handoffs in docs/project/handoffs/. You may read every file, including docs/lore/: you are
    also the universe architect. Run `npm ci &amp;&amp; npm run check`. Then load the reference bundle:
    read docs/design/REFERENCES.md, run `python3 docs/design/references/fetch.py
-   /tmp/btk-references` and look at every image with the Read tool. Before you build or
+   /tmp/btk-references` and open and view every image. If the download is blocked, work from
+   the text in REFERENCES.md and tell me. Before you build or
    restyle any place, compare it with two game frames and two photos from the bundle, and say
    which in the PR. Take the principle (light, colour by depth, landmarks, silhouettes), never
    the picture: build it with your own shapes and CC0 or self-made assets.
@@ -472,10 +473,11 @@ resumable. The acceptance list is M3 in docs/project/ROADMAP.md.
 5. Merging (D-048): you may squash-merge your own PRs into main when CI is green, never a red
    PR or a draft, never force-push main. Do not wait idle for CI: start the next feature on a
    branch from your open PR and merge in order when each run is green. Re-run a failed browser
-   job once before treating it as red. Branches: claude/solo-&lt;task-id&gt;-&lt;slug&gt;.
-6. After each merge Vercel deploys main within a minute or two. Every few merges, open the
-   live site in a headless browser (Chromium and Playwright are installed), start a new game
-   and check the changes are there with no page errors.
+   job once before treating it as red. Branches: solo/&lt;task-id&gt;-&lt;slug&gt;. If you have no way
+   to merge, leave each PR ready for review, in order, and tell me which to merge.
+6. After each merge Vercel deploys main within a minute or two. Every few merges, if you can
+   run a headless browser (Playwright), open the live site, start a new game and check the
+   changes are there with no page errors.
 7. Verify with `npm run check` plus only the browser tests for what you touched
    (`npx playwright test &lt;spec&gt; --workers=1`). CI runs the full suite in about 5 minutes; never
    run the whole browser suite locally. Never ask me whether to continue.
