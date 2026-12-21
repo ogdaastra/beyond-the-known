@@ -22,15 +22,15 @@ permissions:
 
 jobs:
   check:
-    name: Check, build and browser smoke test (${{ matrix.shard }}/8)
+    name: Check, build and browser smoke test (${{ matrix.shard }}/${{ strategy.job-total }})
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    # Browser tests render in software and are split across eight parallel jobs, one test at a time each so software WebGL never shares a runner (D-043).
-    # Shard 1 also runs the static checks. Public repository: Actions minutes are free.
+    # Keep one software-WebGL worker on each runner (D-043). More shards shorten the
+    # slowest lane without sharing a runner or dropping tests. Shard 1 also runs static checks.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -98,7 +98,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser smoke tests
         if: steps.scope.outputs.code == 'true'
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/8 --workers=1
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }} --workers=1
       - name: Upload Playwright report
         if: steps.scope.outputs.code == 'true' && (failure())
         uses: actions/upload-artifact@v7
