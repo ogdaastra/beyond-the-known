@@ -93,6 +93,16 @@ export function routeHud(root: HTMLElement): GameSystem {
         }),
         bus.on('save:loaded', locate),
       );
+      // Captions follow the panel's actual line wrapping, including text zoom.
+      const observer = new ResizeObserver(([entry]) => {
+        const height = entry?.borderBoxSize[0]?.blockSize;
+        if (height) root.style.setProperty('--goal-height', String(Math.ceil(height)) + 'px');
+      });
+      observer.observe(goal, { box: 'border-box' });
+      off.push(() => {
+        observer.disconnect();
+        root.style.removeProperty('--goal-height');
+      });
       root.append(goal, card);
     },
     dispose() {

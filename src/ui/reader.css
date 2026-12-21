@@ -127,3 +127,43 @@
 .story-motif b:nth-child(3) {
   left: 78%;
 }
+
+/* On short windows the next investigation and the current page can fill
+   the same corner, especially at 150% text. Keep both in view while reading. */
+@media (max-height: 820px), (max-width: 1100px) {
+  #ui-root:has(> .story-reader:not([hidden])) > .route-goal {
+    left: auto;
+    right: 8px;
+    bottom: 8px;
+    width: min(28em, 46vw);
+    padding: 0.45em 0.7em;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  #ui-root:has(> .story-reader:not([hidden])) > .hud .hud-notifications {
+    inset: auto 8px calc(var(--goal-height, 0px) + 16px) auto;
+    max-width: 46vw;
+    align-items: end;
+  }
+  #ui-root:has(> .story-reader:not([hidden])) > .hud .hud-notification {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 0.35em 0.6em;
+    font-size: calc(0.82rem * var(--text-scale, 1));
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-height: 480px) {
+  .story-reader {
+    width: 46vw;
+    padding: 0.45em 0.7em;
+    line-height: 1.2;
+  }
+  .story-reader strong {
+    letter-spacing: 0.04em;
+  }
+  .story-reader h2 {
+    font-size: 1.08em;
+  }
+}

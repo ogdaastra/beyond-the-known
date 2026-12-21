@@ -31,9 +31,26 @@ test('a recorded moment pages and replays without interrupting mouse look', asyn
   const count = await reader.locator('i').count();
   for (let i = 1; i < count; i++) await page.keyboard.press('r');
   await expect(reader).toBeHidden();
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.locator('#ui-root').evaluate((root) => {
+    root.style.setProperty('--text-scale', '1.5');
+  });
   await page.keyboard.press('r');
   await expect(reader.locator('strong')).toContainText('Replay');
   await checkFieldNotes(page, id);
+  const layout = await reader.evaluate((card) => {
+    const goal = document.querySelector('.route-goal')?.getBoundingClientRect();
+    const panel = card.getBoundingClientRect();
+    if (!goal) throw new Error('Missing investigation');
+    return {
+      gap: goal.left - panel.right,
+      visible:
+        goal.width > 0 && goal.top >= 0 && goal.bottom <= innerHeight && goal.right <= innerWidth,
+      pageFits: panel.bottom <= innerHeight,
+    };
+  });
+  expect(layout.gap).toBeGreaterThan(0);
+  expect(layout.visible && layout.pageFits).toBe(true);
   expect(await page.evaluate(() => !!document.pointerLockElement)).toBe(true);
   await page.keyboard.press('j');
   await expect(reader).toBeHidden();

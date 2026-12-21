@@ -119,6 +119,9 @@ Record an observation to see a paged reader without losing mouse look or
 movement. Each page advances at reading speed. R moves ahead, closes on the
 last page or reopens the last observation. Rebinding R takes precedence.
 Captions follow the sound setting. The journal retains the full record.
+While the reader is open on compact screens, the investigation moves to the
+opposite corner. The notification stack follows the height of the question
+as text wraps, leaving both the question and the page visible.
 
 ## Story record
 

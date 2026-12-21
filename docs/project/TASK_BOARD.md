@@ -591,6 +591,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 | ID         | Task                                                                                                             | Status               |
 | ---------- | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
+| T-M3-A6-22 | Keep the investigation and reader legible together on compact screens and with larger text                       | in review (solo)     |
 | T-M3-A6-21 | Story slice: retire the temporary text mirrors; title to revelation reads A3's text; one goal line (fix on #326) | done #338            |
 | T-M3-A6-14 | Story slice: title screen with new game and continue                                                             | done #297            |
 | T-M3-A6-15 | Story slice: the opening sequence, with A3's content                                                             | done #297            |
