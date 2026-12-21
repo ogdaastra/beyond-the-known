@@ -9,6 +9,11 @@ test('the route shows a question and a regional arrival after the opening', asyn
   await enterGame(page);
   const goal = page.locator('.route-goal');
   await expect(goal).toBeVisible();
+  await expect(page.locator('[data-goal]')).toHaveCount(1);
+  const pause = await page.locator('.pause-open').boundingBox();
+  const panel = await goal.boundingBox();
+  if (!pause || !panel) throw new Error('Missing controls');
+  expect(panel.y + panel.height).toBeLessThanOrEqual(pause.y);
   await expect(goal.locator('span')).not.toBeEmpty();
   await expect(page.locator('.route-arrival h2')).toBeVisible();
   await page.locator('#game-canvas').click();
@@ -41,6 +46,13 @@ test('a saved observation updates the question and a crossing changes the card',
   });
   await expect(goal).not.toHaveText(initial ?? '');
   const changed = await goal.textContent();
+  const next = await page.evaluate(
+    () =>
+      (window as Window & { __BTK__?: GameServices }).__BTK__?.content.bundle.story?.[0]?.goals[1],
+  );
+  if (!next) throw new Error('Missing authored question');
+  await expect(page.locator('[data-goal]')).toHaveAttribute('data-goal', next.id);
+  await expect(goal).toHaveText(next.prompt);
   await expect(card).not.toHaveText(area ?? '', { timeout: 20000 });
   await page.reload();
   await expect(goal).toHaveText(changed ?? '', { timeout: 20000 });

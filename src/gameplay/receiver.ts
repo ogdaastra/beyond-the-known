@@ -54,7 +54,11 @@ export class Receiver implements GameSystem {
   constructor(
     private readonly toggle = false,
     private readonly sources: readonly Source[] = anchors,
-    private readonly display?: { root: HTMLElement; calibrated: () => boolean },
+    private readonly display?: {
+      root: HTMLElement;
+      calibrated: () => boolean;
+      extended?: () => boolean;
+    },
   ) {}
   get reading() {
     return this.current;
@@ -126,6 +130,7 @@ export class Receiver implements GameSystem {
       this.active.push(this.deep);
       this.deep = null;
     }
+    const reach = this.display?.extended?.() ? 60 : 24;
     let best = 0;
     let selected: Source | undefined;
     for (const source of this.active) {
@@ -137,7 +142,7 @@ export class Receiver implements GameSystem {
           ? (source.gain ?? 1.5)
           : 1
         : 0.8 + 0.2 * Math.cos((now * Math.PI) / 6);
-      const strength = (gain * (0.12 + 0.88 * aim ** 4)) / (1 + (range / 24) ** 2);
+      const strength = (gain * (0.12 + 0.88 * aim ** 4)) / (1 + (range / reach) ** 2);
       if (strength > best) {
         best = strength;
         selected = source;

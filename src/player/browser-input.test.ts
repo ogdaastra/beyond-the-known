@@ -12,6 +12,7 @@ function setup() {
   const canvas = Object.assign(new EventTarget(), {
     ownerDocument: doc,
     requestPointerLock: vi.fn(),
+    focus: vi.fn(),
   });
   const input = new BrowserInput(canvas as unknown as HTMLCanvasElement, clock);
   const send = (type: string, fields: object) =>
@@ -71,6 +72,8 @@ it('locks on click, ignores the entry click and accumulates relative motion only
   canvas.dispatchEvent(new Event('click'));
   expect(canvas.requestPointerLock).toHaveBeenCalledOnce();
   doc.pointerLockElement = canvas;
+  send('pointerlockchange', {});
+  expect(canvas.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
   expect(input.wasPressed('interact')).toBe(false);
   send('mousemove', { clientX: 640, clientY: 360, movementX: -640, movementY: -360 });
   expect(input.lookDelta()).toEqual([0, 0]);

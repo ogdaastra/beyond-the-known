@@ -98,6 +98,10 @@ Authored landmark feet and upward deposits are baked offline in the shared model
 
 ## Distant profiles
 
+The starting crest uses six instanced faces of the Poly Haven shelf-rock
+scan. The lower detail takes over at 48 m. Both levels use the same cliff
+sampler as the skyline. The western spires keep a wider gap above the fog.
+
 The two far placements and both climb faces borrow one CC0 cliff sampler.
 The photographic layers run across the landscape at large scale. The landings
 retain six distinct UV islands through the bevels and a pale upper lip.
@@ -106,3 +110,18 @@ Their taper, offset shoulders and angled cuts carry the contrast through the haz
 Keep the right crown split above the ridge from the initial camera, including
 at the smaller viewport in the horizon test. The two levels retain identical
 high points. Only the nearer level carries the thin metal band and extra rib.
+
+## Story carvings
+
+The shared Poly Haven rock and cliff maps cover the three action silhouettes.
+Each near socket borrows the smaller shelf-rock mesh. The far cut loses the
+skirt and bevels at 12 m and the whole assembly drops out past 42 m. The
+inlay follows focus, journal entries and save restoration. The kit consumes
+existing discovery anchors and never registers an interaction or collider.
+
+## Lower gallery
+
+The frame uses the shared CC0 cliff map and the bay light colour reference.
+It follows the existing reduced-motion and save callbacks. Each of the two
+detail levels has one stone batch and one inlay batch. The profiles leave
+the moving parts and the central swim clear.

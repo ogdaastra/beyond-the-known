@@ -108,6 +108,18 @@ export function createSeaLight() {
               float path = length(waterOffset);
               gl_FragColor.rgb += seaScatter(waterOffset / max(path, 0.001), path, seaEyeDepth, seaTime, seaDetail);
               ${lamp}
+              if(stageLight.x + stageLight.y > 0.0 && path < 28.0){
+                float radius = distance(seaPosition, localLight.xyz);
+                float crest = 1.0 - smoothstep(0.0, 2.8, abs(radius - stageLight.z));
+                float reach = (1.0 - smoothstep(10.0,28.0,path))
+                  * (1.0 - smoothstep(12.0,28.0,radius));
+                // The travelling wash settles into quiet reflected light.
+                vec3 stone = sqrt(clamp(diffuseColor.rgb, 0.0, 1.0));
+                vec3 headroom = max(vec3(0.0), 0.97 - gl_FragColor.rgb);
+                gl_FragColor.rgb += headroom * reach * (0.10 + 0.8 * stone)
+                  * (vec3(0.18,0.46,0.39) * stageLight.x
+                  + vec3(0.93,0.62,0.19) * stageLight.y * (0.24 + crest));
+              }
             }`,
         );
     },

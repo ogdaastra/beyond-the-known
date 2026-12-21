@@ -3,7 +3,7 @@ import {
   SYSTEM_ORDER,
   type DiscoveryDefinition,
   type DiscoveryId,
-  type EventBus,
+  type GameEventMap,
   type GameSystem,
   type Unsubscribe,
 } from '../contracts';
@@ -11,34 +11,8 @@ import type { Sequence } from './sequence';
 import './reader.css';
 
 type Kind = 'read' | 'listen' | 'witness';
-interface Moment {
-  readonly discovery: DiscoveryId;
-  readonly kind: Kind;
-  readonly title: string;
-  readonly text: string;
-  readonly replay: boolean;
-}
-export interface MomentEvents {
-  'story:moment-experienced': Moment;
-}
-
-interface AuthoredMoment {
-  heading: string;
-  body: string;
-  kind: Kind;
-  caption?: string | undefined;
-  chapter: number;
-  audioCue?: string | undefined;
-}
-
-// Use the content contract as soon as the optional story fields are present.
-export function momentOf(
-  definition: DiscoveryDefinition & {
-    storyMoment?: AuthoredMoment | undefined;
-    chapter?: number | undefined;
-  },
-  event?: Moment,
-) {
+type Moment = GameEventMap['story:moment-experienced'];
+export function momentOf(definition: DiscoveryDefinition, event?: Moment) {
   const beat = definition.storyMoment;
   const trigger = definition.trigger;
   const kind: Kind =
@@ -79,7 +53,6 @@ const styles = {
 /** This card never takes focus or pointer lock away from a swimmer. */
 export function storyReader(
   root: HTMLElement,
-  events: Pick<EventBus<MomentEvents>, 'on'>,
   captions: () => boolean,
   sequence: Sequence,
 ): GameSystem {
@@ -182,6 +155,7 @@ export function storyReader(
         last = id;
         mode.textContent = name + (replay ? '   /   Replay' : '   /   Recorded');
         card.dataset['kind'] = beat.kind;
+        card.dataset['replay'] = String(replay);
         audio.play(audioCueId(beat.cue ?? cue));
         audio.play(audioCueId('score_' + beat.kind));
         pages = passages(beat.text, limit()).map((text) => ({
@@ -240,7 +214,7 @@ export function storyReader(
             if (pending.delete(id)) present(id);
           });
         }),
-        events.on('story:moment-experienced', (event) => {
+        bus.on('story:moment-experienced', (event) => {
           pending.delete(event.discovery);
           present(event.discovery, event);
         }),

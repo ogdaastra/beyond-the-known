@@ -29,8 +29,15 @@ jobs:
         id: token
         env:
           TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_ZEALOUS_GROUND_02A972E10 || secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          if [ -n "$TOKEN" ]; then
+          LATEST="$(git ls-remote "https://github.com/${{ github.repository }}" refs/heads/main | cut -f1)"
+          if [ -n "$HEAD_SHA" ] && [ -n "$LATEST" ] && [ "$HEAD_SHA" != "$LATEST" ]; then
+            # CI runs every main push to the end (D-043), so an older run can finish last.
+            # Only the run for main's current head deploys; the newer run deploys itself.
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$HEAD_SHA is no longer main's head ($LATEST); skipping deployment."
+          elif [ -n "$TOKEN" ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "present=false" >> "$GITHUB_OUTPUT"

@@ -74,8 +74,8 @@ test('low preset at the playable spawn with the resident focus area', async ({ p
           'coast-cloud',
         ].every((name) => uploaded.has(name)) &&
         sites === 13 &&
-        plants === 4 &&
-        render.scene.getObjectsByProperty('name', 'basin-outcrops').length === 4 &&
+        plants === 6 &&
+        render.scene.getObjectsByProperty('name', 'basin-outcrops').length === 6 &&
         world.heightAt(-68, -44) === -20
       );
     },

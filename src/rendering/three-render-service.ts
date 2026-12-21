@@ -6,6 +6,9 @@ import {
   WebGLRenderer,
   type Object3D,
 } from 'three';
+import { createRouteDetail } from './route-detail';
+import { createSiteLights } from './site-light';
+import { lightClouds } from './cloud-light';
 import { bindBasinSky } from './basin-sky';
 import { createViewLayer } from './view-model';
 import { createRenderAssets } from './render-assets';
@@ -13,6 +16,7 @@ import {
   QUALITY_PRESETS,
   SYSTEM_ORDER,
   type EventBus,
+  type DiscoveryDefinition,
   type GameClock,
   type GameSystem,
   type QualityPreset,
@@ -43,10 +47,15 @@ const MAX_PIXEL_RATIO = 2;
 const LOW_DISPLAY_PIXELS = 1920 * 1080;
 
 export interface ThreeRenderService extends RenderService {
+  readonly cloudLayer: Pick<RenderService, 'assets' | 'add' | 'remove'>;
   readonly diveLight: ReturnType<typeof createSeaLight>['dive'];
   readonly renderer: WebGLRenderer;
   readonly view: ReturnType<typeof createViewLayer>;
-  enableBasin(stones: readonly Footprint[], passages: readonly CoveredSwim[]): void;
+  enableBasin(
+    stones: readonly Footprint[],
+    passages: readonly CoveredSwim[],
+    sites?: { bus: EventBus; discoveries: readonly DiscoveryDefinition[] },
+  ): void;
   setWaterSurfaces(surfaces: readonly WaterSurface[]): void;
   connect(bus: EventBus): void;
   setWeather(weather: Weather): void;
@@ -83,6 +92,9 @@ export function createThreeRenderService(
   const seaLight = createSeaLight();
   const atmosphere = createAtmosphere(scene, seaLight);
   const relief = createRelief();
+  const route = createRouteDetail();
+  let sites: ReturnType<typeof createSiteLights> | undefined;
+  let still = false;
   const water = createWater(scene, atmosphere, seaLight);
   let unsubscribeMedium: (() => void) | undefined;
   let bus: EventBus | undefined;
@@ -123,6 +135,7 @@ export function createThreeRenderService(
     renderer.shadowMap.enabled = quality.shadowDistance > 0;
     water.setQuality(quality.preset);
     relief.setDetail(quality.preset !== 'low');
+    sites?.setDetail(quality.preset !== 'low');
     atmosphere.setQuality(quality.preset);
     if (quality.preset === 'low' && airExposure !== undefined) applyImmersion(target);
     camera.aspect = width / Math.max(1, height);
@@ -137,10 +150,30 @@ export function createThreeRenderService(
 
   return {
     view,
+    cloudLayer: {
+      assets: resources.assets,
+      add(object) {
+        lightClouds(object, atmosphere.sunDirection, relief);
+        scene.add(object);
+      },
+      remove(object) {
+        scene.remove(object);
+      },
+    },
     diveLight: seaLight.dive,
-    enableBasin(stones, passages) {
+    enableBasin(stones, passages, content) {
       seaLight.passages.replace(passages);
-      relief.bake(stones);
+      water.setRippleMap(relief.grain);
+      if (content)
+        sites ??= createSiteLights(
+          scene,
+          content.bus,
+          content.discoveries,
+          relief,
+          seaLight.dive.uniforms,
+        );
+      sites?.setDetail(quality.preset !== 'low');
+      relief.bake(stones, sites?.field);
       releaseSky ??= bindBasinSky(resources.assets, atmosphere.setPanorama);
     },
     assets: resources.assets,
@@ -168,8 +201,9 @@ export function createThreeRenderService(
     },
     setWeather(weather) {
       atmosphere.setWeather(weather);
-      seaLight.dive.reduce(weather.reducedMotion ?? false);
-      water.setReducedMotion(weather.reducedMotion ?? false);
+      still = weather.reducedMotion ?? false;
+      seaLight.dive.reduce(still);
+      water.setReducedMotion(still);
     },
     advanceWeather(dt) {
       // D-029 reports in metre bands. Ease between them without polling the world.
@@ -177,6 +211,7 @@ export function createThreeRenderService(
         const delta = target - immersion;
         applyImmersion(Math.abs(delta) < 0.0001 ? target : target - delta * Math.exp(-8 * dt));
       }
+      sites?.advance(dt, still);
       atmosphere.advance(dt);
       seaLight.dive.advance(dt);
       water.advance(dt);
@@ -196,10 +231,12 @@ export function createThreeRenderService(
       object.traverse((child) => {
         child.layers.set(index);
         applyHeightFog(child, water.light, relief);
+        route.register(child);
       });
       scene.add(object);
     },
     remove(object: Object3D) {
+      object.traverse(route.remove);
       view.remove(object);
       scene.remove(object);
     },
@@ -220,9 +257,31 @@ export function createThreeRenderService(
     },
     render() {
       if ((window.devicePixelRatio || 1) !== lastDpr) resize();
-      seaLight.dive.focus(camera.position.x, camera.position.z);
+      seaLight.dive.focus(camera.position.x, camera.position.z, camera.position.y);
       seaLight.passages.focus(camera.position.x, camera.position.z);
-      renderer.render(scene, camera);
+      // Tighten the world view for one beat. Never write the player's
+      // orientation or leave a changed projection for aiming or the kit.
+      const hold = seaLight.dive.uniforms.stageLight.value.y;
+      const low = quality.preset === 'low';
+      const originalZoom = camera.zoom;
+      const originalFar = camera.far;
+      // Keep the entire overhead window and the 44 m site light fade.
+      // Beyond this the water column has already lost all contrast.
+      if (low && immersion > 0) camera.far = Math.min(originalFar, 56 + immersion);
+      if (hold > 0 && immersion > 0) camera.zoom *= 1 + 0.16 * hold;
+      const changed = originalZoom !== camera.zoom || originalFar !== camera.far;
+      if (changed) camera.updateProjectionMatrix();
+      if (low) route.begin();
+      try {
+        renderer.render(scene, camera);
+      } finally {
+        if (low) route.end();
+        if (changed) {
+          camera.zoom = originalZoom;
+          camera.far = originalFar;
+          camera.updateProjectionMatrix();
+        }
+      }
       view.draw(renderer);
     },
     resize,
@@ -233,6 +292,8 @@ export function createThreeRenderService(
       bus = undefined;
       releaseSky?.();
       view.dispose();
+      scene.traverse(route.remove);
+      sites?.dispose();
       relief.dispose();
       seaLight.dive.dispose();
       water.dispose();

@@ -51,6 +51,31 @@ test('both standing views on the upper walk reach the northern silhouettes', asy
       },
       { z, targets },
     );
+    const frame = await page.evaluate(async (x) => {
+      const scene = (window as Host).__BTK__?.render.scene;
+      const name = x === 16 ? 'rim-west' : 'rim-east';
+      const rock = scene?.getObjectByName(name + '-rock-0');
+      const fans = scene?.getObjectByName(name + '-fans-0');
+      if (!rock || !fans) throw new Error('Missing rim frame');
+      const draws = new Set<number>();
+      const restore = [rock, fans].map((obj) => {
+        const original = obj.onAfterRender.bind(obj);
+        obj.onAfterRender = (...args) => {
+          original(...args);
+          draws.add(obj.id);
+        };
+        return () => {
+          obj.onAfterRender = original;
+        };
+      });
+      try {
+        for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+        return draws.size;
+      } finally {
+        for (const off of restore) off();
+      }
+    }, x);
+    expect(frame).toBe(2);
     const gaps = await page.evaluate((targets) => {
       const game = (window as Host).__BTK__;
       if (!game) throw new Error('No game');

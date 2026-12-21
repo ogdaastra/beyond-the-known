@@ -1,5 +1,3 @@
-/* Only one reader, even while the gameplay fallback is installed. */
-#ui-root:has(> .story-reader) > .field-reader,
 #ui-root:has(> .story-reader:not([hidden])) > :is(.control-hints, .route-arrival) {
   display: none;
 }

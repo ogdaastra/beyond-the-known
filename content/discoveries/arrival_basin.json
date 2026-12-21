@@ -7,7 +7,19 @@
     "title": "Inert Survey Craft",
     "observation": "The survey craft rests level and undamaged on the stone terrace. Its drive coils read cold and inert, with no scorch marks or mechanical fracture; the flight recorder logs a smooth course deflection towards a periodic low-frequency bearing directly beneath this basin.",
     "trigger": "scan",
-    "location": { "position": [24, 8, 84], "radius": 6 },
+    "location": {
+      "position": [24, 8, 84],
+      "radius": 6
+    },
+    "chapter": 1,
+    "storyMoment": {
+      "kind": "read",
+      "chapter": 1,
+      "order": 1,
+      "heading": "Flight Recorder — Unplanned Landfall",
+      "body": "The flight log shows no impact, hull breach or thermal spike. Twelve minutes before touch-down, the navigation heading curved smoothly off transit onto a steady low-frequency bearing straight beneath this stone basin—then the drive coils cooled to ambient temperature.",
+      "caption": "Recorder readout chimes softly against coastal wind."
+    },
     "relatedDiscoveries": ["basin_subterranean_hum"],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
@@ -21,7 +33,19 @@
     "title": "Steep Horizon Curvature",
     "observation": "From the south-eastern overlook, the sea horizon curves down at a steep angle. Through pale coastal haze, tall split dark-slate crests to the north-west and an angled cleft ridge to the north-east stand sharp above the curve.",
     "trigger": "proximity",
-    "location": { "position": [64, 15.25625, 64], "radius": 10 },
+    "location": {
+      "position": [64, 15.25625, 64],
+      "radius": 10
+    },
+    "chapter": 1,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 1,
+      "order": 2,
+      "heading": "The Steep Horizon",
+      "body": "From the high rim, the sea drops away far closer than an Earth-sized world would allow. Even through pale salt haze, distant split stone fins to the north-west and a sharp cleft ridge to the north-east already break clear above the water's curve.",
+      "caption": "High coastal wind sweeps over the overlook."
+    },
     "relatedDiscoveries": [
       "basin_hollow_sounding",
       "basin_gravity_reading",
@@ -39,7 +63,19 @@
     "title": "Split-Blade Stone Piers",
     "observation": "Tall slate-grey piers, split at the crown into unequal vertical tines, stand in paired arcs across the terrace. Scanner ranging measures their gaps and pier heights in clean 1:2 and 2:3 proportions, canted inwards towards the lower basin floor.",
     "trigger": "scan",
-    "location": { "position": [8, 6, 48], "radius": 6 },
+    "location": {
+      "position": [8, 6, 48],
+      "radius": 6
+    },
+    "chapter": 1,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 1,
+      "order": 3,
+      "heading": "Piers Canted Inward",
+      "body": "Up close, the split-blade monoliths are not freestanding arches at all. Each pair leans subtly inward towards the lower floor, their cleft crowns and intervals repeating clean 1:2 and 2:3 proportions with no doorways, benches or domestic wear anywhere around their bases.",
+      "caption": "Wind hums lightly through the split stone tines."
+    },
     "relatedDiscoveries": [
       "basin_dry_channels",
       "basin_coastal_glyphs",
@@ -58,7 +94,19 @@
     "title": "Dry Stepped Channels",
     "observation": "Straight stone channels descend the slope in regular stepped drops towards the western water edge. Their inner basalt walls are worn glassy-smooth along the lower third, with no collapsed masonry, yet the upper beds sit dry.",
     "trigger": "scan",
-    "location": { "position": [-8, 3.125, 28], "radius": 5 },
+    "location": {
+      "position": [-8, 3.125, 28],
+      "radius": 5
+    },
+    "chapter": 1,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 1,
+      "order": 4,
+      "heading": "Glassy Dry Steps",
+      "body": "The stepped basalt troughs run straight down the gradient towards the western sea. Dry salt dust coats the upper ledges, yet the lower third of every inner wall is polished glassy-smooth from long fluid flow, with every joint still intact.",
+      "caption": "Dry gravel shifts beneath the stepped stone troughs."
+    },
     "relatedDiscoveries": [
       "basin_split_blade_arches",
       "basin_radial_tide_pools",
@@ -77,7 +125,19 @@
     "title": "Subterranean Beat Tone",
     "observation": "A steady low pitch rises through a recessed, metal-slatted stone ring in the central terrace. On the receiver, the tone carries a slow, regular swell and dip repeating every twelve seconds.",
     "trigger": "listen",
-    "location": { "position": [0, 2.75, 12], "radius": 8 },
+    "location": {
+      "position": [0, 2.75, 12],
+      "radius": 8
+    },
+    "chapter": 1,
+    "storyMoment": {
+      "kind": "listen",
+      "chapter": 1,
+      "order": 5,
+      "heading": "Twelve-Second Pulse",
+      "body": "Over the slatted stone ring, the faint tremor in the terrace resolves into a pure low fundamental. Every twelve seconds the tone swells, peaks, and dips with metronomic regularity—the exact bearing logged on the survey craft's descent.",
+      "caption": "A steady low pitch swells and dips every twelve seconds."
+    },
     "relatedDiscoveries": [
       "basin_silent_craft",
       "basin_radial_tide_pools",
@@ -99,7 +159,19 @@
     "title": "Shallow Sub-Crust Reflection",
     "observation": "A downward acoustic scanner pulse through the exposed bedrock slab returns a sharp boundary echo only a few kilometres down, followed by long, undamped reverberation with no solid return beneath it.",
     "trigger": "scan",
-    "location": { "position": [20, 4.375, 4], "radius": 5 },
+    "location": {
+      "position": [20, 4.375, 4],
+      "radius": 5
+    },
+    "chapter": 2,
+    "storyMoment": {
+      "kind": "listen",
+      "chapter": 2,
+      "order": 6,
+      "heading": "Echo Over Empty Depth",
+      "body": "The acoustic sounding pulse hits a clean lower boundary only a few kilometres beneath the terrace—far too shallow for a rocky mantle. After the sharp snap of the reflection, the return rings on and on into open, undamped space.",
+      "caption": "Sharp downward ping trails into a hollow reverberation."
+    },
     "relatedDiscoveries": [
       "basin_gravity_reading",
       "basin_compact_horizon",
@@ -117,7 +189,11 @@
     "title": "Standard Downward Gravitation",
     "observation": "Beside the tall metal-capped stone upright atop the eastern knoll, the scanner accelerometer reads a steady downward pull of 9.81 metres per second squared, aligned straight down into the basin floor.",
     "trigger": "scan",
-    "location": { "position": [32, 12, -24], "radius": 5 },
+    "location": {
+      "position": [32, 12, -24],
+      "radius": 5
+    },
+    "chapter": 2,
     "relatedDiscoveries": ["basin_hollow_sounding", "basin_compact_horizon"],
     "reveals": ["pat_hollow_mass_anomaly"],
     "prerequisites": [],
@@ -131,7 +207,19 @@
     "title": "Vertical-Vent Tide Pools",
     "observation": "Clear seawater rises and subsides in the stone-rimmed shore pools on a steady twelve-second rhythm under a moonless sky. Water wells straight upwards out of narrow vertical floor shafts, then draws back down through the same openings.",
     "trigger": "proximity",
-    "location": { "position": [-20, 0.1875, 12], "radius": 6 },
+    "location": {
+      "position": [-20, 0.1875, 12],
+      "radius": 6
+    },
+    "chapter": 2,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 2,
+      "order": 7,
+      "heading": "Tides Without a Moon",
+      "body": "Nothing in the pale, moonless sky pulls these shore pools. Instead, clear seawater wells straight upwards out of vertical stone shafts in the pool floors, brims at the rim, and draws back down on the exact twelve-second beat heard on the terrace.",
+      "caption": "Seawater wells and subsides inside the stone shore pools."
+    },
     "relatedDiscoveries": [
       "basin_subterranean_hum",
       "basin_tide_glass_fronds",
@@ -150,7 +238,11 @@
     "title": "Three-Vane Coastal Fronds",
     "observation": "Clusters of translucent three-vaned stalks anchor in submerged rock cracks along the shallow shelf. Independent of surface gusts across the water, the vanes open and close on a steady twelve-second beat, exposing a pale citron inner rim.",
     "trigger": "scan",
-    "location": { "position": [-16, -1.5, -8], "radius": 4 },
+    "location": {
+      "position": [-16, -1.5, -8],
+      "radius": 4
+    },
+    "chapter": 2,
     "relatedDiscoveries": [
       "basin_radial_tide_pools",
       "basin_subterranean_hum",
@@ -168,7 +260,11 @@
     "title": "Chime-Shell Floor Resonance",
     "observation": "When a shelled grazer on the shore shelf lowers its carapace against the rock, it emits a single clear harmonic ping. Across this northern stone shelf, the note carries a long, hollow after-ring beneath the feet.",
     "trigger": "listen",
-    "location": { "position": [-4, 1.5, -24], "radius": 5 },
+    "location": {
+      "position": [-4, 1.5, -24],
+      "radius": 5
+    },
+    "chapter": 2,
     "relatedDiscoveries": ["basin_hollow_sounding"],
     "reveals": ["pat_hollow_mass_anomaly"],
     "prerequisites": [],
@@ -182,7 +278,11 @@
     "title": "Unblemished Alloy Joint Lip",
     "observation": "Basalt along the northern waterline is deeply pitted and rounded, yet a thin warm-toned metallic lip recessed into the stone joint retains razor-crisp bevels with no oxide, pitting or mineral crust.",
     "trigger": "scan",
-    "location": { "position": [-12, 1.25, -40], "radius": 4 },
+    "location": {
+      "position": [-12, 1.25, -40],
+      "radius": 4
+    },
+    "chapter": 2,
     "relatedDiscoveries": [
       "basin_sealed_aperture",
       "basin_seabed_resonator",
@@ -200,7 +300,19 @@
     "title": "Notched Interval Carvings",
     "observation": "A low stone plinth beside the northern shore bears three vertical bars notched at 1, 2 and 3 equal divisions inside nested arcs, above a column of angled chevrons pointing straight downwards towards the water.",
     "trigger": "read",
-    "location": { "position": [-22, 1.1875, -52], "radius": 4 },
+    "location": {
+      "position": [-22, 1.1875, -52],
+      "radius": 4
+    },
+    "chapter": 2,
+    "storyMoment": {
+      "kind": "read",
+      "chapter": 2,
+      "order": 8,
+      "heading": "Notched Interval Plinth",
+      "body": "Cut cleanly into the dark shore plinth are three upright bars divided into 1, 2 and 3 equal segments inside nested arcs. Beneath them runs a vertical column of sharp chevrons, every point aimed straight down into the northern water.",
+      "caption": "Surf washes softly against the northern rock shelf."
+    },
     "relatedDiscoveries": [
       "basin_split_blade_arches",
       "basin_sealed_aperture",
@@ -218,7 +330,11 @@
     "title": "Three-Pillar Recessed Hatch",
     "observation": "Three waist-high stone pillars stand beside a flush recessed stone hatch overlooking the northern water. Pressing each pillar steps a luminous inset bar through four heights and distinct pitches.",
     "trigger": "interact",
-    "location": { "position": [-26, 1.125, -56], "radius": 4 },
+    "location": {
+      "position": [-26, 1.125, -56],
+      "radius": 4
+    },
+    "chapter": 2,
     "relatedDiscoveries": [
       "basin_coastal_glyphs",
       "basin_uncorroded_alloy",
@@ -236,7 +352,19 @@
     "title": "Submerged Stone Rib Arch",
     "observation": "Ten metres below the waterline, heavy slate-grey stone ledges and canted ribs descend unbroken into the seabed. Scanner ranging measures clean 1:2 and 2:3 spacing along their dressed faces, free of rubble or collapse.",
     "trigger": "scan",
-    "location": { "position": [-46, -10, -14], "radius": 6 },
+    "location": {
+      "position": [-46, -10, -14],
+      "radius": 6
+    },
+    "chapter": 3,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 3,
+      "order": 9,
+      "heading": "Ribs Beneath the Waterline",
+      "body": "Ten metres beneath the surface, the same split-slate masonry from the upper terrace continues straight down into the seabed. No broken lintels or fallen blocks litter the sand; every dressed face holds exact 1:2 and 2:3 spacing.",
+      "caption": "Muted underwater surf filters down through pale light shafts."
+    },
     "relatedDiscoveries": [
       "basin_split_blade_arches",
       "basin_submerged_vent_flute",
@@ -255,7 +383,11 @@
     "title": "Submerged Wall Vent Tone",
     "observation": "Fluted stone openings along the eleven-metre submerged shelf carry a sustained, clear harmonic tone through the surrounding seawater. Through the receiver, the signal shows high clarity and sharp overtone peaks with almost no background noise.",
     "trigger": "listen",
-    "location": { "position": [-50, -11.5, -22], "radius": 6 },
+    "location": {
+      "position": [-50, -11.5, -22],
+      "radius": 6
+    },
+    "chapter": 3,
     "relatedDiscoveries": [
       "basin_subterranean_hum",
       "basin_sunken_rib_arch",
@@ -274,7 +406,19 @@
     "title": "Deep Seabed Alloy Dish",
     "observation": "At twenty metres depth, a shallow circular stone-and-alloy dish rests recessed into the seabed pocket, ringed by swaying fluted fronds with pale rims. Its brushed metallic lip carries no silt, oxide or marine growth; the receiver peaks here on a strong, clear twelve-second pulse from beneath the seabed.",
     "trigger": "scan",
-    "location": { "position": [-68, -20, -44], "radius": 7 },
+    "location": {
+      "position": [-68, -20, -44],
+      "radius": 7
+    },
+    "chapter": 3,
+    "storyMoment": {
+      "kind": "listen",
+      "chapter": 3,
+      "order": 10,
+      "heading": "The Twenty-Metre Dish",
+      "body": "Set flush into the twenty-metre seabed pocket lies a wide circular alloy dish, completely free of silt or marine crust. Hovering above its rim, the twelve-second pulse rings far clearer and richer through seawater than it ever carried through dry air—and the stronger bearing leads north into deeper water.",
+      "caption": "Clear underwater harmonic swells from beneath the seabed dish."
+    },
     "relatedDiscoveries": [
       "basin_subterranean_hum",
       "basin_uncorroded_alloy",
@@ -295,7 +439,11 @@
     "title": "Eastern Passage Footing Grooves",
     "observation": "Just beyond the eastern rock passage's north mouth, parallel fluted grooves line the inner stone footing at regular 2:3 spacing. Although dry salt dust fills the upper joints, the lower stone face carries the same glassy smoothing seen along the western channels.",
     "trigger": "scan",
-    "location": { "position": [58, 4.820624828338623, 0], "radius": 5 },
+    "location": {
+      "position": [58, 4.820624828338623, 0],
+      "radius": 5
+    },
+    "chapter": 2,
     "relatedDiscoveries": ["basin_dry_channels", "basin_northern_rim_datum"],
     "reveals": ["pat_downward_orientation"],
     "prerequisites": [],
@@ -309,7 +457,11 @@
     "title": "Northern Rim Sightline Plinth",
     "observation": "A weathered stone marker along the outer northern rim bears three notched vertical bars beside an angled sightline cut pointing straight north across the sea towards the distant split skyline.",
     "trigger": "read",
-    "location": { "position": [44, 7.5, -64], "radius": 5 },
+    "location": {
+      "position": [44, 7.5, -64],
+      "radius": 5
+    },
+    "chapter": 2,
     "relatedDiscoveries": [
       "basin_compact_horizon",
       "basin_east_passage_fluting",
@@ -327,7 +479,11 @@
     "title": "Southwestern Ridge Fissure Pulse",
     "observation": "Along the sheltered southwestern ridge above the inlet, a hairline rock fissure breathes a faint, rhythmic low pulse every twelve seconds. Aiming the receiver straight down into the crack returns the same slow swell heard on the central terrace.",
     "trigger": "listen",
-    "location": { "position": [-44, 7.154624938964844, 72], "radius": 5 },
+    "location": {
+      "position": [-44, 7.154624938964844, 72],
+      "radius": 5
+    },
+    "chapter": 2,
     "relatedDiscoveries": [
       "basin_subterranean_hum",
       "basin_radial_tide_pools",

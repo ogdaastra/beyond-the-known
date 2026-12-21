@@ -109,9 +109,9 @@ way to the authored story collection when available.
 ## Investigation and arrivals
 
 The question stays on screen during movement and updates from goal events.
-Until A5's producer is present, the UI reads recorded observations and earned
-insights against A3's ordered questions. Only the first unfinished prompt is
-shown. Regional arrivals wait until the title and opening release the clock.
+Gameplay selects the first unfinished question from the active story. The HUD
+looks up its ID to show a single prompt and chapter. Regional arrivals wait
+until the title and opening release the clock.
 
 ## Field reader
 

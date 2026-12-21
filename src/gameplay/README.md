@@ -44,3 +44,24 @@ to A6's low water tone while the eye is submerged. The journal cue stays separat
 The paired vent streams indicate slack water within reach of the controls.
 Holding position there restores air at surface speed without changing immersion.
 Leaving restores normal current and depth cost. No previous action is required.
+
+FieldGoals derives the current question from saved records at engine readiness,
+checkpoint import and each new discovery or insight. The route HUD displays the authored question from `goal:changed`.
+
+On success FocusSites also presents the authored observation through
+`story:moment-experienced`. The journal record is the durable history.
+The story reader displays it during play. Reading, listening or scanning again
+replays the observation without another checkpoint. Loading never replays it.
+
+SurveyGear restores passive field upgrades from three observations. The lamp
+follows the camera underwater, the receiver's falloff distance changes from
+24 to 60 metres, and reserve air doubles time at a given depth. These affect
+reach and perception only. Restore and import rebuild the full kit.
+
+Crossing reads the saved physical bank at mount and on import. Its three
+continuous static spans match the deck. The journal never controls access.
+Water travel remains possible under and around the deck.
+
+ReturnFlow stages one local response after a physical solution. Restore and
+reduced motion show the settled state immediately. The current assists rising
+divers inside the lit area. Horizontal steering, hovering and diving stay free.
