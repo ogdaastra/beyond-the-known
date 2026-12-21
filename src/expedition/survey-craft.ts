@@ -602,12 +602,12 @@ function ramp() {
   };
 }
 
-/** Inside the hull's walls, or under its floor. Older saves can hold such a place. */
-export function insideHull([x, y, z]: Vec3): boolean {
+/** Where to stand instead, when an older save holds a place that is now inside a wall. */
+export function clearHull([x, y, z]: Vec3): [number, number, number] | null {
   const [ox, oy, oz] = craftOrigin;
   const dx = x - ox;
   const dz = Math.abs(z - oz);
-  if (y > oy + 3.6 || y < oy - 1 || dx < -3.75 || dx > 3.9 || dz > 3.2) return false;
+  if (y > oy + 3.6 || y < oy - 1 || dx < -3.75 || dx > 3.9 || dz > 3.2) return null;
   const aisle = dx < 0.45 && dz < 0.6 && y > oy + 0.2;
-  return !aisle;
+  return aisle ? null : [ox - 5.6, oy, oz];
 }

@@ -80,7 +80,7 @@ test('tile eviction releases resident and late model leases exactly once', async
           mounted,
           releases,
           remaining: roots(),
-          stale: !!render.scene.getObjectByName('basin_site_01'),
+          stale: !!render.scene.getObjectByName('basin_site_03'),
         });
       }
       return { expected, leases, cycles, departures };

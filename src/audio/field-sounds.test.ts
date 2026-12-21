@@ -1,0 +1,25 @@
+import { expect, it } from 'vitest';
+import { fieldSounds, renderSound } from './field-sounds';
+
+it('renders every field sound finite, audible and silent at both ends', () => {
+  expect(fieldSounds.size).toBeGreaterThan(8);
+  for (const [cue, sound] of fieldSounds) {
+    const samples = renderSound(sound, 8000);
+    let peak = 0;
+    let energy = 0;
+    for (const value of samples) {
+      peak = Math.max(peak, Math.abs(value));
+      energy += value * value;
+    }
+    expect(peak, cue).toBeCloseTo(1, 5);
+    expect(energy / samples.length, cue).toBeGreaterThan(0.0005);
+    expect(Math.abs(samples.at(-1) ?? 1), cue).toBeLessThan(0.05);
+    expect(sound.gain, cue).toBeLessThanOrEqual(0.35);
+  }
+});
+
+it('gives the same material the same sound every time', () => {
+  const [first] = fieldSounds.values();
+  if (!first) throw new Error('No field sounds');
+  expect(renderSound(first, 8000)).toEqual(renderSound(first, 8000));
+});

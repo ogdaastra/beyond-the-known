@@ -686,7 +686,12 @@ export class KitMenu implements GameSystem {
     this.play('fabricate_run');
     this.say(`Making ${kit.name(recipe.result.item)}.`);
     this.draw();
+    let hums = 1;
     const tick = (now: number) => {
+      if (now - started > hums * 900 && recipe.seconds - (now - started) / 1000 > 0.6) {
+        hums++;
+        this.play('fabricate_run');
+      }
       this.working = Math.max(0.001, Math.min(1, (now - started) / (recipe.seconds * 1000)));
       if (this.bar) this.bar.style.transform = `scaleX(${String(this.working)})`;
       if (this.working < 1) {
