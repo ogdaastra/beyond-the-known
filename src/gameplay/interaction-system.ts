@@ -29,6 +29,8 @@ interface Site {
 export interface PromptLabel {
   readonly text: string;
   readonly blocked?: boolean;
+  /** Offers the scan key as well. */
+  readonly scan?: string | undefined;
 }
 
 interface Target {
@@ -101,6 +103,7 @@ export class InteractionSystem implements GameSystem {
       verb: target?.verb ?? null,
       ...(label && { label: label.text }),
       ...(label?.blocked && { blocked: true }),
+      ...(label?.scan && { scan: label.scan }),
     });
   }
 

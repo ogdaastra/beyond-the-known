@@ -1,0 +1,778 @@
+import {
+  audioCueId,
+  SYSTEM_ORDER,
+  type EquipmentSlot,
+  type GameServices,
+  type GameSystem,
+  type ItemDefinition,
+  type ItemEffects,
+  type RecipeDefinition,
+  type Unsubscribe,
+} from '../contracts';
+import type { Bench, CraftBlock, Expedition } from './expedition';
+import { icon } from './icons';
+import type { Slot } from './inventory';
+import './kit-menu.css';
+
+export type KitTab = 'pack' | 'make' | 'guide';
+type Place = 'pack' | 'locker' | 'worn';
+interface Choice {
+  readonly place: Place;
+  readonly index: number;
+}
+
+const slots: readonly EquipmentSlot[] = ['hand', 'head', 'body', 'back', 'belt', 'feet'];
+const slotNames: Record<EquipmentSlot, string> = {
+  hand: 'Hand',
+  head: 'Head',
+  body: 'Suit',
+  back: 'Back',
+  belt: 'Belt',
+  feet: 'Feet',
+};
+const order = ['equipment', 'supply', 'component', 'salvage', 'crystal', 'mineral', 'organic'];
+const groups = [
+  ['equipment', 'Equipment'],
+  ['supplies', 'Supplies'],
+  ['components', 'Components'],
+] as const;
+const reasons: Record<CraftBlock, string> = {
+  materials: 'Materials missing',
+  power: 'Not enough charge. It refills while you explore.',
+  room: 'No room in the pack or the locker.',
+};
+
+/** One line per measurable change, in the words the player will feel it in. */
+export function describeEffects(effects: ItemEffects): string[] {
+  const percent = (value: number) => `${String(Math.round((value - 1) * 100))}%`;
+  const lines: string[] = [];
+  if (effects.toolTier) lines.push('Breaks hard stone and crystal');
+  if (effects.gatherSpeed) lines.push(`Gathers ${percent(effects.gatherSpeed)} faster`);
+  if (effects.packSlots) lines.push(`${String(effects.packSlots)} more pack spaces`);
+  if (effects.airCapacity) lines.push(`Air lasts ${percent(effects.airCapacity)} longer`);
+  if (effects.swimSpeed) lines.push(`Swims ${percent(effects.swimSpeed)} faster`);
+  if (effects.runSpeed) lines.push(`Runs ${percent(effects.runSpeed)} faster`);
+  if (effects.lampMetres) lines.push(`Lights ${String(effects.lampMetres)} metres ahead`);
+  return lines;
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className = '',
+  ...children: (Node | string | null | undefined | false)[]
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  for (const child of children) if (child) node.append(child);
+  return node;
+}
+
+/** The pack, the fabricator and the field guide in one native modal. */
+export class KitMenu implements GameSystem {
+  readonly id = 'kit-menu';
+  readonly order = SYSTEM_ORDER.ui;
+  /** 0 to 1 while the fabricator runs, for the machine in the world. */
+  working = 0;
+  private services: GameServices | null = null;
+  private readonly off: Unsubscribe[] = [];
+  private readonly dialog = el('dialog', 'kit-menu');
+  private readonly body = el('div', 'kit-body');
+  private readonly status = el('p', 'kit-status');
+  private readonly heading = el('h2');
+  private readonly charge = el('span', 'kit-charge');
+  private readonly tabs = new Map<KitTab, HTMLButtonElement>();
+  private tab: KitTab = 'pack';
+  private bench: Bench | null = null;
+  private picked: Choice | null = null;
+  private recipe: string | null = null;
+  private discarding = false;
+  private relock = false;
+  private frame = 0;
+  private bar: HTMLElement | null = null;
+
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly kit: Expedition,
+    private readonly useItem: (item: ItemDefinition) => string | null = () => null,
+  ) {}
+
+  get isOpen(): boolean {
+    return this.dialog.open;
+  }
+
+  init(services: GameServices): void {
+    this.services = services;
+    const { dialog, heading } = this;
+    heading.id = 'kit-title';
+    dialog.setAttribute('aria-labelledby', heading.id);
+    const strip = el('div', 'kit-tabs');
+    strip.setAttribute('role', 'tablist');
+    for (const [tab, text] of [
+      ['pack', 'Pack'],
+      ['make', 'Make'],
+      ['guide', 'Field guide'],
+    ] as const) {
+      const control = this.button(text, () => {
+        this.show(tab);
+      });
+      control.setAttribute('role', 'tab');
+      control.id = `kit-tab-${tab}`;
+      this.tabs.set(tab, control);
+      strip.append(control);
+    }
+    const close = this.button('Close', () => {
+      this.close();
+    });
+    close.className = 'kit-close';
+    this.body.setAttribute('role', 'tabpanel');
+    this.status.setAttribute('role', 'status');
+    dialog.append(el('header', '', heading, this.charge, strip, close), this.body, this.status);
+    dialog.oncancel = (event) => {
+      event.preventDefault();
+      this.close();
+    };
+    dialog.onkeydown = (event) => {
+      this.key(event);
+    };
+    this.root.append(dialog);
+    this.off.push(
+      services.bus.on('save:loaded', () => {
+        if (dialog.open) this.close();
+      }),
+    );
+  }
+
+  private button(text: string, run: () => void, key?: string): HTMLButtonElement {
+    const control = el('button', '', text);
+    control.type = 'button';
+    control.onclick = run;
+    if (key) control.dataset['key'] = key;
+    return control;
+  }
+
+  private key(event: KeyboardEvent): void {
+    const bound = this.services?.input.bindings().inventory ?? [];
+    if (bound.includes(event.code) && !event.repeat) {
+      event.preventDefault();
+      this.close();
+      return;
+    }
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 0, ArrowDown: 0 }[event.key];
+    const from = document.activeElement;
+    if (step === undefined || !(from instanceof HTMLElement)) return;
+    const strip = from.closest('.kit-tabs, .kit-grid, .kit-list');
+    if (!strip) return;
+    const cells = [...strip.querySelectorAll('button')];
+    const at = cells.indexOf(from as HTMLButtonElement);
+    let next = cells[at + step];
+    if (step === 0) {
+      // Move by whole rows, whatever number of columns fits this window.
+      const box = from.getBoundingClientRect();
+      const sign = event.key === 'ArrowDown' ? 1 : -1;
+      next = cells
+        .filter((cell) => (cell.getBoundingClientRect().top - box.top) * sign > 4)
+        .sort((a, b) => {
+          const far = (cell: HTMLElement) => {
+            const { top, left } = cell.getBoundingClientRect();
+            return Math.abs(top - box.top) * 20 + Math.abs(left - box.left);
+          };
+          return far(a) - far(b);
+        })[0];
+    }
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+    if (strip.classList.contains('kit-tabs')) next.click();
+  }
+
+  open(bench: Bench | null, tab: KitTab): void {
+    const { services, dialog } = this;
+    if (!services || dialog.open || services.clock.paused) return;
+    if (this.root.querySelector('dialog[open]')) return;
+    this.bench = bench;
+    this.picked = null;
+    this.discarding = false;
+    this.relock = services.input.pointerLocked;
+    services.clock.setPaused(true);
+    services.bus.emit('engine:paused', { paused: true });
+    // The modal must exist before the pointer is released, or the pause menu takes over.
+    dialog.showModal();
+    if (document.pointerLockElement) document.exitPointerLock();
+    this.play('kit_open');
+    this.status.textContent = '';
+    this.show(tab);
+    this.tabs.get(tab)?.focus();
+  }
+
+  close(): void {
+    const { services, dialog } = this;
+    if (!services || !dialog.open) return;
+    this.cancel();
+    dialog.close();
+    this.body.replaceChildren();
+    this.bench = null;
+    services.clock.setPaused(false);
+    services.bus.emit('engine:paused', { paused: false });
+    if (this.relock) services.input.requestPointerLock();
+  }
+
+  private play(name: string): void {
+    this.services?.bus.emit('audio:cue', { cue: audioCueId(name), position: null });
+  }
+
+  private show(tab: KitTab): void {
+    if (tab !== this.tab) this.cancel();
+    this.tab = tab;
+    for (const [name, control] of this.tabs) {
+      const selected = name === tab;
+      control.setAttribute('aria-selected', String(selected));
+      control.tabIndex = selected ? 0 : -1;
+    }
+    this.heading.textContent = this.bench?.name ?? 'Field kit';
+    this.body.setAttribute('aria-labelledby', `kit-tab-${tab}`);
+    this.body.dataset['tab'] = tab;
+    this.body.scrollTop = 0;
+    this.draw();
+  }
+
+  /** Rebuild the open page and leave the keyboard where it was. */
+  private draw(): void {
+    const focused = document.activeElement;
+    const key = focused instanceof HTMLElement ? focused.dataset['key'] : undefined;
+    const top = this.body.scrollTop;
+    this.body.replaceChildren(
+      ...(this.tab === 'pack'
+        ? this.packPage()
+        : this.tab === 'make'
+          ? this.makePage()
+          : this.guidePage()),
+    );
+    this.body.scrollTop = top;
+    const power = this.bench?.power;
+    this.charge.hidden = !power;
+    if (power)
+      this.charge.textContent = `Charge ${String(Math.floor(power.charge))} / ${String(power.capacity)}`;
+    if (!key) return;
+    const same = this.body.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
+    (same ?? this.body.querySelector<HTMLElement>('button:not(:disabled)'))?.focus();
+  }
+
+  // --------------------------------------------------------------------------------- Pack
+
+  private cell(place: Place, index: number, slot: Slot, empty: string): HTMLButtonElement {
+    const item = slot && this.kit.items.get(slot.item);
+    const control = this.button(
+      '',
+      () => {
+        this.picked = { place, index };
+        this.discarding = false;
+        this.draw();
+      },
+      `${place}-${String(index)}`,
+    );
+    control.className = 'kit-cell';
+    const chosen = this.picked?.place === place && this.picked.index === index;
+    control.setAttribute('aria-pressed', String(chosen));
+    if (!slot) {
+      control.dataset['empty'] = '';
+      control.setAttribute('aria-label', empty);
+      if (place === 'worn') control.append(el('small', '', slotNames[slots[index] ?? 'hand']));
+      return control;
+    }
+    control.append(icon(item?.icon ?? '', item?.tint ?? '#8899aa'));
+    if (slot.count > 1) control.append(el('b', '', String(slot.count)));
+    const name = this.kit.name(slot.item);
+    control.title = name;
+    control.setAttribute('aria-label', slot.count > 1 ? `${name}, ${String(slot.count)}` : name);
+    control.ondblclick = () => {
+      this.swift(place, index);
+    };
+    control.addEventListener('click', (event) => {
+      if (event.shiftKey) this.swift(place, index);
+    });
+    return control;
+  }
+
+  /** The obvious thing to do with a slot: move it across, fit it, or take it off. */
+  private swift(place: Place, index: number): void {
+    const { kit, bench } = this;
+    this.picked = { place, index };
+    if (place === 'worn') this.unfit(index);
+    else if (place === 'locker' && bench) this.moved(kit.retrieve(index, bench), 'pack');
+    else if (bench) this.moved(kit.stow(index, bench), 'locker');
+    else if (kit.items.get(kit.pack.at(index)?.item ?? '')?.equipment) this.fit(index);
+  }
+
+  private moved(count: number, to: string): void {
+    this.say(count ? '' : `No room in the ${to}.`, count ? 'kit_move' : 'denied');
+    this.draw();
+  }
+
+  private say(text: string, cue?: string): void {
+    this.status.textContent = text;
+    if (cue) this.play(cue);
+  }
+
+  private fit(index: number): void {
+    const name = this.kit.name(this.kit.pack.at(index)?.item ?? '');
+    const done = this.kit.equip(index);
+    this.say(
+      done ? `${name} fitted.` : 'Clear some space in the pack first.',
+      done ? 'kit_fit' : 'denied',
+    );
+    if (done) this.picked = null;
+    this.draw();
+  }
+
+  private unfit(index: number): void {
+    const slot = slots[index];
+    const item = slot && this.kit.wornIn(slot);
+    if (!slot || !item) return;
+    const done = this.kit.unequip(slot);
+    this.say(
+      done ? `${item.name} taken off.` : 'Clear some space in the pack first.',
+      done ? 'kit_fit' : 'denied',
+    );
+    if (done) this.picked = null;
+    this.draw();
+  }
+
+  private grid(place: 'pack' | 'locker', list: readonly Slot[]): HTMLElement {
+    return el(
+      'div',
+      'kit-grid',
+      ...list.map((slot, i) => this.cell(place, i, slot, 'Empty space')),
+    );
+  }
+
+  private readonly rank = (item: string): number => {
+    const { category } = this.kit.items.get(item) ?? {};
+    return order.indexOf(category ?? '');
+  };
+
+  private packPage(): Node[] {
+    const { kit, bench } = this;
+    const { pack } = kit;
+    const worn = el(
+      'div',
+      'kit-grid kit-worn',
+      ...slots.map((slot, i) => {
+        const item = kit.wornIn(slot);
+        return this.cell(
+          'worn',
+          i,
+          item && { item: item.id, count: 1 },
+          `${slotNames[slot]}, nothing fitted`,
+        );
+      }),
+    );
+    const bar = (title: string, count: string, ...controls: Node[]) =>
+      el('div', 'kit-bar', el('h3', '', title, el('span', '', count)), ...controls);
+    const sort = this.button(
+      'Sort',
+      () => {
+        pack.sort(this.rank);
+        this.picked = null;
+        this.draw();
+      },
+      'sort-pack',
+    );
+    const left = el(
+      'div',
+      'kit-main',
+      bar('Worn', ''),
+      worn,
+      bar('Pack', `${String(pack.used)} of ${String(pack.capacity)}`, sort),
+      this.grid('pack', pack.contents()),
+    );
+    if (bench) {
+      const { storage } = bench;
+      left.append(
+        bar(
+          'Locker',
+          `${String(storage.used)} of ${String(storage.capacity)}`,
+          this.button(
+            'Store materials',
+            () => {
+              let count = 0;
+              for (const [i, slot] of pack.capture().entries()) {
+                const item = slot && kit.items.get(slot.item);
+                if (item && item.category !== 'equipment' && item.category !== 'supply')
+                  count += kit.stow(i, bench);
+              }
+              this.moved(count, 'locker');
+            },
+            'store',
+          ),
+          this.button(
+            'Sort',
+            () => {
+              storage.sort(this.rank);
+              this.picked = null;
+              this.draw();
+            },
+            'sort-locker',
+          ),
+        ),
+        this.grid('locker', storage.contents()),
+      );
+    }
+    return [left, this.itemDetail()];
+  }
+
+  private itemDetail(): HTMLElement {
+    const { kit, bench, picked } = this;
+    const panel = el('aside', 'kit-detail');
+    const slot =
+      picked?.place === 'worn'
+        ? { item: kit.worn.get(slots[picked.index] ?? 'hand') ?? '', count: 1 }
+        : (picked?.place === 'locker' ? bench?.storage : kit.pack)?.at(picked?.index ?? -1);
+    const item = slot && kit.items.get(slot.item);
+    if (!picked || !item) {
+      panel.append(
+        el(
+          'p',
+          'kit-hint',
+          kit.pack.used || kit.worn.size
+            ? 'Choose something to see what it does. Double-click moves it or fits it.'
+            : 'Your pack is empty. Look for pale drifts, stacked slate and horn plants near the landing, and hold the interact key to gather.',
+        ),
+      );
+      return panel;
+    }
+    panel.append(...this.describe(item));
+    const actions = el('div', 'kit-actions');
+    const { index, place } = picked;
+    if (place === 'worn')
+      actions.append(
+        this.button(
+          'Take off',
+          () => {
+            this.unfit(index);
+          },
+          'act',
+        ),
+      );
+    else {
+      if (item.equipment && place === 'pack')
+        actions.append(
+          this.button(
+            'Fit',
+            () => {
+              this.fit(index);
+            },
+            'act',
+          ),
+        );
+      if (bench)
+        actions.append(
+          this.button(
+            place === 'pack' ? 'Store' : 'Take',
+            () => {
+              this.swift(place, index);
+            },
+            'move',
+          ),
+        );
+      if (item.use && place === 'pack')
+        actions.append(
+          this.button(
+            'Use',
+            () => {
+              const refusal = this.useItem(item);
+              this.say(refusal ?? `${item.name} used.`, refusal ? 'denied' : undefined);
+              this.draw();
+            },
+            'use',
+          ),
+        );
+      const store = place === 'pack' ? kit.pack : bench?.storage;
+      if (slot.count > 1)
+        actions.append(
+          this.button(
+            'Split',
+            () => {
+              if (!store?.split(index)) this.say('No empty space to split into.', 'denied');
+              this.draw();
+            },
+            'split',
+          ),
+        );
+      if (place === 'pack')
+        actions.append(
+          this.button(
+            this.discarding ? `Discard ${String(slot.count)}?` : 'Discard',
+            () => {
+              if (this.discarding) {
+                kit.discard(index);
+                this.picked = null;
+              }
+              this.discarding = !this.discarding;
+              this.draw();
+            },
+            'discard',
+          ),
+        );
+    }
+    panel.append(actions);
+    return panel;
+  }
+
+  private describe(item: ItemDefinition): Node[] {
+    const { kit } = this;
+    const nodes: Node[] = [
+      el('div', 'kit-title', icon(item.icon, item.tint), el('h3', '', item.name)),
+      el('p', '', item.description),
+    ];
+    if (item.source) nodes.push(el('p', 'kit-source', item.source));
+    if (!item.equipment) return nodes;
+    const { slot, effects } = item.equipment;
+    const list = (title: string, lines: string[]) =>
+      el(
+        'div',
+        'kit-effects',
+        el('h4', '', title),
+        el('ul', '', ...lines.map((line) => el('li', '', line))),
+      );
+    nodes.push(list(`When fitted · ${slotNames[slot]}`, describeEffects(effects)));
+    const worn = kit.wornIn(slot);
+    if (worn?.equipment && worn.id !== item.id)
+      nodes.push(list(`Replaces ${worn.name}`, describeEffects(worn.equipment.effects)));
+    return nodes;
+  }
+
+  // --------------------------------------------------------------------------------- Make
+
+  private makePage(): Node[] {
+    const { kit, bench } = this;
+    const known = kit.known();
+    this.recipe = known.some(({ id }) => id === this.recipe) ? this.recipe : null;
+    const list = el('div', 'kit-list');
+    for (const [group, title] of groups) {
+      const rows = known.filter((recipe) => recipe.group === group);
+      if (!rows.length) continue;
+      list.append(el('h3', '', title));
+      for (const recipe of rows) {
+        const state = kit.describe(recipe, bench);
+        if (!state) continue;
+        const row = this.button(
+          '',
+          () => {
+            if (this.working) this.cancel();
+            this.recipe = recipe.id;
+            this.draw();
+          },
+          recipe.id,
+        );
+        row.setAttribute('aria-pressed', String(this.recipe === recipe.id));
+        const ready = state.blocked === null;
+        row.append(
+          icon(state.result.icon, state.result.tint),
+          el('span', '', state.result.name),
+          el(
+            'small',
+            '',
+            ready ? 'Ready' : '',
+            kit.tracked === recipe.id ? (ready ? ' · tracked' : 'Tracked') : '',
+          ),
+        );
+        row.toggleAttribute('data-ready', ready);
+        list.append(row);
+      }
+    }
+    const hidden =
+      [...kit.recipes.values()].filter((recipe) => !recipe.deprecated).length - known.length;
+    if (hidden > 0)
+      list.append(
+        el('p', 'kit-hint', 'Handling new materials, and studying old machinery, adds recipes.'),
+      );
+    return [el('div', 'kit-main', list), this.recipeDetail()];
+  }
+
+  private recipeDetail(): HTMLElement {
+    const { kit, bench } = this;
+    const panel = el('aside', 'kit-detail');
+    const recipe = kit.recipes.get(this.recipe ?? '');
+    const state = recipe && kit.describe(recipe, bench);
+    if (!recipe || !state) {
+      panel.append(
+        el(
+          'p',
+          'kit-hint',
+          bench
+            ? 'Choose what to make. Materials come from the locker first, then from your pack.'
+            : 'You can plan here. Making things needs a fabricator, such as the one aboard the survey craft.',
+        ),
+      );
+      return panel;
+    }
+    const { count } = recipe.result;
+    panel.append(...this.describe(state.result));
+    panel.append(
+      el(
+        'ul',
+        'kit-needs',
+        ...state.ingredients.map(({ item, count: needed, held }) => {
+          const definition = kit.items.get(item);
+          const met = held >= needed;
+          const row = el(
+            'li',
+            '',
+            icon(definition?.icon ?? '', definition?.tint ?? '#8899aa'),
+            el('span', '', kit.name(item)),
+            el('b', '', `${String(held)} / ${String(needed)}`),
+            el('small', '', met ? 'have' : `${String(needed - held)} missing`),
+          );
+          row.toggleAttribute('data-met', met);
+          return row;
+        }),
+      ),
+      el(
+        'p',
+        'kit-source',
+        `Uses ${String(recipe.power)} charge${count > 1 ? ` · makes ${String(count)}` : ''}`,
+      ),
+    );
+    const actions = el('div', 'kit-actions');
+    if (bench) {
+      const make = this.button(
+        this.working ? 'Cancel' : 'Make',
+        () => {
+          if (this.working) {
+            this.cancel();
+            this.say('Stopped. Nothing was used.');
+            this.draw();
+          } else this.make(recipe);
+        },
+        'make',
+      );
+      // Leave the reason reachable by keyboard instead of a dead control.
+      make.setAttribute('aria-disabled', String(state.blocked !== null && !this.working));
+      actions.append(make);
+    }
+    actions.append(
+      this.button(
+        kit.tracked === recipe.id ? 'Stop tracking' : 'Track',
+        () => {
+          kit.track(kit.tracked === recipe.id ? null : recipe.id);
+          this.say(
+            kit.tracked ? 'Tracked. Each find will show what is still needed.' : '',
+            'kit_move',
+          );
+          this.draw();
+        },
+        'track',
+      ),
+    );
+    panel.append(actions);
+    if (bench && state.blocked) panel.append(el('p', 'kit-blocked', reasons[state.blocked]));
+    this.bar = el('i');
+    const track = el('div', 'kit-progress', this.bar);
+    track.hidden = !this.working;
+    panel.append(track);
+    return panel;
+  }
+
+  private make(recipe: RecipeDefinition): void {
+    const { bench, kit, services } = this;
+    if (!bench || !services) return;
+    const blocked = kit.describe(recipe, bench)?.blocked;
+    if (blocked) {
+      this.say(reasons[blocked], 'denied');
+      return;
+    }
+    const started = performance.now();
+    this.working = 0.001;
+    this.play('fabricate_run');
+    this.say(`Making ${kit.name(recipe.result.item)}.`);
+    this.draw();
+    const tick = (now: number) => {
+      this.working = Math.max(0.001, Math.min(1, (now - started) / (recipe.seconds * 1000)));
+      if (this.bar) this.bar.style.transform = `scaleX(${String(this.working)})`;
+      if (this.working < 1) {
+        this.frame = requestAnimationFrame(tick);
+        return;
+      }
+      this.working = 0;
+      // Nothing was held back while the machine ran, so a cancelled job costs nothing.
+      const done = kit.fabricate(recipe, bench);
+      this.say(
+        done ? `${kit.name(recipe.result.item)} made.` : 'The job could not finish.',
+        done ? 'fabricate_done' : 'denied',
+      );
+      if (done) services.bus.emit('save:requested', { reason: 'checkpoint' });
+      this.draw();
+    };
+    this.frame = requestAnimationFrame(tick);
+  }
+
+  private cancel(): void {
+    cancelAnimationFrame(this.frame);
+    this.working = 0;
+  }
+
+  // -------------------------------------------------------------------------------- Guide
+
+  private guidePage(): Node[] {
+    const { kit, services } = this;
+    const deposits = (services?.content.bundle.deposits ?? []).filter((d) => !d.deprecated);
+    const list = el('div', 'kit-guide');
+    let unseen = 0;
+    for (const deposit of deposits) {
+      const item = kit.items.get(deposit.yields[0]?.item ?? '');
+      if (!item) continue;
+      const surveyed = kit.surveyed.has(deposit.id);
+      const handled = kit.handled.has(item.id);
+      if (!surveyed && !handled) {
+        unseen++;
+        continue;
+      }
+      const uses = kit
+        .known()
+        .filter((recipe) => recipe.ingredients.some((part) => part.item === item.id))
+        .map((recipe) => kit.name(recipe.result.item));
+      list.append(
+        el(
+          'article',
+          '',
+          icon(item.icon, item.tint),
+          el(
+            'div',
+            '',
+            el('h3', '', item.name),
+            el('p', '', item.description),
+            el(
+              'p',
+              'kit-source',
+              surveyed ? item.source : 'Hold the scan key at a site to learn where it occurs.',
+            ),
+            uses.length > 0 && el('p', 'kit-uses', `Used in ${uses.join(', ')}.`),
+          ),
+        ),
+      );
+    }
+    if (unseen)
+      list.append(
+        el(
+          'p',
+          'kit-hint',
+          `${String(unseen)} ${unseen === 1 ? 'material' : 'materials'} in these regions not recorded yet.`,
+        ),
+      );
+    return [list];
+  }
+
+  update(): void {
+    const { services } = this;
+    if (services && !services.clock.paused && services.input.wasPressed('inventory'))
+      this.open(null, 'pack');
+  }
+
+  dispose(): void {
+    this.cancel();
+    for (const off of this.off.splice(0)) off();
+    if (this.dialog.open) this.dialog.close();
+    this.dialog.remove();
+    this.services = null;
+  }
+}

@@ -28,8 +28,17 @@ export class SurveyGear implements GameSystem {
   reserve = false;
   receiver = false;
   light = false;
-  constructor(private readonly root: HTMLElement) {}
-  init({ bus, discovery, render, content }: GameServices) {
+  /** The fabricated lamp is switched by hand and works anywhere. */
+  private lit = false;
+  private input: GameServices['input'] | undefined;
+  private clock: GameServices['clock'] | undefined;
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly fieldLamp: () => number = () => 0,
+  ) {}
+  init({ bus, discovery, render, content, input, clock }: GameServices) {
+    this.input = input;
+    this.clock = clock;
     const grants = content.bundle.story?.[0]?.equipmentGrants ?? [];
     const panel = document.createElement('div');
     panel.className = 'survey-gear';
@@ -133,9 +142,13 @@ export class SurveyGear implements GameSystem {
       this.heading.textContent = (headings[index] ?? 'N') + '  |  ';
     }
     const lamp = this.lamp;
-    lamp.visible = this.light && camera.position.y < -0.1;
+    const metres = this.fieldLamp();
+    if (metres && !this.clock?.paused && this.input?.wasPressed('lamp')) this.lit = !this.lit;
+    const field = this.lit && metres > 0;
+    lamp.visible = field || (this.light && camera.position.y < -0.1);
     if (!lamp.visible) return;
-    lamp.intensity = 95 * Math.min(1, -camera.position.y / 3);
+    lamp.distance = field ? metres : 22;
+    lamp.intensity = field ? 150 : 95 * Math.min(1, -camera.position.y / 3);
     lamp.position.copy(camera.position);
     camera.getWorldDirection(lamp.target.position).add(lamp.position);
   }

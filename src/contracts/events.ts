@@ -54,6 +54,8 @@ export interface GameEventMap {
     readonly label?: string;
     /** The label explains why nothing happens yet, so no key is offered. */
     readonly blocked?: boolean;
+    /** A second action offered on the scan key, for targets that also do something else. */
+    readonly scan?: string;
   };
   'interaction:performed': { readonly target: EntityId; readonly verb: InteractionVerb };
   'scanner:scan-completed': {

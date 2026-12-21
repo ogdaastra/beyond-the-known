@@ -36,6 +36,12 @@ export interface ControllerOptions {
   readonly risingCurrent?: (feet: Vec3) => boolean;
   readonly hasReserve?: () => boolean;
   readonly inAirStream?: (feet: Vec3) => boolean;
+  /** Multipliers from worn equipment. 1 is the bare suit. */
+  readonly suit?: () => {
+    readonly airCapacity: number;
+    readonly swimSpeed: number;
+    readonly runSpeed: number;
+  };
   /** Supplied at boot for streamed worlds. Resolves when the destination collider is live. */
   readonly prepareGround?: (feet: Vec3) => Promise<number>;
 }
@@ -264,7 +270,8 @@ export class FirstPersonController implements GameSystem {
     if (depth > 0 && !refuge) {
       // Reserve enough air for a measured round trip and a short observation.
       const cost = 1 + Math.min(0.75, depth / 8);
-      const rate = cost / (this.options.hasReserve?.() ? 72 : 36);
+      const capacity = (this.options.hasReserve?.() ? 72 : 36) * (this.suit?.airCapacity ?? 1);
+      const rate = cost / capacity;
       // At depth the last quarter may not cover a normal ascent. Allow two
       // seconds to react and budget for the slower, unassisted route.
       warning = Math.max(warning, (depth / RISE_SPEED + 2) * rate);
@@ -297,6 +304,18 @@ export class FirstPersonController implements GameSystem {
     services.bus.emit('player:dive-changed', { depth, breath: this.breath, phase });
   }
 
+  private get suit() {
+    return this.options.suit?.();
+  }
+
+  /** Air from a flask. Refused when there is nothing to refill, so none is wasted. */
+  refillAir(fraction: number): boolean {
+    if (this.lastPhase === 'ready' || this.breath > 0.95) return false;
+    this.breath = Math.min(1, this.breath + fraction);
+    if (this.breath >= 0.5) this.forcedRise = false;
+    return true;
+  }
+
   fixedUpdate(dt: number): void {
     const body = this.body;
     const services = this.services;
@@ -321,7 +340,13 @@ export class FirstPersonController implements GameSystem {
     const forward = Number(input.isDown('move_forward')) - Number(input.isDown('move_back'));
     const right = Number(input.isDown('move_right')) - Number(input.isDown('move_left'));
     const running = this.sprint && !this.crouch && (forward !== 0 || right !== 0);
-    const speed = swimming ? SWIM_SPEED : this.crouch ? 1.65 : running ? 6 : 3.4;
+    const speed = swimming
+      ? SWIM_SPEED * (this.suit?.swimSpeed ?? 1)
+      : this.crouch
+        ? 1.65
+        : running
+          ? 6 * (this.suit?.runSpeed ?? 1)
+          : 3.4;
     const distance = (speed * dt) / (forward && right ? Math.SQRT2 : 1);
     const sin = Math.sin(this.yaw),
       cos = Math.cos(this.yaw);

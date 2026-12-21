@@ -14,6 +14,7 @@ import {
   Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
 type Triple = readonly [number, number, number];
 
@@ -25,6 +26,39 @@ export interface Placing {
   readonly tip?: number;
   /** Facet-to-facet variation, 0 to 1. */
   readonly grain?: number;
+}
+
+/** One rounded-rectangle section of a hull or a corridor, along X. */
+export interface Station {
+  readonly x: number;
+  readonly half: number;
+  readonly low: number;
+  readonly high: number;
+  /** 2 is an ellipse, 8 almost a box. */
+  readonly square?: number;
+}
+
+/** A point on a section, and the tint there. */
+export type Paint = (x: number, y: number, z: number, angle: number) => number;
+
+/** A baked lamp. Its light fades with distance and with the angle of the surface. */
+export interface Lamp {
+  readonly at: Triple;
+  readonly colour: number;
+  readonly power: number;
+  readonly reach: number;
+}
+
+export function sectionPoint(station: Station, angle: number): Triple {
+  const { x, half, low, high, square = 3 } = station;
+  const power = 2 / square;
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return [
+    x,
+    (low + high) / 2 + ((high - low) / 2) * Math.sign(s) * Math.abs(s) ** power,
+    half * Math.sign(c) * Math.abs(c) ** power,
+  ];
 }
 
 /**
@@ -142,6 +176,147 @@ export class Forge {
     const shape = new BufferGeometry();
     shape.setAttribute('position', new Float32BufferAttribute(points, 3));
     return this.part(shape, tint, { ...placing, tip });
+  }
+
+  private triangle(points: readonly Triple[], tints: readonly number[]): void {
+    const colour = new Color();
+    for (const [i, point] of points.entries()) {
+      this.positions.push(...point);
+      colour.set(tints[i] ?? 0xffffff);
+      this.colours.push(colour.r, colour.g, colour.b);
+    }
+  }
+
+  quad(a: Triple, b: Triple, c: Triple, d: Triple, tints: readonly number[]): this {
+    const [ta = 0, tb = ta, tc = ta, td = ta] = tints;
+    this.triangle([a, b, c], [ta, tb, tc]);
+    this.triangle([a, c, d], [ta, tc, td]);
+    return this;
+  }
+
+  /** Skins rounded sections in order. `inward` turns the surface to face the inside of a room. */
+  loft(
+    stations: readonly Station[],
+    angles: readonly number[],
+    paint: Paint,
+    inward = false,
+  ): this {
+    const at = (row: number, column: number): readonly [Triple, number] => {
+      const station = stations[row];
+      const angle = angles[column];
+      if (!station || angle === undefined) throw new Error('Loft index out of range');
+      const point = sectionPoint(station, angle);
+      return [point, paint(...point, angle)];
+    };
+    for (let row = 0; row + 1 < stations.length; row++) {
+      for (let column = 0; column + 1 < angles.length; column++) {
+        const [a, ta] = at(row, column);
+        const [b, tb] = at(row, column + 1);
+        const [c, tc] = at(row + 1, column + 1);
+        const [d, td] = at(row + 1, column);
+        if (inward) this.quad(a, b, c, d, [ta, tb, tc, td]);
+        else this.quad(a, d, c, b, [ta, td, tc, tb]);
+      }
+    }
+    return this;
+  }
+
+  /** A ring between two sections, or a closed cap when `inner` shrinks to a point. */
+  collar(
+    outer: Station,
+    inner: Station,
+    angles: readonly number[],
+    paint: Paint,
+    facing: 1 | -1 = 1,
+  ): this {
+    for (let i = 0; i + 1 < angles.length; i++) {
+      const [from = 0, to = 0] = [angles[i], angles[i + 1]];
+      const a = sectionPoint(outer, from);
+      const b = sectionPoint(inner, from);
+      const c = sectionPoint(inner, to);
+      const d = sectionPoint(outer, to);
+      const tints = [paint(...a, from), paint(...b, from), paint(...c, to), paint(...d, to)];
+      if (facing > 0) this.quad(a, b, c, d, tints);
+      else this.quad(d, c, b, a, tints.reverse());
+    }
+    return this;
+  }
+
+  /** Smooth across gentle bends and crisp at real edges. For hulls and machined parts. */
+  buildSmooth(contact = 0, crease = 0.6): BufferGeometry {
+    const flat = contact ? this.build(contact) : this.plain();
+    const geometry = toCreasedNormals(flat, crease);
+    if (geometry !== flat) flat.dispose();
+    geometry.computeBoundingSphere();
+    return geometry;
+  }
+
+  private plain(): BufferGeometry {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
+    geometry.setAttribute('color', new Float32BufferAttribute(this.colours, 3));
+    return geometry;
+  }
+
+  /**
+   * Bakes an interior: fixed lamps, a soft fill and darker corners go into the vertex colours,
+   * so a warm room costs one unlit draw and no live lights. `room` is its inner extent.
+   */
+  bakeRoom(
+    lamps: readonly Lamp[],
+    fill: number,
+    room: { readonly min: Triple; readonly max: Triple },
+    glow: (x: number, y: number, z: number) => number = () => 0,
+  ): BufferGeometry {
+    const geometry = this.buildSmooth();
+    const position = geometry.getAttribute('position');
+    const normal = geometry.getAttribute('normal');
+    const colour = geometry.getAttribute('color');
+    const base = new Color(fill);
+    const lights = lamps.map((lamp) => ({
+      ...lamp,
+      tint: new Color(lamp.colour),
+      place: new Vector3(...lamp.at),
+    }));
+    const p = new Vector3();
+    const n = new Vector3();
+    const toward = new Vector3();
+    const sum = new Color();
+    const albedo = new Color();
+    const near = (gap: number, facing: number) =>
+      Math.abs(facing) > 0.5 ? 1 : 1 - 0.36 * Math.exp(-Math.max(0, gap) / 0.2);
+    for (let i = 0; i < position.count; i++) {
+      p.fromBufferAttribute(position, i);
+      n.fromBufferAttribute(normal, i);
+      albedo.setRGB(colour.getX(i), colour.getY(i), colour.getZ(i));
+      sum.copy(base);
+      const { min, max } = room;
+      const shade =
+        near(p.y - min[1], n.y) *
+        near(max[1] - p.y, n.y) *
+        near(p.z - min[2], n.z) *
+        near(max[2] - p.z, n.z) *
+        near(max[0] - p.x, n.x);
+      for (const { place, tint, power, reach } of lights) {
+        toward.subVectors(place, p);
+        const distance = toward.length();
+        // Half-Lambert wrap: small rooms are full of bounced light.
+        const facing = 0.5 + 0.5 * (toward.dot(n) / Math.max(1e-4, distance));
+        const falloff = 1 / (1 + (distance / reach) ** 2);
+        const amount = power * facing * facing * falloff;
+        sum.r += tint.r * amount;
+        sum.g += tint.g * amount;
+        sum.b += tint.b * amount;
+      }
+      const own = glow(p.x, p.y, p.z);
+      colour.setXYZ(
+        i,
+        albedo.r * (sum.r * shade + own),
+        albedo.g * (sum.g * shade + own),
+        albedo.b * (sum.b * shade + own),
+      );
+    }
+    return geometry;
   }
 
   /** Darkens the foot of the prop so that it sits in the ground instead of on it. */
