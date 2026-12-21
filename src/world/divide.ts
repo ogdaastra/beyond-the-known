@@ -2,26 +2,29 @@ import type { ColliderHandle, GameServices, PuzzleId } from '../contracts';
 import { Stonework } from './stonework';
 
 const z = -127.35;
-const slate = 0x263944,
-  shale = 0x527071,
+const slate = 0x455567,
+  shale = 0x849190,
   copper = 0xba6746,
   ivory = 0xffdfa2;
 
 function buildSpan(left: number, right: number, gate: boolean, stone: Stonework) {
-  const count = Math.ceil((right - left) / (gate ? 2 : 5));
+  const count = Math.ceil((right - left) / (gate ? 2 : 3.4));
   const w = (right - left) / count;
   for (let i = 0; i < count; i++) {
     const x = left + w * (i + 0.5);
+    // Follow the rising eastern bank. Keep the middle below the distant
+    // crests and the seaward corners above the outer cliffs.
+    const wear = Math.sin(1.64 * i + left);
+    const crown = 0.32 * wear + 0.24 * Math.cos(x * 0.49);
     const top = gate
       ? 6.8 + Math.abs(x + (x < -53 ? 60 : 46)) * 0.38
       : Math.max(
-          10,
+          7.9 + Math.min(1.55, Math.max(0, (x + 20) * 0.028)),
           (-x - 92) * 1.4 + 10,
           (x - 108) * 1.35 + 13,
-          Math.min(16, 9 + (x + 50) * 0.35),
-        ) +
-        2.2 * Math.cos(i * 1.8);
-    const d = gate ? 0.48 : 0.86;
+          (x - 65) * 0.12 + 9,
+        ) + crown;
+    const d = gate ? 0.48 : 0.86 + 0.14 * wear;
     stone.add([x, 0, z], 0, [
       [-27, 0, w * 0.65, d, slate],
       [-8, 0, w * 0.63, d, shale],
@@ -32,9 +35,12 @@ function buildSpan(left: number, right: number, gate: boolean, stone: Stonework)
       [1.2, 0, w * 0.62, d, gate ? ivory : copper],
       [1.55, 0, w * 0.62, d, gate ? ivory : copper],
       [1.7, 0, w * 0.61, d, slate],
-      [top - 1, 0, w * 0.56, d, shale],
-      [top - 0.65, 0, w * 0.55, d, copper],
-      [top, 0, w * 0.29, d * 0.74, ivory],
+      [top - 2.2, 0, w * 0.63, d, shale],
+      [top - 1.6, 0, w * 0.59, d * 0.97, 0xb79174],
+      [top - 1.38, 0, w * 0.58, d * 0.93, copper],
+      [top - 0.8, 0, w * 0.56, d * 0.86, 0xd1ad89],
+      [top - 0.34, 0.22 * wear, w * 0.42, d * 0.62, 0xe3c49c],
+      [top, 0.38 * wear, w * (0.21 + 0.08 * wear), d * 0.31, ivory],
     ]);
   }
 }
@@ -55,6 +61,9 @@ export function mountDivide(
   const wings = wall.build('divide-wings'),
     door = shutter.build('divide-shutter');
   if (!wings || !door) throw new Error('Empty crossing');
+  // Keep the shadow side in the middle distance, behind foreground stone.
+  wings.mesh.material.emissive.setHex(0x443a43);
+  door.mesh.material.emissive.setHex(0x21505a);
   const fixed = physics.addCollider({
     group: 'static',
     position: [0, 0, 0],

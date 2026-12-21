@@ -63,9 +63,9 @@ page = f'''<!DOCTYPE html>
 <p>{esc(st['next'])}</p></div>
 {svg}</div></header>
 
-<section><div class="wrap"><h2>What is in the game now</h2><p class="sub">Spoiler-free. Live site: zealous-ground-02a972e10.6.azurestaticapps.net</p><ul class="acc">{ingame}</ul></div></section>
+<section><div class="wrap"><h2>What is in the game now</h2><p class="sub">Spoiler-free. Live site: beyond-the-known-smoky.vercel.app</p><ul class="acc">{ingame}</ul></div></section>
 
-<section class="band"><div class="wrap"><h2>Your routine</h2><p class="sub">The same four steps, every round.</p><ol class="loop"><li><b>Start agent sessions</b><span>Paste an agent's prompt below into a new cloud session of its account. It is the same prompt every time: the agent picks up from its handoff file and the coordinator's priorities.</span></li><li><b>Ask the coordinator</b><span>When pull requests come in, open a coordinator conversation with the coordinator prompt, or say "check all progress" in an existing one. It reviews, merges and tells you which agents to start next.</span></li><li><b>Play-test the live site</b><span>Open zealous-ground-02a972e10.6.azurestaticapps.net in Chrome, Edge or Firefox. Add ?debug for performance numbers and paste them to the coordinator.</span></li><li><b>Decide when asked</b><span>Only creative-direction questions come to you. Everything technical is decided by the coordinator.</span></li></ol></div></section>
+<section class="band"><div class="wrap"><h2>Your routine</h2><p class="sub">The same four steps, every round.</p><ol class="loop"><li><b>Start agent sessions</b><span>Paste an agent's prompt below into a new cloud session of its account. It is the same prompt every time: the agent picks up from its handoff file and the coordinator's priorities.</span></li><li><b>Ask the coordinator</b><span>When pull requests come in, open a coordinator conversation with the coordinator prompt, or say "check all progress" in an existing one. It reviews, merges and tells you which agents to start next.</span></li><li><b>Play-test the live site</b><span>Open beyond-the-known-smoky.vercel.app in Chrome, Edge or Firefox. Add ?debug for performance numbers and paste them to the coordinator.</span></li><li><b>Decide when asked</b><span>Only creative-direction questions come to you. Everything technical is decided by the coordinator.</span></li></ol></div></section>
 
 <section id="progress"><div class="wrap"><h2>Progress</h2>
 <p class="sub">As of {esc(st['asOf'])}. A milestone is complete when its acceptance test passes and you say so.</p>
@@ -73,6 +73,11 @@ page = f'''<!DOCTYPE html>
 <div class="two"><div><h3>{esc(st['accTitle'])}</h3><ul class="acc">{acc}</ul></div>
 <div><h3>Story-slice tasks merged per agent</h3><div class="bars">{bars}</div></div></div>
 </div></section>
+
+<section id="solo"><div class="wrap coord"><h2>One-shot prompt: one agent does it all</h2>
+<p class="sub">Instead of the six agents below: paste this into one new session of any coding agent (Claude Code, Codex or similar) with the highest effort you can spare. It does every agent's work for the story slice and merges its own green pull requests (D-048). Do not run it alongside the six agent sessions. Agents study the reference bundle in docs/design/REFERENCES.md for look and feel; you can browse it in the "Beyond the Known reference board" artifact.</p>
+<div class="row"><button data-copy="solo">Copy one-shot prompt</button><span class="ok" aria-live="polite"></span></div>
+<details><summary>Show prompt</summary><pre id="solo">{esc(prompt("SOLO.md"))}</pre></details></div></section>
 
 <section class="band" id="agents"><div class="wrap"><h2>Agent prompts</h2>
 <p class="sub">Generated word for word from docs/project/prompts/ in the repository, so they are always current. One per account; the same prompt works for every session. Set the reasoning effort shown on each card. Start them in the order shown.</p>
@@ -87,7 +92,7 @@ page = f'''<!DOCTYPE html>
 <p class="sub">Recorded in docs/project/DECISIONS.md. To change one, tell the coordinator.</p>
 <table class="stack"><thead><tr><th>ID</th><th>Topic</th><th>Decision</th></tr></thead><tbody>{dec}</tbody></table></div></section>
 
-<footer><div class="wrap">This page is built from the repository by docs/project/launch-kit/build.py; the prompts are copied from docs/project/prompts/ word for word. Live site: zealous-ground-02a972e10.6.azurestaticapps.net.</div></footer>
+<footer><div class="wrap">This page is built from the repository by docs/project/launch-kit/build.py; the prompts are copied from docs/project/prompts/ word for word. Live site: beyond-the-known-smoky.vercel.app.</div></footer>
 <script>{{
 for(const b of document.querySelectorAll('button[data-copy]'))b.addEventListener('click',async()=>{{const s=b.nextElementSibling;try{{await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);s.textContent='Copied'}}catch(err){{s.textContent='Copy blocked: open "Show prompt" and select the text'}}setTimeout(()=>{{s.textContent=''}},4000)}});
 }}</script></body></html>

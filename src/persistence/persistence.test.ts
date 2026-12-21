@@ -135,3 +135,58 @@ it('prepares only on load and keeps the current state if ground is unavailable',
   expect(provider.capture()).toBe(1);
   expect(events).toEqual(['prepare', 'prepare', 'applied', 'loaded']);
 });
+
+it('restarts with fresh sections and refuses to overwrite a newer checkpoint', async () => {
+  const { service, provider } = setup();
+  await service.save(slot, 'manual');
+  const old = await service.exportSlot(slot);
+  await service.importSave(
+    JSON.stringify({
+      ...(JSON.parse(old) as object),
+      sections: { world: { version: 1, data: 2 } },
+    }),
+  );
+  await service.preview(slot);
+  provider.restore(5);
+  await service.startNew(slot);
+  const saved = parseEnvelope(JSON.parse(await service.exportSlot(slot)));
+  expect(saved.sections).toEqual({ player: { version: 1, data: 5 } });
+  const store = new Map([[slot, old]]);
+  const { Persistence } = await import('./persistence');
+  const { checkRevision } = await import('./slot-store');
+  const { bus, clock } = setup();
+  const tab = new Persistence(
+    { bus, clock, gameVersion: 'test' },
+    {
+      read: (key) => Promise.resolve(store.get(key)),
+      all: () => Promise.resolve([...store.values()]),
+      remove: () => Promise.resolve(),
+      write: (key, json, expected) => {
+        checkRevision(store.get(key), expected);
+        store.set(key, json);
+        return Promise.resolve();
+      },
+    },
+  );
+  await tab.preview(slot);
+  store.set(slot, JSON.stringify(saved));
+  await expect(tab.startNew(slot)).rejects.toThrow(/another tab/);
+});
+
+it('copies the selected snapshot once, protects occupied destinations and deletes independently', async () => {
+  const { service, clock } = setup();
+  const second = saveSlotId('main_slot_2');
+  clock.advance(17);
+  await service.save(slot, 'manual');
+  const original = await service.exportSlot(slot);
+  await service.preview(slot, false);
+  await service.copyToEmpty(slot, second);
+  await expect(service.copyToEmpty(slot, second)).rejects.toThrow(/changed/);
+  expect(parseEnvelope(JSON.parse(await service.exportSlot(second)))).toMatchObject({
+    slot: second,
+    playtimeSeconds: 17,
+    sections: { player: { data: 1 } },
+  });
+  await service.remove(second);
+  expect(await service.exportSlot(slot)).toBe(original);
+});

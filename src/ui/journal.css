@@ -143,3 +143,92 @@
   font-weight: 400;
   font-size: 0.8em;
 }
+
+.pause-menu[aria-labelledby='journal-title']:has(.journal-log) {
+  width: min(94vw, 52em);
+}
+.journal-log {
+  padding: 1em 1.25em;
+  border-inline-start: 3px solid #ffda91;
+  background: linear-gradient(115deg, #1c3445, #102331);
+}
+.journal-log h3 {
+  border: 0;
+  color: #ffda91;
+  font:
+    600 0.85em/1.5 system-ui,
+    sans-serif;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+}
+.journal-log nav {
+  display: grid;
+  grid-template-columns: minmax(10em, auto) minmax(0, 1fr);
+  gap: 0.7em;
+}
+.journal-log select {
+  min-width: 0;
+  font: inherit;
+  color: #daf4ff;
+  padding: 0.55em;
+  background: #091c29;
+  border: 1px solid #537484;
+}
+.log-content {
+  max-width: 64ch;
+  margin-top: 1em;
+}
+.log-content h4 {
+  font:
+    400 1.5em/1.22 Georgia,
+    serif;
+  margin: 0.3em 0;
+}
+.log-content small {
+  color: #9adce5;
+  font-variant-numeric: tabular-nums;
+}
+.log-content p {
+  color: #edf1e6;
+  line-height: 1.6;
+}
+.log-content .log-caption {
+  color: #b1dce5;
+  font-size: 0.91em;
+  margin-top: 0.65em;
+}
+.journal-log .log-evidence {
+  margin-bottom: 0;
+  color: #ffda91;
+  border-color: #b19760;
+}
+@media (max-width: 730px), (max-height: 540px) {
+  .journal-log {
+    padding: 0.55em 0.75em;
+  }
+  .journal-log nav {
+    grid-template-columns: 100%;
+    gap: 0.3em;
+  }
+  .journal-log select {
+    padding: 0.35em;
+  }
+  .log-content h4 {
+    font-size: 1.25em;
+  }
+}
+
+.sequence-record {
+  border-inline-start: 3px solid #ffda91;
+  background: #152f41;
+  padding: 0.5em 1em;
+}
+.sequence-record h4:not(:first-child) {
+  margin-top: 1.25em;
+  border-top: 1px solid #486378;
+  padding-top: 0.7em;
+}
+.sequence-record p:last-child {
+  margin-block: 1.4em 0.7em;
+  color: #ffda91;
+}

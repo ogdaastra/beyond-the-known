@@ -92,3 +92,61 @@ Print a fresh copy per session. No observations leave the browser.
 
 The regional headings count only observations in the current save. A sound
 caption names the region when the ambient pitch changes on crossing.
+
+## Title
+
+On the default route the title holds simulation and autosaves until a choice.
+Continue restores the local checkpoint. New game carries settings forward, offers
+a download and requires confirmation to replace an existing save. The write checks
+the revision shown at the title. Debug, range and material review still start directly.
+
+New game leads into a self-paced opening with optional automatic timing,
+captioned sound and a reduced-motion presentation. Skip or press Escape to play.
+Continue bypasses the sequence. Replay opening in Pause returns to that menu.
+The temporary copy of A3's four beats in src/ui/arrival.json gives
+way to the authored story collection when available.
+
+## Investigation and arrivals
+
+The question stays on screen during movement and updates from goal events.
+Gameplay selects the first unfinished question from the active story. The HUD
+looks up its ID to show a single prompt and chapter. Regional arrivals wait
+until the title and opening release the clock.
+
+## Field reader
+
+Record an observation to see a paged reader without losing mouse look or
+movement. Each page advances at reading speed. R moves ahead, closes on the
+last page or reopens the last observation. Rebinding R takes precedence.
+Captions follow the sound setting. The journal retains the full record.
+
+## Story record
+
+Open the journal to the last recorded moment. Only chapters with observations
+appear, with unsorted finds in Field notes. Each chapter follows the player's
+own discovery order and shows elapsed time. Show evidence returns to its exact
+checkbox and Jump to section returns to Story record without losing selections.
+The optional authored chapter overrides the temporary chapter assignments.
+
+Music volume and Preview music in Settings adjust the score independently.
+Older settings default to 65 percent. Sound captions cover the score as well.
+
+## Graphics
+
+Pause and choose Settings to switch the scene between Low, Medium and High.
+The preset description uses the renderer's scale and maximum view distance.
+Low caps display area at 1080p before applying 75 percent scale. Menus and
+captions retain their own text size. The camera angle stays independent.
+The active slot remembers both choices and older saves default to Medium.
+
+## Field sequence
+
+A completed physical interaction starts a sequence of captioned pages on
+the existing reader. The score accompanies the sequence. Movement remains
+available, R advances or replays, and Pause suspends the reading timer.
+The journal's section picker keeps the full sequence and follow-up prompt
+available, including after restore. The existing saved physical state
+determines availability. Reading it has no effect on gameplay.
+
+The temporary sequence excerpt matches A3 b224e89. The content bundle's
+authored sequence takes precedence when that stack lands.

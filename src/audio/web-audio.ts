@@ -1,4 +1,5 @@
-import { Coast, type CoastTracks } from './coast';
+import { scorePhrases, type StoryScore } from './score';
+import { Coast, windExposure, type CoastTracks } from './coast';
 import { Vector3 } from 'three';
 import {
   SYSTEM_ORDER,
@@ -24,6 +25,7 @@ interface DiveTracks {
   readonly bubbles: string;
   readonly surface: string;
   readonly breath: string;
+  readonly hum: string;
 }
 
 interface Tone {
@@ -58,7 +60,10 @@ export function diveCue(previous: Phase, phase: Phase): AudioCueId | null {
 
 // Small original synthesised cues keep v0 independent of downloads and decoding.
 const cues = new Map<AudioCueId, Tone>([
-  [audioCueId('journal_entry'), { frequency: 523.25, seconds: 0.32, gain: 0.06 }],
+  [
+    audioCueId('journal_entry'),
+    { frequency: 523.25, seconds: 0.32, gain: 0.06, caption: 'A clear chime.' },
+  ],
   [
     audioCueId('range_pulse'),
     { frequency: 330, seconds: 0.7, gain: 0.12, caption: 'A pulse sounds.' },
@@ -164,27 +169,49 @@ const cues = new Map<AudioCueId, Tone>([
   ],
   [audioCueId('shelf_fifth'), { frequency: 103.5, seconds: 5.4, attack: 1.15, gain: 0.033 }],
   [audioCueId('shelf_octave'), { frequency: 138, seconds: 4.8, attack: 1.8, gain: 0.022 }],
+  [
+    audioCueId('water_hum'),
+    {
+      recording: { key: 'hum', gain: 0.72, rate: 0.58, caption: 'Soft rhythmic hum in the water.' },
+      frequency: 174,
+      seconds: 3,
+      attack: 0.32,
+      gain: 0.065,
+      caption: 'Soft rhythmic hum in the water.',
+    },
+  ],
+  [audioCueId('high_wind'), { frequency: 123, seconds: 2, gain: 0.014 }],
+  [audioCueId('trench_water'), { frequency: 51.75, seconds: 2, gain: 0.023 }],
   [audioCueId('shelf_water'), { frequency: 69, seconds: 2, gain: 0.016 }],
-  [audioCueId('water_current'), { frequency: 92, seconds: 2, gain: 0.022 }],
+  [
+    audioCueId('water_current'),
+    { frequency: 92, seconds: 2, gain: 0.022, caption: 'A low current hums.' },
+  ],
   [audioCueId('basin_air'), { frequency: 82, seconds: 2, gain: 0.012 }],
   [audioCueId('range_hum'), { frequency: 110, seconds: 2, gain: 0.035 }],
 ]);
 
+const beds = new Map([
+  ['arrival_basin', 'basin_air'],
+  ['submerged_ruins', 'shelf_water'],
+  ['silent_city', 'high_wind'],
+  ['drowned_expanse', 'trench_water'],
+]);
 /** Respect authored silence outside the coastal regions. Never carry a previous bed into an unknown region. */
 export function regionAmbience(content: Pick<ContentService, 'region'>, id: RegionId | null) {
   if (!id) return null;
   const region = content.region(id);
   if (!region) return null;
-  const name =
-    region.ambience ??
-    (id === 'arrival_basin' ? 'basin_air' : id === 'submerged_ruins' ? 'shelf_water' : null);
+  const name = region.ambience ?? beds.get(id);
   if (!name) return null;
   const cue = audioCueId(name);
   return cues.has(cue) ? cue : null;
 }
 
 function coastal(cue: AudioCueId | null) {
-  return cue === 'basin_air' || cue === 'shelf_water';
+  return (
+    cue === 'basin_air' || cue === 'shelf_water' || cue === 'high_wind' || cue === 'trench_water'
+  );
 }
 
 function volume(level: number): number {
@@ -217,11 +244,37 @@ export class WebAudio implements AudioService, GameSystem {
   private readonly position: [number, number, number] = [0, 0, 0];
   private readonly forward: [number, number, number] = [0, 0, -1];
   private spatial = 0;
+  private exposed = false;
+  private pulseCycle = -1;
+  private swimmers: readonly { readonly position: Vec3 }[] = [];
+
+  followSwimmers(members: readonly { readonly position: Vec3 }[]) {
+    this.swimmers = members;
+  }
+
+  private listenForSwimmers(elapsed: number) {
+    const cycle = Math.floor(elapsed / 12);
+    if (this.pulseCycle === cycle || elapsed - cycle * 12 > 0.5) return;
+    this.pulseCycle = cycle;
+    const [x, y, z] = this.position;
+    let closest = 100;
+    let source: Vec3 | undefined;
+    for (const member of this.swimmers) {
+      const pos = member.position;
+      const distance = (pos[0] - x) ** 2 + (pos[1] + 0.9 - y) ** 2 + (pos[2] - z) ** 2;
+      if (distance >= closest) continue;
+      closest = distance;
+      source = pos;
+    }
+    if (source)
+      this.play(audioCueId('water_hum'), { position: [source[0], source[1] + 0.9, source[2]] });
+  }
 
   constructor(
     private readonly captionsEnabled: () => boolean = () => true,
     private readonly tracks?: CoastTracks,
     private readonly dive?: DiveTracks,
+    private readonly score?: StoryScore,
   ) {}
 
   get unlocked(): boolean {
@@ -259,7 +312,14 @@ export class WebAudio implements AudioService, GameSystem {
         const next = regionAmbience(content, region);
         const name = content.region(region)?.name;
         if (previous && name && coastal(next) && this.desired !== next && this.captionsEnabled()) {
-          const description = next === 'shelf_water' ? 'Low tones deepen.' : 'Low tones lift.';
+          const description =
+            next === 'trench_water'
+              ? 'A deeper rumble settles in.'
+              : next === 'high_wind'
+                ? 'A high wind whistles.'
+                : next === 'shelf_water'
+                  ? 'Low tones deepen.'
+                  : 'Low tones lift.';
           bus.emit('ui:notification', { kind: 'system', text: name + ' · ' + description });
         }
         this.setAmbience(next);
@@ -274,7 +334,11 @@ export class WebAudio implements AudioService, GameSystem {
           this.play(audioCueId('shelf_root'));
           this.play(audioCueId('shelf_fifth'));
           this.play(audioCueId('shelf_octave'));
+          this.play(audioCueId('score_revelation'));
         }
+      }),
+      bus.on('save:loaded', () => {
+        this.score?.reset();
       }),
       bus.on('audio:cue', ({ cue, position }) => {
         this.play(cue, position ? { position } : {});
@@ -292,6 +356,7 @@ export class WebAudio implements AudioService, GameSystem {
       this.master = ctx.createGain();
       this.master.gain.value = this.level;
       this.master.connect(ctx.destination);
+      this.score?.connect(ctx, this.master, this.events.signal);
       this.ambience = ctx.createGain();
       this.filter = ctx.createBiquadFilter();
       this.filter.type = 'lowpass';
@@ -300,7 +365,7 @@ export class WebAudio implements AudioService, GameSystem {
       this.filter.connect(this.master);
       this.context = ctx;
       if (this.dive) {
-        for (const key of ['bubbles', 'surface', 'breath'] as const) {
+        for (const key of ['bubbles', 'surface', 'breath', 'hum'] as const) {
           void this.loadClip(ctx, key, this.dive[key]).catch(() => {
             // Each cue keeps its original tone until an optional recording is ready.
           });
@@ -308,7 +373,10 @@ export class WebAudio implements AudioService, GameSystem {
       }
     }
     await this.context.resume();
-    if (this.desired && !this.bed) this.setAmbience(this.desired);
+    if (this.desired && !this.bed) {
+      this.setAmbience(this.desired);
+      if (this.desired === 'basin_air') this.caption('A light wind blows.');
+    }
     if (this.underwater && !this.current) this.startCurrent();
   }
 
@@ -320,8 +388,16 @@ export class WebAudio implements AudioService, GameSystem {
     if (!signal.aborted) this.clips.set(key, buffer);
   }
 
+  private readonly caption = (text: string) => {
+    if (this.captionsEnabled())
+      this.services?.bus.emit('ui:notification', { kind: 'system', text });
+  };
+
   private startCurrent(): void {
-    this.current = this.start(audioCueId('water_current'), { loop: true }, this.ambience);
+    const cue = audioCueId('water_current');
+    this.current = this.start(cue, { loop: true }, this.ambience);
+    const text = cues.get(cue)?.caption;
+    if (this.current && text) this.caption(text);
   }
 
   private changeMedium(medium: Medium, depth: number): void {
@@ -374,17 +450,17 @@ export class WebAudio implements AudioService, GameSystem {
     this.bed?.stop(crossing ? 1.2 : 0.3);
     this.bed = cue ? this.start(cue, { loop: true }, this.ambience, crossing ? 1.2 : 0.25) : null;
     if (this.bed && coastal(cue) && !this.coast && this.tracks && this.context && this.ambience) {
-      this.coast = new Coast(this.context, this.ambience, this.tracks);
+      this.coast = new Coast(this.context, this.ambience, this.tracks, this.caption);
       this.sampleIn = 0;
     }
   }
 
   play(cue: AudioCueId, options: PlayOptions = {}): AudioHandle | null {
+    if (this.score && scorePhrases(cue)) return this.score.play(cue, this.caption);
     const tone = cues.get(cue);
     const clip = tone?.recording;
     const text = clip && this.clips.has(clip.key) && !options.loop ? clip.caption : tone?.caption;
-    if (text && this.captionsEnabled())
-      this.services?.bus.emit('ui:notification', { kind: 'system', text });
+    if (text) this.caption(text);
     return this.start(cue, options, this.master);
   }
 
@@ -496,12 +572,18 @@ export class WebAudio implements AudioService, GameSystem {
           this.checkDepth(depth);
           // Use collision geometry so open water at the same depth stays quiet.
           if (this.desired === 'shelf_water') {
+            this.listenForSwimmers(this.services.clock.elapsed);
             const roof = this.services.physics.raycast(this.position, up, 8, solid);
             if (roof && !this.enclosed) this.play(audioCueId('passage_echo'));
             this.enclosed = !!roof;
           }
         }
-        this.coast?.sample(this.services.world, this.position, depth);
+        const exposure = windExposure(this.position, depth);
+        if (!this.exposed && exposure > 0.7) {
+          this.exposed = true;
+          this.caption('Wind rises over the ridge.');
+        } else if (exposure < 0.35) this.exposed = false;
+        this.coast?.sample(this.services.world, this.position, depth, exposure);
       }
     }
     if (!this.spatial || !this.camera) return;

@@ -5,6 +5,7 @@ import {
   type DiscoveryService,
   type DiscoveryType,
 } from '../contracts';
+import { renderChapters, type recordedChapters } from './chapters';
 import './journal.css';
 
 interface Entry {
@@ -70,6 +71,8 @@ export function renderJournal(
   root: HTMLElement,
   pages: ReturnType<typeof journalPages>,
   propose: (ids: readonly DiscoveryId[]) => boolean,
+  story?: ReturnType<typeof recordedChapters>,
+  captions = true,
 ): void {
   root.replaceChildren();
   const selected = new Set<DiscoveryId>();
@@ -78,6 +81,7 @@ export function renderJournal(
   connect.textContent = 'Connect observations';
   connect.disabled = true;
   const controls: HTMLInputElement[] = [];
+  const evidence = new Map<DiscoveryId, HTMLInputElement>();
   const toolbar = document.createElement('div');
   toolbar.className = 'journal-tools';
   const count = document.createElement('span');
@@ -111,7 +115,12 @@ export function renderJournal(
     heading.scrollIntoView({ block: 'start' });
     index.selectedIndex = 0;
   };
-  if (pages.regions.length + Number(pages.insights.length > 0) > 1) toolbar.append(index);
+  if (
+    story?.sequence ||
+    story?.ordered.length ||
+    pages.regions.length + Number(pages.insights.length > 0) > 1
+  )
+    toolbar.append(index);
   root.append(toolbar, book);
   const revisions: HTMLButtonElement[] = [];
   for (const region of pages.regions) {
@@ -123,6 +132,7 @@ export function renderJournal(
       const check = document.createElement('input');
       check.type = 'checkbox';
       controls.push(check);
+      evidence.set(entry.id, check);
       check.onchange = () => {
         if (check.checked) selected.add(entry.id);
         else selected.delete(entry.id);
@@ -191,5 +201,25 @@ export function renderJournal(
 
     for (const entry of pages.insights)
       book.append(labelled('h4', entry.title), labelled('p', entry.text));
+  }
+  if (story?.sequence) {
+    const heading = section('Field sequence', 'Field sequence');
+    heading.className = 'sequence-heading';
+    const sequence = document.createElement('article');
+    sequence.className = 'log-content sequence-record';
+    for (const beat of story.sequence.beats) {
+      sequence.append(labelled('h4', beat.heading), labelled('p', beat.text));
+      if (captions) {
+        const caption = labelled('p', '♪ ' + beat.caption);
+        caption.className = 'log-caption';
+        sequence.append(caption);
+      }
+    }
+    sequence.append(labelled('p', story.sequence.returnPrompt));
+    book.append(sequence);
+  }
+  if (story?.ordered.length) {
+    index.add(new Option('Story record', 'story-record'));
+    book.prepend(renderChapters(story, evidence, captions));
   }
 }

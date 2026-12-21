@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { entityId, type GameServices } from '../../src/contracts';
+import { entityId, type GameServices, type SaveEnvelope } from '../../src/contracts';
 
 type Host = Window & { __BTK__?: GameServices };
 test('use the optional return, arrive on streamed ground and reload at the landing', async ({
@@ -69,6 +69,22 @@ test('use the optional return, arrive on streamed ground and reload at the landi
   await expect(page.locator('.save-controls')).toContainText('Saved on this device', {
     timeout: 15000,
   });
+  // An earlier action can leave the same save message on screen. Wait for
+  // the landing checkpoint to reach IndexedDB before tearing down the page.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const persistence = (window as Host).__BTK__?.persistence;
+          const slot = (await persistence?.list())?.[0]?.slot;
+          if (!persistence || !slot) return false;
+          const save = JSON.parse(await persistence.exportSlot(slot)) as SaveEnvelope;
+          const body = save.sections.player?.data as { position?: number[] } | undefined;
+          return (body?.position?.[2] ?? 0) > 79;
+        }),
+      { timeout: 15000 },
+    )
+    .toBe(true);
   await page.reload();
   await expect(page.locator('.save-controls')).toContainText('Local save restored', {
     timeout: 20000,

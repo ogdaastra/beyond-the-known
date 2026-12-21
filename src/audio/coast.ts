@@ -42,6 +42,15 @@ export function shoreLevel(
   return Math.min(ceiling, level / bankWeight);
 }
 
+// A broad fade from the sheltered path to the two exposed overlooks.
+// High ground and the eastern span catch a faster wind even away from the rim.
+export function windExposure([x, y, z]: Vec3, depth: number) {
+  if (depth > 0) return 0;
+  const crest = Math.min((-z - 48) / 24, (y - 3) / 4, (x + 16) / 24);
+  const span = Math.min((x - 98) / 36, (y - 1) / 7);
+  return Math.max(0, Math.min(1, Math.max(crest, span, (y - 12) / 18)));
+}
+
 type Layer = keyof CoastTracks;
 
 export function layerVolume(key: Layer, shore: number, depth: number): number {
@@ -61,6 +70,10 @@ export class Coast {
   private readonly pending = new AbortController();
   private readonly layers = new Map<Layer, { source: AudioBufferSourceNode; gain: GainNode }>();
   private readonly probe: [number, number, number] = [0, 0, 0];
+  private onBank = false;
+  private inTrench = false;
+  private exposure = 0;
+  private abyss = 0;
   private shore = 0;
   private depth = 0;
 
@@ -68,6 +81,7 @@ export class Coast {
     private readonly ctx: AudioContext,
     private readonly output: GainNode,
     tracks: CoastTracks,
+    private readonly caption: (text: string) => void,
   ) {
     for (const key of ['air', 'surf', 'deep'] as const) {
       void this.load(key, tracks[key]).catch(() => {
@@ -98,9 +112,25 @@ export class Coast {
     this.mix(key);
   }
 
-  sample(world: Pick<WorldService, 'sampleWater'>, position: Vec3, depth: number) {
+  sample(
+    world: Pick<WorldService, 'sampleWater'>,
+    position: Vec3,
+    depth: number,
+    exposure: number,
+  ) {
     const shore = depth > 0 ? 1 : shoreLevel(world, position, this.probe);
-    if (shore === this.shore && depth === this.depth) return;
+    const abyss = Math.max(0, Math.min(1, (depth - 28) / 56));
+    if (shore === this.shore && depth === this.depth && exposure === this.exposure) return;
+    if (!this.onBank && depth === 0 && shore > 0.36) {
+      this.caption('Waves break nearby.');
+      this.onBank = true;
+    } else if (shore < 0.15) this.onBank = false;
+    if (!this.inTrench && abyss > 0.3) {
+      this.caption('The rumble slows and swells.');
+      this.inTrench = true;
+    } else if (abyss < 0.15) this.inTrench = false;
+    this.exposure = exposure;
+    this.abyss = abyss;
     this.shore = shore;
     this.depth = depth;
     this.mix('air');
@@ -111,7 +141,16 @@ export class Coast {
   private mix(key: Layer) {
     const layer = this.layers.get(key);
     if (!layer) return;
-    const level = layerVolume(key, this.shore, this.depth);
+    let level = layerVolume(key, this.shore, this.depth);
+    let rate = 1;
+    if (key === 'air') {
+      level += this.exposure * 0.19;
+      rate += this.exposure * 0.23;
+    } else if (key === 'deep') {
+      level += this.abyss * 0.16;
+      rate -= this.abyss * 0.34;
+    } else level *= 1 - this.abyss * 0.85;
+    layer.source.playbackRate.setTargetAtTime(rate, this.ctx.currentTime, 0.65);
     layer.gain.gain.setTargetAtTime(level, this.ctx.currentTime, this.depth > 0 ? 0.14 : 0.32);
   }
 

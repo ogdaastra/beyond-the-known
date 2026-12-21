@@ -65,6 +65,39 @@ export class Persistence implements PersistenceService {
     this.revisions.set(slot, json);
   }
 
+  /** Inspect only this slot and pin the exact version the player is about to replace. */
+  preview(slot: SaveSlotId, applySettings = true): Promise<SaveSlotSummary | undefined> {
+    return this.queue(async () => {
+      const json = await this.store.read(slot);
+      const saved = json === undefined ? undefined : parseEnvelope(JSON.parse(json));
+      if (saved) {
+        if (saved.slot !== slot) throw new Error('Wrong save slot');
+        const settings = this.providers.get('settings');
+        if (settings && applySettings) prepareRestore(saved, [settings])();
+      }
+      this.revisions.set(slot, json);
+      return saved;
+    });
+  }
+
+  /** Called at the title before loading the previous world. Never delete then write. */
+  startNew(slot: SaveSlotId): Promise<void> {
+    return this.queue(async () => {
+      if (!this.revisions.has(slot)) throw new Error('Preview required');
+      const providers = [...this.providers.values()];
+      const fresh = buildEnvelope({
+        slot,
+        gameVersion: this.deps.gameVersion,
+        playtimeSeconds: 0,
+        now: this.deps.now?.() ?? new Date(),
+        providers,
+      });
+      prepareRestore(fresh, providers);
+      await this.write(slot, fresh, this.revisions.get(slot));
+      this.deps.bus.emit('save:completed', { slot, reason: 'checkpoint' });
+    });
+  }
+
   save(slot: SaveSlotId, reason: SaveReason): Promise<void> {
     return this.queue(async () => {
       try {
@@ -122,9 +155,26 @@ export class Persistence implements PersistenceService {
     );
   }
 
+  /** Copy exactly the snapshot shown at the title. The destination must still be empty. */
+  copyToEmpty(source: SaveSlotId, target: SaveSlotId): Promise<void> {
+    return this.queue(async () => {
+      const json = this.revisions.get(source);
+      if (!json || source === target) throw new Error('Select a saved game');
+      const saved = parseEnvelope(JSON.parse(json));
+      prepareRestore(saved, [...this.providers.values()]);
+      const now = (this.deps.now?.() ?? new Date()).toISOString();
+      const copy = JSON.stringify({ ...saved, slot: target, createdAt: now, updatedAt: now });
+      await this.store.write(target, copy, undefined);
+      this.revisions.set(target, copy);
+    });
+  }
+
   remove(slot: SaveSlotId): Promise<void> {
     return this.queue(async () => {
-      await this.store.remove(slot);
+      const previous = this.revisions.has(slot)
+        ? this.revisions.get(slot)
+        : await this.store.read(slot);
+      await this.store.remove(slot, previous);
       this.revisions.set(slot, undefined);
     });
   }

@@ -1,0 +1,244 @@
+import {
+  audioCueId,
+  SYSTEM_ORDER,
+  type DiscoveryDefinition,
+  type DiscoveryId,
+  type GameEventMap,
+  type GameSystem,
+  type Unsubscribe,
+} from '../contracts';
+import type { Sequence } from './sequence';
+import './reader.css';
+
+type Kind = 'read' | 'listen' | 'witness';
+type Moment = GameEventMap['story:moment-experienced'];
+export function momentOf(definition: DiscoveryDefinition, event?: Moment) {
+  const beat = definition.storyMoment;
+  const trigger = definition.trigger;
+  const kind: Kind =
+    beat?.kind ?? event?.kind ?? (trigger === 'listen' || trigger === 'read' ? trigger : 'witness');
+  return {
+    kind,
+    title: beat?.heading ?? event?.title ?? definition.title,
+    text: beat?.body ?? event?.text ?? definition.observation,
+    caption: beat?.caption,
+    cue: beat?.audioCue,
+    chapter: beat?.chapter ?? definition.chapter,
+  };
+}
+
+/** Split at sentence boundaries where possible. No text is dropped on short screens. */
+export function passages(text: string, limit: number): string[] {
+  const pages: string[] = [];
+  let line = '';
+  for (const word of text.trim().split(/\s+/)) {
+    if (
+      line &&
+      (line.length + 1 + word.length > limit || (line.length >= limit * 0.6 && /[.!?]$/.test(line)))
+    ) {
+      pages.push(line);
+      line = '';
+    }
+    line = line ? line + ' ' + word : word;
+  }
+  if (line) pages.push(line);
+  return pages;
+}
+const styles = {
+  read: ['Transcript', 'journal_entry', 'A clear chime.'],
+  listen: ['Listening', 'shelf_fifth', 'A sustained low note.'],
+  witness: ['Field observation', 'shelf_octave', 'A soft tone swells.'],
+} as const;
+
+/** This card never takes focus or pointer lock away from a swimmer. */
+export function storyReader(
+  root: HTMLElement,
+  captions: () => boolean,
+  sequence: Sequence,
+): GameSystem {
+  const card = document.createElement('article');
+  card.className = 'story-reader';
+  card.setAttribute('aria-live', 'polite');
+  card.setAttribute('aria-atomic', 'true');
+  const mode = document.createElement('strong');
+  const title = document.createElement('h2');
+  const body = document.createElement('p');
+  body.className = 'story-copy';
+  const sound = document.createElement('div');
+  sound.className = 'story-caption';
+  const keys = document.createElement('small');
+  const progress = document.createElement('div');
+  progress.className = 'story-progress';
+  card.append(mode, title, body, sound, progress, keys);
+  card.hidden = true;
+  let timer = 0;
+  const off: Unsubscribe[] = [];
+  const close = () => {
+    window.clearTimeout(timer);
+    card.hidden = true;
+  };
+  return {
+    id: 'story-reader',
+    order: SYSTEM_ORDER.ui,
+    init({ bus, content, discovery, clock, input, audio }) {
+      root.append(card);
+      let last: DiscoveryId | undefined;
+      let staged = false;
+      let pages: { text: string; heading: string; caption: string; duration: number }[] = [];
+      const limit = () => {
+        const scale = Number(root.style.getPropertyValue('--text-scale')) || 1;
+        return Math.ceil((innerHeight <= 480 ? 95 : 180) / scale);
+      };
+      let page = 0;
+      const canRead = () =>
+        !Object.values(input.bindings()).some((codes) => codes.includes('KeyR'));
+      const advance = () => {
+        window.clearTimeout(timer);
+        const current = pages[page];
+        if (!current) {
+          close();
+          return;
+        }
+        body.textContent = current.text;
+        title.textContent = current.heading;
+        sound.hidden = !captions();
+        sound.textContent = '♪ ' + current.caption;
+        for (const [i, segment] of Array.from(progress.children).entries())
+          segment.toggleAttribute('data-read', i <= page);
+        keys.textContent =
+          `${page + 1} / ${pages.length}` +
+          (canRead()
+            ? page + 1 === pages.length
+              ? '   ·   R to close'
+              : '   ·   R for next page'
+            : '');
+        timer = window.setTimeout(
+          () => {
+            page++;
+            advance();
+          },
+          current.duration
+            ? Math.max(current.duration, current.text.length * 42)
+            : Math.max(6500, current.text.length * 69),
+        );
+      };
+      const begin = () => {
+        progress.replaceChildren(...pages.map(() => document.createElement('i')));
+        page = 0;
+        card.hidden = false;
+        advance();
+      };
+      const presentSequence = (replay: boolean) => {
+        staged = true;
+        mode.textContent = replay ? 'Field sequence   /   Replay' : 'Field sequence   /   Recorded';
+        card.dataset['kind'] = 'sequence';
+        pages = sequence.beats.flatMap((beat) =>
+          passages(beat.text, limit()).map((text) => ({
+            text,
+            heading: beat.heading,
+            caption: beat.caption,
+            duration: beat.durationSeconds * 1000,
+          })),
+        );
+        if (replay) audio.play(audioCueId('score_revelation'));
+        begin();
+      };
+      const present = (id: DiscoveryId, event?: Moment) => {
+        // A record from this same action is still available in the journal.
+        if (staged && !card.hidden) return;
+        const def = content.discovery(id);
+        if (!def || !discovery.isRecorded(id)) return;
+        staged = false;
+        const beat = momentOf(def, event);
+        const [name, cue, description] = styles[beat.kind];
+        const replay = event?.replay ?? last === id;
+        last = id;
+        mode.textContent = name + (replay ? '   /   Replay' : '   /   Recorded');
+        card.dataset['kind'] = beat.kind;
+        card.dataset['replay'] = String(replay);
+        audio.play(audioCueId(beat.cue ?? cue));
+        audio.play(audioCueId('score_' + beat.kind));
+        pages = passages(beat.text, limit()).map((text) => ({
+          text,
+          heading: beat.title,
+          caption: beat.caption ?? description,
+          duration: 0,
+        }));
+        begin();
+      };
+      const read = (e: KeyboardEvent) => {
+        if (
+          e.code !== 'KeyR' ||
+          e.repeat ||
+          e.altKey ||
+          e.ctrlKey ||
+          e.metaKey ||
+          e.isComposing ||
+          clock.paused ||
+          !canRead()
+        )
+          return;
+        // Closing the journal returns keyboard focus to Pause.
+        if (
+          e.target !== document.body &&
+          !(e.target instanceof HTMLCanvasElement) &&
+          !(e.target instanceof HTMLButtonElement && e.target.matches('.pause-open'))
+        )
+          return;
+        if (!card.hidden) {
+          page++;
+          advance();
+          return;
+        }
+        if (staged) {
+          presentSequence(true);
+          return;
+        }
+        const id = last ?? discovery.recordedDiscoveries().at(-1)?.discovery;
+        if (id) {
+          last = id;
+          present(id);
+        }
+      };
+      window.addEventListener('keydown', read);
+      // A5 presents synchronously after record. Fall back only for a standalone record.
+      const pending = new Set<DiscoveryId>();
+      off.push(
+        () => {
+          window.removeEventListener('keydown', read);
+          pending.clear();
+        },
+        bus.on('discovery:recorded', ({ discovery: id }) => {
+          pending.add(id);
+          queueMicrotask(() => {
+            if (pending.delete(id)) present(id);
+          });
+        }),
+        bus.on('story:moment-experienced', (event) => {
+          pending.delete(event.discovery);
+          present(event.discovery, event);
+        }),
+        bus.on('puzzle:state-changed', ({ puzzle, state }) => {
+          if (state === 'solved' && puzzle === sequence.puzzle) presentSequence(false);
+        }),
+        bus.on('save:loaded', () => {
+          staged = false;
+          pending.clear();
+          last = undefined;
+          close();
+        }),
+        bus.on('journal:opened', close),
+        bus.on('engine:paused', ({ paused }) => {
+          if (card.hidden) return;
+          if (paused) window.clearTimeout(timer);
+          else advance();
+        }),
+      );
+    },
+    dispose() {
+      close();
+      for (const stop of off) stop();
+      card.remove();
+    },
+  };
+}

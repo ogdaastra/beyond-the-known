@@ -70,6 +70,24 @@ export interface GameEventMap {
 
   'discovery:connection-attempted': { readonly count: number; readonly insight: InsightId | null };
 
+  // Field presentation. Only physical actions change mechanisms.
+  'goal:changed': { readonly id: string; readonly text: string; readonly restored: boolean };
+  'story:moment-experienced': {
+    readonly discovery: DiscoveryId;
+    readonly kind: 'read' | 'listen' | 'witness';
+    readonly title: string;
+    readonly text: string;
+    readonly replay: boolean;
+  };
+  'equipment:changed': {
+    readonly reserve: boolean;
+    readonly light: boolean;
+    readonly receiver: boolean;
+    readonly restored: boolean;
+  };
+  'passage:opened': { readonly puzzle: PuzzleId; readonly position: Vec3 };
+  'revelation:staged': { readonly puzzle: PuzzleId; readonly position: Vec3 };
+
   // Interface (Agent 6)
   'journal:opened': Record<string, never>;
   'journal:closed': Record<string, never>;

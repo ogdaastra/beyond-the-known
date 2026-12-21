@@ -33,6 +33,8 @@ export interface ControllerOptions {
   readonly invertY?: boolean;
   readonly toggleSprint?: boolean;
   readonly toggleCrouch?: boolean;
+  readonly risingCurrent?: (feet: Vec3) => boolean;
+  readonly hasReserve?: () => boolean;
   readonly inAirStream?: (feet: Vec3) => boolean;
   /** Supplied at boot for streamed worlds. Resolves when the destination collider is live. */
   readonly prepareGround?: (feet: Vec3) => Promise<number>;
@@ -257,7 +259,10 @@ export class FirstPersonController implements GameSystem {
     if (depth > 0 && !refuge) {
       // Reserve enough air for a measured round trip and a short observation.
       const cost = 1 + Math.min(0.75, depth / 8);
-      this.breath = Math.max(0, this.breath - (dt * cost) / 36);
+      this.breath = Math.max(
+        0,
+        this.breath - (dt * cost) / (this.options.hasReserve?.() ? 72 : 36),
+      );
       if (this.breath === 0) this.forcedRise = true;
     } else {
       this.breath = Math.min(1, this.breath + dt / 4);
@@ -330,12 +335,19 @@ export class FirstPersonController implements GameSystem {
         : Number(input.isDown('swim_up')) - Number(input.isDown('swim_down'));
       // Stop on release, even mid-stroke. Only settle to the waterline with the eye in air.
       const hovering = inputY === 0 && water.depth > this.eye;
-      const lift = Math.min(inputY > 0 ? 2.6 : 1.1, (water.depth - FLOAT_DEPTH) * 4);
+      const assisted = inputY > 0 && this.options.risingCurrent?.(body.position);
+      const lift = Math.min(
+        assisted ? 4.4 : inputY > 0 ? 2.6 : 1.1,
+        (water.depth - FLOAT_DEPTH) * 4,
+      );
       // Streamline for shaft travel. Only an explicit descent at depth
       // can engage the glide. Releasing descent still stops immediately.
       this.plunge = inputY < 0 && this.sprint && water.depth > this.eye;
       const targetY = inputY < 0 ? (this.plunge ? -4.4 : -2.2) : lift;
-      const damped = Math.max(this.plunge ? -4.4 : -3, Math.min(3, this.verticalSpeed));
+      const damped = Math.max(
+        this.plunge ? -4.4 : -3,
+        Math.min(assisted ? 4.4 : 3, this.verticalSpeed),
+      );
       this.verticalSpeed = hovering ? 0 : damped + (targetY - damped) * Math.min(1, 12 * dt);
       this.delta[1] = this.verticalSpeed * dt;
       // A rising swimmer can follow a sloping underside out of a passage.

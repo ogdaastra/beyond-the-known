@@ -1,3 +1,4 @@
+import { enterGame } from '../enter-game';
 import { test, expect } from '@playwright/test';
 import type { GameServices } from '../../src/contracts';
 
@@ -47,6 +48,7 @@ test('key capture cancels, changes alternate bindings and honours a rebound paus
   page,
 }) => {
   await page.goto('/');
+  await enterGame(page);
   await page.getByRole('button', { name: 'Pause' }).click();
   const menu = page.getByRole('dialog');
   await menu.getByRole('button', { name: 'Key bindings', exact: true }).click();
@@ -112,6 +114,7 @@ test('mouse look clears the corners but keeps captions and pause controls access
 }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/');
+  await enterGame(page);
   const pause = page.locator('.pause-open');
   const saves = page.locator('.save-controls summary');
   await expect(pause).toBeVisible();
@@ -152,4 +155,36 @@ test('a failed checkpoint keeps a visible warning during mouse look', async ({ p
   await expect(page.locator('.save-controls summary')).toHaveText('Saves · Attention');
   await expect(page.locator('.save-controls summary')).toBeVisible();
   await expect(page.locator('.pause-open')).toBeHidden();
+});
+
+test('graphics presets explain and resize the scene, then persist on Continue', async ({
+  page,
+}) => {
+  test.slow();
+  await page.setViewportSize({ width: 800, height: 500 });
+  await page.goto('/');
+  await enterGame(page);
+  const settings = async () => {
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  };
+  await settings();
+  const preset = page.getByLabel('Graphics preset');
+  const canvas = page.locator('#game-canvas');
+  await expect(preset).toHaveValue('medium');
+  await preset.selectOption('high');
+  await expect(preset).toHaveAccessibleDescription(/100%.*3,?000 m/);
+  await preset.selectOption('low');
+  await expect(preset).toHaveAccessibleDescription(/75%.*600 m/);
+  await expect(canvas).toHaveAttribute('width', '600');
+  await expect(page.getByLabel('Field of view')).toHaveAccessibleDescription(/both sides/);
+  await expect(page.locator('.save-controls')).toContainText('Saved on this device');
+  await page.reload();
+  await enterGame(page, true);
+  await settings();
+  await expect(preset).toHaveValue('low');
+  await expect(canvas).toHaveAttribute('width', '600');
+  await page.getByRole('button', { name: 'Reset settings' }).click();
+  await expect(preset).toHaveValue('medium');
+  await expect(canvas).toHaveAttribute('width', '800');
 });

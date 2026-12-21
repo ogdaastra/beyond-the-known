@@ -1,0 +1,59 @@
+import { expect, test } from '@playwright/test';
+import type { GameServices } from '../../src/contracts';
+import { enterGame } from '../enter-game';
+
+test('the route shows a question and a regional arrival after the opening', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 800, height: 450 });
+  await page.goto('/');
+  await enterGame(page);
+  const goal = page.locator('.route-goal');
+  await expect(goal).toBeVisible();
+  await expect(page.locator('[data-goal]')).toHaveCount(1);
+  const pause = await page.locator('.pause-open').boundingBox();
+  const panel = await goal.boundingBox();
+  if (!pause || !panel) throw new Error('Missing controls');
+  expect(panel.y + panel.height).toBeLessThanOrEqual(pause.y);
+  await expect(goal.locator('span')).not.toBeEmpty();
+  await expect(page.locator('.route-arrival h2')).toBeVisible();
+  await page.locator('#game-canvas').click();
+  await expect(goal).toBeInViewport();
+});
+test('a saved observation updates the question and a crossing changes the card', async ({
+  page,
+}) => {
+  test.slow();
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/?debug');
+  const goal = page.locator('.route-goal span');
+  const card = page.locator('.route-arrival h2');
+  await expect(goal).toBeVisible({ timeout: 20000 });
+  const initial = await goal.textContent();
+  const area = await card.textContent();
+  await page.evaluate(() => {
+    const game = (window as Window & { __BTK__?: GameServices }).__BTK__;
+    if (!game) throw new Error('Boot failed');
+    const first = game.content.bundle.discoveries.find(
+      (item) => item.location?.position[0] === 24 && item.location.position[2] === 84,
+    );
+    if (
+      !first ||
+      !game.discovery.record(first.id as Parameters<GameServices['discovery']['record']>[0])
+    )
+      throw new Error('Recording failed');
+    game.bus.emit('save:requested', { reason: 'checkpoint' });
+    game.bus.emit('debug:teleport-requested', { position: [-56, -5, -130] });
+  });
+  await expect(goal).not.toHaveText(initial ?? '');
+  const changed = await goal.textContent();
+  const next = await page.evaluate(
+    () =>
+      (window as Window & { __BTK__?: GameServices }).__BTK__?.content.bundle.story?.[0]?.goals[1],
+  );
+  if (!next) throw new Error('Missing authored question');
+  await expect(page.locator('[data-goal]')).toHaveAttribute('data-goal', next.id);
+  await expect(goal).toHaveText(next.prompt);
+  await expect(card).not.toHaveText(area ?? '', { timeout: 20000 });
+  await page.reload();
+  await expect(goal).toHaveText(changed ?? '', { timeout: 20000 });
+});

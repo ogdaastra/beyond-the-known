@@ -101,12 +101,9 @@ export class FocusSites implements GameSystem {
         s.bus.on('puzzle:state-changed', ({ puzzle, state }) => {
           // The mechanism owns the checkpoint after this synchronous event.
           const record = controls.get(puzzle);
-          if (
-            state === 'solved' &&
-            record &&
-            this.sites.get(entityId(record))?.trigger === 'interact'
-          )
-            s.discovery.record(record);
+          const site = record && this.sites.get(entityId(record));
+          if (state === 'solved' && record && site?.trigger === 'interact')
+            this.present(s, site, s.discovery.record(record));
         }),
         s.bus.on('save:loaded', () => {
           this.held = 0;
@@ -118,7 +115,21 @@ export class FocusSites implements GameSystem {
       throw error;
     }
   }
+  private present(s: Services, def: DiscoveryDefinition, fresh: boolean) {
+    const discovery = discoveryId(def.id);
+    if (!fresh && !s.discovery.isRecorded(discovery)) return;
+    const { trigger, title, observation, storyMoment } = def;
+    s.bus.emit('story:moment-experienced', {
+      discovery,
+      kind: storyMoment?.kind ?? (trigger === 'read' || trigger === 'listen' ? trigger : 'witness'),
+      title: storyMoment?.heading ?? title,
+      text: storyMoment?.body ?? observation,
+      replay: !fresh,
+    });
+  }
+
   private respond(s: Services, def: DiscoveryDefinition, fresh: boolean) {
+    this.present(s, def, fresh);
     s.bus.emit('audio:cue', {
       cue: this.wet ? submergedCue : cue,
       position: def.location?.position ?? null,
@@ -146,7 +157,10 @@ export class FocusSites implements GameSystem {
         this.held = 1;
         const fresh = s.discovery.record(discoveryId(this.listening.id));
         if (this.wet) this.respond(s, this.listening, fresh);
-        else if (fresh) s.bus.emit('save:requested', { reason: 'checkpoint' });
+        else {
+          this.present(s, this.listening, fresh);
+          if (fresh) s.bus.emit('save:requested', { reason: 'checkpoint' });
+        }
       }
     }
     this.elapsed += dt;

@@ -1,4 +1,6 @@
 import { SYSTEM_ORDER, type GameSystem, type SaveSlotId, type SaveReason } from '../contracts';
+import { showTitle, type StartMenu } from './title';
+import { preferredSlot, slotName } from './slots';
 import './save-controls.css';
 
 function download(json: string, slot: SaveSlotId, suffix = ''): void {
@@ -11,8 +13,13 @@ function download(json: string, slot: SaveSlotId, suffix = ''): void {
   }, 1000);
 }
 
-/** One active slot in the M1 interface. Restore before enabling any automatic writes. */
-export function createSaveSystem(root: HTMLElement, slot: SaveSlotId): GameSystem {
+/** One active slot per session. Restore before enabling any automatic writes. */
+export function createSaveSystem(
+  root: HTMLElement,
+  fallback: SaveSlotId,
+  title?: StartMenu,
+): GameSystem {
+  let slot = title ? preferredSlot(title, fallback) : fallback;
   const panel = document.createElement('details');
   panel.className = 'save-controls';
   const heading = document.createElement('summary');
@@ -43,7 +50,8 @@ export function createSaveSystem(root: HTMLElement, slot: SaveSlotId): GameSyste
   return {
     id: 'saves',
     order: SYSTEM_ORDER.ui,
-    async init({ bus, clock, persistence }) {
+    async init(services) {
+      const { bus, clock, persistence } = services;
       root.append(panel);
       let enabled = false;
       let importing = false;
@@ -63,6 +71,7 @@ export function createSaveSystem(root: HTMLElement, slot: SaveSlotId): GameSyste
             const seconds = String(Math.floor(current.playtimeSeconds % 60)).padStart(2, '0');
             const at = new Date(current.updatedAt).toLocaleString();
             details.textContent =
+              (title ? slotName(slot) + ' · ' : '') +
               `Saved ${at} · Play time ${minutes}:${seconds}` +
               (backupFile ? ' · Previous save available until reload.' : '');
           })
@@ -83,13 +92,30 @@ export function createSaveSystem(root: HTMLElement, slot: SaveSlotId): GameSyste
         message.textContent = text;
         describe();
       };
-      try {
-        report(
-          (await persistence.load(slot))
-            ? 'Local save restored.'
-            : 'Autosaves every two minutes on this device.',
-        );
+      async function play(fresh: boolean) {
+        if (fresh && title) await title.restart(slot);
+        const restored = !fresh && (await persistence.load(slot));
+        report(restored ? 'Local save restored.' : 'Autosaves every two minutes on this device.');
         enabled = true;
+      }
+      try {
+        if (title) {
+          const close = showTitle(
+            root,
+            services,
+            await title.preview(slot),
+            play,
+            () => {
+              exportFile.click();
+            },
+            title,
+            slot,
+            (id) => {
+              slot = id;
+            },
+          );
+          stop.signal.addEventListener('abort', close);
+        } else await play(false);
       } catch {
         save.disabled = true;
         warn('Cannot restore. Autosave is off. Try exporting before importing a replacement.');

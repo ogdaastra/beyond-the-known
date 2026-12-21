@@ -1,4 +1,11 @@
-import { SYSTEM_ORDER, type GameSystem, type InputAction } from '../contracts';
+import {
+  audioCueId,
+  QUALITY_PRESETS,
+  SYSTEM_ORDER,
+  type GameSystem,
+  type InputAction,
+} from '../contracts';
+import type { recordedChapters } from './chapters';
 import { journalPages, renderJournal } from './journal';
 import { createControlHints } from './control-hints';
 import { Layers } from './layers';
@@ -26,9 +33,10 @@ const labels: Record<InputAction, string> = {
 export function createPauseMenu(
   root: HTMLElement,
   settings: Settings,
-  offerHints: boolean,
   version: string,
+  story?: { playOpening: () => void; chapters: () => ReturnType<typeof recordedChapters> },
 ): GameSystem {
+  const offerHints = !!story;
   const opener = document.createElement('button');
   opener.className = 'pause-open';
   opener.textContent = 'Pause';
@@ -118,7 +126,7 @@ export function createPauseMenu(
         bus.emit('save:requested', { reason: 'auto' });
       };
       const field = (
-        key: keyof Preferences,
+        key: Exclude<keyof Preferences, 'preset'>,
         label: string,
         min = 0,
         max = 1,
@@ -161,6 +169,7 @@ export function createPauseMenu(
         row.append(name, control);
         if (numeric) row.append(reading);
         options.append(row);
+        return control;
       };
       function cancelCapture() {
         capture = undefined;
@@ -201,12 +210,18 @@ export function createPauseMenu(
       function showJournal(trigger: HTMLButtonElement) {
         feedback.textContent = '';
         function refresh() {
-          renderJournal(pages, journalPages(services.content, services.discovery), (ids) => {
-            if (!services.discovery.proposeConnection(ids)) return false;
-            bus.emit('save:requested', { reason: 'checkpoint' });
-            refresh();
-            return true;
-          });
+          renderJournal(
+            pages,
+            journalPages(services.content, services.discovery),
+            (ids) => {
+              if (!services.discovery.proposeConnection(ids)) return false;
+              bus.emit('save:requested', { reason: 'checkpoint' });
+              refresh();
+              return true;
+            },
+            story?.chapters(),
+            settings.values.captions,
+          );
         }
         refresh();
         layers.push(journal, trigger);
@@ -229,6 +244,7 @@ export function createPauseMenu(
       const look = document.createElement('span');
       context.append(look, build);
       home.append(context, resume, configure, bindings, browse);
+      if (story) home.append(button('Replay opening', story.playOpening));
       function group(name: string) {
         const heading = document.createElement('h3');
         heading.textContent = name;
@@ -255,12 +271,68 @@ export function createPauseMenu(
       }
       field('sensitivity', 'Mouse sensitivity', 0.1, 3, 0.1, '×');
       field('invertY', 'Invert vertical look');
-      field('fov', 'Field of view', 50, 100, 1, '°');
+      group('Graphics');
+      const graphics = document.createElement('label');
+      const label = document.createElement('span');
+      label.textContent = 'Graphics preset';
+      const preset = document.createElement('select');
+      preset.name = 'preset';
+      const detail = document.createElement('p');
+      detail.className = 'graphics-detail';
+      detail.id = 'graphics-detail';
+      detail.setAttribute('role', 'status');
+      preset.setAttribute('aria-describedby', detail.id);
+      const descriptions = {
+        low: 'Less detail and softer edges for slower computers.',
+        medium: 'Balanced detail and distance for everyday play.',
+        high: 'More distant scenery, with a higher graphics load.',
+      };
+      for (const name of ['low', 'medium', 'high'] as const) {
+        const item = new Option(name.charAt(0).toUpperCase() + name.slice(1), name);
+        preset.add(item);
+      }
+      preset.onchange = () => {
+        const next = preset.value;
+        if (next !== 'low' && next !== 'medium' && next !== 'high') return;
+        settings.values.preset = next;
+        changed();
+      };
+      refreshers.push(() => {
+        const key = settings.values.preset;
+        preset.value = key;
+        const { resolutionScale, viewDistance } = QUALITY_PRESETS[key];
+        const summary =
+          'Resolution scale ' +
+          String(Math.round(resolutionScale * 100)) +
+          '% · View distance up to ' +
+          viewDistance.toLocaleString() +
+          ' m';
+        detail.textContent =
+          summary + '. ' + descriptions[key] + ' Scale affects the scene only. Text stays sharp.';
+      });
+      graphics.append(label, preset);
+      options.append(graphics, detail);
+      const fov = field('fov', 'Field of view', 50, 100, 1, '°');
+      const guide = document.createElement('p');
+      guide.className = 'graphics-detail';
+      guide.id = 'view-guide';
+      guide.textContent =
+        'Higher angles show more on both sides. Lower angles make distant objects look larger.';
+      fov.setAttribute('aria-describedby', guide.id);
+      options.append(guide);
       group('Reading and motion');
       field('reducedMotion', 'Reduce motion');
       field('textScale', 'Text size', 100, 150, 5, '%');
       group('Audio and captions');
       field('volume', 'Master volume', 0, 100, 1, '%');
+      if (story) {
+        field('music', 'Music volume', 0, 100, 1, '%');
+        options.append(
+          button('Preview music', () => {
+            services.audio.play(audioCueId('score_sample'));
+          }),
+        );
+      }
       field('subtitles', 'Subtitles');
       field('captions', 'Sound captions');
       options.append(
@@ -294,7 +366,7 @@ export function createPauseMenu(
       root.append(opener, dialog);
 
       function open(withJournal = false, releasedPointer = false) {
-        if (dialog.open) return;
+        if (dialog.open || root.querySelector('dialog[open]')) return;
         previouslyPaused = clock.paused;
         relock = input.pointerLocked || releasedPointer;
         look.textContent = relock
@@ -348,6 +420,11 @@ export function createPauseMenu(
         'keydown',
         (event) => {
           if (event.isComposing || event.altKey || event.metaKey) return;
+          if (
+            (!dialog.open && clock.paused) ||
+            (event.target instanceof Element && event.target.closest('.opening'))
+          )
+            return;
           const escape = event.code === 'Escape';
           const pause = escape || input.bindings().pause.includes(event.code);
           // Keep native Tab navigation outside pointer lock and inside the dialog.

@@ -14,7 +14,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   use: {
     ...smoke.use,
-    baseURL: 'https://zealous-ground-02a972e10.6.azurestaticapps.net',
+    baseURL: process.env['LIVE_URL'] ?? 'https://beyond-the-known-smoky.vercel.app',
     viewport: { width: 640, height: 360 },
   },
 });

@@ -1,0 +1,257 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "story_chain1_slice",
+    "title": "The Downward Instrument",
+    "regions": ["arrival_basin", "submerged_ruins"],
+    "opening": {
+      "title": "Beyond the Known",
+      "subtitle": "Arrival Basin — Uncharted Surface",
+      "beats": [
+        {
+          "id": "opening_01_deflection",
+          "heading": "Flight Recorder — Final Log",
+          "text": "Course deflected smoothly off transit vector onto a low-frequency bearing beneath this basin. Hull intact; drive coils cold and inert.",
+          "caption": "Low mechanical hum dies away.",
+          "durationSeconds": 5
+        },
+        {
+          "id": "opening_02_horizon",
+          "heading": "Surface Telemetry",
+          "text": "Downward gravitation holds at 9.81 metres per second squared beneath a pale star and a moonless sky, yet the sea horizon curves sharply down.",
+          "caption": "Coastal wind crosses dry stone.",
+          "durationSeconds": 5
+        },
+        {
+          "id": "opening_03_piers",
+          "heading": "Visual Survey",
+          "text": "Ahead of the landing terrace, tall split-blade stone piers descend towards clear water. A steady low beat rises through the rock underfoot every twelve seconds.",
+          "caption": "A faint twelve-second beat resonates below.",
+          "durationSeconds": 5.5
+        },
+        {
+          "id": "opening_04_begin",
+          "heading": "Field Kit Ready",
+          "text": "Scanner and signal receiver online. Record what you observe in the journal, and connect entries whenever recurring patterns appear.",
+          "durationSeconds": 4.5
+        }
+      ],
+      "firstGoal": "goal_01_survey_craft"
+    },
+    "arrivalCards": [
+      {
+        "region": "arrival_basin",
+        "title": "Arrival Basin",
+        "subtitle": "Sunlit coastal terraces and split dark stone"
+      },
+      {
+        "region": "submerged_ruins",
+        "title": "Submerged Ruins",
+        "subtitle": "Flooded stone ribs descending into deep water"
+      }
+    ],
+    "chapters": [
+      {
+        "number": 1,
+        "id": "ch1_landfall",
+        "title": "Landfall",
+        "summary": "The inert survey craft, the steep horizon, and the first stone structures above the water."
+      },
+      {
+        "number": 2,
+        "id": "ch2_hollow_rim",
+        "title": "The Hollow Rim",
+        "summary": "Gravity, sub-crust echoes, pulsing shore pools, and the notched conduit along the northern edge."
+      },
+      {
+        "number": 3,
+        "id": "ch3_beneath_surface",
+        "title": "Beneath the Surface",
+        "summary": "Submerged stone ribs, clear underwater acoustics, and the deeper chambers to the north."
+      },
+      {
+        "number": 4,
+        "id": "ch4_downward_instrument",
+        "title": "The Downward Instrument",
+        "summary": "The lower resonance bench, the shuttered western sluice, and what lies beneath the shelf."
+      }
+    ],
+    "goals": [
+      {
+        "id": "goal_01_survey_craft",
+        "order": 1,
+        "chapter": 1,
+        "region": "arrival_basin",
+        "prompt": "Examine the silent survey craft on the stone terrace beside the landing pad.",
+        "detail": "Scan the undamaged craft to record its final flight log and bearing.",
+        "completeWhen": {
+          "kind": "any_discovery",
+          "discoveries": ["basin_silent_craft"]
+        }
+      },
+      {
+        "id": "goal_02_terrace_hum",
+        "order": 2,
+        "chapter": 1,
+        "region": "arrival_basin",
+        "prompt": "Follow the worn trail past the split stone piers and trace the twelve-second beat on the central terrace.",
+        "detail": "Listen at the recessed metal-slatted ring in the basin floor.",
+        "completeWhen": {
+          "kind": "any_discovery",
+          "discoveries": ["basin_subterranean_hum"]
+        }
+      },
+      {
+        "id": "goal_03_basin_anomalies",
+        "order": 3,
+        "chapter": 2,
+        "region": "arrival_basin",
+        "prompt": "Survey the basin's dry channels, bedrock sounding slab, eastern knoll and pulsing shore pools.",
+        "detail": "Record three physical readings across the upper terrace and shoreline.",
+        "completeWhen": {
+          "kind": "min_discoveries",
+          "discoveries": [
+            "basin_split_blade_arches",
+            "basin_dry_channels",
+            "basin_hollow_sounding",
+            "basin_gravity_reading",
+            "basin_radial_tide_pools"
+          ],
+          "count": 3
+        }
+      },
+      {
+        "id": "goal_04_northern_conduit",
+        "order": 4,
+        "chapter": 2,
+        "region": "arrival_basin",
+        "prompt": "Investigate the carved stone plinth and three-pillar hatch overlooking the northern water.",
+        "detail": "Read the notched interval carvings beside the shore and test the pillars.",
+        "completeWhen": {
+          "kind": "any_discovery",
+          "discoveries": ["basin_coastal_glyphs", "basin_sealed_aperture"]
+        }
+      },
+      {
+        "id": "goal_05_shallow_dive",
+        "order": 5,
+        "chapter": 3,
+        "region": "arrival_basin",
+        "prompt": "Dive along the western sea shelf to trace the submerged stone ribs and deep seabed signal.",
+        "detail": "Follow the sloping seabed down towards the twenty-metre alloy dish.",
+        "completeWhen": {
+          "kind": "any_discovery",
+          "discoveries": ["basin_sunken_rib_arch", "basin_seabed_resonator"]
+        }
+      },
+      {
+        "id": "goal_06_crossing_north",
+        "order": 6,
+        "chapter": 3,
+        "region": "submerged_ruins",
+        "prompt": "Swim north beyond the basin shelf into the submerged chambers and inspect the descending stone ribs.",
+        "detail": "Follow the open northern channel and listen along the eastern fluted wall.",
+        "completeWhen": {
+          "kind": "any_discovery",
+          "discoveries": ["ruins_submerged_ribs", "ruins_acoustic_flutes"]
+        }
+      },
+      {
+        "id": "goal_07_deep_bench",
+        "order": 7,
+        "chapter": 4,
+        "region": "submerged_ruins",
+        "prompt": "Descend to the lower seabed bench where the twelve-second signal peaks and examine the eastern alcove.",
+        "detail": "Track the receiver clarity to the lower dish and read the carved wave tablet.",
+        "completeWhen": {
+          "kind": "any_discovery",
+          "discoveries": ["ruins_deep_signal_clarity", "ruins_liquid_wave_glyphs"]
+        }
+      },
+      {
+        "id": "goal_08_sluice_and_revelation",
+        "order": 8,
+        "chapter": 4,
+        "region": "submerged_ruins",
+        "prompt": "Investigate the shuttered western sluice and connect your Arrival Basin and Submerged Ruins entries in the journal.",
+        "detail": "Test the valve rings on the western edge of the lower bench, then review linked evidence in the journal.",
+        "completeWhen": {
+          "kind": "any_insight",
+          "insights": ["ins_rev1_downward_instrument"]
+        }
+      },
+      {
+        "id": "goal_09_revisit_basin",
+        "order": 9,
+        "chapter": 4,
+        "region": "arrival_basin",
+        "prompt": "Review the updated Arrival Basin entries in your journal, or return to the surface with new eyes.",
+        "detail": "Earlier observations in the journal now carry annotations reflecting what you uncovered below."
+      }
+    ],
+    "equipmentGrants": [
+      {
+        "id": "equip_harmonic_receiver",
+        "name": "Tuned Signal Receiver",
+        "discovery": "basin_subterranean_hum",
+        "capability": "signal_range",
+        "description": "Calibrated to the twelve-second subterranean fundamental, extending bearing lock across the outer shelf and northern chambers.",
+        "notification": "Equipment calibrated: Tuned Signal Receiver (extended bearing range).",
+        "spoilerTier": 0
+      },
+      {
+        "id": "equip_pressure_rebreather",
+        "name": "Deep-Shelf Rebreather",
+        "discovery": "basin_seabed_resonator",
+        "capability": "dive_depth",
+        "description": "Seabed pressure calibration extends breath endurance for sustained dives into the twenty-six-metre northern benches.",
+        "notification": "Equipment fitted: Deep-Shelf Rebreather (extended dive endurance).",
+        "spoilerTier": 1
+      },
+      {
+        "id": "equip_abyssal_lamp",
+        "name": "Submerged Survey Lamp",
+        "discovery": "ruins_submerged_alloy_seam",
+        "capability": "dive_light",
+        "description": "High-contrast survey beam tuned to cut through deep teal-indigo twilight and illuminate carved tablets at depth.",
+        "notification": "Equipment upgraded: Submerged Survey Lamp (deeper reach in dark water).",
+        "spoilerTier": 1
+      }
+    ],
+    "revelation": {
+      "id": "rev_first_downward_instrument",
+      "insight": "ins_rev1_downward_instrument",
+      "puzzle": "puz_ruins_resonance_sluice",
+      "region": "submerged_ruins",
+      "position": [-18, -26, -224],
+      "lightShiftSeconds": 2.5,
+      "worldChange": "The western sluice shutter retracts into the sill, flooding the dry inner chamber, coupling the deep harmonic cleanly through seawater and opening the sheer drop into the fifty-metre abyssal cut.",
+      "returnPrompt": "Connect your Arrival Basin and Submerged Ruins observations in the journal, then return to the surface with new eyes.",
+      "beats": [
+        {
+          "id": "rev_beat_01_flood",
+          "heading": "Seawater Coupling",
+          "text": "Seawater floods the air-locked chamber. At once, the muffled rattle against the dry wall clears into a resonant low chord carrying effortlessly through the water column.",
+          "caption": "Chamber flooded. Deep resonance coupled.",
+          "durationSeconds": 4.5
+        },
+        {
+          "id": "rev_beat_02_overlook",
+          "heading": "The Abyssal Cut",
+          "text": "As the alloy shutter glides down into the sill, pale citron alloy seams brighten along the plunging ribs below—descending unbroken fifty metres into dark bedrock.",
+          "caption": "Alloy seams brighten along the plunging stone ribs.",
+          "durationSeconds": 5.5
+        },
+        {
+          "id": "rev_beat_03_lookback",
+          "heading": "One Continuous Structure",
+          "text": "Looking back up the central channel towards the sunlit surface, the same canted masonry rises without a single break from the abyssal cut all the way to the dry piers of Arrival Basin.",
+          "caption": "A steady twelve-second harmonic settles across both benches.",
+          "durationSeconds": 5.5
+        }
+      ],
+      "spoilerTier": 2
+    },
+    "spoilerTier": 1
+  }
+]

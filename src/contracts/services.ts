@@ -15,6 +15,7 @@ import type {
   PatternDefinition,
   PuzzleDefinition,
   RegionDefinition,
+  StorySliceDefinition,
   StructureDefinition,
 } from './content';
 import type { EventBus, SaveReason } from './events';
@@ -27,6 +28,7 @@ import type {
   PuzzleId,
   RegionId,
   SaveSlotId,
+  StoryId,
   StructureId,
 } from './ids';
 import type { Vec2, Vec3 } from './math';
@@ -273,6 +275,7 @@ export interface ContentService {
   puzzle(id: PuzzleId): PuzzleDefinition | undefined;
   creature(id: CreatureId): CreatureDefinition | undefined;
   structure(id: StructureId): StructureDefinition | undefined;
+  story(id: StoryId): StorySliceDefinition | undefined;
 }
 
 // ---------------------------------------------------------------------------------------------

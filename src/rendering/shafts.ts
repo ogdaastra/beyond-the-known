@@ -7,6 +7,7 @@ export const shafts = `
   ${passageField}
   uniform float deepZone;
   uniform vec4 localLight;
+  uniform vec3 stageLight;
   float seaBeams(vec3 samplePoint, float phase) {
     vec2 q = samplePoint.xz - samplePoint.y * vec2(0.32, -0.51);
     float fold = sin(dot(q, vec2(0.24, 0.67)) + phase * 0.23);
@@ -35,6 +36,14 @@ export const shafts = `
     float bounce = 0.46 * mid.y + 0.28 * endLight.y;
     vec3 daylight = vec3(0.19,0.57,0.55) * strength * (1.0 - exp(-reach * 0.18))
       * (0.08 + 0.25 * overhead + (0.18 + 0.34 * overhead) * bands);
+    // One continuous column through the submerged sky, surface and
+    // opaque geometry. Short rays stop at the first visible receiver.
+    if (stageLight.x + stageLight.y > 0.0) {
+      float curtain = smoothstep(0.12,0.88,bands) * (0.32 + 0.68*overhead);
+      float scatter = smoothstep(0.0, 9.0, reach) * smoothstep(6.0, 18.0, depth);
+      daylight += scatter * (vec3(0.075,0.34,0.31) * stageLight.x * (0.20+curtain)
+                + vec3(0.39,0.33,0.13) * stageLight.y * (0.06 + curtain));
+    }
     return daylight * (1.0 - 0.78 * mid.x)
       + vec3(0.27,0.72,0.64) * bounce * smoothstep(0.0, 7.5, reach) * strength;
   }

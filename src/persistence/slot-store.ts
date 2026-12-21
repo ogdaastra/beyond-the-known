@@ -3,7 +3,7 @@ import type { SaveSlotId } from '../contracts';
 export interface SlotStore {
   read(slot: SaveSlotId): Promise<string | undefined>;
   all(): Promise<string[]>;
-  remove(slot: SaveSlotId): Promise<void>;
+  remove(slot: SaveSlotId, previous: string | undefined): Promise<void>;
   write(slot: SaveSlotId, json: string, previous: string | undefined): Promise<void>;
 }
 
@@ -71,8 +71,15 @@ export class IndexedDBStore implements SlotStore {
     return this.run<string[]>('readonly', (store) => store.getAll() as IDBRequest<string[]>);
   }
 
-  async remove(slot: SaveSlotId): Promise<void> {
-    await this.run('readwrite', (store) => store.delete(slot));
+  async remove(slot: SaveSlotId, previous: string | undefined): Promise<void> {
+    await this.run<unknown>(
+      'readwrite',
+      (store) => store.get(slot),
+      (current, store) => {
+        checkRevision(current, previous);
+        store.delete(slot);
+      },
+    );
   }
 
   async write(slot: SaveSlotId, json: string, previous: string | undefined): Promise<void> {

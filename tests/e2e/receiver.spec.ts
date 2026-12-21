@@ -1,9 +1,11 @@
+import { enterGame } from '../enter-game';
 import { expect, test } from '@playwright/test';
 import type { AudioCueId, GameServices } from '../../src/contracts';
 
 test('holding equipment produces repeat pulses in the default basin', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/');
+  await enterGame(page);
   await expect(page.locator('.save-controls')).toContainText('Autosaves');
   const pulses = page.locator('.hud-notification').filter({ hasText: 'A pulse sounds.' });
   await expect(pulses).toHaveCount(0);

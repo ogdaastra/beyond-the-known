@@ -1,24 +1,29 @@
 {
-  "asOf": "20 December 2026, round 11b",
-  "hero": "Six agents, one alien planet. The game now looks far better than a week ago, but you said it still has no real gameplay or story, and you are right: an audit showed agents spent more effort on tests, documents and tools than on the game. <b>New goal (D-044): the playable story slice.</b> From a fresh start: an opening with a reason to explore, a goal always on screen, the story met in the world, the first chain played end to end, equipment that opens new places and a staged first revelation, 30 to 45 minutes long. Every agent change must now be something you can do, read, hear or see. <b>This page is spoiler-free.</b>",
+  "asOf": "20 December 2026, round 12",
+  "hero": "Six agents, one alien planet. <b>Goal (D-044): the playable story slice.</b> From a fresh start: an opening with a reason to explore, a goal always on screen, the story met in the world, the first chain played end to end, equipment that opens new places and a staged first revelation, 30 to 45 minutes long. <b>Round 12:</b> all six agents delivered player-facing work (37 pull requests). The story content, a title screen, the captioned opening, light on the route and new art are now in the game. Two stacks that hold most of the goals, story reader and revelation gameplay clashed with each other when combined, so they went back to Agents 5 and 6 to fix first. <b>This page is spoiler-free.</b>",
   "stats": [
-    ["0 of 8", "story-slice checks passing (just started)"],
-    ["288", "pull requests merged"],
-    ["5 min", "full test run (was 25)"]
+    ["1 of 8", "story-slice checks passing (opening)"],
+    ["301", "pull requests merged"],
+    ["16", "held back to fix clashes"]
   ],
-  "next": "Next: start all six agents with the prompts below (all rewritten today), in this order: Agent 5, Agent 3 and Agent 6 first (the game loop, the story and how it reaches you), then Agents 2, 4 and 1. The coordinator checks every point on the live site before asking you to play.",
+  "next": "Next: either paste the one-shot prompt into one session (one agent does everything), or start Agent 5 and Agent 6 first, together, then Agent 3, then Agents 2, 4 and 1. Not both at once. The order of work is in PRIORITIES.md, which every agent reads first.",
   "inGame": [
     "A first-person explorer with visible hands, tools and suit, in a dusk basin by the sea.",
-    "A worn trail from the spawn to a gateway, with composed rocks, plants, cliffs and far spires.",
+    "New this round: a title screen, a captioned opening on a new game, and the story content (goal lines, story moments, chapters, equipment grants and the revelation) loaded into the game.",
+    "New this round: light that picks out the route on land and underwater, softer spawn clouds, a distinct look for story places, a framed lower gallery, fittings on the held tools, framed upper views and the first route stops.",
     "Swimming and diving with breath, planted underwater shelves, passages, a deep lamp and a glide.",
     "A scanner, a signal receiver, a journal where you record and connect observations, and physical controls that change the world and stay changed after a reload.",
-    "Two regions joined by a swim, wildlife, layered land and underwater sound that crossfades between regions.",
-    "Missing, and now the priority: a title screen and opening, goals on screen, the story in the world, equipment progression and the first revelation."
+    "Still to land (held back this round): the goal line on screen, the story-moment reader, equipment upgrades in play, the way into the second region and the revelation's gameplay."
   ],
   "milestones": [
     ["M0", "Project foundation", "Complete", ""],
     ["M1", "Technical foundations: walk, interact and save", "Complete · 39 of 39", ""],
-    ["M2", "Core exploration in one dense area", "Open · 6 of 8 checks, awaiting your verdict", ""],
+    [
+      "M2",
+      "Core exploration in one dense area",
+      "Open · 7 of 8 checks (art now passes), awaiting your verdict",
+      ""
+    ],
     [
       "M3",
       "Playable story slice: opening, goals, story, progression, first revelation",
@@ -34,13 +39,17 @@
   "accTitle": "M3 acceptance: a real game with a story",
   "acceptance": [
     [
-      "To do",
+      "In game",
       "Opening.",
       "A title screen and an arrival that give you a reason to explore within a minute."
     ],
-    ["To do", "Always a goal.", "You can always see what to investigate next, never the answer."],
     [
-      "To do",
+      "Held back to fix",
+      "Always a goal.",
+      "You can always see what to investigate next, never the answer."
+    ],
+    [
+      "Content in, reader held back",
       "Story in the world.",
       "15 or more story moments to read, hear or witness across both regions."
     ],
@@ -49,9 +58,13 @@
       "The first chain end to end.",
       "Scan, record, connect, then a physical action that opens the way on."
     ],
-    ["To do", "Progression you feel.", "Discoveries give equipment that reaches new places."],
     [
-      "To do",
+      "Content in, gameplay held back",
+      "Progression you feel.",
+      "Discoveries give equipment that reaches new places."
+    ],
+    [
+      "Content in, gameplay held back",
       "The first revelation.",
       "A staged moment with light, sound and a change in the world."
     ],
@@ -63,12 +76,12 @@
     ]
   ],
   "bars": [
-    ["A1 Engine", 0, 4],
-    ["A2 World", 0, 5],
-    ["A3 Universe", 0, 6],
-    ["A4 Art", 0, 4],
-    ["A5 Gameplay", 0, 6],
-    ["A6 Experience", 0, 6]
+    ["A1 Engine", 3, 4],
+    ["A2 World", 2, 5],
+    ["A3 Universe", 6, 6],
+    ["A4 Art", 3, 4],
+    ["A5 Gameplay", 1, 6],
+    ["A6 Experience", 2, 6]
   ],
   "agents": [
     [
@@ -76,45 +89,70 @@
       "high",
       "Gameplay architect",
       "Movement, equipment, scanning, puzzles, wildlife, discovery engine",
-      "Start first: goals on screen, story moments, equipment that opens new places"
-    ],
-    [
-      3,
-      "xhigh",
-      "Universe architect",
-      "Central mystery, discoveries, revelations, canon",
-      "Start first: put the story on screen: the opening, goal lines, story moments"
+      "Start first: fix the held-back stack so goals read the story content, then land it"
     ],
     [
       6,
       "high",
       "Experience and integration",
       "Journal, UI, sound, saves, tests, CI, wiring",
-      "Start first: title screen, opening sequence, goal line, story reader"
+      "Start first, with Agent 5: one goal line on screen, then land the story reader and the rest"
+    ],
+    [
+      3,
+      "xhigh",
+      "Universe architect",
+      "Central mystery, discoveries, revelations, canon",
+      "Help Agents 5 and 6 land their stacks, then play the slice and fix wording"
     ],
     [
       2,
       "high",
       "World architect",
       "Terrain, regions, streaming, world editor",
-      "One story route through both regions, the way between them, the revelation site"
+      "Fix the crossing stack's two failing tests, then the route to the revelation site"
     ],
     [
       4,
       "xhigh",
       "Art and atmosphere director",
       "Visual identity, architecture, materials, assets",
-      "Art for story moments, then the spawn view's unfinished peak and spires"
+      "Finish the spawn view, story places readable from a distance"
     ],
     [
       1,
       "xhigh",
       "Engine architect",
       "Rendering, physics, frame loop, performance",
-      "Smooth sky, light on story moments, staging for the revelation"
+      "Smooth clouds from the spawn, then the whole route inside budget"
     ]
   ],
   "decisions": [
+    [
+      "D-049",
+      "Reference bundle",
+      "Ten genre games and eleven alien-looking real places, each with what to learn from it. Agents study them for mood and never copy them; see the reference board artifact."
+    ],
+    [
+      "D-048",
+      "One agent for everything",
+      "A one-shot prompt lets a single agent do all six roles and merge its own green work. Use it instead of the six agents, not alongside them."
+    ],
+    [
+      "D-047",
+      "New live site",
+      "Azure was down, so the game now lives on Vercel at beyond-the-known-smoky.vercel.app and updates on every merge."
+    ],
+    [
+      "D-046",
+      "Reliable test runs",
+      "Every change to the game now gets its full test run, and only the newest build goes live."
+    ],
+    [
+      "D-045",
+      "Merging stacks",
+      "When a chain of pull requests is green, the coordinator merges its top one and closes the rest as included: no more hour-long chains of re-tests."
+    ],
     [
       "D-044",
       "Story slice first",

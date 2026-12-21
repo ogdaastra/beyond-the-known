@@ -197,3 +197,26 @@ it('binds the second region and keeps the two physical sources separate', () => 
   expect(record).toHaveBeenCalledExactlyOnceWith(discoveryId('ruins_flooded_sluice_gate'));
   expect(save).not.toHaveBeenCalled();
 });
+
+it('presents active records once per action and distinguishes a revisit', () => {
+  const { bus, save, sites, camera } = fixture();
+  const moment = vi.fn();
+  bus.on('story:moment-experienced', moment);
+  for (const verb of ['read', 'listen'] as const) {
+    const target = entityId('test_' + verb);
+    for (const replay of [false, true]) {
+      bus.emit('interaction:performed', { target, verb });
+      expect(moment).toHaveBeenLastCalledWith(
+        expect.objectContaining({ kind: verb, replay, text: 'Test' }),
+      );
+    }
+  }
+  camera.position.set(0, 0, 0);
+  sites.update(0.25);
+  sites.update(0.25);
+  expect(moment).toHaveBeenLastCalledWith(
+    expect.objectContaining({ kind: 'witness', replay: false }),
+  );
+  expect(moment).toHaveBeenCalledTimes(5);
+  expect(save).toHaveBeenCalledTimes(3);
+});

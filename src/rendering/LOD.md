@@ -18,3 +18,10 @@ all levels. Do not attach interactive targets independently to every visual copy
 On eviction call `dispose()`, then clean up placement-owned materials and release
 the leases. A root represents one placement. Construct a new one for each location
 so that quality changes and teardown stay independent.
+
+The basin art registration uses `landmarkDetail` for paired GLB geometries.
+It keeps one named mesh per placement and borrows both shapes from the same
+tile lease. Switch out at 112 m (84 m on low) with the same 10% hysteresis
+and camera zoom correction. Individually fitted geometry such as a skirt
+keeps the art provider's adjustment. Eviction restores the original shape
+and removes the hook before the lease is released.
