@@ -2,15 +2,18 @@ import { SpotLight } from 'three';
 import {
   discoveryId,
   SYSTEM_ORDER,
+  type EquipmentCapability,
   type GameSystem,
   type GameServices,
   type Unsubscribe,
 } from '../contracts';
 
 const headings = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-const cell = discoveryId('basin_silent_craft');
-const coil = discoveryId('basin_subterranean_hum');
-const seal = discoveryId('basin_uncorroded_alloy');
+const readouts: Record<EquipmentCapability, string> = {
+  dive_light: 'Lamp · 22 m',
+  dive_depth: 'Air ×2',
+  signal_range: 'RX · 60 m',
+};
 
 /** Physical field work reconfigures the kit. No puzzle or insight checks. */
 export class SurveyGear implements GameSystem {
@@ -25,7 +28,8 @@ export class SurveyGear implements GameSystem {
   receiver = false;
   light = false;
   constructor(private readonly root: HTMLElement) {}
-  init({ bus, discovery, render }: GameServices) {
+  init({ bus, discovery, render, content }: GameServices) {
+    const grants = content.bundle.story?.[0]?.equipmentGrants ?? [];
     const panel = document.createElement('div');
     panel.className = 'survey-gear';
     panel.style.cssText =
@@ -41,16 +45,15 @@ export class SurveyGear implements GameSystem {
     render.add(lamp);
     render.add(lamp.target);
     const refresh = (restored: boolean) => {
-      this.light = discovery.isRecorded(cell);
-      this.receiver = discovery.isRecorded(coil);
-      this.reserve = discovery.isRecorded(seal);
-      kit.textContent = [
-        this.light && 'Dive lamp',
-        this.receiver && 'Long-range RX',
-        this.reserve && 'Air reserve ×2',
-      ]
-        .filter(Boolean)
-        .join('  ·  ');
+      const equipped = new Set(
+        grants
+          .filter((grant) => discovery.isRecorded(discoveryId(grant.discovery)))
+          .map((grant) => grant.capability),
+      );
+      this.light = equipped.has('dive_light');
+      this.receiver = equipped.has('signal_range');
+      this.reserve = equipped.has('dive_depth');
+      kit.textContent = [...equipped].map((capability) => readouts[capability]).join('   /   ');
       panel.hidden = !kit.textContent;
       bus.emit('equipment:changed', {
         reserve: this.reserve,
@@ -67,7 +70,11 @@ export class SurveyGear implements GameSystem {
         refresh(true);
       }),
       bus.on('discovery:recorded', ({ discovery: id }) => {
-        if (id === cell || id === coil || id === seal) refresh(false);
+        const gained = grants.filter((grant) => grant.discovery === id);
+        if (!gained.length) return;
+        refresh(false);
+        for (const grant of gained)
+          bus.emit('ui:notification', { kind: 'system', text: grant.notification });
       }),
       () => {
         panel.remove();

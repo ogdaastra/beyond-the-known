@@ -560,7 +560,7 @@ async function boot(): Promise<void> {
       new FirstPersonKit(
         () => player.movementMode,
         () => settings.values.reducedMotion,
-        () => makeFieldKit(render.assets, { bus, discovery }),
+        () => makeFieldKit(render.assets, bus),
         () => player.bracing,
         () => player.gliding,
       ),

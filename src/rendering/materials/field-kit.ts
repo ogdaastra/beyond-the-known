@@ -1,6 +1,6 @@
 import { BufferGeometry, Group, Mesh, MeshLambertMaterial } from 'three';
 import {
-  discoveryId,
+  type GameEventMap,
   type GameServices,
   type RenderAssets,
   type Unsubscribe,
@@ -8,10 +8,8 @@ import {
 import kitUrl from '../../../assets/models/field-kit.glb?url';
 import fittingsUrl from '../../../assets/models/field-fittings.glb?url';
 
-type FieldState = Pick<GameServices, 'bus' | 'discovery'>;
-
 /** Rigid joints in metres. The pose owner can move them even before the GLB arrives. */
-export function makeFieldKit(assets: RenderAssets | undefined, field?: FieldState) {
+export function makeFieldKit(assets: RenderAssets | undefined, bus?: GameServices['bus']) {
   const material = new MeshLambertMaterial({ vertexColors: true, emissive: 0x111824 });
   const empty = new BufferGeometry();
   const parts: Mesh[] = [];
@@ -60,7 +58,7 @@ export function makeFieldKit(assets: RenderAssets | undefined, field?: FieldStat
     void install(assets, kitUrl, parts).catch((error: unknown) => {
       if (!closed) console.warn('Field kit unavailable', error);
     });
-  if (field && assets) {
+  if (bus && assets) {
     const fittings: Mesh[] = [];
     const lamp = joint('lamp-housing', fittings);
     const winding = joint('receiver-winding', fittings);
@@ -68,12 +66,11 @@ export function makeFieldKit(assets: RenderAssets | undefined, field?: FieldStat
     scanner.add(lamp, cell);
     receiver.add(winding);
     let requested = false;
-    // These are the three persistent field records used by the gameplay
-    // equipment system. Rendering never grants equipment or writes a save.
-    const refresh = () => {
-      lamp.visible = field.discovery.isRecorded(discoveryId('basin_silent_craft'));
-      winding.visible = field.discovery.isRecorded(discoveryId('basin_subterranean_hum'));
-      cell.visible = field.discovery.isRecorded(discoveryId('basin_uncorroded_alloy'));
+    lamp.visible = winding.visible = cell.visible = false;
+    const refresh = (state: GameEventMap['equipment:changed']) => {
+      lamp.visible = state.light;
+      winding.visible = state.receiver;
+      cell.visible = state.reserve;
       if (requested || !fittings.some((part) => part.visible)) return;
       requested = true;
       void install(assets, fittingsUrl, fittings).catch((error: unknown) => {
@@ -81,8 +78,7 @@ export function makeFieldKit(assets: RenderAssets | undefined, field?: FieldStat
         if (!closed) console.warn('Field fittings unavailable', error);
       });
     };
-    cleanup.push(field.bus.on('discovery:recorded', refresh), field.bus.on('save:loaded', refresh));
-    refresh();
+    cleanup.push(bus.on('equipment:changed', refresh));
   }
   return {
     root,

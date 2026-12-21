@@ -77,7 +77,7 @@ test('field investigation advances through play and resumes at the next question
   await page.reload();
   await expect(goal).toHaveAttribute('data-goal', step(2), { timeout: 30000 });
   await expect(reader).toBeHidden();
-  await expect(page.locator('.survey-gear')).toContainText('Dive lamp');
+  await expect(page.locator('.survey-gear')).toBeHidden();
   await enter(page);
   await aim(page, [24, 8.9, 84]);
   await page.keyboard.down('q');
@@ -133,7 +133,7 @@ test('field investigation advances through play and resumes at the next question
   ])
     await observe(id);
   await expect(goal).toHaveAttribute('data-goal', step(5));
-  await expect(page.locator('.survey-gear')).toContainText('Air reserve');
+  await expect(page.locator('.survey-gear')).toContainText('RX');
   await page.keyboard.down('f');
   await expect(page.locator('.field-bearing')).toBeVisible();
   await page.keyboard.up('f');
@@ -184,6 +184,8 @@ test('field investigation advances through play and resumes at the next question
   );
   await observe('basin_sunken_rib_arch');
   await expect(goal).toHaveAttribute('data-goal', step(6));
+  await observe('basin_seabed_resonator');
+  await expect(page.locator('.survey-gear')).toContainText('Air ×2');
   // Walk across the region boundary on the actual new deck.
   await approach(page, [-46, 1.42, -125]);
   await aim(page, [-46, 2, -130]);
@@ -212,6 +214,7 @@ test('field investigation advances through play and resumes at the next question
   ])
     await observe(id);
   await expect(goal).toHaveAttribute('data-goal', step(8));
+  await expect(page.locator('.survey-gear')).toContainText('Lamp');
   await approach(page, [-15.9, -25.5, -224]);
   await use('ruins_sluice_valve_outer', [-17.54, -24.45, -225.62], 4);
   await use('ruins_sluice_valve_inner', [-17.54, -24.45, -222.38], 5);
