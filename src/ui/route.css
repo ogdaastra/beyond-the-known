@@ -123,3 +123,12 @@
     width: 35vw;
   }
 }
+@media (max-height: 300px) and (max-width: 540px) {
+  /* Longer follow-ups need the same space after a page closes. */
+  #ui-root[data-mouse-look] > .route-goal {
+    width: 46vw;
+    padding: 0.32em 0.5em;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+}

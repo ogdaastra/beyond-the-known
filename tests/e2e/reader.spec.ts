@@ -31,9 +31,41 @@ test('a recorded moment pages and replays without interrupting mouse look', asyn
   const count = await reader.locator('i').count();
   for (let i = 1; i < count; i++) await page.keyboard.press('r');
   await expect(reader).toBeHidden();
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.locator('#ui-root').evaluate((root) => {
+    root.style.setProperty('--text-scale', '1.5');
+  });
   await page.keyboard.press('r');
   await expect(reader.locator('strong')).toContainText('Replay');
   await checkFieldNotes(page, id);
+  const layout = await reader.evaluate((card) => {
+    const goal = document.querySelector('.route-goal')?.getBoundingClientRect();
+    const panel = card.getBoundingClientRect();
+    if (!goal) throw new Error('Missing investigation');
+    return {
+      gap: goal.left - panel.right,
+      visible:
+        goal.width > 0 && goal.top >= 0 && goal.bottom <= innerHeight && goal.right <= innerWidth,
+      pageFits: panel.bottom <= innerHeight,
+    };
+  });
+  expect(layout.gap).toBeGreaterThan(0);
+  expect(layout.visible && layout.pageFits).toBe(true);
+  // At this height a long passage used to push its last lines and R hint
+  // below the window. Turn one column without skipping the rest of the page.
+  await page.locator('#ui-root').evaluate((root) => {
+    root.style.setProperty('--text-scale', '1');
+  });
+  await page.setViewportSize({ width: 320, height: 180 });
+  const sheet = reader.locator('.story-sheet');
+  await expect(reader.locator('small')).toContainText('Part 1/');
+  await expect(reader).toBeInViewport({ ratio: 1 });
+  await expect(reader.locator('small')).toBeInViewport({ ratio: 1 });
+  const passage = await sheet.textContent();
+  await page.keyboard.press('r');
+  await expect(reader.locator('small')).toContainText('Part 2/');
+  expect(await sheet.textContent()).toBe(passage);
+  expect(await sheet.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
   expect(await page.evaluate(() => !!document.pointerLockElement)).toBe(true);
   await page.keyboard.press('j');
   await expect(reader).toBeHidden();

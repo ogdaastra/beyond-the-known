@@ -53,3 +53,39 @@
   transform-origin: left;
   background: currentColor;
 }
+.gear-compact {
+  display: none;
+}
+/* Leave room for a question below. At the smallest window sizes the air
+   and depth readouts take priority over the fittings during a dive. */
+@media (max-height: 240px) and (max-width: 440px) {
+  [data-mouse-look] > .survey-gear {
+    top: 3px;
+    right: 8px;
+    box-sizing: border-box;
+    max-width: 46vw;
+    padding: 3px 5px;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .survey-gear > div:first-child > span:not(.gear-compact),
+  .survey-gear:has(.dive-reserve:not([hidden])) > div:first-child {
+    display: none;
+  }
+  .gear-compact {
+    display: inline;
+  }
+  .survey-gear > div.dive-reserve:not([hidden]) {
+    grid-template-columns: auto auto 1fr;
+    align-items: center;
+    gap: 0.5em;
+    min-width: 0;
+    width: 41vw;
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+  .dive-reserve .air-track {
+    grid-column: 3;
+  }
+}

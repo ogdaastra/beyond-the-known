@@ -90,3 +90,5 @@ They reuse the credited coastal sand map and add no downloaded artwork.
 The three-note field phrases and their light patterns are self-made in
 `content/discoveries/`, `src/audio/score.ts` and `src/rendering/site-light.ts`.
 They use synthesised tones and the existing lighting batch, with no new files to download.
+
+The underwater bands in `src/rendering/site-light.ts` are self-made shader effects using the same light batch.

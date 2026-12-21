@@ -69,10 +69,13 @@ export function storyReader(
   body.className = 'story-copy';
   const sound = document.createElement('div');
   sound.className = 'story-caption';
+  const sheet = document.createElement('div');
+  sheet.className = 'story-sheet';
+  sheet.append(title, body, sound);
   const keys = document.createElement('small');
   const progress = document.createElement('div');
   progress.className = 'story-progress';
-  card.append(mode, title, body, sound, progress, keys);
+  card.append(mode, sheet, progress, keys);
   card.hidden = true;
   let timer = 0;
   const off: Unsubscribe[] = [];
@@ -93,8 +96,35 @@ export function storyReader(
         return Math.ceil((innerHeight <= 480 ? 95 : 180) / scale);
       };
       let page = 0;
+      let column = 0;
       const canRead = () =>
         !Object.values(input.bindings()).some((codes) => codes.includes('KeyR'));
+      // CSS flows a tall passage into columns at line boundaries. Only the
+      // current column is in view. The footer and the motif stay in place.
+      const columns = () => Math.max(1, Math.round(sheet.scrollWidth / (sheet.clientWidth || 1)));
+      const layout = () => {
+        if (card.hidden) return;
+        const count = columns();
+        column = Math.min(column, count - 1);
+        sheet.scrollLeft = column * sheet.getBoundingClientRect().width;
+        const more = column + 1 < count || page + 1 < pages.length;
+        const position =
+          count > 1 ? `Part ${column + 1}/${count}` : `${page + 1} / ${pages.length}`;
+        keys.textContent = position + (canRead() ? (more ? ' · R next' : ' · R close') : '');
+      };
+      const resize = new ResizeObserver(layout);
+      resize.observe(sheet);
+      off.push(() => {
+        resize.disconnect();
+      });
+      const turn = () => {
+        if (column + 1 < columns()) column++;
+        else {
+          column = 0;
+          page++;
+        }
+        advance();
+      };
       const advance = () => {
         window.clearTimeout(timer);
         const current = pages[page];
@@ -102,24 +132,17 @@ export function storyReader(
           close();
           return;
         }
-        body.textContent = current.text;
-        title.textContent = current.heading;
+        if (!column) {
+          body.textContent = current.text;
+          title.textContent = current.heading;
+          sound.textContent = '♪ ' + current.caption;
+        }
         sound.hidden = !captions();
-        sound.textContent = '♪ ' + current.caption;
         for (const [i, segment] of Array.from(progress.children).entries())
           segment.toggleAttribute('data-read', i <= page);
-        keys.textContent =
-          `${page + 1} / ${pages.length}` +
-          (canRead()
-            ? page + 1 === pages.length
-              ? '   ·   R to close'
-              : '   ·   R for next page'
-            : '');
+        layout();
         timer = window.setTimeout(
-          () => {
-            page++;
-            advance();
-          },
+          turn,
           current.duration
             ? Math.max(current.duration, current.text.length * 42)
             : Math.max(6500, current.text.length * 69),
@@ -128,6 +151,7 @@ export function storyReader(
       const begin = () => {
         progress.replaceChildren(...pages.map(() => document.createElement('i')));
         page = 0;
+        column = 0;
         card.hidden = false;
         advance();
       };
@@ -201,8 +225,7 @@ export function storyReader(
         )
           return;
         if (!card.hidden) {
-          page++;
-          advance();
+          turn();
           return;
         }
         if (staged) {

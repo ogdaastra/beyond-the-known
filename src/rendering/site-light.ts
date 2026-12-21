@@ -76,6 +76,7 @@ const layers = 16;
 const vertexShader = `
   attribute vec4 emitter;
   attribute float degree;
+  attribute vec2 plume;
   uniform float seconds;
   uniform vec4 response, localLight;
   uniform vec3 stageLight;
@@ -97,12 +98,28 @@ const vertexShader = `
     float a = seed + i*2.39996 + seconds*0.13;
     float rise = fract(i*0.618 + seed + seconds*0.088);
     vec3 centre = anchor;
+    vec3 tint = wet ? vec3(0.48,1.0,0.83) : vec3(1.0,0.64,0.17);
     vec2 radius;
     float strength;
     if (i < 1.5) {
       centre.y += 1.05 + i*0.55;
       radius = i == 0.0 ? vec2(3.7,2.1) : vec2(1.1,2.6);
       strength = (i == 0.0 ? 0.29 : 0.20) + bloom*0.21;
+    } else if (plume.x > 0.0) {
+      // Scatter in three bands, each with its own depth test. From nearby
+      // leave the view clear for the carving and its three pitch marks.
+      float band = i - 5.0;
+      centre.y += plume.x;
+      centre.xz += vec2(cos(seed),sin(seed)) * (0.23*band*band);
+      // A diver can be next to the crest but far from its source. Fade
+      // against both before the billboard can fill the view.
+      float clearance = distance(centre,cameraPosition);
+      radius = vec2(0.48 + band*0.19, plume.y);
+      strength = (0.48 - band*0.045) * smoothstep(10.0,21.0,rangeM)
+                 * smoothstep(4.0,11.0,clearance);
+      // Leave the three notes warmest. Cool the scattered light as it
+      // spreads into the blue of the open water above them.
+      tint = mix(tint,vec3(0.32,0.78,1.0),band*0.5);
     } else if (degree >= 0.0) {
       // Three of the original motes hang just off the rim. Space them across
       // the view plane so swimming around a site never reverses the phrase.
@@ -121,7 +138,6 @@ const vertexShader = `
     eye.xy += position.xy*radius;
     local = position.xy;
     gl_Position = projectionMatrix*eye;
-    vec3 tint = wet ? vec3(0.48,1.0,0.83) : vec3(1.0,0.64,0.17);
     if (wet && stageLight.x > 0.0) {
       float reach = 1.0-smoothstep(10.0,27.0,distance(anchor,localLight.xyz));
       tint = mix(tint,vec3(1.0,0.96,0.44),reach*stageLight.x);
@@ -160,14 +176,28 @@ export function createSiteLights(
   const emitters = new Float32Array(points.length * layers * 4);
   // Author once at upload. The low preset uses just the first eight layers.
   const degrees = new Float32Array(points.length * layers).fill(-1);
+  const plumes = new Float32Array(points.length * layers * 2);
   let column = 0;
   for (const site of sites) {
     if (!site.location || site.deprecated) continue;
     site.storyMoment?.motif?.forEach((degree, note) => {
       degrees[(2 + note) * points.length + column] = degree;
     });
+    // Low already draws these three motes. Lift them into the water column
+    // without extending the site's range or crossing the surface.
+    const depth = -site.location.position[1];
+    if (site.storyMoment?.motif && depth > 7) {
+      const span = Math.min(12, depth - 4.5);
+      for (let band = 0; band < 3; band++) {
+        const lift = 3 + (0.12 + 0.41 * band) * span;
+        const index = 2 * ((5 + band) * points.length + column);
+        plumes[index] = lift;
+        plumes[index + 1] = Math.min(span * 0.46, depth - lift - 0.3);
+      }
+    }
     column++;
   }
+  geometry.setAttribute('plume', new InstancedBufferAttribute(plumes, 2));
   geometry.setAttribute('degree', new InstancedBufferAttribute(degrees, 1));
   for (let i = 0; i < layers; i++)
     points.forEach((point, j) => {

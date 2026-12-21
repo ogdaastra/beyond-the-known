@@ -213,7 +213,11 @@ The lamp works independently of that accent.
 The default game lights every placed, active discovery. The terrain and
 coast kit share a 192 KiB field of light intensity and elevation. One
 depth-tested batch catches the light in the air or water out to 44 m.
-Low keeps eight layers per site and freezes the drift. A new record or
+Low keeps eight layers per site and freezes the drift. At submerged moments
+deeper than seven metres, three existing motes scatter light up the water
+column. The glow broadens from mint to blue and ends at least 30 cm below
+the surface. Each band has its own depth test and fades as the swimmer
+approaches either the source or the band itself. A new record or
 replay lifts the light locally for two seconds. Reduced motion keeps it
 steady. The effect has no input, interaction or save state.
 
