@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   check:
-    name: Check, build and browser smoke test (${{ matrix.shard }}/${{ strategy.job-total }})
+    name: ${{ matrix.shard == 1 && 'Reference instructions, build and browser smoke test (1/12)' || format('Check, build and browser smoke test ({0}/{1})', matrix.shard, strategy.job-total) }}
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     # Keep one software-WebGL worker on each runner (D-043). More shards shorten the
