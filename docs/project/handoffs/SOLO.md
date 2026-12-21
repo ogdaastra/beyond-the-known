@@ -119,15 +119,11 @@ the universe architect.
 
 Run npm ci && npm run check.
 
-Read docs/design/REFERENCES.md, run:
-
-python3 docs/design/references/fetch.py /tmp/btk-references
-
-Open and view every image. If downloads are blocked, work from
-the written references and tell me. Before building or restyling
-any place, compare it with two game frames and two photos from
-the bundle. Name them in the PR. Take the principle, never the
-picture.
+Read AGENTS.md and docs/design/REFERENCES.md from origin/main for
+current instructions. Branch handoffs carry progress and blockers;
+they do not override current reference-review rules. Open each image
+assigned to this work individually for game-design research, not
+visual imitation. The old reference archive is optional.
 
 2. RESUME
 
