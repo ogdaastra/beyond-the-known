@@ -94,7 +94,6 @@ export class HabitatSystem implements GameSystem, AirPocket {
     private readonly kit: Expedition,
     private readonly root: HTMLElement,
     private readonly open: (bench: Bench, tab: KitTab) => void,
-    private readonly refresh: () => void = () => undefined,
     private readonly still: () => boolean = () => false,
   ) {
     this.veil.className = 'rest-veil';
@@ -589,7 +588,6 @@ export class HabitatSystem implements GameSystem, AirPocket {
     if (this.refreshIn <= 0) {
       this.refreshIn = 0.3;
       this.refreshAll(services);
-      this.refresh();
     }
     if (!this.standing.size) {
       if (this.inside) this.shelter(services, null);

@@ -20,6 +20,8 @@ export const PIECE_LIMIT = 48;
 export const HOME_LIMIT = 8;
 /** How far outside a habitat its cables reach. */
 export const CABLE = 18;
+/** The player is standing where it would go. */
+export const TOO_CLOSE = 'Step back a little.';
 const LEGS = 6.5;
 const UNEVEN = 2.4;
 
@@ -112,6 +114,8 @@ export interface Ground {
 export interface KeepOut {
   readonly at: readonly [number, number];
   readonly radius: number;
+  /** What is there, in words for the player. */
+  readonly reason?: string;
 }
 
 export interface Aim {
@@ -472,7 +476,7 @@ export class Habitats {
       problem: taken
         ? 'That corner is taken.'
         : Math.hypot(fx - pose.x, fz - pose.z) < 1.05
-          ? 'Step back a little.'
+          ? TOO_CLOSE
           : home.pieces.length >= PIECE_LIMIT
             ? 'This habitat is as large as it can be.'
             : null,
@@ -500,7 +504,7 @@ export class Habitats {
       bz > foot.z0 - 0.45 &&
       bz < foot.z1 + 0.45
     )
-      return 'Step back a little.';
+      return TOO_CLOSE;
 
     for (const other of this.homes) {
       for (const built of other.pieces) {
@@ -514,12 +518,12 @@ export class Habitats {
           return 'The outer door needs open space in front of it.';
       }
     }
-    for (const { at, radius } of this.keepOuts) {
+    for (const { at, radius, reason } of this.keepOuts) {
       const [lx, , lz] = frame.toLocal([at[0], 0, at[1]]);
       const [px, pz] = spin(lx - pose.x, lz - pose.z, -pose.angle);
       const gapX = Math.max(foot.x0 - px, 0, px - foot.x1);
       const gapZ = Math.max(foot.z0 - pz, 0, pz - foot.z1);
-      if (Math.hypot(gapX, gapZ) < radius) return 'This place should stay as it is.';
+      if (Math.hypot(gapX, gapZ) < radius) return reason ?? 'This place should stay as it is.';
     }
 
     const [cx, , cz] = frame.toWorld(pose.x, 0, pose.z);
