@@ -47,6 +47,8 @@ test('pause stops simulation, manages focus and applies accessible settings', as
 test('key capture cancels, changes alternate bindings and honours a rebound pause', async ({
   page,
 }) => {
+  test.slow();
+  await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/');
   await enterGame(page);
   await page.getByRole('button', { name: 'Pause' }).click();

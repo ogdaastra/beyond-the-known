@@ -135,3 +135,16 @@ to surface and keep both approaches to the controls clear.
 The broken arcs in `courts.ts` share that batch. Their centres follow
 the live discovery positions. Keep the gaps facing the approaches.
 Each block samples its own terrain triangle, even across the seam.
+
+`mountDivide` spans the shared edge. Its centre follows the saved
+basin latch on interaction and restore. Both wings stay solid. The
+14 m swim and the 8 m opening for the deck both allow return travel.
+
+At the lower overlook, paired buttresses anchor the drop and leave
+the centre open. Their inlays and the lower terraces follow the
+physical state on interaction and save load without a frame callback.
+
+The return cradle becomes usable at the far end. It shares the saved
+physical state. Use prepares the original spawn tile with movement held,
+restores a standing pose, then requests a checkpoint. The route remains
+open in both directions. No discovery or journal check is involved.

@@ -95,6 +95,9 @@ import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
+import { mountReturn, returnTarget } from './world/homeward';
+import { mountLookout } from './world/lookout';
+import { mountDivide } from './world/divide';
 import { makeBearings } from './world/wayfinding';
 import { makeApproach } from './world/trail';
 import { basinPassage } from './world/entrance';
@@ -407,7 +410,32 @@ async function boot(): Promise<void> {
       local && { id, active: () => local.bank.solved, stage: true },
     );
   }
+  const latch = basinControl?.binding();
+  const removeDivide = latch
+    ? mountDivide(services, latch.puzzle, () => latch.bank.solved)
+    : undefined;
   const localLight = shelfControl?.binding();
+  const removeLookout = localLight
+    ? mountLookout(services, localLight.puzzle, () => localLight.bank.solved)
+    : undefined;
+  const removeReturn =
+    streamed && localLight
+      ? mountReturn(services, streamed, localLight.puzzle, () => localLight.bank.solved, {
+          register: () => interaction.register(returnTarget, 'use'),
+          move: (position) => {
+            player.saveProvider().restore({
+              position: [...position],
+              yaw: 0,
+              pitch: 0,
+              crouched: false,
+              mode: 'walking',
+            });
+          },
+          hold: (active) => {
+            player.setRelocating(active);
+          },
+        })
+      : undefined;
   const stopLight =
     localLight && ribs
       ? bus.on('puzzle:state-changed', ({ puzzle, state }) => {
@@ -444,6 +472,9 @@ async function boot(): Promise<void> {
       },
       dispose() {
         removeScene();
+        removeReturn?.();
+        removeLookout?.();
+        removeDivide?.();
         stopLight?.();
         stopScore();
         stopRestore?.();

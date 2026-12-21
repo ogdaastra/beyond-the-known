@@ -1,4 +1,5 @@
 import { enterGame } from '../enter-game';
+import { openCrossing } from './crossing-input';
 import { expect, test } from '@playwright/test';
 import type { GameServices, Vec3 } from '../../src/contracts';
 
@@ -94,6 +95,7 @@ test('a return swim keeps the same recording loops across the region boundary', 
   await page.keyboard.press('z');
   const layers = () => page.evaluate(() => (window as SoundWindow).loops?.length);
   await expect.poll(layers, { timeout: 15000 }).toBe(3);
+  await openCrossing(page);
   await page.evaluate(() => {
     const game = (window as SoundWindow).__BTK__;
     game?.render.setQuality('low');
