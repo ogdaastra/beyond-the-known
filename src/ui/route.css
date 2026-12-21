@@ -28,6 +28,13 @@
   color: #95f2fc;
   margin-bottom: 0.4em;
 }
+.route-progress {
+  margin-inline-start: 0.8em;
+  color: #ffdc97;
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .route-arrival {
   left: 50%;
   top: 22%;

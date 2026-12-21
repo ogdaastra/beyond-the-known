@@ -46,7 +46,10 @@ Holding position there restores air at surface speed without changing immersion.
 Leaving restores normal current and depth cost. No previous action is required.
 
 FieldGoals derives the current question from saved records at engine readiness,
-checkpoint import and each new discovery or insight. The route HUD displays the authored question from `goal:changed`.
+checkpoint import and each new discovery or insight. The route HUD displays the
+authored question from `goal:changed`. A partial survey keeps its ID and
+counter while the question follows the first observation still missing,
+including when another site was recorded out of order.
 
 On success FocusSites also presents the authored observation through
 `story:moment-experienced`. The journal record is the durable history.

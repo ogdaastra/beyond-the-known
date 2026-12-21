@@ -520,7 +520,7 @@ async function boot(): Promise<void> {
     createSaveSystem(
       uiRoot,
       slot,
-      streamed && !params.has('debug')
+      streamed && (!params.has('debug') || params.has('title'))
         ? {
             ids: [slot, saveSlotId('main_slot_2'), saveSlotId('main_slot_3')],
             preview: (id, apply) => persistence.preview(id, apply),

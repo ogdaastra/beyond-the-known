@@ -123,16 +123,18 @@ test('field investigation advances through play and resumes at the next question
     );
   }
   for (const id of [
+    'basin_compact_horizon',
     'basin_split_blade_arches',
     'basin_dry_channels',
     'basin_subterranean_hum',
+    'basin_hollow_sounding',
     'basin_radial_tide_pools',
     'basin_chime_shell_echo',
     'basin_uncorroded_alloy',
     'basin_coastal_glyphs',
   ])
     await observe(id);
-  await expect(goal).toHaveAttribute('data-goal', step(5));
+  await expect(goal).toHaveAttribute('data-goal', step(4));
   await expect(page.locator('.survey-gear')).toContainText('RX');
   await page.keyboard.down('f');
   await expect(page.locator('.field-bearing')).toBeVisible();
@@ -182,9 +184,13 @@ test('field investigation advances through play and resumes at the next question
   await page.waitForFunction(
     () => (window as Host).__BTK__?.render.scene.getObjectByName('field-crossing')?.visible,
   );
+  const question = await goal.locator('span').textContent();
   await observe('basin_sunken_rib_arch');
-  await expect(goal).toHaveAttribute('data-goal', step(6));
+  await expect(goal.locator('span')).not.toHaveText(question ?? '');
+  await expect(goal).toHaveAttribute('data-goal', step(4));
+  await expect(goal.locator('.route-progress')).toHaveText('1 / 2');
   await observe('basin_seabed_resonator');
+  await expect(goal).toHaveAttribute('data-goal', step(7));
   await expect(page.locator('.survey-gear')).toContainText('Air ×2');
   // Walk across the region boundary on the actual new deck.
   await approach(page, [-46, 1.42, -125]);
@@ -213,7 +219,7 @@ test('field investigation advances through play and resumes at the next question
     'ruins_deep_signal_clarity',
   ])
     await observe(id);
-  await expect(goal).toHaveAttribute('data-goal', step(8));
+  await expect(goal).toHaveAttribute('data-goal', step(10));
   await expect(page.locator('.survey-gear')).toContainText('Lamp');
   await approach(page, [-15.9, -25.5, -224]);
   await use('ruins_sluice_valve_outer', [-17.54, -24.45, -225.62], 4);
@@ -222,7 +228,7 @@ test('field investigation advances through play and resumes at the next question
     const flow = (window as Host).__BTK__?.render.scene.getObjectByName('return-flow');
     return flow?.visible && 'count' in flow && flow.count === 18;
   });
-  await expect(goal).toHaveAttribute('data-goal', step(8));
+  await expect(goal).toHaveAttribute('data-goal', step(11));
   await page.evaluate((last) => {
     (window as Host).__BTK__?.bus.on('save:completed', ({ reason }) => {
       if (
@@ -231,14 +237,14 @@ test('field investigation advances through play and resumes at the next question
       )
         document.body.dataset['journalSaved'] = 'true';
     });
-  }, step(9));
+  }, step(12));
   await connect(['basin_split_blade_arches', 'ruins_submerged_ribs']);
   await expect(page.locator('body')).toHaveAttribute('data-journal-saved', 'true', {
     timeout: 15000,
   });
-  await expect(goal).toHaveAttribute('data-goal', step(9));
+  await expect(goal).toHaveAttribute('data-goal', step(12));
   await page.reload();
-  await expect(goal).toHaveAttribute('data-goal', step(9), { timeout: 30000 });
+  await expect(goal).toHaveAttribute('data-goal', step(12), { timeout: 30000 });
   await page.waitForFunction(() =>
     ['return-flow', 'field-crossing'].every(
       (name) => (window as Host).__BTK__?.render.scene.getObjectByName(name)?.visible,

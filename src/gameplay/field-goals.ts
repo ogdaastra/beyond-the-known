@@ -34,6 +34,15 @@ export function nextGoal(
   );
 }
 
+export function investigationText(goal: GoalStep, discovery: Pick<DiscoveryService, 'isRecorded'>) {
+  const condition = goal.completeWhen;
+  if (condition?.kind !== 'all_discoveries' || !condition.followUps) return goal.prompt;
+  const missing = condition.discoveries.filter((id) => !discovery.isRecorded(discoveryId(id)));
+  const next = missing[0];
+  if (!next || missing.length === condition.discoveries.length) return goal.prompt;
+  return condition.followUps[next] ?? goal.prompt;
+}
+
 export function fieldGoals(solved: (id: string) => boolean): GameSystem {
   const off: Unsubscribe[] = [];
   return {
@@ -43,13 +52,14 @@ export function fieldGoals(solved: (id: string) => boolean): GameSystem {
       const goals = [...(content.bundle.story?.[0]?.goals ?? [])].sort((a, b) => a.order - b.order);
       if (!goals.length) return;
 
-      let current: string | undefined;
+      let current: { id: string; text: string } | undefined;
       const refresh = (restored = false) => {
         const goal = nextGoal(goals, discovery, solved);
-        if (!goal || (!restored && current === goal.id)) return;
-        current = goal.id;
-
-        bus.emit('goal:changed', { id: current, text: goal.prompt, restored });
+        if (!goal) return;
+        const text = investigationText(goal, discovery);
+        if (!restored && current?.id === goal.id && current.text === text) return;
+        current = { id: goal.id, text };
+        bus.emit('goal:changed', { ...current, restored });
       };
       const update = () => {
         refresh();

@@ -109,8 +109,9 @@ The opening and regional cards use the active story collection.
 
 The question stays on screen during movement and updates from goal events.
 Gameplay selects the first unfinished question from the active story. The HUD
-looks up its ID to show a single prompt and chapter. Regional arrivals wait
-until the title and opening release the clock.
+displays the current text with a chapter and the recorded fraction of a
+multi-part survey. Regional arrivals wait until the title and opening release
+the clock.
 
 ## Field reader
 

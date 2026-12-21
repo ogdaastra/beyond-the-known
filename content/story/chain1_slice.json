@@ -82,7 +82,7 @@
         "order": 1,
         "chapter": 1,
         "region": "arrival_basin",
-        "prompt": "Examine the silent survey craft on the stone terrace beside the landing pad.",
+        "prompt": "Turn east along the landing terrace. What can you scan on the silent craft?",
         "detail": "Scan the undamaged craft to record its final flight log and bearing.",
         "completeWhen": {
           "kind": "any_discovery",
@@ -94,11 +94,15 @@
         "order": 2,
         "chapter": 1,
         "region": "arrival_basin",
-        "prompt": "Follow the worn trail past the split stone piers and trace the twelve-second beat on the central terrace.",
-        "detail": "Listen at the recessed metal-slatted ring in the basin floor.",
+        "prompt": "What can you see from the high ground east of the landing? Look back towards the basin.",
+        "detail": "Survey the ridge and listen below the terrace.",
         "completeWhen": {
-          "kind": "any_discovery",
-          "discoveries": ["basin_subterranean_hum"]
+          "kind": "all_discoveries",
+          "discoveries": ["basin_compact_horizon", "basin_subterranean_hum"],
+          "followUps": {
+            "basin_compact_horizon": "Look back over the basin from the high ridge east of the landing terrace.",
+            "basin_subterranean_hum": "Return to the terrace. Head north through the split piers. Where is the beat strongest underfoot?"
+          }
         }
       },
       {
@@ -106,74 +110,123 @@
         "order": 3,
         "chapter": 2,
         "region": "arrival_basin",
-        "prompt": "Survey the basin's dry channels, bedrock sounding slab, eastern knoll and pulsing shore pools.",
-        "detail": "Record three physical readings across the upper terrace and shoreline.",
+        "prompt": "What did you pass on the way down? Survey the split piers and the dry channels on the terrace.",
+        "detail": "Take readings across the terrace and down to the shoreline.",
         "completeWhen": {
-          "kind": "min_discoveries",
+          "kind": "all_discoveries",
           "discoveries": [
             "basin_split_blade_arches",
             "basin_dry_channels",
             "basin_hollow_sounding",
-            "basin_gravity_reading",
             "basin_radial_tide_pools"
           ],
-          "count": 3
-        }
-      },
-      {
-        "id": "goal_04_northern_conduit",
-        "order": 4,
-        "chapter": 2,
-        "region": "arrival_basin",
-        "prompt": "Investigate the carved stone plinth and three-pillar hatch overlooking the northern water.",
-        "detail": "Read the notched interval carvings beside the shore and test the pillars.",
-        "completeWhen": {
-          "kind": "any_discovery",
-          "discoveries": ["basin_coastal_glyphs", "basin_sealed_aperture"]
+          "followUps": {
+            "basin_split_blade_arches": "What can you scan on the split piers between the landing and the basin floor?",
+            "basin_dry_channels": "Scan the dry channels downhill from the split piers. What do their surfaces tell you?",
+            "basin_hollow_sounding": "Survey the sounding slab east of the slatted ring. What do you hear when you scan it?",
+            "basin_radial_tide_pools": "Walk west to the edge of the terrace. What can you see in the tide pools?"
+          }
         }
       },
       {
         "id": "goal_05_shallow_dive",
-        "order": 5,
-        "chapter": 3,
+        "order": 4,
+        "chapter": 2,
         "region": "arrival_basin",
-        "prompt": "Dive along the western sea shelf to trace the submerged stone ribs and deep seabed signal.",
+        "prompt": "Dive west of the tide pools. What lies on the first shelf, ten metres below the surface?",
         "detail": "Follow the sloping seabed down towards the twenty-metre alloy dish.",
         "completeWhen": {
-          "kind": "any_discovery",
-          "discoveries": ["basin_sunken_rib_arch", "basin_seabed_resonator"]
+          "kind": "all_discoveries",
+          "discoveries": ["basin_sunken_rib_arch", "basin_seabed_resonator"],
+          "followUps": {
+            "basin_sunken_rib_arch": "Survey the shallow ribs west of the tide pools, ten metres down.",
+            "basin_seabed_resonator": "Follow the shelf north-west. Where does the receiver pulse fastest on the deeper seabed?"
+          }
+        }
+      },
+      {
+        "id": "goal_04_northern_conduit",
+        "order": 5,
+        "chapter": 2,
+        "region": "arrival_basin",
+        "prompt": "From the outer shelf, swim east to the north shore. What can you read on the carved plinth?",
+        "detail": "Read the notched interval carvings beside the shore and test the pillars.",
+        "completeWhen": {
+          "kind": "all_discoveries",
+          "discoveries": ["basin_coastal_glyphs"]
+        }
+      },
+      {
+        "id": "goal_coastal_crossing",
+        "chapter": 2,
+        "order": 6,
+        "region": "arrival_basin",
+        "prompt": "Compare a pair of observations in the journal. How do the marks on the three nearby controls change when you turn them?",
+        "completeWhen": {
+          "kind": "puzzle_solved",
+          "puzzle": "puz_basin_upper_conduit"
         }
       },
       {
         "id": "goal_06_crossing_north",
-        "order": 6,
+        "order": 7,
         "chapter": 3,
         "region": "submerged_ruins",
-        "prompt": "Swim north beyond the basin shelf into the submerged chambers and inspect the descending stone ribs.",
+        "prompt": "Follow the lit walk north. What lies beneath the far landing, twelve metres down?",
         "detail": "Follow the open northern channel and listen along the eastern fluted wall.",
         "completeWhen": {
-          "kind": "any_discovery",
-          "discoveries": ["ruins_submerged_ribs", "ruins_acoustic_flutes"]
+          "kind": "all_discoveries",
+          "discoveries": ["ruins_submerged_ribs", "ruins_acoustic_flutes"],
+          "followUps": {
+            "ruins_submerged_ribs": "Survey the ribs twelve metres below the far end of the walk.",
+            "ruins_acoustic_flutes": "Listen along the fluted wall east of the submerged ribs. Where is the sound clearest?"
+          }
+        }
+      },
+      {
+        "id": "goal_western_survey",
+        "chapter": 3,
+        "order": 8,
+        "region": "submerged_ruins",
+        "prompt": "Sweep the west wall below the surface. What is catching the light along the seam?",
+        "completeWhen": {
+          "kind": "all_discoveries",
+          "discoveries": ["ruins_submerged_alloy_seam"]
         }
       },
       {
         "id": "goal_07_deep_bench",
-        "order": 7,
+        "order": 9,
         "chapter": 4,
         "region": "submerged_ruins",
-        "prompt": "Descend to the lower seabed bench where the twelve-second signal peaks and examine the eastern alcove.",
+        "prompt": "Follow the slope north. What can you hear at the lower bench, below twenty metres?",
         "detail": "Track the receiver clarity to the lower dish and read the carved wave tablet.",
         "completeWhen": {
-          "kind": "any_discovery",
-          "discoveries": ["ruins_deep_signal_clarity", "ruins_liquid_wave_glyphs"]
+          "kind": "all_discoveries",
+          "discoveries": ["ruins_deep_signal_clarity", "ruins_liquid_wave_glyphs"],
+          "followUps": {
+            "ruins_deep_signal_clarity": "Listen at the lower bench, west of the carved tablet. Where is the signal clearest?",
+            "ruins_liquid_wave_glyphs": "Explore the alcove east of the lower bench. What can you read in the carvings?"
+          }
+        }
+      },
+      {
+        "id": "goal_deep_controls",
+        "chapter": 4,
+        "order": 10,
+        "region": "submerged_ruins",
+        "prompt": "Skirt the south side of the ridge west of the lower bench. What moves when you try the controls beyond it?",
+        "completeWhen": {
+          "kind": "puzzle_solved",
+          "puzzle": "puz_ruins_resonance_sluice"
         }
       },
       {
         "id": "goal_08_sluice_and_revelation",
-        "order": 8,
+        "order": 11,
         "chapter": 4,
         "region": "submerged_ruins",
-        "prompt": "Investigate the shuttered western sluice and connect your Arrival Basin and Submerged Ruins entries in the journal.",
+        "prompt": "In the journal, compare what you saw in the basin with your observations underwater. Which entries belong together?",
         "detail": "Test the valve rings on the western edge of the lower bench, then review linked evidence in the journal.",
         "completeWhen": {
           "kind": "any_insight",
@@ -182,7 +235,7 @@
       },
       {
         "id": "goal_09_revisit_basin",
-        "order": 9,
+        "order": 12,
         "chapter": 4,
         "region": "arrival_basin",
         "prompt": "Review the updated Arrival Basin entries in your journal, or return to the surface with new eyes.",
