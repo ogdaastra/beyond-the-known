@@ -15,6 +15,7 @@ test('story carvings draw on the walk and their inlay remembers a visit', async 
     const game = (window as Host).__BTK__;
     const floor = game?.world.heightAt(0, 15);
     if (!game || typeof floor !== 'number') throw new Error('No ground');
+    game.render.setQuality('low');
     game.bus.emit('debug:teleport-requested', { position: [0, floor, 15] });
   });
   await expect(page.locator('.interaction-prompt')).toHaveText('E · listen', { timeout: 15000 });
@@ -30,11 +31,18 @@ test('story carvings draw on the walk and their inlay remembers a visit', async 
     const plume = batch.geometry.getAttribute('plume');
     const anchors = batch.geometry.getAttribute('emitter');
     const regions = new Set<string>();
-    let bands = 0;
+    const bands = new Map<string, Set<number>>();
     for (let i = 0; i < plume.count; i++) {
       if (!plume.getX(i)) continue;
       const y = anchors.getY(i);
-      if (y >= -7 || anchors.getW(i) >= 8 || y + plume.getX(i) + plume.getY(i) >= 0)
+      if (
+        y >= -7 ||
+        i >= batch.geometry.instanceCount ||
+        anchors.getW(i) < 5 ||
+        anchors.getW(i) >= 8 ||
+        plume.getY(i) <= 0 ||
+        y + plume.getX(i) + plume.getY(i) > -0.29
+      )
         throw new Error('A band crossed the surface or left the low preset');
       const site = g.content.bundle.discoveries.find(
         ({ location }) =>
@@ -42,7 +50,15 @@ test('story carvings draw on the walk and their inlay remembers a visit', async 
       );
       if (!site?.storyMoment) throw new Error('Unexpected light column');
       regions.add(site.region);
-      bands++;
+      const heights = bands.get(site.id) ?? new Set<number>();
+      heights.add(plume.getX(i));
+      bands.set(site.id, heights);
+    }
+    for (const site of g.content.bundle.discoveries) {
+      if (site.deprecated || !site.storyMoment?.motif || !site.location) continue;
+      const expected = site.location.position[1] < -7 ? 3 : 0;
+      if ((bands.get(site.id)?.size ?? 0) !== expected)
+        throw new Error('Incorrect number of raised bands');
     }
     const lamp = inset.material as MeshBasicMaterial;
     const slot = 'main_slot_2' as SaveSlotId;
@@ -58,7 +74,6 @@ test('story carvings draw on the walk and their inlay remembers a visit', async 
     inset.onAfterRender = original;
     return {
       drew,
-      bands,
       regions: regions.size,
       red: lamp.color.r,
       forms: new Set(root.children.map((s) => s.name)).size,
@@ -66,7 +81,6 @@ test('story carvings draw on the walk and their inlay remembers a visit', async 
     };
   });
   expect(result.drew).toBe(true);
-  expect(result.bands).toBeGreaterThanOrEqual(6);
   expect(result.regions).toBe(2);
   expect(result.forms).toBe(3);
   expect(result.sites).toBeGreaterThanOrEqual(15);

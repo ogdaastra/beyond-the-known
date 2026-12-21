@@ -98,6 +98,7 @@ const vertexShader = `
     float a = seed + i*2.39996 + seconds*0.13;
     float rise = fract(i*0.618 + seed + seconds*0.088);
     vec3 centre = anchor;
+    vec3 tint = wet ? vec3(0.48,1.0,0.83) : vec3(1.0,0.64,0.17);
     vec2 radius;
     float strength;
     if (i < 1.5) {
@@ -110,8 +111,15 @@ const vertexShader = `
       float band = i - 5.0;
       centre.y += plume.x;
       centre.xz += vec2(cos(seed),sin(seed)) * (0.23*band*band);
-      radius = vec2(0.47 + band*0.13, plume.y);
-      strength = (0.41 + band*0.055) * smoothstep(10.0,21.0,rangeM);
+      // A diver can be next to the crest but far from its source. Fade
+      // against both before the billboard can fill the view.
+      float clearance = distance(centre,cameraPosition);
+      radius = vec2(0.48 + band*0.19, plume.y);
+      strength = (0.48 - band*0.045) * smoothstep(10.0,21.0,rangeM)
+                 * smoothstep(4.0,11.0,clearance);
+      // Leave the three notes warmest. Cool the scattered light as it
+      // spreads into the blue of the open water above them.
+      tint = mix(tint,vec3(0.32,0.78,1.0),band*0.5);
     } else if (degree >= 0.0) {
       // Three of the original motes hang just off the rim. Space them across
       // the view plane so swimming around a site never reverses the phrase.
@@ -130,7 +138,6 @@ const vertexShader = `
     eye.xy += position.xy*radius;
     local = position.xy;
     gl_Position = projectionMatrix*eye;
-    vec3 tint = wet ? vec3(0.48,1.0,0.83) : vec3(1.0,0.64,0.17);
     if (wet && stageLight.x > 0.0) {
       float reach = 1.0-smoothstep(10.0,27.0,distance(anchor,localLight.xyz));
       tint = mix(tint,vec3(1.0,0.96,0.44),reach*stageLight.x);
@@ -185,7 +192,7 @@ export function createSiteLights(
         const lift = 3 + (0.12 + 0.41 * band) * span;
         const index = 2 * ((5 + band) * points.length + column);
         plumes[index] = lift;
-        plumes[index + 1] = Math.min(span * 0.31, depth - lift - 0.3);
+        plumes[index + 1] = Math.min(span * 0.46, depth - lift - 0.3);
       }
     }
     column++;

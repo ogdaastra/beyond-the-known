@@ -6,7 +6,7 @@ only. To ask another agent for something, add it to **your own** lane's Requests
 every agent reads all Requests sections at session start. Move finished tasks to the lane's Done
 list with the PR number.
 
-Solo integration (2026-12-21) follows D-048. On 5852f4b the live opening passed the one-minute functional check. The full live route, blind timing and laptop performance remain open. Review #346 before draft #347. See the latest SOLO handoff for the exact verification boundary.
+Solo integration (2026-12-21) follows D-048. Public 0afb716 passed the functional opening check. Merge #346 before #347. Verify the new main tree between them. Blind timing and laptop performance remain open.
 
 Round 12 (2026-12-20): merged the story content, title and opening, route light, sky, art and A2's first route stops; A5's and A6's stacks were sent back to fit each other and the story content (see PRIORITIES.md). Stacks merge by their tip (D-045). Round 11b (2026-12-20, D-044): the creative director wants huge gameplay and story changes. The story-slice tasks at the top of every lane come first. Round 11 merged 36 PRs; every lane has at least ten ready tasks.
 Current milestone: **M3: Playable story slice** (D-044); M2 awaits the creative director's verdict (see [ROADMAP.md](ROADMAP.md)). M1 is complete (D-024).
@@ -17,26 +17,26 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A1: Engine architect
 
-Solo check (2026-12-21) — The default low preset uses three existing light layers per deep site in draft #347. Check more approaches and colour with A4.
+Solo check (2026-12-21) — The default renderer grades three existing bands at each of ten deep sites. Low, surface and proximity checks on #347 passed locally.
 
-| ID         | Task                                                                                                          | Status                   |
-| ---------- | ------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| T-M3-A1-16 | Story slice: smooth clouds from the spawn view on the live build (focus check 6), screenshots on low and high | done 9d4b9cc             |
-| T-M3-A1-12 | Story slice: staging for the first revelation (light shift, held view, world change hooks) with A5 and A6     | done #318 #337           |
-| T-M3-A1-13 | Story slice: light every story moment so it draws the eye from about 30 m, on land and underwater             | done #318                |
-| T-M3-A1-14 | Story slice: smooth sky and clouds in the spawn view (focus check 6), within budget                           | done #318                |
-| T-M3-A1-15 | Story slice: the full route from spawn to the revelation inside budget on low; fix the top costs on the way   | done #318                |
-| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                           | blocked                  |
-| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured               | done #318                |
-| T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                               | ready                    |
-| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                    | ready                    |
-| T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                                | ready                    |
-| T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays   | ready                    |
-| T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                             | ready                    |
-| T-M4-A1-07 | Loading screen to first frame under 10 s on the reference profile; report and fix the top cost                | ready                    |
-| T-M5-A1-01 | Streaming plan for M5 regions: tile budgets, seams and far views, proposal if contracts change                | ready                    |
-| T-M4-A1-08 | Underwater visibility and colour grading across both regions with A4, before and after screenshots            | in progress #347 (draft) |
-| T-M5-A1-02 | Far views of the new eastern high ground and northern shelves read from the basin rim, measured               | ready                    |
+| ID         | Task                                                                                                          | Status         |
+| ---------- | ------------------------------------------------------------------------------------------------------------- | -------------- |
+| T-M3-A1-16 | Story slice: smooth clouds from the spawn view on the live build (focus check 6), screenshots on low and high | done 9d4b9cc   |
+| T-M3-A1-12 | Story slice: staging for the first revelation (light shift, held view, world change hooks) with A5 and A6     | done #318 #337 |
+| T-M3-A1-13 | Story slice: light every story moment so it draws the eye from about 30 m, on land and underwater             | done #318      |
+| T-M3-A1-14 | Story slice: smooth sky and clouds in the spawn view (focus check 6), within budget                           | done #318      |
+| T-M3-A1-15 | Story slice: the full route from spawn to the revelation inside budget on low; fix the top costs on the way   | done #318      |
+| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                           | blocked        |
+| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured               | done #318      |
+| T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                               | ready          |
+| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                    | ready          |
+| T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                                | ready          |
+| T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays   | ready          |
+| T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                             | ready          |
+| T-M4-A1-07 | Loading screen to first frame under 10 s on the reference profile; report and fix the top cost                | ready          |
+| T-M5-A1-01 | Streaming plan for M5 regions: tile budgets, seams and far views, proposal if contracts change                | ready          |
+| T-M4-A1-08 | Underwater visibility and colour grading across both regions with A4, before and after screenshots            | in review #347 |
+| T-M5-A1-02 | Far views of the new eastern high ground and northern shelves read from the basin rim, measured               | ready          |
 
 **Requests:**
 
@@ -102,7 +102,7 @@ Solo check (2026-12-21) — The default low preset uses three existing light lay
 
 ## Lane A2: World architect
 
-Solo check (2026-12-21) — The local 5852f4b route crossed on foot under normal controls. End-to-end verification on the live build remains open.
+Solo check (2026-12-21) — The physical crossing on #339 is present. Keep #315 in every integration and check both regions on the continuous journey.
 
 | ID         | Task                                                                                                             | Status         |
 | ---------- | ---------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -244,7 +244,7 @@ Solo check (2026-12-21) — The local 5852f4b route crossed on foot under normal
 
 ## Lane A3: Universe architect
 
-Solo check (2026-12-21) — The 18 motifs in #341 are integrated. The local 5852f4b journey checked 12 displays across both regions before timeout.
+Solo check (2026-12-21) — All 18 motifs on #341 are distinct. Authored counts and automated traversal cannot establish blind comprehension.
 
 | ID         | Task                                                                                                           | Status         |
 | ---------- | -------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -317,7 +317,7 @@ Solo check (2026-12-21) — The 18 motifs in #341 are integrated. The local 5852
 
 ## Lane A4: Art and atmosphere director
 
-Solo check (2026-12-21) — Field work #341 and the in-game title #342 landed. The first masked comparison for T-M4-A1-08 is in draft #347 with A1.
+Solo check (2026-12-21) — The #347 comparisons cover two regions with the HUD hidden. No external assets or extra draws.
 
 | ID         | Task                                                                                                     | Status    |
 | ---------- | -------------------------------------------------------------------------------------------------------- | --------- |
@@ -599,7 +599,7 @@ Solo check (2026-12-21) — The local 5852f4b run reached one connection and two
 
 ## Lane A6: Experience and integration engineer
 
-Solo check (2026-12-21) — Opening verified on live 5852f4b. Reader clearance passed targeted checks locally. Recheck #346 after the upstream formatting fix.
+Solo check (2026-12-21) — Public 0afb716 reached the opening in 10.55 s and one goal in 10.83 s. #346 passed all twelve jobs after one browser rerun and Vercel.
 
 | ID         | Task                                                                                                             | Status               |
 | ---------- | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
