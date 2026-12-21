@@ -24,9 +24,9 @@ resumable. The acceptance list is M3 in docs/project/ROADMAP.md.
    otherwise), docs/design/DESIGN_PILLARS.md, docs/project/PRIORITIES.md, ROADMAP.md (M3),
    the six lanes in TASK_BOARD.md, docs/project/handoffs/SOLO.md if it exists, and the agent
    handoffs in docs/project/handoffs/. You may read every file, including docs/lore/: you are
-   also the universe architect. Run `npm ci && npm run check`. Read docs/design/REFERENCES.md for the current creative
-   direction. Use its first-trip priorities when choosing player-facing M3 improvements.
-   Consult only the references relevant to the change; never load the whole image bundle.
+   also the universe architect. Run `npm ci && npm run check`. Read docs/design/REFERENCES.md and open each of its four
+   required images individually. Record one short game-design observation per image; they are
+   not visual targets or feature requests. The old image catalogue is optional.
 2. Land the open work first. The open draft stacks hold most of the slice: A5's (tip #313),
    A6's (tip #326) and A2's (tip #315). The coordinator's review comments on each tip say what
    breaks. For each stack: check out the tip, merge origin/main, fix it on the tip so that
