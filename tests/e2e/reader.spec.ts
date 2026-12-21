@@ -51,6 +51,39 @@ test('a recorded moment pages and replays without interrupting mouse look', asyn
   });
   expect(layout.gap).toBeGreaterThan(0);
   expect(layout.visible && layout.pageFits).toBe(true);
+  // With both columns open at maximum text size, leave the upper
+  // corner clear for the compact air readout, even on a follow-up.
+  await page.setViewportSize({ width: 320, height: 180 });
+  const fits = await reader.evaluate((card) => {
+    const steps = (window as Window & { __BTK__?: GameServices }).__BTK__?.content.bundle.story?.[0]
+      ?.goals;
+    const goal = document.querySelector('.route-goal');
+    if (!goal || !steps?.length) throw new Error('Missing investigation');
+    const copy = goal.cloneNode(true) as HTMLElement;
+    const line = copy.querySelector('span');
+    if (!line) throw new Error('Missing question');
+    const right = card.getBoundingClientRect().right;
+    goal.after(copy);
+    try {
+      return steps.every(({ prompt, completeWhen }) => {
+        const extra = completeWhen?.kind === 'all_discoveries' && completeWhen.followUps;
+        return [prompt, ...Object.values(extra || {})].every((text) => {
+          line.textContent = text;
+          const b = copy.getBoundingClientRect();
+          return (
+            b.left > right &&
+            b.top >= 24 &&
+            b.bottom <= innerHeight &&
+            b.right <= innerWidth &&
+            copy.scrollHeight <= copy.clientHeight
+          );
+        });
+      });
+    } finally {
+      copy.remove();
+    }
+  });
+  expect(fits).toBe(true);
   // At this height a long passage used to push its last lines and R hint
   // below the window. Turn one column without skipping the rest of the page.
   await page.locator('#ui-root').evaluate((root) => {
