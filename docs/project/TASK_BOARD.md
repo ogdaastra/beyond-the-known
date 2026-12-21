@@ -6,7 +6,7 @@ only. To ask another agent for something, add it to **your own** lane's Requests
 every agent reads all Requests sections at session start. Move finished tasks to the lane's Done
 list with the PR number.
 
-Solo integration (2026-12-21) follows D-048. Check the latest SOLO handoff for live verification. The investigation and physical route share one fresh-start check. Blind timing and laptop performance remain open.
+Solo integration (2026-12-21) follows D-048. On 5852f4b the live opening passed the one-minute functional check. The full live route, blind timing and laptop performance remain open. Review #346 before draft #347. See the latest SOLO handoff for the exact verification boundary.
 
 Round 12 (2026-12-20): merged the story content, title and opening, route light, sky, art and A2's first route stops; A5's and A6's stacks were sent back to fit each other and the story content (see PRIORITIES.md). Stacks merge by their tip (D-045). Round 11b (2026-12-20, D-044): the creative director wants huge gameplay and story changes. The story-slice tasks at the top of every lane come first. Round 11 merged 36 PRs; every lane has at least ten ready tasks.
 Current milestone: **M3: Playable story slice** (D-044); M2 awaits the creative director's verdict (see [ROADMAP.md](ROADMAP.md)). M1 is complete (D-024).
@@ -17,24 +17,26 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A1: Engine architect
 
-| ID         | Task                                                                                                          | Status         |
-| ---------- | ------------------------------------------------------------------------------------------------------------- | -------------- |
-| T-M3-A1-16 | Story slice: smooth clouds from the spawn view on the live build (focus check 6), screenshots on low and high | done 9d4b9cc   |
-| T-M3-A1-12 | Story slice: staging for the first revelation (light shift, held view, world change hooks) with A5 and A6     | done #318 #337 |
-| T-M3-A1-13 | Story slice: light every story moment so it draws the eye from about 30 m, on land and underwater             | done #318      |
-| T-M3-A1-14 | Story slice: smooth sky and clouds in the spawn view (focus check 6), within budget                           | done #318      |
-| T-M3-A1-15 | Story slice: the full route from spawn to the revelation inside budget on low; fix the top costs on the way   | done #318      |
-| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                           | blocked        |
-| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured               | done #318      |
-| T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                               | ready          |
-| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                    | ready          |
-| T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                                | ready          |
-| T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays   | ready          |
-| T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                             | ready          |
-| T-M4-A1-07 | Loading screen to first frame under 10 s on the reference profile; report and fix the top cost                | ready          |
-| T-M5-A1-01 | Streaming plan for M5 regions: tile budgets, seams and far views, proposal if contracts change                | ready          |
-| T-M4-A1-08 | Underwater visibility and colour grading across both regions with A4, before and after screenshots            | ready          |
-| T-M5-A1-02 | Far views of the new eastern high ground and northern shelves read from the basin rim, measured               | ready          |
+Solo check (2026-12-21) — The default low preset uses three existing light layers per deep site in draft #347. Check more approaches and colour with A4.
+
+| ID         | Task                                                                                                          | Status                   |
+| ---------- | ------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| T-M3-A1-16 | Story slice: smooth clouds from the spawn view on the live build (focus check 6), screenshots on low and high | done 9d4b9cc             |
+| T-M3-A1-12 | Story slice: staging for the first revelation (light shift, held view, world change hooks) with A5 and A6     | done #318 #337           |
+| T-M3-A1-13 | Story slice: light every story moment so it draws the eye from about 30 m, on land and underwater             | done #318                |
+| T-M3-A1-14 | Story slice: smooth sky and clouds in the spawn view (focus check 6), within budget                           | done #318                |
+| T-M3-A1-15 | Story slice: the full route from spawn to the revelation inside budget on low; fix the top costs on the way   | done #318                |
+| T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                           | blocked                  |
+| T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured               | done #318                |
+| T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                               | ready                    |
+| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                    | ready                    |
+| T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                                | ready                    |
+| T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays   | ready                    |
+| T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                             | ready                    |
+| T-M4-A1-07 | Loading screen to first frame under 10 s on the reference profile; report and fix the top cost                | ready                    |
+| T-M5-A1-01 | Streaming plan for M5 regions: tile budgets, seams and far views, proposal if contracts change                | ready                    |
+| T-M4-A1-08 | Underwater visibility and colour grading across both regions with A4, before and after screenshots            | in progress #347 (draft) |
+| T-M5-A1-02 | Far views of the new eastern high ground and northern shelves read from the basin rim, measured               | ready                    |
 
 **Requests:**
 
@@ -99,6 +101,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 ---
 
 ## Lane A2: World architect
+
+Solo check (2026-12-21) — The local 5852f4b route crossed on foot under normal controls. End-to-end verification on the live build remains open.
 
 | ID         | Task                                                                                                             | Status         |
 | ---------- | ---------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -240,6 +244,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A3: Universe architect
 
+Solo check (2026-12-21) — The 18 motifs in #341 are integrated. The local 5852f4b journey checked 12 displays across both regions before timeout.
+
 | ID         | Task                                                                                                           | Status         |
 | ---------- | -------------------------------------------------------------------------------------------------------------- | -------------- |
 | T-M3-A3-29 | Story slice: answer A5 and A6 on goal ids and story sites near the basin controls so their stacks land         | done #313 #326 |
@@ -310,6 +316,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 ---
 
 ## Lane A4: Art and atmosphere director
+
+Solo check (2026-12-21) — Field work #341 and the in-game title #342 landed. The first masked comparison for T-M4-A1-08 is in draft #347 with A1.
 
 | ID         | Task                                                                                                     | Status    |
 | ---------- | -------------------------------------------------------------------------------------------------------- | --------- |
@@ -465,6 +473,8 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A5: Gameplay architect
 
+Solo check (2026-12-21) — The local 5852f4b run reached one connection and two upgrades. Verify the reach of all three on the full journey.
+
 | ID         | Task                                                                                                     | Status           |
 | ---------- | -------------------------------------------------------------------------------------------------------- | ---------------- |
 | T-M3-A5-19 | Story slice: goals read A3's goal lines from content; controls keep focus near story sites (fix on #313) | done #313        |
@@ -589,9 +599,11 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A6: Experience and integration engineer
 
+Solo check (2026-12-21) — Opening verified on live 5852f4b. Reader clearance passed targeted checks locally. Recheck #346 after the upstream formatting fix.
+
 | ID         | Task                                                                                                             | Status               |
 | ---------- | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
-| T-M3-A6-22 | Keep the investigation and reader legible together on compact screens and with larger text                       | in review (solo)     |
+| T-M3-A6-22 | Keep the investigation and reader legible together on compact screens and with larger text                       | in review #346       |
 | T-M3-A6-21 | Story slice: retire the temporary text mirrors; title to revelation reads A3's text; one goal line (fix on #326) | done #338            |
 | T-M3-A6-14 | Story slice: title screen with new game and continue                                                             | done #297            |
 | T-M3-A6-15 | Story slice: the opening sequence, with A3's content                                                             | done #297            |
