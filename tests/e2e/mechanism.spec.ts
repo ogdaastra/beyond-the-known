@@ -105,13 +105,24 @@ test('using a basin control restores its visible position after reload', async (
   await expect(page.locator('body')).toHaveAttribute('data-resume-focus', 'basin_control_3', {
     timeout: 15000,
   });
+  // Observe the rendered confirmation from the moment of use. On software
+  // WebGL the checkpoint can finish after the four-second caption expires.
+  await page.locator('.hud-notifications').evaluate((hud) => {
+    const observer = new MutationObserver(() => {
+      if (hud.textContent?.includes('Mechanism engaged.')) {
+        hud.setAttribute('data-confirmed', 'true');
+        observer.disconnect();
+      }
+    });
+    observer.observe(hud, { childList: true, subtree: true });
+  });
   for (let i = 1; i <= 2; i++) {
     await page.keyboard.press('e');
     await expect(page.locator('body')).toHaveAttribute('data-actions', String(i), {
       timeout: 15000,
     });
   }
-  await expect(page.locator('.hud-notifications')).toContainText('Mechanism engaged.');
+  await expect(page.locator('.hud-notifications')).toHaveAttribute('data-confirmed', 'true');
   const count = () =>
     page.evaluate(() => (window as DebugWindow).__BTK__?.discovery.recordedDiscoveries().length);
   expect(await count()).toBe(1);
