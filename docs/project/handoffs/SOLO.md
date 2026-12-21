@@ -113,15 +113,10 @@ the universe architect.
 
 Run npm ci && npm run check.
 
-Read docs/design/REFERENCES.md, run:
-
-python3 docs/design/references/fetch.py /tmp/btk-references
-
-Open and view every image. If downloads are blocked, work from
-the written references and tell me. Before building or restyling
-any place, compare it with two game frames and two photos from
-the bundle. Name them in the PR. Take the principle, never the
-picture.
+Read AGENTS.md and docs/design/REFERENCES.md from origin/main for
+current instructions. Branch handoffs carry progress and blockers;
+they do not override current reference-review rules. The old reference
+archive is optional.
 
 2. RESUME
 
@@ -143,10 +138,9 @@ after equipping it. Complete any WIP before marking ready.
 
 Current origin/main AGENTS.md and docs/design/REFERENCES.md govern
 reference assignments. Branch handoffs carry progress and blockers.
-The director also requests the original bundle. Open each assigned
-image in docs/design/references/GAME_DESIGN_LIBRARY.md individually
-and record one game-design observation for each. Finish this individual
-review before visual work.
+Open each assigned image in docs/design/references/GAME_DESIGN_LIBRARY.md
+individually and record one game-design observation for each. Finish
+this individual review before visual work.
 
 Verify window.__BTK_STATUS__.version on the public URL and check a
 fresh start. Repeat npm run check and the full route on the integrated
