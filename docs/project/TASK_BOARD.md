@@ -17,7 +17,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A1: Engine architect
 
-Solo check (2026-12-21) — #347 landed via #349. On public 0cd6467 the continuous Low journey peaked at 81 draws and 163,395 triangles across sampled stops. #353’s Low frame-pacing pass reduced submitted triangles at all four sampled stops, including 64,854 to 49,632 underwater. Frame time varied. Laptop budgets remain open.
+Solo check (2026-12-21) — #347 landed via #349. On public 0cd6467 the continuous Low journey peaked at 81 draws and 163,395 triangles across sampled stops. The Low frame-pacing pass reduced submitted triangles at all four sampled stops, including 64,854 to 49,632 underwater. Frame time varied. Laptop budgets remain open.
 
 | ID         | Task                                                                                                          | Status         |
 | ---------- | ------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -29,7 +29,7 @@ Solo check (2026-12-21) — #347 landed via #349. On public 0cd6467 the continuo
 | T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                           | blocked        |
 | T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured               | done #318      |
 | T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                               | ready          |
-| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                    | in review #353 |
+| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                    | done #353      |
 | T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                                | ready          |
 | T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays   | ready          |
 | T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                             | ready          |
