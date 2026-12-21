@@ -102,7 +102,7 @@ Solo check (2026-12-21) — #347 landed via #349. On public 0cd6467 the continuo
 
 ## Lane A2: World architect
 
-Solo check (2026-12-21) — The public run crossed both regions using normal controls. #315 and #336 remain in main.
+Solo check (2026-12-21) — The public run crossed both regions using normal controls. #315 and #336 remain in main. Grouped upland fans around the gravel and the turn towards the climb.
 
 | ID         | Task                                                                                                             | Status         |
 | ---------- | ---------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -112,7 +112,7 @@ Solo check (2026-12-21) — The public run crossed both regions using normal con
 | T-M3-A2-13 | Story slice: the way into the second region stays physically closed until the player opens it, with A5           | done #315 #335 |
 | T-M3-A2-14 | Story slice: build the revelation site at the end of the second region                                           | done #315      |
 | T-M3-A2-15 | Story slice: a quick way back to the spawn once the revelation is reached                                        | done #315      |
-| T-M2-A2-35 | Walk the deployed spawn area after round 11 as a first-time player; fix every spot that reads scattered or empty | ready          |
+| T-M2-A2-35 | Walk the deployed spawn area after round 11 as a first-time player; fix every spot that reads scattered or empty | done           |
 | T-M5-A2-04 | Replace the solid stand-in on the eastern crossing (#284) with the final span, walkable both ways                | ready          |
 | T-M5-A2-05 | Third M5 region blockout from A3's briefs, connected and streamed                                                | ready          |
 | T-M5-A2-06 | Fourth M5 region blockout from A3's briefs, connected and streamed                                               | ready          |
@@ -473,7 +473,7 @@ Solo check (2026-12-21) — #349 landed with second-region seabed dressing. The 
 
 ## Lane A5: Gameplay architect
 
-Solo check (2026-12-21) — The live journey reached two connections and three upgrades. Continue restored progress. Testing scanner response on approach and while walking.
+Solo check (2026-12-21) — The live journey reached two connections and three upgrades. Continue restored progress. #351 steadies the scanner on approach and while walking. Both landings reached on foot.
 
 | ID         | Task                                                                                                     | Status           |
 | ---------- | -------------------------------------------------------------------------------------------------------- | ---------------- |
@@ -484,7 +484,7 @@ Solo check (2026-12-21) — The live journey reached two connections and three u
 | T-M3-A5-16 | Story slice: the physical way into the second region, opened by the player's action                      | done #313 #335   |
 | T-M3-A5-17 | Story slice: the revelation's gameplay and what changes in the world after it                            | done #337        |
 | T-M3-A5-18 | Story slice: one browser test that plays from a fresh start to the revelation                            | done #339        |
-| T-M2-A5-34 | Feel pass at the spawn: walk, look, climb and scan responsiveness, before and after                      | done             |
+| T-M2-A5-34 | Feel pass at the spawn: walk, look, climb and scan responsiveness, before and after                      | done #351        |
 | T-M4-A5-08 | Second-region creature behaviour in play from A3's brief (#262), with A4's model                         | ready            |
 | T-M4-A5-09 | Assisted ascent and resurfacing feel fair in both regions                                                | done #340 (live) |
 | T-M5-A5-03 | Traversal on the eastern crossing and high ground (#284): edges, climbs and falls                        | ready            |

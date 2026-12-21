@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { basinMarkers, basinPatches, basinStones } from '../../../src/world/basin-sites';
 import { exportPlacements, type Marker } from '../placements';
+import { groundHeight, meshTerrain } from '../../../src/world/terrain/mesh';
 import { survey } from '../survey';
 import layout from '../../../public/streamed/world.json';
 import region from '../../../content/regions/arrival_basin.json';
@@ -24,6 +25,7 @@ it('round trips the grounded marker set through the editor with the authored spa
 });
 
 it('grounds four plant batches along the approach, shore and both dive shelves', () => {
+  const upland = meshTerrain(new Float32Array(bake(0, 0).buffer), 'full');
   const used = new Set<string>();
   expect(basinPatches).toHaveLength(4);
   for (const [index, patch] of basinPatches.entries()) {
@@ -34,7 +36,12 @@ it('grounds four plant batches along the approach, shore and both dive shelves',
       height,
       yaw,
     } of patch) {
-      expect(sample(x, z)).toBe(y);
+      // The survey snaps to two-metre vertices. Between those vertices
+      // the new upland banks must match the exact baked ground triangle.
+      if (index === 0 && (x % 2 || z % 2)) {
+        expect([cx, cz].map((v) => Math.floor(v / 128))).toEqual([0, 0]);
+        expect(groundHeight(upland, x, z)).toBe(y);
+      } else expect(sample(x, z)).toBe(y);
       expect(Math.floor(x / 128)).toBe(Math.floor(cx / 128));
       expect(Math.floor(z / 128)).toBe(Math.floor(cz / 128));
       if (index < 2) expect(y).toBeGreaterThan(0);
