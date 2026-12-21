@@ -103,8 +103,7 @@ the revision shown at the title. Debug, range and material review still start di
 New game leads into a self-paced opening with optional automatic timing,
 captioned sound and a reduced-motion presentation. Skip or press Escape to play.
 Continue bypasses the sequence. Replay opening in Pause returns to that menu.
-The temporary copy of A3's four beats in src/ui/arrival.json gives
-way to the authored story collection when available.
+The opening and regional cards use the active story collection.
 
 ## Investigation and arrivals
 
@@ -126,7 +125,7 @@ Open the journal to the last recorded moment. Only chapters with observations
 appear, with unsorted finds in Field notes. Each chapter follows the player's
 own discovery order and shows elapsed time. Show evidence returns to its exact
 checkbox and Jump to section returns to Story record without losing selections.
-The optional authored chapter overrides the temporary chapter assignments.
+Expand a recorded chapter title for its summary. Both follow the story collection.
 
 Music volume and Preview music in Settings adjust the score independently.
 Older settings default to 65 percent. Sound captions cover the score as well.
@@ -147,6 +146,3 @@ available, R advances or replays, and Pause suspends the reading timer.
 The journal's section picker keeps the full sequence and follow-up prompt
 available, including after restore. The existing saved physical state
 determines availability. Reading it has no effect on gameplay.
-
-The temporary sequence excerpt matches A3 b224e89. The content bundle's
-authored sequence takes precedence when that stack lands.

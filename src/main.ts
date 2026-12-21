@@ -74,7 +74,6 @@ import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
 import { landmarkDetail } from './rendering/static-lod';
 import { cullTerrain } from './rendering/terrain-ranges';
-import { fieldSequence } from './ui/sequence';
 import { recordedChapters } from './ui/chapters';
 import { storyReader } from './ui/reader';
 import { routeHud } from './ui/route';
@@ -458,7 +457,6 @@ async function boot(): Promise<void> {
     ? lightBasin(services, finish)
     : buildRange(services, interaction, target);
 
-  const sequence = fieldSequence(bundle);
   const playOpening = () => {
     showOpening(uiRoot, services, settings.values.captions);
   };
@@ -492,7 +490,7 @@ async function boot(): Promise<void> {
       },
     },
     ...(streamed && !orbitOnly
-      ? [routeHud(uiRoot), storyReader(uiRoot, () => settings.values.captions, sequence)]
+      ? [routeHud(uiRoot), storyReader(uiRoot, () => settings.values.captions, staging)]
       : []),
     createPauseMenu(
       uiRoot,
@@ -502,7 +500,7 @@ async function boot(): Promise<void> {
         ? {
             playOpening,
             chapters: () =>
-              recordedChapters(content, discovery, localLight?.bank.solved ? sequence : undefined),
+              recordedChapters(content, discovery, localLight?.bank.solved ? staging : undefined),
           }
         : undefined,
     ),

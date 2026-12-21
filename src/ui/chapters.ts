@@ -1,9 +1,7 @@
 import type { ContentService, DiscoveryId, DiscoveryService } from '../contracts';
-import type { Sequence } from './sequence';
+import type { RevelationStaging, ChapterDefinition } from '../contracts';
 import { momentOf } from './reader';
-import assignments from './chapters.json';
 
-const fallback = new Map<string, number>(Object.entries(assignments));
 interface RecordedPage {
   id: DiscoveryId;
   seconds: number;
@@ -14,15 +12,17 @@ interface RecordedPage {
 }
 interface Chapter {
   number: number;
+  description: ChapterDefinition | undefined;
   entries: RecordedPage[];
 }
 
 /** Group only the player's own history, preserving the order in which they found it. */
 export function recordedChapters(
-  content: Pick<ContentService, 'discovery'>,
+  content: Pick<ContentService, 'discovery' | 'bundle'>,
   discovery: Pick<DiscoveryService, 'recordedDiscoveries'>,
-  sequence?: Sequence,
+  sequence?: RevelationStaging,
 ) {
+  const definitions = content.bundle.story?.[0]?.chapters;
   const chapters = new Map<number, Chapter>();
   let latest: DiscoveryId | undefined;
   for (const record of discovery.recordedDiscoveries()) {
@@ -30,8 +30,12 @@ export function recordedChapters(
     const def = content.discovery(id);
     if (!def) continue;
     const beat = momentOf(def);
-    const number = beat.chapter ?? fallback.get(id) ?? 0;
-    const chapter: Chapter = chapters.get(number) ?? { number, entries: [] };
+    const number = beat.chapter ?? 0;
+    const chapter: Chapter = chapters.get(number) ?? {
+      number,
+      description: definitions?.find((item) => item.number === number),
+      entries: [],
+    };
     chapter.entries.push({ ...beat, id, seconds: Math.floor(record.playtimeSeconds) });
     chapters.set(number, chapter);
     latest = id;
@@ -53,6 +57,11 @@ export function renderChapters(
   heading.id = 'story-record';
   heading.tabIndex = -1;
   heading.textContent = 'Story record';
+  const overview = document.createElement('details');
+  overview.className = 'log-overview';
+  const name = document.createElement('summary');
+  const lead = document.createElement('p');
+  overview.append(name, lead);
   const nav = document.createElement('nav');
   nav.setAttribute('aria-label', 'Story record');
   const chapter = document.createElement('select');
@@ -95,6 +104,10 @@ export function renderChapters(
     entry.replaceChildren();
     const group = record.ordered[chapter.selectedIndex];
     if (!group) return;
+    overview.hidden = !group.description;
+    overview.open = false;
+    name.textContent = group.description?.title ?? '';
+    lead.textContent = group.description?.summary ?? '';
     group.entries.forEach((item, i) => {
       entry.add(new Option(`${i + 1}   ·   ${item.title}`, item.id, false, item.id === selected));
     });
@@ -116,6 +129,6 @@ export function renderChapters(
   };
   entry.onchange = read;
   list(record.latest);
-  panel.append(heading, nav, content, show);
+  panel.append(heading, nav, overview, content, show);
   return panel;
 }
