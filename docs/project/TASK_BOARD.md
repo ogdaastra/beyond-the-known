@@ -6,7 +6,7 @@ only. To ask another agent for something, add it to **your own** lane's Requests
 every agent reads all Requests sections at session start. Move finished tasks to the lane's Done
 list with the PR number.
 
-Solo integration (2026-12-21) follows D-048. Public 0afb716 passed the functional opening check. Merge #346 before #347. Verify the new main tree between them. Blind timing and laptop performance remain open.
+Solo integration (2026-12-21) follows D-048. The unchanged journey passed on public 0afb716 with a compact display issue. Merge #346, #347 and #348 in order only after authorization, checking squash trees and fresh CI between them. The live M3 check is in progress. Blind timing, understanding and laptop budgets remain open.
 
 Round 12 (2026-12-20): merged the story content, title and opening, route light, sky, art and A2's first route stops; A5's and A6's stacks were sent back to fit each other and the story content (see PRIORITIES.md). Stacks merge by their tip (D-045). Round 11b (2026-12-20, D-044): the creative director wants huge gameplay and story changes. The story-slice tasks at the top of every lane come first. Round 11 merged 36 PRs; every lane has at least ten ready tasks.
 Current milestone: **M3: Playable story slice** (D-044); M2 awaits the creative director's verdict (see [ROADMAP.md](ROADMAP.md)). M1 is complete (D-024).
@@ -17,7 +17,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 
 ## Lane A1: Engine architect
 
-Solo check (2026-12-21) — The default renderer grades three existing bands at each of ten deep sites. Low, surface and proximity checks on #347 passed locally.
+Solo check (2026-12-21) — The public run confirmed staged light and sound. #347 passed Low checks at ten sites and all twelve jobs plus Vercel on df01adb. Laptop budgets remain open.
 
 | ID         | Task                                                                                                          | Status         |
 | ---------- | ------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -102,7 +102,7 @@ Solo check (2026-12-21) — The default renderer grades three existing bands at 
 
 ## Lane A2: World architect
 
-Solo check (2026-12-21) — The physical crossing on #339 is present. Keep #315 in every integration and check both regions on the continuous journey.
+Solo check (2026-12-21) — The continuous public run reached both regions and crossed physically with normal controls. #315 and #336 remain in main.
 
 | ID         | Task                                                                                                             | Status         |
 | ---------- | ---------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -244,7 +244,7 @@ Solo check (2026-12-21) — The physical crossing on #339 is present. Keep #315 
 
 ## Lane A3: Universe architect
 
-Solo check (2026-12-21) — All 18 motifs on #341 are distinct. Authored counts and automated traversal cannot establish blind comprehension.
+Solo check (2026-12-21) — The public run reached 15 distinct displays across two regions. The authored set has 18 distinct motifs. Blind comprehension remains open.
 
 | ID         | Task                                                                                                           | Status         |
 | ---------- | -------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -317,7 +317,7 @@ Solo check (2026-12-21) — All 18 motifs on #341 are distinct. Authored counts 
 
 ## Lane A4: Art and atmosphere director
 
-Solo check (2026-12-21) — The #347 comparisons cover two regions with the HUD hidden. No external assets or extra draws.
+Solo check (2026-12-21) — Checked 20 matched view pairs for #347 in both regions, including blocked approaches and the waterline. The PR includes masked evidence. No extra draws.
 
 | ID         | Task                                                                                                     | Status    |
 | ---------- | -------------------------------------------------------------------------------------------------------- | --------- |
@@ -473,7 +473,7 @@ Solo check (2026-12-21) — The #347 comparisons cover two regions with the HUD 
 
 ## Lane A5: Gameplay architect
 
-Solo check (2026-12-21) — The local 5852f4b run reached one connection and two upgrades. Verify the reach of all three on the full journey.
+Solo check (2026-12-21) — The public run reached two connections and three upgrades. Air use halved, receiver intervals shortened and the lamp activated. Continue restored progress. Compare visibility at maximum lamp range.
 
 | ID         | Task                                                                                                     | Status           |
 | ---------- | -------------------------------------------------------------------------------------------------------- | ---------------- |
@@ -599,11 +599,11 @@ Solo check (2026-12-21) — The local 5852f4b run reached one connection and two
 
 ## Lane A6: Experience and integration engineer
 
-Solo check (2026-12-21) — Public 0afb716 reached the opening in 10.55 s and one goal in 10.83 s. #346 passed all twelve jobs after one browser rerun and Vercel.
+Solo check (2026-12-21) — Public 0afb716 reached one goal in 10.83 s but compact panels overlapped. #346 and #348 are in review. All seven targeted tests passed locally. The integrated local and deployed journeys remain open.
 
 | ID         | Task                                                                                                             | Status               |
 | ---------- | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
-| T-M3-A6-23 | Keep every page and its controls readable in short windows at large text sizes                                   | in progress (solo)   |
+| T-M3-A6-23 | Keep every page and its controls readable in short windows at large text sizes                                   | in review #348       |
 | T-M3-A6-22 | Keep the investigation and reader legible together on compact screens and with larger text                       | in review #346       |
 | T-M3-A6-21 | Story slice: retire the temporary text mirrors; title to revelation reads A3's text; one goal line (fix on #326) | done #338            |
 | T-M3-A6-14 | Story slice: title screen with new game and continue                                                             | done #297            |

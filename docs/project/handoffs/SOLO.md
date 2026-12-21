@@ -1,81 +1,41 @@
 # Solo handoff for all six lanes
 
-_Last updated 2026-12-21 on `solo/T-M4-A1-08-water-light`, draft #347. No auto-merge._
+_Last updated 2026-12-21 on `solo/T-M3-A6-23-reader-pacing`, #348, ready for review. No auto-merge._
 
 ## State in one paragraph
 
-Main reached 0afb716. The field changes and title are live as of the verified
-5852f4b build. #344 and #345 changed documentation afterwards. The public
-opening passed the one-minute functional check. M3 still needs live checks
-2–8. The next order is #346, then #347 once finished, out of draft and green.
-Keep #315 and #336. I stopped under the 5% context rule when the context
-window filled. A separate usage percentage was unavailable.
+The public build identified itself as `0.0.1+0afb716`. The unchanged fresh journey passed there in 13.4 scripted minutes. The compact display still obscures questions on that revision. Three open changes address reading space, underwater visibility and page overflow, in that order. None landed this session. I stopped under the 5% rule when the context window filled. No separate account quota percentage was available.
 
 ## Done this session
 
-- Confirmed the earlier squash trees. Green #341 (8664359 → c8af425) and
-  #342 (2c41bdb → 5852f4b) landed in order after 12 jobs and Vercel on each
-  head. #341 preserved its tree and #342 matched the predicted combined tree.
-  The field pass covers 18 motifs. The title uses an in-game view.
-- Verified the live version in fresh Chromium at 640 × 360. The title image
-  decoded at 1920 px. Keyboard advancement reached the opening at 23.2 s
-  and a single goal at 24.0 s. No page errors. Understanding is unmeasured.
-- On 5852f4b and the compact layout change at c4b4f00, npm run check passed
-  with 461 tests and one skip. Reader and route-hud passed separately on
-  the latter. At 640 × 360 with 150% type, 102 px of overlap became 35 px
-  of horizontal clearance. The focused evidence uses a debug starting view.
-- The unchanged local journey reached 12 displays across both regions,
-  audio and light checks, one connection, two upgrades and a physical
-  crossing before timeout. No assertion failed before that limit.
+- Fetched main and solo branches, checked the previous squash trees and confirmed #315 and #336 remain ancestors. The newest #347 handoff edit at df01adb is included in the reader branch. All 95 original images were available. I viewed them and reviewed the 55 distinct library images individually with a design observation for each.
+- A1/A4, T-M4-A1-08. Finished #347 and took it out of draft. Graded the three existing light bands at each of ten sites. Kept depth testing and proximity fade. Checked 20 matched views on Low across both regions including blocked and open sightlines, nearby swimming and the waterline. No additional draws. Masked evidence is in the PR. `npm run check` and the focused story-art test passed on the game changes.
+- A2/A3/A5. On live, normal input reached 15 distinct displays in both regions with distinct visual and sound signatures. The authored set contains 18. Made two connections, used a physical crossing and acquired three upgrades. Observed the staged light, audio and persistent change. Reload and Continue restored progress and equipment without replaying the sequence. Zero page errors.
+- A5. At depths greater than 7 m, observed air consumption fall from about 0.0486 to 0.0243 per simulated second. In a separate fresh approach at about 40 m, six pulses gave intervals of about 1.49 s before and 1.23 s after, with a new bearing. The 22 m lamp switched from zero to 95 power. Compare terrain visibility at its limit before closing #5.
+- A6. At 640 × 360, fresh keyboard input reached the opening at 10.55 s and one goal at 10.83 s. In the live 320 × 180 journey, all 187 active samples had one goal. It overlapped reading in 77 samples and extended off screen in 11. M3 #1 passes functionally and #3, #4 and #6 pass the scripted checks. #2 fails on public main. #5 and #7 are partial. Blind comprehension, 30–45 minute duration and #8 need independent checks.
+- A6, T-M3-A6-23. #348 adds subpages in `src/ui/reader.ts` and its CSS, plus compact question and gear layouts. In a matched production preview the footer bottom moved from 218 to 168 px at 320 × 180. R turned to the second part of the same passage. Clearance was 9.6 px there and 35.2 px at 640 × 360 with 150% text. See the three masked `tests/evidence/reader-pacing-*.png` captures. `npm run check` passed with 461 tests, one skip and 4.34 MB initial gzip. All seven cases in reader, route-hud, story-route and dive-sounds passed in separate one-worker runs. The preview identified the parent 0b28b14 plus the working changes. The later parent edit touched the handoff alone.
 
 ## In progress (exactly where I stopped)
 
-- First fetch main and solo refs and inspect #346 at 8d01d72 including
-  all retries and Vercel. T-M3-A6-22 is in review. Run 50824341808 on
-  c4b4f00 failed formatting on the integrated tree. 8d01d72 includes
-  0afb716 with only the D-049 table whitespace corrected upstream.
-  Prettier passed on that file. Verify the replacement CI before merging.
-- T-M4-A1-08 on draft #347, feature commit 153224a, is stacked on #346.
-  The default `src/rendering/site-light.ts` reuses three distant motes
-  at each of ten deep sites. It keeps depth tests, near fade and the low
-  layer count. Four matched views had zero page errors. One additional
-  attribute, no new passes. The production
-  build, typecheck and focused lint passed. Run the updated story-art case
-  and npm run check. Finish the individual reference review, low visibility,
-  near and surface views and colour work before marking ready.
-- After #346 lands, verify its squash tree and reconcile ancestry before
-  retargeting #347 to main. Confirm that only the lighting feature and
-  its evidence, test and handoff remain. Check the deployed revision again.
+1. Fetch main and solo refs. Read the newest relevant SOLO.md first and check all PR states by branch. Recheck bases, exact heads, retry history, all twelve jobs and Vercel. Do not rely on an earlier green revision.
+2. #346, T-M3-A6-22, `solo/T-M3-A6-22-reading-space` at 8d01d72 targets main. Run 50824883201 passed after retrying shard 10 once. Vercel passed. If main remains 0afb716, the expected squash tree is `7453b7c848f2a4a4100d15f1e1e06e7f36d039c4`.
+3. #347, T-M4-A1-08, `solo/T-M4-A1-08-water-light` targets #346. At 0b28b14, run 50829813390 and Vercel passed after one retry of shard 4. The newer handoff-only edit at df01adb passed all twelve jobs in run 50834600091 and Vercel.
+4. #348, T-M3-A6-23, `solo/T-M3-A6-23-reader-pacing` targets #347. Game commit `4b64acb746ec08be4a983a5ce23b0b02217490e4` with this board and handoff following it. Resolve the exact final revision with `git rev-parse origin/solo/T-M3-A6-23-reader-pacing`. CI and deployment on the final tip remain unverified. After orientation, rebuild this integrated tip alone and run the unchanged local first journey. Inspect live goal and gear bounds throughout. Then verify the corresponding deployment after authorized integration.
 
 ## Blocked / waiting on
 
-- Leave pending checks open. No draft merge. No full live journey or
-  up-to-date end-to-end local pass yet. Independent 30–45 minute timing,
-  comprehension and performance on the director's laptop remain open.
+- Automatic approval review rejected squashing #346 into main because it could not confirm explicit authorization for that exact protected-branch action. Do not retry without fresh direct authorization. Leave the PRs in order for the director. No auto-merge. Verify each squash tree before bringing its ancestry into the child. Preserve newer work, retarget to main and recheck CI and Vercel. Never merge into another solo branch.
+- The full local journey on the new stack and matching live journey remain open. The previous live success covers 0afb716 alone. Hardware timings and an independent blind pass are outstanding.
 
 ## Decisions I made (and proposals opened)
 
-- D-048, with explicit director approval for green squash merges and
-  deployments. No contract or stable ID changes. No new decision.
-- Used the original 95-image bundle for study. Main added a separate
-  per-assignment review during this work. It remains incomplete.
+- No new decisions, assets, stable IDs, dependencies or contract changes. D-031 keeps these tasks in review until they land on main. D-048 governs authorized green squash merges.
+- The live run used a fresh Chromium profile, same route settings, single worker, live URL and no web server. Kept the spec and simulation intact. A temporary external runner raised only the overall timeout from 20 to 60 minutes via `test.info().setTimeout(3600000)` after the test set its timer. The run finished within 20 minutes. Read-only diagnostics sampled progress and geometry. No debug travel, injected progress or save changes in the full journey.
 
 ## Known problems
 
-- Main's stale-tab browser case failed on c8af425 including one retry.
-  On 5852f4b run 50816641162 passed all twelve after one retry. An early
-  terrain unit timeout under load passed on repeat. Do not run builds
-  alongside long software-rendered journeys.
-- On 5852f4b the local route ran into its own 20-minute timeout in travel
-  at line 241. Live reached one goal, then hit a 15-second wait for the
-  first recording during CPU contention. Check for a real regression on
-  an isolated rerun. A higher config timeout alone cannot override the
-  spec's explicit timer. No gameplay or spec changes. Story-route and
-  dive-sounds remain to run separately.
-- Only 54 of 126 underwater terrain samples had clear sight at 30 m to
-  a point three metres up. This measures terrain clearance only.
-  Check actual views from multiple directions. Confirm all three gear
-  changes really extend reach with normal controls.
+- Main 0afb716 fails formatting on the D-049 table in `docs/project/DECISIONS.md`. #346 already carries that whitespace correction. Keep builds and browser workers sequential. Rebuild before using any preview and verify `window.__BTK_STATUS__.version`. Temporary scripts may be absent in the next workspace.
+- Software WebGL cannot verify the laptop budget. The short-window measurements cover focused cases. A clean focused run cannot rule out overlap at another point in the continuous journey.
 
 ## Continuation prompt
 
@@ -104,25 +64,41 @@ or on main if it landed. Search by branch across all PR states. Compare
 each parent's head tree with its squash before reconciling ancestry.
 Only one developer should be using these branches at a time.
 
-Main reached 0afb716 after #341 (c8af425), #342 (5852f4b)
-and documentation #344 and #345. The first two landed separately
-after twelve jobs and Vercel passed on each exact PR head.
-Preserve #315 and #336. On public 5852f4b, a fresh keyboard run
-at 640 × 360 reached the opening in 23.2 s and one goal in 24.0 s
-with no page errors. This checks M3 #1 functionally. M3 #2–8
-remain unverified end to end on live. On local 5852f4b the unchanged
-route reached 12/15 displays in both regions, a connection, two
-upgrades and a physical crossing before its 20-minute timeout.
-Live timed out waiting for the first recording. The full local pass
-on 73e7b72 predates the extra audio, light and text checks.
+At last check public main was 0afb716, with #315 and #336 intact.
+Fetch before assuming this is current. The exact merge order is
+#346 solo/T-M3-A6-22-reading-space (8d01d72), then
+#347 solo/T-M4-A1-08-water-light (df01adb), then
+#348 solo/T-M3-A6-23-reader-pacing (newest handoff).
+All three were ready for review. #346 passed all 12 jobs and Vercel
+after one browser retry. #347 passed after one retry at 0b28b14 and
+again at df01adb after a handoff edit. #348 has game commit 4b64acb
+plus the final handoff. Its final checks are unverified. No auto-merge.
+Automatic approval review rejected squashing #346 into main
+because it could not confirm authorization for that exact
+protected-branch action. Respect that decision. Only attempt the
+merge with fresh direct authorization.
+Verify the new main tree after each squash. Merge the verified
+squash ancestry into the child without losing newer changes, then
+retarget to main and require green checks on that exact revision.
+Never merge a draft or red PR. Leave the order for me if blocked.
 
-Next in order is #346 solo/T-M3-A6-22-reading-space (8d01d72),
-then draft #347 solo/T-M4-A1-08-water-light (this handoff).
-#346 includes main through 0afb716 and the D-049 table whitespace
-fix after an inherited formatting failure. Recheck CI and Vercel.
-#347 is unfinished. Never merge it as a draft. No auto-merge.
-The creative director approved these green squash merges and
-deployments under D-048 only after all checks and Vercel pass.
+On public 0afb716 a fresh keyboard opening reached one goal in 10.83 s.
+The unchanged full live journey passed in 13.4 scripted minutes, with
+15 distinct displays, light and music, two connections, three upgrades,
+a physical crossing, the staged response and Continue. Zero page errors.
+Air use halved, receiver pulses became faster at about 40 m and a
+bearing appeared, and the 22 m lamp switched on underwater. Direct
+before and after terrain readability at the lamp limit remains open.
+At 320 × 180, 77 active samples showed overlapping panels and 11 had
+an off-screen question. Do not count #2 as passed on public 0afb716.
+#346 separates the compact panels. #347 grades distant light at ten
+sites in both regions. #348 splits long passages and fits dive
+readouts. The combined game passed npm run check and seven focused
+cases across reader, route-hud, story-route and dive-sounds. Masked
+evidence is in the PR. The full journey still needs to run on the
+combined build and its matching deployment. The last session
+stopped at the 5% context rule.
+An independent blind run and real laptop performance are still needed.
 
 1. ORIENT
 
@@ -137,26 +113,40 @@ the universe architect.
 
 Run npm ci && npm run check.
 
-Read AGENTS.md and docs/design/REFERENCES.md from origin/main for
-current instructions. Branch handoffs carry progress and blockers;
-they do not override current reference-review rules. Open each image
-assigned to the work individually and note what it teaches about
-game design, not what to imitate visually. The old archive is optional.
+Read docs/design/REFERENCES.md, run:
+
+python3 docs/design/references/fetch.py /tmp/btk-references
+
+Open and view every image. If downloads are blocked, work from
+the written references and tell me. Before building or restyling
+any place, compare it with two game frames and two photos from
+the bundle. Name them in the PR. Take the principle, never the
+picture.
 
 2. RESUME
 
-After fetching, read the latest relevant SOLO.md first, currently
-git show origin/solo/T-M4-A1-08-water-light:docs/project/handoffs/SOLO.md
-if available. Check #346 first, then #347. Verify head, base, all twelve
-jobs, retry history and Vercel on GitHub. Skip merged work. If #346
-lands, confirm the expected tree before reconciling its squash into
-#347 and targeting main. Preserve newer upstream edits.
+After the first fetch, read docs/project/handoffs/SOLO.md on
+origin/solo/T-M3-A6-23-reader-pacing first, or on main if it landed.
+Check #346, #347 and #348 by head across all states, then validate
+head SHA, base, draft state, all 12 jobs, retries and Vercel for each.
+Skip merged work. Check retry history by run and SHA. Only retry a
+new failed browser job once. Preserve #315 and #336. The whitespace
+fix for the D-049 table on #346 resolves the known formatting failure
+on 0afb716. Check main and the actual integrated branch separately.
 
-Follow the per-assignment reference review above. For #347, run npm
-run check and the
-targeted story-art case. Check the low preset in both regions from
-blocked and clear approaches, near fade, surface clipping and colour.
-Finish the feature and evidence before taking it out of draft.
+First verification after orientation and GitHub checks is to rebuild
+the newest integrated reader tip and run the unchanged local journey.
+At 320 × 180 and 640 × 360 with 150% text, check actual goal bounds
+during reading and diving. Inspect overlaps, clipping, the last lines
+and paging controls. Test lamp reach at the same location before and
+after equipping it. Complete any WIP before marking ready.
+
+Current origin/main AGENTS.md and docs/design/REFERENCES.md govern
+reference assignments. Branch handoffs carry progress and blockers.
+The director also requests the original bundle. Open each assigned
+image in docs/design/references/GAME_DESIGN_LIBRARY.md individually
+and record one game-design observation for each. Finish this individual
+review before visual work.
 
 Verify window.__BTK_STATUS__.version on the public URL and check a
 fresh start. Repeat npm run check and the full route on the integrated
