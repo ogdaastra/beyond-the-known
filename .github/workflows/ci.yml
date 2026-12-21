@@ -37,6 +37,10 @@ jobs:
         with:
           fetch-depth: 0 # the ownership report diffs against the base branch
 
+      - name: Current reference instructions and launch-kit copies
+        if: matrix.shard == 1
+        run: python3 tools/guards/reference_instructions.py
+
       - name: Decide whether code changed
         id: scope
         env:
