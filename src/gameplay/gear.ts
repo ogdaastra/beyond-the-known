@@ -7,6 +7,7 @@ import {
   type GameServices,
   type Unsubscribe,
 } from '../contracts';
+import './gear.css';
 
 const headings = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const readouts: Record<EquipmentCapability, string> = {
@@ -32,10 +33,24 @@ export class SurveyGear implements GameSystem {
     const grants = content.bundle.story?.[0]?.equipmentGrants ?? [];
     const panel = document.createElement('div');
     panel.className = 'survey-gear';
-    panel.style.cssText =
-      'position:fixed;pointer-events:none;right:1rem;top:4.5rem;white-space:pre-wrap;max-width:40vw;text-align:right;background:#061d26e8;border-right:2px solid #9befde;padding:.52em .82em;color:#b6fae4;font:600 clamp(11px,1.65vh,16px)/1.55 monospace';
+    const tools = document.createElement('div');
     const kit = document.createElement('span');
-    panel.append(this.heading, kit);
+    tools.append(this.heading, kit);
+    const gauge = document.createElement('div');
+    gauge.className = 'dive-reserve';
+    const depthLabel = document.createElement('span');
+    const state = document.createElement('strong');
+    const bar = document.createElement('div');
+    bar.className = 'air-track';
+    bar.setAttribute('role', 'meter');
+    bar.setAttribute('aria-label', 'Air remaining');
+    bar.setAttribute('aria-valuemin', '0');
+    bar.setAttribute('aria-valuemax', '100');
+    const fill = document.createElement('i');
+    bar.append(fill);
+    gauge.append(depthLabel, state, bar);
+    gauge.hidden = true;
+    panel.append(tools, gauge);
     panel.hidden = true;
     this.root.append(panel);
     const lamp = this.lamp;
@@ -54,7 +69,8 @@ export class SurveyGear implements GameSystem {
       this.receiver = equipped.has('signal_range');
       this.reserve = equipped.has('dive_depth');
       kit.textContent = [...equipped].map((capability) => readouts[capability]).join('   /   ');
-      panel.hidden = !kit.textContent;
+      tools.hidden = !kit.textContent;
+      panel.hidden = tools.hidden && gauge.hidden;
       bus.emit('equipment:changed', {
         reserve: this.reserve,
         receiver: this.receiver,
@@ -63,6 +79,25 @@ export class SurveyGear implements GameSystem {
       });
     };
     this.off.push(
+      bus.on('player:dive-changed', ({ depth, breath, phase }) => {
+        gauge.hidden = phase === 'ready' && depth === 0;
+        panel.hidden = tools.hidden && gauge.hidden;
+        if (gauge.hidden) return;
+        gauge.dataset['phase'] = phase;
+        depthLabel.textContent = depth > 0 ? String(Math.floor(depth)) + ' m' : 'Surface';
+        state.textContent =
+          phase === 'ascending'
+            ? 'Rising'
+            : phase === 'low'
+              ? 'Low air'
+              : phase === 'recovering'
+                ? 'Refilling'
+                : phase === 'ready'
+                  ? 'Full air'
+                  : 'Air';
+        bar.setAttribute('aria-valuenow', String(Math.round(breath * 100)));
+        fill.style.transform = 'scaleX(' + String(breath) + ')';
+      }),
       bus.on('engine:ready', () => {
         refresh(true);
       }),

@@ -56,9 +56,12 @@ If neither the destination nor the original ground loads, simulation stays suspe
 until a successful retry or save load. The test world needs no callback.
 
 Diving uses simulated eye depth. A full breath lasts 36 seconds near the surface,
-down to about 21 seconds in deep water. A low reserve warns before automatic ascent.
+down to about 21 seconds in deep water, doubled with the reserve. The low-air
+warning covers an unassisted rise from the current depth and two seconds to
+react, or the last quarter of the supply if that gives more warning.
 Steer around overhead obstacles even during ascent. Surface air refills the reserve
-in four seconds. After exhaustion, descend again once half full. Reloading or
+in four seconds. After exhaustion, release the dive key and press again once
+half full to start another dive. Reloading or
 debug relocation starts a fresh breath. This temporary state is outside player v1.
 
 Subscribe to `player:dive-changed` for phase changes and metre or tenth-reserve

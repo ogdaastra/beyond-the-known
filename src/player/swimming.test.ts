@@ -235,9 +235,15 @@ it.each([1, 2])('warns, forces ascent and recovers with descent held (%i steps)'
   expect(transitions).toEqual(['submerged', 'low', 'ascending']);
   advance(204, steps);
   expect(camera.position.y).toBeGreaterThan(0);
-  held.clear();
+  // Keep holding down throughout recovery. Only a fresh press should dive.
   advance(270, steps);
   expect(transitions.slice(-2)).toEqual(['recovering', 'ready']);
+  expect(camera.position.y).toBeGreaterThan(0);
+  held.clear();
+  advance(2, steps);
+  held.add('swim_down');
+  advance(60, steps);
+  expect(camera.position.y).toBeLessThan(-1);
 });
 
 it('charges more at depth and clears the reserve warning on restore', () => {
@@ -248,7 +254,9 @@ it('charges more at depth and clears the reserve warning on restore', () => {
     reserve = breath;
   });
   held.add('swim_down');
-  advance(960);
+  // The earlier warning can fire just above a quarter. Wait for the next
+  // ten-percent band so the sample measures depletion, not warning time.
+  advance(1020);
   expect(reserve).toBeLessThan(0.25);
   player.saveProvider().restore(saved);
   expect(reserve).toBe(1);
@@ -363,4 +371,27 @@ it('leaves depth under player control in the rising current', () => {
   const stop = feet[1];
   advance(30);
   expect(feet[1]).toBe(stop);
+});
+
+it.each([false, true])('leaves time to act on the deep warning with reserve %s', (reserve) => {
+  const { camera, held, advance, bus } = pool(
+    210,
+    -27.62,
+    null,
+    -27.62,
+    undefined,
+    false,
+    () => reserve,
+  );
+  const phases = new Set<string>();
+  bus.on('player:dive-changed', ({ phase }) => {
+    phases.add(phase);
+  });
+  for (let i = 0; i < 2500 && !phases.has('low'); i++) advance(1);
+  expect(phases.has('low')).toBe(true);
+  advance(90);
+  held.add('swim_up');
+  advance(660);
+  expect(camera.position.y).toBeGreaterThan(0);
+  expect(phases.has('ascending')).toBe(false);
 });

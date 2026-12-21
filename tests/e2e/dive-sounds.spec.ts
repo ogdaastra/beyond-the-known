@@ -45,6 +45,10 @@ test('the default swim plays bubbles, a splash and one recovery breath', async (
   } finally {
     await page.keyboard.up('c');
   }
+  const gauge = page.locator('.dive-reserve');
+  await expect(gauge).toContainText(/\d+ m/);
+  await expect(gauge.getByRole('meter')).toHaveAccessibleName('Air remaining');
+  await expect(gauge.getByRole('meter')).not.toHaveAttribute('aria-valuenow', '100');
   const clips = () => page.evaluate(() => (window as Host).clips);
   await expect.poll(clips).toEqual([161]);
   await page.keyboard.down('Space');
@@ -58,6 +62,7 @@ test('the default swim plays bubbles, a splash and one recovery breath', async (
   // The fixed tick and interpolated eye can cross on different frames.
   await expect.poll(async () => (await clips())?.sort()).toEqual([104, 161, 165]);
   await expect(page.locator('.hud-notifications')).toContainText('Catching breath · inhale.');
+  await expect(gauge).toBeHidden({ timeout: 15000 });
 });
 
 test('a missing entry clip retains its captioned tone', async ({ page }) => {

@@ -60,6 +60,9 @@ SurveyGear restores passive field upgrades from three observations. The lamp
 follows the camera underwater, the receiver's falloff distance changes from
 24 to 60 metres, and reserve air doubles time at a given depth. These affect
 reach and perception only. Restore and import rebuild the full kit.
+The same panel displays depth and an air gauge during a dive. The controller
+sends changes in metres, tenths of capacity and warning phases. The gauge
+stays visible during recovery and clears on a full breath at the surface.
 
 Crossing reads the saved physical bank at mount and on import. Its three
 continuous static spans match the deck. The journal never controls access.

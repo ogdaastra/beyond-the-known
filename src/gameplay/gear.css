@@ -1,0 +1,55 @@
+.survey-gear {
+  position: fixed;
+  pointer-events: none;
+  top: 4.5rem;
+  right: 1rem;
+  max-width: 40vw;
+  padding: 0.52em 0.82em;
+  background: #061d26ed;
+  color: #b6fae4;
+  border-right: 2px solid #9befde;
+  text-align: right;
+  white-space: pre-wrap;
+  font: 600 clamp(11px, 1.65vh, 16px)/1.55 monospace;
+}
+[data-mouse-look] > .survey-gear {
+  top: 1rem;
+}
+.dive-reserve:not([hidden]) {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  min-width: min(14em, 35vw);
+  gap: 0.24em 1em;
+  padding-block: 0.2em;
+  text-transform: uppercase;
+  color: #91eafd;
+}
+.survey-gear > div:not([hidden]) + .dive-reserve {
+  border-top: 1px solid #b6fae43d;
+  margin-top: 0.4em;
+  padding-top: 0.4em;
+}
+.dive-reserve span {
+  color: #fff6df;
+  text-align: left;
+}
+.dive-reserve[data-phase='low'],
+.dive-reserve[data-phase='ascending'] {
+  color: #ffbf75;
+}
+.air-track {
+  grid-column: 1 / -1;
+  height: 0.45em;
+  background: #34515c;
+  mask-image: repeating-linear-gradient(
+    to right,
+    black 0 calc(10% - 2px),
+    transparent calc(10% - 2px) 10%
+  );
+}
+.air-track i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: currentColor;
+}

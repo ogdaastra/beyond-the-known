@@ -474,7 +474,7 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M3-A5-18 | Story slice: one browser test that plays from a fresh start to the revelation                            | in progress (solo) |
 | T-M2-A5-34 | Feel pass at the spawn: walk, look, climb and scan responsiveness, before and after                      | ready              |
 | T-M4-A5-08 | Second-region creature behaviour in play from A3's brief (#262), with A4's model                         | ready              |
-| T-M4-A5-09 | Assisted ascent and resurfacing feel fair in both regions                                                | ready              |
+| T-M4-A5-09 | Assisted ascent and resurfacing feel fair in both regions                                                | in progress (solo) |
 | T-M5-A5-03 | Traversal on the eastern crossing and high ground (#284): edges, climbs and falls                        | ready              |
 | T-M5-A5-04 | Swim on the deeper northern shelves (#286): currents and air with the glide                              | ready              |
 | T-M5-A5-05 | Chain 2 mechanisms once A3 moves it into content, alternative routes supported                           | ready              |
