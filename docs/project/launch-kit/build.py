@@ -74,6 +74,11 @@ page = f'''<!DOCTYPE html>
 <div><h3>Story-slice tasks merged per agent</h3><div class="bars">{bars}</div></div></div>
 </div></section>
 
+<section id="solo"><div class="wrap coord"><h2>One-shot prompt: one agent does it all</h2>
+<p class="sub">Instead of the six agents below: paste this into one new cloud session with the highest effort you can spare. It does every agent's work for the story slice and merges its own green pull requests (D-048). Do not run it alongside the six agent sessions.</p>
+<div class="row"><button data-copy="solo">Copy one-shot prompt</button><span class="ok" aria-live="polite"></span></div>
+<details><summary>Show prompt</summary><pre id="solo">{esc(prompt("SOLO.md"))}</pre></details></div></section>
+
 <section class="band" id="agents"><div class="wrap"><h2>Agent prompts</h2>
 <p class="sub">Generated word for word from docs/project/prompts/ in the repository, so they are always current. One per account; the same prompt works for every session. Set the reasoning effort shown on each card. Start them in the order shown.</p>
 <div class="grid">{cards}</div></div></section>
