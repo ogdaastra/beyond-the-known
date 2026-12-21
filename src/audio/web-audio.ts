@@ -1,4 +1,5 @@
 import { scorePhrases, type StoryScore } from './score';
+import { fieldSounds, renderSound } from './field-sounds';
 import { Coast, windExposure, type CoastTracks } from './coast';
 import { Vector3 } from 'three';
 import {
@@ -189,6 +190,11 @@ const cues = new Map<AudioCueId, Tone>([
   ],
   [audioCueId('basin_air'), { frequency: 82, seconds: 2, gain: 0.012 }],
   [audioCueId('range_hum'), { frequency: 110, seconds: 2, gain: 0.035 }],
+  // Work with materials and machines. `start` plays the computed sound, never the tone.
+  ...[...fieldSounds].map(([cue, { seconds, gain, caption }]): [AudioCueId, Tone] => [
+    cue,
+    { frequency: 220, seconds, gain, ...(caption && { caption }) },
+  ]),
 ]);
 
 const beds = new Map([
@@ -226,6 +232,7 @@ export class WebAudio implements AudioService, GameSystem {
   private ambience?: GainNode;
   private filter?: BiquadFilterNode;
   private readonly clips = new Map<keyof DiveTracks, AudioBuffer>();
+  private readonly rendered = new Map<AudioCueId, AudioBuffer>();
   private coast: Coast | undefined;
   private current: AudioHandle | null = null;
   private underwater = false;
@@ -395,6 +402,17 @@ export class WebAudio implements AudioService, GameSystem {
       this.services?.bus.emit('ui:notification', { kind: 'system', text });
   };
 
+  private fieldSound(ctx: AudioContext, cue: AudioCueId): AudioBuffer | undefined {
+    const ready = this.rendered.get(cue);
+    const sound = fieldSounds.get(cue);
+    if (ready || !sound) return ready;
+    const samples = renderSound(sound, ctx.sampleRate);
+    const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+    buffer.copyToChannel(samples, 0);
+    this.rendered.set(cue, buffer);
+    return buffer;
+  }
+
   private startCurrent(): void {
     const cue = audioCueId('water_current');
     this.current = this.start(cue, { loop: true }, this.ambience);
@@ -478,12 +496,17 @@ export class WebAudio implements AudioService, GameSystem {
     const envelope = ctx.createGain();
     const now = ctx.currentTime;
     const clip = !options.loop ? tone.recording : undefined;
-    const buffer = clip && this.clips.get(clip.key);
+    const recording = clip && this.clips.get(clip.key);
+    const buffer = recording ?? this.fieldSound(ctx, cue);
     let source: AudioScheduledSourceNode;
     if (buffer) {
       const player = ctx.createBufferSource();
       player.buffer = buffer;
-      player.playbackRate.value = clip.rate ?? 1;
+      const vary = fieldSounds.get(cue)?.vary ?? 0;
+      // Water carries the same blow as a duller, slower one.
+      const medium = vary && this.underwater ? 0.7 : 1;
+      player.playbackRate.value =
+        (recording && clip.rate) ?? medium * (1 + vary * (2 * Math.random() - 1));
       source = player;
     } else {
       const oscillator = ctx.createOscillator();
@@ -511,8 +534,8 @@ export class WebAudio implements AudioService, GameSystem {
     const gain = envelope.gain;
     gain.setValueAtTime(0, now);
     gain.linearRampToValueAtTime(
-      (buffer ? clip.gain : tone.gain) * volume(options.volume ?? 1),
-      now + (options.loop ? attack : (tone.attack ?? 0.015)),
+      (recording ? clip.gain : tone.gain) * volume(options.volume ?? 1),
+      now + (options.loop ? attack : (tone.attack ?? (buffer && !recording ? 0.001 : 0.015))),
     );
     let stopped = false;
     const handle: AudioHandle = {
@@ -538,7 +561,7 @@ export class WebAudio implements AudioService, GameSystem {
     };
     this.voices.add(handle);
     // Leave the splash transient clear before the recovery breath.
-    source.start(buffer && clip.key === 'breath' ? now + 0.4 : now);
+    source.start(recording && clip.key === 'breath' ? now + 0.4 : now);
     if (!options.loop && !buffer) {
       gain.linearRampToValueAtTime(0, now + tone.seconds);
       source.stop(now + tone.seconds);

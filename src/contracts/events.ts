@@ -12,7 +12,9 @@ import type {
   DiscoveryId,
   EntityId,
   InsightId,
+  ItemId,
   PuzzleId,
+  RecipeId,
   RegionId,
   SaveSlotId,
 } from './ids';
@@ -48,6 +50,12 @@ export interface GameEventMap {
   'interaction:focus-changed': {
     readonly target: EntityId | null;
     readonly verb: InteractionVerb | null;
+    /** What the prompt says in place of the bare verb. */
+    readonly label?: string;
+    /** The label explains why nothing happens yet, so no key is offered. */
+    readonly blocked?: boolean;
+    /** A second action offered on the scan key, for targets that also do something else. */
+    readonly scan?: string;
   };
   'interaction:performed': { readonly target: EntityId; readonly verb: InteractionVerb };
   'scanner:scan-completed': {
@@ -85,6 +93,18 @@ export interface GameEventMap {
     readonly receiver: boolean;
     readonly restored: boolean;
   };
+  /** Items moved in or out of the player's own pack. `total` is what the pack now holds. */
+  'inventory:changed': {
+    readonly item: ItemId;
+    readonly delta: number;
+    readonly total: number;
+    readonly reason: 'gathered' | 'crafted' | 'used' | 'moved' | 'discarded';
+  };
+  'inventory:full': { readonly item: ItemId };
+  'item:handled': { readonly item: ItemId };
+  'item:crafted': { readonly recipe: RecipeId; readonly item: ItemId; readonly count: number };
+  'recipe:learned': { readonly recipe: RecipeId };
+  'loadout:changed': { readonly restored: boolean };
   'passage:opened': { readonly puzzle: PuzzleId; readonly position: Vec3 };
   'revelation:staged': { readonly puzzle: PuzzleId; readonly position: Vec3 };
 

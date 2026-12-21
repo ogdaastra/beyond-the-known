@@ -12,6 +12,9 @@ Game data as JSON, validated against `src/contracts/content.ts` by `npm run vali
 | `puzzles/`     | Mechanisms (meaning; code is A5's)    | A3    |
 | `creatures/`   | Organisms                             | A3    |
 | `structures/`  | Structures                            | A3    |
+| `items/`       | Materials, components and equipment   | Solo  |
+| `recipes/`     | What a fabricator can make            | Solo  |
+| `deposits/`    | Gathering sites                       | Solo  |
 | `_mock/`       | Placeholder data for development      | A6    |
 
 Rules: one definition or an array per file; IDs lowercase snake_case, globally unique and

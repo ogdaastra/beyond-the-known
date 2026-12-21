@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { Vector3, type Object3D } from 'three';
 import { SYSTEM_ORDER, type GameServices, type GameSystem, type MovementMode } from '../contracts';
 import { makeFieldKit } from './field-kit';
 
@@ -6,6 +6,13 @@ interface KitServices {
   render: Pick<GameServices['render'], 'add' | 'remove' | 'camera'>;
   clock: Pick<GameServices['clock'], 'paused' | 'elapsed'>;
   input: Pick<GameServices['input'], 'isDown' | 'wasPressed'>;
+}
+
+/** Hand work in progress. `stroke` runs 0 to 1 for each swing or pull. */
+export interface HandWork {
+  readonly stroke: number | null;
+  /** Shown in the right hand in place of the scanner. Null works with a bare glove. */
+  readonly tool: Object3D | null;
 }
 
 /** Follow the final interpolated eye. No simulation, colliders or camera motion. */
@@ -22,6 +29,9 @@ export class FirstPersonKit implements GameSystem {
   private tuck = 0;
   private brace = 0;
   private glide = 0;
+  private labour = 0;
+  private stroke = 0;
+  private held: Object3D | null = null;
 
   constructor(
     private readonly movement: () => MovementMode,
@@ -30,6 +40,7 @@ export class FirstPersonKit implements GameSystem {
     private readonly bracing: () => boolean = () => false,
     private readonly gliding: () => boolean = () => false,
     private readonly scanInFocus: () => boolean = () => false,
+    private readonly work: () => HandWork = () => ({ stroke: null, tool: null }),
   ) {}
   init(services: KitServices) {
     if (this.kit) throw new Error('Kit already active');
@@ -76,7 +87,17 @@ export class FirstPersonKit implements GameSystem {
         this.phase =
           (this.phase + distance * (swimming ? 2.1 : climbing ? 5.4 : 2.9)) % (Math.PI * 2);
       receiver.visible = input.isDown('use_equipment');
-      scanner.visible = !receiver.visible;
+      const { stroke, tool } = this.work();
+      this.labour += (Number(stroke !== null) - this.labour) * (still ? 1 : 1 - Math.exp(-16 * dt));
+      if (tool !== this.held) {
+        this.held?.removeFromParent();
+        this.held = tool;
+        if (tool) right.add(tool);
+      }
+      const swinging = !!tool && this.labour > 0.05 && !receiver.visible;
+      if (tool) tool.visible = swinging;
+      scanner.visible = !receiver.visible && !swinging;
+      if (stroke !== null) this.stroke = stroke;
       const using = receiver.visible || input.isDown('scan');
       // Tip the scanner up on clear focus. Keep a hand free on a climb
       // and leave recording entirely to the normal hold action.
@@ -156,6 +177,29 @@ export class FirstPersonKit implements GameSystem {
       -0.08 + grip * (0.045 * stride - 0.08 * sweep - 0.05 * pull),
     );
 
+    if (this.labour > 0.01) {
+      // Wind up slowly, strike fast. Bare hands pull instead of swinging.
+      const t = this.stroke;
+      const swing = still ? 0.5 : t < 0.55 ? t / 0.55 : 1 - (t - 0.55) / 0.45;
+      const arc = swing * swing * (3 - 2 * swing);
+      const amount = this.labour;
+      if (this.held) {
+        right.position.x += (0.12 - right.position.x) * 0.72 * amount;
+        right.position.y += amount * (0.2 + 0.2 * arc);
+        right.position.z += amount * (0.12 - 0.16 * (1 - arc));
+        right.rotation.x += amount * (1.15 * arc - 0.35);
+        right.rotation.z += amount * 0.16;
+        left.position.y -= 0.05 * amount;
+      } else {
+        left.position.x += (-0.06 - left.position.x) * 0.8 * amount;
+        left.position.y += amount * (0.02 + 0.075 * arc);
+        left.position.z -= amount * (0.17 - 0.09 * arc);
+        left.rotation.x += amount * (0.12 - 0.42 * arc);
+        left.rotation.z += amount * 0.55;
+        right.position.y -= 0.06 * amount;
+      }
+    }
+
     body.visible = camera.rotation.x < -0.42;
     if (!body.visible) return;
     body.position.copy(camera.position);
@@ -166,6 +210,8 @@ export class FirstPersonKit implements GameSystem {
   }
 
   dispose() {
+    this.held?.removeFromParent();
+    this.held = null;
     if (this.kit) {
       this.services?.render.remove(this.kit.hands);
       this.services?.render.remove(this.kit.root);

@@ -1,0 +1,285 @@
+import { audioCueId, type AudioCueId } from '../contracts';
+
+/** A short sound computed once on first use. No file to download, and no tone generator feel. */
+export interface FieldSound {
+  readonly seconds: number;
+  readonly gain: number;
+  readonly caption?: string;
+  /** Random pitch spread, so repeated work never sounds like one sample. */
+  readonly vary?: number;
+  /** Called for each sample in order. `t` is seconds from the start. */
+  readonly voice: () => (t: number, dt: number) => number;
+}
+
+const TAU = Math.PI * 2;
+
+/** Seeded, so every player hears the same material. */
+function noise(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) | 0;
+    return state / 2147483648;
+  };
+}
+
+/** Two-pole resonator: noise in, a struck body out. */
+function ring(frequency: number, width: number) {
+  let a = 0;
+  let b = 0;
+  return (input: number, dt: number) => {
+    const r = Math.exp(-Math.PI * width * dt);
+    const out = (1 - r) * input + 2 * r * Math.cos(TAU * frequency * dt) * a - r * r * b;
+    b = a;
+    a = out;
+    return out;
+  };
+}
+
+const hit = (t: number, at: number, decay: number) => (t < at ? 0 : Math.exp((at - t) / decay));
+
+function partials(list: readonly (readonly [number, number, number, number?])[]) {
+  return (t: number) => {
+    let sum = 0;
+    for (const [frequency, level, decay, at = 0] of list)
+      if (t >= at) sum += level * Math.sin(TAU * frequency * (t - at)) * hit(t, at, decay);
+    return sum;
+  };
+}
+
+/** Particles falling after a blow: sparse ticks that thin out. */
+function crumbs(seed: number, from: number, rate: number, decay: number) {
+  const random = noise(seed);
+  const body = ring(3100, 900);
+  let level = 0;
+  return (t: number, dt: number) => {
+    const live = hit(t, from, decay);
+    if (t >= from && Math.abs(random()) < rate * dt * live) level = 0.4 + 0.6 * Math.abs(random());
+    level *= Math.exp(-dt / 0.004);
+    return body(random() * level, dt) * 9;
+  };
+}
+
+export const fieldSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<AudioCueId, FieldSound>([
+  [
+    audioCueId('gather_stone'),
+    {
+      seconds: 0.55,
+      gain: 0.32,
+      vary: 0.12,
+      voice: () => {
+        const random = noise(11);
+        const low = ring(180, 90);
+        const crack = ring(1450, 700);
+        const fall = crumbs(12, 0.05, 160, 0.16);
+        return (t, dt) =>
+          low(random() * hit(t, 0, 0.012), dt) * 16 +
+          crack(random() * hit(t, 0, 0.007), dt) * 6 +
+          fall(t, dt) * 0.5;
+      },
+    },
+  ],
+  [
+    audioCueId('gather_crystal'),
+    {
+      seconds: 0.9,
+      gain: 0.2,
+      vary: 0.09,
+      voice: () => {
+        const random = noise(21);
+        const tap = ring(2600, 1200);
+        const chime = partials([
+          [1318, 0.4, 0.22],
+          [2217, 0.26, 0.15],
+          [3490, 0.18, 0.1],
+          [4870, 0.1, 0.07],
+          [1760, 0.12, 0.3, 0.06],
+        ]);
+        const fall = crumbs(22, 0.04, 120, 0.2);
+        return (t, dt) => tap(random() * hit(t, 0, 0.005), dt) * 6 + chime(t) + fall(t, dt) * 0.5;
+      },
+    },
+  ],
+  [
+    audioCueId('gather_plant'),
+    {
+      seconds: 0.5,
+      gain: 0.3,
+      vary: 0.16,
+      voice: () => {
+        const random = noise(31);
+        const leaf = ring(1900, 1700);
+        const stem = ring(520, 260);
+        const snaps = crumbs(32, 0.02, 90, 0.14);
+        return (t, dt) => {
+          // A pull that builds, then gives.
+          const pull = t < 0.2 ? (t / 0.2) ** 2 : hit(t, 0.2, 0.045);
+          return (
+            leaf(random() * pull, dt) * 2.4 +
+            stem(random() * hit(t, 0.2, 0.012), dt) * 12 +
+            snaps(t, dt) * 0.7
+          );
+        };
+      },
+    },
+  ],
+  [
+    audioCueId('gather_grain'),
+    {
+      seconds: 0.55,
+      gain: 0.26,
+      vary: 0.14,
+      voice: () => {
+        const random = noise(41);
+        const sand = ring(2700, 2400);
+        const body = ring(420, 380);
+        return (t, dt) => {
+          const scoop = Math.sin(Math.min(1, t / 0.42) * Math.PI) ** 1.5;
+          const grit = 0.55 + 0.45 * Math.abs(random());
+          return sand(random() * scoop * grit, dt) * 2.2 + body(random() * scoop * grit, dt) * 1.6;
+        };
+      },
+    },
+  ],
+  [
+    audioCueId('item_gained'),
+    {
+      seconds: 0.5,
+      gain: 0.11,
+      voice: () =>
+        partials([
+          [587.33, 0.5, 0.1],
+          [1174.66, 0.16, 0.05],
+          [880, 0.55, 0.15, 0.075],
+          [1760, 0.16, 0.07, 0.075],
+        ]),
+    },
+  ],
+  [
+    audioCueId('survey_ping'),
+    {
+      seconds: 1.5,
+      gain: 0.13,
+      voice: () =>
+        partials([
+          [932, 0.5, 0.2],
+          [1864, 0.12, 0.09],
+          [932, 0.24, 0.2, 0.34],
+          [932, 0.12, 0.2, 0.68],
+          [932, 0.06, 0.2, 1.02],
+        ]),
+    },
+  ],
+  [
+    audioCueId('denied'),
+    {
+      seconds: 0.32,
+      gain: 0.16,
+      voice: () =>
+        partials([
+          [196, 0.6, 0.045],
+          [392, 0.2, 0.025],
+          [174.6, 0.6, 0.06, 0.12],
+          [349.2, 0.2, 0.03, 0.12],
+        ]),
+    },
+  ],
+  [
+    audioCueId('kit_open'),
+    {
+      seconds: 0.36,
+      gain: 0.2,
+      voice: () => {
+        const random = noise(51);
+        const cloth = ring(1300, 1500);
+        const clasp = ring(2300, 160);
+        return (t, dt) =>
+          cloth(random() * Math.sin(Math.min(1, t / 0.24) * Math.PI) ** 2, dt) * 1.6 +
+          clasp(random() * hit(t, 0.24, 0.004), dt) * 16;
+      },
+    },
+  ],
+  [
+    audioCueId('kit_move'),
+    {
+      seconds: 0.14,
+      gain: 0.18,
+      vary: 0.1,
+      voice: () => {
+        const random = noise(61);
+        const tap = ring(640, 240);
+        const cloth = ring(1700, 1500);
+        return (t, dt) =>
+          tap(random() * hit(t, 0.02, 0.006), dt) * 11 +
+          cloth(random() * hit(t, 0, 0.03), dt) * 0.9;
+      },
+    },
+  ],
+  [
+    audioCueId('kit_fit'),
+    {
+      seconds: 0.42,
+      gain: 0.22,
+      voice: () => {
+        const random = noise(71);
+        const latch = ring(1500, 130);
+        const seat = ring(310, 90);
+        return (t, dt) => {
+          const strike = hit(t, 0, 0.004) + hit(t, 0.13, 0.005);
+          return latch(random() * strike, dt) * 13 + seat(random() * hit(t, 0.13, 0.012), dt) * 14;
+        };
+      },
+    },
+  ],
+  [
+    audioCueId('fabricate_run'),
+    {
+      seconds: 1,
+      gain: 0.12,
+      voice: () => {
+        const random = noise(81);
+        const air = ring(2100, 1500);
+        return (t, dt) => {
+          const edge = Math.min(1, t / 0.12, (1 - t) / 0.12);
+          const travel = 0.5 + 0.5 * Math.sin(TAU * 2 * t);
+          const motor =
+            Math.sin(TAU * 118 * t) * 0.4 +
+            Math.sin(TAU * 236 * t + 0.6 * Math.sin(TAU * 4 * t)) * 0.26 +
+            Math.sin(TAU * 472 * t) * 0.07 * travel;
+          return edge * (motor + air(random() * (0.25 + 0.75 * travel), dt) * 0.9);
+        };
+      },
+    },
+  ],
+  [
+    audioCueId('fabricate_done'),
+    {
+      seconds: 1.1,
+      gain: 0.14,
+      voice: () =>
+        partials([
+          [440, 0.5, 0.2],
+          [880, 0.14, 0.09],
+          [659.25, 0.5, 0.24, 0.11],
+          [1318.5, 0.12, 0.1, 0.11],
+          [987.77, 0.42, 0.34, 0.22],
+          [1975.5, 0.1, 0.12, 0.22],
+        ]),
+    },
+  ],
+]);
+
+/** Peak-normalised mono samples with a short release, ready to copy into an audio buffer. */
+export function renderSound(sound: FieldSound, rate: number): Float32Array<ArrayBuffer> {
+  const samples = new Float32Array(Math.max(1, Math.round(sound.seconds * rate)));
+  const voice = sound.voice();
+  const dt = 1 / rate;
+  let peak = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const left = (samples.length - i) * dt;
+    const value = voice(i * dt, dt) * Math.min(1, left / 0.012);
+    samples[i] = value;
+    peak = Math.max(peak, Math.abs(value));
+  }
+  if (peak > 0) for (let i = 0; i < samples.length; i++) samples[i] = (samples[i] ?? 0) / peak;
+  return samples;
+}

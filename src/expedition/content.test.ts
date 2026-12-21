@@ -1,0 +1,75 @@
+import { expect, it } from 'vitest';
+import type {
+  DepositDefinition,
+  DiscoveryDefinition,
+  ItemDefinition,
+  RecipeDefinition,
+} from '../contracts';
+import { depositModel } from './deposit-models';
+import { iconNames } from './icons';
+
+const files = import.meta.glob<unknown[]>(
+  '../../content/{items,recipes,deposits,discoveries}/*.json',
+  {
+    eager: true,
+    import: 'default',
+  },
+);
+function load<T>(kind: string): T[] {
+  return Object.entries(files).flatMap(([path, entries]) =>
+    path.includes(`/content/${kind}/`) ? (entries as T[]) : [],
+  );
+}
+
+const items = load<ItemDefinition>('items');
+const recipes = load<RecipeDefinition>('recipes');
+const deposits = load<DepositDefinition>('deposits');
+
+it('draws every item and every kind of site', () => {
+  for (const { id, icon } of items) expect(iconNames, id).toContain(icon);
+  for (const { id, model } of deposits) {
+    const geometry = depositModel(model).geometry();
+    geometry.computeBoundingBox();
+    const box = geometry.boundingBox;
+    expect(box && box.max.y - box.min.y, id).toBeGreaterThan(0.1);
+    expect(geometry.getAttribute('position').count / 3, id).toBeLessThanOrEqual(1000);
+    geometry.dispose();
+  }
+});
+
+it('can make everything from an empty pack, without a missable step', () => {
+  const held = new Set<string>();
+  let tier = 0;
+  for (let grew = true; grew;) {
+    grew = false;
+    const gain = (item: string) => {
+      if (held.has(item)) return;
+      held.add(item);
+      tier = Math.max(tier, items.find(({ id }) => id === item)?.equipment?.effects.toolTier ?? 0);
+      grew = true;
+    };
+    for (const deposit of deposits)
+      if (deposit.toolTier <= tier) for (const { item } of deposit.yields) gain(item);
+    for (const recipe of recipes)
+      if (recipe.unlock !== 'blueprint' && recipe.ingredients.every(({ item }) => held.has(item)))
+        gain(recipe.result.item);
+  }
+  const needed = new Set(recipes.flatMap(({ ingredients }) => ingredients.map(({ item }) => item)));
+  for (const recipe of recipes) if (recipe.unlock !== 'blueprint') needed.add(recipe.result.item);
+  expect([...needed].filter((item) => !held.has(item))).toEqual([]);
+  // One spent site is never the last of its kind.
+  for (const { id, sites, regrowSeconds } of deposits) {
+    expect(sites.length, id).toBeGreaterThan(5);
+    expect(regrowSeconds, id).toBeGreaterThan(0);
+  }
+});
+
+it('keeps gathering clear of recorded places', () => {
+  const places = load<DiscoveryDefinition>('discoveries').flatMap(({ location }) =>
+    location ? [location.position] : [],
+  );
+  for (const { id, sites } of deposits)
+    for (const [x, z] of sites)
+      for (const [px, , pz] of places)
+        expect(Math.hypot(px - x, pz - z), `${id} ${String(x)},${String(z)}`).toBeGreaterThan(3);
+});

@@ -1,0 +1,24 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "rcp_air_flask",
+    "result": {
+      "item": "itm_air_flask",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_fused_glass",
+        "count": 1
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 1
+      }
+    ],
+    "group": "supplies",
+    "seconds": 1.6,
+    "power": 2,
+    "unlock": "materials"
+  }
+]

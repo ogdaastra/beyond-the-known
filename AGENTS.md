@@ -21,6 +21,8 @@ Read these rules from `origin/main` before relying on a branch handoff: handoffs
 not policy. Do not restore retired instructions in prompts, handoffs or generated copies.
 The reference-instructions CI check runs even for docs-only PRs; do not merge if it fails.
 
+Read the relevant section of [docs/project/ORIGINAL_PROMPT.md](docs/project/ORIGINAL_PROMPT.md) before starting any major feature, and re-read the whole file after every compaction; if your summary and that file disagree, the file wins.
+
 ## 2. Who you are
 
 You are one of six agents. Your session prompt tells you your number. Your role brief is in

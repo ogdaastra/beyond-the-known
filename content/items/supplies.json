@@ -1,0 +1,15 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_air_flask",
+    "name": "Air flask",
+    "category": "supply",
+    "description": "One long pull of clean air under pressure. Refills half a breath, wherever you are.",
+    "stack": 5,
+    "icon": "flask",
+    "tint": "#9fe8ff",
+    "use": {
+      "breath": 0.5
+    }
+  }
+]

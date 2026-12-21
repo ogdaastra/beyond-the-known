@@ -88,6 +88,12 @@ import { crossing } from './gameplay/crossing';
 import { SurveyGear } from './gameplay/gear';
 import { fieldGoals } from './gameplay/field-goals';
 import { FocusSites } from './gameplay/focus-sites';
+import { Expedition } from './expedition/expedition';
+import { Deposits } from './expedition/deposits';
+import { ItemFeed } from './expedition/item-feed';
+import { KitMenu } from './expedition/kit-menu';
+import { SurveyCraft, clearHull } from './expedition/survey-craft';
+import { surveyPick } from './expedition/survey-pick';
 import { fieldPod } from './gameplay/field-pod';
 import { Wildlife } from './gameplay/wildlife';
 import { createMantle } from './rendering/materials/mantle';
@@ -288,7 +294,8 @@ async function boot(): Promise<void> {
       ? attachBasinArt(
           bus,
           landmarkDetail(render),
-          basinMarkers.placements,
+          // The explorer's craft is a real place now, not a marker.
+          basinMarkers.placements.filter(({ id }) => id !== 'basin_site_01'),
           [...basinPatches, ...shelfPatches],
           CHUNK_SIZE,
           finish,
@@ -348,6 +355,8 @@ async function boot(): Promise<void> {
     },
   });
   persistence.register(discovery.saveProvider());
+  const kit = streamed ? new Expedition(content.bundle, bus, () => clock.elapsed) : undefined;
+  if (kit) persistence.register(kit.saveProvider());
 
   const audio = new WebAudio(
     () => settings.values.captions,
@@ -377,12 +386,13 @@ async function boot(): Promise<void> {
     streamed && !orbitOnly
       ? shelfMechanism(content, interaction, () => settings.values.reducedMotion)
       : null;
-  const gear = new SurveyGear(uiRoot);
+  const gear = new SurveyGear(uiRoot, () => kit?.loadout.lampMetres ?? 0);
   const player = new FirstPersonController(
     streamed
       ? {
           prepareGround: streamed.prepareGround.bind(streamed),
           hasReserve: () => gear.reserve,
+          ...(kit && { suit: () => kit.loadout }),
           risingCurrent: (feet) => !!localLight?.bank.solved && inReturnFlow(feet),
           inAirStream: (feet) => shelfControl?.inAirStream(feet) ?? false,
         }
@@ -544,6 +554,61 @@ async function boot(): Promise<void> {
       update: () => (status.frames = clock.frame),
     },
   ];
+  // Carrying and making things. Every part reads the one expedition record.
+  let deposits: Deposits | undefined;
+  let pick: ReturnType<typeof surveyPick> | undefined;
+  if (kit && !orbitOnly) {
+    const still = () => settings.values.reducedMotion;
+    const breathe = (fraction: number) => player.refillAir(fraction);
+    const menu = new KitMenu(uiRoot, kit, ({ id, use }) =>
+      use && breathe(use.breath) && kit.consume(id) ? null : 'Your air is already full.',
+    );
+    deposits = new Deposits(interaction, kit, still);
+    pick = surveyPick();
+    systems.push(
+      deposits,
+      new SurveyCraft(
+        interaction,
+        kit.craft,
+        (bench, tab) => {
+          menu.open(bench, tab);
+        },
+        () => menu.working,
+        still,
+      ),
+      menu,
+      new ItemFeed(uiRoot, kit),
+      {
+        id: 'expedition',
+        order: interaction.order,
+        init() {
+          bus.on('save:loaded', () => {
+            kit.settle();
+            // The craft now has a real hull. An older save can stand where a wall is.
+            const provider = player.saveProvider();
+            const pose = provider.capture();
+            const clear = clearHull(pose.position);
+            if (clear) provider.restore({ ...pose, position: clear });
+          });
+        },
+        update() {
+          if (clock.paused || !input.wasPressed('quick_use')) return;
+          const flask = [...kit.items.values()].find(
+            ({ id, use }) => use && kit.pack.count(id) > 0,
+          );
+          const text = !flask?.use
+            ? 'No air flask in your pack.'
+            : breathe(flask.use.breath) && kit.consume(flask.id)
+              ? null
+              : 'Your air is already full.';
+          if (text) bus.emit('ui:notification', { kind: 'system', text });
+        },
+        dispose() {
+          pick?.dispose();
+        },
+      },
+    );
+  }
   if (streamed && !orbitOnly) {
     systems.push(
       ...(basinControl
@@ -579,6 +644,13 @@ async function boot(): Promise<void> {
         () => player.bracing,
         () => player.gliding,
         () => interaction.scanInFocus,
+        () => ({
+          stroke: deposits?.pose.stroke ?? null,
+          tool:
+            kit && kit.loadout.toolTier > 0 && deposits?.pose.material !== 'plant'
+              ? (pick?.mesh ?? null)
+              : null,
+        }),
       ),
     );
   }
@@ -613,7 +685,14 @@ async function boot(): Promise<void> {
       fieldGoals((id) => physical.some(({ puzzle, bank }) => puzzle === id && bank.solved)),
     );
     systems.push(
-      new ScanFeedback(scanner, () => player.movementMode === 'diving'),
+      new ScanFeedback(
+        {
+          get progress() {
+            return Math.max(scanner.progress, deposits?.progress ?? 0);
+          },
+        },
+        () => player.movementMode === 'diving',
+      ),
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
     );
     if (pod) audio.followSwimmers(pod.members);

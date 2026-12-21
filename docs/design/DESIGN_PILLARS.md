@@ -12,6 +12,8 @@ or story flags.
   works out a solution early, it works.
 - Equipment extends what the player can _perceive or reach_ (a scanner, a receiver, a way to
   survive depth), not what they are _allowed_ to do.
+- Fabricated equipment, vehicles and habitats follow the same rule (D-050): they answer physical
+  limits such as depth, distance, darkness and hard stone, and never stand in for an idea.
 - **Test:** could a player who already knows the answer skip this? If not, why not?
 
 ## 2. Evidence, not exposition
@@ -45,7 +47,8 @@ The player chooses where to go and what to wonder about.
 
 - No objective markers, no quest lists, no "go here next". Landmarks, sound and light invite.
 - Optional mysteries reward especially curious players and are never required.
-- No grinding, no resource treadmills, no busywork between discoveries.
+- No grinding, no resource treadmills, no busywork between discoveries. Gathering is a reason to
+  look closely at a place, and stops being needed long before it stops being pleasant.
 - **Test:** is the player here because they were curious, or because we told them to be?
 
 ## 6. Depth over size

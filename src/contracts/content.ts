@@ -367,6 +367,109 @@ export const storySliceSchema = z
 export type StorySliceDefinition = z.infer<typeof storySliceSchema>;
 
 // ---------------------------------------------------------------------------------------------
+// Expedition: materials, equipment, recipes and gathering sites
+
+export const itemCategorySchema = z.enum([
+  'mineral',
+  'crystal',
+  'organic',
+  'salvage',
+  'component',
+  'supply',
+  'equipment',
+]);
+export type ItemCategory = z.infer<typeof itemCategorySchema>;
+
+export const equipmentSlotSchema = z.enum(['hand', 'head', 'body', 'back', 'belt', 'feet']);
+export type EquipmentSlot = z.infer<typeof equipmentSlotSchema>;
+
+const factor = z.number().positive().max(10);
+
+/** What fitted equipment changes. Factors multiply together; everything else adds up. */
+export const itemEffectsSchema = z
+  .object({
+    packSlots: z.number().int().min(1).max(40),
+    airCapacity: factor,
+    swimSpeed: factor,
+    runSpeed: factor,
+    gatherSpeed: factor,
+    /** Opens sites that name this tier or a lower one. Bare hands are tier 0. */
+    toolTier: z.number().int().min(1).max(5),
+    lampMetres: z.number().positive().max(120),
+  })
+  .partial()
+  .strict();
+export type ItemEffects = z.infer<typeof itemEffectsSchema>;
+
+export const itemDefinitionSchema = z
+  .object({
+    ...base,
+    name: z.string().min(1).max(32),
+    category: itemCategorySchema,
+    description: z.string().min(1).max(220),
+    /** Where it forms, in the words of a field guide. Shown once the player has handled one. */
+    source: z.string().min(1).max(160).optional(),
+    stack: z.number().int().min(1).max(50),
+    /** Drawing used in the pack, and its main colour. */
+    icon: stableIdSchema,
+    tint: z.string().regex(/^#[0-9a-f]{6}$/),
+    equipment: z
+      .object({ slot: equipmentSlotSchema, effects: itemEffectsSchema })
+      .strict()
+      .optional(),
+    /** Used up from the pack. `breath` is a fraction of a full breath. */
+    use: z
+      .object({ breath: z.number().min(0).max(1) })
+      .strict()
+      .optional(),
+  })
+  .strict();
+export type ItemDefinition = z.infer<typeof itemDefinitionSchema>;
+
+export const itemAmountSchema = z
+  .object({ item: stableIdSchema, count: z.number().int().min(1).max(50) })
+  .strict();
+export type ItemAmount = z.infer<typeof itemAmountSchema>;
+
+export const recipeDefinitionSchema = z
+  .object({
+    ...base,
+    result: itemAmountSchema,
+    ingredients: z.array(itemAmountSchema).min(1).max(6),
+    group: z.enum(['components', 'equipment', 'supplies']),
+    seconds: z.number().min(0).max(20),
+    /** Charge drawn from the bench. */
+    power: z.number().min(0).max(100),
+    /**
+     * `start`: known from the beginning. `materials`: worked out once every ingredient has
+     * been handled. `blueprint`: recovered in the field.
+     */
+    unlock: z.enum(['start', 'materials', 'blueprint']),
+  })
+  .strict();
+export type RecipeDefinition = z.infer<typeof recipeDefinitionSchema>;
+
+/** A kind of gathering site and every place it is found. Placements are authored, never rolled. */
+export const depositDefinitionSchema = z
+  .object({
+    ...base,
+    name: z.string().min(1).max(32),
+    model: stableIdSchema,
+    yields: z.array(itemAmountSchema).min(1).max(3),
+    seconds: z.number().min(0.2).max(6),
+    toolTier: z.number().int().min(0).max(5).default(0),
+    /** Simulation seconds until the site can be worked again. */
+    regrowSeconds: z.number().min(60),
+    /**
+     * `[x, z, scale]` on the ground, or on the sea bed. The order is permanent: saves refer to
+     * a site by its index, so add new places at the end and never remove one.
+     */
+    sites: z.array(z.tuple([z.number(), z.number(), z.number().min(0.4).max(2.5)])).min(1),
+  })
+  .strict();
+export type DepositDefinition = z.infer<typeof depositDefinitionSchema>;
+
+// ---------------------------------------------------------------------------------------------
 // Registry of content kinds: folder name -> schema. Adding a kind is an Interface Change.
 
 export const CONTENT_KINDS = {
@@ -378,6 +481,9 @@ export const CONTENT_KINDS = {
   creatures: creatureDefinitionSchema,
   structures: structureDefinitionSchema,
   story: storySliceSchema,
+  items: itemDefinitionSchema,
+  recipes: recipeDefinitionSchema,
+  deposits: depositDefinitionSchema,
 } as const;
 
 export type ContentKind = keyof typeof CONTENT_KINDS;
@@ -391,6 +497,9 @@ export interface ContentBundle {
   readonly creatures: readonly CreatureDefinition[];
   readonly structures: readonly StructureDefinition[];
   readonly story?: readonly StorySliceDefinition[];
+  readonly items?: readonly ItemDefinition[];
+  readonly recipes?: readonly RecipeDefinition[];
+  readonly deposits?: readonly DepositDefinition[];
 }
 
 export const CONTENT_KIND_NAMES = Object.keys(CONTENT_KINDS) as ContentKind[];
@@ -409,5 +518,8 @@ export function emptyContentBundle(): ContentBundle {
     creatures: [],
     structures: [],
     story: [],
+    items: [],
+    recipes: [],
+    deposits: [],
   };
 }

@@ -26,6 +26,9 @@ const labels: Record<InputAction, string> = {
   scan: 'Scan',
   use_equipment: 'Use equipment',
   journal: 'Journal',
+  inventory: 'Pack',
+  lamp: 'Lamp',
+  quick_use: 'Use air flask',
   pause: 'Pause',
   debug_menu: 'Debug menu',
 };

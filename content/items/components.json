@@ -1,0 +1,82 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_copper_wire",
+    "name": "Copper wire",
+    "category": "component",
+    "description": "Fine drawn wire on a card. Almost everything that hums has some in it.",
+    "stack": 20,
+    "icon": "wire",
+    "tint": "#e58a4e"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_fused_glass",
+    "name": "Fused glass",
+    "category": "component",
+    "description": "A thick clear pane, poured flat and cooled slowly.",
+    "stack": 20,
+    "icon": "pane",
+    "tint": "#bfeaf2"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_horn_cord",
+    "name": "Horn cord",
+    "category": "component",
+    "description": "Plaited fibre that tightens when it is wet.",
+    "stack": 20,
+    "icon": "cord",
+    "tint": "#c97b4c"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_seal_paste",
+    "name": "Seal paste",
+    "category": "component",
+    "description": "Resin and chalk worked into a putty. Sets watertight.",
+    "stack": 20,
+    "icon": "jar",
+    "tint": "#ffcf7d"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_alloy_plate",
+    "name": "Alloy plate",
+    "category": "component",
+    "description": "A rolled sheet, light for its strength, with drilled edges.",
+    "stack": 20,
+    "icon": "plate",
+    "tint": "#aab7c4"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_spar_lens",
+    "name": "Spar lens",
+    "category": "component",
+    "description": "Ground from a single crystal. No bubbles, no colour.",
+    "stack": 20,
+    "icon": "lens",
+    "tint": "#e4f8ff"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_power_cell",
+    "name": "Power cell",
+    "category": "component",
+    "description": "A sealed charge pack. The standard fitting takes every tool in the kit.",
+    "stack": 10,
+    "icon": "cell",
+    "tint": "#5fd0ff"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_signal_board",
+    "name": "Signal board",
+    "category": "component",
+    "description": "A small etched board. Decides things faster than you can.",
+    "stack": 10,
+    "icon": "board",
+    "tint": "#4fae7f"
+  }
+]

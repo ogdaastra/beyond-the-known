@@ -1,0 +1,145 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_glass_sand",
+    "name": "Glass sand",
+    "category": "mineral",
+    "description": "Pale grains with almost no iron in them. Melts clear, so a bench can pour it into panes and lenses.",
+    "source": "Wind leaves it in low pale mounds on open, level ground.",
+    "stack": 20,
+    "icon": "dust",
+    "tint": "#ecd9a8"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_iron_slate",
+    "name": "Iron slate",
+    "category": "mineral",
+    "description": "Heavy dark stone that splits into sheets. The bench draws the metal out and rolls it into plate.",
+    "source": "Splits away from steep faces and lies in stacks at their feet.",
+    "stack": 20,
+    "icon": "slab",
+    "tint": "#6f7f95"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_copper_bloom",
+    "name": "Copper bloom",
+    "category": "mineral",
+    "description": "Green crust over soft red metal. Draws easily into wire.",
+    "source": "Grows where spray keeps rock wet but never covers it.",
+    "stack": 20,
+    "icon": "nodule",
+    "tint": "#3fb39a"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_tide_salt",
+    "name": "Tide salt",
+    "category": "mineral",
+    "description": "Brittle white plates, sharp on the tongue. Carries a charge once dissolved.",
+    "source": "Dries out in crusts on flats just above the waterline.",
+    "stack": 20,
+    "icon": "crust",
+    "tint": "#f3f1ea"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_vent_sulphur",
+    "name": "Vent sulphur",
+    "category": "mineral",
+    "description": "Bright and crumbling. Hardens gums and resins into something heat cannot soften.",
+    "source": "Collects around warm openings in the sea bed.",
+    "stack": 20,
+    "icon": "crust",
+    "tint": "#f0c63c"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_black_nodule",
+    "name": "Black nodule",
+    "category": "mineral",
+    "description": "Dense metal, grown one thin skin at a time. Strong magnets start here.",
+    "source": "Lies loose on the sea floor where little light reaches.",
+    "stack": 20,
+    "icon": "nodule",
+    "tint": "#4b4657"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_clear_spar",
+    "name": "Clear spar",
+    "category": "crystal",
+    "description": "A window-clear crystal. Bends light cleanly and keeps time when it is squeezed.",
+    "source": "Stands on high ground, where the wind keeps rock bare.",
+    "stack": 20,
+    "icon": "crystal",
+    "tint": "#d6f3ff"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_charge_spar",
+    "name": "Charge spar",
+    "category": "crystal",
+    "description": "Blue crystal that ticks against a glove. It holds a charge for years.",
+    "source": "Grows below the reach of waves, on submerged stone.",
+    "stack": 20,
+    "icon": "crystal",
+    "tint": "#59b8ff"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_horn_fibre",
+    "name": "Horn fibre",
+    "category": "organic",
+    "description": "Long tough strands from the dead outer blades of a horn plant. The plant grows more.",
+    "source": "Horn plants root along the dry paths above the shore.",
+    "stack": 20,
+    "icon": "fibre",
+    "tint": "#d98a56"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_amber_resin",
+    "name": "Amber resin",
+    "category": "organic",
+    "description": "Slow, sticky beads that set like rubber. Keeps water on the right side of a seam.",
+    "source": "Wells up from squat pods in sheltered hollows on land.",
+    "stack": 20,
+    "icon": "drop",
+    "tint": "#ffad42"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_glow_gel",
+    "name": "Glow gel",
+    "category": "organic",
+    "description": "Cold light in a clear jelly. It conducts well and never quite goes dark.",
+    "source": "Gathers inside the lantern bells of the shallows.",
+    "stack": 20,
+    "icon": "jar",
+    "tint": "#62f2d0"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_shell_chalk",
+    "name": "Shell chalk",
+    "category": "organic",
+    "description": "Empty shell, light and porous. Drinks stale air and gives nothing back but water.",
+    "source": "Drifts into beds on shallow sand, just out of the surf.",
+    "stack": 20,
+    "icon": "shell",
+    "tint": "#f6e7d8"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_ribbon_weed",
+    "name": "Ribbon weed",
+    "category": "organic",
+    "description": "Broad green ribbons with a fine, waterproof skin. Spins into light thread.",
+    "source": "Sways in stands on sandy bottoms a few metres down.",
+    "stack": 20,
+    "icon": "ribbon",
+    "tint": "#6fbf5a"
+  }
+]

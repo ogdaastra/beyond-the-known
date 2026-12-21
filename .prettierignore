@@ -7,3 +7,4 @@ coverage
 assets/**/*.glb
 assets/**/*.ktx2
 docs/project/launch-kit/index.html
+docs/project/ORIGINAL_PROMPT.md

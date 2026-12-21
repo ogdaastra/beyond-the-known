@@ -1,0 +1,146 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "rcp_survey_pick",
+    "result": {
+      "item": "itm_survey_pick",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      },
+      {
+        "item": "itm_horn_cord",
+        "count": 1
+      }
+    ],
+    "group": "equipment",
+    "seconds": 2.6,
+    "power": 3,
+    "unlock": "start"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_pack_frame",
+    "result": {
+      "item": "itm_pack_frame",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      },
+      {
+        "item": "itm_horn_cord",
+        "count": 3
+      }
+    ],
+    "group": "equipment",
+    "seconds": 3,
+    "power": 3,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_trail_soles",
+    "result": {
+      "item": "itm_trail_soles",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_horn_cord",
+        "count": 2
+      },
+      {
+        "item": "itm_amber_resin",
+        "count": 3
+      }
+    ],
+    "group": "equipment",
+    "seconds": 3,
+    "power": 2,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_swim_fins",
+    "result": {
+      "item": "itm_swim_fins",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_ribbon_weed",
+        "count": 4
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 1
+      },
+      {
+        "item": "itm_horn_cord",
+        "count": 1
+      }
+    ],
+    "group": "equipment",
+    "seconds": 3,
+    "power": 3,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_rebreather",
+    "result": {
+      "item": "itm_rebreather",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_shell_chalk",
+        "count": 4
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 2
+      },
+      {
+        "item": "itm_power_cell",
+        "count": 1
+      }
+    ],
+    "group": "equipment",
+    "seconds": 4,
+    "power": 5,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_field_lamp",
+    "result": {
+      "item": "itm_field_lamp",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_spar_lens",
+        "count": 1
+      },
+      {
+        "item": "itm_power_cell",
+        "count": 1
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      }
+    ],
+    "group": "equipment",
+    "seconds": 4,
+    "power": 4,
+    "unlock": "materials"
+  }
+]

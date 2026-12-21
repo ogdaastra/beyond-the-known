@@ -15,6 +15,9 @@ export const DEFAULT_BINDINGS: Readonly<Record<InputAction, readonly string[]>> 
   scan: ['KeyQ'],
   use_equipment: ['KeyF'],
   journal: ['KeyJ', 'Tab'],
+  inventory: ['KeyI'],
+  lamp: ['KeyL'],
+  quick_use: ['KeyG'],
   pause: ['Escape'],
   debug_menu: ['Backquote'],
 };

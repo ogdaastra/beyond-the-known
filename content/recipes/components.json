@@ -1,0 +1,166 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "rcp_horn_cord",
+    "result": {
+      "item": "itm_horn_cord",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_horn_fibre",
+        "count": 2
+      }
+    ],
+    "group": "components",
+    "seconds": 1.2,
+    "power": 1,
+    "unlock": "start"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_alloy_plate",
+    "result": {
+      "item": "itm_alloy_plate",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_iron_slate",
+        "count": 3
+      }
+    ],
+    "group": "components",
+    "seconds": 2,
+    "power": 3,
+    "unlock": "start"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_copper_wire",
+    "result": {
+      "item": "itm_copper_wire",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_copper_bloom",
+        "count": 2
+      }
+    ],
+    "group": "components",
+    "seconds": 1.6,
+    "power": 2,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_fused_glass",
+    "result": {
+      "item": "itm_fused_glass",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_glass_sand",
+        "count": 3
+      }
+    ],
+    "group": "components",
+    "seconds": 2,
+    "power": 3,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_seal_paste",
+    "result": {
+      "item": "itm_seal_paste",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_amber_resin",
+        "count": 2
+      },
+      {
+        "item": "itm_shell_chalk",
+        "count": 1
+      }
+    ],
+    "group": "components",
+    "seconds": 1.6,
+    "power": 1,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_spar_lens",
+    "result": {
+      "item": "itm_spar_lens",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_clear_spar",
+        "count": 2
+      }
+    ],
+    "group": "components",
+    "seconds": 2,
+    "power": 2,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_power_cell",
+    "result": {
+      "item": "itm_power_cell",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_charge_spar",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 1
+      },
+      {
+        "item": "itm_tide_salt",
+        "count": 2
+      }
+    ],
+    "group": "components",
+    "seconds": 2.6,
+    "power": 2,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_signal_board",
+    "result": {
+      "item": "itm_signal_board",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_clear_spar",
+        "count": 1
+      },
+      {
+        "item": "itm_glow_gel",
+        "count": 2
+      }
+    ],
+    "group": "components",
+    "seconds": 2.6,
+    "power": 3,
+    "unlock": "materials"
+  }
+]
