@@ -97,10 +97,11 @@ the universe architect.
 
 Run npm ci && npm run check.
 
-Read docs/design/REFERENCES.md from origin/main for the current
-creative direction, even when resuming an older feature branch.
-Use only the reference needed for the player-facing change; don't
-load the whole image bundle. Name the principle in the PR.
+Read docs/design/REFERENCES.md from origin/main, even when resuming
+an older feature branch. Open and review its four required images
+individually, and note one game-design observation per image.
+They are not visual targets or feature requests. The old image
+catalogue is optional.
 
 2. RESUME
 
