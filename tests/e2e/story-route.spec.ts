@@ -220,7 +220,7 @@ test('field investigation advances through play and resumes at the next question
   await use('ruins_sluice_valve_inner', [-17.54, -24.45, -222.38], 5);
   await page.waitForFunction(() => {
     const flow = (window as Host).__BTK__?.render.scene.getObjectByName('return-flow');
-    return flow?.visible && 'count' in flow && flow.count === 9;
+    return flow?.visible && 'count' in flow && flow.count === 18;
   });
   await expect(goal).toHaveAttribute('data-goal', step(8));
   await page.evaluate((last) => {

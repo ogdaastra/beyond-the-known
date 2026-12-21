@@ -334,8 +334,10 @@ export class WebAudio implements AudioService, GameSystem {
           this.play(audioCueId('shelf_root'));
           this.play(audioCueId('shelf_fifth'));
           this.play(audioCueId('shelf_octave'));
-          this.play(audioCueId('score_revelation'));
         }
+      }),
+      bus.on('revelation:staged', () => {
+        this.play(audioCueId('score_revelation'));
       }),
       bus.on('save:loaded', () => {
         this.score?.reset();
