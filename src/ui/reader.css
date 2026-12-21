@@ -101,3 +101,29 @@
   color: var(--accent);
   letter-spacing: 0.035em;
 }
+
+.story-motif {
+  display: inline-block;
+  position: relative;
+  margin-inline-start: 1em;
+  width: 3.4em;
+  height: 1.45em;
+  vertical-align: middle;
+  background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
+  color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.story-motif b {
+  position: absolute;
+  left: 12%;
+  width: 0.34em;
+  height: 0.34em;
+  transform: rotate(45deg);
+  background: var(--accent);
+  box-shadow: 0 0 0.55em var(--accent);
+}
+.story-motif b:nth-child(2) {
+  left: 45%;
+}
+.story-motif b:nth-child(3) {
+  left: 78%;
+}

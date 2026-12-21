@@ -16,6 +16,7 @@
       "kind": "witness",
       "chapter": 3,
       "order": 11,
+      "motif": [3, 0, 2],
       "heading": "Monumental Descent",
       "body": "Twelve metres down in the northern chambers, heavy slate ribs curve continuously out of the upper shelf and plunge straight into deeper bedrock between staggered rock buttresses. Looking back south-upwards, the same geometry climbs uninterrupted towards the sunlit basin.",
       "caption": "Deep teal water hums softly around the descending stone ribs."
@@ -47,6 +48,7 @@
       "kind": "listen",
       "chapter": 3,
       "order": 12,
+      "motif": [1, 2, 1],
       "heading": "Fluted Wall Harmonics",
       "body": "Cut along the eastern underwater wall, regular fluted apertures project a sustained, ringing chord across the bench. Above the waterline the same pitch sounded muffled through dry stone; here in seawater every overtone carries crisp and undistorted.",
       "caption": "Crisp harmonic overtones ring cleanly through the eastern water column."
@@ -79,6 +81,7 @@
       "kind": "witness",
       "chapter": 3,
       "order": 13,
+      "motif": [2, 1, 4],
       "heading": "Unblemished Deep Seam",
       "body": "Fifteen metres beneath the waves, thick mineral crust coats the surrounding basalt—yet the wide matte alloy seam recessed between the courses gleams untouched, every bevel razor-sharp and bare of silt or marine growth.",
       "caption": "A soft metallic ping answers the scanner beam."
@@ -111,6 +114,7 @@
       "kind": "witness",
       "chapter": 3,
       "order": 14,
+      "motif": [4, 2, 0],
       "heading": "Synchronised Swimmers",
       "body": "Twenty metres down, three hollow-spindle swimmers trace an unhurried figure-eight above the lower slope. On every twelfth second their pale citron rims brighten in exact unison with the seabed beat, pausing calmly in mid-water as the scanner sweeps past.",
       "caption": "Faint pulsing chimes drift from the hovering pod."
@@ -137,6 +141,7 @@
       "kind": "listen",
       "chapter": 4,
       "order": 15,
+      "motif": [0, 2, 4],
       "heading": "Peak Clarity on the Floor",
       "body": "Over the twenty-six-metre seabed dish, the receiver needle locks dead centre. The same twelve-second low beat first heard on the dry sunlit terrace now swells through the deep water column with startling amplitude and crystal-clear overtones.",
       "caption": "A resonant low beat peaks cleanly across the twenty-six-metre bench."
@@ -170,6 +175,7 @@
       "kind": "read",
       "chapter": 4,
       "order": 16,
+      "motif": [2, 3, 1],
       "heading": "Tablet of Two Media",
       "body": "In the eastern alcove, a deep-cut stone tablet stacks two bands beneath a column of downward chevrons. In the lower rippled band, broad unbroken wave arcs expand freely; across the straight open lines above, the same arcs pinch narrow and fragmented.",
       "caption": "Quiet deep-water hum surrounds the eastern alcove."
@@ -203,6 +209,7 @@
       "kind": "witness",
       "chapter": 4,
       "order": 18,
+      "motif": [4, 3, 0],
       "heading": "The Shuttered Overlook",
       "body": "When both intake valves turn open, seawater rushes into the sealed chamber and the muffled rattle clears at once into a deep, steady harmonic swell. As the alloy shutter retracts into the sill, the shelf falls sheer away into a fifty-metre dark cut where the stone ribs keep plunging straight down into bedrock.",
       "caption": "Chamber flooded. Deep harmonic swells across the open drop."
@@ -256,6 +263,7 @@
       "kind": "read",
       "chapter": 4,
       "order": 17,
+      "motif": [3, 4, 2],
       "heading": "Branching Relief",
       "body": "Set into the basalt beside the eastern passage exit, a crisp relief depicts concentric wave arcs branching sideways from a single central downward spine into flanking side ducts.",
       "caption": "Faint underwater resonance echoes from the eastern passage."

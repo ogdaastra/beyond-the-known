@@ -1,3 +1,4 @@
+import { checkFieldNotes, listenForNotes } from '../field-notes';
 import { expect, test, type Page } from '@playwright/test';
 import type { GameServices, Vec3 } from '../../src/contracts';
 
@@ -86,6 +87,7 @@ test('new game to the first staged change on foot and in water', async ({ page }
   await page.setViewportSize({ width: 640, height: 360 });
   // Keep the real title and opening. Read camera and focus through the
   // diagnostic view, without setting the player position or progress.
+  await listenForNotes(page);
   await page.goto('/?debug&title');
   await page.getByRole('button', { name: 'New game', exact: true }).click();
   const opening = page.getByRole('dialog', { name: 'Opening' });
@@ -154,6 +156,7 @@ test('new game to the first staged change on foot and in water', async ({ page }
     await expect(reader).toBeVisible();
     await expect(reader.locator('h2')).toHaveText(site.heading);
     await expect(reader.locator('.story-caption')).not.toBeEmpty();
+    await checkFieldNotes(page, id);
     const stats = await page.evaluate(() => (window as Host).__BTK__?.render.stats());
     if (!stats) throw new Error('Missing render stats');
     maxDraws = Math.max(maxDraws, stats.drawCalls);

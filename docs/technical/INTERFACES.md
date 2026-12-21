@@ -118,6 +118,12 @@ unknown fields are errors.
 | `structures`  | `name`, `region`, `model?`, `position?`, `discoveries[]`, `spoilerTier`                                                                                                        |
 | `story`       | `title`, `regions[]`, `opening {title, subtitle, beats[], firstGoal}`, `arrivalCards[]`, `chapters[]`, `goals[]`, `equipmentGrants[]`, `revelation?`, `spoilerTier`            |
 
+The optional `storyMoment.motif` holds three integers from 0 to 4. These
+scale degrees set the spacing of three glints and the pitches of three notes.
+The reader passes them to the score in `PlayOptions.motif` on first play and
+replay. They have no effect on interaction, discovery or saves. Sites without
+a motif keep the ordinary light and score.
+
 An `all_discoveries` condition can include `followUps`, a map from IDs in its
 `discoveries` list to short questions. After a partial survey, gameplay presents
 the question for the first outstanding observation, falling back to the goal

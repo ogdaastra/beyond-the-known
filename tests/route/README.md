@@ -3,7 +3,8 @@
 After building, run one targeted check from the repository root.
 
 - `npx playwright test -c tests/route first-journey.spec.ts --workers=1`
-  plays from New game through the opening, 15 separate reader displays,
+  plays from New game through the opening, 15 separate reader displays
+  with captions, site lights and three-note phrases,
   two journal connections, three upgrades, travel between regions and the
   staged change. It then reloads and uses Continue to check the saved
   investigation, visible world changes and equipment.

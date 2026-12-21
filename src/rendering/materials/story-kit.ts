@@ -144,6 +144,33 @@ function carving(form: Form, far: boolean) {
         );
     }
   }
+  // Give the outer cuts a continuous edge at a distance. Keep the centre
+  // hollow so that the three profiles survive fog and low-resolution draws.
+  for (const side of [-1, 1]) {
+    const w = far ? 0.105 : 0.062;
+    const line = (x: number, y: number, u: number, v: number) => {
+      light.plate(
+        [
+          [side * (x - w), y],
+          [side * x, y],
+          [side * u, v],
+          [side * (u - w), v],
+        ],
+        0.38,
+        -0.19,
+        vein,
+      );
+    };
+    if (form === 'listen') {
+      line(0.76, 1.11, 0.57, 2.01);
+      line(0.54, 1.11, 0.35, 1.57);
+    } else if (form === 'read') {
+      line(0.62, 0.6, 0.72, side > 0 ? 1.57 : 1.82);
+    } else {
+      line(0.31, 0.45, 0.88, 1.18);
+      line(0.88, 1.18, 0.15, 2.09);
+    }
+  }
   const h = form === 'read' ? 1.66 : form === 'listen' ? 1.46 : 1.51;
   stone.bar(0, 0.47, 0.115, h - 0.52, 0.19, -0.095, copper);
   light.plate(
@@ -196,7 +223,8 @@ export function attachStoryKit({ render, content, bus, discovery }: GameServices
       continue;
     const { id, trigger } = site;
     if (trigger === 'interact' || (trigger === 'scan' && !sockets.has(id))) continue;
-    const form = trigger === 'read' || trigger === 'listen' ? trigger : 'witness';
+    const form =
+      site.storyMoment?.kind ?? (trigger === 'read' || trigger === 'listen' ? trigger : 'witness');
     const lod = new LOD();
     lod.name = 'story-' + form;
     lod.position.fromArray(site.location.position);

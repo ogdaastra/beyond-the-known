@@ -61,6 +61,9 @@ export function storyReader(
   card.setAttribute('aria-live', 'polite');
   card.setAttribute('aria-atomic', 'true');
   const mode = document.createElement('strong');
+  const trace = document.createElement('span');
+  trace.className = 'story-motif';
+  trace.setAttribute('aria-hidden', 'true');
   const title = document.createElement('h2');
   const body = document.createElement('p');
   body.className = 'story-copy';
@@ -154,11 +157,22 @@ export function storyReader(
         const [name, cue, description] = styles[beat.kind];
         const replay = event?.replay ?? last === id;
         last = id;
+        const motif = def.storyMoment?.motif;
         mode.textContent = name + (replay ? '   /   Replay' : '   /   Recorded');
         card.dataset['kind'] = beat.kind;
         card.dataset['replay'] = String(replay);
         audio.play(audioCueId(beat.cue ?? cue));
-        audio.play(audioCueId('score_' + beat.kind));
+        if (motif) {
+          trace.replaceChildren(
+            ...motif.map((degree) => {
+              const glint = document.createElement('b');
+              glint.style.bottom = String(degree * 18) + '%';
+              return glint;
+            }),
+          );
+          mode.append(trace);
+        }
+        audio.play(audioCueId('score_' + beat.kind), motif ? { motif } : {});
         pages = passages(beat.text, limit()).map((text) => ({
           text,
           heading: beat.title,

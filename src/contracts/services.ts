@@ -10,6 +10,7 @@ import type {
   ContentBundle,
   CreatureDefinition,
   DiscoveryDefinition,
+  FieldMotif,
   InsightDefinition,
   InsightTriggerKind,
   PatternDefinition,
@@ -244,6 +245,7 @@ export interface InputService {
 // Audio (Agent 6)
 
 export interface PlayOptions {
+  readonly motif?: FieldMotif;
   readonly position?: Vec3;
   readonly volume?: number;
   readonly loop?: boolean;
