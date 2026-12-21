@@ -1,5 +1,5 @@
-import type { ColliderHandle, GameServices, PuzzleId } from '../contracts';
-import { Stonework } from './stonework';
+import type { ColliderHandle, PuzzleId } from '../contracts';
+import { Stonework, type StoneServices } from './stonework';
 
 const z = -127.35;
 const slate = 0x455567,
@@ -47,7 +47,7 @@ function buildSpan(left: number, right: number, gate: boolean, stone: Stonework)
 
 /** The existing physical latch is authoritative, including on save import. */
 export function mountDivide(
-  { physics, render, bus }: GameServices,
+  { physics, render, bus }: StoneServices,
   puzzle: PuzzleId,
   isOpen: () => boolean,
 ) {

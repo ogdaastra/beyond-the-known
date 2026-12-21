@@ -1,5 +1,9 @@
 import { BufferAttribute, BufferGeometry, Color, Mesh, MeshLambertMaterial } from 'three';
-import type { Vec3 } from '../contracts';
+import type { GameServices, Vec3 } from '../contracts';
+
+export type StoneServices = Pick<GameServices, 'physics' | 'bus'> & {
+  render: Pick<GameServices['render'], 'add' | 'remove'>;
+};
 
 // A course describes a horizontal cross-section, from foot to crown.
 // Offset the centre between courses to cut a curving or leaning profile.

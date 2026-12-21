@@ -1,5 +1,5 @@
-import type { GameServices, PuzzleId } from '../contracts';
-import { Stonework } from './stonework';
+import type { PuzzleId } from '../contracts';
+import { Stonework, type StoneServices } from './stonework';
 
 const blue = 0x224754,
   green = 0x40716c,
@@ -9,7 +9,7 @@ const blue = 0x224754,
 // Paired buttresses step out over the deep cut. The central two metres
 // stay open all the way to the bottom and back up to air.
 export function mountLookout(
-  { physics, bus, render }: GameServices,
+  { physics, bus, render }: StoneServices,
   puzzle: PuzzleId,
   active: () => boolean,
 ) {

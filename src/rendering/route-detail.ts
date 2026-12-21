@@ -1,4 +1,11 @@
-import { InstancedMesh, Matrix4, Sphere, type Object3D } from 'three';
+import {
+  InstancedMesh,
+  Matrix4,
+  Sphere,
+  type Object3D,
+  type PerspectiveCamera,
+  type InstancedBufferAttribute,
+} from 'three';
 
 /**
  * Three normally submits a whole patch if one member is in view. Compact
@@ -10,30 +17,32 @@ export function createRouteDetail() {
   const matrix = new Matrix4();
   const restore: (() => void)[] = [];
   const hooks = new WeakMap<Object3D, () => void>();
-  let active = false;
+  let eye: PerspectiveCamera | undefined;
+  let pixels = 0;
   function register(object: Object3D) {
     if (
       !(object instanceof InstancedMesh) ||
       hooks.has(object) ||
-      !(object.name === 'basin-outcrops' || object.name.startsWith('coastal-')) ||
+      !(
+        object.name === 'basin-outcrops' ||
+        object.name.startsWith('coastal-') ||
+        object.name === 'shelf-funnels' ||
+        object.name === 'ruins-shelf-plates' ||
+        object.name === 'ruins-seabed-clusters'
+      ) ||
       object.intersectsFrustum !== InstancedMesh.prototype.intersectsFrustum
     )
       return;
     const mesh = object as InstancedMesh;
-    const transforms = mesh.instanceMatrix,
-      colours = mesh.instanceColor;
-    if (
-      !colours ||
-      mesh.morphTexture ||
-      mesh.count < 4 ||
-      !(transforms.array instanceof Float32Array) ||
-      !(colours.array instanceof Float32Array)
-    )
+    const transforms = mesh.instanceMatrix;
+    // Streamed beds can start empty and acquire colours only after a tile loads.
+    if (mesh.morphTexture || transforms.count < 4 || !(transforms.array instanceof Float32Array))
       return;
-    const source = transforms.array,
-      tints = colours.array;
-    const packed = new Float32Array(source.length),
-      pigment = new Float32Array(tints.length);
+    const source = transforms.array;
+    const packed = new Float32Array(source.length);
+    const pigment = new Float32Array(transforms.count * 3);
+    let colourBuffer: InstancedBufferAttribute | null = null;
+    let originalColours: Float32Array | undefined;
     const geometry = mesh.geometry;
     if (!geometry.boundingSphere) geometry.computeBoundingSphere();
     const bounds = geometry.boundingSphere;
@@ -42,28 +51,36 @@ export function createRouteDetail() {
     const reset = () => {
       mesh.count = originalCount;
       transforms.array = source;
-      colours.array = tints;
-      transforms.needsUpdate = colours.needsUpdate = true;
+      transforms.needsUpdate = true;
+      if (colourBuffer && originalColours) {
+        colourBuffer.array = originalColours;
+        colourBuffer.needsUpdate = true;
+      }
     };
     const original = mesh.intersectsFrustum.bind(mesh);
     mesh.intersectsFrustum = (frustum) => {
       if (!original(frustum)) return false;
       if (
-        !active ||
+        !eye ||
         mesh.geometry !== geometry ||
         transforms.array !== source ||
-        colours.array !== tints ||
-        mesh.instanceColor !== colours ||
         mesh.instanceMatrix !== transforms
       )
         return true;
+      const colours = mesh.instanceColor;
+      if (colours && !(colours.array instanceof Float32Array)) return true;
+      const tints = colours?.array;
       let count = 0;
       for (let i = 0; i < mesh.count; i++) {
         mesh.getMatrixAt(i, matrix);
         sphere.copy(bounds).applyMatrix4(matrix).applyMatrix4(mesh.matrixWorld);
         if (!frustum.intersectsSphere(sphere)) continue;
+        // On Low, suppress speckle from tiny distant decorations. Use depth
+        // to the near edge and the actual drawing buffer, including zoom.
+        const depth = -sphere.center.applyMatrix4(eye.matrixWorldInverse).z - sphere.radius;
+        if (sphere.radius * pixels < depth * 1.25) continue;
         for (let j = 0; j < 16; j++) packed[16 * count + j] = source[16 * i + j] ?? 0;
-        for (let j = 0; j < 3; j++) pigment[3 * count + j] = tints[3 * i + j] ?? 0;
+        if (tints) for (let j = 0; j < 3; j++) pigment[3 * count + j] = tints[3 * i + j] ?? 0;
         count++;
       }
       if (count === 0) return false;
@@ -71,8 +88,13 @@ export function createRouteDetail() {
         originalCount = mesh.count;
         mesh.count = count;
         transforms.array = packed;
-        colours.array = pigment;
-        transforms.needsUpdate = colours.needsUpdate = true;
+        transforms.needsUpdate = true;
+        colourBuffer = colours;
+        if (colours && tints instanceof Float32Array) {
+          originalColours = tints;
+          colours.array = pigment;
+          colours.needsUpdate = true;
+        }
         restore.push(reset);
       }
       return true;
@@ -88,11 +110,12 @@ export function createRouteDetail() {
   return {
     register,
     remove,
-    begin() {
-      active = true;
+    begin(camera: PerspectiveCamera, bufferHeight: number) {
+      eye = camera;
+      pixels = bufferHeight * camera.projectionMatrix.elements[5];
     },
     end() {
-      active = false;
+      eye = undefined;
       for (let i = 0; i < restore.length; i++) restore[i]?.();
       restore.length = 0;
     },
