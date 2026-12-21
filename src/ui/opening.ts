@@ -1,24 +1,13 @@
 import { audioCueId, type GameServices } from '../contracts';
-import fallback from './arrival.json';
 import './opening.css';
 
-// The optional story collection comes from A3. Retire the mirror once their slice lands.
-interface Beat {
-  heading?: string | undefined;
-  text: string;
-  caption?: string | undefined;
-  durationSeconds: number;
-}
-interface Slice {
-  opening: { beats: readonly Beat[] };
-}
 export function showOpening(
   root: HTMLElement,
   { clock, bus, content, audio }: GameServices,
   captions: boolean,
 ): void {
-  const bundle: typeof content.bundle & { story?: readonly Slice[] } = content.bundle;
-  const lines = bundle.story?.[0]?.opening.beats ?? fallback;
+  const lines = content.bundle.story?.[0]?.opening.beats;
+  if (!lines?.length) return;
   const cues = ['range_hum', undefined, 'shelf_water'];
   const paused = clock.paused;
   const film = document.createElement('dialog');

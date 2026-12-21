@@ -50,6 +50,17 @@ test('the chapter reader links back to the exact observation and survives reload
   }
   expect(shown.sort()).toEqual(expected);
   await chapter.selectOption('1');
+  const first = await page.evaluate(() =>
+    (
+      window as Window & { __BTK__?: GameServices }
+    ).__BTK__?.content.bundle.story?.[0]?.chapters.find((c) => c.number === 1),
+  );
+  if (!first) throw new Error('Missing chapter');
+  const overview = story.locator('.log-overview');
+  await expect(overview.locator('summary')).toHaveText(first.title);
+  await overview.locator('summary').click();
+  await expect(overview.locator('p')).toHaveText(first.summary);
+  await expect(overview.locator('p')).toBeVisible();
   await entry.selectOption({ index: 1 });
   const pageTitle = await story.locator('h4').textContent();
   await expect(story.locator('.log-content p').first()).not.toBeEmpty();

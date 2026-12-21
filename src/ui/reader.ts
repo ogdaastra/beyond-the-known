@@ -7,7 +7,7 @@ import {
   type GameSystem,
   type Unsubscribe,
 } from '../contracts';
-import type { Sequence } from './sequence';
+import type { RevelationStaging } from '../contracts';
 import './reader.css';
 
 type Kind = 'read' | 'listen' | 'witness';
@@ -54,7 +54,7 @@ const styles = {
 export function storyReader(
   root: HTMLElement,
   captions: () => boolean,
-  sequence: Sequence,
+  sequence: RevelationStaging | undefined,
 ): GameSystem {
   const card = document.createElement('article');
   card.className = 'story-reader';
@@ -129,6 +129,7 @@ export function storyReader(
         advance();
       };
       const presentSequence = (replay: boolean) => {
+        if (!sequence) return;
         staged = true;
         mode.textContent = replay ? 'Field sequence   /   Replay' : 'Field sequence   /   Recorded';
         card.dataset['kind'] = 'sequence';
@@ -219,7 +220,7 @@ export function storyReader(
           present(event.discovery, event);
         }),
         bus.on('revelation:staged', ({ puzzle }) => {
-          if (puzzle === sequence.puzzle) presentSequence(false);
+          if (puzzle === sequence?.puzzle) presentSequence(false);
         }),
         bus.on('save:loaded', () => {
           staged = false;
