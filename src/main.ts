@@ -8,7 +8,6 @@ import { landmarkGeometry } from './rendering/materials/landmarks';
 import { placeHorizon } from './world/horizon';
 import { BoxGeometry, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial } from 'three';
 import {
-  audioCueId,
   discoveryId,
   entityId,
   regionId,
@@ -355,9 +354,7 @@ async function boot(): Promise<void> {
     set === 'main' ? { bubbles, surface, breath, hum } : undefined,
     score,
   );
-  const stopScore = bus.on('revelation:staged', () => {
-    audio.play(audioCueId('score_revelation'));
-  });
+  const staging = bundle.story?.[0]?.revelation;
   const services: GameServices = {
     bus,
     clock,
@@ -398,16 +395,23 @@ async function boot(): Promise<void> {
   let removeStage: (() => void) | undefined;
   const deepRegion = streamed && content.region(regionId('submerged_ruins'));
   if (deepRegion) {
-    const id = puzzleId('puz_ruins_resonance_sluice');
+    const id = puzzleId(staging?.puzzle ?? 'puz_ruins_resonance_sluice');
     const local = physical.find((entry) => entry.puzzle === id);
-    const anchor = content.discovery(discoveryId('ruins_flooded_sluice_gate'))?.location?.position;
+    const anchor =
+      staging?.position ??
+      content.discovery(discoveryId('ruins_flooded_sluice_gate'))?.location?.position;
     if (anchor && ribs)
       removeStage = attachStage(render, anchor, ribs.light.line.color, coast?.finish);
     render.diveLight.bind(
       deepRegion.bounds,
       bus,
       anchor,
-      local && { id, active: () => local.bank.solved, stage: true },
+      local && {
+        id,
+        active: () => local.bank.solved,
+        stage: true,
+        shift: staging?.lightShiftSeconds ?? 2.5,
+      },
     );
   }
   const latch = basinControl?.binding();
@@ -476,7 +480,6 @@ async function boot(): Promise<void> {
         removeLookout?.();
         removeDivide?.();
         stopLight?.();
-        stopScore();
         stopRestore?.();
         removeStoryKit?.();
         removeStage?.();
@@ -553,6 +556,7 @@ async function boot(): Promise<void> {
               localLight.puzzle,
               () => localLight.bank.solved,
               () => settings.values.reducedMotion,
+              staging?.position,
             ),
           ]
         : []),

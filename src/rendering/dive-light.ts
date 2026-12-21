@@ -1,5 +1,5 @@
 import { MathUtils, Vector3, Vector4 } from 'three';
-import type { EventBus, GameEventMap, PuzzleId, RegionDefinition, Vec3 } from '../contracts';
+import type { EventBus, PuzzleId, RegionDefinition, Vec3 } from '../contracts';
 
 type Bounds = RegionDefinition['bounds'];
 
@@ -10,6 +10,7 @@ export function createDiveLight() {
   // Local steady light, held emphasis, and radius of the travelling front.
   const stageLight = { value: new Vector3() };
   const duration = 4.8;
+  let shift = 2.5;
   let staged = false;
   let age = duration;
   let limits: Bounds | undefined;
@@ -29,12 +30,13 @@ export function createDiveLight() {
       bounds: Bounds,
       bus: EventBus,
       anchor?: Vec3,
-      control?: { id: PuzzleId; active: () => boolean; stage?: boolean },
+      control?: { id: PuzzleId; active: () => boolean; stage?: boolean; shift?: number },
     ) {
       off?.();
       off = undefined;
       limits = bounds;
       staged = control?.stage ?? false;
+      shift = control?.shift ?? 2.5;
       stageLight.value.set(0, 0, 0);
       set(false, true);
       if (!anchor || !control) return;
@@ -45,13 +47,9 @@ export function createDiveLight() {
       });
       // The physical transition and A5's presentation event may arrive in
       // either order. A second notification must not restart a held shot.
-      type Staging = { 'revelation:staged': { readonly puzzle: PuzzleId } };
-      const cue = (bus as EventBus<GameEventMap & Staging>).on(
-        'revelation:staged',
-        ({ puzzle }) => {
-          if (staged && puzzle === control.id && control.active()) set(true, false);
-        },
-      );
+      const cue = bus.on('revelation:staged', ({ puzzle }) => {
+        if (staged && puzzle === control.id && control.active()) set(true, false);
+      });
       const restore = bus.on('save:loaded', () => {
         set(control.active(), true);
       });
@@ -88,7 +86,7 @@ export function createDiveLight() {
     advance(dt: number) {
       if (age < duration) age = Math.min(duration, age + dt);
       if (progress === target) return;
-      const step = dt / 2.5;
+      const step = dt / shift;
       progress =
         target > progress ? Math.min(target, progress + step) : Math.max(target, progress - step);
       localLight.value.w = MathUtils.smoothstep(progress, 0, 1);

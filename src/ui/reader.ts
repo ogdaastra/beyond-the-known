@@ -218,8 +218,8 @@ export function storyReader(
           pending.delete(event.discovery);
           present(event.discovery, event);
         }),
-        bus.on('puzzle:state-changed', ({ puzzle, state }) => {
-          if (state === 'solved' && puzzle === sequence.puzzle) presentSequence(false);
+        bus.on('revelation:staged', ({ puzzle }) => {
+          if (puzzle === sequence.puzzle) presentSequence(false);
         }),
         bus.on('save:loaded', () => {
           staged = false;
