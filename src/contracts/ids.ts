@@ -20,6 +20,9 @@ export type PuzzleId = Brand<string, 'PuzzleId'>;
 export type CreatureId = Brand<string, 'CreatureId'>;
 export type StructureId = Brand<string, 'StructureId'>;
 export type StoryId = Brand<string, 'StoryId'>;
+export type ItemId = Brand<string, 'ItemId'>;
+export type RecipeId = Brand<string, 'RecipeId'>;
+export type DepositId = Brand<string, 'DepositId'>;
 /** Runtime entity in the world (an interactable object, a creature instance, a door). */
 export type EntityId = Brand<string, 'EntityId'>;
 /** Logical sound name; the audio engine maps cues to actual files. */
@@ -52,6 +55,9 @@ export const creatureId = (value: string): CreatureId => checked('CreatureId', v
 export const structureId = (value: string): StructureId =>
   checked('StructureId', value) as StructureId;
 export const storyId = (value: string): StoryId => checked('StoryId', value) as StoryId;
+export const itemId = (value: string): ItemId => checked('ItemId', value) as ItemId;
+export const recipeId = (value: string): RecipeId => checked('RecipeId', value) as RecipeId;
+export const depositId = (value: string): DepositId => checked('DepositId', value) as DepositId;
 export const entityId = (value: string): EntityId => checked('EntityId', value) as EntityId;
 export const audioCueId = (value: string): AudioCueId => checked('AudioCueId', value) as AudioCueId;
 export const saveSlotId = (value: string): SaveSlotId => checked('SaveSlotId', value) as SaveSlotId;

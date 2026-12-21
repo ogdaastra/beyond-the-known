@@ -21,12 +21,21 @@ interface InteractionServices {
 interface Site {
   readonly position: Vec3;
   readonly radius: number;
+  /** Aim point above the pivot, in metres. */
+  readonly aim?: number;
+}
+
+/** Replaces the bare verb in the prompt. A blocked label names what is missing. */
+export interface PromptLabel {
+  readonly text: string;
+  readonly blocked?: boolean;
 }
 
 interface Target {
   readonly id: EntityId;
   readonly verb: InteractionVerb;
   readonly site?: Site;
+  readonly label?: () => PromptLabel;
 }
 
 // Solid scenery must occlude targets. The player's capsule and trigger volumes must not.
@@ -56,9 +65,14 @@ export class InteractionSystem implements GameSystem {
   }
 
   /** Match the solid collider's userData. Keep the returned cleanup with its owner. */
-  register(id: EntityId, verb: InteractionVerb, site?: Site): Unsubscribe {
+  register(
+    id: EntityId,
+    verb: InteractionVerb,
+    site?: Site,
+    label?: () => PromptLabel,
+  ): Unsubscribe {
     if (this.targets.has(id)) throw new Error(`Duplicate interactable: ${id}`);
-    const target: Target = site ? { id, verb, site } : { id, verb };
+    const target: Target = { id, verb, ...(site && { site }), ...(label && { label }) };
     if (site) this.sites.push(target);
     this.targets.set(id, target);
     return () => {
@@ -76,10 +90,23 @@ export class InteractionSystem implements GameSystem {
   private focus(target: Target | null): void {
     if (this.focused === target) return;
     this.focused = target;
+    this.announce();
+  }
+
+  private announce(): void {
+    const target = this.focused;
+    const label = target?.label?.();
     this.services?.bus.emit('interaction:focus-changed', {
       target: target?.id ?? null,
       verb: target?.verb ?? null,
+      ...(label && { label: label.text }),
+      ...(label?.blocked && { blocked: true }),
     });
+  }
+
+  /** The focused target's label depends on something that just changed. */
+  relabel(): void {
+    if (this.focused?.label) this.announce();
   }
 
   // Non-solid landmarks have ground pivots. Aim at the first metre above the
@@ -94,7 +121,7 @@ export class InteractionSystem implements GameSystem {
       const site = target?.site;
       if (!target || !site) continue;
       const x = site.position[0] - ox;
-      const y = site.position[1] + 0.9 - oy;
+      const y = site.position[1] + (site.aim ?? 0.9) - oy;
       const z = site.position[2] - oz;
       const lengthSq = x * x + y * y + z * z;
       if (lengthSq > site.radius * site.radius) continue;

@@ -11,7 +11,8 @@ export const SAVE_FORMAT = 'beyond-the-known-save' as const;
 export const SAVE_ENVELOPE_VERSION = 1 as const;
 
 /** Section keys are stable forever, like content IDs. */
-export type SaveSectionKey = 'player' | 'discovery' | 'world' | 'puzzles' | 'settings';
+export type SaveSectionKey =
+  'player' | 'discovery' | 'world' | 'puzzles' | 'settings' | 'expedition';
 
 export interface SaveSection {
   readonly version: number;
@@ -46,6 +47,8 @@ export interface SaveSectionProvider<T> {
   readonly migrations: readonly SaveMigration[];
   capture(): T;
   restore(data: T): void;
+  /** Return to a new game's state. Called when a save predates this section. */
+  reset?(): void;
   /** Validate data after migration; throw on malformed data. */
   parse(data: unknown): T;
 }

@@ -13,12 +13,16 @@ export function createInteractionPrompt(root: HTMLElement): GameSystem {
     order: SYSTEM_ORDER.ui,
     init({ bus, input }) {
       root.append(prompt);
-      off = bus.on('interaction:focus-changed', ({ verb }) => {
+      off = bus.on('interaction:focus-changed', ({ verb, label, blocked }) => {
         prompt.hidden = !verb;
         const action = verb === 'scan' ? 'scan' : 'interact';
         const code = input.bindings()[action][0]?.replace(/^Key(?=[A-Z]$)/, '');
-        const key = code && verb === 'scan' ? 'Hold ' + code : code;
-        prompt.textContent = verb ? [key, verb].filter(Boolean).join(' · ') : '';
+        const held = verb === 'scan' || verb === 'take';
+        const key = code && held ? 'Hold ' + code : code;
+        prompt.toggleAttribute('data-blocked', !!blocked);
+        prompt.textContent = verb
+          ? [blocked ? '' : key, label ?? verb].filter(Boolean).join(' · ')
+          : '';
       });
     },
     dispose() {

@@ -225,6 +225,9 @@ export type InputAction =
   | 'scan'
   | 'use_equipment'
   | 'journal'
+  | 'inventory'
+  | 'lamp'
+  | 'quick_use'
   | 'pause'
   | 'debug_menu';
 

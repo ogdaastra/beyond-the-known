@@ -13,3 +13,8 @@
     sans-serif;
   text-transform: capitalize;
 }
+
+.interaction-prompt[data-blocked] {
+  color: #ffd9a0;
+  border-color: #ffb35c;
+}

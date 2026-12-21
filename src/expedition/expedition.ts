@@ -1,0 +1,399 @@
+import { z } from 'zod';
+import {
+  itemId,
+  recipeId,
+  type ContentBundle,
+  type EquipmentSlot,
+  type GameServices,
+  type ItemAmount,
+  type ItemDefinition,
+  type ItemEffects,
+  type RecipeDefinition,
+  type SaveSectionProvider,
+} from '../contracts';
+import { Inventory, type Slot } from './inventory';
+
+const PACK_SLOTS = 16;
+const LOCKER_SLOTS = 24;
+
+const slotSchema = z
+  .object({ item: z.string(), count: z.number().int().min(1).max(999) })
+  .nullable();
+const saveSchema = z.object({
+  pack: z.array(slotSchema).max(200),
+  locker: z.array(slotSchema).max(200),
+  worn: z.record(z.string(), z.string()),
+  handled: z.array(z.string()),
+  learned: z.array(z.string()),
+  surveyed: z.array(z.string()),
+  /** Gathering site key to the playtime at which it can be worked again. */
+  resting: z.record(z.string(), z.number()),
+  charge: z.number().min(0),
+  tracked: z.string().nullable(),
+});
+export type ExpeditionSave = z.infer<typeof saveSchema>;
+
+/** A finite charge that refills by itself, so a flat bench is never a dead end. */
+export class Reserve {
+  private level: number;
+  private at = 0;
+  constructor(
+    readonly capacity: number,
+    private readonly perSecond: number,
+    private readonly now: () => number,
+  ) {
+    this.level = capacity;
+  }
+  get charge(): number {
+    const elapsed = Math.max(0, this.now() - this.at);
+    return Math.min(this.capacity, this.level + elapsed * this.perSecond);
+  }
+  set charge(value: number) {
+    this.level = Math.max(0, Math.min(this.capacity, value));
+    this.at = this.now();
+  }
+  /** The playtime clock jumped to a loaded save. Keep the level, not the gap. */
+  rebase(): void {
+    this.at = this.now();
+  }
+  draw(amount: number): boolean {
+    if (this.charge + 1e-6 < amount) return false;
+    this.charge -= amount;
+    return true;
+  }
+}
+
+/** Somewhere to make things: its own storage is searched along with the pack. */
+export interface Bench {
+  readonly name: string;
+  readonly storage: Inventory;
+  readonly power: Reserve;
+}
+
+export interface Ingredient extends ItemAmount {
+  readonly held: number;
+}
+
+export type CraftBlock = 'materials' | 'power' | 'room';
+
+export interface RecipeState {
+  readonly recipe: RecipeDefinition;
+  readonly result: ItemDefinition;
+  readonly ingredients: readonly Ingredient[];
+  readonly blocked: CraftBlock | null;
+}
+
+type Bus = Pick<GameServices['bus'], 'emit'>;
+
+const neutral = {
+  packSlots: 0,
+  airCapacity: 1,
+  swimSpeed: 1,
+  runSpeed: 1,
+  gatherSpeed: 1,
+  toolTier: 0,
+  lampMetres: 0,
+};
+export type Loadout = Readonly<Record<keyof ItemEffects, number>>;
+
+/** What the explorer carries, wears and knows how to make. Holds no scene or page state. */
+export class Expedition {
+  readonly items: ReadonlyMap<string, ItemDefinition>;
+  readonly recipes: ReadonlyMap<string, RecipeDefinition>;
+  readonly pack: Inventory;
+  readonly craft: Bench;
+  readonly worn = new Map<EquipmentSlot, string>();
+  readonly handled = new Set<string>();
+  readonly learned = new Set<string>();
+  readonly surveyed = new Set<string>();
+  readonly resting = new Map<string, number>();
+  tracked: string | null = null;
+  loadout: Loadout = neutral;
+
+  constructor(
+    bundle: Pick<ContentBundle, 'items' | 'recipes'>,
+    private readonly bus: Bus,
+    private readonly now: () => number,
+  ) {
+    const usable = <T extends { id: string; deprecated?: boolean | undefined }>(
+      list: readonly T[] = [],
+    ) => new Map(list.map((entry) => [entry.id, entry]));
+    this.items = usable(bundle.items);
+    this.recipes = usable(bundle.recipes);
+    this.pack = new Inventory(PACK_SLOTS, this.stackSize);
+    this.craft = {
+      name: 'Survey craft',
+      storage: new Inventory(LOCKER_SLOTS, this.stackSize),
+      power: new Reserve(40, 0.2, now),
+    };
+  }
+
+  readonly stackSize = (item: string): number => this.items.get(item)?.stack ?? 1;
+
+  name(item: string): string {
+    return this.items.get(item)?.name ?? 'Unknown item';
+  }
+
+  /** Everything or nothing, so a site is never used up for a partial haul. */
+  gather(yields: readonly ItemAmount[]): boolean {
+    if (!this.pack.add(yields)) {
+      const first = yields[0];
+      if (first) this.bus.emit('inventory:full', { item: itemId(first.item) });
+      return false;
+    }
+    for (const { item, count } of yields) this.changed(item, count, 'gathered');
+    return true;
+  }
+
+  private changed(
+    item: string,
+    delta: number,
+    reason: 'gathered' | 'crafted' | 'used' | 'moved' | 'discarded',
+  ): void {
+    this.bus.emit('inventory:changed', {
+      item: itemId(item),
+      delta,
+      total: this.pack.count(item),
+      reason,
+    });
+    if (delta > 0) this.handle(item);
+  }
+
+  private handle(item: string): void {
+    if (this.handled.has(item)) return;
+    const known = new Set(this.known().map((recipe) => recipe.id));
+    this.handled.add(item);
+    this.bus.emit('item:handled', { item: itemId(item) });
+    for (const recipe of this.known())
+      if (!known.has(recipe.id)) this.bus.emit('recipe:learned', { recipe: recipeId(recipe.id) });
+  }
+
+  /** Recover a blueprint in the field. Returns false when it was already known. */
+  learn(recipe: string): boolean {
+    if (this.learned.has(recipe) || !this.recipes.has(recipe)) return false;
+    this.learned.add(recipe);
+    this.bus.emit('recipe:learned', { recipe: recipeId(recipe) });
+    return true;
+  }
+
+  knows(recipe: RecipeDefinition): boolean {
+    if (recipe.unlock === 'start' || this.learned.has(recipe.id)) return true;
+    return (
+      recipe.unlock === 'materials' &&
+      recipe.ingredients.every(({ item }) => this.handled.has(item))
+    );
+  }
+
+  known(): RecipeDefinition[] {
+    return [...this.recipes.values()].filter((recipe) => !recipe.deprecated && this.knows(recipe));
+  }
+
+  describe(recipe: RecipeDefinition, bench: Bench | null): RecipeState | null {
+    const result = this.items.get(recipe.result.item);
+    if (!result) return null;
+    const ingredients = recipe.ingredients.map(({ item, count }) => ({
+      item,
+      count,
+      held: this.pack.count(item) + (bench?.storage.count(item) ?? 0),
+    }));
+    const blocked = !ingredients.every(({ held, count }) => held >= count)
+      ? 'materials'
+      : bench && bench.power.charge + 1e-6 < recipe.power
+        ? 'power'
+        : bench && !this.make(recipe, bench, true)
+          ? 'room'
+          : null;
+    return { recipe, result, ingredients, blocked };
+  }
+
+  /** Spend ingredients, charge and space as one step, or change nothing. */
+  fabricate(recipe: RecipeDefinition, bench: Bench): boolean {
+    if (!this.knows(recipe) || bench.power.charge + 1e-6 < recipe.power) return false;
+    if (!this.make(recipe, bench, false)) return false;
+    bench.power.draw(recipe.power);
+    const { item, count } = recipe.result;
+    this.changed(item, count, 'crafted');
+    this.bus.emit('item:crafted', {
+      recipe: recipeId(recipe.id),
+      item: itemId(item),
+      count,
+    });
+    if (this.tracked === recipe.id) this.track(null);
+    return true;
+  }
+
+  private make(recipe: RecipeDefinition, bench: Bench, trial: boolean): boolean {
+    const { storage } = bench;
+    const pack = this.pack.capture();
+    const locker = storage.capture();
+    const undo = () => {
+      this.pack.restore(pack);
+      storage.restore(locker);
+    };
+    // The locker's materials go first. What is on the player's back is for the field.
+    for (const { item, count } of recipe.ingredients) {
+      const stored = Math.min(count, storage.count(item));
+      if (stored) storage.remove([{ item, count: stored }]);
+      if (stored < count && !this.pack.remove([{ item, count: count - stored }])) {
+        undo();
+        return false;
+      }
+    }
+    const done = this.pack.add([recipe.result]) || storage.add([recipe.result]);
+    if (!done || trial) undo();
+    return done;
+  }
+
+  wornIn(slot: EquipmentSlot): ItemDefinition | null {
+    return this.items.get(this.worn.get(slot) ?? '') ?? null;
+  }
+
+  /** Fit equipment from a pack slot. Whatever it replaces takes its place in the pack. */
+  equip(index: number): boolean {
+    const held = this.pack.at(index);
+    const item = held && this.items.get(held.item);
+    if (!item?.equipment) return false;
+    const { slot } = item.equipment;
+    const previous = this.worn.get(slot);
+    const before = this.pack.capture();
+    this.pack.takeFrom(index, 1);
+    this.worn.set(slot, item.id);
+    if (previous && !this.pack.add([{ item: previous, count: 1 }]))
+      return this.revert(before, slot, previous);
+    if (!this.refit()) return this.revert(before, slot, previous);
+    this.bus.emit('loadout:changed', { restored: false });
+    return true;
+  }
+
+  unequip(slot: EquipmentSlot): boolean {
+    const item = this.worn.get(slot);
+    if (!item) return false;
+    const before = this.pack.capture();
+    this.worn.delete(slot);
+    // Try the smaller pack first: a frame must fit inside what is left without it.
+    if (!this.refit() || !this.pack.add([{ item, count: 1 }]))
+      return this.revert(before, slot, item);
+    this.bus.emit('loadout:changed', { restored: false });
+    return true;
+  }
+
+  private revert(pack: readonly Slot[], slot: EquipmentSlot, item: string | undefined): false {
+    if (item) this.worn.set(slot, item);
+    else this.worn.delete(slot);
+    this.measure();
+    this.pack.restore(pack, pack.length);
+    return false;
+  }
+
+  private measure(): void {
+    const total = { ...neutral };
+    for (const id of this.worn.values()) {
+      const effects = this.items.get(id)?.equipment?.effects;
+      if (!effects) continue;
+      total.packSlots += effects.packSlots ?? 0;
+      total.airCapacity *= effects.airCapacity ?? 1;
+      total.swimSpeed *= effects.swimSpeed ?? 1;
+      total.runSpeed *= effects.runSpeed ?? 1;
+      total.gatherSpeed *= effects.gatherSpeed ?? 1;
+      total.toolTier = Math.max(total.toolTier, effects.toolTier ?? 0);
+      total.lampMetres = Math.max(total.lampMetres, effects.lampMetres ?? 0);
+    }
+    this.loadout = total;
+  }
+
+  private refit(): boolean {
+    this.measure();
+    return this.pack.resize(PACK_SLOTS + this.loadout.packSlots);
+  }
+
+  /** Spend one supply. The caller applies the effect only when this succeeds. */
+  consume(item: string): boolean {
+    if (!this.items.get(item)?.use || !this.pack.remove([{ item, count: 1 }])) return false;
+    this.changed(item, -1, 'used');
+    return true;
+  }
+
+  discard(index: number): void {
+    const dropped = this.pack.takeFrom(index);
+    if (dropped) this.changed(dropped.item, -dropped.count, 'discarded');
+  }
+
+  stow(index: number, bench: Bench, count?: number): number {
+    const slot = this.pack.at(index);
+    const moved = this.pack.transfer(index, bench.storage, count);
+    if (slot && moved) this.changed(slot.item, -moved, 'moved');
+    return moved;
+  }
+
+  retrieve(index: number, bench: Bench, count?: number): number {
+    const slot = bench.storage.at(index);
+    const moved = bench.storage.transfer(index, this.pack, count);
+    if (slot && moved) this.changed(slot.item, moved, 'moved');
+    return moved;
+  }
+
+  track(recipe: string | null): void {
+    this.tracked = recipe;
+    this.bus.emit('loadout:changed', { restored: false });
+  }
+
+  /** Call once the playtime clock matches the loaded save. */
+  settle(): void {
+    this.craft.power.rebase();
+  }
+
+  reset(): void {
+    this.pack.restore([], 0);
+    this.pack.resize(PACK_SLOTS);
+    this.craft.storage.restore([], 0);
+    this.craft.storage.resize(LOCKER_SLOTS);
+    this.craft.power.charge = this.craft.power.capacity;
+    this.worn.clear();
+    this.handled.clear();
+    this.learned.clear();
+    this.surveyed.clear();
+    this.resting.clear();
+    this.tracked = null;
+    this.measure();
+  }
+
+  saveProvider(): SaveSectionProvider<ExpeditionSave> {
+    return {
+      key: 'expedition',
+      version: 1,
+      migrations: [],
+      parse: (data) => saveSchema.parse(data),
+      capture: () => ({
+        pack: this.pack.capture(),
+        locker: this.craft.storage.capture(),
+        worn: Object.fromEntries(this.worn),
+        handled: [...this.handled],
+        learned: [...this.learned],
+        surveyed: [...this.surveyed],
+        resting: Object.fromEntries([...this.resting].filter(([, until]) => until > this.now())),
+        charge: this.craft.power.charge,
+        tracked: this.tracked,
+      }),
+      restore: (data) => {
+        this.reset();
+        for (const [slot, item] of Object.entries(data.worn)) {
+          const fitted = this.items.get(item)?.equipment;
+          if (fitted?.slot === slot) this.worn.set(fitted.slot, item);
+        }
+        this.measure();
+        // Keep every saved slot, even if a later version gives the pack fewer of them.
+        this.pack.restore(data.pack, PACK_SLOTS + this.loadout.packSlots);
+        this.craft.storage.restore(data.locker, LOCKER_SLOTS);
+        for (const id of data.handled) this.handled.add(id);
+        for (const id of data.learned) this.learned.add(id);
+        for (const id of data.surveyed) this.surveyed.add(id);
+        for (const [key, until] of Object.entries(data.resting)) this.resting.set(key, until);
+        this.craft.power.charge = data.charge;
+        this.tracked = data.tracked && this.recipes.has(data.tracked) ? data.tracked : null;
+      },
+      reset: () => {
+        this.reset();
+      },
+    };
+  }
+}

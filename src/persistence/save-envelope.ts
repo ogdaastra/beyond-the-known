@@ -89,10 +89,12 @@ export function prepareRestore(
 ): () => RestoreResult {
   const ready: { provider: AnySectionProvider; data: unknown }[] = [];
   const missing: SaveSectionKey[] = [];
+  const absent: AnySectionProvider[] = [];
   for (const provider of providers) {
     const section = envelope.sections[provider.key];
     if (!section) {
       missing.push(provider.key);
+      absent.push(provider);
       continue;
     }
     ready.push({ provider, data: provider.parse(migrateSection(provider, section)) as unknown });
@@ -110,6 +112,8 @@ export function prepareRestore(
       for (let i = index - 1; i >= 0; i--) ready[i]?.provider.restore(snapshots[i]);
       throw error;
     }
+    // Never carry this session's belongings into a save made before they existed.
+    for (const provider of absent) provider.reset?.();
     return { restored: ready.map((r) => r.provider.key), missing };
   };
 }

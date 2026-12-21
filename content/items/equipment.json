@@ -1,0 +1,99 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_survey_pick",
+    "name": "Survey pick",
+    "category": "equipment",
+    "description": "A forged head on a corded grip. Breaks hard stone, and makes short work of everything softer.",
+    "stack": 1,
+    "icon": "pick",
+    "tint": "#f47736",
+    "equipment": {
+      "slot": "hand",
+      "effects": {
+        "toolTier": 1,
+        "gatherSpeed": 1.6
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_pack_frame",
+    "name": "Pack frame",
+    "category": "equipment",
+    "description": "A braced frame with side panniers. Room for eight more kinds of thing.",
+    "stack": 1,
+    "icon": "frame",
+    "tint": "#d9a066",
+    "equipment": {
+      "slot": "back",
+      "effects": {
+        "packSlots": 8
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_trail_soles",
+    "name": "Trail soles",
+    "category": "equipment",
+    "description": "Moulded grips over a sprung plate. You cover ground faster at a run.",
+    "stack": 1,
+    "icon": "boots",
+    "tint": "#c97b4c",
+    "equipment": {
+      "slot": "feet",
+      "effects": {
+        "runSpeed": 1.18
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_swim_fins",
+    "name": "Swim fins",
+    "category": "equipment",
+    "description": "Long flexible blades. Each stroke carries further.",
+    "stack": 1,
+    "icon": "fins",
+    "tint": "#3fb0c9",
+    "equipment": {
+      "slot": "feet",
+      "effects": {
+        "swimSpeed": 1.35
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_rebreather",
+    "name": "Rebreather",
+    "category": "equipment",
+    "description": "Scrubs each breath through chalk and hands most of it back. Dives last half as long again.",
+    "stack": 1,
+    "icon": "mask",
+    "tint": "#7fd6c2",
+    "equipment": {
+      "slot": "head",
+      "effects": {
+        "airCapacity": 1.5
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_field_lamp",
+    "name": "Field lamp",
+    "category": "equipment",
+    "description": "A hard, narrow beam for caves, deep water and the dark. Clips to the belt.",
+    "stack": 1,
+    "icon": "lamp",
+    "tint": "#ffe9a8",
+    "equipment": {
+      "slot": "belt",
+      "effects": {
+        "lampMetres": 34
+      }
+    }
+  }
+]
