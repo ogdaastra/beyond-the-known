@@ -13,6 +13,9 @@ test('both profiles clear the upper rim and leave a third of the horizon open', 
     const world = (window as Host).__BTK__?.world;
     return world && [-1, 1].every((x) => [-1, 1].every((z) => world.heightAt(x, z) !== null));
   });
+  await page.waitForFunction(() =>
+    Boolean((window as Host).__BTK__?.render.scene.getObjectByName('summit-rock-0')),
+  );
   const profiles = await page.evaluate(async () => {
     const game = (window as Host).__BTK__;
     if (!game) throw new Error('No game');
@@ -21,6 +24,16 @@ test('both profiles clear the upper rim and leave a third of the horizon open', 
       world,
       render: { scene, camera },
     } = game;
+    const rock = scene.getObjectByName('summit-rock-0');
+    if (!rock) throw new Error('Missing peak');
+    const drawn = rock.onAfterRender.bind(rock);
+    await new Promise<void>((resolve) => {
+      rock.onAfterRender = (...args) => {
+        drawn(...args);
+        rock.onAfterRender = drawn;
+        resolve();
+      };
+    });
     const floor = (x: number, z: number) => {
       const y = world.heightAt(x, z);
       if (y === null) throw new Error('Missing survey');
@@ -90,23 +103,22 @@ test('both profiles clear the upper rim and leave a third of the horizon open', 
         let pixels = 0;
         for (let i = 0; i < hidden.length; i += 4)
           if (Math.abs((visible[i] ?? 0) - (hidden[i] ?? 0)) > 8) pixels++;
-        // From spawn the right profile must have daylight between high tips.
+        // From spawn each profile must have daylight between high tips.
         // Count distinct spans on the same scanline above the near ridge.
         let spans = 0;
-        if (obj.name === 'basin-horizon-cleft') {
-          const sky = await read(true);
-          obj.visible = true;
-          const framed = await read(true);
-          for (let y = Math.floor(height * 0.78); y < Math.floor(height); y++) {
-            let count = 0,
-              run = 0;
-            for (let x = Math.floor(width * 0.7); x < width; x++) {
-              const i = 4 * (y * width + x);
-              run = Math.abs((framed[i] ?? 0) - (sky[i] ?? 0)) > 8 ? run + 1 : 0;
-              if (run === 3) count++;
-            }
-            spans = Math.max(spans, count);
+        const west = obj.name === 'basin-horizon-fins';
+        const sky = await read(true);
+        obj.visible = true;
+        const framed = await read(true);
+        for (let y = Math.floor(height * (west ? 0.65 : 0.78)); y < Math.floor(height); y++) {
+          let count = 0,
+            run = 0;
+          for (let x = west ? 0 : Math.floor(width * 0.7); x < (west ? width * 0.3 : width); x++) {
+            const i = 4 * (y * width + x);
+            run = Math.abs((framed[i] ?? 0) - (sky[i] ?? 0)) > 8 ? run + 1 : 0;
+            if (run === 3) count++;
           }
+          spans = Math.max(spans, count);
         }
         results.push({ clearance, closest, pixels, spans });
       } finally {
@@ -118,7 +130,7 @@ test('both profiles clear the upper rim and leave a third of the horizon open', 
     return results;
   });
   expect(profiles).toHaveLength(2);
-  expect(Math.max(...profiles.map((p) => p.spans))).toBeGreaterThanOrEqual(2);
+  expect(Math.min(...profiles.map((p) => p.spans))).toBeGreaterThanOrEqual(2);
   for (const { clearance, closest, pixels } of profiles) {
     expect(clearance).toBeGreaterThan(0.1);
     expect(closest).toBeGreaterThan(60);

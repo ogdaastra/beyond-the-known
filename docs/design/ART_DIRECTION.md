@@ -1,5 +1,7 @@
 # Art direction v1
 
+Mood references (games and real places, never copied): [REFERENCES.md](REFERENCES.md).
+
 **The sky fits inside the stone.** Stand at the foot of a massive, almost black pier.
 A sliver of white sky cuts through its shoulder. Through that cut, a far larger silhouette
 repeats the gesture. Wind turns the wet underside of a leaf silver for a second. The pier stays

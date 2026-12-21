@@ -7,6 +7,7 @@ import {
   type Material,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
+import { installSiteBounce } from './site-light';
 import { contactShade, type Footprint } from './contact-shade';
 import type { Finish } from './materials/coast';
 
@@ -130,9 +131,15 @@ const surface = `
 export function createRelief() {
   let map: DataTexture | undefined;
   let contact: DataTexture | undefined;
+  let field: DataTexture | undefined;
   const fine = { value: true };
   return {
-    bake(stones: readonly Footprint[]) {
+    fine,
+    get grain() {
+      return (map ??= reliefMap());
+    },
+    bake(stones: readonly Footprint[], sites?: DataTexture) {
+      field = sites;
       contact ??= contactShade(stones);
     },
     setDetail(enabled: boolean) {
@@ -140,8 +147,8 @@ export function createRelief() {
     },
     install(material: Material, shader: WebGLProgramParametersWithUniforms) {
       if (material.defines?.['BTK_STONE'] === undefined) return;
-      map ??= reliefMap();
-      shader.uniforms['coastRelief'] = { value: map };
+      if (field) installSiteBounce(shader, field);
+      shader.uniforms['coastRelief'] = { value: this.grain };
       shader.uniforms['fineRelief'] = fine;
       shader.fragmentShader =
         'uniform sampler2D coastRelief;\nuniform bool fineRelief;\n' +

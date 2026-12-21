@@ -8,6 +8,9 @@ import {
   MeshStandardMaterial,
 } from 'three';
 
+import type { RenderAssets } from '../../contracts';
+import swimmerUrl from '../../../assets/models/creatures/phase-drifter.glb?url';
+
 type Section = [z: number, radius: number, colour: number, flute: number];
 
 // Cross sections travel from the trailing hem to the lip, then back down
@@ -85,11 +88,46 @@ function shell(far: boolean) {
 }
 
 /** Three moving views share one set of buffers and A5's pulse material. */
-export function createMantle(glow: MeshStandardMaterial) {
-  const levels = [shell(false), shell(true)];
+export function createMantle(glow: MeshStandardMaterial, assets?: RenderAssets) {
+  const fallback = [shell(false), shell(true)];
+  const levels = fallback.map(({ body, band }) => ({
+    body,
+    band,
+    borrowers: [] as { wall: Mesh; ring: Mesh }[],
+  }));
+  let closed = false;
+  let release: (() => void) | undefined;
+  if (assets)
+    void assets
+      .loadModel(swimmerUrl)
+      .then((lease) => {
+        if (closed) {
+          lease.release();
+          return;
+        }
+        release = () => {
+          lease.release();
+        };
+        for (const [i, level] of levels.entries()) {
+          const suffix = i ? '_far' : '';
+          const wall = lease.asset.scene.getObjectByName('drifter_body' + suffix);
+          const ring = lease.asset.scene.getObjectByName('drifter_rim' + suffix);
+          if (!(wall instanceof Mesh) || !(ring instanceof Mesh)) continue;
+          level.body = (wall as Mesh).geometry;
+          level.band = (ring as Mesh).geometry;
+          for (const pair of level.borrowers) {
+            pair.wall.geometry = level.body;
+            pair.ring.geometry = level.band;
+          }
+        }
+      })
+      .catch((error: unknown) => {
+        if (!closed) console.warn('Swimming model unavailable', error);
+      });
   const skin = new MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.68,
+    roughness: 0.55,
+    metalness: 0.05,
     emissive: 0x163944,
   });
   skin.color.setRGB(2, 2.4, 2);
@@ -107,14 +145,18 @@ export function createMantle(glow: MeshStandardMaterial) {
         wall.name = i ? 'mantle-far' : 'mantle-close';
         const ring = new Mesh(level.band, glow);
         ring.name = 'mantle-band';
+        level.borrowers.push({ wall, ring });
         group.add(wall, ring);
-        lod.addLevel(group, i ? 12 : 0, 0.1);
+        lod.addLevel(group, i ? 22 : 0, 0.1);
       }
       return lod;
     },
     dispose() {
+      if (closed) return;
+      closed = true;
+      release?.();
       skin.dispose();
-      for (const level of levels) {
+      for (const level of fallback) {
         level.body.dispose();
         level.band.dispose();
       }

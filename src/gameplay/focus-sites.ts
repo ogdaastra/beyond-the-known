@@ -118,12 +118,12 @@ export class FocusSites implements GameSystem {
   private present(s: Services, def: DiscoveryDefinition, fresh: boolean) {
     const discovery = discoveryId(def.id);
     if (!fresh && !s.discovery.isRecorded(discovery)) return;
-    const { trigger, title, observation } = def;
+    const { trigger, title, observation, storyMoment } = def;
     s.bus.emit('story:moment-experienced', {
       discovery,
-      kind: trigger === 'read' || trigger === 'listen' ? trigger : 'witness',
-      title,
-      text: observation,
+      kind: storyMoment?.kind ?? (trigger === 'read' || trigger === 'listen' ? trigger : 'witness'),
+      title: storyMoment?.heading ?? title,
+      text: storyMoment?.body ?? observation,
       replay: !fresh,
     });
   }

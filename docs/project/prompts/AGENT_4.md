@@ -20,7 +20,9 @@ something the player does, reads, hears or sees in the default game on main.
    section of docs/project/PRIORITIES.md. Skim your lane and the requests for @A4 in
    docs/project/TASK_BOARD.md. Run `npm ci && npm run check`.
 2. Finish what is open: fix your red PRs, answer review comments, sync your stacks with main.
-3. Work through your PRIORITIES.md section in order, then your lane. One feature per PR, on a
+3. Before you build or restyle a place, fetch and study the reference bundle in
+   docs/design/REFERENCES.md: take the principle, never copy or commit the images.
+   Work through your PRIORITIES.md section in order, then your lane. One feature per PR, on a
    branch claude/a4-<task-id>-<slug> from origin/main (or from your own open PR when the work
    depends on it; say so in the PR).
 4. What counts (D-044):

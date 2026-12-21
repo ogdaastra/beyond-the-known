@@ -57,14 +57,20 @@ import {
 } from './rendering';
 import { withRelief } from './rendering/coast-relief';
 import { horizonView } from './rendering/materials/stone';
+import { attachOverlooks } from './rendering/materials/overlooks';
+import { attachSummit } from './rendering/materials/summit';
 import { createCoastFinishes, type Finish } from './rendering/materials/coast';
 import { attachShelf } from './rendering/materials/shelf';
 import { attachRibs } from './rendering/materials/mount-ribs';
+import { attachStoryKit } from './rendering/materials/story-kit';
+import { attachStage } from './rendering/materials/stage';
 import { attachBasinArt } from './rendering/materials/basin-art';
 import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
 import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
+import { landmarkDetail } from './rendering/static-lod';
 import { cullTerrain } from './rendering/terrain-ranges';
+import { showOpening } from './ui/opening';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
@@ -81,6 +87,7 @@ import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
+import { makeBearings } from './world/wayfinding';
 import { makeApproach } from './world/trail';
 import { basinPassage } from './world/entrance';
 import { basinLedges } from './world/ledges';
@@ -176,6 +183,8 @@ function buildRange(
 
 function lightBasin({ render }: GameServices, finish?: Finish): () => void {
   const removeHorizon = placeHorizon(horizonView(render, finish), landmarkGeometry);
+  const removeSummit = attachSummit(render, finish);
+  const removeOverlooks = attachOverlooks(render, finish);
   const sky = new HemisphereLight(0xe2edff, 0x796781, 1.34);
   const sun = new DirectionalLight(0xffc088, 3.7);
   // Match the azimuth of the sky disc and the baked contact shadows.
@@ -184,6 +193,8 @@ function lightBasin({ render }: GameServices, finish?: Finish): () => void {
   render.add(sun);
   return () => {
     removeHorizon();
+    removeSummit();
+    removeOverlooks();
     render.remove(sun);
     render.remove(sky);
     sun.dispose();
@@ -240,13 +251,13 @@ async function boot(): Promise<void> {
   const settings = new Settings(input, matchMedia('(prefers-reduced-motion: reduce)').matches);
   const content = createContentService(bundle);
   const render = createThreeRenderService(canvas);
-  const coast = set === 'main' ? createCoastFinishes(bus, render) : undefined;
+  const coast = set === 'main' ? createCoastFinishes(bus, render.cloudLayer) : undefined;
   const finish = coast && withRelief(coast.finish);
   const basinArt =
     set === 'main'
       ? attachBasinArt(
           bus,
-          render,
+          landmarkDetail(render),
           basinMarkers.placements,
           [...basinPatches, ...shelfPatches],
           CHUNK_SIZE,
@@ -258,6 +269,7 @@ async function boot(): Promise<void> {
     if (set === 'main')
       streamed = await createWorld({
         approach: makeApproach,
+        bearings: makeBearings,
         passage: basinPassage,
         underwater: shelfPassages,
         bus,
@@ -324,6 +336,7 @@ async function boot(): Promise<void> {
     persistence,
   };
 
+  const removeStoryKit = streamed ? attachStoryKit(services, coast?.finish) : undefined;
   const orbitOnly = params.has('debug') && params.has('orbit');
   const orbit = createDebugOrbitCameraSystem();
   const interaction = new InteractionSystem();
@@ -347,16 +360,19 @@ async function boot(): Promise<void> {
     streamed && !orbitOnly ? [basinControl, shelfControl].filter((system) => system !== null) : [];
   const physical = mechanisms.map((system) => system.binding());
   if (physical.length) persistence.register(puzzleSave(physical));
+  let removeStage: (() => void) | undefined;
   const deepRegion = streamed && content.region(regionId('submerged_ruins'));
   if (deepRegion) {
     const id = puzzleId('puz_ruins_resonance_sluice');
     const local = physical.find((entry) => entry.puzzle === id);
     const anchor = content.discovery(discoveryId('ruins_flooded_sluice_gate'))?.location?.position;
+    if (anchor && ribs)
+      removeStage = attachStage(render, anchor, ribs.light.line.color, coast?.finish);
     render.diveLight.bind(
       deepRegion.bounds,
       bus,
       anchor,
-      local && { id, active: () => local.bank.solved },
+      local && { id, active: () => local.bank.solved, stage: true },
     );
   }
   const localLight = shelfControl?.binding();
@@ -378,6 +394,9 @@ async function boot(): Promise<void> {
     ? lightBasin(services, finish)
     : buildRange(services, interaction, target);
 
+  const playOpening = () => {
+    showOpening(uiRoot, services, settings.values.captions);
+  };
   // Init order controls registration and reverse teardown. The loop sorts by system order.
   const systems: GameSystem[] = [
     createRenderSystem(render, streamed ? () => settings.values.reducedMotion : undefined),
@@ -394,6 +413,8 @@ async function boot(): Promise<void> {
         removeScene();
         stopLight?.();
         stopRestore?.();
+        removeStoryKit?.();
+        removeStage?.();
         ribs?.dispose();
         shelf?.dispose();
         basinArt?.dispose();
@@ -402,7 +423,7 @@ async function boot(): Promise<void> {
         input.dispose();
       },
     },
-    createPauseMenu(uiRoot, settings, set === 'main' && !orbitOnly, VERSION),
+    createPauseMenu(uiRoot, settings, set === 'main' && !orbitOnly, VERSION, playOpening),
     ...(orbitOnly
       ? [
           {
@@ -416,7 +437,17 @@ async function boot(): Promise<void> {
     createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
     audio,
     ...mechanisms,
-    createSaveSystem(uiRoot, slot),
+    createSaveSystem(
+      uiRoot,
+      slot,
+      streamed && !params.has('debug')
+        ? {
+            preview: () => persistence.preview(slot),
+            restart: () => persistence.startNew(slot),
+            playOpening,
+          }
+        : undefined,
+    ),
     {
       id: 'boot-status',
       order: Number.MAX_SAFE_INTEGER,
@@ -447,7 +478,7 @@ async function boot(): Promise<void> {
       new FirstPersonKit(
         () => player.movementMode,
         () => settings.values.reducedMotion,
-        () => makeFieldKit(render.assets),
+        () => makeFieldKit(render.assets, { bus, discovery }),
         () => player.bracing,
         () => player.gliding,
       ),
@@ -473,7 +504,7 @@ async function boot(): Promise<void> {
     const pod = fieldPod(
       content,
       () => settings.values.reducedMotion,
-      createMantle,
+      (glow) => createMantle(glow, render.assets),
       () => !!localLight?.bank.solved,
     );
     if (pod) systems.push(pod);
@@ -481,7 +512,7 @@ async function boot(): Promise<void> {
       scanner,
       new Wildlife(interaction, scanner),
       new FocusSites(interaction, scanner, pod),
-      fieldGoals(uiRoot),
+      fieldGoals(uiRoot, (id) => physical.some(({ puzzle, bank }) => puzzle === id && bank.solved)),
       fieldReader(uiRoot),
     );
     systems.push(
@@ -498,6 +529,7 @@ async function boot(): Promise<void> {
         ),
       ],
       shelfPassages,
+      { bus, discoveries: content.bundle.discoveries },
     );
   const loop = new GameLoop({ systems, clock, perf });
   await startScene(services, systems, loop, player);

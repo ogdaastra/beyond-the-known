@@ -30,7 +30,14 @@ export class BrowserInput implements InputService {
     doc.addEventListener(
       'pointerlockchange',
       () => {
-        if (!this.pointerLocked) this.reset();
+        if (!this.pointerLocked) {
+          this.reset();
+          return;
+        }
+        // Closing the journal restores focus to its menu button. Hand keyboard
+        // input back to the view only after the browser actually grants lock.
+        canvas.tabIndex = -1;
+        canvas.focus({ preventScroll: true });
       },
       options,
     );

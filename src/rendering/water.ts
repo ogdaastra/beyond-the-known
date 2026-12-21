@@ -5,6 +5,7 @@ import {
   Mesh,
   PlaneGeometry,
   ShaderMaterial,
+  type Texture,
   type Vector3,
   type Scene,
 } from 'three';
@@ -24,6 +25,8 @@ export function createWater(
   root.name = 'water-surfaces';
   const geometry = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const { seaDetail: detail, seaTime: time } = light.uniforms;
+  const rippleMap = { value: null as Texture | null };
+  const ripples = { value: false };
   const material = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -32,6 +35,8 @@ export function createWater(
     toneMapped: false,
     uniforms: {
       detail,
+      rippleMap,
+      ripples,
       time,
       ...light.dive.uniforms,
       ...light.passages.uniforms,
@@ -54,7 +59,8 @@ export function createWater(
     fragmentShader: `
       varying vec3 point;
       uniform vec3 shallow, middle, deep, horizon;
-      uniform bool detail;
+      uniform bool detail, ripples;
+      uniform sampler2D rippleMap;
       uniform float time, airFogScale, seaEyeDepth;
       ${shafts}
       uniform vec3 sunlight, sunDirection;
@@ -73,6 +79,13 @@ export function createWater(
             + vec2(-0.033, 0.052) * cos(crossWave) * (1.0-smoothstep(1.0, 3.0, fwidth(crossWave)))
             + vec2(-0.026, 0.041) * cos(ripple) * (1.0-smoothstep(1.0, 3.0, fwidth(ripple)));
           normal = normalize(normal);
+        } else if (ripples) {
+          // One stationary world-space sample. Stretch the crests along
+          // the bank and let the mip chain filter grazing views.
+          vec2 current = mat2(0.91,0.41,-0.41,0.91)*point.xz;
+          vec2 slope = texture2D(rippleMap, current * vec2(0.038,0.14)).rg - 0.5;
+          normal.xz = slope * vec2(0.21,0.46) * (1.0 - smoothstep(28.0,95.0,path));
+          normal = normalize(normal);
         }
         float edge = pow(1.0 - clamp(abs(dot(view, normal)), 0.0, 1.0), 5.0);
         if (gl_FrontFacing) {
@@ -87,6 +100,7 @@ export function createWater(
           float sun = clamp(dot(reflected, sunDirection), 0.0, 1.0);
           float glint = 0.22 * pow(sun, 96.0);
           if (detail) glint += 1.35 * pow(sun, 1600.0);
+          else if (ripples) glint += 0.93 * pow(sun, 620.0);
           surface += sunlight * glint * (1.0 - haze);
           // Stop transmitting the bottom before distant terrain ends.
           float opacity = max(smoothstep(12.0, 55.0, path), max(reflection, min(1.0, glint)));
@@ -108,6 +122,10 @@ export function createWater(
   });
   return {
     light,
+    setRippleMap(map: Texture) {
+      rippleMap.value = map;
+      ripples.value = true;
+    },
     advance(dt: number) {
       if (!reducedMotion && detail.value && root.children.length) time.value += dt;
     },

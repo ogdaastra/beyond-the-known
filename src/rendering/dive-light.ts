@@ -1,5 +1,5 @@
-import { MathUtils, Vector4 } from 'three';
-import type { EventBus, PuzzleId, RegionDefinition, Vec3 } from '../contracts';
+import { MathUtils, Vector3, Vector4 } from 'three';
+import type { EventBus, GameEventMap, PuzzleId, RegionDefinition, Vec3 } from '../contracts';
 
 type Bounds = RegionDefinition['bounds'];
 
@@ -7,26 +7,35 @@ type Bounds = RegionDefinition['bounds'];
 export function createDiveLight() {
   const deepZone = { value: 0 };
   const localLight = { value: new Vector4(0, 0, 0, 0) };
+  // Local steady light, held emphasis, and radius of the travelling front.
+  const stageLight = { value: new Vector3() };
+  const duration = 4.8;
+  let staged = false;
+  let age = duration;
   let limits: Bounds | undefined;
   let target = 0;
   let progress = 0;
   let still = false;
   let off: (() => void) | undefined;
   const set = (active: boolean, instant: boolean) => {
+    if (!active || instant || still) age = duration;
+    else if (staged && target === 0) age = 0;
     target = active ? 1 : 0;
     if (instant || still) localLight.value.w = progress = target;
   };
   return {
-    uniforms: { deepZone, localLight },
+    uniforms: { deepZone, localLight, stageLight },
     bind(
       bounds: Bounds,
       bus: EventBus,
       anchor?: Vec3,
-      control?: { id: PuzzleId; active: () => boolean },
+      control?: { id: PuzzleId; active: () => boolean; stage?: boolean },
     ) {
       off?.();
       off = undefined;
       limits = bounds;
+      staged = control?.stage ?? false;
+      stageLight.value.set(0, 0, 0);
       set(false, true);
       if (!anchor || !control) return;
       localLight.value.set(...anchor, 0);
@@ -34,16 +43,34 @@ export function createDiveLight() {
       const change = bus.on('puzzle:state-changed', ({ puzzle, state }) => {
         if (puzzle === control.id) set(state === 'solved', false);
       });
+      // The physical transition and A5's presentation event may arrive in
+      // either order. A second notification must not restart a held shot.
+      type Staging = { 'revelation:staged': { readonly puzzle: PuzzleId } };
+      const cue = (bus as EventBus<GameEventMap & Staging>).on(
+        'revelation:staged',
+        ({ puzzle }) => {
+          if (staged && puzzle === control.id && control.active()) set(true, false);
+        },
+      );
       const restore = bus.on('save:loaded', () => {
         set(control.active(), true);
       });
       off = () => {
+        cue();
         change();
         restore();
       };
     },
-    focus(x: number, z: number) {
+    focus(x: number, z: number, y = 0) {
       if (!limits) return;
+      if (staged) {
+        const origin = localLight.value;
+        const d2 = (x - origin.x) ** 2 + (y - origin.y) ** 2 + (z - origin.z) ** 2;
+        const reach = 1 - MathUtils.smoothstep(d2, 9 * 9, 25 * 25);
+        const hold =
+          MathUtils.smoothstep(age, 0.15, 1.35) * (1 - MathUtils.smoothstep(age, 3.1, duration));
+        stageLight.value.set(reach * origin.w, reach * hold, age * 5.4);
+      }
       const { min, max } = limits;
       deepZone.value = MathUtils.smoothstep(
         Math.min(x - min[0], max[0] - x, z - min[2], max[2] - z),
@@ -53,9 +80,13 @@ export function createDiveLight() {
     },
     reduce(enabled: boolean) {
       still = enabled;
-      if (enabled) localLight.value.w = progress = target;
+      if (enabled) {
+        age = duration;
+        localLight.value.w = progress = target;
+      }
     },
     advance(dt: number) {
+      if (age < duration) age = Math.min(duration, age + dt);
       if (progress === target) return;
       const step = dt / 2.5;
       progress =

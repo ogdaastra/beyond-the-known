@@ -139,6 +139,12 @@ light study, supply `assets/textures/basin-sky.ktx2` (linear HDR, top row at zen
 resolves the URL at build time. The renderer holds one D-026 lease and keeps the
 gradient during load or on failure.
 
+The coast registers its one dome through `render.cloudLayer`. The renderer
+filters two levels of the existing mask and shares the relief texture for
+edge detail. Sun-facing banks pick up warm light. Medium and high sample a
+third level for directional shading. The coast still owns the mask, palette,
+visibility and teardown.
+
 After building, run `npx playwright test -c tests/perf/studies.config.ts view.study.spec.ts`
 to check both passes, visible pixels through a world zoom and low sky fallback.
 Run `npx playwright test -c tests/perf/studies.config.ts kit.study.spec.ts`
@@ -201,3 +207,29 @@ It shares the existing fog pass and adds no light object or textures.
 The optional local accent follows physical state over 2.5 seconds of
 unpaused weather time. Restore and reduced motion apply it immediately.
 The lamp works independently of that accent.
+
+## Site lighting
+
+The default game lights every placed, active discovery. The terrain and
+coast kit share a 192 KiB field of light intensity and elevation. One
+depth-tested batch catches the light in the air or water out to 44 m.
+Low keeps eight layers per site and freezes the drift. A new record or
+replay lifts the light locally for two seconds. Reduced motion keeps it
+steady. The effect has no input, interaction or save state.
+
+## Local staging
+
+The bound physical transition and the presentation event share one envelope.
+A wash crosses the receivers and shafts while the world lens eases in, holds
+for 1.75 seconds and releases. The original projection returns before the
+foreground draw. Look and movement stay live. Outside 25 m there is no lift.
+Restore and reduced motion go straight to steady light.
+
+## Route detail on low
+
+The first-person world draw submits only in-view members of the coastal
+plant and outcrop batches. Colours follow their transforms and the full
+arrays are restored after the draw. The submerged far plane keeps the
+overhead surface and the full reach of the site lights. Above water the
+normal preset range applies. Low uses one stationary sample of the shared
+relief texture for sun glints and ripples, with no extra texture lease.

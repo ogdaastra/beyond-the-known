@@ -105,6 +105,7 @@ export function horizonView(
         const normal = geometry.getAttribute('normal');
         const colors = geometry.getAttribute('color');
         const shade = new Color();
+        const west = object.name === 'basin-horizon-fins';
         for (let i = 0; i < pos.count; i++) {
           const y = pos.getY(i);
           const u = uv.getX(i),
@@ -116,6 +117,14 @@ export function horizonView(
             .fromBufferAttribute(colors, i)
             .lerp(limestone, (0.012 + 0.68 * sunward ** 2) * exposure)
             .multiplyScalar(0.47 + exposure * 1.7);
+          if (west) {
+            // Keep a blue shadow on the broad face. Pick out the narrow
+            // sunward cut strongly enough to survive the long fog path.
+            const rim = smoothstep(-normal.getX(i), 0.33, 0.86);
+            shade.lerp(shale, 0.42).multiplyScalar(0.22);
+            shade.lerp(lichen, exposure * 0.16);
+            shade.lerp(limestone, exposure * rim).multiplyScalar(1 + 5.4 * rim);
+          }
           colors.setXYZ(i, shade.r, shade.g, shade.b);
         }
       }

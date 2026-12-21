@@ -66,4 +66,113 @@ describe('Chain 1 story slice opening and goal lines (T-M3-A3-23, T-M3-A3-25)', 
       }
     }
   });
+
+  it('places at least 15 grounded story moments across both regions covering read, listen and witness (T-M3-A3-24)', () => {
+    const { bundle } = loadMainBundle();
+    const moments = bundle.discoveries.filter((d) => !d.deprecated && d.storyMoment);
+    expect(moments.length).toBeGreaterThanOrEqual(15);
+
+    const byRegion = new Map<string, number>();
+    const byKind = new Map<string, number>();
+    const orders: number[] = [];
+
+    for (const d of moments) {
+      expect(d.location, `${d.id} story moment must be grounded with a location`).toBeDefined();
+      const sm = d.storyMoment;
+      if (!sm) continue;
+      byRegion.set(d.region, (byRegion.get(d.region) ?? 0) + 1);
+      byKind.set(sm.kind, (byKind.get(sm.kind) ?? 0) + 1);
+      orders.push(sm.order);
+      expect(US_SPELLING.test(sm.body), `${d.id}.storyMoment.body British English`).toBe(false);
+      expect(CONCLUSIVE_PHRASING.test(sm.body), `${d.id}.storyMoment.body observation only`).toBe(
+        false,
+      );
+      expect(sm.body.trim().endsWith('.'), `${d.id}.storyMoment.body ends with full stop`).toBe(
+        true,
+      );
+    }
+
+    expect(byRegion.get('arrival_basin') ?? 0).toBeGreaterThanOrEqual(8);
+    expect(byRegion.get('submerged_ruins') ?? 0).toBeGreaterThanOrEqual(7);
+    expect(byKind.get('read') ?? 0).toBeGreaterThanOrEqual(3);
+    expect(byKind.get('listen') ?? 0).toBeGreaterThanOrEqual(4);
+    expect(byKind.get('witness') ?? 0).toBeGreaterThanOrEqual(6);
+
+    orders.sort((a, b) => a - b);
+    expect(orders).toEqual(orders.map((_, i) => i + 1));
+  });
+
+  it('binds equipment grants strictly to physical discoveries across all three capabilities (T-M3-A3-28)', () => {
+    const { bundle } = loadMainBundle();
+    const slice = (bundle.story ?? []).find((s) => s.id === 'story_chain1_slice');
+    expect(slice).toBeDefined();
+    if (!slice) return;
+
+    const liveDiscoveries = new Set(
+      bundle.discoveries.filter((d) => !d.deprecated).map((d) => d.id),
+    );
+    expect(slice.equipmentGrants.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(slice.equipmentGrants.map((g) => g.capability))).toEqual(
+      new Set(['signal_range', 'dive_depth', 'dive_light']),
+    );
+    for (const grant of slice.equipmentGrants) {
+      expect(liveDiscoveries.has(grant.discovery), `${grant.id} must bind a live discovery`).toBe(
+        true,
+      );
+      expect(US_SPELLING.test(grant.description), `${grant.id}.description British English`).toBe(
+        false,
+      );
+      expect(
+        CONCLUSIVE_PHRASING.test(grant.description),
+        `${grant.id}.description no conclusion`,
+      ).toBe(false);
+    }
+  });
+
+  it('stages the first revelation at the second-region sluice with beats and Arrival Basin recontextualisations (T-M3-A3-26)', () => {
+    const { bundle } = loadMainBundle();
+    const slice = (bundle.story ?? []).find((s) => s.id === 'story_chain1_slice');
+    expect(slice?.revelation).toBeDefined();
+    const rev = slice?.revelation;
+    if (!rev) return;
+
+    expect(rev.region).toBe('submerged_ruins');
+    expect(rev.insight).toBe('ins_rev1_downward_instrument');
+    expect(rev.puzzle).toBe('puz_ruins_resonance_sluice');
+    expect(rev.beats.length).toBeGreaterThanOrEqual(3);
+    for (const beat of rev.beats) {
+      expect(US_SPELLING.test(beat.text), `${beat.id} British English`).toBe(false);
+    }
+
+    const insight = bundle.insights.find((i) => i.id === rev.insight);
+    expect(insight).toBeDefined();
+    expect(insight?.recontextualizes.length).toBeGreaterThanOrEqual(5);
+    expect(insight?.earnedBy.length).toBeGreaterThanOrEqual(9);
+  });
+
+  it('assigns every live slice discovery to a valid chapter matching its story moment (T-M3-A3-27)', () => {
+    const { bundle } = loadMainBundle();
+    const slice = (bundle.story ?? []).find((s) => s.id === 'story_chain1_slice');
+    expect(slice).toBeDefined();
+    if (!slice) return;
+
+    const validChapters = new Set(slice.chapters.map((c) => c.number));
+    const sliceRegions = new Set(slice.regions);
+    const active = bundle.discoveries.filter((d) => !d.deprecated && sliceRegions.has(d.region));
+    expect(active.length).toBeGreaterThanOrEqual(29);
+
+    for (const d of active) {
+      expect(d.chapter, `${d.id} must be assigned a chapter`).toBeDefined();
+      if (d.chapter !== undefined) {
+        expect(validChapters.has(d.chapter), `${d.id} chapter ${String(d.chapter)} exists`).toBe(
+          true,
+        );
+      }
+      if (d.storyMoment) {
+        expect(d.chapter, `${d.id} chapter matches storyMoment.chapter`).toBe(
+          d.storyMoment.chapter,
+        );
+      }
+    }
+  });
 });

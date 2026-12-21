@@ -71,6 +71,24 @@ export type DiscoveryType = z.infer<typeof discoveryTypeSchema>;
 export const discoveryTriggerSchema = z.enum(['scan', 'proximity', 'interact', 'listen', 'read']);
 export type DiscoveryTrigger = z.infer<typeof discoveryTriggerSchema>;
 
+export const storyMomentKindSchema = z.enum(['read', 'listen', 'witness']);
+export type StoryMomentKind = z.infer<typeof storyMomentKindSchema>;
+
+export const storyMomentSchema = z
+  .object({
+    kind: storyMomentKindSchema,
+    chapter: z.number().int().min(1).max(6),
+    order: z.number().int().min(1),
+    heading: z.string().min(1).max(80),
+    /** Evocative, observation-only story beat shown in the story-moment reader. */
+    body: z.string().min(1),
+    /** Short sound or atmospheric caption for captions/accessibility. */
+    caption: z.string().min(1).max(120).optional(),
+    audioCue: stableIdSchema.optional(),
+  })
+  .strict();
+export type StoryMoment = z.infer<typeof storyMomentSchema>;
+
 export const discoveryDefinitionSchema = z
   .object({
     ...base,
@@ -82,6 +100,10 @@ export const discoveryDefinitionSchema = z
     observation: z.string().min(1),
     trigger: discoveryTriggerSchema,
     location: z.object({ position: vec3Schema, radius: z.number().positive() }).optional(),
+    /** Optional chapter index (1–6) for chaptered journal organisation. */
+    chapter: z.number().int().min(1).max(6).optional(),
+    /** Optional authored story moment presented when this route site is experienced. */
+    storyMoment: storyMomentSchema.optional(),
     /** Author-facing links used by graph validation and editors. Never shown as "these connect". */
     relatedDiscoveries: z.array(stableIdSchema).default([]),
     /** Pattern IDs this evidence exhibits. Patterns are author-facing tags, never shown as text. */
@@ -260,6 +282,51 @@ export const chapterDefinitionSchema = z
   .strict();
 export type ChapterDefinition = z.infer<typeof chapterDefinitionSchema>;
 
+export const equipmentCapabilitySchema = z.enum(['signal_range', 'dive_depth', 'dive_light']);
+export type EquipmentCapability = z.infer<typeof equipmentCapabilitySchema>;
+
+export const equipmentGrantSchema = z
+  .object({
+    id: stableIdSchema,
+    name: z.string().min(1).max(60),
+    /** Physical discovery that grants this equipment (never an insight, Pillar 1 / D-006). */
+    discovery: stableIdSchema,
+    capability: equipmentCapabilitySchema,
+    description: z.string().min(1).max(240),
+    notification: z.string().min(1).max(120),
+    spoilerTier: spoilerTierSchema,
+  })
+  .strict();
+export type EquipmentGrant = z.infer<typeof equipmentGrantSchema>;
+
+export const revelationBeatSchema = z
+  .object({
+    id: stableIdSchema,
+    heading: z.string().min(1).max(80),
+    text: z.string().min(1),
+    caption: z.string().min(1).max(120),
+    durationSeconds: z.number().positive().max(30),
+    audioCue: stableIdSchema.optional(),
+  })
+  .strict();
+export type RevelationBeat = z.infer<typeof revelationBeatSchema>;
+
+export const revelationStagingSchema = z
+  .object({
+    id: stableIdSchema,
+    insight: stableIdSchema,
+    puzzle: stableIdSchema,
+    region: stableIdSchema,
+    position: vec3Schema,
+    lightShiftSeconds: z.number().positive().max(15),
+    worldChange: z.string().min(1).max(240),
+    returnPrompt: z.string().min(1).max(160),
+    beats: z.array(revelationBeatSchema).min(2),
+    spoilerTier: spoilerTierSchema,
+  })
+  .strict();
+export type RevelationStaging = z.infer<typeof revelationStagingSchema>;
+
 export const storySliceSchema = z
   .object({
     ...base,
@@ -276,6 +343,8 @@ export const storySliceSchema = z
     arrivalCards: z.array(arrivalCardSchema).default([]),
     chapters: z.array(chapterDefinitionSchema).min(1),
     goals: z.array(goalStepSchema).min(1),
+    equipmentGrants: z.array(equipmentGrantSchema).default([]),
+    revelation: revelationStagingSchema.optional(),
     spoilerTier: spoilerTierSchema,
   })
   .strict();

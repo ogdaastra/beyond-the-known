@@ -1,0 +1,129 @@
+#ui-root:has(> .title-screen[open]) > :not(.title-screen) {
+  visibility: hidden;
+}
+
+.title-screen {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 6vh 8vw;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: none;
+  color: #fff5de;
+  background:
+    linear-gradient(0deg, #04131ef5, transparent 45%),
+    linear-gradient(100deg, #041421fc, #061928db 27%, #03182966 56%, transparent 82%);
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+}
+.title-screen[open] {
+  display: flex;
+  align-items: safe center;
+}
+.title-screen::backdrop {
+  background: transparent;
+}
+.title-content {
+  width: min(100%, 44rem);
+}
+.title-orbit {
+  width: 4em;
+  aspect-ratio: 1;
+  border: 1px solid #ebcd91;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  transform: rotate(-22deg);
+  margin: 0 0 2em 1em;
+}
+.title-orbit i {
+  width: 160%;
+  height: 24%;
+  border: 1px solid #ebcd91;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.title-orbit i::after {
+  content: '';
+  width: 0.65em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffde90;
+  box-shadow: 0 0 1em #ffcd61;
+}
+.title-content h1 {
+  font:
+    400 clamp(2.5rem, min(7.6vw, 13vh), 8rem)/0.96 Georgia,
+    serif;
+  text-shadow: 0 3px 24px #041727;
+  letter-spacing: 0.075em;
+  margin: 0 0 0.55em;
+  text-transform: uppercase;
+  width: min-content;
+}
+.title-content small {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font:
+    500 0.24em/2 system-ui,
+    sans-serif;
+  letter-spacing: 0.45em;
+  color: #f8d79a;
+}
+.title-content small::after,
+.title-content small::before {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #f8d79a88;
+}
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+.title-actions button {
+  padding: 0.8em 1.6em;
+  color: #ebf8ff;
+  font:
+    600 1rem/1.25 system-ui,
+    sans-serif;
+  background: #081e2deb;
+  border: 1px solid #86afbf;
+  cursor: pointer;
+  border-radius: 2px;
+}
+.title-actions button:first-child {
+  background: #aff0f6;
+  color: #082131;
+}
+.title-actions button:hover {
+  background: #ffdf9f;
+  color: #152737;
+}
+.title-actions button:focus-visible {
+  outline: 2px solid #ffda89;
+  outline-offset: 4px;
+}
+.title-content p {
+  width: fit-content;
+  font-size: 0.95rem;
+  color: #e2f3f8;
+  text-shadow: 0 1px 3px #00101b;
+}
+@media (max-height: 510px) {
+  .title-orbit {
+    display: none;
+  }
+  .title-content p {
+    margin-bottom: 0;
+  }
+  .title-actions button {
+    padding: 0.55em 0.9em;
+  }
+}

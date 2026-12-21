@@ -123,3 +123,15 @@ as the basin. The six tiles share four model leases. The northern pair
 load no models. The two rock batches supply near collision only.
 Keep the central swim, both ends of each passage and the seven vertical
 approaches clear. Recheck the ground pivots after any terrain change.
+
+## Story route
+
+`makeBearings` follows the worn walk, turns up the coast, then crosses
+the channel and descends between the two banks. Each fork bends over
+the open side. Full tiles build one coloured surface and use the same
+triangles for contact. Eviction releases both. Leave the middle open
+to surface and keep both approaches to the controls clear.
+
+The broken arcs in `courts.ts` share that batch. Their centres follow
+the live discovery positions. Keep the gaps facing the approaches.
+Each block samples its own terrain triangle, even across the seam.

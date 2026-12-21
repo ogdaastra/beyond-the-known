@@ -350,3 +350,89 @@ export function fieldKitModel() {
     'joint',
   );
 }
+
+// All three modules use the same grip coordinates as the base instrument.
+// Keep the rear of the module off the display glass and the near hand.
+function lampModule() {
+  const p = new Part();
+  // Mounted beside the scanner barrel with a rear ring visible at rest.
+  p.panel([-58, 156, -138], 54, 21, 74, liner);
+  p.shell(
+    [-72, 166, 0],
+    [
+      [-216, 20, 20, aqua],
+      [-212, 24, 24, glass],
+      [-203, 25, 25, lip],
+      [-194, 25, 25, gasket],
+      [-179, 24, 24, orange],
+      [-167, 23, 23, copper],
+      [-110, 22, 22, enamel],
+      [-104, 24, 24, liner],
+      [-97, 24, 24, orange],
+      [-93, 21, 21, gasket],
+      [-89, 17, 17, aqua],
+      [-87, 10, 10, glass],
+    ],
+    12,
+  );
+  for (let i = 0; i < 4; i++) p.panel([-82, 185, -160 + i * 12], 9, 7, 6, liner);
+  return p.finish('lamp-housing');
+}
+
+function receiverModule() {
+  const p = new Part();
+  for (const side of [-1, 1]) {
+    p.shell(
+      [side * 40, 0, -66],
+      [
+        [155, 14, 21, gasket],
+        [175, 23, 23, copper, side * 4],
+        [190, 20, 21, enamel, side * 16],
+        [221, 11, 16, liner, side * 35],
+        [237, 9, 14, orange, side * 40],
+        [246, 6, 11, lip, side * 41],
+      ],
+      8,
+      true,
+      true,
+    );
+    // Copper winding between the forward stays and the original fork.
+    for (let i = 0; i < 6; i++) {
+      const length = 23 + i * 4;
+      p.panel([side * (39 + length / 2), 202 + i * 8, -65], length, 4, 9, i === 5 ? aqua : orange);
+    }
+    p.panel([side * 56, 148, -37], 16, 46, 18, gasket);
+    for (let i = 0; i < 3; i++) p.panel([side * 56, 135 + i * 12, -26], 10, 6, 5, aqua);
+  }
+  return p.finish('receiver-winding');
+}
+
+function reserveModule() {
+  const p = new Part();
+  p.panel([-75, 103, -85], 39, 38, 87, liner);
+  p.shell(
+    [-96, 103, 0],
+    [
+      [-158, 12, 12, liner],
+      [-151, 21, 21, orange],
+      [-141, 24, 24, copper],
+      [-136, 24, 24, gasket],
+      [-124, 24, 24, enamel],
+      [-68, 23, 23, 0x36b4b6],
+      [-54, 24, 24, enamel],
+      [-48, 24, 24, liner],
+      [-39, 22, 22, orange],
+      [-31, 17, 17, lip],
+      [-27, 17, 17, glass],
+    ],
+    12,
+  );
+  for (const z of [-120, -78]) p.panel([-119, 103, z], 6, 16, 6, liner);
+  // A fixed double mark on the end cap denotes capacity, never current air.
+  for (const dx of [-5, 5]) p.panel([-96 + dx, 103, -25], 5, 18, 4, aqua);
+  return p.finish('reserve-cell');
+}
+
+export function fieldFittings() {
+  return encodeMesh('field-fittings', [lampModule(), receiverModule(), reserveModule()], 'joint');
+}
