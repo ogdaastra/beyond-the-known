@@ -112,7 +112,23 @@ export function storyReader(
           count > 1 ? `Part ${column + 1}/${count}` : `${page + 1} / ${pages.length}`;
         keys.textContent = position + (canRead() ? (more ? ' · R next' : ' · R close') : '');
       };
-      const resize = new ResizeObserver(layout);
+      const rest = () => {
+        window.clearTimeout(timer);
+        const current = pages[page];
+        if (!current) return;
+        timer = window.setTimeout(
+          turn,
+          current.duration
+            ? Math.max(current.duration, current.text.length * 42)
+            : Math.max(6500, current.text.length * 69),
+        );
+      };
+      // A new window size moves every line. Give the reader the whole page time
+      // again, so an automatic turn never lands on top of their own key press.
+      const resize = new ResizeObserver(() => {
+        layout();
+        if (!card.hidden && !clock.paused) rest();
+      });
       resize.observe(sheet);
       off.push(() => {
         resize.disconnect();
@@ -141,12 +157,7 @@ export function storyReader(
         for (const [i, segment] of Array.from(progress.children).entries())
           segment.toggleAttribute('data-read', i <= page);
         layout();
-        timer = window.setTimeout(
-          turn,
-          current.duration
-            ? Math.max(current.duration, current.text.length * 42)
-            : Math.max(6500, current.text.length * 69),
-        );
+        rest();
       };
       const begin = () => {
         progress.replaceChildren(...pages.map(() => document.createElement('i')));
