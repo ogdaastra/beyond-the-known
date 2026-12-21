@@ -215,7 +215,7 @@
         "chapter": 4,
         "order": 10,
         "region": "submerged_ruins",
-        "prompt": "Examine the shuttered sluice west of the lower bench. Test the two controls and watch the opening.",
+        "prompt": "Skirt the south side of the ridge west of the lower bench. What moves when you try the controls beyond it?",
         "completeWhen": {
           "kind": "puzzle_solved",
           "puzzle": "puz_ruins_resonance_sluice"

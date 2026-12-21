@@ -251,9 +251,9 @@ test('new game to the first staged change on foot and in water', async ({ page }
   console.log('15 distinct moments displayed on low', { maxDraws, maxTriangles });
   expect(maxDraws).toBeLessThan(300);
   expect(maxTriangles).toBeLessThan(750_000);
-  // Rise above the broken shelf, then descend on the open side.
-  await go(0, -224, 19);
-  await go(-14, -224, 19);
+  // Follow the low edge of the ridge, then turn into the sheltered water.
+  await go(0, -219, 21.5);
+  await go(-14, -219, 21.5);
   await go(-15.9, -224, 24.35);
   await use('ruins_sluice_valve_outer', [-17.54, -24.45, -225.62]);
   await use('ruins_sluice_valve_inner', [-17.54, -24.45, -222.38]);

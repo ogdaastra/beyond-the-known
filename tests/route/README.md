@@ -1,12 +1,20 @@
-# Continuous regional crossing
+# Continuous journeys
 
-After building, run `npm run test:e2e -- -c tests/route --workers=1` from the
-repository root. This longer check uses the production browser configuration
-and a fresh profile. From the default spawn it walks to the inlet, swims at
-the surface, dives and verifies the new regional caption underwater. It
-reads the debug camera and region and selects low quality. All movement
-uses keyboard input without teleporting or modifying the simulation clock.
+After building, run one targeted check from the repository root.
 
-Keep this separate from the per-PR smoke budget. For the interactions along
-the route, the normal `journey.spec.ts` suite visits each site with debug
-positioning, exercises the field inputs and verifies checkpoints after reload.
+- `npx playwright test -c tests/route first-journey.spec.ts --workers=1`
+  plays from New game through the opening, 15 separate reader displays,
+  two journal connections, three upgrades, travel between regions and the
+  staged change. It then reloads and uses Continue to check the saved
+  investigation, visible world changes and equipment.
+- `npx playwright test -c tests/route crossing.spec.ts --workers=1`
+  follows the simpler surface route and verifies a regional caption underwater.
+
+Both use fresh profiles and the production build on low. The diagnostics
+expose the camera and events for steering and assertions. Player input drives
+movement and interaction. Neither check sets positions, writes progress or
+modifies the simulation clock. Their durations depend on the renderer and
+cannot estimate a blind playthrough.
+
+Keep these checks outside the per-PR smoke budget. The shorter e2e cases
+use debug positioning to cover individual interactions and checkpoints.
