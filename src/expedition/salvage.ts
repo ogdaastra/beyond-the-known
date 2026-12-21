@@ -138,7 +138,7 @@ export class Salvage implements GameSystem {
     const arc = new Mesh(
       new IcosahedronGeometry(0.075, 2),
       new MeshBasicMaterial({
-        color: 0x9fdcff,
+        color: 0x5fb4ff,
         transparent: true,
         opacity: 0.5,
         depthWrite: false,
@@ -369,7 +369,7 @@ export class Salvage implements GameSystem {
     if (beat > this.struck) {
       this.struck = beat;
       if (cutting) {
-        this.sparks?.burst([seam.x, seam.y, seam.z], 0xffd9a0, 5, wreck.floating, true);
+        this.sparks?.burst([seam.x, seam.y, seam.z], 0xff8f3a, 5, wreck.floating, true);
         if (beat % 3 === 1) this.cue('cut_metal', at);
       } else this.cue(part.blueprint ? 'plate_read' : 'latch_work', at);
     }
