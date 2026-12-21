@@ -55,6 +55,7 @@ resumable. The acceptance list is M3 in docs/project/ROADMAP.md.
    (`npx playwright test <spec> --workers=1`). CI runs the full suite in about 5 minutes; never
    run the whole browser suite locally. Never ask me whether to continue.
 8. Rules: £0 budget; free CC0 assets credited in assets/CREDITS.md, nothing AI-generated;
+   for look and feel, study docs/design/REFERENCES.md (reference only, never copy or commit);
    modules couple only through src/contracts (small additive changes with [contract] in the PR
    title; record anything bigger in docs/project/DECISIONS.md); knowledge never gates
    mechanisms; stable IDs are permanent; strict TypeScript, no any or ts-ignore; performance
