@@ -59,6 +59,16 @@ function crumbs(seed: number, from: number, rate: number, decay: number) {
   };
 }
 
+/** Two close notes that beat against each other. Easy to place by ear, and unlike any machine. */
+const marker = () =>
+  partials([
+    [784, 0.45, 0.13],
+    [790, 0.4, 0.13],
+    [1568, 0.1, 0.05],
+    [784, 0.4, 0.2, 0.26],
+    [790, 0.36, 0.2, 0.26],
+  ]);
+
 export const fieldSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<AudioCueId, FieldSound>([
   [
     audioCueId('gather_stone'),
@@ -263,6 +273,138 @@ export const fieldSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<AudioCue
           [1318.5, 0.12, 0.1, 0.11],
           [987.77, 0.42, 0.34, 0.22],
           [1975.5, 0.1, 0.12, 0.22],
+        ]),
+    },
+  ],
+  [
+    audioCueId('latch_work'),
+    {
+      seconds: 0.5,
+      gain: 0.26,
+      vary: 0.1,
+      voice: () => {
+        const random = noise(91);
+        const frame = ring(260, 60);
+        const pin = ring(1240, 110);
+        const scrape = ring(1900, 1200);
+        return (t, dt) =>
+          frame(random() * hit(t, 0.16, 0.014), dt) * 13 +
+          pin(random() * (hit(t, 0.02, 0.005) + hit(t, 0.16, 0.006)), dt) * 11 +
+          scrape(random() * Math.sin(Math.min(1, t / 0.16) * Math.PI) ** 2, dt) * 1.1;
+      },
+    },
+  ],
+  [
+    audioCueId('hatch_open'),
+    {
+      seconds: 1.4,
+      gain: 0.3,
+      voice: () => {
+        const random = noise(101);
+        const seal = ring(2600, 2600);
+        const hinge = ring(430, 26);
+        const panel = ring(172, 22);
+        return (t, dt) => {
+          const breath = hit(t, 0, 0.16) * Math.min(1, t / 0.01);
+          const creak = t > 0.14 && t < 0.62 ? 0.12 * (1 + Math.sin(TAU * (30 - 22 * t) * t)) : 0;
+          return (
+            seal(random() * breath, dt) * 2.4 +
+            hinge(random() * creak, dt) * 9 +
+            panel(random() * hit(t, 0.64, 0.02), dt) * 30
+          );
+        };
+      },
+    },
+  ],
+  [
+    audioCueId('cut_metal'),
+    {
+      seconds: 0.46,
+      gain: 0.2,
+      vary: 0.08,
+      voice: () => {
+        const random = noise(111);
+        const arc = ring(3300, 2600);
+        const plate = ring(610, 70);
+        return (t, dt) => {
+          const edge = Math.min(1, t / 0.02, (0.46 - t) / 0.1);
+          const flutter = 0.55 + 0.45 * Math.sign(Math.sin(TAU * 100 * t));
+          return (
+            edge *
+            (arc(random() * flutter, dt) * 2.2 +
+              plate(random() * 0.3, dt) * 5 +
+              0.22 * Math.sin(TAU * 100 * t) * flutter)
+          );
+        };
+      },
+    },
+  ],
+  [
+    audioCueId('plate_read'),
+    {
+      seconds: 0.3,
+      gain: 0.12,
+      vary: 0.05,
+      voice: () =>
+        partials([
+          [1480, 0.34, 0.03],
+          [1975, 0.3, 0.03, 0.07],
+          [1480, 0.22, 0.03, 0.14],
+        ]),
+    },
+  ],
+  [
+    audioCueId('plate_done'),
+    {
+      seconds: 1.5,
+      gain: 0.15,
+      voice: () =>
+        partials([
+          [369.99, 0.5, 0.4],
+          [554.37, 0.4, 0.36, 0.12],
+          [739.99, 0.4, 0.42, 0.24],
+          [1108.7, 0.2, 0.3, 0.36],
+          [2217.5, 0.07, 0.12, 0.36],
+        ]),
+    },
+  ],
+  [audioCueId('sled_ping'), { seconds: 1.2, gain: 0.17, voice: marker }],
+  [
+    audioCueId('sled_ping_first'),
+    {
+      seconds: 1.2,
+      gain: 0.17,
+      caption: 'A marker tone repeats nearby.',
+      voice: marker,
+    },
+  ],
+  [
+    audioCueId('cell_fit'),
+    {
+      seconds: 0.9,
+      gain: 0.2,
+      voice: () => {
+        const random = noise(121);
+        const socket = ring(980, 120);
+        const rise = partials([
+          [220, 0.3, 0.3, 0.16],
+          [330, 0.26, 0.3, 0.28],
+          [495, 0.22, 0.34, 0.4],
+        ]);
+        return (t, dt) =>
+          socket(random() * (hit(t, 0, 0.005) + hit(t, 0.12, 0.006)), dt) * 14 + rise(t);
+      },
+    },
+  ],
+  [
+    audioCueId('drive_low'),
+    {
+      seconds: 0.8,
+      gain: 0.12,
+      voice: () =>
+        partials([
+          [659, 0.5, 0.08],
+          [523, 0.5, 0.12, 0.2],
         ]),
     },
   ],

@@ -104,6 +104,21 @@ export interface GameEventMap {
   'item:handled': { readonly item: ItemId };
   'item:crafted': { readonly recipe: RecipeId; readonly item: ItemId; readonly count: number };
   'recipe:learned': { readonly recipe: RecipeId };
+  /** Part of a blueprint was recovered. `found` can pass `needed` when plates repeat. */
+  'blueprint:recovered': {
+    readonly recipe: RecipeId;
+    readonly found: number;
+    readonly needed: number;
+  };
+  /** A handheld drive or a vehicle: what its instruments show. Sent on visible changes only. */
+  'drive:changed': {
+    readonly name: string;
+    /** 0 to 1. */
+    readonly charge: number;
+    readonly state: 'ready' | 'running' | 'flat' | 'charging' | 'stowed';
+  };
+  /** Motor load from 0 to 1, for engine sound and for anything that can hear it. */
+  'engine:load': { readonly engine: 'skimmer'; readonly load: number };
   'loadout:changed': { readonly restored: boolean };
   'passage:opened': { readonly puzzle: PuzzleId; readonly position: Vec3 };
   'revelation:staged': { readonly puzzle: PuzzleId; readonly position: Vec3 };

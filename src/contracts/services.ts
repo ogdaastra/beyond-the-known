@@ -228,6 +228,7 @@ export type InputAction =
   | 'inventory'
   | 'lamp'
   | 'quick_use'
+  | 'recharge'
   | 'pause'
   | 'debug_menu';
 

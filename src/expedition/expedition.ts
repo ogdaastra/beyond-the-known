@@ -9,6 +9,8 @@ import {
   type ItemDefinition,
   type ItemEffects,
   type RecipeDefinition,
+  type SalvageDefinition,
+  type SalvagePart,
   type SaveSectionProvider,
 } from '../contracts';
 import { Inventory, type Slot } from './inventory';
@@ -30,6 +32,10 @@ const saveSchema = z.object({
   resting: z.record(z.string(), z.number()),
   charge: z.number().min(0),
   tracked: z.string().nullable(),
+  /** Wreck fixtures already recovered, as `<wreck id>:<part>`. */
+  opened: z.array(z.string()).default([]),
+  /** Charge in the handheld drive, 0 to 1. */
+  drive: z.number().min(0).max(1).default(1),
 });
 export type ExpeditionSave = z.infer<typeof saveSchema>;
 
@@ -83,6 +89,8 @@ export interface RecipeState {
   readonly blocked: CraftBlock | null;
 }
 
+const partKey = (wreck: Pick<SalvageDefinition, 'id'>, part: string) => `${wreck.id}:${part}`;
+
 type Bus = Pick<GameServices['bus'], 'emit'>;
 
 const neutral = {
@@ -93,6 +101,9 @@ const neutral = {
   gatherSpeed: 1,
   toolTier: 0,
   lampMetres: 0,
+  driveSpeed: 0,
+  driveSeconds: 0,
+  driveHandling: 0,
 };
 export type Loadout = Readonly<Record<keyof ItemEffects, number>>;
 
@@ -100,6 +111,7 @@ export type Loadout = Readonly<Record<keyof ItemEffects, number>>;
 export class Expedition {
   readonly items: ReadonlyMap<string, ItemDefinition>;
   readonly recipes: ReadonlyMap<string, RecipeDefinition>;
+  private readonly plates = new Map<string, string[]>();
   readonly pack: Inventory;
   readonly craft: Bench;
   readonly worn = new Map<EquipmentSlot, string>();
@@ -107,11 +119,14 @@ export class Expedition {
   readonly learned = new Set<string>();
   readonly surveyed = new Set<string>();
   readonly resting = new Map<string, number>();
+  readonly opened = new Set<string>();
+  /** Charge in whichever handheld drive is fitted. */
+  drive = 1;
   tracked: string | null = null;
   loadout: Loadout = neutral;
 
   constructor(
-    bundle: Pick<ContentBundle, 'items' | 'recipes'>,
+    bundle: Pick<ContentBundle, 'items' | 'recipes' | 'salvage'>,
     private readonly bus: Bus,
     private readonly now: () => number,
   ) {
@@ -120,6 +135,10 @@ export class Expedition {
     ) => new Map(list.map((entry) => [entry.id, entry]));
     this.items = usable(bundle.items);
     this.recipes = usable(bundle.recipes);
+    for (const wreck of bundle.salvage ?? [])
+      for (const { part, blueprint } of wreck.parts)
+        if (blueprint)
+          this.plates.set(blueprint, [...(this.plates.get(blueprint) ?? []), partKey(wreck, part)]);
     this.pack = new Inventory(PACK_SLOTS, this.stackSize);
     this.craft = {
       name: 'Survey craft',
@@ -173,6 +192,30 @@ export class Expedition {
     if (this.learned.has(recipe) || !this.recipes.has(recipe)) return false;
     this.learned.add(recipe);
     this.bus.emit('recipe:learned', { recipe: recipeId(recipe) });
+    return true;
+  }
+
+  /** Plates read so far. Counted from the wrecks, so it can never drift from what was opened. */
+  fragments(recipe: RecipeDefinition): { readonly found: number; readonly needed: number } {
+    const plates = this.plates.get(recipe.id) ?? [];
+    return {
+      found: plates.filter((key) => this.opened.has(key)).length,
+      needed: recipe.fragments ?? 1,
+    };
+  }
+
+  /** Take what one wreck fixture holds, all of it or none. */
+  recover(wreck: Pick<SalvageDefinition, 'id'>, part: SalvagePart): boolean {
+    const key = partKey(wreck, part.part);
+    if (this.opened.has(key)) return false;
+    if (part.yields.length && !this.gather(part.yields)) return false;
+    this.opened.add(key);
+    const recipe = this.recipes.get(part.blueprint ?? '');
+    if (recipe) {
+      const { found, needed } = this.fragments(recipe);
+      this.bus.emit('blueprint:recovered', { recipe: recipeId(recipe.id), found, needed });
+      if (found >= needed) this.learn(recipe.id);
+    }
     return true;
   }
 
@@ -248,6 +291,34 @@ export class Expedition {
     return this.items.get(this.worn.get(slot) ?? '') ?? null;
   }
 
+  /** The fastest tool in the hand or the pack that a site of this tier accepts. */
+  toolFor(tier: number): ItemDefinition | null {
+    let best: ItemDefinition | null = null;
+    const speed = (item: ItemDefinition | null) => item?.equipment?.effects.gatherSpeed ?? 1;
+    for (const item of [
+      this.wornIn('hand')?.id,
+      ...this.pack.contents().map((slot) => slot?.item),
+    ]) {
+      const tool = this.items.get(item ?? '');
+      if (tool?.equipment?.slot !== 'hand' || (tool.equipment.effects.toolTier ?? 0) < tier)
+        continue;
+      if (!best || speed(tool) > speed(best)) best = tool;
+    }
+    return best;
+  }
+
+  canWork(tier: number): boolean {
+    return tier === 0 || this.toolFor(tier) !== null;
+  }
+
+  /** Swap to the best carried tool for the job, as a player would without opening the pack. */
+  takeUpTool(tier: number): boolean {
+    const tool = this.toolFor(tier);
+    if (!tool) return tier === 0;
+    if (tool.id === this.worn.get('hand')) return true;
+    return this.equip(this.pack.contents().findIndex((slot) => slot?.item === tool.id));
+  }
+
   /** Fit equipment from a pack slot. Whatever it replaces takes its place in the pack. */
   equip(index: number): boolean {
     const held = this.pack.at(index);
@@ -297,6 +368,9 @@ export class Expedition {
       total.gatherSpeed *= effects.gatherSpeed ?? 1;
       total.toolTier = Math.max(total.toolTier, effects.toolTier ?? 0);
       total.lampMetres = Math.max(total.lampMetres, effects.lampMetres ?? 0);
+      total.driveSpeed = Math.max(total.driveSpeed, effects.driveSpeed ?? 0);
+      total.driveSeconds = Math.max(total.driveSeconds, effects.driveSeconds ?? 0);
+      total.driveHandling = Math.max(total.driveHandling, effects.driveHandling ?? 0);
     }
     this.loadout = total;
   }
@@ -353,6 +427,8 @@ export class Expedition {
     this.learned.clear();
     this.surveyed.clear();
     this.resting.clear();
+    this.opened.clear();
+    this.drive = 1;
     this.tracked = null;
     this.measure();
   }
@@ -373,6 +449,8 @@ export class Expedition {
         resting: Object.fromEntries([...this.resting].filter(([, until]) => until > this.now())),
         charge: this.craft.power.charge,
         tracked: this.tracked,
+        opened: [...this.opened],
+        drive: this.drive,
       }),
       restore: (data) => {
         this.reset();
@@ -388,6 +466,8 @@ export class Expedition {
         for (const id of data.learned) this.learned.add(id);
         for (const id of data.surveyed) this.surveyed.add(id);
         for (const [key, until] of Object.entries(data.resting)) this.resting.set(key, until);
+        for (const key of data.opened) this.opened.add(key);
+        this.drive = data.drive;
         this.craft.power.charge = data.charge;
         this.tracked = data.tracked && this.recipes.has(data.tracked) ? data.tracked : null;
       },

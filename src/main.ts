@@ -17,6 +17,7 @@ import {
   type GameEventMap,
   type GameServices,
   type GameSystem,
+  type ItemDefinition,
 } from './contracts';
 import {
   GameLoop,
@@ -94,6 +95,9 @@ import { ItemFeed } from './expedition/item-feed';
 import { KitMenu } from './expedition/kit-menu';
 import { SurveyCraft, clearHull } from './expedition/survey-craft';
 import { surveyPick } from './expedition/survey-pick';
+import { arcCutter } from './expedition/arc-cutter';
+import { Salvage } from './expedition/salvage';
+import { Skimmer } from './expedition/skimmer';
 import { fieldPod } from './gameplay/field-pod';
 import { Wildlife } from './gameplay/wildlife';
 import { createMantle } from './rendering/materials/mantle';
@@ -387,12 +391,21 @@ async function boot(): Promise<void> {
       ? shelfMechanism(content, interaction, () => settings.values.reducedMotion)
       : null;
   const gear = new SurveyGear(uiRoot, () => kit?.loadout.lampMetres ?? 0);
-  const player = new FirstPersonController(
+  const skimmer: Skimmer | undefined =
+    kit && !orbitOnly
+      ? new Skimmer(
+          kit,
+          () => player.movementMode,
+          () => settings.values.reducedMotion,
+        )
+      : undefined;
+  const player: FirstPersonController = new FirstPersonController(
     streamed
       ? {
           prepareGround: streamed.prepareGround.bind(streamed),
           hasReserve: () => gear.reserve,
           ...(kit && { suit: () => kit.loadout }),
+          ...(skimmer && { drive: skimmer.hand }),
           risingCurrent: (feet) => !!localLight?.bank.solved && inReturnFlow(feet),
           inAirStream: (feet) => shelfControl?.inAirStream(feet) ?? false,
         }
@@ -556,17 +569,31 @@ async function boot(): Promise<void> {
   ];
   // Carrying and making things. Every part reads the one expedition record.
   let deposits: Deposits | undefined;
+  let salvage: Salvage | undefined;
   let pick: ReturnType<typeof surveyPick> | undefined;
-  if (kit && !orbitOnly) {
+  let cutter: ReturnType<typeof arcCutter> | undefined;
+  if (kit && skimmer) {
     const still = () => settings.values.reducedMotion;
     const breathe = (fraction: number) => player.refillAir(fraction);
-    const menu = new KitMenu(uiRoot, kit, ({ id, use }) =>
-      use && breathe(use.breath) && kit.consume(id) ? null : 'Your air is already full.',
-    );
+    // Returns why it could not be used, and only takes one from the pack when it was.
+    const use = ({ id, use }: Pick<ItemDefinition, 'id' | 'use'>): string | null => {
+      const refusal = use?.charge
+        ? skimmer.recharge(use.charge)
+        : use?.breath && breathe(use.breath)
+          ? null
+          : 'Your air is already full.';
+      if (!refusal) kit.consume(id);
+      return refusal;
+    };
+    const menu = new KitMenu(uiRoot, kit, use);
     deposits = new Deposits(interaction, kit, still);
+    salvage = new Salvage(interaction, kit, still);
     pick = surveyPick();
+    cutter = arcCutter();
     systems.push(
       deposits,
+      salvage,
+      skimmer,
       new SurveyCraft(
         interaction,
         kit.craft,
@@ -592,19 +619,22 @@ async function boot(): Promise<void> {
           });
         },
         update() {
-          if (clock.paused || !input.wasPressed('quick_use')) return;
-          const flask = [...kit.items.values()].find(
-            ({ id, use }) => use && kit.pack.count(id) > 0,
-          );
-          const text = !flask?.use
-            ? 'No air flask in your pack.'
-            : breathe(flask.use.breath) && kit.consume(flask.id)
-              ? null
-              : 'Your air is already full.';
-          if (text) bus.emit('ui:notification', { kind: 'system', text });
+          if (clock.paused) return;
+          for (const [action, effect, missing] of [
+            ['quick_use', 'breath', 'No air flask in your pack.'],
+            ['recharge', 'charge', 'No power cell in your pack.'],
+          ] as const) {
+            if (!input.wasPressed(action)) continue;
+            const item = [...kit.items.values()].find(
+              ({ id, use }) => use?.[effect] && kit.pack.count(id) > 0,
+            );
+            const text = item ? use(item) : missing;
+            if (text) bus.emit('ui:notification', { kind: 'system', text });
+          }
         },
         dispose() {
           pick?.dispose();
+          cutter?.dispose();
         },
       },
     );
@@ -644,13 +674,18 @@ async function boot(): Promise<void> {
         () => player.bracing,
         () => player.gliding,
         () => interaction.scanInFocus,
-        () => ({
-          stroke: deposits?.pose.stroke ?? null,
-          tool:
-            kit && kit.loadout.toolTier > 0 && deposits?.pose.material !== 'plant'
-              ? (pick?.mesh ?? null)
-              : null,
-        }),
+        () => {
+          const pose = salvage?.pose;
+          const drive = skimmer?.view ?? null;
+          if (pose && pose.stroke !== null)
+            return { stroke: pose.stroke, tool: (pose.cutting && cutter?.mesh) || null, drive };
+          const tier = deposits?.pose.material === 'plant' ? 0 : (kit?.loadout.toolTier ?? 0);
+          return {
+            stroke: deposits?.pose.stroke ?? null,
+            tool: (tier > 1 ? cutter?.mesh : tier === 1 ? pick?.mesh : null) ?? null,
+            drive,
+          };
+        },
       ),
     );
   }
@@ -688,7 +723,7 @@ async function boot(): Promise<void> {
       new ScanFeedback(
         {
           get progress() {
-            return Math.max(scanner.progress, deposits?.progress ?? 0);
+            return Math.max(scanner.progress, deposits?.progress ?? 0, salvage?.progress ?? 0);
           },
         },
         () => player.movementMode === 'diving',

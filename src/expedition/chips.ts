@@ -2,6 +2,7 @@ import {
   Color,
   InstancedMesh,
   Matrix4,
+  MeshBasicMaterial,
   MeshLambertMaterial,
   Quaternion,
   TetrahedronGeometry,
@@ -25,19 +26,28 @@ interface Chip {
 
 /** Loose fragments thrown off by the pick. One draw, reused, and empty when nothing is worked. */
 export class Chips {
-  private readonly mesh = new InstancedMesh(
-    new TetrahedronGeometry(1),
-    new MeshLambertMaterial({ emissive: 0x1a1a1a, flatShading: true }),
-    CAPACITY,
-  );
+  private readonly mesh: InstancedMesh<
+    TetrahedronGeometry,
+    MeshLambertMaterial | MeshBasicMaterial
+  >;
   private readonly live: Chip[] = [];
   private readonly tint = new Color();
   private readonly matrix = new Matrix4();
   private readonly scale = new Vector3();
   private readonly step = new Quaternion();
 
-  constructor(private readonly render: Pick<GameServices['render'], 'add' | 'remove'>) {
-    this.mesh.name = 'gathered-chips';
+  constructor(
+    private readonly render: Pick<GameServices['render'], 'add' | 'remove'>,
+    kind: 'chip' | 'spark' = 'chip',
+  ) {
+    this.mesh = new InstancedMesh<TetrahedronGeometry, MeshLambertMaterial | MeshBasicMaterial>(
+      new TetrahedronGeometry(1),
+      kind === 'spark'
+        ? new MeshBasicMaterial()
+        : new MeshLambertMaterial({ emissive: 0x1a1a1a, flatShading: true }),
+      CAPACITY,
+    );
+    this.mesh.name = kind === 'spark' ? 'cutting-sparks' : 'gathered-chips';
     this.mesh.count = 0;
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;

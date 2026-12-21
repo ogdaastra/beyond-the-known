@@ -21,7 +21,7 @@ interface Choice {
   readonly index: number;
 }
 
-const slots: readonly EquipmentSlot[] = ['hand', 'head', 'body', 'back', 'belt', 'feet'];
+const slots: readonly EquipmentSlot[] = ['hand', 'head', 'body', 'back', 'belt', 'feet', 'drive'];
 const slotNames: Record<EquipmentSlot, string> = {
   hand: 'Hand',
   head: 'Head',
@@ -29,12 +29,14 @@ const slotNames: Record<EquipmentSlot, string> = {
   back: 'Back',
   belt: 'Belt',
   feet: 'Feet',
+  drive: 'Drive',
 };
 const order = ['equipment', 'supply', 'component', 'salvage', 'crystal', 'mineral', 'organic'];
 const groups = [
   ['equipment', 'Equipment'],
   ['supplies', 'Supplies'],
   ['components', 'Components'],
+  ['reworking', 'Reworking'],
 ] as const;
 const reasons: Record<CraftBlock, string> = {
   materials: 'Materials missing',
@@ -47,12 +49,18 @@ export function describeEffects(effects: ItemEffects): string[] {
   const percent = (value: number) => `${String(Math.round((value - 1) * 100))}%`;
   const lines: string[] = [];
   if (effects.toolTier) lines.push('Breaks hard stone and crystal');
+  if (effects.toolTier && effects.toolTier > 1) lines.push('Cuts open sealed bays');
   if (effects.gatherSpeed) lines.push(`Gathers ${percent(effects.gatherSpeed)} faster`);
   if (effects.packSlots) lines.push(`${String(effects.packSlots)} more pack spaces`);
   if (effects.airCapacity) lines.push(`Air lasts ${percent(effects.airCapacity)} longer`);
   if (effects.swimSpeed) lines.push(`Swims ${percent(effects.swimSpeed)} faster`);
   if (effects.runSpeed) lines.push(`Runs ${percent(effects.runSpeed)} faster`);
   if (effects.lampMetres) lines.push(`Lights ${String(effects.lampMetres)} metres ahead`);
+  if (effects.driveSpeed)
+    lines.push(`Pulls you along at ${String(effects.driveSpeed)} metres a second`);
+  if (effects.driveSeconds) lines.push(`Runs ${String(effects.driveSeconds)} seconds on a charge`);
+  if (effects.driveHandling && effects.driveHandling > 1)
+    lines.push(`Turns and brakes ${percent(effects.driveHandling)} harder`);
   return lines;
 }
 
@@ -546,9 +554,13 @@ export class KitMenu implements GameSystem {
   private makePage(): Node[] {
     const { kit, bench } = this;
     const known = kit.known();
+    // A blueprint with some plates found is worth seeing before it can be made.
+    const partial = [...kit.recipes.values()].filter(
+      (recipe) => !kit.knows(recipe) && kit.fragments(recipe).found > 0,
+    );
     // Open on something useful: the last choice, then the tracked job, then one that can start.
     const first =
-      known.find(({ id }) => id === this.recipe) ??
+      [...known, ...partial].find(({ id }) => id === this.recipe) ??
       known.find(({ id }) => id === kit.tracked) ??
       known.find((recipe) => kit.describe(recipe, bench)?.blocked === null) ??
       known[0];
@@ -574,7 +586,13 @@ export class KitMenu implements GameSystem {
         const ready = state.blocked === null;
         row.append(
           icon(state.result.icon, state.result.tint),
-          el('span', '', state.result.name),
+          el(
+            'span',
+            '',
+            group === 'reworking'
+              ? `${state.result.name} from ${kit.name(recipe.ingredients[0]?.item ?? '').toLowerCase()}`
+              : state.result.name,
+          ),
           el(
             'small',
             '',
@@ -586,11 +604,31 @@ export class KitMenu implements GameSystem {
         list.append(row);
       }
     }
-    const hidden =
-      [...kit.recipes.values()].filter((recipe) => !recipe.deprecated).length - known.length;
-    if (hidden > 0)
+    if (partial.length) list.append(el('h3', '', 'Blueprint fragments'));
+    for (const recipe of partial) {
+      const result = kit.items.get(recipe.result.item);
+      if (!result) continue;
+      const { found, needed } = kit.fragments(recipe);
+      const row = this.button(
+        '',
+        () => {
+          if (this.working) this.cancel();
+          this.recipe = recipe.id;
+          this.draw();
+        },
+        recipe.id,
+      );
+      row.setAttribute('aria-pressed', String(this.recipe === recipe.id));
+      row.append(
+        icon(result.icon, result.tint),
+        el('span', '', result.name),
+        el('small', '', `${String(found)} of ${String(needed)} plates`),
+      );
+      list.append(row);
+    }
+    if (kit.recipes.size > known.length + partial.length)
       list.append(
-        el('p', 'kit-hint', 'Handling new materials, and studying old machinery, adds recipes.'),
+        el('p', 'kit-hint', 'Handling new materials, and studying data plates, adds recipes.'),
       );
     return [el('div', 'kit-main', list), this.recipeDetail()];
   }
@@ -603,6 +641,18 @@ export class KitMenu implements GameSystem {
     if (!recipe || !state) return panel;
     const { count } = recipe.result;
     panel.append(...this.describe(state.result));
+    if (!kit.knows(recipe)) {
+      const { found, needed } = kit.fragments(recipe);
+      panel.append(
+        el(
+          'p',
+          'kit-hint',
+          `${String(found)} of ${String(needed)} data plates read. Other equipment sleds carry the rest.`,
+        ),
+      );
+      return panel;
+    }
+    const fitted = new Set(kit.worn.values());
     panel.append(
       el(
         'ul',
@@ -616,7 +666,15 @@ export class KitMenu implements GameSystem {
             icon(definition?.icon ?? '', definition?.tint ?? '#8899aa'),
             el('span', '', kit.name(item)),
             el('b', '', `${String(held)} / ${String(needed)}`),
-            el('small', '', met ? 'have' : `${String(needed - held)} missing`),
+            el(
+              'small',
+              '',
+              met
+                ? 'have'
+                : fitted.has(item)
+                  ? 'fitted, take it off first'
+                  : `${String(needed - held)} missing`,
+            ),
           );
           row.toggleAttribute('data-met', met);
           return row;
@@ -726,10 +784,18 @@ export class KitMenu implements GameSystem {
     const deposits = (services?.content.bundle.deposits ?? []).filter((d) => !d.deprecated);
     const list = el('div', 'kit-guide');
     let unseen = 0;
-    for (const deposit of deposits) {
-      const item = kit.items.get(deposit.yields[0]?.item ?? '');
+    const entries = [
+      ...deposits.map(({ id, yields }) => ({
+        item: kit.items.get(yields[0]?.item ?? ''),
+        surveyed: kit.surveyed.has(id),
+      })),
+      // Salvage is known on sight. There is nothing to survey.
+      ...[...kit.items.values()]
+        .filter(({ category }) => category === 'salvage')
+        .map((item) => ({ item, surveyed: false })),
+    ];
+    for (const { item, surveyed } of entries) {
       if (!item) continue;
-      const surveyed = kit.surveyed.has(deposit.id);
       const handled = kit.handled.has(item.id);
       if (!surveyed && !handled) {
         unseen++;
@@ -752,7 +818,9 @@ export class KitMenu implements GameSystem {
             el(
               'p',
               'kit-source',
-              surveyed ? item.source : 'Hold the scan key at a site to learn where it occurs.',
+              surveyed || item.category === 'salvage'
+                ? item.source
+                : 'Hold the scan key at a site to learn where it occurs.',
             ),
             uses.length > 0 && el('p', 'kit-uses', `Used in ${uses.join(', ')}.`),
           ),
@@ -765,6 +833,22 @@ export class KitMenu implements GameSystem {
           'p',
           'kit-hint',
           `${String(unseen)} ${unseen === 1 ? 'material' : 'materials'} in these regions not recorded yet.`,
+        ),
+      );
+    const sleds = (services?.content.bundle.salvage ?? []).filter((sled) => !sled.deprecated);
+    const searched = sleds.filter(({ id, parts }) =>
+      parts.some(({ part }) => kit.opened.has(`${id}:${part}`)),
+    );
+    if (searched.length)
+      list.append(
+        el(
+          'p',
+          'kit-hint',
+          `Equipment sleds reached: ${String(searched.length)} of ${String(sleds.length)}. ${String(
+            searched.filter(({ id, parts }) =>
+              parts.every(({ part }) => kit.opened.has(`${id}:${part}`)),
+            ).length,
+          )} fully searched.`,
         ),
       );
     return [list];

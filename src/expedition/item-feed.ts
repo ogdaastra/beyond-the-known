@@ -49,6 +49,16 @@ export class ItemFeed implements GameSystem {
         const result = kit.recipes.get(recipe)?.result.item;
         if (result) this.learned.push(kit.name(result));
       }),
+      bus.on('blueprint:recovered', ({ recipe, found, needed }) => {
+        const result = kit.items.get(kit.recipes.get(recipe)?.result.item ?? '');
+        // The last plate opens the recipe, which has its own line.
+        if (!result || found >= needed) return;
+        this.line(
+          'Blueprint fragment',
+          `${result.name} · ${String(found)} of ${String(needed)}`,
+          icon(result.icon, result.tint),
+        );
+      }),
       bus.on('save:loaded', () => {
         this.clear();
       }),

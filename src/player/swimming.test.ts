@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { FIXED_TIMESTEP_SECONDS as dt, type InputAction, type Vec3 } from '../contracts';
 import { TypedEventBus } from '../core';
 import { FirstPersonController } from './first-person-controller';
+import type { HandDrive } from './tow';
 
 function pool(
   x = 210,
@@ -13,6 +14,7 @@ function pool(
   roof = false,
   hasReserve = () => false,
   risingCurrent = () => false,
+  drive?: () => HandDrive | null,
 ) {
   const feet: [number, number, number] = [x, y, 0];
   const held = new Set<InputAction>();
@@ -39,6 +41,7 @@ function pool(
     hasReserve,
     risingCurrent,
     inAirStream,
+    ...(drive && { drive }),
   });
   player.init({
     clock,
@@ -394,4 +397,81 @@ it.each([false, true])('leaves time to act on the deep warning with reserve %s',
   advance(660);
   expect(camera.position.y).toBeGreaterThan(0);
   expect(phases.has('ascending')).toBe(false);
+});
+
+function towed(charge = 1) {
+  const state = { charge, load: 0, spent: 0, fitted: true };
+  const world = pool(210, -3, null, -10, undefined, false, undefined, undefined, () =>
+    state.fitted
+      ? {
+          speed: 5,
+          handling: 1,
+          get charge() {
+            return state.charge;
+          },
+          run: (load, step) => {
+            state.load = load;
+            state.spent += load * step;
+          },
+        }
+      : null,
+  );
+  return { ...world, state };
+}
+
+it('is pulled along by a handheld drive while sprint is held, and only then', () => {
+  const strokes = towed();
+  strokes.held.add('move_forward');
+  strokes.advance(120);
+  expect(strokes.state.spent).toBe(0);
+  const swum = -strokes.feet[2];
+
+  const { feet, held, advance, state } = towed();
+  held.add('move_forward').add('sprint');
+  advance(120);
+  expect(-feet[2]).toBeGreaterThan(swum * 2);
+  expect(state.load).toBeGreaterThan(0.6);
+  // Letting go coasts. Pulling back stops short, and then swims back.
+  held.delete('sprint');
+  held.delete('move_forward');
+  const from = feet[2];
+  advance(30);
+  const coasted = from - feet[2];
+  expect(coasted).toBeGreaterThan(1);
+  expect(state.load).toBe(0);
+  held.add('sprint').add('move_back');
+  const before = feet[2];
+  let furthest = before;
+  for (let i = 0; i < 60; i++) {
+    advance(1);
+    furthest = Math.min(furthest, feet[2]);
+  }
+  expect(before - furthest).toBeLessThan(coasted / 2);
+  expect(feet[2]).toBeGreaterThan(furthest);
+});
+
+it('never lifts a swimmer out of the water, and a flat drive changes nothing', () => {
+  const { feet, held, advance } = towed();
+  held.add('sprint').add('swim_up');
+  advance(240);
+  expect(feet[1]).toBeLessThan(0);
+  const flat = towed(0);
+  flat.held.add('sprint').add('move_forward');
+  flat.advance(120);
+  const plain = pool(210, -3);
+  plain.held.add('sprint').add('move_forward');
+  plain.advance(120);
+  expect(flat.feet[2]).toBeCloseTo(plain.feet[2], 2);
+  expect(flat.state.spent).toBe(0);
+});
+
+it('forgets its momentum when it is taken off or the swimmer is moved', () => {
+  const { feet, held, advance, state } = towed();
+  held.add('move_forward').add('sprint');
+  advance(120);
+  held.clear();
+  state.fitted = false;
+  const from = feet[2];
+  advance(30);
+  expect(Math.abs(feet[2] - from)).toBeLessThan(0.05);
 });

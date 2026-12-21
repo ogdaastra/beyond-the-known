@@ -366,6 +366,14 @@
   .kit-tabs {
     margin: 0 auto 0 0;
   }
+  /* The page needs the height more than its own headings do. */
+  .kit-menu header {
+    flex-wrap: nowrap;
+    font-size: min(1em, 4.4vw);
+  }
+  .kit-tabs button {
+    white-space: nowrap;
+  }
   .kit-body {
     display: block;
     overflow-y: auto;

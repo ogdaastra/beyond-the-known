@@ -16,6 +16,7 @@ import {
   playerSaveV1,
   type PlayerSaveV1,
 } from './player-save';
+import { Tow, type HandDrive } from './tow';
 
 interface PlayerServices {
   clock: Pick<GameServices['clock'], 'frame' | 'paused'>;
@@ -42,6 +43,8 @@ export interface ControllerOptions {
     readonly swimSpeed: number;
     readonly runSpeed: number;
   };
+  /** Handheld propulsion fitted now, or null. */
+  readonly drive?: () => HandDrive | null;
   /** Supplied at boot for streamed worlds. Resolves when the destination collider is live. */
   readonly prepareGround?: (feet: Vec3) => Promise<number>;
 }
@@ -80,6 +83,12 @@ export class FirstPersonController implements GameSystem {
   private reaching = false;
   get bracing() {
     return this.reaching;
+  }
+  private readonly tow = new Tow();
+  private readonly heading: [number, number, number] = [0, 0, 0];
+  /** Motor load of the handheld drive, 0 to 1. */
+  get towing(): number {
+    return this.tow.load;
   }
   private forcedRise = false;
   private releaseDive = false;
@@ -123,6 +132,7 @@ export class FirstPersonController implements GameSystem {
     this.breath = 1;
     this.plunge = false;
     this.reaching = false;
+    this.tow.stop();
     this.forcedRise = false;
     this.releaseDive = false;
     this.lastPhase = 'ready';
@@ -361,6 +371,8 @@ export class FirstPersonController implements GameSystem {
 
     this.plunge = false;
     this.reaching = false;
+    const drive = (swimming && this.options.drive?.()) || null;
+    if (!drive && this.tow.speed) this.tow.stop();
     if (swimming) {
       // A held descent must not start a second dive during recovery.
       const down = input.isDown('swim_down');
@@ -377,14 +389,28 @@ export class FirstPersonController implements GameSystem {
       );
       // Streamline for shaft travel. Only an explicit descent at depth
       // can engage the glide. Releasing descent still stops immediately.
-      this.plunge = inputY < 0 && this.sprint && water.depth > this.eye;
+      const throttle = drive ? this.throttle(drive, forward, right, inputY, dt) : false;
+      this.plunge = !throttle && inputY < 0 && this.sprint && water.depth > this.eye;
       const targetY = inputY < 0 ? (this.plunge ? -4.4 : -2.2) : lift;
       const damped = Math.max(
         this.plunge ? -4.4 : -3,
         Math.min(assisted ? 4.4 : 3, this.verticalSpeed),
       );
-      this.verticalSpeed = hovering ? 0 : damped + (targetY - damped) * Math.min(1, 12 * dt);
+      const clearance = (water.depth - FLOAT_DEPTH) * 4;
+      this.verticalSpeed = throttle
+        ? Math.max(-1.1, Math.min(0, clearance))
+        : hovering
+          ? 0
+          : damped + (targetY - damped) * Math.min(1, 12 * dt);
       this.delta[1] = this.verticalSpeed * dt;
+      if (drive) {
+        const [vx, vy, vz] = this.tow.velocity;
+        // The motors do the work, so strokes stop. They cannot lift a swimmer out of the water.
+        if (throttle) this.delta[0] = this.delta[2] = 0;
+        this.delta[0] += vx * dt;
+        this.delta[1] += Math.min(vy, Math.max(0, clearance)) * dt;
+        this.delta[2] += vz * dt;
+      }
       // A rising swimmer can follow a sloping underside out of a passage.
       // Only assist neutral horizontal input. Leave steering to the diver.
       if (inputY > 0 && water.depth > this.eye && services.physics.raycast) {
@@ -430,6 +456,7 @@ export class FirstPersonController implements GameSystem {
     this.eye += Math.max(-4 * dt, Math.min(4 * dt, target - this.eye));
 
     const result = body.move(this.delta);
+    if (this.tow.speed) this.tow.meet(this.delta, result.applied);
     if (result.grounded || (this.delta[1] > 0 && result.applied[1] < this.delta[1] - 0.001))
       this.verticalSpeed = 0;
     const mode = swimming
@@ -450,6 +477,33 @@ export class FirstPersonController implements GameSystem {
       this.mode = mode;
       services.bus.emit('player:movement-mode-changed', { mode, previous });
     }
+  }
+
+  /** Steer by looking. Returns whether the motors, not the arms, are moving the swimmer. */
+  private throttle(
+    drive: HandDrive,
+    forward: number,
+    right: number,
+    rise: number,
+    dt: number,
+  ): boolean {
+    const live = drive.charge > 0 && !this.forcedRise && this.sprint;
+    const brake = live && forward < 0;
+    const running = live && !brake && (forward > 0 || right !== 0 || rise !== 0);
+    const { heading } = this;
+    if (running) {
+      const flat = Math.cos(this.pitch) * Math.max(0, forward);
+      const sin = Math.sin(this.yaw);
+      const cos = Math.cos(this.yaw);
+      heading[0] = -sin * flat + cos * right * 0.8;
+      heading[1] = Math.sin(this.pitch) * Math.max(0, forward) + rise * 0.8;
+      heading[2] = -cos * flat - sin * right * 0.8;
+      const length = Math.hypot(...heading) || 1;
+      for (const i of [0, 1, 2] as const) heading[i] /= length;
+    }
+    this.tow.step(dt, running ? heading : null, brake, drive.speed, drive.handling);
+    drive.run(this.tow.load, dt);
+    return running;
   }
 
   update(_dt: number, alpha: number): void {
@@ -527,6 +581,7 @@ export class FirstPersonController implements GameSystem {
     this.sprint = saved.mode === 'running' && Boolean(this.options.toggleSprint);
     this.eye = this.previousEye = this.crouch ? CROUCH_EYE : STANDING_EYE;
     this.verticalSpeed = this.jumpBuffer = 0;
+    this.tow.stop();
     this.breath = 1;
     this.plunge = false;
     this.reaching = false;

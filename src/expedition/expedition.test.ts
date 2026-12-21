@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import type { ItemDefinition, RecipeDefinition } from '../contracts';
+import type { ItemDefinition, RecipeDefinition, SalvagePart } from '../contracts';
 import { Expedition } from './expedition';
 
 const base = { schemaVersion: 1 as const, description: 'x', icon: 'dust', tint: '#ffffff' };
@@ -33,6 +33,15 @@ const items: ItemDefinition[] = [
     equipment: { slot: 'feet', effects: { runSpeed: 1.2 } },
   },
 ];
+const tool = (id: string, toolTier: number, gatherSpeed: number): ItemDefinition => ({
+  ...base,
+  id,
+  name: id,
+  category: 'equipment',
+  stack: 1,
+  equipment: { slot: 'hand', effects: { toolTier, gatherSpeed } },
+});
+items.push(tool('pick', 1, 1.6), tool('cutter', 2, 1.2));
 const glass: RecipeDefinition = {
   schemaVersion: 1,
   id: 'make_glass',
@@ -49,13 +58,36 @@ const fins: RecipeDefinition = {
   result: { item: 'fins', count: 1 },
   ingredients: [{ item: 'fibre', count: 1 }],
   unlock: 'blueprint',
+  fragments: 2,
   power: 0,
 };
+const locker: SalvagePart = {
+  part: 'locker',
+  label: 'Open',
+  toolTier: 0,
+  seconds: 1,
+  yields: [{ item: 'glass', count: 2 }],
+};
+const plate: SalvagePart = {
+  ...locker,
+  part: 'plate',
+  yields: [],
+  blueprint: 'make_fins',
+};
+const salvage = ['one', 'two', 'three'].map((id) => ({
+  schemaVersion: 1 as const,
+  id,
+  name: 'Sled',
+  model: 'sled',
+  at: [0, 0] as [number, number],
+  heading: 0,
+  parts: [locker, plate],
+}));
 
 function setup() {
   let now = 0;
   const emit = vi.fn();
-  const kit = new Expedition({ items, recipes: [glass, fins] }, { emit }, () => now);
+  const kit = new Expedition({ items, recipes: [glass, fins], salvage }, { emit }, () => now);
   return {
     kit,
     emit,
@@ -161,6 +193,8 @@ test('saves round-trip, reset completely and survive a clock that jumps backward
   kit.resting.set('dep:3', 6000);
   kit.resting.set('dep:4', 100);
   kit.track('make_glass');
+  kit.recover({ id: 'one' }, plate);
+  kit.drive = 0.4;
   kit.craft.power.charge = 5;
   const provider = kit.saveProvider();
   const saved = provider.parse(JSON.parse(JSON.stringify(provider.capture())));
@@ -169,7 +203,14 @@ test('saves round-trip, reset completely and survive a clock that jumps backward
   expect([kit.pack.used, kit.known().length, kit.worn.size, kit.resting.size]).toEqual([
     0, 0, 0, 0,
   ]);
+  expect([kit.opened.size, kit.drive]).toEqual([0, 1]);
   provider.restore(saved);
+  expect([[...kit.opened], kit.drive]).toEqual([['one:plate'], 0.4]);
+  // A save from before wrecks and drives opens with none searched and a full charge.
+  expect(provider.parse({ ...saved, opened: undefined, drive: undefined })).toMatchObject({
+    opened: [],
+    drive: 1,
+  });
   set(300);
   kit.settle();
   expect(provider.capture()).toEqual({ ...saved, resting: { 'dep:3': 6000 } });
@@ -185,4 +226,45 @@ test('supplies are used one at a time and only when held', () => {
   expect(kit.consume('flask')).toBe(true);
   expect(kit.consume('sand')).toBe(false);
   expect(kit.pack.count('flask')).toBe(1);
+});
+
+test('a wreck fixture gives up its contents once, or keeps all of them', () => {
+  const { kit } = setup();
+  for (let i = 0; i < 16; i++) kit.pack.add([{ item: 'sand', count: 10 }]);
+  expect(kit.recover({ id: 'one' }, locker)).toBe(false);
+  expect(kit.opened.size).toBe(0);
+  kit.pack.takeFrom(3);
+  expect(kit.recover({ id: 'one' }, locker)).toBe(true);
+  expect(kit.recover({ id: 'one' }, locker)).toBe(false);
+  expect(kit.pack.count('glass')).toBe(2);
+});
+
+test('a blueprint comes together from any two different plates', () => {
+  const { kit, emit } = setup();
+  expect(kit.knows(fins)).toBe(false);
+  kit.recover({ id: 'three' }, plate);
+  kit.recover({ id: 'three' }, plate);
+  expect(kit.fragments(fins)).toEqual({ found: 1, needed: 2 });
+  expect(kit.knows(fins)).toBe(false);
+  kit.recover({ id: 'one' }, plate);
+  expect(kit.knows(fins)).toBe(true);
+  kit.recover({ id: 'two' }, plate);
+  const learned = emit.mock.calls.filter(([event]) => event === 'recipe:learned');
+  expect(learned).toHaveLength(1);
+});
+
+test('takes up whichever carried tool suits the job', () => {
+  const { kit } = setup();
+  expect([kit.canWork(0), kit.canWork(1)]).toEqual([true, false]);
+  expect(kit.takeUpTool(1)).toBe(false);
+  kit.pack.add([
+    { item: 'cutter', count: 1 },
+    { item: 'pick', count: 1 },
+  ]);
+  expect(kit.takeUpTool(1)).toBe(true);
+  expect(kit.wornIn('hand')?.id).toBe('pick');
+  expect(kit.takeUpTool(2)).toBe(true);
+  expect(kit.wornIn('hand')?.id).toBe('cutter');
+  expect(kit.pack.count('pick')).toBe(1);
+  expect(kit.canWork(3)).toBe(false);
 });

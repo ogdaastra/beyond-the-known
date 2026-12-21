@@ -67,7 +67,10 @@
     "description": "A sealed charge pack. The standard fitting takes every tool in the kit.",
     "stack": 10,
     "icon": "cell",
-    "tint": "#5fd0ff"
+    "tint": "#5fd0ff",
+    "use": {
+      "charge": 1
+    }
   },
   {
     "schemaVersion": 1,

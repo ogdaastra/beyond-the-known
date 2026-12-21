@@ -380,7 +380,15 @@ export const itemCategorySchema = z.enum([
 ]);
 export type ItemCategory = z.infer<typeof itemCategorySchema>;
 
-export const equipmentSlotSchema = z.enum(['hand', 'head', 'body', 'back', 'belt', 'feet']);
+export const equipmentSlotSchema = z.enum([
+  'hand',
+  'head',
+  'body',
+  'back',
+  'belt',
+  'feet',
+  'drive',
+]);
 export type EquipmentSlot = z.infer<typeof equipmentSlotSchema>;
 
 const factor = z.number().positive().max(10);
@@ -396,6 +404,12 @@ export const itemEffectsSchema = z
     /** Opens sites that name this tier or a lower one. Bare hands are tier 0. */
     toolTier: z.number().int().min(1).max(5),
     lampMetres: z.number().positive().max(120),
+    /** Handheld propulsion: metres per second at full throttle. */
+    driveSpeed: z.number().positive().max(12),
+    /** Seconds of full throttle in one charge. */
+    driveSeconds: z.number().positive().max(900),
+    /** How quickly the drive answers a turn or the brake. */
+    driveHandling: factor,
   })
   .partial()
   .strict();
@@ -417,9 +431,10 @@ export const itemDefinitionSchema = z
       .object({ slot: equipmentSlotSchema, effects: itemEffectsSchema })
       .strict()
       .optional(),
-    /** Used up from the pack. `breath` is a fraction of a full breath. */
+    /** Used up from the pack. Fractions of a full breath and of a full drive charge. */
     use: z
-      .object({ breath: z.number().min(0).max(1) })
+      .object({ breath: z.number().min(0).max(1), charge: z.number().min(0).max(1) })
+      .partial()
       .strict()
       .optional(),
   })
@@ -436,7 +451,7 @@ export const recipeDefinitionSchema = z
     ...base,
     result: itemAmountSchema,
     ingredients: z.array(itemAmountSchema).min(1).max(6),
-    group: z.enum(['components', 'equipment', 'supplies']),
+    group: z.enum(['components', 'equipment', 'supplies', 'reworking']),
     seconds: z.number().min(0).max(20),
     /** Charge drawn from the bench. */
     power: z.number().min(0).max(100),
@@ -445,6 +460,8 @@ export const recipeDefinitionSchema = z
      * been handled. `blueprint`: recovered in the field.
      */
     unlock: z.enum(['start', 'materials', 'blueprint']),
+    /** How many separate plates a `blueprint` recipe is pieced together from. */
+    fragments: z.number().int().min(1).max(6).optional(),
   })
   .strict();
 export type RecipeDefinition = z.infer<typeof recipeDefinitionSchema>;
@@ -469,6 +486,37 @@ export const depositDefinitionSchema = z
   .strict();
 export type DepositDefinition = z.infer<typeof depositDefinitionSchema>;
 
+/** One thing to open, cut or study on a wreck. Each is recovered once and stays that way. */
+export const salvagePartSchema = z
+  .object({
+    /** Which fixture of the model. Saves refer to `<wreck id>:<part>`, so it is permanent. */
+    part: stableIdSchema,
+    label: z.string().min(1).max(32),
+    toolTier: z.number().int().min(0).max(5).default(0),
+    seconds: z.number().min(0.2).max(8),
+    yields: z.array(itemAmountSchema).max(4).default([]),
+    /** Adds one fragment of this recipe's blueprint. */
+    blueprint: stableIdSchema.optional(),
+    /** What the plate says. Shown once, when it is read. */
+    note: z.string().min(1).max(160).optional(),
+  })
+  .strict();
+export type SalvagePart = z.infer<typeof salvagePartSchema>;
+
+export const salvageDefinitionSchema = z
+  .object({
+    ...base,
+    name: z.string().min(1).max(32),
+    model: stableIdSchema,
+    /** `[x, z]` on the ground or the sea bed. */
+    at: z.tuple([z.number(), z.number()]),
+    /** Radians. The nose points along +X at zero. */
+    heading: z.number().default(0),
+    parts: z.array(salvagePartSchema).min(1).max(6),
+  })
+  .strict();
+export type SalvageDefinition = z.infer<typeof salvageDefinitionSchema>;
+
 // ---------------------------------------------------------------------------------------------
 // Registry of content kinds: folder name -> schema. Adding a kind is an Interface Change.
 
@@ -484,6 +532,7 @@ export const CONTENT_KINDS = {
   items: itemDefinitionSchema,
   recipes: recipeDefinitionSchema,
   deposits: depositDefinitionSchema,
+  salvage: salvageDefinitionSchema,
 } as const;
 
 export type ContentKind = keyof typeof CONTENT_KINDS;
@@ -500,6 +549,7 @@ export interface ContentBundle {
   readonly items?: readonly ItemDefinition[];
   readonly recipes?: readonly RecipeDefinition[];
   readonly deposits?: readonly DepositDefinition[];
+  readonly salvage?: readonly SalvageDefinition[];
 }
 
 export const CONTENT_KIND_NAMES = Object.keys(CONTENT_KINDS) as ContentKind[];
@@ -521,5 +571,6 @@ export function emptyContentBundle(): ContentBundle {
     items: [],
     recipes: [],
     deposits: [],
+    salvage: [],
   };
 }

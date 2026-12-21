@@ -1,0 +1,60 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "rcp_strip_loom",
+    "result": {
+      "item": "itm_copper_wire",
+      "count": 3
+    },
+    "ingredients": [
+      {
+        "item": "itm_wiring_loom",
+        "count": 1
+      }
+    ],
+    "group": "reworking",
+    "seconds": 1.2,
+    "power": 1,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_flatten_panel",
+    "result": {
+      "item": "itm_alloy_plate",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_hull_panel",
+        "count": 1
+      }
+    ],
+    "group": "reworking",
+    "seconds": 1.6,
+    "power": 2,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_refill_cell",
+    "result": {
+      "item": "itm_power_cell",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_cracked_cell",
+        "count": 1
+      },
+      {
+        "item": "itm_tide_salt",
+        "count": 2
+      }
+    ],
+    "group": "reworking",
+    "seconds": 2,
+    "power": 3,
+    "unlock": "materials"
+  }
+]

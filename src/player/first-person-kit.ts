@@ -13,6 +13,8 @@ export interface HandWork {
   readonly stroke: number | null;
   /** Shown in the right hand in place of the scanner. Null works with a bare glove. */
   readonly tool: Object3D | null;
+  /** Held in both hands in the water. Its grips sit 0.15 either side of its origin. */
+  readonly drive?: { readonly model: Object3D; readonly load: number } | null;
 }
 
 /** Follow the final interpolated eye. No simulation, colliders or camera motion. */
@@ -32,6 +34,9 @@ export class FirstPersonKit implements GameSystem {
   private labour = 0;
   private stroke = 0;
   private held: Object3D | null = null;
+  private towed = 0;
+  private pull = 0;
+  private drive: Object3D | null = null;
 
   constructor(
     private readonly movement: () => MovementMode,
@@ -47,7 +52,7 @@ export class FirstPersonKit implements GameSystem {
     this.services = services;
     this.kit = this.createKit();
     this.last.copy(services.render.camera.position);
-    this.glide = 0;
+    this.glide = this.towed = this.pull = 0;
     this.phase = this.pace = this.raised = this.reach = this.tuck = this.brace = 0;
     const { root, hands } = this.kit;
     hands.name = 'first-person-hands';
@@ -87,7 +92,7 @@ export class FirstPersonKit implements GameSystem {
         this.phase =
           (this.phase + distance * (swimming ? 2.1 : climbing ? 5.4 : 2.9)) % (Math.PI * 2);
       receiver.visible = input.isDown('use_equipment');
-      const { stroke, tool } = this.work();
+      const { stroke, tool, drive = null } = this.work();
       this.labour += (Number(stroke !== null) - this.labour) * (still ? 1 : 1 - Math.exp(-16 * dt));
       if (tool !== this.held) {
         this.held?.removeFromParent();
@@ -99,6 +104,20 @@ export class FirstPersonKit implements GameSystem {
       scanner.visible = !receiver.visible && !swinging;
       if (stroke !== null) this.stroke = stroke;
       const using = receiver.visible || input.isDown('scan');
+      if (drive && drive.model !== this.drive) {
+        this.drive?.removeFromParent();
+        this.drive = drive.model;
+        k.hands.add(drive.model);
+      }
+      // Let go with both hands to scan, listen or work, then take hold again.
+      const holding = !!drive && swimming && !using && stroke === null;
+      this.towed += (Number(holding) - this.towed) * (still ? 1 : 1 - Math.exp(-9 * dt));
+      this.pull += ((drive?.load ?? 0) - this.pull) * (still ? 1 : 1 - Math.exp(-7 * dt));
+      if (this.towed < 0.01 && !drive) {
+        this.drive?.removeFromParent();
+        this.drive = null;
+      }
+      if (this.towed > 0.4) scanner.visible = false;
       // Tip the scanner up on clear focus. Keep a hand free on a climb
       // and leave recording entirely to the normal hold action.
       const ready = !climbing && this.scanInFocus();
@@ -200,6 +219,31 @@ export class FirstPersonKit implements GameSystem {
       }
     }
 
+    if (this.drive) {
+      const hold = this.towed * this.towed * (3 - 2 * this.towed);
+      this.drive.visible = this.towed > 0.02;
+      if (this.drive.visible) {
+        const sway = still ? 0 : Math.sin(clock.elapsed * 1.3) * 0.006 * (1 - this.pull);
+        // The motors draw the arms out straight. At rest it hangs closer and lower.
+        const y = -0.3 + 0.045 * this.pull + sway - 0.6 * (1 - hold);
+        const z = -0.56 - 0.07 * this.pull;
+        const shake = still ? 0 : Math.sin(clock.elapsed * 71) * 0.0012 * this.pull;
+        this.drive.position.set(0, y + shake, z);
+        this.drive.rotation.set(0.16 - 0.12 * this.pull, 0, sway * 2.4);
+        for (const [hand, side] of [
+          [left, -1],
+          [right, 1],
+        ] as const) {
+          hand.position.x += (side * 0.165 * spread - hand.position.x) * hold;
+          hand.position.y += (y - 0.03 - hand.position.y) * hold;
+          hand.position.z += (z + 0.12 - hand.position.z) * hold;
+          hand.rotation.x += (0.5 - hand.rotation.x) * hold;
+          hand.rotation.y += (side * -0.16 - hand.rotation.y) * hold;
+          hand.rotation.z += (side * -0.12 - hand.rotation.z) * hold;
+        }
+      }
+    }
+
     body.visible = camera.rotation.x < -0.42;
     if (!body.visible) return;
     body.position.copy(camera.position);
@@ -211,7 +255,8 @@ export class FirstPersonKit implements GameSystem {
 
   dispose() {
     this.held?.removeFromParent();
-    this.held = null;
+    this.drive?.removeFromParent();
+    this.held = this.drive = null;
     if (this.kit) {
       this.services?.render.remove(this.kit.hands);
       this.services?.render.remove(this.kit.root);
