@@ -1,5 +1,6 @@
 import {
   SYSTEM_ORDER,
+  discoveryId,
   audioCueId,
   type GameSystem,
   type RegionId,
@@ -13,6 +14,8 @@ export function routeHud(root: HTMLElement): GameSystem {
   goal.setAttribute('aria-live', 'polite');
   const label = document.createElement('strong');
   const line = document.createElement('span');
+  const progress = document.createElement('b');
+  progress.className = 'route-progress';
   goal.append(label, line);
   const card = document.createElement('aside');
   card.className = 'route-arrival';
@@ -28,14 +31,25 @@ export function routeHud(root: HTMLElement): GameSystem {
   return {
     id: 'route-hud',
     order: SYSTEM_ORDER.ui,
-    init({ bus, world, clock, content, render, audio }) {
+    init({ bus, world, clock, content, render, audio, discovery }) {
       const route = content.bundle.story?.[0];
       if (!route) return;
       goal.hidden = true;
+      const count = () => {
+        const step = route.goals.find((item) => item.id === goal.dataset['goal']);
+        const when = step?.completeWhen;
+        if (when?.kind !== 'all_discoveries' && when?.kind !== 'min_discoveries') return;
+        const required = when.kind === 'min_discoveries' ? when.count : when.discoveries.length;
+        if (required < 2) return;
+        const known = when.discoveries.filter((id) => discovery.isRecorded(discoveryId(id))).length;
+        progress.textContent = String(known) + ' / ' + String(required);
+        label.append(progress);
+      };
       const show = (id: string, text: string, chapter?: number) => {
         goal.dataset['goal'] = id;
         label.textContent = chapter ? `Investigation   /   Chapter ${chapter}` : 'Investigation';
         line.textContent = text;
+        count();
       };
       // Player setup can enter a region before the title has paused the clock.
       // Start the card only when the world is ready and the player can move.
@@ -59,6 +73,7 @@ export function routeHud(root: HTMLElement): GameSystem {
         arrive(world.regionAt([x, y, z]));
       };
       off.push(
+        bus.on('discovery:recorded', count),
         bus.on('goal:changed', ({ id }) => {
           const step = route.goals.find((item) => item.id === id);
           if (step) {

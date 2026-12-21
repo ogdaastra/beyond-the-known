@@ -82,7 +82,7 @@
         "order": 1,
         "chapter": 1,
         "region": "arrival_basin",
-        "prompt": "Examine the silent survey craft on the stone terrace beside the landing pad.",
+        "prompt": "Turn east along the landing terrace. What can you scan on the silent craft?",
         "detail": "Scan the undamaged craft to record its final flight log and bearing.",
         "completeWhen": {
           "kind": "any_discovery",
@@ -94,7 +94,7 @@
         "order": 2,
         "chapter": 1,
         "region": "arrival_basin",
-        "prompt": "Follow the worn trail past the split stone piers and trace the twelve-second beat on the central terrace.",
+        "prompt": "Go north through the split piers. Where is the beat strongest underfoot?",
         "detail": "Listen at the recessed metal-slatted ring in the basin floor.",
         "completeWhen": {
           "kind": "any_discovery",
@@ -106,74 +106,105 @@
         "order": 3,
         "chapter": 2,
         "region": "arrival_basin",
-        "prompt": "Survey the basin's dry channels, bedrock sounding slab, eastern knoll and pulsing shore pools.",
+        "prompt": "Survey the split piers, dry channels, eastern sounding slab and tide pools west of the terrace.",
         "detail": "Record three physical readings across the upper terrace and shoreline.",
         "completeWhen": {
-          "kind": "min_discoveries",
+          "kind": "all_discoveries",
           "discoveries": [
             "basin_split_blade_arches",
             "basin_dry_channels",
             "basin_hollow_sounding",
-            "basin_gravity_reading",
             "basin_radial_tide_pools"
-          ],
-          "count": 3
-        }
-      },
-      {
-        "id": "goal_04_northern_conduit",
-        "order": 4,
-        "chapter": 2,
-        "region": "arrival_basin",
-        "prompt": "Investigate the carved stone plinth and three-pillar hatch overlooking the northern water.",
-        "detail": "Read the notched interval carvings beside the shore and test the pillars.",
-        "completeWhen": {
-          "kind": "any_discovery",
-          "discoveries": ["basin_coastal_glyphs", "basin_sealed_aperture"]
+          ]
         }
       },
       {
         "id": "goal_05_shallow_dive",
-        "order": 5,
-        "chapter": 3,
+        "order": 4,
+        "chapter": 2,
         "region": "arrival_basin",
-        "prompt": "Dive along the western sea shelf to trace the submerged stone ribs and deep seabed signal.",
+        "prompt": "Dive west of the tide pools. Survey the shallow ribs and follow the shelf out to the deeper signal.",
         "detail": "Follow the sloping seabed down towards the twenty-metre alloy dish.",
         "completeWhen": {
-          "kind": "any_discovery",
+          "kind": "all_discoveries",
           "discoveries": ["basin_sunken_rib_arch", "basin_seabed_resonator"]
         }
       },
       {
-        "id": "goal_06_crossing_north",
+        "id": "goal_04_northern_conduit",
+        "order": 5,
+        "chapter": 2,
+        "region": "arrival_basin",
+        "prompt": "Search the north shore for a carved plinth. Read it, then compare your observations in the journal.",
+        "detail": "Read the notched interval carvings beside the shore and test the pillars.",
+        "completeWhen": {
+          "kind": "all_discoveries",
+          "discoveries": ["basin_coastal_glyphs"]
+        }
+      },
+      {
+        "id": "goal_coastal_crossing",
+        "chapter": 2,
         "order": 6,
+        "region": "arrival_basin",
+        "prompt": "Study the three controls beside the plinth. How do their marks change when you turn them?",
+        "completeWhen": {
+          "kind": "puzzle_solved",
+          "puzzle": "puz_basin_upper_conduit"
+        }
+      },
+      {
+        "id": "goal_06_crossing_north",
+        "order": 7,
         "chapter": 3,
         "region": "submerged_ruins",
-        "prompt": "Swim north beyond the basin shelf into the submerged chambers and inspect the descending stone ribs.",
+        "prompt": "Follow the lit walk north from the controls. Dive at the far end and survey the ribs and the flutes to the east.",
         "detail": "Follow the open northern channel and listen along the eastern fluted wall.",
         "completeWhen": {
-          "kind": "any_discovery",
+          "kind": "all_discoveries",
           "discoveries": ["ruins_submerged_ribs", "ruins_acoustic_flutes"]
         }
       },
       {
+        "id": "goal_western_survey",
+        "chapter": 3,
+        "order": 8,
+        "region": "submerged_ruins",
+        "prompt": "Sweep the west wall below the surface. What is catching the light along the seam?",
+        "completeWhen": {
+          "kind": "all_discoveries",
+          "discoveries": ["ruins_submerged_alloy_seam"]
+        }
+      },
+      {
         "id": "goal_07_deep_bench",
-        "order": 7,
+        "order": 9,
         "chapter": 4,
         "region": "submerged_ruins",
-        "prompt": "Descend to the lower seabed bench where the twelve-second signal peaks and examine the eastern alcove.",
+        "prompt": "Follow the slope north. Listen at the lower bench and read the markings in the eastern alcove.",
         "detail": "Track the receiver clarity to the lower dish and read the carved wave tablet.",
         "completeWhen": {
-          "kind": "any_discovery",
+          "kind": "all_discoveries",
           "discoveries": ["ruins_deep_signal_clarity", "ruins_liquid_wave_glyphs"]
         }
       },
       {
+        "id": "goal_deep_controls",
+        "chapter": 4,
+        "order": 10,
+        "region": "submerged_ruins",
+        "prompt": "Examine the shuttered sluice west of the lower bench. Test the two controls and watch the opening.",
+        "completeWhen": {
+          "kind": "puzzle_solved",
+          "puzzle": "puz_ruins_resonance_sluice"
+        }
+      },
+      {
         "id": "goal_08_sluice_and_revelation",
-        "order": 8,
+        "order": 11,
         "chapter": 4,
         "region": "submerged_ruins",
-        "prompt": "Investigate the shuttered western sluice and connect your Arrival Basin and Submerged Ruins entries in the journal.",
+        "prompt": "In the journal, compare what you saw in the basin with your observations underwater. Which entries belong together?",
         "detail": "Test the valve rings on the western edge of the lower bench, then review linked evidence in the journal.",
         "completeWhen": {
           "kind": "any_insight",
@@ -182,7 +213,7 @@
       },
       {
         "id": "goal_09_revisit_basin",
-        "order": 9,
+        "order": 12,
         "chapter": 4,
         "region": "arrival_basin",
         "prompt": "Review the updated Arrival Basin entries in your journal, or return to the surface with new eyes.",
