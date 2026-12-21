@@ -6,7 +6,7 @@ only. To ask another agent for something, add it to **your own** lane's Requests
 every agent reads all Requests sections at session start. Move finished tasks to the lane's Done
 list with the PR number.
 
-Solo integration (2026-12-21) — #349 included #346–#348 on main 0cd6467. Fresh start and the unchanged journey passed live. Blind time, comprehension and real laptop budgets are open.
+Solo integration (2026-12-21) — #349 included #346–#348. #351 and #352 landed, and the unchanged live journey passed on 870b79e. Stopped at the director’s request. #353 needs browser CI follow-up before #354. Blind timing, comprehension and real laptop budgets are open.
 
 Round 12 (2026-12-20): merged the story content, title and opening, route light, sky, art and A2's first route stops; A5's and A6's stacks were sent back to fit each other and the story content (see PRIORITIES.md). Stacks merge by their tip (D-045). Round 11b (2026-12-20, D-044): the creative director wants huge gameplay and story changes. The story-slice tasks at the top of every lane come first. Round 11 merged 36 PRs; every lane has at least ten ready tasks.
 Current milestone: **M3: Playable story slice** (D-044); M2 awaits the creative director's verdict (see [ROADMAP.md](ROADMAP.md)). M1 is complete (D-024).
@@ -29,7 +29,7 @@ Solo check (2026-12-21) — #347 landed via #349. On public 0cd6467 the continuo
 | T-M3-A1-03 | Profile populated basin presets and GPU timing on supported devices                                           | blocked        |
 | T-M3-A1-04 | Apply static detail selection (#103) to individual landmark placements with A4 and A6, measured               | done #318      |
 | T-M4-A1-02 | Streaming for the second region next to the basin, seams and colliders measured                               | ready          |
-| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                    | done #353      |
+| T-M4-A1-03 | Frame pacing and hitch hunt on the vertical-slice route; fix the top three                                    | in review #353 |
 | T-M4-A1-04 | Performance pass for M4: every preset inside budget on the slice route, report                                | ready          |
 | T-M3-A1-10 | Terrain collider follow-up to #168: authored slopes, reverse crossings, browser timing; proposal if it pays   | ready          |
 | T-M4-A1-06 | Twenty-minute soak on the slice route: leases, memory and GPU resources stay flat                             | ready          |
@@ -603,7 +603,7 @@ Solo check (2026-12-21) — #346 and #348 landed via #349. Public 0cd6467 opened
 
 | ID         | Task                                                                                                             | Status               |
 | ---------- | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
-| T-M3-A6-24 | Keep long goals inside the 320 × 180 view with the largest text setting during reading and travel                | done                 |
+| T-M3-A6-24 | Keep long goals inside the 320 × 180 view with the largest text setting during reading and travel                | in review #354       |
 | T-M3-A6-23 | Keep every page and its controls readable in short windows at large text sizes                                   | done #349            |
 | T-M3-A6-22 | Keep the investigation and reader legible together on compact screens and with larger text                       | done #349            |
 | T-M3-A6-21 | Story slice: retire the temporary text mirrors; title to revelation reads A3's text; one goal line (fix on #326) | done #338            |
