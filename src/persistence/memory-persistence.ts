@@ -11,7 +11,8 @@ export class MemoryPersistence extends Persistence {
     super(deps, {
       read: (slot) => Promise.resolve(slots.get(slot)),
       all: () => Promise.resolve([...slots.values()]),
-      remove: (slot) => {
+      remove: (slot, previous) => {
+        checkRevision(slots.get(slot), previous);
         slots.delete(slot);
         return Promise.resolve();
       },

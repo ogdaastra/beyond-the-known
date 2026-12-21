@@ -56,7 +56,7 @@ test('field investigation advances through play and resumes at the next question
     if (!id) throw new Error('Missing goal');
     return id;
   };
-  const goal = page.locator('.field-goal');
+  const goal = page.locator('.route-goal');
   await expect(goal).toHaveAttribute('data-goal', step(1));
   const pause = page.locator('.pause-open');
   const box = await pause.boundingBox();
@@ -70,7 +70,7 @@ test('field investigation advances through play and resumes at the next question
   await page.keyboard.down('q');
   await expect(goal).toHaveAttribute('data-goal', step(2), { timeout: 15000 });
   await page.keyboard.up('q');
-  const reader = page.locator('.field-reader');
+  const reader = page.locator('.story-reader');
   await expect(reader).toHaveAttribute('data-kind', 'read');
   await expect(reader.locator('p')).not.toBeEmpty();
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');

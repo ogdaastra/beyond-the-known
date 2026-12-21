@@ -1,0 +1,69 @@
+.slot-dialog {
+  box-sizing: border-box;
+  max-height: 89dvh;
+  width: min(92vw, 40rem);
+  padding: clamp(1rem, 3vw, 2rem);
+  background: #071926f7;
+  color: #e2f3f8;
+  border: 1px solid #618597;
+  border-radius: 0.4rem;
+  box-shadow: 0 1rem 4rem #06101ecd;
+  overflow-wrap: anywhere;
+}
+.slot-dialog::backdrop {
+  background: #07182799;
+}
+.slot-dialog h2 {
+  font:
+    normal 2em Georgia,
+    serif;
+  color: #ffe0a5;
+  margin: 0;
+}
+.slot-dialog p {
+  margin: 0.3em 0 0.7em;
+  color: #bad4e0;
+}
+.slot-dialog section {
+  margin: 0 0 0.85rem;
+  border-left: 3px solid #5b8da0;
+  background: #123044;
+  padding: 0.7rem 1rem;
+}
+.slot-dialog h3 {
+  font-size: 1.1em;
+  margin: 0;
+}
+.slot-dialog button,
+.slot-dialog input {
+  cursor: pointer;
+  border: 1px solid #78a5b4;
+  color: #e7f9ff;
+  background: #081d2f;
+  border-radius: 2px;
+  font: inherit;
+  padding: 0.35rem 0.85rem;
+  margin: 0 0.45rem 0.35rem 0;
+}
+.slot-dialog input {
+  cursor: text;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 1rem;
+}
+.slot-dialog section button:first-of-type {
+  background: #b7f1fb;
+  color: #0b1924;
+}
+.slot-dialog button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.slot-dialog :focus-visible {
+  outline: 2px solid #ffd592;
+  outline-offset: 2px;
+}
+.slot-dialog button:enabled:hover {
+  background: #ffdf9f;
+  color: #152737;
+}

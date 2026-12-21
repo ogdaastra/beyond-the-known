@@ -19,7 +19,7 @@ export function showOpening(
 ): void {
   const bundle: typeof content.bundle & { story?: readonly Slice[] } = content.bundle;
   const lines = bundle.story?.[0]?.opening.beats ?? fallback;
-  const cues = ['range_hum', 'journal_entry', 'shelf_water'];
+  const cues = ['range_hum', undefined, 'shelf_water'];
   const paused = clock.paused;
   const film = document.createElement('dialog');
   film.className = 'opening';
@@ -43,6 +43,7 @@ export function showOpening(
   back.textContent = 'Previous';
   panel.append(words, next, back, auto, skip);
   film.append(panel);
+  const music = audio.play(audioCueId('score_opening'));
   let step = 0;
   let timer = 0;
   let sound: ReturnType<GameServices['audio']['play']> = null;
@@ -61,6 +62,7 @@ export function showOpening(
   const finish = () => {
     window.clearTimeout(timer);
     sound?.stop(0.2);
+    music?.stop(0.6);
     film.close();
     film.remove();
     if (!paused) {
@@ -84,7 +86,12 @@ export function showOpening(
     sound?.stop(0.2);
     const cue = cues[step];
     sound = cue ? audio.play(audioCueId(cue)) : null;
-    note.textContent = captions && text.caption ? '♪ ' + text.caption : '';
+    note.textContent = captions
+      ? [step === 0 && music ? 'Music · piano over a low swell.' : '', text.caption]
+          .filter(Boolean)
+          .map((caption) => '♪ ' + String(caption))
+          .join('  ')
+      : '';
     schedule();
   };
   back.onclick = () => {

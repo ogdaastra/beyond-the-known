@@ -592,16 +592,16 @@ Round 7 (D-032): the M2 play-test failed. Everyone works on the focus area first
 | T-M3-A6-21 | Story slice: retire the temporary text mirrors; title to revelation reads A3's text; one goal line (fix on #326) | ready                |
 | T-M3-A6-14 | Story slice: title screen with new game and continue                                                             | done #297            |
 | T-M3-A6-15 | Story slice: the opening sequence, with A3's content                                                             | done #297            |
-| T-M3-A6-16 | Story slice: the story-moment reader with captions and sound                                                     | sent back #326       |
-| T-M3-A6-17 | Story slice: the goal line on screen and arrival cards for each region                                           | sent back #326       |
-| T-M3-A6-18 | Story slice: the journal as the story record, organised by chapter                                               | sent back #326       |
-| T-M3-A6-19 | Story slice: music and sound for story moments and the revelation, CC0 and credited                              | sent back #326       |
+| T-M3-A6-16 | Story slice: the story-moment reader with captions and sound                                                     | in review #326       |
+| T-M3-A6-17 | Story slice: the goal line on screen and arrival cards for each region                                           | in review #326       |
+| T-M3-A6-18 | Story slice: the journal as the story record, organised by chapter                                               | in review #326       |
+| T-M3-A6-19 | Story slice: music and sound for story moments and the revelation, CC0 and credited                              | in review #326       |
 | T-M2-A6-22 | Replace the focus play-test page after the coordinator clears points 1–7                                         | blocked on checklist |
 | T-M2-A6-11 | Moved to A5 under D-031 (T-M2-A5-08)                                                                             | moved                |
 | T-M2-A6-12 | Moved to A4 under D-031 (T-M2-A4-09)                                                                             | moved                |
 | T-M2-A6-13 | Moved to A5 under D-031 (T-M2-A5-09, T-M2-A5-10)                                                                 | moved                |
 | T-M3-A6-10 | Live focus checks after deploy                                                                                   | coordinator, D-040   |
-| T-M3-A6-13 | Ambient sound for the upper walk and its views (#264), CC0 and credited                                          | sent back #326       |
+| T-M3-A6-13 | Ambient sound for the upper walk and its views (#264), CC0 and credited                                          | in review #326       |
 | T-M4-A6-07 | Second-region creature sounds from A3's brief, CC0 and credited                                                  | ready                |
 | T-M4-A6-08 | Journal layout for two regions plus optional discoveries, readable at 1080p                                      | ready                |
 | T-M5-A6-02 | Ambient beds for the eastern crossing and high ground                                                            | ready                |

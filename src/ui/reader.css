@@ -1,0 +1,103 @@
+#ui-root:has(> .story-reader:not([hidden])) > :is(.control-hints, .route-arrival) {
+  display: none;
+}
+.story-reader {
+  --accent: #a2efda;
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  box-sizing: border-box;
+  width: min(31em, 40vw);
+  padding: 1.15em 1.4em;
+  font:
+    calc(1rem * var(--text-scale, 1))/1.45 system-ui,
+    sans-serif;
+  color: #fffae9;
+  background: linear-gradient(125deg, #071929fa, #0b2632ed);
+  border-top: 2px solid var(--accent);
+  pointer-events: none;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.story-reader[data-kind='read'] {
+  --accent: #ffdb91;
+}
+.story-reader[data-kind='listen'] {
+  --accent: #91dbff;
+}
+.story-reader strong {
+  color: var(--accent);
+  text-transform: uppercase;
+  font-size: 0.78em;
+  letter-spacing: 0.1em;
+}
+.story-reader h2 {
+  font:
+    400 1.45em/1.17 Georgia,
+    serif;
+  margin: 0.4em 0;
+}
+.story-copy {
+  margin: 0.55em 0;
+}
+.story-caption {
+  color: var(--accent);
+  font-size: 0.91em;
+}
+.story-progress {
+  display: flex;
+  gap: 4px;
+  margin: 1em 0 0.25em;
+}
+.story-progress i {
+  flex: 1;
+  height: 2px;
+  background: #43616b;
+}
+.story-progress [data-read] {
+  background: var(--accent);
+}
+.story-reader small {
+  color: #c4d9e1;
+}
+#ui-root:has(> .story-reader:not([hidden])) .hud-notifications {
+  max-width: 43vw;
+  align-items: end;
+}
+@media (max-height: 700px), (max-width: 850px) {
+  .story-reader {
+    font-size: calc(0.88rem * var(--text-scale, 1));
+    padding: 0.6em 0.9em;
+    top: 8px;
+    left: 8px;
+  }
+  .story-reader h2 {
+    font-size: 1.15em;
+  }
+}
+@media (max-height: 540px) {
+  .story-reader {
+    font-size: calc(0.79rem * var(--text-scale, 1));
+    line-height: 1.25;
+    width: 43vw;
+  }
+  .story-reader h2,
+  .story-copy {
+    margin: 0.25em 0;
+  }
+  .story-progress {
+    margin: 0.4em 0;
+  }
+}
+
+.story-reader[data-kind='sequence'] {
+  --accent: #ffe2ab;
+  background: linear-gradient(122deg, #031522fa, #16293bf2);
+  border-top: 0;
+  border-inline-start: 3px solid var(--accent);
+  box-shadow: 0 0.5em 2em #01101b40;
+}
+.story-reader[data-kind='sequence'] h2 {
+  color: var(--accent);
+  letter-spacing: 0.035em;
+}

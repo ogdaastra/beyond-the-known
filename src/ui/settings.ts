@@ -10,9 +10,11 @@ import type {
 const preferences = z.object({
   sensitivity: z.number().min(0.1).max(3),
   invertY: z.boolean(),
+  preset: z.enum(['low', 'medium', 'high']).default('medium'),
   fov: z.number().int().min(50).max(100),
   reducedMotion: z.boolean(),
   textScale: z.number().int().min(100).max(150),
+  music: z.number().int().min(0).max(100).default(65),
   volume: z.number().int().min(0).max(100),
   subtitles: z.boolean(),
   captions: z.boolean(),
@@ -35,10 +37,12 @@ export function defaultPreferences(reducedMotion: boolean): Preferences {
   return {
     sensitivity: 1,
     invertY: false,
+    preset: 'medium',
     fov: 70,
     reducedMotion,
     textScale: 100,
     volume: 80,
+    music: 65,
     subtitles: true,
     captions: true,
     controlHints: true,
@@ -52,11 +56,17 @@ export class Settings {
   readonly input: InputService;
   private readonly initial: ReturnType<InputService['bindings']>;
   values: Preferences;
+  private appliedPreset?: Preferences['preset'];
 
-  constructor(input: InputService, reducedMotion: boolean) {
+  constructor(
+    input: InputService,
+    reducedMotion: boolean,
+    private readonly musicLevel?: (value: number) => void,
+    initialPreset: Preferences['preset'] = 'medium',
+  ) {
     this.initial = structuredClone(input.bindings());
     this.actions = Object.keys(this.initial) as InputAction[];
-    this.defaults = defaultPreferences(reducedMotion);
+    this.defaults = { ...defaultPreferences(reducedMotion), preset: initialPreset };
     this.values = { ...this.defaults };
     this.input = {
       isDown: (action) => input.isDown(action),
@@ -102,11 +112,17 @@ export class Settings {
 
   apply({ render, audio }: Pick<GameServices, 'render' | 'audio'>, root: HTMLElement): void {
     const { fov, volume, reducedMotion, textScale } = this.values;
+    const { preset } = this.values;
+    if (preset !== this.appliedPreset) {
+      if (render.quality.preset !== preset) render.setQuality(preset);
+      this.appliedPreset = preset;
+    }
     if (render.camera.fov !== fov) {
       render.camera.fov = fov;
       render.camera.updateProjectionMatrix();
     }
     audio.setMasterVolume(volume / 100);
+    this.musicLevel?.(this.values.music / 100);
     root.style.setProperty('--text-scale', String(textScale / 100));
     root.dataset['motion'] = reducedMotion ? 'reduced' : 'full';
   }

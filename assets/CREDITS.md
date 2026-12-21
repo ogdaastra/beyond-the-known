@@ -77,3 +77,11 @@ The supplemental `models/field-fittings.glb` uses original profiles by A4 in
 The fluted shelf plants, underwater sediment colours and suspended particles
 are self-made by A4 in `src/rendering/materials/shelf.ts` and `basin.ts`.
 They reuse the credited coastal sand map and add no downloaded artwork.
+
+## Story music
+
+| Asset                      | Source                                                                                           | Author                      | Licence |
+| -------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------- | ------- |
+| `audio/story-keys.ogg`     | https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_01_-_Aria.ogg                          | Kimiko Ishizaka, J. S. Bach | CC0     |
+| `audio/underwater-hum.ogg` | https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_01_-_Aria.ogg                          | Kimiko Ishizaka, J. S. Bach | CC0     |
+| `audio/story-air.ogg`      | https://commons.wikimedia.org/wiki/File:Kevin_MacLeod_-_Alien_Spaceship_Atmosphere_%28cc0%29.ogg | Kevin MacLeod               | CC0     |

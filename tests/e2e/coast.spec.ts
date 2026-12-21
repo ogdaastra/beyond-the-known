@@ -115,3 +115,31 @@ test('a return swim keeps the same recording loops across the region boundary', 
   }
   expect(await layers()).toBe(3);
 });
+
+test('the exposed path changes the wind and captions the return to the shore', async ({ page }) => {
+  test.slow();
+  await page.goto('/?debug');
+  await page.waitForFunction(() => !!(window as SoundWindow).__BTK__);
+  await page.keyboard.press('z');
+  const move = (position: Vec3) =>
+    page.evaluate((p) => {
+      const game = (window as SoundWindow).__BTK__;
+      game?.render.setQuality('low');
+      game?.bus.emit('debug:teleport-requested', { position: p });
+    }, position);
+  const wind = () =>
+    page.evaluate(
+      () =>
+        (window as SoundWindow).loops?.find(
+          ({ source }) => Math.round(source.buffer?.duration ?? 0) === 14,
+        )?.source.playbackRate.value,
+    );
+  await expect.poll(wind, { timeout: 15000 }).toBe(1);
+  await move([16, 12.01, -80]);
+  const hud = page.locator('.hud-notifications');
+  await expect(hud).toContainText('Wind rises over the ridge.', { timeout: 15000 });
+  await expect.poll(wind, { timeout: 15000 }).toBeGreaterThan(1.15);
+  await move([-58, 1.492, 70]);
+  await expect(hud).toContainText('Waves break nearby.', { timeout: 15000 });
+  await expect.poll(wind, { timeout: 15000 }).toBeLessThan(1.05);
+});

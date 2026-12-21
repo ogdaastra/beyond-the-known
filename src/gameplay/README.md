@@ -46,12 +46,11 @@ Holding position there restores air at surface speed without changing immersion.
 Leaving restores normal current and depth cost. No previous action is required.
 
 FieldGoals derives the current question from saved records at engine readiness,
-checkpoint import and each new discovery or insight. It supplies a fallback line
-for the default game. A6 can replace the display using `goal:changed`.
+checkpoint import and each new discovery or insight. The route HUD displays the authored question from `goal:changed`.
 
 On success FocusSites also presents the authored observation through
 `story:moment-experienced`. The journal record is the durable history.
-FieldReader displays it during play. Reading, listening or scanning again
+The story reader displays it during play. Reading, listening or scanning again
 replays the observation without another checkpoint. Loading never replays it.
 
 SurveyGear restores passive field upgrades from three observations. The lamp

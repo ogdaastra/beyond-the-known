@@ -7,7 +7,6 @@ import {
   type GoalStep,
   type Unsubscribe,
 } from '../contracts';
-import './field-goals.css';
 
 // The ordered questions are a view of progress, never permission to act.
 export function nextGoal(
@@ -35,29 +34,21 @@ export function nextGoal(
   );
 }
 
-export function fieldGoals(root: HTMLElement, solved: (id: string) => boolean): GameSystem {
+export function fieldGoals(solved: (id: string) => boolean): GameSystem {
   const off: Unsubscribe[] = [];
-  const panel = document.createElement('aside');
-  panel.className = 'field-goal';
-  panel.setAttribute('aria-live', 'polite');
-  const label = document.createElement('strong');
-  label.textContent = 'Investigation';
-  const line = document.createElement('span');
-  panel.append(label, line);
   return {
     id: 'field-goals',
     order: SYSTEM_ORDER.discovery,
     init({ bus, discovery, content }) {
       const goals = [...(content.bundle.story?.[0]?.goals ?? [])].sort((a, b) => a.order - b.order);
       if (!goals.length) return;
-      root.append(panel);
+
       let current: string | undefined;
       const refresh = (restored = false) => {
         const goal = nextGoal(goals, discovery, solved);
         if (!goal || (!restored && current === goal.id)) return;
         current = goal.id;
-        panel.dataset['goal'] = current;
-        line.textContent = goal.prompt;
+
         bus.emit('goal:changed', { id: current, text: goal.prompt, restored });
       };
       const update = () => {
@@ -76,7 +67,6 @@ export function fieldGoals(root: HTMLElement, solved: (id: string) => boolean): 
     },
     dispose() {
       for (const stop of off.splice(0)) stop();
-      panel.remove();
     },
   };
 }

@@ -8,6 +8,7 @@ import { landmarkGeometry } from './rendering/materials/landmarks';
 import { placeHorizon } from './world/horizon';
 import { BoxGeometry, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial } from 'three';
 import {
+  audioCueId,
   discoveryId,
   entityId,
   regionId,
@@ -30,12 +31,16 @@ import {
 } from './core';
 import { MemoryPersistence } from './persistence/memory-persistence';
 import { createNullInput } from './player/null-input';
+import hum from '../assets/audio/underwater-hum.ogg?url';
 import bubbles from '../assets/audio/dive-bubbles.ogg?url';
 import surface from '../assets/audio/dive-surface.ogg?url';
 import breath from '../assets/audio/dive-breath.ogg?url';
 import air from '../assets/audio/basin-air.ogg?url';
 import surf from '../assets/audio/basin-surf.ogg?url';
 import deep from '../assets/audio/basin-deep.ogg?url';
+import keys from '../assets/audio/story-keys.ogg?url';
+import texture from '../assets/audio/story-air.ogg?url';
+import { StoryScore } from './audio/score';
 import { createNullAudio, WebAudio } from './audio';
 import { DiscoveryEngine } from './discovery';
 import { puzzleSave } from './gameplay/puzzle-save';
@@ -70,6 +75,10 @@ import { CHUNK_SIZE } from './world/chunk-grid';
 import { createBasinTerrainView } from './rendering/materials/basin';
 import { landmarkDetail } from './rendering/static-lod';
 import { cullTerrain } from './rendering/terrain-ranges';
+import { fieldSequence } from './ui/sequence';
+import { recordedChapters } from './ui/chapters';
+import { storyReader } from './ui/reader';
+import { routeHud } from './ui/route';
 import { showOpening } from './ui/opening';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
@@ -78,7 +87,6 @@ import { ScanFeedback } from './gameplay/scan-feedback';
 import { returnFlow, inReturnFlow } from './gameplay/return-flow';
 import { crossing } from './gameplay/crossing';
 import { SurveyGear } from './gameplay/gear';
-import { fieldReader } from './gameplay/field-reader';
 import { fieldGoals } from './gameplay/field-goals';
 import { FocusSites } from './gameplay/focus-sites';
 import { fieldPod } from './gameplay/field-pod';
@@ -136,7 +144,17 @@ function loadContent(): { files: ContentFile[]; set: ContentSet } {
   return { files, set };
 }
 
+function loading(step: number, label: string): void {
+  const progress = document.querySelector<HTMLProgressElement>('#loading progress');
+  const message = document.querySelector('#loading span');
+  if (progress && message) {
+    progress.value = step;
+    message.textContent = label;
+  }
+}
+
 function showBootError(message: string): void {
+  document.getElementById('loading')?.remove();
   const element = document.getElementById('boot-error');
   if (element) {
     element.hidden = false;
@@ -246,11 +264,21 @@ async function boot(): Promise<void> {
     return startScene(services, systems, new GameLoop({ systems, clock, perf }));
   }
 
+  loading(2, 'Starting physics…');
   const physics = await createRapierPhysics();
+  loading(3, 'Preparing terrain…');
   const input = new BrowserInput(canvas, clock);
-  const settings = new Settings(input, matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const content = createContentService(bundle);
+  const score = set === 'main' ? new StoryScore({ keys, air: texture }) : undefined;
   const render = createThreeRenderService(canvas);
+  const settings = new Settings(
+    input,
+    matchMedia('(prefers-reduced-motion: reduce)').matches,
+    (level) => {
+      score?.setVolume(level);
+    },
+    render.quality.preset,
+  );
+  const content = createContentService(bundle);
   const coast = set === 'main' ? createCoastFinishes(bus, render.cloudLayer) : undefined;
   const finish = coast && withRelief(coast.finish);
   const basinArt =
@@ -321,8 +349,12 @@ async function boot(): Promise<void> {
   const audio = new WebAudio(
     () => settings.values.captions,
     set === 'main' ? { air, surf, deep } : undefined,
-    set === 'main' ? { bubbles, surface, breath } : undefined,
+    set === 'main' ? { bubbles, surface, breath, hum } : undefined,
+    score,
   );
+  const stopScore = bus.on('revelation:staged', () => {
+    audio.play(audioCueId('score_revelation'));
+  });
   const services: GameServices = {
     bus,
     clock,
@@ -394,6 +426,7 @@ async function boot(): Promise<void> {
     ? lightBasin(services, finish)
     : buildRange(services, interaction, target);
 
+  const sequence = fieldSequence(bundle);
   const playOpening = () => {
     showOpening(uiRoot, services, settings.values.captions);
   };
@@ -412,6 +445,7 @@ async function boot(): Promise<void> {
       dispose() {
         removeScene();
         stopLight?.();
+        stopScore();
         stopRestore?.();
         removeStoryKit?.();
         removeStage?.();
@@ -423,7 +457,21 @@ async function boot(): Promise<void> {
         input.dispose();
       },
     },
-    createPauseMenu(uiRoot, settings, set === 'main' && !orbitOnly, VERSION, playOpening),
+    ...(streamed && !orbitOnly
+      ? [routeHud(uiRoot), storyReader(uiRoot, () => settings.values.captions, sequence)]
+      : []),
+    createPauseMenu(
+      uiRoot,
+      settings,
+      VERSION,
+      streamed && !orbitOnly
+        ? {
+            playOpening,
+            chapters: () =>
+              recordedChapters(content, discovery, localLight?.bank.solved ? sequence : undefined),
+          }
+        : undefined,
+    ),
     ...(orbitOnly
       ? [
           {
@@ -442,8 +490,11 @@ async function boot(): Promise<void> {
       slot,
       streamed && !params.has('debug')
         ? {
-            preview: () => persistence.preview(slot),
-            restart: () => persistence.startNew(slot),
+            ids: [slot, saveSlotId('main_slot_2'), saveSlotId('main_slot_3')],
+            preview: (id, apply) => persistence.preview(id, apply),
+            restart: (id) => persistence.startNew(id),
+            copy: (from, to) => persistence.copyToEmpty(from, to),
+            remove: (id) => persistence.remove(id),
             playOpening,
           }
         : undefined,
@@ -512,13 +563,13 @@ async function boot(): Promise<void> {
       scanner,
       new Wildlife(interaction, scanner),
       new FocusSites(interaction, scanner, pod),
-      fieldGoals(uiRoot, (id) => physical.some(({ puzzle, bank }) => puzzle === id && bank.solved)),
-      fieldReader(uiRoot),
+      fieldGoals((id) => physical.some(({ puzzle, bank }) => puzzle === id && bank.solved)),
     );
     systems.push(
       new ScanFeedback(scanner, () => player.movementMode === 'diving'),
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
     );
+    if (pod) audio.followSwimmers(pod.members);
   }
   if (streamed)
     render.enableBasin(
@@ -552,6 +603,7 @@ async function startScene(
     if (!event.persisted) dispose();
   };
   try {
+    loading(4, 'Setting up controls and saves…');
     for (const system of systems) {
       await system.init?.(services);
       if (system === player) persistence.register(player.saveProvider());
@@ -571,7 +623,12 @@ async function startScene(
     console.info('[debug] services exposed as window.__BTK__');
   }
 
+  loading(5, 'Drawing the first view…');
   loop.start();
+  // The loop queues its first draw before this one-shot handoff.
+  requestAnimationFrame(() => {
+    document.getElementById('loading')?.remove();
+  });
   status.ready = true;
   bus.emit('engine:ready', { startedAt: performance.now() });
 }

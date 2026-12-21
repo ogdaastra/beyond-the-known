@@ -1,9 +1,9 @@
-import type { GameServices, SaveSlotSummary } from '../contracts';
+import type { GameServices, SaveSlotSummary, SaveSlotId } from '../contracts';
+import { manageSlots, checkpointTime, slotName, type SlotMenu } from './slots';
 import './title.css';
 
-export interface StartMenu {
-  preview(): Promise<SaveSlotSummary | undefined>;
-  restart(): Promise<void>;
+export interface StartMenu extends SlotMenu {
+  restart(slot: SaveSlotId): Promise<void>;
   playOpening: () => void;
 }
 
@@ -14,7 +14,9 @@ export function showTitle(
   checkpoint: SaveSlotSummary | undefined,
   play: (fresh: boolean) => Promise<void>,
   backup: () => void,
-  playOpening: () => void,
+  menu: StartMenu,
+  active: SaveSlotId,
+  switchSlot: (slot: SaveSlotId) => void,
 ): () => void {
   const dialog = document.createElement('dialog');
   dialog.className = 'title-screen';
@@ -49,7 +51,7 @@ export function showTitle(
       dialog.remove();
       clock.setPaused(false);
       bus.emit('engine:paused', { paused: false });
-      if (fresh) playOpening();
+      if (fresh) menu.playOpening();
     } catch {
       busy = false;
       home();
@@ -58,7 +60,8 @@ export function showTitle(
   };
   const confirm = () => {
     confirming = true;
-    status.textContent = 'Replace your local progress? Your settings will carry over.';
+    status.textContent =
+      'Replace progress in ' + slotName(active) + '? Your settings will carry over.';
     actions.replaceChildren();
     button('Cancel', home).focus();
     button('Download save', backup);
@@ -68,17 +71,18 @@ export function showTitle(
     confirming = false;
     actions.replaceChildren();
     if (checkpoint) {
-      const seconds = Math.floor(checkpoint.playtimeSeconds);
-      status.textContent =
-        'Local checkpoint · ' +
-        new Date(checkpoint.updatedAt).toLocaleString() +
-        ' · ' +
-        String(Math.floor(seconds / 60)) +
-        ':' +
-        String(seconds % 60).padStart(2, '0');
+      status.textContent = slotName(active) + ' · ' + checkpointTime(checkpoint);
       button('Continue', () => void launch(false));
-    } else status.textContent = 'Progress saves on this device.';
+    } else status.textContent = slotName(active) + ' · Progress saves on this device.';
     button('New game', checkpoint ? confirm : () => void launch(true));
+    button('Manage saves', () => {
+      manageSlots(dialog, menu, active, (id, saved) => {
+        switchSlot(id);
+        active = id;
+        checkpoint = saved;
+        home();
+      });
+    });
     actions.querySelector('button')?.focus();
   };
   dialog.oncancel = (event) => {
