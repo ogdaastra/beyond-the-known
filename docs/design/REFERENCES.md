@@ -1,71 +1,60 @@
-# Reference bundle
+# Reference guide
 
-Ten games in the same genre and eleven groups of real places that already look alien. They are
-here so every agent works from the same mood, not so anyone can copy them. The visual board
-(launch kit, "Reference board") shows all of them side by side.
+**The target:** the beauty and unease of a Subnautica dive, the pull of a No Man's Sky horizon,
+and a handcrafted planet that becomes stranger as you learn to read it. The games set the
+feeling. [Art direction](ART_DIRECTION.md) sets our shapes, materials and colours.
+[Design pillars](DESIGN_PILLARS.md) decide how it plays.
 
-## Rules
+## Four games, four jobs
 
-1. **Reference, never source.** Nothing from these games goes into the repository or the
-   build: no screenshots, textures, models, sounds, names, creatures, layouts or UI. Do not trace
-   or paint over them. Our assets stay CC0 or self-made (D-032, D-033), and nothing is AI-generated.
-2. **Take the principle, not the picture.** Write down _why_ a frame works (value groups, one
-   landmark, colour by depth) and build that idea with our own shapes and the colour script in
-   [ART_DIRECTION.md](ART_DIRECTION.md). If a view of ours could be mistaken for one of these
-   games, it is too close.
-3. **Game images stay out of git.** They are official store screenshots, fetched on demand.
-   Real-world photos are Wikimedia Commons files: credit the author and licence (listed in
-   `references/manifest.json`) wherever one is shown, and keep them out of the build too.
-4. **No story material.** Only store screenshots are used, never wikis, walkthroughs or
-   videos. Mood only.
+| Reference | Take this, not its look |
+| --- | --- |
+| [Subnautica](https://store.steampowered.com/app/264710/Subnautica/) | **Primary.** Make the shallows welcoming and the deeper water enticing but risky. Use light, visibility, sound and living glow to make depth readable and give players somewhere to look. |
+| [Subnautica 2](https://www.unknownworlds.com/en/news/subnautica-2-early-access-released) | Study underwater layering and habitat motion: shafts, suspended matter, and life at different distances. Keep clear water between layers. Do not copy a biome or chase its rendering budget. |
+| [Subnautica: Below Zero](https://store.steampowered.com/app/848450/Subnautica_Below_Zero/) | Study the physical feel of gear and vehicles: readable silhouettes, visible attachment points, and feedback when you use them. Do not borrow vehicle shapes, HUDs or recipes. |
+| [No Man's Sky](https://www.nomanssky.com/) | Make one horizon imply a much bigger world: bold sky, a distinct landmark at distance, and a stronger view as you approach. Not procedural scale or its palette. |
 
-## Look at them
+Use real references for forms: **basalt and tufa** for the Basin's mass and erosion, **kelp**
+for vertical underwater growth, **bioluminescent life** for believable light placement. Start
+from one of these and apply our colour script rather than importing a game's visual identity.
 
-```bash
-python3 docs/design/references/fetch.py /tmp/btk-references
-```
+Other games are optional, not mood boards. Reach for Journey to solve a sightline problem,
+The Witness to teach without a marker, or Outer Wilds to connect evidence. State the technique
+in one sentence. If you cannot name the problem it solves, don't open the image.
 
-The script downloads every image in [references/manifest.json](references/manifest.json)
-(about 11 MB) into the folder you name. Open them with the Read tool. To change the list, edit
-`references/make_manifest.py` and run it again.
+## Working with references
 
-## What to take from each game
+- No reference-image pass at session start. For visual work, start with one in-game view and
+  study at most one relevant game frame and one real photo by default. For feel or interaction,
+  a written principle is enough if it answers the question. Review the result in the game,
+  not beside the source to see if it matches.
+- In the PR, name the principle and the player-facing change. Example: "Used Journey's
+  single-horizon-landmark principle; you can now spot the gap from spawn without a marker."
+- The [old image catalogue](references/manifest.json) is optional and remains available with
+  its credits. Open only the entries you need; the legacy fetch script downloads the whole
+  collection and is not part of the workflow.
+- Reference only: don't copy, trace, redistribute or ship game art, UI, layouts, sound or
+  story material. Use official spoiler-free material only. Keep reference images out of git
+  and the build, and retain the credited source and licence for any real photo used in a
+  review. Game assets remain self-made or CC0, never AI-generated (D-032, D-033).
 
-| Game           | Take this                                                                                                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Subnautica     | Depth is the map: colour, fog distance and light change with every band of depth, so the player knows how deep and how far from safety they are. Bioluminescence is wayfinding. |
-| Outer Wilds    | Progress is knowledge, not gear. A small handcrafted world dense with clues, a log that connects them, silhouettes that read from far away. Warm light is safety.               |
-| No Man's Sky   | A bold sky colour sets the mood of a whole biome; flora reads by silhouette first. Take the confident palettes, not the procedural sameness.                                    |
-| ABZÛ           | Underwater can be bright and saturated. Schools of creatures give motion and scale; light shafts and a clear surface-to-depth gradient do the rest.                             |
-| The Witness    | Flat colour fields and clean shapes beat texture detail. Landmarks visible from almost anywhere. The environment teaches the rules without words.                               |
-| Firewatch      | Layered silhouettes and two-tone gradients give depth cheaply. One limited palette per time of day.                                                                             |
-| Sable          | Line and flat colour with large negative space. Ruins tell the history of the place to anyone who looks.                                                                        |
-| Heaven's Vault | An unknown script understood from context: the player guesses, the journal records the guess, later evidence confirms or overturns it.                                          |
-| Myst           | Mechanisms explain themselves to careful observation. Every machine looks like it does something.                                                                               |
-| Journey        | One landmark on the horizon pulls the player through. Few elements, done very well; wordless storytelling.                                                                      |
+## What to build next
 
-## Real places to build from
+1. **Make the first shore-to-dive trip worth taking.** Polish the existing Basin route, not a
+   new region. Give the player one destination visible from arrival and something strange
+   enough to investigate without an arrow. Underwater, make the change in light, sound and
+   visibility feel like entering a different place. Keep the route legible on Low.
+2. **Pay off curiosity in play.** Use an existing upgrade first, such as the dive lamp. Show
+   a place the player wants to reach, let a discovery change what they can see or do there,
+   and reward the trip with evidence that changes the meaning of something they saw earlier.
+   Keep mechanisms responsive to the right action regardless of journal state.
+3. **Then prototype one vehicle, one meaningful material and one fitted upgrade.** Pick a
+   traversal problem the existing tools cannot already make interesting. Make the material
+   findable by reading the environment, not repeating a grind. The upgrade earns its place
+   if it changes where the player wants to go or what they can notice. Use placeholders before
+   committing to a vehicle roster, crafting economy, or map expansion.
 
-| Group                | Use it for                                                                       |
-| -------------------- | -------------------------------------------------------------------------------- |
-| Basalt columns       | Natural geometry that looks built: piers, stepping stones, "is this made?" doubt |
-| Kelp forest          | Vertical growth below water, light shafts, hanging forms under bridges           |
-| Slot canyons         | Narrow skylights, flowing carved walls, one beam of light as a goal              |
-| Tufa towers          | Pale mineral spires standing out of still water                                  |
-| Travertine terraces  | Salt-pale stepped shelves with shallow pools                                     |
-| Sandstone pillars    | Stacks fading into haze: three value groups, interrupted skylines                |
-| Dragon's blood trees | Real plants that already look alien: umbrella canopies, bare branching           |
-| Bioluminescence      | Living light at night as clue and wayfinding                                     |
-| Desert rock massifs  | Huge dark masses over warm sand: scale and shade                                 |
-| Hoodoos              | Fluted, banded spires: erosion that reads as history                             |
-| Sea stacks at dusk   | Dark silhouettes on a pale horizon, for the dawn and dusk sky studies            |
-
-## Who uses what
-
-- **Art (A4)**: colour, value groups and materials. Check each new region against two game
-  frames and two photos before and after, and say which in the PR.
-- **World (A2)**: landmarks, sightlines and the walk between them (Journey, The Witness,
-  sandstone pillars, sea stacks).
-- **Universe and gameplay (A3, A5)**: how evidence is read and recorded (Outer Wilds,
-  Heaven's Vault, Myst). Mechanisms, not story.
-- **Experience (A6)**: how little HUD these games need. Fewer words on screen, more in the world.
+Before scaling any of this, watch a fresh player without coaching. In the first minute, can
+they point to somewhere they want to go and tell you why? After the outing, can they name what
+changed and what they want to explore next? A green scripted route is a regression check,
+not an answer to those questions.
