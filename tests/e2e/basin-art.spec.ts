@@ -24,10 +24,13 @@ test('default basin draws the shared kit and installs all six plant groups', asy
     .poll(() =>
       page.evaluate(() => {
         let sites = 0,
+          crafts = 0,
           batches = 0,
           tinted = 0;
         (window as ArtWindow).__BTK__?.render.scene.traverseVisible((child) => {
           if (child.name.startsWith('basin_site_')) sites++;
+          // The explorer's craft stands where the first marker stone did.
+          if (child.name === 'survey-craft-hull') crafts++;
           if (!child.name.startsWith('coastal-')) return;
           batches++;
           if ('instanceColor' in child && child.instanceColor) {
@@ -40,10 +43,10 @@ test('default basin draws the shared kit and installs all six plant groups', asy
               tinted++;
           }
         });
-        return [sites, batches, tinted];
+        return [sites, crafts, batches, tinted];
       }),
     )
-    .toEqual([13, 6, 6]);
+    .toEqual([12, 1, 6, 6]);
 });
 
 test('the default coast decodes the sky, ground, ledge and plant textures', async ({ page }) => {
@@ -93,7 +96,8 @@ test('the default coast decodes the sky, ground, ledge and plant textures', asyn
         'coast-rock',
         'coast-vane',
       ],
-      textured: 13,
+      // Every marker stone. The survey craft has its own painted hull.
+      textured: 12,
       ledges: 2,
       spires: 2,
     });
