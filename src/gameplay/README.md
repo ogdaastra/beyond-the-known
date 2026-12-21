@@ -63,8 +63,9 @@ continuous static spans match the deck. The journal never controls access.
 Water travel remains possible under and around the deck.
 
 ReturnFlow stages one local response after a physical solution. Restore and
-reduced motion show the settled state immediately. The current assists rising
-divers inside the lit area from the lower rings to the surface. Horizontal steering, hovering and diving stay free.
+reduced motion show the settled state immediately. The rings now extend from
+the lower opening to the surface. The current assists rising
+divers inside the lit area. Horizontal steering, hovering and diving stay free.
 
 SurveyGear reads the active story's equipment grants after discoveries and slot loads.
 It supplies the controller and receiver, aims the dive lamp and emits equipment:changed
