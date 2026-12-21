@@ -47,6 +47,15 @@ const walk = [
   [-31, -56],
   [-40, -64],
 ] as const;
+// Allow the eastward turn and the offshore approach as well as the inland route.
+const shelf = [
+  [-8, 28],
+  [0, 14],
+  [20, 6],
+  [-20, 12],
+  [-46, -12],
+  [-68, -42],
+] as const;
 const swim = [
   [0, -167],
   [0, -176],
@@ -62,7 +71,9 @@ const swim = [
   [-21, -224],
 ] as const;
 function inLane(x: number, z: number) {
-  const path = z < -128 ? swim : walk;
+  return z < -128 ? beside(swim, x, z) : beside(walk, x, z) || beside(shelf, x, z);
+}
+function beside(path: readonly (readonly [number, number])[], x: number, z: number) {
   return path.some(([u, v], i) => {
     const next = path[i + 1];
     if (!next) return false;

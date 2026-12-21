@@ -94,11 +94,15 @@
         "order": 2,
         "chapter": 1,
         "region": "arrival_basin",
-        "prompt": "Go north through the split piers. Where is the beat strongest underfoot?",
-        "detail": "Listen at the recessed metal-slatted ring in the basin floor.",
+        "prompt": "What can you see from the high ground east of the landing? Look back towards the basin.",
+        "detail": "Survey the ridge and listen below the terrace.",
         "completeWhen": {
-          "kind": "any_discovery",
-          "discoveries": ["basin_subterranean_hum"]
+          "kind": "all_discoveries",
+          "discoveries": ["basin_compact_horizon", "basin_subterranean_hum"],
+          "followUps": {
+            "basin_compact_horizon": "Look back over the basin from the high ridge east of the landing terrace.",
+            "basin_subterranean_hum": "Return to the terrace. Head north through the split piers. Where is the beat strongest underfoot?"
+          }
         }
       },
       {
@@ -106,8 +110,8 @@
         "order": 3,
         "chapter": 2,
         "region": "arrival_basin",
-        "prompt": "Survey the split piers, dry channels, eastern sounding slab and tide pools west of the terrace.",
-        "detail": "Record three physical readings across the upper terrace and shoreline.",
+        "prompt": "What did you pass on the way down? Survey the split piers and the dry channels on the terrace.",
+        "detail": "Take readings across the terrace and down to the shoreline.",
         "completeWhen": {
           "kind": "all_discoveries",
           "discoveries": [
@@ -115,7 +119,13 @@
             "basin_dry_channels",
             "basin_hollow_sounding",
             "basin_radial_tide_pools"
-          ]
+          ],
+          "followUps": {
+            "basin_split_blade_arches": "What can you scan on the split piers between the landing and the basin floor?",
+            "basin_dry_channels": "Scan the dry channels downhill from the split piers. What do their surfaces tell you?",
+            "basin_hollow_sounding": "Survey the sounding slab east of the slatted ring. What do you hear when you scan it?",
+            "basin_radial_tide_pools": "Walk west to the edge of the terrace. What can you see in the tide pools?"
+          }
         }
       },
       {
@@ -123,11 +133,15 @@
         "order": 4,
         "chapter": 2,
         "region": "arrival_basin",
-        "prompt": "Dive west of the tide pools. Survey the shallow ribs and follow the shelf out to the deeper signal.",
+        "prompt": "Dive west of the tide pools. What lies on the first shelf, ten metres below the surface?",
         "detail": "Follow the sloping seabed down towards the twenty-metre alloy dish.",
         "completeWhen": {
           "kind": "all_discoveries",
-          "discoveries": ["basin_sunken_rib_arch", "basin_seabed_resonator"]
+          "discoveries": ["basin_sunken_rib_arch", "basin_seabed_resonator"],
+          "followUps": {
+            "basin_sunken_rib_arch": "Survey the shallow ribs west of the tide pools, ten metres down.",
+            "basin_seabed_resonator": "Follow the shelf north-west. Where does the receiver pulse fastest on the deeper seabed?"
+          }
         }
       },
       {
@@ -135,7 +149,7 @@
         "order": 5,
         "chapter": 2,
         "region": "arrival_basin",
-        "prompt": "Search the north shore for a carved plinth. Read it, then compare your observations in the journal.",
+        "prompt": "From the outer shelf, swim east to the north shore. What can you read on the carved plinth?",
         "detail": "Read the notched interval carvings beside the shore and test the pillars.",
         "completeWhen": {
           "kind": "all_discoveries",
@@ -147,7 +161,7 @@
         "chapter": 2,
         "order": 6,
         "region": "arrival_basin",
-        "prompt": "Study the three controls beside the plinth. How do their marks change when you turn them?",
+        "prompt": "Compare a pair of observations in the journal. How do the marks on the three nearby controls change when you turn them?",
         "completeWhen": {
           "kind": "puzzle_solved",
           "puzzle": "puz_basin_upper_conduit"
@@ -158,11 +172,15 @@
         "order": 7,
         "chapter": 3,
         "region": "submerged_ruins",
-        "prompt": "Follow the lit walk north from the controls. Dive at the far end and survey the ribs and the flutes to the east.",
+        "prompt": "Follow the lit walk north. What lies beneath the far landing, twelve metres down?",
         "detail": "Follow the open northern channel and listen along the eastern fluted wall.",
         "completeWhen": {
           "kind": "all_discoveries",
-          "discoveries": ["ruins_submerged_ribs", "ruins_acoustic_flutes"]
+          "discoveries": ["ruins_submerged_ribs", "ruins_acoustic_flutes"],
+          "followUps": {
+            "ruins_submerged_ribs": "Survey the ribs twelve metres below the far end of the walk.",
+            "ruins_acoustic_flutes": "Listen along the fluted wall east of the submerged ribs. Where is the sound clearest?"
+          }
         }
       },
       {
@@ -181,11 +199,15 @@
         "order": 9,
         "chapter": 4,
         "region": "submerged_ruins",
-        "prompt": "Follow the slope north. Listen at the lower bench and read the markings in the eastern alcove.",
+        "prompt": "Follow the slope north. What can you hear at the lower bench, below twenty metres?",
         "detail": "Track the receiver clarity to the lower dish and read the carved wave tablet.",
         "completeWhen": {
           "kind": "all_discoveries",
-          "discoveries": ["ruins_deep_signal_clarity", "ruins_liquid_wave_glyphs"]
+          "discoveries": ["ruins_deep_signal_clarity", "ruins_liquid_wave_glyphs"],
+          "followUps": {
+            "ruins_deep_signal_clarity": "Listen at the lower bench, west of the carved tablet. Where is the signal clearest?",
+            "ruins_liquid_wave_glyphs": "Explore the alcove east of the lower bench. What can you read in the carvings?"
+          }
         }
       },
       {

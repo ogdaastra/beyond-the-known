@@ -118,6 +118,13 @@ unknown fields are errors.
 | `structures`  | `name`, `region`, `model?`, `position?`, `discoveries[]`, `spoilerTier`                                                                                                        |
 | `story`       | `title`, `regions[]`, `opening {title, subtitle, beats[], firstGoal}`, `arrivalCards[]`, `chapters[]`, `goals[]`, `equipmentGrants[]`, `revelation?`, `spoilerTier`            |
 
+An `all_discoveries` condition can include `followUps`, a map from IDs in its
+`discoveries` list to short questions. After a partial survey, gameplay presents
+the question for the first outstanding observation, falling back to the goal
+prompt. Text can change while the goal ID stays the same.
+The HUD reads the emitted text and derives counts from the same records.
+No extra state is saved.
+
 ### Graph validation (`tools/validators/content-graph.ts`)
 
 Errors (fail CI): duplicate IDs, missing references, invalid bounds, self-prerequisites,

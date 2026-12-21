@@ -251,8 +251,18 @@ export const goalConditionSchema = z.discriminatedUnion('kind', [
     })
     .strict(),
   z
-    .object({ kind: z.literal('all_discoveries'), discoveries: z.array(stableIdSchema).min(1) })
-    .strict(),
+    .object({
+      kind: z.literal('all_discoveries'),
+      discoveries: z.array(stableIdSchema).min(1),
+      /** Optional questions keyed by outstanding discovery, after the first observation. */
+      followUps: z.record(stableIdSchema, z.string().min(1).max(140)).optional(),
+    })
+    .strict()
+    .refine(
+      ({ discoveries, followUps }) =>
+        Object.keys(followUps ?? {}).every((id) => discoveries.includes(id)),
+      'Follow-up questions must belong to the same investigation',
+    ),
   z.object({ kind: z.literal('any_insight'), insights: z.array(stableIdSchema).min(1) }).strict(),
   z.object({ kind: z.literal('puzzle_solved'), puzzle: stableIdSchema }).strict(),
 ]);

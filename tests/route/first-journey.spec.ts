@@ -117,14 +117,20 @@ test('new game to the first staged change on foot and in water', async ({ page }
   };
   await lock();
   await page.setViewportSize({ width: 320, height: 180 });
-  const go = async (x: number, z: number, d = 0) => {
-    await travel(page, x, z, d);
-  };
+  const go = (x: number, z: number, d = 0) => travel(page, x, z, d);
+  const gear = page.locator('.survey-gear');
+  let maxDraws = 0;
+  let maxTriangles = 0;
   const observe = async (id: string) => {
     const site = await page.evaluate((id) => {
       const d = (window as Host).__BTK__?.content.bundle.discoveries.find((d) => d.id === id);
       if (!d?.location) throw new Error('Missing site');
-      return { point: d.location.position, trigger: d.trigger, title: d.title };
+      return {
+        point: d.location.position,
+        trigger: d.trigger,
+        title: d.title,
+        heading: d.storyMoment?.heading,
+      };
     }, id);
     const [x, y, z] = site.point;
     if (site.trigger !== 'proximity') {
@@ -143,6 +149,15 @@ test('new game to the first staged change on foot and in water', async ({ page }
     } finally {
       if (site.trigger !== 'proximity') await page.keyboard.up(k);
     }
+    if (!site.heading) throw new Error('Expected an authored moment');
+    const reader = page.locator('.story-reader');
+    await expect(reader).toBeVisible();
+    await expect(reader.locator('h2')).toHaveText(site.heading);
+    await expect(reader.locator('.story-caption')).not.toBeEmpty();
+    const stats = await page.evaluate(() => (window as Host).__BTK__?.render.stats());
+    if (!stats) throw new Error('Missing render stats');
+    maxDraws = Math.max(maxDraws, stats.drawCalls);
+    maxTriangles = Math.max(maxTriangles, stats.triangles);
     return site.title;
   };
   const connect = async (a: string, b: string) => {
@@ -168,12 +183,18 @@ test('new game to the first staged change on foot and in water', async ({ page }
   await go(24, 86.2);
   await observe('basin_silent_craft');
   await go(16, 80);
+  await go(64, 78);
+  await go(64, 71);
+  await observe('basin_compact_horizon');
+  await go(64, 78);
+  await go(16, 80);
   await go(8, 50.25);
   const first = await observe('basin_split_blade_arches');
   await go(-8, 30.25);
   await observe('basin_dry_channels');
   await go(0, 14.25);
   await observe('basin_subterranean_hum');
+  await expect(gear).toContainText('RX');
   await go(20, 6.25);
   await observe('basin_hollow_sounding');
   await go(-20, 12);
@@ -185,6 +206,7 @@ test('new game to the first staged change on foot and in water', async ({ page }
   await go(-68, -41.75);
   await go(-68, -41.75, 18.4);
   await observe('basin_seabed_resonator');
+  await expect(gear).toContainText('Air ×2');
   await go(-68, -41);
   await go(-22, -49.75);
   const second = await observe('basin_coastal_glyphs');
@@ -200,6 +222,10 @@ test('new game to the first staged change on foot and in water', async ({ page }
   await go(-26.8, -57.4);
   await go(-26.8, -60.45);
   await go(-46, -60);
+  await go(-46, -130);
+  const height = await page.evaluate(() => (window as Host).__BTK__?.render.camera.position.y);
+  expect(height).toBeGreaterThan(2.9);
+  console.log('Reached region two on foot');
   await go(-46, -168);
   await go(0, -168);
   await go(0, -173.75, 9.1);
@@ -220,13 +246,28 @@ test('new game to the first staged change on foot and in water', async ({ page }
   await go(0, -221.75);
   await go(0, -221.75, 23.1);
   await observe('ruins_deep_signal_clarity');
+  await expect(gear).toContainText('Lamp');
+  await expect(page.locator('body')).toHaveAttribute('data-moments', '15');
+  console.log('15 distinct moments displayed on low', { maxDraws, maxTriangles });
+  expect(maxDraws).toBeLessThan(300);
+  expect(maxTriangles).toBeLessThan(750_000);
+  // Rise above the broken shelf, then descend on the open side.
+  await go(0, -224, 19);
+  await go(-14, -224, 19);
   await go(-15.9, -224, 24.35);
   await use('ruins_sluice_valve_outer', [-17.54, -24.45, -225.62]);
   await use('ruins_sluice_valve_inner', [-17.54, -24.45, -222.38]);
   await expect(page.locator('.story-reader[data-kind="sequence"]')).toBeVisible();
   await expect(page.locator('body')).toHaveAttribute('data-stages', '1');
-  const count = await page.locator('body').getAttribute('data-moments');
-  expect(Number(count)).toBeGreaterThanOrEqual(15);
+  await page.waitForFunction(() => {
+    const flow = (window as Host).__BTK__?.render.scene.getObjectByName('return-flow');
+    return flow?.visible && 'count' in flow && flow.count === 18;
+  });
+  await page.evaluate(() => {
+    (window as Host).__BTK__?.bus.on('save:completed', ({ reason }) => {
+      if (reason === 'checkpoint') document.body.dataset['saved'] = 'true';
+    });
+  });
   await connect(first, third);
   const last = await page.evaluate(
     () => (window as Host).__BTK__?.content.bundle.story?.[0]?.goals.at(-1)?.id,
@@ -234,6 +275,7 @@ test('new game to the first staged change on foot and in water', async ({ page }
   if (!last) throw new Error('Final goal missing');
   await expect(page.locator('.route-goal')).toHaveAttribute('data-goal', last);
   await page.setViewportSize({ width: 800, height: 500 });
+  await expect(page.locator('body')).toHaveAttribute('data-saved', 'true', { timeout: 15000 });
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.locator('.route-goal')).toHaveAttribute('data-goal', last, { timeout: 30000 });
@@ -243,5 +285,6 @@ test('new game to the first staged change on foot and in water', async ({ page }
       (n) => (window as Host).__BTK__?.render.scene.getObjectByName(n)?.visible,
     ),
   );
+  for (const module of ['RX', 'Air ×2', 'Lamp']) await expect(gear).toContainText(module);
   expect(errors).toEqual([]);
 });

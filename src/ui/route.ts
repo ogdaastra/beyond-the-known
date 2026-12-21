@@ -74,10 +74,10 @@ export function routeHud(root: HTMLElement): GameSystem {
       };
       off.push(
         bus.on('discovery:recorded', count),
-        bus.on('goal:changed', ({ id }) => {
+        bus.on('goal:changed', ({ id, text }) => {
           const step = route.goals.find((item) => item.id === id);
           if (step) {
-            show(id, step.prompt, step.chapter);
+            show(id, text, step.chapter);
             goal.hidden = false;
           }
         }),

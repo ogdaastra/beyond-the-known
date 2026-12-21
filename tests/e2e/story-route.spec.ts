@@ -123,6 +123,7 @@ test('field investigation advances through play and resumes at the next question
     );
   }
   for (const id of [
+    'basin_compact_horizon',
     'basin_split_blade_arches',
     'basin_dry_channels',
     'basin_subterranean_hum',
@@ -183,7 +184,9 @@ test('field investigation advances through play and resumes at the next question
   await page.waitForFunction(
     () => (window as Host).__BTK__?.render.scene.getObjectByName('field-crossing')?.visible,
   );
+  const question = await goal.locator('span').textContent();
   await observe('basin_sunken_rib_arch');
+  await expect(goal.locator('span')).not.toHaveText(question ?? '');
   await expect(goal).toHaveAttribute('data-goal', step(4));
   await expect(goal.locator('.route-progress')).toHaveText('1 / 2');
   await observe('basin_seabed_resonator');
