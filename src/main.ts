@@ -65,6 +65,7 @@ import { attachOverlooks } from './rendering/materials/overlooks';
 import { attachSummit } from './rendering/materials/summit';
 import { createCoastFinishes, type Finish } from './rendering/materials/coast';
 import { attachShelf } from './rendering/materials/shelf';
+import { attachRuinsSeabed } from './rendering/materials/ruins-seabed';
 import { attachRibs } from './rendering/materials/mount-ribs';
 import { attachStoryKit } from './rendering/materials/story-kit';
 import { attachStage } from './rendering/materials/stage';
@@ -318,6 +319,7 @@ async function boot(): Promise<void> {
   }
   const world = streamed ?? createTestWorld();
   const shelf = streamed ? attachShelf(bus, render, streamed) : undefined;
+  const ruinsSeabed = streamed ? attachRuinsSeabed(bus, render, streamed) : undefined;
   const ribs = streamed ? attachRibs(render, content.bundle.structures, coast?.finish) : undefined;
   // Preserve M1 saves in the range. Mock IDs and flat-ground poses cannot enter the basin.
   const slot = saveSlotId(streamed ? 'main_slot_1' : 'slot_1');
@@ -471,6 +473,7 @@ async function boot(): Promise<void> {
         ribs?.light.update(dt, settings.values.reducedMotion);
         basinArt?.pose(clock.elapsed, settings.values.reducedMotion);
         shelf?.update(clock.elapsed, settings.values.reducedMotion);
+        ruinsSeabed?.update();
       },
       dispose() {
         removeScene();
@@ -482,6 +485,7 @@ async function boot(): Promise<void> {
         removeStoryKit?.();
         removeStage?.();
         ribs?.dispose();
+        ruinsSeabed?.dispose();
         shelf?.dispose();
         basinArt?.dispose();
         coast?.dispose();
