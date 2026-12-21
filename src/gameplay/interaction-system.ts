@@ -69,6 +69,10 @@ export class InteractionSystem implements GameSystem {
     };
   }
 
+  get scanInFocus(): boolean {
+    return this.focused?.verb === 'scan';
+  }
+
   private focus(target: Target | null): void {
     if (this.focused === target) return;
     this.focused = target;

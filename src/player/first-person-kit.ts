@@ -29,6 +29,7 @@ export class FirstPersonKit implements GameSystem {
     private readonly createKit: () => ReturnType<typeof makeFieldKit> = makeFieldKit,
     private readonly bracing: () => boolean = () => false,
     private readonly gliding: () => boolean = () => false,
+    private readonly scanInFocus: () => boolean = () => false,
   ) {}
   init(services: KitServices) {
     if (this.kit) throw new Error('Kit already active');
@@ -77,7 +78,12 @@ export class FirstPersonKit implements GameSystem {
       receiver.visible = input.isDown('use_equipment');
       scanner.visible = !receiver.visible;
       const using = receiver.visible || input.isDown('scan');
-      this.raised += (Number(using) - this.raised) * ease;
+      // Tip the scanner up on clear focus. Keep a hand free on a climb
+      // and leave recording entirely to the normal hold action.
+      const ready = !climbing && this.scanInFocus();
+      const height = using ? 1 : ready ? 0.42 : 0;
+      const response = using && !still ? 1 - Math.exp(-24 * dt) : ease;
+      this.raised += (height - this.raised) * response;
       this.reach = still
         ? 0
         : input.wasPressed('interact')
@@ -111,7 +117,7 @@ export class FirstPersonKit implements GameSystem {
         0.21 * this.brace +
         0.08 * this.glide +
         breath +
-        0.035 * stride +
+        grip * 0.035 * stride +
         0.09 * this.reach +
         (swimming ? 0.065 : climbing ? 0.085 : 0) +
         0.055 * wave +
@@ -134,13 +140,12 @@ export class FirstPersonKit implements GameSystem {
     right.position.set(
       (0.535 - 0.321 * active - 0.036 * tuck - grip * (0.025 * sweep + 0.025 * lift)) * spread,
       -0.49 +
-        breath -
-        0.024 * stride +
+        grip * (breath - 0.024 * stride) +
         0.287 * active -
         0.014 * tuck -
         grip * (0.033 * wave + 0.06 * pull),
       -0.835 +
-        0.035 * stride +
+        grip * 0.035 * stride +
         0.295 * active +
         0.05 * tuck +
         grip * (0.045 * sweep + 0.025 * lift),
@@ -148,7 +153,7 @@ export class FirstPersonKit implements GameSystem {
     right.rotation.set(
       0.47 - 0.19 * active - 0.095 * tuck - grip * (0.12 * wave + 0.09 * lift),
       0.35 - 0.12 * active,
-      -0.08 + 0.045 * stride - grip * (0.08 * sweep + 0.05 * pull),
+      -0.08 + grip * (0.045 * stride - 0.08 * sweep - 0.05 * pull),
     );
 
     body.visible = camera.rotation.x < -0.42;
