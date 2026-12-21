@@ -14,7 +14,9 @@ by six independent AI agents under one human creative director. Depth over size,
 graphical complexity, discoveries over conventional progression.
 
 Read [docs/design/DESIGN_PILLARS.md](docs/design/DESIGN_PILLARS.md) once per session. Every
-decision is judged against it.
+decision is judged against it. At session start, each developer reviews the four required
+images individually in [docs/design/REFERENCES.md](docs/design/REFERENCES.md) for game design,
+not as visual targets. The old catalogue is optional.
 
 ## 2. Who you are
 
