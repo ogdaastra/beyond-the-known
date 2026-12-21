@@ -42,10 +42,19 @@ test('the upgraded tools draw only their own modules and revert on an older save
     (window as Host).__BTK__?.persistence.save('main_slot_2' as SaveSlotId, 'manual'),
   );
   expect(await draw()).toEqual([]);
-  await record('basin_silent_craft');
+  const upgrades = await page.evaluate(
+    () => (window as Host).__BTK__?.content.bundle.story?.[0]?.equipmentGrants ?? [],
+  );
+  const earn = async (kind: string) => {
+    const grant = upgrades.find((g) => g.capability === kind);
+    if (!grant) throw new Error('Missing equipment');
+    await record(grant.discovery);
+    await expect(page.locator('.hud-notifications')).toContainText(grant.notification);
+  };
+  await earn('dive_light');
   await expect.poll(draw, { timeout: 15000 }).toEqual(['lamp-housing']);
-  await record('basin_uncorroded_alloy');
-  await record('basin_subterranean_hum');
+  await earn('dive_depth');
+  await earn('signal_range');
   await expect.poll(draw).toEqual(['lamp-housing', 'reserve-cell']);
   await page.keyboard.down('f');
   await expect.poll(draw).toEqual(['receiver-winding']);
@@ -54,4 +63,5 @@ test('the upgraded tools draw only their own modules and revert on an older save
     (window as Host).__BTK__?.persistence.load('main_slot_2' as SaveSlotId),
   );
   await expect.poll(draw).toEqual([]);
+  await expect(page.locator('.survey-gear')).toBeHidden();
 });
