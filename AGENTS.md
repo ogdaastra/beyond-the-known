@@ -17,6 +17,9 @@ Read [docs/design/DESIGN_PILLARS.md](docs/design/DESIGN_PILLARS.md) once per ses
 decision is judged against it. For reference review, follow
 [docs/design/REFERENCES.md](docs/design/REFERENCES.md): review each image in the sections for
 your assignment individually. Use references for game design, not as visual targets.
+Read these rules from `origin/main` before relying on a branch handoff: handoffs carry progress,
+not policy. Do not restore retired instructions in prompts, handoffs or generated copies.
+The reference-instructions CI check runs even for docs-only PRs; do not merge if it fails.
 
 ## 2. Who you are
 
