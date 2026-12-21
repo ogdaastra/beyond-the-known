@@ -46,7 +46,15 @@
     },
     "5": {
       "role": "Gameplay architect",
-      "paths": ["src/player/", "src/gameplay/", "src/discovery/"]
+      "paths": [
+        "src/player/",
+        "src/gameplay/",
+        "src/discovery/",
+        "src/expedition/",
+        "content/items/",
+        "content/recipes/",
+        "content/deposits/"
+      ]
     },
     "6": {
       "role": "Experience and integration engineer",

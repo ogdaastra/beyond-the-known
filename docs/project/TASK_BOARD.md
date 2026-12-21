@@ -6,7 +6,19 @@ only. To ask another agent for something, add it to **your own** lane's Requests
 every agent reads all Requests sections at session start. Move finished tasks to the lane's Done
 list with the PR number.
 
-Solo integration (2026-12-21) — #349 included #346–#348. #351 and #352 landed, and the unchanged live journey passed on 870b79e. Stopped at the director’s request. #353 needs browser CI follow-up before #354. Blind timing, comprehension and real laptop budgets are open.
+Solo development (2026-12-21, D-050): one developer owns every lane. Handoffs and requests between agents have ended. #353 and #354 landed.
+
+| Solo task  | Player-facing increment                                                        | Status      |
+| ---------- | ------------------------------------------------------------------------------ | ----------- |
+| T-M4-A5-10 | Gather, fabricate and fit equipment; the survey craft as a walk-in home; saved | in review   |
+| T-M4-A5-11 | Salvage: old machinery to open, components, blueprints, batteries              | in progress |
+| T-M4-A5-12 | First habitat: placement, power, air, storage, dismantling, saved              | ready       |
+| T-M4-A5-13 | Vehicles: Skimmer, then Manta and Strider, with charge, storage and recovery   | ready       |
+| T-M4-A5-14 | Day and night, weather, survival modes, depth pressure and recovery            | ready       |
+| T-M4-A5-15 | Wildlife that reacts to light, noise and the player; the first enormous animal | ready       |
+| T-M4-A5-16 | Moving-interior and docking prototype before Atlas and Horizon                 | ready       |
+
+Open and waiting on people or hardware: blind timing and comprehension, real laptop budgets, the M4 approval.
 
 Round 12 (2026-12-20): merged the story content, title and opening, route light, sky, art and A2's first route stops; A5's and A6's stacks were sent back to fit each other and the story content (see PRIORITIES.md). Stacks merge by their tip (D-045). Round 11b (2026-12-20, D-044): the creative director wants huge gameplay and story changes. The story-slice tasks at the top of every lane come first. Round 11 merged 36 PRs; every lane has at least ten ready tasks.
 Current milestone: **M3: Playable story slice** (D-044); M2 awaits the creative director's verdict (see [ROADMAP.md](ROADMAP.md)). M1 is complete (D-024).

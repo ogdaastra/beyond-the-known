@@ -44,19 +44,40 @@ explore  ->  observe  ->  record  ->  connect  ->  understand  ->  apply  ->  ex
   ("this is the same signal as before"). Prerequisites never block physical access.
 - The content graph validator guarantees every discovery and insight is reachable.
 
+## Technology and home
+
+Two further progressions support the first (D-050). Neither replaces it, and neither unlocks an
+answer: a physical limit may need equipment, an intellectual one never does.
+
+- **Technology.** Gather materials where the ground says they should be, recover components and
+  blueprints from old machinery, and fabricate equipment. Every piece changes what the player
+  can do: work harder stone, stay down longer, carry more, see in the dark. Each opens a reason
+  to go back somewhere.
+- **Infrastructure.** The survey craft is the first home: shelter, a locker and a fabricator with
+  a slow charge of its own. Habitats, power, vehicles and docks grow from there.
+
+Rules that keep it from becoming a chore:
+
+- Sites are few, visible and learnable. One survey says where a material occurs and marks its
+  neighbours for a moment. Worked sites recover, so nothing essential can be used up.
+- Chains are at most three steps long, and nearly everything is one trip away from the bench.
+- Fabrication spends materials, charge and space together at the end, or nothing at all.
+- Handling a material teaches the recipes that need it. Blueprints come from looking at things.
+
 ## Systems
 
-| System          | Summary                                                                  | Owner    |
-| --------------- | ------------------------------------------------------------------------ | -------- |
-| Movement        | Walk, run, crouch, jump, swim, dive, climb. Physical presence, readable. | A5       |
-| Scanner         | Focus on something to record it; reads structure and composition.        | A5       |
-| Signal receiver | Hears and tunes transmissions; direction and pattern matter.             | A5/A6    |
-| Interaction     | Use, touch, read, listen. Mechanisms respond to actions, not flags.      | A5       |
-| Journal         | Evidence by region and type, player-made connections, earned insights.   | A6       |
-| Wildlife        | Alien organisms with behaviours worth watching; scannable.               | A5/A4    |
-| Atmosphere      | Sky, weather, water, light and sound that make places feel alive.        | A1/A4/A6 |
-| World           | Streamed, handcrafted terrain, caves, oceans and structures.             | A2       |
-| Saves           | Local, automatic and manual, exportable.                                 | A6       |
+| System          | Summary                                                                   | Owner    |
+| --------------- | ------------------------------------------------------------------------- | -------- |
+| Movement        | Walk, run, crouch, jump, swim, dive, climb. Physical presence, readable.  | A5       |
+| Scanner         | Focus on something to record it; reads structure and composition.         | A5       |
+| Signal receiver | Hears and tunes transmissions; direction and pattern matter.              | A5/A6    |
+| Interaction     | Use, touch, read, listen. Mechanisms respond to actions, not flags.       | A5       |
+| Journal         | Evidence by region and type, player-made connections, earned insights.    | A6       |
+| Wildlife        | Alien organisms with behaviours worth watching; scannable.                | A5/A4    |
+| Atmosphere      | Sky, weather, water, light and sound that make places feel alive.         | A1/A4/A6 |
+| World           | Streamed, handcrafted terrain, caves, oceans and structures.              | A2       |
+| Expedition      | Gathering, pack, recipes, equipment, the survey craft and its fabricator. | Solo     |
+| Saves           | Local, automatic and manual, exportable.                                  | A6       |
 
 ## Regions (working names)
 
@@ -79,7 +100,8 @@ In scope for the vertical slice: everything in the systems table at slice qualit
 complete mystery chain of 15 to 25 discoveries across three locations.
 
 Out of scope until the vertical slice is proven: multiplayer, mobile and touch, additional
-planets, combat, crafting, survival meters, procedural generation of core content, voice acting.
+planets, combat, procedural generation of core content, voice acting. Crafting, vehicles,
+habitats, wildlife and optional survival are in scope from 2026-12-21 (D-050).
 
 Danger is environmental (depth, darkness, falls, the unknown). No combat at all (DECISIONS.md,
 D-019).

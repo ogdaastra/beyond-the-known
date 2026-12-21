@@ -39,8 +39,8 @@ export function createControlHints(input: InputService, dismiss: () => void) {
     refresh(enabled: boolean) {
       panel.hidden = !enabled;
       if (!enabled) return;
-      const { journal, interact } = input.bindings();
-      guide.textContent = `Click the view to look around · Esc to pause · ${key(interact[0] ?? '')} to interact · ${key(journal[0] ?? '')} for journal`;
+      const { journal, interact, inventory } = input.bindings();
+      guide.textContent = `Click the view to look around · Esc to pause · ${key(interact[0] ?? '')} to interact · ${key(journal[0] ?? '')} for journal · ${key(inventory[0] ?? '')} for pack`;
       list.replaceChildren(
         ...controlHints(input.bindings()).map(([keys, action]) => {
           const row = document.createElement('li');

@@ -60,6 +60,10 @@ run synchronously; a throwing handler is isolated and logged.
 | `discovery:connection-attempted`         | A5         | Recorded set size and new insight or null              |
 | `journal:opened/closed`                  | A6         | Journal visibility                                     |
 | `ui:notification`                        | any        | Show a short message                                   |
+| `inventory:changed/full`                 | expedition | Items entered or left the pack, or had no room         |
+| `item:handled/crafted`                   | expedition | First contact with an item, a finished job             |
+| `recipe:learned`                         | expedition | A recipe became available                              |
+| `loadout:changed`                        | expedition | Worn equipment or the tracked recipe changed           |
 | `save:requested/completed/failed/loaded` | A6         | Save lifecycle                                         |
 | `audio:cue`                              | any        | A sound should be heard (position optional)            |
 | `debug:teleport-requested`               | tools      | Developer teleport                                     |
@@ -117,6 +121,12 @@ unknown fields are errors.
 | `creatures`   | `name`, `regions[]`, `model?`, `scanDiscovery?`, `spoilerTier`                                                                                                                 |
 | `structures`  | `name`, `region`, `model?`, `position?`, `discoveries[]`, `spoilerTier`                                                                                                        |
 | `story`       | `title`, `regions[]`, `opening {title, subtitle, beats[], firstGoal}`, `arrivalCards[]`, `chapters[]`, `goals[]`, `equipmentGrants[]`, `revelation?`, `spoilerTier`            |
+| `items`       | `name`, `description`, `source?`, `category`, `stack`, `icon`, `tint`, `equipment? {slot, effects}`, `use?`                                                                    |
+| `recipes`     | `group`, `ingredients[]`, `result`, `power`, `seconds`, `unlock` (`start` / `materials` / `blueprint`)                                                                         |
+| `deposits`    | `region`, `name`, `model`, `yields[]`, `toolTier`, `seconds`, `regrowSeconds`, `sites [x, z, size][]`                                                                          |
+
+`interaction:focus-changed` can carry `label` (names the target), `blocked` (the action cannot
+succeed yet, shown without a key) and `scan` (a second action on the scan key).
 
 The optional `storyMoment.motif` holds three integers from 0 to 4. These
 scale degrees set the spacing of three glints and the pitches of three notes.
@@ -155,7 +165,9 @@ discoveries, insights earned only by observation, references to deprecated conte
 }
 ```
 
-- Section keys: `player`, `discovery`, `world`, `puzzles`, `settings` (adding one is minor).
+- Section keys: `player`, `discovery`, `world`, `puzzles`, `settings`, `expedition` (adding one is
+  minor). A provider's optional `reset()` runs when a save has no such section, so an older save
+  starts that system empty instead of keeping what the page held.
 - Each section owner bumps its `version` when its data shape changes and adds a
   `SaveMigration { from, migrate }`. Migrations are never deleted.
 - A section newer than the running game is rejected (no silent data loss).
