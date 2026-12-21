@@ -76,6 +76,7 @@ const layers = 16;
 const vertexShader = `
   attribute vec4 emitter;
   attribute float degree;
+  attribute vec2 plume;
   uniform float seconds;
   uniform vec4 response, localLight;
   uniform vec3 stageLight;
@@ -103,6 +104,14 @@ const vertexShader = `
       centre.y += 1.05 + i*0.55;
       radius = i == 0.0 ? vec2(3.7,2.1) : vec2(1.1,2.6);
       strength = (i == 0.0 ? 0.29 : 0.20) + bloom*0.21;
+    } else if (plume.x > 0.0) {
+      // Scatter in three bands, each with its own depth test. From nearby
+      // leave the view clear for the carving and its three pitch marks.
+      float band = i - 5.0;
+      centre.y += plume.x;
+      centre.xz += vec2(cos(seed),sin(seed)) * (0.23*band*band);
+      radius = vec2(0.47 + band*0.13, plume.y);
+      strength = (0.41 + band*0.055) * smoothstep(10.0,21.0,rangeM);
     } else if (degree >= 0.0) {
       // Three of the original motes hang just off the rim. Space them across
       // the view plane so swimming around a site never reverses the phrase.
@@ -160,14 +169,28 @@ export function createSiteLights(
   const emitters = new Float32Array(points.length * layers * 4);
   // Author once at upload. The low preset uses just the first eight layers.
   const degrees = new Float32Array(points.length * layers).fill(-1);
+  const plumes = new Float32Array(points.length * layers * 2);
   let column = 0;
   for (const site of sites) {
     if (!site.location || site.deprecated) continue;
     site.storyMoment?.motif?.forEach((degree, note) => {
       degrees[(2 + note) * points.length + column] = degree;
     });
+    // Low already draws these three motes. Lift them into the water column
+    // without extending the site's range or crossing the surface.
+    const depth = -site.location.position[1];
+    if (site.storyMoment?.motif && depth > 7) {
+      const span = Math.min(12, depth - 4.5);
+      for (let band = 0; band < 3; band++) {
+        const lift = 3 + (0.12 + 0.41 * band) * span;
+        const index = 2 * ((5 + band) * points.length + column);
+        plumes[index] = lift;
+        plumes[index + 1] = Math.min(span * 0.31, depth - lift - 0.3);
+      }
+    }
     column++;
   }
+  geometry.setAttribute('plume', new InstancedBufferAttribute(plumes, 2));
   geometry.setAttribute('degree', new InstancedBufferAttribute(degrees, 1));
   for (let i = 0; i < layers; i++)
     points.forEach((point, j) => {

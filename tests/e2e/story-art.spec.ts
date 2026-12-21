@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Mesh, MeshBasicMaterial } from 'three';
+import type { InstancedBufferGeometry, Mesh, MeshBasicMaterial, ShaderMaterial } from 'three';
 import type { GameServices, SaveSlotId } from '../../src/contracts';
 
 type Host = Window & { __BTK__?: GameServices };
@@ -24,6 +24,26 @@ test('story carvings draw on the walk and their inlay remembers a visit', async 
     const site = root?.children.find((s) => s.position.x === 0 && s.position.z === 12);
     const inset = site?.getObjectByName('story-inlay') as Mesh | undefined;
     if (!g || !root || !inset) throw new Error('Missing carving');
+    const batch = g.render.scene.getObjectByName('site-light') as
+      Mesh<InstancedBufferGeometry, ShaderMaterial> | undefined;
+    if (!batch?.material.depthTest) throw new Error('Missing depth-tested light');
+    const plume = batch.geometry.getAttribute('plume');
+    const anchors = batch.geometry.getAttribute('emitter');
+    const regions = new Set<string>();
+    let bands = 0;
+    for (let i = 0; i < plume.count; i++) {
+      if (!plume.getX(i)) continue;
+      const y = anchors.getY(i);
+      if (y >= -7 || anchors.getW(i) >= 8 || y + plume.getX(i) + plume.getY(i) >= 0)
+        throw new Error('A band crossed the surface or left the low preset');
+      const site = g.content.bundle.discoveries.find(
+        ({ location }) =>
+          location?.position[0] === anchors.getX(i) && location.position[2] === anchors.getZ(i),
+      );
+      if (!site?.storyMoment) throw new Error('Unexpected light column');
+      regions.add(site.region);
+      bands++;
+    }
     const lamp = inset.material as MeshBasicMaterial;
     const slot = 'main_slot_2' as SaveSlotId;
     await g.persistence.save(slot, 'manual');
@@ -38,12 +58,16 @@ test('story carvings draw on the walk and their inlay remembers a visit', async 
     inset.onAfterRender = original;
     return {
       drew,
+      bands,
+      regions: regions.size,
       red: lamp.color.r,
       forms: new Set(root.children.map((s) => s.name)).size,
       sites: root.children.length,
     };
   });
   expect(result.drew).toBe(true);
+  expect(result.bands).toBeGreaterThanOrEqual(6);
+  expect(result.regions).toBe(2);
   expect(result.forms).toBe(3);
   expect(result.sites).toBeGreaterThanOrEqual(15);
   await page.keyboard.press('e');
