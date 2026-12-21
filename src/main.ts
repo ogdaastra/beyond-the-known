@@ -539,7 +539,13 @@ async function boot(): Promise<void> {
   if (streamed && !orbitOnly) {
     systems.push(
       ...(basinControl
-        ? [crossing(basinControl.binding().puzzle, () => basinControl.binding().bank.solved)]
+        ? [
+            crossing(
+              basinControl.binding().puzzle,
+              () => basinControl.binding().bank.solved,
+              () => settings.values.reducedMotion,
+            ),
+          ]
         : []),
       ...(localLight
         ? [

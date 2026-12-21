@@ -124,3 +124,34 @@ test('the split and tapered rock faces draw on opposite sides of the swim', asyn
   expect(result.west).toBeLessThan(-65);
   expect(result.east).toBeGreaterThan(-53);
 });
+
+test('the first landing joins the controls to the walk and lights lead to the far end', async ({
+  page,
+}) => {
+  test.slow();
+  await page.setViewportSize({ width: 320, height: 180 });
+  await page.goto('/?debug');
+  await page.waitForFunction(() => !!(window as Host).__BTK__);
+  await page.evaluate(() => (window as Host).__BTK__?.render.setQuality('low'));
+  await openCrossing(page);
+  const result = await page.evaluate(async () => {
+    const g = (window as Host).__BTK__;
+    if (!g) throw new Error('No world');
+    const mesh = g.render.scene.getObjectByName('crossing-lights') as InstancedMesh;
+    const early = mesh.count;
+    const landings = [
+      [-29.5, -60],
+      [-46, -60],
+      [-46, -168],
+      [-1, -168],
+    ].map(
+      ([x = 0, z = 0]) => g.physics.raycast([x, 2.5, z], [0, -1, 0], 1.3, ['static'])?.point[1],
+    );
+    const start = g.clock.elapsed;
+    while (g.clock.elapsed - start < 4.1) await new Promise(requestAnimationFrame);
+    return { early, late: mesh.count, capacity: mesh.instanceMatrix.count, landings };
+  });
+  expect(result.early).toBeLessThan(result.late);
+  expect(result.late).toBeLessThanOrEqual(result.capacity);
+  for (const y of result.landings) expect(y).toBeCloseTo(1.36, 2);
+});
