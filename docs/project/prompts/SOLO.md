@@ -1,7 +1,7 @@
 # Session prompt: one agent does it all (solo)
 
-Paste everything inside the box into one new Claude Code cloud session on the `beyond-the-known`
-environment, with the highest reasoning effort you can spare. It does the work of all six agents
+Paste everything inside the box into one new session of any coding agent (Claude Code, Codex
+or similar), with the highest reasoning effort you can spare. It does the work of all six agents
 and of the coordinator's merging for the current milestone (D-048). Do not run it at the same
 time as the six agent sessions: they would edit the same files.
 
@@ -26,7 +26,8 @@ resumable. The acceptance list is M3 in docs/project/ROADMAP.md.
    handoffs in docs/project/handoffs/. You may read every file, including docs/lore/: you are
    also the universe architect. Run `npm ci && npm run check`. Then load the reference bundle:
    read docs/design/REFERENCES.md, run `python3 docs/design/references/fetch.py
-   /tmp/btk-references` and look at every image with the Read tool. Before you build or
+   /tmp/btk-references` and open and view every image. If the download is blocked, work from
+   the text in REFERENCES.md and tell me. Before you build or
    restyle any place, compare it with two game frames and two photos from the bundle, and say
    which in the PR. Take the principle (light, colour by depth, landmarks, silhouettes), never
    the picture: build it with your own shapes and CC0 or self-made assets.
@@ -52,10 +53,11 @@ resumable. The acceptance list is M3 in docs/project/ROADMAP.md.
 5. Merging (D-048): you may squash-merge your own PRs into main when CI is green, never a red
    PR or a draft, never force-push main. Do not wait idle for CI: start the next feature on a
    branch from your open PR and merge in order when each run is green. Re-run a failed browser
-   job once before treating it as red. Branches: claude/solo-<task-id>-<slug>.
-6. After each merge Vercel deploys main within a minute or two. Every few merges, open the
-   live site in a headless browser (Chromium and Playwright are installed), start a new game
-   and check the changes are there with no page errors.
+   job once before treating it as red. Branches: solo/<task-id>-<slug>. If you have no way
+   to merge, leave each PR ready for review, in order, and tell me which to merge.
+6. After each merge Vercel deploys main within a minute or two. Every few merges, if you can
+   run a headless browser (Playwright), open the live site, start a new game and check the
+   changes are there with no page errors.
 7. Verify with `npm run check` plus only the browser tests for what you touched
    (`npx playwright test <spec> --workers=1`). CI runs the full suite in about 5 minutes; never
    run the whole browser suite locally. Never ask me whether to continue.
