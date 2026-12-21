@@ -56,4 +56,28 @@ test('a saved observation updates the question and a crossing changes the card',
   await expect(card).not.toHaveText(area ?? '', { timeout: 20000 });
   await page.reload();
   await expect(goal).toHaveText(changed ?? '', { timeout: 20000 });
+  await page.setViewportSize({ width: 320, height: 180 });
+  await page.locator('#game-canvas').click();
+  await page.waitForFunction(() => !!document.pointerLockElement);
+  const fits = await page.locator('.route-goal').evaluate((panel) => {
+    const game = (window as Window & { __BTK__?: GameServices }).__BTK__;
+    const steps = game?.content.bundle.story?.[0]?.goals;
+    const copy = panel.cloneNode(true) as HTMLElement;
+    const line = copy.querySelector('span');
+    if (!steps?.length || !line) throw new Error('Missing questions');
+    panel.after(copy);
+    try {
+      return steps.every(({ prompt, completeWhen }) => {
+        const more = completeWhen?.kind === 'all_discoveries' && completeWhen.followUps;
+        return [prompt, ...Object.values(more || {})].every((text) => {
+          line.textContent = text;
+          const rect = copy.getBoundingClientRect();
+          return rect.top >= 0 && rect.bottom <= innerHeight && rect.right <= innerWidth;
+        });
+      });
+    } finally {
+      copy.remove();
+    }
+  });
+  expect(fits).toBe(true);
 });

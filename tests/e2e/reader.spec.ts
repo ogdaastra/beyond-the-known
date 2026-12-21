@@ -51,6 +51,21 @@ test('a recorded moment pages and replays without interrupting mouse look', asyn
   });
   expect(layout.gap).toBeGreaterThan(0);
   expect(layout.visible && layout.pageFits).toBe(true);
+  // At this height a long passage used to push its last lines and R hint
+  // below the window. Turn one column without skipping the rest of the page.
+  await page.locator('#ui-root').evaluate((root) => {
+    root.style.setProperty('--text-scale', '1');
+  });
+  await page.setViewportSize({ width: 320, height: 180 });
+  const sheet = reader.locator('.story-sheet');
+  await expect(reader.locator('small')).toContainText('Part 1/');
+  await expect(reader).toBeInViewport({ ratio: 1 });
+  await expect(reader.locator('small')).toBeInViewport({ ratio: 1 });
+  const passage = await sheet.textContent();
+  await page.keyboard.press('r');
+  await expect(reader.locator('small')).toContainText('Part 2/');
+  expect(await sheet.textContent()).toBe(passage);
+  expect(await sheet.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
   expect(await page.evaluate(() => !!document.pointerLockElement)).toBe(true);
   await page.keyboard.press('j');
   await expect(reader).toBeHidden();

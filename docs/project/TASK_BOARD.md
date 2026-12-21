@@ -603,6 +603,7 @@ Solo check (2026-12-21) — Public 0afb716 reached the opening in 10.55 s and on
 
 | ID         | Task                                                                                                             | Status               |
 | ---------- | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
+| T-M3-A6-23 | Keep every page and its controls readable in short windows at large text sizes                                   | in progress (solo)   |
 | T-M3-A6-22 | Keep the investigation and reader legible together on compact screens and with larger text                       | in review #346       |
 | T-M3-A6-21 | Story slice: retire the temporary text mirrors; title to revelation reads A3's text; one goal line (fix on #326) | done #338            |
 | T-M3-A6-14 | Story slice: title screen with new game and continue                                                             | done #297            |

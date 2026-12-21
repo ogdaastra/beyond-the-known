@@ -35,7 +35,9 @@ export class SurveyGear implements GameSystem {
     panel.className = 'survey-gear';
     const tools = document.createElement('div');
     const kit = document.createElement('span');
-    tools.append(this.heading, kit);
+    const compact = document.createElement('span');
+    compact.className = 'gear-compact';
+    tools.append(this.heading, kit, compact);
     const gauge = document.createElement('div');
     gauge.className = 'dive-reserve';
     const depthLabel = document.createElement('span');
@@ -69,6 +71,9 @@ export class SurveyGear implements GameSystem {
       this.receiver = equipped.has('signal_range');
       this.reserve = equipped.has('dive_depth');
       kit.textContent = [...equipped].map((capability) => readouts[capability]).join('   /   ');
+      compact.textContent = [...equipped]
+        .map((capability) => readouts[capability].split(' ')[0])
+        .join(' · ');
       tools.hidden = !kit.textContent;
       panel.hidden = tools.hidden && gauge.hidden;
       bus.emit('equipment:changed', {

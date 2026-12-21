@@ -122,6 +122,9 @@ Captions follow the sound setting. The journal retains the full record.
 While the reader is open on compact screens, the investigation moves to the
 opposite corner. The notification stack follows the height of the question
 as text wraps, leaving both the question and the page visible.
+If a passage is taller than the window, the reader splits it at line breaks
+and shows a part number. R and automatic reading both finish those parts
+before moving to the next passage. The progress strip tracks whole passages.
 
 ## Story record
 
