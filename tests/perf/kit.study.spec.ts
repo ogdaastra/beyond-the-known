@@ -14,7 +14,7 @@ test('the default kit draws each hand and the suit once with their own cameras',
       return (
         render?.view.scene.getObjectByName('first-person-hands') &&
         render.scene.getObjectByName('suit') &&
-        render.scene.getObjectByName('coast-cloud') &&
+        render.scene.getObjectByName('day-sky') &&
         render.scene.getObjectsByProperty('name', 'basin-outcrops').length === 4
       );
     },

@@ -34,14 +34,14 @@ const light = `
       float shelf = smoothstep(1.0, 9.0, depth) * (1.0 - smoothstep(20.0, 38.0, depth));
       vec3 absorption = mix(vec3(0.31, 0.12, 0.08), vec3(0.18, 0.047, 0.045), shelf);
       vec3 transmission = exp2(-depth * absorption);
-      outgoingLight = outgoingLight * transmission + seaTint * (1.0 - transmission) * (0.23 + 0.42 * shelf);
+      outgoingLight = outgoingLight * transmission + seaSun * seaTint * (1.0 - transmission) * (0.23 + 0.42 * shelf);
       // Strongest daylight near the upper shelf, then indigo, then near-black.
       float drop = smoothstep(14.0,28.0,depth);
       outgoingLight *= mix(vec3(1.0), mix(vec3(0.95,1.24,1.1),vec3(0.28,0.43,0.76),drop)
         * (1.0 - 0.65 * smoothstep(28.0,45.0,depth)),deepZone);
       vec2 archLight = passageLight(seaPosition);
       outgoingLight *= 1.0 - archLight.x * 0.52;
-      outgoingLight += (diffuseColor.rgb + 0.034) * vec3(0.34, 1.35, 1.04) * archLight.y;
+      outgoingLight += (diffuseColor.rgb + 0.034) * vec3(0.34, 1.35, 1.04) * archLight.y * seaSun;
       if (seaDetail && depth < 26.0) {
         // Intersect two warped wave trains on the actual bed. No projected
         // texture, screen-space swimming, or layers over dry silhouettes.

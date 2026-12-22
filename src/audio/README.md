@@ -112,3 +112,9 @@ A field recording can carry a three-note motif. The Music bus schedules three
 sine tones on the audio clock alongside the existing phrase. A new recording,
 restore or shutdown fades both together. The tones work while the excerpts
 are still decoding and replay from the same three degrees in the content.
+
+## Weather
+
+`RainVoice` is filtered noise on the ambience bus: open rain, or a duller drumming with a roof
+overhead. Storm wind adds to the exposure mix above. Thunder is made in `weather-sounds.ts`, nearer
+and sharper or further and longer. Rain, thunder and the change of a roof are captioned once each.

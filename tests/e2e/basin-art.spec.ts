@@ -49,13 +49,13 @@ test('default basin draws the shared kit and installs all six plant groups', asy
     .toEqual([12, 1, 6, 6]);
 });
 
-test('the default coast decodes the sky, ground, ledge and plant textures', async ({ page }) => {
+test('the default coast decodes the ground, ledge and plant textures', async ({ page }) => {
   await page.setViewportSize({ width: 480, height: 270 });
-  const cloud = page.waitForResponse(
-    (r) => r.url().includes('/coast-cloud-') && r.url().endsWith('.ktx2'),
+  const grain = page.waitForResponse(
+    (r) => r.url().includes('/coast-grain-') && r.url().endsWith('.ktx2'),
   );
   await page.goto('/');
-  expect((await cloud).ok()).toBe(true);
+  expect((await grain).ok()).toBe(true);
   await page.goto('/?debug');
   await expect
     .poll(
@@ -66,7 +66,6 @@ test('the default coast decodes the sky, ground, ledge and plant textures', asyn
             ledges = 0,
             spires = 0;
           (window as ArtWindow).__BTK__?.render.scene.traverseVisible((child) => {
-            if (child.name === 'coast-cloud') names.add(child.name);
             const mesh: { material?: { map?: { name: string } | null } } & { name: string } = child;
             const name = mesh.material?.map?.name;
             const face: {
@@ -88,14 +87,7 @@ test('the default coast decodes the sky, ground, ledge and plant textures', asyn
       { timeout: 15000 },
     )
     .toEqual({
-      textures: [
-        'coast-cliff',
-        'coast-cloud',
-        'coast-grain',
-        'coast-gravel',
-        'coast-rock',
-        'coast-vane',
-      ],
+      textures: ['coast-cliff', 'coast-grain', 'coast-gravel', 'coast-rock', 'coast-vane'],
       // Every marker stone. The survey craft has its own painted hull.
       textured: 12,
       ledges: 2,
@@ -193,7 +185,7 @@ test('the ridge fork draws above the first walk on the default camera', async ({
   expect(projection).toBeGreaterThan(18);
 });
 
-test('the default basin draws tinted upland plants, blue stone shadows and layered clouds', async ({
+test('the default basin draws tinted upland plants, blue stone shadows and moving clouds', async ({
   page,
 }) => {
   test.slow();
@@ -201,12 +193,12 @@ test('the default basin draws tinted upland plants, blue stone shadows and layer
   await page.goto('/?debug');
   await page.waitForFunction(() => {
     const scene = (window as ArtWindow).__BTK__?.render.scene;
-    return Boolean(scene?.getObjectByName('coast-cloud') && scene.getObjectByName('basin_site_02'));
+    return Boolean(scene?.getObjectByName('day-sky') && scene.getObjectByName('basin_site_02'));
   });
   const result = await page.evaluate(async () => {
     const scene = (window as ArtWindow).__BTK__?.render.scene;
     if (!scene) throw new Error('No scene');
-    const sky = scene.getObjectByName('coast-cloud') as Mesh<BufferGeometry, ShaderMaterial>;
+    const sky = scene.getObjectByName('day-sky') as Mesh<BufferGeometry, ShaderMaterial>;
     const stone = scene.getObjectByName('basin_site_02') as {
       material?: { emissive: { g: number } };
     };
@@ -218,26 +210,38 @@ test('the default basin draws tinted upland plants, blue stone shadows and layer
       if (pigment)
         for (let i = 0; i < pigment.count; i++) highest = Math.max(highest, pigment.getY(i));
     });
-    const original = sky.onAfterRender.bind(sky);
-    await new Promise<void>((resolve) => {
-      sky.onAfterRender = (...args) => {
-        original(...args);
-        sky.onAfterRender = original;
-        resolve();
-      };
-    });
     const clouds = sky.material.uniforms as {
-      lowRim?: { value: { b: number } };
-      highRim?: { value: { b: number } };
+      cover?: { value: { x: number; z: number; w: number } };
+      cloudLit?: { value: { r: number; g: number; b: number } };
+      cloudShade?: { value: { r: number; g: number; b: number } };
     };
+    const original = sky.onAfterRender.bind(sky);
+    const drawn = () =>
+      new Promise<number[]>((resolve) => {
+        sky.onAfterRender = (...args) => {
+          original(...args);
+          sky.onAfterRender = original;
+          const cover = clouds.cover?.value;
+          resolve(cover ? [cover.x, cover.z, cover.w] : []);
+        };
+      });
+    const before = await drawn();
+    for (let i = 0; i < 5; i++) await drawn();
+    const after = await drawn();
+    const sum = (c?: { r: number; g: number; b: number }) => (c ? c.r + c.g + c.b : NaN);
     return {
       highest,
       bounce: stone.material?.emissive.g,
-      low: clouds.lowRim?.value.b,
-      high: clouds.highRim?.value.b,
+      cover: before[0],
+      moved: Math.hypot((after[1] ?? 0) - (before[1] ?? 0), (after[2] ?? 0) - (before[2] ?? 0)),
+      lit: sum(clouds.cloudLit?.value),
+      shade: sum(clouds.cloudShade?.value),
     };
   });
   expect(result.highest).toBeGreaterThan(2);
   expect(result.bounce).toBeGreaterThan(0.01);
-  expect(result.high).toBeGreaterThan(result.low ?? 1);
+  // Enough to see, drifting, and brighter on the side of the sun.
+  expect(result.cover).toBeGreaterThan(0.3);
+  expect(result.moved).toBeGreaterThan(0);
+  expect(result.lit).toBeGreaterThan(result.shade);
 });

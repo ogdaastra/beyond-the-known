@@ -8,7 +8,7 @@ test('site light catches the eye at walking and swimming range on low', async ({
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
   await page.waitForFunction(() =>
-    (window as Host).__BTK__?.render.scene.getObjectByName('coast-cloud'),
+    (window as Host).__BTK__?.render.scene.getObjectByName('day-sky'),
   );
   for (const wet of [false, true]) {
     if (wet) {

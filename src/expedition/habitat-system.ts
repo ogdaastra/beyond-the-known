@@ -29,6 +29,11 @@ const LIVELY = 45;
 const CRADLE = 6;
 /** What a rest gives the world time to do. */
 export const REST_SECONDS = 300;
+const REST = {
+  light: 'Rest until first light',
+  calm: 'Rest until it clears',
+  rested: 'Rest a while',
+} as const;
 const VEIL_MS = 1100;
 const LOW = 0.2;
 
@@ -437,13 +442,14 @@ export class HabitatSystem implements GameSystem, AirPocket {
       return { text: `${name} · ${wait}`, blocked: true };
     }
     if (shape === 'battery') return { text: `${name} · ${this.status(home)}` };
+    if (module.sunlit && this.kit.habitats.light < 0.02) return { text: `${name} · no sun` };
     if (module.power > 0)
       return {
         text: `${name} · making ${String(
           Math.round(this.kit.habitats.output(piece) * 600) / 10,
         )} a minute`,
       };
-    if (shape === 'bunk') return { text: 'Rest a while' };
+    if (shape === 'bunk') return { text: REST[this.services?.sky?.outlook().until ?? 'rested'] };
     if (shape === 'tank') return { text: 'Tap the glass' };
     if (shape === 'dock' && this.harbour) return this.harbour.dockLabel(berthKey(home, piece));
     return { text: name };
@@ -562,7 +568,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
     requestAnimationFrame(() => veil.toggleAttribute('data-down', true));
     this.cue('rest_down');
     this.resting = window.setTimeout(() => {
-      this.kit.pass(REST_SECONDS);
+      const { sky } = services;
+      const seconds = sky?.outlook().seconds ?? REST_SECONDS;
+      this.kit.pass(seconds, sky?.ahead(seconds));
+      sky?.pass(seconds);
+      if (sky) this.kit.habitats.shine(sky.daylight);
       veil.toggleAttribute('data-down', false);
       this.resting = window.setTimeout(() => {
         this.resting = 0;
@@ -588,6 +598,10 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const { services, kit } = this;
     if (!services || services.clock.paused) return;
     const { camera } = services.render;
+    const light = services.sky?.daylight ?? 1;
+    // The light changes slowly. The sums behind it need not run every frame.
+    if (Math.abs(light - kit.habitats.light) > (light > 0 && light < 1 ? 0.01 : 0))
+      kit.habitats.shine(light);
     this.feet[0] = camera.position.x;
     this.feet[1] = camera.position.y - 1.5;
     this.feet[2] = camera.position.z;

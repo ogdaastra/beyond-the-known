@@ -696,8 +696,9 @@ export class Vehicles implements GameSystem, AirPocket {
     const used = craft.step(dt, helm, vessel.traits, sea, { powered, sound: !vessel.broken }, want);
     const lights = vessel.lights && this.live(vessel) ? LIGHTS * dt : 0;
     vessel.power.charge = Math.max(0, vessel.power.charge - used - lights);
-    // The film on the wings works whenever they are at the surface.
-    if (sea.depth < FLOAT + 0.4) vessel.power.charge += FILM * dt;
+    // The film on the wings works at the surface, in whatever light there is.
+    if (sea.depth < FLOAT + 0.4)
+      vessel.power.charge += FILM * (this.services?.sky?.daylight ?? 1) * dt;
 
     const asked: Vec3 = [...want];
     // Nothing is loaded out there yet, or nothing is there at all. Wait at the edge.

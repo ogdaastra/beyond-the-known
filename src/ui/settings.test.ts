@@ -51,11 +51,17 @@ it('captures independent bindings and preferences and validates imports before a
 it('shows control hints on older slots and preserves dismissal on new saves', () => {
   const settings = setup();
   const provider = settings.provider(() => {});
-  const old = { ...provider.capture(), controlHints: undefined, preset: undefined };
+  const old = {
+    ...provider.capture(),
+    controlHints: undefined,
+    preset: undefined,
+    brightNights: undefined,
+  };
   settings.values.controlHints = false;
   const dismissed = provider.capture();
   provider.restore(provider.parse(old));
   expect(settings.values.controlHints).toBe(true);
+  expect(settings.values.brightNights).toBe(false);
   expect(settings.values.preset).toBe('medium');
   provider.restore(provider.parse(dismissed));
   expect(settings.values.controlHints).toBe(false);

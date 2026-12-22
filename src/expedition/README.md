@@ -81,3 +81,9 @@ always allowed, and a craft stays where it was left.
 
 `engine:load` carries how far the motors can be heard. Lights, noise and speed are separate choices
 so that wildlife can answer to each of them.
+
+## Time
+
+Solar arrays and a surfaced vehicle charge by `SkyService.daylight`, so a night has to be planned
+for. A bunk rests until first light, until bad weather clears, or for a while, and says which
+before it is used. `Expedition.pass` moves sites, benches, habitats and vehicles on by the same time.

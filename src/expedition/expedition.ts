@@ -486,11 +486,17 @@ export class Expedition {
     return true;
   }
 
-  /** Rest. Gathering sites, crops and charge all have this long to recover. */
-  pass(seconds: number): void {
+  /**
+   * Rest. Gathering sites, crops and charge all have this long to recover. `light` is the mean
+   * sunlight over that time.
+   */
+  pass(seconds: number, light = this.habitats.light): void {
     for (const [key, until] of this.resting) this.resting.set(key, until - seconds);
+    const now = this.habitats.light;
+    this.habitats.shine(light);
     for (const { power } of [this.craft, ...this.habitats.homes, ...this.fleet.vessels])
       power.charge = Math.max(0, power.charge + power.perSecond * seconds);
+    this.habitats.shine(now);
     this.drive = 1;
   }
 

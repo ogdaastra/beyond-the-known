@@ -95,12 +95,24 @@ glare, skipping caustics and fine waves. No extra pass, texture or terrain queri
 Materials with custom compile hooks keep control. Exercise the actual seabed with
 `npx playwright test -c tests/perf/studies.config.ts sea.study.spec.ts` after building.
 
-## Basin weather and dusk
+## The hours and the weather
 
-The default basin holds a 45% dusk blend with slightly denser air fog. Water reflects
-the same horizon. Wind carries 48 points on medium and 96 on high. Low and Reduce
-motion omit the particle draw. The renderer reads the preference before drawing,
-including while paused and after save restore. The range and review start in daylight.
+`followSky` reads the `SkyService` once a frame. `SkyLook` (`daylight.ts`) joins the sky studies
+of ART_DIRECTION.md into a morning and an evening, and turns the hour and weather into the
+horizon, zenith, key, fill, sea and fog that every material already shares. The landing is one
+of its stops, so the arrival keeps its composition.
+
+- `atmosphere.ts` draws the whole sky in one pass: gradient, sun, one sheet of cloud from the
+  relief grain, the edge of an approaching front, and the night. `night-sky.ts` adds the stars.
+- `rain.ts` is streaks and rings around the camera in two draws, stopped by a roof. `visor.ts` is
+  water on the glass, kept to the edges of the view. `coast-relief.ts` darkens wet ground and
+  leaves water standing in its hollows.
+- Low draws fewer stars, streaks and rings, and one octave less of cloud. It keeps every hour,
+  every front and the same light, so nothing that matters is only visible on High.
+- Reduce motion removes the lightning, the rings and the drifting particles. Brighter nights and
+  storms raises the fill and the sky after dark.
+
+Wind carries 48 points on medium and 96 on high. Low and Reduce motion omit the particle draw.
 
 The concrete renderer has a manual study hook. In a debug build use
 
@@ -110,7 +122,7 @@ window.__BTK__.render.setWeather({ dusk: 0.8, fogScale: 1.3, wind: [1, -0.4], pa
 
 Pass `{}` to restore clear day. Every call replaces the previous settings. The
 day-to-dusk blend and particle amount range from 0 to 1. The fog density multiplier
-is limited to 0.5–4. Wind is XZ metres per second. Dusk changes the sky study and
+is limited to 0.5–4. Wind is XZ metres per second. A sky that keeps its own hours takes over from this hook. Dusk changes the sky study and
 air fog, leaving scene lights and authored materials under their owners' control.
 Underwater fog takes precedence until surfacing, including changes made while submerged.
 
@@ -133,17 +145,14 @@ The foreground is independent of camera movement, world fog and depth.
 
 The default basin blends a 2:1 linear HDR panorama into the sky above five degrees.
 The horizon, sun, water and immersion response retain the weather palette. Low uses
-the gradient alone. A4 owns the single cloud layer. To replace the built-in 64 × 32
+the gradient alone. To replace the built-in 64 × 32
 light study, supply `assets/textures/basin-sky.ktx2` (linear HDR, top row at zenith,
 +X at centre and −Z at one quarter). Use a seamless, sunless, cloudless source. Vite
 resolves the URL at build time. The renderer holds one D-026 lease and keeps the
 gradient during load or on failure.
 
-The coast registers its one dome through `render.cloudLayer`. The renderer
-filters two levels of the existing mask and shares the relief texture for
-edge detail. Sun-facing banks pick up warm light. Medium and high sample a
-third level for directional shading. The coast still owns the mask, palette,
-visibility and teardown.
+The panorama holds the sun of the landing, so it fades out as the sun moves away from there.
+The clouds are drawn over it by the sky itself.
 
 After building, run `npx playwright test -c tests/perf/studies.config.ts view.study.spec.ts`
 to check both passes, visible pixels through a world zoom and low sky fallback.

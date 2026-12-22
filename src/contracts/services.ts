@@ -238,6 +238,53 @@ export interface WorldService {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Sky
+
+/** `dawn` and `dusk` are the coloured hours either side of the night. */
+export type SkyPhase = 'dawn' | 'day' | 'dusk' | 'night';
+export type WeatherKind = 'clear' | 'mist' | 'overcast' | 'rain' | 'storm';
+
+/**
+ * The hour and the weather over the whole planet: one record for everything that shines, blows,
+ * charges or keeps hours. Levels run from 0 to 1 and never jump, except when time is slept away.
+ */
+export interface SkyService {
+  /** Unit vector towards the sun. It points below the horizon at night. */
+  readonly sun: Vec3;
+  /** The point the whole sky turns around, and how far it has turned since the landing. */
+  readonly pole: Vec3;
+  readonly turn: number;
+  readonly phase: SkyPhase;
+  /** Sunlight on open ground, after cloud. */
+  readonly daylight: number;
+  /** The weather overhead now, by name. The levels below lead and trail it. */
+  readonly weather: WeatherKind;
+  readonly cloud: number;
+  /** How dark that cloud is. */
+  readonly gloom: number;
+  readonly mist: number;
+  readonly rain: number;
+  readonly wind: number;
+  /** Unit XZ. Where the wind is going. Weather arrives from the opposite side. */
+  readonly drift: Vec2;
+  /** Seconds of sky since the landing, waking and sleeping. */
+  readonly seconds: number;
+  /** How far a front has climbed up the sky it comes from, before it is overhead. */
+  readonly front: number;
+  /** Light inside the storm cloud. Leave it out under reduced motion. */
+  readonly flash: number;
+  /** What there is to wait for, and the seconds until then. */
+  outlook(): {
+    readonly seconds: number;
+    readonly until: 'light' | 'calm' | 'rested';
+  };
+  /** Mean daylight over the coming seconds. */
+  ahead(seconds: number): number;
+  /** Time goes by unseen, as it does for a sleeper. */
+  pass(seconds: number): void;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Input (Agent 5)
 
 export type InputAction =
@@ -378,4 +425,6 @@ export interface GameServices {
   readonly audio: AudioService;
   readonly discovery: DiscoveryService;
   readonly persistence: PersistenceService;
+  /** Absent in test scenes, where it is always the same clear morning. */
+  readonly sky?: SkyService;
 }

@@ -9,6 +9,8 @@ export function createDiveLight() {
   const localLight = { value: new Vector4(0, 0, 0, 0) };
   // Local steady light, held emphasis, and radius of the travelling front.
   const stageLight = { value: new Vector3() };
+  /** Daylight that enters the water at this hour, in this weather. */
+  const seaSun = { value: 1 };
   const duration = 4.8;
   let shift = 2.5;
   let staged = false;
@@ -25,7 +27,7 @@ export function createDiveLight() {
     if (instant || still) localLight.value.w = progress = target;
   };
   return {
-    uniforms: { deepZone, localLight, stageLight },
+    uniforms: { deepZone, localLight, stageLight, seaSun },
     bind(
       bounds: Bounds,
       bus: EventBus,

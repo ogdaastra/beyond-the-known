@@ -27,9 +27,9 @@ changes. Revisit the datum if new regions have water at other elevations.
 ## Arrival Basin terrain
 
 The composition root creates one `createCoastFinishes` per basin and passes its
-`finish` function to the terrain view and art subscriber. D-026 holds six KTX2
-textures for the basin lifetime. Teardown removes the cloud print, disposes shared
-sampler clones and releases even late leases. A missing map leaves the existing
+`finish` function to the terrain view and art subscriber. D-026 holds five KTX2
+textures for the basin lifetime. Teardown disposes shared sampler clones and
+releases even late leases. A missing map leaves the existing
 vertex colour visible. No runtime calls to the source library are needed.
 
 The worn approach carries a 2.7 m diagonal gravel repeat over its original fading
@@ -38,8 +38,8 @@ The brush samples world coordinates at tile installation, before contact shade.
 
 Ground uses world XZ in a rotated eight-metre grid. Ledges get a separate face-projected
 rock material, released on removal. The stream still owns the shared ground material
-and geometries. Plant UVs follow the fold at both levels. One far-plane hemisphere
-draws the cloud mask above water. The renderer supplies the sky gradient and sun.
+and geometries. Plant UVs follow the fold at both levels. The renderer draws the
+whole sky, clouds included.
 
 Use upright, unscaled tiles with halo-derived unit normals. Height is local Y plus tile Y,
 in metres from sea datum. Exposed slopes darken from 20° to 50°. Level ground shifts from

@@ -326,6 +326,7 @@ export function createPauseMenu(
         'Higher angles show more on both sides. Lower angles make distant objects look larger.';
       fov.setAttribute('aria-describedby', guide.id);
       options.append(guide);
+      field('brightNights', 'Brighter nights and storms');
       group('Reading and motion');
       field('reducedMotion', 'Reduce motion');
       field('textScale', 'Text size', 100, 150, 5, '%');

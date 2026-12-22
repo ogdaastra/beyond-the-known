@@ -105,8 +105,8 @@ export function attachBasinArt(
     evict(chunk);
   });
   return {
-    pose(seconds: number, still: boolean) {
-      for (const patch of growth) patch.pose(seconds, still);
+    pose(seconds: number, still: boolean, wind?: number) {
+      for (const patch of growth) patch.pose(seconds, still, wind);
     },
     dispose() {
       offLoad();

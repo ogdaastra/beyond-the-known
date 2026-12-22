@@ -109,6 +109,9 @@ export function plantGeometry(form: PlantSite['form'], far: boolean) {
   return geometry;
 }
 
+/** The breeze the plants were composed in. Weather can only add to it. */
+const CALM = 0.2;
+
 /** One batch per occupied form at each detail. Call setLevel on a tile LOD event. */
 export function createCoastalPlants(sites: readonly PlantSite[], finish?: Finish) {
   const group = new Group();
@@ -122,7 +125,7 @@ export function createCoastalPlants(sites: readonly PlantSite[], finish?: Finish
   });
   finish?.(material, 'vane');
   const batches: InstancedMesh[] = [];
-  const poses: ((seconds: number, still: boolean) => void)[] = [];
+  const poses: ((seconds: number, still: boolean, wind: number) => void)[] = [];
   const transform = new Matrix4();
   const tilt = new Matrix4();
   const scale = new Vector3();
@@ -145,16 +148,18 @@ export function createCoastalPlants(sites: readonly PlantSite[], finish?: Finish
       }
       batch.instanceMatrix.setUsage(DynamicDrawUsage);
       batch.computeBoundingSphere();
-      // The farthest tip travels less than a fifth of plant height.
+      // The farthest tip travels less than two fifths of plant height, and only in a gale.
       if (batch.boundingSphere)
-        batch.boundingSphere.radius += 0.2 * Math.max(...placements.map((p) => p.height));
+        batch.boundingSphere.radius += 0.4 * Math.max(...placements.map((p) => p.height));
       const phase = placements.map(({ foot: [x, , z] }) => 0.32 * x - 0.19 * z);
       let last: number | null = null;
-      poses.push((seconds, still) => {
+      poses.push((seconds, still, wind) => {
         if (!parent.visible) return;
         const stamp = still ? null : seconds;
         if (last === stamp) return;
         last = stamp;
+        // More than a breeze bends them over, and the gusts work on top of that.
+        const gale = Math.max(0, (wind - CALM) / (1 - CALM));
         for (let i = 0; i < placements.length; i++) {
           const site = placements[i];
           if (!site) continue;
@@ -167,8 +172,9 @@ export function createCoastalPlants(sites: readonly PlantSite[], finish?: Finish
             ? 0
             : wet
               ? 0.125 * Math.sin(1.28 * seconds - offset)
-              : 0.018 * Math.sin(1.43 * seconds - offset) +
-                gust * gust * (0.065 + 0.024 * Math.sin(4.1 * seconds - offset));
+              : 0.13 * gale +
+                0.018 * Math.sin(1.43 * seconds - offset) +
+                (1 + 1.1 * gale) * gust * gust * (0.065 + 0.024 * Math.sin(4.1 * seconds - offset));
           // Rebuild from the authored placement. Never accumulate rotations.
           transform.makeRotationY(site.yaw);
           if (!still) transform.premultiply(tilt.makeRotationZ(-angle));
@@ -190,9 +196,9 @@ export function createCoastalPlants(sites: readonly PlantSite[], finish?: Finish
   return {
     group,
     setLevel,
-    pose(seconds: number, still: boolean) {
+    pose(seconds: number, still: boolean, wind = CALM) {
       if (disposed) return;
-      for (const apply of poses) apply(seconds, still);
+      for (const apply of poses) apply(seconds, still, wind);
     },
     dispose() {
       if (disposed) return;

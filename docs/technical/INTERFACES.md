@@ -42,6 +42,9 @@ run synchronously; a throwing handler is isolated and logged.
 | `engine:quality-changed`                 | rendering      | Quality preset changed                                 |
 | `world:region-entered`                   | world          | Player crossed into a region                           |
 | `world:chunk-loaded/unloaded`            | world          | Streaming changed                                      |
+| `sky:phase-changed`                      | world          | Dawn, day, dusk or night began, or was slept into      |
+| `weather:changed`                        | world          | A front came into view, or the weather arrived         |
+| `weather:thunder`                        | world          | The sound of a flash that was already seen             |
 | `player:spawned`                         | player         | Player controller took over the camera                 |
 | `player:movement-mode-changed`           | player         | Walking/running/swimming/…                             |
 | `player:medium-changed`                  | player         | Camera entered or left water                           |
@@ -100,6 +103,10 @@ See [ARCHITECTURE.md](ARCHITECTURE.md#services-and-events) for the modules. Key 
   exclusive), stable for the world's lifetime; `sampleWater` stays authoritative for gameplay.
   `addAirPocket` holds the sea out of a built or moving space; `sampleWater` then answers for the
   air inside, with `around` as the depth of sea above it.
+- **SkyService** (optional: a world without hours has none): the hour, the weather and what they do,
+  as levels from 0 to 1. `daylight` already counts cloud. `outlook()` tells how long a sleeper
+  would rest and until when; whoever then calls `pass(seconds)` also moves their own systems on by
+  the same time, using `ahead(seconds)` for the sunlight in between.
 - **InputService**: actions, not keys. Bindings use `KeyboardEvent.code` (layout-independent)
   and are rebindable. `wasPressed` is true for exactly one frame.
 - **DiscoveryService**: `record` returns false for duplicates and unmet prerequisites.

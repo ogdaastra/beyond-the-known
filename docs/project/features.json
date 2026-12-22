@@ -155,7 +155,7 @@
       "Night stays playable on Low"
     ],
     "passes": false,
-    "note": "In review as #359."
+    "note": "Merged as #359. Check it on the live site, then set passes."
   },
   {
     "id": "wildlife-that-reacts",

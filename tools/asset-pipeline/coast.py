@@ -52,18 +52,11 @@ def coast(folder):
                  '20f653a42fb24f42aa40641663070d578678da49af18cc1049dbdd4ed8679f3c')
     leaf = load(folder, 'cheiridopsis_succulent', 'Models',
                 'b58531b626a09af4e74e5c9763f5133cf92bed1ade2801936ebc901b54b4f245')
-    sky = load(folder, 'kloofendal_48d_partly_cloudy_puresky', 'HDRIs',
-               'fd94c84997b8a3c353b62c2125a9b44e19509956986a126e472684432a02d798')
 
     save(folder, 'coast-grain', surface(sand, 0.65))
     save(folder, 'coast-rock', surface(stone, 0.86))
     # One fleshy lobe from the atlas, base at bottom. Blender rows start at the bottom.
     save(folder, 'coast-vane', surface(leaf[440:696, 196:260], 1.25))
-    # Isolate white cloud from blue sky in scene-linear light. Discard the lower
-    # hemisphere and let the renderer supply the sole sun, horizon and sky colours.
-    upper = sky[256:]
-    white = upper[:, :, 0:1] / np.maximum(upper[:, :, 2:3], 0.001)
-    save(folder, 'coast-cloud', (white - 0.36) * 1.7)
 
 
 def cliff(folder):
