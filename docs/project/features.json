@@ -21,7 +21,7 @@
       "It fits at 320×180 with 150% text"
     ],
     "passes": true,
-    "evidence": "#326, #354; tests/e2e/route-hud.spec.ts"
+    "evidence": "#326, #354; tests/e2e/route-hud.spec.ts passed on the live site at e72c019, 2026-12-22"
   },
   {
     "id": "story-in-the-world",
@@ -69,7 +69,7 @@
       "A save can be exported and imported"
     ],
     "passes": true,
-    "evidence": "#326; first-journey.spec.ts passed on the live site at e72c019, 2026-12-22; tests/e2e/saves.spec.ts"
+    "evidence": "#326; first-journey.spec.ts passed on the live site at e72c019, 2026-12-22, and so did tests/e2e/saves.spec.ts"
   },
   {
     "id": "first-journey-length",
@@ -100,7 +100,7 @@
     "player": "Gather materials, make equipment and wear it, from a survey craft you can walk into",
     "check": ["Gather, make, wear and store with ordinary keys, then continue from a save"],
     "passes": true,
-    "evidence": "#355; tests/e2e/expedition.spec.ts"
+    "evidence": "#355; tests/e2e/expedition.spec.ts passed on the live site at e72c019, 2026-12-22"
   },
   {
     "id": "salvage-and-blueprints",
@@ -109,7 +109,7 @@
     "player": "Open wrecked sleds, recover parts and piece blueprints together",
     "check": ["Each part is recovered once and stays opened in the save"],
     "passes": true,
-    "evidence": "#356; tests/e2e/salvage.spec.ts"
+    "evidence": "#356; tests/e2e/salvage.spec.ts passed on the live site at e72c019, 2026-12-22"
   },
   {
     "id": "skimmer",
@@ -118,7 +118,7 @@
     "player": "Ride a handheld drive that pulls you through the water",
     "check": ["Run it flat, recover, fit a cell and carry on"],
     "passes": true,
-    "evidence": "#356; tests/e2e/salvage.spec.ts"
+    "evidence": "#356; tests/e2e/salvage.spec.ts passed on the live site at e72c019, 2026-12-22"
   },
   {
     "id": "habitat",
@@ -130,7 +130,7 @@
       "Unsafe dismantling is refused with a reason"
     ],
     "passes": true,
-    "evidence": "#357; tests/e2e/habitat.spec.ts"
+    "evidence": "#357; tests/e2e/habitat.spec.ts passed on the live site at e72c019, 2026-12-22"
   },
   {
     "id": "manta",
@@ -142,7 +142,7 @@
       "Glide into the dock and walk out dry"
     ],
     "passes": true,
-    "evidence": "#358; tests/e2e/manta.spec.ts"
+    "evidence": "#358; tests/e2e/manta.spec.ts passed on the live site at e72c019, 2026-12-22"
   },
   {
     "id": "day-night-weather",
