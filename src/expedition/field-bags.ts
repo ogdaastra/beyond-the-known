@@ -39,21 +39,21 @@ const bagModel = () =>
     .build(0.34);
 
 const quarters = [
-  'north',
-  'north-east',
-  'east',
-  'south-east',
-  'south',
-  'south-west',
-  'west',
-  'north-west',
+  'straight ahead',
+  'ahead, to the right',
+  'to the right',
+  'behind you, to the right',
+  'behind you',
+  'behind you, to the left',
+  'to the left',
+  'ahead, to the left',
 ] as const;
-/** "40 m to the north-east", from one place to another. */
-export function whereabouts([x, , z]: Vec3, [tx, , tz]: Vec3): string {
+/** "40 m behind you, to the left". Not everybody has a compass yet. */
+export function whereabouts([x, , z]: Vec3, yaw: number, [tx, , tz]: Vec3): string {
   const metres = Math.round(Math.hypot(tx - x, tz - z) / 5) * 5;
-  const turn = Math.atan2(tx - x, -(tz - z)) / (2 * Math.PI);
-  const quarter = quarters[Math.round(turn * 8 + 8) % 8] ?? 'north';
-  return metres < 5 ? 'right here' : `${String(metres)} m to the ${quarter}`;
+  const turn = (Math.atan2(tx - x, z - tz) + yaw) / (2 * Math.PI);
+  const quarter = quarters[((Math.round(turn * 8) % 8) + 8) % 8] ?? quarters[0];
+  return metres < 5 ? 'right here' : `${String(metres)} m ${quarter}`;
 }
 
 /** Materials left where somebody fell, in the one mode that leaves them. */
@@ -151,7 +151,7 @@ export class FieldBags {
       this.release.push(
         this.interactions.register(
           this.name(index),
-          'take',
+          'use',
           { position, radius: 3, aim: 0.3 },
           () => ({ text: 'Take your things back' }),
         ),

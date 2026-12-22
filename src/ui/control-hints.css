@@ -67,3 +67,9 @@
     display: none;
   }
 }
+/* Keep clear of the instruments on the right, however large the text is. */
+@media (min-width: 900px) {
+  .control-hints {
+    max-width: calc(100vw - 20rem);
+  }
+}

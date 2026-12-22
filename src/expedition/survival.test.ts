@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { feelsLike, SUIT_METRES, Survival, type Surroundings } from './survival';
+import { whereabouts } from './field-bags';
 import type { SurvivalMode } from '../contracts';
 
 const bare = { insulation: 1, ratedMetres: 0, shielding: 0 };
@@ -188,5 +189,16 @@ describe('the save', () => {
     const provider = make().saveProvider();
     expect(() => provider.parse({ ...provider.capture(), warmth: 3 })).toThrow();
     expect(() => provider.parse({ ...provider.capture(), mode: 'none' })).toThrow();
+  });
+});
+
+describe('the way back to a field bag', () => {
+  it('is told from where the explorer is standing and looking', () => {
+    // Yaw 0 looks along -Z, and turning left adds to it.
+    expect(whereabouts([0, 0, 0], 0, [0, 0, -40])).toBe('40 m straight ahead');
+    expect(whereabouts([0, 0, 0], 0, [41, 0, 0])).toBe('40 m to the right');
+    expect(whereabouts([0, 0, 0], Math.PI / 2, [-20, 0, 0])).toBe('20 m straight ahead');
+    expect(whereabouts([0, 0, 0], Math.PI, [30, 0, -30])).toBe('40 m behind you, to the left');
+    expect(whereabouts([5, 0, 5], -9, [6, 0, 5])).toBe('right here');
   });
 });

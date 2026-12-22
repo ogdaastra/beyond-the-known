@@ -57,6 +57,8 @@ const strains: Record<Strain, string> = {
   hunger: 'Starving',
   thirst: 'Parched',
 };
+/** Gauges that fit in the smallest window. */
+const ROOM = 2;
 /** Metres short of the suit's limit at which the depth reading starts to show it. */
 const LIMIT_SHOWN = 6;
 
@@ -101,7 +103,8 @@ export class SurveyGear implements GameSystem {
     compact.className = 'gear-compact';
     tools.append(this.heading, kit, compact);
     panel.append(tools);
-    // In order of need. The smallest windows only have room for the first few.
+    // In order of need. The smallest windows only have room for a few: a vessel or the air
+    // comes first, then whatever is running low.
     const hull = gauge(panel, 'hull-reserve', 'Hull');
     const cell = gauge(panel, 'cell-reserve', 'Vehicle charge');
     const air = gauge(panel, 'dive-reserve', 'Air remaining');
@@ -124,6 +127,14 @@ export class SurveyGear implements GameSystem {
       hull.panel.hidden = cell.panel.hidden = !aboard;
       const worn = wear.some((entry) => !entry.panel.hidden);
       panel.hidden = tools.hidden && !aboard && !breathing && !motor && !worn;
+      rank();
+    };
+    const rank = () => {
+      const low = ({ panel }: typeof body) => panel.dataset['phase'] === 'low';
+      const rest = [...wear, drive].sort((a, b) => Number(low(b)) - Number(low(a)));
+      let room = ROOM;
+      for (const { panel } of [hull, cell, air, ...rest])
+        if (!panel.hidden) panel.toggleAttribute('data-spare', room-- <= 0);
     };
     panel.hidden = true;
     this.root.append(panel);
@@ -187,6 +198,7 @@ export class SurveyGear implements GameSystem {
                     : 'Air',
           breath,
         );
+        rank();
       }),
       bus.on('survival:changed', (now) => {
         const { condition, warmth, strain } = now;
@@ -231,6 +243,7 @@ export class SurveyGear implements GameSystem {
               : (low ? 'Low ' : '') + String(Math.ceil(charge * 100)) + '%',
           charge,
         );
+        rank();
       }),
       bus.on('vehicle:instruments', (now) => {
         aboard = now !== null;

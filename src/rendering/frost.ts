@@ -47,39 +47,50 @@ export function createFrost(add: (object: Object3D) => void) {
       uniform float ice, fog, harm, aspect;
       uniform vec3 light;
       varying vec2 at;
-      vec2 hash(vec2 p) {
-        p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
-        return fract(sin(p) * 43758.5453);
+      float hash(vec2 p) {
+        vec3 q = fract(vec3(p.xyx) * 0.1031);
+        q += dot(q, q.yzx + 33.33);
+        return fract((q.x + q.y) * q.z);
       }
-      // Distance to the nearest edge between cells: long straight needles, as frost grows.
-      float needles(vec2 p) {
-        vec2 cell = floor(p), f = fract(p);
-        float a = 8.0, b = 8.0;
-        for (int y = -1; y <= 1; y++)
-          for (int x = -1; x <= 1; x++) {
-            vec2 g = vec2(float(x), float(y));
-            vec2 r = g + hash(cell + g) - f;
-            float d = dot(r, r);
-            if (d < a) { b = a; a = d; } else if (d < b) b = d;
-          }
-        return sqrt(b) - sqrt(a);
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+      // Bright where two slopes of the noise meet: the rib of a feather.
+      float rib(vec2 p) {
+        float n = 1.0 - abs(2.0 * noise(p) - 1.0);
+        return n * n * n;
       }
       void main() {
         vec2 p = vec2(at.x * aspect, at.y);
-        // How far in from the nearest edge of the window, rounded at the corners.
+        // How far out towards the frame, rounded at the corners.
         vec2 q = abs(at);
-        float edge = pow(pow(q.x, 5.0) + pow(q.y, 5.0), 0.2);
-        float ragged = 0.0, needle = 0.0;
+        float edge = pow(pow(q.x, 4.0) + pow(q.y, 4.0), 0.25);
+        float crust = 0.0, body = 0.0;
         if (ice > 0.0) {
-          vec2 along = p * mat2(0.8, -0.6, 0.6, 0.8);
-          needle = 1.0 - smoothstep(0.0, 0.16, needles(along * vec2(5.0, 13.0)));
-          float fine = 1.0 - smoothstep(0.0, 0.2, needles(along.yx * vec2(9.0, 23.0) + 7.0));
-          needle = max(needle, 0.6 * fine);
-          ragged = 0.10 * needle + 0.05 * hash(floor(p * 90.0)).x;
+          // Ice grows in from the frame, so everything is drawn out along the way to the middle.
+          float round = atan(p.y, p.x);
+          float far = length(p);
+          vec2 bent = p + 0.05 * vec2(noise(p * 7.0), noise(p * 7.0 + 19.0));
+          float spines = noise(vec2(round * 21.0, far * 2.3));
+          float fine = noise(vec2(round * 64.0, far * 5.0 + 7.0));
+          float grain = noise(bent * 46.0);
+          float reach = mix(1.2, 0.78, ice) - 0.2 * spines - 0.09 * fine - 0.05 * grain;
+          float depth = edge - reach;
+          crust = smoothstep(0.0, 0.1, depth);
+          float feather = max(
+            rib(vec2(round * 34.0 + 3.0 * noise(bent * 5.0), far * 9.0)),
+            0.8 * rib(vec2(round * 76.0, far * 15.0 + 4.0 * noise(bent * 9.0)))
+          );
+          // Thin and clear at the tips, thick and white against the frame.
+          body = 0.1 + 0.4 * feather + 0.2 * grain + 0.34 * smoothstep(0.1, 0.6, depth);
         }
-        float reach = mix(1.16, 0.66, ice);
-        float crust = ice > 0.0 ? smoothstep(reach, reach + 0.34, edge + ragged) : 0.0;
-        float a = crust * (0.26 + 0.6 * needle) * min(1.0, ice * 2.0);
+        float a = crust * min(0.82, body) * min(1.0, ice * 3.0);
         // Breath gathers low down, where the mask is, and clears again.
         float low = smoothstep(-0.38, -1.05, at.y) * smoothstep(1.15, 0.1, abs(at.x));
         a = 1.0 - (1.0 - a) * (1.0 - 0.4 * fog * low);
