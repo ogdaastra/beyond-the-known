@@ -9,9 +9,9 @@ import {
   type GameServices,
   type GameSystem,
   type Unsubscribe,
+  type Vec3,
 } from '../contracts';
 import { eyeSubmerged } from './dive-feedback';
-import type { FieldPod } from './field-pod';
 import type { InteractionSystem } from './interaction-system';
 import type { ScannerSystem } from './scanner-system';
 
@@ -23,6 +23,15 @@ interface Services {
   discovery: Pick<GameServices['discovery'], 'record' | 'isRecorded'>;
   clock: Pick<GameServices['clock'], 'paused'>;
   render: Pick<GameServices['render'], 'camera'>;
+}
+/** One find with several bodies that move. The focus goes with them instead of staying in empty water. */
+export interface MovingSite {
+  readonly site: string;
+  readonly members: readonly {
+    readonly target: EntityId;
+    readonly position: Vec3;
+    readonly radius: number;
+  }[];
 }
 const cue = audioCueId('range_pulse');
 // Reuse the soft 92 Hz underwater voice for the short confirmation.
@@ -47,7 +56,7 @@ export class FocusSites implements GameSystem {
   constructor(
     private readonly interactions: Pick<InteractionSystem, 'register'>,
     private readonly scanner: Pick<ScannerSystem, 'register'>,
-    private readonly pod: Pick<FieldPod, 'site' | 'members'> | null = null,
+    private readonly pod: MovingSite | null = null,
   ) {}
 
   init(s: Services) {
@@ -60,7 +69,6 @@ export class FocusSites implements GameSystem {
         if (def.region !== 'arrival_basin' && def.region !== 'submerged_ruins') continue;
         const { trigger } = def;
         if (trigger === 'scan' && def.id === this.pod?.site) {
-          // Attach the focus spheres to the swimmers instead of empty water.
           for (const member of this.pod.members) {
             this.sites.set(member.target, def);
             this.cleanup.push(this.interactions.register(member.target, 'scan', member));

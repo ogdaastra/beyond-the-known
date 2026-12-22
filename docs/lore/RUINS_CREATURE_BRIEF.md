@@ -28,20 +28,20 @@ No combat, no contact damage, no blocking and no panic.
 
 ## 2. Behaviour
 
-| Aspect                       | Specification                                                                                                                         |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **Pod size & spacing**       | `3` individuals staggered evenly around the loop (`phase = [0, 2.1, 4.2] rad`)                                                        |
-| **Path & speed**             | Horizontal figure-eight (`±9 m` X × `±3 m` Z) centred on `[0, -20, -206]`; cruise `0.5 m/s` with gentle `±0.25 m` vertical undulation |
-| **12-second harmonic pulse** | Inner pale-citron rim cycles smoothly with a `12 s` period, matching `basin_subterranean_hum`                                         |
-| **Reduced-motion mode**      | Holds steady readable rim luminance and removes lateral roll while retaining gentle cruise                                            |
-| **Scan response**            | Completing a scan on any pod member settles all three into a calm `3 s` hover before they resume                                      |
-
-### Further touches
-
-1. **After the sluice:** once `puz_ruins_resonance_sluice` is solved, the rim pulse holds a slightly
-   warmer baseline as the deep seabed chord clears.
-2. **Close by:** a soft water-coupled chime within `10 m` on the 12-second peak, captioned `"Soft
-rhythmic hum in the water."`
+| What                   | How                                                                                                                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Pod**                | Three, at `phase = [0, 2.1, 4.2]`, 1.7 m or more from each other                                                                                                                                                               |
+| **Course**             | A figure of eight round `[0, -20, -206]`, `±9 m` in Z and `±3 m` in X, down the open lane between the buttresses. They swim it by steering, so a push only delays them                                                         |
+| **Stroke**             | All three draw in and push off together on the beat, then glide. The mean stays near `0.5 m/s`. Each push leaves a widening ring of pale light behind                                                                          |
+| **12-second light**    | The band swells with a `12 s` period and a crest on the beat, matching `basin_subterranean_hum`, and lights the hollow and the thin flesh from inside. It never flashes off the beat, because the exact period is the evidence |
+| **Coming to look**     | After `3.5 s` of somebody hanging still and quiet within `15 m`, the nearest one comes to `2.3 m` (`4.6 m` from a vehicle) with its open end towards them, and goes slowly round for up to `17 s`. One at a time               |
+| **Motors**             | A loud motor within `18 m` shuts all three: bands dark, bodies drawn in, silent, hanging where they are. They open about five seconds after it stops. Quiet running does not trouble them                                      |
+| **Something enormous** | They stop, rise a little and turn to follow it while it is within `26 m`                                                                                                                                                       |
+| **Scan**               | All three hover for `3 s` and face whoever scanned them                                                                                                                                                                        |
+| **After the sluice**   | Once `puz_ruins_resonance_sluice` is solved, the band's lowest light is higher                                                                                                                                                 |
+| **Reduced motion**     | Steady band, steady `0.5 m/s`, no rings and no rolling                                                                                                                                                                         |
+| **Sound**              | A soft water-coupled chime on the beat within `10 m`, captioned `"Soft rhythmic hum in the water."` Nothing while they are shut                                                                                                |
+| **Temper**             | They never flee, touch, block or hurt anybody                                                                                                                                                                                  |
 
 ---
 
@@ -57,3 +57,4 @@ rhythmic hum in the water."`
   1. Outer spindle and curved ribs: cool sea-glass slate (`#38626E`, roughness
      `0.55`, metalness `0.05`) with deep inner rib shadow (`#182D3A`).
   2. Inner skirt ring, which carries the 12 s pulse: glowing pale citron (`#DADC8D`).
+  3. Eighteen veins with rows of small lamps between them, and light through the flesh.

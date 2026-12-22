@@ -10,6 +10,10 @@ export async function enter(page: Page, address = '/?debug') {
   await page.waitForFunction(() => !!document.pointerLockElement);
 }
 
+/** What an animal does is the same on every setting, and Low draws several times faster here. */
+export const drawLess = (page: Page) =>
+  page.evaluate(() => (window as Host).__BTK__?.render.setQuality('low'));
+
 // Skip the walk between places, as in journey.spec. Items, recipes and saves only change
 // through the controls that a player has.
 export const ground = (page: Page, x: number, z: number) =>

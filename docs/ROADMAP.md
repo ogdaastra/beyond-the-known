@@ -18,8 +18,6 @@ first sea animals. Everything below is still to come.
   windows of homes and vehicles, and headlights pick out particles.
 - **A seamless crossing.** Walk or swim between the two regions in either direction, at speed or
   backwards, with no seam, gap or hitch.
-- **The second region's creature.** It lives beside the ordinary route, behaves like an animal with its
-  own business, notices you and can be scanned.
 - **Homes on uneven ground.** Habitats with more than one floor level, joined by stairs, ramps or
   ladders. Today a habitat has a single level however steep the ground is.
 - **Life on land and in the air.** Both are almost empty today. Small ground animals, things that fly or

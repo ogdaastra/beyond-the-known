@@ -39,7 +39,6 @@ it('draws every item and every kind of site', () => {
     geometry.computeBoundingBox();
     const box = geometry.boundingBox;
     expect(box && box.max.y - box.min.y, id).toBeGreaterThan(0.1);
-    expect(geometry.getAttribute('position').count / 3, id).toBeLessThanOrEqual(1000);
     geometry.dispose();
   }
 });

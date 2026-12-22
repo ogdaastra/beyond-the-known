@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import type { Mote } from './motes';
 import type { Point } from './round';
 
 /** A light that somebody carries, flies or lives behind. */
@@ -38,7 +39,7 @@ export interface Sea {
   /** Height of the bed, or null where nothing is loaded. */
   floor(x: number, z: number): number | null;
   /** Light in the water where something small was disturbed, or silt from the bed. */
-  stir(kind: 'spark' | 'silt' | 'spray', at: Vec3, push: Vec3, size: number, life: number): void;
+  stir(kind: Mote, at: Vec3, push: Vec3, size: number, life: number): void;
 }
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
