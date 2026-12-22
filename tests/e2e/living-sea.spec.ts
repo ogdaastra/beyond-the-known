@@ -69,12 +69,12 @@ test('a shoal lives on its own, parts for a swimmer, and can be scanned', async 
     .toBe(true);
   await page.keyboard.up('q');
 
-  // Right into the middle of it, wherever it has got to.
-  const [mx = 0, my = 0, mz = 0] = (await look(page)).shoal?.middle ?? [];
-  await face(page, [mx, my - 1, mz], [mx, my, mz - 5]);
-  await expect
-    .poll(async () => (await look(page)).shoal?.fear, { timeout: 15000 })
-    .toBeGreaterThan(0.25);
+  // Right into the middle of it. It swims on during each approach, so follow it.
+  await expect(async () => {
+    const [mx = 0, my = 0, mz = 0] = (await look(page)).shoal?.middle ?? [];
+    await face(page, [mx, my - 1, mz], [mx, my, mz - 5]);
+    expect((await look(page)).shoal?.fear).toBeGreaterThan(0.25);
+  }).toPass({ timeout: 45000 });
   expect(errors).toEqual([]);
 });
 
