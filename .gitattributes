@@ -1,4 +1,4 @@
-# Normalise line endings: the creative director works on Windows, agents on Linux.
+# Normalise line endings between Windows and Linux.
 * text=auto eol=lf
 *.png binary
 *.jpg binary

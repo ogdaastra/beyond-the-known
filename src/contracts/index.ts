@@ -1,6 +1,5 @@
 /**
  * Shared contracts: the typed boundary between all modules.
- * docs/technical/INTERFACES.md says how to change them. Merged names and IDs are permanent.
  */
 export * from './content';
 export * from './events';

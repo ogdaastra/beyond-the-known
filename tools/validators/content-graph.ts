@@ -1,7 +1,7 @@
 /**
  * Mystery-graph validation. Pure function: takes a parsed content bundle, returns issues.
  *
- * Errors block merging (CI fails). Warnings are design smells for Agent 3 to review.
+ * Errors fail CI. Warnings are design smells.
  */
 import type { ContentBundle, InsightTrigger } from '../../src/contracts';
 

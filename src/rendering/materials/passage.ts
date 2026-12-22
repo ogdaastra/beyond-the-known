@@ -19,7 +19,7 @@ const blue = new Color(0x1d4053);
 const salt = new Color(0x8fd6bd);
 const { smoothstep } = MathUtils;
 
-// A2 supplies the mouth at local z = 0 and the open end at -10 m.
+// The tunnel has its mouth at local z = 0 and the open end at -10 m.
 // Unwrap in the plane of each facet to avoid smearing the folded ceiling.
 // Keep the original arrays intact for the physics service.
 export function coatTunnel(shell: BufferGeometry) {

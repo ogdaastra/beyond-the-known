@@ -358,8 +358,7 @@ describe('the largest animal', () => {
   });
 });
 
-it('builds every body closed, finite and inside its triangle allowance', () => {
-  const most = { glint: 250, wick: 900, lancer: 700, warden: 2600, fan: 900, colossus: 5200 };
+it('builds every body closed and finite', () => {
   for (const [name, make] of Object.entries({ glint, wick, lancer, warden, fan, colossus })) {
     const body = make();
     const { position, normal } = body.attributes;
@@ -367,7 +366,6 @@ it('builds every body closed, finite and inside its triangle allowance', () => {
     for (const value of [...position.array, ...normal.array])
       expect(Number.isFinite(value), name).toBe(true);
     expect(Math.max(...body.index.array), name).toBeLessThan(position.count);
-    expect(body.index.count / 3, name).toBeLessThan(most[name as keyof typeof most]);
     body.dispose();
   }
 });

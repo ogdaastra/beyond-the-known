@@ -8,7 +8,7 @@ const width = 1024;
 const density = width / 256;
 const { smoothstep } = MathUtils;
 
-/** Bake only the short-range umbra and cool contact edge. A4 already supplies
+/** Bake only the short-range umbra and cool contact edge. The models already carry
  * the broader vertex shade. Static placements survive tile and LOD changes. */
 export function contactShade(stones: readonly Footprint[]) {
   const pixels = new Uint8Array(width * width);

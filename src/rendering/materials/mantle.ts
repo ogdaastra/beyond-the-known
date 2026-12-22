@@ -87,7 +87,7 @@ function shell(far: boolean) {
   };
 }
 
-/** Three moving views share one set of buffers and A5's pulse material. */
+/** Three moving views share one set of buffers and the pulse material. */
 export function createMantle(glow: MeshStandardMaterial, assets?: RenderAssets) {
   const fallback = [shell(false), shell(true)];
   const levels = fallback.map(({ body, band }) => ({
@@ -134,7 +134,7 @@ export function createMantle(glow: MeshStandardMaterial, assets?: RenderAssets) 
   glow.color.setHex(0xdadc8d);
   glow.emissive.setHex(0xdadc8d);
   // The band is an emitter at depth. Counter some of the red absorption
-  // on this local surface while leaving the water path to A1.
+  // on this local surface and leave the water path alone.
   glow.emissive.multiply(new Color().setRGB(20, 2.4, 1.12));
   return {
     make() {

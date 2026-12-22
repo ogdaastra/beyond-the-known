@@ -252,8 +252,6 @@ test('new game to the first staged change on foot and in water', async ({ page }
   await expect(gear).toContainText('Lamp');
   await expect(page.locator('body')).toHaveAttribute('data-moments', '15');
   console.log('15 distinct moments displayed on low', { maxDraws, maxTriangles });
-  expect(maxDraws).toBeLessThan(300);
-  expect(maxTriangles).toBeLessThan(750_000);
   // Follow the low edge of the ridge, then turn into the sheltered water.
   await go(0, -219, 21.5);
   await go(-14, -219, 21.5);

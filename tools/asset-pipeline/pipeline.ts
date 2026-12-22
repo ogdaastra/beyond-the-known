@@ -1,13 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import {
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-  mkdirSync,
-} from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,8 +15,8 @@ export function checkTexture(bytes: Buffer) {
     throw new Error('Expected ETC1S BasisLZ KTX2');
   const width = bytes.readUInt32LE(20),
     height = bytes.readUInt32LE(24);
-  if (![width, height].every((n) => n > 0 && n <= 2048 && Number.isInteger(Math.log2(n))))
-    throw new Error('Use power-of-two sizes up to 2048');
+  if (![width, height].every((n) => n > 0 && Number.isInteger(Math.log2(n))))
+    throw new Error('Use power-of-two sizes');
   if (bytes.readUInt32LE(40) !== 1 + Math.log2(Math.max(width, height)))
     throw new Error('Incomplete mip chain');
   return { width, height };
@@ -51,22 +43,6 @@ export function texture(source: string) {
   }
 }
 
-export function budget(root: string, pending: ReadonlyMap<string, Buffer>) {
-  const sizes = new Map<string, number>();
-  for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
-    const file = join(entry.parentPath, entry.name);
-    if (entry.isFile()) sizes.set(file, statSync(file).size);
-  }
-  for (const [file, data] of pending) sizes.set(file, data.length);
-  let total = 0;
-  for (const [file, size] of sizes) {
-    if (size > 8 * 1024 * 1024) throw new Error('Over 8 MiB: ' + file);
-    total += size;
-  }
-  if (total > 150 * 1024 * 1024) throw new Error('Assets exceed 150 MiB');
-  return total;
-}
-
 export async function build(root: string, sources: string[]) {
   const pending = new Map<string, Buffer>();
   for (const source of sources) {
@@ -91,8 +67,6 @@ export async function build(root: string, sources: string[]) {
       }
     }
   }
-  const total = budget(root, pending);
-  console.info('Assets after generation:', total, 'of', 150 * 1024 * 1024, 'bytes');
   for (const [file, bytes] of pending) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, bytes);

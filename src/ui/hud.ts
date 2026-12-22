@@ -20,7 +20,6 @@ const DEBUG_REFRESH_SECONDS = 0.25;
 
 /**
  * Minimal DOM HUD: a debug readout (toggle with F3) and an accessible notification stack.
- * M0 scaffold; Agent 6 owns the interface framework, journal and menus.
  */
 export function createHudSystem(options: HudOptions): GameSystem {
   const hud = document.createElement('div');

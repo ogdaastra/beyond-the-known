@@ -3,12 +3,12 @@ import { emptyContentBundle, type ContentBundle } from '../../src/contracts';
 import { validateContentGraph } from '../validators/content-graph';
 import {
   auditAuthoringHygiene,
-  buildCoordinatorMarkdownReport,
+  buildMarkdownReport,
   buildStructuralSummary,
   maskSpoilerText,
 } from './summary';
 
-describe('mystery-editor structural summary (D-012)', () => {
+describe('mystery-editor structural summary', () => {
   it('reports structural counts and validator codes without leaking lore text', () => {
     const secretObservation = 'TOP_SECRET_OBSERVATION_TEXT';
     const secretStatement = 'TOP_SECRET_REVELATION_STATEMENT';
@@ -76,7 +76,7 @@ describe('mystery-editor structural summary (D-012)', () => {
 
     const report = validateContentGraph(bundle);
     const summary = buildStructuralSummary('main', bundle, report);
-    const md = buildCoordinatorMarkdownReport('main', bundle, report);
+    const md = buildMarkdownReport('main', bundle, report);
 
     expect(summary).toContain('discoveries 1');
     expect(summary).toContain('Revelations: 1 (1 recontextualisation edge(s))');
@@ -101,7 +101,7 @@ describe('mystery-editor structural summary (D-012)', () => {
     expect(maskSpoilerText('Full spoiler', 3, false)).toBe('Full spoiler');
   });
 
-  it('audits asymmetric links, duplicate connection sets and style drift (T-M3-A3-21)', () => {
+  it('audits asymmetric links, duplicate connection sets and style drift', () => {
     const bundle: ContentBundle = {
       ...emptyContentBundle(),
       regions: [

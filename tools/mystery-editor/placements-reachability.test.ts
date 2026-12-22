@@ -93,7 +93,7 @@ function reachableCellsFromSpawn(
   return visited;
 }
 
-describe('focus-area placements and reachability (T-M2-A3-30)', () => {
+describe('focus-area placements and reachability', () => {
   it('passes schema and strict mystery-graph validation with zero errors or warnings', () => {
     const { bundle, issues } = loadMainBundle();
     expect(issues).toEqual([]);
@@ -102,7 +102,7 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
     expect(report.warnings).toEqual([]);
   });
 
-  it('grounds every Arrival Basin discovery on A2 final terrain, clear of outcrops and reachable from spawn', () => {
+  it('grounds every Arrival Basin discovery on the final terrain, clear of outcrops and reachable from spawn', () => {
     const { bundle } = loadMainBundle();
     const { sample } = loadSurvey();
     const region = bundle.regions.find((r) => r.id === 'arrival_basin');
@@ -135,7 +135,7 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
         expect(Math.abs(y - ground), `${d.id} Y drift against baked terrain`).toBeLessThan(0.001);
       }
 
-      // If anchored on an A2 basinMarkers placement, exact X/Y/Z agreement.
+      // If anchored on a basinMarkers placement, exact X/Y/Z agreement.
       const marker = basinMarkers.placements.find(
         (p) => p.position[0] === x && p.position[2] === z,
       );
@@ -274,7 +274,7 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
             insightId(def.id),
           );
         } else if (trigger.kind === 'solution') {
-          // Knowledge-free rule (D-006): puzzle solution works with zero prior discoveries/insights.
+          // Knowledge-free: the puzzle solution works with zero prior discoveries/insights.
           expect(engine.notifyPuzzleSolved(puzzleId(trigger.puzzle))).toContain(insightId(def.id));
         }
         expect(engine.hasInsight(insightId(def.id))).toBe(true);
@@ -378,7 +378,7 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
     expect(engine.record(discoveryId('ruins_deep_signal_clarity'))).toBe(true);
   });
 
-  it('keeps Chain 1 blind-test ready across #216/#220 passages, approach points and insight connections (T-M3-A3-20)', () => {
+  it('keeps Chain 1 reachable across passages, approach points and insight connections', () => {
     const { bundle } = loadMainBundle();
     const { sample } = loadSurvey();
     const basin = bundle.regions.find((r) => r.id === 'arrival_basin');
@@ -454,7 +454,7 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
     }
   });
 
-  it('verifies M4 revelation overlook drop, valve bench and central look-back sightline on #216/#220 terrain (T-M4-A3-04)', () => {
+  it('verifies the revelation overlook drop, valve bench and central look-back sightline', () => {
     const { bundle } = loadMainBundle();
     const { sample } = loadSurvey();
 
@@ -479,7 +479,7 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
       }
     }
 
-    // Central Bench 2 -> Bench 1 upward look-back sightline stays unobstructed between #216 buttresses.
+    // Central Bench 2 -> Bench 1 upward look-back sightline stays unobstructed between the buttresses.
     for (let z = -224; z <= -176; z += 2) {
       const t = (z - -224) / 48;
       const rayY = -24.4 + (-10.5 - -24.4) * t;

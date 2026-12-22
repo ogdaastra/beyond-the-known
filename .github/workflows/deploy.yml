@@ -1,7 +1,7 @@
 name: Deploy
 
 # Deploys main to Azure Static Web Apps (free plan) after CI succeeds. This is the only deploy
-# workflow: if Azure adds its own generated workflow file again, delete it (docs/project/LAUNCH.md).
+# workflow: if Azure adds its own generated workflow file again, delete it.
 # Token: the secret Azure created when the app was linked to this repository, or a manually added
 # AZURE_STATIC_WEB_APPS_API_TOKEN. Skips cleanly when neither exists.
 
@@ -33,7 +33,7 @@ jobs:
         run: |
           LATEST="$(git ls-remote "https://github.com/${{ github.repository }}" refs/heads/main | cut -f1)"
           if [ -n "$HEAD_SHA" ] && [ -n "$LATEST" ] && [ "$HEAD_SHA" != "$LATEST" ]; then
-            # CI runs every main push to the end (D-043), so an older run can finish last.
+            # CI runs every main push to the end, so an older run can finish last.
             # Only the run for main's current head deploys; the newer run deploys itself.
             echo "present=false" >> "$GITHUB_OUTPUT"
             echo "::notice::$HEAD_SHA is no longer main's head ($LATEST); skipping deployment."

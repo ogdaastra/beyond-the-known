@@ -25,7 +25,7 @@ interface Services {
   render: Pick<GameServices['render'], 'camera'>;
 }
 const cue = audioCueId('range_pulse');
-// Reuse A6's soft 92 Hz underwater voice for the short confirmation.
+// Reuse the soft 92 Hz underwater voice for the short confirmation.
 const submergedCue = audioCueId('water_current');
 const controls = new Map([
   [puzzleId('puz_basin_upper_conduit'), discoveryId('basin_sealed_aperture')],

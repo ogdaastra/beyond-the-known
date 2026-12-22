@@ -23,7 +23,7 @@ import { cloudField, createStars } from './night-sky';
 import { createMotes, type Weather } from './weather';
 import { underwaterTint, waterTint } from './materials/water';
 
-// Day study in ART_DIRECTION.md. Three converts the sRGB inputs to linear.
+// The day study. Three converts the sRGB inputs to linear.
 const HORIZON = 0xdfe8dd;
 export const HALF_CONTRAST_DISTANCE = 150;
 const DENSITY = Math.sqrt(Math.LN2) / HALF_CONTRAST_DISTANCE;
@@ -73,7 +73,7 @@ export function applyHeightFog(object: Object3D, sea: SeaLight, relief: Relief):
   else installFog(materials, sea, relief);
 }
 
-// A4's contrast targets, before the material height correction.
+// Contrast targets, before the material height correction.
 function halfContrast(depth: number): number {
   if (depth <= 2) return 12;
   if (depth <= 5) return 12 - (depth - 2) / 3;

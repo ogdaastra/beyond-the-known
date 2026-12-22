@@ -3,7 +3,7 @@ import { CHUNK_SIZE, chunkIndex, type Chunk } from './chunk-grid';
 import { groundHeight, type TerrainMesh } from './terrain/mesh';
 import type { Stonework } from './stonework';
 
-// Bearings of the open side, measured from south. The centres are A3's
+// Bearings of the open side, measured from south. The centres are the
 // live placements. Keep the first two metres on either approach free.
 const courts: ReadonlyMap<string, number> = new Map([
   ['basin_compact_horizon', -1.5],

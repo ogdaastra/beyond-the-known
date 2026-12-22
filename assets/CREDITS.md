@@ -1,21 +1,20 @@
 # Asset credits
 
-Only self-made work and CC0 assets belong in this folder. The original modular kit
+Everything in this folder is self-made or CC0. The original modular kit
 uses hand-authored profiles and vertex colours. It contains no imported meshes,
-images or textures. The [kit notes](models/modular/README.md) describe generation
-and [the pipeline](../tools/asset-pipeline/README.md) records tool versions.
+images or textures.
 
 | Asset                                    | Source                                                       | Author                                 | Licence   |
 | ---------------------------------------- | ------------------------------------------------------------ | -------------------------------------- | --------- |
-| `models/modular/*.glb`                   | tools/asset-pipeline/kit.ts                                  | A4                                     | Self-made |
-| `models/placeholder/chime-shell.glb`     | tools/asset-pipeline/wildlife.ts                             | A4                                     | Self-made |
-| `models/placeholder/chime-shell-far.glb` | tools/asset-pipeline/wildlife.ts                             | A4                                     | Self-made |
-| `models/placeholder/basin.glb`           | tools/asset-pipeline/basin.ts                                | A4                                     | Self-made |
+| `models/modular/*.glb`                   | tools/asset-pipeline/kit.ts                                  | Beyond the Known                       | Self-made |
+| `models/placeholder/chime-shell.glb`     | tools/asset-pipeline/wildlife.ts                             | Beyond the Known                       | Self-made |
+| `models/placeholder/chime-shell-far.glb` | tools/asset-pipeline/wildlife.ts                             | Beyond the Known                       | Self-made |
+| `models/placeholder/basin.glb`           | tools/asset-pipeline/basin.ts                                | Beyond the Known                       | Self-made |
 | `textures/coast-grain.ktx2`              | https://polyhaven.com/a/coast_sand_01                        | Rob Tuytel                             | CC0       |
 | `textures/coast-rock.ktx2`               | https://polyhaven.com/a/rock_boulder_dry                     | Dimitrios Savva and Rico Cilliers      | CC0       |
 | `textures/coast-vane.ktx2`               | https://polyhaven.com/a/cheiridopsis_succulent               | James Ray Cock and Jenelle van Heerden | CC0       |
 | `textures/basin-sky.ktx2`                | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | Greg Zaal and Jarod Guest              | CC0       |
-| `textures/title-horizon.webp`            | In-game view at 1920 × 1080 from 73e7b72                     | A4                                     | Self-made |
+| `textures/title-horizon.webp`            | In-game view at 1920 × 1080 from 73e7b72                     | Beyond the Known                       | Self-made |
 
 The [coastal import](../tools/asset-pipeline/coast.py) adapts the 1k diffuse scans and
 HDR panorama under the [Poly Haven dedication](https://polyhaven.com/license).
@@ -29,7 +28,7 @@ HDR panorama under the [Poly Haven dedication](https://polyhaven.com/license).
 | `models/shelf-rock.glb`      | https://polyhaven.com/a/coast_land_rocks_03 | Rob Tuytel and Rico Cilliers                          | CC0     |
 
 The story carvings in `src/rendering/materials/story-kit.ts` use the three
-CC0 assets coast-rock, coast-cliff and shelf-rock with original cut profiles by A4.
+CC0 assets coast-rock, coast-cliff and shelf-rock with original cut profiles made for this game.
 
 ## Basin audio
 
@@ -42,14 +41,14 @@ CC0 assets coast-rock, coast-cliff and shelf-rock with original cut profiles by 
 | `audio/dive-surface.ogg` | https://bigsoundbank.com/splash-small-2-s1530.html                | Joseph Sardin | CC0     |
 | `audio/dive-breath.ogg`  | https://bigsoundbank.com/man-breathing-s2195.html                 | Joseph Sardin | CC0     |
 
-The shoreline foam mask is self-made by A4 at load time in
+The shoreline foam mask is self-made at load time in
 `src/rendering/materials/strand.ts`. It uses no source photographs.
 
 ## Swimming models
 
-| Asset                                | Source                          | Author | Licence   |
-| ------------------------------------ | ------------------------------- | ------ | --------- |
-| `models/creatures/phase-drifter.glb` | tools/asset-pipeline/swimmer.ts | A4     | Self-made |
+| Asset                                | Source                          | Author           | Licence   |
+| ------------------------------------ | ------------------------------- | ---------------- | --------- |
+| `models/creatures/phase-drifter.glb` | tools/asset-pipeline/swimmer.ts | Beyond the Known | Self-made |
 
 ## Recording a new asset
 
@@ -66,16 +65,16 @@ Use `npm run validate:assets` for formats, naming and size limits.
 
 ## Equipment
 
-| Asset                       | Source                        | Author | Licence   |
-| --------------------------- | ----------------------------- | ------ | --------- |
-| `models/field-kit.glb`      | tools/asset-pipeline/field.ts | A4     | Self-made |
-| `models/field-fittings.glb` | tools/asset-pipeline/field.ts | A4     | Self-made |
+| Asset                       | Source                        | Author           | Licence   |
+| --------------------------- | ----------------------------- | ---------------- | --------- |
+| `models/field-kit.glb`      | tools/asset-pipeline/field.ts | Beyond the Known | Self-made |
+| `models/field-fittings.glb` | tools/asset-pipeline/field.ts | Beyond the Known | Self-made |
 
-The supplemental `models/field-fittings.glb` uses original profiles by A4 in
+The supplemental `models/field-fittings.glb` uses original profiles in
 `tools/asset-pipeline/field.ts`, fitted to the existing grip in millimetres.
 
 The fluted shelf plants, underwater sediment colours and suspended particles
-are self-made by A4 in `src/rendering/materials/shelf.ts` and `basin.ts`.
+are self-made in `src/rendering/materials/shelf.ts` and `basin.ts`.
 They reuse the credited coastal sand map and add no downloaded artwork.
 
 ## Story music

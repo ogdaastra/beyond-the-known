@@ -330,7 +330,7 @@ async function boot(): Promise<void> {
   const shelf = streamed ? attachShelf(bus, render, streamed) : undefined;
   const ruinsSeabed = streamed ? attachRuinsSeabed(bus, render, streamed) : undefined;
   const ribs = streamed ? attachRibs(render, content.bundle.structures, coast?.finish) : undefined;
-  // Preserve M1 saves in the range. Mock IDs and flat-ground poses cannot enter the basin.
+  // The range keeps its own saves. Mock IDs and flat-ground poses cannot enter the basin.
   const slot = saveSlotId(streamed ? 'main_slot_1' : 'slot_1');
   const discovery = new DiscoveryEngine({ content, bus, clock });
   const persistence = new Persistence({
@@ -938,7 +938,7 @@ async function startScene(
 
   loading(5, 'Drawing the first view…');
   loop.start();
-  // The loop queues its first draw before this one-shot handoff.
+  // The loop queues its first draw before this one-shot call.
   requestAnimationFrame(() => {
     document.getElementById('loading')?.remove();
   });

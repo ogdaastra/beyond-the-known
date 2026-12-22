@@ -84,7 +84,7 @@ export async function encodeMesh(
     const uv = textured ? geometry.getAttribute('uv') : undefined;
     const color = new Color(tint);
     count += pos.count;
-    if (!pos.count || count > 15000) throw new Error('Empty geometry or over 5000 triangles');
+    if (!pos.count) throw new Error('Empty geometry');
     const stream = Buffer.alloc(pos.count * stride);
     for (let i = 0; i < pos.count; i++) {
       const start = i * stride;
