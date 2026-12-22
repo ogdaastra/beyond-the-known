@@ -1,4 +1,5 @@
 import {
+  Color,
   ACESFilmicToneMapping,
   MathUtils,
   PerspectiveCamera,
@@ -127,6 +128,7 @@ export function createThreeRenderService(
   let rain: ReturnType<typeof createRain> | undefined;
   let visor: ReturnType<typeof createVisor> | undefined;
   let frost: ReturnType<typeof createFrost> | undefined;
+  const frostLight = new Color();
   let wet = 0;
   let lastSeconds = Number.NaN;
   let submerged = false;
@@ -306,7 +308,12 @@ export function createThreeRenderService(
           view.addGlass(glass);
         });
       }
-      frost.update(dt, ice, chill, harm, reducedMotion, camera.aspect, look.horizon);
+      // Ice is only as bright as what falls on the mask, and the sea takes that, red first.
+      frostLight.copy(look.horizon);
+      frostLight.r *= Math.exp(-0.11 * immersion);
+      frostLight.g *= Math.exp(-0.05 * immersion);
+      frostLight.b *= Math.exp(-0.045 * immersion);
+      frost.update(dt, ice, chill, harm, reducedMotion, camera.aspect, frostLight);
     },
     advanceWeather(dt) {
       // D-029 reports in metre bands. Ease between them without polling the world.
