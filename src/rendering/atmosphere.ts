@@ -398,6 +398,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       halo.value = preset === 'low' ? 0 : 1;
       stars?.setDetail(preset !== 'low');
       fit();
+      refresh();
     },
     dispose() {
       motes?.dispose();
