@@ -129,7 +129,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       bus.on('interaction:performed', ({ target }) => {
         for (const entry of this.standing.values()) {
           const thing = entry.at.get(target);
-          if (thing) this.work(services, entry, thing.piece, target, thing.side);
+          if (thing) this.work(services, entry, thing.piece, thing.side);
         }
       }),
     );
@@ -463,7 +463,6 @@ export class HabitatSystem implements GameSystem, AirPocket {
     services: GameServices,
     entry: Standing,
     piece: Piece,
-    target: EntityId,
     side?: 'inner' | 'outer',
   ): void {
     const { kit } = this;

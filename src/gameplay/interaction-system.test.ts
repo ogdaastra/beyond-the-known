@@ -9,13 +9,13 @@ function hit(userData: string | null, distance = 2): RaycastHit {
   return { userData, distance, group: 'static', point: [0, 0, -distance], normal: [0, 0, 1] };
 }
 
-function setup() {
+function setup(suspended = () => false) {
   const camera = new PerspectiveCamera();
   const clock = { paused: false, frame: 0 };
   const raycast = vi.fn<() => RaycastHit | null>(() => hit(a));
   const emit = vi.fn<(type: string, payload: unknown) => void>();
   const wasPressed = vi.fn(() => false);
-  const system = new InteractionSystem();
+  const system = new InteractionSystem(3, suspended);
   system.init({
     clock,
     render: { camera },
@@ -44,6 +44,22 @@ it('casts from the current world camera and excludes the player and triggers', (
     3,
     ['terrain', 'static', 'dynamic', 'creature'],
   );
+});
+
+it('lets go of everything while the hands are busy, and picks it up again after', () => {
+  let busy = false;
+  const { system, emit, wasPressed } = setup(() => busy);
+  system.register(a, 'use');
+  system.update();
+  busy = true;
+  wasPressed.mockReturnValue(true);
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: null, verb: null });
+  expect(emit.mock.calls.some(([type]) => type === 'interaction:performed')).toBe(false);
+  busy = false;
+  wasPressed.mockReturnValue(false);
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: a, verb: 'use' });
 });
 
 it('announces changes once and performs the current verb once per press without a knowledge service', () => {

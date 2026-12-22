@@ -1,0 +1,336 @@
+import { beforeEach, expect, it } from 'vitest';
+import { moduleDefinitionSchema, type Vec3 } from '../contracts';
+import { Airlock } from './airlock';
+import { Habitats, homeSchema, TOO_CLOSE, type Aim, type Ground, type Home } from './habitats';
+
+const files = import.meta.glob<unknown[]>('../../content/modules/*.json', {
+  eager: true,
+  import: 'default',
+});
+const modules = Object.values(files)
+  .flat()
+  .map((entry) => moduleDefinitionSchema.parse(entry));
+
+let clock = 0;
+/** Flat ground at `floor`, under the sea when that is below zero. */
+const flat = (floor = 8, extra: Partial<Ground> = {}): Ground => ({
+  heightAt: () => floor,
+  depthAt: ([, y]) => Math.max(0, -y),
+  blocked: () => false,
+  sites: () => [],
+  ...extra,
+});
+const aim = (eye: Vec3, at: Vec3, turns = 0): Aim => {
+  const [x, y, z] = [at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]];
+  const length = Math.hypot(x, y, z);
+  return {
+    eye,
+    look: [x / length, y / length, z / length],
+    feet: [eye[0], eye[1] - 1.6, eye[2]],
+    reach: 9,
+    turns,
+  };
+};
+const make = (keep: ConstructorParameters<typeof Habitats>[3] = []) =>
+  new Habitats(
+    modules,
+    () => 10,
+    () => clock,
+    keep,
+  );
+beforeEach(() => {
+  clock = 0;
+});
+
+/** Aims, checks that nothing objects, and builds. */
+function build(habitats: Habitats, id: string, look: Aim, ground = flat()) {
+  const proposal = habitats.propose(habitats.module(id), look, ground);
+  expect(proposal.problem, id).toBeNull();
+  return habitats.add(proposal);
+}
+/** A room six metres ahead of the player, with the open side they are looking at. */
+function first(habitats: Habitats, floor = 8) {
+  const ground = flat(floor);
+  const { home } = build(
+    habitats,
+    'hab_room',
+    aim([0, floor + 1.6, 0], [6, floor, 0]),
+    floor === 8 ? undefined : ground,
+  );
+  return { home, ground };
+}
+const portToward = (habitats: Habitats, home: Home, point: Vec3) => {
+  const found = habitats
+    .openPorts()
+    .map(({ port }) => home.toWorld(port.x, 1.25, port.z))
+    .sort(
+      (a, b) =>
+        Math.hypot(a[0] - point[0], a[2] - point[2]) - Math.hypot(b[0] - point[0], b[2] - point[2]),
+    )[0];
+  if (!found) throw new Error('No open side');
+  return found;
+};
+
+it('starts a room on open ground with a side facing the player, and joins the next to it', () => {
+  const habitats = make();
+  const { home } = first(habitats);
+  const eye: Vec3 = [home.origin[0] - 9, 9.6, 0];
+  const side = portToward(habitats, home, eye);
+  expect(side[2]).toBeCloseTo(0, 1);
+  expect(home.origin[0] - side[0]).toBeCloseTo(3, 1);
+
+  const { home: joined, piece } = build(habitats, 'hab_airlock', aim(eye, side));
+  expect(joined).toBe(home);
+  expect(habitats.homes).toHaveLength(1);
+  const room = home.pieces[0];
+  if (!room) throw new Error('No room');
+  expect(habitats.neighbours(home, room)).toEqual([piece]);
+  // The outer door ends up on the far side from the room.
+  const [doorX] = home.toWorld(
+    habitats.pose(home, piece).x + (habitats.pose(home, piece).x > 0 ? 1.4 : -1.4),
+    0,
+    0,
+  );
+  expect(doorX).toBeLessThan(side[0]);
+  expect(habitats.openPorts()).toHaveLength(3);
+});
+
+it('says why a module cannot go somewhere', () => {
+  const module = (habitats: Habitats, id: string) => habitats.module(id);
+  const ahead = aim([0, 9.6, 0], [6, 8, 0]);
+  const why = (id: string, ground: Ground, look = ahead, habitats = make()) =>
+    habitats.propose(module(habitats, id), look, ground).problem;
+
+  expect(why('hab_airlock', flat())).toMatch(/open side/);
+  expect(why('hab_solar', flat())).toMatch(/closer to a habitat/);
+  expect(why('hab_locker', flat())).toMatch(/inside one/);
+  expect(why('hab_room', flat(8, { heightAt: (x) => 8 + Math.max(0, x - 6) }))).toMatch(/steep/);
+  expect(why('hab_room', flat(8, { blocked: () => true }))).toMatch(/solid/);
+  expect(why('hab_room', flat(8, { heightAt: () => null }))).toMatch(/not mapped/);
+  // Half in the sea and half out of it is neither sealed nor dry.
+  expect(why('hab_room', flat(-1.6), aim([0, 0, 0], [6, -1.6, 0]))).toMatch(/waterline/);
+  expect(why('hab_room', flat(-120), aim([0, -118.4, 0], [6, -120, 0]))).toMatch(/pressure/);
+
+  const guarded = make([{ at: [6, 0], radius: 3, reason: 'Not here.' }]);
+  expect(why('hab_room', flat(), ahead, guarded)).toBe('Not here.');
+  // It is stood off from the player, so aiming at the feet never traps anybody.
+  const habitats = make();
+  const near = habitats.propose(
+    module(habitats, 'hab_room'),
+    aim([0, 9.6, 0], [0.4, 8, 0]),
+    flat(),
+  );
+  expect(near.problem).toBeNull();
+  expect(near.origin[0]).toBeGreaterThan(4);
+});
+
+it('never builds on the player, over another module, or across an airlock door', () => {
+  const habitats = make();
+  const { home } = first(habitats);
+  const eye: Vec3 = [home.origin[0] - 9, 9.6, 0];
+  const side = portToward(habitats, home, eye);
+  const beside: Vec3 = [side[0] - 1, 9.6, 0];
+  expect(habitats.propose(habitats.module('hab_airlock'), aim(beside, side), flat()).problem).toBe(
+    TOO_CLOSE,
+  );
+  build(habitats, 'hab_airlock', aim(eye, side));
+  // A second room in front of the door would shut it in.
+  const front = aim([side[0] - 11, 9.6, 0], [side[0] - 6.4, 8, 0]);
+  expect(habitats.propose(habitats.module('hab_room'), front, flat()).problem).toMatch(
+    /airlock|in the way/,
+  );
+});
+
+it('turns a joined piece to its next opening, and a free one by degrees', () => {
+  const habitats = make();
+  const at = (turns: number) =>
+    habitats.propose(habitats.module('hab_room'), aim([0, 9.6, 0], [6, 8, 0], turns), flat());
+  expect(at(1).heading - at(0).heading).toBeCloseTo(Math.PI / 12);
+  const { home } = first(habitats);
+  const eye: Vec3 = [home.origin[0] - 9, 9.6, 0];
+  const side = portToward(habitats, home, eye);
+  const joined = [0, 1, 2, 3].map((turns) => {
+    const { problem, piece } = habitats.propose(
+      habitats.module('hab_junction'),
+      aim(eye, side, turns),
+      flat(),
+    );
+    expect(problem).toBeNull();
+    return piece.turn;
+  });
+  expect(new Set(joined).size).toBe(4);
+});
+
+it('puts one fitting in each corner, from inside only', () => {
+  const habitats = make();
+  const { home } = first(habitats);
+  const inside: Vec3 = [home.origin[0], home.origin[1] + 1.62, home.origin[2]];
+  const corner = home.toWorld(1.77, 1, -1.77);
+  build(habitats, 'hab_locker', aim(inside, corner));
+  expect(home.storage.capacity).toBe(20);
+  expect(habitats.propose(habitats.module('hab_bunk'), aim(inside, corner), flat()).problem).toBe(
+    'That corner is taken.',
+  );
+  build(habitats, 'hab_bunk', aim(inside, home.toWorld(-1.77, 1, 1.77)));
+  expect(home.pieces).toHaveLength(3);
+});
+
+it('makes, stores and shares power', () => {
+  const habitats = make();
+  const { home } = first(habitats);
+  const { charge, capacity } = home.power;
+  expect(charge).toBe(capacity);
+  clock += 100;
+  expect(home.power.charge).toBeLessThan(charge);
+  clock += 100_000;
+  expect(home.power.charge).toBe(0);
+
+  const [x, , z] = home.origin;
+  build(habitats, 'hab_solar', aim([x, 9.6, z + 12], [x, 8, z + 7]));
+  expect(home.power.perSecond).toBeGreaterThan(0);
+  clock += 100_000;
+  expect(home.power.charge).toBe(home.power.capacity);
+  const inside: Vec3 = [x, home.origin[1] + 1.62, z];
+  build(habitats, 'hab_battery', aim(inside, home.toWorld(1.77, 1, -1.77)));
+  // New cells arrive empty. Nothing is made out of nothing.
+  expect(home.power.capacity).toBeGreaterThan(capacity);
+  expect(home.power.charge).toBe(capacity);
+});
+
+it('rewards a different place for each kind of power', () => {
+  const habitats = make();
+  const solar = { module: 'hab_solar', x: 0, y: 0, z: 0, turn: 0, host: null, bay: null, id: 1 };
+  const shallow = habitats.output({ ...solar, depth: 0 });
+  const deep = habitats.output({ ...solar, depth: 25 });
+  const tap = habitats.output({ ...solar, module: 'hab_thermal', depth: 25 });
+  expect(deep).toBeLessThan(shallow * 0.1);
+  expect(tap).toBeGreaterThan(shallow);
+
+  const { home } = first(habitats);
+  const [x, , z] = home.origin;
+  const look = aim([x, 9.6, z + 12], [x, 8, z + 7]);
+  const module = habitats.module('hab_thermal');
+  expect(habitats.propose(module, look, flat()).problem).toMatch(/vent/);
+  const warm = flat(8, { sites: () => [[x + 2, z + 8]] });
+  expect(habitats.propose(module, look, warm).problem).toBeNull();
+});
+
+it('holds on to rooms with somebody, something, or the only way out in them', () => {
+  const habitats = make();
+  const { home } = first(habitats);
+  const eye: Vec3 = [home.origin[0] - 9, 9.6, 0];
+  const lock = build(habitats, 'hab_airlock', aim(eye, portToward(habitats, home, eye))).piece;
+  const room = home.pieces[0];
+  if (!room) throw new Error('No room');
+  const [x, y, z] = home.origin;
+  const inside: Vec3 = [x, y, z];
+  const away: Vec3 = [x - 12, 8, z];
+  expect(habitats.hold(home, room, inside)).toBe('You are standing in it.');
+  expect(habitats.hold(home, lock, inside)).toBe('That is your way out.');
+  expect(habitats.hold(home, lock, away)).toBeNull();
+
+  const store = build(
+    habitats,
+    'hab_locker',
+    aim([x, y + 1.62, z], home.toWorld(1.77, 1, -1.77)),
+  ).piece;
+  expect(habitats.hold(home, room, away)).toBe('Take out what is inside first.');
+  home.storage.add([{ item: 'itm_glass_sand', count: 3 }]);
+  expect(habitats.hold(home, store, inside)).toBe('Empty the lockers first.');
+  home.storage.remove([{ item: 'itm_glass_sand', count: 3 }]);
+  expect(habitats.hold(home, store, inside)).toBeNull();
+  habitats.remove(home, store);
+  habitats.remove(home, lock);
+  const panel = build(habitats, 'hab_solar', aim([x, 9.6, z + 12], [x, 8, z + 7])).piece;
+  expect(habitats.hold(home, room, away)).toMatch(/wired/);
+  habitats.remove(home, panel);
+  habitats.remove(home, room);
+  expect(habitats.homes).toHaveLength(0);
+});
+
+it('comes back from a save exactly as it was, less anything the game no longer has', () => {
+  const habitats = make();
+  const { home } = first(habitats);
+  const inside: Vec3 = [home.origin[0], home.origin[1] + 1.62, home.origin[2]];
+  build(habitats, 'hab_locker', aim(inside, home.toWorld(1.77, 1, -1.77)));
+  home.storage.add([{ item: 'itm_glass_sand', count: 14 }]);
+  clock = 40;
+  const saved = homeSchema.array().parse(JSON.parse(JSON.stringify(habitats.capture())));
+
+  clock = 5000;
+  const again = make();
+  again.restore(saved);
+  expect(again.capture()).toEqual(saved);
+  expect(again.homes[0]?.power.charge).toBeCloseTo(saved[0]?.charge ?? -1);
+  // Building goes on with new numbers, never a used one.
+  const ids = again.homes[0]?.pieces.map(({ id }) => id);
+  expect(new Set(ids).size).toBe(ids?.length);
+
+  const older = make();
+  older.restore(
+    saved.map((entry) => ({
+      ...entry,
+      pieces: entry.pieces.map((piece) =>
+        piece.module === 'hab_locker' ? { ...piece, module: 'hab_gone' } : piece,
+      ),
+    })),
+  );
+  expect(older.homes[0]?.pieces).toHaveLength(1);
+});
+
+it('knows the air inside from the water at the cut corners and above the roof', () => {
+  const habitats = make();
+  const { home } = first(habitats, -20);
+  expect(habitats.wet(home)).toBe(true);
+  const at = (x: number, y: number, z: number) => habitats.roomAt(home.toWorld(x, y, z));
+  expect(at(0, 1.6, 0)?.home).toBe(home);
+  expect(at(2.9, 1.6, 0)).not.toBeNull();
+  expect(at(2.8, 1.6, 2.8)).toBeNull();
+  expect(at(0, 3, 0)).toBeNull();
+  expect(at(0, -0.4, 0)).toBeNull();
+  // Leave the surface shut out: a room on the sea bed takes an airlock without a ramp.
+  const eye: Vec3 = [home.origin[0] - 9, -18.4, 0];
+  build(habitats, 'hab_airlock', aim(eye, portToward(habitats, home, eye)), flat(-20));
+});
+
+it('keeps one airlock door shut at all times under water, with or without power', () => {
+  for (const powered of [true, false]) {
+    const lock = new Airlock(true);
+    expect(lock.flooded).toBe(true);
+    for (const [door, water] of [
+      ['inner', 0],
+      ['outer', 1],
+    ] as const) {
+      expect(lock.cycle()).toBe(true);
+      expect(lock.cycle(), 'ignores a second press').toBe(false);
+      let seconds = 0;
+      while (lock.moving && seconds < 60) {
+        lock.step(0.05, { powered });
+        seconds += 0.05;
+        expect(Math.min(lock.inner, lock.outer)).toBe(0);
+        if (lock.inner > 0) expect(lock.water).toBe(0);
+        if (lock.outer > 0) expect(lock.water).toBe(1);
+      }
+      expect(lock[door]).toBe(1);
+      expect(lock.water).toBe(water);
+      expect(seconds).toBeLessThan(powered ? 4 : 11);
+    }
+  }
+});
+
+it('waits for whoever is standing in the doorway', () => {
+  const lock = new Airlock(true);
+  lock.cycle();
+  for (let i = 0; i < 40; i++) lock.step(0.1, { powered: true, inDoorway: true });
+  expect(lock.outer).toBe(1);
+  for (let i = 0; i < 40; i++) lock.step(0.1, { powered: true });
+  expect(lock.inner).toBe(1);
+});
+
+it('opens for anybody on land', () => {
+  const lock = new Airlock(false);
+  expect(lock.cycle()).toBe(false);
+  for (let i = 0; i < 10; i++)
+    lock.step(0.1, { powered: true, near: { inner: false, outer: true } });
+  expect([lock.inner, lock.outer, lock.flooded]).toEqual([0, 1, false]);
+});

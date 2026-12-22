@@ -15,6 +15,7 @@ function pool(
   hasReserve = () => false,
   risingCurrent = () => false,
   drive?: () => HandDrive | null,
+  room?: () => { stale: boolean } | null,
 ) {
   const feet: [number, number, number] = [x, y, 0];
   const held = new Set<InputAction>();
@@ -51,12 +52,17 @@ function pool(
       heightAt,
       spawnPoint: () => feet,
       setFocus: vi.fn(),
-      sampleWater: ([x, y]) => ({
-        surfaceY: x >= 200 ? 0 : null,
-        submerged: x >= 200 && y < 0,
-        depth: x >= 200 ? Math.max(0, -y) : 0,
-        current,
-      }),
+      sampleWater: ([x, y]) => {
+        const air = room?.();
+        if (air)
+          return { surfaceY: null, submerged: false, depth: 0, current: null, around: -y, ...air };
+        return {
+          surfaceY: x >= 200 ? 0 : null,
+          submerged: x >= 200 && y < 0,
+          depth: x >= 200 ? Math.max(0, -y) : 0,
+          current,
+        };
+      },
     },
     physics: {
       raycast: () =>
@@ -448,6 +454,46 @@ it('is pulled along by a handheld drive while sprint is held, and only then', ()
   }
   expect(before - furthest).toBeLessThan(coasted / 2);
   expect(feet[2]).toBeGreaterThan(furthest);
+});
+
+it('breathes and walks in a dry room on the sea bed, slowly when nothing moves the air', () => {
+  let air: { stale: boolean } | null = null;
+  const none = () => false;
+  const { bus, held, feet, camera, advance, media } = pool(
+    210,
+    -9,
+    null,
+    -10,
+    none,
+    false,
+    none,
+    none,
+    undefined,
+    () => air,
+  );
+  let breath = 1;
+  bus.on('player:dive-changed', (event) => {
+    breath = event.breath;
+  });
+  held.add('swim_down');
+  advance(900);
+  const spent = breath;
+  expect(spent).toBeLessThan(0.75);
+  held.clear();
+  air = { stale: true };
+  advance(120);
+  expect(feet[1]).toBe(-10);
+  expect(camera.position.y).toBeCloseTo(-10 + 1.62, 1);
+  expect(media().at(-1)).toMatchObject({ medium: 'air', depth: 0 });
+  expect(media().at(-1)).toHaveProperty('around');
+  expect(breath).toBeGreaterThan(spent);
+  expect(breath).toBeLessThan(spent + 0.1);
+  air = { stale: false };
+  advance(240);
+  expect(breath).toBe(1);
+  air = null;
+  advance(60);
+  expect(media().at(-1)).toMatchObject({ medium: 'water' });
 });
 
 it('never lifts a swimmer out of the water, and a flat drive changes nothing', () => {

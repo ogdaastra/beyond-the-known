@@ -43,6 +43,19 @@ describe('Rapier fixed world', () => {
       physics.step(1 / 60);
     }).toThrow(/disposed/);
   });
+  it('turns a box about its own middle', () => {
+    physics.addCollider({
+      group: 'static',
+      shape: { kind: 'box', halfExtents: [2, 1, 0.1] },
+      position: [4, 1, 0],
+      turn: Math.PI / 2,
+    });
+    physics.step(FIXED_TIMESTEP_SECONDS);
+    const along: Vec3 = [1, 0, 0];
+    // Its long side now runs down Z, so a ray along X meets its thin edge late and near the end.
+    expect(physics.raycast([0, 1, 1.8], along, 9)?.distance).toBeCloseTo(3.9);
+    expect(physics.raycast([0, 1, 2.2], along, 9)).toBeNull();
+  });
   it('filters sensors, normalizes rays and removes stale handles', () => {
     const handle = physics.addCollider({
       group: 'trigger',

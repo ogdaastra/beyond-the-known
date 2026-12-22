@@ -9,7 +9,7 @@ import {
   type Rect,
   type Shape,
 } from './habitat-shapes';
-import { Inventory, type Slot, type StackSize } from './inventory';
+import { Inventory, type StackSize } from './inventory';
 import { Reserve } from './reserve';
 
 /** Charge every habitat can hold before it has any cells of its own. */
