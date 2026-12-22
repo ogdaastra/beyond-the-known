@@ -33,7 +33,13 @@ test('default journal keeps separate land and underwater field scans after reloa
     await page.keyboard.down('q');
     await expect.poll(arc).toBeGreaterThan(0);
     // Scanning follows simulation time, which can lag wall time on software WebGL.
-    await expect.poll(count, { timeout: 60000 }).toBe(n);
+    // The notice stays up for four wall seconds, so look for it while the scan finishes.
+    await Promise.all([
+      expect.poll(count, { timeout: 60000 }).toBe(n),
+      expect(page.locator('.hud-notifications')).toContainText('New journal entry', {
+        timeout: 60000,
+      }),
+    ]);
     await expect.poll(arc).toBe(64 * 6);
     const bubbles = page.locator('.dive-confirmation circle');
     await expect(bubbles).toHaveCount(6);
@@ -41,7 +47,6 @@ test('default journal keeps separate land and underwater field scans after reloa
     else await expect(bubbles.first()).toBeHidden();
     await page.keyboard.up('q');
     await expect.poll(arc).toBe(0);
-    await expect(page.locator('.hud-notifications')).toContainText('New journal entry');
   };
   await go(24, 9, 87);
   await scan(1);
