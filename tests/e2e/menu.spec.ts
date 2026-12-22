@@ -127,7 +127,7 @@ test('mouse look clears the corners but keeps captions and pause controls access
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByLabel('Sound captions')).not.toBeChecked();
-  await expect(page.getByLabel('Control hints')).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Control hints' })).not.toBeChecked();
   await expect(page.getByLabel('Show investigation during play')).not.toBeChecked();
   await page.getByLabel('Sound captions').check();
   await page.keyboard.press('Escape');
