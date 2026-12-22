@@ -135,6 +135,8 @@ export class HomeView {
   private tanks: readonly Piece[] = [];
   private readonly light = new Color(1, 1, 1);
   private readonly lamp = new Color(1.3, 1.3, 1.3);
+  /** The sea takes most of the light on its way to a swimmer, so the windows burn brighter. */
+  private sunk = false;
   private startled = 0;
   private swum = 0;
 
@@ -244,8 +246,9 @@ export class HomeView {
       this.root.add(surface);
     }
     const lights = pieces.filter((piece) => habitats.module(piece.module).shape === 'floodlight');
-    if (lights.length) {
-      this.beams = this.place('habitat-beams', this.throwLight(lights, ground), paint.beam);
+    this.sunk = pieces.some(({ depth }) => depth > 0);
+    if (lights.length || this.sunk) {
+      this.beams = this.place('habitat-beams', this.throwLight(lights, pieces, ground), paint.beam);
       this.beams.renderOrder = 4;
     }
     this.render.add(this.root, 'world');
@@ -415,7 +418,11 @@ export class HomeView {
   }
 
   /** A shaft of light from each lamp and the pool it makes. No live lights, whatever is built. */
-  private throwLight(pieces: readonly Piece[], ground: LitGround): BufferGeometry {
+  private throwLight(
+    floods: readonly Piece[],
+    pieces: readonly Piece[],
+    ground: LitGround,
+  ): BufferGeometry {
     const { habitats, home } = this;
     const positions: number[] = [];
     const colours: number[] = [];
@@ -423,17 +430,58 @@ export class HomeView {
       positions.push(...at);
       colours.push(level, level * 0.86, level * 0.62);
     };
+    const steps = 22;
+    const rings = 5;
+    const indoors = ([x, , z]: readonly [number, number, number]) =>
+      habitats.roomAt(home.toWorld(x, 1, z)) !== null;
+    /** Light lying on the ground: brightest in the middle, following every bump. */
+    const pool = (
+      piece: Piece,
+      [x, along, across]: readonly [number, number, number],
+      power: number,
+    ) => {
+      const pose = habitats.pose(home, piece);
+      const spot = (i: number, r: number) => {
+        const angle = (i / steps) * Math.PI * 2;
+        const [dx, dz] = spin(
+          x + Math.cos(angle) * r * along,
+          Math.sin(angle) * r * across,
+          pose.angle,
+        );
+        const [lx, lz] = [pose.x + dx, pose.z + dz];
+        return [lx, this.under(ground, lx, lz, pose.y) + 0.05, lz] as const;
+      };
+      for (let ring = 0; ring < rings; ring++)
+        for (let i = 0; i < steps; i++) {
+          const [r0, r1] = [ring / rings, (ring + 1) / rings];
+          const put = (index: number, r: number) => {
+            const at = spot(index, r);
+            // Rock that stands up out of the ground is lit from the side, not from above.
+            const level = Math.max(0, 1.4 - Math.abs(at[1] - pose.y) / 1.4);
+            push(at, indoors(at) ? 0 : power * Math.min(1, level) * (1 - r) ** 1.4);
+          };
+          put(i, r0);
+          put(i + 1, r1);
+          put(i, r1);
+          put(i, r0);
+          put(i + 1, r0);
+          put(i + 1, r1);
+        }
+    };
     for (const piece of pieces) {
+      if (piece.depth <= 0) continue;
+      const { shape } = habitats.module(piece.module);
+      if (shape === 'window') pool(piece, [1.9, 3.6, 3.4], 0.42);
+      if (shape === 'dome') pool(piece, [0, 7.6, 7.6], 0.62);
+    }
+    for (const piece of floods) {
       const pose = habitats.pose(home, piece);
       const place = (x: number, y: number, z: number): readonly [number, number, number] => {
         const [dx, dz] = spin(x, z, pose.angle);
         return [pose.x + dx, pose.y + y, pose.z + dz];
       };
       const reach = 11;
-      const steps = 22;
       const [fx, fy] = beamFrom;
-      const indoors = ([x, , z]: readonly [number, number, number]) =>
-        habitats.roomAt(home.toWorld(x, 1, z)) !== null;
       for (let i = 0; i < steps; i++) {
         const [a, b] = [i, i + 1].map((n) => (n / steps) * Math.PI * 2) as [number, number];
         const rim = (angle: number, t: number) =>
@@ -460,26 +508,7 @@ export class HomeView {
           put(a, endA, t1);
         }
       }
-      const rings = 5;
-      const pool = (i: number, r: number) => {
-        const angle = (i / steps) * Math.PI * 2;
-        const [x, , z] = place(6.4 + Math.cos(angle) * r * 4.6, 0, Math.sin(angle) * r * 3);
-        return [x, this.under(ground, x, z, pose.y) + 0.05, z] as const;
-      };
-      for (let ring = 0; ring < rings; ring++)
-        for (let i = 0; i < steps; i++) {
-          const [r0, r1] = [ring / rings, (ring + 1) / rings];
-          const put = (index: number, r: number) => {
-            const at = pool(index, r);
-            push(at, indoors(at) ? 0 : 0.34 * (1 - r) ** 1.4);
-          };
-          put(i, r0);
-          put(i + 1, r1);
-          put(i, r1);
-          put(i, r0);
-          put(i + 1, r0);
-          put(i + 1, r1);
-        }
+      pool(piece, [6.4, 4.6, 3], 0.34);
     }
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
@@ -512,7 +541,9 @@ export class HomeView {
     const blend = 1 - Math.exp(-dt * 5);
     this.light.lerp(cabinLight[state.glow], blend);
     this.lamp.lerp(lampLight[state.glow], blend);
-    this.cabin.color.copy(this.light);
+    this.cabin.color
+      .copy(this.light)
+      .multiplyScalar(this.sunk && !state.inside && state.glow === 'steady' ? 1.55 : 1);
     const pulse = state.glow === 'out' && !state.still ? 0.7 + 0.3 * Math.sin(elapsed * 2.2) : 1;
     this.lamps.color.copy(this.lamp).multiplyScalar(pulse);
     if (this.beams) this.beams.visible = state.glow === 'steady';
