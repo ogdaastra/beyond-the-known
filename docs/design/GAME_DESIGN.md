@@ -51,6 +51,16 @@ to go next. Build an outpost where it helps.
 Different players should take different routes through this. Allow other approaches, shortcuts and
 discoveries out of order.
 
+## What the player can do
+
+- **Move** with physical presence: walk, run, crouch, jump, climb, swim and dive.
+- **Scan** something to record it and read its structure and composition.
+- **Listen** with the signal receiver, where direction and pattern matter.
+- **Act** on the world: use, touch, read and listen. Mechanisms answer to actions, not to flags.
+- **Think** in the journal: evidence by region and kind, links the player makes, and insights earned.
+- **Leave and come back.** Saves are local, automatic and manual, can be exported, and never lose more
+  than a few minutes.
+
 ## Three progressions
 
 ### Knowledge
