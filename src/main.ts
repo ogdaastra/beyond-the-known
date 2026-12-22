@@ -50,6 +50,7 @@ import { basinMechanism } from './gameplay/mechanism';
 import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
 import { FirstPersonKit } from './player/first-person-kit';
+import { HeadMotion } from './player/head-motion';
 import { BrowserInput, FirstPersonController } from './player';
 import { InteractionSystem, ScannerSystem } from './gameplay';
 import { Receiver } from './gameplay/receiver';
@@ -62,6 +63,7 @@ import {
   createThreeRenderService,
 } from './rendering';
 import { withRelief } from './rendering/coast-relief';
+import { VisorFilm } from './rendering/visor-film';
 import { horizonView } from './rendering/materials/stone';
 import { attachOverlooks } from './rendering/materials/overlooks';
 import { attachSummit } from './rendering/materials/summit';
@@ -114,7 +116,7 @@ import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { mountReturn, returnTarget } from './world/homeward';
 import { mountLookout } from './world/lookout';
-import { Sky } from './world/sky';
+import { hourAt, Sky } from './world/sky';
 import { mountDivide } from './world/divide';
 import { makeBearings } from './world/wayfinding';
 import { makeApproach } from './world/trail';
@@ -644,6 +646,8 @@ async function boot(): Promise<void> {
   let salvage: Salvage | undefined;
   let pick: ReturnType<typeof surveyPick> | undefined;
   let cutter: ReturnType<typeof arcCutter> | undefined;
+  let diver: Breath | undefined;
+  let recorder: ScannerSystem | undefined;
   if (kit && skimmer) {
     const still = () => settings.values.reducedMotion;
     const breathe = (fraction: number) => player.refillAir(fraction);
@@ -709,7 +713,7 @@ async function boot(): Promise<void> {
       deposits,
       salvage,
       skimmer,
-      new Breath(() => !!vehicles?.piloted, still),
+      (diver = new Breath(() => !!vehicles?.piloted, still)),
       new SurveyCraft(interaction, kit.craft, open, () => menu.working, still),
       habitats,
       vehicles,
@@ -767,6 +771,46 @@ async function boot(): Promise<void> {
     );
   }
   if (streamed && !orbitOnly) {
+    const still = () => settings.values.reducedMotion;
+    const calibrated = () =>
+      gear.receiver || !!basinControl?.calibrated || physical.some(({ bank }) => bank.solved);
+    const receiver = new Receiver(false, undefined, {
+      extended: () => gear.receiver,
+      root: uiRoot,
+      calibrated,
+    });
+    const hands = new FirstPersonKit(
+      () => player.movementMode,
+      () => settings.values.reducedMotion,
+      () => makeFieldKit(render.assets, bus),
+      () => player.bracing,
+      () => player.gliding,
+      () => interaction.scanInFocus,
+      () => {
+        const pose = salvage?.pose;
+        const drive = skimmer?.view ?? null;
+        cutter?.run(clock.elapsed, !!pose?.cutting && pose.stroke !== null);
+        if (pose && pose.stroke !== null)
+          return { stroke: pose.stroke, tool: (pose.cutting && cutter?.mesh) || null, drive };
+        const tier = deposits?.pose.material === 'plant' ? 0 : (kit?.loadout.toolTier ?? 0);
+        return {
+          stroke: deposits?.pose.stroke ?? null,
+          tool: (tier > 1 ? cutter?.mesh : tier === 1 ? pick?.mesh : null) ?? null,
+          drive,
+        };
+      },
+      {
+        scan: () => recorder?.progress ?? 0,
+        signal: () => receiver.reading,
+        calibrated,
+        hour: () => (sky ? hourAt(sky.seconds) : null),
+        lungs: () => diver?.lungs ?? null,
+        handling: (item) => {
+          const use = kit?.items.get(item)?.use;
+          return use ? (use.charge ? 'slot' : 'supply') : null;
+        },
+      },
+    );
     systems.push(
       new Seeps(() => settings.values.reducedMotion),
       ...(basinControl
@@ -789,32 +833,10 @@ async function boot(): Promise<void> {
           ]
         : []),
       gear,
-      new Receiver(false, undefined, {
-        extended: () => gear.receiver,
-        root: uiRoot,
-        calibrated: () =>
-          gear.receiver || !!basinControl?.calibrated || physical.some(({ bank }) => bank.solved),
-      }),
-      new FirstPersonKit(
-        () => player.movementMode,
-        () => settings.values.reducedMotion,
-        () => makeFieldKit(render.assets, bus),
-        () => player.bracing,
-        () => player.gliding,
-        () => interaction.scanInFocus,
-        () => {
-          const pose = salvage?.pose;
-          const drive = skimmer?.view ?? null;
-          if (pose && pose.stroke !== null)
-            return { stroke: pose.stroke, tool: (pose.cutting && cutter?.mesh) || null, drive };
-          const tier = deposits?.pose.material === 'plant' ? 0 : (kit?.loadout.toolTier ?? 0);
-          return {
-            stroke: deposits?.pose.stroke ?? null,
-            tool: (tier > 1 ? cutter?.mesh : tier === 1 ? pick?.mesh : null) ?? null,
-            drive,
-          };
-        },
-      ),
+      receiver,
+      hands,
+      new HeadMotion(() => hands.motion, still),
+      new VisorFilm(() => hands.motion, still),
     );
   }
   if (set === 'mock' && !orbitOnly) {
@@ -834,6 +856,7 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
+    recorder = scanner;
     const shining: Lamp[] = [];
     const pod = drifters(content);
     const senses: Omit<LandSenses, 'indoors'> = {

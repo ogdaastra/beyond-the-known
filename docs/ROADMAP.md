@@ -124,8 +124,6 @@ And across all of them:
 - **Movement everywhere.** Plants that move in wind and current and around you, pollen and particles,
   passing shadows, steam, vents, working machinery and propulsion.
 - **Sky.** Distant bodies, alien phenomena, changing cloud and weather fronts seen coming.
-- **First person.** Hands and suit, well-made tools with working displays, animations for using, scanning,
-  gathering, entering and leaving, droplets and condensation on the visor, breathing and swimming motion.
 
 ## Sound and music
 

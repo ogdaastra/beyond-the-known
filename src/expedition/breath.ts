@@ -32,6 +32,11 @@ export class Breath implements GameSystem {
     private readonly still: () => boolean,
   ) {}
 
+  /** How far through a breath they are, and how hard they are breathing. */
+  get lungs(): { readonly phase: number; readonly effort: number } {
+    return { phase: this.phase, effort: this.effort };
+  }
+
   init(services: GameServices): void {
     this.services = services;
     this.air = new Bubbles(services.render, 260, 'breath');

@@ -53,6 +53,12 @@ export function skyTurn(seconds: number): number {
   return (seconds / DAY) * 2 * Math.PI;
 }
 
+/** The local time in hours, from 0 to 24, with the sun at its highest at 12. */
+export function hourAt(seconds: number): number {
+  const hour = 12 + ((START + skyTurn(seconds)) / (2 * Math.PI)) * 24;
+  return ((hour % 24) + 24) % 24;
+}
+
 /** The sine of the sun's height. */
 function heightAt(seconds: number): number {
   return base + swing * Math.cos(START + skyTurn(seconds));
