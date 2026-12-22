@@ -36,7 +36,7 @@ test('the last pair of exposed crests brackets a swim into the next region', asy
   const clear = await page.evaluate(() => {
     const game = (window as Host).__BTK__;
     if (!game) throw new Error('Missing game');
-    // A5's walking deck follows this line above the water.
+    // The walking deck follows this line above the water.
     return [-47, -46, -45].every(
       (x) => !game.physics.raycast([x, 2, -60], [0, 0, -1], 108, ['static']),
     );

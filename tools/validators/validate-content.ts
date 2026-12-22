@@ -1,7 +1,7 @@
 /**
  * npm run validate:content            validate schemas + mystery graph (main and mock sets)
  * npm run validate:content -- --strict   also fail on warnings
- * npm run content:report              spoiler-safe counts for the creative director
+ * npm run content:report              spoiler-safe counts
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,7 +23,7 @@ let failures = 0;
 
 for (const path of listFiles('content', (p) => p.endsWith('.json'))) {
   if (!classifyContentPath(path)) {
-    console.error(`✖ ${path}: not inside a known content folder (see content/README.md)`);
+    console.error(`✖ ${path}: not inside a known content folder`);
     failures += 1;
     continue;
   }

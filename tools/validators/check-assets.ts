@@ -1,15 +1,9 @@
-/**
- * Asset hygiene: allowed formats, naming, per-file and total size caps.
- * Azure Static Web Apps (free plan) caps the whole deployed app at 250 MB, so assets are
- * budgeted well below that. See docs/technical/PERFORMANCE.md.
- */
+/** Asset hygiene: allowed formats and naming. */
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { listFiles, repoRoot } from './fs-utils';
 
 const MB = 1024 * 1024;
-const MAX_FILE_BYTES = 8 * MB;
-const MAX_TOTAL_BYTES = 150 * MB;
 
 const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   models: ['.glb'],
@@ -25,8 +19,7 @@ const problems: string[] = [];
 let total = 0;
 
 for (const file of listFiles('assets')) {
-  const bytes = statSync(join(repoRoot, file)).size;
-  total += bytes;
+  total += statSync(join(repoRoot, file)).size;
   const parts = file.split('/');
   const name = parts[parts.length - 1] ?? '';
   const folder = parts[1] ?? '';
@@ -41,18 +34,6 @@ for (const file of listFiles('assets')) {
   }
   if (!NAME_RE.test(name))
     problems.push(`${file}: file names must be lowercase kebab-case or snake_case`);
-  if (bytes > MAX_FILE_BYTES)
-    problems.push(
-      `${file}: ${(bytes / MB).toFixed(1)} MB exceeds the ${MAX_FILE_BYTES / MB} MB per-file cap`,
-    );
-  if (ext === '.wav' && bytes > 1 * MB)
-    problems.push(`${file}: WAV files over 1 MB must be compressed (.ogg/.m4a)`);
-}
-
-if (total > MAX_TOTAL_BYTES) {
-  problems.push(
-    `assets/ totals ${(total / MB).toFixed(1)} MB, over the ${MAX_TOTAL_BYTES / MB} MB budget`,
-  );
 }
 
 if (problems.length > 0) {

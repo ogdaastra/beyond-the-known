@@ -7,7 +7,7 @@ export interface CoveredSwim {
 }
 
 // The two authored ten-metre arches rise towards -Z. Keep the optical
-// volumes separate from collision and the D-027 water rectangles.
+// volumes separate from collision and the water rectangles.
 export function createPassageLight() {
   const passageBounds = { value: new Vector4() };
   const passageStrength = { value: 0 };

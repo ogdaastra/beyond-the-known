@@ -1,14 +1,10 @@
-> ⚠️ **SPOILERS.** The intended reasoning paths through the mystery. Creative director: do not read.
+> ⚠️ **Spoilers.** The intended reasoning paths through the mystery.
 
 # Mystery graph
 
-**Status: v2 — Complete Planet-Wide Graph (M2, T-M2-A3-05, reconciled with D-023 and completed under
-D-025).** Designed against [UNIVERSE_BIBLE.md](UNIVERSE_BIBLE.md) (v3) and
-[src/contracts/content.ts](../../src/contracts/content.ts). Per D-025, every layer (`A → B → D → C`),
-every region's discovery chain, all four major revelations, optional cross-region mysteries, all
-cross-region `recontextualizes` annotations, and the two-way physical ending decision are specified
-here. Content JSON in `content/` stays staged region by region so the M4 vertical-slice gate can
-revise `[PROVISIONAL]` expansion specifics before M5 authoring.
+Every layer (`A → B → D → C`), every region's discovery chain, the four major revelations, the
+optional cross-region mysteries, all cross-region `recontextualizes` annotations and the two-way
+physical ending decision. It matches [UNIVERSE_BIBLE.md](UNIVERSE_BIBLE.md).
 
 ---
 
@@ -22,26 +18,26 @@ revise `[PROVISIONAL]` expansion specifics before M5 authoring.
 - **Insight**: understanding the player demonstrates by connecting discoveries in the journal or by
   solving a physical mechanism (`content/insights`).
 - **Puzzle**: a physical mechanism in the world that responds to the correct action from minute one
-  regardless of insights (`content/puzzles`, D-006 / AGENTS.md rule 8).
+  regardless of insights (`content/puzzles`).
 - **Revelation**: a major insight whose `recontextualizes` annotations rewrite the meaning of
   earlier journal entries across one or more previous regions.
 
 ---
 
-## Planet-wide structural summary (D-023 depth order: A → B → D → C)
+## Planet-wide structural summary (depth order: A → B → D → C)
 
-| Chain | Region(s)                           | Layer             | Sub-locations | Core discoveries | Puzzles | Core insights (+ Revelation)                    | Canon status                           |
-| ----- | ----------------------------------- | ----------------- | ------------: | ---------------: | ------: | ----------------------------------------------- | -------------------------------------- |
-| 1     | `arrival_basin` + `submerged_ruins` | **A → B (pt 1)**  |             3 |               20 |       2 | 4 (`ins_rev1_downward_instrument`)              | `[CANON]` spine (M3/M4 vertical slice) |
-| 2     | `silent_city`                       | **B (pt 2)**      |             3 |               18 |       2 | 4 (bridges Layer B to Layer D)                  | `[PROVISIONAL]` (M5, post-M4 gate)     |
-| 3     | `drowned_expanse`                   | **D (pt 1)**      |             3 |               18 |       2 | 4 (`ins_rev2_braced_shell`)                     | `[PROVISIONAL]` (M5, post-M4 gate)     |
-| 4     | `the_fracture`                      | **D (pt 2) → C**  |             3 |               18 |       2 | 4 (`ins_rev3_living_sustain`)                   | `[PROVISIONAL]` (M5, post-M4 gate)     |
-| 5     | `the_hollow`                        | **C (climax)**    |             3 |               16 |       2 | 4 (`ins_rev4_maintained_chord` + 2-way ending)  | `[PROVISIONAL]` (M5/M6, post-M4 gate)  |
-| Opt.  | Cross-region synthesis              | **A / B / D / C** |             — |   _(uses above)_ |       0 | 3 optional synthesis insights                   | `[PROVISIONAL]` (M6)                   |
-| **Σ** | **6 regions**                       | **All 4 layers**  |        **15** |           **90** |  **10** | **23 insights (4 revelations, 30 annotations)** | **12 patterns, 0 validator warnings**  |
+| Chain | Region(s)                           | Layer             | Sub-locations | Core discoveries | Puzzles | Core insights (+ Revelation)                    | Canon status    |
+| ----- | ----------------------------------- | ----------------- | ------------: | ---------------: | ------: | ----------------------------------------------- | --------------- |
+| 1     | `arrival_basin` + `submerged_ruins` | **A → B (pt 1)**  |             3 |               20 |       2 | 4 (`ins_rev1_downward_instrument`)              | `[CANON]` spine |
+| 2     | `silent_city`                       | **B (pt 2)**      |             3 |               18 |       2 | 4 (bridges Layer B to Layer D)                  | `[PROVISIONAL]` |
+| 3     | `drowned_expanse`                   | **D (pt 1)**      |             3 |               18 |       2 | 4 (`ins_rev2_braced_shell`)                     | `[PROVISIONAL]` |
+| 4     | `the_fracture`                      | **D (pt 2) → C**  |             3 |               18 |       2 | 4 (`ins_rev3_living_sustain`)                   | `[PROVISIONAL]` |
+| 5     | `the_hollow`                        | **C (climax)**    |             3 |               16 |       2 | 4 (`ins_rev4_maintained_chord` + 2-way ending)  | `[PROVISIONAL]` |
+| Opt.  | Cross-region synthesis              | **A / B / D / C** |             — |   _(uses above)_ |       0 | 3 optional synthesis insights                   | `[PROVISIONAL]` |
+| **Σ** | **6 regions**                       | **All 4 layers**  |        **15** |           **90** |  **10** | **23 insights (4 revelations, 30 annotations)** | **12 patterns** |
 
-_M6 density note:_ `[PROVISIONAL]` The 90 discoveries below define every load-bearing reasoning node
-across all six regions. During M6 (`150–250` target, quality over quota), regional environmental
+`[PROVISIONAL]` The 90 discoveries below define every load-bearing reasoning node
+across all six regions. In the full game (`150–250` discoveries), regional environmental
 discoveries attach to these 12 patterns and 23 insights without altering the core deduction spine.
 
 ---
@@ -49,7 +45,7 @@ discoveries attach to these 12 patterns and 23 insights without altering the cor
 ## Master pattern table (12 author-facing patterns)
 
 Every pattern is revealed by 7 to 21 discoveries across the full graph (4 to 6 inside Chain 1
-alone), guaranteeing zero `unused-pattern` or `lonely-pattern` warnings at every milestone stage.
+alone).
 
 | Pattern ID                     | Chain 1 count | Full-game count | Author description                                                                                                   | Tier | Canon           |
 | ------------------------------ | ------------: | --------------: | -------------------------------------------------------------------------------------------------------------------- | ---: | --------------- |
@@ -68,7 +64,7 @@ alone), guaranteeing zero `unused-pattern` or `lonely-pattern` warnings at every
 
 ---
 
-## Chain 1: Arrival Basin & Submerged Ruins (M3/M4 vertical slice — 20 discoveries, `[CANON]`)
+## Chain 1: Arrival Basin & Submerged Ruins (20 discoveries, `[CANON]`)
 
 Spans **Arrival Basin** (`arrival_basin`) and **Submerged Ruins** (`submerged_ruins`), taking the
 player from **Layer A** (first-hour ground-level physics anomalies) to **Revelation 1 (Layer B,
@@ -151,7 +147,7 @@ Location 3: Flooded Resonance Chamber (7 discoveries, Layer B)
 
 ---
 
-## Chain 2: Silent City (M5 expansion — 18 discoveries, Layer B part 2, `[PROVISIONAL]`)
+## Chain 2: Silent City (18 discoveries, Layer B part 2, `[PROVISIONAL]`)
 
 Completes the **Layer B architectural twist** and opens the bridge into **Layer D**: shattering the
 "vanished residential metropolis" misconception by proving zero people lived here as civilians,
@@ -212,7 +208,7 @@ arrived from distant drifting stars to steady Orelis's older reference pulse.
 
 ---
 
-## Chain 3: Drowned Expanse (M5 expansion — 18 discoveries, Layer D part 1 & Revelation 2, `[PROVISIONAL]`)
+## Chain 3: Drowned Expanse (18 discoveries, Layer D part 1 & Revelation 2, `[PROVISIONAL]`)
 
 Descends into the abyssal ocean trench where the crust is thinnest, delivering **Revelation 2
 (`ins_rev2_braced_shell`)**: Orelis was not mined or hollowed out by the builders; volcanic rock
@@ -272,7 +268,7 @@ and ocean condensed _around_ an unimaginably ancient luminous body hanging in th
 
 ---
 
-## Chain 4: The Fracture (M5 expansion — 18 discoveries, Layer D part 2 → C preview & Revelation 3, `[PROVISIONAL]`)
+## Chain 4: The Fracture (18 discoveries, Layer D part 2 → C preview & Revelation 3, `[PROVISIONAL]`)
 
 Ascends and descends through the sheared highland cleft of Era 7, giving the player their first
 tangible preview of loosened physical constants (hovering water and stone along standing-wave nodal
@@ -322,7 +318,7 @@ the Hollow to become the Anchor's living Chorus.
 
 ---
 
-## Chain 5: The Hollow (M5/M6 climax — 16 discoveries, Layer C & Revelation 4 + Ending Decision, `[PROVISIONAL]`)
+## Chain 5: The Hollow (16 discoveries, Layer C & Revelation 4 + Ending Decision, `[PROVISIONAL]`)
 
 Lands on **Layer C** at the planetary centre—never invalidating the physical reality of the world,
 resolving every opening anomaly from Arrival Basin, delivering **Revelation 4
@@ -360,7 +356,7 @@ resolving every opening anomaly from Arrival Basin, delivering **Revelation 4
 | `hollow_calibration_bridge`        | `structure` | `interact` | Four resonant couplers and a master bridge latch link the external reference mast into constructive phase lock with the Anchor. _(Ending puzzle A.)_                    | `pat_dual_coupler_symmetry`, `pat_selective_persistence`    |    3 |
 | `hollow_release_conduit`           | `structure` | `interact` | Four opposing counter-phase couplers and a damped release sluice stand ready to unwind the standing wave octave by octave. _(Ending puzzle B.)_                         | `pat_dual_coupler_symmetry`, `pat_nodal_phase_interference` |    3 |
 
-#### Chain 5 puzzles (the two-way physical ending decision — D-006 & D-023) `[PROVISIONAL]`
+#### Chain 5 puzzles (the two-way physical ending decision) `[PROVISIONAL]`
 
 - **`puz_hollow_calibration_bridge`** (`the_hollow`, Tier 3 — **Ending A: Harmonise**):
   - _Mechanism:_ Four physical phase couplers on `hollow_calibration_bridge` plus a deliberate engagement latch. Setting ascending constructive lock (`1:2:3:4`) feeds the external reference mast back into the Anchor, stilling the 12-second beat drift into one pure chord and preserving Orelis, its seas and the Chorus's vigil for another age.
@@ -389,7 +385,7 @@ resolving every opening anomaly from Arrival Basin, delivering **Revelation 4
 
 ---
 
-## Optional cross-region synthesis insights (Pillar 5 — `[PROVISIONAL]`)
+## Optional cross-region synthesis insights (`[PROVISIONAL]`)
 
 Never required to reach or operate the ending; reward attentive players who connect clues spanning
 three or four regions:
@@ -411,7 +407,7 @@ three or four regions:
 
 ## Master cross-region recontextualisation matrix (30 annotations)
 
-Demonstrates Pillar 3 (_"Revelations change the past"_): every major turn rewrites earlier journal
+Every major turn rewrites earlier journal
 entries so revisiting `arrival_basin` and mid-game regions continually reveals new meaning.
 
 | Source insight                 | Target earlier discovery           | Target region     | Appended journal annotation (British English)                                                                                  |
@@ -446,26 +442,3 @@ entries so revisiting `arrival_basin` and mid-game regions continually reveals n
 | `ins_opt_steward_vigil`        | `city_transit_alcoves`             | `silent_city`     | _"One standardized watch-niche design repeated from highland ridge to ocean trench—centuries of service without ego."_         |
 | `ins_opt_living_instruments`   | `basin_tide_glass_fronds`          | `arrival_basin`   | _"Part of a planet-wide biosphere evolved inside the standing wave, opening wherever local phase stays locked."_               |
 | `ins_opt_living_instruments`   | `basin_chime_shell_echo`           | `arrival_basin`   | _"Even the smallest coastal grazers ring at harmonics of the core chord, sounding the hollow shell beneath them."_             |
-
----
-
-## Content-graph validator pre-check (`tools/validators/content-graph.ts`)
-
-Verified across both staged subsets (Arrival Basin M2 draft; Chain 1 M3 vertical slice) and the
-complete 90-discovery, 12-pattern, 10-puzzle, 23-insight planet-wide bundle:
-
-- **0 errors:**
-  - All 141 IDs (`6` regions + `90` discoveries + `12` patterns + `10` puzzles + `23` insights) are
-    globally unique lowercase `snake_case` (`<= 64` chars).
-  - All 6 prerequisite edges (`ruins_deep_signal_clarity`, `city_steady_fundamental_bar`,
-    `expanse_trench_signal_surge`, `expanse_root_beat_offset`, `fracture_beat_interference_hum`,
-    `hollow_internal_drift_meter` → `basin_subterranean_hum`) are depth-1, acyclic and 100%
-    reachable from `basin_subterranean_hum` (0 prerequisites).
-  - All 23 insights have `>= 1` reachable `connection` or `solution` trigger (zero duplicate
-    connection members, zero missing references).
-- **0 warnings (`--strict` clean):**
-  - `0` `told-not-deduced` warnings: zero `observation`-only insights anywhere in the game.
-  - `0` `unused-pattern` and `0` `lonely-pattern` warnings: every pattern has `4–6` supporting
-    discoveries in Chain 1 and `7–21` across the full game.
-  - `0` `isolated-discovery` warnings: every one of the 90 discoveries reveals `>= 1` pattern and
-    integrates into the regional reasoning network.

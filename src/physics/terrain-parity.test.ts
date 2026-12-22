@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { FIXED_TIMESTEP_SECONDS, type ColliderDesc } from '../contracts';
 import { createRapierPhysics } from './rapier-physics';
 
-// Synthetic D-020 tiles. Both colliders consume identical samples. Keep the
+// Synthetic terrain tiles. Both colliders consume identical samples. Keep the
 // reference triangles independent of the world implementation.
 const cells = 64,
   side = cells + 1,
@@ -131,7 +131,7 @@ it.each(['X', 'Z'] as const)(
     }
     expect(contacts).toBe(0);
     // Compare against the controller's one-centimetre skin. A pass is a
-    // regression bound, not permission to change D-020 or a claim of equality.
+    // regression bound, not a claim of equality.
     expect(drift).toBeLessThan(0.01);
     if (import.meta.env['TERRAIN_BENCH'] === '1')
       console.info({ axis, meshError: mesh.maxError, fieldError: field.maxError, drift, contacts });

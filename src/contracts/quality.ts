@@ -3,7 +3,7 @@ export type QualityPreset = 'low' | 'medium' | 'high';
 export interface QualitySettings {
   readonly preset: QualityPreset;
   readonly targetFps: 30 | 60;
-  /** Multiplier applied to the device pixel ratio (capped by the renderer). */
+  /** Multiplier applied to the device pixel ratio. */
   readonly resolutionScale: number;
   readonly shadowDistance: number;
   readonly viewDistance: number;

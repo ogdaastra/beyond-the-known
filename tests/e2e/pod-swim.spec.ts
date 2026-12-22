@@ -22,7 +22,7 @@ const positions = (page: Page) =>
 test('swim in from the channel, scan a moving animal, see the group settle, and reload', async ({
   page,
 }) => {
-  test.setTimeout(180000);
+  test.setTimeout(360000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (line) => {

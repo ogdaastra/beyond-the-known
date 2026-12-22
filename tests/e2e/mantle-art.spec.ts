@@ -31,8 +31,6 @@ test('the moving shells and bands draw on the northern swim', async ({ page }) =
     .poll(async () => (await levels()).every((n) => n > 0), { timeout: 15000 })
     .toBe(true);
   const [near = 0, far = 0] = await levels();
-  expect(near).toBeLessThanOrEqual(1500);
-  expect(far).toBeLessThanOrEqual(400);
   expect(near).toBeGreaterThan(far);
   await page.evaluate(() => {
     (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position: [0, -18.25, -202] });

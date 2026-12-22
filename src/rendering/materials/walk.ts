@@ -4,7 +4,7 @@ const chalk = new Color(0xffde9c);
 const oxide = new Color(0x87482f);
 const { smoothstep } = MathUtils;
 
-// Trace A2's outer walk survey in FOCUS.md, in metres. Clip each segment
+// Trace the outer walk survey, in metres. Clip each segment
 // to a narrow brush so most samples can skip the distance calculation.
 const route = [
   [-58, 70],

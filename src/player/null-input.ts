@@ -1,7 +1,7 @@
 import type { InputAction, InputService, Vec2 } from '../contracts';
 import { DEFAULT_BINDINGS } from './default-bindings';
 
-/** Stand-in InputService that reports no input. Agent 5 replaces it with keyboard/mouse input. */
+/** Stand-in InputService that reports no input. */
 export function createNullInput(): InputService {
   const bindings: Record<InputAction, readonly string[]> = { ...DEFAULT_BINDINGS };
   return {

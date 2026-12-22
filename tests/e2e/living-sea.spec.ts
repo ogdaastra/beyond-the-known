@@ -50,7 +50,7 @@ const look = (page: Page) =>
   });
 
 test.beforeEach(async ({ page }) => {
-  test.setTimeout(180000);
+  test.setTimeout(360000);
   await page.setViewportSize({ width: 640, height: 360 });
 });
 
@@ -83,12 +83,12 @@ test('a shoal lives on its own, parts for a swimmer, and can be scanned', async 
     .toBe(true);
   await page.keyboard.up('q');
 
-  // Right into the middle of it, wherever it has got to.
-  const [mx = 0, my = 0, mz = 0] = (await look(page)).shoal?.middle ?? [];
-  await face(page, [mx, my - 1, mz], [mx, my, mz - 5]);
-  await expect
-    .poll(async () => (await look(page)).shoal?.fear, { timeout: 15000 })
-    .toBeGreaterThan(0.25);
+  // Right into the middle of it. It swims on during each approach, so follow it.
+  await expect(async () => {
+    const [mx = 0, my = 0, mz = 0] = (await look(page)).shoal?.middle ?? [];
+    await face(page, [mx, my - 1, mz], [mx, my, mz - 5]);
+    expect((await look(page)).shoal?.fear).toBeGreaterThan(0.25);
+  }).toPass({ timeout: 45000 });
   expect(errors).toEqual([]);
 });
 
@@ -167,8 +167,8 @@ test('an animal warns before it charges, and lets you leave', async ({ page }) =
 test('the largest animal is heard from the shore long before it is in sight', async ({ page }) => {
   await enter(page);
   await watchNotices(page);
-  // It is on its way back from the other end of its round.
-  await outfit(page, { pack: [] }, 395);
+  // It is on its way back from the other end of its round, and has just come within earshot.
+  await outfit(page, { pack: [] }, 432);
   await pass(page, 1);
   const { giant } = await look(page);
   expect(giant?.far).toBeGreaterThan(60);

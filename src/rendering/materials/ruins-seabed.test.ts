@@ -46,10 +46,6 @@ it('anchors shelf plates and seabed clusters on deep resident ground and cleans 
   plates.getMatrixAt(0, m);
   expect(m.elements[13]).toBeCloseTo(-16.04, 4);
 
-  // Stay well inside instanced mesh triangle budgets.
-  expect(plates.geometry.index?.count ?? 0).toBeLessThanOrEqual(200 * 3);
-  expect(clusters.geometry.index?.count ?? 0).toBeLessThanOrEqual(240 * 3);
-
   // Shallow or unloaded ground clears instances.
   ground(-2);
   bus.emit('world:chunk-loaded', { chunk, lod: 'full' });

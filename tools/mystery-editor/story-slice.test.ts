@@ -19,7 +19,7 @@ function loadMainBundle() {
   return parseContent(files, 'main');
 }
 
-describe('Chain 1 story slice opening and goal lines (T-M3-A3-23, T-M3-A3-25)', () => {
+describe('Chain 1 story slice opening and goal lines', () => {
   it('passes schema and strict mystery-graph validation with zero errors or warnings', () => {
     const { bundle, issues } = loadMainBundle();
     expect(issues).toEqual([]);
@@ -67,7 +67,7 @@ describe('Chain 1 story slice opening and goal lines (T-M3-A3-23, T-M3-A3-25)', 
     }
   });
 
-  it('places at least 15 grounded story moments across both regions covering read, listen and witness (T-M3-A3-24)', () => {
+  it('places at least 15 grounded story moments across both regions covering read, listen and witness', () => {
     const { bundle } = loadMainBundle();
     const moments = bundle.discoveries.filter((d) => !d.deprecated && d.storyMoment);
     expect(moments.length).toBeGreaterThanOrEqual(15);
@@ -102,7 +102,7 @@ describe('Chain 1 story slice opening and goal lines (T-M3-A3-23, T-M3-A3-25)', 
     expect(orders).toEqual(orders.map((_, i) => i + 1));
   });
 
-  it('binds equipment grants strictly to physical discoveries across all three capabilities (T-M3-A3-28)', () => {
+  it('binds equipment grants strictly to physical discoveries across all three capabilities', () => {
     const { bundle } = loadMainBundle();
     const slice = (bundle.story ?? []).find((s) => s.id === 'story_chain1_slice');
     expect(slice).toBeDefined();
@@ -129,7 +129,7 @@ describe('Chain 1 story slice opening and goal lines (T-M3-A3-23, T-M3-A3-25)', 
     }
   });
 
-  it('stages the first revelation at the second-region sluice with beats and Arrival Basin recontextualisations (T-M3-A3-26)', () => {
+  it('stages the first revelation at the second-region sluice with beats and Arrival Basin recontextualisations', () => {
     const { bundle } = loadMainBundle();
     const slice = (bundle.story ?? []).find((s) => s.id === 'story_chain1_slice');
     expect(slice?.revelation).toBeDefined();
@@ -150,7 +150,7 @@ describe('Chain 1 story slice opening and goal lines (T-M3-A3-23, T-M3-A3-25)', 
     expect(insight?.earnedBy.length).toBeGreaterThanOrEqual(9);
   });
 
-  it('assigns every live slice discovery to a valid chapter matching its story moment (T-M3-A3-27)', () => {
+  it('assigns every live slice discovery to a valid chapter matching its story moment', () => {
     const { bundle } = loadMainBundle();
     const slice = (bundle.story ?? []).find((s) => s.id === 'story_chain1_slice');
     expect(slice).toBeDefined();

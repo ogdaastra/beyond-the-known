@@ -2,7 +2,7 @@ import { SYSTEM_ORDER, type GameServices, type GameSystem, type Unsubscribe } fr
 
 /**
  * Slowly orbits the camera around the origin until a player controller announces itself
- * with `player:spawned`. Lets the build show something before Agent 5's controller lands.
+ * with `player:spawned`. Shows the scene when there is no player.
  */
 export function createDebugOrbitCameraSystem(radius = 34, height = 9, speed = 0.05): GameSystem {
   let services: GameServices | null = null;

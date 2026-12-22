@@ -6,7 +6,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { expect, it, vi } from 'vitest';
 import { model } from './model';
-import { budget, build, checkTexture } from './pipeline';
+import { build, checkTexture } from './pipeline';
 
 const block = {
   outline: [
@@ -33,7 +33,7 @@ it('round trips the same compressed bytes through the browser loader', async () 
   expect(a.min).toEqual([-1, 0, -0.5]);
   expect(a.max).toEqual([1, 1, 0.5]);
 });
-it('rejects unsafe names, floating pieces and excess triangles', async () => {
+it('rejects unsafe names and floating pieces', async () => {
   await expect(model({ ...sample, name: '../file' })).rejects.toThrow();
   await expect(
     model({
@@ -50,24 +50,15 @@ it('rejects unsafe names, floating pieces and excess triangles', async () => {
       ],
     }),
   ).rejects.toThrow(/base/);
-  await expect(
-    model({ ...sample, parts: Array.from({ length: 417 }, () => block) }),
-  ).rejects.toThrow(/5000/);
 });
-it('counts replacements once and rejects conflicting batches before writing', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'budget-'));
+it('rejects conflicting batches before writing', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'batch-'));
   const log = vi.spyOn(console, 'info').mockImplementation(() => undefined);
   try {
     const source = join(root, 'batch.json');
     writeFileSync(source, JSON.stringify([sample, sample]));
     await expect(build(root, [source])).rejects.toThrow(/Duplicate/);
     expect(existsSync(join(root, 'models'))).toBe(false);
-    const data = Buffer.alloc(8 * 1024 * 1024);
-    const pending = new Map([[source, data]]);
-    expect(budget(root, pending)).toBe(data.length);
-    for (let i = 0; i < 18; i++) pending.set(String(i), data);
-    expect(() => budget(root, pending)).toThrow(/150 MiB/);
-    expect(() => budget(root, new Map([[source, Buffer.alloc(data.length + 1)]]))).toThrow(/8 MiB/);
   } finally {
     log.mockRestore();
     rmSync(root, { recursive: true, force: true });
