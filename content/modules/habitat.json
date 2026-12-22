@@ -227,6 +227,38 @@
   },
   {
     "schemaVersion": 1,
+    "id": "hab_pod",
+    "name": "Outpost pod",
+    "description": "A small shelter in one piece, with its own airlock, a little storage and space for one fitting. Set it down anywhere.",
+    "group": "rooms",
+    "shape": "pod",
+    "icon": "capsule",
+    "tint": "#e8703a",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 4
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 1
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.008,
+    "cell": 40,
+    "spaces": 8
+  },
+  {
+    "schemaVersion": 1,
     "id": "hab_dock",
     "name": "Vehicle dock",
     "description": "A cradle outside and a hatch inside. It takes hold of a vehicle, charges it, mends its hull and lets the pilot walk in dry.",
@@ -315,6 +347,32 @@
       "deposit": "dep_vent_sulphur",
       "metres": 7
     }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_turbine",
+    "name": "Current turbine",
+    "description": "Turns in wind and in water, by day and by night. Made for places with no sun and no vent.",
+    "group": "power",
+    "shape": "turbine",
+    "icon": "turbine",
+    "tint": "#d8d0ba",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_horn_cord",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": 0.1
   },
   {
     "schemaVersion": 1,
@@ -560,5 +618,31 @@
     ],
     "unlock": "materials",
     "power": -0.02
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_mast",
+    "name": "Signal mast",
+    "description": "A home with a mast can call you from any distance when its power fails or something is ready. It has a small cell of its own.",
+    "group": "outside",
+    "shape": "mast",
+    "icon": "mast",
+    "tint": "#ffb45c",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_signal_board",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.004
   }
 ]

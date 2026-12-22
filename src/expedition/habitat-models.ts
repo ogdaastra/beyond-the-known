@@ -8,6 +8,7 @@ import {
 } from 'three';
 import { Forge, type Lamp, type Paint, type Station } from './forge';
 import { fittings } from './habitat-fittings';
+import { mast, pod, turbine } from './habitat-outposts';
 import { floorAt, HATCH, shapeOf, STOREY } from './habitat-shapes';
 
 type Triple = readonly [number, number, number];
@@ -116,7 +117,7 @@ class Pane {
 
 const Z = new Vector3(0, 0, 1);
 /** A square bar from one point to another. */
-function strut(f: Forge, tint: number, a: Triple, b: Triple, width: number): void {
+export function strut(f: Forge, tint: number, a: Triple, b: Triple, width: number): void {
   const from = new Vector3(...a);
   const to = new Vector3(...b);
   const along = to.clone().sub(from);
@@ -624,7 +625,7 @@ function shaft(): Parts {
 
 // ------------------------------------------------------------------------------ Passages
 
-const around = Array.from({ length: 33 }, (_, i) => (i / 32) * Math.PI * 2);
+export const around = Array.from({ length: 33 }, (_, i) => (i / 32) * Math.PI * 2);
 const tube = (x: number, grow = 0): Station => ({
   x,
   half: 1 + grow,
@@ -633,7 +634,7 @@ const tube = (x: number, grow = 0): Station => ({
   square: 7,
 });
 const opening = (x: number): Station => ({ x, half: OPEN, low: 0, high: HEAD, square: 14 });
-const casing = (x: number, grow = 0): Station => ({
+export const casing = (x: number, grow = 0): Station => ({
   x,
   half: 1.18 + grow,
   low: -0.22 - grow,
@@ -668,7 +669,7 @@ interface Tube {
   readonly glass: Pane;
 }
 /** `bends` are extra sections, for a passage that is raised out of the level afterwards. */
-function passage(reach: number, light: number, bends: readonly number[] = []): Tube {
+export function passage(reach: number, light: number, bends: readonly number[] = []): Tube {
   const hull = new Forge();
   const cabin = new Forge();
   const glass = new Pane();
@@ -761,7 +762,7 @@ function passage(reach: number, light: number, bends: readonly number[] = []): T
   return { hull, cabin, glass };
 }
 
-const passageLamps = (reach: number): Lamp[] => [
+export const passageLamps = (reach: number): Lamp[] => [
   { at: [-reach * 0.55, 2.1, 0], colour: 0xffc98a, power: 1.05, reach: 1.1 },
   { at: [reach * 0.55, 2.1, 0], colour: 0xffc98a, power: 1.05, reach: 1.1 },
   { at: [0, 1.9, 0], colour: 0xa8dfe9, power: 0.5, reach: 1 },
@@ -1434,6 +1435,10 @@ const makers: Readonly<Record<string, () => Parts>> = {
   solar,
   thermal,
   floodlight,
+  // These borrow from this file, so they are only looked up when one is needed.
+  pod: () => pod(),
+  mast: () => mast(),
+  turbine: () => turbine(),
   ...fittings,
 };
 

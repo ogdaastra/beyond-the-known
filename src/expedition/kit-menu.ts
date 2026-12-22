@@ -15,11 +15,13 @@ import {
 import type { Bench, CraftBlock, Expedition, Ingredient } from './expedition';
 import { whereabouts } from './field-bags';
 import { Vessel } from './fleet';
+import type { KitPage } from './home-page';
 import { icon } from './icons';
 import type { Inventory, Slot } from './inventory';
+import { button, el } from './kit-parts';
 import './kit-menu.css';
 
-export type KitTab = 'pack' | 'make' | 'build' | 'guide';
+export type KitTab = 'pack' | 'make' | 'build' | 'homes' | 'guide';
 type Place = 'pack' | 'locker' | 'worn' | 'bay';
 interface Choice {
   readonly place: Place;
@@ -126,17 +128,6 @@ export function describeModule(effects: VehicleEffects): string[] {
   return lines;
 }
 
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className = '',
-  ...children: (Node | string | null | undefined | false)[]
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  for (const child of children) if (child) node.append(child);
-  return node;
-}
-
 /** The pack, the fabricator and the field guide in one native modal. */
 export class KitMenu implements GameSystem {
   readonly id = 'kit-menu';
@@ -161,6 +152,8 @@ export class KitMenu implements GameSystem {
   private relock = false;
   private releasing = false;
   private leaving = false;
+  /** What to do once the kit is shut and the game is going again. */
+  private after: (() => void) | null = null;
   private frame = 0;
   private bar: HTMLElement | null = null;
 
@@ -169,6 +162,7 @@ export class KitMenu implements GameSystem {
     private readonly kit: Expedition,
     private readonly useItem: (item: ItemDefinition) => string | null = () => null,
     private readonly desk?: BuildDesk,
+    private readonly homes?: KitPage,
   ) {}
 
   get isOpen(): boolean {
@@ -186,6 +180,7 @@ export class KitMenu implements GameSystem {
       ['pack', 'Pack'],
       ['make', 'Make'],
       ...(this.desk ? ([['build', 'Build']] as const) : []),
+      ...(this.homes ? ([['homes', 'Homes']] as const) : []),
       ['guide', 'Field guide'],
     ] as const) {
       const control = this.button(text, () => {
@@ -218,15 +213,14 @@ export class KitMenu implements GameSystem {
     );
   }
 
-  private button(text: string, run: () => void, key?: string): HTMLButtonElement {
-    const control = el('button', '', text);
-    control.type = 'button';
-    control.onclick = run;
-    if (key) control.dataset['key'] = key;
-    return control;
-  }
+  private readonly button = button;
 
   private key(event: KeyboardEvent): void {
+    // Letters typed into a name are only letters.
+    if (event.target instanceof HTMLInputElement) {
+      if (event.key === 'Enter') event.target.blur();
+      return;
+    }
     const { inventory = [], build = [] } = this.services?.input.bindings() ?? {};
     const planning = build.includes(event.code);
     if ((planning || inventory.includes(event.code)) && !event.repeat) {
@@ -308,6 +302,9 @@ export class KitMenu implements GameSystem {
     services.clock.setPaused(false);
     services.bus.emit('engine:paused', { paused: false });
     if (this.relock) services.input.requestPointerLock();
+    const { after } = this;
+    this.after = null;
+    after?.();
   }
 
   private play(name: string): void {
@@ -341,7 +338,9 @@ export class KitMenu implements GameSystem {
           ? this.makePage()
           : this.tab === 'build'
             ? this.buildPage()
-            : this.guidePage()),
+            : this.tab === 'homes'
+              ? this.homesPage()
+              : this.guidePage()),
     );
     this.body.scrollTop = top;
     const power = this.bench?.power;
@@ -998,6 +997,28 @@ export class KitMenu implements GameSystem {
   private cancel(): void {
     cancelAnimationFrame(this.frame);
     this.working = 0;
+  }
+
+  // -------------------------------------------------------------------------------- Homes
+
+  private homesPage(): Node[] {
+    const camera = this.services?.render.camera;
+    if (!this.homes || !camera) return [];
+    const { x, y, z } = camera.position;
+    return this.homes.nodes({
+      eye: [x, y, z],
+      yaw: camera.rotation.y,
+      redraw: () => {
+        this.draw();
+      },
+      say: (text, cue) => {
+        this.say(text, cue);
+      },
+      leave: (action) => {
+        this.after = action;
+        this.close();
+      },
+    });
   }
 
   // -------------------------------------------------------------------------------- Build

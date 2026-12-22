@@ -54,7 +54,12 @@ export interface Shape {
   /** Ground outside the footprint that has to stay open, such as the front of a door. */
   readonly apron?: Rect;
   /** Where the outer door of an airlock is, along +X. */
-  readonly door?: { readonly inner: number; readonly outer: number };
+  readonly door?: {
+    readonly inner: number;
+    readonly outer: number;
+    /** A chamber by itself. There is no inner door, because nothing lies beyond it. */
+    readonly single?: boolean;
+  };
   /** Open water that a docked vehicle fills. Its nose meets the +X end of the module. */
   readonly berth?: Rect;
 }
@@ -75,6 +80,9 @@ export const STOREY = 4;
 export const HATCH = { x0: -0.74, x1: 0.28, half: 0.58 } as const;
 /** Colliders with a name like this can be climbed. */
 export const LADDER = 'climb_habitat';
+
+/** The chamber of an outpost pod, along X. Its door is where an airlock has one. */
+export const POD = { x0: -2.7, x1: 1.5 } as const;
 
 const square = (half: number): Rect => ({ x0: -half, x1: half, z0: -half, z1: half });
 const crossing = (reach: number, y = 0): readonly Port[] => [
@@ -179,6 +187,18 @@ const shapes: Readonly<Record<string, Shape>> = {
     apron: { x0: 1.5, x1: 3.6, z0: -1.1, z1: 1.1 },
     door: { inner: -1.41, outer: 1.41 },
   },
+  pod: {
+    socket: 'ground',
+    foot: { ...POD, z0: -1.4, z1: 1.4 },
+    top: 2.9,
+    inside: { ...POD, z0: -1, z1: 1 },
+    ceiling: 2.42,
+    ports: [],
+    // One thing fits across the end of it.
+    bays: [{ x: POD.x0 + 0.62, z: 0, angle: 0 }],
+    apron: { x0: 1.5, x1: 3.6, z0: -1.1, z1: 1.1 },
+    door: { inner: POD.x0, outer: 1.41, single: true },
+  },
   dock: {
     socket: 'port',
     foot: { x0: -1.5, x1: 1.5, z0: -1.4, z1: 1.4 },
@@ -201,6 +221,8 @@ const shapes: Readonly<Record<string, Shape>> = {
   solar: yard(1.3, 2.6),
   thermal: yard(0.9, 2.2),
   floodlight: yard(0.5, 3),
+  mast: yard(0.6, 5.9),
+  turbine: yard(1, 3.4),
   fabricator: fitting,
   locker: fitting,
   bunk: fitting,

@@ -2,6 +2,7 @@ import { scorePhrases, type StoryScore } from './score';
 import { EngineVoice, voices } from './engine-voice';
 import { Rendering, fieldSounds, type FieldSound } from './field-sounds';
 import { habitatSounds } from './habitat-sounds';
+import { homeSounds } from './home-sounds';
 import { vehicleSounds } from './vehicle-sounds';
 import { bodySounds } from './body-sounds';
 import { weatherSounds } from './weather-sounds';
@@ -73,6 +74,7 @@ export function diveCue(previous: Phase, phase: Phase): AudioCueId | null {
 const computed = new Map([
   ...fieldSounds,
   ...habitatSounds,
+  ...homeSounds,
   ...vehicleSounds,
   ...weatherSounds,
   ...bodySounds,

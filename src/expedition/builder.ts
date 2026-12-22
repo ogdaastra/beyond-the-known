@@ -568,10 +568,11 @@ export class Builder implements GameSystem {
     const { habitats } = this.kit;
     if (habitats.homes.length > 1) return;
     const shapes = home.pieces.map((piece) => habitats.module(piece.module));
+    const door = home.pieces.some((piece) => habitats.shape(piece).door);
     const text =
-      home.pieces.length === 1
+      home.pieces.length === 1 && !door
         ? 'It is sealed. Join an airlock to one side to get in.'
-        : home.pieces.length === 2 && !shapes.some(({ power }) => power > 0)
+        : home.pieces.length <= 2 && !shapes.some(({ power }) => power > 0)
           ? 'It has a small charge to run on. Something outside has to make more.'
           : null;
     if (text) this.services?.bus.emit('ui:notification', { kind: 'system', text });

@@ -25,6 +25,7 @@ import { Batch, beamFrom, doorLeaf, layers, type Layer, type ModelShop } from '.
 import { beneath, legsOf, type Leg } from './habitat-legs';
 import { CEILING, DOOR_HALF, floorAt, spin, type Rect } from './habitat-shapes';
 import type { Ground, Habitats, Home, Piece } from './habitats';
+import { Dressing, DressingShapes } from './home-dressing';
 
 const Y = new Vector3(0, 1, 0);
 const leafSide = Math.PI;
@@ -111,7 +112,9 @@ export class HabitatPaint {
   readonly sprout = sprout();
   readonly fish = fish();
   readonly surface = new PlaneGeometry(2.6, 1.9).rotateX(-Math.PI / 2);
+  readonly dressing = new DressingShapes();
   dispose(): void {
+    this.dressing.dispose();
     for (const part of [this.hull, this.glass, this.shade, this.beam, this.water]) part.dispose();
     for (const shape of [this.leaf, this.sprout, this.fish, this.surface]) shape.dispose();
   }
@@ -155,6 +158,7 @@ export class HomeView {
   private sunk = false;
   private startled = 0;
   private swum = 0;
+  private readonly dressing: Dressing;
 
   constructor(
     private readonly render: { add(object: Group, layer: 'world'): void; remove(o: Group): void },
@@ -166,6 +170,13 @@ export class HomeView {
     this.root.name = `habitat-${String(home.id)}`;
     this.root.position.set(...home.origin);
     this.root.rotation.y = home.heading;
+    this.dressing = new Dressing(
+      this.root,
+      paint.dressing,
+      { outside: paint.hull, inside: this.cabin },
+      habitats,
+      home,
+    );
   }
 
   /** Where one module stands, in the habitat's own frame. */
@@ -176,6 +187,7 @@ export class HomeView {
 
   private clear(): void {
     this.render.remove(this.root);
+    this.dressing.clear();
     for (const mesh of this.meshes.splice(0)) mesh.geometry.dispose();
     for (const batch of [this.doors, this.plants, this.shoal]) batch?.dispose();
     this.doors = this.plants = this.shoal = null;
@@ -255,7 +267,14 @@ export class HomeView {
     for (const lock of this.locks) {
       const surface = new Mesh(paint.surface, paint.water);
       surface.name = 'airlock-surface';
-      surface.applyMatrix4(this.matrix(lock));
+      const { inside, door } = habitats.shape(lock);
+      const base = this.matrix(lock);
+      // A pod is longer than an airlock, and its water has to reach the far wall.
+      if (inside && door?.single)
+        base
+          .multiply(new Matrix4().makeTranslation((inside.x0 + inside.x1) / 2, 0, 0))
+          .scale(new Vector3((inside.x1 - inside.x0 - 0.3) / 2.6, 1, 1));
+      surface.applyMatrix4(base);
       surface.renderOrder = 2;
       surface.visible = false;
       this.pools.set(lock.id, surface);
@@ -267,6 +286,7 @@ export class HomeView {
       this.beams = this.place('habitat-beams', this.throwLight(lights, pieces, ground), paint.beam);
       this.beams.renderOrder = 4;
     }
+    this.dressing.rebuild(pieces);
     this.render.add(this.root, 'world');
   }
 
@@ -570,6 +590,7 @@ export class HomeView {
     this.lamps.color.copy(this.lamp).multiplyScalar(pulse);
     if (this.beams) this.beams.visible = state.glow === 'steady';
 
+    this.dressing.update(dt, state);
     const { doors, plants, shoal } = this;
     if (doors) {
       for (const [n, piece] of this.locks.entries()) {
@@ -585,7 +606,8 @@ export class HomeView {
         ).entries())
           for (const side of [0, 1]) {
             // Leaves fold back into the frame on either side.
-            const folded = 1 - 0.93 * open * open * (3 - 2 * open);
+            const folded =
+              door.single && x === door.inner ? 0 : 1 - 0.93 * open * open * (3 - 2 * open);
             this.local.compose(
               this.spot.set(x, 0, side ? -DOOR_HALF : DOOR_HALF),
               this.face.setFromAxisAngle(Y, side ? leafSide : 0),

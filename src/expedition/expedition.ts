@@ -45,6 +45,8 @@ const saveSchema = z.object({
   drive: z.number().min(0).max(1).default(1),
   habitats: z.array(homeSchema).max(40).default([]),
   fleet: z.array(vesselSchema).max(20).default([]),
+  /** The home the suit is pointing to, by its number. 0 is the survey craft. */
+  guide: z.number().int().min(0).optional(),
 });
 export type ExpeditionSave = z.infer<typeof saveSchema>;
 
@@ -119,6 +121,8 @@ export class Expedition {
   /** Charge in whichever handheld drive is fitted. */
   drive = 1;
   tracked: string | null = null;
+  /** The home the suit is pointing to, by its number. 0 is the survey craft. */
+  guide: number | null = null;
   loadout: Loadout = neutral;
 
   constructor(
@@ -528,6 +532,7 @@ export class Expedition {
     this.habitats.restore([]);
     this.fleet.restore([]);
     this.tracked = null;
+    this.guide = null;
     this.measure();
   }
 
@@ -551,6 +556,7 @@ export class Expedition {
         drive: this.drive,
         habitats: this.habitats.capture(),
         fleet: this.fleet.capture(),
+        ...(this.guide !== null && { guide: this.guide }),
       }),
       restore: (data) => {
         this.reset();
@@ -571,6 +577,7 @@ export class Expedition {
         this.habitats.restore(data.habitats);
         this.fleet.restore(data.fleet);
         this.craft.power.charge = data.charge;
+        this.guide = data.guide ?? null;
         this.tracked = data.tracked && this.recipes.has(data.tracked) ? data.tracked : null;
       },
       reset: () => {

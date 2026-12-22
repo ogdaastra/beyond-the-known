@@ -278,6 +278,10 @@ export class Survival implements SurvivalService {
     this.condition = 1;
     this.spend(seconds * 0.5);
   }
+  /** A long walk home that nobody had to watch. */
+  walk(seconds: number): void {
+    this.spend(seconds);
+  }
   private spend(seconds: number): void {
     if (!this.rules.needs) return;
     this.food = Math.min(this.food, Math.max(0.15, this.food - seconds / (42 * MINUTE)));

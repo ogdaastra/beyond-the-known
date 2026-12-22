@@ -3,6 +3,7 @@ import {
   DOOR_HALF,
   DOOR_HEIGHT,
   HATCH,
+  POD,
   shapeOf,
   spin,
   STOREY,
@@ -82,6 +83,19 @@ function passage(reach: number): Solid[] {
       ...[-1, 1].map((side) => box([tip * (reach - end), 1.1, side * 0.9], [end, 1.1, 0.1])),
       box([tip * (reach - end), 2.3, 0], [end, 0.1, 1]),
     ]),
+  ];
+}
+
+/** A passage with a wall across its far end, and a panel by the door that works the pump. */
+function pod(): Solid[] {
+  const middle = (POD.x0 + POD.x1) / 2;
+  return [
+    ...passage((POD.x1 - POD.x0) / 2).map((solid): Solid => ({
+      ...solid,
+      at: [solid.at[0] + middle, solid.at[1], solid.at[2]],
+    })),
+    box([POD.x0 + 0.08, DOOR_HEIGHT / 2, 0], [0.08, DOOR_HEIGHT / 2, DOOR_HALF + 0.05]),
+    { ...box([0.75, 1.32, 0.94], [0.27, 0.34, 0.09]), target: true },
   ];
 }
 
@@ -177,6 +191,7 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
   stairs: () => climbing(shapeOf('stairs')),
   shaft,
   airlock: () => passage(1.5),
+  pod,
   dock: () => [
     ...passage(1.5),
     { ...box([1.42, 1.1, 0], [0.07, 1.1, 0.82]), target: true },
@@ -203,6 +218,11 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
   ],
   thermal: () => [{ ...box([0, 0.85, 0], [0.62, 0.85, 0.62]), target: true }],
   floodlight: () => [{ ...box([0, 1.4, 0], [0.16, 1.4, 0.16]), target: true }],
+  mast: () => [{ ...box([0, 2.6, 0], [0.24, 2.6, 0.26]), target: true }],
+  turbine: () => [
+    { ...box([0, 1.1, 0], [0.14, 1.1, 0.14]), target: true },
+    { ...box([-0.1, 2.35, 0], [0.6, 0.22, 0.22]), target: true },
+  ],
   fabricator: () => fitting(2.06),
   locker: () => fitting(2.1),
   bunk: () => fitting(0.62),

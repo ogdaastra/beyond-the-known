@@ -13,9 +13,10 @@ import {
 } from '../contracts';
 import type { Expedition } from './expedition';
 import { FieldBags } from './field-bags';
-import { cabinFeet, inCabin } from './survey-craft';
+import { inCabin } from './survey-craft';
 import { SUIT_METRES, type Surroundings } from './survival';
 import { afterMenu } from './after-menu';
+import { craftFloor, floorOf, type Floor } from './home-floors';
 
 const ROOF_SECONDS = 0.5;
 const ROOF_METRES = 24;
@@ -282,24 +283,15 @@ export class SurvivalSystem implements GameSystem {
   // ----------------------------------------------------------------------------- Rescue
 
   /** The nearest floor that is the explorer's own: a warm room, or the survey craft. */
-  private haven([x, , z]: Vec3): {
-    readonly name: string;
-    readonly feet: Vec3;
-    readonly yaw: number;
-  } {
-    let best = { name: 'the survey craft', feet: cabinFeet, yaw: Math.PI / 2 };
+  private haven([x, , z]: Vec3): Floor {
+    let best: Floor = craftFloor;
     const far = (feet: Vec3) => Math.hypot(feet[0] - x, feet[2] - z);
     const { habitats } = this.kit;
     for (const home of habitats.homes) {
       const { power } = home;
       if (power.charge <= 0.01 && power.perSecond <= 0) continue;
-      const room = habitats
-        .rooms(home)
-        .find((piece) => ['room', 'dome'].includes(habitats.module(piece.module).shape));
-      if (!room) continue;
-      const feet = home.toWorld(room.x, room.y + 0.04, room.z);
-      if (far(feet) < far(best.feet))
-        best = { name: 'your habitat', feet, yaw: home.heading + (room.turn * Math.PI) / 2 };
+      const floor = floorOf(habitats, home);
+      if (floor && far(floor.feet) < far(best.feet)) best = floor;
     }
     return best;
   }

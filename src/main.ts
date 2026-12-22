@@ -94,6 +94,8 @@ import { Expedition, type Bench } from './expedition/expedition';
 import { Builder } from './expedition/builder';
 import { keepOpen } from './expedition/habitat-ground';
 import { HabitatSystem } from './expedition/habitat-system';
+import { HomePage } from './expedition/home-page';
+import { HomeWatch } from './expedition/home-watch';
 import { Deposits } from './expedition/deposits';
 import { ItemFeed } from './expedition/item-feed';
 import { KitMenu, type KitTab } from './expedition/kit-menu';
@@ -104,7 +106,8 @@ import { Breath } from './expedition/breath';
 import { Salvage } from './expedition/salvage';
 import { Seeps } from './expedition/seeps';
 import { Skimmer } from './expedition/skimmer';
-import { SurvivalSystem } from './expedition/survival-system';
+import { SurvivalSystem, type Rescue } from './expedition/survival-system';
+import { WayBack } from './expedition/way-back';
 import { Vehicles } from './expedition/vehicles';
 import { Wildlife } from './gameplay/wildlife';
 import { LivingLand, LivingSea, drifters, type LandSenses, type Lamp } from './wildlife';
@@ -672,12 +675,11 @@ async function boot(): Promise<void> {
     });
     habitats.harbour = vehicles;
     builder = new Builder(uiRoot, kit, habitats, still, vehicles);
-    const menu = new KitMenu(uiRoot, kit, use, builder);
     deposits = new Deposits(interaction, kit, still);
     salvage = new Salvage(interaction, kit, still);
     pick = surveyPick();
     cutter = arcCutter();
-    survival = new SurvivalSystem(uiRoot, kit, interaction, {
+    const rescue: Rescue = {
       aboard: () => !!vehicles?.piloted,
       async bring(feet, yaw, call) {
         const here = player.saveProvider().capture().position;
@@ -693,7 +695,7 @@ async function boot(): Promise<void> {
             mode: 'walking',
           });
           // A room's floor and walls have to be there before anybody stands in it.
-          habitats?.arrive();
+          habitats?.arrive(feet);
         } catch (error) {
           // A failed fetch may have let go of the ground they were standing on.
           await streamed?.prepareGround(here);
@@ -703,7 +705,11 @@ async function boot(): Promise<void> {
         }
       },
       still,
-    });
+    };
+    survival = new SurvivalSystem(uiRoot, kit, interaction, rescue);
+    const wayBack = new WayBack(uiRoot, kit, rescue);
+    const homes = new HomePage(kit, habitats, wayBack);
+    const menu = new KitMenu(uiRoot, kit, use, builder, homes);
     systems.push(
       survival,
       deposits,
@@ -714,6 +720,8 @@ async function boot(): Promise<void> {
       habitats,
       vehicles,
       builder,
+      new HomeWatch(uiRoot, kit, habitats),
+      wayBack,
       menu,
       new ItemFeed(uiRoot, kit),
       {

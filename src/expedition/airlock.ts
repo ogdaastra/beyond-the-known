@@ -38,6 +38,14 @@ export class Airlock {
     return this.wet && this.outer > 0;
   }
 
+  /** Dry and shut at once, for somebody who has just been set down in here. */
+  settle(): void {
+    if (!this.submerged) return;
+    this.wet = false;
+    this.water = this.outer = 0;
+    this.inner = 1;
+  }
+
   /** Go through the other way. Ignored while it is still working. */
   cycle(): boolean {
     if (!this.submerged || this.moving) return false;

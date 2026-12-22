@@ -27,7 +27,7 @@ import type { Reserve } from './reserve';
 
 const VIEW = { low: 150, medium: 210, high: 280 } as const;
 /** Doors, fish and plants only move when they are close enough to be seen moving. */
-const LIVELY = 45;
+export const LIVELY = 45;
 /** A cradle charges anything within this many metres of it. */
 const CRADLE = 6;
 /** What a rest gives the world time to do. */
@@ -220,12 +220,28 @@ export class HabitatSystem implements GameSystem, AirPocket {
 
   // ------------------------------------------------------------------------------- Scene
 
-  /** Raise, lift and hide whatever the last change or the last few steps call for. */
   /** Somebody has just been set down in one. Its floor has to be there before they move. */
-  arrive(): void {
-    if (this.services) this.refreshAll(this.services);
+  arrive(at?: Vec3): void {
+    const { services } = this;
+    if (!services) return;
+    if (at) for (const i of [0, 1, 2] as const) this.feet[i] = at[i];
+    this.refreshAll(services);
+    const found = at && this.kit.habitats.roomAt(this.standAt());
+    const entry = found && this.standing.get(found.home);
+    const lock = entry?.locks.get(found?.piece.id ?? 0);
+    if (!entry || !lock) return;
+    // A chamber that was left open to the sea has been pumped out for them.
+    lock.settle();
+    this.hang(services, entry);
+    this.interactions.relabel();
   }
 
+  /** Is the ground it stands on loaded, so that it has walls and its own instruments run? */
+  raised(home: Home): boolean {
+    return this.standing.has(home);
+  }
+
+  /** Raise, lift and hide whatever the last change or the last few steps call for. */
   private refreshAll(services: GameServices): void {
     const { homes } = this.kit.habitats;
     const { camera } = services.render;
@@ -352,6 +368,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
         locks.set(piece.id, new Airlock(piece.depth > 0, flooded));
       }
       for (const side of ['inner', 'outer'] as const) {
+        if (side === 'inner' && shape.door.single) continue;
         const id = entityId(`${target}_${side}`);
         entry.doors.push({ piece, side, target: id, handle: null });
         // On land the doors open for whoever walks up. There is nothing to work.
@@ -480,9 +497,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return Math.max(0, Math.min(1, 1 - left / grows.seconds));
   }
 
-  private label({ home }: Standing, piece: Piece): Label {
+  private label(entry: Standing, piece: Piece): Label {
+    const { home } = entry;
     const module = this.kit.habitats.module(piece.module);
     const { shape, name, grows } = module;
+    if (shape === 'pod' && piece.depth > 0) return this.doorLabel(entry, piece);
     if (grows) {
       const grown = this.growth(home, piece);
       if (grown >= 1) return { text: `Pick from the ${name.toLowerCase()}` };
@@ -510,7 +529,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
     if (!lock) return { text: 'Airlock' };
     if (lock.moving) return { text: 'Airlock working', blocked: true };
     const cranked = this.lit(entry.home) ? '' : ' by hand';
-    return { text: `${lock.water ? 'Drain' : 'Flood'} the airlock${cranked}` };
+    const chamber = this.kit.habitats.shape(piece).door?.single ? 'pod' : 'airlock';
+    return { text: `${lock.water ? 'Drain' : 'Flood'} the ${chamber}${cranked}` };
   }
 
   private cue(name: string, position: Vec3 | null = null): void {
@@ -531,9 +551,14 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const module = kit.habitats.module(piece.module);
     const pose = kit.habitats.pose(home, piece);
     const at = home.toWorld(pose.x, pose.y + 1.1, pose.z);
-    if (side) {
+    if (side || (module.shape === 'pod' && piece.depth > 0)) {
       if (entry.locks.get(piece.id)?.cycle()) this.interactions.relabel();
       else this.cue('denied');
+      return;
+    }
+    if (piece.host !== null && entry.locks.get(piece.host)?.water) {
+      this.notify('Drain the pod first.');
+      this.cue('denied');
       return;
     }
     switch (module.shape) {
@@ -674,7 +699,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       this.notify(`Hold ${jump.replace(/^Key/, '')} and walk into the ladder to climb.`);
     }
     for (const entry of this.standing.values()) {
-      this.supply(services, entry, dt);
+      this.supply(entry, dt);
       this.cycle(services, entry, eye, dt);
       const [x, , z] = entry.home.origin;
       const lively = Math.hypot(x - eye[0], z - eye[2]) < LIVELY;
@@ -714,20 +739,22 @@ export class HabitatSystem implements GameSystem, AirPocket {
     );
   }
 
+  /** Nothing grows in the dark. */
+  hold(home: Home, dt: number): void {
+    const now = this.services?.clock.elapsed ?? 0;
+    for (const piece of home.pieces) {
+      const key = growthKey(home, piece);
+      const until = this.kit.resting.get(key);
+      if (until !== undefined && until > now) this.kit.resting.set(key, until + dt);
+    }
+  }
+
   /** Follow each habitat's charge, and say so before it runs out rather than after. */
-  private supply(services: GameServices, entry: Standing, dt: number): void {
+  private supply(entry: Standing, dt: number): void {
     const { home } = entry;
     const { charge, capacity, perSecond } = home.power;
     const lit = this.lit(home);
-    if (!lit) {
-      // Nothing grows in the dark.
-      for (const piece of home.pieces) {
-        const key = growthKey(home, piece);
-        const until = this.kit.resting.get(key);
-        if (until !== undefined && until > services.clock.elapsed)
-          this.kit.resting.set(key, until + dt);
-      }
-    }
+    if (!lit) this.hold(home, dt);
     const falling = perSecond < 0 && charge < capacity * LOW;
     const glow: Glow = !lit ? 'out' : falling ? 'low' : 'steady';
     if (glow === entry.glow) return;
@@ -762,8 +789,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
       const { moving } = lock;
       const sound = lock.step(dt, {
         powered: this.lit(home),
-        inDoorway: at(place.inner, 0.5, 1.1) || at(place.outer, 0.5, 1.1),
-        near: { inner: at(place.inner, 2.3, 1.7), outer: at(place.outer, 2.6, 1.9) },
+        inDoorway: (!place.single && at(place.inner, 0.5, 1.1)) || at(place.outer, 0.5, 1.1),
+        near: {
+          inner: !place.single && at(place.inner, 2.3, 1.7),
+          outer: at(place.outer, 2.6, 1.9),
+        },
       });
       if (sound) {
         const spot = home.toWorld(piece.x, piece.y + 1.2, piece.z);

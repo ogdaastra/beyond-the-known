@@ -39,6 +39,10 @@ const STOOP = 2.3;
 const RAMP_DROP = 2.6;
 /** Room under an upper floor for somebody to work, in metres. */
 const HEADROOM = 2.2;
+/** Of its lights, pumps and heating, what a home that sleeps still uses. */
+const ASLEEP = 0.25;
+/** The longest name a home can be given. */
+export const TITLE = 24;
 /** Clear water a docked hull needs, below and above the floor of its dock. */
 const HULL = { low: -1, high: 3.4 } as const;
 
@@ -78,13 +82,20 @@ export const homeSchema = z.object({
   charge: z.number().min(0),
   storage: z.array(slotSchema).max(400),
   pieces: z.array(pieceSchema).max(200),
+  /** What the player calls it. */
+  title: z.string().max(TITLE).optional(),
+  /** It turns itself down while nobody is near. */
+  sleeps: z.boolean().optional(),
 });
 export type HomeSave = z.infer<typeof homeSchema>;
 
 /** One connected build: its own frame, power and storage. */
 export class Home {
   pieces: readonly Piece[] = [];
-  readonly name = 'Habitat';
+  title = '';
+  sleeps = false;
+  /** Turned down for now. Only ever while nobody is near. */
+  asleep = false;
   readonly storage: Inventory;
   readonly power: Reserve;
 
@@ -97,6 +108,10 @@ export class Home {
   ) {
     this.storage = new Inventory(0, stackSize);
     this.power = new Reserve(BASE_CELL, 0, now);
+  }
+
+  get name(): string {
+    return this.title || (this.id > 1 ? `Habitat ${String(this.id)}` : 'Habitat');
   }
 
   toWorld(x: number, y: number, z: number): [number, number, number] {
@@ -768,9 +783,17 @@ export class Habitats {
     for (const piece of home.pieces) {
       const rate = this.output(piece);
       if (rate > 0) made += rate;
-      else used -= rate;
+      // Plants keep their lamps, whatever else is turned down.
+      else used -= rate * (home.asleep && !this.module(piece.module).grows ? ASLEEP : 1);
     }
     return { made, used };
+  }
+
+  /** Turn a home down while nobody is near it, or up again. What it has made so far is kept. */
+  settleDown(home: Home, asleep: boolean): void {
+    if (home.asleep === asleep) return;
+    home.asleep = asleep;
+    this.measure(home);
   }
 
   private measure(home: Home): void {
@@ -784,13 +807,15 @@ export class Habitats {
   // -------------------------------------------------------------------------------- Saves
 
   capture(): HomeSave[] {
-    return this.homes.map(({ id, origin, heading, power, storage, pieces }) => ({
+    return this.homes.map(({ id, origin, heading, power, storage, pieces, title, sleeps }) => ({
       id,
       origin: [...origin],
       heading,
       charge: power.charge,
       storage: storage.capture(),
       pieces: pieces.map((piece) => ({ ...piece })),
+      ...(title && { title }),
+      ...(sleeps && { sleeps }),
     }));
   }
 
@@ -801,6 +826,8 @@ export class Habitats {
       // A module that no longer exists is left out rather than stopping the whole save.
       home.pieces = data.pieces.filter(({ module }) => this.modules.has(module));
       if (!home.pieces.length) continue;
+      home.title = data.title ?? '';
+      home.sleeps = data.sleeps ?? false;
       this.measure(home);
       home.storage.restore(data.storage);
       home.power.charge = data.charge;
