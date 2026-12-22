@@ -1,4 +1,4 @@
-import { Color, MeshStandardMaterial, type IUniform } from 'three';
+import { Color, MeshStandardMaterial, type ColorRepresentation, type IUniform } from 'three';
 
 /** Colour and grain that no two square metres share. Works in the animal's own frame. */
 const grain = /* glsl */ `
@@ -71,6 +71,67 @@ export const furl: Frame = {
   `,
 };
 
+/**
+ * A hollow body that swims by drawing in and letting water out behind. `live` is how far in it is,
+ * its light, and where its skirt is in its own slow ripple. The band round it is the lamp. From
+ * inside, that light comes out of both open ends.
+ */
+export const hollow = (band: boolean): Frame => ({
+  // Emitted light is still visible through water that has swallowed the outline.
+  fogScale: band ? 0.23 : 0.54,
+  head: /* glsl */ `
+    attribute vec3 live;
+    varying float skinLit, skinInner;
+  `,
+  normal: /* glsl */ `
+    float skinTail = 1.0 - smoothstep(-0.64, 0.05, position.z);
+    float skinLip = smoothstep(0.34, 0.7, position.z);
+    skinInner = 1.0 - smoothstep(-0.5, 0.1, dot(normalize(objectNormal.xy + 1e-4), normalize(position.xy + 1e-4)));
+    skinLit = live.y / (1.0 + 0.32 * live.y);
+  `,
+  position: /* glsl */ `
+    float skinRipple = sin(skinTime * 2.1 + position.z * 7.0 + live.z);
+    float skinTurn = atan(position.y, position.x);
+    float skinOpen = 1.0 - live.x;
+    transformed.xy *= 1.0 - live.x * (0.1 + 0.46 * skinTail - 0.22 * skinLip)
+      + skinOpen * skinRipple * (0.025 + 0.1 * skinTail);
+    transformed.xy *= 1.0 + 0.06 * skinTail * sin(3.0 * skinTurn + skinTime * 1.3 + live.z);
+    transformed.z += live.x * (0.08 * skinLip - 0.17 * skinTail);
+  `,
+  shared: /* glsl */ `
+    varying float skinLit, skinInner;
+    float skinVein = 0.0, skinSpot = 0.0;
+  `,
+  ...(band
+    ? { shine: 'gl_FragColor.rgb = 0.15 * gl_FragColor.rgb + skinGlow * skinLit; skinShine = 0.0;' }
+    : {
+        tone: /* glsl */ `
+          // Eighteen veins, wound round the body the way its ribs are, and pale freckles between.
+          float skinRound = atan(skinPoint.y / 0.411, skinPoint.x / 0.306) - 0.56 * skinPoint.z;
+          float skinRib = pow(max(0.0, cos(3.0 * skinRound)), 6.0);
+          skinVein = smoothstep(0.3, 0.47, abs(fract(skinRound * 2.86479 + 0.09 * sin(skinPoint.z * 17.0)
+            + 0.16 * skinMark) - 0.5));
+          // One row of small lamps between each pair of veins, staggered from row to row.
+          float skinLane = skinRound * 2.86479;
+          vec2 skinDot = vec2((fract(skinLane) - 0.5) * 0.12, (fract(skinPoint.z * 9.0 + 0.5 * floor(skinLane)) - 0.5) / 9.0);
+          skinSpot = (1.0 - smoothstep(0.007, 0.013, length(skinDot))) * (1.0 - skinInner);
+          diffuseColor.rgb *= 1.0 - 0.55 * skinVein * (1.0 - skinRib);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.8, 0.5), 0.6 * skinSpot);
+        `,
+        shine: /* glsl */ `
+          // The lamp fills the hollow, and comes through the flesh where that is thin.
+          float skinNearLamp = exp(-3.2 * abs(skinPoint.z - 0.19));
+          float skinEdge = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0);
+          // Retain the dark ribs even when the diver's lamp and a crest coincide.
+          gl_FragColor.rgb = gl_FragColor.rgb / (1.0 + gl_FragColor.rgb);
+          gl_FragColor.rgb += skinLit * (
+            skinGlow * (skinInner * (0.03 + 0.2 * skinNearLamp) + 0.28 * skinSpot)
+            + diffuseColor.rgb * (1.0 - skinInner) * (0.05 + 0.5 * skinNearLamp) * (0.35 + skinEdge) * (1.0 - 0.6 * skinVein));
+          skinShine = 0.0;
+        `,
+      }),
+});
+
 /** Joints in a long body. They are laid along its path every frame. */
 export const JOINTS = 14;
 
@@ -140,6 +201,7 @@ export const trail = (spacing: number): Frame => ({
 });
 
 export interface Frame {
+  readonly fogScale?: number;
   readonly head: string;
   readonly normal: string;
   readonly position: string;
@@ -157,7 +219,7 @@ export interface Hide {
   readonly marks: number;
   /** How strongly it shows. */
   readonly depth?: number;
-  readonly glow: number;
+  readonly glow: ColorRepresentation;
   readonly uniforms?: Record<string, IUniform>;
 }
 
@@ -198,6 +260,14 @@ export function enliven(material: MeshStandardMaterial, coat: Hide, time: { valu
           ${frame.position}
           skinGlowing = glow * skinLight;`,
         );
+    if (frame.fogScale !== undefined)
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <fog_vertex>',
+        `#include <fog_vertex>
+        #ifdef USE_FOG
+          vFogDepth *= ${frame.fogScale.toFixed(3)};
+        #endif`,
+      );
     shader.fragmentShader =
       `uniform vec3 skinGlow;
       varying vec3 skinPoint;

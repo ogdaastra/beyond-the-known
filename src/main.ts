@@ -104,9 +104,8 @@ import { Salvage } from './expedition/salvage';
 import { Skimmer } from './expedition/skimmer';
 import { SurvivalSystem } from './expedition/survival-system';
 import { Vehicles } from './expedition/vehicles';
-import { fieldPod } from './gameplay/field-pod';
 import { Wildlife } from './gameplay/wildlife';
-import { LivingSea, type Lamp } from './wildlife';
+import { LivingSea, drifters, type Lamp } from './wildlife';
 import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
@@ -828,40 +827,41 @@ async function boot(): Promise<void> {
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
     const shining: Lamp[] = [];
-    const pod = fieldPod(
-      content,
-      () => settings.values.reducedMotion,
-      (glow) => createMantle(glow, render.assets),
-      () => !!localLight?.bank.solved,
-    );
-    if (pod) systems.push(pod);
+    const pod = drifters(content);
     systems.push(
       scanner,
       new Wildlife(interaction, scanner),
-      new LivingSea({
-        craft: () => vehicles?.hullAt ?? null,
-        lamps: () => {
-          shining.length = 0;
-          const beam = gear.shining;
-          if (beam) shining.push(beam);
-          if (habitats) shining.push(...habitats.windows);
-          return shining;
+      new LivingSea(
+        {
+          craft: () => vehicles?.hullAt ?? null,
+          lamps: () => {
+            shining.length = 0;
+            const beam = gear.shining;
+            if (beam) shining.push(beam);
+            if (habitats) shining.push(...habitats.windows);
+            return shining;
+          },
+          solids: () => habitats?.windows ?? [],
+          still: () => settings.values.reducedMotion,
+          struck: (craft) => {
+            if (craft) vehicles?.shoved();
+            else survival?.shoved();
+          },
+          watch: (id, discovery, site) => {
+            const offScan = scanner.register(id, discovery);
+            const offFocus = interaction.register(id, 'scan', site);
+            return () => {
+              offFocus();
+              offScan();
+            };
+          },
         },
-        solids: () => habitats?.windows ?? [],
-        still: () => settings.values.reducedMotion,
-        struck: (craft) => {
-          if (craft) vehicles?.shoved();
-          else survival?.shoved();
+        pod && {
+          pod,
+          shell: ({ assets }) => createMantle(assets),
+          charged: () => !!localLight?.bank.solved,
         },
-        watch: (id, discovery, site) => {
-          const offScan = scanner.register(id, discovery);
-          const offFocus = interaction.register(id, 'scan', site);
-          return () => {
-            offFocus();
-            offScan();
-          };
-        },
-      }),
+      ),
       new FocusSites(interaction, scanner, pod),
       fieldGoals((id) => physical.some(({ puzzle, bank }) => puzzle === id && bank.solved)),
     );
@@ -881,7 +881,7 @@ async function boot(): Promise<void> {
       ),
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
     );
-    if (pod) audio.followSwimmers(pod.members);
+    if (pod) audio.followSwimmers(pod.members.map(({ voice }) => voice));
   }
   if (streamed)
     render.enableBasin(
