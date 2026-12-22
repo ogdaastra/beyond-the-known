@@ -101,6 +101,7 @@ import { surveyPick } from './expedition/survey-pick';
 import { arcCutter } from './expedition/arc-cutter';
 import { Salvage } from './expedition/salvage';
 import { Skimmer } from './expedition/skimmer';
+import { Vehicles } from './expedition/vehicles';
 import { fieldPod } from './gameplay/field-pod';
 import { Wildlife } from './gameplay/wildlife';
 import { createMantle } from './rendering/materials/mantle';
@@ -364,6 +365,7 @@ async function boot(): Promise<void> {
   persistence.register(discovery.saveProvider());
   let habitats: HabitatSystem | undefined;
   let builder: Builder | undefined;
+  let vehicles: Vehicles | undefined;
   const kit = streamed
     ? new Expedition(
         content.bundle,
@@ -413,12 +415,18 @@ async function boot(): Promise<void> {
   const removeStoryKit = streamed ? attachStoryKit(services, coast?.finish) : undefined;
   const orbitOnly = params.has('debug') && params.has('orbit');
   const orbit = createDebugOrbitCameraSystem();
-  const interaction = new InteractionSystem(undefined, () => builder?.active ?? false);
+  const interaction = new InteractionSystem(undefined, () =>
+    builder?.active ? true : vehicles?.active ? 'scan' : false,
+  );
   const shelfControl =
     streamed && !orbitOnly
       ? shelfMechanism(content, interaction, () => settings.values.reducedMotion)
       : null;
-  const gear = new SurveyGear(uiRoot, () => kit?.loadout.lampMetres ?? 0);
+  const gear = new SurveyGear(
+    uiRoot,
+    () => kit?.loadout.lampMetres ?? 0,
+    () => vehicles?.beam() ?? null,
+  );
   const skimmer: Skimmer | undefined =
     kit && !orbitOnly
       ? new Skimmer(
@@ -435,6 +443,7 @@ async function boot(): Promise<void> {
           hasReserve: () => gear.reserve,
           ...(kit && { suit: () => kit.loadout }),
           ...(skimmer && { drive: skimmer.hand }),
+          ride: () => vehicles?.ride() ?? null,
           risingCurrent: (feet) => !!localLight?.bank.solved && inReturnFlow(feet),
           inAirStream: (feet) => shelfControl?.inAirStream(feet) ?? false,
         }
@@ -607,7 +616,9 @@ async function boot(): Promise<void> {
     // Returns why it could not be used, and only takes one from the pack when it was.
     const use = ({ id, use }: Pick<ItemDefinition, 'id' | 'use'>): string | null => {
       const refusal = use?.charge
-        ? skimmer.recharge(use.charge)
+        ? vehicles?.piloted
+          ? vehicles.recharge(use.charge)
+          : skimmer.recharge(use.charge)
         : use?.breath && breathe(use.breath)
           ? null
           : 'Your air is already full.';
@@ -618,7 +629,11 @@ async function boot(): Promise<void> {
       menu.open(bench, tab);
     };
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
-    builder = new Builder(uiRoot, kit, habitats, still);
+    vehicles = new Vehicles(uiRoot, interaction, kit, player, still, (vessel) => {
+      open(vessel, 'pack');
+    });
+    habitats.harbour = vehicles;
+    builder = new Builder(uiRoot, kit, habitats, still, vehicles);
     const menu = new KitMenu(uiRoot, kit, use, builder);
     deposits = new Deposits(interaction, kit, still);
     salvage = new Salvage(interaction, kit, still);
@@ -630,6 +645,7 @@ async function boot(): Promise<void> {
       skimmer,
       new SurveyCraft(interaction, kit.craft, open, () => menu.working, still),
       habitats,
+      vehicles,
       builder,
       menu,
       new ItemFeed(uiRoot, kit),

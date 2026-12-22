@@ -92,7 +92,8 @@
 
 /* Focus prompts start at 56vh. Stack upward from above the centre reticle,
    keeping the newest caption nearest the player's gaze even during a burst. */
-#ui-root:has(> :is(.interaction-prompt, .build-prompt):not([hidden])) .hud-notifications {
+#ui-root:has(> :is(.interaction-prompt, .build-prompt, .helm-prompt):not([hidden]))
+  .hud-notifications {
   bottom: 59%;
   max-width: calc(100% - 48px);
   overflow-wrap: anywhere;
@@ -100,7 +101,8 @@
 
 /* Leave room beside the Saves control on short desktop windows. */
 @media (max-height: 540px) {
-  #ui-root:has(> :is(.interaction-prompt, .build-prompt):not([hidden])) .hud-notifications {
+  #ui-root:has(> :is(.interaction-prompt, .build-prompt, .helm-prompt):not([hidden]))
+    .hud-notifications {
     right: 8px;
     left: 8px;
     max-width: none;
@@ -108,7 +110,8 @@
     align-items: center;
   }
 
-  #ui-root:has(> :is(.interaction-prompt, .build-prompt):not([hidden])) .hud-notification {
+  #ui-root:has(> :is(.interaction-prompt, .build-prompt, .helm-prompt):not([hidden]))
+    .hud-notification {
     max-width: calc(100% - 13rem);
     padding: 4px 8px;
     line-height: 1.2;
@@ -134,5 +137,15 @@
   }
   .hud-notification:not(:last-child) {
     display: none;
+  }
+  /* With a prompt up, the readouts have the right half of the window. */
+  #ui-root:has(> :is(.interaction-prompt, .build-prompt, .helm-prompt):not([hidden]))
+    .hud-notifications {
+    right: calc(46vw + 12px);
+    align-items: flex-start;
+  }
+  #ui-root:has(> :is(.interaction-prompt, .build-prompt, .helm-prompt):not([hidden]))
+    .hud-notification {
+    max-width: 100%;
   }
 }

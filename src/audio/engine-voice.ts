@@ -1,3 +1,17 @@
+/** Pitches in hertz, resting and flat out, and how much of the sound is water. */
+interface Voice {
+  readonly pitch: readonly [number, number];
+  readonly body: readonly [number, number];
+  readonly wash: readonly [number, number];
+  readonly gain: readonly [number, number];
+}
+export const voices = {
+  /** Held at arm's length: thin and close. */
+  skimmer: { pitch: [58, 88], body: [260, 620], wash: [320, 900], gain: [0.035, 0.075] },
+  /** Two big fans behind a sealed cabin: more felt than heard, with the water outside it. */
+  manta: { pitch: [33, 42], body: [120, 260], wash: [170, 420], gain: [0.05, 0.1] },
+} as const satisfies Record<string, Voice>;
+
 /**
  * A motor that follows its load: a rotor tone with two harmonics, a slightly detuned partner for
  * the second duct, and the rush of water through both. Silent and stopped when nothing runs.
@@ -15,6 +29,7 @@ export class EngineVoice {
   constructor(
     private readonly context: AudioContext,
     private readonly output: AudioNode,
+    private readonly voice: Voice = voices.skimmer,
   ) {}
 
   private start() {
@@ -68,12 +83,14 @@ export class EngineVoice {
     const now = ctx.currentTime;
     // Motors spin up faster than water lets them run down.
     const slew = load > 0 ? 0.09 : 0.22;
-    const pitch = 58 + 88 * load;
+    const { voice } = this;
+    const at = ([rest, span]: readonly [number, number]) => rest + span * load;
+    const pitch = at(voice.pitch);
     for (const [i, { frequency }] of rotor.entries())
       frequency.setTargetAtTime(pitch * (i ? 1.013 : 1), now, slew);
-    body.frequency.setTargetAtTime(260 + 620 * load, now, slew);
-    wash.frequency.setTargetAtTime(320 + 900 * load, now, slew);
-    out.gain.setTargetAtTime(load > 0 ? 0.035 + 0.075 * load : 0, now, slew);
+    body.frequency.setTargetAtTime(at(voice.body), now, slew);
+    wash.frequency.setTargetAtTime(at(voice.wash), now, slew);
+    out.gain.setTargetAtTime(load > 0 ? at(voice.gain) : 0, now, slew);
     if (load <= 0)
       this.rest = window.setTimeout(() => {
         this.stop();

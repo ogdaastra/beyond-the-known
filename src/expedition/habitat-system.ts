@@ -18,7 +18,7 @@ import { ModelShop } from './habitat-models';
 import { spin, turnPoint } from './habitat-shapes';
 import { coverSolid, doorSolid, solidsOf, type Solid } from './habitat-solids';
 import { HabitatPaint, HomeView, type Glow } from './habitat-view';
-import { HOME_LIMIT, type Home, type Piece } from './habitats';
+import { berthKey, HOME_LIMIT, type Home, type Piece } from './habitats';
 import type { KitTab } from './kit-menu';
 import type { Reserve } from './reserve';
 
@@ -35,6 +35,13 @@ const LOW = 0.2;
 interface Label {
   readonly text: string;
   readonly blocked?: boolean;
+}
+/** Whatever comes and goes at the docks. */
+export interface Harbour {
+  dockLabel(berth: string): Label;
+  useDock(berth: string): void;
+  /** A dock was built or taken away. */
+  moor(): void;
 }
 interface Registrar {
   register(id: EntityId, verb: 'use', site?: undefined, label?: () => Label): Unsubscribe;
@@ -74,6 +81,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
   // After the controller has moved, so doors answer to where the player is now.
   readonly order = SYSTEM_ORDER.gameplay + 1;
   private services: GameServices | null = null;
+  harbour: Harbour | null = null;
   readonly shop = new ModelShop();
   private readonly paint = new HabitatPaint();
   private readonly standing = new Map<Home, Standing>();
@@ -226,6 +234,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
   changed(home: Home, without: number | null = null): void {
     const { services } = this;
     if (!services) return;
+    this.harbour?.moor();
     if (!this.kit.habitats.homes.includes(home)) {
       const entry = this.standing.get(home);
       if (entry) this.lift(entry);
@@ -436,6 +445,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       };
     if (shape === 'bunk') return { text: 'Rest a while' };
     if (shape === 'tank') return { text: 'Tap the glass' };
+    if (shape === 'dock' && this.harbour) return this.harbour.dockLabel(berthKey(home, piece));
     return { text: name };
   }
 
@@ -482,6 +492,9 @@ export class HabitatSystem implements GameSystem, AirPocket {
         return;
       case 'bunk':
         this.rest(services, home);
+        return;
+      case 'dock':
+        this.harbour?.useDock(berthKey(home, piece));
         return;
       case 'tank':
         this.cue('glass_tap', at);

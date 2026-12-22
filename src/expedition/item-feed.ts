@@ -46,11 +46,11 @@ export class ItemFeed implements GameSystem {
             const names = this.learned.splice(0);
             this.line(names.length > 1 ? 'New recipes' : 'New recipe', names.join(', '));
           });
-        const result = kit.recipes.get(recipe)?.result.item;
-        if (result) this.learned.push(kit.name(result));
+        const name = this.result(recipe)?.name;
+        if (name) this.learned.push(name);
       }),
       bus.on('blueprint:recovered', ({ recipe, found, needed }) => {
-        const result = kit.items.get(kit.recipes.get(recipe)?.result.item ?? '');
+        const result = this.result(recipe);
         // The last plate opens the recipe, which has its own line.
         if (!result || found >= needed) return;
         this.line(
@@ -63,6 +63,12 @@ export class ItemFeed implements GameSystem {
         this.clear();
       }),
     );
+  }
+
+  /** What a recipe makes, or the vehicle a blueprint is for. */
+  private result(plan: string) {
+    const { items, recipes, vehicles } = this.kit;
+    return vehicles.get(plan) ?? items.get(recipes.get(plan)?.result.item ?? '');
   }
 
   private progress(item: string): string | null {

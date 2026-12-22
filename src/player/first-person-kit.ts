@@ -37,6 +37,7 @@ export class FirstPersonKit implements GameSystem {
   private towed = 0;
   private pull = 0;
   private drive: Object3D | null = null;
+  private aboard = false;
 
   constructor(
     private readonly movement: () => MovementMode,
@@ -75,6 +76,14 @@ export class FirstPersonKit implements GameSystem {
     const mode = this.movement();
     const swimming = mode === 'swimming' || mode === 'diving';
     const climbing = mode === 'climbing';
+    // A vehicle has the pilot's hands on its own controls.
+    const aboard = mode === 'piloting';
+    if (aboard !== this.aboard) {
+      this.aboard = aboard;
+      k.hands.visible = !aboard;
+      if (aboard) body.visible = false;
+    }
+    if (aboard) return;
     const still = this.reducedMotion();
     const distance = camera.position.distanceTo(this.last);
     this.last.copy(camera.position);

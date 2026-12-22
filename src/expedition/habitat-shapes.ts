@@ -41,12 +41,16 @@ export interface Shape {
   readonly apron?: Rect;
   /** Where the outer door of an airlock is, along +X. */
   readonly door?: { readonly inner: number; readonly outer: number };
+  /** Open water that a docked vehicle fills. Its nose meets the +X end of the module. */
+  readonly berth?: Rect;
 }
 
 export const FLOOR_CLEARANCE = 0.3;
 export const CEILING = 2.64;
 export const DOOR_HALF = 0.8;
 export const DOOR_HEIGHT = 2.2;
+/** Where the middle of a docked hull lies, in the frame of its dock. */
+export const BERTH = { x: 4.02, y: 1.1 } as const;
 
 const square = (half: number): Rect => ({ x0: -half, x1: half, z0: -half, z1: half });
 const crossing = (reach: number): readonly Port[] => [
@@ -120,6 +124,16 @@ const shapes: Readonly<Record<string, Shape>> = {
     bays: [],
     apron: { x0: 1.5, x1: 3.6, z0: -1.1, z1: 1.1 },
     door: { inner: -1.41, outer: 1.41 },
+  },
+  dock: {
+    socket: 'port',
+    foot: { x0: -1.5, x1: 1.5, z0: -1.4, z1: 1.4 },
+    top: 2.9,
+    inside: { x0: -1.5, x1: 1.3, z0: -1, z1: 1 },
+    ceiling: 2.42,
+    ports: [{ x: -1.5, z: 0, side: 2 }],
+    bays: [],
+    berth: { x0: 1.6, x1: 7, z0: -2.6, z1: 2.6 },
   },
   window: {
     socket: 'port',

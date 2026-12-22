@@ -85,6 +85,11 @@ export interface RenderService {
   add(object: Object3D, layer?: RenderLayer): void;
   remove(object: Object3D): void;
   setQuality(preset: QualityPreset): void;
+  /**
+   * Draw the `viewmodel` layer with the world's own field of view, for a cockpit around the
+   * camera. Off, it keeps the fixed view that suits held tools.
+   */
+  setCockpit?(on: boolean): void;
   stats(): RenderStats;
 }
 
@@ -111,6 +116,11 @@ export interface CharacterDesc {
   readonly stepHeight: number;
   /** Steepest walkable slope, in radians. */
   readonly maxSlope: number;
+  /**
+   * A vehicle that carries the player: it passes through them, never looks for a step and never
+   * settles onto the ground below it.
+   */
+  readonly vessel?: boolean;
 }
 
 export interface CharacterMoveResult {
@@ -249,6 +259,8 @@ export type InputAction =
   | 'quick_use'
   | 'recharge'
   | 'build'
+  /** Run a vehicle's motors slowly, so that little can hear it. */
+  | 'quiet'
   | 'pause'
   | 'debug_menu';
 

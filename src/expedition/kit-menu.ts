@@ -9,14 +9,17 @@ import {
   type ModuleDefinition,
   type RecipeDefinition,
   type Unsubscribe,
+  type VehicleDefinition,
+  type VehicleEffects,
 } from '../contracts';
 import type { Bench, CraftBlock, Expedition, Ingredient } from './expedition';
+import { Vessel } from './fleet';
 import { icon } from './icons';
 import type { Inventory, Slot } from './inventory';
 import './kit-menu.css';
 
 export type KitTab = 'pack' | 'make' | 'build' | 'guide';
-type Place = 'pack' | 'locker' | 'worn';
+type Place = 'pack' | 'locker' | 'worn' | 'bay';
 interface Choice {
   readonly place: Place;
   readonly index: number;
@@ -35,6 +38,7 @@ const slotNames: Record<EquipmentSlot, string> = {
 const order = ['equipment', 'supply', 'component', 'salvage', 'crystal', 'mineral', 'organic'];
 const groups = [
   ['equipment', 'Equipment'],
+  ['vehicles', 'Vehicle modules'],
   ['supplies', 'Supplies'],
   ['components', 'Components'],
   ['reworking', 'Reworking'],
@@ -49,6 +53,8 @@ const kinds = [
 export interface BuildDesk {
   readonly active: boolean;
   start(module: string): void;
+  /** Choose a place in the water for a new vehicle. */
+  launch(vehicle: string): void;
   takeApart(): void;
   /** Storage that building may draw from as well as the pack. */
   stores(): readonly Inventory[];
@@ -58,6 +64,21 @@ const reasons: Record<CraftBlock, string> = {
   power: 'Not enough charge. It refills while you explore.',
   room: 'No room in the pack or the locker.',
 };
+
+const NO_TOOL = 'Building needs an assembler. A fabricator can make one.';
+
+/** What a vehicle can do, whether it stands in the water or on a data plate. */
+export function describeVehicle(
+  what: Pick<VehicleDefinition, 'depth' | 'speed' | 'cell' | 'drain' | 'spaces' | 'bays'>,
+): string[] {
+  const { depth, speed, cell, drain, spaces, bays } = what;
+  const reach = Math.round((cell / drain) * (speed / 100)) / 10;
+  return [
+    `Rated for ${String(Math.round(depth))} metres of water`,
+    `${speed.toFixed(1)} metres a second, for about ${reach.toFixed(1)} kilometres`,
+    `${String(spaces)} spaces in its hold, ${String(bays)} bays for modules`,
+  ];
+}
 
 /** One line per measurable change, in the words the player will feel it in. */
 export function describeEffects(effects: ItemEffects): string[] {
@@ -78,6 +99,24 @@ export function describeEffects(effects: ItemEffects): string[] {
   if (effects.driveSeconds) lines.push(`Runs ${String(effects.driveSeconds)} seconds on a charge`);
   if (effects.driveHandling && effects.driveHandling > 1)
     lines.push(`Turns and brakes ${percent(effects.driveHandling)} harder`);
+  return lines;
+}
+
+/** What a module gives a vehicle, and what it costs it. */
+export function describeModule(effects: VehicleEffects): string[] {
+  const by = (value: number) => `${String(Math.abs(Math.round((value - 1) * 100)))}%`;
+  const lines: string[] = [];
+  const { speed, drain, noise, wear } = effects;
+  if (effects.depthMetres) lines.push(`Safe ${String(effects.depthMetres)} metres deeper`);
+  if (effects.spaces) lines.push(`${String(effects.spaces)} more spaces in the hold`);
+  if (effects.cell) lines.push(`Holds ${String(effects.cell)} more charge`);
+  if (effects.lightMetres) lines.push(`Lights reach ${String(effects.lightMetres)} metres further`);
+  if (effects.sonarMetres)
+    lines.push(`Draws the sea bed within ${String(effects.sonarMetres)} metres, over and over`);
+  if (speed) lines.push(`${by(speed)} ${speed > 1 ? 'faster' : 'slower'}`);
+  if (drain) lines.push(`Motors use ${by(drain)} ${drain > 1 ? 'more' : 'less'} charge`);
+  if (noise) lines.push(`${by(noise)} ${noise > 1 ? 'louder' : 'quieter'}`);
+  if (wear) lines.push(`Takes ${by(wear)} ${wear > 1 ? 'more' : 'less'} damage`);
   return lines;
 }
 
@@ -110,6 +149,7 @@ export class KitMenu implements GameSystem {
   private bench: Bench | null = null;
   private picked: Choice | null = null;
   private recipe: string | null = null;
+  /** A habitat module or a vehicle. */
   private module: string | null = null;
   private discarding = false;
   private relock = false;
@@ -348,6 +388,7 @@ export class KitMenu implements GameSystem {
     const { kit, bench } = this;
     this.picked = { place, index };
     if (place === 'worn') this.unfit(index);
+    else if (place === 'bay') this.remove(index);
     else if (place === 'locker' && bench) this.moved(kit.retrieve(index, bench), 'pack');
     else if (bench?.storage.capacity) this.moved(kit.stow(index, bench), 'locker');
     else if (kit.items.get(kit.pack.at(index)?.item ?? '')?.equipment) this.fit(index);
@@ -361,6 +402,33 @@ export class KitMenu implements GameSystem {
   private say(text: string, cue?: string): void {
     this.status.textContent = text;
     if (cue) this.play(cue);
+  }
+
+  private get vessel(): Vessel | null {
+    return this.bench instanceof Vessel ? this.bench : null;
+  }
+  /** Something that can make things. A vehicle's hold only carries them. */
+  private get maker(): Bench | null {
+    return this.vessel ? null : this.bench;
+  }
+
+  private install(index: number): void {
+    const { kit, vessel } = this;
+    if (!vessel) return;
+    const name = kit.name(kit.pack.at(index)?.item ?? '');
+    const refusal = kit.fleet.fit(vessel, kit.pack, index);
+    this.say(refusal ?? `${name} fitted to the ${vessel.name}.`, refusal ? 'denied' : 'kit_fit');
+    if (!refusal) this.picked = null;
+    this.draw();
+  }
+  private remove(index: number): void {
+    const { kit, vessel } = this;
+    if (!vessel) return;
+    const name = kit.name(vessel.bays.at(index)?.item ?? '');
+    const refusal = kit.fleet.unfit(vessel, kit.pack, index);
+    this.say(refusal ?? `${name} taken out.`, refusal ? 'denied' : 'kit_fit');
+    if (!refusal) this.picked = null;
+    this.draw();
   }
 
   private fit(index: number): void {
@@ -435,12 +503,22 @@ export class KitMenu implements GameSystem {
       bar('Pack', `${String(pack.used)} of ${String(pack.capacity)}`, sort),
       this.grid('pack', pack.contents()),
     );
+    const { vessel } = this;
+    if (vessel)
+      left.append(
+        bar('Modules', `${String(vessel.bays.used)} of ${String(vessel.bays.capacity)} bays`),
+        el(
+          'div',
+          'kit-grid',
+          ...vessel.bays.contents().map((slot, i) => this.cell('bay', i, slot, 'Empty bay')),
+        ),
+      );
     // A habitat with no lockers yet has a fabricator and nowhere to put things.
     if (bench?.storage.capacity) {
       const { storage } = bench;
       left.append(
         bar(
-          'Locker',
+          vessel ? 'Hold' : 'Locker',
           `${String(storage.used)} of ${String(storage.capacity)}`,
           this.button(
             'Store materials',
@@ -477,9 +555,12 @@ export class KitMenu implements GameSystem {
     const slot =
       picked?.place === 'worn'
         ? { item: kit.worn.get(slots[picked.index] ?? 'hand') ?? '', count: 1 }
-        : (picked?.place === 'locker' ? bench?.storage : kit.pack)?.at(picked?.index ?? -1);
+        : picked?.place === 'bay'
+          ? (this.vessel?.bays.at(picked.index) ?? null)
+          : (picked?.place === 'locker' ? bench?.storage : kit.pack)?.at(picked?.index ?? -1);
     const item = slot && kit.items.get(slot.item);
     if (!picked || !item) {
+      if (this.vessel) panel.append(...this.condition(this.vessel));
       panel.append(
         el(
           'p',
@@ -504,7 +585,27 @@ export class KitMenu implements GameSystem {
           'act',
         ),
       );
+    else if (place === 'bay')
+      actions.append(
+        this.button(
+          'Take out',
+          () => {
+            this.remove(index);
+          },
+          'act',
+        ),
+      );
     else {
+      if (this.vessel && item.fits && place === 'pack')
+        actions.append(
+          this.button(
+            `Fit to the ${this.vessel.name}`,
+            () => {
+              this.install(index);
+            },
+            'install',
+          ),
+        );
       if (item.equipment && place === 'pack')
         actions.append(
           this.button(
@@ -569,6 +670,26 @@ export class KitMenu implements GameSystem {
     return panel;
   }
 
+  /** How one vehicle stands: what it can do as it is fitted now. */
+  private condition({ name, definition, traits, hull, charge }: Vessel): Node[] {
+    const share = (value: number) => `${String(Math.ceil(value * 100))}%`;
+    return [
+      el('div', 'kit-title', icon(definition.icon, definition.tint), el('h3', '', name)),
+      el(
+        'div',
+        'kit-effects',
+        el(
+          'ul',
+          '',
+          ...[
+            `Hull ${share(hull)}, cell ${share(charge)}`,
+            ...describeVehicle({ ...definition, ...traits }),
+          ].map((line) => el('li', '', line)),
+        ),
+      ),
+    ];
+  }
+
   private describe(item: ItemDefinition): Node[] {
     const { kit } = this;
     const nodes: Node[] = [
@@ -576,8 +697,6 @@ export class KitMenu implements GameSystem {
       el('p', '', item.description),
     ];
     if (item.source) nodes.push(el('p', 'kit-source', item.source));
-    if (!item.equipment) return nodes;
-    const { slot, effects } = item.equipment;
     const list = (title: string, lines: string[]) =>
       el(
         'div',
@@ -585,6 +704,13 @@ export class KitMenu implements GameSystem {
         el('h4', '', title),
         el('ul', '', ...lines.map((line) => el('li', '', line))),
       );
+    if (item.fits) {
+      const { vehicle, effects } = item.fits;
+      const craft = [...kit.vehicles.values()].find((entry) => entry.craft === vehicle);
+      nodes.push(list(`Fits a bay · ${craft?.name ?? 'vehicle'}`, describeModule(effects)));
+    }
+    if (!item.equipment) return nodes;
+    const { slot, effects } = item.equipment;
     nodes.push(list(`When fitted · ${slotNames[slot]}`, describeEffects(effects)));
     const worn = kit.wornIn(slot);
     if (worn?.equipment && worn.id !== item.id)
@@ -595,7 +721,7 @@ export class KitMenu implements GameSystem {
   // --------------------------------------------------------------------------------- Make
 
   private makePage(): Node[] {
-    const { kit, bench } = this;
+    const { kit, maker: bench } = this;
     const known = kit.known();
     // A blueprint with some plates found is worth seeing before it can be made.
     const partial = [...kit.recipes.values()].filter(
@@ -708,7 +834,7 @@ export class KitMenu implements GameSystem {
   }
 
   private recipeDetail(): HTMLElement {
-    const { kit, bench } = this;
+    const { kit, maker: bench } = this;
     const panel = el('aside', 'kit-detail');
     const recipe = kit.recipes.get(this.recipe ?? '');
     const state = recipe && kit.describe(recipe, bench);
@@ -783,7 +909,7 @@ export class KitMenu implements GameSystem {
   }
 
   private make(recipe: RecipeDefinition): void {
-    const { bench, kit, services } = this;
+    const { maker: bench, kit, services } = this;
     if (!bench || !services) return;
     const blocked = kit.describe(recipe, bench)?.blocked;
     if (blocked) {
@@ -839,38 +965,48 @@ export class KitMenu implements GameSystem {
     const stores = desk.stores();
     const all = [...kit.habitats.modules.values()].filter(({ deprecated }) => !deprecated);
     const known = all.filter((module) => kit.knowsModule(module));
-    const ready = (module: ModuleDefinition) =>
-      kit.tally(module.ingredients, stores).every(({ held, count }) => held >= count);
+    const ready = ({ ingredients }: Pick<ModuleDefinition | VehicleDefinition, 'ingredients'>) =>
+      kit.tally(ingredients, stores).every(({ held, count }) => held >= count);
+    const vehicles = kit.knownVehicles();
+    const partial = [...kit.vehicles.values()].filter(
+      (vehicle) => !kit.knows(vehicle) && kit.fragments(vehicle).found > 0,
+    );
     const first =
-      known.find(({ id }) => id === this.module) ??
+      [...known, ...vehicles, ...partial].find(({ id }) => id === this.module) ??
       // Before there is a home, everything starts with a room.
       (kit.habitats.homes.length ? known.find(ready) : undefined) ??
       known[0];
     this.module = first?.id ?? null;
     const list = el('div', 'kit-list');
+    const row = (entry: ModuleDefinition | VehicleDefinition, note?: string) => {
+      const control = this.button(
+        '',
+        () => {
+          this.module = entry.id;
+          this.draw();
+        },
+        entry.id,
+      );
+      control.setAttribute('aria-pressed', String(this.module === entry.id));
+      const able = !note && ready(entry);
+      control.append(
+        icon(entry.icon, entry.tint),
+        el('span', '', entry.name),
+        el('small', '', note ?? (able ? 'Ready' : 'Missing parts')),
+      );
+      control.toggleAttribute('data-ready', able);
+      list.append(control);
+    };
+    if (vehicles.length || partial.length) list.append(el('h3', '', 'Vehicles'));
+    for (const vehicle of vehicles) row(vehicle);
+    for (const vehicle of partial) {
+      const { found, needed } = kit.fragments(vehicle);
+      row(vehicle, `${String(found)} of ${String(needed)} plates`);
+    }
     for (const [group, title] of kinds) {
       const rows = known.filter((module) => module.group === group);
-      if (!rows.length) continue;
-      list.append(el('h3', '', title));
-      for (const module of rows) {
-        const row = this.button(
-          '',
-          () => {
-            this.module = module.id;
-            this.draw();
-          },
-          module.id,
-        );
-        row.setAttribute('aria-pressed', String(this.module === module.id));
-        const able = ready(module);
-        row.append(
-          icon(module.icon, module.tint),
-          el('span', '', module.name),
-          el('small', '', able ? 'Ready' : 'Missing parts'),
-        );
-        row.toggleAttribute('data-ready', able);
-        list.append(row);
-      }
+      if (rows.length) list.append(el('h3', '', title));
+      for (const module of rows) row(module);
     }
     if (all.length > known.length)
       list.append(
@@ -886,6 +1022,8 @@ export class KitMenu implements GameSystem {
   private moduleDetail(desk: BuildDesk, stores: readonly Inventory[]): HTMLElement {
     const { kit } = this;
     const panel = el('aside', 'kit-detail');
+    const vehicle = kit.vehicles.get(this.module ?? '');
+    if (vehicle) return this.vehicleDetail(desk, vehicle, stores);
     const module = kit.habitats.modules.get(this.module ?? '');
     if (!module) return panel;
     const rate = Math.round(module.power * 600) / 10;
@@ -897,36 +1035,89 @@ export class KitMenu implements GameSystem {
     ].filter((line) => line !== false);
     const needs = kit.tally(module.ingredients, stores);
     const met = needs.every(({ held, count }) => held >= count);
-    const refusal = !kit.buildReach
-      ? 'Building needs an assembler. A fabricator can make one.'
-      : met
-        ? null
-        : 'Materials missing';
+    const refusal = !kit.buildReach ? NO_TOOL : met ? null : reasons.materials;
     panel.append(
-      el('div', 'kit-title', icon(module.icon, module.tint), el('h3', '', module.name)),
-      el('p', '', module.description),
+      ...this.about(module, facts),
+      this.needs(needs),
+      this.actions(desk, 'Place', refusal, () => {
+        desk.start(module.id);
+      }),
     );
-    if (facts.length)
+    if (refusal) panel.append(el('p', 'kit-blocked', refusal));
+    return panel;
+  }
+
+  private about(
+    { icon: picture, tint, name, description }: ModuleDefinition | VehicleDefinition,
+    facts: readonly string[],
+  ): Node[] {
+    return [
+      el('div', 'kit-title', icon(picture, tint), el('h3', '', name)),
+      el('p', '', description),
+      ...(facts.length
+        ? [el('div', 'kit-effects', el('ul', '', ...facts.map((line) => el('li', '', line))))]
+        : []),
+    ];
+  }
+
+  private vehicleDetail(
+    desk: BuildDesk,
+    vehicle: VehicleDefinition,
+    stores: readonly Inventory[],
+  ): HTMLElement {
+    const { kit } = this;
+    const panel = el('aside', 'kit-detail', ...this.about(vehicle, describeVehicle(vehicle)));
+    if (!kit.knows(vehicle)) {
+      const { found, needed } = kit.fragments(vehicle);
       panel.append(
-        el('div', 'kit-effects', el('ul', '', ...facts.map((line) => el('li', '', line)))),
+        el(
+          'p',
+          'kit-hint',
+          `${String(found)} of ${String(needed)} data plates read. Other equipment sleds carry the rest.`,
+        ),
       );
-    panel.append(this.needs(needs));
+      return panel;
+    }
+    const needs = kit.tally(vehicle.ingredients, stores);
+    const met = needs.every(({ held, count }) => held >= count);
+    const refusal = !kit.buildReach ? NO_TOOL : met ? null : reasons.materials;
+    panel.append(
+      this.needs(needs),
+      this.actions(desk, 'Launch', refusal, () => {
+        desk.launch(vehicle.id);
+      }),
+      el(
+        'p',
+        refusal ? 'kit-blocked' : 'kit-hint',
+        refusal ?? 'It is put together in open water, from the shore or while swimming.',
+      ),
+    );
+    return panel;
+  }
+
+  private actions(
+    desk: BuildDesk,
+    verb: string,
+    refusal: string | null,
+    run: () => void,
+  ): HTMLElement {
+    const { kit } = this;
     const actions = el('div', 'kit-actions');
     const place = this.button(
-      'Place',
+      verb,
       () => {
         if (refusal) {
           this.say(refusal, 'denied');
           return;
         }
         this.close();
-        desk.start(module.id);
+        run();
       },
       'place',
     );
     place.setAttribute('aria-disabled', String(refusal !== null));
     actions.append(place);
-    if (kit.habitats.homes.length) {
+    if (kit.habitats.homes.length || kit.fleet.vessels.length) {
       const undo = this.button(
         'Take apart…',
         () => {
@@ -942,9 +1133,7 @@ export class KitMenu implements GameSystem {
       undo.setAttribute('aria-disabled', String(!kit.buildReach));
       actions.append(undo);
     }
-    panel.append(actions);
-    if (refusal) panel.append(el('p', 'kit-blocked', refusal));
-    return panel;
+    return actions;
   }
 
   // -------------------------------------------------------------------------------- Guide

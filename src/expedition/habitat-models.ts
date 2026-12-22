@@ -637,6 +637,85 @@ function airlock(): Parts {
   };
 }
 
+/** A short passage that ends in a hatch. Outside it, a lit cradle holds one small vehicle. */
+function dock(): Parts {
+  const { hull, cabin } = passage(1.5, 0);
+  const glow = new Forge(0);
+  const glass = new Pane();
+  // A deep, padded ring round the hatch meets the nose of whatever comes in.
+  for (const [x, grow, tint] of [
+    [1.36, 0.16, seam],
+    [1.5, 0.12, orange],
+    [1.62, 0.05, dark],
+  ] as const)
+    hull.loft(
+      [casing(x - 0.07, 0.02), casing(x - 0.04, grow), casing(x + 0.04, grow), casing(x + 0.07, 0)],
+      around,
+      () => tint,
+    );
+  hull.collar(casing(1.66, -0.02), opening(1.66), around, () => dark, 1);
+  hull.loft([opening(1.48), opening(1.66)], around, () => orange, true);
+  // The hatch: a solid lower half and a wide pane above it, in both skins.
+  for (const [part, x] of [
+    [cabin, 1.4],
+    [hull, 1.47],
+  ] as const) {
+    part.box(part === hull ? steel : 0x9aa49f, [0.05, 0.92, 1.6], { at: [x, 0.46, 0], grain: 0 });
+    part.box(orange, [0.06, 0.07, 1.6], { at: [x, 0.95, 0], grain: 0 });
+    part.box(part === hull ? steel : 0x9aa49f, [0.05, 0.28, 1.6], { at: [x, 2.06, 0], grain: 0 });
+    for (const side of [-1, 1])
+      part.box(part === hull ? steel : 0x9aa49f, [0.05, 1, 0.14], {
+        at: [x, 1.45, side * 0.73],
+        grain: 0,
+      });
+  }
+  glass.add([1.44, 0.98, 0.66], [1.44, 0.98, -0.66], [1.44, 1.92, -0.66], [1.44, 1.92, 0.66]);
+  cabin.hoop(steel, 0.13, 0.022, 16, { at: [1.35, 0.62, 0], turn: [0, Math.PI / 2, 0], grain: 0 });
+  cabin.box(dark, [0.03, 0.05, 0.24], { at: [1.36, 0.62, 0], grain: 0 });
+  // The gantry, braced back to the roof, with a lamp bar under it.
+  hull.box(steel, [3.1, 0.14, 0.26], { at: [2.94, 2.8, 0], grain: 0 });
+  hull.box(orange, [0.16, 0.2, 0.34], { at: [4.46, 2.8, 0], grain: 0 });
+  hull.box(dark, [2.5, 0.05, 0.16], { at: [3.0, 2.71, 0], grain: 0 });
+  strut(hull, steel, [0.5, 2.62, -0.7], [2.4, 2.8, -0.08], 0.07);
+  strut(hull, steel, [0.5, 2.62, 0.7], [2.4, 2.8, 0.08], 0.07);
+  glow.box(0xffe6bd, [2.3, 0.025, 0.1], { at: [3.0, 2.68, 0], grain: 0 });
+  for (const side of [-1, 1]) {
+    // Arms under the skids, with pads and a row of guide lights along each.
+    hull.box(steel, [1.8, 0.12, 0.16], { at: [2.32, 0.16, side * 0.5], grain: 0 });
+    hull.box(dark, [0.9, 0.05, 0.2], { at: [2.62, 0.245, side * 0.5], grain: 0 });
+    strut(hull, steel, [1.3, -0.12, side * 0.9], [2.5, 0.1, side * 0.52], 0.07);
+    for (let i = 0; i < 5; i++)
+      glow.box(i === 4 ? 0xff9a4a : 0x8ff5e0, [0.09, 0.02, 0.04], {
+        at: [1.7 + i * 0.36, 0.235, side * 0.62],
+        grain: 0,
+      });
+    // Two tall markers that a pilot lines up with from far out.
+    hull.box(dark, [0.1, HEAD + 0.5, 0.12], { at: [1.6, HEAD / 2, side * 1.3], grain: 0 });
+    glow.box(0x8ff5e0, [0.03, 1.7, 0.06], { at: [1.665, 1.2, side * 1.3], grain: 0 });
+    glow.box(0xffe2b4, [1.7, 0.03, 0.05], { at: [-0.2, 1.36, side * 0.985], grain: 0 });
+    cabin.tube(0x7a868c, 0.05, 0.05, 2.3, 8, {
+      at: [0, 2.16, side * 0.8],
+      turn: [0, 0, Math.PI / 2],
+      grain: 0,
+    });
+    // A charging lead on its hook.
+    if (side > 0)
+      cabin.hoop(orange, 0.15, 0.028, 18, {
+        at: [0.6, 1.62, 0.9],
+        turn: [0, 0, 0],
+        grain: 0,
+      });
+  }
+  cabin.box(dark, [0.9, 0.01, 1.3], { at: [0.7, 0.006, 0], grain: 0 });
+  glow.box(0xffe2b4, [1.4, 0.03, 0.3], { at: [-0.1, 2.36, 0], grain: 0 });
+  return {
+    hull: hull.buildSmooth(0),
+    cabin: cabin.bakeRoom(passageLamps(1.4), fill, passageRoom),
+    glow: glow.build(0.001),
+    glass: glass.build(),
+  };
+}
+
 /** A bay of curved glass, with a seat running along it. */
 function windowSeat(): Parts {
   const hull = new Forge();
@@ -1070,6 +1149,7 @@ const makers: Readonly<Record<string, () => Parts>> = {
   junction: () => drum(1.5, false),
   corridor,
   airlock,
+  dock,
   window: windowSeat,
   solar,
   thermal,

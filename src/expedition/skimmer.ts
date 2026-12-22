@@ -1,4 +1,4 @@
-import { IcosahedronGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import {
   audioCueId,
   SYSTEM_ORDER,
@@ -9,6 +9,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { Bubbles } from './bubbles';
 import type { Expedition } from './expedition';
 import type { Reserve } from './reserve';
 import { skimmerModel } from './skimmer-model';
@@ -39,9 +40,8 @@ export class Skimmer implements GameSystem {
   private last = '';
   private warned = false;
   private emptied = false;
-  private readonly wake: Wake[] = [];
   private spill = 0;
-  private bubbles: InstancedMesh<IcosahedronGeometry, MeshBasicMaterial> | null = null;
+  private wake: Bubbles | null = null;
   private readonly off: Unsubscribe[] = [];
 
   constructor(
@@ -76,22 +76,7 @@ export class Skimmer implements GameSystem {
 
   init(services: GameServices): void {
     this.services = services;
-    const bubbles = new InstancedMesh(
-      new IcosahedronGeometry(1, 1),
-      new MeshBasicMaterial({
-        color: 0xc9f7f4,
-        transparent: true,
-        opacity: 0.42,
-        depthWrite: false,
-      }),
-      BUBBLES,
-    );
-    bubbles.name = 'drive-wake';
-    bubbles.frustumCulled = false;
-    bubbles.visible = false;
-    bubbles.count = 0;
-    this.bubbles = bubbles;
-    services.render.add(bubbles, 'effects');
+    this.wake = new Bubbles(services.render, BUBBLES, 'drive-wake');
     this.off.push(
       services.bus.on('save:loaded', () => {
         this.load = 0;
@@ -177,53 +162,30 @@ export class Skimmer implements GameSystem {
   private readonly point = new Vector3();
   private readonly forward = new Vector3();
   private readonly side = new Vector3();
-  private readonly matrix = new Matrix4();
+  private readonly shed = new Vector3();
   private foam(services: GameServices, dt: number): void {
-    const { bubbles, wake } = this;
-    if (!bubbles) return;
+    const { wake, forward, side, shed } = this;
+    if (!wake) return;
     const { camera } = services.render;
     if (this.load > 0 && this.model && !this.still()) {
       this.spill += dt * 46 * this.load;
-      camera.getWorldDirection(this.forward);
-      this.side.set(1, 0, 0).applyQuaternion(camera.quaternion);
+      camera.getWorldDirection(forward);
+      side.set(1, 0, 0).applyQuaternion(camera.quaternion);
       for (; this.spill >= 1; this.spill--) {
-        if (wake.length >= BUBBLES) wake.shift();
         const across = (Math.random() < 0.5 ? -1 : 1) * (0.2 + Math.random() * 0.1);
         this.point
           .copy(camera.position)
-          .addScaledVector(this.forward, 0.55 + Math.random() * 0.2)
-          .addScaledVector(this.side, across);
+          .addScaledVector(forward, 0.55 + Math.random() * 0.2)
+          .addScaledVector(side, across);
         this.point.y -= 0.22 + Math.random() * 0.12;
-        wake.push({
-          at: this.point.clone(),
-          velocity: this.forward
-            .clone()
-            .multiplyScalar(-1.6 - Math.random())
-            .addScaledVector(this.side, across * 1.4),
-          size: 0.006 + Math.random() * 0.016,
-          age: 0,
-        });
+        shed
+          .copy(forward)
+          .multiplyScalar(-1.6 - Math.random())
+          .addScaledVector(side, across * 1.4);
+        wake.add(this.point, shed, 0.006 + Math.random() * 0.016);
       }
     } else this.spill = 0;
-    for (let i = wake.length - 1; i >= 0; i--) {
-      const bubble = wake[i];
-      if (!bubble) continue;
-      bubble.age += dt;
-      if (bubble.age > 1.3) {
-        wake.splice(i, 1);
-        continue;
-      }
-      bubble.velocity.multiplyScalar(Math.exp(-2.6 * dt));
-      bubble.velocity.y += 1.1 * dt;
-      bubble.at.addScaledVector(bubble.velocity, dt);
-    }
-    bubbles.visible = wake.length > 0;
-    bubbles.count = wake.length;
-    for (const [i, { at, size, age }] of wake.entries()) {
-      const grow = size * Math.min(1, age * 9 + 0.3) * Math.min(1, (1.3 - age) * 4);
-      bubbles.setMatrixAt(i, this.matrix.makeScale(grow, grow, grow).setPosition(at));
-    }
-    bubbles.instanceMatrix.needsUpdate = true;
+    wake.update(dt);
   }
 
   update(dt: number): void {
@@ -260,20 +222,8 @@ export class Skimmer implements GameSystem {
     for (const off of this.off.splice(0)) off();
     this.model?.dispose();
     this.model = null;
-    if (this.bubbles) {
-      this.services?.render.remove(this.bubbles);
-      this.bubbles.geometry.dispose();
-      this.bubbles.material.dispose();
-      this.bubbles.dispose();
-      this.bubbles = null;
-    }
+    this.wake?.dispose();
+    this.wake = null;
     this.services = null;
   }
-}
-
-interface Wake {
-  readonly at: Vector3;
-  readonly velocity: Vector3;
-  readonly size: number;
-  age: number;
 }

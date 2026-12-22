@@ -251,6 +251,52 @@ function noduleBed(): BufferGeometry {
   return f.build(0.12);
 }
 
+/** Six-sided columns, cracked across where their own weight has settled them. */
+function weightColumns(): BufferGeometry {
+  const f = new Forge(0.1);
+  const column = (x: number, z: number, radius: number, height: number, lean: number) => {
+    const turn: [number, number, number] = [lean, x * 5 + z * 3, lean * 0.6];
+    let y = 0;
+    for (let i = 0; y < height; i++) {
+      const drum = Math.min(height - y, 0.16 + f.random() * 0.12);
+      const shade = i % 2 ? 0x4a3426 : 0x5c4130;
+      f.tube(shade, radius * (0.93 + f.random() * 0.07), radius, drum, 6, {
+        at: [x + lean * 0.4 * y, y + drum / 2, z + lean * y],
+        turn,
+        tip: 0xa8754a,
+        grain: 0.12,
+      });
+      y += drum + 0.012;
+    }
+    // The worn top shows the metal.
+    f.tube(0xe0a873, radius * 0.7, radius * 0.92, 0.035, 6, {
+      at: [x + lean * 0.4 * y, y, z + lean * y],
+      turn,
+      tip: 0xffdcae,
+    });
+  };
+  column(0, 0, 0.27, 0.78, 0.04);
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.9 + 0.3;
+    const r = 0.44 + (i % 3) * 0.09;
+    column(
+      Math.cos(a) * r,
+      Math.sin(a) * r,
+      0.17 + f.random() * 0.07,
+      0.2 + f.random() * 0.42,
+      0.05 * Math.cos(a),
+    );
+  }
+  // One has gone over.
+  f.tube(0x5c4130, 0.17, 0.18, 0.62, 6, {
+    at: [0.85, 0.15, 0.42],
+    turn: [Math.PI / 2, 0.8, 0.12],
+    tip: 0xa8754a,
+    grain: 0.12,
+  });
+  return f.build(0.2);
+}
+
 function sulphurCrust(): BufferGeometry {
   const f = new Forge();
   f.tube(0x4a3c33, 0.17, 0.5, 0.42, 7, { at: [0, 0.2, 0], tip: 0x8a6a2f });
@@ -305,6 +351,13 @@ const models: Readonly<Record<string, DepositModel>> = {
     glow: 0.08,
   },
   nodule_bed: { geometry: noduleBed, material: 'stone', chips: 0x8d86a6, aim: 0.16, glow: 0.06 },
+  weight_columns: {
+    geometry: weightColumns,
+    material: 'stone',
+    chips: 0xe0a873,
+    aim: 0.42,
+    glow: 0.04,
+  },
   sulphur_crust: {
     geometry: sulphurCrust,
     material: 'grain',

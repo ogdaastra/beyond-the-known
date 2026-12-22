@@ -1,4 +1,4 @@
-import { SpotLight } from 'three';
+import { SpotLight, type Vector3 } from 'three';
 import {
   discoveryId,
   SYSTEM_ORDER,
@@ -10,7 +10,11 @@ import {
 import './gear.css';
 
 /** One label, one state and one bar. The state is written out, so colour is never the only cue. */
-function gauge(root: HTMLElement, kind: 'dive-reserve' | 'drive-reserve', name: string) {
+function gauge(
+  root: HTMLElement,
+  kind: 'dive-reserve' | 'drive-reserve' | 'hull-reserve' | 'cell-reserve',
+  name: string,
+) {
   const panel = document.createElement('div');
   panel.className = `suit-gauge ${kind}`;
   const label = document.createElement('span');
@@ -44,6 +48,13 @@ const readouts: Record<EquipmentCapability, string> = {
   signal_range: 'RX · 60 m',
 };
 
+interface Beam {
+  readonly on: boolean;
+  readonly metres: number;
+  readonly position: Vector3;
+  readonly direction: Vector3;
+}
+
 /** Physical field work reconfigures the kit. No puzzle or insight checks. */
 export class SurveyGear implements GameSystem {
   readonly id = 'survey-gear';
@@ -63,6 +74,8 @@ export class SurveyGear implements GameSystem {
   constructor(
     private readonly root: HTMLElement,
     private readonly fieldLamp: () => number = () => 0,
+    /** A vehicle's own lamps, while the player is aboard. They stand in for the one carried. */
+    private readonly beam: () => Beam | null = () => null,
   ) {}
   init({ bus, discovery, render, content, input, clock }: GameServices) {
     this.input = input;
@@ -81,8 +94,17 @@ export class SurveyGear implements GameSystem {
     // Inside a habitat the depth outside means nothing to the suit.
     let indoors = false;
     let stale = false;
+    const hull = gauge(panel, 'hull-reserve', 'Hull');
+    const cell = gauge(panel, 'cell-reserve', 'Vehicle charge');
+    // Aboard, the vessel's own instruments take the place of the suit's.
+    let aboard = false;
+    let breathing = false;
+    let motor = false;
     const settle = () => {
-      panel.hidden = tools.hidden && air.panel.hidden && drive.panel.hidden;
+      air.panel.hidden = aboard || !breathing;
+      drive.panel.hidden = aboard || !motor;
+      hull.panel.hidden = cell.panel.hidden = !aboard;
+      panel.hidden = tools.hidden && !aboard && !breathing && !motor;
     };
     panel.hidden = true;
     this.root.append(panel);
@@ -116,9 +138,9 @@ export class SurveyGear implements GameSystem {
     };
     this.off.push(
       bus.on('player:dive-changed', ({ depth, breath, phase }) => {
-        air.panel.hidden = phase === 'ready' && depth === 0;
+        breathing = phase !== 'ready' || depth > 0;
         settle();
-        if (air.panel.hidden) return;
+        if (!breathing) return;
         air.panel.dataset['phase'] = phase;
         air.show(
           depth > 0 ? String(Math.floor(depth)) + ' m' : indoors ? 'Indoors' : 'Surface',
@@ -141,7 +163,7 @@ export class SurveyGear implements GameSystem {
         stale = inside && !powered;
       }),
       bus.on('drive:changed', ({ charge, state }) => {
-        drive.panel.hidden = state === 'stowed';
+        motor = state !== 'stowed';
         settle();
         const low = charge < 0.2 && state !== 'charging';
         drive.panel.dataset['phase'] = low ? 'low' : 'ready';
@@ -153,6 +175,38 @@ export class SurveyGear implements GameSystem {
               ? 'Charging'
               : (low ? 'Low ' : '') + String(Math.ceil(charge * 100)) + '%',
           charge,
+        );
+      }),
+      bus.on('vehicle:instruments', (now) => {
+        aboard = now !== null;
+        settle();
+        if (!now) return;
+        const { depth, rated, state } = now;
+        const strained = state === 'pressure' || state === 'disabled';
+        hull.panel.dataset['phase'] = strained || now.hull < 0.3 ? 'low' : 'ready';
+        hull.show(
+          `${String(depth)} / ${String(rated)} m`,
+          state === 'disabled'
+            ? 'Hull lost'
+            : `${strained ? 'Limit · hull' : 'Hull'} ${String(Math.round(now.hull * 100))}%`,
+          now.hull,
+        );
+        const low = now.charge < 0.2;
+        cell.panel.dataset['phase'] = low ? 'low' : 'ready';
+        cell.show(
+          'Cell',
+          state === 'flat'
+            ? 'Flat'
+            : (state === 'charging'
+                ? 'Charging '
+                : low
+                  ? 'Low '
+                  : state === 'quiet'
+                    ? 'Quiet '
+                    : '') +
+                String(Math.round(now.charge * 100)) +
+                '%',
+          now.charge,
         );
       }),
       bus.on('engine:ready', () => {
@@ -185,6 +239,18 @@ export class SurveyGear implements GameSystem {
       this.heading.textContent = (headings[index] ?? 'N') + '  |  ';
     }
     const lamp = this.lamp;
+    const beam = this.beam();
+    if (beam) {
+      lamp.visible = beam.on;
+      if (!beam.on) return;
+      lamp.distance = beam.metres;
+      lamp.angle = 0.62;
+      lamp.intensity = 420;
+      lamp.position.copy(beam.position);
+      lamp.target.position.copy(beam.position).add(beam.direction);
+      return;
+    }
+    lamp.angle = 0.48;
     const metres = this.fieldLamp();
     if (metres && !this.clock?.paused && this.input?.wasPressed('lamp')) this.lit = !this.lit;
     const field = this.lit && metres > 0;

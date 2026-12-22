@@ -32,7 +32,8 @@
 .suit-gauge + .suit-gauge:not([hidden]) {
   margin-top: 0.3em;
 }
-.drive-reserve {
+.drive-reserve,
+.cell-reserve {
   --cells: 12.5%;
 }
 .suit-gauge span {

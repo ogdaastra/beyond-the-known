@@ -1,0 +1,123 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_pressure_frame",
+    "name": "Pressure frame",
+    "category": "equipment",
+    "description": "Ribs that share the load between them. Heavy, and worth it below the light.",
+    "stack": 1,
+    "icon": "ribs",
+    "tint": "#c08a5a",
+    "fits": {
+      "vehicle": "manta",
+      "effects": {
+        "depthMetres": 25,
+        "speed": 0.9,
+        "wear": 0.8
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_cargo_pod",
+    "name": "Cargo pod",
+    "category": "equipment",
+    "description": "A second hold slung under the wings. It drags.",
+    "stack": 1,
+    "icon": "pod",
+    "tint": "#e8a24a",
+    "fits": {
+      "vehicle": "manta",
+      "effects": {
+        "spaces": 8,
+        "speed": 0.93
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_long_cell",
+    "name": "Long cell",
+    "category": "equipment",
+    "description": "A rack of cells beside the seat, for going further than is sensible.",
+    "stack": 1,
+    "icon": "rack",
+    "tint": "#5fd0ff",
+    "fits": {
+      "vehicle": "manta",
+      "effects": {
+        "cell": 80,
+        "wear": 1.1
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_soft_ducts",
+    "name": "Soft ducts",
+    "category": "equipment",
+    "description": "Weed fibre and cord line the ducts and swallow most of the fan noise.",
+    "stack": 1,
+    "icon": "duct",
+    "tint": "#6fbf5a",
+    "fits": {
+      "vehicle": "manta",
+      "effects": {
+        "noise": 0.45,
+        "speed": 0.93
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_wide_lamps",
+    "name": "Wide lamps",
+    "category": "equipment",
+    "description": "Bigger lenses for the headlights. Anything out there can see them too.",
+    "stack": 1,
+    "icon": "headlamp",
+    "tint": "#ffe9a8",
+    "fits": {
+      "vehicle": "manta",
+      "effects": {
+        "lightMetres": 22,
+        "drain": 1.1
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_sounder",
+    "name": "Sounder",
+    "category": "equipment",
+    "description": "Sends a pulse down and draws what comes back as lines over the sea bed. Everything nearby hears it.",
+    "stack": 1,
+    "icon": "sounder",
+    "tint": "#79f2dc",
+    "fits": {
+      "vehicle": "manta",
+      "effects": {
+        "sonarMetres": 70,
+        "noise": 1.3
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_race_fans",
+    "name": "High-speed fans",
+    "category": "equipment",
+    "description": "Longer blades, tighter ducts. Fast, thirsty and very loud.",
+    "stack": 1,
+    "icon": "fan",
+    "tint": "#f47736",
+    "fits": {
+      "vehicle": "manta",
+      "effects": {
+        "speed": 1.35,
+        "drain": 1.7,
+        "noise": 1.7
+      }
+    }
+  }
+]

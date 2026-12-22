@@ -141,5 +141,16 @@
     "stack": 20,
     "icon": "ribbon",
     "tint": "#6fbf5a"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_weightstone",
+    "name": "Weightstone",
+    "category": "mineral",
+    "description": "So dense that one piece needs both hands. It bends before it breaks, which is rare in stone.",
+    "source": "Stands in low columns on the deepest floors, below about 24 metres of water.",
+    "stack": 20,
+    "icon": "column",
+    "tint": "#c08a5a"
   }
 ]

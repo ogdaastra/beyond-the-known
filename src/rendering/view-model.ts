@@ -9,6 +9,7 @@ import {
 } from 'three';
 
 const FOREGROUND = 3;
+const TOOL_FOV = 58;
 function markForeground(child: Object3D) {
   child.layers.set(FOREGROUND);
 }
@@ -17,7 +18,8 @@ function markForeground(child: Object3D) {
 export function createViewLayer() {
   const scene = new Scene();
   const roots = new Group();
-  const camera = new PerspectiveCamera(58, 1, 0.01, 3);
+  const camera = new PerspectiveCamera(TOOL_FOV, 1, 0.01, 3);
+  let cockpit = false;
   const fill = new HemisphereLight(0xfff4df, 0x6a7291, 1.45);
   const key = new DirectionalLight(0xffe1b2, 2.3);
   key.position.set(-2, 4, 1);
@@ -39,8 +41,20 @@ export function createViewLayer() {
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
     },
-    draw(renderer: WebGLRenderer) {
+    /** A cockpit surrounds the camera, so it has to turn and scale exactly as the world does. */
+    setCockpit(on: boolean) {
+      cockpit = on;
+      camera.near = on ? 0.05 : 0.01;
+      camera.far = on ? 9 : 3;
+      camera.fov = TOOL_FOV;
+      camera.updateProjectionMatrix();
+    },
+    draw(renderer: WebGLRenderer, worldFov = TOOL_FOV) {
       if (roots.children.length === 0) return;
+      if (cockpit && camera.fov !== worldFov) {
+        camera.fov = worldFov;
+        camera.updateProjectionMatrix();
+      }
       const clear = renderer.autoClear;
       const reset = renderer.info.autoReset;
       try {

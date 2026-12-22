@@ -1,5 +1,10 @@
 import { expect, test, vi } from 'vitest';
-import type { ItemDefinition, RecipeDefinition, SalvagePart } from '../contracts';
+import type {
+  ItemDefinition,
+  RecipeDefinition,
+  SalvagePart,
+  VehicleDefinition,
+} from '../contracts';
 import { Expedition } from './expedition';
 
 const base = { schemaVersion: 1 as const, description: 'x', icon: 'dust', tint: '#ffffff' };
@@ -267,4 +272,65 @@ test('takes up whichever carried tool suits the job', () => {
   expect(kit.wornIn('hand')?.id).toBe('cutter');
   expect(kit.pack.count('pick')).toBe(1);
   expect(kit.canWork(3)).toBe(false);
+});
+
+test('plates give away a vehicle, and only then the modules made for it', () => {
+  const craft: VehicleDefinition = {
+    ...base,
+    id: 'veh_skiff',
+    name: 'Skiff',
+    craft: 'skiff',
+    ingredients: [{ item: 'glass', count: 2 }],
+    unlock: 'blueprint',
+    fragments: 2,
+    depth: 30,
+    speed: 6,
+    cell: 100,
+    drain: 0.4,
+    spaces: 4,
+    bays: 2,
+    lightMetres: 20,
+  };
+  const pod: ItemDefinition = {
+    ...base,
+    id: 'pod',
+    name: 'Pod',
+    category: 'equipment',
+    stack: 1,
+    fits: { vehicle: 'skiff', effects: { spaces: 4 } },
+  };
+  const makePod: RecipeDefinition = {
+    ...glass,
+    id: 'make_pod',
+    result: { item: 'pod', count: 1 },
+    ingredients: [{ item: 'fibre', count: 1 }],
+  };
+  const wrecks = salvage.map((sled) => ({
+    ...sled,
+    parts: [{ ...plate, blueprint: 'veh_skiff' }],
+  }));
+  const emit = vi.fn();
+  const kit = new Expedition(
+    { items: [...items, pod], recipes: [glass, makePod], salvage: wrecks, vehicles: [craft] },
+    { emit },
+    () => 0,
+  );
+  const learned = () =>
+    emit.mock.calls
+      .filter(([type]) => type === 'recipe:learned')
+      .map(([, detail]) => (detail as { recipe: string }).recipe);
+  // Everything for the module is in hand, but there is nothing to fit it to yet.
+  kit.gather([{ item: 'fibre', count: 1 }]);
+  expect(kit.known()).toEqual([]);
+  const [one, two] = wrecks;
+  if (!one || !two) throw new Error('No wrecks');
+  const part = one.parts[0];
+  if (!part) throw new Error('No plate');
+  kit.recover(one, part);
+  expect(kit.fragments(craft)).toEqual({ found: 1, needed: 2 });
+  expect(learned()).toEqual([]);
+  kit.recover(two, part);
+  expect(kit.knownVehicles()).toEqual([craft]);
+  expect(learned()).toEqual(['veh_skiff', 'make_pod']);
+  expect(kit.known().map(({ id }) => id)).toEqual(['make_pod']);
 });

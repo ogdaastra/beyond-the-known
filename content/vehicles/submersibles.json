@@ -1,0 +1,28 @@
+[
+  {
+    "id": "veh_manta",
+    "schemaVersion": 1,
+    "name": "Manta",
+    "description": "A one-seat submersible with a wide canopy, dry air and room for cargo. It holds its depth when left alone.",
+    "craft": "manta",
+    "icon": "manta",
+    "tint": "#e7dec3",
+    "ingredients": [
+      { "item": "itm_drive_motor", "count": 2 },
+      { "item": "itm_hull_panel", "count": 5 },
+      { "item": "itm_fused_glass", "count": 4 },
+      { "item": "itm_power_cell", "count": 2 },
+      { "item": "itm_signal_board", "count": 1 },
+      { "item": "itm_seal_paste", "count": 3 }
+    ],
+    "unlock": "blueprint",
+    "fragments": 3,
+    "depth": 30,
+    "speed": 7,
+    "cell": 120,
+    "drain": 0.4,
+    "spaces": 12,
+    "bays": 3,
+    "lightMetres": 34
+  }
+]

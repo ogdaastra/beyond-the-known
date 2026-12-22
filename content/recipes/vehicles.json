@@ -1,0 +1,186 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "rcp_pressure_frame",
+    "result": {
+      "item": "itm_pressure_frame",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_weightstone",
+        "count": 4
+      },
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 1
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 6,
+    "power": 8,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_cargo_pod",
+    "result": {
+      "item": "itm_cargo_pod",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 3
+      },
+      {
+        "item": "itm_horn_cord",
+        "count": 2
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 1
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 5,
+    "power": 5,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_long_cell",
+    "result": {
+      "item": "itm_long_cell",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_power_cell",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_tide_salt",
+        "count": 2
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 5,
+    "power": 6,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_soft_ducts",
+    "result": {
+      "item": "itm_soft_ducts",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_ribbon_weed",
+        "count": 5
+      },
+      {
+        "item": "itm_horn_cord",
+        "count": 2
+      },
+      {
+        "item": "itm_amber_resin",
+        "count": 2
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 4,
+    "power": 3,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_wide_lamps",
+    "result": {
+      "item": "itm_wide_lamps",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_spar_lens",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 1
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 4,
+    "power": 5,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_sounder",
+    "result": {
+      "item": "itm_sounder",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_signal_board",
+        "count": 2
+      },
+      {
+        "item": "itm_clear_spar",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 6,
+    "power": 8,
+    "unlock": "blueprint",
+    "fragments": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_race_fans",
+    "result": {
+      "item": "itm_race_fans",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_drive_motor",
+        "count": 1
+      },
+      {
+        "item": "itm_black_nodule",
+        "count": 4
+      },
+      {
+        "item": "itm_weightstone",
+        "count": 2
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 6,
+    "power": 9,
+    "unlock": "blueprint",
+    "fragments": 1
+  }
+]

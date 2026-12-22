@@ -244,6 +244,26 @@ export class Forge {
     return this;
   }
 
+  /**
+   * Everything from another batch, colours included, with each point moved by `place`. A face
+   * goes when `place` answers null for all three of its corners.
+   */
+  graft(other: Forge, place: (point: Triple) => Triple | null): this {
+    const { positions, colours } = other;
+    for (let face = 0; face * 9 < positions.length; face++) {
+      const corners = [0, 1, 2].map((corner): Triple => {
+        const from = face * 9 + corner * 3;
+        return [positions[from] ?? 0, positions[from + 1] ?? 0, positions[from + 2] ?? 0];
+      });
+      const moved = corners.map(place);
+      if (moved.every((point) => !point)) continue;
+      for (const [i, point] of moved.entries())
+        this.positions.push(...(point ?? corners[i] ?? ([0, 0, 0] as const)));
+      this.colours.push(...colours.slice(face * 9, face * 9 + 9));
+    }
+    return this;
+  }
+
   /** Smooth across gentle bends and crisp at real edges. For hulls and machined parts. */
   buildSmooth(contact = 0, crease = 0.6): BufferGeometry {
     const flat = contact ? this.build(contact) : this.plain();

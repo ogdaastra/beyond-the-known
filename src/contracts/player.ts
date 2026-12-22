@@ -1,7 +1,15 @@
 import type { Vec3 } from './math';
 
 export type MovementMode =
-  'walking' | 'running' | 'crouching' | 'airborne' | 'swimming' | 'diving' | 'climbing';
+  | 'walking'
+  | 'running'
+  | 'crouching'
+  | 'airborne'
+  | 'swimming'
+  | 'diving'
+  | 'climbing'
+  /** At the controls of a vehicle, which moves the player. */
+  | 'piloting';
 
 /** The medium the camera is in; drives fog, audio filtering and UI tint. */
 export type Medium = 'air' | 'water';

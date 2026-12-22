@@ -417,6 +417,30 @@ export const itemEffectsSchema = z
   .strict();
 export type ItemEffects = z.infer<typeof itemEffectsSchema>;
 
+/** What a module changes in the vehicle it is fitted to. Factors multiply; the rest adds up. */
+export const vehicleEffectsSchema = z
+  .object({
+    /** Metres added to what the hull is rated for. */
+    depthMetres: z.number().min(-100).max(1000),
+    speed: factor,
+    /** Charge used by the motors for the same work. */
+    drain: factor,
+    /** How far the motors can be heard. */
+    noise: factor,
+    /** Damage taken from knocks and from pressure. */
+    wear: factor,
+    /** Charge it can hold. */
+    cell: z.number().int().min(1).max(500),
+    /** Cargo spaces. */
+    spaces: z.number().int().min(1).max(40),
+    lightMetres: z.number().positive().max(120),
+    /** Reach of a sounding pulse. */
+    sonarMetres: z.number().positive().max(400),
+  })
+  .partial()
+  .strict();
+export type VehicleEffects = z.infer<typeof vehicleEffectsSchema>;
+
 export const itemDefinitionSchema = z
   .object({
     ...base,
@@ -433,6 +457,8 @@ export const itemDefinitionSchema = z
       .object({ slot: equipmentSlotSchema, effects: itemEffectsSchema })
       .strict()
       .optional(),
+    /** Fits one of the module bays of this class of vehicle. */
+    fits: z.object({ vehicle: stableIdSchema, effects: vehicleEffectsSchema }).strict().optional(),
     /** Used up from the pack. Fractions of a full breath and of a full drive charge. */
     use: z
       .object({ breath: z.number().min(0).max(1), charge: z.number().min(0).max(1) })
@@ -453,7 +479,7 @@ export const recipeDefinitionSchema = z
     ...base,
     result: itemAmountSchema,
     ingredients: z.array(itemAmountSchema).min(1).max(6),
-    group: z.enum(['components', 'equipment', 'supplies', 'reworking']),
+    group: z.enum(['components', 'equipment', 'supplies', 'reworking', 'vehicles']),
     seconds: z.number().min(0).max(20),
     /** Charge drawn from the bench. */
     power: z.number().min(0).max(100),
@@ -497,7 +523,7 @@ export const salvagePartSchema = z
     toolTier: z.number().int().min(0).max(5).default(0),
     seconds: z.number().min(0.2).max(8),
     yields: z.array(itemAmountSchema).max(4).default([]),
-    /** Adds one fragment of this recipe's blueprint. */
+    /** Adds one fragment of the blueprint for this recipe or vehicle. */
     blueprint: stableIdSchema.optional(),
     /** What the plate says. Shown once, when it is read. */
     note: z.string().min(1).max(160).optional(),
@@ -554,6 +580,35 @@ export const moduleDefinitionSchema = z
   .strict();
 export type ModuleDefinition = z.infer<typeof moduleDefinitionSchema>;
 
+/** A vehicle that can be built. How it handles belongs to its `craft`, and its limits stand here. */
+export const vehicleDefinitionSchema = z
+  .object({
+    ...base,
+    name: z.string().min(1).max(32),
+    description: z.string().min(1).max(220),
+    /** Which class it is: its model, controls and berth. */
+    craft: stableIdSchema,
+    icon: stableIdSchema,
+    tint: z.string().regex(/^#[0-9a-f]{6}$/),
+    ingredients: z.array(itemAmountSchema).min(1).max(6),
+    /** As for recipes. */
+    unlock: z.enum(['start', 'materials', 'blueprint']),
+    fragments: z.number().int().min(1).max(6).optional(),
+    /** Metres of water the bare hull is rated for. */
+    depth: z.number().positive().max(2000),
+    /** Metres per second at cruise. */
+    speed: z.number().positive().max(40),
+    /** Charge it can store, and what the motors use each second at cruise. */
+    cell: z.number().int().min(1).max(2000),
+    drain: z.number().positive().max(20),
+    /** Cargo spaces, and bays for modules. */
+    spaces: z.number().int().min(0).max(60),
+    bays: z.number().int().min(0).max(8),
+    lightMetres: z.number().positive().max(120),
+  })
+  .strict();
+export type VehicleDefinition = z.infer<typeof vehicleDefinitionSchema>;
+
 // ---------------------------------------------------------------------------------------------
 // Registry of content kinds: folder name -> schema. Adding a kind is an Interface Change.
 
@@ -571,6 +626,7 @@ export const CONTENT_KINDS = {
   deposits: depositDefinitionSchema,
   salvage: salvageDefinitionSchema,
   modules: moduleDefinitionSchema,
+  vehicles: vehicleDefinitionSchema,
 } as const;
 
 export type ContentKind = keyof typeof CONTENT_KINDS;
@@ -589,6 +645,7 @@ export interface ContentBundle {
   readonly deposits?: readonly DepositDefinition[];
   readonly salvage?: readonly SalvageDefinition[];
   readonly modules?: readonly ModuleDefinition[];
+  readonly vehicles?: readonly VehicleDefinition[];
 }
 
 export const CONTENT_KIND_NAMES = Object.keys(CONTENT_KINDS) as ContentKind[];
@@ -612,5 +669,6 @@ export function emptyContentBundle(): ContentBundle {
     deposits: [],
     salvage: [],
     modules: [],
+    vehicles: [],
   };
 }

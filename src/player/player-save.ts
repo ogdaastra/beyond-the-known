@@ -22,6 +22,7 @@ export const playerSaveV1 = z
       'swimming',
       'diving',
       'climbing',
+      'piloting',
     ] satisfies MovementMode[]),
     // Mode alone cannot distinguish a crouched jump from a standing one.
     crouched: z.boolean(),
