@@ -7,10 +7,8 @@
   max-height: none;
   padding: 0;
   overflow: hidden;
-  color: #f0f1df;
-  background: linear-gradient(160deg, #12222f, #0b1720);
-  border: 1px solid #517080;
-  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+  color: var(--paper);
+  background: var(--panel);
   font:
     calc(1rem * var(--text-scale, 1))/1.45 system-ui,
     sans-serif;
@@ -28,18 +26,17 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4em 1em;
-  padding: 0.7em 1.4em 0;
-  border-bottom: 1px solid #344c5c;
+  padding: 0.85em 1.4em 0.35em;
+  border-bottom: 1px solid var(--line);
 }
 .kit-menu h2 {
   margin: 0;
-  font:
-    400 1.5em/1.2 Georgia,
-    serif;
-  letter-spacing: 0.03em;
+  font-size: 1.55em;
+  font-weight: 500;
+  letter-spacing: -0.03em;
 }
 .kit-charge {
-  color: #8fe6ff;
+  color: var(--gold);
   font-size: 0.86em;
 }
 .kit-tabs {
@@ -49,27 +46,28 @@
 .kit-menu button {
   font: inherit;
   color: inherit;
-  background: #1b3042;
-  border: 1px solid #507282;
+  background: var(--control);
+  border: 1px solid var(--line);
   padding: 0.42em 0.95em;
   cursor: pointer;
 }
 .kit-menu button:hover {
-  border-color: #3fd6ff;
+  border-color: var(--gold);
 }
 .kit-menu button:focus-visible {
-  outline: 2px solid #3fd6ff;
+  outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
 .kit-tabs button {
   background: none;
   border: 0;
-  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
   padding-block: 0.6em;
 }
 .kit-tabs button[aria-selected='true'] {
-  border-color: #3fd6ff;
-  color: #d8f8ff;
+  border-color: var(--gold);
+  color: var(--gold);
   font-weight: 650;
 }
 .kit-close {
@@ -93,7 +91,7 @@
 }
 .kit-detail {
   background: #0a161fb0;
-  border-left: 1px solid #344c5c;
+  border-left: 1px solid var(--line);
 }
 .kit-menu h3 {
   margin: 0;
@@ -104,7 +102,7 @@
   margin: 0;
   font-size: 0.86em;
   font-weight: 600;
-  color: #95f2fc;
+  color: var(--gold);
 }
 .kit-menu p {
   margin: 0.5em 0;
@@ -126,7 +124,7 @@
   margin-left: 0.7em;
   font-weight: 400;
   font-size: 0.86em;
-  color: #b1c5ca;
+  color: var(--muted);
 }
 .kit-bar button {
   font-size: 0.86em;
@@ -134,7 +132,7 @@
 .kit-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--cell), 1fr));
-  gap: 6px;
+  gap: 8px;
 }
 .kit-menu .kit-cell {
   position: relative;
@@ -142,18 +140,18 @@
   place-items: center;
   height: var(--cell);
   padding: 0;
-  background: #182c3b;
-  border-color: #38566a;
+  background: #233947;
+  border-color: #597581;
 }
 .kit-menu .kit-cell[data-empty] {
-  background: #0e1c27;
-  border-color: #263c4a;
+  background: #04121d60;
+  border-color: #91b0c42b;
   cursor: default;
 }
 .kit-cell[aria-pressed='true'],
 .kit-list button[aria-pressed='true'] {
-  border-color: #ffdc97 !important;
-  box-shadow: inset 0 0 0 1px #ffdc97;
+  border-color: var(--gold) !important;
+  box-shadow: inset 0 0 0 1px var(--gold);
 }
 .kit-cell small {
   font-size: 0.74em;
@@ -202,14 +200,14 @@
   height: 3em;
 }
 .kit-title h3 {
-  font:
-    400 1.3em/1.2 Georgia,
-    serif;
+  font-weight: 550;
+  font-size: 1.3em;
+  line-height: 1.25;
 }
 .kit-source,
 .kit-hint,
 .kit-uses {
-  color: #b1c5ca;
+  color: var(--muted);
 }
 .kit-source {
   font-size: 0.92em;
@@ -237,8 +235,8 @@
   background: #0b1922;
 }
 .kit-actions button:first-child:not([aria-disabled='true']) {
-  background: #3fd6ff;
-  border-color: #3fd6ff;
+  background: var(--gold);
+  border-color: var(--gold);
   color: #0b1720;
   font-weight: 650;
 }
@@ -252,7 +250,7 @@
 }
 .kit-list h3 {
   margin-top: 0.7em;
-  color: #b1c5ca;
+  color: var(--muted);
   font-weight: 500;
 }
 .kit-list h3:first-child {
@@ -267,7 +265,7 @@
 }
 .kit-list button small {
   margin-left: auto;
-  color: #ffdc97;
+  color: var(--gold);
 }
 .kit-list button[data-ready] {
   border-left: 3px solid #86f3c8;
@@ -326,8 +324,8 @@
   margin: 0;
   min-height: 1.45em;
   padding: 0.3em 1.4em;
-  border-top: 1px solid #344c5c;
-  color: #ffdc97;
+  border-top: 1px solid var(--line);
+  color: var(--gold);
 }
 @media (max-width: 760px), (max-height: 420px) {
   .kit-menu {
@@ -396,6 +394,6 @@
   .kit-detail {
     order: -1;
     border: 0;
-    border-bottom: 1px solid #344c5c;
+    border-bottom: 1px solid var(--line);
   }
 }

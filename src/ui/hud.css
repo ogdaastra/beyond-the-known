@@ -16,7 +16,7 @@
   left: 8px;
   padding: 6px 8px;
   background: rgb(8 12 20 / 72%);
-  border-radius: 4px;
+  border-radius: 0.55rem;
   font:
     12px/1.4 ui-monospace,
     'Cascadia Mono',
@@ -43,16 +43,16 @@
 
 .hud-notification {
   padding: 10px 14px;
-  background: #101c28;
-  border-left: 3px solid #3fd6ff;
-  border-radius: 4px;
-  font-size: calc(1.125rem * var(--text-scale, 1));
+  background: #081a26ee;
+  border: 1px solid #d6e8f333;
+  border-radius: 0.55rem;
+  font-size: calc(1rem * var(--text-scale, 1));
   line-height: 1.5;
   color: #f0f1df;
 }
 
 .hud-notification[data-kind='insight'] {
-  border-left-color: #ffd27a;
+  color: var(--gold);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -73,7 +73,7 @@
   pointer-events: auto;
   font: inherit;
   color: #f0f1df;
-  background: #101c28;
+  background: #081a26ee;
   border: 1px solid #3fd6ff;
   padding: 6px;
   margin: 6px 8px 0 0;

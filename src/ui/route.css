@@ -13,8 +13,9 @@
   left: 1rem;
   padding: 0.8em 1.1em;
   width: min(25em, 35vw);
-  background: linear-gradient(100deg, #051928fa, #071c2be3);
-  border-inline-start: 3px solid #86e8f3;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
 }
 [data-mouse-look] > .route-goal {
   bottom: 1rem;
@@ -25,7 +26,7 @@
   text-transform: uppercase;
   letter-spacing: 0.15em;
   font-size: 0.74em;
-  color: #95f2fc;
+  color: var(--gold);
   margin-bottom: 0.4em;
 }
 .route-progress {
@@ -42,8 +43,10 @@
   width: min(38em, 70vw);
   text-align: center;
   padding: 0.8em 1.5em 1.2em;
-  background: linear-gradient(90deg, transparent, #051925e8 15% 85%, transparent);
-  text-shadow: 0 1px 3px #00121f;
+  background: radial-gradient(ellipse closest-side, #071723c9, transparent 155%);
+  text-shadow:
+    0 1px 4px #00121f,
+    0 1px 14px #00121f;
   text-wrap: balance;
 }
 .route-arrival small {

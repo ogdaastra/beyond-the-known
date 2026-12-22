@@ -1,6 +1,7 @@
 import { SYSTEM_ORDER, type GameSystem, type SaveSlotId, type SaveReason } from '../contracts';
 import { showTitle, type StartMenu } from './title';
 import { preferredSlot, slotName } from './slots';
+import { menuAction } from './menu-icons';
 import './save-controls.css';
 
 function download(json: string, slot: SaveSlotId, suffix = ''): void {
@@ -23,7 +24,11 @@ export function createSaveSystem(
   const panel = document.createElement('details');
   panel.className = 'save-controls';
   const heading = document.createElement('summary');
-  heading.textContent = 'Saves';
+  const headingText = document.createElement('span');
+  headingText.textContent = 'Saves';
+  heading.title = 'Saves';
+  heading.append(headingText);
+  menuAction(heading, 'saves');
   const message = document.createElement('p');
   message.setAttribute('role', 'status');
   const save = document.createElement('button');
@@ -83,12 +88,12 @@ export function createSaveSystem(
       const warn = (text: string) => {
         message.textContent = text;
         panel.setAttribute('data-warning', '');
-        heading.textContent = 'Saves · Attention';
+        headingText.textContent = 'Saves · Attention';
         bus.emit('ui:notification', { kind: 'system', text });
       };
       const report = (text: string) => {
         panel.removeAttribute('data-warning');
-        heading.textContent = 'Saves';
+        headingText.textContent = 'Saves';
         message.textContent = text;
         describe();
       };

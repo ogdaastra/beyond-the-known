@@ -177,6 +177,8 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   await expect(gauge(page)).toContainText('Air', { ignoreCase: true, timeout: 90000 });
   await expect.poll(async () => (await craft(page)).piloted).toBe(false);
   const parked = await craft(page);
+  // Two frames after leaving, which a slow machine may not have drawn yet.
+  await page.waitForFunction(() => document.body.dataset['out']);
   const swimmer = JSON.parse(await page.evaluate(() => document.body.dataset['out'] ?? '')) as Vec3;
   expect(Math.hypot(...swimmer.map((v, i) => v - (parked.position[i] ?? 0)))).toBeLessThan(5);
   expect(errors).toEqual([]);

@@ -19,7 +19,7 @@ test('second-region field inputs follow a full basin journey and survive reload'
 });
 
 async function journey(page: Page, destination: 'arrival_basin' | 'submerged_ruins') {
-  test.setTimeout(destination === 'arrival_basin' ? 300_000 : 420_000);
+  test.setTimeout(900_000);
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));

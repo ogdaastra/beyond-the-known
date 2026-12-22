@@ -1,4 +1,5 @@
 import type { SaveSlotId, SaveSlotSummary } from '../contracts';
+import { icon } from './menu-icons';
 import './slots.css';
 
 export interface SlotMenu {
@@ -163,7 +164,7 @@ export function manageSlots(
         await slots.remove(id);
         await list('Deleted the save in ' + slotName(id) + '.');
       });
-    });
+    }).classList.add('danger');
   }
   async function list(message = 'Select a slot to continue or start a new game.') {
     const saves = new Map<SaveSlotId, SaveSlotSummary>();
@@ -180,13 +181,16 @@ export function manageSlots(
     for (const id of slots.ids) {
       const row = document.createElement('section');
       row.setAttribute('aria-label', slotName(id));
+      row.toggleAttribute('data-selected', id === active);
       const heading = document.createElement('h3');
       heading.textContent = slotName(id);
       const save = saves.get(id);
       const detail = document.createElement('p');
       detail.textContent =
         (id === active ? 'Selected  ·  ' : '') + (save ? checkpointTime(save) : 'Empty');
-      row.append(heading, detail);
+      const description = document.createElement('div');
+      description.append(heading, detail);
+      row.append(description);
       button(row, 'Use slot', () => {
         use(id);
       });
@@ -201,13 +205,13 @@ export function manageSlots(
         if (!empty.length) duplicate.title = 'Copy requires an empty slot';
         button(row, 'Delete', () => {
           erase(id);
-        });
+        }).classList.add('danger');
       }
       body.append(row);
     }
     button(body, 'Back to title', () => {
       use(active);
-    });
+    }).prepend(icon('back'));
   }
   modal.oncancel = (event) => {
     event.preventDefault();

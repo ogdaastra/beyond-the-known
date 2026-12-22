@@ -96,7 +96,9 @@ export function routeHud(root: HTMLElement): GameSystem {
       // Captions follow the panel's actual line wrapping, including text zoom.
       const observer = new ResizeObserver(([entry]) => {
         const height = entry?.borderBoxSize[0]?.blockSize;
-        if (height) root.style.setProperty('--goal-height', String(Math.ceil(height)) + 'px');
+        if (height && goal.parentElement === root)
+          root.style.setProperty('--goal-height', String(Math.ceil(height)) + 'px');
+        else root.style.removeProperty('--goal-height');
       });
       observer.observe(goal, { box: 'border-box' });
       off.push(() => {
