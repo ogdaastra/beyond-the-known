@@ -94,7 +94,7 @@ test('the sun goes down, the stars come out, and the hour is kept in the save', 
   const day = await above(page);
 
   // A few seconds before the light starts to go, and then with the game's own clock.
-  await outfit(page, {}, 905);
+  await outfit(page, {}, 910);
   const before = await sky(page);
   await expect(notices(page)).toContainText('The light is going.', { timeout: 180000 });
   const dusk = await sky(page);
@@ -128,7 +128,7 @@ test('rain is seen coming, falls, and stays outside', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await enter(page);
-  await outfit(page, {}, 480);
+  await outfit(page, {}, 486);
   await expect(notices(page)).toContainText(/Rain is coming from the (north|west)/, {
     timeout: 180000,
   });
