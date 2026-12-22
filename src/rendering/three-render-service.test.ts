@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 describe('render baseline', () => {
-  it('caps DPR, follows monitor changes and emits only real transitions', () => {
+  it('draws every display pixel above low, follows monitor changes and emits only real transitions', () => {
     const { service, browser, disconnect } = setup();
     const emit = vi.fn();
     const bus = new TypedEventBus();
@@ -50,7 +50,7 @@ describe('render baseline', () => {
     expect(renderer.toneMapping).toBe(ACESFilmicToneMapping);
     expect(renderer.outputColorSpace).toBe(SRGBColorSpace);
     expect(camera.aspect).toBe(2);
-    expect(resizeBuffer).toHaveBeenLastCalledWith(800, 400, 2);
+    expect(resizeBuffer).toHaveBeenLastCalledWith(800, 400, 3);
     service.setQuality('low');
     service.setQuality('low');
     expect(camera.far).toBe(600);

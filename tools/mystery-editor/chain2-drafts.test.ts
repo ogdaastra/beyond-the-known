@@ -12,7 +12,7 @@ import {
 import { DiscoveryEngine } from '../../src/discovery';
 import { validateContentGraph } from '../validators/content-graph';
 import { listFiles, repoRoot } from '../validators/fs-utils';
-import { M5_PROPOSED_REGIONS } from './m5-regions.test';
+import { PROPOSED_REGIONS } from './expansion-regions.test';
 
 const DRAFT_DIR = 'docs/lore/drafts/chain2_silent_city';
 
@@ -59,7 +59,7 @@ function loadCombinedChain1And2(): { bundle: ContentBundle; issues: readonly unk
     data: JSON.parse(readFileSync(join(repoRoot, path), 'utf8')) as unknown,
   }));
 
-  const regionFiles: ContentFile[] = M5_PROPOSED_REGIONS.map((region) => ({
+  const regionFiles: ContentFile[] = PROPOSED_REGIONS.map((region) => ({
     path: `content/regions/${region.id}.json`,
     data: region,
   }));
@@ -72,7 +72,7 @@ function loadCombinedChain1And2(): { bundle: ContentBundle; issues: readonly unk
   return parseContent([...regionFiles, ...mainFiles, ...draftFiles], 'main');
 }
 
-describe('Chain 2 Silent City content drafts (T-M5-A3-02)', () => {
+describe('Chain 2 Silent City content drafts', () => {
   it('parses cleanly against v1 schemas and passes validateContentGraph strictly (0 errors, 0 warnings)', () => {
     const { bundle, issues } = loadCombinedChain1And2();
     expect(issues).toEqual([]);
@@ -93,7 +93,7 @@ describe('Chain 2 Silent City content drafts (T-M5-A3-02)', () => {
     expect(report.reachableInsights.size).toBe(9);
   });
 
-  it('keeps every Silent City discovery and structure inside silent_city D-020 bounds', () => {
+  it('keeps every Silent City discovery and structure inside silent_city bounds', () => {
     const { bundle } = loadCombinedChain1And2();
     const city = bundle.regions.find((r) => r.id === 'silent_city');
     expect(city).toBeDefined();
@@ -134,7 +134,7 @@ describe('Chain 2 Silent City content drafts (T-M5-A3-02)', () => {
     for (const d of cityDiscoveries.values()) {
       for (const rel of d.relatedDiscoveries) {
         const peer = cityDiscoveries.get(rel);
-        if (!peer) continue; // Cross-region link into live M4 content; reciprocated on M5 promotion.
+        if (!peer) continue; // Cross-region link into live content, reciprocated once these drafts go live.
         expect(
           peer.relatedDiscoveries,
           `${d.id} -> ${rel} should be symmetric inside silent_city`,

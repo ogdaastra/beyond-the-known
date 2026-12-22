@@ -1,5 +1,5 @@
 /**
- * Enforces module boundaries in src/ so six workstreams stay decoupled.
+ * Enforces module boundaries in src/ so modules stay decoupled.
  *
  *  - src/contracts imports nothing from other modules (types from 'three' and 'zod' only).
  *  - src/core imports only contracts.
@@ -9,14 +9,12 @@
  *  - Rapier is confined to src/physics. Node built-ins are forbidden everywhere in src/.
  *  - Outside src/, modules may import from assets/ (e.g. `?raw` shaders); only main.ts reads content/
  *    (unit tests may load content/_mock/ fixtures).
- *
- * Exceptions require a decision record (docs/project/DECISIONS.md) and an entry below.
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import { listFiles, repoRoot } from './fs-utils';
 
-const EXCEPTIONS: readonly { from: string; to: string; decision: string }[] = [];
+const EXCEPTIONS: readonly { from: string; to: string; reason: string }[] = [];
 
 const FEATURE_MODULES = new Set([
   'rendering',
@@ -106,9 +104,7 @@ const unknownModules = listFiles('src')
   .map(moduleOf)
   .filter((m) => m !== 'root' && m !== 'contracts' && m !== 'core' && !FEATURE_MODULES.has(m));
 for (const m of new Set(unknownModules)) {
-  violations.push(
-    `src/${m}/ is not a registered module (add it to this script and record why in docs/project/DECISIONS.md)`,
-  );
+  violations.push(`src/${m}/ is not a registered module`);
 }
 
 if (violations.length > 0) {

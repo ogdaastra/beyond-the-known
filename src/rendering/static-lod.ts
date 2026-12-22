@@ -66,7 +66,7 @@ export function createStaticLod(
 
 // These placements must keep their individual mesh identity for scene
 // lookups. Apply the same distance and hysteresis rules to geometry only.
-// A4's adjusted skirts and unpaired shapes keep their authored geometry.
+// Adjusted skirts and unpaired shapes keep their authored geometry.
 export function landmarkDetail(
   render: RenderService,
 ): Pick<RenderService, 'add' | 'remove' | 'assets'> {

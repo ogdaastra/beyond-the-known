@@ -1,15 +1,8 @@
-> ⚠️ **SPOILERS.** This file contains the full truth of the game's universe. Creative director:
-> stop reading here unless you want the mystery spoiled.
+> ⚠️ **Spoilers.** The full truth of the game's universe.
 
 # Universe bible
 
-**Status: v3 — Complete Lore (M2, T-M2-A3-05, reconciled with D-023 and completed under D-025).**
-Single source of truth for the universe of _Beyond the Known_. Every fact carries a canon tag from
-[CANON_RULES.md](CANON_RULES.md): `[CANON]`, `[PROVISIONAL]`, `[OPEN]` or `[RETIRED]`. Per D-025,
-the entire universe truth, all four layers, all six regions, the harmonic notation grammar, the
-ecology, optional mysteries and the two-way physical ending are specified here; specifics that the
-M4 vertical-slice gate could adjust (expansion sub-location counts, numerical tuning, optional
-side-chains and post-slice pacing) are marked `[PROVISIONAL]`.
+`[CANON]` is settled, `[PROVISIONAL]` may still change, `[OPEN]` is undecided and `[RETIRED]` is dropped.
 
 ---
 
@@ -39,7 +32,7 @@ wave (locking the external reference and continuing Orelis and the Chorus's vigi
 or **Unbind** it (releasing the Chorus and letting the metric veil dissolve gently into an open,
 un-refracted cosmos).
 
-### How the four strands stack (D-017 + D-023)
+### How the four strands stack
 
 `[CANON]` The four strands are not side-by-side plots; they are **four nested layers** revealed in
 a fixed depth order (**A → B → D → C**), where each layer recontextualises the one before it and
@@ -71,15 +64,6 @@ the player's physical descent through the planet _is_ the structure of the myste
    culminating in a clear physical decision made by acting in the world. _(Resolves A; completes the
    circle back to minute one.)_
 
-### M4 vertical-slice gate boundary (D-025)
-
-`[CANON]` The central truth, the four-layer depth order (`A → B → D → C`), the knowledge-free rule
-for mechanisms (D-006), the non-combat rule (D-019) and the two-way physical ending decision are
-fixed canon. `[PROVISIONAL]` Specifics belonging to M5/M6 expansion regions (`silent_city`,
-`drowned_expanse`, `the_fracture`, `the_hollow`)—exact sub-location counts, puzzle input ratios,
-expansion organism placements and optional side-mystery chains—are marked `[PROVISIONAL]` so the M4
-vertical-slice gate can tighten pacing, prune branches or merge chambers before M5 JSON is authored.
-
 ---
 
 ## 2. The planet
@@ -92,8 +76,8 @@ vertical-slice gate can tighten pacing, prune branches or merge chambers before 
      upper `the_fracture`).
   2. **Shallow & abyssal ocean (0 m down to −350 m+):** Clear turquoise coastal shelves dropping
      into a dark, cold, acoustic ocean trench where the planetary crust thins above the interior
-     cavity (`submerged_ruins`, `drowned_expanse`). `[PROVISIONAL]` Exact playable dive floor depth
-     in M5 (`−250 m` to `−350 m`) will be tuned against A5's diving pressure model.
+     cavity (`submerged_ruins`, `drowned_expanse`). `[PROVISIONAL]` The playable
+     dive floor lies between `−250 m` and `−350 m`.
   3. **Basaltic shell & pre-accretion boundary (~2–4 km acoustic thickness):** Thin accreted rock
      shell braced by deep Miren tension roots and perforated only by two tuned passages (the abyssal
      root gate in `drowned_expanse` and the damped phase seam in `the_fracture`).
@@ -117,7 +101,7 @@ vertical-slice gate can tighten pacing, prune branches or merge chambers before 
     receiver from the first minute, carrying a slow, repeating **beat frequency** (amplitude wobble)
     caused by accumulated phase drift between the outer surface arrays and the Chorus below.
     `[PROVISIONAL]` Default audio/receiver beat period is ~12 seconds (0.083 Hz modulation over a
-    low fundamental), adjustable with A5/A6 during M2–M4 audio tuning.
+    low fundamental).
 - `[CANON]` **Physical scale and horizon:** Orelis is far smaller in radius than a natural rocky
   world capable of producing ~1g gravity; from high ridges, the tight horizon curvature and
   proximity of distant megastructures (`silent_city` fins, `the_fracture` cleft) subtly corroborate
@@ -246,7 +230,7 @@ vertical-slice gate can tighten pacing, prune branches or merge chambers before 
 
 ## 5. The nature of reality
 
-- `[CANON]` **Pacing rule (D-023 — land on C, never build on it):** The nature of reality is the
+- `[CANON]` **Pacing (land on C, never build on it):** The nature of reality is the
   **climactic revelation**, never the starting premise. Across `arrival_basin`, `submerged_ruins`,
   `silent_city` and `drowned_expanse`, the world behaves as a solid, tangible physical place with
   specific, measurable anomalies (Layer A). Only in the frayed nodal planes of `the_fracture`
@@ -315,7 +299,7 @@ vertical-slice gate can tighten pacing, prune branches or merge chambers before 
 - `[CANON]` **No chosen-one gating:** Any traveller who reached the Hollow and performed the
   physical coupler alignment would trigger the same physical outcome. No door, shaft or endgame
   coupler ever queries `hasInsight()`.
-- `[CANON]` **The ending (a physical decision in `the_hollow`, D-023):** At the centre of the
+- `[CANON]` **The ending (a physical decision in `the_hollow`):** At the centre of the
   Hollow, suspended on a ring walkway facing the Anchor, stand two physical four-coupler mechanisms
   sharing the exact whole-number ratio grammar (`1:2:3:4` vs `4:3:2:1` counter-phase) taught across
   the planet. A central reference mast carries the un-drifted outer-shell tone down from the surface
@@ -356,9 +340,9 @@ vertical-slice gate can tighten pacing, prune branches or merge chambers before 
 
 ## 7. Complete planetary biosphere
 
-- `[CANON]` **Core ecological rule:** All native organisms evolved in Era 2 inside the Anchor's
-  standing wave. None is mere decoration, and per **D-019** **no organism ever attacks, chases or
-  deals combat damage**. D-058 allows one exception that is not combat: an animal that keeps its ground may
+- `[CANON]` **Core ecology:** All native organisms evolved in Era 2 inside the Anchor's
+  standing wave. None is mere decoration, and **no organism ever attacks, chases or
+  deals combat damage**. There is one exception that is not combat: an animal that keeps its ground may
   warn and then shove. Every species is a living physical indicator of a planetary rule:
 
 | #   | Species (bible / player-facing)              | Stable ID (`content/creatures/`) | Regions                              | Observable physical behaviour (evidence, never combat)                                                                                                  | Layer clue served                      | Canon           |
@@ -378,22 +362,17 @@ vertical-slice gate can tighten pacing, prune branches or merge chambers before 
 | 13  | **Furling Fan**                              | `basin_furling_fan`              | `arrival_basin`, `submerged_ruins`   | Rooted beds, half shut by day and open at night. Light shuts them in a wave, and left alone their tips brighten one after another on the beat.          | The beat travels, so it has a source   | `[CANON]`       |
 | 14  | **Strait Wanderer**                          | `basin_strait_wanderer`          | `arrival_basin`, `submerged_ruins`   | About 36 m long. One slow round through both regions, breathing at the same places. A line of light runs from its head to its tail on every beat.       | Scale, and the two seas are one        | `[CANON]`       |
 
-Species 9 to 14 were added with D-058. The Wanderer is a coastal animal and not the Abyssal loom,
+The Wanderer is a coastal animal and not the Abyssal loom,
 which stays larger, deeper and reserved for `drowned_expanse`.
-
-_Note on staging:_ Per D-025, only species in built regions are committed to `content/creatures/`
-during M2–M4 (`basin_chime_shell` first in T-M2-A3-02); expansion species remain staged here until
-their regions exist in `content/regions/`.
 
 ---
 
 ## 8. Regions (complete six-region specification)
 
-Working display names and permanent stable IDs match [BRIEFS.md](BRIEFS.md) and
-[GAME_DESIGN.md](../design/GAME_DESIGN.md). Together they form one continuous vertical descent
+Working display names and stable IDs match [BRIEFS.md](BRIEFS.md). Together they form one continuous vertical descent
 through **A → B → D → C**.
 
-### 8.1 Arrival Basin (`arrival_basin` — M4 vertical slice, Layer A)
+### 8.1 Arrival Basin (`arrival_basin` — Layer A)
 
 - `[CANON]` **True function:** Upper atmospheric calibration dish and dry outer tuning collar of the
   planet's primary northern acoustic resonator.
@@ -409,10 +388,10 @@ through **A → B → D → C**.
   at the shore").
 - `[CANON]` **Physical links:** Continuous shoreline and tuned conduit shaft descending into
   `submerged_ruins`; `[PROVISIONAL]` northern overland viaduct gate leading to `silent_city` and
-  high eastern ridge path toward `the_fracture` (sealed/impassable by terrain drop in M4 slice,
-  connected in M5).
+  high eastern ridge path toward `the_fracture` (blocked by a terrain
+  drop until that region opens).
 
-### 8.2 Submerged Ruins (`submerged_ruins` — M4 vertical slice, Layer B part 1 & Revelation 1)
+### 8.2 Submerged Ruins (`submerged_ruins` — Layer B part 1 & Revelation 1)
 
 - `[CANON]` **True function:** Purpose-built liquid-coupled resonance chamber directly under Arrival
   Basin's coastal collar, using seawater to conduct deep sub-harmonics without air attenuation.
@@ -424,9 +403,9 @@ through **A → B → D → C**.
 - `[CANON]` **Layer & misconception arc:** Delivers **Revelation 1 (`ins_rev1_downward_instrument`)**,
   overturning Misconception 1 and recontextualising five Arrival Basin discoveries.
 - `[CANON]` **Physical links:** Continuous swim/climb up to `arrival_basin`; `[PROVISIONAL]` deep
-  abyssal shelf drop-off continuing into `drowned_expanse` in M5.
+  abyssal shelf drop-off continuing into `drowned_expanse`.
 
-### 8.3 Silent City (`silent_city` — M5 expansion, Layer B part 2) `[PROVISIONAL]`
+### 8.3 Silent City (`silent_city` — Layer B part 2) `[PROVISIONAL]`
 
 - `[CANON]` **True function:** Primary northern crustal counterweight array, stratigraphic archive
   and stellar-drift observatory.
@@ -449,7 +428,7 @@ through **A → B → D → C**.
   transit shaft descending directly to `drowned_expanse`; sheared eastern causeway entering
   `the_fracture`.
 
-### 8.4 Drowned Expanse (`drowned_expanse` — M5 expansion, Layer D part 1 & Revelation 2) `[PROVISIONAL]`
+### 8.4 Drowned Expanse (`drowned_expanse` — Layer D part 1 & Revelation 2) `[PROVISIONAL]`
 
 - `[CANON]` **True function:** Deep-octave abyssal anchoring array bracing the thinnest section of
   Orelis's oceanic crust directly above the Hollow.
@@ -471,7 +450,7 @@ through **A → B → D → C**.
   column links to `silent_city`; `puz_expanse_abyssal_gate` opens one of two physical passages into
   `the_hollow`.
 
-### 8.5 The Fracture (`the_fracture` — M5 expansion, Layer D part 2 → C preview & Revelation 3) `[PROVISIONAL]`
+### 8.5 The Fracture (`the_fracture` — Layer D part 2 → C preview & Revelation 3) `[PROVISIONAL]`
 
 - `[CANON]` **True function:** Ruined high-ridge crustal amplifier from Era 7 where runaway
   mechanical phase-forcing tore a permanent standing-wave interference seam.
@@ -494,7 +473,7 @@ through **A → B → D → C**.
   from `silent_city`; `puz_fracture_seam_descent` opens the second physical passage into
   `the_hollow`.
 
-### 8.6 The Hollow (`the_hollow` — M5/M6 climax, Layer C & Revelation 4) `[PROVISIONAL]`
+### 8.6 The Hollow (`the_hollow` — climax, Layer C & Revelation 4) `[PROVISIONAL]`
 
 - `[CANON]` **True function:** The spherical core cavity of Orelis housing the **Anchor**, the
   folded **Chorus**, and the dual-outcome central coupler ring.
@@ -522,16 +501,16 @@ through **A → B → D → C**.
 
 ## 9. Revelations and optional mysteries
 
-### 9.1 The four core revelations (D-023 order: A → B → D → C)
+### 9.1 The four core revelations (A → B → D → C)
 
-| #   | Insight ID                     | Layer   | Revelation summary                                                                                                                                              | Overturns wrong theory                                             | Primary recontextualised regions                              | First reachable              | Canon     |
-| --- | ------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------- | ---------------------------- | --------- |
-| 1   | `ins_rev1_downward_instrument` | **B**   | **The downward instrument:** Submerged Ruins were built underwater for acoustic coupling; Arrival Basin is the dry upper rim of one downward-aimed instrument.  | "A coastal alien settlement was abandoned after rising seas."      | `arrival_basin` (5 entries)                                   | `submerged_ruins` (M4 slice) | `[CANON]` |
-| 2   | `ins_rev2_braced_shell`        | **B→D** | **The braced shell:** Silent City had no residents; every spire and abyssal pylon braces a thin accreted crust around an ancient body older than the planet.    | "A vanished metropolis built a deep machine or mine that failed."  | `arrival_basin`, `submerged_ruins`, `silent_city` (6 entries) | `drowned_expanse` (M5)       | `[CANON]` |
-| 3   | `ins_rev3_living_sustain`      | **D**   | **The living sustain:** The Fracture did not kill the builders; when machines proved unable to hold phase, they descended calmly into the Hollow as the Chorus. | "The builders perished in the catastrophe that tore the Fracture." | `arrival_basin`, `silent_city`, `drowned_expanse` (6 entries) | `the_fracture` (M5)          | `[CANON]` |
-| 4   | `ins_rev4_maintained_chord`    | **C**   | **The maintained chord & the choice:** Local physical constants are the Anchor's drifting standing wave; the player physically chooses to Harmonise or Unbind.  | "Anomalies are local quirks and my arrival here was an accident."  | `arrival_basin`, `silent_city`, `the_fracture` (7 entries)    | `the_hollow` (M5/M6)         | `[CANON]` |
+| #   | Insight ID                     | Layer   | Revelation summary                                                                                                                                              | Overturns wrong theory                                             | Primary recontextualised regions                              | First reachable   | Canon     |
+| --- | ------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------- | ----------------- | --------- |
+| 1   | `ins_rev1_downward_instrument` | **B**   | **The downward instrument:** Submerged Ruins were built underwater for acoustic coupling; Arrival Basin is the dry upper rim of one downward-aimed instrument.  | "A coastal alien settlement was abandoned after rising seas."      | `arrival_basin` (5 entries)                                   | `submerged_ruins` | `[CANON]` |
+| 2   | `ins_rev2_braced_shell`        | **B→D** | **The braced shell:** Silent City had no residents; every spire and abyssal pylon braces a thin accreted crust around an ancient body older than the planet.    | "A vanished metropolis built a deep machine or mine that failed."  | `arrival_basin`, `submerged_ruins`, `silent_city` (6 entries) | `drowned_expanse` | `[CANON]` |
+| 3   | `ins_rev3_living_sustain`      | **D**   | **The living sustain:** The Fracture did not kill the builders; when machines proved unable to hold phase, they descended calmly into the Hollow as the Chorus. | "The builders perished in the catastrophe that tore the Fracture." | `arrival_basin`, `silent_city`, `drowned_expanse` (6 entries) | `the_fracture`    | `[CANON]` |
+| 4   | `ins_rev4_maintained_chord`    | **C**   | **The maintained chord & the choice:** Local physical constants are the Anchor's drifting standing wave; the player physically chooses to Harmonise or Unbind.  | "Anomalies are local quirks and my arrival here was an accident."  | `arrival_basin`, `silent_city`, `the_fracture` (7 entries)    | `the_hollow`      | `[CANON]` |
 
-### 9.2 Optional cross-region mysteries (Pillar 5 — never required, deeply rewarding) `[PROVISIONAL]`
+### 9.2 Optional cross-region mysteries (never required, deeply rewarding) `[PROVISIONAL]`
 
 1. **`ins_opt_beacon_invitation` — The Patient Call (`spoilerTier: 3`):** Connecting the survey
    craft's deflected nav log (`basin_silent_craft`), Silent City's threshold beacon
@@ -575,7 +554,7 @@ through **A → B → D → C**.
   (`l, r, n, s, v, m, t`). Examples: **Orelis** (the planet), **Aurel** (the pale star), **Miren**
   (the builders). Zero real-world brands/places, zero borrowed genre terms, zero harsh apostrophe-
   heavy sci-fi clichés.
-- `[CANON]` **Player-facing text rules (British English):**
+- `[CANON]` **Player-facing voice (British English):**
   - Discovery `title`: Plain, concrete, non-interpretive (_"Split-Blade Stone Piers"_, _"Submerged
     Wall Flutes"_, _"Inert Survey Craft"_).
   - Discovery `observation`: Present tense, concrete, sensory, strictly neutral (_what is seen,
@@ -583,27 +562,17 @@ through **A → B → D → C**.
     `kilometres`, `centre`, `traveller`, `stabilise`).
   - Insight `statement`: Earned first-person plural or clear impersonal realisation, concise and
     weighty.
-- `[CANON]` **Content IDs:** Permanent lowercase `snake_case` matching `/^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/`
-  (`<= 64` chars), prefixed by region or kind (`basin_…`, `ruins_…`, `city_…`, `expanse_…`,
-  `fracture_…`, `hollow_…`, `pat_…`, `puz_…`, `ins_…`).
-- `[CANON]` **Spoiler-safe external reporting:** Outside spoiler zones, refer only to working region
-  names (`Arrival Basin`, `Submerged Ruins`, `Silent City`, `Drowned Expanse`, `The Fracture`, `The
-Hollow`) and structural graph counts (`discoveries`, `patterns`, `puzzles`, `insights`,
-  `recontextualizes` edges, `spoilerTier` distribution).
 
 ---
 
 ## 11. Retired canon (history)
 
-Kept per [CANON_RULES.md](CANON_RULES.md). Zero JSON files in `content/` relied on these entries at
-retirement.
-
 - `[RETIRED 2026-12-19]` _(v1, Section 3 & 8)_ Silent City described as containing "living
-  quarters" and "domestic chambers". Retired under D-023 to sharpen the Layer B architectural twist:
+  quarters" and "domestic chambers". Retired to sharpen the Layer B architectural twist:
   all Miren surface structures on Orelis are structural, observational or archival, with only
   minimal transit alcoves rather than civilian dwellings.
 - `[RETIRED 2026-12-19]` _(v1, Section 6 & 9)_ Single-outcome ending ("align the final calibration
   bridge to restore the reference phase") and Revelation 2 introducing Layer C ("sustains local
-  laws") in the midgame. Retired under D-023: Layer C now lands strictly at the ending (order
+  laws") in the midgame. Retired: Layer C now lands strictly at the ending (order
   A → B → D → C), and the ending is a two-way physical decision (**Harmonise** vs. **Unbind**) open
   to any player who reaches the Hollow and acts.

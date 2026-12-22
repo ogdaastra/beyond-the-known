@@ -27,7 +27,7 @@ fi
 
 if [ "$want_blender" = true ]; then
   if ! bash "$repo/tools/blender/install.sh"; then
-    echo "setup: WARNING Blender install failed; see tools/blender/README.md"
+    echo "setup: WARNING Blender install failed; see tools/blender/install.sh"
   fi
 fi
 
@@ -69,7 +69,7 @@ install_chromium || echo "setup: WARNING Chromium install failed; see playwright
 echo "setup: checking basisu"
 if ! command -v basisu >/dev/null || ! basisu -version >/dev/null; then
   bash "$repo/tools/asset-pipeline/install-basisu.sh" ||
-    echo "setup: WARNING basisu install failed; see tools/asset-pipeline/README.md"
+    echo "setup: WARNING basisu install failed; see tools/asset-pipeline/install-basisu.sh"
 fi
 
 echo "setup: checking ffmpeg"

@@ -47,7 +47,7 @@ export function createDiveLight() {
       const change = bus.on('puzzle:state-changed', ({ puzzle, state }) => {
         if (puzzle === control.id) set(state === 'solved', false);
       });
-      // The physical transition and A5's presentation event may arrive in
+      // The physical transition and the presentation event may arrive in
       // either order. A second notification must not restart a held shot.
       const cue = bus.on('revelation:staged', ({ puzzle }) => {
         if (staged && puzzle === control.id && control.active()) set(true, false);

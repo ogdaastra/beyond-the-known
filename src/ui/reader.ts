@@ -251,7 +251,7 @@ export function storyReader(
         else turn();
       };
       window.addEventListener('keydown', read);
-      // A5 presents synchronously after record. Fall back only for a standalone record.
+      // The story presents synchronously after record. Fall back only for a standalone record.
       const pending = new Set<DiscoveryId>();
       off.push(
         () => {

@@ -1,6 +1,6 @@
 import type { AudioService } from '../contracts';
 
-/** Silent AudioService. Agent 6 replaces it with the Web Audio engine. */
+/** Silent AudioService for tests and tools. */
 export function createNullAudio(): AudioService {
   return {
     unlocked: false,

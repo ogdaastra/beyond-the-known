@@ -15,7 +15,7 @@ import {
 } from './graph-model';
 import {
   auditAuthoringHygiene,
-  buildCoordinatorMarkdownReport,
+  buildMarkdownReport,
   buildStructuralSummary,
   computeStructuralCounts,
   maskSpoilerText,
@@ -751,7 +751,7 @@ function renderPuzzleLinkEditor(z: PuzzleDefinition): HTMLDivElement {
   const card = document.createElement('div');
   card.className = 'card';
   const h3 = document.createElement('h3');
-  h3.textContent = 'Edit links in place (non-gating, D-006)';
+  h3.textContent = 'Edit links in place (non-gating)';
   card.append(h3);
 
   const allInsightIds = editor.bundle.insights.map((i) => i.id).sort();
@@ -987,7 +987,7 @@ function renderInspector(): void {
   metaCard.append(dl);
   inspectorBody.append(metaCard);
 
-  // In-place wording editor (respects D-012 spoiler-safe lock on T1-T3 text)
+  // In-place wording editor (respects the spoiler-safe lock on T1-T3 text)
   if (node.kind === 'discovery' || node.kind === 'insight') {
     const canEditText = !safe || node.spoilerTier === 0;
     const textCard = document.createElement('div');
@@ -998,7 +998,7 @@ function renderInspector(): void {
     if (!canEditText) {
       const locked = document.createElement('p');
       locked.className = 'muted';
-      locked.textContent = `Disable Spoiler-safe (D-012) to edit T${String(node.spoilerTier)} text.`;
+      locked.textContent = `Disable Spoiler-safe to edit T${String(node.spoilerTier)} text.`;
       textCard.append(locked);
     } else {
       const form = document.createElement('div');
@@ -1275,11 +1275,11 @@ copySummaryBtn.addEventListener('click', () => {
 });
 
 copyReportBtn.addEventListener('click', () => {
-  const md = buildCoordinatorMarkdownReport(editor.set, editor.bundle, editor.report);
+  const md = buildMarkdownReport(editor.set, editor.bundle, editor.report);
   void navigator.clipboard
     .writeText(md)
     .then(() => {
-      statusMsg.textContent = 'Copied spoiler-free Markdown PR report to clipboard.';
+      statusMsg.textContent = 'Copied spoiler-free Markdown report to clipboard.';
     })
     .catch(() => {
       statusMsg.textContent = md;

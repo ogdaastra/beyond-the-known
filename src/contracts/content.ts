@@ -5,8 +5,6 @@
  * `content/<kind>/`. These schemas are the single source of truth for that JSON. They are
  * used at runtime (dev builds validate on load) and by `npm run validate:content`, which
  * also checks the mystery graph for broken references and unreachable discoveries.
- *
- * Changing a schema is an Interface Change: see docs/technical/INTERFACES.md.
  */
 import { z } from 'zod';
 import { MAX_STABLE_ID_LENGTH, STABLE_ID_PATTERN } from './ids';
@@ -21,7 +19,7 @@ const vec3Schema = z.tuple([z.number(), z.number(), z.number()]);
 /**
  * 0 = safe for anyone (what a player meets in the first minutes).
  * 1 = minor spoiler. 2 = major spoiler. 3 = core revelation.
- * Tooling uses this to produce spoiler-safe reports for the creative director.
+ * Tooling uses this to produce spoiler-safe reports.
  */
 export const spoilerTierSchema = z.number().int().min(0).max(3);
 export type SpoilerTier = z.infer<typeof spoilerTierSchema>;
@@ -34,7 +32,7 @@ const base = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Regions (owner: Agent 2)
+// Regions
 
 export const regionDefinitionSchema = z
   .object({
@@ -54,7 +52,7 @@ export const regionDefinitionSchema = z
 export type RegionDefinition = z.infer<typeof regionDefinitionSchema>;
 
 // ---------------------------------------------------------------------------------------------
-// Discoveries: evidence the player observes (owner: Agent 3)
+// Discoveries: evidence the player observes
 
 export const discoveryTypeSchema = z.enum([
   'signal',
@@ -125,7 +123,7 @@ export const discoveryDefinitionSchema = z
 export type DiscoveryDefinition = z.infer<typeof discoveryDefinitionSchema>;
 
 // ---------------------------------------------------------------------------------------------
-// Patterns: recurring observable features that tie evidence together (owner: Agent 3)
+// Patterns: recurring observable features that tie evidence together
 
 export const patternDefinitionSchema = z
   .object({
@@ -138,7 +136,7 @@ export const patternDefinitionSchema = z
 export type PatternDefinition = z.infer<typeof patternDefinitionSchema>;
 
 // ---------------------------------------------------------------------------------------------
-// Insights: understanding the player has demonstrated (owner: Agent 3)
+// Insights: understanding the player has demonstrated
 //
 // Collecting evidence is not understanding it. An insight is recorded only when the player
 // demonstrates it: by connecting evidence in the journal, or by solving the mechanism it explains.
@@ -174,7 +172,7 @@ export const insightDefinitionSchema = z
 export type InsightDefinition = z.infer<typeof insightDefinitionSchema>;
 
 // ---------------------------------------------------------------------------------------------
-// Puzzles: mechanisms in the world (owners: Agent 5 mechanics, Agent 3 meaning)
+// Puzzles: mechanisms in the world
 
 export const puzzleDefinitionSchema = z
   .object({
@@ -255,7 +253,7 @@ export const structureDefinitionSchema = z
 export type StructureDefinition = z.infer<typeof structureDefinitionSchema>;
 
 // ---------------------------------------------------------------------------------------------
-// Story slices: opening beats, arrival cards, chapters and goal lines (owner: Agent 3)
+// Story slices: opening beats, arrival cards, chapters and goal lines
 
 export const openingBeatSchema = z
   .object({
@@ -337,7 +335,7 @@ export const equipmentGrantSchema = z
   .object({
     id: stableIdSchema,
     name: z.string().min(1).max(60),
-    /** Physical discovery that grants this equipment (never an insight, Pillar 1 / D-006). */
+    /** Physical discovery that grants this equipment (never an insight). */
     discovery: stableIdSchema,
     capability: equipmentCapabilitySchema,
     description: z.string().min(1).max(240),

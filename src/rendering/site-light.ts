@@ -228,7 +228,7 @@ export function createSiteLights(
     response.set(...position, 0);
   };
   const off = bus.on('discovery:recorded', respond);
-  // A5's additive presentation event also covers intentional replays.
+  // The additive presentation event also covers intentional replays.
   type Moments = { 'story:moment-experienced': Parameters<typeof respond>[0] };
   const offReplay = (bus as EventBus<GameEventMap & Moments>).on(
     'story:moment-experienced',

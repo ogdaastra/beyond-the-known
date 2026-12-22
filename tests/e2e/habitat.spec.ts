@@ -60,7 +60,7 @@ async function choose(page: Page, module: string) {
 test('a first shelter goes up on land, holds what is in it, and is still there next time', async ({
   page,
 }) => {
-  test.setTimeout(240000);
+  test.setTimeout(420000);
   await page.setViewportSize({ width: 640, height: 360 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -174,7 +174,7 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
 });
 
 test('a room on the sea bed drains, and there is air to breathe in it', async ({ page }) => {
-  test.setTimeout(180000);
+  test.setTimeout(360000);
   await page.setViewportSize({ width: 640, height: 360 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

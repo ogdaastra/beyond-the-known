@@ -1,41 +1,28 @@
-> ⚠️ **SPOILERS.** This file specifies puzzle mechanisms, solutions and stable IDs across the game.
-> Creative director: stop reading here unless you want puzzles spoiled.
+> ⚠️ **Spoilers.** Puzzle mechanisms, solutions and stable IDs across the game.
 
-# Puzzle specifications & ID coordination brief (`@A5`)
+# Puzzles
 
-Agents-only brief for **T-M3-A3-02** (D-028). Coordinates permanent `PuzzleId` values, physical
-interaction models, solved conditions, save-state shapes and feedback expectations for Agent 5's
-content-driven puzzle framework (`T-M3-A5-02`) and second-region mechanisms (`T-M4-A5-02`).
-
-Every puzzle obeys **D-005** (permanent lowercase `snake_case` IDs), **D-006 / AGENTS.md rule 8**
-(mechanisms respond to the correct physical action from minute one; never call `hasInsight()`),
-and **D-019** (no combat or failure states). All definitions use the existing
-`puzzleDefinitionSchema` in `src/contracts/content.ts` with zero contract changes.
+Every mechanism responds to the right physical action from the first minute, whatever the journal says.
+None can be failed.
 
 ---
 
-## 1. Chain 1 vertical-slice puzzles (M3 / M4 — `[CANON]`)
+## 1. The first two regions (`[CANON]`)
 
-### 1.1 `puz_basin_upper_conduit` (`arrival_basin`, Tier 0 — live in JSON via T-M2-A3-21)
+### 1.1 `puz_basin_upper_conduit` (`arrival_basin`, Tier 0)
 
-- **Content JSON:** `content/puzzles/arrival_basin.json`
 - **Anchor:** `[-26, 1.13, -56]` (beside `basin_sealed_aperture` and `basin_coastal_glyphs`)
 - **Controls:** 3 interactive pillars (`basin_control_1`, `basin_control_2`, `basin_control_3`),
   verb `use`, each cycling integers `1 → 2 → 3 → 4 → 1`.
 - **Solved condition:** `[1, 2, 3]` (matching the 1:2:3 interval carved on `basin_coastal_glyphs`).
-- **Save state (`puzzles` section):** `[number, number, number]` (already implemented in
-  `src/gameplay/mechanism.ts`).
 - **Feedback on solve:**
   - Physical: recessed floor hatch drops cleanly into its pocket; luminous lock bar illuminates
     (readable in monochrome).
   - Audio & caption: sustained triad chord + neutral caption (`Mechanism engaged.`).
-  - Events: `puzzle:state-changed` (`'solved'`), `discovery.notifyPuzzleSolved('puz_basin_upper_conduit')`,
-    `save:requested` (`'checkpoint'`).
-- **Explained by (author-only, non-gating):** `ins_harmonic_grammar`.
+- **Explained by:** `ins_harmonic_grammar`.
 
-### 1.2 `puz_ruins_resonance_sluice` (`submerged_ruins`, Tier 1 — staged when region JSON lands)
+### 1.2 `puz_ruins_resonance_sluice` (`submerged_ruins`, Tier 1)
 
-- **Planned content JSON:** `content/puzzles/submerged_ruins.json`
 - **Anchor:** `[-18, -26, -224]` (Bench 2 western edge overlooking the `−52 m` off-axis abyssal
   cut, beside `ruins_flooded_sluice_gate`).
 - **Physical layout:** An air-locked acoustic chamber behind a shuttered seawater intake sluice
@@ -43,25 +30,19 @@ and **D-019** (no combat or failure states). All definitions use the existing
   `use`, each toggling `0` (closed) / `1` (open).
 - **Solved condition:** `[1, 1]` (both outer intake and inner chamber sluice opened so seawater
   floods the dry chamber and couples the seabed sub-harmonic).
-- **Save state (`puzzles` section):** `[0 | 1, 0 | 1]` (or boolean pair).
 - **Feedback on solve:**
   - Physical: rushing water cue fills the inner chamber; western shutter slides aside to open the
     panoramic view down into the `−52 m` abyssal cut (`[-30, -52, -220]`) and upward along the
     submerged ribs.
   - Audio & caption: muffled rasp clears into a pure sustained deep harmonic chord + caption
     (`Chamber flooded; deep resonance coupled.`).
-  - Events: `puzzle:state-changed` (`'solved'`),
-    `discovery.notifyPuzzleSolved('puz_ruins_resonance_sluice')`, `save:requested` (`'checkpoint'`).
-- **Explained by (author-only, non-gating):** `ins_built_for_water`.
+- **Explained by:** `ins_built_for_water`.
 
 ---
 
-## 2. Reserved planet-wide `PuzzleId` registry (M5 / M6 — `[PROVISIONAL]`)
+## 2. Every puzzle (`[PROVISIONAL]` beyond the first two)
 
-Reserved so Agent 5's content-driven puzzle framework (`T-M3-A5-02`) can support reusable control
-primitives (`cycler`, `valve_toggle`, `coupler_bank`) without future ID collisions:
-
-| Puzzle ID                       | Region            | Primitive archetype                  | Controls & solution                | Explained by (non-gating)     | Tier |
+| Puzzle ID                       | Region            | Kind                                 | Controls & solution                | Explained by                  | Tier |
 | ------------------------------- | ----------------- | ------------------------------------ | ---------------------------------- | ----------------------------- | ---: |
 | `puz_basin_upper_conduit`       | `arrival_basin`   | `cycler` (3 × `1..4`)                | `[1, 2, 3]`                        | `ins_harmonic_grammar`        |    0 |
 | `puz_ruins_resonance_sluice`    | `submerged_ruins` | `valve_toggle` (2 × `0..1`)          | `[1, 1]`                           | `ins_built_for_water`         |    1 |
@@ -76,13 +57,5 @@ primitives (`cycler`, `valve_toggle`, `coupler_bank`) without future ID collisio
 
 ---
 
-## 3. Coordination notes for `@A5`
-
-1. **Zero schema changes needed now:** Every puzzle above fits `puzzleDefinitionSchema` (`id`,
-   `region`, `mechanism`, `explainedBy`, `spoilerTier`) cleanly.
-2. **Save compatibility (D-007):** Keeping each puzzle's saved state keyed by `PuzzleId` inside
-   the `puzzles` save section lets `T-M3-A5-02` migrate from `BasinMechanism` to a data-driven
-   registry without breaking existing `arrival_basin` saves.
-3. **Ending parity (D-023):** `puz_hollow_calibration_bridge` and `puz_hollow_release_conduit`
-   are mutually exclusive once latched, both openable from minute one by physical alignment alone,
-   and neither checks `hasInsight()`.
+The two endings, `puz_hollow_calibration_bridge` and `puz_hollow_release_conduit`, exclude each other
+once latched. Both can be opened by physical alignment alone.

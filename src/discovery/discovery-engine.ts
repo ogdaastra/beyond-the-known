@@ -36,8 +36,7 @@ const discoverySaveV1 = z.object({
 export type DiscoverySaveV1 = z.infer<typeof discoverySaveV1>;
 
 /**
- * Records evidence and earned understanding. M0 reference implementation of the
- * DiscoveryService contract; Agent 5 owns it from here.
+ * Records evidence and earned understanding. Implements the DiscoveryService contract.
  *
  * Evidence is recorded when observed. Insights are earned only when the player demonstrates
  * them (a matching journal connection, or solving the puzzle the insight explains).

@@ -1,7 +1,7 @@
 import { Mesh, MeshLambertMaterial, type BufferGeometry } from 'three';
 import type { RenderService } from '../contracts';
 
-// D-020. Keep the foreground survey clear of these distant profiles. Each
+// Keep the foreground survey clear of these distant profiles. Each
 // presents its broad side to the upper rim, leaving the northern arc empty.
 export const horizon = [
   { key: 'fins', position: [-204, -2, -156], yaw: 1.05, scale: [1.2, 1.75, 1.2] },

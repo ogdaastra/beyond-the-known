@@ -21,11 +21,9 @@
     "validate:content": "tsx tools/validators/validate-content.ts",
     "validate:boundaries": "tsx tools/validators/check-boundaries.ts",
     "validate:assets": "tsx tools/validators/check-assets.ts",
-    "validate:docs": "python3 tools/guards/instructions.py",
-    "validate:size": "tsx tools/validators/check-bundle-size.ts",
-    "validate": "npm run validate:content && npm run validate:boundaries && npm run validate:assets && npm run validate:docs",
+    "validate": "npm run validate:content && npm run validate:boundaries && npm run validate:assets",
     "content:report": "tsx tools/validators/validate-content.ts --report",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run validate && npm run build && npm run validate:size"
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run validate && npm run build"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

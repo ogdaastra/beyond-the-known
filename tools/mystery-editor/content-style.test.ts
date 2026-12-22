@@ -24,7 +24,7 @@ function loadMainBundle() {
   return parseContent(files, 'main').bundle;
 }
 
-describe('player-facing journal text conventions (T-M2-A3-31)', () => {
+describe('player-facing journal text conventions', () => {
   it('uses British English across all player-facing discovery and insight texts', () => {
     const bundle = loadMainBundle();
     const texts: { id: string; field: string; text: string }[] = [];
@@ -72,7 +72,7 @@ describe('player-facing journal text conventions (T-M2-A3-31)', () => {
     }
   });
 
-  it('keeps discovery observations neutral and free of conclusions or exposition (Pillar 2, T-M4-A3-05)', () => {
+  it('keeps discovery observations neutral and free of conclusions or exposition', () => {
     const CONCLUSIVE_RULES: readonly { pattern: RegExp; hint: string }[] = [
       { pattern: /\bproves?\b/i, hint: 'avoid concluding "proves"; describe observable evidence' },
       { pattern: /\bmeans?\s+that\b/i, hint: 'avoid stating what evidence means in observations' },

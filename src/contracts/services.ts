@@ -37,7 +37,7 @@ import type { QualityPreset, QualitySettings } from './quality';
 import type { SaveEnvelope, SaveSectionProvider, SaveSlotSummary } from './save';
 
 // ---------------------------------------------------------------------------------------------
-// Clock (Agent 1)
+// Clock
 
 export interface GameClock {
   /** Simulation time in seconds (excludes paused time). */
@@ -49,7 +49,7 @@ export interface GameClock {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Rendering (Agent 1)
+// Rendering
 
 /** View models use camera-local metres, +Y up, -Z forward, 58 degrees vertical FOV. */
 export type RenderLayer = 'world' | 'effects' | 'debug' | 'viewmodel';
@@ -62,7 +62,7 @@ export interface RenderStats {
 }
 
 /**
- * A counted hold on a shared, immutable asset (D-026). Clone or instance it; never mutate or
+ * A counted hold on a shared, immutable asset. Clone or instance it; never mutate or
  * dispose the source. `release()` is idempotent; the last release frees shared resources.
  */
 export interface AssetLease<T> {
@@ -70,14 +70,14 @@ export interface AssetLease<T> {
   release(): void;
 }
 
-/** Shared GLB and KTX2 loading owned by the renderer (D-026). Request on load, never per frame. */
+/** Shared GLB and KTX2 loading owned by the renderer. Request on load, never per frame. */
 export interface RenderAssets {
   loadModel(url: string): Promise<AssetLease<{ readonly scene: Object3D }>>;
   loadTexture(url: string): Promise<AssetLease<Texture>>;
 }
 
 export interface RenderService {
-  /** Optional until Agent 1's adapter lands; callers fall back to placeholders when absent. */
+  /** Callers fall back to placeholders when absent. */
   readonly assets?: RenderAssets;
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
@@ -99,7 +99,7 @@ export interface RenderService {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Physics (Agent 1)
+// Physics
 
 export type CollisionGroup = 'terrain' | 'static' | 'dynamic' | 'player' | 'creature' | 'trigger';
 
@@ -192,7 +192,7 @@ export interface PhysicsService {
 }
 
 // ---------------------------------------------------------------------------------------------
-// World (Agent 2)
+// World
 
 export interface WaterSample {
   readonly submerged: boolean;
@@ -225,7 +225,7 @@ export interface AirSample {
 export type WaterMover = (position: Vec3, out: [number, number, number]) => boolean;
 
 /**
- * A validated water footprint for rendering (D-027): XZ metres, `min` inclusive, `max`
+ * A validated water footprint for rendering: XZ metres, `min` inclusive, `max`
  * exclusive, Y up. Gameplay still uses `sampleWater`, which stays authoritative.
  */
 export interface WaterSurface {
@@ -323,7 +323,7 @@ export interface SurvivalService {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Input (Agent 5)
+// Input
 
 export type InputAction =
   | 'move_forward'
@@ -363,7 +363,7 @@ export interface InputService {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Audio (Agent 6)
+// Audio
 
 export interface PlayOptions {
   readonly motif?: FieldMotif;
@@ -387,7 +387,7 @@ export interface AudioService {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Content database (Agent 6 maintains the loader; Agent 3 and 2 own the data)
+// Content database
 
 export interface ContentService {
   readonly bundle: ContentBundle;
@@ -402,7 +402,7 @@ export interface ContentService {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Discovery (Agent 5)
+// Discovery
 
 export interface DiscoveryRecord {
   readonly discovery: DiscoveryId;
@@ -436,7 +436,7 @@ export interface DiscoveryService {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Persistence (Agent 6)
+// Persistence
 
 export interface PersistenceService {
   register<T>(provider: SaveSectionProvider<T>): void;
