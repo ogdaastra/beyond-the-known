@@ -274,6 +274,45 @@ it('round-trips feet, stance and aim without interpolation, old input or duplica
   expect(emit).not.toHaveBeenCalled();
 });
 
+it('goes where a vehicle takes it, looks along with the hull, and steps out standing', () => {
+  let aboard = true;
+  const step = vi.fn((_dt: number, yaw: number, pitch: number) => ({
+    eye: [40, -6, -20] as Vec3,
+    yaw: yaw + 0.1,
+    pitch,
+    roll: 0.2,
+    stale: false,
+  }));
+  const { controller, body, held, pressed, look, frame, camera, emit, feet } = setup({
+    ride: () => (aboard ? { step } : null),
+  });
+  held.add('move_forward');
+  pressed.add('jump');
+  look[1] = 100;
+  frame(1);
+  expect(step).toHaveBeenCalledWith(dt, 0, expect.closeTo(-0.2, 5));
+  // Legs do nothing in a seat, and nothing done there is saved up for later.
+  expect(body.move).not.toHaveBeenCalled();
+  expect(camera.position.x).toBeCloseTo(40);
+  expect(camera.position.y).toBeCloseTo(-6);
+  expect(camera.rotation.y).toBeCloseTo(0.1);
+  expect(camera.rotation.z).toBeCloseTo(0.2);
+  const modes = () =>
+    emit.mock.calls
+      .filter(([type]) => type === 'player:movement-mode-changed')
+      .map(([, detail]) => (detail as { mode: string }).mode);
+  expect(modes()).toEqual(['piloting']);
+
+  aboard = false;
+  held.clear();
+  controller.setDown([4, 0, 6], 1.5, -0.1);
+  frame(1);
+  expect(feet).toEqual([4, 0, 6]);
+  expect(camera.rotation.y).toBeCloseTo(1.5);
+  expect(camera.rotation.z).toBe(0);
+  expect(modes()).toEqual(['piloting', 'walking']);
+});
+
 it('drops jump velocity and buffered taps on load and guards inactive providers', () => {
   const { controller, frame, pressed, feet } = setup();
   const provider = controller.saveProvider();

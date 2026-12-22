@@ -539,7 +539,7 @@
     "id": "slv_sled_12",
     "name": "Equipment sled",
     "model": "sled",
-    "at": [24, -199],
+    "at": [24, -222],
     "heading": -2.4,
     "parts": [
       {

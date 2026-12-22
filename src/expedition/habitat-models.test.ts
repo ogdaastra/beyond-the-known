@@ -4,7 +4,7 @@ import { ModelShop, layers } from './habitat-models';
 import { DOOR_HALF, shapeOf, spin } from './habitat-shapes';
 import { coverSolid, solidsOf, type Solid } from './habitat-solids';
 
-const rooms = ['room', 'dome', 'corridor', 'junction', 'airlock', 'window'];
+const rooms = ['room', 'dome', 'corridor', 'junction', 'airlock', 'window', 'dock'];
 const things = [
   ...['solar', 'thermal', 'floodlight', 'fabricator', 'locker', 'bunk'],
   ...['planter', 'battery', 'cradle', 'tank', 'shelf'],
@@ -13,7 +13,7 @@ const things = [
 it('draws every module in its own space for a modest number of triangles', () => {
   const shop = new ModelShop();
   for (const shape of [...rooms, ...things]) {
-    const { foot, top, socket } = shapeOf(shape);
+    const { foot, top, socket, berth } = shapeOf(shape);
     const parts = shop.get(shape);
     let triangles = 0;
     for (const layer of layers) {
@@ -27,7 +27,8 @@ it('draws every module in its own space for a modest number of triangles', () =>
       // Flanges and feet may overlap a neighbour a little. Nothing sticks out any further.
       const slack = socket === 'yard' ? 0.8 : 0.35;
       expect(box.min.x, label).toBeGreaterThan(foot.x0 - slack);
-      expect(box.max.x, label).toBeLessThan(foot.x1 + slack);
+      // A dock reaches out under the hull that it holds.
+      expect(box.max.x, label).toBeLessThan((berth?.x1 ?? foot.x1) + slack);
       expect(box.min.z, label).toBeGreaterThan(foot.z0 - slack);
       expect(box.max.z, label).toBeLessThan(foot.z1 + slack);
       expect(box.max.y, label).toBeLessThan(top + 0.7);

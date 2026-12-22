@@ -13,6 +13,7 @@ export const HULL = { long: 2.3, wide: 2.4, high: 0.75 } as const;
 const DRAUGHT = 1.3;
 const AHEAD = 5.4;
 
+type Writable<T> = { -readonly [K in keyof T]: T[K] };
 const slotSchema = z
   .object({ item: z.string(), count: z.number().int().min(1).max(999) })
   .nullable();
@@ -38,6 +39,12 @@ export interface VesselTraits extends Traits {
   /** 0 without a sounder. */
   readonly sonarMetres: number;
 }
+
+/** What a hull can do with nothing fitted. */
+const stock = (definition: VehicleDefinition): Writable<VesselTraits> => {
+  const { depth, speed, drain, cell, spaces, lightMetres } = definition;
+  return { depth, speed, drain, cell, spaces, lightMetres, noise: 1, wear: 1, sonarMetres: 0 };
+};
 
 /** Somewhere a vessel is held, with its nose to a hatch. */
 export interface Berth {
@@ -78,7 +85,7 @@ export class Vessel {
     this.cargo = new Inventory(definition.spaces, stackSize);
     // One module to a bay, whatever pile it came from.
     this.bays = new Inventory(definition.bays, () => 1);
-    this.traits = { ...definition, noise: 1, wear: 1, sonarMetres: 0 };
+    this.traits = stock(definition);
   }
 
   get name(): string {
@@ -230,7 +237,7 @@ export class Fleet {
   /** Work out what the hull can do now. False, and no change, when its cargo no longer fits. */
   private measure(vessel: Vessel, regardless = false): boolean {
     const { definition } = vessel;
-    const total = { ...definition, noise: 1, wear: 1, sonarMetres: 0 };
+    const total = stock(definition);
     for (const slot of vessel.bays.contents()) {
       const effects = this.items.get(slot?.item ?? '')?.fits?.effects;
       if (!effects) continue;
@@ -244,9 +251,8 @@ export class Fleet {
       total.lightMetres += effects.lightMetres ?? 0;
       total.sonarMetres = Math.max(total.sonarMetres, effects.sonarMetres ?? 0);
     }
-    const { depth, speed, drain, noise, wear, cell, spaces, lightMetres, sonarMetres } = total;
-    if (!vessel.cargo.resize(spaces) && !regardless) return false;
-    vessel.traits = { depth, speed, drain, noise, wear, cell, spaces, lightMetres, sonarMetres };
+    if (!vessel.cargo.resize(total.spaces) && !regardless) return false;
+    vessel.traits = total;
     this.settle(vessel);
     return true;
   }

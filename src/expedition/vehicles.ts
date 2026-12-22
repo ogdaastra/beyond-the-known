@@ -208,6 +208,8 @@ export class Vehicles implements GameSystem, AirPocket {
         }
       }),
     );
+    // A game that continues at boot was read before anything here was listening.
+    this.resume(services);
   }
 
   private name(vessel: Vessel): EntityId {
@@ -1168,7 +1170,7 @@ export class Vehicles implements GameSystem, AirPocket {
       [this.key('sprint'), 'faster'],
       [this.key('quiet'), 'quieter'],
       [this.key('lamp'), 'lights'],
-    ].map(([key = '', word = '']) => `${key} ${word}`);
+    ].map(([key = '', word = '']) => `${key}\u00a0${word}`);
     const help = this.helpFor > 0 && line ? keys.join(' · ') : '';
     const told = `${line}|${help}`;
     if (told === this.told) return;

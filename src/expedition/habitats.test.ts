@@ -334,3 +334,38 @@ it('opens for anybody on land', () => {
     lock.step(0.1, { powered: true, near: { inner: false, outer: true } });
   expect([lock.inner, lock.outer, lock.flooded]).toEqual([0, 1, false]);
 });
+
+it('puts a dock where a vehicle can reach it, and keeps the way in to it clear', () => {
+  const habitats = make();
+  const { home, ground } = first(habitats, -14);
+  const eye: Vec3 = [home.origin[0] - 9, -12.4, 0];
+  const side = portToward(habitats, home, eye);
+  const why = (waters: Ground) =>
+    habitats.propose(habitats.module('hab_dock'), aim(eye, side), waters).problem;
+  expect(why(flat(-14, { heightAt: (x) => (x < side[0] - 4 ? -11 : -14) }))).toMatch(/too high/);
+  expect(why(flat(-14, { depthAt: () => 0 }))).not.toBeNull();
+  // Only the water that the hull will lie in is obstructed.
+  expect(why(flat(-14, { blocked: ([x]) => x < side[0] - 4.5 }))).toMatch(/open water/);
+
+  const { piece } = build(habitats, 'hab_dock', aim(eye, side), ground);
+  const [berth] = habitats.berths();
+  if (!berth) throw new Error('No berth');
+  // The hull lies beyond the hatch with its nose turned to the room.
+  expect(berth.at[0]).toBeLessThan(side[0] - 5);
+  expect(berth.at[2]).toBeCloseTo(side[2], 3);
+  expect(-Math.sin(berth.heading)).toBeCloseTo(1, 3);
+  expect(habitats.roomAt(berth.step)).not.toBeNull();
+  expect(habitats.roomAt(berth.at)).toBeNull();
+
+  expect(habitats.hold(home, piece, [0, 0, 0])).toBeNull();
+  habitats.docked = (key) => key === berth.key;
+  expect(habitats.hold(home, piece, [0, 0, 0])).toMatch(/Move the vehicle/);
+
+  // Nothing else may stand in the berth, whatever it is joined to.
+  const over = habitats.propose(
+    habitats.module('hab_floodlight'),
+    aim([berth.at[0] - 5, -12.4, 1], [berth.at[0], -14, 0.4]),
+    ground,
+  );
+  expect(over.problem).toMatch(/needs that space to dock/);
+});

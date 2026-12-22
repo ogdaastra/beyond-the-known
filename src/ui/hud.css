@@ -135,4 +135,12 @@
   .hud-notification:not(:last-child) {
     display: none;
   }
+  /* With a prompt up, the readouts have the right half of the window. */
+  #ui-root:has(> :is(.interaction-prompt, .build-prompt):not([hidden])) .hud-notifications {
+    right: calc(46vw + 12px);
+    align-items: flex-start;
+  }
+  #ui-root:has(> :is(.interaction-prompt, .build-prompt):not([hidden])) .hud-notification {
+    max-width: 100%;
+  }
 }

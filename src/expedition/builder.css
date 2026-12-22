@@ -3,6 +3,7 @@
   top: 56%;
   left: 50%;
   transform: translateX(-50%);
+  box-sizing: border-box;
   max-width: min(94vw, 34em);
   padding: 0.35em 0.9em 0.45em;
   border-bottom: 2px solid #3fd6ff;
