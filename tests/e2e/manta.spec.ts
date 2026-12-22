@@ -160,12 +160,24 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   expect(again.cargo[0]).toEqual({ item: 'itm_iron_slate', count: 6 });
   expect(again.bays[0]).toEqual({ item: 'itm_pressure_frame', count: 1 });
 
-  // Out into the water, with the craft waiting beside the swimmer.
+  // Out into the water, with the craft waiting beside the swimmer. The swimmer starts to rise at
+  // once, so note the place on the way out.
+  await page.evaluate(() => {
+    const game = (window as Host).__BTK__;
+    game?.bus.on('vehicle:instruments', (shown) => {
+      if (shown) return;
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          document.body.dataset['out'] ??= JSON.stringify(game.render.camera.position.toArray());
+        }),
+      );
+    });
+  });
   await page.keyboard.press('e');
   await expect(gauge(page)).toContainText('Air', { ignoreCase: true, timeout: 30000 });
   await expect.poll(async () => (await craft(page)).piloted).toBe(false);
   const parked = await craft(page);
-  const swimmer = await eye(page);
+  const swimmer = JSON.parse(await page.evaluate(() => document.body.dataset['out'] ?? '')) as Vec3;
   expect(Math.hypot(...swimmer.map((v, i) => v - (parked.position[i] ?? 0)))).toBeLessThan(5);
   expect(errors).toEqual([]);
 });
@@ -216,9 +228,12 @@ test('a Manta docks with a room under the sea, and its pilot walks in dry', asyn
     .toBe(3);
   await expect(builder(page)).toHaveCount(0);
 
-  // Its nose points at the room, so its left side faces -Z here.
-  await face(page, at(-14.4, 1.7, -2.6), at(-14.2, 3, 1));
-  await expect(prompt(page)).toContainText('Board the Manta', { timeout: 20000 });
+  // Its nose points at the room, so its left side faces -Z here. The current soon carries a
+  // swimmer out of reach, so start upstream, and line up again if a slow machine misses it.
+  await expect(async () => {
+    await face(page, at(-14, 1.7, -2.2), at(-14.2, 3, 1));
+    await expect(prompt(page)).toContainText('Board the Manta', { timeout: 2000 });
+  }).toPass({ timeout: 60000 });
   await page.keyboard.press('e');
   await expect(helm(page)).toContainText('E · Dock', { timeout: 30000 });
   await page.keyboard.press('e');

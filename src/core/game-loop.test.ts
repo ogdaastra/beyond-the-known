@@ -67,6 +67,14 @@ describe('GameLoop', () => {
     expect(clock.elapsed).toBe(0);
   });
 
+  it('keeps to real time at four frames a second', () => {
+    const clock = new SimulationClock();
+    const loop = new GameLoop({ clock, scheduler: manualScheduler, systems: [] });
+    loop.tick(0);
+    for (let i = 1; i <= 8; i += 1) loop.tick(i * 250);
+    expect(clock.elapsed).toBeCloseTo(2, 6);
+  });
+
   it('caps sub-steps after a long stall instead of spiralling', () => {
     let fixed = 0;
     const loop = new GameLoop({
