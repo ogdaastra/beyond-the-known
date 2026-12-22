@@ -85,9 +85,12 @@ test('a burst keeps one counted caption, other notices and every cue', async ({ 
     pulse();
     pulse();
     off();
-    return arrivals;
+    // Read at once: a notice stays up for four wall seconds, which one slow frame can use up.
+    // Sounds near the start can add captions of their own.
+    const rows = [...document.querySelectorAll('.hud-notification')]
+      .map((row) => row.textContent)
+      .filter((text) => text.startsWith('A pulse') || text === 'Other notice');
+    return { arrivals, rows };
   });
-  expect(received).toBe(3);
-  const rows = page.locator('.hud-notification');
-  await expect(rows).toHaveText(['A pulse sounds. × 3', 'Other notice']);
+  expect(received).toEqual({ arrivals: 3, rows: ['A pulse sounds. × 3', 'Other notice'] });
 });

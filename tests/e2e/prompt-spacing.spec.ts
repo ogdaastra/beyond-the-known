@@ -29,13 +29,21 @@ test('large captions leave the active prompt and scan area clear', async ({ page
           game.bus.emit('ui:notification', { kind: 'system', text });
         }
       }
+      // Captions stay up for four wall seconds, so measure them before a slow frame uses that up.
+      const box = (element: Element | null | undefined) => {
+        if (!element) return null;
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      return {
+        box: box(document.querySelector('.hud-notifications')),
+        last: box([...document.querySelectorAll('.hud-notification')].at(-1)),
+      };
     }, active);
-  await focus(true);
+  const { box, last } = await focus(true);
   const prompt = page.locator('.interaction-prompt');
   await expect(prompt).toBeVisible();
   const notices = page.locator('.hud-notifications');
-  const box = await notices.boundingBox();
-  const last = await notices.locator('.hud-notification').last().boundingBox();
   if (!box || !last) throw new Error('No captions');
   expect(box.y + box.height).toBeLessThan(0.42 * 360);
   expect(last.y).toBeGreaterThanOrEqual(0);
