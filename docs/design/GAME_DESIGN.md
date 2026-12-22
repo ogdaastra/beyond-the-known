@@ -104,7 +104,7 @@ planets, combat, procedural generation of core content, voice acting. Crafting, 
 habitats, wildlife and optional survival are in scope from 2026-12-21 (D-050).
 
 Danger is environmental (depth, cold, heat, weather, darkness, the unknown). Three difficulties
-change how hard it presses and never what can be found (DECISIONS.md, D-056). No combat at all (DECISIONS.md,
+change how hard it presses and never what can be found (DECISIONS.md, D-057). No combat at all (DECISIONS.md,
 D-019).
 
 ## Accessibility baseline
