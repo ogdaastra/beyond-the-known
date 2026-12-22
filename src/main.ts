@@ -287,6 +287,7 @@ async function boot(): Promise<void> {
       score?.setVolume(level);
     },
     render.quality.preset,
+    params.has('debug'),
   );
   const content = createContentService(bundle);
   const coast = set === 'main' ? createCoastFinishes(render) : undefined;
@@ -546,7 +547,7 @@ async function boot(): Promise<void> {
     : buildRange(services, interaction, target);
 
   const playOpening = () => {
-    showOpening(uiRoot, services, settings.values.captions);
+    showOpening(uiRoot, services, settings.values.subtitles);
   };
   // Init order controls registration and reverse teardown. The loop sorts by system order.
   const systems: GameSystem[] = [
@@ -585,7 +586,7 @@ async function boot(): Promise<void> {
       },
     },
     ...(streamed && !orbitOnly
-      ? [routeHud(uiRoot), storyReader(uiRoot, () => settings.values.captions, staging)]
+      ? [routeHud(uiRoot), storyReader(uiRoot, () => settings.values.subtitles, staging)]
       : []),
     createPauseMenu(
       uiRoot,

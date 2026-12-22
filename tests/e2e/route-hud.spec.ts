@@ -1,13 +1,25 @@
 import { expect, test } from '@playwright/test';
 import type { GameServices } from '../../src/contracts';
-import { enterGame } from '../enter-game';
+import { enableOverlay, enterGame } from '../enter-game';
 
-test('the route shows a question and a regional arrival after the opening', async ({ page }) => {
+test('the journal holds the route question until the player opts into field directions', async ({
+  page,
+}) => {
   test.slow();
   await page.setViewportSize({ width: 800, height: 450 });
   await page.goto('/');
   await enterGame(page);
   const goal = page.locator('.route-goal');
+  await expect(page.locator('.route-arrival h2')).toBeVisible();
+  await expect(goal).toBeHidden();
+  await page.keyboard.press('j');
+  await expect(
+    page.getByRole('dialog', { name: 'Journal' }).locator('.route-goal'),
+  ).toBeInViewport();
+  await expect(goal.locator('span')).not.toBeEmpty();
+  await page.keyboard.press('Escape');
+  await expect(goal).toBeHidden();
+  await enableOverlay(page, 'Show investigation during play');
   await expect(goal).toBeVisible();
   await expect(page.locator('[data-goal]')).toHaveCount(1);
   const pause = await page.locator('.pause-open').boundingBox();
@@ -15,7 +27,6 @@ test('the route shows a question and a regional arrival after the opening', asyn
   if (!pause || !panel) throw new Error('Missing controls');
   expect(panel.y + panel.height).toBeLessThanOrEqual(pause.y);
   await expect(goal.locator('span')).not.toBeEmpty();
-  await expect(page.locator('.route-arrival h2')).toBeVisible();
   await page.locator('#game-canvas').click();
   await expect(goal).toBeInViewport();
 });

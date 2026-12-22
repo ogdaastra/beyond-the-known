@@ -4,10 +4,10 @@
   box-sizing: border-box;
   max-width: calc(100vw - 10rem);
   padding: 0.6em 2.9em 0.6em 0.9em;
-  border-inline-start: 3px solid #3fd6ff;
-  border-radius: 3px;
-  background: rgb(10 24 36 / 94%);
-  color: #f0f1df;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--panel);
+  color: var(--paper);
   font:
     calc(1rem * var(--text-scale, 1))/1.5 system-ui,
     sans-serif;
@@ -25,7 +25,7 @@
   font:
     650 1em/1.25 system-ui,
     sans-serif;
-  color: #75e1fa;
+  color: var(--gold);
 }
 .control-hints button {
   position: absolute;
@@ -38,7 +38,8 @@
     sans-serif;
   background: #203b4c;
   color: inherit;
-  border: 1px solid #648a9e;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
   cursor: pointer;
 }
 .control-hints button:focus-visible {

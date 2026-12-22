@@ -48,7 +48,7 @@ it('captures independent bindings and preferences and validates imports before a
   expect(settings.input.bindings().move_forward).toEqual(['KeyY', 'ArrowUp']);
 });
 
-it('shows control hints on older slots and preserves dismissal on new saves', () => {
+it('keeps the field clear on older slots and preserves opt-in overlays on new saves', () => {
   const settings = setup();
   const provider = settings.provider(() => {});
   const old = {
@@ -57,12 +57,22 @@ it('shows control hints on older slots and preserves dismissal on new saves', ()
     preset: undefined,
     brightNights: undefined,
   };
-  settings.values.controlHints = false;
-  const dismissed = provider.capture();
+  settings.values.controlHints = true;
+  settings.values.showGoal = true;
+  settings.values.captions = true;
+  const enabled = provider.capture();
   provider.restore(provider.parse(old));
-  expect(settings.values.controlHints).toBe(true);
+  expect(settings.values.controlHints).toBe(false);
   expect(settings.values.brightNights).toBe(false);
   expect(settings.values.preset).toBe('medium');
-  provider.restore(provider.parse(dismissed));
-  expect(settings.values.controlHints).toBe(false);
+  const migrate = provider.migrations.find((m) => m.from === 1);
+  provider.restore(provider.parse(migrate?.migrate(enabled)));
+  expect(settings.values).toMatchObject({
+    controlHints: false,
+    captions: false,
+    showGoal: false,
+    subtitles: true,
+  });
+  provider.restore(provider.parse(enabled));
+  expect(settings.values).toMatchObject({ controlHints: true, captions: true, showGoal: true });
 });

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { enterGame } from '../enter-game';
+import { enableOverlay, enterGame } from '../enter-game';
 
 test('the title offers a protected restart and a playable checkpoint', async ({ page }) => {
   test.slow();
@@ -17,6 +17,9 @@ test('the title offers a protected restart and a playable checkpoint', async ({ 
   await expect(start).toBeFocused();
   await enterGame(page);
   await expect(landscape).toHaveCount(0);
+  await expect(page.locator('.control-hints')).toBeHidden();
+  await expect(page.locator('.route-goal')).toBeHidden();
+  await enableOverlay(page, 'Control hints');
   await page.getByRole('button', { name: 'Dismiss control hints' }).click();
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   await page.reload();

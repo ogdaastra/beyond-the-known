@@ -94,6 +94,19 @@
     "needs": "hardware"
   },
   {
+    "id": "clear-field-menus",
+    "milestone": "M4",
+    "area": "interface",
+    "player": "Explore with a clear view and check the current direction in the journal",
+    "check": [
+      "Title, saves, pause, settings, journal and field kit share a keyboard-accessible layout",
+      "New and upgraded saves start with field directions, hints and ambient captions off",
+      "The journal shows the current direction and each optional overlay can be enabled separately"
+    ],
+    "passes": false,
+    "note": "D-059 moves the first direction into the journal by default. Verify the menus on the live build after merge."
+  },
+  {
     "id": "gather-and-make",
     "milestone": "M4",
     "area": "expedition",

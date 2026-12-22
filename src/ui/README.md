@@ -25,11 +25,13 @@ inside the active layer. Escape cancels key capture, goes back one layer or resu
 Rebind each key independently using physical keyboard codes. Shared keys require
 confirmation. Reset bindings restores the initial InputService mapping.
 
-Settings register the version 1 `settings` section before the initial restore. Changes apply
+Settings register the version 2 `settings` section before the initial restore. Changes apply
 immediately and request an autosave. Motion reduction defaults to the browser preference
 and stops the temporary camera orbit and HUD animation. The input adapter applies sensitivity
 and inversion, the render service supplies the camera and the audio service receives volume.
-Sound captions control the HUD descriptions of water and positional cues. Subtitles are reserved for dialogue.
+Sound captions control the HUD descriptions of water and positional cues. Story subtitles control sound descriptions in the opening, reader and journal.
+Version 1 saves migrate with field overlays off. Settings, bindings and story progress carry over.
+A fresh diagnostic session (`?debug`) starts with sound captions and the investigation visible.
 
 ## Proving grounds
 
@@ -57,11 +59,11 @@ Saves. Without pointer lock the controls remain available by mouse or keyboard.
 
 ## Control hints
 
-The default game shows the current movement, scanner, listening and swimming
+Enable Control hints in Settings to see the current movement, scanner, listening and swimming
 keys before mouse look. Use the dismiss button by mouse or keyboard to hide
 them for this save. Pause and select Settings → Control hints to bring them
 back. The strip gives way to focused actions, mouse look, menus, the debug
-readout and expanded or warning save controls. Older settings default to on.
+readout and expanded or warning save controls. This is off by default.
 
 ## Long journals
 
@@ -107,7 +109,8 @@ The opening and regional cards use the active story collection.
 
 ## Investigation and arrivals
 
-The question stays on screen during movement and updates from goal events.
+The current question appears at the top of the journal (J). Settings → Show investigation
+during play also keeps it on screen during movement. Both views use one prompt updated by goal events.
 Gameplay selects the first unfinished question from the active story. The HUD
 displays the current text with a chapter and the recorded fraction of a
 multi-part survey. Regional arrivals wait until the title and opening release
@@ -118,7 +121,7 @@ the clock.
 Record an observation to see a paged reader without losing mouse look or
 movement. Each page advances at reading speed. R moves ahead, closes on the
 last page or reopens the last observation. Rebinding R takes precedence.
-Captions follow the sound setting. The journal retains the full record.
+Captions follow the story subtitle setting. The journal retains the full record.
 While the reader is open on compact screens, the investigation moves to the
 opposite corner. The notification stack follows the height of the question
 as text wraps, leaving both the question and the page visible.
@@ -154,7 +157,6 @@ The journal's section picker keeps the full sequence and follow-up prompt
 available, including after restore. The existing saved physical state
 determines availability. Reading it has no effect on gameplay.
 
-The title uses one HUD-free frame of the game, framed independently of the
-active save. Its image sits behind the controls. It decodes asynchronously,
+The title uses an original illustration of the coast at dusk and a hand-drawn wordmark. Its image sits behind the controls. It decodes asynchronously,
 never blocks New game or Continue, and leaves a CSS sky if loading fails.
 The title and its image are removed together before field controls resume.

@@ -1,9 +1,7 @@
-import { enterGame } from '../enter-game';
+import { enableOverlay, enterGame } from '../enter-game';
 import { expect, test } from '@playwright/test';
 
-test('the default control hints follow settings, bindings and keyboard dismissal', async ({
-  page,
-}) => {
+test('opt-in control hints follow settings, bindings and keyboard dismissal', async ({ page }) => {
   test.slow();
   await page.setViewportSize({ width: 960, height: 600 });
   await page.goto('/');
@@ -12,6 +10,8 @@ test('the default control hints follow settings, bindings and keyboard dismissal
   const dismiss = page.getByRole('button', { name: 'Dismiss control hints' });
   const save = page.locator('.save-controls');
   await expect(save).toContainText('Autosaves', { timeout: 20_000 });
+  await expect(hints).toBeHidden();
+  await enableOverlay(page, 'Control hints');
   await expect(hints.getByRole('listitem')).toHaveText([
     'W A S D Move',
     'Q Hold to scan',

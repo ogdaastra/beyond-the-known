@@ -1,0 +1,170 @@
+#ui-root {
+  --paper: #f7f4e9;
+  --muted: #adc1c9;
+  --gold: #ffda9d;
+  --line: #9fcbd934;
+  --control: #aacfd512;
+  --panel: linear-gradient(130deg, #112936f7, #091926fc 60%, #0c1c28fc);
+  --panel-shadow: 0 24px 76px #010a1380, inset 0 1px 0 #ffffff09;
+  --focus: #ffdfab;
+  --round: 0.45rem;
+  --inset: clamp(1rem, 3vw, 2.4rem);
+}
+.menu-icon {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  pointer-events: none;
+}
+:where(.title-screen, .pause-menu, .slot-dialog, .opening, .kit-menu, .save-controls) {
+  font:
+    calc(1rem * var(--text-scale, 1))/1.5 system-ui,
+    sans-serif;
+  color: var(--paper);
+  font-variant-numeric: tabular-nums;
+  scrollbar-color: #67808b transparent;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+:is(.pause-menu, .slot-dialog, .kit-menu)::backdrop {
+  background: #030c17a8;
+  backdrop-filter: blur(6px);
+}
+:where(.pause-menu, .slot-dialog, .kit-menu) {
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--panel);
+  box-shadow: var(--panel-shadow);
+  padding: var(--inset);
+  max-width: 96vw;
+  max-height: 94dvh;
+  overflow-wrap: anywhere;
+}
+:where(.pause-menu, .slot-dialog) h2 {
+  margin: 0 0 0.55em;
+  font:
+    450 2em/1.2 system-ui,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+:where(.title-screen, .pause-menu, .slot-dialog, .opening, .save-controls, .kit-menu)
+  :where(button, select, input:not([type]), summary),
+.pause-open {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color 0.16s,
+    border-color 0.16s,
+    color 0.16s;
+}
+:where(.title-screen, .pause-menu, .slot-dialog, .opening, .save-controls, .kit-menu)
+  :where(button, select, input:not([type])) {
+  padding: 0.48em 0.9em;
+  background: var(--control);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+:where(.title-screen, .pause-menu, .slot-dialog, .opening, .save-controls, .kit-menu) option {
+  background: #102532;
+  color: var(--paper);
+}
+#ui-root :is(button, summary, select, input, textarea):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+:where(.title-screen, .pause-menu, .slot-dialog, .opening, .save-controls, .kit-menu)
+  :is(button:enabled, summary, select):hover {
+  background-color: #a5dbed21;
+  border-color: #b0dfe986;
+}
+:where(.title-screen, .pause-menu, .slot-dialog, .opening, .save-controls) button:disabled {
+  opacity: 0.53;
+  cursor: default;
+}
+.menu-action {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  width: 100%;
+  text-align: left;
+  padding: 0.9em 1.1em;
+  font-weight: 550;
+  line-height: 1.3;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--round);
+  letter-spacing: 0.015em;
+}
+.menu-action .menu-icon:first-child {
+  color: var(--gold);
+}
+.menu-action .menu-icon:last-child {
+  margin-inline-start: auto;
+  width: 1em;
+  opacity: 0.65;
+}
+.menu-action.primary,
+.opening button:first-of-type {
+  background: #ffe0ac;
+  border: 1px solid #ffe8c4;
+  color: #10212c;
+  font-weight: 650;
+}
+.menu-action.primary .menu-icon:first-child {
+  fill: currentColor;
+  color: inherit;
+}
+.menu-action.primary .menu-icon:last-child {
+  width: 1.35em;
+  opacity: 1;
+}
+.menu-action.primary:hover,
+.opening button:first-of-type:hover {
+  background-color: #ffedcc;
+  border-color: #fff1d2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='full'] :is(.pause-menu, .slot-dialog, .kit-menu)[open] {
+    animation: reveal-dialog 0.18s ease-out;
+  }
+  [data-motion='full'] .menu-action .menu-icon:last-child {
+    transition: transform 0.18s;
+  }
+  [data-motion='full'] .menu-action:hover .menu-icon:last-child {
+    transform: translateX(3px);
+  }
+}
+@keyframes reveal-dialog {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@media (max-height: 490px), (max-width: 560px) {
+  #ui-root {
+    --inset: 0.85rem;
+  }
+  :where(.pause-menu, .slot-dialog) h2 {
+    font-size: 1.45em;
+  }
+  .menu-action {
+    padding: 0.55em 0.8em;
+  }
+}
+#ui-root[data-motion='reduced'] :is(button, summary, input, select) {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #ui-root :is(button, summary, input, select) {
+    transition: none;
+  }
+}

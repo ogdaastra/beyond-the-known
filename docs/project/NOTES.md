@@ -22,6 +22,9 @@ Free of story. Keep it under a page: delete a line when it stops being true.
 
 ## Lessons
 
+- Use the ordinary title route to check the clear field view (D-059). A fresh diagnostic profile
+  shows directions and sound captions to make their events visible during a route check.
+
 - The debug panel limits one frame to 250 ms, so its p95 is not a measurement on a slow machine.
 - A script plays the first journey in five to six minutes. That says nothing about a person.
 - On 19 December the director found the game full of systems and empty of experience. Finishing

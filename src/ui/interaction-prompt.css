@@ -5,9 +5,10 @@
   transform: translateX(-50%);
   pointer-events: none;
   padding: 0.35em 0.8em;
-  border-bottom: 2px solid #3fd6ff;
-  color: #f0f1df;
-  background: #101c28;
+  border: 1px solid #9fcbd955;
+  border-radius: var(--round);
+  color: var(--paper);
+  background: #081a26ee;
   font:
     600 calc(1.125rem * var(--text-scale, 1))/1.5 system-ui,
     sans-serif;
