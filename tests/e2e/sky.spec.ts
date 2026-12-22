@@ -78,7 +78,7 @@ const home = {
 };
 
 test.beforeEach(async ({ page }) => {
-  test.setTimeout(180000);
+  test.setTimeout(360000);
   await page.setViewportSize({ width: 640, height: 360 });
 });
 

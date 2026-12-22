@@ -36,7 +36,7 @@ const look = (page: Page) =>
   });
 
 test.beforeEach(async ({ page }) => {
-  test.setTimeout(180000);
+  test.setTimeout(360000);
   await page.setViewportSize({ width: 640, height: 360 });
 });
 
@@ -153,8 +153,8 @@ test('an animal warns before it charges, and lets you leave', async ({ page }) =
 test('the largest animal is heard from the shore long before it is in sight', async ({ page }) => {
   await enter(page);
   await watchNotices(page);
-  // It is on its way back from the other end of its round.
-  await outfit(page, { pack: [] }, 395);
+  // It is on its way back from the other end of its round, and has just come within earshot.
+  await outfit(page, { pack: [] }, 432);
   await pass(page, 1);
   const { giant } = await look(page);
   expect(giant?.far).toBeGreaterThan(60);

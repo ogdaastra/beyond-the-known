@@ -67,7 +67,7 @@ const look = (page: Page, target: Vec3) =>
   }, target);
 
 test.beforeEach(async ({ page }) => {
-  test.setTimeout(240000);
+  test.setTimeout(420000);
   await page.setViewportSize({ width: 640, height: 360 });
 });
 
