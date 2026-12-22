@@ -1,7 +1,7 @@
 # Setup and running costs
 
 For the creative director. Free of story. You need one coding account, one cloud environment and a
-browser. Prompts to paste are on the launch kit page, which is built from [prompts/](prompts/).
+browser. Prompts to paste are in [prompts/](prompts/).
 
 ## The cloud environment
 
@@ -24,7 +24,7 @@ starting: if a step fails, the session sees a warning and can run it by hand.
 - Run **one session at a time** on this repository.
 - Start at **medium effort**. Raise it for one hard problem, such as the moving interior, not for
   everything.
-- Paste a prompt from the launch kit, or just say what you want. What you ask for comes first.
+- Paste a prompt from [prompts/](prompts/), or just say what you want. What you ask for comes first.
 
 ## Playing
 

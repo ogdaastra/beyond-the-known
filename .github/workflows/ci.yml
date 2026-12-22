@@ -38,7 +38,7 @@ jobs:
         with:
           fetch-depth: 0 # the next steps compare with the base branch
 
-      - name: Instructions, launch kit and feature checklist
+      - name: Instructions and feature checklist
         if: matrix.shard == 1
         run: python3 tools/guards/instructions.py
 

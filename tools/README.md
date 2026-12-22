@@ -7,7 +7,7 @@
 | `mystery-editor/` | Visualise and edit the discovery graph (M3)           |
 | `asset-pipeline/` | Generate and compress assets reproducibly (M1)        |
 | `blender/`        | Headless Blender (bpy) install, runner and smoke test |
-| `guards/`         | Instructions, launch kit and feature checklist        |
+| `guards/`         | Instructions and feature checklist                    |
 | `cloud/`          | Setup script for cloud sessions                       |
 
 Scripts are TypeScript run with `tsx`, except Blender scripts (Python, run with
