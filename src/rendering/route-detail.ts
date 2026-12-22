@@ -9,7 +9,7 @@ import {
 
 /**
  * Three normally submits a whole patch if one member is in view. Compact
- * the visible transforms and matching colours for the low world draw only.
+ * the visible transforms and matching colours for the current world draw.
  * Keep the source arrays, bounds, instance IDs and physics untouched.
  */
 export function createRouteDetail() {
@@ -19,12 +19,15 @@ export function createRouteDetail() {
   const hooks = new WeakMap<Object3D, () => void>();
   let eye: PerspectiveCamera | undefined;
   let pixels = 0;
+  let minDiameter = 1.25;
   function register(object: Object3D) {
     if (
       !(object instanceof InstancedMesh) ||
       hooks.has(object) ||
       !(
         object.name === 'basin-outcrops' ||
+        object.name === 'scree-flakes' ||
+        object.name === 'scree-grass' ||
         object.name.startsWith('coastal-') ||
         object.name === 'shelf-funnels' ||
         object.name === 'ruins-shelf-plates' ||
@@ -78,7 +81,7 @@ export function createRouteDetail() {
         // On Low, suppress speckle from tiny distant decorations. Use depth
         // to the near edge and the actual drawing buffer, including zoom.
         const depth = -sphere.center.applyMatrix4(eye.matrixWorldInverse).z - sphere.radius;
-        if (sphere.radius * pixels < depth * 1.25) continue;
+        if (sphere.radius * pixels < depth * minDiameter) continue;
         for (let j = 0; j < 16; j++) packed[16 * count + j] = source[16 * i + j] ?? 0;
         if (tints) for (let j = 0; j < 3; j++) pigment[3 * count + j] = tints[3 * i + j] ?? 0;
         count++;
@@ -110,7 +113,8 @@ export function createRouteDetail() {
   return {
     register,
     remove,
-    begin(camera: PerspectiveCamera, bufferHeight: number) {
+    begin(camera: PerspectiveCamera, bufferHeight: number, low = true) {
+      minDiameter = low ? 1.25 : 0;
       eye = camera;
       pixels = bufferHeight * camera.projectionMatrix.elements[5];
     },

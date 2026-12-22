@@ -35,6 +35,10 @@ The draw range resets after each camera. Unloading a tile releases its hooks.
 
 Keep vertex-displaced and animated geometry outside this view. Existing custom
 hooks, partial draws, material groups and instanced meshes pass through unchanged.
+
+For the coast, `route-detail.ts` packs visible rocks, flakes and plant clumps for each
+world draw and restores the original instance buffers afterwards. Medium and High
+keep every visible instance. Low also rejects subpixel fragments.
 After building, run
 `npx playwright test -c tests/perf/studies.config.ts terrain.study.spec.ts`
 to compare full and trimmed frames at spawn. Set `TERRAIN_IMAGE` to a JPEG path

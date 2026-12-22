@@ -144,7 +144,7 @@ approaches clear. Recheck the ground pivots after any terrain change.
 
 `makeBearings` follows the worn walk, turns up the coast, then crosses
 the channel and descends between the two banks. Each fork bends over
-the open side. Full tiles build one coloured surface. Contact uses the surveyed shell. The fluted edges in `stonework.ts` belong to the visible mesh only. Eviction releases both. Leave the middle open
+the open side. Contact uses the surveyed shell. The raised faces in `stonework.ts` load in 16 m groups within 46 m of their nearest edge. They stay resident until eviction and draw out to 52 m on departure. Leave the middle open
 to surface and keep both approaches to the controls clear.
 
 The broken arcs in `courts.ts` share that batch. Their centres follow
