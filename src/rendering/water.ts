@@ -1,23 +1,32 @@
 import {
-  Color,
   DoubleSide,
   Group,
   Mesh,
   PlaneGeometry,
   ShaderMaterial,
+  type Color,
+  type PerspectiveCamera,
   type Texture,
   type Vector3,
   type Scene,
+  type WebGLRenderer,
 } from 'three';
 import type { QualityPreset, WaterSurface } from '../contracts';
-import { shafts } from './shafts';
 import { createSeaLight } from './sea-light';
-import { waterTint } from './materials';
+import { seaOptics } from './sea-optics';
+import { createSeaView } from './sea-view';
 
 /** Authored rectangles share one plane and one material. Opaque terrain masks the banks. */
 export function createWater(
   scene: Scene,
-  sky: { airFogScale: { value: number }; horizon: Color; sunlight: Color; sunDirection: Vector3 },
+  sky: {
+    airFogScale: { value: number };
+    horizon: Color;
+    zenith: Color;
+    sunlight: Color;
+    sunDirection: Vector3;
+    disc: { value: number };
+  },
   light = createSeaLight(),
 ) {
   let reducedMotion = false;
@@ -30,6 +39,8 @@ export function createWater(
   /** How much rougher than a calm morning, and how hard it rains on it. */
   const chop = { value: 0 };
   const pelt = { value: 0 };
+  const view = createSeaView();
+  light.weave();
   const material = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -43,103 +54,187 @@ export function createWater(
       chop,
       pelt,
       time,
-      ...light.dive.uniforms,
-      ...light.passages.uniforms,
-      seaEyeDepth: light.uniforms.seaEyeDepth,
+      ...light.uniforms,
+      ...view.uniforms,
       sunlight: { value: sky.sunlight },
       sunDirection: { value: sky.sunDirection },
-      shallow: { value: waterTint(0, new Color()) },
-      middle: { value: waterTint(12, new Color()) },
-      deep: { value: waterTint(50, new Color()) },
       horizon: { value: sky.horizon },
+      zenith: { value: sky.zenith },
+      disc: sky.disc,
       airFogScale: sky.airFogScale,
     },
     vertexShader: `
       varying vec3 point;
+      varying float ahead;
       void main() {
         vec4 world = modelMatrix * vec4(position, 1.0);
         point = world.xyz;
-        gl_Position = projectionMatrix * viewMatrix * world;
+        vec4 seen = viewMatrix * world;
+        ahead = -seen.z;
+        gl_Position = projectionMatrix * seen;
       }`,
     fragmentShader: `
       varying vec3 point;
-      uniform vec3 shallow, middle, deep, horizon;
+      varying float ahead;
+      uniform vec3 horizon, zenith;
       uniform bool detail, ripples;
-      uniform sampler2D rippleMap;
-      uniform float time, airFogScale, seaEyeDepth, chop, pelt;
-      ${shafts}
+      uniform sampler2D rippleMap, seaBehind, seaBehindDepth, seaMirror;
+      uniform mat4 seaMirrorFrame, seaFrame;
+      uniform float time, airFogScale, seaEyeDepth, chop, pelt, seaPasses, disc;
+      uniform vec2 seaLens, seaPixels;
+      ${seaOptics}
       uniform vec3 sunlight, sunDirection;
+      vec2 sheet(vec2 at) { return texture2D(rippleMap, at).rg - 0.5; }
+      // Ripples of four sizes sliding across each other, longest first.
+      vec2 slopeAt(vec2 p, float path) {
+        vec2 slope = vec2(0.0);
+        if (detail && ripples) {
+          slope = 0.72 * sheet(p * 0.0137 + time * vec2(0.0037, 0.0049))
+            + 0.92 * sheet(p.yx * 0.041 + time * vec2(-0.0086, 0.0071)).yx
+            + 0.74 * sheet(p * 0.127 + time * vec2(0.020, -0.017))
+            + 0.55 * (1.0 - smoothstep(16.0, 60.0, path)) * sheet(p.yx * 0.39 + time * vec2(-0.047, -0.058)).yx;
+          slope *= 0.21 * (1.0 + 1.9 * chop);
+          if (pelt > 0.0) slope += pelt * 0.24 * (1.0 - smoothstep(5.0, 26.0, path))
+            * sheet(p * 1.3 + floor(time * 9.0) * vec2(0.37, 0.71));
+        } else if (ripples) {
+          // One stationary world-space sample. Stretch the crests along
+          // the bank and let the mip chain filter grazing views.
+          vec2 current = mat2(0.91, 0.41, -0.41, 0.91) * p;
+          slope = sheet(current * vec2(0.038, 0.14)) * vec2(0.21, 0.46) * (1.0 + chop)
+            * (1.0 - smoothstep(28.0, 95.0, path));
+        }
+        // Far off, the ripples are smaller than a pixel and mostly hide behind each other.
+        return slope * mix(1.0, 0.34, smoothstep(30.0, 320.0, path));
+      }
+      vec3 shown(vec3 linear) { return linearToOutputTexel(vec4(max(linear, 0.0), 1.0)).rgb; }
+      vec3 skyAt(vec3 ray) {
+        float t = 1.0 - smoothstep(0.087156, 0.939693, ray.y);
+        return mix(horizon, zenith, 1.0 - t * t * t);
+      }
+      // How far along the eye ray the world behind the surface is, or -1 for open sky.
+      float farAt(vec2 at, float path) {
+        float raw = texture2D(seaBehindDepth, at).r;
+        if (raw >= 0.999999) return -1.0;
+        float z = seaLens.x * seaLens.y / (seaLens.y - (seaLens.y - seaLens.x) * raw);
+        return z / ahead * path;
+      }
+      vec2 onScreen(vec3 at) {
+        vec4 clip = seaFrame * vec4(at, 1.0);
+        return clip.xy / clip.w * 0.5 + 0.5;
+      }
       void main() {
         vec3 offset = cameraPosition - point;
         float path = length(offset);
         vec3 view = offset / max(path, 0.001);
-        vec3 normal = vec3(0.0, 1.0, 0.0);
-        if (detail) {
-          // World-space slopes meet across adjacent rectangles. Fade subpixel ripples.
-          float swell = dot(point.xz, vec2(1.68, 1.26)) - 0.83*time
-            + 1.3 * sin(dot(point.xz, vec2(-0.72, 0.9)));
-          float crossWave = dot(point.xz, vec2(-2.5, 3.8)) + 1.12*time + 0.85 * sin(swell);
-          float ripple = dot(point.xz, vec2(-7.0, 11.0)) - 1.39*time + 1.7 * sin(crossWave);
-          normal.xz = vec2(0.055, 0.041) * cos(swell) * (1.0-smoothstep(1.0, 3.0, fwidth(swell)))
-            + vec2(-0.033, 0.052) * cos(crossWave) * (1.0-smoothstep(1.0, 3.0, fwidth(crossWave)))
-            + vec2(-0.026, 0.041) * cos(ripple) * (1.0-smoothstep(1.0, 3.0, fwidth(ripple)));
-          normal.xz *= 1.0 + 1.9 * chop;
-          if (pelt > 0.0) normal.xz += pelt * 0.24 * (1.0 - smoothstep(5.0, 26.0, path))
-            * (texture2D(rippleMap, point.xz * 1.3 + floor(time * 9.0) * vec2(0.37, 0.71)).rg - 0.5);
-          normal = normalize(normal);
-        } else if (ripples) {
-          // One stationary world-space sample. Stretch the crests along
-          // the bank and let the mip chain filter grazing views.
-          vec2 current = mat2(0.91,0.41,-0.41,0.91)*point.xz;
-          vec2 slope = texture2D(rippleMap, current * vec2(0.038,0.14)).rg - 0.5;
-          normal.xz = slope * vec2(0.21,0.46) * (1.0 + chop) * (1.0 - smoothstep(28.0,95.0,path));
-          normal = normalize(normal);
-        }
-        float edge = pow(1.0 - clamp(abs(dot(view, normal)), 0.0, 1.0), 5.0);
+        vec2 slope = slopeAt(point.xz, path);
+        vec3 normal = normalize(vec3(slope.x, 1.0, slope.y));
+        vec2 here = gl_FragCoord.xy * seaPixels;
         if (gl_FrontFacing) {
+          float facing = max(0.03, dot(view, normal));
+          float edge = pow(1.0 - facing, 5.0);
+          float mirrored = 0.02 + 0.98 * edge / (1.0 + 2.2 * chop);
           // The long view converges to the same air horizon as terrain and sky.
           // Even the clearest weather reaches full haze at 510 m, inside
           // the 600 m low far plane. Keep the nearby bed visible.
           float haze = smoothstep(65.0, 255.0, path * airFogScale);
-          float reflection = mix(0.025 + 0.87 * edge, 1.0, haze);
-          vec3 body = mix(shallow, middle, 0.48 + 0.44 * smoothstep(1.0, 18.0, path)) * seaSun;
-          vec3 surface = mix(body, horizon, reflection);
-          vec3 reflected = reflect(-view, normal);
-          float sun = clamp(dot(reflected, sunDirection), 0.0, 1.0);
-          float glint = 0.22 * pow(sun, 96.0);
-          if (detail) glint += 1.35 * pow(sun, 1600.0);
+          vec3 bounce = reflect(-view, normal);
+          bounce.y = max(0.02, bounce.y);
+          vec3 above = shown(skyAt(normalize(bounce)));
+          if (seaPasses > 1.5) {
+            // Where the surface were flat, this is the same line of sight as from the far side.
+            vec4 clip = seaMirrorFrame * vec4(point + bounce * 26.0, 1.0);
+            vec2 at = clip.xy / clip.w * 0.5 + 0.5;
+            float held = smoothstep(0.0, 0.03, min(min(at.x, 1.0 - at.x), min(at.y, 1.0 - at.y)));
+            above = mix(above, texture2D(seaMirror, at).rgb, held);
+          }
+          float hour = seaSun;
+          vec3 body = seaHue(6.0 + 5.0 * smoothstep(1.0, 40.0, path)) * 0.9 * hour;
+          vec3 through = body;
+          float shore = 0.0, thin = 1.0;
+          if (seaPasses > 0.5) {
+            float far = farAt(here, path);
+            float column = far < 0.0 ? 40.0 : far - path;
+            vec3 bent = normalize(vec3(-view.x, -view.y, -view.z) - 0.42 * vec3(slope.x, 0.0, slope.y));
+            vec2 at = clamp(onScreen(point + bent * min(column, 7.0)), 0.001, 0.999);
+            float bentFar = farAt(at, path);
+            // Something in front of the water is not behind it.
+            if (bentFar > 0.0 && bentFar < path + 0.02) { at = here; bentFar = far; }
+            if (bentFar > 0.0) through = texture2D(seaBehind, at).rgb;
+            if (far > 0.0) {
+              float deep = view.y * (far - path);
+              thin = smoothstep(0.0, 0.05, deep);
+              if (detail && ripples && deep < 1.0) {
+                // The water runs up the beach in thin lines, and leaves a broken edge.
+                float mottle = texture2D(rippleMap, point.xz * 0.21 + time * vec2(0.004, -0.006)).b;
+                float lace = texture2D(rippleMap, point.xz * 0.93 - time * vec2(0.011, 0.007)).b;
+                float swash = 0.07 + 0.05 * sin(time * 0.55 + mottle * 9.0);
+                float line = fract(deep * 1.7 + time * 0.085 + mottle * 0.9);
+                line = smoothstep(0.0, 0.06, line) * (1.0 - smoothstep(0.06, 0.30, line));
+                shore = 0.7 * (1.0 - smoothstep(swash * 0.4, swash + 0.06, deep)) * smoothstep(0.34, 0.62, lace);
+                shore += 0.5 * line * (1.0 - smoothstep(0.12, 0.8, deep)) * smoothstep(0.40, 0.66, lace);
+                shore *= (1.0 - smoothstep(26.0, 80.0, path)) * (1.0 + 0.5 * chop);
+              }
+            }
+          }
+          vec3 surface = mix(through, above, mirrored);
+          float sun = clamp(dot(reflect(-view, normal), sunDirection), 0.0, 1.0);
+          float glint = 0.20 * pow(sun, 96.0);
+          if (detail) glint += 1.5 * pow(sun, 900.0) + 2.4 * pow(sun, 4200.0);
           else if (ripples) glint += 0.93 * pow(sun, 620.0);
-          surface += sunlight * glint * (1.0 - haze);
-          float foam = 0.0;
+          glint *= disc;
+          surface += shown(sunlight * glint * (1.0 - haze)) * min(1.0, glint * 12.0);
+          float foam = min(1.0, shore);
           if (chop > 0.05 && ripples) {
             // Torn crests, strung out along the wind.
             vec2 blown = mat2(0.80, 0.60, -0.60, 0.80) * point.xz;
             float crest = texture2D(rippleMap, blown * vec2(0.021, 0.075) + vec2(0.0, time * 0.02)).b;
             float torn = texture2D(rippleMap, blown * vec2(0.19, 0.43) + time * 0.011).b;
-            foam = chop * smoothstep(0.60, 0.74, crest) * smoothstep(0.42, 0.66, torn)
-              * smoothstep(3.0, 9.0, path) * (1.0 - 0.7 * haze);
-            surface = mix(surface, horizon * 1.12 + 0.02, 0.72 * foam);
+            foam = max(foam, chop * smoothstep(0.60, 0.74, crest) * smoothstep(0.42, 0.66, torn)
+              * smoothstep(3.0, 9.0, path) * (1.0 - 0.7 * haze));
           }
+          surface = mix(surface, shown(horizon * 1.12 + 0.02), 0.78 * foam);
+          surface = mix(surface, shown(horizon), haze);
           // Stop transmitting the bottom before distant terrain ends.
-          float opacity = max(smoothstep(12.0, 55.0, path), max(reflection, max(foam, min(1.0, glint))));
-          gl_FragColor = vec4(surface, mix(0.32, 1.0, opacity));
+          float cover = max(smoothstep(12.0, 55.0, path), max(mirrored, max(foam, min(1.0, glint))));
+          gl_FragColor = vec4(surface, seaPasses > 0.5 ? max(thin, foam) : mix(0.2, 1.0, max(cover, haze)));
         } else {
-          vec3 exitLight = mix(shallow, middle, smoothstep(2.0, 12.0, path));
-          exitLight = mix(exitLight, deep, smoothstep(12.0, 45.0, path));
-          // Total internal reflection outside the overhead light window.
-          float windowLight = smoothstep(0.57, 0.82, -dot(view, normal));
-          float reach = 1.0 - smoothstep(8.0, 42.0, path);
-          vec3 underside = mix(deep, exitLight, reach * (0.26 + 0.56 * windowLight)) * seaSun;
-          gl_FragColor = vec4(underside, 1.0 - 0.46 * windowLight * reach);
-        }
-        #include <colorspace_fragment>
-        if (!gl_FrontFacing && seaEyeDepth > 0.0) {
-          gl_FragColor.rgb += seaScatter(-view, path, seaEyeDepth, time, detail);
+          // From below. Everything above the water is squeezed into one round window overhead,
+          // and past its edge the surface is a mirror for the sea itself.
+          vec3 ray = -view;
+          vec3 out_ = refract(ray, -normal, 1.333);
+          float open = 0.0;
+          vec3 above = vec3(0.0);
+          if (dot(out_, out_) > 0.0) {
+            float cosine = clamp(dot(out_, normal), 0.0, 1.0);
+            open = 1.0 - (0.02 + 0.98 * pow(1.0 - cosine, 5.0));
+            out_.y = max(0.0, out_.y);
+            vec3 light = skyAt(out_) * 1.16;
+            float sun = clamp(dot(out_, sunDirection), 0.0, 1.0);
+            light += sunlight * disc * (0.5 * pow(sun, 14.0) + 1.4 * pow(sun, 220.0) + 4.0 * pow(sun, 1800.0));
+            above = shown(light);
+          }
+          vec3 mirror = reflect(ray, -normal);
+          mirror.y = min(-0.02, mirror.y);
+          float glancing = 1.0 - smoothstep(0.0, 0.5, -mirror.y);
+          vec3 under = seaVeil(mirror, 24.0, max(0.0, seaEyeDepth - 3.0)) * (0.92 + 0.25 * glancing);
+          vec3 seen = seaSee(mix(under, above, open), ray, path, seaEyeDepth, time);
+          float alpha = 1.0;
+          if (seaPasses > 0.5) {
+            vec2 at = clamp(onScreen(point + normalize(ray - 0.5 * vec3(slope.x, 0.0, slope.y)) * 5.0), 0.001, 0.999);
+            float far = farAt(at, path);
+            // Land and anything floating, seen through the window.
+            if (far > path) seen = mix(seen, texture2D(seaBehind, at).rgb, open);
+          } else alpha = 1.0 - 0.42 * open;
+          gl_FragColor = vec4(seen, alpha);
         }
       }`,
   });
   return {
     light,
+    /** Draw what the surface shows of the world, just before the world itself. */
+    look(renderer: WebGLRenderer, camera: PerspectiveCamera, submerged: boolean, wanted: boolean) {
+      view.draw(renderer, scene, camera, root, submerged, wanted);
+    },
     setRippleMap(map: Texture) {
       rippleMap.value = map;
       ripples.value = true;
@@ -157,6 +252,7 @@ export function createWater(
     },
     replace(surfaces: readonly WaterSurface[]) {
       light.replace(surfaces);
+      view.replace(surfaces);
       root.clear();
       for (const { min, max, surfaceY } of surfaces) {
         const plane = new Mesh(geometry, material);
@@ -175,6 +271,7 @@ export function createWater(
       root.clear();
       geometry.dispose();
       material.dispose();
+      view.dispose();
     },
   };
 }

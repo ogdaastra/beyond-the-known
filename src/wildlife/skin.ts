@@ -266,6 +266,9 @@ export function enliven(material: MeshStandardMaterial, coat: Hide, time: { valu
         `#include <fog_vertex>
         #ifdef USE_FOG
           vFogDepth *= ${frame.fogScale.toFixed(3)};
+        #endif
+        #ifdef SEA_SEEN
+          seaThin = ${frame.fogScale.toFixed(3)};
         #endif`,
       );
     shader.fragmentShader =

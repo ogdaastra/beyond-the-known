@@ -202,7 +202,8 @@ export class Stonework {
       group.update = (camera) => {
         point.setFromMatrixPosition(camera.matrixWorld);
         group.worldToLocal(point);
-        cuts.visible = bounds.distanceToPoint(point) <= (cuts.visible ? 52 : 46);
+        const further = (group.userData['further'] as number | undefined) ?? 1;
+        cuts.visible = bounds.distanceToPoint(point) <= (cuts.visible ? 52 : 46) * further;
         if (cuts.visible && !cuts.geometry.index) this.flutes(pieces, cuts.geometry);
       };
     }

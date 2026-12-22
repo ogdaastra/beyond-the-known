@@ -40,7 +40,7 @@ import {
   sledLid,
 } from './sled-model';
 
-const VIEW = { low: 95, medium: 130, high: 170 } as const;
+const VIEW = { low: 160, medium: 400, high: 700 } as const;
 const HEARD = 46;
 const PING_SECONDS = 5;
 const OPEN_ANGLE = -1.95;

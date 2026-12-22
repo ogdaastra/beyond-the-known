@@ -121,12 +121,12 @@ function shelfPlateGeometry(): BufferGeometry {
 
 /**
  * Instanced seabed shelf plates and pale-rimmed benthic clusters flanking the
- * second-region story route. Culled completely outside the second region so
- * Arrival Basin pays zero draw calls.
+ * second-region story route. They stand there whether or not anybody has arrived,
+ * so that swimming in never makes them appear.
  */
 export function attachRuinsSeabed(
   bus: GameServices['bus'],
-  render: Pick<GameServices['render'], 'add' | 'remove' | 'camera'>,
+  render: Pick<GameServices['render'], 'add' | 'remove'>,
   world: Pick<GameServices['world'], 'heightAt'>,
 ) {
   const plateGeo = shelfPlateGeometry();
@@ -205,10 +205,8 @@ export function attachRuinsSeabed(
 
   return {
     update() {
-      const eye = render.camera.position;
-      const nearRuins = eye.x * eye.x + (eye.z + 200) * (eye.z + 200) < 82 * 82;
-      plates.visible = nearRuins && plates.count > 0;
-      clusters.visible = nearRuins && clusters.count > 0;
+      plates.visible = plates.count > 0;
+      clusters.visible = clusters.count > 0;
     },
     dispose() {
       onLoad();

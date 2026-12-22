@@ -17,7 +17,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { RenderService } from '../../contracts';
 import { createCoastalPlants } from './coastal';
-import { createMaterials, waterTint } from './index';
+import { seaHue } from '../sea-optics';
+import { createMaterials } from './index';
 
 const placements = {
   'arch-span': [-3, 0, -2],
@@ -238,7 +239,7 @@ export async function buildStudy(
       Math.max(0, 1 - Math.hypot(x, y) / 24);
     points.setXYZ(i, x, y, wave);
     const radius = Math.hypot(x, y);
-    waterTint(Math.max(0, radius - 3) * 1.25, tint)
+    seaHue(Math.max(0, radius - 3) * 1.25, tint)
       .lerp(reflectedSky, Math.min(1, Math.max(0, (radius - 12) / 45)))
       .multiplyScalar(0.86 + wave * 4)
       .toArray(colours, 3 * i);
@@ -265,7 +266,7 @@ export async function buildStudy(
       i,
       new Matrix4().makeScale(0.98, 0.16, 0.3).setPosition(i - 2.5, -0.36, 7.35),
     );
-    swatches.setColorAt(i, waterTint(path, new Color()));
+    swatches.setColorAt(i, seaHue(path, new Color()));
   }
   kit.add(swatches);
   function setLevel(level: 0 | 1) {

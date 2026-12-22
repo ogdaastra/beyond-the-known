@@ -1,8 +1,16 @@
 import type * as Three from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ACESFilmicToneMapping, FogExp2, Mesh, MeshStandardMaterial, SRGBColorSpace } from 'three';
+import {
+  ACESFilmicToneMapping,
+  Color,
+  FogExp2,
+  Mesh,
+  MeshStandardMaterial,
+  SRGBColorSpace,
+} from 'three';
 import { TypedEventBus } from '../core/event-bus';
 import type { GameServices } from '../contracts';
+import { seaHue, seaSight } from './sea-optics';
 import { createRenderSystem, createThreeRenderService } from './three-render-service';
 
 const resizeBuffer = vi.hoisted(() => vi.fn());
@@ -15,6 +23,7 @@ vi.mock('three', async (importOriginal) => {
       shadowMap = { enabled: false };
       setDrawingBufferSize = resizeBuffer;
       render = vi.fn();
+      getContext = () => ({ getExtension: () => null, getParameter: () => 'SwiftShader' });
       dispose = vi.fn();
     },
   };
@@ -24,6 +33,7 @@ function setup(clientWidth = 800, clientHeight = 400) {
   const disconnect = vi.fn();
   const browser = { devicePixelRatio: 3, addEventListener: vi.fn(), removeEventListener: vi.fn() };
   vi.stubGlobal('window', browser);
+  vi.stubGlobal('location', { search: '' });
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -132,7 +142,7 @@ describe('water rendering', () => {
     bus.emit('player:medium-changed', { medium: 'water', depth: 0.01 });
     service.setQuality('low');
     expect(fog.density).toBeGreaterThan(air.density);
-    expect(fog.color.getHex()).toBe(0x0b182a);
+    expect(fog.color.equals(air.color)).toBe(false);
     expect(sky.material.uniforms['underwater']?.value).toBe(true);
     bus.emit('player:medium-changed', { medium: 'air', depth: 0 });
     expect(fog.density).toBe(air.density);
@@ -221,21 +231,20 @@ it('uses camera entry, smooths dive bands and restores exposure across exits and
   service.connect(bus);
   renderer.toneMappingExposure = 1.25;
   const air = fog.density;
-  dive(6);
+  dive(20);
   service.advanceWeather(1);
   expect(fog.density).toBe(air);
   bus.emit('player:medium-changed', { medium: 'water', depth: 0 });
   const surface = fog.density;
-  dive(6);
+  dive(20);
   service.advanceWeather(0.05);
   const partial = renderer.toneMappingExposure;
   expect(partial).toBeLessThan(1.25);
-  expect(fog.density).toBe(surface); // Still just inside the first two metres.
   service.advanceWeather(0.05);
   expect(fog.density).toBeGreaterThan(surface);
   service.setQuality('low');
   expect(renderer.toneMappingExposure).toBeLessThan(partial);
-  expect(renderer.toneMappingExposure).toBeCloseTo(0.8);
+  expect(renderer.toneMappingExposure).toBeCloseTo(1.25 * (1 - (0.62 * 20) / 29));
   const deep = fog.density;
   dive(NaN);
   service.setWeather({ fogScale: 2 });
@@ -246,45 +255,42 @@ it('uses camera entry, smooths dive bands and restores exposure across exits and
   dive(8);
   expect(renderer.toneMappingExposure).toBe(1.25);
   expect(fog.density).toBe(air * 2);
-  bus.emit('player:medium-changed', { medium: 'water', depth: 6 });
+  bus.emit('player:medium-changed', { medium: 'water', depth: 20 });
   expect(fog.density).toBe(deep);
   const next = new TypedEventBus();
   service.connect(next);
   expect(renderer.toneMappingExposure).toBe(1.25);
   next.emit('player:medium-changed', { medium: 'water', depth: 0 });
-  dive(6);
+  dive(20);
   expect(fog.density).toBe(surface);
   service.dispose();
-  next.emit('player:dive-changed', { depth: 6, phase: 'submerged', breath: 1 });
+  next.emit('player:dive-changed', { depth: 20, phase: 'submerged', breath: 1 });
   expect(renderer.toneMappingExposure).toBe(1.25);
 });
 
-it.each([
-  [0, 12, 0x93ccc1],
-  [2, 12, 0x93ccc1],
-  [5, 11, 0x8ac1b8],
-  [12, 9, 0x6f9d9d],
-  [35, 6, 0x3c575f],
-  [50, 5, 0x152330],
-  [90, 5, 0x152330],
-] as const)('matches the underwater grade at %i metres', (depth, half, colour) => {
-  const { service } = setup();
-  const bus = new TypedEventBus();
-  service.connect(bus);
-  service.setQuality('low');
-  bus.emit('player:medium-changed', { medium: 'water', depth });
-  const fog = service.scene.fog;
-  if (!(fog instanceof FogExp2)) throw new Error('Missing fog');
-  expect(Math.exp(-((fog.density * half) ** 2))).toBeCloseTo(0.5);
-  expect(fog.color.getHex()).toBe(0x0b182a);
-  const sky = service.scene.getObjectByName('day-sky') as Three.Mesh<
-    Three.BoxGeometry,
-    Three.ShaderMaterial
-  >;
-  const overhead = sky.material.uniforms['overhead']?.value as Three.Color;
-  expect(overhead.getHex()).toBe(colour);
-  service.dispose();
-});
+it.each([0, 2, 5, 12, 35, 50, 90])(
+  'gives haze with a single colour the look of the water at %i metres',
+  (depth) => {
+    const { service } = setup();
+    const bus = new TypedEventBus();
+    service.connect(bus);
+    service.setQuality('low');
+    bus.emit('player:medium-changed', { medium: 'water', depth });
+    const fog = service.scene.fog;
+    if (!(fog instanceof FogExp2)) throw new Error('Missing fog');
+    expect(Math.exp(-((fog.density * seaSight(depth)) ** 2))).toBeCloseTo(0.5);
+    const hue = seaHue(depth, new Color()).multiplyScalar(0.8);
+    expect(fog.color.toArray()).toEqual(
+      hue.toArray().map((level): unknown => expect.closeTo(level, 6)),
+    );
+    const sky = service.scene.getObjectByName('day-sky') as Three.Mesh<
+      Three.BoxGeometry,
+      Three.ShaderMaterial
+    >;
+    expect(sky.material.uniforms['seaEyeDepth']?.value).toBeCloseTo(depth);
+    service.dispose();
+  },
+);
 
 vi.mock('./debug-menu', () => ({ installDebugMenu: () => () => {} }));
 

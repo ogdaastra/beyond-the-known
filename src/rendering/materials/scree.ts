@@ -235,6 +235,8 @@ export function scatterScree(tile: Mesh) {
         batches.push(clumps);
         near.add(clumps);
       }
+      // The largest stone is a couple of pixels across from here.
+      patch.userData['furthest'] = 90;
       patch.addLevel(near, 0);
       patch.addLevel(new Group(), 27, 0.13);
       group.add(patch);

@@ -101,6 +101,8 @@ export class SkyLook {
   readonly ground = new Color();
   fillPower = 0;
   sea = 1;
+  /** How much of the sunlight comes as a beam: none at night or through thick cloud. */
+  beam = 1;
   fog = 1;
   /** 0 by day, 1 when the stars are out. */
   dark = 0;
@@ -156,6 +158,7 @@ export class SkyLook {
     this.sky.lerp(this.grey, 0.7 * gloom);
     this.zenith.lerp(this.horizon, 0.72 * mist + 0.24 * cover * (1 - mist));
     this.disc = (1 - smoothstep(cloud, 0.55, 0.95)) * (1 - 0.8 * mist);
+    this.beam = this.disc * smoothstep(height, -0.01, 0.16) * (1 - 0.8 * gloom);
     // Mist is pale whatever the sun is doing, and a front darkens the air under it early.
     this.grey.copy(SLATE).multiplyScalar(luma(this.horizon));
     this.horizon.lerp(this.grey, 0.45 * mist).multiplyScalar(1 - 0.42 * front * (1 - gloom ** 3));

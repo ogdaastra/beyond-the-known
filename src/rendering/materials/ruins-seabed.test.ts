@@ -11,7 +11,7 @@ function setup() {
   let floor: number | null = null;
   const art = attachRuinsSeabed(
     bus,
-    { camera, add: (o: Object3D) => scene.add(o), remove: (o: Object3D) => scene.remove(o) },
+    { add: (o: Object3D) => scene.add(o), remove: (o: Object3D) => scene.remove(o) },
     { heightAt: () => floor },
   );
   const plates = scene.getObjectByName('ruins-shelf-plates');
@@ -63,20 +63,19 @@ it('anchors shelf plates and seabed clusters on deep resident ground and cleans 
   expect(bus.listenerCount('world:chunk-unloaded')).toBe(0);
 });
 
-it('culls completely outside the second region so Arrival Basin pays zero draw calls', () => {
+it('stands there before anybody arrives, so that swimming in never makes it appear', () => {
   const { art, plates, clusters, camera, ground, bus } = setup();
+  art.update();
+  expect(plates.visible).toBe(false);
   ground(-18);
   bus.emit('world:chunk-loaded', { chunk: '0,-4', lod: 'full' });
 
-  camera.position.set(0, -14, -196);
-  art.update();
-  expect(plates.visible).toBe(true);
-  expect(clusters.visible).toBe(true);
-
-  camera.position.set(0, 6, 40);
-  art.update();
-  expect(plates.visible).toBe(false);
-  expect(clusters.visible).toBe(false);
+  for (const z of [-196, 40]) {
+    camera.position.set(0, -14, z);
+    art.update();
+    expect(plates.visible).toBe(true);
+    expect(clusters.visible).toBe(true);
+  }
 
   art.dispose();
 });

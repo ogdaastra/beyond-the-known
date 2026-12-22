@@ -100,7 +100,9 @@ import { KitMenu, type KitTab } from './expedition/kit-menu';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { surveyPick } from './expedition/survey-pick';
 import { arcCutter } from './expedition/arc-cutter';
+import { Breath } from './expedition/breath';
 import { Salvage } from './expedition/salvage';
+import { Seeps } from './expedition/seeps';
 import { Skimmer } from './expedition/skimmer';
 import { SurvivalSystem } from './expedition/survival-system';
 import { Vehicles } from './expedition/vehicles';
@@ -318,6 +320,8 @@ async function boot(): Promise<void> {
         stones: [...basinStones, ...shelfStones],
         physics,
       });
+    // Raise all of it now, behind the loading screen, not a piece at a time in front of somebody.
+    await streamed?.settled();
   } catch (error) {
     basinArt?.dispose();
     coast?.dispose();
@@ -704,6 +708,7 @@ async function boot(): Promise<void> {
       deposits,
       salvage,
       skimmer,
+      new Breath(() => !!vehicles?.piloted, still),
       new SurveyCraft(interaction, kit.craft, open, () => menu.working, still),
       habitats,
       vehicles,
@@ -762,6 +767,7 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     systems.push(
+      new Seeps(() => settings.values.reducedMotion),
       ...(basinControl
         ? [
             crossing(
@@ -938,6 +944,7 @@ async function startScene(
   }
 
   loading(5, 'Drawing the first view…');
+  await services.render.warm?.();
   loop.start();
   // The loop queues its first draw before this one-shot call.
   requestAnimationFrame(() => {

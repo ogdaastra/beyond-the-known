@@ -24,7 +24,8 @@ const layout = {
   start: 'west',
   tiles: [
     { x: -1, z: 0, file: 'west.bin' },
-    { x: 1, z: 0, file: 'east.bin' },
+    // Far enough off to be drawn in outline only.
+    { x: 4, z: 0, file: 'east.bin' },
   ],
   water: [{ min: [-128, 0], max: [-32, 64], surfaceY: 4, current: [1, 0, 0] }],
 };
@@ -40,7 +41,7 @@ const west: RegionDefinition = {
 const east: RegionDefinition = {
   ...west,
   id: 'east',
-  bounds: { min: [0, -10, 0], max: [256, 20, 128] },
+  bounds: { min: [0, -10, 0], max: [640, 20, 128] },
 };
 const terminate = vi.fn();
 class WorkerStub {
@@ -111,9 +112,9 @@ it('waits for full ground, samples both planes and swaps colliders with detail',
     expect(add).toHaveBeenCalledTimes(2);
   });
   expect(fetchTile).toHaveBeenCalledTimes(3);
-  expect(world.heightAt(128, 0)).toBeNull();
+  expect(world.heightAt(512, 0)).toBeNull();
   expect(addCollider).toHaveBeenCalledOnce();
-  await expect(world.prepareGround([129, 50, 1])).resolves.toBe(3);
+  await expect(world.prepareGround([513, 50, 1])).resolves.toBe(3);
   await vi.waitFor(() => {
     expect(world.heightAt(-128, 0)).toBeNull();
   });
@@ -124,20 +125,22 @@ it('waits for full ground, samples both planes and swaps colliders with detail',
   expect(remove).toHaveBeenCalledTimes(4);
   expect(removeCollider).toHaveBeenCalledTimes(2);
   expect(terminate).toHaveBeenCalledOnce();
-  expect(world.heightAt(129, 1)).toBeNull();
+  expect(world.heightAt(513, 1)).toBeNull();
 });
 
-it('uses half-open 3D bounds, ignores retired regions and emits only transitions', async () => {
+it('uses half-open 3D bounds, ignores retired regions and announces a region once well inside it', async () => {
   const { services, emit } = setup();
   const world = await createWorld(services);
   expect(world.regionAt([-1, 20, 0])).toBeNull();
   expect(world.regionAt([0, 0, 0])).toBe('east');
-  for (const x of [-2, -1, 0, 256, 1]) world.setFocus([x, 0, 0]);
+  // Wandering over the line and back is no arrival. Going on past it is.
+  for (const x of [-2, 0, 4.9, -1, 5, -4, -5.1, 1, 640, 1]) world.setFocus([x, 0, 0]);
   expect(
     emit.mock.calls.filter(([type]) => type === 'world:region-entered').map((call) => call[1]),
   ).toEqual([
     { region: 'west', previous: null },
     { region: 'east', previous: 'west' },
+    { region: 'west', previous: 'east' },
     { region: 'east', previous: null },
   ]);
   world.dispose();
@@ -212,14 +215,25 @@ it('adds what moves through the sea to the current, in the water only', async ()
   world.dispose();
 });
 
+it('says when all the land around has been raised', async () => {
+  const { services, add } = setup();
+  const world = await createWorld(services);
+  await world.settled();
+  expect(add).toHaveBeenCalledTimes(2);
+  await world.settled();
+  const waiting = world.prepareGround([512, 0, 0]).then(() => world.settled());
+  await expect(waiting).resolves.toBeUndefined();
+  world.dispose();
+});
+
 it('rejects unavailable or superseded relocation without leaking pending work', async () => {
   const { services } = setup();
   const world = await createWorld(services);
   await expect(world.prepareGround([0, 0, 0])).rejects.toThrow('unavailable');
-  const pending = world.prepareGround([128, 0, 0]);
+  const pending = world.prepareGround([512, 0, 0]);
   world.setFocus([-128, 0, 0]);
   await expect(pending).rejects.toThrow('cancelled');
-  const next = world.prepareGround([128, 0, 0]);
+  const next = world.prepareGround([512, 0, 0]);
   world.dispose();
   await expect(next).rejects.toThrow('cancelled');
 });
@@ -258,7 +272,7 @@ it('publishes stable render bounds and matches point queries on both sides of a 
       expect(world.sampleWater([x, 1, z]).surfaceY).toBe(hit?.surfaceY ?? null);
     }
   }
-  await world.prepareGround([128, 0, 0]);
+  await world.prepareGround([512, 0, 0]);
   await vi.waitFor(() => {
     expect(world.heightAt(-128, 0)).toBeNull();
   });
@@ -299,7 +313,7 @@ it.each([0, 4, 6])(
     expect(geometry.getIndex()?.array).toEqual(shape.indices);
     expect(addCollider).toHaveBeenCalledWith({ position, shape, group: 'static' });
     const disposed = vi.spyOn(geometry, 'dispose');
-    await world.prepareGround([129, 50, 1]);
+    await world.prepareGround([513, 50, 1]);
     await vi.waitFor(() => {
       expect(remove).toHaveBeenCalledWith(arch);
     });
@@ -328,7 +342,7 @@ it('keeps a visible ledge at low detail and releases its static collider on demo
   if (!(shelf instanceof Mesh)) throw new Error('Missing ledge');
   expect(shelf.position.toArray()).toEqual(position);
   const disposed = vi.spyOn(shelf.geometry as BufferGeometry, 'dispose');
-  await world.prepareGround([129, 50, 1]);
+  await world.prepareGround([513, 50, 1]);
   await vi.waitFor(() => {
     expect(remove).toHaveBeenCalledWith(shelf);
   });
@@ -348,7 +362,7 @@ it('batches stone by tile, matches the displayed collision and releases it on de
     stones: [
       [[-18, 0, 10], [3, 4, 2], 0.45],
       [[-16, 0, 12], [2, 3, 2], 0.21],
-      [[132, 0, 20], [2, 3, 3], 0.35],
+      [[516, 0, 20], [2, 3, 3], 0.35],
     ],
   });
   const batch: unknown = add.mock.calls[1]?.[0];
@@ -375,7 +389,7 @@ it('batches stone by tile, matches the displayed collision and releases it on de
     for (let j = 0; j < index.count; j++)
       expect(shape.indices[i * index.count + j]).toBe(index.getX(j) + i * pos.count);
   }
-  await world.prepareGround([129, 50, 1]);
+  await world.prepareGround([513, 50, 1]);
   await vi.waitFor(() => {
     expect(remove).toHaveBeenCalledWith(batch);
   });
@@ -398,7 +412,7 @@ it('releases the approach geometry and material with its full tile', async () =>
   const geometry = vi.spyOn(trail.geometry as BufferGeometry, 'dispose');
   const material = vi.spyOn(trail.material as Material, 'dispose');
   expect(addCollider).toHaveBeenCalledOnce();
-  await world.prepareGround([129, 50, 1]);
+  await world.prepareGround([513, 50, 1]);
   await vi.waitFor(() => {
     expect(remove).toHaveBeenCalledWith(trail);
   });

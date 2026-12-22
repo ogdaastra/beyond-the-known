@@ -76,6 +76,7 @@ export class SurveyGear implements GameSystem {
   private readonly heading = document.createElement('strong');
   private last = -1;
   private lamp = new SpotLight(0xb4fff0, 0, 22, 0.48, 0.76, 1.7);
+  private burning = false;
   private camera: GameServices['render']['camera'] | undefined;
   private off: Unsubscribe[] = [];
   reserve = false;
@@ -84,6 +85,7 @@ export class SurveyGear implements GameSystem {
   /** The fabricated lamp is switched by hand and works anywhere. */
   private lit = false;
   private input: GameServices['input'] | undefined;
+  private render: GameServices['render'] | undefined;
   private clock: GameServices['clock'] | undefined;
   constructor(
     private readonly root: HTMLElement,
@@ -94,6 +96,7 @@ export class SurveyGear implements GameSystem {
   init({ bus, discovery, render, content, input, clock, survival }: GameServices) {
     this.input = input;
     this.clock = clock;
+    this.render = render;
     const grants = content.bundle.story?.[0]?.equipmentGrants ?? [];
     const panel = document.createElement('div');
     panel.className = 'survey-gear';
@@ -140,7 +143,9 @@ export class SurveyGear implements GameSystem {
     this.root.append(panel);
     const lamp = this.lamp;
     lamp.name = 'survey-lamp';
-    lamp.visible = false;
+    // Off is a lamp with no power, not a missing one. Everything is lit by a fixed number of lights,
+    // and changing it would rebuild every shader the moment somebody dips below the surface.
+    lamp.intensity = 0;
     this.camera = render.camera;
     render.add(lamp);
     render.add(lamp.target);
@@ -299,6 +304,10 @@ export class SurveyGear implements GameSystem {
     );
   }
   update() {
+    this.sweep();
+    this.render?.setSeaLamp?.(this.shining);
+  }
+  private sweep() {
     const camera = this.camera;
     if (!camera) return;
     const index = (Math.round((-camera.rotation.y * 4) / Math.PI) + 8) % 8;
@@ -309,8 +318,11 @@ export class SurveyGear implements GameSystem {
     const lamp = this.lamp;
     const beam = this.beam();
     if (beam) {
-      lamp.visible = beam.on;
-      if (!beam.on) return;
+      this.burning = beam.on;
+      if (!beam.on) {
+        lamp.intensity = 0;
+        return;
+      }
       lamp.distance = beam.metres;
       lamp.angle = 0.62;
       lamp.intensity = 420;
@@ -322,8 +334,11 @@ export class SurveyGear implements GameSystem {
     const metres = this.fieldLamp();
     if (metres && !this.clock?.paused && this.input?.wasPressed('lamp')) this.lit = !this.lit;
     const field = this.lit && metres > 0;
-    lamp.visible = field || (this.light && camera.position.y < -0.1);
-    if (!lamp.visible) return;
+    this.burning = field || (this.light && camera.position.y < -0.1);
+    if (!this.burning) {
+      lamp.intensity = 0;
+      return;
+    }
     lamp.distance = field ? metres : 22;
     lamp.intensity = field ? 150 : 95 * Math.min(1, -camera.position.y / 3);
     lamp.position.copy(camera.position);
@@ -332,11 +347,13 @@ export class SurveyGear implements GameSystem {
   /** The lamp in use, whether worn or on the vehicle. Null while nothing is lit. */
   get shining() {
     const { lamp, beaming } = this;
-    if (!lamp.visible) return null;
+    if (!this.burning) return null;
     const { x, y, z } = lamp.position;
     const to = lamp.target.position;
     const { position, direction } = beaming;
     beaming.metres = lamp.distance;
+    beaming.angle = lamp.angle;
+    beaming.power = lamp.intensity / 110;
     [position[0], position[1], position[2]] = [x, y, z];
     const far = Math.max(0.001, to.distanceTo(lamp.position));
     direction[0] = (to.x - x) / far;
@@ -346,11 +363,15 @@ export class SurveyGear implements GameSystem {
   }
   private readonly beaming = {
     metres: 0,
+    angle: 0,
+    power: 0,
     position: [0, 0, 0] as [number, number, number],
     direction: [0, 0, -1] as [number, number, number],
   };
   dispose() {
     for (const stop of this.off.splice(0)) stop();
+    this.render?.setSeaLamp?.(null);
+    this.render = undefined;
     this.camera = undefined;
   }
 }

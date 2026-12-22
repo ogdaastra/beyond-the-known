@@ -87,7 +87,7 @@ const LOW = 0.2;
 /** Metres above the rated depth at which the instruments start to complain. */
 const MARGIN = 5;
 const HELP = 12;
-const VIEW = 130;
+const VIEW = 400;
 const feelers: readonly (readonly [number, number, number, number])[] = [
   [0, 0, -1, HULL.long + 0.2],
   [0, 0, 1, HULL.long],
@@ -888,7 +888,7 @@ export class Vehicles implements GameSystem, AirPocket {
       this.place.set(seen[0], seen[1], seen[2]);
       this.pose.copy(this.lying(seen));
       this.pilot(services, vessel, dt);
-    } else this.lamps?.update(0, 0, this.place, this.pose, camera.position, 0);
+    } else this.lamps?.update(0, this.place, this.pose);
     this.sounder?.update(
       dt,
       vessel && this.phase === 'piloting' && !this.quiet && this.live(vessel)
@@ -1008,14 +1008,7 @@ export class Vehicles implements GameSystem, AirPocket {
       this.lamp.position.set(0, -0.1, -1.6).applyQuaternion(this.pose).add(this.place);
     }
     const lit = vessel.lights && live && this.depth > 0.6;
-    this.lamps?.update(
-      lit ? Math.min(1, 0.3 + this.depth * 0.035) : 0,
-      vessel.traits.lightMetres,
-      this.place,
-      this.pose,
-      camera.position,
-      this.still() ? 0 : clock.elapsed,
-    );
+    this.lamps?.update(lit ? Math.min(1, 0.3 + this.depth * 0.035) : 0, this.place, this.pose);
     this.shed(dt);
     this.sound(craft.load, craft.noise);
     if (aboard) this.enclose(true, live);

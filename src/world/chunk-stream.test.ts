@@ -17,7 +17,7 @@ describe('world grid', () => {
     for (const chunk of plan) {
       const ring = Math.max(Math.abs(chunk.x), Math.abs(chunk.z));
       expect(ring).toBeGreaterThanOrEqual(previous);
-      expect(chunk.lod).toBe(ring <= 1 ? 'full' : 'low');
+      expect(chunk.lod).toBe(ring <= 3 ? 'full' : 'low');
       previous = ring;
     }
     expect(chunkPlan(-6, 5, 600).size).toBe(36);
@@ -79,7 +79,7 @@ describe('chunk residency through WorldService.setFocus', () => {
     expect(emit).toHaveBeenCalledTimes(288);
   });
 
-  it('keeps the old LOD until replacement and reports only true departures', async () => {
+  it('keeps the old LOD until replacement and lets nothing go within a tile of its range', async () => {
     const { world, install, release, emit, stream } = setup();
     world.setFocus([0, 0, 0]);
     await vi.waitFor(() => {
@@ -87,17 +87,32 @@ describe('chunk residency through WorldService.setFocus', () => {
     });
     emit.mockClear();
     world.setFocus([-1, 0, 0]);
-    expect(release).toHaveBeenCalledTimes(11);
-    expect(release).not.toHaveBeenCalledWith('-2,0', 'low');
+    expect(release).not.toHaveBeenCalled();
     await vi.waitFor(() => {
-      expect(install).toHaveBeenCalledTimes(121 + 11 + 6);
+      expect(install).toHaveBeenCalledTimes(121 + 11 + 7);
     });
-    expect(release).toHaveBeenCalledWith('-2,0', 'low');
-    expect(release).toHaveBeenCalledWith('1,0', 'full');
-    expect(emit).toHaveBeenCalledWith('world:chunk-loaded', { chunk: '-2,0', lod: 'full' });
-    expect(emit).not.toHaveBeenCalledWith('world:chunk-unloaded', { chunk: '-2,0' });
+    // The seven that came into full detail replace their outlines. The rest only add.
+    expect(release).toHaveBeenCalledTimes(7);
+    expect(release).toHaveBeenCalledWith('-4,0', 'low');
+    expect(emit).toHaveBeenCalledWith('world:chunk-loaded', { chunk: '-4,0', lod: 'full' });
+    expect(emit).not.toHaveBeenCalledWith('world:chunk-unloaded', expect.anything());
+
+    // Turning back and forth on the line does no work at all.
+    install.mockClear();
+    release.mockClear();
+    for (const x of [1, -1, 1, -1]) world.setFocus([x, 0, 0]);
+    await stream.settled();
+    expect(install).not.toHaveBeenCalled();
+    expect(release).not.toHaveBeenCalled();
+
+    // Going on does. What is two tiles past its range goes, or thins out.
+    world.setFocus([-129, 0, 0]);
+    expect(release).toHaveBeenCalledTimes(11);
+    expect(release).toHaveBeenCalledWith('5,0', 'low');
+    await stream.settled();
+    expect(release).toHaveBeenCalledWith('3,0', 'full');
     stream.dispose();
-    expect(release).toHaveBeenCalledTimes(install.mock.calls.length);
+    expect(emit.mock.calls.filter(([name]) => name === 'world:chunk-unloaded')).toHaveLength(132);
   });
 
   it('drops obsolete detail on teleport, prioritises the new centre and ignores late data after disposal', async () => {
@@ -106,11 +121,11 @@ describe('chunk residency through WorldService.setFocus', () => {
     const { world, stream, emit, install } = setup(prepare);
     world.setFocus([0, 0, 0]);
     world.setFocus([10, 9, 120]);
-    world.setFocus([384, 0, 0]);
+    world.setFocus([640, 0, 0]);
     expect(prepare).toHaveBeenCalledTimes(1);
     jobs[0]?.('old');
     await Promise.resolve();
-    expect(prepare.mock.calls[1]?.[0].key).toBe('3,0');
+    expect(prepare.mock.calls[1]?.[0].key).toBe('5,0');
     stream.dispose();
     jobs[1]?.('late');
     await Promise.resolve();

@@ -15,13 +15,12 @@ import {
   type Texture,
 } from 'three';
 import type { createRelief } from './coast-relief';
-import { shafts } from './shafts';
 import { createSeaLight } from './sea-light';
+import { seaHue, seaOptics, seaSight } from './sea-optics';
 import type { Medium, QualityPreset, SkyService } from '../contracts';
 import type { SkyLook } from './daylight';
 import { cloudField, createStars } from './night-sky';
 import { createMotes, type Weather } from './weather';
-import { underwaterTint, waterTint } from './materials/water';
 
 // The day study. Three converts the sRGB inputs to linear.
 const HORIZON = 0xdfe8dd;
@@ -37,7 +36,8 @@ const heightFog = `
     // Use the slant distance for wide views. Let the highest tips clear
     // the denser bank at their feet, even near the edge of the frame.
     float slant = length(mvPosition.xyz);
-    float farAir = smoothstep(35.0, 125.0, slant) * smoothstep(0.0, 2.0, cameraPosition.y);
+    // The eye that draws a reflection stands as far below the water as this one is above it.
+    float farAir = smoothstep(35.0, 125.0, slant) * smoothstep(0.0, 2.0, abs(cameraPosition.y));
     vFogDepth = mix(vFogDepth, slant, 0.55 * farAir);
     float floorDensity = 0.7 - 0.19 * farAir * smoothstep(17.0, 48.0, midHeight);
     vFogDepth *= clamp(exp2(-midHeight / 55.0), floorDensity, 1.8);
@@ -56,7 +56,7 @@ function installFog(material: Material, sea: SeaLight, relief: Relief): void {
   )
     return;
   material.onBeforeCompile = (shader) => {
-    sea.install(shader);
+    sea.install(shader, material);
     relief.install(material, shader);
     shader.vertexShader = shader.vertexShader.replace('#include <fog_vertex>', heightFog);
   };
@@ -73,21 +73,12 @@ export function applyHeightFog(object: Object3D, sea: SeaLight, relief: Relief):
   else installFog(materials, sea, relief);
 }
 
-// Contrast targets, before the material height correction.
-function halfContrast(depth: number): number {
-  if (depth <= 2) return 12;
-  if (depth <= 5) return 12 - (depth - 2) / 3;
-  if (depth <= 12) return 11 - (2 * (depth - 5)) / 7;
-  if (depth <= 35) return 9 - (3 * (depth - 12)) / 23;
-  return 6 - (Math.min(50, depth) - 35) / 15;
-}
-
 export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
   const fog = new FogExp2(HORIZON, DENSITY);
   const underwater = { value: false };
-  const deep = waterTint(50, new Color());
-  const overhead = { value: underwaterTint(0, 1, new Color()) };
-  let waterDensity = Math.sqrt(Math.LN2) / 12;
+  /** What haze with a single colour uses under water. The full model is in the sea's own light. */
+  const water = seaHue(0, new Color());
+  let waterDensity = Math.sqrt(Math.LN2) / seaSight(0);
   const panorama = { value: null as Texture | null };
   const hasPanorama = { value: false };
   const halo = { value: 1 };
@@ -116,8 +107,6 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
   const starFrame = { value: new Matrix4() };
   const moteTint = new Color().copy(sunlight);
   const daylight = sea.dive.uniforms.seaSun;
-  const deepWater = new Color();
-  const overheadWater = overhead.value.clone();
   let stars: ReturnType<typeof createStars> | undefined;
   let following = false;
   let still = false;
@@ -137,7 +126,8 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
     hasPanorama.value = panorama.value !== null && preset !== 'low';
   }
   function refresh() {
-    fog.color.copy(underwater.value ? deepWater.copy(deep).multiplyScalar(gloaming()) : horizon);
+    if (underwater.value) fog.color.copy(water).multiplyScalar(gloaming());
+    else fog.color.copy(horizon);
     fog.density = underwater.value ? waterDensity : DENSITY * airFogScale.value;
     const limit = underwater.value || preset === 'low' ? 0 : preset === 'high' ? 192 : 96;
     const count = Math.round(amount * limit);
@@ -154,12 +144,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       hasPanorama,
       halo,
       underwater,
-      overhead,
-      ...sea.dive.uniforms,
-      ...sea.passages.uniforms,
-      seaEyeDepth: sea.uniforms.seaEyeDepth,
-      seaTime: sea.uniforms.seaTime,
-      seaDetail: sea.uniforms.seaDetail,
+      ...sea.uniforms,
       folds,
       cover,
       dark,
@@ -190,14 +175,13 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
     uniform bool hasPanorama;
     uniform float halo;
     uniform bool underwater;
-    uniform vec3 overhead;
     uniform float seaEyeDepth, seaTime;
     uniform bool seaDetail;
     uniform float dark, disc, flash, low, painted;
     uniform vec3 front, cloudLit, cloudShade; // Front: where it comes from, and how high it stands.
     uniform mat4 starFrame;
     ${cloudField}
-    ${shafts}
+    ${seaOptics}
     // The thick of the stars: a river across the whole sky with dark islands in it, and a slow
     // shimmer of pearl colours lower down.
     vec3 deepNight(vec3 ray) {
@@ -228,9 +212,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
     void main(){
       vec3 ray=normalize(direction);
       if (underwater) {
-        gl_FragColor = vec4(mix(horizon, overhead, smoothstep(0.0, 1.0, ray.y)), 1.0);
-        #include <colorspace_fragment>
-        gl_FragColor.rgb += seaScatter(ray, 14.0, seaEyeDepth, seaTime, seaDetail);
+        gl_FragColor = vec4(seaSee(vec3(0.0), ray, 900.0, seaEyeDepth, seaTime), 1.0);
         return;
       }
       // sin(5 degrees) and sin(70 degrees).
@@ -301,24 +283,26 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
   sky.renderOrder = 10000;
   scene.add(sky);
   scene.fog = fog;
+  sea.weave();
+  sea.aim(sunDirection, 1);
   return {
     horizon,
+    zenith,
     airFogScale,
     sunlight,
     sunDirection,
+    disc,
     setMedium(medium: Medium) {
       underwater.value = medium === 'water';
       refresh();
     },
-    // Keep the overhead direction legible even at maximum attenuation.
     setImmersion(depth: number) {
       sea.uniforms.seaEyeDepth.value = depth;
-      underwaterTint(depth, 1, overheadWater);
-      overhead.value.copy(overheadWater).multiplyScalar(daylight.value);
-      waterDensity = Math.sqrt(Math.LN2) / halfContrast(depth);
+      seaHue(depth, water).multiplyScalar(0.8);
+      waterDensity = Math.sqrt(Math.LN2) / seaSight(depth);
       if (underwater.value) {
         fog.density = waterDensity;
-        fog.color.copy(deep).multiplyScalar(gloaming());
+        fog.color.copy(water).multiplyScalar(gloaming());
       }
     },
     /** Cloud and stars are cut from the same grain as the stone. */
@@ -346,7 +330,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       cloudLit.value.copy(look.cloudLit);
       cloudShade.value.copy(look.cloudShade);
       daylight.value = look.sea;
-      overhead.value.copy(overheadWater).multiplyScalar(look.sea);
+      sea.aim(sunDirection, look.beam * (reducedMotion ? 1 : 1 + 0.3 * sky.flash));
       // By night the drifting specks carry a little light of their own.
       moteTint.copy(sunlight).lerp(moteGlow, look.dark);
       windX = x * (0.08 + 1.6 * sky.wind);
@@ -378,6 +362,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       zenith.setHex(0x396884).lerp(duskZenith, t);
       sunlight.setHex(0xffe1b2).lerp(duskSun, t);
       sunDirection.set(0.48, 0.32 - 0.25 * t, -1).normalize();
+      sea.aim(sunDirection, 1);
       airFogScale.value = Math.min(4, Math.max(0.5, fogScale));
       amount = reducedMotion ? 0 : Math.min(1, Math.max(0, particles));
       windX = wind[0];

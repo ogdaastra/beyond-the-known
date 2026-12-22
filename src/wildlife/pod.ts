@@ -12,7 +12,7 @@ import { apart, ease, Rover, type Sea } from './sea';
 /** Seconds from one shared stroke to the next. */
 export const STROKE = 12;
 /** Beyond this from the middle of their course they are not there at all. */
-const ASLEEP = 48;
+const ASLEEP = 85;
 /** Focus targets stand this far below the middle of what they mark. */
 const PIVOT = 0.9;
 /** Seconds somebody has to keep still before one of them comes to look. */

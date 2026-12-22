@@ -76,6 +76,24 @@ export interface RenderAssets {
   loadTexture(url: string): Promise<AssetLease<Texture>>;
 }
 
+export interface SeaLamp {
+  readonly position: Vec3;
+  /** Unit vector. */
+  readonly direction: Vec3;
+  readonly metres: number;
+  /** Half of the cone, in radians. */
+  readonly angle: number;
+  /** 1 for a lamp worn on the head. */
+  readonly power: number;
+}
+
+/** A closed box. `turn` is about the vertical, in radians. */
+export interface SeaRoom {
+  readonly at: Vec3;
+  readonly half: Vec3;
+  readonly turn: number;
+}
+
 export interface RenderService {
   /** Callers fall back to placeholders when absent. */
   readonly assets?: RenderAssets;
@@ -95,6 +113,12 @@ export interface RenderService {
    * to back, and half its width in metres. Null takes it away.
    */
   setSeaShade?(spine: readonly [Vec3, Vec3, Vec3] | null, half?: number, depth?: number): void;
+  /** The beam that the player carries or drives. It lights up whatever drifts through it. */
+  setSeaLamp?(lamp: SeaLamp | null): void;
+  /** Dry rooms that stand in the sea. Nothing drifts through them. */
+  setSeaRooms?(rooms: readonly SeaRoom[]): void;
+  /** Prepare everything now in the scene, so that seeing it for the first time costs nothing. */
+  warm?(): Promise<void>;
   stats(): RenderStats;
 }
 
