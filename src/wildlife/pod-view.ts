@@ -1,8 +1,9 @@
 import {
-  BufferGeometry,
   DynamicDrawUsage,
+  Group,
   InstancedBufferAttribute,
   InstancedMesh,
+  type BufferGeometry,
   type Color,
   type MeshStandardMaterial,
 } from 'three';
@@ -11,9 +12,8 @@ import type { Pod } from './pod';
 import { pose } from './sea';
 import { enliven, hollow } from './skin';
 
-/** A body made elsewhere, at three levels of detail, with the band round it that lights up. */
+/** The pod owns these buffers. A finished model replaces the fallback as soon as it loads. */
 export interface Shell {
-  /** Finest first. Read again every frame, because a finished model replaces the first one. */
   readonly levels: readonly { readonly body: BufferGeometry; readonly band: BufferGeometry }[];
   readonly skin: MeshStandardMaterial;
   readonly glow: MeshStandardMaterial;
@@ -21,82 +21,106 @@ export interface Shell {
   dispose(): void;
 }
 
-/** Metres at which each simpler body will do. */
-const STEPS = [9, 22];
-
-/** Draws a whole pod in two calls: its bodies and its bands. */
+/** Draw the whole group in two calls. The group origin follows the first scan target. */
 export class PodView {
-  private readonly meshes: readonly InstancedMesh<BufferGeometry, MeshStandardMaterial>[];
+  private readonly root = new Group();
   private readonly live: InstancedBufferAttribute;
-  /** What each mesh is showing now. */
-  private readonly source: (BufferGeometry | null)[] = [null, null];
+  private readonly levels;
+  private readonly offset = [0, 0, 0];
+  private far = false;
+  private readonly time = { value: 0 };
 
   constructor(
     private readonly render: Pick<GameServices['render'], 'add' | 'remove'>,
     private readonly shell: Shell,
     private readonly pod: Pod,
-    time: { value: number },
   ) {
     const count = pod.members.length;
     this.live = new InstancedBufferAttribute(new Float32Array(count * 3), 3);
     this.live.setUsage(DynamicDrawUsage);
-    this.meshes = [shell.skin, shell.glow].map((material, band) => {
-      const mesh = new InstancedMesh(new BufferGeometry(), material, count);
-      mesh.name = band ? 'sea-drifter-bands' : 'sea-drifters';
-      mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-      mesh.frustumCulled = false;
-      mesh.visible = false;
-      render.add(mesh, 'world');
-      const frame = hollow(!!band);
+    this.root.name = pod.site;
+    this.root.visible = false;
+    this.levels = shell.levels.map((source, i) => {
+      const group = new Group();
+      const body = new InstancedMesh(source.body, shell.skin, count);
+      const band = new InstancedMesh(source.band, shell.glow, count);
+      body.name = i ? 'mantle-far' : 'mantle-close';
+      band.name = 'mantle-band';
+      for (const mesh of [body, band]) {
+        mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+        mesh.frustumCulled = false;
+        mesh.geometry.setAttribute('live', this.live);
+        group.add(mesh);
+      }
+      this.root.add(group);
+      return { source, group, body, band };
+    });
+    render.add(this.root, 'world');
+    // Add movement after the renderer has fitted the water and lighting.
+    for (const [i, material] of [shell.skin, shell.glow].entries()) {
       enliven(
         material,
-        { name: mesh.name, frame, marks: 9, depth: band ? 0 : 0.4, glow: shell.light },
-        time,
+        {
+          name: i ? 'sea-drifter-bands' : 'sea-drifters',
+          frame: hollow(!!i),
+          marks: 9,
+          depth: i ? 0 : 0.4,
+          glow: shell.light,
+        },
+        this.time,
       );
-      return mesh;
-    });
-  }
-
-  /** Show `from` with the pod's own movement added. The borrowed buffers are never changed. */
-  private wear(slot: number, from: BufferGeometry): void {
-    const mesh = this.meshes[slot];
-    if (!mesh || this.source[slot] === from) return;
-    this.source[slot] = from;
-    const own = new BufferGeometry();
-    own.setIndex(from.getIndex());
-    for (const [name, attribute] of Object.entries(from.attributes))
-      own.setAttribute(name, attribute);
-    own.setAttribute('live', this.live);
-    mesh.geometry.dispose();
-    mesh.geometry = own;
-  }
-
-  /** `light` is what every band shows now. `nearest` is how far off the closest of them is. */
-  update(light: number, nearest: number): void {
-    const { pod, meshes, live, shell } = this;
-    for (const mesh of meshes) mesh.visible = pod.awake;
-    if (!pod.awake) return;
-    const level = shell.levels[STEPS.filter((metres) => nearest > metres).length];
-    if (level) {
-      this.wear(0, level.body);
-      this.wear(1, level.band);
     }
-    pod.members.forEach((one, slot) => {
+  }
+
+  update(light: number, nearest: number, still: boolean, elapsed: number): void {
+    if (!still) this.time.value = elapsed;
+    const { pod, live, levels, root, offset } = this;
+    root.visible = pod.awake;
+    // Swap buffers once, even when the group is out of range. Changing detail
+    // after that only toggles visibility, without disposing or uploading geometry.
+    this.far = nearest > (this.far ? 20 : 22);
+    for (const level of levels) {
+      const { body, band, source, group } = level;
+      if (body.geometry !== source.body) {
+        body.geometry = source.body.setAttribute('live', live);
+        band.geometry = source.band.setAttribute('live', live);
+      }
+      group.visible = level === levels[Number(this.far)];
+    }
+    const first = pod.members[0];
+    const level = levels[Number(this.far)];
+    if (!pod.awake || !first || !level) return;
+    root.position.fromArray(first.rover.position);
+    const { body, band } = level;
+    for (let slot = 0; slot < pod.members.length; slot++) {
+      const one = pod.members[slot];
+      if (!one) continue;
       const { position, nose, roll } = one.rover;
-      const lean = roll + one.spin;
-      for (const mesh of meshes)
-        pose(mesh.instanceMatrix.array, slot, position, 0, nose[0], nose[1], nose[2], 1, lean);
+      offset[0] = position[0] - root.position.x;
+      offset[1] = position[1] - root.position.y;
+      offset[2] = position[2] - root.position.z;
+      pose(
+        body.instanceMatrix.array,
+        slot,
+        offset,
+        0,
+        nose[0],
+        nose[1],
+        nose[2],
+        1,
+        still ? 0 : roll + one.spin,
+      );
       live.setXYZ(slot, one.squeeze, light * one.light, slot * 2.1);
-    });
-    live.needsUpdate = true;
-    for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
+    }
+    band.instanceMatrix.array.set(body.instanceMatrix.array);
+    live.needsUpdate = body.instanceMatrix.needsUpdate = band.instanceMatrix.needsUpdate = true;
   }
 
   dispose(): void {
-    for (const mesh of this.meshes) {
-      this.render.remove(mesh);
-      mesh.geometry.dispose();
-      mesh.dispose();
+    this.render.remove(this.root);
+    for (const { body, band } of this.levels) {
+      body.dispose();
+      band.dispose();
     }
     this.shell.dispose();
   }

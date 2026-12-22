@@ -30,7 +30,7 @@ function scene(still = false) {
   const run = (seconds: number, each?: () => void) => {
     for (let i = 0; i < Math.round(seconds / DT); i++) {
       now += DT;
-      pod.update(sea, DT, now, visitor.position);
+      pod.update(sea, now, visitor.position);
       each?.();
     }
   };
@@ -168,10 +168,10 @@ it('goes dark and silent for a motor, stays where it is, and opens again', () =>
 it('turns to follow something enormous', () => {
   const { pod, sea, visitor, run } = scene();
   run(2);
-  let now = 40;
+  let now = 3;
   for (let i = 0; i < 180; i++) {
     now += DT;
-    pod.update(sea, DT, now, visitor.position, [-18, -16, 0]);
+    pod.update(sea, now, visitor.position, [-18, -16, 0]);
   }
   for (const { mood, rover } of pod.members) {
     expect(mood).toBe('watching');
@@ -188,4 +188,61 @@ it('holds a steady pace where motion is reduced', () => {
     speeds.push(pod.members[0]?.rover.speed ?? 0);
   });
   expect(Math.max(...speeds) - Math.min(...speeds)).toBeLessThan(0.35);
+});
+
+it('loses every focus and voice when a tile goes away during a visit', () => {
+  const { pod, visitor, run, ground } = scene();
+  visitor.position[2] = 8;
+  run(PATIENCE + 1);
+  expect(pod.members.some(({ mood }) => mood === 'visiting')).toBe(true);
+  for (const bed of [null, -1.6]) {
+    ground(bed);
+    run(DT);
+    expect(pod.awake).toBe(false);
+    for (const { position, voice } of pod.members) {
+      expect(position[0]).toBe(Infinity);
+      expect(voice.position[0]).toBe(Infinity);
+    }
+    ground(-24);
+    run(DT);
+    expect(pod.awake).toBe(true);
+  }
+});
+
+it('settles even a visitor through a shared stroke, then lets the whole group go', () => {
+  const { pod, visitor, run } = scene();
+  visitor.position[2] = 8;
+  run(STROKE - 2);
+  expect(pod.members.some(({ mood }) => mood === 'visiting')).toBe(true);
+  pod.rest();
+  run(1, () => expect(pod.stroke).toBe(false));
+  const held = spots(pod);
+  run(1.95);
+  for (const [i, one] of pod.members.entries()) {
+    expect(one.mood).toBe('resting');
+    expect(apart(one.rover.position, held[i] ?? [0, 0, 0])).toBeLessThan(0.01);
+  }
+  run(0.1);
+  expect(pod.members.every(({ mood }) => mood === 'cruising')).toBe(true);
+  run(2.9);
+  for (const [i, one] of pod.members.entries())
+    expect(apart(one.rover.position, held[i] ?? [0, 0, 0])).toBeGreaterThan(0.45);
+});
+
+it('keeps the sound and scan on each body even where two meet', () => {
+  const { pod, run } = scene();
+  run(1);
+  const at = pod.members[0]?.rover.position;
+  const other = pod.members[1];
+  if (!at || !other) throw new Error('Missing pair');
+  other.rover.place([at[0] + 0.5, at[1], at[2]]);
+  run(DT);
+  expect(apart(at, other.rover.position)).toBeGreaterThanOrEqual(1.69);
+  for (const { position, voice, rover, yields } of pod.members) {
+    expect(yields).toBe(true);
+    expect(voice.position).toEqual(position);
+    expect(position[0]).toBe(rover.position[0]);
+    expect(position[1] + 0.9).toBeCloseTo(rover.position[1]);
+    expect(position[2]).toBe(rover.position[2]);
+  }
 });

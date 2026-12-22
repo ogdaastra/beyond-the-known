@@ -10,6 +10,7 @@ the explorer, the lamps, the noise, the hour and the ground, moves everything, a
 | `shoal.ts`, `wick.ts`, `lancer.ts` | One class for each way of living. No scene, so each can be tested alone.             |
 | `warden.ts`, `beds.ts`             | The same, for one that keeps its ground and for rooted ones.                         |
 | `colossus.ts`, `round.ts`          | The largest: a closed course, a long spine, and the water it moves.                  |
+| `pod.ts`, `pod-view.ts`            | A group on a shared course, with a moving scan target on each body.                  |
 | `sighting.ts`                      | Which animal the scanner is pointed at.                                              |
 | `flesh.ts`, `bodies.ts`            | Tapered bodies, fins and crests built in code, one geometry for each species.        |
 | `skin.ts`                          | How bodies bend, beat, shine and are marked, added to the standard material.         |
@@ -20,6 +21,11 @@ the explorer, the lamps, the noise, the hour and the ground, moves everything, a
 A creature in `content/creatures/` with a `habit` lives here. `grounds` says where, how many and how
 far they range. `round` is a closed course for one that roams. The body belongs to the habit, so a new
 species needs a body in `bodies.ts` and an entry in `skins`.
+
+For the group with one shared discovery, the site in content sets the centre of its course and
+the scan radius. `main.ts` gives the same members to the sea, the scanner and the audio system.
+The simulation clock keeps the swimming stroke, the light and the sound together. The group
+is drawn in two calls at either level of detail. Its resting state ends on load.
 
 ## Rules
 

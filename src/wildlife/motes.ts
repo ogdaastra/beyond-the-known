@@ -113,7 +113,8 @@ export class Motes {
           if (r > 1.0) discard;
           float clear = 1.0;
           #ifdef FOG_EXP2
-            clear = exp(-fogDensity * fogDensity * away * away);
+            float path = away * mix(1.0, 0.32, tint);
+            clear = exp(-fogDensity * fogDensity * path * path);
           #endif
           if (kind < 0.5) {
             float core = exp(-7.0 * r * r);

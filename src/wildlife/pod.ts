@@ -25,6 +25,7 @@ export type DrifterMood = 'cruising' | 'visiting' | 'resting' | 'hushed' | 'watc
 export class Drifter {
   readonly rover = new Rover(1, 1.4);
   readonly target: EntityId;
+  readonly yields = true;
   mood: DrifterMood = 'cruising';
   /** 0 open, 1 drawn in. */
   squeeze = 0;
@@ -63,7 +64,7 @@ export class Pod {
   stroke = false;
   /** 0 to 1: how far through the push they are. */
   push = 0;
-  private rested = 0;
+  private restUntil = 0;
   private hush = 0;
   private last = 0;
   private readonly goal: Point = [0, 0, 0];
@@ -80,15 +81,17 @@ export class Pod {
 
   /** They all stop where they are and look, for as long as the brief says. */
   rest(): void {
-    this.rested = 3;
+    this.restUntil = this.last + 3;
+    this.calm = 0;
   }
 
   sleep(): void {
     this.awake = false;
-    this.calm = this.hush = this.rested = 0;
+    this.calm = this.hush = this.restUntil = 0;
     for (const one of this.members) {
       one.mood = 'cruising';
-      one.sated = one.clock = 0;
+      one.sated = one.clock = one.spin = one.squeeze = one.rover.roll = 0;
+      one.light = 1;
       one.position[0] = one.voice.position[0] = Infinity;
     }
   }
@@ -103,7 +106,7 @@ export class Pod {
   }
 
   /** `passing` is the nose of something enormous close by, if there is one. */
-  update(sea: Sea, dt: number, elapsed: number, eye: Vec3, passing: Vec3 | null = null): void {
+  update(sea: Sea, elapsed: number, eye: Vec3, passing: Vec3 | null = null): void {
     const { members, origin, goal } = this;
     const { visitor } = sea;
     this.stroke = false;
@@ -122,6 +125,9 @@ export class Pod {
       this.awake = true;
       this.last = elapsed;
     }
+    // Display frames can cover more time than the simulation has advanced.
+    // Use the same clock as the scan response, pulse and sound, even on slow machines.
+    const dt = Math.max(0, elapsed - this.last);
     const t = elapsed % STROKE;
     this.stroke = !sea.still && Math.floor(elapsed / STROKE) !== Math.floor(this.last / STROKE);
     this.last = elapsed;
@@ -133,8 +139,13 @@ export class Pod {
       nearest = Math.min(nearest, apart(rover.position, visitor.position));
     if (visitor.near && visitor.noise > 0.42 && nearest < 18) this.hush = 5;
     this.hush = Math.max(0, this.hush - dt);
-    this.rested = Math.max(0, this.rested - dt);
-    const quiet = visitor.near && visitor.speed < 0.9 && visitor.noise < 0.25 && nearest < 15;
+    if (elapsed < this.restUntil || this.hush > 0) this.stroke = false;
+    const quiet =
+      elapsed >= this.restUntil &&
+      visitor.near &&
+      visitor.speed < 0.9 &&
+      visitor.noise < 0.25 &&
+      nearest < 15;
     this.calm = quiet
       ? Math.min(20, this.calm + dt)
       : Math.max(0, this.calm - dt * (visitor.speed > 1.8 ? 4 : 1));
@@ -142,13 +153,29 @@ export class Pod {
     this.invite(sea);
     for (const one of members) this.move(one, sea, dt, pace, passing);
     // Room for each other, so that no two are ever drawn through one another.
-    for (const one of members)
+    for (const one of members) {
       for (const other of members) if (one !== other) one.rover.keepOff(other.rover.position, 1.7);
+      // Separation can move a body onto a different tile. Never leave its voice or
+      // scanner behind, even on the frame a piece of the stream goes away.
+      const p = one.rover.position;
+      const floor = sea.floor(p[0], p[2]);
+      if (floor === null || floor >= -1.6) {
+        this.sleep();
+        return;
+      }
+      p[1] = Math.max(floor + 1, Math.min(-1.4, p[1]));
+      one.position[0] = p[0];
+      one.position[1] = p[1] - PIVOT;
+      one.position[2] = p[2];
+      one.voice.position[0] = one.light > 0.5 ? p[0] : Infinity;
+      one.voice.position[1] = one.position[1];
+      one.voice.position[2] = p[2];
+    }
   }
 
   /** Whoever is nearest goes to look, one at a time. */
   private invite(sea: Sea): void {
-    if (this.calm < PATIENCE || this.hush > 0 || this.rested > 0) return;
+    if (this.calm < PATIENCE || this.hush > 0 || this.last < this.restUntil) return;
     const { visitor } = sea;
     let keen: Drifter | null = null;
     let least = 15;
@@ -186,7 +213,12 @@ export class Pod {
     }
     const visiting = one.mood === 'visiting';
     const reach = passing ? apart(p, passing) : Infinity;
-    if (this.hush > 0) {
+    if (this.last < this.restUntil) {
+      one.mood = 'resting';
+      rover.swim(sea, dt, p, 0, 5, visitor.position);
+      squeeze *= 0.25;
+      if (this.hush > 0) open = 0.07;
+    } else if (this.hush > 0) {
       one.mood = 'hushed';
       open = 0.07;
       squeeze = 0.9;
@@ -194,24 +226,21 @@ export class Pod {
       goal[1] = p[1] - 0.4;
       goal[2] = p[2];
       rover.swim(sea, dt, goal, 0.35, 1.6);
-    } else if (this.rested > 0) {
-      if (!visiting) one.mood = 'resting';
-      for (const k of [0, 1, 2] as const) goal[k] = p[k];
-      rover.swim(sea, dt, goal, 0.2, 2.6, visitor.position);
-      squeeze *= 0.25;
     } else if (visiting) {
       // It comes up with its open middle towards whoever it is, and goes slowly round them.
       const far = visitor.craft ? 4.6 : 2.3;
       if (!sea.still) one.angle += dt * 0.13;
       const near = ease(12 - apart(p, visitor.position), 0, 9);
       goal[0] = visitor.position[0] + Math.sin(one.angle) * far;
-      goal[1] = visitor.position[1] - 0.1 + 0.15 * Math.sin(sea.time * 0.7 + one.phase);
+      goal[1] =
+        visitor.position[1] - 0.1 + (sea.still ? 0 : 0.15 * Math.sin(this.last * 0.7 + one.phase));
       goal[2] = visitor.position[2] + Math.cos(one.angle) * far;
       rover.swim(sea, dt, goal, 0.45 + pace * (1 - 0.7 * near), 1.7, visitor.position);
     } else if (passing && reach < 26) {
       // Something enormous is going by. They stop, and turn to follow it.
       one.mood = 'watching';
-      for (const k of [0, 1, 2] as const) goal[k] = p[k];
+      goal[0] = p[0];
+      goal[2] = p[2];
       goal[1] = Math.max(p[1], this.origin[1] + 2.4);
       rover.swim(sea, dt, goal, 0.3, 1.4, passing);
       open = 1.25;
@@ -219,8 +248,7 @@ export class Pod {
       one.mood = 'cruising';
       // Every seat moves at the same speed, so they keep their distance round both turns.
       one.phase += (dt * pace) / Math.hypot(9 * Math.cos(one.phase), 6 * Math.cos(2 * one.phase));
-      const floor = sea.floor(p[0], p[2]);
-      this.course(one.phase, floor, goal);
+      this.course(one.phase, sea.floor(p[0], p[2]), goal);
       rover.swim(sea, dt, goal, pace + 0.5, 1.9);
     }
     if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 3.4 : 1.35);
@@ -228,13 +256,8 @@ export class Pod {
     const steady = 1 - Math.exp(-(this.hush > 0 ? 7 : 1.4) * dt);
     one.light += (open - one.light) * steady;
     one.squeeze += (squeeze - one.squeeze) * (1 - Math.exp(-(squeeze > one.squeeze ? 9 : 3) * dt));
-    one.spin = visiting && !sea.still ? one.spin + dt * 0.3 : one.spin * Math.exp(-0.5 * dt);
-    // Site targeting uses ground pivots, below the visible centre.
-    one.position[0] = p[0];
-    one.position[1] = p[1] - PIVOT;
-    one.position[2] = p[2];
-    for (const k of [0, 1, 2] as const)
-      one.voice.position[k] = one.light > 0.5 ? one.position[k] : Infinity;
+    one.spin =
+      one.mood === 'visiting' && !sea.still ? one.spin + dt * 0.3 : one.spin * Math.exp(-0.5 * dt);
   }
 }
 

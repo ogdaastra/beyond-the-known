@@ -47,35 +47,7 @@ function surface(steps: number, sections: Section[], closed: boolean) {
 const crest = new Color(0xa3bfad);
 const slate = 0x38626e,
   dark = 0x182d3a;
-/** `parts` rings for every one given, along a smooth curve through them all. */
-function refine(sections: readonly Section[], parts: number, closed: boolean): Section[] {
-  const { length } = sections;
-  const out: Section[] = [];
-  const at = (i: number) =>
-    sections[closed ? (i + length) % length : Math.min(length - 1, Math.max(0, i))] ?? [0, 0, 0, 0];
-  const a = new Color();
-  const b = new Color();
-  for (let i = 0; i < (closed ? length : length - 1); i++) {
-    const row = [at(i - 1), at(i), at(i + 1), at(i + 2)] as const;
-    for (let j = 0; j < parts; j++) {
-      const t = j / parts;
-      const curve = (k: 0 | 1 | 3) => {
-        const [p, q, r, s] = [row[0][k], row[1][k], row[2][k], row[3][k]];
-        return q + (t * (r - p + t * (2 * p - 5 * q + 4 * r - s + t * (3 * (q - r) + s - p)))) / 2;
-      };
-      a.setHex(row[1][2]).lerp(b.setHex(row[2][2]), t);
-      out.push([curve(0), curve(1), a.getHex(), curve(3)]);
-    }
-  }
-  if (!closed) out.push(at(length - 1));
-  return out;
-}
-
-type Detail = 'close' | 'middle' | 'far';
-
-function shell(detail: Detail) {
-  const far = detail === 'far';
-  const close = detail === 'close';
+function shell(far: boolean) {
   const skirt: Section[] = [
     [-0.645, 0.84, 0x95c3ba, 0.14],
     [-0.45, 0.49, 0x275163, 0.08],
@@ -98,7 +70,7 @@ function shell(detail: Detail) {
         [-0.38, 0.46, dark, 0.047],
         [-0.35, 0.47, 0xa4bcb0, 0.04],
       ];
-  const ring: Section[] = close
+  const ring: Section[] = !far
     ? [
         [0.1, 1.012, 0xffffff, 0],
         [0.13, 1.045, 0xffffff, 0],
@@ -110,10 +82,8 @@ function shell(detail: Detail) {
         [0.226, 0.947, 0xffffff, 0],
       ];
   return {
-    body: close
-      ? surface(60, refine([...skirt, ...folded, ...wall], 2, true), true)
-      : surface(far ? 12 : 36, [...skirt, ...folded, ...wall], true),
-    band: surface(close ? 60 : far ? 12 : 36, ring, false),
+    body: surface(far ? 12 : 36, [...skirt, ...folded, ...wall], true),
+    band: surface(far ? 12 : 36, ring, false),
   };
 }
 
@@ -124,7 +94,8 @@ function soften(from: BufferGeometry): BufferGeometry {
   for (const name of ['position', 'color']) loose.setAttribute(name, from.getAttribute(name));
   const whole = mergeVertices(loose, 1e-3);
   whole.computeVertexNormals();
-  return whole;
+  // Keep the exported topology, with the same smooth normals on either side of each seam.
+  return whole.toNonIndexed();
 }
 
 /** One level of detail. The buffers are swapped for the finished model once it has loaded. */
@@ -133,9 +104,9 @@ interface Level {
   band: BufferGeometry;
 }
 
-/** A hollow swimmer at three levels of detail. Whoever moves it draws it. */
+/** A hollow swimmer at two levels of detail. Whoever moves it draws it. */
 export function createMantle(assets?: RenderAssets) {
-  const fallback: readonly Level[] = (['close', 'middle', 'far'] as const).map(shell);
+  const fallback = [shell(false), shell(true)];
   const levels: readonly Level[] = fallback.map((level) => ({ ...level }));
   let closed = false;
   const softened: BufferGeometry[] = [];
@@ -147,19 +118,19 @@ export function createMantle(assets?: RenderAssets) {
           lease.release();
           return;
         }
-        // The closest level is made here: it is finer than the file, and seen at arm's length.
-        for (const [suffix, level] of [
-          ['', levels[1]],
-          ['_far', levels[2]],
-        ] as const) {
-          const wall = lease.asset.scene.getObjectByName('drifter_body' + suffix);
-          const ring = lease.asset.scene.getObjectByName('drifter_rim' + suffix);
-          if (!level || !(wall instanceof Mesh) || !(ring instanceof Mesh)) continue;
-          level.body = soften((wall as Mesh).geometry);
-          level.band = soften((ring as Mesh).geometry);
-          softened.push(level.body, level.band);
+        try {
+          for (const [i, level] of levels.entries()) {
+            const suffix = i ? '_far' : '';
+            const wall = lease.asset.scene.getObjectByName('drifter_body' + suffix);
+            const ring = lease.asset.scene.getObjectByName('drifter_rim' + suffix);
+            if (!(wall instanceof Mesh) || !(ring instanceof Mesh)) continue;
+            level.body = soften((wall as Mesh).geometry);
+            level.band = soften((ring as Mesh).geometry);
+            softened.push(level.body, level.band);
+          }
+        } finally {
+          lease.release();
         }
-        lease.release();
       })
       .catch((error: unknown) => {
         if (!closed) console.warn('Swimming model unavailable', error);
@@ -170,7 +141,7 @@ export function createMantle(assets?: RenderAssets) {
     metalness: 0.05,
     emissive: 0x163944,
   });
-  skin.color.setRGB(2, 2.4, 2);
+  skin.color.setRGB(0.9, 1.1, 1);
   const glow = new MeshStandardMaterial({ color: 0xdadc8d });
   const light = new Color(0xdadc8d);
   return {

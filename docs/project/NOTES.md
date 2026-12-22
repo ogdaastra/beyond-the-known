@@ -19,6 +19,8 @@ Free of story. Keep it under a page: delete a line when it stops being true.
 - Gathering sites, sleds and vehicles exist in the first two regions only.
 - Animal life is in the sea of the first two regions. The land and the air are still almost empty.
 - Animal sounds were checked by spectrum and level, not by ear.
+- The second-region wildlife check includes a swim from a nearby starting point. A full approach
+  and a scan on the live site still need verification.
 
 ## Lessons
 

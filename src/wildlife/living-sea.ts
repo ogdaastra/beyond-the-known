@@ -26,7 +26,7 @@ import { colossus, fan, glint, lancer, warden, wick } from './bodies';
 import { Colossus, SPACING } from './colossus';
 import { Lancer } from './lancer';
 import { Motes } from './motes';
-import type { Pod } from './pod';
+import { STROKE as CYCLE, type Pod } from './pod';
 import { PodView, type Shell } from './pod-view';
 import { Round, type Point } from './round';
 import { apart, clamp, ease, pose, type Lamp, type Rover, type Sea, type Visitor } from './sea';
@@ -71,8 +71,6 @@ const chance = (n: number) => (((Math.sin(n * 12.9898) * 43758.5453) % 1) + 1) %
 
 /** Shoals and beds further off than this are left alone. */
 const NEAR = 46;
-/** Seconds between one shared pulse of light and the next. */
-const CYCLE = 12;
 
 const skins: Readonly<
   Record<CreatureHabit, { readonly body: () => BufferGeometry; readonly hide: Hide }>
@@ -223,6 +221,7 @@ export class LivingSea implements GameSystem {
   private readonly eye: Point = [0, 0, 0];
   private readonly gaze: Point = [0, 0, -1];
   private readonly facing = new Vector3();
+  private readonly wake: Point = [0, 0, 0];
   private readonly seen: Point = [0, 0, 0];
   private readonly lamp: Point = [0, 0, 0];
   private noise = 0;
@@ -276,7 +275,7 @@ export class LivingSea implements GameSystem {
     if (!species.length && !company) return;
     this.motes = new Motes(render);
     if (company) {
-      this.view = new PodView(render, company.shell(render), company.pod, this.time);
+      this.view = new PodView(render, company.shell(render), company.pod);
       this.off.push(
         bus.on('scanner:scan-completed', ({ target }) => {
           if (company.pod.members.some((one) => one.target === target)) company.pod.rest();
@@ -424,7 +423,7 @@ export class LivingSea implements GameSystem {
     this.gather(dt);
     this.guard(dt, eye);
     this.root(dt, eye);
-    this.drift(services, dt, eye);
+    this.drift(services, eye);
     this.glitter(dt);
 
     for (const [habit, discovery] of this.found)
@@ -701,25 +700,25 @@ export class LivingSea implements GameSystem {
   }
 
   /** Three that swim together, push off together, and shine together. */
-  private drift(services: GameServices, dt: number, eye: Vec3): void {
+  private drift(services: GameServices, eye: Vec3): void {
     const { company, view, sea, lamp } = this;
     if (!company || !view) return;
     const { pod } = company;
     const { elapsed } = services.clock;
     let passing: Vec3 | null = null;
     for (const { far, spine } of this.giants) if (far < NEAR) passing = spine[0] ?? null;
-    pod.update(sea, dt, elapsed, eye, passing);
+    pod.update(sea, elapsed, eye, passing);
     let nearest = Infinity;
-    const base = company.charged() ? 0.95 : 0.75;
+    const base = company.charged() ? 3 : 2.6;
     // A long swell with a crest on the stroke. Anybody counting finds twelve seconds.
     const swell = sea.still ? 0 : Math.cos((elapsed * Math.PI) / 6);
     const beat = sea.still ? 0 : this.pulse();
     if (pod.awake)
-      for (const { rover, light } of pod.members) {
+      for (const { rover, light, mood } of pod.members) {
         const far = apart(rover.position, eye);
         nearest = Math.min(nearest, far);
         this.shine(rover, -0.1, 0, 3.4, light * (0.1 + 0.06 * swell + 0.5 * beat), true);
-        if (!pod.stroke || light < 0.5 || far > 40) continue;
+        if (!pod.stroke || mood === 'watching' || light < 0.5 || far > 40) continue;
         // What it pushes out behind it goes off as a ring that widens.
         const [nx, ny, nz] = rover.nose;
         const flat = Math.max(1e-3, Math.hypot(nx, nz));
@@ -733,16 +732,13 @@ export class LivingSea implements GameSystem {
           lamp[0] = p[0] - nx * 0.7 + ox * 0.26;
           lamp[1] = p[1] - ny * 0.7 + oy * 0.26;
           lamp[2] = p[2] - nz * 0.7 + oz * 0.26;
-          sea.stir(
-            'pale',
-            lamp,
-            [ox * 0.55 - nx * 1.5, oy * 0.55 - ny * 1.5, oz * 0.55 - nz * 1.5],
-            0.05,
-            3.4,
-          );
+          this.wake[0] = ox * 0.55 - nx * 1.5;
+          this.wake[1] = oy * 0.55 - ny * 1.5;
+          this.wake[2] = oz * 0.55 - nz * 1.5;
+          sea.stir('pale', lamp, this.wake, 0.05, 3.4);
         }
       }
-    view.update(base + 0.45 * swell + 1.9 * beat, nearest);
+    view.update(base + 1.9 * swell, nearest, sea.still, elapsed);
   }
 
   /** By night the water itself lights up where anything disturbs it. */

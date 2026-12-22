@@ -177,7 +177,7 @@
     "player": "See the second region's creature behave the way its brief describes",
     "check": ["Its behaviour can be watched from the ordinary route and scanned"],
     "passes": false,
-    "note": "Model #317, sounds #326 and brief #262 are in; behaviour is not."
+    "note": "The channel swim, scan response and reload are covered by tests/integration/pod-swim.test.ts and tests/e2e/pod-swim.spec.ts. Verify on the live site before setting passes."
   },
   {
     "id": "first-giant",

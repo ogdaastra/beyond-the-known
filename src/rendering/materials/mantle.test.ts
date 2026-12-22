@@ -7,9 +7,8 @@ const position = (from: BufferGeometry) => from.getAttribute('position') as Buff
 it('retains the open tube at every level, inside its budget, and frees every buffer', () => {
   const art = createMantle();
   const release = vi.fn();
-  expect(art.levels).toHaveLength(3);
-  // The first is for arm's length. The three together stay inside the 15,000 for one species.
-  const most = [4000, 1500, 400];
+  expect(art.levels).toHaveLength(2);
+  const most = [1500, 400];
   for (const [i, { body, band }] of art.levels.entries()) {
     const size = new Box3();
     let triangles = 0;
@@ -30,5 +29,5 @@ it('retains the open tube at every level, inside its budget, and frees every buf
   }
   art.dispose();
   art.dispose();
-  expect(release).toHaveBeenCalledTimes(6);
+  expect(release).toHaveBeenCalledTimes(4);
 });
