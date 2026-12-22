@@ -124,13 +124,14 @@ export function createThreeRenderService(
   const atmosphere = createAtmosphere(scene, seaLight);
   const relief = createRelief();
   const route = createRouteDetail();
-  const further = createFurther(initialPreset);
+  const software = drawsInSoftware(renderer) && !new URLSearchParams(location.search).has('passes');
+  // Drawn in software, every shape costs far more than the change it hides.
+  const further = createFurther(software ? 'low' : initialPreset);
   let warmed = false;
   let sites: ReturnType<typeof createSiteLights> | undefined;
   let still = false;
   const water = createWater(scene, atmosphere, seaLight);
   const drift = createSeaDrift(scene, seaLight);
-  const software = drawsInSoftware(renderer) && !new URLSearchParams(location.search).has('passes');
   const look = new SkyLook();
   let daylight: ReturnType<typeof createDaylight> | undefined;
   let rain: ReturnType<typeof createRain> | undefined;
@@ -184,7 +185,7 @@ export function createThreeRenderService(
     water.setQuality(quality.preset);
     relief.setDetail(quality.preset !== 'low');
     drift.setQuality(quality.preset);
-    further.setQuality(quality.preset);
+    if (!software) further.setQuality(quality.preset);
     seaLight.uniforms.seaSteps.value =
       quality.preset === 'low' || software ? 3 : quality.preset === 'high' ? 14 : 9;
     sites?.setDetail(quality.preset !== 'low');
@@ -422,7 +423,7 @@ export function createThreeRenderService(
       const changed = originalZoom !== camera.zoom || originalFar !== camera.far;
       if (changed) camera.updateProjectionMatrix();
       // Sorting out what is in view costs a slow machine less than drawing it. A fast one, more.
-      if (low) route.begin(camera, canvas.height, low);
+      if (low || software) route.begin(camera, canvas.height, low);
       try {
         water.look(renderer, camera, submerged, !low && !software);
         renderer.render(scene, camera);
