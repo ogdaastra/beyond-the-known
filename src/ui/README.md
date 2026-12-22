@@ -1,4 +1,4 @@
-# src/ui (Agent 6)
+# src/ui
 
 DOM-based interface over the canvas: HUD, journal, menus, settings, accessibility.
 `hud.ts` (M0) provides the debug readout (F3) and an accessible notification stack.
@@ -87,7 +87,7 @@ import or reload. Use Export save beforehand for a durable backup.
 
 Pause shows the running build and whether resuming will request mouse look.
 The separate /blind-test.html sheet is for the facilitator. Use it only after
-the coordinator clears the focus checks and the release checklist passes.
+its release checklist passes.
 Print a fresh copy per session. No observations leave the browser.
 
 The regional headings count only observations in the current save. A sound

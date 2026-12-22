@@ -1,16 +1,16 @@
-# Azure verification
+# Live site checks
 
 The final steps in the existing Deploy workflow open the public root in a fresh
 Chrome profile, compare the game version to the checked-out commit, verify that
 the main content renders and keep a small spawn screenshot for three days.
 They run only when the upload succeeds. Check the **focus-area** artifact in
-Actions, then review the eight M2 points and record gaps in the A6 lane.
+Actions, then look at the live build with the `play-check` skill.
 This is a post-upload check. A failure does not roll back the upload.
 
 ## Recheck a deployment
 
 Use a checkout of the deployed revision with dependencies and Chromium available.
-The live config has a fixed Azure origin, no local preview server and one worker.
+The live config opens the Vercel site (`LIVE_URL` overrides it), with no local preview server and one worker.
 
 ```sh
 npx playwright test -c tests/live deployed.spec.ts

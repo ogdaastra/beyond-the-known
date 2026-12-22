@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Cloud environment setup for Beyond the Known agent sessions.
+# Cloud environment setup for Beyond the Known sessions.
 #
 # The environment's setup script calls this from the folder that holds the checkout:
-#   if [ -d beyond-the-known ]; then bash beyond-the-known/tools/cloud/setup.sh; fi
-# Add --blender for sessions that run Blender headless (Agent 4, optionally Agent 2).
-# Use --all for Blender, Playwright Chromium, basisu and ffmpeg together.
+#   if [ -d beyond-the-known ]; then bash beyond-the-known/tools/cloud/setup.sh --all; fi
+# --all adds Blender, Playwright Chromium, basisu and ffmpeg. --blender adds only Blender.
+# With neither, it installs the npm packages alone.
 #
 # It must never fail the session start: every step warns instead of exiting non-zero.
 set -u

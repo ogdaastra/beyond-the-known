@@ -1,42 +1,27 @@
-<!-- Spoiler-free only: no lore, solutions or story details anywhere in this PR's title, text or commits. -->
+<!-- Spoiler-free: the creative director reads this and will play the game blind. No story, solutions
+     or meanings in the title, text, commits or pictures. -->
 
-## Summary
+## What the player will notice
 
-Agent: A<N> · Task: T-M<k>-A<N>-<nn>
+What looks, sounds or plays differently, and where.
 
-What this changes and why, in a few lines.
+## Before and after
 
-## What the creative director will see
+Screenshots from the same spot, or "nothing visible" and why this still belongs in the game now.
 
-On the live site after merge: what looks, sounds or plays differently, and where (spoiler-free).
-Write "nothing visible" only for tooling, tests or docs.
+## How it was checked
 
-## Changes
+Commands run and their results, and what you did in the game with ordinary controls.
 
--
+## Cost
 
-## Ownership
+For anything that renders, streams or runs each frame: draws, triangles and CPU time before and after,
+and any new download. Otherwise "none".
 
-- [ ] All changes are inside my ownership (`npm run validate:ownership`), **or** I explain each
-      file outside it here:
+## Contracts and saves
 
-## Contracts
+"No change", or what was added, which saves were tested and the decision number.
 
-- [ ] No changes to `src/contracts/`, **or** this PR title starts with `[contract]` and lists
-      affected agents; INTERFACES.md is updated; breaking changes have an accepted proposal.
+## Still weak or unchecked
 
-## Verification
-
-- [ ] `npm run check` passes locally
-- [ ] `npm run test:e2e` passes (required for anything visible or boot-related)
-- [ ] Tests added or updated for new logic
-
-## Performance
-
-For anything that renders, streams or runs per frame: debug readout before → after
-(fps, frame ms p95, CPU ms, draw calls, triangles) and any new download weight. Otherwise "n/a".
-
-## Follow-ups and requests
-
-- Task board and handoff file updated
-- Requests to other agents (`@A<N>`):
+What you know is not good enough yet, and what only a person or real hardware can confirm.

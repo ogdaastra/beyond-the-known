@@ -106,7 +106,7 @@ const unknownModules = listFiles('src')
   .filter((m) => m !== 'root' && m !== 'contracts' && m !== 'core' && !FEATURE_MODULES.has(m));
 for (const m of new Set(unknownModules)) {
   violations.push(
-    `src/${m}/ is not a registered module (add it to OWNERSHIP.md and this script via a decision)`,
+    `src/${m}/ is not a registered module (add it to this script and record why in docs/project/DECISIONS.md)`,
   );
 }
 

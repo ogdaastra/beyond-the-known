@@ -1,16 +1,16 @@
 # Interfaces
 
-The contracts in `src/contracts/` are the boundary between all six workstreams. This document
-explains them and the rules for changing them. The code is authoritative; keep this in sync.
+The contracts in `src/contracts/` are the boundary between all modules. This document explains
+them and how to change them. The code is authoritative; keep this in sync.
 
 ## Change process
 
-| Change                                                        | Class  | Process                                        |
-| ------------------------------------------------------------- | ------ | ---------------------------------------------- |
-| New event, new optional field, new service method with a stub | Minor  | `[contract]` in PR title; update this file     |
-| Rename/remove anything; change a type or semantics; new kind  | Major  | Proposal first (`docs/project/proposals/`)     |
-| Content schema change                                         | Major* | Proposal; bump `schemaVersion` if not additive |
-| Save section format change                                    | Owner  | Bump the section `version`, add a migration    |
+| Change                                                        | Class  | Process                                             |
+| ------------------------------------------------------------- | ------ | --------------------------------------------------- |
+| New event, new optional field, new service method with a stub | Minor  | `[contract]` in PR title; update this file          |
+| Rename/remove anything; change a type or semantics; new kind  | Major  | Change every caller too; record why in DECISIONS.md |
+| Content schema change                                         | Major* | Record it; bump `schemaVersion` if not additive     |
+| Save section format change                                    | Save   | Bump the section `version`, add a migration         |
 
 \* Adding an optional field with a default is minor.
 
@@ -35,51 +35,51 @@ never expose Three.js objects except in `RenderService`, so simulation code stay
 Names are `domain:past-tense-fact`; payloads are readonly, serialisable plain data. Handlers
 run synchronously; a throwing handler is isolated and logged.
 
-| Event                                    | Emitted by | Meaning                                                |
-| ---------------------------------------- | ---------- | ------------------------------------------------------ |
-| `engine:ready`                           | main       | Boot finished, loop running                            |
-| `engine:paused`                          | A1/A6      | Pause state changed                                    |
-| `engine:quality-changed`                 | A1         | Quality preset changed                                 |
-| `world:region-entered`                   | A2         | Player crossed into a region                           |
-| `world:chunk-loaded/unloaded`            | A2         | Streaming changed                                      |
-| `player:spawned`                         | A5         | Player controller took over the camera                 |
-| `player:movement-mode-changed`           | A5         | Walking/running/swimming/…                             |
-| `player:medium-changed`                  | A5         | Camera entered or left water                           |
-| `player:dive-changed`                    | A5         | Eye depth (m), breath (0–1), phase changes             |
-| `interaction:focus-changed`              | A5         | Interactable under the crosshair changed               |
-| `interaction:performed`                  | A5         | Player used/touched/read something                     |
-| `scanner:scan-completed`                 | A5         | A scan finished (with or without a discovery)          |
-| `puzzle:state-changed`                   | A5         | A mechanism changed state                              |
-| `goal:changed`                           | A5         | Current investigation at boot, on progress and restore |
-| `story:moment-experienced`               | A5         | Observation and mode, including deliberate replay      |
-| `equipment:changed`                      | A5         | Full equipment state, including restore                |
-| `passage:opened`                         | A5         | Physical transition only, no replay on load            |
-| `revelation:staged`                      | A5         | Local staging started by physical play, never on load  |
-| `discovery:recorded`                     | A5         | New evidence in the journal                            |
-| `insight:earned`                         | A5         | Player demonstrated an understanding                   |
-| `discovery:connection-attempted`         | A5         | Recorded set size and new insight or null              |
-| `journal:opened/closed`                  | A6         | Journal visibility                                     |
-| `ui:notification`                        | any        | Show a short message                                   |
-| `inventory:changed/full`                 | expedition | Items entered or left the pack, or had no room         |
-| `item:handled/crafted`                   | expedition | First contact with an item, a finished job             |
-| `recipe:learned`                         | expedition | A recipe became available                              |
-| `blueprint:recovered`                    | expedition | One plate read: how many are found and needed          |
-| `drive:changed`, `engine:load`           | expedition | A drive's charge and state, and how hard it is running |
-| `loadout:changed`                        | expedition | Worn equipment or the tracked recipe changed           |
-| `habitat:changed`                        | expedition | A module was built or taken apart                      |
-| `vehicle:changed`                        | expedition | Built, boarded, docked, disabled, repaired or removed  |
-| `vehicle:instruments`                    | expedition | Depth, hull and charge of a piloted vehicle, or null   |
-| `shelter:changed`                        | expedition | The player went into or out of dry air, and its power  |
-| `sky:phase-changed`                      | world      | Dawn, day, dusk or night began, or was slept into      |
-| `weather:changed`                        | world      | A front came into view, or the weather arrived         |
-| `weather:thunder`                        | world      | The sound of a flash that was already seen             |
-| `save:requested/completed/failed/loaded` | A6         | Save lifecycle                                         |
-| `audio:cue`                              | any        | A sound should be heard (position optional)            |
-| `debug:teleport-requested`               | tools      | Developer teleport                                     |
+| Event                                    | Emitted by     | Meaning                                                |
+| ---------------------------------------- | -------------- | ------------------------------------------------------ |
+| `engine:ready`                           | main           | Boot finished, loop running                            |
+| `engine:paused`                          | ui, expedition | Pause state changed                                    |
+| `engine:quality-changed`                 | rendering      | Quality preset changed                                 |
+| `world:region-entered`                   | world          | Player crossed into a region                           |
+| `world:chunk-loaded/unloaded`            | world          | Streaming changed                                      |
+| `sky:phase-changed`                      | world          | Dawn, day, dusk or night began, or was slept into      |
+| `weather:changed`                        | world          | A front came into view, or the weather arrived         |
+| `weather:thunder`                        | world          | The sound of a flash that was already seen             |
+| `player:spawned`                         | player         | Player controller took over the camera                 |
+| `player:movement-mode-changed`           | player         | Walking/running/swimming/…                             |
+| `player:medium-changed`                  | player         | Camera entered or left water                           |
+| `player:dive-changed`                    | player         | Eye depth (m), breath (0–1), phase changes             |
+| `interaction:focus-changed`              | gameplay       | Interactable under the crosshair changed               |
+| `interaction:performed`                  | gameplay       | Player used/touched/read something                     |
+| `scanner:scan-completed`                 | gameplay       | A scan finished (with or without a discovery)          |
+| `puzzle:state-changed`                   | gameplay       | A mechanism changed state                              |
+| `goal:changed`                           | gameplay       | Current investigation at boot, on progress and restore |
+| `story:moment-experienced`               | gameplay       | Observation and mode, including deliberate replay      |
+| `equipment:changed`                      | gameplay       | Full equipment state, including restore                |
+| `passage:opened`                         | gameplay       | Physical transition only, no replay on load            |
+| `revelation:staged`                      | gameplay       | Local staging started by physical play, never on load  |
+| `discovery:recorded`                     | discovery      | New evidence in the journal                            |
+| `insight:earned`                         | discovery      | Player demonstrated an understanding                   |
+| `discovery:connection-attempted`         | discovery      | Recorded set size and new insight or null              |
+| `journal:opened/closed`                  | ui             | Journal visibility                                     |
+| `ui:notification`                        | any            | Show a short message                                   |
+| `inventory:changed/full`                 | expedition     | Items entered or left the pack, or had no room         |
+| `item:handled/crafted`                   | expedition     | First contact with an item, a finished job             |
+| `recipe:learned`                         | expedition     | A recipe became available                              |
+| `blueprint:recovered`                    | expedition     | One plate read: how many are found and needed          |
+| `drive:changed`, `engine:load`           | expedition     | A drive's charge and state, and how hard it is running |
+| `loadout:changed`                        | expedition     | Worn equipment or the tracked recipe changed           |
+| `habitat:changed`                        | expedition     | A module was built or taken apart                      |
+| `vehicle:changed`                        | expedition     | Built, boarded, docked, disabled, repaired or removed  |
+| `vehicle:instruments`                    | expedition     | Depth, hull and charge of a piloted vehicle, or null   |
+| `shelter:changed`                        | expedition     | The player went into or out of dry air, and its power  |
+| `save:requested/completed/failed/loaded` | persistence    | Save lifecycle                                         |
+| `audio:cue`                              | any            | A sound should be heard (position optional)            |
+| `debug:teleport-requested`               | tools          | Developer teleport                                     |
 
 ## Services (`services.ts`)
 
-See [ARCHITECTURE.md](ARCHITECTURE.md#services-and-events) for owners. Key semantics:
+See [ARCHITECTURE.md](ARCHITECTURE.md#services-and-events) for the modules. Key semantics:
 
 - **PhysicsService**: `CharacterBody.position` is the **feet** position. `move(delta)` is
   called once per fixed step with the desired displacement; physics resolves collisions and
@@ -184,6 +184,6 @@ discoveries, insights earned only by observation, references to deprecated conte
 - Section keys: `player`, `discovery`, `world`, `puzzles`, `settings`, `expedition` (adding one is
   minor). A provider's optional `reset()` runs when a save has no such section, so an older save
   starts that system empty instead of keeping what the page held.
-- Each section owner bumps its `version` when its data shape changes and adds a
+- When a section's data shape changes, bump its `version` and add a
   `SaveMigration { from, migrate }`. Migrations are never deleted.
 - A section newer than the running game is rejected (no silent data loss).

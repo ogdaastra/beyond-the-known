@@ -1,4 +1,4 @@
-# src/audio (Agent 6)
+# src/audio
 
 The browser uses WebAudio as the AudioService and a loop system. The first key or
 pointer gesture creates the context and applies the saved master volume. The silent

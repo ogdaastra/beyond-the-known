@@ -1,8 +1,8 @@
 # Play-tests and hardware reports
 
-Reports from the creative director's play-tests on the live site, recorded by the coordinator.
+Reports from the creative director's play-tests on the live site, newest last.
 Spoiler-free. Cloud sessions have no GPU (D-016), so these are the project's real frame-time data.
-Agent 1 folds the numbers into [PERFORMANCE.md](../technical/PERFORMANCE.md).
+Budgets are in [PERFORMANCE.md](../technical/PERFORMANCE.md).
 
 ## 2026-12-19: build 0.0.1+42c660f, test range
 
@@ -55,4 +55,4 @@ Findings, in the creative director's terms (spoiler-free):
 - Water is a few small pools, so swimming is pointless.
 - Swimming pushes the player back to the surface unless C is held (treated as a bug).
 
-Follow-up: D-032 (the creative director's decisions) and the focus-area plan in PRIORITIES.md.
+Follow-up: D-032 (the creative director's decisions).

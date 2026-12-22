@@ -6,9 +6,9 @@ on:
   push:
     branches: [main]
 
-# Six agents push often. Keep runs cheap and fast:
+# Keep runs cheap and fast:
 # - cancel a superseded run as soon as a newer push arrives;
-# - draft PRs are skipped entirely (agents verify locally; marking ready runs CI);
+# - draft PRs are skipped entirely (checked locally; marking one ready runs CI);
 # - a change that touches only Markdown or docs/ runs no build or tests;
 # - browser tests run on ready PRs and on main.
 concurrency:
@@ -22,6 +22,7 @@ permissions:
 
 jobs:
   check:
+    # Branch protection requires shard 1 by this exact name. Renaming it blocks every merge.
     name: ${{ matrix.shard == 1 && 'Reference instructions, build and browser smoke test (1/12)' || format('Check, build and browser smoke test ({0}/{1})', matrix.shard, strategy.job-total) }}
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
@@ -35,11 +36,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # the ownership report diffs against the base branch
+          fetch-depth: 0 # the next steps compare with the base branch
 
-      - name: Current reference instructions and launch-kit copies
+      - name: Instructions and feature checklist
         if: matrix.shard == 1
-        run: python3 tools/guards/reference_instructions.py
+        run: python3 tools/guards/instructions.py
 
       - name: Decide whether code changed
         id: scope
@@ -86,10 +87,6 @@ jobs:
       - name: Bundle size budget
         if: steps.scope.outputs.code == 'true' && matrix.shard == 1
         run: npm run validate:size
-
-      - name: Ownership report (warnings only)
-        if: steps.scope.outputs.code == 'true' && matrix.shard == 1 && (github.event_name == 'pull_request')
-        run: npm run validate:ownership -- --base origin/${{ github.base_ref }}
 
       - name: Cache Playwright browsers
         if: steps.scope.outputs.code == 'true'
