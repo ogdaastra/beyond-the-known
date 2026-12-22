@@ -5,6 +5,7 @@ import {
   InstancedMesh,
   MathUtils,
   Matrix4,
+  Vector3,
   Mesh,
   MeshLambertMaterial,
   type Object3D,
@@ -232,4 +233,55 @@ export function createRockShade() {
       if (stones.delete(mesh)) refresh();
     },
   };
+}
+
+/** Densify only the rendered outcrop after its solid has been cooked. Interpolate
+ * the cut block along the same diagonal as its triangles. All six faces sample
+ * the same folded bed in local 3D so edges meet even at the broken corners. */
+export function fractureRock(source: BoxGeometry) {
+  const { widthSegments: w, heightSegments: h, depthSegments: d } = source.parameters;
+  const split = w === 4 ? 4 : 2;
+  const detail = new BoxGeometry(2, 2, 2, w * split, h * split, d * split);
+  const pos = source.getAttribute('position'),
+    dst = detail.getAttribute('position');
+  let start = 0,
+    cursor = 0;
+  const point = new Vector3(),
+    v = new Vector3();
+  for (const [cols, rows] of [
+    [d, h],
+    [d, h],
+    [w, d],
+    [w, d],
+    [w, h],
+    [w, h],
+  ] as const) {
+    for (let y = 0; y <= rows * split; y++)
+      for (let x = 0; x <= cols * split; x++) {
+        const i = Math.min(Math.floor(x / split), cols - 1),
+          j = Math.min(Math.floor(y / split), rows - 1);
+        const u = x / split - i,
+          t = y / split - j;
+        const nw = start + j * (cols + 1) + i,
+          sw = nw + cols + 1;
+        point
+          .fromBufferAttribute(pos, u + t <= 1 ? nw : sw + 1)
+          .multiplyScalar(Math.abs(1 - u - t));
+        point.addScaledVector(v.fromBufferAttribute(pos, sw), u + t <= 1 ? t : 1 - u);
+        point.addScaledVector(v.fromBufferAttribute(pos, nw + 1), u + t <= 1 ? u : 1 - t);
+        const { x: px, y: py, z: pz } = point;
+        const seam = py * 15.2 + 1.8 * px - 0.84 * pz + 0.7 * Math.sin(4 * px - 3 * pz);
+        const joint = Math.sin(px * 6.1 + pz * 4.3 + py * 1.3);
+        const chip =
+          0.028 * Math.sin(11 * px + 4 * py + 5 * pz) * Math.cos(13 * pz - 3 * px + 1.1 * py);
+        const lip =
+          0.066 * smoothstep(Math.cos(seam), 0.33, 1) + 0.036 * smoothstep(joint, 0.87, 1);
+        const scale = 1 + chip - lip;
+        dst.setXYZ(cursor++, px * scale, py + chip - 0.46 * lip, pz * scale);
+      }
+    start += (cols + 1) * (rows + 1);
+  }
+  detail.computeVertexNormals();
+  source.copy(detail);
+  detail.dispose();
 }

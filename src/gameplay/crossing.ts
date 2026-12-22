@@ -1,5 +1,5 @@
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {
-  BoxGeometry,
   Group,
   InstancedMesh,
   Matrix4,
@@ -37,10 +37,17 @@ export function crossing(
     init({ bus, physics, render, clock }) {
       const root = new Group();
       root.name = 'field-crossing';
-      const box = new BoxGeometry();
+      const box = new RoundedBoxGeometry(1, 1, 1, 2, 0.072);
       const stone = new MeshStandardMaterial({ color: 0x47535a, roughness: 0.8 });
       const lit = new MeshBasicMaterial({ toneMapped: false });
       const deck = new InstancedMesh(box, stone, 256);
+      const bronze = new MeshStandardMaterial({
+        color: 0xc18955,
+        metalness: 0.42,
+        roughness: 0.46,
+      });
+      const trim = new InstancedMesh(box, bronze, 1024);
+      trim.count = 0;
       const seam = new InstancedMesh(box, lit, 320);
       seam.name = 'crossing-lights';
       const cool = new Color(0x8cf9df);
@@ -69,6 +76,12 @@ export function crossing(
           const d = direction * ((i + 0.5) * size - length * 0.5);
           place(deck, d, height - 0.16, 0, size - 0.035, 0.32, 3);
           for (const side of [-1, 1]) {
+            // Paired raised edges around each light channel and short
+            // transverse ribs keep the centre of the deck unobstructed.
+            for (const edge of [1.2, 1.38])
+              place(trim, d, height, side * edge, size - 0.124, 0.026, 0.033);
+            for (const offset of [-0.68, 0.68])
+              place(trim, d + offset, height - 0.16, side * 1.49, 0.088, 0.244, 0.07);
             place(seam, d, height + 0.005, side * 1.29, size - 0.18, 0.015, 0.065);
           }
           // Tall, split posts announce each turn above the waterline.
@@ -104,7 +117,7 @@ export function crossing(
         elapsed += dt;
         seam.count = reduced() ? total : Math.min(total, Math.ceil((elapsed * total) / 4));
       };
-      root.add(deck, seam);
+      root.add(deck, trim, seam);
       const handles: ColliderHandle[] = [];
       const clear = () => {
         for (const handle of handles.splice(0)) physics.removeCollider(handle);
@@ -146,6 +159,8 @@ export function crossing(
           clear();
           render.remove(root);
           deck.dispose();
+          trim.dispose();
+          bronze.dispose();
           seam.dispose();
           box.dispose();
           stone.dispose();

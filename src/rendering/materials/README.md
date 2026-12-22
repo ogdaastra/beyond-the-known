@@ -46,7 +46,11 @@ in metres from sea datum. Exposed slopes darken from 20° to 50°. Level ground 
 a cool bed through wet sand and a pale salt rim to sandstone and high salt shelves. This
 colours the ground even with water rendering off. It never changes water or physics queries.
 Full and low detail use the same field. RGB8 and float UVs cost 46,475 bytes per full
-tile, prepared once on add. Ground and vegetation keep their draw counts.
+tile, prepared once on add. Full tiles also carry deterministic patches of scree and low growth from `scree.ts`.
+The scatter uses the same two triangles per cell as the full terrain worker.
+Their colours follow water depth. Patches share two geometries and materials per
+tile, disappear beyond 27 metres and release their instance buffers on eviction.
+`coast-relief.ts` adds wind ripples, grit and mineral bands in world coordinates.
 
 ## Underwater grading targets for T-M2-A1-10
 

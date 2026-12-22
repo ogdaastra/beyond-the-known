@@ -1,4 +1,5 @@
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, TorusGeometry } from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Group, Mesh, MeshStandardMaterial, TorusGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   SYSTEM_ORDER,
@@ -76,8 +77,10 @@ export class ShelfControl implements GameSystem {
     const root = new Group();
     root.position.fromArray(this.anchor);
     root.name = this.id;
-    const box = new BoxGeometry();
-    const ring = new TorusGeometry(0.31, 0.046, 6, 24);
+    const box = new RoundedBoxGeometry(1, 1, 1, 2, 0.072);
+    const torus = new TorusGeometry(0.31, 0.046, 16, 72);
+    const ring = torus.toNonIndexed();
+    torus.dispose();
     const stone = new MeshStandardMaterial({
       color: 0x254954,
       roughness: 0.86,
@@ -146,6 +149,22 @@ export class ShelfControl implements GameSystem {
         rim.rotation.y = Math.PI / 2;
         rim.position.set(0.45, 1.55, offset);
         root.add(rim);
+        // Static teeth and a recessed backing sit behind the full handle sweep.
+        for (let j = 0; j < 24; j++) {
+          const a = (j * Math.PI) / 12;
+          part(
+            root,
+            metal,
+            [0.421, 1.55 + 0.359 * Math.cos(a), offset + 0.359 * Math.sin(a)],
+            [0.06, j % 3 === 0 ? 0.11 : 0.063, 0.027],
+          ).rotation.x = a;
+        }
+        for (const side of [-1, 1]) {
+          for (let j = 0; j < 4; j++) {
+            const y = 1.55 + side * (0.57 + j * 0.111);
+            part(root, metal, [0.378, y, offset], [0.042, 0.024, 0.68 - 0.095 * j]);
+          }
+        }
         const bar = part(root, light, [0.46, 1.55, offset], [0.07, 0.56, 0.067]);
         bar.name = target;
         const handle = s.physics.addCollider({

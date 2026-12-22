@@ -1,3 +1,4 @@
+import { seaBells } from './benthic';
 import {
   BufferGeometry,
   Color,
@@ -51,21 +52,30 @@ const clusterOffsets = [
   [0.2, -0.6, 0.58],
 ] as const;
 
-// Two-tier hexagonal mineral shelf plate: dark slate foot, sea-teal riser,
+// Laminated seven-lobed mineral shelf plate: dark slate foot, sea-teal riser,
 // and a subtle weathered top lip that catches both ambient shafts and the dive lamp.
 function shelfPlateGeometry(): BufferGeometry {
   const xyz: number[] = [];
   const rgb: number[] = [];
   const indices: number[] = [];
   const tint = new Color();
-  const sides = 7;
+  const sides = 42;
 
   const rings: readonly (readonly [number, number, number])[] = [
     [-0.18, 1.08, 0x10222c],
     [0.08, 1.0, 0x1f424e],
+    [0.1, 1.025, 0x578988],
+    [0.125, 0.94, 0x244353],
     [0.14, 0.86, 0x35646f],
+    [0.17, 0.78, 0x173044],
+    [0.21, 0.86, 0x589384],
+    [0.235, 0.87, 0x84b8a4],
+    [0.245, 0.78, 0x1d4856],
     [0.3, 0.78, 0x244a58],
     [0.36, 0.64, 0x5c807c],
+    [0.37, 0.61, 0x94c7a4],
+    [0.35, 0.49, 0x254255],
+    [0.37, 0.37, 0x699c8c],
     [0.39, 0.0, 0x456b6e],
   ];
 
@@ -78,14 +88,19 @@ function shelfPlateGeometry(): BufferGeometry {
       rgb.push(tint.r, tint.g, tint.b);
       for (let i = 0; i < sides; i++) {
         const j = (i + 1) % sides;
-        indices.push(prev + i, prev + j, row);
+        indices.push(prev + i, row, prev + j);
       }
       break;
     }
     for (let i = 0; i < sides; i++) {
-      const a = (i * Math.PI * 2) / sides + 0.19 * r;
-      const wobble = 0.9 + 0.14 * Math.sin(i * 2.3 + r);
-      xyz.push(rad * wobble * Math.cos(a), y, rad * wobble * Math.sin(a) * 0.76);
+      const a = (i * Math.PI * 2) / sides + 0.017 * r;
+      const wobble =
+        0.91 + 0.08 * Math.sin(7 * a) + 0.06 * Math.cos(3 * a) + 0.035 * Math.sin(i * 2.3 + r);
+      xyz.push(
+        rad * wobble * Math.cos(a),
+        y + rad * 0.033 * Math.sin(4 * a),
+        rad * wobble * Math.sin(a) * 0.76,
+      );
       tint.setHex(hex).multiplyScalar(0.86 + 0.14 * Math.cos(a - 0.6));
       rgb.push(tint.r, tint.g, tint.b);
       if (r > 0) {
@@ -101,57 +116,6 @@ function shelfPlateGeometry(): BufferGeometry {
   geometry.setAttribute('color', new Float32BufferAttribute(rgb, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
-  return geometry;
-}
-
-// Low fluted benthic rosette with three angled cups and a pale sea-glass rim
-// that softly traces the shelf edge at depth without casting extra lights.
-function seabedClusterGeometry(): BufferGeometry {
-  const xyz: number[] = [];
-  const rgb: number[] = [];
-  const indices: number[] = [];
-  const tint = new Color();
-
-  const petals: readonly (readonly [number, number, number])[] = [
-    [-0.95, 0.68, 0.25],
-    [0.95, 0.76, -0.2],
-    [0.0, 1.0, 0.0],
-  ];
-  const levels: readonly (readonly [number, number, number])[] = [
-    [0.0, 0.055, 0x0b1c2d],
-    [0.45, 0.11, 0x194359],
-    [0.82, 0.28, 0x35969d],
-    [1.0, 0.33, 0xaef2dc],
-  ];
-  const segs = 8;
-
-  for (const [leanX, height, leanZ] of petals) {
-    let prev = 0;
-    for (const [l, [yFrac, radiusBase, hex]] of levels.entries()) {
-      const row = xyz.length / 3;
-      for (let i = 0; i < segs; i++) {
-        const a = (i * Math.PI * 2) / segs + 0.35 * yFrac;
-        const r = radiusBase * (i % 2 ? 0.8 : 1.0) * height;
-        xyz.push(
-          leanX * (0.08 + 0.28 * yFrac) + r * Math.cos(a),
-          height * yFrac * (i % 2 ? 0.94 : 1.0),
-          leanZ * yFrac + r * Math.sin(a),
-        );
-        tint.setHex(hex).multiplyScalar((i % 2 ? 0.65 : 1.0) * (0.88 + 0.12 * Math.cos(a)));
-        rgb.push(tint.r, tint.g, tint.b);
-        if (l > 0) {
-          const j = (i + 1) % segs;
-          indices.push(prev + i, row + i, row + j, prev + i, row + j, prev + j);
-        }
-      }
-      prev = row;
-    }
-  }
-
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(xyz, 3));
-  geometry.setAttribute('color', new Float32BufferAttribute(rgb, 3));
-  geometry.setIndex(indices);
   return geometry;
 }
 
@@ -174,7 +138,7 @@ export function attachRuinsSeabed(
   const plates = new InstancedMesh(plateGeo, plateMat, routeFlanks.length);
   plates.name = 'ruins-shelf-plates';
 
-  const clusterGeo = seabedClusterGeometry();
+  const clusterGeo = seaBells(true);
   const clusterMat = new MeshBasicMaterial({
     vertexColors: true,
     side: DoubleSide,

@@ -9,7 +9,7 @@ Keys follow the placement brief's table order, then its distant views in reading
 order. These are art keys only. Keep world IDs in authored data. Local ground
 is Y = 0, the origin is the placement anchor and travel is toward −Z.
 Share a vertex-colour material, reuse geometry per key and level, and dispose
-geometry on final release. Each placement has one opaque batch. LOD 1 drops
+geometry on final release. Each study has one opaque batch. The twelve surviving placements in the game also get a fitted relief from `landmark-cuts.ts` on full tiles. The tile releases that geometry separately from its shared GLB lease. LOD 1 drops
 chamfers and small trim while preserving height. Distant forms can start at 1.
 
 Each face projects its local coordinates along the dominant normal at 2.6 m per
@@ -50,3 +50,11 @@ The other three bays follow their content anchors. One model lease serves
 all eight scanned feet. The shelf rock is a 1.5 m high scan before scaling,
 with its long axis along the wall. The rock reduces at 13 m and retires at
 38 m, while the tall ribs remain visible beyond the footings.
+
+## Close inspection
+
+The three carving profiles in `story-kit.ts` share a two-sided socket. At close range
+`chasing.ts` adds a different pattern of wires, ribs and lenses to each. `filigree.ts`
+builds them in the same local metres as the cut plates and supplies the raised details
+on submerged architecture. Keep reactive glass in the existing inlay batch so focus,
+recording and reload all repaint it with the original signal.

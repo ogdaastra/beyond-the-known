@@ -19,6 +19,7 @@ Free of story. Keep it under a page: delete a line when it stops being true.
 - Gathering sites, sleds and vehicles exist in the first two regions only.
 - Animal life is in the sea of the first two regions. The land and the air are still almost empty.
 - Animal sounds were checked by spectrum and level, not by ear.
+- The older locations and field kit have a much denser close view. Check the full route on hardware, especially near dense planting and the crossing.
 
 ## Lessons
 

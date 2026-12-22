@@ -15,6 +15,7 @@ const gasket = 0x192533,
   aqua = 0x8dffe4;
 
 class Part {
+  constructor(private readonly machined = false) {}
   private xyz: number[] = [];
   private rgb: number[] = [];
   private face(a: Point, b: Point, c: Point, tint: number) {
@@ -28,6 +29,7 @@ class Part {
   // Sweep elliptical or chamfered sections. A row's colour belongs to the
   // band leading up to it. Both caps share the respective end colour.
   shell([x, y, z]: Point, rows: Section[], sides = 8, upright = false, squared = false) {
+    if (this.machined) sides *= 3;
     const point = ([d, u, v, , dx = 0, dy = 0]: Section, i: number): Point => {
       const angle = ((i + 0.5) * Math.PI * 2) / sides;
       const edge = (n: number) => (squared ? Math.sign(n) * Math.abs(n) ** 0.36 : n);
@@ -55,11 +57,40 @@ class Part {
   }
 
   panel(center: Point, w: number, h: number, d: number, tint: number) {
+    if (this.machined) {
+      const bevel = Math.min(w, h, d) * 0.16;
+      this.shell(
+        center,
+        [
+          [-d / 2, w / 2 - bevel, h / 2 - bevel, liner],
+          [-d / 2 + bevel, w / 2, h / 2, tint],
+          [d / 2 - bevel, w / 2, h / 2, tint],
+          [d / 2, w / 2 - bevel, h / 2 - bevel, tint],
+        ],
+        6,
+        false,
+        true,
+      );
+      return;
+    }
     this.shell(
       center,
       [
         [-d / 2, w * Math.SQRT1_2, h * Math.SQRT1_2, tint],
         [d / 2, w * Math.SQRT1_2, h * Math.SQRT1_2, tint],
+      ],
+      4,
+    );
+  }
+
+  rivet(x: number, y: number, z: number, r: number) {
+    this.shell(
+      [x, y, z],
+      [
+        [-r * 0.45, r, r, gasket],
+        [0, r, r, liner],
+        [r * 0.23, r * 0.78, r * 0.78, lip],
+        [r * 0.24, r * 0.38, r * 0.38, gasket],
       ],
       4,
     );
@@ -75,7 +106,7 @@ class Part {
 }
 
 function glove(grip: boolean) {
-  const p = new Part(),
+  const p = new Part(true),
     sign = grip ? 1 : -1;
   p.shell(
     [0, 0, 0],
@@ -141,11 +172,34 @@ function glove(grip: boolean) {
   p.panel([sign * 26, 0, -6], 9, 59, 43, liner);
   p.panel([sign * 31, 4, -8], 5, 40, 30, enamel);
   p.panel([sign * 34, 11, -8], 3, 5, 22, copper);
+  // Stitched rails along the glove back and segmented knuckle protectors.
+  for (const side of [-1, 1]) {
+    p.panel([sign * 32, side * 25, -6], 4, 4, 47, gasket);
+    for (let j = 0; j < 8; j++) p.panel([sign * 34, side * 25, -25 + j * 5.6], 1.8, 2, 3, lip);
+  }
+  for (let i = 0; i < 4; i++) {
+    const y = 32 - i * 21;
+    for (let k = 0; k < 3; k++)
+      p.panel([sign * 33, y, -49 + k * 5.5], 2.6, 11, 2.7, k === 2 ? copper : gasket);
+  }
+  for (let j = 0; j < 20; j++) {
+    const angle = (j * Math.PI) / 10;
+    p.shell(
+      [51 * Math.cos(angle), 54 * Math.sin(angle), 0],
+      [
+        [93, 2, 2, liner],
+        [99, 3.2, 3.2, lip],
+        [118, 3.2, 3.2, j % 5 === 0 ? orange : liner],
+        [123, 2, 2, liner],
+      ],
+      4,
+    );
+  }
   return p.finish(grip ? 'grip' : 'open-glove');
 }
 
 function tool(receiver: boolean) {
-  const p = new Part();
+  const p = new Part(true);
   p.shell(
     [0, 0, -62],
     [
@@ -266,11 +320,66 @@ function tool(receiver: boolean) {
       p.panel([-46 + i * 14, 76, -17], 10, 6, 5, i === 0 ? orange : weave);
     p.panel([42, 76, -16], 29, 8, 7, copper);
   }
+  if (receiver) {
+    for (let i = 0; i < 36; i++) {
+      const a = (i * Math.PI) / 18;
+      p.rivet(45 * Math.cos(a), 128 + 45 * Math.sin(a), -12, i % 3 === 0 ? 2.5 : 1.3);
+    }
+    for (const side of [-1, 1])
+      for (let j = 0; j < 7; j++) {
+        const y = 183 + j * 8,
+          r = 15 - 0.43 * j;
+        p.shell(
+          [side * 39, 0, -66],
+          [
+            [y, r, r + 8, gasket],
+            [y + 2, r, r + 8, j % 3 === 0 ? orange : lip],
+          ],
+          6,
+          true,
+        );
+      }
+  } else {
+    // Quarter-turn fasteners, a recessed ceramic bezel, barrel cooling fins,
+    // and twin vent rails with individually fitted louvres.
+    for (const side of [-1, 1]) {
+      for (const y of [82, 159]) p.rivet(side * 57, y, -15, 3.4);
+      p.panel([side * 46, 172, -87], 18, 9, 91, gasket);
+      for (let j = 0; j < 11; j++)
+        p.panel([side * 46, 177, -125 + j * 7.4], 15, 4.5, 4, j % 5 === 0 ? copper : lip);
+      p.panel([side * 71, 154, -83], 9, 9, 92, liner);
+      for (const y of [88, 153]) p.panel([side * 36, y, -14], 35, 1.9, 2, 0x3e9c98);
+      for (let i = 0; i < 9; i++)
+        p.panel([side * (32 + 2.65 * i), 132, -14], 1.4, 2 + (i % 3), 2, 0x64c4b3);
+    }
+    for (let j = 0; j < 6; j++) {
+      const z = -222 + j * 6;
+      p.shell(
+        [0, 118, 0],
+        [
+          [z, 54, 54, gasket],
+          [z + 1.2, 57, 57, lip],
+          [z + 2.8, 57, 57, liner],
+        ],
+        12,
+      );
+    }
+    for (let i = 0; i < 32; i++) {
+      const t = (i * Math.PI) / 16;
+      p.panel(
+        [29 * Math.cos(t), 121 + 29 * Math.sin(t), -13],
+        1.4,
+        i % 4 === 0 ? 3 : 1.4,
+        1.8,
+        0x60b4a5,
+      );
+    }
+  }
   return p.finish(receiver ? 'held-receiver' : 'held-scanner');
 }
 
 function suit() {
-  const p = new Part();
+  const p = new Part(true);
   p.shell(
     [0, 0, 228],
     [
@@ -311,11 +420,14 @@ function suit() {
     p.panel([side * 134, -666, 30], 112, 52, 18, liner);
     p.panel([side * 134, -686, 21], 24, 41, 12, orange);
   }
+  for (let i = 0; i < 26; i++) p.panel([i % 2 ? 4 : -4, -520 + 8 * i, 50], 8, 5, 5, lip);
+  for (const side of [-1, 1])
+    for (let i = 0; i < 6; i++) p.panel([side * 134, -602 + i * 41, 71], 38, 9, 6, liner);
   return p.finish('suit');
 }
 
 function leg() {
-  const p = new Part();
+  const p = new Part(true);
   p.shell(
     [0, 0, 0],
     [
@@ -340,6 +452,11 @@ function leg() {
   p.panel([0, -393, -106], 107, 92, 17, enamel);
   p.panel([0, -395, -117], 71, 8, 8, copper);
   p.panel([0, -180, -98], 121, 57, 16, liner);
+  for (let i = 0; i < 5; i++) {
+    p.panel([0, -562 + i * 14, -78], 98, 9, 13, liner);
+    p.panel([0, -797 + i * 14, -186], 129, 8, 10, i === 3 ? copper : liner);
+  }
+  for (const side of [-1, 1]) for (const y of [-420, -365]) p.rivet(side * 39, y, -115, 5);
   return p.finish('leg');
 }
 
@@ -348,6 +465,7 @@ export function fieldKitModel() {
     'field-kit',
     [glove(false), glove(true), tool(false), tool(true), suit(), leg()],
     'joint',
+    65000,
   );
 }
 

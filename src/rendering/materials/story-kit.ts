@@ -4,7 +4,7 @@ import url from '../../../assets/models/shelf-rock.glb?url';
 import type { Finish } from './coast';
 import { cutStone } from './cut-stone';
 
-type Form = 'read' | 'listen' | 'witness';
+import { chaseCarving, type Form } from './chasing';
 const basalt = 0x193447,
   shell = 0xbbe1ce,
   copper = 0xffae60,
@@ -12,7 +12,7 @@ const basalt = 0x193447,
 
 // A common dark socket and warm inner cut, but each action reads in silhouette.
 // Both faces carry the inlay so the return journey works from either direction.
-function carving(form: Form, far: boolean) {
+export function carving(form: Form, far: boolean) {
   const stone = cutStone(),
     light = cutStone();
   const edge = far ? 0 : 0.014;
@@ -187,6 +187,7 @@ function carving(form: Form, far: boolean) {
     -0.17,
     vein,
   );
+  if (!far) chaseCarving(form, stone, light);
   return { stone: stone.build(), light: light.build() };
 }
 

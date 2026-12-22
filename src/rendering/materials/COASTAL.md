@@ -18,8 +18,8 @@ the first 20 metres and then hold. Both levels have identical instance tints.
 
 At a tile detail change use 0 for full, 1 for low. At unload call RenderService.remove
 then dispose the patch. Each occupied form is one instanced draw, sharing an opaque
-two-sided material across both levels. Cost per plant is 198 triangles near or 54 far.
-The review patch is 1,584 or 432 triangles, in three draws. The default game shares one leaf crop across all nine vanes.
+two-sided material across both levels. Each plant uses 2,322 triangles near or 54 far.
+The review patch is 18,576 or 432 triangles, in three draws. The default game shares one leaf crop across all nine vanes.
 
 World placement belongs to A2. Keep placement data separate from the renderer and
 wire at composition through contracts. Do not import this file into the world module.
@@ -46,7 +46,7 @@ climb or swim volumes are unchanged.
 ## Shelf garden
 
 `attachShelf` samples resident ground for 12 authored clumps of four plants.
-Each has three fluted cups. One instanced draw holds all 48 plants, with
+Each has three fluted cups with a rolled lip and an inner wall. Both shelf gardens use the profiles in `benthic.ts`. One instanced draw holds all 48 plants, with
 a 72 m horizontal cutoff around the beds. The shared sea pass shades their
 coloured rims. Sediment bands use the existing terrain vertex colours.
 

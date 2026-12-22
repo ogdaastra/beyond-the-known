@@ -223,6 +223,7 @@
       "Two visual passes at every landmark, with before and after shots",
       "No bare ground, floating objects, visible seams or placeholder shapes"
     ],
+    "note": "The legacy model pass covers both regions, the original kit and 17 inspection sites. Full landmark review in all lighting conditions is still open.",
     "passes": false
   },
   {

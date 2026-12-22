@@ -12,7 +12,7 @@ npm run validate:assets
 
 With no inputs the command reports the current assets total. With inputs it checks all
 outputs together before replacing matching paths. It prints bounds, triangles, decoded
-vertex bytes, compressed file bytes and draw count per model. Limits are 5,000 triangles
+vertex bytes, compressed file bytes and draw count per model. The default limits are 5,000 triangles
 per piece, 8 MiB per file and 150 MiB for the tree, including unchanged files.
 
 ## Swimming model
@@ -60,7 +60,7 @@ geometry, with no UVs, animation, imported Blender files or engine dependencies.
 
 ## Field kit
 
-Six rigid parts share one meshopt stream. The joint origin option keeps signed
+Six rigid parts share one meshopt stream. This camera-facing model has its own 65,000-triangle allowance. The three separate fittings keep the original limit. The joint origin option keeps signed
 coordinates around each wrist, grip, eye or hip. Grounded kit pieces still use
 the base check. Author in millimetres and export in metres. Rebuild with
 

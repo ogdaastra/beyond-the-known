@@ -1,11 +1,6 @@
-import {
-  BufferGeometry,
-  Color,
-  ExtrudeGeometry,
-  Float32BufferAttribute,
-  Shape,
-  Vector2,
-} from 'three';
+import { Color, ExtrudeGeometry, Shape, Vector2 } from 'three';
+
+import { filigree } from './filigree';
 
 type Point = [number, number];
 
@@ -63,13 +58,5 @@ export function cutStone() {
       hex,
     );
   }
-  function build() {
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-    geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
-    geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
-    geometry.computeVertexNormals();
-    return geometry;
-  }
-  return { plate, bar, build };
+  return { plate, bar, ...filigree(positions, colours, uv) };
 }

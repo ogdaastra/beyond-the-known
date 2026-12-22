@@ -41,7 +41,7 @@ it('restores each colony at the latest resident floor without duplicates', () =>
   const m = new Matrix4();
   plants.getMatrixAt(4, m);
   expect(m.elements[13]).toBeCloseTo(-10.055, 4);
-  expect(plants.geometry.index?.count).toBeLessThanOrEqual(300 * 3);
+  expect(plants.geometry.index?.count).toBe(3744 * 3);
   ground(null);
   bus.emit('world:chunk-unloaded', { chunk });
   expect(plants.count).toBe(0);

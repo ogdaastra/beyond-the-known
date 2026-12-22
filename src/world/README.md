@@ -30,13 +30,12 @@ number from the A3 placement brief, except for the spawn marker. Convert
 Pass each patch directly to A4's plant factory with an identity parent.
 Four single-form patches mark the start, shore, dive shelves and channel.
 Keep each patch inside one tile. Attach once on load, match tile detail
-and release on unload. Allow four draws and 28,710 near or 7,830 far triangles for the 145 plants.
+and release on unload. Allow four draws and 336,690 near or 7,830 far triangles for the 145 plants.
 
 Pass `basinStones` into the terrain stream through the composition root.
 Each placement supplies a ground pivot, full dimensions and yaw in radians.
 The cut stone mesh buries its lower fifth. One instanced draw per occupied
-tile shares the terrain finish path. Full detail has one matching static
-trimesh per batch. Remove the collider, the instance buffer and the geometry
+tile shares the terrain finish path. Full detail uses one static trimesh per batch. The rendering layer cuts finer fractures into the visible rock after the collision data has been copied. Remove the collider, the instance buffer and the geometry
 on replacement or eviction. Test survey pivots and sightlines after any
 terrain bake. Keep the water above each underwater pivot clear.
 
@@ -145,8 +144,7 @@ approaches clear. Recheck the ground pivots after any terrain change.
 
 `makeBearings` follows the worn walk, turns up the coast, then crosses
 the channel and descends between the two banks. Each fork bends over
-the open side. Full tiles build one coloured surface and use the same
-triangles for contact. Eviction releases both. Leave the middle open
+the open side. Full tiles build one coloured surface. Contact uses the surveyed shell. The fluted edges in `stonework.ts` belong to the visible mesh only. Eviction releases both. Leave the middle open
 to surface and keep both approaches to the controls clear.
 
 The broken arcs in `courts.ts` share that batch. Their centres follow
