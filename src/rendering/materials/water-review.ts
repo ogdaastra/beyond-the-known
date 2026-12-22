@@ -1,5 +1,5 @@
 import { Color } from 'three';
-import { surfaceTint, underwaterTint } from './water';
+import { seaHue } from '../sea-optics';
 
 /** Display sRGB directly, outside scene exposure, so an artist can compare exact targets. */
 export function waterReview(): HTMLElement {
@@ -9,20 +9,19 @@ export function waterReview(): HTMLElement {
   const range = document.createElement('input');
   range.type = 'range';
   range.min = '0';
-  range.max = '50';
+  range.max = '130';
   range.value = '12';
-  range.setAttribute('aria-label', 'Sight path through water in metres');
+  range.setAttribute('aria-label', 'Depth in metres');
   const distance = document.createElement('span');
-  label.append('Sight path', range, distance);
+  label.append('Depth', range, distance);
   const row = document.createElement('div');
   const chips = [
-    ['Down', surfaceTint, 1],
-    ['Grazing', surfaceTint, 0.1],
-    ['Level', underwaterTint, 0],
-    ['Up', underwaterTint, 1],
+    ['Up', -8],
+    ['Level', 0],
+    ['Down', 8],
   ] as const;
   const tint = new Color();
-  const samples = chips.map(([title, sample, direction]) => {
+  const samples = chips.map(([title, further]) => {
     const chip = document.createElement('div');
     const swatch = document.createElement('div');
     swatch.className = 'water-chip';
@@ -30,7 +29,11 @@ export function waterReview(): HTMLElement {
     chip.append(title, swatch, code);
     row.append(chip);
     return (metres: number) => {
-      const hex = '#' + sample(metres, direction, tint).getHexString().toUpperCase();
+      const hex =
+        '#' +
+        seaHue(metres + further, tint)
+          .getHexString()
+          .toUpperCase();
       swatch.style.backgroundColor = hex;
       code.textContent = hex;
     };

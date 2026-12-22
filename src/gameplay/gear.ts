@@ -84,6 +84,7 @@ export class SurveyGear implements GameSystem {
   /** The fabricated lamp is switched by hand and works anywhere. */
   private lit = false;
   private input: GameServices['input'] | undefined;
+  private render: GameServices['render'] | undefined;
   private clock: GameServices['clock'] | undefined;
   constructor(
     private readonly root: HTMLElement,
@@ -94,6 +95,7 @@ export class SurveyGear implements GameSystem {
   init({ bus, discovery, render, content, input, clock, survival }: GameServices) {
     this.input = input;
     this.clock = clock;
+    this.render = render;
     const grants = content.bundle.story?.[0]?.equipmentGrants ?? [];
     const panel = document.createElement('div');
     panel.className = 'survey-gear';
@@ -299,6 +301,10 @@ export class SurveyGear implements GameSystem {
     );
   }
   update() {
+    this.sweep();
+    this.render?.setSeaLamp?.(this.shining);
+  }
+  private sweep() {
     const camera = this.camera;
     if (!camera) return;
     const index = (Math.round((-camera.rotation.y * 4) / Math.PI) + 8) % 8;
@@ -337,6 +343,8 @@ export class SurveyGear implements GameSystem {
     const to = lamp.target.position;
     const { position, direction } = beaming;
     beaming.metres = lamp.distance;
+    beaming.angle = lamp.angle;
+    beaming.power = lamp.intensity / 110;
     [position[0], position[1], position[2]] = [x, y, z];
     const far = Math.max(0.001, to.distanceTo(lamp.position));
     direction[0] = (to.x - x) / far;
@@ -346,11 +354,15 @@ export class SurveyGear implements GameSystem {
   }
   private readonly beaming = {
     metres: 0,
+    angle: 0,
+    power: 0,
     position: [0, 0, 0] as [number, number, number],
     direction: [0, 0, -1] as [number, number, number],
   };
   dispose() {
     for (const stop of this.off.splice(0)) stop();
+    this.render?.setSeaLamp?.(null);
+    this.render = undefined;
     this.camera = undefined;
   }
 }

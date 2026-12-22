@@ -1,7 +1,5 @@
 import { Color, MeshStandardMaterial } from 'three';
-import { waterTint } from './water';
-
-export { waterTint } from './water';
+import { seaHue } from '../sea-optics';
 
 /** Create once per scene. Borrowers share these opaque surfaces and never dispose them. */
 export function createMaterials() {
@@ -18,7 +16,7 @@ export function createMaterials() {
       roughness: 0.55,
     }),
     // Opaque stand-in for a tinted shelf. Surface optics belong to the water renderer.
-    water: new MeshStandardMaterial({ color: waterTint(0, new Color()), roughness: 0.32 }),
+    water: new MeshStandardMaterial({ color: seaHue(0, new Color()), roughness: 0.32 }),
   };
   let disposed = false;
   return {

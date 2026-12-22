@@ -9,6 +9,7 @@ import {
   type EntityId,
   type GameServices,
   type GameSystem,
+  type SeaRoom,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -218,10 +219,19 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const { camera } = services.render;
     for (const [home, entry] of this.standing) if (!homes.includes(home)) this.lift(entry);
     this.windows.length = 0;
+    const dry: SeaRoom[] = [];
     for (const home of homes) {
       for (const room of this.kit.habitats.rooms(home)) {
         const { foot, top } = this.kit.habitats.shape(room);
         const half = Math.min(foot.x1 - foot.x0, foot.z1 - foot.z0) / 2;
+        const [mx, mz] = turnPoint((foot.x0 + foot.x1) / 2, (foot.z0 + foot.z1) / 2, room.turn);
+        // An airlock that is open to the sea has sea in it.
+        if (!this.standing.get(home)?.locks.get(room.id)?.flooded)
+          dry.push({
+            at: home.toWorld(room.x + mx, room.y + top / 2, room.z + mz),
+            half: [(foot.x1 - foot.x0) / 2, top / 2, (foot.z1 - foot.z0) / 2],
+            turn: home.heading + (room.turn * Math.PI) / 2,
+          });
         this.windows.push({
           position: home.toWorld(room.x, room.y + top / 2, room.z),
           metres: this.lit(home) ? half + 9 : 0,
@@ -240,6 +250,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
           Math.hypot(camera.position.x - x, camera.position.z - z) <
           VIEW[services.render.quality.preset];
     }
+    services.render.setSeaRooms?.(dry);
     this.mark(services);
   }
 

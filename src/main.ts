@@ -100,7 +100,9 @@ import { KitMenu, type KitTab } from './expedition/kit-menu';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { surveyPick } from './expedition/survey-pick';
 import { arcCutter } from './expedition/arc-cutter';
+import { Breath } from './expedition/breath';
 import { Salvage } from './expedition/salvage';
+import { Seeps } from './expedition/seeps';
 import { Skimmer } from './expedition/skimmer';
 import { SurvivalSystem } from './expedition/survival-system';
 import { Vehicles } from './expedition/vehicles';
@@ -704,6 +706,7 @@ async function boot(): Promise<void> {
       deposits,
       salvage,
       skimmer,
+      new Breath(() => !!vehicles?.piloted, still),
       new SurveyCraft(interaction, kit.craft, open, () => menu.working, still),
       habitats,
       vehicles,
@@ -762,6 +765,7 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     systems.push(
+      new Seeps(() => settings.values.reducedMotion),
       ...(basinControl
         ? [
             crossing(

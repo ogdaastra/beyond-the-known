@@ -12,10 +12,6 @@ first sea animals. Everything below is still to come.
 - **Every view worth stopping for.** Any interesting spot in the Arrival Basin and the Submerged Ruins
   looks finished by day, by night, under water and indoors. No bare ground, floating objects, visible
   seams, repeated props or placeholder shapes.
-- **Water worth diving into.** Moving light on the sea bed, colour lost with depth, drifting sediment and
-  tiny life, bubbles, refraction, reflections, light shafts and a real change when you break the surface.
-  Shallows look inviting and the deep looks intimidating in the same dive. It all holds up through the
-  windows of homes and vehicles, and headlights pick out particles.
 - **A seamless crossing.** Walk or swim between the two regions in either direction, at speed or
   backwards, with no seam, gap or hitch.
 - **Homes on uneven ground.** Habitats with more than one floor level, joined by stairs, ramps or
