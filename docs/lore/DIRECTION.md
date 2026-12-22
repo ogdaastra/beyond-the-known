@@ -1,12 +1,12 @@
 # Creative direction (spoiler-free)
 
 The creative director approves the broad direction of the central mystery here, without
-reading the details. Agent 3 develops the details in the spoiler files.
+reading the details. The details are in the spoiler files.
 
 ## Status
 
 **Confirmed by the creative director** (DECISIONS.md, D-017): the combined direction below.
-Agent 3 develops it in the spoiler files.
+The spoiler files develop it.
 
 ## The four candidate directions (from the master plan)
 
@@ -24,7 +24,7 @@ impossible planet (A) whose builders vanished (B) for reasons tied to the nature
 centred on something vast beneath the surface (D). Each strand is one face of a single truth,
 so evidence from any region can recontextualise evidence from every other region.
 
-## Constraints Agent 3 must honour
+## Constraints the story must honour
 
 - One central truth, discoverable entirely through evidence in the world.
 - Players can form and test their own theories; wrong theories are reasonable but disprovable.
@@ -38,8 +38,8 @@ so evidence from any region can recontextualise evidence from every other region
 
 These rules come from the creative director's own brainstorm and refine D-017. They are about
 structure only. The brainstorm's concrete story suggestions are in
-[CD_BRAINSTORM_2026-12-19.md](CD_BRAINSTORM_2026-12-19.md) as non-binding input: Agent 3 may
-keep, change or replace any of them, and never tells the creative director which survived.
+[CD_BRAINSTORM_2026-12-19.md](CD_BRAINSTORM_2026-12-19.md) as non-binding input: the developer
+may keep, change or replace any of them, and never tells the creative director which survived.
 
 - **Layers, not neighbours.** The four strands are layers of one idea. Each layer must
   recontextualise the one before it. A layer that only adds "and also there's this" is cut.

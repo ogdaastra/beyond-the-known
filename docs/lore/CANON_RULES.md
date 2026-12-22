@@ -1,6 +1,6 @@
 # Canon rules (spoiler-free)
 
-How the universe stays consistent while six agents build content in parallel.
+How the universe stays consistent as content grows.
 
 ## Single source of truth
 
@@ -21,18 +21,15 @@ Every fact in the bible carries one of these tags:
 
 ## Who decides
 
-- Agent 3 owns canon and is the only agent who edits `docs/lore/` and mystery content
-  (`content/discoveries`, `insights`, `patterns`, `puzzles`, and the text of `creatures` and
-  `structures`).
-- Other agents request lore they need through the task board (`@A3`), for example a name for a
-  structure or a reason a mechanism behaves as it does.
+- The developer decides canon, and writes it down here before building on it. When a feature needs a
+  name or a reason, add it to the bible first.
 - The creative director approves the broad direction (DIRECTION.md) and may veto anything,
-  without needing to read spoilers: Agent 3 provides spoiler-free summaries on request.
+  without needing to read spoilers. Give them spoiler-free summaries when they ask.
 
 ## Changing canon
 
-1. Agent 3 marks the old fact `[RETIRED]` with a date and adds the new fact.
-2. Agent 3 searches `content/` for anything that relied on it and updates it in the same PR.
+1. Mark the old fact `[RETIRED]` with a date and add the new fact.
+2. Search `content/` for anything that relied on it and update it in the same PR.
 3. The PR description says, without spoilers: "canon change affecting N discoveries in regions X".
 4. Content IDs never change; retired content is set `deprecated: true`, never deleted.
 
@@ -56,4 +53,4 @@ Every fact in the bible carries one of these tags:
 
 - IDs: `snake_case`, prefixed by region where useful (`basin_signal_001`). Permanent.
 - Player-facing names: evocative, pronounceable, consistent with the bible's naming language.
-- Spoiler-safe working names (used in PRs and the task board) may differ from final names.
+- Spoiler-safe working names (used in pull requests and the feature list) may differ from final names.

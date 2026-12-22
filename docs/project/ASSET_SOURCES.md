@@ -1,7 +1,7 @@
 # Free asset sources (D-032, D-033)
 
-Agents have web access, so they can download from the main free libraries directly. Licences
-must be CC0 (or CC-BY with credit). Record every asset in `assets/CREDITS.md` with source,
+Cloud sessions can download from the main free libraries directly when the network allows the host.
+Licences must be CC0. Record every asset in `assets/CREDITS.md` with source,
 author and licence. Spoiler-free.
 
 ## Recommended sources
@@ -17,7 +17,7 @@ author and licence. Spoiler-free.
 | `github.com/ToxSam/cc0-models-Polygonal-Mind`       | GLB environments and props                                | CC0              |
 | `github.com/madjin/awesome-cc0`                     | index of further CC0 sources                              | check per source |
 
-If a download fails in your environment, note the host in your lane and use another source.
+If a download fails in your environment, use another source and note the host in NOTES.md.
 
 ## Rules
 

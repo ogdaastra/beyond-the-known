@@ -182,8 +182,7 @@ sharing an exact 2D face inside `X, Z ∈ [-768, 768]`, `Y ∈ [-512, 512]`):
 
 ## 6. M5 traversal mechanic specification (for `@A5` — `T-M5-A5-01`)
 
-Per `TASK_BOARD.md` (`T-M5-A5-01`: _"One new traversal mechanic for M5 from A3's briefs, proposal if
-contracts change"_), the primary M5 traversal mechanic is **Nodal Stasis Surfaces** (introduced in
+M5 calls for one new traversal mechanic. The primary M5 traversal mechanic is **Nodal Stasis Surfaces** (introduced in
 `the_fracture`, reusable in `the_hollow`), backed by two simple zero-contract-change environmental
 supports in `silent_city` and `drowned_expanse`:
 

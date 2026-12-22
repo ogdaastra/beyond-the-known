@@ -1,8 +1,8 @@
 # tools/blender: headless Blender in cloud sessions
 
-Owner: Agent 4. Agents run in Claude Code cloud sessions, so Blender runs there too: as a Python
+Development happens in Claude Code cloud sessions, so Blender runs there too: as a Python
 module (`bpy`, published on PyPI by the Blender Foundation), with no window and no GPU. The
-creative director's computer is only needed if an agent cannot do something here at all.
+creative director's computer is only needed for something that cannot be done here at all.
 
 ## Install
 
@@ -44,4 +44,4 @@ plain GLB here and compress with the asset pipeline (`tools/asset-pipeline/`, gl
 - Every committed GLB has its generating script committed next to it (ART_DIRECTION.md).
 - Rendered previews are for review, not for the repository: write them outside the checkout or
   to a git-ignored folder. The creative director reviews assets in the browser on the live site.
-- Long renders or bakes: keep them small; a session can end at any time (AGENTS.md section 8).
+- Long renders or bakes: keep them small; a session can end at any time.

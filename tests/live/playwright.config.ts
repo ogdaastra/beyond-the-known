@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 import smoke from '../../playwright.config';
 
-// Explicit opt-in only. Never start the Vite preview for an Azure check.
+// Explicit opt-in only. Never start the Vite preview for a live check.
 export default defineConfig({
   ...smoke,
   webServer: [],

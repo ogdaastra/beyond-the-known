@@ -1,7 +1,7 @@
 # Mystery editor v1 (`tools/mystery-editor`)
 
-Dev-only mystery graph editor, live validator overlay and `content/` JSON write-back tool, owned by
-Agent 3 (Universe architect). Excluded from the Vite production bundle (`dist/`); zero impact on
+Dev-only mystery graph editor, live validator overlay and `content/` JSON write-back tool.
+Excluded from the Vite production bundle (`dist/`); zero impact on
 game download weight or frame budget.
 
 ## Usage
@@ -15,7 +15,7 @@ Run `npm run dev` and open `http://localhost:5173/tools/mystery-editor/`.
   spoiler tier (`T0`–`T3`), deprecated entries, or validator issues only.
 - **Spoiler-safe mode (D-012)** is on by default, masking `T1`–`T3` text while keeping IDs, shapes,
   edges and counts inspectable. Use **Copy summary** or **Copy PR report** to copy verified
-  spoiler-free coordinator health reports.
+  spoiler-free health reports.
 - Drag or use arrow keys on the canvas to pan; scroll wheel zooms; **Reset view** recentres;
   `Ctrl/Cmd+Z` / `Ctrl/Cmd+Shift+Z` (`Ctrl+Y`) undo and redo; `Escape` clears search or selection.
 
@@ -62,4 +62,3 @@ before writing formatted JSON (`2`-space indent, trailing newline):
 ## References
 
 - Design specification (M1, T-M1-A3-06): [DESIGN.md](DESIGN.md)
-- Role brief: [AGENT_3_UNIVERSE.md](../../docs/project/agents/AGENT_3_UNIVERSE.md)

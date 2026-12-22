@@ -1,25 +1,47 @@
-"""Build the "Beyond the Known launch kit" page from the repository (D-041).
+"""Build the "Beyond the Known launch kit" page from the repository (D-041, D-056).
 
-Prompts come word for word from docs/project/prompts/; round status comes from status.json.
-Run: python3 docs/project/launch-kit/build.py  ->  writes docs/project/launch-kit/index.html
+Prompts come word for word from docs/project/prompts/, progress from docs/project/features.json, and
+the rest from status.json. Run it after changing any of them, then publish index.html to the artifact:
+
+python3 docs/project/launch-kit/build.py  ->  writes docs/project/launch-kit/index.html
 """
-import html, json, pathlib, re
+import html, json, pathlib, re, sys
 
 here = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(here.parents[2] / 'tools/guards'))
+import features
+
 prompts = here.parent / 'prompts'
-st = json.loads((here / 'status.json').read_text())
+st = json.loads((here / 'status.json').read_text(encoding='utf-8'))
+todo = features.load()
 esc = html.escape
+MILESTONES = {
+    'M3': 'The first journey, with a story',
+    'M4': 'A complete expedition in two regions',
+    'M5': 'The whole planet and every vehicle',
+    'M6': 'The whole mystery in a living world',
+    'M7': 'Played by other people',
+    'M8': 'Release',
+}
+PEOPLE = {'director': 'you', 'testers': 'first-time players', 'hardware': 'a real laptop'}
 
 
-def prompt(name):
-    text = (prompts / name).read_text()
-    m = re.search(r'```text\n(.*?)\n```', text, re.S)
+def prompt(name, language='text'):
+    text = (prompts / name).read_text(encoding='utf-8')
+    m = re.search(rf'```{language}\n(.*?)\n```', text, re.S)
     if not m:
-        raise SystemExit('no prompt block in ' + name)
+        raise SystemExit(f'no {language} block in {name}')
     return m.group(1)
 
 
-css = (here / 'style.css').read_text()
+def copyable(target, label, text, hidden=True):
+    pre = f'<pre id="{target}">{esc(text)}</pre>'
+    shown = f'<details><summary>Show it</summary>{pre}</details>' if hidden else pre
+    return (f'<div class="row"><button data-copy="{target}">{esc(label)}</button>'
+            f'<span class="ok" aria-live="polite"></span></div>{shown}')
+
+
+css = (here / 'style.css').read_text(encoding='utf-8')
 stars = ''.join(
     f'<circle cx="{(137 * i + 0) % 600}" cy="{(251 * i + 251) % 600}" r="{[1.6, 2.2, 1.0][i % 3]}" opacity="{0.3 + 0.12 * (i % 5):.2f}"/>'
     for i in range(1, 71))
@@ -36,22 +58,30 @@ svg = f'''<svg viewBox="0 0 600 600" role="img" aria-label="A ringed alien plane
 <g class="orbit"><circle cx="520" cy="140" r="18" fill="#a9b6d3"/><circle cx="514" cy="134" r="5" fill="#8794b3"/></g>
 </svg>'''
 
-stats = ''.join(f'<div><b>{esc(a)}</b><span>{esc(b)}</span></div>' for a, b in st['stats'])
+now = features.current(todo)
+done = {m: sum(f['passes'] for f in todo if f['milestone'] == m) for m in MILESTONES}
+size = {m: sum(f['milestone'] == m for f in todo) for m in MILESTONES}
+stats = ''.join(f'<div><b>{esc(a)}</b><span>{esc(b)}</span></div>' for a, b in [
+    (f'{sum(done.values())} of {len(todo)}', 'features seen working in the live game'),
+    (now, MILESTONES[now].lower()),
+])
 ingame = ''.join(f'<li>{esc(x)}</li>' for x in st['inGame'])
-ms = ''.join(f'<div class="{c}"><b>{esc(i)}</b><span>{esc(n)}</span><em>{esc(s)}</em></div>' for i, n, s, c in st['milestones'])
-acc = ''.join(f'<li><span class="st">{esc(a)}</span><b>{esc(b)}</b> {esc(c)}</li>' for a, b, c in st['acceptance'])
-bars = ''.join(
-    f'<div class="bar"><span>{esc(n)}</span><i style="--w:{round(100 * d / t) if t else 0}%"></i><b>{d}/{t}</b></div>'
-    for n, d, t in st['bars'])
-cards = ''
-for n, effort, role, work, now in st['agents']:
-    cards += f'''<article class="card"><p class="num">Agent {n} · effort: {effort}</p><h3>{esc(role)}</h3><p>{esc(work)}</p><p class="first"><b>Now:</b> {esc(now)}</p><div class="row"><button data-copy="a{n}">Copy prompt</button><span class="ok" aria-live="polite"></span></div><details><summary>Show prompt</summary><pre id="a{n}">{esc(prompt(f"AGENT_{n}.md"))}</pre></details></article>'''
+yours = ''.join(f'<li><b>{esc(a)}.</b> {esc(b)}</li>' for a, b in st['yours'])
+ms = ''.join(
+    f'<div class="{"now" if m == now else ""}"><b>{m}</b><span>{esc(n)}</span><em>{done[m]} of {size[m]}{" · now" if m == now else ""}</em></div>'
+    for m, n in MILESTONES.items())
+upnext = ''.join(
+    f'<li>{esc(f["player"])}.</li>'
+    for f in todo if f['milestone'] == now and not f['passes'] and 'needs' not in f)
+waiting = ''.join(
+    f'<li><span class="st">Needs {PEOPLE[f["needs"]]}</span>{esc(f["player"])}.</li>'
+    for f in todo if 'needs' in f and not f['passes'] and f['milestone'] <= now)
 dec = ''.join(f'<tr><td>{esc(a)}</td><td>{esc(b)}</td><td>{esc(c)}</td></tr>' for a, b, c in st['decisions'])
 
 page = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Beyond the Known launch kit</title>
-<meta name="claude:search" content="A control page for a six-agent game development project: what is in the game now, milestone progress, a short routine for the creative director, copyable session prompts for six AI coding agents and a coordinator, and key decisions. Dark, space-themed page with a ringed planet illustration. Also a project dashboard or mission control sheet.">
+<meta name="claude:search" content="A control page for a one-developer game project: copyable session prompts, what is in the game now, milestone progress, what comes next, what only the creative director can do, and key decisions. Dark, space-themed page with a ringed planet illustration. Also a project dashboard or mission control sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>{css}</style>
 <script>new MutationObserver(()=>{{for(const c of document.querySelectorAll('.stack td:not([data-l])')){{let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}}}).observe(document,{{childList:true,subtree:true}})</script>
@@ -60,42 +90,36 @@ page = f'''<!DOCTYPE html>
 <div><h1>Beyond the Known</h1>
 <p>{st['hero']}</p>
 <div class="stats">{stats}</div>
-<p>{esc(st['next'])}</p></div>
+<p><a href="https://beyond-the-known-smoky.vercel.app">Play the live game</a></p></div>
 {svg}</div></header>
 
-<section><div class="wrap"><h2>What is in the game now</h2><p class="sub">Spoiler-free. Live site: beyond-the-known-smoky.vercel.app</p><ul class="acc">{ingame}</ul></div></section>
+<section class="band" id="prompts"><div class="wrap"><h2>Prompts</h2>
+<p class="sub">Paste one into a new session on the repository, at medium effort. Run one session at a time. You can also just say what you want: your own words come before any plan.</p>
+<div class="grid">
+<article class="card"><h3>Build the game</h3><p>The everyday prompt, the same every time. The session finds the next features, builds them, merges them when green and checks them live.</p>{copyable('build', 'Copy build prompt', prompt('BUILD.md'))}
+<details><summary>Optional: hold a long session to a goal</summary><p>Send the build prompt first, then this line. The session keeps going until it is true.</p>{copyable('goal', 'Copy goal line', prompt('BUILD.md', 'goal'), hidden=False)}</details></article>
+<article class="card"><h3>After you have played</h3><p>Paste this, then write what you thought, as bluntly as you like. Each note is traced to its cause and fixed.</p>{copyable('playtest', 'Copy play-test prompt', prompt('PLAYTEST.md'))}</article>
+<article class="card"><h3>Fresh eyes</h3><p>Every week or so, in a new session. It plays the live game as a stranger would and fixes the three things that hold it back most.</p>{copyable('fresh-eyes', 'Copy fresh-eyes prompt', prompt('FRESH_EYES.md'))}</article>
+</div></div></section>
 
-<section class="band"><div class="wrap"><h2>Your routine</h2><p class="sub">The same four steps, every round.</p><ol class="loop"><li><b>Start agent sessions</b><span>Paste an agent's prompt below into a new cloud session of its account. It is the same prompt every time: the agent picks up from its handoff file and the coordinator's priorities.</span></li><li><b>Ask the coordinator</b><span>When pull requests come in, open a coordinator conversation with the coordinator prompt, or say "check all progress" in an existing one. It reviews, merges and tells you which agents to start next.</span></li><li><b>Play-test the live site</b><span>Open beyond-the-known-smoky.vercel.app in Chrome, Edge or Firefox. Add ?debug for performance numbers and paste them to the coordinator.</span></li><li><b>Decide when asked</b><span>Only creative-direction questions come to you. Everything technical is decided by the coordinator.</span></li></ol></div></section>
+<section><div class="wrap two"><div><h2>In the game now</h2><p class="sub">As of {esc(st['asOf'])}.</p><ul class="acc">{ingame}</ul></div>
+<div><h2>Only you can do this</h2><p class="sub">Nothing waits for you except these.</p><ul class="acc">{yours}</ul></div></div></section>
 
-<section id="progress"><div class="wrap"><h2>Progress</h2>
-<p class="sub">As of {esc(st['asOf'])}. A milestone is complete when its acceptance test passes and you say so.</p>
+<section class="band" id="progress"><div class="wrap"><h2>Progress</h2>
+<p class="sub">A feature counts only when it has been seen working in the live game. M0 to M2, the foundations, are built.</p>
 <div class="ms">{ms}</div>
-<div class="two"><div><h3>{esc(st['accTitle'])}</h3><ul class="acc">{acc}</ul></div>
-<div><h3>Story-slice tasks merged per agent</h3><div class="bars">{bars}</div></div></div>
+<div class="two"><div><h3>Next in {now}</h3><ul class="acc">{upnext}</ul></div>
+<div><h3>Waiting for people</h3><ul class="acc">{waiting}</ul></div></div>
 </div></section>
 
-<section id="solo"><div class="wrap coord"><h2>One-shot prompt: one agent does it all</h2>
-<p class="sub">Instead of the six agents below: paste this into one new session of any coding agent (Claude Code, Codex or similar) with the highest effort you can spare. It does every agent's work for the story slice and merges its own green pull requests (D-048). Do not run it alongside the six agent sessions. Agents review the images for their assignment individually using the <a href="https://github.com/ogdaastra/beyond-the-known/blob/main/docs/design/REFERENCES.md">reference guide</a>. These are game-design references, not visual targets. The old catalogue is optional.</p>
-<div class="row"><button data-copy="solo-prompt">Copy one-shot prompt</button><span class="ok" aria-live="polite"></span></div>
-<details><summary>Show prompt</summary><pre id="solo-prompt">{esc(prompt("SOLO.md"))}</pre></details></div></section>
-
-<section class="band" id="agents"><div class="wrap"><h2>Agent prompts</h2>
-<p class="sub">Generated word for word from docs/project/prompts/ in the repository, so they are always current. One per account; the same prompt works for every session. Set the reasoning effort shown on each card. Start them in the order shown.</p>
-<div class="grid">{cards}</div></div></section>
-
-<section id="coordinator"><div class="wrap coord"><h2>Coordinator prompt</h2>
-<p class="sub">For your coordination conversation, in any session. It reviews and merges pull requests under your standing go-ahead, keeps the priorities current, checks the live site and protects you from spoilers. It writes no game code.</p>
-<div class="row"><button data-copy="coord">Copy coordinator prompt</button><span class="ok" aria-live="polite"></span></div>
-<details><summary>Show prompt</summary><pre id="coord">{esc(prompt("COORDINATOR.md"))}</pre></details></div></section>
-
-<section class="band"><div class="wrap"><h2>Decisions that shape the game</h2>
-<p class="sub">Recorded in docs/project/DECISIONS.md. To change one, tell the coordinator.</p>
+<section><div class="wrap"><h2>Decisions that shape the game</h2>
+<p class="sub">To change one, say so in any session. The full list is in docs/project/DECISIONS.md.</p>
 <table class="stack"><thead><tr><th>ID</th><th>Topic</th><th>Decision</th></tr></thead><tbody>{dec}</tbody></table></div></section>
 
-<footer><div class="wrap">This page is built from the repository by docs/project/launch-kit/build.py; the prompts are copied from docs/project/prompts/ word for word. Live site: beyond-the-known-smoky.vercel.app.</div></footer>
+<footer><div class="wrap">Built from the repository by docs/project/launch-kit/build.py. The prompts are copied word for word from docs/project/prompts/.</div></footer>
 <script>{{
-for(const b of document.querySelectorAll('button[data-copy]'))b.addEventListener('click',async()=>{{const s=b.nextElementSibling;try{{await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);s.textContent='Copied'}}catch(err){{s.textContent='Copy blocked: open "Show prompt" and select the text'}}setTimeout(()=>{{s.textContent=''}},4000)}});
+for(const b of document.querySelectorAll('button[data-copy]'))b.addEventListener('click',async()=>{{const s=b.nextElementSibling;try{{await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);s.textContent='Copied'}}catch(err){{s.textContent='Copy blocked: open "Show it" and select the text'}}setTimeout(()=>{{s.textContent=''}},4000)}});
 }}</script></body></html>
 '''
-(here / 'index.html').write_text(page)
-print('wrote', here / 'index.html', len(page), 'bytes')
+(here / 'index.html').write_text(page, encoding='utf-8')
+print('wrote', here / 'index.html', len(page), 'characters')

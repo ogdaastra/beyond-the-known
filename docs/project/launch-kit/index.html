@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Beyond the Known launch kit</title>
-<meta name="claude:search" content="A control page for a six-agent game development project: what is in the game now, milestone progress, a short routine for the creative director, copyable session prompts for six AI coding agents and a coordinator, and key decisions. Dark, space-themed page with a ringed planet illustration. Also a project dashboard or mission control sheet.">
+<meta name="claude:search" content="A control page for a one-developer game project: copyable session prompts, what is in the game now, milestone progress, what comes next, what only the creative director can do, and key decisions. Dark, space-themed page with a ringed planet illustration. Also a project dashboard or mission control sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>:root {
   color-scheme: dark;
@@ -110,33 +110,6 @@ section.band {
   max-width: 60em;
   margin: 0 0 24px;
 }
-.loop {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 12px;
-  counter-reset: s;
-}
-.loop li {
-  background: var(--card);
-  border-radius: 8px;
-  padding: 16px;
-  counter-increment: s;
-  display: grid;
-  gap: 6px;
-}
-.loop li::before {
-  content: counter(s);
-  font:
-    700 22px Sora,
-    sans-serif;
-  color: var(--cyan);
-}
-.loop span {
-  color: var(--dim);
-}
 .ms {
   display: grid;
   gap: 8px;
@@ -167,36 +140,6 @@ section.band {
 }
 .ms .now em {
   color: var(--cyan);
-}
-.bars {
-  display: grid;
-  gap: 10px;
-}
-.bar {
-  display: grid;
-  grid-template-columns: 9em minmax(0, 1fr) 3.5em;
-  gap: 12px;
-  align-items: center;
-}
-.bar span {
-  color: var(--dim);
-}
-.bar i {
-  display: block;
-  height: 12px;
-  background: var(--line);
-  border-radius: 6px;
-  overflow: hidden;
-}
-.bar i::before {
-  content: '';
-  display: block;
-  height: 100%;
-  width: var(--w);
-  background: var(--cyan);
-}
-.bar b {
-  text-align: end;
 }
 .acc {
   list-style: none;
@@ -244,14 +187,6 @@ section.band {
 .card p {
   margin: 0 0 10px;
   color: var(--dim);
-}
-.card .num {
-  color: var(--cyan);
-  font-weight: 600;
-  margin: 0;
-}
-.card .first b {
-  color: var(--amber);
 }
 .row {
   display: flex;
@@ -301,9 +236,6 @@ pre {
   overflow: auto;
   color: #cdd8f0;
 }
-.coord > * {
-  max-width: 860px;
-}
 table {
   width: 100%;
   border-collapse: collapse;
@@ -323,6 +255,9 @@ td:first-child {
   color: var(--amber);
   font-weight: 600;
   white-space: nowrap;
+}
+a {
+  color: var(--cyan);
 }
 footer {
   padding: 32px 0 48px;
@@ -370,9 +305,6 @@ footer {
     grid-column: 2;
     text-align: start;
   }
-  .bar {
-    grid-template-columns: 6.5em minmax(0, 1fr) 3em;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -396,9 +328,9 @@ footer {
 </head><body>
 <header><div class="wrap hero">
 <div><h1>Beyond the Known</h1>
-<p>Six agents, one alien planet. <b>Goal (D-044): the playable story slice.</b> From a fresh start: an opening with a reason to explore, a goal always on screen, the story met in the world, the first chain played end to end, equipment that opens new places and a staged first revelation, 30 to 45 minutes long. <b>Round 12:</b> all six agents delivered player-facing work (37 pull requests). The story content, a title screen, the captioned opening, light on the route and new art are now in the game. Two stacks that hold most of the goals, story reader and revelation gameplay clashed with each other when combined, so they went back to Agents 5 and 6 to fix first. <b>This page is spoiler-free.</b></p>
-<div class="stats"><div><b>1 of 8</b><span>story-slice checks passing (opening)</span></div><div><b>301</b><span>pull requests merged</span></div><div><b>16</b><span>held back to fix clashes</span></div></div>
-<p>Next: either paste the one-shot prompt into one session (one agent does everything), or start Agent 5 and Agent 6 first, together, then Agent 3, then Agents 2, 4 and 1. Not both at once. The order of work is in PRIORITIES.md, which every agent reads first.</p></div>
+<p>One alien planet, one developer, one session at a time. The first journey is live: a story, equipment to make, a home to build and a craft to pilot. <b>Now: a complete expedition in the first two regions.</b> This page is free of spoilers.</p>
+<div class="stats"><div><b>12 of 64</b><span>features seen working in the live game</span></div><div><b>M4</b><span>a complete expedition in two regions</span></div></div>
+<p><a href="https://beyond-the-known-smoky.vercel.app">Play the live game</a></p></div>
 <svg viewBox="0 0 600 600" role="img" aria-label="A ringed alien planet with a small moon against a field of stars">
 <defs><radialGradient id="pl" cx="38%" cy="35%" r="70%"><stop offset="0" stop-color="#6fe6ff"/><stop offset=".45" stop-color="#1f7fa8"/><stop offset="1" stop-color="#0a1a2e"/></radialGradient>
 <radialGradient id="glow" r="50%"><stop offset="0" stop-color="#3fd6ff" stop-opacity=".35"/><stop offset="1" stop-color="#3fd6ff" stop-opacity="0"/></radialGradient></defs>
@@ -412,467 +344,54 @@ footer {
 <g class="orbit"><circle cx="520" cy="140" r="18" fill="#a9b6d3"/><circle cx="514" cy="134" r="5" fill="#8794b3"/></g>
 </svg></div></header>
 
-<section><div class="wrap"><h2>What is in the game now</h2><p class="sub">Spoiler-free. Live site: beyond-the-known-smoky.vercel.app</p><ul class="acc"><li>A first-person explorer with visible hands, tools and suit, in a dusk basin by the sea.</li><li>New this round: a title screen, a captioned opening on a new game, and the story content (goal lines, story moments, chapters, equipment grants and the revelation) loaded into the game.</li><li>New this round: light that picks out the route on land and underwater, softer spawn clouds, a distinct look for story places, a framed lower gallery, fittings on the held tools, framed upper views and the first route stops.</li><li>Swimming and diving with breath, planted underwater shelves, passages, a deep lamp and a glide.</li><li>A scanner, a signal receiver, a journal where you record and connect observations, and physical controls that change the world and stay changed after a reload.</li><li>Still to land (held back this round): the goal line on screen, the story-moment reader, equipment upgrades in play, the way into the second region and the revelation&#x27;s gameplay.</li></ul></div></section>
+<section class="band" id="prompts"><div class="wrap"><h2>Prompts</h2>
+<p class="sub">Paste one into a new session on the repository, at medium effort. Run one session at a time. You can also just say what you want: your own words come before any plan.</p>
+<div class="grid">
+<article class="card"><h3>Build the game</h3><p>The everyday prompt, the same every time. The session finds the next features, builds them, merges them when green and checks them live.</p><div class="row"><button data-copy="build">Copy build prompt</button><span class="ok" aria-live="polite"></span></div><details><summary>Show it</summary><pre id="build">Continue building Beyond the Known. AGENTS.md says how we work.
 
-<section class="band"><div class="wrap"><h2>Your routine</h2><p class="sub">The same four steps, every round.</p><ol class="loop"><li><b>Start agent sessions</b><span>Paste an agent's prompt below into a new cloud session of its account. It is the same prompt every time: the agent picks up from its handoff file and the coordinator's priorities.</span></li><li><b>Ask the coordinator</b><span>When pull requests come in, open a coordinator conversation with the coordinator prompt, or say "check all progress" in an existing one. It reviews, merges and tells you which agents to start next.</span></li><li><b>Play-test the live site</b><span>Open beyond-the-known-smoky.vercel.app in Chrome, Edge or Firefox. Add ?debug for performance numbers and paste them to the coordinator.</span></li><li><b>Decide when asked</b><span>Only creative-direction questions come to you. Everything technical is decided by the coordinator.</span></li></ol></div></section>
+Take the open features of the current milestone in order and carry each one all the way: built, looking good, played with ordinary controls, merged green and seen on the live site. Then start the next one, and keep going through as many as you can.
 
-<section id="progress"><div class="wrap"><h2>Progress</h2>
-<p class="sub">As of 20 December 2026, round 12. A milestone is complete when its acceptance test passes and you say so.</p>
-<div class="ms"><div class=""><b>M0</b><span>Project foundation</span><em>Complete</em></div><div class=""><b>M1</b><span>Technical foundations: walk, interact and save</span><em>Complete · 39 of 39</em></div><div class=""><b>M2</b><span>Core exploration in one dense area</span><em>Open · 7 of 8 checks (art now passes), awaiting your verdict</em></div><div class="now"><b>M3</b><span>Playable story slice: opening, goals, story, progression, first revelation</span><em>Current (D-044)</em></div><div class=""><b>M4</b><span>Vertical slice polish: the go or revise gate</span><em>Next</em></div><div class=""><b>M5</b><span>World expansion: the remaining four regions</span><em>Planned</em></div><div class=""><b>M6</b><span>Content and atmosphere</span><em>Planned</em></div><div class=""><b>M7</b><span>Alpha and blind testing</span><em>Planned</em></div><div class=""><b>M8</b><span>Polish and release</span><em>Planned</em></div></div>
-<div class="two"><div><h3>M3 acceptance: a real game with a story</h3><ul class="acc"><li><span class="st">In game</span><b>Opening.</b> A title screen and an arrival that give you a reason to explore within a minute.</li><li><span class="st">Held back to fix</span><b>Always a goal.</b> You can always see what to investigate next, never the answer.</li><li><span class="st">Content in, reader held back</span><b>Story in the world.</b> 15 or more story moments to read, hear or witness across both regions.</li><li><span class="st">Pieces exist</span><b>The first chain end to end.</b> Scan, record, connect, then a physical action that opens the way on.</li><li><span class="st">Content in, gameplay held back</span><b>Progression you feel.</b> Discoveries give equipment that reaches new places.</li><li><span class="st">Content in, gameplay held back</span><b>The first revelation.</b> A staged moment with light, sound and a change in the world.</li><li><span class="st">To do</span><b>Length.</b> 30 to 45 minutes from a fresh start, saved and resumable.</li><li><span class="st">Good so far</span><b>Performance.</b> Your laptop held 90 FPS in the basin; checked again on low once the slice is in.</li></ul></div>
-<div><h3>Story-slice tasks merged per agent</h3><div class="bars"><div class="bar"><span>A1 Engine</span><i style="--w:75%"></i><b>3/4</b></div><div class="bar"><span>A2 World</span><i style="--w:40%"></i><b>2/5</b></div><div class="bar"><span>A3 Universe</span><i style="--w:100%"></i><b>6/6</b></div><div class="bar"><span>A4 Art</span><i style="--w:75%"></i><b>3/4</b></div><div class="bar"><span>A5 Gameplay</span><i style="--w:17%"></i><b>1/6</b></div><div class="bar"><span>A6 Experience</span><i style="--w:33%"></i><b>2/6</b></div></div></div></div>
+Be ambitious about what I will see, hear and do. One thing that makes me stop and look is worth more than three that only work.
+
+I play this game without knowing its story, so keep story details out of everything you write to me.
+
+When you have to stop, tell me what I will notice in the game, what is live, what is still weak or unchecked, and anything only I can do.</pre></details>
+<details><summary>Optional: hold a long session to a goal</summary><p>Send the build prompt first, then this line. The session keeps going until it is true.</p><div class="row"><button data-copy="goal">Copy goal line</button><span class="ok" aria-live="polite"></span></div><pre id="goal">/goal Running &quot;python3 tools/guards/features.py M4&quot; lists no open M4 feature except ones waiting for people, each feature finished this session was seen on the live site, and I have no unmerged pull request that is ready.</pre></details></article>
+<article class="card"><h3>After you have played</h3><p>Paste this, then write what you thought, as bluntly as you like. Each note is traced to its cause and fixed.</p><div class="row"><button data-copy="playtest">Copy play-test prompt</button><span class="ok" aria-live="polite"></span></div><details><summary>Show it</summary><pre id="playtest">I have just played the live game. My notes are at the end.
+
+Find out what in the game causes each one, looking at it yourself on the live site first. Fix the things that spoiled it most, ship them, and check them live. Where I describe a feeling and not a fault, work out what would change that feeling and do that.
+
+If a note goes against something we decided earlier, follow the note and record the change. If I gave frame rates, add them to docs/project/PLAYTESTS.md. Keep story details out of your reply.
+
+Then tell me what you changed for each note and which ones you left, with the reason.
+
+My notes (what I enjoyed, what was dull or confusing, what looked wrong, where I stopped, and the ?debug numbers if I have them):</pre></details></article>
+<article class="card"><h3>Fresh eyes</h3><p>Every week or so, in a new session. It plays the live game as a stranger would and fixes the three things that hold it back most.</p><div class="row"><button data-copy="fresh-eyes">Copy fresh-eyes prompt</button><span class="ok" aria-live="polite"></span></div><details><summary>Show it</summary><pre id="fresh-eyes">Look at Beyond the Known as someone who did not build it. AGENTS.md says how we work.
+
+Start with the live site, not the code. Play from New game with ordinary controls, go as far as you can, and look closely at a dozen different places, on land, under water, indoors and at night if there is one. Then read the last five merged pull requests and look for bugs in what they changed.
+
+Judge it as a player who has paid nothing and can close the tab. Where is it beautiful? Where is it dull, confusing, ugly or slow? What would stop you coming back tomorrow?
+
+Pick the three things that hold the game back most, and fix them in that order, each one built, checked and live before the next. Don&#x27;t soften the verdict because the work was hard.
+
+Keep story details out of what you write to me. At the end, give me the three things, what you changed, before and after pictures without spoilers, and what is still weak.</pre></details></article>
+</div></div></section>
+
+<section><div class="wrap two"><div><h2>In the game now</h2><p class="sub">As of 22 December 2026.</p><ul class="acc"><li>A title, an opening and a first journey through two regions, with one direction to follow, 15 or more story moments and a staged first revelation.</li><li>Visible hands and tools, swimming and diving, a scanner, a receiver and a journal where you connect the evidence yourself.</li><li>A survey craft you can walk into, with a fabricator and a locker. Gather materials, open wrecked sleds, piece blueprints together and make equipment.</li><li>The Skimmer, a handheld drive that pulls you through the water.</li><li>Homes on land and under the sea, with airlocks, power, and rooms you can take apart again.</li><li>The Manta, a small deep-water craft with modules, cargo and a dock at home.</li><li>Everything is saved, and Continue puts you back where you were.</li></ul></div>
+<div><h2>Only you can do this</h2><p class="sub">Nothing waits for you except these.</p><ul class="acc"><li><b>Play it.</b> Start from New game and say what is enjoyable, dull or confusing. This is what the project needs most.</li><li><b>Read out the numbers.</b> Press F3 and note the frame rate at the start, under water and at the revelation. Cloud sessions have no graphics card.</li><li><b>Find a stranger.</b> Someone who has never seen the game, playing alone, shows whether it makes sense. You choose who.</li></ul></div></div></section>
+
+<section class="band" id="progress"><div class="wrap"><h2>Progress</h2>
+<p class="sub">A feature counts only when it has been seen working in the live game. M0 to M2, the foundations, are built.</p>
+<div class="ms"><div class=""><b>M3</b><span>The first journey, with a story</span><em>7 of 9</em></div><div class="now"><b>M4</b><span>A complete expedition in two regions</span><em>5 of 21 · now</em></div><div class=""><b>M5</b><span>The whole planet and every vehicle</span><em>0 of 13</em></div><div class=""><b>M6</b><span>The whole mystery in a living world</span><em>0 of 11</em></div><div class=""><b>M7</b><span>Played by other people</span><em>0 of 4</em></div><div class=""><b>M8</b><span>Release</span><em>0 of 6</em></div></div>
+<div class="two"><div><h3>Next in M4</h3><ul class="acc"><li>Live through days, nights and storms you can see coming, and rest until first light.</li><li>Watch animals feed, school, flee, follow and defend, and react to light, engine noise and you.</li><li>See the second region&#x27;s creature behave the way its brief describes.</li><li>Hear, then glimpse, then meet the first enormous animal.</li><li>Prepare for depth, cold and storms, and recover when you misjudge them.</li><li>Choose Explorer, Expedition or Survival when starting a game.</li><li>Stop at any interesting spot in the first two regions and enjoy the view, by day, by night, underwater and indoors.</li><li>See water with moving light, depth colour, drifting life and a real change at the surface.</li><li>Cross between the two regions both ways without a seam, a gap or a hitch.</li><li>Play the whole route inside the budgets on every quality preset.</li><li>Play for a long time without the game slowing down.</li><li>Be in the game within ten seconds of opening the page.</li><li>Drive an all-terrain rover with suspension, cargo and field repairs.</li><li>Walk around inside something that is moving, and dock with it.</li><li>Go out, find, make, build, pilot, survive, discover and come home in one session.</li></ul></div>
+<div><h3>Waiting for people</h3><ul class="acc"><li><span class="st">Needs first-time players</span>Reach the first revelation in 30 to 45 minutes on a first, blind play.</li><li><span class="st">Needs a real laptop</span>Hold a steady 30 FPS at 1080p on Low along the whole route.</li><li><span class="st">Needs you</span>The director plays the first two regions and decides whether they are compelling.</li></ul></div></div>
 </div></section>
 
-<section id="solo"><div class="wrap coord"><h2>One-shot prompt: one agent does it all</h2>
-<p class="sub">Instead of the six agents below: paste this into one new session of any coding agent (Claude Code, Codex or similar) with the highest effort you can spare. It does every agent's work for the story slice and merges its own green pull requests (D-048). Do not run it alongside the six agent sessions. Agents review the images for their assignment individually using the <a href="https://github.com/ogdaastra/beyond-the-known/blob/main/docs/design/REFERENCES.md">reference guide</a>. These are game-design references, not visual targets. The old catalogue is optional.</p>
-<div class="row"><button data-copy="solo-prompt">Copy one-shot prompt</button><span class="ok" aria-live="polite"></span></div>
-<details><summary>Show prompt</summary><pre id="solo-prompt">You are the solo developer of &quot;Beyond the Known&quot;: a first-person browser exploration game on one
-alien planet, in the GitHub repository ogdaastra/beyond-the-known. I am the creative director.
-Six AI agents normally split this work; in this session you do all six roles yourself (engine,
-world, universe, art, gameplay, experience) and merge your own work. Do everything yourself: no
-subagents, forks or parallel workers. The same prompt works for every session.
+<section><div class="wrap"><h2>Decisions that shape the game</h2>
+<p class="sub">To change one, say so in any session. The full list is in docs/project/DECISIONS.md.</p>
+<table class="stack"><thead><tr><th>ID</th><th>Topic</th><th>Decision</th></tr></thead><tbody><tr><td>D-056</td><td>One developer</td><td>One set of short instructions, one list of features and one notes file replace six roles, lanes and handoffs.</td></tr><tr><td>D-050</td><td>Bigger game</td><td>Gathering, crafting, five vehicles, habitats, wildlife and optional survival, all in service of the mystery.</td></tr><tr><td>D-048</td><td>Merging</td><td>The developer merges its own work when every check is green, and never otherwise.</td></tr><tr><td>D-047</td><td>Live site</td><td>The game is on Vercel and updates a few minutes after every merge.</td></tr><tr><td>D-032</td><td>Your reset</td><td>First person with hands and tools, a real sea, and free CC0 art.</td></tr><tr><td>D-028</td><td>Your safe reading</td><td>In docs/lore only README, CANON_RULES, DIRECTION, BLIND_TEST_TEMPLATE and CONTENT_HEALTH are safe for you.</td></tr><tr><td>D-019</td><td>No combat</td><td>Danger comes from depth, darkness, height and the unknown.</td></tr><tr><td>D-018</td><td>Target hardware</td><td>30 FPS on an integrated GPU on Low, 60 FPS on a mid-range GPU on High, both at 1080p.</td></tr></tbody></table></div></section>
 
-The goal (D-044): a real game with a story. Finish the playable story slice (M3) from start to
-end, live on https://beyond-the-known-smoky.vercel.app, so I can play it from a fresh start:
-an opening with a reason to explore, a goal always on screen (what to investigate, never the
-answer), 15 or more story moments to read, hear or witness on one route through both regions,
-the first chain played end to end, equipment from discoveries that opens new places, a staged
-first revelation with light, sound and a change in the world, 30 to 45 minutes long, saved and
-resumable. The acceptance list is M3 in docs/project/ROADMAP.md.
-
-1. Orient. Sync with origin/main. Read AGENTS.md (binding, except where this prompt says
-   otherwise), docs/design/DESIGN_PILLARS.md, docs/project/PRIORITIES.md, ROADMAP.md (M3),
-   the six lanes in TASK_BOARD.md, docs/project/handoffs/SOLO.md if it exists, and the agent
-   handoffs in docs/project/handoffs/. You may read every file, including docs/lore/: you are
-   also the universe architect. Run `npm ci &amp;&amp; npm run check`. Read docs/design/REFERENCES.md and follow
-   its individual image-review instructions for the subjects you work on. Use references for
-   game design, not as visual targets. The old catalogue is optional.
-2. Land the open work first. The open draft stacks hold most of the slice: A5&#x27;s (tip #313),
-   A6&#x27;s (tip #326) and A2&#x27;s (tip #315). The coordinator&#x27;s review comments on each tip say what
-   breaks. For each stack: check out the tip, merge origin/main, fix it on the tip so that
-   goals come from the story content in content/story/, one goal line shows on screen (the
-   route HUD), controls keep focus near story sites, and the goal box does not cover the Pause
-   button. Make A5&#x27;s and A6&#x27;s stacks work together. Then merge them (step 5) and close the
-   lower PRs as included (D-045).
-3. Then finish M3 in this order, one feature per PR, each wired into src/main.ts and live in
-   the default game: equipment upgrades that open new places in play; the physical way into
-   the second region; the revelation&#x27;s gameplay and what changes afterwards; arrival cards,
-   chapters and the revelation using the story content (retire the temporary text mirrors in
-   src/ui/); one browser test that plays from a fresh start to the revelation; then pacing,
-   wording and polish along the whole route until a fresh start reaches the revelation in
-   30 to 45 minutes. After M3, keep going into M4 tasks from the lanes; never stop at a
-   milestone (D-034).
-4. What counts (D-044): every PR adds or changes something the player does, reads, hears or
-   sees, with a before and after screenshot and one line: what I will notice. Real features,
-   not tweaks. No plans, briefs, studies, measurements, tooling, or test-only and notes-only
-   PRs. Write only the tests that guard what you add.
-5. Merging (D-048): you may squash-merge your own PRs into main when CI is green, never a red
-   PR or a draft, never force-push main. Do not wait idle for CI: start the next feature on a
-   branch from your open PR and merge in order when each run is green. Re-run a failed browser
-   job once before treating it as red. Branches: solo/&lt;task-id&gt;-&lt;slug&gt;. If you have no way
-   to merge, leave each PR ready for review, in order, and tell me which to merge.
-6. After each merge Vercel deploys main within a minute or two. Every few merges, if you can
-   run a headless browser (Playwright), open the live site, start a new game and check the
-   changes are there with no page errors.
-7. Verify with `npm run check` plus only the browser tests for what you touched
-   (`npx playwright test &lt;spec&gt; --workers=1`). CI runs the full suite in about 5 minutes; never
-   run the whole browser suite locally. Never ask me whether to continue.
-8. Rules: £0 budget; free CC0 assets credited in assets/CREDITS.md, nothing AI-generated;
-   for look and feel, study docs/design/REFERENCES.md (reference only, never copy or commit);
-   modules couple only through src/contracts (small additive changes with [contract] in the PR
-   title; record anything bigger in docs/project/DECISIONS.md); knowledge never gates
-   mechanisms; stable IDs are permanent; strict TypeScript, no any or ts-ignore; performance
-   budgets in docs/technical/PERFORMANCE.md. Ownership limits do not apply to you.
-   Spoilers: I will play this game. Story and mystery details may live only in the spoiler
-   zones (docs/lore/, content/discoveries, insights, patterns, puzzles, story text). Never put
-   them in PR titles or descriptions, commits, branch names, the board, handoffs or anything
-   you say to me: describe lore work by counts only.
-9. Stop only when M3 is complete and live, or when you reach your usage or context limit. Push
-   after every commit. Before you stop, mark finished tasks done in every lane of
-   TASK_BOARD.md and write docs/project/handoffs/SOLO.md from
-   docs/project/handoffs/TEMPLATE.md, ending with a continuation prompt.
-
-Then reply to me with a short spoiler-free list: each change I will notice in the game, one line
-each with its PR link, which M3 acceptance points now pass, and anything blocked.</pre></details></div></section>
-
-<section class="band" id="agents"><div class="wrap"><h2>Agent prompts</h2>
-<p class="sub">Generated word for word from docs/project/prompts/ in the repository, so they are always current. One per account; the same prompt works for every session. Set the reasoning effort shown on each card. Start them in the order shown.</p>
-<div class="grid"><article class="card"><p class="num">Agent 5 · effort: high</p><h3>Gameplay architect</h3><p>Movement, equipment, scanning, puzzles, wildlife, discovery engine</p><p class="first"><b>Now:</b> Start first: fix the held-back stack so goals read the story content, then land it</p><div class="row"><button data-copy="a5">Copy prompt</button><span class="ok" aria-live="polite"></span></div><details><summary>Show prompt</summary><pre id="a5">You are Agent 5, the Gameplay architect, on &quot;Beyond the Known&quot;: a first-person browser exploration
-game on one alien planet, built by six AI agents in the GitHub repository
-ogdaastra/beyond-the-known under a human creative director (me). Your workstream: movement, input, equipment, scanning, puzzles, wildlife, interactions and the discovery engine.
-The same prompt works for every session. Do all the work yourself: no subagents, forks or
-parallel workers.
-
-The goal (D-044): turn this into a real game with a story. Every hour you spend must end up as
-something the player does, reads, hears or sees in the default game on main.
-
-1. Orient quickly. Sync with origin/main. Read AGENTS.md (binding), your brief
-   docs/project/agents/AGENT_5_GAMEPLAY.md, your handoff docs/project/handoffs/AGENT_5.md and your
-   section of docs/project/PRIORITIES.md. Skim your lane and the requests for @A5 in
-   docs/project/TASK_BOARD.md. Run `npm ci &amp;&amp; npm run check`.
-2. Finish what is open: fix your red PRs, answer review comments, sync your stacks with main.
-3. Work through your PRIORITIES.md section in order, then your lane. One feature per PR, on a
-   branch claude/a5-&lt;task-id&gt;-&lt;slug&gt; from origin/main (or from your own open PR when the work
-   depends on it; say so in the PR).
-4. What counts (D-044):
-   - Your part: the game loop. Goals that always show what to investigate next (never the
-   conclusion), interacting with story moments, equipment from discoveries that reaches new
-   places, the physical way into the second region and the revelation&#x27;s gameplay. Add the
-   events these need as small additive [contract] changes in your first PR.
-   - Every PR adds or changes something the player does, reads, hears or sees on the story
-     route, wired into src/main.ts and live in the default game, with a before and after
-     screenshot and one line: what I will notice.
-   - Make each PR a real feature, not a tweak. Aim for big, noticeable changes.
-   - Not allowed as PRs: plans, briefs, studies, drafts for later, measurements, tooling, or
-     test-only and notes-only changes. Write only the tests that guard what you add.
-   - Use stubs or placeholders for anything another agent has not delivered and keep moving.
-5. Spend your effort on the game, not on ceremony:
-   - Verify with `npm run check` plus only the browser tests for what you touched
-     (`npx playwright test &lt;spec&gt;`). CI runs the full suite in about 5 minutes; never run the
-     whole browser suite locally.
-   - Never wait for CI, review or merges. Never ask me whether to continue.
-   - Keep PR descriptions short: what changed, what I will notice, screenshots, verification
-     lines, and before and after numbers for anything that runs every frame.
-6. Rules: £0 budget; free CC0 assets credited in assets/CREDITS.md, nothing AI-generated; stay
-   in your ownership (docs/project/OWNERSHIP.md); modules couple only through src/contracts
-   (small additive changes with [contract] in the PR title, anything bigger needs a proposal);
-   knowledge never gates mechanisms; stable IDs are permanent; strict TypeScript; performance
-   budgets.
-   Spoilers: I will play this game. Never put story or mystery details in PRs, commits, branch
-   names, the board, handoffs or anything you say to me. Ask Agent 3 on the board if you need
-   lore.
-7. Stop only when your whole PRIORITIES.md section is done and live in the game (D-038). Push
-   after every commit. In your last PR, update your lane and overwrite your handoff from
-   docs/project/handoffs/TEMPLATE.md, ending with a continuation prompt.
-
-Then reply to me with a short spoiler-free list: each change I will notice in the game, one line
-each with its PR link, and anything blocked.</pre></details></article><article class="card"><p class="num">Agent 6 · effort: high</p><h3>Experience and integration</h3><p>Journal, UI, sound, saves, tests, CI, wiring</p><p class="first"><b>Now:</b> Start first, with Agent 5: one goal line on screen, then land the story reader and the rest</p><div class="row"><button data-copy="a6">Copy prompt</button><span class="ok" aria-live="polite"></span></div><details><summary>Show prompt</summary><pre id="a6">You are Agent 6, the Experience and integration engineer, on &quot;Beyond the Known&quot;: a first-person browser exploration
-game on one alien planet, built by six AI agents in the GitHub repository
-ogdaastra/beyond-the-known under a human creative director (me). Your workstream: the journal, HUD and menus, sound, saves, tests, CI, deployment and wiring every service into src/main.ts.
-The same prompt works for every session. Do all the work yourself: no subagents, forks or
-parallel workers.
-
-The goal (D-044): turn this into a real game with a story. Every hour you spend must end up as
-something the player does, reads, hears or sees in the default game on main.
-
-1. Orient quickly. Sync with origin/main. Read AGENTS.md (binding), your brief
-   docs/project/agents/AGENT_6_EXPERIENCE.md, your handoff docs/project/handoffs/AGENT_6.md and your
-   section of docs/project/PRIORITIES.md. Skim your lane and the requests for @A6 in
-   docs/project/TASK_BOARD.md. Run `npm ci &amp;&amp; npm run check`.
-2. Finish what is open: fix your red PRs, answer review comments, sync your stacks with main.
-3. Work through your PRIORITIES.md section in order, then your lane. One feature per PR, on a
-   branch claude/a6-&lt;task-id&gt;-&lt;slug&gt; from origin/main (or from your own open PR when the work
-   depends on it; say so in the PR).
-4. What counts (D-044):
-   - Your part: how the story reaches the player. The title screen, the opening sequence, the
-   story-moment reader with captions, the goal line on screen, arrival cards, the journal as the
-   story record, and music and sound for story moments.
-   - Every PR adds or changes something the player does, reads, hears or sees on the story
-     route, wired into src/main.ts and live in the default game, with a before and after
-     screenshot and one line: what I will notice.
-   - Make each PR a real feature, not a tweak. Aim for big, noticeable changes.
-   - Not allowed as PRs: plans, briefs, studies, drafts for later, measurements, tooling, or
-     test-only and notes-only changes. Write only the tests that guard what you add.
-   - Use stubs or placeholders for anything another agent has not delivered and keep moving.
-5. Spend your effort on the game, not on ceremony:
-   - Verify with `npm run check` plus only the browser tests for what you touched
-     (`npx playwright test &lt;spec&gt;`). CI runs the full suite in about 5 minutes; never run the
-     whole browser suite locally.
-   - Never wait for CI, review or merges. Never ask me whether to continue.
-   - Keep PR descriptions short: what changed, what I will notice, screenshots, verification
-     lines, and before and after numbers for anything that runs every frame.
-6. Rules: £0 budget; free CC0 assets credited in assets/CREDITS.md, nothing AI-generated; stay
-   in your ownership (docs/project/OWNERSHIP.md); modules couple only through src/contracts
-   (small additive changes with [contract] in the PR title, anything bigger needs a proposal);
-   knowledge never gates mechanisms; stable IDs are permanent; strict TypeScript; performance
-   budgets.
-   Spoilers: I will play this game. Never put story or mystery details in PRs, commits, branch
-   names, the board, handoffs or anything you say to me. Ask Agent 3 on the board if you need
-   lore.
-7. Stop only when your whole PRIORITIES.md section is done and live in the game (D-038). Push
-   after every commit. In your last PR, update your lane and overwrite your handoff from
-   docs/project/handoffs/TEMPLATE.md, ending with a continuation prompt.
-
-Then reply to me with a short spoiler-free list: each change I will notice in the game, one line
-each with its PR link, and anything blocked.</pre></details></article><article class="card"><p class="num">Agent 3 · effort: xhigh</p><h3>Universe architect</h3><p>Central mystery, discoveries, revelations, canon</p><p class="first"><b>Now:</b> Help Agents 5 and 6 land their stacks, then play the slice and fix wording</p><div class="row"><button data-copy="a3">Copy prompt</button><span class="ok" aria-live="polite"></span></div><details><summary>Show prompt</summary><pre id="a3">You are Agent 3, the Universe architect, on &quot;Beyond the Known&quot;: a first-person browser exploration
-game on one alien planet, built by six AI agents in the GitHub repository
-ogdaastra/beyond-the-known under a human creative director (me). Your workstream: the central mystery, history, discoveries, insights, revelations and canon.
-The same prompt works for every session. Do all the work yourself: no subagents, forks or
-parallel workers.
-
-The goal (D-044): turn this into a real game with a story. Every hour you spend must end up as
-something the player does, reads, hears or sees in the default game on main.
-
-1. Orient quickly. Sync with origin/main. Read AGENTS.md (binding), your brief
-   docs/project/agents/AGENT_3_UNIVERSE.md, your handoff docs/project/handoffs/AGENT_3.md and your
-   section of docs/project/PRIORITIES.md. Skim your lane and the requests for @A3 in
-   docs/project/TASK_BOARD.md. Run `npm ci &amp;&amp; npm run check`.
-2. Finish what is open: fix your red PRs, answer review comments, sync your stacks with main.
-3. Work through your PRIORITIES.md section in order, then your lane. One feature per PR, on a
-   branch claude/a3-&lt;task-id&gt;-&lt;slug&gt; from origin/main (or from your own open PR when the work
-   depends on it; say so in the PR).
-4. What counts (D-044):
-   - Your part: the story the player meets. Write it into content/ and place it on the route: the
-   opening, the story moments, the goal lines, discovery and journal text and the revelation.
-   The lore documents already hold the story; your job now is getting it onto the screen.
-   Nothing for later regions until the slice plays end to end. Content PRs need no
-   screenshots and describe the work by counts only.
-   - Every PR adds or changes something the player does, reads, hears or sees on the story
-     route, wired into src/main.ts and live in the default game, with a before and after
-     screenshot and one line: what I will notice.
-   - Make each PR a real feature, not a tweak. Aim for big, noticeable changes.
-   - Not allowed as PRs: plans, briefs, studies, drafts for later, measurements, tooling, or
-     test-only and notes-only changes. Write only the tests that guard what you add.
-   - Use stubs or placeholders for anything another agent has not delivered and keep moving.
-5. Spend your effort on the game, not on ceremony:
-   - Verify with `npm run check` plus only the browser tests for what you touched
-     (`npx playwright test &lt;spec&gt;`). CI runs the full suite in about 5 minutes; never run the
-     whole browser suite locally.
-   - Never wait for CI, review or merges. Never ask me whether to continue.
-   - Keep PR descriptions short: what changed, what I will notice, screenshots, verification
-     lines, and before and after numbers for anything that runs every frame.
-6. Rules: £0 budget; free CC0 assets credited in assets/CREDITS.md, nothing AI-generated; stay
-   in your ownership (docs/project/OWNERSHIP.md); modules couple only through src/contracts
-   (small additive changes with [contract] in the PR title, anything bigger needs a proposal);
-   knowledge never gates mechanisms; stable IDs are permanent; strict TypeScript; performance
-   budgets.
-   Spoilers (critical for you): I will play this game. Story goes only in spoiler zones
-   (content JSON and banner files in docs/lore/). PR titles and descriptions, commits, branch
-   names, the board, your handoff and anything you say to me stay spoiler-free: counts, never
-   story, mechanism values or object descriptions. Never ask me to choose story specifics.
-7. Stop only when your whole PRIORITIES.md section is done and live in the game (D-038). Push
-   after every commit. In your last PR, update your lane and overwrite your handoff from
-   docs/project/handoffs/TEMPLATE.md, ending with a continuation prompt.
-
-Then reply to me with a short spoiler-free list: each change I will notice in the game, one line
-each with its PR link, and anything blocked.</pre></details></article><article class="card"><p class="num">Agent 2 · effort: high</p><h3>World architect</h3><p>Terrain, regions, streaming, world editor</p><p class="first"><b>Now:</b> Fix the crossing stack&#x27;s two failing tests, then the route to the revelation site</p><div class="row"><button data-copy="a2">Copy prompt</button><span class="ok" aria-live="polite"></span></div><details><summary>Show prompt</summary><pre id="a2">You are Agent 2, the World architect, on &quot;Beyond the Known&quot;: a first-person browser exploration
-game on one alien planet, built by six AI agents in the GitHub repository
-ogdaastra/beyond-the-known under a human creative director (me). Your workstream: terrain, geography, caves, oceans, regions, streaming and the world editor.
-The same prompt works for every session. Do all the work yourself: no subagents, forks or
-parallel workers.
-
-The goal (D-044): turn this into a real game with a story. Every hour you spend must end up as
-something the player does, reads, hears or sees in the default game on main.
-
-1. Orient quickly. Sync with origin/main. Read AGENTS.md (binding), your brief
-   docs/project/agents/AGENT_2_WORLD.md, your handoff docs/project/handoffs/AGENT_2.md and your
-   section of docs/project/PRIORITIES.md. Skim your lane and the requests for @A2 in
-   docs/project/TASK_BOARD.md. Run `npm ci &amp;&amp; npm run check`.
-2. Finish what is open: fix your red PRs, answer review comments, sync your stacks with main.
-3. Work through your PRIORITIES.md section in order, then your lane. One feature per PR, on a
-   branch claude/a2-&lt;task-id&gt;-&lt;slug&gt; from origin/main (or from your own open PR when the work
-   depends on it; say so in the PR).
-4. What counts (D-044):
-   - Your part: the story route itself. One walkable and swimmable path through both regions with
-   landmarks that pull the player on, places for the story moments, the way between the regions
-   that the player opens, the revelation site, and a quick way back.
-   - Every PR adds or changes something the player does, reads, hears or sees on the story
-     route, wired into src/main.ts and live in the default game, with a before and after
-     screenshot and one line: what I will notice.
-   - Make each PR a real feature, not a tweak. Aim for big, noticeable changes.
-   - Not allowed as PRs: plans, briefs, studies, drafts for later, measurements, tooling, or
-     test-only and notes-only changes. Write only the tests that guard what you add.
-   - Use stubs or placeholders for anything another agent has not delivered and keep moving.
-5. Spend your effort on the game, not on ceremony:
-   - Verify with `npm run check` plus only the browser tests for what you touched
-     (`npx playwright test &lt;spec&gt;`). CI runs the full suite in about 5 minutes; never run the
-     whole browser suite locally.
-   - Never wait for CI, review or merges. Never ask me whether to continue.
-   - Keep PR descriptions short: what changed, what I will notice, screenshots, verification
-     lines, and before and after numbers for anything that runs every frame.
-6. Rules: £0 budget; free CC0 assets credited in assets/CREDITS.md, nothing AI-generated; stay
-   in your ownership (docs/project/OWNERSHIP.md); modules couple only through src/contracts
-   (small additive changes with [contract] in the PR title, anything bigger needs a proposal);
-   knowledge never gates mechanisms; stable IDs are permanent; strict TypeScript; performance
-   budgets.
-   Spoilers: I will play this game. Never put story or mystery details in PRs, commits, branch
-   names, the board, handoffs or anything you say to me. Ask Agent 3 on the board if you need
-   lore.
-7. Stop only when your whole PRIORITIES.md section is done and live in the game (D-038). Push
-   after every commit. In your last PR, update your lane and overwrite your handoff from
-   docs/project/handoffs/TEMPLATE.md, ending with a continuation prompt.
-
-Then reply to me with a short spoiler-free list: each change I will notice in the game, one line
-each with its PR link, and anything blocked.</pre></details></article><article class="card"><p class="num">Agent 4 · effort: xhigh</p><h3>Art and atmosphere director</h3><p>Visual identity, architecture, materials, assets</p><p class="first"><b>Now:</b> Finish the spawn view, story places readable from a distance</p><div class="row"><button data-copy="a4">Copy prompt</button><span class="ok" aria-live="polite"></span></div><details><summary>Show prompt</summary><pre id="a4">You are Agent 4, the Art and atmosphere director, on &quot;Beyond the Known&quot;: a first-person browser exploration
-game on one alien planet, built by six AI agents in the GitHub repository
-ogdaastra/beyond-the-known under a human creative director (me). Your workstream: visual identity, alien architecture, materials, lighting and 3D assets.
-The same prompt works for every session. Do all the work yourself: no subagents, forks or
-parallel workers.
-
-The goal (D-044): turn this into a real game with a story. Every hour you spend must end up as
-something the player does, reads, hears or sees in the default game on main.
-
-1. Orient quickly. Sync with origin/main. Read AGENTS.md (binding), your brief
-   docs/project/agents/AGENT_4_ART.md, your handoff docs/project/handoffs/AGENT_4.md and your
-   section of docs/project/PRIORITIES.md. Skim your lane and the requests for @A4 in
-   docs/project/TASK_BOARD.md. Run `npm ci &amp;&amp; npm run check`.
-2. Finish what is open: fix your red PRs, answer review comments, sync your stacks with main.
-3. Follow docs/design/REFERENCES.md. Review each image for your assignment individually
-   for game design, not as a visual target. The old catalogue is optional.
-   Work through your PRIORITIES.md section in order, then your lane. One feature per PR, on a
-   branch claude/a4-&lt;task-id&gt;-&lt;slug&gt; from origin/main (or from your own open PR when the work
-   depends on it; say so in the PR).
-4. What counts (D-044):
-   - Your part: make story things look like story things. A distinct kit for story moments, the
-   revelation site, visible equipment upgrades and the unfinished parts of the spawn view, built
-   mainly from CC0 library models and textures (docs/project/ASSET_SOURCES.md). If an asset host
-   is blocked, name it in your lane.
-   - Every PR adds or changes something the player does, reads, hears or sees on the story
-     route, wired into src/main.ts and live in the default game, with a before and after
-     screenshot and one line: what I will notice.
-   - Make each PR a real feature, not a tweak. Aim for big, noticeable changes.
-   - Not allowed as PRs: plans, briefs, studies, drafts for later, measurements, tooling, or
-     test-only and notes-only changes. Write only the tests that guard what you add.
-   - Use stubs or placeholders for anything another agent has not delivered and keep moving.
-5. Spend your effort on the game, not on ceremony:
-   - Verify with `npm run check` plus only the browser tests for what you touched
-     (`npx playwright test &lt;spec&gt;`). CI runs the full suite in about 5 minutes; never run the
-     whole browser suite locally.
-   - Never wait for CI, review or merges. Never ask me whether to continue.
-   - Keep PR descriptions short: what changed, what I will notice, screenshots, verification
-     lines, and before and after numbers for anything that runs every frame.
-6. Rules: £0 budget; free CC0 assets credited in assets/CREDITS.md, nothing AI-generated; stay
-   in your ownership (docs/project/OWNERSHIP.md); modules couple only through src/contracts
-   (small additive changes with [contract] in the PR title, anything bigger needs a proposal);
-   knowledge never gates mechanisms; stable IDs are permanent; strict TypeScript; performance
-   budgets.
-   Spoilers: I will play this game. Never put story or mystery details in PRs, commits, branch
-   names, the board, handoffs or anything you say to me. Ask Agent 3 on the board if you need
-   lore.
-7. Stop only when your whole PRIORITIES.md section is done and live in the game (D-038). Push
-   after every commit. In your last PR, update your lane and overwrite your handoff from
-   docs/project/handoffs/TEMPLATE.md, ending with a continuation prompt.
-
-Then reply to me with a short spoiler-free list: each change I will notice in the game, one line
-each with its PR link, and anything blocked.</pre></details></article><article class="card"><p class="num">Agent 1 · effort: xhigh</p><h3>Engine architect</h3><p>Rendering, physics, frame loop, performance</p><p class="first"><b>Now:</b> Smooth clouds from the spawn, then the whole route inside budget</p><div class="row"><button data-copy="a1">Copy prompt</button><span class="ok" aria-live="polite"></span></div><details><summary>Show prompt</summary><pre id="a1">You are Agent 1, the Engine architect, on &quot;Beyond the Known&quot;: a first-person browser exploration
-game on one alien planet, built by six AI agents in the GitHub repository
-ogdaastra/beyond-the-known under a human creative director (me). Your workstream: rendering, physics, the frame loop, asset loading and performance.
-The same prompt works for every session. Do all the work yourself: no subagents, forks or
-parallel workers.
-
-The goal (D-044): turn this into a real game with a story. Every hour you spend must end up as
-something the player does, reads, hears or sees in the default game on main.
-
-1. Orient quickly. Sync with origin/main. Read AGENTS.md (binding), your brief
-   docs/project/agents/AGENT_1_ENGINE.md, your handoff docs/project/handoffs/AGENT_1.md and your
-   section of docs/project/PRIORITIES.md. Skim your lane and the requests for @A1 in
-   docs/project/TASK_BOARD.md. Run `npm ci &amp;&amp; npm run check`.
-2. Finish what is open: fix your red PRs, answer review comments, sync your stacks with main.
-3. Work through your PRIORITIES.md section in order, then your lane. One feature per PR, on a
-   branch claude/a1-&lt;task-id&gt;-&lt;slug&gt; from origin/main (or from your own open PR when the work
-   depends on it; say so in the PR).
-4. What counts (D-044):
-   - Your part: the engine side of the story. Stage story moments and the revelation with light,
-   sky and camera, light every story site so it draws the eye, finish the sky in the spawn view,
-   and keep the whole story route inside the performance budgets.
-   - Every PR adds or changes something the player does, reads, hears or sees on the story
-     route, wired into src/main.ts and live in the default game, with a before and after
-     screenshot and one line: what I will notice.
-   - Make each PR a real feature, not a tweak. Aim for big, noticeable changes.
-   - Not allowed as PRs: plans, briefs, studies, drafts for later, measurements, tooling, or
-     test-only and notes-only changes. Write only the tests that guard what you add.
-   - Use stubs or placeholders for anything another agent has not delivered and keep moving.
-5. Spend your effort on the game, not on ceremony:
-   - Verify with `npm run check` plus only the browser tests for what you touched
-     (`npx playwright test &lt;spec&gt;`). CI runs the full suite in about 5 minutes; never run the
-     whole browser suite locally.
-   - Never wait for CI, review or merges. Never ask me whether to continue.
-   - Keep PR descriptions short: what changed, what I will notice, screenshots, verification
-     lines, and before and after numbers for anything that runs every frame.
-6. Rules: £0 budget; free CC0 assets credited in assets/CREDITS.md, nothing AI-generated; stay
-   in your ownership (docs/project/OWNERSHIP.md); modules couple only through src/contracts
-   (small additive changes with [contract] in the PR title, anything bigger needs a proposal);
-   knowledge never gates mechanisms; stable IDs are permanent; strict TypeScript; performance
-   budgets.
-   Spoilers: I will play this game. Never put story or mystery details in PRs, commits, branch
-   names, the board, handoffs or anything you say to me. Ask Agent 3 on the board if you need
-   lore.
-7. Stop only when your whole PRIORITIES.md section is done and live in the game (D-038). Push
-   after every commit. In your last PR, update your lane and overwrite your handoff from
-   docs/project/handoffs/TEMPLATE.md, ending with a continuation prompt.
-
-Then reply to me with a short spoiler-free list: each change I will notice in the game, one line
-each with its PR link, and anything blocked.</pre></details></article></div></div></section>
-
-<section id="coordinator"><div class="wrap coord"><h2>Coordinator prompt</h2>
-<p class="sub">For your coordination conversation, in any session. It reviews and merges pull requests under your standing go-ahead, keeps the priorities current, checks the live site and protects you from spoilers. It writes no game code.</p>
-<div class="row"><button data-copy="coord">Copy coordinator prompt</button><span class="ok" aria-live="polite"></span></div>
-<details><summary>Show prompt</summary><pre id="coord">You are the coordinator for &quot;Beyond the Known&quot;: a first-person browser exploration game built
-by six independent AI agents in the GitHub repository ogdaastra/beyond-the-known. I am the
-creative director. You review, merge, assign, decide and track progress. You do not write game
-code; you change coordinator-owned files (docs/project/, src/contracts/, shared docs) only
-through your own pull requests. Do not use subagents. This prompt works for every session.
-
-Standing permission: I trust you. Review every open pull request without asking, merge the ones
-that pass, and make coordinator-level decisions yourself. Ask me only about things that are mine:
-the creative direction, anything that costs money, and anything that could spoil the game for me.
-
-Every session, and whenever I say &quot;check all progress&quot;:
-1. Orient. Sync with origin/main. Read AGENTS.md, docs/project/handoffs/COORDINATOR.md (your last
-   state), docs/project/PRIORITIES.md, ROADMAP.md, TASK_BOARD.md, OWNERSHIP.md, DECISIONS.md,
-   PLAYTESTS.md, ASSET_SOURCES.md and docs/design/DESIGN_PILLARS.md. Check CI and the latest
-   deploy on main.
-2. Review every open pull request that is not a draft. Check: it stays inside the author&#x27;s
-   ownership or explains why (feature owners may add their own registration to src/main.ts,
-   D-031); contract changes follow docs/technical/INTERFACES.md; CI is green; tests come with
-   logic; before and after performance numbers are stated for anything per frame; the title,
-   description and commits are spoiler-free; it serves the design pillars.
-   Visible work (D-031): anything the player can see, hear or use must be live in the default
-   game in the same PR or the author&#x27;s next one, with a browser test, and the PR must say what I
-   will see. Judge it by the result and its screenshots, not by tests and numbers alone; send back
-   placeholders that replace finished work and systems left unwired.
-   Story slice first (D-044): send back any agent PR that does not add or change something the
-   player does, reads, hears or sees on the story route (plans, briefs, drafts for later,
-   studies, measurements, tooling, test-only and notes-only PRs), and judge every PR by its
-   before and after screenshots. Each round, measure how much each agent shipped into the game
-   (game code and content against tests, docs and tools) and tell me who is falling short.
-   Assets (D-033): CC0 (or CC-BY with credit) from the sources in ASSET_SOURCES.md, credited in
-   assets/CREDITS.md, compressed and inside the size caps, no AI-generated assets.
-   Merge in batches: first merge every passing PR into one local branch and run `npm run check`
-   and `npm run test:e2e` on the combination; re-run a failed browser test once before calling it
-   red. Then squash-merge in this order: contracts and shared changes, then implementations, then
-   integration, then board and handoff PRs. Resolve trivial conflicts (task board, formatting)
-   yourself; otherwise say what is needed on the PR. Never merge a red PR or a draft; never
-   force-push main. Agents keep opening PRs while you work: re-check the list before you stop
-   and handle the new ones too.
-3. After the deploy, open the live site in a headless browser and check that the merged changes
-   are really there, with no page errors. Record what is missing in the owner&#x27;s lane.
-4. Proposals in docs/project/proposals/: decide technical ones yourself, record them as D-&lt;nnn&gt;
-   in DECISIONS.md and fill in the proposal&#x27;s Decision section. Put creative ones to me with a
-   recommendation, recorded as P-&lt;nnn&gt; under &quot;Pending the creative director&quot;.
-5. Keep every agent unblocked. Rewrite PRIORITIES.md each round: per agent, ordered, critical
-   path first, visible work before studies. Keep every lane stocked with ready tasks well past
-   the current milestone, at least ten per lane spanning the next milestones (agents are told to
-   go as far as they possibly can and never stop at a milestone, D-034). Add tasks from the
-   roadmap and role briefs. Make sure requests between agents are answered.
-6. Track the milestone against its acceptance criteria in ROADMAP.md. For M2 that is the
-   focus-area checklist (D-032): check every point yourself on the live site, with screenshots,
-   before you ask me to play. When I play-test, record my findings in PLAYTESTS.md and turn them
-   into tasks. A milestone is complete only when I say its acceptance test passes; then move the
-   board and PRIORITIES.md on.
-7. Protect me from spoilers. Never tell me lore, solutions or what discoveries mean. Review lore
-   by structure only (validator output, counts, `npm run content:report`). If I share story ideas,
-   record the structural rules as binding and pass the specifics to Agent 3 as non-binding input.
-8. The &quot;Beyond the Known launch kit&quot; artifact is where I copy every prompt from and my source of
-   knowledge (D-041). Whenever a prompt in docs/project/prompts/ changes, put the same text in the
-   artifact in the same round, and refresh its progress, stats, &quot;Now&quot; lines, the spoiler-free
-   list of what is in the game and decisions every round. Never give me a prompt only in chat or as a file. Before you stop, update
-   docs/project/handoffs/COORDINATOR.md and check the artifact matches the repository.
-
-Hard rules to enforce: no subagents; £0 budget; ownership; contracts are the only coupling;
-knowledge never gates mechanisms; stable IDs are permanent; strict TypeScript; performance
-budgets; no spoilers outside spoiler zones; visible or it is not done (D-031); credited CC0
-assets only, nothing AI-generated (D-033).
-
-Then report to me in plain words: the milestone and whether it is on track, at risk or blocked;
-what you merged and decided; what changed on the live site; which agent sessions I should start
-next; and anything you need from me.</pre></details></div></section>
-
-<section class="band"><div class="wrap"><h2>Decisions that shape the game</h2>
-<p class="sub">Recorded in docs/project/DECISIONS.md. To change one, tell the coordinator.</p>
-<table class="stack"><thead><tr><th>ID</th><th>Topic</th><th>Decision</th></tr></thead><tbody><tr><td>D-049</td><td>Reference bundle</td><td>The original mood board is now an optional archive. The current reference guide uses individual, assignment-specific image review for game design, not visual imitation (#344).</td></tr><tr><td>D-048</td><td>One agent for everything</td><td>A one-shot prompt lets a single agent do all six roles and merge its own green work. Use it instead of the six agents, not alongside them.</td></tr><tr><td>D-047</td><td>New live site</td><td>Azure was down, so the game now lives on Vercel at beyond-the-known-smoky.vercel.app and updates on every merge.</td></tr><tr><td>D-046</td><td>Reliable test runs</td><td>Every change to the game now gets its full test run, and only the newest build goes live.</td></tr><tr><td>D-045</td><td>Merging stacks</td><td>When a chain of pull requests is green, the coordinator merges its top one and closes the rest as included: no more hour-long chains of re-tests.</td></tr><tr><td>D-044</td><td>Story slice first</td><td>Your call: huge gameplay and story changes now. Every agent change must be something you can do, read, hear or see. Plans, drafts, studies and test-only work are sent back.</td></tr><tr><td>D-043</td><td>Faster tests</td><td>The full test run is split over eight machines: about 5 minutes instead of 25. Every merge deploys.</td></tr><tr><td>D-042</td><td>Safe merging</td><td>The coordinator checks the game against the tested combination after every batch.</td></tr><tr><td>D-041</td><td>This page</td><td>Every prompt is generated from the repository, so this page always has the current prompts. It is your single source of knowledge.</td></tr><tr><td>D-032</td><td>Your reset</td><td>First person with hands and tools; a real sea; free CC0 art libraries; one dense area first.</td></tr><tr><td>D-031</td><td>Visible or not done</td><td>A feature only counts once you can see it in the live game.</td></tr><tr><td>D-028</td><td>Your safe reading</td><td>In docs/lore only README, CANON_RULES, DIRECTION, BLIND_TEST_TEMPLATE and CONTENT_HEALTH are safe for you.</td></tr><tr><td>D-023, D-017</td><td>Mystery</td><td>One coherent mystery; your structural rules are binding, story specifics are Agent 3&#x27;s so they can surprise you.</td></tr><tr><td>D-019</td><td>Combat</td><td>None. Danger is environmental: depth, darkness, height, the unknown.</td></tr><tr><td>D-018</td><td>Target hardware</td><td>Integrated GPU at 1080p low, 30 FPS; mid-range discrete GPU at 1080p high, 60 FPS.</td></tr></tbody></table></div></section>
-
-<footer><div class="wrap">This page is built from the repository by docs/project/launch-kit/build.py; the prompts are copied from docs/project/prompts/ word for word. Live site: beyond-the-known-smoky.vercel.app.</div></footer>
+<footer><div class="wrap">Built from the repository by docs/project/launch-kit/build.py. The prompts are copied word for word from docs/project/prompts/.</div></footer>
 <script>{
-for(const b of document.querySelectorAll('button[data-copy]'))b.addEventListener('click',async()=>{const s=b.nextElementSibling;try{await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);s.textContent='Copied'}catch(err){s.textContent='Copy blocked: open "Show prompt" and select the text'}setTimeout(()=>{s.textContent=''},4000)});
+for(const b of document.querySelectorAll('button[data-copy]'))b.addEventListener('click',async()=>{const s=b.nextElementSibling;try{await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);s.textContent='Copied'}catch(err){s.textContent='Copy blocked: open "Show it" and select the text'}setTimeout(()=>{s.textContent=''},4000)});
 }</script></body></html>

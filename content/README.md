@@ -3,22 +3,22 @@
 Game data as JSON, validated against `src/contracts/content.ts` by `npm run validate:content`.
 **Most of this folder is a spoiler zone.**
 
-| Folder         | Kind                                  | Owner |
-| -------------- | ------------------------------------- | ----- |
-| `regions/`     | Regions (bounds, adjacency, spawn)    | A2    |
-| `discoveries/` | Evidence the player observes          | A3    |
-| `patterns/`    | Recurring features (author-facing)    | A3    |
-| `insights/`    | Understanding the player demonstrates | A3    |
-| `puzzles/`     | Mechanisms (meaning; code is A5's)    | A3    |
-| `creatures/`   | Organisms                             | A3    |
-| `structures/`  | Structures                            | A3    |
-| `items/`       | Materials, components and equipment   | Solo  |
-| `recipes/`     | What a fabricator can make            | Solo  |
-| `deposits/`    | Gathering sites                       | Solo  |
-| `salvage/`     | Equipment sleds and their plates      | Solo  |
-| `modules/`     | What a habitat is built from          | Solo  |
-| `vehicles/`    | Vehicles that can be built            | Solo  |
-| `_mock/`       | Placeholder data for development      | A6    |
+| Folder         | Kind                                                      |
+| -------------- | --------------------------------------------------------- |
+| `regions/`     | Regions (bounds, adjacency, spawn)                        |
+| `discoveries/` | Evidence the player observes                              |
+| `patterns/`    | Recurring features (author-facing)                        |
+| `insights/`    | Understanding the player demonstrates                     |
+| `puzzles/`     | Mechanisms (their meaning; the code is in `src/gameplay`) |
+| `creatures/`   | Organisms                                                 |
+| `structures/`  | Structures                                                |
+| `items/`       | Materials, components and equipment                       |
+| `recipes/`     | What a fabricator can make                                |
+| `deposits/`    | Gathering sites                                           |
+| `salvage/`     | Equipment sleds and their plates                          |
+| `modules/`     | What a habitat is built from                              |
+| `vehicles/`    | Vehicles that can be built                                |
+| `_mock/`       | Placeholder data for development                          |
 
 Rules: one definition or an array per file; IDs lowercase snake_case, globally unique and
 permanent (retire with `deprecated: true`); `schemaVersion: 1`; unknown fields are errors.

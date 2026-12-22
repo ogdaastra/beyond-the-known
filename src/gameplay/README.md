@@ -1,4 +1,4 @@
-# src/gameplay (Agent 5)
+# src/gameplay
 
 Interactions, puzzles, wildlife behaviour and environmental interactions.
 

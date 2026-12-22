@@ -1,13 +1,14 @@
 # tools
 
-| Folder            | Purpose                                                   | Owner |
-| ----------------- | --------------------------------------------------------- | ----- |
-| `validators/`     | Content graph, boundaries, ownership, assets, bundle size | A6    |
-| `world-editor/`   | Author terrain, regions, placements (M1)                  | A2    |
-| `mystery-editor/` | Visualise and edit the discovery graph (M3)               | A3    |
-| `asset-pipeline/` | Generate and compress assets reproducibly (M1)            | A4    |
-| `blender/`        | Headless Blender (bpy) install, runner and smoke test     | A4    |
-| `cloud/`          | Setup script for the agents' cloud environments           | A6    |
+| Folder            | Purpose                                               |
+| ----------------- | ----------------------------------------------------- |
+| `validators/`     | Content graph, boundaries, assets, bundle size        |
+| `world-editor/`   | Author terrain, regions, placements (M1)              |
+| `mystery-editor/` | Visualise and edit the discovery graph (M3)           |
+| `asset-pipeline/` | Generate and compress assets reproducibly (M1)        |
+| `blender/`        | Headless Blender (bpy) install, runner and smoke test |
+| `guards/`         | Instructions, launch kit and feature checklist        |
+| `cloud/`          | Setup script for cloud sessions                       |
 
 Scripts are TypeScript run with `tsx`, except Blender scripts (Python, run with
 `tools/blender/run.sh`) and the cloud setup (bash). Dev-only pages may be served by Vite.

@@ -105,33 +105,6 @@ section.band {
   max-width: 60em;
   margin: 0 0 24px;
 }
-.loop {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 12px;
-  counter-reset: s;
-}
-.loop li {
-  background: var(--card);
-  border-radius: 8px;
-  padding: 16px;
-  counter-increment: s;
-  display: grid;
-  gap: 6px;
-}
-.loop li::before {
-  content: counter(s);
-  font:
-    700 22px Sora,
-    sans-serif;
-  color: var(--cyan);
-}
-.loop span {
-  color: var(--dim);
-}
 .ms {
   display: grid;
   gap: 8px;
@@ -162,36 +135,6 @@ section.band {
 }
 .ms .now em {
   color: var(--cyan);
-}
-.bars {
-  display: grid;
-  gap: 10px;
-}
-.bar {
-  display: grid;
-  grid-template-columns: 9em minmax(0, 1fr) 3.5em;
-  gap: 12px;
-  align-items: center;
-}
-.bar span {
-  color: var(--dim);
-}
-.bar i {
-  display: block;
-  height: 12px;
-  background: var(--line);
-  border-radius: 6px;
-  overflow: hidden;
-}
-.bar i::before {
-  content: '';
-  display: block;
-  height: 100%;
-  width: var(--w);
-  background: var(--cyan);
-}
-.bar b {
-  text-align: end;
 }
 .acc {
   list-style: none;
@@ -239,14 +182,6 @@ section.band {
 .card p {
   margin: 0 0 10px;
   color: var(--dim);
-}
-.card .num {
-  color: var(--cyan);
-  font-weight: 600;
-  margin: 0;
-}
-.card .first b {
-  color: var(--amber);
 }
 .row {
   display: flex;
@@ -296,9 +231,6 @@ pre {
   overflow: auto;
   color: #cdd8f0;
 }
-.coord > * {
-  max-width: 860px;
-}
 table {
   width: 100%;
   border-collapse: collapse;
@@ -318,6 +250,9 @@ td:first-child {
   color: var(--amber);
   font-weight: 600;
   white-space: nowrap;
+}
+a {
+  color: var(--cyan);
 }
 footer {
   padding: 32px 0 48px;
@@ -364,9 +299,6 @@ footer {
   .ms em {
     grid-column: 2;
     text-align: start;
-  }
-  .bar {
-    grid-template-columns: 6.5em minmax(0, 1fr) 3em;
   }
 }
 @media (prefers-reduced-motion: reduce) {

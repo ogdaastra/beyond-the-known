@@ -45,7 +45,8 @@ The world should feel larger and older than the player can comprehend.
 
 The player chooses where to go and what to wonder about.
 
-- No objective markers, no quest lists, no "go here next". Landmarks, sound and light invite.
+- One current direction is always readable: something to look into, never the conclusion. Beyond
+  that, no quest list and no clutter of markers. Landmarks, sound and light invite.
 - Optional mysteries reward especially curious players and are never required.
 - No grinding, no resource treadmills, no busywork between discoveries. Gathering is a reason to
   look closely at a place, and stops being needed long before it stops being pleasant.
@@ -59,7 +60,7 @@ One planet, deeply interconnected, beats many shallow ones.
 - Every region connects physically and narratively to others.
 - **Test:** would cutting this make the game smaller, or just shorter?
 
-## Success questions (from the master plan)
+## Success questions
 
 | Question                                                   | Importance |
 | ---------------------------------------------------------- | ---------- |

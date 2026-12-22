@@ -12,11 +12,11 @@ is no game server, no database and no inference cost.
 │                                                                          │
 │  ┌───────────┐ ┌─────────┐ ┌───────┐ ┌────────┐ ┌──────────┐ ┌────────┐  │
 │  │ rendering │ │ physics │ │ world │ │ player │ │ discovery│ │gameplay│  │
-│  │   (A1)    │ │  (A1)   │ │ (A2)  │ │  (A5)  │ │   (A5)   │ │  (A5)  │  │
+│  │           │ │         │ │       │ │        │ │          │ │        │  │
 │  └─────┬─────┘ └────┬────┘ └───┬───┘ └───┬────┘ └────┬─────┘ └───┬────┘  │
 │  ┌─────┴─────┐ ┌────┴──────┐   │         │           │           │       │
 │  │   audio   │ │    ui     │ ┌─┴─────────┴───────────┴───────────┴─┐     │
-│  │   (A6)    │ │   (A6)    │ │ persistence (A6)                    │     │
+│  │           │ │           │ │ persistence                         │     │
 │  └─────┬─────┘ └────┬──────┘ └─┬───────────────────────────────────┘     │
 │        └────────────┴──────────┴──────────────┐                          │
 │                                     ┌─────────┴───────────────────────┐  │
@@ -35,11 +35,11 @@ is no game server, no database and no inference cost.
 ## Principles
 
 1. **Contracts are the only coupling.** Feature modules import `src/contracts` and `src/core`,
-   never each other (`npm run validate:boundaries`). This is what lets six agents work in
-   parallel without waiting for one another.
+   never each other (`npm run validate:boundaries`). This lets
+   every system be built, tested and replaced alone.
 2. **Composition root.** `src/main.ts` is the one place that chooses implementations. Each
    service starts as a stub (flat physics, test world, null audio, in-memory saves) and is
-   replaced by its owner with a one-line change there.
+   replaced with a one-line change there.
 3. **Content is data.** Regions, discoveries, insights, puzzles, creatures and structures are
    JSON validated by Zod schemas. Adding content never requires engine changes.
 4. **Simulation is separate from rendering.** Gameplay and physics run on a fixed 60 Hz step
@@ -68,21 +68,21 @@ requestAnimationFrame
 All service interfaces are in `src/contracts/services.ts`, all events in
 `src/contracts/events.ts`. See [INTERFACES.md](INTERFACES.md) for the rules and the full list.
 
-| Service              | Owner | Purpose                                                |
-| -------------------- | ----- | ------------------------------------------------------ |
-| `GameClock`          | A1    | Simulation time, frame count, pause                    |
-| `RenderService`      | A1    | Scene, camera, adding objects, quality presets, stats  |
-| `PhysicsService`     | A1    | Character bodies, colliders, raycasts (Rapier)         |
-| `WorldService`       | A2    | Terrain height, water, regions, streaming focus, spawn |
-| `InputService`       | A5    | Action-mapped keyboard and mouse, rebinding            |
-| `DiscoveryService`   | A5    | Evidence and insights                                  |
-| `AudioService`       | A6    | Cues, ambience, listener, volume                       |
-| `PersistenceService` | A6    | Versioned save sections, slots, export/import          |
-| `ContentService`     | A6    | Typed lookups into the content database                |
+| Service              | Module        | Purpose                                                |
+| -------------------- | ------------- | ------------------------------------------------------ |
+| `GameClock`          | `core`        | Simulation time, frame count, pause                    |
+| `RenderService`      | `rendering`   | Scene, camera, adding objects, quality presets, stats  |
+| `PhysicsService`     | `physics`     | Character bodies, colliders, raycasts (Rapier)         |
+| `WorldService`       | `world`       | Terrain height, water, regions, streaming focus, spawn |
+| `InputService`       | `player`      | Action-mapped keyboard and mouse, rebinding            |
+| `DiscoveryService`   | `discovery`   | Evidence and insights                                  |
+| `AudioService`       | `audio`       | Cues, ambience, listener, volume                       |
+| `PersistenceService` | `persistence` | Versioned save sections, slots, export/import          |
+| `ContentService`     | `core`        | Typed lookups into the content database                |
 
-## World streaming (Agent 2)
+## World streaming
 
-- The world is a grid of square chunks (size decided by Agent 2 in M1, recorded in DECISIONS.md).
+- The world is a grid of square chunks (128 m, D-020).
 - Around the streaming focus: full-detail chunks nearby, low-detail chunks further out, unloaded
   beyond. Distant landmarks are separate always-loaded silhouettes.
 - Terrain and collision data for a chunk are prepared in a Web Worker and transferred, never
@@ -91,11 +91,11 @@ All service interfaces are in `src/contracts/services.ts`, all events in
   (excluded from the initial-download budget).
 - Geography and important locations are authored by hand (world editor, `content/regions`).
 
-## Rendering (Agents 1 and 4)
+## Rendering
 
 - Three.js `WebGLRenderer` on WebGL 2, sRGB output, ACES filmic tone mapping (baseline).
-- Agent 1 owns the renderer, sky, water, terrain shading, shadows, post-processing and quality
-  scaling. Agent 4 owns the look: materials (`src/rendering/materials/`), palettes, assets.
+- `src/rendering/` holds the renderer, sky, water, terrain shading, shadows, post-processing and
+  quality scaling. The look is in `src/rendering/materials/` and `assets/`.
 - Instancing for vegetation and repeated kit pieces; LODs for everything visible from afar.
 - Shadows only near the camera (cascades or a single tight frustum); bake where practical.
 - WebGPU is an optional later path; nothing essential may depend on it.
@@ -109,26 +109,26 @@ content/<kind>/*.json ──(Vite import.meta.glob, bundled)──► parseConte
 
 - One file may hold one definition or an array. IDs are globally unique across all kinds.
 - `content/_mock/` is placeholder data, loaded automatically while no real discoveries exist.
-- When content outgrows the initial download, Agent 6 moves to per-region lazy loading behind
+- When content outgrows the initial download, move to per-region lazy loading behind
   the same `ContentService` interface.
 
-## Persistence (Agent 6)
+## Persistence
 
 - A save is an envelope of independent, versioned sections (`player`, `discovery`, `world`,
-  `puzzles`, `settings`). Each owner registers a `SaveSectionProvider` with migrations.
+  `puzzles`, `settings`). Each system registers a `SaveSectionProvider` with migrations.
 - Restoring migrates and validates every section before applying any, so a bad save changes
   nothing. Saves can be exported to and imported from JSON files.
 - Storage: IndexedDB (in-memory stand-in during M0).
 
 ## Testing strategy
 
-| Layer       | Tool       | Where                          | Owner        |
-| ----------- | ---------- | ------------------------------ | ------------ |
-| Unit        | Vitest     | `src/**/*.test.ts`, `tools/**` | Module owner |
-| Integration | Vitest     | `tests/integration/`           | Agent 6      |
-| Browser     | Playwright | `tests/e2e/`                   | Agent 6      |
-| Content     | Validator  | `content/`                     | Agent 3 / 6  |
-| Performance | Perf runs  | `tests/perf/` (M1)             | Agent 1      |
+| Layer       | Tool       | Where                          |
+| ----------- | ---------- | ------------------------------ |
+| Unit        | Vitest     | `src/**/*.test.ts`, `tools/**` |
+| Integration | Vitest     | `tests/integration/`           |
+| Browser     | Playwright | `tests/e2e/`                   |
+| Content     | Validator  | `content/`                     |
+| Performance | Perf runs  | `tests/perf/` (M1)             |
 
 Browser tests use `window.__BTK_STATUS__` (always present) and `window.__BTK__` (dev builds or
 `?debug`) to observe the game.
