@@ -14,9 +14,11 @@ import type { GameServices, Vec3 } from '../contracts';
 
 const COUNT = 420;
 /** The first few are lamps that animals carry. They are written every frame. */
-const HALOS = 12;
-export type Mote = 'spark' | 'silt' | 'spray';
-const kinds: Readonly<Record<Mote, number>> = { spark: 0, silt: 1, spray: 2 };
+const HALOS = 14;
+export type Mote = 'spark' | 'silt' | 'spray' | 'pale';
+/** Three is a halo. From four on, the same again in the paler colour. */
+const PALE = 4;
+const kinds: Readonly<Record<Mote, number>> = { spark: 0, silt: 1, spray: 2, pale: PALE };
 
 /**
  * Light that small life gives off when it is disturbed, silt lifted from the bed, and spray.
@@ -61,17 +63,19 @@ export class Motes {
         silt: { value: new Color(0x8f8a6c) },
         spray: { value: new Color(0xe4f4f1) },
         halo: { value: new Color(0xffc877) },
+        pale: { value: new Color(0xe6e88f) },
       },
       vertexShader: /* glsl */ `
         attribute vec4 from; // Where, and when it began.
         attribute vec4 push; // Which way, and how long it lasts.
         attribute vec2 look;
         uniform float time, tall;
-        varying float kind, fade, away, turn, thick;
+        varying float kind, fade, away, turn, thick, tint;
         void main() {
           float age = time - from.w;
           float t = age / max(0.001, push.w);
-          kind = look.y;
+          tint = step(3.5, look.y);
+          kind = look.y - 4.0 * tint;
           bool silt = kind > 0.5 && kind < 1.5;
           bool spray = kind > 1.5 && kind < 2.5;
           bool halo = kind > 2.5;
@@ -97,12 +101,12 @@ export class Motes {
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform vec3 spark, silt, spray, halo;
+        uniform vec3 spark, silt, spray, halo, pale;
         uniform float light, time;
         #ifdef FOG_EXP2
           uniform float fogDensity;
         #endif
-        varying float kind, fade, away, turn, thick;
+        varying float kind, fade, away, turn, thick, tint;
         void main() {
           vec2 at = gl_PointCoord * 2.0 - 1.0;
           float r = length(at);
@@ -113,10 +117,10 @@ export class Motes {
           #endif
           if (kind < 0.5) {
             float core = exp(-7.0 * r * r);
-            gl_FragColor = vec4(spark * core * fade * clear * 1.5, 0.0);
+            gl_FragColor = vec4(mix(spark, pale, tint) * core * fade * clear * 1.5, 0.0);
           } else if (kind > 2.5) {
             float core = 0.55 * exp(-26.0 * r * r) + 0.2 * exp(-4.5 * r * r) * (1.0 - r);
-            gl_FragColor = vec4(halo * core * fade * clear, 0.0);
+            gl_FragColor = vec4(mix(halo, pale, tint) * core * fade * clear, 0.0);
           } else {
             float curl = sin(at.x * 3.0 + turn) * sin(at.y * 3.6 - turn * 1.7);
             float soft = max(0.0, 1.0 - r * (1.0 + 0.3 * curl));
@@ -147,13 +151,13 @@ export class Motes {
   }
 
   /** Light in the water round an animal, for this frame only. */
-  halo(at: Vec3, size: number, strength: number): void {
+  halo(at: Vec3, size: number, strength: number, pale = false): void {
     const i = this.lamps;
     if (i >= HALOS || strength <= 0) return;
     this.lamps++;
     this.from.setXYZW(i, at[0], at[1], at[2], 0);
     this.push.setXYZW(i, 0, 0, 0, strength);
-    this.look.setXY(i, size, 3);
+    this.look.setXY(i, size, pale ? 3 + PALE : 3);
   }
 
   /** `tall` is the height of the drawing buffer. */

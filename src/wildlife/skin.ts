@@ -1,4 +1,4 @@
-import { Color, MeshStandardMaterial, type IUniform } from 'three';
+import { Color, MeshStandardMaterial, type ColorRepresentation, type IUniform } from 'three';
 
 /** Colour and grain that no two square metres share. Works in the animal's own frame. */
 const grain = /* glsl */ `
@@ -70,6 +70,69 @@ export const furl: Frame = {
     transformed.z += skinSway * cos(live.x + limb.y * 1.7 + skinTime * 0.63);
   `,
 };
+
+/**
+ * A hollow body that swims by drawing in and letting water out behind. `live` is how far in it is,
+ * its light, and where its skirt is in its own slow ripple. The band round it is the lamp. From
+ * inside, that light comes out of both open ends.
+ */
+export const hollow = (band: boolean): Frame => ({
+  head: /* glsl */ `
+    attribute vec3 live;
+    varying float skinLit, skinInner;
+  `,
+  normal: /* glsl */ `
+    float skinTail = smoothstep(0.05, -0.64, position.z);
+    float skinLip = smoothstep(0.34, 0.7, position.z);
+    skinInner = smoothstep(0.1, -0.5, dot(normalize(objectNormal.xy + 1e-4), normalize(position.xy + 1e-4)));
+    skinLit = live.y;
+  `,
+  position: /* glsl */ `
+    float skinRipple = sin(skinTime * 2.1 + position.z * 7.0 + live.z);
+    float skinTurn = atan(position.y, position.x);
+    float skinOpen = 1.0 - live.x;
+    transformed.xy *= 1.0 - live.x * (0.1 + 0.46 * skinTail - 0.22 * skinLip)
+      + skinOpen * skinRipple * (0.025 + 0.1 * skinTail);
+    transformed.xy *= 1.0 + 0.06 * skinTail * sin(3.0 * skinTurn + skinTime * 1.3 + live.z);
+    transformed.z += live.x * (0.08 * skinLip - 0.17 * skinTail);
+  `,
+  shared: /* glsl */ `
+    varying float skinLit, skinInner;
+    float skinVein = 0.0, skinSpot = 0.0;
+  `,
+  ...(band
+    ? { shine: `${through} gl_FragColor.rgb += skinGlow * skinThrough * skinLit; skinShine = 0.0;` }
+    : {
+        tone: /* glsl */ `
+          // Eighteen veins, wound round the body the way its ribs are, and pale freckles between.
+          float skinRound = atan(skinPoint.y / 0.411, skinPoint.x / 0.306) - 0.56 * skinPoint.z;
+          float skinRib = pow(max(0.0, cos(3.0 * skinRound)), 6.0);
+          skinVein = smoothstep(0.3, 0.47, abs(fract(skinRound * 2.86479 + 0.09 * sin(skinPoint.z * 17.0)
+            + 0.16 * skinMark) - 0.5));
+          // One row of small lamps between each pair of veins, staggered from row to row.
+          float skinLane = skinRound * 2.86479;
+          vec2 skinDot = vec2((fract(skinLane) - 0.5) * 0.12, (fract(skinPoint.z * 9.0 + 0.5 * floor(skinLane)) - 0.5) / 9.0);
+          skinSpot = smoothstep(0.013, 0.007, length(skinDot)) * (1.0 - skinInner);
+          diffuseColor.rgb *= 1.0 - 0.55 * skinVein * (1.0 - skinRib);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.8, 0.5), 0.6 * skinSpot);
+        `,
+        shine: /* glsl */ `
+          ${through}
+          // The lamp fills the hollow, and comes through the flesh where that is thin.
+          float skinNearLamp = exp(-3.2 * abs(skinPoint.z - 0.19));
+          float skinEdge = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0);
+          gl_FragColor.rgb += skinThrough * skinLit * (
+            skinGlow * (skinInner * (0.05 + 0.32 * skinNearLamp) + 0.5 * skinSpot)
+            + diffuseColor.rgb * (1.0 - skinInner) * (0.05 + 0.5 * skinNearLamp) * (0.35 + skinEdge) * (1.0 - 0.6 * skinVein));
+          skinShine = 0.0;
+        `,
+      }),
+});
+
+/** Water takes red out of a light on its way to the eye. A lamp at depth has to make up for that. */
+const through = /* glsl */ `
+  vec3 skinThrough = exp(vec3(0.2, 0.06, 0.01) * min(length(vViewPosition), 15.0));
+`;
 
 /** Joints in a long body. They are laid along its path every frame. */
 export const JOINTS = 14;
@@ -157,7 +220,7 @@ export interface Hide {
   readonly marks: number;
   /** How strongly it shows. */
   readonly depth?: number;
-  readonly glow: number;
+  readonly glow: ColorRepresentation;
   readonly uniforms?: Record<string, IUniform>;
 }
 
