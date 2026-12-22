@@ -47,8 +47,19 @@ For A1's first gradient, hold the horizon colour through the lowest 5°, then ea
 by 70°. One small, hard sun with a broad faint halo. Fade stars into haze before the skyline.
 Use raking light across the joints. Leave ambient detail in shadow, even on low with shadows off.
 Aim for about half contrast at 150 m in the Basin, with denser air in hollows. Fade distant
-geometry into the same horizon colour before the preset cut. These are lighting studies,
-independent of whether time advances.
+geometry into the same horizon colour before the preset cut. `src/rendering/daylight.ts` joins
+these studies into a day (D-055).
+
+Observations behind the moving sky (two game frames, two photographs, studied and not traced):
+
+- _No Man's Sky_, Origins skies: cloud in long cool sheets that thin towards a pale, luminous
+  horizon. Far landmarks lose detail before they lose their outline.
+- _Subnautica_, dawn at the surface: warm rims on the side of the sun against a colder zenith, and
+  the same warmth broken up on the water.
+- NASA, a shelf cloud over open country: a bright rounded edge on top, a dark ragged base, and a
+  pale clear strip under it. The strip is what makes the front look as if it is moving.
+- NPS, Acadia at night: a dense river of stars that fades into haze, a green glow low down, and a
+  cool foreground that can still be read.
 
 ## Building grammar
 

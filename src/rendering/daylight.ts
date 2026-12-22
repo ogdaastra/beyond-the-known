@@ -76,7 +76,7 @@ const evening: readonly Stop[] = [
   stop(noon),
 ];
 
-/** Without a moon, what light there is comes down from the thick of the stars. */
+/** At night, what light there is comes down from the thick of the stars. */
 const STARLIGHT = new Vector3(-0.42, 0.86, 0.3).normalize();
 /** Where the sun stands in the panorama. */
 const DAWN = new Vector3(0.48, 0.2075, -1).normalize();

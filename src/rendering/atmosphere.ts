@@ -241,7 +241,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
         t = mix(t, pow(t, 0.42), low * (1.0 - toward));
       }
       vec3 sky=mix(horizon,zenith,t);
-      if (hasPanorama) {
+      if (hasPanorama && painted > 0.0) {
         vec2 uv = vec2(atan(ray.z, ray.x) * 0.159154943 + 0.5,
                        0.5 - asin(clamp(ray.y, -1.0, 1.0)) * 0.318309886);
         vec3 hdr = textureLod(panorama, uv, 0.0).rgb;
@@ -249,7 +249,8 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
         vec3 radiance = hdr / (1.0 + hdr * 0.65);
         sky = mix(sky, radiance, 0.27 * smoothstep(0.087156, 0.32, ray.y) * painted);
       }
-      if (dark > 0.0) sky += deepNight(ray) * dark;
+      // Nothing of it comes through a full sheet of cloud.
+      if (dark > 0.0 && cover.x < 0.9 && ray.y > 0.02) sky += deepNight(ray) * dark * (1.0 - smoothstep(0.7, 0.9, cover.x));
       float alignment=dot(ray,sunDirection);
       float edge=max(fwidth(alignment),0.000001);
       float body=smoothstep(0.9998-edge,0.9998+edge,alignment) * disc * smoothstep(-0.012, 0.004, ray.y);
