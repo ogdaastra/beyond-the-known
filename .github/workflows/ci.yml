@@ -75,18 +75,13 @@ jobs:
         if: steps.scope.outputs.code == 'true'
         run: npm run build
 
-      - name: Cache Playwright browsers
-        if: steps.scope.outputs.code == 'true'
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - name: Install Chromium
-        if: steps.scope.outputs.code == 'true'
-        run: npx playwright install --with-deps chromium
       - name: The game starts and draws
         if: steps.scope.outputs.code == 'true'
-        run: npm run test:e2e -- --workers=1 tests/e2e/smoke.spec.ts
+        # The runner's own Chrome, so nothing has to be downloaded first.
+        run: |
+          export PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome)"
+          test -x "$PLAYWRIGHT_CHROMIUM_PATH"
+          npm run test:e2e -- --workers=1 tests/e2e/smoke.spec.ts
       - name: Upload Playwright report
         if: steps.scope.outputs.code == 'true' && (failure())
         uses: actions/upload-artifact@v7
