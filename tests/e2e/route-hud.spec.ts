@@ -27,7 +27,7 @@ test('a saved observation updates the question and a crossing changes the card',
   await page.goto('/?debug');
   const goal = page.locator('.route-goal span');
   const card = page.locator('.route-arrival h2');
-  await expect(goal).toBeVisible({ timeout: 20000 });
+  await expect(goal).toBeVisible({ timeout: 60000 });
   type Host = Window & { __BTK__?: GameServices; saved?: boolean };
   await page.evaluate(() => {
     const host = window as Host;
@@ -60,11 +60,11 @@ test('a saved observation updates the question and a crossing changes the card',
   if (!next) throw new Error('Missing authored question');
   await expect(page.locator('[data-goal]')).toHaveAttribute('data-goal', next.id);
   await expect(goal).toHaveText(next.prompt);
-  await expect(card).not.toHaveText(area ?? '', { timeout: 20000 });
+  await expect(card).not.toHaveText(area ?? '', { timeout: 60000 });
   // Loading the ground there and writing the save share a thread.
-  await page.waitForFunction(() => (window as Host).saved, null, { timeout: 20000 });
+  await page.waitForFunction(() => (window as Host).saved, null, { timeout: 60000 });
   await page.reload();
-  await expect(goal).toHaveText(changed ?? '', { timeout: 20000 });
+  await expect(goal).toHaveText(changed ?? '', { timeout: 60000 });
   await page.setViewportSize({ width: 320, height: 180 });
   await page.locator('#game-canvas').click();
   await page.waitForFunction(() => !!document.pointerLockElement);

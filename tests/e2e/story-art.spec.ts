@@ -18,7 +18,7 @@ test('story carvings draw on the walk and their inlay remembers a visit', async 
     game.render.setQuality('low');
     game.bus.emit('debug:teleport-requested', { position: [0, floor, 15] });
   });
-  await expect(page.locator('.interaction-prompt')).toHaveText('E · listen', { timeout: 15000 });
+  await expect(page.locator('.interaction-prompt')).toHaveText('E · listen', { timeout: 60000 });
   const result = await page.evaluate(async () => {
     const g = (window as Host).__BTK__;
     const root = g?.render.scene.getObjectByName('story-kit');

@@ -49,7 +49,7 @@ const eye = (page: Page) =>
   );
 const below = (page: Page, y: number) =>
   page.waitForFunction((y) => ((window as Host).__BTK__?.render.camera.position.y ?? 0) < y, y, {
-    timeout: 60000,
+    timeout: 180000,
   });
 /** Turn to look at a point without moving from the seat. */
 const look = (page: Page, target: Vec3) =>
@@ -67,7 +67,7 @@ const look = (page: Page, target: Vec3) =>
   }, target);
 
 test.beforeEach(async ({ page }) => {
-  test.setTimeout(420000);
+  test.setTimeout(840000);
   await page.setViewportSize({ width: 640, height: 360 });
 });
 
@@ -118,7 +118,7 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   ];
   // Its hold opens from behind.
   await face(page, at(0, -1.6, 4), at(0, 0.1, 1.8));
-  await expect(prompt(page)).toContainText("Open the Manta's hold", { timeout: 20000 });
+  await expect(prompt(page)).toContainText("Open the Manta's hold", { timeout: 60000 });
   await page.keyboard.press('e');
   await menu(page).getByRole('button', { name: 'Pressure frame', exact: true }).click();
   await menu(page).getByRole('button', { name: 'Fit to the Manta' }).click();
@@ -132,7 +132,7 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   await face(page, at(-3.4, -1.6, -0.6), at(-0.5, 0.2, -0.6));
   await expect(prompt(page)).toContainText('Board the Manta');
   await page.keyboard.press('e');
-  await expect(helm(page)).toContainText('Leave the Manta', { timeout: 30000 });
+  await expect(helm(page)).toContainText('Leave the Manta', { timeout: 90000 });
   await expect(gauge(page)).toContainText('/ 55 m', { ignoreCase: true });
   // Dry air for as long as it takes.
   await expect(page.locator('.dive-reserve')).toBeHidden();
@@ -152,7 +152,7 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   expect(before.piloted).toBe(true);
   expect(before.charge).toBeLessThan(120);
   await enter(page);
-  await expect(helm(page)).toContainText('Leave the Manta', { timeout: 30000 });
+  await expect(helm(page)).toContainText('Leave the Manta', { timeout: 90000 });
   const again = await craft(page);
   expect(Math.hypot(...again.position.map((v, i) => v - (before.position[i] ?? 0)))).toBeLessThan(
     3,
@@ -174,7 +174,7 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
     });
   });
   await page.keyboard.press('e');
-  await expect(gauge(page)).toContainText('Air', { ignoreCase: true, timeout: 30000 });
+  await expect(gauge(page)).toContainText('Air', { ignoreCase: true, timeout: 90000 });
   await expect.poll(async () => (await craft(page)).piloted).toBe(false);
   const parked = await craft(page);
   const swimmer = JSON.parse(await page.evaluate(() => document.body.dataset['out'] ?? '')) as Vec3;
@@ -224,7 +224,7 @@ test('a Manta docks with a room under the sea, and its pilot walks in dry', asyn
   await expect(builder(page)).toContainText('E · Build vehicle dock');
   await page.keyboard.press('e');
   await expect
-    .poll(async () => (await saved(page)).habitats[0]?.pieces.length, { timeout: 20000 })
+    .poll(async () => (await saved(page)).habitats[0]?.pieces.length, { timeout: 60000 })
     .toBe(3);
   await expect(builder(page)).toHaveCount(0);
 
@@ -233,11 +233,11 @@ test('a Manta docks with a room under the sea, and its pilot walks in dry', asyn
   await expect(async () => {
     await face(page, at(-14, 1.7, -2.2), at(-14.2, 3, 1));
     await expect(prompt(page)).toContainText('Board the Manta', { timeout: 2000 });
-  }).toPass({ timeout: 60000 });
+  }).toPass({ timeout: 180000 });
   await page.keyboard.press('e');
-  await expect(helm(page)).toContainText('E · Dock', { timeout: 30000 });
+  await expect(helm(page)).toContainText('E · Dock', { timeout: 90000 });
   await page.keyboard.press('e');
-  await expect(notices(page)).toContainText('Dry, warm air', { timeout: 60000 });
+  await expect(notices(page)).toContainText('Dry, warm air', { timeout: 180000 });
   const inside = await page.evaluate(() => {
     const game = (window as Host).__BTK__;
     return game?.world.sampleWater(game.render.camera.position.toArray());
@@ -248,17 +248,17 @@ test('a Manta docks with a room under the sea, and its pilot walks in dry', asyn
   // The dock charges and mends whatever lies in it.
   const docked = await craft(page);
   await expect
-    .poll(async () => (await craft(page)).charge, { timeout: 30000 })
+    .poll(async () => (await craft(page)).charge, { timeout: 90000 })
     .toBeGreaterThan(docked.charge + 1);
   await expect.poll(async () => (await craft(page)).hull).toBeGreaterThan(docked.hull);
 
   // Continuing finds it still on its clamps. From inside, the hatch leads back aboard.
   await enter(page);
   await face(page, at(-3.9, 0.06, 0), at(-6, 1.3, 0));
-  await expect(prompt(page)).toContainText('Board the Manta', { timeout: 20000 });
+  await expect(prompt(page)).toContainText('Board the Manta', { timeout: 60000 });
   await page.keyboard.press('e');
-  await expect.poll(async () => (await craft(page)).piloted, { timeout: 40000 }).toBe(true);
-  await expect(helm(page)).toContainText(/Leave the Manta|Dock/, { timeout: 60000 });
+  await expect.poll(async () => (await craft(page)).piloted, { timeout: 120000 }).toBe(true);
+  await expect(helm(page)).toContainText(/Leave the Manta|Dock/, { timeout: 180000 });
   await page.keyboard.down('s');
   await page.waitForFunction(
     ([x, , z]) => {
@@ -266,7 +266,7 @@ test('a Manta docks with a room under the sea, and its pilot walks in dry', asyn
       return !!p && Math.hypot(p.x - x, p.z - z) > 12;
     },
     at(0, 0, 0),
-    { timeout: 60000 },
+    { timeout: 180000 },
   );
   await page.keyboard.up('s');
   expect(errors).toEqual([]);

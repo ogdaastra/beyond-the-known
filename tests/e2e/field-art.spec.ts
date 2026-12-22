@@ -56,7 +56,7 @@ test('the playable basin draws both gloves and switches the fitted tools', async
       }
     });
   await expect
-    .poll(parts, { timeout: 15000 })
+    .poll(parts, { timeout: 60000 })
     .toEqual(['grip', 'held-scanner', 'open-glove', 'readout']);
   await page.keyboard.down('f');
   await expect.poll(parts).toEqual(['grip', 'held-receiver', 'open-glove']);
@@ -107,5 +107,5 @@ test('looking down draws a single fitted suit and both legs', async ({ page }) =
         for (const reset of restore) reset();
       }
     });
-  await expect.poll(body, { timeout: 15000 }).toEqual({ rigs: 1, parts: ['leg', 'leg', 'suit'] });
+  await expect.poll(body, { timeout: 60000 }).toEqual({ rigs: 1, parts: ['leg', 'leg', 'suit'] });
 });

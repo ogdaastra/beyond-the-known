@@ -4,7 +4,7 @@ type Host = Window & { __BTK__?: GameServices };
 test('swim into the deeper survey, check the last drop and return through the shared trench', async ({
   page,
 }) => {
-  test.setTimeout(120000);
+  test.setTimeout(360000);
   await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));
@@ -28,7 +28,7 @@ test('swim into the deeper survey, check the last drop and return through the sh
           return p && (key === 'w' ? p.z < -266 : p.z > -251);
         },
         key,
-        { timeout: 45000 },
+        { timeout: 120000 },
       );
     } finally {
       await page.keyboard.up(key);

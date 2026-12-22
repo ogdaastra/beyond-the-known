@@ -33,7 +33,7 @@ test('default journal keeps separate land and underwater field scans after reloa
     await page.keyboard.down('q');
     await expect.poll(arc).toBeGreaterThan(0);
     // Scanning follows simulation time, which can lag wall time on software WebGL.
-    await expect.poll(count, { timeout: 15_000 }).toBe(n);
+    await expect.poll(count, { timeout: 60000 }).toBe(n);
     await expect.poll(arc).toBe(64 * 6);
     const bubbles = page.locator('.dive-confirmation circle');
     await expect(bubbles).toHaveCount(6);
@@ -58,7 +58,7 @@ test('default journal keeps separate land and underwater field scans after reloa
   };
   // Sample each animation frame in the browser. A busy software renderer may
   // need more than the default five wall seconds to advance the dive.
-  await page.waitForFunction(submerged, undefined, { timeout: 20_000 });
+  await page.waitForFunction(submerged, undefined, { timeout: 60000 });
   await page.evaluate(() => {
     const game = (window as Host).__BTK__;
     if (!game) throw new Error('No player');

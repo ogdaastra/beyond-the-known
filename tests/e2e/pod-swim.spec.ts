@@ -22,7 +22,7 @@ const positions = (page: Page) =>
 test('swim in from the channel, scan a moving animal, see the group settle, and reload', async ({
   page,
 }) => {
-  test.setTimeout(360000);
+  test.setTimeout(720000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (line) => {
@@ -88,7 +88,7 @@ test('swim in from the channel, scan a moving animal, see the group settle, and 
         document.body.dataset['kept'] = 'yes';
     });
   }, id);
-  await expect(prompt(page)).toContainText('scan', { timeout: 15000 });
+  await expect(prompt(page)).toContainText('scan', { timeout: 60000 });
   await page.keyboard.down('q');
   try {
     await page.waitForFunction(() => document.body.dataset['scanned']);

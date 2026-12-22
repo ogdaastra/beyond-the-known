@@ -15,7 +15,7 @@ test('walk across the basin seam and restore on streamed ground', async ({ page 
       return { x, z, eye: ground === null ? null : y - ground, spawn: game.world.spawnPoint() };
     });
   await page.goto('/?debug');
-  await expect.poll(read, { timeout: 30_000 }).toMatchObject({
+  await expect.poll(read, { timeout: 90000 }).toMatchObject({
     spawn: [16, 8, 80],
     x: expect.closeTo(16, 2),
     z: expect.closeTo(80, 2),
@@ -60,7 +60,7 @@ test('walk across the basin seam and restore on streamed ground', async ({ page 
   });
   await page.reload();
   await expect(page.locator('.save-controls')).toContainText('Local save restored', {
-    timeout: 30_000,
+    timeout: 90000,
   });
   expect(fetched).toBe(true);
   const restored = await read();

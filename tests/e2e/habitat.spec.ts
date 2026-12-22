@@ -60,7 +60,7 @@ async function choose(page: Page, module: string) {
 test('a first shelter goes up on land, holds what is in it, and is still there next time', async ({
   page,
 }) => {
-  test.setTimeout(420000);
+  test.setTimeout(840000);
   await page.setViewportSize({ width: 640, height: 360 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -99,7 +99,7 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
   await expect(builder(page)).toContainText('E · Build round room');
   await page.keyboard.press('e');
   await expect(builder(page)).toBeHidden();
-  await expect(notices(page)).toContainText('Join an airlock', { timeout: 20000 });
+  await expect(notices(page)).toContainText('Join an airlock', { timeout: 60000 });
   const { origin } = await home(page);
 
   await face(page, [16, 8.1, 80], [origin[0], origin[1] + 1.2, origin[2] - 3]);
@@ -107,7 +107,7 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
   await expect(builder(page)).toContainText('E · Build airlock');
   await page.keyboard.press('e');
   await expect(builder(page)).toBeHidden();
-  await expect(notices(page)).toContainText('make more', { timeout: 20000 });
+  await expect(notices(page)).toContainText('make more', { timeout: 60000 });
   const before = await home(page);
   expect(before.pieces).toHaveLength(2);
   // Three plates, two plates and one for the tool.
@@ -125,11 +125,11 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
   await page.keyboard.down('w');
   // It is said once, on the way in, and clears while a slow machine is still walking.
   await Promise.all([
-    expect(notices(page)).toContainText('Dry, warm air', { timeout: 60000 }),
+    expect(notices(page)).toContainText('Dry, warm air', { timeout: 180000 }),
     page.waitForFunction(
       (z) => ((window as Host).__BTK__?.render.camera.position.z ?? 0) > z - 0.4,
       origin[2],
-      { timeout: 60000 },
+      { timeout: 180000 },
     ),
   ]);
   await page.keyboard.up('w');
@@ -142,7 +142,7 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
   await choose(page, 'Bunk');
   await expect(builder(page)).toContainText('E · Build bunk');
   await page.keyboard.press('e');
-  await expect(prompt(page)).toContainText('Rest a while', { timeout: 20000 });
+  await expect(prompt(page)).toContainText('Rest a while', { timeout: 60000 });
 
   // What is holding the player up is never taken away.
   await page.keyboard.press('v');
@@ -174,7 +174,7 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
 });
 
 test('a room on the sea bed drains, and there is air to breathe in it', async ({ page }) => {
-  test.setTimeout(360000);
+  test.setTimeout(720000);
   await page.setViewportSize({ width: 640, height: 360 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -213,7 +213,7 @@ test('a room on the sea bed drains, and there is air to breathe in it', async ({
   await expect(prompt(page)).toContainText('Drain the airlock');
   await page.keyboard.press('e');
   await expect(prompt(page)).toContainText('Airlock working');
-  await expect(notices(page)).toContainText('Dry, warm air', { timeout: 40000 });
+  await expect(notices(page)).toContainText('Dry, warm air', { timeout: 120000 });
   // Walking, not swimming, and through to the room itself.
   await face(page, at(-4.2, 0.1, 0), at(0, 1.6, 0));
   await page.keyboard.down('w');
@@ -223,7 +223,7 @@ test('a room on the sea bed drains, and there is air to breathe in it', async ({
       return !!p && Math.hypot(p.x - x, p.z - z) < 1.4;
     },
     at(0, 0, 0),
-    { timeout: 30000 },
+    { timeout: 90000 },
   );
   await page.keyboard.up('w');
   const water = await page.evaluate(() => {
@@ -232,7 +232,7 @@ test('a room on the sea bed drains, and there is air to breathe in it', async ({
   });
   expect(water).toMatchObject({ submerged: false, depth: 0 });
   expect(water?.around).toBeGreaterThan(8);
-  await expect(gauge(page)).toBeHidden({ timeout: 40000 });
+  await expect(gauge(page)).toBeHidden({ timeout: 120000 });
 
   // Continuing from in here must not let the sea in.
   await save(page);

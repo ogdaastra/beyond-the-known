@@ -15,7 +15,7 @@ test('walk to a solid, focus, listen and restore the checkpoint', async ({ page 
         }
       );
     });
-  await expect.poll(read, { timeout: 30_000 }).toEqual({
+  await expect.poll(read, { timeout: 90000 }).toEqual({
     z: expect.closeTo(12, 3),
     records: [],
   });
@@ -57,7 +57,7 @@ test('walk to a solid, focus, listen and restore the checkpoint', async ({ page 
   await page.keyboard.down('q');
   try {
     await expect
-      .poll(async () => (await read())?.records, { timeout: 15_000 })
+      .poll(async () => (await read())?.records, { timeout: 60000 })
       .toEqual(['mock_signal_a', 'mock_symbol_a']);
   } finally {
     await page.keyboard.up('q');

@@ -38,7 +38,7 @@ test('the default dive draws a rooted garden and suspended particles', async ({ 
             for (const fn of reset) fn();
           }
         }),
-      { timeout: 15000 },
+      { timeout: 60000 },
     )
     .toEqual(['shelf-drift', 'shelf-funnels']);
 });

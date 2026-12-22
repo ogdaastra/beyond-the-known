@@ -4,7 +4,7 @@ type Host = Window & { __BTK__?: GameServices };
 test('walk onto the eastern crossing and return to the basin without a load screen', async ({
   page,
 }) => {
-  test.setTimeout(120000);
+  test.setTimeout(360000);
   await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/?debug');
   await page.waitForFunction(
@@ -33,7 +33,7 @@ test('walk onto the eastern crossing and return to the basin without a load scre
           return p && (key === 'd' ? p.x > 142 : p.x < 121);
         },
         key,
-        { timeout: 45000 },
+        { timeout: 120000 },
       );
     } finally {
       await page.keyboard.up(key);

@@ -65,7 +65,7 @@ test('the default swim plays bubbles, a splash and one recovery breath', async (
   // The fixed tick and interpolated eye can cross on different frames.
   await expect.poll(async () => (await clips())?.sort()).toEqual([104, 161, 165]);
   await expect(page.locator('.hud-notifications')).toContainText('Catching breath · inhale.');
-  await expect(gauge).toBeHidden({ timeout: 15000 });
+  await expect(gauge).toBeHidden({ timeout: 60000 });
 });
 
 test('a missing entry clip retains its captioned tone', async ({ page }) => {

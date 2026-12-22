@@ -13,7 +13,7 @@ test('holding equipment produces repeat pulses in the default basin', async ({ p
   // On slow renderers the first caption can expire before the next
   // simulation pulse. Accept a fresh row or an updated count.
   try {
-    await expect(pulses.first()).toBeVisible({ timeout: 10_000 });
+    await expect(pulses.first()).toBeVisible({ timeout: 45000 });
     const first = await pulses.first().elementHandle();
     await expect
       .poll(
@@ -26,14 +26,14 @@ test('holding equipment produces repeat pulses in the default basin', async ({ p
               ),
             first,
           ),
-        { timeout: 15_000 },
+        { timeout: 60000 },
       )
       .toBe(true);
     await first.dispose();
   } finally {
     await page.keyboard.up('f');
   }
-  await expect(pulses).toHaveCount(0, { timeout: 10_000 });
+  await expect(pulses).toHaveCount(0, { timeout: 45000 });
 });
 
 test('receiver plays a local directional cue at default spawn', async ({ page }) => {

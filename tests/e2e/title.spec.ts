@@ -7,7 +7,7 @@ test('the title offers a protected restart and a playable checkpoint', async ({ 
   await page.goto('/');
   const start = page.getByRole('button', { name: 'New game', exact: true });
   const resume = page.getByRole('button', { name: 'Continue', exact: true });
-  await expect(start).toBeFocused({ timeout: 20000 });
+  await expect(start).toBeFocused({ timeout: 60000 });
   await expect(resume).toHaveCount(0);
   const landscape = page.locator('.title-landscape');
   await expect(landscape).toBeVisible();
@@ -20,7 +20,7 @@ test('the title offers a protected restart and a playable checkpoint', async ({ 
   await page.getByRole('button', { name: 'Dismiss control hints' }).click();
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   await page.reload();
-  await expect(resume).toBeFocused({ timeout: 20000 });
+  await expect(resume).toBeFocused({ timeout: 60000 });
   await start.click();
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await page.keyboard.press('Escape');

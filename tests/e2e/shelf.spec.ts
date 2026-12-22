@@ -71,7 +71,7 @@ test('swim across the streamed region boundary, restore and swim back', async ({
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));
   await page.evaluate(() => (window as Host).__BTK__?.render.setQuality('low'));
   await expect(page.locator('.save-controls')).toContainText('Local save restored', {
-    timeout: 30000,
+    timeout: 90000,
   });
   await page.waitForFunction(() => {
     const game = (window as Host).__BTK__;

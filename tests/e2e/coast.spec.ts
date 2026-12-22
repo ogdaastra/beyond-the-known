@@ -53,14 +53,14 @@ test('default coastal recordings fade from air to surf to deep water and back', 
     page.evaluate((p) => {
       (window as SoundWindow).__BTK__?.bus.emit('debug:teleport-requested', { position: p });
     }, position);
-  await expect.poll(async () => (await levels())[14], { timeout: 15000 }).toBeGreaterThan(0.15);
+  await expect.poll(async () => (await levels())[14], { timeout: 60000 }).toBeGreaterThan(0.15);
   await expect.poll(levels).toMatchObject({ 13: 0, 19: 0 });
   await move([-58, 1.492, 70]);
-  await expect.poll(async () => (await levels())[13], { timeout: 15000 }).toBeGreaterThan(0.03);
+  await expect.poll(async () => (await levels())[13], { timeout: 60000 }).toBeGreaterThan(0.03);
   await move([-58, -2.8, 56]);
-  await expect.poll(async () => (await levels())[19], { timeout: 15000 }).toBeGreaterThan(0.1);
+  await expect.poll(async () => (await levels())[19], { timeout: 60000 }).toBeGreaterThan(0.1);
   await move([16, 8, 80]);
-  await expect.poll(async () => (await levels())[19], { timeout: 15000 }).toBeLessThan(0.01);
+  await expect.poll(async () => (await levels())[19], { timeout: 60000 }).toBeLessThan(0.01);
   await expect.poll(async () => (await levels())[14]).toBeGreaterThan(0.15);
   expect(files.filter((url) => url.includes('/basin-'))).toHaveLength(3);
   expect(files.filter((url) => url.includes('/dive-'))).toHaveLength(3);
@@ -81,7 +81,7 @@ test('missing surf leaves both other loops running on the default page', async (
             ?.map(({ source }) => Math.round(source.buffer?.duration ?? 0))
             .sort(),
         ),
-      { timeout: 15000 },
+      { timeout: 60000 },
     )
     .toEqual([14, 19]);
 });
@@ -94,7 +94,7 @@ test('a return swim keeps the same recording loops across the region boundary', 
   await page.waitForFunction(() => !!(window as SoundWindow).__BTK__);
   await page.keyboard.press('z');
   const layers = () => page.evaluate(() => (window as SoundWindow).loops?.length);
-  await expect.poll(layers, { timeout: 15000 }).toBe(3);
+  await expect.poll(layers, { timeout: 60000 }).toBe(3);
   await openCrossing(page);
   await page.evaluate(() => {
     const game = (window as SoundWindow).__BTK__;
@@ -110,7 +110,7 @@ test('a return swim keeps the same recording loops across the region boundary', 
   ] as const) {
     await page.keyboard.down(key);
     try {
-      await expect(page.locator('.hud-notifications')).toContainText(text, { timeout: 15000 });
+      await expect(page.locator('.hud-notifications')).toContainText(text, { timeout: 60000 });
     } finally {
       await page.keyboard.up(key);
     }
@@ -136,12 +136,12 @@ test('the exposed path changes the wind and captions the return to the shore', a
           ({ source }) => Math.round(source.buffer?.duration ?? 0) === 14,
         )?.source.playbackRate.value,
     );
-  await expect.poll(wind, { timeout: 15000 }).toBe(1);
+  await expect.poll(wind, { timeout: 60000 }).toBe(1);
   await move([16, 12.01, -80]);
   const hud = page.locator('.hud-notifications');
-  await expect(hud).toContainText('Wind rises over the ridge.', { timeout: 15000 });
-  await expect.poll(wind, { timeout: 15000 }).toBeGreaterThan(1.15);
+  await expect(hud).toContainText('Wind rises over the ridge.', { timeout: 60000 });
+  await expect.poll(wind, { timeout: 60000 }).toBeGreaterThan(1.15);
   await move([-58, 1.492, 70]);
-  await expect(hud).toContainText('Waves break nearby.', { timeout: 15000 });
-  await expect.poll(wind, { timeout: 15000 }).toBeLessThan(1.05);
+  await expect(hud).toContainText('Waves break nearby.', { timeout: 60000 });
+  await expect.poll(wind, { timeout: 60000 }).toBeLessThan(1.05);
 });

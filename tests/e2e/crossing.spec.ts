@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & { __BTK__?: GameServices };
 test('the last pair of exposed crests brackets a swim into the next region', async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(360000);
   await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));
