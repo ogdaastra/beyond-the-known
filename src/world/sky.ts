@@ -53,11 +53,16 @@ export function skyTurn(seconds: number): number {
   return (seconds / DAY) * 2 * Math.PI;
 }
 
+/** The sine of the sun's height. */
+function heightAt(seconds: number): number {
+  return base + swing * Math.cos(START + skyTurn(seconds));
+}
+
 export function sunAt(seconds: number): Vec3 {
   const hour = START + skyTurn(seconds);
   const north = Math.cos(POLE) * Math.sin(LEAN) - Math.sin(POLE) * Math.cos(LEAN) * Math.cos(hour);
   const east = -Math.cos(LEAN) * Math.sin(hour);
-  return aim(TO_POLE + Math.atan2(east, north), base + swing * Math.cos(hour));
+  return aim(TO_POLE + Math.atan2(east, north), heightAt(seconds));
 }
 
 /** The sun is on its way up. */
@@ -69,7 +74,7 @@ function rising(seconds: number): boolean {
 const DARK = -0.14;
 const FULL = 0.16;
 export function phaseAt(seconds: number): SkyPhase {
-  const height = base + swing * Math.cos(START + skyTurn(seconds));
+  const height = heightAt(seconds);
   if (height < DARK) return 'night';
   if (height > FULL) return 'day';
   return rising(seconds) ? 'dawn' : 'dusk';
@@ -85,7 +90,7 @@ interface Levels {
   readonly wind: number;
 }
 const levels: Readonly<Record<WeatherKind, Levels>> = {
-  clear: { cloud: 0.16, gloom: 0, mist: 0, rain: 0, wind: 0.2 },
+  clear: { cloud: 0.36, gloom: 0, mist: 0, rain: 0, wind: 0.2 },
   mist: { cloud: 0.42, gloom: 0.08, mist: 1, rain: 0, wind: 0.05 },
   overcast: { cloud: 0.84, gloom: 0.4, mist: 0.22, rain: 0, wind: 0.4 },
   rain: { cloud: 0.95, gloom: 0.6, mist: 0.45, rain: 0.6, wind: 0.5 },
@@ -169,10 +174,13 @@ export function weatherAt(seconds: number): Conditions {
   const turn = TURN[weather];
   const over = LEAD[weather] && before !== weather ? 1 - smooth(since, 0.7 * turn, 1.6 * turn) : 0;
   const front = Math.max(coming, over);
+  // Fair-weather cloud thins out after dark, and leaves the stars alone.
+  const fair = level('cloud');
+  const dusk = (1 - smooth(heightAt(seconds), -0.16, -0.02)) * (1 - smooth(fair, 0.4, 0.8));
   return {
     weather,
     front,
-    cloud: Math.max(level('cloud'), 0.45 * front),
+    cloud: Math.max(fair * (1 - 0.5 * dusk), 0.45 * front),
     gloom: level('gloom'),
     mist: level('mist'),
     // The first drops fall behind the edge of the front, not ahead of it.
@@ -186,8 +194,7 @@ export function weatherAt(seconds: number): Conditions {
 }
 
 export function daylightAt(seconds: number, { cloud, gloom }: Levels = weatherAt(seconds)): number {
-  const height = base + swing * Math.cos(START + skyTurn(seconds));
-  return smooth(height, -0.03, 0.28) * (1 - 0.18 * cloud) * (1 - 0.72 * gloom);
+  return smooth(heightAt(seconds), -0.03, 0.28) * (1 - 0.18 * cloud) * (1 - 0.72 * gloom);
 }
 
 // --------------------------------------------------------------------------------------- Words

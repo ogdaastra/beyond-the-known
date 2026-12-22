@@ -286,7 +286,7 @@ async function boot(): Promise<void> {
     render.quality.preset,
   );
   const content = createContentService(bundle);
-  const coast = set === 'main' ? createCoastFinishes(bus, render.cloudLayer) : undefined;
+  const coast = set === 'main' ? createCoastFinishes(render) : undefined;
   const finish = coast && withRelief(coast.finish);
   const basinArt =
     set === 'main'

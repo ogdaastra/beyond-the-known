@@ -35,8 +35,6 @@ it('leaves the landing exactly as it was composed', () => {
   expect(look.keyDirection.angleTo(new Vector3(0.48, 0.54, -1))).toBeLessThan(0.02);
   expect(look.fog).toBeCloseTo(1.08);
   expect(look.painted).toBe(1);
-  expect(look.printVeil).toBe(1);
-  expect(look.printLit.r).toBeCloseTo(1);
   expect(look.dark).toBe(0);
   expect(look.low).toBe(0);
 });

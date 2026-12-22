@@ -20,7 +20,7 @@ test('offshore water reaches the sky colour before clipping from shore and rim',
       game &&
       game.world.heightAt(-58, 70) !== null &&
       game.world.heightAt(16, -80) !== null &&
-      game.render.scene.getObjectByName('coast-cloud')?.visible &&
+      game.render.scene.getObjectByName('day-sky')?.visible &&
       game.render.scene.getObjectsByProperty('name', 'basin-outcrops').length === 4
     );
   });

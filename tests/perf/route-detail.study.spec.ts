@@ -12,7 +12,7 @@ test('low draws just the visible patch members and keeps the original landmark m
   await page.waitForFunction(() => {
     const scene = (window as Host).__BTK__?.render.scene;
     return (
-      scene?.getObjectByName('coast-cloud') &&
+      scene?.getObjectByName('day-sky') &&
       scene.getObjectByName('basin_site_07') &&
       scene.getObjectsByProperty('name', 'basin-outcrops').length === 6
     );

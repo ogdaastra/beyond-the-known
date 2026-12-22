@@ -132,11 +132,27 @@ const surface = `
     float soaked = wetness * smoothstep(0.1, 0.7, up.y);
     diffuseColor.rgb *= 1.0 - soaked * mix(0.32, 0.44, stone);
     float hollow = texture2D(coastRelief, p.xz * 0.071).b * 0.7 + grain.b * 0.3;
-    float film = soaked * (1.0 - stone) * smoothstep(0.90, 0.985, up.y)
-      * smoothstep(0.50, 0.38, hollow + 0.16 * (1.0 - wetness));
-    vec3 still = normalize(mix(normal, mat3(viewMatrix) * up, film));
-    float graze = 1.0 - abs(dot(still, normalize(vViewPosition)));
-    totalEmissiveRadiance += wetSheen * (0.07 * soaked * graze * graze + film * (0.03 + 0.55 * pow(graze, 3.0)))
+    // Damp ground, then a thin edge, then water deep enough to lie flat.
+    float level = hollow + 0.16 * (1.0 - wetness) + 0.10 * (grain.b - 0.5);
+    float film = soaked * (1.0 - stone) * smoothstep(0.90, 0.985, up.y) * smoothstep(0.53, 0.33, level);
+    diffuseColor.rgb *= 1.0 - 0.45 * film;
+    vec3 calm = up;
+    if (fineRelief && film > 0.05 && rangeM < 18.0) {
+      // Every drop that lands on it leaves a ring.
+      for (int i = 0; i < 2; i++) {
+        vec2 place = p.xz * (i == 0 ? 2.3 : 3.1) + float(i) * 0.37;
+        vec2 cell = floor(place);
+        vec3 roll = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9)))) * 43758.5453);
+        float age = fract(wetTime * 1.3 + roll.z);
+        vec2 off = fract(place) - 0.5 - 0.3 * (roll.xy - 0.5);
+        float away = length(off);
+        float ring = sin(44.0 * (away - 0.42 * age)) * exp(-pow((away - 0.42 * age) * 16.0, 2.0)) * (1.0 - age);
+        calm.xz += off / max(away, 0.02) * ring * 0.34 * wetFall * (1.0 - smoothstep(9.0, 18.0, rangeM));
+      }
+    }
+    vec3 still = normalize(mix(normal, mat3(viewMatrix) * calm, film));
+    float graze = 1.0 - clamp(dot(still, normalize(vViewPosition)), 0.0, 1.0);
+    totalEmissiveRadiance += wetSheen * (0.05 * soaked * graze * graze + film * (0.02 + 0.62 * pow(graze, 4.0)))
       * (1.0 - smoothstep(24.0, 70.0, rangeM));
   }
 `;
@@ -148,10 +164,15 @@ export function createRelief() {
   const fine = { value: true };
   const wetness = { value: 0 };
   const wetSheen = { value: new Color() };
+  /** Seconds, and how hard it is raining, for the rings on standing water. */
+  const wetTime = { value: 0 };
+  const wetFall = { value: 0 };
   return {
     fine,
     wetness,
     wetSheen,
+    wetTime,
+    wetFall,
     get grain() {
       return (map ??= reliefMap());
     },
@@ -169,8 +190,10 @@ export function createRelief() {
       shader.uniforms['fineRelief'] = fine;
       shader.uniforms['wetness'] = wetness;
       shader.uniforms['wetSheen'] = wetSheen;
+      shader.uniforms['wetTime'] = wetTime;
+      shader.uniforms['wetFall'] = wetFall;
       shader.fragmentShader =
-        'uniform sampler2D coastRelief;\nuniform bool fineRelief;\nuniform float wetness;\nuniform vec3 wetSheen;\n' +
+        'uniform sampler2D coastRelief;\nuniform bool fineRelief;\nuniform float wetness, wetTime, wetFall;\nuniform vec3 wetSheen;\n' +
         shader.fragmentShader.replace('#include <normal_fragment_maps>', surface);
       if (contact && material.defines['BTK_STONE'] === 0) {
         shader.uniforms['groundContact'] = { value: contact };

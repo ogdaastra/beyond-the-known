@@ -15,7 +15,6 @@ import {
   type Texture,
 } from 'three';
 import type { createRelief } from './coast-relief';
-import type { CloudPrint } from './cloud-light';
 import { shafts } from './shafts';
 import { createSeaLight } from './sea-light';
 import type { Medium, QualityPreset, SkyService } from '../contracts';
@@ -119,11 +118,6 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
   const daylight = sea.dive.uniforms.seaSun;
   const deepWater = new Color();
   const overheadWater = overhead.value.clone();
-  const print: CloudPrint = {
-    lit: { value: new Color(1, 1, 1) },
-    shaded: { value: new Color(1, 1, 1) },
-    veil: { value: 1 },
-  };
   let stars: ReturnType<typeof createStars> | undefined;
   let following = false;
   let still = false;
@@ -306,7 +300,6 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
   scene.fog = fog;
   return {
     horizon,
-    print,
     airFogScale,
     sunlight,
     sunDirection,
@@ -349,9 +342,6 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       front.value.set(-x, -z, sky.front);
       cloudLit.value.copy(look.cloudLit);
       cloudShade.value.copy(look.cloudShade);
-      print.lit.value.copy(look.printLit);
-      print.shaded.value.copy(look.printShade);
-      print.veil.value = look.printVeil;
       daylight.value = look.sea;
       overhead.value.copy(overheadWater).multiplyScalar(look.sea);
       // By night the drifting specks carry a little light of their own.

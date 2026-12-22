@@ -88,14 +88,6 @@ function climbing({ sun, pole }: SkyService): boolean {
   return pole[2] * sun[0] - pole[0] * sun[2] < 0;
 }
 
-function over(colour: Color, by: Color): void {
-  colour.setRGB(
-    Math.min(1.25, colour.r / by.r),
-    Math.min(1.25, colour.g / by.g),
-    Math.min(1.25, colour.b / by.b),
-  );
-}
-
 /** What the renderer needs to know about the sky this frame. One object, rewritten in place. */
 export class SkyLook {
   readonly horizon = new Color();
@@ -120,10 +112,6 @@ export class SkyLook {
   disc = 1;
   readonly cloudLit = new Color();
   readonly cloudShade = new Color();
-  /** The painted banks were painted for the landing. This is how far the light has moved since. */
-  readonly printLit = new Color();
-  readonly printShade = new Color();
-  printVeil = 1;
   private readonly grey = new Color();
 
   /** `lift` from 0 to 1 is for players who want to see more in the dark than there is. */
@@ -155,7 +143,7 @@ export class SkyLook {
     this.fillPower = lerp(from.fillPower, to.fillPower, t) * (1 - 0.42 * gloom + 0.12 * mist);
 
     // Cloud takes the colour out of the day before it takes the light.
-    const cover = smoothstep(cloud, 0.5, 1);
+    const cover = Math.max(smoothstep(cloud, 0.5, 1), gloom);
     for (const [colour, dim] of [
       [this.horizon, 0.74],
       [this.zenith, 0.74],
@@ -185,10 +173,6 @@ export class SkyLook {
       this.fillPower *= 1 + 1.1 * dim;
       for (const colour of [this.horizon, this.zenith]) colour.multiplyScalar(1 + 0.8 * dim);
     }
-    over(this.printLit.copy(this.horizon), landing.horizon);
-    over(this.printShade.copy(this.zenith), landing.zenith);
-    this.printVeil =
-      (1 - 0.94 * smoothstep(cloud, 0.4, 0.88)) * (1 - 0.7 * mist) * (1 - 0.6 * this.dark);
     this.painted = smoothstep(this.sunDirection.dot(DAWN), 0.8, 0.985) * (1 - gloom);
     return this;
   }

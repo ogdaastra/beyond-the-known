@@ -8,7 +8,6 @@ import {
 } from 'three';
 import { createRouteDetail } from './route-detail';
 import { createSiteLights } from './site-light';
-import { lightClouds } from './cloud-light';
 import { bindBasinSky } from './basin-sky';
 import { createViewLayer } from './view-model';
 import { createRenderAssets } from './render-assets';
@@ -63,7 +62,6 @@ export interface Shelter {
 }
 
 export interface ThreeRenderService extends RenderService {
-  readonly cloudLayer: Pick<RenderService, 'assets' | 'add' | 'remove'>;
   readonly diveLight: ReturnType<typeof createSeaLight>['dive'];
   readonly renderer: WebGLRenderer;
   readonly view: ReturnType<typeof createViewLayer>;
@@ -179,16 +177,6 @@ export function createThreeRenderService(
 
   return {
     view,
-    cloudLayer: {
-      assets: resources.assets,
-      add(object) {
-        lightClouds(object, atmosphere.sunDirection, relief, atmosphere.print);
-        scene.add(object);
-      },
-      remove(object) {
-        scene.remove(object);
-      },
-    },
     diveLight: seaLight.dive,
     enableBasin(stones, passages, content) {
       seaLight.passages.replace(passages);
@@ -259,6 +247,8 @@ export function createThreeRenderService(
         : wet + (sky.rain - wet) * (1 - Math.exp(-dt / (sky.rain > wet ? 14 : 75)));
       relief.wetness.value = wet < 0.01 ? 0 : wet;
       relief.wetSheen.value.copy(look.horizon);
+      relief.wetFall.value = reducedMotion ? 0 : sky.rain;
+      if (sky.rain > 0) relief.wetTime.value = (relief.wetTime.value + dt) % 600;
       const level = 0.7 * (look.keyPower / 3.7) + 0.3 * (look.fillPower / 1.34);
       view.setLight(Math.min(1.1, 0.16 + 0.84 * level), look.dark, lit);
       if (sky.rain > 0.02 && !submerged) {

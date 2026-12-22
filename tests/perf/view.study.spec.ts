@@ -26,7 +26,6 @@ test('default game draws a foreground pass independent of world projection and d
       const tool = render.view.scene.getObjectByName('held-scanner') as Mesh | undefined;
       return Boolean(
         sky?.material.uniforms['hasPanorama']?.value &&
-        render.scene.getObjectByName('coast-cloud')?.visible &&
         tool?.geometry.attributes['position']?.count,
       );
     },
@@ -56,12 +55,13 @@ test('default game draws a foreground pass independent of world projection and d
     };
     const normal = snapshot();
     const draws = render.stats().drawCalls;
-    const dome = scene.getObjectByName('coast-cloud') as Mesh<never, ShaderMaterial>;
-    const fine = dome.material.uniforms['detail'];
+    const cover = uniforms['cover']?.value as { x: number };
+    const fine = uniforms['seaDetail'];
     if (!fine?.value) throw new Error('Missing detailed cloud light');
-    dome.visible = false;
+    const amount = cover.x;
+    cover.x = 0;
     const clearSky = snapshot();
-    dome.visible = true;
+    cover.x = amount;
     let cloudPixels = 0;
     for (let i = normal.length / 2; i < normal.length; i += 4)
       if (Math.abs((normal[i] ?? 0) - (clearSky[i] ?? 0)) > 8) cloudPixels++;
@@ -81,7 +81,7 @@ test('default game draws a foreground pass independent of world projection and d
     render.setQuality('low');
     return {
       version: (window as Host).__BTK_STATUS__?.version,
-      clouds: scene.getObjectsByProperty('name', 'coast-cloud').length,
+      clouds: amount,
       skies: scene.getObjectsByProperty('name', 'day-sky').length,
       scanners: view.scene.getObjectsByProperty('name', 'held-scanner').length,
       reference: !!view.scene.getObjectByName('view-scale-reference'),
