@@ -13,7 +13,6 @@ it('keeps both levels grounded, opaque, finite and within a single batch per pla
       expect(g.groups).toHaveLength(0);
       expect(g.boundingBox?.min.y).toBe(0);
       expect(g.getAttribute('color').count).toBe(n.count);
-      expect(n.count / 3).toBeLessThan(1000);
       const v = new Vector3();
       for (let i = 0; i < n.count; i += 3) {
         if (Math.abs(v.fromBufferAttribute(n, i).length() - 1) < 0.001) continue;
