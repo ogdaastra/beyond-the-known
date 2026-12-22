@@ -16,11 +16,12 @@ import {
 import { afterMenu } from './after-menu';
 import { Airlock } from './airlock';
 import type { Bench, Expedition } from './expedition';
+import { legsOf } from './habitat-legs';
 import { ModelShop } from './habitat-models';
-import { spin, turnPoint } from './habitat-shapes';
-import { coverSolid, doorSolid, solidsOf, type Solid } from './habitat-solids';
+import { LADDER, spin, turnPoint } from './habitat-shapes';
+import { coverSolid, doorSolid, rampSolid, solidsOf, type Solid } from './habitat-solids';
 import { HabitatPaint, HomeView, type Glow } from './habitat-view';
-import { berthKey, HOME_LIMIT, type Home, type Piece } from './habitats';
+import { berthKey, HOME_LIMIT, type Home, type Piece, type Pose } from './habitats';
 import type { KitTab } from './kit-menu';
 import type { Reserve } from './reserve';
 
@@ -108,6 +109,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
   private dry = false;
   private powered = true;
   private known = false;
+  /** They have been told how a ladder works. */
+  private shown = false;
   private resting = 0;
   private readonly veil = document.createElement('div');
 
@@ -189,6 +192,15 @@ export class HabitatSystem implements GameSystem, AirPocket {
   private standAt(): Vec3 {
     const { feet } = this;
     return [feet[0], feet[1] + 0.2, feet[2]];
+  }
+
+  /** Is this point below the hatch of a ladder shaft, where a hand on the rungs slows a fall? */
+  onLadder(feet: Vec3): boolean {
+    if (!this.standing.size) return false;
+    const { habitats } = this.kit;
+    const found = habitats.roomAt([feet[0], feet[1] + 0.2, feet[2]]);
+    const storey = found && habitats.shape(found.piece).storey;
+    return !!storey && feet[1] < found.home.origin[1] + found.piece.y + storey;
   }
 
   /** Power for a skimmer held near one of the player's own cradles. */
@@ -303,8 +315,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
       const target = entityId(`hab_${String(home.id)}_${String(piece.id)}`);
       let aimed = false;
       for (const solid of solidsOf(habitats.module(piece.module).shape)) {
-        const id = solid.target ? target : undefined;
-        aimed ||= !!id;
+        const id = solid.target ? target : solid.climb ? entityId(LADDER) : undefined;
+        aimed ||= !!solid.target;
         entry.solids.push(this.solid(services, home, piece, solid, id));
       }
       if (aimed) {
@@ -313,20 +325,27 @@ export class HabitatSystem implements GameSystem, AirPocket {
           this.interactions.register(target, 'use', undefined, () => this.label(entry, piece)),
         );
       }
-      for (const port of habitats.ports(piece)) {
-        if (habitats.beyond(home, port, piece.id)) continue;
-        const [x, z] = spin(coverSolid.at[0], coverSolid.at[2], (port.side * Math.PI) / 2);
+      // Only legs tall enough to walk between get in anybody's way.
+      for (const leg of legsOf(habitats, home, piece, services.world)) {
+        if (!leg || leg.top - leg.base < 1) continue;
+        const half = (leg.top - leg.base) / 2;
+        const pose = { x: leg.x, y: leg.base + half, z: leg.z, angle: 0 };
         entry.solids.push(
-          this.box(
-            services,
-            home,
-            [port.x + x, piece.y + coverSolid.at[1], port.z + z],
-            coverSolid.half,
-            (port.side * Math.PI) / 2,
-          ),
+          this.box(services, home, pose, { at: [0, 0, 0], half: [0.09, half, 0.09], turn: 0 }),
         );
       }
+      for (const port of habitats.ports(piece)) {
+        if (habitats.beyond(home, port, piece.id)) continue;
+        const { x, y, z } = port;
+        const angle = (port.side * Math.PI) / 2;
+        entry.solids.push(this.box(services, home, { x, y, z, angle }, coverSolid));
+      }
       if (!shape.door) continue;
+      if (piece.depth <= 0) {
+        const ramp = habitats.ramp(home, habitats.pose(home, piece), services.world);
+        if (typeof ramp !== 'string')
+          entry.solids.push(this.solid(services, home, piece, rampSolid(shape.foot.x1, ramp)));
+      }
       if (!locks.has(piece.id)) {
         // Whoever is inside keeps their air. From outside, it stands open to the sea.
         const flooded = piece.depth > 0 && stood?.home !== home;
@@ -353,34 +372,26 @@ export class HabitatSystem implements GameSystem, AirPocket {
     services: GameServices,
     home: Home,
     piece: Piece,
-    { at, half, turn }: Solid,
+    solid: Solid,
     target?: EntityId,
   ): ColliderHandle {
-    const pose = this.kit.habitats.pose(home, piece);
-    const [x, z] = spin(at[0], at[2], pose.angle);
-    return this.box(
-      services,
-      home,
-      [pose.x + x, pose.y + at[1], pose.z + z],
-      half,
-      pose.angle + turn,
-      target,
-    );
+    return this.box(services, home, this.kit.habitats.pose(home, piece), solid, target);
   }
 
   private box(
     { physics }: GameServices,
     home: Home,
-    local: Vec3,
-    halfExtents: Vec3,
-    turn: number,
+    pose: Pose,
+    { at, half, turn, lean }: Solid,
     userData?: EntityId,
   ): ColliderHandle {
+    const [x, z] = spin(at[0], at[2], pose.angle);
     return physics.addCollider({
       group: 'static',
-      position: home.toWorld(...local),
-      turn: home.heading + turn,
-      shape: { kind: 'box', halfExtents },
+      position: home.toWorld(pose.x + x, pose.y + at[1], pose.z + z),
+      turn: home.heading + pose.angle + turn,
+      ...(lean && { lean }),
+      shape: { kind: 'box', halfExtents: half },
       ...(userData && { userData }),
     });
   }
@@ -430,7 +441,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
     for (const { home, glow } of this.standing.values()) {
       const [first] = this.kit.habitats.rooms(home);
       if (!first || n >= HOME_LIMIT) continue;
-      const [x, y, z] = home.toWorld(first.x, this.kit.habitats.shape(first).top + 0.42, first.z);
+      const [x, y, z] = home.toWorld(
+        first.x,
+        first.y + this.kit.habitats.shape(first).top + 0.42,
+        first.z,
+      );
       const distance = Math.hypot(
         x - camera.position.x,
         y - camera.position.y,
@@ -653,6 +668,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const room = kit.habitats.roomAt(eye);
     const lock = room && this.standing.get(room.home)?.locks.get(room.piece.id);
     this.shelter(services, room?.home ?? null, !lock?.flooded);
+    if (room && !this.shown && kit.habitats.shape(room.piece).storey) {
+      this.shown = true;
+      const [jump = ''] = services.input.bindings().jump;
+      this.notify(`Hold ${jump.replace(/^Key/, '')} and walk into the ladder to climb.`);
+    }
     for (const entry of this.standing.values()) {
       this.supply(services, entry, dt);
       this.cycle(services, entry, eye, dt);
@@ -736,7 +756,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       const place = habitats.shape(piece).door;
       if (!lock || !place) continue;
       const [lx, lz] = turnPoint(x - piece.x, z - piece.z, -piece.turn);
-      const level = y > -1.2 && y < 4;
+      const level = y > piece.y - 1.2 && y < piece.y + 3.4;
       const at = (door: number, reach: number, across: number) =>
         level && Math.abs(lx - door) < reach && Math.abs(lz) < across;
       const { moving } = lock;
@@ -746,7 +766,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
         near: { inner: at(place.inner, 2.3, 1.7), outer: at(place.outer, 2.6, 1.9) },
       });
       if (sound) {
-        const spot = home.toWorld(piece.x, 1.2, piece.z);
+        const spot = home.toWorld(piece.x, piece.y + 1.2, piece.z);
         this.cue(`lock_${sound}`, spot);
       }
       if (moving && !lock.moving) this.interactions.relabel();

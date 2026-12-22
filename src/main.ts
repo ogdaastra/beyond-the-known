@@ -470,6 +470,7 @@ async function boot(): Promise<void> {
           gust: () => survival?.gust ?? null,
           ...(skimmer && { drive: skimmer.hand }),
           ride: () => vehicles?.ride() ?? null,
+          onLadder: (feet) => habitats?.onLadder(feet) ?? false,
           risingCurrent: (feet) => !!localLight?.bank.solved && inReturnFlow(feet),
           inAirStream: (feet) => shelfControl?.inAirStream(feet) ?? false,
         }

@@ -22,7 +22,8 @@ import type { Airlock } from './airlock';
 import { Forge } from './forge';
 import { fish, sprout, sprouts, tankWater } from './habitat-fittings';
 import { Batch, beamFrom, doorLeaf, layers, type Layer, type ModelShop } from './habitat-models';
-import { CEILING, DOOR_HALF, spin, type Rect } from './habitat-shapes';
+import { beneath, legsOf, type Leg } from './habitat-legs';
+import { CEILING, DOOR_HALF, floorAt, spin, type Rect } from './habitat-shapes';
 import type { Ground, Habitats, Home, Piece } from './habitats';
 
 const Y = new Vector3(0, 1, 0);
@@ -117,6 +118,21 @@ export class HabitatPaint {
 }
 
 type LitGround = Pick<Ground, 'heightAt'>;
+type Spot = readonly [number, number, number];
+type Beam = (a: Spot, b: Spot, size: readonly [number, number], tint: number) => void;
+
+/** Legs longer than this are thicker, and tied together. */
+const TALL = 2.6;
+/** Rails and diagonals between two long legs. */
+function lattice(a: Leg, b: Leg, beam: Beam): void {
+  const bay = 2.2;
+  const foot = Math.max(a.base, b.base) + 0.5;
+  for (let top = Math.min(a.top, b.top) - 0.1; top - bay > foot - 0.6; top -= bay) {
+    const low = Math.max(foot, top - bay);
+    beam([a.x, low, a.z], [b.x, low, b.z], [0.06, 0.06], 0x5c625f);
+    beam([a.x, low, a.z], [b.x, top, b.z], [0.04, 0.04], 0x5c625f);
+  }
+}
 
 /** Everything drawn for one habitat. Modules are merged, so its size hardly changes its cost. */
 export class HomeView {
@@ -201,7 +217,7 @@ export class HomeView {
             'cover',
             new Matrix4()
               .makeRotationY((port.side * Math.PI) / 2)
-              .setPosition(port.x, piece.y, port.z),
+              .setPosition(port.x, port.y, port.z),
           );
     }
     const footing = this.footing(pieces, ground);
@@ -264,13 +280,7 @@ export class HomeView {
   private footing(pieces: readonly Piece[], ground: LitGround): BufferGeometry {
     const { habitats, home } = this;
     const f = new Forge();
-    const beam = (
-      a: readonly [number, number, number],
-      b: readonly [number, number, number],
-      size: readonly [number, number],
-      tint: number,
-      tip = tint,
-    ) => {
+    const beam = (a: Spot, b: Spot, size: readonly [number, number], tint: number, tip = tint) => {
       const from = new Vector3(...a);
       const along = new Vector3(...b).sub(from);
       const length = along.length();
@@ -296,32 +306,32 @@ export class HomeView {
         const [dx, dz] = spin(x, z, pose.angle);
         return [pose.x + dx, pose.z + dz];
       };
-      if (shape.inside) {
-        const { x0, x1, z0, z1 } = shape.foot;
-        const inset = Math.min(0.95, (x1 - x0) * 0.2);
-        for (const [x, z] of [
-          [x0 + inset, z0 + inset],
-          [x1 - inset, z0 + inset],
-          [x0 + inset, z1 - inset],
-          [x1 - inset, z1 - inset],
-        ] as const) {
-          const [lx, lz] = at(x, z);
-          const base = this.under(ground, lx, lz, -0.3);
-          const height = Math.max(0.1, -0.24 - base);
-          f.tube(0x5c625f, 0.09, 0.09, height + 0.3, 8, {
-            at: [lx, -0.24 - height / 2 - 0.1, lz],
-            grain: 0.02,
-          });
-          f.tube(0x7d8a92, 0.12, 0.12, Math.min(0.34, height), 8, {
-            at: [lx, -0.24 - Math.min(0.34, height) / 2, lz],
-            grain: 0,
-          });
-          f.tube(0x36424d, 0.2, 0.28, 0.12, 10, { at: [lx, base + 0.03, lz], grain: 0.04 });
-          // Long legs are braced back to the floor.
-          if (height > 1) {
-            const [bx, bz] = at(x * 0.45, z * 0.45);
-            beam([lx, base + height * 0.35, lz], [bx, -0.24, bz], [0.05, 0.05], 0x5c625f);
-          }
+      const legs = legsOf(habitats, home, piece, ground, pieces);
+      for (const [i, leg] of legs.entries()) {
+        if (!leg) continue;
+        const { x, z, top, base, onRoof } = leg;
+        const height = top - base;
+        const thick = height > TALL ? 0.13 : 0.09;
+        f.tube(0x5c625f, thick, thick, height + 0.3, 8, {
+          at: [x, top - height / 2 - (onRoof ? 0 : 0.1), z],
+          grain: 0.02,
+        });
+        f.tube(0x7d8a92, thick + 0.03, thick + 0.03, Math.min(0.34, height), 8, {
+          at: [x, top - Math.min(0.34, height) / 2, z],
+          grain: 0,
+        });
+        f.tube(0x36424d, 0.2, 0.28, 0.12, 10, { at: [x, base + 0.03, z], grain: 0.04 });
+        // Long legs are braced back to the floor, and very long ones to each other.
+        const next = legs[(i + 1) % legs.length];
+        if (height > TALL && next && next.top - next.base > TALL) lattice(leg, next, beam);
+        else if (height > 1) {
+          const middle = pose.y + floorAt(shape, (shape.foot.x0 + shape.foot.x1) / 2) - 0.24;
+          beam(
+            [x, base + height * 0.35, z],
+            [pose.x + (x - pose.x) * 0.45, middle, pose.z + (z - pose.z) * 0.45],
+            [0.05, 0.05],
+            0x5c625f,
+          );
         }
       }
       if (shape.door && piece.depth === 0) {
@@ -330,32 +340,34 @@ export class HomeView {
           const { run, drop } = ramp;
           const [ax, az] = at(1.46, 0);
           const [bx, bz] = at(1.5 + run + 0.12, 0);
-          beam([ax, -0.05, az], [bx, -drop - 0.02, bz], [0.08, 1.5], 0x7d8a92, 0x9aa5a8);
+          const { y } = pose;
+          beam([ax, y - 0.05, az], [bx, y - drop - 0.02, bz], [0.08, 1.5], 0x7d8a92, 0x9aa5a8);
           for (const side of [-0.72, 0.72]) {
             const [cx, cz] = at(1.46, side);
             const [dx, dz] = at(1.5 + run + 0.1, side);
-            beam([cx, 0, cz], [dx, -drop + 0.03, dz], [0.12, 0.06], 0xe8703a);
+            beam([cx, y, cz], [dx, y - drop + 0.03, dz], [0.12, 0.06], 0xe8703a);
           }
           for (let s = 0.25; s < run; s += 0.3) {
             const [ex, ez] = at(1.5 + s, -0.62);
             const [gx, gz] = at(1.5 + s, 0.62);
-            const y = -0.005 - (drop * s) / run;
-            beam([ex, y, ez], [gx, y, gz], [0.03, 0.05], 0x4d5a62);
+            const bar = y - 0.005 - (drop * s) / run;
+            beam([ex, bar, ez], [gx, bar, gz], [0.03, 0.05], 0x4d5a62);
           }
         }
       }
       if (shape.socket === 'yard') {
         // A cable, lying on the ground, to the nearest room.
-        let nearest: { x: number; z: number } | null = null;
-        let gap = Infinity;
+        let nearest: Piece | null = null;
+        let closest = Infinity;
         for (const room of habitats.rooms(home)) {
-          const distance = Math.hypot(room.x - pose.x, room.z - pose.z);
-          if (distance >= gap) continue;
-          gap = distance;
+          const distance = Math.hypot(room.x - pose.x, room.y - pose.y, room.z - pose.z);
+          if (distance >= closest) continue;
+          closest = distance;
           nearest = room;
         }
         if (!nearest) continue;
-        const { x: toX, z: toZ } = nearest;
+        const { x: toX, y: toY, z: toZ } = nearest;
+        const gap = Math.hypot(toX - pose.x, toZ - pose.z);
         const steps = Math.max(2, Math.ceil(gap / 0.7));
         const point = (i: number): readonly [number, number, number] => {
           const t = i / steps;
@@ -366,6 +378,9 @@ export class HomeView {
           return [x, this.under(ground, x, z, pose.y) + 0.035, z];
         };
         for (let i = 0; i < steps; i++) beam(point(i), point(i + 1), [0.05, 0.06], 0x22303a);
+        // Where the room stands high, the last of it climbs to the floor.
+        const end = point(steps);
+        if (toY - end[1] > 0.6) beam(end, [end[0], toY - 0.2, end[2]], [0.05, 0.06], 0x22303a);
       }
     }
     if (!pieces.length) f.box(0, [0, 0, 0]);
@@ -379,6 +394,7 @@ export class HomeView {
     const colours: number[] = [];
     const cast = (rect: Rect, piece: Piece, margin: number, dark: number) => {
       const pose = habitats.pose(home, piece);
+      const shape = habitats.shape(piece);
       const cells = Math.max(4, Math.min(10, Math.round((rect.x1 - rect.x0 + margin * 2) / 0.8)));
       const corner = (i: number, j: number) => {
         const x = rect.x0 - margin + ((rect.x1 - rect.x0 + margin * 2) * i) / cells;
@@ -387,10 +403,11 @@ export class HomeView {
         const fade = Math.max(0, Math.min(1, (margin * 0.98 - out) / (margin + 0.6)));
         const [dx, dz] = spin(x, z, pose.angle);
         const [lx, lz] = [pose.x + dx, pose.z + dz];
-        return {
-          at: [lx, this.under(ground, lx, lz, pose.y) + 0.035, lz] as const,
-          alpha: dark * fade,
-        };
+        const land = this.under(ground, lx, lz, pose.y);
+        // It spreads and softens as the floor stands higher.
+        const gap = pose.y + floorAt(shape, x) - land;
+        const soft = Math.max(0.16, Math.min(1, 1 - (gap - 1) / 5));
+        return { at: [lx, land + 0.035, lz] as const, alpha: dark * fade * soft };
       };
       for (let i = 0; i < cells; i++)
         for (let j = 0; j < cells; j++) {
@@ -409,6 +426,8 @@ export class HomeView {
     for (const piece of pieces) {
       const shape = habitats.shape(piece);
       if (shape.socket === 'bay') continue;
+      // Whatever stands over another module only darkens its roof.
+      if (beneath(habitats, home, [piece.x, piece.y, piece.z], pieces)) continue;
       cast(shape.foot, piece, shape.inside ? 1 : 0.5, shape.inside ? 0.62 : 0.42);
     }
     const geometry = new BufferGeometry();
@@ -432,8 +451,11 @@ export class HomeView {
     };
     const steps = 22;
     const rings = 5;
-    const indoors = ([x, , z]: readonly [number, number, number]) =>
-      habitats.roomAt(home.toWorld(x, 1, z)) !== null;
+    const indoors = ([x, y, z]: Spot, heights: readonly number[]) =>
+      heights.some((up) => habitats.roomAt(home.toWorld(x, y + up, z)) !== null);
+    // A room stands a little above the ground it is on, and its roof is thicker than its ceiling.
+    const overhead = [0.5, 1.3, 2.4];
+    const ahead = [0, -0.6];
     /** Light lying on the ground: brightest in the middle, following every bump. */
     const pool = (
       piece: Piece,
@@ -458,7 +480,7 @@ export class HomeView {
             const at = spot(index, r);
             // Rock that stands up out of the ground is lit from the side, not from above.
             const level = Math.max(0, 1.4 - Math.abs(at[1] - pose.y) / 1.4);
-            push(at, indoors(at) ? 0 : power * Math.min(1, level) * (1 - r) ** 1.4);
+            push(at, indoors(at, overhead) ? 0 : power * Math.min(1, level) * (1 - r) ** 1.4);
           };
           put(i, r0);
           put(i + 1, r1);
@@ -492,7 +514,7 @@ export class HomeView {
           );
         // A wall in the way stops the light. Otherwise it would shine through the room behind.
         const [endA, endB] = [a, b].map((angle) => {
-          for (let t = 0.04; t < 1; t += 0.02) if (indoors(rim(angle, t))) return t - 0.035;
+          for (let t = 0.04; t < 1; t += 0.02) if (indoors(rim(angle, t), ahead)) return t - 0.035;
           return 1;
         }) as [number, number];
         for (let s = 0; s < 3; s++) {

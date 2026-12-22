@@ -105,7 +105,14 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
         .setSensor(desc.sensor ?? false)
         .setCollisionGroups(membership(desc.group));
       const half = (desc.turn ?? 0) / 2;
-      if (half) shape.setRotation({ x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) });
+      const lean = (desc.lean ?? 0) / 2;
+      if (half || lean)
+        shape.setRotation({
+          x: Math.sin(half) * Math.sin(lean),
+          y: Math.sin(half) * Math.cos(lean),
+          z: Math.cos(half) * Math.sin(lean),
+          w: Math.cos(half) * Math.cos(lean),
+        });
       const collider = world.createCollider(shape);
       const id = nextId++;
       colliders.set(id, collider);

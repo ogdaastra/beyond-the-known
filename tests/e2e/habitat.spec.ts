@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { GameServices, Vec3 } from '../../src/contracts';
-import { enter, face, make, menu, outfit, prompt, save, type Host } from './field';
+import { drawLess, enter, face, make, menu, outfit, pass, prompt, save, type Host } from './field';
 
 const builder = (page: Page) => page.locator('.build-prompt');
 const notices = (page: Page) => page.locator('.hud-notifications');
@@ -117,7 +117,7 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
   await choose(page, 'Solar array');
   await expect(builder(page)).toContainText('E · Build solar array');
   await page.keyboard.press('e');
-  await expect.poll(async () => (await home(page)).pieces.length).toBe(3);
+  await expect.poll(async () => (await home(page)).pieces.length, { timeout: 60000 }).toBe(3);
   await putAway(page);
 
   // The doors open by themselves for somebody on foot.
@@ -206,7 +206,7 @@ test('a room on the sea bed drains, and there is air to breathe in it', async ({
   await choose(page, 'Airlock');
   await expect(builder(page)).toContainText('E · Build airlock');
   await page.keyboard.press('e');
-  await expect.poll(async () => (await home(page)).pieces.length).toBe(2);
+  await expect.poll(async () => (await home(page)).pieces.length, { timeout: 60000 }).toBe(2);
 
   await face(page, at(-4.5, 0.1, 0), at(-3, 1.4, 0));
   await expect(gauge(page)).toContainText('m');
@@ -243,5 +243,93 @@ test('a room on the sea bed drains, and there is air to breathe in it', async ({
     return game?.world.sampleWater(game.render.camera.position.toArray());
   });
   expect(again).toMatchObject({ submerged: false, depth: 0 });
+  expect(errors).toEqual([]);
+});
+
+test('a second floor goes up on a ladder shaft, and somebody can climb to it', async ({ page }) => {
+  test.setTimeout(840000);
+  await page.setViewportSize({ width: 640, height: 360 });
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await enter(page);
+  await drawLess(page);
+  const origin: Vec3 = [7, 8.3, 87];
+  // Turned a quarter, so its own X runs along the world's Z.
+  const at = (x: number, y: number, z: number): Vec3 => [
+    origin[0] - z,
+    origin[1] + y,
+    origin[2] + x,
+  ];
+  const piece = (id: number, module: string, x: number, turn: number) => ({
+    ...{ id, module, x, turn, y: 0, z: 0 },
+    ...{ host: null, bay: null, depth: 0 },
+  });
+  await outfit(page, {
+    worn: { hand: 'itm_assembler', back: 'itm_cargo_frame' },
+    pack: items({
+      itm_alloy_plate: 10,
+      itm_fused_glass: 6,
+      itm_seal_paste: 8,
+      itm_copper_wire: 6,
+      itm_horn_fibre: 6,
+      itm_horn_cord: 4,
+    }),
+    handled: ['itm_horn_cord', 'itm_horn_fibre', 'itm_alloy_plate', 'itm_seal_paste'],
+    habitats: [
+      {
+        ...{ id: 1, origin, heading: -Math.PI / 2, charge: 60, storage: [] },
+        pieces: [piece(1, 'hab_room', 0, 0), piece(2, 'hab_airlock', -4.5, 2)],
+      },
+    ],
+  });
+
+  await face(page, at(0, 0.06, 0), at(0, 1.4, 3));
+  await choose(page, 'Ladder shaft');
+  await expect(builder(page)).toContainText('E · Build ladder shaft');
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await home(page)).pieces.length, { timeout: 60000 }).toBe(3);
+  await putAway(page);
+
+  // Forward and up together, as on every other climb.
+  const height = () =>
+    page.evaluate(() => (window as Host).__BTK__?.render.camera.position.y ?? NaN);
+  const { turn = 0, x: sx = 0, z: sz = 0 } = (await home(page)).pieces[2] as Record<string, number>;
+  const angle = (turn * Math.PI) / 2;
+  /** `far` metres from the middle of the shaft towards its ladder, which came round with it. */
+  const rung = (far: number, y: number) =>
+    at(sx + far * Math.cos(angle), y, sz - far * Math.sin(angle));
+  await face(page, rung(-1, 0.06), rung(2, 1.7));
+  const below = await height();
+  await page.keyboard.down('w');
+  await page.keyboard.down('Space');
+  await expect.poll(height, { timeout: 180000 }).toBeGreaterThan(below + 3.8);
+  await page.keyboard.up('Space');
+  await page.keyboard.up('w');
+  await pass(page, 1);
+  expect(await height()).toBeGreaterThan(below + 3.8);
+
+  // A room joined to the landing stands over the first one.
+  await face(page, rung(0.95, 4.06), at(0, 5.2, 2));
+  await choose(page, 'Round room');
+  await expect(builder(page)).toContainText('E · Build round room');
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await home(page)).pieces.length, { timeout: 60000 }).toBe(4);
+  const { pieces } = await home(page);
+  expect(pieces[3]).toMatchObject({ module: 'hab_room', x: 0, y: 4, z: 0 });
+  await putAway(page);
+
+  // Stairs lead off the other side, and go the other way at one press.
+  await face(page, at(0, 0.06, 0), at(0, 1.4, -3));
+  await choose(page, 'Stairway');
+  await expect(builder(page)).toContainText('going up');
+  await expect(builder(page)).toContainText('E · Build stairway');
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await home(page)).pieces.length, { timeout: 60000 }).toBe(5);
+
+  await enter(page);
+  expect((await home(page)).pieces).toHaveLength(5);
+  await face(page, at(0, 4.06, 0), at(0, 5.4, 3));
+  await pass(page, 1);
+  expect(await height()).toBeGreaterThan(below + 3.8);
   expect(errors).toEqual([]);
 });

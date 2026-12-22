@@ -352,10 +352,13 @@ export class Builder implements GameSystem {
         problem || null,
       );
     const turns = shapeOf(module.shape).socket !== 'bay';
+    const { way } = candidate;
+    const name = `${module.name}${way ? `, going ${way}` : ''}`;
+    const turn = way ? `go ${way === 'up' ? 'down' : 'up'}` : 'turn';
     this.say(
-      problem ? module.name : `${this.key('interact')} · Build ${module.name.toLowerCase()}`,
+      problem ? name : `${this.key('interact')} · Build ${name.toLowerCase()}`,
       problem || '',
-      `${turns ? `${this.key('scan')} turn · ` : ''}${this.key('build')} list`,
+      `${turns ? `${this.key('scan')} ${turn} · ` : ''}${this.key('build')} list`,
       !!problem,
     );
     if (this.latch || !services.input.wasPressed('interact')) return;
@@ -691,14 +694,16 @@ export class Builder implements GameSystem {
     let best: Mark | null = null;
     let nearest = reach;
     const matrix = new Matrix4();
+    const tilt = new Matrix4();
     const from = new Vector3();
     const along = new Vector3();
     for (const home of habitats.homes) {
       for (const piece of home.pieces) {
         const base = this.place(home.origin, home.heading, habitats.pose(home, piece));
-        for (const { at, half, turn } of solidsOf(habitats.module(piece.module).shape)) {
+        for (const { at, half, turn, lean = 0 } of solidsOf(habitats.module(piece.module).shape)) {
           matrix
             .makeRotationY(turn)
+            .multiply(tilt.makeRotationZ(lean))
             .setPosition(...at)
             .premultiply(base)
             .invert();

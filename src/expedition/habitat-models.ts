@@ -1,7 +1,14 @@
-import type { Matrix4 } from 'three';
-import { BufferGeometry, Float32BufferAttribute, Quaternion, Vector3, type Matrix3 } from 'three';
+import {
+  BufferGeometry,
+  Float32BufferAttribute,
+  Matrix3,
+  Matrix4,
+  Quaternion,
+  Vector3,
+} from 'three';
 import { Forge, type Lamp, type Paint, type Station } from './forge';
 import { fittings } from './habitat-fittings';
+import { floorAt, HATCH, shapeOf, STOREY } from './habitat-shapes';
 
 type Triple = readonly [number, number, number];
 
@@ -90,6 +97,12 @@ class Pane {
         this.positions.push(...point);
         this.colours.push(0.72, 0.93, 0.96, alpha * (shades[i] ?? 1));
       }
+    return this;
+  }
+  /** Raises each corner by whatever `by` says for its place along X. */
+  lift(by: (x: number) => number): this {
+    for (let i = 0; i < this.positions.length; i += 3)
+      this.positions[i + 1] = (this.positions[i + 1] ?? 0) + by(this.positions[i] ?? 0);
     return this;
   }
   build(): BufferGeometry {
@@ -258,6 +271,41 @@ function doorways(hull: Forge, cabin: Forge, from: number, to: number): void {
   }
 }
 
+/** The bands of colour round a room up to the lintel, inside and out, and its dark undercut. */
+function cladding(
+  hull: Forge,
+  cabin: Forge,
+  inside: (y: number) => Ring,
+  outside: (y: number, back?: number) => Ring,
+  glazed = false,
+): void {
+  // Inside: skirting, a dark dado, one orange line, then pale panels.
+  for (const [low, high, tint] of [
+    [0, 0.1, dark],
+    [0.1, 0.72, dado],
+    [0.72, 1.02, liner],
+    [1.02, 1.09, orange],
+    [1.09, HEAD, liner],
+  ] as const)
+    walls(cabin, inside(low), inside(high), tint, true, glazed && low >= 0.72 ? 'corners' : 'none');
+  walls(hull, outside(-0.06), outside(0), seam, false);
+  for (const [low, high, tint] of [
+    [0, 0.42, belly],
+    [0.42, 0.5, seam],
+    [0.5, 1.5, cream],
+    [1.5, 1.86, orange],
+    [1.86, HEAD, cream],
+  ] as const)
+    walls(
+      hull,
+      outside(low),
+      outside(high),
+      tint,
+      false,
+      glazed && low >= 0.5 ? 'corners' : 'none',
+    );
+}
+
 function drum(half: number, glazed: boolean): Parts {
   const small = half < 2;
   const inset = small ? 0.2 : 0.28;
@@ -275,18 +323,8 @@ function drum(half: number, glazed: boolean): Parts {
     c: c + 0.04 - back * 0.5,
   });
 
-  // Inside: skirting, a dark dado, one orange line, pale panels, then a cove up to the lamps.
   const roof = glazed ? 0 : small ? 0.24 : 0.34;
-  for (const [low, high, tint] of [
-    [0, 0.1, dark],
-    [0.1, 0.72, dado],
-    [0.72, 1.02, liner],
-    [1.02, 1.09, orange],
-    [1.09, HEAD, liner],
-  ] as const) {
-    const pane = glazed && low >= 0.72;
-    walls(cabin, inside(low), inside(high), tint, true, pane ? 'corners' : 'none');
-  }
+  cladding(hull, cabin, inside, outside, glazed);
   level(
     cabin,
     inside(0),
@@ -304,20 +342,9 @@ function drum(half: number, glazed: boolean): Parts {
       });
     }
 
-  // Outside: a dark undercut, a pale drum, a shoulder and a low cap.
+  // A dark undercut. Above the lintel come a cove inside, and a shoulder and a low cap outside.
   walls(hull, outside(-0.28, 0.24), outside(-0.06), belly, false);
   level(hull, outside(-0.28, 0.24), [belly], false);
-  walls(hull, outside(-0.06), outside(0), seam, false);
-  for (const [low, high, tint] of [
-    [0, 0.42, belly],
-    [0.42, 0.5, seam],
-    [0.5, 1.5, cream],
-    [1.5, 1.86, orange],
-    [1.86, HEAD, cream],
-  ] as const) {
-    const pane = glazed && low >= 0.5;
-    walls(hull, outside(low), outside(high), tint, false, pane ? 'corners' : 'none');
-  }
 
   if (glazed) {
     // Panes from the dado to the crown, held by eight bent ribs.
@@ -429,6 +456,172 @@ function drum(half: number, glazed: boolean): Parts {
   };
 }
 
+/** The upper floor of a shaft at one height, less its hatch, cut to the walls of the drum. */
+function deck(f: Forge, { y, a, c }: Ring, tint: number, up: boolean): void {
+  const { x0, x1, half } = HATCH;
+  const face = (ax: number, bx: number, az: number, bz: number) => {
+    const quad: readonly [Triple, Triple, Triple, Triple] = [
+      [ax, y, bz],
+      [bx, y, bz],
+      [bx, y, az],
+      [ax, y, az],
+    ];
+    const [p, q, r, s] = quad;
+    sheet(f, up ? quad : [s, r, q, p], tint, 3, 3);
+  };
+  face(-a, x0, -c, c);
+  face(x1, a, -c, c);
+  face(x0, x1, -c, -half);
+  face(x0, x1, half, c);
+  face(-c, c, -a, -c);
+  face(-c, c, c, a);
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) {
+      const [p, q, r]: Triple[] = [
+        [sx * c, y, sz * c],
+        [sx * a, y, sz * c],
+        [sx * c, y, sz * a],
+      ];
+      if (!p || !q || !r) continue;
+      if (sx * sz > 0 !== up) f.quad(p, q, r, r, [tint]);
+      else f.quad(p, r, q, q, [tint]);
+    }
+}
+
+/** Two small rooms, one over the other, in a single tall drum. A ladder joins them. */
+function shaft(): Parts {
+  const [half, inset, c] = [1.75, 0.2, 1.12];
+  const a = half - inset;
+  const inside = (y: number, back = 0): Ring => ({ y, a: a - back, c: c - back * 0.6 });
+  const outside = (y: number, back = 0): Ring => ({
+    y,
+    a: half - 0.06 - back,
+    c: c + 0.04 - back * 0.5,
+  });
+  const under = STOREY - 0.24;
+  const storey = () => {
+    const parts = { hull: new Forge(), cabin: new Forge(), glow: new Forge(0) };
+    cladding(parts.hull, parts.cabin, inside, outside);
+    doorways(parts.hull, parts.cabin, a, half);
+    return parts;
+  };
+  const [low, high] = [storey(), storey()];
+  const { x0, x1, half: open } = HATCH;
+
+  level(low.cabin, inside(0), [0x6d787d, 0x5b686f, dado], true);
+  walls(low.cabin, inside(HEAD), inside(2.3), cove, true);
+  walls(low.cabin, inside(2.3), inside(under), 0xa9ada6, true);
+  deck(low.cabin, inside(under), cove, false);
+  walls(low.hull, outside(-0.28, 0.24), outside(-0.06), belly, false);
+  level(low.hull, outside(-0.28, 0.24), [belly], false);
+  walls(low.hull, outside(HEAD), outside(STOREY - 0.06), cream, false);
+
+  deck(high.cabin, inside(0), 0x93a0a2, true);
+  walls(high.cabin, inside(HEAD), inside(2.3), cove, true);
+  walls(high.cabin, inside(2.3), inside(2.64, 0.24), 0xa9ada6, true);
+  level(high.cabin, inside(2.64, 0.24), [cove, 0xa9ada6], false);
+  walls(high.hull, outside(HEAD), outside(2.5), cream, false);
+  walls(high.hull, outside(2.5), outside(2.98, 0.42), pale, false);
+  level(high.hull, outside(2.98, 0.42), [seam, pale, cream], true);
+  high.hull.tube(dark, 0.3, 0.36, 0.1, 10, { at: [0, 3.0, 0] });
+
+  // The lip of the hatch, seen from both floors.
+  const middle = (x0 + x1) / 2;
+  for (const side of [-1, 1])
+    low.cabin.box(orange, [x1 - x0, 0.26, 0.03], {
+      at: [middle, STOREY - 0.12, side * open],
+      grain: 0,
+    });
+  low.cabin.box(orange, [0.03, 0.26, open * 2], { at: [x0, STOREY - 0.12, 0], grain: 0 });
+  low.cabin.box(orange, [0.03, 0.26, open * 2], { at: [x1, STOREY - 0.12, 0], grain: 0 });
+  // The ladder, and the spine it is fixed to. Its stiles run on up as something to hold.
+  low.cabin.panel(0x8a968f, [0.12, under, 0.78], { at: [x1 + 0.12, under / 2, 0], grain: 0 });
+  for (const z of [-0.22, 0, 0.22])
+    low.cabin.tube(0x4d5a62, 0.03, 0.03, under - 0.1, 6, {
+      at: [x1 + 0.19, under / 2, z],
+      grain: 0,
+    });
+  for (const side of [-1, 1])
+    low.cabin.tube(orange, 0.026, 0.026, STOREY, 8, {
+      at: [x1 - 0.02, STOREY / 2, side * 0.3],
+      grain: 0,
+    });
+  for (let y = 0.3; y < STOREY; y += 0.3)
+    low.cabin.tube(pale, 0.02, 0.02, 0.6, 6, {
+      at: [x1 - 0.02, y, 0],
+      turn: [Math.PI / 2, 0, 0],
+      grain: 0,
+    });
+  // Rails round the hatch, open where the ladder comes up.
+  const rail = (p: Triple, q: Triple, tint: number, width: number) => {
+    strut(high.cabin, tint, p, q, width);
+  };
+  const edge = open + 0.04;
+  for (const side of [-1, 1]) {
+    for (const x of [x0 - 0.04, x1 - 0.03])
+      rail([x, 0, side * edge], [x, 1, side * edge], steel, 0.05);
+    rail([x0 - 0.04, 1.02, side * edge], [x1, 1.02, side * edge], orange, 0.055);
+    rail([x0 - 0.04, 0.52, side * edge], [x1, 0.52, side * edge], steel, 0.035);
+  }
+  rail([x0 - 0.04, 1.02, -edge], [x0 - 0.04, 1.02, edge], orange, 0.055);
+  rail([x0 - 0.04, 0.52, -edge], [x0 - 0.04, 0.52, edge], steel, 0.035);
+
+  // One bar beside the door on the lower floor and two on the upper, inside and out.
+  for (const [n, { hull, cabin, glow }] of [low, high].entries()) {
+    for (let i = 0; i <= n; i++) {
+      hull.box(dark, [0.02, 0.34, 0.08], { at: [half - 0.05, 1.2, 0.99 + i * 0.12], grain: 0 });
+      cabin.box(orange, [0.02, 0.26, 0.05], { at: [a - 0.012, 1.72, -0.98 - i * 0.09], grain: 0 });
+    }
+    // Strips up the four corners, and a lamp overhead.
+    const tall = n ? 1.5 : 2.9;
+    for (let i = 0; i < 4; i++) {
+      const turn = Math.PI / 4 + (i * Math.PI) / 2;
+      const out = (a + c) / Math.SQRT2 - 0.02;
+      glow.box(0xffcf90, [0.025, tall, 0.045], {
+        at: [Math.cos(turn) * out, 0.75 + tall / 2, -Math.sin(turn) * out],
+        turn: [0, turn, 0],
+        grain: 0,
+      });
+    }
+  }
+  high.glow.tube(0xffe2b4, 0.34, 0.34, 0.03, 16, { at: [0, 2.62, 0], grain: 0 });
+  low.glow.box(0xffe2b4, [0.12, 0.03, 1.5], { at: [-1.12, under - 0.02, 0], grain: 0 });
+  low.glow.box(0xffe2b4, [0.12, 0.03, 1.5], { at: [1.12, under - 0.02, 0], grain: 0 });
+  const foot = corners(outside(0));
+  const brow = corners(outside(STOREY + 2.5));
+  for (let i = 0; i < 8; i++) strut(low.hull, seam, cornerAt(foot, i), cornerAt(brow, i), 0.06);
+
+  const strips = [0, 1, 2, 3].flatMap((i) => {
+    const turn = Math.PI / 4 + (i * Math.PI) / 2;
+    return [0, 1].map((n) => ({
+      at: [Math.cos(turn) * 1.7, 1.5 + n * 1.3, -Math.sin(turn) * 1.7] as Triple,
+      colour: 0xffc27a,
+      power: 0.72,
+      reach: 0.5,
+    }));
+  });
+  const lamps = (y: number, power: number): Lamp[] => [
+    { at: [-0.95, y, 0], colour: 0xffdcb2, power, reach: 1.25 },
+    { at: [0.95, y, 0], colour: 0xffdcb2, power, reach: 1.25 },
+    ...strips,
+  ];
+  const bake = ({ cabin }: typeof low, y: number, power: number, top: number) =>
+    cabin.bakeRoom(lamps(y, power), fill, { min: [-9, 0, -9], max: [9, top, 9] });
+  const lift = ([x, y, z]: Triple): Triple => [x, y + STOREY, z];
+  const [ground, upper] = [bake(low, 3.2, 1.15, under), bake(high, 2.3, 0.9, 2.64)];
+  const cabin = new Batch()
+    .add(ground, new Matrix4(), new Matrix3())
+    .add(upper, new Matrix4().makeTranslation(0, STOREY, 0), new Matrix3())
+    .build();
+  ground.dispose();
+  upper.dispose();
+  return {
+    hull: low.hull.graft(high.hull, lift).buildSmooth(0),
+    cabin,
+    glow: low.glow.graft(high.glow, lift).build(0.001),
+  };
+}
+
 // ------------------------------------------------------------------------------ Passages
 
 const around = Array.from({ length: 33 }, (_, i) => (i / 32) * Math.PI * 2);
@@ -469,12 +662,20 @@ function skin(
   }
 }
 
-function passage(reach: number, light: number): { hull: Forge; cabin: Forge; glass: Pane } {
+interface Tube {
+  readonly hull: Forge;
+  readonly cabin: Forge;
+  readonly glass: Pane;
+}
+/** `bends` are extra sections, for a passage that is raised out of the level afterwards. */
+function passage(reach: number, light: number, bends: readonly number[] = []): Tube {
   const hull = new Forge();
   const cabin = new Forge();
   const glass = new Pane();
   const inner = reach - 0.12;
-  const cuts = [-inner, -1.2, -0.6, 0, 0.6, 1.2, inner].filter((x) => Math.abs(x) <= inner);
+  const cuts = [-inner, -1.2, -0.6, 0, 0.6, 1.2, inner, ...bends]
+    .filter((x) => Math.abs(x) <= inner)
+    .sort((a, b) => a - b);
   const lining: Paint = (x, y, z) => {
     if (y < 0.02) return Math.abs(z) > 0.85 ? dark : 0x6d787d;
     if (y < 0.72) return dado;
@@ -520,7 +721,7 @@ function passage(reach: number, light: number): { hull: Forge; cabin: Forge; gla
     for (const y of [HEAD + 0.102, -0.102])
       hull.box(steel, [0.1, 0.18, OPEN * 2], { at: [side * (reach - 0.055), y, 0], grain: 0 });
   }
-  for (let i = 0; i < Math.floor(inner / 0.3) * 2; i++)
+  for (let i = 0; !bends.length && i < Math.floor(inner / 0.3) * 2; i++)
     cabin.box(i % 4 ? 0x4d5a62 : 0x8d979b, [0.05, 0.02, 1.3], {
       at: [-inner + 0.2 + i * 0.3, 0.008, 0],
       grain: 0,
@@ -570,20 +771,96 @@ const passageRoom = { min: [-9, 0, -1], max: [9, 2.38, 1] } as const;
 function corridor(): Parts {
   const { hull, cabin, glass } = passage(2, 1.2);
   const glow = new Forge(0);
-  for (const side of [-1, 1]) {
-    glow.box(0xffe2b4, [3.2, 0.03, 0.05], { at: [0, 1.36, side * 0.985], grain: 0 });
-    cabin.tube(steel, 0.024, 0.024, 3.4, 6, {
-      at: [0, 1.02, side * 0.94],
-      turn: [0, 0, Math.PI / 2],
-      grain: 0,
-    });
-    hull.tube(steel, 0.05, 0.05, 3.6, 6, { at: [0, 0.5, side * 1.2], turn: [0, 0, Math.PI / 2] });
-  }
+  handrails(cabin, hull, glow, 3.4);
   return {
     hull: hull.buildSmooth(0),
     cabin: cabin.bakeRoom(passageLamps(2), fill, passageRoom),
     glow: glow.build(0.001),
     glass: glass.build(),
+  };
+}
+
+/** Rails, light strips and pipes along both sides of a passage. */
+function handrails(cabin: Forge, hull: Forge, glow: Forge, length: number): void {
+  for (const side of [-1, 1]) {
+    glow.box(0xffe2b4, [length - 0.2, 0.03, 0.05], { at: [0, 1.36, side * 0.985], grain: 0 });
+    cabin.tube(steel, 0.024, 0.024, length, 6, {
+      at: [0, 1.02, side * 0.94],
+      turn: [0, 0, Math.PI / 2],
+      grain: 0,
+    });
+    hull.tube(steel, 0.05, 0.05, length + 0.2, 6, {
+      at: [0, 0.5, side * 1.2],
+      turn: [0, 0, Math.PI / 2],
+    });
+  }
+}
+
+/** Height of a step. */
+const RISER = 0.2;
+
+/**
+ * A passage between two levels. It is made and lit lying flat, then every point is raised by the
+ * height of the floor there. Steps are the exception: they are laid level where they will end up.
+ */
+function climbing(name: 'slope' | 'stairs'): Parts {
+  const { foot, climb } = shapeOf(name);
+  if (!climb) throw new Error('A level passage');
+  const { from, to, rise } = climb;
+  const up = (x: number) => floorAt({ climb }, x);
+  const steps = name === 'stairs' ? Math.round(rise / RISER) : 0;
+  const flat = passage(foot.x1, 1.2, [from, to]);
+  const hull = new Forge();
+  const cabin = new Forge();
+  const glow = new Forge(0);
+  // A stairway has no lining underfoot. It would show through the back of every step.
+  cabin.graft(flat.cabin, (point) => {
+    const [x, y, z] = point;
+    const bare = steps && y < 0.2 && Math.abs(z) < 0.96 && x > from - 0.01 && x < to + 0.01;
+    return bare ? null : point;
+  });
+  handrails(cabin, flat.hull, glow, to - from - 0.1);
+  // A collar outside covers each bend.
+  for (const x of [from, to])
+    flat.hull.loft(
+      [
+        casing(x - 0.16, 0.02),
+        casing(x - 0.12, 0.08),
+        casing(x + 0.12, 0.08),
+        casing(x + 0.16, 0.02),
+      ],
+      around,
+      () => seam,
+    );
+  const run = (to - from) / Math.max(1, steps);
+  const laid = new Forge();
+  for (let i = 0; i < steps; i++) {
+    const x = from + run * (i + 0.5);
+    const top = rise * ((i + 0.5) / steps);
+    laid.box(0xa2aaa4, [run + 0.03, 0.05, 1.9], { at: [x - 0.015, top - 0.025, 0], grain: 0.02 });
+    laid.box(orange, [0.05, 0.012, 1.5], { at: [x - run / 2 + 0.02, top + 0.004, 0], grain: 0 });
+    laid.box(0x75828a, [0.03, RISER, 1.9], { at: [x - run / 2 + 0.03, top - 0.12, 0], grain: 0 });
+  }
+  laid.box(0x75828a, [0.03, 0.14, 1.9], { at: [to, rise - 0.075, 0], grain: 0 });
+  cabin.graft(laid, ([x, y, z]) => [x, y - up(x), z]);
+  if (steps)
+    for (const side of [-1, 1])
+      cabin.box(dark, [to - from, 0.42, 0.05], { at: [(from + to) / 2, 0.06, side * 0.94] });
+  // Bars across a slope, close enough together to hold a boot.
+  else
+    for (let x = from + 0.12; x < to; x += 0.24)
+      cabin.box(0x8d979b, [0.05, 0.02, 1.3], { at: [x, 0.008, 0], grain: 0 });
+  const raise = ([x, y, z]: Triple): Triple => [x, y + up(x), z];
+  const baked = cabin.bakeRoom(passageLamps(foot.x1), fill, passageRoom);
+  const position = baked.getAttribute('position');
+  for (let i = 0; i < position.count; i++)
+    position.setY(i, position.getY(i) + up(position.getX(i)));
+  baked.computeBoundingSphere();
+  return {
+    hull: hull.graft(flat.hull, raise).buildSmooth(0),
+    cabin: baked,
+    glow: new Forge(0).graft(glow, raise).build(0.001),
+    glass: flat.glass.lift(up).build(),
   };
 }
 
@@ -1148,6 +1425,9 @@ const makers: Readonly<Record<string, () => Parts>> = {
   dome: () => drum(3, true),
   junction: () => drum(1.5, false),
   corridor,
+  slope: () => climbing('slope'),
+  stairs: () => climbing('stairs'),
+  shaft,
   airlock,
   dock,
   window: windowSeat,

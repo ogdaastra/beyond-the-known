@@ -51,6 +51,8 @@ export interface ControllerOptions {
   readonly drive?: () => HandDrive | null;
   /** The vehicle carrying the player, or null on foot and in the water. */
   readonly ride?: () => Ride | null;
+  /** A hand on the rungs of a ladder. Falling there is slow. */
+  readonly onLadder?: (feet: Vec3) => boolean;
   /** Supplied at boot for streamed worlds. Resolves when the destination collider is live. */
   readonly prepareGround?: (feet: Vec3) => Promise<number>;
 }
@@ -70,6 +72,8 @@ const CLIMB_SOLIDS = ['terrain', 'static', 'dynamic'] as const;
 const UP: Vec3 = [0, 1, 0];
 const GRAVITY = 18;
 const JUMP_SPEED = 6;
+/** The fastest that anybody goes down a ladder, in metres a second. */
+const LADDER_SPEED = 2.6;
 
 export class FirstPersonController implements GameSystem {
   readonly id = 'player';
@@ -478,6 +482,8 @@ export class FirstPersonController implements GameSystem {
       }
       this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
       this.verticalSpeed = Math.max(-45, this.verticalSpeed - GRAVITY * dt);
+      if (this.verticalSpeed < -LADDER_SPEED && this.options.onLadder?.(body.position))
+        this.verticalSpeed = -LADDER_SPEED;
       // It never moves somebody who stands still, or who is crouched down out of it.
       const gust = (forward || right) && !this.crouch ? this.options.gust?.() : null;
       if (gust) {

@@ -194,6 +194,8 @@ export interface ColliderDesc {
   readonly position: Vec3;
   /** Radians about +Y, for anything built at an angle. */
   readonly turn?: number;
+  /** Radians that its own +X is raised above level, for ramps and stairs. Applied before `turn`. */
+  readonly lean?: number;
   readonly group: CollisionGroup;
   readonly sensor?: boolean;
   readonly userData?: string;

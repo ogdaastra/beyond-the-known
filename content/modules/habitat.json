@@ -79,6 +79,58 @@
   },
   {
     "schemaVersion": 1,
+    "id": "hab_slope",
+    "name": "Sloping corridor",
+    "description": "A passage that climbs or drops one metre, for ground that will not stay level. Turn it to choose which way.",
+    "group": "rooms",
+    "shape": "slope",
+    "icon": "slope",
+    "tint": "#aab7c4",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 1
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 1
+      }
+    ],
+    "unlock": "start",
+    "power": -0.005
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_stairs",
+    "name": "Stairway",
+    "description": "Ten steps between floors that are two metres apart, with a rail on both sides and a glass roof over them.",
+    "group": "rooms",
+    "shape": "stairs",
+    "icon": "stairs",
+    "tint": "#aab7c4",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 3
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 1
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 1
+      }
+    ],
+    "unlock": "start",
+    "power": -0.005
+  },
+  {
+    "schemaVersion": 1,
     "id": "hab_junction",
     "name": "Junction",
     "description": "A small crossing with an opening on every side.",
@@ -98,6 +150,28 @@
     ],
     "unlock": "materials",
     "power": -0.005
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_shaft",
+    "name": "Ladder shaft",
+    "description": "Two small landings four metres apart, with a ladder between them. Each opens on every side, so a room can stand over another.",
+    "group": "rooms",
+    "shape": "shaft",
+    "icon": "ladder",
+    "tint": "#d8d0ba",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 4
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 2
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.01
   },
   {
     "schemaVersion": 1,

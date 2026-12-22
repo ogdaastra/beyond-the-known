@@ -6,6 +6,8 @@ export type Socket = 'ground' | 'port' | 'bay' | 'yard';
 
 export interface Port {
   readonly x: number;
+  /** Height of its sill. */
+  readonly y: number;
   readonly z: number;
   readonly side: number;
 }
@@ -24,11 +26,23 @@ export interface Rect {
   readonly z1: number;
 }
 
+export interface Climb {
+  readonly from: number;
+  readonly to: number;
+  readonly rise: number;
+}
+
 export interface Shape {
   readonly socket: Socket;
   readonly foot: Rect;
-  /** Highest point above the floor. */
+  /** Highest point above the lowest floor. */
   readonly top: number;
+  /** The floor climbs towards +X between two points, and is level on either side of them. */
+  readonly climb?: Climb;
+  /** One room over another, with a ladder between them. The upper floor is this high. */
+  readonly storey?: number;
+  /** Where the legs of whatever is built above it come to rest. Without one, they stop short. */
+  readonly roof?: number | undefined;
   /** Dry, walkable floor. */
   readonly inside?: Rect;
   /** Air above the floor, up to here. */
@@ -52,13 +66,37 @@ export const DOOR_HEIGHT = 2.2;
 /** Where the middle of a docked hull lies, in the frame of its dock. */
 export const BERTH = { x: 4.02, y: 1.1 } as const;
 
+/** The gentle passage, the stairway and the ladder shaft each change level by a whole number. */
+export const SLOPE = 1;
+export const STAIRS = 2;
+/** Enough for one room to stand clear of the roof of another. */
+export const STOREY = 4;
+/** The hatch in the upper floor of a shaft. Its ladder stands along the +X edge. */
+export const HATCH = { x0: -0.74, x1: 0.28, half: 0.58 } as const;
+/** Colliders with a name like this can be climbed. */
+export const LADDER = 'climb_habitat';
+
 const square = (half: number): Rect => ({ x0: -half, x1: half, z0: -half, z1: half });
-const crossing = (reach: number): readonly Port[] => [
-  { x: reach, z: 0, side: 0 },
-  { x: 0, z: -reach, side: 1 },
-  { x: -reach, z: 0, side: 2 },
-  { x: 0, z: reach, side: 3 },
+const crossing = (reach: number, y = 0): readonly Port[] => [
+  { x: reach, y, z: 0, side: 0 },
+  { x: 0, y, z: -reach, side: 1 },
+  { x: -reach, y, z: 0, side: 2 },
+  { x: 0, y, z: reach, side: 3 },
 ];
+/** A passage that starts on one level and ends on another. Its low end comes first. */
+const climbing = (reach: number, rise: number): Shape => ({
+  socket: 'port',
+  foot: { x0: -reach, x1: reach, z0: -1.25, z1: 1.25 },
+  top: 2.7 + rise,
+  climb: { from: 0.3 - reach, to: reach - 0.3, rise },
+  inside: { x0: -reach, x1: reach, z0: -1, z1: 1 },
+  ceiling: 2.42,
+  ports: [
+    { x: -reach, y: 0, z: 0, side: 2 },
+    { x: reach, y: rise, z: 0, side: 0 },
+  ],
+  bays: [],
+});
 // One bay in each corner of a room, turned to face its middle.
 const corners: readonly Bay[] = [0, 1, 2, 3].map((quarter) => {
   const angle = Math.PI / 4 + (quarter * Math.PI) / 2;
@@ -71,6 +109,7 @@ const room: Shape = {
   inside: square(3),
   ceiling: CEILING,
   cut: 4.4,
+  roof: 2.72,
   ports: crossing(3),
   bays: corners,
 };
@@ -91,7 +130,7 @@ const yard = (half: number, top: number): Shape => ({
 
 const shapes: Readonly<Record<string, Shape>> = {
   room,
-  dome: { ...room, top: 3.6, ceiling: 3.2 },
+  dome: { ...room, top: 3.6, ceiling: 3.2, roof: undefined },
   corridor: {
     socket: 'port',
     foot: { x0: -2, x1: 2, z0: -1.25, z1: 1.25 },
@@ -99,9 +138,23 @@ const shapes: Readonly<Record<string, Shape>> = {
     inside: { x0: -2, x1: 2, z0: -1, z1: 1 },
     ceiling: 2.42,
     ports: [
-      { x: -2, z: 0, side: 2 },
-      { x: 2, z: 0, side: 0 },
+      { x: -2, y: 0, z: 0, side: 2 },
+      { x: 2, y: 0, z: 0, side: 0 },
     ],
+    bays: [],
+  },
+  slope: climbing(2.25, SLOPE),
+  stairs: climbing(2.5, STAIRS),
+  shaft: {
+    socket: 'port',
+    foot: square(1.75),
+    top: STOREY + 3,
+    storey: STOREY,
+    inside: square(1.75),
+    ceiling: STOREY + CEILING,
+    cut: 2.78,
+    // Low and high openings take turns, so that one press swaps going up for going down.
+    ports: crossing(1.75).flatMap((port) => [port, { ...port, y: STOREY }]),
     bays: [],
   },
   junction: {
@@ -111,6 +164,7 @@ const shapes: Readonly<Record<string, Shape>> = {
     inside: square(1.5),
     ceiling: CEILING,
     cut: 2.36,
+    roof: 2.72,
     ports: crossing(1.5),
     bays: [],
   },
@@ -120,7 +174,7 @@ const shapes: Readonly<Record<string, Shape>> = {
     top: 2.8,
     inside: { x0: -1.5, x1: 1.5, z0: -1, z1: 1 },
     ceiling: 2.42,
-    ports: [{ x: -1.5, z: 0, side: 2 }],
+    ports: [{ x: -1.5, y: 0, z: 0, side: 2 }],
     bays: [],
     apron: { x0: 1.5, x1: 3.6, z0: -1.1, z1: 1.1 },
     door: { inner: -1.41, outer: 1.41 },
@@ -131,7 +185,7 @@ const shapes: Readonly<Record<string, Shape>> = {
     top: 2.9,
     inside: { x0: -1.5, x1: 1.3, z0: -1, z1: 1 },
     ceiling: 2.42,
-    ports: [{ x: -1.5, z: 0, side: 2 }],
+    ports: [{ x: -1.5, y: 0, z: 0, side: 2 }],
     bays: [],
     berth: { x0: 1.6, x1: 7, z0: -2.6, z1: 2.6 },
   },
@@ -141,7 +195,7 @@ const shapes: Readonly<Record<string, Shape>> = {
     top: 2.9,
     inside: { x0: -1, x1: 0.9, z0: -1.45, z1: 1.45 },
     ceiling: 2.44,
-    ports: [{ x: -1, z: 0, side: 2 }],
+    ports: [{ x: -1, y: 0, z: 0, side: 2 }],
     bays: [],
   },
   solar: yard(1.3, 2.6),
@@ -163,6 +217,13 @@ export function shapeOf(name: string): Shape {
   return shape;
 }
 export const shapeNames = Object.keys(shapes);
+
+/** Height of the floor at a point along a module, above its lowest floor. */
+export function floorAt({ climb }: Pick<Shape, 'climb'>, x: number): number {
+  if (!climb) return 0;
+  const { from, to, rise } = climb;
+  return rise * Math.max(0, Math.min(1, (x - from) / (to - from)));
+}
 
 /** Quarter turns about +Y, exact, so that joined ports always coincide. */
 export function turnPoint(x: number, z: number, quarter: number): readonly [number, number] {
