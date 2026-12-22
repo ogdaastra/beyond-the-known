@@ -10,14 +10,14 @@ import {
 } from 'three';
 import type { AssetLease, RenderAssets } from '../contracts';
 
-// Optional A4 delivery. Vite resolves the hashed URL relative to the build base.
+// The sky texture is optional. Vite resolves the hashed URL relative to the build base.
 const skies = import.meta.glob<string>('../../assets/textures/basin-sky.ktx2', {
   eager: true,
   query: '?url',
   import: 'default',
 });
 
-/** Low-frequency HDR sky fill. A4 supplies the only cloud layer. */
+/** Low-frequency HDR sky fill. The sky texture is the only cloud layer. */
 export function createSkyStudy() {
   const width = 64,
     height = 32;

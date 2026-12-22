@@ -52,7 +52,8 @@ it('reproduces each credited kit GLB from the original profiles', async () => {
 });
 
 it('does not let an extra file inherit a generated credit', () => {
-  const row = '| `models/modular/*.glb` | tools/asset-pipeline/kit.ts | A4 | Self-made |';
+  const row =
+    '| `models/modular/*.glb` | tools/asset-pipeline/kit.ts | Beyond the Known | Self-made |';
   expect(() => {
     checkCredits(row, [...generated, 'models/modular/extra.glb']);
   }).toThrow('extra.glb');

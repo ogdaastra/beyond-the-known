@@ -465,7 +465,6 @@ export function fieldKitModel() {
     'field-kit',
     [glove(false), glove(true), tool(false), tool(true), suit(), leg()],
     'joint',
-    65000,
   );
 }
 

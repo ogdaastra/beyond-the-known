@@ -42,7 +42,7 @@ const stop = ([at, horizon, zenith, sun, key, keyPower, sky, ground, fillPower, 
   sea,
 });
 
-// The sky studies in ART_DIRECTION.md, joined up. Both lists run from the dark to the light.
+// The sky studies, joined up. Both lists run from the dark to the light.
 const night: Row = [
   -0.14, 0x2f3c55, 0x0b1026, 0x000000, 0xa8c0db, 0.62, 0x7385bd, 0x2b2f4c, 0.92, 0.3,
 ];

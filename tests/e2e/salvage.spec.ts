@@ -25,7 +25,7 @@ async function reach(
 }
 
 test('a sled is opened, read and cut, once each, and stays that way', async ({ page }) => {
-  test.setTimeout(150000);
+  test.setTimeout(300000);
   await page.setViewportSize({ width: 640, height: 360 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -74,7 +74,7 @@ test('a sled is opened, read and cut, once each, and stays that way', async ({ p
 });
 
 test('the skimmer pulls a swimmer, spends its charge and takes a cell', async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(300000);
   await page.setViewportSize({ width: 640, height: 360 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

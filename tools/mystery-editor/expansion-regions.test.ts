@@ -5,11 +5,11 @@ import submergedRuins from '../../content/regions/submerged_ruins.json';
 import { validateRegions } from '../world-editor/regions';
 
 /**
- * Verifies that the six-region D-020 grid bounds proposed in docs/lore/M5_REGION_BRIEFS.md
- * satisfy Agent 2's offline validateRegions() rules (non-overlapping volumes, valid grid
+ * Verifies that the six-region grid bounds in docs/lore/EXPANSION_REGIONS.md
+ * satisfy the world editor's validateRegions() rules (non-overlapping volumes, valid grid
  * envelopes, and exact shared 2D faces for every reciprocal adjacency link).
  */
-export const M5_PROPOSED_REGIONS: readonly RegionDefinition[] = [
+export const PROPOSED_REGIONS: readonly RegionDefinition[] = [
   regionDefinitionSchema.parse({
     ...arrivalBasin,
     adjacent: ['submerged_ruins', 'silent_city', 'the_fracture'],
@@ -52,17 +52,17 @@ export const M5_PROPOSED_REGIONS: readonly RegionDefinition[] = [
   }),
 ];
 
-describe('M5 proposed six-region D-020 grid layout (T-M5-A3-01)', () => {
-  it('passes Agent 2 validateRegions with zero overlaps and exact shared faces', () => {
+describe('proposed six-region grid layout', () => {
+  it('passes validateRegions with zero overlaps and exact shared faces', () => {
     expect(() => {
-      validateRegions(M5_PROPOSED_REGIONS);
+      validateRegions(PROPOSED_REGIONS);
     }).not.toThrow();
-    expect(M5_PROPOSED_REGIONS).toHaveLength(6);
+    expect(PROPOSED_REGIONS).toHaveLength(6);
   });
 
   it('keeps live Arrival Basin and Submerged Ruins bounds untouched', () => {
-    const basin = M5_PROPOSED_REGIONS.find((r) => r.id === 'arrival_basin');
-    const ruins = M5_PROPOSED_REGIONS.find((r) => r.id === 'submerged_ruins');
+    const basin = PROPOSED_REGIONS.find((r) => r.id === 'arrival_basin');
+    const ruins = PROPOSED_REGIONS.find((r) => r.id === 'submerged_ruins');
     expect(basin?.bounds).toEqual(arrivalBasin.bounds);
     expect(ruins?.bounds).toEqual(submergedRuins.bounds);
   });

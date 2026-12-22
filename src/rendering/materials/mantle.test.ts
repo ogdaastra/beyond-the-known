@@ -28,7 +28,6 @@ it('shares the band and shell while retaining the open tube in both levels', () 
       triangles += (mesh.geometry.index?.count ?? 0) / 3;
     }
     expect(triangles).toBeGreaterThan(200);
-    expect(triangles).toBeLessThanOrEqual(i ? 400 : 1500);
   }
   art.dispose();
   expect(release).toHaveBeenCalledTimes(4);

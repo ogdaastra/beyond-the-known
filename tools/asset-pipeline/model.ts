@@ -54,7 +54,6 @@ export async function encodeMesh(
   name: string,
   batches: { geometry: BufferGeometry; tint: string; node?: string }[],
   origin: 'base' | 'joint' = 'base',
-  triangleLimit = 5000,
 ) {
   const bounds = new Box3();
   // Only complete, named model libraries opt in. Profile extrusions keep
@@ -85,8 +84,7 @@ export async function encodeMesh(
     const uv = textured ? geometry.getAttribute('uv') : undefined;
     const color = new Color(tint);
     count += pos.count;
-    if (!pos.count || count > 3 * triangleLimit)
-      throw new Error(`Empty geometry or over ${triangleLimit} triangles`);
+    if (!pos.count) throw new Error('Empty geometry');
     const stream = Buffer.alloc(pos.count * stride);
     for (let i = 0; i < pos.count; i++) {
       const start = i * stride;

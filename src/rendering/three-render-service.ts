@@ -49,9 +49,9 @@ const LAYER_INDEX: Readonly<Record<Exclude<RenderLayer, 'viewmodel'>, number>> =
   effects: 1,
   debug: 2,
 };
-const MAX_PIXEL_RATIO = 2;
-// D-018 specifies 1080p at the preset's resolution scale. Constrain area
-// before applying that scale so wide windows keep their full aspect ratio.
+// Low draws at most 1080p at its resolution scale. Constrain the area before
+// applying that scale so wide windows keep their full aspect ratio.
+const LOW_PIXEL_RATIO = 2;
 const LOW_DISPLAY_PIXELS = 1920 * 1080;
 
 export interface Shelter {
@@ -166,9 +166,10 @@ export function createThreeRenderService(
     const width = canvas.clientWidth || window.innerWidth;
     const height = canvas.clientHeight || window.innerHeight;
     lastDpr = window.devicePixelRatio || 1;
-    let ratio = Math.min(lastDpr, MAX_PIXEL_RATIO);
+    let ratio = lastDpr;
     if (quality.preset === 'low') {
-      ratio = Math.min(ratio, Math.sqrt(LOW_DISPLAY_PIXELS / Math.max(1, width * height)));
+      const area = Math.sqrt(LOW_DISPLAY_PIXELS / Math.max(1, width * height));
+      ratio = Math.min(ratio, LOW_PIXEL_RATIO, area);
     }
     renderer.setDrawingBufferSize(width, height, ratio * quality.resolutionScale);
     renderer.shadowMap.enabled = quality.shadowDistance > 0;
@@ -316,7 +317,7 @@ export function createThreeRenderService(
       frost.update(dt, ice, chill, harm, reducedMotion, camera.aspect, frostLight);
     },
     advanceWeather(dt) {
-      // D-029 reports in metre bands. Ease between them without polling the world.
+      // The water depth arrives in metre bands. Ease between them without polling the world.
       if (airExposure !== undefined && immersion !== target) {
         const delta = target - immersion;
         applyImmersion(Math.abs(delta) < 0.0001 ? target : target - delta * Math.exp(-8 * dt));

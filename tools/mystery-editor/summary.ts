@@ -60,8 +60,7 @@ export function computeStructuralCounts(
 }
 
 /**
- * Produces a strictly spoiler-free structural summary (D-012) safe to share with the creative
- * director: counts, region/tier tallies, reachability and issue codes only — never lore text.
+ * Produces a strictly spoiler-free structural summary: counts, region/tier tallies, reachability and issue codes only — never lore text.
  */
 export function buildStructuralSummary(
   datasetLabel: string,
@@ -195,10 +194,9 @@ export function auditAuthoringHygiene(bundle: ContentBundle): AuthoringHygieneRe
 }
 
 /**
- * Produces a strictly spoiler-free Markdown health summary (D-012, T-M3-A3-22) ready to paste
- * into content PRs and coordinator summaries.
+ * Produces a strictly spoiler-free Markdown health summary.
  */
-export function buildCoordinatorMarkdownReport(
+export function buildMarkdownReport(
   datasetLabel: string,
   bundle: ContentBundle,
   report: GraphReport,

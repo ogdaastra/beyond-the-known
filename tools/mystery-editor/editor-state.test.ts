@@ -178,7 +178,7 @@ describe('MysteryEditorState', () => {
   it('edits puzzle and insight links while enforcing schema floors and preserving file shape', () => {
     const editor = new MysteryEditorState(fixtureFiles(), 'main');
 
-    // Puzzle explainedBy (non-gating, D-006)
+    // Puzzle explainedBy (non-gating)
     expect(editor.removePuzzleExplainedBy('puz_a', 'ins_rev')).toBe(true);
     expect(editor.bundle.puzzles[0]?.explainedBy).toEqual([]);
     expect(editor.addPuzzleExplainedBy('puz_a', 'ins_rev')).toBe(true);
@@ -238,7 +238,7 @@ describe('MysteryEditorState', () => {
     }
   });
 
-  it('edits discovery and insight wording in place with undo/redo and repairs asymmetric links (T-M3-A3-21)', () => {
+  it('edits discovery and insight wording in place with undo/redo and repairs asymmetric links', () => {
     const editor = new MysteryEditorState(fixtureFiles(), 'main');
 
     expect(

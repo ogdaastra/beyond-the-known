@@ -1,10 +1,8 @@
 /**
  * The typed event map: the only way systems tell each other that something HAPPENED.
  *
- * Rules (see docs/technical/INTERFACES.md):
- *  - Event names are `<domain>:<past-tense-fact>`; payloads are readonly, serialisable plain data.
- *  - Events report facts. To ask another system to DO something, call its service interface.
- *  - Adding an event is a minor Interface Change; changing or removing one is a major one.
+ * Event names are `<domain>:<past-tense-fact>` and payloads are readonly, serialisable plain data.
+ * Requests for another system to DO something go through its service interface instead.
  */
 import type { InsightTriggerKind } from './content';
 import type {
@@ -30,12 +28,12 @@ export type PuzzleState = 'dormant' | 'active' | 'solved';
 export type NotificationKind = 'discovery' | 'insight' | 'system';
 
 export interface GameEventMap {
-  // Engine (Agent 1)
+  // Engine
   'engine:ready': { readonly startedAt: number };
   'engine:paused': { readonly paused: boolean };
   'engine:quality-changed': { readonly preset: QualityPreset };
 
-  // World (Agent 2)
+  // World
   'world:region-entered': { readonly region: RegionId; readonly previous: RegionId | null };
   'world:chunk-loaded': { readonly chunk: string; readonly lod: ChunkLod };
   'world:chunk-unloaded': { readonly chunk: string };
@@ -65,7 +63,7 @@ export interface GameEventMap {
   /** The explorer could not go on. The suit is taking them somewhere safe. */
   'survival:collapsed': { readonly strain: Strain; readonly position: Vec3 };
 
-  // Player and interaction (Agent 5)
+  // Player and interaction
   'player:spawned': { readonly position: Vec3 };
   'player:movement-mode-changed': { readonly mode: MovementMode; readonly previous: MovementMode };
   'player:medium-changed': {
@@ -96,7 +94,7 @@ export interface GameEventMap {
   };
   'puzzle:state-changed': { readonly puzzle: PuzzleId; readonly state: PuzzleState };
 
-  // Discovery (Agent 5 engine, Agent 3 content)
+  // Discovery
   'discovery:recorded': {
     readonly discovery: DiscoveryId;
     readonly region: RegionId;
@@ -189,18 +187,18 @@ export interface GameEventMap {
   'passage:opened': { readonly puzzle: PuzzleId; readonly position: Vec3 };
   'revelation:staged': { readonly puzzle: PuzzleId; readonly position: Vec3 };
 
-  // Interface (Agent 6)
+  // Interface
   'journal:opened': Record<string, never>;
   'journal:closed': Record<string, never>;
   'ui:notification': { readonly kind: NotificationKind; readonly text: string };
 
-  // Persistence (Agent 6)
+  // Persistence
   'save:requested': { readonly reason: SaveReason };
   'save:completed': { readonly slot: SaveSlotId; readonly reason: SaveReason };
   'save:failed': { readonly slot: SaveSlotId; readonly error: string };
   'save:loaded': { readonly slot: SaveSlotId };
 
-  // Audio requests are fire-and-forget facts ("this cue should be heard"), owned by Agent 6.
+  // Audio requests are fire-and-forget facts ("this cue should be heard").
   'audio:cue': { readonly cue: AudioCueId; readonly position: Vec3 | null };
 
   // Developer tools

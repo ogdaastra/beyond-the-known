@@ -1,8 +1,5 @@
-> ⚠️ **SPOILER ZONE (input for Agent 3).** This is the creative director's own brainstorm, recorded
-> verbatim on 2026-12-19. It is **non-binding input**, not canon: Agent 3 may keep, change or
-> replace any specific, and must never tell the creative director which specifics survived.
-> The binding, spoiler-free structural rules drawn from it are in
-> [DIRECTION.md](DIRECTION.md) (D-023).
+> ⚠️ **Spoilers.** The original brainstorm behind the story, word for word.
+> [UNIVERSE_BIBLE.md](UNIVERSE_BIBLE.md) has the story as it is now.
 
 # Creative director's brainstorm on the four candidate directions
 
@@ -60,15 +57,3 @@ sit next to it. The ruins explain the anomaly; the thing beneath explains the ru
 of the thing explains reality. If any layer is just "and also there's this," cut it.
 
 So: don't pick. Use A to sell it, B to structure the midgame, D as the spine, C as the ending.
-
-## Coordinator notes for Agent 3
-
-- The game has no orbit: the player is on foot from the start. The opening anomaly has to be
-  observable from the ground with what the player carries.
-- "Dread rather than wonder" is not adopted: D-017 and DIRECTION.md keep awe and wonder first.
-- What the thing beneath actually is stays your call, in the spoiler zone. Do not ask the
-  creative director to choose it; that choice would reveal the core of the mystery to them.
-- The ending decision must be reachable by action alone (AGENTS.md rule 8): no check of what the
-  player knows may allow or block it.
-- Reconcile UNIVERSE_BIBLE.md with the D-023 rules under T-M1-A3-07, and report the result to the
-  creative director structurally only.

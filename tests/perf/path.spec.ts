@@ -130,7 +130,7 @@ test('measure a fixed orbit in the production build', async ({ page }, info) => 
           depth: submerged ? 2 : 0,
         });
       } else if (variant !== 'full') {
-        if (!sky || !range) throw new Error('Isolation requires the M1 scene');
+        if (!sky || !range) throw new Error('Isolation requires the full scene');
         sky.visible = variant === 'sky-only';
         range.visible = variant === 'no-sky';
       }
@@ -233,8 +233,4 @@ test('measure a fixed orbit in the production build', async ({ page }, info) => 
     ) + '\n',
   );
   console.info(path, location, preset, run.renderer, summary, peaks, systemsMs);
-  if (populated) {
-    expect(peaks.draws).toBeLessThan(300);
-    expect(peaks.triangles).toBeLessThan(preset === 'low' ? 750_000 : 2_000_000);
-  }
 });

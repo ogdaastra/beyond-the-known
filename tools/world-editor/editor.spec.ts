@@ -91,10 +91,7 @@ test('download both full field surveys with shared junctions intact', async ({ p
     await page.locator('#survey').click();
     const data: unknown = JSON.parse(await readFile(await (await event).path(), 'utf8'));
     const reference: unknown = JSON.parse(
-      await readFile(
-        new URL('../../docs/design/world/surveys/' + file + '.json', import.meta.url),
-        'utf8',
-      ),
+      await readFile(new URL('./surveys/' + file + '.json', import.meta.url), 'utf8'),
     );
     expect(data).toEqual(reference);
     expect(survey.parse(data).paths.length).toBeGreaterThan(1);

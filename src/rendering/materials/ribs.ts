@@ -1,9 +1,8 @@
 import { Color, ExtrudeGeometry, Shape } from 'three';
 import { filigree } from './filigree';
 
-// A single batch of folded sections. All measurements from ART_DIRECTION.md,
-// looking into the bay down -Z. The front edges are a little brighter than
-// the reverse so the opening stays legible on approach from either side.
+// A single batch of folded sections, measured looking into the bay down -Z.
+// The front edges are a little brighter than the reverse so the opening stays legible on approach from either side.
 export function ribGeometry(far: boolean) {
   const xyz: number[] = [],
     rgb: number[] = [],

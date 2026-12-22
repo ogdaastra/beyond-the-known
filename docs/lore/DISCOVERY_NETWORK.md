@@ -1,0 +1,60 @@
+> ⚠️ **Spoilers.** How the discoveries, patterns, insights and revelations grow across all six regions.
+
+# The whole discovery network
+
+The game holds 35 discoveries in two regions today: the 29 counted below and one for each of six
+animals. The full mystery needs the 90 in [MYSTERY_GRAPH.md](MYSTERY_GRAPH.md). With optional finds for
+curious players the whole planet reaches about 180, inside the 150 to 250 that the game aims for.
+
+---
+
+## 1. What each region holds
+
+| Region ID         |  In the game |   Core |           Optional | **Discoveries in all** | Puzzles |  Core + optional insights | Creatures | Structures |
+| ----------------- | -----------: | -----: | -----------------: | ---------------------: | ------: | ------------------------: | --------: | ---------: |
+| `arrival_basin`   |           19 |     13 | +17 (`6` live now) |                     30 |       1 |            2 + 1 optional |         1 |         10 |
+| `submerged_ruins` |           10 |      7 | +18 (`3` live now) |                     25 |       1 |      2 (incl. Rev 1) + 0* |         1 |          6 |
+| `silent_city`     | _(18 draft)_ |     18 |                +17 |                     35 |       2 |            4 + 1 optional |         1 |          8 |
+| `drowned_expanse` |            0 |     18 |                +17 |                     35 |       2 |       4 (incl. Rev 2) + 1 |         2 |          8 |
+| `the_fracture`    |            0 |     18 |                +14 |                     32 |       2 |       4 (incl. Rev 3) + 1 |         1 |          7 |
+| `the_hollow`      |            0 |     16 |                 +7 |                     23 |       2 |       4 (incl. Rev 4) + 1 |         1 |          6 |
+| **Total**         |       **29** | **90** |            **+90** |                **180** |  **10** | **25** (`4` rev, `5` opt) |     **7** |     **45** |
+
+_\* `ins_opt_flank_conduits` spans both `arrival_basin` and `submerged_ruins`. The
+remaining optional synthesis insights (`ins_opt_beacon_invitation`, `ins_opt_steward_vigil`,
+`ins_opt_living_instruments`, plus `1` regional Silent City / Drowned Expanse craftsmanship
+synthesis) attach purely to curious-player evidence without ever gating progression._
+
+At `23–35` discoveries a region and `8–12` a place, an attentive player finds something meaningful every
+`2–4` minutes and the journal stays readable.
+
+---
+
+## 2. Mix and pacing
+
+### How they are found
+
+| Trigger     | In the game (`29`) | Share of all | Count in all | What it is for                                                                      |
+| ----------- | -----------------: | -----------: | -----------: | ----------------------------------------------------------------------------------- |
+| `scan`      |                 17 |         ~52% |           94 | Primary field-kit observation on structures, geology, artifacts and wildlife        |
+| `listen`    |                  5 |         ~17% |           30 | Receiver audio telemetry (subterranean hum, echoes, flutes, chorus filaments)       |
+| `read`      |                  2 |         ~13% |           24 | Wordless ratio markings, structural diagrams, celestial tables and inscriptions     |
+| `proximity` |                  3 |         ~10% |           18 | Vista reveals, horizon curvature, plaza emptiness, radial swells and cavity arrival |
+| `interact`  |                  2 |          ~8% |           14 | Direct physical mechanism observation (10 puzzles + 4 auxiliary world instruments)  |
+
+### How much they give away
+
+- **Tier 0 (`~15%`, `25–30` entries):** Concentrated in `arrival_basin` and the opening silhouettes.
+  They give nothing away.
+- **Tier 1 (`~35%`, `60–65` entries):** Layer A anomalies, coastal/submerged mechanisms, regional
+  wildlife and outer-walk curiosity clues across `arrival_basin`, `submerged_ruins` and outer
+  `silent_city`.
+- **Tier 2 (`~32%`, `55–60` entries):** Layer B twists, Revelation 1, Silent City archive/observatory,
+  upper Drowned Expanse and Fracture nodal stasis.
+- **Tier 3 (`~18%`, `30–35` entries):** Layer D→C pre-accretion roots, Revelation 2, Revelation 3,
+  The Hollow, Revelation 4 and the two-way physical ending instruments.
+
+### Patterns
+
+Each of the 12 patterns shows up in at least 6 discoveries, so players notice it coming back in several
+regions without ever being told its name.

@@ -1,14 +1,6 @@
 # Creative direction (spoiler-free)
 
-The creative director approves the broad direction of the central mystery here, without
-reading the details. The details are in the spoiler files.
-
-## Status
-
-**Confirmed by the creative director** (DECISIONS.md, D-017): the combined direction below.
-The spoiler files develop it.
-
-## The four candidate directions (from the master plan)
+## The four candidate directions
 
 | Option | Direction                 | One-line premise                                                                                                |
 | ------ | ------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -24,47 +16,40 @@ impossible planet (A) whose builders vanished (B) for reasons tied to the nature
 centred on something vast beneath the surface (D). Each strand is one face of a single truth,
 so evidence from any region can recontextualise evidence from every other region.
 
-## Constraints the story must honour
+## What the story is
 
 - One central truth, discoverable entirely through evidence in the world.
 - Players can form and test their own theories; wrong theories are reasonable but disprovable.
 - At least three major revelations, each recontextualising earlier discoveries.
-- The first revelation lands inside the vertical slice (Arrival Basin + Submerged Ruins).
+- The first revelation lands in the first two regions (Arrival Basin + Submerged Ruins).
 - No dependence on dialogue, narrators or text dumps.
 - Tone: awe and wonder first; melancholy and unease allowed; no gore, no cynicism.
-- The ending must be understandable, not ambiguous for its own sake.
+- The ending is understandable, not ambiguous for its own sake.
 
-## Structural guidance from the creative director (D-023, 2026-12-19)
+## Structure
 
-These rules come from the creative director's own brainstorm and refine D-017. They are about
-structure only. The brainstorm's concrete story suggestions are in
-[CD_BRAINSTORM_2026-12-19.md](CD_BRAINSTORM_2026-12-19.md) as non-binding input: the developer
-may keep, change or replace any of them, and never tells the creative director which survived.
+The concrete story suggestions that this came from are in
+[CD_BRAINSTORM_2026-12-19.md](CD_BRAINSTORM_2026-12-19.md) (spoilers).
 
-- **Layers, not neighbours.** The four strands are layers of one idea. Each layer must
-  recontextualise the one before it. A layer that only adds "and also there's this" is cut.
+- **Layers, not neighbours.** The four strands are layers of one idea. Each layer
+  recontextualises the one before it. None only adds "and also there's this".
 - **Order follows depth.** The strands reveal in the order impossible planet (A), vanished
   builders (B), something beneath (D), nature of reality (C). The player's route down through
   the planet is the plot's structure: the deeper they go, the deeper the layer.
 - **The anomaly is measurable early.** The impossible-planet strand opens the game as something
   the player can observe and measure themselves, from the ground, in the first hour.
-- **The ruins earn their place by a twist.** Builder structures must tell a different story on a
+- **The ruins earn their place by a twist.** Builder structures tell a different story on a
   second reading than on the first; familiar precursor ruins without that turn are not enough.
 - **Land on C, never build on it.** The reality strand is the ending, prepared by the opening
-  anomaly so that it feels inevitable. It must never invalidate the player's investment.
+  anomaly so that it feels inevitable. It never invalidates the player's investment.
 - **The ending is a decision.** The final revelation leads to a meaningful choice that the player
   makes by acting in the world. Like every mechanism, it is open to whoever reaches it and
   performs the action, whatever the game believes they know. Awe stays the primary tone.
-- **Differentiate.** The closest existing game in the genre shares this shape. Ours must differ in
+- **Differentiate.** The closest existing game in the genre shares this shape. Ours differs in
   soul (deciding rather than accepting) and in every specific: no borrowed names, places,
   devices or imagery.
 
-## What the creative director sees
-
-Spoiler-free pitch paragraphs for each region, the emotional arc of the game, and structural
-progress reports (`npm run content:report`). Never the solutions.
-
-### Tone and feel
+## Tone and feel
 
 _Beyond the Known_ should feel like stepping into a cathedral that is also an ocean and an
 observatory—ancient, hushed, and indifferent to your presence, yet built with unmistakable care.
@@ -78,7 +63,7 @@ place—never an enemy hunting you. Above all, the game trusts the player's inte
 signature pleasure is the private click of understanding when two observations you made an hour
 apart suddenly illuminate each other.
 
-### Emotional arc
+## Emotional arc
 
 1. **Arrival and quiet curiosity.** You wake to stillness, unfamiliar light, and shapes on the
    horizon that invite you forward without demanding anything. Everything feels calm, legible and
@@ -87,7 +72,7 @@ apart suddenly illuminate each other.
 2. **Comfortable assumptions.** Early on, the world seems to offer a familiar kind of story—an
    ancient, empty place left behind by someone long gone. You form reasonable theories, and for a
    while the world lets you hold them.
-3. **The first turn (vertical slice).** Just as your first picture feels settled, a handful of
+3. **The first turn.** Just as your first picture feels settled, a handful of
    stubborn details refuse to fit. When you connect them, the ground shifts: the place you have
    already walked stops meaning what you thought it meant, and returning there feels like seeing it
    for the first time.
@@ -103,25 +88,25 @@ apart suddenly illuminate each other.
    comprehensible picture. You finish with the quiet exhilaration of having truly understood
    something vast—and the freedom to look back across the whole world with new eyes.
 
-### Region moods (working names)
+## Region moods (working names)
 
-- **Arrival Basin** _(vertical slice)_ — Open, sunlit and deceptive in its calm. Wide silhouettes,
+- **Arrival Basin** — Open, sunlit and deceptive in its calm. Wide silhouettes,
   gentle slopes and a quiet, rhythmic stillness invite you to slow down, test your senses and learn
   to trust your own curiosity. It feels like a threshold—and later, like a clue you were standing
   inside all along.
-- **Submerged Ruins** _(vertical slice)_ — Hushed, cool and weightless. Dropping beneath the
+- **Submerged Ruins** — Hushed, cool and weightless. Dropping beneath the
   surface trades open sky for filtered light, muted sound and monumental forms rising out of the
   murk. It carries the gentle tension of diving into the unknown, and delivers the moment where
   your earliest assumptions quietly overturn.
-- **Silent City** _(expansion)_ — Vast, orderly and hauntingly empty. Towering geometry, long
+- **Silent City** — Vast, orderly and hauntingly empty. Towering geometry, long
   shadows and stillness without decay evoke deep melancholy rather than violence: a place that feels
   less conquered or destroyed than carefully left behind.
-- **Drowned Expanse** _(expansion)_ — Abyssal, immense and humbling. Open water gives way to
+- **Drowned Expanse** — Abyssal, immense and humbling. Open water gives way to
   darkness, pressure and rare points of bioluminescent light. Scale does the heavy lifting here;
   you feel very small, and very aware that the planet's surface is only a thin skin.
-- **The Fracture** _(expansion)_ — Uncanny, stark and delicately unsettling. A scarred borderland
+- **The Fracture** — Uncanny, stark and delicately unsettling. A scarred borderland
   where familiar intuitions about space, light and stillness feel subtly wrong. Unease peaks here,
   not through hostility, but through the sense of standing near something strained to its limit.
-- **The Hollow** _(expansion)_ — Pure, breathtaking awe. After hours of piecing together fragments
+- **The Hollow** — Pure, breathtaking awe. After hours of piecing together fragments
   from above, you step into a space of almost unimaginable scale and quiet luminous beauty—the
   emotional crescendo where wonder, melancholy and understanding meet.

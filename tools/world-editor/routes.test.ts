@@ -30,7 +30,7 @@ for (const [id, file] of [
     const first = markers[0];
     if (!first) throw new Error('Missing start');
     const data = exportSurvey(id, markers, first, paths, points);
-    expect(json('docs/design/world/surveys/' + file + '.json')).toEqual(data);
+    expect(json('tools/world-editor/surveys/' + file + '.json')).toEqual(data);
     const visited = new Set(paths.flatMap((path) => path.stops));
     expect(visited.size).toBe(markers.length);
     const locations = places

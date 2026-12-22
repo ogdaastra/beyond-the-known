@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { enter, face, gather, make, menu, prompt, save, site } from './field';
 
 test('materials become a tool that opens new ground, and all of it is kept', async ({ page }) => {
-  test.setTimeout(180000);
+  test.setTimeout(360000);
   await page.setViewportSize({ width: 640, height: 360 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

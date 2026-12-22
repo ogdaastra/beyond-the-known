@@ -6,4 +6,3 @@ test-results
 coverage
 assets/**/*.glb
 assets/**/*.ktx2
-docs/project/ORIGINAL_PROMPT.md
