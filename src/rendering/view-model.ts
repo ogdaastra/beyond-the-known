@@ -1,4 +1,5 @@
 import {
+  Color,
   DirectionalLight,
   Group,
   HemisphereLight,
@@ -10,6 +11,10 @@ import {
 
 const FOREGROUND = 3;
 const TOOL_FOV = 58;
+const FILL = new Color(0xfff4df);
+const KEY = new Color(0xffe1b2);
+const NIGHT = new Color(0x93a6dc);
+const ROOM = new Color(0xffd9a6);
 function markForeground(child: Object3D) {
   child.layers.set(FOREGROUND);
 }
@@ -34,6 +39,14 @@ export function createViewLayer() {
       root.traverse(markForeground);
       roots.add(root);
     },
+    /** On the glass itself, in front of everything that is held. */
+    addGlass(object: Object3D) {
+      object.traverse(markForeground);
+      scene.add(object);
+    },
+    get inCockpit() {
+      return cockpit;
+    },
     remove(root: Object3D) {
       if (root.parent === roots) roots.remove(root);
     },
@@ -48,6 +61,17 @@ export function createViewLayer() {
       camera.far = on ? 9 : 3;
       camera.fov = TOOL_FOV;
       camera.updateProjectionMatrix();
+    },
+    /**
+     * Light on whatever is held. `level` 1 is the open ground on a bright morning, `dark` 1 is
+     * starlight, and a lit room looks the same at any hour.
+     */
+    setLight(level: number, dark: number, room: boolean) {
+      const power = room ? 0.92 : level;
+      fill.color.copy(FILL).lerp(NIGHT, room ? 0 : dark);
+      key.color.copy(KEY).lerp(room ? ROOM : NIGHT, room ? 0.6 : dark);
+      fill.intensity = 1.45 * power;
+      key.intensity = 2.3 * power;
     },
     draw(renderer: WebGLRenderer, worldFov = TOOL_FOV) {
       if (roots.children.length === 0) return;

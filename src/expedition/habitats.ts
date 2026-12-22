@@ -161,6 +161,7 @@ const facing = (side: number) => (((side % 4) + 4) % 4) + 0;
 
 /** Every habitat the player has built, and the rules for changing one. Holds no scene state. */
 export class Habitats {
+  private sunlight = 1;
   readonly homes: Home[] = [];
   readonly modules: ReadonlyMap<string, ModuleDefinition>;
 
@@ -690,9 +691,21 @@ export class Habitats {
 
   // -------------------------------------------------------------------------------- Power
 
+  /** Sunlight on open ground now, from 0 to 1. Solar leaves make that much of their best. */
+  get light(): number {
+    return this.sunlight;
+  }
+  /** The light moved on. What was made in the old light is kept. */
+  shine(light: number): void {
+    if (light === this.sunlight) return;
+    this.sunlight = light;
+    for (const home of this.homes)
+      if (home.pieces.some((piece) => this.module(piece.module).sunlit)) this.measure(home);
+  }
+
   output(piece: Piece): number {
     const { power, sunlit } = this.module(piece.module);
-    return sunlit ? power * Math.exp(-piece.depth / SUN_DEPTH) : power;
+    return sunlit ? power * this.sunlight * Math.exp(-piece.depth / SUN_DEPTH) : power;
   }
 
   /** Charge made and used each second, for the instruments. */

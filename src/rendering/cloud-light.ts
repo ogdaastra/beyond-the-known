@@ -1,5 +1,12 @@
-import { Mesh, ShaderMaterial, type Object3D, type Vector3 } from 'three';
+import { Color, Mesh, ShaderMaterial, type Object3D, type Vector3 } from 'three';
 import type { createRelief } from './coast-relief';
+
+/** What the hour and the weather leave of the painted banks: 1 is how they were painted. */
+export interface CloudPrint {
+  readonly lit: { value: Color };
+  readonly shaded: { value: Color };
+  readonly veil: { value: number };
+}
 
 // The coast owns the dome, mask lease and rim colours. Filter that one
 // print in angular space before blending it into the far-plane sky.
@@ -7,6 +14,11 @@ export function lightClouds(
   object: Object3D,
   sun: Vector3,
   relief: ReturnType<typeof createRelief>,
+  print: CloudPrint = {
+    lit: { value: new Color(1, 1, 1) },
+    shaded: { value: new Color(1, 1, 1) },
+    veil: { value: 1 },
+  },
 ) {
   if (!(object instanceof Mesh) || !(object.material instanceof ShaderMaterial)) return;
   const material = object.material;
@@ -15,6 +27,9 @@ export function lightClouds(
   uniforms['sunDirection'] = { value: sun };
   uniforms['folds'] = { value: relief.grain };
   uniforms['detail'] = relief.fine;
+  uniforms['tone'] = print.lit;
+  uniforms['toneShade'] = print.shaded;
+  uniforms['veiled'] = print.veil;
   material.vertexShader = `
     varying vec2 atlas;
     varying vec3 direction;
@@ -30,7 +45,10 @@ export function lightClouds(
     uniform sampler2D mask, folds;
     uniform vec3 lowRim, highRim, sunDirection;
     uniform bool detail;
+    uniform vec3 tone, toneShade;
+    uniform float veiled;
     void main() {
+      if (veiled < 0.01) discard;
       vec3 ray = normalize(direction);
       float altitude = max(0.0, ray.y);
       float high = smoothstep(0.08, 0.72, altitude);
@@ -55,7 +73,7 @@ export function lightClouds(
       vec3 shade = mix(vec3(0.38, 0.27, 0.31), vec3(0.115, 0.19, 0.32), high);
       vec3 light = mix(lowRim, highRim, high * (1.0 - 0.55 * backlight));
       float opacity = smoothstep(0.08, 0.90, cover) * 0.86 * smoothstep(0.018, 0.17, altitude);
-      gl_FragColor = vec4(mix(shade, light, lit), opacity);
+      gl_FragColor = vec4(mix(shade * toneShade, light * tone, lit), opacity * veiled);
       #include <colorspace_fragment>
     }`;
   material.needsUpdate = true;

@@ -5,7 +5,7 @@ import { passageField } from './passage-light';
 // The last few metres contribute little, so cap the integral at 14 metres.
 export const shafts = `
   ${passageField}
-  uniform float deepZone;
+  uniform float deepZone, seaSun;
   uniform vec4 localLight;
   uniform vec3 stageLight;
   float seaBeams(vec3 samplePoint, float phase) {
@@ -35,7 +35,7 @@ export const shafts = `
     vec2 endLight = passageLight(cameraPosition + 0.88 * segment);
     float bounce = 0.46 * mid.y + 0.28 * endLight.y;
     vec3 daylight = vec3(0.19,0.57,0.55) * strength * (1.0 - exp(-reach * 0.18))
-      * (0.08 + 0.25 * overhead + (0.18 + 0.34 * overhead) * bands);
+      * (0.08 + 0.25 * overhead + (0.18 + 0.34 * overhead) * bands) * seaSun;
     // One continuous column through the submerged sky, surface and
     // opaque geometry. Short rays stop at the first visible receiver.
     if (stageLight.x + stageLight.y > 0.0) {
@@ -45,6 +45,6 @@ export const shafts = `
                 + vec3(0.39,0.33,0.13) * stageLight.y * (0.06 + curtain));
     }
     return daylight * (1.0 - 0.78 * mid.x)
-      + vec3(0.27,0.72,0.64) * bounce * smoothstep(0.0, 7.5, reach) * strength;
+      + vec3(0.27,0.72,0.64) * bounce * smoothstep(0.0, 7.5, reach) * strength * seaSun;
   }
 `;

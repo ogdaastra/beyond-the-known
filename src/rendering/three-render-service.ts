@@ -18,12 +18,14 @@ import {
   type EventBus,
   type DiscoveryDefinition,
   type GameClock,
+  type GameServices,
   type GameSystem,
   type QualityPreset,
   type QualitySettings,
   type RenderLayer,
   type RenderService,
   type RenderStats,
+  type SkyService,
   type WaterSurface,
 } from '../contracts';
 
@@ -33,6 +35,9 @@ import type { CoveredSwim } from './passage-light';
 import { createSeaLight } from './sea-light';
 import { createWater } from './water';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
+import { createDaylight, SkyLook } from './daylight';
+import { createRain, type Landing } from './rain';
+import { createVisor } from './visor';
 
 import type { Weather } from './weather';
 
@@ -45,6 +50,17 @@ const MAX_PIXEL_RATIO = 2;
 // D-018 specifies 1080p at the preset's resolution scale. Constrain area
 // before applying that scale so wide windows keep their full aspect ratio.
 const LOW_DISPLAY_PIXELS = 1920 * 1080;
+
+export interface Shelter {
+  /** Something overhead keeps the rain off. */
+  readonly roof: boolean;
+  /** In a room with its own light. */
+  readonly lit: boolean;
+  readonly reducedMotion: boolean;
+  /** Raise the dark ends of the day for players who asked for it. */
+  readonly bright: boolean;
+  readonly ground: Landing;
+}
 
 export interface ThreeRenderService extends RenderService {
   readonly cloudLayer: Pick<RenderService, 'assets' | 'add' | 'remove'>;
@@ -59,6 +75,8 @@ export interface ThreeRenderService extends RenderService {
   setWaterSurfaces(surfaces: readonly WaterSurface[]): void;
   connect(bus: EventBus): void;
   setWeather(weather: Weather): void;
+  /** Light the open world from a sky that keeps hours. Call every frame, before `advanceWeather`. */
+  followSky(sky: SkyService, dt: number, shelter: Shelter): void;
   advanceWeather(dt: number): void;
   render(): void;
   resize(): void;
@@ -96,6 +114,15 @@ export function createThreeRenderService(
   let sites: ReturnType<typeof createSiteLights> | undefined;
   let still = false;
   const water = createWater(scene, atmosphere, seaLight);
+  const look = new SkyLook();
+  let daylight: ReturnType<typeof createDaylight> | undefined;
+  let rain: ReturnType<typeof createRain> | undefined;
+  let visor: ReturnType<typeof createVisor> | undefined;
+  let wet = 0;
+  let lastSeconds = Number.NaN;
+  let submerged = false;
+  let wasUnder = false;
+  const gale: [number, number] = [0, 0];
   let unsubscribeMedium: (() => void) | undefined;
   let bus: EventBus | undefined;
   let lastDpr = 0;
@@ -137,6 +164,7 @@ export function createThreeRenderService(
     water.setQuality(quality.preset);
     relief.setDetail(quality.preset !== 'low');
     sites?.setDetail(quality.preset !== 'low');
+    rain?.setDetail(quality.preset !== 'low');
     atmosphere.setQuality(quality.preset);
     if (quality.preset === 'low' && airExposure !== undefined) applyImmersion(target);
     camera.aspect = width / Math.max(1, height);
@@ -154,7 +182,7 @@ export function createThreeRenderService(
     cloudLayer: {
       assets: resources.assets,
       add(object) {
-        lightClouds(object, atmosphere.sunDirection, relief);
+        lightClouds(object, atmosphere.sunDirection, relief, atmosphere.print);
         scene.add(object);
       },
       remove(object) {
@@ -164,6 +192,11 @@ export function createThreeRenderService(
     diveLight: seaLight.dive,
     enableBasin(stones, passages, content) {
       seaLight.passages.replace(passages);
+      if (!daylight) {
+        daylight = createDaylight();
+        scene.add(daylight.fill, daylight.key);
+      }
+      atmosphere.setGrain(relief.grain);
       water.setRippleMap(relief.grain);
       if (content)
         sites ??= createSiteLights(
@@ -189,6 +222,7 @@ export function createThreeRenderService(
         // From a dry room on the sea bed, everything past the glass is still underwater.
         const wet = medium === 'water' || around !== undefined;
         sheltered = around !== undefined;
+        submerged = wet;
         if (wet) {
           airExposure ??= renderer.toneMappingExposure;
           readDepth(around ?? depth, true);
@@ -209,6 +243,57 @@ export function createThreeRenderService(
       still = weather.reducedMotion ?? false;
       seaLight.dive.reduce(still);
       water.setReducedMotion(still);
+    },
+    followSky(sky, dt, { roof, lit, reducedMotion, bright, ground }) {
+      look.read(sky, bright ? 1 : 0);
+      const flash = reducedMotion ? 0 : sky.flash;
+      const pixel = (camera.fov * Math.PI) / 180 / Math.max(1, canvas.height);
+      atmosphere.follow(look, sky, reducedMotion, pixel);
+      daylight?.apply(look, flash);
+      water.setWeather(sky.wind, sky.rain);
+      // Stone wets in under a minute and takes a few to dry. A sleeper wakes to it settled.
+      const jumped = !(Math.abs(sky.seconds - lastSeconds) < 5);
+      lastSeconds = sky.seconds;
+      wet = jumped
+        ? sky.rain
+        : wet + (sky.rain - wet) * (1 - Math.exp(-dt / (sky.rain > wet ? 14 : 75)));
+      relief.wetness.value = wet < 0.01 ? 0 : wet;
+      relief.wetSheen.value.copy(look.horizon);
+      const level = 0.7 * (look.keyPower / 3.7) + 0.3 * (look.fillPower / 1.34);
+      view.setLight(Math.min(1.1, 0.16 + 0.84 * level), look.dark, lit);
+      if (sky.rain > 0.02 && !submerged) {
+        if (!rain) {
+          rain = createRain(scene);
+          rain.setDetail(quality.preset !== 'low');
+        }
+        gale[0] = sky.drift[0] * sky.wind * 6;
+        gale[1] = sky.drift[1] * sky.wind * 6;
+        rain.update(
+          reducedMotion ? dt * 0.35 : dt,
+          camera,
+          sky.rain,
+          gale,
+          look.cloudLit,
+          roof,
+          ground,
+        );
+      } else rain?.hide();
+      const bare = !submerged && !roof && !lit && !view.inCockpit;
+      if (!visor && ((bare && sky.rain > 0.02) || wasUnder))
+        visor = createVisor((glass) => {
+          view.addGlass(glass);
+        });
+      if (wasUnder && !submerged && !view.inCockpit) visor?.soak();
+      wasUnder = submerged;
+      visor?.update(
+        dt,
+        bare ? sky.rain : 0,
+        submerged || view.inCockpit,
+        reducedMotion,
+        camera.aspect,
+        look.horizon,
+        look.ground,
+      );
     },
     advanceWeather(dt) {
       // D-029 reports in metre bands. Ease between them without polling the world.
@@ -303,6 +388,9 @@ export function createThreeRenderService(
       scene.traverse(route.remove);
       sites?.dispose();
       relief.dispose();
+      rain?.dispose();
+      visor?.dispose();
+      daylight?.dispose();
       seaLight.dive.dispose();
       water.dispose();
       atmosphere.dispose();
@@ -314,15 +402,48 @@ export function createThreeRenderService(
 export function createRenderSystem(
   service: ThreeRenderService,
   basinReducedMotion?: () => boolean,
+  bright: () => boolean = () => false,
 ): GameSystem {
   let lastMotion: boolean | undefined;
   let clock: GameClock | undefined;
   let removeMenu: (() => void) | undefined;
+  let services: GameServices | undefined;
+  let roofIn = 0;
+  let roof = false;
+  let room = false;
+  let offShelter: (() => void) | undefined;
+  const up = [0, 1, 0] as const;
+  const eye: [number, number, number] = [0, 0, 0];
+  const ground: Landing = (x, z) => {
+    const land = services?.world.heightAt(x, z) ?? null;
+    if (land === null) return null;
+    eye[0] = x;
+    eye[1] = land;
+    eye[2] = z;
+    return services?.world.sampleWater(eye).surfaceY ?? land;
+  };
+  function follow(game: GameServices, dt: number, reducedMotion: boolean) {
+    if (!game.sky) return;
+    roofIn -= dt;
+    if (roofIn <= 0 && game.sky.rain > 0.02) {
+      roofIn = 0.25;
+      const { x, y, z } = game.render.camera.position;
+      eye[0] = x;
+      eye[1] = y;
+      eye[2] = z;
+      roof = room || game.physics.raycast(eye, up, 24, ['static']) !== null;
+    }
+    service.followSky(game.sky, dt, { roof, lit: room, reducedMotion, bright: bright(), ground });
+  }
   return {
     id: 'render',
     order: SYSTEM_ORDER.render,
-    async init(services) {
+    async init(game) {
+      services = game;
       clock = services.clock;
+      offShelter = services.bus.on('shelter:changed', ({ inside, powered }) => {
+        room = inside && powered;
+      });
       service.connect(services.bus);
       service.setWaterSurfaces(services.world.waterSurfaces ?? []);
       if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('debug')) {
@@ -344,10 +465,12 @@ export function createRenderSystem(
           reducedMotion,
         });
       }
+      if (services) follow(services, clock?.paused ? 0 : dt, reducedMotion ?? false);
       if (!clock?.paused) service.advanceWeather(dt);
       service.render();
     },
     dispose: () => {
+      offShelter?.();
       removeMenu?.();
       service.dispose();
     },

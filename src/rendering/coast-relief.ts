@@ -1,4 +1,5 @@
 import {
+  Color,
   DataTexture,
   LinearFilter,
   LinearMipmapLinearFilter,
@@ -126,6 +127,18 @@ const surface = `
     smoothstep(-0.7, 0.45, dot(up, vec3(0.39, 0.45, -0.8))));
   vec3 tangentSlope = slope - up * dot(up, slope);
   normal = normalize(normal + mat3(viewMatrix) * tangentSlope * closeUp * mix(0.48, 0.83, stone));
+  if (wetness > 0.0 && p.y > 0.0) {
+    // Rain darkens what it soaks, and stands in the hollows of flat ground.
+    float soaked = wetness * smoothstep(0.1, 0.7, up.y);
+    diffuseColor.rgb *= 1.0 - soaked * mix(0.32, 0.44, stone);
+    float hollow = texture2D(coastRelief, p.xz * 0.071).b * 0.7 + grain.b * 0.3;
+    float film = soaked * (1.0 - stone) * smoothstep(0.90, 0.985, up.y)
+      * smoothstep(0.50, 0.38, hollow + 0.16 * (1.0 - wetness));
+    vec3 still = normalize(mix(normal, mat3(viewMatrix) * up, film));
+    float graze = 1.0 - abs(dot(still, normalize(vViewPosition)));
+    totalEmissiveRadiance += wetSheen * (0.07 * soaked * graze * graze + film * (0.03 + 0.55 * pow(graze, 3.0)))
+      * (1.0 - smoothstep(24.0, 70.0, rangeM));
+  }
 `;
 
 export function createRelief() {
@@ -133,8 +146,12 @@ export function createRelief() {
   let contact: DataTexture | undefined;
   let field: DataTexture | undefined;
   const fine = { value: true };
+  const wetness = { value: 0 };
+  const wetSheen = { value: new Color() };
   return {
     fine,
+    wetness,
+    wetSheen,
     get grain() {
       return (map ??= reliefMap());
     },
@@ -150,8 +167,10 @@ export function createRelief() {
       if (field) installSiteBounce(shader, field);
       shader.uniforms['coastRelief'] = { value: this.grain };
       shader.uniforms['fineRelief'] = fine;
+      shader.uniforms['wetness'] = wetness;
+      shader.uniforms['wetSheen'] = wetSheen;
       shader.fragmentShader =
-        'uniform sampler2D coastRelief;\nuniform bool fineRelief;\n' +
+        'uniform sampler2D coastRelief;\nuniform bool fineRelief;\nuniform float wetness;\nuniform vec3 wetSheen;\n' +
         shader.fragmentShader.replace('#include <normal_fragment_maps>', surface);
       if (contact && material.defines['BTK_STONE'] === 0) {
         shader.uniforms['groundContact'] = { value: contact };
