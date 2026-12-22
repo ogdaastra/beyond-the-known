@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { GameServices, Vec3 } from '../../src/contracts';
 import { enter, face, menu, outfit, prompt, save, type Host } from './field';
 
-const helm = (page: Page) => page.locator('.build-prompt:not([hidden])');
+const helm = (page: Page) => page.locator('.helm-prompt:not([hidden])');
 const notices = (page: Page) => page.locator('.hud-notifications');
 const gauge = (page: Page) => page.locator('.survey-gear');
 const items = (counts: Record<string, number>) =>

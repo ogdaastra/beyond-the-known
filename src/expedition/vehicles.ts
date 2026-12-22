@@ -163,7 +163,7 @@ export class Vehicles implements GameSystem, AirPocket {
   ) {
     this.veil.className = 'helm-veil';
     this.veil.hidden = true;
-    this.panel.className = 'build-prompt helm-prompt';
+    this.panel.className = 'helm-prompt';
     this.panel.setAttribute('role', 'status');
     this.panel.hidden = true;
     this.panel.append(this.line, this.help);
