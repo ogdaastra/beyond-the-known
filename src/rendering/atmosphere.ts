@@ -133,8 +133,10 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
     const below = Math.min(1, sea.uniforms.seaEyeDepth.value / 40);
     return daylight.value + (1 - daylight.value) * 0.6 * below;
   }
-  function refresh() {
+  function fit() {
     hasPanorama.value = panorama.value !== null && preset !== 'low';
+  }
+  function refresh() {
     fog.color.copy(underwater.value ? deepWater.copy(deep).multiplyScalar(gloaming()) : horizon);
     fog.density = underwater.value ? waterDensity : DENSITY * airFogScale.value;
     const limit = underwater.value || preset === 'low' ? 0 : preset === 'high' ? 192 : 96;
@@ -389,13 +391,13 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
     },
     setPanorama: (texture: Texture | null) => {
       panorama.value = texture;
-      refresh();
+      fit();
     },
     setQuality(next: QualityPreset) {
       preset = next;
       halo.value = preset === 'low' ? 0 : 1;
       stars?.setDetail(preset !== 'low');
-      refresh();
+      fit();
     },
     dispose() {
       motes?.dispose();
