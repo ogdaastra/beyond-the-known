@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { GameServices, Vec3 } from '../../src/contracts';
 import { enter, face, menu, outfit, prompt, save, type Host } from './field';
 
+const builder = (page: Page) => page.locator('.build-prompt:not([hidden])');
 const helm = (page: Page) => page.locator('.helm-prompt:not([hidden])');
 const notices = (page: Page) => page.locator('.hud-notifications');
 const gauge = (page: Page) => page.locator('.survey-gear');
@@ -96,11 +97,11 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   await expect(menu(page)).toContainText('30 metres of water');
   await menu(page).getByRole('button', { name: 'Launch', exact: true }).click();
   await expect(menu(page)).toBeHidden();
-  await expect(helm(page)).toHaveAttribute('data-blocked', '');
+  await expect(builder(page)).toHaveAttribute('data-blocked', '');
   await face(page, [-52, -0.9, 12], [-58, -1.2, 5]);
-  await expect(helm(page)).toContainText('E · Launch');
+  await expect(builder(page)).toContainText('E · Launch');
   await page.keyboard.press('e');
-  await expect(helm(page)).toHaveCount(0);
+  await expect(builder(page)).toHaveCount(0);
   const built = await saved(page);
   expect(built.fleet).toHaveLength(1);
   const left = (item: string) =>
@@ -208,12 +209,12 @@ test('a Manta docks with a room under the sea, and its pilot walks in dry', asyn
   await menu(page).getByRole('button', { name: 'Vehicle dock' }).click();
   await menu(page).getByRole('button', { name: 'Place', exact: true }).click();
   await expect(menu(page)).toBeHidden();
-  await expect(helm(page)).toContainText('E · Build vehicle dock');
+  await expect(builder(page)).toContainText('E · Build vehicle dock');
   await page.keyboard.press('e');
   await expect
     .poll(async () => (await saved(page)).habitats[0]?.pieces.length, { timeout: 20000 })
     .toBe(3);
-  await expect(helm(page)).toHaveCount(0);
+  await expect(builder(page)).toHaveCount(0);
 
   // Its nose points at the room, so its left side faces -Z here.
   await face(page, at(-14.4, 1.7, -2.6), at(-14.2, 3, 1));
