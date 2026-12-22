@@ -1,9 +1,9 @@
 import { audioCueId, type AudioCueId } from '../contracts';
 import { TAU, crumbs, hit, noise, partials, ring, type FieldSound } from './field-sounds';
 
-type Voice = (t: number, dt: number) => number;
+export type Voice = (t: number, dt: number) => number;
 
-const arch = (t: number, from: number, rise: number, to: number, fall: number) =>
+export const arch = (t: number, from: number, rise: number, to: number, fall: number) =>
   Math.max(0, Math.min(1, (t - from) / rise)) * Math.max(0, Math.min(1, (to - t) / fall));
 
 /** A voice heard down a long valley of water. Its echoes lose their edge as they come back. */
@@ -31,7 +31,7 @@ function valley(voice: Voice, wet: number, decay: number): Voice {
 }
 
 /** Folds of flesh opening and closing `pitch(t)` times a second, in a body of the given sizes. */
-function throat(
+export function throat(
   pitch: (t: number) => number,
   bodies: readonly (readonly [frequency: number, width: number, level: number])[],
   breath = 0.05,
@@ -300,8 +300,19 @@ const furl: FieldSound = {
   },
 };
 
-/** Animals of the sea. Each has a captioned first call and an uncaptioned `_on` for the rest. */
-const calls: readonly (readonly [name: string, caption: string, sound: FieldSound])[] = [
+type Call = readonly [name: string, caption: string, sound: FieldSound];
+
+/** A captioned first call for each animal, and an uncaptioned `_on` for the rest. */
+export const callsOf = (calls: readonly Call[]): ReadonlyMap<AudioCueId, FieldSound> =>
+  new Map(
+    calls.flatMap(([name, caption, sound]): [AudioCueId, FieldSound][] => [
+      [audioCueId(name), { ...sound, caption }],
+      [audioCueId(`${name}_on`), sound],
+    ]),
+  );
+
+/** Animals of the sea. */
+export const wildlifeSounds = callsOf([
   ['giant_far', 'Far off, a long low call. It takes a while to end.', farCall],
   ['giant_near', 'A call from close by, low enough to feel.', nearCall],
   ['giant_blow', 'A great rush of breath at the surface.', blow],
@@ -313,11 +324,4 @@ const calls: readonly (readonly [name: string, caption: string, sound: FieldSoun
   ['warden_rush', 'Silt bursts up. Something heavy is coming.', wardenRush],
   ['warden_strike', 'A heavy blow.', strike],
   ['fans_close', 'Soft arms draw in all around.', furl],
-];
-
-export const wildlifeSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map(
-  calls.flatMap(([name, caption, sound]): [AudioCueId, FieldSound][] => [
-    [audioCueId(name), { ...sound, caption }],
-    [audioCueId(`${name}_on`), sound],
-  ]),
-);
+]);

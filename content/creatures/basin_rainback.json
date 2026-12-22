@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "basin_rainback",
+  "name": "Rainback",
+  "regions": ["arrival_basin"],
+  "scanDiscovery": "basin_rain_walkers",
+  "habit": "comes_with_rain",
+  "grounds": [
+    {
+      "at": [4, 8, 80],
+      "radius": 4.5,
+      "count": 5
+    },
+    {
+      "at": [3, 3.5, 19],
+      "radius": 5,
+      "count": 6
+    },
+    {
+      "at": [12, 4.6, 30],
+      "radius": 4.5,
+      "count": 5
+    }
+  ],
+  "spoilerTier": 0
+}

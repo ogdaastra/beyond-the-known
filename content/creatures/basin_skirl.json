@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "basin_skirl",
+  "name": "Skirl",
+  "regions": ["arrival_basin", "submerged_ruins"],
+  "scanDiscovery": "basin_quick_colony",
+  "habit": "burrows",
+  "grounds": [
+    {
+      "at": [44, 9.2, 71],
+      "radius": 6.5,
+      "count": 9
+    },
+    {
+      "at": [26, 4.2, 19],
+      "radius": 7,
+      "count": 11
+    },
+    {
+      "at": [17, 11.5, -78],
+      "radius": 7,
+      "count": 9
+    },
+    {
+      "at": [50, 6.5, -134],
+      "radius": 6,
+      "count": 8
+    }
+  ],
+  "spoilerTier": 0
+}

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "basin_ledge_kite",
+  "name": "Ledge Kite",
+  "regions": ["arrival_basin", "submerged_ruins"],
+  "scanDiscovery": "basin_ledge_kites",
+  "habit": "soars",
+  "grounds": [
+    {
+      "at": [34, 37, 50],
+      "radius": 17,
+      "count": 4
+    },
+    {
+      "at": [-42, 27, 2],
+      "radius": 19,
+      "count": 3
+    },
+    {
+      "at": [6, 31, -192],
+      "radius": 20,
+      "count": 3
+    }
+  ],
+  "roosts": [
+    [33, 21.7, 50.5],
+    [-33.5, 15, 29.5],
+    [8, 13, -176]
+  ],
+  "spoilerTier": 0
+}

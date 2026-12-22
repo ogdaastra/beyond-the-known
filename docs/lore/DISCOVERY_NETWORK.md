@@ -2,8 +2,8 @@
 
 # The whole discovery network
 
-The game holds 35 discoveries in two regions today: the 29 counted below and one for each of six
-animals. The full mystery needs the 90 in [MYSTERY_GRAPH.md](MYSTERY_GRAPH.md). With optional finds for
+The game holds 44 discoveries in two regions today: the 29 counted below, one for each of twelve
+animals, and three signs of animals. The full mystery needs the 90 in [MYSTERY_GRAPH.md](MYSTERY_GRAPH.md). With optional finds for
 curious players the whole planet reaches about 180, inside the 150 to 250 that the game aims for.
 
 ---

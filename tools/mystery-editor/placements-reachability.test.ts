@@ -37,6 +37,16 @@ function loadSurvey() {
   return survey(tiles);
 }
 
+/** Ways of living that need air. */
+const onLand: ReadonlySet<string> = new Set([
+  'burrows',
+  'wades',
+  'comes_with_rain',
+  'soars',
+  'swarms',
+  'drifts',
+]);
+
 /** Finds made by scanning an animal that moves. Their place is wherever its species lives. */
 const wandering = (bundle: ContentBundle) =>
   new Set(bundle.creatures.flatMap(({ habit, scanDiscovery }) => (habit ? [scanDiscovery] : [])));
@@ -163,13 +173,71 @@ describe('focus-area placements and reachability', () => {
     }
   });
 
+  it('gives every animal of the land and the air a place that suits it, within reach', () => {
+    const { bundle } = loadMainBundle();
+    const { sample } = loadSurvey();
+    const spawn = bundle.regions.find((r) => r.id === 'arrival_basin')?.spawn;
+    if (!spawn) throw new Error('No spawn');
+    const visited = reachableCellsFromSpawn(sample, spawn);
+    const alive = bundle.creatures.filter(
+      ({ habit, deprecated }) => habit && !deprecated && onLand.has(habit),
+    );
+    expect(alive).toHaveLength(onLand.size);
+    const ground = (x: number, z: number) => {
+      const y = sample(Math.round(x / 2) * 2, Math.round(z / 2) * 2);
+      if (y === null) throw new Error(`No ground at ${String(x)}, ${String(z)}`);
+      return y;
+    };
+
+    for (const { id, habit, grounds = [], round = [], roosts = [], regions } of alive) {
+      expect(grounds.length, `${id} lives somewhere`).toBeGreaterThan(0);
+      for (const { at, radius } of grounds) {
+        const [x, y, z] = at;
+        const name = `${id} at ${String(x)}, ${String(z)}`;
+        const home = bundle.regions.find(
+          ({ bounds: { min, max } }) => x >= min[0] && x < max[0] && z >= min[2] && z < max[2],
+        );
+        expect(regions, name).toContain(home?.id);
+        const here = ground(x, z);
+        if (habit === 'soars') {
+          expect(y - Math.max(0, here), `${name} is high up`).toBeGreaterThan(12);
+          continue;
+        }
+        if (habit === 'wades') {
+          expect(here, `${name} sleeps out of its depth`).toBeLessThan(-3);
+          continue;
+        }
+        expect(Math.abs(y - here), `${name} is on the ground`).toBeLessThan(0.7);
+        const key = `${String(Math.round(x / 2) * 2)},${String(Math.round(z / 2) * 2)}`;
+        expect(visited.has(key), `${name} can be reached`).toBe(true);
+        for (let i = 0; i < 8; i++) {
+          const edge = ground(x + Math.sin(i * 0.785) * radius, z + Math.cos(i * 0.785) * radius);
+          expect(edge, `${name} stays dry`).toBeGreaterThan(-0.1);
+          expect(Math.abs(edge - here) / radius, `${name} is not a cliff`).toBeLessThan(0.45);
+        }
+      }
+      if (habit === 'wades') {
+        const beds = round.map(([x, , z]) => ground(x, z));
+        expect(beds[0], `${id} starts out in the sea`).toBeLessThan(-3);
+        expect(beds.filter((y) => y > 0.2).length, `${id} walks a beach`).toBeGreaterThan(6);
+        expect(Math.max(...beds), `${id} keeps to the shore`).toBeLessThan(1.2);
+      }
+      for (const [x, y, z] of roosts) {
+        expect(Math.abs(y - ground(x, z)), `${id} roosts on rock`).toBeLessThan(3);
+        expect(y, `${id} roosts high`).toBeGreaterThan(8);
+      }
+    }
+  });
+
   it('gives every animal that moves real water to live in, within reach', () => {
     const { bundle } = loadMainBundle();
     const { sample } = loadSurvey();
     const spawn = bundle.regions.find((r) => r.id === 'arrival_basin')?.spawn;
     if (!spawn) throw new Error('No spawn');
     const visited = reachableCellsFromSpawn(sample, spawn);
-    const alive = bundle.creatures.filter(({ habit, deprecated }) => habit && !deprecated);
+    const alive = bundle.creatures.filter(
+      ({ habit, deprecated }) => habit && !deprecated && !onLand.has(habit),
+    );
     expect(alive).toHaveLength(6);
 
     for (const { id, habit, grounds = [], round = [], regions } of alive) {

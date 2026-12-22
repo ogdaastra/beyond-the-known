@@ -122,6 +122,24 @@
       "kind": "landmark",
       "position": [-44, 7.154624938964844, 72],
       "yawDegrees": 0
+    },
+    {
+      "id": "basin_site_20",
+      "kind": "landmark",
+      "position": [4, 8, 80],
+      "yawDegrees": 0
+    },
+    {
+      "id": "basin_site_21",
+      "kind": "landmark",
+      "position": [-14, 3.7349390983581543, 56],
+      "yawDegrees": 0
+    },
+    {
+      "id": "basin_site_22",
+      "kind": "landmark",
+      "position": [-4, 1.25, -20],
+      "yawDegrees": 0
     }
   ],
   "pointsOfInterest": [
@@ -143,7 +161,10 @@
     "basin_site_16",
     "basin_site_17",
     "basin_site_18",
-    "basin_site_19"
+    "basin_site_19",
+    "basin_site_20",
+    "basin_site_21",
+    "basin_site_22"
   ],
   "paths": [
     {
@@ -179,6 +200,17 @@
     {
       "id": "basin_swim",
       "stops": ["basin_site_09", "basin_site_14", "basin_site_15", "basin_site_16"]
+    },
+    {
+      "id": "basin_signs",
+      "stops": [
+        "basin_pad",
+        "basin_site_20",
+        "basin_site_21",
+        "basin_site_04",
+        "basin_site_22",
+        "basin_site_08"
+      ]
     }
   ]
 }

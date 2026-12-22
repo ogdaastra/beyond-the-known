@@ -207,6 +207,18 @@ export const creatureHabitSchema = z.enum([
   'furls',
   /** Enormous, on one long round, and takes no notice of anybody. */
   'roams',
+  /** Small and quick. Feeds by day round its burrows, and runs for them. */
+  'burrows',
+  /** Tall and slow. Sleeps on the sea bed, and walks the shore from dusk until dawn. */
+  'wades',
+  /** Shut tight under a shell until it rains. */
+  'comes_with_rain',
+  /** Circles in rising air by day, and roosts on high rock. */
+  'soars',
+  /** Very small, very many, and lit. Out over the plants after dusk. */
+  'swarms',
+  /** Rises from damp ground in mist and early light, and goes where the air goes. */
+  'drifts',
 ]);
 export type CreatureHabit = z.infer<typeof creatureHabitSchema>;
 
@@ -225,13 +237,15 @@ export const creatureDefinitionSchema = z
           .object({
             at: vec3Schema,
             radius: z.number().positive().max(60),
-            count: z.number().int().min(1).max(80),
+            count: z.number().int().min(1).max(160),
           })
           .strict(),
       )
       .optional(),
     /** A closed course that it follows for ever, in metres. */
     round: z.array(vec3Schema).min(4).optional(),
+    /** Where it spends the hours that do not suit it, when that is not on its grounds. */
+    roosts: z.array(vec3Schema).min(1).optional(),
     /** Discovery recorded when the creature is scanned. */
     scanDiscovery: stableIdSchema.optional(),
     spoilerTier: spoilerTierSchema,

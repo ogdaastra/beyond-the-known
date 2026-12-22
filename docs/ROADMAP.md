@@ -5,15 +5,13 @@ What still has to be made for Beyond the Known, in rough order. No story spoiler
 The first two regions are playable today: movement, diving, scanning, listening, the journal, the first
 discovery chain and its revelation, gathering, salvage, blueprints, making, the Skimmer, homes on land
 and under water, the Manta, day and night, weather, cold and pressure, three difficulty modes and the
-first sea animals. Everything below is still to come.
+first animals of the sea, the land and the air. Everything below is still to come.
 
 ## The first two regions, finished
 
 - **Every view worth stopping for.** Any interesting spot in the Arrival Basin and the Submerged Ruins
   looks finished by day, by night, under water and indoors. No bare ground, floating objects, visible
   seams, repeated props or placeholder shapes.
-- **Life on land and in the air.** Both are almost empty today. Small ground animals, things that fly or
-  drift, and signs of animals you have not seen yet.
 - **One complete expedition.** Go out, find something, gather, make, build, pilot, get into trouble, get
   out of it, discover something and come home in 30 to 60 minutes of joined-up play. There is more than
   one way to do it, and running low on power can be recovered from.
@@ -139,7 +137,7 @@ And across all of them:
 
 ## The mystery
 
-- **The whole discovery network.** 150 to 250 discoveries that each mean something. There are 35 today.
+- **The whole discovery network.** 150 to 250 discoveries that each mean something. There are 44 today.
   Each has a deliberate place, something you do, clear feedback and a purpose. Pickups, repeat scans and
   recipes do not count.
 - **Threads across regions.** Something in one region changes what another one meant, and more than one

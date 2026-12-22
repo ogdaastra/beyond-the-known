@@ -107,7 +107,7 @@ import { Skimmer } from './expedition/skimmer';
 import { SurvivalSystem } from './expedition/survival-system';
 import { Vehicles } from './expedition/vehicles';
 import { Wildlife } from './gameplay/wildlife';
-import { LivingSea, drifters, type Lamp } from './wildlife';
+import { LivingLand, LivingSea, drifters, type LandSenses, type Lamp } from './wildlife';
 import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
@@ -138,7 +138,7 @@ declare global {
     /** Read-only status for automated browser tests. */
     __BTK_STATUS__?: BootStatus;
     /** Full service access for debugging; only with ?debug or in dev builds. */
-    __BTK__?: GameServices & { livingSea?: LivingSea };
+    __BTK__?: GameServices & { livingSea?: LivingSea; livingLand?: LivingLand };
   }
 }
 
@@ -836,32 +836,35 @@ async function boot(): Promise<void> {
     const scanner = new ScannerSystem();
     const shining: Lamp[] = [];
     const pod = drifters(content);
+    const senses: Omit<LandSenses, 'indoors'> = {
+      craft: () => vehicles?.hullAt ?? null,
+      lamps: () => {
+        shining.length = 0;
+        const beam = gear.shining;
+        if (beam) shining.push(beam);
+        if (habitats) shining.push(...habitats.windows);
+        return shining;
+      },
+      still: () => settings.values.reducedMotion,
+      watch: (id, discovery, site) => {
+        const offScan = scanner.register(id, discovery);
+        const offFocus = interaction.register(id, 'scan', site);
+        return () => {
+          offFocus();
+          offScan();
+        };
+      },
+    };
     systems.push(
       scanner,
       new Wildlife(interaction, scanner),
       new LivingSea(
         {
-          craft: () => vehicles?.hullAt ?? null,
-          lamps: () => {
-            shining.length = 0;
-            const beam = gear.shining;
-            if (beam) shining.push(beam);
-            if (habitats) shining.push(...habitats.windows);
-            return shining;
-          },
+          ...senses,
           solids: () => habitats?.windows ?? [],
-          still: () => settings.values.reducedMotion,
           struck: (craft) => {
             if (craft) vehicles?.shoved();
             else survival?.shoved();
-          },
-          watch: (id, discovery, site) => {
-            const offScan = scanner.register(id, discovery);
-            const offFocus = interaction.register(id, 'scan', site);
-            return () => {
-              offFocus();
-              offScan();
-            };
           },
         },
         pod && {
@@ -870,6 +873,7 @@ async function boot(): Promise<void> {
           charged: () => !!localLight?.bank.solved,
         },
       ),
+      new LivingLand({ ...senses, indoors: () => !!habitats?.here() }),
       new FocusSites(interaction, scanner, pod),
       fieldGoals((id) => physical.some(({ puzzle, bank }) => puzzle === id && bank.solved)),
     );
@@ -940,7 +944,12 @@ async function startScene(
 
   if (import.meta.env.DEV || params.has('debug')) {
     const livingSea = systems.find((system) => system instanceof LivingSea);
-    window.__BTK__ = Object.assign(services, livingSea && { livingSea });
+    const livingLand = systems.find((system) => system instanceof LivingLand);
+    window.__BTK__ = Object.assign(
+      services,
+      livingSea && { livingSea },
+      livingLand && { livingLand },
+    );
     console.info('[debug] services exposed as window.__BTK__');
   }
 

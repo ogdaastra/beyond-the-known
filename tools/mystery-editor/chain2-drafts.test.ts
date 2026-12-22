@@ -79,17 +79,17 @@ describe('Chain 2 Silent City content drafts', () => {
 
     expect(bundle.regions).toHaveLength(6);
     expect(bundle.discoveries.filter((d) => d.region === 'silent_city')).toHaveLength(18);
-    expect(bundle.discoveries).toHaveLength(53);
+    expect(bundle.discoveries).toHaveLength(62);
     expect(bundle.patterns).toHaveLength(10);
     expect(bundle.insights).toHaveLength(9);
     expect(bundle.puzzles).toHaveLength(4);
-    expect(bundle.creatures).toHaveLength(9);
+    expect(bundle.creatures).toHaveLength(15);
     expect(bundle.structures).toHaveLength(17);
 
     const report = validateContentGraph(bundle);
     expect(report.errors).toEqual([]);
     expect(report.warnings).toEqual([]);
-    expect(report.reachableDiscoveries.size).toBe(53);
+    expect(report.reachableDiscoveries.size).toBe(62);
     expect(report.reachableInsights.size).toBe(9);
   });
 

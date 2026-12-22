@@ -1,12 +1,4 @@
-import {
-  DynamicDrawUsage,
-  InstancedBufferAttribute,
-  InstancedMesh,
-  Mesh,
-  Vector3,
-  type BufferGeometry,
-  type MeshStandardMaterial,
-} from 'three';
+import { Mesh, Vector3, type BufferGeometry, type MeshStandardMaterial } from 'three';
 import {
   SYSTEM_ORDER,
   audioCueId,
@@ -24,6 +16,8 @@ import {
 import { Bed } from './beds';
 import { colossus, fan, glint, lancer, warden, wick } from './bodies';
 import { Colossus, SPACING } from './colossus';
+import { Herd, type Look } from './herd';
+import type { LandHabit } from './land';
 import { Lancer } from './lancer';
 import { Motes } from './motes';
 import { STROKE as CYCLE, type Pod } from './pod';
@@ -32,7 +26,7 @@ import { Round, type Point } from './round';
 import { apart, clamp, ease, pose, type Lamp, type Rover, type Sea, type Visitor } from './sea';
 import { Shoal, type Fright } from './shoal';
 import { Sighting } from './sighting';
-import { enliven, furl, hide, JOINTS, swim, trail, type Hide } from './skin';
+import { enliven, furl, hide, JOINTS, swim, trail } from './skin';
 import { Warden } from './warden';
 import { Wick } from './wick';
 
@@ -72,10 +66,11 @@ const chance = (n: number) => (((Math.sin(n * 12.9898) * 43758.5453) % 1) + 1) %
 /** Shoals and beds further off than this are left alone. */
 const NEAR = 80;
 
-const skins: Readonly<
-  Record<CreatureHabit, { readonly body: () => BufferGeometry; readonly hide: Hide }>
-> = {
+type SeaHabit = Exclude<CreatureHabit, LandHabit>;
+
+const skins: Readonly<Record<SeaHabit, Look>> = {
   shoals: {
+    name: 'sea-glint',
     body: glint,
     hide: {
       name: 'glint',
@@ -86,6 +81,7 @@ const skins: Readonly<
     },
   },
   comes_to_light: {
+    name: 'sea-wick',
     body: wick,
     hide: {
       name: 'wick',
@@ -95,6 +91,7 @@ const skins: Readonly<
     },
   },
   hunts: {
+    name: 'sea-lancer',
     body: lancer,
     hide: {
       name: 'lancer',
@@ -105,6 +102,7 @@ const skins: Readonly<
     },
   },
   keeps_ground: {
+    name: 'sea-warden',
     body: warden,
     hide: {
       name: 'warden',
@@ -115,71 +113,19 @@ const skins: Readonly<
     },
   },
   furls: {
+    name: 'sea-fan',
     body: fan,
     hide: { name: 'fan', frame: furl, marks: 18, depth: 0.25, glow: 0xff74b4 },
   },
   roams: {
+    name: 'sea-colossus',
     body: colossus,
     hide: { name: 'colossus', frame: trail(SPACING), marks: 0.9, depth: 0.55, glow: 0xa9dcff },
   },
 };
 
-/** A draw for every one of a kind, however many there are. */
-class Herd {
-  readonly mesh: InstancedMesh<BufferGeometry, MeshStandardMaterial>;
-  readonly live: InstancedBufferAttribute;
-  readonly matrices: Float32Array;
-
-  constructor(
-    render: GameServices['render'],
-    habit: CreatureHabit,
-    readonly most: number,
-    time: { value: number },
-  ) {
-    const { body, hide: coat } = skins[habit];
-    const geometry = body();
-    this.live = new InstancedBufferAttribute(new Float32Array(most * 3), 3);
-    this.live.setUsage(DynamicDrawUsage);
-    geometry.setAttribute('live', this.live);
-    this.mesh = new InstancedMesh(geometry, hide(), most);
-    this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-    this.matrices = this.mesh.instanceMatrix.array as Float32Array;
-    this.mesh.name = `sea-${coat.name}`;
-    this.mesh.frustumCulled = false;
-    this.mesh.visible = false;
-    render.add(this.mesh, 'world');
-    enliven(this.mesh.material, coat, time);
-  }
-
-  /** `count` of them were written this frame. */
-  show(count: number): void {
-    const { mesh, live } = this;
-    mesh.count = count;
-    mesh.visible = count > 0;
-    if (!count) return;
-    mesh.instanceMatrix.clearUpdateRanges();
-    mesh.instanceMatrix.addUpdateRange(0, count * 16);
-    mesh.instanceMatrix.needsUpdate = true;
-    live.clearUpdateRanges();
-    live.addUpdateRange(0, count * 3);
-    live.needsUpdate = true;
-  }
-
-  put(slot: number, { position, nose, roll, beat }: Rover, light: number, spread = 0): void {
-    pose(this.matrices, slot, position, 0, nose[0], nose[1], nose[2], 1, roll);
-    this.live.setXYZ(slot, beat, light, spread);
-  }
-
-  dispose(render: GameServices['render']): void {
-    render.remove(this.mesh);
-    this.mesh.geometry.dispose();
-    this.mesh.material.dispose();
-    this.mesh.dispose();
-  }
-}
-
 /** How far off each can be scanned, in metres. */
-const reach: Readonly<Record<CreatureHabit, number>> = {
+const reach: Readonly<Record<SeaHabit, number>> = {
   shoals: 11,
   comes_to_light: 8,
   hunts: 15,
@@ -188,7 +134,7 @@ const reach: Readonly<Record<CreatureHabit, number>> = {
   roams: 26,
 };
 
-type Grown = CreatureDefinition & { readonly habit: CreatureHabit };
+type Grown = CreatureDefinition & { readonly habit: SeaHabit };
 
 /**
  * Everything that swims, waits, hunts or passes by in the sea. Each animal minds its own affairs
@@ -199,9 +145,9 @@ export class LivingSea implements GameSystem {
   readonly order = SYSTEM_ORDER.gameplay - 1;
   private services: GameServices | null = null;
   private readonly off: Unsubscribe[] = [];
-  private readonly herds = new Map<CreatureHabit, Herd>();
-  private readonly sightings = new Map<CreatureHabit, Sighting>();
-  private readonly found = new Map<CreatureHabit, DiscoveryId>();
+  private readonly herds = new Map<SeaHabit, Herd>();
+  private readonly sightings = new Map<SeaHabit, Sighting>();
+  private readonly found = new Map<SeaHabit, DiscoveryId>();
   private motes: Motes | null = null;
   readonly shoals: Shoal[] = [];
   readonly wicks: Wick[] = [];
@@ -274,7 +220,7 @@ export class LivingSea implements GameSystem {
     this.services = services;
     const { render, content, world, bus } = services;
     const species = content.bundle.creatures.filter(
-      (one): one is Grown => !!one.habit && !one.deprecated,
+      (one): one is Grown => !!one.habit && one.habit in skins && !one.deprecated,
     );
     const { company } = this;
     if (!species.length && !company) return;
@@ -333,7 +279,7 @@ export class LivingSea implements GameSystem {
       this.giant = { mesh, spine };
     } else {
       if (!total) return;
-      this.herds.set(habit, new Herd(render, habit, total, this.time));
+      this.herds.set(habit, new Herd(render, skins[habit], total, this.time));
       grounds.forEach(({ at, radius, count }, i) => {
         if (habit === 'shoals') this.shoals.push(new Shoal(at, radius, count, i * 1.9 + 0.6));
         if (habit === 'keeps_ground') this.wardens.push(new Warden(at, i + 1));

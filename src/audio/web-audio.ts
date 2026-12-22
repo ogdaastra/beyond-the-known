@@ -5,6 +5,7 @@ import { habitatSounds } from './habitat-sounds';
 import { vehicleSounds } from './vehicle-sounds';
 import { bodySounds } from './body-sounds';
 import { weatherSounds } from './weather-sounds';
+import { landSounds } from './land-sounds';
 import { wildlifeSounds } from './wildlife-sounds';
 import { RainVoice } from './rain-voice';
 import { RoomVoice } from './room-voice';
@@ -76,6 +77,7 @@ const computed = new Map([
   ...weatherSounds,
   ...bodySounds,
   ...wildlifeSounds,
+  ...landSounds,
 ]);
 
 const cues = new Map<AudioCueId, Tone>([
