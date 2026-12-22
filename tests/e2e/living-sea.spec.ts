@@ -53,7 +53,7 @@ test('a shoal lives on its own, parts for a swimmer, and can be scanned', async 
   expect(Math.hypot(x - (before[0] ?? 0), z - (before[2] ?? 0))).toBeGreaterThan(1);
 
   await face(page, [x, y - 0.5, z + 5.5], [x, y, z]);
-  await expect(prompt(page)).toContainText('Scan', { timeout: 15000 });
+  await expect(prompt(page)).toContainText('scan', { timeout: 15000 });
   await page.keyboard.down('q');
   await expect
     .poll(
@@ -69,7 +69,9 @@ test('a shoal lives on its own, parts for a swimmer, and can be scanned', async 
     .toBe(true);
   await page.keyboard.up('q');
 
-  await face(page, [x, y, z], [x, y, z - 5]);
+  // Right into the middle of it, wherever it has got to.
+  const [mx = 0, my = 0, mz = 0] = (await look(page)).shoal?.middle ?? [];
+  await face(page, [mx, my - 1, mz], [mx, my, mz - 5]);
   await expect
     .poll(async () => (await look(page)).shoal?.fear, { timeout: 15000 })
     .toBeGreaterThan(0.25);
@@ -92,6 +94,36 @@ test('a lamp at night gathers one animal and shuts another', async ({ page }) =>
 
   await page.keyboard.press('l');
   await expect.poll(async () => (await look(page)).drawn.length, { timeout: 30000 }).toBe(0);
+});
+
+test('headlights gather them round a vehicle, and its motor sends them off', async ({ page }) => {
+  await enter(page);
+  await watchNotices(page);
+  const cell = { id: 1, vehicle: 'veh_manta', hull: 1, charge: 100, cargo: [], bays: [] };
+  const lies = { position: [-60, -10, -30], heading: 0.6, piloted: true };
+  await outfit(page, { pack: [], fleet: [{ ...cell, ...lies }] }, NIGHT);
+  await expect(page.locator('.helm-prompt')).toContainText('Leave the Manta', { timeout: 30000 });
+  // It launches with its lights on.
+  await expect
+    .poll(async () => Math.min(...(await look(page)).drawn), { timeout: 90000 })
+    .toBeLessThan(9);
+  await page.keyboard.press('l');
+  await expect.poll(async () => (await look(page)).drawn.length, { timeout: 30000 }).toBe(0);
+  await page.keyboard.press('l');
+  await expect
+    .poll(async () => (await look(page)).drawn.length, { timeout: 60000 })
+    .toBeGreaterThan(0);
+
+  const startled = () =>
+    page.evaluate(
+      () => (window as Host).__BTK__?.livingSea?.wicks.filter((w) => w.mood === 'startled').length,
+    );
+  expect(await startled()).toBe(0);
+  await page.keyboard.down('Shift');
+  await page.keyboard.down('w');
+  await expect.poll(startled, { timeout: 15000, intervals: [100] }).toBeGreaterThan(0);
+  await page.keyboard.up('w');
+  await page.keyboard.up('Shift');
 });
 
 test('an animal warns before it charges, and lets you leave', async ({ page }) => {

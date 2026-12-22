@@ -168,7 +168,7 @@
       "They keep living when nobody interferes"
     ],
     "passes": false,
-    "note": "Vehicles already report noise apart from speed (D-054)."
+    "note": "In the pull request from solo/wildlife-that-reacts (D-058). Check it on the live site, then set passes."
   },
   {
     "id": "ruins-creature-behaviour",
@@ -189,7 +189,8 @@
       "Its size is hard to judge at first",
       "It is not hostile and does not repeat on a script"
     ],
-    "passes": false
+    "passes": false,
+    "note": "In the pull request from solo/wildlife-that-reacts (D-058). Check it on the live site, then set passes."
   },
   {
     "id": "pressure-cold-exposure",
