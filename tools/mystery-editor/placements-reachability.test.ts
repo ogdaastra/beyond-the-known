@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { discoveryId, insightId, puzzleId } from '../../src/contracts';
+import { discoveryId, insightId, puzzleId, type ContentBundle } from '../../src/contracts';
 import {
   SimulationClock,
   TypedEventBus,
@@ -36,6 +36,10 @@ function loadSurvey() {
   });
   return survey(tiles);
 }
+
+/** Finds made by scanning an animal that moves. Their place is wherever its species lives. */
+const wandering = (bundle: ContentBundle) =>
+  new Set(bundle.creatures.flatMap(({ habit, scanDiscovery }) => (habit ? [scanDiscovery] : [])));
 
 function isBlockedByBasinStone(x: number, z: number): boolean {
   return basinStones.some(([[u, sy, v], [w, sh, d], yaw]) => {
@@ -107,7 +111,7 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
 
     const visited = reachableCellsFromSpawn(sample, region.spawn);
     const basinDiscoveries = bundle.discoveries.filter(
-      (d) => d.region === 'arrival_basin' && !d.deprecated,
+      (d) => d.region === 'arrival_basin' && !d.deprecated && !wandering(bundle).has(d.id),
     );
     expect(basinDiscoveries.length).toBeGreaterThanOrEqual(16);
 
@@ -156,6 +160,36 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
       const gx = Math.round(x / 2) * 2;
       const gz = Math.round(z / 2) * 2;
       expect(visited.has(`${String(gx)},${String(gz)}`), `${d.id} reachable from spawn`).toBe(true);
+    }
+  });
+
+  it('gives every animal that moves real water to live in, within reach', () => {
+    const { bundle } = loadMainBundle();
+    const { sample } = loadSurvey();
+    const spawn = bundle.regions.find((r) => r.id === 'arrival_basin')?.spawn;
+    if (!spawn) throw new Error('No spawn');
+    const visited = reachableCellsFromSpawn(sample, spawn);
+    const alive = bundle.creatures.filter(({ habit, deprecated }) => habit && !deprecated);
+    expect(alive).toHaveLength(6);
+
+    for (const { id, habit, grounds = [], round = [], regions } of alive) {
+      const rooted = habit === 'furls' || habit === 'keeps_ground';
+      const places = [...grounds.map(({ at }) => at), ...round];
+      expect(places.length, `${id} lives somewhere`).toBeGreaterThan(0);
+      for (const [x, y, z] of places) {
+        const name = `${id} at ${String(x)}, ${String(z)}`;
+        const home = bundle.regions.find(
+          ({ bounds: { min, max } }) => x >= min[0] && x < max[0] && z >= min[2] && z < max[2],
+        );
+        expect(regions, name).toContain(home?.id);
+        expect(y, `${name} is in the sea`).toBeLessThan(-1);
+        const [gx, gz] = [Math.round(x / 2) * 2, Math.round(z / 2) * 2];
+        const bed = sample(gx, gz);
+        if (bed === null) throw new Error(`${name} has no sea bed`);
+        // Rooted ones are set down on the bed below. The rest need open water under them.
+        expect(bed, `${name} is above the bed`).toBeLessThan(rooted ? -4 : y - 2);
+        expect(visited.has(`${String(gx)},${String(gz)}`), `${name} can be reached`).toBe(true);
+      }
     }
   });
 
@@ -318,7 +352,9 @@ describe('focus-area placements and reachability (T-M2-A3-30)', () => {
     const discById = new Map(bundle.discoveries.map((d) => [d.id, d]));
     for (const creature of bundle.creatures) {
       if (creature.deprecated) continue;
-      expect(creature.model, `${creature.id} model path`).toMatch(/^models\/creatures\/.+\.glb$/);
+      // A species with a habit has a body built in code, in src/wildlife/bodies.ts.
+      if (!creature.habit)
+        expect(creature.model, `${creature.id} model path`).toMatch(/^models\/creatures\/.+\.glb$/);
       expect(creature.scanDiscovery, `${creature.id} scanDiscovery`).toBeDefined();
       if (creature.scanDiscovery) {
         const linked = discById.get(creature.scanDiscovery);

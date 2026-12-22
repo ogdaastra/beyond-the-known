@@ -150,7 +150,8 @@
       "basin_submerged_vent_flute",
       "basin_seabed_resonator",
       "basin_west_ridge_vent",
-      "ruins_deep_signal_clarity"
+      "ruins_deep_signal_clarity",
+      "basin_long_back"
     ],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
@@ -253,7 +254,9 @@
     "relatedDiscoveries": [
       "basin_radial_tide_pools",
       "basin_subterranean_hum",
-      "ruins_phase_drifters"
+      "ruins_phase_drifters",
+      "basin_turning_shoal",
+      "basin_furling_bed"
     ],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
@@ -512,7 +515,13 @@
     "observation": "Several dozen finger-length swimmers hold one loose shape in open water and part around anything large. About every twelve seconds, all of them roll on to their sides in the same instant and show a bright flank. Nothing touches the shoal when it happens.",
     "trigger": "scan",
     "chapter": 2,
-    "relatedDiscoveries": ["basin_tide_glass_fronds", "ruins_phase_drifters"],
+    "relatedDiscoveries": [
+      "basin_tide_glass_fronds",
+      "ruins_phase_drifters",
+      "basin_lamp_company",
+      "basin_dusk_rush",
+      "basin_long_back"
+    ],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 0
@@ -526,7 +535,7 @@
     "observation": "Soft-bodied swimmers rise from deep water after dark and hold about three metres from a lit lamp, facing it. They follow when it moves. A loud motor or a sudden rush sends them down again with one bright flash. Their own lights swell and fade together, roughly twelve seconds apart.",
     "trigger": "scan",
     "chapter": 2,
-    "relatedDiscoveries": ["basin_turning_shoal", "basin_furling_bed"],
+    "relatedDiscoveries": ["basin_turning_shoal", "basin_furling_bed", "basin_dusk_rush"],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 0
@@ -540,7 +549,7 @@
     "observation": "A narrow, long-jawed swimmer circles the shoals once the light goes. It sinks beneath them, dims, and then goes straight through the middle in a single rush. It turns away from lamps and engines, and shows no interest in a diver.",
     "trigger": "scan",
     "chapter": 2,
-    "relatedDiscoveries": ["basin_turning_shoal", "basin_lamp_company"],
+    "relatedDiscoveries": ["basin_turning_shoal", "basin_lamp_company", "basin_crested_ground"],
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 0

@@ -666,7 +666,7 @@ export class LivingSea implements GameSystem {
         sighting?.consider(seat, 0.3 * size, 0.4 * size);
         if (!herd) continue;
         pose(herd.matrices, shown, seat, 0, Math.sin(turn), 0, Math.cos(turn), size);
-        const light = out * (0.04 + sea.dark * (0.9 + 1.4 * this.pulse(-turn * 0.02)));
+        const light = out * (0.2 + sea.dark * (0.9 + 1.4 * this.pulse(-turn * 0.02)));
         herd.live.setXYZ(shown++, turn, light, out);
       }
     });
