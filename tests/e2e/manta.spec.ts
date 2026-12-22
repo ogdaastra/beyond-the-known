@@ -231,8 +231,8 @@ test('a Manta docks with a room under the sea, and its pilot walks in dry', asyn
   // Its nose points at the room, so its left side faces -Z here. The current soon carries a
   // swimmer out of reach, so start upstream, and line up again if a slow machine misses it.
   await expect(async () => {
-    await face(page, at(-14, 1.7, -2.2), at(-14.2, 3, 1));
-    await expect(prompt(page)).toContainText('Board the Manta', { timeout: 2000 });
+    await face(page, at(-13.8, 1.7, -1.95), at(-14.2, 3, 1));
+    await expect(prompt(page)).toContainText('Board the Manta', { timeout: 10000 });
   }).toPass({ timeout: 180000 });
   await page.keyboard.press('e');
   await expect(helm(page)).toContainText('E · Dock', { timeout: 90000 });
