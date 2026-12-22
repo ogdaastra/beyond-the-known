@@ -30,7 +30,7 @@ const leafSide = Math.PI;
 
 /** Metres of fog left out of an interior, so a warm room stays warm and still fades when far. */
 const INDOORS = 16;
-const OUTDOORS = 3;
+const OUTDOORS = 9;
 
 export type Glow = 'steady' | 'low' | 'out';
 const cabinLight: Record<Glow, Color> = {
@@ -352,13 +352,14 @@ export class HomeView {
           nearest = room;
         }
         if (!nearest) continue;
+        const { x: toX, z: toZ } = nearest;
         const steps = Math.max(2, Math.ceil(gap / 0.7));
         const point = (i: number): readonly [number, number, number] => {
           const t = i / steps;
           // It never lies quite straight.
           const sway = Math.sin(t * Math.PI * 3 + pose.x) * 0.16 * Math.sin(t * Math.PI);
-          const x = pose.x + ((nearest?.x ?? 0) - pose.x) * t - (sway * (nearest?.z ?? 0)) / 6;
-          const z = pose.z + ((nearest?.z ?? 0) - pose.z) * t + sway;
+          const x = pose.x + (toX - pose.x) * t - (sway * toZ) / 6;
+          const z = pose.z + (toZ - pose.z) * t + sway;
           return [x, this.under(ground, x, z, pose.y) + 0.035, z];
         };
         for (let i = 0; i < steps; i++) beam(point(i), point(i + 1), [0.05, 0.06], 0x22303a);

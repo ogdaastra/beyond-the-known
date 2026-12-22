@@ -11,10 +11,10 @@ export interface FieldSound {
   readonly voice: () => (t: number, dt: number) => number;
 }
 
-const TAU = Math.PI * 2;
+export const TAU = Math.PI * 2;
 
 /** Seeded, so every player hears the same material. */
-function noise(seed: number): () => number {
+export function noise(seed: number): () => number {
   let state = seed;
   return () => {
     state = (Math.imul(state, 1664525) + 1013904223) | 0;
@@ -23,7 +23,7 @@ function noise(seed: number): () => number {
 }
 
 /** Two-pole resonator: noise in, a struck body out. */
-function ring(frequency: number, width: number) {
+export function ring(frequency: number, width: number) {
   let a = 0;
   let b = 0;
   return (input: number, dt: number) => {
@@ -35,9 +35,10 @@ function ring(frequency: number, width: number) {
   };
 }
 
-const hit = (t: number, at: number, decay: number) => (t < at ? 0 : Math.exp((at - t) / decay));
+export const hit = (t: number, at: number, decay: number) =>
+  t < at ? 0 : Math.exp((at - t) / decay);
 
-function partials(list: readonly (readonly [number, number, number, number?])[]) {
+export function partials(list: readonly (readonly [number, number, number, number?])[]) {
   return (t: number) => {
     let sum = 0;
     for (const [frequency, level, decay, at = 0] of list)
@@ -47,7 +48,7 @@ function partials(list: readonly (readonly [number, number, number, number?])[])
 }
 
 /** Particles falling after a blow: sparse ticks that thin out. */
-function crumbs(seed: number, from: number, rate: number, decay: number) {
+export function crumbs(seed: number, from: number, rate: number, decay: number) {
   const random = noise(seed);
   const body = ring(3100, 900);
   let level = 0;

@@ -1,11 +1,5 @@
-import {
-  BufferGeometry,
-  Float32BufferAttribute,
-  Matrix4,
-  Quaternion,
-  Vector3,
-  type Matrix3,
-} from 'three';
+import type { Matrix4 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Quaternion, Vector3, type Matrix3 } from 'three';
 import { Forge, type Lamp, type Paint, type Station } from './forge';
 import { fittings } from './habitat-fittings';
 
@@ -224,8 +218,8 @@ function doorways(hull: Forge, cabin: Forge, from: number, to: number): void {
     };
     line([from, 0, OPEN], [to, 0, OPEN], [to, 0, -OPEN], [from, 0, -OPEN], 0x6d787d);
     line([from, HEAD, -OPEN], [to, HEAD, -OPEN], [to, HEAD, OPEN], [from, HEAD, OPEN], cove);
-    line([to, 0, -OPEN], [from, 0, -OPEN], [from, HEAD, -OPEN], [to, HEAD, -OPEN], orange);
-    line([from, 0, OPEN], [to, 0, OPEN], [to, HEAD, OPEN], [from, HEAD, OPEN], orange);
+    line([from, 0, -OPEN], [to, 0, -OPEN], [to, HEAD, -OPEN], [from, HEAD, -OPEN], orange);
+    line([to, 0, OPEN], [from, 0, OPEN], [from, HEAD, OPEN], [to, HEAD, OPEN], orange);
     // A switch plate beside every opening.
     cabin.box(dark, [0.02, 0.24, 0.13], {
       at: place(from - 0.012, 1.32, OPEN + 0.21),
@@ -504,8 +498,8 @@ function passage(reach: number, light: number): { hull: Forge; cabin: Forge; gla
     light,
   );
   for (const side of [-1, 1] as const) {
-    const facing = side;
-    cabin.collar(tube(side * inner), opening(side * inner), around, () => 0x8b9896, facing);
+    const inward = side > 0 ? -1 : 1;
+    cabin.collar(tube(side * inner), opening(side * inner), around, () => 0x8b9896, inward);
     // Closes the corners between this rounded opening and the square one it joins.
     cabin.collar(
       { x: side * reach, half: OPEN + 0.07, low: -0.07, high: HEAD + 0.07, square: 40 },
@@ -519,12 +513,12 @@ function passage(reach: number, light: number): { hull: Forge; cabin: Forge; gla
     cabin.loft(side > 0 ? lip : lip.reverse(), around, () => orange, true);
     // A bolted flange at each end.
     for (const z of [-1, 1])
-      hull.box(steel, [0.14, HEAD + 0.36, 0.16], {
-        at: [side * (reach - 0.075), HEAD / 2, z * (OPEN + 0.092)],
+      hull.box(steel, [0.1, HEAD + 0.36, 0.16], {
+        at: [side * (reach - 0.055), HEAD / 2, z * (OPEN + 0.092)],
         grain: 0,
       });
     for (const y of [HEAD + 0.102, -0.102])
-      hull.box(steel, [0.14, 0.18, OPEN * 2], { at: [side * (reach - 0.075), y, 0], grain: 0 });
+      hull.box(steel, [0.1, 0.18, OPEN * 2], { at: [side * (reach - 0.055), y, 0], grain: 0 });
   }
   for (let i = 0; i < Math.floor(inner / 0.3) * 2; i++)
     cabin.box(i % 4 ? 0x4d5a62 : 0x8d979b, [0.05, 0.02, 1.3], {
@@ -783,6 +777,22 @@ function windowSeat(): Parts {
     cabin.quad(c, b, a, d, [i % 2 ? 0x4d7890 : 0x45708a]);
     cabin.quad([d[0], 0, d[2]], [c[0], 0, c[2]], c, d, [0x8d8468]);
   }
+  // Its two ends face the room.
+  for (const [z0, z1] of [
+    [-1.455, -0.45],
+    [0.45, 1.455],
+  ] as const)
+    sheet(
+      cabin,
+      [
+        [0.24, 0, z0],
+        [0.24, 0, z1],
+        [0.24, 0.42, z1],
+        [0.24, 0.42, z0],
+      ],
+      0x8d8468,
+      2,
+    );
   for (const [z, turn, tint] of [
     [-0.86, 0.5, orange],
     [0.92, -0.6, 0xe6dcc0],

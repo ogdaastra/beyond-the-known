@@ -84,6 +84,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
   private refreshIn = 0;
   private relabelIn = 0;
   private inside: Home | null = null;
+  private dry = false;
   private powered = true;
   private known = false;
   private resting = 0;
@@ -504,7 +505,6 @@ export class HabitatSystem implements GameSystem, AirPocket {
       default:
         this.notify(this.report(home));
         this.cue('kit_move');
-        void target;
     }
   }
 
@@ -590,12 +590,13 @@ export class HabitatSystem implements GameSystem, AirPocket {
       this.refreshAll(services);
     }
     if (!this.standing.size) {
-      if (this.inside) this.shelter(services, null);
+      if (this.inside) this.shelter(services, null, false);
       return;
     }
     const eye: Vec3 = [camera.position.x, camera.position.y, camera.position.z];
     const room = kit.habitats.roomAt(eye);
-    this.shelter(services, room?.home ?? null);
+    const lock = room && this.standing.get(room.home)?.locks.get(room.piece.id);
+    this.shelter(services, room?.home ?? null, !lock?.flooded);
     for (const entry of this.standing.values()) {
       this.supply(services, entry, dt);
       this.cycle(services, entry, eye, dt);
@@ -618,13 +619,16 @@ export class HabitatSystem implements GameSystem, AirPocket {
     }
   }
 
-  private shelter(services: GameServices, home: Home | null): void {
-    const powered = !home || this.lit(home);
-    if (home === this.inside && powered === this.powered) return;
-    const entered = home && home !== this.inside;
+  /** A flooded airlock is inside the habitat, but it is no shelter until it has drained. */
+  private shelter(services: GameServices, home: Home | null, drained: boolean): void {
     this.inside = home;
+    const dry = !!home && drained;
+    const powered = !dry || this.lit(home);
+    if (dry === this.dry && powered === this.powered) return;
+    const entered = dry && !this.dry;
+    this.dry = dry;
     this.powered = powered;
-    services.bus.emit('shelter:changed', { inside: !!home, powered });
+    services.bus.emit('shelter:changed', { inside: dry, powered });
     if (!entered || this.known) return;
     this.known = true;
     this.notify(

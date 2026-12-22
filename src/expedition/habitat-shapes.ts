@@ -119,7 +119,7 @@ const shapes: Readonly<Record<string, Shape>> = {
     ports: [{ x: -1.5, z: 0, side: 2 }],
     bays: [],
     apron: { x0: 1.5, x1: 3.6, z0: -1.1, z1: 1.1 },
-    door: { inner: -1.22, outer: 1.22 },
+    door: { inner: -1.41, outer: 1.41 },
   },
   window: {
     socket: 'port',

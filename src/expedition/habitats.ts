@@ -677,7 +677,7 @@ export class Habitats {
       home.pieces = data.pieces.filter(({ module }) => this.modules.has(module));
       if (!home.pieces.length) continue;
       this.measure(home);
-      home.storage.restore(data.storage as Slot[]);
+      home.storage.restore(data.storage);
       home.power.charge = data.charge;
       this.homes.push(home);
     }

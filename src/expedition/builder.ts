@@ -384,9 +384,9 @@ export class Builder implements GameSystem {
     const rise = { value: home ? -0.6 : 9 };
     const materials: Material[] = [];
     const wet = services.world.sampleWater([
-      matrix.elements[12] ?? 0,
-      (matrix.elements[13] ?? 0) + 1,
-      matrix.elements[14] ?? 0,
+      matrix.elements[12],
+      matrix.elements[13] + 1,
+      matrix.elements[14],
     ]);
     const make: Record<Layer, () => Material> = {
       hull: () =>

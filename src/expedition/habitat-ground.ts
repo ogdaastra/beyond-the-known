@@ -64,7 +64,7 @@ export function keepOpen(
     }),
     ...(content.salvage ?? []).map(({ at }) => ({
       at,
-      radius: 2.8,
+      radius: 3.4,
       reason: 'The equipment sled is in the way.',
     })),
     ...(content.deposits ?? []).flatMap(({ sites, deprecated }) =>
