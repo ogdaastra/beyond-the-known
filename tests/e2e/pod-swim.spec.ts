@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './play';
 import type { InstancedMesh } from 'three';
 import { enter, prompt, type Host } from './field';
 
@@ -22,7 +22,6 @@ const positions = (page: Page) =>
 test('swim in from the channel, scan a moving animal, see the group settle, and reload', async ({
   page,
 }) => {
-  test.setTimeout(720000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (line) => {

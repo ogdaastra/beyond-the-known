@@ -1,5 +1,5 @@
 import { enableOverlay, enterGame } from '../enter-game';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { AudioCueId, GameServices } from '../../src/contracts';
 
 test('holding equipment produces repeat pulses in the default basin', async ({ page }) => {

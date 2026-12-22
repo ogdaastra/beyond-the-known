@@ -1,9 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & { __BTK__?: GameServices };
 
 test('both low passes stop a continuous walk and let the player return', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
   for (const [x, z, key, back] of [

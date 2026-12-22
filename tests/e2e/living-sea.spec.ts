@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
 import type { LivingSea } from '../../src/wildlife';
 import {
@@ -50,7 +50,6 @@ const look = (page: Page) =>
   });
 
 test.beforeEach(async ({ page }) => {
-  test.setTimeout(720000);
   await page.setViewportSize({ width: 640, height: 360 });
 });
 

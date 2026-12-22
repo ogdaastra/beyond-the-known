@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { EntityId, GameServices } from '../../src/contracts';
 
 test('large captions leave the active prompt and scan area clear', async ({ page }) => {

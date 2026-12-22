@@ -1,9 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 
 test('new game stages a captioned opening, replay returns to pause, continue skips it', async ({
   page,
 }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');

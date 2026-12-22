@@ -1,10 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 
 type Host = Window & { __BTK__?: GameServices };
 
 test('the default sea connects the inlet to diveable shelves and open water', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
   // The survey straddles two independently streamed tiles.

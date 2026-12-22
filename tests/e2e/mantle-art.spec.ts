@@ -1,10 +1,9 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './play';
 import type { BufferGeometry } from 'three';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & { __BTK__?: GameServices };
 
 test('the moving shells and bands draw on the northern swim', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
   await page.waitForFunction(() =>

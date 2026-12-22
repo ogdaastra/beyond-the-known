@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page } from './play';
 import type { Scene } from 'three';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & { __BTK__?: GameServices & { render: { view: { scene: Scene } } } };

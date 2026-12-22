@@ -1,5 +1,5 @@
 import type { Mesh, BufferGeometry, ShaderMaterial, DataTexture } from 'three';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './play';
 import type { GameServices } from '../../src/contracts';
 type ArtWindow = Window & {
   __BTK__?: GameServices;
@@ -7,7 +7,6 @@ type ArtWindow = Window & {
 };
 
 test('default basin draws the shared kit and installs all six plant groups', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   const model = page.waitForResponse(
     (r) => r.url().includes('/basin-') && r.url().endsWith('.glb'),
@@ -95,60 +94,64 @@ test('the default coast decodes the ground, ledge and plant textures', async ({ 
     });
 });
 
-test('the default sky draws its HDR fill and keeps the low gradient available', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 640, height: 360 });
-  const skyRequest = page.waitForResponse((r) => /\/basin-sky-.*\.ktx2$/.test(r.url()));
-  await page.goto('/?debug');
-  expect((await skyRequest).ok()).toBe(true);
-  await page.waitForFunction(() => Boolean((window as ArtWindow).__BTK__));
-  const result = await page.evaluate(async () => {
-    const game = (window as ArtWindow).__BTK__;
-    if (!game) throw new Error('Missing game');
-    const { scene } = game.render;
-    const sky = scene.getObjectByName('day-sky') as
-      Mesh<BufferGeometry, ShaderMaterial> | undefined;
-    if (!sky) throw new Error('Missing day sky');
-    const { panorama, hasPanorama } = sky.material.uniforms;
-    if (!panorama || !hasPanorama) throw new Error('Missing uniforms');
-    for (let i = 0; i < 90 && !panorama.value; i++) await new Promise(requestAnimationFrame);
-    const texture = panorama.value as DataTexture | null;
-    if (!texture) throw new Error('Sky did not decode');
-    game.clock.setPaused(true);
-    const active = Boolean(hasPanorama.value);
-    const draw = (enabled: boolean) =>
-      new Promise<Uint8Array>((resolve) => {
-        const original = scene.onAfterRender.bind(scene);
-        hasPanorama.value = enabled;
-        scene.onAfterRender = (renderer) => {
-          scene.onAfterRender = original;
-          const gl = renderer.getContext();
-          const w = gl.drawingBufferWidth,
-            h = Math.floor(gl.drawingBufferHeight / 4);
-          const data = new Uint8Array(w * h * 4);
-          gl.readPixels(0, gl.drawingBufferHeight - h, w, h, gl.RGBA, gl.UNSIGNED_BYTE, data);
-          resolve(data);
-        };
-      });
-    const on = await draw(active);
-    const off = await draw(false);
-    let changed = 0;
-    for (let i = 0; i < on.length; i += 4)
-      if (Math.abs((on[i] ?? 0) - (off[i] ?? 0)) > 4) changed++;
-    game.render.setQuality('low');
-    const low = Boolean(hasPanorama.value);
-    game.render.setQuality('medium');
-    return {
-      active,
-      low,
-      restored: Boolean(hasPanorama.value),
-      width: texture.image.width,
-      changed,
-    };
+test.describe('with the picture', () => {
+  test.use({ picture: true });
+
+  test('the default sky draws its HDR fill and keeps the low gradient available', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 640, height: 360 });
+    const skyRequest = page.waitForResponse((r) => /\/basin-sky-.*\.ktx2$/.test(r.url()));
+    await page.goto('/?debug');
+    expect((await skyRequest).ok()).toBe(true);
+    await page.waitForFunction(() => Boolean((window as ArtWindow).__BTK__));
+    const result = await page.evaluate(async () => {
+      const game = (window as ArtWindow).__BTK__;
+      if (!game) throw new Error('Missing game');
+      const { scene } = game.render;
+      const sky = scene.getObjectByName('day-sky') as
+        Mesh<BufferGeometry, ShaderMaterial> | undefined;
+      if (!sky) throw new Error('Missing day sky');
+      const { panorama, hasPanorama } = sky.material.uniforms;
+      if (!panorama || !hasPanorama) throw new Error('Missing uniforms');
+      for (let i = 0; i < 90 && !panorama.value; i++) await new Promise(requestAnimationFrame);
+      const texture = panorama.value as DataTexture | null;
+      if (!texture) throw new Error('Sky did not decode');
+      game.clock.setPaused(true);
+      const active = Boolean(hasPanorama.value);
+      const draw = (enabled: boolean) =>
+        new Promise<Uint8Array>((resolve) => {
+          const original = scene.onAfterRender.bind(scene);
+          hasPanorama.value = enabled;
+          scene.onAfterRender = (renderer) => {
+            scene.onAfterRender = original;
+            const gl = renderer.getContext();
+            const w = gl.drawingBufferWidth,
+              h = Math.floor(gl.drawingBufferHeight / 4);
+            const data = new Uint8Array(w * h * 4);
+            gl.readPixels(0, gl.drawingBufferHeight - h, w, h, gl.RGBA, gl.UNSIGNED_BYTE, data);
+            resolve(data);
+          };
+        });
+      const on = await draw(active);
+      const off = await draw(false);
+      let changed = 0;
+      for (let i = 0; i < on.length; i += 4)
+        if (Math.abs((on[i] ?? 0) - (off[i] ?? 0)) > 4) changed++;
+      game.render.setQuality('low');
+      const low = Boolean(hasPanorama.value);
+      game.render.setQuality('medium');
+      return {
+        active,
+        low,
+        restored: Boolean(hasPanorama.value),
+        width: texture.image.width,
+        changed,
+      };
+    });
+    expect(result).toMatchObject({ active: true, low: false, restored: true, width: 128 });
+    expect(result.changed).toBeGreaterThan(1000);
   });
-  expect(result).toMatchObject({ active: true, low: false, restored: true, width: 128 });
-  expect(result.changed).toBeGreaterThan(1000);
 });
 
 test('the ridge fork draws above the first walk on the default camera', async ({ page }) => {
@@ -188,7 +191,6 @@ test('the ridge fork draws above the first walk on the default camera', async ({
 test('the default basin draws tinted upland plants, blue stone shadows and moving clouds', async ({
   page,
 }) => {
-  test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
   await page.waitForFunction(() => {

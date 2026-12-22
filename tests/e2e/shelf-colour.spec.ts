@@ -1,9 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './play';
 import type { GameServices } from '../../src/contracts';
 import type { Mesh } from 'three';
 type Host = Window & { __BTK__?: GameServices };
 test('the floor keeps its pale shell bands under the northern water', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
   await page.waitForFunction(() =>

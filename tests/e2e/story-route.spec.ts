@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
 
 type Host = Window & { __BTK__?: GameServices };
@@ -44,7 +44,6 @@ async function aim(page: Page, point: Vec3) {
 test('field investigation advances through play and resumes at the next question', async ({
   page,
 }) => {
-  test.setTimeout(900000);
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));

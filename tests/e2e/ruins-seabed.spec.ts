@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 
 type Host = Window & { __BTK__?: GameServices };
@@ -6,7 +6,6 @@ type Host = Window & { __BTK__?: GameServices };
 test('second-region seabed shelf plates and clusters are there before anybody sets out for them', async ({
   page,
 }) => {
-  test.slow();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewportSize({ width: 640, height: 360 });

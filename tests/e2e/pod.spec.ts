@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './play';
 import type { GameServices } from '../../src/contracts';
 import type { LivingSea } from '../../src/wildlife';
 import { drawLess, enter, face, outfit } from './field';
@@ -27,7 +27,6 @@ const moods = async (page: Page) => (await look(page)).each.map(({ mood }) => mo
 test('one comes to look at somebody still, and a motor shuts all three until it stops', async ({
   page,
 }) => {
-  test.setTimeout(720000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 480, height: 270 });

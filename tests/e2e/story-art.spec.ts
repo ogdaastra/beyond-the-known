@@ -1,11 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { InstancedBufferGeometry, Mesh, MeshBasicMaterial, ShaderMaterial } from 'three';
 import type { GameServices, SaveSlotId } from '../../src/contracts';
 
 type Host = Window & { __BTK__?: GameServices };
 
 test('story carvings draw on the walk and their inlay remembers a visit', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
   await page.waitForFunction(
