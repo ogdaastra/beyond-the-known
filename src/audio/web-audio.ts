@@ -1,10 +1,11 @@
 import { scorePhrases, type StoryScore } from './score';
 import { EngineVoice, voices } from './engine-voice';
-import { fieldSounds, renderSound } from './field-sounds';
+import { Rendering, fieldSounds, type FieldSound } from './field-sounds';
 import { habitatSounds } from './habitat-sounds';
 import { vehicleSounds } from './vehicle-sounds';
 import { bodySounds } from './body-sounds';
 import { weatherSounds } from './weather-sounds';
+import { wildlifeSounds } from './wildlife-sounds';
 import { RainVoice } from './rain-voice';
 import { RoomVoice } from './room-voice';
 import { Coast, windExposure, type CoastTracks } from './coast';
@@ -74,6 +75,7 @@ const computed = new Map([
   ...vehicleSounds,
   ...weatherSounds,
   ...bodySounds,
+  ...wildlifeSounds,
 ]);
 
 const cues = new Map<AudioCueId, Tone>([
@@ -248,7 +250,13 @@ export class WebAudio implements AudioService, GameSystem {
   private ambience?: GainNode;
   private filter?: BiquadFilterNode;
   private readonly clips = new Map<keyof DiveTracks, AudioBuffer>();
-  private readonly rendered = new Map<AudioCueId, AudioBuffer>();
+  /** Keyed by voice, because a sound and its uncaptioned repeat are the same samples. */
+  private readonly rendered = new Map<FieldSound['voice'], AudioBuffer>();
+  private readonly renderings = new Map<FieldSound['voice'], Rendering>();
+  /** Sounds long enough to hold a frame up, computed ahead of need. */
+  private readonly ahead = [...computed.values()].filter(
+    ({ seconds, carry }) => seconds >= 2 || !!carry,
+  );
   private coast: Coast | undefined;
   private current: AudioHandle | null = null;
   private underwater = false;
@@ -456,14 +464,35 @@ export class WebAudio implements AudioService, GameSystem {
   };
 
   private fieldSound(ctx: AudioContext, cue: AudioCueId): AudioBuffer | undefined {
-    const ready = this.rendered.get(cue);
     const sound = computed.get(cue);
-    if (ready || !sound) return ready;
-    const samples = renderSound(sound, ctx.sampleRate);
-    const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
-    buffer.copyToChannel(samples, 0);
-    this.rendered.set(cue, buffer);
+    return sound && this.compute(ctx, sound);
+  }
+
+  private compute(
+    ctx: AudioContext,
+    sound: FieldSound,
+    spent?: () => boolean,
+  ): AudioBuffer | undefined {
+    const { voice } = sound;
+    const ready = this.rendered.get(voice);
+    if (ready) return ready;
+    const rate = sound.rate ?? ctx.sampleRate;
+    const rendering = this.renderings.get(voice) ?? new Rendering(sound, rate);
+    this.renderings.set(voice, rendering);
+    if (!rendering.work(spent)) return undefined;
+    const buffer = ctx.createBuffer(1, rendering.samples.length, rate);
+    buffer.copyToChannel(rendering.samples, 0);
+    this.rendered.set(voice, buffer);
+    this.renderings.delete(voice);
     return buffer;
+  }
+
+  /** Two milliseconds of a frame, until every long sound is ready to play. */
+  private prepare(): void {
+    const sound = this.ahead[0];
+    if (!sound || !this.context || !this.unlocked) return;
+    const until = performance.now() + 2;
+    if (this.compute(this.context, sound, () => performance.now() >= until)) this.ahead.shift();
   }
 
   private startCurrent(): void {
@@ -593,6 +622,7 @@ export class WebAudio implements AudioService, GameSystem {
     if (options.position) {
       const [x, y, z] = options.position;
       panner = ctx.createPanner();
+      panner.refDistance = computed.get(cue)?.carry ?? 1;
       panner.positionX.value = x;
       panner.positionY.value = y;
       panner.positionZ.value = z;
@@ -666,6 +696,7 @@ export class WebAudio implements AudioService, GameSystem {
   }
 
   update(dt = 0): void {
+    if (dt > 0) this.prepare();
     // The controller emits crossings only. Share a 4 Hz sample with the coastal mix.
     if (
       (this.underwater || this.coast) &&

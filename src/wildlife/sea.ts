@@ -1,0 +1,185 @@
+import type { Vec3 } from '../contracts';
+import type { Point } from './round';
+
+/** A light that somebody carries, flies or lives behind. */
+export interface Lamp {
+  readonly position: Vec3;
+  /** Unit vector of a beam. Absent for light that goes every way. */
+  readonly direction?: Vec3;
+  readonly metres: number;
+  /** Half the width of whatever the light is inside. */
+  readonly size?: number;
+}
+
+/** The explorer, as an animal finds them. */
+export interface Visitor {
+  readonly position: Point;
+  readonly velocity: Point;
+  speed: number;
+  /** In the open sea, or at the controls of something that is. */
+  near: boolean;
+  /** Below the surface at all, even behind a window. */
+  under: boolean;
+  /** Inside a hull. */
+  craft: boolean;
+  /** Motors, from 0 to 1. */
+  noise: number;
+}
+
+/** What every animal knows about the sea this frame. */
+export interface Sea {
+  readonly visitor: Visitor;
+  readonly lamps: readonly Lamp[];
+  /** 0 by day, 1 at night. */
+  readonly dark: number;
+  /** Seconds, for anything that sways. */
+  readonly time: number;
+  readonly still: boolean;
+  /** Height of the bed, or null where nothing is loaded. */
+  floor(x: number, z: number): number | null;
+  /** Light in the water where something small was disturbed, or silt from the bed. */
+  stir(kind: 'spark' | 'silt' | 'spray', at: Vec3, push: Vec3, size: number, life: number): void;
+}
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
+export const clamp = (v: number, low = 0, high = 1) => Math.min(high, Math.max(low, v));
+export const ease = (v: number, low: number, high: number) =>
+  smooth(clamp((v - low) / (high - low)));
+export const apart = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/** How much lamplight falls on a point, from 0 to 1. */
+export function lit(lamps: readonly Lamp[], [x, y, z]: Vec3): number {
+  let most = 0;
+  for (const { position: p, direction: d, metres } of lamps) {
+    const dx = x - p[0];
+    const dy = y - p[1];
+    const dz = z - p[2];
+    const far = Math.hypot(dx, dy, dz);
+    if (far >= metres) continue;
+    const along = d ? (dx * d[0] + dy * d[1] + dz * d[2]) / Math.max(0.001, far) : 1;
+    most = Math.max(most, (1 - far / metres) * (d ? ease(along, 0.8, 0.93) : 1));
+  }
+  return most;
+}
+
+/** One animal that swims where it likes. It turns, rather than sliding, and keeps off the bed. */
+export class Rover {
+  readonly position: Point = [0, 0, 0];
+  readonly velocity: Point = [0, 0, 0];
+  /** Unit vector it faces along. */
+  readonly nose: Point = [0, 0, 1];
+  beat = 0;
+  roll = 0;
+  private readonly face: Point = [0, 0, 0];
+
+  constructor(
+    private readonly clear: number,
+    private readonly top = 0.9,
+  ) {}
+
+  get speed(): number {
+    const [x, y, z] = this.velocity;
+    return Math.hypot(x, y, z);
+  }
+
+  place(at: Vec3): void {
+    for (const k of [0, 1, 2] as const) {
+      this.position[k] = at[k];
+      this.velocity[k] = 0;
+    }
+  }
+
+  /** Hold off at least `metres` from `at`, whatever it was swimming for. */
+  keepOff(at: Vec3, metres: number): void {
+    const { position: p, velocity: v } = this;
+    const far = Math.max(0.01, apart(p, at));
+    if (far >= metres) return;
+    const inward = ((at[0] - p[0]) * v[0] + (at[1] - p[1]) * v[1] + (at[2] - p[2]) * v[2]) / far;
+    for (const k of [0, 1, 2] as const) {
+      const out = (p[k] - at[k]) / far;
+      p[k] += out * (metres - far);
+      if (inward > 0) v[k] += out * inward;
+    }
+  }
+
+  /**
+   * Swim for `goal` at up to `pace`, easing off on arrival. `grip` is how fast it can change its
+   * mind, per second. `look` turns it to face something else once it is slow.
+   */
+  swim(sea: Sea, dt: number, goal: Vec3, pace: number, grip: number, look?: Vec3): void {
+    const { position: p, velocity: v, nose, face } = this;
+    const dx = goal[0] - p[0];
+    const dy = goal[1] - p[1];
+    const dz = goal[2] - p[2];
+    const far = Math.max(0.001, Math.hypot(dx, dy, dz));
+    const want = Math.min(pace, far * 1.3) / far;
+    const pull = 1 - Math.exp(-grip * dt);
+    v[0] += (dx * want - v[0]) * pull;
+    v[1] += (dy * want - v[1]) * pull;
+    v[2] += (dz * want - v[2]) * pull;
+    // Look a second ahead, so that it rises over a bank instead of stopping at one.
+    const ahead = sea.floor(p[0] + v[0], p[2] + v[2]);
+    const here = sea.floor(p[0], p[2]);
+    const bed = Math.max(ahead ?? -Infinity, here ?? -Infinity) + this.clear;
+    if (p[1] < bed) v[1] += Math.min(6, (bed - p[1]) * 3) * Math.min(1, dt * 4);
+    for (const k of [0, 1, 2] as const) p[k] += v[k] * dt;
+    if (here !== null) p[1] = Math.max(p[1], here + this.clear * 0.6);
+    p[1] = Math.min(p[1], -this.top);
+    const speed = this.speed;
+    const watching = look && speed < 0.7;
+    face[0] = watching ? look[0] - p[0] : v[0];
+    face[1] = watching ? (look[1] - p[1]) * 0.6 : v[1] * 0.8;
+    face[2] = watching ? look[2] - p[2] : v[2];
+    const length = Math.hypot(face[0], face[1], face[2]);
+    if (length > 0.05) {
+      const turn = 1 - Math.exp(-(watching ? 2.2 : 4.5) * dt);
+      const side = nose[0] * face[2] - nose[2] * face[0];
+      for (const k of [0, 1, 2] as const) nose[k] += (face[k] / length - nose[k]) * turn;
+      const unit = Math.max(0.001, Math.hypot(nose[0], nose[1], nose[2]));
+      for (const k of [0, 1, 2] as const) nose[k] /= unit;
+      const lean = clamp((side / length) * speed * 0.5, -0.7, 0.7);
+      this.roll += (lean - this.roll) * Math.min(1, dt * 3);
+    }
+  }
+}
+
+/** Write an instance matrix for something at `p` facing along `nose`, leaning by `roll`. */
+export function pose(
+  out: Float32Array | ArrayLike<number>,
+  slot: number,
+  p: ArrayLike<number>,
+  at: number,
+  nx: number,
+  ny: number,
+  nz: number,
+  size: number,
+  roll = 0,
+): void {
+  const m = out as Float32Array;
+  const flat = Math.max(1e-4, Math.hypot(nx, nz));
+  // Right and up, before the lean.
+  const rx = nz / flat;
+  const rz = -nx / flat;
+  const ux = (-nx * ny) / flat;
+  const uy = flat;
+  const uz = (-nz * ny) / flat;
+  const c = Math.cos(roll) * size;
+  const s = Math.sin(roll) * size;
+  const o = slot * 16;
+  m[o] = rx * c + ux * s;
+  m[o + 1] = uy * s;
+  m[o + 2] = rz * c + uz * s;
+  m[o + 3] = 0;
+  m[o + 4] = ux * c - rx * s;
+  m[o + 5] = uy * c;
+  m[o + 6] = uz * c - rz * s;
+  m[o + 7] = 0;
+  m[o + 8] = nx * size;
+  m[o + 9] = ny * size;
+  m[o + 10] = nz * size;
+  m[o + 11] = 0;
+  m[o + 12] = p[at] ?? 0;
+  m[o + 13] = p[at + 1] ?? 0;
+  m[o + 14] = p[at + 2] ?? 0;
+  m[o + 15] = 1;
+}

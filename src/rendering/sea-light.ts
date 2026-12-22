@@ -1,5 +1,5 @@
-import { Color, Vector4, type WebGLProgramParametersWithUniforms } from 'three';
-import type { WaterSurface } from '../contracts';
+import { Color, Vector2, Vector3, Vector4, type WebGLProgramParametersWithUniforms } from 'three';
+import type { Vec3, WaterSurface } from '../contracts';
 import { createDiveLight, lamp } from './dive-light';
 import { createPassageLight } from './passage-light';
 import { shafts } from './shafts';
@@ -17,6 +17,12 @@ const declarations = `
   uniform float seaTop, seaTime, seaEyeDepth;
   uniform bool seaDetail;
   uniform vec3 seaTint;
+  uniform vec3 seaShade[3];
+  uniform vec2 seaShadeSize; // Half the width, then how dark. 0 when nothing is passing.
+  float seaBeside(vec2 p, vec2 a, vec2 b) {
+    vec2 run = b - a;
+    return distance(p, a + run * clamp(dot(p - a, run) / max(0.01, dot(run, run)), 0.0, 1.0));
+  }
   ${shafts}
 `;
 
@@ -53,6 +59,14 @@ const light = `
         fade *= 1.0 - smoothstep(10.0, 30.0, distance(cameraPosition, seaPosition));
         outgoingLight *= 1.0 + 1.16 * crest * fade * (1.0 - archLight.x);
       }
+      float under = seaShade[1].y - 2.6 - seaPosition.y;
+      if (seaShadeSize.y > 0.0 && under > 0.0) {
+        float beside = min(seaBeside(p, seaShade[0].xz, seaShade[1].xz),
+          seaBeside(p, seaShade[1].xz, seaShade[2].xz));
+        // The further it falls, the softer it lands.
+        outgoingLight *= 1.0 - seaShadeSize.y * (1.0 - smoothstep(
+          seaShadeSize.x * 0.5, seaShadeSize.x + 0.5 + 0.3 * under, beside));
+      }
       break;
     }
   }
@@ -73,11 +87,18 @@ export function createSeaLight() {
     seaEyeDepth: { value: 0 },
     seaDetail: { value: true },
     seaTint: { value: waterTint(12, new Color()) },
+    seaShade: { value: [new Vector3(), new Vector3(), new Vector3()] },
+    seaShadeSize: { value: new Vector2() },
   };
   return {
     uniforms,
     passages,
     dive,
+    /** The shadow of one long body on the bed below it. */
+    shade(spine: readonly [Vec3, Vec3, Vec3] | null, half: number, depth: number) {
+      uniforms.seaShadeSize.value.set(half, spine ? depth : 0);
+      spine?.forEach((point, i) => uniforms.seaShade.value[i]?.fromArray(point));
+    },
     replace(surfaces: readonly WaterSurface[]) {
       uniforms.seaCount.value = Math.min(surfaces.length, LIMIT);
       uniforms.seaTop.value = -1e6;

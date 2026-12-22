@@ -1,0 +1,121 @@
+import { apart, clamp, Rover, type Lamp, type Sea } from './sea';
+import type { Point } from './round';
+
+export type WickMood = 'away' | 'roaming' | 'drawn' | 'startled';
+
+/** Metres from which a light is worth a look. */
+const NOTICE = 26;
+/** Out of sight at any depth. */
+const UNSEEN = 30;
+
+/**
+ * Comes up from the deep at night, and gathers round any light it finds. It keeps an arm's length
+ * and follows if the light moves off. Motors and sudden movement send it back into the dark.
+ */
+export class Wick {
+  readonly rover = new Rover(1);
+  mood: WickMood = 'away';
+  /** Brightness of its own lights, 0 to 1. */
+  glow = 0;
+  /** Set for one frame, when it has just been drawn or startled. */
+  cry: 'trill' | 'flash' | null = null;
+  private startle = 0;
+  private flash = 0;
+  private bored = 0;
+  private readonly goal: Point = [0, 0, 0];
+
+  constructor(private readonly seed: number) {}
+
+  update(sea: Sea, dt: number): void {
+    const { rover, seed, goal } = this;
+    const { visitor } = sea;
+    this.cry = null;
+    const far = apart(rover.position, visitor.position);
+    const up = sea.dark > 0.55;
+    if (this.mood === 'away') {
+      this.glow = 0;
+      // It arrives from beyond what can be seen, never out of nothing.
+      if (!up || !visitor.under) return;
+      const angle = seed * 2.4 + Math.floor(sea.time / 20) * 1.1;
+      goal[0] = visitor.position[0] + Math.sin(angle) * UNSEEN;
+      goal[2] = visitor.position[2] + Math.cos(angle) * UNSEEN;
+      const bed = sea.floor(goal[0], goal[2]);
+      if (bed === null || bed > -4) return;
+      goal[1] = clamp(visitor.position[1] - 3, bed + 1, -2);
+      rover.place(goal);
+      this.mood = 'roaming';
+    }
+    if (far > UNSEEN * 1.5 || (!up && far > UNSEEN * 0.8)) {
+      this.mood = 'away';
+      return;
+    }
+
+    this.startle = Math.max(0, this.startle - dt);
+    this.flash = Math.max(0, this.flash - dt * 1.6);
+    const rush = visitor.near && far < 4 && visitor.speed > 3.4;
+    const roar = visitor.near && far < 11 && visitor.noise > 0.55;
+    if ((rush || roar) && this.mood !== 'startled') {
+      this.mood = 'startled';
+      this.startle = 7 + (seed % 3);
+      this.flash = 1;
+      this.cry = 'flash';
+    }
+    const { position: p } = rover;
+    if (this.mood === 'startled') {
+      const k = 14 / Math.max(0.5, far);
+      goal[0] = p[0] + (p[0] - visitor.position[0]) * k;
+      goal[1] = p[1] - 3;
+      goal[2] = p[2] + (p[2] - visitor.position[2]) * k;
+      if (this.startle <= 0) this.mood = 'roaming';
+      rover.swim(sea, dt, goal, 5.2 * clamp(this.startle / 4, 0.2), 3.4);
+    } else {
+      const lamp = up ? this.nearest(sea.lamps) : null;
+      if (lamp) {
+        if (this.mood !== 'drawn') {
+          this.mood = 'drawn';
+          this.cry = 'trill';
+        }
+        this.bored = 0;
+        const [x, y, z] = lamp.position;
+        const d = lamp.direction;
+        // In front of the lamp and a little to one side, where it can look into it.
+        const angle = seed * 1.7 + sea.time * (0.13 + 0.02 * (seed % 3));
+        const reach =
+          (lamp.size ?? 0) * 1.2 + 2.7 + 0.35 * (seed % 4) + 0.4 * Math.sin(sea.time * 0.4 + seed);
+        const ahead = d ? reach * 0.9 : 0;
+        goal[0] = x + (d?.[0] ?? 0) * ahead + Math.sin(angle) * reach * 0.8;
+        goal[1] = y + (d?.[1] ?? 0) * ahead + 0.6 * Math.sin(sea.time * 0.5 + seed * 2) - 0.1;
+        goal[2] = z + (d?.[2] ?? 0) * ahead + Math.cos(angle) * reach * 0.8;
+        rover.swim(sea, dt, goal, 3.1, 1.5, lamp.position);
+      } else {
+        // The light has gone. It waits about for a little, then goes on its way.
+        this.bored += dt;
+        this.mood = 'roaming';
+        const angle = seed * 2.4 + sea.time * 0.07;
+        const wide = 9 + (seed % 4) * 2 + Math.min(20, this.bored * 0.3);
+        const leave = up ? 0 : 40;
+        goal[0] = visitor.position[0] + Math.sin(angle) * (wide + leave);
+        goal[1] = visitor.position[1] - 1.5 - (seed % 3);
+        goal[2] = visitor.position[2] + Math.cos(angle) * (wide + leave);
+        rover.swim(sea, dt, goal, 1.5, 0.8);
+      }
+    }
+    if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 2.6 : 1.2);
+    const calm = this.mood === 'drawn' ? 0.95 : 0.55 + 0.25 * Math.sin(sea.time * 0.9 + seed);
+    const want = this.mood === 'startled' ? (this.flash > 0.5 ? 1.8 : 0.05) : calm;
+    this.glow += (want - this.glow) * (1 - Math.exp(-4 * dt));
+    rover.beat += dt * (2.2 + 2.6 * rover.speed);
+  }
+
+  private nearest(lamps: readonly Lamp[]): Lamp | null {
+    let best: Lamp | null = null;
+    let least = NOTICE;
+    for (const lamp of lamps) {
+      const far = apart(this.rover.position, lamp.position);
+      if (far >= least || lamp.metres <= 0) continue;
+      least = far;
+      best = lamp;
+    }
+    return best;
+  }
+}

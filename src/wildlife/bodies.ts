@@ -1,0 +1,442 @@
+import type { BufferGeometry } from 'three';
+import { Flesh, type Ring } from './flesh';
+
+const ring = (z: number, half: number, low: number, high: number, square = 2): Ring => ({
+  z,
+  half,
+  low,
+  high,
+  square,
+});
+
+/** One of a shoal: a hollow spindle with three long vanes set evenly round it, 43 cm in all. */
+export function glint(): BufferGeometry {
+  const flesh = new Flesh().loft(
+    [
+      ring(0.19, 0.014, -0.014, 0.014),
+      ring(0.165, 0.03, -0.03, 0.03),
+      ring(0.08, 0.042, -0.042, 0.042),
+      ring(-0.02, 0.033, -0.033, 0.033),
+      ring(-0.12, 0.014, -0.014, 0.014),
+      ring(-0.21, 0.003, -0.003, 0.003),
+    ],
+    8,
+    (_x, _y, z, around) => {
+      if (z > 0.16) return [0x14201f];
+      return [around > 0.1 ? 0x3d6b67 : 0xc9d2ae, z > 0 && around < 0.5 ? 0.35 : 0.1];
+    },
+  );
+  for (const turn of [90, 210, 330]) {
+    const a = (turn * Math.PI) / 180;
+    const at = (r: number, z: number) => [Math.cos(a) * r, Math.sin(a) * r, z] as const;
+    flesh.fin({
+      root: [at(0.03, 0.12), at(0.012, -0.13)],
+      tip: [at(0.112, -0.035), at(0.082, -0.24)],
+      thick: 0.012,
+      steps: 3,
+      tint: turn === 90 ? 0x2c5a60 : 0x4d8a83,
+      edge: 0xf2b565,
+      glow: 0.55,
+    });
+  }
+  return flesh.build();
+}
+
+/** Comes to lights: a soft spindle in a collar, trailing four long ribbons. 1.2 m over all. */
+export function wick(): BufferGeometry {
+  const flesh = new Flesh().loft(
+    [
+      ring(0.34, 0.03, -0.03, 0.03),
+      ring(0.31, 0.085, -0.075, 0.08),
+      ring(0.24, 0.125, -0.11, 0.12),
+      ring(0.14, 0.13, -0.115, 0.13),
+      ring(0.02, 0.1, -0.09, 0.105),
+      ring(-0.12, 0.066, -0.06, 0.07),
+      ring(-0.26, 0.036, -0.034, 0.038),
+      ring(-0.36, 0.014, -0.014, 0.014),
+    ],
+    10,
+    (_x, _y, z, around) => {
+      if (z > 0.29) return [0xf2e2c0, 1];
+      const spots = Math.abs(around) < 0.5 && z < 0.2 ? 0.55 : 0;
+      return [around > 0.3 ? 0x5a4668 : 0x8d7596, spots];
+    },
+  );
+  // The collar: eight soft lappets that open and close as it hangs in the water.
+  for (let i = 0; i < 8; i++) {
+    const a = ((i + 0.5) / 8) * Math.PI * 2;
+    const out = (r: number, z: number, turn = 0) =>
+      [Math.cos(a + turn) * r, Math.sin(a + turn) * r * 0.92, z] as const;
+    flesh.fin({
+      root: [out(0.11, 0.17, -0.2), out(0.11, 0.17, 0.2)],
+      tip: [out(0.225, 0.06, -0.09), out(0.225, 0.06, 0.09)],
+      thick: 0.018,
+      steps: 2,
+      tint: 0x7b5f86,
+      edge: 0xd7b6c4,
+      glow: 0.5,
+      beat: i * 0.4,
+    });
+  }
+  for (const [x, y] of [
+    [0.03, 0.02],
+    [-0.03, 0.02],
+    [0.018, -0.03],
+    [-0.018, -0.03],
+  ] as const)
+    flesh.fin({
+      root: [
+        [x, y + 0.016, -0.26],
+        [x, y - 0.016, -0.26],
+      ],
+      tip: [
+        [x * 3.4, y * 3 + 0.006, -0.86],
+        [x * 3.4, y * 3 - 0.006, -0.86],
+      ],
+      thick: 0.012,
+      steps: 5,
+      tint: 0xa58bb0,
+      edge: 0xe6c9d6,
+      glow: 0.7,
+    });
+  // Two forward eyes, set wide.
+  for (const side of [-1, 1])
+    flesh.knob([side * 0.098, 0.05, 0.245], [0.032, 0.036, 0.032], 0x120d18, 0x1d1626);
+  return flesh.build();
+}
+
+/** Hunts shoals: 2.7 m of blade, with a long fine jaw. */
+export function lancer(): BufferGeometry {
+  return new Flesh()
+    .loft(
+      [
+        ring(1.42, 0.006, -0.01, 0.01),
+        ring(1.1, 0.026, -0.03, 0.03),
+        ring(0.82, 0.075, -0.085, 0.08),
+        ring(0.55, 0.135, -0.15, 0.17),
+        ring(0.2, 0.16, -0.19, 0.225),
+        ring(-0.25, 0.14, -0.165, 0.2),
+        ring(-0.7, 0.085, -0.1, 0.12),
+        ring(-1.02, 0.04, -0.045, 0.05),
+        ring(-1.16, 0.026, -0.05, 0.05),
+      ],
+      12,
+      (_x, _y, z, around) => {
+        if (around < -0.5) return [0xa6b4ac];
+        if (Math.abs(around) < 0.22 && z < 0.7) return [0x7fa3a4, 0.8];
+        return [around > 0.6 ? 0x18242e : 0x31444f];
+      },
+    )
+    .fin({
+      root: [
+        [0, 0.03, -1.1],
+        [0, -0.03, -1.16],
+      ],
+      tip: [
+        [0, 0.44, -1.52],
+        [0, 0.38, -1.56],
+      ],
+      thick: 0.03,
+      steps: 3,
+      tint: 0x24343d,
+      glow: 0.35,
+    })
+    .fin({
+      root: [
+        [0, 0.03, -1.1],
+        [0, -0.03, -1.16],
+      ],
+      tip: [
+        [0, -0.36, -1.44],
+        [0, -0.3, -1.48],
+      ],
+      thick: 0.03,
+      steps: 3,
+      tint: 0x24343d,
+      glow: 0.35,
+    })
+    .fin({
+      root: [
+        [0, 0.2, 0.12],
+        [0, 0.18, -0.28],
+      ],
+      tip: [
+        [0, 0.47, -0.36],
+        [0, 0.4, -0.42],
+      ],
+      thick: 0.035,
+      tint: 0x1d2b34,
+    })
+    .pair({
+      root: [
+        [0.12, -0.06, 0.42],
+        [0.12, -0.06, 0.14],
+      ],
+      tip: [
+        [0.56, -0.2, -0.06],
+        [0.5, -0.19, -0.16],
+      ],
+      thick: 0.035,
+      bow: 0.04,
+      tint: 0x2a3b45,
+      beat: 0,
+    })
+    .knob([0.105, 0.03, 0.74], [0.022, 0.032, 0.036], 0x06080a, 0xc9b26a)
+    .knob([-0.105, 0.03, 0.74], [0.022, 0.032, 0.036], 0x06080a, 0xc9b26a)
+    .build();
+}
+
+/** Keeps a patch of the bed to itself: a broad, crusted shield 2.6 m long, with a folding crest. */
+export function warden(): BufferGeometry {
+  const flesh = new Flesh()
+    .loft(
+      [
+        ring(1.12, 0.34, -0.2, 0.02, 2.6),
+        ring(1.0, 0.62, -0.28, 0.14, 2.8),
+        ring(0.72, 0.86, -0.34, 0.3, 2.6),
+        ring(0.32, 1.0, -0.36, 0.44, 2.4),
+        ring(-0.12, 0.92, -0.34, 0.46, 2.4),
+        ring(-0.55, 0.62, -0.28, 0.34, 2.2),
+        ring(-0.95, 0.34, -0.2, 0.22),
+        ring(-1.35, 0.16, -0.11, 0.13),
+        ring(-1.62, 0.07, -0.05, 0.06),
+      ],
+      14,
+      (x, _y, z, around) => {
+        if (around < -0.35) return [0xb79a7a];
+        const rib = Math.sin(z * 15) * 0.5 + Math.sin(x * 9 + z * 4) * 0.5;
+        return [rib > 0.25 ? 0x8a5a3c : around > 0.75 ? 0x4c3a31 : 0x6a4a38];
+      },
+    )
+    .fin({
+      root: [
+        [0.05, 0, -1.5],
+        [0.05, 0, -1.66],
+      ],
+      tip: [
+        [0.55, 0.02, -2.02],
+        [0.46, 0.02, -2.12],
+      ],
+      thick: 0.06,
+      tint: 0x5d4033,
+      beat: 2.4,
+    })
+    .fin({
+      root: [
+        [-0.05, 0, -1.5],
+        [-0.05, 0, -1.66],
+      ],
+      tip: [
+        [-0.55, 0.02, -2.02],
+        [-0.46, 0.02, -2.12],
+      ],
+      thick: 0.06,
+      tint: 0x5d4033,
+      beat: 2.4,
+    });
+  // Paddles down each side, beating one after another.
+  for (let i = 0; i < 4; i++) {
+    const z = 0.62 - i * 0.4;
+    const x = [0.84, 0.93, 0.82, 0.55][i] ?? 0.8;
+    flesh.pair({
+      root: [
+        [x, -0.16, z + 0.2],
+        [x, -0.16, z - 0.16],
+      ],
+      tip: [
+        [x + 0.52, -0.3, z - 0.06],
+        [x + 0.46, -0.3, z - 0.3],
+      ],
+      thick: 0.07,
+      tint: 0x7c563f,
+      edge: 0xc08a58,
+      beat: i * 0.75,
+    });
+  }
+  // Two blunt hammers under the front of the shield. This is what it knocks with.
+  for (const side of [-1, 1])
+    flesh
+      .knob([side * 0.4, -0.2, 1.16], [0.19, 0.17, 0.25], 0x9b7a58, 0xd3b083, 0, 8)
+      .knob([side * 0.52, 0.13, 0.94], [0.07, 0.08, 0.07], 0x15100c, 0xd98e32, 0.25);
+  // Shell crust, larger along the ridge.
+  for (let i = 0; i < 26; i++) {
+    const turn = i * 2.39996;
+    const r = Math.sqrt((i + 0.5) / 26);
+    const x = Math.cos(turn) * r * 0.8;
+    const z = 0.18 + Math.sin(turn) * r * 0.78;
+    const size = 0.055 + 0.075 * (1 - r) + 0.03 * Math.sin(i * 5.1);
+    const y = 0.4 - 0.36 * (x / 0.95) ** 2 - 0.2 * ((z - 0.1) / 0.95) ** 2;
+    flesh.knob([x, y, z], [size * 1.3, size, size * 1.2], 0x59443a, i % 3 ? 0x94836a : 0x6f7f68);
+  }
+  // The crest: long spines with a glowing web. Beats over 10 mark them as folding.
+  for (let i = 0; i < 9; i++) {
+    const lean = (i - 4) / 4;
+    flesh.fin({
+      root: [
+        [lean * 0.5, 0.36 - 0.12 * lean * lean, 0.5 - Math.abs(lean) * 0.18],
+        [lean * 0.5, 0.34 - 0.12 * lean * lean, 0.3 - Math.abs(lean) * 0.18],
+      ],
+      tip: [
+        [lean * 1.5, 1.62 - 0.55 * lean * lean, 0.34 - Math.abs(lean) * 0.1],
+        [lean * 1.36, 1.4 - 0.5 * lean * lean, -0.06 - Math.abs(lean) * 0.1],
+      ],
+      thick: 0.09,
+      steps: 4,
+      tint: 0xa84f2a,
+      edge: 0xffb45e,
+      glow: 1.6,
+      beat: 10 + i,
+    });
+  }
+  return flesh.build();
+}
+
+/** A rooted fan: a stalk with fifteen fine arms, 70 cm across when it is out. */
+export function fan(): BufferGeometry {
+  const flesh = new Flesh();
+  // Lofts run along z, so build the stalk out of upright fins, which hold their shape as it bends.
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI;
+    const x = Math.cos(a) * 0.035;
+    const z = Math.sin(a) * 0.035;
+    flesh.fin({
+      root: [
+        [x * 1.5, -0.12, z * 1.5 + 0.004],
+        [-x * 1.5, -0.12, -z * 1.5 - 0.004],
+      ],
+      tip: [
+        [x, 0.36, z + 0.004],
+        [-x, 0.36, -z - 0.004],
+      ],
+      thick: 0.05,
+      steps: 2,
+      tint: 0x6b3a44,
+      edge: 0x8a5560,
+    });
+  }
+  for (let i = 0; i < 15; i++) {
+    const inner = i % 3 === 0;
+    const a = (i / 15) * Math.PI * 2;
+    const long = (inner ? 0.2 : 0.34) + 0.04 * Math.sin(i * 2.6);
+    const at = (r: number, y: number, turn: number) =>
+      [Math.cos(a + turn) * r, y, Math.sin(a + turn) * r] as const;
+    flesh.fin({
+      root: [at(0.045, 0.32, -0.36), at(0.045, 0.32, 0.36)],
+      tip: [at(long, inner ? 0.74 : 0.52, -0.045), at(long, inner ? 0.74 : 0.52, 0.045)],
+      thick: 0.022,
+      steps: 5,
+      bow: inner ? 0.05 : 0.16,
+      tint: 0x7c3148,
+      edge: 0xffd3c0,
+      glow: 1.5,
+      beat: a,
+    });
+  }
+  return flesh.build();
+}
+
+export const LENGTH = 36;
+
+/** The largest animal in these waters. Its nose is at z = 0 and its body lies behind it. */
+export function colossus(): BufferGeometry {
+  const rings: Ring[] = [
+    ring(0, 0.35, -0.5, 0.05),
+    ring(-0.5, 1.05, -0.95, 0.42),
+    ring(-1.4, 1.65, -1.4, 0.82),
+    ring(-2.8, 2.15, -1.85, 1.22),
+    ring(-4.6, 2.45, -2.2, 1.55),
+    ring(-6.6, 2.6, -2.35, 1.8),
+    ring(-8.8, 2.62, -2.38, 1.98),
+    ring(-11, 2.55, -2.3, 2.05),
+    ring(-13.2, 2.42, -2.15, 2.0),
+    ring(-15.4, 2.22, -1.95, 1.86),
+    ring(-17.6, 1.96, -1.68, 1.68),
+    ring(-19.8, 1.66, -1.38, 1.46),
+    ring(-22, 1.34, -1.1, 1.22),
+    ring(-24.2, 1.04, -0.84, 0.98),
+    ring(-26.4, 0.78, -0.62, 0.76),
+    ring(-28.6, 0.57, -0.45, 0.57),
+    ring(-30.6, 0.41, -0.32, 0.42),
+    ring(-32.4, 0.29, -0.22, 0.3),
+    ring(-34, 0.18, -0.14, 0.18),
+  ];
+  const flesh = new Flesh().loft(rings, 24, (_x, y, z, around) => {
+    if (around < -0.3) {
+      // Pleats run back from the chin.
+      const pleat = z > -15 && Math.round((Math.asin(Math.max(-1, around)) * 24) / 6.283) % 2 === 0;
+      return [pleat ? 0x87938a : 0xb9bfae];
+    }
+    if (around < 0.2) return [0x5a6d6c];
+    // A crust of old growth along the back, broken up like a reef.
+    const crust = Math.sin(z * 1.9) + Math.sin(z * 0.7 + y * 3) + Math.sin(around * 11 + z);
+    return [crust > 0.9 ? 0x7c8468 : crust > 0.1 ? 0x46565a : 0x2f3e45];
+  });
+  const back = (z: number): [half: number, high: number] => {
+    for (let i = 1; i < rings.length; i++) {
+      const a = rings[i - 1];
+      const b = rings[i];
+      if (!a || !b || z < b.z) continue;
+      const t = (a.z - z) / (a.z - b.z);
+      return [a.half + (b.half - a.half) * t, a.high + (b.high - a.high) * t];
+    }
+    return [0.2, 0.2];
+  };
+  // Growth on the back. When it lies at the surface, this is all there is to see.
+  for (let i = 0; i < 64; i++) {
+    const z = -2.4 - 21 * ((i * 0.618034) % 1);
+    const [half, high] = back(z);
+    const lean = Math.sin(i * 7.13) * 0.62;
+    const x = lean * half;
+    const y = high * Math.sqrt(Math.max(0, 1 - lean * lean)) - 0.05;
+    const size = 0.16 + 0.34 * Math.abs(Math.sin(i * 3.7)) ** 3;
+    flesh.knob(
+      [x, y, z],
+      [size * 1.4, size * 0.7, size * 1.7],
+      0x3f4b48,
+      [0x7f8b70, 0x9a9a83, 0x5e7467, 0x8c7a62][i % 4] ?? 0x7f8b70,
+    );
+  }
+  // Five pairs of flippers, each a beat behind the one in front.
+  for (let i = 0; i < 5; i++) {
+    const z = -5.2 - i * 3.9;
+    const [half] = back(z);
+    const long = [3.6, 3.9, 3.5, 2.8, 2.0][i] ?? 3;
+    flesh.pair({
+      root: [
+        [half * 0.8, -0.7, z + 1.5],
+        [half * 0.8, -0.7, z - 1.5],
+      ],
+      tip: [
+        [half + long, -1.15, z - 2.9],
+        [half + long - 0.5, -1.15, z - 3.5],
+      ],
+      thick: 0.56,
+      steps: 7,
+      bow: 0.5,
+      tint: 0x41535a,
+      edge: 0x8fa099,
+      beat: i * 0.85,
+    });
+  }
+  // The tail opens into two broad, level blades.
+  flesh.pair({
+    root: [
+      [0.08, 0, -32.6],
+      [0.08, 0, -34.4],
+    ],
+    tip: [
+      [3.1, 0.1, -35.6],
+      [2.5, 0.1, -36],
+    ],
+    thick: 0.26,
+    steps: 5,
+    tint: 0x3a4b53,
+    edge: 0x8fa099,
+  });
+  // Small eyes, low on the head.
+  for (const side of [-1, 1])
+    flesh
+      .knob([side * 1.62, -0.42, -1.75], [0.2, 0.2, 0.26], 0x24302f, 0x3a4744)
+      .knob([side * 1.74, -0.4, -1.72], [0.1, 0.11, 0.12], 0x050708, 0x1a2224);
+  return flesh.build();
+}

@@ -2,10 +2,16 @@ import { expect, it } from 'vitest';
 import { fieldSounds, renderSound } from './field-sounds';
 import { habitatSounds } from './habitat-sounds';
 import { vehicleSounds } from './vehicle-sounds';
+import { wildlifeSounds } from './wildlife-sounds';
 
 it('renders every computed sound finite, audible and silent at both ends', () => {
   expect(fieldSounds.size).toBeGreaterThan(8);
-  for (const [cue, sound] of [...fieldSounds, ...habitatSounds, ...vehicleSounds]) {
+  for (const [cue, sound] of [
+    ...fieldSounds,
+    ...habitatSounds,
+    ...vehicleSounds,
+    ...wildlifeSounds,
+  ]) {
     const samples = renderSound(sound, 8000);
     let peak = 0;
     let energy = 0;

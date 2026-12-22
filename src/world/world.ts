@@ -17,6 +17,7 @@ import {
   type RegionId,
   type Vec3,
   type AirPocket,
+  type WaterMover,
   type WaterSample,
   type WorldService,
   type ColliderHandle,
@@ -120,6 +121,9 @@ export async function createWorld({
   if (!start) throw new Error('Missing start region or spawn');
   const spawn: Vec3 = [...start];
   const pockets = new Set<AirPocket>();
+  const movers = new Set<WaterMover>();
+  const flow: [number, number, number] = [0, 0, 0];
+  const push: [number, number, number] = [0, 0, 0];
   const inside: { -readonly [K in keyof WaterSample]: WaterSample[K] } = {
     submerged: false,
     depth: 0,
@@ -353,9 +357,13 @@ export async function createWorld({
       pockets.add(pocket);
       return () => pockets.delete(pocket);
     },
+    addWaterMover(mover) {
+      movers.add(mover);
+      return () => movers.delete(mover);
+    },
     sampleWater(position) {
       const open = sampleSea(position);
-      if (!open.submerged || !pockets.size) return open;
+      if (!open.submerged) return open;
       for (const pocket of pockets) {
         const air = pocket.sample(position);
         if (!air) continue;
@@ -367,6 +375,14 @@ export async function createWorld({
         inside.surfaceY = Number.isFinite(level) ? level : null;
         return inside;
       }
+      let still = true;
+      for (const mover of movers) {
+        if (!mover(position, push)) continue;
+        for (const i of [0, 1, 2] as const)
+          flow[i] = (still ? (open.current?.[i] ?? 0) : flow[i]) + push[i];
+        still = false;
+      }
+      if (!still) water.current = flow;
       return open;
     },
   };

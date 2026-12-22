@@ -329,6 +329,26 @@ export class SurveyGear implements GameSystem {
     lamp.position.copy(camera.position);
     camera.getWorldDirection(lamp.target.position).add(lamp.position);
   }
+  /** The lamp in use, whether worn or on the vehicle. Null while nothing is lit. */
+  get shining() {
+    const { lamp, beaming } = this;
+    if (!lamp.visible) return null;
+    const { x, y, z } = lamp.position;
+    const to = lamp.target.position;
+    const { position, direction } = beaming;
+    beaming.metres = lamp.distance;
+    [position[0], position[1], position[2]] = [x, y, z];
+    const far = Math.max(0.001, to.distanceTo(lamp.position));
+    direction[0] = (to.x - x) / far;
+    direction[1] = (to.y - y) / far;
+    direction[2] = (to.z - z) / far;
+    return beaming;
+  }
+  private readonly beaming = {
+    metres: 0,
+    position: [0, 0, 0] as [number, number, number],
+    direction: [0, 0, -1] as [number, number, number],
+  };
   dispose() {
     for (const stop of this.off.splice(0)) stop();
     this.camera = undefined;

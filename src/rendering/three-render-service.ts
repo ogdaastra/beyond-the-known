@@ -359,6 +359,9 @@ export function createThreeRenderService(
     setCockpit(on) {
       view.setCockpit(on);
     },
+    setSeaShade(spine, half = 1, depth = 0.5) {
+      seaLight.shade(spine, half, depth);
+    },
     stats(): RenderStats {
       const { render, memory } = renderer.info;
       return {

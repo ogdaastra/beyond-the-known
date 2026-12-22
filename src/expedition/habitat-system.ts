@@ -95,6 +95,13 @@ export class HabitatSystem implements GameSystem, AirPocket {
   private readonly feet: [number, number, number] = [0, 0, 0];
   private beacons: InstancedMesh<IcosahedronGeometry, MeshBasicMaterial> | null = null;
   private refreshIn = 0;
+  /** The rooms as anything outside finds them: solid, and shining while there is power. */
+  readonly windows: {
+    readonly position: Vec3;
+    readonly metres: number;
+    readonly size: number;
+    readonly reach: number;
+  }[] = [];
   private relabelIn = 0;
   private inside: Home | null = null;
   private dry = false;
@@ -210,7 +217,18 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const { homes } = this.kit.habitats;
     const { camera } = services.render;
     for (const [home, entry] of this.standing) if (!homes.includes(home)) this.lift(entry);
+    this.windows.length = 0;
     for (const home of homes) {
+      for (const room of this.kit.habitats.rooms(home)) {
+        const { foot, top } = this.kit.habitats.shape(room);
+        const half = Math.min(foot.x1 - foot.x0, foot.z1 - foot.z0) / 2;
+        this.windows.push({
+          position: home.toWorld(room.x, room.y + top / 2, room.z),
+          metres: this.lit(home) ? half + 9 : 0,
+          size: half,
+          reach: half + 1.4,
+        });
+      }
       const [x, , z] = home.origin;
       const entry = this.standing.get(home);
       const ready = services.world.heightAt(x, z) !== null;

@@ -23,6 +23,8 @@ interface Site {
   readonly radius: number;
   /** Aim point above the pivot, in metres. */
   readonly aim?: number;
+  /** Something that moves about, and must never take the focus from a place. */
+  readonly yields?: boolean;
 }
 
 /** Replaces the bare verb in the prompt. A blocked label names what is missing. */
@@ -139,9 +141,11 @@ export class InteractionSystem implements GameSystem {
       const lengthSq = x * x + y * y + z * z;
       if (lengthSq > site.radius * site.radius) continue;
       const along = x * dx + y * dy + z * dz;
+      const yields = !!site.yields;
+      if (best && yields && !best.site?.yields) continue;
       if (
         along <= 0 ||
-        along >= nearest ||
+        (along >= nearest && yields === !!best?.site?.yields) ||
         lengthSq - along * along > Math.min(1.21, lengthSq * 0.2)
       )
         continue;

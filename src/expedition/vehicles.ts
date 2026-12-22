@@ -94,6 +94,9 @@ const feelers: readonly (readonly [number, number, number, number])[] = [
   [-1, 0, 0, HULL.wide],
   [1, 0, 0, HULL.wide],
 ];
+/** Hull lost to an animal that has had enough of being crowded. */
+const SHOVE = 0.12;
+
 /** Where a pilot can climb out, in the hull's frame: the middle of their body. */
 const steps: readonly Triple[] = [
   [-1.8, 0.1, -1.5],
@@ -220,6 +223,23 @@ export class Vehicles implements GameSystem, AirPocket {
   get active(): boolean {
     return this.phase !== 'none';
   }
+  /** Where the hull being flown is, or null. */
+  get hullAt(): Vec3 | null {
+    if (this.phase !== 'piloting') return null;
+    for (const i of [0, 1, 2] as const) this.at[i] = this.lie[i];
+    return this.at;
+  }
+  private readonly at: [number, number, number] = [0, 0, 0];
+
+  /** Something alive has pushed it. That costs some hull, and never the last of it. */
+  shoved(): void {
+    const { vessel } = this;
+    if (!vessel || !this.active || vessel.broken) return;
+    vessel.hull = Math.max(Math.min(vessel.hull, 0.12), vessel.hull - SHOVE * vessel.traits.wear);
+    this.cue('hull_bump');
+    this.notify('Something shoved the hull. Leave it some room.');
+  }
+
   /** The vehicle the player is aboard. */
   get piloted(): Vessel | null {
     return this.active ? this.vessel : null;
