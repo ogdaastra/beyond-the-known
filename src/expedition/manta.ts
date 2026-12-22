@@ -1,0 +1,185 @@
+import type { Vec3 } from '../contracts';
+
+/** What the pilot is asking for on this step. */
+export interface Helm {
+  /** Each from -1 to 1. */
+  readonly forward: number;
+  readonly right: number;
+  readonly rise: number;
+  readonly boost: boolean;
+  readonly quiet: boolean;
+  /** Where the pilot is looking, in radians. */
+  readonly yaw: number;
+  readonly pitch: number;
+}
+
+/** What this hull can do once its modules are counted. */
+export interface Traits {
+  /** Metres of water it is rated for. */
+  readonly depth: number;
+  /** Metres per second at cruise. */
+  readonly speed: number;
+  /** Charge used each second at cruise. */
+  readonly drain: number;
+  readonly noise: number;
+  readonly wear: number;
+}
+
+/** The water around the hull. */
+export interface Sea {
+  /** Metres from the surface down to the middle of the hull. */
+  readonly depth: number;
+  readonly current: Vec3 | null;
+}
+
+/** Charge used each second by the air, the instruments and the lights. */
+const IDLE = 0.012;
+export const LIGHTS = 0.03;
+/** Depth of the middle of the hull while it floats, with the pilot's eyes above the water. */
+export const FLOAT = 0.2;
+const BOOST = 1.55;
+const QUIET = 0.42;
+const ASTERN = 0.42;
+const SIDEWAYS = 0.4;
+const BALLAST = 2.5;
+const TURN = 1.45;
+/** How far the pilot can look round before the hull has to follow. */
+const NECK = 1.15;
+export const PITCH = 0.95;
+/** Speed lost in one knock that the hull shrugs off, in metres per second. */
+const BUMPER = 2.4;
+
+const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
+const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+
+/**
+ * The Manta's motion. The hull swings round after the pilot's eyes, leans into the turn and
+ * glides on when the motors stop. Knows nothing about scenery, input or saves.
+ */
+export class Manta {
+  /** Through the water, in world axes. Ballast is separate, so letting go holds a depth. */
+  readonly velocity: [number, number, number] = [0, 0, 0];
+  yaw = 0;
+  pitch = 0;
+  roll = 0;
+  /** Motor load from 0 to 1, and how far it carries. */
+  load = 0;
+  noise = 0;
+  private trim = 0;
+  private swing = 0;
+
+  get speed(): number {
+    return Math.hypot(this.velocity[0], this.velocity[1] + this.trim, this.velocity[2]);
+  }
+
+  stop(yaw = this.yaw): void {
+    this.velocity.fill(0);
+    this.yaw = yaw;
+    this.pitch = this.roll = this.trim = this.swing = this.load = this.noise = 0;
+  }
+
+  /** Unit vector out of the nose. */
+  heading(): [number, number, number] {
+    const flat = Math.cos(this.pitch);
+    return [-Math.sin(this.yaw) * flat, Math.sin(this.pitch), -Math.cos(this.yaw) * flat];
+  }
+
+  /**
+   * One step. `powered` is whether the cell has charge and `sound` whether the hull still holds.
+   * Writes this step's movement to `out` and returns the charge it took.
+   */
+  step(
+    dt: number,
+    helm: Helm | null,
+    traits: Traits,
+    sea: Sea,
+    state: { readonly powered: boolean; readonly sound: boolean },
+    out: [number, number, number],
+  ): number {
+    const live = state.powered && state.sound;
+    const forward = live ? (helm?.forward ?? 0) : 0;
+    const right = live ? (helm?.right ?? 0) : 0;
+    const quiet = !!helm?.quiet;
+    const boost = !quiet && !!helm?.boost && forward > 0;
+    const pace = boost ? BOOST : quiet ? QUIET : 1;
+    const { velocity: v } = this;
+
+    // The hull follows the eyes while it is under way. At rest it only follows a long look round.
+    const away = helm ? wrap(helm.yaw - this.yaw) : 0;
+    const steering = forward !== 0 || right !== 0;
+    const past = Math.abs(away) - NECK;
+    const error = !live || !helm ? 0 : steering ? away : past > 0 ? Math.sign(away) * past : 0;
+    const limit = TURN * (quiet ? 0.75 : 1);
+    const swing = Math.max(-limit, Math.min(limit, error * 3));
+    this.swing += (swing - this.swing) * ease(5, dt);
+    this.yaw = wrap(this.yaw + this.swing * dt);
+    const level = helm && steering ? Math.max(-PITCH, Math.min(PITCH, helm.pitch)) : 0;
+    const lean = live ? level : 0;
+    this.pitch += Math.max(-dt, Math.min(dt, (lean - this.pitch) * ease(2.4, dt)));
+
+    const sin = Math.sin(this.yaw);
+    const cos = Math.cos(this.yaw);
+    const nose = this.heading();
+    const along = v[0] * nose[0] + v[1] * nose[1] + v[2] * nose[2];
+    const side = v[0] * cos - v[2] * sin;
+    const drive = forward * traits.speed * pace * (forward < 0 ? ASTERN : 1);
+    const slide = right * traits.speed * SIDEWAYS * Math.min(1, pace);
+    // Quick off the mark, long to run down. The wings hold it far better than they hold a slip.
+    const nextAlong = along + (drive - along) * ease(forward ? (boost ? 1.5 : 1.25) : 0.55, dt);
+    const nextSide = side + (slide - side) * ease(right ? 1.6 : 2.4, dt);
+    const slip = ease(2.4, dt);
+    const across: Vec3 = [cos, 0, -sin];
+    for (const i of [0, 1, 2] as const) {
+      const rest = v[i] - along * nose[i] - side * across[i];
+      v[i] = rest * (1 - slip) + nextAlong * nose[i] + nextSide * across[i];
+      if (!steering && Math.abs(v[i]) < 0.01) v[i] = 0;
+    }
+
+    // Tanks need no motor: with a flat cell they still blow, and a broken hull blows them itself.
+    const asked = helm?.rise ?? 0;
+    const rise = !state.sound ? 0.75 : state.powered ? asked : Math.max(0, asked) * 0.6;
+    this.trim += (rise * BALLAST * (quiet ? 0.6 : 1) - this.trim) * ease(2.2, dt);
+    if (rise === 0 && Math.abs(this.trim) < 0.01) this.trim = 0;
+
+    out[0] = v[0] * dt;
+    out[1] = (v[1] + this.trim) * dt;
+    out[2] = v[2] * dt;
+    if (sea.current) for (const i of [0, 1, 2] as const) out[i] += sea.current[i] * dt;
+    // It never leaves the water, and settles back to its floating line.
+    out[1] = Math.min(out[1], (sea.depth - FLOAT) * ease(6, dt));
+
+    // It leans into a turn like a wing, left side down when the nose swings left.
+    const bank = this.swing * 0.34 * Math.min(1, Math.abs(along) / 4) - nextSide * 0.03;
+    this.roll += (bank - this.roll) * ease(3, dt);
+
+    const work = Math.max(Math.abs(forward) * (forward < 0 ? 0.6 : 1), Math.abs(right) * 0.6);
+    this.load = work * (boost ? 1 : quiet ? 0.22 : 0.62);
+    this.noise = Math.min(1, this.load * traits.noise);
+    if (!state.powered) return 0;
+    const motors = work * (boost ? 2.6 : quiet ? 0.26 : 1);
+    return (motors * traits.drain + Math.abs(rise) * 0.06 + IDLE) * dt;
+  }
+
+  /** Something solid was in the way. Returns the share of the hull that the knock costs. */
+  meet(asked: Vec3, applied: Vec3): number {
+    let lost = 0;
+    for (const i of [0, 1, 2] as const) {
+      const gone = asked[i] - applied[i];
+      if (Math.abs(gone) < 1e-4) continue;
+      // Sliding along a slope lifts the hull. Only what was stopped counts.
+      const share = Math.abs(asked[i]) < 1e-4 ? 1 : Math.max(0, Math.min(1, applied[i] / asked[i]));
+      const before = this.velocity[i];
+      if (share < 0.98) this.velocity[i] *= share;
+      lost += (before - this.velocity[i]) ** 2;
+      if (i === 1 && share < 0.98) this.trim *= share;
+    }
+    const knock = Math.sqrt(lost);
+    return knock > BUMPER ? (knock - BUMPER) * 0.035 : 0;
+  }
+}
+
+/** Share of the hull lost each second below the depth it is rated for. */
+export function crushing(depth: number, rated: number): number {
+  const over = depth - rated;
+  return over > 0 ? 0.008 + over * 0.0035 : 0;
+}

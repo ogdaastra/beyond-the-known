@@ -43,6 +43,9 @@ interface Target {
 // Solid scenery must occlude targets. The player's capsule and trigger volumes must not.
 const solids: readonly CollisionGroup[] = ['terrain', 'static', 'dynamic', 'creature'];
 
+/** From inside a vessel, whose own hull is a dynamic body round the camera. */
+const scenery: readonly CollisionGroup[] = ['terrain', 'static', 'creature'];
+
 export class InteractionSystem implements GameSystem {
   readonly id = 'interaction';
   readonly order = SYSTEM_ORDER.gameplay;
@@ -58,8 +61,11 @@ export class InteractionSystem implements GameSystem {
 
   constructor(
     private readonly reach = 3,
-    /** The player's hands are busy with something that uses the same key. */
-    private readonly suspended: () => boolean = () => false,
+    /**
+     * The player's hands are busy with something that uses the same key. `scan` still lets them
+     * look through a canopy at things that can be scanned.
+     */
+    private readonly suspended: () => boolean | 'scan' = () => false,
   ) {
     if (!(reach > 0 && Number.isFinite(reach)))
       throw new RangeError('Expected a positive finite interaction range');
@@ -150,7 +156,8 @@ export class InteractionSystem implements GameSystem {
     const services = this.services;
     if (!services) return;
     const { clock, render, physics } = services;
-    if (clock.paused || !this.targets.size || this.suspended()) {
+    const suspended = this.suspended();
+    if (clock.paused || !this.targets.size || suspended === true) {
       this.focus(null);
       return;
     }
@@ -160,10 +167,11 @@ export class InteractionSystem implements GameSystem {
     render.camera.getWorldDirection(this.vector).toArray(this.direction);
     const site = this.aimedSite();
     const range = site ? Math.max(this.reach, this.siteDistance) : this.reach;
-    const hit = physics.raycast(this.origin, this.direction, range, solids);
+    const hit = physics.raycast(this.origin, this.direction, range, suspended ? scenery : solids);
     const solid =
       hit?.userData && hit.distance <= this.reach ? (this.targets.get(hit.userData) ?? null) : null;
-    const target = solid ?? (!hit || hit.distance >= this.siteDistance ? site : null);
+    const aimed = solid ?? (!hit || hit.distance >= this.siteDistance ? site : null);
+    const target = suspended && aimed?.verb !== 'scan' ? null : aimed;
     this.focus(target);
     if (target && target.verb !== 'scan') this.perform(services, target);
   }

@@ -63,6 +63,7 @@ export function parseContent(files: readonly ContentFile[], set: ContentSet): Co
     deposits: [],
     salvage: [],
     modules: [],
+    vehicles: [],
   };
 
   for (const file of files) {

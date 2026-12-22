@@ -70,6 +70,13 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
   junction: () => drum(1.5, 0.2, 0.95, 2.64),
   corridor: () => passage(2),
   airlock: () => passage(1.5),
+  dock: () => [
+    ...passage(1.5),
+    { ...box([1.42, 1.1, 0], [0.07, 1.1, 0.82]), target: true },
+    // The gantry over the berth, and the two arms that hold a hull by its skids.
+    box([2.9, 2.78, 0], [1.6, 0.12, 0.2]),
+    ...[-1, 1].map((side) => box([2.3, 0.18, side * 0.5], [0.9, 0.09, 0.1])),
+  ],
   window: () => [
     box([-0.1, -0.1, 0], [0.9, 0.1, 1.55]),
     box([-0.2, 2.5, 0], [0.8, 0.1, 1.6]),

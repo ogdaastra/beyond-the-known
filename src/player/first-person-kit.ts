@@ -75,6 +75,9 @@ export class FirstPersonKit implements GameSystem {
     const mode = this.movement();
     const swimming = mode === 'swimming' || mode === 'diving';
     const climbing = mode === 'climbing';
+    // A vehicle has the pilot's hands on its own controls.
+    k.hands.visible = body.visible = mode !== 'piloting';
+    if (mode === 'piloting') return;
     const still = this.reducedMotion();
     const distance = camera.position.distanceTo(this.last);
     this.last.copy(camera.position);

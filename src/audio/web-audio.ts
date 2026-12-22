@@ -1,7 +1,8 @@
 import { scorePhrases, type StoryScore } from './score';
-import { EngineVoice } from './engine-voice';
+import { EngineVoice, voices } from './engine-voice';
 import { fieldSounds, renderSound } from './field-sounds';
 import { habitatSounds } from './habitat-sounds';
+import { vehicleSounds } from './vehicle-sounds';
 import { RoomVoice } from './room-voice';
 import { Coast, windExposure, type CoastTracks } from './coast';
 import { Vector3 } from 'three';
@@ -64,7 +65,7 @@ export function diveCue(previous: Phase, phase: Phase): AudioCueId | null {
 
 // Small original synthesised cues keep v0 independent of downloads and decoding.
 /** Every sound that is computed rather than recorded. */
-const computed = new Map([...fieldSounds, ...habitatSounds]);
+const computed = new Map([...fieldSounds, ...habitatSounds, ...vehicleSounds]);
 
 const cues = new Map<AudioCueId, Tone>([
   [
@@ -242,8 +243,8 @@ export class WebAudio implements AudioService, GameSystem {
   private coast: Coast | undefined;
   private current: AudioHandle | null = null;
   private underwater = false;
-  private engine: EngineVoice | undefined;
-  private engineHeard = false;
+  private readonly engines = new Map<keyof typeof voices, EngineVoice>();
+  private readonly enginesHeard = new Set<string>();
   private room: RoomVoice | undefined;
   private roomHeard = false;
   private shelter: 'none' | 'powered' | 'dark' = 'none';
@@ -366,14 +367,18 @@ export class WebAudio implements AudioService, GameSystem {
       bus.on('discovery:recorded', () => {
         this.play(audioCueId('journal_entry'));
       }),
-      bus.on('engine:load', ({ load }) => {
+      bus.on('engine:load', ({ engine, load }) => {
         if (!this.unlocked || !this.context || !this.master) return;
-        if (load > 0 && !this.engineHeard) {
-          this.engineHeard = true;
-          this.caption('Twin motors whirr.');
+        if (load > 0 && !this.enginesHeard.has(engine)) {
+          this.enginesHeard.add(engine);
+          this.caption(engine === 'manta' ? 'Deep fans thrum.' : 'Twin motors whirr.');
         }
-        this.engine ??= new EngineVoice(this.context, this.master);
-        this.engine.set(load);
+        let voice = this.engines.get(engine);
+        if (!voice) {
+          voice = new EngineVoice(this.context, this.master, voices[engine]);
+          this.engines.set(engine, voice);
+        }
+        voice.set(load);
       }),
       bus.on('shelter:changed', ({ inside, powered }) => {
         this.shelter = inside ? (powered ? 'powered' : 'dark') : 'none';
@@ -381,7 +386,7 @@ export class WebAudio implements AudioService, GameSystem {
       }),
       // A menu stops the world, so nothing should be left running behind it.
       bus.on('engine:paused', ({ paused }) => {
-        if (paused) this.engine?.set(0);
+        if (paused) for (const voice of this.engines.values()) voice.set(0);
       }),
     );
   }
@@ -677,7 +682,7 @@ export class WebAudio implements AudioService, GameSystem {
     this.clips.clear();
     this.coast?.stop();
     this.coast = undefined;
-    this.engine?.stop();
+    for (const voice of this.engines.values()) voice.stop();
     this.room?.stop();
     for (const off of this.subscriptions) off();
     for (const voice of this.voices) voice.stop();

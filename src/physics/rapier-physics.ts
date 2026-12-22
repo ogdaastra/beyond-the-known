@@ -127,18 +127,21 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
       const feet: [number, number, number] = [...desc.position];
       const center = vector(feet);
       center.y += half;
+      const group = desc.vessel ? 'dynamic' : 'player';
       const capsule = world.createCollider(
         R.ColliderDesc.capsule(half - desc.radius, desc.radius)
           .setTranslation(center.x, center.y, center.z)
-          .setCollisionGroups(membership('player')),
+          .setCollisionGroups(membership(group)),
       );
-      metadata.set(capsule.handle, { group: 'player', userData: null });
+      metadata.set(capsule.handle, { group, userData: null });
+      // Whoever is aboard is inside the vessel, and never in its way.
+      const solid = desc.vessel ? (bits.dynamic << 16) | (0xffff & ~bits.player) : undefined;
       dirty = true;
       const controller = world.createCharacterController(0.01);
       if (desc.stepHeight > 0) controller.enableAutostep(desc.stepHeight, desc.radius / 2, false);
       controller.setMaxSlopeClimbAngle(desc.maxSlope);
       controller.setMinSlopeSlideAngle(desc.maxSlope);
-      controller.enableSnapToGround(Math.max(0.05, desc.stepHeight));
+      if (!desc.vessel) controller.enableSnapToGround(Math.max(0.05, desc.stepHeight));
       // Sweep the upper hemisphere along the extension. Querying the whole
       // proposed body would also hit ground already supporting the feet.
       const cap = new R.Ball(desc.radius);
@@ -167,7 +170,12 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
           movement.x = delta[0];
           movement.y = delta[1];
           movement.z = delta[2];
-          controller.computeColliderMovement(capsule, movement, R.QueryFilterFlags.EXCLUDE_SENSORS);
+          controller.computeColliderMovement(
+            capsule,
+            movement,
+            R.QueryFilterFlags.EXCLUDE_SENSORS,
+            solid,
+          );
           controller.computedMovement(movement);
           applied[0] = movement.x;
           applied[1] = movement.y;

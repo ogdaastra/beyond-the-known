@@ -1,0 +1,18 @@
+import type { Vec3 } from '../contracts';
+
+/** Where a vehicle has put its pilot's head after one step. */
+export interface Seat {
+  readonly eye: Vec3;
+  /** Where the pilot is looking, in radians: the same as before unless the seat turned them. */
+  readonly yaw: number;
+  readonly pitch: number;
+  /** How far the head leans with the hull. */
+  readonly roll: number;
+  /** The air aboard is not being cleaned. */
+  readonly stale: boolean;
+}
+
+/** A vehicle, as the player's controls see it. It moves the player instead of their legs. */
+export interface Ride {
+  step(dt: number, yaw: number, pitch: number): Seat;
+}

@@ -7,20 +7,24 @@ import {
   MeshStandardMaterial,
   ShaderMaterial,
   Vector3,
+  type BufferGeometry,
   type Material,
 } from 'three';
 import {
   audioCueId,
   SYSTEM_ORDER,
+  vehicleId,
   type GameServices,
   type GameSystem,
   type ItemAmount,
   type ModuleDefinition,
   type Unsubscribe,
   type Vec3,
+  type VehicleDefinition,
 } from '../contracts';
 import { Chips } from './chips';
 import type { Expedition } from './expedition';
+import { HULL, type Launch, type Vessel } from './fleet';
 import { habitatGround } from './habitat-ground';
 import { layers, type Layer } from './habitat-models';
 import { shapeOf } from './habitat-shapes';
@@ -35,6 +39,7 @@ import {
   type Pose,
 } from './habitats';
 import type { Inventory } from './inventory';
+import { mantaParts } from './manta-model';
 import './builder.css';
 
 const BUILD_SECONDS = 2.2;
@@ -87,21 +92,36 @@ function hologram(): ShaderMaterial {
 }
 
 type Mode =
-  { readonly kind: 'place'; readonly module: ModuleDefinition } | { readonly kind: 'undo' } | null;
+  | { readonly kind: 'place'; readonly module: ModuleDefinition }
+  | { readonly kind: 'launch'; readonly vehicle: VehicleDefinition }
+  | { readonly kind: 'undo' }
+  | null;
+
+/** What the assembler tells about a vehicle that it launched or took apart. */
+interface Slipway {
+  changed(): void;
+}
+type Shell = Partial<Record<Layer, BufferGeometry>>;
+/** A vehicle's own model, drawn in the same layers as a habitat module. */
+const vesselShell = (): Shell => {
+  const { hull, tub, glow, glass } = mantaParts();
+  return { hull, cabin: tub, glow, glass };
+};
+/** Its keel, below the middle of the hull, where the work starts from. */
+const KEEL = -0.8;
 
 interface Assembly {
   readonly root: Group;
   readonly rise: { value: number };
   readonly materials: Material[];
+  readonly foot: number;
   readonly top: number;
-  readonly home: Home | null;
+  /** What happens once it stands. Null while something is being taken apart. */
+  readonly done: ((at: Vec3) => void) | null;
   age: number;
 }
 
-interface Mark {
-  readonly home: Home;
-  readonly piece: Piece;
-}
+type Mark = { readonly home: Home; readonly piece: Piece } | { readonly vessel: Vessel };
 
 /** The assembler in use: a preview in the world, one line of help, and the work itself. */
 export class Builder implements GameSystem {
@@ -134,6 +154,7 @@ export class Builder implements GameSystem {
     private readonly kit: Expedition,
     private readonly habitats: HabitatSystem,
     private readonly still: () => boolean = () => false,
+    private readonly slipway: Slipway = { changed: () => undefined },
   ) {
     this.panel.className = 'build-prompt';
     this.panel.setAttribute('role', 'status');
@@ -173,6 +194,13 @@ export class Builder implements GameSystem {
     this.stop();
     this.mode = { kind: 'place', module: this.kit.habitats.module(module) };
     this.turns = 0;
+    this.latch = true;
+  }
+  launch(vehicle: string): void {
+    const definition = this.kit.vehicles.get(vehicle);
+    this.stop();
+    if (!definition) return;
+    this.mode = { kind: 'launch', vehicle: definition };
     this.latch = true;
   }
   takeApart(): void {
@@ -215,12 +243,11 @@ export class Builder implements GameSystem {
   }
 
   /** The preview, drawn over a depth mask so that only its nearest surface shows. */
-  private preview(shape: string, matrix: Matrix4, problem: string | null): void {
+  private preview(shape: string, parts: Shell, matrix: Matrix4, problem: string | null): void {
     const { services } = this;
     if (!services) return;
     if (this.ghostShape !== shape) {
       this.hide();
-      const parts = this.habitats.shop.get(shape);
       const root = new Group();
       root.name = 'build-preview';
       root.matrixAutoUpdate = false;
@@ -293,11 +320,12 @@ export class Builder implements GameSystem {
     // The key that chose the job in the menu must come up before it does anything here.
     const interact = services.input.isDown('interact');
     if (!interact) this.latch = false;
-    if (services.input.wasPressed('build') || (!this.kit.buildReach && mode.kind === 'place')) {
+    if (services.input.wasPressed('build') || (!this.kit.buildReach && mode.kind !== 'undo')) {
       this.stop();
       return;
     }
     if (mode.kind === 'place') this.placing(services, ground, mode.module, dt);
+    else if (mode.kind === 'launch') this.launching(services, ground, mode.vehicle);
     else this.undoing(services, interact && !this.latch, dt);
   }
 
@@ -313,7 +341,13 @@ export class Builder implements GameSystem {
     const problem = candidate.problem ?? (short && `Still needs ${short}.`);
     // Drawn around the player it would only be a mess of lines.
     if (problem === TOO_CLOSE) this.hide();
-    else this.preview(module.shape, this.place(origin, heading, pose), problem || null);
+    else
+      this.preview(
+        module.shape,
+        this.habitats.shop.get(module.shape),
+        this.place(origin, heading, pose),
+        problem || null,
+      );
     const turns = shapeOf(module.shape).socket !== 'bay';
     this.say(
       problem ? module.name : `${this.key('interact')} · Build ${module.name.toLowerCase()}`,
@@ -327,6 +361,44 @@ export class Builder implements GameSystem {
       return;
     }
     this.build(services, candidate);
+  }
+
+  /** A vehicle goes straight ahead, wherever there is water enough to float it. */
+  private launching(services: GameServices, ground: Ground, vehicle: VehicleDefinition): void {
+    const { fleet } = this.kit;
+    const plan = fleet.propose(vehicle, this.aim(services), ground);
+    const short = this.missing(vehicle.ingredients, this.stores());
+    const problem = plan.problem ?? (short && `Still needs ${short}.`);
+    this.preview(vehicle.craft, vesselShell(), this.lying(plan), problem || null);
+    this.say(
+      problem ? vehicle.name : `${this.key('interact')} · Launch the ${vehicle.name}`,
+      problem || '',
+      `${this.key('build')} list`,
+      !!problem,
+    );
+    if (this.latch || !services.input.wasPressed('interact')) return;
+    if (problem || !this.kit.spend(vehicle.ingredients, this.stores())) {
+      this.cue('denied');
+      return;
+    }
+    for (const work of this.works.splice(0)) this.finish(work);
+    const vessel = fleet.launch(plan);
+    // It can be boarded once it is whole. Until then only the work is there to see.
+    this.raise(services, vesselShell(), this.lying(plan), 1.1, KEEL, (at) => {
+      this.slipway.changed();
+      this.cue('build_done', at);
+      this.services?.bus.emit('ui:notification', {
+        kind: 'system',
+        text: `The ${vessel.name} is ready. Swim up to its canopy to board.`,
+      });
+    });
+    this.cue('build_start', plan.at);
+    services.bus.emit('vehicle:changed', { vehicle: vehicleId(vehicle.id), change: 'built' });
+    services.bus.emit('save:requested', { reason: 'checkpoint' });
+    this.stop();
+  }
+  private lying({ at, heading }: Pick<Launch, 'at' | 'heading'>): Matrix4 {
+    return new Matrix4().makeRotationY(heading).setPosition(...at);
   }
 
   private turn({ input }: GameServices, dt: number): void {
@@ -352,7 +424,18 @@ export class Builder implements GameSystem {
     for (const work of this.works.splice(0)) this.finish(work);
     const { home, piece } = habitats.add(candidate);
     this.habitats.changed(home, piece.id);
-    this.raise(services, module.shape, matrix, home);
+    this.raise(
+      services,
+      this.habitats.shop.get(module.shape),
+      matrix,
+      shapeOf(module.shape).top + 0.4,
+      -0.6,
+      ([x, y, z]) => {
+        this.habitats.finished(home);
+        this.cue('build_done', [x, y + 1, z]);
+        this.advise(home);
+      },
+    );
     const at = new Vector3().setFromMatrixPosition(matrix);
     this.cue('build_start', [at.x, at.y + 1, at.z]);
     services.bus.emit('habitat:changed', {
@@ -374,13 +457,19 @@ export class Builder implements GameSystem {
   // ------------------------------------------------------------------------ Work in view
 
   /** Draw one module by itself, solid up to a moving height. */
-  private raise(services: GameServices, shape: string, matrix: Matrix4, home: Home | null): void {
-    const parts = this.habitats.shop.get(shape);
+  private raise(
+    services: GameServices,
+    parts: Shell,
+    matrix: Matrix4,
+    top: number,
+    foot: number,
+    done: Assembly['done'],
+  ): void {
     const root = new Group();
     root.name = 'assembly';
     root.matrixAutoUpdate = false;
     root.matrix.copy(matrix);
-    const rise = { value: home ? -0.6 : 9 };
+    const rise = { value: done ? foot : 9 };
     const materials: Material[] = [];
     const wet = services.world.sampleWater([
       matrix.elements[12],
@@ -431,7 +520,7 @@ export class Builder implements GameSystem {
       };
       material.customProgramCacheKey = () => `assembly-${material.type}`;
     }
-    this.works.push({ root, rise, materials, top: shapeOf(shape).top + 0.4, home, age: 0 });
+    this.works.push({ root, rise, materials, foot, top, done, age: 0 });
   }
 
   private assemble(dt: number): void {
@@ -439,9 +528,9 @@ export class Builder implements GameSystem {
       const work = this.works[i];
       if (!work) continue;
       work.age += dt;
-      const span = work.home ? BUILD_SECONDS : UNDO_SECONDS;
+      const span = work.done ? BUILD_SECONDS : UNDO_SECONDS;
       const t = Math.min(1, work.age / span);
-      work.rise.value = -0.6 + (work.home ? t : 1 - t) * (work.top + 0.6);
+      work.rise.value = work.foot + (work.done ? t : 1 - t) * (work.top - work.foot);
       if (!this.still()) {
         this.spit += dt * 34;
         for (; this.spit >= 1; this.spit--) {
@@ -449,7 +538,7 @@ export class Builder implements GameSystem {
           const radius = Math.sqrt(work.root.children.length ? Math.random() : 0) * work.top * 0.8;
           const at = new Vector3(
             Math.cos(angle) * radius,
-            Math.max(0, work.rise.value),
+            Math.max(work.foot + 0.6, work.rise.value),
             Math.sin(angle) * radius,
           ).applyMatrix4(work.root.matrix);
           const wet = this.services?.world.sampleWater([at.x, at.y, at.z]).submerged ?? false;
@@ -464,11 +553,8 @@ export class Builder implements GameSystem {
 
   private finish(work: Assembly): void {
     this.drop(work);
-    if (!work.home) return;
-    this.habitats.finished(work.home);
     const at = new Vector3().setFromMatrixPosition(work.root.matrix);
-    this.cue('build_done', [at.x, at.y + 1, at.z]);
-    this.advise(work.home);
+    work.done?.([at.x, at.y, at.z]);
   }
 
   /** What a first habitat still needs before it is any use. Never said about a second one. */
@@ -503,6 +589,10 @@ export class Builder implements GameSystem {
       this.say('Take apart', 'Aim at something you built.', keys, true);
       return;
     }
+    if ('vessel' in mark) {
+      this.scrapping(services, mark.vessel, interact, dt);
+      return;
+    }
     const { home, piece } = mark;
     const module = habitats.module(piece.module);
     const parts = habitats.cost(piece);
@@ -513,20 +603,46 @@ export class Builder implements GameSystem {
         : this.kit.pack.fits(parts)
           ? null
           : `Your pack needs room for its parts.`);
+    const shell = this.habitats.shop.get(module.shape);
     this.preview(
       module.shape,
+      shell,
       this.place(home.origin, home.heading, habitats.pose(home, piece)),
       problem,
     );
+    if (!this.pull(module.name.toLowerCase(), parts, problem, interact, dt)) return;
+    const matrix = this.place(home.origin, home.heading, habitats.pose(home, piece));
+    this.kit.resting.delete(growthKey(home, piece));
+    habitats.remove(home, piece);
+    this.hide();
+    this.habitats.changed(home);
+    this.raise(services, shell, matrix, shapeOf(module.shape).top + 0.4, -0.6, null);
+    const at = new Vector3().setFromMatrixPosition(matrix);
+    this.cue('build_undo', [at.x, at.y + 1, at.z]);
+    services.bus.emit('habitat:changed', {
+      module: module.id,
+      change: 'removed',
+      pieces: home.pieces.length,
+    });
+    services.bus.emit('save:requested', { reason: 'checkpoint' });
+    if (!habitats.homes.length && !this.kit.fleet.vessels.length) this.stop();
+  }
+
+  /** Holding the key takes something apart. True once it has come away and its parts are packed. */
+  private pull(
+    name: string,
+    parts: readonly ItemAmount[],
+    problem: string | null,
+    interact: boolean,
+    dt: number,
+  ): boolean {
     const list = parts
       .map(({ item, count }) => `${String(count)} ${this.kit.name(item)}`)
       .join(', ');
     this.say(
-      problem
-        ? module.name
-        : `Hold ${this.key('interact')} · Take apart ${module.name.toLowerCase()}`,
+      problem ? name : `Hold ${this.key('interact')} · Take apart ${name}`,
       problem ?? `Returns ${list}.`,
-      keys,
+      `${this.key('build')} list`,
       !!problem,
     );
     if (interact && problem && this.held === 0) {
@@ -536,26 +652,34 @@ export class Builder implements GameSystem {
     this.held = interact && !problem ? this.held + dt : 0;
     this.bar.hidden = this.held === 0;
     this.bar.style.transform = `scaleX(${String(Math.min(1, this.progress))})`;
-    if (this.held < HOLD_SECONDS) return;
+    if (this.held < HOLD_SECONDS) return false;
     this.held = 0;
     this.bar.hidden = true;
     this.latch = true;
-    if (!this.kit.reclaim(parts)) return;
-    const matrix = this.place(home.origin, home.heading, habitats.pose(home, piece));
-    this.kit.resting.delete(growthKey(home, piece));
-    habitats.remove(home, piece);
+    return this.kit.reclaim(parts);
+  }
+
+  private scrapping(services: GameServices, vessel: Vessel, interact: boolean, dt: number): void {
+    const { fleet, pack } = this.kit;
+    const { ingredients: parts, craft, id } = vessel.definition;
+    const problem =
+      fleet.hold(vessel) ??
+      (this.works.length
+        ? 'Wait for the assembler to finish.'
+        : pack.fits(parts)
+          ? null
+          : `Your pack needs room for its parts.`);
+    const matrix = this.lying({ at: vessel.position, heading: vessel.heading });
+    this.preview(craft, vesselShell(), matrix, problem);
+    if (!this.pull(`the ${vessel.name}`, parts, problem, interact, dt)) return;
+    fleet.remove(vessel);
     this.hide();
-    this.habitats.changed(home);
-    this.raise(services, module.shape, matrix, null);
-    const at = new Vector3().setFromMatrixPosition(matrix);
-    this.cue('build_undo', [at.x, at.y + 1, at.z]);
-    services.bus.emit('habitat:changed', {
-      module: module.id,
-      change: 'removed',
-      pieces: home.pieces.length,
-    });
+    this.slipway.changed();
+    this.raise(services, vesselShell(), matrix, 1.1, KEEL, null);
+    this.cue('build_undo', vessel.position);
+    services.bus.emit('vehicle:changed', { vehicle: vehicleId(id), change: 'removed' });
     services.bus.emit('save:requested', { reason: 'checkpoint' });
-    if (!habitats.homes.length) this.stop();
+    if (!fleet.vessels.length && !this.kit.habitats.homes.length) this.stop();
   }
 
   /** The module under the centre of the view, by its own walls rather than by its bounds. */
@@ -583,6 +707,15 @@ export class Builder implements GameSystem {
           best = { home, piece };
         }
       }
+    }
+    for (const vessel of this.kit.fleet.vessels) {
+      matrix.copy(this.lying({ at: vessel.position, heading: vessel.heading })).invert();
+      from.set(...eye).applyMatrix4(matrix);
+      along.set(...look).transformDirection(matrix);
+      const distance = through(from.toArray(), along.toArray(), [HULL.wide, 0.8, HULL.long]);
+      if (distance === null || distance >= nearest) continue;
+      nearest = distance;
+      best = { vessel };
     }
     return best;
   }

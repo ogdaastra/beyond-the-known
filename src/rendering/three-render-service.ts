@@ -251,6 +251,9 @@ export function createThreeRenderService(
       resize();
       bus?.emit('engine:quality-changed', { preset });
     },
+    setCockpit(on) {
+      view.setCockpit(on);
+    },
     stats(): RenderStats {
       const { render, memory } = renderer.info;
       return {
@@ -287,7 +290,7 @@ export function createThreeRenderService(
           camera.updateProjectionMatrix();
         }
       }
-      view.draw(renderer);
+      view.draw(renderer, camera.fov);
     },
     resize,
     dispose() {

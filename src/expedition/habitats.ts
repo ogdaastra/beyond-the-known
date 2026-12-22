@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import type { ItemAmount, ModuleDefinition, Vec3 } from '../contracts';
+import type { Berth } from './fleet';
 import {
+  BERTH,
   FLOOR_CLEARANCE,
   shapeOf,
   spin,
@@ -150,6 +152,9 @@ export interface OpenPort {
   readonly home: Home;
   readonly port: Port;
 }
+
+export const berthKey = (home: Home, piece: Pick<Piece, 'id'>): string =>
+  `${String(home.id)}:${String(piece.id)}`;
 
 const near = (a: number, b: number) => Math.abs(a - b) < 0.06;
 const facing = (side: number) => (((side % 4) + 4) % 4) + 0;
@@ -494,7 +499,7 @@ export class Habitats {
     const box = boxOf(frame, pose, shape.foot);
     const [fx, , fz] = frame.toLocal(feet);
     const [bx, bz] = spin(fx - pose.x, fz - pose.z, -pose.angle);
-    const { foot, apron } = shape;
+    const { foot, apron, berth } = shape;
     const [, base] = frame.toWorld(0, pose.y, 0);
     if (
       feet[1] < base + shape.top &&
@@ -516,6 +521,15 @@ export class Habitats {
           return 'That would shut an airlock in.';
         if (apron && overlaps(boxOf(frame, pose, apron), boxOf(other, there, its.foot)))
           return 'The outer door needs open space in front of it.';
+        if (its.berth && overlaps(box, boxOf(other, there, its.berth)))
+          return 'A vehicle needs that space to dock.';
+        const mine = berth && boxOf(frame, pose, berth);
+        if (
+          mine &&
+          (overlaps(mine, boxOf(other, there, its.foot)) ||
+            (its.berth && overlaps(mine, boxOf(other, there, its.berth))))
+        )
+          return 'A dock needs open water in front of it.';
       }
     }
     for (const { at, radius, reason } of this.keepOuts) {
@@ -544,6 +558,17 @@ export class Habitats {
         if (ramp === 'steep') return 'Too high above the ground for a ramp.';
       }
     }
+    if (berth) {
+      const bed = heights(cx, cz, heading + pose.angle, berth, ground);
+      if (!bed) return 'Go closer. The ground there is not mapped yet.';
+      if (bed.high > base + 0.2) return 'The sea bed is too high for a vehicle to dock there.';
+      const at = this.held(frame, pose);
+      if (!ground.depthAt([at[0], base + 2.5, at[2]]))
+        return 'A dock needs deep water in front of it.';
+      const room: Vec3 = [(berth.x1 - berth.x0) / 2, 0.9, (berth.z1 - berth.z0) / 2];
+      if (ground.blocked([at[0], base + 1.3, at[2]], room, heading + pose.angle))
+        return 'A dock needs open water in front of it.';
+    }
     const half: Vec3 = [
       (foot.x1 - foot.x0) / 2 - 0.05,
       shape.top / 2 - 0.1,
@@ -555,6 +580,38 @@ export class Habitats {
     if (ground.blocked(middle, half, heading + pose.angle)) return 'Something solid is in the way.';
     return piece.depth > 90 ? 'The pressure here would crush it.' : null;
   }
+
+  /** The middle of a hull held by the dock that stands here. */
+  private held(home: Home, pose: Pose): [number, number, number] {
+    const [x, z] = spin(BERTH.x, 0, pose.angle);
+    return home.toWorld(pose.x + x, pose.y + BERTH.y, pose.z + z);
+  }
+
+  /** Everywhere a vehicle can dock. */
+  berths(): Berth[] {
+    return this.homes.flatMap((home) =>
+      home.pieces.flatMap((piece) => {
+        if (!this.shape(piece).berth) return [];
+        const pose = this.pose(home, piece);
+        // The dock opens along its own +X. A hull faces the other way, nose to the hatch.
+        const [ox, , oz] = home.toWorld(pose.x, 0, pose.z);
+        const at = this.held(home, pose);
+        const heading = Math.atan2(at[0] - ox, at[2] - oz);
+        const [sx, sz] = spin(0.1, 0, pose.angle);
+        return [
+          {
+            key: berthKey(home, piece),
+            at,
+            heading,
+            power: home.power,
+            step: home.toWorld(pose.x + sx, pose.y + 0.02, pose.z + sz),
+          },
+        ];
+      }),
+    );
+  }
+  /** Says why a dock cannot come down while something is in it. */
+  docked: (berth: string) => boolean = () => false;
 
   /** How far a ramp has to run from an outer door to meet the ground at a walkable angle. */
   ramp(home: Home, pose: Pose, ground: Pick<Ground, 'heightAt'>): Ramp | 'buried' | 'steep' {
@@ -604,6 +661,8 @@ export class Habitats {
     if (home.pieces.some(({ host }) => host === piece.id)) return 'Take out what is inside first.';
     if (module.spaces && home.storage.used > home.storage.capacity - module.spaces)
       return 'Empty the lockers first.';
+    if (shape.berth && this.docked(berthKey(home, piece)))
+      return 'Move the vehicle out of it first.';
     if (!shape.inside) return null;
     const rest = home.pieces.filter(({ id }) => id !== piece.id);
     if (rest.length && !rest.some((other) => this.shape(other).inside))

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   itemId,
   recipeId,
+  vehicleId,
   type ContentBundle,
   type EquipmentSlot,
   type GameServices,
@@ -13,7 +14,9 @@ import {
   type SalvageDefinition,
   type SalvagePart,
   type SaveSectionProvider,
+  type VehicleDefinition,
 } from '../contracts';
+import { Fleet, vesselSchema } from './fleet';
 import { Habitats, homeSchema, type KeepOut } from './habitats';
 import { Inventory, type Slot } from './inventory';
 import { Reserve } from './reserve';
@@ -40,6 +43,7 @@ const saveSchema = z.object({
   /** Charge in the handheld drive, 0 to 1. */
   drive: z.number().min(0).max(1).default(1),
   habitats: z.array(homeSchema).max(40).default([]),
+  fleet: z.array(vesselSchema).max(20).default([]),
 });
 export type ExpeditionSave = z.infer<typeof saveSchema>;
 
@@ -62,6 +66,12 @@ export interface RecipeState {
   readonly ingredients: readonly Ingredient[];
   readonly blocked: CraftBlock | null;
 }
+
+/** Anything that has to be found out before it can be made: a recipe or a whole vehicle. */
+export type Plan = Pick<
+  RecipeDefinition | VehicleDefinition,
+  'id' | 'unlock' | 'fragments' | 'ingredients' | 'deprecated'
+>;
 
 const partKey = (wreck: Pick<SalvageDefinition, 'id'>, part: string) => `${wreck.id}:${part}`;
 
@@ -86,6 +96,7 @@ export type Loadout = Readonly<Record<keyof ItemEffects, number>>;
 export class Expedition {
   readonly items: ReadonlyMap<string, ItemDefinition>;
   readonly recipes: ReadonlyMap<string, RecipeDefinition>;
+  readonly vehicles: ReadonlyMap<string, VehicleDefinition>;
   private readonly plates = new Map<string, string[]>();
   readonly pack: Inventory;
   readonly craft: Bench;
@@ -97,13 +108,15 @@ export class Expedition {
   readonly opened = new Set<string>();
   /** Everything built, and the rules for building more. */
   readonly habitats: Habitats;
+  /** Every vehicle built, and the rules for fitting them out. */
+  readonly fleet: Fleet;
   /** Charge in whichever handheld drive is fitted. */
   drive = 1;
   tracked: string | null = null;
   loadout: Loadout = neutral;
 
   constructor(
-    bundle: Pick<ContentBundle, 'items' | 'recipes' | 'salvage' | 'modules'>,
+    bundle: Pick<ContentBundle, 'items' | 'recipes' | 'salvage' | 'modules' | 'vehicles'>,
     private readonly bus: Bus,
     private readonly now: () => number,
     keepOuts: readonly KeepOut[] = [],
@@ -113,6 +126,7 @@ export class Expedition {
     ) => new Map(list.map((entry) => [entry.id, entry]));
     this.items = usable(bundle.items);
     this.recipes = usable(bundle.recipes);
+    this.vehicles = usable(bundle.vehicles);
     for (const wreck of bundle.salvage ?? [])
       for (const { part, blueprint } of wreck.parts)
         if (blueprint)
@@ -124,6 +138,9 @@ export class Expedition {
       power: new Reserve(40, 0.2, now),
     };
     this.habitats = new Habitats(bundle.modules ?? [], this.stackSize, now, keepOuts);
+    this.fleet = new Fleet(this.vehicles, this.items, this.stackSize, now);
+    this.fleet.berths = () => this.habitats.berths();
+    this.habitats.docked = (key) => this.fleet.vessels.some(({ berth }) => berth?.key === key);
   }
 
   readonly stackSize = (item: string): number => this.items.get(item)?.stack ?? 1;
@@ -159,27 +176,42 @@ export class Expedition {
 
   private handle(item: string): void {
     if (this.handled.has(item)) return;
-    const known = new Set(this.known().map((recipe) => recipe.id));
+    const known = this.plans();
     this.handled.add(item);
     this.bus.emit('item:handled', { item: itemId(item) });
-    for (const recipe of this.known())
-      if (!known.has(recipe.id)) this.bus.emit('recipe:learned', { recipe: recipeId(recipe.id) });
+    for (const id of this.plans()) if (!known.has(id)) this.announce(id);
+  }
+  private plans(): Set<string> {
+    return new Set([...this.known(), ...this.knownVehicles()].map(({ id }) => id));
+  }
+
+  private plan(id: string): Plan | undefined {
+    return this.recipes.get(id) ?? this.vehicles.get(id);
+  }
+  private announce(id: string): void {
+    this.bus.emit('recipe:learned', { recipe: this.planId(id) });
+  }
+  private planId(id: string) {
+    return this.vehicles.has(id) ? vehicleId(id) : recipeId(id);
   }
 
   /** Recover a blueprint in the field. Returns false when it was already known. */
-  learn(recipe: string): boolean {
-    if (this.learned.has(recipe) || !this.recipes.has(recipe)) return false;
-    this.learned.add(recipe);
-    this.bus.emit('recipe:learned', { recipe: recipeId(recipe) });
+  learn(plan: string): boolean {
+    if (this.learned.has(plan) || !this.plan(plan)) return false;
+    const known = this.plans();
+    this.learned.add(plan);
+    this.announce(plan);
+    // The modules for a vehicle only mean something once the vehicle does.
+    for (const id of this.plans()) if (id !== plan && !known.has(id)) this.announce(id);
     return true;
   }
 
   /** Plates read so far. Counted from the wrecks, so it can never drift from what was opened. */
-  fragments(recipe: RecipeDefinition): { readonly found: number; readonly needed: number } {
-    const plates = this.plates.get(recipe.id) ?? [];
+  fragments(plan: Plan): { readonly found: number; readonly needed: number } {
+    const plates = this.plates.get(plan.id) ?? [];
     return {
       found: plates.filter((key) => this.opened.has(key)).length,
-      needed: recipe.fragments ?? 1,
+      needed: plan.fragments ?? 1,
     };
   }
 
@@ -189,25 +221,31 @@ export class Expedition {
     if (this.opened.has(key)) return false;
     if (part.yields.length && !this.gather(part.yields)) return false;
     this.opened.add(key);
-    const recipe = this.recipes.get(part.blueprint ?? '');
-    if (recipe) {
-      const { found, needed } = this.fragments(recipe);
-      this.bus.emit('blueprint:recovered', { recipe: recipeId(recipe.id), found, needed });
-      if (found >= needed) this.learn(recipe.id);
+    const plan = this.plan(part.blueprint ?? '');
+    if (plan) {
+      const { found, needed } = this.fragments(plan);
+      this.bus.emit('blueprint:recovered', { recipe: this.planId(plan.id), found, needed });
+      if (found >= needed) this.learn(plan.id);
     }
     return true;
   }
 
-  knows(recipe: RecipeDefinition): boolean {
-    if (recipe.unlock === 'start' || this.learned.has(recipe.id)) return true;
+  knows(plan: Plan): boolean {
+    if (plan.unlock === 'start' || this.learned.has(plan.id)) return true;
     return (
-      recipe.unlock === 'materials' &&
-      recipe.ingredients.every(({ item }) => this.handled.has(item))
+      plan.unlock === 'materials' && plan.ingredients.every(({ item }) => this.handled.has(item))
     );
   }
 
   known(): RecipeDefinition[] {
-    return [...this.recipes.values()].filter((recipe) => !recipe.deprecated && this.knows(recipe));
+    const crafts = new Set(this.knownVehicles().map(({ craft }) => craft));
+    return [...this.recipes.values()].filter((recipe) => {
+      const { fits } = this.items.get(recipe.result.item) ?? {};
+      return !recipe.deprecated && this.knows(recipe) && (!fits || crafts.has(fits.vehicle));
+    });
+  }
+  knownVehicles(): VehicleDefinition[] {
+    return [...this.vehicles.values()].filter((plan) => !plan.deprecated && this.knows(plan));
   }
 
   describe(recipe: RecipeDefinition, bench: Bench | null): RecipeState | null {
@@ -396,6 +434,7 @@ export class Expedition {
   settle(): void {
     this.craft.power.rebase();
     this.habitats.settle();
+    this.fleet.rebase();
   }
 
   /** Metres the best assembler on the player reaches, worn or in the pack. */
@@ -450,7 +489,7 @@ export class Expedition {
   /** Rest. Gathering sites, crops and charge all have this long to recover. */
   pass(seconds: number): void {
     for (const [key, until] of this.resting) this.resting.set(key, until - seconds);
-    for (const { power } of [this.craft, ...this.habitats.homes])
+    for (const { power } of [this.craft, ...this.habitats.homes, ...this.fleet.vessels])
       power.charge = Math.max(0, power.charge + power.perSecond * seconds);
     this.drive = 1;
   }
@@ -469,6 +508,7 @@ export class Expedition {
     this.opened.clear();
     this.drive = 1;
     this.habitats.restore([]);
+    this.fleet.restore([]);
     this.tracked = null;
     this.measure();
   }
@@ -492,6 +532,7 @@ export class Expedition {
         opened: [...this.opened],
         drive: this.drive,
         habitats: this.habitats.capture(),
+        fleet: this.fleet.capture(),
       }),
       restore: (data) => {
         this.reset();
@@ -510,6 +551,7 @@ export class Expedition {
         for (const key of data.opened) this.opened.add(key);
         this.drive = data.drive;
         this.habitats.restore(data.habitats);
+        this.fleet.restore(data.fleet);
         this.craft.power.charge = data.charge;
         this.tracked = data.tracked && this.recipes.has(data.tracked) ? data.tracked : null;
       },

@@ -20,6 +20,7 @@ export const DEFAULT_BINDINGS: Readonly<Record<InputAction, readonly string[]>> 
   quick_use: ['KeyG'],
   recharge: ['KeyB'],
   build: ['KeyV'],
+  quiet: ['KeyX'],
   pause: ['Escape'],
   debug_menu: ['Backquote'],
 };

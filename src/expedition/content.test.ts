@@ -6,12 +6,13 @@ import type {
   ModuleDefinition,
   RecipeDefinition,
   SalvageDefinition,
+  VehicleDefinition,
 } from '../contracts';
 import { depositModel } from './deposit-models';
 import { iconNames } from './icons';
 
 const files = import.meta.glob<unknown[]>(
-  '../../content/{items,recipes,deposits,salvage,discoveries,modules}/*.json',
+  '../../content/{items,recipes,deposits,salvage,discoveries,modules,vehicles}/*.json',
   {
     eager: true,
     import: 'default',
@@ -28,9 +29,11 @@ const recipes = load<RecipeDefinition>('recipes');
 const deposits = load<DepositDefinition>('deposits');
 const sleds = load<SalvageDefinition>('salvage');
 const modules = load<ModuleDefinition>('modules');
+const vehicles = load<VehicleDefinition>('vehicles');
 
 it('draws every item and every kind of site', () => {
-  for (const { id, icon } of [...items, ...modules]) expect(iconNames, id).toContain(icon);
+  for (const { id, icon } of [...items, ...modules, ...vehicles])
+    expect(iconNames, id).toContain(icon);
   for (const { id, model } of deposits) {
     const geometry = depositModel(model).geometry();
     geometry.computeBoundingBox();
@@ -81,14 +84,27 @@ it('can make everything from an empty pack, without a missable step', () => {
   expect(modules.length).toBeGreaterThan(15);
   for (const { ingredients, grows } of modules)
     for (const { item } of [...ingredients, ...(grows?.yields ?? [])]) needed.add(item);
+  for (const { ingredients } of vehicles) for (const { item } of ingredients) needed.add(item);
   // Every blueprint has more plates than it takes, or can be read right at the start.
-  for (const { id, unlock, fragments = 1 } of recipes)
+  for (const { id, unlock, fragments = 1 } of [...recipes, ...vehicles])
     if (unlock === 'blueprint') expect(found(id), id).toBeGreaterThanOrEqual(fragments);
   expect([...needed].filter((item) => !held.has(item))).toEqual([]);
   // One spent site is never the last of its kind.
   for (const { id, sites, regrowSeconds } of deposits) {
     expect(sites.length, id).toBeGreaterThan(5);
     expect(regrowSeconds, id).toBeGreaterThan(0);
+  }
+});
+
+it('gives every vehicle module a vehicle to fit and something to weigh up', () => {
+  const fits = items.flatMap((item) => (item.fits ? [{ ...item.fits, id: item.id }] : []));
+  expect(fits.length).toBeGreaterThan(5);
+  for (const { id, vehicle, effects } of fits) {
+    expect(
+      vehicles.map(({ craft }) => craft),
+      id,
+    ).toContain(vehicle);
+    expect(Object.keys(effects).length, id).toBeGreaterThan(1);
   }
 });
 

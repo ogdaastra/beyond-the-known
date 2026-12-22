@@ -17,6 +17,7 @@ import type {
   RecipeId,
   RegionId,
   SaveSlotId,
+  VehicleId,
 } from './ids';
 import type { Vec3 } from './math';
 import type { InteractionVerb, Medium, MovementMode } from './player';
@@ -108,10 +109,11 @@ export interface GameEventMap {
   'inventory:full': { readonly item: ItemId };
   'item:handled': { readonly item: ItemId };
   'item:crafted': { readonly recipe: RecipeId; readonly item: ItemId; readonly count: number };
-  'recipe:learned': { readonly recipe: RecipeId };
+  /** `recipe` is the vehicle's own ID when that is what the blueprint makes. */
+  'recipe:learned': { readonly recipe: RecipeId | VehicleId };
   /** Part of a blueprint was recovered. `found` can pass `needed` when plates repeat. */
   'blueprint:recovered': {
-    readonly recipe: RecipeId;
+    readonly recipe: RecipeId | VehicleId;
     readonly found: number;
     readonly needed: number;
   };
@@ -123,7 +125,31 @@ export interface GameEventMap {
     readonly state: 'ready' | 'running' | 'flat' | 'charging' | 'stowed';
   };
   /** Motor load from 0 to 1, for engine sound and for anything that can hear it. */
-  'engine:load': { readonly engine: 'skimmer'; readonly load: number };
+  'engine:load': {
+    readonly engine: 'skimmer' | 'manta';
+    readonly load: number;
+    /** How far it carries, from 0 to 1. The same as the load when absent. */
+    readonly noise?: number;
+  };
+  'vehicle:changed': {
+    readonly vehicle: VehicleId;
+    readonly change:
+      'built' | 'removed' | 'boarded' | 'left' | 'docked' | 'released' | 'disabled' | 'repaired';
+  };
+  /**
+   * What a piloted vehicle's instruments show, sent on visible changes only. `null` when nobody
+   * is at the controls.
+   */
+  'vehicle:instruments': {
+    readonly name: string;
+    /** Metres of water above the vessel, and how much of it the hull is rated for. */
+    readonly depth: number;
+    readonly rated: number;
+    /** 0 to 1. */
+    readonly charge: number;
+    readonly hull: number;
+    readonly state: 'ready' | 'quiet' | 'pressure' | 'flat' | 'disabled' | 'docked' | 'charging';
+  } | null;
   'loadout:changed': { readonly restored: boolean };
   /** A habitat module was assembled or taken apart. */
   'habitat:changed': {

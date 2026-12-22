@@ -44,7 +44,7 @@
         "seconds": 2.2,
         "yields": [],
         "blueprint": "rcp_arc_cutter",
-        "note": "Sled 1 of 8. Contents: hand tools. A cutting tool opens the sealed bays."
+        "note": "Sled 1 of 13. Contents: hand tools. A cutting tool opens the sealed bays."
       }
     ]
   },
@@ -93,7 +93,7 @@
         "seconds": 2.2,
         "yields": [],
         "blueprint": "rcp_skimmer",
-        "note": "Sled 2 of 8. Contents: water kit, first half. The second half is on another sled."
+        "note": "Sled 2 of 13. Contents: water kit, first half. The second half is on another sled."
       }
     ]
   },
@@ -142,7 +142,7 @@
         "seconds": 2.2,
         "yields": [],
         "blueprint": "rcp_skimmer",
-        "note": "Sled 3 of 8. Contents: water kit, spare copy. Came down west of the ridge line."
+        "note": "Sled 3 of 13. Contents: water kit, spare copy. Came down west of the ridge line."
       }
     ]
   },
@@ -191,7 +191,7 @@
         "seconds": 2.2,
         "yields": [],
         "blueprint": "rcp_skimmer",
-        "note": "Sled 4 of 8. Contents: water kit, second half. Drifted north before landing."
+        "note": "Sled 4 of 13. Contents: water kit, second half. Drifted north before landing."
       }
     ]
   },
@@ -236,7 +236,7 @@
         "seconds": 2.2,
         "yields": [],
         "blueprint": "rcp_long_skimmer",
-        "note": "Sled 5 of 8. Landed in water. Contents: magnet bearings, fitting notes."
+        "note": "Sled 5 of 13. Landed in water. Contents: magnet bearings, fitting notes."
       }
     ]
   },
@@ -285,7 +285,7 @@
         "seconds": 2.2,
         "yields": [],
         "blueprint": "rcp_long_skimmer",
-        "note": "Sled 6 of 8. Landed in water. Contents: motor control board, fitting notes."
+        "note": "Sled 6 of 13. Landed in water. Contents: motor control board, fitting notes."
       }
     ]
   },
@@ -334,7 +334,7 @@
         "seconds": 2.2,
         "yields": [],
         "blueprint": "rcp_long_skimmer",
-        "note": "Sled 7 of 8. Deepest marker still transmitting. Contents: bearing spares."
+        "note": "Sled 7 of 13. Deepest marker still transmitting. Contents: bearing spares."
       }
     ]
   },
@@ -376,6 +376,259 @@
             "count": 2
           }
         ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "veh_manta",
+        "note": "Sled 8 of 13. Contents: submersible, cabin and canopy. The rest was split over three sleds."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_sled_9",
+    "name": "Equipment sled",
+    "model": "sled",
+    "at": [-70, 4],
+    "heading": 0.9,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Open the locker",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_hull_panel",
+            "count": 2
+          },
+          {
+            "item": "itm_air_flask",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the sealed bay",
+        "toolTier": 2,
+        "seconds": 3.2,
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 1
+          },
+          {
+            "item": "itm_fused_glass",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "veh_manta",
+        "note": "Sled 9 of 13. Contents: submersible, motors and ducts. Sank further than any other in this water."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_sled_10",
+    "name": "Equipment sled",
+    "model": "sled",
+    "at": [60, -88],
+    "heading": -0.7,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Open the locker",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_hull_panel",
+            "count": 2
+          },
+          {
+            "item": "itm_seal_paste",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the sealed bay",
+        "toolTier": 2,
+        "seconds": 3.2,
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 1
+          },
+          {
+            "item": "itm_power_cell",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "veh_manta",
+        "note": "Sled 10 of 13. Contents: submersible, wing frames. Came down dry, a long way east."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_sled_11",
+    "name": "Equipment sled",
+    "model": "sled",
+    "at": [-60, -125],
+    "heading": 2.2,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Open the locker",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_hull_panel",
+            "count": 1
+          },
+          {
+            "item": "itm_wiring_loom",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the sealed bay",
+        "toolTier": 2,
+        "seconds": 3.2,
+        "yields": [
+          {
+            "item": "itm_signal_board",
+            "count": 1
+          },
+          {
+            "item": "itm_hull_panel",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "veh_manta",
+        "note": "Sled 11 of 13. Contents: submersible, controls. Spare copy of the assembly notes."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_sled_12",
+    "name": "Equipment sled",
+    "model": "sled",
+    "at": [24, -199],
+    "heading": -2.4,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Open the locker",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_air_flask",
+            "count": 2
+          },
+          {
+            "item": "itm_wiring_loom",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the sealed bay",
+        "toolTier": 2,
+        "seconds": 3.2,
+        "yields": [
+          {
+            "item": "itm_signal_board",
+            "count": 2
+          },
+          {
+            "item": "itm_spar_lens",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_sounder",
+        "note": "Sled 12 of 13. Contents: survey instruments. For mapping a sea bed too dark to see."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_sled_13",
+    "name": "Equipment sled",
+    "model": "sled",
+    "at": [-32, -239],
+    "heading": 0.4,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Open the locker",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_hull_panel",
+            "count": 3
+          },
+          {
+            "item": "itm_power_cell",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the sealed bay",
+        "toolTier": 2,
+        "seconds": 3.2,
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 2
+          },
+          {
+            "item": "itm_signal_board",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_race_fans",
+        "note": "Sled 13 of 13. Went over the edge. Contents: high-speed fans. Do not send swimmers."
       }
     ]
   }

@@ -31,6 +31,7 @@ const labels: Record<InputAction, string> = {
   quick_use: 'Use air flask',
   recharge: 'Fit power cell',
   build: 'Build',
+  quiet: 'Quiet motors',
   pause: 'Pause',
   debug_menu: 'Debug menu',
 };

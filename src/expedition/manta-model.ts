@@ -1,0 +1,588 @@
+import { BufferGeometry, Euler, Float32BufferAttribute, Quaternion } from 'three';
+import { Forge, sectionPoint, type Paint, type Station } from './forge';
+
+type Triple = readonly [number, number, number];
+
+/**
+ * The Manta, authored with its nose along +X and turned to face -Z at the end. The same hull is
+ * drawn in the sea and around the pilot, so what is over the nose from the seat is really there.
+ */
+export interface MantaParts {
+  /** Skin, wings, ducts and the canopy frame. */
+  readonly hull: BufferGeometry;
+  /** Seat, consoles and everything else under the canopy. */
+  readonly tub: BufferGeometry;
+  /** A control column with a hand on it, right and left. */
+  readonly right: BufferGeometry;
+  readonly left: BufferGeometry;
+  readonly glow: BufferGeometry;
+  readonly glass: BufferGeometry;
+  /** One propeller, spinning about its own Z axis. */
+  readonly rotor: BufferGeometry;
+  /** Corners run left to right and bottom to top, for a drawn screen. */
+  readonly screen: BufferGeometry;
+}
+
+const ivory = 0xe7dec3;
+const pale = 0xf3ecd8;
+const accent = 0xf47736;
+const slate = 0x39505c;
+const deep = 0x26363f;
+const seal = 0x17222d;
+const steel = 0x8b9aa2;
+const cloth = 0x345368;
+
+/** Metres from the middle of the hull, in its own frame with -Z forward. */
+export const SEAT: Triple = [0, 0.62, -0.16];
+export const LAMPS: readonly Triple[] = [
+  [-0.92, -0.1, -1.3],
+  [0.92, -0.1, -1.3],
+];
+export const DUCTS: readonly Triple[] = [
+  [-0.92, 0.04, 1.42],
+  [0.92, 0.04, 1.42],
+];
+/** Pivot of the right-hand column. */
+export const GRIP: Triple = [0.33, 0.2, -0.62];
+
+const ring = (from: number, to: number, steps: number): number[] =>
+  Array.from({ length: steps + 1 }, (_, i) => from + ((to - from) * i) / steps);
+const round = ring(0, Math.PI * 2, 32);
+/** Skins sections listed from the nose back, with one flat tint to a cell so stripes stay crisp. */
+function shell(
+  f: Forge,
+  stations: readonly Station[],
+  angles: readonly number[],
+  paint: Paint,
+  inward = false,
+): void {
+  for (let row = 0; row + 1 < stations.length; row++)
+    for (let column = 0; column + 1 < angles.length; column++) {
+      const [fore, aft] = [stations[row], stations[row + 1]];
+      const [from = 0, to = 0] = [angles[column], angles[column + 1]];
+      if (!fore || !aft) continue;
+      const a = sectionPoint(aft, from);
+      const b = sectionPoint(aft, to);
+      const c = sectionPoint(fore, to);
+      const d = sectionPoint(fore, from);
+      const mid = [0, 1, 2].map((i) => ((a[i] ?? 0) + (b[i] ?? 0) + (c[i] ?? 0) + (d[i] ?? 0)) / 4);
+      const tint = [paint(mid[0] ?? 0, mid[1] ?? 0, mid[2] ?? 0, (from + to) / 2)];
+      if (inward) f.quad(a, b, c, d, tint);
+      else f.quad(a, d, c, b, tint);
+    }
+}
+
+/** Where the canopy opening starts, as an angle round a section. */
+const EDGE = 0.7;
+const pod: readonly Station[] = [
+  { x: 2.3, half: 0.05, low: -0.2, high: -0.12, square: 2 },
+  { x: 2.24, half: 0.22, low: -0.3, high: -0.02, square: 2.1 },
+  { x: 2.05, half: 0.42, low: -0.4, high: 0.08, square: 2.2 },
+  { x: 1.7, half: 0.6, low: -0.5, high: 0.2, square: 2.3 },
+  { x: 1.3, half: 0.72, low: -0.57, high: 0.32, square: 2.4 },
+  { x: 0.8, half: 0.8, low: -0.61, high: 0.42, square: 2.5 },
+  { x: 0.2, half: 0.84, low: -0.63, high: 0.47, square: 2.5 },
+  { x: -0.4, half: 0.83, low: -0.62, high: 0.52, square: 2.5 },
+  { x: -0.62, half: 0.82, low: -0.61, high: 0.7, square: 2.4 },
+  { x: -0.95, half: 0.76, low: -0.57, high: 0.66, square: 2.3 },
+  { x: -1.4, half: 0.6, low: -0.46, high: 0.46, square: 2.2 },
+  { x: -1.85, half: 0.38, low: -0.3, high: 0.24, square: 2.1 },
+  { x: -2.15, half: 0.16, low: -0.14, high: 0.08, square: 2 },
+];
+const FRONT = 4;
+const BACK = 8;
+
+/** The canopy: height of its crown over the rim, along the opening. */
+const crown = (x: number): number => {
+  const t = (x + 0.62) / 1.92;
+  // Highest over the pilot, then a long clear slope down to the nose.
+  return t < 0.36
+    ? 0.62 + 0.12 * Math.sin((t / 0.36) * Math.PI * 0.5)
+    : 0.74 * Math.cos((t - 0.36) * 2.42) ** 0.8;
+};
+function canopyPoint(x: number, across: number): Triple {
+  const index = pod.findIndex((station) => station.x <= x);
+  const a = pod[Math.max(0, index - 1)];
+  const b = pod[index < 0 ? pod.length - 1 : index];
+  if (!a || !b) return [x, 0, 0];
+  const t = a.x === b.x ? 0 : (a.x - x) / (a.x - b.x);
+  const [, ya, za] = sectionPoint(a, EDGE);
+  const [, yb, zb] = sectionPoint(b, EDGE);
+  const y = ya + (yb - ya) * t;
+  const z = za + (zb - za) * t;
+  const turn = across * Math.PI;
+  return [x, y + Math.max(0.01, crown(x)) * Math.sin(turn) ** 0.86, z * Math.cos(turn)];
+}
+
+/** Half the width of the cabin at a height, `along` metres ahead of the middle. 0 outside it. */
+export function cabinHalf(along: number, y: number): number {
+  if (along > 1.28 || along < -0.6 || y < -0.5) return 0;
+  const [, rim, wide] = canopyPoint(along, 0);
+  if (y <= rim) return wide * Math.sqrt(Math.max(0, 1 - ((rim - y) / (rim + 0.62)) ** 3));
+  const share = (y - rim) / Math.max(0.01, crown(along));
+  return share >= 1 ? 0 : wide * Math.cos(Math.asin(share ** (1 / 0.86)));
+}
+
+/** Wings lift towards their tips, as if caught in a slow stroke. */
+const lift = ([x, y, z]: Triple): Triple => {
+  const out = Math.max(0, Math.abs(z) - 0.75);
+  return [x - out * out * 0.12, y + out * out * 0.13, z];
+};
+
+function wings(): Forge {
+  const f = new Forge(0);
+  const stations: Station[] = [
+    { x: 1.62, half: 0.5, low: -0.16, high: -0.08, square: 2 },
+    { x: 1.5, half: 0.78, low: -0.24, high: 0.0, square: 2 },
+    { x: 1.2, half: 1.08, low: -0.29, high: 0.08, square: 2 },
+    { x: 0.7, half: 1.5, low: -0.29, high: 0.14, square: 2 },
+    { x: 0.1, half: 2.02, low: -0.25, high: 0.16, square: 2 },
+    { x: -0.35, half: 2.32, low: -0.2, high: 0.15, square: 2 },
+    { x: -0.7, half: 2.42, low: -0.16, high: 0.13, square: 2 },
+    { x: -1.0, half: 2.36, low: -0.12, high: 0.1, square: 2 },
+    { x: -1.2, half: 2.1, low: -0.09, high: 0.07, square: 2 },
+    { x: -1.36, half: 1.55, low: -0.06, high: 0.04, square: 2 },
+    { x: -1.44, half: 1.1, low: -0.02, high: 0.0, square: 2 },
+  ];
+  shell(f, stations, ring(0, Math.PI * 2, 56), (x, _y, z, angle) => {
+    // Columns follow the outline, so a stripe along the leading edge is a pair of columns.
+    const rise = Math.sin(angle);
+    if (x < -1.25) return rise > 0 ? seal : slate;
+    if (rise < -0.12) return slate;
+    if (rise < 0.12) return seal;
+    if (rise < 0.36) return accent;
+    return Math.abs(z) > 1.9 ? pale : ivory;
+  });
+  // Nothing of the wing crosses the cabin.
+  return new Forge(0).graft(f, (point) => (Math.abs(point[2]) < 0.7 ? null : lift(point)));
+}
+
+function duct(): Forge {
+  const f = new Forge(0);
+  const radii: readonly (readonly [number, number])[] = [
+    [0.52, 0.3],
+    [0.48, 0.35],
+    [0.36, 0.385],
+    [0.05, 0.39],
+    [-0.28, 0.35],
+    [-0.42, 0.315],
+  ];
+  const outer = radii.map(([x, r]) => ({ x, half: r, low: -r, high: r, square: 2 }));
+  shell(f, outer, round, (x, y) =>
+    x > 0.4 ? accent : y < -0.12 ? slate : x < -0.3 ? seal : ivory,
+  );
+  const inner = radii.map(([x, r], i) => {
+    const bore = i === 0 ? r - 0.005 : i === radii.length - 1 ? r - 0.012 : 0.3;
+    return { x, half: bore, low: -bore, high: bore, square: 2 };
+  });
+  shell(f, inner, round, () => seal, true);
+  const [lip] = outer;
+  const [mouth] = inner;
+  if (lip && mouth) f.collar(lip, mouth, round, () => accent);
+  const [stern, bore] = [outer.at(-1), inner.at(-1)];
+  if (stern && bore) f.collar(stern, bore, round, () => seal, -1);
+  // The motor sits on three vanes behind the propeller.
+  f.tube(deep, 0.05, 0.085, 0.42, 12, { at: [-0.14, 0, 0], turn: [0, 0, 1.571], grain: 0 });
+  f.cone(steel, 0.05, 0.1, 12, { at: [-0.4, 0, 0], turn: [0, 0, 1.571], grain: 0 });
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + 0.52;
+    f.box(slate, [0.14, 0.02, 0.24], {
+      at: [-0.2, 0.19 * Math.sin(a), 0.19 * Math.cos(a)],
+      turn: [-a, 0, 0],
+      grain: 0,
+    });
+  }
+  return f;
+}
+
+/** A square bar from one point to another. */
+function bar(f: Forge, tint: number, a: Triple, b: Triple, width: number): void {
+  const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const flat = Math.hypot(dx, dz);
+  const turn = new Euler().setFromQuaternion(
+    new Quaternion().setFromEuler(new Euler(0, -Math.atan2(dz, dx), Math.atan2(dy, flat), 'YZX')),
+  );
+  f.box(tint, [Math.hypot(flat, dy) + width * 0.4, width, width], {
+    at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2],
+    turn: [turn.x, turn.y, turn.z],
+    grain: 0,
+  });
+}
+
+function skin(): Forge {
+  const f = new Forge(0);
+  const paint = (x: number, y: number, z: number, angle: number): number => {
+    const s = Math.sin(angle);
+    if (s < -0.32) return slate;
+    if (s < -0.22) return seal;
+    const reach = Math.abs(z);
+    if (x > 2.1) return seal;
+    if (x > 1.86) return accent;
+    if (x > 1.4 && s > 0.9 && reach < 0.16) return accent;
+    if (x < -1.7) return seal;
+    return y > 0.3 && x < -0.5 ? pale : ivory;
+  };
+  shell(f, pod.slice(0, FRONT + 1), round, paint);
+  shell(f, pod.slice(BACK), round, paint);
+  // Between them the section is open at the top. The rim is a dark, padded roll.
+  const open = ring(Math.PI - EDGE, Math.PI * 2 + EDGE, 26);
+  shell(f, pod.slice(FRONT, BACK + 1), open, paint);
+  const front = pod[FRONT];
+  const back = pod[BACK];
+  if (front) {
+    // The shelf behind the glass, over the instruments.
+    const [x, y] = sectionPoint(front, EDGE);
+    f.box(seal, [0.03, 0.05, 1.06], { at: [x, y - 0.01, 0], grain: 0 });
+  }
+  const rim: Triple[] = [];
+  for (const x of [1.3, 1.05, 0.8, 0.5, 0.2, -0.1, -0.4, -0.62]) rim.push(canopyPoint(x, 0));
+  for (let i = 0; i + 1 < rim.length; i++) {
+    const [a, b] = [rim[i], rim[i + 1]];
+    if (!a || !b) continue;
+    for (const side of [1, -1])
+      bar(f, seal, [a[0], a[1], a[2] * side], [b[0], b[1], b[2] * side], 0.055);
+  }
+  // Two bows over the seat, and a sill where the canopy meets the spine.
+  for (const [x, width] of [
+    [0.02, 0.042],
+    [-0.6, 0.07],
+  ] as const) {
+    const steps = 18;
+    for (let i = 0; i < steps; i++) {
+      const a = canopyPoint(x, i / steps);
+      const b = canopyPoint(x, (i + 1) / steps);
+      const length = Math.hypot(b[1] - a[1], b[2] - a[2]);
+      f.box(seal, [width, 0.03, length + 0.012], {
+        at: [x, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2],
+        turn: [Math.atan2(-(b[1] - a[1]), b[2] - a[2]), 0, 0],
+        grain: 0,
+      });
+    }
+  }
+  for (const side of [0, 1]) {
+    // Struts lead from the nose to the bow overhead, and frame the view between them.
+    const steps = 9;
+    const along = (t: number) => {
+      const across = 0.05 + 0.27 * t;
+      return canopyPoint(1.1 - 1.08 * t, side ? 1 - across : across);
+    };
+    for (let i = 0; i < steps; i++) bar(f, seal, along(i / steps), along((i + 1) / steps), 0.026);
+  }
+  if (back) {
+    // The bulkhead behind the pilot's head.
+    const steps = 18;
+    const middle: Triple = [-0.61, 0.3, 0];
+    for (let i = 0; i < steps; i++)
+      f.quad(middle, canopyPoint(-0.61, i / steps), canopyPoint(-0.61, (i + 1) / steps), middle, [
+        deep,
+      ]);
+    const top = canopyPoint(-0.62, 0.5)[1];
+    // A fairing carries the line of the canopy down into the tail.
+    const fair: Station[] = [
+      { x: -0.61, half: 0.56, low: 0.3, high: top, square: 2.2 },
+      { x: -0.8, half: 0.54, low: 0.3, high: top - 0.04, square: 2.2 },
+      { x: -1.15, half: 0.42, low: 0.2, high: top - 0.24, square: 2.1 },
+      { x: -1.55, half: 0.2, low: 0.1, high: 0.5, square: 2 },
+      { x: -1.8, half: 0.03, low: 0.1, high: 0.26, square: 2 },
+    ];
+    shell(f, fair, ring(0, Math.PI, 18), (x, _y, z) =>
+      Math.abs(z) < 0.08 ? accent : x > -0.72 ? seal : pale,
+    );
+  }
+  return f;
+}
+
+function hull(): Forge {
+  const f = skin();
+  f.graft(wings(), (point) => point);
+  for (const side of [-1, 1]) {
+    f.graft(duct(), ([x, y, z]) => [x - 1.42, y + 0.04, z + side * 0.92]);
+    // A keel fin stands on each duct, leaning out.
+    f.panel(
+      accent,
+      [0.34, 0.34, 0.03],
+      { at: [-1.62, 0.52, side * 1.0], turn: [side * 0.32, 0, 0.42], grain: 0 },
+      0.012,
+    );
+    f.panel(
+      seal,
+      [0.12, 0.36, 0.034],
+      { at: [-1.74, 0.55, side * 1.01], turn: [side * 0.32, 0, 0.42], grain: 0 },
+      0.012,
+    );
+    // Lamp pods at the wing roots.
+    f.tube(seal, 0.13, 0.1, 0.24, 16, {
+      at: [1.2, -0.1, side * 0.92],
+      turn: [0, 0, -1.571],
+      grain: 0,
+    });
+    f.hoop(steel, 0.125, 0.014, 18, {
+      at: [1.32, -0.1, side * 0.92],
+      turn: [0, 1.571, 0],
+      grain: 0,
+    });
+    // Skids, so that it can sit on sand without grinding its belly.
+    f.panel(seal, [1.5, 0.07, 0.1], { at: [0.1, -0.74, side * 0.5], grain: 0 }, 0.03);
+    for (const x of [0.6, -0.4])
+      f.box(steel, [0.08, 0.2, 0.05], {
+        at: [x, -0.62, side * 0.48],
+        turn: [side * -0.2, 0, 0],
+        grain: 0,
+      });
+    // Hatches: the hold behind, and the module bay between the wing and the pod.
+    f.panel(steel, [0.4, 0.02, 0.3], { at: [-0.72, 0.17, side * 1.15], grain: 0 }, 0.01);
+    f.box(seal, [0.05, 0.03, 0.14], { at: [-0.58, 0.185, side * 1.15], grain: 0 });
+  }
+  // The tail is a long sounding boom.
+  f.tube(seal, 0.02, 0.05, 0.8, 8, { at: [-2.5, -0.03, 0], turn: [0, 0, 1.571], grain: 0 });
+  f.tube(accent, 0.045, 0.045, 0.07, 10, { at: [-2.46, -0.03, 0], turn: [0, 0, 1.571], grain: 0 });
+  f.rock(steel, 0.045, { at: [-2.92, -0.03, 0], grain: 0 }, 1);
+  return f;
+}
+
+function tub(): Forge {
+  const f = new Forge(0);
+  // Floor and side linings follow the pod, a little inside it.
+  const lining = pod.slice(FRONT, BACK + 1).map((station) => ({
+    ...station,
+    half: station.half - 0.05,
+    low: station.low + 0.08,
+    high: station.high,
+  }));
+  shell(
+    f,
+    lining,
+    ring(Math.PI - EDGE, Math.PI * 2 + EDGE, 26),
+    (_x, y) => (y > 0.16 ? cloth : y > 0.1 ? accent : deep),
+    true,
+  );
+  const [bow] = lining;
+  const point: Station = { x: 1.29, half: 0.01, low: -0.13, high: -0.11 };
+  if (bow) f.collar({ ...bow, x: 1.29 }, point, round, () => deep, -1);
+  // Seat.
+  f.panel(seal, [0.16, 0.86, 0.56], { at: [-0.4, 0.24, 0], turn: [0, 0, 0.16], grain: 0.02 }, 0.06);
+  f.panel(cloth, [0.1, 0.7, 0.36], { at: [-0.32, 0.24, 0], turn: [0, 0, 0.16], grain: 0.02 }, 0.04);
+  f.panel(seal, [0.14, 0.2, 0.3], { at: [-0.45, 0.76, 0], turn: [0, 0, 0.16], grain: 0 }, 0.05);
+  f.panel(cloth, [0.5, 0.14, 0.52], { at: [-0.04, -0.22, 0], turn: [0, 0, 0.1], grain: 0 }, 0.05);
+  // Main console: a hooded face that leans away from the pilot and stays under the horizon.
+  const lean = -0.62;
+  f.panel(seal, [0.4, 0.045, 0.72], { at: [0.92, 0.315, 0], turn: [0, 0, -0.2], grain: 0 }, 0.02);
+  f.box(accent, [0.012, 0.014, 0.44], { at: [0.722, 0.358, 0], grain: 0 });
+  f.panel(deep, [0.07, 0.31, 0.5], { at: [0.765, 0.17, 0], turn: [0, 0, lean], grain: 0 }, 0.02);
+  for (const side of [-1, 1])
+    f.panel(
+      slate,
+      [0.1, 0.33, 0.05],
+      { at: [0.75, 0.165, side * 0.255], turn: [0, 0, lean], grain: 0 },
+      0.02,
+    );
+  f.panel(seal, [0.5, 0.36, 0.3], { at: [1.0, -0.04, 0], grain: 0 }, 0.05);
+  for (const side of [-1, 1]) {
+    // Side shelves with a row of switches, and a rail to hold.
+    f.panel(
+      slate,
+      [1.0, 0.08, 0.2],
+      { at: [0.34, 0.14, side * 0.62], turn: [side * -0.22, 0, 0], grain: 0 },
+      0.025,
+    );
+    f.panel(
+      deep,
+      [0.42, 0.03, 0.13],
+      { at: [0.38, 0.19, side * 0.61], turn: [side * -0.22, 0, 0], grain: 0 },
+      0.01,
+    );
+    for (let i = 0; i < 4; i++)
+      f.tube(i === 0 ? accent : steel, 0.012, 0.015, 0.035, 8, {
+        at: [0.24 + i * 0.09, 0.215, side * 0.6],
+        turn: [side * -0.22, 0, 0.2],
+        grain: 0,
+      });
+    f.tube(steel, 0.013, 0.013, 0.62, 8, {
+      at: [-0.05, 0.27, side * 0.665],
+      turn: [0, 0, 1.571],
+      grain: 0,
+    });
+  }
+  return f;
+}
+
+/** The right hand, on its column. +X is still forward and the pivot is at the origin. */
+function grip(): Forge {
+  const f = new Forge(0);
+  f.rock(seal, 0.05, { grain: 0 }, 1);
+  f.tube(steel, 0.012, 0.016, 0.12, 8, { at: [0, 0.05, 0], grain: 0 });
+  f.tube(seal, 0.02, 0.023, 0.13, 10, { at: [-0.005, 0.14, 0], turn: [0, 0, 0.1], grain: 0 });
+  f.panel(accent, [0.03, 0.018, 0.026], { at: [-0.012, 0.212, 0], grain: 0 }, 0.006);
+  // Fingers curl round the front, the thumb over the top, and the arm runs back to the seat.
+  for (let i = 0; i < 4; i++)
+    f.panel(
+      i === 1 ? cloth : seal,
+      [0.055, 0.025, 0.066 - i * 0.003],
+      { at: [0.018 - i * 0.002, 0.178 - i * 0.027, -0.008], turn: [0, 0.16, 0], grain: 0 },
+      0.01,
+    );
+  f.panel(
+    seal,
+    [0.075, 0.105, 0.046],
+    { at: [-0.044, 0.137, 0.026], turn: [0, -0.2, 0], grain: 0 },
+    0.015,
+  );
+  f.panel(
+    ivory,
+    [0.052, 0.05, 0.012],
+    { at: [-0.052, 0.147, 0.052], turn: [0, -0.2, 0], grain: 0 },
+    0.004,
+  );
+  f.panel(
+    cloth,
+    [0.062, 0.022, 0.026],
+    { at: [-0.018, 0.206, -0.008], turn: [0, 0.35, -0.12], grain: 0 },
+    0.009,
+  );
+  const arm = (tint: number, near: number, far: number, from: number, to: number) => {
+    const slope = 0.42;
+    const middle = (from + to) / 2;
+    f.tube(tint, far, near, to - from, 14, {
+      at: [-0.075 - middle * Math.cos(slope), 0.13 - middle * Math.sin(slope), 0.03 + middle * 0.2],
+      turn: [0, 0.22, Math.PI / 2 + slope],
+      grain: 0,
+    });
+  };
+  arm(seal, 0.04, 0.045, 0, 0.05);
+  arm(accent, 0.05, 0.052, 0.05, 0.072);
+  arm(ivory, 0.052, 0.058, 0.072, 0.16);
+  arm(cloth, 0.055, 0.072, 0.16, 0.52);
+  return f;
+}
+
+function glowing(): Forge {
+  const f = new Forge(0);
+  for (const side of [-1, 1]) {
+    f.tube(0xfff4dc, 0.112, 0.112, 0.012, 18, {
+      at: [1.318, -0.1, side * 0.92],
+      turn: [0, 0, 1.571],
+      grain: 0,
+    });
+    // Running lights at the wing tips, one colour each so that a turn can be read from outside.
+    const [x, y, z] = lift([-0.72, 0, side * 2.36]);
+    f.panel(side > 0 ? 0x7dffd0 : 0xff8a5c, [0.24, 0.03, 0.035], {
+      at: [x, y + 0.03, z],
+      grain: 0,
+    });
+    for (let i = 0; i < 3; i++)
+      f.box(i === 2 ? 0xffb35c : 0x6fe8d2, [0.04, 0.008, 0.016], {
+        at: [0.26 + i * 0.1, 0.206, side * 0.55],
+        turn: [side * -0.22, 0, 0],
+        grain: 0,
+      });
+  }
+  f.box(0x6fe8d2, [0.05, 0.05, 0.05], { at: [-2.92, 0.02, 0], grain: 0 });
+  return f;
+}
+
+function canopy(): BufferGeometry {
+  const positions: number[] = [];
+  const rows = 14;
+  const columns = 24;
+  const at = (row: number, column: number) =>
+    canopyPoint(1.3 - (1.91 * row) / rows, column / columns);
+  for (let row = 0; row < rows; row++)
+    for (let column = 0; column < columns; column++) {
+      const [a, b, c, d] = [
+        at(row, column),
+        at(row + 1, column),
+        at(row + 1, column + 1),
+        at(row, column + 1),
+      ];
+      positions.push(...a, ...c, ...b, ...a, ...d, ...c);
+    }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  // Normals come from the shape itself, so that a dome of flat cells shades like one pane.
+  const normals: number[] = [];
+  for (let i = 0; i < positions.length; i += 3) {
+    const x = ((positions[i] ?? 0) - 0.25) * 0.42;
+    const y = (positions[i + 1] ?? 0) - 0.1;
+    const z = positions[i + 2] ?? 0;
+    const length = Math.hypot(x, y, z) || 1;
+    normals.push(x / length, y / length, z / length);
+  }
+  geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
+  return geometry;
+}
+
+function rotor(): Forge {
+  const f = new Forge(0);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    f.box(0xb9c6cc, [0.012, 0.22, 0.09], {
+      at: [0, 0.17 * Math.cos(a), 0.17 * Math.sin(a)],
+      turn: [a, 0.6, 0],
+      grain: 0.03,
+    });
+  }
+  f.rock(accent, 0.07, { grain: 0 }, 1);
+  return f;
+}
+
+/** A sloping pane on the console, facing the pilot. */
+function screen(): BufferGeometry {
+  const half = 0.21;
+  const [lowX, lowY] = [0.65, 0.088];
+  const [highX, highY] = [0.807, 0.308];
+  const corners: readonly Triple[] = [
+    [lowX, lowY, -half],
+    [lowX, lowY, half],
+    [highX, highY, half],
+    [highX, highY, -half],
+  ];
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(corners.flat(), 3));
+  geometry.setAttribute('uv', new Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+  geometry.setIndex([0, 1, 2, 0, 2, 3]);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** The same part for the other side, still facing outwards. */
+function mirror(source: BufferGeometry): BufferGeometry {
+  const geometry = source.clone();
+  for (const name of ['position', 'normal', 'color'] as const) {
+    const from = source.getAttribute(name);
+    const to = geometry.getAttribute(name);
+    const flip = name === 'color' ? 1 : -1;
+    for (let i = 0; i < from.count; i++) {
+      const j = i - (i % 3) + ((3 - (i % 3)) % 3);
+      to.setXYZ(i, from.getX(j) * flip, from.getY(j), from.getZ(j));
+    }
+  }
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+let made: MantaParts | null = null;
+/** Built once, the first time a Manta is needed, and shared by every one of them. */
+export function mantaParts(): MantaParts {
+  if (made) return made;
+  const face = (geometry: BufferGeometry): BufferGeometry => {
+    geometry.rotateY(Math.PI / 2);
+    geometry.computeBoundingSphere();
+    return geometry;
+  };
+  const right = face(grip().buildSmooth(0, 0.8));
+  made = {
+    hull: face(hull().buildSmooth(0, 0.7)),
+    tub: face(tub().buildSmooth(0, 0.6)),
+    right,
+    left: mirror(right),
+    glow: face(glowing().buildSmooth()),
+    glass: face(canopy()),
+    rotor: face(rotor().buildSmooth()),
+    screen: face(screen()),
+  };
+  return made;
+}
+export function releaseManta(): void {
+  if (made) for (const geometry of Object.values(made)) (geometry as BufferGeometry).dispose();
+  made = null;
+}

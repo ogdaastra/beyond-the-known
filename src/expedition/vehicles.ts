@@ -1,0 +1,1205 @@
+import {
+  Color,
+  Euler,
+  IcosahedronGeometry,
+  InstancedMesh,
+  Matrix4,
+  MeshBasicMaterial,
+  Quaternion,
+  Vector3,
+} from 'three';
+import {
+  audioCueId,
+  entityId,
+  SYSTEM_ORDER,
+  vehicleId,
+  type AirPocket,
+  type AirSample,
+  type CharacterBody,
+  type ColliderHandle,
+  type EntityId,
+  type GameEventMap,
+  type GameServices,
+  type GameSystem,
+  type InputAction,
+  type Unsubscribe,
+  type Vec3,
+} from '../contracts';
+import { Bubbles } from './bubbles';
+import type { Expedition } from './expedition';
+import { FLEET_LIMIT, HULL, type Berth, type Vessel } from './fleet';
+import { Headlights } from './headlights';
+import type { Readings } from './helm-screen';
+import { crushing, FLOAT, LIGHTS, Manta, type Helm } from './manta';
+import { DUCTS, LAMPS, mantaParts, releaseManta, SEAT } from './manta-model';
+import { MantaCabin, MantaPaint, MantaView } from './manta-view';
+import { Sounder } from './sounder';
+import './vehicles.css';
+
+type Triple = [number, number, number];
+/** Where the hull is and how it lies: x, y, z, yaw, pitch, roll. */
+type Lie = [number, number, number, number, number, number];
+type Phase = 'none' | 'boarding' | 'piloting' | 'docking' | 'casting' | 'leaving';
+type Instruments = NonNullable<GameEventMap['vehicle:instruments']>;
+
+/** What a rider sees. The same shape as the player's own `Seat`. */
+interface Seat {
+  readonly eye: Vec3;
+  readonly yaw: number;
+  readonly pitch: number;
+  readonly roll: number;
+  readonly stale: boolean;
+}
+export interface Beam {
+  readonly on: boolean;
+  readonly metres: number;
+  readonly position: Vector3;
+  readonly direction: Vector3;
+}
+interface PromptLabel {
+  readonly text: string;
+  readonly blocked?: boolean;
+}
+interface Registrar {
+  register(id: EntityId, verb: 'use', site?: undefined, label?: () => PromptLabel): Unsubscribe;
+  relabel(): void;
+}
+interface Parked {
+  readonly view: MantaView;
+  readonly solids: ColliderHandle[];
+  readonly off: Unsubscribe[];
+}
+
+/** Seconds from the hatch to the seat, half of it on the way and half as the light comes up. */
+const BOARD = 0.95;
+const LEAVE = 0.8;
+const DOCKING = 3.6;
+const CASTING = 2.2;
+/** How close the hull has to come before a dock can take it. */
+const CALL = 9;
+/** Water runs out of the cabin through its floor. */
+const DRAIN = 1.7;
+const DOCK_CHARGE = 1.2;
+const DOCK_MEND = 0.012;
+const FILM = 0.08;
+const PATCH = 0.35;
+const LOW = 0.2;
+/** Metres above the rated depth at which the instruments start to complain. */
+const MARGIN = 5;
+const HELP = 12;
+const VIEW = 130;
+const feelers: readonly (readonly [number, number, number, number])[] = [
+  [0, 0, -1, HULL.long + 0.2],
+  [0, 0, 1, HULL.long],
+  [-1, 0, 0, HULL.wide],
+  [1, 0, 0, HULL.wide],
+];
+/** Where a pilot can climb out, in the hull's frame: the middle of their body. */
+const steps: readonly Triple[] = [
+  [-1.8, 0.1, -1.5],
+  [1.8, 0.1, -1.5],
+  [0, 1.75, -0.4],
+  [0, 0.2, -3.3],
+  [0, 0.2, 3.3],
+];
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
+const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+
+/** The player's fleet in the world: boarding, piloting, docking, and everything a hull does. */
+export class Vehicles implements GameSystem, AirPocket {
+  readonly id = 'vehicles';
+  // After the controller has run this frame's steps, and after the habitats have moved.
+  readonly order = SYSTEM_ORDER.gameplay + 2;
+  private services: GameServices | null = null;
+  private readonly off: Unsubscribe[] = [];
+  private readonly parked = new Map<Vessel, Parked>();
+  private paint: MantaPaint | null = null;
+  private cabin: MantaCabin | null = null;
+  private lamps: Headlights | null = null;
+  private wake: Bubbles | null = null;
+  private sounder: Sounder | null = null;
+  private beacons: InstancedMesh<IcosahedronGeometry, MeshBasicMaterial> | null = null;
+  private readonly veil = document.createElement('div');
+  private readonly panel = document.createElement('div');
+  private readonly line = document.createElement('span');
+  private readonly help = document.createElement('small');
+
+  private phase: Phase = 'none';
+  private vessel: Vessel | null = null;
+  private body: CharacterBody | null = null;
+  private readonly craft = new Manta();
+  private readonly lie: Lie = [0, 0, 0, 0, 0, 0];
+  private readonly before: Lie = [0, 0, 0, 0, 0, 0];
+  private age = 0;
+  /** The view has changed from outside the hull to inside it. */
+  private aboard = false;
+  private from: Vec3 = [0, 0, 0];
+  private start: Lie = [0, 0, 0, 0, 0, 0];
+  private berth: Berth | null = null;
+  /** Height of the water in the cabin, in the hull's frame. */
+  private flood = -Infinity;
+  private depth = 0;
+  private quiet = false;
+  private asked = { forward: 0, right: 0, rise: 0 };
+  private helpFor = 0;
+  private spill = 0;
+  private told = '';
+  private shown = '';
+  private heard = -1;
+  private alarm = 0;
+  private creak = 0;
+  private blocked = 0;
+  private sounded = false;
+  private readonly warned = new Set<string>();
+
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly interactions: Registrar,
+    private readonly kit: Expedition,
+    private readonly player: { setDown(feet: Vec3, yaw: number, pitch?: number): void },
+    private readonly still: () => boolean = () => false,
+    private readonly open: (vessel: Vessel) => void = () => undefined,
+  ) {
+    this.veil.className = 'helm-veil';
+    this.veil.hidden = true;
+    this.panel.className = 'build-prompt helm-prompt';
+    this.panel.setAttribute('role', 'status');
+    this.panel.hidden = true;
+    this.panel.append(this.line, this.help);
+  }
+
+  init(services: GameServices): void {
+    if (this.services) throw new Error('Vehicles already active');
+    this.services = services;
+    const { bus, render, world } = services;
+    this.root.append(this.veil, this.panel);
+    this.wake = new Bubbles(render, 70, 'manta-wake');
+    this.sounder = new Sounder(render, world);
+    const beacons = new InstancedMesh(
+      new IcosahedronGeometry(1, 1),
+      new MeshBasicMaterial({ fog: false, color: 0x79f2dc }),
+      FLEET_LIMIT,
+    );
+    beacons.name = 'vehicle-beacons';
+    beacons.frustumCulled = false;
+    beacons.visible = false;
+    this.beacons = beacons;
+    render.add(beacons, 'effects');
+    const release = world.addAirPocket?.(this);
+    if (release) this.off.push(release);
+    this.off.push(
+      bus.on('save:loaded', () => {
+        this.resume(services);
+      }),
+      bus.on('engine:paused', () => {
+        this.heard = -1;
+      }),
+      bus.on('debug:teleport-requested', ({ position: [x, y, z] }) => {
+        if (!this.vessel || this.phase === 'none') return;
+        this.move(this.vessel, [x, y + 1.3, z]);
+      }),
+      bus.on('interaction:performed', ({ target }) => {
+        for (const vessel of this.parked.keys()) {
+          const id = this.name(vessel);
+          if (target === id) this.board(vessel);
+          else if (target === `${id}_hold`) this.open(vessel);
+          else if (target === `${id}_hull`) this.tend(vessel);
+        }
+      }),
+    );
+  }
+
+  private name(vessel: Vessel): EntityId {
+    return entityId(`veh_${String(vessel.id)}`);
+  }
+
+  /** In a seat, or on the way in or out of one. */
+  get active(): boolean {
+    return this.phase !== 'none';
+  }
+  /** The vehicle the player is aboard. */
+  get piloted(): Vessel | null {
+    return this.active ? this.vessel : null;
+  }
+
+  // -------------------------------------------------------------------------------- Scene
+
+  /** A vehicle was launched, taken apart, docked or moved. */
+  changed(): void {
+    const { services } = this;
+    if (!services) return;
+    const { vessels } = this.kit.fleet;
+    for (const [vessel, entry] of this.parked)
+      if (!vessels.includes(vessel)) this.lift(services, vessel, entry);
+    for (const vessel of vessels) {
+      const entry = this.parked.get(vessel) ?? this.raise(services, vessel);
+      const held = this.active && vessel === this.vessel;
+      if (held === (entry.solids.length === 0)) continue;
+      if (held) this.clear(services, entry);
+      else this.fix(services, vessel, entry);
+    }
+  }
+
+  private raise(services: GameServices, vessel: Vessel): Parked {
+    this.paint ??= new MantaPaint();
+    const view = new MantaView(services.render, this.paint);
+    const entry = { view, solids: [], off: [] };
+    this.parked.set(vessel, entry);
+    return entry;
+  }
+
+  /** Solid and usable, for as long as nobody is flying it. */
+  private fix({ physics }: GameServices, vessel: Vessel, entry: Parked): void {
+    const id = this.name(vessel);
+    const { heading } = vessel;
+    const box = (userData: string, [x, y, z]: Vec3, halfExtents: Vec3) => {
+      entry.solids.push(
+        physics.addCollider({
+          group: 'static',
+          position: this.point(vessel.position, heading, [x, y, z]),
+          turn: heading,
+          shape: { kind: 'box', halfExtents },
+          userData,
+        }),
+      );
+    };
+    box(id, [0, 0.15, -0.7], [0.86, 0.72, 1.55]);
+    box(`${id}_hold`, [0, 0.05, 1.5], [0.5, 0.42, 0.75]);
+    box(`${id}_hull`, [0, 0.02, 0.45], [2.35, 0.2, 0.95]);
+    const label = (suffix: string, text: () => PromptLabel) => {
+      entry.off.push(
+        this.interactions.register(entityId(`${id}${suffix}`), 'use', undefined, text),
+      );
+    };
+    label('', () => this.boardLabel(vessel));
+    label('_hold', () => ({ text: `Open the ${vessel.name}'s hold` }));
+    label('_hull', () => this.hullLabel(vessel));
+  }
+  private clear({ physics }: GameServices, entry: Parked): void {
+    for (const off of entry.off.splice(0)) off();
+    for (const solid of entry.solids.splice(0)) physics.removeCollider(solid);
+  }
+  private lift(services: GameServices, vessel: Vessel, entry: Parked): void {
+    this.clear(services, entry);
+    entry.view.dispose();
+    this.parked.delete(vessel);
+  }
+
+  private point([x, y, z]: Vec3, heading: number, [lx, ly, lz]: Vec3): Triple {
+    const sin = Math.sin(heading);
+    const cos = Math.cos(heading);
+    return [x + lx * cos + lz * sin, y + ly, z - lx * sin + lz * cos];
+  }
+
+  private move(vessel: Vessel, at: Vec3): void {
+    for (const i of [0, 1, 2] as const) vessel.position[i] = this.lie[i] = this.before[i] = at[i];
+    this.craft.stop();
+  }
+
+  /** Everything follows the save that was just read, and the pilot stays in their seat. */
+  private resume(services: GameServices): void {
+    for (const [vessel, entry] of [...this.parked]) this.lift(services, vessel, entry);
+    this.leaveSeat();
+    const { fleet } = this.kit;
+    const vessel = fleet.piloted;
+    fleet.moor();
+    if (vessel) {
+      this.take(services, vessel);
+      this.aboard = true;
+      this.phase = 'piloting';
+      this.cabin?.show(true);
+      this.helpFor = HELP;
+    }
+    this.changed();
+  }
+
+  // -------------------------------------------------------------------------------- Words
+
+  private key(action: InputAction): string {
+    const [code = ''] = this.services?.input.bindings()[action] ?? [];
+    return code
+      .replace(/^Key(?=[A-Z]$)/, '')
+      .replace(/^(Shift|Control|Alt)(Left|Right)$/, '$1')
+      .replace(/^Digit/, '')
+      .toUpperCase();
+  }
+  private cue(name: string, position: Vec3 | null = null): void {
+    this.services?.bus.emit('audio:cue', { cue: audioCueId(name), position });
+  }
+  private notify(text: string): void {
+    this.services?.bus.emit('ui:notification', { kind: 'system', text });
+  }
+  private tell(vessel: Vessel, change: GameEventMap['vehicle:changed']['change']): void {
+    this.services?.bus.emit('vehicle:changed', {
+      vehicle: vehicleId(vessel.definition.id),
+      change,
+    });
+  }
+  /** Said once, until whatever caused it has clearly passed. */
+  private warn(kind: string, active: boolean, over: boolean, text: string): void {
+    if (over) this.warned.delete(kind);
+    if (!active || this.warned.has(kind)) return;
+    this.warned.add(kind);
+    this.notify(text);
+  }
+
+  private condition(vessel: Vessel): string {
+    return `cell ${String(Math.ceil(vessel.charge * 100))}%, hull ${String(
+      Math.ceil(vessel.hull * 100),
+    )}%`;
+  }
+  private boardLabel(vessel: Vessel): PromptLabel {
+    return vessel.broken
+      ? { text: 'Its hull is breached. Patch it with seal paste.', blocked: true }
+      : { text: `Board the ${vessel.name}` };
+  }
+  private hullLabel(vessel: Vessel): PromptLabel {
+    if (vessel.hull > 0.995) return { text: `${vessel.name} · ${this.condition(vessel)}` };
+    const paste = this.patch();
+    return paste
+      ? { text: `Patch the hull · 1 ${this.kit.name(paste)}` }
+      : { text: `Hull ${String(Math.ceil(vessel.hull * 100))}% · needs seal paste`, blocked: true };
+  }
+  private patch(): string | null {
+    return this.kit.pack.count('itm_seal_paste') ? 'itm_seal_paste' : null;
+  }
+
+  /** One pot of paste on whatever is worst. */
+  private tend(vessel: Vessel): void {
+    if (vessel.hull > 0.995) {
+      this.notify(`${vessel.name}: ${this.condition(vessel)}.`);
+      return;
+    }
+    const paste = this.patch();
+    if (!paste) {
+      this.cue('denied');
+      return;
+    }
+    this.kit.consume(paste);
+    vessel.hull = Math.min(1, vessel.hull + PATCH);
+    this.cue('hull_patch', vessel.position);
+    this.interactions.relabel();
+    this.tell(vessel, 'repaired');
+    this.services?.bus.emit('save:requested', { reason: 'checkpoint' });
+  }
+
+  /** Fit a spare cell to the vehicle the player is aboard. Says why when it cannot. */
+  recharge(amount: number): string | null {
+    const vessel = this.piloted;
+    if (!vessel) return 'You are not aboard anything.';
+    if (vessel.charge > 0.95) return `The ${vessel.name}'s cell is already full.`;
+    // The same spare that fills a skimmer goes a shorter way in something this size.
+    vessel.power.charge += vessel.power.capacity * 0.5 * amount;
+    this.cue('cell_fit');
+    return null;
+  }
+
+  // -------------------------------------------------------------------------------- Docks
+
+  moor(): void {
+    this.kit.fleet.moor();
+    this.interactions.relabel();
+  }
+  private held(key: string): Vessel | null {
+    return this.kit.fleet.vessels.find(({ berth }) => berth?.key === key) ?? null;
+  }
+  /** For the hatch at the end of a dock. */
+  dockLabel(key: string): PromptLabel {
+    const vessel = this.held(key);
+    if (!vessel) return { text: 'Dock · nothing in the cradle' };
+    if (vessel.broken) return this.hullLabel(vessel);
+    return { text: `Board the ${vessel.name} · ${this.condition(vessel)}` };
+  }
+  useDock(key: string): void {
+    const vessel = this.held(key);
+    if (!vessel) this.notify('Bring a vehicle to the outside of this hatch and it will take hold.');
+    else if (vessel.broken) this.tend(vessel);
+    else this.board(vessel);
+  }
+
+  private nearest(): Berth | null {
+    const { vessel, lie } = this;
+    if (!vessel) return null;
+    let best: Berth | null = null;
+    let closest = CALL;
+    for (const berth of this.kit.fleet.berths()) {
+      const [x, y, z] = berth.at;
+      const gap = Math.hypot(x - lie[0], y - lie[1], z - lie[2]);
+      if (gap >= closest || !this.kit.fleet.free(berth, vessel)) continue;
+      // Only from the open side. The glide in would otherwise go through the wall.
+      const along = (lie[0] - x) * Math.sin(berth.heading) + (lie[2] - z) * Math.cos(berth.heading);
+      if (along < -1.5) continue;
+      closest = gap;
+      best = berth;
+    }
+    return best;
+  }
+
+  // ------------------------------------------------------------------------- In and out
+
+  /** Take the controls of a vehicle within reach. */
+  board(vessel: Vessel): void {
+    const { services } = this;
+    if (!services || this.active) return;
+    if (vessel.broken) {
+      this.cue('denied');
+      return;
+    }
+    const { x, y, z } = services.render.camera.position;
+    this.from = [x, y, z];
+    this.take(services, vessel);
+    this.phase = 'boarding';
+    this.aboard = false;
+    this.changed();
+    this.cue('canopy_open', vessel.position);
+  }
+
+  private take(services: GameServices, vessel: Vessel): void {
+    this.vessel = vessel;
+    this.age = 0;
+    this.craft.stop(vessel.heading);
+    this.lie.splice(0, 6, ...vessel.position, vessel.heading, 0, 0);
+    this.before.splice(0, 6, ...this.lie);
+    this.berth = vessel.berth;
+    this.flood = -Infinity;
+    this.warned.clear();
+    this.sounded = false;
+    this.cabin ??= new MantaCabin(services.render, mantaParts());
+    this.lamps ??= new Headlights(services.render, LAMPS);
+    this.body?.dispose();
+    this.body = null;
+    vessel.power.configure(vessel.traits.cell, 0);
+  }
+
+  /** Out of the seat, with nothing said about where the player goes next. */
+  private leaveSeat(): void {
+    this.phase = 'none';
+    this.aboard = false;
+    this.body?.dispose();
+    this.body = null;
+    this.cabin?.show(false);
+    this.veil.hidden = true;
+    this.panel.hidden = true;
+    this.told = '';
+    this.berth = null;
+    this.vessel = null;
+    if (!this.services) return;
+    this.sound(0, 0);
+    this.enclose(false);
+    if (this.shown) this.services.bus.emit('vehicle:instruments', null);
+    this.shown = '';
+  }
+
+  /** Finish leaving, after the controller's own step. It may not be moved from inside one. */
+  private stepOut(services: GameServices, vessel: Vessel): void {
+    const { kit, player, lie } = this;
+    vessel.piloted = false;
+    vessel.heading = wrap(lie[3]);
+    kit.fleet.settle(vessel);
+    const { berth } = vessel;
+    const [yaw, pitch] = this.gaze;
+    this.leaveSeat();
+    this.changed();
+    if (berth) player.setDown(berth.step, berth.heading);
+    else player.setDown(this.clearSpot(services, vessel), yaw, pitch);
+    this.tell(vessel, berth ? 'docked' : 'left');
+    services.bus.emit('save:requested', { reason: 'checkpoint' });
+    this.cue(berth ? 'canopy_open' : 'canopy_shut', vessel.position);
+  }
+
+  /** Beside the canopy if there is room, or above, ahead or behind. Feet. */
+  private clearSpot({ physics, world }: GameServices, vessel: Vessel): Vec3 {
+    const { position, heading } = vessel;
+    let spare: Vec3 | null = null;
+    for (const step of steps) {
+      const at = this.point(position, heading, step);
+      const floor = world.heightAt(at[0], at[2]);
+      if (floor === null) continue;
+      const feet: Triple = [at[0], Math.max(at[1] - 0.9, floor + 0.06), at[2]];
+      spare ??= feet;
+      if (feet[1] > at[1] + 0.9) continue;
+      const from: Vec3 = [position[0], position[1] + (step[1] > 1 ? 1 : 0.1), position[2]];
+      const middle: Vec3 = [at[0], feet[1] + 0.9, at[2]];
+      const to = middle.map((value, i) => value - (from[i] ?? 0)) as Triple;
+      const span = Math.hypot(...to);
+      const along = to.map((value) => value / span) as Triple;
+      const wall = physics
+        .raycast(from, along, span + 0.45, ['static', 'terrain'])
+        ?.userData?.startsWith(this.name(vessel));
+      // Its own walls went up a moment ago, and they are not in the way.
+      if (wall === false) continue;
+      if (physics.raycast(feet, [0, 1, 0], 1.85, ['static'])) continue;
+      return feet;
+    }
+    return spare ?? this.point(position, heading, [0, 1, 0]);
+  }
+
+  // ------------------------------------------------------------------------------- Motion
+
+  private gaze: [number, number] = [0, 0];
+  private readonly seatPoint = new Vector3();
+  private readonly turn = new Quaternion();
+  private readonly euler = new Euler(0, 0, 0, 'YXZ');
+  private lying(lie: Lie): Quaternion {
+    return this.turn.setFromEuler(this.euler.set(lie[4], lie[3], lie[5], 'YXZ'));
+  }
+
+  /** For the player's controls. Null when they have their own legs to move them. */
+  readonly ride = (): { step(dt: number, yaw: number, pitch: number): Seat } | null =>
+    this.phase === 'none' ? null : this.carrier;
+  private readonly carrier = {
+    step: (dt: number, yaw: number, pitch: number) => this.step(dt, yaw, pitch),
+  };
+
+  private step(dt: number, yaw: number, pitch: number): Seat {
+    const { services, vessel, lie, before } = this;
+    if (!services || !vessel) throw new Error('No vehicle to ride');
+    for (const i of [0, 1, 2, 3, 4, 5] as const) before[i] = lie[i];
+    this.age += dt;
+    const facing = lie[3];
+    this.asked.forward = this.asked.right = this.asked.rise = 0;
+    this.quiet = false;
+    switch (this.phase) {
+      case 'boarding':
+        if (!this.aboard && this.age >= BOARD / 2) {
+          this.arrive(services, vessel);
+          yaw = facing;
+          pitch = 0;
+        }
+        if (this.age >= BOARD) this.launch(vessel);
+        break;
+      case 'piloting':
+        this.fly(services, vessel, dt, yaw, pitch);
+        break;
+      case 'docking':
+        this.glide(dt);
+        break;
+      case 'casting':
+        this.cast();
+        break;
+      case 'leaving':
+        if (!vessel.berth) this.drift(services, vessel, dt, null);
+        break;
+      case 'none':
+    }
+    if (this.phase === 'docking' || this.phase === 'casting') {
+      yaw += wrap(lie[3] - facing);
+      // With nothing to steer, the pilot's eyes drift to where the hull is going.
+      const ease = 1 - Math.exp(-0.9 * dt);
+      yaw -= wrap(yaw - lie[3]) * ease;
+      pitch -= pitch * ease;
+    }
+    if (this.aboard && this.flood > -Infinity) {
+      this.flood -= (dt * 1.4) / DRAIN;
+      if (this.flood < -0.5) this.flood = -Infinity;
+    }
+    for (const i of [0, 1, 2] as const) vessel.position[i] = lie[i];
+    vessel.heading = wrap(lie[3]);
+    this.gaze = [yaw, pitch];
+    const seat = this.seatPoint.set(...SEAT).applyQuaternion(this.lying(lie));
+    const eye: Triple = [lie[0] + seat.x, lie[1] + seat.y, lie[2] + seat.z];
+    if (!this.aboard) {
+      const t = this.still() ? 0 : smooth(Math.min(1, this.age / (BOARD / 2))) * 0.72;
+      for (const i of [0, 1, 2] as const) eye[i] = this.from[i] + (eye[i] - this.from[i]) * t;
+    }
+    return {
+      eye,
+      yaw,
+      pitch,
+      roll: this.aboard && !this.still() ? lie[5] * 0.4 : 0,
+      stale: this.aboard && !this.live(vessel),
+    };
+  }
+
+  /** The canopy closes over the pilot, and the sea that came in with them starts to leave. */
+  private arrive(services: GameServices, vessel: Vessel): void {
+    this.aboard = true;
+    vessel.piloted = true;
+    this.cabin?.show(true);
+    const sea = this.sea(services);
+    this.cue('canopy_shut');
+    if (sea.depth < 0.9 || vessel.berth) return;
+    this.flood = SEAT[1] + 0.28;
+    this.cue('cabin_drain');
+  }
+
+  private launch(vessel: Vessel): void {
+    this.age = 0;
+    this.helpFor = HELP;
+    this.tell(vessel, 'boarded');
+    if (this.berth) {
+      this.phase = 'casting';
+      this.start = [...this.lie];
+      vessel.berth = null;
+      this.cue('dock_release');
+      this.tell(vessel, 'released');
+    } else this.phase = 'piloting';
+  }
+
+  private live(vessel: Vessel): boolean {
+    return vessel.power.charge > 0 && !vessel.broken;
+  }
+
+  private readonly current: Triple = [0, 0, 0];
+  /** The water round the middle of the hull. Asked for a little lower, so that it can float. */
+  private sea({ world }: GameServices): { depth: number; current: Vec3 | null } {
+    const [x, y, z] = this.lie;
+    const water = world.sampleWater([x, y - 1, z]);
+    const deep = water.around ?? (water.submerged ? water.depth : 0);
+    // Over a bank that has risen to meet it there is no water to ask about. Stay at the line.
+    const depth = deep > 0 ? deep - 1 : FLOAT;
+    if (!water.current || this.vessel?.berth) return { depth, current: null };
+    for (const i of [0, 1, 2] as const) this.current[i] = water.current[i];
+    return { depth, current: this.current };
+  }
+
+  private fly(services: GameServices, vessel: Vessel, dt: number, yaw: number, pitch: number) {
+    const { input } = services;
+    const down = (action: InputAction) => (input.isDown(action) ? 1 : 0);
+    const helm: Helm = {
+      forward: down('move_forward') - down('move_back'),
+      right: down('move_right') - down('move_left'),
+      rise: down('swim_up') - down('swim_down'),
+      boost: input.isDown('sprint'),
+      quiet: input.isDown('quiet'),
+      yaw,
+      pitch,
+    };
+    this.asked = { forward: helm.forward, right: helm.right, rise: helm.rise };
+    this.quiet = helm.quiet;
+    this.drift(services, vessel, dt, helm);
+  }
+
+  private readonly want: Triple = [0, 0, 0];
+  private readonly probe = new Vector3();
+  private drift(services: GameServices, vessel: Vessel, dt: number, helm: Helm | null): void {
+    const { craft, lie, want } = this;
+    const { physics, world } = services;
+    const [x, y, z] = lie;
+    this.body ??= physics.createCharacter({
+      position: [x, y - 1.1, z],
+      radius: 1.1,
+      height: 2.2,
+      stepHeight: 0,
+      maxSlope: Math.PI / 2,
+      vessel: true,
+    });
+    const { body } = this;
+    const gap = Math.hypot(body.position[0] - x, body.position[1] + 1.1 - y, body.position[2] - z);
+    if (gap > 0.01) body.teleport([x, y - 1.1, z]);
+
+    const sea = this.sea(services);
+    const powered = vessel.power.charge > 0;
+    const used = craft.step(dt, helm, vessel.traits, sea, { powered, sound: !vessel.broken }, want);
+    const lights = vessel.lights && this.live(vessel) ? LIGHTS * dt : 0;
+    vessel.power.charge = Math.max(0, vessel.power.charge - used - lights);
+    // The film on the wings works whenever they are at the surface.
+    if (sea.depth < FLOAT + 0.4) vessel.power.charge += FILM * dt;
+
+    const asked: Vec3 = [...want];
+    // Nothing is loaded out there yet, or nothing is there at all. Wait at the edge.
+    const flat = Math.hypot(want[0], want[2]);
+    if (flat > 1e-5) {
+      const reach = 5 / flat;
+      if (world.heightAt(x + want[0] * reach, z + want[2] * reach) === null) {
+        want[0] = want[2] = 0;
+        this.blocked += dt;
+        this.warn('edge', this.blocked > 1.2, false, 'Nothing past here is charted. Turn back.');
+      } else {
+        this.blocked = 0;
+        this.warned.delete('edge');
+      }
+    }
+    const turn = this.lying(lie);
+    for (const [fx, fy, fz, length] of feelers) {
+      const { probe } = this;
+      probe.set(fx, fy, fz).applyQuaternion(turn);
+      const hit = physics.raycast([x, y, z], [probe.x, probe.y, probe.z], length + 0.6, [
+        'terrain',
+        'static',
+      ]);
+      if (!hit) continue;
+      const room = hit.distance - length;
+      const towards = want[0] * probe.x + want[1] * probe.y + want[2] * probe.z;
+      const over = towards - Math.max(room, -2 * dt);
+      if (over <= 0) continue;
+      want[0] -= probe.x * over;
+      want[1] -= probe.y * over;
+      want[2] -= probe.z * over;
+    }
+    const { applied } = body.move(want);
+    const knock = craft.meet(asked, applied) * vessel.traits.wear;
+    if (knock > 0 && !vessel.broken) {
+      vessel.hull = Math.max(0, vessel.hull - knock);
+      this.cue('hull_bump');
+      if (vessel.hull > 0) this.warn('bump', true, false, 'Hull hit. Ease off near the rock.');
+    }
+    lie[0] = body.position[0];
+    lie[1] = body.position[1] + 1.1;
+    lie[2] = body.position[2];
+    lie[3] = craft.yaw;
+    lie[4] = craft.pitch;
+    lie[5] = craft.roll;
+    this.depth = sea.depth;
+    this.strain(vessel, dt);
+  }
+
+  /** Pressure works on the hull, and the hull says so well before it gives. */
+  private strain(vessel: Vessel, dt: number): void {
+    const { depth } = this;
+    const { traits } = vessel;
+    const over = depth - traits.depth;
+    this.creak -= dt;
+    if (over > -MARGIN && this.creak <= 0) {
+      this.creak = over > 0 ? 1.4 : 5.5;
+      this.cue('hull_creak');
+    }
+    if (over <= 0 || vessel.broken) return;
+    vessel.hull = Math.max(0, vessel.hull - crushing(depth, traits.depth) * traits.wear * dt);
+    if (vessel.hull > 0) return;
+    this.cue('hull_breach');
+    this.notify(`The ${vessel.name}'s hull has given way. Its tanks are taking you up.`);
+    this.tell(vessel, 'disabled');
+  }
+
+  /** The dock brings it in: a curve from wherever it was to the clamps, nose to the hatch. */
+  private glide(dt: number): void {
+    const { berth, lie, start, vessel } = this;
+    if (!berth || !vessel) return;
+    const t = smooth(Math.min(1, this.age / DOCKING));
+    const out = 5.2;
+    const via: Vec3 = [
+      berth.at[0] + Math.sin(berth.heading) * out,
+      berth.at[1],
+      berth.at[2] + Math.cos(berth.heading) * out,
+    ];
+    for (const i of [0, 1, 2] as const)
+      lie[i] = start[i] * (1 - t) ** 2 + via[i] * 2 * t * (1 - t) + berth.at[i] * t * t;
+    const turned = smooth(Math.min(1, t / 0.75));
+    lie[3] = start[3] + wrap(berth.heading - start[3]) * turned;
+    lie[4] = start[4] * (1 - turned);
+    lie[5] = start[5] * (1 - turned);
+    this.craft.stop(lie[3]);
+    this.craft.load = 0.25 * (1 - t);
+    this.depth += (-berth.at[1] - this.depth) * Math.min(1, dt * 4);
+    if (this.age < DOCKING) return;
+    vessel.berth = berth;
+    this.cue('dock_clamp', berth.at);
+    this.phase = 'leaving';
+    this.age = 0;
+  }
+
+  private cast(): void {
+    const { berth, lie, start } = this;
+    if (!berth) return;
+    const t = smooth(Math.min(1, this.age / CASTING));
+    lie[0] = start[0] + Math.sin(berth.heading) * 5 * t;
+    lie[2] = start[2] + Math.cos(berth.heading) * 5 * t;
+    this.craft.load = 0.3 * Math.sin(Math.PI * t);
+    if (this.age < CASTING) return;
+    this.berth = null;
+    this.phase = 'piloting';
+    this.age = 0;
+    this.craft.stop(lie[3]);
+  }
+
+  fixedUpdate(): void {
+    const { services, vessel } = this;
+    if (services && vessel && this.phase === 'leaving' && this.age >= LEAVE / 2)
+      this.stepOut(services, vessel);
+  }
+
+  // ---------------------------------------------------------------------------------- Air
+
+  private readonly air: { -readonly [K in keyof AirSample]: AirSample[K] } = {
+    level: -Infinity,
+    stale: false,
+  };
+  private readonly inner = new Vector3();
+  private readonly unturn = new Quaternion();
+  sample([x, y, z]: Vec3): AirSample | null {
+    const { vessel, lie } = this;
+    if (!this.aboard || !vessel) return null;
+    this.unturn.copy(this.lying(lie)).invert();
+    const at = this.inner.set(x - lie[0], y - lie[1], z - lie[2]).applyQuaternion(this.unturn);
+    // The view is drawn up to one step behind the hull. Allow for the fastest of them.
+    if (Math.abs(at.x) > 1 || at.y < -0.7 || at.y > 1.4 || at.z < -1.6 || at.z > 0.9) return null;
+    this.air.stale = !this.live(vessel);
+    this.air.level = lie[1] + this.flood;
+    return this.air;
+  }
+
+  // ------------------------------------------------------------------------------- Frames
+
+  /** For the lamp the player already carries: the vessel's own takes its place. */
+  readonly beam = (): Beam | null => {
+    const { vessel } = this;
+    if (!vessel || !this.aboard) return null;
+    this.lamp.on = vessel.lights && this.live(vessel);
+    this.lamp.metres = vessel.traits.lightMetres;
+    return this.lamp;
+  };
+  private readonly lamp = {
+    on: false,
+    metres: 0,
+    position: new Vector3(),
+    direction: new Vector3(0, 0, -1),
+  };
+
+  private readonly place = new Vector3();
+  private readonly pose = new Quaternion();
+  private readonly seen: Lie = [0, 0, 0, 0, 0, 0];
+
+  update(dt: number, alpha: number): void {
+    const { services } = this;
+    if (!services || services.clock.paused) return;
+    const { clock, render } = services;
+    const { camera } = render;
+    this.rest(dt);
+    this.wake?.update(dt);
+    const { vessel, seen, lie, before } = this;
+    if (vessel && this.active) {
+      for (const i of [0, 1, 2, 3, 4, 5] as const)
+        seen[i] = before[i] + (i === 3 ? wrap(lie[i] - before[i]) : lie[i] - before[i]) * alpha;
+      this.place.set(seen[0], seen[1], seen[2]);
+      this.pose.copy(this.lying(seen));
+      this.pilot(services, vessel, dt);
+    } else this.lamps?.update(0, 0, this.place, this.pose, camera.position, 0);
+    this.sounder?.update(
+      dt,
+      vessel && this.phase === 'piloting' && !this.quiet && this.live(vessel)
+        ? vessel.traits.sonarMetres
+        : 0,
+      this.place,
+      () => {
+        this.cue(this.sounded ? 'sonar_ping' : 'sonar_ping_first');
+        this.sounded = true;
+      },
+    );
+    this.mark(services);
+    for (const [other, { view }] of this.parked) {
+      const inside = other === vessel && this.aboard;
+      const { root } = view;
+      const [x, y, z] = other.position;
+      root.visible = !inside && Math.hypot(x - camera.position.x, z - camera.position.z) < VIEW;
+      if (!root.visible) continue;
+      if (other === vessel && this.active) {
+        root.position.copy(this.place);
+        root.quaternion.copy(this.pose);
+      } else {
+        // Afloat it rides the swell. Held by a dock or its own trim it does not stir.
+        const afloat = !other.berth && y > -0.8 && !this.still();
+        const swell = afloat ? Math.sin(clock.elapsed * 1.1 + other.id) : 0;
+        root.position.set(x, y + swell * 0.045, z);
+        root.rotation.set(swell * 0.012, other.heading, 0.02 * swell, 'YXZ');
+      }
+      view.update(dt, other.power.charge > 0 && !other.broken, 0);
+    }
+  }
+
+  /** Docks charge and mend whatever they hold. */
+  private rest(dt: number): void {
+    for (const vessel of this.kit.fleet.vessels) {
+      const { berth, power } = vessel;
+      if (!berth || (vessel === this.vessel && this.active)) continue;
+      const wanted = Math.min(power.capacity - power.charge, DOCK_CHARGE * dt);
+      if (wanted > 0 && berth.power.draw(wanted)) power.charge += wanted;
+      if (vessel.hull >= 1 || !berth.power.draw(DOCK_MEND * 12 * dt)) continue;
+      vessel.hull = Math.min(1, vessel.hull + DOCK_MEND * dt);
+      if (vessel.hull >= 1) this.tell(vessel, 'repaired');
+    }
+  }
+
+  private readonly matrix = new Matrix4();
+  private readonly tint = new Color();
+  /** A lamp over each hull that can be found again from far off. */
+  private mark({ render, clock }: GameServices): void {
+    const { beacons } = this;
+    if (!beacons) return;
+    const { position } = render.camera;
+    let n = 0;
+    for (const vessel of this.parked.keys()) {
+      if (this.active && vessel === this.vessel) continue;
+      if (vessel.berth || n >= FLEET_LIMIT) continue;
+      const [x, y, z] = this.point(vessel.position, vessel.heading, [0, 0.98, 0.72]);
+      const distance = Math.hypot(x - position.x, y - position.y, z - position.z);
+      const beat = this.still() ? 0.6 : Math.max(0, Math.sin(clock.elapsed * 2.3)) ** 6;
+      const size = Math.max(0.035, distance * 0.0028);
+      beacons.setMatrixAt(n, this.matrix.makeScale(size, size, size).setPosition(x, y, z));
+      beacons.setColorAt(n, this.tint.setScalar(0.3 + beat));
+      n++;
+    }
+    beacons.count = n;
+    beacons.visible = n > 0;
+    if (!n) return;
+    beacons.instanceMatrix.needsUpdate = true;
+    if (beacons.instanceColor) beacons.instanceColor.needsUpdate = true;
+  }
+
+  private pilot(services: GameServices, vessel: Vessel, dt: number): void {
+    const { input, clock, render } = services;
+    const { craft, phase, aboard } = this;
+    const { camera } = render;
+    if (phase === 'piloting') {
+      if (input.wasPressed('interact')) this.act();
+      if (input.wasPressed('lamp')) {
+        vessel.lights = !vessel.lights;
+        this.cue('helm_switch');
+      }
+      this.caution(vessel, dt);
+    }
+
+    // Dark at the moment the view moves from one side of the canopy to the other.
+    const dip =
+      phase === 'boarding'
+        ? 1 - Math.abs(this.age / (BOARD / 2) - 1)
+        : phase === 'leaving'
+          ? Math.min(1, this.age / (LEAVE / 2))
+          : 0;
+    this.veil.hidden = dip <= 0;
+    this.veil.style.opacity = Math.min(1, Math.max(0, dip) * 1.25).toFixed(3);
+
+    const eyeDepth = this.depth - SEAT[1];
+    const live = this.live(vessel);
+    const state = this.state(vessel);
+    if (aboard) {
+      this.seatPoint.set(...SEAT);
+      this.cabin?.update(
+        dt,
+        {
+          eye: camera.quaternion,
+          hull: this.pose,
+          seat: this.seatPoint,
+          ...this.asked,
+          depth: eyeDepth,
+          powered: live,
+          lights: vessel.lights,
+          flood: this.flood > -Infinity ? this.flood : null,
+          still: this.still(),
+          elapsed: clock.elapsed,
+        },
+        this.readings(vessel, state),
+      );
+      this.lamp.direction.set(0, -0.05, -1).normalize().applyQuaternion(this.pose);
+      this.lamp.position.set(0, -0.1, -1.6).applyQuaternion(this.pose).add(this.place);
+    }
+    const lit = vessel.lights && live && this.depth > 0.6;
+    this.lamps?.update(
+      lit ? Math.min(1, 0.3 + this.depth * 0.035) : 0,
+      vessel.traits.lightMetres,
+      this.place,
+      this.pose,
+      camera.position,
+      this.still() ? 0 : clock.elapsed,
+    );
+    this.shed(dt);
+    this.sound(craft.load, craft.noise);
+    if (aboard) this.enclose(true, live);
+    this.report(services, vessel, state);
+    this.prompt(vessel, dt);
+  }
+
+  private act(): void {
+    const { vessel } = this;
+    const berth = this.nearest();
+    if (berth && vessel && !vessel.broken) {
+      this.berth = berth;
+      this.start = [...this.lie];
+      this.start[3] = wrap(this.start[3]);
+      this.phase = 'docking';
+      this.body?.dispose();
+      this.body = null;
+      this.cue('dock_call');
+    } else {
+      this.phase = 'leaving';
+      this.cue('canopy_open');
+    }
+    this.age = 0;
+  }
+
+  /** Bubbles from the ducts under way, and from the tanks as they blow. */
+  private readonly spot = new Vector3();
+  private readonly push = new Vector3();
+  private shed(dt: number): void {
+    const { craft, wake, spot, push } = this;
+    if (!wake || this.still() || this.depth < 0.5) return;
+    const blowing = Math.max(0, this.asked.rise);
+    this.spill += dt * (craft.load * 42 + blowing * 26);
+    for (; this.spill >= 1; this.spill--) {
+      const tanks = Math.random() * (craft.load * 42 + blowing * 26) < blowing * 26;
+      const side = Math.random() < 0.5 ? 0 : 1;
+      const [x, y, z] = DUCTS[side] ?? [0, 0, 0];
+      spot
+        .set(
+          x + (Math.random() - 0.5) * (tanks ? 1.6 : 0.3),
+          tanks ? 0.1 : y + (Math.random() - 0.5) * 0.3,
+          tanks ? -0.5 + Math.random() * 1.4 : z + 0.3,
+        )
+        .applyQuaternion(this.pose)
+        .add(this.place);
+      push
+        .set((Math.random() - 0.5) * 0.4, tanks ? 1.4 : 0, tanks ? 0 : 1.5 + Math.random() * 2)
+        .applyQuaternion(this.pose);
+      wake.add(spot, push, tanks ? 0.012 + Math.random() * 0.03 : 0.01 + Math.random() * 0.024);
+    }
+  }
+
+  private sound(load: number, noise: number): void {
+    const now = Math.round(load * 40) / 40;
+    if (now === this.heard) return;
+    this.heard = now;
+    this.services?.bus.emit('engine:load', { engine: 'manta', load: now, noise });
+  }
+
+  /** The cabin is a shelter like any other: the sea goes quiet outside it. */
+  private closed = '';
+  private enclose(inside: boolean, powered = true): void {
+    const now = inside ? String(powered) : '';
+    if (now === this.closed) return;
+    this.closed = now;
+    this.services?.bus.emit('shelter:changed', { inside, powered });
+  }
+
+  private caution(vessel: Vessel, dt: number): void {
+    const { depth } = this;
+    const { charge, traits } = vessel;
+    const over = depth - traits.depth;
+    const space = this.key('swim_up');
+    this.warn('low', charge < LOW && charge > 0, charge > LOW + 0.1, 'Cell low. Head up or home.');
+    this.warn(
+      'flat',
+      charge <= 0,
+      charge > 0.05,
+      `The cell is flat. Hold ${space} to blow the tanks. The wings charge at the surface.`,
+    );
+    this.warn(
+      'depth',
+      over > -MARGIN && !vessel.broken,
+      over < -MARGIN - 4,
+      `Close to this hull's limit of ${String(Math.round(traits.depth))} metres.`,
+    );
+    this.alarm -= dt;
+    if (this.alarm > 0 || vessel.broken || over <= 0) return;
+    this.alarm = 2.4;
+    this.cue('helm_alarm');
+  }
+
+  private state(vessel: Vessel): Instruments['state'] {
+    const over = this.depth - vessel.traits.depth;
+    return vessel.broken
+      ? 'disabled'
+      : vessel.power.charge <= 0
+        ? 'flat'
+        : this.phase === 'docking' || vessel.berth
+          ? 'docked'
+          : over > -MARGIN
+            ? 'pressure'
+            : this.quiet
+              ? 'quiet'
+              : this.depth < FLOAT + 0.4 && vessel.charge < 1
+                ? 'charging'
+                : 'ready';
+  }
+
+  private readings(vessel: Vessel, state: Instruments['state']): Readings {
+    const { craft, lie, phase, depth } = this;
+    const deep = depth > vessel.traits.depth;
+    const words: Record<typeof state, string> = {
+      disabled: 'Hull breached · rising',
+      flat: `Cell flat · ${this.key('swim_up')} rises`,
+      docked: 'Docking',
+      pressure: deep ? 'Too deep · go up' : 'Near depth limit',
+      quiet: 'Running quiet',
+      charging: 'Afloat · charging',
+      ready: craft.speed > 0.4 ? 'Under way' : 'Holding depth',
+    };
+    const alarm = state === 'disabled' || state === 'flat' || state === 'pressure';
+    const text =
+      phase === 'casting'
+        ? 'Casting off'
+        : !alarm && vessel.hull < 0.3
+          ? 'Hull damaged'
+          : !alarm && vessel.charge < LOW
+            ? 'Low charge'
+            : words[state];
+    return {
+      depth,
+      rated: vessel.traits.depth,
+      charge: vessel.charge,
+      hull: vessel.hull,
+      speed: craft.speed,
+      yaw: lie[3],
+      pitch: lie[4],
+      roll: lie[5],
+      lights: vessel.lights,
+      state: text,
+      alarm: alarm || vessel.hull < 0.3 || vessel.charge < LOW,
+    };
+  }
+
+  private report({ bus }: GameServices, vessel: Vessel, state: Instruments['state']): void {
+    if (!this.aboard) return;
+    const now: Instruments = {
+      name: vessel.name,
+      depth: Math.max(0, Math.floor(this.depth)),
+      rated: Math.round(vessel.traits.depth),
+      charge: Math.ceil(vessel.charge * 100) / 100,
+      hull: Math.ceil(vessel.hull * 100) / 100,
+      state,
+    };
+    const key = JSON.stringify(now);
+    if (key === this.shown) return;
+    this.shown = key;
+    bus.emit('vehicle:instruments', now);
+  }
+
+  private prompt(vessel: Vessel, dt: number): void {
+    this.helpFor = Math.max(0, this.helpFor - (this.phase === 'piloting' ? dt : 0));
+    const berth = this.phase === 'piloting' && !vessel.broken ? this.nearest() : null;
+    const line = berth
+      ? `${this.key('interact')} · Dock`
+      : this.phase === 'piloting' && this.helpFor > 0
+        ? `${this.key('interact')} · Leave the ${vessel.name}`
+        : '';
+    const keys = [
+      [this.key('swim_up'), 'rise'],
+      [this.key('swim_down'), 'sink'],
+      [this.key('sprint'), 'faster'],
+      [this.key('quiet'), 'quieter'],
+      [this.key('lamp'), 'lights'],
+    ].map(([key = '', word = '']) => `${key} ${word}`);
+    const help = this.helpFor > 0 && line ? keys.join(' · ') : '';
+    const told = `${line}|${help}`;
+    if (told === this.told) return;
+    this.told = told;
+    this.panel.hidden = !line;
+    this.line.textContent = line;
+    this.help.textContent = help;
+  }
+
+  dispose(): void {
+    const { services } = this;
+    this.leaveSeat();
+    if (services)
+      for (const [vessel, entry] of [...this.parked]) this.lift(services, vessel, entry);
+    for (const off of this.off.splice(0)) off();
+    this.cabin?.dispose();
+    this.lamps?.dispose();
+    this.wake?.dispose();
+    this.sounder?.dispose();
+    this.paint?.dispose();
+    this.cabin = this.lamps = this.wake = this.sounder = this.paint = null;
+    if (this.beacons) {
+      services?.render.remove(this.beacons);
+      this.beacons.geometry.dispose();
+      this.beacons.material.dispose();
+      this.beacons.dispose();
+      this.beacons = null;
+    }
+    releaseManta();
+    this.veil.remove();
+    this.panel.remove();
+    this.services = null;
+  }
+}

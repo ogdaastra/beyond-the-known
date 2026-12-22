@@ -1,0 +1,318 @@
+import { z } from 'zod';
+import type { ItemDefinition, Vec3, VehicleDefinition } from '../contracts';
+import { Inventory, type StackSize } from './inventory';
+import { FLOAT, type Traits } from './manta';
+import { Reserve } from './reserve';
+
+export const FLEET_LIMIT = 4;
+/** Charge from the film on the wings each second, while it floats. */
+const FILM = 0.08;
+/** Half the hull's length, span and height, in metres. */
+export const HULL = { long: 2.3, wide: 2.4, high: 0.75 } as const;
+/** Water under the middle of the hull when it is launched. */
+const DRAUGHT = 1.3;
+const AHEAD = 5.4;
+
+const slotSchema = z
+  .object({ item: z.string(), count: z.number().int().min(1).max(999) })
+  .nullable();
+export const vesselSchema = z.object({
+  id: z.number().int().min(1),
+  vehicle: z.string(),
+  position: z.tuple([z.number(), z.number(), z.number()]),
+  heading: z.number(),
+  hull: z.number().min(0).max(1),
+  charge: z.number().min(0),
+  cargo: z.array(slotSchema).max(200),
+  bays: z.array(slotSchema).max(20),
+  /** The player was at the controls. */
+  piloted: z.boolean().default(false),
+  lights: z.boolean().default(true),
+});
+export type VesselSave = z.infer<typeof vesselSchema>;
+
+export interface VesselTraits extends Traits {
+  readonly cell: number;
+  readonly spaces: number;
+  readonly lightMetres: number;
+  /** 0 without a sounder. */
+  readonly sonarMetres: number;
+}
+
+/** Somewhere a vessel is held, with its nose to a hatch. */
+export interface Berth {
+  readonly key: string;
+  readonly at: Vec3;
+  /** The vessel's own heading while it is held, towards the hatch. */
+  readonly heading: number;
+  readonly power: Reserve;
+  /** Just inside the hatch, at floor level. */
+  readonly step: Vec3;
+}
+
+/** One vehicle: where it is, what state it is in and what is aboard. */
+export class Vessel {
+  readonly position: [number, number, number];
+  heading: number;
+  /** 0 to 1. */
+  hull = 1;
+  readonly power: Reserve;
+  readonly cargo: Inventory;
+  readonly bays: Inventory;
+  traits: VesselTraits;
+  piloted = false;
+  lights = true;
+  berth: Berth | null = null;
+
+  constructor(
+    readonly id: number,
+    readonly definition: VehicleDefinition,
+    position: Vec3,
+    heading: number,
+    stackSize: StackSize,
+    now: () => number,
+  ) {
+    this.position = [...position];
+    this.heading = heading;
+    this.power = new Reserve(definition.cell, 0, now);
+    this.cargo = new Inventory(definition.spaces, stackSize);
+    // One module to a bay, whatever pile it came from.
+    this.bays = new Inventory(definition.bays, () => 1);
+    this.traits = { ...definition, noise: 1, wear: 1, sonarMetres: 0 };
+  }
+
+  get name(): string {
+    return this.definition.name;
+  }
+  /** Its hold, under the name that every other place to keep things uses. */
+  get storage(): Inventory {
+    return this.cargo;
+  }
+  get charge(): number {
+    return this.power.charge / this.power.capacity;
+  }
+  /** The hull no longer holds. Only its tanks still work. */
+  get broken(): boolean {
+    return this.hull <= 0;
+  }
+}
+
+/** Where a new vehicle would go, and why it cannot. */
+export interface Launch {
+  readonly definition: VehicleDefinition;
+  readonly at: Vec3;
+  readonly heading: number;
+  readonly problem: string | null;
+}
+
+/** What the slipway can find out about the water in front of the player. */
+export interface Waters {
+  heightAt(x: number, z: number): number | null;
+  /** Metres of open sea above a point, or 0. */
+  depthAt(position: Vec3): number;
+  /** Something solid, other than the ground, stands inside this turned box. */
+  blocked(centre: Vec3, half: Vec3, angle: number): boolean;
+}
+
+/** Every vehicle the player has built, and the rules for fitting them out. No scene state. */
+export class Fleet {
+  readonly vessels: Vessel[] = [];
+  /** Set by whoever knows where the docks are. */
+  berths: () => readonly Berth[] = () => [];
+
+  constructor(
+    private readonly definitions: ReadonlyMap<string, VehicleDefinition>,
+    private readonly items: ReadonlyMap<string, ItemDefinition>,
+    private readonly stackSize: StackSize,
+    private readonly now: () => number,
+  ) {}
+
+  get piloted(): Vessel | null {
+    return this.vessels.find((vessel) => vessel.piloted) ?? null;
+  }
+
+  /** Straight ahead of the player, level, with its nose pointing the way they face. */
+  propose(
+    definition: VehicleDefinition,
+    { eye, look }: { readonly eye: Vec3; readonly look: Vec3 },
+    waters: Waters,
+  ): Launch {
+    const flat = Math.hypot(look[0], look[2]) || 1;
+    const x = eye[0] + (look[0] / flat) * AHEAD;
+    const z = eye[2] + (look[2] / flat) * AHEAD;
+    const heading = Math.atan2(-look[0], -look[2]);
+    // It floats when launched from the shore, and otherwise waits level with the diver.
+    const depth = waters.depthAt([x, -FLOAT, z]);
+    const wanted = Math.min(-FLOAT, eye[1] + Math.max(-0.5, Math.min(0.5, look[1])) * AHEAD);
+    const beds = [-1, -0.5, 0, 0.5, 1].flatMap((along) =>
+      [-1, 0, 1].map((side) => {
+        const fore = along * HULL.long;
+        const wide = side * HULL.wide;
+        const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
+        return waters.heightAt(x - sin * fore + cos * wide, z - cos * fore - sin * wide);
+      }),
+    );
+    const known = beds.filter((bed) => bed !== null);
+    const bed = known.length ? Math.max(...known) : -Infinity;
+    const y = Math.max(bed + DRAUGHT, wanted);
+    const at: Vec3 = [x, y, z];
+    const near = (other: Vessel) =>
+      Math.hypot(other.position[0] - x, other.position[1] - y, other.position[2] - z);
+    const problem =
+      this.vessels.length >= FLEET_LIMIT
+        ? 'Take one of your vehicles apart first.'
+        : known.length < beds.length
+          ? 'Go closer. The water there is not mapped yet.'
+          : depth === 0 || y > -FLOAT + 0.02
+            ? 'It needs deep water. Face the open sea.'
+            : this.vessels.some((other) => near(other) < 5.4)
+              ? 'Another vehicle is in the way.'
+              : waters.blocked(at, [HULL.wide, HULL.high, HULL.long], heading)
+                ? 'Something solid is in the way.'
+                : null;
+    return { definition, at, heading, problem };
+  }
+
+  launch({ definition, at, heading }: Launch): Vessel {
+    const id = Math.max(0, ...this.vessels.map((vessel) => vessel.id)) + 1;
+    const vessel = new Vessel(id, definition, at, heading, this.stackSize, this.now);
+    this.vessels.push(vessel);
+    this.settle(vessel);
+    return vessel;
+  }
+
+  /** Why it has to stay whole, or null. */
+  hold(vessel: Vessel): string | null {
+    return vessel.piloted
+      ? 'You are at its controls.'
+      : vessel.cargo.used
+        ? 'Empty its hold first.'
+        : vessel.bays.used
+          ? 'Take its modules out first.'
+          : null;
+  }
+  remove(vessel: Vessel): void {
+    this.vessels.splice(this.vessels.indexOf(vessel), 1);
+  }
+
+  // ----------------------------------------------------------------------------- Modules
+
+  fits(vessel: Vessel, item: string): boolean {
+    return this.items.get(item)?.fits?.vehicle === vessel.definition.craft;
+  }
+
+  /** Move a module from the pack to a bay. Returns why it cannot, or null when it is in. */
+  fit(vessel: Vessel, pack: Inventory, index: number): string | null {
+    const item = pack.at(index)?.item ?? '';
+    if (!this.fits(vessel, item)) return 'That is not made for this vehicle.';
+    if (vessel.bays.count(item)) return 'One of those is already fitted.';
+    if (!vessel.bays.room(item)) return 'Every bay is in use.';
+    pack.transfer(index, vessel.bays, 1);
+    this.measure(vessel);
+    return null;
+  }
+
+  /** Back to the pack. What it carried has to fit without it. */
+  unfit(vessel: Vessel, pack: Inventory, index: number): string | null {
+    const slot = vessel.bays.at(index);
+    if (!slot) return 'That bay is empty.';
+    if (!pack.room(slot.item)) return 'Clear some space in the pack first.';
+    vessel.bays.takeFrom(index);
+    if (!this.measure(vessel)) {
+      vessel.bays.add([{ item: slot.item, count: 1 }]);
+      this.measure(vessel);
+      return 'The hold is too full to lose its extra spaces.';
+    }
+    pack.add([{ item: slot.item, count: 1 }]);
+    return null;
+  }
+
+  /** Work out what the hull can do now. False, and no change, when its cargo no longer fits. */
+  private measure(vessel: Vessel, regardless = false): boolean {
+    const { definition } = vessel;
+    const total = { ...definition, noise: 1, wear: 1, sonarMetres: 0 };
+    for (const slot of vessel.bays.contents()) {
+      const effects = this.items.get(slot?.item ?? '')?.fits?.effects;
+      if (!effects) continue;
+      total.depth += effects.depthMetres ?? 0;
+      total.speed *= effects.speed ?? 1;
+      total.drain *= effects.drain ?? 1;
+      total.noise *= effects.noise ?? 1;
+      total.wear *= effects.wear ?? 1;
+      total.cell += effects.cell ?? 0;
+      total.spaces += effects.spaces ?? 0;
+      total.lightMetres += effects.lightMetres ?? 0;
+      total.sonarMetres = Math.max(total.sonarMetres, effects.sonarMetres ?? 0);
+    }
+    const { depth, speed, drain, noise, wear, cell, spaces, lightMetres, sonarMetres } = total;
+    if (!vessel.cargo.resize(spaces) && !regardless) return false;
+    vessel.traits = { depth, speed, drain, noise, wear, cell, spaces, lightMetres, sonarMetres };
+    this.settle(vessel);
+    return true;
+  }
+
+  /** Call when a vessel comes to rest: which dock holds it, and what charges it there. */
+  settle(vessel: Vessel): void {
+    const [x, y, z] = vessel.position;
+    vessel.berth =
+      this.berths().find(({ at }) => Math.hypot(at[0] - x, at[1] - y, at[2] - z) < 0.8) ?? null;
+    const afloat = !vessel.berth && y > -FLOAT - 0.4;
+    vessel.power.configure(vessel.traits.cell, afloat ? FILM : 0);
+  }
+  /** A dock was built or taken away. */
+  moor(): void {
+    for (const vessel of this.vessels) if (!vessel.piloted) this.settle(vessel);
+  }
+  /** Is this berth free for another vessel? */
+  free(berth: Berth, except?: Vessel): boolean {
+    return !this.vessels.some(
+      (vessel) =>
+        vessel !== except &&
+        Math.hypot(
+          vessel.position[0] - berth.at[0],
+          vessel.position[1] - berth.at[1],
+          vessel.position[2] - berth.at[2],
+        ) < 4.4,
+    );
+  }
+
+  // -------------------------------------------------------------------------------- Saves
+
+  capture(): VesselSave[] {
+    return this.vessels.map((vessel) => ({
+      id: vessel.id,
+      vehicle: vessel.definition.id,
+      position: [...vessel.position],
+      heading: vessel.heading,
+      hull: vessel.hull,
+      charge: vessel.power.charge,
+      cargo: vessel.cargo.capture(),
+      bays: vessel.bays.capture(),
+      piloted: vessel.piloted,
+      lights: vessel.lights,
+    }));
+  }
+
+  restore(saved: readonly VesselSave[]): void {
+    this.vessels.length = 0;
+    for (const data of saved) {
+      const definition = this.definitions.get(data.vehicle);
+      if (!definition) continue;
+      const { id, position, heading } = data;
+      const vessel = new Vessel(id, definition, position, heading, this.stackSize, this.now);
+      vessel.bays.restore(data.bays, definition.bays);
+      // A later version can give a hull fewer spaces. Nothing aboard is lost for it.
+      vessel.cargo.restore(data.cargo, data.cargo.length);
+      this.measure(vessel, true);
+      vessel.hull = data.hull;
+      vessel.power.charge = data.charge;
+      vessel.piloted = data.piloted && !this.piloted;
+      vessel.lights = data.lights;
+      this.vessels.push(vessel);
+    }
+  }
+
+  rebase(): void {
+    for (const { power } of this.vessels) power.rebase();
+  }
+}

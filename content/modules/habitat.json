@@ -153,6 +153,36 @@
   },
   {
     "schemaVersion": 1,
+    "id": "hab_dock",
+    "name": "Vehicle dock",
+    "description": "A cradle outside and a hatch inside. It takes hold of a vehicle, charges it, mends its hull and lets the pilot walk in dry.",
+    "group": "rooms",
+    "shape": "dock",
+    "icon": "dock",
+    "tint": "#e8703a",
+    "ingredients": [
+      {
+        "item": "itm_hull_panel",
+        "count": 2
+      },
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 2
+      },
+      {
+        "item": "itm_drive_motor",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.01
+  },
+  {
+    "schemaVersion": 1,
     "id": "hab_solar",
     "name": "Solar array",
     "description": "Makes power from daylight. Water dims it, so it does best on land or in the shallows.",
