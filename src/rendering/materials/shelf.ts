@@ -1,10 +1,12 @@
 import {
   BufferGeometry,
   Color,
+  DataTexture,
   DoubleSide,
   DynamicDrawUsage,
   Float32BufferAttribute,
   InstancedMesh,
+  LinearFilter,
   Matrix4,
   MeshBasicMaterial,
   Points,
@@ -129,11 +131,22 @@ export function attachShelf(
   for (let i = 0; i < seeds.length; i++) seeds[i] = 16 * ((Math.sin(13.17 * i + 4.6) * 547.3) % 1);
   const pos = new Float32BufferAttribute(new Float32Array(seeds.length), 3);
   pos.setUsage(DynamicDrawUsage);
+  // Round and soft-edged. Without this a fleck beside the eye is a plain grey square.
+  const side = 32;
+  const speck = new Uint8Array(side * side * 4).fill(255);
+  for (let i = 0; i < side * side; i++) {
+    const r = Math.hypot((i % side) - 15.5, Math.floor(i / side) - 15.5) / 15.5;
+    speck[i * 4 + 3] = 255 * Math.min(1, Math.max(0, 1 - r) * 2.2);
+  }
+  const map = new DataTexture(speck, side, side);
+  map.magFilter = map.minFilter = LinearFilter;
+  map.needsUpdate = true;
   const cloud = new Points(
     new BufferGeometry().setAttribute('position', pos),
     new PointsMaterial({
       color: 0xa3dbd1,
-      size: 0.021,
+      size: 0.026,
+      map,
       transparent: true,
       opacity: 0.48,
       depthWrite: false,
@@ -181,6 +194,7 @@ export function attachShelf(
         item.geometry.dispose();
         item.material.dispose();
       }
+      map.dispose();
       cups.dispose();
     },
   };

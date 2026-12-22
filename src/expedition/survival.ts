@@ -219,6 +219,14 @@ export class Survival implements SurvivalService {
       this.condition = clamp(this.condition + (rules.heal * dt) / (at.inside ? 60 : 240));
   }
 
+  /** A blow that hurts, and never does more than that. */
+  knock(harm: number): void {
+    this.condition = Math.max(
+      Math.min(this.condition, 0.2),
+      this.condition - harm * this.rules.harm,
+    );
+  }
+
   /** Returns why a supply would be wasted, or null once it has been used. */
   take(use: NonNullable<ItemDefinition['use']>): string | null {
     const { warmth, mend, food, water } = use;

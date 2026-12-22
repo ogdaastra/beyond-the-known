@@ -81,6 +81,22 @@ describe('the cold', () => {
   });
 });
 
+describe('a shove', () => {
+  it('hurts, more in a harder mode, and never brings anybody down', () => {
+    const left = (['explorer', 'expedition', 'survival'] as const).map((mode) => {
+      const survival = make(mode);
+      survival.knock(0.16);
+      const once = survival.condition;
+      for (let i = 0; i < 20; i++) survival.knock(0.16);
+      expect(survival.condition).toBeGreaterThanOrEqual(0.2);
+      return once;
+    });
+    expect(left[1]).toBeCloseTo(0.84);
+    expect(left[0]).toBeGreaterThanOrEqual(left[1] ?? 0);
+    expect(left[2]).toBeLessThan(left[1] ?? 0);
+  });
+});
+
 describe('deep water', () => {
   it('leaves everything a bare suit has to reach alone', () => {
     const survival = make('survival');

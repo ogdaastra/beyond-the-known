@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "basin_wick",
+  "name": "Wick",
+  "regions": ["arrival_basin", "submerged_ruins"],
+  "scanDiscovery": "basin_lamp_company",
+  "habit": "comes_to_light",
+  "grounds": [
+    {
+      "at": [-60, -12, -20],
+      "radius": 40,
+      "count": 5
+    }
+  ],
+  "spoilerTier": 0
+}

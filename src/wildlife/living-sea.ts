@@ -1,0 +1,732 @@
+import {
+  DynamicDrawUsage,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Mesh,
+  Vector3,
+  type BufferGeometry,
+  type MeshStandardMaterial,
+} from 'three';
+import {
+  SYSTEM_ORDER,
+  audioCueId,
+  discoveryId,
+  entityId,
+  type CreatureDefinition,
+  type CreatureHabit,
+  type DiscoveryId,
+  type EntityId,
+  type GameServices,
+  type GameSystem,
+  type Unsubscribe,
+  type Vec3,
+} from '../contracts';
+import { Bed } from './beds';
+import { colossus, fan, glint, lancer, warden, wick } from './bodies';
+import { Colossus, SPACING } from './colossus';
+import { Lancer } from './lancer';
+import { Motes } from './motes';
+import { Round, type Point } from './round';
+import { apart, clamp, ease, pose, type Lamp, type Rover, type Sea, type Visitor } from './sea';
+import { Shoal, type Fright } from './shoal';
+import { Sighting } from './sighting';
+import { enliven, furl, hide, JOINTS, swim, trail, type Hide } from './skin';
+import { Warden } from './warden';
+import { Wick } from './wick';
+
+export interface Site {
+  readonly position: Vec3;
+  readonly radius: number;
+  readonly aim: number;
+  readonly yields: true;
+}
+
+/** What the rest of the game tells the animals, and what they can do to it. */
+export interface Senses {
+  /** The middle of the vehicle being piloted, or null. */
+  craft(): Vec3 | null;
+  /** Everything lit now. A home shines too. */
+  lamps(): readonly Lamp[];
+  /** Things too solid to swim through. */
+  solids(): readonly Fright[];
+  still(): boolean;
+  /** Something struck the explorer or their vehicle. */
+  struck(craft: boolean): void;
+  /** Offer an animal to the scanner. */
+  watch(id: EntityId, discovery: DiscoveryId, site: Site): Unsubscribe;
+}
+
+/** The same scatter for the same number, from 0 to 1. */
+const chance = (n: number) => (((Math.sin(n * 12.9898) * 43758.5453) % 1) + 1) % 1;
+
+/** Shoals and beds further off than this are left alone. */
+const NEAR = 46;
+/** Seconds between one shared pulse of light and the next. */
+const CYCLE = 12;
+
+const skins: Readonly<
+  Record<CreatureHabit, { readonly body: () => BufferGeometry; readonly hide: Hide }>
+> = {
+  shoals: {
+    body: glint,
+    hide: {
+      name: 'glint',
+      frame: swim(0.19, 0.42, 0.045, 3.4),
+      marks: 26,
+      depth: 0.2,
+      glow: 0xfff0b8,
+    },
+  },
+  comes_to_light: {
+    body: wick,
+    hide: {
+      name: 'wick',
+      frame: swim(0.34, 1.2, 0.16, 3.1, { flap: 0.05 }),
+      marks: 14,
+      glow: 0xffc877,
+    },
+  },
+  hunts: {
+    body: lancer,
+    hide: {
+      name: 'lancer',
+      frame: swim(1.42, 2.9, 0.3, 4, { flap: 0.03 }),
+      marks: 7,
+      depth: 0.28,
+      glow: 0x9fe8ff,
+    },
+  },
+  keeps_ground: {
+    body: warden,
+    hide: {
+      name: 'warden',
+      frame: swim(1.1, 3.2, 0.2, 2.6, { folds: true }),
+      marks: 5,
+      depth: 0.5,
+      glow: 0xffa040,
+    },
+  },
+  furls: {
+    body: fan,
+    hide: { name: 'fan', frame: furl, marks: 18, depth: 0.25, glow: 0xff74b4 },
+  },
+  roams: {
+    body: colossus,
+    hide: { name: 'colossus', frame: trail(SPACING), marks: 0.9, depth: 0.55, glow: 0xa9dcff },
+  },
+};
+
+/** A draw for every one of a kind, however many there are. */
+class Herd {
+  readonly mesh: InstancedMesh<BufferGeometry, MeshStandardMaterial>;
+  readonly live: InstancedBufferAttribute;
+  readonly matrices: Float32Array;
+
+  constructor(
+    render: GameServices['render'],
+    habit: CreatureHabit,
+    readonly most: number,
+    time: { value: number },
+  ) {
+    const { body, hide: coat } = skins[habit];
+    const geometry = body();
+    this.live = new InstancedBufferAttribute(new Float32Array(most * 3), 3);
+    this.live.setUsage(DynamicDrawUsage);
+    geometry.setAttribute('live', this.live);
+    this.mesh = new InstancedMesh(geometry, hide(), most);
+    this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+    this.matrices = this.mesh.instanceMatrix.array as Float32Array;
+    this.mesh.name = `sea-${coat.name}`;
+    this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
+    render.add(this.mesh, 'world');
+    enliven(this.mesh.material, coat, time);
+  }
+
+  /** `count` of them were written this frame. */
+  show(count: number): void {
+    const { mesh, live } = this;
+    mesh.count = count;
+    mesh.visible = count > 0;
+    if (!count) return;
+    mesh.instanceMatrix.clearUpdateRanges();
+    mesh.instanceMatrix.addUpdateRange(0, count * 16);
+    mesh.instanceMatrix.needsUpdate = true;
+    live.clearUpdateRanges();
+    live.addUpdateRange(0, count * 3);
+    live.needsUpdate = true;
+  }
+
+  put(slot: number, { position, nose, roll, beat }: Rover, light: number, spread = 0): void {
+    pose(this.matrices, slot, position, 0, nose[0], nose[1], nose[2], 1, roll);
+    this.live.setXYZ(slot, beat, light, spread);
+  }
+
+  dispose(render: GameServices['render']): void {
+    render.remove(this.mesh);
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+    this.mesh.dispose();
+  }
+}
+
+/** How far off each can be scanned, in metres. */
+const reach: Readonly<Record<CreatureHabit, number>> = {
+  shoals: 11,
+  comes_to_light: 8,
+  hunts: 15,
+  keeps_ground: 13,
+  furls: 6,
+  roams: 26,
+};
+
+type Grown = CreatureDefinition & { readonly habit: CreatureHabit };
+
+/**
+ * Everything that swims, waits, hunts or passes by in the sea. Each animal minds its own affairs
+ * whether or not anybody is watching. Light, noise, haste and other animals change what it does.
+ */
+export class LivingSea implements GameSystem {
+  readonly id = 'living-sea';
+  readonly order = SYSTEM_ORDER.gameplay - 1;
+  private services: GameServices | null = null;
+  private readonly off: Unsubscribe[] = [];
+  private readonly herds = new Map<CreatureHabit, Herd>();
+  private readonly sightings = new Map<CreatureHabit, Sighting>();
+  private readonly found = new Map<CreatureHabit, DiscoveryId>();
+  private motes: Motes | null = null;
+  readonly shoals: Shoal[] = [];
+  readonly wicks: Wick[] = [];
+  readonly lancers: Lancer[] = [];
+  readonly wardens: Warden[] = [];
+  readonly beds: Bed[] = [];
+  readonly giants: Colossus[] = [];
+  private giant: { mesh: Mesh<BufferGeometry, MeshStandardMaterial>; spine: Vector3[] } | null =
+    null;
+  private grounds: CreatureDefinition['grounds'] = [];
+  private readonly beat = { value: 0 };
+  private readonly night = { value: 0 };
+  private readonly wave = { value: 0 };
+  private readonly time = { value: 0 };
+  private readonly said = new Map<string, number>();
+  private readonly shove: Point = [0, 0, 0];
+  private readonly eye: Point = [0, 0, 0];
+  private readonly gaze: Point = [0, 0, -1];
+  private readonly facing = new Vector3();
+  private readonly seen: Point = [0, 0, 0];
+  private readonly lamp: Point = [0, 0, 0];
+  private noise = 0;
+  private trail = 0;
+  private fresh = true;
+  private readonly frights: Fright[] = [];
+  /** Reused from frame to frame: one for every animal that small ones keep clear of. */
+  private readonly large: { position: Vec3; reach: number }[] = [];
+  private readonly me: { position: Point; reach: number } = { position: [0, 0, 0], reach: 0 };
+  private readonly shade: [Point, Point, Point] = [
+    [0, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0],
+  ];
+  private readonly visitor: Visitor = {
+    position: [0, 0, 0],
+    velocity: [0, 0, 0],
+    speed: 0,
+    near: false,
+    under: false,
+    craft: false,
+    noise: 0,
+  };
+  private readonly sea: { -readonly [K in keyof Sea]: Sea[K] };
+
+  constructor(private readonly senses: Senses) {
+    this.sea = {
+      visitor: this.visitor,
+      lamps: [],
+      dark: 0,
+      time: 0,
+      still: false,
+      floor: (x, z) => this.services?.world.heightAt(x, z) ?? null,
+      stir: (kind, at, push, size, life) => this.motes?.stir(kind, at, push, size, life),
+    };
+  }
+
+  init(services: GameServices): void {
+    if (this.services) throw new Error('The sea is already alive');
+    this.services = services;
+    const { render, content, world, bus } = services;
+    const species = content.bundle.creatures.filter(
+      (one): one is Grown => !!one.habit && !one.deprecated,
+    );
+    if (!species.length) return;
+    this.motes = new Motes(render);
+    for (const one of species) this.settle(one, render);
+    this.off.push(
+      bus.on('engine:load', ({ load, noise = load }) => {
+        this.noise = Math.max(this.noise, noise);
+      }),
+      // Whatever was close belongs to another place now.
+      bus.on('save:loaded', () => {
+        this.fresh = true;
+        this.noise = 0;
+        this.shove.fill(0);
+        for (const animal of [...this.wicks, ...this.lancers]) animal.mood = 'away';
+      }),
+    );
+    if (world.addWaterMover) this.off.push(world.addWaterMover((at, out) => this.flow(at, out)));
+  }
+
+  private settle(one: Grown, render: GameServices['render']): void {
+    const { habit, grounds = [], round } = one;
+    const total = grounds.reduce((sum, { count }) => sum + count, 0);
+    if (habit === 'roams') {
+      if (!round) return;
+      this.giants.push(new Colossus(new Round(round), 0));
+      const { body, hide: coat } = skins.roams;
+      const mesh = new Mesh(body(), hide(0.78));
+      mesh.name = 'sea-colossus';
+      mesh.frustumCulled = false;
+      mesh.visible = false;
+      render.add(mesh, 'world');
+      const spine = Array.from({ length: JOINTS }, () => new Vector3());
+      enliven(
+        mesh.material,
+        {
+          ...coat,
+          uniforms: {
+            skinSpine: { value: spine },
+            skinBeat: this.beat,
+            skinNight: this.night,
+            skinWave: this.wave,
+          },
+        },
+        this.time,
+      );
+      this.giant = { mesh, spine };
+    } else {
+      if (!total) return;
+      this.herds.set(habit, new Herd(render, habit, total, this.time));
+      grounds.forEach(({ at, radius, count }, i) => {
+        if (habit === 'shoals') this.shoals.push(new Shoal(at, radius, count, i * 1.9 + 0.6));
+        if (habit === 'keeps_ground') this.wardens.push(new Warden(at, i + 1));
+        if (habit === 'comes_to_light')
+          for (let n = 0; n < count; n++) this.wicks.push(new Wick(this.wicks.length + 1));
+        if (habit === 'hunts') for (let n = 0; n < count; n++) this.lancers.push(new Lancer());
+      });
+      if (habit === 'furls') this.grounds = grounds;
+    }
+    if (!one.scanDiscovery) return;
+    const sighting = new Sighting({ eye: this.eye, gaze: this.gaze }, reach[habit]);
+    const discovery = discoveryId(one.scanDiscovery);
+    this.sightings.set(habit, sighting);
+    this.found.set(habit, discovery);
+    this.off.push(
+      this.senses.watch(entityId(one.id), discovery, {
+        position: sighting.position,
+        radius: reach[habit],
+        aim: 0,
+        yields: true,
+      }),
+    );
+  }
+
+  /** The water that the largest animal moves, and the shove from a charge. */
+  private flow(at: Vec3, out: Point): boolean {
+    let moved = false;
+    for (const giant of this.giants) moved = giant.wash(at, out) || moved;
+    if (!moved) out.fill(0);
+    if (Math.hypot(...this.shove) < 0.05) return moved;
+    for (const k of [0, 1, 2] as const) out[k] += this.shove[k];
+    return true;
+  }
+
+  /** A call. Its caption comes back only after `again` seconds without one. */
+  private sing(name: string, position: Vec3, again = 60): void {
+    const now = this.time.value;
+    const last = this.said.get(name);
+    const quiet = last !== undefined && now - last < again;
+    if (!quiet) this.said.set(name, now);
+    this.services?.bus.emit('audio:cue', {
+      cue: audioCueId(quiet ? `${name}_on` : name),
+      position: [position[0], position[1], position[2]],
+    });
+  }
+
+  private sense(services: GameServices, dt: number): void {
+    const { visitor, senses, sea } = this;
+    const { x, y, z } = services.render.camera.position;
+    const hull = senses.craft();
+    const at: Vec3 = hull ?? [x, y, z];
+    const { position, velocity } = visitor;
+    const jump = apart(at, position);
+    const steady = 1 - Math.exp(-8 * dt);
+    for (const k of [0, 1, 2] as const) {
+      const now = this.fresh || jump > 6 ? 0 : (at[k] - position[k]) / Math.max(0.001, dt);
+      velocity[k] += (now - velocity[k]) * steady;
+      position[k] = at[k];
+    }
+    this.fresh = false;
+    visitor.speed = Math.hypot(...velocity);
+    visitor.craft = hull !== null;
+    const water = services.world.sampleWater([x, y, z]);
+    visitor.near = hull !== null || water.submerged;
+    visitor.under = visitor.near || (water.around ?? 0) > 0;
+    this.noise = Math.max(0, this.noise - dt * 1.6);
+    visitor.noise = this.noise;
+    sea.lamps = senses.lamps();
+    sea.still = senses.still();
+    const daylight = services.sky?.daylight ?? 1;
+    sea.dark = ease(1 - daylight, 0.45, 0.86);
+    sea.time = this.time.value;
+  }
+
+  update(dt: number): void {
+    const { services, sea, motes } = this;
+    if (!services || !motes || services.clock.paused) return;
+    this.time.value = (this.time.value + dt) % 7200;
+    this.sense(services, dt);
+    const { camera, quality } = services.render;
+    const { eye } = this;
+    camera.position.toArray(eye);
+    camera.getWorldDirection(this.facing).toArray(this.gaze);
+    for (const sighting of this.sightings.values()) sighting.reset();
+
+    const slow = Math.exp(-3.2 * dt);
+    for (const k of [0, 1, 2] as const) this.shove[k] *= slow;
+
+    this.roam(services, dt, eye);
+    this.frighten();
+    this.school(dt, eye);
+    this.gather(dt);
+    this.guard(dt, eye);
+    this.root(dt, eye);
+    this.glitter(dt);
+
+    for (const [habit, discovery] of this.found)
+      // Once it is in the journal there is nothing more to ask of the scanner.
+      if (services.discovery.isRecorded(discovery)) this.sightings.get(habit)?.reset();
+    const deep = Math.max(0, -eye[1]);
+    motes.update(
+      dt,
+      (0.12 + 0.88 * (1 - sea.dark)) * Math.exp(-0.045 * deep),
+      window.innerHeight * quality.resolutionScale,
+    );
+  }
+
+  /** The shared pulse of light: a soft rise once in every cycle. */
+  private pulse(offset = 0): number {
+    const t = ((this.services?.clock.elapsed ?? 0) + offset) % CYCLE;
+    return Math.exp(-(((t < CYCLE / 2 ? t : t - CYCLE) / 0.55) ** 2));
+  }
+
+  private roam(services: GameServices, dt: number, eye: Vec3): void {
+    const { giant, sea, shade } = this;
+    const hour = services.sky?.seconds ?? services.clock.elapsed;
+    for (const one of this.giants) {
+      one.update(sea, dt, hour);
+      const shown = one.far < 75;
+      if (giant) {
+        giant.mesh.visible = shown;
+        if (shown) one.spine.forEach((joint, i) => giant.spine[i]?.fromArray(joint));
+      }
+      this.beat.value = one.beat;
+      this.night.value = 0.12 + 0.88 * Math.max(sea.dark, ease(-eye[1], 8, 24));
+      // Light runs from nose to tail, and starts again with the next pulse.
+      this.wave.value = ((services.clock.elapsed % CYCLE) / CYCLE) * 62 - 8;
+      const sighting = shown ? this.sightings.get('roams') : undefined;
+      if (sighting)
+        for (let i = 0; i < one.spine.length; i++) {
+          const joint = one.spine[i];
+          if (joint) sighting.consider(joint, 2.7 * clamp(1.15 - i / one.spine.length, 0.2));
+        }
+      const nose = one.spine[0];
+      if (one.call && nose) this.sing(`giant_${one.call}`, nose, one.call === 'far' ? 200 : 90);
+      if (one.blow && nose) {
+        const back = one.spine[4] ?? nose;
+        this.sing('giant_blow', back, 30);
+        // A column of breath from one place, and water thrown up all round it.
+        for (let i = 0; i < 120; i++) {
+          const turn = i * 2.4;
+          const mist = i < 50;
+          const a = chance(i);
+          const b = chance(i + 200);
+          const wide = mist ? 0.25 * a : 1 + 1.8 * a;
+          const out = mist ? 0.5 + 0.9 * a : 0.4 + 1.5 * b;
+          sea.stir(
+            'spray',
+            [back[0] + Math.sin(turn) * wide, 0.15, back[2] + Math.cos(turn) * wide],
+            [Math.sin(turn) * out, mist ? 2 + 9 * b : 1.6 + 3 * a, Math.cos(turn) * out],
+            mist ? 0.7 + 0.9 * b : 0.035 + 0.07 * b,
+            mist ? 2.6 + 1.8 * a : 1.3,
+          );
+        }
+      }
+      if (one.far > 60) {
+        services.render.setSeaShade?.(null);
+        continue;
+      }
+      const sun = services.sky?.sun ?? [0, 1, 0];
+      [1, 5, 9].forEach((joint, i) => {
+        const from = one.spine[joint] ?? [0, 0, 0];
+        const to = shade[i];
+        if (!to) return;
+        const bed = sea.floor(from[0], from[2]) ?? from[1] - 8;
+        // Water bends low sun towards the vertical.
+        const slant = (Math.max(0, from[1] - bed) * 0.55) / Math.max(0.6, sun[1]);
+        to[0] = from[0] - sun[0] * slant;
+        to[1] = from[1];
+        to[2] = from[2] - sun[2] * slant;
+      });
+      services.render.setSeaShade?.(shade, 2.7, 0.62 * (1 - sea.dark));
+    }
+  }
+
+  /** Everything small animals keep clear of this frame. */
+  private frighten(): void {
+    const { frights, me, visitor } = this;
+    frights.length = 0;
+    if (visitor.near) {
+      for (const k of [0, 1, 2] as const) me.position[k] = visitor.position[k];
+      me.reach =
+        (visitor.craft ? 3.2 : 1.5) + 0.75 * Math.min(4, visitor.speed) + 5 * visitor.noise;
+      frights.push(me);
+    }
+    for (const solid of this.senses.solids()) frights.push(solid);
+    let used = 0;
+    const shun = (position: Vec3, reach: number) => {
+      const one = (this.large[used++] ??= { position, reach });
+      one.position = position;
+      one.reach = reach;
+      frights.push(one);
+    };
+    for (const { rover, mood } of this.lancers)
+      if (mood !== 'away') shun(rover.position, mood === 'dashing' ? 5 : 2.4);
+    for (const { far, spine } of this.giants)
+      if (far < NEAR)
+        for (let i = 0; i < 9; i += 2) {
+          const position = spine[i];
+          if (position) shun(position, i ? 6 : 7.5);
+        }
+  }
+
+  private school(dt: number, eye: Vec3): void {
+    const { sea, visitor, seen } = this;
+    const herd = this.herds.get('shoals');
+    let nearest: Shoal | null = null;
+    let least = Infinity;
+    let slot = 0;
+    const flash = this.pulse();
+    for (const shoal of this.shoals) {
+      const far = apart(shoal.middle, eye);
+      if (far > NEAR) continue;
+      if (far < least) {
+        least = far;
+        nearest = shoal;
+      }
+      const before = shoal.fear;
+      shoal.update(sea, dt, this.frights);
+      if (before < 0.4 && shoal.fear >= 0.4 && far < 16) this.sing('shoal_rush', shoal.middle, 45);
+      if (!herd) continue;
+      const sighting = far < 26 ? this.sightings.get('shoals') : undefined;
+      const { body, beat, count } = shoal;
+      for (let i = 0; i < count; i++, slot++) {
+        const o = i * 6;
+        const vx = body[o + 3] ?? 0;
+        const vy = body[o + 4] ?? 0;
+        const vz = body[o + 5] ?? 1;
+        const speed = Math.max(0.05, Math.hypot(vx, vy, vz));
+        if (sighting) {
+          for (const k of [0, 1, 2] as const) seen[k] = body[o + k] ?? 0;
+          sighting.consider(seen, 0.3);
+        }
+        // On the pulse they all roll on their sides together, and the light runs down them.
+        const roll = flash * 1.15 + 0.12 * Math.sin((beat[i] ?? 0) * 0.13);
+        const size = 0.85 + 0.35 * ((i * 0.618) % 1);
+        pose(herd.matrices, slot, body, o, vx / speed, (vy / speed) * 0.7, vz / speed, size, roll);
+        herd.live.setXYZ(
+          slot,
+          beat[i] ?? 0,
+          0.1 + 0.25 * sea.dark + flash * (1.2 + 1.4 * sea.dark),
+          0,
+        );
+      }
+    }
+    herd?.show(slot);
+
+    const hunters = this.herds.get('hunts');
+    let shown = 0;
+    for (const one of this.lancers) {
+      one.update(sea, dt, nearest);
+      if (one.mood === 'away') continue;
+      if (one.struck && apart(one.rover.position, visitor.position) < 30)
+        this.sing('hunter_rush', one.rover.position, 40);
+      hunters?.put(shown++, one.rover, one.glow);
+      this.sightings.get('hunts')?.consider(one.rover.position, 0.8);
+    }
+    hunters?.show(shown);
+  }
+
+  private gather(dt: number): void {
+    const herd = this.herds.get('comes_to_light');
+    let shown = 0;
+    for (const one of this.wicks) {
+      one.update(this.sea, dt);
+      if (one.mood === 'away') continue;
+      const { position } = one.rover;
+      if (one.cry === 'trill') this.sing('wick_trill', position, 40);
+      if (one.cry === 'flash') this.sing('wick_flash', position, 40);
+      const glow = one.glow * (0.8 + 0.7 * this.pulse());
+      herd?.put(shown++, one.rover, 1.6 * glow);
+      this.shine(one.rover, 0.3, 0, 2.2, glow);
+      this.sightings.get('comes_to_light')?.consider(position, 0.35);
+    }
+    herd?.show(shown);
+  }
+
+  /** A glow in the water, `ahead` of the middle of an animal and `up` from it. */
+  private shine(
+    { position: p, nose }: Rover,
+    ahead: number,
+    up: number,
+    size: number,
+    strength: number,
+  ): void {
+    const { lamp } = this;
+    for (const k of [0, 1, 2] as const) lamp[k] = p[k] + nose[k] * ahead;
+    lamp[1] += up;
+    this.motes?.halo(lamp, size, strength);
+  }
+
+  private guard(dt: number, eye: Vec3): void {
+    const { sea, visitor, shove } = this;
+    const herd = this.herds.get('keeps_ground');
+    let shown = 0;
+    for (const one of this.wardens) {
+      if (apart(one.rover.position, eye) > 60 && one.mood === 'resting' && one.seated) continue;
+      one.update(sea, dt);
+      if (!one.seated) continue;
+      const { position, velocity, nose } = one.rover;
+      if (apart(position, eye) > 60) continue;
+      if (one.act === 'knock') {
+        this.sing('warden_knock', position, 20);
+        for (let i = 0; i < 3; i++)
+          sea.stir(
+            'silt',
+            [position[0] + nose[0] * 1.3, position[1] - 0.3, position[2] + nose[2] * 1.3],
+            [Math.sin(i * 2.1) * 0.7, 0.35, Math.cos(i * 2.1) * 0.7],
+            0.7,
+            3,
+          );
+      }
+      if (one.act === 'rush') {
+        this.sing('warden_rush', position, 10);
+        for (let i = 0; i < 12; i++)
+          sea.stir(
+            'silt',
+            [position[0] + Math.sin(i * 2.4), position[1] - 0.4, position[2] + Math.cos(i * 2.4)],
+            [-nose[0] * 1.4 + Math.sin(i), 0.5, -nose[2] * 1.4 + Math.cos(i)],
+            1.2,
+            4.5,
+          );
+      }
+      if (one.act === 'strike') {
+        this.sing('warden_strike', position, 5);
+        const speed = Math.max(0.5, Math.hypot(...velocity));
+        for (const k of [0, 1, 2] as const)
+          shove[k] = (velocity[k] / speed) * (visitor.craft ? 6 : 8);
+        shove[1] = Math.max(shove[1], 1.2);
+        this.senses.struck(visitor.craft);
+      }
+      herd?.put(shown++, one.rover, 0.8 + 1.8 * one.notice, one.crest);
+      // The crest lights the water round it, in time with the knocks.
+      this.shine(one.rover, 0.3, 0.9, 4.4, one.crest ** 2 * (0.55 + 0.3 * Math.sin(sea.time * 9)));
+      this.sightings.get('keeps_ground')?.consider(position, 1.1);
+    }
+    herd?.show(shown);
+  }
+
+  private root(dt: number, eye: Vec3): void {
+    const { sea, beds, grounds = [] } = this;
+    const herd = this.herds.get('furls');
+    let shown = 0;
+    grounds.forEach(({ at, radius, count }, i) => {
+      if (Math.hypot(at[0] - eye[0], at[2] - eye[2]) > NEAR) return;
+      let bed = beds[i];
+      if (!bed) {
+        // They take their seats when the ground under them is there.
+        const here = sea.floor(at[0], at[2]);
+        if (here === null || sea.floor(at[0] + radius, at[2]) === null) return;
+        if (sea.floor(at[0] - radius, at[2]) === null || sea.floor(at[0], at[2] + radius) === null)
+          return;
+        bed = beds[i] = new Bed(at, radius, count, i * 2.3 + 1, (x, z) => sea.floor(x, z));
+      }
+      bed.update(sea, dt);
+      if (bed.hush) this.sing('fans_close', bed.middle, 45);
+      const sighting = this.sightings.get('furls');
+      for (const { at: seat, turn, size, out } of bed.each) {
+        sighting?.consider(seat, 0.3 * size, 0.4 * size);
+        if (!herd) continue;
+        pose(herd.matrices, shown, seat, 0, Math.sin(turn), 0, Math.cos(turn), size);
+        const light = out * (0.2 + sea.dark * (0.9 + 1.4 * this.pulse(-turn * 0.02)));
+        herd.live.setXYZ(shown++, turn, light, out);
+      }
+    });
+    herd?.show(shown);
+  }
+
+  /** By night the water itself lights up where anything disturbs it. */
+  private glitter(dt: number): void {
+    const { sea, visitor } = this;
+    if (sea.dark < 0.4 || !visitor.near || visitor.speed < 0.8) return;
+    this.trail -= dt * Math.min(5, visitor.speed) * (sea.still ? 0.4 : 1);
+    if (this.trail > 0) return;
+    this.trail = 0.11;
+    const { position: p, velocity: v, speed } = visitor;
+    const wide = visitor.craft ? 2.1 : 0.75;
+    const ahead = visitor.craft ? 2.2 : 0.9;
+    for (let i = 0; i < 5; i++) {
+      const turn = this.time.value * 13 + i * 2.1;
+      const side = Math.sin(turn);
+      const high = Math.cos(turn * 1.3);
+      sea.stir(
+        'spark',
+        [
+          p[0] + (v[0] / speed) * ahead + (v[2] / speed) * side * wide,
+          p[1] + (v[1] / speed) * ahead + high * wide * 0.55 - 0.25,
+          p[2] + (v[2] / speed) * ahead - (v[0] / speed) * side * wide,
+        ],
+        [v[0] * 0.25 + side * 0.3, high * 0.25, v[2] * 0.25],
+        0.016 + 0.026 * clamp(Math.abs(high)),
+        1.1 + 0.9 * Math.abs(side),
+      );
+    }
+  }
+
+  dispose(): void {
+    const { services } = this;
+    if (!services) return;
+    for (const off of this.off.splice(0).reverse()) off();
+    services.render.setSeaShade?.(null);
+    for (const herd of this.herds.values()) herd.dispose(services.render);
+    this.herds.clear();
+    if (this.giant) {
+      services.render.remove(this.giant.mesh);
+      this.giant.mesh.geometry.dispose();
+      this.giant.mesh.material.dispose();
+      this.giant = null;
+    }
+    this.motes?.dispose();
+    this.motes = null;
+    this.sightings.clear();
+    this.found.clear();
+    for (const list of [
+      this.shoals,
+      this.wicks,
+      this.lancers,
+      this.wardens,
+      this.beds,
+      this.giants,
+    ])
+      list.length = 0;
+    this.services = null;
+  }
+}

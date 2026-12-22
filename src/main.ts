@@ -106,6 +106,7 @@ import { SurvivalSystem } from './expedition/survival-system';
 import { Vehicles } from './expedition/vehicles';
 import { fieldPod } from './gameplay/field-pod';
 import { Wildlife } from './gameplay/wildlife';
+import { LivingSea, type Lamp } from './wildlife';
 import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
@@ -136,7 +137,7 @@ declare global {
     /** Read-only status for automated browser tests. */
     __BTK_STATUS__?: BootStatus;
     /** Full service access for debugging; only with ?debug or in dev builds. */
-    __BTK__?: GameServices;
+    __BTK__?: GameServices & { livingSea?: LivingSea };
   }
 }
 
@@ -826,6 +827,7 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
+    const shining: Lamp[] = [];
     const pod = fieldPod(
       content,
       () => settings.values.reducedMotion,
@@ -836,6 +838,30 @@ async function boot(): Promise<void> {
     systems.push(
       scanner,
       new Wildlife(interaction, scanner),
+      new LivingSea({
+        craft: () => vehicles?.hullAt ?? null,
+        lamps: () => {
+          shining.length = 0;
+          const beam = gear.shining;
+          if (beam) shining.push(beam);
+          if (habitats) shining.push(...habitats.windows);
+          return shining;
+        },
+        solids: () => habitats?.windows ?? [],
+        still: () => settings.values.reducedMotion,
+        struck: (craft) => {
+          if (craft) vehicles?.shoved();
+          else survival?.shoved();
+        },
+        watch: (id, discovery, site) => {
+          const offScan = scanner.register(id, discovery);
+          const offFocus = interaction.register(id, 'scan', site);
+          return () => {
+            offFocus();
+            offScan();
+          };
+        },
+      }),
       new FocusSites(interaction, scanner, pod),
       fieldGoals((id) => physical.some(({ puzzle, bank }) => puzzle === id && bank.solved)),
     );
@@ -905,7 +931,8 @@ async function startScene(
   });
 
   if (import.meta.env.DEV || params.has('debug')) {
-    window.__BTK__ = services;
+    const livingSea = systems.find((system) => system instanceof LivingSea);
+    window.__BTK__ = Object.assign(services, livingSea && { livingSea });
     console.info('[debug] services exposed as window.__BTK__');
   }
 

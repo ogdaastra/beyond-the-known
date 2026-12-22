@@ -7,6 +7,10 @@ export interface FieldSound {
   readonly caption?: string;
   /** Random pitch spread, so repeated work never sounds like one sample. */
   readonly vary?: number;
+  /** Metres it carries before it begins to fade. A metre when absent. */
+  readonly carry?: number;
+  /** Samples a second. Long low calls need few, and are ready sooner. */
+  readonly rate?: number;
   /** Called for each sample in order. `t` is seconds from the start. */
   readonly voice: () => (t: number, dt: number) => number;
 }
@@ -434,18 +438,44 @@ export const fieldSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<AudioCue
   [audioCueId('vent_seethe_on'), seethe],
 ]);
 
-/** Peak-normalised mono samples with a short release, ready to copy into an audio buffer. */
-export function renderSound(sound: FieldSound, rate: number): Float32Array<ArrayBuffer> {
-  const samples = new Float32Array(Math.max(1, Math.round(sound.seconds * rate)));
-  const voice = sound.voice();
-  const dt = 1 / rate;
-  let peak = 0;
-  for (let i = 0; i < samples.length; i++) {
-    const left = (samples.length - i) * dt;
-    const value = voice(i * dt, dt) * Math.min(1, left / 0.012);
-    samples[i] = value;
-    peak = Math.max(peak, Math.abs(value));
+/** One sound as peak-normalised mono samples, computed at once or a few milliseconds at a time. */
+export class Rendering {
+  readonly samples: Float32Array<ArrayBuffer>;
+  private readonly voice: ReturnType<FieldSound['voice']>;
+  private next = 0;
+  private peak = 0;
+
+  constructor(
+    sound: FieldSound,
+    private readonly rate: number,
+  ) {
+    this.samples = new Float32Array(Math.max(1, Math.round(sound.seconds * rate)));
+    this.voice = sound.voice();
   }
-  if (peak > 0) for (let i = 0; i < samples.length; i++) samples[i] = (samples[i] ?? 0) / peak;
-  return samples;
+
+  /** Work until `spent()` says to stop. True once the sound is ready. */
+  work(spent: () => boolean = () => false): boolean {
+    const { samples, voice } = this;
+    const { length } = samples;
+    const dt = 1 / this.rate;
+    if (this.next >= length) return true;
+    while (this.next < length) {
+      const end = Math.min(length, this.next + 480);
+      for (let i = this.next; i < end; i++) {
+        const value = voice(i * dt, dt) * Math.min(1, ((length - i) * dt) / 0.012);
+        samples[i] = value;
+        this.peak = Math.max(this.peak, Math.abs(value));
+      }
+      this.next = end;
+      if (end < length && spent()) return false;
+    }
+    if (this.peak > 0) for (let i = 0; i < length; i++) samples[i] = (samples[i] ?? 0) / this.peak;
+    return true;
+  }
+}
+
+export function renderSound(sound: FieldSound, rate: number): Float32Array<ArrayBuffer> {
+  const rendering = new Rendering(sound, rate);
+  rendering.work();
+  return rendering.samples;
 }

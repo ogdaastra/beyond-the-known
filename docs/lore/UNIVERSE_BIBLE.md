@@ -358,7 +358,8 @@ vertical-slice gate can tighten pacing, prune branches or merge chambers before 
 
 - `[CANON]` **Core ecological rule:** All native organisms evolved in Era 2 inside the Anchor's
   standing wave. None is mere decoration, and per **D-019** **no organism ever attacks, chases or
-  deals combat damage**. Every species is a living physical indicator of a planetary rule:
+  deals combat damage**. D-058 allows one exception that is not combat: an animal that keeps its ground may
+  warn and then shove. Every species is a living physical indicator of a planetary rule:
 
 | #   | Species (bible / player-facing)              | Stable ID (`content/creatures/`) | Regions                              | Observable physical behaviour (evidence, never combat)                                                                                                  | Layer clue served                      | Canon           |
 | --- | -------------------------------------------- | -------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | --------------- |
@@ -370,6 +371,15 @@ vertical-slice gate can tighten pacing, prune branches or merge chambers before 
 | 6   | **Abyssal loom** (`Abyssal Trench Loom`)     | `expanse_abyssal_loom`           | `drowned_expanse`                    | `[PROVISIONAL]` Colossal (`30 m+`), tranquil deep-water filter feeder gliding along isobaric standing-wave nodes between abyssal tension pylons.        | Delivers deep-ocean awe and scale      | `[PROVISIONAL]` |
 | 7   | **Still-mote** (`Nodal Crystalline Mote`)    | `fracture_still_mote`            | `the_fracture`                       | `[PROVISIONAL]` Drifting crystalline micro-organisms that come to complete rest along zero-gravity nodal planes, outlining safe suspended surfaces.     | Maps constructive/destructive nodes    | `[PROVISIONAL]` |
 | 8   | **Chorus-bloom** (`Luminous Shell Filament`) | `hollow_chorus_bloom`            | `the_hollow`                         | `[PROVISIONAL]` Delicate mineral-organic filaments along the Hollow's outer ring that sway in sympathy with the 12-second beat drift until harmonised.  | Bridges native life and the Anchor     | `[PROVISIONAL]` |
+| 9   | **Glint**                                    | `basin_glint_shoal`              | `arrival_basin`, `submerged_ruins`   | Shoals that part round anything large and roll on their sides together every twelve seconds, in clear open water with no signal passing between them.   | The pulse is in the water itself       | `[CANON]`       |
+| 10  | **Wick**                                     | `basin_wick`                     | `arrival_basin`, `submerged_ruins`   | Rises after dark, gathers round lamps and follows them. Its own light keeps the twelve-second beat, and loud engines or haste send it down.             | A second, separate witness to the beat | `[CANON]`       |
+| 11  | **Lancer**                                   | `basin_lancer`                   | `arrival_basin`, `submerged_ruins`   | Hunts the shoals from dusk until dawn in single rushes from below. Avoids lamps and engines and ignores divers.                                         | None: it makes the sea a food web      | `[CANON]`       |
+| 12  | **Warden**                                   | `basin_warden`                   | `arrival_basin`, `submerged_ruins`   | Clears a circle of sea bed and keeps it. Rises, spreads a crest and knocks five times before it shoves, and never follows anyone out.                   | Stone carries sound a long way         | `[CANON]`       |
+| 13  | **Furling Fan**                              | `basin_furling_fan`              | `arrival_basin`, `submerged_ruins`   | Rooted beds, half shut by day and open at night. Light shuts them in a wave, and left alone their tips brighten one after another on the beat.          | The beat travels, so it has a source   | `[CANON]`       |
+| 14  | **Strait Wanderer**                          | `basin_strait_wanderer`          | `arrival_basin`, `submerged_ruins`   | About 36 m long. One slow round through both regions, breathing at the same places. A line of light runs from its head to its tail on every beat.       | Scale, and the two seas are one        | `[CANON]`       |
+
+Species 9 to 14 were added with D-058. The Wanderer is a coastal animal and not the Abyssal loom,
+which stays larger, deeper and reserved for `drowned_expanse`.
 
 _Note on staging:_ Per D-025, only species in built regions are committed to `content/creatures/`
 during M2–M4 (`basin_chime_shell` first in T-M2-A3-02); expansion species remain staged here until

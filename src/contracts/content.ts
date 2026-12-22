@@ -195,6 +195,23 @@ export type PuzzleDefinition = z.infer<typeof puzzleDefinitionSchema>;
 // ---------------------------------------------------------------------------------------------
 // Creatures and structures: minimal v1 shapes, to be extended by their owners via an ICP.
 
+/** How an animal lives. The body is made for the species, but the way it lives can be shared. */
+export const creatureHabitSchema = z.enum([
+  /** Moves as one with its own kind and scatters from anything large. */
+  'shoals',
+  /** Comes up at night and gathers round lights. */
+  'comes_to_light',
+  /** Rushes through shoals from dusk until dawn. */
+  'hunts',
+  /** Warns, then shoves, anybody who stays on its ground. */
+  'keeps_ground',
+  /** Rooted, and draws in from light and haste. */
+  'furls',
+  /** Enormous, on one long round, and takes no notice of anybody. */
+  'roams',
+]);
+export type CreatureHabit = z.infer<typeof creatureHabitSchema>;
+
 export const creatureDefinitionSchema = z
   .object({
     ...base,
@@ -202,6 +219,21 @@ export const creatureDefinitionSchema = z
     regions: z.array(stableIdSchema).min(1),
     /** Path under assets/, e.g. "models/creatures/drifter.glb". */
     model: z.string().optional(),
+    habit: creatureHabitSchema.optional(),
+    /** Where it lives: how many, and how far from the middle they go. */
+    grounds: z
+      .array(
+        z
+          .object({
+            at: vec3Schema,
+            radius: z.number().positive().max(60),
+            count: z.number().int().min(1).max(80),
+          })
+          .strict(),
+      )
+      .optional(),
+    /** A closed course that it follows for ever, in metres. */
+    round: z.array(vec3Schema).min(4).optional(),
     /** Discovery recorded when the creature is scanned. */
     scanDiscovery: stableIdSchema.optional(),
     spoilerTier: spoilerTierSchema,

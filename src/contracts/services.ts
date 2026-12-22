@@ -90,6 +90,11 @@ export interface RenderService {
    * camera. Off, it keeps the fixed view that suits held tools.
    */
   setCockpit?(on: boolean): void;
+  /**
+   * The shadow on the sea bed of one long body between it and the light. Three points from front
+   * to back, and half its width in metres. Null takes it away.
+   */
+  setSeaShade?(spine: readonly [Vec3, Vec3, Vec3] | null, half?: number, depth?: number): void;
   stats(): RenderStats;
 }
 
@@ -214,6 +219,12 @@ export interface AirSample {
 }
 
 /**
+ * Writes the flow at this point into `out`, in m/s, or returns false where there is none. Called
+ * for every sample, so keep it cheap.
+ */
+export type WaterMover = (position: Vec3, out: [number, number, number]) => boolean;
+
+/**
  * A validated water footprint for rendering (D-027): XZ metres, `min` inclusive, `max`
  * exclusive, Y up. Gameplay still uses `sampleWater`, which stays authoritative.
  */
@@ -231,6 +242,8 @@ export interface WorldService {
   sampleWater(position: Vec3): WaterSample;
   /** Holds back the sea inside a built or moving space. `sampleWater` answers for it. */
   addAirPocket?(pocket: AirPocket): Unsubscribe;
+  /** Something large enough to move the sea around it. Added to the current of open water. */
+  addWaterMover?(mover: WaterMover): Unsubscribe;
   regionAt(position: Vec3): RegionId | null;
   /** Streaming focus, normally the player position; called every frame. */
   setFocus(position: Vec3): void;

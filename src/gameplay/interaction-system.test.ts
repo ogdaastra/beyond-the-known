@@ -196,3 +196,27 @@ it('keeps a reachable control under the reticle ahead of overlapping site prompt
   system.update();
   expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: b, verb: 'read' });
 });
+
+it('never lets something that wanders past take the focus from a place', () => {
+  const { system, camera, emit, raycast } = setup();
+  camera.position.y = 0.9;
+  raycast.mockReturnValue(null);
+  // Registered both ways round, because the order must not matter.
+  for (const order of [
+    [a, b],
+    [b, a],
+  ] as const) {
+    const remove = order.map((id) =>
+      id === a
+        ? system.register(a, 'scan', { position: [0, 0, -1], radius: 3, yields: true })
+        : system.register(b, 'read', { position: [0, 0, -2], radius: 3 }),
+    );
+    system.update();
+    expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: b, verb: 'read' });
+    remove[order.indexOf(b)]?.();
+    system.update();
+    expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: a, verb: 'scan' });
+    remove[order.indexOf(a)]?.();
+    system.update();
+  }
+});

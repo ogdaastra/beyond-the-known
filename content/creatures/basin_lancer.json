@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "basin_lancer",
+  "name": "Lancer",
+  "regions": ["arrival_basin", "submerged_ruins"],
+  "scanDiscovery": "basin_dusk_rush",
+  "habit": "hunts",
+  "grounds": [
+    {
+      "at": [-60, -12, -20],
+      "radius": 40,
+      "count": 1
+    }
+  ],
+  "spoilerTier": 0
+}

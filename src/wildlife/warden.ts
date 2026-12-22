@@ -1,0 +1,150 @@
+import type { Vec3 } from '../contracts';
+import { apart, clamp, lit, Rover, type Sea } from './sea';
+import type { Point } from './round';
+
+export type WardenMood = 'resting' | 'watching' | 'warning' | 'charging' | 'leaving';
+
+/** It minds nothing further off than this. */
+export const NOTICE = 14;
+/** Come closer than this and stay, and it will do something about it. */
+export const GROUND = 8.5;
+/** From the first knock to the charge. Long enough to swim back out of its ground. */
+export const WARNING = 4.2;
+const KNOCKS = [0, 1.1, 2.1, 2.9, 3.5];
+
+/**
+ * Lies on one patch of the bed and will not share it. It watches, then rises, spreads its crest
+ * and knocks. Anybody who backs away is left alone. Anybody who stays is shoved out, once, and it
+ * goes back to its place. Going slowly, unlit and without motors halves what it notices.
+ */
+export class Warden {
+  readonly rover = new Rover(0.5, 1.4);
+  mood: WardenMood = 'resting';
+  /** 0 folded, 1 spread. */
+  crest = 0;
+  /** How sure it is that somebody is there. */
+  notice = 0;
+  /** Set for one frame. */
+  act: 'knock' | 'rush' | 'strike' | null = null;
+  private clock = 0;
+  private spent = 0;
+  /** The ground it lies on has loaded. */
+  seated = false;
+  private readonly post: Point;
+  private readonly goal: Point = [0, 0, 0];
+  private readonly beyond: Point = [0, 0, 0];
+  private readonly look: Point;
+
+  constructor(at: Vec3, seed: number) {
+    this.post = [...at];
+    this.look = [at[0] + Math.sin(seed * 2), at[1], at[2] + Math.cos(seed * 2)];
+  }
+
+  /** Metres at which this visitor is noticed, for how they are behaving. */
+  static range(sea: Sea, at: Vec3): number {
+    const { speed, noise, craft } = sea.visitor;
+    const loud = clamp(noise * 1.2 + Math.max(0, speed - 1.3) * 0.35);
+    const bright = lit(sea.lamps, at) > 0.05 ? 0.35 : 0;
+    return NOTICE * clamp((craft ? 0.6 : 0.5) + 0.5 * loud + bright, 0, 1);
+  }
+
+  update(sea: Sea, dt: number): void {
+    const { rover, post, goal, look } = this;
+    const { visitor } = sea;
+    this.act = null;
+    if (!this.seated) {
+      const bed = sea.floor(post[0], post[2]);
+      if (bed === null) return;
+      post[1] = bed + 0.42;
+      rover.place(post);
+      this.seated = true;
+    }
+    const { position: p } = rover;
+    const far = visitor.near ? apart(p, visitor.position) : Infinity;
+    const home = visitor.near ? apart(post, visitor.position) : Infinity;
+    const range = Warden.range(sea, p);
+    this.spent = Math.max(0, this.spent - dt);
+    const aware = far < range ? 0.35 + 1.1 * (1 - far / range) : -0.22;
+    this.notice = clamp(this.notice + aware * dt);
+    this.clock += dt;
+    let crest = 0;
+
+    switch (this.mood) {
+      case 'resting':
+      case 'watching': {
+        this.mood = this.notice > 0.3 ? 'watching' : 'resting';
+        if (this.mood === 'watching')
+          for (const k of [0, 1, 2] as const) look[k] = visitor.position[k];
+        rover.swim(sea, dt, post, 1.2, 1.6, look);
+        crest = this.mood === 'watching' ? 0.18 : 0;
+        // Straight after a charge it only minds somebody right on top of it.
+        const ground = this.spent > 0 ? 3.2 : GROUND;
+        if (this.notice >= 1 && home < ground) {
+          this.mood = 'warning';
+          this.clock = 0;
+          this.act = 'knock';
+        }
+        break;
+      }
+      case 'warning': {
+        for (const k of [0, 1, 2] as const) look[k] = visitor.position[k];
+        for (const k of [0, 1, 2] as const) goal[k] = post[k];
+        goal[1] += 1.5;
+        rover.swim(sea, dt, goal, 1.5, 2, look);
+        crest = 1;
+        for (const at of KNOCKS) if (at > this.clock - dt && at <= this.clock) this.act = 'knock';
+        // Leaving is enough. It does not have to be fast.
+        if (home > GROUND + 1.5 || !visitor.near) {
+          this.mood = 'watching';
+          this.notice = 0.6;
+        } else if (this.clock >= WARNING) {
+          this.mood = 'charging';
+          this.clock = 0;
+          this.act = 'rush';
+          for (const k of [0, 1, 2] as const) goal[k] = visitor.position[k];
+        }
+        break;
+      }
+      case 'charging': {
+        crest = 0.55;
+        // It has picked its line. Someone who keeps moving can be missed.
+        const lead = 1 - Math.exp(-1.1 * dt);
+        for (const k of [0, 1, 2] as const) goal[k] += (visitor.position[k] - goal[k]) * lead;
+        const dx = goal[0] - p[0];
+        const dy = goal[1] - p[1];
+        const dz = goal[2] - p[2];
+        const length = Math.max(0.3, Math.hypot(dx, dy, dz));
+        const past = 6 / length;
+        const { beyond } = this;
+        beyond[0] = p[0] + dx * past;
+        beyond[1] = p[1] + dy * past;
+        beyond[2] = p[2] + dz * past;
+        rover.swim(sea, dt, beyond, 7.4, 4.5);
+        if (far < (visitor.craft ? 3.8 : 2.7)) {
+          this.act = 'strike';
+          this.leave();
+        } else if (this.clock > 2.4 || home > GROUND + 7) this.leave();
+        break;
+      }
+      case 'leaving': {
+        // Up and over, so that it does not turn in anybody's face.
+        for (const k of [0, 1, 2] as const) goal[k] = post[k];
+        if (this.clock < 1.6) goal[1] = visitor.position[1] + 4;
+        rover.swim(sea, dt, goal, 2.6, 2.4);
+        if (apart(p, post) < 0.7 || this.clock > 14) this.mood = 'watching';
+        break;
+      }
+    }
+    if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 3.6 : 2.4);
+    this.crest += (crest - this.crest) * (1 - Math.exp(-5 * dt));
+    // At rest only the gills move.
+    rover.beat += dt * (0.7 + 3.4 * Math.min(4, rover.speed));
+  }
+
+  private leave(): void {
+    this.mood = 'leaving';
+    this.clock = 0;
+    this.spent = 24;
+    this.notice = 0.2;
+  }
+}

@@ -112,6 +112,13 @@ export class SurvivalSystem implements GameSystem {
     );
   }
 
+  /** An animal has pushed the explorer off its ground. */
+  shoved(): void {
+    if (this.rescuing) return;
+    this.kit.survival.knock(0.16);
+    this.say('It shoved you out. Leave it some room.');
+  }
+
   /** Take the loaded levels as they are, without announcing them again. */
   private settle(): void {
     const { warmth, condition, food, water } = this.kit.survival;

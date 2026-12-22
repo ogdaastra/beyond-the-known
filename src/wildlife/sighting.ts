@@ -1,0 +1,51 @@
+import type { Vec3 } from '../contracts';
+import type { Point } from './round';
+
+/** What the eye sees from: where it is, and which way it is looking. */
+export interface View {
+  readonly eye: Vec3;
+  readonly gaze: Vec3;
+}
+
+/**
+ * One species as the scanner finds it: whichever of them is nearest to the middle of the view.
+ * Aiming anywhere at a body counts, not only at the middle of it.
+ */
+export class Sighting {
+  readonly position: Point = [Infinity, 0, 0];
+  private least = Infinity;
+
+  constructor(
+    private readonly view: View,
+    private readonly reach: number,
+  ) {}
+
+  /** `lift` is from its place to the middle of its body, and `girth` is half as wide as it is. */
+  consider(at: Vec3, girth: number, lift = 0): void {
+    const { eye, gaze } = this.view;
+    const dx = at[0] - eye[0];
+    const dy = at[1] + lift - eye[1];
+    const dz = at[2] - eye[2];
+    const along = dx * gaze[0] + dy * gaze[1] + dz * gaze[2];
+    if (along <= 0) return;
+    const ox = dx - along * gaze[0];
+    const oy = dy - along * gaze[1];
+    const oz = dz - along * gaze[2];
+    const wide = Math.hypot(ox, oy, oz);
+    // The part of it nearest to the line of sight.
+    const keep = wide > girth ? 1 - girth / wide : 0;
+    if (Math.hypot(along, wide * keep) > this.reach) return;
+    // Of two that are both in line, the closer one.
+    const score = (wide * keep) / along + along * 1e-4;
+    if (score >= this.least) return;
+    this.least = score;
+    this.position[0] = eye[0] + along * gaze[0] + ox * keep;
+    this.position[1] = eye[1] + along * gaze[1] + oy * keep;
+    this.position[2] = eye[2] + along * gaze[2] + oz * keep;
+  }
+
+  reset(): void {
+    this.least = Infinity;
+    this.position[0] = Infinity;
+  }
+}

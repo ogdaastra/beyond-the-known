@@ -30,6 +30,30 @@ it('tracks negative and elevated water levels and disables stale bounds on repla
   water.dispose();
 });
 
+it('puts the shadow of a long body on the bed and takes it away', () => {
+  const water = setup();
+  const { seaShade, seaShadeSize } = water.light.uniforms;
+  expect(seaShadeSize.value.y).toBe(0);
+  water.light.shade(
+    [
+      [0, -4, 0],
+      [2, -5, 6],
+      [4, -6, 12],
+    ],
+    2.5,
+    0.5,
+  );
+  expect(seaShade.value.map((point) => point.toArray())).toEqual([
+    [0, -4, 0],
+    [2, -5, 6],
+    [4, -6, 12],
+  ]);
+  expect(seaShadeSize.value.toArray()).toEqual([2.5, 0.5]);
+  water.light.shade(null, 2.5, 0.5);
+  expect(seaShadeSize.value.y).toBe(0);
+  water.dispose();
+});
+
 it('shares one phase for detail, holding it on low, reduced motion and dry worlds', () => {
   const water = setup();
   const { seaTime, seaDetail } = water.light.uniforms;
