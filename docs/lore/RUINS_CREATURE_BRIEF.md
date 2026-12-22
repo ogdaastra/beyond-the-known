@@ -6,7 +6,7 @@
 
 Agents-only brief for **T-M4-A3-07** (D-028). Reconciles `content/creatures/ruins_phase_drifter.json`
 and `ruins_phase_drifters` (`content/discoveries/submerged_ruins.json`) with Agent 5's live
-`FieldPod` implementation (`src/gameplay/field-pod.ts`, `#232`), Agent 4's creature art upgrade
+`Pod` (`src/wildlife/pod.ts`), Agent 4's creature art upgrade
 (`T-M4-A4-03`), and Agent 6's underwater audio plan (`T-M4-A6-02`).
 
 _Status: v1 (M4, T-M4-A3-07). Aligned with `src/contracts/content.ts`, `docs/design/ART_DIRECTION.md`,
@@ -48,43 +48,29 @@ contact damage, zero blocking colliders, zero flee panic.
 
 ---
 
-## 3. Live gameplay behaviour contract (agreed with `@A5`, `src/gameplay/field-pod.ts`, `#232`)
+## 3. Behaviour (`src/wildlife/pod.ts`, drawn by `src/wildlife/pod-view.ts`)
 
-All parameters below match `#232` so A3 content text, A4 model exports and A5 runtime behaviour
-stay locked together:
-
-| Aspect                       | Specification                                                                                                                                                | Implementation reference (`#232`)                                       |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| **Pod size & spacing**       | `3` individuals staggered evenly around the loop (`phase = [0, 2.1, 4.2] rad`)                                                                               | `FieldPod.members` (`ruins_phase_drifters`, `_2`, `_3`)                 |
-| **Path & speed**             | Horizontal figure-eight (`±9 m` X × `±3 m` Z) centred on `[0, -20, -206]`; arc-length-corrected cruise `0.5 m/s` with gentle `±0.25 m` vertical undulation   | `FieldPod.update`, floor clearance `Math.max(floor + 1, y + 1.4 + ...)` |
-| **Water & streaming safety** | Hide and detach focus when `heightAt(px, pz)` is `null` (unloaded tile) or `>= -1.6 m` (too shallow), or when camera exceeds `48 m` horizontal range         | Prevents dry clipping or phantom focus spheres                          |
-| **12-second harmonic pulse** | Inner pale-citron rim cycles smoothly on `cos(elapsed * π / 6)` (`12 s` period, matching `Receiver` and `basin_subterranean_hum`)                            | `glow.emissiveIntensity = 2.6 + 1.9 * cos(elapsed * π / 6)`             |
-| **Reduced-motion mode**      | Holds steady readable rim luminance (`emissiveIntensity = 2.6`) and removes lateral roll (`rotation.z = 0`) while retaining gentle cruise                    | `this.reduced()` check in `FieldPod.update`                             |
-| **Scan response**            | Completing a scan on any pod member sets `rest = 3 s` across all three members, easing speed smoothly (`1 - exp(-5 * dt)`) into a calm hover before resuming | `scanner:scan-completed` listener                                       |
-| **Focus & targeting**        | All `3` moving members share `discoveryId('ruins_phase_drifters')` with ground-pivot offset `py - 0.9 m` and `radius: 8 m` (zero blocking physics colliders) | Registered in `FocusSites` (`#232`)                                     |
-
-### Optional M4 polish hooks (for `@A5` / `@A6` when ready)
-
-1. **Post-sluice response (optional, D-006 safe):** When `puzzle:state-changed` fires `'solved'`
-   for `puz_ruins_resonance_sluice`, the pod's pale-citron rim pulse may hold a slightly warmer
-   baseline (`+0.4` emissive floor) as the deep seabed chord clears—purely reactive to physical
-   mechanism state, never to journal insights.
-2. **Close-range underwater hum (`@A6` `T-M4-A6-02`):** Subtle soft water-coupled harmonic chime
-   within `10 m` on the 12-second peak, captioned `"Soft rhythmic hum in the water."` when captions
-   are enabled.
+| What                    | How                                                                                                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Pod**                 | Three, at `phase = [0, 2.1, 4.2]`. They keep 1.7 m from each other.                                                                                                                                                            |
+| **Course**              | A figure of eight round `[0, -20, -206]`, `±9 m` in Z and `±3 m` in X, down the open lane between the buttresses. It used to lie across the lane and climbed both walls. They swim it by steering, so a push only delays them. |
+| **Stroke**              | All three draw in and push off together on the beat, then glide. The mean stays near `0.5 m/s`. Each push leaves a widening ring of pale light behind.                                                                         |
+| **12-second light**     | The band swells on `cos(elapsed * π / 6)` with a crest on the beat, and lights the hollow and the thin flesh from inside. **Never add a flash off the beat:** the exact period is the evidence.                                |
+| **Coming to look**      | After `3.5 s` of somebody hanging still and quiet within `15 m`, the nearest one comes to `2.3 m` (`4.6 m` from a vehicle) with its open end towards them, and goes slowly round for up to `17 s`. One at a time.              |
+| **Motors**              | Noise above `0.42` within `18 m` shuts all three: bands dark, bodies drawn in, silent, hanging where they are. They open about five seconds after it stops. Quiet running does not trouble them.                               |
+| **Something enormous**  | They stop, rise a little and turn to follow it while it is within `26 m`.                                                                                                                                                      |
+| **Scan**                | All three hover for `3 s` and face whoever scanned them.                                                                                                                                                                       |
+| **After the mechanism** | The band's lowest light is higher. This follows the physical mechanism, never the journal.                                                                                                                                     |
+| **Reduced motion**      | Steady band, steady `0.5 m/s`, no rings and no rolling.                                                                                                                                                                        |
+| **Sound**               | `water_hum` on the beat within `10 m`, captioned. Nothing while they are shut.                                                                                                                                                 |
+| **Never**               | Flee, touch, block or hurt anybody. Nothing here is saved.                                                                                                                                                                     |
 
 ---
 
 ## 4. Silhouette, palette and drop-in GLB contract (for `@A4`, `T-M4-A4-03`)
 
-Replaces `#232`'s procedural sphere/torus stand-in without requiring code changes to `FieldPod`'s
-kinematics or targeting:
-
-- **Dimensions & orientation:**
-  - `1.40 m` length (`+Z` forward matching `Math.atan2(dx, dz)` yaw in `FieldPod.update`, or note
-    forward axis cleanly in the mesh factory), `0.65 m` width (`X`), `0.85 m` height (`Y`).
-  - Origin at visual centre `[0, 0, 0]`, `+Y` up, scale applied `(1, 1, 1)` (preserves `FieldPod`'s
-    `py - 0.9 m` focus offset and `floor + 1.0 m` seabed clearance).
+- **Dimensions & orientation:** `1.40 m` long, `+Z` forward, `0.65 m` wide and `0.85 m` high, with
+  the origin at the visual centre. The scanner's target is `0.9 m` below that.
 - **Form (`docs/design/ART_DIRECTION.md` — _Living forms_):**
   - Translucent-feeling **hollow spindle** body with a clean open central aperture readable in
     profile even at `160 px` monochrome greyscale.
@@ -93,11 +79,10 @@ kinematics or targeting:
 - **Material slots & palette (`sRGB` inputs):**
   1. `drifter_body` (outer spindle & curved ribs): cool sea-glass slate (`#38626E`, roughness
      `0.55`, metalness `0.05`) with deep inner rib shadow (`#182D3A`) via vertex tinting.
-  2. `drifter_rim` (inner skirt ring, driven by `FieldPod`'s 12 s pulse): pale citron (`#DADC8D`,
-     emissive `#DADC8D`, zero cast point lights). Keeping the inner rim as a named material/mesh
-     lets `FieldPod` animate its `emissiveIntensity` directly on the imported GLB.
-- **LOD & draw-call budget:**
-  - `LOD0`: `<= 1,500` triangles (`assets/models/creatures/phase-drifter.glb`, meshopt compressed).
-  - `LOD1`: `<= 400` triangles (far silhouette past `22 m`).
-  - `<= 2` draw calls per swimmer (ideally `1` shared body + `1` emissive rim material across all
-    3 pod members, well inside the `<= 15k` creature cap in `ART_DIRECTION.md`).
+  2. `drifter_rim` (inner skirt ring, lit by `hollow()` in `src/wildlife/skin.ts`): pale citron (`#DADC8D`,
+     emissive `#DADC8D`, zero cast point lights).
+     The skin adds eighteen veins, rows of small lamps between them, and light through the flesh.
+- **Detail:** two levels, two draws for the whole pod, from
+  `assets/models/creatures/phase-drifter.glb`: at most `1,500` triangles each, and `400` beyond
+  `22 m`. The normals are worked out again on loading, smooth along the flesh and sharp round the
+  slots in the sides, so that the open body reads from arm's length.

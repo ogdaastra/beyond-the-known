@@ -154,8 +154,8 @@
       "A storm is seen, heard and felt before it matters",
       "Night stays playable on Low"
     ],
-    "passes": false,
-    "note": "Merged as #359. Check it on the live site, then set passes."
+    "passes": true,
+    "evidence": "#359; tests/e2e/sky.spec.ts passed on the live site at 0038371, 2026-12-22 (sundown, stars, rain seen coming, a night slept through, the hour kept in the save)"
   },
   {
     "id": "wildlife-that-reacts",
@@ -167,8 +167,8 @@
       "A territorial animal warns, then lets you leave",
       "They keep living when nobody interferes"
     ],
-    "passes": false,
-    "note": "In the pull request from solo/wildlife-that-reacts (D-058). Check it on the live site, then set passes."
+    "passes": true,
+    "evidence": "#362; tests/e2e/living-sea.spec.ts passed on the live site at 959bbf8, 2026-12-22 (lamp, headlights, motor, a warning and a way out); src/wildlife/wildlife.test.ts runs them with nobody about"
   },
   {
     "id": "ruins-creature-behaviour",
@@ -177,7 +177,7 @@
     "player": "See the second region's creature behave the way its brief describes",
     "check": ["Its behaviour can be watched from the ordinary route and scanned"],
     "passes": false,
-    "note": "The channel swim, scan response and reload are covered by tests/integration/pod-swim.test.ts and tests/e2e/pod-swim.spec.ts. Verify on the live site before setting passes."
+    "note": "In #363: tests/integration/pod-swim.test.ts, tests/e2e/pod-swim.spec.ts and tests/e2e/pod.spec.ts. Check it on the live site, then set passes."
   },
   {
     "id": "first-giant",
@@ -189,8 +189,8 @@
       "Its size is hard to judge at first",
       "It is not hostile and does not repeat on a script"
     ],
-    "passes": false,
-    "note": "In the pull request from solo/wildlife-that-reacts (D-058). Check it on the live site, then set passes."
+    "passes": true,
+    "evidence": "#362; heard from the shore on the live site at 959bbf8, 2026-12-22 (tests/e2e/living-sea.spec.ts); src/wildlife/wildlife.test.ts checks its round and that it never touches anybody. Seen at a distance in play; how it strikes a new player needs a person"
   },
   {
     "id": "pressure-cold-exposure",
@@ -201,7 +201,8 @@
       "Each danger warns by the world, an instrument, sound and caption before it costs anything",
       "Every failure can be recovered from without losing equipment"
     ],
-    "passes": false
+    "passes": true,
+    "evidence": "#361; tests/e2e/survival.spec.ts passed on the live site at 0038371, 2026-12-22 (cold, collapse and return, vents, suit depth); src/expedition/survival.test.ts covers warnings and recovery"
   },
   {
     "id": "difficulty-modes",
@@ -212,7 +213,8 @@
       "Hunger and thirst exist only in Survival",
       "The whole mystery is reachable in every mode"
     ],
-    "passes": false
+    "passes": true,
+    "evidence": "#361; tests/e2e/survival.spec.ts passed on the live site at 0038371, 2026-12-22; src/expedition/survival.test.ts checks that food and water matter in one mode only and that a bare suit reaches every place it has to"
   },
   {
     "id": "two-regions-finished",

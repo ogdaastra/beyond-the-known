@@ -1,7 +1,7 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial } from 'three';
 
 import type { RenderAssets } from '../../contracts';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import swimmerUrl from '../../../assets/models/creatures/phase-drifter.glb?url';
 
 type Section = [z: number, radius: number, colour: number, flute: number];
@@ -87,15 +87,15 @@ function shell(far: boolean) {
   };
 }
 
-/** The exported model has a hard edge on every triangle. Flesh has none. */
+/**
+ * The exported model has a hard edge on every triangle. Flesh has none, except round the slots in
+ * its sides, where the wall turns through a right angle.
+ */
 function soften(from: BufferGeometry): BufferGeometry {
   const loose = new BufferGeometry();
   loose.setIndex(from.getIndex());
   for (const name of ['position', 'color']) loose.setAttribute(name, from.getAttribute(name));
-  const whole = mergeVertices(loose, 1e-3);
-  whole.computeVertexNormals();
-  // Keep the exported topology, with the same smooth normals on either side of each seam.
-  return whole.toNonIndexed();
+  return toCreasedNormals(mergeVertices(loose, 1e-3), 1);
 }
 
 /** One level of detail. The buffers are swapped for the finished model once it has loaded. */

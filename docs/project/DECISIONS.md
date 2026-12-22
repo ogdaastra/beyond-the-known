@@ -5,7 +5,7 @@ you undo something that looks odd. A decision can be changed when there is a bet
 one that says which it replaces. Numbers are permanent because code comments cite them.
 
 Add an entry for a lasting choice about design, architecture, content rules or saves. Leave out
-anything a reader could see from the code. Next free number: **D-058**.
+anything a reader could see from the code. Next free number: **D-060**.
 
 A1 to A6 in older entries were workstreams: engine, world, story, art, gameplay, and interface with
 sound, saves and tests. [Accepted proposals](proposals/) hold the longer reasoning for some of them.

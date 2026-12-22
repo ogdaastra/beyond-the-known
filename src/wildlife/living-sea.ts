@@ -264,6 +264,11 @@ export class LivingSea implements GameSystem {
     };
   }
 
+  /** The three that keep company, where the content places them. */
+  get pod(): Pod | null {
+    return this.company?.pod ?? null;
+  }
+
   init(services: GameServices): void {
     if (this.services) throw new Error('The sea is already alive');
     this.services = services;

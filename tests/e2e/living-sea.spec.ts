@@ -1,9 +1,23 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { GameServices, Vec3 } from '../../src/contracts';
 import type { LivingSea } from '../../src/wildlife';
-import { enter, face, noticed, outfit, pass, prompt, watchNotices } from './field';
+import {
+  drawLess,
+  enter as open,
+  face,
+  noticed,
+  outfit,
+  pass,
+  prompt,
+  watchNotices,
+} from './field';
 
 type Host = Window & { __BTK__?: GameServices & { livingSea?: LivingSea } };
+
+const enter = async (page: Page) => {
+  await open(page);
+  await drawLess(page);
+};
 
 const DAY = 200;
 const NIGHT = 1230;
