@@ -91,6 +91,20 @@ test('a recorded moment pages and replays without interrupting mouse look', asyn
   });
   await page.setViewportSize({ width: 320, height: 180 });
   const sheet = reader.locator('.story-sheet');
+  // The new size is laid out with the next frame. How many lines a page then
+  // takes depends on the fonts here, so go on to one that needs two columns.
+  const footer = async () => {
+    await page.evaluate(
+      () =>
+        new Promise((done) => {
+          requestAnimationFrame(() => requestAnimationFrame(done));
+        }),
+    );
+    return (await reader.locator('small').textContent()) ?? '';
+  };
+  const last = (await reader.locator('i').count()) - 1;
+  for (let i = 0; i < last && !(await footer()).startsWith('Part 1/'); i++)
+    await page.keyboard.press('r');
   await expect(reader.locator('small')).toContainText('Part 1/');
   await expect(reader).toBeInViewport({ ratio: 1 });
   await expect(reader.locator('small')).toBeInViewport({ ratio: 1 });

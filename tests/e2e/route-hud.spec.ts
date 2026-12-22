@@ -28,6 +28,13 @@ test('a saved observation updates the question and a crossing changes the card',
   const goal = page.locator('.route-goal span');
   const card = page.locator('.route-arrival h2');
   await expect(goal).toBeVisible({ timeout: 20000 });
+  type Host = Window & { __BTK__?: GameServices; saved?: boolean };
+  await page.evaluate(() => {
+    const host = window as Host;
+    host.__BTK__?.bus.on('save:completed', () => {
+      host.saved = true;
+    });
+  });
   const initial = await goal.textContent();
   const area = await card.textContent();
   await page.evaluate(() => {
@@ -54,6 +61,8 @@ test('a saved observation updates the question and a crossing changes the card',
   await expect(page.locator('[data-goal]')).toHaveAttribute('data-goal', next.id);
   await expect(goal).toHaveText(next.prompt);
   await expect(card).not.toHaveText(area ?? '', { timeout: 20000 });
+  // Loading the ground there and writing the save share a thread.
+  await page.waitForFunction(() => (window as Host).saved, null, { timeout: 20000 });
   await page.reload();
   await expect(goal).toHaveText(changed ?? '', { timeout: 20000 });
   await page.setViewportSize({ width: 320, height: 180 });

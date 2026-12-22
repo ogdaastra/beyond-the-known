@@ -115,13 +115,16 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
   // The doors open by themselves for somebody on foot.
   await face(page, [16, 8.1, 81.5], [origin[0], origin[1] + 1.62, origin[2]]);
   await page.keyboard.down('w');
-  await page.waitForFunction(
-    (z) => ((window as Host).__BTK__?.render.camera.position.z ?? 0) > z - 0.4,
-    origin[2],
-    { timeout: 30000 },
-  );
+  // It is said once, on the way in, and clears while a slow machine is still walking.
+  await Promise.all([
+    expect(notices(page)).toContainText('Dry, warm air', { timeout: 30000 }),
+    page.waitForFunction(
+      (z) => ((window as Host).__BTK__?.render.camera.position.z ?? 0) > z - 0.4,
+      origin[2],
+      { timeout: 30000 },
+    ),
+  ]);
   await page.keyboard.up('w');
-  await expect(notices(page)).toContainText('Dry, warm air');
 
   await face(
     page,
