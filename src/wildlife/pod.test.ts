@@ -215,7 +215,9 @@ it('settles even a visitor through a shared stroke, then lets the whole group go
   run(STROKE - 2);
   expect(pod.members.some(({ mood }) => mood === 'visiting')).toBe(true);
   pod.rest();
-  run(1, () => expect(pod.stroke).toBe(false));
+  run(1, () => {
+    expect(pod.stroke).toBe(false);
+  });
   const held = spots(pod);
   run(1.95);
   for (const [i, one] of pod.members.entries()) {
