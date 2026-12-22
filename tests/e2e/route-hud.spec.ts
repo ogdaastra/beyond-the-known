@@ -60,7 +60,8 @@ test('a saved observation updates the question and a crossing changes the card',
     )
       throw new Error('Recording failed');
     game.bus.emit('save:requested', { reason: 'checkpoint' });
-    game.bus.emit('debug:teleport-requested', { position: [-56, -5, -130] });
+    // Well past the line. Nothing is announced to somebody who has only just crossed it.
+    game.bus.emit('debug:teleport-requested', { position: [-56, -5, -138] });
   });
   await expect(goal).not.toHaveText(initial ?? '');
   const changed = await goal.textContent();
