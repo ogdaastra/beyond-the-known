@@ -65,7 +65,7 @@ it('checks every live region and rejects ambiguous or unreachable neighbours', (
   }).toThrow(/Overlapping/);
 });
 
-it('streams every region, upgrades the approach and releases every collider and mesh', async () => {
+it('keeps the whole survey standing from region to region and releases every collider and mesh', async () => {
   class WorkerStub {
     onmessage?: (event: { data: MeshReply }) => void;
     postMessage({ heights, lod }: MeshRequest) {
@@ -133,7 +133,8 @@ it('streams every region, upgrades the approach and releases every collider and 
           }
       }
       await visit([16, 8, 80]);
-      expect(world.heightAt(0, -176)).toBeNull();
+      // The next region is there before anybody sets out for it.
+      expect(world.heightAt(0, -176)).toBe(-12);
       await visit([16, 4, -2]);
       await visit([-2, 4, -2]);
       for (const z of [-2, -1, 0])
@@ -148,15 +149,15 @@ it('streams every region, upgrades the approach and releases every collider and 
         expect(world.regionAt(p)).toBeNull();
       await visit([-60, -1, -128]);
       await visit([-60, -1, -130]);
-      expect(world.heightAt(16, 80)).toBeNull();
+      await visit([-60, -1, -134]);
+      expect(world.heightAt(16, 80)).toBe(8);
       expect(world.sampleWater([-60, -2, -130]).submerged).toBe(true);
       await visit([-32, -39, -266]);
       coverage(-1, -3, 'drowned_expanse');
       await visit([-32, -39, -246]);
       await visit([-60, -1, -126]);
       await visit([16, 8, 80]);
-      expect(world.heightAt(16, 80)).toBe(8);
-      expect(world.heightAt(0, -176)).toBeNull();
+      expect(world.heightAt(0, -176)).toBe(-12);
       await visit([148, 24, 24]);
       coverage(1, 0, 'silent_city');
       await visit([16, 8, 80]);
