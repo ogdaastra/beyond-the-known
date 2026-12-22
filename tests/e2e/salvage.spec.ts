@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { enter, face, feed, ground, menu, outfit, prompt, save, type Host } from './field';
+import { enter, face, feed, ground, menu, outfit, pass, prompt, save, type Host } from './field';
 
 const sled = [39, 71] as const;
 const heading = 2.7;
@@ -96,15 +96,15 @@ test('the skimmer pulls a swimmer, spends its charge and takes a cell', async ({
         return { x: p?.x ?? 0, z: p?.z ?? 0, t: host?.clock.elapsed ?? 0 };
       });
     const a = await at();
-    await page.waitForTimeout(1200);
+    await pass(page, 1);
     const b = await at();
     return Math.hypot(b.x - a.x, b.z - a.z) / (b.t - a.t);
   };
   await page.keyboard.down('w');
-  await page.waitForTimeout(300);
+  await pass(page, 0.3);
   const swimming = await travel();
   await page.keyboard.down('ShiftLeft');
-  await page.waitForTimeout(300);
+  await pass(page, 0.3);
   expect(await travel()).toBeGreaterThan(swimming * 1.6);
 
   await expect(page.locator('.drive-reserve')).toContainText('Flat', { timeout: 30000 });

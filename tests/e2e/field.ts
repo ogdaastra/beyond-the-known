@@ -49,6 +49,18 @@ export const prompt = (page: Page) => page.locator('.interaction-prompt');
 export const feed = (page: Page) => page.locator('.item-feed');
 export const menu = (page: Page) => page.locator('.kit-menu');
 
+/** Let the game run for a while by its own clock, which a slow machine moves more slowly. */
+export const pass = async (page: Page, seconds: number) => {
+  const until = await page.evaluate(
+    (seconds) => ((window as Host).__BTK__?.clock.elapsed ?? 0) + seconds,
+    seconds,
+  );
+  await page.waitForFunction(
+    (until) => ((window as Host).__BTK__?.clock.elapsed ?? 0) >= until,
+    until,
+  );
+};
+
 /** Stand beside an authored site and hold the key until the haul arrives. */
 export async function gather(page: Page, x: number, z: number, name: RegExp, haul: RegExp) {
   await site(page, x, z);

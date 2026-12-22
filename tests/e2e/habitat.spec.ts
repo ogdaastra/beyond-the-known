@@ -38,6 +38,15 @@ async function home(page: Page) {
   });
 }
 
+/** Leave the assembler. Two presses inside one slow frame would only count as one. */
+async function putAway(page: Page) {
+  await page.keyboard.press('v');
+  await expect(menu(page)).toBeVisible();
+  await page.keyboard.press('v');
+  await expect(menu(page)).toBeHidden();
+  await page.waitForFunction(() => !!document.pointerLockElement);
+}
+
 async function choose(page: Page, module: string) {
   await page.keyboard.press('v');
   await expect(menu(page)).toBeVisible();
@@ -51,7 +60,7 @@ async function choose(page: Page, module: string) {
 test('a first shelter goes up on land, holds what is in it, and is still there next time', async ({
   page,
 }) => {
-  test.setTimeout(180000);
+  test.setTimeout(240000);
   await page.setViewportSize({ width: 640, height: 360 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -109,19 +118,18 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
   await expect(builder(page)).toContainText('E · Build solar array');
   await page.keyboard.press('e');
   await expect.poll(async () => (await home(page)).pieces.length).toBe(3);
-  await page.keyboard.press('v');
-  await page.keyboard.press('v');
+  await putAway(page);
 
   // The doors open by themselves for somebody on foot.
   await face(page, [16, 8.1, 81.5], [origin[0], origin[1] + 1.62, origin[2]]);
   await page.keyboard.down('w');
   // It is said once, on the way in, and clears while a slow machine is still walking.
   await Promise.all([
-    expect(notices(page)).toContainText('Dry, warm air', { timeout: 30000 }),
+    expect(notices(page)).toContainText('Dry, warm air', { timeout: 60000 }),
     page.waitForFunction(
       (z) => ((window as Host).__BTK__?.render.camera.position.z ?? 0) > z - 0.4,
       origin[2],
-      { timeout: 30000 },
+      { timeout: 60000 },
     ),
   ]);
   await page.keyboard.up('w');
@@ -148,8 +156,7 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
   await page.keyboard.down('e');
   await expect(builder(page)).toContainText('Take out what is inside first.');
   await page.keyboard.up('e');
-  await page.keyboard.press('v');
-  await page.keyboard.press('v');
+  await putAway(page);
 
   await save(page);
   await enter(page);
