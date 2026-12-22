@@ -89,11 +89,14 @@ import { crossing } from './gameplay/crossing';
 import { SurveyGear } from './gameplay/gear';
 import { fieldGoals } from './gameplay/field-goals';
 import { FocusSites } from './gameplay/focus-sites';
-import { Expedition } from './expedition/expedition';
+import { Expedition, type Bench } from './expedition/expedition';
+import { Builder } from './expedition/builder';
+import { keepOpen } from './expedition/habitat-ground';
+import { HabitatSystem } from './expedition/habitat-system';
 import { Deposits } from './expedition/deposits';
 import { ItemFeed } from './expedition/item-feed';
-import { KitMenu } from './expedition/kit-menu';
-import { SurveyCraft, clearHull } from './expedition/survey-craft';
+import { KitMenu, type KitTab } from './expedition/kit-menu';
+import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { surveyPick } from './expedition/survey-pick';
 import { arcCutter } from './expedition/arc-cutter';
 import { Salvage } from './expedition/salvage';
@@ -359,7 +362,32 @@ async function boot(): Promise<void> {
     },
   });
   persistence.register(discovery.saveProvider());
-  const kit = streamed ? new Expedition(content.bundle, bus, () => clock.elapsed) : undefined;
+  let habitats: HabitatSystem | undefined;
+  let builder: Builder | undefined;
+  const kit = streamed
+    ? new Expedition(
+        content.bundle,
+        bus,
+        () => clock.elapsed,
+        keepOpen(content.bundle, [
+          {
+            at: [craftOrigin[0], craftOrigin[2]],
+            radius: 5.5,
+            reason: 'The survey craft needs space around it.',
+          },
+          {
+            at: [streamed.spawnPoint()[0], streamed.spawnPoint()[2]],
+            radius: 3,
+            reason: 'Too close to the landing place.',
+          },
+          ...shelfPassages.map(({ position: [x, , z] }) => ({
+            at: [x, z] as const,
+            radius: 9,
+            reason: 'That would block the way through.',
+          })),
+        ]),
+      )
+    : undefined;
   if (kit) persistence.register(kit.saveProvider());
 
   const audio = new WebAudio(
@@ -385,7 +413,7 @@ async function boot(): Promise<void> {
   const removeStoryKit = streamed ? attachStoryKit(services, coast?.finish) : undefined;
   const orbitOnly = params.has('debug') && params.has('orbit');
   const orbit = createDebugOrbitCameraSystem();
-  const interaction = new InteractionSystem();
+  const interaction = new InteractionSystem(undefined, () => builder?.active ?? false);
   const shelfControl =
     streamed && !orbitOnly
       ? shelfMechanism(content, interaction, () => settings.values.reducedMotion)
@@ -397,6 +425,7 @@ async function boot(): Promise<void> {
           kit,
           () => player.movementMode,
           () => settings.values.reducedMotion,
+          (position) => habitats?.dock(position) ?? null,
         )
       : undefined;
   const player: FirstPersonController = new FirstPersonController(
@@ -585,7 +614,12 @@ async function boot(): Promise<void> {
       if (!refusal) kit.consume(id);
       return refusal;
     };
-    const menu = new KitMenu(uiRoot, kit, use);
+    const open = (bench: Bench, tab: KitTab) => {
+      menu.open(bench, tab);
+    };
+    habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
+    builder = new Builder(uiRoot, kit, habitats, still);
+    const menu = new KitMenu(uiRoot, kit, use, builder);
     deposits = new Deposits(interaction, kit, still);
     salvage = new Salvage(interaction, kit, still);
     pick = surveyPick();
@@ -594,15 +628,9 @@ async function boot(): Promise<void> {
       deposits,
       salvage,
       skimmer,
-      new SurveyCraft(
-        interaction,
-        kit.craft,
-        (bench, tab) => {
-          menu.open(bench, tab);
-        },
-        () => menu.working,
-        still,
-      ),
+      new SurveyCraft(interaction, kit.craft, open, () => menu.working, still),
+      habitats,
+      builder,
       menu,
       new ItemFeed(uiRoot, kit),
       {
@@ -723,7 +751,12 @@ async function boot(): Promise<void> {
       new ScanFeedback(
         {
           get progress() {
-            return Math.max(scanner.progress, deposits?.progress ?? 0, salvage?.progress ?? 0);
+            return Math.max(
+              scanner.progress,
+              deposits?.progress ?? 0,
+              salvage?.progress ?? 0,
+              builder?.progress ?? 0,
+            );
           },
         },
         () => player.movementMode === 'diving',

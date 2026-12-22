@@ -19,7 +19,7 @@ import type {
   StorySliceDefinition,
   StructureDefinition,
 } from './content';
-import type { EventBus, SaveReason } from './events';
+import type { EventBus, SaveReason, Unsubscribe } from './events';
 import type {
   AudioCueId,
   CreatureId,
@@ -153,6 +153,8 @@ export type ColliderShape =
 export interface ColliderDesc {
   readonly shape: ColliderShape;
   readonly position: Vec3;
+  /** Radians about +Y, for anything built at an angle. */
+  readonly turn?: number;
   readonly group: CollisionGroup;
   readonly sensor?: boolean;
   readonly userData?: string;
@@ -184,6 +186,21 @@ export interface WaterSample {
   readonly surfaceY: number | null;
   /** Current velocity in m/s, if any. */
   readonly current: Vec3 | null;
+  /** Metres of sea above a dry point inside an air pocket. The view outside is still underwater. */
+  readonly around?: number;
+  /** Air that nothing is renewing. It refills a suit only slowly. */
+  readonly stale?: boolean;
+}
+
+/** A dry space below the waterline: a habitat room, an airlock or a cabin. */
+export interface AirPocket {
+  /** The air at this point, or null outside. Called for every sample, so keep it cheap. */
+  sample(position: Vec3): AirSample | null;
+}
+export interface AirSample {
+  /** Height of any water inside. `-Infinity` where it is dry. */
+  readonly level: number;
+  readonly stale: boolean;
 }
 
 /**
@@ -202,6 +219,8 @@ export interface WorldService {
   /** Terrain height at (x, z), or null where no terrain is loaded. */
   heightAt(x: number, z: number): number | null;
   sampleWater(position: Vec3): WaterSample;
+  /** Holds back the sea inside a built or moving space. `sampleWater` answers for it. */
+  addAirPocket?(pocket: AirPocket): Unsubscribe;
   regionAt(position: Vec3): RegionId | null;
   /** Streaming focus, normally the player position; called every frame. */
   setFocus(position: Vec3): void;
@@ -229,6 +248,7 @@ export type InputAction =
   | 'lamp'
   | 'quick_use'
   | 'recharge'
+  | 'build'
   | 'pause'
   | 'debug_menu';
 

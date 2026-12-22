@@ -97,6 +97,8 @@ export function storyReader(
       };
       let page = 0;
       let column = 0;
+      /** Somebody turning pages themselves sets the pace. The next one waits longer for them. */
+      let byHand = false;
       const canRead = () =>
         !Object.values(input.bindings()).some((codes) => codes.includes('KeyR'));
       // CSS flows a tall passage into columns at line boundaries. Only the
@@ -118,9 +120,9 @@ export function storyReader(
         if (!current) return;
         timer = window.setTimeout(
           turn,
-          current.duration
+          (current.duration
             ? Math.max(current.duration, current.text.length * 42)
-            : Math.max(6500, current.text.length * 69),
+            : Math.max(6500, current.text.length * 69)) * (byHand ? 3 : 1),
         );
       };
       // A new window size moves every line. Give the reader the whole page time
@@ -163,6 +165,7 @@ export function storyReader(
         progress.replaceChildren(...pages.map(() => document.createElement('i')));
         page = 0;
         column = 0;
+        byHand = false;
         card.hidden = false;
         advance();
       };
@@ -235,19 +238,17 @@ export function storyReader(
           !(e.target instanceof HTMLButtonElement && e.target.matches('.pause-open'))
         )
           return;
-        if (!card.hidden) {
-          turn();
-          return;
-        }
-        if (staged) {
-          presentSequence(true);
-          return;
-        }
-        const id = last ?? discovery.recordedDiscoveries().at(-1)?.discovery;
-        if (id) {
+        const replay = card.hidden;
+        if (replay && staged) presentSequence(true);
+        else if (replay) {
+          const id = last ?? discovery.recordedDiscoveries().at(-1)?.discovery;
+          if (!id) return;
           last = id;
           present(id);
         }
+        byHand = true;
+        if (replay) rest();
+        else turn();
       };
       window.addEventListener('keydown', read);
       // A5 presents synchronously after record. Fall back only for a standalone record.

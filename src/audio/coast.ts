@@ -73,6 +73,7 @@ export class Coast {
   private onBank = false;
   private inTrench = false;
   private exposure = 0;
+  private indoors = false;
   private abyss = 0;
   private shore = 0;
   private depth = 0;
@@ -117,11 +118,18 @@ export class Coast {
     position: Vec3,
     depth: number,
     exposure: number,
+    indoors = false,
   ) {
     const shore = depth > 0 ? 1 : shoreLevel(world, position, this.probe);
     const abyss = Math.max(0, Math.min(1, (depth - 28) / 56));
-    if (shore === this.shore && depth === this.depth && exposure === this.exposure) return;
-    if (!this.onBank && depth === 0 && shore > 0.36) {
+    if (
+      shore === this.shore &&
+      depth === this.depth &&
+      exposure === this.exposure &&
+      indoors === this.indoors
+    )
+      return;
+    if (!this.onBank && !indoors && depth === 0 && shore > 0.36) {
       this.caption('Waves break nearby.');
       this.onBank = true;
     } else if (shore < 0.15) this.onBank = false;
@@ -130,6 +138,7 @@ export class Coast {
       this.inTrench = true;
     } else if (abyss < 0.15) this.inTrench = false;
     this.exposure = exposure;
+    this.indoors = indoors;
     this.abyss = abyss;
     this.shore = shore;
     this.depth = depth;
@@ -150,6 +159,8 @@ export class Coast {
       level += this.abyss * 0.16;
       rate -= this.abyss * 0.34;
     } else level *= 1 - this.abyss * 0.85;
+    // Walls stop most of the wind and the surf, and little of what comes up through the ground.
+    if (this.indoors && key !== 'deep') level *= 0.3;
     layer.source.playbackRate.setTargetAtTime(rate, this.ctx.currentTime, 0.65);
     layer.gain.gain.setTargetAtTime(level, this.ctx.currentTime, this.depth > 0 ? 0.14 : 0.32);
   }

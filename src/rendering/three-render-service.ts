@@ -102,6 +102,7 @@ export function createThreeRenderService(
   let unsubscribeDive: (() => void) | undefined;
   let airExposure: number | undefined;
   let immersion = 0;
+  let sheltered = false;
   let target = 0;
   function applyImmersion(value: number) {
     immersion = value;
@@ -184,18 +185,22 @@ export function createThreeRenderService(
       disconnect();
       // The interpolated camera owns the boundary. Fixed-step dive events can
       // arrive just before entry or after surfacing.
-      unsubscribeMedium = events.on('player:medium-changed', ({ medium, depth }) => {
-        if (medium === 'water') {
+      unsubscribeMedium = events.on('player:medium-changed', ({ medium, depth, around }) => {
+        // From a dry room on the sea bed, everything past the glass is still underwater.
+        const wet = medium === 'water' || around !== undefined;
+        sheltered = around !== undefined;
+        if (wet) {
           airExposure ??= renderer.toneMappingExposure;
-          readDepth(depth, true);
+          readDepth(around ?? depth, true);
         } else {
           applyImmersion(0);
           airExposure = undefined;
         }
-        atmosphere.setMedium(medium);
+        atmosphere.setMedium(wet ? 'water' : 'air');
       });
       unsubscribeDive = events.on('player:dive-changed', ({ depth }) => {
-        readDepth(depth);
+        // Water in an airlock says nothing about how deep the airlock is.
+        if (!sheltered) readDepth(depth);
       });
       bus = events;
     },

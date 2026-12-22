@@ -164,6 +164,30 @@ it('clips water to its footprint and the loaded bed', async () => {
   world.dispose();
 });
 
+it('keeps the sea out of an air pocket until it is let go', async () => {
+  const { services } = setup();
+  const world = await createWorld(services);
+  let level = -Infinity;
+  const release = world.addAirPocket?.({
+    sample: ([x]) => (x < -126.5 ? { level, stale: true } : null),
+  });
+  // Dry inside, however deep the water outside is.
+  expect(world.sampleWater([-127, 3, 1])).toMatchObject({
+    submerged: false,
+    depth: 0,
+    around: 1,
+    stale: true,
+  });
+  level = 3.5;
+  expect(world.sampleWater([-127, 3, 1])).toMatchObject({ submerged: true, surfaceY: 3.5 });
+  expect(world.sampleWater([-126, 3, 1]).around).toBeUndefined();
+  // Above the sea a pocket changes nothing.
+  expect(world.sampleWater([-127, 4, 1]).around).toBeUndefined();
+  release?.();
+  expect(world.sampleWater([-127, 3, 1])).toMatchObject({ submerged: true, depth: 1 });
+  world.dispose();
+});
+
 it('rejects unavailable or superseded relocation without leaking pending work', async () => {
   const { services } = setup();
   const world = await createWorld(services);

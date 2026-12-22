@@ -3,6 +3,7 @@ import type {
   DepositDefinition,
   DiscoveryDefinition,
   ItemDefinition,
+  ModuleDefinition,
   RecipeDefinition,
   SalvageDefinition,
 } from '../contracts';
@@ -10,7 +11,7 @@ import { depositModel } from './deposit-models';
 import { iconNames } from './icons';
 
 const files = import.meta.glob<unknown[]>(
-  '../../content/{items,recipes,deposits,salvage,discoveries}/*.json',
+  '../../content/{items,recipes,deposits,salvage,discoveries,modules}/*.json',
   {
     eager: true,
     import: 'default',
@@ -26,9 +27,10 @@ const items = load<ItemDefinition>('items');
 const recipes = load<RecipeDefinition>('recipes');
 const deposits = load<DepositDefinition>('deposits');
 const sleds = load<SalvageDefinition>('salvage');
+const modules = load<ModuleDefinition>('modules');
 
 it('draws every item and every kind of site', () => {
-  for (const { id, icon } of items) expect(iconNames, id).toContain(icon);
+  for (const { id, icon } of [...items, ...modules]) expect(iconNames, id).toContain(icon);
   for (const { id, model } of deposits) {
     const geometry = depositModel(model).geometry();
     geometry.computeBoundingBox();
@@ -75,6 +77,10 @@ it('can make everything from an empty pack, without a missable step', () => {
   }
   const needed = new Set(recipes.flatMap(({ ingredients }) => ingredients.map(({ item }) => item)));
   for (const recipe of recipes) needed.add(recipe.result.item);
+  // A home can be built, and gives back something nobody has to go and find again.
+  expect(modules.length).toBeGreaterThan(15);
+  for (const { ingredients, grows } of modules)
+    for (const { item } of [...ingredients, ...(grows?.yields ?? [])]) needed.add(item);
   // Every blueprint has more plates than it takes, or can be read right at the start.
   for (const { id, unlock, fragments = 1 } of recipes)
     if (unlock === 'blueprint') expect(found(id), id).toBeGreaterThanOrEqual(fragments);

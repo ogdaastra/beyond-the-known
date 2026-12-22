@@ -7,8 +7,10 @@ import {
   type GameSystem,
   type MovementMode,
   type Unsubscribe,
+  type Vec3,
 } from '../contracts';
 import type { Expedition } from './expedition';
+import type { Reserve } from './reserve';
 import { skimmerModel } from './skimmer-model';
 import { craftOrigin } from './survey-craft';
 
@@ -46,6 +48,8 @@ export class Skimmer implements GameSystem {
     private readonly kit: Expedition,
     private readonly movement: () => MovementMode,
     private readonly still: () => boolean = () => false,
+    /** Power for a cradle within reach, other than the craft's own. */
+    private readonly cradle: (position: Vec3) => Pick<Reserve, 'draw'> | null = () => null,
   ) {}
 
   /** For the swimmer's controls. Null when nothing is fitted. */
@@ -128,7 +132,9 @@ export class Skimmer implements GameSystem {
     const docked = !wet && away < DOCK;
     if (kit.drive < 1) {
       const step = Math.min(1 - kit.drive, dt / DOCK_SECONDS);
-      if (docked && kit.craft.power.draw(step * DOCK_POWER)) {
+      const { x, y, z } = camera.position;
+      const power = docked ? kit.craft.power : this.cradle([x, y, z]);
+      if (power?.draw(step * DOCK_POWER)) {
         kit.drive = Math.min(1, kit.drive + step);
         return 'charging';
       }

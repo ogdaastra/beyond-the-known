@@ -66,6 +66,8 @@ run synchronously; a throwing handler is isolated and logged.
 | `blueprint:recovered`                    | expedition | One plate read: how many are found and needed          |
 | `drive:changed`, `engine:load`           | expedition | A drive's charge and state, and how hard it is running |
 | `loadout:changed`                        | expedition | Worn equipment or the tracked recipe changed           |
+| `habitat:changed`                        | expedition | A module was built or taken apart                      |
+| `shelter:changed`                        | expedition | The player went into or out of dry air, and its power  |
 | `save:requested/completed/failed/loaded` | A6         | Save lifecycle                                         |
 | `audio:cue`                              | any        | A sound should be heard (position optional)            |
 | `debug:teleport-requested`               | tools      | Developer teleport                                     |
@@ -94,6 +96,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md#services-and-events) for owners. Key seman
   `setFocus` is called every frame with the player position. The optional `waterSurfaces`
   (D-027) lists validated water footprints for rendering (XZ, `min` inclusive, `max`
   exclusive), stable for the world's lifetime; `sampleWater` stays authoritative for gameplay.
+  `addAirPocket` holds the sea out of a built or moving space; `sampleWater` then answers for the
+  air inside, with `around` as the depth of sea above it.
 - **InputService**: actions, not keys. Bindings use `KeyboardEvent.code` (layout-independent)
   and are rebindable. `wasPressed` is true for exactly one frame.
 - **DiscoveryService**: `record` returns false for duplicates and unmet prerequisites.

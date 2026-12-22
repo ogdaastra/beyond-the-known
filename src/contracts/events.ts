@@ -41,7 +41,12 @@ export interface GameEventMap {
   // Player and interaction (Agent 5)
   'player:spawned': { readonly position: Vec3 };
   'player:movement-mode-changed': { readonly mode: MovementMode; readonly previous: MovementMode };
-  'player:medium-changed': { readonly medium: Medium; readonly depth: number };
+  'player:medium-changed': {
+    readonly medium: Medium;
+    readonly depth: number;
+    /** In a dry space below the waterline: metres of sea above it. The view outside stays wet. */
+    readonly around?: number;
+  };
   'player:dive-changed': {
     readonly depth: number;
     readonly breath: number;
@@ -120,6 +125,15 @@ export interface GameEventMap {
   /** Motor load from 0 to 1, for engine sound and for anything that can hear it. */
   'engine:load': { readonly engine: 'skimmer'; readonly load: number };
   'loadout:changed': { readonly restored: boolean };
+  /** A habitat module was assembled or taken apart. */
+  'habitat:changed': {
+    readonly module: string;
+    readonly change: 'built' | 'removed';
+    /** Modules in that habitat now. */
+    readonly pieces: number;
+  };
+  /** The player went in or out of a habitat, or its power failed or came back. */
+  'shelter:changed': { readonly inside: boolean; readonly powered: boolean };
   'passage:opened': { readonly puzzle: PuzzleId; readonly position: Vec3 };
   'revelation:staged': { readonly puzzle: PuzzleId; readonly position: Vec3 };
 

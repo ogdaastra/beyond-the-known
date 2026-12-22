@@ -79,8 +79,8 @@ export function createCoastFinishes(
   let disposed = false;
   let air = true;
   let sky: ReturnType<typeof cloudPrint> | undefined;
-  const off = bus.on('player:medium-changed', ({ medium }) => {
-    air = medium === 'air';
+  const off = bus.on('player:medium-changed', ({ medium, around }) => {
+    air = medium === 'air' && around === undefined;
     if (sky) sky.visible = air;
   });
 

@@ -1,0 +1,621 @@
+import {
+  Color,
+  Group,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  ShaderMaterial,
+  Vector3,
+  type Material,
+} from 'three';
+import {
+  audioCueId,
+  SYSTEM_ORDER,
+  type GameServices,
+  type GameSystem,
+  type ItemAmount,
+  type ModuleDefinition,
+  type Unsubscribe,
+  type Vec3,
+} from '../contracts';
+import { Chips } from './chips';
+import type { Expedition } from './expedition';
+import { habitatGround } from './habitat-ground';
+import { layers, type Layer } from './habitat-models';
+import { shapeOf } from './habitat-shapes';
+import { solidsOf } from './habitat-solids';
+import { growthKey, type HabitatSystem } from './habitat-system';
+import {
+  TOO_CLOSE,
+  type Candidate,
+  type Ground,
+  type Home,
+  type Piece,
+  type Pose,
+} from './habitats';
+import type { Inventory } from './inventory';
+import './builder.css';
+
+const BUILD_SECONDS = 2.2;
+const UNDO_SECONDS = 0.9;
+/** Hold this long to take a module apart. */
+const HOLD_SECONDS = 1.1;
+const TURN_DELAY = 0.4;
+const TURN_EVERY = 0.09;
+
+const clear = new Color(0x6fe8ff);
+const refused = new Color(0xffa04a);
+
+/** Solid enough to judge a gap by, light enough to see through. Stripes mean it cannot go there. */
+function hologram(): ShaderMaterial {
+  return new ShaderMaterial({
+    uniforms: {
+      tint: { value: clear.clone() },
+      time: { value: 0 },
+      stripes: { value: 0 },
+    },
+    vertexShader: `
+      varying vec3 vNormalView;
+      varying vec3 vView;
+      varying vec3 vPlace;
+      void main() {
+        vec4 view = modelViewMatrix * vec4(position, 1.0);
+        vNormalView = normalize(normalMatrix * normal);
+        vView = normalize(-view.xyz);
+        vPlace = position;
+        gl_Position = projectionMatrix * view;
+      }`,
+    fragmentShader: `
+      uniform vec3 tint;
+      uniform float time;
+      uniform float stripes;
+      varying vec3 vNormalView;
+      varying vec3 vView;
+      varying vec3 vPlace;
+      void main() {
+        float rim = pow(1.0 - abs(dot(normalize(vNormalView), normalize(vView))), 2.0);
+        float scan = 0.5 + 0.5 * sin(vPlace.y * 26.0 - time * 3.0);
+        float bars = step(0.5, fract((vPlace.x + vPlace.y + vPlace.z) * 2.2));
+        float body = mix(0.16 + 0.07 * scan, 0.14 + 0.34 * bars, stripes);
+        gl_FragColor = vec4(tint * (0.7 + 0.6 * rim), body + 0.6 * rim);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true,
+    depthWrite: false,
+  });
+}
+
+type Mode =
+  { readonly kind: 'place'; readonly module: ModuleDefinition } | { readonly kind: 'undo' } | null;
+
+interface Assembly {
+  readonly root: Group;
+  readonly rise: { value: number };
+  readonly materials: Material[];
+  readonly top: number;
+  readonly home: Home | null;
+  age: number;
+}
+
+interface Mark {
+  readonly home: Home;
+  readonly piece: Piece;
+}
+
+/** The assembler in use: a preview in the world, one line of help, and the work itself. */
+export class Builder implements GameSystem {
+  readonly id = 'builder';
+  readonly order = SYSTEM_ORDER.gameplay + 3;
+  private services: GameServices | null = null;
+  private ground: Ground | null = null;
+  private mode: Mode = null;
+  private turns = 0;
+  private held = 0;
+  private turning = 0;
+  private latch = false;
+  private ghost: Group | null = null;
+  private ghostShape = '';
+  private readonly paint = hologram();
+  private readonly mask = new MeshBasicMaterial({ colorWrite: false, fog: false });
+  private readonly works: Assembly[] = [];
+  private sparks: Chips | null = null;
+  private spit = 0;
+  private readonly off: Unsubscribe[] = [];
+  private readonly panel = document.createElement('div');
+  private readonly line = document.createElement('span');
+  private readonly note = document.createElement('small');
+  private readonly keys = document.createElement('small');
+  private readonly bar = document.createElement('i');
+  private told = '';
+
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly kit: Expedition,
+    private readonly habitats: HabitatSystem,
+    private readonly still: () => boolean = () => false,
+  ) {
+    this.panel.className = 'build-prompt';
+    this.panel.setAttribute('role', 'status');
+    this.panel.hidden = true;
+    this.bar.hidden = true;
+    this.panel.append(this.line, this.note, this.keys, this.bar);
+  }
+
+  get active(): boolean {
+    return this.mode !== null;
+  }
+  /** 0 to 1 while something is being taken apart, for the reticle. */
+  get progress(): number {
+    return this.held / HOLD_SECONDS;
+  }
+
+  init(services: GameServices): void {
+    this.services = services;
+    this.ground = habitatGround(services);
+    this.root.append(this.panel);
+    this.sparks = new Chips(services.render, 'spark');
+    this.off.push(
+      services.bus.on('save:loaded', () => {
+        this.stop();
+        for (const work of this.works.splice(0)) this.drop(work);
+      }),
+    );
+  }
+
+  /** Storage that building may draw from as well as the pack. */
+  stores(): readonly Inventory[] {
+    const home = this.habitats.here();
+    return home ? [home.storage] : [];
+  }
+
+  start(module: string): void {
+    this.stop();
+    this.mode = { kind: 'place', module: this.kit.habitats.module(module) };
+    this.turns = 0;
+    this.latch = true;
+  }
+  takeApart(): void {
+    this.stop();
+    this.mode = { kind: 'undo' };
+    this.latch = true;
+  }
+  stop(): void {
+    this.mode = null;
+    this.held = this.turning = 0;
+    this.panel.hidden = true;
+    this.told = '';
+    this.hide();
+  }
+
+  private hide(): void {
+    if (!this.ghost) return;
+    this.services?.render.remove(this.ghost);
+    this.ghost.clear();
+    this.ghost = null;
+    this.ghostShape = '';
+  }
+
+  private cue(name: string, position: Vec3 | null = null): void {
+    this.services?.bus.emit('audio:cue', { cue: audioCueId(name), position });
+  }
+
+  private readonly look = new Vector3();
+  private aim({ render }: GameServices) {
+    const { camera } = render;
+    camera.getWorldDirection(this.look);
+    const { x, y, z } = camera.position;
+    return {
+      eye: [x, y, z] as Vec3,
+      look: [this.look.x, this.look.y, this.look.z] as Vec3,
+      feet: [x, y - 1.62, z] as Vec3,
+      reach: this.kit.buildReach,
+      turns: this.turns,
+    };
+  }
+
+  /** The preview, drawn over a depth mask so that only its nearest surface shows. */
+  private preview(shape: string, matrix: Matrix4, problem: string | null): void {
+    const { services } = this;
+    if (!services) return;
+    if (this.ghostShape !== shape) {
+      this.hide();
+      const parts = this.habitats.shop.get(shape);
+      const root = new Group();
+      root.name = 'build-preview';
+      root.matrixAutoUpdate = false;
+      for (const layer of layers) {
+        const geometry = parts[layer];
+        if (!geometry || (layer === 'cabin' && parts.hull)) continue;
+        const mask = new Mesh(geometry, this.mask);
+        mask.renderOrder = 8;
+        const body = new Mesh(geometry, this.paint);
+        body.renderOrder = 9;
+        for (const mesh of [mask, body]) mesh.frustumCulled = false;
+        root.add(mask, body);
+      }
+      services.render.add(root, 'effects');
+      this.ghost = root;
+      this.ghostShape = shape;
+    }
+    if (this.ghost) {
+      this.ghost.matrix.copy(matrix);
+      this.ghost.matrixWorldNeedsUpdate = true;
+    }
+    this.uniform('stripes', problem ? 1 : 0);
+    (this.paint.uniforms['tint']?.value as Color).copy(problem ? refused : clear);
+  }
+  private uniform(name: string, value: number): void {
+    const uniform = this.paint.uniforms[name];
+    if (uniform) uniform.value = value;
+  }
+
+  private place(origin: Vec3, heading: number, pose: Pose): Matrix4 {
+    return new Matrix4()
+      .makeRotationY(heading)
+      .setPosition(...origin)
+      .multiply(new Matrix4().makeRotationY(pose.angle).setPosition(pose.x, pose.y, pose.z));
+  }
+
+  private key(action: 'interact' | 'scan' | 'build'): string {
+    return this.services?.input.bindings()[action][0]?.replace(/^Key(?=[A-Z]$)/, '') ?? '';
+  }
+
+  private say(line: string, note: string, keys: string, blocked: boolean): void {
+    const told = [line, note, keys, blocked].join('|');
+    if (told === this.told) return;
+    this.told = told;
+    this.line.textContent = line;
+    this.note.textContent = note;
+    this.keys.textContent = keys;
+    this.panel.toggleAttribute('data-blocked', blocked);
+    this.panel.hidden = false;
+  }
+
+  /** "2 more alloy plates" for each thing that is short, or nothing. */
+  private missing(needs: readonly ItemAmount[], stores: readonly Inventory[]): string {
+    return this.kit
+      .tally(needs, stores)
+      .filter(({ held, count }) => held < count)
+      .map(({ item, held, count }) => `${String(count - held)} ${this.kit.name(item)}`)
+      .join(', ');
+  }
+
+  update(dt: number): void {
+    const { services, ground } = this;
+    if (!services || !ground) return;
+    if (services.clock.paused) return;
+    this.uniform('time', this.still() ? 0 : services.clock.elapsed);
+    this.assemble(dt);
+    this.sparks?.update(dt);
+    const { mode } = this;
+    if (!mode) return;
+    // The key that chose the job in the menu must come up before it does anything here.
+    const interact = services.input.isDown('interact');
+    if (!interact) this.latch = false;
+    if (services.input.wasPressed('build') || (!this.kit.buildReach && mode.kind === 'place')) {
+      this.stop();
+      return;
+    }
+    if (mode.kind === 'place') this.placing(services, ground, mode.module, dt);
+    else this.undoing(services, interact && !this.latch, dt);
+  }
+
+  // ----------------------------------------------------------------------------- Placing
+
+  private placing(services: GameServices, ground: Ground, module: ModuleDefinition, dt: number) {
+    this.turn(services, dt);
+    const { habitats } = this.kit;
+    const candidate = habitats.propose(module, this.aim(services), ground);
+    const { home, origin, heading, pose } = candidate;
+    const stores = home ? [home.storage] : [];
+    const short = this.missing(module.ingredients, stores);
+    const problem = candidate.problem ?? (short && `Still needs ${short}.`);
+    // Drawn around the player it would only be a mess of lines.
+    if (problem === TOO_CLOSE) this.hide();
+    else this.preview(module.shape, this.place(origin, heading, pose), problem || null);
+    const turns = shapeOf(module.shape).socket !== 'bay';
+    this.say(
+      problem ? module.name : `${this.key('interact')} · Build ${module.name.toLowerCase()}`,
+      problem || '',
+      `${turns ? `${this.key('scan')} turn · ` : ''}${this.key('build')} list`,
+      !!problem,
+    );
+    if (this.latch || !services.input.wasPressed('interact')) return;
+    if (problem || !this.kit.spend(module.ingredients, stores)) {
+      this.cue('denied');
+      return;
+    }
+    this.build(services, candidate);
+  }
+
+  private turn({ input }: GameServices, dt: number): void {
+    if (input.wasPressed('scan')) {
+      this.turns++;
+      this.turning = TURN_DELAY;
+      this.cue('kit_move');
+      return;
+    }
+    if (!input.isDown('scan')) return;
+    this.turning -= dt;
+    while (this.turning <= 0) {
+      this.turning += TURN_EVERY;
+      this.turns++;
+    }
+  }
+
+  private build(services: GameServices, candidate: Candidate): void {
+    const { habitats } = this.kit;
+    const { module, origin, heading, pose } = candidate;
+    const matrix = this.place(origin, heading, pose);
+    // Whatever is still going up is finished at once. Only one job is animated at a time.
+    for (const work of this.works.splice(0)) this.finish(work);
+    const { home, piece } = habitats.add(candidate);
+    this.habitats.changed(home, piece.id);
+    this.raise(services, module.shape, matrix, home);
+    const at = new Vector3().setFromMatrixPosition(matrix);
+    this.cue('build_start', [at.x, at.y + 1, at.z]);
+    services.bus.emit('habitat:changed', {
+      module: module.id,
+      change: 'built',
+      pieces: home.pieces.length,
+    });
+    services.bus.emit('save:requested', { reason: 'checkpoint' });
+    // Arrays and passages come in rows. One of anything else is usually enough.
+    const { socket, door, bays } = shapeOf(module.shape);
+    const row = socket === 'yard' || (socket === 'port' && !door && !bays.length);
+    if (!row || this.missing(module.ingredients, [home.storage])) {
+      this.stop();
+      return;
+    }
+    this.latch = true;
+  }
+
+  // ------------------------------------------------------------------------ Work in view
+
+  /** Draw one module by itself, solid up to a moving height. */
+  private raise(services: GameServices, shape: string, matrix: Matrix4, home: Home | null): void {
+    const parts = this.habitats.shop.get(shape);
+    const root = new Group();
+    root.name = 'assembly';
+    root.matrixAutoUpdate = false;
+    root.matrix.copy(matrix);
+    const rise = { value: home ? -0.6 : 9 };
+    const materials: Material[] = [];
+    const wet = services.world.sampleWater([
+      matrix.elements[12],
+      matrix.elements[13] + 1,
+      matrix.elements[14],
+    ]);
+    const make: Record<Layer, () => Material> = {
+      hull: () =>
+        new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.06 }),
+      cabin: () => new MeshBasicMaterial({ vertexColors: true, fog: !(wet.around ?? 0) }),
+      glow: () => new MeshBasicMaterial({ vertexColors: true, fog: false }),
+      glass: () =>
+        new MeshBasicMaterial({
+          vertexColors: true,
+          transparent: true,
+          depthWrite: false,
+          fog: false,
+        }),
+    };
+    for (const layer of layers) {
+      const geometry = parts[layer];
+      if (!geometry) continue;
+      const material = make[layer]();
+      materials.push(material);
+      root.add(new Mesh(geometry, material));
+    }
+    services.render.add(root, 'world');
+    // Cut above the working height, on top of whatever the renderer added to the material.
+    for (const material of materials) {
+      const base = material.onBeforeCompile.bind(material);
+      material.onBeforeCompile = (shader, renderer) => {
+        base(shader, renderer);
+        shader.uniforms['rise'] = rise;
+        shader.vertexShader =
+          'varying float vRise;\n' +
+          shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\nvRise = position.y;',
+          );
+        shader.fragmentShader =
+          'uniform float rise;\nvarying float vRise;\n' +
+          shader.fragmentShader
+            .replace('void main() {', 'void main() {\n  if (vRise > rise) discard;')
+            .replace(
+              '#include <opaque_fragment>',
+              '#include <opaque_fragment>\ngl_FragColor.rgb += vec3(1.0, 0.62, 0.24) * 1.4 * smoothstep(rise - 0.09, rise, vRise);',
+            );
+      };
+      material.customProgramCacheKey = () => `assembly-${material.type}`;
+    }
+    this.works.push({ root, rise, materials, top: shapeOf(shape).top + 0.4, home, age: 0 });
+  }
+
+  private assemble(dt: number): void {
+    for (let i = this.works.length - 1; i >= 0; i--) {
+      const work = this.works[i];
+      if (!work) continue;
+      work.age += dt;
+      const span = work.home ? BUILD_SECONDS : UNDO_SECONDS;
+      const t = Math.min(1, work.age / span);
+      work.rise.value = -0.6 + (work.home ? t : 1 - t) * (work.top + 0.6);
+      if (!this.still()) {
+        this.spit += dt * 34;
+        for (; this.spit >= 1; this.spit--) {
+          const angle = Math.random() * Math.PI * 2;
+          const radius = Math.sqrt(work.root.children.length ? Math.random() : 0) * work.top * 0.8;
+          const at = new Vector3(
+            Math.cos(angle) * radius,
+            Math.max(0, work.rise.value),
+            Math.sin(angle) * radius,
+          ).applyMatrix4(work.root.matrix);
+          const wet = this.services?.world.sampleWater([at.x, at.y, at.z]).submerged ?? false;
+          this.sparks?.burst([at.x, at.y, at.z], 0xffb869, 1, wet, true);
+        }
+      }
+      if (t < 1) continue;
+      this.works.splice(i, 1);
+      this.finish(work);
+    }
+  }
+
+  private finish(work: Assembly): void {
+    this.drop(work);
+    if (!work.home) return;
+    this.habitats.finished(work.home);
+    const at = new Vector3().setFromMatrixPosition(work.root.matrix);
+    this.cue('build_done', [at.x, at.y + 1, at.z]);
+    this.advise(work.home);
+  }
+
+  /** What a first habitat still needs before it is any use. Never said about a second one. */
+  private advise(home: Home): void {
+    const { habitats } = this.kit;
+    if (habitats.homes.length > 1) return;
+    const shapes = home.pieces.map((piece) => habitats.module(piece.module));
+    const text =
+      home.pieces.length === 1
+        ? 'It is sealed. Join an airlock to one side to get in.'
+        : home.pieces.length === 2 && !shapes.some(({ power }) => power > 0)
+          ? 'It has a small charge to run on. Something outside has to make more.'
+          : null;
+    if (text) this.services?.bus.emit('ui:notification', { kind: 'system', text });
+  }
+  private drop(work: Assembly): void {
+    this.services?.render.remove(work.root);
+    for (const material of work.materials) material.dispose();
+  }
+
+  // ------------------------------------------------------------------------ Taking apart
+
+  private undoing(services: GameServices, interact: boolean, dt: number): void {
+    const { habitats } = this.kit;
+    const { eye, look, feet, reach } = this.aim(services);
+    const mark = this.pick(eye, look, Math.max(6, reach));
+    const keys = `${this.key('build')} list`;
+    if (!mark) {
+      this.held = 0;
+      this.hide();
+      this.bar.hidden = true;
+      this.say('Take apart', 'Aim at something you built.', keys, true);
+      return;
+    }
+    const { home, piece } = mark;
+    const module = habitats.module(piece.module);
+    const parts = habitats.cost(piece);
+    const problem =
+      habitats.hold(home, piece, feet) ??
+      (this.works.length
+        ? 'Wait for the assembler to finish.'
+        : this.kit.pack.fits(parts)
+          ? null
+          : `Your pack needs room for its parts.`);
+    this.preview(
+      module.shape,
+      this.place(home.origin, home.heading, habitats.pose(home, piece)),
+      problem,
+    );
+    const list = parts
+      .map(({ item, count }) => `${String(count)} ${this.kit.name(item)}`)
+      .join(', ');
+    this.say(
+      problem
+        ? module.name
+        : `Hold ${this.key('interact')} · Take apart ${module.name.toLowerCase()}`,
+      problem ?? `Returns ${list}.`,
+      keys,
+      !!problem,
+    );
+    if (interact && problem && this.held === 0) {
+      this.latch = true;
+      this.cue('denied');
+    }
+    this.held = interact && !problem ? this.held + dt : 0;
+    this.bar.hidden = this.held === 0;
+    this.bar.style.transform = `scaleX(${String(Math.min(1, this.progress))})`;
+    if (this.held < HOLD_SECONDS) return;
+    this.held = 0;
+    this.bar.hidden = true;
+    this.latch = true;
+    if (!this.kit.reclaim(parts)) return;
+    const matrix = this.place(home.origin, home.heading, habitats.pose(home, piece));
+    this.kit.resting.delete(growthKey(home, piece));
+    habitats.remove(home, piece);
+    this.hide();
+    this.habitats.changed(home);
+    this.raise(services, module.shape, matrix, null);
+    const at = new Vector3().setFromMatrixPosition(matrix);
+    this.cue('build_undo', [at.x, at.y + 1, at.z]);
+    services.bus.emit('habitat:changed', {
+      module: module.id,
+      change: 'removed',
+      pieces: home.pieces.length,
+    });
+    services.bus.emit('save:requested', { reason: 'checkpoint' });
+    if (!habitats.homes.length) this.stop();
+  }
+
+  /** The module under the centre of the view, by its own walls rather than by its bounds. */
+  private pick(eye: Vec3, look: Vec3, reach: number): Mark | null {
+    const { habitats } = this.kit;
+    let best: Mark | null = null;
+    let nearest = reach;
+    const matrix = new Matrix4();
+    const from = new Vector3();
+    const along = new Vector3();
+    for (const home of habitats.homes) {
+      for (const piece of home.pieces) {
+        const base = this.place(home.origin, home.heading, habitats.pose(home, piece));
+        for (const { at, half, turn } of solidsOf(habitats.module(piece.module).shape)) {
+          matrix
+            .makeRotationY(turn)
+            .setPosition(...at)
+            .premultiply(base)
+            .invert();
+          from.set(...eye).applyMatrix4(matrix);
+          along.set(...look).transformDirection(matrix);
+          const distance = through(from.toArray(), along.toArray(), half);
+          if (distance === null || distance >= nearest) continue;
+          nearest = distance;
+          best = { home, piece };
+        }
+      }
+    }
+    return best;
+  }
+
+  dispose(): void {
+    this.stop();
+    for (const work of this.works.splice(0)) this.drop(work);
+    for (const off of this.off.splice(0)) off();
+    this.sparks?.dispose();
+    this.paint.dispose();
+    this.mask.dispose();
+    this.panel.remove();
+    this.services = null;
+  }
+}
+
+/** Distance along a ray to a box around the origin, or null when it misses. */
+export function through(
+  from: readonly [number, number, number],
+  along: readonly [number, number, number],
+  half: Vec3,
+): number | null {
+  let enter = 0;
+  let leave = Infinity;
+  for (const axis of [0, 1, 2] as const) {
+    if (Math.abs(along[axis]) < 1e-9) {
+      if (Math.abs(from[axis]) > half[axis]) return null;
+      continue;
+    }
+    const a = (-half[axis] - from[axis]) / along[axis];
+    const b = (half[axis] - from[axis]) / along[axis];
+    enter = Math.max(enter, Math.min(a, b));
+    leave = Math.min(leave, Math.max(a, b));
+  }
+  return enter <= leave ? enter : null;
+}

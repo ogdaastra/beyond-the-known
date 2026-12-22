@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
 import { fieldSounds, renderSound } from './field-sounds';
+import { habitatSounds } from './habitat-sounds';
 
-it('renders every field sound finite, audible and silent at both ends', () => {
+it('renders every computed sound finite, audible and silent at both ends', () => {
   expect(fieldSounds.size).toBeGreaterThan(8);
-  for (const [cue, sound] of fieldSounds) {
+  for (const [cue, sound] of [...fieldSounds, ...habitatSounds]) {
     const samples = renderSound(sound, 8000);
     let peak = 0;
     let energy = 0;

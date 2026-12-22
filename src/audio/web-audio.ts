@@ -1,6 +1,8 @@
 import { scorePhrases, type StoryScore } from './score';
 import { EngineVoice } from './engine-voice';
 import { fieldSounds, renderSound } from './field-sounds';
+import { habitatSounds } from './habitat-sounds';
+import { RoomVoice } from './room-voice';
 import { Coast, windExposure, type CoastTracks } from './coast';
 import { Vector3 } from 'three';
 import {
@@ -61,6 +63,9 @@ export function diveCue(previous: Phase, phase: Phase): AudioCueId | null {
 }
 
 // Small original synthesised cues keep v0 independent of downloads and decoding.
+/** Every sound that is computed rather than recorded. */
+const computed = new Map([...fieldSounds, ...habitatSounds]);
+
 const cues = new Map<AudioCueId, Tone>([
   [
     audioCueId('journal_entry'),
@@ -192,7 +197,7 @@ const cues = new Map<AudioCueId, Tone>([
   [audioCueId('basin_air'), { frequency: 82, seconds: 2, gain: 0.012 }],
   [audioCueId('range_hum'), { frequency: 110, seconds: 2, gain: 0.035 }],
   // Work with materials and machines. `start` plays the computed sound, never the tone.
-  ...[...fieldSounds].map(([cue, { seconds, gain, caption }]): [AudioCueId, Tone] => [
+  ...[...computed].map(([cue, { seconds, gain, caption }]): [AudioCueId, Tone] => [
     cue,
     { frequency: 220, seconds, gain, ...(caption && { caption }) },
   ]),
@@ -239,6 +244,9 @@ export class WebAudio implements AudioService, GameSystem {
   private underwater = false;
   private engine: EngineVoice | undefined;
   private engineHeard = false;
+  private room: RoomVoice | undefined;
+  private roomHeard = false;
+  private shelter: 'none' | 'powered' | 'dark' = 'none';
   private deep = false;
   private enclosed = false;
   private sampleIn = 0;
@@ -367,6 +375,10 @@ export class WebAudio implements AudioService, GameSystem {
         this.engine ??= new EngineVoice(this.context, this.master);
         this.engine.set(load);
       }),
+      bus.on('shelter:changed', ({ inside, powered }) => {
+        this.shelter = inside ? (powered ? 'powered' : 'dark') : 'none';
+        this.settle();
+      }),
       // A menu stops the world, so nothing should be left running behind it.
       bus.on('engine:paused', ({ paused }) => {
         if (paused) this.engine?.set(0);
@@ -385,7 +397,7 @@ export class WebAudio implements AudioService, GameSystem {
       this.ambience = ctx.createGain();
       this.filter = ctx.createBiquadFilter();
       this.filter.type = 'lowpass';
-      this.filter.frequency.value = this.underwater ? 180 : 20000;
+      this.filter.frequency.value = this.cutoff();
       this.ambience.connect(this.filter);
       this.filter.connect(this.master);
       this.context = ctx;
@@ -403,6 +415,7 @@ export class WebAudio implements AudioService, GameSystem {
       if (this.desired === 'basin_air') this.caption('A light wind blows.');
     }
     if (this.underwater && !this.current) this.startCurrent();
+    if (this.shelter !== 'none') this.settle();
   }
 
   private async loadClip(ctx: AudioContext, key: keyof DiveTracks, url: string): Promise<void> {
@@ -420,7 +433,7 @@ export class WebAudio implements AudioService, GameSystem {
 
   private fieldSound(ctx: AudioContext, cue: AudioCueId): AudioBuffer | undefined {
     const ready = this.rendered.get(cue);
-    const sound = fieldSounds.get(cue);
+    const sound = computed.get(cue);
     if (ready || !sound) return ready;
     const samples = renderSound(sound, ctx.sampleRate);
     const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
@@ -436,13 +449,31 @@ export class WebAudio implements AudioService, GameSystem {
     if (this.current && text) this.caption(text);
   }
 
+  /** Walls keep the weather out, and water keeps more out still. */
+  private cutoff(): number {
+    return this.underwater ? 180 : this.shelter === 'none' ? 20000 : 460;
+  }
+
+  /** Being indoors: the world outside goes dull, and a powered room hums. */
+  private settle(): void {
+    const { context: ctx } = this;
+    if (!ctx || !this.master || !this.unlocked) return;
+    this.filter?.frequency.setTargetAtTime(this.cutoff(), ctx.currentTime, 0.12);
+    const powered = this.shelter === 'powered';
+    if (powered) this.room ??= new RoomVoice(ctx, this.master);
+    this.room?.set(powered);
+    if (!powered || this.roomHeard) return;
+    this.roomHeard = true;
+    this.caption('Ventilation hums quietly.');
+  }
+
   private changeMedium(medium: Medium, depth: number): void {
     const wet = medium === 'water';
     if (this.underwater === wet) return;
     this.underwater = wet;
     this.sampleIn = 0;
     if (this.context)
-      this.filter?.frequency.setTargetAtTime(wet ? 180 : 20000, this.context.currentTime, 0.045);
+      this.filter?.frequency.setTargetAtTime(this.cutoff(), this.context.currentTime, 0.045);
     if (wet) {
       this.startCurrent();
       this.play(audioCueId('water_entry'));
@@ -518,7 +549,7 @@ export class WebAudio implements AudioService, GameSystem {
     if (buffer) {
       const player = ctx.createBufferSource();
       player.buffer = buffer;
-      const vary = fieldSounds.get(cue)?.vary ?? 0;
+      const vary = computed.get(cue)?.vary ?? 0;
       // Water carries the same blow as a duller, slower one.
       const medium = vary && this.underwater ? 0.7 : 1;
       player.playbackRate.value =
@@ -619,12 +650,19 @@ export class WebAudio implements AudioService, GameSystem {
             this.enclosed = !!roof;
           }
         }
-        const exposure = windExposure(this.position, depth);
+        const walls = this.shelter === 'none' ? 1 : 0.15;
+        const exposure = walls * windExposure(this.position, depth);
         if (!this.exposed && exposure > 0.7) {
           this.exposed = true;
           this.caption('Wind rises over the ridge.');
         } else if (exposure < 0.35) this.exposed = false;
-        this.coast?.sample(this.services.world, this.position, depth, exposure);
+        this.coast?.sample(
+          this.services.world,
+          this.position,
+          depth,
+          exposure,
+          this.shelter !== 'none',
+        );
       }
     }
     if (!this.spatial || !this.camera) return;
@@ -640,6 +678,7 @@ export class WebAudio implements AudioService, GameSystem {
     this.coast?.stop();
     this.coast = undefined;
     this.engine?.stop();
+    this.room?.stop();
     for (const off of this.subscriptions) off();
     for (const voice of this.voices) voice.stop();
     this.voices.clear();

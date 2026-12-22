@@ -56,7 +56,11 @@ export class InteractionSystem implements GameSystem {
   private readonly direction: [number, number, number] = [0, 0, 0];
   private lastPerformedFrame = -1;
 
-  constructor(private readonly reach = 3) {
+  constructor(
+    private readonly reach = 3,
+    /** The player's hands are busy with something that uses the same key. */
+    private readonly suspended: () => boolean = () => false,
+  ) {
     if (!(reach > 0 && Number.isFinite(reach)))
       throw new RangeError('Expected a positive finite interaction range');
   }
@@ -146,7 +150,7 @@ export class InteractionSystem implements GameSystem {
     const services = this.services;
     if (!services) return;
     const { clock, render, physics } = services;
-    if (clock.paused || !this.targets.size) {
+    if (clock.paused || !this.targets.size || this.suspended()) {
       this.focus(null);
       return;
     }

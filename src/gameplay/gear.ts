@@ -78,6 +78,9 @@ export class SurveyGear implements GameSystem {
     panel.append(tools);
     const air = gauge(panel, 'dive-reserve', 'Air remaining');
     const drive = gauge(panel, 'drive-reserve', 'Drive charge');
+    // Inside a habitat the depth outside means nothing to the suit.
+    let indoors = false;
+    let stale = false;
     const settle = () => {
       panel.hidden = tools.hidden && air.panel.hidden && drive.panel.hidden;
     };
@@ -118,18 +121,24 @@ export class SurveyGear implements GameSystem {
         if (air.panel.hidden) return;
         air.panel.dataset['phase'] = phase;
         air.show(
-          depth > 0 ? String(Math.floor(depth)) + ' m' : 'Surface',
+          depth > 0 ? String(Math.floor(depth)) + ' m' : indoors ? 'Indoors' : 'Surface',
           phase === 'ascending'
             ? 'Rising'
             : phase === 'low'
               ? 'Low air'
               : phase === 'recovering'
-                ? 'Refilling'
+                ? stale
+                  ? 'Stale air'
+                  : 'Refilling'
                 : phase === 'ready'
                   ? 'Full air'
                   : 'Air',
           breath,
         );
+      }),
+      bus.on('shelter:changed', ({ inside, powered }) => {
+        indoors = inside;
+        stale = inside && !powered;
       }),
       bus.on('drive:changed', ({ charge, state }) => {
         drive.panel.hidden = state === 'stowed';

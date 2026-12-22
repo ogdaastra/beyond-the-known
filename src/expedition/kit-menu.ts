@@ -6,15 +6,16 @@ import {
   type GameSystem,
   type ItemDefinition,
   type ItemEffects,
+  type ModuleDefinition,
   type RecipeDefinition,
   type Unsubscribe,
 } from '../contracts';
-import type { Bench, CraftBlock, Expedition } from './expedition';
+import type { Bench, CraftBlock, Expedition, Ingredient } from './expedition';
 import { icon } from './icons';
-import type { Slot } from './inventory';
+import type { Inventory, Slot } from './inventory';
 import './kit-menu.css';
 
-export type KitTab = 'pack' | 'make' | 'guide';
+export type KitTab = 'pack' | 'make' | 'build' | 'guide';
 type Place = 'pack' | 'locker' | 'worn';
 interface Choice {
   readonly place: Place;
@@ -38,6 +39,20 @@ const groups = [
   ['components', 'Components'],
   ['reworking', 'Reworking'],
 ] as const;
+const kinds = [
+  ['rooms', 'Rooms'],
+  ['power', 'Power'],
+  ['fittings', 'Fittings'],
+  ['outside', 'Outside'],
+] as const;
+/** What the Build page needs from the assembler. */
+export interface BuildDesk {
+  readonly active: boolean;
+  start(module: string): void;
+  takeApart(): void;
+  /** Storage that building may draw from as well as the pack. */
+  stores(): readonly Inventory[];
+}
 const reasons: Record<CraftBlock, string> = {
   materials: 'Materials missing',
   power: 'Not enough charge. It refills while you explore.',
@@ -50,6 +65,8 @@ export function describeEffects(effects: ItemEffects): string[] {
   const lines: string[] = [];
   if (effects.toolTier) lines.push('Breaks hard stone and crystal');
   if (effects.toolTier && effects.toolTier > 1) lines.push('Cuts open sealed bays');
+  if (effects.buildMetres)
+    lines.push(`Builds habitats up to ${String(effects.buildMetres)} metres away`);
   if (effects.gatherSpeed) lines.push(`Gathers ${percent(effects.gatherSpeed)} faster`);
   if (effects.packSlots) lines.push(`${String(effects.packSlots)} more pack spaces`);
   if (effects.airCapacity) lines.push(`Air lasts ${percent(effects.airCapacity)} longer`);
@@ -93,8 +110,11 @@ export class KitMenu implements GameSystem {
   private bench: Bench | null = null;
   private picked: Choice | null = null;
   private recipe: string | null = null;
+  private module: string | null = null;
   private discarding = false;
   private relock = false;
+  private releasing = false;
+  private leaving = false;
   private frame = 0;
   private bar: HTMLElement | null = null;
 
@@ -102,6 +122,7 @@ export class KitMenu implements GameSystem {
     private readonly root: HTMLElement,
     private readonly kit: Expedition,
     private readonly useItem: (item: ItemDefinition) => string | null = () => null,
+    private readonly desk?: BuildDesk,
   ) {}
 
   get isOpen(): boolean {
@@ -118,6 +139,7 @@ export class KitMenu implements GameSystem {
     for (const [tab, text] of [
       ['pack', 'Pack'],
       ['make', 'Make'],
+      ...(this.desk ? ([['build', 'Build']] as const) : []),
       ['guide', 'Field guide'],
     ] as const) {
       const control = this.button(text, () => {
@@ -159,10 +181,12 @@ export class KitMenu implements GameSystem {
   }
 
   private key(event: KeyboardEvent): void {
-    const bound = this.services?.input.bindings().inventory ?? [];
-    if (bound.includes(event.code) && !event.repeat) {
+    const { inventory = [], build = [] } = this.services?.input.bindings() ?? {};
+    const planning = build.includes(event.code);
+    if ((planning || inventory.includes(event.code)) && !event.repeat) {
       event.preventDefault();
-      this.close();
+      if (planning && this.tab !== 'build' && this.desk) this.show('build');
+      else this.close();
       return;
     }
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 0, ArrowDown: 0 }[event.key];
@@ -205,7 +229,18 @@ export class KitMenu implements GameSystem {
     services.bus.emit('engine:paused', { paused: true });
     // The modal must exist before the pointer is released, or the pause menu takes over.
     dialog.showModal();
-    if (document.pointerLockElement) document.exitPointerLock();
+    if (document.pointerLockElement) {
+      // The browser reports this a moment later. Closing before then would look like lost
+      // focus, and the pause menu would come up.
+      this.releasing = true;
+      this.leaving = false;
+      const released = () => {
+        this.releasing = false;
+        if (this.leaving) this.close();
+      };
+      document.addEventListener('pointerlockchange', released, { once: true });
+      document.exitPointerLock();
+    }
     this.play('kit_open');
     this.status.textContent = '';
     this.show(tab);
@@ -215,6 +250,11 @@ export class KitMenu implements GameSystem {
   close(): void {
     const { services, dialog } = this;
     if (!services || !dialog.open) return;
+    if (this.releasing) {
+      this.leaving = true;
+      return;
+    }
+    this.leaving = false;
     this.cancel();
     dialog.close();
     this.body.replaceChildren();
@@ -253,7 +293,9 @@ export class KitMenu implements GameSystem {
         ? this.packPage()
         : this.tab === 'make'
           ? this.makePage()
-          : this.guidePage()),
+          : this.tab === 'build'
+            ? this.buildPage()
+            : this.guidePage()),
     );
     this.body.scrollTop = top;
     const power = this.bench?.power;
@@ -307,7 +349,7 @@ export class KitMenu implements GameSystem {
     this.picked = { place, index };
     if (place === 'worn') this.unfit(index);
     else if (place === 'locker' && bench) this.moved(kit.retrieve(index, bench), 'pack');
-    else if (bench) this.moved(kit.stow(index, bench), 'locker');
+    else if (bench?.storage.capacity) this.moved(kit.stow(index, bench), 'locker');
     else if (kit.items.get(kit.pack.at(index)?.item ?? '')?.equipment) this.fit(index);
   }
 
@@ -393,7 +435,8 @@ export class KitMenu implements GameSystem {
       bar('Pack', `${String(pack.used)} of ${String(pack.capacity)}`, sort),
       this.grid('pack', pack.contents()),
     );
-    if (bench) {
+    // A habitat with no lockers yet has a fabricator and nowhere to put things.
+    if (bench?.storage.capacity) {
       const { storage } = bench;
       left.append(
         bar(
@@ -472,7 +515,7 @@ export class KitMenu implements GameSystem {
             'act',
           ),
         );
-      if (bench)
+      if (bench?.storage.capacity)
         actions.append(
           this.button(
             place === 'pack' ? 'Store' : 'Take',
@@ -633,6 +676,37 @@ export class KitMenu implements GameSystem {
     return [el('div', 'kit-main', list), this.recipeDetail()];
   }
 
+  private needs(list: readonly Ingredient[]): HTMLElement {
+    const { kit } = this;
+    const fitted = new Set(kit.worn.values());
+    return el(
+      'ul',
+      'kit-needs',
+      ...list.map(({ item, count: needed, held }) => {
+        const definition = kit.items.get(item);
+        const met = held >= needed;
+        const row = el(
+          'li',
+          '',
+          icon(definition?.icon ?? '', definition?.tint ?? '#8899aa'),
+          el('span', '', kit.name(item)),
+          el('b', '', `${String(held)} / ${String(needed)}`),
+          el(
+            'small',
+            '',
+            met
+              ? 'have'
+              : fitted.has(item)
+                ? 'fitted, take it off first'
+                : `${String(needed - held)} missing`,
+          ),
+        );
+        row.toggleAttribute('data-met', met);
+        return row;
+      }),
+    );
+  }
+
   private recipeDetail(): HTMLElement {
     const { kit, bench } = this;
     const panel = el('aside', 'kit-detail');
@@ -652,34 +726,8 @@ export class KitMenu implements GameSystem {
       );
       return panel;
     }
-    const fitted = new Set(kit.worn.values());
     panel.append(
-      el(
-        'ul',
-        'kit-needs',
-        ...state.ingredients.map(({ item, count: needed, held }) => {
-          const definition = kit.items.get(item);
-          const met = held >= needed;
-          const row = el(
-            'li',
-            '',
-            icon(definition?.icon ?? '', definition?.tint ?? '#8899aa'),
-            el('span', '', kit.name(item)),
-            el('b', '', `${String(held)} / ${String(needed)}`),
-            el(
-              'small',
-              '',
-              met
-                ? 'have'
-                : fitted.has(item)
-                  ? 'fitted, take it off first'
-                  : `${String(needed - held)} missing`,
-            ),
-          );
-          row.toggleAttribute('data-met', met);
-          return row;
-        }),
-      ),
+      this.needs(state.ingredients),
       el(
         'p',
         'kit-source',
@@ -762,8 +810,14 @@ export class KitMenu implements GameSystem {
       this.working = 0;
       // Nothing was held back while the machine ran, so a cancelled job costs nothing.
       const done = kit.fabricate(recipe, bench);
+      const made = kit.items.get(recipe.result.item);
+      const [build] = services.input.bindings().build;
+      const next =
+        made?.equipment?.effects.buildMetres && build
+          ? ` Press ${build.replace(/^Key/, '')} anywhere to build with it.`
+          : '';
       this.say(
-        done ? `${kit.name(recipe.result.item)} made.` : 'The job could not finish.',
+        done ? `${kit.name(recipe.result.item)} made.${next}` : 'The job could not finish.',
         done ? 'fabricate_done' : 'denied',
       );
       if (done) services.bus.emit('save:requested', { reason: 'checkpoint' });
@@ -775,6 +829,122 @@ export class KitMenu implements GameSystem {
   private cancel(): void {
     cancelAnimationFrame(this.frame);
     this.working = 0;
+  }
+
+  // -------------------------------------------------------------------------------- Build
+
+  private buildPage(): Node[] {
+    const { kit, desk } = this;
+    if (!desk) return [];
+    const stores = desk.stores();
+    const all = [...kit.habitats.modules.values()].filter(({ deprecated }) => !deprecated);
+    const known = all.filter((module) => kit.knowsModule(module));
+    const ready = (module: ModuleDefinition) =>
+      kit.tally(module.ingredients, stores).every(({ held, count }) => held >= count);
+    const first =
+      known.find(({ id }) => id === this.module) ??
+      // Before there is a home, everything starts with a room.
+      (kit.habitats.homes.length ? known.find(ready) : undefined) ??
+      known[0];
+    this.module = first?.id ?? null;
+    const list = el('div', 'kit-list');
+    for (const [group, title] of kinds) {
+      const rows = known.filter((module) => module.group === group);
+      if (!rows.length) continue;
+      list.append(el('h3', '', title));
+      for (const module of rows) {
+        const row = this.button(
+          '',
+          () => {
+            this.module = module.id;
+            this.draw();
+          },
+          module.id,
+        );
+        row.setAttribute('aria-pressed', String(this.module === module.id));
+        const able = ready(module);
+        row.append(
+          icon(module.icon, module.tint),
+          el('span', '', module.name),
+          el('small', '', able ? 'Ready' : 'Missing parts'),
+        );
+        row.toggleAttribute('data-ready', able);
+        list.append(row);
+      }
+    }
+    if (all.length > known.length)
+      list.append(
+        el(
+          'p',
+          'kit-hint',
+          `${String(all.length - known.length)} more to learn, by handling new materials.`,
+        ),
+      );
+    return [el('div', 'kit-main', list), this.moduleDetail(desk, stores)];
+  }
+
+  private moduleDetail(desk: BuildDesk, stores: readonly Inventory[]): HTMLElement {
+    const { kit } = this;
+    const panel = el('aside', 'kit-detail');
+    const module = kit.habitats.modules.get(this.module ?? '');
+    if (!module) return panel;
+    const rate = Math.round(module.power * 600) / 10;
+    const facts = [
+      module.power > 0 && `Makes up to ${String(rate)} charge a minute`,
+      module.power < 0 && `Uses ${String(-rate)} charge a minute`,
+      module.cell > 0 && `Holds ${String(module.cell)} charge`,
+      module.spaces > 0 && `${String(module.spaces)} spaces for storage`,
+    ].filter((line) => line !== false);
+    const needs = kit.tally(module.ingredients, stores);
+    const met = needs.every(({ held, count }) => held >= count);
+    const refusal = !kit.buildReach
+      ? 'Building needs an assembler. A fabricator can make one.'
+      : met
+        ? null
+        : 'Materials missing';
+    panel.append(
+      el('div', 'kit-title', icon(module.icon, module.tint), el('h3', '', module.name)),
+      el('p', '', module.description),
+    );
+    if (facts.length)
+      panel.append(
+        el('div', 'kit-effects', el('ul', '', ...facts.map((line) => el('li', '', line)))),
+      );
+    panel.append(this.needs(needs));
+    const actions = el('div', 'kit-actions');
+    const place = this.button(
+      'Place',
+      () => {
+        if (refusal) {
+          this.say(refusal, 'denied');
+          return;
+        }
+        this.close();
+        desk.start(module.id);
+      },
+      'place',
+    );
+    place.setAttribute('aria-disabled', String(refusal !== null));
+    actions.append(place);
+    if (kit.habitats.homes.length) {
+      const undo = this.button(
+        'Take apart…',
+        () => {
+          if (!kit.buildReach) {
+            this.say('Taking things apart needs an assembler as well.', 'denied');
+            return;
+          }
+          this.close();
+          desk.takeApart();
+        },
+        'undo',
+      );
+      undo.setAttribute('aria-disabled', String(!kit.buildReach));
+      actions.append(undo);
+    }
+    panel.append(actions);
+    if (refusal) panel.append(el('p', 'kit-blocked', refusal));
+    return panel;
   }
 
   // -------------------------------------------------------------------------------- Guide
@@ -856,8 +1026,9 @@ export class KitMenu implements GameSystem {
 
   update(): void {
     const { services } = this;
-    if (services && !services.clock.paused && services.input.wasPressed('inventory'))
-      this.open(null, 'pack');
+    if (!services || services.clock.paused) return;
+    if (services.input.wasPressed('inventory')) this.open(null, 'pack');
+    else if (this.desk && services.input.wasPressed('build')) this.open(null, 'build');
   }
 
   dispose(): void {

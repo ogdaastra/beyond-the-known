@@ -1,0 +1,1096 @@
+import type { Matrix4 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Quaternion, Vector3, type Matrix3 } from 'three';
+import { Forge, type Lamp, type Paint, type Station } from './forge';
+import { fittings } from './habitat-fittings';
+
+type Triple = readonly [number, number, number];
+
+/** The four draws a habitat is made of. Any of them can be missing from one module. */
+export interface Parts {
+  /** Outside, lit by the sky and the sea. */
+  readonly hull?: BufferGeometry;
+  /** Inside, with its lamps baked in. */
+  readonly cabin?: BufferGeometry;
+  /** Lamps and dials. */
+  readonly glow?: BufferGeometry;
+  readonly glass?: BufferGeometry;
+}
+export type Layer = keyof Parts;
+export const layers: readonly Layer[] = ['hull', 'cabin', 'glow', 'glass'];
+
+const cream = 0xd8d0ba;
+const pale = 0xe9e3d0;
+const seam = 0x5c625f;
+const belly = 0x36424d;
+const dark = 0x1c2731;
+const steel = 0x7d8a92;
+const orange = 0xe8703a;
+const liner = 0xc2bca8;
+const dado = 0x55646c;
+const cove = 0x9ba19c;
+
+export const warm: readonly Lamp[] = [
+  { at: [0, 2.3, 0], colour: 0xffdcb2, power: 1.55, reach: 1.7 },
+  // Strips over the four corners wash down the walls behind the furniture.
+  ...[0, 1, 2, 3].map((i) => {
+    const turn = Math.PI / 4 + (i * Math.PI) / 2;
+    return {
+      at: [Math.cos(turn) * 2.72, 2.08, -Math.sin(turn) * 2.72] as Triple,
+      colour: 0xffc27a,
+      power: 1.7,
+      reach: 0.42,
+    };
+  }),
+  // Daylight through the round windows.
+  ...[0, 1, 2, 3].map((i) => ({
+    at: [Math.cos((i * Math.PI) / 2) * 2.6, 1.3, Math.sin((i * Math.PI) / 2) * 2.6] as Triple,
+    colour: 0x9fdcec,
+    power: 0.4,
+    reach: 0.7,
+  })),
+];
+export const fill = 0x69707a;
+
+const lerp = (a: Triple, b: Triple, t: number): Triple => [
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+  a[2] + (b[2] - a[2]) * t,
+];
+
+/** A flat panel cut into cells, so that baked light has somewhere to fade. */
+function sheet(
+  f: Forge,
+  [a, b, c, d]: readonly [Triple, Triple, Triple, Triple],
+  tint: number,
+  nu = 1,
+  nv = 1,
+): void {
+  const at = (u: number, v: number) => lerp(lerp(a, b, u), lerp(d, c, u), v);
+  for (let i = 0; i < nu; i++)
+    for (let j = 0; j < nv; j++)
+      f.quad(
+        at(i / nu, j / nv),
+        at((i + 1) / nu, j / nv),
+        at((i + 1) / nu, (j + 1) / nv),
+        at(i / nu, (j + 1) / nv),
+        [tint],
+      );
+}
+
+/** Panes carry their own opacity: clear in the middle, with a soft diagonal sheen. */
+class Pane {
+  private readonly positions: number[] = [];
+  private readonly colours: number[] = [];
+  add(a: Triple, b: Triple, c: Triple, d: Triple, alpha = 0.1): this {
+    for (const [p, q, r, shades] of [
+      [a, b, c, [0.7, 1.9, 0.7]],
+      [a, c, d, [0.7, 0.7, 1.9]],
+    ] as const)
+      for (const [i, point] of [p, q, r].entries()) {
+        this.positions.push(...point);
+        this.colours.push(0.72, 0.93, 0.96, alpha * (shades[i] ?? 1));
+      }
+    return this;
+  }
+  build(): BufferGeometry {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
+    geometry.setAttribute('color', new Float32BufferAttribute(this.colours, 4));
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+}
+
+const Z = new Vector3(0, 0, 1);
+/** A square bar from one point to another. */
+function strut(f: Forge, tint: number, a: Triple, b: Triple, width: number): void {
+  const from = new Vector3(...a);
+  const to = new Vector3(...b);
+  const along = to.clone().sub(from);
+  const length = along.length();
+  const turn = new Quaternion().setFromUnitVectors(Z, along.normalize());
+  const geometry = new Forge(0)
+    .box(0xffffff, [width, width, length], { grain: 0 })
+    .build(0.001)
+    .applyQuaternion(turn);
+  f.part(geometry, tint, { at: [...from.add(to).multiplyScalar(0.5).toArray()], grain: 0.03 });
+}
+
+// --------------------------------------------------------------------------------- Rooms
+
+interface Ring {
+  readonly y: number;
+  /** Middle of a side. */
+  readonly a: number;
+  /** Half the length of a side. The corners are cut between them. */
+  readonly c: number;
+}
+
+/** Corner points in the order of increasing angle, starting on the +X side. */
+function corners({ y, a, c }: Ring): Triple[] {
+  return [
+    [a, y, c],
+    [a, y, -c],
+    [c, y, -a],
+    [-c, y, -a],
+    [-a, y, -c],
+    [-a, y, c],
+    [-c, y, a],
+    [c, y, a],
+  ];
+}
+const cornerAt = (points: readonly Triple[], i: number): Triple => points[i % 8] ?? [0, 0, 0];
+
+const OPEN = 0.8;
+const HEAD = 2.2;
+
+/** Walls between two rings, with the four doorways left out below the lintel. */
+function walls(
+  f: Forge,
+  low: Ring,
+  high: Ring,
+  tint: number,
+  inward: boolean,
+  skip: 'none' | 'sides' | 'corners' = 'none',
+): void {
+  const under = corners(low);
+  const over = corners(high);
+  const doorway = low.y >= 0 && high.y <= HEAD + 0.001;
+  for (let i = 0; i < 8; i++) {
+    const side = i % 2 === 0;
+    if (skip === (side ? 'sides' : 'corners')) continue;
+    const [a, b, c, d] = [
+      cornerAt(under, i),
+      cornerAt(under, i + 1),
+      cornerAt(over, i + 1),
+      cornerAt(over, i),
+    ];
+    const face = (u0: number, u1: number, cells: number) => {
+      const [p, q, r, s] = [lerp(a, b, u0), lerp(a, b, u1), lerp(d, c, u1), lerp(d, c, u0)];
+      const rows = high.y - low.y > 0.6 ? (inward ? 4 : 2) : 1;
+      sheet(f, inward ? [q, p, s, r] : [p, q, r, s], tint, cells, rows);
+    };
+    if (side && doorway) {
+      const edge = (low.c - OPEN) / (2 * low.c);
+      face(0, edge, 1);
+      face(1 - edge, 1, 1);
+    } else face(0, 1, inward ? 4 : 2);
+  }
+}
+
+/** A level octagon, cut into rings so its centre can be lit differently from its edge. */
+function level(
+  f: Forge,
+  { y, a, c }: Ring,
+  tints: readonly number[],
+  up: boolean,
+  inner = 0,
+): void {
+  const steps = tints.length;
+  for (const [n, tint] of tints.entries()) {
+    const t0 = inner + ((1 - inner) * n) / steps;
+    const t1 = inner + ((1 - inner) * (n + 1)) / steps;
+    const near = corners({ y, a: a * t0, c: c * t0 });
+    const far = corners({ y, a: a * t1, c: c * t1 });
+    for (let i = 0; i < 8; i++) {
+      const [p, q, r, s] = [
+        cornerAt(near, i),
+        cornerAt(far, i),
+        cornerAt(far, i + 1),
+        cornerAt(near, i + 1),
+      ];
+      sheet(f, up ? [p, q, r, s] : [s, r, q, p], tint, 1, 2);
+    }
+  }
+}
+
+/** The lining and the frame of every doorway in a room, one for each side. */
+function doorways(hull: Forge, cabin: Forge, from: number, to: number): void {
+  for (let side = 0; side < 4; side++) {
+    const turn = (side * Math.PI) / 2;
+    const place = (x: number, y: number, z: number): Triple => {
+      const c = Math.round(Math.cos(turn));
+      const s = Math.round(Math.sin(turn));
+      return [x * c + z * s, y, z * c - x * s];
+    };
+    const line = (p: Triple, q: Triple, r: Triple, s: Triple, tint: number) => {
+      sheet(cabin, [place(...p), place(...q), place(...r), place(...s)], tint);
+    };
+    line([from, 0, OPEN], [to, 0, OPEN], [to, 0, -OPEN], [from, 0, -OPEN], 0x6d787d);
+    line([from, HEAD, -OPEN], [to, HEAD, -OPEN], [to, HEAD, OPEN], [from, HEAD, OPEN], cove);
+    line([from, 0, -OPEN], [to, 0, -OPEN], [to, HEAD, -OPEN], [from, HEAD, -OPEN], orange);
+    line([to, 0, OPEN], [from, 0, OPEN], [from, HEAD, OPEN], [to, HEAD, OPEN], orange);
+    // A switch plate beside every opening.
+    cabin.box(dark, [0.02, 0.24, 0.13], {
+      at: place(from - 0.012, 1.32, OPEN + 0.21),
+      turn: [0, turn, 0],
+      grain: 0,
+    });
+    cabin.box(0x7fe0d2, [0.012, 0.05, 0.07], {
+      at: place(from - 0.024, 1.38, OPEN + 0.21),
+      turn: [0, turn, 0],
+      grain: 0,
+    });
+    for (const z of [-1, 1])
+      cabin.box(0x8b938f, [0.05, HEAD + 0.1, 0.1], {
+        at: place(from - 0.02, HEAD / 2 + 0.05, z * (OPEN + 0.05)),
+        turn: [0, turn, 0],
+        grain: 0,
+      });
+    cabin.box(0x8b938f, [0.05, 0.1, OPEN * 2 + 0.2], {
+      at: place(from - 0.02, HEAD + 0.05, 0),
+      turn: [0, turn, 0],
+      grain: 0,
+    });
+    // The flange that the next module bolts to.
+    for (const z of [-1, 1])
+      hull.box(steel, [0.14, HEAD + 0.36, 0.16], {
+        at: place(to - 0.075, HEAD / 2, z * (OPEN + 0.092)),
+        turn: [0, turn, 0],
+        grain: 0,
+      });
+    for (const y of [HEAD + 0.102, -0.102])
+      hull.box(steel, [0.14, 0.18, OPEN * 2], {
+        at: place(to - 0.075, y, 0),
+        turn: [0, turn, 0],
+        grain: 0,
+      });
+  }
+}
+
+function drum(half: number, glazed: boolean): Parts {
+  const small = half < 2;
+  const inset = small ? 0.2 : 0.28;
+  const a = half - inset;
+  const c = small ? 0.95 : 1.55;
+  const hull = new Forge();
+  const cabin = new Forge();
+  const glow = new Forge(0);
+  const glass = new Pane();
+  const inside = (y: number, back = 0): Ring => ({ y, a: a - back, c: c - back * 0.6 });
+  const outer = half - 0.06;
+  const outside = (y: number, back = 0): Ring => ({
+    y,
+    a: outer - back,
+    c: c + 0.04 - back * 0.5,
+  });
+
+  // Inside: skirting, a dark dado, one orange line, pale panels, then a cove up to the lamps.
+  const roof = glazed ? 0 : small ? 0.24 : 0.34;
+  for (const [low, high, tint] of [
+    [0, 0.1, dark],
+    [0.1, 0.72, dado],
+    [0.72, 1.02, liner],
+    [1.02, 1.09, orange],
+    [1.09, HEAD, liner],
+  ] as const) {
+    const pane = glazed && low >= 0.72;
+    walls(cabin, inside(low), inside(high), tint, true, pane ? 'corners' : 'none');
+  }
+  level(
+    cabin,
+    inside(0),
+    // A woven mat in the middle of the big room, then plates to the walls.
+    small ? [0x6d787d, 0x59666d] : [0xb0603e, 0xc98f5c, 0x8f4a35, 0x67747b, 0x5b686f, dado],
+    true,
+  );
+  if (!small)
+    for (let i = 0; i < 16; i++) {
+      const turn = (i * Math.PI) / 8;
+      cabin.box(0x4d5a62, [0.72, 0.012, 0.03], {
+        at: [Math.cos(turn) * 2.02, 0.006, -Math.sin(turn) * 2.02],
+        turn: [0, turn, 0],
+        grain: 0,
+      });
+    }
+
+  // Outside: a dark undercut, a pale drum, a shoulder and a low cap.
+  walls(hull, outside(-0.28, 0.24), outside(-0.06), belly, false);
+  level(hull, outside(-0.28, 0.24), [belly], false);
+  walls(hull, outside(-0.06), outside(0), seam, false);
+  for (const [low, high, tint] of [
+    [0, 0.42, belly],
+    [0.42, 0.5, seam],
+    [0.5, 1.5, cream],
+    [1.5, 1.86, orange],
+    [1.86, HEAD, cream],
+  ] as const) {
+    const pane = glazed && low >= 0.5;
+    walls(hull, outside(low), outside(high), tint, false, pane ? 'corners' : 'none');
+  }
+
+  if (glazed) {
+    // Panes from the dado to the crown, held by eight bent ribs.
+    const rings: Ring[] = [
+      inside(0.72, -0.06),
+      inside(HEAD, -0.06),
+      { y: 2.86, a: a - 0.36, c: c - 0.2 },
+      { y: 3.26, a: a - 1.12, c: c - 0.62 },
+      { y: 3.44, a: 0.42, c: 0.18 },
+    ];
+    for (let row = 0; row + 1 < rings.length; row++) {
+      const [low, high] = [rings[row], rings[row + 1]];
+      if (!low || !high) continue;
+      const [under, over] = [corners(low), corners(high)];
+      for (let i = 0; i < 8; i++) {
+        const [p, q, r, s] = [
+          cornerAt(under, i),
+          cornerAt(under, i + 1),
+          cornerAt(over, i + 1),
+          cornerAt(over, i),
+        ];
+        if (row > 0 || i % 2) glass.add(p, q, r, s);
+        const lift = (point: Triple, by: number): Triple => [
+          point[0] * by,
+          point[1] + (by - 1) * 1.6,
+          point[2] * by,
+        ];
+        strut(hull, cream, lift(p, 1.015), lift(s, 1.015), 0.1);
+        strut(cabin, cove, lift(p, 0.982), lift(s, 0.982), 0.07);
+        if (row > 0) {
+          strut(hull, steel, lift(p, 1.012), lift(q, 1.012), 0.06);
+          strut(cabin, 0x7a868c, lift(p, 0.984), lift(q, 0.984), 0.045);
+        }
+      }
+    }
+    walls(cabin, inside(HEAD), inside(HEAD + 0.08, -0.04), cove, true, 'corners');
+    hull.tube(orange, 0.36, 0.48, 0.14, 8, { at: [0, 3.5, 0], turn: [0, Math.PI / 8, 0] });
+    cabin.tube(cove, 0.42, 0.42, 0.06, 12, { at: [0, 3.4, 0] });
+    glow.tube(0xffe2b4, 0.26, 0.26, 0.03, 16, { at: [0, 3.36, 0], grain: 0 });
+    for (let i = 1; i < 8; i += 2) {
+      const [p, q] = [cornerAt(corners(inside(0.74)), i), cornerAt(corners(inside(0.74)), i + 1)];
+      strut(cabin, 0x8b938f, p, q, 0.07);
+      strut(hull, steel, lerp(p, [0, 0.74, 0], -0.03), lerp(q, [0, 0.74, 0], -0.03), 0.09);
+    }
+  } else {
+    walls(cabin, inside(HEAD), inside(2.3), cove, true);
+    walls(cabin, inside(2.3), inside(2.64, roof), 0xa9ada6, true);
+    level(cabin, inside(2.64, roof), small ? [cove] : [cove, 0xa9ada6, cove], false);
+    walls(hull, outside(HEAD), outside(2.5), cream, false);
+    walls(hull, outside(2.5), outside(2.98, 0.42), pale, false);
+    level(hull, outside(2.98, 0.42), [seam, pale, cream], true);
+    if (small) {
+      hull.tube(dark, 0.3, 0.36, 0.1, 10, { at: [0, 3.0, 0] });
+      glow.tube(0xffe2b4, 0.34, 0.34, 0.03, 16, { at: [0, 2.62, 0], grain: 0 });
+    } else {
+      // Air handling on the roof, and a ladder of grab rails up one corner.
+      hull.tube(belly, 0.86, 0.98, 0.16, 16, { at: [0, 3.04, 0], grain: 0.02 });
+      hull.tube(steel, 0.34, 0.4, 0.2, 12, { at: [0.3, 3.2, 0.2] });
+      hull.box(orange, [0.5, 0.12, 0.34], { at: [-0.4, 3.16, -0.2] });
+      for (let i = 0; i < 6; i++)
+        hull.box(steel, [0.03, 0.03, 0.42], {
+          at: [2.29, 0.5 + i * 0.36, -2.29],
+          turn: [0, Math.PI / 4, 0],
+        });
+      cabin.hoop(0x7a868c, 1.2, 0.07, 24, { at: [0, 2.6, 0], turn: [Math.PI / 2, 0, 0], grain: 0 });
+      glow.hoop(0xffe2b4, 1.2, 0.045, 32, {
+        at: [0, 2.545, 0],
+        turn: [Math.PI / 2, 0, 0],
+        grain: 0,
+      });
+      glow.hoop(0xffcf90, 0.34, 0.03, 20, { at: [0, 2.6, 0], turn: [Math.PI / 2, 0, 0], grain: 0 });
+      for (let i = 0; i < 4; i++) {
+        const turn = Math.PI / 4 + (i * Math.PI) / 2;
+        glow.box(0xffcf90, [0.02, 0.03, 1.4], {
+          at: [Math.cos(turn) * 2.94, 2.2, -Math.sin(turn) * 2.94],
+          turn: [0, turn, 0],
+          grain: 0,
+        });
+      }
+    }
+  }
+  if (!small) {
+    // Ribs outside at each corner, and one dark panel number.
+    const foot = corners(outside(0));
+    const brow = corners(outside(2.5));
+    if (!glazed)
+      for (let i = 0; i < 8; i++) strut(hull, seam, cornerAt(foot, i), cornerAt(brow, i), 0.07);
+    for (let i = 0; i < 3; i++)
+      hull.box(dark, [0.02, i === 1 ? 0.2 : 0.34, 0.08], {
+        at: [2.9, 1.16, 1.12 + i * 0.13],
+        grain: 0,
+      });
+  }
+  doorways(hull, cabin, a, half);
+  const reach = small ? 0.62 : 1;
+  const lamps = warm.map((lamp) => ({
+    ...lamp,
+    at: [lamp.at[0] * reach, lamp.at[1], lamp.at[2] * reach] as Triple,
+    reach: lamp.reach * (small ? 0.75 : 1),
+  }));
+  return {
+    hull: hull.buildSmooth(0),
+    cabin: cabin.bakeRoom(lamps, fill, {
+      min: [-9, 0, -9],
+      max: [9, glazed ? 6 : 2.64, 9],
+    }),
+    glow: glow.build(0.001),
+    ...(glazed && { glass: glass.build() }),
+  };
+}
+
+// ------------------------------------------------------------------------------ Passages
+
+const around = Array.from({ length: 33 }, (_, i) => (i / 32) * Math.PI * 2);
+const tube = (x: number, grow = 0): Station => ({
+  x,
+  half: 1 + grow,
+  low: -grow,
+  high: 2.38 + grow,
+  square: 7,
+});
+const opening = (x: number): Station => ({ x, half: OPEN, low: 0, high: HEAD, square: 14 });
+const casing = (x: number, grow = 0): Station => ({
+  x,
+  half: 1.18 + grow,
+  low: -0.22 - grow,
+  high: 2.58 + grow,
+  square: 5,
+});
+
+/** One skin of a passage, less the cells under its glass. */
+function skin(
+  f: Forge,
+  stations: readonly Station[],
+  paint: Paint,
+  inward: boolean,
+  light: number,
+): void {
+  for (let i = 0; i + 1 < stations.length; i++) {
+    const pair = stations.slice(i, i + 2);
+    const [a, b] = pair;
+    if (!a || !b) continue;
+    const clear = light > 0 && Math.max(Math.abs(a.x), Math.abs(b.x)) <= light + 0.01;
+    if (!clear) f.loft(pair, around, paint, inward);
+    else {
+      f.loft(pair, around.slice(0, 5), paint, inward);
+      f.loft(pair, around.slice(12), paint, inward);
+    }
+  }
+}
+
+function passage(reach: number, light: number): { hull: Forge; cabin: Forge; glass: Pane } {
+  const hull = new Forge();
+  const cabin = new Forge();
+  const glass = new Pane();
+  const inner = reach - 0.12;
+  const cuts = [-inner, -1.2, -0.6, 0, 0.6, 1.2, inner].filter((x) => Math.abs(x) <= inner);
+  const lining: Paint = (x, y, z) => {
+    if (y < 0.02) return Math.abs(z) > 0.85 ? dark : 0x6d787d;
+    if (y < 0.72) return dado;
+    if (y > 1.3 && y < 1.42) return orange;
+    return y > 2.3 ? cove : Math.round(x / 0.6) % 2 ? 0xb7b19e : liner;
+  };
+  skin(
+    cabin,
+    cuts.map((x) => tube(x)),
+    lining,
+    true,
+    light,
+  );
+  const plate: Paint = (_x, y, z) =>
+    y < 0.35 ? belly : y < 0.5 ? seam : y > 2.4 && Math.abs(z) < 0.8 ? pale : cream;
+  skin(
+    hull,
+    cuts.map((x) => casing(x)),
+    plate,
+    false,
+    light,
+  );
+  for (const side of [-1, 1] as const) {
+    const inward = side > 0 ? -1 : 1;
+    cabin.collar(tube(side * inner), opening(side * inner), around, () => 0x8b9896, inward);
+    // Closes the corners between this rounded opening and the square one it joins.
+    cabin.collar(
+      { x: side * reach, half: OPEN + 0.07, low: -0.07, high: HEAD + 0.07, square: 40 },
+      opening(side * reach),
+      around,
+      () => 0x8b938f,
+      side,
+    );
+    hull.collar(casing(side * inner), opening(side * inner), around, () => seam, side > 0 ? 1 : -1);
+    const lip = [opening(side * inner), opening(side * reach)];
+    cabin.loft(side > 0 ? lip : lip.reverse(), around, () => orange, true);
+    // A bolted flange at each end.
+    for (const z of [-1, 1])
+      hull.box(steel, [0.1, HEAD + 0.36, 0.16], {
+        at: [side * (reach - 0.055), HEAD / 2, z * (OPEN + 0.092)],
+        grain: 0,
+      });
+    for (const y of [HEAD + 0.102, -0.102])
+      hull.box(steel, [0.1, 0.18, OPEN * 2], { at: [side * (reach - 0.055), y, 0], grain: 0 });
+  }
+  for (let i = 0; i < Math.floor(inner / 0.3) * 2; i++)
+    cabin.box(i % 4 ? 0x4d5a62 : 0x8d979b, [0.05, 0.02, 1.3], {
+      at: [-inner + 0.2 + i * 0.3, 0.008, 0],
+      grain: 0,
+    });
+  if (light > 0) {
+    const span = around.slice(4, 13);
+    for (let i = 0; i + 1 < span.length; i++) {
+      const [from = 0, to = 0] = [span[i], span[i + 1]];
+      const at = (x: number, angle: number): Triple => {
+        const c = Math.cos(angle);
+        const s = Math.sin(angle);
+        const p = 2 / 6;
+        return [x, 1.19 + 1.3 * Math.abs(s) ** p, 1.08 * Math.sign(c) * Math.abs(c) ** p];
+      };
+      for (const [x0, x1] of [
+        [-light, 0],
+        [0, light],
+      ] as const)
+        glass.add(at(x0, from), at(x0, to), at(x1, to), at(x1, from));
+    }
+    for (const x of [-light, 0, light])
+      for (let i = 0; i + 1 < span.length; i++) {
+        const [from = 0, to = 0] = [span[i], span[i + 1]];
+        const at = (angle: number, grow: number): Triple => {
+          const c = Math.cos(angle);
+          const s = Math.sin(angle);
+          return [
+            x,
+            1.19 + (1.26 + grow) * Math.abs(s) ** 0.33,
+            (1.05 + grow) * Math.sign(c) * Math.abs(c) ** 0.33,
+          ];
+        };
+        strut(hull, x ? cream : steel, at(from, 0.1), at(to, 0.1), 0.09);
+        strut(cabin, cove, at(from, -0.03), at(to, -0.03), 0.06);
+      }
+  }
+  return { hull, cabin, glass };
+}
+
+const passageLamps = (reach: number): Lamp[] => [
+  { at: [-reach * 0.55, 2.1, 0], colour: 0xffc98a, power: 1.05, reach: 1.1 },
+  { at: [reach * 0.55, 2.1, 0], colour: 0xffc98a, power: 1.05, reach: 1.1 },
+  { at: [0, 1.9, 0], colour: 0xa8dfe9, power: 0.5, reach: 1 },
+];
+const passageRoom = { min: [-9, 0, -1], max: [9, 2.38, 1] } as const;
+
+function corridor(): Parts {
+  const { hull, cabin, glass } = passage(2, 1.2);
+  const glow = new Forge(0);
+  for (const side of [-1, 1]) {
+    glow.box(0xffe2b4, [3.2, 0.03, 0.05], { at: [0, 1.36, side * 0.985], grain: 0 });
+    cabin.tube(steel, 0.024, 0.024, 3.4, 6, {
+      at: [0, 1.02, side * 0.94],
+      turn: [0, 0, Math.PI / 2],
+      grain: 0,
+    });
+    hull.tube(steel, 0.05, 0.05, 3.6, 6, { at: [0, 0.5, side * 1.2], turn: [0, 0, Math.PI / 2] });
+  }
+  return {
+    hull: hull.buildSmooth(0),
+    cabin: cabin.bakeRoom(passageLamps(2), fill, passageRoom),
+    glow: glow.build(0.001),
+    glass: glass.build(),
+  };
+}
+
+function airlock(): Parts {
+  const { hull, cabin } = passage(1.5, 0);
+  const glow = new Forge(0);
+  // Heavy ribs, a pump on each flank and a lit frame round the outer door.
+  for (const x of [-0.7, 0.1, 0.9])
+    hull.loft(
+      [
+        casing(x - 0.07, 0.02),
+        casing(x - 0.05, 0.1),
+        casing(x + 0.05, 0.1),
+        casing(x + 0.07, 0.02),
+      ],
+      around,
+      () => (x > 0.5 ? orange : seam),
+    );
+  for (const side of [-1, 1]) {
+    hull.tube(belly, 0.16, 0.16, 1.5, 10, {
+      at: [-0.2, 0.42, side * 1.3],
+      turn: [0, 0, Math.PI / 2],
+      grain: 0,
+    });
+    hull.tube(steel, 0.05, 0.05, 1.5, 8, { at: [0.4, 1.1, side * 1.27], grain: 0 });
+    hull.box(orange, [0.1, HEAD + 0.5, 0.1], { at: [1.46, HEAD / 2, side * 1.08], grain: 0 });
+    glow.box(0xffdca8, [0.03, 1.5, 0.05], { at: [1.515, 1.2, side * 1.08], grain: 0 });
+    // Rails, a drain and pipework inside.
+    cabin.tube(steel, 0.026, 0.026, 1.7, 6, {
+      at: [0, 1.06, side * 0.93],
+      turn: [0, 0, Math.PI / 2],
+      grain: 0,
+    });
+    cabin.tube(0x7a868c, 0.05, 0.05, 2.3, 8, {
+      at: [0, 2.16, side * 0.8],
+      turn: [0, 0, Math.PI / 2],
+      grain: 0,
+    });
+    glow.box(0xffe2b4, [1.7, 0.03, 0.05], { at: [0, 1.36, side * 0.985], grain: 0 });
+  }
+  hull.box(orange, [0.1, 0.1, 2.26], { at: [1.46, HEAD + 0.28, 0], grain: 0 });
+  hull.box(dark, [0.5, 0.08, 1.7], { at: [1.36, -0.12, 0], grain: 0 });
+  cabin.box(dark, [0.9, 0.01, 0.9], { at: [0, 0.006, 0], grain: 0 });
+  for (let i = 0; i < 6; i++)
+    cabin.box(steel, [0.05, 0.02, 0.86], { at: [-0.36 + i * 0.145, 0.014, 0], grain: 0 });
+  glow.box(0xffe2b4, [1.4, 0.03, 0.3], { at: [0, 2.36, 0], grain: 0 });
+  return {
+    hull: hull.buildSmooth(0),
+    cabin: cabin.bakeRoom(passageLamps(1.4), fill, passageRoom),
+    glow: glow.build(0.001),
+  };
+}
+
+/** A bay of curved glass, with a seat running along it. */
+function windowSeat(): Parts {
+  const hull = new Forge();
+  const cabin = new Forge();
+  const glow = new Forge(0);
+  const glass = new Pane();
+  const back = -0.8;
+  // Floor, ceiling, the wall round the doorway and two short side walls.
+  sheet(
+    cabin,
+    [
+      [back, 0, 1.45],
+      [0.5, 0, 1.45],
+      [0.5, 0, -1.45],
+      [back, 0, -1.45],
+    ],
+    0x6d787d,
+    3,
+    6,
+  );
+  sheet(
+    cabin,
+    [
+      [back, 2.4, -1.45],
+      [0.2, 2.4, -1.45],
+      [0.2, 2.4, 1.45],
+      [back, 2.4, 1.45],
+    ],
+    cove,
+    2,
+    5,
+  );
+  for (const side of [-1, 1] as const) {
+    const wall = (y0: number, y1: number, tint: number) => {
+      const quad: [Triple, Triple, Triple, Triple] =
+        side < 0
+          ? [
+              [back, y0, -OPEN],
+              [back, y0, -1.45],
+              [back, y1, -1.45],
+              [back, y1, -OPEN],
+            ]
+          : [
+              [back, y0, 1.45],
+              [back, y0, OPEN],
+              [back, y1, OPEN],
+              [back, y1, 1.45],
+            ];
+      // Facing into the bay, towards +X.
+      sheet(cabin, [quad[1], quad[0], quad[3], quad[2]].reverse() as typeof quad, tint);
+      const cheek: [Triple, Triple, Triple, Triple] = [
+        [back, y0, side * 1.45],
+        [0.3, y0, side * 1.45],
+        [0.3, y1, side * 1.45],
+        [back, y1, side * 1.45],
+      ];
+      const face: [Triple, Triple, Triple, Triple] =
+        side < 0 ? cheek : [cheek[1], cheek[0], cheek[3], cheek[2]];
+      sheet(cabin, face, tint, 3, 1);
+      const skinned = cheek.map(([x, y, z]) => [x, y, z * 1.11] as Triple) as typeof cheek;
+      sheet(
+        hull,
+        side < 0 ? [skinned[1], skinned[0], skinned[3], skinned[2]] : skinned,
+        y1 < 0.75 ? belly : cream,
+      );
+    };
+    wall(0, 0.72, dado);
+    wall(0.72, 1.02, liner);
+    wall(1.02, 1.09, orange);
+    wall(1.09, 2.2, liner);
+    wall(2.2, 2.4, cove);
+  }
+  cabin.quad([back, 2.2, OPEN], [back, 2.2, -OPEN], [back, 2.4, -OPEN], [back, 2.4, OPEN], [cove]);
+  // The hull behind, above and below.
+  for (const [y0, y1, z0, z1] of [
+    [-0.2, 2.6, -1.61, -OPEN],
+    [-0.2, 2.6, OPEN, 1.61],
+    [HEAD, 2.6, -OPEN, OPEN],
+    [-0.2, 0, -OPEN, OPEN],
+  ] as const)
+    sheet(
+      hull,
+      [
+        [-0.92, y0, z0],
+        [-0.92, y0, z1],
+        [-0.92, y1, z1],
+        [-0.92, y1, z0],
+      ],
+      seam,
+    );
+  sheet(
+    hull,
+    [
+      [-0.92, 2.6, 1.61],
+      [0.3, 2.6, 1.61],
+      [0.3, 2.6, -1.61],
+      [-0.92, 2.6, -1.61],
+    ],
+    pale,
+  );
+  sheet(
+    hull,
+    [
+      [-0.92, -0.2, -1.61],
+      [0.9, -0.2, -1.4],
+      [0.9, -0.2, 1.4],
+      [-0.92, -0.2, 1.61],
+    ],
+    belly,
+  );
+  // The glass leans out and round in seven panes.
+  const steps = 7;
+  const line = (i: number, y: number): Triple => {
+    const angle = -Math.PI / 2 + (i / steps) * Math.PI;
+    const bow = y < 0.5 ? 0.82 : y < 1.8 ? 0.94 : y < 2.3 ? 0.8 : 0.2;
+    return [0.24 + bow * Math.cos(angle), y, 1.5 * Math.sin(angle)];
+  };
+  const rows = [0.42, 1.7, 2.24, 2.5];
+  for (let i = 0; i < steps; i++) {
+    for (let r = 0; r + 1 < rows.length; r++) {
+      const [y0 = 0, y1 = 0] = [rows[r], rows[r + 1]];
+      glass.add(line(i, y0), line(i + 1, y0), line(i + 1, y1), line(i, y1));
+      if (i > 0) {
+        strut(hull, cream, line(i, y0), line(i, y1), 0.055);
+      }
+      strut(hull, r ? steel : cream, line(i, y0), line(i + 1, y0), r ? 0.045 : 0.09);
+    }
+    const [p, q] = [line(i, 0.42), line(i + 1, 0.42)];
+    hull.quad([q[0], -0.2, q[2]], [p[0], -0.2, p[2]], p, q, [belly]);
+    // The seat: a plinth, a long cushion and a rug's worth of warmth.
+    const tuck = ([x, y, z]: Triple, by: number, up: number): Triple => [
+      0.24 + (x - 0.24) * by,
+      y + up,
+      z * by,
+    ];
+    const [a, b] = [tuck(p, 0.97, 0), tuck(q, 0.97, 0)];
+    const [c, d] = [tuck(q, 0.3, 0), tuck(p, 0.3, 0)];
+    cabin.quad(c, b, a, d, [i % 2 ? 0x4d7890 : 0x45708a]);
+    cabin.quad([d[0], 0, d[2]], [c[0], 0, c[2]], c, d, [0x8d8468]);
+  }
+  // Its two ends face the room.
+  for (const [z0, z1] of [
+    [-1.455, -0.45],
+    [0.45, 1.455],
+  ] as const)
+    sheet(
+      cabin,
+      [
+        [0.24, 0, z0],
+        [0.24, 0, z1],
+        [0.24, 0.42, z1],
+        [0.24, 0.42, z0],
+      ],
+      0x8d8468,
+      2,
+    );
+  for (const [z, turn, tint] of [
+    [-0.86, 0.5, orange],
+    [0.92, -0.6, 0xe6dcc0],
+  ] as const)
+    cabin.panel(
+      tint,
+      [0.12, 0.36, 0.4],
+      { at: [0.62, 0.64, z], turn: [0, turn, 0.25], grain: 0 },
+      0.05,
+    );
+  strut(hull, orange, [0.24, 2.56, -1.55], [0.24, 2.56, 1.55], 0.12);
+  glow.box(0xffcf90, [0.04, 0.03, 2.5], { at: [0.1, 2.37, 0], grain: 0 });
+  const lamps: Lamp[] = [
+    { at: [-0.3, 2.2, 0], colour: 0xffc98a, power: 1.1, reach: 1.2 },
+    { at: [0.9, 1.4, 0], colour: 0x9fdcec, power: 0.7, reach: 1 },
+  ];
+  for (const z of [-1, 1])
+    hull.box(steel, [0.14, HEAD + 0.36, 0.16], { at: [-0.925, HEAD / 2, z * 0.892], grain: 0 });
+  for (const y of [HEAD + 0.102, -0.102])
+    hull.box(steel, [0.14, 0.18, OPEN * 2], { at: [-0.925, y, 0], grain: 0 });
+  const side = (p: Triple, q: Triple, r: Triple, s: Triple, tint: number) => {
+    sheet(cabin, [p, q, r, s], tint);
+  };
+  side([-1, 0, OPEN], [back, 0, OPEN], [back, 0, -OPEN], [-1, 0, -OPEN], 0x6d787d);
+  side([-1, HEAD, -OPEN], [back, HEAD, -OPEN], [back, HEAD, OPEN], [-1, HEAD, OPEN], cove);
+  side([-1, 0, -OPEN], [back, 0, -OPEN], [back, HEAD, -OPEN], [-1, HEAD, -OPEN], orange);
+  side([back, 0, OPEN], [-1, 0, OPEN], [-1, HEAD, OPEN], [back, HEAD, OPEN], orange);
+  return {
+    hull: hull.buildSmooth(0),
+    cabin: cabin.bakeRoom(lamps, fill, { min: [-9, 0, -1.45], max: [9, 2.4, 1.45] }),
+    glow: glow.build(0.001),
+    glass: glass.build(),
+  };
+}
+
+// --------------------------------------------------------------------------- Port covers
+
+/**
+ * What closes an opening that leads nowhere yet: a panel with a big round window. Its origin is
+ * on the floor in the port, with +X pointing out of the room.
+ */
+export function cover(): Parts {
+  const hull = new Forge();
+  const cabin = new Forge();
+  const glow = new Forge(0);
+  const glass = new Pane();
+  const radius = 0.6;
+  const sill = 0.72;
+  const middle = 1.38;
+  const turns = [
+    ...Array.from({ length: 28 }, (_, i) => (i / 28) * Math.PI * 2),
+    ...[-1, 1].flatMap((z) => [HEAD - middle, sill - middle].map((y) => Math.atan2(y, z * OPEN))),
+  ]
+    .map((angle) => (angle + Math.PI * 2) % (Math.PI * 2))
+    .sort((a, b) => a - b);
+  const rim = (angle: number, x: number): Triple => {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const t = Math.min(
+      OPEN / Math.max(1e-6, Math.abs(c)),
+      (s > 0 ? HEAD - middle : middle - sill) / Math.max(1e-6, Math.abs(s)),
+    );
+    return [x, middle + s * t, c * t];
+  };
+  const hole = (angle: number, x: number, r = radius): Triple => [
+    x,
+    middle + Math.sin(angle) * r,
+    Math.cos(angle) * r,
+  ];
+  for (let i = 0; i < turns.length; i++) {
+    const [p = 0, q = 0] = [turns[i], turns[(i + 1) % turns.length]];
+    hull.quad(rim(p, -0.08), hole(p, -0.08), hole(q, -0.08), rim(q, -0.08), [cream]);
+    cabin.quad(hole(p, -0.16), rim(p, -0.16), rim(q, -0.16), hole(q, -0.16), [liner]);
+    cabin.quad(hole(q, -0.08), hole(p, -0.08), hole(p, -0.16), hole(q, -0.16), [steel]);
+    glass.add([-0.12, middle, 0], hole(p, -0.12), hole(q, -0.12), [-0.12, middle, 0], 0.09);
+  }
+  // The bands of the wall carry on across the panel.
+  for (const [low, high, tint, own] of [
+    [0, 0.1, belly, dark],
+    [0.1, sill, belly, dado],
+  ] as const) {
+    const edge = (x: number): [Triple, Triple, Triple, Triple] => [
+      [x, low, OPEN],
+      [x, low, -OPEN],
+      [x, high, -OPEN],
+      [x, high, OPEN],
+    ];
+    sheet(hull, edge(-0.08), tint, 2);
+    const [a, b, c, d] = edge(-0.16);
+    sheet(cabin, [b, a, d, c], own, 3, 2);
+  }
+  hull.hoop(orange, radius + 0.05, 0.05, 28, {
+    at: [-0.07, middle, 0],
+    turn: [0, Math.PI / 2, 0],
+    grain: 0,
+  });
+  cabin.hoop(0x8b938f, radius + 0.04, 0.04, 28, {
+    at: [-0.17, middle, 0],
+    turn: [0, Math.PI / 2, 0],
+    grain: 0,
+  });
+  for (let i = 0; i < 8; i++) {
+    const [, y, z] = hole((i * Math.PI) / 4 + 0.39, 0, radius + 0.11);
+    cabin.tube(steel, 0.022, 0.022, 0.03, 6, {
+      at: [-0.175, y, z],
+      turn: [0, 0, Math.PI / 2],
+      grain: 0,
+    });
+  }
+  glow.box(0xffcf90, [0.02, 0.025, 0.9], { at: [-0.18, 2.12, 0], grain: 0 });
+  return {
+    hull: hull.buildSmooth(0),
+    cabin: cabin.bakeRoom(
+      [
+        { at: [-2.9, 2.45, 0], colour: 0xffc98a, power: 1.6, reach: 1.9 },
+        { at: [-1.4, 1.2, 0], colour: 0xffd9a8, power: 0.5, reach: 1.6 },
+      ],
+      fill,
+      { min: [-9, 0, -9], max: [9, 9, 9] },
+    ),
+    glow: glow.build(0.001),
+    glass: glass.build(),
+  };
+}
+
+/** One leaf of an airlock door. It hangs from its outer edge and folds towards it. */
+export function doorLeaf(): BufferGeometry {
+  const f = new Forge(0);
+  f.box(cream, [0.07, HEAD - 0.02, OPEN], { at: [0, HEAD / 2, -OPEN / 2], grain: 0 });
+  for (const x of [-1, 1]) {
+    f.box(orange, [0.02, HEAD - 0.1, 0.07], { at: [x * 0.04, HEAD / 2, -OPEN + 0.05], grain: 0 });
+    f.box(seam, [0.02, 0.08, OPEN - 0.1], { at: [x * 0.04, 0.55, -OPEN / 2], grain: 0 });
+    f.box(0x2d5a6c, [0.02, 0.74, 0.3], {
+      at: [x * 0.037, 1.45, -OPEN / 2],
+      tip: 0x8fd8e8,
+      grain: 0,
+    });
+    f.box(steel, [0.05, 0.3, 0.04], { at: [x * 0.055, 1.02, -OPEN + 0.18], grain: 0 });
+  }
+  return f.build(0.001);
+}
+
+// -------------------------------------------------------------------------------- Batches
+
+const point = new Vector3();
+const normal = new Vector3();
+
+/** Gathers placed copies of shared shapes into one geometry, so a habitat costs a few draws. */
+export class Batch {
+  private readonly positions: number[] = [];
+  private readonly normals: number[] = [];
+  private readonly colours: number[] = [];
+  constructor(private readonly channels: 3 | 4 = 3) {}
+
+  add(shape: BufferGeometry | undefined, matrix: Matrix4, turn: Matrix3): this {
+    if (!shape) return this;
+    const position = shape.getAttribute('position');
+    const facing = shape.getAttribute('normal');
+    const colour = shape.getAttribute('color');
+    for (let i = 0; i < position.count; i++) {
+      point.fromBufferAttribute(position, i).applyMatrix4(matrix);
+      normal.fromBufferAttribute(facing, i).applyMatrix3(turn);
+      this.positions.push(point.x, point.y, point.z);
+      this.normals.push(normal.x, normal.y, normal.z);
+      this.colours.push(colour.getX(i), colour.getY(i), colour.getZ(i));
+      if (this.channels === 4) this.colours.push(colour.getW(i));
+    }
+    return this;
+  }
+  get empty(): boolean {
+    return !this.positions.length;
+  }
+  build(): BufferGeometry {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
+    geometry.setAttribute('normal', new Float32BufferAttribute(this.normals, 3));
+    geometry.setAttribute('color', new Float32BufferAttribute(this.colours, this.channels));
+    geometry.computeBoundingSphere();
+    return geometry;
+  }
+}
+
+// ----------------------------------------------------------------------- Outdoor fixtures
+
+function solar(): Parts {
+  const f = new Forge();
+  const glow = new Forge(0);
+  for (let i = 0; i < 4; i++) {
+    const turn = Math.PI / 4 + (i * Math.PI) / 2;
+    f.box(steel, [0.9, 0.07, 0.12], {
+      at: [Math.cos(turn) * 0.45, 0.06, -Math.sin(turn) * 0.45],
+      turn: [0, turn, 0],
+    });
+    f.tube(dark, 0.12, 0.15, 0.1, 8, { at: [Math.cos(turn) * 0.86, 0.04, -Math.sin(turn) * 0.86] });
+  }
+  f.tube(steel, 0.07, 0.1, 1.5, 10, { at: [0, 0.8, 0], grain: 0 });
+  f.box(orange, [0.3, 0.3, 0.24], { at: [0.02, 0.5, 0] });
+  f.tube(dark, 0.1, 0.1, 0.5, 10, { at: [0, 1.6, 0], turn: [Math.PI / 2, 0, 0], grain: 0 });
+  // Two leaves of cells on a frame that leans to the south-west, where the light comes from.
+  const lean = -0.5;
+  const place = (x: number, y: number, z: number): Triple => [
+    x * Math.cos(lean) - y * Math.sin(lean),
+    1.7 + x * Math.sin(lean) + y * Math.cos(lean),
+    z,
+  ];
+  for (const side of [-1, 1]) {
+    f.box(steel, [1.7, 0.05, 1.18], { at: place(0, 0, side * 0.62), turn: [0, 0, lean], grain: 0 });
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 3; j++)
+        f.box(0x1d3f60, [0.38, 0.03, 0.35], {
+          at: place(-0.6 + i * 0.4, 0.035, side * 0.62 + (j - 1) * 0.37),
+          turn: [0, 0, lean],
+          tip: 0x3f7fae,
+          grain: 0.16,
+        });
+  }
+  glow.box(0x86f3c8, [0.02, 0.05, 0.12], { at: [0.18, 0.54, 0], grain: 0 });
+  return { hull: f.buildSmooth(0.2), glow: glow.build(0.001) };
+}
+
+function thermal(): Parts {
+  const f = new Forge();
+  const glow = new Forge(0);
+  f.tube(belly, 0.62, 0.8, 0.34, 14, { at: [0, 0.17, 0] });
+  f.tube(cream, 0.5, 0.6, 0.9, 14, { at: [0, 0.76, 0], tip: pale, grain: 0.02 });
+  for (let i = 0; i < 5; i++)
+    f.hoop(i % 2 ? 0x8a5a41 : seam, 0.6 - i * 0.015, 0.05, 18, {
+      at: [0, 0.42 + i * 0.17, 0],
+      turn: [Math.PI / 2, 0, 0],
+      grain: 0,
+    });
+  f.tube(orange, 0.36, 0.5, 0.2, 14, { at: [0, 1.3, 0], grain: 0 });
+  for (let i = 0; i < 6; i++)
+    f.box(steel, [0.32, 0.6, 0.03], {
+      at: [Math.cos(i * 1.047) * 0.2, 1.68, -Math.sin(i * 1.047) * 0.2],
+      turn: [0, i * 1.047, 0],
+    });
+  f.tube(dark, 0.09, 0.09, 1.2, 8, { at: [0.72, 0.3, 0.1], turn: [0, 0, 1.1] });
+  f.tube(dark, 0.16, 0.2, 0.14, 10, { at: [0.74, 0.06, 0.1] });
+  glow.hoop(0xffa04a, 0.44, 0.03, 20, { at: [0, 1.42, 0], turn: [Math.PI / 2, 0, 0], grain: 0 });
+  glow.box(0x86f3c8, [0.02, 0.05, 0.12], { at: [-0.6, 0.9, 0], grain: 0 });
+  return { hull: f.buildSmooth(0.2), glow: glow.build(0.001) };
+}
+
+/** Lamps lean down and forward along +X. `habitat.ts` draws the light itself. */
+export const beamFrom: Triple = [0.24, 2.7, 0];
+function floodlight(): Parts {
+  const f = new Forge();
+  const glow = new Forge(0);
+  for (let i = 0; i < 3; i++) {
+    const turn = (i * Math.PI * 2) / 3;
+    f.tube(steel, 0.022, 0.03, 0.9, 6, {
+      at: [Math.cos(turn) * 0.24, 0.38, -Math.sin(turn) * 0.24],
+      turn: [Math.sin(turn) * 0.55, 0, Math.cos(turn) * 0.55],
+    });
+  }
+  f.tube(steel, 0.035, 0.05, 2.5, 8, { at: [0, 1.4, 0], grain: 0 });
+  f.box(orange, [0.18, 0.3, 0.18], { at: [0, 0.9, 0] });
+  f.box(dark, [0.1, 0.1, 0.9], { at: [0.03, 2.68, 0], grain: 0 });
+  for (const side of [-1, 1]) {
+    const at: Triple = [0.14, 2.7, side * 0.27];
+    f.tube(cream, 0.17, 0.11, 0.24, 12, { at, turn: [0, 0, -Math.PI / 2 - 0.42], grain: 0 });
+    glow.tube(0xfff0d0, 0.145, 0.145, 0.02, 14, {
+      at: [at[0] + 0.115, at[1] - 0.052, at[2]],
+      turn: [0, 0, -Math.PI / 2 - 0.42],
+      grain: 0,
+    });
+  }
+  return { hull: f.buildSmooth(0.2), glow: glow.build(0.001) };
+}
+
+const makers: Readonly<Record<string, () => Parts>> = {
+  room: () => drum(3, false),
+  dome: () => drum(3, true),
+  junction: () => drum(1.5, false),
+  corridor,
+  airlock,
+  window: windowSeat,
+  solar,
+  thermal,
+  floodlight,
+  ...fittings,
+};
+
+/** Every shape is built once, the first time something needs it. */
+export class ModelShop {
+  private readonly made = new Map<string, Parts>();
+  get(shape: string): Parts {
+    let parts = this.made.get(shape);
+    if (!parts) {
+      const maker = shape === 'cover' ? cover : makers[shape];
+      if (!maker) throw new Error(`No model for ${shape}`);
+      this.made.set(shape, (parts = maker()));
+    }
+    return parts;
+  }
+  dispose(): void {
+    for (const parts of this.made.values()) for (const layer of layers) parts[layer]?.dispose();
+    this.made.clear();
+  }
+}
