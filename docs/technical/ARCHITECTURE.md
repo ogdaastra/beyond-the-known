@@ -74,6 +74,7 @@ All service interfaces are in `src/contracts/services.ts`, all events in
 | `RenderService`      | A1    | Scene, camera, adding objects, quality presets, stats  |
 | `PhysicsService`     | A1    | Character bodies, colliders, raycasts (Rapier)         |
 | `WorldService`       | A2    | Terrain height, water, regions, streaming focus, spawn |
+| `SkyService`         | A2    | Time of day, weather, sunlight, passing time in a rest |
 | `InputService`       | A5    | Action-mapped keyboard and mouse, rebinding            |
 | `DiscoveryService`   | A5    | Evidence and insights                                  |
 | `AudioService`       | A6    | Cues, ambience, listener, volume                       |

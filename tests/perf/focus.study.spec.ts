@@ -64,15 +64,9 @@ test('low preset at the playable spawn with the resident focus area', async ({ p
         });
       }
       return (
-        [
-          'open-glove',
-          'grip',
-          'held-scanner',
-          'coast-grain',
-          'coast-rock',
-          'coast-vane',
-          'coast-cloud',
-        ].every((name) => uploaded.has(name)) &&
+        ['open-glove', 'grip', 'held-scanner', 'coast-grain', 'coast-rock', 'coast-vane'].every(
+          (name) => uploaded.has(name),
+        ) &&
         sites === 13 &&
         plants === 6 &&
         render.scene.getObjectsByProperty('name', 'basin-outcrops').length === 6 &&

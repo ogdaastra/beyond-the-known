@@ -12,7 +12,7 @@ test('default coast draws both relief finishes at the starting view', async ({ p
   });
   await page.goto('/?debug');
   await page.waitForFunction(() =>
-    (window as Host).__BTK__?.render.scene.getObjectByName('coast-cloud'),
+    (window as Host).__BTK__?.render.scene.getObjectByName('day-sky'),
   );
   const changed = await page.evaluate(async () => {
     const game = (window as Host).__BTK__;
@@ -68,7 +68,7 @@ test('the two distant cliff profiles show relief through the haze at spawn', asy
     const scene = (window as Host).__BTK__?.render.scene;
     const fins = scene?.getObjectByName('basin-horizon-fins');
     return (
-      scene?.getObjectByName('coast-cloud') &&
+      scene?.getObjectByName('day-sky') &&
       fins &&
       'material' in fins &&
       (fins.material as { map?: { name: string } }).map?.name === 'coast-cliff'

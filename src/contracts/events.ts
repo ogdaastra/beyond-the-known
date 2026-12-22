@@ -19,9 +19,10 @@ import type {
   SaveSlotId,
   VehicleId,
 } from './ids';
-import type { Vec3 } from './math';
+import type { Vec2, Vec3 } from './math';
 import type { InteractionVerb, Medium, MovementMode } from './player';
 import type { QualityPreset } from './quality';
+import type { SkyPhase, WeatherKind } from './services';
 
 export type ChunkLod = 'full' | 'low';
 export type SaveReason = 'manual' | 'auto' | 'checkpoint';
@@ -38,6 +39,17 @@ export interface GameEventMap {
   'world:region-entered': { readonly region: RegionId; readonly previous: RegionId | null };
   'world:chunk-loaded': { readonly chunk: string; readonly lod: ChunkLod };
   'world:chunk-unloaded': { readonly chunk: string };
+  /** The hour moved on. `slept` when the player was not there to see it. */
+  'sky:phase-changed': { readonly phase: SkyPhase; readonly slept: boolean };
+  /** A front can be seen coming, or the weather overhead has changed. */
+  'weather:changed': {
+    readonly weather: WeatherKind;
+    readonly stage: 'approaching' | 'arrived';
+    /** Where it comes from, as a unit XZ vector. */
+    readonly from: Vec2;
+  };
+  /** Thunder reaches the player some time after the light does. 0 is overhead, 1 is far away. */
+  'weather:thunder': { readonly distance: number };
 
   // Player and interaction (Agent 5)
   'player:spawned': { readonly position: Vec3 };

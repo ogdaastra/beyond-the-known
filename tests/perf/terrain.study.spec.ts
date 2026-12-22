@@ -17,7 +17,7 @@ test('terrain submission preserves every pixel in the default game', async ({ pa
     const render = game.render as ThreeRenderService;
     return (
       render.scene.getObjectsByProperty('name', 'basin-outcrops').length === 4 &&
-      render.scene.getObjectByName('coast-cloud') &&
+      render.scene.getObjectByName('day-sky') &&
       render.view.scene.getObjectByName('held-scanner') &&
       [-16, 16].every((x) => [-16, 16].every((z) => game.world.heightAt(x, z) !== null))
     );

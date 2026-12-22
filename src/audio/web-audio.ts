@@ -3,6 +3,8 @@ import { EngineVoice, voices } from './engine-voice';
 import { fieldSounds, renderSound } from './field-sounds';
 import { habitatSounds } from './habitat-sounds';
 import { vehicleSounds } from './vehicle-sounds';
+import { weatherSounds } from './weather-sounds';
+import { RainVoice } from './rain-voice';
 import { RoomVoice } from './room-voice';
 import { Coast, windExposure, type CoastTracks } from './coast';
 import { Vector3 } from 'three';
@@ -65,7 +67,7 @@ export function diveCue(previous: Phase, phase: Phase): AudioCueId | null {
 
 // Small original synthesised cues keep v0 independent of downloads and decoding.
 /** Every sound that is computed rather than recorded. */
-const computed = new Map([...fieldSounds, ...habitatSounds, ...vehicleSounds]);
+const computed = new Map([...fieldSounds, ...habitatSounds, ...vehicleSounds, ...weatherSounds]);
 
 const cues = new Map<AudioCueId, Tone>([
   [
@@ -247,11 +249,13 @@ export class WebAudio implements AudioService, GameSystem {
   private readonly enginesHeard = new Set<string>();
   private room: RoomVoice | undefined;
   private roomHeard = false;
+  private rain: RainVoice | undefined;
+  private rainHeard = false;
   private shelter: 'none' | 'powered' | 'dark' = 'none';
   private deep = false;
   private enclosed = false;
   private sampleIn = 0;
-  private services?: Pick<GameServices, 'bus' | 'world' | 'clock' | 'physics'>;
+  private services?: Pick<GameServices, 'bus' | 'world' | 'clock' | 'physics' | 'sky'>;
   private bed: AudioHandle | null = null;
   private desired: AudioCueId | null = null;
   private level = 1;
@@ -300,8 +304,8 @@ export class WebAudio implements AudioService, GameSystem {
     return this.context?.state === 'running' && !this.events.signal.aborted;
   }
 
-  init({ bus, render, world, clock, physics, content }: GameServices): void {
-    this.services = { bus, world, clock, physics };
+  init({ bus, render, world, clock, physics, content, sky }: GameServices): void {
+    this.services = { bus, world, clock, physics, ...(sky && { sky }) };
     this.camera = render.camera;
     const unlock = () => {
       if (!this.unlocked)
@@ -383,6 +387,14 @@ export class WebAudio implements AudioService, GameSystem {
       bus.on('shelter:changed', ({ inside, powered }) => {
         this.shelter = inside ? (powered ? 'powered' : 'dark') : 'none';
         this.settle();
+      }),
+      bus.on('weather:thunder', ({ distance }) => {
+        // Down here a storm is somebody else's.
+        if (this.deep) return;
+        const muffled = this.underwater ? 0.25 : this.shelter === 'none' ? 1 : 0.5;
+        this.play(audioCueId(distance < 0.45 ? 'thunder_near' : 'thunder_far'), {
+          volume: muffled * (1 - 0.4 * distance),
+        });
       }),
       // A menu stops the world, so nothing should be left running behind it.
       bus.on('engine:paused', ({ paused }) => {
@@ -621,6 +633,20 @@ export class WebAudio implements AudioService, GameSystem {
     return handle;
   }
 
+  private listenForRain(rain: number, depth: number): void {
+    const { context, ambience } = this;
+    if (!context || !ambience) return;
+    // It fades out a few metres down.
+    const amount = rain * Math.max(0, 1 - depth / 7);
+    if (amount > 0) this.rain ??= new RainVoice(context, ambience);
+    const roofed = this.shelter !== 'none';
+    this.rain?.set(amount, roofed);
+    if (!this.rainHeard && amount > 0.12) {
+      this.rainHeard = true;
+      this.caption(roofed ? 'Rain drums on the roof.' : 'Rain begins to fall.');
+    } else if (rain < 0.02) this.rainHeard = false;
+  }
+
   setListener([x, y, z]: Vec3, [fx, fy, fz]: Vec3): void {
     const listener = this.context?.listener;
     if (!listener) return;
@@ -656,11 +682,16 @@ export class WebAudio implements AudioService, GameSystem {
           }
         }
         const walls = this.shelter === 'none' ? 1 : 0.15;
-        const exposure = walls * windExposure(this.position, depth);
-        if (!this.exposed && exposure > 0.7) {
+        const ridge = windExposure(this.position, depth);
+        if (!this.exposed && walls * ridge > 0.7) {
           this.exposed = true;
           this.caption('Wind rises over the ridge.');
-        } else if (exposure < 0.35) this.exposed = false;
+        } else if (walls * ridge < 0.35) this.exposed = false;
+        // Weather finds the sheltered places too.
+        const { sky } = this.services;
+        const gale = sky && depth === 0 ? Math.max(0, (sky.wind - 0.25) / 0.75) : 0;
+        const exposure = walls * Math.min(1.25, ridge + 0.8 * gale);
+        if (sky) this.listenForRain(sky.rain, depth);
         this.coast?.sample(
           this.services.world,
           this.position,
@@ -684,6 +715,7 @@ export class WebAudio implements AudioService, GameSystem {
     this.coast = undefined;
     for (const voice of this.engines.values()) voice.stop();
     this.room?.stop();
+    this.rain?.stop();
     for (const off of this.subscriptions) off();
     for (const voice of this.voices) voice.stop();
     this.voices.clear();

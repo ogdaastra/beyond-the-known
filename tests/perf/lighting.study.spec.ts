@@ -10,7 +10,7 @@ test('the warm basin key casts a contact edge on the trail shoulders even on low
   await page.goto('/?debug');
   await page.waitForFunction(() =>
     (window as Window & { __BTK__?: GameServices }).__BTK__?.render.scene.getObjectByName(
-      'coast-cloud',
+      'day-sky',
     ),
   );
   const result = await page.evaluate(() => {

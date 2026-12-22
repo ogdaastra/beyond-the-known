@@ -197,6 +197,33 @@ it('makes, stores and shares power', () => {
   expect(home.power.charge).toBe(capacity);
 });
 
+it('makes solar power only while there is sun, and keeps what was made before', () => {
+  const habitats = make();
+  const { home } = first(habitats);
+  const [x, , z] = home.origin;
+  build(habitats, 'hab_solar', aim([x, 9.6, z + 12], [x, 8, z + 7]));
+  const best = habitats.flow(home).made;
+  habitats.shine(0.5);
+  expect(habitats.flow(home).made).toBeCloseTo(best / 2);
+  home.power.charge = 10;
+  clock += 20;
+  const before = home.power.charge;
+  expect(before).toBeGreaterThan(10);
+  habitats.shine(0);
+  // Night falls. The cells hold what they have, and start to give it back.
+  expect(home.power.charge).toBeCloseTo(before);
+  expect(home.power.perSecond).toBeLessThan(0);
+  clock += 60;
+  expect(home.power.charge).toBeLessThan(before);
+  habitats.shine(1);
+  expect(home.power.perSecond).toBeGreaterThan(0);
+  // Heat from below does not care what time it is.
+  const tap = { module: 'hab_thermal', x: 0, y: 0, z: 0, turn: 0, host: null, bay: null, id: 9 };
+  const noon = habitats.output({ ...tap, depth: 0 });
+  habitats.shine(0);
+  expect(habitats.output({ ...tap, depth: 0 })).toBe(noon);
+});
+
 it('rewards a different place for each kind of power', () => {
   const habitats = make();
   const solar = { module: 'hab_solar', x: 0, y: 0, z: 0, turn: 0, host: null, bay: null, id: 1 };

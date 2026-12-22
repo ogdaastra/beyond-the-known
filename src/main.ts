@@ -6,7 +6,7 @@
  */
 import { landmarkGeometry } from './rendering/materials/landmarks';
 import { placeHorizon } from './world/horizon';
-import { BoxGeometry, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial } from 'three';
+import { BoxGeometry, Mesh, MeshStandardMaterial } from 'three';
 import {
   discoveryId,
   entityId,
@@ -110,6 +110,7 @@ import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { mountReturn, returnTarget } from './world/homeward';
 import { mountLookout } from './world/lookout';
+import { Sky } from './world/sky';
 import { mountDivide } from './world/divide';
 import { makeBearings } from './world/wayfinding';
 import { makeApproach } from './world/trail';
@@ -219,20 +220,10 @@ function lightBasin({ render }: GameServices, finish?: Finish): () => void {
   const removeHorizon = placeHorizon(horizonView(render, finish), landmarkGeometry);
   const removeSummit = attachSummit(render, finish);
   const removeOverlooks = attachOverlooks(render, finish);
-  const sky = new HemisphereLight(0xe2edff, 0x796781, 1.34);
-  const sun = new DirectionalLight(0xffc088, 3.7);
-  // Match the azimuth of the sky disc and the baked contact shadows.
-  sun.position.set(0.48, 0.54, -1);
-  render.add(sky);
-  render.add(sun);
   return () => {
     removeHorizon();
     removeSummit();
     removeOverlooks();
-    render.remove(sun);
-    render.remove(sky);
-    sun.dispose();
-    sky.dispose();
   };
 }
 
@@ -295,7 +286,7 @@ async function boot(): Promise<void> {
     render.quality.preset,
   );
   const content = createContentService(bundle);
-  const coast = set === 'main' ? createCoastFinishes(bus, render.cloudLayer) : undefined;
+  const coast = set === 'main' ? createCoastFinishes(render) : undefined;
   const finish = coast && withRelief(coast.finish);
   const basinArt =
     set === 'main'
@@ -391,6 +382,8 @@ async function boot(): Promise<void> {
       )
     : undefined;
   if (kit) persistence.register(kit.saveProvider());
+  const sky = streamed ? new Sky() : undefined;
+  if (sky) persistence.register(sky.saveProvider());
 
   const audio = new WebAudio(
     () => settings.values.captions,
@@ -410,6 +403,7 @@ async function boot(): Promise<void> {
     audio,
     discovery,
     persistence,
+    ...(sky && { sky }),
   };
 
   const removeStoryKit = streamed ? attachStoryKit(services, coast?.finish) : undefined;
@@ -528,14 +522,19 @@ async function boot(): Promise<void> {
   };
   // Init order controls registration and reverse teardown. The loop sorts by system order.
   const systems: GameSystem[] = [
-    createRenderSystem(render, streamed ? () => settings.values.reducedMotion : undefined),
+    createRenderSystem(
+      render,
+      streamed ? () => settings.values.reducedMotion : undefined,
+      () => settings.values.brightNights,
+    ),
     createPhysicsSystem(physics),
+    ...(sky ? [sky] : []),
     {
       id: 'environment',
       order: 0,
       update(dt) {
         ribs?.light.update(dt, settings.values.reducedMotion);
-        basinArt?.pose(clock.elapsed, settings.values.reducedMotion);
+        basinArt?.pose(clock.elapsed, settings.values.reducedMotion, sky?.wind);
         shelf?.update(clock.elapsed, settings.values.reducedMotion);
         ruinsSeabed?.update();
       },

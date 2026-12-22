@@ -3,6 +3,23 @@
 Terrain, streaming, water bodies, regions. Implements `WorldService`.
 `test-world.ts` is the M0 stand-in (flat ground, a pool at x ≥ 200) matching `content/_mock/`.
 
+## Sky, day and weather
+
+`Sky` in `sky.ts` is the `SkyService`: one number, `seconds` since the landing, and everything
+else worked out from it. `sunAt`, `phaseAt`, `weatherAt` and `daylightAt` are plain functions, so
+rules and tests can ask about any hour. The number is the `world` save section.
+
+- A day is 28 minutes. The landing is a low morning sun, exactly the light the coast was composed in.
+- `plan` is the weather, written out in minutes and repeated. It does not divide into a day, so the
+  same weather comes at another hour next time round. Rain, storms and overcast show a `front` first.
+- `outlook()` says how long a sleeper would sleep and why, and `pass()` moves the clock. Whoever
+  calls it also moves on what depends on time, with `ahead()` for the sunlight in between.
+- `flash` is lightning. Two are never close together, and Reduce motion draws none. The thunder
+  follows by `weather:thunder`, later the further away it is.
+
+The renderer reads the service through `SkyLook` (`rendering/daylight.ts`), audio through
+`rain-voice.ts` and `weather-sounds.ts`, and habitats and vehicles through `daylight`.
+
 ## Basin placement data
 
 A6 can import `basinMarkers` and `basinPatches` from `./world/basin-sites`

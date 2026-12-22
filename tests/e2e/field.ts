@@ -89,18 +89,23 @@ export const save = (page: Page) =>
     return saved;
   });
 
-/** Start from a kit that takes a long walk to put together. Nothing below touches it again. */
-export async function outfit(page: Page, kit: Record<string, unknown>) {
+/**
+ * Start from a kit that takes a long walk to put together, at an hour that takes a long wait.
+ * Nothing below touches either again.
+ */
+export async function outfit(page: Page, kit: Record<string, unknown>, seconds?: number) {
   await save(page);
-  await page.evaluate(async (kit) => {
+  const edit = { kit, seconds };
+  await page.evaluate(async ({ kit, seconds }) => {
     const store = (window as Host).__BTK__?.persistence;
     const slot = 'main_slot_1' as Parameters<NonNullable<typeof store>['load']>[0];
     if (!store) throw new Error('No store');
     const envelope = JSON.parse(await store.exportSlot(slot)) as {
-      sections: { expedition: { data: object } };
+      sections: { expedition: { data: object }; world?: object };
     };
     Object.assign(envelope.sections.expedition.data, kit);
+    if (seconds !== undefined) envelope.sections.world = { version: 1, data: { seconds } };
     await store.importSave(JSON.stringify(envelope));
     await store.load(slot);
-  }, kit);
+  }, edit);
 }
