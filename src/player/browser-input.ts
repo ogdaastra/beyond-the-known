@@ -64,7 +64,19 @@ export class BrowserInput implements InputService {
           event.isComposing ||
           event.metaKey ||
           event.altKey ||
-          (event.target !== doc && event.target !== doc.body && event.target !== canvas)
+          // Escape restores focus to the field's pause button. Its native
+          // activation keys still belong to it, but movement and tools work again.
+          (event.target !== doc &&
+            event.target !== doc.body &&
+            event.target !== canvas &&
+            !(
+              event.target instanceof HTMLButtonElement &&
+              event.target.hasAttribute('data-game-input') &&
+              event.code !== 'Enter' &&
+              event.code !== 'NumpadEnter' &&
+              event.code !== 'Space' &&
+              event.code !== 'Tab'
+            ))
         )
           return;
         if (event.ctrlKey && !this.pointerLocked && !event.code.startsWith('Control')) return;

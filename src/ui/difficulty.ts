@@ -7,9 +7,9 @@ export interface Difficulty {
 }
 
 const modes: Readonly<Record<SurvivalMode, readonly [name: string, words: string]>> = {
-  explorer: ['Explorer', 'Gentle weather on you, more from every find. The whole story.'],
-  expedition: ['Expedition', 'Cold, depth and storms matter. The way it is meant to be played.'],
-  survival: ['Survival', 'Harsher, with hunger and thirst. A fall costs what you carry.'],
+  explorer: ['Explorer', 'Milder weather and more supplies from each find.'],
+  expedition: ['Expedition', 'Watch for cold, deep water and storms.'],
+  survival: ['Survival', 'Manage hunger and thirst. A fall costs what you carry.'],
 };
 const isMode = (value: string): value is SurvivalMode => Object.hasOwn(modes, value);
 

@@ -11,6 +11,7 @@ import { createControlHints } from './control-hints';
 import { difficultyField, type Difficulty } from './difficulty';
 import { Layers } from './layers';
 import type { Preferences, Settings } from './settings';
+import { icon, menuAction } from './menu-icons';
 import './pause-menu.css';
 
 const labels: Record<InputAction, string> = {
@@ -50,7 +51,10 @@ export function createPauseMenu(
   const offerHints = !!story;
   const opener = document.createElement('button');
   opener.className = 'pause-open';
-  opener.textContent = 'Pause';
+  opener.append(icon('pause'));
+  opener.title = 'Pause';
+  opener.dataset['gameInput'] = '';
+  opener.setAttribute('aria-label', 'Pause');
   opener.setAttribute('aria-haspopup', 'dialog');
   const dialog = document.createElement('dialog');
   dialog.className = 'pause-menu';
@@ -58,7 +62,10 @@ export function createPauseMenu(
   const controller = new AbortController();
   const signal = controller.signal;
   const home = document.createElement('section');
+  home.className = 'pause-home';
   const options = document.createElement('section');
+  const groups = document.createElement('div');
+  groups.className = 'setting-groups';
   const keys = document.createElement('section');
   const journal = document.createElement('section');
   const pages = document.createElement('div');
@@ -82,6 +89,7 @@ export function createPauseMenu(
 
   title(home, 'Paused', 'pause-title');
   title(options, 'Settings', 'settings-title');
+  options.append(groups);
   title(keys, 'Key bindings', 'keys-title');
   title(journal, 'Journal', 'journal-title');
   const feedback = document.createElement('div');
@@ -127,8 +135,13 @@ export function createPauseMenu(
             });
           }
           row.querySelectorAll('button').forEach((control, index) => {
-            control.textContent = codes[index] ?? '';
-            control.setAttribute('aria-label', `${labels[action]}: ${control.textContent}`);
+            const code = codes[index] ?? '';
+            control.textContent = code
+              .replace(/^Key(?=[A-Z]$)|^Digit(?=[0-9]$)/, '')
+              .replace(/^(Shift|Control|Alt)(Left|Right)$/, '$2 $1')
+              .replace(/^Arrow(Up|Down|Left|Right)$/, '$1');
+            control.title = code;
+            control.setAttribute('aria-label', `${labels[action]}: ${code}`);
           });
         }
       };
@@ -163,6 +176,7 @@ export function createPauseMenu(
           const value = settings.values[key];
           if (typeof value === 'number') {
             control.value = String(value);
+            control.style.setProperty('--fill', String(((value - min) / (max - min)) * 100) + '%');
             reading.textContent = String(value) + unit;
             control.setAttribute('aria-valuetext', reading.textContent);
           } else control.checked = value;
@@ -179,7 +193,7 @@ export function createPauseMenu(
         control.onchange = changed;
         row.append(name, control);
         if (numeric) row.append(reading);
-        options.append(row);
+        currentGroup.append(row);
         return control;
       };
       function cancelCapture() {
@@ -194,6 +208,7 @@ export function createPauseMenu(
         }
         closeJournal();
         layers.back();
+        placeGoal();
         if (!dialog.open) finish();
       }
       const resume = button('Resume', back);
@@ -220,6 +235,14 @@ export function createPauseMenu(
         { signal },
       );
 
+      const goal = root.querySelector<HTMLElement>(':scope > .route-goal');
+      // A single live question follows the journal, also shown in the field on request.
+      function placeGoal() {
+        if (!goal) return;
+        if (settings.values.showGoal && journal.hidden) {
+          if (goal.parentElement !== root) root.append(goal);
+        } else if (goal.parentElement !== journal) journal.insertBefore(goal, feedback);
+      }
       function showJournal(trigger: HTMLButtonElement) {
         feedback.textContent = '';
         function refresh() {
@@ -233,11 +256,12 @@ export function createPauseMenu(
               return true;
             },
             story?.chapters(),
-            settings.values.captions,
+            settings.values.subtitles,
           );
         }
         refresh();
         layers.push(journal, trigger);
+        placeGoal();
         bus.emit('journal:opened', {});
       }
       closeJournal = () => {
@@ -249,6 +273,7 @@ export function createPauseMenu(
       const close = button('Back', back);
       close.className = 'menu-back';
       close.setAttribute('data-focus', '');
+      close.prepend(icon('back'));
       journal.prepend(close);
       const context = document.createElement('p');
       context.className = 'pause-context';
@@ -256,14 +281,26 @@ export function createPauseMenu(
       build.textContent = 'Build ' + version;
       const look = document.createElement('span');
       context.append(look, build);
-      home.append(context, resume, configure, bindings, browse);
-      if (story) home.append(button('Replay opening', story.playOpening));
+      menuAction(resume, 'play', true);
+      menuAction(configure, 'settings');
+      menuAction(bindings, 'keys');
+      menuAction(browse, 'journal');
+      home.append(resume, configure, bindings, browse);
+      if (story) {
+        const replay = button('Replay opening', story.playOpening);
+        menuAction(replay, 'replay');
+        home.append(replay);
+      }
+      home.append(context);
       function group(name: string) {
         const heading = document.createElement('h3');
         heading.textContent = name;
-        options.append(heading);
+        const block = document.createElement('div');
+        block.append(heading);
+        groups.append(block);
+        return block;
       }
-      group('View and movement');
+      let currentGroup = group('View and movement');
       if (offerHints) {
         const hints = createControlHints(input, () => {
           settings.values.controlHints = false;
@@ -281,10 +318,14 @@ export function createPauseMenu(
           hints.refresh(settings.values.controlHints);
         });
         field('controlHints', 'Control hints');
+        if (goal) {
+          refreshers.push(placeGoal);
+          field('showGoal', 'Show investigation during play');
+        }
       }
       field('sensitivity', 'Mouse sensitivity', 0.1, 3, 0.1, '×');
       field('invertY', 'Invert vertical look');
-      group('Graphics');
+      currentGroup = group('Graphics');
       const graphics = document.createElement('label');
       const label = document.createElement('span');
       label.textContent = 'Graphics preset';
@@ -320,23 +361,21 @@ export function createPauseMenu(
           '% · View distance up to ' +
           viewDistance.toLocaleString() +
           ' m';
-        detail.textContent =
-          summary + '. ' + descriptions[key] + ' Scale affects the scene only. Text stays sharp.';
+        detail.textContent = summary + '. ' + descriptions[key];
       });
       graphics.append(label, preset);
-      options.append(graphics, detail);
+      currentGroup.append(graphics, detail);
       const fov = field('fov', 'Field of view', 50, 100, 1, '°');
       const guide = document.createElement('p');
       guide.className = 'graphics-detail';
       guide.id = 'view-guide';
-      guide.textContent =
-        'Higher angles show more on both sides. Lower angles make distant objects look larger.';
+      guide.textContent = 'A wider view shows more on both sides.';
       fov.setAttribute('aria-describedby', guide.id);
-      options.append(guide);
+      currentGroup.append(guide);
       field('brightNights', 'Brighter nights and storms');
       if (story?.difficulty) {
         const { current, choose } = story.difficulty;
-        group('Survival');
+        currentGroup = group('Survival');
         const { row, words, refresh } = difficultyField(
           {
             current,
@@ -349,22 +388,22 @@ export function createPauseMenu(
         );
         words.classList.add('graphics-detail');
         refreshers.push(refresh);
-        options.append(row, words);
+        currentGroup.append(row, words);
       }
-      group('Reading and motion');
+      currentGroup = group('Reading and motion');
       field('reducedMotion', 'Reduce motion');
       field('textScale', 'Text size', 100, 150, 5, '%');
-      group('Audio and captions');
+      currentGroup = group('Audio and captions');
       field('volume', 'Master volume', 0, 100, 1, '%');
       if (story) {
         field('music', 'Music volume', 0, 100, 1, '%');
-        options.append(
+        currentGroup.append(
           button('Preview music', () => {
             services.audio.play(audioCueId('score_sample'));
           }),
         );
       }
-      field('subtitles', 'Subtitles');
+      field('subtitles', 'Story subtitles');
       field('captions', 'Sound captions');
       options.append(
         button('Reset settings', () => {
@@ -372,6 +411,7 @@ export function createPauseMenu(
           changed();
         }),
       );
+      rows.className = 'bindings';
       keys.append(instructions, rows);
       for (const action of settings.actions) {
         const row = document.createElement('div');
@@ -390,6 +430,7 @@ export function createPauseMenu(
       for (const view of [options, keys]) {
         const close = button('Back', back);
         close.className = 'menu-back';
+        close.prepend(icon('back'));
         view.prepend(close);
         view.querySelector('input, .binding button')?.setAttribute('data-focus', '');
       }
@@ -410,7 +451,7 @@ export function createPauseMenu(
           bus.emit('engine:paused', { paused: true });
         }
         saves = root.querySelector<HTMLDetailsElement>(':scope > .save-controls');
-        if (saves) home.append(saves);
+        if (saves) home.insertBefore(saves, context);
         if (withJournal) showJournal(opener);
         else layers.push(home, opener);
       }

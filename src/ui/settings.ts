@@ -19,7 +19,8 @@ const preferences = z.object({
   volume: z.number().int().min(0).max(100),
   subtitles: z.boolean(),
   captions: z.boolean(),
-  controlHints: z.boolean().default(true),
+  controlHints: z.boolean().default(false),
+  showGoal: z.boolean().default(false),
 });
 export type Preferences = z.infer<typeof preferences>;
 const section = preferences.extend({
@@ -34,7 +35,7 @@ const section = preferences.extend({
 });
 type SettingsSave = z.infer<typeof section>;
 
-export function defaultPreferences(reducedMotion: boolean): Preferences {
+export function defaultPreferences(reducedMotion: boolean, diagnostics = false): Preferences {
   return {
     sensitivity: 1,
     invertY: false,
@@ -46,8 +47,9 @@ export function defaultPreferences(reducedMotion: boolean): Preferences {
     volume: 80,
     music: 65,
     subtitles: true,
-    captions: true,
-    controlHints: true,
+    captions: diagnostics,
+    controlHints: false,
+    showGoal: diagnostics,
   };
 }
 
@@ -65,10 +67,11 @@ export class Settings {
     reducedMotion: boolean,
     private readonly musicLevel?: (value: number) => void,
     initialPreset: Preferences['preset'] = 'medium',
+    diagnostics = false,
   ) {
     this.initial = structuredClone(input.bindings());
     this.actions = Object.keys(this.initial) as InputAction[];
-    this.defaults = { ...defaultPreferences(reducedMotion), preset: initialPreset };
+    this.defaults = { ...defaultPreferences(reducedMotion, diagnostics), preset: initialPreset };
     this.values = { ...this.defaults };
     this.input = {
       isDown: (action) => input.isDown(action),
@@ -99,8 +102,24 @@ export class Settings {
   provider(onRestore: () => void): SaveSectionProvider<SettingsSave> {
     return {
       key: 'settings',
-      version: 1,
-      migrations: [],
+      version: 2,
+      migrations: [
+        {
+          from: 1,
+          migrate(data) {
+            // Version one saved the automatic HUD on every checkpoint. Start
+            // older journeys with the same quiet view while keeping story text.
+            const old = section.parse(data);
+            return {
+              ...old,
+              subtitles: old.subtitles && old.captions,
+              captions: false,
+              controlHints: false,
+              showGoal: false,
+            };
+          },
+        },
+      ],
       capture: () => ({ ...this.values, bindings: structuredClone(this.input.bindings()) }),
       parse: (data) => section.parse(data),
       restore: ({ bindings, ...values }) => {

@@ -30,45 +30,27 @@
         font:
           1rem/1.6 system-ui,
           sans-serif;
-        color: #bcecf7;
-        background: radial-gradient(ellipse 84% 72% at 50% 115%, #b88252, #17435c 45%, #051523 95%);
+        color: #b7ced7;
+        background: radial-gradient(ellipse 84% 72% at 50% 130%, #d6a563, #123448 45%, #04111d 95%);
       }
       #loading strong {
-        color: #fff1d7;
-        font:
-          400 clamp(1.2rem, 4.6vw, 4.25rem)/1.2 Georgia,
-          serif;
-        letter-spacing: 0.09em;
-        text-transform: uppercase;
-      }
-      #loading::before {
-        content: '';
-        width: min(15vh, 7rem);
-        aspect-ratio: 1;
-        border-radius: 50%;
-        margin: 0 0 4vh;
-        border: 1px solid #face91;
-        background: radial-gradient(
-          circle at 29% 20%,
-          #f9d89f,
-          #ce925d 11%,
-          #3d4653 55%,
-          #071c2c 79%
-        );
-        box-shadow: -0.5em -0.6em 3em #ffd68a38;
+        width: min(66vw, 48vh, 25rem);
+        aspect-ratio: 458/195;
+        background: url('/src/ui/wordmark.svg') center/contain no-repeat;
+        font-size: 0;
       }
       #loading progress {
         margin: 5vh 0 1rem;
-        width: min(72vw, 23rem);
-        height: 0.32rem;
-        accent-color: #a6eef6;
+        width: min(64vw, 18rem);
+        height: 3px;
+        accent-color: #ffdb9e;
         border: 0;
       }
       #loading progress::-webkit-progress-bar {
         background: #50697a;
       }
       #loading progress::-webkit-progress-value {
-        background: #a6eef6;
+        background: #ffdb9e;
       }
       body:has(#loading) .title-screen {
         opacity: 0;

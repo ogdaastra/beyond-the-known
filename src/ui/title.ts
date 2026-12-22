@@ -2,6 +2,8 @@ import type { GameServices, SaveSlotSummary, SaveSlotId } from '../contracts';
 import { manageSlots, checkpointTime, slotName, type SlotMenu } from './slots';
 import { difficultyField, type Difficulty } from './difficulty';
 import landscape from '../../assets/textures/title-horizon.webp?url';
+import { menuAction, icon, type MenuIcon } from './menu-icons';
+import './menus.css';
 import './title.css';
 
 export interface StartMenu extends SlotMenu {
@@ -26,8 +28,7 @@ export function showTitle(
   dialog.setAttribute('aria-labelledby', 'game-name');
   dialog.innerHTML = `
     <div class="title-content">
-      <div class="title-orbit" aria-hidden="true"><i></i></div>
-      <h1 id="game-name">Beyond <small>the</small> Known</h1>
+      <h1 id="game-name">Beyond the Known</h1>
       <div class="title-actions"></div>
       <div class="title-difficulty"></div>
       <p role="status"></p>
@@ -47,9 +48,10 @@ export function showTitle(
   const rules = dialog.querySelector<HTMLElement>('.title-difficulty');
   const status = dialog.querySelector<HTMLElement>('[role=status]');
   if (!actions || !rules || !status) throw new Error('Missing title elements');
-  const button = (label: string, action: () => void) => {
+  const button = (label: string, symbol: MenuIcon, action: () => void) => {
     const control = document.createElement('button');
     control.textContent = label;
+    menuAction(control, symbol, !actions.childElementCount);
     control.onclick = action;
     actions.append(control);
     return control;
@@ -59,6 +61,7 @@ export function showTitle(
     rules.replaceChildren();
     if (!wanted || !menu.difficulty) return;
     const { row, words } = difficultyField(menu.difficulty, 'title-difficulty');
+    row.prepend(icon('difficulty'));
     rules.append(row, words);
   };
   let busy = false;
@@ -85,23 +88,29 @@ export function showTitle(
   };
   const confirm = () => {
     confirming = true;
+    dialog.setAttribute('data-confirm', '');
     status.textContent =
       'Replace progress in ' + slotName(active) + '? Your settings will carry over.';
     actions.replaceChildren();
-    button('Cancel', home).focus();
-    button('Download save', backup);
-    button('Replace save', () => void launch(true));
+    button('Cancel', 'back', home).focus();
+    button('Download save', 'download', backup);
+    button('Replace save', 'replay', () => void launch(true)).classList.add('danger');
     ask(true);
   };
   const home = () => {
     confirming = false;
+    dialog.removeAttribute('data-confirm');
     actions.replaceChildren();
     if (checkpoint) {
       status.textContent = slotName(active) + ' · ' + checkpointTime(checkpoint);
-      button('Continue', () => void launch(false));
-    } else status.textContent = slotName(active) + ' · Progress saves on this device.';
-    button('New game', checkpoint ? confirm : () => void launch(true));
-    button('Manage saves', () => {
+      button('Continue', 'play', () => void launch(false));
+    } else status.textContent = slotName(active) + ' · Autosaves on this device';
+    button(
+      'New game',
+      checkpoint ? 'plus' : 'play',
+      checkpoint ? confirm : () => void launch(true),
+    );
+    button('Manage saves', 'saves', () => {
       manageSlots(dialog, menu, active, (id, saved) => {
         switchSlot(id);
         active = id;
@@ -109,6 +118,7 @@ export function showTitle(
         home();
       });
     });
+    status.prepend(icon(checkpoint ? 'clock' : 'saves'));
     ask(!checkpoint);
     actions.querySelector('button')?.focus();
   };
