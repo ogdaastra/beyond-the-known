@@ -1,8 +1,8 @@
 import { Color, Vector3 } from 'three';
 import { expect, it } from 'vitest';
-import type { SkyService } from '../contracts';
-import { DAY, Sky } from '../world/sky';
-import { SkyLook } from './daylight';
+import type { SkyService } from '../../src/contracts';
+import { SkyLook } from '../../src/rendering/daylight';
+import { DAY, Sky } from '../../src/world/sky';
 
 const at = (seconds: number, over: Partial<SkyService> = {}): SkyService => {
   const sky = new Sky();

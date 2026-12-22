@@ -121,13 +121,19 @@ export function createSaveSystem(
         warn('Cannot restore. Autosave is off. Try exporting before importing a replacement.');
       }
 
+      const saved = 'Saved on this device.';
+      let writing = 0;
       const request = (reason: SaveReason) => {
         if (!enabled || importing) return;
+        writing++;
+        // Never claim to be saved while a newer change is still on its way to the disk.
+        if (message.textContent === saved) message.textContent = 'Saving…';
         void persistence.save(slot, reason).then(
           () => {
-            report('Saved on this device.');
+            if (--writing === 0) report(saved);
           },
           () => {
+            writing--;
             warn('Save failed. Check storage and other open game tabs.');
           },
         );
