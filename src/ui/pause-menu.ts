@@ -199,6 +199,8 @@ export function createPauseMenu(
       const resume = button('Resume', back);
       resume.setAttribute('data-focus', '');
       const configure = button('Settings', () => {
+        // The title screen or another save may have changed what this page shows.
+        for (const update of refreshers) update();
         layers.push(options, configure);
       });
       const bindings = button('Key bindings', () => {

@@ -31,6 +31,11 @@ Carrying, gathering and making things, and the survey craft that serves as the f
 | `helm-screen.ts`                  | The console display, drawn only when a shown value changes.                       |
 | `headlights.ts`, `bubbles.ts`     | Visible beams and motor wake.                                                     |
 | `sounder.ts`                      | A pulse that draws depth contours over whatever it meets.                         |
+| `survival.ts`                     | Warmth, wear, hunger and the three modes. Rules only, and the `survival` save.    |
+| `survival-system.ts`              | Reads the world into those rules, warns, and brings a fallen explorer home.       |
+| `field-bags.ts`                   | What Survival mode leaves where somebody fell.                                    |
+| `vent-plume.ts`                   | Bubbles and cloud over a hot vent, moved by the graphics card.                    |
+| `after-menu.ts`                   | Ends a pause only once no menu is open over it.                                   |
 | `reserve.ts`                      | A charge that fills or drains on playtime.                                        |
 | `forge.ts`                        | Builds props from simple solids and lofted sections; bakes interior light.        |
 | `deposit-models.ts`               | One authored model per site kind.                                                 |
@@ -87,3 +92,21 @@ so that wildlife can answer to each of them.
 Solar arrays and a surfaced vehicle charge by `SkyService.daylight`, so a night has to be planned
 for. A bunk rests until first light, until bad weather clears, or for a while, and says which
 before it is used. `Expedition.pass` moves sites, benches, habitats and vehicles on by the same time.
+
+## Survival
+
+`feelsLike` turns surroundings into one number of degrees, and warmth, frost and the instruments
+all follow it. Below 11° warmth drains, faster in water and slower in a lining; above it, warmth
+comes back. `Survival.step` adds up everything doing harm and names the worst as `strain`. The
+modes are one table of multipliers, `rules`, so a new danger needs no branch for each mode.
+
+Warnings come in order: the world (frost, a plume, a gauge that appears), then a captioned sound,
+then words, then harm. `SurvivalSystem` says each once on the way down and again only after a real
+recovery. A vehicle keeps whoever is in it alive.
+
+`collapse` pauses the game, asks the composition root to `bring` the explorer to the nearest
+powered room or the survey craft, and passes the time that the mode says. Loading a save calls it
+off. Worn equipment and supplies always stay with the explorer.
+
+A deposit with `heatMetres` is a vent: it warms the water that far, scalds within 2 m, and shows a
+plume and seethes well outside that.

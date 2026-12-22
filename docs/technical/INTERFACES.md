@@ -70,6 +70,8 @@ run synchronously; a throwing handler is isolated and logged.
 | `vehicle:changed`                        | expedition | Built, boarded, docked, disabled, repaired or removed  |
 | `vehicle:instruments`                    | expedition | Depth, hull and charge of a piloted vehicle, or null   |
 | `shelter:changed`                        | expedition | The player went into or out of dry air, and its power  |
+| `survival:changed`                       | expedition | Warmth, condition, food, water, feels-like, strain     |
+| `survival:collapsed`                     | expedition | The explorer could not go on; a rescue follows         |
 | `sky:phase-changed`                      | world      | Dawn, day, dusk or night began, or was slept into      |
 | `weather:changed`                        | world      | A front came into view, or the weather arrived         |
 | `weather:thunder`                        | world      | The sound of a flash that was already seen             |
@@ -107,6 +109,9 @@ See [ARCHITECTURE.md](ARCHITECTURE.md#services-and-events) for owners. Key seman
   as levels from 0 to 1. `daylight` already counts cloud. `outlook()` tells how long a sleeper
   would rest and until when; whoever then calls `pass(seconds)` also moves their own systems on by
   the same time, using `ahead(seconds)` for the sunlight in between.
+- **SurvivalService** (optional): the mode, how the explorer is as levels from 0 to 1, what it
+  feels like in degrees, the depth the suit is rated for and what is doing harm now, if anything.
+  Read it for instruments and feedback. Never use it to decide what somebody may do.
 - **InputService**: actions, not keys. Bindings use `KeyboardEvent.code` (layout-independent)
   and are rebindable. `wasPressed` is true for exactly one frame.
 - **DiscoveryService**: `record` returns false for duplicates and unmet prerequisites.
@@ -181,8 +186,8 @@ discoveries, insights earned only by observation, references to deprecated conte
 }
 ```
 
-- Section keys: `player`, `discovery`, `world`, `puzzles`, `settings`, `expedition` (adding one is
-  minor). A provider's optional `reset()` runs when a save has no such section, so an older save
+- Section keys: `player`, `discovery`, `world`, `puzzles`, `settings`, `expedition`,
+  `survival` (adding one is minor). A provider's optional `reset()` runs when a save has no such section, so an older save
   starts that system empty instead of keeping what the page held.
 - Each section owner bumps its `version` when its data shape changes and adds a
   `SaveMigration { from, migrate }`. Migrations are never deleted.

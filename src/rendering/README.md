@@ -246,3 +246,9 @@ arrays are restored after the draw. The submerged far plane keeps the
 overhead surface and the full reach of the site lights. Above water the
 normal preset range applies. Low uses one stationary sample of the shared
 relief texture for sun glints and ripples, with no extra texture lease.
+
+## The glass
+
+`frost.ts` draws ice, fogged breath and strain on the inside of the visor from `survival:changed`.
+It grows inwards from the frame and leaves the middle of the view clear at any level. Nothing is
+drawn while the explorer is well. Reduce motion holds the breath and the beat still.

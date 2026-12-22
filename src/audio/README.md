@@ -118,3 +118,10 @@ are still decoding and replay from the same three degrees in the content.
 `RainVoice` is filtered noise on the ambience bus: open rain, or a duller drumming with a roof
 overhead. Storm wind adds to the exposure mix above. Thunder is made in `weather-sounds.ts`, nearer
 and sharper or further and longer. Rain, thunder and the change of a roof are captioned once each.
+
+## The explorer
+
+`body-sounds.ts` holds what somebody hears of themselves: the suit creaking under depth, shaking
+breath, a pulse, the suit sealing. `SurvivalSystem` repeats each for as long as its cause lasts,
+with the `_on` cue after the first, so only the first of a run has a caption. A hot vent seethes
+the same way from where it stands (`vent_seethe`).

@@ -16,7 +16,7 @@ Solo development (2026-12-21, D-050): one developer owns every lane. Handoffs an
 | T-M4-A5-13 | The Manta: a piloted deep-water craft with modules, cargo and a habitat dock   | done #358 |
 | T-M4-A5-17 | The Strider: an all-terrain rover with suspension, cargo and field repairs     | ready     |
 | T-M4-A5-14 | Day and night, stars, rain and storms seen coming, resting until first light   | in review |
-| T-M4-A5-18 | Survival modes, cold, pressure, exposure and recovery                          | ready     |
+| T-M4-A5-18 | Survival modes, cold, pressure, exposure and recovery                          | in review |
 | T-M4-A5-15 | Wildlife that reacts to light, noise and the player; the first enormous animal | ready     |
 | T-M4-A5-16 | Moving-interior and docking prototype before Atlas and Horizon                 | ready     |
 
