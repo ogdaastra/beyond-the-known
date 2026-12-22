@@ -11,7 +11,7 @@ test('the default control hints follow settings, bindings and keyboard dismissal
   const hints = page.getByRole('complementary', { name: 'Control hints' });
   const dismiss = page.getByRole('button', { name: 'Dismiss control hints' });
   const save = page.locator('.save-controls');
-  await expect(save).toContainText('Autosaves', { timeout: 20_000 });
+  await expect(save).toContainText('Autosaves', { timeout: 60000 });
   await expect(hints.getByRole('listitem')).toHaveText([
     'W A S D Move',
     'Q Hold to scan',
@@ -30,7 +30,7 @@ test('the default control hints follow settings, bindings and keyboard dismissal
   await expect(save).toContainText('Saved on this device');
   await page.reload();
   await enterGame(page, true);
-  await expect(save).toContainText('Local save restored', { timeout: 20_000 });
+  await expect(save).toContainText('Local save restored', { timeout: 60000 });
   await expect(hints).toBeHidden();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();

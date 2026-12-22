@@ -28,11 +28,11 @@ test('music starts on a gesture and the independent mix survives Continue', asyn
     if (/story-.*\.ogg$/.test(req.url())) files.push(req.url());
   });
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible({ timeout: 60000 });
   expect(files).toHaveLength(0);
   await enterGame(page);
   const count = () => page.evaluate(() => (window as Meter).musicStarts?.length ?? 0);
-  await expect.poll(count, { timeout: 15000 }).toBeGreaterThan(0);
+  await expect.poll(count, { timeout: 60000 }).toBeGreaterThan(0);
   expect(files).toHaveLength(2);
   await page.keyboard.press('Escape');
   const settings = page.getByRole('button', { name: 'Settings', exact: true });

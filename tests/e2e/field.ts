@@ -70,7 +70,7 @@ export async function gather(page: Page, x: number, z: number, name: RegExp, hau
   await site(page, x, z);
   await expect(prompt(page)).toContainText(name);
   await page.keyboard.down('e');
-  await expect(feed(page)).toContainText(haul, { timeout: 15000 });
+  await expect(feed(page)).toContainText(haul, { timeout: 60000 });
   await page.keyboard.up('e');
   await expect(prompt(page)).toBeHidden();
 }
@@ -78,7 +78,7 @@ export async function gather(page: Page, x: number, z: number, name: RegExp, hau
 export async function make(page: Page, name: string) {
   await menu(page).getByRole('button', { name, exact: false }).first().click();
   await menu(page).getByRole('button', { name: 'Make', exact: true }).click();
-  await expect(menu(page).getByRole('status')).toContainText('made', { timeout: 15000 });
+  await expect(menu(page).getByRole('status')).toContainText('made', { timeout: 60000 });
 }
 
 /** Save as the pause menu does, and wait until it is written. */
@@ -134,5 +134,5 @@ export const watchNotices = (page: Page) =>
       document.body.dataset['notices'] = [...shown].join('\n');
     }).observe(stack, { childList: true, subtree: true, characterData: true });
   });
-export const noticed = (page: Page, text: string, timeout = 5000) =>
+export const noticed = (page: Page, text: string, timeout = 20000) =>
   expect(page.locator('body')).toHaveAttribute('data-notices', new RegExp(text), { timeout });

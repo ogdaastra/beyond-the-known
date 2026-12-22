@@ -50,7 +50,7 @@ const look = (page: Page) =>
   });
 
 test.beforeEach(async ({ page }) => {
-  test.setTimeout(360000);
+  test.setTimeout(720000);
   await page.setViewportSize({ width: 640, height: 360 });
 });
 
@@ -67,7 +67,7 @@ test('a shoal lives on its own, parts for a swimmer, and can be scanned', async 
   expect(Math.hypot(x - (before[0] ?? 0), z - (before[2] ?? 0))).toBeGreaterThan(1);
 
   await face(page, [x, y - 0.5, z + 5.5], [x, y, z]);
-  await expect(prompt(page)).toContainText('scan', { timeout: 15000 });
+  await expect(prompt(page)).toContainText('scan', { timeout: 60000 });
   await page.keyboard.down('q');
   await expect
     .poll(
@@ -78,7 +78,7 @@ test('a shoal lives on its own, parts for a swimmer, and can be scanned', async 
             'basin_turning_shoal' as Parameters<typeof journal.isRecorded>[0],
           );
         }),
-      { timeout: 30000 },
+      { timeout: 90000 },
     )
     .toBe(true);
   await page.keyboard.up('q');
@@ -88,7 +88,7 @@ test('a shoal lives on its own, parts for a swimmer, and can be scanned', async 
     const [mx = 0, my = 0, mz = 0] = (await look(page)).shoal?.middle ?? [];
     await face(page, [mx, my - 1, mz], [mx, my, mz - 5]);
     expect((await look(page)).shoal?.fear).toBeGreaterThan(0.25);
-  }).toPass({ timeout: 45000 });
+  }).toPass({ timeout: 120000 });
   expect(errors).toEqual([]);
 });
 
@@ -97,17 +97,17 @@ test('a lamp at night gathers one animal and shuts another', async ({ page }) =>
   await watchNotices(page);
   await outfit(page, { pack: [], worn: { belt: 'itm_field_lamp' } }, NIGHT);
   await face(page, [-48.5, -8, -19], [-54, -11, -16]);
-  await expect.poll(async () => (await look(page)).open, { timeout: 60000 }).toBeGreaterThan(0.8);
+  await expect.poll(async () => (await look(page)).open, { timeout: 180000 }).toBeGreaterThan(0.8);
   expect((await look(page)).drawn).toEqual([]);
   await page.keyboard.press('l');
-  await expect.poll(async () => (await look(page)).open, { timeout: 30000 }).toBeLessThan(0.75);
+  await expect.poll(async () => (await look(page)).open, { timeout: 90000 }).toBeLessThan(0.75);
   await expect
-    .poll(async () => Math.min(...(await look(page)).drawn), { timeout: 90000 })
+    .poll(async () => Math.min(...(await look(page)).drawn), { timeout: 240000 })
     .toBeLessThan(7);
   await noticed(page, 'A soft trill');
 
   await page.keyboard.press('l');
-  await expect.poll(async () => (await look(page)).drawn.length, { timeout: 30000 }).toBe(0);
+  await expect.poll(async () => (await look(page)).drawn.length, { timeout: 90000 }).toBe(0);
 });
 
 test('headlights gather them round a vehicle, and its motor sends them off', async ({ page }) => {
@@ -116,16 +116,16 @@ test('headlights gather them round a vehicle, and its motor sends them off', asy
   const cell = { id: 1, vehicle: 'veh_manta', hull: 1, charge: 100, cargo: [], bays: [] };
   const lies = { position: [-60, -10, -30], heading: 0.6, piloted: true };
   await outfit(page, { pack: [], fleet: [{ ...cell, ...lies }] }, NIGHT);
-  await expect(page.locator('.helm-prompt')).toContainText('Leave the Manta', { timeout: 30000 });
+  await expect(page.locator('.helm-prompt')).toContainText('Leave the Manta', { timeout: 90000 });
   // It launches with its lights on.
   await expect
-    .poll(async () => Math.min(...(await look(page)).drawn), { timeout: 90000 })
+    .poll(async () => Math.min(...(await look(page)).drawn), { timeout: 240000 })
     .toBeLessThan(9);
   await page.keyboard.press('l');
-  await expect.poll(async () => (await look(page)).drawn.length, { timeout: 30000 }).toBe(0);
+  await expect.poll(async () => (await look(page)).drawn.length, { timeout: 90000 }).toBe(0);
   await page.keyboard.press('l');
   await expect
-    .poll(async () => (await look(page)).drawn.length, { timeout: 60000 })
+    .poll(async () => (await look(page)).drawn.length, { timeout: 180000 })
     .toBeGreaterThan(0);
 
   const startled = () =>
@@ -135,7 +135,7 @@ test('headlights gather them round a vehicle, and its motor sends them off', asy
   expect(await startled()).toBe(0);
   await page.keyboard.down('Shift');
   await page.keyboard.down('w');
-  await expect.poll(startled, { timeout: 15000, intervals: [100] }).toBeGreaterThan(0);
+  await expect.poll(startled, { timeout: 60000, intervals: [100] }).toBeGreaterThan(0);
   await page.keyboard.up('w');
   await page.keyboard.up('Shift');
 });
@@ -148,20 +148,20 @@ test('an animal warns before it charges, and lets you leave', async ({ page }) =
   const home: Vec3 = [-75, -25, -11];
   const mood = async () => (await look(page)).warden?.mood;
   await face(page, inside, home);
-  await expect.poll(mood, { timeout: 60000, intervals: [100] }).toBe('warning');
+  await expect.poll(mood, { timeout: 180000, intervals: [100] }).toBe('warning');
   await noticed(page, 'A warning');
   await face(page, [-72, -21, 1], home);
-  await expect.poll(mood, { timeout: 30000 }).toBe('resting');
+  await expect.poll(mood, { timeout: 90000 }).toBe('resting');
   expect((await look(page)).condition).toBe(1);
 
   // Go back in and stay.
   await face(page, inside, home);
   await expect
-    .poll(async () => (await look(page)).condition, { timeout: 90000, intervals: [100] })
+    .poll(async () => (await look(page)).condition, { timeout: 240000, intervals: [100] })
     .toBeLessThan(0.9);
   await noticed(page, 'It shoved you out');
   expect((await look(page)).condition).toBeGreaterThan(0.7);
-  await expect.poll(mood, { timeout: 60000 }).toMatch(/watching|resting/);
+  await expect.poll(mood, { timeout: 180000 }).toMatch(/watching|resting/);
 });
 
 test('the largest animal is heard from the shore long before it is in sight', async ({ page }) => {

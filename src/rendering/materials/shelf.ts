@@ -1,3 +1,4 @@
+import { seaBells } from './benthic';
 import {
   BufferGeometry,
   Color,
@@ -38,59 +39,13 @@ const offsets = [
   [0.25, 1.42, 0.38],
 ] as const;
 
-// Three overlapping, fluted funnels. Alternate dark and light folds as the
-// lip opens. A narrow pale rim catches the last blue light at depth.
-function funnel() {
-  const xyz: number[] = [],
-    rgb: number[] = [],
-    indices: number[] = [];
-  const tint = new Color();
-  for (const [direction, height] of [
-    [-1, 0.58],
-    [1, 0.75],
-    [0, 1],
-  ] as const) {
-    let prev = 0;
-    for (const [y, r, hex] of [
-      [0, 0.048, 0x09162c],
-      [0.5, 0.105, 0x163554],
-      [0.8, 0.32, 0x30959c],
-      [0.96, 0.37, 0x69dfa4],
-      [1, 0.34, 0xffe294],
-    ] as const) {
-      const row = xyz.length / 3;
-      for (let i = 0; i < 12; i++) {
-        const a = (i * Math.PI) / 6 + 0.43 * y;
-        const radius = r * (i % 2 ? 0.78 : 1) * height;
-        xyz.push(
-          direction * (0.069 + 0.37 * y) + radius * Math.cos(a),
-          height * y * (i % 2 ? 0.95 : 1),
-          0.15 * direction * y + radius * Math.sin(a),
-        );
-        tint.setHex(hex).multiplyScalar((i % 2 ? 0.47 : 1) * (0.85 + 0.15 * Math.cos(a)));
-        rgb.push(tint.r, tint.g, tint.b);
-        if (y > 0) {
-          const j = (i + 1) % 12;
-          indices.push(prev + i, row + i, row + j, prev + i, row + j, prev + j);
-        }
-      }
-      prev = row;
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(xyz, 3));
-  geometry.setAttribute('color', new Float32BufferAttribute(rgb, 3));
-  geometry.setIndex(indices);
-  return geometry;
-}
-
 export function attachShelf(
   bus: GameServices['bus'],
   render: Pick<GameServices['render'], 'add' | 'remove' | 'camera'>,
   world: Pick<GameServices['world'], 'heightAt'>,
 ) {
   const cups = new InstancedMesh(
-    funnel(),
+    seaBells(false),
     new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }),
     beds.length * offsets.length,
   );

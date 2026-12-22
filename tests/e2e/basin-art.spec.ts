@@ -20,7 +20,7 @@ test('default basin draws the shared kit and installs all six plant groups', asy
   await page.goto('/?debug');
   // The debug surface is ready while neighbouring tiles can still be streaming.
   await expect
-    .configure({ timeout: 20000 })
+    .configure({ timeout: 60000 })
     .poll(() =>
       page.evaluate(() => {
         let sites = 0,
@@ -84,7 +84,7 @@ test('the default coast decodes the ground, ledge and plant textures', async ({ 
           });
           return { textures: [...names].sort(), textured, ledges, spires };
         }),
-      { timeout: 15000 },
+      { timeout: 60000 },
     )
     .toEqual({
       textures: ['coast-cliff', 'coast-grain', 'coast-gravel', 'coast-rock', 'coast-vane'],

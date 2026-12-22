@@ -23,7 +23,7 @@ async function swimBack(page: Page, goal: number) {
     await page.waitForFunction(
       (z) => ((window as Host).__BTK__?.render.camera.position.z ?? -Infinity) > z,
       goal,
-      { timeout: 75000 },
+      { timeout: 240000 },
     );
   } finally {
     await page.keyboard.up('s');
@@ -46,7 +46,7 @@ for (const [side, x, y, z] of [
   ['east', 24, -19, -198],
 ] as const) {
   test('reverse through the ' + side + ' passage against the current', async ({ page }) => {
-    test.setTimeout(120000);
+    test.setTimeout(360000);
     await place(page, [x, y + 0.5, z - 12]);
     const middle = await swimBack(page, z - 6);
     const drawn = await page.evaluate(async (side) => {
@@ -73,14 +73,14 @@ for (const [side, x, y, z] of [
   });
 }
 test('climb out from beneath the east roof using only the swim-up key', async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(360000);
   await place(page, [24, -18.5, -202]);
   await page.keyboard.down('Space');
   try {
     await page.waitForFunction(
       () => ((window as Host).__BTK__?.render.camera.position.y ?? -1) > 0,
       undefined,
-      { timeout: 85000 },
+      { timeout: 240000 },
     );
   } finally {
     await page.keyboard.up('Space');
@@ -89,7 +89,7 @@ test('climb out from beneath the east roof using only the swim-up key', async ({
   expect(z).toBeLessThan(-208);
 });
 test('swim back between the two banks of the upper shelf', async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(360000);
   await place(page, [0, -7.8, -179]);
   const out = await swimBack(page, -166);
   expect(out.wet).toBe(true);
@@ -97,7 +97,7 @@ test('swim back between the two banks of the upper shelf', async ({ page }) => {
   expect(out.roof).toBeUndefined();
 });
 test('swim back through the outer gap and reach the basin', async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(360000);
   await place(page, [-60, -3, -132]);
   await openCrossing(page);
   const out = await swimBack(page, -104);

@@ -59,11 +59,14 @@ export function plantGeometry(form: PlantSite['form'], far: boolean) {
   const uv: number[] = [];
   const rgb: number[] = [];
   const indices: number[] = [];
-  const sections = far ? [0, 0.6, 1] : [0, 0.18, 0.38, 0.6, 0.8, 0.94, 1];
+  const sections = far ? [0, 0.6, 1] : Array.from({ length: 18 }, (_, i) => i / 17);
+  const narrow = [-1, 0, 1];
+  const wide = [-1, -0.92, -0.68, -0.27, 0, 0.27, 0.68, 0.92, 1];
   const tint = new Color();
   for (const [blade, height] of [1, 0.76, 0.91, 0.42, 0.59, 0.37, 0.68, 0.51, 0.46].entries()) {
     const outer = blade >= 3;
-    let start = 0;
+    let start = 0,
+      previous = 0;
     for (const t of sections) {
       const theta = outer ? 0.85 + blade * 1.047 - twist * t : blade * 2.14 + twist * t;
       const x = Math.cos(theta);
@@ -74,10 +77,25 @@ export function plantGeometry(form: PlantSite['form'], far: boolean) {
       const row = xyz.length / 3;
       // The tip is a single vertex. No collapsed triangles or seams along the crease.
       const tip = t === 1;
-      for (const side of tip ? [0] : [-1, 0, 1]) {
+      const sides = tip ? [0] : far || t === 0 ? narrow : wide;
+      for (const side of sides) {
         uv.push(0.5 + 0.48 * side, 1 - t);
-        const r = radius + (side === 0 && !tip ? span * 0.44 : 0);
-        xyz.push(x * r - z * side * span, t * height, z * r + x * side * span);
+        // The primary vein stands proud, with ribbed panels either side. The
+        // pale returned lip and curled tip stay readable from the reverse.
+        const edge = Math.abs(side);
+        const flex = far || tip || t === 0 ? 0 : Math.sin(Math.PI * t);
+        const scallop = Math.sin(36 * t + blade + side * 2.7);
+        const wave = 0.33 * Math.sin(t * 8 + blade * 0.81);
+        const keel = edge === 0 && !tip ? 0.44 : 0;
+        const fold =
+          flex *
+          (0.32 * (1 - edge) +
+            0.15 * scallop * edge +
+            0.38 * edge ** 6 +
+            (form === 'fan' ? wave * side : 0.08 * Math.sin(13 * side)));
+        const r = radius + span * (keel + fold);
+        const across = span * side * (1 + 0.17 * flex * scallop * edge ** 3);
+        xyz.push(x * r - z * across, t * height + flex * span * side * wave, z * r + x * across);
         tint
           .copy(root)
           .lerp(skin, Math.min(1, t * 2))
@@ -86,17 +104,30 @@ export function plantGeometry(form: PlantSite['form'], far: boolean) {
         if (side === 1 && !outer) tint.lerp(pearl, 0.76 * t ** 3);
         if (tip) tint.lerp(pearl, 0.54).multiplyScalar(1.35);
         if (side === 0 && !tip) tint.lerp(lip, 0.28 * t);
+        if (flex) {
+          if (edge === 0) tint.lerp(underside, 0.43 * t);
+          else if (edge === 0.92) tint.lerp(lip, 0.67 * t);
+          else tint.multiplyScalar(0.69 + 0.21 * Math.cos(t * 47 + 5 * edge));
+        }
         if (outer) tint.multiplyScalar(0.74);
         rgb.push(tint.r, tint.g, tint.b);
       }
-      if (t > 0) {
-        for (let j = 0; j < 2; j++) {
-          const a = start + j;
-          const b = tip ? row : row + j;
-          indices.push(a, a + 1, b);
-          if (!tip) indices.push(b, a + 1, b + 1);
+      // Join the narrow foot, fluted blade and single tip without duplicate
+      // vertices or collapsed faces. Advance whichever edge ends first.
+      if (previous) {
+        let a = 0,
+          b = 0;
+        while (a < previous - 1 || b < sides.length - 1) {
+          if (a < previous - 1 && (a + 1) * (sides.length - 1) <= (b + 1) * (previous - 1)) {
+            indices.push(start + a, start + a + 1, row + b);
+            a++;
+          } else {
+            indices.push(row + b, start + a, row + b + 1);
+            b++;
+          }
         }
       }
+      previous = sides.length;
       start = row;
     }
   }

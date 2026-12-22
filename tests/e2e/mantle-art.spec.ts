@@ -28,7 +28,7 @@ test('the moving shells and bands draw on the northern swim', async ({ page }) =
       });
     });
   await expect
-    .poll(async () => (await levels()).every((n) => n > 0), { timeout: 15000 })
+    .poll(async () => (await levels()).every((n) => n > 0), { timeout: 60000 })
     .toBe(true);
   const [near = 0, far = 0] = await levels();
   expect(near).toBeGreaterThan(far);

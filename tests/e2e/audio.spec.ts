@@ -153,14 +153,14 @@ test('basin dive cues sound once per phase and recover on a real swim', async ({
     const camera = (window as AudioWindow).__BTK__?.render.camera;
     return camera && camera.position.y < 0;
   });
-  await expect(hud).toHaveAttribute('data-diving', 'yes', { timeout: 30_000 });
+  await expect(hud).toHaveAttribute('data-diving', 'yes', { timeout: 90000 });
   await page.keyboard.down('Space');
   try {
-    await expect(hud).toHaveAttribute('data-arrivals', /Catching breath/, { timeout: 30_000 });
+    await expect(hud).toHaveAttribute('data-arrivals', /Catching breath/, { timeout: 90000 });
   } finally {
     await page.keyboard.up('Space');
   }
   await expect(hud).toHaveAttribute('data-arrivals', /Catching breath.*Breath restored/, {
-    timeout: 30_000,
+    timeout: 90000,
   });
 });

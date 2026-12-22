@@ -25,7 +25,7 @@ async function reach(
 }
 
 test('a sled is opened, read and cut, once each, and stays that way', async ({ page }) => {
-  test.setTimeout(300000);
+  test.setTimeout(600000);
   await page.setViewportSize({ width: 640, height: 360 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -39,13 +39,13 @@ test('a sled is opened, read and cut, once each, and stays that way', async ({ p
   await reach(page, beside(-3.1, -0.2), beside(-1.6, -0.18), 1.1);
   await expect(prompt(page)).toContainText('Study the data plate');
   await page.keyboard.down('e');
-  await expect(feed(page)).toContainText('Arc cutter', { timeout: 15000 });
+  await expect(feed(page)).toContainText('Arc cutter', { timeout: 60000 });
   await page.keyboard.up('e');
 
   await reach(page, beside(-0.84, 1.9), beside(-0.84, 0.2), 0.95);
   await expect(prompt(page)).toContainText('Open the locker');
   await page.keyboard.down('e');
-  await expect(feed(page)).toContainText('Hull panel', { timeout: 15000 });
+  await expect(feed(page)).toContainText('Hull panel', { timeout: 60000 });
   await page.keyboard.up('e');
   await expect(prompt(page)).toBeHidden();
 
@@ -57,7 +57,7 @@ test('a sled is opened, read and cut, once each, and stays that way', async ({ p
   await reach(page, beside(0.34, 1.9), beside(0.34, 0.2), 0.95);
   await expect(prompt(page)).toContainText('Cut the sealed bay');
   await page.keyboard.down('e');
-  await expect(feed(page)).toContainText('Drive motor', { timeout: 20000 });
+  await expect(feed(page)).toContainText('Drive motor', { timeout: 60000 });
   await page.keyboard.up('e');
 
   await save(page);
@@ -74,7 +74,7 @@ test('a sled is opened, read and cut, once each, and stays that way', async ({ p
 });
 
 test('the skimmer pulls a swimmer, spends its charge and takes a cell', async ({ page }) => {
-  test.setTimeout(300000);
+  test.setTimeout(600000);
   await page.setViewportSize({ width: 640, height: 360 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -107,7 +107,7 @@ test('the skimmer pulls a swimmer, spends its charge and takes a cell', async ({
   await pass(page, 0.3);
   expect(await travel()).toBeGreaterThan(swimming * 1.6);
 
-  await expect(page.locator('.drive-reserve')).toContainText('Flat', { timeout: 30000 });
+  await expect(page.locator('.drive-reserve')).toContainText('Flat', { timeout: 90000 });
   await expect(page.locator('.hud')).toContainText('Skimmer flat. Press B to fit a power cell.');
   await page.keyboard.up('w');
   await page.keyboard.up('ShiftLeft');

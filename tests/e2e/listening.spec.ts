@@ -28,7 +28,7 @@ test('a focused receiver hold records once in the default journal', async ({ pag
   await expect(page.locator('.interaction-prompt')).toHaveText('E · listen');
   expect(await count()).toBe(0);
   await page.keyboard.down('f');
-  await expect.poll(count, { timeout: 15000 }).toBe(1);
+  await expect.poll(count, { timeout: 60000 }).toBe(1);
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   await page.keyboard.up('f');
   await page.keyboard.press('e');

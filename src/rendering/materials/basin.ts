@@ -15,9 +15,10 @@ import type { RenderService } from '../../contracts';
 import { outerWear, trailWear } from './walk';
 import { dressPassage } from './passage';
 import { shelfLight } from './grade';
+import { scatterScree } from './scree';
 import { createStrand } from './strand';
 import type { Finish } from './coast';
-import { breakCorners, createRockShade, landingTint, rockTint } from './stone';
+import { breakCorners, fractureRock, createRockShade, landingTint, rockTint } from './stone';
 
 const iron = new Color(0xba745c);
 const shale = new Color(0x435769);
@@ -76,6 +77,7 @@ export function createBasinTerrainView(
   const apron = weatherAprons(anchors);
   const shade = createRockShade();
   const strand = createStrand();
+  const scree = new Map<Object3D, () => void>();
   const tunnels = new Map<Object3D, () => void>();
   const shelves = new Map<Object3D, MeshLambertMaterial>();
   return {
@@ -107,7 +109,10 @@ export function createBasinTerrainView(
       ) {
         const shelf = tile.geometry instanceof BoxGeometry;
         const landing = shelf && !(object instanceof InstancedMesh);
-        if (tile.geometry instanceof BoxGeometry) breakCorners(tile.geometry);
+        if (tile.geometry instanceof BoxGeometry) {
+          if (tile.name === 'basin-outcrops') fractureRock(tile.geometry);
+          else breakCorners(tile.geometry);
+        }
         const islands = tile.geometry.getAttribute('uv');
         colourBasinTile(tile.geometry, object.position.y);
 
@@ -195,7 +200,11 @@ export function createBasinTerrainView(
         }
         tile.geometry.setAttribute('uv', uv);
         shade.add(tile, shelf);
-        if (!shelf) strand.add(tile);
+        if (!shelf) {
+          strand.add(tile);
+          const release = scatterScree(tile);
+          if (release) scree.set(tile, release);
+        }
         if (!material.vertexColors) {
           material.color.setHex(0xffffff);
           material.emissive.setHex(landing ? 0x0c0b12 : shelf ? 0x171922 : 0);
@@ -210,6 +219,8 @@ export function createBasinTerrainView(
       render.remove(object);
       shade.remove(object);
       strand.remove(object);
+      scree.get(object)?.();
+      scree.delete(object);
       shelves.get(object)?.dispose();
       shelves.delete(object);
       tunnels.get(object)?.();

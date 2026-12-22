@@ -8,8 +8,8 @@ export type Stone = readonly [foot: Vec3, size: Vec3, yaw: number];
 // Weathered bedding planes. Deep seams alternate with shallow shelves. Keep the
 // centre of each wall flush with its box and the middle of the crown flat.
 function landingStone(full: boolean) {
-  const n = full ? 8 : 6;
-  const layers = full ? 12 : 6;
+  const n = full ? 24 : 6;
+  const layers = full ? 48 : 6;
   const geometry = new BoxGeometry(2, 2, 2, n, layers, n);
   const pos = geometry.getAttribute('position');
   const cuts = [0, 0.01, 0.075, 0.02, 0.005, 0.105, 0.045, 0.01, 0.125, 0.035, 0.015, 0.09, 0];
@@ -17,8 +17,9 @@ function landingStone(full: boolean) {
     const x = pos.getX(i),
       y = pos.getY(i),
       z = pos.getZ(i);
-    const row = Math.round((1 + y) * 6);
-    const lip = cuts[row] ?? 0;
+    const bed = (1 + y) * 6;
+    const row = Math.floor(bed);
+    const lip = (cuts[row] ?? 0) * (1 - bed + row) + (cuts[row + 1] ?? 0) * (bed - row);
     const corner = Math.max(0, Math.abs(x) + Math.abs(z) - 1.5);
     const r = Math.max(Math.abs(x), Math.abs(z));
     const rim = Math.max(0, (r - 0.75) * 4);
@@ -27,9 +28,13 @@ function landingStone(full: boolean) {
       Math.min(1, (Math.min(Math.abs(x), Math.abs(z)) - (full ? 0.25 : 0.334)) * 2.3),
     );
     const inset = flank * (lip + 0.015 * (x - z + 2)) + corner * (0.28 + 0.065 * x + 0.05 * y);
-    const shelf = 1 - inset;
+    const cleave = full
+      ? 0.036 * Math.sin(y * 32 + 1.4 * x + 2 * z) * Math.cos(5 * x - 7 * z) -
+        0.048 * Math.max(0, Math.cos(11 * x + 3 * y - 9 * z)) ** 8
+      : 0;
+    const shelf = 1 - inset + cleave * flank * rim * Math.min(1, (1 - Math.abs(y)) * 4);
     const tilt = (0.085 * x - 0.065 * z) * Math.min(1, (1 - Math.abs(y)) * 2);
-    const bevel = y === 1 ? rim * (0.03 + 0.045 * flank + 0.06 * corner) : 0;
+    const bevel = Math.max(0, 4 * y - 3) * rim * (0.03 + 0.045 * flank + 0.06 * corner);
     pos.setXYZ(i, x * shelf, y + tilt - bevel, z * shelf);
   }
   geometry.computeVertexNormals();

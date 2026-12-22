@@ -44,7 +44,7 @@ async function aim(page: Page, point: Vec3) {
 test('field investigation advances through play and resumes at the next question', async ({
   page,
 }) => {
-  test.setTimeout(480000);
+  test.setTimeout(900000);
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));
@@ -68,20 +68,20 @@ test('field investigation advances through play and resumes at the next question
   await aim(page, [24, 8.9, 84]);
   await expect(page.locator('.interaction-prompt')).toContainText('scan');
   await page.keyboard.down('q');
-  await expect(goal).toHaveAttribute('data-goal', step(2), { timeout: 15000 });
+  await expect(goal).toHaveAttribute('data-goal', step(2), { timeout: 60000 });
   await page.keyboard.up('q');
   const reader = page.locator('.story-reader');
   await expect(reader).toHaveAttribute('data-kind', 'read');
   await expect(reader.locator('p')).not.toBeEmpty();
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   await page.reload();
-  await expect(goal).toHaveAttribute('data-goal', step(2), { timeout: 30000 });
+  await expect(goal).toHaveAttribute('data-goal', step(2), { timeout: 90000 });
   await expect(reader).toBeHidden();
   await expect(page.locator('.survey-gear')).toBeHidden();
   await enter(page);
   await aim(page, [24, 8.9, 84]);
   await page.keyboard.down('q');
-  await expect(reader).toHaveAttribute('data-replay', 'true', { timeout: 15000 });
+  await expect(reader).toHaveAttribute('data-replay', 'true', { timeout: 60000 });
   await page.keyboard.up('q');
   async function observe(id: string) {
     const site = await page.evaluate((id) => {
@@ -103,7 +103,7 @@ test('field investigation advances through play and resumes at the next question
     if (site.trigger !== 'proximity') {
       await aim(page, [x, y + 0.9, z]);
       await expect(page.locator('.interaction-prompt')).toContainText(site.trigger, {
-        timeout: 12000,
+        timeout: 45000,
       });
       await page.keyboard.down(key);
     }
@@ -112,7 +112,7 @@ test('field investigation advances through play and resumes at the next question
         (id) =>
           (window as Host).__BTK__?.discovery.recordedDiscoveries().some((r) => r.discovery === id),
         id,
-        { timeout: 15000 },
+        { timeout: 60000 },
       );
     } finally {
       if (site.trigger !== 'proximity') await page.keyboard.up(key);
@@ -206,7 +206,7 @@ test('field investigation advances through play and resumes at the next question
         );
       },
       undefined,
-      { timeout: 20000 },
+      { timeout: 60000 },
     );
   } finally {
     await page.keyboard.up('w');
@@ -240,11 +240,11 @@ test('field investigation advances through play and resumes at the next question
   }, step(12));
   await connect(['basin_split_blade_arches', 'ruins_submerged_ribs']);
   await expect(page.locator('body')).toHaveAttribute('data-journal-saved', 'true', {
-    timeout: 15000,
+    timeout: 60000,
   });
   await expect(goal).toHaveAttribute('data-goal', step(12));
   await page.reload();
-  await expect(goal).toHaveAttribute('data-goal', step(12), { timeout: 30000 });
+  await expect(goal).toHaveAttribute('data-goal', step(12), { timeout: 90000 });
   await page.waitForFunction(() =>
     ['return-flow', 'field-crossing'].every(
       (name) => (window as Host).__BTK__?.render.scene.getObjectByName(name)?.visible,

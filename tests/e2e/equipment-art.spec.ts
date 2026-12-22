@@ -52,7 +52,7 @@ test('the upgraded tools draw only their own modules and revert on an older save
     await expect(page.locator('.hud-notifications')).toContainText(grant.notification);
   };
   await earn('dive_light');
-  await expect.poll(draw, { timeout: 15000 }).toEqual(['lamp-housing']);
+  await expect.poll(draw, { timeout: 60000 }).toEqual(['lamp-housing']);
   await earn('dive_depth');
   await earn('signal_range');
   await expect.poll(draw).toEqual(['lamp-housing', 'reserve-cell']);

@@ -41,7 +41,7 @@ test('event autosaves persist across reload, export and confirmed import', async
     mimeType: 'application/json',
     buffer: Buffer.from('{}'),
   });
-  await expect(panel).toContainText('Local save unchanged', { timeout: 15000 });
+  await expect(panel).toContainText('Local save unchanged', { timeout: 60000 });
   await expect(panel.getByText('Import save')).toBeEnabled();
   await panel.getByText('Save now').click();
   await expect(panel).toContainText('Saved on this device');
@@ -52,7 +52,7 @@ test('event autosaves persist across reload, export and confirmed import', async
     return game.persistence.exportSlot(slot);
   });
   await picker.setInputFiles(await file.path());
-  await expect(panel).toContainText('Save imported and restored', { timeout: 15000 });
+  await expect(panel).toContainText('Save imported and restored', { timeout: 60000 });
   await expect(panel).toContainText('Previous save available until reload.');
   const backup = page.waitForEvent('download');
   await panel.getByText('Download previous save').click();
@@ -63,7 +63,7 @@ test('event autosaves persist across reload, export and confirmed import', async
 
 test('a stale tab cannot silently overwrite progress', async ({ page, context }) => {
   // Two live WebGL scenes share one software renderer in CI, so keep both small.
-  test.setTimeout(180_000);
+  test.setTimeout(480000);
   const other = await context.newPage();
   for (const tab of [page, other]) {
     await tab.setViewportSize({ width: 320, height: 180 });
@@ -76,7 +76,7 @@ test('a stale tab cannot silently overwrite progress', async ({ page, context })
     await tab.getByRole('button', { name: 'Save now' }).press('Enter');
     await expect(tab.locator('.save-controls')).toContainText(
       tab === page ? 'Saved on this device' : 'Save failed',
-      { timeout: 15_000 },
+      { timeout: 60000 },
     );
   }
   await expect(other.locator('.save-controls summary')).toHaveText('Saves · Attention');

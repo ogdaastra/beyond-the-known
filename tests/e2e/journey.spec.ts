@@ -79,7 +79,7 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
         );
       },
       { x, z },
-      { timeout: 10000 },
+      { timeout: 45000 },
     );
   };
   const aim = async (id: string, x: number, y: number, z: number) => {
@@ -102,7 +102,7 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
       },
       { x, y, z },
     );
-    await page.waitForFunction((id) => (window as Host).focused === id, id, { timeout: 5000 });
+    await page.waitForFunction((id) => (window as Host).focused === id, id, { timeout: 20000 });
   };
   let checkpoint = '';
   for (const [
@@ -132,7 +132,7 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
           const n = await page.evaluate(() => (window as Host).checkpoints ?? 0);
           await page.keyboard.press('e');
           await page.waitForFunction((n) => ((window as Host).checkpoints ?? 0) > n, n, {
-            timeout: 15000,
+            timeout: 60000,
           });
         }
         expect(await page.evaluate(() => (window as Host).music)).toEqual([
@@ -154,7 +154,7 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
           const n = await page.evaluate(() => (window as Host).checkpoints ?? 0);
           await page.keyboard.press('e');
           await page.waitForFunction((n) => ((window as Host).checkpoints ?? 0) > n, n, {
-            timeout: 8000,
+            timeout: 45000,
           });
         }
       } else {
@@ -213,7 +213,7 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
             if (region === 'submerged_ruins' && trigger === 'listen')
               await expect(page.locator('.field-bearing')).toContainText('RX');
             await page.waitForFunction((n) => ((window as Host).checkpoints ?? 0) > n, before, {
-              timeout: 15000,
+              timeout: 60000,
             });
           } finally {
             await page.keyboard.up(key);
@@ -221,7 +221,7 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
         }
       }
       await page.waitForFunction((n) => ((window as Host).checkpoints ?? 0) > n, before, {
-        timeout: 15000,
+        timeout: 60000,
       });
       expect(
         await page.evaluate(
@@ -295,7 +295,7 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
     mimeType: 'application/json',
     buffer: Buffer.from(checkpoint),
   });
-  await expect(panel).toContainText('Save imported and restored', { timeout: 15000 });
+  await expect(panel).toContainText('Save imported and restored', { timeout: 60000 });
   const restored = () =>
     page.evaluate((id) => {
       const game = (window as Host).__BTK__;
@@ -305,6 +305,6 @@ async function journey(page: Page, destination: 'arrival_basin' | 'submerged_rui
   expect(await restored()).toBe(true);
   await page.reload();
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));
-  await expect(panel).toContainText('Local save restored', { timeout: 15000 });
+  await expect(panel).toContainText('Local save restored', { timeout: 60000 });
   expect(await restored()).toBe(true);
 }

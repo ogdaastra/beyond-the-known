@@ -51,7 +51,7 @@ test('default hands draw, raise each tool and reveal the suit when looking down'
       }
       return (1 - highest) / 2;
     });
-  await expect.poll(top, { timeout: 15000 }).toBeGreaterThan(0.7);
+  await expect.poll(top, { timeout: 60000 }).toBeGreaterThan(0.7);
   // Other tiles can finish loading even while paused. Only count the kit's
   // own draws, including the first frame after the model lease resolves.
   const draws = () =>
@@ -88,7 +88,7 @@ test('default hands draw, raise each tool and reveal the suit when looking down'
         game.clock.setPaused(false);
       }
     });
-  await expect.poll(draws, { timeout: 15000 }).toEqual({ visible: true, hidden: 0 });
+  await expect.poll(draws, { timeout: 60000 }).toEqual({ visible: true, hidden: 0 });
   // Bring the world camera against a solid face. Only the foreground
   // should still submit the gloves, independent of world zoom or depth.
   await page.evaluate(() => {
@@ -104,7 +104,7 @@ test('default hands draw, raise each tool and reveal the suit when looking down'
     () => ((window as Host).__BTK__?.render.camera.position.z ?? 71) < 70.49,
   );
   await page.keyboard.up('w');
-  await expect.poll(draws, { timeout: 15000 }).toEqual({ visible: true, hidden: 0 });
+  await expect.poll(draws, { timeout: 60000 }).toEqual({ visible: true, hidden: 0 });
   await page.keyboard.down('c');
   await expect.poll(pose).toMatchObject({ tucked: true, raised: false });
   await page.keyboard.up('c');

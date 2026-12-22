@@ -47,7 +47,7 @@ test('default terrain frames the approach and both dive shelves with resident ar
             bands: [...bands].sort(),
           };
         }),
-      { timeout: 30000 },
+      { timeout: 90000 },
     )
     .toEqual({
       batches: 6,

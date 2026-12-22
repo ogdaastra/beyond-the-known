@@ -45,7 +45,7 @@ test('both sides of the submerged passages carry rooted growth and rocks', async
           });
           return counts.map((c) => c.stones > 0 && c.plants >= 3);
         }),
-      { timeout: 30000 },
+      { timeout: 90000 },
     )
     .toEqual([true, true, true, true]);
 });

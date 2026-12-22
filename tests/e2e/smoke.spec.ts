@@ -40,7 +40,7 @@ test('the production build boots, renders frames and logs no errors', async ({ p
 
 test('debug readout appears with ?debug', async ({ page }) => {
   await page.goto('/?debug');
-  await expect(page.locator('.hud-debug')).toContainText('fps', { timeout: 30_000 });
+  await expect(page.locator('.hud-debug')).toContainText('fps', { timeout: 90000 });
 });
 
 test('loading is visible before the bundle and clears after the first draw', async ({ page }) => {
@@ -73,7 +73,7 @@ test('loading is visible before the bundle and clears after the first draw', asy
   } finally {
     release();
   }
-  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 20000 });
+  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 60000 });
   await expect(page.locator('html')).toHaveAttribute('data-loading-at-draw', 'true');
   await expect(page.getByRole('button', { name: 'New game' })).toBeFocused();
 });

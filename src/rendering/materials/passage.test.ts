@@ -46,7 +46,7 @@ it('keeps wall triangles in place, unwraps the ceiling and changes plant detail 
       }
     }
   }
-  expect(triangles).toEqual([594, 162]);
+  expect(triangles).toEqual([6966, 162]);
   const dispose = vi.fn();
   wall.material.addEventListener('dispose', dispose);
   release();

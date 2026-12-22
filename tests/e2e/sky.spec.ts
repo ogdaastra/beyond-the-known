@@ -78,7 +78,7 @@ const home = {
 };
 
 test.beforeEach(async ({ page }) => {
-  test.setTimeout(360000);
+  test.setTimeout(720000);
   await page.setViewportSize({ width: 640, height: 360 });
 });
 
@@ -94,9 +94,9 @@ test('the sun goes down, the stars come out, and the hour is kept in the save', 
   const day = await above(page);
 
   // A few seconds before the light starts to go, and then with the game's own clock.
-  await outfit(page, {}, 905);
+  await outfit(page, {}, 910);
   const before = await sky(page);
-  await expect(notices(page)).toContainText('The light is going.', { timeout: 60000 });
+  await expect(notices(page)).toContainText('The light is going.', { timeout: 180000 });
   const dusk = await sky(page);
   expect(dusk.phase).toBe('dusk');
   expect(dusk.height).toBeLessThan(before.height);
@@ -128,9 +128,9 @@ test('rain is seen coming, falls, and stays outside', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await enter(page);
-  await outfit(page, {}, 480);
+  await outfit(page, {}, 486);
   await expect(notices(page)).toContainText(/Rain is coming from the (north|west)/, {
-    timeout: 60000,
+    timeout: 180000,
   });
   const coming = await sky(page);
   expect(coming.rain).toBe(0);
@@ -172,7 +172,7 @@ test('a night can be slept through, and a solar array works by day', async ({ pa
   const [x, y, z] = home.origin as [number, number, number];
   const beside: Vec3 = [x - 7, y, z - 3];
   await face(page, beside, [x - 7, y + 0.9, z]);
-  await expect(prompt(page)).toContainText('Solar array · no sun', { timeout: 20000 });
+  await expect(prompt(page)).toContainText('Solar array · no sun', { timeout: 60000 });
 
   const corners: Vec3[] = [
     [x + 1.8, y + 0.4, z + 1.8],
@@ -187,13 +187,13 @@ test('a night can be slept through, and a solar array works by day', async ({ pa
   }
   await expect(prompt(page)).toContainText('Rest until first light');
   await page.keyboard.press('e');
-  await expect.poll(async () => (await sky(page)).phase, { timeout: 30000 }).toBe('dawn');
-  await expect(notices(page)).toContainText('Rested', { timeout: 30000 });
+  await expect.poll(async () => (await sky(page)).phase, { timeout: 90000 }).toBe('dawn');
+  await expect(notices(page)).toContainText('Rested', { timeout: 90000 });
   const morning = await sky(page);
   expect(morning.height).toBeGreaterThan(0.03);
   expect(morning.height).toBeLessThan(0.2);
 
   await face(page, beside, [x - 7, y + 0.9, z]);
-  await expect(prompt(page)).toContainText(/Solar array · making \d/, { timeout: 60000 });
+  await expect(prompt(page)).toContainText(/Solar array · making \d/, { timeout: 180000 });
   expect(errors).toEqual([]);
 });

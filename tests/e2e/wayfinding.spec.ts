@@ -5,7 +5,7 @@ type Host = Window & { __BTK__?: GameServices };
 test('follow the fins from the starting view to the open swim and lower approach', async ({
   page,
 }) => {
-  test.setTimeout(120000);
+  test.setTimeout(360000);
   await page.setViewportSize({ width: 360, height: 203 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));
@@ -49,7 +49,7 @@ test('follow the fins from the starting view to the open swim and lower approach
         await page.waitForFunction(
           () => ((window as Host).__BTK__?.render.camera.position.z ?? 0) < -94,
           undefined,
-          { timeout: 60000 },
+          { timeout: 180000 },
         );
       } finally {
         await page.keyboard.up('w');

@@ -1,4 +1,5 @@
-import { BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, Shape } from 'three';
+import { Color, ExtrudeGeometry, Shape } from 'three';
+import { filigree } from './filigree';
 
 // A single batch of folded sections, measured looking into the bay down -Z.
 // The front edges are a little brighter than the reverse so the opening stays legible on approach from either side.
@@ -7,6 +8,7 @@ export function ribGeometry(far: boolean) {
     rgb: number[] = [],
     uv: number[] = [];
   const tint = new Color();
+  const detail = filigree(xyz, rgb, uv);
   function plate(side: number, profile: [number, number][], depth: number, z: number, hex: number) {
     const path = new Shape();
     for (const [i, [x, y]] of profile.entries()) {
@@ -77,6 +79,63 @@ export function ribGeometry(far: boolean) {
       0xb78962,
     );
     if (!far) {
+      // Follow the sweep of the elbow on both faces. Return the ends of the
+      // fluting before the crown so there is still daylight between the ribs.
+      for (const face of [-1, 1]) {
+        const z = face === 1 ? 0.446 : -0.362;
+        for (let j = 0; j < 5; j++) {
+          const d = j * 0.084;
+          detail.sweep(
+            [
+              [side * (3.42 + d), 1.48 + d * 0.54, z],
+              [side * (3.28 + d), 5.47 + d, z],
+              [side * (2.88 + d), 5.84 + d, z],
+              [side * 1.14, rise - 1.24 + d * 0.5, face * 0.36],
+            ],
+            0.03,
+            j % 2 === 0 ? 0x9bcfc2 : 0xd18855,
+            0.4,
+          );
+        }
+        const x = 3.38 * side;
+        for (let i = 0; i < 3; i++)
+          detail.arc(
+            x,
+            4.13,
+            z + face * 0.017,
+            0.16 + i * 0.059,
+            0.022,
+            i === 1 ? 0xd18855 : 0x142f3a,
+            0,
+            Math.PI * 2,
+            1.34,
+          );
+        detail.stud(x, 4.13, z - face * 0.008, 0.108, 0x82c4b2, face);
+        for (let i = 0; i < 14; i++) {
+          const t = (i * Math.PI) / 7;
+          detail.stud(
+            x + 0.214 * Math.cos(t),
+            4.13 + 0.29 * Math.sin(t),
+            z + 0.029 * face,
+            0.024,
+            0xffcd8b,
+            face,
+          );
+        }
+        for (let i = 0; i < 7; i++) {
+          const y = 1.65 + 0.246 * i;
+          detail.sweep(
+            [
+              [3.09 * side, y, face * 0.381],
+              [3.39 * side, y + 0.181, z],
+              [3.81 * side, y + 0.25, z],
+            ],
+            0.031,
+            i % 3 === 0 ? 0xf2cb90 : 0x183046,
+            0.35,
+          );
+        }
+      }
       plate(
         side,
         [
@@ -115,10 +174,5 @@ export function ribGeometry(far: boolean) {
       );
     }
   }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(xyz, 3));
-  geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
-  geometry.setAttribute('color', new Float32BufferAttribute(rgb, 3));
-  geometry.computeVertexNormals();
-  return geometry;
+  return detail.build();
 }

@@ -51,7 +51,7 @@ it('batches by form, preserving pivots, tips and scale through detail swaps', ()
     const other = far[i];
     if (!other) throw new Error('missing batch');
     expect(other.instanceMatrix.array).toEqual(batch.instanceMatrix.array);
-    expect(batch.geometry.index?.count).toBe(198 * 3);
+    expect(batch.geometry.index?.count).toBe(2322 * 3);
     expect(other.geometry.index?.count).toBe(54 * 3);
     const tips = (mesh: InstancedMesh) => {
       const pos = mesh.geometry.getAttribute('position');

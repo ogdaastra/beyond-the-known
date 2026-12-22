@@ -1,0 +1,251 @@
+import {
+  BufferGeometry,
+  Color,
+  DoubleSide,
+  Float32BufferAttribute,
+  Group,
+  InstancedMesh,
+  LOD,
+  Matrix4,
+  MeshLambertMaterial,
+  Vector3,
+  type Mesh,
+} from 'three';
+
+// Full terrain cells use NW,SW,NE / NE,SW,SE. Barycentric heights keep even
+// the smallest splinters planted on the same plane as a player's feet.
+const cells = 64,
+  pitch = 2,
+  span = cells * pitch;
+const patchSize = 12;
+const turn = Math.PI * 2;
+
+function cobble() {
+  const xyz: number[] = [],
+    rgb: number[] = [],
+    faces: number[] = [];
+  const tint = new Color();
+  // An off-axis stack of fracture planes. Recess the seam under the pale cap.
+  const sides = 8;
+  for (const [y, r, c] of [
+    [-0.85, 0.61, 0x443d40],
+    [-0.1, 1, 0x807066],
+    [0.34, 0.94, 0xb69882],
+    [0.42, 0.8, 0x745852],
+    [0.53, 0.89, 0xe6cdae],
+    [0.9, 0.62, 0xfff0cf],
+  ] as const) {
+    const row = xyz.length / 3;
+    for (let j = 0; j < sides; j++) {
+      const a = (j * turn) / sides;
+      const radius = r * (0.94 + 0.12 * Math.sin(a * 3.0 + 0.75) + 0.056 * Math.sin(5 * a + 2 * y));
+      xyz.push(
+        radius * Math.cos(a) + 0.2 * y,
+        y + 0.13 * Math.cos(a + 1.45) + 0.05 * Math.sin(3 * a),
+        radius * Math.sin(a),
+      );
+      tint.setHex(c).multiplyScalar(0.89 + 0.11 * Math.cos(3 * a + 0.5));
+      rgb.push(tint.r, tint.g, tint.b);
+      if (row) {
+        const i = row + j,
+          k = row + ((j + 1) % sides);
+        faces.push(i - sides, i, k, i - sides, k, k - sides);
+      }
+    }
+  }
+  const top = xyz.length / 3 - sides;
+  for (let i = 1; i < sides - 1; i++) faces.push(0, i, i + 1, top, top + i + 1, top + i);
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(xyz, 3));
+  g.setAttribute('color', new Float32BufferAttribute(rgb, 3));
+  g.setIndex(faces);
+  g.computeVertexNormals();
+  return g;
+}
+
+// Fine growth in the shelter of the larger fragments. Each blade twists
+// away from the root and rolls back around a pale central rib.
+function tuft() {
+  const xyz: number[] = [],
+    rgb: number[] = [],
+    faces: number[] = [];
+  for (let i = 0; i < 17; i++) {
+    const a = i * 2.39996,
+      h = 1 - 0.032 * i,
+      r = 0.16 + 0.045 * i;
+    const dx = Math.cos(a),
+      dz = Math.sin(a);
+    for (let j = 0; j < 5; j++) {
+      const t = j / 4,
+        lean = r * (0.11 + t * t),
+        width = (0.031 + 0.052 * Math.sin(2.98 * t)) * (1 - 0.6 * t);
+      const y = h * (t - 0.11 * t ** 3) - 0.057;
+      const row = xyz.length / 3;
+      const light = 0.18 + t * 0.65;
+      for (const k of [-1, 0, 1]) {
+        const bend = lean + (k === 0 ? 0.54 * width : 0);
+        xyz.push(dx * bend - dz * k * width, y, dz * bend + dx * k * width);
+        const edge = k === 0 ? 1.26 : 0.85;
+        rgb.push(light * (0.65 + 0.47 * t) * edge, light ** 1.55 * edge, light * 0.68 * edge);
+      }
+      if (j)
+        for (let k = 0; k < 2; k++) {
+          const p = row + k;
+          faces.push(p - 3, p - 2, p, p, p - 2, p + 1);
+        }
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(xyz, 3));
+  g.setAttribute('color', new Float32BufferAttribute(rgb, 3));
+  g.setIndex(faces);
+  g.computeVertexNormals();
+  return g;
+}
+
+export function scatterScree(tile: Mesh) {
+  const index = tile.geometry.index,
+    p = tile.geometry.getAttribute('position');
+  if (!index || index.count !== cells * cells * 6 || p.count !== (cells + 1) ** 2) return;
+  const { x: ox, z: oz } = tile.position;
+  const height = (x: number, z: number) => {
+    const i = Math.floor(x / pitch),
+      j = Math.floor(z / pitch);
+    const u = x / pitch - i,
+      v = z / pitch - j;
+    const start = (i + j * cells) * 6;
+    const sw = p.getY(index.getX(start + 1)),
+      ne = p.getY(index.getX(start + 2));
+    return u + v <= 1
+      ? p.getY(index.getX(start)) * (1 - u - v) + sw * v + ne * u
+      : p.getY(index.getX(start + 5)) * (u + v - 1) + sw * (1 - u) + ne * (1 - v);
+  };
+  const group = new Group();
+  group.name = 'basin-scree';
+  const geometry = cobble(),
+    grass = tuft();
+  const blades = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
+  const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const matrix = new Matrix4(),
+    scale = new Vector3(),
+    tint = new Color();
+  const batches: InstancedMesh[] = [];
+  let seed = (Math.imul(ox, 73856093) ^ Math.imul(oz, 19349663) ^ 0x341bf9) >>> 0;
+  const random = () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  // Coveys follow the drainage lines. A heavier upwind fragment is followed
+  // by a trail of diminishing flakes. Leave open runs of unbroken sand.
+  for (let u = 0; u < span; u += patchSize)
+    for (let v = 0; v < span; v += patchSize) {
+      const transforms: number[] = [],
+        colours: number[] = [],
+        roots: number[] = [],
+        pigments: number[] = [];
+      let mean = 0;
+      const cx = u + patchSize / 2,
+        cz = v + patchSize / 2;
+      for (let j = 0; j < 48; j++) {
+        const x = u + patchSize * random(),
+          z = v + patchSize * random();
+        if (x >= span || z >= span) continue;
+        const a = x + ox,
+          b = z + oz;
+        const vein =
+          Math.sin(0.54 * a - 0.87 * b + Math.sin(0.98 * b)) + 0.66 * Math.cos(0.89 * a + 0.33 * b);
+        if (random() > 0.57 + vein * 0.36) continue;
+        const yaw = 0.54 + 0.4 * Math.sin(b * 0.53) + 0.24 * random();
+        const size = 0.045 + 0.21 * random() ** 2;
+        const fragments = 4 + Math.floor(10 * random());
+        const tone = random();
+        for (let k = 0; k < fragments; k++) {
+          const drift = k === 0 ? 0 : size * random() * 8;
+          const across = size * (random() - 0.5) * 3;
+          const fx = x + Math.cos(yaw) * drift - Math.sin(yaw) * across,
+            fz = z + Math.sin(yaw) * drift + Math.cos(yaw) * across;
+          if (fx <= 0 || fz <= 0 || fx >= span || fz >= span) continue;
+          const y = height(fx, fz);
+          const r = size * (k === 0 ? 1 : 0.105 + 0.61 * random() ** 2);
+          const h = r * (0.21 + 0.45 * random());
+          matrix
+            .makeRotationY(-yaw + 1.64 * (random() - 0.5))
+            .scale(scale.set(r, h, r * (0.35 + 0.51 * random())))
+            .setPosition(fx - cx, y - 0.08 * h, fz - cz);
+          matrix.toArray(transforms, transforms.length);
+          mean += y;
+          tint
+            .setHex(
+              y < 0
+                ? tone < 0.55
+                  ? 0x73cdcc
+                  : 0x6190b5
+                : tone < 0.29
+                  ? 0xffebc7
+                  : tone < 0.59
+                    ? 0xb98966
+                    : 0x787478,
+            )
+            .multiplyScalar(0.56 + 0.64 * random());
+          tint.toArray(colours, colours.length);
+          const marsh = 1 - Math.min(1, Math.abs(y - 0.4) * 0.27);
+          if (vein > 0.4 - marsh * 0.65 && (k === 1 || k === 4 || k === 6 || k === 7)) {
+            const size = (0.065 + 0.31 * tone ** 2) * (1 + marsh * 0.42) * (k === 1 ? 1 : 0.69);
+            matrix
+              .makeRotationY(yaw + k * 2.7)
+              .scale(scale.set(size * 0.85, size, size * 0.85))
+              .setPosition(fx - cx, y, fz - cz);
+            matrix.toArray(roots, roots.length);
+            tint.setHex(
+              y < 0
+                ? tone > 0.56
+                  ? 0x79e9c7
+                  : 0xa2d7df
+                : tone < 0.32
+                  ? 0xd39363
+                  : tone < 0.64
+                    ? 0xdda561
+                    : 0xc36255,
+            );
+            tint.toArray(pigments, pigments.length);
+          }
+        }
+      }
+      const count = transforms.length / 16;
+      if (!count) continue;
+      const patch = new LOD();
+      patch.position.set(cx, mean / count, cz);
+      const stones = new InstancedMesh(geometry, material, count);
+      stones.name = 'scree-flakes';
+      stones.position.y = -patch.position.y;
+      stones.receiveShadow = true;
+      stones.instanceMatrix.array.set(transforms);
+      for (let i = 0; i < count; i++) stones.setColorAt(i, tint.fromArray(colours, 3 * i));
+      batches.push(stones);
+      const near = new Group();
+      near.add(stones);
+      if (roots.length) {
+        const clumps = new InstancedMesh(grass, blades, roots.length / 16);
+        clumps.name = 'scree-grass';
+        clumps.position.y = -patch.position.y;
+        clumps.receiveShadow = true;
+        clumps.instanceMatrix.array.set(roots);
+        for (let i = 0; i < clumps.count; i++)
+          clumps.setColorAt(i, tint.fromArray(pigments, 3 * i));
+        batches.push(clumps);
+        near.add(clumps);
+      }
+      patch.addLevel(near, 0);
+      patch.addLevel(new Group(), 27, 0.13);
+      group.add(patch);
+    }
+  tile.add(group);
+  return () => {
+    group.removeFromParent();
+    for (const batch of batches) batch.dispose();
+    grass.dispose();
+    blades.dispose();
+    geometry.dispose();
+    material.dispose();
+  };
+}

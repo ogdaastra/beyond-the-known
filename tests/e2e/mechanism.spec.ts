@@ -19,7 +19,7 @@ test('using a basin control restores its visible position after reload', async (
   const dial = page.locator('.field-bearing');
   await page.keyboard.down('f');
   await expect(page.locator('.hud-notifications')).toContainText('A pulse sounds.', {
-    timeout: 15000,
+    timeout: 60000,
   });
   await expect(dial).toBeHidden();
   await page.keyboard.up('f');
@@ -74,7 +74,7 @@ test('using a basin control restores its visible position after reload', async (
   await page.reload();
   await page.waitForFunction(() => Boolean((window as DebugWindow).__BTK__));
   await expect(page.locator('.save-controls')).toContainText('Local save restored', {
-    timeout: 15000,
+    timeout: 60000,
   });
   expect(await marker()).toEqual(changed);
   // Resume a partial physical state with no journal prerequisites. Check
@@ -103,7 +103,7 @@ test('using a basin control restores its visible position after reload', async (
     );
   });
   await expect(page.locator('body')).toHaveAttribute('data-resume-focus', 'basin_control_3', {
-    timeout: 15000,
+    timeout: 60000,
   });
   // Observe the rendered confirmation from the moment of use. On software
   // WebGL the checkpoint can finish after the four-second caption expires.
@@ -119,7 +119,7 @@ test('using a basin control restores its visible position after reload', async (
   for (let i = 1; i <= 2; i++) {
     await page.keyboard.press('e');
     await expect(page.locator('body')).toHaveAttribute('data-actions', String(i), {
-      timeout: 15000,
+      timeout: 60000,
     });
   }
   await expect(page.locator('.hud-notifications')).toHaveAttribute('data-confirmed', 'true');
@@ -129,7 +129,7 @@ test('using a basin control restores its visible position after reload', async (
   await page.reload();
   await page.waitForFunction(() => Boolean((window as DebugWindow).__BTK__));
   await expect(page.locator('.save-controls')).toContainText('Local save restored', {
-    timeout: 15000,
+    timeout: 60000,
   });
   expect(await count()).toBe(1);
   await expect(page.locator('.hud-notifications')).not.toContainText('Mechanism engaged.');

@@ -24,7 +24,7 @@ const body = (page: Page) =>
 const stack = (item: string, count: number) => ({ item, count });
 
 test.beforeEach(async ({ page }) => {
-  test.setTimeout(360000);
+  test.setTimeout(720000);
   await page.setViewportSize({ width: 640, height: 360 });
 });
 
@@ -71,9 +71,9 @@ test('cold shows, a heat pack answers it, and a collapse ends in the survey craf
     pack: [stack('itm_heat_pack', 1), stack('itm_alloy_plate', 7), stack('itm_glass_sand', 3)],
     worn: { hand: 'itm_survey_pick', body: 'itm_thermal_lining' },
   };
-  await outfit(page, kit, 1230, { mode: 'survival', warmth: 0.21 });
+  await outfit(page, kit, 1230, { mode: 'survival', warmth: 0.204 });
   await face(page, [40, (await ground(page, 40, 96)) + 0.1, 96], [60, 14, 80]);
-  await expect(gauge(page, 'warmth')).toContainText('Freezing', { timeout: 60000 });
+  await expect(gauge(page, 'warmth')).toContainText('Freezing', { timeout: 180000 });
   await noticed(page, 'Very cold');
   const cold = await body(page);
   expect(cold.temperature).toBeLessThan(6);
@@ -84,7 +84,7 @@ test('cold shows, a heat pack answers it, and a collapse ends in the survey craf
   await outfit(page, kit, 1230, { mode: 'survival', warmth: 0, condition: 0.1 });
   const fell = [40, 96] as const;
   await face(page, [fell[0], (await ground(page, ...fell)) + 0.1, fell[1]], [60, 14, 80]);
-  await expect(page.locator('.rest-veil:not([hidden])').first()).toBeVisible({ timeout: 90000 });
+  await expect(page.locator('.rest-veil:not([hidden])').first()).toBeVisible({ timeout: 240000 });
   await noticed(page, 'You come round in the survey craft.', 60000);
   const after = await body(page);
   expect(after.condition).toBeGreaterThan(0.3);

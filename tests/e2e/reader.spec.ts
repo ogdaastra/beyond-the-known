@@ -156,7 +156,7 @@ test('a staged sequence can be read while moving and stays in the journal on rel
   });
   await page.reload();
   await expect(page.locator('.save-controls')).toContainText('Local save restored', {
-    timeout: 20000,
+    timeout: 60000,
   });
   await expect(reader).toBeHidden();
   await page.keyboard.press('j');

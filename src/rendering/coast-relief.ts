@@ -125,6 +125,31 @@ const surface = `
   diffuseColor.rgb *= 1.0 + ridge * (0.95 * (fault.b - 0.5) - 0.44 * ledge);
   diffuseColor.rgb += ridge * chalk * mix(vec3(0.052, 0.07, 0.12), vec3(0.27, 0.16, 0.085),
     smoothstep(-0.7, 0.45, dot(up, vec3(0.39, 0.45, -0.8))));
+  // Cross-bedded ripple marks run through the survey path and over the
+  // shallows. Wind bends the crests, while the rock exposes split laminae.
+  // Limit the fine flakes by screen footprint at grazing angles.
+  vec2 drift = mat2(0.86,0.51,-0.51,0.86) * p.xz;
+  vec4 dune = texture2D(coastRelief, drift * vec2(0.09,0.18));
+  vec4 grit = texture2D(coastRelief, drift * 3.6);
+  float wave = 17.0*drift.y + 3.5*sin(drift.x*1.5+drift.y*0.71) + 11.6*dune.b + 2.1*grain.b;
+  float nearGrain = (1.0 - smoothstep(0.28,2.2,fwidth(wave))) * closeUp;
+  float ripple = sin(wave+0.63*sin(wave));
+  float driftMask = nearGrain * (1.0-stone) * smoothstep(0.18,0.79,dune.b);
+  float pock = smoothstep(0.24,0.74,grit.a*0.65+grain.a*0.39);
+  diffuseColor.rgb *= 1.0 + driftMask*(0.15*ripple - 0.07)
+    + nearGrain*(0.49*(grit.b-0.5)-0.43*pock);
+  diffuseColor.rgb += nearGrain * smoothstep(0.7,0.94,grit.b)*vec3(0.18,0.15,0.1);
+  slope += driftMask*vec3(0.34,0.0,0.58)*(cos(wave)+0.45*cos(2.0*wave));
+  slope.xz += (grit.rg-0.5)*0.74*nearGrain;
+  vec2 foldUV = vec2(dot(p.xz,vec2(0.72,-0.69)),p.y);
+  vec4 fracture = texture2D(coastRelief, foldUV*vec2(0.53,1.54));
+  float bedLine = 32.0*bed + 3.1*fracture.b + 1.7*sin(2.65*foldUV.x);
+  float lineWeight = stone*(1.0-smoothstep(0.5,2.3,fwidth(bedLine)))*closeUp;
+  float split = smoothstep(0.57,0.98,sin(bedLine));
+  float salt = smoothstep(0.45,0.85,fracture.b)*smoothstep(0.13,0.4,up.y);
+  diffuseColor.rgb *= 1.0 + lineWeight*(0.58*(fracture.b-0.5)-0.45*split);
+  diffuseColor.rgb += lineWeight*salt*vec3(0.097,0.124,0.087);
+  slope.y += lineWeight * (0.67*cos(bedLine) + 0.31*(fracture.g-0.5));
   vec3 tangentSlope = slope - up * dot(up, slope);
   normal = normalize(normal + mat3(viewMatrix) * tangentSlope * closeUp * mix(0.48, 0.83, stone));
   if (wetness > 0.0 && p.y > 0.0) {

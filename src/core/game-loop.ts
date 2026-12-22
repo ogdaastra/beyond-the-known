@@ -43,7 +43,7 @@ export class GameLoop {
   constructor(private readonly options: GameLoopOptions) {
     this.systems = [...options.systems].sort((a, b) => a.order - b.order);
     this.scheduler = options.scheduler ?? browserScheduler;
-    this.maxSubSteps = options.maxSubSteps ?? 5;
+    this.maxSubSteps = options.maxSubSteps ?? 15;
   }
 
   get running(): boolean {

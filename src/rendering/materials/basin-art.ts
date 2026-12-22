@@ -1,9 +1,10 @@
-import { Group, Mesh, MeshStandardMaterial } from 'three';
+import { Group, Mesh, MeshStandardMaterial, type BufferGeometry } from 'three';
 import url from '../../../assets/models/placeholder/basin.glb?url';
 import type { GameServices, RenderService, Vec3 } from '../../contracts';
 import { createCoastalPlants, type PlantSite } from './coastal';
 import type { Finish } from './coast';
 import { seatOverlook } from './approaches';
+import { landmarkCuts } from './landmark-cuts';
 import { landmarkKeys } from './landmarks';
 
 interface Site {
@@ -54,6 +55,7 @@ export function attachBasinArt(
     });
     finish?.(stone, 'rock');
     const models = new Group();
+    const trim: BufferGeometry[] = [];
     let skirt: ReturnType<typeof seatOverlook> | undefined;
     let active = true;
     let release: (() => void) | undefined;
@@ -67,6 +69,7 @@ export function attachBasinArt(
       }
       models.clear();
       skirt?.dispose();
+      for (const geometry of trim) geometry.dispose();
       stone.dispose();
       release?.();
     });
@@ -89,6 +92,14 @@ export function attachBasinArt(
           const geometry = (source as Mesh).geometry;
           if (key === 'overlook') skirt = seatOverlook(geometry);
           const clone = new Mesh(key === 'overlook' ? skirt : geometry, stone);
+          const relief = level === 0 ? landmarkCuts(key) : undefined;
+          if (relief) {
+            trim.push(relief);
+            const cuts = new Mesh(relief, stone);
+            cuts.receiveShadow = true;
+            cuts.name = 'landmark-relief';
+            clone.add(cuts);
+          }
           clone.name = site.id;
           clone.position.set(...site.position);
           clone.rotation.y = (site.yawDegrees * Math.PI) / 180;

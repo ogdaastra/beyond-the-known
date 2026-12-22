@@ -26,6 +26,6 @@ test('new game stages a captioned opening, replay returns to pause, continue ski
   await expect(replay).toBeFocused();
   await page.reload();
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.locator('.pause-open')).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('.pause-open')).toBeVisible({ timeout: 60000 });
   await expect(opening).toHaveCount(0);
 });

@@ -70,6 +70,40 @@ export function stageCuts(far: boolean) {
       0.645,
       0xffefa7,
     );
+    if (!far) {
+      // A dark reveal under the operating seam. Seat a copper spine along
+      // the outer shoulder and stitch the two mouldings together.
+      for (let i = 0; i < 6; i++) {
+        const u = i * 0.051;
+        rock.sweep(
+          [
+            [side * (2.49 + u), 0.02, 0.593],
+            [side * (2.64 + u), 3.64, 0.597],
+            [side * (2.68 + u), 4.31 + u, 0.592],
+            [side * (0.77 + u), 3.67 + 0.46 * u, 0.588],
+          ],
+          0.022,
+          i % 2 ? basalt : bronze,
+          0.5,
+        );
+      }
+      for (let j = 0; j < 22; j++) {
+        const y = 0.28 + j * 0.169;
+        rock.sweep(
+          [
+            [side * (2.31 + y * 0.046), y, 0.606],
+            [side * (2.68 + y * 0.043), y + 0.071, 0.613],
+          ],
+          0.013,
+          j % 3 ? basalt : bronze,
+          0.6,
+        );
+      }
+      for (const y of [0.25, 2.41]) {
+        rock.arc(side * 1.72, y, 0.526, 0.132, 0.015, basalt);
+        rock.stud(side * 1.72, y, 0.532, 0.091, bronze);
+      }
+    }
     // Inset matching plates above and below the two handle sweeps.
     for (const y of [0.08, 2.24]) {
       rock.plate(

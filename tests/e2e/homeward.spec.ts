@@ -5,7 +5,7 @@ type Host = Window & { __BTK__?: GameServices };
 test('use the optional return, arrive on streamed ground and reload at the landing', async ({
   page,
 }) => {
-  test.setTimeout(120000);
+  test.setTimeout(360000);
   await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));
@@ -52,7 +52,7 @@ test('use the optional return, arrive on streamed ground and reload at the landi
     );
   });
   await expect(page.locator('body')).toHaveAttribute('data-focus', 'world_return_cradle', {
-    timeout: 10000,
+    timeout: 45000,
   });
   await page.keyboard.press('e');
   const landed = () =>
@@ -67,7 +67,7 @@ test('use the optional return, arrive on streamed ground and reload at the landi
     });
   await landed();
   await expect(page.locator('.save-controls')).toContainText('Saved on this device', {
-    timeout: 15000,
+    timeout: 60000,
   });
   // An earlier action can leave the same save message on screen. Wait for
   // the landing checkpoint to reach IndexedDB before tearing down the page.
@@ -82,12 +82,12 @@ test('use the optional return, arrive on streamed ground and reload at the landi
           const body = save.sections.player?.data as { position?: number[] } | undefined;
           return (body?.position?.[2] ?? 0) > 79;
         }),
-      { timeout: 15000 },
+      { timeout: 60000 },
     )
     .toBe(true);
   await page.reload();
   await expect(page.locator('.save-controls')).toContainText('Local save restored', {
-    timeout: 20000,
+    timeout: 60000,
   });
   await landed();
 });

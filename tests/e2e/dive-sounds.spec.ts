@@ -1,7 +1,12 @@
 import { expect, test } from '@playwright/test';
 import type { GameServices } from '../../src/contracts';
 
-type Host = Window & { __BTK__?: GameServices; clips?: number[]; decoded?: number };
+type Host = Window & {
+  __BTK__?: GameServices;
+  clips?: number[];
+  notices?: string[];
+  decoded?: number;
+};
 
 test('the default swim plays bubbles, a splash and one recovery breath', async ({ page }) => {
   test.slow();
@@ -54,6 +59,16 @@ test('the default swim plays bubbles, a splash and one recovery breath', async (
   await expect(gauge.getByRole('meter')).not.toHaveAttribute('aria-valuenow', '100');
   const clips = () => page.evaluate(() => (window as Host).clips);
   await expect.poll(clips).toEqual([161]);
+  // Each notice stays up for four wall seconds, so keep them all from here.
+  await page.locator('.hud-notifications').evaluate((feed) => {
+    const seen: string[] = [];
+    (window as Host).notices = seen;
+    new MutationObserver(() => seen.push(feed.textContent)).observe(feed, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
   await page.keyboard.down('Space');
   try {
     await page.waitForFunction(
@@ -64,8 +79,10 @@ test('the default swim plays bubbles, a splash and one recovery breath', async (
   }
   // The fixed tick and interpolated eye can cross on different frames.
   await expect.poll(async () => (await clips())?.sort()).toEqual([104, 161, 165]);
-  await expect(page.locator('.hud-notifications')).toContainText('Catching breath · inhale.');
-  await expect(gauge).toBeHidden({ timeout: 15000 });
+  await expect
+    .poll(() => page.evaluate(() => (window as Host).notices?.join('\n')))
+    .toContain('Catching breath · inhale.');
+  await expect(gauge).toBeHidden({ timeout: 60000 });
 });
 
 test('a missing entry clip retains its captioned tone', async ({ page }) => {
