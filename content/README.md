@@ -15,6 +15,9 @@ Game data as JSON, validated against `src/contracts/content.ts` by `npm run vali
 | `items/`       | Materials, components and equipment   | Solo  |
 | `recipes/`     | What a fabricator can make            | Solo  |
 | `deposits/`    | Gathering sites                       | Solo  |
+| `salvage/`     | Equipment sleds and their plates      | Solo  |
+| `modules/`     | What a habitat is built from          | Solo  |
+| `vehicles/`    | Vehicles that can be built            | Solo  |
 | `_mock/`       | Placeholder data for development      | A6    |
 
 Rules: one definition or an array per file; IDs lowercase snake_case, globally unique and

@@ -24,6 +24,13 @@ Carrying, gathering and making things, and the survey craft that serves as the f
 | `habitat-system.ts`               | Habitats in play: colliders, air, doors, things to use, power warnings, rest.     |
 | `airlock.ts`                      | Two doors, a chamber and a pump. Never both doors under water.                    |
 | `builder.ts`                      | The assembler in use: preview, building, taking apart.                            |
+| `manta.ts`                        | How the Manta moves: steering, ballast, knocks, pressure. No scene or input.      |
+| `fleet.ts`                        | Every vehicle that was built: modules, cargo, charge, hull, berth, saving.        |
+| `vehicles.ts`                     | Vehicles in play: launching, boarding, piloting, docking, repairs, warnings.      |
+| `manta-model.ts`, `-view`         | Hull, cabin and moving parts; one parked or piloted craft in the scene.           |
+| `helm-screen.ts`                  | The console display, drawn only when a shown value changes.                       |
+| `headlights.ts`, `bubbles.ts`     | Visible beams and motor wake.                                                     |
+| `sounder.ts`                      | A pulse that draws depth contours over whatever it meets.                         |
 | `reserve.ts`                      | A charge that fills or drains on playtime.                                        |
 | `forge.ts`                        | Builds props from simple solids and lofted sections; bakes interior light.        |
 | `deposit-models.ts`               | One authored model per site kind.                                                 |
@@ -56,3 +63,21 @@ or the piece is the only way out.
 Under water a room is an air pocket (`WorldService.addAirPocket`), so the player controller,
 breathing, sound and colour follow from `sampleWater` alone. Air refills quickly with power and
 slowly without. The airlock can be cranked by hand, so a flat battery never traps anybody.
+
+## Vehicles
+
+A vehicle is content (`content/vehicles/`): cost, blueprint, rated depth, speed, cell, cargo and
+module bays. Its `craft` names the class, which owns the model and the handling. Items with `fits`
+go in a bay, and their effects multiply or add as `VehicleEffects` says. Every module gives
+something and costs something else.
+
+`Fleet` keeps the rules without a scene and `Vehicles` puts them in play. While somebody pilots,
+the craft moves a `vessel` body through the physics service and carries the player along
+(`player/ride.ts`). The camera stays the pilot's own: the hull swings round after their eyes.
+
+Nobody can be lost with a craft. Ballast needs no charge, wings charge at the surface, a hull that
+gives way blows its own tanks and comes up slowly, and the air inside lasts throughout. Leaving is
+always allowed, and a craft stays where it was left.
+
+`engine:load` carries how far the motors can be heard. Lights, noise and speed are separate choices
+so that wildlife can answer to each of them.

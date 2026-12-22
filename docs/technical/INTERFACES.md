@@ -67,6 +67,8 @@ run synchronously; a throwing handler is isolated and logged.
 | `drive:changed`, `engine:load`           | expedition | A drive's charge and state, and how hard it is running |
 | `loadout:changed`                        | expedition | Worn equipment or the tracked recipe changed           |
 | `habitat:changed`                        | expedition | A module was built or taken apart                      |
+| `vehicle:changed`                        | expedition | Built, boarded, docked, disabled, repaired or removed  |
+| `vehicle:instruments`                    | expedition | Depth, hull and charge of a piloted vehicle, or null   |
 | `shelter:changed`                        | expedition | The player went into or out of dry air, and its power  |
 | `save:requested/completed/failed/loaded` | A6         | Save lifecycle                                         |
 | `audio:cue`                              | any        | A sound should be heard (position optional)            |
