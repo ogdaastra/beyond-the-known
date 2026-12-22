@@ -432,6 +432,8 @@ export class HomeView {
       const reach = 11;
       const steps = 22;
       const [fx, fy] = beamFrom;
+      const indoors = ([x, , z]: readonly [number, number, number]) =>
+        habitats.roomAt(home.toWorld(x, 1, z)) !== null;
       for (let i = 0; i < steps; i++) {
         const [a, b] = [i, i + 1].map((n) => (n / steps) * Math.PI * 2) as [number, number];
         const rim = (angle: number, t: number) =>
@@ -440,15 +442,22 @@ export class HomeView {
             fy - reach * 0.4 * t + Math.sin(angle) * (0.14 + 2 * t),
             beamFrom[2] + Math.cos(angle) * (0.3 + 3.2 * t),
           );
+        // A wall in the way stops the light. Otherwise it would shine through the room behind.
+        const [endA, endB] = [a, b].map((angle) => {
+          for (let t = 0.04; t < 1; t += 0.02) if (indoors(rim(angle, t))) return t - 0.035;
+          return 1;
+        }) as [number, number];
         for (let s = 0; s < 3; s++) {
           const [t0, t1] = [s / 3, (s + 1) / 3];
-          const level = (t: number) => 0.13 * (1 - t) ** 1.7;
-          push(rim(a, t0), level(t0));
-          push(rim(b, t0), level(t0));
-          push(rim(b, t1), level(t1));
-          push(rim(a, t0), level(t0));
-          push(rim(b, t1), level(t1));
-          push(rim(a, t1), level(t1));
+          const put = (angle: number, end: number, t: number) => {
+            push(rim(angle, t * end), 0.13 * (1 - t * end) ** 1.7);
+          };
+          put(a, endA, t0);
+          put(b, endB, t0);
+          put(b, endB, t1);
+          put(a, endA, t0);
+          put(b, endB, t1);
+          put(a, endA, t1);
         }
       }
       const rings = 5;
@@ -460,13 +469,16 @@ export class HomeView {
       for (let ring = 0; ring < rings; ring++)
         for (let i = 0; i < steps; i++) {
           const [r0, r1] = [ring / rings, (ring + 1) / rings];
-          const level = (r: number) => 0.34 * (1 - r) ** 1.4;
-          push(pool(i, r0), level(r0));
-          push(pool(i + 1, r1), level(r1));
-          push(pool(i, r1), level(r1));
-          push(pool(i, r0), level(r0));
-          push(pool(i + 1, r0), level(r0));
-          push(pool(i + 1, r1), level(r1));
+          const put = (index: number, r: number) => {
+            const at = pool(index, r);
+            push(at, indoors(at) ? 0 : 0.34 * (1 - r) ** 1.4);
+          };
+          put(i, r0);
+          put(i + 1, r1);
+          put(i, r1);
+          put(i, r0);
+          put(i + 1, r0);
+          put(i + 1, r1);
         }
     }
     const geometry = new BufferGeometry();

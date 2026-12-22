@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { enter, face, feed, ground, menu, prompt, save, type Host } from './field';
+import { enter, face, feed, ground, menu, outfit, prompt, save, type Host } from './field';
 
 const sled = [39, 71] as const;
 const heading = 2.7;
@@ -22,22 +22,6 @@ async function reach(
     [stand[0], (await ground(page, ...stand)) + 0.1, stand[1]],
     [aim[0], base + height, aim[1]],
   );
-}
-
-/** Start from a kit that takes a long walk to put together. Nothing below touches it again. */
-async function outfit(page: Page, kit: Record<string, unknown>) {
-  await save(page);
-  await page.evaluate(async (kit) => {
-    const store = (window as Host).__BTK__?.persistence;
-    const slot = 'main_slot_1' as Parameters<NonNullable<typeof store>['load']>[0];
-    if (!store) throw new Error('No store');
-    const envelope = JSON.parse(await store.exportSlot(slot)) as {
-      sections: { expedition: { data: object } };
-    };
-    Object.assign(envelope.sections.expedition.data, kit);
-    await store.importSave(JSON.stringify(envelope));
-    await store.load(slot);
-  }, kit);
 }
 
 test('a sled is opened, read and cut, once each, and stays that way', async ({ page }) => {

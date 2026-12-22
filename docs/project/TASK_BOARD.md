@@ -10,9 +10,9 @@ Solo development (2026-12-21, D-050): one developer owns every lane. Handoffs an
 
 | Solo task  | Player-facing increment                                                        | Status    |
 | ---------- | ------------------------------------------------------------------------------ | --------- |
-| T-M4-A5-10 | Gather, fabricate and fit equipment; the survey craft as a walk-in home; saved | in review |
-| T-M4-A5-11 | Salvage sleds, arc cutter, blueprints and the Skimmer handheld drive           | in review |
-| T-M4-A5-12 | First habitat: placement, power, air, storage, dismantling, saved              | ready     |
+| T-M4-A5-10 | Gather, fabricate and fit equipment; the survey craft as a walk-in home; saved | done #355 |
+| T-M4-A5-11 | Salvage sleds, arc cutter, blueprints and the Skimmer handheld drive           | done #356 |
+| T-M4-A5-12 | First habitat: placement, power, air, storage, dismantling, saved              | in review |
 | T-M4-A5-13 | Vehicles: Manta, then Strider, with charge, storage and recovery               | ready     |
 | T-M4-A5-14 | Day and night, weather, survival modes, depth pressure and recovery            | ready     |
 | T-M4-A5-15 | Wildlife that reacts to light, noise and the player; the first enormous animal | ready     |

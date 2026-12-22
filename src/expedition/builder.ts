@@ -361,11 +361,10 @@ export class Builder implements GameSystem {
       pieces: home.pieces.length,
     });
     services.bus.emit('save:requested', { reason: 'checkpoint' });
-    // Rooms are built one at a time. Smaller pieces go on until the materials run out.
-    if (
-      shapeOf(module.shape).socket === 'ground' ||
-      this.missing(module.ingredients, [home.storage])
-    ) {
+    // Arrays and passages come in rows. One of anything else is usually enough.
+    const { socket, door, bays } = shapeOf(module.shape);
+    const row = socket === 'yard' || (socket === 'port' && !door && !bays.length);
+    if (!row || this.missing(module.ingredients, [home.storage])) {
       this.stop();
       return;
     }
@@ -469,6 +468,21 @@ export class Builder implements GameSystem {
     this.habitats.finished(work.home);
     const at = new Vector3().setFromMatrixPosition(work.root.matrix);
     this.cue('build_done', [at.x, at.y + 1, at.z]);
+    this.advise(work.home);
+  }
+
+  /** What a first habitat still needs before it is any use. Never said about a second one. */
+  private advise(home: Home): void {
+    const { habitats } = this.kit;
+    if (habitats.homes.length > 1) return;
+    const shapes = home.pieces.map((piece) => habitats.module(piece.module));
+    const text =
+      home.pieces.length === 1
+        ? 'It is sealed. Join an airlock to one side to get in.'
+        : home.pieces.length === 2 && !shapes.some(({ power }) => power > 0)
+          ? 'It has a small charge to run on. Something outside has to make more.'
+          : null;
+    if (text) this.services?.bus.emit('ui:notification', { kind: 'system', text });
   }
   private drop(work: Assembly): void {
     this.services?.render.remove(work.root);

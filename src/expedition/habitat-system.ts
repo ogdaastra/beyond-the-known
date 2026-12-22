@@ -9,7 +9,6 @@ import {
   type EntityId,
   type GameServices,
   type GameSystem,
-  type InteractionVerb,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -38,7 +37,7 @@ interface Label {
   readonly blocked?: boolean;
 }
 interface Registrar {
-  register(id: EntityId, verb: InteractionVerb, site?: undefined, label?: () => Label): Unsubscribe;
+  register(id: EntityId, verb: 'use', site?: undefined, label?: () => Label): Unsubscribe;
   relabel(): void;
 }
 
@@ -262,9 +261,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       if (aimed) {
         entry.at.set(target, { piece });
         entry.off.push(
-          this.interactions.register(target, this.verb(piece), undefined, () =>
-            this.label(entry, piece),
-          ),
+          this.interactions.register(target, 'use', undefined, () => this.label(entry, piece)),
         );
       }
       for (const port of habitats.ports(piece)) {
@@ -289,6 +286,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
       for (const side of ['inner', 'outer'] as const) {
         const id = entityId(`${target}_${side}`);
         entry.doors.push({ piece, side, target: id, handle: null });
+        // On land the doors open for whoever walks up. There is nothing to work.
+        if (piece.depth <= 0) continue;
         entry.at.set(id, { piece, side });
         entry.off.push(
           this.interactions.register(id, 'use', undefined, () => this.doorLabel(entry, piece)),
@@ -402,10 +401,6 @@ export class HabitatSystem implements GameSystem, AirPocket {
   }
 
   // ------------------------------------------------------------------------ Things to use
-
-  private verb(piece: Piece): InteractionVerb {
-    return this.kit.habitats.module(piece.module).grows ? 'take' : 'use';
-  }
 
   private status(home: Home): string {
     const { charge, capacity } = home.power;

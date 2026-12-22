@@ -67,11 +67,20 @@
     font-size: calc(0.95rem * var(--text-scale, 1));
   }
 }
+/* Beside the current direction, which keeps the left of a short window. */
+@media (max-height: 400px) {
+  .build-prompt {
+    right: 8px;
+    left: auto;
+    max-width: 60vw;
+    transform: none;
+  }
+}
 @media (max-height: 300px) {
   .build-prompt {
-    top: 54%;
+    top: 52%;
     width: max-content;
-    max-width: 62vw;
+    max-width: calc(50vw - 14px);
     padding: 0.1em 0.5em 0.2em;
     font-size: min(calc(0.8rem * var(--text-scale, 1)), 13px);
     line-height: 1.2;

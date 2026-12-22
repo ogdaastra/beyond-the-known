@@ -15,6 +15,16 @@ Carrying, gathering and making things, and the survey craft that serves as the f
 | `skimmer.ts`                      | Handheld drive: charge, instruments, wake and sound. Movement is `player/tow.ts`. |
 | `skimmer-model.ts`                | The drive as held in both hands, with a live charge strip.                        |
 | `survey-pick.ts`, `arc-cutter.ts` | The two hand tools.                                                               |
+| `habitats.ts`                     | Every rule for building: placing, joining, power, taking apart, saving. No scene. |
+| `habitat-shapes.ts`               | Size, openings and sockets of each module, in metres.                             |
+| `habitat-models.ts`, `-fittings`  | One authored model per module: hull, cabin, glow, glass.                          |
+| `habitat-solids.ts`               | What each module stops a body with, and what can be aimed at.                     |
+| `habitat-view.ts`                 | One merged picture per habitat: covers, legs, ramps, cables, doors, screens.      |
+| `habitat-ground.ts`               | What the builder can ask about the real ground, and the places it keeps open.     |
+| `habitat-system.ts`               | Habitats in play: colliders, air, doors, things to use, power warnings, rest.     |
+| `airlock.ts`                      | Two doors, a chamber and a pump. Never both doors under water.                    |
+| `builder.ts`                      | The assembler in use: preview, building, taking apart.                            |
+| `reserve.ts`                      | A charge that fills or drains on playtime.                                        |
 | `forge.ts`                        | Builds props from simple solids and lofted sections; bakes interior light.        |
 | `deposit-models.ts`               | One authored model per site kind.                                                 |
 
@@ -29,3 +39,20 @@ the site's rest are settled together. Sites rest on playtime, so a pause does no
 A blueprint recipe opens when `fragments` different plates that name it have been read. Which plates
 were read is counted from the wrecks opened, so the two cannot disagree. More plates exist than any
 blueprint needs, so no single sled is essential.
+
+## Habitats
+
+A module is content (`content/modules/`): what it costs, makes, uses, stores or grows. Its `shape`
+names the entry in `habitat-shapes.ts`, `habitat-models.ts` and `habitat-solids.ts`. A module goes
+in one of four sockets: `ground` (starts a habitat or joins one), `port` (joins an open side), `bay`
+(a corner of a room) or `yard` (outside, within cable reach).
+
+`Habitats.propose` answers for one aim at a time and always gives a reason in words when the answer
+is no. `keepOpen` lists the finds, sites, sleds, passages and landing place that nothing may cover.
+Building pays in one step from the pack and that habitat's lockers. Taking apart returns everything
+that went in, and `Habitats.hold` refuses while somebody is inside, something is stored or fitted,
+or the piece is the only way out.
+
+Under water a room is an air pocket (`WorldService.addAirPocket`), so the player controller,
+breathing, sound and colour follow from `sampleWater` alone. Air refills quickly with power and
+slowly without. The airlock can be cranked by hand, so a flat battery never traps anybody.

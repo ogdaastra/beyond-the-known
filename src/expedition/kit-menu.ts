@@ -113,6 +113,8 @@ export class KitMenu implements GameSystem {
   private module: string | null = null;
   private discarding = false;
   private relock = false;
+  private releasing = false;
+  private leaving = false;
   private frame = 0;
   private bar: HTMLElement | null = null;
 
@@ -227,7 +229,18 @@ export class KitMenu implements GameSystem {
     services.bus.emit('engine:paused', { paused: true });
     // The modal must exist before the pointer is released, or the pause menu takes over.
     dialog.showModal();
-    if (document.pointerLockElement) document.exitPointerLock();
+    if (document.pointerLockElement) {
+      // The browser reports this a moment later. Closing before then would look like lost
+      // focus, and the pause menu would come up.
+      this.releasing = true;
+      this.leaving = false;
+      const released = () => {
+        this.releasing = false;
+        if (this.leaving) this.close();
+      };
+      document.addEventListener('pointerlockchange', released, { once: true });
+      document.exitPointerLock();
+    }
     this.play('kit_open');
     this.status.textContent = '';
     this.show(tab);
@@ -237,6 +250,11 @@ export class KitMenu implements GameSystem {
   close(): void {
     const { services, dialog } = this;
     if (!services || !dialog.open) return;
+    if (this.releasing) {
+      this.leaving = true;
+      return;
+    }
+    this.leaving = false;
     this.cancel();
     dialog.close();
     this.body.replaceChildren();
@@ -792,8 +810,14 @@ export class KitMenu implements GameSystem {
       this.working = 0;
       // Nothing was held back while the machine ran, so a cancelled job costs nothing.
       const done = kit.fabricate(recipe, bench);
+      const made = kit.items.get(recipe.result.item);
+      const [build] = services.input.bindings().build;
+      const next =
+        made?.equipment?.effects.buildMetres && build
+          ? ` Press ${build.replace(/^Key/, '')} anywhere to build with it.`
+          : '';
       this.say(
-        done ? `${kit.name(recipe.result.item)} made.` : 'The job could not finish.',
+        done ? `${kit.name(recipe.result.item)} made.${next}` : 'The job could not finish.',
         done ? 'fabricate_done' : 'denied',
       );
       if (done) services.bus.emit('save:requested', { reason: 'checkpoint' });

@@ -370,8 +370,16 @@ async function boot(): Promise<void> {
         bus,
         () => clock.elapsed,
         keepOpen(content.bundle, [
-          { at: [craftOrigin[0], craftOrigin[2]], radius: 5.5 },
-          { at: [streamed.spawnPoint()[0], streamed.spawnPoint()[2]], radius: 3 },
+          {
+            at: [craftOrigin[0], craftOrigin[2]],
+            radius: 5.5,
+            reason: 'The survey craft needs space around it.',
+          },
+          {
+            at: [streamed.spawnPoint()[0], streamed.spawnPoint()[2]],
+            radius: 3,
+            reason: 'Too close to the landing place.',
+          },
           ...shelfPassages.map(({ position: [x, , z] }) => ({
             at: [x, z] as const,
             radius: 9,

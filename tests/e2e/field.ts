@@ -76,3 +76,19 @@ export const save = (page: Page) =>
     (window as Host).__BTK__?.bus.emit('save:requested', { reason: 'manual' });
     return saved;
   });
+
+/** Start from a kit that takes a long walk to put together. Nothing below touches it again. */
+export async function outfit(page: Page, kit: Record<string, unknown>) {
+  await save(page);
+  await page.evaluate(async (kit) => {
+    const store = (window as Host).__BTK__?.persistence;
+    const slot = 'main_slot_1' as Parameters<NonNullable<typeof store>['load']>[0];
+    if (!store) throw new Error('No store');
+    const envelope = JSON.parse(await store.exportSlot(slot)) as {
+      sections: { expedition: { data: object } };
+    };
+    Object.assign(envelope.sections.expedition.data, kit);
+    await store.importSave(JSON.stringify(envelope));
+    await store.load(slot);
+  }, kit);
+}

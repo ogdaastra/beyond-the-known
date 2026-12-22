@@ -656,7 +656,13 @@ export class WebAudio implements AudioService, GameSystem {
           this.exposed = true;
           this.caption('Wind rises over the ridge.');
         } else if (exposure < 0.35) this.exposed = false;
-        this.coast?.sample(this.services.world, this.position, depth, exposure);
+        this.coast?.sample(
+          this.services.world,
+          this.position,
+          depth,
+          exposure,
+          this.shelter !== 'none',
+        );
       }
     }
     if (!this.spatial || !this.camera) return;
