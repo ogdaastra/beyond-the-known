@@ -125,3 +125,10 @@ and sharper or further and longer. Rain, thunder and the change of a roof are ca
 breath, a pulse, the suit sealing. `SurvivalSystem` repeats each for as long as its cause lasts,
 with the `_on` cue after the first, so only the first of a run has a caption. A hot vent seethes
 the same way from where it stands (`vent_seethe`).
+
+## Animals
+
+`wildlife-sounds.ts` makes every call in the sea. Each has a captioned cue and an `_on` cue without a
+caption, so a repeated call is heard and not written again. `carry` is how far a call reaches before
+it starts to fade, which is how the largest animal is heard long before it can be seen.
+Long sounds are worked out ahead of need, two milliseconds a frame, so the first call never stalls.

@@ -99,12 +99,16 @@ See [ARCHITECTURE.md](ARCHITECTURE.md#services-and-events) for the modules. Key 
   3 m depth range. The renderer clears depth after the world. Remove the root with
   `render.remove(root)` before disposing or releasing its assets. Keep body and interaction
   targets in the world.
+  The optional `setSeaShade` puts the shadow of one long body on the sea bed. The last caller wins,
+  so only one system may use it.
 - **WorldService**: `heightAt` returns `null` where nothing is loaded; callers must handle it.
   `setFocus` is called every frame with the player position. The optional `waterSurfaces`
   (D-027) lists validated water footprints for rendering (XZ, `min` inclusive, `max`
   exclusive), stable for the world's lifetime; `sampleWater` stays authoritative for gameplay.
   `addAirPocket` holds the sea out of a built or moving space; `sampleWater` then answers for the
-  air inside, with `around` as the depth of sea above it.
+  air inside, with `around` as the depth of sea above it. `addWaterMover` adds something that
+  pushes the sea about: it is asked for every sample in open water, and what it writes is added to
+  the authored current, so keep it cheap and return false when it is far away.
 - **SkyService** (optional: a world without hours has none): the hour, the weather and what they do,
   as levels from 0 to 1. `daylight` already counts cloud. `outlook()` tells how long a sleeper
   would rest and until when; whoever then calls `pass(seconds)` also moves their own systems on by
@@ -138,7 +142,7 @@ unknown fields are errors.
 | `patterns`    | `description` (internal), `spoilerTier`                                                                                                                                        |
 | `insights`    | `title`, `statement`, `supportedBy[]`, `earnedBy[]` (`connection` / `solution` / `observation`), `recontextualizes[] {discovery, annotation}`, `spoilerTier`                   |
 | `puzzles`     | `region`, `mechanism` (internal), `explainedBy[]` (insights, author-facing), `spoilerTier`                                                                                     |
-| `creatures`   | `name`, `regions[]`, `model?`, `scanDiscovery?`, `spoilerTier`                                                                                                                 |
+| `creatures`   | `name`, `regions[]`, `model?`, `scanDiscovery?`, `habit?`, `grounds[] {at, radius, count}`, `round[]?`, `spoilerTier`                                                          |
 | `structures`  | `name`, `region`, `model?`, `position?`, `discoveries[]`, `spoilerTier`                                                                                                        |
 | `story`       | `title`, `regions[]`, `opening {title, subtitle, beats[], firstGoal}`, `arrivalCards[]`, `chapters[]`, `goals[]`, `equipmentGrants[]`, `revelation?`, `spoilerTier`            |
 | `items`       | `name`, `description`, `source?`, `category`, `stack`, `icon`, `tint`, `equipment? {slot, effects}`, `use?`                                                                    |

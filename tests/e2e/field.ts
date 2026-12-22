@@ -115,3 +115,20 @@ export async function outfit(
     await store.load(slot);
   }, edit);
 }
+
+/**
+ * Every notice drawn on the HUD so far. One stays up for four seconds, which a slow machine can
+ * spend on the few frames between a move and the check that follows it.
+ */
+export const watchNotices = (page: Page) =>
+  page.evaluate(() => {
+    const stack = document.querySelector('.hud-notifications');
+    if (!stack) throw new Error('No notices');
+    const shown = new Set<string>();
+    new MutationObserver(() => {
+      for (const { textContent } of stack.children) if (textContent) shown.add(textContent);
+      document.body.dataset['notices'] = [...shown].join('\n');
+    }).observe(stack, { childList: true, subtree: true, characterData: true });
+  });
+export const noticed = (page: Page, text: string, timeout = 5000) =>
+  expect(page.locator('body')).toHaveAttribute('data-notices', new RegExp(text), { timeout });

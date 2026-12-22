@@ -56,7 +56,11 @@ const foldBack = /* glsl */ `
 /** Rooted animals that draw in. `live.x` is their sway, `live.z` how far out they are. */
 export const furl: Frame = {
   head: 'attribute vec3 live;',
-  normal: 'skinLight = live.y;',
+  // The arms are thin enough for light from above to come through, so they are never lit as walls.
+  normal: /* glsl */ `
+    skinLight = live.y;
+    objectNormal = normalize(objectNormal * 0.5 + vec3(position.x * 0.8, 1.0, position.z * 0.8));
+  `,
   position: /* glsl */ `
     float skinOut = mix(1.0, live.z, limb.x);
     transformed.xz *= skinOut * skinOut;
@@ -107,14 +111,30 @@ export const trail = (spacing: number): Frame => ({
       + skinFore * max(0.0, transformed.z);
   `,
   shine: /* glsl */ `
-    // Two rows of lights along each side. One slow wave of brightness runs back through them.
-    float skinCell = fract(skinPoint.z * 0.62) - 0.5;
+    // Two rows of lights along each side, and a scatter of small ones low down. One slow wave of
+    // brightness runs back through them.
     float skinHigh = skinPoint.y - 0.15 - 0.32 * sin(skinPoint.z * 0.31);
-    float skinDot = smoothstep(0.17, 0.05, length(vec2(skinCell / 0.62, skinHigh)));
-    float skinDot2 = smoothstep(0.1, 0.03, length(vec2((fract(skinPoint.z * 1.24 + 0.3) - 0.5) / 1.24, skinHigh + 0.75)));
+    float skinRow = length(vec2((fract(skinPoint.z * 0.62) - 0.5) / 0.62, skinHigh));
+    float skinRow2 = length(vec2((fract(skinPoint.z * 1.24 + 0.3) - 0.5) / 1.24, skinHigh + 0.75));
+    vec2 skinCell = vec2(skinPoint.z * 1.7, skinPoint.y * 1.7);
+    float skinPick = skinHash(vec3(floor(skinCell), 3.0));
+    float skinSpeck = length(fract(skinCell) - 0.25 - 0.5 * fract(skinPick * vec2(17.0, 43.0)));
     float skinPass = exp(-pow((skinPoint.z + skinWave) / 3.2, 2.0));
-    skinShine = max(skinDot, 0.6 * skinDot2) * step(0.9, abs(skinPoint.x))
-      * skinDark * (0.1 + 1.5 * skinPass);
+    float skinLamps = smoothstep(0.13, 0.03, skinRow) + 0.22 * exp(-14.0 * skinRow * skinRow)
+      + 0.7 * smoothstep(0.08, 0.02, skinRow2) + 0.12 * exp(-40.0 * skinRow2 * skinRow2)
+      + 0.5 * step(0.72, skinPick) * step(skinPoint.y, -0.3) * smoothstep(0.09, 0.03, skinSpeck);
+    skinShine = skinLamps * smoothstep(0.7, 1.0, abs(skinPoint.x)) * skinDark * (0.16 + 1.9 * skinPass);
+  `,
+  tone: /* glsl */ `
+    // Up close: folds round the body, old scratches, and pale growth in patches.
+    float skinNear = smoothstep(26.0, 5.0, length(vViewPosition));
+    float skinFold = skinNoise(vec3(skinPoint.x * 1.2, skinPoint.y * 1.2, skinPoint.z * 7.0));
+    float skinPore = skinNoise(skinPoint * 19.0);
+    float skinScratch = smoothstep(0.035, 0.0, abs(skinNoise(vec3(skinPoint.y * 2.4 + skinPoint.z, skinPoint.x, skinPoint.z * 0.45)) - 0.5))
+      * smoothstep(0.5, 0.7, skinNoise(skinPoint * 0.6 + 4.0));
+    float skinGrowth = smoothstep(0.58, 0.8, skinNoise(skinPoint * 0.8 + 11.0)) * smoothstep(0.38, 0.72, 0.6 * skinNoise(skinPoint * 9.0) + 0.4 * skinPore);
+    diffuseColor.rgb *= 1.0 + skinNear * (0.55 * (skinFold - 0.5) + 0.7 * (skinPore - 0.5));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.53, 0.46), 0.42 * skinScratch * skinNear + 0.45 * skinGrowth);
   `,
   shared: 'varying float skinDark; uniform float skinWave;',
 });
@@ -126,6 +146,8 @@ export interface Frame {
   /** Fragment declarations, and code that sets \`skinShine\` itself. */
   readonly shared?: string;
   readonly shine?: string;
+  /** Fragment code for more colour in the skin. */
+  readonly tone?: string;
 }
 
 export interface Hide {
@@ -189,7 +211,8 @@ export function enliven(material: MeshStandardMaterial, coat: Hide, time: { valu
           `#include <color_fragment>
           float skinMark = skinNoise(skinPoint * ${marks.toFixed(3)});
           float skinFine = skinNoise(skinPoint * ${(marks * 4.3).toFixed(3)} + 7.0);
-          diffuseColor.rgb *= 1.0 + ${depth.toFixed(3)} * (1.3 * smoothstep(0.35, 0.65, skinMark) + 0.7 * skinFine - 1.0);`,
+          diffuseColor.rgb *= 1.0 + ${depth.toFixed(3)} * (1.3 * smoothstep(0.35, 0.65, skinMark) + 0.7 * skinFine - 1.0);
+          ${frame.tone ?? ''}`,
         )
         .replace(
           '#include <opaque_fragment>',

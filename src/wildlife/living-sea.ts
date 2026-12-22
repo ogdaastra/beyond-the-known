@@ -29,6 +29,7 @@ import { Motes } from './motes';
 import { Round, type Point } from './round';
 import { apart, clamp, ease, pose, type Lamp, type Rover, type Sea, type Visitor } from './sea';
 import { Shoal, type Fright } from './shoal';
+import { Sighting } from './sighting';
 import { enliven, furl, hide, JOINTS, swim, trail, type Hide } from './skin';
 import { Warden } from './warden';
 import { Wick } from './wick';
@@ -55,6 +56,9 @@ export interface Senses {
   watch(id: EntityId, discovery: DiscoveryId, site: Site): Unsubscribe;
 }
 
+/** The same scatter for the same number, from 0 to 1. */
+const chance = (n: number) => (((Math.sin(n * 12.9898) * 43758.5453) % 1) + 1) % 1;
+
 /** Shoals and beds further off than this are left alone. */
 const NEAR = 46;
 /** Seconds between one shared pulse of light and the next. */
@@ -70,7 +74,7 @@ const skins: Readonly<
       frame: swim(0.19, 0.42, 0.045, 3.4),
       marks: 26,
       depth: 0.2,
-      glow: 0xf0f59a,
+      glow: 0xfff0b8,
     },
   },
   comes_to_light: {
@@ -166,28 +170,10 @@ class Herd {
   }
 }
 
-/** One species in the scanner's view: whichever of them is nearest. */
-class Sighting {
-  readonly position: Point = [Infinity, 0, 0];
-  least = Infinity;
-  consider(at: Vec3, eye: Vec3, lift = 0): void {
-    const far = Math.hypot(at[0] - eye[0], at[1] + lift - eye[1], at[2] - eye[2]);
-    if (far >= this.least) return;
-    this.least = far;
-    this.position[0] = at[0];
-    this.position[1] = at[1] + lift;
-    this.position[2] = at[2];
-  }
-  reset(): void {
-    this.least = Infinity;
-    this.position[0] = Infinity;
-  }
-}
-
 /** How far off each can be scanned, in metres. */
 const reach: Readonly<Record<CreatureHabit, number>> = {
-  shoals: 9,
-  comes_to_light: 7,
+  shoals: 11,
+  comes_to_light: 8,
   hunts: 15,
   keeps_ground: 13,
   furls: 6,
@@ -225,6 +211,9 @@ export class LivingSea implements GameSystem {
   private readonly said = new Map<string, number>();
   private readonly shove: Point = [0, 0, 0];
   private readonly eye: Point = [0, 0, 0];
+  private readonly gaze: Point = [0, 0, -1];
+  private readonly facing = new Vector3();
+  private readonly seen: Point = [0, 0, 0];
   private readonly lamp: Point = [0, 0, 0];
   private noise = 0;
   private trail = 0;
@@ -326,7 +315,7 @@ export class LivingSea implements GameSystem {
       if (habit === 'furls') this.grounds = grounds;
     }
     if (!one.scanDiscovery) return;
-    const sighting = new Sighting();
+    const sighting = new Sighting({ eye: this.eye, gaze: this.gaze }, reach[habit]);
     const discovery = discoveryId(one.scanDiscovery);
     this.sightings.set(habit, sighting);
     this.found.set(habit, discovery);
@@ -398,6 +387,7 @@ export class LivingSea implements GameSystem {
     const { camera, quality } = services.render;
     const { eye } = this;
     camera.position.toArray(eye);
+    camera.getWorldDirection(this.facing).toArray(this.gaze);
     for (const sighting of this.sightings.values()) sighting.reset();
 
     const slow = Math.exp(-3.2 * dt);
@@ -406,7 +396,7 @@ export class LivingSea implements GameSystem {
     this.roam(services, dt, eye);
     this.frighten();
     this.school(dt, eye);
-    this.gather(dt, eye);
+    this.gather(dt);
     this.guard(dt, eye);
     this.root(dt, eye);
     this.glitter(dt);
@@ -442,21 +432,31 @@ export class LivingSea implements GameSystem {
       this.night.value = 0.12 + 0.88 * Math.max(sea.dark, ease(-eye[1], 8, 24));
       // Light runs from nose to tail, and starts again with the next pulse.
       this.wave.value = ((services.clock.elapsed % CYCLE) / CYCLE) * 62 - 8;
-      if (shown) this.sightings.get('roams')?.consider(one.nearest, eye);
+      const sighting = shown ? this.sightings.get('roams') : undefined;
+      if (sighting)
+        for (let i = 0; i < one.spine.length; i++) {
+          const joint = one.spine[i];
+          if (joint) sighting.consider(joint, 2.7 * clamp(1.15 - i / one.spine.length, 0.2));
+        }
       const nose = one.spine[0];
       if (one.call && nose) this.sing(`giant_${one.call}`, nose, one.call === 'far' ? 200 : 90);
       if (one.blow && nose) {
         const back = one.spine[4] ?? nose;
         this.sing('giant_blow', back, 30);
-        for (let i = 0; i < 40; i++) {
+        // A column of breath from one place, and water thrown up all round it.
+        for (let i = 0; i < 120; i++) {
           const turn = i * 2.4;
-          const wide = 1.2 + 1.6 * ((i * 0.618) % 1);
+          const mist = i < 50;
+          const a = chance(i);
+          const b = chance(i + 200);
+          const wide = mist ? 0.25 * a : 1 + 1.8 * a;
+          const out = mist ? 0.5 + 0.9 * a : 0.4 + 1.5 * b;
           sea.stir(
             'spray',
-            [back[0] + Math.sin(turn) * wide, 0.1, back[2] + Math.cos(turn) * wide],
-            [Math.sin(turn) * 1.4, 1.8 + 1.6 * ((i * 0.38) % 1), Math.cos(turn) * 1.4],
-            0.35 + 0.4 * ((i * 0.27) % 1),
-            1.6,
+            [back[0] + Math.sin(turn) * wide, 0.15, back[2] + Math.cos(turn) * wide],
+            [Math.sin(turn) * out, mist ? 2 + 9 * b : 1.6 + 3 * a, Math.cos(turn) * out],
+            mist ? 0.7 + 0.9 * b : 0.035 + 0.07 * b,
+            mist ? 2.6 + 1.8 * a : 1.3,
           );
         }
       }
@@ -509,7 +509,7 @@ export class LivingSea implements GameSystem {
   }
 
   private school(dt: number, eye: Vec3): void {
-    const { sea, visitor } = this;
+    const { sea, visitor, seen } = this;
     const herd = this.herds.get('shoals');
     let nearest: Shoal | null = null;
     let least = Infinity;
@@ -525,8 +525,8 @@ export class LivingSea implements GameSystem {
       const before = shoal.fear;
       shoal.update(sea, dt, this.frights);
       if (before < 0.4 && shoal.fear >= 0.4 && far < 16) this.sing('shoal_rush', shoal.middle, 45);
-      this.sightings.get('shoals')?.consider(shoal.middle, eye);
       if (!herd) continue;
+      const sighting = far < 26 ? this.sightings.get('shoals') : undefined;
       const { body, beat, count } = shoal;
       for (let i = 0; i < count; i++, slot++) {
         const o = i * 6;
@@ -534,6 +534,10 @@ export class LivingSea implements GameSystem {
         const vy = body[o + 4] ?? 0;
         const vz = body[o + 5] ?? 1;
         const speed = Math.max(0.05, Math.hypot(vx, vy, vz));
+        if (sighting) {
+          for (const k of [0, 1, 2] as const) seen[k] = body[o + k] ?? 0;
+          sighting.consider(seen, 0.3);
+        }
         // On the pulse they all roll on their sides together, and the light runs down them.
         const roll = flash * 1.15 + 0.12 * Math.sin((beat[i] ?? 0) * 0.13);
         const size = 0.85 + 0.35 * ((i * 0.618) % 1);
@@ -541,7 +545,7 @@ export class LivingSea implements GameSystem {
         herd.live.setXYZ(
           slot,
           beat[i] ?? 0,
-          0.1 + 0.25 * sea.dark + flash * (0.7 + 0.5 * sea.dark),
+          0.1 + 0.25 * sea.dark + flash * (1.2 + 1.4 * sea.dark),
           0,
         );
       }
@@ -556,12 +560,12 @@ export class LivingSea implements GameSystem {
       if (one.struck && apart(one.rover.position, visitor.position) < 30)
         this.sing('hunter_rush', one.rover.position, 40);
       hunters?.put(shown++, one.rover, one.glow);
-      this.sightings.get('hunts')?.consider(one.rover.position, eye);
+      this.sightings.get('hunts')?.consider(one.rover.position, 0.8);
     }
     hunters?.show(shown);
   }
 
-  private gather(dt: number, eye: Vec3): void {
+  private gather(dt: number): void {
     const herd = this.herds.get('comes_to_light');
     let shown = 0;
     for (const one of this.wicks) {
@@ -573,7 +577,7 @@ export class LivingSea implements GameSystem {
       const glow = one.glow * (0.8 + 0.7 * this.pulse());
       herd?.put(shown++, one.rover, 1.6 * glow);
       this.shine(one.rover, 0.3, 0, 2.2, glow);
-      this.sightings.get('comes_to_light')?.consider(position, eye);
+      this.sightings.get('comes_to_light')?.consider(position, 0.35);
     }
     herd?.show(shown);
   }
@@ -635,7 +639,7 @@ export class LivingSea implements GameSystem {
       herd?.put(shown++, one.rover, 0.8 + 1.8 * one.notice, one.crest);
       // The crest lights the water round it, in time with the knocks.
       this.shine(one.rover, 0.3, 0.9, 4.4, one.crest ** 2 * (0.55 + 0.3 * Math.sin(sea.time * 9)));
-      this.sightings.get('keeps_ground')?.consider(position, eye);
+      this.sightings.get('keeps_ground')?.consider(position, 1.1);
     }
     herd?.show(shown);
   }
@@ -659,7 +663,7 @@ export class LivingSea implements GameSystem {
       if (bed.hush) this.sing('fans_close', bed.middle, 45);
       const sighting = this.sightings.get('furls');
       for (const { at: seat, turn, size, out } of bed.each) {
-        sighting?.consider(seat, eye, 0.4 * size);
+        sighting?.consider(seat, 0.3 * size, 0.4 * size);
         if (!herd) continue;
         pose(herd.matrices, shown, seat, 0, Math.sin(turn), 0, Math.cos(turn), size);
         const light = out * (0.04 + sea.dark * (0.9 + 1.4 * this.pulse(-turn * 0.02)));
@@ -679,7 +683,7 @@ export class LivingSea implements GameSystem {
     const { position: p, velocity: v, speed } = visitor;
     const wide = visitor.craft ? 2.1 : 0.75;
     const ahead = visitor.craft ? 2.2 : 0.9;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       const turn = this.time.value * 13 + i * 2.1;
       const side = Math.sin(turn);
       const high = Math.cos(turn * 1.3);
@@ -691,7 +695,7 @@ export class LivingSea implements GameSystem {
           p[2] + (v[2] / speed) * ahead - (v[0] / speed) * side * wide,
         ],
         [v[0] * 0.25 + side * 0.3, high * 0.25, v[2] * 0.25],
-        0.028 + 0.03 * clamp(Math.abs(high)),
+        0.016 + 0.026 * clamp(Math.abs(high)),
         1.1 + 0.9 * Math.abs(side),
       );
     }

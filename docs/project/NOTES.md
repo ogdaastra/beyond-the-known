@@ -17,6 +17,8 @@ Free of story. Keep it under a page: delete a line when it stops being true.
   the first real play-test.
 - A habitat has one floor level, however uneven the ground is.
 - Gathering sites, sleds and vehicles exist in the first two regions only.
+- Animal life is in the sea of the first two regions. The land and the air are still almost empty.
+- Animal sounds were checked by spectrum and level, not by ear.
 
 ## Lessons
 

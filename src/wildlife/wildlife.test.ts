@@ -3,10 +3,12 @@ import type { Vec3 } from '../contracts';
 import { Bed } from './beds';
 import { colossus, fan, glint, lancer, warden, wick } from './bodies';
 import { Colossus, PACE } from './colossus';
+import { Flesh } from './flesh';
 import { Lancer } from './lancer';
 import { Round, type Point } from './round';
 import { apart, lit, type Lamp, type Sea } from './sea';
 import { Shoal } from './shoal';
+import { Sighting } from './sighting';
 import { GROUND, Warden, WARNING } from './warden';
 import { Wick } from './wick';
 
@@ -368,4 +370,71 @@ it('builds every body closed, finite and inside its triangle allowance', () => {
     expect(body.index.count / 3, name).toBeLessThan(most[name as keyof typeof most]);
     body.dispose();
   }
+});
+
+describe('the scanner', () => {
+  const looking = (reach = 10) => new Sighting({ eye: [0, -5, 0], gaze: [0, 0, -1] }, reach);
+
+  it('finds the animal that is being looked at and not only the nearest one', () => {
+    const sighting = looking();
+    sighting.consider([2.5, -5, -3], 0.3);
+    sighting.consider([0.2, -5, -8], 0.3);
+    expect(sighting.position).toEqual([0, -5, -8]);
+    sighting.reset();
+    expect(sighting.position[0]).toBe(Infinity);
+  });
+
+  it('takes any part of a wide body, and nothing behind or out of reach', () => {
+    const sighting = looking(26);
+    sighting.consider([0, -5, 6], 3);
+    sighting.consider([0, -5, -29], 1);
+    expect(sighting.position[0]).toBe(Infinity);
+    sighting.consider([4, -5, -12], 3);
+    expect(sighting.position[0]).toBeCloseTo(1);
+    expect(sighting.position[2]).toBe(-12);
+  });
+
+  it('prefers the closer of two in line', () => {
+    const sighting = looking();
+    sighting.consider([0, -5, -9], 0.3);
+    sighting.consider([0.1, -5, -4], 0.3);
+    expect(sighting.position[2]).toBe(-4);
+  });
+});
+
+describe('a fin', () => {
+  it('is the right way out, whichever way it stands', () => {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      for (const rise of [0, 0.4, 3]) {
+        const [x, z] = [Math.cos(a), Math.sin(a)];
+        const { attributes, index } = new Flesh()
+          .fin({
+            root: [
+              [-z * 0.3, 0, x * 0.3],
+              [z * 0.3, 0, -x * 0.3],
+            ],
+            tip: [
+              [x - z * 0.1, rise, z + x * 0.1],
+              [x + z * 0.1, rise, z - x * 0.1],
+            ],
+            thick: 0.1,
+            tint: 0xffffff,
+          })
+          .build();
+        const at = (n: number) =>
+          [0, 1, 2].map((k) => attributes.position?.getComponent(n, k) ?? 0);
+        // Six times the volume, which is negative for a shape that is inside out.
+        let volume = 0;
+        for (let t = 0; t < (index?.count ?? 0); t += 3) {
+          const [p = [], q = [], r = []] = [0, 1, 2].map((k) => at(index?.getX(t + k) ?? 0));
+          const [px = 0, py = 0, pz = 0] = p;
+          const [qx = 0, qy = 0, qz = 0] = q;
+          const [rx = 0, ry = 0, rz = 0] = r;
+          volume += px * (qy * rz - qz * ry) + py * (qz * rx - qx * rz) + pz * (qx * ry - qy * rx);
+        }
+        expect(volume, `${a} ${rise}`).toBeGreaterThan(0);
+      }
+    }
+  });
 });

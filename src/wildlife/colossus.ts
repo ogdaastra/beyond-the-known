@@ -22,8 +22,6 @@ export class Colossus {
   beat = 0;
   /** Metres to the nearest part of it. */
   far = Infinity;
-  /** The part nearest the explorer. */
-  readonly nearest: Point = [Infinity, 0, 0];
   /** Which way it is going. */
   readonly heading: Point = [0, 0, 1];
   /** Set for one frame. */
@@ -41,7 +39,7 @@ export class Colossus {
 
   /** `hour` is the planet's own count of seconds. */
   update(sea: Sea, dt: number, hour: number): void {
-    const { spine, round, nearest, heading } = this;
+    const { spine, round, heading } = this;
     const { visitor } = sea;
     this.call = null;
     this.blow = false;
@@ -50,16 +48,12 @@ export class Colossus {
     round.sample(s, nose);
     if (apart(nose, visitor.position) > FAR) {
       this.far = Infinity;
-      nearest[0] = Infinity;
       return;
     }
     let least = Infinity;
     spine.forEach((joint, i) => {
       if (i) round.sample(s - i * SPACING, joint);
-      const far = apart(joint, visitor.position);
-      if (far >= least) return;
-      least = far;
-      for (const k of [0, 1, 2] as const) nearest[k] = joint[k];
+      least = Math.min(least, apart(joint, visitor.position));
     });
     this.far = least;
     const neck = spine[1] ?? nose;
@@ -133,19 +127,21 @@ export class Colossus {
       }
     }
     const joint = spine[best];
-    if (!joint || least > 11) return false;
+    if (!joint || least > 14) return false;
     const girth = 2.9 * clamp(1.15 - best / JOINTS, 0.12);
     const dy = y - joint[1];
     if (Math.abs(dy) > 9) return false;
     const dx = x - joint[0];
     const dz = z - joint[2];
-    const far = Math.max(0.2, Math.hypot(dx, dy * 1.1, dz));
+    // Wider than it is tall, because of the flippers.
+    const far = Math.max(0.2, Math.hypot(dx / 1.3, dy * 1.1, dz / 1.3));
     const gap = far - girth;
     const push = 5.5 * (1 - ease(gap, 0.2, 2.6));
     const pull = 0.75 * (1 - ease(gap, 1, 8));
-    out[0] = (dx / far) * push + heading[0] * pull;
-    out[1] = (dy / far) * push * 0.7;
-    out[2] = (dz / far) * push + heading[2] * pull;
+    const flat = Math.max(0.2, Math.hypot(dx, dy, dz));
+    out[0] = (dx / flat) * push + heading[0] * pull;
+    out[1] = (dy / flat) * push * 0.7;
+    out[2] = (dz / flat) * push + heading[2] * pull;
     return true;
   }
 }

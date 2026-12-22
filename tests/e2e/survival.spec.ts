@@ -1,23 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 import { enterGame } from '../enter-game';
-import { enter, face, ground, menu, outfit, prompt, type Host } from './field';
+import {
+  enter,
+  face,
+  ground,
+  menu,
+  noticed,
+  outfit,
+  prompt,
+  watchNotices,
+  type Host,
+} from './field';
 
-/**
- * Every notice drawn on the HUD so far. One stays up for four seconds, which a slow machine can
- * spend on the few frames between a move and the check that follows it.
- */
-const watchNotices = (page: Page) =>
-  page.evaluate(() => {
-    const stack = document.querySelector('.hud-notifications');
-    if (!stack) throw new Error('No notices');
-    const shown = new Set<string>();
-    new MutationObserver(() => {
-      for (const { textContent } of stack.children) if (textContent) shown.add(textContent);
-      document.body.dataset['notices'] = [...shown].join('\n');
-    }).observe(stack, { childList: true, subtree: true, characterData: true });
-  });
-const noticed = (page: Page, text: string, timeout = 5000) =>
-  expect(page.locator('body')).toHaveAttribute('data-notices', new RegExp(text), { timeout });
 const gauge = (page: Page, kind: 'body' | 'warmth' | 'dive' | 'water' | 'food') =>
   page.locator(`.${kind}-reserve`);
 const body = (page: Page) =>

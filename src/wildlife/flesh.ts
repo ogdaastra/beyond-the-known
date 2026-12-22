@@ -108,12 +108,15 @@ export class Flesh {
     let last = -1;
     const [rootLead, rootTrail] = root;
     const [tipLead, tipTrail] = tip;
-    const upright = Math.abs(rootLead[0] - tipLead[0]) < Math.abs(rootLead[1] - tipLead[1]);
-    // Which way round the section runs, seen from the tip.
-    const chord = rootLead[2] - rootTrail[2];
-    const turned = upright
-      ? chord * (tipLead[1] - rootLead[1]) > 0
-      : chord * (tipLead[0] - rootLead[0]) < 0;
+    // Thick at right angles to the blade, whichever way it stands.
+    const c = [0, 1, 2].map((k) => (rootLead[k] ?? 0) - (rootTrail[k] ?? 0));
+    const d = [0, 1, 2].map(
+      (k) => (tipLead[k] ?? 0) + (tipTrail[k] ?? 0) - (rootLead[k] ?? 0) - (rootTrail[k] ?? 0),
+    );
+    const [cx = 0, cy = 0, cz = 0] = c;
+    const [dx = 0, dy = 0, dz = 0] = d;
+    const across: Triple = [cy * dz - cz * dy, cz * dx - cx * dz, cx * dy - cy * dx];
+    const long = Math.max(1e-6, Math.hypot(...across));
     for (let n = 0; n <= steps; n++) {
       const t = n / steps;
       const at = (a: Triple, b: Triple): Triple => [
@@ -130,17 +133,18 @@ export class Flesh {
         mix(lead[2], trail[2], 0.35),
       ];
       const along = beat === undefined ? 0 : t;
-      const off = (side: number): Triple =>
-        upright
-          ? [spine[0] + side * half, spine[1], spine[2]]
-          : [spine[0], spine[1] + side * half, spine[2]];
+      const off = (side: number): Triple => [
+        spine[0] + (across[0] / long) * side * half,
+        spine[1] + (across[1] / long) * side * half,
+        spine[2] + (across[2] / long) * side * half,
+      ];
       // A limb shines towards its tip.
       const shine = beat === undefined ? glow : glow * t;
       const first = this.point(lead, tint, 0.3 * shine, along, beat);
       this.point(off(1), tint, 0, along, beat);
       this.point(trail, edge, shine, along, beat);
       this.point(off(-1), tint, 0, along, beat);
-      if (last >= 0) this.band(turned ? first : last, turned ? last : first, 4);
+      if (last >= 0) this.band(last, first, 4);
       last = first;
     }
     return this;

@@ -207,7 +207,7 @@ Five original vehicles, each fun to travel in and each still useful after the ne
 - **Megafauna:** heard long before they are seen. Use silhouettes, low sound, moving water, disturbed
   sediment, fleeing schools and passing shadows. The player should struggle at first to grasp the size.
   Encounters follow from the ecosystem, not from a repeating script.
-- No combat (D-019). Players survive by watching, preparing, hiding, retreating and using equipment.
+- No combat (D-019). A shove after a clear warning is the most that an animal does (D-058). Players survive by watching, preparing, hiding, retreating and using equipment.
 
 ## Survival and danger
 

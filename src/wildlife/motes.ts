@@ -67,7 +67,7 @@ export class Motes {
         attribute vec4 push; // Which way, and how long it lasts.
         attribute vec2 look;
         uniform float time, tall;
-        varying float kind, fade, away, turn;
+        varying float kind, fade, away, turn, thick;
         void main() {
           float age = time - from.w;
           float t = age / max(0.001, push.w);
@@ -78,7 +78,11 @@ export class Motes {
           // Water stops a push within a second or two. Spray falls back.
           float run = spray ? age : (1.0 - exp(-1.4 * age)) / 1.4;
           vec3 at = from.xyz + push.xyz * run;
-          if (spray) at.y -= 3.4 * age * age;
+          // Drops fall back. Mist hangs, spreads and thins.
+          bool mist = spray && look.x > 0.2;
+          thick = mist ? 0.07 : 0.6;
+          if (mist) at = from.xyz + push.xyz * (1.0 - exp(-1.9 * age)) / 1.9;
+          else if (spray) at.y -= 4.4 * age * age;
           vec4 view = viewMatrix * vec4(at, 1.0);
           away = -view.z;
           fade = (t < 0.0 || t > 1.0 || away < 0.15) ? 0.0
@@ -86,7 +90,7 @@ export class Motes {
           if (halo) fade = push.w;
           fade *= smoothstep(0.2, silt ? 2.2 : 0.7, away);
           turn = from.x * 3.0 + from.z * 5.0;
-          float size = look.x * (silt ? 0.6 + 1.6 * sqrt(max(0.0, t)) : 1.0);
+          float size = look.x * (silt || mist ? 0.6 + 1.6 * sqrt(max(0.0, t)) : 1.0);
           gl_PointSize = fade > 0.0
             ? min(420.0, size * projectionMatrix[1][1] * tall / max(0.1, away)) : 0.0;
           gl_Position = fade > 0.0 ? projectionMatrix * view : vec4(2.0, 2.0, 2.0, 1.0);
@@ -98,7 +102,7 @@ export class Motes {
         #ifdef FOG_EXP2
           uniform float fogDensity;
         #endif
-        varying float kind, fade, away, turn;
+        varying float kind, fade, away, turn, thick;
         void main() {
           vec2 at = gl_PointCoord * 2.0 - 1.0;
           float r = length(at);
@@ -116,8 +120,8 @@ export class Motes {
           } else {
             float curl = sin(at.x * 3.0 + turn) * sin(at.y * 3.6 - turn * 1.7);
             float soft = max(0.0, 1.0 - r * (1.0 + 0.3 * curl));
-            float alpha = fade * clear * (kind > 1.5 ? 0.7 * soft : 0.34 * soft * (0.8 + 0.4 * curl));
-            gl_FragColor = vec4((kind > 1.5 ? spray : silt) * light * alpha, alpha);
+            float alpha = fade * clear * (kind > 1.5 ? thick * soft : 0.34 * soft * (0.8 + 0.4 * curl));
+            gl_FragColor = vec4((kind > 1.5 ? spray * vec3(0.52, 0.47, 0.46) : silt) * light * alpha, alpha);
           }
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

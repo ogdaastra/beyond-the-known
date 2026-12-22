@@ -188,6 +188,30 @@ it('keeps the sea out of an air pocket until it is let go', async () => {
   world.dispose();
 });
 
+it('adds what moves through the sea to the current, in the water only', async () => {
+  const { services } = setup();
+  const world = await createWorld(services);
+  let near = true;
+  const stop = world.addWaterMover?.((_, out) => {
+    if (!near) return false;
+    [out[0], out[1], out[2]] = [0.5, 1, -2];
+    return true;
+  });
+  const second = world.addWaterMover?.((_, out) => {
+    [out[0], out[1], out[2]] = [0, 0, 1];
+    return true;
+  });
+  expect(world.sampleWater([-127, 3, 1]).current).toEqual([1.5, 1, -1]);
+  near = false;
+  expect(world.sampleWater([-127, 3, 1]).current).toEqual([1, 0, 1]);
+  expect(world.sampleWater([-127, 4, 1]).current).toBeNull();
+  stop?.();
+  second?.();
+  // What passed leaves the authored current as it was.
+  expect(world.sampleWater([-127, 3, 1]).current).toEqual([1, 0, 0]);
+  world.dispose();
+});
+
 it('rejects unavailable or superseded relocation without leaking pending work', async () => {
   const { services } = setup();
   const world = await createWorld(services);

@@ -310,8 +310,8 @@ export function fan(): BufferGeometry {
       ],
       thick: 0.05,
       steps: 2,
-      tint: 0x6b3a44,
-      edge: 0x8a5560,
+      tint: 0x9c7a84,
+      edge: 0xc0a0a4,
     });
   }
   for (let i = 0; i < 15; i++) {
@@ -326,8 +326,8 @@ export function fan(): BufferGeometry {
       thick: 0.022,
       steps: 5,
       bow: inner ? 0.05 : 0.16,
-      tint: 0x7c3148,
-      edge: 0xffd3c0,
+      tint: 0xc78ba6,
+      edge: 0xffe9d6,
       glow: 1.5,
       beat: a,
     });

@@ -31,12 +31,17 @@ export class Bed {
   ) {
     const each: Rooted[] = [];
     let high = 0;
+    // Families of seven or so, the oldest in the middle of each, with bare ground between.
+    const families = Math.max(1, Math.round(count / 7));
     for (let i = 0; i < count * 2 && each.length < count; i++) {
-      const turn = i * 2.39996 + seed;
-      const wide = radius * Math.sqrt((i + 0.6) / (count * 1.35));
-      const wobble = 0.45 * Math.sin(i * 7.7 + seed);
-      const px = x + Math.cos(turn) * wide + wobble;
-      const pz = z + Math.sin(turn) * wide * 0.8 - wobble;
+      const family = i % families;
+      const born = Math.floor(i / families);
+      const round = family * 2.39996 + seed;
+      const wide = radius * Math.sqrt((family + 0.35) / families);
+      const turn = born * 2.39996 + family + seed;
+      const apiece = born ? 0.34 + 0.42 * Math.sqrt(born) + 0.16 * Math.sin(i * 7.7) : 0;
+      const px = x + Math.cos(round) * wide + Math.cos(turn) * apiece;
+      const pz = z + Math.sin(round) * wide * 0.8 + Math.sin(turn) * apiece;
       const y = floor(px, pz);
       const beside = floor(px + 0.6, pz);
       // They want a level seat and a metre or two of water.
@@ -44,7 +49,7 @@ export class Bed {
       each.push({
         at: [px, y - 0.03, pz],
         turn,
-        size: 0.75 + 0.75 * Math.abs(Math.sin(i * 3.1 + seed)),
+        size: (born ? 1.35 - 0.09 * Math.min(8, born) : 1.8) + 0.2 * Math.sin(i * 3.1 + seed),
         out: 0,
         wait: 0,
         shy: 0,
@@ -60,7 +65,7 @@ export class Bed {
     this.hush = false;
     this.alarm = Math.max(0, this.alarm - dt);
     // Half shut by day.
-    const want = 0.34 + 0.66 * dark;
+    const want = 0.55 + 0.45 * dark;
     let started = 0;
     for (const one of this.each) {
       const far = visitor.near ? apart(one.at, visitor.position) : Infinity;
