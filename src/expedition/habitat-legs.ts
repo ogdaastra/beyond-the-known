@@ -1,4 +1,4 @@
-import { floorAt, spin } from './habitat-shapes';
+import { floorAt, indoors, spin } from './habitat-shapes';
 import type { Ground, Habitats, Home, Piece } from './habitats';
 
 /** How far under its floor a leg is fixed to a room. */
@@ -26,7 +26,7 @@ export function beneath(
   let highest = -Infinity;
   for (const piece of pieces) {
     const { foot, cut, socket, roof } = habitats.shape(piece);
-    if (piece === except || socket === 'bay' || piece.y >= y - 0.5 || piece.y <= highest) continue;
+    if (piece === except || indoors(socket) || piece.y >= y - 0.5 || piece.y <= highest) continue;
     const pose = habitats.pose(home, piece);
     const [lx, lz] = spin(x - pose.x, z - pose.z, -pose.angle);
     if (lx < foot.x0 || lx > foot.x1 || lz < foot.z0 || lz > foot.z1) continue;

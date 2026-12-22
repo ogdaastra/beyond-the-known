@@ -15,10 +15,9 @@ import {
 import type { Bench, CraftBlock, Expedition, Ingredient } from './expedition';
 import { whereabouts } from './field-bags';
 import { Vessel } from './fleet';
-import type { KitPage } from './home-page';
 import { icon } from './icons';
 import type { Inventory, Slot } from './inventory';
-import { button, el } from './kit-parts';
+import { button, el, type KitPage, type PageHost } from './kit-parts';
 import './kit-menu.css';
 
 export type KitTab = 'pack' | 'make' | 'build' | 'homes' | 'guide';
@@ -320,6 +319,8 @@ export class KitMenu implements GameSystem {
       control.tabIndex = selected ? 0 : -1;
     }
     this.heading.textContent = this.bench?.name ?? 'Field kit';
+    const make = this.tabs.get('make');
+    if (make) make.textContent = this.bench?.verb ?? 'Make';
     this.body.setAttribute('aria-labelledby', `kit-tab-${tab}`);
     this.body.dataset['tab'] = tab;
     this.body.scrollTop = 0;
@@ -572,6 +573,9 @@ export class KitMenu implements GameSystem {
     return [
       ...levels.map(([name, level]) => `${name} ${String(Math.ceil(level * 100))}%`),
       `good to ${String(Math.round(rated))} m`,
+      ...(survival.rested > 0
+        ? [`well rested for ${String(Math.ceil(survival.rested / 60))} min`]
+        : []),
     ].join(' · ');
   }
 
@@ -764,10 +768,14 @@ export class KitMenu implements GameSystem {
 
   private makePage(): Node[] {
     const { kit, maker: bench } = this;
-    const known = kit.known();
+    const own = bench?.page && this.lend();
+    if (own) return bench.page.nodes(own);
+    const station = bench?.station;
+    const known = kit.known(station);
     // A blueprint with some plates found is worth seeing before it can be made.
     const partial = [...kit.recipes.values()].filter(
-      (recipe) => !kit.knows(recipe) && kit.fragments(recipe).found > 0,
+      (recipe) =>
+        recipe.station === station && !kit.knows(recipe) && kit.fragments(recipe).found > 0,
     );
     // Open on something useful: the last choice, then the tracked job, then one that can start.
     const first =
@@ -837,7 +845,8 @@ export class KitMenu implements GameSystem {
       );
       list.append(row);
     }
-    if (kit.recipes.size > known.length + partial.length)
+    const all = [...kit.recipes.values()].filter((recipe) => recipe.station === station);
+    if (all.length > known.length + partial.length)
       list.append(
         el('p', 'kit-hint', 'Handling new materials, and studying data plates, adds recipes.'),
       );
@@ -1002,10 +1011,16 @@ export class KitMenu implements GameSystem {
   // -------------------------------------------------------------------------------- Homes
 
   private homesPage(): Node[] {
+    const host = this.lend();
+    return (host && this.homes?.nodes(host)) ?? [];
+  }
+
+  /** What a page drawn by somebody else may do here. */
+  private lend(): PageHost | null {
     const camera = this.services?.render.camera;
-    if (!this.homes || !camera) return [];
+    if (!camera) return null;
     const { x, y, z } = camera.position;
-    return this.homes.nodes({
+    return {
       eye: [x, y, z],
       yaw: camera.rotation.y,
       redraw: () => {
@@ -1018,7 +1033,7 @@ export class KitMenu implements GameSystem {
         this.after = action;
         this.close();
       },
-    });
+    };
   }
 
   // -------------------------------------------------------------------------------- Build
@@ -1096,6 +1111,7 @@ export class KitMenu implements GameSystem {
       module.power < 0 && `Uses ${String(-rate)} charge a minute`,
       module.cell > 0 && `Holds ${String(module.cell)} charge`,
       module.spaces > 0 && `${String(module.spaces)} spaces for storage`,
+      module.comfort !== undefined && `Comfort ${String(module.comfort)}`,
     ].filter((line) => line !== false);
     const needs = kit.tally(module.ingredients, stores);
     const met = needs.every(({ held, count }) => held >= count);
@@ -1224,8 +1240,7 @@ export class KitMenu implements GameSystem {
         unseen++;
         continue;
       }
-      const uses = kit
-        .known()
+      const uses = [...kit.known(), ...kit.known('galley')]
         .filter((recipe) => recipe.ingredients.some((part) => part.item === item.id))
         .map((recipe) => kit.name(recipe.result.item));
       list.append(

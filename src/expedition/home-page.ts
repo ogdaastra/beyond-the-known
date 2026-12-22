@@ -4,23 +4,11 @@ import { whereabouts } from './field-bags';
 import type { HabitatSystem } from './habitat-system';
 import { berthKey, TITLE, type Home } from './habitats';
 import { craftFloor } from './home-floors';
+import { restMinutes } from './home-life';
 import { calls, waiting, wordFrom, type Word } from './home-watch';
 import { icon } from './icons';
-import { button, el } from './kit-parts';
+import { button, el, type KitPage, type PageHost } from './kit-parts';
 import { roughly, type WayBack } from './way-back';
-
-/** What the field kit lends a page that somebody else draws. */
-export interface PageHost {
-  readonly eye: Vec3;
-  readonly yaw: number;
-  redraw(): void;
-  say(text: string, cue?: string): void;
-  /** Close the kit first. The action runs once the game is going again. */
-  leave(action: () => void): void;
-}
-export interface KitPage {
-  nodes(host: PageHost): Node[];
-}
 
 const words: Record<Word, string> = {
   steady: 'Powered',
@@ -28,6 +16,12 @@ const words: Record<Word, string> = {
   out: 'No power',
   silent: 'Out of hearing',
 };
+
+/** How well anybody sleeps there. */
+const comfortWords = (comfort: number): string =>
+  comfort < 3
+    ? 'Bare walls. Furniture and living things would make it a home.'
+    : `${comfort < 8 ? 'Comfortable' : comfort < 15 ? 'A real home' : 'The best place on this world'}. A sleep here does you good for ${String(restMinutes(comfort))} minutes.`;
 
 const plural = (count: number, one: string, many = `${one}s`) =>
   `${String(count)} ${count === 1 ? one : many}`;
@@ -128,7 +122,7 @@ export class HomePage implements KitPage {
       );
       return nodes;
     }
-    const lines = [system.report(home)];
+    const lines = [system.report(home), comfortWords(habitats.comfort(home))];
     if (home.asleep) lines.push('It is asleep, and uses about a quarter of its power.');
     const { storage } = home;
     if (storage.capacity)

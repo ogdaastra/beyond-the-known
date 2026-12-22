@@ -70,6 +70,10 @@ it('can make everything from an empty pack, without a missable step', () => {
           grew = true;
         }
       }
+    // A bed gives what nothing outside does, once somebody can build it.
+    for (const { ingredients, grows } of modules)
+      if (grows && ingredients.every(({ item }) => held.has(item)))
+        for (const { item } of grows.yields) gain(item);
     for (const recipe of recipes)
       if (
         (recipe.unlock !== 'blueprint' || found(recipe.id) >= (recipe.fragments ?? 1)) &&

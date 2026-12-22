@@ -89,8 +89,6 @@ And across all of them:
 
 ## Homes
 
-- **A home worth returning to.** Grow food, keep an aquarium, run a laboratory, dock vehicles, furnish and
-  decorate. Everything does something useful or lovely.
 - **Rooms that feel lived in.** Warm light, familiar machine sounds, comfortable interiors and the alien
   world outside the window. A small shelter is worth having. A large habitat is an achievement.
 

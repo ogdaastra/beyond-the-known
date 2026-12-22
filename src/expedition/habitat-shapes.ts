@@ -2,7 +2,9 @@
  * The size, openings and sockets of every module, in metres. Nothing here knows about scenes,
  * saves or the ground. Directions are quarter turns: 0 is +X, 1 is -Z, 2 is -X, 3 is +Z.
  */
-export type Socket = 'ground' | 'port' | 'bay' | 'yard';
+export type Socket = 'ground' | 'port' | 'bay' | 'yard' | 'floor';
+/** Furniture and fittings stand inside a room, and have nothing to do with the ground. */
+export const indoors = (socket: Socket): boolean => socket === 'bay' || socket === 'floor';
 
 export interface Port {
   readonly x: number;
@@ -62,6 +64,8 @@ export interface Shape {
   };
   /** Open water that a docked vehicle fills. Its nose meets the +X end of the module. */
   readonly berth?: Rect;
+  /** It lies on the floor, so people and furniture can stand on it. */
+  readonly flat?: boolean;
 }
 
 export const FLOOR_CLEARANCE = 0.3;
@@ -134,6 +138,16 @@ const yard = (half: number, top: number): Shape => ({
   top,
   ports: [],
   bays: [],
+});
+
+/** Furniture. It goes anywhere on the floor of a room, at any angle. */
+const furniture = (halfX: number, halfZ: number, top: number, flat = false): Shape => ({
+  socket: 'floor',
+  foot: { x0: -halfX, x1: halfX, z0: -halfZ, z1: halfZ },
+  top,
+  ports: [],
+  bays: [],
+  ...(flat && { flat }),
 });
 
 const shapes: Readonly<Record<string, Shape>> = {
@@ -223,6 +237,16 @@ const shapes: Readonly<Record<string, Shape>> = {
   floodlight: yard(0.5, 3),
   mast: yard(0.6, 5.9),
   turbine: yard(1, 3.4),
+  garden: fitting,
+  galley: fitting,
+  lab: fitting,
+  vitrine: fitting,
+  armchair: furniture(0.42, 0.44, 1),
+  chart: furniture(0.4, 0.6, 0.9),
+  lamp: furniture(0.2, 0.2, 1.7),
+  pot: furniture(0.22, 0.22, 1.2),
+  tape: furniture(0.24, 0.5, 0.7),
+  rug: furniture(1, 0.62, 0.02, true),
   fabricator: fitting,
   locker: fitting,
   bunk: fitting,

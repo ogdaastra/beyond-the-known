@@ -23,9 +23,10 @@ import { Forge } from './forge';
 import { fish, sprout, sprouts, tankWater } from './habitat-fittings';
 import { Batch, beamFrom, doorLeaf, layers, type Layer, type ModelShop } from './habitat-models';
 import { beneath, legsOf, type Leg } from './habitat-legs';
-import { CEILING, DOOR_HALF, floorAt, spin, type Rect } from './habitat-shapes';
+import { CEILING, DOOR_HALF, floorAt, indoors, spin, type Rect } from './habitat-shapes';
 import type { Ground, Habitats, Home, Piece } from './habitats';
 import { Dressing, DressingShapes } from './home-dressing';
+import { YOUNG } from './home-life';
 
 const Y = new Vector3(0, 1, 0);
 const leafSide = Math.PI;
@@ -137,6 +138,11 @@ function lattice(a: Leg, b: Leg, beam: Beam): void {
   }
 }
 
+/** Fish in a tank that has been looked after. It starts with fewer. */
+const SHOAL = 5 + YOUNG;
+/** The first five are alike. The young ones each have a colour of their own. */
+const scales = [0x7fe0ff, 0xffe27a, 0xd89aff, 0xff8aa0] as const;
+
 /** Everything drawn for one habitat. Modules are merged, so its size hardly changes its cost. */
 export class HomeView {
   readonly root = new Group();
@@ -159,6 +165,7 @@ export class HomeView {
   private startled = 0;
   private swum = 0;
   private readonly dressing: Dressing;
+  private pieces: readonly Piece[] = [];
 
   constructor(
     private readonly render: { add(object: Group, layer: 'world'): void; remove(o: Group): void },
@@ -173,7 +180,7 @@ export class HomeView {
     this.dressing = new Dressing(
       this.root,
       paint.dressing,
-      { outside: paint.hull, inside: this.cabin },
+      { outside: paint.hull, inside: this.cabin, lamp: this.lamps, shine: paint.beam },
       habitats,
       home,
     );
@@ -263,7 +270,9 @@ export class HomeView {
     };
     this.doors = many('habitat-doors', paint.leaf, this.locks.length * 4);
     this.plants = many('habitat-plants', paint.sprout, this.beds.length * sprouts.length);
-    this.shoal = many('habitat-shoal', paint.fish, this.tanks.length * 5);
+    this.shoal = many('habitat-shoal', paint.fish, this.tanks.length * SHOAL);
+    for (let n = 0; n < this.tanks.length * SHOAL; n++)
+      this.shoal?.setColorAt(n, new Color(scales[(n % SHOAL) - (SHOAL - YOUNG)] ?? 0xffffff));
     for (const lock of this.locks) {
       const surface = new Mesh(paint.surface, paint.water);
       surface.name = 'airlock-surface';
@@ -286,8 +295,14 @@ export class HomeView {
       this.beams = this.place('habitat-beams', this.throwLight(lights, pieces, ground), paint.beam);
       this.beams.renderOrder = 4;
     }
+    this.pieces = pieces;
     this.dressing.rebuild(pieces);
     this.render.add(this.root, 'world');
+  }
+
+  /** Something inside was changed by hand. The walls are as they were. */
+  dress(): void {
+    this.dressing.rebuild(this.pieces);
   }
 
   private under(ground: LitGround, x: number, z: number, fallback: number): number {
@@ -445,7 +460,7 @@ export class HomeView {
     };
     for (const piece of pieces) {
       const shape = habitats.shape(piece);
-      if (shape.socket === 'bay') continue;
+      if (indoors(shape.socket)) continue;
       // Whatever stands over another module only darkens its roof.
       if (beneath(habitats, home, [piece.x, piece.y, piece.z], pieces)) continue;
       cast(shape.foot, piece, shape.inside ? 1 : 0.5, shape.inside ? 0.62 : 0.42);
@@ -649,7 +664,8 @@ export class HomeView {
       let n = 0;
       for (const piece of this.tanks) {
         const base = this.matrix(piece);
-        for (let i = 0; i < 5; i++) {
+        const fish = SHOAL - YOUNG + (piece.style ?? 0);
+        for (let i = 0; i < SHOAL; i++) {
           const angle = time * (0.34 + i * 0.07) + i * 1.9;
           const across = Math.sin(angle) * (0.55 + 0.4 * Math.sin(i * 2.1));
           const heading = Math.cos(angle) > 0 ? -Math.PI / 2 : Math.PI / 2;
@@ -660,7 +676,7 @@ export class HomeView {
               at[2] + across * half[2],
             ),
             this.face.setFromAxisAngle(Y, heading + 0.24 * Math.sin(time * 9 + i)),
-            this.size.setScalar(0.72 + (i % 3) * 0.2),
+            this.size.setScalar(i < fish ? 0.72 + (i % 3) * 0.2 : 0),
           );
           shoal.setMatrixAt(n++, this.work.multiplyMatrices(base, this.local));
         }

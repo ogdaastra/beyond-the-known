@@ -112,5 +112,74 @@
     "seconds": 1.4,
     "power": 1,
     "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_garden_stew",
+    "result": {
+      "item": "itm_garden_stew",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_garden_greens",
+        "count": 3
+      },
+      {
+        "item": "itm_tide_salt",
+        "count": 1
+      }
+    ],
+    "group": "supplies",
+    "seconds": 3,
+    "power": 2,
+    "unlock": "materials",
+    "station": "galley"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_reef_broth",
+    "result": {
+      "item": "itm_reef_broth",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_ribbon_weed",
+        "count": 3
+      },
+      {
+        "item": "itm_tide_salt",
+        "count": 1
+      }
+    ],
+    "group": "supplies",
+    "seconds": 2.4,
+    "power": 2,
+    "unlock": "materials",
+    "station": "galley"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_amber_tea",
+    "result": {
+      "item": "itm_amber_tea",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_amber_resin",
+        "count": 1
+      },
+      {
+        "item": "itm_garden_greens",
+        "count": 1
+      }
+    ],
+    "group": "supplies",
+    "seconds": 2,
+    "power": 2,
+    "unlock": "materials",
+    "station": "galley"
   }
 ]

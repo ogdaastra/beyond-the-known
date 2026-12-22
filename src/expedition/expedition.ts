@@ -19,6 +19,7 @@ import {
 import { Fleet, vesselSchema } from './fleet';
 import { Habitats, homeSchema, type KeepOut } from './habitats';
 import { Inventory, type Slot } from './inventory';
+import type { KitPage } from './kit-parts';
 import { Reserve } from './reserve';
 import { Survival } from './survival';
 
@@ -47,6 +48,8 @@ const saveSchema = z.object({
   fleet: z.array(vesselSchema).max(20).default([]),
   /** The home the suit is pointing to, by its number. 0 is the survey craft. */
   guide: z.number().int().min(0).optional(),
+  /** Materials studied in a laboratory, and how thoroughly. */
+  studied: z.record(z.string(), z.number().int().min(1).max(2)).optional(),
 });
 export type ExpeditionSave = z.infer<typeof saveSchema>;
 
@@ -55,6 +58,12 @@ export interface Bench {
   readonly name: string;
   readonly storage: Inventory;
   readonly power: Reserve;
+  /** A bench with recipes of its own. */
+  readonly station?: RecipeDefinition['station'];
+  /** What is done here, for the tab. `Make` when absent. */
+  readonly verb?: string;
+  /** Draws its own page in place of a list of recipes. */
+  readonly page?: KitPage;
 }
 
 export interface Ingredient extends ItemAmount {
@@ -112,6 +121,8 @@ export class Expedition {
   readonly surveyed = new Set<string>();
   readonly resting = new Map<string, number>();
   readonly opened = new Set<string>();
+  /** Materials studied in a laboratory: 1 finds more of it, 2 lets its sites recover sooner. */
+  readonly studied = new Map<string, number>();
   /** Everything built, and the rules for building more. */
   readonly habitats: Habitats;
   /** Every vehicle built, and the rules for fitting them out. */
@@ -157,6 +168,19 @@ export class Expedition {
 
   name(item: string): string {
     return this.items.get(item)?.name ?? 'Unknown item';
+  }
+
+  /** What a site or a bed gives somebody who has studied the material. */
+  haul(yields: readonly ItemAmount[]): readonly ItemAmount[] {
+    if (!yields.some(({ item }) => this.studied.has(item))) return yields;
+    return yields.map(({ item, count }) => ({
+      item,
+      count: count + (this.studied.has(item) ? 1 : 0),
+    }));
+  }
+  /** Seconds until it can be worked again. */
+  recovery(yields: readonly ItemAmount[], seconds: number): number {
+    return yields.some(({ item }) => (this.studied.get(item) ?? 0) > 1) ? seconds / 2 : seconds;
   }
 
   /** Everything or nothing, so a site is never used up for a partial haul. */
@@ -247,13 +271,15 @@ export class Expedition {
     );
   }
 
-  known(): RecipeDefinition[] {
+  known(station?: RecipeDefinition['station']): RecipeDefinition[] {
     const crafts = new Set(this.knownVehicles().map(({ craft }) => craft));
     return [...this.recipes.values()].filter((recipe) => {
       const { fits, use } = this.items.get(recipe.result.item) ?? {};
-      if (recipe.deprecated || !this.knows(recipe)) return false;
+      if (recipe.deprecated || recipe.station !== station || !this.knows(recipe)) return false;
       // Nobody has to look past food in a game without hunger.
-      if ((use?.food ?? use?.water) !== undefined && !this.survival.rules.needs) return false;
+      const plain = (use?.warmth ?? use?.mend) === undefined;
+      if (plain && (use?.food ?? use?.water) !== undefined && !this.survival.rules.needs)
+        return false;
       return !fits || crafts.has(fits.vehicle);
     });
   }
@@ -533,6 +559,7 @@ export class Expedition {
     this.fleet.restore([]);
     this.tracked = null;
     this.guide = null;
+    this.studied.clear();
     this.measure();
   }
 
@@ -557,6 +584,7 @@ export class Expedition {
         habitats: this.habitats.capture(),
         fleet: this.fleet.capture(),
         ...(this.guide !== null && { guide: this.guide }),
+        ...(this.studied.size > 0 && { studied: Object.fromEntries(this.studied) }),
       }),
       restore: (data) => {
         this.reset();
@@ -578,6 +606,8 @@ export class Expedition {
         this.fleet.restore(data.fleet);
         this.craft.power.charge = data.charge;
         this.guide = data.guide ?? null;
+        for (const [item, depth] of Object.entries(data.studied ?? {}))
+          this.studied.set(item, depth);
         this.tracked = data.tracked && this.recipes.has(data.tracked) ? data.tracked : null;
       },
       reset: () => {

@@ -8,6 +8,18 @@ import {
 } from 'three';
 import { Forge, type Lamp, type Paint, type Station } from './forge';
 import { fittings } from './habitat-fittings';
+import {
+  armchair,
+  chartTable,
+  floorLamp,
+  galley,
+  garden,
+  lab,
+  pot,
+  rug,
+  tapePlayer,
+  vitrine,
+} from './habitat-furniture';
 import { mast, pod, turbine } from './habitat-outposts';
 import { floorAt, HATCH, shapeOf, STOREY } from './habitat-shapes';
 
@@ -1439,6 +1451,16 @@ const makers: Readonly<Record<string, () => Parts>> = {
   pod: () => pod(),
   mast: () => mast(),
   turbine: () => turbine(),
+  garden,
+  galley,
+  lab,
+  vitrine,
+  armchair,
+  chart: chartTable,
+  lamp: floorLamp,
+  pot,
+  tape: tapePlayer,
+  rug,
   ...fittings,
 };
 

@@ -548,6 +548,8 @@ export const recipeDefinitionSchema = z
     unlock: z.enum(['start', 'materials', 'blueprint']),
     /** How many separate plates a `blueprint` recipe is pieced together from. */
     fragments: z.number().int().min(1).max(6).optional(),
+    /** Made only at this kind of bench. Any fabricator will do when it is left out. */
+    station: z.enum(['galley']).optional(),
   })
   .strict();
 export type RecipeDefinition = z.infer<typeof recipeDefinitionSchema>;
@@ -631,6 +633,8 @@ export const moduleDefinitionSchema = z
       .object({ deposit: stableIdSchema, metres: z.number().positive().max(20) })
       .strict()
       .optional(),
+    /** How much nicer it makes a home. A comfortable home gives better rest. */
+    comfort: z.number().int().min(1).max(5).optional(),
     /** Can be harvested, then grows back. Playtime seconds. */
     grows: z
       .object({ yields: z.array(itemAmountSchema).min(1).max(3), seconds: z.number().min(60) })

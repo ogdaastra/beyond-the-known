@@ -245,7 +245,9 @@ export class Deposits implements GameSystem {
   /** An easier game gives more for the same work. */
   private haul({ yields }: DepositDefinition) {
     const times = this.kit.survival.rules.yields;
-    return times === 1 ? yields : yields.map(({ item, count }) => ({ item, count: count * times }));
+    return this.kit.haul(
+      times === 1 ? yields : yields.map(({ item, count }) => ({ item, count: count * times })),
+    );
   }
 
   private stand(node: Node, y: number, world: GameServices['world']): void {
@@ -415,7 +417,10 @@ export class Deposits implements GameSystem {
     this.worked = this.struck = 0;
     if (!this.kit.gather(yields)) return;
     this.chips?.burst(top, model.chips, 16, wet, model.material !== 'stone');
-    this.kit.resting.set(node.key, clock.elapsed + definition.regrowSeconds);
+    this.kit.resting.set(
+      node.key,
+      clock.elapsed + this.kit.recovery(definition.yields, definition.regrowSeconds),
+    );
     this.withdraw(node);
     this.refreshIn = 0;
     bus.emit('audio:cue', { cue: audioCueId('item_gained'), position: null });

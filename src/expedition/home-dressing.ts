@@ -1,4 +1,5 @@
 import {
+  Color,
   DynamicDrawUsage,
   InstancedMesh,
   Matrix4,
@@ -8,14 +9,58 @@ import {
   type Group,
   type Material,
 } from 'three';
+import type { ItemDefinition } from '../contracts';
+import { Forge } from './forge';
+import {
+  blossom,
+  greens,
+  greensAt,
+  houseplant,
+  lampPool,
+  lampShade,
+  showAt,
+  weave,
+} from './habitat-furniture';
 import { hub, rotor } from './habitat-outposts';
 import type { Habitats, Home, Piece } from './habitats';
+import { FLOWERS, lampColours } from './home-life';
 
 const X = new Vector3(1, 0, 0);
+const Y = new Vector3(0, 1, 0);
+/** Every rug is woven in a colour of its own. */
+const wools = [0xb4502e, 0x3d6a70, 0x8a7a3a, 0x7a4a5a, 0x4a6a48] as const;
+
+/** Something the size of a hand, in the likeness of what is on show. */
+function specimen(category: ItemDefinition['category']): BufferGeometry {
+  const f = new Forge(0);
+  const pale = { tip: 0xffffff };
+  if (category === 'crystal') {
+    f.spar(0xb8b8b8, 0xffffff, 0.055, 0.3, { at: [0, -0.16, 0] });
+    f.spar(0xa8a8a8, 0xffffff, 0.035, 0.18, { at: [0.05, -0.15, 0.03], turn: [0.4, 0, -0.4] });
+    f.spar(0xa8a8a8, 0xffffff, 0.03, 0.15, { at: [-0.05, -0.15, -0.02], turn: [-0.3, 0, 0.5] });
+  } else if (category === 'organic') {
+    for (let i = 0; i < 9; i++)
+      f.leaf(0x8a8a8a, 0xffffff, 0.24 + (i % 3) * 0.05, 0.06, 0.12, {
+        at: [0, -0.16, 0],
+        turn: [0, i * 2.4, 0],
+      });
+  } else if (category === 'mineral') {
+    f.rock(0x9a9a9a, 0.12, { ...pale, scale: [1.1, 0.8, 0.9], grain: 0.2 });
+    f.rock(0x8a8a8a, 0.07, { ...pale, at: [0.1, -0.05, 0.05], grain: 0.2 });
+  } else {
+    // Made things: a neat part on a stand, which is how they come off the bench.
+    f.panel(0xe0e0e0, [0.2, 0.13, 0.15], { ...pale, grain: 0 });
+    f.tube(0x909090, 0.05, 0.05, 0.17, 12, { turn: [Math.PI / 2, 0, 0], grain: 0 });
+    f.box(0x707070, [0.21, 0.02, 0.16], { at: [0, 0.03, 0], grain: 0 });
+  }
+  return f.buildSmooth(0);
+}
 
 /** Shapes that every habitat shares. Each is made the first time something needs it. */
 export class DressingShapes {
   private readonly made = new Map<string, BufferGeometry>();
+  /** For the look of whatever is on show. */
+  items: ReadonlyMap<string, ItemDefinition> = new Map();
   get(name: string, make: () => BufferGeometry): BufferGeometry {
     let shape = this.made.get(name);
     if (!shape) this.made.set(name, (shape = make()));
@@ -32,6 +77,10 @@ export interface Paints {
   readonly outside: Material;
   /** Baked, and dimmed with the rest of the room. */
   readonly inside: Material;
+  /** Shines by itself, and goes out with the power. */
+  readonly lamp: Material;
+  /** Adds light to what is behind it. */
+  readonly shine: Material;
 }
 
 /** Whatever moves, grows or changes in a home, drawn apart from its merged walls. */
@@ -40,6 +89,10 @@ export class Dressing {
   private rotors: InstancedMesh | null = null;
   private turbines: readonly Matrix4[] = [];
   private turned = 0;
+  private beds: readonly { readonly piece: Piece; readonly base: Matrix4 }[] = [];
+  private salad: InstancedMesh | null = null;
+  private pools: InstancedMesh | null = null;
+  private readonly shown: { readonly mesh: InstancedMesh; readonly base: Matrix4 }[] = [];
 
   constructor(
     private readonly root: Group,
@@ -54,7 +107,8 @@ export class Dressing {
       this.root.remove(batch);
       batch.dispose();
     }
-    this.rotors = null;
+    this.rotors = this.salad = this.pools = null;
+    this.shown.length = 0;
   }
 
   private many(
@@ -90,6 +144,85 @@ export class Dressing {
       this.turbines.length,
     );
     this.spin(0);
+
+    const { shapes, paints } = this;
+    this.beds = of('garden').map((piece) => ({ piece, base: this.stand(piece) }));
+    this.salad = this.many(
+      'habitat-salad',
+      shapes.get('greens', greens),
+      paints.inside,
+      this.beds.length * greensAt.length,
+    );
+    this.settle('habitat-rugs', shapes.get('weave', weave), paints.inside, of('rug'), ({ id }) => [
+      wools[id % wools.length] ?? wools[0],
+      1,
+    ]);
+    const lamps = of('lamp');
+    const colour = ({ style = 0 }: Piece) => lampColours[style] ?? lampColours[0];
+    this.settle('habitat-shades', shapes.get('shade', lampShade), paints.lamp, lamps, (piece) => [
+      // Unlit, it is still a paper shade.
+      colour(piece) || 0x4a463c,
+      1,
+    ]);
+    this.pools = this.settle(
+      'habitat-lamplight',
+      shapes.get('pool', lampPool),
+      paints.shine,
+      lamps.filter((piece) => colour(piece) !== 0),
+      (piece) => [colour(piece), 1],
+      0.024,
+    );
+    const pots = of('pot');
+    this.settle(
+      'habitat-houseplants',
+      shapes.get('houseplant', houseplant),
+      paints.inside,
+      pots,
+      ({ style = 0 }) => [0xffffff, 0.5 + 0.12 * style],
+      0.3,
+    );
+    this.settle(
+      'habitat-blossom',
+      shapes.get('blossom', blossom),
+      paints.inside,
+      pots.filter(({ style = 0 }) => style >= FLOWERS),
+      () => [0xffffff, 1.05],
+      0.3,
+    );
+    for (const piece of of('vitrine')) {
+      const item = shapes.items.get(piece.shows ?? '');
+      if (!item) continue;
+      const mesh = this.many(
+        'habitat-specimen',
+        shapes.get(`show-${item.category}`, () => specimen(item.category)),
+        paints.inside,
+        1,
+      );
+      if (!mesh) continue;
+      mesh.setColorAt(0, this.tint.set(item.tint).multiplyScalar(1.5));
+      this.shown.push({ mesh, base: this.stand(piece) });
+    }
+    this.present(0);
+  }
+
+  private readonly tint = new Color();
+  /** Things that change when somebody changes them, and otherwise keep still. */
+  private settle(
+    name: string,
+    geometry: BufferGeometry,
+    material: Material,
+    pieces: readonly Piece[],
+    look: (piece: Piece) => readonly [colour: number, size: number],
+    up = 0,
+  ): InstancedMesh | null {
+    const mesh = this.many(name, geometry, material, pieces.length);
+    for (const [i, piece] of pieces.entries()) {
+      const [colour, size] = look(piece);
+      this.local.makeScale(size, size, size).setPosition(0, up, 0);
+      mesh?.setMatrixAt(i, this.work.multiplyMatrices(this.stand(piece), this.local));
+      mesh?.setColorAt(i, this.tint.set(colour));
+    }
+    return mesh;
   }
 
   private readonly work = new Matrix4();
@@ -114,7 +247,51 @@ export class Dressing {
     rotors.instanceMatrix.needsUpdate = true;
   }
 
-  update(dt: number, { still }: { readonly still: boolean }): void {
-    if (!still) this.spin(dt);
+  private showing = 0;
+  /** Whatever is under glass turns slowly, so that it can be seen from every side. */
+  private present(dt: number): void {
+    this.showing = (this.showing + dt * 0.4) % (Math.PI * 2);
+    for (const { mesh, base } of this.shown) {
+      this.local.compose(
+        this.spot.set(...showAt),
+        this.face.setFromAxisAngle(Y, this.showing),
+        this.size.set(1, 1, 1),
+      );
+      mesh.setMatrixAt(0, this.work.multiplyMatrices(base, this.local));
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  private sprout(growth: (piece: Piece) => number): void {
+    const { salad } = this;
+    if (!salad) return;
+    let n = 0;
+    for (const { piece, base } of this.beds) {
+      const grown = 0.25 + 0.75 * growth(piece);
+      for (const { at, turn, size } of greensAt) {
+        this.local.compose(
+          this.spot.set(...at),
+          this.face.setFromAxisAngle(Y, turn),
+          this.size.setScalar(size * grown),
+        );
+        salad.setMatrixAt(n++, this.work.multiplyMatrices(base, this.local));
+      }
+    }
+    salad.instanceMatrix.needsUpdate = true;
+  }
+
+  update(
+    dt: number,
+    state: {
+      readonly still: boolean;
+      readonly glow: 'steady' | 'low' | 'out';
+      growth(piece: Piece): number;
+    },
+  ): void {
+    this.sprout((piece) => state.growth(piece));
+    if (this.pools) this.pools.visible = state.glow !== 'out';
+    if (state.still) return;
+    this.spin(dt);
+    this.present(dt);
   }
 }

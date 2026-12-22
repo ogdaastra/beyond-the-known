@@ -1,3 +1,18 @@
+import type { Vec3 } from '../contracts';
+
+/** What the field kit lends a page that somebody else draws. */
+export interface PageHost {
+  readonly eye: Vec3;
+  readonly yaw: number;
+  redraw(): void;
+  say(text: string, cue?: string): void;
+  /** Close the kit first. The action runs once the game is going again. */
+  leave(action: () => void): void;
+}
+export interface KitPage {
+  nodes(host: PageHost): Node[];
+}
+
 /** Small pieces that every page of the field kit is made of. */
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,

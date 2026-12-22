@@ -21,6 +21,7 @@ import { ModelShop } from './habitat-models';
 import { LADDER, spin, turnPoint } from './habitat-shapes';
 import { coverSolid, doorSolid, rampSolid, solidsOf, type Solid } from './habitat-solids';
 import { HabitatPaint, HomeView, type Glow } from './habitat-view';
+import { HomeLife, restMinutes } from './home-life';
 import { berthKey, HOME_LIMIT, type Home, type Piece, type Pose } from './habitats';
 import type { KitTab } from './kit-menu';
 import type { Reserve } from './reserve';
@@ -114,6 +115,9 @@ export class HabitatSystem implements GameSystem, AirPocket {
   private resting = 0;
   private readonly veil = document.createElement('div');
 
+  /** Furniture, animals and benches that are there to be used and looked after. */
+  private readonly life: HomeLife;
+
   constructor(
     private readonly interactions: Registrar,
     private readonly kit: Expedition,
@@ -121,8 +125,36 @@ export class HabitatSystem implements GameSystem, AirPocket {
     private readonly open: (bench: Bench, tab: KitTab) => void,
     private readonly still: () => boolean = () => false,
   ) {
+    this.paint.dressing.items = kit.items;
     this.veil.className = 'rest-veil';
     this.veil.hidden = true;
+    this.life = new HomeLife(kit, {
+      notify: (text) => {
+        this.notify(text);
+      },
+      cue: (name, position) => {
+        this.cue(name, position);
+      },
+      open: (bench, tab) => {
+        this.open(bench, tab);
+      },
+      now: () => this.services?.clock.elapsed ?? 0,
+      left: (home, piece) => this.left(home, piece),
+      wait: (home, piece, seconds) => {
+        kit.resting.set(growthKey(home, piece), (this.services?.clock.elapsed ?? 0) + seconds);
+      },
+      sit: (home, seconds) => {
+        if (this.services) this.rest(this.services, home, seconds);
+      },
+      startle: (home) => {
+        this.standing.get(home)?.view.startle();
+      },
+      altered: (home) => {
+        this.standing.get(home)?.view.dress();
+        this.interactions.relabel();
+        this.services?.bus.emit('save:requested', { reason: 'checkpoint' });
+      },
+    });
   }
 
   init(services: GameServices): void {
@@ -488,6 +520,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return `${String(Math.floor(charge))} of ${String(capacity)}`;
   }
 
+  private left(home: Home, piece: Piece): number {
+    const until = this.kit.resting.get(growthKey(home, piece)) ?? 0;
+    return Math.max(0, until - (this.services?.clock.elapsed ?? 0));
+  }
+
   /** 0 just planted, 1 ready to pick. */
   growth(home: Home, piece: Piece): number {
     const { grows } = this.kit.habitats.module(piece.module);
@@ -510,6 +547,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
         : 'waiting for power';
       return { text: `${name} · ${wait}`, blocked: true };
     }
+    const offer = this.life.label(home, piece);
+    if (offer) return { text: offer };
     if (shape === 'battery') return { text: `${name} · ${this.status(home)}` };
     if (module.sunlit && this.kit.habitats.light < 0.02) return { text: `${name} · no sun` };
     if (module.power > 0)
@@ -519,7 +558,6 @@ export class HabitatSystem implements GameSystem, AirPocket {
         )} a minute`,
       };
     if (shape === 'bunk') return { text: REST[this.services?.sky?.outlook().until ?? 'rested'] };
-    if (shape === 'tank') return { text: 'Tap the glass' };
     if (shape === 'dock' && this.harbour) return this.harbour.dockLabel(berthKey(home, piece));
     return { text: name };
   }
@@ -561,6 +599,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       this.cue('denied');
       return;
     }
+    if (this.life.work(home, piece, at)) return;
     switch (module.shape) {
       case 'fabricator':
         this.open(home, 'make');
@@ -569,6 +608,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
         this.open(home, 'pack');
         return;
       case 'planter':
+      case 'garden':
         this.pick(services, home, piece, at);
         return;
       case 'bunk':
@@ -576,10 +616,6 @@ export class HabitatSystem implements GameSystem, AirPocket {
         return;
       case 'dock':
         this.harbour?.useDock(berthKey(home, piece));
-        return;
-      case 'tank':
-        this.cue('glass_tap', at);
-        entry.view.startle();
         return;
       case 'cradle':
         this.notify(
@@ -621,34 +657,42 @@ export class HabitatSystem implements GameSystem, AirPocket {
       this.cue('denied');
       return;
     }
-    if (!this.kit.gather(grows.yields)) {
+    if (!this.kit.gather(this.kit.haul(grows.yields))) {
       this.cue('denied');
       return;
     }
-    this.kit.resting.set(growthKey(home, piece), services.clock.elapsed + grows.seconds);
+    this.kit.resting.set(
+      growthKey(home, piece),
+      services.clock.elapsed + this.kit.recovery(grows.yields, grows.seconds),
+    );
     this.cue('gather_plant', at);
     this.interactions.relabel();
     services.bus.emit('save:requested', { reason: 'checkpoint' });
   }
 
   /** The lights go down, time passes for everything that grows or charges, and they come up. */
-  private rest(services: GameServices, home: Home): void {
+  private rest(services: GameServices, home: Home, sitting = 0): void {
     if (this.resting || services.clock.paused) return;
     const { veil } = this;
     services.clock.setPaused(true);
     services.bus.emit('engine:paused', { paused: true });
     veil.hidden = false;
-    veil.textContent = 'Resting';
+    veil.textContent = sitting ? 'Sitting for a while' : 'Resting';
     veil.dataset['still'] = String(this.still());
     requestAnimationFrame(() => veil.toggleAttribute('data-down', true));
     this.cue('rest_down');
     this.resting = window.setTimeout(() => {
       const { sky } = services;
-      const seconds = sky?.outlook().seconds ?? REST_SECONDS;
+      const seconds = sitting || (sky?.outlook().seconds ?? REST_SECONDS);
       this.kit.pass(seconds, sky?.ahead(seconds));
       sky?.pass(seconds);
       if (sky) this.kit.habitats.shine(sky.daylight);
-      this.kit.survival.rest(seconds, this.lit(home));
+      const { survival, habitats } = this.kit;
+      const lit = this.lit(home);
+      const good = lit && !sitting ? restMinutes(habitats.comfort(home)) : 0;
+      if (sitting) survival.sit(seconds, lit);
+      else survival.rest(seconds, lit);
+      if (good) survival.rested = Math.max(survival.rested, good * 60);
       veil.toggleAttribute('data-down', false);
       this.resting = window.setTimeout(() => {
         this.resting = 0;
@@ -657,11 +701,18 @@ export class HabitatSystem implements GameSystem, AirPocket {
           services.clock.setPaused(false);
           services.bus.emit('engine:paused', { paused: false });
         });
-        this.notify(
-          this.lit(home)
-            ? 'Rested. Worked sites have had time to recover.'
-            : 'Rested, in the cold. The power is still out.',
-        );
+        if (sitting)
+          this.notify(this.lit(home) ? 'A few minutes well spent.' : 'A few minutes, in the cold.');
+        else if (good)
+          this.notify(
+            `You slept well. For ${String(good)} minutes the cold bites less and you mend sooner.`,
+          );
+        else
+          this.notify(
+            this.lit(home)
+              ? 'Rested. Worked sites have had time to recover.'
+              : 'Rested, in the cold. The power is still out.',
+          );
         services.bus.emit('save:requested', { reason: 'checkpoint' });
       }, VEIL_MS / 2);
     }, VEIL_MS + 700);
