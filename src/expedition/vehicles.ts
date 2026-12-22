@@ -87,7 +87,7 @@ const LOW = 0.2;
 /** Metres above the rated depth at which the instruments start to complain. */
 const MARGIN = 5;
 const HELP = 12;
-const VIEW = 130;
+const VIEW = 400;
 const feelers: readonly (readonly [number, number, number, number])[] = [
   [0, 0, -1, HULL.long + 0.2],
   [0, 0, 1, HULL.long],

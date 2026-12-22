@@ -70,7 +70,7 @@ export interface Company {
 const chance = (n: number) => (((Math.sin(n * 12.9898) * 43758.5453) % 1) + 1) % 1;
 
 /** Shoals and beds further off than this are left alone. */
-const NEAR = 46;
+const NEAR = 80;
 
 const skins: Readonly<
   Record<CreatureHabit, { readonly body: () => BufferGeometry; readonly hide: Hide }>
@@ -453,7 +453,7 @@ export class LivingSea implements GameSystem {
     const hour = services.sky?.seconds ?? services.clock.elapsed;
     for (const one of this.giants) {
       one.update(sea, dt, hour);
-      const shown = one.far < 75;
+      const shown = one.far < 130;
       if (giant) {
         giant.mesh.visible = shown;
         if (shown) one.spine.forEach((joint, i) => giant.spine[i]?.fromArray(joint));

@@ -332,6 +332,27 @@ it('drops jump velocity and buffered taps on load and guards inactive providers'
   }).toThrow(/not active/);
 });
 
+it('slides along the end of the charted ground instead of walking off it', () => {
+  const { controller, heightAt, body, held, frame, emit } = setup();
+  heightAt.mockImplementation((...at: number[]) => ((at[1] ?? 0) < -5 ? null : 0));
+  held.add('move_forward');
+  frame(400);
+  expect(body.position[2]).toBeGreaterThan(-4);
+  expect(body.position[2]).toBeLessThan(-3);
+  const told = () =>
+    emit.mock.calls.filter(
+      ([name, payload]) => name === 'ui:notification' && /charted/.test(JSON.stringify(payload)),
+    );
+  expect(told()).toHaveLength(1);
+  // Leaning on it sideways still gets somewhere.
+  held.add('move_right');
+  const [x] = body.position;
+  frame(60);
+  expect(body.position[0]).toBeGreaterThan(x + 1);
+  expect(told()).toHaveLength(1);
+  controller.dispose();
+});
+
 it('rejects invalid poses and unloaded terrain before touching the character', () => {
   const { controller, heightAt, body } = setup();
   const provider = controller.saveProvider();

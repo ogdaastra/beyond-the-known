@@ -25,7 +25,7 @@ const EFFECTS = 1;
  * A picture with exactly the colours that would have gone to the screen, drawn with the same
  * shader programs. Three only does that for a target that it believes belongs to a headset.
  */
-function picture(depth: boolean): WebGLRenderTarget {
+export function picture(depth: boolean): WebGLRenderTarget {
   const target = new WebGLRenderTarget(1, 1, { minFilter: LinearFilter, magFilter: LinearFilter });
   target.texture.colorSpace = SRGBColorSpace;
   target.texture.internalFormat = 'RGBA8';

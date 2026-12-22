@@ -12,8 +12,6 @@ first sea animals. Everything below is still to come.
 - **Every view worth stopping for.** Any interesting spot in the Arrival Basin and the Submerged Ruins
   looks finished by day, by night, under water and indoors. No bare ground, floating objects, visible
   seams, repeated props or placeholder shapes.
-- **A seamless crossing.** Walk or swim between the two regions in either direction, at speed or
-  backwards, with no seam, gap or hitch.
 - **Homes on uneven ground.** Habitats with more than one floor level, joined by stairs, ramps or
   ladders. Today a habitat has a single level however steep the ground is.
 - **Life on land and in the air.** Both are almost empty today. Small ground animals, things that fly or

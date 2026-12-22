@@ -35,7 +35,7 @@ const SURVEY_SECONDS = 1;
 const SURVEY_METRES = 48;
 const PING_SECONDS = 14;
 const MAX_PINGS = 24;
-const VIEW = { low: 58, medium: 82, high: 110 } as const;
+const VIEW = { low: 110, medium: 220, high: 400 } as const;
 /** How far a vent can be heard, and how often it draws breath. */
 const SEETHE_METRES = 13;
 const SEETHE_SECONDS = 2.3;

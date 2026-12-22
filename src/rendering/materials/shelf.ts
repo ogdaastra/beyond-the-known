@@ -121,8 +121,7 @@ export function attachShelf(
   return {
     update(seconds: number, still: boolean) {
       const eye = render.camera.position;
-      // Cull the entire bed beyond its extent and the sea visibility range.
-      cups.visible = cups.count > 0 && (eye.x + 60) ** 2 + (eye.z + 40) ** 2 < 72 * 72;
+      cups.visible = cups.count > 0;
       if (!cloud.visible) return;
       const t = still ? 0 : seconds;
       if (previous === t && last.equals(eye)) return;

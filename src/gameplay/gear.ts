@@ -76,6 +76,7 @@ export class SurveyGear implements GameSystem {
   private readonly heading = document.createElement('strong');
   private last = -1;
   private lamp = new SpotLight(0xb4fff0, 0, 22, 0.48, 0.76, 1.7);
+  private burning = false;
   private camera: GameServices['render']['camera'] | undefined;
   private off: Unsubscribe[] = [];
   reserve = false;
@@ -142,7 +143,9 @@ export class SurveyGear implements GameSystem {
     this.root.append(panel);
     const lamp = this.lamp;
     lamp.name = 'survey-lamp';
-    lamp.visible = false;
+    // Off is a lamp with no power, not a missing one. Everything is lit by a fixed number of lights,
+    // and changing it would rebuild every shader the moment somebody dips below the surface.
+    lamp.intensity = 0;
     this.camera = render.camera;
     render.add(lamp);
     render.add(lamp.target);
@@ -315,8 +318,11 @@ export class SurveyGear implements GameSystem {
     const lamp = this.lamp;
     const beam = this.beam();
     if (beam) {
-      lamp.visible = beam.on;
-      if (!beam.on) return;
+      this.burning = beam.on;
+      if (!beam.on) {
+        lamp.intensity = 0;
+        return;
+      }
       lamp.distance = beam.metres;
       lamp.angle = 0.62;
       lamp.intensity = 420;
@@ -328,8 +334,11 @@ export class SurveyGear implements GameSystem {
     const metres = this.fieldLamp();
     if (metres && !this.clock?.paused && this.input?.wasPressed('lamp')) this.lit = !this.lit;
     const field = this.lit && metres > 0;
-    lamp.visible = field || (this.light && camera.position.y < -0.1);
-    if (!lamp.visible) return;
+    this.burning = field || (this.light && camera.position.y < -0.1);
+    if (!this.burning) {
+      lamp.intensity = 0;
+      return;
+    }
     lamp.distance = field ? metres : 22;
     lamp.intensity = field ? 150 : 95 * Math.min(1, -camera.position.y / 3);
     lamp.position.copy(camera.position);
@@ -338,7 +347,7 @@ export class SurveyGear implements GameSystem {
   /** The lamp in use, whether worn or on the vehicle. Null while nothing is lit. */
   get shining() {
     const { lamp, beaming } = this;
-    if (!lamp.visible) return null;
+    if (!this.burning) return null;
     const { x, y, z } = lamp.position;
     const to = lamp.target.position;
     const { position, direction } = beaming;

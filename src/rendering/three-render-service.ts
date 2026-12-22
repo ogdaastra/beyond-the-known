@@ -37,6 +37,8 @@ import type { CoveredSwim } from './passage-light';
 import { createSeaLight } from './sea-light';
 import { createWater } from './water';
 import { createSeaDrift } from './sea-drift';
+import { prepare, warmScene } from './warm';
+import { createFurther } from './further';
 import { drawsInSoftware } from './sea-view';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 import { createDaylight, SkyLook } from './daylight';
@@ -122,6 +124,8 @@ export function createThreeRenderService(
   const atmosphere = createAtmosphere(scene, seaLight);
   const relief = createRelief();
   const route = createRouteDetail();
+  const further = createFurther(initialPreset);
+  let warmed = false;
   let sites: ReturnType<typeof createSiteLights> | undefined;
   let still = false;
   const water = createWater(scene, atmosphere, seaLight);
@@ -180,6 +184,7 @@ export function createThreeRenderService(
     water.setQuality(quality.preset);
     relief.setDetail(quality.preset !== 'low');
     drift.setQuality(quality.preset);
+    further.setQuality(quality.preset);
     seaLight.uniforms.seaSteps.value =
       quality.preset === 'low' || software ? 3 : quality.preset === 'high' ? 14 : 9;
     sites?.setDetail(quality.preset !== 'low');
@@ -343,6 +348,7 @@ export function createThreeRenderService(
     },
     add(object: Object3D, layer: RenderLayer = 'world') {
       if (layer === 'viewmodel') {
+        if (warmed) prepare(renderer, object, view.camera, view.scene);
         view.add(object);
         return;
       }
@@ -351,11 +357,16 @@ export function createThreeRenderService(
         child.layers.set(index);
         applyHeightFog(child, water.light, relief);
         route.register(child);
+        further.register(child);
       });
+      if (warmed) prepare(renderer, object, camera, scene);
       scene.add(object);
     },
     remove(object: Object3D) {
-      object.traverse(route.remove);
+      object.traverse((child) => {
+        route.remove(child);
+        further.forget(child);
+      });
       view.remove(object);
       scene.remove(object);
     },
@@ -376,6 +387,13 @@ export function createThreeRenderService(
     },
     setSeaShade(spine, half = 1, depth = 0.5) {
       seaLight.shade(spine, half, depth);
+    },
+    async warm() {
+      // A software renderer draws the first view no slower for having waited, only later.
+      if (software) return;
+      await warmScene(renderer, scene, camera);
+      await warmScene(renderer, view.scene, view.camera);
+      warmed = true;
     },
     stats(): RenderStats {
       const { render, memory } = renderer.info;
@@ -403,7 +421,8 @@ export function createThreeRenderService(
       if (hold > 0 && immersion > 0) camera.zoom *= 1 + 0.16 * hold;
       const changed = originalZoom !== camera.zoom || originalFar !== camera.far;
       if (changed) camera.updateProjectionMatrix();
-      route.begin(camera, canvas.height, low);
+      // Sorting out what is in view costs a slow machine less than drawing it. A fast one, more.
+      if (low) route.begin(camera, canvas.height, low);
       try {
         water.look(renderer, camera, submerged, !low && !software);
         renderer.render(scene, camera);
@@ -435,6 +454,7 @@ export function createThreeRenderService(
       seaLight.dispose();
       water.dispose();
       drift.dispose();
+      further.clear();
       atmosphere.dispose();
       resources.dispose();
     },

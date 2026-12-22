@@ -117,6 +117,8 @@ export interface RenderService {
   setSeaLamp?(lamp: SeaLamp | null): void;
   /** Dry rooms that stand in the sea. Nothing drifts through them. */
   setSeaRooms?(rooms: readonly SeaRoom[]): void;
+  /** Prepare everything now in the scene, so that seeing it for the first time costs nothing. */
+  warm?(): Promise<void>;
   stats(): RenderStats;
 }
 

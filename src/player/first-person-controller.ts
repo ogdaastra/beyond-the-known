@@ -55,6 +55,8 @@ export interface ControllerOptions {
   readonly prepareGround?: (feet: Vec3) => Promise<number>;
 }
 
+/** How close to the end of the charted ground anybody gets, in metres. */
+const MAP_MARGIN = 1.2;
 const STANDING_HEIGHT = 1.8;
 const CROUCH_HEIGHT = 1.2;
 const STANDING_EYE = 1.62;
@@ -113,6 +115,8 @@ export class FirstPersonController implements GameSystem {
   private sprint = false;
   private eye = STANDING_EYE;
   private previousEye = STANDING_EYE;
+  /** Seconds since the edge of the charted ground last held the player back. */
+  private sinceEdge = Infinity;
   private readonly probe: [number, number, number] = [0, 0, 0];
   private readonly facing: [number, number, number] = [0, 0, 0];
   private readonly previous: [number, number, number] = [0, 0, 0];
@@ -491,6 +495,7 @@ export class FirstPersonController implements GameSystem {
     const target = this.crouch ? CROUCH_EYE : STANDING_EYE;
     this.eye += Math.max(-4 * dt, Math.min(4 * dt, target - this.eye));
 
+    this.keepToMap(services, x, z, dt);
     const result = body.move(this.delta);
     if (this.tow.speed) this.tow.meet(this.delta, result.applied);
     if (result.grounded || (this.delta[1] > 0 && result.applied[1] < this.delta[1] - 0.001))
@@ -509,6 +514,28 @@ export class FirstPersonController implements GameSystem {
               ? 'running'
               : 'walking';
     this.become(services, mode);
+  }
+
+  /** Past the last ground there is nothing to stand on. Slide along the edge of it instead. */
+  private keepToMap({ world, bus }: PlayerServices, x: number, z: number, dt: number): void {
+    this.sinceEdge += dt;
+    if (world.heightAt(x, z) === null) return;
+    const [dx, , dz] = this.delta;
+    const open = (ahead: number, aside: number) => world.heightAt(ahead, aside) !== null;
+    const held = [
+      dx !== 0 && !open(x + dx + Math.sign(dx) * MAP_MARGIN, z),
+      dz !== 0 && !open(x, z + dz + Math.sign(dz) * MAP_MARGIN),
+    ];
+    if (held[0]) this.delta[0] = 0;
+    if (held[1]) this.delta[2] = 0;
+    if (!held[0] && !held[1]) return;
+    // Say it once for each time somebody walks up to it, not for as long as they lean on it.
+    if (this.sinceEdge > 4)
+      bus.emit('ui:notification', {
+        kind: 'system',
+        text: 'Nothing past here is charted. Turn back.',
+      });
+    this.sinceEdge = 0;
   }
 
   private become({ bus }: PlayerServices, mode: MovementMode): void {

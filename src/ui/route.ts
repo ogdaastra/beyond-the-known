@@ -8,6 +8,9 @@ import {
 } from '../contracts';
 import './route.css';
 
+/** Seconds away from a region before coming back to it counts as arriving. */
+const AWAY = 300;
+
 export function routeHud(root: HTMLElement): GameSystem {
   const goal = document.createElement('aside');
   goal.className = 'route-goal';
@@ -55,10 +58,13 @@ export function routeHud(root: HTMLElement): GameSystem {
       // Start the card only when the world is ready and the player can move.
       let ready = false;
       let area: RegionId | null = null;
+      const left = new Map<RegionId, number>();
       const arrive = (region: RegionId | null) => {
         if (!ready || !region || area === region || clock.paused) return;
         const arrival = route.arrivalCards.find((entry) => entry.region === region);
+        if (area) left.set(area, clock.elapsed);
         area = region;
+        if (clock.elapsed - (left.get(region) ?? -Infinity) < AWAY) return;
         heading.textContent = arrival?.title ?? content.region(region)?.name ?? '';
         subtitle.textContent = arrival?.subtitle ?? '';
         card.hidden = false;
@@ -91,7 +97,10 @@ export function routeHud(root: HTMLElement): GameSystem {
         bus.on('engine:paused', ({ paused }) => {
           if (!paused) queueMicrotask(locate);
         }),
-        bus.on('save:loaded', locate),
+        bus.on('save:loaded', () => {
+          left.clear();
+          locate();
+        }),
       );
       // Captions follow the panel's actual line wrapping, including text zoom.
       const observer = new ResizeObserver(([entry]) => {

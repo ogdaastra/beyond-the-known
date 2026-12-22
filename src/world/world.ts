@@ -61,8 +61,14 @@ interface Services {
 }
 export interface StreamedWorld extends WorldService {
   prepareGround(position: Vec3): Promise<number>;
+  /** Resolves when all the land around the last place asked for is standing. */
+  settled(): Promise<void>;
   dispose(): void;
 }
+
+// Two regions share a line, not a door. Go this far past it before the new one is announced, so
+// somebody drifting along the line is not told where they are over and over.
+const PAST_THE_LINE = 5;
 
 const dry: WaterSample = Object.freeze({
   submerged: false,
@@ -295,6 +301,19 @@ export async function createWorld({
     }
     return null;
   }
+  /** The region somebody has arrived in, which is the last one until they are well clear of it. */
+  function arrivedAt(position: Vec3) {
+    const region = regionAt(position);
+    const last = regions.find((r) => r.id === previous);
+    if (!region || !last || region === previous) return region;
+    const { min, max } = last.bounds;
+    const clear = [0, 2].some((axis) => {
+      const at = position[axis] ?? 0;
+      return at < (min[axis] ?? 0) - PAST_THE_LINE || at >= (max[axis] ?? 0) + PAST_THE_LINE;
+    });
+    const above = position[1] < min[1] || position[1] >= max[1];
+    return clear || above ? region : previous;
+  }
   function cancel() {
     waiting?.reject(new Error('Ground request cancelled'));
     waiting = undefined;
@@ -334,6 +353,7 @@ export async function createWorld({
     heightAt,
     regionAt,
     prepareGround,
+    settled: () => stream.settled(),
     dispose,
     // Keep distant surfaces available independently of full terrain residency.
     waterSurfaces: Object.freeze(
@@ -347,7 +367,7 @@ export async function createWorld({
       if (waiting && waiting.slot !== slot(chunkIndex(position[0]), chunkIndex(position[2])))
         cancel();
       stream.setFocus(position);
-      const region = regionAt(position);
+      const region = arrivedAt(position);
       if (region === previous) return;
       const from = previous;
       previous = region;
