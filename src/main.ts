@@ -18,6 +18,7 @@ import {
   type GameServices,
   type GameSystem,
   type ItemDefinition,
+  type SurvivalMode,
 } from './contracts';
 import {
   GameLoop,
@@ -101,6 +102,7 @@ import { surveyPick } from './expedition/survey-pick';
 import { arcCutter } from './expedition/arc-cutter';
 import { Salvage } from './expedition/salvage';
 import { Skimmer } from './expedition/skimmer';
+import { SurvivalSystem } from './expedition/survival-system';
 import { Vehicles } from './expedition/vehicles';
 import { fieldPod } from './gameplay/field-pod';
 import { Wildlife } from './gameplay/wildlife';
@@ -381,7 +383,10 @@ async function boot(): Promise<void> {
         ]),
       )
     : undefined;
-  if (kit) persistence.register(kit.saveProvider());
+  if (kit) {
+    persistence.register(kit.saveProvider());
+    persistence.register(kit.survival.saveProvider());
+  }
   const sky = streamed ? new Sky() : undefined;
   if (sky) persistence.register(sky.saveProvider());
 
@@ -404,6 +409,7 @@ async function boot(): Promise<void> {
     discovery,
     persistence,
     ...(sky && { sky }),
+    ...(kit && { survival: kit.survival }),
   };
 
   const removeStoryKit = streamed ? attachStoryKit(services, coast?.finish) : undefined;
@@ -430,12 +436,33 @@ async function boot(): Promise<void> {
           (position) => habitats?.dock(position) ?? null,
         )
       : undefined;
+  // What is worn, less what the cold and a bad fall take off it.
+  const suit = kit && {
+    get airCapacity() {
+      return kit.loadout.airCapacity * kit.survival.rules.air;
+    },
+    get swimSpeed() {
+      return kit.loadout.swimSpeed * kit.survival.pace;
+    },
+    get runSpeed() {
+      return kit.loadout.runSpeed * kit.survival.pace;
+    },
+  };
+  let survival: SurvivalSystem | undefined;
+  const difficulty = kit && {
+    current: () => kit.survival.mode,
+    choose: (mode: SurvivalMode) => {
+      if (survival) survival.choose(mode);
+      else kit.survival.choose(mode);
+    },
+  };
   const player: FirstPersonController = new FirstPersonController(
     streamed
       ? {
           prepareGround: streamed.prepareGround.bind(streamed),
           hasReserve: () => gear.reserve,
-          ...(kit && { suit: () => kit.loadout }),
+          ...(suit && { suit: () => suit }),
+          gust: () => survival?.gust ?? null,
           ...(skimmer && { drive: skimmer.hand }),
           ride: () => vehicles?.ride() ?? null,
           risingCurrent: (feet) => !!localLight?.bank.solved && inReturnFlow(feet),
@@ -568,6 +595,7 @@ async function boot(): Promise<void> {
             playOpening,
             chapters: () =>
               recordedChapters(content, discovery, localLight?.bank.solved ? staging : undefined),
+            ...(difficulty && { difficulty }),
           }
         : undefined,
     ),
@@ -595,6 +623,7 @@ async function boot(): Promise<void> {
             copy: (from, to) => persistence.copyToEmpty(from, to),
             remove: (id) => persistence.remove(id),
             playOpening,
+            ...(difficulty && { difficulty }),
           }
         : undefined,
     ),
@@ -618,9 +647,13 @@ async function boot(): Promise<void> {
         ? vehicles?.piloted
           ? vehicles.recharge(use.charge)
           : skimmer.recharge(use.charge)
-        : use?.breath && breathe(use.breath)
-          ? null
-          : 'Your air is already full.';
+        : use?.breath
+          ? breathe(use.breath)
+            ? null
+            : 'Your air is already full.'
+          : use
+            ? kit.survival.take(use)
+            : 'That cannot be used.';
       if (!refusal) kit.consume(id);
       return refusal;
     };
@@ -638,7 +671,35 @@ async function boot(): Promise<void> {
     salvage = new Salvage(interaction, kit, still);
     pick = surveyPick();
     cutter = arcCutter();
+    survival = new SurvivalSystem(uiRoot, kit, interaction, {
+      aboard: () => !!vehicles?.piloted,
+      async bring(feet, yaw, call) {
+        const here = player.saveProvider().capture().position;
+        player.setRelocating(true);
+        try {
+          await streamed?.prepareGround(feet);
+          if (call.aborted) return;
+          player.saveProvider().restore({
+            position: [...feet],
+            yaw,
+            pitch: 0,
+            crouched: false,
+            mode: 'walking',
+          });
+          // A room's floor and walls have to be there before anybody stands in it.
+          habitats?.arrive();
+        } catch (error) {
+          // A failed fetch may have let go of the ground they were standing on.
+          await streamed?.prepareGround(here);
+          throw error;
+        } finally {
+          player.setRelocating(false);
+        }
+      },
+      still,
+    });
     systems.push(
+      survival,
       deposits,
       salvage,
       skimmer,
@@ -663,16 +724,32 @@ async function boot(): Promise<void> {
         },
         update() {
           if (clock.paused) return;
-          for (const [action, effect, missing] of [
-            ['quick_use', 'breath', 'No air flask in your pack.'],
-            ['recharge', 'charge', 'No power cell in your pack.'],
-          ] as const) {
-            if (!input.wasPressed(action)) continue;
-            const item = [...kit.items.values()].find(
-              ({ id, use }) => use?.[effect] && kit.pack.count(id) > 0,
-            );
-            const text = item ? use(item) : missing;
-            if (text) bus.emit('ui:notification', { kind: 'system', text });
+          const carried = (effect: keyof NonNullable<ItemDefinition['use']>) =>
+            [...kit.items.values()].find(({ id, use }) => use?.[effect] && kit.pack.count(id) > 0);
+          const say = (text: string) => {
+            bus.emit('ui:notification', { kind: 'system', text });
+          };
+          if (input.wasPressed('recharge')) {
+            const cell = carried('charge');
+            const refusal = cell ? use(cell) : 'No power cell in your pack.';
+            if (refusal) say(refusal);
+          }
+          if (input.wasPressed('quick_use')) {
+            // Air first, under water. Then whatever is most pressing that the pack can answer.
+            const flask = carried('breath');
+            if (flask && !use(flask)) return;
+            const needs = kit.survival.needs();
+            const help = needs.map(carried).find((item) => item);
+            const refusal = help ? use(help) : null;
+            if (help) say(refusal ?? `${help.name} used.`);
+            else
+              say(
+                needs.length
+                  ? 'Nothing in your pack would help.'
+                  : flask
+                    ? 'You need nothing now.'
+                    : 'No air flask in your pack.',
+              );
           }
         },
         dispose() {

@@ -1,0 +1,329 @@
+import { z } from 'zod';
+import type {
+  ItemDefinition,
+  SaveSectionProvider,
+  SkyService,
+  Strain,
+  SurvivalMode,
+  SurvivalService,
+} from '../contracts';
+import type { Loadout } from './expedition';
+
+/** Metres of water the bare suit is made for. Deeper than anything it has to reach. */
+export const SUIT_METRES = 28;
+/** Degrees at which the suit keeps up with the cold for ever. */
+const COMFORT = 11;
+/** Warmth lost in a second for every degree short of that. A clear night takes ten minutes. */
+const CHILL = 0.000206;
+/** Water carries heat away faster than air. */
+const WATER_CHILL = 1.5;
+const INDOORS = 19;
+const MINUTE = 60;
+
+interface Rules {
+  readonly chill: number;
+  readonly harm: number;
+  readonly heal: number;
+  /** Air in the suit, as a multiple of the ordinary amount. */
+  readonly air: number;
+  /** The cold never takes more than this. */
+  readonly floor: number;
+  /** What a gathering site gives. */
+  readonly yields: number;
+  /** Hunger and thirst. */
+  readonly needs: boolean;
+  /** After a collapse: how well the explorer is, and the seconds that have gone. */
+  readonly wakes: number;
+  readonly lost: number;
+  /** Materials stay where the explorer fell, in a field bag. */
+  readonly drops: boolean;
+}
+export const rules: Readonly<Record<SurvivalMode, Rules>> = {
+  explorer: {
+    chill: 0.45,
+    harm: 0.5,
+    heal: 2,
+    air: 1.4,
+    floor: 0.25,
+    yields: 2,
+    needs: false,
+    wakes: 1,
+    lost: 0,
+    drops: false,
+  },
+  expedition: {
+    chill: 1,
+    harm: 1,
+    heal: 1,
+    air: 1,
+    floor: 0,
+    yields: 1,
+    needs: false,
+    wakes: 0.6,
+    lost: 4 * MINUTE,
+    drops: false,
+  },
+  survival: {
+    chill: 1.5,
+    harm: 1.5,
+    heal: 0.6,
+    air: 0.85,
+    floor: 0,
+    yields: 1,
+    needs: true,
+    wakes: 0.35,
+    lost: 12 * MINUTE,
+    drops: true,
+  },
+};
+
+/** Where the explorer is, as the suit's instruments would put it. */
+export interface Surroundings {
+  /** Metres of water over the eyes. 0 in air, wherever that air is. */
+  readonly depth: number;
+  /** Metres above the sea. */
+  readonly height: number;
+  /** Inside a craft or a habitat, and whether its heating is on. */
+  readonly inside: 'warm' | 'stale' | null;
+  /** Something overhead keeps the rain and most of the wind off. */
+  readonly roof: boolean;
+  /** Metres to the nearest hot spring under the sea. */
+  readonly vent: number;
+  /** The reach of its warmth. */
+  readonly ventReach: number;
+  /** The last breath has gone. */
+  readonly airless: boolean;
+  /** 1 on coming out of the water, falling to 0 as the suit dries. */
+  readonly wet: number;
+  readonly sky: Pick<SkyService, 'daylight' | 'rain' | 'wind'>;
+}
+
+const SCALD = 2.1;
+
+/** What it feels like, in degrees. Instruments, frost and the loss of warmth all follow it. */
+export function feelsLike(at: Surroundings): number {
+  if (at.inside) return at.inside === 'warm' ? INDOORS : COMFORT;
+  if (at.depth > 0) {
+    const spring = Math.max(0, 1 - at.vent / at.ventReach);
+    return Math.max(3, 13 - 0.3 * at.depth) + (at.vent < SCALD ? 45 : 24) * spring;
+  }
+  const { daylight, rain, wind } = at.sky;
+  const open = at.roof ? 0.15 : 1;
+  return (
+    4 +
+    14 * daylight -
+    0.03 * Math.max(0, at.height - 10) -
+    7 * wind * open -
+    3.5 * rain * open -
+    4 * at.wet
+  );
+}
+
+const level = z.number().min(0).max(1);
+const saveSchema = z
+  .object({
+    mode: z.enum(['explorer', 'expedition', 'survival']),
+    warmth: level,
+    condition: level,
+    food: level,
+    water: level,
+    bags: z
+      .array(
+        z.object({
+          position: z.tuple([z.number(), z.number(), z.number()]),
+          items: z
+            .array(z.object({ item: z.string(), count: z.number().int().min(1).max(999) }))
+            .max(200),
+        }),
+      )
+      .max(12)
+      .default([]),
+  })
+  .strict();
+export type SurvivalSave = z.infer<typeof saveSchema>;
+export type Bag = SurvivalSave['bags'][number];
+
+const clamp = (value: number, low = 0) => Math.max(low, Math.min(1, value));
+
+/** What a supply can put right. */
+export type Supply = 'mend' | 'warmth' | 'food' | 'water';
+
+/** Warmth, wear and appetite. Rules only: nothing here is drawn, heard or said. */
+export class Survival implements SurvivalService {
+  mode: SurvivalMode = 'expedition';
+  warmth = 1;
+  condition = 1;
+  food = 1;
+  water = 1;
+  temperature = 14;
+  strain: Strain | null = null;
+  /** What was left behind, oldest first. */
+  bags: Bag[] = [];
+
+  constructor(
+    private readonly loadout: () => Pick<Loadout, 'insulation' | 'ratedMetres' | 'shielding'>,
+  ) {}
+
+  get rules(): Rules {
+    return rules[this.mode];
+  }
+  get rated(): number {
+    return SUIT_METRES + this.loadout().ratedMetres;
+  }
+  /** Cold hands and a bad fall both slow a body down. */
+  get pace(): number {
+    return (this.warmth < 0.2 ? 0.88 : 1) * (this.condition < 0.25 ? 0.85 : 1);
+  }
+
+  step(dt: number, at: Surroundings): void {
+    const { rules } = this;
+    const { insulation, shielding } = this.loadout();
+    this.temperature = feelsLike(at);
+    const short = COMFORT - this.temperature;
+    if (short > 0) {
+      const rate = CHILL * short * (at.depth > 0 ? WATER_CHILL : 1) * rules.chill;
+      // Never lift warmth to the floor: only stop it from falling below.
+      const floor = Math.min(this.warmth, rules.floor);
+      this.warmth = clamp(this.warmth - (rate / insulation) * dt, floor);
+    } else this.warmth = clamp(this.warmth + Math.min(0.025, -short / 400) * dt);
+
+    if (rules.needs) {
+      this.food = clamp(this.food - dt / (42 * MINUTE));
+      // A powered room makes its own water out of the air.
+      this.water = clamp(
+        this.water + (at.inside === 'warm' ? dt / (2 * MINUTE) : -dt / (28 * MINUTE)),
+      );
+    }
+
+    const over = at.depth - this.rated;
+    const harms: readonly (readonly [Strain, number])[] = [
+      ['pressure', over > 0.5 ? (1 / 90 + over / 600) * (1 - shielding) : 0],
+      ['air', at.airless ? 1 / 45 : 0],
+      ['heat', at.depth > 0 && at.vent < SCALD ? (1 - shielding) / 40 : 0],
+      ['cold', this.warmth <= 0 ? 1 / 100 : 0],
+      ['thirst', this.water <= 0 ? 1 / 260 : 0],
+      ['hunger', this.food <= 0 ? 1 / 340 : 0],
+    ];
+    let worst = 0;
+    let harm = 0;
+    this.strain = null;
+    for (const [strain, rate] of harms) {
+      harm += rate;
+      if (rate > worst) {
+        worst = rate;
+        this.strain = strain;
+      }
+    }
+    if (harm > 0) this.condition = clamp(this.condition - harm * rules.harm * dt);
+    else if (at.inside || this.warmth > 0.2)
+      this.condition = clamp(this.condition + (rules.heal * dt) / (at.inside ? 60 : 240));
+  }
+
+  /** Returns why a supply would be wasted, or null once it has been used. */
+  take(use: NonNullable<ItemDefinition['use']>): string | null {
+    const { warmth, mend, food, water } = use;
+    const full = 0.95;
+    if (food !== undefined || water !== undefined) {
+      if (!this.rules.needs) return 'The suit feeds you on this expedition.';
+      const hungry = !!food && this.food < full;
+      const thirsty = !!water && this.water < full;
+      if (!hungry && !thirsty)
+        return water && !food ? 'You are not thirsty.' : 'You are not hungry.';
+      this.food = clamp(this.food + (food ?? 0));
+      this.water = clamp(this.water + (water ?? 0));
+      return null;
+    }
+    if (mend) {
+      if (this.condition > full) return 'Nothing needs mending.';
+      this.condition = clamp(this.condition + mend);
+      return null;
+    }
+    if (warmth) {
+      if (this.warmth > full) return 'You are warm enough.';
+      this.warmth = clamp(this.warmth + warmth);
+      return null;
+    }
+    return 'That cannot be used here.';
+  }
+
+  /** What would help most now, the most pressing first. */
+  needs(): Supply[] {
+    const levels: readonly (readonly [Supply, number])[] = [
+      ['mend', this.condition / 0.75],
+      ['warmth', this.warmth / 0.6],
+      ...(this.rules.needs
+        ? ([
+            ['water', this.water / 0.6],
+            ['food', this.food / 0.6],
+          ] as const)
+        : []),
+    ];
+    return levels
+      .filter(([, level]) => level < 1)
+      .sort(([, a], [, b]) => a - b)
+      .map(([supply]) => supply);
+  }
+
+  /** A night in a bunk. Nobody wakes up starving, but they do wake up hungry. */
+  rest(seconds: number, warm: boolean): void {
+    if (warm) this.warmth = 1;
+    this.condition = 1;
+    this.spend(seconds * 0.5);
+  }
+  private spend(seconds: number): void {
+    if (!this.rules.needs) return;
+    this.food = Math.min(this.food, Math.max(0.15, this.food - seconds / (42 * MINUTE)));
+    this.water = Math.min(this.water, Math.max(0.15, this.water - seconds / (28 * MINUTE)));
+  }
+
+  /** The suit has carried the explorer home. */
+  wake(): void {
+    const { wakes } = this.rules;
+    this.condition = wakes;
+    this.warmth = Math.max(this.warmth, 0.7);
+    this.food = Math.max(this.food, 0.35);
+    this.water = Math.max(this.water, 0.35);
+    this.strain = null;
+  }
+
+  choose(mode: SurvivalMode): void {
+    if (mode === this.mode) return;
+    this.mode = mode;
+    // Nobody starts a harder game hungry because of an easier one, or the other way round.
+    this.food = this.water = 1;
+  }
+
+  private reset(): void {
+    this.mode = 'expedition';
+    this.warmth = this.condition = this.food = this.water = 1;
+    this.strain = null;
+    this.bags = [];
+  }
+
+  saveProvider(): SaveSectionProvider<SurvivalSave> {
+    return {
+      key: 'survival',
+      version: 1,
+      migrations: [],
+      parse: (data) => saveSchema.parse(data),
+      capture: () => ({
+        mode: this.mode,
+        warmth: this.warmth,
+        condition: this.condition,
+        food: this.food,
+        water: this.water,
+        bags: structuredClone(this.bags),
+      }),
+      restore: ({ bags, ...levels }) => {
+        this.reset();
+        Object.assign(this, levels);
+        // A save made at the last moment must not load into a collapse.
+        this.condition = Math.max(0.1, this.condition);
+        this.bags = structuredClone(bags);
+      },
+      reset: () => {
+        this.reset();
+      },
+    };
+  }
+}

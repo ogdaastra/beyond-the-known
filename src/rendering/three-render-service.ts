@@ -1,5 +1,6 @@
 import {
   ACESFilmicToneMapping,
+  MathUtils,
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
@@ -25,6 +26,7 @@ import {
   type RenderService,
   type RenderStats,
   type SkyService,
+  type SurvivalService,
   type WaterSurface,
 } from '../contracts';
 
@@ -36,6 +38,7 @@ import { createWater } from './water';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 import { createDaylight, SkyLook } from './daylight';
 import { createRain, type Landing } from './rain';
+import { createFrost } from './frost';
 import { createVisor } from './visor';
 
 import type { Weather } from './weather';
@@ -75,6 +78,13 @@ export interface ThreeRenderService extends RenderService {
   setWeather(weather: Weather): void;
   /** Light the open world from a sky that keeps hours. Call every frame, before `advanceWeather`. */
   followSky(sky: SkyService, dt: number, shelter: Shelter): void;
+  /** Frost, breath and strain on the glass. `bare` is out of any room or cabin. */
+  showStrain(
+    strain: Pick<SurvivalService, 'warmth' | 'condition' | 'temperature'>,
+    dt: number,
+    bare: boolean,
+    reducedMotion: boolean,
+  ): void;
   advanceWeather(dt: number): void;
   render(): void;
   resize(): void;
@@ -116,6 +126,7 @@ export function createThreeRenderService(
   let daylight: ReturnType<typeof createDaylight> | undefined;
   let rain: ReturnType<typeof createRain> | undefined;
   let visor: ReturnType<typeof createVisor> | undefined;
+  let frost: ReturnType<typeof createFrost> | undefined;
   let wet = 0;
   let lastSeconds = Number.NaN;
   let submerged = false;
@@ -285,6 +296,18 @@ export function createThreeRenderService(
         look.ground,
       );
     },
+    showStrain({ warmth, condition, temperature }, dt, bare, reducedMotion) {
+      const ice = bare ? MathUtils.smoothstep(0.5 - warmth, 0, 0.45) : 0;
+      const chill = bare && !submerged ? MathUtils.smoothstep(7 - temperature, 0, 9) : 0;
+      const harm = MathUtils.smoothstep(0.62 - condition, 0, 0.62);
+      if (!frost) {
+        if (ice + chill + harm < 0.02) return;
+        frost = createFrost((glass) => {
+          view.addGlass(glass);
+        });
+      }
+      frost.update(dt, ice, chill, harm, reducedMotion, camera.aspect, look.horizon);
+    },
     advanceWeather(dt) {
       // D-029 reports in metre bands. Ease between them without polling the world.
       if (airExposure !== undefined && immersion !== target) {
@@ -380,6 +403,7 @@ export function createThreeRenderService(
       relief.dispose();
       rain?.dispose();
       visor?.dispose();
+      frost?.dispose();
       daylight?.dispose();
       seaLight.dive.dispose();
       water.dispose();
@@ -424,6 +448,7 @@ export function createRenderSystem(
       roof = room || game.physics.raycast(eye, up, 24, ['static']) !== null;
     }
     service.followSky(game.sky, dt, { roof, lit: room, reducedMotion, bright: bright(), ground });
+    if (game.survival) service.showStrain(game.survival, dt, !room, reducedMotion);
   }
   return {
     id: 'render',

@@ -261,5 +261,61 @@
     "power": 10,
     "unlock": "blueprint",
     "fragments": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_thermal_lining",
+    "result": {
+      "item": "itm_thermal_lining",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_horn_fibre",
+        "count": 5
+      },
+      {
+        "item": "itm_ribbon_weed",
+        "count": 3
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 1
+      }
+    ],
+    "group": "equipment",
+    "seconds": 2.4,
+    "power": 5,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_pressure_suit",
+    "result": {
+      "item": "itm_pressure_suit",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_black_nodule",
+        "count": 3
+      },
+      {
+        "item": "itm_alloy_plate",
+        "count": 3
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 2
+      },
+      {
+        "item": "itm_charge_spar",
+        "count": 1
+      }
+    ],
+    "group": "equipment",
+    "seconds": 3.2,
+    "power": 9,
+    "unlock": "materials"
   }
 ]

@@ -660,6 +660,16 @@ function ramp() {
 }
 
 /** Where to stand instead, when an older save holds a place that is now inside a wall. */
+/** Standing room between the benches, just inside the ramp. */
+export const cabinFeet: Vec3 = [craftOrigin[0] - 1.5, craftOrigin[1] + 0.3, craftOrigin[2]];
+
+/** Under the craft's own roof, where the heating reaches. */
+export function inCabin([x, y, z]: Vec3): boolean {
+  const [ox, oy, oz] = craftOrigin;
+  const dx = x - ox;
+  return dx > -3.5 && dx < 0.7 && Math.abs(z - oz) < 1.4 && y > oy && y < oy + 3;
+}
+
 export function clearHull([x, y, z]: Vec3): [number, number, number] | null {
   const [ox, oy, oz] = craftOrigin;
   const dx = x - ox;

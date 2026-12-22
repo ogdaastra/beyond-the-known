@@ -233,6 +233,12 @@ export class Deposits implements GameSystem {
     };
   }
 
+  /** An easier game gives more for the same work. */
+  private haul({ yields }: DepositDefinition) {
+    const times = this.kit.survival.rules.yields;
+    return times === 1 ? yields : yields.map(({ item, count }) => ({ item, count: count * times }));
+  }
+
   private stand(node: Node, y: number, world: GameServices['world']): void {
     node.y = y;
     const reach = 0.42 * node.size;
@@ -349,10 +355,11 @@ export class Deposits implements GameSystem {
       this.cue(audioCueId('denied'), node);
       return;
     }
-    if (!this.kit.pack.fits(definition.yields)) {
+    const yields = this.haul(definition);
+    if (!this.kit.pack.fits(yields)) {
       // Say so at once. Never let someone work a site for nothing.
       this.refused = true;
-      this.kit.gather(definition.yields);
+      this.kit.gather(yields);
       return;
     }
     this.worked += (dt * this.kit.loadout.gatherSpeed) / definition.seconds;
@@ -366,7 +373,7 @@ export class Deposits implements GameSystem {
     }
     if (this.worked < 1) return;
     this.worked = this.struck = 0;
-    if (!this.kit.gather(definition.yields)) return;
+    if (!this.kit.gather(yields)) return;
     this.chips?.burst(top, model.chips, 16, wet, model.material !== 'stone');
     this.kit.resting.set(node.key, clock.elapsed + definition.regrowSeconds);
     this.withdraw(node);

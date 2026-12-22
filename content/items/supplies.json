@@ -11,5 +11,57 @@
     "use": {
       "breath": 0.5
     }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_heat_pack",
+    "name": "Heat pack",
+    "category": "supply",
+    "description": "Iron, salt and damp fibre in a sealed pouch. Break it open and it stays hot for a while.",
+    "stack": 5,
+    "icon": "heat_pack",
+    "tint": "#ff9a5c",
+    "use": {
+      "warmth": 0.6
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_field_dressing",
+    "name": "Field dressing",
+    "category": "supply",
+    "description": "Resin on a fibre pad. Closes a cut and a torn suit alike.",
+    "stack": 5,
+    "icon": "dressing",
+    "tint": "#f0dcb4",
+    "use": {
+      "mend": 0.5
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_field_ration",
+    "name": "Field ration",
+    "category": "supply",
+    "description": "Salted weed, pressed and dried. It tastes better than it looks.",
+    "stack": 8,
+    "icon": "ration",
+    "tint": "#a9b85c",
+    "use": {
+      "food": 0.4
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_clean_water",
+    "name": "Clean water",
+    "category": "supply",
+    "description": "Filtered through shell chalk until it runs clear.",
+    "stack": 8,
+    "icon": "clean_water",
+    "tint": "#8fdcf0",
+    "use": {
+      "water": 0.45
+    }
   }
 ]

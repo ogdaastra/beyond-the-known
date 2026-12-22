@@ -7,6 +7,7 @@ import {
   type MovementMode,
   type SaveSectionProvider,
   type Unsubscribe,
+  type Vec2,
   type Vec3,
 } from '../contracts';
 import {
@@ -44,6 +45,8 @@ export interface ControllerOptions {
     readonly swimSpeed: number;
     readonly runSpeed: number;
   };
+  /** Wind that leans on anybody walking in the open, in metres a second on XZ, or null. */
+  readonly gust?: () => Vec2 | null;
   /** Handheld propulsion fitted now, or null. */
   readonly drive?: () => HandDrive | null;
   /** The vehicle carrying the player, or null on foot and in the water. */
@@ -471,6 +474,12 @@ export class FirstPersonController implements GameSystem {
       }
       this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
       this.verticalSpeed = Math.max(-45, this.verticalSpeed - GRAVITY * dt);
+      // It never moves somebody who stands still, or who is crouched down out of it.
+      const gust = (forward || right) && !this.crouch ? this.options.gust?.() : null;
+      if (gust) {
+        this.delta[0] += gust[0] * dt;
+        this.delta[2] += gust[1] * dt;
+      }
       this.delta[1] = this.verticalSpeed * dt;
     }
     // Some physics implementations update the same feet tuple in place.

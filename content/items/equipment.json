@@ -164,5 +164,39 @@
         "driveHandling": 1.6
       }
     }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_thermal_lining",
+    "name": "Thermal lining",
+    "category": "equipment",
+    "description": "Quilted fibre and weed under the outer suit. A cold night or a storm takes far longer to reach you.",
+    "stack": 1,
+    "icon": "lining",
+    "tint": "#d98a5a",
+    "equipment": {
+      "slot": "body",
+      "effects": {
+        "insulation": 2.5
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_pressure_suit",
+    "name": "Pressure suit",
+    "category": "equipment",
+    "description": "Jointed plates over sealed ribs. Stiff on land, and very welcome where the water is heavy or hot.",
+    "stack": 1,
+    "icon": "pressure_suit",
+    "tint": "#8fb7d9",
+    "equipment": {
+      "slot": "body",
+      "effects": {
+        "ratedMetres": 22,
+        "shielding": 0.5,
+        "insulation": 1.2
+      }
+    }
   }
 ]

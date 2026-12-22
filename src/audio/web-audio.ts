@@ -3,6 +3,7 @@ import { EngineVoice, voices } from './engine-voice';
 import { fieldSounds, renderSound } from './field-sounds';
 import { habitatSounds } from './habitat-sounds';
 import { vehicleSounds } from './vehicle-sounds';
+import { bodySounds } from './body-sounds';
 import { weatherSounds } from './weather-sounds';
 import { RainVoice } from './rain-voice';
 import { RoomVoice } from './room-voice';
@@ -67,7 +68,13 @@ export function diveCue(previous: Phase, phase: Phase): AudioCueId | null {
 
 // Small original synthesised cues keep v0 independent of downloads and decoding.
 /** Every sound that is computed rather than recorded. */
-const computed = new Map([...fieldSounds, ...habitatSounds, ...vehicleSounds, ...weatherSounds]);
+const computed = new Map([
+  ...fieldSounds,
+  ...habitatSounds,
+  ...vehicleSounds,
+  ...weatherSounds,
+  ...bodySounds,
+]);
 
 const cues = new Map<AudioCueId, Tone>([
   [

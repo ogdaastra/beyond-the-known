@@ -285,6 +285,31 @@ export interface SkyService {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Survival
+
+/** Explorer is relaxed, Expedition is the intended game, and Survival adds food and water. */
+export type SurvivalMode = 'explorer' | 'expedition' | 'survival';
+/** What is wearing the explorer down. */
+export type Strain = 'cold' | 'heat' | 'pressure' | 'air' | 'hunger' | 'thirst';
+
+/** How the explorer is doing. Levels run from 1, which is well, to 0. */
+export interface SurvivalService {
+  readonly mode: SurvivalMode;
+  readonly warmth: number;
+  /** The explorer and the suit together. At 0 the suit takes over and goes home. */
+  readonly condition: number;
+  /** Always 1 outside the Survival mode. */
+  readonly food: number;
+  readonly water: number;
+  /** What it feels like where the player is, in degrees Celsius. */
+  readonly temperature: number;
+  /** Metres of water that the suit is made for. */
+  readonly rated: number;
+  /** The worst thing happening now, or null. */
+  readonly strain: Strain | null;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Input (Agent 5)
 
 export type InputAction =
@@ -427,4 +452,5 @@ export interface GameServices {
   readonly persistence: PersistenceService;
   /** Absent in test scenes, where it is always the same clear morning. */
   readonly sky?: SkyService;
+  readonly survival?: SurvivalService;
 }

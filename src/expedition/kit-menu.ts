@@ -99,6 +99,11 @@ export function describeEffects(effects: ItemEffects): string[] {
   if (effects.driveSeconds) lines.push(`Runs ${String(effects.driveSeconds)} seconds on a charge`);
   if (effects.driveHandling && effects.driveHandling > 1)
     lines.push(`Turns and brakes ${percent(effects.driveHandling)} harder`);
+  if (effects.insulation && effects.insulation > 1)
+    lines.push(`Keeps you warm ${percent(effects.insulation)} longer`);
+  if (effects.ratedMetres) lines.push(`Safe ${String(effects.ratedMetres)} metres deeper`);
+  if (effects.shielding)
+    lines.push(`Turns aside ${String(Math.round(effects.shielding * 100))}% of heat and pressure`);
   return lines;
 }
 

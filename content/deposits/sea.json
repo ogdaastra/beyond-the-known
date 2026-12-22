@@ -188,6 +188,7 @@
     "seconds": 1.0,
     "toolTier": 0,
     "regrowSeconds": 1200,
+    "heatMetres": 9,
     "sites": [
       [-42.1, -29.8, 1.0],
       [-42.2, -21.5, 0.98],

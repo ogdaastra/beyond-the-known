@@ -33,7 +33,8 @@
   margin-top: 0.3em;
 }
 .drive-reserve,
-.cell-reserve {
+.cell-reserve,
+.body-reserve {
   --cells: 12.5%;
 }
 .suit-gauge span {
@@ -94,5 +95,8 @@
   }
   .suit-gauge .air-track {
     grid-column: 3;
+  }
+  .survey-gear > .suit-gauge:not([hidden]) ~ .suit-gauge:not([hidden]) ~ .suit-gauge:not([hidden]) {
+    display: none;
   }
 }

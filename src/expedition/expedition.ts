@@ -20,6 +20,7 @@ import { Fleet, vesselSchema } from './fleet';
 import { Habitats, homeSchema, type KeepOut } from './habitats';
 import { Inventory, type Slot } from './inventory';
 import { Reserve } from './reserve';
+import { Survival } from './survival';
 
 const PACK_SLOTS = 16;
 const LOCKER_SLOTS = 24;
@@ -89,6 +90,9 @@ const neutral = {
   driveSeconds: 0,
   driveHandling: 0,
   buildMetres: 0,
+  insulation: 1,
+  ratedMetres: 0,
+  shielding: 0,
 };
 export type Loadout = Readonly<Record<keyof ItemEffects, number>>;
 
@@ -110,6 +114,8 @@ export class Expedition {
   readonly habitats: Habitats;
   /** Every vehicle built, and the rules for fitting them out. */
   readonly fleet: Fleet;
+  /** How the explorer is bearing up, and the rules of the chosen mode. */
+  readonly survival = new Survival(() => this.loadout);
   /** Charge in whichever handheld drive is fitted. */
   drive = 1;
   tracked: string | null = null;
@@ -240,8 +246,11 @@ export class Expedition {
   known(): RecipeDefinition[] {
     const crafts = new Set(this.knownVehicles().map(({ craft }) => craft));
     return [...this.recipes.values()].filter((recipe) => {
-      const { fits } = this.items.get(recipe.result.item) ?? {};
-      return !recipe.deprecated && this.knows(recipe) && (!fits || crafts.has(fits.vehicle));
+      const { fits, use } = this.items.get(recipe.result.item) ?? {};
+      if (recipe.deprecated || !this.knows(recipe)) return false;
+      // Nobody has to look past food in a game without hunger.
+      if ((use?.food ?? use?.water) !== undefined && !this.survival.rules.needs) return false;
+      return !fits || crafts.has(fits.vehicle);
     });
   }
   knownVehicles(): VehicleDefinition[] {
@@ -390,6 +399,9 @@ export class Expedition {
       total.driveSeconds = Math.max(total.driveSeconds, effects.driveSeconds ?? 0);
       total.driveHandling = Math.max(total.driveHandling, effects.driveHandling ?? 0);
       total.buildMetres = Math.max(total.buildMetres, effects.buildMetres ?? 0);
+      total.insulation *= effects.insulation ?? 1;
+      total.ratedMetres += effects.ratedMetres ?? 0;
+      total.shielding = Math.max(total.shielding, effects.shielding ?? 0);
     }
     this.loadout = total;
   }

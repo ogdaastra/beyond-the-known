@@ -12,6 +12,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { afterMenu } from './after-menu';
 import { Airlock } from './airlock';
 import type { Bench, Expedition } from './expedition';
 import { ModelShop } from './habitat-models';
@@ -200,6 +201,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
   // ------------------------------------------------------------------------------- Scene
 
   /** Raise, lift and hide whatever the last change or the last few steps call for. */
+  /** Somebody has just been set down in one. Its floor has to be there before they move. */
+  arrive(): void {
+    if (this.services) this.refreshAll(this.services);
+  }
+
   private refreshAll(services: GameServices): void {
     const { homes } = this.kit.habitats;
     const { camera } = services.render;
@@ -573,15 +579,15 @@ export class HabitatSystem implements GameSystem, AirPocket {
       this.kit.pass(seconds, sky?.ahead(seconds));
       sky?.pass(seconds);
       if (sky) this.kit.habitats.shine(sky.daylight);
+      this.kit.survival.rest(seconds, this.lit(home));
       veil.toggleAttribute('data-down', false);
       this.resting = window.setTimeout(() => {
         this.resting = 0;
         veil.hidden = true;
-        // The pause menu can have opened over it. It then decides when play goes on.
-        if (!this.root.querySelector('dialog[open]')) {
+        afterMenu(this.root, () => {
           services.clock.setPaused(false);
           services.bus.emit('engine:paused', { paused: false });
-        }
+        });
         this.notify(
           this.lit(home)
             ? 'Rested. Worked sites have had time to recover.'

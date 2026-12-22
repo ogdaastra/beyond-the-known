@@ -20,5 +20,97 @@
     "seconds": 1.6,
     "power": 2,
     "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_heat_pack",
+    "result": {
+      "item": "itm_heat_pack",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_iron_slate",
+        "count": 1
+      },
+      {
+        "item": "itm_tide_salt",
+        "count": 1
+      },
+      {
+        "item": "itm_horn_fibre",
+        "count": 1
+      }
+    ],
+    "group": "supplies",
+    "seconds": 1.4,
+    "power": 1,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_field_dressing",
+    "result": {
+      "item": "itm_field_dressing",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_amber_resin",
+        "count": 2
+      },
+      {
+        "item": "itm_horn_fibre",
+        "count": 2
+      }
+    ],
+    "group": "supplies",
+    "seconds": 1.4,
+    "power": 1,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_field_ration",
+    "result": {
+      "item": "itm_field_ration",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_ribbon_weed",
+        "count": 2
+      },
+      {
+        "item": "itm_tide_salt",
+        "count": 1
+      }
+    ],
+    "group": "supplies",
+    "seconds": 1.6,
+    "power": 1,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_clean_water",
+    "result": {
+      "item": "itm_clean_water",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_shell_chalk",
+        "count": 1
+      },
+      {
+        "item": "itm_horn_fibre",
+        "count": 1
+      }
+    ],
+    "group": "supplies",
+    "seconds": 1.4,
+    "power": 1,
+    "unlock": "materials"
   }
 ]
