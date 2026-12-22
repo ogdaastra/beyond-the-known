@@ -181,7 +181,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.pause-menu select[name='preset'] {
+.pause-menu select {
   font: inherit;
   padding: 0.35em 0.8em;
   color: #ecf9ff;

@@ -13,6 +13,7 @@ import {
   type VehicleEffects,
 } from '../contracts';
 import type { Bench, CraftBlock, Expedition, Ingredient } from './expedition';
+import { whereabouts } from './field-bags';
 import { Vessel } from './fleet';
 import { icon } from './icons';
 import type { Inventory, Slot } from './inventory';
@@ -99,6 +100,11 @@ export function describeEffects(effects: ItemEffects): string[] {
   if (effects.driveSeconds) lines.push(`Runs ${String(effects.driveSeconds)} seconds on a charge`);
   if (effects.driveHandling && effects.driveHandling > 1)
     lines.push(`Turns and brakes ${percent(effects.driveHandling)} harder`);
+  if (effects.insulation && effects.insulation > 1)
+    lines.push(`Keeps you warm ${percent(effects.insulation)} longer`);
+  if (effects.ratedMetres) lines.push(`Safe ${String(effects.ratedMetres)} metres deeper`);
+  if (effects.shielding)
+    lines.push(`Turns aside ${String(Math.round(effects.shielding * 100))}% of heat and pressure`);
   return lines;
 }
 
@@ -498,8 +504,9 @@ export class KitMenu implements GameSystem {
     const left = el(
       'div',
       'kit-main',
-      bar('Worn', ''),
+      bar('Worn', this.bearing()),
       worn,
+      ...this.leftBehind(),
       bar('Pack', `${String(pack.used)} of ${String(pack.capacity)}`, sort),
       this.grid('pack', pack.contents()),
     );
@@ -547,6 +554,42 @@ export class KitMenu implements GameSystem {
       );
     }
     return [left, this.itemDetail()];
+  }
+
+  /** How the explorer is, and what the suit can take. */
+  private bearing(): string {
+    const { survival } = this.kit;
+    const { condition, warmth, food, water, rated, rules } = survival;
+    const levels: readonly (readonly [string, number])[] = [
+      ['Body', condition],
+      ['warmth', warmth],
+      ...(rules.needs
+        ? ([
+            ['food', food],
+            ['water', water],
+          ] as const)
+        : []),
+    ];
+    return [
+      ...levels.map(([name, level]) => `${name} ${String(Math.ceil(level * 100))}%`),
+      `good to ${String(Math.round(rated))} m`,
+    ].join(' · ');
+  }
+
+  /** The way back to materials dropped in a fall. */
+  private leftBehind(): Node[] {
+    const { bags } = this.kit.survival;
+    const eye = this.services?.render.camera;
+    if (!bags.length || !eye) return [];
+    const { x, y, z } = eye.position;
+    const ways = bags.map(({ position }) => whereabouts([x, y, z], eye.rotation.y, position));
+    return [
+      el(
+        'p',
+        'kit-hint',
+        `${bags.length > 1 ? 'Your field bags are' : 'Your field bag is'} ${ways.join('; ')}.`,
+      ),
+    ];
   }
 
   private itemDetail(): HTMLElement {

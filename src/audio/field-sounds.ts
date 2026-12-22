@@ -70,6 +70,27 @@ const marker = () =>
     [790, 0.36, 0.2, 0.26],
   ]);
 
+/** Water boiling under a weight of water: a low roar with bubbles knocking through it. */
+const seethe: FieldSound = {
+  seconds: 2.6,
+  gain: 0.3,
+  vary: 0.12,
+  voice: () => {
+    const random = noise(757);
+    const roar = ring(92, 70);
+    const throat = ring(240, 120);
+    const knock = ring(410, 60);
+    return (t, dt) => {
+      const work = random();
+      const swell = Math.min(1, t / 0.7) * Math.min(1, (2.6 - t) / 0.9);
+      return (
+        (roar(work, dt) * 1.6 + throat(work, dt) * 0.5) * swell +
+        knock(Math.abs(random()) < 14 * dt ? 1 : 0, dt) * 26 * swell
+      );
+    };
+  },
+};
+
 export const fieldSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<AudioCueId, FieldSound>([
   [
     audioCueId('gather_stone'),
@@ -409,6 +430,8 @@ export const fieldSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<AudioCue
         ]),
     },
   ],
+  [audioCueId('vent_seethe'), { ...seethe, caption: 'Hot water seethes nearby.' }],
+  [audioCueId('vent_seethe_on'), seethe],
 ]);
 
 /** Peak-normalised mono samples with a short release, ready to copy into an audio buffer. */

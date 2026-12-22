@@ -93,17 +93,23 @@ export const save = (page: Page) =>
  * Start from a kit that takes a long walk to put together, at an hour that takes a long wait.
  * Nothing below touches either again.
  */
-export async function outfit(page: Page, kit: Record<string, unknown>, seconds?: number) {
+export async function outfit(
+  page: Page,
+  kit: Record<string, unknown>,
+  seconds?: number,
+  body: Record<string, unknown> = {},
+) {
   await save(page);
-  const edit = { kit, seconds };
-  await page.evaluate(async ({ kit, seconds }) => {
+  const edit = { kit, seconds, body };
+  await page.evaluate(async ({ kit, seconds, body }) => {
     const store = (window as Host).__BTK__?.persistence;
     const slot = 'main_slot_1' as Parameters<NonNullable<typeof store>['load']>[0];
     if (!store) throw new Error('No store');
     const envelope = JSON.parse(await store.exportSlot(slot)) as {
-      sections: { expedition: { data: object }; world?: object };
+      sections: { expedition: { data: object }; survival: { data: object }; world?: object };
     };
     Object.assign(envelope.sections.expedition.data, kit);
+    Object.assign(envelope.sections.survival.data, body);
     if (seconds !== undefined) envelope.sections.world = { version: 1, data: { seconds } };
     await store.importSave(JSON.stringify(envelope));
     await store.load(slot);

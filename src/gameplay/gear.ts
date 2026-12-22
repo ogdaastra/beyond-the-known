@@ -5,6 +5,7 @@ import {
   type EquipmentCapability,
   type GameSystem,
   type GameServices,
+  type Strain,
   type Unsubscribe,
 } from '../contracts';
 import './gear.css';
@@ -12,7 +13,7 @@ import './gear.css';
 /** One label, one state and one bar. The state is written out, so colour is never the only cue. */
 function gauge(
   root: HTMLElement,
-  kind: 'dive-reserve' | 'drive-reserve' | 'hull-reserve' | 'cell-reserve',
+  kind: `${'hull' | 'cell' | 'dive' | 'body' | 'warmth' | 'water' | 'food' | 'drive'}-reserve`,
   name: string,
 ) {
   const panel = document.createElement('div');
@@ -48,6 +49,19 @@ const readouts: Record<EquipmentCapability, string> = {
   signal_range: 'RX · 60 m',
 };
 
+const strains: Record<Strain, string> = {
+  cold: 'Freezing',
+  heat: 'Scalding',
+  pressure: 'Crushing',
+  air: 'No air',
+  hunger: 'Starving',
+  thirst: 'Parched',
+};
+/** Gauges that fit in the smallest window. */
+const ROOM = 2;
+/** Metres short of the suit's limit at which the depth reading starts to show it. */
+const LIMIT_SHOWN = 6;
+
 interface Beam {
   readonly on: boolean;
   readonly metres: number;
@@ -77,7 +91,7 @@ export class SurveyGear implements GameSystem {
     /** A vehicle's own lamps, while the player is aboard. They stand in for the one carried. */
     private readonly beam: () => Beam | null = () => null,
   ) {}
-  init({ bus, discovery, render, content, input, clock }: GameServices) {
+  init({ bus, discovery, render, content, input, clock, survival }: GameServices) {
     this.input = input;
     this.clock = clock;
     const grants = content.bundle.story?.[0]?.equipmentGrants ?? [];
@@ -89,13 +103,20 @@ export class SurveyGear implements GameSystem {
     compact.className = 'gear-compact';
     tools.append(this.heading, kit, compact);
     panel.append(tools);
+    // In order of need. The smallest windows only have room for a few: a vessel or the air
+    // comes first, then whatever is running low.
+    const hull = gauge(panel, 'hull-reserve', 'Hull');
+    const cell = gauge(panel, 'cell-reserve', 'Vehicle charge');
     const air = gauge(panel, 'dive-reserve', 'Air remaining');
+    const body = gauge(panel, 'body-reserve', 'Condition');
+    const heat = gauge(panel, 'warmth-reserve', 'Warmth');
+    const water = gauge(panel, 'water-reserve', 'Water');
+    const food = gauge(panel, 'food-reserve', 'Food');
     const drive = gauge(panel, 'drive-reserve', 'Drive charge');
+    const wear = [body, heat, water, food];
     // Inside a habitat the depth outside means nothing to the suit.
     let indoors = false;
     let stale = false;
-    const hull = gauge(panel, 'hull-reserve', 'Hull');
-    const cell = gauge(panel, 'cell-reserve', 'Vehicle charge');
     // Aboard, the vessel's own instruments take the place of the suit's.
     let aboard = false;
     let breathing = false;
@@ -104,7 +125,16 @@ export class SurveyGear implements GameSystem {
       air.panel.hidden = aboard || !breathing;
       drive.panel.hidden = aboard || !motor;
       hull.panel.hidden = cell.panel.hidden = !aboard;
-      panel.hidden = tools.hidden && !aboard && !breathing && !motor;
+      const worn = wear.some((entry) => !entry.panel.hidden);
+      panel.hidden = tools.hidden && !aboard && !breathing && !motor && !worn;
+      rank();
+    };
+    const rank = () => {
+      const low = ({ panel }: typeof body) => panel.dataset['phase'] === 'low';
+      const rest = [...wear, drive].sort((a, b) => Number(low(b)) - Number(low(a)));
+      let room = ROOM;
+      for (const { panel } of [hull, cell, air, ...rest])
+        if (!panel.hidden) panel.toggleAttribute('data-spare', room-- <= 0);
     };
     panel.hidden = true;
     this.root.append(panel);
@@ -141,22 +171,59 @@ export class SurveyGear implements GameSystem {
         breathing = phase !== 'ready' || depth > 0;
         settle();
         if (!breathing) return;
-        air.panel.dataset['phase'] = phase;
+        const rated = survival?.rated ?? Infinity;
+        const deep = depth > rated;
+        air.panel.dataset['phase'] = deep && phase === 'submerged' ? 'low' : phase;
+        const metres = String(Math.floor(depth));
         air.show(
-          depth > 0 ? String(Math.floor(depth)) + ' m' : indoors ? 'Indoors' : 'Surface',
-          phase === 'ascending'
-            ? 'Rising'
-            : phase === 'low'
-              ? 'Low air'
-              : phase === 'recovering'
-                ? stale
-                  ? 'Stale air'
-                  : 'Refilling'
-                : phase === 'ready'
-                  ? 'Full air'
-                  : 'Air',
+          depth > rated - LIMIT_SHOWN
+            ? `${metres} / ${String(Math.round(rated))} m`
+            : depth > 0
+              ? `${metres} m`
+              : indoors
+                ? 'Indoors'
+                : 'Surface',
+          deep && phase === 'submerged'
+            ? 'Too deep'
+            : phase === 'ascending'
+              ? 'Rising'
+              : phase === 'low'
+                ? 'Low air'
+                : phase === 'recovering'
+                  ? stale
+                    ? 'Stale air'
+                    : 'Refilling'
+                  : phase === 'ready'
+                    ? 'Full air'
+                    : 'Air',
           breath,
         );
+        rank();
+      }),
+      bus.on('survival:changed', (now) => {
+        const { condition, warmth, strain } = now;
+        const percent = (level: number) => `${String(Math.ceil(level * 100))}%`;
+        // Quiet while all is well. Each comes up before it matters.
+        body.panel.hidden = condition > 0.97 && !strain;
+        body.panel.dataset['phase'] = strain || condition < 0.4 ? 'low' : 'ready';
+        body.show('Body', `${strain ? strains[strain] : 'Hurt'} ${percent(condition)}`, condition);
+        const degrees = `${String(now.temperature).replace('-', '−')}°`;
+        heat.panel.hidden = warmth > 0.75;
+        heat.panel.dataset['phase'] = warmth < 0.35 ? 'low' : 'ready';
+        heat.show(
+          degrees,
+          `${warmth < 0.2 ? 'Freezing' : warmth < 0.5 ? 'Cold' : 'Cool'} ${percent(warmth)}`,
+          warmth,
+        );
+        for (const [entry, name, level] of [
+          [water, 'Water', now.water],
+          [food, 'Food', now.food],
+        ] as const) {
+          entry.panel.hidden = level > 0.5;
+          entry.panel.dataset['phase'] = level < 0.2 ? 'low' : 'ready';
+          entry.show(name, `${level < 0.2 ? 'Low ' : ''}${percent(level)}`, level);
+        }
+        settle();
       }),
       bus.on('shelter:changed', ({ inside, powered }) => {
         indoors = inside;
@@ -176,6 +243,7 @@ export class SurveyGear implements GameSystem {
               : (low ? 'Low ' : '') + String(Math.ceil(charge * 100)) + '%',
           charge,
         );
+        rank();
       }),
       bus.on('vehicle:instruments', (now) => {
         aboard = now !== null;

@@ -8,6 +8,7 @@ import {
 import type { recordedChapters } from './chapters';
 import { journalPages, renderJournal } from './journal';
 import { createControlHints } from './control-hints';
+import { difficultyField, type Difficulty } from './difficulty';
 import { Layers } from './layers';
 import type { Preferences, Settings } from './settings';
 import './pause-menu.css';
@@ -28,7 +29,7 @@ const labels: Record<InputAction, string> = {
   journal: 'Journal',
   inventory: 'Pack',
   lamp: 'Lamp',
-  quick_use: 'Use air flask',
+  quick_use: 'Use a supply',
   recharge: 'Fit power cell',
   build: 'Build',
   quiet: 'Quiet motors',
@@ -40,7 +41,11 @@ export function createPauseMenu(
   root: HTMLElement,
   settings: Settings,
   version: string,
-  story?: { playOpening: () => void; chapters: () => ReturnType<typeof recordedChapters> },
+  story?: {
+    playOpening: () => void;
+    chapters: () => ReturnType<typeof recordedChapters>;
+    difficulty?: Difficulty;
+  },
 ): GameSystem {
   const offerHints = !!story;
   const opener = document.createElement('button');
@@ -194,6 +199,8 @@ export function createPauseMenu(
       const resume = button('Resume', back);
       resume.setAttribute('data-focus', '');
       const configure = button('Settings', () => {
+        // The title screen or another save may have changed what this page shows.
+        for (const update of refreshers) update();
         layers.push(options, configure);
       });
       const bindings = button('Key bindings', () => {
@@ -327,6 +334,23 @@ export function createPauseMenu(
       fov.setAttribute('aria-describedby', guide.id);
       options.append(guide);
       field('brightNights', 'Brighter nights and storms');
+      if (story?.difficulty) {
+        const { current, choose } = story.difficulty;
+        group('Survival');
+        const { row, words, refresh } = difficultyField(
+          {
+            current,
+            choose: (mode) => {
+              choose(mode);
+              changed();
+            },
+          },
+          'difficulty-words',
+        );
+        words.classList.add('graphics-detail');
+        refreshers.push(refresh);
+        options.append(row, words);
+      }
       group('Reading and motion');
       field('reducedMotion', 'Reduce motion');
       field('textScale', 'Text size', 100, 150, 5, '%');

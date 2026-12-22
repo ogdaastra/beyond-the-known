@@ -177,6 +177,9 @@ export class Builder implements GameSystem {
     this.root.append(this.panel);
     this.sparks = new Chips(services.render, 'spark');
     this.off.push(
+      services.bus.on('survival:collapsed', () => {
+        this.stop();
+      }),
       services.bus.on('save:loaded', () => {
         this.stop();
         for (const work of this.works.splice(0)) this.drop(work);

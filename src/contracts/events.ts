@@ -22,7 +22,7 @@ import type {
 import type { Vec2, Vec3 } from './math';
 import type { InteractionVerb, Medium, MovementMode } from './player';
 import type { QualityPreset } from './quality';
-import type { SkyPhase, WeatherKind } from './services';
+import type { SkyPhase, Strain, WeatherKind } from './services';
 
 export type ChunkLod = 'full' | 'low';
 export type SaveReason = 'manual' | 'auto' | 'checkpoint';
@@ -50,6 +50,20 @@ export interface GameEventMap {
   };
   /** Thunder reaches the player some time after the light does. 0 is overhead, 1 is far away. */
   'weather:thunder': { readonly distance: number };
+
+  // Survival
+  /** An instrument moved by a readable amount. Levels run from 1 to 0. */
+  'survival:changed': {
+    readonly warmth: number;
+    readonly condition: number;
+    readonly food: number;
+    readonly water: number;
+    /** What it feels like, in whole degrees. */
+    readonly temperature: number;
+    readonly strain: Strain | null;
+  };
+  /** The explorer could not go on. The suit is taking them somewhere safe. */
+  'survival:collapsed': { readonly strain: Strain; readonly position: Vec3 };
 
   // Player and interaction (Agent 5)
   'player:spawned': { readonly position: Vec3 };

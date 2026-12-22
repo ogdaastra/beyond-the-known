@@ -223,7 +223,7 @@ Five original vehicles, each fun to travel in and each still useful after the ne
 | **Expedition** (default) | Preparation and resources matter. No hunger or thirst. |
 | **Survival**             | Hunger, thirst and more danger, with harsher recovery. |
 
-Every mode contains the whole mystery. Sleep can pass time safely. Permanent death exists only as a
+Every mode contains the whole mystery (D-057). Sleep can pass time safely. Permanent death exists only as a
 separate choice, confirmed when a new save starts.
 
 ## Sound

@@ -15,6 +15,12 @@
 [data-mouse-look] > .survey-gear {
   top: 1rem;
 }
+/* Shorter windows have no room to spare. */
+@media (min-height: 480px) {
+  .survey-gear {
+    font-size: calc(clamp(11px, 1.65vh, 16px) * var(--text-scale, 1));
+  }
+}
 .suit-gauge:not([hidden]) {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -33,7 +39,8 @@
   margin-top: 0.3em;
 }
 .drive-reserve,
-.cell-reserve {
+.cell-reserve,
+.body-reserve {
   --cells: 12.5%;
 }
 .suit-gauge span {
@@ -94,5 +101,8 @@
   }
   .suit-gauge .air-track {
     grid-column: 3;
+  }
+  .survey-gear > .suit-gauge[data-spare] {
+    display: none;
   }
 }

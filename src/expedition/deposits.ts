@@ -25,6 +25,7 @@ import {
 import { Chips } from './chips';
 import { depositModel, type DepositModel } from './deposit-models';
 import type { Expedition } from './expedition';
+import { VentPlumes } from './vent-plume';
 
 const REFRESH_SECONDS = 0.25;
 const REACH = 3.1;
@@ -35,6 +36,9 @@ const SURVEY_METRES = 48;
 const PING_SECONDS = 14;
 const MAX_PINGS = 24;
 const VIEW = { low: 58, medium: 82, high: 110 } as const;
+/** How far a vent can be heard, and how often it draws breath. */
+const SEETHE_METRES = 13;
+const SEETHE_SECONDS = 2.3;
 const up = new Vector3(0, 1, 0);
 
 interface Prompt {
@@ -112,6 +116,10 @@ export class Deposits implements GameSystem {
   private readonly nodes = new Map<EntityId, Node>();
   private readonly cleanup: Unsubscribe[] = [];
   private chips: Chips | null = null;
+  private plumes: VentPlumes | null = null;
+  private hot: Node[] = [];
+  private seetheIn = 0;
+  private seething = false;
   private pings: InstancedMesh<OctahedronGeometry, MeshBasicMaterial> | null = null;
   private pinged: Node[] = [];
   private pingLeft = 0;
@@ -146,6 +154,7 @@ export class Deposits implements GameSystem {
     this.services = services;
     const { bus, content, render } = services;
     this.chips = new Chips(render);
+    this.plumes = new VentPlumes(render);
     for (const definition of content.bundle.deposits ?? [])
       if (!definition.deprecated) this.kinds.push(this.build(definition, render));
     const pings = new InstancedMesh(
@@ -233,6 +242,12 @@ export class Deposits implements GameSystem {
     };
   }
 
+  /** An easier game gives more for the same work. */
+  private haul({ yields }: DepositDefinition) {
+    const times = this.kit.survival.rules.yields;
+    return times === 1 ? yields : yields.map(({ item, count }) => ({ item, count: count * times }));
+  }
+
   private stand(node: Node, y: number, world: GameServices['world']): void {
     node.y = y;
     const reach = 0.42 * node.size;
@@ -305,6 +320,37 @@ export class Deposits implements GameSystem {
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
     }
+    const far = (node: Node) => Math.hypot(node.x - eye.x, node.y - eye.y, node.z - eye.z);
+    const hot = this.kinds
+      .filter(({ definition }) => definition.heatMetres)
+      .flatMap(({ shown }) => shown)
+      .sort((a, b) => far(a) - far(b));
+    if (hot.length || this.hot.length) this.plumes?.stand(hot);
+    this.hot = hot;
+  }
+
+  /** Hot water shows and sounds before it burns. */
+  private vent({ render, world, sky, bus }: GameServices, dt: number): void {
+    const { x, y, z } = render.camera.position;
+    this.plumes?.update(dt, sky?.daylight ?? 1, this.still());
+    const near = this.hot[0];
+    const heard =
+      near &&
+      Math.hypot(near.x - x, near.y - y, near.z - z) < SEETHE_METRES &&
+      world.sampleWater([x, y, z]).submerged;
+    this.seetheIn -= dt;
+    if (!heard) {
+      // Leave it a while before saying so again.
+      if (this.seetheIn < -20) this.seething = false;
+      return;
+    }
+    if (this.seetheIn > 0) return;
+    this.seetheIn = SEETHE_SECONDS;
+    bus.emit('audio:cue', {
+      cue: audioCueId(this.seething ? 'vent_seethe_on' : 'vent_seethe'),
+      position: [near.x, near.y + 0.5, near.z],
+    });
+    this.seething = true;
   }
 
   private withdraw(node: Node): void {
@@ -349,10 +395,11 @@ export class Deposits implements GameSystem {
       this.cue(audioCueId('denied'), node);
       return;
     }
-    if (!this.kit.pack.fits(definition.yields)) {
+    const yields = this.haul(definition);
+    if (!this.kit.pack.fits(yields)) {
       // Say so at once. Never let someone work a site for nothing.
       this.refused = true;
-      this.kit.gather(definition.yields);
+      this.kit.gather(yields);
       return;
     }
     this.worked += (dt * this.kit.loadout.gatherSpeed) / definition.seconds;
@@ -366,7 +413,7 @@ export class Deposits implements GameSystem {
     }
     if (this.worked < 1) return;
     this.worked = this.struck = 0;
-    if (!this.kit.gather(definition.yields)) return;
+    if (!this.kit.gather(yields)) return;
     this.chips?.burst(top, model.chips, 16, wet, model.material !== 'stone');
     this.kit.resting.set(node.key, clock.elapsed + definition.regrowSeconds);
     this.withdraw(node);
@@ -445,6 +492,7 @@ export class Deposits implements GameSystem {
     this.animate(services.clock.elapsed, eye);
     this.drawPings(dt, services.clock.elapsed, eye);
     this.chips?.update(dt);
+    this.vent(services, dt);
   }
 
   dispose(): void {
@@ -467,6 +515,9 @@ export class Deposits implements GameSystem {
     }
     this.chips?.dispose();
     this.chips = null;
+    this.plumes?.dispose();
+    this.plumes = null;
+    this.hot = [];
     this.nodes.clear();
     this.pinged = [];
     this.focus = null;

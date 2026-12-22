@@ -412,6 +412,12 @@ export const itemEffectsSchema = z
     driveHandling: factor,
     /** Assembles habitat modules up to this many metres away, worn or carried. */
     buildMetres: z.number().positive().max(30),
+    /** How slowly warmth is lost. 2 keeps it for twice as long. */
+    insulation: factor,
+    /** Metres of water added to what the suit is rated for. */
+    ratedMetres: z.number().positive().max(400),
+    /** Turns aside this much of the harm from heat, fumes and pressure. */
+    shielding: z.number().positive().max(1),
   })
   .partial()
   .strict();
@@ -459,9 +465,17 @@ export const itemDefinitionSchema = z
       .optional(),
     /** Fits one of the module bays of this class of vehicle. */
     fits: z.object({ vehicle: stableIdSchema, effects: vehicleEffectsSchema }).strict().optional(),
-    /** Used up from the pack. Fractions of a full breath and of a full drive charge. */
+    /** Used up from the pack. Each is a fraction of the full amount. */
     use: z
-      .object({ breath: z.number().min(0).max(1), charge: z.number().min(0).max(1) })
+      .object({
+        breath: z.number().min(0).max(1),
+        charge: z.number().min(0).max(1),
+        warmth: z.number().min(0).max(1),
+        /** Condition of the explorer and the suit. */
+        mend: z.number().min(0).max(1),
+        food: z.number().min(0).max(1),
+        water: z.number().min(0).max(1),
+      })
       .partial()
       .strict()
       .optional(),
@@ -505,6 +519,8 @@ export const depositDefinitionSchema = z
     toolTier: z.number().int().min(0).max(5).default(0),
     /** Simulation seconds until the site can be worked again. */
     regrowSeconds: z.number().min(60),
+    /** Metres of water it warms around it. Right beside it, that water scalds. */
+    heatMetres: z.number().positive().max(40).optional(),
     /**
      * `[x, z, scale]` on the ground, or on the sea bed. The order is permanent: saves refer to
      * a site by its index, so add new places at the end and never remove one.

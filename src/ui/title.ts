@@ -1,11 +1,13 @@
 import type { GameServices, SaveSlotSummary, SaveSlotId } from '../contracts';
 import { manageSlots, checkpointTime, slotName, type SlotMenu } from './slots';
+import { difficultyField, type Difficulty } from './difficulty';
 import landscape from '../../assets/textures/title-horizon.webp?url';
 import './title.css';
 
 export interface StartMenu extends SlotMenu {
   restart(slot: SaveSlotId): Promise<void>;
   playOpening: () => void;
+  readonly difficulty?: Difficulty;
 }
 
 /** Keep the scene rendering, with input and automatic writes held until the choice is settled. */
@@ -27,6 +29,7 @@ export function showTitle(
       <div class="title-orbit" aria-hidden="true"><i></i></div>
       <h1 id="game-name">Beyond <small>the</small> Known</h1>
       <div class="title-actions"></div>
+      <div class="title-difficulty"></div>
       <p role="status"></p>
     </div>`;
   // Keep the menu independent of the current save and of terrain streaming.
@@ -41,8 +44,9 @@ export function showTitle(
   view.src = landscape;
   dialog.prepend(view);
   const actions = dialog.querySelector('.title-actions');
-  const status = dialog.querySelector('p');
-  if (!actions || !status) throw new Error('Missing title elements');
+  const rules = dialog.querySelector<HTMLElement>('.title-difficulty');
+  const status = dialog.querySelector<HTMLElement>('[role=status]');
+  if (!actions || !rules || !status) throw new Error('Missing title elements');
   const button = (label: string, action: () => void) => {
     const control = document.createElement('button');
     control.textContent = label;
@@ -50,13 +54,22 @@ export function showTitle(
     actions.append(control);
     return control;
   };
+  /** Asked only where a new game is one press away, and already answered with the default. */
+  const ask = (wanted: boolean) => {
+    rules.replaceChildren();
+    if (!wanted || !menu.difficulty) return;
+    const { row, words } = difficultyField(menu.difficulty, 'title-difficulty');
+    rules.append(row, words);
+  };
   let busy = false;
   let confirming = false;
   const launch = async (fresh: boolean) => {
     if (busy) return;
     busy = true;
     status.textContent = fresh ? 'Starting…' : 'Restoring checkpoint…';
-    actions.querySelectorAll('button').forEach((item) => (item.disabled = true));
+    dialog
+      .querySelectorAll<HTMLButtonElement | HTMLSelectElement>('.title-content :is(button, select)')
+      .forEach((item) => (item.disabled = true));
     try {
       await play(fresh);
       dialog.close();
@@ -78,6 +91,7 @@ export function showTitle(
     button('Cancel', home).focus();
     button('Download save', backup);
     button('Replace save', () => void launch(true));
+    ask(true);
   };
   const home = () => {
     confirming = false;
@@ -95,6 +109,7 @@ export function showTitle(
         home();
       });
     });
+    ask(!checkpoint);
     actions.querySelector('button')?.focus();
   };
   dialog.oncancel = (event) => {
