@@ -573,6 +573,16 @@ export class LivingSea implements GameSystem {
     this.motes?.halo(lamp, size, strength, pale);
   }
 
+  /** How much the nearest animal that minds somebody being there means it, from 0 to 1. */
+  get menace(): number {
+    let most = 0;
+    for (const { mood, rover } of this.wardens) {
+      const level = mood === 'charging' ? 1 : mood === 'warning' ? 0.7 : 0;
+      if (level > most && apart(rover.position, this.visitor.position) < 30) most = level;
+    }
+    return most;
+  }
+
   private guard(dt: number, eye: Vec3): void {
     const { sea, visitor, shove } = this;
     const herd = this.herds.get('keeps_ground');

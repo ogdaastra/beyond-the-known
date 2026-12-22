@@ -42,7 +42,16 @@ import deep from '../assets/audio/basin-deep.ogg?url';
 import keys from '../assets/audio/story-keys.ogg?url';
 import texture from '../assets/audio/story-air.ogg?url';
 import { StoryScore } from './audio/score';
-import { createNullAudio, FlowVoice, MachineVoices, OwnSounds, Space, WebAudio } from './audio';
+import {
+  createNullAudio,
+  FlowVoice,
+  MachineVoices,
+  Music,
+  MusicDirector,
+  OwnSounds,
+  Space,
+  WebAudio,
+} from './audio';
 import { DiscoveryEngine } from './discovery';
 import { puzzleSave } from './gameplay/puzzle-save';
 import { shelfMechanism } from './gameplay/shelf-control';
@@ -101,7 +110,7 @@ import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { surveyPick } from './expedition/survey-pick';
 import { arcCutter } from './expedition/arc-cutter';
 import { Breath } from './expedition/breath';
-import { enclosureAt, floorAt } from './expedition/footing';
+import { enclosureAt, floorAt, homeward } from './expedition/footing';
 import { machinesOf } from './expedition/habitat-machines';
 import { Salvage } from './expedition/salvage';
 import { Seeps } from './expedition/seeps';
@@ -282,12 +291,18 @@ async function boot(): Promise<void> {
   loading(3, 'Preparing terrain…');
   const input = new BrowserInput(canvas, clock);
   const score = set === 'main' ? new StoryScore({ keys, air: texture }) : undefined;
+  const music = score && new Music();
+  if (score && music)
+    score.began = () => {
+      music.stop();
+    };
   const render = createThreeRenderService(canvas);
   const settings = new Settings(
     input,
     matchMedia('(prefers-reduced-motion: reduce)').matches,
     (level) => {
       score?.setVolume(level);
+      music?.setVolume(level);
     },
     render.quality.preset,
     params.has('debug'),
@@ -930,6 +945,19 @@ async function boot(): Promise<void> {
       ),
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
     );
+    if (music && kit) {
+      const sea = systems.find((system) => system instanceof LivingSea);
+      const director = new MusicDirector(music, {
+        scored: () => score.playing,
+        fromHome: () => homeward(kit, render.camera.position),
+        threat: () => sea?.menace ?? 0,
+        giant: () => Math.min(Infinity, ...(sea?.giants ?? []).map(({ far }) => far)),
+        aboard: () => !!vehicles?.piloted,
+      });
+      audio.attach(music);
+      persistence.register(director.saveProvider());
+      systems.push(director);
+    }
     if (pod) audio.followSwimmers(pod.members.map(({ voice }) => voice));
   }
   if (streamed)

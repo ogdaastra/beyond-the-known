@@ -46,8 +46,15 @@ export class StoryScore {
   private level = 0.65;
   private active: AudioHandle | null = null;
   private protectedUntil = 0;
+  private until = 0;
+  /** Told when a phrase begins, so that any other music can make room for it. */
+  began: () => void = () => undefined;
   private readonly stems = new Map<Stem, Promise<AudioBuffer | null>>();
   constructor(private readonly files: Record<Stem, string>) {}
+
+  get playing(): boolean {
+    return !!this.active && !!this.mix && this.mix.context.currentTime < this.until;
+  }
 
   connect(ctx: AudioContext, master: GainNode, signal: AbortSignal) {
     this.mix = ctx.createGain();
@@ -90,6 +97,8 @@ export class StoryScore {
     if (start < this.protectedUntil) return null;
     this.reset();
     if (cue === 'score_revelation') this.protectedUntil = start + 22;
+    this.until = start + Math.max(...parts.map(([, , delay, seconds]) => delay + seconds));
+    this.began();
     let stopped = false;
     let announced = false;
     const voices = new Map<AudioScheduledSourceNode, GainNode>();

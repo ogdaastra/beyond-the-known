@@ -32,3 +32,14 @@ export function floorAt({ habitats, fleet }: Expedition, [x, y, z]: Vec3): 'deck
   );
   return aboveHull ? 'plate' : null;
 }
+
+/** Metres, on the level, to the nearest place that is home. */
+export function homeward(
+  { habitats }: Expedition,
+  { x, z }: { readonly x: number; readonly z: number },
+): number {
+  let least = Math.hypot(x - craftOrigin[0], z - craftOrigin[2]);
+  for (const { origin } of habitats.homes)
+    least = Math.min(least, Math.hypot(x - origin[0], z - origin[2]));
+  return least;
+}
