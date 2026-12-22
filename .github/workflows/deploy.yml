@@ -23,7 +23,7 @@ jobs:
   deploy:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Check for the deployment token
         id: token
@@ -61,6 +61,7 @@ jobs:
         run: npm ci && npm run build
 
       - name: Upload to Azure Static Web Apps
+        id: upload
         if: steps.token.outputs.present == 'true'
         uses: Azure/static-web-apps-deploy@v1
         with:
@@ -70,11 +71,28 @@ jobs:
           skip_app_build: true
           skip_api_build: true
 
-      - name: Verify the deployed revision in Chrome
+      - name: Find Chrome
         if: steps.token.outputs.present == 'true'
         run: |
-          export PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome)"
-          test -x "$PLAYWRIGHT_CHROMIUM_PATH"
+          chrome="$(command -v google-chrome)"
+          test -x "$chrome"
+          echo "PLAYWRIGHT_CHROMIUM_PATH=$chrome" >> "$GITHUB_ENV"
+
+      - name: Check the copy that was just uploaded to Azure
+        if: steps.token.outputs.present == 'true'
+        env:
+          LIVE_URL: ${{ steps.upload.outputs.static_web_app_url }}
+        run: npx playwright test -c tests/live deployed.spec.ts
+
+      # Vercel builds this one by itself from the same commit. If it is behind, look at the Vercel
+      # status on the commit: its plan allows only so many deployments a day.
+      - name: Check the site that players open
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        run: |
+          if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$(git rev-parse HEAD)" ]; then
+            echo "::notice::main has moved on. The next deployment checks the site."
+            exit 0
+          fi
           npx playwright test -c tests/live deployed.spec.ts
 
       - name: Keep the spawn view for the focus-area review
