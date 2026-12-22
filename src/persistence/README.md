@@ -1,4 +1,4 @@
-# src/persistence (Agent 6)
+# src/persistence
 
 `Persistence` serialises slot operations behind `PersistenceService`. IndexedDB stores JSON
 envelopes in `beyond-the-known/slots`. Writes compare the last loaded or saved revision in a

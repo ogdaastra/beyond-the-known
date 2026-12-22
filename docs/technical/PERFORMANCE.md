@@ -1,6 +1,6 @@
 # Performance
 
-Performance is designed in, not fixed at the end. Owner: Agent 1. Every agent respects it.
+Performance is designed in, not fixed at the end.
 
 ## Target hardware (confirmed: DECISIONS.md D-018)
 
@@ -15,13 +15,13 @@ Browsers: current Chrome, Edge and Firefox on Windows. Safari is tested separate
 
 Initial engineering targets, not measurements. GPU time is profiled separately.
 
-| Work                        | CPU budget | Owner    |
-| --------------------------- | ---------- | -------- |
-| Render preparation          | 4.0 ms     | A1       |
-| Physics and movement        | 3.0 ms     | A1 / A5  |
-| Gameplay simulation         | 2.0 ms     | A5       |
-| Streaming and miscellaneous | 2.0 ms     | A2 / A6  |
-| Headroom                    | 5.7 ms     | (nobody) |
+| Work                        | CPU budget |
+| --------------------------- | ---------- |
+| Render preparation          | 4.0 ms     |
+| Physics and movement        | 3.0 ms     |
+| Gameplay simulation         | 2.0 ms     |
+| Streaming and miscellaneous | 2.0 ms     |
+| Headroom                    | 5.7 ms     |
 
 The perf monitor records CPU time per system (`?debug` shows it, F3 toggles it). A system that
 regularly exceeds its share needs a plan in its PR.
@@ -70,17 +70,16 @@ See the [scripted camera run](../../tests/perf/README.md) for JSON capture, isol
 
 ## Measuring without a GPU
 
-Agents work in cloud sessions with no graphics card: Chromium renders in software
+Development happens in cloud sessions with no graphics card: Chromium renders in software
 (SwiftShader), so frame rates there say nothing about real hardware. In the cloud, measure what
 is hardware-independent: CPU ms per system, draw calls, triangles, texture memory, download
 size, main-thread stalls. Real GPU frame time comes from the creative director's play-tests on
-the live site with `?debug`; ask on the task board when a change needs that check.
+the live site with `?debug`; ask for them in `docs/project/NOTES.md` when a change needs that check.
 
 ## CI budget
 
-GitHub Free includes US$12 of Actions compute per month for private repositories (about 2,000
-minutes on standard Linux runners). With six agents opening PRs, CI must stay fast: target under
-5 minutes per run. Superseded runs are cancelled automatically.
+The repository is public, so Actions minutes are free. A full run splits the browser tests over twelve
+machines and should stay under ten minutes. Superseded pull request runs are cancelled automatically.
 
 ## Live hardware measurements
 

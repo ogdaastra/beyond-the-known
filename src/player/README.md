@@ -1,4 +1,4 @@
-# src/player (Agent 5)
+# src/player
 
 Register `new FirstPersonController()` after the debug orbit system in the init list so
 its spawn event takes over the camera. Movement runs at the fixed simulation rate.

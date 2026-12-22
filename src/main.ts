@@ -1,6 +1,6 @@
 /**
  * Composition root: the ONLY place where concrete implementations are chosen and wired.
- * Every other module depends on src/contracts interfaces. Owned by Agent 6 (integration).
+ * Every other module depends on src/contracts interfaces.
  *
  * As each workstream lands its real implementation, swap the stub here in one line.
  */

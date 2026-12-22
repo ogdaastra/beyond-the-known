@@ -1,4 +1,4 @@
-# src/rendering (Agent 1; `materials/` is Agent 4's)
+# src/rendering
 
 Renderer, camera, sky, water and terrain shading, shadows, post-processing, quality scaling.
 Implements `RenderService`.

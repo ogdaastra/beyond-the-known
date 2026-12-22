@@ -11,6 +11,9 @@ After building, run one targeted check from the repository root.
 - `npx playwright test -c tests/route crossing.spec.ts --workers=1`
   follows the simpler surface route and verifies a regional caption underwater.
 
+To play the same journeys on the live site, use its config:
+`npx playwright test -c tests/route/live.config.ts first-journey.spec.ts --workers=1`.
+
 Both use fresh profiles and the production build on low. The diagnostics
 expose the camera and events for steering and assertions. Player input drives
 movement and interaction. Neither check sets positions, writes progress or

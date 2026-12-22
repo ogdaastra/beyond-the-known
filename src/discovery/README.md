@@ -1,4 +1,4 @@
-# src/discovery (Agent 5)
+# src/discovery
 
 Implements `DiscoveryService`: records evidence, earns insights from journal connections and
 puzzle solutions, and persists both in the `discovery` save section.

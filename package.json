@@ -21,9 +21,9 @@
     "validate:content": "tsx tools/validators/validate-content.ts",
     "validate:boundaries": "tsx tools/validators/check-boundaries.ts",
     "validate:assets": "tsx tools/validators/check-assets.ts",
-    "validate:ownership": "tsx tools/validators/check-ownership.ts",
+    "validate:docs": "python3 tools/guards/instructions.py",
     "validate:size": "tsx tools/validators/check-bundle-size.ts",
-    "validate": "npm run validate:content && npm run validate:boundaries && npm run validate:assets",
+    "validate": "npm run validate:content && npm run validate:boundaries && npm run validate:assets && npm run validate:docs",
     "content:report": "tsx tools/validators/validate-content.ts --report",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run validate && npm run build && npm run validate:size"
   },

@@ -1,6 +1,6 @@
 # Content report and graph health summary
 
-**Spoiler-free status dashboard** for the creative director and coordinator (`T-M3-A3-22`). Contains
+**Spoiler-free status dashboard** for the creative director. Contains
 structural counts, schema/validator results and reachability status only—no story details, discovery
 text, mechanism solutions or object descriptions.
 

@@ -1,7 +1,6 @@
 /**
- * Shared contracts: the typed boundary between all six workstreams.
- * Owned by the coordinator. Changes require an Interface Change Proposal
- * (docs/technical/INTERFACES.md) and must keep every module compiling.
+ * Shared contracts: the typed boundary between all modules.
+ * docs/technical/INTERFACES.md says how to change them. Merged names and IDs are permanent.
  */
 export * from './content';
 export * from './events';
