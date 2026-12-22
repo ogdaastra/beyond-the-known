@@ -6,15 +6,15 @@ on:
   push:
     branches: [main]
 
-# Keep runs cheap and fast:
-# - cancel a superseded run as soon as a newer push arrives;
+# The quick checks: types, lint, formatting, unit tests, content, the build, and that the game
+# starts and draws. The rest of the browser tests run once a night in browser-tests.yml.
+# - a newer push to a pull request cancels the run before it;
 # - draft PRs are skipped entirely;
-# - a change that touches only Markdown or docs/ runs no build or tests;
-# - browser tests run on ready PRs and on main.
+# - a change that touches only Markdown or docs/ runs no build or tests.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
-  # Only superseded PR runs are cancelled. Every push to main runs to the end, so a docs-only
-  # merge never cancels the browser tests and deploy of the code merge before it.
+  # Every push to main runs to the end, so a docs-only merge never cancels the deploy of the
+  # code merge before it.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -22,17 +22,11 @@ permissions:
 
 jobs:
   check:
-    # Branch protection requires shard 1 by this exact name. Renaming it blocks every merge.
-    name: ${{ matrix.shard == 1 && 'Reference instructions, build and browser smoke test (1/12)' || format('Check, build and browser smoke test ({0}/{1})', matrix.shard, strategy.job-total) }}
+    # Branch protection requires this job by this exact name. Renaming it blocks every merge.
+    name: Reference instructions, build and browser smoke test (1/12)
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    # One software-WebGL worker runs on each runner. The tests are dealt out one at a time, so
-    # the long ones in a file land on different runners. Shard 1 also runs static checks.
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -63,19 +57,19 @@ jobs:
         if: steps.scope.outputs.code == 'true'
 
       - name: Typecheck
-        if: steps.scope.outputs.code == 'true' && matrix.shard == 1
+        if: steps.scope.outputs.code == 'true'
         run: npm run typecheck
       - name: Lint
-        if: steps.scope.outputs.code == 'true' && matrix.shard == 1
+        if: steps.scope.outputs.code == 'true'
         run: npm run lint
       - name: Formatting
-        if: steps.scope.outputs.code == 'true' && matrix.shard == 1
+        if: steps.scope.outputs.code == 'true'
         run: npm run format:check
       - name: Unit tests
-        if: steps.scope.outputs.code == 'true' && matrix.shard == 1
+        if: steps.scope.outputs.code == 'true'
         run: npm test
       - name: Content, boundaries and assets
-        if: steps.scope.outputs.code == 'true' && matrix.shard == 1
+        if: steps.scope.outputs.code == 'true'
         run: npm run validate
       - name: Build
         if: steps.scope.outputs.code == 'true'
@@ -90,19 +84,13 @@ jobs:
       - name: Install Chromium
         if: steps.scope.outputs.code == 'true'
         run: npx playwright install --with-deps chromium
-      - name: Browser smoke tests
+      - name: The game starts and draws
         if: steps.scope.outputs.code == 'true'
-        run: |
-          npx playwright test --list |
-            sed -nE 's/^.* › ([^ ]+:[0-9]+):[0-9]+ › .*$/tests\/e2e\/\1/p' |
-            awk -v shard=${{ matrix.shard }} -v shards=${{ strategy.job-total }} \
-              '!seen[$0]++ && n++ % shards == shard - 1' > shard.txt
-          test -s shard.txt
-          xargs -a shard.txt npm run test:e2e -- --workers=1
+        run: npm run test:e2e -- --workers=1 tests/e2e/smoke.spec.ts
       - name: Upload Playwright report
         if: steps.scope.outputs.code == 'true' && (failure())
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-${{ matrix.shard }}
+          name: playwright-report
           path: playwright-report/
           retention-days: 7
