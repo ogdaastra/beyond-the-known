@@ -1,0 +1,237 @@
+import {
+  SYSTEM_ORDER,
+  type GameServices,
+  type GameSystem,
+  type Unsubscribe,
+  type Vec3,
+} from '../contracts';
+import { noise } from './field-sounds';
+import type { Passage, SoundLayer } from './layer';
+
+/** Where a sound is heard. `open` gives nothing back. */
+export type Place = 'open' | 'gully' | 'stone' | 'room' | 'cabin' | 'water' | 'flooded';
+
+interface Echo {
+  /** How long it takes to die away. */
+  readonly seconds: number;
+  /** Seconds until the nearest wall answers. */
+  readonly wall: number;
+  /** 0 keeps every edge. Towards 1 only the low part comes back. */
+  readonly dull: number;
+  readonly level: number;
+}
+const echoes: Record<Exclude<Place, 'open'>, Echo> = {
+  gully: { seconds: 0.9, wall: 0.052, dull: 0.72, level: 0.3 },
+  stone: { seconds: 1.7, wall: 0.019, dull: 0.6, level: 0.62 },
+  room: { seconds: 0.42, wall: 0.006, dull: 0.45, level: 0.5 },
+  cabin: { seconds: 0.16, wall: 0.003, dull: 0.7, level: 0.55 },
+  water: { seconds: 1.3, wall: 0.012, dull: 0.93, level: 0.5 },
+  flooded: { seconds: 2.6, wall: 0.024, dull: 0.9, level: 0.85 },
+};
+
+/** Two sides of one room, made from noise. Each ear gets its own, so it has some width. */
+function answer(context: BaseAudioContext, { seconds, wall, dull }: Echo): AudioBuffer {
+  const { sampleRate } = context;
+  const length = Math.max(1, Math.floor(sampleRate * (seconds + wall)));
+  const buffer = context.createBuffer(2, length, sampleRate);
+  for (const side of [0, 1]) {
+    const random = noise(1201 + side * 7);
+    const samples = buffer.getChannelData(side);
+    let last = 0;
+    for (let i = 0; i < length; i++) {
+      const t = i / sampleRate - wall;
+      if (t < 0) continue;
+      // The echo loses its edge as it goes round.
+      const soft = Math.min(0.985, dull + (1 - dull) * 0.6 * (t / seconds));
+      last = last * soft + random() * (1 - soft);
+      samples[i] = last * Math.exp((-6 * t) / seconds) * Math.min(1, t / 0.004);
+    }
+    // A few plain reflections in front of the wash, off no two walls at the same moment.
+    for (const [n, level] of [0.5, 0.36, 0.27, 0.19].entries()) {
+      const at = Math.floor(sampleRate * wall * (1 + n * 0.73 + side * 0.21));
+      if (at < length) samples[at] = (samples[at] ?? 0) + level * (1 - dull);
+    }
+  }
+  return buffer;
+}
+
+/** Metres looked for rock overhead, and to each side. */
+const ROOF = 15;
+const SIDE = 11;
+const solid = ['static', 'terrain'] as const;
+const sides: readonly Vec3[] = [
+  [1, 0, 0],
+  [-1, 0, 0],
+  [0, 0, 1],
+  [0, 0, -1],
+];
+
+export interface Enclosures {
+  /** A name for the closed space this point is in, or null in the open. */
+  within(position: Vec3): string | null;
+  /** The player is at the controls of something with a hull round it. */
+  aboard(): boolean;
+}
+
+/**
+ * Makes inside, outside and under water three different places to the ear. Rooms, rock and water
+ * each give a sound back in their own way, and anything on the far side of a wall or of the
+ * surface comes through dull.
+ */
+export class Space implements GameSystem, SoundLayer, Passage {
+  readonly id = 'space';
+  readonly order = SYSTEM_ORDER.audio + 1;
+  place: Place = 'open';
+  /** The space the explorer is in, by name. */
+  private room: string | null = null;
+  private wet = false;
+  private context: AudioContext | null = null;
+  private send: GainNode | null = null;
+  private slots: { readonly echo: ConvolverNode; readonly gain: GainNode }[] = [];
+  private live = 0;
+  private services: Pick<GameServices, 'world' | 'physics' | 'render' | 'clock'> | null = null;
+  private readonly buffers = new Map<Place, AudioBuffer>();
+  private readonly ear: [number, number, number] = [0, 0, 0];
+  private sampleIn = 0;
+  private seen: Place = 'open';
+  /** They have just gone through a door or a surface, so the next look is the right one. */
+  private crossed = true;
+  private readonly off: Unsubscribe[] = [];
+
+  constructor(private readonly enclosures: Enclosures) {}
+
+  init(services: GameServices): void {
+    this.services = services;
+    const soon = () => {
+      this.sampleIn = 0;
+      this.crossed = true;
+    };
+    this.off.push(
+      services.bus.on('player:medium-changed', soon),
+      services.bus.on('shelter:changed', soon),
+      services.bus.on('save:loaded', soon),
+    );
+  }
+
+  connect(context: AudioContext, output: AudioNode, signal: AbortSignal): void {
+    this.context = context;
+    const send = context.createGain();
+    this.send = send;
+    this.slots = [0, 1].map(() => {
+      const echo = context.createConvolver();
+      const gain = context.createGain();
+      gain.gain.value = 0;
+      send.connect(echo).connect(gain).connect(output);
+      return { echo, gain };
+    });
+    this.show(this.place);
+    signal.addEventListener(
+      'abort',
+      () => {
+        send.disconnect();
+        for (const { echo, gain } of this.slots) {
+          echo.disconnect();
+          gain.disconnect();
+        }
+        this.slots = [];
+        this.send = this.context = null;
+        this.buffers.clear();
+      },
+      { once: true },
+    );
+  }
+
+  /** Cross over to another room. The old one is still dying away as the new one opens. */
+  private show(place: Place): void {
+    this.place = place;
+    const { context: ctx, slots } = this;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.live = 1 - this.live;
+    for (const [i, { echo, gain }] of slots.entries()) {
+      if (i !== this.live || place === 'open') {
+        gain.gain.setTargetAtTime(0, now, 0.16);
+        continue;
+      }
+      let buffer = this.buffers.get(place);
+      if (!buffer) {
+        buffer = answer(ctx, echoes[place]);
+        this.buffers.set(place, buffer);
+      }
+      echo.buffer = buffer;
+      gain.gain.setTargetAtTime(echoes[place].level, now, 0.1);
+    }
+  }
+
+  /** How far up a sound from there is still heard, in hertz, or null when nothing is between. */
+  muffle(position: Vec3): number | null {
+    const { services, ear } = this;
+    if (!services) return null;
+    const away = Math.hypot(position[0] - ear[0], position[1] - ear[1], position[2] - ear[2]);
+    // The hull's own sounds are made right here. Everything else has to come through it.
+    if (this.enclosures.aboard()) return away > 4 ? 950 : null;
+    if (services.world.sampleWater(position).submerged !== this.wet) return 420;
+    return this.enclosures.within(position) === this.room ? null : 560;
+  }
+
+  pass(source: AudioNode, position?: Vec3, carry = 1): AudioNode {
+    const { context: ctx, send, ear } = this;
+    if (!ctx || !send) return source;
+    let heard = source;
+    const cutoff = position ? this.muffle(position) : null;
+    if (cutoff !== null) {
+      const wall = ctx.createBiquadFilter();
+      wall.type = 'lowpass';
+      wall.frequency.value = cutoff;
+      source.connect(wall);
+      heard = wall;
+    }
+    if (this.place === 'open') return heard;
+    if (!position) {
+      heard.connect(send);
+      return heard;
+    }
+    // Rooms answer a sound beside them, not one that has already crossed a valley.
+    const away = Math.hypot(position[0] - ear[0], position[1] - ear[1], position[2] - ear[2]);
+    const share = ctx.createGain();
+    share.gain.value = (0.8 * carry) / Math.max(carry, away);
+    heard.connect(share).connect(send);
+    return heard;
+  }
+
+  private look({ world, physics }: Pick<GameServices, 'world' | 'physics'>): Place {
+    const { ear } = this;
+    this.wet = world.sampleWater(ear).submerged;
+    if (this.enclosures.aboard()) {
+      this.room = 'hull';
+      return 'cabin';
+    }
+    this.room = this.enclosures.within(ear);
+    if (this.room) return this.room === 'craft' ? 'cabin' : 'room';
+    if (physics.raycast(ear, [0, 1, 0], ROOF, solid)) return this.wet ? 'flooded' : 'stone';
+    if (this.wet) return 'water';
+    let walls = 0;
+    for (const side of sides) if (physics.raycast(ear, side, SIDE, solid)) walls++;
+    return walls > 2 ? 'gully' : 'open';
+  }
+
+  update(dt: number): void {
+    const { services } = this;
+    if (!services || services.clock.paused) return;
+    services.render.camera.position.toArray(this.ear);
+    this.sampleIn -= dt;
+    if (this.sampleIn > 0) return;
+    this.sampleIn = 0.3;
+    const place = this.look(services);
+    // Twice running, so that one ledge overhead on the way past changes nothing.
+    const sure = this.crossed || place === this.seen;
+    this.crossed = false;
+    this.seen = place;
+    if (sure && place !== this.place) this.show(place);
+  }
+
+  dispose(): void {
+    for (const stop of this.off.splice(0)) stop();
+    this.services = null;
+  }
+}
