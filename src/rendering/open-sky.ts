@@ -21,7 +21,19 @@ export interface AirChart {
 /** Daylight that still finds its way into the deepest cave, so that it is never quite black. */
 const LEAST = 0.09;
 
+// The survey lamp stays in the scene when switched off. Skip the entire spot calculation
+// then, and keep the unshadowed irradiance for the sea instead of tracing the lamp twice.
+// Keep the guard inside Three's unrolled loop, one uniform branch per light.
 const lights = ShaderChunk.lights_fragment_begin
+  .replace(
+    /(spotLight = spotLights\[ i \];)([\s\S]*?)(\s*}\s*#pragma unroll_loop_end)/,
+    '$1\nif (spotLight.color != vec3(0.0)) {$2\n}$3',
+  )
+  .replace(
+    'getSpotLightInfo( spotLight, geometryPosition, directLight );',
+    `getSpotLightInfo( spotLight, geometryPosition, directLight );
+    skyLamp += saturate(dot(normal, directLight.direction)) * directLight.color;`,
+  )
   .replace(
     'getDirectionalLightInfo( directionalLight, directLight );',
     `getDirectionalLightInfo( directionalLight, directLight );
@@ -103,6 +115,7 @@ export function createOpenSky() {
           '#include <lights_fragment_begin>',
           `#define SKY_KNOWN
           ${land ? 'float skyOpen = vColor.a;' : ''}
+          vec3 skyLamp = vec3(0.0);
           float skyFill = mix(${LEAST}, 1.0, pow(skyOpen, 0.62));
           float skyKey = smoothstep(0.16, 0.62, skyOpen);
           ${lights}`,

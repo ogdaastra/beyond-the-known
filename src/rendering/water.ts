@@ -237,7 +237,7 @@ export function createWater(
           mirror.y = min(-0.02, mirror.y);
           float glancing = 1.0 - smoothstep(0.0, 0.5, -mirror.y);
           vec3 under = seaVeil(mirror, 24.0, max(0.0, seaEyeDepth - 3.0)) * (0.92 + 0.25 * glancing);
-          vec3 seen = seaSee(mix(under, above, open), ray, path, seaEyeDepth, time);
+          vec3 seen = seaSee(mix(under, above, open), ray, path, seaEyeDepth);
           float alpha = 1.0;
           if (seaPasses > 0.5) {
             vec2 at = clamp(onScreen(point + normalize(ray - 0.5 * vec3(slope.x, 0.0, slope.y)) * 5.0), 0.001, 0.999);

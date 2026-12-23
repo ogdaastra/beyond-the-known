@@ -223,7 +223,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
     void main(){
       vec3 ray=normalize(direction);
       if (underwater) {
-        gl_FragColor = vec4(seaSee(vec3(0.0), ray, 900.0, seaEyeDepth, seaTime), 1.0);
+        gl_FragColor = vec4(seaSee(vec3(0.0), ray, 900.0, seaEyeDepth), 1.0);
         return;
       }
       // sin(5 degrees) and sin(70 degrees).

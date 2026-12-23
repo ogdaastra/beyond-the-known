@@ -49,7 +49,7 @@ export const landColour = `
     if (fineRelief && closeUp > 0.0) {
       // The same stone again, smaller, for somebody with their nose to it.
       vec3 near = mix(texture2D(cliffMap, north * 0.29 + 0.37).rgb, texture2D(cliffMap, east * 0.29 + 0.37).rgb, along);
-      near = mix(near, texture2D(map, at.xz * 0.5).rgb, over);
+      if (over > 0.0) near = mix(near, texture2D(map, at.xz * 0.5).rgb, over);
       float speck = dot(near, vec3(0.44));
       shown *= mix(1.0, 0.5 + 0.62 * speck * speck, closeUp);
       raised += 0.5 * speck * closeUp;
@@ -119,19 +119,21 @@ export const landColour = `
     lift += (0.012 * held + 0.02 * held * specks) * closeUp;
     // Under a stand of plants the ground has taken on their colour, so that it still shows as one
     // from much further off than any of them is drawn.
-    float open = level * dry * smoothstep(0.1, 0.3, vColor.g);
-    float stand = 0.5 + 0.5 * sin(at.x * 0.23 + 2.2 * sin(at.z * 0.13 + 1.0) + 0.1 * at.z);
-    float away = smoothstep(16.0, 60.0, rangeM);
-    float body = 0.55 + 0.9 * specks;
-    float grass = cover.r * smoothstep(0.30, 0.52, 0.5 * cover.r + 0.6 * specks) * (1.0 - smoothstep(0.6, 0.85, floorKind.z));
-    vec3 straw = mix(vec3(0.60, 0.50, 0.32), vec3(0.58, 0.28, 0.27), stand);
-    diffuseColor.rgb = mix(diffuseColor.rgb, straw * body, grass * open * mix(0.42, 0.72, away));
-    float cool = cover.g * smoothstep(0.30, 0.52, 0.5 * cover.g + 0.6 * specks) * (1.0 - smoothstep(0.6, 0.85, floorKind.z));
-    vec3 mist = mix(vec3(0.36, 0.47, 0.41), vec3(0.42, 0.37, 0.50), stand);
-    diffuseColor.rgb = mix(diffuseColor.rgb, mist * body, cool * open * mix(0.42, 0.72, away));
-    float crop = cover.b * smoothstep(0.42, 0.56, specks) * max(floorKind.x, 0.25);
-    diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.60, 0.17, 0.14), vec3(0.74, 0.42, 0.14), stand) * body,
-      crop * dry * smoothstep(0.5, 0.8, outward.y) * mix(0.3, 0.7, away));
+    if (cover.rgb != vec3(0.0)) {
+      float open = level * dry * smoothstep(0.1, 0.3, vColor.g);
+      float stand = 0.5 + 0.5 * sin(at.x * 0.23 + 2.2 * sin(at.z * 0.13 + 1.0) + 0.1 * at.z);
+      float away = smoothstep(16.0, 60.0, rangeM);
+      float body = 0.55 + 0.9 * specks;
+      float grass = cover.r * smoothstep(0.30, 0.52, 0.5 * cover.r + 0.6 * specks) * (1.0 - smoothstep(0.6, 0.85, floorKind.z));
+      vec3 straw = mix(vec3(0.60, 0.50, 0.32), vec3(0.58, 0.28, 0.27), stand);
+      diffuseColor.rgb = mix(diffuseColor.rgb, straw * body, grass * open * mix(0.42, 0.72, away));
+      float cool = cover.g * smoothstep(0.30, 0.52, 0.5 * cover.g + 0.6 * specks) * (1.0 - smoothstep(0.6, 0.85, floorKind.z));
+      vec3 mist = mix(vec3(0.36, 0.47, 0.41), vec3(0.42, 0.37, 0.50), stand);
+      diffuseColor.rgb = mix(diffuseColor.rgb, mist * body, cool * open * mix(0.42, 0.72, away));
+      float crop = cover.b * smoothstep(0.42, 0.56, specks) * max(floorKind.x, 0.25);
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.60, 0.17, 0.14), vec3(0.74, 0.42, 0.14), stand) * body,
+        crop * dry * smoothstep(0.5, 0.8, outward.y) * mix(0.3, 0.7, away));
+    }
   }
 `;
 
