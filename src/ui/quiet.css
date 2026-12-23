@@ -8,7 +8,7 @@
   & > .item-feed,
   & > .attention,
   & > .outing-card,
-  & > .outing-strip:not([data-pinned]),
+  &:not([data-directions='on']) > .outing-strip,
   & > .helm-prompt[data-kind='leave'],
   & > .build-prompt small,
   & > .helm-prompt kbd + span,

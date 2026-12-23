@@ -140,6 +140,7 @@ export class Settings {
     this.musicLevel?.(this.values.music / 100);
     root.style.setProperty('--text-scale', String(textScale / 100));
     root.dataset['commentary'] = this.values.commentary ? 'on' : 'off';
+    root.dataset['directions'] = this.values.showGoal ? 'on' : 'off';
     root.dataset['motion'] = reducedMotion ? 'reduced' : 'full';
   }
 }

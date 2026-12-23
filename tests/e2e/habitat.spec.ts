@@ -188,10 +188,10 @@ test('a room on the sea bed drains, and there is air to breathe in it', async ({
     }),
     handled: ['itm_alloy_plate'],
   });
-  await face(page, [-41, -12, -146], [-47, -13.6, -152]);
+  await face(page, [-41, -12, -136], [-47, -13.6, -142]);
   await choose(page, 'Round room');
   // The current carries a swimmer while the list is open, so line up again.
-  await face(page, [-41, -12, -146], [-47, -13.6, -152]);
+  await face(page, [-41, -12, -136], [-47, -13.6, -142]);
   await expect(builder(page)).toContainText('E · Build round room');
   await page.keyboard.press('e');
   await expect(builder(page)).toBeHidden();
@@ -304,6 +304,8 @@ test('a second floor goes up on a ladder shaft, and somebody can climb to it', a
   await page.keyboard.down('w');
   await page.keyboard.down('Space');
   await expect.poll(height, { timeout: 180000 }).toBeGreaterThan(below + 3.8);
+  // Nobody lets go on the last rung. A step further on is the landing.
+  await pass(page, 0.5);
   await page.keyboard.up('Space');
   await page.keyboard.up('w');
   await pass(page, 1);

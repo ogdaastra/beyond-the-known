@@ -228,10 +228,7 @@ export class OutingSystem implements GameSystem {
 
   update(dt: number): void {
     const { services, outing, kit } = this;
-    if (!services || !this.live) return;
-    // Settled behind the menu, so that nothing is left on screen when it closes.
-    if (this.strip.hasAttribute('data-pinned') !== this.options.pinned()) this.draw();
-    if (services.clock.paused) return;
+    if (!services || !this.live || services.clock.paused) return;
     const { x, y, z } = services.render.camera.position;
     if (this.last) {
       const step = Math.hypot(x - this.last[0], y - this.last[1], z - this.last[2]);
@@ -372,7 +369,6 @@ export class OutingSystem implements GameSystem {
     if (!services) return;
     const wanted = this.live && this.card.hidden && (this.showFor > 0 || this.options.pinned());
     if (strip.hidden === wanted) strip.hidden = !wanted;
-    strip.toggleAttribute('data-pinned', this.options.pinned());
     if (!wanted) return;
     const [title, text] = this.words;
     const line = this.note || text;
