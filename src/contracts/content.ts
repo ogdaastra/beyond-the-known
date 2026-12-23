@@ -309,15 +309,6 @@ export const openingBeatSchema = z
   .strict();
 export type OpeningBeat = z.infer<typeof openingBeatSchema>;
 
-export const arrivalCardSchema = z
-  .object({
-    region: stableIdSchema,
-    title: z.string().min(1).max(60),
-    subtitle: z.string().min(1).max(100),
-  })
-  .strict();
-export type ArrivalCard = z.infer<typeof arrivalCardSchema>;
-
 export const goalConditionSchema = z.discriminatedUnion('kind', [
   z
     .object({ kind: z.literal('any_discovery'), discoveries: z.array(stableIdSchema).min(1) })
@@ -429,7 +420,6 @@ export const storySliceSchema = z
         firstGoal: stableIdSchema,
       })
       .strict(),
-    arrivalCards: z.array(arrivalCardSchema).default([]),
     chapters: z.array(chapterDefinitionSchema).min(1),
     goals: z.array(goalStepSchema).min(1),
     equipmentGrants: z.array(equipmentGrantSchema).default([]),

@@ -14,13 +14,16 @@ test('the default swim plays bubbles, a splash and one recovery breath', async (
     const host = window as Host;
     host.clips = [];
     host.decoded = 0;
-    // Things standing on the sea bed near here sound now and then too. Count the dive's own.
+    // Things standing on the sea bed near here sound now and then too, and so does the music of
+    // the place, from far longer recordings. Count the dive's own.
     const recordings = new WeakSet<AudioBuffer>();
     window.AudioContext = class extends AudioContext {
       override async decodeAudioData(data: ArrayBuffer) {
         const buffer = await super.decodeAudioData(data);
-        if (buffer.duration < 2) host.decoded = (host.decoded ?? 0) + 1;
-        recordings.add(buffer);
+        if (buffer.duration < 2) {
+          host.decoded = (host.decoded ?? 0) + 1;
+          recordings.add(buffer);
+        }
         return buffer;
       }
       override createBufferSource() {

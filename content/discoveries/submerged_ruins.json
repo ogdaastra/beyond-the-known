@@ -25,7 +25,8 @@
       "basin_split_blade_arches",
       "basin_sunken_rib_arch",
       "ruins_submerged_alloy_seam",
-      "ruins_deep_signal_clarity"
+      "ruins_deep_signal_clarity",
+      "city_ballast_spires"
     ],
     "reveals": ["pat_downward_orientation"],
     "prerequisites": [],
@@ -124,7 +125,8 @@
       "basin_tide_glass_fronds",
       "ruins_deep_signal_clarity",
       "basin_turning_shoal",
-      "basin_long_back"
+      "basin_long_back",
+      "city_drowned_lamps"
     ],
     "reveals": ["pat_radial_pulse_sync", "pat_liquid_coupling"],
     "prerequisites": [],

@@ -34,45 +34,50 @@ it('captures independent bindings and preferences and validates imports before a
   const applied = vi.fn();
   const provider = settings.provider(applied);
   settings.input.rebind('move_forward', ['KeyY', 'ArrowUp']);
-  settings.values.captions = false;
+  settings.values.commentary = false;
   const saved = provider.capture();
   settings.resetBindings();
   expect(settings.input.bindings().move_forward).toEqual(['KeyW', 'ArrowUp']);
   expect(() => provider.parse({ ...saved, fov: 180 })).toThrow();
   expect(() => provider.parse({ ...saved, bindings: { pause: [] } })).toThrow();
   expect(applied).not.toHaveBeenCalled();
-  settings.values.captions = true;
+  settings.values.commentary = true;
   provider.restore(provider.parse(saved));
   expect(applied).toHaveBeenCalledOnce();
-  expect(settings.values.captions).toBe(false);
+  expect(settings.values.commentary).toBe(false);
   expect(settings.input.bindings().move_forward).toEqual(['KeyY', 'ArrowUp']);
 });
 
-it('keeps the field clear on older slots and preserves opt-in overlays on new saves', () => {
+it('puts no words in the view of any older journey, and keeps the choice of a new one', () => {
   const settings = setup();
   const provider = settings.provider(() => {});
-  const old = {
-    ...provider.capture(),
-    controlHints: undefined,
-    preset: undefined,
-    brightNights: undefined,
-  };
-  settings.values.controlHints = true;
-  settings.values.showGoal = true;
-  settings.values.captions = true;
-  const enabled = provider.capture();
-  provider.restore(provider.parse(old));
-  expect(settings.values.controlHints).toBe(false);
-  expect(settings.values.brightNights).toBe(false);
-  expect(settings.values.preset).toBe('medium');
-  const migrate = provider.migrations.find((m) => m.from === 1);
-  provider.restore(provider.parse(migrate?.migrate(enabled)));
   expect(settings.values).toMatchObject({
+    commentary: false,
     controlHints: false,
-    captions: false,
     showGoal: false,
-    subtitles: true,
   });
-  provider.restore(provider.parse(enabled));
-  expect(settings.values).toMatchObject({ controlHints: true, captions: true, showGoal: true });
+  Object.assign(settings.values, { commentary: true, controlHints: true, showGoal: true });
+  const chosen = provider.capture();
+  // What earlier versions wrote. The first ones had fewer preferences.
+  const second = { ...chosen, commentary: undefined, subtitles: true, captions: true };
+  const first = { ...second, controlHints: undefined, preset: undefined, brightNights: undefined };
+  for (const [from, old] of [
+    [1, first],
+    [2, second],
+  ] as const) {
+    settings.values.commentary = true;
+    let data: unknown = old;
+    for (const step of provider.migrations) if (step.from >= from) data = step.migrate(data);
+    provider.restore(provider.parse(data));
+    expect(settings.values).toMatchObject({
+      commentary: false,
+      controlHints: false,
+      showGoal: false,
+      preset: 'medium',
+      brightNights: false,
+    });
+    expect(settings.values).not.toHaveProperty('subtitles');
+  }
+  provider.restore(provider.parse(chosen));
+  expect(settings.values).toMatchObject({ commentary: true, controlHints: true, showGoal: true });
 });

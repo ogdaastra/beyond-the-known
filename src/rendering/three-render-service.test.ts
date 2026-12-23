@@ -23,6 +23,9 @@ vi.mock('three', async (importOriginal) => {
       shadowMap = { enabled: false };
       setDrawingBufferSize = resizeBuffer;
       render = vi.fn();
+      setOpaqueSort = vi.fn();
+      getRenderTarget = () => null;
+      setRenderTarget = vi.fn();
       getContext = () => ({ getExtension: () => null, getParameter: () => 'SwiftShader' });
       dispose = vi.fn();
     },

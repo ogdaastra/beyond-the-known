@@ -76,7 +76,7 @@ interface Wanted {
 /**
  * Decides when there is music, which is hardly ever. Finding something out, seeing something for
  * the first time, being a long way from anywhere, being in trouble, getting out of it, and the
- * few moments that change everything. The rest of the journey belongs to the wind and the water.
+ * few moments that change everything. The rest of the journey belongs to the places themselves.
  */
 export class MusicDirector implements GameSystem {
   readonly id = 'music-director';

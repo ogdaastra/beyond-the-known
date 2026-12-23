@@ -53,7 +53,9 @@
       "city_counterweight_lock",
       "city_empty_plazas",
       "basin_compact_horizon",
-      "ruins_submerged_ribs"
+      "ruins_submerged_ribs",
+      "city_viaduct_span",
+      "city_fin_climbers"
     ],
     "reveals": ["pat_downward_orientation", "pat_crust_bracing_strata"],
     "prerequisites": [],
@@ -85,7 +87,9 @@
       "city_ballast_spires",
       "city_transit_alcoves",
       "city_reflecting_pool_nodes",
-      "city_unhurried_tool_racks"
+      "city_unhurried_tool_racks",
+      "city_viaduct_span",
+      "city_court_striders"
     ],
     "reveals": ["pat_absence_of_dwellings"],
     "prerequisites": [],
@@ -107,7 +111,8 @@
     "relatedDiscoveries": [
       "city_empty_plazas",
       "city_unhurried_tool_racks",
-      "city_archive_closure_seal"
+      "city_archive_closure_seal",
+      "city_vault_ledger"
     ],
     "reveals": ["pat_absence_of_dwellings", "pat_orderly_descent_trace"],
     "prerequisites": [],
@@ -137,7 +142,8 @@
     "relatedDiscoveries": [
       "city_ballast_spires",
       "city_counterweight_lock",
-      "city_layered_masonry_blanket"
+      "city_layered_masonry_blanket",
+      "city_first_stone"
     ],
     "reveals": ["pat_downward_orientation", "pat_crust_bracing_strata"],
     "prerequisites": [],
@@ -160,7 +166,10 @@
       "city_empty_plazas",
       "city_steady_fundamental_bar",
       "basin_radial_tide_pools",
-      "basin_subterranean_hum"
+      "basin_subterranean_hum",
+      "city_root_curtains",
+      "city_fin_climbers",
+      "city_pool_stars"
     ],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
@@ -244,7 +253,8 @@
     "relatedDiscoveries": [
       "city_load_vector_glyphs",
       "city_shallow_basalt_cores",
-      "city_pre_basalt_crystal_core"
+      "city_pre_basalt_crystal_core",
+      "city_first_stone"
     ],
     "reveals": ["pat_crust_bracing_strata", "pat_absence_of_dwellings"],
     "prerequisites": [],
@@ -318,7 +328,8 @@
     "relatedDiscoveries": [
       "city_transit_alcoves",
       "city_pre_basalt_crystal_core",
-      "city_unhurried_tool_racks"
+      "city_unhurried_tool_racks",
+      "city_vault_ledger"
     ],
     "reveals": ["pat_orderly_descent_trace", "pat_selective_persistence"],
     "prerequisites": [],
@@ -333,7 +344,7 @@
     "observation": "Paper-thin translucent gliders ride a steady column of warm, low-frequency air rising out of the vertical ballast shaft, banking cleanly around the rim without flapping.",
     "trigger": "scan",
     "chapter": 5,
-    "relatedDiscoveries": ["city_counterweight_lock", "city_deep_void_sounding"],
+    "relatedDiscoveries": ["city_counterweight_lock", "city_deep_void_sounding", "city_wind_harps"],
     "reveals": ["pat_downward_orientation", "pat_hollow_mass_anomaly"],
     "prerequisites": [],
     "spoilerTier": 1
@@ -394,7 +405,8 @@
       "city_meridian_shutter",
       "city_steady_fundamental_bar",
       "city_veiled_sky_prism",
-      "city_contingency_transmitter"
+      "city_contingency_transmitter",
+      "city_pool_stars"
     ],
     "reveals": ["pat_distant_star_drift"],
     "prerequisites": [],
@@ -503,7 +515,8 @@
     "relatedDiscoveries": [
       "city_empty_plazas",
       "city_transit_alcoves",
-      "city_archive_closure_seal"
+      "city_archive_closure_seal",
+      "city_vault_ledger"
     ],
     "reveals": ["pat_absence_of_dwellings", "pat_orderly_descent_trace"],
     "prerequisites": [],

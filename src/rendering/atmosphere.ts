@@ -109,6 +109,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
   const starFrame = { value: new Matrix4() };
   const moteTint = new Color().copy(sunlight);
   const daylight = sea.dive.uniforms.seaSun;
+  const tint = sea.dive.uniforms.seaTint;
   let stars: ReturnType<typeof createStars> | undefined;
   let following = false;
   let still = false;
@@ -128,7 +129,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
     hasPanorama.value = panorama.value !== null && preset !== 'low';
   }
   function refresh() {
-    if (underwater.value) fog.color.copy(water).multiplyScalar(gloaming());
+    if (underwater.value) fog.color.copy(water).multiply(tint.value).multiplyScalar(gloaming());
     else fog.color.copy(horizon);
     fog.density = underwater.value ? waterDensity : DENSITY * airFogScale.value;
     const limit = underwater.value || preset === 'low' ? 0 : preset === 'high' ? 192 : 96;
@@ -300,7 +301,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       waterDensity = Math.sqrt(Math.LN2) / seaSight(depth);
       if (underwater.value) {
         fog.density = waterDensity;
-        fog.color.copy(water).multiplyScalar(gloaming());
+        fog.color.copy(water).multiply(tint.value).multiplyScalar(gloaming());
       }
     },
     /** Cloud and stars are cut from the same grain as the stone. */

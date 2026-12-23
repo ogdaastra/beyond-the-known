@@ -39,12 +39,18 @@ export function seaSight(depth: number): number {
   return Math.LN2 / MathUtils.lerp(CLEAR[1], MURKY[1], MathUtils.smoothstep(depth, 7, 34));
 }
 
+/** Metres of water that leave less than one step of any colour of what is behind them. */
+export function clearSight(depth: number): number {
+  return Math.log(200) / MathUtils.lerp(CLEAR[1], MURKY[2], MathUtils.smoothstep(depth, 7, 34));
+}
+
 const vec3 = ([r, g, b]: readonly [number, number, number]) => `vec3(${r}, ${g}, ${b})`;
 const float = (value: number) => value.toFixed(4);
 
 /** Colour and light at one place in the water. Vertex shaders may use this part. */
 export const seaWater = `
   uniform float deepZone, seaSun, seaDirect;
+  uniform vec3 seaTint; // What this place does to the colour of its water.
   uniform sampler2D seaWeb;
   uniform vec3 seaBeam; // The way sunlight travels once it is in the water.
   uniform float seaLampPower;
@@ -59,7 +65,7 @@ ${HUES.slice(1)
       `    hue = mix(hue, ${vec3([r, g, b])}, smoothstep(${float(HUES[i]?.[0] ?? 0)}, ${float(at)}, depth));`,
   )
   .join('\n')}
-    return hue;
+    return hue * seaTint;
   }
   vec3 seaLoss(float depth) {
     float murk = smoothstep(7.0, 34.0, depth);
@@ -85,6 +91,9 @@ ${HUES.slice(1)
   }
 `;
 
+/** Metres along a line of sight at which the light on the way has been added up. */
+export const CURTAIN_ENDS = [4, 10, 20, 32] as const;
+
 /**
  * One model of the water for everything seen in it: the bed, the surface from below, animals and
  * the open distance. All colours here are display values, applied after tone mapping.
@@ -94,7 +103,8 @@ export const seaOptics = `
   ${seaWater}
   uniform vec4 localLight;
   uniform vec3 stageLight;
-  uniform int seaSteps;
+  uniform sampler2D seaCurtains;
+  uniform vec2 seaCurtainPixels;
   vec3 seaWebAt(vec2 q, float blur) {
     vec3 a = texture2D(seaWeb, q, blur).rgb;
     return a * a * ${CAUSTIC_PEAK.toFixed(1)};
@@ -107,32 +117,18 @@ export const seaOptics = `
     vec3 b = seaWebAt(mat2(0.82, 0.57, -0.57, 0.82) * q * 0.109 - phase * vec2(0.0104, -0.0127), blur);
     return 1.75 * min(a, b);
   }
-  // Curtains of light standing in the water, from 0 to about 1.
-  float seaCurtain(vec3 ray, float path, float depth, float phase) {
-    float reach = min(path, 32.0);
-    float hop = reach / float(seaSteps);
-    // Many steps hide between the pixels. A few would show, so blur what they look at instead.
-    bool few = seaSteps < 6;
-    float grain = few ? 0.6
-      : fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-    float level = cameraPosition.y + depth;
-    float sum = 0.0, weight = 0.0;
-    for (int i = 0; i < 14; i++) {
-      if (i >= seaSteps) break;
-      float along = hop * (float(i) + grain);
-      vec3 p = cameraPosition + ray * along;
-      float down = level - p.y;
-      if (down < 0.0) break;
-      float web = seaCurtainAt(p, down, phase, few ? 4.2 : 2.8);
-      float here = exp(-0.05 * along - 0.022 * down);
-      if (passageStrength > 0.0) web *= 1.0 - passageLight(p).x;
-      sum += here * web;
-      weight += here;
-    }
+  // Curtains of light standing in the water, from 0 to about 1. How bright they are along each line
+  // of sight has been worked out for the whole picture already: see \`curtain.ts\`.
+  float seaCurtain(float path) {
+    float reach = min(path, ${CURTAIN_ENDS[3].toFixed(1)});
+    vec4 bands = texture2D(seaCurtains, gl_FragCoord.xy * seaCurtainPixels);
+    float light = mix(bands.x, bands.y, clamp((reach - ${CURTAIN_ENDS[0].toFixed(1)}) / ${(CURTAIN_ENDS[1] - CURTAIN_ENDS[0]).toFixed(1)}, 0.0, 1.0));
+    light = mix(light, bands.z, clamp((reach - ${CURTAIN_ENDS[1].toFixed(1)}) / ${(CURTAIN_ENDS[2] - CURTAIN_ENDS[1]).toFixed(1)}, 0.0, 1.0));
+    light = mix(light, bands.w, clamp((reach - ${CURTAIN_ENDS[2].toFixed(1)}) / ${(CURTAIN_ENDS[3] - CURTAIN_ENDS[2]).toFixed(1)}, 0.0, 1.0));
     // Short rays hold little water, so little light.
-    return sum / max(1.0, weight) * (1.0 - exp(-0.13 * reach));
+    return light * (1.0 - exp(-0.13 * reach));
   }
-  vec3 seaShafts(vec3 ray, float path, float depth, float phase) {
+  vec3 seaShafts(vec3 ray, float path, float depth) {
     float strength = smoothstep(0.0, 1.5, depth) * exp(-0.04 * depth);
     if (deepZone > 0.0) {
       float response = localLight.w * (1.0 - smoothstep(3.0, 18.0, distance(cameraPosition, localLight.xyz)));
@@ -140,7 +136,7 @@ export const seaOptics = `
     }
     float overhead = smoothstep(-0.55, 0.66, ray.y);
     float bands = strength > 0.004 || stageLight.x + stageLight.y > 0.0
-      ? seaCurtain(ray, path, depth, phase) : 0.0;
+      ? seaCurtain(path) : 0.0;
     float toward = max(0.0, dot(ray, -seaBeam));
     vec3 light = vec3(0.27, 0.66, 0.60) * strength * seaDirect * seaSun
       * bands * (0.75 + 0.8 * overhead + 1.3 * toward * toward * toward);
@@ -174,7 +170,7 @@ export const seaOptics = `
   // Anything seen from under the water, through \`path\` metres of it.
   vec3 seaSee(vec3 seen, vec3 ray, float path, float depth, float phase) {
     vec3 left = exp(-seaLoss(depth) * path);
-    return seen * left + seaVeil(ray, path, depth) * (1.0 - left) + seaShafts(ray, path, depth, phase)
+    return seen * left + seaVeil(ray, path, depth) * (1.0 - left) + seaShafts(ray, path, depth)
       + seaGlare(ray, path, depth);
   }
 `;

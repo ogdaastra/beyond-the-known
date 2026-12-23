@@ -1,5 +1,6 @@
 import type { SoundLayer } from './layer';
 import { renderPiece } from './music-render';
+import { tuning } from './place-music';
 import { compose, pitch, rootOf, type Mood, type Theme } from './music-moods';
 
 interface Playing {
@@ -17,6 +18,9 @@ const DUCKED = 0.3;
  * cover. It never loops and never plays under itself. What decides when is the director.
  */
 export class Music implements SoundLayer {
+  /** Told for how long, and how far, any music of the place should step back. */
+  makeRoom: (seconds: number, to: number) => void = () => undefined;
+  private roomUntil = 0;
   private context: AudioContext | null = null;
   private mix: GainNode | null = null;
   private level = 0.65;
@@ -83,15 +87,21 @@ export class Music implements SoundLayer {
         this.fade(1.2);
         const source = ctx.createBufferSource();
         source.buffer = buffer;
+        // In the key of the place, so that nothing of its own music rubs against it.
+        const rate = tuning(region);
+        source.playbackRate.value = rate;
+        const seconds = piece.seconds / rate;
         const gain = ctx.createGain();
         source.connect(gain).connect(mix);
-        const playing = { mood, source, gain, until: ctx.currentTime + piece.seconds };
+        const playing = { mood, source, gain, until: ctx.currentTime + seconds };
         source.onended = () => {
           gain.disconnect();
           if (this.piece === playing) this.piece = null;
         };
         source.start();
         this.piece = playing;
+        this.roomUntil = playing.until;
+        this.makeRoom(seconds, 0.12);
         this.caption(piece.caption);
       })
       .catch(() => {
@@ -105,6 +115,8 @@ export class Music implements SoundLayer {
     const { piece, context: ctx } = this;
     this.piece = null;
     if (!piece || !ctx) return;
+    this.roomUntil = 0;
+    this.makeRoom(seconds, 0.12);
     piece.gain.gain.setTargetAtTime(0, ctx.currentTime, seconds / 4);
     piece.source.stop(ctx.currentTime + seconds);
   }
@@ -124,11 +136,15 @@ export class Music implements SoundLayer {
     this.strained += (wanted - this.strained) * (1 - Math.exp(-dt / (wanted ? 1.4 : 2.2)));
     if (!this.strain) {
       if (wanted < 0.05) return;
-      this.strain = new Strain(ctx, mix, pitch(rootOf(region), -1));
+      this.strain = new Strain(ctx, mix, pitch(rootOf(region), -1) * tuning(region));
       this.strained = 0;
       this.caption('Music · a low pulse tightens.');
     }
     this.strain.set(this.strained, ducked ? DUCKED : 1);
+    if (this.strained > 0.25 && !ducked && ctx.currentTime > this.roomUntil) {
+      this.roomUntil = ctx.currentTime + 2;
+      this.makeRoom(3.5, 0.3);
+    }
     if (!wanted && this.strained < 0.02) {
       this.strain.stop(0.8);
       this.strain = null;

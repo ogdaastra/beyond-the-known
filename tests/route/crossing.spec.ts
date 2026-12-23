@@ -51,16 +51,18 @@ test('reach the next region from the spawn with the crossing open by walking and
     }
     await page.keyboard.down('c');
     try {
-      await expect(page.locator('.hud-notifications')).toContainText('Low tones deepen.', {
-        timeout: 30000,
-      });
-      const arrival = await page.evaluate(() => {
-        const game = (window as Host).__BTK__;
-        if (!game) throw new Error('Missing world');
-        const p = game.render.camera.position.toArray();
-        return { region: game.world.regionAt(p), wet: game.world.sampleWater(p).submerged };
-      });
-      expect(arrival).toEqual({ region: 'submerged_ruins', wet: true });
+      await page.waitForFunction(
+        () => {
+          const game = (window as Host).__BTK__;
+          if (!game) return false;
+          const p = game.render.camera.position.toArray();
+          return (
+            game.world.regionAt(p) === 'submerged_ruins' && game.world.sampleWater(p).submerged
+          );
+        },
+        null,
+        { timeout: 30000 },
+      );
     } finally {
       await page.keyboard.up('c');
     }

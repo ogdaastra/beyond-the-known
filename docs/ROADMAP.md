@@ -127,13 +127,14 @@ And across all of them:
 - **The resolution.** Finish the mystery by acting on what you understand, then keep exploring, building
   and travelling afterwards.
 - **Words that observe.** Every line of text describes what you saw and leaves the thinking to you.
-- **Gentle help.** An optional nudge for a player who is stuck, without the answer.
+- **Nothing explained.** No commentary, hints, subtitles or notices over the view. The world, its light and
+  its sound say everything, and the journal keeps the words for whoever wants them.
 
 ## Comfort and access
 
 - **Comfortable movement.** Hold or toggle, calmer currents and assisted ascent as settings.
-- **Accessible from start to finish.** Keyboard-only menus, captions for every meaningful sound, larger
-  text, reduced motion, and no cue that relies on colour or sound alone.
+- **Accessible from start to finish.** Keyboard-only menus, larger text, reduced motion, and no danger that
+  relies on colour or sound alone. Captions are there for whoever turns them on, and off for everybody else.
 - **Readable at any size,** from very small windows to large displays, at normal and larger text.
 
 ## Release

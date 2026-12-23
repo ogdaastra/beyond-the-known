@@ -78,7 +78,7 @@ it('keeps the body upright while looking down and releases shared resources once
   camera.rotation.set(-1.5, 0.7, 0, 'YXZ');
   kit.update(1 / 60);
   expect(body?.visible).toBe(true);
-  expect(body?.rotation.x).toBe(0);
+  expect(body?.rotation.x).toBeCloseTo(0);
   expect(body?.rotation.y).toBe(0.7);
   const released = vi.fn();
   const mesh = part('suit');

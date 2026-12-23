@@ -316,10 +316,14 @@ async function boot(): Promise<void> {
   const input = new BrowserInput(canvas, clock);
   const score = set === 'main' ? new StoryScore({ keys, air: texture }) : undefined;
   const music = score && new Music();
-  if (score && music)
+  if (score && music) {
+    music.makeRoom = (seconds, to) => {
+      score.makeRoom(seconds, to);
+    };
     score.began = () => {
       music.stop();
     };
+  }
   const render = createThreeRenderService(canvas);
   const settings = new Settings(
     input,
@@ -441,7 +445,7 @@ async function boot(): Promise<void> {
   if (sky) persistence.register(sky.saveProvider());
 
   const audio = new WebAudio(
-    () => settings.values.captions,
+    () => settings.values.commentary,
     set === 'main' ? { air, surf, deep } : undefined,
     set === 'main' ? { bubbles, surface, breath, hum } : undefined,
     score,
@@ -630,7 +634,7 @@ async function boot(): Promise<void> {
     : buildRange(services, interaction, target);
 
   const playOpening = () => {
-    showOpening(uiRoot, services, settings.values.subtitles);
+    showOpening(uiRoot, services, settings.values.commentary);
   };
   // Init order controls registration and reverse teardown. The loop sorts by system order.
   const systems: GameSystem[] = [
@@ -680,7 +684,7 @@ async function boot(): Promise<void> {
       ? [
           routeHud(uiRoot),
           attentionHud(uiRoot),
-          storyReader(uiRoot, () => settings.values.subtitles, staging),
+          storyReader(uiRoot, () => settings.values.commentary, staging),
         ]
       : []),
     createPauseMenu(

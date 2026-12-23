@@ -88,7 +88,7 @@ export class Bubbles {
       }),
     );
     this.points.onBeforeRender = (renderer) => {
-      tall.value = renderer.domElement.height / 2;
+      tall.value = (renderer.getRenderTarget() ?? renderer.domElement).height / 2;
     };
     this.points.name = name;
     this.points.frustumCulled = false;

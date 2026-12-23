@@ -9,7 +9,6 @@ test('the journal holds the route question until the player opts into field dire
   await page.goto('/');
   await enterGame(page);
   const goal = page.locator('.route-goal');
-  await expect(page.locator('.route-arrival h2')).toBeVisible();
   await expect(goal).toBeHidden();
   await page.keyboard.press('j');
   await expect(
@@ -29,13 +28,11 @@ test('the journal holds the route question until the player opts into field dire
   await page.locator('#game-canvas').click();
   await expect(goal).toBeInViewport();
 });
-test('a saved observation updates the question and a crossing changes the card', async ({
-  page,
-}) => {
+
+test('a saved observation updates the question', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
   const goal = page.locator('.route-goal span');
-  const card = page.locator('.route-arrival h2');
   await expect(goal).toBeVisible({ timeout: 60000 });
   type Host = Window & { __BTK__?: GameServices; saved?: boolean };
   await page.evaluate(() => {
@@ -45,7 +42,6 @@ test('a saved observation updates the question and a crossing changes the card',
     });
   });
   const initial = await goal.textContent();
-  const area = await card.textContent();
   await page.evaluate(() => {
     const game = (window as Window & { __BTK__?: GameServices }).__BTK__;
     if (!game) throw new Error('Boot failed');
@@ -58,8 +54,6 @@ test('a saved observation updates the question and a crossing changes the card',
     )
       throw new Error('Recording failed');
     game.bus.emit('save:requested', { reason: 'checkpoint' });
-    // Well past the line. Nothing is announced to somebody who has only just crossed it.
-    game.bus.emit('debug:teleport-requested', { position: [-56, -5, -138] });
   });
   await expect(goal).not.toHaveText(initial ?? '');
   const changed = await goal.textContent();
@@ -70,8 +64,6 @@ test('a saved observation updates the question and a crossing changes the card',
   if (!next) throw new Error('Missing authored question');
   await expect(page.locator('[data-goal]')).toHaveAttribute('data-goal', next.id);
   await expect(goal).toHaveText(next.prompt);
-  await expect(card).not.toHaveText(area ?? '', { timeout: 60000 });
-  // Loading the ground there and writing the save share a thread.
   await page.waitForFunction(() => (window as Host).saved, null, { timeout: 60000 });
   await page.reload();
   await expect(goal).toHaveText(changed ?? '', { timeout: 60000 });

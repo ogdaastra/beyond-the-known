@@ -1,9 +1,0 @@
-{
-  "schemaVersion": 1,
-  "id": "city_shaft_kite",
-  "name": "Shaft-Thermal Glider",
-  "regions": ["silent_city"],
-  "model": "models/creatures/shaft-kite.glb",
-  "scanDiscovery": "city_shaft_kite_updraft",
-  "spoilerTier": 1
-}

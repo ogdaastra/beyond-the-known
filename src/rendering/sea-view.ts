@@ -12,6 +12,7 @@ import {
   Vector4,
   WebGLRenderTarget,
   type Object3D,
+  type RenderItem,
   type Scene,
   type Texture,
   type WebGLRenderer,
@@ -20,6 +21,8 @@ import type { WaterSurface } from '../contracts';
 
 const WORLD = 0;
 const EFFECTS = 1;
+/** The reflection's share of the width and height of the picture. Ripples hide the rest. */
+const MIRROR_SHARE = 0.5;
 
 /**
  * A picture with exactly the colours that would have gone to the screen, drawn with the same
@@ -65,12 +68,14 @@ export function mirrorCamera(camera: PerspectiveCamera, level: number, mirror: P
 
 /**
  * What the surface of the sea shows of the world: the part behind it, which it bends, and the part
- * above it, which it reflects. Each is one more drawing of the scene, so a machine that draws
- * without a graphics card goes without them.
+ * above it, which it reflects. The first is copied out of the picture just before the surface goes
+ * over it. The second is one more drawing of the scene, small and without detail. A machine that
+ * draws without a graphics card goes without both.
  */
 export function createSeaView() {
   let behind: WebGLRenderTarget | undefined;
   let mirror: WebGLRenderTarget | undefined;
+  let copy: ((into: WebGLRenderTarget) => void) | undefined;
   const uniforms = {
     /** 0 for neither, 1 with what is behind the surface, 2 with its reflection as well. */
     seaPasses: { value: 0 },
@@ -84,19 +89,21 @@ export function createSeaView() {
   };
   const probe = new PerspectiveCamera();
   probe.matrixAutoUpdate = probe.matrixWorldAutoUpdate = false;
-  const size = new Vector2();
+  probe.layers.set(WORLD);
+  probe.layers.enable(EFFECTS);
   const box = new Box3();
   const frustum = new Frustum();
   const frame = new Matrix4();
   const slab: Box3[] = [];
   let level = 0;
-  function fit(target: WebGLRenderTarget, share: number) {
-    const width = Math.max(1, Math.round(size.x * share));
-    const height = Math.max(1, Math.round(size.y * share));
+  function fit(target: WebGLRenderTarget, width: number, height: number) {
     if (target.width !== width || target.height !== height) target.setSize(width, height);
   }
   return {
     uniforms,
+    get level() {
+      return level;
+    },
     replace(surfaces: readonly WaterSurface[]) {
       slab.length = 0;
       for (const { min, max, surfaceY } of surfaces) {
@@ -111,68 +118,75 @@ export function createSeaView() {
         level = surfaceY;
       }
     },
-    /** Call straight before the world is drawn. `hide` is what the surface must not show. */
+    /**
+     * Call straight before the world is drawn, with every matrix in it up to date, into a picture of this size. `hide` is what the
+     * surface must not show, `reflect` surrounds the drawing of the reflection, and `take` copies
+     * what is in the picture so far.
+     */
     draw(
       renderer: WebGLRenderer,
       scene: Scene,
       camera: PerspectiveCamera,
       hide: Object3D,
       submerged: boolean,
-      wanted: boolean,
+      { width, height }: { readonly width: number; readonly height: number },
+      reflect: (eye: PerspectiveCamera, height: number, draw: () => void) => void,
+      take: (into: WebGLRenderTarget) => void,
     ) {
       uniforms.seaPasses.value = 0;
-      if (!wanted || !slab.length) return;
+      copy = undefined;
+      if (!slab.length) return;
       camera.updateWorldMatrix(true, false);
       frame.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       frustum.setFromProjectionMatrix(frame);
       if (!slab.some((each) => frustum.intersectsBox(each))) return;
-      renderer.getDrawingBufferSize(size);
-      const auto = scene.matrixWorldAutoUpdate;
+      behind ??= picture(true);
+      fit(behind, width, height);
+      uniforms.seaBehind.value = behind.texture;
+      uniforms.seaBehindDepth.value = behind.depthTexture;
+      uniforms.seaFrame.value.copy(frame);
+      uniforms.seaLens.value.set(camera.near, camera.far);
+      uniforms.seaPixels.value.set(1 / width, 1 / height);
+      copy = take;
+      if (submerged || camera.matrixWorld.elements[13] <= level) {
+        uniforms.seaPasses.value = 1;
+        return;
+      }
       const shadows = renderer.shadowMap.autoUpdate;
       const before = renderer.getRenderTarget();
       const shown = hide.visible;
       hide.visible = false;
       try {
-        scene.updateMatrixWorld();
-        scene.matrixWorldAutoUpdate = false;
         renderer.shadowMap.autoUpdate = false;
-        behind ??= picture(true);
-        fit(behind, 1);
+        const target = (mirror ??= picture(false));
+        fit(
+          target,
+          Math.max(1, Math.round(width * MIRROR_SHARE)),
+          Math.max(1, Math.round(height * MIRROR_SHARE)),
+        );
         probe.near = camera.near;
         probe.far = camera.far;
-        probe.matrixWorld.copy(camera.matrixWorld);
-        probe.matrixWorldInverse.copy(camera.matrixWorldInverse);
-        probe.projectionMatrix.copy(camera.projectionMatrix);
-        probe.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
-        probe.layers.set(WORLD);
-        renderer.setRenderTarget(behind);
-        renderer.render(scene, probe);
-        uniforms.seaPasses.value = 1;
-        uniforms.seaBehind.value = behind.texture;
-        uniforms.seaBehindDepth.value = behind.depthTexture;
-        uniforms.seaFrame.value.copy(frame);
-        uniforms.seaLens.value.set(camera.near, camera.far);
-        uniforms.seaPixels.value.set(1 / size.x, 1 / size.y);
-        if (!submerged && camera.matrixWorld.elements[13] > level) {
-          mirror ??= picture(false);
-          fit(mirror, 0.6);
-          mirrorCamera(camera, level, probe);
-          probe.layers.enable(EFFECTS);
-          renderer.setRenderTarget(mirror);
+        mirrorCamera(camera, level, probe);
+        renderer.setRenderTarget(target);
+        reflect(probe, target.height, () => {
           renderer.render(scene, probe);
-          uniforms.seaMirror.value = mirror.texture;
-          uniforms.seaMirrorFrame.value.multiplyMatrices(
-            probe.projectionMatrix,
-            probe.matrixWorldInverse,
-          );
-          uniforms.seaPasses.value = 2;
-        }
+        });
+        uniforms.seaMirror.value = target.texture;
+        uniforms.seaMirrorFrame.value.multiplyMatrices(
+          probe.projectionMatrix,
+          probe.matrixWorldInverse,
+        );
+        uniforms.seaPasses.value = 2;
       } finally {
         renderer.setRenderTarget(before);
         hide.visible = shown;
-        scene.matrixWorldAutoUpdate = auto;
         renderer.shadowMap.autoUpdate = shadows;
       }
+    },
+    /** Call when the first part of the surface is about to be drawn. */
+    reach() {
+      if (behind) copy?.(behind);
+      copy = undefined;
     },
     dispose() {
       for (const target of [behind, mirror]) {
@@ -182,6 +196,24 @@ export function createSeaView() {
       behind = mirror = undefined;
     },
   };
+}
+
+/**
+ * Whatever stands on the far side of the surface has to be drawn before it, to be seen through it.
+ * Everything transparent on this side comes after. Otherwise from the back to the front, as usual.
+ */
+export function transparentOrder(level: number, submerged: boolean, surface: Object3D) {
+  const beyond = ({ object }: RenderItem) => {
+    if (object.parent === surface) return 1;
+    const y = object.matrixWorld.elements[13];
+    return (submerged ? y > level + 0.01 : y < level - 0.01) ? 0 : 2;
+  };
+  return (a: RenderItem, b: RenderItem) =>
+    a.groupOrder - b.groupOrder ||
+    a.renderOrder - b.renderOrder ||
+    beyond(a) - beyond(b) ||
+    b.z - a.z ||
+    a.id - b.id;
 }
 
 /** Drawing in software is a stand-in for a graphics card, and has no time for a second look. */

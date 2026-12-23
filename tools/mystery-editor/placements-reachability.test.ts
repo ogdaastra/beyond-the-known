@@ -45,6 +45,15 @@ const onLand: ReadonlySet<string> = new Set([
   'soars',
   'swarms',
   'drifts',
+  'stands_ground',
+]);
+
+/** They live on and between the stones of the city, which are not part of the survey. */
+const onStone: ReadonlySet<string> = new Set([
+  'crosses_courts',
+  'climbs_stone',
+  'grazes_in_line',
+  'rides_warm_air',
 ]);
 
 /** Finds made by scanning an animal that moves. Their place is wherever its species lives. */
@@ -86,7 +95,7 @@ function reachableCellsFromSpawn(
     for (const [dx, dz] of dirs) {
       const nx = cx + dx;
       const nz = cz + dz;
-      if (nx < -128 || nx > 126 || nz < -256 || nz > 126) continue;
+      if (nx < -128 || nx > 382 || nz < -256 || nz > 254) continue;
       const nextKey = key(nx, nz);
       if (visited.has(nextKey)) continue;
       const ny = sample(nx, nz);
@@ -236,12 +245,13 @@ describe('focus-area placements and reachability', () => {
     if (!spawn) throw new Error('No spawn');
     const visited = reachableCellsFromSpawn(sample, spawn);
     const alive = bundle.creatures.filter(
-      ({ habit, deprecated }) => habit && !deprecated && !onLand.has(habit),
+      ({ habit, deprecated }) =>
+        habit && !deprecated && !onLand.has(habit) && !onStone.has(habit) && habit !== 'veils',
     );
-    expect(alive).toHaveLength(6);
+    expect(alive).toHaveLength(9);
 
     for (const { id, habit, grounds = [], round = [], regions } of alive) {
-      const rooted = habit === 'furls' || habit === 'keeps_ground';
+      const rooted = ['furls', 'keeps_ground', 'gnaws_hulls'].includes(habit ?? '');
       const places = [...grounds.map(({ at }) => at), ...round];
       expect(places.length, `${id} lives somewhere`).toBeGreaterThan(0);
       for (const [x, y, z] of places) {

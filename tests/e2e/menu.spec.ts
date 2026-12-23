@@ -34,7 +34,7 @@ test('pause stops simulation, manages focus and applies accessible settings', as
   await menu.getByLabel('Field of view').press('ArrowRight');
   await menu.getByLabel('Text size').press('End');
   await expect(page.locator('#ui-root')).toHaveCSS('--text-scale', '1.5');
-  await menu.getByLabel('Sound captions').uncheck();
+  await menu.getByLabel('Captions and notices during play').uncheck();
   expect(await read()).toEqual({ ...before, fov: 71 });
   await page.keyboard.press('Escape');
   await expect(menu.getByRole('button', { name: 'Settings', exact: true })).toBeFocused();
@@ -124,10 +124,10 @@ test('mouse look clears the corners but keeps captions and pause controls access
   await expect(page.locator('.control-hints')).toBeHidden();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await expect(page.getByLabel('Sound captions')).not.toBeChecked();
+  await expect(page.getByLabel('Captions and notices during play')).not.toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'Control hints' })).not.toBeChecked();
   await expect(page.getByLabel('Show investigation during play')).not.toBeChecked();
-  await page.getByLabel('Sound captions').check();
+  await page.getByLabel('Captions and notices during play').check();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   const pause = page.locator('.pause-open');

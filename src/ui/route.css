@@ -1,5 +1,4 @@
-.route-goal,
-.route-arrival {
+.route-goal {
   pointer-events: none;
   position: fixed;
   box-sizing: border-box;
@@ -20,8 +19,7 @@
 [data-mouse-look] > .route-goal {
   bottom: 1rem;
 }
-.route-goal strong,
-.route-arrival small {
+.route-goal strong {
   display: block;
   text-transform: uppercase;
   letter-spacing: 0.15em;
@@ -36,52 +34,8 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.route-arrival {
-  left: 50%;
-  top: 22%;
-  transform: translateX(-50%);
-  width: min(38em, 70vw);
-  text-align: center;
-  padding: 0.8em 1.5em 1.2em;
-  background: radial-gradient(ellipse closest-side, #071723c9, transparent 155%);
-  text-shadow:
-    0 1px 4px #00121f,
-    0 1px 14px #00121f;
-  text-wrap: balance;
-}
-.route-arrival small {
-  letter-spacing: 0.32em;
-  color: #ffde97;
-}
-.route-arrival h2 {
-  margin: 0;
-  font:
-    400 clamp(1.6em, 3.25vw, 2.8em)/1.12 Georgia,
-    serif;
-  letter-spacing: 0.055em;
-}
-.route-arrival p {
-  margin: 0.45em 0 0;
-  color: #def6ff;
-}
-@media (prefers-reduced-motion: no-preference) {
-  [data-motion='full'] > .route-arrival:not([hidden]) {
-    animation: route-arrive 6.5s both;
-  }
-}
-@keyframes route-arrive {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  15%,
-  83% {
-    opacity: 1;
-  }
-}
 @media (max-height: 540px), (max-width: 820px) {
-  .route-goal,
-  .route-arrival {
+  .route-goal {
     font-size: calc(0.82rem * var(--text-scale, 1));
     padding: 0.4em 0.7em;
   }
@@ -94,22 +48,8 @@
     margin: 0;
     letter-spacing: 0.06em;
   }
-  .route-arrival {
-    top: 29%;
-    width: 62vw;
-  }
-  .route-arrival small {
-    display: none;
-  }
-  .route-arrival h2 {
-    font-size: 1.25em;
-  }
-  .route-arrival p {
-    margin: 0;
-  }
 }
 @media (max-height: 400px) {
-  .route-arrival p,
   .route-goal strong {
     display: none;
   }
