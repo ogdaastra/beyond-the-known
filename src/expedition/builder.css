@@ -15,6 +15,9 @@
     600 calc(1.125rem * var(--text-scale, 1))/1.4 system-ui,
     sans-serif;
 }
+.helm-prompt kbd {
+  font: inherit;
+}
 :is(.build-prompt, .helm-prompt)[data-blocked] {
   border-color: #ffb35c;
 }

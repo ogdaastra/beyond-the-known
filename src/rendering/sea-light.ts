@@ -70,7 +70,7 @@ const light = `
       #endif
       vec3 day = outgoingLight - carried;
       day *= exp(-depth * vec3(0.125, 0.046, 0.038));
-      day += diffuseColor.rgb * vec3(0.06, 0.28, 0.34) * upward * seaSun
+      day += diffuseColor.rgb * vec3(0.06, 0.28, 0.34) * seaTint * upward * seaSun
         * (1.0 - exp(-0.5 * depth)) * exp(-0.052 * depth);
       float drop = smoothstep(14.0, 30.0, depth);
       day *= mix(vec3(1.0), mix(vec3(1.0), vec3(0.62, 0.74, 0.96), drop), deepZone);

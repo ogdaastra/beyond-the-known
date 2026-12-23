@@ -17,8 +17,8 @@ const preferences = z.object({
   textScale: z.number().int().min(100).max(150),
   music: z.number().int().min(0).max(100).default(65),
   volume: z.number().int().min(0).max(100),
-  subtitles: z.boolean(),
-  captions: z.boolean(),
+  /** Any text the game adds to the view while it is played: captions, notices and story cards. */
+  commentary: z.boolean().default(false),
   controlHints: z.boolean().default(false),
   showGoal: z.boolean().default(false),
 });
@@ -35,6 +35,14 @@ const section = preferences.extend({
 });
 type SettingsSave = z.infer<typeof section>;
 
+/** Older versions put text in the view of every journey. All of them start again with none. */
+const quieten = (data: unknown) => ({
+  ...(data as object),
+  commentary: false,
+  controlHints: false,
+  showGoal: false,
+});
+
 export function defaultPreferences(reducedMotion: boolean, diagnostics = false): Preferences {
   return {
     sensitivity: 1,
@@ -46,8 +54,7 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     textScale: 100,
     volume: 80,
     music: 65,
-    subtitles: true,
-    captions: diagnostics,
+    commentary: diagnostics,
     controlHints: false,
     showGoal: diagnostics,
   };
@@ -102,23 +109,10 @@ export class Settings {
   provider(onRestore: () => void): SaveSectionProvider<SettingsSave> {
     return {
       key: 'settings',
-      version: 2,
+      version: 3,
       migrations: [
-        {
-          from: 1,
-          migrate(data) {
-            // Version one saved the automatic HUD on every checkpoint. Start
-            // older journeys with the same quiet view while keeping story text.
-            const old = section.parse(data);
-            return {
-              ...old,
-              subtitles: old.subtitles && old.captions,
-              captions: false,
-              controlHints: false,
-              showGoal: false,
-            };
-          },
-        },
+        { from: 1, migrate: quieten },
+        { from: 2, migrate: quieten },
       ],
       capture: () => ({ ...this.values, bindings: structuredClone(this.input.bindings()) }),
       parse: (data) => section.parse(data),
@@ -145,6 +139,7 @@ export class Settings {
     audio.setMasterVolume(volume / 100);
     this.musicLevel?.(this.values.music / 100);
     root.style.setProperty('--text-scale', String(textScale / 100));
+    root.dataset['commentary'] = this.values.commentary ? 'on' : 'off';
     root.dataset['motion'] = reducedMotion ? 'reduced' : 'full';
   }
 }

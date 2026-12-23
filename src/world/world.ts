@@ -28,6 +28,7 @@ import { bakeEntrance } from './entrance';
 import { ChunkStream } from './chunk-stream';
 import { TerrainMesher } from './terrain/mesher';
 import { groundHeight, type TerrainMesh } from './terrain/mesh';
+import { createPresence } from './places';
 
 const index = z.int().min(-6).max(5);
 const point = z.tuple([z.number(), z.number()]);
@@ -352,6 +353,7 @@ export async function createWorld({
   return {
     heightAt,
     regionAt,
+    presenceAt: createPresence(regions),
     prepareGround,
     settled: () => stream.settled(),
     dispose,

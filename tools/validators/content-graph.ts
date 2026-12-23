@@ -97,7 +97,6 @@ export function validateContentGraph(bundle: ContentBundle): GraphReport {
   }
   for (const st of bundle.story ?? []) {
     for (const r of st.regions) ref(regions, r, st.id, 'region');
-    for (const card of st.arrivalCards) ref(regions, card.region, st.id, 'region');
     const goalIds = new Set(st.goals.map((g) => g.id));
     if (!goalIds.has(st.opening.firstGoal)) {
       error(

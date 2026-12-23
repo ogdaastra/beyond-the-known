@@ -1,0 +1,52 @@
+/*
+ * Nothing is written over the view while it is played, unless somebody turns it on in Settings.
+ * A key is still drawn on whatever can be used, without a word beside it. Instruments stay: they
+ * are part of the suit.
+ */
+#ui-root[data-commentary='off'] {
+  & .hud-notification:not([data-kind='alert']),
+  & > .item-feed,
+  & > .helm-prompt[data-kind='leave'],
+  & > .build-prompt small,
+  & > .helm-prompt kbd + span,
+  & > .interaction-prompt:not(:has(kbd)),
+  & > .interaction-prompt :is(span, i) {
+    display: none;
+  }
+
+  & > .rest-veil {
+    color: transparent;
+  }
+
+  & > :is(.helm-prompt, .interaction-prompt) {
+    padding: 0;
+    border: 0;
+    background: none;
+    opacity: 0.82;
+  }
+
+  & > .interaction-prompt:not([hidden]):has(kbd) {
+    display: flex;
+    gap: 0.5em;
+  }
+
+  & > .interaction-prompt small {
+    font-size: 1em;
+  }
+
+  & > :is(.helm-prompt, .interaction-prompt) kbd {
+    display: block;
+    min-width: 1.75em;
+    box-sizing: border-box;
+    padding: 0.05em 0.4em;
+    border: 1px solid #d6e8f366;
+    border-radius: 0.35em;
+    background: #081a2699;
+    text-align: center;
+  }
+
+  /* A key to hold has weight under it. */
+  & > .interaction-prompt kbd[data-hold] {
+    border-bottom: 4px solid var(--paper);
+  }
+}

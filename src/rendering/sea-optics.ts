@@ -50,6 +50,7 @@ const float = (value: number) => value.toFixed(4);
 /** Colour and light at one place in the water. Vertex shaders may use this part. */
 export const seaWater = `
   uniform float deepZone, seaSun, seaDirect;
+  uniform vec3 seaTint; // What this place does to the colour of its water.
   uniform sampler2D seaWeb;
   uniform vec3 seaBeam; // The way sunlight travels once it is in the water.
   uniform float seaLampPower;
@@ -64,7 +65,7 @@ ${HUES.slice(1)
       `    hue = mix(hue, ${vec3([r, g, b])}, smoothstep(${float(HUES[i]?.[0] ?? 0)}, ${float(at)}, depth));`,
   )
   .join('\n')}
-    return hue;
+    return hue * seaTint;
   }
   vec3 seaLoss(float depth) {
     float murk = smoothstep(7.0, 34.0, depth);

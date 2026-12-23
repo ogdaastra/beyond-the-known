@@ -36,7 +36,7 @@ test('opt-in control hints follow settings, bindings and keyboard dismissal', as
   const option = page.getByRole('checkbox', { name: 'Control hints' });
   await expect(option).not.toBeChecked();
   await option.check();
-  await expect(page.getByRole('heading', { name: 'Audio and captions' })).toBeAttached();
+  await expect(page.getByRole('heading', { name: 'Audio', exact: true })).toBeAttached();
   await page.getByLabel('Text size').press('End');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Key bindings', exact: true }).click();

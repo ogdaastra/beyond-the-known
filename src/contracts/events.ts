@@ -25,7 +25,8 @@ import type { SkyPhase, Strain, WeatherKind } from './services';
 export type ChunkLod = 'full' | 'low';
 export type SaveReason = 'manual' | 'auto' | 'checkpoint';
 export type PuzzleState = 'dormant' | 'active' | 'solved';
-export type NotificationKind = 'discovery' | 'insight' | 'system';
+/** An `alert` is about the player's saves, and always shows. The rest is commentary. */
+export type NotificationKind = 'discovery' | 'insight' | 'system' | 'alert';
 
 export interface GameEventMap {
   // Engine

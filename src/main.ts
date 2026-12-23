@@ -396,7 +396,7 @@ async function boot(): Promise<void> {
   if (sky) persistence.register(sky.saveProvider());
 
   const audio = new WebAudio(
-    () => settings.values.captions,
+    () => settings.values.commentary,
     set === 'main' ? { air, surf, deep } : undefined,
     set === 'main' ? { bubbles, surface, breath, hum } : undefined,
     score,
@@ -550,7 +550,7 @@ async function boot(): Promise<void> {
     : buildRange(services, interaction, target);
 
   const playOpening = () => {
-    showOpening(uiRoot, services, settings.values.subtitles);
+    showOpening(uiRoot, services, settings.values.commentary);
   };
   // Init order controls registration and reverse teardown. The loop sorts by system order.
   const systems: GameSystem[] = [
@@ -589,7 +589,7 @@ async function boot(): Promise<void> {
       },
     },
     ...(streamed && !orbitOnly
-      ? [routeHud(uiRoot), storyReader(uiRoot, () => settings.values.subtitles, staging)]
+      ? [routeHud(uiRoot), storyReader(uiRoot, () => settings.values.commentary, staging)]
       : []),
     createPauseMenu(
       uiRoot,

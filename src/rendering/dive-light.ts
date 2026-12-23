@@ -1,4 +1,4 @@
-import { MathUtils, Vector3, Vector4 } from 'three';
+import { Color, MathUtils, Vector3, Vector4 } from 'three';
 import type { EventBus, PuzzleId, RegionDefinition, Vec3 } from '../contracts';
 
 type Bounds = RegionDefinition['bounds'];
@@ -11,6 +11,7 @@ export function createDiveLight() {
   const stageLight = { value: new Vector3() };
   /** Daylight that enters the water at this hour, in this weather. */
   const seaSun = { value: 1 };
+  const seaTint = { value: new Color(1, 1, 1) };
   const duration = 4.8;
   let shift = 2.5;
   let staged = false;
@@ -27,7 +28,7 @@ export function createDiveLight() {
     if (instant || still) localLight.value.w = progress = target;
   };
   return {
-    uniforms: { deepZone, localLight, stageLight, seaSun },
+    uniforms: { deepZone, localLight, stageLight, seaSun, seaTint },
     bind(
       bounds: Bounds,
       bus: EventBus,
@@ -75,7 +76,7 @@ export function createDiveLight() {
       deepZone.value = MathUtils.smoothstep(
         Math.min(x - min[0], max[0] - x, z - min[2], max[2] - z),
         0,
-        10,
+        24,
       );
     },
     reduce(enabled: boolean) {
