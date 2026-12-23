@@ -2,10 +2,10 @@
 
 What still has to be made for Beyond the Known, in rough order. No story spoilers.
 
-The first two regions are playable today: movement, diving, scanning, listening, the journal, the first
-discovery chain and its revelation, gathering, salvage, blueprints, making, the Skimmer, homes on land
-and under water, the Manta, day and night, weather, cold and pressure, three difficulty modes and the
-first animals of the sea, the land and the air. Everything below is still to come.
+The first three regions are playable today: movement, diving, scanning, listening, the journal, the first
+two discovery chains, gathering, salvage, blueprints, making, the Skimmer, homes on land and under water,
+the Manta, expeditions with a log of their own, day and night, weather, cold and pressure, three
+difficulty modes and animals of the sea, the land and the air. Everything below is still to come.
 
 ## Vehicles
 
