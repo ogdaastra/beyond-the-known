@@ -9,6 +9,7 @@ import {
 } from '../../contracts';
 import { Mason, type CityServices } from '../city/mason';
 import { BEAT } from '../city/pools';
+import { brooks } from './brooks';
 import { buildCollar } from './collar';
 import { buildFinds, caveFronds, cavePools, dishFronds } from './finds';
 import { breathing, conduit, court, crack, drowned } from './plan';
@@ -47,6 +48,7 @@ export function mountBasin(
     cave.build('cave-pools', services),
     plate(services, [drowned.dish[0], drowned.dish[1] + 0.02, drowned.dish[2]], 3.2, 0.2),
   ];
+  const fresh = brooks(services);
   const pools = water(services, cavePools);
   const stalks = [
     fronds(services, stalk, caveFronds),
@@ -96,7 +98,8 @@ export function mountBasin(
   let last = -1;
 
   return {
-    update(dt: number, seconds: number, still: boolean, eye: Vec3): void {
+    update(dt: number, seconds: number, still: boolean, eye: Vec3, daylight = 1): void {
+      fresh.update(seconds, daylight);
       if (!block && sunk < 1) {
         sunk = still ? 1 : Math.min(1, sunk + dt / SINKS);
         settle();
@@ -129,6 +132,7 @@ export function mountBasin(
       box.dispose();
       stone.dispose();
       pools.dispose();
+      fresh.dispose();
       for (const each of stalks) each.dispose();
       stalk.dispose();
       for (const release of parts.reverse()) release();

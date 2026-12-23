@@ -623,6 +623,7 @@ async function boot(): Promise<void> {
           clock.elapsed,
           settings.values.reducedMotion,
           render.camera.position.toArray(),
+          sky?.daylight,
         );
         city?.update(
           clock.paused ? 0 : dt,

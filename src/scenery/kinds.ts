@@ -94,6 +94,10 @@ const bedding: Readonly<Record<Spot['ground'], number>> = {
   ash: 0.06,
   salt: 0,
 };
+/** The same, less where water runs over it. */
+const rooting = ({ ground, damp }: Spot) =>
+  bedding[ground] *
+  (ground === 'gravel' || ground === 'cave' ? 1 - 0.96 * smooth(damp, 0.8, 0.95) : 1);
 /** Near water, or out of the sun and the wind. Most of the high ground is neither. */
 const kept = ({ damp, open }: Spot) =>
   clamp(0.85 * smooth(damp, 0.05, 0.5) + 0.6 * (1 - smooth(open, 0.55, 0.96)));
@@ -118,7 +122,7 @@ const onLand: readonly Kind[] = [
       smooth(spot.y, 0.9, 1.6) *
       smooth(spot.up, 0.74, 0.9) *
       smooth(spot.open, 0.2, 0.5) *
-      bedding[spot.ground] *
+      rooting(spot) *
       (0.05 + 0.95 * smooth(0.5 * spot.patch + 0.3 * spot.tuft + 0.4 * kept(spot), 0.46, 0.74)),
   },
   {
@@ -184,7 +188,7 @@ const onLand: readonly Kind[] = [
       smooth(spot.y, 1.8, 3) *
       smooth(spot.up, 0.72, 0.88) *
       smooth(spot.open, 0.4, 0.7) *
-      bedding[spot.ground] *
+      rooting(spot) *
       smooth(kept(spot), 0.12, 0.6) *
       smooth(spot.patch * 0.5 + spot.broad * 0.5, 0.44, 0.62),
   },
@@ -206,7 +210,7 @@ const onLand: readonly Kind[] = [
     chance: (spot) =>
       smooth(spot.y, 0.8, 1.6) *
       smooth(spot.up, 0.7, 0.86) *
-      bedding[spot.ground] *
+      rooting(spot) *
       smooth(spot.damp, 0.2, 0.6) *
       shade(spot) *
       smooth(1 - spot.patch * 0.6 - spot.broad * 0.4, 0.42, 0.6),
@@ -230,7 +234,7 @@ const onLand: readonly Kind[] = [
     chance: (spot) =>
       smooth(spot.y, 1.2, 2) *
       smooth(spot.up, 0.7, 0.86) *
-      bedding[spot.ground] *
+      rooting(spot) *
       smooth(shade(spot), 0.2, 0.7) *
       smooth(spot.tuft * 0.6 + spot.broad * 0.4, 0.46, 0.64),
   },
@@ -336,7 +340,7 @@ const onLand: readonly Kind[] = [
       smooth(spot.y, 2.6, 4) *
       smooth(spot.up, 0.84, 0.94) *
       smooth(spot.open, 0.6, 0.8) *
-      smooth(bedding[spot.ground], 0.45, 0.9) *
+      smooth(rooting(spot), 0.45, 0.9) *
       smooth(spot.broad * 0.8 + 0.55 * kept(spot), 0.52, 0.8),
   },
   {
@@ -361,7 +365,7 @@ const onLand: readonly Kind[] = [
       smooth(spot.y, 2.2, 3.4) *
       smooth(spot.up, 0.8, 0.92) *
       smooth(spot.open, 0.45, 0.7) *
-      smooth(bedding[spot.ground], 0.4, 0.9) *
+      smooth(rooting(spot), 0.4, 0.9) *
       smooth(spot.broad * 0.6 + spot.tuft * 0.2 + 0.55 * kept(spot), 0.5, 0.78),
   },
   {
@@ -387,7 +391,7 @@ const onLand: readonly Kind[] = [
       smooth(spot.up, 0.8, 0.92) *
       smooth(spot.open, 0.5, 0.75) *
       smooth(spot.damp, 0.3, 0.75) *
-      smooth(bedding[spot.ground], 0.3, 0.6) *
+      smooth(rooting(spot), 0.3, 0.6) *
       smooth(1 - spot.broad * 0.7 - spot.patch * 0.3, 0.42, 0.6),
   },
   ...[1, 2, 3].map((seed): Kind => ({
@@ -511,7 +515,7 @@ const onLand: readonly Kind[] = [
     chance: (spot) =>
       smooth(spot.y, 1.2, 2.2) *
       smooth(spot.up, 0.6, 0.8) *
-      smooth(bedding[spot.ground], 0.1, 0.5) *
+      smooth(rooting(spot), 0.1, 0.5) *
       smooth(spot.damp, 0.12, 0.45) *
       between(spot.open, 0.14, 0.84, 0.08) *
       smooth(spot.patch * 0.5 + spot.tuft * 0.5, 0.3, 0.52),
