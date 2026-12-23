@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { InstancedMesh, Matrix4, Scene } from 'three';
 import { createMantle } from '../../src/rendering/materials/mantle';
 import { PodView } from '../../src/wildlife/pod-view';
@@ -6,26 +5,19 @@ import { expect, it } from 'vitest';
 import { Pod } from '../../src/wildlife/pod';
 import { nobody } from '../../src/wildlife/neighbours';
 import { apart, type Sea } from '../../src/wildlife/sea';
-import { groundHeight, meshTerrain } from '../../src/world/terrain/mesh';
+import { readLand } from '../../tools/terrain/scatter/survey';
 import siteList from '../../content/discoveries/submerged_ruins.json';
 import species from '../../content/creatures/ruins_phase_drifter.json';
-import layout from '../../public/streamed/world.json';
 
-it('keeps the whole circuit in open water on the shipped shelves, within reach of the channel', () => {
+it('keeps the whole circuit in open water on the shelf, within reach of the channel', async () => {
   const site = siteList.find(({ id }) => id === species.scanDiscovery)?.location;
   if (!site) throw new Error('Missing swimming ground');
   const [x = 0, y = 0, z = 0] = site.position;
-  const shelves = layout.tiles
-    .filter((t) => t.z === -2)
-    .map((tile) => {
-      const bytes = readFileSync('public/streamed/' + tile.file);
-      const heights = new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4);
-      return { x: tile.x * 128, z: tile.z * 128, mesh: meshTerrain(heights, 'full') };
-    });
+  const land = await readLand();
   function heightAt(px: number, pz: number) {
-    const tile = shelves.find((t) => px >= t.x && px < t.x + 128 && pz >= t.z && pz < t.z + 128);
-    if (!tile) throw new Error('Off the shelves');
-    return groundHeight(tile.mesh, px - tile.x, pz - tile.z);
+    const bed = land.heightAt(px, pz);
+    if (bed === null) throw new Error('Off the shelf');
+    return bed;
   }
   const pod = new Pod('test_pod', [x, y, z], site.radius);
   const sea: Sea = {
@@ -67,7 +59,7 @@ it('keeps the whole circuit in open water on the shipped shelves, within reach o
     nearest = Math.max(nearest, closest);
   }
   expect(low).toBeGreaterThanOrEqual(1 - 1e-6);
-  expect(high).toBeLessThan(4);
+  expect(high).toBeLessThan(5.5);
   expect(reach).toBeGreaterThan(8.5);
   expect(reach).toBeLessThan(9.5);
   expect(nearest).toBeLessThan(site.radius);

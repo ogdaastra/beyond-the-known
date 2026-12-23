@@ -23,7 +23,7 @@ const home = (x: number, z: number, r: number, n: number, lift = 0, below?: numb
 
 export const animals: Readonly<Record<string, Living>> = {
   // Heavy grazers want open turf, and enough of it to see who is coming.
-  basin_bulwark: { homes: [home(-186, 268, 8, 1), home(-312, 322, 8, 1)] },
+  basin_bulwark: { homes: [home(-186, 268, 8, 1), home(-308, 326, 8, 1)] },
   // Stands to hide in, next to the grazers, on the way over the flats, and on the sea bed.
   basin_veil_weed: {
     homes: [
@@ -60,7 +60,7 @@ export const animals: Readonly<Record<string, Living>> = {
     ],
   },
   basin_mist_bell: {
-    homes: [home(-50, 210, 9, 7, 0.1), home(-148, 236, 6, 7, 0.1), home(-300, 330, 8, 5, 0.1)],
+    homes: [home(-56, 217, 8, 7, 0.1), home(-150, 242, 2.6, 5, 0.1), home(-300, 330, 8, 5, 0.1)],
   },
   // On bare flat rock, and in the dry gallery where nothing has ever washed their lines away.
   basin_rainback: {

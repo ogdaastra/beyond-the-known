@@ -8,7 +8,7 @@ import * as shelf from './shelf';
 const surveyed = drape([...basin.lines, ...shelf.lines], [-512, -320, 192, 448]);
 const open = (x: number, z: number) => {
   const y = surveyed(x, z);
-  return y + basin.detail(x, z, y);
+  return shelf.settle(x, z, y + basin.detail(x, z, y));
 };
 function height(x: number, z: number): number {
   const across = z < -128 ? 0 : smooth(x, 146, 158);

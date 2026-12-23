@@ -91,6 +91,25 @@ export const lines: readonly Line[] = [
   ],
 ];
 
+/** The old works stand on these, so the sand between them comes up exactly to their feet. */
+const footings: readonly (readonly [x: number, z: number, level: number, r: number])[] = [
+  [0, -176, -12, 5],
+  [18, -184, -13, 4],
+  [-16, -192, -15, 3],
+  [0, -206, -20, 3],
+  [0, -224, -26, 5],
+  [14, -218, -24, 3],
+  [-19, -224.5, -26, 5],
+  [-32, -194, -13, 3],
+  [24, -214, -20.64, 3],
+  [0, -236, -18.5, 2.4],
+];
+export function settle(x: number, z: number, y: number): number {
+  for (const [px, pz, level, r] of footings)
+    y += (level - y) * (1 - smooth(Math.hypot(x - px, z - pz), r, 2.2 * r));
+  return y;
+}
+
 /** How far the ground of the shelf reaches before it falls away. */
 const brink = (x: number) => -257 - 5 * noise(x / 60, 21, 0);
 /** Under everything out here, the floor of the deep. */

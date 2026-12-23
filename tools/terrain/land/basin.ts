@@ -569,7 +569,12 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
   // The big blocks of land.
   list.push(
     mesa(karst, {
-      top: (x, z) => 17.2 + 1.8 * smooth(z, 60, 200) - 1.4 * smooth(-x, 220, 262),
+      top: (x, z) =>
+        17.2 +
+        1.8 * smooth(z, 60, 200) -
+        1.4 * smooth(-x, 220, 262) +
+        0.9 * noise(x / 19, 11, z / 19) +
+        0.35 * noise(x / 6, 12, z / 6),
       foot: 0,
       soft: [
         [8.5, 3.4, 3.4],
@@ -826,7 +831,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     passage(
       [
         [6, 8.6, 113, 1.3, 2.2],
-        [0, 9.2, 122, 1.1, 2],
+        [0, 9.2, 122, 1.3, 2.4],
         [-6, 10, 132, 1.3, 2.4],
         [0, 11, 143, 1.6, 2.8],
       ],
@@ -1104,15 +1109,6 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     boulder([-169, 4.4, 149], 4.4, 501, 0.6),
     boulder([-174, 3.6, 143], 2.6, 502),
     boulder([-164, 3.6, 155], 2.2, 503),
-    passage(
-      [
-        [-186, 3, 138, 2.6, 4.6],
-        [-196, 2.2, 120, 2, 3.6],
-        [-202, 1.5, 102, 2.6, 4.6],
-        [-201, 0.9, 88, 3.4, 5.4],
-      ],
-      { paint: 'gravel' },
-    ),
     // The drowned pit. Its lip can be walked down on the east side.
     shaft([-202, 72], { floor: -8, top: 26, low: 13, high: 16, wild: 1.2 }),
     ...road(
@@ -1124,6 +1120,17 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [-219, 1.4, 76, 2.4],
       ],
       { lean: 0.05, fill: 0.25 },
+    ),
+    // The stream comes out under that ramp, which would fill its way if it came first.
+    passage(
+      [
+        [-186, 3, 138, 2.6, 4.6],
+        [-196, 2.2, 120, 2, 3.6],
+        [-202, 1.5, 102, 2.6, 4.6],
+        [-201, 1, 92, 2.8, 4.8],
+        [-201, 0.9, 86, 3.2, 4.8],
+      ],
+      { paint: 'gravel' },
     ),
     bore(
       [
@@ -1163,6 +1170,39 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [-108, 18.2, 190, 2.2],
       ],
       { lean: 0.1, fill: 0.5 },
+    ),
+    // Where the roof of something fell in long ago, the wind has left soil and seeds.
+    ...(
+      [
+        [-222, 158, 9, 3],
+        [-192, 180, 10, 3.4],
+        [-206, 214, 8, 2.6],
+        [-238, 188, 7, 2.4],
+        [-176, 110, 8, 2.6],
+        [-140, 104, 7, 2.2],
+        [-126, 214, 7, 2.6],
+        [-92, 200, 7, 2.4],
+      ] as const
+    ).map(([x, z, r, deep]) =>
+      blob([x, 20.6, z], [r, deep + 2.6, 0.86 * r], {
+        floor: 18.2 - deep,
+        wild: 0.9,
+        turn: x,
+        paint: 'soil',
+      }),
+    ),
+    pavement(
+      [
+        [-216, 172],
+        [-184, 194],
+        [-160, 184],
+        [-138, 176],
+        [-116, 188],
+        [-112, 216],
+        [-150, 228],
+        [-206, 224],
+      ],
+      { top: 18.6, deep: 2.6, wide: 0.5, size: 11 },
     ),
     // Cracks in the pavement, cool and damp inside.
     pavement(

@@ -1,0 +1,116 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { beforeAll, expect, it } from 'vitest';
+import { parseContent, type ContentFile } from '../../src/core';
+import type { Ground } from '../../src/world/terrain/ground';
+import { survey } from './reach';
+import { readLand } from './scatter/survey';
+
+const content = join(import.meta.dirname, '../../content');
+const files = readdirSync(content, { recursive: true, encoding: 'utf8' })
+  .filter((path) => path.endsWith('.json'))
+  .map((path): ContentFile => ({
+    path: `content/${path}`,
+    data: JSON.parse(readFileSync(join(content, path), 'utf8')) as unknown,
+  }));
+const { bundle } = parseContent(files, 'main');
+const regionAt = (x: number, z: number) =>
+  bundle.regions.find(
+    ({ bounds: { min, max } }) => x >= min[0] && x < max[0] && z >= min[2] && z < max[2],
+  )?.id;
+
+/** Ways of living that need air, and those of the animals that live on the stones of the city. */
+const ON_LAND = ['burrows', 'comes_with_rain', 'swarms', 'drifts', 'stands_ground'];
+const ON_STONE = ['crosses_courts', 'climbs_stone', 'grazes_in_line', 'rides_warm_air'];
+/** They are set down on the bed of the sea, or keep off it by themselves. */
+const ON_THE_BED = ['furls', 'keeps_ground', 'gnaws_hulls', 'circles_at_night'];
+
+let ground: Ground;
+let land: Awaited<ReturnType<typeof survey>>;
+beforeAll(async () => {
+  [ground, land] = [await readLand(), await survey([16, 8, 80])];
+});
+const floor = (x: number, z: number, below?: number) => {
+  const y = ground.heightAt(x, z, below);
+  if (y === null) throw new Error(`No ground at ${String(x)}, ${String(z)}`);
+  return y;
+};
+const alive = bundle.creatures.filter(({ habit, deprecated }) => habit && !deprecated);
+
+it('sets every find on the ground, inside its own region', () => {
+  for (const { id, region, location, deprecated } of bundle.discoveries) {
+    if (!location || deprecated) continue;
+    const [x, y, z] = location.position;
+    expect(regionAt(x, z), id).toBe(region);
+    expect(location.radius, id).toBeGreaterThanOrEqual(1);
+    // Some of them hang on a wall, or stand on stone that was laid. None is buried.
+    if (region !== 'silent_city') expect(ground.heightAt(x, z, y + 0.8), id).not.toBeNull();
+  }
+});
+
+it('gives every animal of the land a dry and level place that can be walked to', () => {
+  const kinds = alive.filter(({ habit = '' }) => ON_LAND.includes(habit));
+  expect(kinds).toHaveLength(ON_LAND.length);
+  const wrong: string[] = [];
+  for (const { id, grounds = [], regions } of kinds) {
+    expect(grounds.length, id).toBeGreaterThan(0);
+    for (const { at, radius } of grounds) {
+      const [x, y, z] = at;
+      const say = (what: string) => wrong.push(`${id} at ${String(x)}, ${String(z)} ${what}`);
+      if (!regions.includes(regionAt(x, z) ?? '')) say('is outside its regions');
+      const here = ground.heightAt(x, z, y + 1);
+      if (here === null || Math.abs(y - here) > 0.7) say('is not on the ground');
+      if (!land.reaches(x, y, z)) say('cannot be reached');
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        const edge = ground.heightAt(
+          x + Math.sin(a) * radius,
+          z + Math.cos(a) * radius,
+          y + 1 + 0.6 * radius,
+        );
+        if (edge === null) say('runs into the rock');
+        else if (edge < -0.1) say('is not dry');
+        else if (Math.abs(edge - y) / radius > 0.6) say('is a cliff');
+      }
+    }
+  }
+  expect(wrong).toEqual([]);
+});
+
+it('lets the ones that fly rest high up, and the tall ones walk the shore', () => {
+  for (const { id, habit, grounds = [], round = [], roosts = [] } of alive) {
+    if (habit === 'soars') {
+      for (const { at } of grounds) {
+        const [x, y, z] = at;
+        expect(y - Math.max(0, floor(x, z)), `${id} is high up`).toBeGreaterThan(12);
+      }
+      expect(roosts.length).toBeGreaterThan(0);
+      for (const [x, y, z] of roosts) {
+        expect(Math.abs(y - floor(x, z)), `${id} roosts on rock`).toBeLessThan(3);
+        expect(y, `${id} roosts high`).toBeGreaterThan(8);
+      }
+    }
+    if (habit === 'wades') {
+      const beds = round.map(([x, , z]) => floor(x, z));
+      expect(Math.min(...beds), `${id} goes out to sea`).toBeLessThan(-3);
+      expect(beds.filter((y) => y > 0.2).length, `${id} walks a beach`).toBeGreaterThan(6);
+      expect(Math.max(...beds), `${id} keeps to the shore`).toBeLessThan(1.8);
+    }
+  }
+});
+
+it('gives every animal of the sea real water to live in', () => {
+  for (const { id, habit = '', grounds = [], round = [], regions } of alive) {
+    if ([...ON_LAND, ...ON_STONE, 'soars', 'wades', 'veils'].includes(habit)) continue;
+    const places = [...grounds.map(({ at }) => at), ...round];
+    expect(places.length, `${id} lives somewhere`).toBeGreaterThan(0);
+    for (const [x, y, z] of places) {
+      const name = `${id} at ${String(x)}, ${String(z)}`;
+      expect(regions, name).toContain(regionAt(x, z));
+      expect(y, `${name} is in the sea`).toBeLessThan(-1);
+      const bed = floor(x, z, y + 1);
+      expect(bed, `${name} is above the bed`).toBeLessThan(ON_THE_BED.includes(habit) ? -4 : y - 1);
+      expect(land.reaches(x, Math.max(bed, y - 2), z), `${name} can be reached`).toBe(true);
+    }
+  }
+});
