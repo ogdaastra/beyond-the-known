@@ -1,9 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './play';
 import type { EntityId, GameServices, SaveSlotId } from '../../src/contracts';
 type Host = Window & { __BTK__?: GameServices };
 
 test('the lower inlay takes up steady light in reduced motion', async ({ page }) => {
-  test.slow();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');

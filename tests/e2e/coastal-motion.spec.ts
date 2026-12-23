@@ -1,8 +1,7 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './play';
 import type { GameServices } from '../../src/contracts';
 
 test('default vegetation follows the game clock and respects reduced motion', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   for (const preference of ['no-preference', 'reduce'] as const) {
     await page.emulateMedia({ reducedMotion: preference });

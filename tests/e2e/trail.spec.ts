@@ -1,11 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { Mesh, MeshLambertMaterial, BufferGeometry } from 'three';
 import type { GameServices } from '../../src/contracts';
 
 type Host = Window & { __BTK__?: GameServices };
 
 test('the worn approach is drawn from spawn and walkable both ways', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
   await page.waitForFunction(

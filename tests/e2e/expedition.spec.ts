@@ -1,8 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import { enter, face, gather, make, menu, prompt, save, site } from './field';
 
 test('materials become a tool that opens new ground, and all of it is kept', async ({ page }) => {
-  test.setTimeout(720000);
   await page.setViewportSize({ width: 640, height: 360 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

@@ -1,10 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 
 type Host = Window & { __BTK__?: GameServices };
 
 test('a focused receiver hold records once in the default journal', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));

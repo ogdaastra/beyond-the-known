@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 
 type Host = Window & {
@@ -9,7 +9,6 @@ type Host = Window & {
 };
 
 test('the default swim plays bubbles, a splash and one recovery breath', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   await page.addInitScript(() => {
     const host = window as Host;

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { DiscoveryId, GameServices } from '../../src/contracts';
 
 type JournalWindow = Window & { __BTK__?: GameServices; changes?: string[] };
@@ -109,7 +109,6 @@ test('default basin journal scopes attempt feedback to the open view', async ({ 
 test('a full default journal keeps selections across sections and submits a recorded set', async ({
   page,
 }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as JournalWindow).__BTK__));

@@ -1,8 +1,7 @@
 name: Browser tests
 
-# Every browser test, once a night on main. They play the game without a graphics card, which is
-# too slow to wait for on each change. "Run workflow" on the Actions page starts them at any time,
-# on any branch.
+# Every browser test, once a night on main, in under five minutes. "Run workflow" on the Actions
+# page starts them at any time, on any branch.
 on:
   schedule:
     - cron: '17 2 * * *'
@@ -19,13 +18,12 @@ jobs:
   browser:
     name: Browser tests (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
-    # One software-WebGL worker runs on each runner. The tests are dealt out one at a time, so
-    # the long ones in a file land on different runners.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-    timeout-minutes: 45
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    # A limit, not a target. If a run gets near it, make the tests faster or remove some.
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -35,21 +33,18 @@ jobs:
       - run: npm ci
       - name: Build
         run: npm run build
-      - name: Cache Playwright browsers
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
       - name: Browser tests
+        # The runner's own Chrome. Downloading one took anything from ten seconds to fourteen minutes.
+        # The tests are dealt out one at a time, so the long ones in a file land on different runners.
         run: |
+          export PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome)"
+          test -x "$PLAYWRIGHT_CHROMIUM_PATH"
           npx playwright test --list |
             sed -nE 's/^.* › ([^ ]+:[0-9]+):[0-9]+ › .*$/tests\/e2e\/\1/p' |
             awk -v shard=${{ matrix.shard }} -v shards=${{ strategy.job-total }} \
               '!seen[$0]++ && n++ % shards == shard - 1' > shard.txt
           test -s shard.txt
-          xargs -a shard.txt npm run test:e2e -- --workers=1
+          xargs -a shard.txt npm run test:e2e -- --workers=2
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7

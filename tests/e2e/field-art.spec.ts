@@ -1,11 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { Scene } from 'three';
 import type { GameServices } from '../../src/contracts';
 
 type Host = Window & { __BTK__?: GameServices & { render: { view: { scene: Scene } } } };
 
 test('the playable basin draws both gloves and switches the fitted tools', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   const file = page.waitForResponse(
     (r) => r.url().includes('/field-kit-') && r.url().endsWith('.glb'),

@@ -1,10 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 
 type DebugWindow = Window & { __BTK__?: GameServices };
 
 test('using a basin control restores its visible position after reload', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as DebugWindow).__BTK__));

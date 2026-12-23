@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { Mesh, MeshLambertMaterial, BufferGeometry } from 'three';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & {
@@ -9,7 +9,6 @@ type Host = Window & {
 test('both submerged passages carry the player under a solid ceiling to open water', async ({
   page,
 }) => {
-  test.setTimeout(360000);
   await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));
@@ -92,7 +91,6 @@ test('both submerged passages carry the player under a solid ceiling to open wat
 });
 
 test('swimming straight up below the west roof leads back to air', async ({ page }) => {
-  test.setTimeout(300000);
   await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));

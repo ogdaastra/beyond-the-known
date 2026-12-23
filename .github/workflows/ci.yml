@@ -26,7 +26,7 @@ jobs:
     name: Reference instructions, build and browser smoke test (1/12)
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
         with:
@@ -56,24 +56,27 @@ jobs:
       - run: npm ci
         if: steps.scope.outputs.code == 'true'
 
-      - name: Typecheck
+      # All at once, since each mostly uses one core. The build goes first: the last step needs it.
+      - name: Build, types, lint, formatting, unit tests and content
         if: steps.scope.outputs.code == 'true'
-        run: npm run typecheck
-      - name: Lint
-        if: steps.scope.outputs.code == 'true'
-        run: npm run lint
-      - name: Formatting
-        if: steps.scope.outputs.code == 'true'
-        run: npm run format:check
-      - name: Unit tests
-        if: steps.scope.outputs.code == 'true'
-        run: npm test
-      - name: Content, boundaries and assets
-        if: steps.scope.outputs.code == 'true'
-        run: npm run validate
-      - name: Build
-        if: steps.scope.outputs.code == 'true'
-        run: npm run build
+        run: |
+          npm run build
+          failed=0
+          names=(typecheck lint format:check test validate)
+          pids=()
+          for name in "${names[@]}"; do
+            npm run "$name" > "$RUNNER_TEMP/${name/:/-}.log" 2>&1 &
+            pids+=($!)
+          done
+          for i in "${!names[@]}"; do
+            name="${names[$i]}"
+            if wait "${pids[$i]}"; then result=passed; else result=FAILED; failed=1; fi
+            echo "::group::$name $result"
+            cat "$RUNNER_TEMP/${name/:/-}.log"
+            echo "::endgroup::"
+            if [ "$result" = FAILED ]; then echo "::error::$name failed. Its output is in the group above."; fi
+          done
+          exit $failed
 
       - name: The game starts and draws
         if: steps.scope.outputs.code == 'true'
