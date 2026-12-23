@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './play';
 import type { GameServices } from '../../src/contracts';
 
 type Host = Window & {
@@ -19,7 +19,6 @@ test('second-region field inputs follow a full basin journey and survive reload'
 });
 
 async function journey(page: Page, destination: 'arrival_basin' | 'submerged_ruins') {
-  test.setTimeout(900_000);
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));

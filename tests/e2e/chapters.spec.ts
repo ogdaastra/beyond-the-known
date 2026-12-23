@@ -1,10 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices, DiscoveryId } from '../../src/contracts';
 
 test('the chapter reader links back to the exact observation and survives reload', async ({
   page,
 }) => {
-  test.slow();
   await page.setViewportSize({ width: 960, height: 540 });
   await page.goto('/?debug');
   await page.waitForFunction(() =>

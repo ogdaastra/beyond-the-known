@@ -1,11 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 import { enableOverlay, enterGame } from '../enter-game';
 
 test('the journal holds the route question until the player opts into field directions', async ({
   page,
 }) => {
-  test.slow();
   await page.setViewportSize({ width: 800, height: 450 });
   await page.goto('/');
   await enterGame(page);
@@ -33,7 +32,6 @@ test('the journal holds the route question until the player opts into field dire
 test('a saved observation updates the question and a crossing changes the card', async ({
   page,
 }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
   const goal = page.locator('.route-goal span');

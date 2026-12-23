@@ -1,17 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
 import type { LivingLand } from '../../src/wildlife';
-import {
-  drawLess,
-  enter as open,
-  face,
-  ground,
-  noticed,
-  outfit,
-  pass,
-  prompt,
-  watchNotices,
-} from './field';
+import { enter as open, face, ground, noticed, outfit, pass, prompt, watchNotices } from './field';
 
 type Host = Window & { __BTK__?: GameServices & { livingLand?: LivingLand } };
 
@@ -58,12 +48,10 @@ const recorded = (page: Page, id: string) =>
 
 const enter = async (page: Page) => {
   await open(page);
-  await drawLess(page);
   await watchNotices(page);
 };
 
 test.beforeEach(async ({ page }) => {
-  test.setTimeout(720000);
   await page.setViewportSize({ width: 640, height: 360 });
 });
 

@@ -1,10 +1,9 @@
 import type { InstancedMesh } from 'three';
 import { openCrossing } from './crossing-input';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & { __BTK__?: GameServices };
 test('the last pair of exposed crests brackets a swim into the next region', async ({ page }) => {
-  test.setTimeout(360000);
   await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));
@@ -63,7 +62,6 @@ test('the last pair of exposed crests brackets a swim into the next region', asy
 });
 
 test('the split and tapered rock faces draw on opposite sides of the swim', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
   await page.waitForFunction(() =>
@@ -128,7 +126,6 @@ test('the split and tapered rock faces draw on opposite sides of the swim', asyn
 test('the first landing joins the controls to the walk and lights lead to the far end', async ({
   page,
 }) => {
-  test.slow();
   await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/?debug');
   await page.waitForFunction(() => !!(window as Host).__BTK__);

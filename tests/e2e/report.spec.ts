@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 
 test('copy a snapshot with renderer details and no page URL', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-write', 'clipboard-read']);

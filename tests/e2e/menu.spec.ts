@@ -1,5 +1,5 @@
 import { enterGame } from '../enter-game';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './play';
 import type { GameServices } from '../../src/contracts';
 
 test('pause stops simulation, manages focus and applies accessible settings', async ({ page }) => {
@@ -51,7 +51,6 @@ test('pause stops simulation, manages focus and applies accessible settings', as
 test('key capture cancels, changes alternate bindings and honours a rebound pause', async ({
   page,
 }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/');
   await enterGame(page);
@@ -80,7 +79,6 @@ test('key capture cancels, changes alternate bindings and honours a rebound paus
 });
 
 test('settings and keys use the active IndexedDB slot across reloads', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
   await page.waitForFunction(() =>
@@ -177,7 +175,6 @@ test('a failed checkpoint keeps a visible warning during mouse look', async ({ p
 test('graphics presets explain and resize the scene, then persist on Continue', async ({
   page,
 }) => {
-  test.slow();
   await page.setViewportSize({ width: 800, height: 500 });
   await page.goto('/');
   await enterGame(page);

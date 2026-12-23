@@ -1,9 +1,8 @@
 import { checkFieldNotes, listenForNotes } from '../field-notes';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './play';
 import type { GameServices, DiscoveryId, EntityId } from '../../src/contracts';
 
 test('a recorded moment pages and replays without interrupting mouse look', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 800, height: 500 });
   await listenForNotes(page);
   await page.goto('/?debug');
@@ -121,7 +120,6 @@ test('a recorded moment pages and replays without interrupting mouse look', asyn
 test('a staged sequence can be read while moving and stays in the journal on reload', async ({
   page,
 }) => {
-  test.slow();
   await page.setViewportSize({ width: 960, height: 540 });
   await page.goto('/?debug');
   type Host = Window & { __BTK__?: GameServices };

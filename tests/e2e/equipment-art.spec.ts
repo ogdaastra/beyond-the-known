@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { Scene } from 'three';
 import type { DiscoveryId, GameServices, SaveSlotId } from '../../src/contracts';
 
@@ -6,7 +6,6 @@ type Host = Window & { __BTK__?: GameServices & { render: { view: { scene: Scene
 test('the upgraded tools draw only their own modules and revert on an older save', async ({
   page,
 }) => {
-  test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
   await page.waitForFunction(() =>

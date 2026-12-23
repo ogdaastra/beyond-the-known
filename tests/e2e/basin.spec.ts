@@ -1,10 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 
 type DebugWindow = Window & { __BTK__?: GameServices };
 
 test('walk across the basin seam and restore on streamed ground', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   const read = () =>
     page.evaluate(() => {

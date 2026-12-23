@@ -1,11 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices, EntityId } from '../../src/contracts';
 import type { Mesh, MeshLambertMaterial } from 'three';
 
 type Host = Window & { __BTK__?: GameServices };
 
 test('the deep gallery lights and leaves a free swim down its centre', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));

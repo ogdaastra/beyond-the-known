@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './play';
+import type { Vec3 } from '../../src/contracts';
 import { enterGame } from '../enter-game';
 import {
   enter,
@@ -24,7 +25,6 @@ const body = (page: Page) =>
 const stack = (item: string, count: number) => ({ item, count });
 
 test.beforeEach(async ({ page }) => {
-  test.setTimeout(720000);
   await page.setViewportSize({ width: 640, height: 360 });
 });
 
@@ -66,13 +66,14 @@ test('cold shows, a heat pack answers it, and a collapse ends in the survey craf
   await expect(gauge(page, 'body')).toBeHidden();
   await expect(gauge(page, 'warmth')).toBeHidden();
 
-  // The middle of a clear night, already chilled.
+  // The middle of a clear night, already chilled, on level ground.
+  const fell = [16, 80] as const;
   const kit = {
     pack: [stack('itm_heat_pack', 1), stack('itm_alloy_plate', 7), stack('itm_glass_sand', 3)],
     worn: { hand: 'itm_survey_pick', body: 'itm_thermal_lining' },
   };
   await outfit(page, kit, 1230, { mode: 'survival', warmth: 0.204 });
-  await face(page, [40, (await ground(page, 40, 96)) + 0.1, 96], [60, 14, 80]);
+  await face(page, [fell[0], (await ground(page, ...fell)) + 0.1, fell[1]], [60, 14, 80]);
   await expect(gauge(page, 'warmth')).toContainText('Freezing', { timeout: 180000 });
   await noticed(page, 'Very cold');
   const cold = await body(page);
@@ -82,7 +83,6 @@ test('cold shows, a heat pack answers it, and a collapse ends in the survey craf
 
   // Nothing left to give.
   await outfit(page, kit, 1230, { mode: 'survival', warmth: 0, condition: 0.1 });
-  const fell = [40, 96] as const;
   await face(page, [fell[0], (await ground(page, ...fell)) + 0.1, fell[1]], [60, 14, 80]);
   await expect(page.locator('.rest-veil:not([hidden])').first()).toBeVisible({ timeout: 240000 });
   await noticed(page, 'You come round in the survey craft.', 60000);
@@ -99,9 +99,17 @@ test('cold shows, a heat pack answers it, and a collapse ends in the survey craf
   await expect(menu(page).getByRole('button', { name: 'Heat pack' })).toBeVisible();
   await expect(menu(page).getByRole('button', { name: /^Alloy plate/ })).toHaveCount(0);
   await page.keyboard.press('i');
+  await expect(menu(page)).toBeHidden();
+  await page.waitForFunction(() => !!document.pointerLockElement);
 
-  const floor = await ground(page, ...fell);
-  await face(page, [fell[0] - 1.6, floor + 0.1, fell[1]], [fell[0], floor + 0.3, fell[1]]);
+  // The slope can carry somebody a little way before they fall.
+  const [x, floor, z] = await page.evaluate((): Vec3 => {
+    const { scene } = (window as Host).__BTK__?.render ?? {};
+    const bag = scene?.getObjectByName('field-bags')?.children[0];
+    if (!bag) throw new Error('No field bag');
+    return [bag.position.x, bag.position.y, bag.position.z];
+  });
+  await face(page, [x - 1.6, (await ground(page, x - 1.6, z)) + 0.1, z], [x, floor + 0.3, z]);
   await expect(prompt(page)).toContainText('Take your things back');
   await page.keyboard.press('e');
   await noticed(page, 'You have your things back.');
