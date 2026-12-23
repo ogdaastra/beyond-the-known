@@ -142,7 +142,7 @@ test('basin dive cues sound once per phase and recover on a real swim', async ({
       if (phase === 'submerged' && breath < 0.95) stack.setAttribute('data-diving', 'yes');
     });
     game.bus.emit('debug:teleport-requested', {
-      position: [-58, -2.8, 56],
+      position: [-46, -3, -14],
     });
   });
   const hud = page.locator('.hud-notifications');

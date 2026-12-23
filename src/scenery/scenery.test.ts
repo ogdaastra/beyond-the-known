@@ -90,8 +90,13 @@ it.each(['low', 'medium', 'high'] as const)(
     for (let x = -100; x <= 100; x += 25)
       for (let z = -230; z <= 0; z += 25) {
         camera.position.set(x, -12, z);
-        scenery.update(0);
-        const seen = new Set(standing(drawn));
+        // Nothing behind the back is drawn, so look all the way round.
+        const seen = new Set<string>();
+        for (const heading of [0, 1, 2, 3]) {
+          camera.rotation.y = (heading * Math.PI) / 2;
+          scenery.update(0);
+          for (const spot of standing(drawn)) seen.add(spot);
+        }
         const near = [...solids.values()].filter(
           ({ position }) => Math.hypot(position[0] - x, position[2] - z) < 11,
         );

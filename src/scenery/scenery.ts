@@ -110,6 +110,8 @@ interface Bed {
   readonly material: MeshLambertMaterial;
   readonly full: InstancedMesh<BufferGeometry, MeshLambertMaterial>;
   readonly plain: InstancedMesh<BufferGeometry, MeshLambertMaterial>;
+  /** How far its shape reaches from its foot, as a share of its size. */
+  readonly span: number;
 }
 
 /** A room or a berth, as something that growth cannot be inside. */
@@ -189,13 +191,20 @@ export class Scenery implements GameSystem {
         made.name = `scenery-${kind.name}${far ? '-far' : ''}`;
         made.instanceMatrix.setUsage(DynamicDrawUsage);
         made.frustumCulled = false;
+        // Only for its middle, which says when it is drawn.
+        made.boundingSphere = new Sphere();
+        // What is near hides much of the rest, and what is hidden costs next to nothing.
+        if (!far) made.renderOrder = -1;
         made.count = 0;
         made.visible = false;
         if (!kind.mirrored) unmirrored(made, render.camera);
         render.add(made, 'world');
         return made;
       };
-      this.beds.push({ kind, material, full: mesh(false), plain: mesh(true) });
+      const [full, plain] = [mesh(false), mesh(true)];
+      full.geometry.computeBoundingSphere();
+      const { center, radius } = full.geometry.boundingSphere ?? new Sphere();
+      this.beds.push({ kind, material, full, plain, span: 1.15 * (center.length() + radius) });
     }
     const flat = (name: string, light: boolean) => {
       const made = new InstancedMesh(
@@ -689,8 +698,13 @@ export class Scenery implements GameSystem {
       seen.push({ plot, metres });
     }
     seen.sort((a, b) => a.metres - b.metres);
-    this.beds.forEach(({ kind, full, plain }, k) => {
+    // The two sides of the view. Whatever is behind lies outside both. A tree above them can still be seen in the water.
+    const edges = frustum.planes
+      .slice(0, 2)
+      .map(({ normal, constant }) => [normal.x, normal.y, normal.z, constant] as const);
+    this.beds.forEach(({ kind, full, plain, span }, k) => {
       const [near, reach] = [kind.near * further, kind.reach * further + SQUARE * 0.71];
+      plain.boundingSphere?.center.copy(position).addScaledVector(this.way, near * 1.4);
       let [here, there] = [0, 0];
       const [close, distant] = [full.instanceMatrix.array, plain.instanceMatrix.array];
       for (const { plot, metres } of seen) {
@@ -707,6 +721,12 @@ export class Scenery implements GameSystem {
             const [x, z] = [rows[at + 12] ?? 0, rows[at + 14] ?? 0];
             const off = Math.hypot(x - position.x, z - position.z);
             if (off > ends * seenFor(lotOf(x, z)) + 1.5) continue;
+            const wide = Math.hypot(rows[at] ?? 0, rows[at + 1] ?? 0, rows[at + 2] ?? 0);
+            const tall = Math.hypot(rows[at + 4] ?? 0, rows[at + 5] ?? 0, rows[at + 6] ?? 0);
+            // Again wide enough to last until the next time.
+            const give = -span * Math.max(wide, tall) - 1.8 - off * 0.06;
+            const y = rows[at + 13] ?? 0;
+            if (edges.some(([a, b, c, d]) => a * x + b * y + c * z + d < give)) continue;
             const isNear = off < near;
             if ((isNear ? here : there) >= kind.most) continue;
             const [into, to] = isNear ? [close, here++] : [distant, there++];

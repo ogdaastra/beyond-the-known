@@ -63,7 +63,7 @@ export const landColour = `
   float dry = smoothstep(1.2, 3.0, at.y);
   float level = smoothstep(0.62, 0.9, outward.y) * floorKind.w;
   float mottle = texture2D(coastRelief, at.zx * 0.047 + at.y * 0.031).b;
-  float specks = texture2D(coastRelief, at.zx * 0.29 + at.y * 0.17).b;
+  float specks = dry > 0.0 ? texture2D(coastRelief, at.zx * 0.29 + at.y * 0.17).b : 0.5;
   {
     float tone = cover.a * 3.0 + 1.1 * (mottle - 0.5);
     vec3 hue = mix(vec3(0.84, 0.85, 1.02), vec3(1.04, 1.0, 0.95), clamp(tone, 0.0, 1.0));
@@ -86,7 +86,7 @@ export const landColour = `
     worn *= mix(vec3(1.0), band, 0.62 * steep);
   }
   diffuseColor.rgb *= worn;
-  {
+  if (dry > 0.0) {
     // Lichen, wherever there is stone that the sun reaches.
     float stony = max(floorKind.x, 0.7 * steep) * smoothstep(-0.35, 0.3, outward.y) * dry
       * (1.0 - smoothstep(60.0, 140.0, rangeM));
@@ -94,10 +94,10 @@ export const landColour = `
     vec3 kindOf = mix(vec3(0.80, 0.42, 0.13), vec3(0.52, 0.62, 0.50), smoothstep(0.46, 0.56, mottle));
     diffuseColor.rgb = mix(diffuseColor.rgb, kindOf * (0.5 + 0.9 * specks), 0.62 * disc * stony);
   }
-  {
-    // Something thin grows over most open ground, in patches.
-    float mat1 = texture2D(coastRelief, at.xz * 0.0137).b * 0.62
-      + mottle * 0.38;
+  // Something thin grows over most open ground, in patches.
+  float mat1 = mottle;
+  if (outward.y > 0.62) {
+    mat1 = texture2D(coastRelief, at.xz * 0.0137).b * 0.62 + mottle * 0.38;
     float below = smoothstep(1.4, 4.5, -at.y);
     float felt = smoothstep(0.50, 0.62, mat1 + 0.12 * floorKind.z) * level;
     float rust = smoothstep(0.55, 0.42, mat1) * level;
@@ -105,6 +105,9 @@ export const landColour = `
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.92, 0.70, 0.60), 0.45 * rust * dry);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.50, 0.66, 0.44), 0.8 * felt * below);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.95, 0.62, 0.86), 0.55 * rust * below);
+  }
+  // The rest of it needs air.
+  if (dry > 0.0 && outward.y > 0.5) {
     // A dark living crust holds loose ground together, with pale dots where it fruits.
     float held = smoothstep(0.545, 0.575, 0.5 * mat1 + 0.32 * mottle + 0.18 * specks)
       * smoothstep(0.62, 0.9, outward.y) * dry * (1.0 - 0.8 * floorKind.z);
