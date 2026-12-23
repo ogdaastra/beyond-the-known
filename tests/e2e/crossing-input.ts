@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page } from './play';
 import { entityId, type GameServices } from '../../src/contracts';
 
 // Use the same registered controls as the input journey. Keep the save,

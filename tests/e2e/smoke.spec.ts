@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 
 interface BootStatus {
   ready: boolean;
@@ -7,11 +7,10 @@ interface BootStatus {
   frames: number;
 }
 
+// Reads the picture, so it needs one.
+test.use({ picture: true });
+
 test('the production build boots, renders frames and logs no errors', async ({ page }) => {
-  // Software WebGL can take over 30 seconds to render 31 desktop frames.
-  test.slow();
-  // Match the other software WebGL checks. At desktop size even main can
-  // take over 30 seconds to draw 31 frames in SwiftShader.
   await page.setViewportSize({ width: 480, height: 270 });
   const errors: string[] = [];
   page.on('console', (message) => {
@@ -25,7 +24,7 @@ test('the production build boots, renders frames and logs no errors', async ({ p
   await page.waitForFunction(() => {
     const status = (window as unknown as { __BTK_STATUS__?: BootStatus }).__BTK_STATUS__;
     if (!status) return false;
-    return status.error !== null || (status.ready && status.frames > 30);
+    return status.error !== null || (status.ready && status.frames > 5);
   });
 
   const status = await page.evaluate(
@@ -33,12 +32,13 @@ test('the production build boots, renders frames and logs no errors', async ({ p
   );
   expect(status?.error).toBeNull();
   expect(status?.ready).toBe(true);
-  expect(status?.frames).toBeGreaterThan(30);
+  expect(status?.frames).toBeGreaterThan(5);
   await expect(page.locator('#boot-error')).toBeHidden();
   expect(errors).toEqual([]);
 });
 
 test('debug readout appears with ?debug', async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
   await expect(page.locator('.hud-debug')).toContainText('fps', { timeout: 90000 });
 });

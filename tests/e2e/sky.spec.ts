@@ -1,5 +1,5 @@
 import { inflateSync } from 'node:zlib';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, showPicture, test, type Page } from './play';
 import type { Vec3 } from '../../src/contracts';
 import { enter, face, outfit, pass, prompt, save, type Host } from './field';
 
@@ -22,7 +22,9 @@ const drawn = (page: Page, name: string) =>
 
 /** Mean of each colour over the upper half of the picture, from the PNG itself. */
 async function above(page: Page): Promise<readonly [r: number, g: number, b: number]> {
-  const png = await page.screenshot({ clip: { x: 0, y: 0, width: 640, height: 130 } });
+  const png = await showPicture(page, () =>
+    page.screenshot({ clip: { x: 0, y: 0, width: 640, height: 130 } }),
+  );
   const parts: Buffer[] = [];
   let channels = 3;
   let width = 0;
@@ -78,7 +80,6 @@ const home = {
 };
 
 test.beforeEach(async ({ page }) => {
-  test.setTimeout(720000);
   await page.setViewportSize({ width: 640, height: 360 });
 });
 

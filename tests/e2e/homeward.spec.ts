@@ -1,11 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import { entityId, type GameServices, type SaveEnvelope } from '../../src/contracts';
 
 type Host = Window & { __BTK__?: GameServices };
 test('use the optional return, arrive on streamed ground and reload at the landing', async ({
   page,
 }) => {
-  test.setTimeout(360000);
   await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));

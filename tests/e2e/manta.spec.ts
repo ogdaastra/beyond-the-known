@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
 import { enter, face, menu, outfit, prompt, save, type Host } from './field';
 
@@ -67,7 +67,6 @@ const look = (page: Page, target: Vec3) =>
   }, target);
 
 test.beforeEach(async ({ page }) => {
-  test.setTimeout(840000);
   await page.setViewportSize({ width: 640, height: 360 });
 });
 

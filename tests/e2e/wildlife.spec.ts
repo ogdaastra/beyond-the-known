@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 
 test('basin wildlife uses the shared model and reacts to a nearby player', async ({ page }) => {

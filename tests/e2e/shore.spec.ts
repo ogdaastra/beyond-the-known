@@ -1,10 +1,12 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 
 type DebugWindow = Window & { __BTK__?: GameServices };
 
+// Reads the picture, so it needs one.
+test.use({ picture: true });
+
 test('the basin surface changes visible pixels from dry ground', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as DebugWindow).__BTK__));

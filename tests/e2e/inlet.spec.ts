@@ -1,8 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & { __BTK__?: GameServices };
 test('swim out of the inlet onto the graded southern path', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 360, height: 203 });
   await page.goto('/?debug');
   await page.waitForFunction(() => !!(window as Host).__BTK__);

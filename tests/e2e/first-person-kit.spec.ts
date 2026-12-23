@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { Camera, Mesh, Scene } from 'three';
 import type { GameServices } from '../../src/contracts';
 
@@ -9,7 +9,6 @@ type Host = Window & {
 test('default hands draw, raise each tool and reveal the suit when looking down', async ({
   page,
 }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
   await page.waitForFunction(() => !!(window as Host).__BTK__);

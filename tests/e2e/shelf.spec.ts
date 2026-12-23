@@ -1,11 +1,10 @@
 import { openCrossing } from './crossing-input';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 
 type Host = Window & { __BTK__?: GameServices };
 
 test('swim across the streamed region boundary, restore and swim back', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/?debug');
   await page.waitForFunction(() => !!(window as Host).__BTK__);

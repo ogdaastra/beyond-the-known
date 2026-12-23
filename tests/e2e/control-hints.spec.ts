@@ -1,8 +1,7 @@
 import { enableOverlay, enterGame } from '../enter-game';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 
 test('opt-in control hints follow settings, bindings and keyboard dismissal', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 960, height: 600 });
   await page.goto('/');
   await enterGame(page);

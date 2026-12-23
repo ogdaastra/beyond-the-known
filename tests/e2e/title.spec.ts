@@ -1,8 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import { enableOverlay, enterGame } from '../enter-game';
 
 test('the title offers a protected restart and a playable checkpoint', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/');
   const start = page.getByRole('button', { name: 'New game', exact: true });
@@ -40,7 +39,6 @@ test('the title offers a protected restart and a playable checkpoint', async ({ 
 test('save slots keep copies independent, confirm deletion and remember the current slot', async ({
   page,
 }) => {
-  test.slow();
   await page.setViewportSize({ width: 800, height: 600 });
   await page.goto('/');
   await enterGame(page);
