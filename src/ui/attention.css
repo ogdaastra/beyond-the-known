@@ -1,0 +1,80 @@
+.attention {
+  pointer-events: none;
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.2em 0.8em;
+  box-sizing: border-box;
+  max-width: min(26em, 44vw);
+  padding: 0.6em 1.1em 0.6em 0.8em;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--panel);
+  color: var(--paper);
+  font:
+    calc(1rem * var(--text-scale, 1))/1.35 system-ui,
+    sans-serif;
+  --mark: #cfe4ea;
+}
+.attention[hidden] {
+  display: none;
+}
+.attention svg {
+  width: 1.9em;
+  height: 1.9em;
+  fill: var(--mark);
+}
+.attention p {
+  margin: 0;
+}
+.attention strong {
+  display: block;
+  font-size: 0.74em;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--mark);
+}
+.attention i {
+  grid-column: 1 / -1;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(var(--mark) 0 0) left / calc(100% * var(--sure, 0)) 100% no-repeat
+    #ffffff24;
+}
+.attention[data-look='cover'] i {
+  display: none;
+}
+.attention[data-look='cover'],
+.attention[data-look='eased'] {
+  --mark: #a9dfa0;
+}
+.attention[data-look='warn'] {
+  --mark: #ffc861;
+  border-color: #ffc861;
+}
+.attention[data-look='rush'] {
+  --mark: #ff9d80;
+  border: 2px solid #ff9d80;
+}
+#ui-root:has(dialog[open], .hud-debug:not([hidden])) > .attention {
+  display: none;
+}
+:not([data-motion='reduced']) > .attention[data-look='warn'] svg {
+  animation: attention-beat 700ms ease-in-out infinite alternate;
+}
+@keyframes attention-beat {
+  to {
+    transform: scale(1.14);
+  }
+}
+@media (max-width: 700px) {
+  /* The key hints are along the top here. */
+  .attention {
+    top: 4.5rem;
+    max-width: calc(100vw - 2rem);
+  }
+}

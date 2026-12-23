@@ -6,6 +6,7 @@ import { Swarm } from './gleam';
 import { Flock, type Kite } from './kite';
 import { flat, Walker, type Ground, type Land } from './land';
 import { looks } from './land-bodies';
+import { nobody } from './neighbours';
 import { rainbacks } from './rainback';
 import { Round, type Point } from './round';
 import { Colony, POLITE, type Skirl } from './skirl';
@@ -26,7 +27,10 @@ function country(floor: Land['floor'] = () => 1): Weather {
       under: false,
       craft: false,
       noise: 0,
+      cover: 0,
+      quiet: 1,
     },
+    around: nobody,
     lamps: [],
     dark: 0,
     wet: 0,
@@ -525,6 +529,7 @@ it('builds every body finite, at the size that it should be', () => {
     comes_with_rain: [0.3, 0.9],
     soars: [2.2, 3.2],
     drifts: [0.6, 3],
+    stands_ground: [2.4, 4.5],
   };
   for (const [name, [least, most]] of Object.entries(widest)) {
     const geometry = looks[name as keyof typeof looks].body();

@@ -1,7 +1,8 @@
 import type { Vec3 } from '../contracts';
 import { chance, flat, settle, type Ground, type Land } from './land';
+import { within } from './neighbours';
 import type { Point } from './round';
-import { clamp } from './sea';
+import { clamp, lit } from './sea';
 
 /**
  * `soaring` rides one column of rising air, or crosses to the next. `stooping` drops from there to
@@ -29,6 +30,8 @@ export class Kite {
   mood: KiteMood = 'soaring';
   /** Set for one frame, as it tips over into a dive. */
   cry = false;
+  /** Set for one frame, when something puts it up off its roost. */
+  fled = false;
   /** Over water, and low enough to touch it. */
   skims = false;
   private column: number;
@@ -92,6 +95,7 @@ export class Kite {
   update(flock: Flock, land: Land, dt: number): void {
     const { position: p, velocity: v, goal, want } = this;
     this.cry = false;
+    this.fled = false;
     this.skims = false;
     this.rest = Math.max(0, this.rest - dt);
     const { visitor } = land;
@@ -105,7 +109,9 @@ export class Kite {
 
     if (this.mood === 'roosting') {
       const nerve = flock.fit ? 11 : 4;
-      const scared = far < nerve + 10 * visitor.noise && this.rest <= 0;
+      // A beam that finds it wakes it. So does one of the others going up.
+      const woken = lit(land.lamps, p) > 0.3 || within(p, land.around.alarms) !== null;
+      const scared = (far < nerve + 10 * visitor.noise || woken) && this.rest <= 0;
       if (!scared && (!flock.fit || this.rest > 0)) {
         this.perch(land);
         this.fold = settle(this.fold, 1, 3, dt);
@@ -118,7 +124,7 @@ export class Kite {
       this.rest = scared ? 14 : 0;
       this.flap = 1;
       v[1] = 3;
-      this.cry = scared;
+      this.cry = this.fled = scared;
     }
 
     let pace = CRUISE;

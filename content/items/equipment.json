@@ -198,5 +198,22 @@
         "insulation": 1.2
       }
     }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_hush_wrap",
+    "name": "Hush wrap",
+    "category": "equipment",
+    "description": "Loose layers of weed and fibre over the suit. It breaks up the outline and takes the edge off every sound underneath.",
+    "stack": 1,
+    "icon": "hush_wrap",
+    "tint": "#7f9f6a",
+    "equipment": {
+      "slot": "body",
+      "effects": {
+        "quiet": 0.55,
+        "insulation": 1.3
+      }
+    }
   }
 ]

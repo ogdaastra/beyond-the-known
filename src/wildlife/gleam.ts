@@ -12,6 +12,7 @@ import {
 } from 'three';
 import type { GameServices } from '../contracts';
 import { flat, settle, type Ground, type Land } from './land';
+import { within } from './neighbours';
 import type { Point } from './round';
 import { ease, type Lamp } from './sea';
 
@@ -64,7 +65,11 @@ export class Swarm {
     const out =
       ease(land.dark, 0.25, 0.7) * (1 - ease(land.wet, 0.05, 0.3)) * (1 - land.gale * 0.8);
     const far = visitor.near ? flat(visitor.position, at) : Infinity;
-    const rush = far < this.spread + 1.5 && (visitor.speed > 3.4 || visitor.noise > 0.5);
+    const { alarms, clap } = land.around;
+    const rush =
+      (far < this.spread + 1.5 && (visitor.speed > 3.4 || visitor.noise > 0.5)) ||
+      clap > 0.5 ||
+      within(at, alarms) !== null;
     if (rush && this.dread <= 0 && this.light > 0.3) this.hush = true;
     this.dread = rush ? 5 : Math.max(0, this.dread - dt);
     const lit = this.dread > 0 ? 0 : out;

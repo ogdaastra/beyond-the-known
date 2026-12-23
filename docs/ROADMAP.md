@@ -101,12 +101,8 @@ And across all of them:
 - **Living ecosystems in every region.** Microorganisms, schools, grazers, scavengers, territorial and
   curious animals, predators, migrating species and giants. They feed, rest, hunt, flee, investigate,
   follow, school, migrate and keep day and night whether or not you are there.
-- **Animals that react to each other,** to weather, to light and to engine noise, as well as to you. Some
-  are drawn to light and some avoid it. Some come to look at vehicles, and a few can damage them.
 - **More giants.** Heard long before they are seen, shown by low sound, moving water, disturbed sediment,
   fleeing schools and passing shadows. At least one lives in more than one region. Many are harmless.
-- **Survival without combat.** You get through by watching, preparing, hiding, retreating and using the
-  right equipment. An animal warns you first and lets you go.
 
 ## Danger
 

@@ -79,6 +79,7 @@ import { landmarkDetail } from './rendering/static-lod';
 import { cullTerrain } from './rendering/terrain-ranges';
 import { recordedChapters } from './ui/chapters';
 import { storyReader } from './ui/reader';
+import { attentionHud } from './ui/attention';
 import { routeHud } from './ui/route';
 import { showOpening } from './ui/opening';
 import { createPauseMenu } from './ui/pause-menu';
@@ -94,6 +95,7 @@ import { Expedition, type Bench } from './expedition/expedition';
 import { Builder } from './expedition/builder';
 import { keepOpen } from './expedition/habitat-ground';
 import { HabitatSystem } from './expedition/habitat-system';
+import { Decoys } from './expedition/decoys';
 import { Deposits } from './expedition/deposits';
 import { ItemFeed } from './expedition/item-feed';
 import { KitMenu, type KitTab } from './expedition/kit-menu';
@@ -107,7 +109,7 @@ import { Skimmer } from './expedition/skimmer';
 import { SurvivalSystem } from './expedition/survival-system';
 import { Vehicles } from './expedition/vehicles';
 import { Wildlife } from './gameplay/wildlife';
-import { LivingLand, LivingSea, drifters, type LandSenses, type Lamp } from './wildlife';
+import { LivingLand, LivingSea, Veils, drifters, type LandSenses, type Lamp } from './wildlife';
 import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
@@ -454,6 +456,7 @@ async function boot(): Promise<void> {
     },
   };
   let survival: SurvivalSystem | undefined;
+  let land: LivingLand | undefined;
   const difficulty = kit && {
     current: () => kit.survival.mode,
     choose: (mode: SurvivalMode) => {
@@ -468,6 +471,7 @@ async function boot(): Promise<void> {
           hasReserve: () => gear.reserve,
           ...(suit && { suit: () => suit }),
           gust: () => survival?.gust ?? null,
+          shove: () => land?.shove ?? null,
           ...(skimmer && { drive: skimmer.hand }),
           ride: () => vehicles?.ride() ?? null,
           onLadder: (feet) => habitats?.onLadder(feet) ?? false,
@@ -590,7 +594,11 @@ async function boot(): Promise<void> {
       },
     },
     ...(streamed && !orbitOnly
-      ? [routeHud(uiRoot), storyReader(uiRoot, () => settings.values.subtitles, staging)]
+      ? [
+          routeHud(uiRoot),
+          attentionHud(uiRoot),
+          storyReader(uiRoot, () => settings.values.subtitles, staging),
+        ]
       : []),
     createPauseMenu(
       uiRoot,
@@ -641,6 +649,7 @@ async function boot(): Promise<void> {
   ];
   // Carrying and making things. Every part reads the one expedition record.
   let deposits: Deposits | undefined;
+  let decoys: Decoys | undefined;
   let salvage: Salvage | undefined;
   let pick: ReturnType<typeof surveyPick> | undefined;
   let cutter: ReturnType<typeof arcCutter> | undefined;
@@ -649,17 +658,19 @@ async function boot(): Promise<void> {
     const breathe = (fraction: number) => player.refillAir(fraction);
     // Returns why it could not be used, and only takes one from the pack when it was.
     const use = ({ id, use }: Pick<ItemDefinition, 'id' | 'use'>): string | null => {
-      const refusal = use?.charge
-        ? vehicles?.piloted
-          ? vehicles.recharge(use.charge)
-          : skimmer.recharge(use.charge)
-        : use?.breath
-          ? breathe(use.breath)
-            ? null
-            : 'Your air is already full.'
-          : use
-            ? kit.survival.take(use)
-            : 'That cannot be used.';
+      const refusal = use?.lure
+        ? (decoys?.drop(id, use.lure) ?? null)
+        : use?.charge
+          ? vehicles?.piloted
+            ? vehicles.recharge(use.charge)
+            : skimmer.recharge(use.charge)
+          : use?.breath
+            ? breathe(use.breath)
+              ? null
+              : 'Your air is already full.'
+            : use
+              ? kit.survival.take(use)
+              : 'That cannot be used.';
       if (!refusal) kit.consume(id);
       return refusal;
     };
@@ -675,6 +686,18 @@ async function boot(): Promise<void> {
     const menu = new KitMenu(uiRoot, kit, use, builder);
     deposits = new Deposits(interaction, kit, still);
     salvage = new Salvage(interaction, kit, still);
+    decoys = new Decoys(
+      kit,
+      interaction,
+      () =>
+        vehicles?.piloted
+          ? 'Not from in here.'
+          : habitats?.here()
+            ? 'It would only keep you awake in here.'
+            : null,
+      still,
+    );
+    systems.push(decoys);
     pick = surveyPick();
     cutter = arcCutter();
     survival = new SurvivalSystem(uiRoot, kit, interaction, {
@@ -843,7 +866,22 @@ async function boot(): Promise<void> {
         const beam = gear.shining;
         if (beam) shining.push(beam);
         if (habitats) shining.push(...habitats.windows);
+        if (decoys) shining.push(...decoys.lamps);
         return shining;
+      },
+      hulls: () =>
+        kit?.fleet.vessels.map((vessel) => ({
+          id: vessel.id,
+          position:
+            vessel === vehicles?.piloted ? (vehicles.hullAt ?? vessel.position) : vessel.position,
+          piloted: vessel === vehicles?.piloted,
+        })) ?? [],
+      lures: () => decoys?.lures ?? [],
+      cover: (at) => veils.cover(at),
+      quiet: () => (kit?.loadout.quiet ?? 1) * (player.crouched ? 0.6 : 1),
+      struck: (craft) => {
+        if (craft) vehicles?.shoved();
+        else survival?.shoved();
       },
       still: () => settings.values.reducedMotion,
       watch: (id, discovery, site) => {
@@ -855,17 +893,17 @@ async function boot(): Promise<void> {
         };
       },
     };
+    const veils = new Veils(senses);
+    land = new LivingLand({ ...senses, indoors: () => !!habitats?.here() });
     systems.push(
       scanner,
+      veils,
       new Wildlife(interaction, scanner),
       new LivingSea(
         {
           ...senses,
           solids: () => habitats?.windows ?? [],
-          struck: (craft) => {
-            if (craft) vehicles?.shoved();
-            else survival?.shoved();
-          },
+          gnawed: (id, share) => vehicles?.gnawed(id, share),
         },
         pod && {
           pod,
@@ -873,7 +911,7 @@ async function boot(): Promise<void> {
           charged: () => !!localLight?.bank.solved,
         },
       ),
-      new LivingLand({ ...senses, indoors: () => !!habitats?.here() }),
+      land,
       new FocusSites(interaction, scanner, pod),
       fieldGoals((id) => physical.some(({ puzzle, bank }) => puzzle === id && bank.solved)),
     );

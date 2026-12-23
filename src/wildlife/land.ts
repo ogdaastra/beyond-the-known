@@ -1,10 +1,12 @@
 import type { Vec3 } from '../contracts';
 import type { Mote } from './motes';
+import type { Around } from './neighbours';
 import type { Point } from './round';
 import { clamp, type Lamp, type Visitor } from './sea';
 
 /** The ways of living that belong on land or in the air. */
-export type LandHabit = 'burrows' | 'wades' | 'comes_with_rain' | 'soars' | 'swarms' | 'drifts';
+export type LandHabit =
+  'burrows' | 'wades' | 'comes_with_rain' | 'soars' | 'swarms' | 'drifts' | 'stands_ground';
 
 /** A place in the content where some of one kind live. */
 export interface Ground {
@@ -17,6 +19,8 @@ export interface Ground {
 export interface Land {
   /** `near` is out in the open, where an animal can see them. */
   readonly visitor: Visitor;
+  /** The weather and the other animals. */
+  readonly around: Around;
   readonly lamps: readonly Lamp[];
   /** 0 by day, 1 at night. */
   readonly dark: number;

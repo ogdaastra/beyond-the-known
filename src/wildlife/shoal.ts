@@ -72,8 +72,9 @@ export class Shoal {
     const gx = home[0] + range * Math.sin(w) * (0.75 + 0.25 * Math.cos(w * 0.7));
     const gz = home[2] + range * Math.cos(w * 1.27 + this.seed) * 0.8;
     const ground = sea.floor(gx, gz);
-    // By night they hang lower and closer to the bed.
-    const drop = 1.2 * sea.dark;
+    // By night they hang lower and closer to the bed, and in a storm lower still.
+    const { storm, clap } = sea.around;
+    const drop = 1.2 * sea.dark + 2.4 * storm;
     const gy = clamp(home[1] - drop, (ground ?? -60) + 2.1, -1.9);
     const drift = 1 - Math.exp(-0.5 * dt);
     middle[0] += (gx - middle[0]) * drift;
@@ -155,7 +156,8 @@ export class Shoal {
       if (bolt > 0.3 && sea.dark > 0.4 && (i + this.round) % 5 === 0)
         sea.stir('spark', [x, y, z], [vx * 0.1, 0, vz * 0.1], 0.035, 1.3);
     }
-    const alarm = ease(scared / count, 0.04, 0.3);
+    // Thunder goes through all of them at once.
+    const alarm = Math.max(ease(scared / count, 0.04, 0.3), clap > 0.5 ? clap : 0);
     this.fear += (alarm - this.fear) * (1 - Math.exp(-(alarm > this.fear ? 6 : 0.42) * dt));
   }
 }

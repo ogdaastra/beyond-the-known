@@ -105,6 +105,8 @@ export function describeEffects(effects: ItemEffects): string[] {
   if (effects.ratedMetres) lines.push(`Safe ${String(effects.ratedMetres)} metres deeper`);
   if (effects.shielding)
     lines.push(`Turns aside ${String(Math.round(effects.shielding * 100))}% of heat and pressure`);
+  if (effects.quiet && effects.quiet < 1)
+    lines.push(`Animals notice you ${String(Math.round((1 - effects.quiet) * 100))}% less`);
   return lines;
 }
 

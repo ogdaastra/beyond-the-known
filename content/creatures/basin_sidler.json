@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "basin_sidler",
+  "name": "Sidler",
+  "regions": ["arrival_basin", "submerged_ruins"],
+  "scanDiscovery": "basin_hull_company",
+  "habit": "visits_hulls",
+  "grounds": [
+    {
+      "at": [-54, -9, -6],
+      "radius": 9,
+      "count": 2
+    },
+    {
+      "at": [-64, -15, -30],
+      "radius": 9,
+      "count": 2
+    },
+    {
+      "at": [26, -13, -206],
+      "radius": 9,
+      "count": 2
+    }
+  ],
+  "spoilerTier": 0
+}

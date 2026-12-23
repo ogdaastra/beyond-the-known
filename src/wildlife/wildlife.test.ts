@@ -5,6 +5,7 @@ import { colossus, fan, glint, lancer, warden, wick } from './bodies';
 import { Colossus, PACE } from './colossus';
 import { Flesh } from './flesh';
 import { Lancer } from './lancer';
+import { nobody } from './neighbours';
 import { Round, type Point } from './round';
 import { apart, lit, type Lamp, type Sea } from './sea';
 import { Shoal } from './shoal';
@@ -27,7 +28,10 @@ function water(bed = -20, at: Vec3 = [0, -10, 0]): Water {
       under: true,
       craft: false,
       noise: 0,
+      cover: 0,
+      quiet: 1,
     },
+    around: nobody,
     lamps: [],
     dark: 0,
     time: 0,

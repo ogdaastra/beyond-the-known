@@ -1,5 +1,6 @@
 import type { Vec3 } from '../contracts';
 import { chance, settle, type Ground, type Land } from './land';
+import { within } from './neighbours';
 import type { Point } from './round';
 import { apart, clamp } from './sea';
 
@@ -119,6 +120,20 @@ export class Bell {
         }
       }
     }
+    // Wings and long legs set it ringing just as well.
+    const other =
+      within(p, land.around.giants, -1.7)?.position ??
+      land.overhead.find((wing) => apart(p, wing) < 1.6);
+    if (other) {
+      const far = Math.max(0.1, apart(p, other));
+      for (const k of [0, 1, 2] as const) v[k] += ((p[k] - other[k]) / far) * 4 * dt;
+      if (this.struck <= 0) {
+        this.chime = true;
+        this.struck = 1;
+      }
+    }
+    // A clap of thunder goes through it, and it lights up without a touch.
+    if (land.around.clap > 0.6) this.struck = Math.max(this.struck, 0.6);
     for (const k of [0, 1, 2] as const) p[k] += v[k] * dt;
     p[1] = Math.max(p[1], floor + 0.55);
     if (!land.clear(p[0], p[2]) && p[1] < floor + 2.4) v[1] += 1.4 * dt;

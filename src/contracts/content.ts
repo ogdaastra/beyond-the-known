@@ -219,6 +219,14 @@ export const creatureHabitSchema = z.enum([
   'swarms',
   /** Rises from damp ground in mist and early light, and goes where the air goes. */
   'drifts',
+  /** Curious. Comes to look at anything with a hull, and hides behind it. */
+  'visits_hulls',
+  /** Follows the hum of motors through the dark and grates at the plating. Shuns light. */
+  'gnaws_hulls',
+  /** Large, and grazes. Warns, then bluffs, then shoves anybody who still will not go. */
+  'stands_ground',
+  /** Rooted, tall and close together. Whoever is in it is hard to see. */
+  'veils',
 ]);
 export type CreatureHabit = z.infer<typeof creatureHabitSchema>;
 
@@ -462,6 +470,8 @@ export const itemEffectsSchema = z
     ratedMetres: z.number().positive().max(400),
     /** Turns aside this much of the harm from heat, fumes and pressure. */
     shielding: z.number().positive().max(1),
+    /** How much of the wearer animals still hear and see. Lower is better. */
+    quiet: z.number().positive().max(1),
   })
   .partial()
   .strict();
@@ -519,6 +529,8 @@ export const itemDefinitionSchema = z
         mend: z.number().min(0).max(1),
         food: z.number().min(0).max(1),
         water: z.number().min(0).max(1),
+        /** Left in place, to be noticed instead of whoever left it. */
+        lure: z.enum(['light', 'hum']),
       })
       .partial()
       .strict()

@@ -1,4 +1,5 @@
 import { DoubleSide, type BufferGeometry, type MeshStandardMaterial } from 'three';
+import { bulwark, lumber } from './bulwark-body';
 import { Flesh, type Ring } from './flesh';
 import type { Look } from './herd';
 import type { LandHabit } from './land';
@@ -720,5 +721,11 @@ export const looks: Readonly<Record<Exclude<LandHabit, 'swarms'> | 'mouth', Look
     body: bell,
     hide: { name: 'bell', frame: float, marks: 8, depth: 0.12, glow: 0xffc9a8 },
     material: clear,
+  },
+  stands_ground: {
+    name: 'land-bulwark',
+    body: bulwark,
+    hide: { name: 'bulwark', frame: lumber, marks: 5.5, depth: 0.42, glow: 0xffa64a },
+    material: () => hide(0.85),
   },
 };

@@ -1,0 +1,195 @@
+import type { BufferGeometry } from 'three';
+import { Flesh, type Ring } from './flesh';
+import type { Look } from './herd';
+import type { Frame } from './skin';
+
+const ring = (z: number, half: number, low: number, high: number, square = 2): Ring => ({
+  ...{ z, half, low, high, square },
+});
+
+/** Beats from here on belong to feelers, which hang and stir and do no swimming. */
+const FEELER = 10;
+
+/**
+ * Rows along with two broad side fins. `live` is its beat, its light, and how far the fins are
+ * held out: folded away it is a dart, and spread it is wider than it is long.
+ */
+const waft: Frame = {
+  head: 'attribute vec3 live;',
+  normal: 'skinLight = live.y;',
+  position: /* glsl */ `
+    if (limb.y > ${(FEELER - 0.5).toFixed(1)}) {
+      transformed.y -= limb.x * 0.12 * live.z;
+      transformed.x += limb.x * 0.05 * sin(live.x * 0.6 + limb.y * 2.1);
+      transformed.y += limb.x * 0.04 * cos(live.x * 0.5 + limb.y);
+    } else if (limb.x > 0.0) {
+      // The stroke runs out to the tip, and the trailing edge follows it late.
+      float skinReach = mix(0.36, 1.0, live.z);
+      transformed.x *= skinReach;
+      transformed.z -= limb.x * (1.0 - live.z) * 0.3;
+      transformed.y += limb.x * limb.x * 0.2 * skinReach * sin(live.x - limb.x * 1.1 - limb.y + position.z * 2.4);
+    } else {
+      transformed.y -= 0.018 * sin(live.x);
+      transformed.x += 0.05 * smoothstep(-0.1, -0.7, position.z) * sin(live.x * 0.5 + position.z * 3.0);
+    }
+  `,
+};
+
+/** Comes to look at hulls: a soft, flat-bellied body 1.1 m long, all fins and three large eyes. */
+function sidler(): BufferGeometry {
+  const flesh = new Flesh().loft(
+    [
+      ring(0.4, 0.05, -0.03, 0.05),
+      ring(0.37, 0.12, -0.065, 0.1),
+      ring(0.28, 0.17, -0.085, 0.15),
+      ring(0.14, 0.18, -0.09, 0.165),
+      ring(-0.02, 0.155, -0.08, 0.145),
+      ring(-0.2, 0.1, -0.055, 0.1),
+      ring(-0.4, 0.05, -0.03, 0.055),
+      ring(-0.58, 0.022, -0.014, 0.026),
+      ring(-0.7, 0.006, -0.004, 0.006),
+    ],
+    14,
+    (x, _y, z, around) => {
+      if (around < -0.35) return [0xd8d2b4, 0.12];
+      // Two pale stripes from its eyes to its tail. They light up when something interests it.
+      const stripe = Math.abs(Math.abs(x) - 0.075) < 0.026 && around > 0.3 && z < 0.24;
+      if (stripe) return [0xf0c98e, 1.1];
+      return [around > 0.55 ? 0x2f5a63 : 0x4c7f80, 0.03];
+    },
+  );
+  flesh
+    .pair({
+      root: [
+        [0.14, 0.03, 0.26],
+        [0.12, 0.02, -0.16],
+      ],
+      tip: [
+        [0.62, 0.02, -0.02],
+        [0.5, 0.01, -0.24],
+      ],
+      ...{ thick: 0.05, steps: 7, bow: 0.05, tint: 0x3a6a70, edge: 0xe9b77a, glow: 0.8, beat: 0 },
+    })
+    .pair({
+      root: [
+        [0.05, 0.02, -0.34],
+        [0.04, 0.015, -0.5],
+      ],
+      tip: [
+        [0.23, 0.02, -0.58],
+        [0.17, 0.015, -0.68],
+      ],
+      ...{ thick: 0.022, steps: 4, tint: 0x3a6a70, edge: 0xe9b77a, glow: 0.5, beat: 1.1 },
+    });
+  // Three eyes in a row across the front. It uses one at a time.
+  for (const [x, y, z, size] of [
+    [0, 0.085, 0.365, 0.047],
+    [0.105, 0.07, 0.31, 0.04],
+    [-0.105, 0.07, 0.31, 0.04],
+  ] as const)
+    flesh
+      .knob([x, y, z], [size, size, size], 0xd9c188, 0xd9c188, 0.15, 10)
+      .knob([x * 1.12, y + 0.012, z + 0.022], [size * 0.66, size * 0.72, size * 0.66], 0x090b10);
+  // Two soft feelers, for whatever it cannot see into.
+  for (const side of [-1, 1])
+    flesh.tube(
+      [
+        [side * 0.05, -0.03, 0.36],
+        [side * 0.07, -0.07, 0.46],
+        [side * 0.09, -0.09, 0.56],
+        [side * 0.1, -0.09, 0.66],
+      ],
+      (t) => 0.012 * (1 - t) + 0.004 + (t > 0.9 ? 0.008 : 0),
+      ...[6, FEELER + side],
+      (t) => (t > 0.8 ? [0xffe2b0, 1.4] : [0x7fa39a, 0.1]),
+    );
+  return flesh.build();
+}
+
+/**
+ * Creeps and clings on six hooks. `live` is its beat, its light, and how firmly it is holding on.
+ */
+const cling: Frame = {
+  head: 'attribute vec3 live;',
+  normal: 'skinLight = limb.y > 0.5 ? live.y * limb.x : live.y;',
+  position: /* glsl */ `
+    if (limb.y > 0.5) {
+      // Swept back to swim, and spread and dug in to hold.
+      float skinStep = live.x * 0.8 + limb.y * 2.0944;
+      transformed.z -= limb.x * (1.0 - live.z) * (0.11 + 0.07 * sin(skinStep));
+      transformed.x *= mix(1.0 - 0.34 * limb.x, 1.0, live.z);
+      transformed.y += limb.x * mix(-0.03, 0.12, live.z);
+    } else {
+      // The whole shell rocks from side to side as it grates.
+      transformed.x += live.z * 0.02 * sin(live.x * 1.9);
+      transformed.y += live.z * position.x * 0.16 * sin(live.x * 1.9);
+      transformed.x += (1.0 - live.z) * 0.07 * smoothstep(0.0, -0.36, position.z) * sin(live.x * 0.7 + position.z * 6.0);
+    }
+  `,
+};
+
+/** Grates at plating: a ridged iron-coloured shell 62 cm long, with a file underneath. */
+function rasp(): BufferGeometry {
+  const flesh = new Flesh().loft(
+    [
+      ring(0.27, 0.05, -0.02, 0.03),
+      ring(0.24, 0.12, -0.035, 0.07),
+      ring(0.16, 0.17, -0.045, 0.115),
+      ring(0.04, 0.185, -0.05, 0.135),
+      ring(-0.08, 0.16, -0.045, 0.115),
+      ring(-0.18, 0.1, -0.035, 0.075),
+      ring(-0.27, 0.045, -0.02, 0.04),
+      ring(-0.35, 0.01, -0.005, 0.012),
+    ],
+    16,
+    (_x, _y, z, around) => {
+      // The file: pale teeth in rows, across the underside.
+      if (around < -0.4) return [Math.sin(z * 120) > 0 ? 0xc9b69a : 0x4a3230, 0.05];
+      const seam = Math.abs(Math.sin(z * 26)) < 0.2;
+      if (seam) return [0x1c1418, 0.95];
+      return [around > 0.6 ? 0x6b4a3e : 0x4b3a3a];
+    },
+  );
+  for (let i = 0; i < 7; i++) {
+    const z = 0.19 - i * 0.065;
+    const size = 0.028 * (1 - Math.abs(i - 2.5) / 6);
+    flesh.knob(
+      [0, 0.125 - 0.7 * (z - 0.04) ** 2 * 2, z],
+      [size, size * 1.4, size],
+      0x3a2a2a,
+      0xa68062,
+    );
+  }
+  let limb = 1;
+  for (const z of [0.16, 0.02, -0.12])
+    for (const side of [-1, 1])
+      flesh.tube(
+        [
+          [side * 0.13, -0.01, z],
+          [side * 0.23, 0.035, z + 0.02],
+          [side * 0.29, 0.0, z + 0.03],
+          [side * 0.3, -0.075, z + 0.02],
+          [side * 0.265, -0.1, z + 0.005],
+        ],
+        (t) => 0.021 * (1 - t) + 0.004,
+        ...[6, limb++],
+        (t) => (t > 0.7 ? [0xd9c3a0, 0.2] : [0x5d4540, 0.05]),
+      );
+  // It has no eyes to speak of. Two pits feel the hum of a motor instead.
+  for (const side of [-1, 1])
+    flesh.knob([side * 0.07, 0.035, 0.245], [0.026, 0.024, 0.02], 0x0c0708, 0x2a1618, 0.5, 8);
+  return flesh.build();
+}
+
+export const hullLooks: Readonly<Record<'visits_hulls' | 'gnaws_hulls', Look>> = {
+  visits_hulls: {
+    name: 'sea-sidler',
+    body: sidler,
+    hide: { name: 'sidler', frame: waft, marks: 15, depth: 0.22, glow: 0xffc27a },
+  },
+  gnaws_hulls: {
+    name: 'sea-rasp',
+    body: rasp,
+    hide: { name: 'rasp', frame: cling, marks: 24, depth: 0.5, glow: 0xff5f3a },
+  },
+};

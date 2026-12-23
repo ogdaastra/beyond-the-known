@@ -240,6 +240,21 @@ export class Vehicles implements GameSystem, AirPocket {
     this.notify('Something shoved the hull. Leave it some room.');
   }
 
+  /**
+   * Something is wearing the plating away, by this share of it since the last call. It stops short
+   * of the last of the hull, the same as everything else alive.
+   */
+  gnawed(id: number, share: number): void {
+    const vessel = this.kit.fleet.vessels.find((one) => one.id === id);
+    if (!vessel || vessel.broken) return;
+    vessel.hull = Math.max(Math.min(vessel.hull, 0.12), vessel.hull - share * vessel.traits.wear);
+    const now = this.services?.clock.elapsed ?? 0;
+    if (vessel !== this.piloted || now < this.grated) return;
+    this.grated = now + 25;
+    this.notify('Something is grating at the hull. Cut the motors, or outrun it.');
+  }
+  private grated = 0;
+
   /** The vehicle the player is aboard. */
   get piloted(): Vessel | null {
     return this.active ? this.vessel : null;

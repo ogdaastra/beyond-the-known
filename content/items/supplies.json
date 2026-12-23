@@ -63,5 +63,31 @@
     "use": {
       "water": 0.45
     }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_drift_lamp",
+    "name": "Drift lamp",
+    "category": "supply",
+    "description": "A caged bulb on a weighted cord. Leave it somewhere and whatever likes light goes to it. Whatever does not keeps away.",
+    "stack": 4,
+    "icon": "drift_lamp",
+    "tint": "#ffd98a",
+    "use": {
+      "lure": "light"
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_thumper",
+    "name": "Thumper",
+    "category": "supply",
+    "description": "A small drum that beats twice, waits and beats again. Animals that listen for motors listen to this first.",
+    "stack": 4,
+    "icon": "thumper",
+    "tint": "#d98a5a",
+    "use": {
+      "lure": "hum"
+    }
   }
 ]

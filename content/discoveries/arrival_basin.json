@@ -750,5 +750,61 @@
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_hull_company",
+    "region": "arrival_basin",
+    "type": "organism",
+    "title": "Flat Swimmer Beside the Hull",
+    "observation": "A broad, flat animal comes in from the side and keeps level with a vehicle, one eye turned to the glass. It matches a slow hull for minutes at a time. A sudden burst of speed sends it off, and so does thunder. A parked hull it only settles under.",
+    "trigger": "scan",
+    "chapter": 2,
+    "relatedDiscoveries": ["basin_lamp_company", "basin_hooked_feeder"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_hooked_feeder",
+    "region": "arrival_basin",
+    "type": "organism",
+    "title": "Hooked Feeder on Metal",
+    "observation": "A segmented animal the length of an arm holds on with six hooks and draws a toothed plate back and forth. Its mouth is worn flat by mineral crust, and it does not tell crust from hull plating. It comes to the sound of motors, circles while it ticks, and lets go of anything that falls silent. It stays out of strong light.",
+    "trigger": "scan",
+    "chapter": 2,
+    "relatedDiscoveries": ["basin_hull_company"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_frilled_grazer",
+    "region": "arrival_basin",
+    "type": "organism",
+    "title": "Frilled Grazer on Open Ground",
+    "observation": "A three-legged grazer, taller than a person, crops the same stretch of open ground every day. When someone comes too near, it lifts its head, opens a wide frill and stamps. If they stay it runs at them and stops short. The tracks show the same thing each time: nothing that turned round was followed.",
+    "trigger": "scan",
+    "chapter": 2,
+    "relatedDiscoveries": ["basin_crested_ground", "basin_veil_stand", "basin_quick_colony"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_veil_stand",
+    "region": "arrival_basin",
+    "type": "organism",
+    "title": "Tall Weed in Close Stands",
+    "observation": "Blades more than two metres tall grow in tight rings, on land and on the sea bed alike. Small tracks and flattened places inside show that a good many animals wait here for something larger to lose interest. From a few metres away, nothing inside can be made out.",
+    "trigger": "scan",
+    "chapter": 2,
+    "relatedDiscoveries": ["basin_frilled_grazer", "basin_crested_ground"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
   }
 ]

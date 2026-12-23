@@ -4,6 +4,7 @@ import { createMantle } from '../../src/rendering/materials/mantle';
 import { PodView } from '../../src/wildlife/pod-view';
 import { expect, it } from 'vitest';
 import { Pod } from '../../src/wildlife/pod';
+import { nobody } from '../../src/wildlife/neighbours';
 import { apart, type Sea } from '../../src/wildlife/sea';
 import { groundHeight, meshTerrain } from '../../src/world/terrain/mesh';
 import siteList from '../../content/discoveries/submerged_ruins.json';
@@ -36,7 +37,10 @@ it('keeps the whole circuit in open water on the shipped shelves, within reach o
       under: true,
       craft: false,
       noise: 0,
+      cover: 0,
+      quiet: 1,
     },
+    around: nobody,
     lamps: [],
     dark: 0,
     time: 0,

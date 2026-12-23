@@ -1,5 +1,6 @@
 import type { Vec3 } from '../contracts';
 import { chance, flat, settle, standable, Walker, type Ground, type Land } from './land';
+import { within } from './neighbours';
 import type { Point } from './round';
 
 /**
@@ -192,7 +193,7 @@ export class Skirl {
 
 /**
  * Small runners that feed together round their burrows by day. Haste, noise or a shadow sends all
- * of them off at once. Somebody who sits still for long enough is worth a closer look.
+ * of them off at once, and so does thunder, somebody else's alarm, or a large animal's feet. Somebody who sits still for long enough is worth a closer look.
  */
 export class Colony {
   readonly each: readonly Skirl[];
@@ -253,7 +254,9 @@ export class Colony {
       (visitor.craft ? 3 : 0) +
       14 * visitor.noise;
 
-    let scared = !up;
+    const { alarms, giants, clap } = land.around;
+    const large = within(this.middle, giants, this.radius - 1);
+    let scared = !up || clap > 0.5 || within(this.middle, alarms) !== null || large !== null;
     let nearest: Skirl | null = null;
     let least = NOTICE;
     if (visitor.near)
@@ -278,7 +281,8 @@ export class Colony {
         if (!awake) continue;
         ran++;
         // The word goes round: whoever is nearest runs first.
-        const after = up ? flat(visitor.position, one.walker.position) * 0.035 : 6 * one.next();
+        const from = large?.position ?? visitor.position;
+        const after = up ? Math.min(1.2, flat(from, one.walker.position) * 0.035) : 6 * one.next();
         one.bolt(this.mouths, after);
       }
       if (up && ran > 1 && this.alarm <= 0) {
