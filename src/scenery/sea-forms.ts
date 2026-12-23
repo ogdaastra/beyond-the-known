@@ -339,6 +339,40 @@ export const whip: Form = (far) => {
   return g.build();
 };
 
+/** Bowed stalks with a light at the end of each, for where there is no other. */
+export const lantern: Form = (far) => {
+  const g = new Growth();
+  const roll = dice(139);
+  const { points, faces } = ball(far ? 0 : 1);
+  for (let i = 0; i < 7; i++) {
+    const angle = i * GOLD;
+    const high = 0.42 + 0.58 * roll();
+    const out = (0.1 + 0.24 * roll()) * (0.5 + 0.5 * high);
+    const steps = far ? 3 : 9;
+    const way = Array.from({ length: steps + 1 }, (_, k): Triple => {
+      const t = k / steps;
+      const lean = 0.02 + out * t * t;
+      return [Math.cos(angle) * lean, high * (t - 0.1 * t ** 6) - 0.02, Math.sin(angle) * lean];
+    });
+    g.stem(
+      way,
+      (t) => 0.007 * (1 - 0.5 * t),
+      far ? 3 : 4,
+      (t) => [blend(0x2c3550, 0x8fd8e0, t * t), t * t * 0.7, 0.06 + 0.4 * t ** 3],
+    );
+    const [x, y, z] = way[steps] ?? [0, 0, 0];
+    const r = 0.017 + 0.014 * roll();
+    const from = points.map((p) =>
+      g.point(x + p.x * r, y + p.y * r * 1.35, z + p.z * r, [0xe8ffff, 0.7, 1]),
+    );
+    for (const face of faces) {
+      const [a, b, c] = face.map((n) => from[n] ?? 0);
+      g.face(a ?? 0, b ?? 0, c ?? 0);
+    }
+  }
+  return g.build();
+};
+
 /** A dome with one long groove folded all over it. */
 export const labyrinth: Form = (far) => {
   const g = new Growth();

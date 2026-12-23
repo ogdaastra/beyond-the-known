@@ -748,11 +748,34 @@ const inSea: readonly Kind[] = [
     under: true,
     chance: ({ y, up, ground, open, tuft, patch }) =>
       smooth(-y, 1, 3) *
-      (1 - 0.9 * smooth(-y, 70, 130)) *
+      (1 - 0.7 * smooth(-y, 90, 170)) *
       Math.max(smooth(-y, 10, 24), 1 - smooth(open, 0.15, 0.4)) *
       smooth(up, 0.1, 0.3) *
       (ground === 'sand' ? 0.3 : 1) *
       smooth(tuft * 0.6 + patch * 0.4, 0.48, 0.62),
+  },
+  // Below the light, stands of these are all that shows where the rock is.
+  {
+    name: 'lantern',
+    form: sea.lantern,
+    size: [1.2, 5.5],
+    girth: [0.8, 1.3],
+    tints: [0xb8d4ff, 0x9affe0],
+    glow: 0x7fe4ff,
+    always: true,
+    tries: 14,
+    cluster: [5, 3.2],
+    clear: 0.8,
+    tall: true,
+    near: 26,
+    reach: 90,
+    most: 420,
+    halo: 0.5,
+    under: true,
+    chance: ({ y, up, broad, patch }) =>
+      between(-y, 36, 220, 8) *
+      smooth(up, 0.35, 0.6) *
+      smooth(broad * 0.55 + patch * 0.45, 0.5, 0.62),
   },
   {
     name: 'urchin',
