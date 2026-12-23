@@ -83,6 +83,17 @@ function beside(path: readonly (readonly [number, number])[], x: number, z: numb
   });
 }
 
+const order = [...courts.keys()];
+const plain = { sides: 6, taper: 1, cap: 0.51, tilt: 0, metal: 0xcc7945 };
+/** Each court was raised by different hands: how many faces, how it narrows, and how it is topped. */
+const hands = [
+  plain,
+  { sides: 4, taper: 0.72, cap: 0.2, tilt: 0.06, metal: 0x9a7a4c },
+  { sides: 8, taper: 1.14, cap: 0.86, tilt: 0, metal: 0x5f8c84 },
+  { sides: 5, taper: 0.86, cap: 0.32, tilt: -0.1, metal: 0xb8653f },
+  { sides: 7, taper: 1.02, cap: 0.08, tilt: 0.12, metal: 0xc79a55 },
+];
+
 // Two broken arcs rise behind each stop. Individual feet follow the
 // slope, including across tile boundaries. No platform over a drop.
 export function placeCourts(
@@ -94,6 +105,8 @@ export function placeCourts(
   for (const site of sites) {
     const yaw = courts.get(site.id);
     if (yaw === undefined || !site.location || site.deprecated) continue;
+    const { sides, taper, cap, tilt, metal } =
+      hands[order.indexOf(site.id) % hands.length] ?? plain;
     const [cx, cy, cz] = site.location.position;
     const deep = cy < -4;
     const scale = deep ? 1.35 : 1;
@@ -115,7 +128,9 @@ export function placeCourts(
         if (chunkIndex(x) !== chunk.x || chunkIndex(z) !== chunk.z) continue;
         const y = groundHeight(ground, x - chunk.x * CHUNK_SIZE, z - chunk.z * CHUNK_SIZE);
         if (Math.abs(y - cy) > 2 * scale) continue;
-        const h = height * scale;
+        // Weather has taken a little off some of them, and never the same amount.
+        const worn = 0.86 + 0.28 * Math.abs(Math.sin(x * 12.9 + z * 78.2));
+        const h = height * scale * worn;
         const w = radius * 0.15;
         const rim = deep ? 0x8ffff1 : 0xffdc8e;
         stone.add(
@@ -124,14 +139,14 @@ export function placeCourts(
           [
             [-0.75, 0, w, 0.52, 0x233e46],
             [0.05, 0, w, 0.47, 0x41696c],
-            [0.52 * h, 0, w * 0.88, 0.36, 0x386068],
-            [0.59 * h, 0, w * 0.91, 0.38, 0xcc7945],
-            [0.72 * h, 0, w * 0.81, 0.31, 0x193848],
-            [0.82 * h, 0, w * 0.8, 0.3, rim],
-            [0.91 * h, 0, w * 0.75, 0.28, rim],
-            [h, 0, w * 0.51, 0.19, 0xc0865a],
+            [0.52 * h, tilt * 0.5 * h, w * 0.88 * taper, 0.36, 0x386068],
+            [0.59 * h, tilt * 0.6 * h, w * 0.91 * taper, 0.38, metal],
+            [0.72 * h, tilt * 0.75 * h, w * 0.81 * taper, 0.31, 0x193848],
+            [0.82 * h, tilt * 0.85 * h, w * 0.8 * taper, 0.3, rim],
+            [0.91 * h, tilt * 0.95 * h, w * 0.75 * taper, 0.28, rim],
+            [h, tilt * 1.1 * h, w * cap * taper, 0.19 * Math.min(1, cap * 2), 0xc0865a],
           ],
-          6,
+          sides,
         );
       }
     }

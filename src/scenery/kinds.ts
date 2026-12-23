@@ -186,7 +186,7 @@ const onLand: readonly Kind[] = [
   {
     name: 'crust',
     form: land.crust,
-    size: [0.16, 0.52],
+    size: [0.12, 0.36],
     girth: [0.9, 1.3],
     tints: [0xf2ece0, 0xb99a86],
     stance: 'ground',
@@ -214,6 +214,25 @@ const onLand: readonly Kind[] = [
     most: 2200,
     chance: ({ y, up, patch }) =>
       smooth(y, 1.6, 3) * between(up, 0.2, 0.8, 0.05) * smooth(patch, 0.4, 0.62),
+  },
+  {
+    name: 'brackets',
+    form: land.brackets,
+    size: [0.5, 1.9],
+    girth: [0.9, 1.3],
+    tints: [0xffffff, 0xd3a08c],
+    glow: 0xffb890,
+    stance: 'hang',
+    tries: 26,
+    cluster: [5, 1.8],
+    clear: 0.6,
+    near: 24,
+    reach: 110,
+    most: 1300,
+    chance: ({ y, up, tuft, broad }) =>
+      smooth(y, 1.4, 2.6) *
+      (1 - smooth(up, 0.6, 0.72)) *
+      smooth(tuft * 0.6 + broad * 0.4, 0.44, 0.6),
   },
   {
     name: 'parasol',
@@ -302,7 +321,7 @@ const onLand: readonly Kind[] = [
     most: 420,
     chance: ({ y, up, patch, tuft }) =>
       smooth(y, 0.3, 1.4) *
-      (0.75 * between(up, 0.66, 0.93, 0.03) + 0.12) *
+      (0.75 * between(up, 0.66, 0.93, 0.03) + 0.12 * smooth(up, 0.6, 0.7)) *
       smooth(patch * 0.4 + tuft * 0.6, 0.4, 0.66),
   })),
   {
@@ -321,7 +340,9 @@ const onLand: readonly Kind[] = [
     reach: 70,
     most: 1400,
     chance: ({ y, up, tuft }) =>
-      smooth(y, 0.2, 1) * (0.8 * between(up, 0.5, 0.92, 0.04) + 0.12) * smooth(tuft, 0.38, 0.64),
+      smooth(y, 0.2, 1) *
+      (0.8 * between(up, 0.64, 0.92, 0.04) + 0.12 * smooth(up, 0.6, 0.7)) *
+      smooth(tuft, 0.38, 0.64),
   },
   {
     name: 'columns',
@@ -445,7 +466,7 @@ const inSea: readonly Kind[] = [
     form: sea.chimneys,
     size: [0.35, 1.5],
     girth: [0.9, 1.4],
-    tints: [0xffffff, 0xc4b0ff],
+    tints: [0xffe2a8, 0xb7b0ff],
     glow: 0xffd27a,
     tries: 15,
     cluster: [3, 1.4],
@@ -533,7 +554,7 @@ const inSea: readonly Kind[] = [
     most: 2600,
     halo: 2,
     chance: ({ y, up, tuft, patch }) =>
-      smooth(-y, 7, 20) * smooth(up, 0.35, 0.6) * smooth(tuft * 0.6 + patch * 0.4, 0.48, 0.62),
+      smooth(-y, 7, 20) * smooth(up, 0.1, 0.3) * smooth(tuft * 0.6 + patch * 0.4, 0.48, 0.62),
   },
   {
     name: 'urchin',
@@ -588,7 +609,9 @@ const inSea: readonly Kind[] = [
     reach: 46,
     most: 900,
     chance: ({ y, up, tuft }) =>
-      smooth(-y, 0.5, 1.4) * (0.8 * between(up, 0.4, 0.93, 0.04) + 0.2) * smooth(tuft, 0.4, 0.64),
+      smooth(-y, 0.5, 1.4) *
+      (0.8 * between(up, 0.62, 0.93, 0.04) + 0.2 * smooth(up, 0.6, 0.7)) *
+      smooth(tuft, 0.4, 0.64),
   },
   {
     name: 'sunken-columns',

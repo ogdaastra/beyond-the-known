@@ -30,7 +30,12 @@ import { pool } from './stone-forms';
 /** Metres across one square of ground. Growth is planted and culled a square at a time. */
 const SQUARE = 16;
 /** The first two regions. */
-const FIELD = { minX: -128, maxX: 128, minZ: -256, maxZ: 128 } as const;
+const FIELD: Readonly<Record<'minX' | 'maxX' | 'minZ' | 'maxZ', number>> = {
+  minX: -128,
+  maxX: 128,
+  minZ: -256,
+  maxZ: 128,
+};
 const HOLLOW_REACH = 44;
 /** How much of it each preset grows, how far off it is drawn, and how far the full shapes last. */
 const PRESETS: Readonly<Record<QualityPreset, readonly [share: number, reach: number]>> = {
@@ -114,7 +119,7 @@ export class Scenery implements GameSystem {
     this.open = [
       ...this.options.open,
       // Animals that live on the ground need to be seen on it.
-      ...(content.bundle.creatures ?? []).flatMap(({ grounds, habit }) =>
+      ...content.bundle.creatures.flatMap(({ grounds, habit }) =>
         habit === 'burrows' || habit === 'comes_with_rain'
           ? (grounds ?? []).map(({ at: [x, , z], radius }) => ({
               at: [x, z] as const,
@@ -313,7 +318,14 @@ export class Scenery implements GameSystem {
           } else {
             spin.setFromAxisAngle(upright, heading);
             // Stone sits into the slope a little. What grows only leans with it.
-            const lean = kind.stance === 'ground' ? 1 : kind.stone ? 0.45 : 0.16;
+            const lean =
+              kind.stance === 'ground'
+                ? 1
+                : kind.stone
+                  ? 0.45
+                  : kind.tall
+                    ? 0.1
+                    : mix(0.85, 0.16, smooth(spot.up, 0.4, 0.8));
             down.copy(upright).lerp(normal, lean).normalize();
             if (kind.stance !== 'ground')
               down.x += (tilt - 0.5) * (kind.stone ? 0.22 : kind.tall ? 0.08 : 0.2);

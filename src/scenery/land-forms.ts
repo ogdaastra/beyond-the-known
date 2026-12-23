@@ -384,9 +384,9 @@ export const thorn: Form = (far) => {
 export const crust: Form = (far) => {
   const g = new Growth();
   const roll = dice(61);
-  for (let i = 0; i < (far ? 4 : 9); i++) {
-    const r = 0.3 + 0.42 * roll();
-    const away = i ? 0.35 + 0.65 * roll() : 0;
+  for (let i = 0; i < (far ? 5 : 13); i++) {
+    const r = 0.18 + 0.4 * roll() ** 1.5;
+    const away = i ? 0.3 + 0.7 * roll() : 0;
     const at: Triple = [Math.cos(i * GOLD) * away, 0.02 + 0.014 * i, Math.sin(i * GOLD) * away];
     const tone = roll();
     g.turned(
@@ -397,14 +397,14 @@ export const crust: Form = (far) => {
         [0.05, r],
         [-0.05, r * 0.86],
       ],
-      far ? 7 : 15,
+      far ? 7 : 21,
       (t) => [
         t < 0.6
-          ? blend(tone > 0.6 ? 0x6e5240 : 0x5d5a55, tone > 0.6 ? 0xb07a55 : 0xa5a48c, t * 1.6)
+          ? blend(tone > 0.7 ? 0x67564a : 0x5d5a55, tone > 0.7 ? 0xa3856c : 0xa5a48c, t * 1.6)
           : blend(0xd8caa6, 0x3c3032, (t - 0.6) * 2.5),
         0,
       ],
-      { at, lobes: 5 + (i % 3), depth: 0.11, turn: i * 1.7 },
+      { at, lobes: 6 + (i % 4), depth: 0.16, turn: i * 1.7 },
     );
   }
   return g.build();
@@ -456,6 +456,64 @@ export const creeper: Form = (far) => {
         );
       }
     }
+  }
+  return g.build();
+};
+
+/**
+ * Half plates that stand out from a steep face, one above another. Local +Y is out of the rock and
+ * local +Z is down it.
+ */
+export const brackets: Form = (far) => {
+  const g = new Growth();
+  const roll = dice(77);
+  for (let i = 0; i < (far ? 4 : 8); i++) {
+    const r = i === 0 ? 0.5 : 0.18 + 0.26 * roll();
+    const [cx, cz] = [i ? (roll() - 0.5) * 1.3 : 0, i ? (roll() - 0.5) * 1.5 : 0];
+    const tone = roll();
+    const steps = far ? 5 : 13;
+    const thick = 0.07 + 0.05 * roll();
+    const droop = 0.12 + 0.12 * roll();
+    // Rings run from the foot out to the rim over the top, then back underneath.
+    const rings = far ? [0.1, 1, 0.1] : [0.08, 0.45, 0.78, 0.97, 1, 0.9, 0.45, 0.08];
+    const turnAt = rings.indexOf(1);
+    let before = -1;
+    rings.forEach((share, n) => {
+      const over = n <= turnAt;
+      const first = [...Array(steps + 1).keys()].map((k) => {
+        const a = (k / steps) * Math.PI;
+        const wave = 1 + 0.07 * Math.sin(a * 5 + i) + 0.04 * Math.sin(a * 11 + i * 2);
+        const out = r * share * wave;
+        const ridge = over ? 0.014 * Math.sin(share * 24) : 0;
+        return g.point(
+          cx + Math.cos(a) * out,
+          Math.sin(a) * out * 0.92 - 0.03,
+          cz + droop * r * share * share - (over ? thick * (1 - share * 0.75) + ridge : 0),
+          [
+            over
+              ? blend(
+                  blend(
+                    tone > 0.5 ? 0x5a3f38 : 0x4c4a4a,
+                    tone > 0.5 ? 0xb5795a : 0x9f9a84,
+                    share * 1.1,
+                  ),
+                  0xf3dfba,
+                  smooth(share, 0.8, 1) * 0.9,
+                )
+              : blend(0x4a3a3c, 0xe9cfae, share),
+            0,
+            over ? 0.3 * smooth(share, 0.85, 1) : 0.8 * share,
+          ],
+        );
+      })[0];
+      if (first === undefined) return;
+      if (before >= 0)
+        for (let k = 0; k < steps; k++) {
+          g.face(before + k, first + k, first + k + 1);
+          g.face(before + k, first + k + 1, before + k + 1);
+        }
+      before = first;
+    });
   }
   return g.build();
 };

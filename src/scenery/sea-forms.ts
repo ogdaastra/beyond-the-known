@@ -225,7 +225,6 @@ export const chimneys: Form = (far) => {
     const r = 0.1 + 0.055 * roll();
     const away = i ? 0.17 + 0.13 * roll() : 0;
     const angle = i * GOLD;
-    const cold = roll() > 0.6;
     g.turned(
       far
         ? [
@@ -249,11 +248,11 @@ export const chimneys: Form = (far) => {
       far ? 7 : 12,
       (t, around) => [
         t < 0.26
-          ? blend(0x2a2036, cold ? 0x9fd0e6 : 0xffd68a, t * 3)
+          ? blend(0x2a2036, 0xf2c79a, t * 3)
           : blend(
-              cold ? 0xc2eaf4 : 0xffe6a8,
-              cold ? 0x4d6b9c : 0xb8763f,
-              smooth(t, 0.3, 0.9) + 0.14 * Math.sin(around * TURN * 6),
+              0xf0dcc0,
+              0x84606a,
+              smooth(t, 0.3, 0.95) + 0.12 * Math.sin(around * TURN * 3 + t * 14),
             ),
         0,
         t < 0.3 ? 0.55 : 0.08,
@@ -263,7 +262,7 @@ export const chimneys: Form = (far) => {
         lobes: 5,
         depth: 0.05,
         turn: i,
-        lean: [Math.cos(angle) * 0.18, Math.sin(angle) * 0.18],
+        lean: [Math.cos(angle) * 0.3, Math.sin(angle) * 0.3],
       },
     );
   }
