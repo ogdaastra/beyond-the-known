@@ -1,4 +1,4 @@
-import { DataTexture, MeshLambertMaterial, type Texture } from 'three';
+import { DataTexture, MeshLambertMaterial, Vector4, type Texture } from 'three';
 import type { LandSkin } from '../../contracts';
 import type { createCoastFinishes } from './coast';
 import { createScree } from './scree';
@@ -7,6 +7,8 @@ import { createStrand } from './strand';
 /** How the land looks: painted rock and soil, loose stone and grass on it, and foam at its edge. */
 export function createLandSkin(
   coast?: ReturnType<typeof createCoastFinishes>,
+  /** What grows where, and the west and north edges of that map and one over its size. */
+  cover?: { readonly texture: Texture; readonly frame: readonly number[] },
 ): LandSkin & { dispose(): void } {
   const material = new MeshLambertMaterial({ vertexColors: true });
   material.name = 'land';
@@ -17,7 +19,13 @@ export function createLandSkin(
     cliffMap: { value: plain },
     gravelMap: { value: plain },
   };
-  material.userData['maps'] = maps;
+  const bare = new DataTexture(new Uint8Array([0, 0, 0, 87]), 1, 1);
+  bare.needsUpdate = true;
+  material.userData['maps'] = {
+    ...maps,
+    coverMap: { value: cover?.texture ?? bare },
+    coverFrame: { value: new Vector4(...(cover?.frame ?? [0, 0, 1, 1])) },
+  };
   coast?.finish(material, 'grain');
   coast?.fill(maps.cliffMap, 'cliff');
   coast?.fill(maps.gravelMap, 'gravel');
@@ -45,6 +53,8 @@ export function createLandSkin(
     dispose() {
       material.dispose();
       plain.dispose();
+      bare.dispose();
+      cover?.texture.dispose();
       scree.dispose();
     },
   };

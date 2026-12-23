@@ -135,7 +135,7 @@ import {
 } from './wildlife';
 import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
-import { Scenery } from './scenery';
+import { Scenery, Stir, coverMap } from './scenery';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { courtCradle, mountReturn, returnCradle } from './world/homeward';
@@ -320,7 +320,7 @@ async function boot(): Promise<void> {
   const content = createContentService(bundle);
   const coast = set === 'main' ? createCoastFinishes(render) : undefined;
   const finish = coast && withRelief(coast.finish);
-  const landSkin = set === 'main' ? createLandSkin(coast) : undefined;
+  const landSkin = set === 'main' ? createLandSkin(coast, coverMap()) : undefined;
   let streamed: StreamedWorld | undefined;
   try {
     if (set === 'main')
@@ -1114,19 +1114,27 @@ async function boot(): Promise<void> {
     }
     if (pod) audio.followSwimmers(pod.members.map(({ voice }) => voice));
   }
-  if (streamed)
+  if (streamed) {
+    const still = () => settings.values.reducedMotion;
+    const scenery = new Scenery({
+      open: [...keptOpen, ...cupPlaces.map((at) => ({ at, radius: 1.6 }))],
+      built: () => [
+        ...(habitats?.windows ?? []),
+        // A hull has to be able to reach its clamps.
+        ...(kit?.fleet.berths() ?? []).map(({ at }) => ({ position: at, size: HULL.wide })),
+      ],
+      still,
+      stone: (material) => finish?.(material, 'rock'),
+    });
     systems.push(
-      new Scenery({
-        open: keptOpen,
-        built: () => [
-          ...(habitats?.windows ?? []),
-          // A hull has to be able to reach its clamps.
-          ...(kit?.fleet.berths() ?? []).map(({ at }) => ({ position: at, size: HULL.wide })),
-        ],
-        still: () => settings.values.reducedMotion,
-        stone: (material) => finish?.(material, 'rock'),
+      scenery,
+      new Stir({
+        tops: (names, at, metres) => scenery.tops(names, at, metres),
+        indoors: () => !!habitats?.here(),
+        still,
       }),
     );
+  }
   const loop = new GameLoop({ systems, clock, perf });
   await startScene(services, systems, loop, player);
 }

@@ -1,15 +1,20 @@
 import {
   AdditiveBlending,
   Color,
+  DataTexture,
   DoubleSide,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  RepeatWrapping,
   Vector3,
   Vector4,
   type Material,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
-import type { Kind } from './kinds';
+import { dice, mix, smooth } from './growth';
+import type { Kind } from './kind';
 
 /** What every plant feels, shared by all of them. */
 export const shared = () => ({
@@ -27,19 +32,37 @@ export type Shared = ReturnType<typeof shared>;
 const pose = `
   attribute vec2 living; // How far this point gives, and its own light.
   uniform float growTime, growReach, growDark;
+  #ifdef GROW_GIVES
+    uniform float growDrifts;
+  #endif
+  #ifdef GROW_FOLDS
+    attribute vec3 shut; // From where this point is to where it goes when the plant folds.
+    uniform vec4 growFolds; // After dark, by day, like breath, and near somebody.
+  #endif
   uniform vec4 growWind;
   uniform vec3 growBy;
   varying vec3 growSelf; // Own light, which of the two tints, and depth.
+  varying vec3 growAt; // Metres from its own foot, before it is bent.
 `;
 const move = `
   #include <begin_vertex>
   {
     vec3 foot = instanceMatrix[3].xyz;
+    growAt = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
     float tall2 = dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz);
-    float lot = fract(sin(dot(foot.xz, vec2(12.9898, 78.233))) * 43758.5453);
+    // The same sum as \`lotOf\`, bit for bit, so that nothing is sent here that would not be seen.
+    uint bits = floatBitsToUint(foot.x) * 73856093u ^ floatBitsToUint(foot.z) * 19349663u;
+    bits = (bits ^ (bits >> 13u)) * 1274126177u;
+    float lot = float((bits ^ (bits >> 16u)) & 0xffffffu) / 16777216.0;
     // Nothing appears at once. It grows as you come nearer, each at its own distance.
     float edge = growReach * (0.66 + 0.32 * lot);
     float shown = 1.0 - smoothstep(edge * 0.84, edge, distance(foot.xz, cameraPosition.xz));
+    #ifdef GROW_FOLDS
+      // Each in its own time, so that dusk goes over a field of them slowly.
+      float late = smoothstep(0.5 * lot, 0.5 + 0.5 * lot, growDark);
+      transformed += shut * dot(growFolds, vec4(late, 1.0 - late, 0.5 + 0.5 * sin(growTime * 0.9 + lot * 6.3),
+        1.0 - smoothstep(1.2 + lot, 2.6 + lot, distance(foot, growBy))));
+    #endif
     #ifdef GROW_GIVES
       float tall = sqrt(tall2);
       vec2 push;
@@ -65,6 +88,10 @@ const move = `
     #endif
     transformed *= shown;
     growSelf = vec3(living.y, fract(lot * 7.31), max(0.0, -foot.y));
+    #ifdef GROW_GIVES
+      float stand = 0.5 + 0.5 * sin(foot.x * 0.23 + 2.2 * sin(foot.z * 0.13 + 1.0) + 0.1 * foot.z);
+      growSelf.y = mix(growSelf.y, clamp(stand + 0.34 * (growSelf.y - 0.5), 0.0, 1.0), growDrifts);
+    #endif
     #ifdef GROW_HALO
       // Light on the ground, only at the hours when what stands on it is shining.
       vColor.a *= shown * max(growDark, smoothstep(7.0, 24.0, -foot.y))
@@ -81,13 +108,28 @@ function dress(material: Material, own: Record<string, { value: unknown }>, key:
     shader.fragmentShader =
       `uniform vec3 growTintA, growTintB, growLight;
       uniform float growTimeF, growDark, growAlways, growSun;
-      varying vec3 growSelf;
+      uniform sampler2D growGrain;
+      uniform float growSoft;
+      varying vec3 growSelf, growAt;
       ` +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-          diffuseColor.rgb *= mix(growTintA, growTintB, growSelf.y);`,
+          diffuseColor.rgb *= mix(growTintA, growTintB, growSelf.y);
+          #ifdef GROW_THIN
+            // Skin, bark and velvet: none of it is one smooth colour from close to.
+            vec4 grain = texture2D(growGrain, growAt.xy * vec2(3.1, 1.9) + growAt.zz * vec2(2.3, 0.7) + growSelf.y * 7.0);
+            diffuseColor.rgb *= 0.44 + 1.12 * grain.r;
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.34, 0.72, 0.80),
+              0.6 * smoothstep(0.58, 0.66, grain.g));
+          #endif`,
+        )
+        .replace(
+          '#include <normal_fragment_begin>',
+          `#include <normal_fragment_begin>
+          // Grass is lit as the ground under it is, from whichever side it is seen.
+          normal = normalize(mix(normal, vNormal, growSoft));`,
         )
         .replace(
           '#include <emissivemap_fragment>',
@@ -108,6 +150,52 @@ function dress(material: Material, own: Record<string, { value: unknown }>, key:
   material.customProgramCacheKey = () => 'grow-' + key;
 }
 
+/** Two kinds of blotches that repeat, fine and coarse together. */
+function blotches(): DataTexture {
+  const size = 64;
+  const data = new Uint8Array(size * size * 4);
+  const wave = (x: number, y: number, cells: number, seed: number) => {
+    const roll = (i: number, j: number) =>
+      dice(((i + cells) % cells) + ((j + cells) % cells) * 131 + seed * 7919)();
+    const [u, v] = [(x * cells) / size, (y * cells) / size];
+    const [i, j] = [Math.floor(u), Math.floor(v)];
+    const [s, t] = [smooth(u - i, 0, 1), smooth(v - j, 0, 1)];
+    return mix(mix(roll(i, j), roll(i + 1, j), s), mix(roll(i, j + 1), roll(i + 1, j + 1), s), t);
+  };
+  for (let i = 0; i < size * size; i++) {
+    const [x, y] = [i % size, Math.floor(i / size)];
+    for (const k of [0, 1])
+      data[i * 4 + k] =
+        255 *
+        (0.45 * wave(x, y, 6, 1 + k) + 0.33 * wave(x, y, 14, 3 + k) + 0.22 * wave(x, y, 32, 5 + k));
+    data[i * 4 + 3] = 255;
+  }
+  const texture = new DataTexture(data, size, size);
+  texture.name = 'growth-grain';
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
+}
+const grain = { value: blotches() };
+
+const pair = new Float32Array(2);
+const raw = new Uint32Array(pair.buffer);
+/** A number from 0 to 1 that belongs to whatever stands here. */
+export function lotOf(x: number, z: number): number {
+  pair[0] = x;
+  pair[1] = z;
+  let bits = Math.imul(raw[0] ?? 0, 73856093) ^ Math.imul(raw[1] ?? 0, 19349663);
+  bits = Math.imul(bits ^ (bits >>> 13), 1274126177);
+  return ((bits ^ (bits >>> 16)) & 0xffffff) / 16777216;
+}
+/** How much of its reach one with this lot is seen for. Beyond that it has no size. */
+export const seenFor = (lot: number) => 0.66 + 0.32 * lot;
+
+const folds = ['dark', 'day', 'breath', 'shy'] as const;
+
 /** The skin of one kind. It has to be made before the renderer first sees it. */
 export function skin(kind: Kind, all: Shared): MeshLambertMaterial {
   const material = new MeshLambertMaterial({
@@ -116,7 +204,7 @@ export function skin(kind: Kind, all: Shared): MeshLambertMaterial {
   });
   const reach = { value: kind.reach };
   if (kind.stone) material.defines = { BTK_PROJECT: '' };
-  else material.defines = { GROW_GIVES: '', GROW_THIN: '' };
+  else material.defines = { GROW_GIVES: '', GROW_THIN: '', ...(kind.folds && { GROW_FOLDS: '' }) };
   material.userData['reach'] = reach;
   dress(
     material,
@@ -128,8 +216,14 @@ export function skin(kind: Kind, all: Shared): MeshLambertMaterial {
       growTintB: { value: new Color(kind.tints[1]) },
       growLight: { value: new Color(kind.glow ?? 0) },
       growAlways: { value: kind.always ? 1 : 0 },
+      growDrifts: { value: kind.drifts ? 1 : 0 },
+      growSoft: { value: kind.soft ? 1 : 0 },
+      growGrain: grain,
+      growFolds: {
+        value: new Vector4(...folds.map((when) => (when === kind.folds ? 1 : 0))),
+      },
     },
-    kind.stone ? 'stone' : 'leaf',
+    kind.stone ? 'stone' : kind.folds ? 'folds' : 'leaf',
   );
   return material;
 }

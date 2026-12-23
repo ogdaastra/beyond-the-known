@@ -26,16 +26,16 @@ import {
 } from '../contracts';
 import { clamp, dice, mix, smooth } from './growth';
 import { heightFor, kinds, type Kind, type Spot } from './kinds';
-import { Openings, drift, type Clear } from './places';
-import { poolSkin, shared, skin } from './skin';
+import { Openings, belongs, drift, lee, reaches, stillWater, type Clear } from './places';
+import { lotOf, poolSkin, seenFor, shared, skin } from './skin';
 import { pool } from './stone-forms';
 
 /** Metres across one square of ground. Growth is planted and culled a square at a time. */
 const SQUARE = 16;
-/** All the land there is, up to where the high ground in the east begins with growth of its own. */
+/** All the land there is. What is built in the east is kept open by whoever built it. */
 const FIELD: Readonly<Record<'minX' | 'maxX' | 'minZ' | 'maxZ', number>> = {
   minX: -512,
-  maxX: 152,
+  maxX: 512,
   minZ: -384,
   maxZ: 384,
 };
@@ -44,6 +44,8 @@ const PLANTED = 340;
 /** Metres to walk before asking again which squares are the nearest. */
 const STRIDE = 8;
 const HOLLOW_REACH = 44;
+/** Nothing hangs lower than this over a floor, so that nobody has to walk through it. */
+const HEADROOM = 2.2;
 /** A floor this far under another is a level of its own. */
 const LEVEL = 2.4;
 /** How much of it each preset grows, how far off it is drawn, and how far the full shapes last. */
@@ -152,6 +154,8 @@ export class Scenery implements GameSystem {
   /** Where somebody stood when those were put in order, and the first that has no ground yet. */
   private readonly sorted = new Vector3(Infinity, 0, 0);
   private asked = 0;
+  /** The square that is half planted. */
+  private growing: Generator<undefined, void> | null = null;
   private stale = true;
   private rooms = '';
   private built: readonly Built[] = [];
@@ -260,7 +264,7 @@ export class Scenery implements GameSystem {
   /** Grow the nearest squares first, for no longer than `budget` milliseconds. */
   private plant(budget: number): void {
     const { services, waiting, lastAt } = this;
-    if (!services || !waiting.length) return;
+    if (!services || !(waiting.length || this.growing)) return;
     const from = lastAt.x === Infinity ? services.render.camera.position : lastAt;
     const range = ({ middle }: Plot) => Math.hypot(middle.x - from.x, middle.z - from.z);
     if (Math.hypot(this.sorted.x - from.x, this.sorted.z - from.z) > STRIDE) {
@@ -270,6 +274,15 @@ export class Scenery implements GameSystem {
       this.asked = 0;
     }
     const until = performance.now() + budget;
+    // One square can take longer than there is, so it is left half done and gone on with later.
+    const work = () => {
+      while (this.growing && performance.now() < until)
+        if (this.growing.next().done) {
+          this.growing = null;
+          this.stale = true;
+        }
+    };
+    work();
     // From the nearest, past any whose ground is not here yet, and round again once all were asked.
     for (let looks = 0; looks < 64 && performance.now() < until; looks++) {
       const at = waiting.length - 1 - this.asked;
@@ -286,12 +299,13 @@ export class Scenery implements GameSystem {
         continue;
       }
       waiting.splice(at, 1);
-      this.grow(services, plot);
-      this.stale = true;
+      this.growing = this.grow(services, plot);
+      work();
     }
   }
 
-  private grow({ world, physics }: GameServices, plot: Plot): void {
+  /** Plants one square, and stops for breath after every kind. */
+  private *grow({ world, physics }: GameServices, plot: Plot): Generator<undefined, void> {
     const openings = new Openings(this.open, [plot.middle.x, plot.middle.z], SQUARE * 0.71);
     const [soft, bright, tones]: [number[], number[], number[]] = [[], [], []];
     const tone = new Color();
@@ -329,11 +343,15 @@ export class Scenery implements GameSystem {
     for (const k of order) {
       const kind = kinds[k];
       if (!kind || !(kind.sea ? wet : dry)) continue;
+      const { stance, area } = kind;
+      if (stance === 'roof' && !layered) continue;
+      if (area && !reaches(area, plot.middle.x, plot.middle.z, SQUARE * 0.71)) continue;
       const roll = dice(
         Math.imul(plot.x + 997, 73856093) ^
           Math.imul(plot.z + 499, 19349663) ^
           Math.imul(k + 1, 83492791),
       );
+      yield;
       const rows: number[][] = [];
       const firm = new Set<number[]>();
       for (let n = 0; n < kind.tries; n++) {
@@ -342,12 +360,10 @@ export class Scenery implements GameSystem {
         const lots = 1 + Math.floor(roll() * (kind.cluster?.[0] ?? 1));
         const luck = roll();
         let below = Infinity;
-        if (layered && kind.under && roll() < 0.6)
+        if (layered && kind.under && (stance === 'roof' || roll() < 0.6))
           below = (world.heightAt(cx, cz) ?? Infinity) - LEVEL;
         const first = this.look(world, cx, cz, normal, below);
-        if (!first || luck > kind.chance(first)) {
-          continue;
-        }
+        if (!first || luck > kind.chance(first) || (area && luck > belongs(area, cx, cz))) continue;
         const [own, spread] = [roll(), kind.cluster?.[1] ?? 0];
         for (let i = 0; i < lots; i++) {
           const angle = roll() * Math.PI * 2;
@@ -358,9 +374,30 @@ export class Scenery implements GameSystem {
           const level = below === Infinity ? Infinity : first.y + 1.2;
           const spot = i ? this.look(world, x, z, normal, level) : first;
           if (!spot || (i && kind.chance(spot) < 0.08)) continue;
+          // Reeds stand in fresh water, and stones lie in it. Nothing else does.
+          const wade = kind.stone || kind.name === 'reed' || stance === 'afloat' ? -99 : 0.04;
+          if (wade > 0 && spot.y < (stillWater(x, z) ?? -99) + wade) continue;
+          at.set(x, spot.y, z);
           // One large one, and smaller ones around it.
           let tall = heightFor(kind, i ? lot * 0.6 * own : own, spot.y);
-          if (below !== Infinity) {
+          if (stance === 'roof') {
+            const roof = physics.raycast([x, spot.y + 1, z], [0, 1, 0], 22, ['terrain']);
+            if (!roof || roof.normal[1] > -0.4) continue;
+            at.y = roof.point[1];
+            tall = Math.min(tall, at.y - Math.max(0, spot.y) - HEADROOM);
+            if (tall < kind.size[0]) continue;
+          } else if (stance === 'wall') {
+            const up = spot.y + 0.8 + 10 * tilt * tilt;
+            const way: Vec3 = [Math.cos(yaw * 6.283), 0, Math.sin(yaw * 6.283)];
+            const rock = physics.raycast([x, up, z], way, 5, ['terrain']);
+            if (!rock || Math.abs(rock.normal[1]) > 0.55 || rock.point[1] < 1.2) continue;
+            at.set(...rock.point);
+            normal.set(...rock.normal);
+          } else if (stance === 'afloat') {
+            const level = stillWater(x, z);
+            if (level === null || spot.y > level - 0.14) continue;
+            at.y = level + 0.015;
+          } else if (below !== Infinity) {
             const roof = physics.raycast([x, spot.y + 0.2, z], [0, 1, 0], tall, ['terrain']);
             if (roof) tall = roof.distance * 0.8;
             if (tall < kind.size[0]) continue;
@@ -371,7 +408,7 @@ export class Scenery implements GameSystem {
           if (openings.room(x, z) < kind.clear * Math.min(1, 0.4 + tall / 2) + bulk) continue;
           if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + bulk * 0.6)) continue;
           const top = Math.min(tall, 7);
-          if (covered(x, spot.y, z, top)) continue;
+          if (stance !== 'wall' && stance !== 'roof' && covered(x, spot.y, z, top)) continue;
           if (
             (kind.tall || solid) &&
             [0, 1, 2, 3].some((q) =>
@@ -384,16 +421,19 @@ export class Scenery implements GameSystem {
             )
           )
             continue;
-          low = Math.min(low, spot.y);
-          high = Math.max(high, spot.y + tall);
-          at.set(x, spot.y, z);
+          low = Math.min(low, spot.y, at.y);
+          high = Math.max(high, at.y, at.y + (stance === 'roof' ? 0 : tall));
           const heading = kind.across
             ? 0.5 + 0.7 * (yaw - 0.5) + (yaw > 0.5 ? Math.PI : 0)
-            : yaw * Math.PI * 2;
-          if (kind.stance === 'hang') {
-            down.set(normal.x, 0, normal.z);
+            : kind.lee
+              ? Math.atan2(-lee[1], lee[0]) + 0.6 * (yaw - 0.5)
+              : yaw * Math.PI * 2;
+          if (stance === 'roof' || stance === 'afloat') turn.setFromAxisAngle(upright, heading);
+          else if (stance === 'hang' || stance === 'wall') {
+            // Down the rock, also where it leans out over whoever looks at it.
+            down.set(0, -1, 0).addScaledVector(normal, normal.y);
             if (down.lengthSq() < 1e-6) down.set(1, 0, 0);
-            down.addScaledVector(normal, -down.dot(normal)).normalize();
+            down.normalize();
             side.crossVectors(normal, down).normalize();
             matrix.makeBasis(side, normal, down);
             turn.setFromRotationMatrix(matrix);
@@ -401,7 +441,7 @@ export class Scenery implements GameSystem {
             spin.setFromAxisAngle(upright, heading);
             // Stone sits into the slope a little. What grows only leans with it.
             const lean =
-              kind.stance === 'ground'
+              stance === 'ground'
                 ? 1
                 : kind.stone
                   ? 0.45
@@ -409,19 +449,19 @@ export class Scenery implements GameSystem {
                     ? 0.1
                     : mix(0.85, 0.16, smooth(spot.up, 0.4, 0.8));
             down.copy(upright).lerp(normal, lean).normalize();
-            if (kind.stance !== 'ground')
+            if (stance !== 'ground')
               down.x += (tilt - 0.5) * (kind.stone ? 0.22 : kind.tall ? 0.08 : 0.2);
             turn.setFromUnitVectors(upright, down.normalize()).multiply(spin);
           }
           // Uphill of the middle a wide foot would hang in the air, so sink it by the fall across it.
           const slope = Math.sqrt(Math.max(0, 1 - spot.up * spot.up)) / Math.max(0.3, spot.up);
-          const sunk = kind.stance === 'ground' || kind.stance === 'hang' ? 0 : slope * girth;
+          const sunk = !stance || stance === 'up' ? slope * girth : 0;
           at.y -= Math.min(
             tall * 0.3,
             sunk * (kind.stone ? 0.24 : (kind.shade ?? 0) * 0.22 + 0.03),
           );
           size.set(girth, tall, girth);
-          if (kind.stance === 'ground') size.y = Math.min(tall, 0.8);
+          if (stance === 'ground' && !solid) size.y = Math.min(tall, 0.8);
           matrix.compose(at, turn, size);
           const row = matrix.toArray();
           rows.push(row);
@@ -566,6 +606,26 @@ export class Scenery implements GameSystem {
     this.stale = true;
   }
 
+  /** The tops of all that stand near a place, of the kinds that are asked for. */
+  tops(names: readonly string[], [x, z]: readonly [number, number], metres: number): Vec3[] {
+    const found: Vec3[] = [];
+    const wanted = [...kinds.keys()].filter((k) => names.includes(kinds[k]?.name ?? ''));
+    for (const { middle, shown } of this.plots) {
+      if (Math.hypot(middle.x - x, middle.z - z) > metres + SQUARE * 0.71) continue;
+      for (const k of wanted) {
+        const rows = shown[k];
+        if (!rows) continue;
+        for (let i = 0; i < rows.length; i += 16) {
+          const [px = 0, py = 0, pz = 0] = rows.subarray(i + 12, i + 15);
+          if (Math.hypot(px - x, pz - z) > metres) continue;
+          const [ux = 0, uy = 0, uz = 0] = rows.subarray(i + 4, i + 7);
+          found.push([px + ux * 0.9, py + uy * 0.9, pz + uz * 0.9]);
+        }
+      }
+    }
+    return found;
+  }
+
   update(dt: number): void {
     const { services, all, options } = this;
     if (!services) return;
@@ -589,7 +649,7 @@ export class Scenery implements GameSystem {
     all.growSun.value = clamp(day);
     this.watchRooms();
     // Keep up with somebody moving fast, and otherwise cost next to nothing.
-    if (this.waiting.length) this.plant(this.stale ? 5 : 2.5);
+    if (this.waiting.length || this.growing) this.plant(this.stale ? 4 : 2);
     camera.updateMatrixWorld();
     camera.getWorldDirection(this.way);
     if (
@@ -640,13 +700,13 @@ export class Scenery implements GameSystem {
         // Large things are never thinned, or a view would lose its shape on a slower machine.
         const part = kind.tall ? 1 : share;
         const count = Math.max(plot.firm[k] ?? 0, Math.ceil((rows.length / 16) * part));
-        if (metres < near + SQUARE * 0.71) {
-          // The edge between the two shapes runs through this square.
+        const ends = kind.reach * further;
+        if (metres < near + SQUARE * 0.71 || metres > ends * seenFor(0) - SQUARE * 0.71) {
+          // The edge between the two shapes runs through this square, or the end of all of it.
           for (let at = 0; at < count * 16; at += 16) {
-            const off = Math.hypot(
-              (rows[at + 12] ?? 0) - position.x,
-              (rows[at + 14] ?? 0) - position.z,
-            );
+            const [x, z] = [rows[at + 12] ?? 0, rows[at + 14] ?? 0];
+            const off = Math.hypot(x - position.x, z - position.z);
+            if (off > ends * seenFor(lotOf(x, z)) + 1.5) continue;
             const isNear = off < near;
             if ((isNear ? here : there) >= kind.most) continue;
             const [into, to] = isNear ? [close, here++] : [distant, there++];

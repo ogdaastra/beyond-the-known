@@ -325,20 +325,126 @@ function lattice(x: number, z: number, seed: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-/** Slow, even variation over the ground, from 0 to 1. `metres` is the size of one patch. */
-export function drift(x: number, z: number, metres: number, seed: number): number {
-  let [total, weight] = [0, 0];
-  for (const [scale, share] of [
-    [1, 1],
-    [0.43, 0.45],
-  ] as const) {
-    const [u, v] = [x / (metres * scale), z / (metres * scale)];
-    const [i, j] = [Math.floor(u), Math.floor(v)];
-    const [s, t] = [smooth(u - i, 0, 1), smooth(v - j, 0, 1)];
-    const low = lattice(i, j, seed) * (1 - s) + lattice(i + 1, j, seed) * s;
-    const high = lattice(i, j + 1, seed) * (1 - s) + lattice(i + 1, j + 1, seed) * s;
-    total += (low * (1 - t) + high * t) * share;
-    weight += share;
-  }
-  return total / weight;
+function octave(x: number, z: number, metres: number, seed: number): number {
+  const u = x / metres;
+  const v = z / metres;
+  const i = Math.floor(u);
+  const j = Math.floor(v);
+  const s = (u - i) * (u - i) * (3 - 2 * (u - i));
+  const t = (v - j) * (v - j) * (3 - 2 * (v - j));
+  const low = lattice(i, j, seed) * (1 - s) + lattice(i + 1, j, seed) * s;
+  const high = lattice(i, j + 1, seed) * (1 - s) + lattice(i + 1, j + 1, seed) * s;
+  return low * (1 - t) + high * t;
 }
+
+/** Slow, even variation over the ground, from 0 to 1. `metres` is the size of one patch. */
+export const drift = (x: number, z: number, metres: number, seed: number): number =>
+  (octave(x, z, metres, seed) + 0.45 * octave(x, z, metres * 0.43, seed)) / 1.45;
+
+/** The parts of the land that have a look of their own, as circles whose edges run into each other. */
+const areas = {
+  landing: [[16, 86, 50]],
+  terrace: [
+    [-10, 180, 62],
+    [45, 175, 58],
+    [20, 235, 40],
+  ],
+  strand: [
+    [62, -20, 56],
+    [80, 22, 34],
+  ],
+  beach: [
+    [-35, 38, 56],
+    [-228, 4, 40],
+    [30, 30, 30],
+  ],
+  gorge: [
+    [-58, 196, 30],
+    [-59, 160, 30],
+    [-58, 122, 30],
+    [-52, 84, 28],
+  ],
+  tarn: [
+    [-150, 298, 64],
+    [-70, 226, 34],
+    [-110, 300, 40],
+  ],
+  karst: [
+    [-220, 96, 62],
+    [-220, 180, 62],
+    [-130, 128, 64],
+    [-126, 200, 48],
+    [-170, 150, 60],
+  ],
+  flats: [
+    [-300, 236, 52],
+    [-300, 330, 66],
+  ],
+  hollow: [[-308, 336, 30]],
+  fins: [
+    [-322, 146, 66],
+    [-322, 92, 46],
+  ],
+  headland: [
+    [-165, -46, 52],
+    [-312, 6, 56],
+  ],
+  hill: [
+    [28, 312, 66],
+    [-30, 330, 44],
+  ],
+  ridge: [
+    [116, 60, 44],
+    [116, 130, 48],
+    [116, 205, 48],
+    [116, 285, 48],
+    [112, 350, 40],
+  ],
+  lee: [
+    [342, 155, 32],
+    [344, 178, 34],
+    [340, 204, 34],
+  ],
+  crest: [
+    [292, 112, 44],
+    [330, 78, 46],
+    [350, 44, 44],
+    [340, 124, 34],
+  ],
+} satisfies Readonly<Record<string, readonly (readonly [x: number, z: number, radius: number])[]>>;
+export type Area = keyof typeof areas;
+
+/** How far their edges wander at this place. */
+export const stray = (x: number, z: number) => 1 + 0.36 * (drift(x, z, 24, 5) - 0.5);
+
+/** How much a place belongs to any of these, from 0 to 1. */
+export function belongs(to: readonly Area[], x: number, z: number, wander = stray(x, z)): number {
+  let most = 0;
+  for (const area of to)
+    for (const circle of areas[area]) {
+      const dx = x - circle[0];
+      const dz = z - circle[1];
+      const edge = (1.06 * circle[2]) / wander;
+      const far = dx * dx + dz * dz;
+      if (far < edge * edge) most = Math.max(most, 1 - smooth(Math.sqrt(far) / edge, 0.62, 1));
+    }
+  return most;
+}
+
+/** Whether any of these come within `metres` of a place. */
+export const reaches = (to: readonly Area[], x: number, z: number, metres: number): boolean =>
+  to.some((area) =>
+    areas[area].some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r * 1.3 + metres),
+  );
+
+/** Fresh water that hardly moves, and how high it stands. */
+const still: readonly (readonly [x: number, z: number, radius: number, level: number])[] = [
+  [3.5, 244.6, 9, 15.5],
+  [-150, 282, 26, 14.1],
+  [-181, 152, 14, 3.18],
+];
+export function stillWater(x: number, z: number): number | null {
+  return still.find(([cx, cz, radius]) => Math.hypot(x - cx, z - cz) < radius)?.[3] ?? null;
+}
+/** Where the wind goes on most days, in x and z. The sky backs it a little either way. */
+export const lee: Point = [0.598, 0.801];

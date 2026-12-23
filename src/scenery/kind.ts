@@ -1,0 +1,108 @@
+import type { GroundSample } from '../contracts';
+import { clamp, smooth } from './growth';
+import type { Form } from './land-forms';
+import type { Area } from './places';
+
+/** One place on the ground, and what the ground is like there. */
+export interface Spot {
+  readonly x: number;
+  /** Metres above the sea. */
+  readonly y: number;
+  readonly z: number;
+  /** 1 is flat and 0 is a wall. */
+  readonly up: number;
+  readonly ground: GroundSample['kind'];
+  /** 0 is dry, and 1 is where water runs or stands. */
+  readonly damp: number;
+  /** 1 under the whole sky, and 0 deep in a cave. */
+  readonly open: number;
+  /** Which patch of growth this is, at three sizes. 0 to 1. */
+  readonly broad: number;
+  readonly patch: number;
+  readonly tuft: number;
+  /** Metres that the land climbs within a few steps of here. Stones come to rest below a climb. */
+  readonly rise: () => number;
+}
+
+export interface Kind {
+  readonly name: string;
+  readonly form: Form;
+  /** Metres tall, from the smallest to the largest. */
+  readonly size: readonly [number, number];
+  /** Width as a share of height, from the narrowest to the widest. */
+  readonly girth?: readonly [number, number];
+  /** Every one of them is tinted somewhere between these two. */
+  readonly tints: readonly [number, number];
+  readonly glow?: number;
+  /** Shines at any hour. The rest wait for dark, or for deep water. */
+  readonly always?: true;
+  /**
+   * Stands upright, lies square to the ground, or hangs down the slope. The others need no ground:
+   * they grow out of a cliff, hang from a roof of rock, or lie on still water.
+   */
+  readonly stance?: 'up' | 'ground' | 'hang' | 'wall' | 'roof' | 'afloat';
+  /** The only parts of the land that have it. Left out, it grows wherever it suits. */
+  readonly area?: readonly Area[];
+  /** Its own +X is turned to where the wind mostly goes. */
+  readonly lee?: true;
+  /** Lit like the ground it covers, and not blade by blade. Its form has to be `downy`. */
+  readonly soft?: true;
+  /** Neighbours are tinted alike, so that a stand of them changes colour from one end to the other. */
+  readonly drifts?: true;
+  /** When a form that folds is folded: after dark, by day, in and out like breath, or near somebody. */
+  readonly folds?: 'dark' | 'day' | 'breath' | 'shy';
+  /** Turned across the current, not at random. */
+  readonly across?: true;
+  readonly stone?: 'dry' | 'wet';
+  /** How many spots to try in each square of ground. */
+  readonly tries: number;
+  readonly cluster?: readonly [most: number, spread: number];
+  /** Metres to keep from any path or find, on top of the space that those ask for. */
+  readonly clear: number;
+  /** Large enough to give a view its shape, so it is never thinned out. */
+  readonly tall?: true;
+  /** Also takes on ground that has rock over it. */
+  readonly under?: true;
+  /** Needs the sea over it. */
+  readonly sea?: true;
+  /** Large enough to be missed from the reflection in the water. */
+  readonly mirrored?: true;
+  /** Half of the solid part, as shares of its height. Only the large ones are solid. */
+  readonly solid?: { readonly half: readonly [number, number, number]; readonly from: number };
+  /** Radius of the soft dark under it, as a share of its height. */
+  readonly shade?: number;
+  /** Radius of the light it lets fall on the ground, as a share of its height. */
+  readonly halo?: number;
+  /** How far off the full shape is drawn, and how far off any of it is. */
+  readonly near: number;
+  readonly reach: number;
+  readonly most: number;
+  /** How likely it is to have taken here. */
+  readonly chance: (spot: Spot) => number;
+}
+
+export const between = (n: number, low: number, high: number, soft: number) =>
+  smooth(n, low - soft, low + soft) * (1 - smooth(n, high - soft, high + soft));
+
+/** How well each kind of ground holds a root. */
+const bedding: Readonly<Record<Spot['ground'], number>> = {
+  moss: 1,
+  soil: 1,
+  mud: 0.8,
+  cave: 0.6,
+  gravel: 0.5,
+  sand: 0.4,
+  rock: 0.14,
+  ash: 0.06,
+  salt: 0,
+};
+/** The same, less where water runs over it. */
+export const rooting = ({ ground, damp }: Spot) =>
+  bedding[ground] *
+  (ground === 'gravel' || ground === 'cave' ? 1 - 0.96 * smooth(damp, 0.8, 0.95) : 1);
+/** Near water, or out of the sun and the wind. Most of the high ground is neither. */
+export const kept = ({ damp, open }: Spot) =>
+  clamp(0.85 * smooth(damp, 0.05, 0.5) + 0.6 * (1 - smooth(open, 0.55, 0.96)));
+export const shade = ({ open }: Spot) => 1 - smooth(open, 0.5, 0.9);
+/** The foot of a cliff. */
+export const below = ({ rise }: Spot) => smooth(rise(), 1.8, 5);

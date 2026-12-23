@@ -1,15 +1,52 @@
-import type { BufferGeometry } from 'three';
+import { Float32BufferAttribute, Vector3, type BufferGeometry } from 'three';
 import { Growth, blend, dice, mix, smooth, type Triple } from './growth';
 
 /** Every form stands one unit tall with its foot at the origin. `far` is the same shape, cheaper. */
 export type Form = (far: boolean) => BufferGeometry;
 
-const TURN = Math.PI * 2;
+/**
+ * A form that can fold. It is built twice, open and shut, and every point carries the way from the one
+ * to the other. The two must be made of the same points in the same order.
+ */
+export function folding(make: (far: boolean, open: number) => Growth): Form {
+  return (far) => {
+    const open = make(far, 1).build();
+    const shut = make(far, 0).build();
+    const [from, to] = [open.getAttribute('position'), shut.getAttribute('position')];
+    if (from.count !== to.count) throw new Error('Cannot fold this');
+    const way = new Float32Array(from.count * 3);
+    for (let i = 0; i < way.length; i++) way[i] = (to.array[i] ?? 0) - (from.array[i] ?? 0);
+    open.setAttribute('shut', new Float32BufferAttribute(way, 3));
+    shut.dispose();
+    return open;
+  };
+}
+
+/** Faces all of a form mostly upward, so that the light falls on it as on the ground below. */
+export const downy =
+  (make: Form): Form =>
+  (far) => {
+    const form = make(far);
+    const normal = form.getAttribute('normal');
+    const way = new Vector3();
+    for (let i = 0; i < normal.count; i++) {
+      way.fromBufferAttribute(normal, i);
+      if (way.y < 0) way.negate();
+      way
+        .multiplyScalar(0.55)
+        .setY(way.y + 0.8)
+        .normalize();
+      normal.setXYZ(i, way.x, way.y, way.z);
+    }
+    return form;
+  };
+
+export const TURN = Math.PI * 2;
 /** Turns that never line up with each other. */
-const GOLD = 2.39996;
+export const GOLD = 2.39996;
 
 /** A stem that rises and leans out, falling over at the end by `fall`. */
-function arc(
+export function arc(
   angle: number,
   from: number,
   reach: number,
@@ -24,7 +61,7 @@ function arc(
     return [x * out, height * (t * (1 + fall) - fall * t ** 3) - 0.03 * (1 - t), z * out];
   });
 }
-const beside = (angle: number): Triple => [-Math.sin(angle), 0, Math.cos(angle)];
+export const beside = (angle: number): Triple => [-Math.sin(angle), 0, Math.cos(angle)];
 
 /** Straps of stiff grass that part from one foot. */
 export const tussock: Form = (far) => {
