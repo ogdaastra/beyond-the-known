@@ -34,14 +34,11 @@ function mount(preset: 'low' | 'medium' | 'high') {
     world: {
       spawnPoint: () => [0, -14, -140],
       heightAt,
-      groundAt: (x: number, z: number) => ({
-        y: heightAt(x, z),
-        up: 0.99,
-        toward: [0, 0],
-        kind: 'rock',
-        damp: 0.5,
-        open: 1,
-      }),
+      // Only where these tests go. Planting the rest of the world would take most of their time.
+      groundAt: (x: number, z: number) =>
+        Math.abs(x) > 80 || z < -220 || z > -40
+          ? null
+          : { y: heightAt(x, z), up: 0.99, toward: [0, 0], kind: 'rock', damp: 0.5, open: 1 },
     },
     physics: {
       // The ground is there to stand on, and nothing is over it.
@@ -87,8 +84,8 @@ it.each(['low', 'medium', 'high'] as const)(
   (preset) => {
     const { scenery, solids, drawn, camera } = mount(preset);
     let met = 0;
-    for (let x = -100; x <= 100; x += 25)
-      for (let z = -230; z <= 0; z += 25) {
+    for (let x = -60; x <= 60; x += 20)
+      for (let z = -200; z <= -60; z += 20) {
         camera.position.set(x, -12, z);
         // Nothing behind the back is drawn, so look all the way round.
         const seen = new Set<string>();

@@ -26,17 +26,73 @@ const ON_STONE = ['crosses_courts', 'climbs_stone', 'grazes_in_line', 'rides_war
 /** They are set down on the bed of the sea, or keep off it by themselves. */
 const ON_THE_BED = ['furls', 'keeps_ground', 'gnaws_hulls', 'circles_at_night'];
 
+const read = <T>(folder: string): T[] =>
+  readdirSync(join(content, folder))
+    .filter((file) => file.endsWith('.json'))
+    .flatMap((file) => {
+      const data = JSON.parse(readFileSync(join(content, folder, file), 'utf8')) as T | T[];
+      return Array.isArray(data) ? data : [data];
+    });
+
+interface Found {
+  readonly id: string;
+  readonly region: string;
+  readonly deprecated?: boolean;
+  readonly location?: { readonly position: [number, number, number] };
+}
+interface Sites {
+  readonly id: string;
+  readonly sites: readonly (readonly [x: number, z: number, scale: number, below?: number])[];
+}
+interface Wreck {
+  readonly id: string;
+  readonly at: readonly [number, number];
+  readonly below?: number;
+}
+
+/** East of this everything stands on stone that somebody laid, which is not part of the land. */
+const CITY = 150;
+/** So does this one, at the front of the rooms in the headland. */
+const ON_LAID_STONE = new Set(['basin_northern_rim_datum']);
+
 let ground: Ground;
 let land: Awaited<ReturnType<typeof survey>>;
+// All of the land is read and walked once, for every test here. A busy machine takes a while.
 beforeAll(async () => {
   [ground, land] = [await readLand(), await survey([16, 8, 80])];
-});
+}, 30_000);
 const floor = (x: number, z: number, below?: number) => {
   const y = ground.heightAt(x, z, below);
   if (y === null) throw new Error(`No ground at ${String(x)}, ${String(z)}`);
   return y;
 };
 const alive = bundle.creatures.filter(({ habit, deprecated }) => habit && !deprecated);
+
+it('has a way out of every place that anybody can get into', () => {
+  expect(land.traps(4)).toEqual([]);
+});
+
+it('leaves nothing worth finding out of reach', () => {
+  const lost = read<Found>('discoveries')
+    .filter(({ region, deprecated }) => region !== 'silent_city' && !deprecated)
+    .filter(({ id }) => !ON_LAID_STONE.has(id))
+    .filter(({ location }) => location && !land.reaches(...location.position))
+    .map(({ id }) => id);
+  expect(lost).toEqual([]);
+});
+
+it('has a way to every piece of material and every wreck', () => {
+  const lost: string[] = [];
+  const visit = (id: string, x: number, z: number, below?: number) => {
+    if (x > CITY) return;
+    const y = ground.heightAt(x, z, below);
+    if (y === null || !land.reaches(x, y, z)) lost.push(`${id} at ${String(x)},${String(z)}`);
+  };
+  for (const { id, sites } of read<Sites>('deposits'))
+    for (const [x, z, , below] of sites) visit(id, x, z, below);
+  for (const { id, at, below } of read<Wreck>('salvage')) visit(id, at[0], at[1], below);
+  expect(lost).toEqual([]);
+});
 
 it('sets every find on the ground, inside its own region', () => {
   for (const { id, region, location, deprecated } of bundle.discoveries) {

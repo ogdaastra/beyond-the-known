@@ -31,7 +31,19 @@ export interface Hollow {
 
 /** Floors in every column from the lowest up: level, roof above, and how flat it is. */
 async function columns() {
-  const hits: number[][] = Array.from({ length: WIDE * DEEP }, () => []);
+  // Every crossing of a column with a face: how high, how flat, and which column. There are millions,
+  // so they are kept in plain rows of numbers, and each points at the one before it in its column.
+  let [high, tilt, before] = [
+    new Float64Array(2 ** 21),
+    new Float64Array(2 ** 21),
+    new Int32Array(2 ** 21),
+  ];
+  let many = 0;
+  const last = new Int32Array(WIDE * DEEP).fill(-1);
+  const larger = <T extends Float64Array | Int32Array>(old: T, into: T): T => {
+    into.set(old);
+    return into;
+  };
   for (const file of readdirSync(tiles)) {
     const name = /^land_([ew])(\d+)_([ns])(\d+)\.bin$/.exec(file);
     if (!name) continue;
@@ -68,27 +80,37 @@ async function columns() {
           const u = ((z - az) * (cx - ax) - (x - ax) * (cz - az)) / area,
             v = ((bz - az) * (x - ax) - (bx - ax) * (z - az)) / area;
           if (u < 0 || v < 0 || u + v > 1) continue;
-          hits[z * WIDE + x]?.push(ay + u * (by - ay) + v * (cy - ay), up);
+          if (many === high.length) {
+            high = larger(high, new Float64Array(2 * many));
+            tilt = larger(tilt, new Float64Array(2 * many));
+            before = larger(before, new Int32Array(2 * many));
+          }
+          high[many] = ay + u * (by - ay) + v * (cy - ay);
+          tilt[many] = up;
+          before[many] = last[z * WIDE + x] ?? -1;
+          last[z * WIDE + x] = many++;
         }
     }
   }
   const starts = new Int32Array(WIDE * DEEP + 1);
   const spans: number[] = [];
-  hits.forEach((hit, column) => {
+  const order: number[] = [];
+  for (let column = 0; column < last.length; column++) {
     starts[column] = spans.length / 3;
-    const order = Array.from({ length: hit.length / 2 }, (_, i) => i);
-    order.sort((a, b) => (hit[2 * a] ?? 0) - (hit[2 * b] ?? 0));
+    order.length = 0;
+    for (let i = last[column] ?? -1; i >= 0; i = before[i] ?? -1) order.push(i);
+    // As they were met, so that two at one height stay in that order.
+    order.reverse().sort((a, b) => (high[a] ?? 0) - (high[b] ?? 0));
     let floor = -1;
     for (const i of order) {
-      const y = hit[2 * i] ?? 0;
-      if ((hit[2 * i + 1] ?? 0) > 0) floor = i;
+      if ((tilt[i] ?? 0) > 0) floor = i;
       else if (floor >= 0) {
-        spans.push(hit[2 * floor] ?? 0, y, hit[2 * floor + 1] ?? 0);
+        spans.push(high[floor] ?? 0, high[i] ?? 0, tilt[floor] ?? 0);
         floor = -1;
       }
     }
-    if (floor >= 0) spans.push(hit[2 * floor] ?? 0, Infinity, hit[2 * floor + 1] ?? 0);
-  });
+    if (floor >= 0) spans.push(high[floor] ?? 0, Infinity, tilt[floor] ?? 0);
+  }
   starts[WIDE * DEEP] = spans.length / 3;
   return { starts, spans: Float32Array.from(spans) };
 }
@@ -118,13 +140,16 @@ export async function survey(landing: readonly [x: number, y: number, z: number]
     if (rise <= 1 && (flat(a) > 0.66 || flat(b) > 0.72)) return true;
     return rise <= PULL_UP && flat(b) >= 0.72 && flat(a) >= 0.66 && ra > fb + 1.8;
   }
-  function* beside(i: number) {
+  /** Calls `visit` for every floor in the four columns round this one. */
+  function beside(i: number, visit: (b: number) => void) {
     const c = home[i] ?? 0,
       x = c % WIDE;
-    for (const next of [x ? c - 1 : -1, x < WIDE - 1 ? c + 1 : -1, c - WIDE, c + WIDE]) {
+    for (let side = 0; side < 4; side++) {
+      if ((side === 0 && !x) || (side === 1 && x === WIDE - 1)) continue;
+      const next = c + (side === 0 ? -1 : side === 1 ? 1 : side === 2 ? -WIDE : WIDE);
       if (next < 0 || next >= WIDE * DEEP) continue;
       const end = starts[next + 1] ?? 0;
-      for (let b = starts[next] ?? 0; b < end; b++) yield b;
+      for (let b = starts[next] ?? 0; b < end; b++) visit(b);
     }
   }
   function spread(from: number, back: boolean): Uint8Array {
@@ -135,11 +160,11 @@ export async function survey(landing: readonly [x: number, y: number, z: number]
     seen[from] = 1;
     for (let head = 0; head < tail; head++) {
       const a = queue[head] ?? 0;
-      for (const b of beside(a)) {
-        if (seen[b] || !(back ? passes(b, a) : passes(a, b))) continue;
+      beside(a, (b) => {
+        if (seen[b] || !(back ? passes(b, a) : passes(a, b))) return;
         seen[b] = 1;
         queue[tail++] = b;
-      }
+      });
     }
     return seen;
   }
@@ -168,11 +193,12 @@ export async function survey(landing: readonly [x: number, y: number, z: number]
       for (let a = stack.pop(); a !== undefined; a = stack.pop()) {
         if (flat(a) > 0.75) level++;
         if (flat(a) > flat(best)) best = a;
-        for (const b of beside(a))
-          if (!seen[b] && pick(b) && Math.abs(floor(b) - floor(a)) < 2) {
-            seen[b] = 1;
-            stack.push(b);
-          }
+        const here = floor(a);
+        beside(a, (b) => {
+          if (seen[b] || !pick(b) || Math.abs(floor(b) - here) >= 2) return;
+          seen[b] = 1;
+          stack.push(b);
+        });
       }
       const c = home[best] ?? 0;
       if (level >= least)
