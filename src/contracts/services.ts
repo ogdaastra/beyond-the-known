@@ -196,6 +196,8 @@ export interface ColliderDesc {
   readonly turn?: number;
   /** Radians that its own +X is raised above level, for ramps and stairs. Applied before `turn`. */
   readonly lean?: number;
+  /** For something that lies any way at all. Takes the place of both. */
+  readonly rotation?: readonly [x: number, y: number, z: number, w: number];
   readonly group: CollisionGroup;
   readonly sensor?: boolean;
   readonly userData?: string;

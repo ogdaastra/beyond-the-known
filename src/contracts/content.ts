@@ -510,6 +510,10 @@ export const vehicleEffectsSchema = z
     noise: factor,
     /** Damage taken from knocks and from pressure. */
     wear: factor,
+    /** How well wheels hold the ground. */
+    grip: factor,
+    /** What the film on its roof makes of daylight. */
+    film: factor,
     /** Charge it can hold. */
     cell: z.number().int().min(1).max(500),
     /** Cargo spaces. */

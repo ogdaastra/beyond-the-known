@@ -407,7 +407,7 @@ function tub(): Forge {
 }
 
 /** The right hand, on its column. +X is still forward and the pivot is at the origin. */
-function grip(): Forge {
+export function grip(): Forge {
   const f = new Forge(0);
   f.rock(seal, 0.05, { grain: 0 }, 1);
   f.tube(steel, 0.012, 0.016, 0.12, 8, { at: [0, 0.05, 0], grain: 0 });

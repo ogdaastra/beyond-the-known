@@ -106,7 +106,10 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
         .setCollisionGroups(membership(desc.group));
       const half = (desc.turn ?? 0) / 2;
       const lean = (desc.lean ?? 0) / 2;
-      if (half || lean)
+      if (desc.rotation) {
+        const [x, y, z, w] = desc.rotation;
+        shape.setRotation({ x, y, z, w });
+      } else if (half || lean)
         shape.setRotation({
           x: Math.sin(half) * Math.sin(lean),
           y: Math.sin(half) * Math.cos(lean),
