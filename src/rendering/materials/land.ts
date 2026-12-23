@@ -1,5 +1,5 @@
 import { DataTexture, MeshLambertMaterial, type Texture } from 'three';
-import type { LandSkin } from '../../world';
+import type { LandSkin } from '../../contracts';
 import type { createCoastFinishes } from './coast';
 import { scatterScree } from './scree';
 import { createStrand } from './strand';

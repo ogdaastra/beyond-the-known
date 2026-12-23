@@ -73,11 +73,11 @@ import {
 import { withRelief } from './rendering/coast-relief';
 import { VisorFilm } from './rendering/visor-film';
 import { createCoastFinishes } from './rendering/materials/coast';
+import { plantGeometry } from './rendering/materials/coastal';
 import { createLandSkin } from './rendering/materials/land';
 import { attachShelf } from './rendering/materials/shelf';
 import { attachRuinsSeabed } from './rendering/materials/ruins-seabed';
 import { attachRibs } from './rendering/materials/mount-ribs';
-import { attachStoryKit } from './rendering/materials/story-kit';
 import { attachStage } from './rendering/materials/stage';
 import { cullTerrain } from './rendering/terrain-ranges';
 import { recordedChapters } from './ui/chapters';
@@ -135,7 +135,7 @@ import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { courtCradle, mountReturn, returnCradle } from './world/homeward';
 import { mountLookout } from './world/lookout';
-import { mountBasin } from './world/basin';
+import { controlsAt, mountBasin, openGround } from './world/basin';
 import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } from './world/city';
 import { cityControls } from './city-controls';
 import { SailGear } from './gameplay/sail';
@@ -386,7 +386,7 @@ async function boot(): Promise<void> {
           radius: 3,
           reason: 'Too close to the landing place.',
         },
-        ...builtOver().map((place) => ({
+        ...[...openGround, ...builtOver()].map((place) => ({
           ...place,
           reason: 'The old stone will not take a footing.',
         })),
@@ -426,7 +426,6 @@ async function boot(): Promise<void> {
     ...(kit && { survival: kit.survival }),
   };
 
-  const removeStoryKit = streamed ? attachStoryKit(services, coast?.finish) : undefined;
   const orbitOnly = params.has('debug') && params.has('orbit');
   const orbit = createDebugOrbitCameraSystem();
   const interaction = new InteractionSystem(undefined, () =>
@@ -501,10 +500,12 @@ async function boot(): Promise<void> {
         }
       : {},
   );
-  const basinControl = streamed && !orbitOnly ? basinMechanism(content, interaction) : null;
+  const basinControl =
+    streamed && !orbitOnly ? basinMechanism(content, interaction, controlsAt) : null;
   const stones = streamed
     ? mountBasin(
         { physics, bus, render: cullTerrain(render), world },
+        plantGeometry('cup', false),
         basinControl
           ? {
               puzzle: basinControl.binding().puzzle,
@@ -639,7 +640,6 @@ async function boot(): Promise<void> {
         removeLookout?.();
         stopLight?.();
         stopRestore?.();
-        removeStoryKit?.();
         removeStage?.();
         ribs?.dispose();
         ruinsSeabed?.dispose();

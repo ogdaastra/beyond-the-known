@@ -77,9 +77,7 @@ export function createOpenSky() {
       const { min, size, pitch } = chart;
       const cell = (v: number, axis: 0 | 1 | 2) =>
         Math.min(size[axis] - 1, Math.max(0, Math.floor((v - min[axis]) / pitch)));
-      return (
-        (values[(cell(y, 1) * size[2] + cell(z, 2)) * size[0] + cell(x, 0)] ?? 255) / 255
-      );
+      return (values[(cell(y, 1) * size[2] + cell(z, 2)) * size[0] + cell(x, 0)] ?? 255) / 255;
     },
     install(material: Material, shader: WebGLProgramParametersWithUniforms) {
       if (!shader.fragmentShader.includes('#include <lights_fragment_begin>')) return;

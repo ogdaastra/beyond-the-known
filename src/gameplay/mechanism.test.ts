@@ -10,12 +10,15 @@ function setup() {
   const notifyPuzzleSolved = vi.fn(() => []);
   const targets: EntityId[] = [];
   const release = vi.fn();
-  const unit = new BasinMechanism({
-    register: (id) => {
-      targets.push(id);
-      return release;
+  const unit = new BasinMechanism(
+    {
+      register: (id) => {
+        targets.push(id);
+        return release;
+      },
     },
-  });
+    [0, 1, 0],
+  );
   const removeCollider = vi.fn();
   unit.init({
     bus,
@@ -101,14 +104,20 @@ it('selects only active basin content and ignores author-facing explanations', (
     explainedBy: ['unknown'],
     spoilerTier: 0,
   });
-  expect(basinMechanism({ puzzle: () => undefined }, interactions)).toBeNull();
+  expect(basinMechanism({ puzzle: () => undefined }, interactions, [0, 1, 0])).toBeNull();
   expect(
-    basinMechanism({ puzzle: () => ({ ...definition, deprecated: true }) }, interactions),
+    basinMechanism(
+      { puzzle: () => ({ ...definition, deprecated: true }) },
+      interactions,
+      [0, 1, 0],
+    ),
   ).toBeNull();
   expect(
-    basinMechanism({ puzzle: () => ({ ...definition, region: 'other' }) }, interactions),
+    basinMechanism({ puzzle: () => ({ ...definition, region: 'other' }) }, interactions, [0, 1, 0]),
   ).toBeNull();
-  expect(basinMechanism({ puzzle: () => definition }, interactions)).toBeInstanceOf(BasinMechanism);
+  expect(basinMechanism({ puzzle: () => definition }, interactions, [0, 1, 0])).toBeInstanceOf(
+    BasinMechanism,
+  );
 });
 it('supports other control ranges and latches until a validated restore', () => {
   const target = [1, 1];

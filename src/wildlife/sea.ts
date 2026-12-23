@@ -44,7 +44,7 @@ export interface Sea {
   readonly time: number;
   readonly still: boolean;
   /** Height of the bed, or null where nothing is loaded. */
-  floor(x: number, z: number): number | null;
+  floor(x: number, z: number, below?: number): number | null;
   /** Light in the water where something small was disturbed, or silt from the bed. */
   stir(kind: Mote, at: Vec3, push: Vec3, size: number, life: number): void;
 }
@@ -126,8 +126,8 @@ export class Rover {
     v[1] += (dy * want - v[1]) * pull;
     v[2] += (dz * want - v[2]) * pull;
     // Look a second ahead, so that it rises over a bank instead of stopping at one.
-    const ahead = sea.floor(p[0] + v[0], p[2] + v[2]);
-    const here = sea.floor(p[0], p[2]);
+    const ahead = sea.floor(p[0] + v[0], p[2] + v[2], p[1] + 2);
+    const here = sea.floor(p[0], p[2], p[1] + 2);
     const bed = Math.max(ahead ?? -Infinity, here ?? -Infinity) + this.clear;
     if (p[1] < bed) v[1] += Math.min(6, (bed - p[1]) * 3) * Math.min(1, dt * 4);
     for (const k of [0, 1, 2] as const) p[k] += v[k] * dt;

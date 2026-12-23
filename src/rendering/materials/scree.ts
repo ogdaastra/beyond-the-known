@@ -9,7 +9,7 @@ import {
   MeshLambertMaterial,
   Vector3,
 } from 'three';
-import type { LandTile } from '../../world';
+import type { LandTile } from '../../contracts';
 import { SORTED } from '../scene-detail';
 
 const span = 128;
@@ -167,11 +167,21 @@ export function scatterScree({ root, tile, groundAt }: LandTile): (() => void) |
         // Stone gathers at the feet of rock and along water. Sand and ash bury it.
         const { up = 0, kind = 'rock', damp = 0, y: bed = 0 } = lie ?? {};
         const loose =
-          kind === 'gravel' || kind === 'cave' ? 0.3 : kind === 'sand' || kind === 'ash' ? -0.34 : 0;
+          kind === 'gravel' || kind === 'cave'
+            ? 0.3
+            : kind === 'sand' || kind === 'ash'
+              ? -0.34
+              : 0;
         const roll = random();
         if (!lie || up < 0.62 || bed < -45 || roll > 0.52 + loose + vein * 0.36) continue;
         const green =
-          kind === 'moss' ? 0.75 : kind === 'soil' ? 0.12 + 0.6 * damp : kind === 'sand' ? -0.1 : -0.6;
+          kind === 'moss'
+            ? 0.75
+            : kind === 'soil'
+              ? 0.12 + 0.6 * damp
+              : kind === 'sand'
+                ? -0.1
+                : -0.6;
         const yaw = 0.54 + 0.4 * Math.sin(b * 0.53) + 0.24 * random();
         const size = 0.045 + 0.21 * random() ** 2;
         const fragments = 4 + Math.floor(10 * random());

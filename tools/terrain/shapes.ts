@@ -73,7 +73,10 @@ const pad = ([a, b, c, d, e, f]: Box, by: number): Box => [
   e + by,
   f + by,
 ];
-function around(points: readonly (readonly (number | undefined)[])[], reach: (i: number) => number): Box {
+function around(
+  points: readonly (readonly (number | undefined)[])[],
+  reach: (i: number) => number,
+): Box {
   const box: [number, number, number, number, number, number] = [
     Infinity,
     Infinity,
@@ -154,7 +157,8 @@ export function mesa(
       let side = flat + (y - foot) * steep;
       for (const [middle, half, deep] of soft) {
         const wave = 1 + 0.5 * noise(x / 19, 9, z / 19);
-        side += deep * wave * (1 - smooth(abs(y - middle - 0.8 * noise(x / 31, 7, z / 31)), 0, half));
+        side +=
+          deep * wave * (1 - smooth(abs(y - middle - 0.8 * noise(x / 31, 7, z / 31)), 0, half));
       }
       side += face(x, y, z);
       return max(smax(side, over, round), foot - y);
@@ -296,9 +300,7 @@ export function road(
   options: { lean?: number; wild?: number; top?: number; fill?: number; paint?: Paint } = {},
 ): Piece[] {
   const { lean = 0.55, wild = 0.5, top = 60, fill = 0.7, paint } = options;
-  const wider = points.map(
-    ([x, y, z, half]): Step => [x, y, z, half + 0.4],
-  );
+  const wider = points.map(([x, y, z, half]): Step => [x, y, z, half + 0.4]);
   return [
     causeway(wider, { lean: fill, wild, ...(paint && { paint }) }),
     cutting(points, { lean, wild, top, ...(paint && { paint }) }),
@@ -348,9 +350,7 @@ export function blob(
       let d = far < 0.2 ? -least * (1 - far) : ((far - 1) * far) / slopeOf;
       if (abs(d) < 4 && wild > 0)
         d += wild * (0.8 * rough(x / 5.2, y / 4.4, z / 5.2) + 0.45 * face(x, y, z));
-      return floor === -Infinity
-        ? d
-        : smax(d, floor - y + 0.18 * noise(x / 3.3, 6, z / 3.3), 0.6);
+      return floor === -Infinity ? d : smax(d, floor - y + 0.18 * noise(x / 3.3, 6, z / 3.3), 0.6);
     },
   };
 }
@@ -358,7 +358,15 @@ export function blob(
 /** A hole straight down, wider or narrower at the top than at the bottom. */
 export function shaft(
   [x0, z0]: P2,
-  { floor, top, low, high, wild = 1, k = 1, paint }: {
+  {
+    floor,
+    top,
+    low,
+    high,
+    wild = 1,
+    k = 1,
+    paint,
+  }: {
     floor: number;
     top: number;
     /** Radius at the floor and at the top. */

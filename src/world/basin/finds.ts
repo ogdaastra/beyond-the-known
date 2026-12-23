@@ -17,7 +17,12 @@ export const caveFronds = cavePools.flatMap(([x, y, z, r], n) =>
   Array.from({ length: Math.round(3 + r * 4) }, (_, i) => {
     const a = i * 2.39996 + n;
     const far = r + 0.42 + 0.35 * pick(i, x, z);
-    return [x + far * Math.cos(a), y - 0.1, z + far * Math.sin(a), 0.32 + 0.3 * pick(i, z, n)] as const;
+    return [
+      x + far * Math.cos(a),
+      y - 0.1,
+      z + far * Math.sin(a),
+      0.32 + 0.3 * pick(i, z, n),
+    ] as const;
   }),
 );
 
@@ -25,7 +30,12 @@ const [dx, dy, dz] = drowned.dish;
 export const dishFronds = Array.from({ length: 34 }, (_, i) => {
   const a = i * 2.39996;
   const far = 3.9 + 2.1 * pick(i, 4, 4);
-  return [dx + far * Math.cos(a), dy - 0.05, dz + far * Math.sin(a), 0.6 + 0.9 * pick(i, 1, 9)] as const;
+  return [
+    dx + far * Math.cos(a),
+    dy - 0.05,
+    dz + far * Math.sin(a),
+    0.6 + 0.9 * pick(i, 1, 9),
+  ] as const;
 });
 
 /** One stone, set up on the highest place for a long way round, with a cap of metal. */
@@ -94,7 +104,12 @@ function buildCrack(m: Mason) {
       const high = 0.24 + 0.16 * pick(i, s, 5) * (1 - Math.abs(a[0]) / 3);
       m.loft(
         [
-          [at(a[0], -0.4, a[1]), at(b[0], -0.4, b[1]), at(b[0], -0.4, s * 1), at(a[0], -0.4, s * 1)],
+          [
+            at(a[0], -0.4, a[1]),
+            at(b[0], -0.4, b[1]),
+            at(b[0], -0.4, s * 1),
+            at(a[0], -0.4, s * 1),
+          ],
           [
             at(a[0], high, a[1]),
             at(b[0], high, b[1]),
@@ -162,7 +177,14 @@ function buildDrowned(m: Mason) {
     const [u, v] = [dx + 6.6 * Math.cos(a), dz - 6.6 * Math.sin(a)];
     const high = 2 + 2.4 * pick(i, 3, 3);
     m.block([u, dy + high / 2 - 0.4, v], [0.34, high / 2 + 0.4, 0.8], old.slate, { turn: a });
-    m.post([dx + 6 * Math.cos(a), dy - 0.3, dz - 6 * Math.sin(a)], 0.34, 0.24, high * 0.8, old.pale, 7);
+    m.post(
+      [dx + 6 * Math.cos(a), dy - 0.3, dz - 6 * Math.sin(a)],
+      0.34,
+      0.24,
+      high * 0.8,
+      old.pale,
+      7,
+    );
   }
   // The rim of the dish.
   for (let i = 0; i < 24; i++) {

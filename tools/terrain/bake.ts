@@ -80,7 +80,9 @@ async function work({ step, tiles }: Job): Promise<unknown> {
       for (let y = AIR_LOW; y < AIR_HIGH; y += AIR)
         for (let k = 0; k < TILE; k += AIR)
           for (let i = 0; i < TILE; i += AIR)
-            values.push(airAt(columns, x * TILE + i + AIR / 2, y + AIR / 2, z * TILE + k + AIR / 2));
+            values.push(
+              airAt(columns, x * TILE + i + AIR / 2, y + AIR / 2, z * TILE + k + AIR / 2),
+            );
       parts[`${x},${z}`] = values;
     }
     return parts;
@@ -100,7 +102,9 @@ async function share(step: Job['step'], tiles: Job['tiles']): Promise<Record<str
       for (let next = waiting.shift(); next; next = waiting.shift()) {
         const job: Job = { step, tiles: [next] };
         const result = await new Promise((resolve, reject) => {
-          const child = fork(fileURLToPath(import.meta.url), [], { env: { ...process.env, BAKE: JSON.stringify(job) } });
+          const child = fork(fileURLToPath(import.meta.url), [], {
+            env: { ...process.env, BAKE: JSON.stringify(job) },
+          });
           child.on('message', resolve);
           child.on('exit', (code) => {
             if (code) reject(new Error(`${step} failed on ${next?.join() ?? ''}`));
@@ -154,7 +158,9 @@ if (given) {
     for (const [key, { bytes: size, corners, triangles }] of Object.entries(reports)) {
       bytes += size;
       triangles.forEach((n, i) => (totals[i] = (totals[i] ?? 0) + n));
-      console.log(`  ${key}: ${corners} corners, ${triangles.join(' / ')} triangles, ${(size / 1024).toFixed(0)} kB`);
+      console.log(
+        `  ${key}: ${corners} corners, ${triangles.join(' / ')} triangles, ${(size / 1024).toFixed(0)} kB`,
+      );
     }
     log(`finished: ${totals.join(' / ')} triangles, ${(bytes / 1024).toFixed(0)} kB`);
     if (quick) process.exit(0);

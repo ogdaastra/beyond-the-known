@@ -259,20 +259,26 @@ export function detail(x: number, z: number, y: number): number {
   // The landing itself is level.
   const pad = 1 - smooth(Math.hypot((x - 18) / 1.25, z - 80), 9, 20);
   // Dunes lie across the wind on the strand, with a long side and a steep one.
-  const strand = smooth(x, 28, 44) * (1 - smooth(x, 78, 92)) * (1 - smooth(z, 34, 52)) * smooth(y, 1.2, 3);
+  const strand =
+    smooth(x, 28, 44) * (1 - smooth(x, 78, 92)) * (1 - smooth(z, 34, 52)) * smooth(y, 1.2, 3);
   if (strand > 0) {
     const run = (0.86 * x - 0.51 * z + 5 * noise(x / 31, 4, z / 31)) / 19;
     const part = run - Math.floor(run);
     more += strand * 2.1 * (part < 0.7 ? part / 0.7 : (1 - part) / 0.3) - strand * 0.8;
   }
-  const flats = smooth(-x, 236, 262) * smooth(z, 206, 226) * (1 - smooth(z, 350, 372)) * smooth(y, 6, 10);
+  const flats =
+    smooth(-x, 236, 262) * smooth(z, 206, 226) * (1 - smooth(z, 350, 372)) * smooth(y, 6, 10);
   if (flats > 0) {
     const run = (0.42 * x + 0.91 * z + 9 * noise(x / 47, 5, z / 47)) / 34;
     const part = run - Math.floor(run);
     more += flats * (3.2 * (part < 0.74 ? smooth(part, 0, 0.74) : 1 - smooth(part, 0.74, 1)) - 1.3);
   }
   // The meadow is hummocky where it is not wet.
-  const meadow = smooth(-x, 60, 90) * (1 - smooth(-x, 214, 236)) * smooth(z, 240, 256) * (1 - smooth(z, 340, 360));
+  const meadow =
+    smooth(-x, 60, 90) *
+    (1 - smooth(-x, 214, 236)) *
+    smooth(z, 240, 256) *
+    (1 - smooth(z, 340, 360));
   more += meadow * 0.5 * smooth(y, 13.4, 15) * noise(x / 6, 7, z / 6);
   // Sea bed: long bars of sand.
   if (y < -1) more += 0.7 * noise(x / 17, 6, z / 34) * smooth(-y, 1, 5);
@@ -576,7 +582,8 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       paint: 'rock',
     }),
     mesa(westCliffs, {
-      top: (x, z) => 22 + 3 * smooth(-x, 280, 350) + 1.8 * noise(x / 26, 3, z / 26) - 5 * smooth(z, 36, 66),
+      top: (x, z) =>
+        22 + 3 * smooth(-x, 280, 350) + 1.8 * noise(x / 26, 3, z / 26) - 5 * smooth(z, 36, 66),
       foot: -14,
       soft: [
         [1.4, 2.6, 4],
@@ -627,14 +634,105 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
   for (const [x, z, r, base, high] of tors) list.push(...tor([x, z], { r, base, high }));
 
   // Scree and fallen blocks at the feet of the cliffs.
-  fallen([[-30, 100], [-6, 99], [30, 98], [58, 98]], 16, [0.7, 2.6], 11, 3);
-  fallen([[-236, 52], [-200, 42], [-150, 42], [-110, 54], [-84, 80]], 26, [0.8, 3], 12, 4);
-  fallen([[84, 116], [80, 84], [86, 52], [90, 0], [84, -24]], 18, [0.8, 3.2], 13, 4);
-  fallen([[-54, 268], [-56, 300], [-58, 340]], 14, [0.8, 2.8], 14, 4);
-  fallen([[-232, -80], [-170, -106], [-120, -98], [-92, -60]], 22, [1.2, 4.2], 15, 6);
-  fallen([[-366, 60], [-366, 10], [-350, -40], [-300, -66], [-256, -50]], 26, [1.2, 4.6], 16, 6);
-  fallen([[-268, 100], [-280, 130], [-298, 120], [-312, 130], [-316, 172]], 14, [0.6, 1.5], 17, 3);
-  fallen([[-96, 350], [-150, 352], [-200, 358], [-240, 350]], 18, [0.8, 3], 18, 4);
+  fallen(
+    [
+      [-30, 100],
+      [-6, 99],
+      [30, 98],
+      [58, 98],
+    ],
+    16,
+    [0.7, 2.6],
+    11,
+    3,
+  );
+  fallen(
+    [
+      [-236, 52],
+      [-200, 42],
+      [-150, 42],
+      [-110, 54],
+      [-84, 80],
+    ],
+    26,
+    [0.8, 3],
+    12,
+    4,
+  );
+  fallen(
+    [
+      [84, 116],
+      [80, 84],
+      [86, 52],
+      [90, 0],
+      [84, -24],
+    ],
+    18,
+    [0.8, 3.2],
+    13,
+    4,
+  );
+  fallen(
+    [
+      [-54, 268],
+      [-56, 300],
+      [-58, 340],
+    ],
+    14,
+    [0.8, 2.8],
+    14,
+    4,
+  );
+  fallen(
+    [
+      [-232, -80],
+      [-170, -106],
+      [-120, -98],
+      [-92, -60],
+    ],
+    22,
+    [1.2, 4.2],
+    15,
+    6,
+  );
+  fallen(
+    [
+      [-366, 60],
+      [-366, 10],
+      [-350, -40],
+      [-300, -66],
+      [-256, -50],
+    ],
+    26,
+    [1.2, 4.6],
+    16,
+    6,
+  );
+  fallen(
+    [
+      [-268, 100],
+      [-280, 130],
+      [-298, 120],
+      [-312, 130],
+      [-316, 172],
+    ],
+    14,
+    [0.6, 1.5],
+    17,
+    3,
+  );
+  fallen(
+    [
+      [-96, 350],
+      [-150, 352],
+      [-200, 358],
+      [-240, 350],
+    ],
+    18,
+    [0.8, 3],
+    18,
+    4,
+  );
 
   // ---- The gorge. It is narrower at the top than at the water. ----
   list.push(
@@ -652,7 +750,18 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       { lean: -0.25, foot: 13.4, wild: 0.5, k: 2 },
     ),
   );
-  fallen([[-58, 186], [-60, 150], [-56, 118], [-50, 96]], 16, [0.6, 2.1], 21, 4);
+  fallen(
+    [
+      [-58, 186],
+      [-60, 150],
+      [-56, 118],
+      [-50, 96],
+    ],
+    16,
+    [0.6, 2.1],
+    21,
+    4,
+  );
   // A side stream's slot, dry now, that turns out to lead somewhere.
   list.push(
     cutting(
@@ -725,16 +834,6 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ],
       { lean: 0.22, wild: 0.7 },
     ),
-    passage(
-      [
-        [74, 9.6, 96, 2.8, 3.8],
-        [90, 8.8, 104, 2.2, 3.6],
-        [106, 6.8, 100, 1.7, 3],
-        [120, 4.2, 92, 2.4, 3.8],
-        [139, 1.8, 84, 3, 4.4],
-      ],
-      { wild: 0.8 },
-    ),
     // The stair on the far side, down to the strait.
     ...road(
       [
@@ -765,6 +864,17 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [108, 42.4, 110, 3],
       ],
       { lean: 0.1, fill: 0.35 },
+    ),
+    // The tunnel comes after the roads, which would fill it.
+    passage(
+      [
+        [74, 9.6, 96, 2.8, 3.8],
+        [90, 8.8, 104, 2.2, 3.6],
+        [106, 6.8, 100, 1.7, 3],
+        [120, 4.2, 92, 2.4, 3.8],
+        [139, 1.8, 84, 3, 4.4],
+      ],
+      { wild: 0.8 },
     ),
   );
 
@@ -899,7 +1009,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ],
       { wild: 0.5 },
     ),
-    blob([-136, 11, 142], [6.5, 3.4, 5.4], { floor: 9.9, wild: 0.5 }),
+    blob([-136, 11, 143.4], [6.8, 3.4, 8], { floor: 9.9, wild: 0.5 }),
     shaft([-103, 170], { floor: 8.4, top: 26, low: 7.4, high: 9.4, wild: 1 }),
     ...road(
       [
@@ -1223,7 +1333,18 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
   // A hole in the bed of the bay, where something is.
   const [px, py, pz] = plan.drowned.dish;
   list.push(shaft([px, pz], { floor: py - 0.1, top: -5, low: 7, high: 9.6, wild: 0.7, k: 1.6 }));
-  fallen([[-70, -20], [-62, -50], [4, -50], [30, -90]], 22, [0.9, 3.4], 31, 14);
+  fallen(
+    [
+      [-70, -20],
+      [-62, -50],
+      [4, -50],
+      [30, -90],
+    ],
+    22,
+    [0.9, 3.4],
+    31,
+    14,
+  );
   return list;
 }
 
@@ -1334,7 +1455,9 @@ export const cover: readonly Cover[] = [
     paint: 'ash',
     box: everywhere(-356, 196, -226, 372),
     at: (x, _y, z) =>
-      smooth(-x, 234, 256) * smooth(z, 200, 222) * (1 - 0.5 * smooth(rough(x / 15, 4, z / 15), 0.2, 0.8)),
+      smooth(-x, 234, 256) *
+      smooth(z, 200, 222) *
+      (1 - 0.5 * smooth(rough(x / 15, 4, z / 15), 0.2, 0.8)),
   },
   { paint: 'soil', box: everywhere(-340, 306, -278, 366), at: () => 1 },
   // The bed of the river, and the wash of it over the beach.

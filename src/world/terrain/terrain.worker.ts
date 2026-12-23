@@ -8,7 +8,8 @@ self.onmessage = async ({ data: { id, url, coarse } }: MessageEvent<TileRequest>
     const plain = response.body.pipeThrough(new DecompressionStream('gzip'));
     const bytes = new Uint8Array(await new Response(plain).arrayBuffer());
     const tile = await readTile(bytes, coarse);
-    const { positions, normals, colours, kinds, floors, levels, spheres, solid, starts, faces } = tile;
+    const { positions, normals, colours, kinds, floors, levels, spheres, solid, starts, faces } =
+      tile;
     self.postMessage({ id, tile } satisfies TileReply, {
       transfer: [
         positions.buffer,

@@ -89,7 +89,13 @@ function buildHall(m: Mason) {
   const [x, y, z] = slab.at;
   const { min, max } = hall;
   const doors: Door[] = [
-    { in: 'south', from: -160 - stairNorth.half, to: -160 + stairNorth.half, low: y, high: y + 3.5 },
+    {
+      in: 'south',
+      from: -160 - stairNorth.half,
+      to: -160 + stairNorth.half,
+      low: y,
+      high: y + 3.5,
+    },
     { in: 'east', from: -71.2, to: -67.6, low: y, high: y + 3.3 },
     { in: 'north', from: loggia.min[0] + 1, to: loggia.max[0] - 1, low: y, high: y + 4.4 },
   ];
@@ -142,10 +148,15 @@ function buildHall(m: Mason) {
     [7.4, 6.4],
   ] as const) {
     m.block([x + u, y + 0.5, z + v], [0.95, 0.55, 0.95], old.deep, { bevel: 0.08 });
-    m.block([x + u, (y + max[1]) / 2 + 0.4, z + v], [0.66, (max[1] - y) / 2 - 0.6, 0.66], old.slate, {
-      taper: 0.08,
-      bevel: 0.02,
-    });
+    m.block(
+      [x + u, (y + max[1]) / 2 + 0.4, z + v],
+      [0.66, (max[1] - y) / 2 - 0.6, 0.66],
+      old.slate,
+      {
+        taper: 0.08,
+        bevel: 0.02,
+      },
+    );
     m.block([x + u, y + 1.24, z + v], [0.74, 0.05, 0.74], old.alloy, { bevel: 0.01 });
     m.block([x + u, max[1] - 0.52, z + v], [1, 0.22, 1], old.pale, { bevel: 0.06 });
   }
@@ -193,9 +204,7 @@ function buildChannels(m: Mason) {
 function buildLoggia(m: Mason) {
   const { min, max } = loggia;
   const y = min[1];
-  const doors: Door[] = [
-    { in: 'south', from: min[0] + 1, to: max[0] - 1, low: y, high: y + 4.4 },
-  ];
+  const doors: Door[] = [{ in: 'south', from: min[0] + 1, to: max[0] - 1, low: y, high: y + 4.4 }];
   wall(m, loggia, 'east');
   wall(m, loggia, 'west');
   void doors;
@@ -240,8 +249,7 @@ function buildDock(m: Mason) {
     [min[0], min[2]],
     [max[0], max[2]],
     y + 0.12,
-    (u, v) =>
-      !(u > basin.min[0] && u < basin.max[0] && v < basin.min[1] && v > basin.max[1]),
+    (u, v) => !(u > basin.min[0] && u < basin.max[0] && v < basin.min[1] && v > basin.max[1]),
     { size: 1, deep: 0.7, colours: [old.floor, 0x515c60, 0x667171] },
   );
   // The faces of the quay go straight down to the bed, course under course.
@@ -264,7 +272,11 @@ function buildDock(m: Mason) {
   for (const side of ['south', 'east', 'west', 'north'] as const)
     wall(m, water, side, under, { thick: 0.3 });
   // Steps down into the water at the south-west corner.
-  steps(m, { from: [basin.min[0] + 0.2, y + 0.1, -53.9], to: [basin.min[0] + 4.6, -2.2, -53.9], half: 0.8 });
+  steps(m, {
+    from: [basin.min[0] + 0.2, y + 0.1, -53.9],
+    to: [basin.min[0] + 4.6, -2.2, -53.9],
+    half: 0.8,
+  });
   // Bollards, and a line of metal along the lip that has not aged a day.
   for (const u of [-133, -124.6, -120])
     m.post([u, y + 0.1, basin.min[1] + 0.7], 0.2, 0.28, 0.6, old.deep, 8);

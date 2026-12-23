@@ -54,7 +54,12 @@ export function drape(
           pin(mix(before[0], x, t), mix(before[1], z, t), mix(before[2], y, t));
         }
       });
-    const mean = sums.reduce((a, b) => a + b, 0) / Math.max(1, weights.reduce((a, b) => a + b, 0));
+    const mean =
+      sums.reduce((a, b) => a + b, 0) /
+      Math.max(
+        1,
+        weights.reduce((a, b) => a + b, 0),
+      );
     for (let j = 0; j < d; j++)
       for (let i = 0; i < w; i++) {
         const k = j * w + i;
@@ -65,8 +70,7 @@ export function drape(
             ? read(sheet, wide, deep, pitch, x0 + i * step, z0 + j * step)
             : mean;
       }
-    const v = (i: number, j: number) =>
-      next[clamp(j, 0, d - 1) * w + clamp(i, 0, w - 1)] ?? 0;
+    const v = (i: number, j: number) => next[clamp(j, 0, d - 1) * w + clamp(i, 0, w - 1)] ?? 0;
     for (let round = 0; round < 420; round++)
       for (let j = 0; j < d; j++)
         for (let n = 0; n < w; n++) {

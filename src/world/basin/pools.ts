@@ -7,9 +7,9 @@ import {
   MeshStandardMaterial,
   Quaternion,
   Vector3,
+  type BufferGeometry,
 } from 'three';
 import type { Vec3 } from '../../contracts';
-import { plantGeometry } from '../../rendering/materials/coastal';
 import type { CityServices, Mason } from '../city/mason';
 import { BEAT } from '../city/pools';
 import { old, pick } from './stone';
@@ -74,7 +74,6 @@ export function water({ render }: Pick<CityServices, 'render'>, pools: readonly 
   mesh.name = 'basin-pools';
   mesh.frustumCulled = false;
   const at = new Matrix4();
-  const size = new Vector3();
   const paint = (seconds: number) => {
     pools.forEach(([x, y, z, r], i) => {
       const full = swell(seconds - i * 0.12);
@@ -87,7 +86,6 @@ export function water({ render }: Pick<CityServices, 'render'>, pools: readonly 
   };
   paint(0);
   render.add(mesh, 'world');
-  void size;
   return {
     paint,
     dispose() {
@@ -102,6 +100,7 @@ export function water({ render }: Pick<CityServices, 'render'>, pools: readonly 
 /** Glassy three-vaned stalks that open and close with the beat, whatever the water is doing. */
 export function fronds(
   { render }: Pick<CityServices, 'render'>,
+  stalk: BufferGeometry,
   places: readonly (readonly [x: number, y: number, z: number, high: number])[],
 ) {
   const material = new MeshStandardMaterial({
@@ -113,7 +112,7 @@ export function fronds(
     transparent: true,
     opacity: 0.86,
   });
-  const mesh = new InstancedMesh(plantGeometry('cup', false), material, places.length);
+  const mesh = new InstancedMesh(stalk, material, places.length);
   mesh.name = 'basin-fronds';
   const at = new Matrix4();
   const turn = new Quaternion();
@@ -124,7 +123,11 @@ export function fronds(
     places.forEach(([x, y, z, high], i) => {
       const open = 0.36 + 0.74 * swell(seconds - 0.3 * pick(i, x, 1));
       turn.setFromAxisAngle(up, i * 2.4);
-      at.compose(foot.set(x, y, z), turn, size.set(high * open, high * (1.12 - 0.2 * open), high * open));
+      at.compose(
+        foot.set(x, y, z),
+        turn,
+        size.set(high * open, high * (1.12 - 0.2 * open), high * open),
+      );
       mesh.setMatrixAt(i, at);
     });
     mesh.instanceMatrix.needsUpdate = true;
@@ -136,7 +139,6 @@ export function fronds(
     paint,
     dispose() {
       render.remove(mesh);
-      mesh.geometry.dispose();
       mesh.dispose();
       material.dispose();
     },

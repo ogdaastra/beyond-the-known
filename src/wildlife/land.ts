@@ -40,10 +40,13 @@ export interface Land {
   readonly still: boolean;
   /** Large fliers close enough to the ground to be afraid of. */
   readonly overhead: readonly Vec3[];
-  /** Height of the ground, or null where nothing is loaded. */
-  floor(x: number, z: number): number | null;
+  /**
+   * Height of the ground, or null where nothing is loaded. In a cave there is more than one, so
+   * whoever lives there asks for the highest that is not above `below`.
+   */
+  floor(x: number, z: number, below?: number): number | null;
   /** False where a rock, a wall or a home stands on the ground. */
-  clear(x: number, z: number): boolean;
+  clear(x: number, z: number, below?: number): boolean;
   stir(kind: Mote, at: Vec3, push: Vec3, size: number, life: number): void;
 }
 
@@ -65,12 +68,19 @@ export const veer = (from: number, to: number) => {
 /** Small feet want dry ground above the reach of the waves. */
 const DRY = 0.35;
 const STEEP = 0.8;
+/** Ground this far over an animal's feet is a roof to it, and not somewhere to stand. */
+export const OVERHEAD = 2.2;
 /** Ways round something, nearest to straight on first. */
 const WAYS = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.7, -2.7];
 
 export function standable(land: Land, x: number, z: number, from: number, far: number): boolean {
-  const y = land.floor(x, z);
-  return y !== null && y > DRY && Math.abs(y - from) <= STEEP * far + 0.06 && land.clear(x, z);
+  const y = land.floor(x, z, from + OVERHEAD);
+  return (
+    y !== null &&
+    y > DRY &&
+    Math.abs(y - from) <= STEEP * far + 0.06 &&
+    land.clear(x, z, from + OVERHEAD)
+  );
 }
 
 /** One animal on foot. It goes round whatever is in the way, and lies along the slope it is on. */
@@ -141,9 +151,11 @@ export class Walker {
     const { position: p, nose, heading } = this;
     const sin = Math.sin(heading);
     const cos = Math.cos(heading);
-    const here = land.floor(p[0], p[2]) ?? p[1];
+    const roof = p[1] + OVERHEAD;
+    const here = land.floor(p[0], p[2], roof) ?? p[1];
     const at = (along: number, across: number) =>
-      land.floor(p[0] + sin * along + cos * across, p[2] + cos * along - sin * across) ?? here;
+      land.floor(p[0] + sin * along + cos * across, p[2] + cos * along - sin * across, roof) ??
+      here;
     const climb = Math.atan2(at(half, 0) - at(-half, 0), 2 * half) + rear;
     this.roll = Math.atan2(at(0, half) - at(0, -half), 2 * half);
     p[1] = here;

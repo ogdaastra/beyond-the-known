@@ -6,7 +6,7 @@ import {
   type AirPocket,
   type ColliderHandle,
   type GameServices,
-  type GroundSample,
+  type LandSkin,
   type RegionId,
   type Vec3,
   type WaterMover,
@@ -41,22 +41,6 @@ const layoutSchema = z.strictObject({
   ),
 });
 export type WorldLayout = z.infer<typeof layoutSchema>;
-
-/** One tile of land as it stands in the scene. */
-export interface LandTile {
-  readonly chunk: Chunk;
-  readonly tile: TerrainTile;
-  /** Holds the squares. Whatever else belongs to this tile can hang from it. */
-  readonly root: Group;
-  /** The highest ground at a point of this tile, in world metres. Null in the distance. */
-  readonly groundAt: (x: number, z: number) => Readonly<GroundSample> | null;
-}
-/** How the land looks. Without one it is plain grey. */
-export interface LandSkin {
-  readonly material: MeshLambertMaterial;
-  /** Adds what lies on a tile, and returns how to take it away again. */
-  dress?(land: LandTile): () => void;
-}
 
 interface Services {
   bus: Pick<GameServices['bus'], 'emit'>;
@@ -360,7 +344,11 @@ export async function createWorld({
       const at = axis ? z : x;
       for (const way of [-1, 1] as const) {
         const ahead = at + way * BACKWATER;
-        if (sources.has(axis ? slot(chunkIndex(x), chunkIndex(ahead)) : slot(chunkIndex(ahead), chunkIndex(z))))
+        if (
+          sources.has(
+            axis ? slot(chunkIndex(x), chunkIndex(ahead)) : slot(chunkIndex(ahead), chunkIndex(z)),
+          )
+        )
           continue;
         const edge = CHUNK_SIZE * (chunkIndex(ahead) + (way < 0 ? 1 : 0));
         const share = Math.max(0, Math.min(1, 1 - Math.abs(edge - at) / BACKWATER));

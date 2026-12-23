@@ -43,7 +43,8 @@ export function wall(
 ) {
   const flat = side === 'north' || side === 'south';
   const [a, b] = flat ? [min[0], max[0]] : [min[2], max[2]];
-  const face = side === 'north' ? min[2] : side === 'south' ? max[2] : side === 'west' ? min[0] : max[0];
+  const face =
+    side === 'north' ? min[2] : side === 'south' ? max[2] : side === 'west' ? min[0] : max[0];
   const out = side === 'north' || side === 'west' ? -1 : 1;
   const own = doors.filter((door) => door.in === side);
   const courses = Math.max(1, Math.round((max[1] - low) / 1.15));
@@ -55,7 +56,8 @@ export function wall(
     const chance = pick(u, y, face);
     const proud = (chance - 0.5) * 0.09;
     const v = face + out * (thick - proud - 0.14);
-    const colour = row === 0 ? old.deep : chance > 0.8 ? old.mid : chance < 0.12 ? old.deep : old.slate;
+    const colour =
+      row === 0 ? old.deep : chance > 0.8 ? old.mid : chance < 0.12 ? old.deep : old.slate;
     const half: Vec3 = flat
       ? [(u1 - u0) / 2 - 0.012, (y1 - y0) / 2 - 0.012, thick]
       : [thick, (y1 - y0) / 2 - 0.012, (u1 - u0) / 2 - 0.012];
@@ -72,11 +74,17 @@ export function wall(
       ];
       for (const door of own)
         spans = spans.flatMap(([p, q, r, s]): [number, number, number, number][] => {
-          if (door.to <= p || door.from >= q || door.high <= r || door.low >= s) return [[p, q, r, s]];
+          if (door.to <= p || door.from >= q || door.high <= r || door.low >= s)
+            return [[p, q, r, s]];
           const left: [number, number, number, number] = [p, Math.min(q, door.from), r, s];
           const right: [number, number, number, number] = [Math.max(p, door.to), q, r, s];
           const mid = [Math.max(p, door.from), Math.min(q, door.to)] as const;
-          return [left, right, [...mid, Math.max(r, door.high), s], [...mid, r, Math.min(s, door.low)]];
+          return [
+            left,
+            right,
+            [...mid, Math.max(r, door.high), s],
+            [...mid, r, Math.min(s, door.low)],
+          ];
         });
       for (const [p, q, r, s] of spans) lay(p, q, r, s, row);
     }
@@ -85,18 +93,16 @@ export function wall(
   for (const { from, to, low: sill, high } of own) {
     const v = face - out * 0.06;
     const put = (u: number, y: number, half: number, up: number, colour: number, deep = 0.3) => {
-      m.block(
-        flat ? [u, y, v] : [v, y, u],
-        flat ? [half, up, deep] : [deep, up, half],
-        colour,
-        { bevel: 0.05 },
-      );
+      m.block(flat ? [u, y, v] : [v, y, u], flat ? [half, up, deep] : [deep, up, half], colour, {
+        bevel: 0.05,
+      });
     };
     if (high < max[1] + 0.2) {
       put((from + to) / 2, high + 0.24, (to - from) / 2 + 0.55, 0.24, old.pale);
       put((from + to) / 2, high + 0.24, (to - from) / 2 + 0.3, 0.03, old.alloy, 0.32);
     }
-    for (const u of [from - 0.2, to + 0.2]) put(u, (sill + high) / 2, 0.2, (high - sill) / 2, old.mid);
+    for (const u of [from - 0.2, to + 0.2])
+      put(u, (sill + high) / 2, 0.2, (high - sill) / 2, old.mid);
   }
 }
 
@@ -167,7 +173,13 @@ export function steps(
 export function pier(
   m: Mason,
   [x, y, z]: Vec3,
-  { high, half = 0.8, deep = 0.42, turn, lean }: {
+  {
+    high,
+    half = 0.8,
+    deep = 0.42,
+    turn,
+    lean,
+  }: {
     high: number;
     half?: number;
     deep?: number;

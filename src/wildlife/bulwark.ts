@@ -1,5 +1,5 @@
 import type { Vec3 } from '../contracts';
-import { chance, flat, settle, Walker, type Land } from './land';
+import { chance, flat, OVERHEAD, settle, Walker, type Land } from './land';
 import { diversion } from './neighbours';
 import type { Point } from './round';
 import { clamp, lit } from './sea';
@@ -87,7 +87,7 @@ export class Bulwark {
     this.act = null;
     this.eased = false;
     if (!this.seated) {
-      const y = land.floor(post[0], post[2]);
+      const y = land.floor(post[0], post[2], post[1] + OVERHEAD);
       if (y === null) return;
       walker.place([post[0], y, post[2]], this.roll);
       this.seated = true;

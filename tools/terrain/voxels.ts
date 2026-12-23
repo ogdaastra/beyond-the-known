@@ -44,10 +44,7 @@ function survey(land: Land, ox: number, oz: number) {
   return { height, lean, bare };
 }
 
-export function carve(
-  land: Land,
-  tile: Land['tiles'][number],
-): Voxels {
+export function carve(land: Land, tile: Land['tiles'][number]): Voxels {
   const ox = tile.x * TILE,
     oz = tile.z * TILE;
   const { low } = tile;
@@ -153,7 +150,10 @@ export function save(x: number, z: number, { low, tall, data }: Voxels): void {
   const head = Int32Array.of(low, tall);
   writeFileSync(
     voxelFile(x, z),
-    Buffer.concat([Buffer.from(head.buffer), Buffer.from(data.buffer, data.byteOffset, data.byteLength)]),
+    Buffer.concat([
+      Buffer.from(head.buffer),
+      Buffer.from(data.buffer, data.byteOffset, data.byteLength),
+    ]),
   );
 }
 export function load(x: number, z: number): Voxels {

@@ -273,7 +273,10 @@ export function createRelief() {
         );
       if (land) {
         Object.assign(shader.uniforms, material.userData['maps']);
-        shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', landColour);
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          landColour,
+        );
         return;
       }
       if (material.defines['BTK_STONE'] === 0 || 'BTK_PROJECT' in material.defines)

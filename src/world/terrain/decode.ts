@@ -81,9 +81,10 @@ export async function readTile(bytes: Uint8Array, coarse: boolean): Promise<Terr
       from += size;
       return list;
     });
-    if (!levels.length) squares.forEach((list, n) => {
-      sphere(positions, list, spheres, 4 * n);
-    });
+    if (!levels.length)
+      squares.forEach((list, n) => {
+        sphere(positions, list, spheres, 4 * n);
+      });
     levels.push({ stray: STRAYS[level] ?? 1, squares });
   });
   return {

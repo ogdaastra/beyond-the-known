@@ -1,3 +1,7 @@
+import type { TerrainTile } from '../../contracts';
+
+export type { TerrainTile };
+
 /**
  * One tile of the land as it is stored: a compressed mesh that is already cut into squares, each at
  * several levels of detail. The tool that makes the land writes it and the terrain worker reads it.
@@ -76,31 +80,6 @@ export function unfold(u: number, v: number, out: Float32Array, at: number): voi
   out[at + 2] = z / length;
 }
 
-/** What this tile's own corner of the world is made of, ready to draw and to stand on. */
-export interface TerrainTile {
-  /** Metres from the north-west corner of the tile at sea level. */
-  readonly positions: Float32Array<ArrayBuffer>;
-  /** Directions, four bytes each with the last unused. */
-  readonly normals: Int8Array<ArrayBuffer>;
-  /** Colour in linear light, then how much of the open sky each corner can see. */
-  readonly colours: Uint16Array<ArrayBuffer>;
-  /** Kind of ground in the high half, and how damp it is in the low half. */
-  readonly kinds: Uint8Array<ArrayBuffer>;
-  /** For the eye: how stony, how loose, how damp and how overgrown each corner is. */
-  readonly floors: Uint8Array<ArrayBuffer>;
-  /** From the finest that was asked for: what each square is made of. Empty squares have none. */
-  readonly levels: readonly {
-    readonly stray: number;
-    readonly squares: readonly Uint16Array<ArrayBuffer>[];
-  }[];
-  /** Middle and radius of each square. */
-  readonly spheres: Float32Array<ArrayBuffer>;
-  /** Every face at full detail, or null in the distance. */
-  readonly solid: Uint32Array<ArrayBuffer> | null;
-  /** The faces that somebody could stand on, by which of `BINS` squared columns they lie in. */
-  readonly starts: Uint32Array<ArrayBuffer>;
-  readonly faces: Uint32Array<ArrayBuffer>;
-}
 /** Columns are 2 m wide, and start this far outside the tile. */
 export const BIN = 2;
 export const BIN_RIM = 4;

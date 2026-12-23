@@ -100,6 +100,7 @@ export function joinUp(land: Land): Columns {
   }
   let loose = 0,
     sealed = 0;
+  const shut = new Map<number, { count: number; x: number; y: number; z: number }>();
   /** What has to change in each column: from, to, and whether it becomes rock. */
   const changes = new Map<number, [number, number, boolean][]>();
   const kept: number[][] = lists.map((list, at) => {
@@ -116,12 +117,25 @@ export function joinUp(land: Land): Columns {
       if (out.length && under !== undefined && root(total + base + a / 2 - 1) !== root(AIR)) {
         changes.set(at, [...(changes.get(at) ?? []), [under + 1, lo - 1, true]]);
         sealed++;
+        const hollow = root(total + base + a / 2 - 1);
+        const known = shut.get(hollow);
+        if (known) known.count++;
+        else
+          shut.set(hollow, {
+            count: 1,
+            x: x0 + (at % wide),
+            y: under + 1,
+            z: z0 + Math.floor(at / wide),
+          });
         out[out.length - 1] = hi;
       } else out.push(lo, hi);
     }
     return out;
   });
   console.log(`let go of ${loose} loose columns, filled ${sealed} sealed ones`);
+  // A hollow of any size was meant to be somewhere, so say where it is.
+  for (const { count, x, y, z } of shut.values())
+    if (count > 20) console.log(`  sealed: ${count} columns round ${x}, ${y}, ${z}`);
   if (changes.size)
     for (const { x: tx, z: tz } of land.tiles) {
       const voxels = load(tx, tz);
@@ -172,7 +186,15 @@ export function readColumns(): Columns {
   const start = new Uint32Array(bytes, 20, wide * deep + 1);
   const charted = new Uint8Array(bytes, 20 + start.byteLength, wide * deep);
   const from = 20 + start.byteLength + charted.byteLength;
-  return { x0, z0, wide, deep, start, charted, runs: new Int16Array(bytes.slice(from, from + 2 * length)) };
+  return {
+    x0,
+    z0,
+    wide,
+    deep,
+    start,
+    charted,
+    runs: new Int16Array(bytes.slice(from, from + 2 * length)),
+  };
 }
 
 /** Highest rock in a column, or null off the map. */
@@ -184,7 +206,12 @@ export function topOf({ x0, z0, wide, deep, start, runs }: Columns, x: number, z
   const end = start[at + 1] ?? 0;
   return end > (start[at] ?? 0) ? (runs[end - 1] ?? null) : null;
 }
-export function solidAt({ x0, z0, wide, deep, start, runs }: Columns, x: number, y: number, z: number) {
+export function solidAt(
+  { x0, z0, wide, deep, start, runs }: Columns,
+  x: number,
+  y: number,
+  z: number,
+) {
   const i = Math.round(x) - x0,
     k = Math.round(z) - z0;
   if (i < 0 || k < 0 || i >= wide || k >= deep) return false;

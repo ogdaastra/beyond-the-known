@@ -11,7 +11,7 @@ import {
   Vector4,
 } from 'three';
 import type { GameServices } from '../contracts';
-import { flat, settle, type Ground, type Land } from './land';
+import { flat, OVERHEAD, settle, type Ground, type Land } from './land';
 import { within } from './neighbours';
 import type { Point } from './round';
 import { ease, type Lamp } from './sea';
@@ -52,8 +52,8 @@ export class Swarm {
     const { at, home } = this;
     const { visitor } = land;
     this.hush = false;
-    const [x, , z] = home.at;
-    const y = land.floor(x, z);
+    const [x, high, z] = home.at;
+    const y = land.floor(x, z, high + OVERHEAD);
     if (y === null) {
       this.light = 0;
       return;
@@ -96,7 +96,7 @@ export class Swarm {
         gy = p[1] + 0.35;
         spread = 1.6;
       }
-      const under = land.floor(gx, gz);
+      const under = land.floor(gx, gz, gy + 1);
       if (under !== null) gy = Math.max(gy, under + 0.7);
     }
     const pace = lamp ? 0.55 : 0.3;

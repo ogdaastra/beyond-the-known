@@ -7,7 +7,10 @@ const SPILL = 6;
 
 /** Finds the ground under any point, from the very faces that are drawn and stood on. */
 export class Ground {
-  private readonly tiles = new Map<number, { readonly x: number; readonly z: number; readonly tile: TerrainTile }>();
+  private readonly tiles = new Map<
+    number,
+    { readonly x: number; readonly z: number; readonly tile: TerrainTile }
+  >();
   private readonly found = { face: -1, y: 0, u: 0, v: 0, tile: null as TerrainTile | null };
   private readonly sample: { -readonly [K in keyof GroundSample]: GroundSample[K] } = {
     y: 0,
@@ -46,7 +49,9 @@ export class Ground {
       c = tile.solid[face + 2] ?? 0;
     const w = 1 - u - v;
     const blend = (field: ArrayLike<number>, size: number, k: number) =>
-      (field[size * a + k] ?? 0) * w + (field[size * b + k] ?? 0) * u + (field[size * c + k] ?? 0) * v;
+      (field[size * a + k] ?? 0) * w +
+      (field[size * b + k] ?? 0) * u +
+      (field[size * c + k] ?? 0) * v;
     const nx = blend(tile.normals, 4, 0),
       ny = blend(tile.normals, 4, 1),
       nz = blend(tile.normals, 4, 2);
@@ -57,7 +62,9 @@ export class Ground {
     const kind = tile.kinds[nearest] ?? 0;
     sample.kind = KINDS[kind >> 4] ?? 'rock';
     sample.damp =
-      (((tile.kinds[a] ?? 0) & 15) * w + ((tile.kinds[b] ?? 0) & 15) * u + ((tile.kinds[c] ?? 0) & 15) * v) /
+      (((tile.kinds[a] ?? 0) & 15) * w +
+        ((tile.kinds[b] ?? 0) & 15) * u +
+        ((tile.kinds[c] ?? 0) & 15) * v) /
       15;
     return sample;
   }

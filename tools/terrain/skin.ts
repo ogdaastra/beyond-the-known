@@ -88,7 +88,8 @@ function skin(tx: number, tz: number) {
         const c = (a: number, b: number) => here[slot(a, b)] ?? -1;
         const u = (a: number, b: number) => under[slot(a, b)] ?? -1;
         // Up the way.
-        if (own !== at(i, j + 1, k) < 0) quad(c(i - 1, k - 1), c(i, k - 1), c(i, k), c(i - 1, k), own);
+        if (own !== at(i, j + 1, k) < 0)
+          quad(c(i - 1, k - 1), c(i, k - 1), c(i, k), c(i - 1, k), own);
         if (j === 0) continue;
         if (own !== at(i + 1, j, k) < 0) quad(u(i, k - 1), c(i, k - 1), c(i, k), u(i, k), !own);
         if (own !== at(i, j, k + 1) < 0) quad(u(i - 1, k), c(i - 1, k), c(i, k), u(i, k), own);
@@ -105,7 +106,9 @@ function skin(tx: number, tz: number) {
       v = y - j,
       w = z - k;
     const row = (b: number, c: number) => mix(at(i, b, c), at(i + 1, b, c), u);
-    return unpack(mix(mix(row(j, k), row(j + 1, k), v), mix(row(j, k + 1), row(j + 1, k + 1), v), w));
+    return unpack(
+      mix(mix(row(j, k), row(j + 1, k), v), mix(row(j, k + 1), row(j + 1, k + 1), v), w),
+    );
   };
   for (let n = 0; n < count; n++) {
     const x = clamp(points[3 * n] ?? 0, -1, TILE),
@@ -280,7 +283,10 @@ export async function finish(
     MeshoptEncoder.encodeVertexBuffer(places, count, PLACE_BYTES),
     MeshoptEncoder.encodeVertexBuffer(looks, count, LOOK_BYTES),
     ...lists.map((level) => {
-      const flat = Uint32Array.from(level.flatMap((list) => [...list]), (n) => order[n] ?? 0);
+      const flat = Uint32Array.from(
+        level.flatMap((list) => [...list]),
+        (n) => order[n] ?? 0,
+      );
       return MeshoptEncoder.encodeIndexBuffer(new Uint8Array(flat.buffer), flat.length, 4);
     }),
   ];

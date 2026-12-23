@@ -135,7 +135,11 @@ export function paintAt({ x, y, z, up, damp, open, paint, strength }: Spot): [Ki
   if (y < 0) {
     const under = smooth(-y, 0.2, 6);
     const ripple = Math.sin(0.64 * z - 0.31 * x + 2 * patch + y * 0.47);
-    ground = lerp(ground, lerp(colours.bed, colours.silt, smooth(ripple, -0.35, 0.97)), under * 0.85);
+    ground = lerp(
+      ground,
+      lerp(colours.bed, colours.silt, smooth(ripple, -0.35, 0.97)),
+      under * 0.85,
+    );
     stone = lerp(stone, lerp(colours.basalt, colours.weed, smooth(patch, -0.1, 0.8)), under * 0.7);
     ground = lerp(ground, lerp(east.bed, east.silt, smooth(ripple, -0.3, 1)), 0.7 * under * far);
     stone = lerp(stone, east.bed, 0.5 * under * far);

@@ -71,3 +71,10 @@ export const crack = [-300, 12.2, 132] as Vec3;
 /** The dry gallery over the underground stream, and the pit at the end of it. */
 export const gallery = [-136, 9.9, 142] as Vec3;
 export const pit = [-103, 8.4, 170] as Vec3;
+
+/** Ground that nothing new can be built on: round the mouth of the shaft, the stone and the crack. */
+export const openGround = [
+  { at: [court.at[0], court.at[2]], radius: 12.5 },
+  { at: [summit[0], summit[2]], radius: 5 },
+  { at: [crack[0], crack[2]], radius: 5 },
+] as const;

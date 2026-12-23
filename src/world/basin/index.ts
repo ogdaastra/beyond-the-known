@@ -1,4 +1,4 @@
-import { Mesh, MeshStandardMaterial } from 'three';
+import { Mesh, MeshStandardMaterial, type BufferGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {
   audioCueId,
@@ -16,7 +16,7 @@ import { fronds, plate, rims, water } from './pools';
 import { old } from './stone';
 import { stream } from './stream';
 
-export { controls as controlsAt, conduit } from './plan';
+export { controls as controlsAt, conduit, openGround } from './plan';
 
 /** Seconds that the stone at the end of the dock takes to sink out of the way. */
 const SINKS = 5;
@@ -31,6 +31,8 @@ const voices: readonly { at: Vec3; far: number; cue: string }[] = [
 /** The old stonework of the first region, the water that moves in it, and the way north. */
 export function mountBasin(
   services: CityServices,
+  /** One of the glassy stalks that grow round the pools. */
+  stalk: BufferGeometry,
   { puzzle, solved }: { puzzle: PuzzleId; solved: () => boolean } = {
     puzzle: 'none' as PuzzleId,
     solved: () => false,
@@ -46,7 +48,10 @@ export function mountBasin(
     plate(services, [drowned.dish[0], drowned.dish[1] + 0.02, drowned.dish[2]], 3.2, 0.2),
   ];
   const pools = water(services, cavePools);
-  const stalks = [fronds(services, caveFronds), fronds(services, dishFronds)] as const;
+  const stalks = [
+    fronds(services, stalk, caveFronds),
+    fronds(services, stalk, dishFronds),
+  ] as const;
 
   // The slab that shuts the conduit.
   const { gate, half } = conduit;
@@ -110,7 +115,10 @@ export function mountBasin(
       last = count;
       for (const { at, far, cue } of voices)
         if (near(at, far)) {
-          bus.emit('audio:cue', { cue: audioCueId(told.has(cue) ? cue + '_on' : cue), position: at });
+          bus.emit('audio:cue', {
+            cue: audioCueId(told.has(cue) ? cue + '_on' : cue),
+            position: at,
+          });
           told.add(cue);
         }
     },
@@ -121,7 +129,8 @@ export function mountBasin(
       box.dispose();
       stone.dispose();
       pools.dispose();
-      for (const stalk of stalks) stalk.dispose();
+      for (const each of stalks) each.dispose();
+      stalk.dispose();
       for (const release of parts.reverse()) release();
     },
   };

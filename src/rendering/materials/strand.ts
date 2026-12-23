@@ -11,7 +11,7 @@ import {
   SRGBColorSpace,
   type Object3D,
 } from 'three';
-import type { TerrainTile } from '../../world/terrain/tile-file';
+import type { TerrainTile } from '../../contracts';
 
 const depth = 0.58;
 
