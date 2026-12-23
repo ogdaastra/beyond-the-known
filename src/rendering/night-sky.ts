@@ -11,6 +11,7 @@ import {
   type IUniform,
   type Scene,
 } from 'three';
+import { cloudDecks } from './cloud-decks';
 
 /**
  * Cloud in one flat sheet, read from the shared relief grain: the same field in the sky, where it
@@ -19,8 +20,13 @@ import {
 export const cloudField = `
   uniform sampler2D folds;
   uniform vec4 cover; // Amount, darkness, and the drift of the sheet.
+  uniform vec2 billow; // The fine grain slides under the coarse, so that every cloud slowly changes.
   vec2 cloudSheet(vec3 ray) {
     return ray.xz / (max(ray.y, 0.0) + 0.17) * 0.115 + cover.zw;
+  }
+  float cloudGrain(vec2 sheet) {
+    return textureLod(folds, sheet, 0.0).b * 0.72
+      + textureLod(folds, sheet * 2.7 + 0.31 + billow, 0.0).b * 0.28;
   }
   float cloudBody(float grain) {
     float edge = mix(0.80, 0.26, cover.x);
@@ -107,17 +113,15 @@ export function createStars(scene: Scene, shared: Readonly<Record<string, IUnifo
       uniform vec3 pole;
       uniform float strength, seconds, pixel;
       ${cloudField}
+      ${cloudDecks}
       varying vec2 local;
       varying vec3 glow;
       varying float split;
       void main() {
         vec3 ray = mat3(frame) * star.xyz;
         float haze = smoothstep(0.03, 0.34, ray.y);
-        float hidden = cover.x > 0.1
-          ? cloudBody(textureLod(folds, cloudSheet(ray), 0.0).b * 0.72
-              + textureLod(folds, cloudSheet(ray) * 2.7 + 0.31, 0.0).b * 0.28)
-          : 0.0;
-        float power = star.w * haze * strength * (1.0 - hidden) * (1.0 - smoothstep(0.75, 0.97, cover.x));
+        float power = star.w * haze * strength;
+        if (power > 0.01) power *= 1.0 - skyCover(ray);
         if (power < 0.01) {
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
           return;

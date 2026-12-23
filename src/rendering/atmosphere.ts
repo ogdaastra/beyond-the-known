@@ -18,7 +18,9 @@ import type { createRelief } from './coast-relief';
 import { createSeaLight } from './sea-light';
 import { seaHue, seaOptics, seaSight } from './sea-optics';
 import type { Medium, QualityPreset, SkyService } from '../contracts';
+import { cloudDecks } from './cloud-decks';
 import type { SkyLook } from './daylight';
+import { createHeavens } from './heavens';
 import { cloudField, createStars } from './night-sky';
 import { createMotes, type Weather } from './weather';
 
@@ -101,7 +103,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
   /** The panorama has the sun of the landing in it. It only belongs near that hour. */
   const painted = { value: 1 };
   const flash = { value: 0 };
-  const front = { value: new Vector3() };
+  const heavens = createHeavens(scene, { folds, cover });
   const cloudLit = { value: new Color() };
   const cloudShade = { value: new Color() };
   const starFrame = { value: new Matrix4() };
@@ -145,14 +147,12 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       halo,
       underwater,
       ...sea.uniforms,
-      folds,
-      cover,
+      ...heavens.uniforms,
       dark,
       low,
       painted,
       disc,
       flash,
-      front,
       cloudLit,
       cloudShade,
       starFrame,
@@ -178,9 +178,10 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
     uniform float seaEyeDepth, seaTime;
     uniform bool seaDetail;
     uniform float dark, disc, flash, low, painted;
-    uniform vec3 front, cloudLit, cloudShade; // Front: where it comes from, and how high it stands.
+    uniform vec3 cloudLit, cloudShade;
     uniform mat4 starFrame;
     ${cloudField}
+    ${cloudDecks}
     ${seaOptics}
     // The thick of the stars: a river across the whole sky with dark islands in it, and a slow
     // shimmer of pearl colours lower down.
@@ -243,10 +244,20 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       // colour as the sea and fog. The lowest sun centre is above 0.06.
       glow *= smoothstep(0.0, 0.06, ray.y);
       sky = mix(sky + sunlight * glow, sunlight * 1.4, body);
+      if (decks.x > 0.02 && ray.y > 0.0) sky = iceCloud(sky, ray, cloudLit, sunlight, alignment);
+      if (decks.y > 0.02 && ray.y > 0.0 && ray.y < 0.4)
+        sky = heapedCloud(sky, ray, horizon, cloudLit, cloudShade, sunDirection, sunlight);
+      if (ray.y > 0.0) sky = farWeather(sky, ray, horizon, zenith, cloudLit);
       if (cover.x > 0.1 && ray.y > 0.0) {
         vec2 sheet = cloudSheet(ray);
         float broad = texture2D(folds, sheet).b;
-        float grain = broad * 0.72 + texture2D(folds, sheet * 2.7 + 0.31).b * 0.28;
+        float grain = broad * 0.72 + texture2D(folds, sheet * 2.7 + 0.31 + billow).b * 0.28;
+        if (decks.z > 0.01) {
+          // Some afternoons it breaks up into rows, like sand under shallow water.
+          float row = sin(dot(sheet, vec2(118.0, 74.0)) + texture2D(folds, sheet * 1.9 + 0.6).b * 15.0);
+          float cell = texture2D(folds, sheet * 6.1 + 0.2).b - 0.5;
+          grain += decks.z * (0.085 * row + 0.3 * cell) * smoothstep(0.3, 0.5, grain);
+        }
         if (seaDetail) grain += (texture2D(folds, sheet * 7.3).b - 0.5) * 0.12;
         // Thin edges on the side of the sun take its colour. The thick middle keeps its own.
         float lee = texture2D(folds, sheet + sunDirection.xz * 0.035).b;
@@ -257,21 +268,8 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
         cloud = mix(horizon, cloud, smoothstep(0.0, 0.42, ray.y));
         sky = mix(sky, cloud, cloudBody(grain) * smoothstep(0.01, 0.17, ray.y) * mix(0.72, 0.97, cover.x));
       }
-      if (front.z > 0.0) {
-        vec2 way = normalize(ray.xz + 1e-5);
-        float facing = smoothstep(-0.45, 0.9, dot(way, front.xy));
-        float rag = texture2D(folds, way * 0.34 + vec2(0.0, ray.y * 0.5) + cover.zw * 0.5).b - 0.5;
-        float top = front.z * facing * (0.10 + 0.52 * front.z) + rag * 0.16 * front.z * facing;
-        float wall = (1.0 - smoothstep(top - 0.035, top + 0.012, ray.y)) * smoothstep(0.02, 0.2, facing);
-        // A pale lip along the top, the dark shelf under it, and rain hanging below that.
-        float lip = smoothstep(top - 0.10, top - 0.015, ray.y) * (0.5 + rag * 1.6);
-        float fall = texture2D(folds, vec2(dot(way, vec2(-front.y, front.x)) * 2.3, 0.2 + ray.y * 0.12)).b;
-        float under = 1.0 - smoothstep(0.0, max(0.03, top * 0.52), ray.y);
-        vec3 slate = mix(zenith, horizon, 0.36) * 0.62;
-        vec3 mass = mix(slate, cloudLit * 0.92, clamp(lip, 0.0, 1.0) * 0.8);
-        mass = mix(mass, mix(slate, horizon, 0.36 + 0.5 * (fall - 0.3)), under * 0.85);
-        sky = mix(sky, mass + vec3(0.3, 0.34, 0.46) * flash, wall * mix(0.62, 0.95, smoothstep(0.0, 0.07, ray.y)));
-      }
+      if (wake.z > 0.01) sky = frontWall(sky, ray, horizon, zenith, cloudLit, wake, 0.0);
+      if (front.z > 0.0) sky = frontWall(sky, ray, horizon, zenith, cloudLit, front, flash);
       gl_FragColor=vec4(sky,1.0);
       #include <colorspace_fragment>
     }`,
@@ -326,7 +324,6 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       low.value = look.low;
       painted.value = look.painted;
       flash.value = reducedMotion ? 0 : sky.flash;
-      front.value.set(-x, -z, sky.front);
       cloudLit.value.copy(look.cloudLit);
       cloudShade.value.copy(look.cloudShade);
       daylight.value = look.sea;
@@ -337,12 +334,13 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       windZ = z * (0.08 + 1.6 * sky.wind);
       amount = reducedMotion ? 0 : 0.5;
       if (look.dark > 0 && !stars) {
-        stars = createStars(scene, { folds, cover });
+        stars = createStars(scene, heavens.uniforms);
         stars.setDetail(preset !== 'low');
       }
       const [px, py, pz] = sky.pole;
       stars?.set(underwater.value ? 0 : look.dark, axis.set(px, py, pz), sky.turn, pixel);
       if (stars) starFrame.value.copy(stars.frame);
+      heavens.follow(look, sky, reducedMotion, pixel, underwater.value);
       refresh();
     },
     setWeather(weather: Weather) {
@@ -373,6 +371,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
     advance(dt: number) {
       motes?.advance(dt, windX, windZ);
       stars?.advance(dt, still);
+      heavens.advance(dt);
     },
     setPanorama: (texture: Texture | null) => {
       panorama.value = texture;
@@ -382,12 +381,14 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       preset = next;
       halo.value = preset === 'low' ? 0 : 1;
       stars?.setDetail(preset !== 'low');
+      heavens.setQuality(preset);
       fit();
       refresh();
     },
     dispose() {
       motes?.dispose();
       stars?.dispose();
+      heavens.dispose();
       blank.dispose();
       scene.remove(sky);
       if (scene.fog === fog) scene.fog = null;

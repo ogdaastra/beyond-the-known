@@ -1,12 +1,11 @@
 import { Vector3, type Object3D } from 'three';
 import { SYSTEM_ORDER, type GameServices, type GameSystem, type MovementMode } from '../contracts';
 import { makeFieldKit } from './field-kit';
+import { HandRig, type BodyMotion, type KitSenses, type RigServices } from './hand-rig';
 
-interface KitServices {
+type KitServices = RigServices & {
   render: Pick<GameServices['render'], 'add' | 'remove' | 'camera'>;
-  clock: Pick<GameServices['clock'], 'paused' | 'elapsed'>;
-  input: Pick<GameServices['input'], 'isDown' | 'wasPressed'>;
-}
+};
 
 /** Hand work in progress. `stroke` runs 0 to 1 for each swing or pull. */
 export interface HandWork {
@@ -17,7 +16,10 @@ export interface HandWork {
   readonly drive?: { readonly model: Object3D; readonly load: number } | null;
 }
 
-/** Follow the final interpolated eye. No simulation, colliders or camera motion. */
+/**
+ * Follow the final interpolated eye. No simulation, colliders or camera motion. With `senses` the
+ * hands also swim, climb and do small jobs, and the tools have working displays.
+ */
 export class FirstPersonKit implements GameSystem {
   readonly id = 'first-person-kit';
   readonly order = SYSTEM_ORDER.gameplay + 3;
@@ -38,6 +40,8 @@ export class FirstPersonKit implements GameSystem {
   private pull = 0;
   private drive: Object3D | null = null;
   private aboard = false;
+  private rig: HandRig | null = null;
+  private legs = 0;
 
   constructor(
     private readonly movement: () => MovementMode,
@@ -47,7 +51,13 @@ export class FirstPersonKit implements GameSystem {
     private readonly gliding: () => boolean = () => false,
     private readonly scanInFocus: () => boolean = () => false,
     private readonly work: () => HandWork = () => ({ stroke: null, tool: null }),
+    private readonly senses: KitSenses | null = null,
   ) {}
+
+  /** How the body is moving, for the eyes to follow. */
+  get motion(): BodyMotion | null {
+    return this.rig?.motion ?? null;
+  }
   init(services: KitServices) {
     if (this.kit) throw new Error('Kit already active');
     this.services = services;
@@ -59,6 +69,7 @@ export class FirstPersonKit implements GameSystem {
     hands.name = 'first-person-hands';
     root.remove(hands);
     services.render.add(root, 'world');
+    if (this.senses) this.rig = new HandRig(this.kit, services, this.senses, this.reducedMotion);
     services.render.add(hands, 'viewmodel');
     this.update(0);
   }
@@ -76,19 +87,25 @@ export class FirstPersonKit implements GameSystem {
     const mode = this.movement();
     const swimming = mode === 'swimming' || mode === 'diving';
     const climbing = mode === 'climbing';
-    // A vehicle has the pilot's hands on its own controls.
-    const aboard = mode === 'piloting';
+    // A vehicle has the pilot's hands on its own controls, once they have climbed in.
+    const aboard = mode === 'piloting' && !this.rig?.boarding;
     if (aboard !== this.aboard) {
       this.aboard = aboard;
       k.hands.visible = !aboard;
       if (aboard) body.visible = false;
     }
-    if (aboard) return;
+    if (aboard) {
+      this.rig?.ride();
+      return;
+    }
     const still = this.reducedMotion();
     const distance = camera.position.distanceTo(this.last);
     this.last.copy(camera.position);
+    const moving = distance > 0.0001 && distance < 1 && mode !== 'airborne' && mode !== 'piloting';
+    let working: number | null = null;
+    let using = false;
+    let ready = false;
     if (!clock.paused) {
-      const moving = distance > 0.0001 && distance < 1 && mode !== 'airborne';
       const ease = still ? 1 : 1 - Math.exp(-12 * dt);
       // A close stance keeps the tool below the line of sight. A blocked
       // stand keeps the crouched pose until the controller actually rises.
@@ -112,7 +129,8 @@ export class FirstPersonKit implements GameSystem {
       if (tool) tool.visible = swinging;
       scanner.visible = !receiver.visible && !swinging;
       if (stroke !== null) this.stroke = stroke;
-      const using = receiver.visible || input.isDown('scan');
+      working = stroke;
+      using = receiver.visible || input.isDown('scan');
       if (drive && drive.model !== this.drive) {
         this.drive?.removeFromParent();
         this.drive = drive.model;
@@ -129,7 +147,7 @@ export class FirstPersonKit implements GameSystem {
       if (this.towed > 0.4) scanner.visible = false;
       // Tip the scanner up on clear focus. Keep a hand free on a climb
       // and leave recording entirely to the normal hold action.
-      const ready = !climbing && this.scanInFocus();
+      ready = !climbing && this.scanInFocus();
       const height = using ? 1 : ready ? 0.42 : 0;
       const response = using && !still ? 1 - Math.exp(-24 * dt) : ease;
       this.raised += (height - this.raised) * response;
@@ -151,7 +169,7 @@ export class FirstPersonKit implements GameSystem {
     const lift = climbing ? recovery : 0;
     const grip = 1 - this.raised;
     const tuck = this.tuck * grip;
-    const breath = still ? 0 : Math.sin(clock.elapsed * 1.7) * 0.004;
+    const breath = still || this.rig ? 0 : Math.sin(clock.elapsed * 1.7) * 0.004;
     const active = this.raised;
     const spread = Math.min(1, camera.aspect / 1.4);
     left.position.set(
@@ -253,19 +271,44 @@ export class FirstPersonKit implements GameSystem {
       }
     }
 
-    body.visible = camera.rotation.x < -0.42;
+    this.rig?.update({
+      dt: clock.paused ? 0 : dt,
+      mode,
+      still,
+      distance,
+      moving,
+      using,
+      ready,
+      labour: this.labour,
+      stroke: working,
+      towed: this.towed,
+      spread,
+      gliding: this.glide > 0.4,
+      gait: this.phase,
+      pace: swimming || climbing ? 0 : this.pace,
+    });
+
+    body.visible = camera.rotation.x < -0.42 && mode !== 'piloting';
     if (!body.visible) return;
     body.position.copy(camera.position);
-    body.rotation.set(0, camera.rotation.y, 0);
     body.scale.y = mode === 'crouching' ? 0.64 : 1;
-    leftLeg.rotation.x = -0.35 * stride;
-    rightLeg.rotation.x = 0.35 * stride;
+    const trail = this.rig && !still ? Number(swimming) : 0;
+    this.legs += (trail - this.legs) * (still ? 1 : 1 - Math.exp(-4 * dt));
+    if (this.legs < 0.001) this.legs = 0;
+    // In the water the legs trail behind. They push with the arms, and flutter on a glide.
+    body.rotation.set(-0.72 * this.legs, camera.rotation.y, 0, 'YXZ');
+    const frog = (this.rig?.motion.push ?? 0) * this.legs;
+    const flutter = this.legs * (1 - frog) * 0.16 * Math.sin(clock.elapsed * 5.4);
+    leftLeg.rotation.set(-0.35 * stride + 0.55 * frog + flutter, 0, -0.42 * frog);
+    rightLeg.rotation.set(0.35 * stride + 0.55 * frog - flutter, 0, 0.42 * frog);
   }
 
   dispose() {
     this.held?.removeFromParent();
     this.drive?.removeFromParent();
     this.held = this.drive = null;
+    this.rig?.dispose();
+    this.rig = null;
     if (this.kit) {
       this.services?.render.remove(this.kit.hands);
       this.services?.render.remove(this.kit.root);
