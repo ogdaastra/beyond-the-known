@@ -17,6 +17,8 @@ const phrases: Record<string, readonly Phrase[]> = {
     ['air', 0, 0, 18, 0.88, 0.28],
     ['keys', 0, 2, 16, 0.75, 0.42],
   ],
+  /** Home again, with everything done that was set out for. */
+  score_home: [['keys', 0, 0, 9, 0.84, 0.6]],
   score_read: [['keys', 8, 0, 7, 1, 0.5]],
   score_listen: [
     ['air', 7, 0, 9, 1, 0.27],

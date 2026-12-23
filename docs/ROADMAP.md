@@ -7,15 +7,6 @@ discovery chain and its revelation, gathering, salvage, blueprints, making, the 
 and under water, the Manta, day and night, weather, cold and pressure, three difficulty modes and the
 first animals of the sea, the land and the air. Everything below is still to come.
 
-## The first two regions, finished
-
-- **Every view worth stopping for.** Any interesting spot in the Arrival Basin and the Submerged Ruins
-  looks finished by day, by night, under water and indoors. No bare ground, floating objects, visible
-  seams, repeated props or placeholder shapes.
-- **One complete expedition.** Go out, find something, gather, make, build, pilot, get into trouble, get
-  out of it, discover something and come home in 30 to 60 minutes of joined-up play. There is more than
-  one way to do it, and running low on power can be recovered from.
-
 ## Vehicles
 
 Five vehicles, each fun to travel in and each still useful after the next. All of them are built, powered,

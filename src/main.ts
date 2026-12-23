@@ -112,6 +112,8 @@ import { HomeWatch } from './expedition/home-watch';
 import { Decoys } from './expedition/decoys';
 import { Deposits } from './expedition/deposits';
 import { ItemFeed } from './expedition/item-feed';
+import { Outing } from './expedition/outing';
+import { OutingSystem } from './expedition/outing-system';
 import { KitMenu, type KitTab } from './expedition/kit-menu';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { HandTools } from './expedition/hand-tools';
@@ -138,6 +140,7 @@ import {
 } from './wildlife';
 import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
+import { Scenery } from './scenery';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { courtCradle, mountReturn, returnCradle } from './world/homeward';
@@ -173,6 +176,7 @@ declare global {
       livingSea?: LivingSea;
       livingLand?: LivingLand;
       cityLife?: CityLife;
+      scenery?: Scenery;
     };
   }
 }
@@ -409,38 +413,38 @@ async function boot(): Promise<void> {
   let habitats: HabitatSystem | undefined;
   let builder: Builder | undefined;
   let vehicles: Vehicles | undefined;
+  const keptOpen = streamed
+    ? keepOpen(content.bundle, [
+        {
+          at: [craftOrigin[0], craftOrigin[2]],
+          radius: 5.5,
+          reason: 'The survey craft needs space around it.',
+        },
+        {
+          at: [streamed.spawnPoint()[0], streamed.spawnPoint()[2]],
+          radius: 3,
+          reason: 'Too close to the landing place.',
+        },
+        ...shelfPassages.map(({ position: [x, , z] }) => ({
+          at: [x, z] as const,
+          radius: 9,
+          reason: 'That would block the way through.',
+        })),
+        ...builtOver().map((place) => ({
+          ...place,
+          reason: 'The old stone will not take a footing.',
+        })),
+      ])
+    : [];
   const kit = streamed
-    ? new Expedition(
-        content.bundle,
-        bus,
-        () => clock.elapsed,
-        keepOpen(content.bundle, [
-          {
-            at: [craftOrigin[0], craftOrigin[2]],
-            radius: 5.5,
-            reason: 'The survey craft needs space around it.',
-          },
-          {
-            at: [streamed.spawnPoint()[0], streamed.spawnPoint()[2]],
-            radius: 3,
-            reason: 'Too close to the landing place.',
-          },
-          ...shelfPassages.map(({ position: [x, , z] }) => ({
-            at: [x, z] as const,
-            radius: 9,
-            reason: 'That would block the way through.',
-          })),
-          ...builtOver().map((place) => ({
-            ...place,
-            reason: 'The old stone will not take a footing.',
-          })),
-        ]),
-      )
+    ? new Expedition(content.bundle, bus, () => clock.elapsed, keptOpen)
     : undefined;
   if (kit) {
     persistence.register(kit.saveProvider());
     persistence.register(kit.survival.saveProvider());
   }
+  const outing = kit && new Outing(() => kit.settled);
+  if (outing) persistence.register(outing.saveProvider());
   const sky = streamed ? new Sky() : undefined;
   if (sky) persistence.register(sky.saveProvider());
 
@@ -487,7 +491,7 @@ async function boot(): Promise<void> {
           kit,
           () => player.movementMode,
           () => settings.values.reducedMotion,
-          (position) => habitats?.dock(position) ?? null,
+          (position) => vehicles?.outlet() ?? habitats?.dock(position) ?? null,
         )
       : undefined;
   // What is worn, less what the cold and a bad fall take off it.
@@ -771,7 +775,7 @@ async function boot(): Promise<void> {
   let samples: LivingSamples | undefined;
   let tools: HandTools | undefined;
   let alive: ReturnType<typeof sampledHerds> = {};
-  if (kit && skimmer) {
+  if (kit && skimmer && outing) {
     const still = () => settings.values.reducedMotion;
     const breathe = (fraction: number) => player.refillAir(fraction);
     // Returns why it could not be used, and only takes one from the pack when it was.
@@ -781,7 +785,9 @@ async function boot(): Promise<void> {
         : use?.charge
           ? vehicles?.piloted
             ? vehicles.recharge(use.charge)
-            : skimmer.recharge(use.charge)
+            : habitats?.hungry
+              ? habitats.recharge(use.charge)
+              : skimmer.recharge(use.charge)
           : use?.breath
             ? breathe(use.breath)
               ? null
@@ -801,6 +807,10 @@ async function boot(): Promise<void> {
     });
     habitats.harbour = vehicles;
     builder = new Builder(uiRoot, kit, habitats, still, vehicles);
+    const watch = new OutingSystem(uiRoot, kit, outing, {
+      aboard: () => !!vehicles?.piloted,
+      pinned: () => settings.values.showGoal,
+    });
     deposits = new Deposits(interaction, kit, still);
     salvage = new Salvage(interaction, kit, still);
     decoys = new Decoys(
@@ -847,7 +857,7 @@ async function boot(): Promise<void> {
     survival = new SurvivalSystem(uiRoot, kit, interaction, rescue);
     const wayBack = new WayBack(uiRoot, kit, rescue);
     const homes = new HomePage(kit, habitats, wayBack);
-    const menu = new KitMenu(uiRoot, kit, use, builder, homes);
+    const menu = new KitMenu(uiRoot, kit, use, builder, homes, watch.page);
     systems.push(
       survival,
       deposits,
@@ -869,6 +879,7 @@ async function boot(): Promise<void> {
       wayBack,
       menu,
       new ItemFeed(uiRoot, kit),
+      watch,
       {
         id: 'expedition',
         order: interaction.order,
@@ -889,7 +900,7 @@ async function boot(): Promise<void> {
           const say = (text: string) => {
             bus.emit('ui:notification', { kind: 'system', text });
           };
-          if (input.wasPressed('recharge')) {
+          if (input.wasPressed('recharge') && !vehicles?.seal()) {
             const cell = carried('charge');
             const refusal = cell ? use(cell) : 'No power cell in your pack.';
             if (refusal) say(refusal);
@@ -1101,6 +1112,15 @@ async function boot(): Promise<void> {
     if (pod) audio.followSwimmers(pod.members.map(({ voice }) => voice));
   }
   if (streamed)
+    systems.push(
+      new Scenery({
+        open: keptOpen,
+        built: () => habitats?.windows ?? [],
+        still: () => settings.values.reducedMotion,
+        stone: (material) => finish?.(material, 'rock'),
+      }),
+    );
+  if (streamed)
     render.enableBasin(
       [
         ...basinStones,
@@ -1151,12 +1171,13 @@ async function startScene(
     const livingSea = systems.find((system) => system instanceof LivingSea);
     const livingLand = systems.find((system) => system instanceof LivingLand);
     const cityLife = systems.find((system) => system instanceof CityLife);
-    window.__BTK__ = Object.assign(
-      services,
-      livingSea && { livingSea },
-      livingLand && { livingLand },
-      cityLife && { cityLife },
-    );
+    const scenery = systems.find((system) => system instanceof Scenery);
+    window.__BTK__ = Object.assign(services, {
+      ...(livingSea && { livingSea }),
+      ...(livingLand && { livingLand }),
+      ...(cityLife && { cityLife }),
+      ...(scenery && { scenery }),
+    });
     console.info('[debug] services exposed as window.__BTK__');
   }
 

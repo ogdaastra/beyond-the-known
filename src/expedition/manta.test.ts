@@ -89,8 +89,11 @@ it('trades speed against charge and noise', () => {
 
 it('comes up with a flat cell or a broken hull', () => {
   const flat = new Manta();
-  const none = run(flat, { ...idle, forward: 1, rise: 0 }, 4, 20, { powered: false, sound: true });
-  expect(none.at).toEqual([0, -20, 0]);
+  // Pedals: a slow way home that takes nothing from the cell.
+  const none = run(flat, { ...idle, forward: 1, rise: 0 }, 10, 20, { powered: false, sound: true });
+  expect(none.at[1]).toBeCloseTo(-20, 1);
+  expect(-none.at[2]).toBeGreaterThan(8);
+  expect(-none.at[2]).toBeLessThan(16);
   expect(none.used).toBe(0);
   const up = run(flat, { ...idle, rise: 1 }, 20, 20, { powered: false, sound: true });
   expect(up.at[1]).toBeCloseTo(-FLOAT, 1);

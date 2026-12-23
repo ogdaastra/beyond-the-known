@@ -623,7 +623,7 @@ export class FirstPersonController implements GameSystem {
     this.previousEye = this.eye;
     this.previousRoll = this.roll;
     const seat = ride.step(dt, this.yaw, this.pitch);
-    this.breathe(services, 0, dt, false, seat.stale);
+    this.breathe(services, seat.under ?? 0, dt, false, seat.stale);
     this.eye = STANDING_EYE;
     this.yaw = seat.yaw;
     this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, seat.pitch));

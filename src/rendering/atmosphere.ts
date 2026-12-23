@@ -57,10 +57,12 @@ function installFog(material: Material, sea: SeaLight, relief: Relief): void {
     material instanceof ShaderMaterial
   )
     return;
-  material.onBeforeCompile = (shader) => {
+  material.onBeforeCompile = (shader, renderer) => {
     sea.install(shader, material);
     relief.install(material, shader);
     shader.vertexShader = shader.vertexShader.replace('#include <fog_vertex>', heightFog);
+    // A material can still move its own points and shine, on top of what the air and sea do to it.
+    (material.userData['grow'] as typeof material.onBeforeCompile | undefined)?.(shader, renderer);
   };
   material.needsUpdate = true;
 }

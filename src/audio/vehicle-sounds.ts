@@ -168,6 +168,33 @@ export const vehicleSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<AudioC
     },
   ],
   [
+    // A thin jet through a sprung seam, spitting against the panel and running down it.
+    audioCueId('hull_leak'),
+    {
+      seconds: 2.2,
+      gain: 0.17,
+      vary: 0.14,
+      caption: 'Water hisses in through a seam.',
+      voice: () => {
+        const random = noise(463);
+        const jet = ring(2100, 900);
+        const spit = ring(860, 240);
+        const trickle = ring(420, 130);
+        let beat = 0;
+        return (t, dt) => {
+          const work = random();
+          beat += (0.4 + 0.6 * Math.abs(random()) - beat) * Math.min(1, dt * 26);
+          const on = swell(t, 0.12, 2.1, 0.7);
+          return (
+            jet(work, dt) * 1.5 * on * beat +
+            spit(work * beat * beat, dt) * 2.1 * on +
+            trickle(work, dt) * 1.2 * swell(t, 0.5, 2.15, 0.6)
+          );
+        };
+      },
+    },
+  ],
+  [
     // Two even notes. It can be told from the habitat's falling warning with the eyes shut.
     audioCueId('helm_alarm'),
     {

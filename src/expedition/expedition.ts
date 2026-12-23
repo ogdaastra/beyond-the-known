@@ -486,6 +486,15 @@ export class Expedition {
     this.bus.emit('loadout:changed', { restored: false });
   }
 
+  /** Something they built stands somewhere, or pulls them along. */
+  get settled(): boolean {
+    return (
+      this.fleet.vessels.length > 0 ||
+      this.habitats.homes.length > 0 ||
+      [...this.handled].some((id) => this.items.get(id)?.equipment?.slot === 'drive')
+    );
+  }
+
   /** Call once the playtime clock matches the loaded save. */
   settle(): void {
     this.craft.power.rebase();

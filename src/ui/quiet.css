@@ -7,6 +7,8 @@
   & .hud-notification:not([data-kind='alert']),
   & > .item-feed,
   & > .attention,
+  & > .outing-card,
+  & > .outing-strip:not([data-pinned]),
   & > .helm-prompt[data-kind='leave'],
   & > .build-prompt small,
   & > .helm-prompt kbd + span,
