@@ -389,6 +389,8 @@ export class LivingLand implements GameSystem {
       one.update(land, dt);
       if (!one.seated) continue;
       const { position: p, heading } = walker;
+      // It may only have found its feet in this frame, a long way from here.
+      const beside = flat(p, eye);
       const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
       attention.consider(this.keeper, one.stage, one.notice, one.eased);
       if (one.act) this.sing(`bulwark_${one.act}`, p, one.act === 'stamp' ? 20 : 12);
@@ -407,9 +409,9 @@ export class LivingLand implements GameSystem {
         push[0] = ((visitor.position[0] - p[0]) / gap) * 11;
         push[1] = ((visitor.position[2] - p[2]) / gap) * 11;
         this.senses.struck(false);
-      } else if (visitor.near && !visitor.craft && off < 1.6) {
+      } else if (visitor.near && !visitor.craft && beside < 1.6) {
         // Nobody walks through one. It leans, and they give way.
-        const gap = Math.max(0.2, off);
+        const gap = Math.max(0.2, beside);
         push[0] = Math.max(-3, Math.min(3, ((eye[0] - p[0]) / gap) * 3));
         push[1] = Math.max(-3, Math.min(3, ((eye[2] - p[2]) / gap) * 3));
       }
