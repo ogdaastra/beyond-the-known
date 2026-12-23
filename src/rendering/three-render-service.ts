@@ -438,20 +438,15 @@ export function createThreeRenderService(
       seaLight.shade(spine, half, depth);
     },
     async warm() {
-      // Simpler shapes for everything that is here already, while nobody is waiting on a frame.
-      const shape = () => {
-        scene.traverse((object) => {
-          detail.prepare(object);
-        });
-        detail.advance(Infinity);
-      };
-      // A software renderer draws the first view no slower for having waited, only later.
-      if (software) {
-        shape();
-        return;
-      }
+      // A software renderer draws the first view no slower for having waited, only later. It makes
+      // the simpler shapes a few at a time, between its first frames.
+      if (software) return;
       await warmScene(renderer, scene, camera);
-      shape();
+      // Simpler shapes for everything that is here already, while nobody is waiting on a frame.
+      scene.traverse((object) => {
+        detail.prepare(object);
+      });
+      detail.advance(Infinity);
       await warmScene(renderer, view.scene, view.camera);
       warmed = true;
     },

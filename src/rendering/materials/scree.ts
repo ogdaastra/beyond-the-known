@@ -114,7 +114,8 @@ interface Patch {
 
 /** Sort transforms and their colours by width, so that a distant batch can leave out its smallest. */
 function largestFirst(transforms: number[], colours: number[]) {
-  const width = (i: number) => Math.hypot(...transforms.slice(16 * i, 16 * i + 3));
+  const width = (i: number) =>
+    Math.hypot(transforms[16 * i] ?? 0, transforms[16 * i + 1] ?? 0, transforms[16 * i + 2] ?? 0);
   const order = Array.from({ length: transforms.length / 16 }, (_, i) => [i, width(i)] as const)
     .sort((a, b) => b[1] - a[1])
     .map(([i]) => i);

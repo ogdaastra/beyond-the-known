@@ -25,14 +25,25 @@ export function canSimplify(geometry: BufferGeometry): boolean {
   return triangles(geometry) >= WORTHWHILE;
 }
 
+/** The plain numbers of an attribute. Asking for them one by one takes most of the time here. */
+function numbers(attribute: BufferAttribute | InterleavedBufferAttribute): ArrayLike<number> {
+  if (attribute instanceof BufferAttribute && !attribute.normalized) return attribute.array;
+  const { count, itemSize } = attribute;
+  const values = new Float32Array(count * itemSize);
+  for (let i = 0; i < count; i++)
+    for (let k = 0; k < itemSize; k++) values[i * itemSize + k] = attribute.getComponent(i, k);
+  return values;
+}
+
 /**
  * Join every point in the same small cube into one, and drop the triangles that this closes. Hard
  * edges and texture seams keep separate points, but in the same place, so nothing comes apart.
  */
 function cluster(source: BufferGeometry, cell: number): BufferGeometry | null {
   const position = source.getAttribute('position');
-  const normal = source.hasAttribute('normal') ? source.getAttribute('normal') : null;
-  const uv = source.hasAttribute('uv') ? source.getAttribute('uv') : null;
+  const points = numbers(position);
+  const normals = source.hasAttribute('normal') ? numbers(source.getAttribute('normal')) : null;
+  const uvs = source.hasAttribute('uv') ? numbers(source.getAttribute('uv')) : null;
   const box = source.boundingBox;
   if (!box) return null;
   const wide = Math.floor((box.max.x - box.min.x) / cell) + 2;
@@ -45,9 +56,9 @@ function cluster(source: BufferGeometry, cell: number): BufferGeometry | null {
   const remap = new Uint32Array(position.count);
   const side = (value: number) => (value > 0.4 ? 2 : value < -0.4 ? 0 : 1);
   for (let i = 0; i < position.count; i++) {
-    const x = position.getX(i),
-      y = position.getY(i),
-      z = position.getZ(i);
+    const x = points[3 * i] ?? 0,
+      y = points[3 * i + 1] ?? 0,
+      z = points[3 * i + 2] ?? 0;
     const key =
       Math.floor((x - box.min.x) / cell) +
       wide * (Math.floor((y - box.min.y) / cell) + tall * Math.floor((z - box.min.z) / cell));
@@ -62,11 +73,16 @@ function cluster(source: BufferGeometry, cell: number): BufferGeometry | null {
     sums[3 * place] = (sums[3 * place] ?? 0) + x;
     sums[3 * place + 1] = (sums[3 * place + 1] ?? 0) + y;
     sums[3 * place + 2] = (sums[3 * place + 2] ?? 0) + z;
-    let edge = normal
-      ? side(normal.getX(i)) + 3 * side(normal.getY(i)) + 9 * side(normal.getZ(i))
+    let edge = normals
+      ? side(normals[3 * i] ?? 0) +
+        3 * side(normals[3 * i + 1] ?? 0) +
+        9 * side(normals[3 * i + 2] ?? 0)
       : 0;
-    if (uv)
-      edge += 27 * ((Math.floor(uv.getX(i) * 2) & 15) + 16 * (Math.floor(uv.getY(i) * 2) & 15));
+    if (uvs)
+      edge +=
+        27 *
+        ((Math.floor((uvs[2 * i] ?? 0) * 2) & 15) +
+          16 * (Math.floor((uvs[2 * i + 1] ?? 0) * 2) & 15));
     const own = place * 6912 + edge;
     let corner = corners.get(own);
     if (corner === undefined) {
@@ -79,13 +95,13 @@ function cluster(source: BufferGeometry, cell: number): BufferGeometry | null {
 
   const faces: number[] = [];
   const known = new Set<number>();
-  const index = source.index;
-  const count = index?.count ?? position.count;
+  const index = source.index?.array;
+  const count = index?.length ?? position.count;
   const total = placeOf.length;
   for (let i = 0; i < count; i += 3) {
-    const a = remap[index ? index.getX(i) : i] ?? 0;
-    const b = remap[index ? index.getX(i + 1) : i + 1] ?? 0;
-    const c = remap[index ? index.getX(i + 2) : i + 2] ?? 0;
+    const a = remap[index ? (index[i] ?? 0) : i] ?? 0;
+    const b = remap[index ? (index[i + 1] ?? 0) : i + 1] ?? 0;
+    const c = remap[index ? (index[i + 2] ?? 0) : i + 2] ?? 0;
     const p = placeOf[a],
       q = placeOf[b],
       r = placeOf[c];
@@ -135,12 +151,13 @@ function average(
   unit: boolean,
 ) {
   const size = attribute.itemSize;
+  const given = numbers(attribute);
   const weight = new Uint32Array(values.length / size);
   for (let i = 0; i < attribute.count; i++) {
     const at = remap[i] ?? 0;
     weight[at] = (weight[at] ?? 0) + 1;
     for (let k = 0; k < size; k++)
-      values[at * size + k] = (values[at * size + k] ?? 0) + attribute.getComponent(i, k);
+      values[at * size + k] = (values[at * size + k] ?? 0) + (given[i * size + k] ?? 0);
   }
   for (let i = 0; i < weight.length; i++) {
     let length = weight[i] ?? 1;
