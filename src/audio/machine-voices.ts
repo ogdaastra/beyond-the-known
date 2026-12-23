@@ -146,6 +146,27 @@ const loops: Record<string, Loop> = {
       };
     },
   },
+  /** Three slow blades, each with its own rush of air or water, and the shaft that carries them. */
+  turbine: {
+    seconds: 6,
+    gain: 0.08,
+    carry: 2,
+    caption: 'A turbine turns over.',
+    voice: () => {
+      const random = noise(1391);
+      const sweep = ring(380, 300);
+      const shaft = ring(92, 24);
+      return (t, dt) => {
+        const work = random();
+        const blade = (0.5 + 0.5 * Math.sin(TAU * 1.5 * t)) ** 3;
+        return (
+          sweep(work * (0.12 + 0.88 * blade), dt) * 1.5 +
+          shaft(work, dt) * 1.8 +
+          Math.sin(TAU * 74 * t) * 0.12 * (0.7 + 0.3 * blade)
+        );
+      };
+    },
+  },
   /** Coils with nothing touching them. */
   cradle: {
     seconds: 4,
@@ -252,6 +273,10 @@ const loops: Record<string, Loop> = {
     },
   },
 };
+
+const { planter } = loops;
+// A garden is watered the way a planter is.
+if (planter) loops['garden'] = { ...planter, caption: 'Water trickles through a garden.' };
 
 /** Lay the overlap back over the start, at equal power. */
 function join(samples: Float32Array, rate: number): Float32Array<ArrayBuffer> {
