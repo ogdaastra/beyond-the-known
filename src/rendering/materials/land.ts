@@ -1,7 +1,7 @@
 import { DataTexture, MeshLambertMaterial, type Texture } from 'three';
 import type { LandSkin } from '../../contracts';
 import type { createCoastFinishes } from './coast';
-import { scatterScree } from './scree';
+import { createScree } from './scree';
 import { createStrand } from './strand';
 
 /** How the land looks: painted rock and soil, loose stone and grass on it, and foam at its edge. */
@@ -31,11 +31,12 @@ export function createLandSkin(
       );
   }) satisfies MeshLambertMaterial['onBeforeCompile'];
   const strand = createStrand();
+  const scree = createScree();
   return {
     material,
     dress(land) {
       strand.add(land);
-      const clear = scatterScree(land);
+      const clear = scree.scatter(land);
       return () => {
         strand.remove(land.root);
         clear?.();
@@ -44,6 +45,7 @@ export function createLandSkin(
     dispose() {
       material.dispose();
       plain.dispose();
+      scree.dispose();
     },
   };
 }

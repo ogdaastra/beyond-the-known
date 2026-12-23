@@ -12,7 +12,7 @@ import {
 import { createCurtains } from './curtain';
 import { createFrame } from './frame';
 import { createResolutionGovernor } from './resolution';
-import { createSceneDetail, type Sea } from './scene-detail';
+import { GROWS, createSceneDetail, type Sea } from './scene-detail';
 import { createOpenSky, type AirChart } from './open-sky';
 import { bindBasinSky } from './basin-sky';
 import { createViewLayer } from './view-model';
@@ -400,11 +400,17 @@ export function createThreeRenderService(
         return;
       }
       const index = LAYER_INDEX[layer];
-      object.traverse((child) => {
+      const settle = (child: Object3D) => {
         child.layers.set(index);
         applyHeightFog(child, water.light, relief, openSky);
         detail.register(child);
         further.register(child);
+      };
+      object.traverse((child) => {
+        settle(child);
+        // Some groups lay out their members only when somebody comes near.
+        if (child.userData[GROWS])
+          child.addEventListener('childadded', ({ child: late }) => { late.traverse(settle); });
       });
       if (warmed) prepare(renderer, object, camera, scene);
       scene.add(object);

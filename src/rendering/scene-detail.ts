@@ -50,6 +50,8 @@ interface Shapes {
 
 /** Batches at least this long, whose members are sorted by size, are shortened instead of sifted. */
 export const SORTED = 'largestFirst';
+/** Groups that are given members after they were added to the world. */
+export const GROWS = 'grows';
 const FEW = 4;
 /** Simplifying is done between frames during play, for no longer than this. */
 const BUDGET_MS = 2;

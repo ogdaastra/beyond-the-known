@@ -13,7 +13,7 @@ import {
   type WaterSample,
   type WorldService,
 } from '../contracts';
-import { CHUNK_SIZE, chunkIndex, type Chunk } from './chunk-grid';
+import { CHUNK_SIZE, chunkIndex, ringOf, type Chunk } from './chunk-grid';
 import { ChunkStream } from './chunk-stream';
 import { createPresence } from './places';
 import { Ground } from './terrain/ground';
@@ -79,6 +79,11 @@ function slot(x: number, z: number): number {
   return x >= -6 && x < 6 && z >= -6 && z < 6 ? (z + 6) * 12 + x + 6 : -1;
 }
 
+/** Tiles this near, counted from the one somebody is in, can always be stood on. */
+const FIRM_RINGS = 1;
+/** Frames between making one further tile solid and the next. It takes a moment to do. */
+const FIRM_EVERY = 10;
+
 interface Waiter {
   slot: number;
   resolve: () => void;
@@ -135,6 +140,32 @@ export async function createWorld({
   let previous: RegionId | null = null;
   let waiting: Waiter | undefined;
   let disposed = false;
+  /** Tiles that are drawn, but not yet solid, and how to make them so. */
+  const loose = new Map<Pick<Chunk, 'x' | 'z'>, () => void>();
+  let fx = NaN,
+    fz = NaN,
+    frames = 0;
+
+  /** Everything around this place becomes solid now. The rest follows, nearest first. */
+  function firm([x, , z]: Vec3) {
+    const cx = chunkIndex(x),
+      cz = chunkIndex(z);
+    if (cx !== fx || cz !== fz) {
+      fx = cx;
+      fz = cz;
+      for (const [chunk, make] of loose) if (ringOf(chunk, cx, cz) <= FIRM_RINGS) make();
+    }
+    if (!loose.size || ++frames % FIRM_EVERY) return;
+    let nearest: (() => void) | undefined,
+      least = Infinity;
+    for (const [chunk, make] of loose) {
+      const ring = ringOf(chunk, cx, cz);
+      if (ring >= least) continue;
+      least = ring;
+      nearest = make;
+    }
+    nearest?.();
+  }
 
   function install(chunk: Chunk, tile: TerrainTile) {
     const id = slot(chunk.x, chunk.z);
@@ -179,6 +210,7 @@ export async function createWorld({
     let undress: (() => void) | undefined;
     function release() {
       undress?.();
+      loose.delete(chunk);
       ground.remove(chunk.x, chunk.z, tile);
       if (collider) physics.removeCollider(collider);
       render.remove(root);
@@ -188,14 +220,21 @@ export async function createWorld({
       if (tile.solid) ground.add(chunk.x, chunk.z, tile);
       undress = skin?.dress?.({ chunk, tile, root, groundAt });
       render.add(root);
-      if (tile.solid) {
-        collider = physics.addCollider({
-          position,
-          group: 'terrain',
-          shape: { kind: 'trimesh', vertices: tile.positions, indices: tile.solid },
-        });
-        if (waiting?.slot === id) {
-          waiting.resolve();
+      const { solid } = tile;
+      if (solid) {
+        const make = () => {
+          loose.delete(chunk);
+          collider = physics.addCollider({
+            position,
+            group: 'terrain',
+            shape: { kind: 'trimesh', vertices: tile.positions, indices: solid },
+          });
+        };
+        const wanted = waiting?.slot === id;
+        if (wanted || !(ringOf(chunk, fx, fz) > FIRM_RINGS)) make();
+        else loose.set(chunk, make);
+        if (wanted) {
+          waiting?.resolve();
           waiting = undefined;
         }
       }
@@ -249,6 +288,7 @@ export async function createWorld({
     const id = slot(chunkIndex(x), chunkIndex(z));
     if (disposed || !sources.has(id)) throw new Error('Ground unavailable');
     cancel();
+    firm(position);
     if (!ground.has(chunkIndex(x), chunkIndex(z))) {
       await new Promise<void>((resolve, reject) => {
         waiting = { slot: id, resolve, reject };
@@ -296,6 +336,7 @@ export async function createWorld({
       if (disposed) return;
       if (waiting && waiting.slot !== slot(chunkIndex(position[0]), chunkIndex(position[2])))
         cancel();
+      firm(position);
       stream.setFocus(position);
       const region = arrivedAt(position);
       if (region === previous) return;

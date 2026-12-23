@@ -264,7 +264,10 @@ export class Scenery implements GameSystem {
         this.asked = 0;
         return;
       }
-      if (services.world.heightAt(plot.middle.x, plot.middle.z) === null) {
+      const { x, z } = plot.middle;
+      const y = services.world.heightAt(x, z);
+      // Caves are measured with rays, so their rock has to be solid first.
+      if (y === null || !services.physics.raycast([x, y + 1, z], [0, -1, 0], 2, ['terrain'])) {
         this.asked++;
         continue;
       }
