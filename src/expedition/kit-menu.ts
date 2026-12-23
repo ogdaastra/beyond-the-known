@@ -1198,7 +1198,7 @@ export class KitMenu implements GameSystem {
     const refusal = !kit.buildReach ? NO_TOOL : met ? null : reasons.materials;
     panel.append(
       this.needs(needs),
-      this.actions(desk, 'Launch', refusal, () => {
+      this.actions(desk, vehicle.craft === 'strider' ? 'Put together' : 'Launch', refusal, () => {
         desk.launch(vehicle.id);
       }),
       el(

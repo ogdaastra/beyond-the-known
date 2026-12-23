@@ -338,6 +338,21 @@ export const vehicleSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<AudioC
     },
   ],
   [
+    // Two soft notes going down, for somebody who was not looking where it went.
+    audioCueId('rover_chime'),
+    {
+      seconds: 1.3,
+      gain: 0.16,
+      caption: 'A chime. The rover has stopped.',
+      voice: () => {
+        const high = glide(660, 660, 1);
+        const low = glide(495, 495, 1);
+        return (t, dt) =>
+          high(t, dt) * hit(t, 0.01, 0.22) * 0.8 + low(t, dt) * hit(t, 0.3, 0.3) * 0.9;
+      },
+    },
+  ],
+  [
     // A stone under one wheel: the springs take it, and the lockers rattle. It comes too often
     // for words.
     audioCueId('rover_jolt'),

@@ -191,6 +191,8 @@ export class Striders implements GameSystem, AirPocket {
   /** Seconds before a course is taken up again after a load, while the land comes in. */
   private patience = 0;
   private asked: Wheel | null = null;
+  /** Whether the door and the bunk last read that it was under way. */
+  private moving = false;
   private spent = false;
   private settled = true;
   private wet = 0;
@@ -314,7 +316,7 @@ export class Striders implements GameSystem, AirPocket {
     const { vessel } = this;
     if (!vessel || !this.inside) return null;
     this.lamp.on = vessel.lights && this.live(vessel);
-    this.lamp.power = 1.7 - 1.5 * (this.services?.sky?.daylight ?? 1);
+    this.lamp.power = 1.25 - 1.05 * (this.services?.sky?.daylight ?? 1);
     this.lamp.metres = vessel.traits.lightMetres * (vessel.charge < RESERVE ? THRIFT.light : 1);
     // On foot in the cabin, their own lamp is theirs again once the rover's are off.
     return this.lamp.on || this.driving ? this.lamp : null;
@@ -663,7 +665,7 @@ export class Striders implements GameSystem, AirPocket {
   private ended(vessel: Vessel, why: Ending): void {
     this.course = null;
     vessel.course = null;
-    this.cue('helm_alarm');
+    this.cue('rover_chime');
     this.notify(`${endings[why]} The ${vessel.name} has stopped.`);
     this.interactions.relabel();
   }
@@ -1030,6 +1032,10 @@ export class Striders implements GameSystem, AirPocket {
     const { vessel, held } = this;
     this.park(services, dt, daylight);
     if (vessel && held && this.phase !== 'none') this.controls(services, vessel, held, dt);
+    if (this.moving !== this.rolling) {
+      this.moving = !this.moving;
+      this.interactions.relabel();
+    }
     for (const [other, machine] of this.machines) {
       const { motion, view, was } = machine;
       const mine = other === vessel;
