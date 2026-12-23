@@ -1,0 +1,114 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_ballast_basalt",
+    "name": "Ballast basalt",
+    "category": "mineral",
+    "description": "Close-grained basalt, half as heavy again as it looks. It rings when it is struck.",
+    "source": "At the foot of cliffs in the Silent City, where slabs have split away.",
+    "stack": 20,
+    "icon": "column",
+    "tint": "#5a546c"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_drift_silk",
+    "name": "Drift silk",
+    "category": "mineral",
+    "description": "Cast-off wing skin. A square metre weighs nothing, holds the wind, and does not tear.",
+    "source": "Caught round stones high on the crest above the Silent City.",
+    "stack": 20,
+    "icon": "fibre",
+    "tint": "#eadcff"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_cup_oil",
+    "name": "Cup oil",
+    "category": "mineral",
+    "description": "A clear oil that gives off warm light in the dark and never quite goes cold.",
+    "source": "In lidded cups on the lee terraces of the Silent City.",
+    "stack": 20,
+    "icon": "jar",
+    "tint": "#ffd49a"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_veil_quartz",
+    "name": "Veil quartz",
+    "category": "mineral",
+    "description": "Pale crystal, a little warm to the touch. Light goes in and takes its time to come out.",
+    "source": "Deep under the Silent City, in flooded rock and on the lagoon bed. Hard: it needs an arc cutter.",
+    "stack": 20,
+    "icon": "crystal",
+    "tint": "#ffdcc4"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_sail_mantle",
+    "name": "Sail mantle",
+    "category": "equipment",
+    "description": "Drift silk on folding ribs, worn on the back. Hold jump in the air to open it. Warm air will lift you.",
+    "stack": 1,
+    "icon": "frame",
+    "tint": "#cbb7f2",
+    "equipment": {
+      "slot": "back",
+      "effects": {
+        "glideSpeed": 8.4,
+        "packSlots": 6
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_crest_coat",
+    "name": "Crest coat",
+    "category": "equipment",
+    "description": "A quilted coat with warm oil between its layers. Made for standing still on high ground.",
+    "stack": 1,
+    "icon": "lining",
+    "tint": "#b69ad9",
+    "equipment": {
+      "slot": "body",
+      "effects": {
+        "insulation": 3.4,
+        "shielding": 0.2,
+        "ratedMetres": 6
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_still_lamp",
+    "name": "Still lamp",
+    "category": "equipment",
+    "description": "A veil quartz core in a brass cage. The beam goes nearly twice as far, and does not flicker.",
+    "stack": 1,
+    "icon": "lamp",
+    "tint": "#ffd9b8",
+    "equipment": {
+      "slot": "belt",
+      "effects": {
+        "lampMetres": 62
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_core_cutter",
+    "name": "Core cutter",
+    "category": "equipment",
+    "description": "A ring of veil quartz on a weighted head. It goes through anything here, and quickly.",
+    "stack": 1,
+    "icon": "cutter",
+    "tint": "#ffcfa6",
+    "equipment": {
+      "slot": "hand",
+      "effects": {
+        "toolTier": 3,
+        "gatherSpeed": 2.1
+      }
+    }
+  }
+]

@@ -462,6 +462,8 @@ export const itemEffectsSchema = z
     ratedMetres: z.number().positive().max(400),
     /** Turns aside this much of the harm from heat, fumes and pressure. */
     shielding: z.number().positive().max(1),
+    /** Metres per second over the ground under an open sail. */
+    glideSpeed: z.number().positive().max(16),
   })
   .partial()
   .strict();

@@ -3,7 +3,7 @@
     "schemaVersion": 1,
     "id": "story_chain1_slice",
     "title": "The Downward Instrument",
-    "regions": ["arrival_basin", "submerged_ruins"],
+    "regions": ["arrival_basin", "submerged_ruins", "silent_city"],
     "opening": {
       "title": "Beyond the Known",
       "subtitle": "Arrival Basin — Uncharted Surface",
@@ -48,6 +48,11 @@
         "region": "submerged_ruins",
         "title": "Submerged Ruins",
         "subtitle": "Flooded stone ribs descending into deep water"
+      },
+      {
+        "region": "silent_city",
+        "title": "Silent City",
+        "subtitle": "Tall solid stone above a flooded gorge"
       }
     ],
     "chapters": [
@@ -74,6 +79,12 @@
         "id": "ch4_downward_instrument",
         "title": "The Downward Instrument",
         "summary": "The lower resonance bench, the shuttered western sluice, and what lies beneath the shelf."
+      },
+      {
+        "number": 5,
+        "id": "ch5_silent_city",
+        "title": "The Silent City",
+        "summary": "The span across the gorge, the courts between the fins, the cores under the terrace, and the instruments on the crest."
       }
     ],
     "goals": [
@@ -238,8 +249,137 @@
         "order": 12,
         "chapter": 4,
         "region": "arrival_basin",
-        "prompt": "Review the updated Arrival Basin entries in your journal, or return to the surface with new eyes.",
-        "detail": "Earlier observations in the journal now carry annotations reflecting what you uncovered below."
+        "prompt": "Review the updated Arrival Basin entries in your journal. Then go east past the high ridge. What crosses the gorge?",
+        "detail": "Earlier observations in the journal now carry annotations. From the eastern high ground a stone span leads on.",
+        "completeWhen": {
+          "kind": "any_discovery",
+          "discoveries": ["city_viaduct_span", "city_empty_plazas", "city_ballast_spires"]
+        }
+      },
+      {
+        "id": "goal_10_first_court",
+        "order": 13,
+        "chapter": 5,
+        "region": "silent_city",
+        "prompt": "Walk the span and the first courts. What is standing here, and what is missing?",
+        "completeWhen": {
+          "kind": "all_discoveries",
+          "discoveries": ["city_viaduct_span", "city_ballast_spires", "city_empty_plazas"],
+          "followUps": {
+            "city_viaduct_span": "Stop in the middle of the span. What can you scan in the paving?",
+            "city_ballast_spires": "What does the scanner find inside one of the tall fins?",
+            "city_empty_plazas": "Walk in among the fins, to the middle of the courts. What would you expect to find there?"
+          }
+        }
+      },
+      {
+        "id": "goal_11_the_watch",
+        "order": 14,
+        "chapter": 5,
+        "region": "silent_city",
+        "prompt": "Look closer at the edges of the main court. What was it used for?",
+        "completeWhen": {
+          "kind": "all_discoveries",
+          "discoveries": [
+            "city_transit_alcoves",
+            "city_load_vector_glyphs",
+            "city_reflecting_pool_nodes"
+          ],
+          "followUps": {
+            "city_transit_alcoves": "Scan the row of narrow niches along the west wall of the court.",
+            "city_load_vector_glyphs": "Read the marks on the foot of the tall fin in the middle of the court.",
+            "city_reflecting_pool_nodes": "Stand by the sunken pools in the north-west of the court and wait. What happens to the water?"
+          }
+        }
+      },
+      {
+        "id": "goal_12_the_well",
+        "order": 15,
+        "chapter": 5,
+        "region": "silent_city",
+        "prompt": "Three collars ring the well at the south end of the court. What changes when you turn them?",
+        "detail": "Stands on the north side of the well turn one collar each.",
+        "completeWhen": {
+          "kind": "puzzle_solved",
+          "puzzle": "puz_city_counterweight_shaft"
+        }
+      },
+      {
+        "id": "goal_13_the_cores",
+        "order": 16,
+        "chapter": 5,
+        "region": "silent_city",
+        "prompt": "Go down the cutting south-east of the court. What was kept in the hall under the terrace?",
+        "completeWhen": {
+          "kind": "all_discoveries",
+          "discoveries": [
+            "city_shallow_basalt_cores",
+            "city_layered_masonry_blanket",
+            "city_deep_void_sounding",
+            "city_pre_basalt_crystal_core"
+          ],
+          "followUps": {
+            "city_shallow_basalt_cores": "Scan the racks along the west side of the hall.",
+            "city_layered_masonry_blanket": "Scan the cut wall in the middle of the hall. How many courses can you count?",
+            "city_deep_void_sounding": "Scan the tall spire on the east side of the hall. How long is the echo?",
+            "city_pre_basalt_crystal_core": "Find the longest core, at the south end of the hall. What is at the end of it?"
+          }
+        }
+      },
+      {
+        "id": "goal_14_the_crest",
+        "order": 17,
+        "chapter": 5,
+        "region": "silent_city",
+        "prompt": "Climb to the crest, by the stair or by the car. What were they watching from up there?",
+        "completeWhen": {
+          "kind": "all_discoveries",
+          "discoveries": [
+            "city_unhurried_tool_racks",
+            "city_star_drift_tables",
+            "city_steady_fundamental_bar"
+          ],
+          "followUps": {
+            "city_unhurried_tool_racks": "Scan the instruments in the open gallery at the head of the first stair.",
+            "city_star_drift_tables": "Go on up to the dome. What can you read on its west wall?",
+            "city_steady_fundamental_bar": "Listen to the bar that hangs on the north side of the dome."
+          }
+        }
+      },
+      {
+        "id": "goal_15_the_shutters",
+        "order": 18,
+        "chapter": 5,
+        "region": "silent_city",
+        "prompt": "Two stands turn the shutters of the dome. Where does the light fall?",
+        "completeWhen": {
+          "kind": "puzzle_solved",
+          "puzzle": "puz_city_observatory_shutter"
+        }
+      },
+      {
+        "id": "goal_16_compare",
+        "order": 19,
+        "chapter": 5,
+        "region": "silent_city",
+        "prompt": "In the journal, compare what you found in the courts, in the hall and on the crest. Which entries belong together?",
+        "completeWhen": {
+          "kind": "any_insight",
+          "insights": [
+            "ins_no_one_lived_here",
+            "ins_city_structural_harness",
+            "ins_crust_thickening_eras",
+            "ins_external_constant_drift"
+          ]
+        }
+      },
+      {
+        "id": "goal_17_city_open",
+        "order": 20,
+        "chapter": 5,
+        "region": "silent_city",
+        "prompt": "Somewhere under the crest a door has opened. What else does the city keep, in the water and after dark?",
+        "detail": "The hall under the terrace, the flooded cistern and the lagoon all go further than they seem to."
       }
     ],
     "equipmentGrants": [

@@ -1,0 +1,435 @@
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  Mesh,
+  MeshLambertMaterial,
+  type Material,
+} from 'three';
+import type { ColliderHandle, GameServices, Vec2, Vec3 } from '../../contracts';
+
+export type CityServices = Pick<GameServices, 'physics' | 'bus' | 'world'> & {
+  render: Pick<GameServices['render'], 'add' | 'remove'>;
+};
+
+/** Stone and metal of the city, as linear hexadecimal colours. */
+export const tone = {
+  slate: 0x58536c,
+  deep: 0x3f3b52,
+  pale: 0x8f8798,
+  paving: 0x7d7588,
+  dust: 0xb3a7ae,
+  alloy: 0xb78962,
+  bright: 0xe0b78a,
+  basalt: 0x2f2c3d,
+  bone: 0xd8cdd6,
+} as const;
+
+interface Cell {
+  readonly at: number[];
+  readonly rgb: number[];
+  readonly faces: number[];
+  readonly solid: number[];
+}
+
+export interface Cut {
+  /** Radians about +Y. */
+  readonly turn?: number;
+  /** Metres taken off the upper edges. */
+  readonly bevel?: number;
+  /** Leave the underside open where nobody can see it. */
+  readonly open?: boolean;
+  /** Seen, but not felt. */
+  readonly loose?: boolean;
+  /** How far the crown is drawn in, as a fraction of the foot. */
+  readonly taper?: number;
+}
+
+const roll = (x: number, y: number, z: number) => {
+  const n = Math.sin(x * 12.9898 + y * 47.233 + z * 78.233) * 43758.5453;
+  return n - Math.floor(n);
+};
+
+const CELL = 48;
+
+/**
+ * Cuts blocks into a few large meshes, one for each patch of ground, with a solid shell of the
+ * same shape. Every face keeps corners of its own, so that edges stay crisp and each stone can
+ * have its own colour.
+ */
+export class Mason {
+  private readonly cells = new Map<string, Cell>();
+  private readonly tint = new Color();
+  private here: Cell | null = null;
+
+  /** Everything that `lay` puts down belongs to the patch of ground round this point. */
+  within([x, z]: Vec2, lay: () => void) {
+    this.patch(x, z);
+    lay();
+    this.here = null;
+  }
+
+  private patch(x: number, z: number): Cell {
+    const key = `${String(Math.floor(x / CELL))},${String(Math.floor(z / CELL))}`;
+    let cell = this.cells.get(key);
+    if (!cell) {
+      cell = { at: [], rgb: [], faces: [], solid: [] };
+      this.cells.set(key, cell);
+    }
+    this.here = cell;
+    return cell;
+  }
+
+  /** Corners in order round the face, anticlockwise from outside. `shade` lights each corner. */
+  face(points: readonly Vec3[], colour: number, shade: readonly number[] = [], loose = false) {
+    const first = points[0];
+    if (!first || points.length < 3) return;
+    const held = this.here;
+    const cell = held ?? this.patch(first[0], first[2]);
+    this.here = held;
+    const start = cell.at.length / 3;
+    this.tint.setHex(colour);
+    const { r, g, b } = this.tint;
+    points.forEach((p, i) => {
+      const light = shade[i] ?? shade[0] ?? 1;
+      cell.at.push(p[0], p[1], p[2]);
+      cell.rgb.push(r * light, g * light, b * light);
+    });
+    for (let i = 2; i < points.length; i++) {
+      cell.faces.push(start, start + i - 1, start + i);
+      if (!loose) cell.solid.push(start, start + i - 1, start + i);
+    }
+  }
+
+  /** Rings of corners from the foot to the crown, all with the same number of corners. */
+  loft(
+    rings: readonly (readonly Vec3[])[],
+    colours: readonly number[],
+    { open = false, loose = false, foot = 0.7 }: Cut & { readonly foot?: number } = {},
+  ) {
+    const base = rings[0];
+    const crown = rings.at(-1);
+    if (!base || !crown) return;
+    let area = 0;
+    let cx = 0;
+    let cz = 0;
+    base.forEach(([x, , z], i) => {
+      const [u, , v] = base[(i + 1) % base.length] ?? [x, 0, z];
+      area += x * v - u * z;
+      cx += x / base.length;
+      cz += z / base.length;
+    });
+    this.patch(cx, cz);
+    // The rings may be given either way round. Faces always look outwards.
+    const wind = <T>(list: T[]) => (area > 0 ? list.reverse() : list);
+    const low = base[0]?.[1] ?? 0;
+    const worn = 0.93 + 0.14 * roll(cx, low, cz);
+    for (let j = 1; j < rings.length; j++) {
+      const a = rings[j - 1] ?? [];
+      const b = rings[j] ?? [];
+      const colour = colours[j - 1] ?? colours[0] ?? tone.slate;
+      const from = (j === 1 ? foot : 0.92) * worn;
+      for (let i = 0; i < a.length; i++) {
+        const k = (i + 1) % a.length;
+        const p = a[i];
+        const q = a[k];
+        const r = b[k];
+        const s = b[i];
+        if (!p || !q || !r || !s) continue;
+        const order = area > 0 ? [q, p, s, r] : [p, q, r, s];
+        this.face(order, colour, [from, from, worn * 1.04, worn * 1.04], loose);
+      }
+    }
+    const lid = colours.at(-1) ?? tone.slate;
+    this.face(wind([...crown]), lid, [worn * 1.08], loose);
+    if (!open) this.face(wind([...base]).reverse(), colours[0] ?? lid, [0.6 * worn], loose);
+    this.here = null;
+  }
+
+  /** A block round its middle. `half` is half of its length, height and depth. */
+  block([x, y, z]: Vec3, [a, h, b]: Vec3, colour: number, cut: Cut = {}) {
+    const { turn = 0, bevel = Math.min(0.06, h * 0.4), taper = 0 } = cut;
+    const cos = Math.cos(turn);
+    const sin = Math.sin(turn);
+    const ring = (level: number, u: number, v: number): Vec3[] =>
+      (
+        [
+          [-u, -v],
+          [-u, v],
+          [u, v],
+          [u, -v],
+        ] as const
+      ).map(([p, q]) => [x + p * cos + q * sin, y + level, z - p * sin + q * cos]);
+    const k = 1 - taper;
+    this.loft(
+      bevel > 0
+        ? [
+            ring(-h, a, b),
+            ring(h - bevel, a * k, b * k),
+            ring(h, Math.max(0.01, a * k - bevel), Math.max(0.01, b * k - bevel)),
+          ]
+        : [ring(-h, a, b), ring(h, a * k, b * k)],
+      [colour],
+      cut,
+    );
+  }
+
+  /** A square beam between two points. */
+  beam(from: Vec3, to: Vec3, wide: number, high: number, colour: number, cut: Cut = {}) {
+    const dx = to[0] - from[0];
+    const dy = to[1] - from[1];
+    const dz = to[2] - from[2];
+    const flat = Math.hypot(dx, dz);
+    const length = Math.hypot(flat, dy);
+    if (length < 1e-6) return;
+    // Across, level. Up, square to the run of the beam.
+    const across: Vec3 = flat < 1e-6 ? [1, 0, 0] : [-dz / flat, 0, dx / flat];
+    const run: Vec3 = [dx / length, dy / length, dz / length];
+    const above: Vec3 = [
+      across[1] * run[2] - across[2] * run[1],
+      across[2] * run[0] - across[0] * run[2],
+      across[0] * run[1] - across[1] * run[0],
+    ];
+    const s = above[1] < 0 ? -1 : 1;
+    const corner = (p: Vec3, u: number, v: number): Vec3 => [
+      p[0] + (across[0] * u * wide) / 2 + (above[0] * s * v * high) / 2,
+      p[1] + (across[1] * u * wide) / 2 + (above[1] * s * v * high) / 2,
+      p[2] + (across[2] * u * wide) / 2 + (above[2] * s * v * high) / 2,
+    ];
+    const ends = [from, to].map((p) =>
+      (
+        [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ] as const
+      ).map(([u, v]) => corner(p, u, v)),
+    );
+    this.patch((from[0] + to[0]) / 2, (from[2] + to[2]) / 2);
+    const [near = [], far = []] = ends;
+    const middle: Vec3 = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2];
+    const lights = [0.66, 0.9, 1.08, 0.9];
+    for (let i = 0; i < 4; i++) {
+      const k = (i + 1) % 4;
+      const quad = [near[i], near[k], far[k], far[i]].filter((p) => p !== undefined);
+      this.outward(quad, middle, colour, lights[i] ?? 1, cut.loose);
+    }
+    this.outward([...near], middle, colour, 0.85, cut.loose);
+    this.outward([...far], middle, colour, 0.85, cut.loose);
+    this.here = null;
+  }
+
+  /** A face of something convex, turned to look away from its middle. */
+  outward(points: Vec3[], middle: Vec3, colour: number, light = 1, loose = false) {
+    const [a, b, c] = points;
+    if (!a || !b || !c) return;
+    const ux = b[0] - a[0];
+    const uy = b[1] - a[1];
+    const uz = b[2] - a[2];
+    const vx = c[0] - a[0];
+    const vy = c[1] - a[1];
+    const vz = c[2] - a[2];
+    const facing =
+      (uy * vz - uz * vy) * (a[0] - middle[0]) +
+      (uz * vx - ux * vz) * (a[1] - middle[1]) +
+      (ux * vy - uy * vx) * (a[2] - middle[2]);
+    this.face(facing < 0 ? [...points].reverse() : points, colour, [light], loose);
+  }
+
+  /** An upright round post, thicker or thinner towards the top. */
+  post([x, y, z]: Vec3, low: number, high: number, tall: number, colour: number, sides = 8) {
+    const ring = (radius: number, level: number): Vec3[] =>
+      Array.from({ length: sides }, (_, i) => {
+        const a = ((i + 0.5) / sides) * Math.PI * 2;
+        return [x + radius * Math.cos(a), level, z - radius * Math.sin(a)];
+      });
+    this.loft([ring(low, y), ring(high, y + tall)], [colour]);
+  }
+
+  /** A round bar between two points. */
+  rod(from: Vec3, to: Vec3, radius: number, colour: number, { sides = 6, loose = true } = {}) {
+    const d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]] as const;
+    const length = Math.hypot(...d);
+    if (length < 1e-6) return;
+    const n: Vec3 = [d[0] / length, d[1] / length, d[2] / length];
+    const s: Vec3 = Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+    const size = Math.hypot(
+      n[1] * s[2] - n[2] * s[1],
+      n[2] * s[0] - n[0] * s[2],
+      n[0] * s[1] - n[1] * s[0],
+    );
+    const u: Vec3 = [
+      (n[1] * s[2] - n[2] * s[1]) / size,
+      (n[2] * s[0] - n[0] * s[2]) / size,
+      (n[0] * s[1] - n[1] * s[0]) / size,
+    ];
+    const v: Vec3 = [
+      n[1] * u[2] - n[2] * u[1],
+      n[2] * u[0] - n[0] * u[2],
+      n[0] * u[1] - n[1] * u[0],
+    ];
+    const ring = (p: Vec3) =>
+      Array.from({ length: sides }, (_, i): Vec3 => {
+        const a = (i / sides) * Math.PI * 2;
+        const c = Math.cos(a) * radius;
+        const k = Math.sin(a) * radius;
+        return [p[0] + u[0] * c + v[0] * k, p[1] + u[1] * c + v[1] * k, p[2] + u[2] * c + v[2] * k];
+      });
+    const a = ring(from);
+    const b = ring(to);
+    const middle: Vec3 = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2];
+    this.within([middle[0], middle[2]], () => {
+      for (let i = 0; i < sides; i++) {
+        const k = (i + 1) % sides;
+        const quad = [a[i], a[k], b[k], b[i]].filter((p) => p !== undefined);
+        const light = 0.85 + 0.2 * (((a[i]?.[1] ?? 0) - from[1]) / radius);
+        this.outward(quad, middle, colour, light, loose);
+      }
+      this.outward(a, middle, colour, 0.9, loose);
+      this.outward(b, middle, colour, 0.9, loose);
+    });
+  }
+
+  /** Lays a floor over an area, from square stones of `size` metres joined into larger ones. */
+  floor(
+    [x0, z0]: Vec2,
+    [x1, z1]: Vec2,
+    level: number,
+    covered: (x: number, z: number) => boolean,
+    {
+      size = 2,
+      deep = 0.22,
+      colours = [tone.paving, 0x736b80, 0x877e90] as readonly number[],
+    } = {},
+  ) {
+    const nx = Math.round((x1 - x0) / size);
+    const nz = Math.round((z1 - z0) / size);
+    const free = new Uint8Array(nx * nz);
+    for (let j = 0; j < nz; j++)
+      for (let i = 0; i < nx; i++)
+        free[j * nx + i] = Number(covered(x0 + (i + 0.5) * size, z0 + (j + 0.5) * size));
+    const open = (i: number, j: number, w: number, d: number) => {
+      if (i + w > nx || j + d > nz) return false;
+      for (let v = j; v < j + d; v++)
+        for (let u = i; u < i + w; u++) if (!free[v * nx + u]) return false;
+      return true;
+    };
+    const shapes = [
+      [3, 2],
+      [2, 2],
+      [2, 1],
+      [1, 2],
+      [1, 1],
+    ] as const;
+    for (let j = 0; j < nz; j++)
+      for (let i = 0; i < nx; i++) {
+        if (!free[j * nx + i]) continue;
+        const pick = roll(x0 + i, level, z0 + j);
+        const [w, d] = shapes.slice(pick < 0.45 ? 0 : 1).find(([w, d]) => open(i, j, w, d)) ?? [
+          1, 1,
+        ];
+        for (let v = j; v < j + d; v++) for (let u = i; u < i + w; u++) free[v * nx + u] = 0;
+        const joint = 0.035;
+        const ax = x0 + i * size + joint;
+        const az = z0 + j * size + joint;
+        const bx = ax + w * size - 2 * joint;
+        const bz = az + d * size - 2 * joint;
+        const settle = level - 0.02 * roll(i, 3, j);
+        const colour = colours[Math.floor(pick * 97) % colours.length] ?? tone.paving;
+        const ring = (y: number, inset: number): Vec3[] => [
+          [ax + inset, y, az + inset],
+          [ax + inset, y, bz - inset],
+          [bx - inset, y, bz - inset],
+          [bx - inset, y, az + inset],
+        ];
+        this.loft([ring(settle - deep, 0), ring(settle - 0.03, 0), ring(settle, 0.03)], [colour], {
+          open: true,
+          foot: 0.45,
+        });
+      }
+  }
+
+  /** Hands over the finished stone. Drop the returned function to take it all away again. */
+  build(name: string, { render, physics }: CityServices, material: Material = stone()): () => void {
+    const meshes: Mesh[] = [];
+    const colliders: ColliderHandle[] = [];
+    for (const { at, rgb, faces, solid } of this.cells.values()) {
+      const vertices = new Float32Array(at);
+      const geometry = new BufferGeometry();
+      geometry.setAttribute('position', new BufferAttribute(vertices, 3));
+      geometry.setAttribute('color', new BufferAttribute(new Float32Array(rgb), 3));
+      geometry.setIndex(new BufferAttribute(new Uint32Array(faces), 1));
+      geometry.computeVertexNormals();
+      const mesh = new Mesh(geometry, material);
+      mesh.name = name;
+      mesh.castShadow = mesh.receiveShadow = true;
+      meshes.push(mesh);
+      render.add(mesh, 'world');
+      if (solid.length)
+        colliders.push(
+          physics.addCollider({
+            group: 'static',
+            position: [0, 0, 0],
+            shape: {
+              kind: 'trimesh',
+              vertices: new Float32Array(at),
+              indices: new Uint32Array(solid),
+            },
+          }),
+        );
+    }
+    this.cells.clear();
+    return () => {
+      for (const mesh of meshes) {
+        render.remove(mesh);
+        mesh.geometry.dispose();
+      }
+      for (const collider of colliders) physics.removeCollider(collider);
+      material.dispose();
+    };
+  }
+}
+
+/** Dressed stone. The relief pass gives it grain, seams and rain. */
+export function stone(emissive = 0x14121c): MeshLambertMaterial {
+  const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive });
+  material.defines = { BTK_STONE: 1 };
+  return material;
+}
+
+/** Is a point inside a shape, and at least `inset` metres from its edge? */
+export function within(edge: readonly Vec2[], x: number, z: number, inset = 0): boolean {
+  let inside = false;
+  for (let i = 0; i < edge.length; i++) {
+    const [ax, az] = edge[i] ?? [0, 0];
+    const [bx, bz] = edge[(i + 1) % edge.length] ?? [0, 0];
+    if (az > z !== bz > z && x < ax + ((z - az) / (bz - az)) * (bx - ax)) inside = !inside;
+    if (inset > 0) {
+      const dx = bx - ax;
+      const dz = bz - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+      if (Math.hypot(x - ax - t * dx, z - az - t * dz) < inset) return false;
+    }
+  }
+  return inside;
+}
+
+/** The nearest point of a way: how far off it is, its level there, and how far along. */
+export function along(at: readonly Vec3[], x: number, z: number): [away: number, y: number] {
+  let away = Infinity;
+  let level = 0;
+  for (let i = 1; i < at.length; i++) {
+    const [ax, ay, az] = at[i - 1] ?? [0, 0, 0];
+    const [bx, by, bz] = at[i] ?? [0, 0, 0];
+    const dx = bx - ax;
+    const dz = bz - az;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    const off = Math.hypot(x - ax - t * dx, z - az - t * dz);
+    if (off < away) {
+      away = off;
+      level = ay + (by - ay) * t;
+    }
+  }
+  return [away, level];
+}

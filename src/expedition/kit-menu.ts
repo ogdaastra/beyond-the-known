@@ -105,6 +105,10 @@ export function describeEffects(effects: ItemEffects): string[] {
   if (effects.ratedMetres) lines.push(`Safe ${String(effects.ratedMetres)} metres deeper`);
   if (effects.shielding)
     lines.push(`Turns aside ${String(Math.round(effects.shielding * 100))}% of heat and pressure`);
+  if (effects.glideSpeed)
+    lines.push(
+      `Glides at ${String(effects.glideSpeed)} metres a second. Hold jump in the air to open it`,
+    );
   return lines;
 }
 

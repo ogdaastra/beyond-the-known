@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "city_shaft_kite",
+  "name": "Shaft glider",
+  "regions": ["silent_city"],
+  "scanDiscovery": "city_shaft_kite_updraft",
+  "habit": "rides_warm_air",
+  "grounds": [
+    {
+      "at": [232, 44, 148],
+      "radius": 8,
+      "count": 9
+    },
+    {
+      "at": [269, 66, 80],
+      "radius": 13,
+      "count": 5
+    },
+    {
+      "at": [327, 58, 122],
+      "radius": 12,
+      "count": 4
+    }
+  ],
+  "spoilerTier": 1
+}

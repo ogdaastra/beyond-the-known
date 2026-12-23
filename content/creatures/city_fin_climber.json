@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "city_fin_climber",
+  "name": "Fin climber",
+  "regions": ["silent_city"],
+  "scanDiscovery": "city_fin_climbers",
+  "habit": "climbs_stone",
+  "grounds": [
+    {
+      "at": [191, 24, 42],
+      "radius": 5,
+      "count": 7
+    },
+    {
+      "at": [212, 24, 45],
+      "radius": 5.6,
+      "count": 8
+    },
+    {
+      "at": [201, 24, 60],
+      "radius": 4.2,
+      "count": 5
+    },
+    {
+      "at": [197, 24, 104],
+      "radius": 4.4,
+      "count": 6
+    },
+    {
+      "at": [222, 24, 109],
+      "radius": 5.6,
+      "count": 7
+    },
+    {
+      "at": [219, 24, 86],
+      "radius": 5,
+      "count": 6
+    },
+    {
+      "at": [224, 34, 207],
+      "radius": 4.6,
+      "count": 5
+    }
+  ],
+  "spoilerTier": 1
+}

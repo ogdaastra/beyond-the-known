@@ -1,5 +1,6 @@
 import { bakeDeep, openChannel } from './deep';
-import { bakePlateau, eastApproach } from './plateau';
+import { bakeCity } from './city';
+import { eastApproach } from './plateau';
 import { crossingRelief } from './crossing';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -94,7 +95,7 @@ function shore(x: number, z: number) {
 }
 
 export function bake(x: number, z: number): Buffer {
-  if (x === 1 && z === 0) return bakePlateau(bake(0, 0));
+  if (x >= 1) return bakeCity(x, z, bake(0, 0));
   if (z === -3 && x === -1) return bakeDeep(bake(-1, -2));
   if (z === -2) {
     const north = shapeRim(bakeShelf(x, bake(x, -1)), x, z);

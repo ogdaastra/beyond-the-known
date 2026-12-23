@@ -114,6 +114,9 @@ import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { mountReturn, returnTarget } from './world/homeward';
 import { mountLookout } from './world/lookout';
+import { cityWind, mountCity, updrafts } from './world/city';
+import { cityControls } from './city-controls';
+import { SailGear } from './gameplay/sail';
 import { Sky } from './world/sky';
 import { mountDivide } from './world/divide';
 import { makeBearings } from './world/wayfinding';
@@ -454,6 +457,17 @@ async function boot(): Promise<void> {
     },
   };
   let survival: SurvivalSystem | undefined;
+  let cityParts: ReturnType<typeof cityControls> | undefined;
+  const sail: SailGear | undefined =
+    kit && !orbitOnly
+      ? new SailGear(
+          updrafts,
+          () => kit.loadout.glideSpeed,
+          () => player.sailing,
+          () => settings.values.reducedMotion,
+          (draft) => draft !== 0 || !!cityParts?.wellOpen,
+        )
+      : undefined;
   const difficulty = kit && {
     current: () => kit.survival.mode,
     choose: (mode: SurvivalMode) => {
@@ -467,18 +481,32 @@ async function boot(): Promise<void> {
           prepareGround: streamed.prepareGround.bind(streamed),
           hasReserve: () => gear.reserve,
           ...(suit && { suit: () => suit }),
-          gust: () => survival?.gust ?? null,
+          gust: () => cityParts?.gust(survival?.gust ?? null) ?? survival?.gust ?? null,
           ...(skimmer && { drive: skimmer.hand }),
-          ride: () => vehicles?.ride() ?? null,
-          onLadder: (feet) => habitats?.onLadder(feet) ?? false,
+          ride: () => vehicles?.ride() ?? cityParts?.lifts.ride() ?? null,
+          // Air that rises under somebody sets them down as gently as a ladder would.
+          onLadder: (feet) => (habitats?.onLadder(feet) ?? false) || (sail?.rise(feet) ?? 0) > 2,
+          ...(sail && { sail: sail.under }),
           risingCurrent: (feet) => !!localLight?.bank.solved && inReturnFlow(feet),
           inAirStream: (feet) => shelfControl?.inAirStream(feet) ?? false,
         }
       : {},
   );
   const basinControl = streamed && !orbitOnly ? basinMechanism(content, interaction) : null;
+  const city = streamed
+    ? mountCity({ physics, bus, render: cullTerrain(render), world })
+    : undefined;
+  if (city && !orbitOnly)
+    cityParts = cityControls(content, interaction, city.works, player, {
+      still: () => settings.values.reducedMotion,
+      wind: (feet) => cityWind(feet, clock.elapsed, sky?.wind),
+    });
   const mechanisms =
-    streamed && !orbitOnly ? [basinControl, shelfControl].filter((system) => system !== null) : [];
+    streamed && !orbitOnly
+      ? [basinControl, shelfControl, ...(cityParts?.dials ?? [])].filter(
+          (system) => system !== null,
+        )
+      : [];
   const physical = mechanisms.map((system) => system.binding());
   if (physical.length) persistence.register(puzzleSave(physical));
   let removeStage: (() => void) | undefined;
@@ -570,9 +598,11 @@ async function boot(): Promise<void> {
         basinArt?.pose(clock.elapsed, settings.values.reducedMotion, sky?.wind);
         shelf?.update(clock.elapsed, settings.values.reducedMotion);
         ruinsSeabed?.update();
+        city?.update(clock.paused ? 0 : dt, clock.elapsed, settings.values.reducedMotion, sky);
       },
       dispose() {
         removeScene();
+        city?.dispose();
         removeReturn?.();
         removeLookout?.();
         removeDivide?.();
@@ -789,6 +819,8 @@ async function boot(): Promise<void> {
           ]
         : []),
       gear,
+      ...(sail ? [sail] : []),
+      ...(cityParts?.systems ?? []),
       new Receiver(false, undefined, {
         extended: () => gear.receiver,
         root: uiRoot,

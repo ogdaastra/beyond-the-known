@@ -27,6 +27,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { caseBody, caseLid } from './case-model';
 import { Chips } from './chips';
 import { missingTool } from './deposits';
 import type { Expedition } from './expedition';
@@ -44,6 +45,8 @@ const VIEW = { low: 160, medium: 400, high: 700 } as const;
 const HEARD = 46;
 const PING_SECONDS = 5;
 const OPEN_ANGLE = -1.95;
+/** Left where it was made, and silent. Everything else here fell. */
+const CHEST = 'instrument_chest';
 const up = new Vector3(0, 1, 0);
 
 interface Registrar {
@@ -153,20 +156,20 @@ export class Salvage implements GameSystem {
     this.arc = arc;
     this.core = core;
     render.add(arc, 'effects');
-    const body = sledBody();
-    const locker = sledLid(false);
-    const bay = sledLid(true);
+    const sled = { body: sledBody(), locker: sledLid(false), bay: sledLid(true) };
+    const chest = { body: caseBody(), locker: caseLid(false), bay: caseLid(true) };
     const bulb = new IcosahedronGeometry(0.085, 1);
-    this.shapes.push(body, locker, bay, bulb);
+    this.shapes.push(...Object.values(sled), ...Object.values(chest), bulb);
     for (const definition of content.bundle.salvage ?? []) {
       if (definition.deprecated) continue;
+      const shape = definition.model === CHEST ? chest : sled;
       const root = new Group();
       root.name = definition.id;
       root.visible = false;
       root.rotation.order = 'YXZ';
       const lamp = new Mesh(bulb, new MeshBasicMaterial({ color: 0xffa24a }));
       lamp.position.fromArray(lampAt);
-      root.add(new Mesh(body, this.paint), lamp);
+      root.add(new Mesh(shape.body, this.paint), lamp);
       const wreck: Wreck = {
         definition,
         root,
@@ -179,7 +182,7 @@ export class Salvage implements GameSystem {
       };
       for (const part of definition.parts) {
         const hinge = part.part === 'locker' || part.part === 'bay' ? lids[part.part] : null;
-        const lid = hinge && new Mesh(part.part === 'bay' ? bay : locker, this.paint);
+        const lid = hinge && new Mesh(shape[part.part === 'bay' ? 'bay' : 'locker'], this.paint);
         if (lid) {
           lid.position.fromArray(hinge.at);
           root.add(lid);
@@ -252,8 +255,11 @@ export class Salvage implements GameSystem {
 
     const water = world.sampleWater([x, y + 0.5, z]);
     wreck.floating = water.submerged && water.depth > 1.5;
-    let cloth: BufferGeometry;
-    if (wreck.floating) cloth = floatingCanopy(Math.max(1.1, Math.min(4.6, water.depth - 1.7)));
+    let cloth: BufferGeometry | null = null;
+    // Nothing brought a chest down out of the sky.
+    if (wreck.definition.model === CHEST) wreck.floating = false;
+    else if (wreck.floating)
+      cloth = floatingCanopy(Math.max(1.1, Math.min(4.6, water.depth - 1.7)));
     else {
       const back = root.matrixWorld.clone().invert();
       const point = new Vector3();
@@ -263,13 +269,13 @@ export class Salvage implements GameSystem {
         return point.setY(ground).applyMatrix4(back).y;
       });
     }
-    wreck.canopy = new Mesh(cloth, this.cloth);
-    if (wreck.floating) {
+    wreck.canopy = cloth && new Mesh(cloth, this.cloth);
+    if (wreck.canopy && wreck.floating) {
       wreck.canopy.position.set(-1.66, 0.78, 0.22);
       // The lines hang plumb whatever the sled lies on.
       wreck.canopy.quaternion.copy(turn).invert();
     }
-    root.add(wreck.canopy);
+    if (wreck.canopy) root.add(wreck.canopy);
 
     const solid = (centre: Vec3, half: Vec3, userData?: string) => {
       wreck.colliders.push(
@@ -428,6 +434,7 @@ export class Salvage implements GameSystem {
     let nearest: Wreck | null = null;
     let best = HEARD;
     for (const wreck of this.wrecks) {
+      if (wreck.definition.model === CHEST) continue;
       if (!wreck.placed || wreck.fixtures.every(({ key }) => this.kit.opened.has(key))) continue;
       const distance = eye.distanceTo(wreck.root.position);
       if (distance >= best) continue;

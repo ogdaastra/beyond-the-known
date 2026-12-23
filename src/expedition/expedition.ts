@@ -93,6 +93,7 @@ const neutral = {
   insulation: 1,
   ratedMetres: 0,
   shielding: 0,
+  glideSpeed: 0,
 };
 export type Loadout = Readonly<Record<keyof ItemEffects, number>>;
 
@@ -402,6 +403,7 @@ export class Expedition {
       total.insulation *= effects.insulation ?? 1;
       total.ratedMetres += effects.ratedMetres ?? 0;
       total.shielding = Math.max(total.shielding, effects.shielding ?? 0);
+      total.glideSpeed = Math.max(total.glideSpeed, effects.glideSpeed ?? 0);
     }
     this.loadout = total;
   }

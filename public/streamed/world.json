@@ -8,7 +8,10 @@
     { "x": 0, "z": -1, "file": "basin-ne.bin" },
     { "x": -1, "z": 0, "file": "basin-sw.bin" },
     { "x": 0, "z": 0, "file": "basin-se.bin" },
-    { "x": 1, "z": 0, "file": "plateau.bin" }
+    { "x": 1, "z": 0, "file": "plateau.bin" },
+    { "x": 2, "z": 0, "file": "city-crest.bin" },
+    { "x": 1, "z": 1, "file": "city-lagoon.bin" },
+    { "x": 2, "z": 1, "file": "city-lee.bin" }
   ],
   "water": [
     { "min": [-3200, -3200], "max": [3200, 26], "surfaceY": 0, "current": [0, 0, -0.16] },
