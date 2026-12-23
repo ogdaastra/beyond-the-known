@@ -113,9 +113,14 @@ export function missingTool(
   need?: ToolNeed,
 ): string {
   let best: ItemDefinition | null = null;
-  const rank = (item: ItemDefinition | null) => item?.equipment?.effects[need ?? 'toolTier'] ?? 0;
-  for (const item of items)
-    if (rank(item) >= Math.max(1, tier) && (!best || rank(item) < rank(best))) best = item;
+  const rank = (item: ItemDefinition) => item.equipment?.effects[need ?? 'toolTier'] ?? 0;
+  const pace = (item: ItemDefinition) => item.equipment?.effects.gatherSpeed ?? 1;
+  for (const item of items) {
+    if (rank(item) < Math.max(1, tier)) continue;
+    // Of two that open the same things, the slower is the one that comes first.
+    const simpler = best && (rank(item) - rank(best) || pace(item) - pace(best));
+    if (simpler === null || simpler < 0) best = item;
+  }
   const name = best?.name ?? 'better tool';
   // A pair of anything takes no article.
   return name.endsWith('s') ? name : `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
