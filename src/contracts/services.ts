@@ -310,6 +310,8 @@ export interface SkyService {
   readonly seconds: number;
   /** How far a front has climbed up the sky it comes from, before it is overhead. */
   readonly front: number;
+  /** The next weather, once there are signs of it in the sky. Fair weather is not announced. */
+  readonly coming?: WeatherKind | null;
   /** Light inside the storm cloud. Leave it out under reduced motion. */
   readonly flash: number;
   /** What there is to wait for, and the seconds until then. */

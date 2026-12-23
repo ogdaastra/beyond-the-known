@@ -139,6 +139,9 @@ const LEAD: Readonly<Partial<Record<WeatherKind, number>>> = {
   storm: 150,
 };
 
+/** Seconds ahead of a change at which the highest cloud starts to show it. */
+const SIGNS = 260;
+
 interface Spell {
   readonly weather: WeatherKind;
   readonly before: WeatherKind;
@@ -286,6 +289,10 @@ export class Sky implements GameSystem, SkyService {
   }
   get front(): number {
     return this.now.front;
+  }
+  get coming(): WeatherKind | null {
+    const { next, left } = spellAt(this.seconds);
+    return next !== 'clear' && left < SIGNS ? next : null;
   }
   get drift(): Vec2 {
     return this.heading;
