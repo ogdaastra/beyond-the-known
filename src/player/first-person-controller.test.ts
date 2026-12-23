@@ -597,12 +597,12 @@ it('rejects unmarked and glancing surfaces and respects blocked overhead motion'
     distance: 0.34,
     userData: 'climb_test',
   } as const;
-  raycast
-    .mockReturnValueOnce({ ...hit, userData: null })
-    .mockReturnValueOnce({ ...hit, normal: [1, 0, 0] })
-    .mockReturnValue(hit);
-  frame(2);
+  raycast.mockReturnValue({ ...hit, userData: null });
+  frame();
+  raycast.mockReturnValue({ ...hit, normal: [1, 0, 0] });
+  frame();
   expect(feet[1]).toBe(0);
+  raycast.mockReturnValue(hit);
   frame(50);
   expect(feet[1]).toBe(0.8);
   expect(controller.saveProvider().capture().mode).not.toBe('climbing');
