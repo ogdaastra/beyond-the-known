@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('new game stages a captioned opening, replay returns to pause, continue skips it', async ({
+test('new game stages an opening without captions, replay returns to pause, continue skips it', async ({
   page,
 }) => {
   test.slow();
@@ -12,7 +12,8 @@ test('new game stages a captioned opening, replay returns to pause, continue ski
   const step = opening.getByRole('button', { name: 'Next' });
   await expect(step).toBeFocused();
   await step.press('Enter');
-  await expect(opening.locator('section > div > div')).not.toBeEmpty();
+  await expect(opening.locator('section p')).not.toBeEmpty();
+  await expect(opening.locator('section > div > div')).toBeEmpty();
   await opening.getByText('Previous').click();
   await expect(step).toBeFocused();
   await step.click();
