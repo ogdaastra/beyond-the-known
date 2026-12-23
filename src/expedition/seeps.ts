@@ -93,7 +93,7 @@ export class Seeps implements GameSystem {
     this.points.visible = false;
     this.points.renderOrder = 3;
     this.points.onBeforeRender = (renderer) => {
-      this.tall.value = renderer.domElement.height / 2;
+      this.tall.value = (renderer.getRenderTarget() ?? renderer.domElement).height / 2;
     };
     services.render.add(this.points, 'effects');
   }

@@ -7,8 +7,12 @@ import {
   SRGBColorSpace,
   WebGLRenderer,
   type Object3D,
+  type RenderItem,
 } from 'three';
-import { createRouteDetail } from './route-detail';
+import { createCurtains } from './curtain';
+import { createFrame } from './frame';
+import { createResolutionGovernor } from './resolution';
+import { createSceneDetail, type Sea } from './scene-detail';
 import { createSiteLights } from './site-light';
 import { bindBasinSky } from './basin-sky';
 import { createViewLayer } from './view-model';
@@ -40,7 +44,9 @@ import { createWater } from './water';
 import { createSeaDrift } from './sea-drift';
 import { prepare, warmScene } from './warm';
 import { createFurther } from './further';
-import { drawsInSoftware } from './sea-view';
+import { clearSight } from './sea-optics';
+import { settle } from './settle';
+import { drawsInSoftware, transparentOrder } from './sea-view';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 import { createDaylight, SkyLook } from './daylight';
 import { PlaceLight } from './place-light';
@@ -59,6 +65,22 @@ const LAYER_INDEX: Readonly<Record<Exclude<RenderLayer, 'viewmodel'>, number>> =
 // applying that scale so wide windows keep their full aspect ratio.
 const LOW_PIXEL_RATIO = 2;
 const LOW_DISPLAY_PIXELS = 1920 * 1080;
+/** The most that the world is ever drawn at. A denser display gets it enlarged and sharpened. */
+const MOST_PIXELS: Readonly<Record<QualityPreset, number>> = {
+  low: LOW_DISPLAY_PIXELS,
+  medium: 1920 * 1200,
+  high: 2560 * 1600,
+};
+
+const ring = (z: number) => (z < 6 ? 0 : z < 16 ? 1 : z < 40 ? 2 : z < 100 ? 3 : 4);
+/** In rings around the eye, and by material inside each, so that few have to be switched. */
+const nearestFirst = (a: RenderItem, b: RenderItem) =>
+  a.groupOrder - b.groupOrder ||
+  a.renderOrder - b.renderOrder ||
+  ring(a.z) - ring(b.z) ||
+  a.material.id - b.material.id ||
+  a.z - b.z ||
+  a.id - b.id;
 
 export interface Shelter {
   /** Something overhead keeps the rain off. */
@@ -95,6 +117,8 @@ export interface ThreeRenderService extends RenderService {
     reducedMotion: boolean,
   ): void;
   advanceWeather(dt: number): void;
+  /** Report how long the last frame took, so that the resolution can follow. */
+  pace(seconds: number): void;
   render(): void;
   resize(): void;
   dispose(): void;
@@ -109,11 +133,15 @@ export function createThreeRenderService(
 ): ThreeRenderService {
   const renderer = new WebGLRenderer({
     canvas,
-    antialias: true,
+    // The world is smoothed in a picture of its own, and the screen only shows the result.
+    antialias: false,
     powerPreference: 'high-performance',
   });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
+  // Three sorts by material alone. These surfaces cost so much to shade that whatever is near
+  // should go first, and hide what is behind it.
+  renderer.setOpaqueSort(nearestFirst);
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(70, 1, 0.1, 5000);
@@ -127,15 +155,22 @@ export function createThreeRenderService(
   const seaLight = createSeaLight();
   const atmosphere = createAtmosphere(scene, seaLight);
   const relief = createRelief();
-  const route = createRouteDetail();
+  const detail = createSceneDetail(initialPreset);
   const software = drawsInSoftware(renderer) && !new URLSearchParams(location.search).has('passes');
   // Drawn in software, every shape costs far more than the change it hides.
   const further = createFurther(software ? 'low' : initialPreset);
+  const curtains = createCurtains(seaLight.uniforms);
+  const frame = software ? undefined : createFrame();
+  const governor = createResolutionGovernor(quality.targetFps);
   let warmed = false;
   let sites: ReturnType<typeof createSiteLights> | undefined;
   let still = false;
   const water = createWater(scene, atmosphere, seaLight);
   const drift = createSeaDrift(scene, seaLight);
+  const sea: { -readonly [Key in keyof Sea]: Sea[Key] } = { level: 0, depth: 0, sight: 0, haze: 0 };
+  let resolution = 1;
+  /** The height in pixels of what the world is drawn into. */
+  const tall = () => Math.max(1, Math.round(canvas.height * resolution));
   const look = new SkyLook();
   const place = new PlaceLight();
   let daylight: ReturnType<typeof createDaylight> | undefined;
@@ -176,6 +211,12 @@ export function createThreeRenderService(
       atmosphere.setMedium('air');
     }
   }
+  /** Settle on a resolution: no more than the preset draws at most, less what the pace asks for. */
+  function fit() {
+    if (!frame) return;
+    const pixels = Math.max(1, canvas.width * canvas.height);
+    resolution = Math.min(1, Math.sqrt(MOST_PIXELS[quality.preset] / pixels)) * governor.scale;
+  }
   const resize = (): void => {
     const width = canvas.clientWidth || window.innerWidth;
     const height = canvas.clientHeight || window.innerHeight;
@@ -186,13 +227,13 @@ export function createThreeRenderService(
       ratio = Math.min(ratio, LOW_PIXEL_RATIO, area);
     }
     renderer.setDrawingBufferSize(width, height, ratio * quality.resolutionScale);
+    fit();
     renderer.shadowMap.enabled = quality.shadowDistance > 0;
+    detail.setQuality(quality.preset);
     water.setQuality(quality.preset);
     relief.setDetail(quality.preset !== 'low');
     drift.setQuality(quality.preset);
     if (!software) further.setQuality(quality.preset);
-    seaLight.uniforms.seaSteps.value =
-      quality.preset === 'low' || software ? 3 : quality.preset === 'high' ? 14 : 9;
     sites?.setDetail(quality.preset !== 'low');
     rain?.setDetail(quality.preset !== 'low');
     atmosphere.setQuality(quality.preset);
@@ -268,7 +309,7 @@ export function createThreeRenderService(
       place.apply(look.read(sky, bright ? 1 : 0), places);
       seaLight.dive.uniforms.seaTint.value.copy(place.sea);
       const flash = reducedMotion ? 0 : sky.flash;
-      const pixel = (camera.fov * Math.PI) / 180 / Math.max(1, canvas.height);
+      const pixel = (camera.fov * Math.PI) / 180 / tall();
       atmosphere.follow(look, sky, reducedMotion, pixel);
       daylight?.apply(look, flash);
       water.setWeather(sky.wind, sky.rain);
@@ -345,7 +386,7 @@ export function createThreeRenderService(
       atmosphere.advance(dt);
       seaLight.dive.advance(dt);
       water.advance(dt);
-      drift.update(camera.position, dt, canvas.height, view.inCockpit ? 1.5 : 0.4, still);
+      drift.update(camera.position, dt, tall(), view.inCockpit ? 1.5 : 0.4, still);
     },
     renderer,
     scene,
@@ -363,7 +404,7 @@ export function createThreeRenderService(
       object.traverse((child) => {
         child.layers.set(index);
         applyHeightFog(child, water.light, relief);
-        route.register(child);
+        detail.register(child);
         further.register(child);
       });
       if (warmed) prepare(renderer, object, camera, scene);
@@ -371,7 +412,7 @@ export function createThreeRenderService(
     },
     remove(object: Object3D) {
       object.traverse((child) => {
-        route.remove(child);
+        detail.remove(child);
         further.forget(child);
       });
       view.remove(object);
@@ -380,6 +421,7 @@ export function createThreeRenderService(
     setQuality(preset: QualityPreset) {
       if (preset === quality.preset) return;
       quality = QUALITY_PRESETS[preset];
+      governor.setTarget(quality.targetFps);
       resize();
       bus?.emit('engine:quality-changed', { preset });
     },
@@ -396,9 +438,15 @@ export function createThreeRenderService(
       seaLight.shade(spine, half, depth);
     },
     async warm() {
-      // A software renderer draws the first view no slower for having waited, only later.
+      // A software renderer draws the first view no slower for having waited, only later. It makes
+      // the simpler shapes a few at a time, between its first frames.
       if (software) return;
       await warmScene(renderer, scene, camera);
+      // Simpler shapes for everything that is here already, while nobody is waiting on a frame.
+      scene.traverse((object) => {
+        detail.prepare(object);
+      });
+      detail.advance(Infinity);
       await warmScene(renderer, view.scene, view.camera);
       warmed = true;
     },
@@ -428,20 +476,56 @@ export function createThreeRenderService(
       if (hold > 0 && immersion > 0) camera.zoom *= 1 + 0.16 * hold;
       const changed = originalZoom !== camera.zoom || originalFar !== camera.far;
       if (changed) camera.updateProjectionMatrix();
-      // Sorting out what is in view costs a slow machine less than drawing it. A fast one, more.
-      if (low || software) route.begin(camera, canvas.height, low);
+      camera.updateMatrixWorld();
+      sea.level = water.level;
+      sea.depth = immersion > 0 ? seaLight.uniforms.seaEyeDepth.value : 0;
+      sea.sight = clearSight(sea.depth);
+      sea.haze = 255 / atmosphere.airFogScale.value;
+      const flood = seaLight.uniforms.seaCount.value > 0 ? sea : null;
+      if (immersion > 0)
+        curtains.draw(renderer, camera, Math.round(canvas.width * resolution), tall());
+      const target = frame?.open(renderer, resolution);
+      const auto = scene.matrixWorldAutoUpdate;
       try {
-        water.look(renderer, camera, submerged, !low && !software);
+        settle(scene);
+        scene.matrixWorldAutoUpdate = false;
+        if (frame && target) {
+          renderer.setTransparentSort(transparentOrder(water.level, submerged, water.root));
+          water.look(
+            renderer,
+            camera,
+            submerged,
+            target,
+            (eye, height, draw) => {
+              detail.begin(eye, height, flood, true);
+              try {
+                draw();
+              } finally {
+                detail.end();
+              }
+            },
+            (into) => {
+              frame.copy(renderer, into);
+            },
+          );
+        }
+        detail.begin(camera, target?.height ?? canvas.height, flood);
         renderer.render(scene, camera);
       } finally {
-        route.end();
+        scene.matrixWorldAutoUpdate = auto;
+        detail.end();
         if (changed) {
           camera.zoom = originalZoom;
           camera.far = originalFar;
           camera.updateProjectionMatrix();
         }
       }
+      detail.advance();
       view.draw(renderer, camera.fov);
+      frame?.show(renderer);
+    },
+    pace(seconds) {
+      if (frame && governor.feed(seconds)) fit();
     },
     resize,
     dispose() {
@@ -451,7 +535,12 @@ export function createThreeRenderService(
       bus = undefined;
       releaseSky?.();
       view.dispose();
-      scene.traverse(route.remove);
+      scene.traverse((object) => {
+        detail.remove(object);
+      });
+      detail.dispose();
+      frame?.dispose();
+      curtains.dispose();
       sites?.dispose();
       relief.dispose();
       rain?.dispose();
@@ -541,6 +630,7 @@ export function createRenderSystem(
         });
       }
       if (services) follow(services, clock?.paused ? 0 : dt, reducedMotion ?? false);
+      service.pace(dt);
       if (!clock?.paused) service.advanceWeather(dt);
       service.render();
     },

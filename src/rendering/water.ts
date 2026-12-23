@@ -16,6 +16,13 @@ import { createSeaLight } from './sea-light';
 import { seaOptics } from './sea-optics';
 import { createSeaView } from './sea-view';
 
+type Draw = ReturnType<typeof createSeaView>['draw'];
+/** The size of the picture, then how to draw a reflection and how to copy what is there so far. */
+type WaterPicture =
+  Parameters<Draw> extends [unknown, unknown, unknown, unknown, unknown, ...infer Rest]
+    ? Rest
+    : never;
+
 /** Authored rectangles share one plane and one material. Opaque terrain masks the banks. */
 export function createWater(
   scene: Scene,
@@ -231,9 +238,18 @@ export function createWater(
   });
   return {
     light,
-    /** Draw what the surface shows of the world, just before the world itself. */
-    look(renderer: WebGLRenderer, camera: PerspectiveCamera, submerged: boolean, wanted: boolean) {
-      view.draw(renderer, scene, camera, root, submerged, wanted);
+    root,
+    get level() {
+      return view.level;
+    },
+    /** Get ready what the surface shows of the world, just before the world itself. */
+    look(
+      renderer: WebGLRenderer,
+      camera: PerspectiveCamera,
+      submerged: boolean,
+      ...picture: WaterPicture
+    ) {
+      view.draw(renderer, scene, camera, root, submerged, ...picture);
     },
     setRippleMap(map: Texture) {
       rippleMap.value = map;
@@ -258,6 +274,9 @@ export function createWater(
         const plane = new Mesh(geometry, material);
         plane.scale.set(max[0] - min[0], 1, max[1] - min[1]);
         plane.position.set((max[0] + min[0]) / 2, surfaceY, (max[1] + min[1]) / 2);
+        plane.onBeforeRender = () => {
+          view.reach();
+        };
         root.add(plane);
       }
       if (surfaces.length) scene.add(root);

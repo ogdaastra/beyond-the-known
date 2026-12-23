@@ -3,7 +3,6 @@ import {
   Color,
   DoubleSide,
   Float32BufferAttribute,
-  Group,
   InstancedMesh,
   LOD,
   Matrix4,
@@ -11,6 +10,7 @@ import {
   Vector3,
   type Mesh,
 } from 'three';
+import { SORTED } from '../scene-detail';
 
 // Full terrain cells use NW,SW,NE / NE,SW,SE. Barycentric heights keep even
 // the smallest splinters planted on the same plane as a player's feet.
@@ -18,6 +18,9 @@ const cells = 64,
   pitch = 2,
   span = cells * pitch;
 const patchSize = 12;
+/** Metres within which a patch is drawn, before the better presets stretch it, and at most. */
+const REACH = 27;
+const FURTHEST = 90;
 const turn = Math.PI * 2;
 
 function cobble() {
@@ -103,6 +106,27 @@ function tuft() {
   return g;
 }
 
+interface Patch {
+  readonly middle: Vector3;
+  readonly members: readonly InstancedMesh[];
+  near: boolean;
+}
+
+/** Sort transforms and their colours by width, so that a distant batch can leave out its smallest. */
+function largestFirst(transforms: number[], colours: number[]) {
+  const width = (i: number) =>
+    Math.hypot(transforms[16 * i] ?? 0, transforms[16 * i + 1] ?? 0, transforms[16 * i + 2] ?? 0);
+  const order = Array.from({ length: transforms.length / 16 }, (_, i) => [i, width(i)] as const)
+    .sort((a, b) => b[1] - a[1])
+    .map(([i]) => i);
+  const from = transforms.slice(),
+    paint = colours.slice();
+  for (const [to, i] of order.entries()) {
+    for (let k = 0; k < 16; k++) transforms[16 * to + k] = from[16 * i + k] ?? 0;
+    for (let k = 0; k < 3; k++) colours[3 * to + k] = paint[3 * i + k] ?? 0;
+  }
+}
+
 export function scatterScree(tile: Mesh) {
   const index = tile.geometry.index,
     p = tile.geometry.getAttribute('position');
@@ -120,8 +144,10 @@ export function scatterScree(tile: Mesh) {
       ? p.getY(index.getX(start)) * (1 - u - v) + sw * v + ne * u
       : p.getY(index.getX(start + 5)) * (u + v - 1) + sw * (1 - u) + ne * (1 - v);
   };
-  const group = new Group();
+  const group = new LOD();
   group.name = 'basin-scree';
+  const patches: Patch[] = [];
+  const eye = new Vector3();
   const geometry = cobble(),
     grass = tuft();
   const blades = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
@@ -213,34 +239,52 @@ export function scatterScree(tile: Mesh) {
       }
       const count = transforms.length / 16;
       if (!count) continue;
-      const patch = new LOD();
-      patch.position.set(cx, mean / count, cz);
+      largestFirst(transforms, colours);
+      largestFirst(roots, pigments);
+      // Kept out of the scene unless somebody is near. There are over a hundred of these to a tile,
+      // and every one in the scene costs time each frame, seen or not.
+      const middle = new Vector3(cx, mean / count, cz);
       const stones = new InstancedMesh(geometry, material, count);
       stones.name = 'scree-flakes';
-      stones.position.y = -patch.position.y;
+      stones.userData[SORTED] = true;
       stones.receiveShadow = true;
       stones.instanceMatrix.array.set(transforms);
       for (let i = 0; i < count; i++) stones.setColorAt(i, tint.fromArray(colours, 3 * i));
-      batches.push(stones);
-      const near = new Group();
-      near.add(stones);
+      const members = [stones];
       if (roots.length) {
         const clumps = new InstancedMesh(grass, blades, roots.length / 16);
         clumps.name = 'scree-grass';
-        clumps.position.y = -patch.position.y;
+        clumps.userData[SORTED] = true;
         clumps.receiveShadow = true;
         clumps.instanceMatrix.array.set(roots);
         for (let i = 0; i < clumps.count; i++)
           clumps.setColorAt(i, tint.fromArray(pigments, 3 * i));
-        batches.push(clumps);
-        near.add(clumps);
+        members.push(clumps);
       }
-      // The largest stone is a couple of pixels across from here.
-      patch.userData['furthest'] = 90;
-      patch.addLevel(near, 0);
-      patch.addLevel(new Group(), 27, 0.13);
-      group.add(patch);
+      for (const member of members) {
+        member.position.set(cx, 0, cz);
+        batches.push(member);
+      }
+      // The renderer finishes everything once, when the tile is added. The first look sorts them.
+      group.add(...members);
+      patches.push({ middle, members, near: true });
     }
+  group.update = (camera) => {
+    group.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld));
+    const further = (group.userData['further'] as number | undefined) ?? 1;
+    // The largest stone is a couple of pixels across from the furthest of these.
+    const reach = further === Infinity ? Infinity : Math.min(REACH * further, FURTHEST);
+    for (const patch of patches) {
+      const near = eye.distanceTo(patch.middle) < reach * (patch.near ? 1 : 0.87);
+      if (near === patch.near) continue;
+      patch.near = near;
+      if (!near) group.remove(...patch.members);
+      else {
+        group.add(...patch.members);
+        for (const member of patch.members) member.updateWorldMatrix(false, false);
+      }
+    }
+  };
   tile.add(group);
   return () => {
     group.removeFromParent();

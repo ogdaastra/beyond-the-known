@@ -1,0 +1,123 @@
+import {
+  BufferGeometry,
+  Float32BufferAttribute,
+  Mesh,
+  OrthographicCamera,
+  Scene,
+  ShaderMaterial,
+  Vector2,
+  type Texture,
+  type WebGLRenderer,
+  type WebGLRenderTarget,
+} from 'three';
+import { picture } from './sea-view';
+
+/** The parts of three's own record of a target that say which framebuffers belong to it. */
+interface Held {
+  __webglFramebuffer?: WebGLFramebuffer;
+  __webglMultisampledFramebuffer?: WebGLFramebuffer;
+}
+
+/**
+ * The picture that the world is drawn into before it goes to the screen. It can be coarser than the
+ * screen, and what has been drawn so far can be copied out of it halfway, so nothing has to be
+ * drawn a second time only to be looked at through the water.
+ */
+export function createFrame() {
+  let target: WebGLRenderTarget | undefined;
+  const size = new Vector2();
+  const texel = { value: new Vector2() };
+  const image = { value: null as Texture | null };
+  const crisp = { value: 0 };
+  const material = new ShaderMaterial({
+    uniforms: { image, texel, crisp },
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+    vertexShader: `
+      varying vec2 at;
+      void main() { at = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    // Gives edges back the contrast that enlarging takes from them, without going past the
+    // brightest and darkest of what is already there.
+    fragmentShader: `
+      varying vec2 at;
+      uniform sampler2D image;
+      uniform vec2 texel;
+      uniform float crisp;
+      void main() {
+        vec3 here = texture2D(image, at).rgb;
+        if (crisp > 0.0) {
+          vec3 n = texture2D(image, at + vec2(0.0, texel.y)).rgb;
+          vec3 s = texture2D(image, at - vec2(0.0, texel.y)).rgb;
+          vec3 e = texture2D(image, at + vec2(texel.x, 0.0)).rgb;
+          vec3 w = texture2D(image, at - vec2(texel.x, 0.0)).rgb;
+          vec3 low = min(here, min(min(n, s), min(e, w)));
+          vec3 high = max(here, max(max(n, s), max(e, w)));
+          here = clamp(here + crisp * (4.0 * here - n - s - e - w), low, high);
+        }
+        gl_FragColor = vec4(here, 1.0);
+      }`,
+  });
+  const triangle = new BufferGeometry().setAttribute(
+    'position',
+    new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3),
+  );
+  const sheet = new Mesh(triangle, material);
+  sheet.frustumCulled = false;
+  const scene = new Scene();
+  scene.add(sheet);
+  const camera = new OrthographicCamera();
+  return {
+    /** Start drawing into the picture. `scale` is its share of the screen's width and height. */
+    open(renderer: WebGLRenderer, scale: number): WebGLRenderTarget {
+      renderer.getDrawingBufferSize(size);
+      const width = Math.max(1, Math.round(size.x * scale));
+      const height = Math.max(1, Math.round(size.y * scale));
+      if (!target) {
+        target = picture(false);
+        target.samples = 4;
+        target.resolveDepthBuffer = false;
+      }
+      if (target.width !== width || target.height !== height) target.setSize(width, height);
+      renderer.setRenderTarget(target);
+      crisp.value = scale < 0.98 ? 0.22 : 0;
+      texel.value.set(1 / width, 1 / height);
+      return target;
+    },
+    /** Copy the colours and distances drawn so far into another picture of the same size. */
+    copy(renderer: WebGLRenderer, into: WebGLRenderTarget) {
+      if (!target) return;
+      const gl = renderer.getContext() as WebGL2RenderingContext;
+      renderer.initRenderTarget(into);
+      const from = renderer.properties.get(target) as Held;
+      const to = renderer.properties.get(into) as Held;
+      const drawn = from.__webglMultisampledFramebuffer ?? from.__webglFramebuffer;
+      if (!drawn || !to.__webglFramebuffer) return;
+      const { state } = renderer;
+      state.bindFramebuffer(gl.READ_FRAMEBUFFER, drawn);
+      state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to.__webglFramebuffer);
+      const { width, height } = target;
+      gl.blitFramebuffer(
+        ...([0, 0, width, height, 0, 0, width, height] as const),
+        gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT,
+        gl.NEAREST,
+      );
+      state.bindFramebuffer(gl.FRAMEBUFFER, drawn);
+    },
+    /** Put the finished picture on the screen. */
+    show(renderer: WebGLRenderer) {
+      if (!target) return;
+      image.value = target.texture;
+      renderer.setRenderTarget(null);
+      const reset = renderer.info.autoReset;
+      renderer.info.autoReset = false;
+      renderer.render(scene, camera);
+      renderer.info.autoReset = reset;
+    },
+    dispose() {
+      target?.dispose();
+      triangle.dispose();
+      material.dispose();
+    },
+  };
+}
