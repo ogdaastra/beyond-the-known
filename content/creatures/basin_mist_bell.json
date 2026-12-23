@@ -22,5 +22,12 @@
       "count": 5
     }
   ],
+  "sample": {
+    "label": "Skim its film",
+    "item": "itm_bell_film",
+    "count": 2,
+    "seconds": 1.8,
+    "restSeconds": 600
+  },
   "spoilerTier": 0
 }

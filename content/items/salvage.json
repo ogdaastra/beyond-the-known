@@ -37,7 +37,7 @@
     "id": "itm_drive_motor",
     "name": "Drive motor",
     "category": "salvage",
-    "description": "A sealed motor the size of a fist, wound for thrust. Nothing on the bench can make one of these.",
+    "description": "A sealed motor the size of a fist, wound for thrust. The bench can wind one, but it takes a long time.",
     "source": "Kept in the sealed bays of equipment sleds.",
     "stack": 5,
     "icon": "motor",

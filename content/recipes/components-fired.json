@@ -1,0 +1,152 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "rcp_fired_tile",
+    "result": {
+      "item": "itm_fired_tile",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_rust_clay",
+        "count": 2
+      },
+      {
+        "item": "itm_glass_sand",
+        "count": 1
+      }
+    ],
+    "group": "components",
+    "seconds": 2,
+    "power": 3,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_rock_wool",
+    "result": {
+      "item": "itm_rock_wool",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_grey_basalt",
+        "count": 3
+      }
+    ],
+    "group": "components",
+    "seconds": 2,
+    "power": 3,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_solder",
+    "result": {
+      "item": "itm_solder",
+      "count": 3
+    },
+    "ingredients": [
+      {
+        "item": "itm_pale_tin",
+        "count": 2
+      },
+      {
+        "item": "itm_amber_resin",
+        "count": 1
+      }
+    ],
+    "group": "components",
+    "seconds": 1.4,
+    "power": 2,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_dense_plate",
+    "result": {
+      "item": "itm_dense_plate",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_trench_iron",
+        "count": 2
+      },
+      {
+        "item": "itm_indigo_slate",
+        "count": 1
+      }
+    ],
+    "group": "components",
+    "seconds": 2.6,
+    "power": 4,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_storm_coil",
+    "result": {
+      "item": "itm_storm_coil",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_storm_glass",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      }
+    ],
+    "group": "components",
+    "seconds": 2.4,
+    "power": 3,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_timing_ring",
+    "result": {
+      "item": "itm_timing_ring",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_ring_stone",
+        "count": 1
+      },
+      {
+        "item": "itm_lilac_quartz",
+        "count": 2
+      }
+    ],
+    "group": "components",
+    "seconds": 2.6,
+    "power": 3,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_clear_membrane",
+    "result": {
+      "item": "itm_clear_membrane",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_bell_film",
+        "count": 2
+      },
+      {
+        "item": "itm_paper_lichen",
+        "count": 1
+      }
+    ],
+    "group": "components",
+    "seconds": 1.8,
+    "power": 1,
+    "unlock": "materials"
+  }
+]

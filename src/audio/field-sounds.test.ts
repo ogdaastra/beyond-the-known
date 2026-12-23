@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { fieldSounds, renderSound } from './field-sounds';
 import { habitatSounds } from './habitat-sounds';
+import { harvestSounds } from './harvest-sounds';
 import { landSounds } from './land-sounds';
 import { vehicleSounds } from './vehicle-sounds';
 import { wildlifeSounds } from './wildlife-sounds';
@@ -12,6 +13,7 @@ it('renders every computed sound finite, audible and silent at both ends', () =>
     ...habitatSounds,
     ...vehicleSounds,
     ...wildlifeSounds,
+    ...harvestSounds,
     ...landSounds,
   ]) {
     const samples = renderSound(sound, 8000);

@@ -98,8 +98,8 @@ import { Deposits } from './expedition/deposits';
 import { ItemFeed } from './expedition/item-feed';
 import { KitMenu, type KitTab } from './expedition/kit-menu';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
-import { surveyPick } from './expedition/survey-pick';
-import { arcCutter } from './expedition/arc-cutter';
+import { HandTools } from './expedition/hand-tools';
+import { LivingSamples, sampledHerds } from './expedition/samples';
 import { Breath } from './expedition/breath';
 import { Salvage } from './expedition/salvage';
 import { Seeps } from './expedition/seeps';
@@ -642,8 +642,9 @@ async function boot(): Promise<void> {
   // Carrying and making things. Every part reads the one expedition record.
   let deposits: Deposits | undefined;
   let salvage: Salvage | undefined;
-  let pick: ReturnType<typeof surveyPick> | undefined;
-  let cutter: ReturnType<typeof arcCutter> | undefined;
+  let samples: LivingSamples | undefined;
+  let tools: HandTools | undefined;
+  let alive: ReturnType<typeof sampledHerds> = {};
   if (kit && skimmer) {
     const still = () => settings.values.reducedMotion;
     const breathe = (fraction: number) => player.refillAir(fraction);
@@ -675,8 +676,8 @@ async function boot(): Promise<void> {
     const menu = new KitMenu(uiRoot, kit, use, builder);
     deposits = new Deposits(interaction, kit, still);
     salvage = new Salvage(interaction, kit, still);
-    pick = surveyPick();
-    cutter = arcCutter();
+    samples = new LivingSamples(interaction, kit, () => alive);
+    tools = new HandTools(kit, { deposits, salvage, samples });
     survival = new SurvivalSystem(uiRoot, kit, interaction, {
       aboard: () => !!vehicles?.piloted,
       async bring(feet, yaw, call) {
@@ -708,6 +709,7 @@ async function boot(): Promise<void> {
       survival,
       deposits,
       salvage,
+      samples,
       skimmer,
       new Breath(() => !!vehicles?.piloted, still),
       new SurveyCraft(interaction, kit.craft, open, () => menu.working, still),
@@ -760,8 +762,7 @@ async function boot(): Promise<void> {
           }
         },
         dispose() {
-          pick?.dispose();
-          cutter?.dispose();
+          tools?.dispose();
         },
       },
     );
@@ -803,16 +804,8 @@ async function boot(): Promise<void> {
         () => player.gliding,
         () => interaction.scanInFocus,
         () => {
-          const pose = salvage?.pose;
-          const drive = skimmer?.view ?? null;
-          if (pose && pose.stroke !== null)
-            return { stroke: pose.stroke, tool: (pose.cutting && cutter?.mesh) || null, drive };
-          const tier = deposits?.pose.material === 'plant' ? 0 : (kit?.loadout.toolTier ?? 0);
-          return {
-            stroke: deposits?.pose.stroke ?? null,
-            tool: (tier > 1 ? cutter?.mesh : tier === 1 ? pick?.mesh : null) ?? null,
-            drive,
-          };
+          const { stroke, tool } = tools?.view() ?? { stroke: null, tool: null };
+          return { stroke, tool, drive: skimmer?.view ?? null };
         },
       ),
     );
@@ -855,25 +848,28 @@ async function boot(): Promise<void> {
         };
       },
     };
+    const sea = new LivingSea(
+      {
+        ...senses,
+        solids: () => habitats?.windows ?? [],
+        struck: (craft) => {
+          if (craft) vehicles?.shoved();
+          else survival?.shoved();
+        },
+      },
+      pod && {
+        pod,
+        shell: ({ assets }) => createMantle(assets),
+        charged: () => !!localLight?.bank.solved,
+      },
+    );
+    const land = new LivingLand({ ...senses, indoors: () => !!habitats?.here() });
+    alive = sampledHerds(sea, land);
     systems.push(
       scanner,
       new Wildlife(interaction, scanner),
-      new LivingSea(
-        {
-          ...senses,
-          solids: () => habitats?.windows ?? [],
-          struck: (craft) => {
-            if (craft) vehicles?.shoved();
-            else survival?.shoved();
-          },
-        },
-        pod && {
-          pod,
-          shell: ({ assets }) => createMantle(assets),
-          charged: () => !!localLight?.bank.solved,
-        },
-      ),
-      new LivingLand({ ...senses, indoors: () => !!habitats?.here() }),
+      sea,
+      land,
       new FocusSites(interaction, scanner, pod),
       fieldGoals((id) => physical.some(({ puzzle, bank }) => puzzle === id && bank.solved)),
     );
@@ -885,6 +881,7 @@ async function boot(): Promise<void> {
               scanner.progress,
               deposits?.progress ?? 0,
               salvage?.progress ?? 0,
+              samples?.progress ?? 0,
               builder?.progress ?? 0,
             );
           },

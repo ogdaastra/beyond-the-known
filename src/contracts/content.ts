@@ -248,6 +248,17 @@ export const creatureDefinitionSchema = z
     roosts: z.array(vec3Schema).min(1).optional(),
     /** Discovery recorded when the creature is scanned. */
     scanDiscovery: stableIdSchema.optional(),
+    /** What it can spare, unharmed, once it is in the journal. Each animal then rests. */
+    sample: z
+      .object({
+        label: z.string().min(1).max(32),
+        item: stableIdSchema,
+        count: z.number().int().min(1).max(5),
+        seconds: z.number().min(0.2).max(6),
+        restSeconds: z.number().min(60),
+      })
+      .strict()
+      .optional(),
     spoilerTier: spoilerTierSchema,
   })
   .strict();
@@ -417,6 +428,10 @@ export const itemCategorySchema = z.enum([
   'mineral',
   'crystal',
   'organic',
+  /** Formed in heat, cold or pressure that nobody can touch with a bare glove. */
+  'extreme',
+  /** Few places have it. */
+  'rare',
   'salvage',
   'component',
   'supply',
@@ -462,6 +477,10 @@ export const itemEffectsSchema = z
     ratedMetres: z.number().positive().max(400),
     /** Turns aside this much of the harm from heat, fumes and pressure. */
     shielding: z.number().positive().max(1),
+    /** Takes a sample from a living thing without hurting it. */
+    sampling: z.number().int().min(1).max(5),
+    /** Lifts and holds what is too hot, too cold or too unstable to touch. */
+    containment: z.number().int().min(1).max(5),
   })
   .partial()
   .strict();
@@ -552,6 +571,14 @@ export const recipeDefinitionSchema = z
   .strict();
 export type RecipeDefinition = z.infer<typeof recipeDefinitionSchema>;
 
+/** What only one kind of tool can do, however strong the others are. */
+export const toolNeedSchema = z.enum(['sampling', 'containment']);
+export type ToolNeed = z.infer<typeof toolNeedSchema>;
+
+/** How a material is taken. It sets the words, the sound and the movement of the hands. */
+export const gatherMethodSchema = z.enum(['gather', 'break', 'cut', 'harvest', 'extract']);
+export type GatherMethod = z.infer<typeof gatherMethodSchema>;
+
 /** A kind of gathering site and every place it is found. Placements are authored, never rolled. */
 export const depositDefinitionSchema = z
   .object({
@@ -565,6 +592,21 @@ export const depositDefinitionSchema = z
     regrowSeconds: z.number().min(60),
     /** Metres of water it warms around it. Right beside it, that water scalds. */
     heatMetres: z.number().positive().max(40).optional(),
+    method: gatherMethodSchema.optional(),
+    needs: toolNeedSchema.optional(),
+    /** Comes away in this many pieces. Each takes `seconds` and gives `yields`. */
+    pieces: z.number().int().min(2).max(5).optional(),
+    /** Stays shut the rest of the time. */
+    opens: z.enum(['dark', 'rain']).optional(),
+    /** Seconds that it can be worked, and then cannot. `harm` is for anybody still at it then. */
+    rhythm: z
+      .object({
+        open: z.number().min(2).max(60),
+        shut: z.number().min(1).max(60),
+        harm: z.number().positive().max(0.5).optional(),
+      })
+      .strict()
+      .optional(),
     /**
      * `[x, z, scale]` on the ground, or on the sea bed. The order is permanent: saves refer to
      * a site by its index, so add new places at the end and never remove one.
@@ -581,6 +623,9 @@ export const salvagePartSchema = z
     part: stableIdSchema,
     label: z.string().min(1).max(32),
     toolTier: z.number().int().min(0).max(5).default(0),
+    needs: toolNeedSchema.optional(),
+    /** Another part of the same wreck that has to be dealt with first. */
+    after: stableIdSchema.optional(),
     seconds: z.number().min(0.2).max(8),
     yields: z.array(itemAmountSchema).max(4).default([]),
     /** Adds one fragment of the blueprint for this recipe or vehicle. */

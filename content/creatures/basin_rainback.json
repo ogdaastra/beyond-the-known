@@ -22,5 +22,12 @@
       "count": 5
     }
   ],
+  "sample": {
+    "label": "Draw some lacquer",
+    "item": "itm_shell_lacquer",
+    "count": 2,
+    "seconds": 2.2,
+    "restSeconds": 600
+  },
   "spoilerTier": 0
 }

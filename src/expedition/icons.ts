@@ -1,3 +1,5 @@
+import { materialShapes } from './material-icons';
+
 /**
  * Small two-tone drawings on a 24 unit grid. `a` is the item's own tint, `b` its lit side,
  * `c` its shaded side and `d` a dark outline or gap. The kit menu's stylesheet sets the colours.
@@ -6,6 +8,7 @@ type Tone = 'a' | 'b' | 'c' | 'd' | 's';
 type Shape = readonly [Tone, string];
 
 const shapes: Readonly<Record<string, readonly Shape[]>> = {
+  ...materialShapes,
   assembler: [
     ['c', 'M3 9 15 6 17 11 5 14Z'],
     ['a', 'M3 9 15 6 15.800 8 4 11Z'],

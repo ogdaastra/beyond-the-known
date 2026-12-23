@@ -12,5 +12,12 @@
       "count": 5
     }
   ],
+  "sample": {
+    "label": "Draw a drop of light",
+    "item": "itm_wick_light",
+    "count": 1,
+    "seconds": 2.0,
+    "restSeconds": 600
+  },
   "spoilerTier": 0
 }

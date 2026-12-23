@@ -5,6 +5,7 @@ import { habitatSounds } from './habitat-sounds';
 import { vehicleSounds } from './vehicle-sounds';
 import { bodySounds } from './body-sounds';
 import { weatherSounds } from './weather-sounds';
+import { harvestSounds } from './harvest-sounds';
 import { landSounds } from './land-sounds';
 import { wildlifeSounds } from './wildlife-sounds';
 import { RainVoice } from './rain-voice';
@@ -72,6 +73,7 @@ export function diveCue(previous: Phase, phase: Phase): AudioCueId | null {
 /** Every sound that is computed rather than recorded. */
 const computed = new Map([
   ...fieldSounds,
+  ...harvestSounds,
   ...habitatSounds,
   ...vehicleSounds,
   ...weatherSounds,

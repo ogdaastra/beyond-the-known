@@ -1,0 +1,784 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "slv_rover_1",
+    "name": "Scout rover",
+    "model": "rover",
+    "at": [81, 2],
+    "heading": 2.4,
+    "parts": [
+      {
+        "part": "hold",
+        "label": "Open the hold",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_wiring_loom",
+            "count": 1
+          },
+          {
+            "item": "itm_solder",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "wheel_front",
+        "label": "Take off the front wheel",
+        "seconds": 2.4,
+        "yields": [
+          {
+            "item": "itm_wheel_hub",
+            "count": 1
+          }
+        ],
+        "toolTier": 1
+      },
+      {
+        "part": "wheel_back",
+        "label": "Take off the back wheel",
+        "seconds": 2.4,
+        "yields": [
+          {
+            "item": "itm_wheel_hub",
+            "count": 1
+          }
+        ],
+        "toolTier": 1
+      },
+      {
+        "part": "arm",
+        "label": "Unpin the arm",
+        "seconds": 2,
+        "yields": [
+          {
+            "item": "itm_servo_joint",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_long_tongs",
+        "note": "Scout 1 of 3. Task: walk ahead and take samples. Hot samples need the long tongs."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_mast_1",
+    "name": "Relay mast",
+    "model": "mast",
+    "at": [92, 65],
+    "heading": 0.7,
+    "parts": [
+      {
+        "part": "box",
+        "label": "Open the relay box",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_signal_board",
+            "count": 1
+          },
+          {
+            "item": "itm_wiring_loom",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "coil",
+        "label": "Unclip the coil",
+        "seconds": 2,
+        "yields": [
+          {
+            "item": "itm_mast_coil",
+            "count": 1
+          }
+        ],
+        "toolTier": 1
+      },
+      {
+        "part": "cell",
+        "label": "Lift out the hot cell",
+        "seconds": 2.4,
+        "yields": [
+          {
+            "item": "itm_power_cell",
+            "count": 3
+          }
+        ],
+        "needs": "containment"
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_sounder",
+        "note": "Relay 1 of 2. Task: listen, and pass it on. Carries a spare copy of the sounder plan."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_drone_1",
+    "name": "Survey drone",
+    "model": "drone",
+    "at": [-95, 70],
+    "heading": -1.2,
+    "parts": [
+      {
+        "part": "eye",
+        "label": "Free the camera",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_camera_eye",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "rotor",
+        "label": "Unclip the fan drive",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_servo_joint",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "belly",
+        "label": "Cut the power bay",
+        "seconds": 2.6,
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 1
+          },
+          {
+            "item": "itm_cracked_cell",
+            "count": 1
+          }
+        ],
+        "toolTier": 2
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_timed_fans",
+        "note": "Drone 1 of 4. Task: draw the coast from above. Fan timing was changed before it flew."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_case_1",
+    "name": "Pressure case",
+    "model": "case",
+    "at": [-94, -74],
+    "heading": 0.4,
+    "parts": [
+      {
+        "part": "valve",
+        "label": "Let the pressure out",
+        "seconds": 3,
+        "yields": []
+      },
+      {
+        "part": "lid",
+        "label": "Swing the lid back",
+        "seconds": 2,
+        "yields": [
+          {
+            "item": "itm_abyss_floss",
+            "count": 2
+          },
+          {
+            "item": "itm_hull_panel",
+            "count": 2
+          },
+          {
+            "item": "itm_air_flask",
+            "count": 2
+          }
+        ],
+        "after": "valve"
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_wide_frame",
+        "note": "Case 1 of 3. Sealed for deep water. Let the pressure out before the lid."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_shell_1",
+    "name": "Entry shell",
+    "model": "shell",
+    "at": [-65, -71],
+    "heading": 2.0,
+    "parts": [
+      {
+        "part": "tiles_left",
+        "label": "Lift the left-hand tiles",
+        "seconds": 2.4,
+        "yields": [
+          {
+            "item": "itm_heat_tile",
+            "count": 3
+          }
+        ],
+        "toolTier": 1
+      },
+      {
+        "part": "tiles_right",
+        "label": "Lift the right-hand tiles",
+        "seconds": 2.4,
+        "yields": [
+          {
+            "item": "itm_heat_tile",
+            "count": 3
+          }
+        ],
+        "toolTier": 1
+      },
+      {
+        "part": "bay",
+        "label": "Cut the sealed box",
+        "seconds": 3.4,
+        "yields": [
+          {
+            "item": "itm_hull_panel",
+            "count": 3
+          },
+          {
+            "item": "itm_drive_motor",
+            "count": 1
+          }
+        ],
+        "toolTier": 2
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_long_tongs",
+        "note": "Shell 1 of 2. Carried scouts and their hand tools. The tiles come off with a pick."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_rover_2",
+    "name": "Scout rover",
+    "model": "rover",
+    "at": [81, -151],
+    "heading": -0.9,
+    "parts": [
+      {
+        "part": "hold",
+        "label": "Open the hold",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_cracked_cell",
+            "count": 1
+          },
+          {
+            "item": "itm_fired_tile",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "wheel_front",
+        "label": "Take off the front wheel",
+        "seconds": 2.4,
+        "yields": [
+          {
+            "item": "itm_wheel_hub",
+            "count": 1
+          }
+        ],
+        "toolTier": 1
+      },
+      {
+        "part": "wheel_back",
+        "label": "Take off the back wheel",
+        "seconds": 2.4,
+        "yields": [
+          {
+            "item": "itm_wheel_hub",
+            "count": 1
+          }
+        ],
+        "toolTier": 1
+      },
+      {
+        "part": "arm",
+        "label": "Unpin the arm",
+        "seconds": 2,
+        "yields": [
+          {
+            "item": "itm_servo_joint",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_wide_frame",
+        "note": "Scout 2 of 3. Stopped with a full hold. The frame it carried was wide enough for two packs."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_case_2",
+    "name": "Pressure case",
+    "model": "case",
+    "at": [-56, -163],
+    "heading": 1.9,
+    "parts": [
+      {
+        "part": "valve",
+        "label": "Let the pressure out",
+        "seconds": 3,
+        "yields": []
+      },
+      {
+        "part": "lid",
+        "label": "Swing the lid back",
+        "seconds": 2,
+        "yields": [
+          {
+            "item": "itm_ring_stone",
+            "count": 1
+          },
+          {
+            "item": "itm_signal_board",
+            "count": 1
+          },
+          {
+            "item": "itm_power_cell",
+            "count": 1
+          }
+        ],
+        "after": "valve"
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_trench_frame",
+        "note": "Case 2 of 3. Contents: deep hull drawings, first half."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_drone_2",
+    "name": "Survey drone",
+    "model": "drone",
+    "at": [-1, -191],
+    "heading": 2.7,
+    "parts": [
+      {
+        "part": "eye",
+        "label": "Free the camera",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_camera_eye",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "rotor",
+        "label": "Unclip the fan drive",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_servo_joint",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "belly",
+        "label": "Cut the power bay",
+        "seconds": 2.6,
+        "yields": [
+          {
+            "item": "itm_power_cell",
+            "count": 2
+          }
+        ],
+        "toolTier": 2
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_trench_frame",
+        "note": "Drone 2 of 4. Went under when its aerial broke. Holds the second half of the deep hull drawings."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_rover_3",
+    "name": "Scout rover",
+    "model": "rover",
+    "at": [232, 62],
+    "heading": 0.3,
+    "parts": [
+      {
+        "part": "hold",
+        "label": "Open the hold",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_signal_board",
+            "count": 1
+          },
+          {
+            "item": "itm_copper_wire",
+            "count": 4
+          }
+        ]
+      },
+      {
+        "part": "wheel_front",
+        "label": "Take off the front wheel",
+        "seconds": 2.4,
+        "yields": [
+          {
+            "item": "itm_wheel_hub",
+            "count": 1
+          }
+        ],
+        "toolTier": 1
+      },
+      {
+        "part": "wheel_back",
+        "label": "Take off the back wheel",
+        "seconds": 2.4,
+        "yields": [
+          {
+            "item": "itm_wheel_hub",
+            "count": 1
+          }
+        ],
+        "toolTier": 1
+      },
+      {
+        "part": "arm",
+        "label": "Unpin the arm",
+        "seconds": 2,
+        "yields": [
+          {
+            "item": "itm_servo_joint",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_trench_frame",
+        "note": "Scout 3 of 3. Climbed further than it was built to. Carries a spare half of the deep hull drawings."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_mast_2",
+    "name": "Relay mast",
+    "model": "mast",
+    "at": [222, 40],
+    "heading": -2.1,
+    "parts": [
+      {
+        "part": "box",
+        "label": "Open the relay box",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_signal_board",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "coil",
+        "label": "Unclip the coil",
+        "seconds": 2,
+        "yields": [
+          {
+            "item": "itm_mast_coil",
+            "count": 2
+          }
+        ],
+        "toolTier": 1
+      },
+      {
+        "part": "cell",
+        "label": "Lift out the hot cell",
+        "seconds": 2.4,
+        "yields": [
+          {
+            "item": "itm_power_cell",
+            "count": 3
+          }
+        ],
+        "needs": "containment"
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_timed_fans",
+        "note": "Relay 2 of 2. Still upright. Its last job was to pass on new fan timing."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_drone_3",
+    "name": "Survey drone",
+    "model": "drone",
+    "at": [208, 91],
+    "heading": 1.1,
+    "parts": [
+      {
+        "part": "eye",
+        "label": "Free the camera",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_camera_eye",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "rotor",
+        "label": "Unclip the fan drive",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_servo_joint",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "belly",
+        "label": "Cut the power bay",
+        "seconds": 2.6,
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 1
+          },
+          {
+            "item": "itm_storm_glass",
+            "count": 2
+          }
+        ],
+        "toolTier": 2
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_fine_cutter",
+        "note": "Drone 3 of 4. Carried a fine cutter for taking slices of rock. The cutter is gone. The plan is not."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_case_3",
+    "name": "Pressure case",
+    "model": "case",
+    "at": [-32, -260],
+    "heading": -0.6,
+    "parts": [
+      {
+        "part": "valve",
+        "label": "Let the pressure out",
+        "seconds": 3,
+        "yields": []
+      },
+      {
+        "part": "lid",
+        "label": "Swing the lid back",
+        "seconds": 2,
+        "yields": [
+          {
+            "item": "itm_dense_plate",
+            "count": 2
+          },
+          {
+            "item": "itm_deep_flask",
+            "count": 2
+          },
+          {
+            "item": "itm_servo_joint",
+            "count": 1
+          }
+        ],
+        "after": "valve"
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_hull_armour",
+        "note": "Case 3 of 3. Contents: plate for heavy hulls, and how to fit it."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_shell_2",
+    "name": "Entry shell",
+    "model": "shell",
+    "at": [-50, -278],
+    "heading": 1.4,
+    "parts": [
+      {
+        "part": "tiles_left",
+        "label": "Lift the left-hand tiles",
+        "seconds": 2.4,
+        "yields": [
+          {
+            "item": "itm_heat_tile",
+            "count": 3
+          }
+        ],
+        "toolTier": 1
+      },
+      {
+        "part": "tiles_right",
+        "label": "Lift the right-hand tiles",
+        "seconds": 2.4,
+        "yields": [
+          {
+            "item": "itm_heat_tile",
+            "count": 3
+          }
+        ],
+        "toolTier": 1
+      },
+      {
+        "part": "bay",
+        "label": "Cut the sealed box",
+        "seconds": 3.4,
+        "yields": [
+          {
+            "item": "itm_dense_plate",
+            "count": 2
+          },
+          {
+            "item": "itm_drive_motor",
+            "count": 2
+          }
+        ],
+        "toolTier": 2
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_fine_cutter",
+        "note": "Shell 2 of 2. Missed the shelf and kept going. Carried cutting gear."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_drone_4",
+    "name": "Survey drone",
+    "model": "drone",
+    "at": [-100, -278],
+    "heading": -2.6,
+    "parts": [
+      {
+        "part": "eye",
+        "label": "Free the camera",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_camera_eye",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "rotor",
+        "label": "Unclip the fan drive",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_servo_joint",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "belly",
+        "label": "Cut the power bay",
+        "seconds": 2.6,
+        "yields": [
+          {
+            "item": "itm_power_cell",
+            "count": 2
+          },
+          {
+            "item": "itm_signal_board",
+            "count": 1
+          }
+        ],
+        "toolTier": 2
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_hull_armour",
+        "note": "Drone 4 of 4. Sent to look over the edge of the shelf. Holds a spare copy of the armour plan."
+      }
+    ]
+  }
+]

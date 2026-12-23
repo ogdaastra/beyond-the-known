@@ -12,11 +12,13 @@ import {
   type VehicleDefinition,
   type VehicleEffects,
 } from '../contracts';
+import { el } from './el';
 import type { Bench, CraftBlock, Expedition, Ingredient } from './expedition';
 import { whereabouts } from './field-bags';
 import { Vessel } from './fleet';
 import { icon } from './icons';
 import type { Inventory, Slot } from './inventory';
+import { materialGuide } from './material-guide';
 import './kit-menu.css';
 
 export type KitTab = 'pack' | 'make' | 'build' | 'guide';
@@ -36,7 +38,17 @@ const slotNames: Record<EquipmentSlot, string> = {
   feet: 'Feet',
   drive: 'Drive',
 };
-const order = ['equipment', 'supply', 'component', 'salvage', 'crystal', 'mineral', 'organic'];
+const order = [
+  'equipment',
+  'supply',
+  'component',
+  'salvage',
+  'rare',
+  'extreme',
+  'crystal',
+  'mineral',
+  'organic',
+];
 const groups = [
   ['equipment', 'Equipment'],
   ['vehicles', 'Vehicle modules'],
@@ -86,7 +98,9 @@ export function describeEffects(effects: ItemEffects): string[] {
   const percent = (value: number) => `${String(Math.round((value - 1) * 100))}%`;
   const lines: string[] = [];
   if (effects.toolTier) lines.push('Breaks hard stone and crystal');
-  if (effects.toolTier && effects.toolTier > 1) lines.push('Cuts open sealed bays');
+  if (effects.toolTier && effects.toolTier > 1) lines.push('Cuts sealed bays and seams of ore');
+  if (effects.sampling) lines.push('Takes samples from living things without hurting them');
+  if (effects.containment) lines.push('Lifts what is too hot or too cold to touch');
   if (effects.buildMetres)
     lines.push(`Builds habitats up to ${String(effects.buildMetres)} metres away`);
   if (effects.gatherSpeed) lines.push(`Gathers ${percent(effects.gatherSpeed)} faster`);
@@ -124,17 +138,6 @@ export function describeModule(effects: VehicleEffects): string[] {
   if (noise) lines.push(`${by(noise)} ${noise > 1 ? 'louder' : 'quieter'}`);
   if (wear) lines.push(`Takes ${by(wear)} ${wear > 1 ? 'more' : 'less'} damage`);
   return lines;
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className = '',
-  ...children: (Node | string | null | undefined | false)[]
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  for (const child of children) if (child) node.append(child);
-  return node;
 }
 
 /** The pack, the fabricator and the field guide in one native modal. */
@@ -1183,77 +1186,7 @@ export class KitMenu implements GameSystem {
 
   private guidePage(): Node[] {
     const { kit, services } = this;
-    const deposits = (services?.content.bundle.deposits ?? []).filter((d) => !d.deprecated);
-    const list = el('div', 'kit-guide');
-    let unseen = 0;
-    const entries = [
-      ...deposits.map(({ id, yields }) => ({
-        item: kit.items.get(yields[0]?.item ?? ''),
-        surveyed: kit.surveyed.has(id),
-      })),
-      // Salvage is known on sight. There is nothing to survey.
-      ...[...kit.items.values()]
-        .filter(({ category }) => category === 'salvage')
-        .map((item) => ({ item, surveyed: false })),
-    ];
-    for (const { item, surveyed } of entries) {
-      if (!item) continue;
-      const handled = kit.handled.has(item.id);
-      if (!surveyed && !handled) {
-        unseen++;
-        continue;
-      }
-      const uses = kit
-        .known()
-        .filter((recipe) => recipe.ingredients.some((part) => part.item === item.id))
-        .map((recipe) => kit.name(recipe.result.item));
-      list.append(
-        el(
-          'article',
-          '',
-          icon(item.icon, item.tint),
-          el(
-            'div',
-            '',
-            el('h3', '', item.name),
-            el('p', '', item.description),
-            el(
-              'p',
-              'kit-source',
-              surveyed || item.category === 'salvage'
-                ? item.source
-                : 'Hold the scan key at a site to learn where it occurs.',
-            ),
-            uses.length > 0 && el('p', 'kit-uses', `Used in ${uses.join(', ')}.`),
-          ),
-        ),
-      );
-    }
-    if (unseen)
-      list.append(
-        el(
-          'p',
-          'kit-hint',
-          `${String(unseen)} ${unseen === 1 ? 'material' : 'materials'} in these regions not recorded yet.`,
-        ),
-      );
-    const sleds = (services?.content.bundle.salvage ?? []).filter((sled) => !sled.deprecated);
-    const searched = sleds.filter(({ id, parts }) =>
-      parts.some(({ part }) => kit.opened.has(`${id}:${part}`)),
-    );
-    if (searched.length)
-      list.append(
-        el(
-          'p',
-          'kit-hint',
-          `Equipment sleds reached: ${String(searched.length)} of ${String(sleds.length)}. ${String(
-            searched.filter(({ id, parts }) =>
-              parts.every(({ part }) => kit.opened.has(`${id}:${part}`)),
-            ).length,
-          )} fully searched.`,
-        ),
-      );
-    return [list];
+    return services ? [materialGuide(kit, services.content.bundle)] : [];
   }
 
   update(): void {

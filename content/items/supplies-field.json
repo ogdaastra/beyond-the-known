@@ -1,0 +1,41 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_deep_flask",
+    "name": "Deep flask",
+    "category": "supply",
+    "description": "A thick flask with a membrane in its neck. Refills your air completely, wherever you are.",
+    "stack": 5,
+    "icon": "flask",
+    "tint": "#c9ecf2",
+    "use": {
+      "breath": 1
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_suit_patch",
+    "name": "Suit patch",
+    "category": "supply",
+    "description": "Fan silk that sets hard under a coat of lacquer. Makes a torn suit as good as new.",
+    "stack": 5,
+    "icon": "patch",
+    "tint": "#ffb3d3",
+    "use": {
+      "mend": 1
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_ember_flask",
+    "name": "Ember flask",
+    "category": "supply",
+    "description": "A splinter of ember glass in a tiled case. Hold it close, and the cold goes at once.",
+    "stack": 5,
+    "icon": "heat_pack",
+    "tint": "#ff6b35",
+    "use": {
+      "warmth": 1
+    }
+  }
+]
