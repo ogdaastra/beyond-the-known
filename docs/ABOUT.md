@@ -16,16 +16,17 @@ alone on one handcrafted alien planet, on land and under the sea. No story spoil
 
 There is no combat. You get through danger by watching, preparing and leaving in time.
 
-| Key     | Does                     | Key | Does               |
-| ------- | ------------------------ | --- | ------------------ |
-| W A S D | Move                     | J   | Journal            |
-| Space   | Jump, pull up, swim up   | I   | Pack               |
-| C       | Crouch, dive             | V   | Build              |
-| Shift   | Run                      | L   | Lamp               |
-| E       | Use                      | G   | Use a supply       |
-| Q, held | Scan                     | B   | Fit a power cell   |
-| F, held | Use the receiver or tool | X   | Run motors quietly |
-| Mouse   | Look                     | Esc | Pause and settings |
+| Key     | Does                       | Key | Does               |
+| ------- | -------------------------- | --- | ------------------ |
+| W A S D | Move                       | J   | Journal            |
+| Space   | Jump, pull up, swim up     | I   | Pack               |
+| C       | Crouch, dive               | V   | Build              |
+| Shift   | Run                        | L   | Lamp               |
+| E       | Use                        | G   | Use a supply       |
+| Q, held | Scan                       | B   | Fit a power cell   |
+| F, held | Use the receiver or tool   | X   | Run motors quietly |
+| Mouse   | Look                       | Esc | Pause and settings |
+| T       | See a vehicle from outside |     |                    |
 
 Every key can be changed in the settings.
 

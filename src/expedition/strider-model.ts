@@ -15,6 +15,8 @@ export interface StriderParts {
   readonly glass: BufferGeometry;
   /** Lamps, at the front and behind. */
   readonly lamps: BufferGeometry;
+  /** What lights up behind when it slows down. */
+  readonly brakes: BufferGeometry;
   /** The room, with its own light baked in. */
   readonly cabin: BufferGeometry;
   readonly glow: BufferGeometry;
@@ -84,6 +86,9 @@ export const BESIDE = place([0.3, FLOOR, 0]);
 export const OUTSIDE = place([-3.35, -RADIUS, 0]);
 export const HINGE = place([-2.45, 0, -0.46]);
 export const HEADLAMPS: readonly Triple[] = [place([2.55, 0.86, -0.78]), place([2.55, 0.86, 0.78])];
+/** The foot of the radio mast on the roof, and how tall it stands. */
+export const MAST = place([-2.05, 2.86, 0.8]);
+export const MAST_TALL = 1.44;
 /** Along the arm from its pivot to the wheel. */
 export const ARM = 0.62;
 
@@ -660,6 +665,14 @@ function lamps(): Forge {
   return f;
 }
 
+function brakes(): Forge {
+  const f = new Forge(0);
+  for (const side of [-1, 1])
+    f.box(0xffffff, [0.024, 0.2, 0.115], { at: [-2.535, 1.4, side * 1.05], grain: 0 });
+  f.box(0xffffff, [0.03, 0.035, 0.7], { at: [-2.545, 2.5, 0], grain: 0 });
+  return f;
+}
+
 function door(): Forge {
   const f = new Forge(0);
   // The hinge is at the origin and the leaf reaches towards +Z.
@@ -890,6 +903,7 @@ function build(): StriderParts {
     hull: face(hull().buildSmooth(0, 0.62)),
     glass: face(glass()),
     lamps: face(lamps().build(0.0001)),
+    brakes: face(brakes().build(0.0001)),
     cabin: face(bake(cabin())),
     glow: face(glow().build(0.0001)),
     door: face(door().buildSmooth(0, 0.6)),

@@ -121,6 +121,7 @@ import { Seeps } from './expedition/seeps';
 import { Skimmer } from './expedition/skimmer';
 import { SurvivalSystem, type Rescue } from './expedition/survival-system';
 import { WayBack } from './expedition/way-back';
+import { ChaseView } from './expedition/chase-view';
 import { Striders } from './expedition/striders';
 import { Vehicles } from './expedition/vehicles';
 import { Wildlife } from './gameplay/wildlife';
@@ -409,6 +410,7 @@ async function boot(): Promise<void> {
   let builder: Builder | undefined;
   let vehicles: Vehicles | undefined;
   let striders: Striders | undefined;
+  let chase: ChaseView | undefined;
   const keptOpen = streamed
     ? keepOpen(content.bundle, [
         {
@@ -836,9 +838,18 @@ async function boot(): Promise<void> {
       menu.open(bench, tab);
     };
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
-    vehicles = new Vehicles(uiRoot, interaction, kit, player, still, (vessel) => {
-      open(vessel, 'pack');
-    });
+    const away = () => chase?.away ?? 0;
+    vehicles = new Vehicles(
+      uiRoot,
+      interaction,
+      kit,
+      player,
+      still,
+      (vessel) => {
+        open(vessel, 'pack');
+      },
+      away,
+    );
     habitats.harbour = vehicles;
     striders = new Striders(uiRoot, interaction, kit, {
       setDown: (feet, yaw, pitch) => {
@@ -854,7 +865,10 @@ async function boot(): Promise<void> {
         habitats?.sleep(warm, minutes);
       },
       still,
+      away,
     });
+    // Everything that can be flown or driven, for the view of it from outside.
+    chase = new ChaseView([vehicles.outside, striders.outside], still);
     builder = new Builder(uiRoot, kit, habitats, still, {
       changed() {
         vehicles?.changed();
@@ -926,6 +940,8 @@ async function boot(): Promise<void> {
       habitats,
       vehicles,
       striders,
+      chase,
+      chase.home,
       builder,
       new HomeWatch(uiRoot, kit, habitats),
       wayBack,
@@ -1221,12 +1237,16 @@ async function startScene(
     const cityLife = systems.find((system) => system instanceof CityLife);
     const scenery = systems.find((system) => system instanceof Scenery);
     const striders = systems.find((system) => system instanceof Striders);
+    const vehicles = systems.find((system) => system instanceof Vehicles);
+    const chase = systems.find((system) => system instanceof ChaseView);
     window.__BTK__ = Object.assign(services, {
       ...(livingSea && { livingSea }),
       ...(livingLand && { livingLand }),
       ...(cityLife && { cityLife }),
       ...(scenery && { scenery }),
       ...(striders && { striders }),
+      ...(vehicles && { vehicles }),
+      ...(chase && { chase }),
     });
     console.info('[debug] services exposed as window.__BTK__');
   }

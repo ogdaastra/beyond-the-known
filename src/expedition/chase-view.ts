@@ -1,0 +1,386 @@
+import { Euler, MathUtils, Quaternion, Vector3 } from 'three';
+import { SYSTEM_ORDER, type GameServices, type GameSystem } from '../contracts';
+
+/** A craft with somebody at its controls, for the view from outside. */
+export interface Outside {
+  /** The middle of its body and how it lies, exactly as this frame draws it. -Z is ahead. */
+  readonly position: Vector3;
+  readonly turn: Quaternion;
+  /** Metres that the camera keeps behind it, and over it, with the pilot looking straight ahead. */
+  readonly back: number;
+  readonly up: number;
+  /** Metres over its middle that the camera looks at. */
+  readonly look: number;
+  /** It is steered by looking, so the camera stays behind the look and not behind the craft. */
+  readonly aims?: boolean;
+}
+
+type Triple = [number, number, number];
+
+/** Seconds to go out of the seat, or back into it. */
+const SWITCH = 0.35;
+/** The craft that all of these were tuned on kept its camera this many metres back. */
+const USUAL = 8;
+/** How fast the camera catches up with a craft that size, each second: along, and up and down. */
+const [FOLLOW, RISE] = [7.5, 4.5];
+/** How fast it comes round behind a craft that turns. */
+const SWING = 3.6;
+/** Degrees that the view widens by at speed, and the share of the craft's lean that it takes on. */
+const WIDEN = 9;
+const BANK = 0.32;
+/** Radians below and above the craft that the camera can be sent to with the mouse. */
+const [LOWEST, HIGHEST] = [-0.3, 1.3];
+/** Radians to go round and up by, nearest first, when something stands behind the craft. */
+const ways = [
+  [0, 0],
+  [0, 0.55],
+  [0, 1],
+  [0.7, 0.12],
+  [-0.7, 0.12],
+  [0.7, 0.75],
+  [-0.7, 0.75],
+  [1.4, 0.15],
+  [-1.4, 0.15],
+  [Math.PI, 0.6],
+] as const;
+/** Metres kept free around the camera, and over the ground. */
+const [ELBOW, GROUND] = [0.45, 0.7];
+/** Metres that the camera keeps off the surface of the sea, on either side of it. */
+const SKIN = 0.45;
+/** Metres of sea over what it looks at before the camera goes under too, and comes up again. */
+const [UNDER, OVER] = [0.55, 0.15];
+/** Further than this in one frame is no journey. */
+const LEAP = 12;
+
+const solid = ['terrain', 'static'] as const;
+const DOWN = [0, -1, 0] as const;
+const Y = new Vector3(0, 1, 0);
+const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+const smooth = (t: number) => t * t * (3 - 2 * t);
+/** The share of a gap that is left to close after `dt` seconds. */
+const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
+
+/**
+ * The view of a craft from outside it. The pilot stays where they are, and so does all that is
+ * asked about what they see, reach, breathe and hear. Only the picture is taken from somewhere
+ * else: the camera goes out just before the frame is drawn and is back in the pilot's eyes after.
+ */
+export class ChaseView implements GameSystem {
+  readonly id = 'chase-view';
+  // After everything that aims along the pilot's eyes, and before all that draws for the camera.
+  readonly order = SYSTEM_ORDER.render - 3;
+  private services: GameServices | null = null;
+
+  /** What the pilot last chose. It holds for whatever they fly next, until the game is closed. */
+  private wanted = false;
+  /** From 0 in the pilot's eyes to 1 all the way out. */
+  private gone = 0;
+  private far = 0;
+  private craft: Outside | null = null;
+
+  /** Where the pilot's eyes are while the camera is out of them. */
+  private readonly eye = new Vector3();
+  private readonly gaze = new Quaternion();
+  private fov = 0;
+  private moved = false;
+
+  private readonly was = new Vector3();
+  /** How far the camera's idea of where the craft is lags behind it. */
+  private readonly lag = new Vector3();
+  private readonly drift = new Vector3();
+  private heading = 0;
+  private bank = 0;
+  private wide = 0;
+  private chosen: (typeof ways)[number] = ways[0];
+  private dodge = 0;
+  private hoist = 0;
+  /** The share of the way out that nothing stands in. */
+  private clear = 1;
+  private lift = 0;
+  private under = false;
+
+  private readonly at = new Vector3();
+  private readonly focus = new Vector3();
+  private readonly way = new Vector3();
+  private readonly aside = new Vector3();
+  private readonly spot = new Vector3();
+  private readonly turn = new Quaternion();
+  private readonly angles = new Euler(0, 0, 0, 'YXZ');
+  private readonly from: Triple = [0, 0, 0];
+  private readonly along: Triple = [0, 0, 0];
+
+  /** Each of `crafts` answers with its craft while somebody is at the controls, or with null. */
+  constructor(
+    private readonly crafts: readonly (() => Outside | null)[],
+    private readonly still: () => boolean,
+  ) {}
+
+  /** Puts the camera back into the pilot's eyes. It has to run as well, after the frame is drawn. */
+  readonly home: GameSystem = {
+    id: 'chase-view-home',
+    order: SYSTEM_ORDER.render + 1,
+    update: () => {
+      this.restore();
+    },
+  };
+
+  /**
+   * Metres between the pilot's eyes and the camera. It is 0 for as long as they look out of their
+   * own, and a craft then shows them its cabin. Otherwise it shows its hull, with them in it.
+   */
+  get away(): number {
+    return this.far;
+  }
+
+  init(services: GameServices): void {
+    this.services = services;
+  }
+
+  private restore(): void {
+    if (!this.moved || !this.services) return;
+    this.moved = false;
+    const { camera } = this.services.render;
+    camera.position.copy(this.eye);
+    camera.quaternion.copy(this.gaze);
+    camera.fov = this.fov;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  }
+
+  update(frame: number): void {
+    const { services } = this;
+    if (!services) return;
+    this.restore();
+    const { render, input, clock } = services;
+    const dt = clock.paused ? 0 : frame;
+    const still = this.still();
+    let manned: Outside | null = null;
+    for (const craft of this.crafts) manned ??= craft();
+    const fresh = !!manned && manned !== this.craft;
+    if (manned) this.craft = manned;
+    const { craft } = this;
+    if (!craft) return;
+
+    const out = !!manned && this.wanted;
+    const pace = still ? 1 : dt / SWITCH;
+    const first = this.gone === 0;
+    this.gone = MathUtils.clamp(this.gone + (out ? pace : -pace), 0, 1);
+    // A save was read, or something else took them far away from it.
+    if (!manned && craft.position.distanceTo(render.camera.position) > craft.back) this.gone = 0;
+    if (this.gone > 0) {
+      this.follow(services, craft, dt, still, fresh || first);
+      this.place(services, craft, dt);
+    } else if (this.far > 0) {
+      this.far = 0;
+      render.setOutside?.(null);
+    }
+
+    // Read last, so that a craft has a frame to change what it shows before the camera leaves.
+    if (manned && !clock.paused && input.wasPressed('outside_view')) this.wanted = !this.wanted;
+    if (manned && this.wanted && this.far === 0) this.far = 1e-3;
+  }
+
+  /** Everything about the camera that takes a moment to catch up with the craft. */
+  private follow(
+    { physics }: GameServices,
+    craft: Outside,
+    dt: number,
+    still: boolean,
+    fresh: boolean,
+  ): void {
+    const { was, lag, drift, way, angles, focus } = this;
+    const { position, turn, back } = craft;
+    const size = Math.sqrt(USUAL / back);
+    way.set(0, 0, -1).applyQuaternion(turn);
+    // On its nose or its tail a craft points nowhere.
+    const heading = Math.hypot(way.x, way.z) > 0.3 ? Math.atan2(-way.x, -way.z) : this.heading;
+    if (fresh || still || position.distanceTo(was) > LEAP) {
+      lag.set(0, 0, 0);
+      drift.set(0, 0, 0);
+      this.heading = heading;
+      this.bank = this.wide = 0;
+      if (fresh) {
+        this.dodge = this.hoist = this.lift = 0;
+        this.chosen = ways[0];
+        this.clear = 1;
+      }
+    } else if (dt > 0) {
+      // Exact for a craft at a steady pace, so that uneven frames do not shake it about.
+      drift.subVectors(position, was).divideScalar(dt);
+      const fall = Math.exp(-FOLLOW * size * dt);
+      const rise = Math.exp(-RISE * size * dt);
+      const trail = (gap: number, speed: number, rate: number, left: number) =>
+        (gap + speed / rate) * left - speed / rate;
+      lag.set(
+        trail(lag.x, drift.x, FOLLOW * size, fall),
+        trail(lag.y, drift.y, RISE * size, rise),
+        trail(lag.z, drift.z, FOLLOW * size, fall),
+      );
+      lag.clampLength(0, back * 0.3);
+      this.heading += wrap(heading - this.heading) * ease(SWING * size, dt);
+      const lean = Math.asin(
+        MathUtils.clamp(this.aside.set(1, 0, 0).applyQuaternion(turn).y, -0.4, 0.4),
+      );
+      this.bank += (lean * BANK - this.bank) * ease(3.5 * size, dt);
+      const rush = 1 - Math.exp((-0.9 * drift.length()) / back);
+      this.wide += (rush * WIDEN - this.wide) * ease(2.2, dt);
+    }
+    was.copy(position);
+    focus.copy(position).add(lag);
+    focus.y += craft.look;
+
+    // The pilot's look goes round the craft, from wherever its own heading has brought the camera.
+    angles.setFromQuaternion(this.services?.render.camera.quaternion ?? turn, 'YXZ');
+    const yaw = craft.aims ? angles.y : this.heading + wrap(angles.y - heading);
+    const reach = Math.hypot(back, craft.up - craft.look);
+    const slope = Math.atan2(craft.up - craft.look, back) - angles.x;
+    const best = this.choose(physics, yaw, slope, reach);
+    const swift = ease(3.2, fresh ? 1 : dt);
+    this.dodge += (best[0] - this.dodge) * swift;
+    this.hoist += (best[1] - this.hoist) * swift;
+    const round = yaw + this.dodge;
+    const rise = slope + this.hoist;
+
+    // Nothing may ever stand between the two. What only comes close is kept off more gently.
+    const straight = this.open(physics, round, rise, reach);
+    const elbow = ELBOW / size;
+    let free = straight;
+    for (const [x, y] of corners)
+      free = Math.min(free, this.open(physics, round, rise, reach, x * elbow, y * elbow));
+    const rate = free < this.clear ? 14 : 1.9;
+    this.clear += (free - this.clear) * (still || fresh ? 1 : ease(rate, dt));
+    this.clear = Math.min(this.clear, straight);
+    this.reach(round, rise, reach * this.clear);
+  }
+
+  /**
+   * How far round and up to go from where the pilot looks, to have the craft in view. That is
+   * nowhere at all, unless something stands right behind it.
+   */
+  private choose(
+    physics: GameServices['physics'],
+    yaw: number,
+    slope: number,
+    metres: number,
+  ): (typeof ways)[number] {
+    let best: (typeof ways)[number] = ways[0];
+    let least = Infinity;
+    for (const way of ways) {
+      const free = this.open(physics, yaw + way[0], slope + way[1], metres);
+      if (way === ways[0] && free > 0.8) break;
+      const cost =
+        1.6 * (1 - free) +
+        0.32 * Math.abs(way[0]) +
+        0.28 * way[1] -
+        (way === this.chosen ? 0.12 : 0);
+      if (cost >= least) continue;
+      least = cost;
+      best = way;
+    }
+    this.chosen = best;
+    return best;
+  }
+
+  /** From the craft to where the camera would be, into `at` and `way`. */
+  private reach(yaw: number, slope: number, metres: number): void {
+    const rise = MathUtils.clamp(slope, LOWEST, HIGHEST);
+    this.way.set(Math.sin(yaw) * Math.cos(rise), Math.sin(rise), Math.cos(yaw) * Math.cos(rise));
+    this.at.copy(this.focus).addScaledVector(this.way, metres);
+  }
+
+  /** The share of the way to there that is free, a little to one side of it if need be. */
+  private open(
+    physics: GameServices['physics'],
+    yaw: number,
+    slope: number,
+    metres: number,
+    right = 0,
+    up = 0,
+  ): number {
+    const { at, way, focus, aside, from, along } = this;
+    this.reach(yaw, slope, metres);
+    if (right || up) {
+      at.add(aside.set(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(right));
+      at.y += up;
+      way.subVectors(at, focus).normalize();
+    }
+    focus.toArray(from);
+    way.toArray(along);
+    const hit = physics.raycast(from, along, metres + ELBOW, solid);
+    return hit ? Math.max(0.12, (hit.distance - ELBOW) / metres) : 1;
+  }
+
+  /** The camera itself, for as long as it takes to draw one frame. */
+  private place({ render, world, physics }: GameServices, craft: Outside, dt: number): void {
+    const { camera } = render;
+    const { at, focus, spot, eye, gaze, turn, from } = this;
+    const size = Math.max(1, craft.back / USUAL);
+
+    // Off the ground, by a foot that feels for it.
+    at.toArray(from);
+    const gap = GROUND * Math.sqrt(size);
+    const floor = physics.raycast(from, DOWN, gap, solid);
+    const lift = floor ? gap - floor.distance : 0;
+    this.lift += (lift - this.lift) * ease(lift > this.lift ? 16 : 3, dt);
+    this.lift = Math.max(this.lift, lift - gap / 2);
+    at.y += this.lift;
+
+    // On the same side of the sea as the craft, and never in between: the surface would cut the
+    // picture in two.
+    focus.toArray(from);
+    const sunk = world.sampleWater(from);
+    const over = sunk.around ?? (sunk.submerged ? sunk.depth : 0);
+    this.under = over > (this.under ? OVER : UNDER) * size;
+    at.toArray(from);
+    const { surfaceY } = world.sampleWater(from);
+    if (surfaceY !== null) {
+      const height = at.y - surfaceY;
+      const skin = SKIN * Math.sqrt(size);
+      if (this.under) at.y = surfaceY + Math.min(height, -skin);
+      else if (height > -craft.back) {
+        // It comes down to the water as the craft starts to go under.
+        const down = MathUtils.smoothstep(over, 0, UNDER * size);
+        at.y = surfaceY + Math.max(skin, height + (skin - height) * down);
+      }
+    }
+
+    eye.copy(camera.position);
+    gaze.copy(camera.quaternion);
+    this.fov = camera.fov;
+    this.moved = true;
+    const t = smooth(this.gone);
+    camera.position.copy(at);
+    camera.up.copy(Y);
+    camera.lookAt(focus);
+    turn.setFromAxisAngle(spot.set(0, 0, 1), this.bank);
+    camera.quaternion.multiply(turn);
+    if (t < 1) {
+      at.copy(camera.position);
+      turn.copy(camera.quaternion);
+      camera.position.lerpVectors(eye, at, t);
+      camera.quaternion.slerpQuaternions(gaze, turn, t);
+    }
+    camera.fov = this.fov + this.wide * t;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    this.far = Math.max(1e-3, camera.position.distanceTo(eye));
+
+    camera.position.toArray(from);
+    const water = world.sampleWater(from);
+    render.setOutside?.(water.around ?? (water.submerged ? water.depth : 0));
+  }
+
+  dispose(): void {
+    this.restore();
+    this.services?.render.setOutside?.(null);
+    this.services = null;
+  }
+}
+
+/** Where to feel for walls around the straight way out. */
+const corners = [
+  [-1, 0],
+  [1, 0],
+  [0, 1],
+  [0, -1],
+] as const;

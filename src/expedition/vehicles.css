@@ -8,3 +8,9 @@
 .helm-veil[hidden] {
   display: none;
 }
+/* Seen from outside, the vehicle is in the middle of the picture. Its keys go below it. */
+.helm-prompt[data-view='outside'] {
+  top: auto;
+  bottom: 5vh;
+  max-width: min(94vw, 44em);
+}

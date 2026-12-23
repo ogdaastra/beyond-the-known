@@ -21,7 +21,8 @@ function ring(inner: number, outer: number, color: number) {
 /** A stationary instrument readout, visible only during a valid hold. */
 export class ScanFeedback implements GameSystem {
   readonly id = 'scan-feedback';
-  readonly order = SYSTEM_ORDER.gameplay + 2;
+  // Once the camera is wherever this frame is drawn from.
+  readonly order = SYSTEM_ORDER.render - 1;
   private readonly root = new Group();
   private readonly track = ring(0.59, 1, 0x102331);
   private readonly fill = ring(0.69, 0.9, 0x71ddff);

@@ -41,10 +41,10 @@ test('opt-in control hints follow settings, bindings and keyboard dismissal', as
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Key bindings', exact: true }).click();
   await page.getByRole('button', { name: 'Scan: KeyQ' }).click();
-  await page.keyboard.press('KeyT');
+  await page.keyboard.press('KeyR');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
-  await expect(hints).toContainText('T Hold to scan');
+  await expect(hints).toContainText('R Hold to scan');
   await expect(dismiss).toBeInViewport();
   const bounds = await hints.boundingBox();
   const corner = await save.boundingBox();

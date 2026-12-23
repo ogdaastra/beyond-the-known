@@ -96,6 +96,8 @@ export interface ThreeRenderService extends RenderService {
   readonly diveLight: ReturnType<typeof createSeaLight>['dive'];
   readonly renderer: WebGLRenderer;
   readonly view: ReturnType<typeof createViewLayer>;
+  /** The camera has left the player's eyes. */
+  readonly outside: boolean;
   /** Light the open world, and keep the daylight out of its caves. */
   enableLand(air: AirChart): void;
   setWaterSurfaces(surfaces: readonly WaterSurface[]): void;
@@ -187,6 +189,11 @@ export function createThreeRenderService(
   let immersion = 0;
   let sheltered = false;
   let target = 0;
+  /** Metres of sea over a camera that has left the player's eyes, or null while it is in them. */
+  let outside: number | null = null;
+  /** What the player's eyes are in meanwhile, and how deep. */
+  let eyesWet = false;
+  let eyesDepth = 0;
   function applyImmersion(value: number) {
     immersion = value;
     atmosphere.setImmersion(value);
@@ -197,6 +204,17 @@ export function createThreeRenderService(
     if (airExposure === undefined || !Number.isFinite(depth)) return;
     target = Math.min(512, Math.max(0, depth));
     if (instant || quality.preset === 'low') applyImmersion(target);
+  }
+  function plunge(wet: boolean, depth: number) {
+    submerged = wet;
+    if (wet) {
+      airExposure ??= renderer.toneMappingExposure / gape;
+      readDepth(depth, true);
+    } else {
+      applyImmersion(0);
+      airExposure = undefined;
+    }
+    atmosphere.setMedium(wet ? 'water' : 'air');
   }
   function disconnect() {
     unsubscribeMedium?.();
@@ -268,21 +286,16 @@ export function createThreeRenderService(
       // arrive just before entry or after surfacing.
       unsubscribeMedium = events.on('player:medium-changed', ({ medium, depth, around }) => {
         // From a dry room on the sea bed, everything past the glass is still underwater.
-        const wet = medium === 'water' || around !== undefined;
+        eyesWet = medium === 'water' || around !== undefined;
+        eyesDepth = around ?? depth;
         sheltered = around !== undefined;
-        submerged = wet;
-        if (wet) {
-          airExposure ??= renderer.toneMappingExposure / gape;
-          readDepth(around ?? depth, true);
-        } else {
-          applyImmersion(0);
-          airExposure = undefined;
-        }
-        atmosphere.setMedium(wet ? 'water' : 'air');
+        if (outside === null) plunge(eyesWet, eyesDepth);
       });
       unsubscribeDive = events.on('player:dive-changed', ({ depth }) => {
         // Water in an airlock says nothing about how deep the airlock is.
-        if (!sheltered) readDepth(depth);
+        if (sheltered) return;
+        eyesDepth = depth;
+        if (outside === null) readDepth(depth);
       });
       bus = events;
     },
@@ -342,17 +355,17 @@ export function createThreeRenderService(
           ground,
         );
       } else rain?.hide();
-      const bare = !submerged && !roof && !lit && !view.inCockpit;
+      const bare = !submerged && !roof && !lit && !view.inCockpit && outside === null;
       if (!visor && ((bare && sky.rain > 0.02) || wasUnder))
         visor = createVisor((glass) => {
           view.addGlass(glass);
         });
       if (wasUnder && !submerged && !view.inCockpit) visor?.soak();
-      wasUnder = submerged;
+      wasUnder = submerged && outside === null;
       visor?.update(
         dt,
         bare ? sky.rain : 0,
-        submerged || view.inCockpit,
+        submerged || view.inCockpit || outside !== null,
         reducedMotion,
         camera.aspect,
         look.horizon,
@@ -385,7 +398,13 @@ export function createThreeRenderService(
       atmosphere.advance(dt);
       seaLight.dive.advance(dt);
       water.advance(dt);
-      drift.update(camera.position, dt, tall(), view.inCockpit ? 1.5 : 0.4, still);
+      drift.update(
+        camera.position,
+        dt,
+        tall(),
+        view.inCockpit && outside === null ? 1.5 : 0.4,
+        still,
+      );
     },
     renderer,
     scene,
@@ -443,6 +462,17 @@ export function createThreeRenderService(
     },
     setDryRoom(frame) {
       water.setDryRoom(frame);
+    },
+    get outside() {
+      return outside !== null;
+    },
+    setOutside(depth) {
+      const before = outside;
+      outside = depth;
+      if (depth === null) {
+        if (before !== null) plunge(eyesWet, eyesDepth);
+      } else if (before === null || depth > 0 !== submerged) plunge(depth > 0, depth);
+      else if (depth > 0) readDepth(depth, true);
     },
     setSeaShade(spine, half = 1, depth = 0.5) {
       seaLight.shade(spine, half, depth);
@@ -530,7 +560,7 @@ export function createThreeRenderService(
         }
       }
       detail.advance();
-      view.draw(renderer, camera.fov);
+      if (outside === null) view.draw(renderer, camera.fov);
       frame?.show(renderer);
     },
     pace(seconds) {
@@ -591,22 +621,23 @@ export function createRenderSystem(
   };
   function follow(game: GameServices, dt: number, reducedMotion: boolean) {
     if (!game.sky) return;
+    const indoors = room && !service.outside;
     game.render.camera.position.toArray(eye);
     const places = game.world.presenceAt?.(eye) ?? [];
     roofIn -= dt;
     if (roofIn <= 0 && game.sky.rain > 0.02) {
       roofIn = 0.25;
-      roof = room || game.physics.raycast(eye, up, 24, ['static', 'terrain']) !== null;
+      roof = indoors || game.physics.raycast(eye, up, 24, ['static', 'terrain']) !== null;
     }
     service.followSky(game.sky, dt, {
       roof,
-      lit: room,
+      lit: indoors,
       reducedMotion,
       bright: bright(),
       ground,
       places,
     });
-    if (game.survival) service.showStrain(game.survival, dt, !room, reducedMotion);
+    if (game.survival) service.showStrain(game.survival, dt, !indoors, reducedMotion);
   }
   return {
     id: 'render',

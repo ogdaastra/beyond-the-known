@@ -63,8 +63,8 @@ test('key capture cancels, changes alternate bindings and honours a rebound paus
   await expect(forward).toHaveText('W');
   await expect(forward).toHaveAttribute('title', 'KeyW');
   await menu.getByRole('button', { name: 'Move forward: ArrowUp' }).click();
-  await page.keyboard.press('KeyT');
-  await expect(menu.getByRole('button', { name: 'Move forward: KeyT' })).toBeVisible();
+  await page.keyboard.press('KeyR');
+  await expect(menu.getByRole('button', { name: 'Move forward: KeyR' })).toBeVisible();
   await expect(forward).toBeVisible();
   await menu.getByRole('button', { name: 'Pause: Escape' }).click();
   await page.keyboard.press('KeyP');
@@ -92,7 +92,7 @@ test('settings and keys use the active IndexedDB slot across reloads', async ({ 
   await page.keyboard.press('Escape');
   await menu.getByRole('button', { name: 'Key bindings', exact: true }).click();
   await menu.getByRole('button', { name: 'Move forward: KeyW' }).click();
-  await page.keyboard.press('KeyT');
+  await page.keyboard.press('KeyR');
   await page.keyboard.press('Escape');
   await expect(menu.locator('.save-controls')).toBeVisible();
   // A queued read waits for the last automatic write before navigating away.
@@ -111,7 +111,7 @@ test('settings and keys use the active IndexedDB slot across reloads', async ({ 
   await expect(menu.getByLabel('Invert vertical look')).toBeChecked();
   await page.keyboard.press('Escape');
   await menu.getByRole('button', { name: 'Key bindings', exact: true }).click();
-  await expect(menu.getByRole('button', { name: 'Move forward: KeyT' })).toBeVisible();
+  await expect(menu.getByRole('button', { name: 'Move forward: KeyR' })).toBeVisible();
 });
 
 test('mouse look clears the corners but keeps captions and pause controls accessible', async ({
