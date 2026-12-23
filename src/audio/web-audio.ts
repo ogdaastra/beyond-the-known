@@ -10,6 +10,7 @@ import { stepSounds } from './step-sounds';
 import { toolSounds } from './tool-sounds';
 import type { Passage, SoundLayer } from './layer';
 import { weatherSounds } from './weather-sounds';
+import { basinSounds } from './basin-sounds';
 import { citySounds } from './city-sounds';
 import { companySounds } from './company-sounds';
 import { harvestSounds } from './harvest-sounds';
@@ -92,6 +93,7 @@ const computed = new Map([
   ...wildlifeSounds,
   ...landSounds,
   ...companySounds,
+  ...basinSounds,
   ...citySounds,
 ]);
 

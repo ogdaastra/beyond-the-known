@@ -3,6 +3,8 @@
  *
  *   npx tsx tools/terrain/bake.ts            everything
  *   npx tsx tools/terrain/bake.ts 0,0 -1,0   only carve these tiles again, then join and finish all
+ *   … --rough                                stop before the finish, to look at the shapes alone
+ *   … --quick                                finish only the tiles named, and leave the light as it is
  */
 import { fork } from 'node:child_process';
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -143,7 +145,8 @@ if (given) {
     const wanted = new Set(every.map(([x, z]) => nameOf(x, z)));
     for (const file of readdirSync(out))
       if (file.endsWith('.bin') && !wanted.has(file) && file !== 'air.bin') rmSync(join(out, file));
-    const reports = (await share('finish', every)) as Record<string, Report>;
+    const quick = process.argv.includes('--quick');
+    const reports = (await share('finish', quick ? again : every)) as Record<string, Report>;
     for (const [key, { corners }] of Object.entries(reports))
       if (corners > 65535) throw new Error(`Too many corners in ${key}: ${corners}`);
     let bytes = 0;
@@ -154,6 +157,7 @@ if (given) {
       console.log(`  ${key}: ${corners} corners, ${triangles.join(' / ')} triangles, ${(size / 1024).toFixed(0)} kB`);
     }
     log(`finished: ${totals.join(' / ')} triangles, ${(bytes / 1024).toFixed(0)} kB`);
+    if (quick) process.exit(0);
     const parts = (await share('air', every)) as Record<string, number[]>;
     const xs = every.map(([x]) => x),
       zs = every.map(([, z]) => z);

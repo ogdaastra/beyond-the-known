@@ -5,6 +5,7 @@ import {
   bore,
   boulder,
   causeway,
+  chamber,
   cutting,
   mesa,
   passage,
@@ -16,7 +17,8 @@ import {
   type Step,
 } from '../shapes';
 import type { Cover } from '../world';
-import { fallen as blocks, finShape, stack, type Fin } from './parts';
+import * as plan from '../../../src/world/basin/plan';
+import { fallen as blocks, finShape, stack, tor, type Fin } from './parts';
 
 type Fallen = Parameters<typeof blocks> extends [unknown, ...infer Rest] ? Rest : never;
 
@@ -466,6 +468,34 @@ const fins: readonly Fin[] = [
   [-322, 190, 16, 3.4, 24, 0.22],
   [-333, 112, 18, 3.4, 28, 0.2],
 ];
+/** Heaps of rock on the open tops: [x, z, size, level of the ground, height]. */
+const tors: readonly (readonly [number, number, number, number, number])[] = [
+  // On the terrace, over the gorge and behind the landing.
+  [32, 176, 6.5, 17.6, 5],
+  [64, 198, 5, 19.6, 4],
+  [-26, 146, 5.5, 17.2, 3.6],
+  // On the pavement.
+  [-122, 198, 7.5, 18.6, 5],
+  [-84, 134, 4.6, 18, 3.4],
+  [-230, 112, 6, 17.4, 4.6],
+  // On the headland and the west cliffs.
+  [-212, -54, 5, 20.8, 4],
+  [-116, -46, 5.6, 20.6, 4.6],
+  [-332, -6, 6, 23.6, 5],
+  [-272, 12, 6.4, 21.6, 3.8],
+  // Along the ridge.
+  [112, -34, 5.6, 32, 6],
+  [120, 62, 6, 39.6, 6.4],
+  [122, 182, 6.6, 41.6, 5],
+  // On the hill.
+  [-12, 302, 7, 49.6, 4],
+  [56, 298, 5.4, 49.8, 4.6],
+  // In the meadow and on the flats, where there is no other shelter.
+  [-108, 302, 5.6, 15.2, 4.4],
+  [-186, 332, 4.8, 16.4, 3.4],
+  [-262, 264, 7, 18, 6],
+  [-318, 246, 4.6, 17.4, 4],
+];
 const river: readonly Step[] = [
   [6, 16.4, 246, 3],
   [-14, 15.4, 236, 2.4],
@@ -593,6 +623,8 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       }),
     ),
   );
+
+  for (const [x, z, r, base, high] of tors) list.push(...tor([x, z], { r, base, high }));
 
   // Scree and fallen blocks at the feet of the cliffs.
   fallen([[-30, 100], [-6, 99], [30, 98], [58, 98]], 16, [0.7, 2.6], 11, 3);
@@ -962,6 +994,8 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     ),
   );
 
+  list.push(...works());
+
   // ---- Quiet cove, shut off from the beach by a wall with a hole in it. ----
   list.push(
     mesa(
@@ -1186,8 +1220,110 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       { top: 5.4, foot: -16, soft: [[0.4, 2, 1.4]], wander: 0.6, paint: 'rock' },
     ),
   );
-  fallen([[-60, -20], [-30, -64], [10, -60], [30, -90]], 22, [0.9, 3.4], 31, 16);
+  // A hole in the bed of the bay, where something is.
+  const [px, py, pz] = plan.drowned.dish;
+  list.push(shaft([px, pz], { floor: py - 0.1, top: -5, low: 7, high: 9.6, wild: 0.7, k: 1.6 }));
+  fallen([[-70, -20], [-62, -50], [4, -50], [30, -90]], 22, [0.9, 3.4], 31, 14);
   return list;
+}
+
+/** What somebody else has cut into the headland, long ago, and what the sea has done to it. */
+function works(): Piece[] {
+  const { court, vault, stairNorth, hall, loggia, stairEast, dock, basin, gateway, conduit } = plan;
+  const [cx, , cz] = court.at;
+  const flight = ({ from, to, half, high }: typeof stairNorth | typeof stairEast) =>
+    [
+      [from[0], from[1] - 0.4, from[2], half + 0.5, high + 0.8],
+      [to[0], to[1] - 0.4, to[2], half + 0.5, high + 0.8],
+    ] as const;
+  return [
+    // The well, the room round the foot of it, and the water below.
+    blob([cx, vault.at[1] + 1, cz], [vault.r + 0.4, vault.high, vault.r + 0.4], {
+      floor: vault.at[1],
+      wild: 0.3,
+    }),
+    shaft([cx, cz], {
+      floor: -9,
+      top: court.at[1] + 0.4,
+      low: court.well + 0.3,
+      high: court.well + 0.3,
+      wild: 0,
+      k: 0.4,
+    }),
+    passage(
+      [
+        [cx, court.at[1] - 0.4, cz - 6, stairNorth.half + 0.5, stairNorth.high + 0.8],
+        ...flight(stairNorth),
+        [cx, hall.min[1] - 0.4, hall.max[2] - 2, stairNorth.half + 0.5, stairNorth.high + 0.8],
+      ],
+      { wild: 0, k: 0.3 },
+    ),
+    chamber(hall.min, hall.max),
+    // Open to the air in front. Its floor stands out over the sea a little way.
+    chamber(loggia.min, [loggia.max[0], loggia.max[1], loggia.max[2] + 0.4]),
+    cutting(
+      [
+        [-160, loggia.min[1] - 0.3, loggia.min[2] - 1, 5.6],
+        [-160, loggia.min[1] - 0.6, loggia.min[2] - 14, 9],
+      ],
+      { lean: 0.2, wild: 0.6 },
+    ),
+    passage(
+      [
+        [hall.max[0] - 1, hall.min[1] - 0.4, stairEast.from[2], 2.2, stairEast.high + 0.8],
+        ...flight(stairEast),
+        [stairEast.to[0], dock.min[1] - 0.4, stairEast.to[2] + 3, 2.2, 4],
+        [dock.min[0] + 1, dock.min[1] - 0.4, stairEast.to[2] + 3, 2.2, 4],
+      ],
+      { wild: 0, k: 0.3 },
+    ),
+    chamber(dock.min, dock.max),
+    chamber([basin.min[0], basin.bed, basin.max[1]], [basin.max[0], dock.min[1], basin.min[1]], {
+      spare: 0.3,
+    }),
+    chamber(
+      [gateway.from, gateway.bed, gateway.z[0] - 6],
+      [gateway.to, gateway.top, gateway.z[1] + 1],
+    ),
+    passage(
+      [
+        [-126.5, gateway.bed - 0.4, -74, 5.5, 12],
+        [-127, -8.6, -92, 6, 14],
+        [-128, -10.6, -110, 9, 16],
+      ],
+      { wild: 1 },
+    ),
+    // From the foot of the well to the dock, and a crawl out to the cave in the west.
+    passage(
+      [
+        [cx + 4, vault.at[1], cz - 2, 1.3, 2.5],
+        [-150, vault.at[1], -46, 1.2, 2.4],
+        [dock.min[0] + 1, dock.min[1], -49.4, 1.5, 2.8],
+      ],
+      { wild: 0.25 },
+    ),
+    passage(
+      [
+        [cx - 4, vault.at[1], cz - 1, 1.2, 2.2],
+        [-176, 1.2, -45, 0.95, 1.9],
+        [-190, 1.5, -43, 0.9, 1.8],
+        [-203, 1.7, -46, 1.5, 2.6],
+      ],
+      { wild: 0.45 },
+    ),
+    bore(
+      [
+        [cx, -6.8, cz, 2],
+        [-150, -6.4, -47, 1.6],
+        [basin.min[0] + 1, -5, -57, 1.9],
+      ],
+      { wild: 0.4 },
+    ),
+    bore(
+      conduit.way.slice(0, 3).map(([x, y, z], i) => [x, y, z, conduit.half + 0.5 + i] as const),
+      { wild: 0.2 },
+    ),
+  ];
 }
 
 const everywhere = (x0: number, z0: number, x1: number, z1: number) =>

@@ -11,12 +11,11 @@ import {
   type GameServices,
   type GameSystem,
   type Unsubscribe,
-  type Vec3,
 } from '../contracts';
+import { controlsAt as anchor } from '../world/basin';
 import type { InteractionSystem } from './interaction-system';
 
 const id = puzzleId('puz_basin_upper_conduit');
-const anchor: Vec3 = [-26, 1.13, -56];
 const controls = [-1, 0, 1].map((offset) => entityId('basin_control_' + String(offset + 2)));
 // Select executable bindings by stable ID. Never parse author-facing prose.
 export function basinMechanism(

@@ -90,7 +90,6 @@ import { Settings } from './ui/settings';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
 import { ScanFeedback } from './gameplay/scan-feedback';
 import { returnFlow, inReturnFlow } from './gameplay/return-flow';
-import { crossing } from './gameplay/crossing';
 import { SurveyGear } from './gameplay/gear';
 import { fieldGoals } from './gameplay/field-goals';
 import { FocusSites } from './gameplay/focus-sites';
@@ -136,6 +135,7 @@ import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { courtCradle, mountReturn, returnCradle } from './world/homeward';
 import { mountLookout } from './world/lookout';
+import { mountBasin } from './world/basin';
 import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } from './world/city';
 import { cityControls } from './city-controls';
 import { SailGear } from './gameplay/sail';
@@ -320,7 +320,7 @@ async function boot(): Promise<void> {
   try {
     if (set === 'main')
       streamed = await createWorld({
-bus,
+        bus,
         content,
         render,
         physics,
@@ -502,6 +502,17 @@ bus,
       : {},
   );
   const basinControl = streamed && !orbitOnly ? basinMechanism(content, interaction) : null;
+  const stones = streamed
+    ? mountBasin(
+        { physics, bus, render: cullTerrain(render), world },
+        basinControl
+          ? {
+              puzzle: basinControl.binding().puzzle,
+              solved: () => basinControl.binding().bank.solved,
+            }
+          : undefined,
+      )
+    : undefined;
   const city = streamed
     ? mountCity({ physics, bus, render: cullTerrain(render), world })
     : undefined;
@@ -606,6 +617,12 @@ bus,
         ribs?.light.update(dt, settings.values.reducedMotion);
         shelf?.update(clock.elapsed, settings.values.reducedMotion);
         ruinsSeabed?.update();
+        stones?.update(
+          clock.paused ? 0 : dt,
+          clock.elapsed,
+          settings.values.reducedMotion,
+          render.camera.position.toArray(),
+        );
         city?.update(
           clock.paused ? 0 : dt,
           clock.elapsed,
@@ -617,6 +634,7 @@ bus,
       dispose() {
         removeScene?.();
         city?.dispose();
+        stones?.dispose();
         for (const remove of removeReturns) remove?.();
         removeLookout?.();
         stopLight?.();
@@ -911,15 +929,6 @@ bus,
     );
     systems.push(
       new Seeps(() => settings.values.reducedMotion),
-      ...(basinControl
-        ? [
-            crossing(
-              basinControl.binding().puzzle,
-              () => basinControl.binding().bank.solved,
-              () => settings.values.reducedMotion,
-            ),
-          ]
-        : []),
       ...(localLight
         ? [
             returnFlow(

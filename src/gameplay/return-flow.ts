@@ -1,4 +1,4 @@
-import { Color, InstancedMesh, Matrix4, MeshBasicMaterial, TorusGeometry } from 'three';
+import { InstancedMesh, Matrix4, MeshBasicMaterial, SphereGeometry } from 'three';
 import {
   SYSTEM_ORDER,
   type GameSystem,
@@ -13,50 +13,46 @@ export function inReturnFlow([x, y, z]: Vec3) {
   return y < -1.8 && (x + 29) ** 2 + (z + 224) ** 2 < 5.5 ** 2;
 }
 
+const FOOT = -48;
+const TOP = -0.6;
+
+/** Water that climbs the shaft once it has been let in, and the loose air that it carries up. */
 export function returnFlow(
   puzzle: PuzzleId,
   active: () => boolean,
   reduced: () => boolean,
   position: Vec3 = [-18, -26, -224],
 ): GameSystem {
-  const rings = new InstancedMesh(
-    new TorusGeometry(1, 0.026, 5, 40, Math.PI * 1.65),
-    new MeshBasicMaterial({ toneMapped: false }),
-    18,
+  const air = new InstancedMesh(
+    new SphereGeometry(1, 7, 5),
+    new MeshBasicMaterial({ color: 0x9ddcd8, transparent: true, opacity: 0.34, depthWrite: false }),
+    150,
   );
-  rings.name = 'return-flow';
+  air.name = 'return-flow';
+  air.frustumCulled = false;
   const matrix = new Matrix4();
-  const color = new Color();
-  for (let i = 0; i < 9; i++) {
-    const r = 1.42 + i * 0.29;
-    matrix
-      .makeRotationX(-Math.PI / 2)
-      .multiply(new Matrix4().makeRotationZ(i * 2.4))
-      .scale(rings.scale.clone().setScalar(r));
-    matrix.setPosition(-21 - Math.min(8, i * 1.6), -26.25 - i * 2.8, -224);
-    rings.setMatrixAt(i, matrix);
-    rings.setColorAt(i, color.setRGB(0.84 - 0.065 * i, 1, 0.42 + 0.06 * i));
-  }
-  // Continue the lower arcs up to the surface. The narrowing gaps and the
-  // changing colour show which way the current leads even with motion off.
-  for (let i = 0; i < 9; i++) {
-    const r = 3.7 - 0.18 * i;
-    matrix
-      .makeRotationX(-Math.PI / 2)
-      .multiply(new Matrix4().makeRotationZ(i * 0.66))
-      .scale(rings.scale.clone().setScalar(r));
-    matrix.setPosition(-29, -24 + i * 2.88, -224);
-    rings.setMatrixAt(i + 9, matrix);
-    rings.setColorAt(i + 9, color.setRGB(0.2 + i * 0.075, 0.96, 1 - 0.055 * i));
-  }
-  const total = rings.count;
-  // Compute while all instances participate. The first animated frame draws none.
-  rings.computeBoundingSphere();
+  const paint = (seconds: number) => {
+    for (let i = 0; i < air.count; i++) {
+      const own = (i * 0.618034) % 1;
+      const t = (i * 0.754877 + seconds * (0.034 + 0.02 * own)) % 1;
+      const around = i * 2.4 + t * 5;
+      const far = (0.5 + 3.6 * ((i * 0.37) % 1)) * (0.8 + 0.3 * Math.sin(t * 9 + i));
+      const size = (0.03 + 0.07 * own * own) * (0.7 + 0.8 * t);
+      matrix
+        .makeScale(size, size * 0.8, size)
+        .setPosition(
+          -29 + far * Math.cos(around),
+          FOOT + (TOP - FOOT) * t,
+          -224 + far * Math.sin(around),
+        );
+      air.setMatrixAt(i, matrix);
+    }
+    air.instanceMatrix.needsUpdate = true;
+  };
+  paint(0);
   const off: Unsubscribe[] = [];
   let clock: GameClock | undefined;
-  let elapsed = 0;
-  let animate = false;
-  let hint: (() => void) | undefined;
+  let hint: (() => boolean) | undefined;
   return {
     id: 'return-flow',
     order: SYSTEM_ORDER.gameplay + 6,
@@ -65,7 +61,7 @@ export function returnFlow(
       let inside = false;
       hint = () => {
         const { x, y, z } = render.camera.position;
-        const near = rings.visible && inReturnFlow([x, y, z]);
+        const near = air.visible && inReturnFlow([x, y, z]);
         if (near && !inside) {
           const key = input.bindings().swim_up[0]?.replace(/^(Digit|Key)/, '') ?? 'Swim up';
           bus.emit('ui:notification', {
@@ -74,42 +70,32 @@ export function returnFlow(
           });
         }
         inside = near;
+        return air.visible && Math.hypot(x + 29, z + 224) < 60;
       };
       const restore = () => {
         inside = false;
-        animate = false;
-        rings.visible = active();
-        rings.count = total;
+        air.visible = active();
       };
       restore();
-      render.add(rings);
+      render.add(air);
       off.push(
         bus.on('save:loaded', restore),
         bus.on('puzzle:state-changed', (event) => {
-          if (event.puzzle !== puzzle || event.state !== 'solved' || rings.visible) return;
-          rings.visible = true;
-          elapsed = 0;
-          animate = !reduced();
-          rings.count = animate ? 0 : total;
+          if (event.puzzle !== puzzle || event.state !== 'solved' || air.visible) return;
+          air.visible = true;
           bus.emit('revelation:staged', { puzzle, position });
         }),
         () => {
-          render.remove(rings);
-          rings.dispose();
-          rings.geometry.dispose();
-          rings.material.dispose();
+          render.remove(air);
+          air.dispose();
+          air.geometry.dispose();
+          air.material.dispose();
         },
       );
     },
-    update(dt) {
+    update() {
       if (clock?.paused) return;
-      hint?.();
-      if (!animate) return;
-      elapsed += dt;
-      rings.count = reduced()
-        ? total
-        : Math.min(total, Math.max(0, Math.floor((elapsed - 0.6) / 0.19)));
-      if (rings.count === total) animate = false;
+      if (hint?.() && clock && !reduced()) paint(clock.elapsed);
     },
     dispose() {
       hint = undefined;

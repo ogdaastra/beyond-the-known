@@ -472,3 +472,25 @@ export function pavement(
     },
   };
 }
+
+/** A room cut square, with a little to spare all round for the stones that line it. */
+export function chamber(
+  [x0, y0, z0]: P3,
+  [x1, y1, z1]: P3,
+  { spare = 0.5, k = 0.3, paint }: { spare?: number; k?: number; paint?: Paint } = {},
+): Piece {
+  const half = [(x1 - x0) / 2 + spare, (y1 - y0) / 2 + spare, (z1 - z0) / 2 + spare] as const;
+  const at = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] as const;
+  return {
+    add: false,
+    k,
+    box: pad([x0, y0, z0, x1, y1, z1], spare + 1.5),
+    ...(paint && { paint }),
+    d(x, y, z) {
+      const a = abs(x - at[0]) - half[0],
+        b = abs(y - at[1]) - half[1],
+        c = abs(z - at[2]) - half[2];
+      return min(max(a, b, c), 0) + hypot(max(a, 0), max(b, 0), max(c, 0));
+    },
+  };
+}

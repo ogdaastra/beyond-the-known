@@ -2,82 +2,64 @@
   {
     "schemaVersion": 1,
     "id": "struct_basin_split_arches",
-    "name": "Split-Blade Stone Piers",
+    "name": "Headland Shaft and Its Piers",
     "region": "arrival_basin",
-    "position": [8, 6, 48],
-    "discoveries": ["basin_split_blade_arches"],
-    "spoilerTier": 0
-  },
-  {
-    "schemaVersion": 1,
-    "id": "struct_basin_dry_channels",
-    "name": "Dry Stepped Channels",
-    "region": "arrival_basin",
-    "position": [-8, 3.125, 28],
-    "discoveries": ["basin_dry_channels"],
-    "spoilerTier": 0
-  },
-  {
-    "schemaVersion": 1,
-    "id": "struct_basin_acoustic_vent",
-    "name": "Terrace Floor Slatted Ring",
-    "region": "arrival_basin",
-    "position": [0, 2.75, 12],
-    "discoveries": ["basin_subterranean_hum"],
+    "position": [-160, 11.7, -40],
+    "discoveries": ["basin_split_blade_arches", "basin_subterranean_hum"],
     "spoilerTier": 0
   },
   {
     "schemaVersion": 1,
     "id": "struct_basin_sounding_slab",
-    "name": "Exposed Bedrock Sounding Slab",
+    "name": "Hall of the Bedrock Slab",
     "region": "arrival_basin",
-    "position": [20, 4.375, 4],
-    "discoveries": ["basin_hollow_sounding"],
+    "position": [-160, 5, -75],
+    "discoveries": ["basin_hollow_sounding", "basin_dry_channels", "basin_northern_rim_datum"],
     "spoilerTier": 1
-  },
-  {
-    "schemaVersion": 1,
-    "id": "struct_basin_eastern_upright",
-    "name": "Eastern Knoll Stone Upright",
-    "region": "arrival_basin",
-    "position": [32, 12, -24],
-    "discoveries": ["basin_gravity_reading"],
-    "spoilerTier": 1
-  },
-  {
-    "schemaVersion": 1,
-    "id": "struct_basin_tide_pools",
-    "name": "Stone-Rimmed Shore Pools",
-    "region": "arrival_basin",
-    "position": [-20, 0.1875, 12],
-    "discoveries": ["basin_radial_tide_pools"],
-    "spoilerTier": 0
   },
   {
     "schemaVersion": 1,
     "id": "struct_basin_aperture",
-    "name": "Coastal Conduit Aperture",
+    "name": "Dock Inside the Headland",
     "region": "arrival_basin",
-    "position": [-26, 1.125, -56],
+    "position": [-127, 1.12, -50.4],
     "discoveries": ["basin_sealed_aperture", "basin_coastal_glyphs", "basin_uncorroded_alloy"],
     "spoilerTier": 0
   },
   {
     "schemaVersion": 1,
-    "id": "struct_basin_sunken_rib_arch",
-    "name": "Submerged Stone Rib Arch",
+    "id": "struct_basin_eastern_upright",
+    "name": "Upright on the Southern Hill",
     "region": "arrival_basin",
-    "position": [-46, -10, -14],
-    "discoveries": ["basin_sunken_rib_arch", "basin_submerged_vent_flute"],
+    "position": [30, 49.6, 340],
+    "discoveries": ["basin_gravity_reading", "basin_compact_horizon"],
     "spoilerTier": 1
   },
   {
     "schemaVersion": 1,
-    "id": "struct_basin_seabed_resonator",
-    "name": "Deep Seabed Alloy Dish",
+    "id": "struct_basin_tide_pools",
+    "name": "Stone-Rimmed Cave Pools",
     "region": "arrival_basin",
-    "position": [-68, -20, -44],
-    "discoveries": ["basin_seabed_resonator"],
+    "position": [108, 0.7, -56],
+    "discoveries": [
+      "basin_radial_tide_pools",
+      "basin_tide_glass_fronds",
+      "basin_chime_shell_echo",
+      "basin_night_prints"
+    ],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_basin_sunken_rib_arch",
+    "name": "Ribs on the Bed of the Bay",
+    "region": "arrival_basin",
+    "position": [-33, -13.4, -72],
+    "discoveries": [
+      "basin_sunken_rib_arch",
+      "basin_submerged_vent_flute",
+      "basin_seabed_resonator"
+    ],
     "spoilerTier": 1
   }
 ]

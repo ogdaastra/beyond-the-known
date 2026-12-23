@@ -4,7 +4,6 @@ import { buildArchive } from './archive';
 import { buildCourts } from './courts';
 import type { CityServices } from './mason';
 import { buildObservatory } from './observatory';
-import { buildOuterCliffs } from './outer-cliffs';
 import { buildPlants } from './plants';
 import { poolCourt } from './plan';
 import { buildPools } from './pools';
@@ -26,7 +25,6 @@ export function mountCity(services: CityServices) {
     buildCourts(services),
     buildArchive(services),
     buildObservatory(services),
-    buildOuterCliffs(services),
   ];
   const pools = buildPools(services);
   const works = buildWorks(services);
