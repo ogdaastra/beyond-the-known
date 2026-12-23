@@ -1,5 +1,6 @@
 import {
   AdditiveBlending,
+  MathUtils,
   Vector2,
   Vector3,
   Vector4,
@@ -10,7 +11,7 @@ import {
 import type { Vec3, WaterSurface } from '../contracts';
 import { causticMap } from './caustics';
 import { createDiveLight, lamp } from './dive-light';
-import { seaOptics } from './sea-optics';
+import { seaLoss, seaOptics } from './sea-optics';
 
 // Bound the cost of the optional floor treatment. All rectangles still get a
 // surface, fog and immersion, even in a world with more than eight footprints.
@@ -18,11 +19,13 @@ const LIMIT = 8;
 
 const declarations = `
   varying vec3 seaPosition;
-  varying float seaThin;
+  #ifndef SEA_FOG_SCALE
+    #define SEA_FOG_SCALE 1.0
+  #endif
   uniform vec4 seaBounds[${LIMIT}];
   uniform float seaLevel[${LIMIT}];
   uniform int seaCount;
-  uniform float seaTop, seaTime, seaEyeDepth;
+  uniform float seaTop, seaRestTop, seaTime, seaEyeDepth;
   uniform bool seaDetail;
   uniform vec3 seaShade[3];
   uniform vec2 seaShadeSize; // Half the width, then how dark. 0 when nothing is passing.
@@ -30,86 +33,95 @@ const declarations = `
     vec2 run = b - a;
     return distance(p, a + run * clamp(dot(p - a, run) / max(0.01, dot(run, run)), 0.0, 1.0));
   }
+  // The first rectangle is a high lake. Most dry land is lower than it, but higher than
+  // every other surface. Keep that common case out of the loop, preserving overlap order.
+  bool seaContains(vec4 rect, vec2 p) {
+    return all(greaterThanEqual(p, rect.xy)) && all(lessThan(p, rect.zw));
+  }
+  float seaDepthAt(vec3 p) {
+    if (p.y >= seaTop || seaCount == 0) return 0.0;
+    if (p.y < seaLevel[0] && seaContains(seaBounds[0], p.xz)) return seaLevel[0] - p.y;
+    if (p.y >= seaRestTop) return 0.0;
+    for (int i = 1; i < ${LIMIT}; i++) {
+      if (i >= seaCount) break;
+      if (p.y < seaLevel[i] && seaContains(seaBounds[i], p.xz)) return seaLevel[i] - p.y;
+    }
+    return 0.0;
+  }
   ${seaOptics}
 `;
 
 const light = `
-  float seaOver = 0.0; // Metres of water above this point.
-  if (seaPosition.y < seaTop) {
-    for (int i = 0; i < ${LIMIT}; i++) {
-      if (i >= seaCount) break;
-      vec4 rect = seaBounds[i];
-      vec2 p = seaPosition.xz;
-      float depth = seaLevel[i] - seaPosition.y;
-      if (depth <= 0.0 || any(lessThan(p, rect.xy)) || any(greaterThanEqual(p, rect.zw))) continue;
-      seaOver = depth;
-
-      // Daylight has come down through all of the water above, and lost its red on the way. A
-      // lamp has not, so whatever it falls on has its own colours back.
-      vec3 carried = vec3(0.0);
-      float facing = 1.0, upward = 1.0;
-      #if defined(LAMBERT) || defined(STANDARD)
-        vec3 seaUp = normal * mat3(viewMatrix);
-        facing = smoothstep(-0.1, 0.75, dot(seaUp, -seaBeam));
-        upward = 0.55 + 0.45 * seaUp.y;
-        IncidentLight carriedLight;
-        #if NUM_SPOT_LIGHTS > 0
-          for (int k = 0; k < NUM_SPOT_LIGHTS; k++) {
-            getSpotLightInfo(spotLights[k], -vViewPosition, carriedLight);
-            carried += saturate(dot(normal, carriedLight.direction)) * carriedLight.color;
-          }
-        #endif
-        #if NUM_POINT_LIGHTS > 0
-          for (int k = 0; k < NUM_POINT_LIGHTS; k++) {
-            getPointLightInfo(pointLights[k], -vViewPosition, carriedLight);
-            carried += saturate(dot(normal, carriedLight.direction)) * carriedLight.color;
-          }
-        #endif
-        carried = min(outgoingLight, carried * BRDF_Lambert(diffuseColor.rgb));
-      #endif
-      vec3 day = outgoingLight - carried;
-      day *= exp(-depth * vec3(0.125, 0.046, 0.038));
-      // Under rock there is less of all of it.
-      float roofed = 1.0, shaded = 1.0;
+  float seaOver = seaDepthAt(seaPosition);
+  if (seaOver > 0.0) {
+    float depth = seaOver;
+    // Daylight has come down through all of the water above, and lost its red on the way. A
+    // lamp has not, so whatever it falls on has its own colours back.
+    vec3 carried = vec3(0.0);
+    float facing = 1.0, upward = 1.0;
+    #if defined(LAMBERT) || defined(STANDARD)
+      vec3 seaUp = normal * mat3(viewMatrix);
+      facing = smoothstep(-0.1, 0.75, dot(seaUp, -seaBeam));
+      upward = 0.55 + 0.45 * seaUp.y;
+      IncidentLight carriedLight;
       #ifdef SKY_KNOWN
-        roofed = 0.1 + 0.9 * skyOpen;
-        shaded = skyKey;
+        carried = skyLamp;
+      #elif NUM_SPOT_LIGHTS > 0
+        for (int k = 0; k < NUM_SPOT_LIGHTS; k++) {
+          getSpotLightInfo(spotLights[k], -vViewPosition, carriedLight);
+          carried += saturate(dot(normal, carriedLight.direction)) * carriedLight.color;
+        }
       #endif
-      day += diffuseColor.rgb * vec3(0.06, 0.28, 0.34) * seaTint * upward * seaSun * roofed
-        * (1.0 - exp(-0.5 * depth)) * exp(-0.052 * depth);
-      float drop = smoothstep(14.0, 30.0, depth);
-      day *= mix(vec3(1.0), mix(vec3(1.0), vec3(0.62, 0.74, 0.96), drop), deepZone);
-      float direct = seaDirect * smoothstep(0.0, 0.5, depth) * exp(-0.05 * depth) * facing * shaded;
-      if (seaDetail && direct > 0.01 && distance(seaPosition, cameraPosition) < 80.0)
-        day *= mix(vec3(1.0), seaCaustic(seaPosition, depth, seaTime), min(0.85, 0.9 * direct));
-      float under = seaShade[1].y - 2.6 - seaPosition.y;
-      if (seaShadeSize.y > 0.0 && under > 0.0) {
-        float beside = min(seaBeside(p, seaShade[0].xz, seaShade[1].xz),
-          seaBeside(p, seaShade[1].xz, seaShade[2].xz));
-        // The further it falls, the softer it lands.
-        day *= 1.0 - seaShadeSize.y * (1.0 - smoothstep(
-          seaShadeSize.x * 0.5, seaShadeSize.x + 0.5 + 0.3 * under, beside));
-      }
-      // An eye that is used to the dark finds the same lamp far brighter.
-      outgoingLight = day + carried * (1.0 + 1.9 * smoothstep(3.0, 20.0, depth));
-      break;
+      #if NUM_POINT_LIGHTS > 0
+        for (int k = 0; k < NUM_POINT_LIGHTS; k++) {
+          getPointLightInfo(pointLights[k], -vViewPosition, carriedLight);
+          carried += saturate(dot(normal, carriedLight.direction)) * carriedLight.color;
+        }
+      #endif
+      carried = min(outgoingLight, carried * BRDF_Lambert(diffuseColor.rgb));
+    #endif
+    vec3 day = outgoingLight - carried;
+    day *= exp(-depth * vec3(0.125, 0.046, 0.038));
+    // Under rock there is less of all of it.
+    float roofed = 1.0, shaded = 1.0;
+    #ifdef SKY_KNOWN
+      roofed = 0.1 + 0.9 * skyOpen;
+      shaded = skyKey;
+    #endif
+    day += diffuseColor.rgb * vec3(0.06, 0.28, 0.34) * seaTint * upward * seaSun * roofed
+      * (1.0 - exp(-0.5 * depth)) * exp(-0.052 * depth);
+    float drop = smoothstep(14.0, 30.0, depth);
+    day *= mix(vec3(1.0), mix(vec3(1.0), vec3(0.62, 0.74, 0.96), drop), deepZone);
+    float direct = seaDirect * smoothstep(0.0, 0.5, depth) * exp(-0.05 * depth) * facing * shaded;
+    if (seaDetail && direct > 0.01 && distance(seaPosition, cameraPosition) < 80.0)
+      day *= mix(vec3(1.0), seaCaustic(seaPosition, depth, seaTime), min(0.85, 0.9 * direct));
+    float under = seaShade[1].y - 2.6 - seaPosition.y;
+    if (seaShadeSize.y > 0.0 && under > 0.0) {
+      vec2 p = seaPosition.xz;
+      float beside = min(seaBeside(p, seaShade[0].xz, seaShade[1].xz),
+        seaBeside(p, seaShade[1].xz, seaShade[2].xz));
+      // The further it falls, the softer it lands.
+      day *= 1.0 - seaShadeSize.y * (1.0 - smoothstep(
+        seaShadeSize.x * 0.5, seaShadeSize.x + 0.5 + 0.3 * under, beside));
     }
+    // An eye that is used to the dark finds the same lamp far brighter.
+    outgoingLight = day + carried * (1.0 + 1.9 * smoothstep(3.0, 20.0, depth));
   }
   #include <opaque_fragment>
 `;
 
 const seen = `
-  vec3 waterOffset = seaPosition - cameraPosition;
-  float path = length(waterOffset);
   if (seaEyeDepth > 0.0) {
+    vec3 waterOffset = seaPosition - cameraPosition;
+    float path = length(waterOffset);
     vec3 seaRay = waterOffset / max(path, 0.001);
     float over = seaPosition.y - cameraPosition.y - seaEyeDepth;
     // What stands above the surface is only behind the water below it.
     float wet = path * (over > 0.0 ? seaEyeDepth / (seaEyeDepth + over) : 1.0);
     #ifdef SEA_ADDED
-      gl_FragColor.rgb *= exp(-seaLoss(seaEyeDepth) * wet * seaThin);
+      gl_FragColor.rgb *= exp(-seaEyeLoss * wet * SEA_FOG_SCALE);
     #else
-      gl_FragColor.rgb = seaSee(gl_FragColor.rgb, seaRay, wet * seaThin, seaEyeDepth, seaTime);
+      gl_FragColor.rgb = seaSee(gl_FragColor.rgb, seaRay, wet * SEA_FOG_SCALE, seaEyeDepth);
     #endif
     ${lamp}
     if(stageLight.x + stageLight.y > 0.0 && path < 28.0){
@@ -128,8 +140,8 @@ const seen = `
     if (seaOver > 0.0) {
       // Looking down through the surface, only the part of the way that is under it.
       float over = max(0.05, cameraPosition.y - seaPosition.y - seaOver);
-      float wet = path * seaOver / (over + seaOver);
-      vec3 left = exp(-seaLoss(0.0) * wet);
+      float wet = distance(seaPosition, cameraPosition) * seaOver / (over + seaOver);
+      vec3 left = exp(-seaClear * wet);
       gl_FragColor.rgb *= left;
       #ifndef SEA_ADDED
         gl_FragColor.rgb += seaHue(0.7 * seaOver + 0.12 * wet) * 0.92 * seaSun * (1.0 - left);
@@ -147,9 +159,13 @@ export function createSeaLight() {
     seaBounds: { value: Array.from({ length: LIMIT }, () => new Vector4()) },
     seaLevel: { value: new Float32Array(LIMIT) },
     seaTop: { value: -1e6 },
+    seaRestTop: { value: -1e6 },
     seaCount: { value: 0 },
     seaTime: { value: 0 },
     seaEyeDepth: { value: 0 },
+    seaEyeLoss: { value: seaLoss(0, 0, new Vector3()) },
+    seaShaftPower: { value: 0 },
+    seaGlarePower: { value: 0 },
     seaDetail: { value: true },
     seaShade: { value: [new Vector3(), new Vector3(), new Vector3()] },
     seaShadeSize: { value: new Vector2() },
@@ -191,7 +207,7 @@ export function createSeaLight() {
     /** How deep the eye is. Reports come in whole metres, so prefer the surface right above it. */
     settle({ x, y, z }: Vector3, reported: number) {
       let depth = reported;
-      for (let i = 0; i < uniforms.seaCount.value; i++) {
+      for (let i = 0; reported > 0 && i < uniforms.seaCount.value; i++) {
         const rect = uniforms.seaBounds.value[i];
         const over = (uniforms.seaLevel.value[i] ?? 0) - y;
         if (!rect || over <= 0 || x < rect.x || z < rect.y || x >= rect.z || z >= rect.w) continue;
@@ -199,14 +215,35 @@ export function createSeaLight() {
         break;
       }
       uniforms.seaEyeDepth.value = depth;
+      // The sky, the sea surface and every object seen through water share this eye.
+      // Only the direction and length of a ray need to be evaluated per fragment.
+      const { deepZone, localLight, seaSun, seaLampPower } = uniforms;
+      const { lerp, smoothstep } = MathUtils;
+      seaLoss(depth, deepZone.value, uniforms.seaEyeLoss.value);
+      let strength = smoothstep(depth, 0, 1.5) * Math.exp(-0.04 * depth);
+      if (deepZone.value > 0 && strength > 0) {
+        const light = localLight.value;
+        const distance = Math.hypot(x - light.x, y - light.y, z - light.z);
+        const response = light.w * (1 - smoothstep(distance, 3, 18));
+        strength *= lerp(
+          1,
+          lerp(1.1, 0.6, smoothstep(depth, 14, 28)) + 0.66 * response,
+          deepZone.value,
+        );
+      }
+      uniforms.seaShaftPower.value = strength;
+      const hour = seaSun.value + (1 - seaSun.value) * 0.6 * Math.min(1, depth / 40);
+      uniforms.seaGlarePower.value =
+        Math.min(1.6, seaLampPower.value) * (1 - 0.85 * hour * Math.exp(-0.07 * depth));
     },
     replace(surfaces: readonly WaterSurface[]) {
       uniforms.seaCount.value = Math.min(surfaces.length, LIMIT);
-      uniforms.seaTop.value = -1e6;
+      uniforms.seaTop.value = uniforms.seaRestTop.value = -1e6;
       surfaces.slice(0, LIMIT).forEach(({ min, max, surfaceY }, i) => {
         uniforms.seaBounds.value[i]?.set(min[0], min[1], max[0], max[1]);
         uniforms.seaLevel.value[i] = surfaceY;
         uniforms.seaTop.value = Math.max(uniforms.seaTop.value, surfaceY);
+        if (i > 0) uniforms.seaRestTop.value = Math.max(uniforms.seaRestTop.value, surfaceY);
       });
     },
     install(shader: WebGLProgramParametersWithUniforms, material?: Material) {
@@ -215,11 +252,10 @@ export function createSeaLight() {
       Object.assign(shader.uniforms, uniforms);
       // mvPosition already includes skinning, batching and instancing.
       shader.vertexShader =
-        '#define SEA_SEEN\nvarying vec3 seaPosition;\nvarying float seaThin;\n' +
+        'varying vec3 seaPosition;\n' +
         shader.vertexShader.replace(
           '#include <project_vertex>',
           `#include <project_vertex>
-          seaThin = 1.0;
           seaPosition = cameraPosition + mvPosition.xyz * mat3(viewMatrix);`,
         );
       shader.fragmentShader =

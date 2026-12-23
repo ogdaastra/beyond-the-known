@@ -132,3 +132,59 @@ it('bends the sun as the surface does, so that no ray in the water lies flat', (
   expect(seaDirect.value).toBe(0.5);
   water.dispose();
 });
+
+it('keeps the first lake separate from the highest remaining water, including after replacement', () => {
+  const light = createSeaLight();
+  const pool = (surfaceY: number) => ({ min: [-7, -7], max: [7, 7], surfaceY }) as const;
+  const { seaTop, seaRestTop, seaEyeDepth } = light.uniforms;
+  const eye = new Vector3(0, -1, 0);
+  light.replace([pool(14), pool(-3), pool(0)]);
+  expect(seaTop.value).toBe(14);
+  expect(seaRestTop.value).toBe(0);
+  light.settle(eye, 1);
+  expect(seaEyeDepth.value).toBe(15);
+  light.replace([pool(-2), pool(3), pool(1)]);
+  expect(seaRestTop.value).toBe(3);
+  light.settle(eye, 1);
+  expect(seaEyeDepth.value).toBe(4);
+  light.replace([pool(-2)]);
+  expect(seaRestTop.value).toBeLessThan(-512);
+  light.dispose();
+});
+
+it('shares depth, shaft and beam coefficients and clears them for a dry eye below sea level', () => {
+  const light = createSeaLight();
+  const eye = new Vector3(0, -40, 0);
+  light.replace([{ min: [-8, -8], max: [8, 8], surfaceY: 0 }]);
+  const {
+    seaEyeLoss,
+    seaEyeDepth,
+    seaShaftPower,
+    seaGlarePower,
+    seaLampPower,
+    seaSun,
+    deepZone,
+    localLight,
+  } = light.uniforms;
+  const loss = seaEyeLoss.value;
+  deepZone.value = 1;
+  localLight.value.set(0, -40, 0, 1);
+  seaSun.value = 0;
+  seaLampPower.value = 2;
+  light.settle(eye, 39);
+  expect(seaEyeDepth.value).toBe(40);
+  expect(seaEyeLoss.value).toBe(loss);
+  expect(loss.toArray()).toEqual([0.15 * 1.22, 0.066 * 1.22, 0.056 * 1.22]);
+  expect(seaShaftPower.value).toBeCloseTo((0.6 + 0.66) * Math.exp(-1.6), 7);
+  expect(seaGlarePower.value).toBeCloseTo(1.6 * (1 - 0.85 * 0.6 * Math.exp(-2.8)), 7);
+  localLight.value.x = 20;
+  light.settle(eye, 40);
+  expect(seaShaftPower.value).toBeCloseTo(0.6 * Math.exp(-1.6), 7);
+  seaLampPower.value = 0;
+  light.settle(eye, 0);
+  expect(seaEyeDepth.value).toBe(0);
+  expect(loss.toArray()).toEqual([0.112, 0.033, 0.036]);
+  expect(seaShaftPower.value).toBe(0);
+  expect(seaGlarePower.value).toBe(0);
+  light.dispose();
+});

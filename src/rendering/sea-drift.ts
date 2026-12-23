@@ -111,7 +111,7 @@ export function createSeaDrift(scene: Scene, light: ReturnType<typeof createSeaL
         float hour = seaHour(under);
         vec3 hue = seaHue(under);
         float curtain = seaCurtainAt(at, max(0.0, under), seaTime, 2.8) * seaDirect * exp(-0.04 * under);
-        vec3 left = exp(-seaLoss(seaEyeDepth) * far);
+        vec3 left = exp(-seaEyeLoss * far);
         vec3 lit = hue * hour * 1.25 + vec3(0.36, 0.44, 0.40) * seaSun * exp(-0.075 * under);
         lit += vec3(0.42, 0.72, 0.64) * curtain;
         // A lamp shows the dust in its beam, and nothing else in the dark.

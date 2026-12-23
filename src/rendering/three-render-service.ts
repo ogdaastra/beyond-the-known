@@ -472,7 +472,7 @@ export function createThreeRenderService(
     render() {
       if ((window.devicePixelRatio || 1) !== lastDpr) resize();
       seaLight.dive.focus(camera.position.x, camera.position.z, camera.position.y);
-      if (immersion > 0) seaLight.settle(camera.position, immersion);
+      seaLight.settle(camera.position, immersion);
       // Tighten the world view for one beat. Never write the player's
       // orientation or leave a changed projection for aiming or the kit.
       const hold = seaLight.dive.uniforms.stageLight.value.y;
