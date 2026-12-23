@@ -254,6 +254,10 @@ export function createSceneDetail(preset: QualityPreset) {
         batch.boundingSphere = new Sphere();
         batch.count = 0;
         batch.intersectsFrustum = () => made.count > 0;
+        // Whoever waits for the original to be drawn hears of the part that stands in for it.
+        batch.onAfterRender = (...drawn) => {
+          mesh.onAfterRender(...drawn);
+        };
         batches.set(level, batch);
         ours.add(batch);
         mesh.add(batch);

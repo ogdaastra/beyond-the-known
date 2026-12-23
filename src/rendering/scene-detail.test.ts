@@ -83,6 +83,11 @@ it('sifts a batch by what is in view and by distance, and never writes to the or
   expect(draw()).toEqual(first);
   expect(mesh.instanceMatrix.array).toEqual(source);
   expect(mesh.count).toBe(5);
+  let heard = 0;
+  mesh.onAfterRender = () => heard++;
+  for (const batch of batches(mesh))
+    (batch as unknown as { onAfterRender(): void }).onAfterRender();
+  expect(heard).toBe(batches(mesh).length);
   mesh.dispose();
   expect(batches(mesh)).toEqual([]);
 });
