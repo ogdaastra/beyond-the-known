@@ -172,6 +172,10 @@ it('resolves the nearest visible site in range without reaching through solid te
   remove();
   system.update();
   expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: a, verb: 'scan' });
+  // Met just short of its middle, that is the thing itself.
+  raycast.mockReturnValue(hit(null, 4.6));
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: a, verb: 'scan' });
   raycast.mockReturnValue(hit(null, 4));
   system.update();
   expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: null, verb: null });

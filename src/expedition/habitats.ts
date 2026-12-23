@@ -234,7 +234,7 @@ export class Habitats {
     return shapeOf(this.module(piece.module).shape);
   }
 
-  pose(home: Home, piece: Omit<Piece, 'id'>): Pose {
+  pose(home: Pick<Home, 'pieces'>, piece: Omit<Piece, 'id'>): Pose {
     const host = piece.host === null ? undefined : home.pieces.find(({ id }) => id === piece.host);
     const { socket } = this.shape(piece);
     if (!host || socket === 'floor') {
@@ -405,7 +405,10 @@ export class Habitats {
         way: own.y > 0 ? ('down' as const) : ('up' as const),
       }),
     };
-    return { ...candidate, problem: this.obstacle(candidate, shape, aim, ground) };
+    return {
+      ...candidate,
+      problem: this.full(home) ?? this.obstacle(candidate, shape, aim, ground),
+    };
   }
 
   private onGround(module: ModuleDefinition, shape: Shape, aim: Aim, ground: Ground): Candidate {
@@ -498,7 +501,7 @@ export class Habitats {
               .sites(source.deposit)
               .some(([sx, sz]) => Math.hypot(sx - x, sz - zz) <= source.metres)
           ? 'It needs a warm vent beside it.'
-          : this.obstacle(candidate, shape, aim, ground);
+          : (this.full(home) ?? this.obstacle(candidate, shape, aim, ground));
     return { ...candidate, problem };
   }
 
@@ -570,15 +573,16 @@ export class Habitats {
         ? 'That corner is taken.'
         : Math.hypot(fx - pose.x, fz - pose.z) < 1.05
           ? TOO_CLOSE
-          : this.size(home) >= PIECE_LIMIT
-            ? 'This habitat is as large as it can be.'
-            : null,
+          : this.full(home),
     };
   }
 
   /** Modules that make it larger. Furniture has a limit of its own. */
   private size(home: Home): number {
     return home.pieces.filter((piece) => this.shape(piece).socket !== 'floor').length;
+  }
+  private full(home: Home): string | null {
+    return this.size(home) >= PIECE_LIMIT ? 'This habitat is as large as it can be.' : null;
   }
 
   /** On the floor of the room the player is in, where they look. */
@@ -692,13 +696,12 @@ export class Habitats {
   }
 
   private obstacle(
-    { home, origin, heading, piece, pose }: Omit<Candidate, 'problem'>,
+    { home, origin, heading, piece, pose }: Omit<Candidate, 'module' | 'problem'>,
     shape: Shape,
-    { feet }: Aim,
+    { feet }: Pick<Aim, 'feet'>,
     ground: Ground,
   ): string | null {
     const frame = home ?? new Home(0, origin, heading, this.stackSize, this.now);
-    if (home && this.size(home) >= PIECE_LIMIT) return 'This habitat is as large as it can be.';
     const [fx, , fz] = frame.toLocal(feet);
     const [bx, bz] = spin(fx - pose.x, fz - pose.z, -pose.angle);
     const { foot, apron, berth } = shape;
@@ -788,6 +791,25 @@ export class Habitats {
     return piece.depth > 90 ? 'The pressure here would crush it.' : null;
   }
 
+  /** Why a whole habitat could not stand where a save puts it, or null when it can. */
+  misfit({ origin, heading, pieces }: HomeSave, ground: Ground): string | null {
+    const home = new Home(0, origin, heading, this.stackSize, this.now);
+    home.pieces = pieces;
+    for (const piece of pieces) {
+      const shape = this.shape(piece);
+      if (indoors(shape.socket)) continue;
+      const pose = this.pose(home, piece);
+      const problem = this.obstacle(
+        { home, origin, heading, piece, pose },
+        shape,
+        { feet: [origin[0], origin[1] + 1000, origin[2]] },
+        ground,
+      );
+      if (problem) return problem;
+    }
+    return null;
+  }
+
   /** The middle of a hull held by the dock that stands here. */
   private held(home: Home, pose: Pose): [number, number, number] {
     const [x, z] = spin(BERTH.x, 0, pose.angle);
@@ -839,7 +861,7 @@ export class Habitats {
   }
 
   /** Is this habitat held dry against the sea? */
-  wet(home: Home): boolean {
+  wet(home: Pick<Home, 'pieces'>): boolean {
     return home.pieces.some((piece) => piece.depth > 0 && this.shape(piece).inside);
   }
 
@@ -1022,7 +1044,7 @@ function reachOf({ eye, look, reach }: Aim, ground: Ground): number {
  * The lowest and highest ground under a module. Where its floor climbs, both are measured as if
  * the floor were level and the ground sank away beneath it. `bed` is the lowest as it lies.
  */
-function heights(
+export function heights(
   x: number,
   z: number,
   angle: number,

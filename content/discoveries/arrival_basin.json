@@ -206,7 +206,7 @@
     "observation": "Beside the tall metal-capped upright on the flat top of the southern hill, the scanner accelerometer reads a steady downward pull of 9.81 metres per second squared, aligned with the bronze line let into the stone.",
     "trigger": "scan",
     "location": {
-      "position": [30, 51.6, 340],
+      "position": [30, 50.2, 340],
       "radius": 5
     },
     "chapter": 2,

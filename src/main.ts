@@ -18,6 +18,7 @@ import {
   type GameSystem,
   type ItemDefinition,
   type SurvivalMode,
+  type Vec3,
 } from './contracts';
 import {
   GameLoop,
@@ -62,6 +63,7 @@ import { migrateSection, Persistence } from './persistence';
 import { FirstPersonKit } from './player/first-person-kit';
 import { HeadMotion } from './player/head-motion';
 import { BrowserInput, FirstPersonController } from './player';
+import { LAND } from './player/player-save';
 import { InteractionSystem, ScannerSystem } from './gameplay';
 import { Receiver } from './gameplay/receiver';
 import { createInteractionPrompt } from './ui/interaction-prompt';
@@ -96,7 +98,8 @@ import { fieldGoals } from './gameplay/field-goals';
 import { FocusSites } from './gameplay/focus-sites';
 import { Expedition, type Bench } from './expedition/expedition';
 import { Builder } from './expedition/builder';
-import { keepOpen } from './expedition/habitat-ground';
+import { habitatGround, keepOpen } from './expedition/habitat-ground';
+import { resettle } from './expedition/resettle';
 import { HabitatSystem } from './expedition/habitat-system';
 import { HomePage } from './expedition/home-page';
 import { HomeWatch } from './expedition/home-watch';
@@ -358,11 +361,37 @@ async function boot(): Promise<void> {
         return;
       }
       const provider = player.saveProvider();
-      const { position } = provider.parse(migrateSection(provider, section));
+      const saved = provider.parse(migrateSection(provider, section));
       player.setRelocating(true);
       try {
-        await streamed.prepareGround(position);
+        await streamed.prepareGround(saved.position);
         apply();
+        if (saved.land < LAND && kit) {
+          // Whatever stood here in the game before this one is in nobody's way.
+          habitats?.clear();
+          vehicles?.clear();
+          const kept = ['swimming', 'diving', 'piloting'].includes(saved.mode);
+          const position = await resettle(
+            { habitats: kit.habitats, fleet: kit.fleet, bags: kit.survival.bags },
+            { position: saved.position, wet: kept },
+            {
+              ...habitatGround(services),
+              landing: streamed.spawnPoint(),
+              async load(at) {
+                await streamed.prepareGround(at);
+                await streamed.settled();
+              },
+            },
+          );
+          await streamed.prepareGround(position);
+          provider.restore({
+            ...saved,
+            land: LAND,
+            position: [...position],
+            crouched: false,
+            mode: kept ? saved.mode : 'walking',
+          });
+        }
       } finally {
         player.setRelocating(false);
       }
@@ -501,6 +530,12 @@ async function boot(): Promise<void> {
         }
       : {},
   );
+  /** Put the explorer down on their feet. The ground there has to be loaded already. */
+  const place = (feet: Vec3, yaw = 0) => {
+    const provider = player.saveProvider();
+    const pose = { position: [...feet], yaw, pitch: 0, crouched: false, mode: 'walking' } as const;
+    provider.restore(provider.parse({ ...provider.capture(), ...pose }));
+  };
   const basinControl =
     streamed && !orbitOnly ? basinMechanism(content, interaction, controlsAt) : null;
   const stones = streamed
@@ -570,13 +605,7 @@ async function boot(): Promise<void> {
       ? mountReturn(services, streamed, cradle, latch.puzzle, () => latch.bank.solved, {
           register: () => interaction.register(cradle.target, 'use'),
           move: (position) => {
-            player.saveProvider().restore({
-              position: [...position],
-              yaw: 0,
-              pitch: 0,
-              crouched: false,
-              mode: 'walking',
-            });
+            place(position);
           },
           hold: (active) => {
             player.setRelocating(active);
@@ -825,13 +854,7 @@ async function boot(): Promise<void> {
         try {
           await streamed?.prepareGround(feet);
           if (call.aborted) return;
-          player.saveProvider().restore({
-            position: [...feet],
-            yaw,
-            pitch: 0,
-            crouched: false,
-            mode: 'walking',
-          });
+          place(feet, yaw);
           // A room's floor and walls have to be there before anybody stands in it.
           habitats?.arrive(feet);
         } catch (error) {

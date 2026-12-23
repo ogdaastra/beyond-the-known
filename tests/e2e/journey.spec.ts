@@ -1,3 +1,4 @@
+import type { DiscoveryId } from '../../src/contracts';
 import { expect, test } from './play';
 import { drawLess, enter, record, use, type Host } from './field';
 
@@ -20,6 +21,14 @@ for (const region of ['arrival_basin', 'submerged_ruins'])
           .map((d) => d.id) ?? [],
       region,
     );
+    // Some of them only mean something to an explorer who has met the same thing elsewhere.
+    await page.evaluate((finds) => {
+      const { content, discovery } = (window as Host).__BTK__ ?? {};
+      for (const { id, prerequisites } of content?.bundle.discoveries ?? [])
+        if (finds.includes(id))
+          for (const earlier of prerequisites)
+            if (!finds.includes(earlier)) discovery?.record(earlier as DiscoveryId);
+    }, finds);
     expect(finds.length).toBeGreaterThan(7);
     for (const id of finds) await test.step(id, () => record(page, id));
     await expect(page.locator('.save-controls')).toContainText('Saved on this device');

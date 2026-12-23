@@ -188,7 +188,7 @@ test('a Manta docks with a room under the sea, and its pilot walks in dry', asyn
   page.on('pageerror', (error) => errors.push(error.message));
   await enter(page);
   // Open sea bed, with no stone where the hull has to come in.
-  const origin: Vec3 = [-44.5, -13.5, -139.5];
+  const origin: Vec3 = [-50, -14.1, -116];
   const heading = -Math.PI / 4;
   const at = (x: number, y: number, z: number): Vec3 => [
     origin[0] + x * Math.cos(heading) + z * Math.sin(heading),
@@ -197,7 +197,7 @@ test('a Manta docks with a room under the sea, and its pilot walks in dry', asyn
   ];
   const piece = (id: number, module: string, x: number, turn: number) => ({
     ...{ id, module, x, turn, y: 0, z: 0 },
-    ...{ host: null, bay: null, depth: 13 },
+    ...{ host: null, bay: null, depth: 14 },
   });
   // The room is put up with these same controls in habitat.spec. Its dock is what is new.
   await outfit(page, {

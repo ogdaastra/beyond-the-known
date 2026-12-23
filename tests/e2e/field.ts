@@ -80,7 +80,9 @@ export async function look(page: Page, target: Vec3) {
 
 /** Somewhere clear beside a point, with nothing standing in the way of it. South of it if it can. */
 export async function beside(page: Page, point: Vec3, lift = 0.9): Promise<Vec3> {
-  await page.evaluate((position) => {
+  // Some things are set a little way into the ground, and nobody can be put down in there.
+  await page.evaluate(([x, y, z]) => {
+    const position: Vec3 = [x, y + 0.5, z];
     (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position });
   }, point);
   await page.waitForFunction(([x, , z]) => {

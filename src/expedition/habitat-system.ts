@@ -184,7 +184,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     this.off.push(
       bus.on('save:loaded', () => {
         this.known = false;
-        for (const entry of [...this.standing.values()]) this.lift(entry);
+        this.clear();
         // Before the player's next step. A loaded save can stand on one of these floors.
         this.refreshAll(services);
       }),
@@ -195,6 +195,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
         }
       }),
     );
+  }
+
+  /** Take every home out of the scene. The next save to load puts its own there. */
+  clear(): void {
+    for (const entry of [...this.standing.values()]) this.lift(entry);
   }
 
   // --------------------------------------------------------------------------------- Air
@@ -377,7 +382,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
   private build(services: GameServices, entry: Standing, without: number | null = null): void {
     const { habitats } = this.kit;
     const { home, locks } = entry;
-    this.clear(services, entry);
+    this.unload(services, entry);
     const stood = habitats.roomAt([this.feet[0], this.feet[1] + 0.2, this.feet[2]]);
     for (const piece of home.pieces) {
       const shape = habitats.shape(piece);
@@ -488,14 +493,14 @@ export class HabitatSystem implements GameSystem, AirPocket {
     }
   }
 
-  private clear({ physics }: GameServices, entry: Standing): void {
+  private unload({ physics }: GameServices, entry: Standing): void {
     for (const off of entry.off.splice(0)) off();
     for (const solid of entry.solids.splice(0)) physics.removeCollider(solid);
     for (const { handle } of entry.doors.splice(0)) if (handle) physics.removeCollider(handle);
     entry.at.clear();
   }
   private lift(entry: Standing): void {
-    if (this.services) this.clear(this.services, entry);
+    if (this.services) this.unload(this.services, entry);
     entry.view.dispose();
     this.standing.delete(entry.home);
   }

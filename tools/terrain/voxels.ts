@@ -134,7 +134,29 @@ export function carve(land: Land, tile: Land['tiles'][number]): Voxels {
               data[(b * SPAN + c) * SPAN + a] = pack(d);
             }
       }
-  return { low, tall, data };
+  return { low, tall, data: blunt(data, tall) };
+}
+
+/**
+ * Wears away rock that is one point thick each way. Only the tip of something is ever that thin,
+ * and at a metre to the point it comes out as a needle.
+ */
+function blunt(data: Int16Array, tall: number): Int16Array {
+  const out = data.slice();
+  const AIR = Math.round(0.25 * PACK);
+  for (let j = 0; j < tall; j++)
+    for (let k = 1; k < SPAN - 1; k++)
+      for (let i = 1; i < SPAN - 1; i++) {
+        const at = (j * SPAN + k) * SPAN + i;
+        const alone =
+          (data[at] ?? 0) < 0 &&
+          (data[at - 1] ?? 0) > 0 &&
+          (data[at + 1] ?? 0) > 0 &&
+          (data[at - SPAN] ?? 0) > 0 &&
+          (data[at + SPAN] ?? 0) > 0;
+        if (alone) out[at] = AIR;
+      }
+  return out;
 }
 
 /** Nothing is stored as exactly zero: that would be neither rock nor air. */

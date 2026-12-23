@@ -14,9 +14,10 @@ import {
 import {
   feetPosition,
   PITCH_LIMIT,
+  LAND,
   playerMigrations,
-  playerSaveV1,
-  type PlayerSaveV1,
+  playerSave,
+  type PlayerSave,
 } from './player-save';
 import type { Ride } from './ride';
 import { Tow, type HandDrive } from './tow';
@@ -819,12 +820,15 @@ export class FirstPersonController implements GameSystem {
     }
   }
 
-  saveProvider(): SaveSectionProvider<PlayerSaveV1> {
+  /** An older save stays one until everything in it has been moved to where the ground is now. */
+  private land = LAND;
+
+  saveProvider(): SaveSectionProvider<PlayerSave> {
     return {
       key: 'player',
-      version: 1,
+      version: 2,
       migrations: playerMigrations,
-      parse: (data) => playerSaveV1.parse(data),
+      parse: (data) => playerSave.parse(data),
       capture: () => {
         if (!this.body) throw new Error('Player is not active');
         return {
@@ -833,18 +837,20 @@ export class FirstPersonController implements GameSystem {
           pitch: this.pitch,
           mode: this.mode,
           crouched: this.crouch,
+          land: this.land,
         };
       },
       restore: (data) => {
-        const saved = playerSaveV1.parse(data);
+        const saved = playerSave.parse(data);
         const debugHold = this.debugDestination || this.relocation === 'missing-ground';
         this.restore(saved);
+        this.land = saved.land;
         if (debugHold) this.setRelocating(false);
       },
     };
   }
 
-  private restore(saved: PlayerSaveV1): void {
+  private restore(saved: Omit<PlayerSave, 'land'>): void {
     const { body, services } = this;
     if (!body || !services) throw new Error('Player is not active');
     const [x, y, z] = saved.position;

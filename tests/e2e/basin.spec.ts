@@ -63,8 +63,8 @@ test('walk across the basin seam and restore on streamed ground', async ({ page 
   });
   expect(fetched).toBe(true);
   const restored = await read();
-  expect(restored?.x).toBeCloseTo(saved?.x ?? 16, 2);
-  expect(restored?.z).toBeCloseTo(saved?.z ?? 80, 2);
+  expect(restored?.x).toBeCloseTo(saved?.x ?? 16, 1);
+  expect(restored?.z).toBeCloseTo(saved?.z ?? 80, 1);
   expect(restored?.eye).toBeCloseTo(1.62, 1);
 
   // Teleport back to the start through the same ground preparation used on restore.

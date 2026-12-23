@@ -295,7 +295,7 @@ export class Vehicles implements GameSystem, AirPocket {
       const entry = this.parked.get(vessel) ?? this.raise(services, vessel);
       const held = this.active && vessel === this.vessel;
       if (held === (entry.solids.length === 0)) continue;
-      if (held) this.clear(services, entry);
+      if (held) this.loosen(services, entry);
       else this.fix(services, vessel, entry);
     }
   }
@@ -335,12 +335,12 @@ export class Vehicles implements GameSystem, AirPocket {
     label('_hold', () => ({ text: `Open the ${vessel.name}'s hold` }));
     label('_hull', () => this.hullLabel(vessel));
   }
-  private clear({ physics }: GameServices, entry: Parked): void {
+  private loosen({ physics }: GameServices, entry: Parked): void {
     for (const off of entry.off.splice(0)) off();
     for (const solid of entry.solids.splice(0)) physics.removeCollider(solid);
   }
   private lift(services: GameServices, vessel: Vessel, entry: Parked): void {
-    this.clear(services, entry);
+    this.loosen(services, entry);
     entry.view.dispose();
     this.parked.delete(vessel);
   }
@@ -356,9 +356,16 @@ export class Vehicles implements GameSystem, AirPocket {
     this.craft.stop();
   }
 
+  /** Take every vehicle out of the scene. The next save to load puts its own there. */
+  clear(): void {
+    const { services } = this;
+    if (!services) return;
+    for (const [vessel, entry] of [...this.parked]) this.lift(services, vessel, entry);
+  }
+
   /** Everything follows the save that was just read, and the pilot stays in their seat. */
   private resume(services: GameServices): void {
-    for (const [vessel, entry] of [...this.parked]) this.lift(services, vessel, entry);
+    this.clear();
     this.leaveSeat();
     const { fleet } = this.kit;
     const vessel = fleet.piloted;
