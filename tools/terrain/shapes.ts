@@ -5,7 +5,17 @@ const { abs, cos, hypot, max, min, sin, sqrt } = Math;
 /** Least and most of x, y and z. */
 export type Box = readonly [number, number, number, number, number, number];
 /** What the surface is made of, where a shape knows better than the slope and the damp do. */
-export const PAINTS = ['none', 'sand', 'gravel', 'soil', 'rock', 'moss', 'salt', 'ash', 'mud'] as const;
+export const PAINTS = [
+  'none',
+  'sand',
+  'gravel',
+  'soil',
+  'rock',
+  'moss',
+  'salt',
+  'ash',
+  'mud',
+] as const;
 export type Paint = (typeof PAINTS)[number];
 
 /**

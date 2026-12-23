@@ -881,11 +881,11 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     // The stair on the far side, down to the strait.
     ...road(
       [
-        [133.6, 21.9, 29, 2.3],
-        [133.6, 21.9, 31, 2.2],
-        [134.6, 9.9, 54, 2.2],
-        [135.5, -1.8, 78, 2.4],
-        [140, -2.4, 84, 3],
+        [131.4, 21.9, 29, 2.3],
+        [130, 21.9, 31, 2.2],
+        [127.6, 10.6, 53, 2.6],
+        [132, -1.8, 78, 2.6],
+        [139, -2.4, 84, 3],
       ],
       { lean: 0.08, fill: 0.25, wild: 0.3 },
     ),
@@ -896,18 +896,61 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [87, 24.4, 190, 1.7],
         [86, 28.4, 172, 1.8],
         [84, 30.6, 156, 2.4],
+        [85, 30.6, 151, 2.4],
       ],
       { lean: 0.1, fill: 0.35 },
     ),
-    blob([92, 32, 150], [8, 3.4, 6], { floor: 30.6, wild: 0.6, paint: 'soil' }),
     ...road(
       [
+        [85, 30.6, 151, 2.2],
+        [97, 30.6, 150, 2.6],
+      ],
+      { top: 34, lean: 0, fill: 0.3 },
+    ),
+    blob([94, 32, 150], [8, 3.4, 6], { floor: 30.6, wild: 0.6, paint: 'soil' }),
+    ...road(
+      [
+        [85, 30.6, 151, 2.2],
         [86, 30.6, 146, 1.7],
         [90, 34.6, 128, 1.6],
         [98, 39.4, 114, 1.8],
         [108, 42.4, 110, 3],
       ],
       { lean: 0.1, fill: 0.35 },
+    ),
+    // North from the top of the road, to the end of the ridge over the strand.
+    ...road(
+      [
+        [109, 20.4, 28, 2],
+        [111, 22.4, 18, 1.8],
+        [106, 26.6, 4, 1.7],
+        [108, 30, -10, 1.8],
+        [113, 32.6, -20, 2.6],
+      ],
+      { lean: 0.12, wild: 0.7 },
+    ),
+    // A long slot between the ridge and the shoulder of the hill, out of every wind. The only way
+    // out at the far end is up.
+    cutting(
+      [
+        [90, 21.4, 244, 2.6],
+        [95, 22, 262, 2.2],
+        [101, 22.6, 280, 1.7],
+        [105, 23.4, 303, 2.6],
+        [101, 24, 328, 1.6],
+        [101, 24.4, 350, 2],
+        [96, 25, 366, 3.4],
+      ],
+      { lean: 0.04, belly: 1.6, wild: 1, top: 60, paint: 'soil' },
+    ),
+    blob([30, 29, 378], [8, 4, 4.6], { floor: 26.6, wild: 0.7 }),
+    ...road(
+      [
+        [96, 25, 366, 2],
+        [87, 28.4, 361, 1.6],
+        [78, 32.4, 352, 2.2],
+      ],
+      { lean: 0.2 },
     ),
     // The tunnel comes after the roads, which would fill it.
     passage(
@@ -1144,6 +1187,14 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ],
       { top: 18, deep: 2.6, wide: 0.5, size: 9 },
     ),
+    passage(
+      [
+        [-233, 9.2, 63, 1.5, 2.8],
+        [-229, 9, 57, 1.1, 2.3],
+        [-226, 8.6, 50, 1.6, 2.8],
+      ],
+      { wild: 0.4 },
+    ),
     // A squeeze from the beach side straight up through the edge of it.
     ...road(
       [
@@ -1235,22 +1286,13 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
   // ---- West cliffs: a hidden cove, a ledge along the face and caves behind it. ----
   list.push(
     shaft([-300, -30], { floor: -1.6, top: 40, low: 13, high: 15, wild: 1.4 }),
-    passage(
-      [
-        [-300, -5, -72, 5, 9],
-        [-300, -3, -48, 4.4, 8],
-        [-300, -1.8, -36, 5, 8],
-      ],
-      { wild: 1.2 },
-    ),
     blob([-303, 1.4, -21], [11, 2.6, 7], { add: true, wild: 0.4, k: 2, paint: 'sand' }),
     passage(
       [
         [-308, 2.2, -18, 1.8, 3],
         [-318, 5, -10, 1.5, 2.8],
         [-326, 8.6, -14, 1.7, 3],
-        [-338, 11.4, -20, 2.2, 3.4],
-        [-352, 12, -20, 2.8, 4],
+        [-337, 11, -20, 2.2, 3.4],
       ],
       { wild: 0.6 },
     ),
@@ -1261,9 +1303,20 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [-357, 14.4, 38, 1.8],
         [-361, 12.6, 14, 1.8],
         [-356, 11.8, -8, 1.9],
-        [-349, 12, -22, 2.2],
+        [-349, 12, -21, 2.2],
+        [-337, 11, -20, 2],
       ],
       { lean: 0.02, fill: 0.16 },
+    ),
+    // From the land side there is one way up, where a corner of the cliff came down.
+    ...road(
+      [
+        [-272, 11.6, 82, 2.4],
+        [-280, 13.6, 69, 1.9],
+        [-277, 17.2, 55, 1.8],
+        [-284, 20.8, 41, 2.4],
+      ],
+      { lean: 0.2, wild: 0.8 },
     ),
     ...road(
       [
@@ -1274,6 +1327,34 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [-306, 21, -46, 2],
       ],
       { lean: 0.02, fill: 0.3 },
+    ),
+    // The way in from the sea comes after the roads, which would fill it.
+    passage(
+      [
+        [-300, -5, -72, 5, 9],
+        [-300, -3, -48, 4.4, 8],
+        [-300, -1.8, -36, 5, 8],
+      ],
+      { wild: 1.2 },
+    ),
+    // The ledge stands clear of the cliff, with deep water behind it. The swell found a way under.
+    passage(
+      [
+        [-368, -8, 13, 3.6, 8],
+        [-358, -7.4, 12, 2.8, 6],
+        [-348, -8, 10, 3.4, 7],
+      ],
+      { wild: 0.9 },
+    ),
+    // A crack that can just be squeezed along.
+    cutting(
+      [
+        [-269, 5, 44, 1.7],
+        [-263.6, 5.2, 39, 1.2],
+        [-260, 5.2, 35.6, 1.1],
+        [-257.4, 5.2, 32, 1.3],
+      ],
+      { lean: 0.03, wild: 0.4, top: 40 },
     ),
     // Two sea caves that meet, and a hole in the roof where they do.
     passage(
@@ -1310,6 +1391,25 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [-306, 12, 134, 1.8, 4],
       ],
       { wild: 0.4 },
+    ),
+    // Up onto the sea cliffs, for the view along them.
+    ...road(
+      [
+        [-333, 12.4, 206, 2],
+        [-343, 14.4, 198, 1.7],
+        [-349, 17.6, 186, 2],
+      ],
+      { lean: 0.15, fill: 0.4 },
+    ),
+    // And from there over the last corridor to the top of the tallest fin.
+    causeway(
+      [
+        [-347, 17.8, 172, 2.4],
+        [-337, 21, 166, 1.6],
+        [-329, 26, 157, 1.6],
+        [-325, 30.4, 147, 2.4],
+      ],
+      { lean: -0.2, foot: 17.6, wild: 0.6, k: 1.6 },
     ),
     // The gap in the sea cliffs where the flats run out over a drop.
     cutting(

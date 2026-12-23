@@ -7,6 +7,7 @@ import {
   cutting,
   mesa,
   passage,
+  road,
   shaft,
   type P2,
   type Piece,
@@ -295,6 +296,37 @@ export function pieces(open: (x: number, z: number) => number): Piece[] {
       { wild: 0.7 },
     ),
     blob([-62, 1.4, -252], [6, 3.4, 5], { floor: 0.7, wild: 0.6, paint: 'sand' }),
+    passage(
+      [
+        [-60, 0.9, -248, 1.4, 2.5],
+        [-53, 3.2, -243, 1.2, 2.4],
+        [-49, 6, -250, 1.3, 2.6],
+        [-54, 7.6, -257, 1.8, 3.4],
+      ],
+      { wild: 0.3 },
+    ),
+    // The larger one has a broken corner that climbs out of the water.
+    ...road(
+      [
+        [56, -1.4, -233, 2.4],
+        [46, 1.2, -240, 1.9],
+        [32, 5.4, -244, 1.7],
+        [18, 9.8, -246, 1.8],
+        [8, 13, -253, 2.4],
+      ],
+      { lean: 0.08, fill: 0.2 },
+    ),
+    // And so does the last rock before the open sea.
+    ...road(
+      [
+        [12, -1.4, -334, 2.4],
+        [5, 1.8, -325, 1.8],
+        [-8, 6, -321, 1.6],
+        [-21, 10, -329, 1.8],
+        [-16, 11.4, -337, 2.2],
+      ],
+      { lean: 0.06, fill: 0.16 },
+    ),
     bore(
       [
         [-63, 2, -251, 1.4],

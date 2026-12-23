@@ -66,10 +66,9 @@ const out = Object.entries(brooks).map(([name, marks]) => {
   let roof = below;
   const stations: Station[] = [];
   line.forEach(([x, z], i) => {
-    const [a, b] = [
-      line[Math.max(0, i - 1)] ?? [x, z],
-      line[Math.min(line.length - 1, i + 1)] ?? [x, z],
-    ];
+    const here: readonly [number, number] = [x, z];
+    const a = line[i - 1] ?? here,
+      b = line[i + 1] ?? here;
     const long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     const side: [number, number] = [-(b[1] - a[1]) / long, (b[0] - a[0]) / long];
     let bed = Infinity;

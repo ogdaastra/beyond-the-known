@@ -204,6 +204,17 @@ export function pieces(): Piece[] {
       steep: 0.1,
       paint: 'rock',
     }),
+    // A step in the crest under the gallery.
+    mesa(
+      [
+        [285, 106],
+        [306, 108],
+        [312, 121],
+        [296, 128],
+        [283, 123],
+      ],
+      { top: (x, z) => 43 + noise(x / 7, 3, z / 7), foot: 10, wander: 0.2, paint: 'rock' },
+    ),
     mesa(wider(roofEdge, 4), {
       top: ROOF - 1.6,
       foot: -16,
