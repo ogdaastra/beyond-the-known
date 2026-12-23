@@ -618,6 +618,7 @@ export function buildWorks(services: CityServices) {
     new BufferGeometry(),
     new MeshBasicMaterial({
       color: 0xffe9cc,
+      vertexColors: true,
       transparent: true,
       opacity: 0,
       depthWrite: false,
@@ -640,20 +641,25 @@ export function buildWorks(services: CityServices) {
         y + 9.5,
         z + s,
         x + c * 3,
-        y + 150,
+        y + 64,
         z + s * 3,
         x - c,
         y + 9.5,
         z - s,
         x + c * 3,
-        y + 150,
+        y + 64,
         z + s * 3,
         x - c * 3,
-        y + 150,
+        y + 64,
         z - s * 3,
       );
     }
     flare.geometry.setAttribute('position', new BufferAttribute(new Float32Array(p), 3));
+    // It thins out towards the top, where it would otherwise end in a line across the sky.
+    const fade = Float32Array.from(p, (_, i) =>
+      ((i - (i % 3)) / 3) % 6 < 2 || ((i - (i % 3)) / 3) % 6 === 3 ? 1 : 0,
+    );
+    flare.geometry.setAttribute('color', new BufferAttribute(fade, 3));
   }
   flare.name = 'city-dish-pulse';
   flare.visible = false;
@@ -802,8 +808,8 @@ export function buildWorks(services: CityServices) {
       needle.rotation.z = still ? 0.5 : 0.85 * Math.sin(phase);
       const since = seconds % (BEAT * 1.0833);
       const flash = still ? 0 : Math.exp(-since * 2.2) * Math.min(1, since / 0.06);
-      flare.visible = flash > 0.01;
-      flare.material.opacity = flash * (0.16 + 0.34 * (1 - daylight));
+      flare.visible = flash > 0.01 && daylight < 0.8;
+      flare.material.opacity = flash * 0.5 * (1 - daylight) ** 2;
       air.update(seconds, still, sky);
       const now = Math.floor(seconds / BEAT);
       const struck = now !== beat && beat >= 0;
