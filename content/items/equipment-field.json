@@ -1,0 +1,100 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_sample_kit",
+    "name": "Sample kit",
+    "category": "equipment",
+    "description": "A soft bulb, a clear chamber and three vials. It takes a little from a living thing and leaves the rest alone.",
+    "stack": 1,
+    "icon": "sampler",
+    "tint": "#7fe0c4",
+    "equipment": {
+      "slot": "hand",
+      "effects": {
+        "sampling": 1
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_long_tongs",
+    "name": "Long tongs",
+    "category": "equipment",
+    "description": "Tiled jaws on long arms, with a guard for the hand. For anything that would burn a glove or freeze it.",
+    "stack": 1,
+    "icon": "tongs",
+    "tint": "#f47736",
+    "equipment": {
+      "slot": "hand",
+      "effects": {
+        "containment": 1
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_tuned_pick",
+    "name": "Tuned pick",
+    "category": "equipment",
+    "description": "A head of old alloy with a timing ring behind it. It rings on every stroke, and stone lets go sooner.",
+    "stack": 1,
+    "icon": "pick",
+    "tint": "#9fc4d8",
+    "equipment": {
+      "slot": "hand",
+      "effects": {
+        "toolTier": 1,
+        "gatherSpeed": 2.4
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_fine_cutter",
+    "name": "Fine cutter",
+    "category": "equipment",
+    "description": "An arc drawn thin by a citron edge and steadied by a servo. Cuts ore and hatches in half the time.",
+    "stack": 1,
+    "icon": "cutter",
+    "tint": "#dadc8d",
+    "equipment": {
+      "slot": "hand",
+      "effects": {
+        "toolTier": 2,
+        "gatherSpeed": 1.8
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_wide_frame",
+    "name": "Wide frame",
+    "category": "equipment",
+    "description": "A pack frame strung with abyss floss, so that it can be twice the size and no heavier.",
+    "stack": 1,
+    "icon": "frame",
+    "tint": "#d7c9ef",
+    "equipment": {
+      "slot": "back",
+      "effects": {
+        "packSlots": 16
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_reef_lamp",
+    "name": "Reef lamp",
+    "category": "equipment",
+    "description": "Sponge glass gathers the light and a spar lens throws it. Deep water stays dark a long way further off.",
+    "stack": 1,
+    "icon": "lamp",
+    "tint": "#ffd66b",
+    "equipment": {
+      "slot": "belt",
+      "effects": {
+        "lampMetres": 52
+      }
+    }
+  }
+]

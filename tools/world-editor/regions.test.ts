@@ -7,7 +7,7 @@ import {
   type RegionDefinition,
   type Vec3,
 } from '../../src/contracts';
-import { chunkIndex, chunkPlan } from '../../src/world/chunk-grid';
+import { chunkIndex, chunkPlan, lodAt, ringOf } from '../../src/world/chunk-grid';
 import { createWorld } from '../../src/world';
 import { meshTerrain } from '../../src/world/terrain/mesh';
 import type { MeshReply, MeshRequest } from '../../src/world/terrain/mesher';
@@ -106,6 +106,9 @@ it('keeps the whole survey standing from region to region and releases every col
           const key = [x, z].join(',');
           const lod = plan.get(key)?.lod;
           if (!lod) throw new Error('Expected the whole survey inside the low view distance');
+          // A tile that is whole already stays whole for one ring more.
+          const away = ringOf({ x, z }, chunkIndex(point[0]), chunkIndex(point[2]));
+          if (levels.get(key) === 'full' && lodAt(away - 1) === 'full') continue;
           if (levels.get(key) !== lod) {
             installations++;
             if (lod === 'full') colliders++;
@@ -141,7 +144,7 @@ it('keeps the whole survey standing from region to region and releases every col
         for (const x of [-1, 0]) coverage(x, z, z === -2 ? 'submerged_ruins' : layout.start);
       expect(world.regionAt([-128, -40, -128])).toBe(layout.start);
       for (const p of [
-        [256, 0, 0],
+        [384, 0, 0],
         [0, 96, 0],
         [0, -41, 0],
         [0, 0, 128],

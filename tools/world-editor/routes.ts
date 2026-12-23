@@ -12,6 +12,8 @@ basin.push(
   ['basin_site_16', -68, -44, 'structure'],
 );
 basin.push(['basin_site_17', 58, 0], ['basin_site_18', 44, -64], ['basin_site_19', -44, 72]);
+// Signs of animals.
+basin.push(['basin_site_20', 4, 80], ['basin_site_21', -14, 56], ['basin_site_22', -4, -20]);
 const north: Site[] = [
   ['north_upper', 0, -176, 'structure'],
   ['north_east', 18, -184, 'structure'],
@@ -30,6 +32,7 @@ const walks: Route[] = [
   ['basin_overlook', 0, 2, 17, 18, 7],
   ['basin_shore', 19, 4, 8, 9, 10, 11, 12, 13],
   ['basin_swim', 9, 14, 15, 16],
+  ['basin_signs', 0, 20, 21, 4, 22, 8],
 ];
 const swims: Route[] = [
   ['north_descent', 0, 3, 4, 9],

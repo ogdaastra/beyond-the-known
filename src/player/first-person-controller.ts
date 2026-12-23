@@ -47,12 +47,26 @@ export interface ControllerOptions {
   };
   /** Wind that leans on anybody walking in the open, in metres a second on XZ, or null. */
   readonly gust?: () => Vec2 | null;
+  /** Something heavy moving them aside, in metres a second on XZ, or null. Nobody stands firm. */
+  readonly shove?: () => Vec2 | null;
   /** Handheld propulsion fitted now, or null. */
   readonly drive?: () => HandDrive | null;
   /** The vehicle carrying the player, or null on foot and in the water. */
   readonly ride?: () => Ride | null;
+  /** A hand on the rungs of a ladder. Falling there is slow. */
+  readonly onLadder?: (feet: Vec3) => boolean;
+  /** What an open sail does here, or null with none to open. Asked only of somebody in the air. */
+  readonly sail?: (feet: Vec3) => Sail | null;
   /** Supplied at boot for streamed worlds. Resolves when the destination collider is live. */
   readonly prepareGround?: (feet: Vec3) => Promise<number>;
+}
+
+/** A sail held open in this air. */
+export interface Sail {
+  /** Metres a second over the ground. */
+  readonly speed: number;
+  /** Metres a second that the air itself is rising. */
+  readonly rise: number;
 }
 
 /** How close to the end of the charted ground anybody gets, in metres. */
@@ -70,6 +84,8 @@ const CLIMB_SOLIDS = ['terrain', 'static', 'dynamic'] as const;
 const UP: Vec3 = [0, 1, 0];
 const GRAVITY = 18;
 const JUMP_SPEED = 6;
+/** The fastest that anybody goes down a ladder, in metres a second. */
+const LADDER_SPEED = 2.6;
 
 export class FirstPersonController implements GameSystem {
   readonly id = 'player';
@@ -95,6 +111,15 @@ export class FirstPersonController implements GameSystem {
   private reaching = false;
   get bracing() {
     return this.reaching;
+  }
+  /** Speed over the ground under an open sail, or 0 with it furled. */
+  private soaring = 0;
+  /** How far a sail is open and pulling, 0 to 1. */
+  get sailing() {
+    return Math.min(1, this.soaring / 6);
+  }
+  get feet(): Vec3 | null {
+    return this.body?.position ?? null;
   }
   private readonly tow = new Tow();
   private readonly heading: [number, number, number] = [0, 0, 0];
@@ -124,6 +149,9 @@ export class FirstPersonController implements GameSystem {
 
   constructor(private readonly options: ControllerOptions = {}) {}
 
+  get crouched(): boolean {
+    return this.crouch;
+  }
   get movementMode(): MovementMode {
     return this.mode;
   }
@@ -405,6 +433,7 @@ export class FirstPersonController implements GameSystem {
 
     this.plunge = false;
     this.reaching = false;
+    if (swimming || climbing || body.grounded) this.soaring = 0;
     const drive = (swimming && this.options.drive?.()) || null;
     if (!drive && this.tow.speed) this.tow.stop();
     if (swimming) {
@@ -478,12 +507,24 @@ export class FirstPersonController implements GameSystem {
       }
       this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
       this.verticalSpeed = Math.max(-45, this.verticalSpeed - GRAVITY * dt);
+      if (this.verticalSpeed < -LADDER_SPEED && this.options.onLadder?.(body.position))
+        this.verticalSpeed = -LADDER_SPEED;
       // It never moves somebody who stands still, or who is crouched down out of it.
       const gust = (forward || right) && !this.crouch ? this.options.gust?.() : null;
       if (gust) {
         this.delta[0] += gust[0] * dt;
         this.delta[2] += gust[1] * dt;
       }
+      const shove = this.options.shove?.();
+      if (shove) {
+        this.delta[0] += shove[0] * dt;
+        this.delta[2] += shove[1] * dt;
+      }
+      // It opens at the top of a jump, and then stays open however fast the air is rising.
+      const opens = this.soaring > 0 || this.verticalSpeed < 1.5;
+      if (!body.grounded && !this.crouch && opens && input.isDown('jump'))
+        this.soar(this.options.sail?.(body.position) ?? null, forward, right, sin, cos, dt);
+      else this.soaring = 0;
       this.delta[1] = this.verticalSpeed * dt;
     }
     // Some physics implementations update the same feet tuple in place.
@@ -514,6 +555,30 @@ export class FirstPersonController implements GameSystem {
               ? 'running'
               : 'walking';
     this.become(services, mode);
+  }
+
+  /** Hang under an open sail: lean forward to go faster and lower, or back to slow down. */
+  private soar(
+    sail: Sail | null,
+    forward: number,
+    right: number,
+    sin: number,
+    cos: number,
+    dt: number,
+  ): void {
+    if (!sail) {
+      this.soaring = 0;
+      return;
+    }
+    const goal = sail.speed * (forward > 0 ? 1.25 : forward < 0 ? 0.4 : 1);
+    this.soaring = Math.max(1.5, this.soaring) + (goal - this.soaring) * Math.min(1, 1.2 * dt);
+    const slip = right * 2.6;
+    this.delta[0] = (-sin * this.soaring + cos * slip) * dt;
+    this.delta[2] = (-cos * this.soaring - sin * slip) * dt;
+    const sink = forward > 0 ? 2.7 : forward < 0 ? 1.4 : 1.9;
+    // The cloth carries the whole weight, so the fall of this step is taken back.
+    this.verticalSpeed += GRAVITY * dt;
+    this.verticalSpeed += (sail.rise - sink - this.verticalSpeed) * Math.min(1, 2.6 * dt);
   }
 
   /** Past the last ground there is nothing to stand on. Slide along the edge of it instead. */
@@ -558,7 +623,7 @@ export class FirstPersonController implements GameSystem {
     this.previousEye = this.eye;
     this.previousRoll = this.roll;
     const seat = ride.step(dt, this.yaw, this.pitch);
-    this.breathe(services, 0, dt, false, seat.stale);
+    this.breathe(services, seat.under ?? 0, dt, false, seat.stale);
     this.eye = STANDING_EYE;
     this.yaw = seat.yaw;
     this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, seat.pitch));
@@ -706,6 +771,7 @@ export class FirstPersonController implements GameSystem {
     this.sprint = saved.mode === 'running' && Boolean(this.options.toggleSprint);
     this.eye = this.previousEye = this.crouch ? CROUCH_EYE : STANDING_EYE;
     this.verticalSpeed = this.jumpBuffer = 0;
+    this.soaring = 0;
     this.roll = this.previousRoll = 0;
     this.tow.stop();
     this.breath = 1;

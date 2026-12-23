@@ -127,6 +127,8 @@ const saveSchema = z
     condition: level,
     food: level,
     water: level,
+    /** Seconds left of having slept well. */
+    rested: z.number().min(0).max(7200).optional(),
     bags: z
       .array(
         z.object({
@@ -155,6 +157,8 @@ export class Survival implements SurvivalService {
   condition = 1;
   food = 1;
   water = 1;
+  /** Seconds left of having slept well. The cold bites less, and the body mends sooner. */
+  rested = 0;
   temperature = 14;
   strain: Strain | null = null;
   /** What was left behind, oldest first. */
@@ -178,10 +182,13 @@ export class Survival implements SurvivalService {
   step(dt: number, at: Surroundings): void {
     const { rules } = this;
     const { insulation, shielding } = this.loadout();
+    this.rested = Math.max(0, this.rested - dt);
+    const fresh = this.rested > 0;
     this.temperature = feelsLike(at);
     const short = COMFORT - this.temperature;
     if (short > 0) {
-      const rate = CHILL * short * (at.depth > 0 ? WATER_CHILL : 1) * rules.chill;
+      const rate =
+        CHILL * short * (at.depth > 0 ? WATER_CHILL : 1) * rules.chill * (fresh ? 0.65 : 1);
       // Never lift warmth to the floor: only stop it from falling below.
       const floor = Math.min(this.warmth, rules.floor);
       this.warmth = clamp(this.warmth - (rate / insulation) * dt, floor);
@@ -216,7 +223,9 @@ export class Survival implements SurvivalService {
     }
     if (harm > 0) this.condition = clamp(this.condition - harm * rules.harm * dt);
     else if (at.inside || this.warmth > 0.2)
-      this.condition = clamp(this.condition + (rules.heal * dt) / (at.inside ? 60 : 240));
+      this.condition = clamp(
+        this.condition + (rules.heal * (fresh ? 1.6 : 1) * dt) / (at.inside ? 60 : 240),
+      );
   }
 
   /** A blow that hurts, and never does more than that. */
@@ -231,6 +240,8 @@ export class Survival implements SurvivalService {
   take(use: NonNullable<ItemDefinition['use']>): string | null {
     const { warmth, mend, food, water } = use;
     const full = 0.95;
+    // A hot meal warms and mends as well, so it is worth cooking in every mode.
+    if ((food ?? water) !== undefined && (warmth ?? mend) !== undefined) return this.eat(use);
     if (food !== undefined || water !== undefined) {
       if (!this.rules.needs) return 'The suit feeds you on this expedition.';
       const hungry = !!food && this.food < full;
@@ -252,6 +263,28 @@ export class Survival implements SurvivalService {
       return null;
     }
     return 'That cannot be used here.';
+  }
+
+  private eat({
+    warmth = 0,
+    mend = 0,
+    food = 0,
+    water = 0,
+  }: NonNullable<ItemDefinition['use']>): string | null {
+    const full = 0.95;
+    const { needs } = this.rules;
+    const helps =
+      (warmth && this.warmth < full) ||
+      (mend && this.condition < full) ||
+      (needs && ((food && this.food < full) || (water && this.water < full)));
+    if (!helps) return 'You want for nothing just now. Keep it for later.';
+    this.warmth = clamp(this.warmth + warmth);
+    this.condition = clamp(this.condition + mend);
+    if (needs) {
+      this.food = clamp(this.food + food);
+      this.water = clamp(this.water + water);
+    }
+    return null;
   }
 
   /** What would help most now, the most pressing first. */
@@ -277,6 +310,17 @@ export class Survival implements SurvivalService {
     if (warm) this.warmth = 1;
     this.condition = 1;
     this.spend(seconds * 0.5);
+  }
+  /** A while in a chair. */
+  sit(seconds: number, warm: boolean): void {
+    if (warm) this.warmth = clamp(this.warmth + 0.5);
+    this.condition = clamp(this.condition + 0.35);
+    this.spend(seconds * 0.5);
+  }
+  /** A long walk home that nobody had to watch. */
+  walk(seconds: number): void {
+    this.rested = Math.max(0, this.rested - seconds);
+    this.spend(seconds);
   }
   private spend(seconds: number): void {
     if (!this.rules.needs) return;
@@ -304,6 +348,7 @@ export class Survival implements SurvivalService {
   private reset(): void {
     this.mode = 'expedition';
     this.warmth = this.condition = this.food = this.water = 1;
+    this.rested = 0;
     this.strain = null;
     this.bags = [];
   }
@@ -321,6 +366,7 @@ export class Survival implements SurvivalService {
         food: this.food,
         water: this.water,
         bags: structuredClone(this.bags),
+        ...(this.rested > 0 && { rested: this.rested }),
       }),
       restore: ({ bags, ...levels }) => {
         this.reset();

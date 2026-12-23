@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "basin_rasp",
+  "name": "Rasp",
+  "regions": ["arrival_basin", "submerged_ruins"],
+  "scanDiscovery": "basin_hooked_feeder",
+  "habit": "gnaws_hulls",
+  "grounds": [
+    {
+      "at": [-80, -21, -4],
+      "radius": 6,
+      "count": 1
+    },
+    {
+      "at": [-66, -22, -32],
+      "radius": 6,
+      "count": 1
+    },
+    {
+      "at": [32, -19, -212],
+      "radius": 6,
+      "count": 1
+    }
+  ],
+  "spoilerTier": 0
+}

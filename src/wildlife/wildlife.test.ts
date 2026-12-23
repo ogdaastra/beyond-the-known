@@ -5,6 +5,7 @@ import { colossus, fan, glint, lancer, warden, wick } from './bodies';
 import { Colossus, PACE } from './colossus';
 import { Flesh } from './flesh';
 import { Lancer } from './lancer';
+import { nobody } from './neighbours';
 import { Round, type Point } from './round';
 import { apart, lit, type Lamp, type Sea } from './sea';
 import { Shoal } from './shoal';
@@ -27,7 +28,10 @@ function water(bed = -20, at: Vec3 = [0, -10, 0]): Water {
       under: true,
       craft: false,
       noise: 0,
+      cover: 0,
+      quiet: 1,
     },
+    around: nobody,
     lamps: [],
     dark: 0,
     time: 0,
@@ -233,7 +237,8 @@ describe('an animal that keeps its ground', () => {
       // An unhurried swim straight back out.
       if (warned > 1) sea.visitor.position[0] += 2.1 * dt;
     });
-    expect(knocks).toBeGreaterThan(2);
+    // It stops counting as soon as they turn to go.
+    expect(knocks).toBeGreaterThan(1);
     expect(struck).toBe(0);
     expect(sea.visitor.position[0]).toBeGreaterThan(GROUND);
     expect(one.crest).toBeLessThan(0.3);

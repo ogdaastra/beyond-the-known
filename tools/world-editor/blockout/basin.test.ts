@@ -18,7 +18,7 @@ function height(x: number, z: number) {
 }
 
 it('reproduces all authored tiles and agrees on every shared halo sample', () => {
-  expect(tiles).toHaveLength(8);
+  expect(tiles).toHaveLength(11);
   const lattice = new Map<string, number>();
   for (const tile of tiles) {
     expect(tile.data.equals(bake(tile.x, tile.z))).toBe(true);
@@ -30,7 +30,7 @@ it('reproduces all authored tiles and agrees on every shared halo sample', () =>
         lattice.set(key, h);
       }
   }
-  expect(lattice.size).toBe(131 * 195 + 2 * 64 * 67);
+  expect(lattice.size).toBe(46_793);
 });
 it('starts on a level pad with a dry northward approach across a tile boundary', () => {
   const region = regionDefinitionSchema.parse(definition);

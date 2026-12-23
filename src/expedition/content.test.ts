@@ -1,15 +1,18 @@
 import { expect, it } from 'vitest';
 import type {
+  CreatureDefinition,
   DepositDefinition,
   DiscoveryDefinition,
   ItemDefinition,
   ModuleDefinition,
   RecipeDefinition,
   SalvageDefinition,
+  ToolNeed,
   VehicleDefinition,
 } from '../contracts';
 import { depositModel } from './deposit-models';
 import { iconNames } from './icons';
+import { wreckModel } from './wreck-models';
 
 const files = import.meta.glob<unknown[]>(
   '../../content/{items,recipes,deposits,salvage,discoveries,modules,vehicles}/*.json',
@@ -30,16 +33,66 @@ const deposits = load<DepositDefinition>('deposits');
 const sleds = load<SalvageDefinition>('salvage');
 const modules = load<ModuleDefinition>('modules');
 const vehicles = load<VehicleDefinition>('vehicles');
+const creatures = Object.values(
+  import.meta.glob<CreatureDefinition>('../../content/creatures/*.json', {
+    eager: true,
+    import: 'default',
+  }),
+);
 
 it('draws every item and every kind of site', () => {
   for (const { id, icon } of [...items, ...modules, ...vehicles])
     expect(iconNames, id).toContain(icon);
-  for (const { id, model } of deposits) {
-    const geometry = depositModel(model).geometry();
-    geometry.computeBoundingBox();
-    const box = geometry.boundingBox;
-    expect(box && box.max.y - box.min.y, id).toBeGreaterThan(0.1);
-    geometry.dispose();
+  for (const { id, model, pieces = 0, opens, rhythm } of deposits) {
+    const { geometry: whole, looks = [] } = depositModel(model);
+    for (const make of [whole, ...looks]) {
+      const geometry = make();
+      geometry.computeBoundingBox();
+      const box = geometry.boundingBox;
+      // The last of a seam is a slot in the rock, and hardly stands up at all.
+      expect(box && box.max.y - box.min.y, id).toBeGreaterThan(0.04);
+      geometry.dispose();
+    }
+    // Something that breaks up or opens has to be seen doing it.
+    if (pieces || opens || rhythm) expect(looks.length, id).toBeGreaterThanOrEqual(pieces || 2);
+  }
+});
+
+it('models every part of every wreck', () => {
+  for (const { id, model, parts } of sleds) {
+    const { fixings } = wreckModel(model);
+    for (const { part, after } of parts) {
+      expect(Object.keys(fixings), id).toContain(part);
+      if (after)
+        expect(
+          parts.map((one) => one.part),
+          id,
+        ).toContain(after);
+    }
+  }
+});
+
+it('has over thirty materials, each with somewhere to find it and a use', () => {
+  const sampled = creatures.flatMap(({ sample }) => (sample ? [sample.item] : []));
+  const salvaged = sleds.flatMap(({ parts }) =>
+    parts.flatMap(({ yields = [] }) => yields.map(({ item }) => item)),
+  );
+  const found = new Set([
+    ...deposits.flatMap(({ yields }) => yields.map(({ item }) => item)),
+    ...sampled,
+    ...salvaged,
+    ...modules.flatMap(({ grows }) => grows?.yields.map(({ item }) => item) ?? []),
+  ]);
+  const used = new Set(
+    [...recipes, ...vehicles, ...modules].flatMap(({ ingredients }) =>
+      ingredients.map(({ item }) => item),
+    ),
+  );
+  const materials = items.filter(({ source }) => source);
+  expect(materials.length).toBeGreaterThanOrEqual(30);
+  for (const { id } of materials) {
+    expect(found, id).toContain(id);
+    expect(used, id).toContain(id);
   }
 });
 
@@ -51,25 +104,35 @@ it('can make everything from an empty pack, without a missable step', () => {
       parts.some(({ part, blueprint }) => blueprint === recipe && plates.has(`${id}:${part}`)),
     ).length;
   let tier = 0;
+  const needs = new Set<ToolNeed | undefined>([undefined]);
   for (let grew = true; grew;) {
     grew = false;
     const gain = (item: string) => {
       if (held.has(item)) return;
       held.add(item);
-      tier = Math.max(tier, items.find(({ id }) => id === item)?.equipment?.effects.toolTier ?? 0);
+      const effects = items.find(({ id }) => id === item)?.equipment?.effects;
+      tier = Math.max(tier, effects?.toolTier ?? 0);
+      if (effects?.sampling) needs.add('sampling');
+      if (effects?.containment) needs.add('containment');
       grew = true;
     };
     for (const deposit of deposits)
-      if (deposit.toolTier <= tier) for (const { item } of deposit.yields) gain(item);
+      if (deposit.toolTier <= tier && needs.has(deposit.needs))
+        for (const { item } of deposit.yields) gain(item);
+    for (const { sample } of creatures) if (sample && needs.has('sampling')) gain(sample.item);
     for (const { id, parts } of sleds)
-      for (const { part, toolTier = 0, yields = [], blueprint } of parts) {
-        if (toolTier > tier) continue;
+      for (const { part, toolTier = 0, needs: need, yields = [], blueprint } of parts) {
+        if (toolTier > tier || !needs.has(need)) continue;
         for (const { item } of yields) gain(item);
         if (blueprint && !plates.has(`${id}:${part}`)) {
           plates.add(`${id}:${part}`);
           grew = true;
         }
       }
+    // A bed gives what nothing outside does, once somebody can build it.
+    for (const { ingredients, grows } of modules)
+      if (grows && ingredients.every(({ item }) => held.has(item)))
+        for (const { item } of grows.yields) gain(item);
     for (const recipe of recipes)
       if (
         (recipe.unlock !== 'blueprint' || found(recipe.id) >= (recipe.fragments ?? 1)) &&
@@ -117,7 +180,7 @@ it('keeps gathering clear of recorded places', () => {
         expect(Math.hypot(px - x, pz - z), `${id} ${String(x)},${String(z)}`).toBeGreaterThan(3);
 });
 
-it('lands sleds clear of recorded places, sites and each other', () => {
+it('lands wrecks clear of recorded places, sites and each other', () => {
   const places = load<DiscoveryDefinition>('discoveries').flatMap(({ location }) =>
     location ? [[location.position[0], location.position[2]] as const] : [],
   );

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "city_court_strider",
+  "name": "Court strider",
+  "regions": ["silent_city"],
+  "scanDiscovery": "city_court_striders",
+  "habit": "crosses_courts",
+  "grounds": [
+    {
+      "at": [200, 24, 30],
+      "radius": 14,
+      "count": 6
+    },
+    {
+      "at": [232, 24, 76],
+      "radius": 14,
+      "count": 5
+    },
+    {
+      "at": [210, 24, 122],
+      "radius": 15,
+      "count": 6
+    },
+    {
+      "at": [268, 34, 200],
+      "radius": 20,
+      "count": 6
+    }
+  ],
+  "spoilerTier": 1
+}

@@ -74,6 +74,7 @@ export function keepOpen(
             at: [x, z] as const,
             radius: 0.7,
             reason: 'That would bury a gathering site.',
+            under: true,
           })),
     ),
   ];

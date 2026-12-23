@@ -1,0 +1,119 @@
+import type { GameServices, Unsubscribe, Vec3 } from '../contracts';
+import { Alarms, type Around, type Hull, type Lure, type Presence } from './neighbours';
+import { clamp, ease, type Visitor } from './sea';
+
+/** What the rest of the game knows that animals would notice. */
+export interface Signs {
+  /** Vehicles, wherever they were left. */
+  hulls(): readonly { readonly id: number; readonly position: Vec3; readonly piloted: boolean }[];
+  /** Things put down to be noticed. */
+  lures(): readonly Lure[];
+  /** How well plants hide somebody standing here, from 0 to 1. */
+  cover(at: Vec3): number;
+  /** How much of the explorer can be heard and seen. 1 is an ordinary suit, walking. */
+  quiet(): number;
+}
+
+/** Half the length of a vehicle, and a little water round it. */
+const GIRTH = 2.7;
+/** Animals do not look for anybody further off than this. */
+const SIGHT = 45;
+
+/** Everything about one frame that is not the explorer: weather, thunder, vehicles and alarms. */
+export class Surroundings implements Around {
+  readonly hunters: Presence[] = [];
+  readonly giants: Presence[] = [];
+  readonly guards: Presence[] = [];
+  readonly hulls: Hull[] = [];
+  lures: readonly Lure[] = [];
+  storm = 0;
+  clap = 0;
+  private readonly cries = new Alarms();
+  private readonly pool: { position: Vec3; reach: number }[] = [];
+  private used = 0;
+  private services: GameServices | null = null;
+
+  constructor(
+    private readonly signs: Signs,
+    private readonly visitor: Visitor,
+  ) {}
+
+  get alarms(): readonly Presence[] {
+    return this.cries.now;
+  }
+
+  attach(services: GameServices): Unsubscribe[] {
+    this.services = services;
+    const { bus } = services;
+    return [
+      bus.on('weather:thunder', ({ distance }) => {
+        this.clap = Math.max(this.clap, 1 - 0.6 * distance);
+      }),
+      bus.on('wildlife:alarm', ({ position, metres }) => {
+        this.cries.hear(position, metres);
+      }),
+      bus.on('save:loaded', () => {
+        this.cries.clear();
+        this.clap = 0;
+      }),
+      () => {
+        this.services = null;
+      },
+    ];
+  }
+
+  /** The start of a frame. Whoever is large or dangerous says so again afterwards. */
+  begin({ sky }: GameServices, dt: number): void {
+    const { signs, visitor, hulls } = this;
+    this.hunters.length = this.giants.length = this.guards.length = hulls.length = this.used = 0;
+    this.cries.turn();
+    this.clap = this.clap < 0.02 ? 0 : this.clap * Math.exp(-1.8 * dt);
+    this.storm = Math.max(
+      ease(sky?.wind ?? 0.2, 0.42, 0.85),
+      0.85 * (sky?.rain ?? 0),
+      0.8 * (sky?.front ?? 0),
+    );
+    this.lures = signs.lures();
+    for (const { id, position, piloted } of signs.hulls()) {
+      // One pulled up on a beach is nothing to anybody in the sea.
+      if (position[1] > 0.2) continue;
+      hulls.push({
+        id,
+        position,
+        reach: GIRTH,
+        velocity: piloted ? visitor.velocity : STOPPED,
+        speed: piloted ? visitor.speed : 0,
+        noise: piloted ? visitor.noise : 0,
+      });
+    }
+    // Weed that somebody is crashing through hides nobody.
+    const rustle = 1 - 0.6 * clamp((visitor.speed - 1.6) / 2.4);
+    visitor.cover = visitor.craft ? 0 : signs.cover(visitor.position) * rustle;
+    visitor.quiet = visitor.craft ? 1 : signs.quiet();
+  }
+
+  /** Reused from frame to frame, so that nothing is thrown away. */
+  add(list: Presence[], position: Vec3, reach: number): void {
+    const one = (this.pool[this.used++] ??= { position, reach });
+    one.position = position;
+    one.reach = reach;
+    list.push(one);
+  }
+
+  sees([x, y, z]: Vec3): boolean {
+    const { services, visitor } = this;
+    if (!services) return true;
+    const { position: v } = visitor;
+    const from: Vec3 = [x, y + 0.5, z];
+    const way = [v[0] - x, v[1] - from[1], v[2] - z] as const;
+    const far = Math.hypot(...way);
+    // Right up against each other there is nothing for a rock to stand on.
+    const gap = far - (visitor.craft ? 3 : 0.9);
+    if (gap < 0.6) return true;
+    if (far > SIGHT) return false;
+    const to: Vec3 = [way[0] / far, way[1] / far, way[2] / far];
+    return services.physics.raycast(from, to, gap, ['terrain', 'static']) === null;
+  }
+}
+
+const STOPPED: Vec3 = [0, 0, 0];

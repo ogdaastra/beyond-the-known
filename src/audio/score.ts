@@ -17,6 +17,8 @@ const phrases: Record<string, readonly Phrase[]> = {
     ['air', 0, 0, 18, 0.88, 0.28],
     ['keys', 0, 2, 16, 0.75, 0.42],
   ],
+  /** Home again, with everything done that was set out for. */
+  score_home: [['keys', 0, 0, 9, 0.84, 0.6]],
   score_read: [['keys', 8, 0, 7, 1, 0.5]],
   score_listen: [
     ['air', 7, 0, 9, 1, 0.27],
@@ -45,10 +47,17 @@ export class StoryScore {
   private level = 0.65;
   private active: AudioHandle | null = null;
   private protectedUntil = 0;
+  private until = 0;
+  /** Told when a phrase begins, so that any other music can make room for it. */
+  began: () => void = () => undefined;
   private readonly stems = new Map<Stem, Promise<AudioBuffer | null>>();
   private readonly ready = new Map<Stem, AudioBuffer>();
   private places?: PlaceMusic;
   constructor(private readonly files: Record<Stem, string>) {}
+
+  get playing(): boolean {
+    return !!this.active && !!this.mix && this.mix.context.currentTime < this.until;
+  }
 
   connect(ctx: AudioContext, master: GainNode, signal: AbortSignal) {
     this.mix = ctx.createGain();
@@ -86,6 +95,10 @@ export class StoryScore {
   follow(places: readonly Presence[]) {
     if (this.level) this.places?.follow(places);
   }
+  /** Hush the music of the places while something else is played over it. */
+  makeRoom(seconds: number, to: number) {
+    this.places?.duck(seconds, to);
+  }
   pause(paused: boolean) {
     this.places?.pause(paused);
   }
@@ -103,6 +116,8 @@ export class StoryScore {
     if (start < this.protectedUntil) return null;
     this.reset();
     if (cue === 'score_revelation') this.protectedUntil = start + 22;
+    this.until = start + Math.max(...parts.map(([, , delay, seconds]) => delay + seconds));
+    this.began();
     let stopped = false;
     let announced = false;
     const voices = new Map<AudioScheduledSourceNode, GainNode>();

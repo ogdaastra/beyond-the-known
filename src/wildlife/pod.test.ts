@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { nobody } from './neighbours';
 import { PATIENCE, Pod, STROKE } from './pod';
 import { apart, type Sea } from './sea';
 
@@ -15,9 +16,12 @@ function scene(still = false) {
     under: true,
     craft: false,
     noise: 0,
+    cover: 0,
+    quiet: 1,
   };
   const sea: Sea = {
     visitor,
+    around: nobody,
     lamps: [],
     dark: 0,
     time: 0,

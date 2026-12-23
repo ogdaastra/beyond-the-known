@@ -81,7 +81,13 @@ export class Flesh {
     }
   }
 
-  loft(rings: readonly Ring[], sides: number, skin: Skin): this {
+  /** `limb` marks every point of it as part of a limb, for a body that has to move by itself. */
+  loft(
+    rings: readonly Ring[],
+    sides: number,
+    skin: Skin,
+    limb: readonly [along: number, beat: number] = [0, 0],
+  ): this {
     let last = -1;
     rings.forEach(({ z, half, low, high, square = 2 }, n) => {
       const first = this.points.length / 3;
@@ -94,13 +100,145 @@ export class Flesh {
         const x = half * Math.sign(c) * Math.abs(c) ** power;
         const y = middle + ((high - low) / 2) * Math.sign(s) * Math.abs(s) ** power;
         const [tint, glow] = skin(x, y, z, s);
-        this.point([x, y, z], tint, glow);
+        this.point([x, y, z], tint, glow, ...limb);
       }
       if (last >= 0) this.band(last, first, sides);
       else this.cap(first, sides, [0, middle, z], true);
       if (n === rings.length - 1) this.cap(first, sides, [0, middle, z], false);
       last = first;
     });
+    return this;
+  }
+
+  /**
+   * A body turned about an upright axis, from its top down. `lobes` swells it that many times on
+   * the way round, by `depth` of its own width.
+   */
+  turned(
+    profile: readonly (readonly [y: number, half: number])[],
+    sides: number,
+    skin: Skin,
+    { lobes = 0, depth = 0, limb = [0, 0] as readonly [along: number, beat: number] } = {},
+  ): this {
+    let last = -1;
+    for (const [y, half] of profile) {
+      const first = this.points.length / 3;
+      for (let i = 0; i < sides; i++) {
+        const angle = (i / sides) * Math.PI * 2;
+        const wide = Math.max(1e-4, half * (1 + depth * Math.cos(lobes * angle)));
+        const x = Math.cos(angle) * wide;
+        const z = Math.sin(angle) * wide;
+        const [tint, glow] = skin(x, y, z, angle / Math.PI - 1);
+        this.point([x, y, z], tint, glow, ...limb);
+      }
+      if (last >= 0)
+        for (let i = 0; i < sides; i++) {
+          const j = (i + 1) % sides;
+          this.faces.push(last + i, first + j, first + i, last + i, last + j, first + j);
+        }
+      last = first;
+    }
+    return this;
+  }
+
+  /**
+   * A leg that the graphics card will lay between a hip and a planted foot. Points hold only how
+   * far they stand from the middle of it. `along` runs from hip to foot, and `beat` is its number.
+   */
+  leg(
+    beat: number,
+    sides: number,
+    steps: number,
+    half: (along: number) => number,
+    skin: (along: number) => readonly [tint: number, glow?: number],
+  ): this {
+    let last = -1;
+    for (let n = 0; n <= steps; n++) {
+      const t = n / steps;
+      const [tint, glow] = skin(t);
+      const first = this.points.length / 3;
+      for (let i = 0; i < sides; i++) {
+        const angle = (i / sides) * Math.PI * 2;
+        this.point([Math.cos(angle) * half(t), Math.sin(angle) * half(t), 0], tint, glow, t, beat);
+      }
+      if (last >= 0) this.band(last, first, sides);
+      last = first;
+    }
+    return this;
+  }
+
+  /** A round limb along a line of points, from its root out to its tip. */
+  tube(
+    spine: readonly Triple[],
+    half: (along: number) => number,
+    sides: number,
+    beat: number,
+    skin: (along: number) => readonly [tint: number, glow?: number],
+  ): this {
+    let last = -1;
+    spine.forEach((at, n) => {
+      const t = n / (spine.length - 1);
+      const a = spine[Math.max(0, n - 1)] ?? at;
+      const b = spine[Math.min(spine.length - 1, n + 1)] ?? at;
+      const way = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const;
+      const long = Math.max(1e-6, Math.hypot(...way));
+      // Any two lines square to it will do, as long as they hardly turn from one ring to the next.
+      const [wx, wy, wz] = [way[0] / long, way[1] / long, way[2] / long];
+      const upright = Math.abs(wx) < 0.8;
+      const [sx, sy, sz] = upright ? [0, wz, -wy] : [-wz, 0, wx];
+      const wide = Math.hypot(sx, sy, sz);
+      const u = [sx / wide, sy / wide, sz / wide] as const;
+      const v = [wy * u[2] - wz * u[1], wz * u[0] - wx * u[2], wx * u[1] - wy * u[0]] as const;
+      const [tint, glow] = skin(t);
+      const first = this.points.length / 3;
+      for (let i = 0; i < sides; i++) {
+        const angle = (i / sides) * Math.PI * 2;
+        const [c, d] = [Math.cos(angle) * half(t), Math.sin(angle) * half(t)];
+        this.point(
+          [at[0] + u[0] * c + v[0] * d, at[1] + u[1] * c + v[1] * d, at[2] + u[2] * c + v[2] * d],
+          ...[tint, glow, t, beat],
+        );
+      }
+      if (last >= 0) this.band(first, last, sides);
+      last = first;
+    });
+    const end = spine.at(-1);
+    if (end && last >= 0) this.cap(last, sides, end, true);
+    return this;
+  }
+
+  /**
+   * A single layer of skin between two edges, for a wing. Each row is one line across it, and its
+   * `along` is that row's place on the limb. `limb.y` tells how far across it a point is, from 0
+   * at the leading edge to 1. Give it a material that is drawn on both sides.
+   */
+  sheet(
+    rows: readonly { readonly lead: Triple; readonly trail: Triple; readonly along: number }[],
+    across: number,
+    skin: (along: number, chord: number) => readonly [tint: number, glow?: number],
+  ): this {
+    let last = -1;
+    for (const { lead, trail, along } of rows) {
+      const first = this.points.length / 3;
+      for (let i = 0; i <= across; i++) {
+        const t = i / across;
+        const [tint, glow] = skin(along, t);
+        this.point(
+          [mix(lead[0], trail[0], t), mix(lead[1], trail[1], t), mix(lead[2], trail[2], t)],
+          tint,
+          glow,
+          along,
+          t,
+        );
+      }
+      if (last >= 0)
+        for (let i = 0; i < across; i++)
+          this.faces.push(
+            ...[last + i, first + i, first + i + 1],
+            ...[last + i, first + i + 1, last + i + 1],
+          );
+      last = first;
+    }
     return this;
   }
 

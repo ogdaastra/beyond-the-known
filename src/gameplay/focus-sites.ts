@@ -39,7 +39,11 @@ const submergedCue = audioCueId('water_current');
 const controls = new Map([
   [puzzleId('puz_basin_upper_conduit'), discoveryId('basin_sealed_aperture')],
   [puzzleId('puz_ruins_resonance_sluice'), discoveryId('ruins_flooded_sluice_gate')],
+  [puzzleId('puz_city_counterweight_shaft'), discoveryId('city_counterweight_lock')],
+  [puzzleId('puz_city_observatory_shutter'), discoveryId('city_meridian_shutter')],
 ]);
+/** The regions that have been built. The others hold plans, not places. */
+const open = new Set(['arrival_basin', 'submerged_ruins', 'silent_city']);
 
 /** Bind location data to focus without adding invisible walls or journal gates. */
 export class FocusSites implements GameSystem {
@@ -66,7 +70,7 @@ export class FocusSites implements GameSystem {
     try {
       for (const def of s.content.bundle.discoveries) {
         if (def.deprecated || !def.location) continue;
-        if (def.region !== 'arrival_basin' && def.region !== 'submerged_ruins') continue;
+        if (!open.has(def.region)) continue;
         const { trigger } = def;
         if (trigger === 'scan' && def.id === this.pod?.site) {
           for (const member of this.pod.members) {

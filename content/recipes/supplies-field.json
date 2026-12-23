@@ -1,0 +1,76 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "rcp_deep_flask",
+    "result": {
+      "item": "itm_deep_flask",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_fused_glass",
+        "count": 1
+      },
+      {
+        "item": "itm_clear_membrane",
+        "count": 1
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 1
+      }
+    ],
+    "group": "supplies",
+    "seconds": 2,
+    "power": 2,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_suit_patch",
+    "result": {
+      "item": "itm_suit_patch",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_fan_silk",
+        "count": 2
+      },
+      {
+        "item": "itm_amber_resin",
+        "count": 1
+      },
+      {
+        "item": "itm_shell_lacquer",
+        "count": 1
+      }
+    ],
+    "group": "supplies",
+    "seconds": 1.6,
+    "power": 1,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_ember_flask",
+    "result": {
+      "item": "itm_ember_flask",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_ember_glass",
+        "count": 1
+      },
+      {
+        "item": "itm_fired_tile",
+        "count": 1
+      }
+    ],
+    "group": "supplies",
+    "seconds": 1.6,
+    "power": 1,
+    "unlock": "materials"
+  }
+]

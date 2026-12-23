@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "city_terrace_grazer",
+  "name": "Terrace grazer",
+  "regions": ["silent_city"],
+  "scanDiscovery": "city_terrace_grazers",
+  "habit": "grazes_in_line",
+  "grounds": [
+    {
+      "at": [342, 22, 180],
+      "radius": 15,
+      "count": 5
+    },
+    {
+      "at": [344, 13, 203],
+      "radius": 16,
+      "count": 4
+    },
+    {
+      "at": [344, 30, 152],
+      "radius": 15,
+      "count": 3
+    }
+  ],
+  "spoilerTier": 1
+}

@@ -22,5 +22,12 @@
       "count": 44
     }
   ],
+  "sample": {
+    "label": "Gather loose silk",
+    "item": "itm_fan_silk",
+    "count": 2,
+    "seconds": 2.2,
+    "restSeconds": 600
+  },
   "spoilerTier": 0
 }

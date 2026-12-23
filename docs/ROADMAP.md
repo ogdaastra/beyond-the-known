@@ -2,23 +2,10 @@
 
 What still has to be made for Beyond the Known, in rough order. No story spoilers.
 
-The first two regions are playable today: movement, diving, scanning, listening, the journal, the first
-discovery chain and its revelation, gathering, salvage, blueprints, making, the Skimmer, homes on land
-and under water, the Manta, day and night, weather, cold and pressure, three difficulty modes and the
-first sea animals. Everything below is still to come.
-
-## The first two regions, finished
-
-- **Every view worth stopping for.** Any interesting spot in the Arrival Basin and the Submerged Ruins
-  looks finished by day, by night, under water and indoors. No bare ground, floating objects, visible
-  seams, repeated props or placeholder shapes.
-- **Homes on uneven ground.** Habitats with more than one floor level, joined by stairs, ramps or
-  ladders. Today a habitat has a single level however steep the ground is.
-- **Life on land and in the air.** Both are almost empty today. Small ground animals, things that fly or
-  drift, and signs of animals you have not seen yet.
-- **One complete expedition.** Go out, find something, gather, make, build, pilot, get into trouble, get
-  out of it, discover something and come home in 30 to 60 minutes of joined-up play. There is more than
-  one way to do it, and running low on power can be recovered from.
+The first three regions are playable today: movement, diving, scanning, listening, the journal, the first
+two discovery chains, gathering, salvage, blueprints, making, the Skimmer, homes on land and under water,
+the Manta, expeditions with a log of their own, day and night, weather, cold and pressure, three
+difficulty modes and animals of the sea, the land and the air. Everything below is still to come.
 
 ## Vehicles
 
@@ -47,11 +34,9 @@ condition and cargo. The Skimmer and the Manta exist. A stranded player always h
 
 ## The rest of the planet
 
-One connected planet with six regions and no loading screens. Four regions are still to be made. The
-Silent City and the Drowned Expanse have rough terrain only. The other two have not been started.
+One connected planet with six regions and no loading screens. Three regions are still to be made. The
+Drowned Expanse has rough terrain only. The other two have not been started.
 
-- **The Silent City,** reached from an existing path across the eastern high ground.
-- **The eastern crossing.** A finished span you can walk both ways, in place of the solid stand-in.
 - **The Drowned Expanse,** reached from an existing dive.
 - **The Fracture,** reached from an existing path.
 - **The Hollow,** reached from an existing path.
@@ -78,12 +63,8 @@ And across all of them:
 
 ## Materials and making
 
-- **30 to 50 materials with a place.** There are 18 today. Common stone and ore, biological, crystalline,
-  salvaged technology, extreme-environment, and rare ones tied to the story. Each region adds its own,
-  they occur where the ground says they should, and nothing essential can run out.
-- **More ways to get them.** Breaking outcrops, cutting seams, harvesting plants, sampling living things,
-  opening sealed compartments, recovering machinery and vehicle parts, and extracting dangerous materials
-  with the right tool. Gathering sites and wrecks in every region, not only the first two.
+- **Materials in the regions still to come.** Each region adds its own, with its own gathering sites and
+  wrecks. They occur where the ground says they should, and nothing essential can run out.
 - **Later equipment.** Protection from heat, toxins and extreme pressure, better air and batteries,
   portable power, a repair tool, environmental sensors, research tools, a portable shelter, heavy gear and
   experimental technology. Each piece changes what you can do and sends you back to somewhere you could
@@ -93,10 +74,6 @@ And across all of them:
 
 ## Homes
 
-- **Remote outposts.** Set up small homes far away, watch over them from a distance, and always have a way
-  back from anywhere.
-- **A home worth returning to.** Grow food, keep an aquarium, run a laboratory, dock vehicles, furnish and
-  decorate. Everything does something useful or lovely.
 - **Rooms that feel lived in.** Warm light, familiar machine sounds, comfortable interiors and the alien
   world outside the window. A small shelter is worth having. A large habitat is an achievement.
 
@@ -105,12 +82,8 @@ And across all of them:
 - **Living ecosystems in every region.** Microorganisms, schools, grazers, scavengers, territorial and
   curious animals, predators, migrating species and giants. They feed, rest, hunt, flee, investigate,
   follow, school, migrate and keep day and night whether or not you are there.
-- **Animals that react to each other,** to weather, to light and to engine noise, as well as to you. Some
-  are drawn to light and some avoid it. Some come to look at vehicles, and a few can damage them.
 - **More giants.** Heard long before they are seen, shown by low sound, moving water, disturbed sediment,
   fleeing schools and passing shadows. At least one lives in more than one region. Many are harmless.
-- **Survival without combat.** You get through by watching, preparing, hiding, retreating and using the
-  right equipment. An animal warns you first and lets you go.
 
 ## Danger
 
@@ -127,23 +100,16 @@ And across all of them:
   and light that changes over time.
 - **Movement everywhere.** Plants that move in wind and current and around you, pollen and particles,
   passing shadows, steam, vents, working machinery and propulsion.
-- **Sky.** Distant bodies, alien phenomena, changing cloud and weather fronts seen coming.
-- **First person.** Hands and suit, well-made tools with working displays, animations for using, scanning,
-  gathering, entering and leaving, droplets and condensation on the visor, breathing and swimming motion.
 
 ## Sound and music
 
 - **A sound for every region,** with its own ambience, animals, caves and silences. Sound tells distance,
   scale and danger.
-- **Your own sounds.** Breathing, footsteps by material, tools, hull and pressure, home machinery, and a
-  different voice for each vehicle. Clear changes between inside, outside and under water.
-- **Places that announce themselves by light and music alone.** The colour of the day and the music drift
-  as you walk in, and build the further in you go. No name, card or sting says where you are.
-- **Music for the moments that matter:** discovery, wonder, isolation, tension, relief and the major turns.
+- **Your own sounds.** A voice of its own for each vehicle that comes after the skimmer and the Manta.
 
 ## The mystery
 
-- **The whole discovery network.** 150 to 250 discoveries that each mean something. There are 35 today.
+- **The whole discovery network.** 150 to 250 discoveries that each mean something. There are 78 today.
   Each has a deliberate place, something you do, clear feedback and a purpose. Pickups, repeat scans and
   recipes do not count.
 - **Threads across regions.** Something in one region changes what another one meant, and more than one

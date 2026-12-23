@@ -6,6 +6,8 @@ const CALM = 4.6;
 const HARD = 2.5;
 /** How long a breath out takes, as a share of the whole breath. */
 const OUT = 0.34;
+/** Where the next breath in begins. */
+const IN = 0.52;
 
 /** The air a diver lets go of, and the cloud of it that they take under with them. */
 export class Breath implements GameSystem {
@@ -30,7 +32,14 @@ export class Breath implements GameSystem {
     /** Someone inside a vehicle breathes its air. */
     private readonly aboard: () => boolean,
     private readonly still: () => boolean,
+    /** Told as each breath in or out begins, and how hard it is, from 0 to 1. */
+    private readonly heard: (out: boolean, effort: number) => void = () => undefined,
   ) {}
+
+  /** How far through a breath they are, and how hard they are breathing. */
+  get lungs(): { readonly phase: number; readonly effort: number } {
+    return { phase: this.phase, effort: this.effort };
+  }
 
   init(services: GameServices): void {
     this.services = services;
@@ -89,7 +98,11 @@ export class Breath implements GameSystem {
     if (!this.wet || this.aboard()) return;
     const pace = speed.length();
     this.effort += (Math.min(1, pace / 4.2) - this.effort) * (1 - Math.exp(-dt / 6));
-    this.phase = (this.phase + dt / (CALM + (HARD - CALM) * this.effort)) % 1;
+    const before = this.phase;
+    this.phase = (before + dt / (CALM + (HARD - CALM) * this.effort)) % 1;
+    if (this.phase < before) this.heard(true, this.effort);
+    // The chest is still for a moment before it fills again.
+    else if (before < IN && this.phase >= IN) this.heard(false, this.effort);
     camera.getWorldDirection(ahead);
     right.crossVectors(ahead, camera.up).normalize();
     const rate = this.still() ? 8 : 30;

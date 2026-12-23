@@ -42,14 +42,25 @@ import deep from '../assets/audio/basin-deep.ogg?url';
 import keys from '../assets/audio/story-keys.ogg?url';
 import texture from '../assets/audio/story-air.ogg?url';
 import { StoryScore } from './audio/score';
-import { createNullAudio, WebAudio } from './audio';
+import {
+  createNullAudio,
+  FlowVoice,
+  MachineVoices,
+  Music,
+  MusicDirector,
+  OwnSounds,
+  Space,
+  WebAudio,
+} from './audio';
 import { DiscoveryEngine } from './discovery';
+import { NightFind } from './gameplay/night-find';
 import { puzzleSave } from './gameplay/puzzle-save';
 import { shelfMechanism } from './gameplay/shelf-control';
 import { basinMechanism } from './gameplay/mechanism';
 import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
 import { FirstPersonKit } from './player/first-person-kit';
+import { HeadMotion } from './player/head-motion';
 import { BrowserInput, FirstPersonController } from './player';
 import { InteractionSystem, ScannerSystem } from './gameplay';
 import { Receiver } from './gameplay/receiver';
@@ -62,6 +73,7 @@ import {
   createThreeRenderService,
 } from './rendering';
 import { withRelief } from './rendering/coast-relief';
+import { VisorFilm } from './rendering/visor-film';
 import { horizonView } from './rendering/materials/stone';
 import { attachOverlooks } from './rendering/materials/overlooks';
 import { attachSummit } from './rendering/materials/summit';
@@ -79,6 +91,7 @@ import { landmarkDetail } from './rendering/static-lod';
 import { cullTerrain } from './rendering/terrain-ranges';
 import { recordedChapters } from './ui/chapters';
 import { storyReader } from './ui/reader';
+import { attentionHud } from './ui/attention';
 import { routeHud } from './ui/route';
 import { showOpening } from './ui/opening';
 import { createPauseMenu } from './ui/pause-menu';
@@ -94,27 +107,48 @@ import { Expedition, type Bench } from './expedition/expedition';
 import { Builder } from './expedition/builder';
 import { keepOpen } from './expedition/habitat-ground';
 import { HabitatSystem } from './expedition/habitat-system';
+import { HomePage } from './expedition/home-page';
+import { HomeWatch } from './expedition/home-watch';
+import { Decoys } from './expedition/decoys';
 import { Deposits } from './expedition/deposits';
 import { ItemFeed } from './expedition/item-feed';
+import { Outing } from './expedition/outing';
+import { OutingSystem } from './expedition/outing-system';
 import { KitMenu, type KitTab } from './expedition/kit-menu';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
-import { surveyPick } from './expedition/survey-pick';
-import { arcCutter } from './expedition/arc-cutter';
+import { HandTools } from './expedition/hand-tools';
+import { LivingSamples } from './expedition/samples';
 import { Breath } from './expedition/breath';
+import { enclosureAt, floorAt, homeward } from './expedition/footing';
+import { machinesOf } from './expedition/habitat-machines';
 import { Salvage } from './expedition/salvage';
 import { Seeps } from './expedition/seeps';
 import { Skimmer } from './expedition/skimmer';
-import { SurvivalSystem } from './expedition/survival-system';
+import { SurvivalSystem, type Rescue } from './expedition/survival-system';
+import { WayBack } from './expedition/way-back';
 import { Vehicles } from './expedition/vehicles';
 import { Wildlife } from './gameplay/wildlife';
-import { LivingSea, drifters, type Lamp } from './wildlife';
+import {
+  CityLife,
+  LivingLand,
+  LivingSea,
+  Veils,
+  drifters,
+  sampledHerds,
+  type LandSenses,
+  type Lamp,
+} from './wildlife';
 import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
+import { Scenery } from './scenery';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
-import { mountReturn, returnTarget } from './world/homeward';
+import { courtCradle, mountReturn, returnCradle } from './world/homeward';
 import { mountLookout } from './world/lookout';
-import { Sky } from './world/sky';
+import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } from './world/city';
+import { cityControls } from './city-controls';
+import { SailGear } from './gameplay/sail';
+import { hourAt, Sky } from './world/sky';
 import { mountDivide } from './world/divide';
 import { makeBearings } from './world/wayfinding';
 import { makeApproach } from './world/trail';
@@ -138,7 +172,12 @@ declare global {
     /** Read-only status for automated browser tests. */
     __BTK_STATUS__?: BootStatus;
     /** Full service access for debugging; only with ?debug or in dev builds. */
-    __BTK__?: GameServices & { livingSea?: LivingSea };
+    __BTK__?: GameServices & {
+      livingSea?: LivingSea;
+      livingLand?: LivingLand;
+      cityLife?: CityLife;
+      scenery?: Scenery;
+    };
   }
 }
 
@@ -280,12 +319,22 @@ async function boot(): Promise<void> {
   loading(3, 'Preparing terrain…');
   const input = new BrowserInput(canvas, clock);
   const score = set === 'main' ? new StoryScore({ keys, air: texture }) : undefined;
+  const music = score && new Music();
+  if (score && music) {
+    music.makeRoom = (seconds, to) => {
+      score.makeRoom(seconds, to);
+    };
+    score.began = () => {
+      music.stop();
+    };
+  }
   const render = createThreeRenderService(canvas);
   const settings = new Settings(
     input,
     matchMedia('(prefers-reduced-motion: reduce)').matches,
     (level) => {
       score?.setVolume(level);
+      music?.setVolume(level);
     },
     render.quality.preset,
     params.has('debug'),
@@ -364,34 +413,38 @@ async function boot(): Promise<void> {
   let habitats: HabitatSystem | undefined;
   let builder: Builder | undefined;
   let vehicles: Vehicles | undefined;
+  const keptOpen = streamed
+    ? keepOpen(content.bundle, [
+        {
+          at: [craftOrigin[0], craftOrigin[2]],
+          radius: 5.5,
+          reason: 'The survey craft needs space around it.',
+        },
+        {
+          at: [streamed.spawnPoint()[0], streamed.spawnPoint()[2]],
+          radius: 3,
+          reason: 'Too close to the landing place.',
+        },
+        ...shelfPassages.map(({ position: [x, , z] }) => ({
+          at: [x, z] as const,
+          radius: 9,
+          reason: 'That would block the way through.',
+        })),
+        ...builtOver().map((place) => ({
+          ...place,
+          reason: 'The old stone will not take a footing.',
+        })),
+      ])
+    : [];
   const kit = streamed
-    ? new Expedition(
-        content.bundle,
-        bus,
-        () => clock.elapsed,
-        keepOpen(content.bundle, [
-          {
-            at: [craftOrigin[0], craftOrigin[2]],
-            radius: 5.5,
-            reason: 'The survey craft needs space around it.',
-          },
-          {
-            at: [streamed.spawnPoint()[0], streamed.spawnPoint()[2]],
-            radius: 3,
-            reason: 'Too close to the landing place.',
-          },
-          ...shelfPassages.map(({ position: [x, , z] }) => ({
-            at: [x, z] as const,
-            radius: 9,
-            reason: 'That would block the way through.',
-          })),
-        ]),
-      )
+    ? new Expedition(content.bundle, bus, () => clock.elapsed, keptOpen)
     : undefined;
   if (kit) {
     persistence.register(kit.saveProvider());
     persistence.register(kit.survival.saveProvider());
   }
+  const outing = kit && new Outing(() => kit.settled);
+  if (outing) persistence.register(outing.saveProvider());
   const sky = streamed ? new Sky() : undefined;
   if (sky) persistence.register(sky.saveProvider());
 
@@ -438,7 +491,7 @@ async function boot(): Promise<void> {
           kit,
           () => player.movementMode,
           () => settings.values.reducedMotion,
-          (position) => habitats?.dock(position) ?? null,
+          (position) => vehicles?.outlet() ?? habitats?.dock(position) ?? null,
         )
       : undefined;
   // What is worn, less what the cold and a bad fall take off it.
@@ -454,6 +507,19 @@ async function boot(): Promise<void> {
     },
   };
   let survival: SurvivalSystem | undefined;
+  let land: LivingLand | undefined;
+  let townsfolk: CityLife | undefined;
+  let cityParts: ReturnType<typeof cityControls> | undefined;
+  const sail: SailGear | undefined =
+    kit && !orbitOnly
+      ? new SailGear(
+          updrafts,
+          () => kit.loadout.glideSpeed,
+          () => player.sailing,
+          () => settings.values.reducedMotion,
+          (draft) => draft !== 0 || !!cityParts?.wellOpen,
+        )
+      : undefined;
   const difficulty = kit && {
     current: () => kit.survival.mode,
     choose: (mode: SurvivalMode) => {
@@ -467,17 +533,33 @@ async function boot(): Promise<void> {
           prepareGround: streamed.prepareGround.bind(streamed),
           hasReserve: () => gear.reserve,
           ...(suit && { suit: () => suit }),
-          gust: () => survival?.gust ?? null,
+          gust: () => cityParts?.gust(survival?.gust ?? null) ?? survival?.gust ?? null,
+          shove: () => land?.shove ?? townsfolk?.shove ?? null,
           ...(skimmer && { drive: skimmer.hand }),
-          ride: () => vehicles?.ride() ?? null,
+          ride: () => vehicles?.ride() ?? cityParts?.lifts.ride() ?? null,
+          // Air that rises under somebody sets them down as gently as a ladder would.
+          onLadder: (feet) => (habitats?.onLadder(feet) ?? false) || (sail?.rise(feet) ?? 0) > 2,
+          ...(sail && { sail: sail.under }),
           risingCurrent: (feet) => !!localLight?.bank.solved && inReturnFlow(feet),
           inAirStream: (feet) => shelfControl?.inAirStream(feet) ?? false,
         }
       : {},
   );
   const basinControl = streamed && !orbitOnly ? basinMechanism(content, interaction) : null;
+  const city = streamed
+    ? mountCity({ physics, bus, render: cullTerrain(render), world })
+    : undefined;
+  if (city && !orbitOnly)
+    cityParts = cityControls(content, interaction, city.works, player, {
+      still: () => settings.values.reducedMotion,
+      wind: (feet) => cityWind(feet, clock.elapsed, sky?.wind),
+    });
   const mechanisms =
-    streamed && !orbitOnly ? [basinControl, shelfControl].filter((system) => system !== null) : [];
+    streamed && !orbitOnly
+      ? [basinControl, shelfControl, ...(cityParts?.dials ?? [])].filter(
+          (system) => system !== null,
+        )
+      : [];
   const physical = mechanisms.map((system) => system.binding());
   if (physical.length) persistence.register(puzzleSave(physical));
   let removeStage: (() => void) | undefined;
@@ -513,10 +595,15 @@ async function boot(): Promise<void> {
   const removeLookout = localLight
     ? mountLookout(masonry, localLight.puzzle, () => localLight.bank.solved)
     : undefined;
-  const removeReturn =
-    streamed && localLight
-      ? mountReturn(services, streamed, localLight.puzzle, () => localLight.bank.solved, {
-          register: () => interaction.register(returnTarget, 'use'),
+  // One stands at the end of each long way out. Both go back to the landing.
+  const shaft = cityParts?.dials[0]?.binding();
+  const removeReturns = [
+    { cradle: returnCradle, latch: localLight },
+    { cradle: courtCradle, latch: shaft },
+  ].map(({ cradle, latch }) =>
+    streamed && latch
+      ? mountReturn(services, streamed, cradle, latch.puzzle, () => latch.bank.solved, {
+          register: () => interaction.register(cradle.target, 'use'),
           move: (position) => {
             player.saveProvider().restore({
               position: [...position],
@@ -530,7 +617,8 @@ async function boot(): Promise<void> {
             player.setRelocating(active);
           },
         })
-      : undefined;
+      : undefined,
+  );
   const stopLight =
     localLight && ribs
       ? bus.on('puzzle:state-changed', ({ puzzle, state }) => {
@@ -569,10 +657,18 @@ async function boot(): Promise<void> {
         basinArt?.pose(clock.elapsed, settings.values.reducedMotion, sky?.wind);
         shelf?.update(clock.elapsed, settings.values.reducedMotion);
         ruinsSeabed?.update();
+        city?.update(
+          clock.paused ? 0 : dt,
+          clock.elapsed,
+          settings.values.reducedMotion,
+          render.camera.position.toArray(),
+          sky,
+        );
       },
       dispose() {
         removeScene();
-        removeReturn?.();
+        city?.dispose();
+        for (const remove of removeReturns) remove?.();
         removeLookout?.();
         removeDivide?.();
         stopLight?.();
@@ -589,7 +685,11 @@ async function boot(): Promise<void> {
       },
     },
     ...(streamed && !orbitOnly
-      ? [routeHud(uiRoot), storyReader(uiRoot, () => settings.values.commentary, staging)]
+      ? [
+          routeHud(uiRoot),
+          attentionHud(uiRoot),
+          storyReader(uiRoot, () => settings.values.commentary, staging),
+        ]
       : []),
     createPauseMenu(
       uiRoot,
@@ -638,27 +738,63 @@ async function boot(): Promise<void> {
       update: () => (status.frames = clock.frame),
     },
   ];
+  // The explorer and their home, to the ear. It joins the mix with the first sound.
+  let scanning = () => 0;
+  let own: OwnSounds | undefined;
+  if (kit && !orbitOnly) {
+    const aboard = () => !!vehicles?.piloted;
+    const flow = new FlowVoice();
+    const space = new Space({ within: (position) => enclosureAt(kit, position), aboard });
+    const machines = new MachineVoices(
+      () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home)),
+      (position) => space.muffle(position),
+    );
+    own = new OwnSounds(
+      {
+        mode: () => player.movementMode,
+        floor: (feet) => floorAt(kit, feet),
+        onLadder: (feet) => !!habitats?.onLadder(feet),
+        aboard,
+        towing: () => player.towing,
+        lamp: () => !!gear.shining,
+        scan: () => scanning(),
+      },
+      flow,
+    );
+    audio.attach(space, space);
+    audio.attach(flow);
+    audio.attach(machines);
+    systems.push(space, machines, own);
+  }
   // Carrying and making things. Every part reads the one expedition record.
   let deposits: Deposits | undefined;
+  let decoys: Decoys | undefined;
   let salvage: Salvage | undefined;
-  let pick: ReturnType<typeof surveyPick> | undefined;
-  let cutter: ReturnType<typeof arcCutter> | undefined;
-  if (kit && skimmer) {
+  let diver: Breath | undefined;
+  let recorder: ScannerSystem | undefined;
+  let samples: LivingSamples | undefined;
+  let tools: HandTools | undefined;
+  let alive: ReturnType<typeof sampledHerds> = {};
+  if (kit && skimmer && outing) {
     const still = () => settings.values.reducedMotion;
     const breathe = (fraction: number) => player.refillAir(fraction);
     // Returns why it could not be used, and only takes one from the pack when it was.
     const use = ({ id, use }: Pick<ItemDefinition, 'id' | 'use'>): string | null => {
-      const refusal = use?.charge
-        ? vehicles?.piloted
-          ? vehicles.recharge(use.charge)
-          : skimmer.recharge(use.charge)
-        : use?.breath
-          ? breathe(use.breath)
-            ? null
-            : 'Your air is already full.'
-          : use
-            ? kit.survival.take(use)
-            : 'That cannot be used.';
+      const refusal = use?.lure
+        ? (decoys?.drop(id, use.lure) ?? null)
+        : use?.charge
+          ? vehicles?.piloted
+            ? vehicles.recharge(use.charge)
+            : habitats?.hungry
+              ? habitats.recharge(use.charge)
+              : skimmer.recharge(use.charge)
+          : use?.breath
+            ? breathe(use.breath)
+              ? null
+              : 'Your air is already full.'
+            : use
+              ? kit.survival.take(use)
+              : 'That cannot be used.';
       if (!refusal) kit.consume(id);
       return refusal;
     };
@@ -671,12 +807,27 @@ async function boot(): Promise<void> {
     });
     habitats.harbour = vehicles;
     builder = new Builder(uiRoot, kit, habitats, still, vehicles);
-    const menu = new KitMenu(uiRoot, kit, use, builder);
+    const watch = new OutingSystem(uiRoot, kit, outing, {
+      aboard: () => !!vehicles?.piloted,
+      pinned: () => settings.values.showGoal,
+    });
     deposits = new Deposits(interaction, kit, still);
     salvage = new Salvage(interaction, kit, still);
-    pick = surveyPick();
-    cutter = arcCutter();
-    survival = new SurvivalSystem(uiRoot, kit, interaction, {
+    decoys = new Decoys(
+      kit,
+      interaction,
+      () =>
+        vehicles?.piloted
+          ? 'Not from in here.'
+          : habitats?.here()
+            ? 'It would only keep you awake in here.'
+            : null,
+      still,
+    );
+    systems.push(decoys);
+    samples = new LivingSamples(interaction, kit, () => alive);
+    tools = new HandTools(kit, { deposits, salvage, samples });
+    const rescue: Rescue = {
       aboard: () => !!vehicles?.piloted,
       async bring(feet, yaw, call) {
         const here = player.saveProvider().capture().position;
@@ -692,7 +843,7 @@ async function boot(): Promise<void> {
             mode: 'walking',
           });
           // A room's floor and walls have to be there before anybody stands in it.
-          habitats?.arrive();
+          habitats?.arrive(feet);
         } catch (error) {
           // A failed fetch may have let go of the ground they were standing on.
           await streamed?.prepareGround(here);
@@ -702,19 +853,33 @@ async function boot(): Promise<void> {
         }
       },
       still,
-    });
+    };
+    survival = new SurvivalSystem(uiRoot, kit, interaction, rescue);
+    const wayBack = new WayBack(uiRoot, kit, rescue);
+    const homes = new HomePage(kit, habitats, wayBack);
+    const menu = new KitMenu(uiRoot, kit, use, builder, homes, watch.page);
     systems.push(
       survival,
       deposits,
       salvage,
+      samples,
       skimmer,
-      new Breath(() => !!vehicles?.piloted, still),
+      (diver = new Breath(
+        () => !!vehicles?.piloted,
+        still,
+        (out, effort) => {
+          own?.breathe(out, effort);
+        },
+      )),
       new SurveyCraft(interaction, kit.craft, open, () => menu.working, still),
       habitats,
       vehicles,
       builder,
+      new HomeWatch(uiRoot, kit, habitats),
+      wayBack,
       menu,
       new ItemFeed(uiRoot, kit),
+      watch,
       {
         id: 'expedition',
         order: interaction.order,
@@ -735,7 +900,7 @@ async function boot(): Promise<void> {
           const say = (text: string) => {
             bus.emit('ui:notification', { kind: 'system', text });
           };
-          if (input.wasPressed('recharge')) {
+          if (input.wasPressed('recharge') && !vehicles?.seal()) {
             const cell = carried('charge');
             const refusal = cell ? use(cell) : 'No power cell in your pack.';
             if (refusal) say(refusal);
@@ -759,13 +924,43 @@ async function boot(): Promise<void> {
           }
         },
         dispose() {
-          pick?.dispose();
-          cutter?.dispose();
+          tools?.dispose();
         },
       },
     );
   }
   if (streamed && !orbitOnly) {
+    const still = () => settings.values.reducedMotion;
+    const calibrated = () =>
+      gear.receiver || !!basinControl?.calibrated || physical.some(({ bank }) => bank.solved);
+    const receiver = new Receiver(false, undefined, {
+      extended: () => gear.receiver,
+      root: uiRoot,
+      calibrated,
+    });
+    const hands = new FirstPersonKit(
+      () => player.movementMode,
+      () => settings.values.reducedMotion,
+      () => makeFieldKit(render.assets, bus),
+      () => player.bracing,
+      () => player.gliding,
+      () => interaction.scanInFocus,
+      () => {
+        const { stroke, tool } = tools?.view(clock.elapsed) ?? { stroke: null, tool: null };
+        return { stroke, tool, drive: skimmer?.view ?? null };
+      },
+      {
+        scan: () => recorder?.progress ?? 0,
+        signal: () => receiver.reading,
+        calibrated,
+        hour: () => (sky ? hourAt(sky.seconds) : null),
+        lungs: () => diver?.lungs ?? null,
+        handling: (item) => {
+          const use = kit?.items.get(item)?.use;
+          return use ? (use.charge ? 'slot' : 'supply') : null;
+        },
+      },
+    );
     systems.push(
       new Seeps(() => settings.values.reducedMotion),
       ...(basinControl
@@ -788,32 +983,12 @@ async function boot(): Promise<void> {
           ]
         : []),
       gear,
-      new Receiver(false, undefined, {
-        extended: () => gear.receiver,
-        root: uiRoot,
-        calibrated: () =>
-          gear.receiver || !!basinControl?.calibrated || physical.some(({ bank }) => bank.solved),
-      }),
-      new FirstPersonKit(
-        () => player.movementMode,
-        () => settings.values.reducedMotion,
-        () => makeFieldKit(render.assets, bus),
-        () => player.bracing,
-        () => player.gliding,
-        () => interaction.scanInFocus,
-        () => {
-          const pose = salvage?.pose;
-          const drive = skimmer?.view ?? null;
-          if (pose && pose.stroke !== null)
-            return { stroke: pose.stroke, tool: (pose.cutting && cutter?.mesh) || null, drive };
-          const tier = deposits?.pose.material === 'plant' ? 0 : (kit?.loadout.toolTier ?? 0);
-          return {
-            stroke: deposits?.pose.stroke ?? null,
-            tool: (tier > 1 ? cutter?.mesh : tier === 1 ? pick?.mesh : null) ?? null,
-            drive,
-          };
-        },
-      ),
+      ...(sail ? [sail] : []),
+      ...(cityParts?.systems ?? []),
+      receiver,
+      hands,
+      new HeadMotion(() => hands.motion, still),
+      new VisorFilm(() => hands.motion, still),
     );
   }
   if (set === 'mock' && !orbitOnly) {
@@ -833,42 +1008,74 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
+    scanning = () => scanner.progress;
+    recorder = scanner;
     const shining: Lamp[] = [];
     const pod = drifters(content);
+    const senses: Omit<LandSenses, 'indoors'> = {
+      craft: () => vehicles?.hullAt ?? null,
+      lamps: () => {
+        shining.length = 0;
+        const beam = gear.shining;
+        if (beam) shining.push(beam);
+        if (habitats) shining.push(...habitats.windows);
+        if (decoys) shining.push(...decoys.lamps);
+        return shining;
+      },
+      hulls: () =>
+        kit?.fleet.vessels.map((vessel) => ({
+          id: vessel.id,
+          position:
+            vessel === vehicles?.piloted ? (vehicles.hullAt ?? vessel.position) : vessel.position,
+          piloted: vessel === vehicles?.piloted,
+        })) ?? [],
+      lures: () => decoys?.lures ?? [],
+      cover: (at) => veils.cover(at),
+      quiet: () => (kit?.loadout.quiet ?? 1) * (player.crouched ? 0.6 : 1),
+      struck: (craft) => {
+        if (craft) vehicles?.shoved();
+        else survival?.shoved();
+      },
+      still: () => settings.values.reducedMotion,
+      watch: (id, discovery, site) => {
+        const offScan = scanner.register(id, discovery);
+        const offFocus = interaction.register(id, 'scan', site);
+        return () => {
+          offFocus();
+          offScan();
+        };
+      },
+    };
+    const veils = new Veils(senses);
+    const sea = new LivingSea(
+      {
+        ...senses,
+        solids: () => habitats?.windows ?? [],
+        gnawed: (id, share) => vehicles?.gnawed(id, share),
+      },
+      pod && {
+        pod,
+        shell: ({ assets }) => createMantle(assets),
+        charged: () => !!localLight?.bank.solved,
+      },
+    );
+    const shore = new LivingLand({ ...senses, indoors: () => !!habitats?.here() });
+    land = shore;
+    alive = sampledHerds(sea, shore);
+    townsfolk = new CityLife(senses, shore.land, {
+      wind: (at, seconds) => cityWind(at, seconds, sky?.wind),
+      columns: updrafts,
+      stones: [...fins, ...roofFins].map(([x, z, half]) => ({ at: [x, z], half })),
+      cups: cupPlaces,
+    });
     systems.push(
       scanner,
+      veils,
       new Wildlife(interaction, scanner),
-      new LivingSea(
-        {
-          craft: () => vehicles?.hullAt ?? null,
-          lamps: () => {
-            shining.length = 0;
-            const beam = gear.shining;
-            if (beam) shining.push(beam);
-            if (habitats) shining.push(...habitats.windows);
-            return shining;
-          },
-          solids: () => habitats?.windows ?? [],
-          still: () => settings.values.reducedMotion,
-          struck: (craft) => {
-            if (craft) vehicles?.shoved();
-            else survival?.shoved();
-          },
-          watch: (id, discovery, site) => {
-            const offScan = scanner.register(id, discovery);
-            const offFocus = interaction.register(id, 'scan', site);
-            return () => {
-              offFocus();
-              offScan();
-            };
-          },
-        },
-        pod && {
-          pod,
-          shell: ({ assets }) => createMantle(assets),
-          charged: () => !!localLight?.bank.solved,
-        },
-      ),
+      sea,
+      shore,
+      townsfolk,
+      new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),
       fieldGoals((id) => physical.some(({ puzzle, bank }) => puzzle === id && bank.solved)),
     );
@@ -880,6 +1087,7 @@ async function boot(): Promise<void> {
               scanner.progress,
               deposits?.progress ?? 0,
               salvage?.progress ?? 0,
+              samples?.progress ?? 0,
               builder?.progress ?? 0,
             );
           },
@@ -888,8 +1096,30 @@ async function boot(): Promise<void> {
       ),
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
     );
+    if (music && kit) {
+      const sea = systems.find((system) => system instanceof LivingSea);
+      const director = new MusicDirector(music, {
+        scored: () => score.playing,
+        fromHome: () => homeward(kit, render.camera.position),
+        threat: () => sea?.menace ?? 0,
+        giant: () => Math.min(Infinity, ...(sea?.giants ?? []).map(({ far }) => far)),
+        aboard: () => !!vehicles?.piloted,
+      });
+      audio.attach(music);
+      persistence.register(director.saveProvider());
+      systems.push(director);
+    }
     if (pod) audio.followSwimmers(pod.members.map(({ voice }) => voice));
   }
+  if (streamed)
+    systems.push(
+      new Scenery({
+        open: keptOpen,
+        built: () => habitats?.windows ?? [],
+        still: () => settings.values.reducedMotion,
+        stone: (material) => finish?.(material, 'rock'),
+      }),
+    );
   if (streamed)
     render.enableBasin(
       [
@@ -939,7 +1169,15 @@ async function startScene(
 
   if (import.meta.env.DEV || params.has('debug')) {
     const livingSea = systems.find((system) => system instanceof LivingSea);
-    window.__BTK__ = Object.assign(services, livingSea && { livingSea });
+    const livingLand = systems.find((system) => system instanceof LivingLand);
+    const cityLife = systems.find((system) => system instanceof CityLife);
+    const scenery = systems.find((system) => system instanceof Scenery);
+    window.__BTK__ = Object.assign(services, {
+      ...(livingSea && { livingSea }),
+      ...(livingLand && { livingLand }),
+      ...(cityLife && { cityLife }),
+      ...(scenery && { scenery }),
+    });
     console.info('[debug] services exposed as window.__BTK__');
   }
 

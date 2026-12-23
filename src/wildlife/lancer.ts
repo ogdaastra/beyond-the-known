@@ -1,4 +1,6 @@
+import type { Vec3 } from '../contracts';
 import { apart, clamp, lit, Rover, type Sea } from './sea';
+import { away, within } from './neighbours';
 import type { Point } from './round';
 
 export type LancerMood = 'away' | 'circling' | 'stalking' | 'dashing' | 'veering';
@@ -7,7 +9,8 @@ const UNSEEN = 30;
 
 /**
  * Hunts shoals from dusk until dawn: long circles, a slow drop below them, then one rush straight
- * through. It has no interest in people, and turns away from their lamps and motors.
+ * through. It has no interest in people, and turns away from their lamps and motors. It gives way
+ * to anything larger than itself, and goes round ground that somebody is keeping.
  */
 export class Lancer {
   readonly rover = new Rover(0.9);
@@ -18,8 +21,10 @@ export class Lancer {
   private wait = 6;
   private angle = 0;
   private readonly goal: Point = [0, 0, 0];
+  /** What it last turned away from. */
+  private readonly from: Point = [0, 0, 0];
 
-  update(sea: Sea, dt: number, prey: { readonly middle: Point } | null): void {
+  update(sea: Sea, dt: number, prey: { readonly middle: Vec3 } | null): void {
     const { rover, goal } = this;
     const { visitor } = sea;
     const { position: p } = rover;
@@ -57,12 +62,23 @@ export class Lancer {
       if (glare > 0.3 || (visitor.noise > 0.5 && seen < 12) || seen < 2.6) {
         this.mood = 'veering';
         this.wait = 6;
+        for (const k of [0, 1, 2] as const) this.from[k] = visitor.position[k];
       }
+    const { giants, guards, clap } = sea.around;
+    const large = within(p, giants, 4) ?? within(p, guards, 1.5);
+    if (large && this.mood !== 'dashing') {
+      this.mood = 'veering';
+      this.wait = Math.max(this.wait, 3);
+      for (const k of [0, 1, 2] as const) this.from[k] = large.position[k];
+    }
+    // Thunder spoils a stalk. It has to begin again.
+    if (clap > 0.7 && this.mood === 'stalking') {
+      this.mood = 'circling';
+      this.wait = 14;
+    }
     if (this.mood === 'veering' || !prey || !up) {
-      const k = 22 / Math.max(0.5, seen);
-      goal[0] = p[0] + (p[0] - visitor.position[0]) * k;
+      away(goal, p, this.mood === 'veering' ? this.from : visitor.position, 22);
       goal[1] = p[1] - 1.5;
-      goal[2] = p[2] + (p[2] - visitor.position[2]) * k;
       rover.swim(sea, dt, goal, 4.2, 2.2);
       if (this.wait <= 0) {
         this.mood = 'circling';

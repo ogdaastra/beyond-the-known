@@ -1,5 +1,6 @@
 import {
   entityId,
+  type EntityId,
   type GameServices,
   type PuzzleId,
   type Unsubscribe,
@@ -8,12 +9,26 @@ import {
 import { Stonework } from './stonework';
 import type { StreamedWorld } from './world';
 
-export const returnTarget = entityId('world_return_cradle');
+/** Somewhere to stand and be taken back to the landing. */
+interface Cradle {
+  readonly target: EntityId;
+  readonly position: Vec3;
+}
+export const returnCradle: Cradle = {
+  target: entityId('world_return_cradle'),
+  position: [-21, -24.45, -225.45],
+};
+/** Against the west wall of the court, beside the benches. */
+export const courtCradle: Cradle = {
+  target: entityId('city_return_cradle'),
+  position: [180, 25.05, 115.4],
+};
 
 // The return is optional. Keep the swim and the long way home available.
 export function mountReturn(
   { bus, render, physics }: GameServices,
   world: StreamedWorld,
+  { target: returnTarget, position }: Cradle,
   puzzle: PuzzleId,
   active: () => boolean,
   {
@@ -27,7 +42,6 @@ export function mountReturn(
   },
 ) {
   const cradle = new Stonework();
-  const position: Vec3 = [-21, -24.45, -225.45];
   const blue = 0x153148,
     gold = 0xf0aa5f,
     opal = 0x94fffa;

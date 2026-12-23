@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { within } from './neighbours';
 import { apart, lit, type Sea } from './sea';
 
 interface Rooted {
@@ -12,8 +13,8 @@ interface Rooted {
 }
 
 /**
- * Rooted animals that open in the dark. Lamplight, or anything coming at them quickly, draws them
- * in, and the alarm runs from each to its neighbours.
+ * Rooted animals that open in the dark. Lamplight, anything coming at them quickly, or the push of
+ * a large body going over draws them in, and the alarm runs from each to its neighbours.
  */
 export class Bed {
   readonly each: readonly Rooted[];
@@ -61,20 +62,25 @@ export class Bed {
   }
 
   update(sea: Sea, dt: number): void {
-    const { visitor, lamps, dark } = sea;
+    const { visitor, lamps, dark, around } = sea;
     this.hush = false;
     this.alarm = Math.max(0, this.alarm - dt);
-    // Half shut by day.
-    const want = 0.55 + 0.45 * dark;
+    // Half shut by day, and by any light in rough weather.
+    const want = (0.55 + 0.45 * dark) * (1 - 0.35 * around.storm);
+    const giant = within(this.middle, around.giants, this.radius);
+    const passing = giant ?? within(this.middle, around.hunters, this.radius - 4);
+    const push = giant ? giant.reach : 3;
     let started = 0;
     for (const one of this.each) {
       const far = visitor.near ? apart(one.at, visitor.position) : Infinity;
       const bright = dark > 0.25 && lit(lamps, one.at) > 0.12;
       const rush = far < 1 + 0.9 * Math.min(4, visitor.speed) + 3 * visitor.noise;
-      if (bright || rush) {
+      const pushed =
+        around.clap > 0.8 || (passing !== null && apart(one.at, passing.position) < push);
+      if (bright || rush || pushed) {
         if (one.shy <= 0 && one.out > 0.3) {
           // A little later for each step away, so that it runs through them as a wave.
-          one.wait = Math.min(0.9, far * 0.06);
+          one.wait = pushed && !rush ? (one.turn % 1) * 0.5 : Math.min(0.9, far * 0.06);
           started++;
         }
         one.shy = 3.5 + (one.turn % 2);

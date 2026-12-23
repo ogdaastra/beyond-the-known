@@ -207,6 +207,36 @@ export const creatureHabitSchema = z.enum([
   'furls',
   /** Enormous, on one long round, and takes no notice of anybody. */
   'roams',
+  /** Small and quick. Feeds by day round its burrows, and runs for them. */
+  'burrows',
+  /** Tall and slow. Sleeps on the sea bed, and walks the shore from dusk until dawn. */
+  'wades',
+  /** Shut tight under a shell until it rains. */
+  'comes_with_rain',
+  /** Circles in rising air by day, and roosts on high rock. */
+  'soars',
+  /** Very small, very many, and lit. Out over the plants after dusk. */
+  'swarms',
+  /** Rises from damp ground in mist and early light, and goes where the air goes. */
+  'drifts',
+  /** Curious. Comes to look at anything with a hull, and hides behind it. */
+  'visits_hulls',
+  /** Follows the hum of motors through the dark and grates at the plating. Shuns light. */
+  'gnaws_hulls',
+  /** Large, and grazes. Warns, then bluffs, then shoves anybody who still will not go. */
+  'stands_ground',
+  /** Rooted, tall and close together. Whoever is in it is hard to see. */
+  'veils',
+  /** Runs across open courts on three long legs, and stands out of the wind for each gust. */
+  'crosses_courts',
+  /** Grazes up the faces of standing stone, and moves only on the beat. */
+  'climbs_stone',
+  /** Heavy, and crops the ground in a line abreast. */
+  'grazes_in_line',
+  /** Turns in a column of warm air, thin enough to see through. */
+  'rides_warm_air',
+  /** Comes up out of deep water at night, and follows the one in front round the stones. */
+  'circles_at_night',
 ]);
 export type CreatureHabit = z.infer<typeof creatureHabitSchema>;
 
@@ -225,15 +255,28 @@ export const creatureDefinitionSchema = z
           .object({
             at: vec3Schema,
             radius: z.number().positive().max(60),
-            count: z.number().int().min(1).max(80),
+            count: z.number().int().min(1).max(160),
           })
           .strict(),
       )
       .optional(),
     /** A closed course that it follows for ever, in metres. */
     round: z.array(vec3Schema).min(4).optional(),
+    /** Where it spends the hours that do not suit it, when that is not on its grounds. */
+    roosts: z.array(vec3Schema).min(1).optional(),
     /** Discovery recorded when the creature is scanned. */
     scanDiscovery: stableIdSchema.optional(),
+    /** What it can spare, unharmed, once it is in the journal. Each animal then rests. */
+    sample: z
+      .object({
+        label: z.string().min(1).max(32),
+        item: stableIdSchema,
+        count: z.number().int().min(1).max(5),
+        seconds: z.number().min(0.2).max(6),
+        restSeconds: z.number().min(60),
+      })
+      .strict()
+      .optional(),
     spoilerTier: spoilerTierSchema,
   })
   .strict();
@@ -393,6 +436,10 @@ export const itemCategorySchema = z.enum([
   'mineral',
   'crystal',
   'organic',
+  /** Formed in heat, cold or pressure that nobody can touch with a bare glove. */
+  'extreme',
+  /** Few places have it. */
+  'rare',
   'salvage',
   'component',
   'supply',
@@ -438,6 +485,14 @@ export const itemEffectsSchema = z
     ratedMetres: z.number().positive().max(400),
     /** Turns aside this much of the harm from heat, fumes and pressure. */
     shielding: z.number().positive().max(1),
+    /** How much of the wearer animals still hear and see. Lower is better. */
+    quiet: z.number().positive().max(1),
+    /** Takes a sample from a living thing without hurting it. */
+    sampling: z.number().int().min(1).max(5),
+    /** Lifts and holds what is too hot, too cold or too unstable to touch. */
+    containment: z.number().int().min(1).max(5),
+    /** Metres per second over the ground under an open sail. */
+    glideSpeed: z.number().positive().max(16),
   })
   .partial()
   .strict();
@@ -495,6 +550,8 @@ export const itemDefinitionSchema = z
         mend: z.number().min(0).max(1),
         food: z.number().min(0).max(1),
         water: z.number().min(0).max(1),
+        /** Left in place, to be noticed instead of whoever left it. */
+        lure: z.enum(['light', 'hum']),
       })
       .partial()
       .strict()
@@ -524,9 +581,19 @@ export const recipeDefinitionSchema = z
     unlock: z.enum(['start', 'materials', 'blueprint']),
     /** How many separate plates a `blueprint` recipe is pieced together from. */
     fragments: z.number().int().min(1).max(6).optional(),
+    /** Made only at this kind of bench. Any fabricator will do when it is left out. */
+    station: z.enum(['galley']).optional(),
   })
   .strict();
 export type RecipeDefinition = z.infer<typeof recipeDefinitionSchema>;
+
+/** What only one kind of tool can do, however strong the others are. */
+export const toolNeedSchema = z.enum(['sampling', 'containment']);
+export type ToolNeed = z.infer<typeof toolNeedSchema>;
+
+/** How a material is taken. It sets the words, the sound and the movement of the hands. */
+export const gatherMethodSchema = z.enum(['gather', 'break', 'cut', 'harvest', 'extract']);
+export type GatherMethod = z.infer<typeof gatherMethodSchema>;
 
 /** A kind of gathering site and every place it is found. Placements are authored, never rolled. */
 export const depositDefinitionSchema = z
@@ -541,6 +608,21 @@ export const depositDefinitionSchema = z
     regrowSeconds: z.number().min(60),
     /** Metres of water it warms around it. Right beside it, that water scalds. */
     heatMetres: z.number().positive().max(40).optional(),
+    method: gatherMethodSchema.optional(),
+    needs: toolNeedSchema.optional(),
+    /** Comes away in this many pieces. Each takes `seconds` and gives `yields`. */
+    pieces: z.number().int().min(2).max(5).optional(),
+    /** Stays shut the rest of the time. */
+    opens: z.enum(['dark', 'rain']).optional(),
+    /** Seconds that it can be worked, and then cannot. `harm` is for anybody still at it then. */
+    rhythm: z
+      .object({
+        open: z.number().min(2).max(60),
+        shut: z.number().min(1).max(60),
+        harm: z.number().positive().max(0.5).optional(),
+      })
+      .strict()
+      .optional(),
     /**
      * `[x, z, scale]` on the ground, or on the sea bed. The order is permanent: saves refer to
      * a site by its index, so add new places at the end and never remove one.
@@ -557,6 +639,9 @@ export const salvagePartSchema = z
     part: stableIdSchema,
     label: z.string().min(1).max(32),
     toolTier: z.number().int().min(0).max(5).default(0),
+    needs: toolNeedSchema.optional(),
+    /** Another part of the same wreck that has to be dealt with first. */
+    after: stableIdSchema.optional(),
     seconds: z.number().min(0.2).max(8),
     yields: z.array(itemAmountSchema).max(4).default([]),
     /** Adds one fragment of the blueprint for this recipe or vehicle. */
@@ -607,6 +692,8 @@ export const moduleDefinitionSchema = z
       .object({ deposit: stableIdSchema, metres: z.number().positive().max(20) })
       .strict()
       .optional(),
+    /** How much nicer it makes a home. A comfortable home gives better rest. */
+    comfort: z.number().int().min(1).max(5).optional(),
     /** Can be harvested, then grows back. Playtime seconds. */
     grows: z
       .object({ yields: z.array(itemAmountSchema).min(1).max(3), seconds: z.number().min(60) })

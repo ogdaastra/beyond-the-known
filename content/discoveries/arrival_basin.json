@@ -21,7 +21,7 @@
       "body": "The flight log shows no impact, hull breach or thermal spike. Twelve minutes before touch-down, the navigation heading curved smoothly off transit onto a steady low-frequency bearing straight beneath this stone basin—then the drive coils cooled to ambient temperature.",
       "caption": "Recorder readout chimes softly against coastal wind."
     },
-    "relatedDiscoveries": ["basin_subterranean_hum"],
+    "relatedDiscoveries": ["basin_subterranean_hum", "city_contingency_transmitter"],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 0
@@ -51,7 +51,9 @@
     "relatedDiscoveries": [
       "basin_hollow_sounding",
       "basin_gravity_reading",
-      "basin_northern_rim_datum"
+      "basin_northern_rim_datum",
+      "basin_ledge_kites",
+      "city_ballast_spires"
     ],
     "reveals": ["pat_hollow_mass_anomaly"],
     "prerequisites": [],
@@ -83,7 +85,8 @@
       "basin_dry_channels",
       "basin_coastal_glyphs",
       "basin_sunken_rib_arch",
-      "ruins_submerged_ribs"
+      "ruins_submerged_ribs",
+      "city_viaduct_span"
     ],
     "reveals": ["pat_downward_orientation"],
     "prerequisites": [],
@@ -115,7 +118,8 @@
       "basin_split_blade_arches",
       "basin_radial_tide_pools",
       "basin_east_passage_fluting",
-      "ruins_liquid_wave_glyphs"
+      "ruins_liquid_wave_glyphs",
+      "basin_rain_walkers"
     ],
     "reveals": ["pat_downward_orientation"],
     "prerequisites": [],
@@ -151,7 +155,11 @@
       "basin_seabed_resonator",
       "basin_west_ridge_vent",
       "ruins_deep_signal_clarity",
-      "basin_long_back"
+      "basin_long_back",
+      "basin_quick_colony",
+      "basin_mist_bells",
+      "city_reflecting_pool_nodes",
+      "city_steady_fundamental_bar"
     ],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
@@ -182,7 +190,8 @@
     "relatedDiscoveries": [
       "basin_gravity_reading",
       "basin_compact_horizon",
-      "basin_chime_shell_echo"
+      "basin_chime_shell_echo",
+      "city_deep_void_sounding"
     ],
     "reveals": ["pat_hollow_mass_anomaly"],
     "prerequisites": [],
@@ -232,7 +241,9 @@
       "basin_subterranean_hum",
       "basin_tide_glass_fronds",
       "basin_dry_channels",
-      "basin_west_ridge_vent"
+      "basin_west_ridge_vent",
+      "basin_mist_bells",
+      "city_reflecting_pool_nodes"
     ],
     "reveals": ["pat_radial_pulse_sync", "pat_hollow_mass_anomaly"],
     "prerequisites": [],
@@ -256,7 +267,10 @@
       "basin_subterranean_hum",
       "ruins_phase_drifters",
       "basin_turning_shoal",
-      "basin_furling_bed"
+      "basin_furling_bed",
+      "basin_lit_clouds",
+      "basin_night_walkers",
+      "city_root_curtains"
     ],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
@@ -535,7 +549,13 @@
     "observation": "Soft-bodied swimmers rise from deep water after dark and hold about three metres from a lit lamp, facing it. They follow when it moves. A loud motor or a sudden rush sends them down again with one bright flash. Their own lights swell and fade together, roughly twelve seconds apart.",
     "trigger": "scan",
     "chapter": 2,
-    "relatedDiscoveries": ["basin_turning_shoal", "basin_furling_bed", "basin_dusk_rush"],
+    "relatedDiscoveries": [
+      "basin_turning_shoal",
+      "basin_furling_bed",
+      "basin_dusk_rush",
+      "basin_lit_clouds",
+      "basin_hull_company"
+    ],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 0
@@ -563,7 +583,12 @@
     "observation": "A heavy, plated animal lies in the middle of a circle of cleared sea bed. When something comes close and stays, it rises, spreads a rust-coloured crest and knocks five times. The knocks carry a long way through the water. It does not follow anything that backs out of the circle.",
     "trigger": "scan",
     "chapter": 2,
-    "relatedDiscoveries": ["ruins_acoustic_flutes", "basin_dusk_rush"],
+    "relatedDiscoveries": [
+      "ruins_acoustic_flutes",
+      "basin_dusk_rush",
+      "basin_frilled_grazer",
+      "basin_veil_stand"
+    ],
     "reveals": ["pat_liquid_coupling"],
     "prerequisites": [],
     "spoilerTier": 0
@@ -591,9 +616,208 @@
     "observation": "A single swimming animal, about thirty-six metres from nose to tail. Five pairs of flippers beat one after another along its sides. It keeps the same slow speed whatever is near it. Every twelve seconds or so a line of pale light starts at its head and runs to its tail.",
     "trigger": "scan",
     "chapter": 2,
-    "relatedDiscoveries": ["basin_turning_shoal", "ruins_phase_drifters", "basin_subterranean_hum"],
+    "relatedDiscoveries": [
+      "basin_turning_shoal",
+      "ruins_phase_drifters",
+      "basin_subterranean_hum",
+      "basin_empty_case"
+    ],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_quick_colony",
+    "region": "arrival_basin",
+    "type": "organism",
+    "title": "Runners Round Their Burrows",
+    "observation": "Small runners with three legs and a crest feed in short dashes round a cluster of burrows. When one raises its crest, all of them look. When one runs, all of them run. Every twelve seconds or so they stop together with their chins on the ground, and then go on eating.",
+    "trigger": "scan",
+    "chapter": 2,
+    "relatedDiscoveries": ["basin_subterranean_hum", "basin_ledge_kites", "basin_frilled_grazer"],
+    "reveals": ["pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_night_prints",
+    "region": "arrival_basin",
+    "type": "organism",
+    "title": "Three-Toed Prints",
+    "observation": "A trail of three-toed prints, set hard in old mud above the waterline. Each print is as wide as a hand and pressed deep. They come in threes, never in pairs, and there are three trails side by side. They lead along the shore and then into the sea.",
+    "trigger": "scan",
+    "location": {
+      "position": [-4, 1.25, -20],
+      "radius": 4
+    },
+    "chapter": 2,
+    "relatedDiscoveries": ["basin_night_walkers", "basin_silver_lines", "basin_empty_case"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_night_walkers",
+    "region": "arrival_basin",
+    "type": "organism",
+    "title": "Walkers on the Shore",
+    "observation": "Tall, three-legged animals that sleep folded on the sea bed and walk the shore after dark, one behind another. They stop to feel in the sand with a ring of soft feelers. If somebody comes close they stand up straight and wait. Their three-toed prints match the ones in the old mud.",
+    "trigger": "scan",
+    "chapter": 2,
+    "relatedDiscoveries": ["basin_night_prints", "basin_tide_glass_fronds"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_silver_lines",
+    "region": "arrival_basin",
+    "type": "organism",
+    "title": "Silver Lines on Dry Stone",
+    "observation": "Closed loops, two or three fingers wide, polished into bare rock. The same line has been followed so many times that the stone is lower there. Each loop has one flat grey stone lying on it, and that stone is not made of rock.",
+    "trigger": "scan",
+    "location": {
+      "position": [4, 8, 80],
+      "radius": 4
+    },
+    "chapter": 2,
+    "relatedDiscoveries": ["basin_rain_walkers", "basin_night_prints"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_rain_walkers",
+    "region": "arrival_basin",
+    "type": "organism",
+    "title": "What the Rain Opens",
+    "observation": "The flat stones on the silver lines are shells. In rain they lift, and a soft blue-green animal comes out and slides slowly along its line. It polishes the rock as it goes. When the rain stops it shuts again wherever it has got to.",
+    "trigger": "scan",
+    "chapter": 2,
+    "relatedDiscoveries": ["basin_silver_lines", "basin_dry_channels"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_ledge_kites",
+    "region": "arrival_basin",
+    "type": "organism",
+    "title": "Gliders over the Ridge",
+    "observation": "Broad, thin-winged gliders that circle in warm air above high rock and hardly ever beat their wings. Now and then one folds, drops, and cuts a line across the water with a keel under its head. They leave the sky before bad weather comes, and long before anything on the ground takes notice.",
+    "trigger": "scan",
+    "chapter": 2,
+    "relatedDiscoveries": ["basin_quick_colony", "basin_compact_horizon"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_lit_clouds",
+    "region": "arrival_basin",
+    "type": "organism",
+    "title": "Lights over the Fans",
+    "observation": "Clouds of tiny lit fliers rise over plants once the sun is down. Waves of brightness cross the whole cloud from one side to the other. They open round a person who walks through and close again behind. A lamp draws them. A loud noise puts all of them out at once.",
+    "trigger": "scan",
+    "chapter": 2,
+    "relatedDiscoveries": ["basin_tide_glass_fronds", "basin_lamp_company"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_mist_bells",
+    "region": "arrival_basin",
+    "type": "organism",
+    "title": "Bells in the Mist",
+    "observation": "Hollow, see-through bells that swell out of damp ground in mist and early light, let go, and drift where the air goes. Touched, one gives a clear note and shines. All of them brighten together about every twelve seconds, however far apart the wind has taken them.",
+    "trigger": "scan",
+    "chapter": 2,
+    "relatedDiscoveries": ["basin_radial_tide_pools", "basin_subterranean_hum"],
+    "reveals": ["pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_empty_case",
+    "region": "arrival_basin",
+    "type": "organism",
+    "title": "An Empty Case",
+    "observation": "The whole outer skin of an animal more than eight metres long, thin enough for daylight to come through. It is split along the back, and the edges curl outwards: something climbed out of it. Six hollow sleeves show where its legs were. No animal of that size has been seen on this shore.",
+    "trigger": "scan",
+    "location": {
+      "position": [-14, 3.7349390983581543, 56],
+      "radius": 6
+    },
+    "chapter": 2,
+    "relatedDiscoveries": ["basin_long_back", "basin_night_prints"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_hull_company",
+    "region": "arrival_basin",
+    "type": "organism",
+    "title": "Flat Swimmer Beside the Hull",
+    "observation": "A broad, flat animal comes in from the side and keeps level with a vehicle, one eye turned to the glass. It matches a slow hull for minutes at a time. A sudden burst of speed sends it off, and so does thunder. A parked hull it only settles under.",
+    "trigger": "scan",
+    "chapter": 2,
+    "relatedDiscoveries": ["basin_lamp_company", "basin_hooked_feeder"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_hooked_feeder",
+    "region": "arrival_basin",
+    "type": "organism",
+    "title": "Hooked Feeder on Metal",
+    "observation": "A segmented animal the length of an arm holds on with six hooks and draws a toothed plate back and forth. Its mouth is worn flat by mineral crust, and it does not tell crust from hull plating. It comes to the sound of motors, circles while it ticks, and lets go of anything that falls silent. It stays out of strong light.",
+    "trigger": "scan",
+    "chapter": 2,
+    "relatedDiscoveries": ["basin_hull_company"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_frilled_grazer",
+    "region": "arrival_basin",
+    "type": "organism",
+    "title": "Frilled Grazer on Open Ground",
+    "observation": "A three-legged grazer, taller than a person, crops the same stretch of open ground every day. When someone comes too near, it lifts its head, opens a wide frill and stamps. If they stay it runs at them and stops short. The tracks show the same thing each time: nothing that turned round was followed.",
+    "trigger": "scan",
+    "chapter": 2,
+    "relatedDiscoveries": ["basin_crested_ground", "basin_veil_stand", "basin_quick_colony"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_veil_stand",
+    "region": "arrival_basin",
+    "type": "organism",
+    "title": "Tall Weed in Close Stands",
+    "observation": "Blades more than two metres tall grow in tight rings, on land and on the sea bed alike. Small tracks and flattened places inside show that a good many animals wait here for something larger to lose interest. From a few metres away, nothing inside can be made out.",
+    "trigger": "scan",
+    "chapter": 2,
+    "relatedDiscoveries": ["basin_frilled_grazer", "basin_crested_ground"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
   }
 ]

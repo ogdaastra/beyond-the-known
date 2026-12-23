@@ -1,0 +1,72 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_fired_tile",
+    "name": "Fired tile",
+    "category": "component",
+    "description": "Hard, pale and light. One side can glow while you hold the other.",
+    "stack": 20,
+    "icon": "heat_tile",
+    "tint": "#e3a27f"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_rock_wool",
+    "name": "Rock wool",
+    "category": "component",
+    "description": "Spun stone in a soft grey mat. Keeps heat on one side of a wall.",
+    "stack": 20,
+    "icon": "wool",
+    "tint": "#aab0b4"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_solder",
+    "name": "Solder",
+    "category": "component",
+    "description": "A reel of soft metal that runs at a touch and sets bright.",
+    "stack": 20,
+    "icon": "solder",
+    "tint": "#dfe5ea"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_dense_plate",
+    "name": "Dense plate",
+    "category": "component",
+    "description": "A thin plate with the weight of a thick one. Deep water does not trouble it.",
+    "stack": 20,
+    "icon": "plate",
+    "tint": "#6f6a86"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_storm_coil",
+    "name": "Storm coil",
+    "category": "component",
+    "description": "Wire wound on storm glass. It fills with charge in the time it takes to look at it.",
+    "stack": 20,
+    "icon": "coil",
+    "tint": "#7fe0d2"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_timing_ring",
+    "name": "Timing ring",
+    "category": "component",
+    "description": "A sliced ring stone between two crystals. It keeps better time than any clock here.",
+    "stack": 20,
+    "icon": "ring",
+    "tint": "#b9a5ea"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_clear_membrane",
+    "name": "Clear membrane",
+    "category": "component",
+    "description": "Bell film backed with lichen paper. Breathes in one direction only.",
+    "stack": 20,
+    "icon": "membrane",
+    "tint": "#c9ecf2"
+  }
+]

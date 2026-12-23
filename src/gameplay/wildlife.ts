@@ -9,6 +9,7 @@ import {
   type GameServices,
   type GameSystem,
   type Unsubscribe,
+  type Vec3,
 } from '../contracts';
 import type { InteractionSystem } from './interaction-system';
 import type { ScannerSystem } from './scanner-system';
@@ -46,6 +47,8 @@ class Animal {
   private cooldown = 0;
   private glow = 0;
   private lowering = 0;
+  /** Seconds left of taking somebody else's word for it. */
+  private told = 0;
   private readonly rim;
   private readonly shell;
   private readonly detail = new LOD();
@@ -85,6 +88,17 @@ class Animal {
     const { x, y, z } = this.view.position;
     s.bus.emit('audio:cue', { cue, position: [x, y, z] });
   }
+  /** Something else took fright within `metres` of here. */
+  heed(s: Services, [x, , z]: Vec3, metres: number) {
+    const { x: px, z: pz } = this.view.position;
+    if (!this.view.visible || Math.hypot(px - x, pz - z) > metres) return;
+    this.told = 4;
+    this.calm = false;
+    if (this.resting) return;
+    this.resting = true;
+    this.quiet = 0;
+    this.call(s);
+  }
   hide(s: Services) {
     if (this.sensor) s.physics.removeCollider(this.sensor);
     this.sensor = null;
@@ -109,7 +123,8 @@ class Animal {
       p.y = y;
       this.call(s);
     }
-    if (this.resting) {
+    this.told = Math.max(0, this.told - dt);
+    if (this.resting && !this.told) {
       this.quiet = moving || loud ? 0 : this.quiet + dt;
       if ((distance > 4.5 && !loud) || distance >= 6 || this.quiet >= 5) {
         this.resting = false;
@@ -207,6 +222,18 @@ export class Wildlife implements GameSystem {
           (mode === 'walking' || mode === 'running' || mode === 'crouching')
         )
           this.landed = true;
+      }),
+    );
+    const heed = (at: Vec3, metres: number) => {
+      for (const animal of this.animals) animal.heed(s, at, metres);
+    };
+    this.release.push(
+      s.bus.on('wildlife:alarm', ({ position, metres }) => {
+        heed(position, metres);
+      }),
+      // Thunder overhead does as well as any alarm.
+      s.bus.on('weather:thunder', ({ distance }) => {
+        if (distance < 0.5) heed([-4, 0, -24], 40);
       }),
     );
     try {

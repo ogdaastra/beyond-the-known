@@ -12,14 +12,17 @@ import {
   type VehicleDefinition,
   type VehicleEffects,
 } from '../contracts';
+import { el } from './el';
 import type { Bench, CraftBlock, Expedition, Ingredient } from './expedition';
 import { whereabouts } from './field-bags';
 import { Vessel } from './fleet';
 import { icon } from './icons';
 import type { Inventory, Slot } from './inventory';
+import { button, type KitPage, type PageHost } from './kit-parts';
+import { materialGuide } from './material-guide';
 import './kit-menu.css';
 
-export type KitTab = 'pack' | 'make' | 'build' | 'guide';
+export type KitTab = 'pack' | 'make' | 'build' | 'homes' | 'plan' | 'guide';
 type Place = 'pack' | 'locker' | 'worn' | 'bay';
 interface Choice {
   readonly place: Place;
@@ -36,7 +39,17 @@ const slotNames: Record<EquipmentSlot, string> = {
   feet: 'Feet',
   drive: 'Drive',
 };
-const order = ['equipment', 'supply', 'component', 'salvage', 'crystal', 'mineral', 'organic'];
+const order = [
+  'equipment',
+  'supply',
+  'component',
+  'salvage',
+  'rare',
+  'extreme',
+  'crystal',
+  'mineral',
+  'organic',
+];
 const groups = [
   ['equipment', 'Equipment'],
   ['vehicles', 'Vehicle modules'],
@@ -86,7 +99,9 @@ export function describeEffects(effects: ItemEffects): string[] {
   const percent = (value: number) => `${String(Math.round((value - 1) * 100))}%`;
   const lines: string[] = [];
   if (effects.toolTier) lines.push('Breaks hard stone and crystal');
-  if (effects.toolTier && effects.toolTier > 1) lines.push('Cuts open sealed bays');
+  if (effects.toolTier && effects.toolTier > 1) lines.push('Cuts sealed bays and seams of ore');
+  if (effects.sampling) lines.push('Takes samples from living things without hurting them');
+  if (effects.containment) lines.push('Lifts what is too hot or too cold to touch');
   if (effects.buildMetres)
     lines.push(`Builds habitats up to ${String(effects.buildMetres)} metres away`);
   if (effects.gatherSpeed) lines.push(`Gathers ${percent(effects.gatherSpeed)} faster`);
@@ -105,6 +120,12 @@ export function describeEffects(effects: ItemEffects): string[] {
   if (effects.ratedMetres) lines.push(`Safe ${String(effects.ratedMetres)} metres deeper`);
   if (effects.shielding)
     lines.push(`Turns aside ${String(Math.round(effects.shielding * 100))}% of heat and pressure`);
+  if (effects.quiet && effects.quiet < 1)
+    lines.push(`Animals notice you ${String(Math.round((1 - effects.quiet) * 100))}% less`);
+  if (effects.glideSpeed)
+    lines.push(
+      `Glides at ${String(effects.glideSpeed)} metres a second. Hold jump in the air to open it`,
+    );
   return lines;
 }
 
@@ -124,17 +145,6 @@ export function describeModule(effects: VehicleEffects): string[] {
   if (noise) lines.push(`${by(noise)} ${noise > 1 ? 'louder' : 'quieter'}`);
   if (wear) lines.push(`Takes ${by(wear)} ${wear > 1 ? 'more' : 'less'} damage`);
   return lines;
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className = '',
-  ...children: (Node | string | null | undefined | false)[]
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  for (const child of children) if (child) node.append(child);
-  return node;
 }
 
 /** The pack, the fabricator and the field guide in one native modal. */
@@ -161,6 +171,8 @@ export class KitMenu implements GameSystem {
   private relock = false;
   private releasing = false;
   private leaving = false;
+  /** What to do once the kit is shut and the game is going again. */
+  private after: (() => void) | null = null;
   private frame = 0;
   private bar: HTMLElement | null = null;
 
@@ -169,6 +181,9 @@ export class KitMenu implements GameSystem {
     private readonly kit: Expedition,
     private readonly useItem: (item: ItemDefinition) => string | null = () => null,
     private readonly desk?: BuildDesk,
+    private readonly homes?: KitPage,
+    /** The expedition under way: its page, drawn again by `redraw` when a choice is made. */
+    private readonly plan?: (redraw: () => void) => Node[],
   ) {}
 
   get isOpen(): boolean {
@@ -186,6 +201,8 @@ export class KitMenu implements GameSystem {
       ['pack', 'Pack'],
       ['make', 'Make'],
       ...(this.desk ? ([['build', 'Build']] as const) : []),
+      ...(this.homes ? ([['homes', 'Homes']] as const) : []),
+      ...(this.plan ? ([['plan', 'Expedition']] as const) : []),
       ['guide', 'Field guide'],
     ] as const) {
       const control = this.button(text, () => {
@@ -218,15 +235,14 @@ export class KitMenu implements GameSystem {
     );
   }
 
-  private button(text: string, run: () => void, key?: string): HTMLButtonElement {
-    const control = el('button', '', text);
-    control.type = 'button';
-    control.onclick = run;
-    if (key) control.dataset['key'] = key;
-    return control;
-  }
+  private readonly button = button;
 
   private key(event: KeyboardEvent): void {
+    // Letters typed into a name are only letters.
+    if (event.target instanceof HTMLInputElement) {
+      if (event.key === 'Enter') event.target.blur();
+      return;
+    }
     const { inventory = [], build = [] } = this.services?.input.bindings() ?? {};
     const planning = build.includes(event.code);
     if ((planning || inventory.includes(event.code)) && !event.repeat) {
@@ -308,6 +324,9 @@ export class KitMenu implements GameSystem {
     services.clock.setPaused(false);
     services.bus.emit('engine:paused', { paused: false });
     if (this.relock) services.input.requestPointerLock();
+    const { after } = this;
+    this.after = null;
+    after?.();
   }
 
   private play(name: string): void {
@@ -323,6 +342,8 @@ export class KitMenu implements GameSystem {
       control.tabIndex = selected ? 0 : -1;
     }
     this.heading.textContent = this.bench?.name ?? 'Field kit';
+    const make = this.tabs.get('make');
+    if (make) make.textContent = this.bench?.verb ?? 'Make';
     this.body.setAttribute('aria-labelledby', `kit-tab-${tab}`);
     this.body.dataset['tab'] = tab;
     this.body.scrollTop = 0;
@@ -341,7 +362,14 @@ export class KitMenu implements GameSystem {
           ? this.makePage()
           : this.tab === 'build'
             ? this.buildPage()
-            : this.guidePage()),
+            : this.tab === 'homes'
+              ? this.homesPage()
+              : this.tab === 'plan' && this.plan
+                ? this.plan(() => {
+                    this.play('kit_move');
+                    this.draw();
+                  })
+                : this.guidePage()),
     );
     this.body.scrollTop = top;
     const power = this.bench?.power;
@@ -573,6 +601,9 @@ export class KitMenu implements GameSystem {
     return [
       ...levels.map(([name, level]) => `${name} ${String(Math.ceil(level * 100))}%`),
       `good to ${String(Math.round(rated))} m`,
+      ...(survival.rested > 0
+        ? [`well rested for ${String(Math.ceil(survival.rested / 60))} min`]
+        : []),
     ].join(' · ');
   }
 
@@ -765,10 +796,14 @@ export class KitMenu implements GameSystem {
 
   private makePage(): Node[] {
     const { kit, maker: bench } = this;
-    const known = kit.known();
+    const own = bench?.page && this.lend();
+    if (own) return bench.page.nodes(own);
+    const station = bench?.station;
+    const known = kit.known(station);
     // A blueprint with some plates found is worth seeing before it can be made.
     const partial = [...kit.recipes.values()].filter(
-      (recipe) => !kit.knows(recipe) && kit.fragments(recipe).found > 0,
+      (recipe) =>
+        recipe.station === station && !kit.knows(recipe) && kit.fragments(recipe).found > 0,
     );
     // Open on something useful: the last choice, then the tracked job, then one that can start.
     const first =
@@ -838,7 +873,8 @@ export class KitMenu implements GameSystem {
       );
       list.append(row);
     }
-    if (kit.recipes.size > known.length + partial.length)
+    const all = [...kit.recipes.values()].filter((recipe) => recipe.station === station);
+    if (all.length > known.length + partial.length)
       list.append(
         el('p', 'kit-hint', 'Handling new materials, and studying data plates, adds recipes.'),
       );
@@ -1000,6 +1036,34 @@ export class KitMenu implements GameSystem {
     this.working = 0;
   }
 
+  // -------------------------------------------------------------------------------- Homes
+
+  private homesPage(): Node[] {
+    const host = this.lend();
+    return (host && this.homes?.nodes(host)) ?? [];
+  }
+
+  /** What a page drawn by somebody else may do here. */
+  private lend(): PageHost | null {
+    const camera = this.services?.render.camera;
+    if (!camera) return null;
+    const { x, y, z } = camera.position;
+    return {
+      eye: [x, y, z],
+      yaw: camera.rotation.y,
+      redraw: () => {
+        this.draw();
+      },
+      say: (text, cue) => {
+        this.say(text, cue);
+      },
+      leave: (action) => {
+        this.after = action;
+        this.close();
+      },
+    };
+  }
+
   // -------------------------------------------------------------------------------- Build
 
   private buildPage(): Node[] {
@@ -1075,6 +1139,7 @@ export class KitMenu implements GameSystem {
       module.power < 0 && `Uses ${String(-rate)} charge a minute`,
       module.cell > 0 && `Holds ${String(module.cell)} charge`,
       module.spaces > 0 && `${String(module.spaces)} spaces for storage`,
+      module.comfort !== undefined && `Comfort ${String(module.comfort)}`,
     ].filter((line) => line !== false);
     const needs = kit.tally(module.ingredients, stores);
     const met = needs.every(({ held, count }) => held >= count);
@@ -1183,77 +1248,7 @@ export class KitMenu implements GameSystem {
 
   private guidePage(): Node[] {
     const { kit, services } = this;
-    const deposits = (services?.content.bundle.deposits ?? []).filter((d) => !d.deprecated);
-    const list = el('div', 'kit-guide');
-    let unseen = 0;
-    const entries = [
-      ...deposits.map(({ id, yields }) => ({
-        item: kit.items.get(yields[0]?.item ?? ''),
-        surveyed: kit.surveyed.has(id),
-      })),
-      // Salvage is known on sight. There is nothing to survey.
-      ...[...kit.items.values()]
-        .filter(({ category }) => category === 'salvage')
-        .map((item) => ({ item, surveyed: false })),
-    ];
-    for (const { item, surveyed } of entries) {
-      if (!item) continue;
-      const handled = kit.handled.has(item.id);
-      if (!surveyed && !handled) {
-        unseen++;
-        continue;
-      }
-      const uses = kit
-        .known()
-        .filter((recipe) => recipe.ingredients.some((part) => part.item === item.id))
-        .map((recipe) => kit.name(recipe.result.item));
-      list.append(
-        el(
-          'article',
-          '',
-          icon(item.icon, item.tint),
-          el(
-            'div',
-            '',
-            el('h3', '', item.name),
-            el('p', '', item.description),
-            el(
-              'p',
-              'kit-source',
-              surveyed || item.category === 'salvage'
-                ? item.source
-                : 'Hold the scan key at a site to learn where it occurs.',
-            ),
-            uses.length > 0 && el('p', 'kit-uses', `Used in ${uses.join(', ')}.`),
-          ),
-        ),
-      );
-    }
-    if (unseen)
-      list.append(
-        el(
-          'p',
-          'kit-hint',
-          `${String(unseen)} ${unseen === 1 ? 'material' : 'materials'} in these regions not recorded yet.`,
-        ),
-      );
-    const sleds = (services?.content.bundle.salvage ?? []).filter((sled) => !sled.deprecated);
-    const searched = sleds.filter(({ id, parts }) =>
-      parts.some(({ part }) => kit.opened.has(`${id}:${part}`)),
-    );
-    if (searched.length)
-      list.append(
-        el(
-          'p',
-          'kit-hint',
-          `Equipment sleds reached: ${String(searched.length)} of ${String(sleds.length)}. ${String(
-            searched.filter(({ id, parts }) =>
-              parts.every(({ part }) => kit.opened.has(`${id}:${part}`)),
-            ).length,
-          )} fully searched.`,
-        ),
-      );
-    return [list];
+    return services ? [materialGuide(kit, services.content.bundle)] : [];
   }
 
   update(): void {

@@ -63,5 +63,88 @@
     "use": {
       "water": 0.45
     }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_garden_greens",
+    "name": "Garden greens",
+    "category": "organic",
+    "description": "Crisp leaves from seed that came a very long way. They want to be eaten the same day, and rarely have to wait.",
+    "source": "Grows only where somebody has built a kitchen garden and kept the lamps on.",
+    "stack": 20,
+    "icon": "greens",
+    "tint": "#8fc05c"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_garden_stew",
+    "name": "Garden stew",
+    "category": "supply",
+    "description": "Greens, salt and a long time on the hob. It warms you to the fingers.",
+    "stack": 6,
+    "icon": "bowl",
+    "tint": "#d4883e",
+    "use": {
+      "food": 0.65,
+      "water": 0.2,
+      "warmth": 0.6,
+      "mend": 0.3
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_reef_broth",
+    "name": "Reef broth",
+    "category": "supply",
+    "description": "Clear, green and very hot. It smells of low tide.",
+    "stack": 6,
+    "icon": "bowl",
+    "tint": "#7fb06a",
+    "use": {
+      "food": 0.2,
+      "water": 0.4,
+      "warmth": 0.8
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_amber_tea",
+    "name": "Amber tea",
+    "category": "supply",
+    "description": "A little resin in hot water, with a leaf in it. Good for whatever aches.",
+    "stack": 6,
+    "icon": "mug",
+    "tint": "#ffad42",
+    "use": {
+      "water": 0.4,
+      "warmth": 0.25,
+      "mend": 0.4
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_drift_lamp",
+    "name": "Drift lamp",
+    "category": "supply",
+    "description": "A caged bulb on a weighted cord. Leave it somewhere and whatever likes light goes to it. Whatever does not keeps away.",
+    "stack": 4,
+    "icon": "drift_lamp",
+    "tint": "#ffd98a",
+    "use": {
+      "lure": "light"
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_thumper",
+    "name": "Thumper",
+    "category": "supply",
+    "description": "A small drum that beats twice, waits and beats again. Animals that listen for motors listen to this first.",
+    "stack": 4,
+    "icon": "thumper",
+    "tint": "#d98a5a",
+    "use": {
+      "lure": "hum"
+    }
   }
 ]

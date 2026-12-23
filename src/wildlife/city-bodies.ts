@@ -1,0 +1,422 @@
+import { DoubleSide, type BufferGeometry, type MeshStandardMaterial } from 'three';
+import type { CreatureHabit } from '../contracts';
+import { Flesh, type Ring } from './flesh';
+import type { Look } from './herd';
+import { hide, type Frame } from './skin';
+
+/** The ways of living that belong to one built place. */
+export type CityHabit = Extract<
+  CreatureHabit,
+  'crosses_courts' | 'climbs_stone' | 'grazes_in_line' | 'rides_warm_air' | 'circles_at_night'
+>;
+
+type Triple = readonly [number, number, number];
+const ring = (z: number, half: number, low: number, high: number, square = 2): Ring => ({
+  ...{ z, half, low, high, square },
+});
+const TURN = Math.PI * 2;
+/** In `limb.y`: a neck and head that can be let down. */
+const NECK = 10;
+
+// -------------------------------------------------------------------------------- Court strider
+
+/** `live` is its beat, how much of a stride it makes, and how far its head is down. */
+const stride: Frame = {
+  head: 'attribute vec3 live;',
+  normal: 'skinLight = 1.0;',
+  position: /* glsl */ `
+    float skinHop = 0.02 * live.y * abs(sin(live.x));
+    if (limb.y > 9.0) {
+      // The neck swings down from the shoulder until the beak is on the ground.
+      vec2 skinRoot = vec2(0.47, 0.1);
+      float skinBow = 2.15 * live.z * smoothstep(0.0, 0.5, limb.x) + 0.2 * live.y;
+      vec2 skinArm = transformed.yz - skinRoot;
+      transformed.yz = skinRoot + vec2(
+        skinArm.x * cos(skinBow) - skinArm.y * sin(skinBow),
+        skinArm.x * sin(skinBow) + skinArm.y * cos(skinBow));
+      transformed.y += skinHop + 0.012 * sin(live.x * 2.0) * live.y;
+    } else if (limb.y > 0.5) {
+      float skinStep = live.x + limb.y * 2.0944;
+      transformed.z += limb.x * limb.x * live.y * 0.17 * sin(skinStep);
+      transformed.y += limb.x * live.y * 0.1 * max(0.0, cos(skinStep)) + (1.0 - limb.x) * skinHop;
+    } else transformed.y += skinHop;
+  `,
+};
+
+function strider(): BufferGeometry {
+  const flesh = new Flesh().loft(
+    [
+      ring(0.2, 0.02, 0.44, 0.475),
+      ring(0.14, 0.058, 0.4, 0.505),
+      ring(0.06, 0.084, 0.375, 0.53),
+      ring(-0.03, 0.088, 0.37, 0.545),
+      ring(-0.12, 0.066, 0.392, 0.532),
+      ring(-0.2, 0.034, 0.43, 0.505),
+      ring(-0.27, 0.01, 0.46, 0.485),
+    ],
+    14,
+    (_x, _y, z, around) => {
+      if (around < -0.35) return [0xcbbfca];
+      // Bars across the back, like the joints between slabs.
+      const bar = Math.sin(z * 74) > 0.45 && around > 0.1;
+      return [bar ? 0x3b3549 : 0x7f748c, bar ? 0 : 0.04];
+    },
+  );
+  // Three legs: one ahead, two behind. A knot at the knee, and a small hard foot.
+  for (const [i, [x, z]] of (
+    [
+      [0, 0.1],
+      [-0.07, -0.08],
+      [0.07, -0.08],
+    ] as const
+  ).entries()) {
+    const out = i ? 1.7 : 1;
+    flesh.tube(
+      [
+        [x, 0.42, z],
+        [x * 1.3, 0.35, z + (i ? 0.035 : 0.045)],
+        [x * 1.5, 0.25, z + (i ? 0.055 : 0.06)],
+        [x * 1.6, 0.19, z + (i ? 0.03 : 0.035)],
+        [x * out, 0.09, z],
+        [x * out, 0.012, z - 0.005],
+        [x * out, 0, z + 0.022],
+      ],
+      (t) => 0.021 * (1 - t) ** 2 + 0.0078 + 0.007 * Math.exp(-(((t - 0.5) / 0.06) ** 2)),
+      ...[7, 1 + i],
+      (t) => [t > 0.86 ? 0x2a2533 : t > 0.45 && t < 0.56 ? 0xd59a6a : 0x5d546b],
+    );
+  }
+  // A thin neck, and a head that is mostly beak.
+  flesh.tube(
+    [
+      [0, 0.45, 0.1],
+      [0, 0.52, 0.165],
+      [0, 0.61, 0.185],
+      [0, 0.69, 0.19],
+      [0, 0.735, 0.215],
+      [0, 0.735, 0.27],
+      [0, 0.715, 0.35],
+    ],
+    (t) =>
+      0.03 * (1 - t) ** 3 + 0.012 + 0.017 * Math.exp(-(((t - 0.68) / 0.09) ** 2)) - 0.0085 * t ** 6,
+    ...[8, NECK],
+    (t) => [t > 0.82 ? 0x2a2533 : t > 0.62 ? 0xd59a6a : 0x8d8298, t > 0.62 && t < 0.72 ? 0.3 : 0],
+  );
+  return flesh.build();
+}
+
+// ---------------------------------------------------------------------------------- Fin climber
+
+/** `live` is its beat, its light, and how far through a step it is. */
+const inch: Frame = {
+  head: 'attribute vec3 live;',
+  normal: 'skinLight = live.y;',
+  position: /* glsl */ `
+    // The front goes first, and the back is drawn up after it.
+    float skinRear = smoothstep(0.24, -0.26, position.z);
+    transformed.z -= 0.075 * live.z * skinRear;
+    transformed.y += 0.028 * live.z * sin(3.14159 * skinRear);
+    if (limb.x > 0.0) {
+      transformed.y += 0.012 * limb.x * live.z * sin(limb.y * 1.7 + live.z * 9.0);
+      transformed.z += 0.006 * limb.x * sin(live.x * 0.9 + limb.y * 1.3);
+    }
+  `,
+};
+
+function climber(): BufferGeometry {
+  // Eight plates, each lying over the one behind it.
+  const rings: Ring[] = [ring(0.27, 0.05, 0, 0.022)];
+  const plates = 8;
+  for (let i = 0; i < plates; i++) {
+    const at = 0.25 - (i * 0.5) / plates;
+    const mid = 1 - (Math.abs(i - (plates - 1) / 2) / (plates / 2 + 0.4)) ** 2.4;
+    const half = 0.07 + 0.105 * mid;
+    const high = 0.026 + 0.056 * mid;
+    rings.push(ring(at, half * 0.96, 0, high * 0.86, 2.4));
+    rings.push(ring(at - 0.4 / plates, half * 1.04, 0, high * 1.1, 2.4));
+    rings.push(ring(at - 0.47 / plates, half * 0.93, 0, high * 0.84, 2.4));
+  }
+  rings.push(ring(-0.28, 0.03, 0, 0.014));
+  const flesh = new Flesh().loft(rings, 22, (x, _y, z, around) => {
+    if (around < -0.1) return [0x9f8f8a];
+    const t = ((0.25 - z) / 0.5) * plates;
+    const seam = t - Math.floor(t) > 0.86;
+    const ridge = Math.abs(x) < 0.018;
+    const lichen = Math.sin(x * 70 + z * 31) * Math.sin(z * 53) > 0.55;
+    return [
+      seam ? 0xe2a56c : ridge ? 0x8f8798 : lichen ? 0x7f8468 : 0x4a4459,
+      seam ? 1 : ridge ? 0.06 : 0,
+    ];
+  });
+  for (const side of [-1, 1])
+    for (let i = 0; i < 11; i++) {
+      const z = 0.2 - i * 0.042;
+      const wide = 0.1 + 0.07 * Math.sin(((i + 1) / 12) * Math.PI);
+      flesh.fin({
+        root: [
+          [side * wide, 0.014, z + 0.014],
+          [side * wide, 0.014, z - 0.014],
+        ],
+        tip: [
+          [side * (wide + 0.045), 0.003, z + 0.004],
+          [side * (wide + 0.045), 0.003, z - 0.008],
+        ],
+        ...{ thick: 0.008, steps: 2, tint: 0xb9a3a0, beat: 1 + i },
+      });
+    }
+  return flesh.build();
+}
+
+// ------------------------------------------------------------------------------- Terrace grazer
+
+/** `live` is its beat, how much of a step it makes, and how far its head is down. */
+const plod: Frame = {
+  head: 'attribute vec3 live;',
+  normal: 'skinLight = 1.0;',
+  position: /* glsl */ `
+    if (limb.y > 9.0) {
+      transformed.y -= limb.x * (0.2 * live.z + 0.018 * live.z * sin(live.x * 2.3));
+      transformed.z -= limb.x * 0.05 * (1.0 - live.z);
+      transformed.x += limb.x * 0.05 * sin(live.x * 0.33);
+    } else if (limb.y > 0.5) {
+      float skinStep = live.x + limb.y * 2.618;
+      transformed.z += limb.x * live.y * 0.09 * sin(skinStep);
+      transformed.y += limb.x * live.y * 0.05 * max(0.0, cos(skinStep));
+    } else {
+      transformed.x += 0.014 * live.y * sin(live.x);
+      transformed.y += 0.008 * sin(live.x * 0.5);
+    }
+  `,
+};
+
+function grazer(): BufferGeometry {
+  // One shell with seven ridges from end to end, set low over the legs.
+  const flesh = new Flesh().loft(
+    [
+      ring(0.74, 0.16, 0.3, 0.44, 2.6),
+      ring(0.68, 0.38, 0.24, 0.56, 2.6),
+      ring(0.5, 0.56, 0.2, 0.7, 2.5),
+      ring(0.24, 0.65, 0.18, 0.8, 2.4),
+      ring(-0.06, 0.67, 0.18, 0.835, 2.4),
+      ring(-0.36, 0.62, 0.19, 0.78, 2.4),
+      ring(-0.6, 0.48, 0.22, 0.66, 2.5),
+      ring(-0.76, 0.28, 0.27, 0.51, 2.5),
+      ring(-0.83, 0.09, 0.34, 0.42),
+    ],
+    56,
+    (x, _y, z, around) => {
+      if (around < -0.3) return [0x2f2a35];
+      const across = Math.asin(Math.max(-1, Math.min(1, x / 0.68)));
+      const ridge = Math.cos(across * 11) > 0.5;
+      const worn = Math.sin(z * 17 + x * 5) * Math.sin(z * 5.3 - x * 11) > 0.35;
+      if (around < 0.05) return [0xa88f86, 0.02];
+      return [ridge ? 0x9b8f92 : worn ? 0x70735c : 0x655b6a];
+    },
+  );
+  // A broad blunt head, mostly lip.
+  flesh.loft(
+    [
+      ring(1.06, 0.12, 0.2, 0.32, 3),
+      ring(1.03, 0.19, 0.17, 0.37, 3),
+      ring(0.92, 0.18, 0.19, 0.42, 2.6),
+      ring(0.8, 0.15, 0.24, 0.44),
+      ring(0.62, 0.16, 0.27, 0.46),
+    ],
+    16,
+    (x, y, z) => [
+      z > 1 ? 0xb99a8c : Math.abs(x) > 0.13 && y > 0.33 && z > 0.86 ? 0x15131a : 0x6d6070,
+    ],
+    [1, NECK],
+  );
+  for (let i = 0; i < 6; i++) {
+    const side = i % 2 ? 1 : -1;
+    const z = 0.44 - Math.floor(i / 2) * 0.45;
+    const x = side * 0.42;
+    flesh.tube(
+      [
+        [x * 0.9, 0.36, z],
+        [x, 0.24, z + 0.01],
+        [x * 1.04, 0.12, z],
+        [x * 1.05, 0.03, z + 0.01],
+        [x * 1.05, 0, z + 0.015],
+      ],
+      (t) => 0.115 - 0.03 * Math.sin(t * Math.PI) + 0.02 * t,
+      ...[10, 1 + (side > 0 ? 0 : 1.2) + Math.floor(i / 2) * 0.8],
+      (t) => [t > 0.8 ? 0x2a2530 : 0x5f5463],
+    );
+  }
+  return flesh.build();
+}
+
+// --------------------------------------------------------------------------------- Shaft glider
+
+/** A leaf of skin that banks and never beats. `live` is its beat, and the light through it. */
+const soar: Frame = {
+  head: 'attribute vec3 live; varying float skinThin;',
+  normal: /* glsl */ `
+    skinLight = live.y;
+    skinThin = limb.x;
+  `,
+  position: /* glsl */ `
+    float skinOut = abs(position.x);
+    transformed.y += 0.2 * skinOut * skinOut + 0.014 * limb.x * sin(live.x * 1.6 + position.z * 7.0);
+    if (limb.y > 5.0) transformed.x += 0.05 * limb.x * sin(live.x * 1.2 - limb.x * 3.0);
+  `,
+  shared: 'varying float skinThin;',
+  tone: /* glsl */ `
+    // Veins fan out from the root, and fork.
+    float skinAngle = atan(skinPoint.z + 0.35, abs(skinPoint.x) + 0.02);
+    float skinVein = smoothstep(0.4, 0.5, abs(fract(skinAngle * 3.4) - 0.5))
+      + 0.6 * step(0.45, skinThin) * smoothstep(0.42, 0.5, abs(fract(skinAngle * 6.8 + 0.25) - 0.5));
+    diffuseColor.rgb *= 1.0 - 0.4 * min(1.0, skinVein) * step(0.02, skinThin);
+  `,
+  shine: /* glsl */ `
+    skinShine = skinGlowing * (1.0 - 0.6 * min(1.0, skinVein));
+    gl_FragColor.a = skinThin > 0.02 ? 0.5 + 0.4 * min(1.0, skinVein) : 0.95;
+  `,
+};
+
+function glider(): BufferGeometry {
+  const flesh = new Flesh().loft(
+    [
+      ring(0.3, 0.008, -0.008, 0.008),
+      ring(0.22, 0.03, -0.022, 0.024),
+      ring(0.06, 0.036, -0.026, 0.03),
+      ring(-0.14, 0.02, -0.014, 0.018),
+      ring(-0.3, 0.006, -0.004, 0.006),
+    ],
+    10,
+    (_x, _y, _z, around) => [around > 0 ? 0xa58a92 : 0xe9dcd8],
+  );
+  const rows = 16;
+  for (const side of [-1, 1])
+    flesh.sheet(
+      Array.from({ length: rows + 1 }, (_, n) => {
+        const t = n / rows;
+        // Nearly round from above, like the key of a tree.
+        const deep = Math.sqrt(Math.max(0, 1 - t ** 2.4));
+        return {
+          lead: [side * (0.02 + 0.8 * t), 0.004, 0.02 + 0.24 * deep - 0.1 * t] as const,
+          trail: [side * (0.02 + 0.8 * t), 0, -0.02 - 0.36 * deep - 0.1 * t] as const,
+          along: Math.max(0.03, t),
+        };
+      }),
+      5,
+      (along, chord) => {
+        const edge = chord < 0.08 || chord > 0.92 || along > 0.95;
+        return [edge ? 0xe7a88a : 0xeadfdc, edge ? 0.7 : 0.42];
+      },
+    );
+  flesh.fin({
+    root: [
+      [0.012, 0, -0.26],
+      [-0.012, 0, -0.26],
+    ],
+    tip: [
+      [0.03, 0, -0.78],
+      [-0.03, 0, -0.78],
+    ],
+    ...{ thick: 0.006, steps: 7, tint: 0xe7a88a, edge: 0xfff0e2, glow: 0.4, beat: 6 },
+  });
+  return flesh.build();
+}
+
+const leaf = (): MeshStandardMaterial => {
+  const material = hide(0.5);
+  material.side = DoubleSide;
+  material.transparent = true;
+  return material;
+};
+
+// --------------------------------------------------------------------------------- Drowned lamp
+
+/** It opens and shuts like a slow hand. `live` is its beat and its light. */
+const pulse: Frame = {
+  fogScale: 0.6,
+  head: 'attribute vec3 live;',
+  normal: 'skinLight = live.y;',
+  position: /* glsl */ `
+    float skinShut = 0.5 + 0.5 * sin(live.x);
+    if (limb.y > 0.5) {
+      transformed.x += 0.07 * limb.x * sin(live.x - limb.x * 2.6 + limb.y);
+      transformed.y += 0.07 * limb.x * cos(live.x * 0.8 - limb.x * 2.2 + limb.y * 1.7);
+    } else {
+      float skinMouth = smoothstep(0.22, -0.3, position.z);
+      transformed.xy *= 1.0 - 0.2 * skinMouth * skinShut;
+      transformed.z *= 1.0 + 0.1 * skinShut;
+    }
+  `,
+};
+
+function lamp(): BufferGeometry {
+  // The dome goes first, along +Z. The ring of lights is round the widest part.
+  const flesh = new Flesh().loft(
+    [
+      ring(0.33, 0.05, -0.05, 0.05),
+      ring(0.29, 0.17, -0.17, 0.17),
+      ring(0.2, 0.28, -0.28, 0.28),
+      ring(0.08, 0.345, -0.345, 0.345),
+      ring(0.02, 0.36, -0.36, 0.36),
+      ring(-0.02, 0.36, -0.36, 0.36),
+      ring(-0.08, 0.35, -0.35, 0.35),
+      ring(-0.2, 0.3, -0.3, 0.3),
+      ring(-0.26, 0.27, -0.27, 0.27),
+      ring(-0.2, 0.2, -0.2, 0.2),
+      ring(-0.05, 0.12, -0.12, 0.12),
+    ],
+    40,
+    (x, y, z) => {
+      const turn = Math.atan2(y, x) / TURN;
+      const band = Math.abs(z) < 0.03;
+      const bead = band && Math.cos(turn * TURN * 20) > 0.1;
+      const rib = Math.abs(Math.cos(turn * TURN * 5)) > 0.96;
+      return [
+        band ? 0xfff3d8 : rib ? 0x8f7fa6 : z > 0.15 ? 0x6b6188 : 0x4d4a70,
+        bead ? 2.6 : band ? 1 : rib ? 0.28 : 0.1,
+      ];
+    },
+  );
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TURN;
+    const at = (r: number, z: number, by: number): Triple => [
+      Math.cos(a + by) * r,
+      Math.sin(a + by) * r,
+      z,
+    ];
+    flesh.fin({
+      root: [at(0.16, -0.14, 0.2), at(0.16, -0.14, -0.2)],
+      tip: [at(0.1, -0.95 - 0.16 * (i % 2), 0.06), at(0.1, -0.95 - 0.16 * (i % 2), -0.06)],
+      ...{ thick: 0.02, steps: 8, tint: 0x8a7ba4, edge: 0xffd9a8, glow: 0.8, beat: 1 + i },
+    });
+  }
+  return flesh.build();
+}
+
+export const cityLooks: Readonly<Record<CityHabit, Look>> = {
+  crosses_courts: {
+    name: 'city-strider',
+    body: strider,
+    hide: { name: 'strider', frame: stride, marks: 34, depth: 0.25, glow: 0xffc08a },
+  },
+  climbs_stone: {
+    name: 'city-climber',
+    body: climber,
+    hide: { name: 'climber', frame: inch, marks: 24, depth: 0.5, glow: 0xffb070 },
+  },
+  grazes_in_line: {
+    name: 'city-grazer',
+    body: grazer,
+    hide: { name: 'grazer', frame: plod, marks: 7, depth: 0.5, glow: 0xffc08a },
+  },
+  rides_warm_air: {
+    name: 'city-glider',
+    body: glider,
+    hide: { name: 'glider', frame: soar, marks: 12, depth: 0.12, glow: 0xffd9c4 },
+    material: leaf,
+  },
+  circles_at_night: {
+    name: 'city-lamp',
+    body: lamp,
+    hide: { name: 'lamp', frame: pulse, marks: 9, depth: 0.2, glow: 0xffd49a },
+  },
+};

@@ -1,11 +1,25 @@
 import type { Vec3 } from '../contracts';
-import { DOOR_HALF, DOOR_HEIGHT, shapeOf, spin } from './habitat-shapes';
+import {
+  DOOR_HALF,
+  DOOR_HEIGHT,
+  HATCH,
+  POD,
+  shapeOf,
+  spin,
+  STOREY,
+  type Climb,
+  type Shape,
+} from './habitat-shapes';
 
 /** One box of collision, in the frame of the module it belongs to. */
 export interface Solid {
   readonly at: Vec3;
   readonly half: Vec3;
   readonly turn: number;
+  /** Radians that its own +X is raised above level. */
+  readonly lean?: number;
+  /** Rungs. Walking into them with jump held goes up. */
+  readonly climb?: boolean;
   /** Aiming at this one offers the module's own action. */
   readonly target?: boolean;
 }
@@ -20,8 +34,17 @@ const around = ([x, y, z]: Vec3, half: Vec3, offset = 0): Solid[] =>
     return box([dx, y, dz], half, turn + offset);
   });
 
-/** An eight-sided room. Its floor and walls follow the cut corners, so nothing unseen sticks out. */
-function drum(half: number, inset: number, side: number, top: number): Solid[] {
+/**
+ * An eight-sided room. Its floor and walls follow the cut corners, so nothing unseen sticks out.
+ * Each floor in `floors` has a doorway on all four sides. Only the lowest is laid here.
+ */
+function drum(
+  half: number,
+  inset: number,
+  side: number,
+  top: number,
+  floors: readonly number[] = [0],
+): Solid[] {
   const inner = half - inset;
   const edge = side + 0.04;
   // The distance to a cut corner, and half of its length.
@@ -37,10 +60,13 @@ function drum(half: number, inset: number, side: number, top: number): Solid[] {
     ...[-1, 1].flatMap((sign) =>
       around([inner + inset / 2, top / 2, sign * (DOOR_HALF + jamb)], [inset / 2, top / 2, jamb]),
     ),
-    ...around(
-      [inner + inset / 2, (DOOR_HEIGHT + top) / 2, 0],
-      [inset / 2, (top - DOOR_HEIGHT) / 2, DOOR_HALF],
-    ),
+    ...floors.flatMap((floor, i) => {
+      const [low, high] = [floor + DOOR_HEIGHT, floors[i + 1] ?? top];
+      return around(
+        [inner + inset / 2, (low + high) / 2, 0],
+        [inset / 2, (high - low) / 2, DOOR_HALF],
+      );
+    }),
     box([0, top + 0.1, 0], [inner - 0.1, 0.14, side]),
     box([0, top + 0.1, 0], [side, 0.14, inner - 0.1]),
   ];
@@ -60,6 +86,98 @@ function passage(reach: number): Solid[] {
   ];
 }
 
+/** A passage with a wall across its far end, and a panel by the door that works the pump. */
+function pod(): Solid[] {
+  const middle = (POD.x0 + POD.x1) / 2;
+  return [
+    ...passage((POD.x1 - POD.x0) / 2).map((solid): Solid => ({
+      ...solid,
+      at: [solid.at[0] + middle, solid.at[1], solid.at[2]],
+    })),
+    box([POD.x0 + 0.08, DOOR_HEIGHT / 2, 0], [0.08, DOOR_HEIGHT / 2, DOOR_HALF + 0.05]),
+    { ...box([0.75, 1.32, 0.94], [0.27, 0.34, 0.09]), target: true },
+  ];
+}
+
+/** A board between two points of the same upright plane, `thick` metres deep below its face. */
+function board(
+  [x0, y0]: readonly [number, number],
+  [x1, y1]: readonly [number, number],
+  thick: number,
+  halfZ: number,
+  z = 0,
+): Solid {
+  const lean = Math.atan2(y1 - y0, x1 - x0);
+  const at: Vec3 = [
+    (x0 + x1) / 2 + (Math.sin(lean) * thick) / 2,
+    (y0 + y1) / 2 - (Math.cos(lean) * thick) / 2,
+    z,
+  ];
+  return { ...box(at, [Math.hypot(x1 - x0, y1 - y0) / 2, thick / 2, halfZ]), lean };
+}
+
+/** A passage whose floor climbs. The steps of a stairway are drawn over the same smooth slope. */
+function climbing({ foot: { x1: reach }, climb }: Shape): Solid[] {
+  const { from, to, rise } = climb ?? ({ from: 0, to: 0, rise: 0 } satisfies Climb);
+  const end = 0.06;
+  const wall = 2.4;
+  const flat = reach - to;
+  return [
+    board([from, 0], [to, rise], 0.24, 1.18),
+    board([from, 2.6], [to, rise + 2.6], 0.24, 1.18),
+    ...[-1, 1].map((side) => board([from, wall], [to, rise + wall], wall * 0.9, 0.1, side * 1.09)),
+    ...[
+      [-1, 0],
+      [1, rise],
+    ].flatMap(([tip = 0, y = 0]) => {
+      const middle = tip * (reach - flat / 2);
+      return [
+        box([middle, y - 0.12, 0], [flat / 2, 0.12, 1.18]),
+        box([middle, y + 2.48, 0], [flat / 2, 0.12, 1.18]),
+        // These run on past the bend, and close the corner that a leaning wall leaves there.
+        ...[-1, 1].map((side) =>
+          box([tip * (reach - 0.4), y + wall / 2, side * 1.09], [0.4, wall / 2, 0.1]),
+        ),
+        ...[-1, 1].map((side) => box([tip * (reach - end), y + 1.1, side * 0.9], [end, 1.1, 0.1])),
+        box([tip * (reach - end), y + 2.3, 0], [end, 0.1, 1]),
+      ];
+    }),
+  ];
+}
+
+/** Two rooms in one drum. The upper floor has a hatch in it, with a ladder at one edge. */
+function shaft(): Solid[] {
+  const [half, inset, side] = [1.75, 0.2, 1.12];
+  const edge = side + 0.04;
+  const y = STOREY - 0.12;
+  const { x0, x1, half: open } = HATCH;
+  const deck = (ax: number, bx: number, az: number, bz: number) =>
+    box([(ax + bx) / 2, y, (az + bz) / 2], [(bx - ax) / 2, 0.12, (bz - az) / 2]);
+  const corner = [edge * Math.SQRT2 - 0.05, (half - 0.06 + edge) / Math.SQRT2] as const;
+  return [
+    ...drum(half, inset, side, STOREY + 2.64, [0, STOREY]),
+    deck(-half, x0, -edge, edge),
+    deck(x1, half, -edge, edge),
+    deck(x0, x1, -edge, -open),
+    deck(x0, x1, open, edge),
+    deck(-edge, edge, -half, -edge),
+    deck(-edge, edge, edge, half),
+    ...around(
+      [(corner[0] + corner[1]) / 2, y, 0],
+      [(corner[1] - corner[0]) / 2, 0.12, (half - 0.06 - edge) / Math.SQRT2 + 0.04],
+      Math.PI / 4,
+    ),
+    // Rails on three sides. The fourth is where the ladder comes up.
+    box([x0 - 0.04, STOREY + 0.52, 0], [0.04, 0.52, open + 0.08]),
+    ...[-1, 1].map((edgeOf) =>
+      box([(x0 + x1) / 2, STOREY + 0.52, edgeOf * (open + 0.04)], [(x1 - x0) / 2, 0.52, 0.04]),
+    ),
+    { ...box([x1 + 0.02, STOREY / 2, 0], [0.04, STOREY / 2, 0.36]), climb: true },
+    // The spine behind the rungs. Nobody climbs them from the back.
+    box([x1 + 0.12, STOREY / 2 - 0.12, 0], [0.06, STOREY / 2 - 0.12, 0.4]),
+  ];
+}
+
 const fitting = (height: number, half: Vec3 = [0.4, height / 2, 0.78]): Solid[] => [
   { ...box([-0.04, height / 2, 0], half), target: true },
 ];
@@ -69,7 +187,11 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
   dome: () => drum(3, 0.28, 1.55, 2.86),
   junction: () => drum(1.5, 0.2, 0.95, 2.64),
   corridor: () => passage(2),
+  slope: () => climbing(shapeOf('slope')),
+  stairs: () => climbing(shapeOf('stairs')),
+  shaft,
   airlock: () => passage(1.5),
+  pod,
   dock: () => [
     ...passage(1.5),
     { ...box([1.42, 1.1, 0], [0.07, 1.1, 0.82]), target: true },
@@ -96,6 +218,11 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
   ],
   thermal: () => [{ ...box([0, 0.85, 0], [0.62, 0.85, 0.62]), target: true }],
   floodlight: () => [{ ...box([0, 1.4, 0], [0.16, 1.4, 0.16]), target: true }],
+  mast: () => [{ ...box([0, 2.6, 0], [0.24, 2.6, 0.26]), target: true }],
+  turbine: () => [
+    { ...box([0, 1.1, 0], [0.14, 1.1, 0.14]), target: true },
+    { ...box([-0.1, 2.35, 0], [0.6, 0.22, 0.22]), target: true },
+  ],
   fabricator: () => fitting(2.06),
   locker: () => fitting(2.1),
   bunk: () => fitting(0.62),
@@ -103,6 +230,20 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
   battery: () => fitting(1.8),
   cradle: () => fitting(1.3),
   tank: () => fitting(1.78),
+  garden: () => fitting(1.9),
+  galley: () => fitting(2.02),
+  lab: () => fitting(1.8),
+  vitrine: () => fitting(1.86, [0.35, 0.93, 0.5]),
+  armchair: () => [
+    { ...box([0.02, 0.22, 0], [0.38, 0.22, 0.42]), target: true },
+    { ...box([-0.3, 0.6, 0], [0.13, 0.4, 0.4]), target: true },
+  ],
+  chart: () => [{ ...box([0, 0.4, 0], [0.4, 0.4, 0.6]), target: true }],
+  lamp: () => [{ ...box([0, 0.84, 0], [0.13, 0.84, 0.13]), target: true }],
+  pot: () => [{ ...box([0, 0.4, 0], [0.2, 0.4, 0.2]), target: true }],
+  tape: () => [{ ...box([0, 0.32, 0], [0.24, 0.32, 0.5]), target: true }],
+  // Thin enough to walk over, and enough to aim at when it has to go.
+  rug: () => [box([0, 0.004, 0], [0.93, 0.006, 0.6])],
   shelf: () => [box([-0.2, 0.95, 0], [0.24, 0.95, 0.78])],
 };
 
@@ -115,6 +256,10 @@ export function solidsOf(shape: string): readonly Solid[] {
   }
   return list;
 }
+
+/** The board of a ramp on land, from the sill of an outer door at `x` to the ground. */
+export const rampSolid = (x: number, { run, drop }: { run: number; drop: number }): Solid =>
+  board([x - 0.04, 0], [x + run + 0.12, -drop], 0.08, 0.76);
 
 /** What closes an opening that leads nowhere. +X points out of the room. */
 export const coverSolid = box([-0.09, DOOR_HEIGHT / 2, 0], [0.09, DOOR_HEIGHT / 2, DOOR_HALF]);

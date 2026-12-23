@@ -1,0 +1,197 @@
+import type { ItemAmount, Vec3 } from '../contracts';
+import type { Bench, Expedition } from './expedition';
+import type { Home, Piece } from './habitats';
+import { CasePage, LabPage } from './home-benches';
+import type { KitTab } from './kit-menu';
+
+/** What the fish eat, and what is scraped off the glass while they do. */
+const FEED: readonly ItemAmount[] = [{ item: 'itm_ribbon_weed', count: 2 }];
+const SCRAPED: readonly ItemAmount[] = [{ item: 'itm_glow_gel', count: 2 }];
+const FED_SECONDS = 600;
+/** Fish added to the first five, at most. */
+export const YOUNG = 4;
+/** Times a plant can be watered before there is nothing more for it to grow into. */
+export const FLOWERS = 5;
+const WATERED_SECONDS = 300;
+const TAPES = 3;
+const TAPE_SECONDS = 15;
+/** The colours a floor lamp can shine in. The last of them is off. */
+export const lampColours = [0xffc47a, 0xfff0dc, 0x8fe8dc, 0xff9a94, 0x000000] as const;
+const lampNames = ['Warm light', 'Clear light', 'Sea light', 'Dusk light', 'Off'] as const;
+const SIT_SECONDS = 180;
+
+/** Whole minutes that a sleep in a home this comfortable does somebody good. */
+export const restMinutes = (comfort: number): number =>
+  comfort < 3 ? 0 : Math.min(30, 4 + comfort);
+
+/** What the habitat system lends to the things inside. */
+export interface Household {
+  notify(text: string): void;
+  cue(name: string, position?: Vec3 | null): void;
+  open(bench: Bench, tab: KitTab): void;
+  now(): number;
+  /** Seconds until this one is ready again, or 0. */
+  left(home: Home, piece: Piece): number;
+  wait(home: Home, piece: Piece, seconds: number): void;
+  sit(home: Home, seconds: number): void;
+  startle(home: Home): void;
+  /** Something looks different now. Draw it again, and write it down. */
+  altered(home: Home): void;
+}
+
+/** Everything in a home that is there to be used, looked after or enjoyed. */
+export class HomeLife {
+  private tape = 0;
+  private playing = 0;
+
+  constructor(
+    private readonly kit: Expedition,
+    private readonly house: Household,
+  ) {}
+
+  private get hasFeed(): boolean {
+    return this.kit.tally(FEED).every(({ held, count }) => held >= count);
+  }
+
+  /** What it offers, or null when it is none of these. */
+  label(home: Home, piece: Piece): string | null {
+    const { house, kit } = this;
+    const { shape, name } = kit.habitats.module(piece.module);
+    switch (shape) {
+      case 'tank':
+        if (house.left(home, piece) > 0) return 'Tap the glass';
+        return this.hasFeed ? 'Feed the fish' : `${name} · the fish would like ribbon weed`;
+      case 'galley':
+        return 'Cook something';
+      case 'lab':
+        return 'Study a material';
+      case 'vitrine':
+        return piece.shows ? `On show · ${kit.name(piece.shows)}` : 'Put something on show';
+      case 'armchair':
+        return 'Sit for a while';
+      case 'chart':
+        return 'Look at the chart';
+      case 'lamp':
+        return 'Change the light';
+      case 'tape':
+        return this.playing > house.now() ? 'Tape player · playing' : 'Play a tape';
+      case 'pot':
+        if ((piece.style ?? 0) >= FLOWERS) return `${name} · in flower`;
+        return house.left(home, piece) > 0 ? `${name} · growing` : 'Water the plant';
+      default:
+        return null;
+    }
+  }
+
+  /** Use it. False when it is none of these. */
+  work(home: Home, piece: Piece, at: Vec3): boolean {
+    const { house, kit } = this;
+    const { shape } = kit.habitats.module(piece.module);
+    switch (shape) {
+      case 'tank':
+        this.feed(home, piece, at);
+        return true;
+      case 'galley':
+        house.open(this.bench(home, { name: 'Galley', verb: 'Cook', station: 'galley' }), 'make');
+        return true;
+      case 'lab':
+        house.open(
+          this.bench(home, { name: 'Laboratory', verb: 'Study', page: new LabPage(kit, home) }),
+          'make',
+        );
+        return true;
+      case 'vitrine': {
+        const page = new CasePage(kit, home, piece, () => {
+          house.altered(home);
+        });
+        house.open(this.bench(home, { name: 'Display case', verb: 'Show', page }), 'make');
+        return true;
+      }
+      case 'armchair':
+        house.sit(home, SIT_SECONDS);
+        return true;
+      case 'chart':
+        house.cue('kit_move');
+        house.open(home, 'homes');
+        return true;
+      case 'lamp': {
+        const next = ((piece.style ?? 0) + 1) % lampColours.length;
+        piece.style = next;
+        house.cue('lamp_click', at);
+        house.notify(`${lampNames[next] ?? 'Off'}.`);
+        house.altered(home);
+        return true;
+      }
+      case 'tape':
+        if (this.playing > house.now()) house.notify('Let it finish. It is a good one.');
+        else {
+          this.tape = (this.tape % TAPES) + 1;
+          this.playing = house.now() + TAPE_SECONDS;
+          house.cue(`tape_${String(this.tape)}`, at);
+        }
+        return true;
+      case 'pot':
+        this.water(home, piece, at);
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  /** The home's own storage and power, under the name of the thing that uses them. */
+  private bench(
+    { storage, power }: Home,
+    what: Pick<Bench, 'name' | 'verb' | 'station' | 'page'>,
+  ): Bench {
+    return { storage, power, ...what };
+  }
+
+  private feed(home: Home, piece: Piece, at: Vec3): void {
+    const { house, kit } = this;
+    if (house.left(home, piece) > 0 || !this.hasFeed) {
+      house.cue('glass_tap', at);
+      house.startle(home);
+      return;
+    }
+    kit.spend(FEED);
+    house.wait(home, piece, FED_SECONDS);
+    house.cue('fish_feed', at);
+    house.startle(home);
+    const fish = piece.style ?? 0;
+    const hatched = fish < YOUNG;
+    if (hatched) piece.style = fish + 1;
+    // The glass is only worth scraping when there is somewhere to put it.
+    const gel = kit.pack.fits(SCRAPED) && kit.gather(SCRAPED);
+    house.notify(
+      [
+        hatched ? 'The fish eat well, and there is a new one among them.' : 'The fish eat well.',
+        gel && 'You scrape some glow gel from the glass.',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    );
+    house.altered(home);
+  }
+
+  private water(home: Home, piece: Piece, at: Vec3): void {
+    const { house } = this;
+    const grown = piece.style ?? 0;
+    if (grown >= FLOWERS) {
+      house.notify('It is in flower. It smells a little of home.');
+      return;
+    }
+    if (house.left(home, piece) > 0) {
+      house.notify('Its soil is still damp.');
+      return;
+    }
+    piece.style = grown + 1;
+    house.wait(home, piece, WATERED_SECONDS);
+    house.cue('water_pour', at);
+    house.notify(
+      piece.style >= FLOWERS
+        ? 'It has flowered.'
+        : 'It has put out new leaves since the last time.',
+    );
+    house.altered(home);
+  }
+}

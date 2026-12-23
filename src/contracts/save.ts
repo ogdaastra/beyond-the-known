@@ -12,7 +12,15 @@ export const SAVE_ENVELOPE_VERSION = 1 as const;
 
 /** Section keys are stable forever, like content IDs. */
 export type SaveSectionKey =
-  'player' | 'discovery' | 'world' | 'puzzles' | 'settings' | 'expedition' | 'survival';
+  | 'player'
+  | 'discovery'
+  | 'world'
+  | 'puzzles'
+  | 'settings'
+  | 'expedition'
+  | 'survival'
+  | 'music'
+  | 'outing';
 
 export interface SaveSection {
   readonly version: number;

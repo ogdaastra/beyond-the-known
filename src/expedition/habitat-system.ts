@@ -16,17 +16,19 @@ import {
 import { afterMenu } from './after-menu';
 import { Airlock } from './airlock';
 import type { Bench, Expedition } from './expedition';
+import { legsOf } from './habitat-legs';
 import { ModelShop } from './habitat-models';
-import { spin, turnPoint } from './habitat-shapes';
-import { coverSolid, doorSolid, solidsOf, type Solid } from './habitat-solids';
+import { LADDER, spin, turnPoint } from './habitat-shapes';
+import { coverSolid, doorSolid, rampSolid, solidsOf, type Solid } from './habitat-solids';
 import { HabitatPaint, HomeView, type Glow } from './habitat-view';
-import { berthKey, HOME_LIMIT, type Home, type Piece } from './habitats';
+import { HomeLife, restMinutes } from './home-life';
+import { berthKey, HOME_LIMIT, type Home, type Piece, type Pose } from './habitats';
 import type { KitTab } from './kit-menu';
 import type { Reserve } from './reserve';
 
 const VIEW = { low: 150, medium: 210, high: 280 } as const;
 /** Doors, fish and plants only move when they are close enough to be seen moving. */
-const LIVELY = 45;
+export const LIVELY = 45;
 /** A cradle charges anything within this many metres of it. */
 const CRADLE = 6;
 /** What a rest gives the world time to do. */
@@ -38,6 +40,12 @@ const REST = {
 } as const;
 const VEIL_MS = 1100;
 const LOW = 0.2;
+/** Charge at which everything that was shut down comes back on. */
+const PLENTY = 0.4;
+/** What one turn of an airlock by hand puts into the emergency cell. */
+const WOUND = 5;
+/** What a spare power cell holds, in a habitat's terms. */
+const SPARE = 45;
 
 interface Label {
   readonly text: string;
@@ -108,8 +116,13 @@ export class HabitatSystem implements GameSystem, AirPocket {
   private dry = false;
   private powered = true;
   private known = false;
+  /** They have been told how a ladder works. */
+  private shown = false;
   private resting = 0;
   private readonly veil = document.createElement('div');
+
+  /** Furniture, animals and benches that are there to be used and looked after. */
+  private readonly life: HomeLife;
 
   constructor(
     private readonly interactions: Registrar,
@@ -118,8 +131,36 @@ export class HabitatSystem implements GameSystem, AirPocket {
     private readonly open: (bench: Bench, tab: KitTab) => void,
     private readonly still: () => boolean = () => false,
   ) {
+    this.paint.dressing.items = kit.items;
     this.veil.className = 'rest-veil';
     this.veil.hidden = true;
+    this.life = new HomeLife(kit, {
+      notify: (text) => {
+        this.notify(text);
+      },
+      cue: (name, position) => {
+        this.cue(name, position);
+      },
+      open: (bench, tab) => {
+        this.open(bench, tab);
+      },
+      now: () => this.services?.clock.elapsed ?? 0,
+      left: (home, piece) => this.left(home, piece),
+      wait: (home, piece, seconds) => {
+        kit.resting.set(growthKey(home, piece), (this.services?.clock.elapsed ?? 0) + seconds);
+      },
+      sit: (home, seconds) => {
+        if (this.services) this.rest(this.services, home, seconds);
+      },
+      startle: (home) => {
+        this.standing.get(home)?.view.startle();
+      },
+      altered: (home) => {
+        this.standing.get(home)?.view.dress();
+        this.interactions.relabel();
+        this.services?.bus.emit('save:requested', { reason: 'checkpoint' });
+      },
+    });
   }
 
   init(services: GameServices): void {
@@ -191,11 +232,35 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return [feet[0], feet[1] + 0.2, feet[2]];
   }
 
+  /** Is the player standing in a room that could use a spare cell? */
+  get hungry(): boolean {
+    const home = this.here();
+    return !!home && home.power.charge < home.power.capacity * 0.5;
+  }
+  /** Fit a spare cell to the room the player is in. Says why when it cannot. */
+  recharge(amount: number): string | null {
+    const home = this.here();
+    if (!home) return 'You are not in a habitat.';
+    home.power.charge += SPARE * amount;
+    this.cue('cell_fit');
+    this.notify(`Spare cell fitted. ${this.report(home)}`);
+    return null;
+  }
+
+  /** Is this point below the hatch of a ladder shaft, where a hand on the rungs slows a fall? */
+  onLadder(feet: Vec3): boolean {
+    if (!this.standing.size) return false;
+    const { habitats } = this.kit;
+    const found = habitats.roomAt([feet[0], feet[1] + 0.2, feet[2]]);
+    const storey = found && habitats.shape(found.piece).storey;
+    return !!storey && feet[1] < found.home.origin[1] + found.piece.y + storey;
+  }
+
   /** Power for a skimmer held near one of the player's own cradles. */
   dock([x, y, z]: Vec3): Reserve | null {
     const { habitats } = this.kit;
     for (const home of this.standing.keys()) {
-      if (!this.lit(home)) continue;
+      if (!this.lit(home) || home.rationed) continue;
       for (const piece of home.pieces) {
         if (habitats.module(piece.module).shape !== 'cradle') continue;
         const pose = habitats.pose(home, piece);
@@ -208,12 +273,28 @@ export class HabitatSystem implements GameSystem, AirPocket {
 
   // ------------------------------------------------------------------------------- Scene
 
-  /** Raise, lift and hide whatever the last change or the last few steps call for. */
   /** Somebody has just been set down in one. Its floor has to be there before they move. */
-  arrive(): void {
-    if (this.services) this.refreshAll(this.services);
+  arrive(at?: Vec3): void {
+    const { services } = this;
+    if (!services) return;
+    if (at) for (const i of [0, 1, 2] as const) this.feet[i] = at[i];
+    this.refreshAll(services);
+    const found = at && this.kit.habitats.roomAt(this.standAt());
+    const entry = found && this.standing.get(found.home);
+    const lock = entry?.locks.get(found?.piece.id ?? 0);
+    if (!entry || !lock) return;
+    // A chamber that was left open to the sea has been pumped out for them.
+    lock.settle();
+    this.hang(services, entry);
+    this.interactions.relabel();
   }
 
+  /** Is the ground it stands on loaded, so that it has walls and its own instruments run? */
+  raised(home: Home): boolean {
+    return this.standing.has(home);
+  }
+
+  /** Raise, lift and hide whatever the last change or the last few steps call for. */
   private refreshAll(services: GameServices): void {
     const { homes } = this.kit.habitats;
     const { camera } = services.render;
@@ -303,8 +384,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
       const target = entityId(`hab_${String(home.id)}_${String(piece.id)}`);
       let aimed = false;
       for (const solid of solidsOf(habitats.module(piece.module).shape)) {
-        const id = solid.target ? target : undefined;
-        aimed ||= !!id;
+        const id = solid.target ? target : solid.climb ? entityId(LADDER) : undefined;
+        aimed ||= !!solid.target;
         entry.solids.push(this.solid(services, home, piece, solid, id));
       }
       if (aimed) {
@@ -313,26 +394,34 @@ export class HabitatSystem implements GameSystem, AirPocket {
           this.interactions.register(target, 'use', undefined, () => this.label(entry, piece)),
         );
       }
-      for (const port of habitats.ports(piece)) {
-        if (habitats.beyond(home, port, piece.id)) continue;
-        const [x, z] = spin(coverSolid.at[0], coverSolid.at[2], (port.side * Math.PI) / 2);
+      // Only legs tall enough to walk between get in anybody's way.
+      for (const leg of legsOf(habitats, home, piece, services.world)) {
+        if (!leg || leg.top - leg.base < 1) continue;
+        const half = (leg.top - leg.base) / 2;
+        const pose = { x: leg.x, y: leg.base + half, z: leg.z, angle: 0 };
         entry.solids.push(
-          this.box(
-            services,
-            home,
-            [port.x + x, piece.y + coverSolid.at[1], port.z + z],
-            coverSolid.half,
-            (port.side * Math.PI) / 2,
-          ),
+          this.box(services, home, pose, { at: [0, 0, 0], half: [0.09, half, 0.09], turn: 0 }),
         );
       }
+      for (const port of habitats.ports(piece)) {
+        if (habitats.beyond(home, port, piece.id)) continue;
+        const { x, y, z } = port;
+        const angle = (port.side * Math.PI) / 2;
+        entry.solids.push(this.box(services, home, { x, y, z, angle }, coverSolid));
+      }
       if (!shape.door) continue;
+      if (piece.depth <= 0) {
+        const ramp = habitats.ramp(home, habitats.pose(home, piece), services.world);
+        if (typeof ramp !== 'string')
+          entry.solids.push(this.solid(services, home, piece, rampSolid(shape.foot.x1, ramp)));
+      }
       if (!locks.has(piece.id)) {
         // Whoever is inside keeps their air. From outside, it stands open to the sea.
         const flooded = piece.depth > 0 && stood?.home !== home;
         locks.set(piece.id, new Airlock(piece.depth > 0, flooded));
       }
       for (const side of ['inner', 'outer'] as const) {
+        if (side === 'inner' && shape.door.single) continue;
         const id = entityId(`${target}_${side}`);
         entry.doors.push({ piece, side, target: id, handle: null });
         // On land the doors open for whoever walks up. There is nothing to work.
@@ -353,34 +442,26 @@ export class HabitatSystem implements GameSystem, AirPocket {
     services: GameServices,
     home: Home,
     piece: Piece,
-    { at, half, turn }: Solid,
+    solid: Solid,
     target?: EntityId,
   ): ColliderHandle {
-    const pose = this.kit.habitats.pose(home, piece);
-    const [x, z] = spin(at[0], at[2], pose.angle);
-    return this.box(
-      services,
-      home,
-      [pose.x + x, pose.y + at[1], pose.z + z],
-      half,
-      pose.angle + turn,
-      target,
-    );
+    return this.box(services, home, this.kit.habitats.pose(home, piece), solid, target);
   }
 
   private box(
     { physics }: GameServices,
     home: Home,
-    local: Vec3,
-    halfExtents: Vec3,
-    turn: number,
+    pose: Pose,
+    { at, half, turn, lean }: Solid,
     userData?: EntityId,
   ): ColliderHandle {
+    const [x, z] = spin(at[0], at[2], pose.angle);
     return physics.addCollider({
       group: 'static',
-      position: home.toWorld(...local),
-      turn: home.heading + turn,
-      shape: { kind: 'box', halfExtents },
+      position: home.toWorld(pose.x + x, pose.y + at[1], pose.z + z),
+      turn: home.heading + pose.angle + turn,
+      ...(lean && { lean }),
+      shape: { kind: 'box', halfExtents: half },
       ...(userData && { userData }),
     });
   }
@@ -430,7 +511,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
     for (const { home, glow } of this.standing.values()) {
       const [first] = this.kit.habitats.rooms(home);
       if (!first || n >= HOME_LIMIT) continue;
-      const [x, y, z] = home.toWorld(first.x, this.kit.habitats.shape(first).top + 0.42, first.z);
+      const [x, y, z] = home.toWorld(
+        first.x,
+        first.y + this.kit.habitats.shape(first).top + 0.42,
+        first.z,
+      );
       const distance = Math.hypot(
         x - camera.position.x,
         y - camera.position.y,
@@ -456,6 +541,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return `${String(Math.floor(charge))} of ${String(capacity)}`;
   }
 
+  private left(home: Home, piece: Piece): number {
+    const until = this.kit.resting.get(growthKey(home, piece)) ?? 0;
+    return Math.max(0, until - (this.services?.clock.elapsed ?? 0));
+  }
+
   /** 0 just planted, 1 ready to pick. */
   growth(home: Home, piece: Piece): number {
     const { grows } = this.kit.habitats.module(piece.module);
@@ -465,9 +555,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return Math.max(0, Math.min(1, 1 - left / grows.seconds));
   }
 
-  private label({ home }: Standing, piece: Piece): Label {
+  private label(entry: Standing, piece: Piece): Label {
+    const { home } = entry;
     const module = this.kit.habitats.module(piece.module);
     const { shape, name, grows } = module;
+    if (shape === 'pod' && piece.depth > 0) return this.doorLabel(entry, piece);
     if (grows) {
       const grown = this.growth(home, piece);
       if (grown >= 1) return { text: `Pick from the ${name.toLowerCase()}` };
@@ -476,6 +568,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
         : 'waiting for power';
       return { text: `${name} · ${wait}`, blocked: true };
     }
+    const offer = this.life.label(home, piece);
+    if (offer) return { text: offer };
     if (shape === 'battery') return { text: `${name} · ${this.status(home)}` };
     if (module.sunlit && this.kit.habitats.light < 0.02) return { text: `${name} · no sun` };
     if (module.power > 0)
@@ -485,7 +579,6 @@ export class HabitatSystem implements GameSystem, AirPocket {
         )} a minute`,
       };
     if (shape === 'bunk') return { text: REST[this.services?.sky?.outlook().until ?? 'rested'] };
-    if (shape === 'tank') return { text: 'Tap the glass' };
     if (shape === 'dock' && this.harbour) return this.harbour.dockLabel(berthKey(home, piece));
     return { text: name };
   }
@@ -495,7 +588,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
     if (!lock) return { text: 'Airlock' };
     if (lock.moving) return { text: 'Airlock working', blocked: true };
     const cranked = this.lit(entry.home) ? '' : ' by hand';
-    return { text: `${lock.water ? 'Drain' : 'Flood'} the airlock${cranked}` };
+    const chamber = this.kit.habitats.shape(piece).door?.single ? 'pod' : 'airlock';
+    return { text: `${lock.water ? 'Drain' : 'Flood'} the ${chamber}${cranked}` };
   }
 
   private cue(name: string, position: Vec3 | null = null): void {
@@ -516,11 +610,24 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const module = kit.habitats.module(piece.module);
     const pose = kit.habitats.pose(home, piece);
     const at = home.toWorld(pose.x, pose.y + 1.1, pose.z);
-    if (side) {
-      if (entry.locks.get(piece.id)?.cycle()) this.interactions.relabel();
-      else this.cue('denied');
+    if (side || (module.shape === 'pod' && piece.depth > 0)) {
+      if (!entry.locks.get(piece.id)?.cycle()) {
+        this.cue('denied');
+        return;
+      }
+      this.interactions.relabel();
+      // Turning the pump by hand turns the generator with it. Nobody is ever left in the dark.
+      if (this.lit(home)) return;
+      home.power.charge += WOUND;
+      this.notify('Cranking the pump winds the emergency cell. The air is moving again.');
       return;
     }
+    if (piece.host !== null && entry.locks.get(piece.host)?.water) {
+      this.notify('Drain the pod first.');
+      this.cue('denied');
+      return;
+    }
+    if (this.life.work(home, piece, at)) return;
     switch (module.shape) {
       case 'fabricator':
         this.open(home, 'make');
@@ -529,6 +636,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
         this.open(home, 'pack');
         return;
       case 'planter':
+      case 'garden':
         this.pick(services, home, piece, at);
         return;
       case 'bunk':
@@ -536,10 +644,6 @@ export class HabitatSystem implements GameSystem, AirPocket {
         return;
       case 'dock':
         this.harbour?.useDock(berthKey(home, piece));
-        return;
-      case 'tank':
-        this.cue('glass_tap', at);
-        entry.view.startle();
         return;
       case 'cradle':
         this.notify(
@@ -572,7 +676,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
             ? `Runs out in about ${minutes(charge / -net)}.`
             : 'Nothing is left.'
           : 'Holding steady.';
-    return `Charge ${this.status(home)}. Making ${rate(made)} and using ${rate(used)} a minute. ${outlook}`;
+    return `${home.rationed ? 'On rations. ' : ''}Charge ${this.status(home)}. Making ${rate(made)} and using ${rate(used)} a minute. ${outlook}`;
   }
 
   private pick(services: GameServices, home: Home, piece: Piece, at: Vec3): void {
@@ -581,34 +685,42 @@ export class HabitatSystem implements GameSystem, AirPocket {
       this.cue('denied');
       return;
     }
-    if (!this.kit.gather(grows.yields)) {
+    if (!this.kit.gather(this.kit.haul(grows.yields))) {
       this.cue('denied');
       return;
     }
-    this.kit.resting.set(growthKey(home, piece), services.clock.elapsed + grows.seconds);
+    this.kit.resting.set(
+      growthKey(home, piece),
+      services.clock.elapsed + this.kit.recovery(grows.yields, grows.seconds),
+    );
     this.cue('gather_plant', at);
     this.interactions.relabel();
     services.bus.emit('save:requested', { reason: 'checkpoint' });
   }
 
   /** The lights go down, time passes for everything that grows or charges, and they come up. */
-  private rest(services: GameServices, home: Home): void {
+  private rest(services: GameServices, home: Home, sitting = 0): void {
     if (this.resting || services.clock.paused) return;
     const { veil } = this;
     services.clock.setPaused(true);
     services.bus.emit('engine:paused', { paused: true });
     veil.hidden = false;
-    veil.textContent = 'Resting';
+    veil.textContent = sitting ? 'Sitting for a while' : 'Resting';
     veil.dataset['still'] = String(this.still());
     requestAnimationFrame(() => veil.toggleAttribute('data-down', true));
     this.cue('rest_down');
     this.resting = window.setTimeout(() => {
       const { sky } = services;
-      const seconds = sky?.outlook().seconds ?? REST_SECONDS;
+      const seconds = sitting || (sky?.outlook().seconds ?? REST_SECONDS);
       this.kit.pass(seconds, sky?.ahead(seconds));
       sky?.pass(seconds);
       if (sky) this.kit.habitats.shine(sky.daylight);
-      this.kit.survival.rest(seconds, this.lit(home));
+      const { survival, habitats } = this.kit;
+      const lit = this.lit(home);
+      const good = lit && !sitting ? restMinutes(habitats.comfort(home)) : 0;
+      if (sitting) survival.sit(seconds, lit);
+      else survival.rest(seconds, lit);
+      if (good) survival.rested = Math.max(survival.rested, good * 60);
       veil.toggleAttribute('data-down', false);
       this.resting = window.setTimeout(() => {
         this.resting = 0;
@@ -617,11 +729,18 @@ export class HabitatSystem implements GameSystem, AirPocket {
           services.clock.setPaused(false);
           services.bus.emit('engine:paused', { paused: false });
         });
-        this.notify(
-          this.lit(home)
-            ? 'Rested. Worked sites have had time to recover.'
-            : 'Rested, in the cold. The power is still out.',
-        );
+        if (sitting)
+          this.notify(this.lit(home) ? 'A few minutes well spent.' : 'A few minutes, in the cold.');
+        else if (good)
+          this.notify(
+            `You slept well. For ${String(good)} minutes the cold bites less and you mend sooner.`,
+          );
+        else
+          this.notify(
+            this.lit(home)
+              ? 'Rested. Worked sites have had time to recover.'
+              : 'Rested, in the cold. The power is still out.',
+          );
         services.bus.emit('save:requested', { reason: 'checkpoint' });
       }, VEIL_MS / 2);
     }, VEIL_MS + 700);
@@ -653,8 +772,13 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const room = kit.habitats.roomAt(eye);
     const lock = room && this.standing.get(room.home)?.locks.get(room.piece.id);
     this.shelter(services, room?.home ?? null, !lock?.flooded);
+    if (room && !this.shown && kit.habitats.shape(room.piece).storey) {
+      this.shown = true;
+      const [jump = ''] = services.input.bindings().jump;
+      this.notify(`Hold ${jump.replace(/^Key/, '')} and walk into the ladder to climb.`);
+    }
     for (const entry of this.standing.values()) {
-      this.supply(services, entry, dt);
+      this.supply(entry, dt);
       this.cycle(services, entry, eye, dt);
       const [x, , z] = entry.home.origin;
       const lively = Math.hypot(x - eye[0], z - eye[2]) < LIVELY;
@@ -694,22 +818,27 @@ export class HabitatSystem implements GameSystem, AirPocket {
     );
   }
 
-  /** Follow each habitat's charge, and say so before it runs out rather than after. */
-  private supply(services: GameServices, entry: Standing, dt: number): void {
-    const { home } = entry;
-    const { charge, capacity, perSecond } = home.power;
-    const lit = this.lit(home);
-    if (!lit) {
-      // Nothing grows in the dark.
-      for (const piece of home.pieces) {
-        const key = growthKey(home, piece);
-        const until = this.kit.resting.get(key);
-        if (until !== undefined && until > services.clock.elapsed)
-          this.kit.resting.set(key, until + dt);
-      }
+  /** Nothing grows in the dark. */
+  hold(home: Home, dt: number): void {
+    const now = this.services?.clock.elapsed ?? 0;
+    for (const piece of home.pieces) {
+      const key = growthKey(home, piece);
+      const until = this.kit.resting.get(key);
+      if (until !== undefined && until > now) this.kit.resting.set(key, until + dt);
     }
-    const falling = perSecond < 0 && charge < capacity * LOW;
-    const glow: Glow = !lit ? 'out' : falling ? 'low' : 'steady';
+  }
+
+  /** Follow each habitat's charge, and say so before it runs out rather than after. */
+  private supply(entry: Standing, dt: number): void {
+    const { kit } = this;
+    const { home } = entry;
+    const { charge, capacity } = home.power;
+    const lit = this.lit(home);
+    const { made, used } = kit.habitats.flow(home);
+    if (home.rationed ? charge > capacity * PLENTY : charge < capacity * LOW && made < used)
+      kit.habitats.ration(home, !home.rationed);
+    if (!lit || home.rationed) this.hold(home, dt);
+    const glow: Glow = !lit ? 'out' : home.rationed ? 'low' : 'steady';
     if (glow === entry.glow) return;
     const before = entry.glow;
     entry.glow = glow;
@@ -719,10 +848,14 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const at: Vec3 = [x, y + 2, z];
     if (glow === 'out') {
       this.cue('power_out', at);
-      this.notify('Habitat power is out. Emergency light only, and the air is going stale.');
+      this.notify(
+        `Habitat power is out, and the air is going stale. ${
+          kit.habitats.wet(home) ? 'Work the airlock by hand, or fit' : 'Fit'
+        } a spare cell.`,
+      );
     } else if (glow === 'low' && before === 'steady') {
       this.cue('power_low', at);
-      this.notify('Habitat power is low. It uses more than it makes.');
+      this.notify('Habitat power is low. Everything but the air and one lamp is off to save it.');
     } else if (before === 'out') this.cue('power_on', at);
   }
 
@@ -736,17 +869,22 @@ export class HabitatSystem implements GameSystem, AirPocket {
       const place = habitats.shape(piece).door;
       if (!lock || !place) continue;
       const [lx, lz] = turnPoint(x - piece.x, z - piece.z, -piece.turn);
-      const level = y > -1.2 && y < 4;
+      const level = y > piece.y - 1.2 && y < piece.y + 3.4;
       const at = (door: number, reach: number, across: number) =>
         level && Math.abs(lx - door) < reach && Math.abs(lz) < across;
       const { moving } = lock;
       const sound = lock.step(dt, {
         powered: this.lit(home),
-        inDoorway: at(place.inner, 0.5, 1.1) || at(place.outer, 0.5, 1.1),
-        near: { inner: at(place.inner, 2.3, 1.7), outer: at(place.outer, 2.6, 1.9) },
+        // Standing against the other door is no reason to wait: that one is shut already.
+        inDoorway:
+          !(place.single && lock.shutting === 'inner') && at(place[lock.shutting], 0.5, 1.1),
+        near: {
+          inner: !place.single && at(place.inner, 2.3, 1.7),
+          outer: at(place.outer, 2.6, 1.9),
+        },
       });
       if (sound) {
-        const spot = home.toWorld(piece.x, 1.2, piece.z);
+        const spot = home.toWorld(piece.x, piece.y + 1.2, piece.z);
         this.cue(`lock_${sound}`, spot);
       }
       if (moving && !lock.moving) this.interactions.relabel();

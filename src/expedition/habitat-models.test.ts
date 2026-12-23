@@ -1,10 +1,13 @@
 import { expect, it } from 'vitest';
 import { through } from './builder';
 import { ModelShop, layers } from './habitat-models';
-import { DOOR_HALF, shapeOf, spin } from './habitat-shapes';
+import { DOOR_HALF, floorAt, shapeOf, spin } from './habitat-shapes';
 import { coverSolid, solidsOf, type Solid } from './habitat-solids';
 
-const rooms = ['room', 'dome', 'corridor', 'junction', 'airlock', 'window', 'dock'];
+const rooms = [
+  ...['room', 'dome', 'corridor', 'junction', 'airlock', 'window', 'dock'],
+  ...['slope', 'stairs', 'shaft'],
+];
 const things = [
   ...['solar', 'thermal', 'floodlight', 'fabricator', 'locker', 'bunk'],
   ...['planter', 'battery', 'cradle', 'tank', 'shelf'],
@@ -43,10 +46,13 @@ it('draws every module in its own space', () => {
 function clear(solids: readonly Solid[], from: readonly [number, number, number], angle: number) {
   const along = [Math.cos(angle), 0, -Math.sin(angle)] as const;
   let nearest = Infinity;
-  for (const { at, half, turn } of solids) {
+  for (const { at, half, turn, lean = 0 } of solids) {
     const [x, z] = spin(from[0] - at[0], from[2] - at[2], -turn);
     const [dx, dz] = spin(along[0], along[2], -turn);
-    const hit = through([x, from[1] - at[1], z], [dx, 0, dz], half);
+    // Into the frame of the box: level first, then along its own lean.
+    const y = from[1] - at[1];
+    const [c, s] = [Math.cos(lean), Math.sin(lean)];
+    const hit = through([x * c + y * s, y * c - x * s, z], [dx * c, -dx * s, dz], half);
     if (hit !== null) nearest = Math.min(nearest, hit);
   }
   return nearest;
@@ -87,6 +93,52 @@ it('leaves room to walk through every doorway, and none anywhere else', () => {
       expect(opening, `${shape} at ${String(i * 5)} degrees`).toBe(true);
     }
   }
+});
+
+it('closes both levels of anything that climbs, except at its doorways', () => {
+  for (const shape of ['slope', 'stairs', 'shaft']) {
+    const solids = solidsOf(shape);
+    const { ports } = shapeOf(shape);
+    for (const { x, y, z, side } of ports) {
+      const out = (side * Math.PI) / 2;
+      // From just inside a doorway, out through it.
+      for (const height of [0.3, 1.2, 1.8])
+        for (const across of [-0.42, 0, 0.42]) {
+          const [ox, oz] = spin(-0.5, across, out);
+          const gap = clear(solids, [x + ox, y + height, z + oz], out);
+          expect(gap, `${shape} ${String(side)} ${String(y)}`).toBe(Infinity);
+        }
+      const [ox, oz] = spin(-0.5, 0, out);
+      for (const turn of [-0.42, 0.42])
+        if (shape !== 'shaft')
+          expect(clear(solids, [x + ox, y + 1, z + oz], out + turn * Math.PI)).toBeLessThan(2);
+    }
+  }
+});
+
+it('draws the floor of a passage where it is walked on', () => {
+  const shop = new ModelShop();
+  for (const shape of ['slope', 'stairs']) {
+    const { climb } = shapeOf(shape);
+    const cabin = shop.get(shape).cabin?.getAttribute('position');
+    if (!climb || !cabin) throw new Error('Not a climb');
+    for (let x = climb.from + 0.2; x < climb.to; x += 0.31) {
+      // The highest face over the middle of the passage and below the knee.
+      let top = -Infinity;
+      const floor = floorAt({ climb }, x);
+      for (let i = 0; i < cabin.count; i += 3) {
+        const xs = [0, 1, 2].map((n) => cabin.getX(i + n));
+        const ys = [0, 1, 2].map((n) => cabin.getY(i + n));
+        const zs = [0, 1, 2].map((n) => cabin.getZ(i + n));
+        if (Math.min(...xs) > x || Math.max(...xs) < x) continue;
+        if (Math.min(...zs) > 0.3 || Math.max(...zs) < 0.3) continue;
+        const height = ys.reduce((sum, y) => sum + y, 0) / 3;
+        if (height < floor + 0.4) top = Math.max(top, height);
+      }
+      expect(Math.abs(top - floor), `${shape} at ${x.toFixed(2)}`).toBeLessThan(0.16);
+    }
+  }
+  shop.dispose();
 });
 
 it('stands furniture against the walls, clear of the doorways', () => {

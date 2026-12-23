@@ -1,0 +1,419 @@
+import type { Vec3 } from '../contracts';
+import { chance, flat, settle, type Ground, type Land } from './land';
+import { within } from './neighbours';
+import type { Point } from './round';
+import { clamp, lit } from './sea';
+
+/**
+ * `soaring` rides one column of rising air, or crosses to the next. `stooping` drops from there to
+ * skim the water or the ground. `beside` keeps a boat company. `homing` is on its way to a roost.
+ */
+export type KiteMood = 'soaring' | 'stooping' | 'beside' | 'homing' | 'roosting';
+
+/** Metres from which a fast craft on the surface is worth following. */
+const FOLLOW = 90;
+const COMPANY = 3;
+/** Cruising speed in metres a second. */
+const CRUISE = 8;
+
+/** One wide-winged glider. */
+export class Kite {
+  readonly position: Point = [0, 0, 0];
+  readonly velocity: Point = [0, 0, 0];
+  readonly nose: Point = [0, 0, 1];
+  roll = 0;
+  beat: number;
+  /** How hard its wings are working, from 0 to 1. */
+  flap = 0;
+  /** 0 is wings out, and 1 is wrapped up. */
+  fold = 0;
+  mood: KiteMood = 'soaring';
+  /** Set for one frame, as it tips over into a dive. */
+  cry = false;
+  /** Set for one frame, when something puts it up off its roost. */
+  fled = false;
+  /** Over water, and low enough to touch it. */
+  skims = false;
+  private column: number;
+  private stay: number;
+  private rest = 0;
+  private turn: number;
+  private readonly goal: Point = [0, 0, 0];
+  private readonly want: Point = [0, 0, 0];
+
+  constructor(
+    readonly index: number,
+    column: number,
+  ) {
+    this.column = column;
+    this.beat = index * 1.9;
+    this.turn = index * 2.39996;
+    this.stay = 20 + 80 * chance(index + 0.5);
+  }
+
+  get low(): boolean {
+    return this.mood === 'stooping';
+  }
+
+  /** Where it belongs at this hour, with no journey there. */
+  settle(flock: Flock, land: Land): void {
+    const seat = flock.fit ? null : flock.seat(this.index, land);
+    if (seat) {
+      this.mood = 'roosting';
+      this.fold = 1;
+      for (const k of [0, 1, 2] as const) this.position[k] = seat[k];
+      this.velocity.fill(0);
+      this.perch(land);
+      return;
+    }
+    this.mood = 'soaring';
+    this.fold = 0;
+    const { at, wide, high } = this.orbit(flock);
+    this.position[0] = at[0] + Math.sin(this.turn) * wide;
+    this.position[1] = high;
+    this.position[2] = at[2] + Math.cos(this.turn) * wide;
+    this.velocity[0] = Math.cos(this.turn) * CRUISE;
+    this.velocity[1] = 0;
+    this.velocity[2] = -Math.sin(this.turn) * CRUISE;
+  }
+
+  private orbit(flock: Flock): { at: Vec3; wide: number; high: number } {
+    const { at, radius } = flock.grounds[this.column % flock.grounds.length] ?? {
+      at: [0, 30, 0] as const,
+      radius: 14,
+    };
+    const { index } = this;
+    // They go up slowly on the turn, and slide down again.
+    const drift = Math.sin(flock.time * 0.05 + index * 1.7);
+    return {
+      at,
+      wide: radius * (0.55 + 0.45 * chance(index + 2.2)),
+      high: at[1] + 7 * drift + 6 * (chance(index + 9.1) - 0.5),
+    };
+  }
+
+  update(flock: Flock, land: Land, dt: number): void {
+    const { position: p, velocity: v, goal, want } = this;
+    this.cry = false;
+    this.fled = false;
+    this.skims = false;
+    this.rest = Math.max(0, this.rest - dt);
+    const { visitor } = land;
+    const far = visitor.near
+      ? Math.hypot(
+          visitor.position[0] - p[0],
+          visitor.position[1] - p[1],
+          visitor.position[2] - p[2],
+        )
+      : Infinity;
+
+    if (this.mood === 'roosting') {
+      const nerve = flock.fit ? 11 : 4;
+      // A beam that finds it wakes it. So does one of the others going up.
+      const woken = lit(land.lamps, p) > 0.3 || within(p, land.around.alarms) !== null;
+      const scared = (far < nerve + 10 * visitor.noise || woken) && this.rest <= 0;
+      if (!scared && (!flock.fit || this.rest > 0)) {
+        this.perch(land);
+        this.fold = settle(this.fold, 1, 3, dt);
+        this.flap = settle(this.flap, 0, 4, dt);
+        return;
+      }
+      // Up and away, off the edge.
+      this.mood = 'soaring';
+      this.stay = 40;
+      this.rest = scared ? 14 : 0;
+      this.flap = 1;
+      v[1] = 3;
+      this.cry = this.fled = scared;
+    }
+
+    let pace = CRUISE;
+    let grip = 1.1;
+    let fold = 0;
+    let flap = 0;
+    let target: Vec3 | null = null;
+    if (this.mood === 'soaring' && !flock.fit && this.rest <= 0) this.mood = 'homing';
+    if (this.mood === 'homing' && flock.fit) this.mood = 'soaring';
+    if (this.mood === 'soaring' && flock.escorts(this, land)) this.mood = 'beside';
+    if (this.mood === 'beside' && !flock.escorts(this, land)) this.mood = 'soaring';
+
+    if (this.mood === 'soaring') {
+      this.stay -= dt;
+      if (this.stay <= 0) {
+        this.stay = 45 + 70 * chance(flock.time + this.index);
+        this.column++;
+      }
+      const { at, wide, high } = this.orbit(flock);
+      const dx = p[0] - at[0];
+      const dz = p[2] - at[2];
+      const out = Math.max(0.1, Math.hypot(dx, dz));
+      if (out > wide * 2.2) {
+        // On the way across, in a long shallow slide.
+        goal[0] = at[0];
+        goal[1] = Math.max(high, p[1] - 2);
+        goal[2] = at[2];
+        target = goal;
+        pace = 11;
+      } else {
+        const inward = clamp((wide - out) * 0.13, -0.8, 0.8);
+        want[0] = (dz / out + (dx / out) * inward) * CRUISE;
+        want[2] = (-dx / out + (dz / out) * inward) * CRUISE;
+        want[1] = clamp((high - p[1]) * 0.35, -1.6, 1.3);
+      }
+      flap = clamp((high - p[1] - 1.5) * 0.35);
+      // A lazy stroke now and then.
+      if ((flock.time * 0.11 + chance(this.index)) % 1 < 0.12) flap = Math.max(flap, 0.5);
+    } else if (this.mood === 'stooping') {
+      this.stay -= dt;
+      const { dive } = this;
+      const under = land.floor(p[0], p[2]);
+      const deck = Math.max(0, under ?? 0) + dive[1];
+      const away = Math.hypot(dive[0] - p[0], dive[2] - p[2]);
+      const over = (dive[0] - p[0]) * v[0] + (dive[2] - p[2]) * v[2] < 0 || away < 3;
+      if (over) this.past = true;
+      if (this.past) {
+        // Along the bottom of the dive, then up on hard strokes.
+        const flatOut = Math.max(0.1, Math.hypot(v[0], v[2]));
+        goal[0] = p[0] + (v[0] / flatOut) * 20;
+        goal[2] = p[2] + (v[2] / flatOut) * 20;
+        goal[1] = this.stay > 0 ? deck : p[1] + 9;
+        flap = this.stay > 0 ? 0.15 : 1;
+        pace = this.stay > 0 ? 12 : 10;
+        grip = 2.4;
+        this.skims = this.stay > 0 && (under ?? 0) < -0.3 && p[1] < 1.4;
+        if (this.stay < -2.6) {
+          this.mood = 'soaring';
+          this.stay = 50 + 40 * chance(flock.time);
+          this.rest = 1;
+        }
+      } else {
+        this.stay = 2.2;
+        for (const k of [0, 2] as const) goal[k] = dive[k];
+        goal[1] = deck + Math.max(0, away - 7) * 0.55;
+        pace = 17;
+        grip = 2;
+        fold = 0.5;
+      }
+      target = goal;
+    } else if (this.mood === 'beside') {
+      const { position: c, velocity: w, speed } = visitor;
+      const flatOut = Math.max(0.1, Math.hypot(w[0], w[2]));
+      const side = this.index % 2 ? 1 : -1;
+      const wide = 4.5 + 1.6 * (this.index % 3);
+      const fx = w[0] / flatOut;
+      const fz = w[2] / flatOut;
+      goal[0] = c[0] + fz * side * wide + fx * (3 + speed * 0.7);
+      goal[2] = c[2] - fx * side * wide + fz * (3 + speed * 0.7);
+      goal[1] = Math.max(0, c[1]) + 2.4 + 0.7 * Math.sin(flock.time * 0.7 + this.index);
+      target = goal;
+      const lag = Math.hypot(goal[0] - p[0], goal[2] - p[2]);
+      pace = clamp(speed + lag * 0.5, 5, 22);
+      grip = 2.2;
+      flap = clamp(0.25 + lag * 0.05);
+    } else {
+      const seat = flock.seat(this.index, land);
+      if (!seat) {
+        this.mood = 'soaring';
+        this.rest = 10;
+        return;
+      }
+      const away = Math.hypot(seat[0] - p[0], seat[1] - p[1], seat[2] - p[2]);
+      goal[0] = seat[0];
+      goal[1] = seat[1] + clamp(away * 0.25, 0, 7);
+      goal[2] = seat[2];
+      target = goal;
+      pace = clamp(away * 0.9, 1.2, 10);
+      grip = away < 8 ? 4 : 1.4;
+      flap = away < 14 ? 1 : 0.3;
+      if (away < 0.5) {
+        this.mood = 'roosting';
+        for (const k of [0, 1, 2] as const) p[k] = seat[k];
+        v.fill(0);
+        return;
+      }
+    }
+
+    if (target) {
+      const dx = target[0] - p[0];
+      const dy = target[1] - p[1];
+      const dz = target[2] - p[2];
+      const long = Math.max(0.01, Math.hypot(dx, dy, dz));
+      want[0] = (dx / long) * pace;
+      want[1] = (dy / long) * pace;
+      want[2] = (dz / long) * pace;
+    }
+    // Nothing flies into a hillside.
+    const under = land.floor(p[0] + v[0] * 1.2, p[2] + v[2] * 1.2);
+    const clear = this.mood === 'homing' ? 0 : this.mood === 'stooping' ? 1 : 6;
+    if (under !== null && clear && p[1] < under + clear) {
+      want[1] = Math.max(want[1], (under + clear - p[1]) * 1.6);
+      grip = Math.max(grip, 3);
+      flap = 1;
+    }
+    const pull = 1 - Math.exp(-grip * dt);
+    const before = Math.atan2(v[0], v[2]);
+    for (const k of [0, 1, 2] as const) {
+      v[k] += (want[k] - v[k]) * pull;
+      p[k] += v[k] * dt;
+    }
+    if (this.mood !== 'homing') {
+      p[0] += land.wind[0] * 0.15 * dt;
+      p[2] += land.wind[2] * 0.15 * dt;
+    }
+    const ground = Math.max(0, land.floor(p[0], p[2]) ?? 0);
+    p[1] = Math.max(p[1], ground + 0.35);
+
+    const speed = Math.max(0.3, Math.hypot(v[0], v[1], v[2]));
+    const swing = Math.atan2(v[0], v[2]) - before;
+    const rate = Math.atan2(Math.sin(swing), Math.cos(swing)) / Math.max(1e-3, dt);
+    // It leans into a turn as a thing held up by its wings must.
+    this.roll = settle(this.roll, clamp(-rate * speed * 0.13, -1.05, 1.05), 3, dt);
+    const flare = this.mood === 'homing' && speed < 4 ? 0.7 : 0;
+    for (const k of [0, 1, 2] as const)
+      this.nose[k] = settle(this.nose[k], v[k] / speed + (k === 1 ? flare : 0), 6, dt);
+    const unit = Math.max(1e-3, Math.hypot(...this.nose));
+    for (const k of [0, 1, 2] as const) this.nose[k] /= unit;
+    this.flap = settle(this.flap, flap, 2.5, dt);
+    this.fold = settle(this.fold, fold, 4, dt);
+    this.beat += dt * (3.2 + 4.6 * this.flap);
+  }
+
+  /** Where a dive bottoms out: x, height over the surface there, and z. */
+  private readonly dive: Point = [0, 0, 0];
+  private past = false;
+
+  stoop(x: number, high: number, z: number): void {
+    this.dive[0] = x;
+    this.dive[1] = high;
+    this.dive[2] = z;
+    this.mood = 'stooping';
+    this.past = false;
+    this.stay = 2.2;
+    this.cry = true;
+  }
+
+  /** Upright against the rock, with its back to the wind. */
+  private perch(land: Land): void {
+    const [wx, , wz] = land.wind;
+    const flatOut = Math.max(0.05, Math.hypot(wx, wz));
+    const turn = 0.5 * Math.sin(this.index * 5.1);
+    const fx = -wx / flatOut;
+    const fz = -wz / flatOut;
+    const tall = 0.93;
+    const level = Math.sqrt(1 - tall * tall);
+    this.nose[0] = (fx * Math.cos(turn) + fz * Math.sin(turn)) * level;
+    this.nose[1] = tall;
+    this.nose[2] = (fz * Math.cos(turn) - fx * Math.sin(turn)) * level;
+    this.roll = land.still ? 0 : 0.03 * Math.sin(land.time * 0.8 + this.index);
+  }
+}
+
+/** All the gliders of one stretch of coast. */
+export class Flock {
+  readonly each: readonly Kite[];
+  /** The weather and the light are good enough to fly in. */
+  fit = true;
+  time = 0;
+  private wait = 12;
+  /** Where each of them belongs. */
+  private readonly homes: readonly Ground[];
+  private placed = false;
+  private readonly seats = new Map<number, Vec3>();
+  /** Those keeping a boat company, nearest first. */
+  private readonly beside = new Set<Kite>();
+
+  constructor(
+    readonly grounds: readonly Ground[],
+    private readonly roosts: readonly Vec3[],
+  ) {
+    const each: Kite[] = [];
+    grounds.forEach(({ count }, column) => {
+      for (let i = 0; i < count; i++) each.push(new Kite(each.length, column));
+    });
+    this.each = each;
+    this.homes = grounds.flatMap((ground) => Array<Ground>(ground.count).fill(ground));
+  }
+
+  /** Put them where the hour says they are, as if they had been there all along. */
+  reset(): void {
+    this.placed = false;
+    this.beside.clear();
+  }
+
+  /** The roost closest to where it hunts. */
+  private nearest({ at }: Ground): Vec3 | undefined {
+    let best = this.roosts[0];
+    for (const roost of this.roosts) if (best && flat(roost, at) < flat(best, at)) best = roost;
+    return best;
+  }
+
+  /** Its own place to sit out the night and the weather. */
+  seat(index: number, land: Land): Vec3 | null {
+    const known = this.seats.get(index);
+    if (known) return known;
+    const home = this.homes[index];
+    const roost = home && this.nearest(home);
+    if (!roost) return null;
+    // Side by side on one rock, and never in each other's wings.
+    const row = this.homes.slice(0, index).filter((one) => this.nearest(one) === roost).length;
+    const turn = row * 2.39996;
+    const out = 1.25 * Math.sqrt(row);
+    const x = roost[0] + Math.sin(turn) * out;
+    const z = roost[2] + Math.cos(turn) * out;
+    const y = land.floor(x, z);
+    if (y === null) return null;
+    const seat: Vec3 = [x, y + 0.42, z];
+    this.seats.set(index, seat);
+    return seat;
+  }
+
+  escorts(one: Kite, { visitor }: Land): boolean {
+    const { craft, speed, position: c } = visitor;
+    const { position: p } = one;
+    const keep = this.beside.has(one);
+    const worth =
+      this.fit &&
+      craft &&
+      c[1] > -1.2 &&
+      speed > (keep ? 3 : 5) &&
+      Math.hypot(c[0] - p[0], c[2] - p[2]) < FOLLOW * (keep ? 1.5 : 1);
+    if (!worth) this.beside.delete(one);
+    else if (!keep && this.beside.size < COMPANY) this.beside.add(one);
+    return this.beside.has(one);
+  }
+
+  update(land: Land, dt: number, prey: readonly Vec3[]): void {
+    this.time += dt;
+    // They leave before the weather arrives, and wait for it to finish.
+    this.fit = land.gale < (this.fit ? 0.5 : 0.35) && land.dark < (this.fit ? 0.5 : 0.35);
+    if (!this.placed) {
+      this.placed = true;
+      for (const one of this.each) one.settle(this, land);
+    }
+    for (const one of this.each) one.update(this, land, dt);
+    this.wait -= dt;
+    if (this.wait <= 0 && this.fit) this.send(land, prey);
+  }
+
+  /** One of them drops out of the sky, over the water or over somebody smaller. */
+  private send(land: Land, prey: readonly Vec3[]): void {
+    this.wait = 14 + 16 * chance(this.time);
+    const pick = this.each[Math.floor(chance(this.time * 1.7) * this.each.length)];
+    if (pick?.mood !== 'soaring') return;
+    const { position: p } = pick;
+    const near = prey.find((at) => flat(at, p) < 75);
+    if (near && chance(this.time * 2.9) < 0.6) {
+      pick.stoop(near[0], 3.2, near[2]);
+      return;
+    }
+    for (let i = 0; i < 8; i++) {
+      const turn = i * 2.4 + this.time;
+      const x = p[0] + Math.sin(turn) * 34;
+      const z = p[2] + Math.cos(turn) * 34;
+      const bed = land.floor(x, z);
+      if (bed === null || bed > -1) continue;
+      pick.stoop(x, 0.55, z);
+      return;
+    }
+  }
+}

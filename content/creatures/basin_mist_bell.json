@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "basin_mist_bell",
+  "name": "Mist Bell",
+  "regions": ["arrival_basin"],
+  "scanDiscovery": "basin_mist_bells",
+  "habit": "drifts",
+  "grounds": [
+    {
+      "at": [-14, 1.8, 21],
+      "radius": 9,
+      "count": 7
+    },
+    {
+      "at": [-8, 4, 59],
+      "radius": 8,
+      "count": 7
+    },
+    {
+      "at": [14, 7, 66],
+      "radius": 8,
+      "count": 5
+    }
+  ],
+  "sample": {
+    "label": "Skim its film",
+    "item": "itm_bell_film",
+    "count": 2,
+    "seconds": 1.8,
+    "restSeconds": 600
+  },
+  "spoilerTier": 0
+}

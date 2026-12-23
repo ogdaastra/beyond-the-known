@@ -1,0 +1,112 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_rust_clay",
+    "name": "Rust clay",
+    "category": "mineral",
+    "description": "Heavy red mud that keeps the print of a glove. Fired hard, it shrugs off heat that would warp plate.",
+    "source": "Settles in shallow pans on level ground inland, where rain stands and then dries.",
+    "stack": 20,
+    "icon": "clay",
+    "tint": "#c4663f"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_grey_basalt",
+    "name": "Grey basalt",
+    "category": "mineral",
+    "description": "Tight-grained stone in natural columns. Melted and spun, it makes a wool that will not burn.",
+    "source": "Stands in broken columns on open ground. A pick takes it down a block at a time.",
+    "stack": 20,
+    "icon": "blocks",
+    "tint": "#7d8791"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_pale_tin",
+    "name": "Pale tin",
+    "category": "mineral",
+    "description": "A soft white metal that runs at the touch of an arc. Joins other metals and keeps them joined.",
+    "source": "Runs in level seams across bare inland slopes. It has to be cut out of the rock.",
+    "stack": 20,
+    "icon": "seam",
+    "tint": "#d9dde0"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_storm_glass",
+    "name": "Storm glass",
+    "category": "crystal",
+    "description": "A branching tube of fused sand, rough outside and mirror-smooth within. It hums when the air is charged.",
+    "source": "Stands on high bare ridges, wherever lightning has gone to ground.",
+    "stack": 20,
+    "icon": "fused_tube",
+    "tint": "#a9d5cf"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_cloud_moss",
+    "name": "Cloud moss",
+    "category": "organic",
+    "description": "Deep, cool cushions that hold ten times their weight in water. Nothing grows on it, not even mould.",
+    "source": "Grows on slopes that face away from the midday sun.",
+    "stack": 20,
+    "icon": "moss",
+    "tint": "#a6c98a"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_dusk_oil",
+    "name": "Dusk oil",
+    "category": "organic",
+    "description": "A thin violet oil, warm to the touch. It burns slowly, without a flame, and for a long time.",
+    "source": "Collects in night cups in dry hollows. They open after dark and shut at first light.",
+    "stack": 20,
+    "icon": "drop",
+    "tint": "#9a78d6"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_rain_nectar",
+    "name": "Rain nectar",
+    "category": "organic",
+    "description": "Rainwater that a plant has already cleaned and sweetened. It keeps for weeks.",
+    "source": "Fills the leaves of rain funnels, on damp ground here and on the high plateau. They open only in the rain.",
+    "stack": 20,
+    "icon": "funnel",
+    "tint": "#f2c6d8"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_indigo_slate",
+    "name": "Indigo slate",
+    "category": "mineral",
+    "description": "Blue-black stone in thin, even beds. It takes a load edge-on that would crush iron slate.",
+    "source": "Breaks out of the high plateau in upright stacks.",
+    "stack": 20,
+    "icon": "slab",
+    "tint": "#4a5a9c"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_lilac_quartz",
+    "name": "Lilac quartz",
+    "category": "crystal",
+    "description": "Clear violet crystal in a hard white vein. Squeeze it and it gives back a steady tick.",
+    "source": "Fills cracks in the slopes that lead up to the plateau. Follow the vein with an arc.",
+    "stack": 20,
+    "icon": "twin_crystal",
+    "tint": "#b89ae8"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_paper_lichen",
+    "name": "Paper lichen",
+    "category": "organic",
+    "description": "Grey-green sheets that peel away whole. They are thin, tough, and good to eat if there is nothing else.",
+    "source": "Spreads over sheltered stone on the high plateau and the slopes below it.",
+    "stack": 20,
+    "icon": "lichen",
+    "tint": "#c3cfa6"
+  }
+]

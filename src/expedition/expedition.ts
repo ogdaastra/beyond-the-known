@@ -14,11 +14,13 @@ import {
   type SalvageDefinition,
   type SalvagePart,
   type SaveSectionProvider,
+  type ToolNeed,
   type VehicleDefinition,
 } from '../contracts';
 import { Fleet, vesselSchema } from './fleet';
 import { Habitats, homeSchema, type KeepOut } from './habitats';
 import { Inventory, type Slot } from './inventory';
+import type { KitPage } from './kit-parts';
 import { Reserve } from './reserve';
 import { Survival } from './survival';
 
@@ -41,10 +43,16 @@ const saveSchema = z.object({
   tracked: z.string().nullable(),
   /** Wreck fixtures already recovered, as `<wreck id>:<part>`. */
   opened: z.array(z.string()).default([]),
+  /** Pieces already taken from sites that come away a piece at a time. */
+  broken: z.record(z.string(), z.number().int().min(1)).default({}),
   /** Charge in the handheld drive, 0 to 1. */
   drive: z.number().min(0).max(1).default(1),
   habitats: z.array(homeSchema).max(40).default([]),
   fleet: z.array(vesselSchema).max(20).default([]),
+  /** The home the suit is pointing to, by its number. 0 is the survey craft. */
+  guide: z.number().int().min(0).optional(),
+  /** Materials studied in a laboratory, and how thoroughly. */
+  studied: z.record(z.string(), z.number().int().min(1).max(2)).optional(),
 });
 export type ExpeditionSave = z.infer<typeof saveSchema>;
 
@@ -53,6 +61,12 @@ export interface Bench {
   readonly name: string;
   readonly storage: Inventory;
   readonly power: Reserve;
+  /** A bench with recipes of its own. */
+  readonly station?: RecipeDefinition['station'];
+  /** What is done here, for the tab. `Make` when absent. */
+  readonly verb?: string;
+  /** Draws its own page in place of a list of recipes. */
+  readonly page?: KitPage;
 }
 
 export interface Ingredient extends ItemAmount {
@@ -93,6 +107,10 @@ const neutral = {
   insulation: 1,
   ratedMetres: 0,
   shielding: 0,
+  quiet: 1,
+  sampling: 0,
+  containment: 0,
+  glideSpeed: 0,
 };
 export type Loadout = Readonly<Record<keyof ItemEffects, number>>;
 
@@ -110,6 +128,10 @@ export class Expedition {
   readonly surveyed = new Set<string>();
   readonly resting = new Map<string, number>();
   readonly opened = new Set<string>();
+  /** Materials studied in a laboratory: 1 finds more of it, 2 lets its sites recover sooner. */
+  readonly studied = new Map<string, number>();
+  /** Gathering site key to how many pieces are gone. A finished site rests instead. */
+  readonly broken = new Map<string, number>();
   /** Everything built, and the rules for building more. */
   readonly habitats: Habitats;
   /** Every vehicle built, and the rules for fitting them out. */
@@ -119,6 +141,8 @@ export class Expedition {
   /** Charge in whichever handheld drive is fitted. */
   drive = 1;
   tracked: string | null = null;
+  /** The home the suit is pointing to, by its number. 0 is the survey craft. */
+  guide: number | null = null;
   loadout: Loadout = neutral;
 
   constructor(
@@ -153,6 +177,19 @@ export class Expedition {
 
   name(item: string): string {
     return this.items.get(item)?.name ?? 'Unknown item';
+  }
+
+  /** What a site or a bed gives somebody who has studied the material. */
+  haul(yields: readonly ItemAmount[]): readonly ItemAmount[] {
+    if (!yields.some(({ item }) => this.studied.has(item))) return yields;
+    return yields.map(({ item, count }) => ({
+      item,
+      count: count + (this.studied.has(item) ? 1 : 0),
+    }));
+  }
+  /** Seconds until it can be worked again. */
+  recovery(yields: readonly ItemAmount[], seconds: number): number {
+    return yields.some(({ item }) => (this.studied.get(item) ?? 0) > 1) ? seconds / 2 : seconds;
   }
 
   /** Everything or nothing, so a site is never used up for a partial haul. */
@@ -243,13 +280,15 @@ export class Expedition {
     );
   }
 
-  known(): RecipeDefinition[] {
+  known(station?: RecipeDefinition['station']): RecipeDefinition[] {
     const crafts = new Set(this.knownVehicles().map(({ craft }) => craft));
     return [...this.recipes.values()].filter((recipe) => {
       const { fits, use } = this.items.get(recipe.result.item) ?? {};
-      if (recipe.deprecated || !this.knows(recipe)) return false;
+      if (recipe.deprecated || recipe.station !== station || !this.knows(recipe)) return false;
       // Nobody has to look past food in a game without hunger.
-      if ((use?.food ?? use?.water) !== undefined && !this.survival.rules.needs) return false;
+      const plain = (use?.warmth ?? use?.mend) === undefined;
+      if (plain && (use?.food ?? use?.water) !== undefined && !this.survival.rules.needs)
+        return false;
       return !fits || crafts.has(fits.vehicle);
     });
   }
@@ -318,7 +357,7 @@ export class Expedition {
   }
 
   /** The fastest tool in the hand or the pack that a site of this tier accepts. */
-  toolFor(tier: number): ItemDefinition | null {
+  toolFor(tier: number, need?: ToolNeed): ItemDefinition | null {
     let best: ItemDefinition | null = null;
     const speed = (item: ItemDefinition | null) => item?.equipment?.effects.gatherSpeed ?? 1;
     for (const item of [
@@ -326,22 +365,23 @@ export class Expedition {
       ...this.pack.contents().map((slot) => slot?.item),
     ]) {
       const tool = this.items.get(item ?? '');
-      const reach = tool?.equipment?.slot === 'hand' ? tool.equipment.effects.toolTier : undefined;
+      const effects = tool?.equipment?.slot === 'hand' ? tool.equipment.effects : undefined;
+      const reach = need ? effects?.[need] : effects?.toolTier;
       // An assembler is held in the hand as well, but it does not gather.
-      if (!tool || !reach || reach < tier) continue;
+      if (!tool || !reach || (!need && reach < tier)) continue;
       if (!best || speed(tool) > speed(best)) best = tool;
     }
     return best;
   }
 
-  canWork(tier: number): boolean {
-    return tier === 0 || this.toolFor(tier) !== null;
+  canWork(tier: number, need?: ToolNeed): boolean {
+    return (tier === 0 && !need) || this.toolFor(tier, need) !== null;
   }
 
   /** Swap to the best carried tool for the job, as a player would without opening the pack. */
-  takeUpTool(tier: number): boolean {
-    const tool = this.toolFor(tier);
-    if (!tool) return tier === 0;
+  takeUpTool(tier: number, need?: ToolNeed): boolean {
+    const tool = this.toolFor(tier, need);
+    if (!tool) return tier === 0 && !need;
     if (tool.id === this.worn.get('hand')) return true;
     return this.equip(this.pack.contents().findIndex((slot) => slot?.item === tool.id));
   }
@@ -402,6 +442,10 @@ export class Expedition {
       total.insulation *= effects.insulation ?? 1;
       total.ratedMetres += effects.ratedMetres ?? 0;
       total.shielding = Math.max(total.shielding, effects.shielding ?? 0);
+      total.quiet *= effects.quiet ?? 1;
+      total.sampling = Math.max(total.sampling, effects.sampling ?? 0);
+      total.containment = Math.max(total.containment, effects.containment ?? 0);
+      total.glideSpeed = Math.max(total.glideSpeed, effects.glideSpeed ?? 0);
     }
     this.loadout = total;
   }
@@ -440,6 +484,15 @@ export class Expedition {
   track(recipe: string | null): void {
     this.tracked = recipe;
     this.bus.emit('loadout:changed', { restored: false });
+  }
+
+  /** Something they built stands somewhere, or pulls them along. */
+  get settled(): boolean {
+    return (
+      this.fleet.vessels.length > 0 ||
+      this.habitats.homes.length > 0 ||
+      [...this.handled].some((id) => this.items.get(id)?.equipment?.slot === 'drive')
+    );
   }
 
   /** Call once the playtime clock matches the loaded save. */
@@ -524,10 +577,13 @@ export class Expedition {
     this.surveyed.clear();
     this.resting.clear();
     this.opened.clear();
+    this.broken.clear();
     this.drive = 1;
     this.habitats.restore([]);
     this.fleet.restore([]);
     this.tracked = null;
+    this.guide = null;
+    this.studied.clear();
     this.measure();
   }
 
@@ -548,9 +604,12 @@ export class Expedition {
         charge: this.craft.power.charge,
         tracked: this.tracked,
         opened: [...this.opened],
+        broken: Object.fromEntries(this.broken),
         drive: this.drive,
         habitats: this.habitats.capture(),
         fleet: this.fleet.capture(),
+        ...(this.guide !== null && { guide: this.guide }),
+        ...(this.studied.size > 0 && { studied: Object.fromEntries(this.studied) }),
       }),
       restore: (data) => {
         this.reset();
@@ -567,10 +626,14 @@ export class Expedition {
         for (const id of data.surveyed) this.surveyed.add(id);
         for (const [key, until] of Object.entries(data.resting)) this.resting.set(key, until);
         for (const key of data.opened) this.opened.add(key);
+        for (const [key, pieces] of Object.entries(data.broken)) this.broken.set(key, pieces);
         this.drive = data.drive;
         this.habitats.restore(data.habitats);
         this.fleet.restore(data.fleet);
         this.craft.power.charge = data.charge;
+        this.guide = data.guide ?? null;
+        for (const [item, depth] of Object.entries(data.studied ?? {}))
+          this.studied.set(item, depth);
         this.tracked = data.tracked && this.recipes.has(data.tracked) ? data.tracked : null;
       },
       reset: () => {

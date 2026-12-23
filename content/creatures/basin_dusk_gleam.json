@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "basin_dusk_gleam",
+  "name": "Dusk Gleam",
+  "regions": ["arrival_basin"],
+  "scanDiscovery": "basin_lit_clouds",
+  "habit": "swarms",
+  "grounds": [
+    {
+      "at": [-19, 1.5, 15],
+      "radius": 4.5,
+      "count": 90
+    },
+    {
+      "at": [5, 5.2, 38],
+      "radius": 4,
+      "count": 80
+    },
+    {
+      "at": [20, 7.6, 73],
+      "radius": 5,
+      "count": 110
+    },
+    {
+      "at": [62, 11.3, 46],
+      "radius": 4,
+      "count": 80
+    }
+  ],
+  "spoilerTier": 0
+}

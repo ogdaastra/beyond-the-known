@@ -28,6 +28,7 @@ const FEATURE_MODULES = new Set([
   'persistence',
   'expedition',
   'wildlife',
+  'scenery',
 ]);
 
 const PACKAGE_RULES: readonly { pkg: RegExp; allowed: (module: string) => boolean; why: string }[] =

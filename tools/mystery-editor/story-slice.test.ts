@@ -28,14 +28,14 @@ describe('Chain 1 story slice opening and goal lines', () => {
     expect(report.warnings).toEqual([]);
   });
 
-  it('provides an opening sequence, 4 chapters and ordered goal lines across both slice regions', () => {
+  it('provides an opening sequence, numbered chapters and ordered goal lines across both slice regions', () => {
     const { bundle } = loadMainBundle();
     const slice = (bundle.story ?? []).find((s) => s.id === 'story_chain1_slice');
     expect(slice).toBeDefined();
     if (!slice) return;
 
     expect(slice.opening.beats.length).toBeGreaterThanOrEqual(3);
-    expect(slice.chapters.map((c) => c.number)).toEqual([1, 2, 3, 4]);
+    expect(slice.chapters.map((c) => c.number)).toEqual([1, 2, 3, 4, 5]);
     expect(slice.goals.length).toBeGreaterThanOrEqual(8);
 
     // Orders are strictly sequential starting at 1 and firstGoal is the first step.

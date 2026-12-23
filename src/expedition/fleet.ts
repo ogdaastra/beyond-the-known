@@ -29,6 +29,8 @@ export const vesselSchema = z.object({
   /** The player was at the controls. */
   piloted: z.boolean().default(false),
   lights: z.boolean().default(true),
+  /** How open its worst seam is, from 0 to 1. */
+  leak: z.number().min(0).max(1).default(0),
 });
 export type VesselSave = z.infer<typeof vesselSchema>;
 
@@ -63,6 +65,8 @@ export class Vessel {
   heading: number;
   /** 0 to 1. */
   hull = 1;
+  /** How open its worst seam is. 0 is tight. */
+  leak = 0;
   readonly power: Reserve;
   readonly cargo: Inventory;
   readonly bays: Inventory;
@@ -296,6 +300,7 @@ export class Fleet {
       bays: vessel.bays.capture(),
       piloted: vessel.piloted,
       lights: vessel.lights,
+      leak: vessel.leak,
     }));
   }
 
@@ -314,6 +319,7 @@ export class Fleet {
       vessel.power.charge = data.charge;
       vessel.piloted = data.piloted && !this.piloted;
       vessel.lights = data.lights;
+      vessel.leak = data.leak;
       this.vessels.push(vessel);
     }
   }

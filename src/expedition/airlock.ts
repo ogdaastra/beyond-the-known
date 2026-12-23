@@ -38,6 +38,19 @@ export class Airlock {
     return this.wet && this.outer > 0;
   }
 
+  /** The door that closes first, whichever way it is going. */
+  get shutting(): 'inner' | 'outer' {
+    return this.wet ? 'inner' : 'outer';
+  }
+
+  /** Dry and shut at once, for somebody who has just been set down in here. */
+  settle(): void {
+    if (!this.submerged) return;
+    this.wet = false;
+    this.water = this.outer = 0;
+    this.inner = 1;
+  }
+
   /** Go through the other way. Ignored while it is still working. */
   cycle(): boolean {
     if (!this.submerged || this.moving) return false;
@@ -73,7 +86,7 @@ export class Airlock {
     }
     if (!this.moving) return null;
     const { water } = this;
-    const shutting = this.wet ? 'inner' : 'outer';
+    const { shutting } = this;
     const opening = this.wet ? 'outer' : 'inner';
     if (this[shutting] > 0) {
       if (inDoorway) return null;

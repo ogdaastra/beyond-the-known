@@ -71,6 +71,15 @@ const voices: Record<string, Voice> = {
   },
 };
 
+/**
+ * How much faster or slower a piece in the key of the piano is played to be in the key of a place.
+ * Whichever octave changes it least.
+ */
+export function tuning(region: string | null): number {
+  const rate = (region === null ? undefined : voices[region]?.rate) ?? 1;
+  return rate < 0.7 ? rate * 2 : rate;
+}
+
 /** Level of all of it together, under the wind and the sea. */
 const FULL = 1.35;
 
@@ -349,12 +358,12 @@ export class PlaceMusic {
     }
   }
 
-  /** Make room for a moment of the story. */
-  duck(seconds: number): void {
+  /** Make room for a moment of the story, or for a piece of its own. */
+  duck(seconds: number, to = 0.22): void {
     const now = this.ctx.currentTime;
     const { gain } = this.bus;
     gain.cancelScheduledValues(now);
-    gain.setTargetAtTime(0.22 * FULL, now, 0.5);
+    gain.setTargetAtTime(to * FULL, now, 0.5);
     gain.setTargetAtTime(FULL, now + seconds, 2.5);
   }
 

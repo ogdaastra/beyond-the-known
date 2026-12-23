@@ -194,6 +194,8 @@ export interface ColliderDesc {
   readonly position: Vec3;
   /** Radians about +Y, for anything built at an angle. */
   readonly turn?: number;
+  /** Radians that its own +X is raised above level, for ramps and stairs. Applied before `turn`. */
+  readonly lean?: number;
   readonly group: CollisionGroup;
   readonly sensor?: boolean;
   readonly userData?: string;
@@ -316,6 +318,8 @@ export interface SkyService {
   readonly seconds: number;
   /** How far a front has climbed up the sky it comes from, before it is overhead. */
   readonly front: number;
+  /** The next weather, once there are signs of it in the sky. Fair weather is not announced. */
+  readonly coming?: WeatherKind | null;
   /** Light inside the storm cloud. Leave it out under reduced motion. */
   readonly flash: number;
   /** What there is to wait for, and the seconds until then. */
@@ -499,3 +503,21 @@ export interface GameServices {
   readonly sky?: SkyService;
   readonly survival?: SurvivalService;
 }
+
+/** One animal, as somebody holding a sample kit sees it. */
+export interface SampleSubject {
+  /** Always the same number for the same animal. */
+  readonly id: number;
+  readonly at: Vec3;
+  /** Metres from its place to the part that is touched. */
+  readonly lift: number;
+  /** It is out, grown or calm enough to be touched without harm. */
+  readonly willing: boolean;
+  /** Told every frame while a sample is being taken, so that it can keep still. */
+  during?(): void;
+  /** What it does about it afterwards. */
+  after?(): void;
+}
+
+/** The animals of one kind near a place, which may leave out any that are plainly too far. */
+export type SampleHerd = (near: Vec3) => Iterable<SampleSubject>;

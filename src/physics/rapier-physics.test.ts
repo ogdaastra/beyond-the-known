@@ -56,6 +56,23 @@ describe('Rapier fixed world', () => {
     expect(physics.raycast([0, 1, 1.8], along, 9)?.distance).toBeCloseTo(3.9);
     expect(physics.raycast([0, 1, 2.2], along, 9)).toBeNull();
   });
+  it('leans a turned box up towards its own far end', () => {
+    // It points along -Z and rises one in one.
+    physics.addCollider({
+      group: 'static',
+      shape: { kind: 'box', halfExtents: [4, 0.1, 1] },
+      position: [0, 0, 0],
+      turn: Math.PI / 2,
+      lean: Math.PI / 4,
+    });
+    const face = 0.1 * Math.SQRT2;
+    for (const z of [-2, 0, 2]) {
+      const hit = physics.raycast([0, 6, z], down, 12);
+      expect(hit?.point[1]).toBeCloseTo(-z + face, 3);
+      expect(hit?.normal[1]).toBeCloseTo(Math.SQRT1_2, 3);
+    }
+    expect(physics.raycast([1.1, 6, 0], down, 12)).toBeNull();
+  });
   it('filters sensors, normalizes rays and removes stale handles', () => {
     const handle = physics.addCollider({
       group: 'trigger',

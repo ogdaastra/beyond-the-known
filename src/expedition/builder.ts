@@ -352,10 +352,13 @@ export class Builder implements GameSystem {
         problem || null,
       );
     const turns = shapeOf(module.shape).socket !== 'bay';
+    const { way } = candidate;
+    const name = `${module.name}${way ? `, going ${way}` : ''}`;
+    const turn = way ? `go ${way === 'up' ? 'down' : 'up'}` : 'turn';
     this.say(
-      problem ? module.name : `${this.key('interact')} · Build ${module.name.toLowerCase()}`,
+      problem ? name : `${this.key('interact')} · Build ${name.toLowerCase()}`,
       problem || '',
-      `${turns ? `${this.key('scan')} turn · ` : ''}${this.key('build')} list`,
+      `${turns ? `${this.key('scan')} ${turn} · ` : ''}${this.key('build')} list`,
       !!problem,
     );
     if (this.latch || !services.input.wasPressed('interact')) return;
@@ -565,10 +568,11 @@ export class Builder implements GameSystem {
     const { habitats } = this.kit;
     if (habitats.homes.length > 1) return;
     const shapes = home.pieces.map((piece) => habitats.module(piece.module));
+    const door = home.pieces.some((piece) => habitats.shape(piece).door);
     const text =
-      home.pieces.length === 1
+      home.pieces.length === 1 && !door
         ? 'It is sealed. Join an airlock to one side to get in.'
-        : home.pieces.length === 2 && !shapes.some(({ power }) => power > 0)
+        : home.pieces.length <= 2 && !shapes.some(({ power }) => power > 0)
           ? 'It has a small charge to run on. Something outside has to make more.'
           : null;
     if (text) this.services?.bus.emit('ui:notification', { kind: 'system', text });
@@ -691,14 +695,16 @@ export class Builder implements GameSystem {
     let best: Mark | null = null;
     let nearest = reach;
     const matrix = new Matrix4();
+    const tilt = new Matrix4();
     const from = new Vector3();
     const along = new Vector3();
     for (const home of habitats.homes) {
       for (const piece of home.pieces) {
         const base = this.place(home.origin, home.heading, habitats.pose(home, piece));
-        for (const { at, half, turn } of solidsOf(habitats.module(piece.module).shape)) {
+        for (const { at, half, turn, lean = 0 } of solidsOf(habitats.module(piece.module).shape)) {
           matrix
             .makeRotationY(turn)
+            .multiply(tilt.makeRotationZ(lean))
             .setPosition(...at)
             .premultiply(base)
             .invert();

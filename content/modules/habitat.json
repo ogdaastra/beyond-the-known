@@ -79,6 +79,58 @@
   },
   {
     "schemaVersion": 1,
+    "id": "hab_slope",
+    "name": "Sloping corridor",
+    "description": "A passage that climbs or drops one metre, for ground that will not stay level. Turn it to choose which way.",
+    "group": "rooms",
+    "shape": "slope",
+    "icon": "slope",
+    "tint": "#aab7c4",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 1
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 1
+      }
+    ],
+    "unlock": "start",
+    "power": -0.005
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_stairs",
+    "name": "Stairway",
+    "description": "Ten steps between floors that are two metres apart, with a rail on both sides and a glass roof over them.",
+    "group": "rooms",
+    "shape": "stairs",
+    "icon": "stairs",
+    "tint": "#aab7c4",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 3
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 1
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 1
+      }
+    ],
+    "unlock": "start",
+    "power": -0.005
+  },
+  {
+    "schemaVersion": 1,
     "id": "hab_junction",
     "name": "Junction",
     "description": "A small crossing with an opening on every side.",
@@ -98,6 +150,28 @@
     ],
     "unlock": "materials",
     "power": -0.005
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_shaft",
+    "name": "Ladder shaft",
+    "description": "Two small landings four metres apart, with a ladder between them. Each opens on every side, so a room can stand over another.",
+    "group": "rooms",
+    "shape": "shaft",
+    "icon": "ladder",
+    "tint": "#d8d0ba",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 4
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 2
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.01
   },
   {
     "schemaVersion": 1,
@@ -123,7 +197,8 @@
       }
     ],
     "unlock": "materials",
-    "power": -0.005
+    "power": -0.005,
+    "comfort": 3
   },
   {
     "schemaVersion": 1,
@@ -149,7 +224,40 @@
       }
     ],
     "unlock": "materials",
-    "power": -0.015
+    "power": -0.015,
+    "comfort": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_pod",
+    "name": "Outpost pod",
+    "description": "A small shelter in one piece, with its own airlock, a little storage and space for one fitting. Set it down anywhere.",
+    "group": "rooms",
+    "shape": "pod",
+    "icon": "capsule",
+    "tint": "#e8703a",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 4
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 1
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.008,
+    "cell": 40,
+    "spaces": 8
   },
   {
     "schemaVersion": 1,
@@ -241,6 +349,32 @@
       "deposit": "dep_vent_sulphur",
       "metres": 7
     }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_turbine",
+    "name": "Current turbine",
+    "description": "Turns in wind and in water, by day and by night. Made for places with no sun and no vent.",
+    "group": "power",
+    "shape": "turbine",
+    "icon": "turbine",
+    "tint": "#d8d0ba",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_horn_cord",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": 0.1
   },
   {
     "schemaVersion": 1,
@@ -339,7 +473,8 @@
         "count": 1
       }
     ],
-    "unlock": "materials"
+    "unlock": "materials",
+    "comfort": 1
   },
   {
     "schemaVersion": 1,
@@ -410,7 +545,7 @@
     "schemaVersion": 1,
     "id": "hab_tank",
     "name": "Reef tank",
-    "description": "A little of the shallows behind glass, with something small and curious living in it.",
+    "description": "A living piece of the reef. Feed the fish and there will be more of them. The glass gives glow gel when you clean it.",
     "group": "fittings",
     "shape": "tank",
     "icon": "tank",
@@ -434,13 +569,14 @@
       }
     ],
     "unlock": "materials",
-    "power": -0.005
+    "power": -0.005,
+    "comfort": 3
   },
   {
     "schemaVersion": 1,
     "id": "hab_shelf",
     "name": "Shelf",
-    "description": "Books, a lamp, a plant from home and a drawing of the landing. It does nothing useful at all.",
+    "description": "Books, a lamp, a plant from home and a drawing of the landing. Nothing here is useful, and you sleep better for it.",
     "group": "fittings",
     "shape": "shelf",
     "icon": "shelf",
@@ -459,7 +595,283 @@
         "count": 1
       }
     ],
-    "unlock": "materials"
+    "unlock": "materials",
+    "comfort": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_garden",
+    "name": "Kitchen garden",
+    "description": "Two trays of salad under lamps. Pick it for the galley. It grows for as long as there is power.",
+    "group": "fittings",
+    "shape": "garden",
+    "icon": "greens",
+    "tint": "#8fc05c",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 1
+      },
+      {
+        "item": "itm_ribbon_weed",
+        "count": 3
+      },
+      {
+        "item": "itm_shell_chalk",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.015,
+    "comfort": 2,
+    "grows": {
+      "yields": [
+        {
+          "item": "itm_garden_greens",
+          "count": 3
+        }
+      ],
+      "seconds": 360
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_galley",
+    "name": "Galley",
+    "description": "A hob, a kettle and a good knife. Hot food warms you and mends you, whatever kind of expedition this is.",
+    "group": "fittings",
+    "shape": "galley",
+    "icon": "bowl",
+    "tint": "#d4683e",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_shell_chalk",
+        "count": 2
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.005,
+    "comfort": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_lab",
+    "name": "Laboratory",
+    "description": "Study what you bring back. Knowing a material well gives you more of it, for good.",
+    "group": "fittings",
+    "shape": "lab",
+    "icon": "microscope",
+    "tint": "#cff2ff",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_spar_lens",
+        "count": 1
+      },
+      {
+        "item": "itm_signal_board",
+        "count": 1
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.012
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_case",
+    "name": "Display case",
+    "description": "Holds one thing worth looking at, under glass, and turns it slowly in the light.",
+    "group": "fittings",
+    "shape": "vitrine",
+    "icon": "vitrine",
+    "tint": "#e0bd74",
+    "ingredients": [
+      {
+        "item": "itm_fused_glass",
+        "count": 1
+      },
+      {
+        "item": "itm_amber_resin",
+        "count": 2
+      },
+      {
+        "item": "itm_horn_fibre",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.003,
+    "comfort": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_armchair",
+    "name": "Armchair",
+    "description": "Sit for a few minutes. It warms you and settles you, without losing the day.",
+    "group": "fittings",
+    "shape": "armchair",
+    "icon": "armchair",
+    "tint": "#5a8098",
+    "ingredients": [
+      {
+        "item": "itm_horn_fibre",
+        "count": 3
+      },
+      {
+        "item": "itm_ribbon_weed",
+        "count": 2
+      },
+      {
+        "item": "itm_horn_cord",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "comfort": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_chart",
+    "name": "Chart table",
+    "description": "A lit chart with a pin for every camp. It shows how all of your homes stand, and the way back to them.",
+    "group": "fittings",
+    "shape": "chart",
+    "icon": "chart_table",
+    "tint": "#bfe4dc",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 1
+      },
+      {
+        "item": "itm_amber_resin",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.002,
+    "comfort": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_lamp",
+    "name": "Floor lamp",
+    "description": "A paper shade on a tall stem. It shines in four colours, or not at all.",
+    "group": "fittings",
+    "shape": "lamp",
+    "icon": "floor_lamp",
+    "tint": "#ffc47a",
+    "ingredients": [
+      {
+        "item": "itm_copper_wire",
+        "count": 1
+      },
+      {
+        "item": "itm_glow_gel",
+        "count": 2
+      },
+      {
+        "item": "itm_horn_fibre",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.002,
+    "comfort": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_pot",
+    "name": "Potted plant",
+    "description": "A seedling that came with you. Water it now and then, and see what it becomes.",
+    "group": "fittings",
+    "shape": "pot",
+    "icon": "pot",
+    "tint": "#86c46a",
+    "ingredients": [
+      {
+        "item": "itm_shell_chalk",
+        "count": 2
+      },
+      {
+        "item": "itm_ribbon_weed",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "comfort": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_tape",
+    "name": "Tape player",
+    "description": "Three tapes from the crew room, and the only machine for a long way that still plays them.",
+    "group": "fittings",
+    "shape": "tape",
+    "icon": "tape",
+    "tint": "#b98a3e",
+    "ingredients": [
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_amber_resin",
+        "count": 1
+      },
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.002,
+    "comfort": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_rug",
+    "name": "Woven rug",
+    "description": "Soft underfoot. No two come off the loom in the same colour.",
+    "group": "fittings",
+    "shape": "rug",
+    "icon": "rug",
+    "tint": "#b4502e",
+    "ingredients": [
+      {
+        "item": "itm_horn_fibre",
+        "count": 3
+      },
+      {
+        "item": "itm_ribbon_weed",
+        "count": 2
+      }
+    ],
+    "unlock": "materials",
+    "comfort": 2
   },
   {
     "schemaVersion": 1,
@@ -486,5 +898,31 @@
     ],
     "unlock": "materials",
     "power": -0.02
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_mast",
+    "name": "Signal mast",
+    "description": "A home with a mast can call you from any distance when its power fails or something is ready. It has a small cell of its own.",
+    "group": "outside",
+    "shape": "mast",
+    "icon": "mast",
+    "tint": "#ffb45c",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_signal_board",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.004
   }
 ]
