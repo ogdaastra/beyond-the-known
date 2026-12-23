@@ -10,6 +10,8 @@ export interface Land {
     readonly z: number;
     readonly low: number;
     readonly high: number;
+    /** Metres that its finest surface may stray, where nobody sees it clearly. */
+    readonly loose?: number;
   }[];
   /** Open ground, before anything is built on it or cut from it. */
   readonly height: (x: number, z: number) => number;

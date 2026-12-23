@@ -2,6 +2,46 @@
   "start": "arrival_basin",
   "tiles": [
     {
+      "x": -4,
+      "z": -3,
+      "file": "land_w4_n3.bin"
+    },
+    {
+      "x": -4,
+      "z": -2,
+      "file": "land_w4_n2.bin"
+    },
+    {
+      "x": -4,
+      "z": -1,
+      "file": "land_w4_n1.bin"
+    },
+    {
+      "x": -4,
+      "z": 0,
+      "file": "land_w4_s0.bin"
+    },
+    {
+      "x": -4,
+      "z": 1,
+      "file": "land_w4_s1.bin"
+    },
+    {
+      "x": -4,
+      "z": 2,
+      "file": "land_w4_s2.bin"
+    },
+    {
+      "x": -3,
+      "z": -3,
+      "file": "land_w3_n3.bin"
+    },
+    {
+      "x": -3,
+      "z": -2,
+      "file": "land_w3_n2.bin"
+    },
+    {
       "x": -3,
       "z": -1,
       "file": "land_w3_n1.bin"
@@ -20,6 +60,16 @@
       "x": -3,
       "z": 2,
       "file": "land_w3_s2.bin"
+    },
+    {
+      "x": -2,
+      "z": -3,
+      "file": "land_w2_n3.bin"
+    },
+    {
+      "x": -2,
+      "z": -2,
+      "file": "land_w2_n2.bin"
     },
     {
       "x": -2,
@@ -43,6 +93,16 @@
     },
     {
       "x": -1,
+      "z": -3,
+      "file": "land_w1_n3.bin"
+    },
+    {
+      "x": -1,
+      "z": -2,
+      "file": "land_w1_n2.bin"
+    },
+    {
+      "x": -1,
       "z": -1,
       "file": "land_w1_n1.bin"
     },
@@ -63,6 +123,16 @@
     },
     {
       "x": 0,
+      "z": -3,
+      "file": "land_e0_n3.bin"
+    },
+    {
+      "x": 0,
+      "z": -2,
+      "file": "land_e0_n2.bin"
+    },
+    {
+      "x": 0,
       "z": -1,
       "file": "land_e0_n1.bin"
     },
@@ -80,19 +150,84 @@
       "x": 0,
       "z": 2,
       "file": "land_e0_s2.bin"
+    },
+    {
+      "x": 1,
+      "z": -2,
+      "file": "land_e1_n2.bin"
+    },
+    {
+      "x": 1,
+      "z": -1,
+      "file": "land_e1_n1.bin"
+    },
+    {
+      "x": 1,
+      "z": 0,
+      "file": "land_e1_s0.bin"
+    },
+    {
+      "x": 1,
+      "z": 1,
+      "file": "land_e1_s1.bin"
+    },
+    {
+      "x": 1,
+      "z": 2,
+      "file": "land_e1_s2.bin"
+    },
+    {
+      "x": 2,
+      "z": -1,
+      "file": "land_e2_n1.bin"
+    },
+    {
+      "x": 2,
+      "z": 0,
+      "file": "land_e2_s0.bin"
+    },
+    {
+      "x": 2,
+      "z": 1,
+      "file": "land_e2_s1.bin"
+    },
+    {
+      "x": 2,
+      "z": 2,
+      "file": "land_e2_s2.bin"
+    },
+    {
+      "x": 3,
+      "z": -1,
+      "file": "land_e3_n1.bin"
+    },
+    {
+      "x": 3,
+      "z": 0,
+      "file": "land_e3_s0.bin"
+    },
+    {
+      "x": 3,
+      "z": 1,
+      "file": "land_e3_s1.bin"
+    },
+    {
+      "x": 3,
+      "z": 2,
+      "file": "land_e3_s2.bin"
     }
   ],
   "air": {
     "file": "air.bin",
     "min": [
-      -384,
+      -512,
       -64,
-      -128
+      -384
     ],
     "size": [
-      128,
-      40,
-      128
+      256,
+      48,
+      192
     ],
     "pitch": 4
   },

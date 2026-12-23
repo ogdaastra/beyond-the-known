@@ -24,7 +24,7 @@ const nameOf = (x: number, z: number) =>
 /** Metres between the points of the coarse chart of open air. */
 const AIR = 4;
 const AIR_LOW = -64,
-  AIR_HIGH = 96;
+  AIR_HIGH = 128;
 
 /** How open the air is here, up to 255. Below zero is rock, which takes after the air beside it. */
 function airAt(columns: Columns, x: number, y: number, z: number): number {
@@ -144,6 +144,8 @@ if (given) {
     for (const file of readdirSync(out))
       if (file.endsWith('.bin') && !wanted.has(file) && file !== 'air.bin') rmSync(join(out, file));
     const reports = (await share('finish', every)) as Record<string, Report>;
+    for (const [key, { corners }] of Object.entries(reports))
+      if (corners > 65535) throw new Error(`Too many corners in ${key}: ${corners}`);
     let bytes = 0;
     const totals = [0, 0, 0, 0];
     for (const [key, { bytes: size, corners, triangles }] of Object.entries(reports)) {

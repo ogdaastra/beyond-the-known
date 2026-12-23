@@ -162,6 +162,7 @@ export async function finish(
     oz = tz * TILE;
   const raw = skin(tx, tz);
   // Corners in a level sheet of ground say nothing that their neighbours do not.
+  const loose = land.tiles.find(({ x, z }) => x === tx && z === tz)?.loose ?? STRAYS[0];
   const [thin] = MeshoptSimplifier.simplifyWithAttributes(
     raw.faces,
     raw.points,
@@ -171,7 +172,7 @@ export async function finish(
     [0.06, 0.06, 0.06],
     null,
     0,
-    STRAYS[0],
+    loose,
     ['LockBorder', 'ErrorAbsolute'],
   );
   const used = Uint32Array.from(new Set(thin)).sort();

@@ -1,4 +1,4 @@
-import { clamp, noise, roll, rough, smooth } from '../noise';
+import { clamp, noise, rough, smooth } from '../noise';
 import type { Line } from '../ground';
 import {
   blob,
@@ -16,6 +16,9 @@ import {
   type Step,
 } from '../shapes';
 import type { Cover } from '../world';
+import { fallen as blocks, finShape, stack, type Fin } from './parts';
+
+type Fallen = Parameters<typeof blocks> extends [unknown, ...infer Rest] ? Rest : never;
 
 /**
  * The first region. Hard dark rock lies over softer pale rock all through it, so water and weather
@@ -221,6 +224,17 @@ export const lines: readonly Line[] = [
     [112, 160, 18],
     [110, 260, 22],
     [110, 384, 24],
+  ],
+  // The strait between the ridge and the city.
+  [
+    [156, -128, -9],
+    [152, -60, -11],
+    [152, 0, -12],
+    [153, 90, -12],
+    [157, 180, -12],
+    [156, 256, -13],
+    [158, 330, -13],
+    [160, 448, -14],
   ],
   [
     [-340, 372, 28],
@@ -439,7 +453,7 @@ const garden: readonly P2[] = [
 ];
 
 /** Tall fins with corridors between them: [x, z, half length, half width, level, turn]. */
-const fins: readonly (readonly [number, number, number, number, number, number])[] = [
+const fins: readonly Fin[] = [
   [-276, 104, 24, 3.6, 24, 0.24],
   [-283, 150, 22, 4.2, 27, 0.16],
   [-290, 98, 26, 3.4, 27, 0.3],
@@ -452,23 +466,6 @@ const fins: readonly (readonly [number, number, number, number, number, number])
   [-322, 190, 16, 3.4, 24, 0.22],
   [-333, 112, 18, 3.4, 28, 0.2],
 ];
-const finShape = ([x, z, long, half, , turn]: (typeof fins)[number]): P2[] => {
-  const c = Math.cos(turn),
-    s = Math.sin(turn);
-  return (
-    [
-      [-half * 0.3, -long],
-      [half, -long * 0.7],
-      [half * 1.1, long * 0.2],
-      [half * 0.6, long * 0.9],
-      [-half * 0.2, long],
-      [-half, long * 0.6],
-      [-half * 1.15, -long * 0.1],
-      [-half * 0.8, -long * 0.8],
-    ] as const
-  ).map(([a, b]) => [x + a * c + b * s, z - a * s + b * c]);
-};
-
 const river: readonly Step[] = [
   [6, 16.4, 246, 3],
   [-14, 15.4, 236, 2.4],
@@ -485,24 +482,8 @@ const river: readonly Step[] = [
 
 export function pieces(height: (x: number, z: number) => number): Piece[] {
   const list: Piece[] = [];
-  /** Broken blocks that came off a cliff, along a line at the foot of it. */
-  const fallen = (
-    line: readonly P2[],
-    count: number,
-    [least, most]: readonly [number, number],
-    seed: number,
-    spread = 5,
-  ) => {
-    for (let i = 0; i < count; i++) {
-      const at = roll(i, seed) * (line.length - 1);
-      const n = Math.min(line.length - 2, Math.floor(at));
-      const [ax, az] = line[n] ?? [0, 0],
-        [bx, bz] = line[n + 1] ?? [0, 0];
-      const x = ax + (bx - ax) * (at - n) + (roll(i, seed, 1) - 0.5) * 2 * spread,
-        z = az + (bz - az) * (at - n) + (roll(i, seed, 2) - 0.5) * 2 * spread;
-      const size = least + (most - least) * roll(i, seed, 3) ** 2.2;
-      list.push(boulder([x, height(x, z) + size * 0.2, z], size, seed * 100 + i));
-    }
+  const fallen = (...[line, count, size, seed, spread]: Fallen) => {
+    list.push(...blocks(height, line, count, size, seed, spread));
   };
 
   // The big blocks of land.
@@ -721,6 +702,17 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [139, 1.8, 84, 3, 4.4],
       ],
       { wild: 0.8 },
+    ),
+    // The stair on the far side, down to the strait.
+    ...road(
+      [
+        [133.6, 21.9, 29, 2.3],
+        [133.6, 21.9, 31, 2.2],
+        [134.6, 9.9, 54, 2.2],
+        [135.5, -1.8, 78, 2.4],
+        [140, -2.4, 84, 3],
+      ],
+      { lean: 0.08, fill: 0.25, wild: 0.3 },
     ),
     // A high shelf with a cave behind it, for whoever climbs.
     ...road(
@@ -1174,16 +1166,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     [-346, -72, 7, 14],
     [-376, 60, 5, 12],
   ] as const)
-    list.push(
-      mesa(
-        Array.from({ length: 8 }, (_, i): P2 => {
-          const a = (i * Math.PI) / 4,
-            far = r * (0.75 + 0.5 * roll(i, x));
-          return [x + far * Math.cos(a), z + far * Math.sin(a)];
-        }),
-        { top, foot: -18, soft: [[0.4, 2.2, 1.8]], wander: 0.7, steep: 0.14, paint: 'rock' },
-      ),
-    );
+    list.push(stack([x, z], r, { top, foot: -18 }));
   list.push(
     causeway(
       [

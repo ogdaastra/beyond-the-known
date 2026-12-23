@@ -76,6 +76,10 @@ export interface StreamedWorld extends WorldService {
 // Two regions share a line, not a door. Go this far past it before the new one is announced, so
 // somebody drifting along the line is not told where they are over and over.
 const PAST_THE_LINE = 5;
+/** Metres from the end of the charted sea at which a current begins to set back towards the land. */
+const BACKWATER = 52;
+/** How hard it runs at the very edge, in metres a second. Nothing here can hold against it. */
+const BACKWASH = 9;
 /** Feet sink this far into the ground without having gone through it. */
 const SUNK = 0.4;
 
@@ -337,7 +341,7 @@ export async function createWorld({
         inside.surfaceY = Number.isFinite(level) ? level : null;
         return inside;
       }
-      let still = true;
+      let still = !homeward(position, open.current);
       for (const mover of movers) {
         if (!mover(position, push)) continue;
         for (const i of [0, 1, 2] as const)
@@ -348,6 +352,25 @@ export async function createWorld({
       return open;
     },
   };
+
+  /** Close to the end of the chart the sea carries everybody back. Fills in `flow`. */
+  function homeward([x, , z]: Vec3, current: Vec3 | null): boolean {
+    let pushed = false;
+    for (const axis of [0, 2] as const) {
+      const at = axis ? z : x;
+      for (const way of [-1, 1] as const) {
+        const ahead = at + way * BACKWATER;
+        if (sources.has(axis ? slot(chunkIndex(x), chunkIndex(ahead)) : slot(chunkIndex(ahead), chunkIndex(z))))
+          continue;
+        const edge = CHUNK_SIZE * (chunkIndex(ahead) + (way < 0 ? 1 : 0));
+        const share = Math.max(0, Math.min(1, 1 - Math.abs(edge - at) / BACKWATER));
+        if (!pushed) for (const i of [0, 1, 2] as const) flow[i] = current?.[i] ?? 0;
+        flow[axis] -= way * BACKWASH * share * share;
+        pushed = true;
+      }
+    }
+    return pushed;
+  }
 
   /** The sea runs into every cave below its level, so what counts is the floor under this point. */
   function sampleSea([x, y, z]: Vec3): WaterSample {

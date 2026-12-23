@@ -1,6 +1,6 @@
 import { blocks, clamp, cracks, mix, noise, roll, rough, smooth } from './noise';
 
-const { abs, cos, hypot, max, min, sin, sqrt, PI } = Math;
+const { abs, cos, hypot, max, min, sin, sqrt } = Math;
 
 /** Least and most of x, y and z. */
 export type Box = readonly [number, number, number, number, number, number];
@@ -73,7 +73,7 @@ const pad = ([a, b, c, d, e, f]: Box, by: number): Box => [
   e + by,
   f + by,
 ];
-function around(points: readonly (readonly number[])[], reach: (i: number) => number): Box {
+function around(points: readonly (readonly (number | undefined)[])[], reach: (i: number) => number): Box {
   const box: [number, number, number, number, number, number] = [
     Infinity,
     Infinity,
@@ -472,4 +472,3 @@ export function pavement(
     },
   };
 }
-export { PI };

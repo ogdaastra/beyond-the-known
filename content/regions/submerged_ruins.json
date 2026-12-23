@@ -3,6 +3,6 @@
   "id": "submerged_ruins",
   "name": "Submerged Ruins",
   "biome": "submerged_ruins",
-  "bounds": { "min": [-128, -64, -256], "max": [128, 48, -128] },
-  "adjacent": ["arrival_basin", "drowned_expanse"]
+  "bounds": { "min": [-512, -128, -256], "max": [256, 64, -128] },
+  "adjacent": ["arrival_basin", "drowned_expanse", "silent_city"]
 }
