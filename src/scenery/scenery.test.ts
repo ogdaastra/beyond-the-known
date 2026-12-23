@@ -20,6 +20,7 @@ function mount(preset: 'low' | 'medium' | 'high') {
   let next = 0;
   const camera = new PerspectiveCamera(70, 1, 0.1, 1000);
   camera.position.set(0, -12, -140);
+  const heightAt = (x: number, z: number) => -14 + Math.sin(x / 5) * 0.4 + Math.cos(z / 6) * 0.4;
   const services = {
     render: {
       camera,
@@ -32,7 +33,15 @@ function mount(preset: 'low' | 'medium' | 'high') {
     clock: { paused: false },
     world: {
       spawnPoint: () => [0, -14, -140],
-      heightAt: (x: number, z: number) => -14 + Math.sin(x / 5) * 0.4 + Math.cos(z / 6) * 0.4,
+      heightAt,
+      groundAt: (x: number, z: number) => ({
+        y: heightAt(x, z),
+        up: 0.99,
+        toward: [0, 0],
+        kind: 'rock',
+        damp: 0.5,
+        open: 1,
+      }),
     },
     physics: {
       // The ground is there to stand on, and nothing is over it.

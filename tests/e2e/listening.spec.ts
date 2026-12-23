@@ -10,19 +10,19 @@ test('a focused receiver hold records once in the default journal', async ({ pag
   await expect(page.locator('.save-controls')).toContainText('Autosaves');
   const count = () =>
     page.evaluate(() => (window as Host).__BTK__?.discovery.recordedDiscoveries().length);
-  // Start on the loaded ground. Falling from a nominal height can take
-  // several wall seconds on software WebGL before the site enters focus.
-  await page.waitForFunction(
-    () => typeof (window as Host).__BTK__?.world.heightAt(0, 15) === 'number',
-  );
-  await page.evaluate(() => {
+  // One step south of something that can be heard, facing it.
+  const at = await page.evaluate(() => {
     const game = (window as Host).__BTK__;
-    const floor = game?.world.heightAt(0, 15);
-    if (!game || typeof floor !== 'number') throw new Error('No ground');
-    game.bus.emit('debug:teleport-requested', { position: [0, floor, 15] });
+    const site = game?.content.bundle.discoveries.find(({ id }) => id === 'basin_west_ridge_vent');
+    const place = site?.location?.position;
+    if (!game || !place) throw new Error('No site');
+    const [x, y, z] = [place[0], place[1], place[2] + 2.2];
+    game.bus.emit('debug:teleport-requested', { position: [x, y, z] });
+    return z;
   });
   await page.waitForFunction(
-    () => Math.abs(((window as Host).__BTK__?.render.camera.position.z ?? 0) - 15) < 0.05,
+    (z) => Math.abs(((window as Host).__BTK__?.render.camera.position.z ?? 0) - z) < 0.2,
+    at,
   );
   await expect(page.locator('.interaction-prompt')).toHaveText('E · listen');
   expect(await count()).toBe(0);
