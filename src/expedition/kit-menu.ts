@@ -19,7 +19,7 @@ import { icon } from './icons';
 import type { Inventory, Slot } from './inventory';
 import './kit-menu.css';
 
-export type KitTab = 'pack' | 'make' | 'build' | 'guide';
+export type KitTab = 'pack' | 'make' | 'build' | 'plan' | 'guide';
 type Place = 'pack' | 'locker' | 'worn' | 'bay';
 interface Choice {
   readonly place: Place;
@@ -126,7 +126,7 @@ export function describeModule(effects: VehicleEffects): string[] {
   return lines;
 }
 
-function el<K extends keyof HTMLElementTagNameMap>(
+export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className = '',
   ...children: (Node | string | null | undefined | false)[]
@@ -169,6 +169,8 @@ export class KitMenu implements GameSystem {
     private readonly kit: Expedition,
     private readonly useItem: (item: ItemDefinition) => string | null = () => null,
     private readonly desk?: BuildDesk,
+    /** The expedition under way: its page, drawn again by `redraw` when a choice is made. */
+    private readonly plan?: (redraw: () => void) => Node[],
   ) {}
 
   get isOpen(): boolean {
@@ -186,6 +188,7 @@ export class KitMenu implements GameSystem {
       ['pack', 'Pack'],
       ['make', 'Make'],
       ...(this.desk ? ([['build', 'Build']] as const) : []),
+      ...(this.plan ? ([['plan', 'Expedition']] as const) : []),
       ['guide', 'Field guide'],
     ] as const) {
       const control = this.button(text, () => {
@@ -341,7 +344,12 @@ export class KitMenu implements GameSystem {
           ? this.makePage()
           : this.tab === 'build'
             ? this.buildPage()
-            : this.guidePage()),
+            : this.tab === 'plan' && this.plan
+              ? this.plan(() => {
+                  this.play('kit_move');
+                  this.draw();
+                })
+              : this.guidePage()),
     );
     this.body.scrollTop = top;
     const power = this.bench?.power;

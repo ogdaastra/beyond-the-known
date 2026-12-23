@@ -771,7 +771,9 @@ export class HabitatSystem implements GameSystem, AirPocket {
     if (glow === 'out') {
       this.cue('power_out', at);
       this.notify(
-        'Habitat power is out, and the air is going stale. Work the airlock by hand, or fit a spare cell.',
+        `Habitat power is out, and the air is going stale. ${
+          kit.habitats.wet(home) ? 'Work the airlock by hand, or fit' : 'Fit'
+        } a spare cell.`,
       );
     } else if (glow === 'low' && before === 'steady') {
       this.cue('power_low', at);

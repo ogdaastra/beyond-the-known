@@ -731,7 +731,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.drowned = 0;
     if (this.flood === -Infinity) return;
     // A leak that is only being held back empties slowly. Hand pumps do the work of a flat cell.
-    const rate = vessel.leak ? 0.16 : 1;
+    const rate = vessel.leak ? 0.16 : vessel.berth || this.phase === 'docking' ? 1 : 0.4;
     this.flood -= ((dt * 1.4) / DRAIN) * rate * (this.live(vessel) || tight ? 1 : 0.5);
     if (this.flood < FLOOR) this.flood = -Infinity;
   }

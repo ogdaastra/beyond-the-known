@@ -96,6 +96,8 @@ import { keepOpen } from './expedition/habitat-ground';
 import { HabitatSystem } from './expedition/habitat-system';
 import { Deposits } from './expedition/deposits';
 import { ItemFeed } from './expedition/item-feed';
+import { Outing } from './expedition/outing';
+import { OutingSystem } from './expedition/outing-system';
 import { KitMenu, type KitTab } from './expedition/kit-menu';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { surveyPick } from './expedition/survey-pick';
@@ -395,6 +397,8 @@ async function boot(): Promise<void> {
     persistence.register(kit.saveProvider());
     persistence.register(kit.survival.saveProvider());
   }
+  const outing = kit && new Outing(() => kit.settled);
+  if (outing) persistence.register(outing.saveProvider());
   const sky = streamed ? new Sky() : undefined;
   if (sky) persistence.register(sky.saveProvider());
 
@@ -647,7 +651,7 @@ async function boot(): Promise<void> {
   let salvage: Salvage | undefined;
   let pick: ReturnType<typeof surveyPick> | undefined;
   let cutter: ReturnType<typeof arcCutter> | undefined;
-  if (kit && skimmer) {
+  if (kit && skimmer && outing) {
     const still = () => settings.values.reducedMotion;
     const breathe = (fraction: number) => player.refillAir(fraction);
     // Returns why it could not be used, and only takes one from the pack when it was.
@@ -677,7 +681,11 @@ async function boot(): Promise<void> {
     });
     habitats.harbour = vehicles;
     builder = new Builder(uiRoot, kit, habitats, still, vehicles);
-    const menu = new KitMenu(uiRoot, kit, use, builder);
+    const watch = new OutingSystem(uiRoot, kit, outing, {
+      aboard: () => !!vehicles?.piloted,
+      pinned: () => settings.values.showGoal,
+    });
+    const menu = new KitMenu(uiRoot, kit, use, builder, watch.page);
     deposits = new Deposits(interaction, kit, still);
     salvage = new Salvage(interaction, kit, still);
     pick = surveyPick();
@@ -721,6 +729,7 @@ async function boot(): Promise<void> {
       builder,
       menu,
       new ItemFeed(uiRoot, kit),
+      watch,
       {
         id: 'expedition',
         order: interaction.order,
