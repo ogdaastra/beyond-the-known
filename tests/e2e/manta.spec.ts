@@ -187,7 +187,8 @@ test('a Manta docks with a room under the sea, and its pilot walks in dry', asyn
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await enter(page);
-  const origin: Vec3 = [-40, -13.525, -145];
+  // Open sea bed, with no stone where the hull has to come in.
+  const origin: Vec3 = [-44.5, -13.5, -139.5];
   const heading = -Math.PI / 4;
   const at = (x: number, y: number, z: number): Vec3 => [
     origin[0] + x * Math.cos(heading) + z * Math.sin(heading),
