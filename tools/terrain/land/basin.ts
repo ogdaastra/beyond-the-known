@@ -611,7 +611,12 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       wander: 1.4,
     }),
     mesa(hill, {
-      top: (x, z) => 49.5 + 1.2 * noise(x / 22, 6, z / 22),
+      // Level where the stone stands.
+      top: (x, z) =>
+        49.5 +
+        1.2 *
+          noise(x / 22, 6, z / 22) *
+          smooth(Math.hypot(x - plan.summit[0], z - plan.summit[2]), 3, 12),
       foot: 20,
       soft: [
         [33.5, 3, 3.6],
@@ -1021,8 +1026,8 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     ...road(
       [
         [18, 42.2, 325, 1.7],
-        [26, 46.4, 334, 1.8],
-        [32, 49.6, 342, 2.6],
+        [19, 46, 333, 1.8],
+        [17, 49.4, 342, 2.4],
       ],
       { lean: 0.3 },
     ),

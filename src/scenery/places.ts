@@ -102,8 +102,8 @@ export const ways: readonly Way[] = [
     half: 2.8,
     line: [
       [18, 325],
-      [26, 334],
-      [32, 342],
+      [19, 333],
+      [17, 342],
     ],
   },
   // Down into the pits under the pavement.

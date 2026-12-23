@@ -410,7 +410,9 @@ export function createThreeRenderService(
         settle(child);
         // Some groups lay out their members only when somebody comes near.
         if (child.userData[GROWS])
-          child.addEventListener('childadded', ({ child: late }) => { late.traverse(settle); });
+          child.addEventListener('childadded', ({ child: late }) => {
+            late.traverse(settle);
+          });
       });
       if (warmed) prepare(renderer, object, camera, scene);
       scene.add(object);

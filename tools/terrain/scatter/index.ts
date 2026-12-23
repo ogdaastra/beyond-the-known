@@ -183,8 +183,11 @@ for (const file of list('creatures')) {
     });
   if (plan?.roosts) creature.roosts = plan.roosts.map(([x, z]) => [x, round(floor(x, z)), z]);
   if (creature.id === 'basin_tide_stilt') {
-    creature.round = shore();
-    const [x, , z] = creature.round.at(-1) ?? [0, 0, 0];
+    // They lie on the bed of the bay all day, and the round begins from there.
+    const marks = shore();
+    const bed = marks.findLastIndex(([x, , z]) => floor(x, z) < -3);
+    creature.round = [...marks.slice(bed), ...marks.slice(0, bed)];
+    const [x, , z] = creature.round[0] ?? [0, 0, 0];
     creature.grounds = [{ at: [x, round(floor(x, z)), z], radius: 6, count: 3 }];
   }
   if (creature.id === 'basin_strait_wanderer') creature.round = voyage();

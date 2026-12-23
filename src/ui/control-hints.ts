@@ -13,6 +13,7 @@ export function controlHints(bindings: ReturnType<InputService['bindings']>) {
   const move = [first('move_forward'), first('move_left'), first('move_back'), first('move_right')];
   return [
     [move.join(' '), 'Move'],
+    [first('jump'), 'Hold to climb a ledge'],
     [first('scan'), 'Hold to scan'],
     [first('use_equipment'), 'Hold to listen'],
     [bindings.swim_down.map(key).join(' / '), 'Dive'],

@@ -91,7 +91,7 @@ export function columns(seed: number, tone: StoneTone, count = 11): Form {
         ? [
             [high, 0],
             [high - 0.012, r * 0.95],
-            [-0.12, r],
+            [-0.4, r],
           ]
         : [
             [high + cut, 0],
@@ -103,7 +103,7 @@ export function columns(seed: number, tone: StoneTone, count = 11): Form {
             [high * 0.38, r * 1.01],
             [high * 0.365, r * 0.94],
             [high * 0.35, r * 1.02],
-            [-0.12, r * 1.05],
+            [-0.4, r * 1.05],
           ];
       g.turned(profile, 6, (): Paint => [0], {
         at,
