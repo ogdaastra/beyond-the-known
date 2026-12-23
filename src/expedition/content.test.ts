@@ -139,6 +139,17 @@ it('can make everything from an empty pack, without a missable step', () => {
         recipe.ingredients.every(({ item }) => held.has(item))
       )
         gain(recipe.result.item);
+    // What no hand can cut is open to whoever has built something with the arms for it.
+    for (const { id, unlock, fragments = 1, ingredients, craft } of vehicles)
+      if (
+        craft === 'atlas' &&
+        !needs.has('cutting') &&
+        (unlock !== 'blueprint' || found(id) >= fragments) &&
+        ingredients.every(({ item }) => held.has(item))
+      ) {
+        needs.add('cutting');
+        grew = true;
+      }
   }
   const needed = new Set(recipes.flatMap(({ ingredients }) => ingredients.map(({ item }) => item)));
   for (const recipe of recipes) needed.add(recipe.result.item);
@@ -195,4 +206,23 @@ it('lands wrecks clear of recorded places, sites and each other', () => {
     );
     expect(new Set(parts.map(({ part }) => part)).size, id).toBe(parts.length);
   }
+});
+
+it('keeps what only a suit can cut few, deep and far apart, and asks for little of it', () => {
+  const great = deposits.filter(({ needs }) => needs === 'cutting');
+  expect(great.length).toBeGreaterThan(1);
+  const sites = great.flatMap(({ sites: at }) => at);
+  expect(sites.length).toBeLessThan(16);
+  for (const [i, [x, z]] of sites.entries())
+    for (const [ox, oz] of sites.slice(i + 1))
+      expect(Math.hypot(x - ox, z - oz)).toBeGreaterThan(25);
+  const taken = new Set(great.flatMap(({ yields }) => yields.map(({ item }) => item)));
+  const uses = [...recipes, ...vehicles, ...modules].filter(({ ingredients }) =>
+    ingredients.some(({ item }) => taken.has(item)),
+  );
+  // Nothing that leads to a suit may itself need one.
+  expect(uses.length).toBeGreaterThan(0);
+  expect(uses.length).toBeLessThan(3);
+  const atlas = vehicles.find(({ craft }) => craft === 'atlas');
+  expect(atlas?.ingredients.some(({ item }) => taken.has(item))).toBe(false);
 });

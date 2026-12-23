@@ -1,0 +1,46 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "veh_atlas",
+    "name": "Atlas",
+    "description": "A walking suit three times your height. It strolls along the sea floor, climbs what it cannot step over, and cuts what nothing else can.",
+    "craft": "atlas",
+    "icon": "atlas",
+    "tint": "#e7dec3",
+    "ingredients": [
+      {
+        "item": "itm_dense_plate",
+        "count": 6
+      },
+      {
+        "item": "itm_servo_joint",
+        "count": 4
+      },
+      {
+        "item": "itm_drive_motor",
+        "count": 4
+      },
+      {
+        "item": "itm_hull_panel",
+        "count": 6
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 5
+      },
+      {
+        "item": "itm_power_cell",
+        "count": 5
+      }
+    ],
+    "unlock": "blueprint",
+    "fragments": 3,
+    "depth": 170,
+    "speed": 3.4,
+    "cell": 240,
+    "drain": 0.5,
+    "spaces": 24,
+    "bays": 3,
+    "lightMetres": 60
+  }
+]

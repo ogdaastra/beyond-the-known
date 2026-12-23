@@ -514,6 +514,10 @@ export const vehicleEffectsSchema = z
     grip: factor,
     /** What the film on its roof makes of daylight. */
     film: factor,
+    /** How fast its arm goes through rock. */
+    cutting: factor,
+    /** How hard its jets push, and how much longer they last for it. */
+    thrust: factor,
     /** Charge it can hold. */
     cell: z.number().int().min(1).max(500),
     /** Cargo spaces. */
@@ -591,8 +595,11 @@ export const recipeDefinitionSchema = z
   .strict();
 export type RecipeDefinition = z.infer<typeof recipeDefinitionSchema>;
 
-/** What only one kind of tool can do, however strong the others are. */
-export const toolNeedSchema = z.enum(['sampling', 'containment']);
+/**
+ * What only one kind of tool can do, however strong the others are. Nothing that is held in the
+ * hand is any use for `cutting`: that takes the arm of a machine.
+ */
+export const toolNeedSchema = z.enum(['sampling', 'containment', 'cutting']);
 export type ToolNeed = z.infer<typeof toolNeedSchema>;
 
 /** How a material is taken. It sets the words, the sound and the movement of the hands. */

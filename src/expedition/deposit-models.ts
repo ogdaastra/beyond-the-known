@@ -1,6 +1,8 @@
 import type { BufferGeometry } from 'three';
 import { cityModels } from './city-deposits';
+import type { Vec3 } from '../contracts';
 import { Forge } from './forge';
+import { greatSeams } from './great-seams';
 import { materialModels } from './material-models';
 
 export interface DepositModel {
@@ -12,6 +14,8 @@ export interface DepositModel {
   readonly looks?: readonly (() => BufferGeometry)[];
   /** Runs across a rock face. +Y points out of the rock and X lies level. */
   readonly seam?: boolean;
+  /** Metres across, and solid. The middle of each piece, in the order that they come away. */
+  readonly great?: readonly Vec3[];
   /** Own light, as a fraction of the surface colour. Most sites have none. */
   readonly glow?: number;
   /** Own light in step with its painted colours, so that dark parts stay dark. */
@@ -379,6 +383,7 @@ const models: Readonly<Record<string, DepositModel>> = {
     glow: 0.18,
   },
   ...materialModels,
+  ...greatSeams,
   ...cityModels,
 };
 

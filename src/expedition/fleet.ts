@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import type { ItemDefinition, Vec3, VehicleDefinition } from '../contracts';
+import type { ItemAmount, ItemDefinition, Vec3, VehicleDefinition } from '../contracts';
+import { craftClass } from './crafts';
 import { Inventory, type StackSize } from './inventory';
 import { FLOAT, type Traits } from './manta';
 import { Reserve } from './reserve';
@@ -59,6 +60,9 @@ export interface VesselTraits extends Traits {
   /** How well wheels hold, and what the film on the roof makes of daylight. 1 is as built. */
   readonly grip: number;
   readonly film: number;
+  /** How fast its arm goes through rock, and how hard its jets push. 1 is as built. */
+  readonly cutting: number;
+  readonly thrust: number;
 }
 
 /** What a hull can do with nothing fitted. */
@@ -75,7 +79,9 @@ const stock = (definition: VehicleDefinition): Writable<VesselTraits> => {
     wear: 1,
     sonarMetres: 0,
     grip: 1,
-    film: 1,
+    film: craftClass(definition.craft).film,
+    cutting: 1,
+    thrust: 1,
   };
 };
 
@@ -111,6 +117,8 @@ export class Vessel {
   course: number | null = null;
   cradle: { readonly item: string; readonly charge: number } | null = null;
   lit = true;
+  /** What its claw holds on the way to the hold. There is always room kept for it. */
+  claw: readonly ItemAmount[] = [];
 
   constructor(
     readonly id: number,
@@ -142,6 +150,11 @@ export class Vessel {
   get charge(): number {
     return this.power.charge / this.power.capacity;
   }
+  /** Whatever is in the claw goes into the hold, on the way or not. */
+  stow(): void {
+    this.cargo.add(this.claw);
+    this.claw = [];
+  }
   /** The hull no longer holds. Only its tanks still work. */
   get broken(): boolean {
     return this.hull <= 0;
@@ -151,8 +164,10 @@ export class Vessel {
 /** Charge a second from the film on a rover's roof in full daylight, and by night or in the dark. */
 const RAYS = 0.11;
 const DIM = 0.08;
-export const rays = ({ film }: Pick<VesselTraits, 'film'>, light: number): number =>
-  RAYS * film * Math.max(DIM, light);
+/** The sea takes the light away: the share of it that is left at a height below the surface. */
+const left = (height: number) => (height < -2 ? Math.exp(0.09 * (height + 2)) : 1);
+export const rays = ({ film }: Pick<VesselTraits, 'film'>, light: number, height = 0): number =>
+  RAYS * film * Math.max(DIM, light) * left(height);
 /** The least a rover keeps for itself before it charges what is in its cradle. */
 export const SPARE = 0.15;
 
@@ -325,6 +340,8 @@ export class Fleet {
       total.lightMetres += effects.lightMetres ?? 0;
       total.grip *= effects.grip ?? 1;
       total.film *= effects.film ?? 1;
+      total.cutting *= effects.cutting ?? 1;
+      total.thrust *= effects.thrust ?? 1;
       total.sonarMetres = Math.max(total.sonarMetres, effects.sonarMetres ?? 0);
     }
     if (!vessel.cargo.resize(total.spaces) && !regardless) return false;
@@ -335,8 +352,8 @@ export class Fleet {
 
   /** Call when a vessel comes to rest: which dock holds it, and what charges it there. */
   settle(vessel: Vessel): void {
-    // Wheels stand on dry land, and whoever watches over them feeds their cells.
-    if (vessel.craft === 'strider') {
+    // What stands on the ground has somebody else to feed its cell.
+    if (craftClass(vessel.craft).stands) {
       vessel.power.configure(vessel.traits.cell, 0);
       return;
     }
@@ -348,8 +365,9 @@ export class Fleet {
   }
   /** Time went by unseen, in this much daylight. Whatever stood in a dock is not counted here. */
   pass(seconds: number, light: number): void {
-    for (const vessel of this.of('strider')) {
-      vessel.power.charge += rays(vessel.traits, light) * seconds;
+    for (const vessel of this.vessels) {
+      if (!craftClass(vessel.craft).stands) continue;
+      vessel.power.charge += rays(vessel.traits, light, vessel.position[1]) * seconds;
       if (vessel.cradle && vessel.charge > SPARE) vessel.cradle = { ...vessel.cradle, charge: 1 };
     }
   }
@@ -373,6 +391,8 @@ export class Fleet {
   // -------------------------------------------------------------------------------- Saves
 
   capture(): VesselSave[] {
+    // A block that is still in the air when the game is saved is not lost with it.
+    for (const vessel of this.vessels) vessel.stow();
     return this.vessels.map((vessel) => ({
       id: vessel.id,
       vehicle: vessel.definition.id,

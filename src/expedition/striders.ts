@@ -16,19 +16,20 @@ import { Beacons } from './beacons';
 import {
   Cab,
   HELP,
+  idle,
+  type Beam,
   type Instruments,
-  type Parked,
-  type Power,
+  type Machine,
   type PromptLabel,
   type Triple,
 } from './cab';
 import type { Outside } from './chase-view';
-import { FLEET_LIMIT, rays, SPARE, type Launch, type Vessel } from './fleet';
+import { FLEET_LIMIT, SPARE, type Launch, type Vessel } from './fleet';
 import { GroundShade } from './ground-shade';
 import { Headlights } from './headlights';
-import type { Fixture, Frame } from './moving-room';
+import type { Fixture } from './moving-room';
 import { FACE } from './pilot-figure';
-import { BODY, LAMPS, RADIUS, Strider, type Pose, type Terrain, type Wheel } from './strider';
+import { BODY, LAMPS, RADIUS, Strider, type Pose, type Wheel } from './strider';
 import { Course, type Ending } from './strider-course';
 import {
   AISLE,
@@ -52,39 +53,19 @@ import { StriderPaint, StriderView } from './strider-view';
 import { SurfaceWake } from './surface-wake';
 import { WheelDust } from './wheel-dust';
 
-interface Beam {
-  readonly on: boolean;
-  readonly power: number;
-  readonly tint: number;
-  readonly metres: number;
-  readonly position: Vector3;
-  readonly direction: Vector3;
-}
-
 /** One rover as it stands in the world. */
-interface Machine extends Parked {
+interface Rover extends Machine {
   readonly motion: Strider;
   readonly view: StriderView;
   readonly outside: Outside;
-  readonly shade: GroundShade;
-  /** Seconds until its shadow is looked at again. The sun hardly moves over one that is parked. */
-  shaded: number;
-  readonly was: { readonly at: Vector3; readonly turn: Quaternion };
   readonly pushed: Vector3;
   /** Where it last stood parked. */
   sound: Pose;
   readonly speed: Vector3;
   /** How far its door stands open. */
   door: number;
-  /** How much of the sky it can see from where it is parked, looked at now and then. */
-  sky: number;
-  lookIn: number;
-  /** Charge it gained or lost each second, lately. */
-  flow: number;
-  fed: Power | null;
 }
 
-const CRAFT = 'strider';
 const ENTER = 1;
 const LEAVE = 0.8;
 /** Below this the rover saves what is left: slower, with dimmer lamps. */
@@ -92,29 +73,20 @@ const RESERVE = 0.1;
 const THRIFT = { speed: 0.6, drain: 0.4, light: 0.6 } as const;
 const RESTART = 0.03;
 const LOW = 0.2;
-const PATCH = 0.35;
 /** Metres a second at which it keeps a course with nobody at the wheel. */
 const AMBLE = 3.6;
 /** Slower than this somebody can step out of the door. */
 const STOPPED = 0.4;
-const HOME_CHARGE = 1.2;
-const HOME_MEND = 0.012;
-/** The share of its charge that a home keeps back. */
-const HOME_KEEPS = 0.3;
 /** Seconds for its cradle to fill a flat drive, and the charge that takes. */
 const CRADLE_SECONDS = 20;
 const CRADLE_POWER = 10;
 const BUNK_MINUTES = 6;
 const VIEW = 420;
-/** Metres from which its shadow can still be made out. */
-const SHADED = 110;
 const SHOVE = 0.05;
 /** How far ahead of the player a new one is put together. */
 const AHEAD = 6.6;
 
-const solid = ['terrain', 'static'] as const;
 const DOWN: Vec3 = [0, -1, 0];
-const firm = { kind: 'rock', damp: 0 } as const;
 /** Whether whoever is at the wheel is slowing it down. */
 const slows = (wheel: Wheel | null, pace: number) =>
   !!wheel && Math.abs(pace) > 0.4 && (wheel.brake || wheel.forward * pace < 0);
@@ -130,6 +102,8 @@ const steps: readonly Triple[] = [
 ];
 /** And onto its roof when there is no room anywhere else. */
 const ROOF: Vec3 = [0, BODY.roof + 0.1, 0.4];
+/** Where its marker light sits. */
+const TOP: Vec3 = [0, BODY.roof + 0.12, 0.7];
 
 const endings: Record<Ending, string> = {
   water: 'The water ahead is too deep to wade.',
@@ -153,11 +127,10 @@ const cabin: readonly Fixture[] = [
 ];
 
 /** The player's rovers in the world: driving them, living in them, and all that happens to them. */
-export class Striders extends Cab implements GameSystem, AirPocket {
+export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
   readonly id = 'striders';
   readonly order = SYSTEM_ORDER.gameplay + 2;
-  protected readonly engine = CRAFT;
-  private readonly machines = new Map<Vessel, Machine>();
+  readonly craft = 'strider';
   private paint: StriderPaint | null = null;
   private lamps: Headlights | null = null;
   private dust: WheelDust | null = null;
@@ -176,8 +149,6 @@ export class Striders extends Cab implements GameSystem, AirPocket {
   /** Seconds since anything ahead last stopped it. */
   private free = 0;
   private welcomed = false;
-  /** The time by the sky a frame ago. */
-  private hour: number | null = null;
 
   override init(services: GameServices): void {
     super.init(services);
@@ -202,9 +173,6 @@ export class Striders extends Cab implements GameSystem, AirPocket {
         was.turn.copy(motion.turn);
         this.note(this.vessel, motion);
       }),
-      bus.on('interaction:performed', ({ target }) => {
-        this.used(target);
-      }),
     );
     // A game that continues at boot was read before anything here was listening.
     this.resume(services);
@@ -212,36 +180,11 @@ export class Striders extends Cab implements GameSystem, AirPocket {
 
   // ------------------------------------------------------------------------------- Asked by others
 
-  protected get frame(): Frame | null {
-    return this.held?.motion ?? null;
-  }
   /** For the view from outside, as long as somebody is at the wheel. */
   readonly outside = (): Outside | null => {
     const { held } = this;
     return held && this.driving && this.phase === 'aboard' ? held.outside : null;
   };
-  /** Where the hull is while somebody is in it and it is on the move, or null. */
-  get hullAt(): Vec3 | null {
-    const machine = this.held;
-    if (!machine || !this.inside || machine.motion.asleep) return null;
-    return machine.motion.position.toArray();
-  }
-  /** The nearest one to somebody, for what grows under it. */
-  readonly under = (): { readonly at: Vec3; readonly heading: number } | null => {
-    const eye = this.services?.render.camera.position;
-    let best: Strider | null = null;
-    let nearest = 90;
-    for (const { motion } of this.machines.values()) {
-      const far = eye ? motion.position.distanceTo(eye) : Infinity;
-      if (far >= nearest) continue;
-      nearest = far;
-      best = motion;
-    }
-    if (!best) return null;
-    const { x, y, z } = best.position;
-    return { at: [x, y - RADIUS, z], heading: best.heading };
-  };
-
   /** For the lamp the player already carries: the rover's own takes its place. */
   readonly beam = (): Beam | null => {
     const { vessel } = this;
@@ -269,60 +212,28 @@ export class Striders extends Cab implements GameSystem, AirPocket {
     this.cue('hull_bump');
   }
 
-  // --------------------------------------------------------------------------------- Land
-
-  private readonly land: Terrain = {
-    ray: (from, way, metres) => this.services?.physics.raycast(from, way, metres, solid) ?? null,
-    footing: (x, y, z) => {
-      const ground = this.services?.world.groundAt?.(x, z, y + 0.5);
-      // Whatever was built or lies on the land is as good as rock.
-      return ground && Math.abs(ground.y - y) < 0.4 ? ground : firm;
-    },
-    water: (x, y, z) => this.depthAt(x, y, z),
-    charted: (x, z) => (this.services?.world.heightAt(x, z) ?? null) !== null,
-  };
-
   // -------------------------------------------------------------------------------- Scene
 
-  private get held(): Machine | null {
-    return (this.vessel && this.machines.get(this.vessel)) ?? null;
+  protected override over(): number {
+    return RADIUS;
   }
 
-  /** A rover was put together, taken apart, fitted out or moved. */
-  changed(): void {
-    const { services } = this;
-    if (!services) return;
-    const fleet = this.kit.fleet.of(CRAFT);
-    for (const [vessel, machine] of this.machines)
-      if (!fleet.includes(vessel)) this.lift(services, vessel, machine);
-    for (const vessel of fleet) {
-      const machine = this.machines.get(vessel) ?? this.raise(services, vessel);
-      this.dress(vessel, machine);
-      const loose = (this.phase !== 'none' && vessel === this.vessel) || !machine.motion.asleep;
-      if (loose === (machine.solids.length === 0)) continue;
-      if (loose) this.loosen(services, machine);
-      else this.fix(services, vessel, machine);
-    }
-    this.interactions.relabel();
-  }
-
-  private dress(vessel: Vessel, { view }: Machine): void {
+  protected dress(vessel: Vessel, { view }: Rover): void {
     const item = vessel.cradle?.item ?? null;
     const speed = item ? (this.kit.items.get(item)?.equipment?.effects.driveSpeed ?? 0) : 0;
     view.fit(vessel.bays, item, speed > 6);
     if (vessel.cradle) view.charge(vessel.cradle.charge);
   }
 
-  private raise(services: GameServices, vessel: Vessel): Machine {
+  protected raise(services: GameServices, vessel: Vessel): Rover {
     this.paint ??= new StriderPaint();
     this.dust ??= new WheelDust(services.render);
     const motion = new Strider(this.land);
-    this.euler.set(vessel.tilt[0], vessel.heading, vessel.tilt[1], 'YXZ');
-    const turn = new Quaternion().setFromEuler(this.euler);
-    motion.place({ position: vessel.position, turn: turn.toArray() });
+    motion.place(this.poseOf(vessel));
     motion.asleep = true;
     const view = new StriderView(services.render, this.paint);
-    const machine: Machine = {
+    return {
+      ...idle(motion),
       motion,
       view,
       outside: {
@@ -333,25 +244,14 @@ export class Striders extends Cab implements GameSystem, AirPocket {
         look: 1.45,
       },
       shade: new GroundShade(services.render, [1.42, BODY.roof + RADIUS - 0.1, 2.55]),
-      shaded: 0,
-      solids: [],
-      off: [],
-      was: { at: motion.position.clone(), turn },
       pushed: new Vector3(),
       sound: motion.capture(),
       speed: new Vector3(),
       door: 0,
-      sky: 1,
-      lookIn: 0,
-      flow: 0,
-      fed: null,
     };
-    this.machines.set(vessel, machine);
-    return machine;
   }
 
-  /** Solid and usable from outside, for as long as it is parked with nobody in it. */
-  private fix(services: GameServices, vessel: Vessel, machine: Machine): void {
+  protected fix(services: GameServices, vessel: Vessel, machine: Rover): void {
     const id = this.name(vessel);
     const box = (name: string, at: Vec3, half: Vec3) => {
       this.wall(services, machine, machine.motion, name, at, half);
@@ -366,32 +266,11 @@ export class Striders extends Cab implements GameSystem, AirPocket {
     this.label(machine.off, `${id}_hull`, () => this.hullLabel(vessel));
     this.label(machine.off, `${id}_cradle`, () => this.cradleLabel(vessel));
   }
-  private lift(services: GameServices, vessel: Vessel, machine: Machine): void {
-    this.loosen(services, machine);
-    machine.view.dispose();
-    machine.shade.dispose();
-    this.machines.delete(vessel);
-  }
-
-  /** Take every rover out of the scene. The next save to load puts its own there. */
-  clear(): void {
-    const { services } = this;
-    if (!services) return;
-    for (const [vessel, machine] of [...this.machines]) this.lift(services, vessel, machine);
-  }
 
   /** Everything follows the save that was just read, with the player where they were in it. */
   private resume(services: GameServices): void {
-    this.clear();
-    this.empty();
-    this.hour = null;
-    const fleet = this.kit.fleet.of(CRAFT);
-    const vessel = fleet.find(({ piloted, aboard }) => piloted || aboard);
-    this.changed();
+    const vessel = this.restore();
     if (!vessel) return;
-    this.vessel = vessel;
-    this.phase = 'aboard';
-    this.changed();
     this.take(vessel);
     this.open(services, vessel);
     if (vessel.aboard) this.room?.stand(vessel.aboard.feet, vessel.aboard.yaw);
@@ -403,21 +282,6 @@ export class Striders extends Cab implements GameSystem, AirPocket {
 
   // -------------------------------------------------------------------------------- Words
 
-  private condition(vessel: Vessel): string {
-    return `cell ${String(Math.ceil(vessel.charge * 100))}%, frame ${String(
-      Math.ceil(vessel.hull * 100),
-    )}%`;
-  }
-  /** Its flanks are lockers. A dent in one of them comes first. */
-  private hullLabel(vessel: Vessel): PromptLabel {
-    if (vessel.hull > 0.995)
-      return { text: `Open the ${vessel.name}'s hold · ${this.condition(vessel)}` };
-    return this.kit.pack.count('itm_seal_paste')
-      ? { text: `Patch the frame · 1 ${this.kit.name('itm_seal_paste')}` }
-      : {
-          text: `Open the hold · frame ${String(Math.ceil(vessel.hull * 100))}%, needs seal paste`,
-        };
-  }
   private cradleLabel({ cradle }: Vessel): PromptLabel {
     const own = this.kit.driveAt();
     if (cradle) {
@@ -431,15 +295,7 @@ export class Striders extends Cab implements GameSystem, AirPocket {
 
   // ------------------------------------------------------------------------- What is used
 
-  private used(target: string): void {
-    for (const vessel of this.machines.keys()) {
-      const id = this.name(vessel);
-      if (target === id) this.board(vessel);
-      else if (target === `${id}_hull`) this.tend(vessel);
-      else if (target.startsWith(`${id}_`)) this.reach(vessel, target.slice(id.length + 1));
-    }
-  }
-  private reach(vessel: Vessel, what: string): void {
+  protected used(vessel: Vessel, what: string): void {
     switch (what) {
       case 'cradle':
         this.rack(vessel);
@@ -476,20 +332,6 @@ export class Striders extends Cab implements GameSystem, AirPocket {
   private get rolling(): boolean {
     const motion = this.held?.motion;
     return !!this.course || (!!motion && (motion.speed > STOPPED || motion.righting));
-  }
-
-  /** One pot of paste on whatever is worst, or a look in the lockers. */
-  private tend(vessel: Vessel): void {
-    if (vessel.hull > 0.995 || !this.kit.pack.count('itm_seal_paste')) {
-      this.yard.open(vessel);
-      return;
-    }
-    this.kit.consume('itm_seal_paste');
-    vessel.hull = Math.min(1, vessel.hull + PATCH);
-    this.cue('hull_patch', vessel.position);
-    this.interactions.relabel();
-    this.tell(vessel, 'repaired');
-    this.checkpoint();
   }
 
   /** The drive in the cradle and the one that the player has change places. Either can be missing. */
@@ -613,7 +455,7 @@ export class Striders extends Cab implements GameSystem, AirPocket {
   }
 
   /** Finish leaving, after the controller's own step. It may not be moved from inside one. */
-  private stepOut(services: GameServices, vessel: Vessel, { motion }: Machine): void {
+  private stepOut(services: GameServices, vessel: Vessel, { motion }: Rover): void {
     vessel.piloted = false;
     vessel.aboard = null;
     vessel.course = null;
@@ -693,7 +535,7 @@ export class Striders extends Cab implements GameSystem, AirPocket {
   }
 
   /** One step over the ground, and what it costs. True once it has come to rest. */
-  private roll(vessel: Vessel, machine: Machine, dt: number, wheel: Wheel | null): boolean {
+  private roll(vessel: Vessel, machine: Rover, dt: number, wheel: Wheel | null): boolean {
     const { motion, was } = machine;
     was.at.copy(motion.position);
     was.turn.copy(motion.turn);
@@ -745,7 +587,7 @@ export class Striders extends Cab implements GameSystem, AirPocket {
   }
 
   /** Nothing should ever fall through the land. If it does, it is put back on top of it. */
-  private rescue(machine: Machine): void {
+  private rescue(machine: Rover): void {
     const { motion, was } = machine;
     const { x, y, z } = motion.position;
     if (motion.velocity.y > -9 || this.land.ray([x, y + 1, z], DOWN, 200)) return;
@@ -874,30 +716,14 @@ export class Striders extends Cab implements GameSystem, AirPocket {
       this.wake?.update(dt, this.at, this.way.set(0, 0, -1), 0, null, daylight);
     }
     this.dust?.update(dt, daylight);
-    this.beacons?.show(this.parked(), clock.elapsed, still);
-  }
-
-  /** Its shadow, for as long as anybody is near enough to miss it. */
-  private cast({ world, sky }: GameServices, machine: Machine, far: number, dt: number): void {
-    const { shade, motion, view } = machine;
-    if (far > SHADED) {
-      shade.hide();
-      machine.shaded = 0;
-      return;
-    }
-    machine.shaded -= dt;
-    if (motion.asleep && machine.shaded > 0) return;
-    machine.shaded = 1.5;
-    const { position, quaternion } = view.root;
-    this.spot.set(0, -RADIUS, 0).applyQuaternion(quaternion).add(position);
-    shade.update(this.spot, quaternion, sky, (x, z, below) => world.heightAt(x, z, below));
+    this.beacons?.show(this.parked(TOP), clock.elapsed, still);
   }
 
   /** What only the rover that somebody is in has: its beams, and a cabin that keeps water out. */
   private aboardFrame(
     { render, sky }: GameServices,
     vessel: Vessel,
-    { motion }: Machine,
+    { motion }: Rover,
     at: Vector3,
     lie: Quaternion,
     dt: number,
@@ -965,67 +791,20 @@ export class Striders extends Cab implements GameSystem, AirPocket {
     }
   }
 
-  private *parked(): Generator<Vec3> {
-    for (const [vessel, { motion }] of this.machines) {
-      if (vessel === this.vessel) continue;
-      this.spot
-        .set(0, BODY.roof + 0.12, 0.7)
-        .applyQuaternion(motion.turn)
-        .add(motion.position);
-      yield this.spot.toArray();
-    }
-  }
-
   /** Daylight on the film, power from a home close by, and a drive that fills up in the cradle. */
-  private park({ world, sky }: GameServices, dt: number, daylight: number): void {
-    // Somebody slept. The cable was in all that time.
-    const now = sky?.seconds ?? 0;
-    const slept = this.hour === null || now - this.hour < 30 ? 0 : now - this.hour;
-    this.hour = now;
-    for (const [vessel, machine] of this.machines) {
-      const { motion } = machine;
-      const { power, traits } = vessel;
-      machine.lookIn -= dt;
-      if (machine.lookIn <= 0) {
-        machine.lookIn = 1.5;
-        const { x, y, z } = motion.position;
-        machine.sky = world.groundAt?.(x, z, y + 0.5)?.open ?? 1;
-        const before = machine.fed;
-        machine.fed = motion.asleep ? this.yard.grid([x, y, z]) : null;
-        if (machine.fed && !before && vessel === this.vessel && vessel.charge < 1)
-          this.warn(
-            'cable',
-            true,
-            false,
-            'Parked close enough to run a cable. It is charging now.',
-          );
-      }
-      let gained = rays(traits, daylight * machine.sky) * dt;
-      const { fed } = machine;
-      // Never the last of what a home lives on.
-      if (fed && fed.charge > fed.capacity * HOME_KEEPS) {
-        const spare = fed.charge - fed.capacity * HOME_KEEPS;
-        const wanted = Math.min(spare, power.capacity - power.charge, HOME_CHARGE * (dt + slept));
-        if (wanted > 0 && fed.draw(wanted)) gained += wanted;
-        if (vessel.hull < 1 && fed.draw(HOME_MEND * 12 * dt)) {
-          const before = Math.ceil(vessel.hull * 100);
-          vessel.hull = Math.min(1, vessel.hull + HOME_MEND * (dt + slept));
-          if (Math.ceil(vessel.hull * 100) !== before) this.interactions.relabel();
-          if (vessel.hull >= 1) this.tell(vessel, 'repaired');
-        }
-      }
-      power.charge += gained;
-      if (motion.asleep) machine.flow += (gained / dt - machine.flow) * Math.min(1, 2 * dt);
-      const { cradle } = vessel;
+  private park(services: GameServices, dt: number, daylight: number): void {
+    this.feed(services, dt, daylight);
+    for (const [vessel, { view }] of this.machines) {
+      const { cradle, power } = vessel;
       if (!cradle || cradle.charge >= 1 || vessel.charge < SPARE) continue;
       const step = Math.min(1 - cradle.charge, dt / CRADLE_SECONDS);
       if (!power.draw(step * CRADLE_POWER)) continue;
       vessel.cradle = { ...cradle, charge: cradle.charge + step };
-      machine.view.charge(vessel.cradle.charge);
+      view.charge(vessel.cradle.charge);
     }
   }
 
-  private controls(services: GameServices, vessel: Vessel, machine: Machine, dt: number): void {
+  private controls(services: GameServices, vessel: Vessel, machine: Rover, dt: number): void {
     const { input } = services;
     const { motion } = machine;
     if (this.phase === 'aboard') {
@@ -1094,7 +873,7 @@ export class Striders extends Cab implements GameSystem, AirPocket {
     );
   }
 
-  private readings(vessel: Vessel, machine: Machine): RoverReadings {
+  private readings(vessel: Vessel, machine: Rover): RoverReadings {
     const { motion } = machine;
     const { traits, power } = vessel;
     const slipping = motion.hubs.filter(({ slip }) => slip > 0.5).length > 2;

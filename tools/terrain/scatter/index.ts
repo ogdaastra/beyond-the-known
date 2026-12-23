@@ -49,7 +49,7 @@ function reserved(): Place[] {
 
 function choose(
   land: Ground,
-  { suits, gap = 3 }: Rule,
+  { suits, gap = 3, room = 0 }: Rule,
   [cx, cz, r, n, below]: Zone,
   taken: Place[],
   seed: number,
@@ -71,10 +71,10 @@ function choose(
     if (out.length >= n) break;
     if (out.some(({ x, z }) => Math.hypot(x - spot.x, z - spot.z) < gap)) continue;
     const clash = ([x, y, z, clear]: Place) =>
-      Math.hypot(x - spot.x, z - spot.z) < clear && !(Math.abs(y - spot.y) > 4);
+      Math.hypot(x - spot.x, z - spot.z) < Math.max(clear, room) && !(Math.abs(y - spot.y) > 4);
     if (taken.some(clash)) continue;
     out.push(spot);
-    taken.push([spot.x, spot.y, spot.z, 1.9]);
+    taken.push([spot.x, spot.y, spot.z, Math.max(1.9, room)]);
   }
   return out;
 }

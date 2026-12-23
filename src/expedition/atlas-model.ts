@@ -3388,8 +3388,8 @@ function outside(): Skin {
   }
   suit.pair('flap', flap);
   suit
-    .add('basket', basket(false), { without: 'itm_pack_frame' })
-    .add('basket', basket(true), { module: 'itm_pack_frame' });
+    .add('basket', basket(false), { without: 'itm_second_basket' })
+    .add('basket', basket(true), { module: 'itm_second_basket' });
   for (const { name, long, radius } of rams) {
     const spread = twins[name] ?? 0;
     const both = (make: () => Forge) => () => {
@@ -4707,8 +4707,6 @@ export interface AtlasParts {
   readonly cabin: Skin;
   readonly cabinGlow: Skin;
   readonly screen: BufferGeometry;
-  /** Everything on the outside in one piece, standing, for the assembler to show and to put together. */
-  readonly whole: BufferGeometry;
 }
 /** A skin as it lies in one stance, with no bones in it any more. */
 function frozen(skin_: BufferGeometry, rig: Rig): BufferGeometry {
@@ -4742,10 +4740,9 @@ function frozen(skin_: BufferGeometry, rig: Rig): BufferGeometry {
   geometry.computeBoundingSphere();
   return geometry;
 }
-function build(): AtlasParts {
-  const [hull, glow] = [outside(), shining()];
-  const rig = new Rig();
-  rig.pose(new Stance());
+/** Everything on the outside in one piece with no bones in it, just as this rig holds it. */
+export function solidAtlas(rig: Rig): BufferGeometry {
+  const { hull, glow } = atlasParts();
   const plain = [hull, glow].map((part) =>
     frozen(
       outfit(part, () => false),
@@ -4754,8 +4751,12 @@ function build(): AtlasParts {
   );
   const whole = mergeGeometries(plain);
   for (const geometry of plain) geometry.dispose();
+  return whole;
+}
+function build(): AtlasParts {
+  const [hull, glow] = [outside(), shining()];
   const { cabin, glow: cabinGlow } = inside();
-  return { hull, glow, glass: glazing(), cabin, cabinGlow, screen: pane(), whole };
+  return { hull, glow, glass: glazing(), cabin, cabinGlow, screen: pane() };
 }
 function glazing(): BufferGeometry {
   const panes = [
@@ -4813,7 +4814,7 @@ const outfits = new Map<string, Outfit>();
 const seen = [
   'itm_deep_frame',
   'itm_heavy_cutter',
-  'itm_pack_frame',
+  'itm_second_basket',
   'itm_lamp_crown',
   'itm_twin_jets',
 ];
@@ -4829,7 +4830,7 @@ export function atlasOutfit(has: (item: string) => boolean): Outfit {
 }
 export function releaseAtlas(): void {
   if (!made) return;
-  const { hull, glow, glass, cabin, cabinGlow, screen, whole } = made;
+  const { hull, glow, glass, cabin, cabinGlow, screen } = made;
   for (const part of [
     hull.geometry,
     glow.geometry,
@@ -4837,7 +4838,6 @@ export function releaseAtlas(): void {
     cabin.geometry,
     cabinGlow.geometry,
     screen,
-    whole,
   ])
     part.dispose();
   for (const outfit_ of outfits.values())

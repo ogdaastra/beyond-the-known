@@ -26,13 +26,13 @@ export class ItemFeed implements GameSystem {
     panel.setAttribute('role', 'status');
     this.root.append(panel);
     this.off.push(
-      bus.on('inventory:changed', ({ item, delta, total, reason }) => {
+      bus.on('inventory:changed', ({ item, delta, total, hold, reason }) => {
         if (reason === 'moved' || reason === 'discarded') return;
         const definition = kit.items.get(item);
         const sign = delta > 0 ? '+' : '−';
         this.line(
           `${sign}${String(Math.abs(delta))} ${kit.name(item)}`,
-          this.progress(item) ?? `${String(total)} in pack`,
+          this.progress(item) ?? `${String(total)} in ${hold ? 'the hold' : 'pack'}`,
           definition && icon(definition.icon, definition.tint),
         );
       }),

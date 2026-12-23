@@ -1,11 +1,10 @@
-import { BufferAttribute, BufferGeometry, Float32BufferAttribute } from 'three';
-import type {
-  Rigging} from './horizon-hull';
+import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
 import {
   EYE_LOW,
   FRAMES,
   NOSE,
   RIBS,
+  SAIL_POINTS,
   SHROUD,
   STERN,
   Shade,
@@ -22,8 +21,10 @@ import {
   outrigger,
   outward,
   plate,
+  ports,
   riggingOutside,
   roundTo,
+  sailWall,
   shellOutside,
   skin,
   tints,
@@ -31,6 +32,7 @@ import {
   weathered,
   worksOutside,
   type Knot,
+  type Rigging,
   type Triple,
 } from './horizon-hull';
 import {
@@ -47,6 +49,7 @@ import {
 import {
   awaiting,
   furnish,
+  glove,
   hung,
   makeshift,
   net,
@@ -61,6 +64,8 @@ import {
 } from './horizon-rooms';
 
 export { ZONES, type Zone };
+export { CORE, reaches } from './horizon-rooms';
+export { VENTS, tunnel } from './horizon-hull';
 
 const { ivory, accent, slate, deep, seal, steel, brass } = tints;
 const pine = 0xc7a46d;
@@ -189,7 +194,9 @@ function belly(f: Slipway): void {
         const [fore = 0, aft = 0] = [ends[i], ends[i + 1]];
         const [low = 0, high = 0] = [rows[j], rows[j + 1]];
         const tint =
-          (i * 5 + j * 3) % 7 === 0 ? bare : [primer, 0x9b4d36, 0xad5a40][(i + j * 2) % 3]!;
+          (i * 5 + j * 3) % 7 === 0
+            ? bare
+            : ([primer, 0x9b4d36, 0xad5a40][(i + j * 2) % 3] ?? primer);
         // The foremost of them end at the frame of the great window.
         const at = (u: number, v: number, out: number): Triple => {
           const turn = mixed(low, high, v);
@@ -758,11 +765,11 @@ const fittings: Readonly<Record<Fitting, (f: Slipway) => void>> = {
               0, -1.12, 0.2, -1.06, 0.27, -0.9, 0.275, -0.62, 0.28, -0.6, 0.28, 0.6, 0.275, 0.62,
               0.27, 0.9, 0.2, 1.06, 0, 1.12,
             ],
-            20,
+            14,
             LYING,
           );
           for (const dx of [-0.45, 0.45]) {
-            f.hoop(slate, 0.285, 0.026, 20, { at: [dx, 0, 0], turn: [0, Math.PI / 2, 0] });
+            f.hoop(slate, 0.285, 0.026, 14, { at: [dx, 0, 0], turn: [0, Math.PI / 2, 0] });
             f.block(slate, [0.14, 0.24, 0.42], { at: [dx, -0.16, 0] }, 0.03);
           }
           f.pipe(accent, [-1.06, 0, 0, -1.3, 0, 0, -1.42, -0.2, 0], 0.035, 7, 0.1);
@@ -778,7 +785,7 @@ const fittings: Readonly<Record<Fitting, (f: Slipway) => void>> = {
           f.block(seal, [2.2, 0.1, 0.22], { at: [0, 0.13, 0] }, 0.03);
           f.block(accent, [2.34, 0.03, 0.06], { at: [0, 0.12, -0.17] }, 0.01);
           for (let i = 0; i < 6; i++)
-            f.turned([steel, steel, seal], [0.1, 0, 0.105, 0.05, 0.085, 0.052, 0.08, 0.02], 14, {
+            f.turned([steel, steel, seal], [0.1, 0, 0.105, 0.05, 0.085, 0.052, 0.08, 0.02], 10, {
               at: [-0.9 + i * 0.36, 0.17, 0],
             });
           for (const s of [1, -1])
@@ -940,9 +947,66 @@ export interface Furnished {
   readonly moving: Moving;
 }
 
+/** Her own lamps and windows, on the plan: where, how strong, and how far their light carries. */
+const glows: readonly (readonly [at: Triple, power: number, far: number])[] = [
+  // Under the rail of the sail, over the deck.
+  ...[1, -1].map((side) => [[-2.75, DECK + 1.9, side * (sail.half + 0.35)], 2.1, 9] as const),
+  // The great window lights its own frame and the stem under it.
+  ...[0, 1, -1].flatMap((side) =>
+    [15.2, 16.6].map(
+      (x) => [[x, 0.7 - Math.abs(side) * 1.4, side * (halfAt(x, -0.6) + 0.5)], 0.55, 2.6] as const,
+    ),
+  ),
+  ...ports.flatMap(({ side, x, y, wide }) =>
+    evenly(-1, 1, Math.max(1, Math.round(wide / 0.5))).map(
+      (t) =>
+        [
+          [x + t * wide * 0.8, y, side * (halfAt(x, y) + 0.32)],
+          wide > 0.5 ? 0.42 : 0.3,
+          2.2,
+        ] as const,
+    ),
+  ),
+  ...HEADLAMPS.slice(0, 2).map(([z, y, along]) => [[-along + 1.1, y - 0.2, z], 1.1, 5] as const),
+  ...[1, -1].map((side) => [[-20.2, 0.3, side * 1.6], 0.5, 4] as const),
+];
+/** What falls on her from those is kept with every corner, for when there is no other light. */
+function glowing(geometry: BufferGeometry, lamps = glows): BufferGeometry {
+  if (!geometry.hasAttribute('position')) return geometry;
+  const p = geometry.getAttribute('position').array;
+  const n = geometry.getAttribute('normal').array;
+  const own = new Uint8Array((p.length / 3) * 4);
+  const flat = new Float64Array(lamps.flatMap(([at, power, far]) => [...at, power, far]));
+  for (let i = 0, k = 0; i < p.length; i += 3, k += 4) {
+    const [x = 0, y = 0, z = 0] = [p[i], p[i + 1], p[i + 2]];
+    let sum = 0;
+    for (let one = 0; one < flat.length; one += 5) {
+      const dx = (flat[one] ?? 0) - x;
+      const far = flat[one + 4] ?? 0;
+      if (dx > far || dx < -far) continue;
+      const dy = (flat[one + 1] ?? 0) - y;
+      const dz = (flat[one + 2] ?? 0) - z;
+      const power = flat[one + 3] ?? 0;
+      const square = dx * dx + dy * dy + dz * dz;
+      if (square > far * far) continue;
+      const away = Math.sqrt(square) || 1e-6;
+      const facing = (dx * (n[i] ?? 0) + dy * (n[i + 1] ?? 0) + dz * (n[i + 2] ?? 0)) / away;
+      if (facing <= -0.1) continue;
+      sum +=
+        (power * (0.12 + 0.88 * Math.max(0, facing)) * (1 - away / far)) / (0.35 + 0.5 * square);
+    }
+    const much = 1 - Math.exp(-sum);
+    own[k] = 255 * much;
+    own[k + 1] = 208 * much;
+    own[k + 2] = 148 * much;
+  }
+  geometry.setAttribute('own', new BufferAttribute(own, 4, true));
+  return geometry;
+}
+
 /** From the plan into her own frame. */
 const turned = (geometry: BufferGeometry) =>
-  geometry.getAttribute('position') ? geometry.rotateY(Math.PI / 2) : geometry;
+  geometry.hasAttribute('position') ? geometry.rotateY(Math.PI / 2) : geometry;
 const moving = (rig: Rigging, geometry: BufferGeometry): Moving => ({
   geometry: turned(geometry),
   parts: rig.limbs.map(({ name, at, stage, parent }) => ({
@@ -955,7 +1019,7 @@ const moving = (rig: Rigging, geometry: BufferGeometry): Moving => ({
 /** Several pieces as one, without what only the rooms or the bones need. */
 function joined(pieces: readonly BufferGeometry[]): BufferGeometry {
   const merged = new BufferGeometry();
-  const all = pieces.filter((one) => one.getAttribute('position'));
+  const all = pieces.filter((one) => one.hasAttribute('position'));
   for (const name of ['position', 'normal', 'color']) {
     const total = all.reduce((sum, one) => sum + one.getAttribute(name).array.length, 0);
     const list = new Float32Array(total);
@@ -1017,8 +1081,8 @@ class Horizons {
       const [shell, works] = [shellOutside().finish(), worksOutside().finish()];
       const shade = new Shade([-22, -5, -6], [18, 8, 6], 0.13).fill(shell).fill(works);
       return {
-        shell: turned(weathered(shell, shade)),
-        works: turned(weathered(works, shade)),
+        shell: turned(glowing(weathered(shell, shade))),
+        works: turned(glowing(weathered(works, shade))),
         shade,
       };
     });
@@ -1037,7 +1101,10 @@ class Horizons {
           if ((n[i + 1] ?? 0) < -0.6 && (p[i + 1] ?? 0) > 1)
             for (let k = 0; k < 3; k++) c[i + k] = (c[i + k] ?? 0) * 2.4;
       return turned(
-        weathered(geometry, new Shade([-22, -5, -6], [18, 8, 6], 0.16).fill(geometry), false),
+        glowing(
+          weathered(geometry, new Shade([-22, -5, -6], [18, 8, 6], 0.16).fill(geometry), false),
+          hooks.map(([x, z]) => [[x, DECK - 0.7, z], 1.3, 5] as const),
+        ),
       );
     });
   }
@@ -1048,7 +1115,7 @@ class Horizons {
       outrigger(f, 1);
       const geometry = f.finish();
       return turned(
-        weathered(geometry, new Shade([-22, -5, -6], [-16, 2, 6], 0.13).fill(geometry)),
+        glowing(weathered(geometry, new Shade([-22, -5, -6], [-16, 2, 6], 0.13).fill(geometry))),
       );
     });
   }
@@ -1058,6 +1125,21 @@ class Horizons {
   }
   get glass(): BufferGeometry {
     return this.keep('glass', () => turned(glazing()));
+  }
+  /** What the sea stands against while she floats: her windows, and the hollow of her nose. */
+  get wetted(): BufferGeometry {
+    return this.keep('wetted', () => {
+      const f = new Slipway();
+      const [, middle] = skin(NOSE, 0);
+      f.sheet(0xffffff, 32, 2, (u, v) => {
+        const [x, y, z] = skin(NOSE, -u * Math.PI * 2);
+        return [x, mixed(y, middle, v), z * (1 - v)];
+      });
+      const hollow = turned(f.finish());
+      const all = joined([this.glass, hollow]);
+      hollow.dispose();
+      return all;
+    });
   }
   /** 3: both screws, lamps, thrusters and the anchor's pipe. */
   get works(): BufferGeometry {
@@ -1075,6 +1157,20 @@ class Horizons {
     return this.keep('rig', () => {
       const rig = riggingOutside();
       rig.limb('hull', 2, [0, 0, 0], () => {});
+      // Whoever steers from the deck has hold of the rim on both sides.
+      const rim = rig.limbs.find(({ name }) => name === 'wheel')?.at ?? [0, 0, 0];
+      rig.limb(
+        'grips',
+        1,
+        rim,
+        (f) => {
+          for (const side of [1, -1] as const)
+            f.within({ at: [-0.02, 0.05, side * 0.4], scale: [1, 1, side] }, () => {
+              glove(f, { turn: [0, Math.PI, 0.18] });
+            });
+        },
+        'wheel',
+      );
       rig.limb('fitted', 3, [0, 0, 0], () => {});
       for (const name of FITTINGS)
         rig.limb(
@@ -1086,7 +1182,7 @@ class Horizons {
       const lamps = turned(shining(rig));
       const shade = this.made.has('outside') ? this.outside.shade : null;
       const geometry = rig.finish((one) =>
-        weathered(one, shade ?? new Shade([-22, -5, -6], [18, 8, 6], 0.16).fill(one)),
+        glowing(weathered(one, shade ?? new Shade([-22, -5, -6], [18, 8, 6], 0.16).fill(one))),
       );
       return { rig: moving(rig, geometry), lamps };
     });
@@ -1173,5 +1269,114 @@ export function releaseHorizon(): void {
   made?.dispose();
   made = null;
 }
+// ------------------------------------------------------------------------------ Light and water
+
+/** Light that leaves her: what carries the lamp, and from there where it is and the way it points. */
+export interface Beam {
+  readonly limb: string;
+  readonly at: Triple;
+  readonly way: Triple;
+  /** Half its width and its height at the lamp, and what it opens by, for every metre. */
+  readonly half: readonly [number, number];
+  readonly open: readonly [number, number];
+  /** Metres that it reaches at most, and how strong it is. */
+  readonly long: number;
+  readonly power: number;
+  /** Metres across the shine round the lamp itself. */
+  readonly halo: number;
+}
+export const BEAMS: readonly Beam[] = [
+  ...HEADLAMPS.slice(0, 2).map(([x, y, z]): Beam => ({
+    limb: 'fitted',
+    at: [x, y, z - 0.66],
+    way: [Math.sign(x) * 0.1, -0.13, -1],
+    half: [0.27, 0.27],
+    open: [0.24, 0.24],
+    long: 42,
+    power: 1,
+    halo: 3.4,
+  })),
+  {
+    limb: 'searchlight-drum',
+    at: [0, 0, -0.18],
+    way: [0, 0, -1],
+    half: [0.22, 0.22],
+    open: [0.085, 0.085],
+    long: 64,
+    power: 1.15,
+    halo: 3,
+  },
+  ...bars.flatMap((x) =>
+    [1, -1].map((side): Beam => {
+      const [, y, z] = new Vector3().setFromMatrixPosition(barAt(x)).toArray();
+      return {
+        limb: 'itm_flood_array',
+        at: [side * (z + 0.24), y - 0.05, -x],
+        way: [side, -0.42, 0],
+        half: [1.05, 0.1],
+        open: [0.34, 0.3],
+        long: 17,
+        power: 0.8,
+        halo: 2.2,
+      };
+    }),
+  ),
+];
+
+/**
+ * Where water runs off her when she comes up: over the edge of her deck and down her sides, down
+ * her sail, and over the deck itself. `fall` is how far along that is, how far down from where it
+ * started, and how freely it falls there.
+ */
+export function cascades(): BufferGeometry {
+  const [corners, falls, index]: [number[], number[], number[]] = [[], [], []];
+  const sheet = (
+    long: number,
+    high: number,
+    at: (i: number, j: number) => readonly [Triple, Triple],
+  ) => {
+    const first = corners.length / 3;
+    for (let i = 0; i <= long; i++)
+      for (let j = 0; j <= high; j++) {
+        const [corner, fall] = at(i, j);
+        corners.push(...place(corner));
+        falls.push(...fall);
+        if (i === long || j === high) continue;
+        const a = first + i * (high + 1) + j;
+        index.push(a, a + 1, a + high + 1, a + 1, a + high + 2, a + high + 1);
+      }
+  };
+  for (const side of [1, -1]) {
+    sheet(76, 9, (i, j) => {
+      const x = mixed(16.6, -19.6, i / 76);
+      const edge = x > 11 || x < -15 ? Math.PI / 2 - 0.1 : roundTo(x, 3.3, 1);
+      const turn = mixed(edge, girth(-2.6), j / 9);
+      const top = skin(x, edge)[1];
+      const [a, b, c] = skin(x, turn, 0.05 + 0.02 * j);
+      return [
+        [a, b, c * side],
+        [x + side * 40, top - b + 0.1, Math.min(1, j / 4)],
+      ];
+    });
+    sheet(SAIL_POINTS, 5, (i, j) => {
+      const y = mixed(sail.top - 0.05, DECK + 0.04, j / 5);
+      const [a, b, c] = sailWall(i, y, -0.05 - 0.02 * j);
+      return [
+        [a, b, c * side],
+        [i * 0.42 + side * 20, sail.top - y + 0.1, 1],
+      ];
+    });
+    sheet(24, 3, (i, j) => [
+      [mixed(deck.fore + 0.5, deck.aft - 0.4, i / 24), DECK + 0.04, side * (0.1 + 1.06 * j)],
+      [i * 0.92, 0.2 + j * 0.8, 0],
+    ]);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(corners, 3));
+  geometry.setAttribute('fall', new Float32BufferAttribute(falls, 3));
+  geometry.setIndex(index);
+  return geometry;
+}
+
 /** Half her width at the waterline, `x` metres forward of her middle: where foam gathers. */
 export const beamAt = (x: number, y = 0): number => halfAt(x, y);

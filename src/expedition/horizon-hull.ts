@@ -85,7 +85,7 @@ export interface Knot {
 
 /** How many sides make something of this radius look round from as near as anybody gets to it. */
 const enough = (radius: number) =>
-  Math.round(4 + 22 * Math.sqrt(Math.max(0, radius)) + 14 * radius);
+  Math.round(4 + 19 * Math.sqrt(Math.max(0, radius)) + 14 * radius);
 
 /** Half round, square or chamfered sections for whatever runs along the ship. */
 export const box = (wide: number, high: number, edge = 0.25 * Math.min(wide, high)): Pair[] => {
@@ -424,7 +424,7 @@ export class Slipway extends Forge {
   block(tint: number, [x, y, z]: Triple, placing?: Placing, edge = 0.02): this {
     const e = Math.min(edge, Math.min(x, y, z) * 0.45);
     // Nobody would see the edge of anything as fine as that.
-    if (e < 0.0055 || Math.max(x, y, z) < 0.07) return this.box(tint, [x, y, z], placing);
+    if (e < 0.0085 || Math.max(x, y, z) < 0.1) return this.box(tint, [x, y, z], placing);
     const [a, b, c] = [x / 2, y / 2, z / 2];
     const points: number[] = [];
     const face = (p: Triple, q: Triple, r: Triple, s: Triple) =>
@@ -623,33 +623,47 @@ export class Shade {
   }
   /** 1 when nothing stands in the way for this many metres, and less when something does. */
   clear(x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number): number {
-    const { cell, cells, low, size } = this;
+    const { cell, cells, low } = this;
+    const [wide, tall, deep] = this.size;
+    const [ox, oy, oz] = [(x - low[0]) / cell, (y - low[1]) / cell, (z - low[2]) / cell];
+    const until = far / cell;
     let through = 1;
-    for (let t = cell * 1.7; t < far; t += cell * 0.95) {
-      const i = Math.floor((x + dx * t - low[0]) / cell);
-      const j = Math.floor((y + dy * t - low[1]) / cell);
-      const k = Math.floor((z + dz * t - low[2]) / cell);
-      if (i < 0 || j < 0 || k < 0 || i >= size[0] || j >= size[1] || k >= size[2]) continue;
-      if (!cells[(k * size[1] + j) * size[0] + i]) continue;
-      through *= 0.42;
+    for (let t = 1.7; t < until; t += 1.3) {
+      const i = Math.floor(ox + dx * t);
+      const j = Math.floor(oy + dy * t);
+      const k = Math.floor(oz + dz * t);
+      if (i < 0 || j < 0 || k < 0 || i >= wide || j >= tall || k >= deep) continue;
+      if (!cells[(k * tall + j) * wide + i]) continue;
+      through *= 0.36;
       if (through < 0.09) return 0;
     }
     return through;
   }
   /** 1 out in the open, towards 0 in a crack. */
   open(x: number, y: number, z: number, nx: number, ny: number, nz: number): number {
-    const { cell } = this;
-    const [ox, oy, oz] = [x + nx * cell * 1.3, y + ny * cell * 1.3, z + nz * cell * 1.3];
+    // In cells, from a little way off the surface.
+    const { cell, cells, low } = this;
+    const [wide, tall, deep] = this.size;
+    const ox = (x - low[0]) / cell + nx * 1.3;
+    const oy = (y - low[1]) / cell + ny * 1.3;
+    const oz = (z - low[2]) / cell + nz * 1.3;
     let hit = 0;
     let all = 0;
-    for (const [dx, dy, dz] of looks) {
+    for (let look = 0; look < looks.length; look += 3) {
+      const dx = looks[look] ?? 0;
+      const dy = looks[look + 1] ?? 0;
+      const dz = looks[look + 2] ?? 0;
       const facing = dx * nx + dy * ny + dz * nz;
       if (facing < 0.3) continue;
       all += facing;
-      for (const [step, dark] of strides) {
-        const at = this.index(ox + dx * cell * step, oy + dy * cell * step, oz + dz * cell * step);
-        if (at < 0 || !this.cells[at]) continue;
-        hit += facing * dark;
+      for (let stride = 0; stride < strides.length; stride += 2) {
+        const step = strides[stride] ?? 0;
+        const i = Math.floor(ox + dx * step);
+        const j = Math.floor(oy + dy * step);
+        const k = Math.floor(oz + dz * step);
+        if (i < 0 || j < 0 || k < 0 || i >= wide || j >= tall || k >= deep) continue;
+        if (!cells[(k * tall + j) * wide + i]) continue;
+        hit += facing * (strides[stride + 1] ?? 0);
         break;
       }
     }
@@ -657,21 +671,18 @@ export class Shade {
   }
 }
 /** The corners of a die with twenty faces, and how dark something is by how many cells away. */
-const looks: readonly Triple[] = [-1, 1].flatMap((a) =>
-  [-1, 1].flatMap((b): Triple[] => [
-    [0, a * 0.5257, b * 0.8507],
-    [a * 0.5257, b * 0.8507, 0],
-    [b * 0.8507, 0, a * 0.5257],
-    [a * 0.577, b * 0.577, 0.577],
-    [a * 0.577, b * 0.577, -0.577],
-  ]),
+const looks = new Float64Array(
+  [-1, 1].flatMap((a) =>
+    [-1, 1].flatMap((b) => [
+      ...[0, a * 0.5257, b * 0.8507],
+      ...[a * 0.5257, b * 0.8507, 0],
+      ...[b * 0.8507, 0, a * 0.5257],
+      ...[a * 0.577, b * 0.577, 0.577],
+      ...[a * 0.577, b * 0.577, -0.577],
+    ]),
+  ),
 );
-const strides = [
-  [1, 1],
-  [2.1, 0.8],
-  [3.6, 0.55],
-  [5.6, 0.32],
-] as const;
+const strides = new Float64Array([1, 1, 2.1, 0.8, 3.6, 0.55, 5.6, 0.32]);
 
 /**
  * For every corner the first one that is in the same place and looks the same way. Most of them are
@@ -1310,8 +1321,8 @@ export class Rigging {
     );
     const names = Object.keys(list[0]?.geometry.attributes ?? {});
     for (const name of names) {
-      const size = list[0]?.geometry.getAttribute(name).itemSize ?? 3;
-      const all = new Float32Array(count * size);
+      const { itemSize: size = 3, normalized = false } = list[0]?.geometry.getAttribute(name) ?? {};
+      const all = normalized ? new Uint8Array(count * size) : new Float32Array(count * size);
       let n = 0;
       for (const {
         geometry,
@@ -1323,7 +1334,7 @@ export class Rigging {
           for (let k = 0; k < values.length; k++) all[n + k] = (all[n + k] ?? 0) - (at[k % 3] ?? 0);
         n += values.length;
       }
-      merged.setAttribute(name, new Float32BufferAttribute(all, size));
+      merged.setAttribute(name, new BufferAttribute(all, size, normalized));
     }
     const [which, much] = [new Uint8Array(count * 4), new Uint8Array(count * 4)];
     let n = 0;
@@ -1743,8 +1754,10 @@ const plan: readonly Pair[] = [
   [-1.42, 0.2],
   [-1.41, 0],
 ];
+/** How many points there are round half of it. */
+export const SAIL_POINTS = plan.length - 1;
 /** A point of its wall: `level` metres over the deck, `inset` in from the outline. */
-function sailWall(i: number, y: number, inset = 0): Triple {
+export function sailWall(i: number, y: number, inset = 0): Triple {
   const [x, z] = plan[i] ?? [0, 0];
   const rise = Math.max(0, (y - DECK - 0.4) / (sail.top - DECK));
   // It leans back as it goes up, and draws in a little.
@@ -1986,7 +1999,7 @@ function sailInside(f: Slipway): void {
       7,
     );
   });
-  f.sheet(tints.cream, 6, 4, (u, v) => [mixed(fore, aft, u), top, mixed(-half, half, v)]);
+  f.sheet(tints.cream, 6, 4, (u, v) => [mixed(fore, aft, u), top, mixed(half, -half, v)]);
   f.sheet(
     (_u, v) => (v < 0.4 ? tints.cloth : v < 0.45 ? accent : tints.cream),
     6,
@@ -2011,11 +2024,11 @@ function sailInside(f: Slipway): void {
         const [c, s] = [Math.cos(a), Math.sin(a)];
         return { at: [x, y + 0.72 * r * s, 0.5 * r * c], up: [0, s / 0.72, c / 0.5] };
       });
-  f.sweep(seal, oval(1.08, fore + 0.02), box(0.1, 0.1, 0.025), true);
+  f.sweep(seal, oval(1.08, fore - 0.02), box(0.1, 0.1, 0.025), true);
   f.sheet(ivory, 28, 3, (u, v) => {
     const a = u * Math.PI * 2;
     const [r = 0, out = 0] = lid[Math.round(v * 3)] ?? [];
-    return [fore + out, y + 0.72 * r * Math.sin(a), 0.5 * r * Math.cos(a)];
+    return [fore - out, y + 0.72 * r * Math.sin(a), 0.5 * r * Math.cos(a)];
   });
   for (let i = 0; i < 8; i++) {
     const a = ((i + 0.5) / 8) * Math.PI * 2;
@@ -2023,13 +2036,13 @@ function sailInside(f: Slipway): void {
       steel,
       [0.05, 0.05, 0.16],
       {
-        at: [fore + 0.1, y + 0.72 * 0.96 * Math.sin(a), 0.5 * 0.96 * Math.cos(a)],
+        at: [fore - 0.1, y + 0.72 * 0.96 * Math.sin(a), 0.5 * 0.96 * Math.cos(a)],
         turn: [-Math.atan2(0.72 * Math.sin(a), 0.5 * Math.cos(a)), 0, 0],
       },
       0.015,
     );
   }
-  f.within({ at: [fore + 0.17, y, 0], turn: [0, 0, -Math.PI / 2] }, () => {
+  f.within({ at: [fore - 0.17, y, 0], turn: [0, 0, Math.PI / 2] }, () => {
     f.hoop(accent, 0.2, 0.02, 22, { turn: [Math.PI / 2, 0, 0] });
     for (const a of [0, 1.05, 2.1])
       f.rod(
@@ -2041,7 +2054,7 @@ function sailInside(f: Slipway): void {
       );
     f.rod(steel, [0, -0.1, 0], [0, 0.02, 0], 0.03);
   });
-  f.within({ at: [fore + 0.062, y - 0.42, 0], turn: [0, Math.PI / 2, 0] }, () =>
+  f.within({ at: [fore - 0.062, y - 0.42, 0], turn: [0, -Math.PI / 2, 0] }, () =>
     f.letters('BELOW', slate, 0.1),
   );
 }
@@ -2676,10 +2689,10 @@ function lookouts(rig: Rigging): void {
   rig.limb('mast', 2, [-2.5, roof, 0], (f) => {
     f.turned(
       [ivory, ivory, ivory, seal, seal],
-      [0.115, -1.6, 0.115, 0.95, 0.1, 1.0, 0.12, 1.0, 0.12, 1.08, 0, 1.08],
+      [0.115, -0.6, 0.115, 0.95, 0.1, 1.0, 0.12, 1.0, 0.12, 1.08, 0, 1.08],
       16,
     );
-    f.rod(steel, [0.0, -1.4, 0.13], [0, 0.9, 0.13], 0.014, 6);
+    f.rod(steel, [0, -0.6, 0.13], [0, 0.9, 0.13], 0.014, 6);
     for (const y of [0.3, 0.62])
       f.turned(accent, [0.118, y, 0.12, y + 0.01, 0.12, y + 0.05, 0.118, y + 0.06], 16);
     f.block(slate, [0.34, 0.05, 0.62], { at: [0, 0.99, 0] }, 0.02);
@@ -2703,10 +2716,16 @@ function lookouts(rig: Rigging): void {
   );
   rig.limb('periscope', 2, [-3.15, roof, 0.5], (f) => {
     f.turned(
-      [steel, steel, seal, seal, seal],
-      [0.07, -1.1, 0.07, 0.62, 0.085, 0.64, 0.085, 0.86, 0.06, 0.92, 0, 0.93],
+      [seal, seal, steel, steel, seal, seal, seal],
+      [0, -1.12, 0.07, -1.1, 0.07, -1.0, 0.07, 0.62, 0.085, 0.64, 0.085, 0.86, 0.06, 0.92, 0, 0.93],
       12,
     );
+    // Its lower end comes down into the sail, for whoever stands there.
+    f.block(seal, [0.14, 0.16, 0.13], { at: [-0.05, -1.04, 0] }, 0.03);
+    for (const z of [-1, 1]) {
+      f.rod(steel, [-0.03, -1.05, z * 0.05], [-0.03, -1.07, z * 0.22], 0.012, 6);
+      f.rod(accent, [-0.03, -1.065, z * 0.16], [-0.03, -1.075, z * 0.26], 0.02, 7);
+    }
     f.turned([seal, 0x7fd6dc], [0.05, 0, 0.05, 0.05, 0, 0.055], 12, {
       at: [0.06, 0.75, 0],
       turn: [0, 0, -Math.PI / 2],

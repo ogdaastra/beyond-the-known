@@ -13,6 +13,11 @@ alone on one handcrafted alien planet, on land and under the sea. No story spoil
 4. **Build.** Put up homes on land and on the sea bed, power them, and come back to them when it gets dark,
    cold or deep.
 5. **Travel further.** Build vehicles that take you to places you could not reach before.
+   - The **Skimmer** pulls a swimmer along, faster than anybody can swim.
+   - The **Manta** flies under water, dry inside, with room for a load.
+   - The **Strider** drives over open ground with a cabin to live in.
+   - The **Atlas** walks, on land and along the sea floor. It climbs what it cannot step over, bears great
+     depths, and cuts and lifts what nobody can by hand.
 
 There is no combat. You get through danger by watching, preparing and leaving in time.
 
@@ -22,11 +27,14 @@ There is no combat. You get through danger by watching, preparing and leaving in
 | Space   | Jump, pull up, swim up     | I   | Pack               |
 | C       | Crouch, dive               | V   | Build              |
 | Shift   | Run                        | L   | Lamp               |
-| E       | Use                        | G   | Use a supply       |
+| E       | Use, get in and out        | G   | Use a supply       |
 | Q, held | Scan                       | B   | Fit a power cell   |
 | F, held | Use the receiver or tool   | X   | Run motors quietly |
 | Mouse   | Look                       | Esc | Pause and settings |
 | T       | See a vehicle from outside |     |                    |
+
+In the Atlas, Space burns the jets, C lets go of a wall, and F cuts or lifts what you look at. Space and C
+held together drop its ballast under water, and it comes up.
 
 Every key can be changed in the settings.
 

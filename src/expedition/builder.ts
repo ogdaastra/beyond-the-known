@@ -23,7 +23,9 @@ import {
   type Vec3,
   type VehicleDefinition,
 } from '../contracts';
+import { kneelingAtlas } from './atlas-view';
 import { Chips } from './chips';
+import { craftClass } from './crafts';
 import type { Expedition } from './expedition';
 import { HULL, type Launch, type Vessel } from './fleet';
 import { habitatGround } from './habitat-ground';
@@ -118,10 +120,9 @@ interface Craft {
   readonly foot: number;
   readonly top: number;
   readonly box: { readonly up: number; readonly half: Vec3 };
-  readonly start: string;
   readonly ready: string;
 }
-const crafts = {
+const crafts: Readonly<Record<string, Craft>> = {
   manta: {
     shell: () => {
       const { hull, tub, glow, glass } = mantaParts();
@@ -130,7 +131,6 @@ const crafts = {
     foot: -0.8,
     top: 1.1,
     box: { up: 0, half: [HULL.wide, 0.8, HULL.long] },
-    start: 'Launch',
     ready: 'Swim up to its canopy to board.',
   },
   strider: {
@@ -141,12 +141,21 @@ const crafts = {
     foot: -0.6,
     top: 3.4,
     box: { up: 1.15, half: [1.5, 1.6, 2.6] },
-    start: 'Put together',
     ready: 'The door is at the back.',
   },
-} satisfies Record<string, Craft>;
-const craftOf = ({ craft }: VehicleDefinition): Craft =>
-  craft === 'strider' ? crafts.strider : crafts.manta;
+  atlas: {
+    shell: () => ({ hull: kneelingAtlas() }),
+    foot: 0.9,
+    top: 5,
+    box: { up: 2.95, half: [1.9, 2, 1.7] },
+    ready: 'Look up at its window to climb in.',
+  },
+};
+function craftOf({ craft }: VehicleDefinition): Craft {
+  const found = crafts[craft];
+  if (!found) throw new Error(`No model for a ${craft}`);
+  return found;
+}
 
 interface Assembly {
   readonly root: Group;
@@ -425,12 +434,13 @@ export class Builder implements GameSystem {
     const { fleet } = this.kit;
     const aim = this.aim(services);
     const plan = this.slipway.stand?.(vehicle, aim) ?? fleet.propose(vehicle, aim, ground);
-    const { shell, start, ready, foot, top } = craftOf(vehicle);
+    const { shell, ready, foot, top } = craftOf(vehicle);
+    const { make } = craftClass(vehicle.craft);
     const short = this.missing(vehicle.ingredients, this.stores());
     const problem = plan.problem ?? (short && `Still needs ${short}.`);
     this.preview(vehicle.craft, shell(), this.lying(plan), problem || null);
     this.say(
-      problem ? vehicle.name : `${this.key('interact')} · ${start} the ${vehicle.name}`,
+      problem ? vehicle.name : `${this.key('interact')} · ${make} the ${vehicle.name}`,
       problem || '',
       `${this.key('build')} list`,
       !!problem,

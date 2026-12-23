@@ -33,6 +33,8 @@ export interface WalkerTraits {
   readonly wear: number;
   /** 1 is the sole it was built with. */
   readonly grip: number;
+  /** How hard the jets push, next to the pair it was built with. */
+  readonly thrust?: number;
 }
 
 /** Metres between its joints, with the soles at 0 while it stands easy. */
@@ -120,10 +122,14 @@ const BRAKE = 6.4;
 /** Radians per second that the whole body follows the pilot's look. */
 const TURN = 2;
 /** Hip height on one knee, radians that the heel behind it stands up, and seconds down and up. */
-const KNEELING = 1.36;
+export const KNEELING = 1.36;
 const HEEL_UP = 1.12;
 const LOWER = 2.1;
 const STAND = 1.6;
+/** Metres of water over its hips at which it stops rising. The canopy then stands clear of the sea. */
+const DRAUGHT = 0.2;
+/** Seconds on one knee in which it may still shift its feet. */
+const FIDGET = 2;
 /** Metres per second through the water: down, down with the brake let go, and up. */
 const SINK = 3;
 const PLUNGE = 7;
@@ -131,6 +137,9 @@ const LIFT = 3.6;
 const SWIM = 2.3;
 /** Metres per second off the ground with both legs behind it. */
 const LEAP = 5;
+/** Metres that its hips go down to reach the ground, and radians that a shoulder comes forward. */
+const SQUAT = 0.86;
+const ROUND = 0.52;
 /** Seconds of jet that it may use in the open air before its feet are on the ground again. */
 const RESERVE = 1.25;
 /** Metres per second that it lands at with the brake on, that it takes on its legs, and unharmed. */
@@ -231,6 +240,12 @@ interface Haul {
   time: number;
 }
 
+/** Somebody who asks for nothing. */
+const easy: Pilot = {
+  ...{ forward: 0, right: 0, rise: false, drop: false, fast: false, quiet: false },
+  ...{ yaw: 0, pitch: 0, work: null, grasp: null },
+};
+
 /** Where the body would touch, from its middle at the hips: to the front, the sides and behind. */
 const reaches = Array.from({ length: 8 }, (_, i) => {
   const angle = (i * Math.PI) / 4;
@@ -307,7 +322,12 @@ export class Atlas {
   private stunned = 0;
   private shy = 0;
   private crouch = 0;
+  /** How far it is down over its work, from 0 to 1, and how far round to bring one arm to it. */
+  private bent = 0;
+  private round = 0;
   private still = 0;
+  /** Seconds since its knee touched the ground. */
+  private knelt = 0;
   private pushed = 0;
   private charged = 0;
   private readonly wall = new Vector3(0, 0, 1);
@@ -367,8 +387,11 @@ export class Atlas {
     const { x, y, z, w } = this.turn;
     return { position: tuple(this.position), turn: [x, y, z, w] };
   }
-  /** Put down here with nobody in it, on one knee if there is anything to kneel on. */
-  place({ position, turn }: Pose): void {
+  /**
+   * Put down here with nobody in it, on one knee if there is anything to kneel on. With somebody
+   * at its controls it goes on from there instead: on both feet, or by its hands on a wall.
+   */
+  place({ position, turn }: Pose, manned = false): void {
     this.turn.fromArray(turn).normalize();
     this.position.fromArray(position);
     this.heading = this.waist = this.facing(this.turn);
@@ -385,6 +408,7 @@ export class Atlas {
       spring.still();
     this.turning = this.wound = this.load = this.noise = this.harm = this.knock = this.jets = 0;
     this.still = this.stunned = this.shy = this.crouch = this.pushed = this.charged = 0;
+    this.bent = this.round = 0;
     this.stepping = this.asleep = this.buoyed = false;
     this.halt = null;
     this.haul = null;
@@ -425,6 +449,13 @@ export class Atlas {
       hand.was.copy(hand.at);
     }
     if (ground) for (let i = 0; i < 90; i++) this.kneeling(1 / 60, null);
+    if (manned && ground) for (let i = 0; i < 240 && this.bow > 0; i++) this.kneeling(1 / 60, easy);
+    else if (manned) {
+      const ahead: Vec3 = [-Math.sin(this.heading), 0, -Math.cos(this.heading)];
+      const wall = this.land.ray([this.path.x, this.path.y + 0.7, this.path.z], ahead, 2.4);
+      if (wall && Math.abs(wall.normal[1]) < STEEP) this.cling(wall);
+    }
+    if (this.footfalls.length) this.footfalls = [];
     this.remember();
     this.velocity.setScalar(0);
   }
@@ -505,6 +536,7 @@ export class Atlas {
     this.jets = 0;
     this.wish(pilot, traits, state);
     this.follow(dt, pilot);
+    this.bend(dt, pilot);
 
     if (this.haul) this.heave(dt);
     else if (this.mode === 'climb') this.scale(dt, pilot, state);
@@ -990,7 +1022,8 @@ export class Atlas {
       FRAME.hip -
         Math.min(0.72, duck) -
         0.05 * smooth(moving, 1, 5) -
-        0.42 * smooth(this.crouch, 0, 0.12),
+        0.42 * smooth(this.crouch, 0, 0.12) -
+        SQUAT * this.bent,
       KNEELING,
       bow,
     );
@@ -1040,6 +1073,7 @@ export class Atlas {
       0,
       1,
     );
+    this.knelt = !pilot && this.bow === 1 ? this.knelt + dt : 0;
     this.push.setScalar(0);
     // It steps back onto one knee as it goes down, and brings that foot forward last of all.
     for (const [i, foot] of feet.entries()) {
@@ -1047,7 +1081,8 @@ export class Atlas {
       if (foot.down) {
         const other = feet[1 - i] as Member;
         const wrong = Math.hypot(foot.at.x - spot.x, foot.at.z - spot.z);
-        const turn = down ? was < 0.6 || wrong > 0.7 : was < 0.62;
+        // On rough ground a foot may never find a better place. It must not go on looking.
+        const turn = down ? was < 0.6 || (wrong > 0.7 && this.knelt < FIDGET) : was < 0.62;
         if (wrong > 0.32 && turn && other.down) this.raise(foot, 0.22);
         const kneels = foot.side < 0 ? HEEL_UP * smooth(this.bow, 0.25, 0.8) : 0;
         foot.pitch += (kneels - foot.pitch) * ease(12, dt);
@@ -1070,7 +1105,7 @@ export class Atlas {
     const quiet =
       !pilot && this.bow === 1 && Math.abs(velocity.y) < 0.01 && feet.every((f) => f.down);
     this.still = quiet && this.hands.every(({ time }) => time >= 1) ? this.still + dt : 0;
-    if (this.still < 1.2) return;
+    if (this.still < 1.2 && this.knelt < FIDGET + 2) return;
     this.asleep = true;
     velocity.setScalar(0);
     this.load = this.noise = 0;
@@ -1428,6 +1463,7 @@ export class Atlas {
     { powered }: { readonly powered: boolean },
   ): void {
     const { path, velocity, want, land } = this;
+    const thrust = traits.thrust ?? 1;
     const wet = this.wet;
     const deep = smooth(wet, 0, 0.9);
     const asked = want.length();
@@ -1437,18 +1473,18 @@ export class Atlas {
     // Up and down.
     let lift = -GRAVITY * (1 - deep);
     if (wet > 0) {
-      const thrown = Math.max(0, -velocity.y - PLUNGE) + Math.max(0, velocity.y - LIFT);
+      const thrown = Math.max(0, -velocity.y - PLUNGE) + Math.max(0, velocity.y - LIFT * thrust);
       let goal = pilot?.drop ? -PLUNGE : -SINK * (powered ? 1 : 1.15);
-      if (this.buoyed) goal = clamp((wet - 1.55) * 1.6, -1.2, 2.9);
+      if (this.buoyed) goal = clamp((wet - DRAUGHT) * 1.6, -1.2, 2.9);
       if (pilot?.rise && powered) {
-        goal = LIFT * smooth(wet, 0.1, 0.9);
+        goal = LIFT * thrust * smooth(wet, 0.1, 0.9);
         this.jets = 1;
       }
       lift += deep * ((goal - velocity.y) * 1.7 - Math.sign(velocity.y) * thrown * thrown * 0.35);
     } else if (pilot?.rise && powered && this.reserve > 0) {
-      this.reserve = Math.max(0, this.reserve - dt / RESERVE);
+      this.reserve = Math.max(0, this.reserve - dt / (RESERVE * thrust));
       this.jets = 1;
-      lift += 9.6;
+      lift += 9.6 * Math.min(1.12, thrust);
     }
 
     // Before it lands it burns off what its legs should not have to take.
@@ -1724,7 +1760,7 @@ export class Atlas {
     this.pelvis.multiply(q);
 
     // The body turns against the hips, as anybody's does.
-    this.turn.setFromAxisAngle(Y, this.heading - this.twist.value * 0.42);
+    this.turn.setFromAxisAngle(Y, this.heading - this.twist.value * 0.42 + ROUND * this.round);
     this.turn.multiply(q.setFromAxisAngle(X, -(this.lean.value + this.look.value)));
     this.turn.multiply(q.setFromAxisAngle(Z, -this.tilt.value - this.drop.value * 0.42));
     this.hip.copy(path);
@@ -1737,6 +1773,24 @@ export class Atlas {
       spring.step(clamp(jolt * (i === 1 ? 0.0016 : 0.004), -0.05, 0.05), dt);
     }
   }
+  /** Down on its hams for what lies low, with the shoulder that does the work in front. */
+  private bend(dt: number, pilot: Pilot | null): void {
+    const { path, velocity } = this;
+    const grounded = this.mode === 'stand' || this.mode === 'walk';
+    const job = pilot && grounded && this.bow === 0 ? (pilot.work ?? pilot.grasp) : null;
+    let [low, round] = [0, 0];
+    if (job) {
+      const [x, y, z] = job;
+      const slow = 1 - smooth(Math.hypot(velocity.x, velocity.z), 0.8, 2.4);
+      low = slow * smooth(this.floor + FRAME.shoulder - y, 1.1, 2.7);
+      // With both arms at it, neither shoulder goes first.
+      const both = pilot?.work && pilot.grasp;
+      round = both ? 0 : smooth(Math.hypot(x - path.x, z - path.z), 1.2, 2.4);
+      if (!pilot?.work) round *= -1;
+    }
+    this.bent += (low - this.bent) * ease(3.6, dt);
+    this.round += (round - this.round) * ease(4, dt);
+  }
   /** It bends down to what lies low, and leans over to what is further off than its arm. */
   private stoop({ work, grasp }: Pilot): number {
     const job = work ?? grasp;
@@ -1745,8 +1799,8 @@ export class Atlas {
     const flat = Math.hypot(x - this.path.x, z - this.path.z);
     const drop = this.path.y + FRAME.shoulder - FRAME.hip - y;
     return (
-      0.42 *
-      smooth(Math.hypot(flat, Math.max(0, drop)), ARM - 0.1, ARM + 1.6) *
+      0.62 *
+      smooth(Math.hypot(flat, Math.max(0, drop)), ARM - 0.1, ARM + 1.1) *
       Math.min(1, 0.4 + drop * 0.3)
     );
   }
@@ -1864,7 +1918,9 @@ export class Atlas {
         c.copy(end).sub(hand.at);
         hand.pace.addScaledVector(c, 90 * dt).multiplyScalar(1 / (1 + 17 * dt));
         hand.at.addScaledVector(hand.pace, dt);
-        const there = c.fromArray(wanted).distanceTo(hand.at) < 0.3 ? 1 : 0;
+        // At the very end of the arm it makes do with the near side of what it is after.
+        const near = far > most ? 0.6 : 0.3;
+        const there = c.fromArray(wanted).distanceTo(hand.at) < near ? 1 : 0;
         hand.press += (there - hand.press) * ease(9, dt);
         hand.lift = 1 - hand.press;
         continue;
@@ -1961,6 +2017,8 @@ export class Atlas {
     for (const { weight } of this.footfalls) loud = Math.max(loud, 0.34 * weight);
     this.noise = Math.min(1, Math.max(loud * traits.noise, this.noise * (1 - ease(4, dt))));
     if (!powered || !pilot) return 0;
-    return (IDLE + traits.drain * (work + 3.4 * this.jets + 0.5 * arms)) * dt;
+    return (
+      (IDLE + traits.drain * (work + (3.4 * this.jets) / (traits.thrust ?? 1) + 0.5 * arms)) * dt
+    );
   }
 }

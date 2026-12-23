@@ -10,6 +10,7 @@
   & > .outing-card,
   &:not([data-directions='on']) > .outing-strip,
   & > .helm-prompt[data-kind='leave'],
+  & > .helm-prompt[data-blocked],
   & > .build-prompt small,
   & > .helm-prompt kbd + span,
   & > .interaction-prompt:not(:has(kbd)),

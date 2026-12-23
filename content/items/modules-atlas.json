@@ -1,0 +1,87 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_deep_frame",
+    "name": "Deep frame",
+    "category": "equipment",
+    "description": "A second ring round the sphere, with the load of the sea led round the glass and into the back.",
+    "stack": 1,
+    "icon": "deep_frame",
+    "tint": "#6f6a86",
+    "fits": {
+      "vehicle": "atlas",
+      "effects": {
+        "depthMetres": 160,
+        "speed": 0.95
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_heavy_cutter",
+    "name": "Heavy cutter",
+    "category": "equipment",
+    "description": "A crown twice as wide, with teeth of keel iron set in night glass. It does not slow down for anything.",
+    "stack": 1,
+    "icon": "heavy_cutter",
+    "tint": "#c9531f",
+    "fits": {
+      "vehicle": "atlas",
+      "effects": {
+        "cutting": 2,
+        "drain": 1.08
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_second_basket",
+    "name": "Second basket",
+    "category": "equipment",
+    "description": "Rails and one more basket for its back, lashed on with cord. It leans a little further into every step.",
+    "stack": 1,
+    "icon": "pack_frame",
+    "tint": "#8d8468",
+    "fits": {
+      "vehicle": "atlas",
+      "effects": {
+        "spaces": 12,
+        "speed": 0.96
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_lamp_crown",
+    "name": "Lamp crown",
+    "category": "equipment",
+    "description": "Six lamps in a ring over the canopy. The far side of a ravine stops being a guess.",
+    "stack": 1,
+    "icon": "lamp_crown",
+    "tint": "#ffd98a",
+    "fits": {
+      "vehicle": "atlas",
+      "effects": {
+        "lightMetres": 35,
+        "drain": 1.06
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_twin_jets",
+    "name": "Twin jets",
+    "category": "equipment",
+    "description": "A pair of nozzles where there was one. They lift harder on less, and the ground is a long way down for longer.",
+    "stack": 1,
+    "icon": "twin_jets",
+    "tint": "#8fd3e8",
+    "fits": {
+      "vehicle": "atlas",
+      "effects": {
+        "thrust": 1.4,
+        "noise": 1.1
+      }
+    }
+  }
+]

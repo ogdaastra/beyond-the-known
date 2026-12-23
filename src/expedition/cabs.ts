@@ -1,0 +1,105 @@
+import type { Ride, Vec3, VehicleDefinition } from '../contracts';
+import type { Beam, Cab, Triple } from './cab';
+import type { Launch, Vessel } from './fleet';
+import type { Pose } from './strider';
+
+/** What everybody else may ask of a kind of vehicle. How it moves is nobody's business. */
+type Kind = Pick<
+  Cab,
+  | 'craft'
+  | 'aboard'
+  | 'inside'
+  | 'driving'
+  | 'hands'
+  | 'hullAt'
+  | 'ride'
+  | 'aim'
+  | 'beam'
+  | 'within'
+  | 'under'
+  | 'outlet'
+  | 'recharge'
+  | 'shoved'
+  | 'site'
+  | 'stand'
+  | 'changed'
+  | 'clear'
+>;
+
+/**
+ * Every kind of vehicle that somebody climbs into, asked as if there were only one. Nobody is in
+ * two of them at once, so the one that they are in speaks for all.
+ */
+export class Cabs {
+  constructor(readonly kinds: readonly Kind[]) {}
+
+  /** The kind that the player is in, or on the way into or out of. */
+  private get now(): Kind | null {
+    return this.kinds.find(({ aboard }) => aboard) ?? null;
+  }
+  private of(craft: string): Kind | null {
+    return this.kinds.find((kind) => kind.craft === craft) ?? null;
+  }
+
+  get aboard(): Vessel | null {
+    return this.now?.aboard ?? null;
+  }
+  get inside(): boolean {
+    return this.now?.inside ?? false;
+  }
+  /** The one that they are at the controls of. */
+  get driven(): Vessel | null {
+    const { now } = this;
+    return now?.driving ? now.aboard : null;
+  }
+  /** What the interaction key may be used for: everything, only the scanner, or nothing. */
+  get hands(): boolean | 'scan' {
+    return this.now?.hands ?? false;
+  }
+  get hullAt(): Vec3 | null {
+    return this.now?.hullAt ?? null;
+  }
+  readonly ride = (): Ride | null => this.now?.ride() ?? null;
+  readonly aim = (): ((origin: Triple, direction: Triple) => void) | null =>
+    this.now?.aim() ?? null;
+  readonly beam = (): Beam | null => this.now?.beam() ?? null;
+  readonly within = (): Vec3 | null => this.now?.within() ?? null;
+  /** The nearest of them all to somebody, for what grows under it. */
+  readonly under = (eye: Vec3): { readonly at: Vec3; readonly heading: number } | null => {
+    let best: ReturnType<Kind['under']> = null;
+    let nearest = Infinity;
+    for (const kind of this.kinds) {
+      const found = kind.under();
+      const far = found ? Math.hypot(...found.at.map((x, i) => x - (eye[i] ?? 0))) : Infinity;
+      if (far >= nearest) continue;
+      nearest = far;
+      best = found;
+    }
+    return best;
+  };
+  outlet(): Vessel['power'] | null {
+    return this.now?.outlet() ?? null;
+  }
+  recharge(amount: number): string | null {
+    return this.now ? this.now.recharge(amount) : 'You are not aboard anything.';
+  }
+  shoved(): void {
+    this.now?.shoved();
+  }
+
+  /** Where a new one could be put together, or null for a craft that nobody here looks after. */
+  site(definition: VehicleDefinition, aim: { readonly eye: Vec3; readonly look: Vec3 }) {
+    const plan: Launch | null = this.of(definition.craft)?.site(definition, aim) ?? null;
+    return plan;
+  }
+  /** Somewhere that one of this craft could stand after the land has changed, or null. */
+  stand(craft: string, x: number, z: number, heading: number): Pose | null {
+    return this.of(craft)?.stand(x, z, heading) ?? null;
+  }
+  changed(): void {
+    for (const kind of this.kinds) kind.changed();
+  }
+  clear(): void {
+    for (const kind of this.kinds) kind.clear();
+  }
+}

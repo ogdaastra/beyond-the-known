@@ -14,3 +14,7 @@
   bottom: 5vh;
   max-width: min(94vw, 44em);
 }
+/* What the scanner offers from the seat comes first, and the work of the hands goes below it. */
+#ui-root:has(> .interaction-prompt:not([hidden])) > .helm-prompt[data-view='seat'] {
+  top: calc(56% + 3.2rem * var(--text-scale, 1));
+}

@@ -4,6 +4,8 @@ import { Rendering, fieldSounds, type FieldSound } from './field-sounds';
 import { habitatSounds } from './habitat-sounds';
 import { homeSounds } from './home-sounds';
 import { vehicleSounds } from './vehicle-sounds';
+import { atlasSounds } from './atlas-sounds';
+import { shipSounds } from './ship-sounds';
 import { bodySounds } from './body-sounds';
 import { breathSounds } from './breath-sounds';
 import { smallSounds } from './small-sounds';
@@ -97,6 +99,8 @@ const computed = new Map([
   ...basinSounds,
   ...citySounds,
   ...smallSounds,
+  ...atlasSounds,
+  ...shipSounds,
 ]);
 
 const cues = new Map<AudioCueId, Tone>([
@@ -263,6 +267,8 @@ const engineWords = {
   skimmer: 'Twin motors whirr.',
   manta: 'Deep fans thrum.',
   strider: 'Six wheels hum over the ground.',
+  atlas: 'Heavy hydraulics drone.',
+  horizon: 'Great engines throb below.',
 } as const;
 
 /** Seconds for the sea and wind of one place to become those of the next. */
@@ -287,8 +293,12 @@ export class WebAudio implements AudioService, GameSystem {
   private readonly ahead = [
     ...stepSounds.values(),
     ...breathSounds.values(),
-    ...[...computed.values()].filter(({ seconds, carry }) => seconds >= 2 || !!carry),
+    ...[...computed.values()]
+      .filter(({ seconds, carry }) => seconds >= 2 || !!carry)
+      .flatMap((sound) => [sound, ...(sound.takes ?? []).map((voice) => ({ ...sound, voice }))]),
   ];
+  /** Which way each sound that has several was made last. */
+  private readonly taken = new Map<AudioCueId, number>();
   private coast: Coast | undefined;
   private current: AudioHandle | null = null;
   private underwater = false;
@@ -414,7 +424,7 @@ export class WebAudio implements AudioService, GameSystem {
       bus.on('discovery:recorded', () => {
         this.play(audioCueId('journal_entry'));
       }),
-      bus.on('engine:load', ({ engine, load }) => {
+      bus.on('engine:load', ({ engine, load, noise }) => {
         if (!this.unlocked || !this.context || !this.master) return;
         if (load > 0 && !this.enginesHeard.has(engine)) {
           this.enginesHeard.add(engine);
@@ -425,7 +435,7 @@ export class WebAudio implements AudioService, GameSystem {
           voice = new EngineVoice(this.context, this.master, voices[engine]);
           this.engines.set(engine, voice);
         }
-        voice.set(load);
+        voice.set(load, noise);
       }),
       bus.on('shelter:changed', ({ inside, powered }) => {
         this.shelter = inside ? (powered ? 'powered' : 'dark') : 'none';
@@ -496,7 +506,12 @@ export class WebAudio implements AudioService, GameSystem {
 
   private fieldSound(ctx: AudioContext, cue: AudioCueId): AudioBuffer | undefined {
     const sound = computed.get(cue);
-    return sound && this.compute(ctx, sound);
+    if (!sound?.takes) return sound && this.compute(ctx, sound);
+    const ways = [sound.voice, ...sound.takes];
+    const last = this.taken.get(cue) ?? 0;
+    const next = (last + 1 + Math.floor(Math.random() * (ways.length - 1))) % ways.length;
+    this.taken.set(cue, next);
+    return this.compute(ctx, { ...sound, voice: ways[next] ?? sound.voice });
   }
 
   private compute(

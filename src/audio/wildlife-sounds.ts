@@ -7,7 +7,7 @@ export const arch = (t: number, from: number, rise: number, to: number, fall: nu
   Math.max(0, Math.min(1, (t - from) / rise)) * Math.max(0, Math.min(1, (to - t) / fall));
 
 /** A voice heard down a long valley of water. Its echoes lose their edge as they come back. */
-function valley(voice: Voice, wet: number, decay: number): Voice {
+export function valley(voice: Voice, wet: number, decay: number): Voice {
   const paths = [0.173, 0.241, 0.317, 0.419].map((seconds) => ({
     seconds,
     line: new Float32Array(0),

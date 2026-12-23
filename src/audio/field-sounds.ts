@@ -13,6 +13,8 @@ export interface FieldSound {
   readonly rate?: number;
   /** Called for each sample in order. `t` is seconds from the start. */
   readonly voice: () => (t: number, dt: number) => number;
+  /** The same thing happening again, made a little differently. No two in a row are the same one. */
+  readonly takes?: readonly FieldSound['voice'][];
 }
 
 export const TAU = Math.PI * 2;

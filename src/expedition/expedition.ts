@@ -193,13 +193,13 @@ export class Expedition {
   }
 
   /** Everything or nothing, so a site is never used up for a partial haul. */
-  gather(yields: readonly ItemAmount[]): boolean {
-    if (!this.pack.add(yields)) {
+  gather(yields: readonly ItemAmount[], into = this.pack): boolean {
+    if (!into.add(yields)) {
       const first = yields[0];
       if (first) this.bus.emit('inventory:full', { item: itemId(first.item) });
       return false;
     }
-    for (const { item, count } of yields) this.changed(item, count, 'gathered');
+    for (const { item, count } of yields) this.changed(item, count, 'gathered', into);
     return true;
   }
 
@@ -207,11 +207,13 @@ export class Expedition {
     item: string,
     delta: number,
     reason: 'gathered' | 'crafted' | 'used' | 'moved' | 'discarded',
+    where = this.pack,
   ): void {
     this.bus.emit('inventory:changed', {
       item: itemId(item),
       delta,
-      total: this.pack.count(item),
+      total: where.count(item),
+      ...(where !== this.pack && { hold: true }),
       reason,
     });
     if (delta > 0) this.handle(item);
@@ -258,11 +260,11 @@ export class Expedition {
     };
   }
 
-  /** Take what one wreck fixture holds, all of it or none. */
-  recover(wreck: Pick<SalvageDefinition, 'id'>, part: SalvagePart): boolean {
+  /** Take what one wreck fixture holds, all of it or none. `carried` is when it is already in hand. */
+  recover(wreck: Pick<SalvageDefinition, 'id'>, part: SalvagePart, carried = false): boolean {
     const key = partKey(wreck, part.part);
     if (this.opened.has(key)) return false;
-    if (part.yields.length && !this.gather(part.yields)) return false;
+    if (!carried && part.yields.length && !this.gather(part.yields)) return false;
     this.opened.add(key);
     const plan = this.plan(part.blueprint ?? '');
     if (plan) {
@@ -358,6 +360,7 @@ export class Expedition {
 
   /** The fastest tool in the hand or the pack that a site of this tier accepts. */
   toolFor(tier: number, need?: ToolNeed): ItemDefinition | null {
+    if (need === 'cutting') return null;
     let best: ItemDefinition | null = null;
     const speed = (item: ItemDefinition | null) => item?.equipment?.effects.gatherSpeed ?? 1;
     for (const item of [

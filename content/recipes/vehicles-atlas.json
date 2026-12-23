@@ -1,0 +1,132 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "rcp_deep_frame",
+    "result": {
+      "item": "itm_deep_frame",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_dense_plate",
+        "count": 5
+      },
+      {
+        "item": "itm_heat_tile",
+        "count": 2
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 2
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 7,
+    "power": 10,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_heavy_cutter",
+    "result": {
+      "item": "itm_heavy_cutter",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_keel_iron",
+        "count": 3
+      },
+      {
+        "item": "itm_night_glass",
+        "count": 1
+      },
+      {
+        "item": "itm_drive_motor",
+        "count": 1
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 7,
+    "power": 10,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_second_basket",
+    "result": {
+      "item": "itm_second_basket",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 4
+      },
+      {
+        "item": "itm_trench_iron",
+        "count": 2
+      },
+      {
+        "item": "itm_horn_cord",
+        "count": 4
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 5,
+    "power": 6,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_lamp_crown",
+    "result": {
+      "item": "itm_lamp_crown",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_spar_lens",
+        "count": 4
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 3
+      },
+      {
+        "item": "itm_solder",
+        "count": 1
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 5,
+    "power": 6,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_twin_jets",
+    "result": {
+      "item": "itm_twin_jets",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_drive_motor",
+        "count": 2
+      },
+      {
+        "item": "itm_heat_tile",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 3
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 6,
+    "power": 8,
+    "unlock": "materials"
+  }
+]

@@ -24,8 +24,16 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import type { GameServices } from '../contracts';
-import { EYE, FRAME, type Atlas, type Footfall, type Limb } from './atlas';
-import { atlasOutfit, atlasParts, atlasPlaces, Rig, Stance } from './atlas-model';
+import { Atlas, EYE, FRAME, KNEELING, type Footfall, type Limb } from './atlas';
+import {
+  atlasOutfit,
+  atlasParts,
+  atlasPlaces,
+  releaseAtlas,
+  Rig,
+  solidAtlas,
+  Stance,
+} from './atlas-model';
 import { AtlasScreen, type AtlasReadings } from './atlas-screen';
 import { interiorMaterial } from './habitat-view';
 import { leanPilot, pilotFigure } from './pilot-figure';
@@ -40,15 +48,20 @@ const { ball: BALL, within: WITHIN, yoke: YOKE, pedal: PEDAL } = atlasPlaces;
  * goes. Where no sun gets to, the suit still sees itself by its own lamps: the pair at the chin
  * falls on its knees and feet, and the light of the cockpit on the frame of the window.
  */
-function selfLit(material: MeshStandardMaterial, glare: { value: number }): MeshStandardMaterial {
+function selfLit(
+  material: MeshStandardMaterial,
+  glare: { value: number },
+  dazzle: { value: number },
+): MeshStandardMaterial {
   const spot = (at: readonly number[]) => `vec3(${at.map((x) => x.toFixed(3)).join()})`;
   material.userData['grow'] = (shader: WebGLProgramParametersWithUniforms) => {
     shader.uniforms['glare'] = glare;
+    shader.uniforms['dazzle'] = dazzle;
     shader.vertexShader = `varying vec3 vSuit;\nvarying vec3 vOut;\n${shader.vertexShader.replace(
       '#include <project_vertex>',
       'vSuit = transformed;\nvOut = objectNormal;\n#include <project_vertex>',
     )}`;
-    shader.fragmentShader = `uniform float glare;\nvarying vec3 vSuit;\nvarying vec3 vOut;\n${shader.fragmentShader
+    shader.fragmentShader = `uniform float glare;\nuniform float dazzle;\nvarying vec3 vSuit;\nvarying vec3 vOut;\n${shader.fragmentShader
       .replace(
         '#include <clipping_planes_fragment>',
         `#include <clipping_planes_fragment>
@@ -57,23 +70,63 @@ function selfLit(material: MeshStandardMaterial, glare: { value: number }): Mesh
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
+        vec3 own = vec3(0.0);
         if (glare > 0.0) {
           vec3 out_ = normalize(vOut);
           vec3 chin = ${spot([0, 2.62, -1.06])} - vSuit;
           float far = length(chin);
           chin /= far;
           float falls = smoothstep(0.25, 0.8, dot(chin, vec3(0.0, 0.93, 0.36))) * (0.3 + 0.7 * max(0.0, dot(chin, out_)));
-          vec3 own = vec3(1.0, 0.9, 0.74) * falls * 0.62 / (1.0 + 0.22 * far * far);
+          own = vec3(1.0, 0.9, 0.74) * falls * 0.62 / (1.0 + 0.22 * far * far);
           vec3 room = ${spot([0, 3.25, -1.15])} - vSuit;
           float near = dot(room, room);
           own += vec3(1.0, 0.72, 0.42) * 0.34 * (0.5 + 0.5 * dot(room, out_) / sqrt(near)) / (1.0 + 2.6 * near * near);
           vec3 tail = ${spot([0, 3.5, 1.86])} - vSuit;
           own += vec3(1.0, 0.45, 0.3) * 0.22 / (1.0 + 9.0 * dot(tail, tail));
-          totalEmissiveRadiance += diffuseColor.rgb * own * glare;
+          // Work lights under its shoulders and over the pack, for whoever stands next to it.
+          vec3 pack = ${spot([0, 5.3, 2.7])} - vSuit;
+          float high = dot(pack, pack);
+          own += vec3(0.86, 0.95, 1.0) * 0.3 * max(0.0, 0.25 + 0.75 * dot(pack, out_) / sqrt(high)) / (1.0 + 0.16 * high);
+          vec3 flank = vec3(sign(vSuit.x) * 3.3, 4.3, 0.6) - vSuit;
+          float wide = dot(flank, flank);
+          own += vec3(1.0, 0.93, 0.82) * 0.24 * max(0.0, 0.2 + 0.8 * dot(flank, out_) / sqrt(wide)) / (1.0 + 0.2 * wide);
+          own *= glare;
+          totalEmissiveRadiance += diffuseColor.rgb * own;
         }`,
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+        // Its own hands are too near to its lamps for a lens that is open for the dark.
+        vec3 lit = reflectedLight.directDiffuse + reflectedLight.directSpecular;
+        float hot = dazzle * 3.6 * max(lit.r, max(lit.g, lit.b));
+        reflectedLight.directDiffuse /= 1.0 + hot;
+        reflectedLight.directSpecular /= 1.0 + hot;
+        #ifdef SKY_KNOWN
+          // Daylight is lost on the way down. Light that it brings along is not.
+          skyLamp += own * 3.14159;
+        #endif`,
       )}`;
   };
   material.customProgramCacheKey = () => 'atlas-hull';
+  return material;
+}
+
+/** A window right behind its own lamps. They would light it up like a curtain. */
+function clearPane(material: MeshStandardMaterial, dazzle: { value: number }) {
+  material.userData['grow'] = (shader: WebGLProgramParametersWithUniforms) => {
+    shader.uniforms['dazzle'] = dazzle;
+    shader.fragmentShader = `uniform float dazzle;\n${shader.fragmentShader.replace(
+      '#include <lights_fragment_end>',
+      `#include <lights_fragment_end>
+      reflectedLight.directDiffuse *= 1.0 - dazzle;
+      reflectedLight.directSpecular *= 1.0 - dazzle;
+      #ifdef SKY_KNOWN
+        skyLamp *= 1.0 - dazzle;
+      #endif`,
+    )}`;
+  };
+  material.customProgramCacheKey = () => 'atlas-glass';
   return material;
 }
 
@@ -141,6 +194,8 @@ export interface AtlasFrame {
   /** 0 to 1: how hard the jets burn, and how hard the cutter works. */
   readonly jets: number;
   readonly working: number;
+  /** The claw has something in it, and stays shut on the way. */
+  readonly holding?: boolean;
   /** Where the pilot looks, in the world. The lamps go there. Without it they look ahead. */
   readonly yaw?: number;
   readonly pitch?: number;
@@ -502,8 +557,11 @@ export class AtlasView {
   private readonly room = new Group();
   private readonly cabin: MeshBasicMaterial;
   private readonly plates: MeshStandardMaterial;
+  private readonly pane: MeshStandardMaterial;
   /** How bright its own lamps are on its own paint. */
   private readonly glare = { value: 0 };
+  /** How far everybody's eyes are open for the dark that those lamps shine into. */
+  private readonly dazzle = { value: 0 };
   private readonly hull: SkinnedMesh;
   private readonly glow: SkinnedMesh;
   private readonly lamps: SkinnedMesh;
@@ -560,7 +618,7 @@ export class AtlasView {
     const { root, room, rig } = this;
     root.name = 'atlas';
     this.cabin = interiorMaterial(paint.clearance);
-    this.plates = selfLit(paint.hull.clone(), this.glare);
+    this.plates = selfLit(paint.hull.clone(), this.glare, this.dazzle);
     const skinned = (shape: BufferGeometry, material: Material, into: Group = root) => {
       const mesh = new SkinnedMesh(shape, material);
       // Its bones are laid out in its own frame, and it goes where the root goes.
@@ -573,7 +631,8 @@ export class AtlasView {
     const outfit = atlasOutfit(() => false);
     this.hull = skinned(outfit.hull, this.plates);
     this.glow = skinned(outfit.glow, paint.dark);
-    skinned(parts.glass, paint.glass).renderOrder = 2;
+    this.pane = clearPane(paint.glass.clone(), this.dazzle);
+    skinned(parts.glass, this.pane).renderOrder = 2;
     skinned(parts.cabin.geometry, this.cabin, room);
     this.lamps = skinned(parts.cabinGlow.geometry, paint.dark, room);
     this.screen = new Mesh(parts.screen, paint.blank);
@@ -635,6 +694,7 @@ export class AtlasView {
     this.beam(this.stuff.uniforms.lamp.value, this.stuff.uniforms.beam.value);
     const shines = frame.live && frame.lights;
     this.glare.value = shines ? 1 : 0;
+    this.dazzle.value = shines ? (suit.depth > 1 ? 1 : 1 - frame.daylight) : 0;
     this.stuff.uniforms.glare.value = shines ? 1.1 : 0;
     this.stuff.update(step, frame.daylight, suit.depth > 0);
     this.show(frame);
@@ -835,7 +895,7 @@ export class AtlasView {
       const shell = this.shells[i]?.step(0, dt, shove) ?? 0;
       arm.shell = clamp(shell, -0.05, 0.4) + (still ? 0 : 0.01 * Math.sin(time * 1.3 + side));
     }
-    this.fingers(dt, suit.arms[0], still);
+    this.fingers(dt, suit.arms[0], still, frame.holding);
 
     const cuts = working > 0.02;
     const busy = cuts || suit.arms[1].task === 'work';
@@ -848,12 +908,12 @@ export class AtlasView {
   }
 
   /** The fingers shut one after another, never all at once. */
-  private fingers(dt: number, hand: Limb, still: boolean): void {
+  private fingers(dt: number, hand: Limb, still: boolean, holding = false): void {
     const { time } = this;
     const { task, press, lift, down } = hand;
     const shape =
       task === 'grasp'
-        ? press > 0.45
+        ? press > 0.45 || holding
           ? curls.grab
           : curls.open
         : task === 'hold'
@@ -1312,6 +1372,11 @@ export class AtlasView {
   }
   private readonly throws = new Vector3();
 
+  /** All of the outside in one piece, as it is held now. */
+  solid(): BufferGeometry {
+    return solidAtlas(this.rig);
+  }
+
   dispose(): void {
     this.render.remove(this.root);
     this.render.remove(this.stuff.mesh);
@@ -1320,10 +1385,42 @@ export class AtlasView {
     this.burners.dispose();
     this.cabin.dispose();
     this.plates.dispose();
+    this.pane.dispose();
     this.rig.skeleton.dispose();
   }
 }
 const wristBack = new Vector3();
+
+let kneeling: BufferGeometry | null = null;
+/** A whole one, down on one knee on level ground, for the assembler to show and to put together. */
+export function kneelingAtlas(): BufferGeometry {
+  if (kneeling) return kneeling;
+  const paint = new AtlasPaint();
+  const view = new AtlasView({ add: () => undefined, remove: () => undefined }, paint);
+  const suit = new Atlas({
+    ray: ([x, y, z], [, down], metres) =>
+      down < -0.9 && y < metres ? { distance: y, point: [x, 0, z], normal: [0, 1, 0] } : null,
+    footing: () => ({ kind: 'rock', damp: 0 }),
+    water: () => 0,
+    charted: () => true,
+  });
+  suit.place({ position: [0, KNEELING - FRAME.hip, 0], turn: [0, 0, 0, 1] });
+  view.pose(suit.position, suit.turn);
+  const frame: AtlasFrame = {
+    ...{ suit, live: false, lights: false, canopy: 0, driven: false, inside: false, daylight: 1 },
+    ...{ far: 0, still: true, forward: 0, right: 0, jets: 0, working: 0, readings: null },
+  };
+  for (let i = 0; i < 60; i++) view.update(1 / 30, frame);
+  kneeling = view.solid();
+  view.dispose();
+  paint.dispose();
+  return kneeling;
+}
+export function releaseAtlases(): void {
+  kneeling?.dispose();
+  kneeling = null;
+  releaseAtlas();
+}
 /** Stones are darker than the dust that they lie in. */
 const darker: Readonly<Partial<Record<GroundKind, number>>> = {
   sand: 0x9c8258,

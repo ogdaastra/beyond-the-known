@@ -20,3 +20,9 @@ it('names the first tool that opens a site, whatever order they are read in', ()
   }
   expect(missingTool(tools, 4)).toBe('a better tool');
 });
+
+it('names no tool for what no hand can cut', () => {
+  const best = tool('Drill', 9, 9);
+  expect(missingTool([best], 1, 'cutting')).toBe(missingTool([], 1, 'cutting'));
+  expect(missingTool([best], 1, 'cutting')).not.toContain('Drill');
+});

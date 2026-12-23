@@ -1,0 +1,54 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "dep_keel_iron",
+    "name": "Keel iron",
+    "model": "keel_rings",
+    "yields": [
+      {
+        "item": "itm_keel_iron",
+        "count": 1
+      }
+    ],
+    "seconds": 5,
+    "toolTier": 0,
+    "regrowSeconds": 5400,
+    "method": "cut",
+    "needs": "cutting",
+    "pieces": 4,
+    "sites": [
+      [-35.2, -276.4, 0.99],
+      [-270.8, -280.4, 1.18],
+      [-154.8, -299.6, 1.03],
+      [64.5, -297.7, 1.07],
+      [-219.2, -308.9, 1.19],
+      [21.6, -324.1, 1.1]
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "dep_night_glass",
+    "name": "Night glass",
+    "model": "night_blades",
+    "yields": [
+      {
+        "item": "itm_night_glass",
+        "count": 1
+      }
+    ],
+    "seconds": 5,
+    "toolTier": 0,
+    "regrowSeconds": 5400,
+    "method": "cut",
+    "needs": "cutting",
+    "pieces": 4,
+    "sites": [
+      [-96.7, -307.6, 0.97],
+      [-158.3, -336.7, 1.04],
+      [-327.9, -322.3, 1.14],
+      [-190, -364.1, 1.18],
+      [-12.6, -376.9, 1.1],
+      [50, -364.2, 1.16]
+    ]
+  }
+]

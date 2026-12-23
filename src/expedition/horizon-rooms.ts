@@ -99,17 +99,24 @@ export function lightRoom(
   const c = geometry.getAttribute('color').array;
   const count = p.length / 3;
   const lit = new Float32Array(count * 4);
-  const shining = (from: readonly Lamp[], x: number, y: number, z: number, i: number) => {
+  const flat = (from: readonly Lamp[]) =>
+    new Float64Array(from.flatMap(({ at, power }) => [...at, power]));
+  const [bright, dim] = [flat(lamps), flat(backups)];
+  const shining = (from: Float64Array, x: number, y: number, z: number, i: number) => {
     let sum = 0;
-    for (const { at, power } of from) {
-      const [dx, dy, dz] = [at[0] - x, at[1] - y, at[2] - z];
+    const [nx = 0, ny = 0, nz = 0] = [n[i], n[i + 1], n[i + 2]];
+    for (let one = 0; one < from.length; one += 4) {
+      const dx = (from[one] ?? 0) - x;
+      const dy = (from[one + 1] ?? 0) - y;
+      const dz = (from[one + 2] ?? 0) - z;
+      const power = from[one + 3] ?? 0;
       const square = dx * dx + dy * dy + dz * dz;
       if (square > 36) continue;
       const far = Math.sqrt(square) || 1e-6;
-      const facing = (dx * (n[i] ?? 0) + dy * (n[i + 1] ?? 0) + dz * (n[i + 2] ?? 0)) / far;
+      const facing = (dx * nx + dy * ny + dz * nz) / far;
       if (facing < -0.25) continue;
       const strength = (power * (0.2 + 0.8 * facing)) / (0.75 + 0.42 * square);
-      if (strength < 0.008) continue;
+      if (strength < 0.012) continue;
       sum += strength * shade.clear(x, y, z, dx / far, dy / far, dz / far, far - 0.24);
     }
     return sum;
@@ -141,19 +148,21 @@ export function lightRoom(
     const around = open * (0.27 + 0.07 * ny);
     let day = 0;
     for (const { at, into, size } of panes) {
-      const [dx, dy, dz] = [at[0] - x, at[1] - y, at[2] - z];
+      const dx = at[0] - x;
+      const dy = at[1] - y;
+      const dz = at[2] - z;
       const square = dx * dx + dy * dy + dz * dz;
       const far = Math.sqrt(square) || 1e-6;
       const falls = -(dx * into[0] + dy * into[1] + dz * into[2]) / far;
       const facing = (dx * nx + dy * ny + dz * nz) / far;
       if (falls <= 0 || facing < -0.2) continue;
       const strength = (size * falls * (0.2 + 0.8 * facing)) / (0.35 + 0.8 * square);
-      if (strength < 0.006) continue;
+      if (strength < 0.01) continue;
       day += strength * shade.clear(x, y, z, dx / far, dy / far, dz / far, far - 0.3);
     }
-    lit[v * 4] = around + shining(lamps, x, y, z, i) * (0.35 + 0.65 * open);
+    lit[v * 4] = around + shining(bright, x, y, z, i) * (0.35 + 0.65 * open);
     lit[v * 4 + 1] = around * 0.62 + day * (0.4 + 0.6 * open);
-    lit[v * 4 + 2] = around * 0.3 + shining(backups, x, y, z, i) * (0.35 + 0.65 * open);
+    lit[v * 4 + 2] = around * 0.3 + shining(dim, x, y, z, i) * (0.35 + 0.65 * open);
   }
   geometry.setAttribute('lit', new Float32BufferAttribute(lit, 4));
   return geometry;
@@ -627,11 +636,11 @@ function cushion(
   tint: number,
   [x, y, z]: Triple,
   placing: Placing,
-  { square = 5, piping = 0, sides = 20 } = {},
+  { square = 5, piping = 0, sides = 16 } = {},
 ): void {
   const power = (value: number) => Math.sign(value) * Math.abs(value) ** (2 / square);
   f.within(placing, () => {
-    f.sheet(tint, sides, 7, (u, v) => {
+    f.sheet(tint, sides, 6, (u, v) => {
       const a = -Math.round(u * sides) * ((Math.PI * 2) / sides);
       const b = (v - 0.5) * Math.PI;
       const r = Math.abs(Math.cos(b)) ** 0.42;
@@ -651,7 +660,7 @@ function cushion(
             up: [0, 1, 0],
           };
         });
-      f.sweep(piping, path, round(0.009, 5), true);
+      f.sweep(piping, path, round(0.009, 4), true);
     }
   });
 }
@@ -925,7 +934,7 @@ function extinguisher(f: Slipway, placing: Placing): void {
 /** Back from the wrist, down and a little outwards, to an elbow that nobody sees. */
 const ARM = frameAt([0.07, -0.02, -0.02], [0.86, -0.5, -0.12], [0, 1, 0]);
 /** A hand on a grip that stands up along Y. The arm comes from +X, and the fingers close at -X. */
-function glove(f: Slipway, placing: Placing): void {
+export function glove(f: Slipway, placing: Placing): void {
   f.within(placing, () => {
     for (let i = 0; i < 4; i++)
       f.block(
@@ -4538,24 +4547,24 @@ function engine(f: Slipway): void {
     });
     // A cylinder with fins, a head and a cup of oil.
     const fins: number[] = [0.23, -0.14];
-    for (let i = 0; i < 6; i++)
+    for (let i = 0; i < 5; i++)
       fins.push(
         0.19,
-        -0.13 + i * 0.056,
+        -0.13 + i * 0.068,
         0.245,
-        -0.12 + i * 0.056,
+        -0.118 + i * 0.068,
         0.245,
-        -0.1 + i * 0.056,
+        -0.092 + i * 0.068,
         0.19,
-        -0.09 + i * 0.056,
+        -0.08 + i * 0.068,
       );
     fins.push(0.25, 0.22, 0.25, 0.27, 0.2, 0.3, 0.07, 0.31, 0.06, 0.35, 0, 0.35);
     f.turned(
       fins
         .slice(2)
-        .map((_v, i) => (i > 24 ? brass : i > 22 ? ivory : i % 4 === 1 ? 0xc9c2ad : 0x9aa39f)),
+        .map((_v, i) => (i > 20 ? brass : i > 18 ? ivory : i % 4 === 1 ? 0xc9c2ad : 0x9aa39f)),
       fins,
-      18,
+      15,
       { at: [cx, 0, BORE] },
     );
     for (let i = 0; i < 6; i++)

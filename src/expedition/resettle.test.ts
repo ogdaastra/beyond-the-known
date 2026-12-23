@@ -126,7 +126,7 @@ it('puts a rover on ground that carries it, with whoever is in it, and ends its 
   const vessel = fleet.launch({ definition, at: [40, 6, 40], heading: 1, problem: null });
   vessel.aboard = { feet: [0, 0.4, 1], yaw: 0 };
   vessel.course = 1;
-  const stand = (x: number, z: number, heading: number) =>
+  const stand = (_craft: string, x: number, z: number, heading: number) =>
     height(x, z) > 0 && height(x, z) < 7
       ? {
           position: [x, height(x, z) + 0.55, z] as Vec3,

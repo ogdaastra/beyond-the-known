@@ -13,6 +13,7 @@ import {
   entityId,
   SYSTEM_ORDER,
   type AudioCueId,
+  type ColliderHandle,
   type DepositDefinition,
   type EntityId,
   type GameServices,
@@ -28,6 +29,7 @@ import { Chips } from './chips';
 import { CuttingArc } from './cutting-arc';
 import { depositModel, type DepositModel } from './deposit-models';
 import type { Expedition } from './expedition';
+import { lookedAt, type Prize } from './prize';
 import { VentPlumes } from './vent-plume';
 
 const REFRESH_SECONDS = 0.25;
@@ -102,6 +104,8 @@ interface Node {
   /** It has given notice for this round. */
   warned: boolean;
   look: number;
+  /** Something this size is not walked through. */
+  solid: ColliderHandle | null;
   readonly pose: Matrix4;
   release: Unsubscribe | null;
 }
@@ -112,6 +116,7 @@ export function missingTool(
   tier: number,
   need?: ToolNeed,
 ): string {
+  if (need === 'cutting') return 'something far heavier than a hand can hold';
   let best: ItemDefinition | null = null;
   const rank = (item: ItemDefinition) => item.equipment?.effects[need ?? 'toolTier'] ?? 0;
   const pace = (item: ItemDefinition) => item.equipment?.effects.gatherSpeed ?? 1;
@@ -296,6 +301,7 @@ export class Deposits implements GameSystem {
         ready: true,
         warned: false,
         look: 0,
+        solid: null,
         pose: new Matrix4(),
         release: null,
       };
@@ -311,7 +317,7 @@ export class Deposits implements GameSystem {
 
   private label(node: Node): Prompt {
     const { definition } = node.kind;
-    const { name, toolTier, needs, method = 'gather', pieces, opens, rhythm } = definition;
+    const { name, toolTier, needs, method = 'gather', pieces } = definition;
     const { surveyed, items, broken } = this.kit;
     const scan = surveyed.has(definition.id) ? undefined : 'Survey';
     if (!this.kit.canWork(toolTier, needs))
@@ -320,16 +326,19 @@ export class Deposits implements GameSystem {
         blocked: true,
         scan,
       };
-    if (!node.ready) {
-      const why =
-        opens && !this.fits(node) ? shutWords[opens] : rhythm?.harm ? 'too hot now' : 'shut';
-      return { text: `${name} · ${why}`, blocked: true, scan };
-    }
+    const why = this.shut(node);
+    if (why) return { text: `${name} · ${why}`, blocked: true, scan };
     const left = pieces && pieces - (broken.get(node.key) ?? 0);
     return {
-      text: `${verbs[method]} ${name}${left ? ` · ${String(left)} left` : ''}`,
       scan,
+      text: `${verbs[method]} ${name}${left ? ` · ${String(left)} left` : ''}`,
     };
+  }
+
+  private shut(node: Node): string | null {
+    const { opens, rhythm } = node.kind.definition;
+    if (node.ready) return null;
+    return opens && !this.fits(node) ? shutWords[opens] : rhythm?.harm ? 'too hot now' : 'shut';
   }
 
   /** The light and the weather suit it. */
@@ -352,7 +361,7 @@ export class Deposits implements GameSystem {
 
   private stand(node: Node, y: number, world: GameServices['world']): void {
     node.y = y;
-    const { seam, sway } = node.kind.model;
+    const { seam, sway, great } = node.kind.model;
     const reach = (seam ? 0.7 : 0.42) * node.size;
     const at = (x: number, z: number) => world.heightAt(node.x + x, node.z + z, node.below) ?? y;
     const slope = new Vector3(
@@ -374,11 +383,12 @@ export class Deposits implements GameSystem {
       turn.setFromUnitVectors(up, slope).multiply(new Quaternion().setFromAxisAngle(up, node.yaw));
     }
     // What is left of a seam is a slot in the rock, as long as it ever was.
-    const size = node.spent && !seam ? node.size * 0.42 : node.size;
+    const whole = !node.spent || !!seam || !!great;
+    const size = whole ? node.size : node.size * 0.42;
     node.pose.compose(
       new Vector3(node.x, y - (seam ? 0.02 : 0.045) * node.size, node.z),
       turn,
-      new Vector3(size, node.spent ? node.size * 0.2 : node.size, size),
+      new Vector3(size, node.spent && !great ? node.size * 0.2 : node.size, size),
     );
   }
 
@@ -416,6 +426,38 @@ export class Deposits implements GameSystem {
     });
   }
 
+  /** Solid, in the shape that it is drawn in now. */
+  private harden(services: GameServices, node: Node, look: number): void {
+    this.soften(services, node);
+    const { mesh } = node.kind.looks[look] ?? {};
+    if (!mesh) return;
+    const { position } = mesh.geometry.attributes;
+    if (!position) return;
+    const vertices = new Float32Array(position.count * 3);
+    for (let i = 0; i < position.count; i++)
+      this.spot
+        .fromBufferAttribute(position, i)
+        .applyMatrix4(node.pose)
+        .toArray(vertices, i * 3);
+    const { index } = mesh.geometry;
+    node.solid = services.physics.addCollider({
+      group: 'static',
+      position: [0, 0, 0],
+      shape: {
+        kind: 'trimesh',
+        vertices,
+        indices: index
+          ? new Uint32Array(index.array)
+          : new Uint32Array(position.count).map((_, i) => i),
+      },
+      userData: node.target,
+    });
+  }
+  private soften({ physics }: GameServices, node: Node): void {
+    if (node.solid) physics.removeCollider(node.solid);
+    node.solid = null;
+  }
+
   private readonly spot = new Vector3();
   /** Where to aim. A seam is reached for straight out of the rock, and not above it. */
   private aimAt(node: Node): { position: Vec3; aim: number } {
@@ -449,7 +491,10 @@ export class Deposits implements GameSystem {
             present[count] = node;
             changed = true;
           }
-          node.look = this.lookOf(node);
+          const look = this.lookOf(node);
+          if (kind.model.great && (stale || look !== node.look || !node.solid))
+            this.harden(services, node, look);
+          node.look = look;
           count++;
         }
         const offered = y !== null && !spent && Math.hypot(distance, y - eye.y) < NEAR;
@@ -461,6 +506,7 @@ export class Deposits implements GameSystem {
             () => this.label(node),
           );
         else if (!offered && node.release) this.withdraw(node);
+        if (y === null && node.solid) this.soften(services, node);
       }
       if (present.length !== count) {
         present.length = count;
@@ -613,7 +659,7 @@ export class Deposits implements GameSystem {
   private work(services: GameServices, node: Node, dt: number): void {
     const { definition, model } = node.kind;
     const { toolTier, needs, method = 'gather', pieces } = definition;
-    const { input, bus, clock } = services;
+    const { input, bus } = services;
     if (!input.isDown('interact') || this.refused) {
       if (!input.isDown('interact')) this.refused = false;
       this.worked = Math.max(0, this.worked - dt * 2.5);
@@ -642,13 +688,7 @@ export class Deposits implements GameSystem {
     }
     this.worked += (dt * this.kit.loadout.gatherSpeed) / definition.seconds;
     const wet = node.y < 0;
-    const gone = this.kit.broken.get(node.key) ?? 0;
-    const top = this.spot;
-    if (model.seam) {
-      // The arc walks along the seam as the cut goes on.
-      const along = (gone + Math.min(1, this.worked)) / (pieces ?? 1);
-      top.set(-0.84 + 1.68 * along, 0.16, 0.1 * Math.sin(along * 5)).applyMatrix4(node.pose);
-    } else top.set(node.x, node.y + model.aim * node.size, node.z);
+    const top = this.topOf(node, this.worked, this.spot);
     const cutting = method === 'cut';
     if (cutting) this.arc?.burn(top, this.still());
     const beats = cutting ? definition.seconds * 9 : this.strokes(node);
@@ -666,10 +706,44 @@ export class Deposits implements GameSystem {
     this.chips?.burst(crumbs, model.chips, 16, wet, model.material !== 'stone');
     bus.emit('audio:cue', { cue: audioCueId('item_gained'), position: null });
     if (pieces) this.cue(audioCueId(model.seam ? 'seam_free' : 'rock_fall'), node);
+    this.spend(node);
+  }
+
+  /** Where the tool is on a site with this share of its next piece cut. */
+  private topOf(node: Node, share: number, into: Vector3): Vector3 {
+    const { definition, model } = node.kind;
+    if (!model.seam) return into.set(node.x, node.y + model.aim * node.size, node.z);
+    // The arc walks along the seam as the cut goes on.
+    const along =
+      ((this.kit.broken.get(node.key) ?? 0) + Math.min(1, share)) / (definition.pieces ?? 1);
+    return into.set(-0.84 + 1.68 * along, 0.16, 0.1 * Math.sin(along * 5)).applyMatrix4(node.pose);
+  }
+
+  /** Where an arm that comes from there meets the next piece of something big. */
+  private faceOf(node: Node, heart: Vec3, share: number, from: Vector3, into: Vector3): Vector3 {
+    into.fromArray(heart).applyMatrix4(node.pose);
+    const way = this.middle.copy(into).sub(from).normalize();
+    // The cut goes down through it, and a little from side to side.
+    into.y += (0.3 - 0.6 * share) * node.size;
+    into.x += 0.12 * Math.sin(share * 9) * way.z;
+    into.z -= 0.12 * Math.sin(share * 9) * way.x;
+    way.copy(into).sub(from);
+    const far = way.length();
+    way.divideScalar(far || 1);
+    const hit = this.services?.physics.raycast(from.toArray(), way.toArray(), far, ['static']);
+    return hit?.userData === node.target ? into.fromArray(hit.point) : into;
+  }
+
+  /** One piece less, or all of it gone until it comes back. */
+  private spend(node: Node): void {
+    const { definition } = node.kind;
+    const { pieces } = definition;
+    const gone = this.kit.broken.get(node.key) ?? 0;
     if (pieces && gone + 1 < pieces) {
       // The rest of it stands, now and after a reload, until somebody comes back for it.
       this.kit.broken.set(node.key, gone + 1);
       node.look = this.lookOf(node);
+      if (node.kind.model.great && this.services) this.harden(this.services, node, node.look);
       this.deal(node.kind);
       this.interactions.relabel();
       return;
@@ -677,11 +751,50 @@ export class Deposits implements GameSystem {
     this.kit.broken.delete(node.key);
     this.kit.resting.set(
       node.key,
-      clock.elapsed + this.kit.recovery(definition.yields, definition.regrowSeconds),
+      (this.services?.clock.elapsed ?? 0) +
+        this.kit.recovery(definition.yields, definition.regrowSeconds),
     );
     this.withdraw(node);
     this.refreshIn = 0;
   }
+
+  /** What a machine's arms could take from a site that somebody looks at, or null. */
+  prize(eye: Vector3, look: Vector3, metres: number): (Prize & { readonly off: number }) | null {
+    const found = lookedAt(eye, look, metres, this.within(eye, metres));
+    if (!found) return null;
+    const node = found.thing;
+    const { definition, model } = node.kind;
+    const { pieces = 0, toolTier, needs, seconds, name, method = 'gather' } = definition;
+    const great = needs === 'cutting';
+    return {
+      ...{ key: node.key, name, seconds, great, shut: this.shut(node), off: found.off },
+      ...{ tint: model.chips, model: definition.model, yields: this.haul(definition) },
+      loose: !pieces && toolTier === 0 && needs !== 'sampling' && method !== 'cut',
+      left: pieces && pieces - (this.kit.broken.get(node.key) ?? 0),
+      size: great ? 0 : 0.3 * node.size,
+      at: (share, from, into) => {
+        const heart = model.great?.[this.kit.broken.get(node.key) ?? 0];
+        return heart ? this.faceOf(node, heart, share, from, into) : this.topOf(node, share, into);
+      },
+      take: () => {
+        if (node.spent) return false;
+        const { x, y, z } = this.topOf(node, 1, this.spot);
+        this.chips?.burst([x, y, z], model.chips, 22, node.y < 0, model.material !== 'stone');
+        this.spend(node);
+        return true;
+      },
+    };
+  }
+  private *within(eye: Vector3, metres: number) {
+    for (const { present, model } of this.kinds)
+      for (const thing of present) {
+        const { x, y, z, size, spent } = thing;
+        if (spent || Math.hypot(x - eye.x, y - eye.y, z - eye.z) > metres + 3) continue;
+        const at = this.middle.set(x, y + model.aim * size, z);
+        yield { at, size: (model.great ? 1.1 : 0.4) * size, thing };
+      }
+  }
+  private readonly middle = new Vector3();
 
   private survey(services: GameServices, node: Node, dt: number): void {
     if (!services.input.isDown('scan')) {
@@ -765,7 +878,10 @@ export class Deposits implements GameSystem {
     const { services } = this;
     if (!services) return;
     for (const off of this.cleanup.splice(0)) off();
-    for (const node of this.nodes.values()) this.withdraw(node);
+    for (const node of this.nodes.values()) {
+      this.withdraw(node);
+      this.soften(services, node);
+    }
     for (const { looks, material } of this.kinds.splice(0)) {
       for (const { mesh } of looks) {
         services.render.remove(mesh);

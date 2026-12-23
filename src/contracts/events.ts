@@ -145,7 +145,10 @@ export interface GameEventMap {
   'inventory:changed': {
     readonly item: ItemId;
     readonly delta: number;
+    /** How many there are now where it went. */
     readonly total: number;
+    /** It went into the hold of a vehicle, and not into the pack. */
+    readonly hold?: boolean;
     readonly reason: 'gathered' | 'crafted' | 'used' | 'moved' | 'discarded';
   };
   'inventory:full': { readonly item: ItemId };
@@ -168,7 +171,7 @@ export interface GameEventMap {
   };
   /** Motor load from 0 to 1, for engine sound and for anything that can hear it. */
   'engine:load': {
-    readonly engine: 'skimmer' | 'manta' | 'strider';
+    readonly engine: 'skimmer' | 'manta' | 'strider' | 'atlas' | 'horizon';
     readonly load: number;
     /** How far it carries, from 0 to 1. The same as the load when absent. */
     readonly noise?: number;

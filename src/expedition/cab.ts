@@ -1,4 +1,4 @@
-import { Euler, Quaternion, Vector3 } from 'three';
+import { Euler, Quaternion, Vector3, type Object3D } from 'three';
 import {
   audioCueId,
   entityId,
@@ -8,14 +8,20 @@ import {
   type GameEventMap,
   type GameServices,
   type InputAction,
+  type Ride,
   type Seat,
   type Unsubscribe,
   type Vec3,
+  type VehicleDefinition,
 } from '../contracts';
+import type { Outside } from './chase-view';
 import type { Expedition } from './expedition';
-import type { Vessel } from './fleet';
+import { craftClass } from './crafts';
+import { rays, type Launch, type Vessel } from './fleet';
+import type { GroundShade } from './ground-shade';
 import { MovingRoom, type Fixture, type Frame } from './moving-room';
 import type { Reserve } from './reserve';
+import type { Pose, Terrain } from './strider';
 import './vehicles.css';
 
 export type Triple = [number, number, number];
@@ -32,6 +38,16 @@ interface Registrar {
   relabel(): void;
 }
 
+/** Light that falls on whatever is in front of it. */
+export interface Beam {
+  readonly on: boolean;
+  readonly power: number;
+  readonly tint?: number;
+  readonly metres: number;
+  readonly position: Vector3;
+  readonly direction: Vector3;
+}
+
 /** What only the rest of the game can do for a vehicle that somebody lives in. */
 export interface Yard {
   setDown(feet: Vec3, yaw: number, pitch?: number): void;
@@ -46,26 +62,54 @@ export interface Yard {
   away?(): number;
 }
 
-/** What makes one that stands parked solid, and lets it be used from outside. */
-export interface Parked {
+/** One vehicle as it stands in the world: how it lies and how it looks. */
+export interface Machine {
+  readonly motion: Frame & { asleep: boolean };
+  readonly view: { readonly root: Object3D; dispose(): void };
+  readonly shade: GroundShade;
+  /** Seconds until its shadow is looked at again. The sun hardly moves over one that is parked. */
+  shaded: number;
+  /** What makes one that stands parked solid, and lets it be used from outside. */
   readonly solids: ColliderHandle[];
   readonly off: Unsubscribe[];
+  readonly was: { readonly at: Vector3; readonly turn: Quaternion };
+  /** How much of the sky it can see from where it is parked, looked at now and then. */
+  sky: number;
+  lookIn: number;
+  /** Charge it gained or lost each second, lately. */
+  flow: number;
+  fed: Power | null;
 }
+/** Everything about one that has only just been put into the world, apart from what it is. */
+export const idle = ({ position, turn }: Frame) => ({
+  ...{ shaded: 0, solids: [], off: [], sky: 1, lookIn: 0, flow: 0, fed: null },
+  was: { at: position.clone(), turn: turn.clone() },
+});
 
 /** Seconds for which a driver is reminded of the keys. */
 export const HELP = 14;
+/** What one pot of seal paste gives back. */
+const PATCH = 0.35;
+const HOME_CHARGE = 1.2;
+const HOME_MEND = 0.012;
+/** The share of its charge that a home keeps back. */
+const HOME_KEEPS = 0.3;
+/** Metres from which its shadow can still be made out. */
+const SHADED = 110;
 const DOWN: Vec3 = [0, -1, 0];
 const UP: Vec3 = [0, 1, 0];
 const solid = ['terrain', 'static'] as const;
+const firm = { kind: 'rock', damp: 0 } as const;
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /**
  * What every vehicle with somebody inside it has in common, whatever it goes on: the way in and
  * out, the room, the keys, what is said and heard. How it moves and looks is its own business.
  */
-export abstract class Cab {
-  /** Whose motors are heard. */
-  protected abstract readonly engine: Engine;
+export abstract class Cab<M extends Machine = Machine> {
+  /** The class of vehicle that this looks after, which is also whose motors are heard. */
+  abstract readonly craft: Engine;
+  protected readonly machines = new Map<Vessel, M>();
   protected services: GameServices | null = null;
   protected readonly off: Unsubscribe[] = [];
   private readonly veil = document.createElement('div');
@@ -85,12 +129,14 @@ export abstract class Cab {
   protected helpFor = 0;
   protected readonly warned = new Set<string>();
   /** Where they stood when they began to climb in. */
-  private from: Vec3 = [0, 0, 0];
+  protected from: Vec3 = [0, 0, 0];
   private readonly fixed: Unsubscribe[] = [];
   private told = '';
   private shown = '';
   private heard = -1;
   private closed = '';
+  /** The time by the sky a frame ago. */
+  private hour: number | null = null;
 
   protected readonly spot = new Vector3();
   protected readonly turn = new Quaternion();
@@ -111,12 +157,20 @@ export abstract class Cab {
   }
 
   init(services: GameServices): void {
-    if (this.services) throw new Error(`Already active: ${this.engine}`);
+    if (this.services) throw new Error(`Already active: ${this.craft}`);
     this.services = services;
     this.root.append(this.veil, this.panel);
     this.off.push(
       services.bus.on('engine:paused', () => {
         this.heard = -1;
+      }),
+      services.bus.on('interaction:performed', ({ target }) => {
+        for (const vessel of this.machines.keys()) {
+          const id = this.name(vessel);
+          if (target === id) this.board(vessel);
+          else if (target === `${id}_hull`) this.tend(vessel);
+          else if (target.startsWith(`${id}_`)) this.used(vessel, target.slice(id.length + 1));
+        }
       }),
     );
   }
@@ -130,8 +184,56 @@ export abstract class Cab {
 
   // ------------------------------------------------------------------------------- Asked by others
 
-  /** Where the one that the player is in is, and how it lies. */
-  protected abstract get frame(): Frame | null;
+  /** Climb in from where they stand. */
+  abstract board(vessel: Vessel): void;
+  /** Anything else on it that has a name was used. */
+  protected abstract used(vessel: Vessel, what: string): void;
+  /** Where a new one could be put together in front of the player, or why it cannot. */
+  abstract site(
+    definition: VehicleDefinition,
+    aim: { readonly eye: Vec3; readonly look: Vec3 },
+  ): Launch;
+  /** Somewhere that one could stand after the land has changed, or null. */
+  abstract stand(x: number, z: number, heading: number): Pose | null;
+  /** Something alive has pushed the one that somebody is in. */
+  abstract shoved(): void;
+  /** For the player's controls. Null when they have their own legs to move them. */
+  abstract readonly ride: () => Ride | null;
+  /** For the view from outside, as long as somebody drives. */
+  abstract readonly outside: () => Outside | null;
+  /** For the lamp the player already carries: the one they are in shines in its place. */
+  abstract readonly beam: () => Beam | null;
+
+  /** The one that the player is in, as it stands in the world. */
+  protected get held(): M | null {
+    return (this.vessel && this.machines.get(this.vessel)) ?? null;
+  }
+  /** Where the hull is while somebody is in it and it is on the move, or null. */
+  get hullAt(): Vec3 | null {
+    const machine = this.held;
+    if (!machine || !this.inside || machine.motion.asleep) return null;
+    return machine.motion.position.toArray();
+  }
+  /** The nearest one to somebody, for what grows under it. */
+  readonly under = (): { readonly at: Vec3; readonly heading: number } | null => {
+    const eye = this.services?.render.camera.position;
+    let best: M | null = null;
+    let nearest = 90;
+    for (const machine of this.machines.values()) {
+      const far = eye ? machine.motion.position.distanceTo(eye) : Infinity;
+      if (far >= nearest) continue;
+      nearest = far;
+      best = machine;
+    }
+    if (!best) return null;
+    const { x, y, z } = best.motion.position;
+    this.euler.setFromQuaternion(best.motion.turn, 'YXZ');
+    return { at: [x, y - this.over(best), z], heading: this.euler.y };
+  };
+  /** Metres from the ground up to where the frame of one begins. */
+  protected over(_: M): number {
+    return 0;
+  }
 
   /** The one that the player is in, on their feet or in its seat. */
   get aboard(): Vessel | null {
@@ -155,7 +257,8 @@ export abstract class Cab {
     this.room && !this.room.seated && this.phase !== 'none' ? this.room.place : null;
   /** Turns a look into the world into a look at the room. */
   readonly aim = (): ((origin: Triple, direction: Triple) => void) | null => {
-    const { room, frame } = this;
+    const { room } = this;
+    const frame = this.held?.motion;
     if (!room || room.seated || !frame) return null;
     return (origin, direction) => {
       room.aim(frame, origin, direction);
@@ -183,7 +286,179 @@ export abstract class Cab {
     return vessel.power.charge > 0 && !(vessel === this.vessel && this.spent);
   }
 
+  // ------------------------------------------------------------------- One for each in the fleet
+
+  protected abstract raise(services: GameServices, vessel: Vessel): M;
+  /** Show what it is fitted out with. */
+  protected abstract dress(vessel: Vessel, machine: M): void;
+  /** Solid and usable from outside, for as long as it is parked with nobody in it. */
+  protected abstract fix(services: GameServices, vessel: Vessel, machine: M): void;
+
+  /** One was put together, taken apart, fitted out or moved. */
+  changed(): void {
+    const { services } = this;
+    if (!services) return;
+    const fleet = this.kit.fleet.of(this.craft);
+    for (const [vessel, machine] of this.machines)
+      if (!fleet.includes(vessel)) this.lift(services, vessel, machine);
+    for (const vessel of fleet) {
+      let machine = this.machines.get(vessel);
+      if (!machine) this.machines.set(vessel, (machine = this.raise(services, vessel)));
+      this.dress(vessel, machine);
+      const loose = (this.phase !== 'none' && vessel === this.vessel) || !machine.motion.asleep;
+      if (loose === (machine.solids.length === 0)) continue;
+      if (loose) this.loosen(services, machine);
+      else this.fix(services, vessel, machine);
+    }
+    this.interactions.relabel();
+  }
+  private lift(services: GameServices, vessel: Vessel, machine: M): void {
+    this.loosen(services, machine);
+    machine.view.dispose();
+    machine.shade.dispose();
+    this.machines.delete(vessel);
+  }
+  /** Take every one of them out of the scene. The next save to load puts its own there. */
+  clear(): void {
+    const { services } = this;
+    if (!services) return;
+    for (const [vessel, machine] of [...this.machines]) this.lift(services, vessel, machine);
+  }
+  /** Everything follows the save that was just read. Returns the one that the player was in. */
+  protected restore(): Vessel | null {
+    this.clear();
+    this.empty();
+    this.hour = null;
+    const fleet = this.kit.fleet.of(this.craft);
+    const vessel = fleet.find(({ piloted, aboard }) => piloted || aboard);
+    this.changed();
+    if (!vessel) return null;
+    this.vessel = vessel;
+    this.phase = 'aboard';
+    this.changed();
+    return vessel;
+  }
+  /** Where it stood in the save, for whoever makes it anew. */
+  protected poseOf({ position, heading, tilt }: Vessel): Pose {
+    this.euler.set(tilt[0], heading, tilt[1], 'YXZ');
+    return { position, turn: this.turn.setFromEuler(this.euler).toArray() };
+  }
+
+  /** The land as wheels and feet find it. */
+  protected readonly land: Terrain = {
+    ray: (from, way, metres) => this.services?.physics.raycast(from, way, metres, solid) ?? null,
+    footing: (x, y, z) => {
+      const ground = this.services?.world.groundAt?.(x, z, y + 0.5);
+      // Whatever was built or lies on the land is as good as rock.
+      return ground && Math.abs(ground.y - y) < 0.4 ? ground : firm;
+    },
+    water: (x, y, z) => this.depthAt(x, y, z),
+    charted: (x, z) => (this.services?.world.heightAt(x, z) ?? null) !== null,
+  };
+
+  /** Its shadow, for as long as anybody is near enough to miss it. */
+  protected cast({ world, sky }: GameServices, machine: M, far: number, dt: number): void {
+    const { shade, motion, view } = machine;
+    if (far > SHADED || !view.root.visible) {
+      shade.hide();
+      machine.shaded = 0;
+      return;
+    }
+    machine.shaded -= dt;
+    if (motion.asleep && machine.shaded > 0) return;
+    machine.shaded = 1.5;
+    const { position, quaternion } = view.root;
+    this.spot.set(0, -this.over(machine), 0).applyQuaternion(quaternion).add(position);
+    shade.update(this.spot, quaternion, sky, (x, z, below) => world.heightAt(x, z, below));
+  }
+
+  /** Daylight on the film, and power from a home close by. */
+  protected feed({ world, sky }: GameServices, dt: number, daylight: number): void {
+    // Somebody slept. The cable was in all that time.
+    const now = sky?.seconds ?? 0;
+    const slept = this.hour === null || now - this.hour < 30 ? 0 : now - this.hour;
+    this.hour = now;
+    for (const [vessel, machine] of this.machines) {
+      const { motion } = machine;
+      const { power, traits } = vessel;
+      const { x, y, z } = motion.position;
+      machine.lookIn -= dt;
+      if (machine.lookIn <= 0) {
+        machine.lookIn = 1.5;
+        machine.sky = world.groundAt?.(x, z, y + 0.5)?.open ?? 1;
+        const before = machine.fed;
+        machine.fed = motion.asleep ? this.yard.grid([x, y, z]) : null;
+        if (machine.fed && !before && vessel === this.vessel && vessel.charge < 1)
+          this.warn(
+            'cable',
+            true,
+            false,
+            'Parked close enough to run a cable. It is charging now.',
+          );
+      }
+      let gained = rays(traits, daylight * machine.sky, y) * dt;
+      const { fed } = machine;
+      // Never the last of what a home lives on.
+      if (fed && fed.charge > fed.capacity * HOME_KEEPS) {
+        const spare = fed.charge - fed.capacity * HOME_KEEPS;
+        const wanted = Math.min(spare, power.capacity - power.charge, HOME_CHARGE * (dt + slept));
+        if (wanted > 0 && fed.draw(wanted)) gained += wanted;
+        if (vessel.hull < 1 && fed.draw(HOME_MEND * 12 * dt)) {
+          const before = Math.ceil(vessel.hull * 100);
+          vessel.hull = Math.min(1, vessel.hull + HOME_MEND * (dt + slept));
+          if (Math.ceil(vessel.hull * 100) !== before) this.interactions.relabel();
+          if (vessel.hull >= 1) this.tell(vessel, 'repaired');
+        }
+      }
+      power.charge += gained;
+      if (motion.asleep) machine.flow += (gained / dt - machine.flow) * Math.min(1, 2 * dt);
+    }
+  }
+
+  /** This high over the middle of every one that is parked. */
+  protected *parked(over: Vec3): Generator<Vec3> {
+    for (const [vessel, { motion }] of this.machines) {
+      if (vessel === this.vessel) continue;
+      this.spot
+        .set(...over)
+        .applyQuaternion(motion.turn)
+        .add(motion.position);
+      yield this.spot.toArray();
+    }
+  }
+
   // ------------------------------------------------------------------------- What is said
+
+  protected condition(vessel: Vessel): string {
+    const body = craftClass(this.craft).body.toLowerCase();
+    return `cell ${String(Math.ceil(vessel.charge * 100))}%, ${body} ${String(
+      Math.ceil(vessel.hull * 100),
+    )}%`;
+  }
+  /** Its flanks are lockers. A dent in one of them comes first. */
+  protected hullLabel(vessel: Vessel): PromptLabel {
+    if (vessel.hull > 0.995)
+      return { text: `Open the ${vessel.name}'s hold · ${this.condition(vessel)}` };
+    const body = craftClass(this.craft).body.toLowerCase();
+    return this.kit.pack.count('itm_seal_paste')
+      ? { text: `Patch the ${body} · 1 ${this.kit.name('itm_seal_paste')}` }
+      : {
+          text: `Open the hold · ${body} ${String(Math.ceil(vessel.hull * 100))}%, needs seal paste`,
+        };
+  }
+  /** One pot of paste on whatever is worst, or a look in the lockers. */
+  private tend(vessel: Vessel): void {
+    if (vessel.hull > 0.995 || !this.kit.pack.count('itm_seal_paste')) {
+      this.yard.open(vessel);
+      return;
+    }
+    this.kit.consume('itm_seal_paste');
+    vessel.hull = Math.min(1, vessel.hull + PATCH);
+    this.cue('hull_patch', vessel.position);
+    this.interactions.relabel();
+    this.tell(vessel, 'repaired');
+    this.checkpoint();
+  }
 
   protected key(action: InputAction): string {
     const [code = ''] = this.services?.input.bindings()[action] ?? [];
@@ -220,7 +495,7 @@ export abstract class Cab {
     const now = Math.round(load * 40) / 40;
     if (now === this.heard) return;
     this.heard = now;
-    this.services?.bus.emit('engine:load', { engine: this.engine, load: now, noise });
+    this.services?.bus.emit('engine:load', { engine: this.craft, load: now, noise });
   }
   /** The room is a shelter like any other: warm, dry and quiet. */
   protected enclose(inside: boolean, powered = true): void {
@@ -236,28 +511,43 @@ export abstract class Cab {
     this.shown = key;
     this.services?.bus.emit('vehicle:instruments', now);
   }
-  /** What the interaction key does in the seat, and for a while what all the others do. */
-  protected prompt(dt: number, word: string, keys: readonly (readonly [InputAction, string])[]) {
+  /**
+   * What the interaction key does in the seat, and for a while what all the others do. A `job` is
+   * something in front of them that one of the other keys would do now, and it always shows.
+   */
+  protected prompt(
+    dt: number,
+    word: string,
+    keys: readonly (readonly [InputAction, string])[],
+    job: {
+      readonly action: InputAction;
+      readonly text: string;
+      readonly blocked: boolean;
+    } | null = null,
+  ) {
     const seated = this.phase === 'aboard' && this.driving;
     const away = !!this.yard.away?.();
     this.helpFor = Math.max(0, this.helpFor - (seated ? dt : 0));
-    const line = seated && this.helpFor > 0 ? word : '';
-    const help = line
+    const taught = seated && this.helpFor > 0;
+    const line = seated && job ? job.text : taught ? word : '';
+    const help = taught
       ? [...keys, ['outside_view', away ? 'inside' : 'outside'] as const]
           .map(([action, does]) => `${this.key(action)}\u00a0${does}`)
           .join(' · ')
       : '';
-    const told = `${line}|${help}|${this.vessel?.name ?? ''}`;
+    const told = `${line}|${help}|${String(job?.blocked)}|${this.vessel?.name ?? ''}`;
     if (told === this.told) return;
     this.told = told;
     this.panel.hidden = !line;
-    this.panel.dataset['kind'] = 'leave';
+    this.panel.dataset['kind'] = job ? 'work' : 'leave';
+    this.panel.toggleAttribute('data-blocked', !!job?.blocked);
     this.panel.dataset['view'] = away ? 'outside' : 'seat';
     const cap = document.createElement('kbd');
-    cap.textContent = this.key('interact');
+    cap.textContent = this.key(job?.action ?? 'interact');
     const words = document.createElement('span');
-    words.textContent = ` · ${line}`;
-    this.line.replaceChildren(cap, words);
+    // What cannot be done has no key.
+    words.textContent = job?.blocked ? line : ` · ${line}`;
+    this.line.replaceChildren(...(job?.blocked ? [] : [cap]), words);
     this.help.textContent = help;
   }
 
@@ -294,6 +584,10 @@ export abstract class Cab {
         : this.phase === 'leaving'
           ? Math.min(1, this.age / (leaving / 2))
           : 0;
+    this.darken(dip);
+  }
+  /** 0 is a clear view, and 1 is none. */
+  protected darken(dip: number): void {
     this.veil.hidden = dip <= 0;
     this.veil.style.opacity = Math.min(1, Math.max(0, dip) * 1.25).toFixed(3);
   }
@@ -319,6 +613,8 @@ export abstract class Cab {
     heading: number,
     steps: readonly Vec3[],
     roof: Vec3,
+    /** Metres over its origin at which the way out has to be clear. */
+    chest = 1.2,
   ): [feet: Vec3, yaw: number] {
     for (const step of steps) {
       const at = new Vector3(...step).applyQuaternion(turn).add(position);
@@ -326,7 +622,7 @@ export abstract class Cab {
       if (!floor || floor.normal[1] < 0.6) continue;
       const feet: Vec3 = [at.x, floor.point[1] + 0.05, at.z];
       if (physics.raycast([feet[0], feet[1] + 0.1, feet[2]], UP, 1.8, solid)) continue;
-      const from = new Vector3(0, 1.2, step[2] * 0.6).applyQuaternion(turn).add(position);
+      const from = new Vector3(0, chest, step[2] * 0.6).applyQuaternion(turn).add(position);
       const to = new Vector3(at.x, feet[1] + 1.1, at.z).sub(from);
       const span = to.length();
       to.divideScalar(span);
@@ -364,7 +660,7 @@ export abstract class Cab {
   /** One solid part of a parked hull, given in the hull's own frame. */
   protected wall(
     { physics }: GameServices,
-    { solids }: Parked,
+    { solids }: Machine,
     { position, turn }: Frame,
     userData: string,
     at: Vec3,
@@ -384,7 +680,7 @@ export abstract class Cab {
       }),
     );
   }
-  protected loosen({ physics }: GameServices, { solids, off }: Parked): void {
+  protected loosen({ physics }: GameServices, { solids, off }: Machine): void {
     for (const release of off.splice(0)) release();
     for (const handle of solids.splice(0)) physics.removeCollider(handle);
   }

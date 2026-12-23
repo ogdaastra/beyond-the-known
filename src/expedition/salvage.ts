@@ -30,6 +30,7 @@ import {
 import { CuttingArc } from './cutting-arc';
 import { missingTool } from './deposits';
 import type { Expedition } from './expedition';
+import { lookedAt, type Prize } from './prize';
 import { fallenCanopy, floatingCanopy } from './sled-model';
 import { wreckModel, type Fixing, type WreckModel } from './wreck-models';
 
@@ -245,6 +246,40 @@ export class Salvage implements GameSystem {
       blocked: true,
     };
   }
+
+  /** What a machine's arms could take from a wreck that somebody looks at, or null. */
+  prize(eye: Vector3, look: Vector3, metres: number): (Prize & { readonly off: number }) | null {
+    const found = lookedAt(eye, look, metres, this.within(eye, metres));
+    if (!found) return null;
+    const { key, part, wreck, at } = found.thing;
+    const { recover } = this;
+    return {
+      ...{ key, name: part.label, loose: part.toolTier === 0, left: 0, seconds: part.seconds },
+      ...{ great: part.needs === 'cutting', shut: null, tint: 0x9aa6ab, model: 'part', size: 0.3 },
+      ...{ yields: part.yields, off: found.off },
+      at: (_share, _from, into) => into.copy(at),
+      take: () => recover(found.thing, wreck),
+    };
+  }
+  /** Fixtures that something can be taken from now. Plates and shut lids want fingers. */
+  private *within(eye: Vector3, metres: number) {
+    for (const { root, placed, fixtures } of this.wrecks) {
+      if (!placed || root.position.distanceTo(eye) > metres + 4) continue;
+      for (const thing of fixtures)
+        if (thing.part.yields.length && !this.kit.opened.has(thing.key) && !this.held(thing))
+          yield { at: thing.at, size: 0.35, thing };
+    }
+  }
+  private readonly recover = (fixture: Fixture, { definition }: Wreck): boolean => {
+    const { services } = this;
+    const { part, fixing, at } = fixture;
+    if (!services || !this.kit.recover(definition, part, true)) return false;
+    this.withdraw(fixture);
+    if (fixing.comesOff) this.clear(fixture, services);
+    this.cue(part.blueprint ? 'plate_done' : fixing.comesOff ? 'part_free' : 'hatch_open', at);
+    if (part.note) services.bus.emit('ui:notification', { kind: 'system', text: part.note });
+    return true;
+  };
 
   /** The ground has arrived: settle the wreck on it and give it solid sides. */
   private place(wreck: Wreck, services: GameServices): boolean {
