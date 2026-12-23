@@ -265,7 +265,8 @@ export class FirstPersonController implements GameSystem {
       if (prepareGround) await prepareGround(feet);
       if (this.debugDestination !== feet) return;
       const [x, y, z] = feet;
-      const ground = world.heightAt(x, z);
+      // There may be a hill on top of the cave that this is in.
+      const ground = world.heightAt(x, z, y + 0.4);
       if (ground === null || y < ground - 0.01) throw new Error('Invalid destination ground');
       const previous = this.mode;
       const water = world.sampleWater(feet);
@@ -638,7 +639,7 @@ export class FirstPersonController implements GameSystem {
     const { services, body } = this;
     if (!services || !body) return;
     const { world } = services;
-    const ground = world.heightAt(feet[0], feet[2]);
+    const ground = world.heightAt(feet[0], feet[2], feet[1] + 0.4);
     const water = world.sampleWater(feet);
     const mode =
       water.submerged && water.depth >= SWIM_DEPTH

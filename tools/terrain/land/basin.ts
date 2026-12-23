@@ -1482,6 +1482,13 @@ export const cover: readonly Cover[] = [
     box: everywhere(60, -40, 96, 40),
     at: (x, y, z) => smooth(noise(x / 13, 3, z / 13), 0.12, 0.4) * (1 - smooth(y, 4.6, 6.4)),
   },
+  // Clay that dried hard across the floor of the breathing cave, down to its own small beach.
+  {
+    paint: 'mud',
+    box: [94, -1, -78, 110, 5, -42],
+    at: (x, _y, z) =>
+      1 - smooth(Math.abs(x - 102 - 0.06 * (z + 51)) + 1.2 * noise(x / 3, 6, z / 3), 2.6, 4.2),
+  },
   // Soil on the open terraces, thin enough for the rock to show through.
   {
     paint: 'soil',

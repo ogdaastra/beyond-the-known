@@ -121,6 +121,7 @@ export function paintAt({ x, y, z, up, damp, open, paint, strength }: Spot): [Ki
       moss: ['moss', lerp(colours.moss, colours.soil, 0.25 + 0.25 * fleck)],
       salt: ['salt', colours.salt],
       ash: ['ash', lerp(colours.ash, colours.dark, 0.3 + 0.3 * fleck)],
+      mud: ['mud', lerp(colours.pale, colours.mud, 0.3 + 0.2 * fleck)],
     };
     const [name, tone] = to[paint];
     ground = lerp(ground, tone, strength);
