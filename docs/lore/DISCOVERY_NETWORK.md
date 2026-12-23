@@ -2,9 +2,10 @@
 
 # The whole discovery network
 
-The game holds 44 discoveries in two regions today: the 29 counted below, one for each of twelve
-animals, and three signs of animals. The full mystery needs the 90 in [MYSTERY_GRAPH.md](MYSTERY_GRAPH.md). With optional finds for
-curious players the whole planet reaches about 180, inside the 150 to 250 that the game aims for.
+The full mystery needs the 90 in [MYSTERY_GRAPH.md](MYSTERY_GRAPH.md). The optional ones are ideas to pick
+from, and most of them will never be made: the game aims for few finds that matter, in **under ten places
+to a region**, and not for a number. Several finds share a place, and most of them are in the large ones.
+See [BASIN_PLACEMENT.md](BASIN_PLACEMENT.md) for how that looks on the ground.
 
 ---
 
@@ -25,8 +26,9 @@ remaining optional synthesis insights (`ins_opt_beacon_invitation`, `ins_opt_ste
 `ins_opt_living_instruments`, plus `1` regional Silent City / Drowned Expanse craftsmanship
 synthesis) attach purely to curious-player evidence without ever gating progression._
 
-At `23–35` discoveries a region and `8–12` a place, an attentive player finds something meaningful every
-`2–4` minutes and the journal stays readable.
+Places are far apart. An attentive player can walk for ten minutes and meet only land, weather and
+animals, and almost never sees two places at once. The table counts what has been written, not what each
+region has to reach.
 
 ---
 

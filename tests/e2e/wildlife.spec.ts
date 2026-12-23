@@ -7,7 +7,7 @@ test('basin wildlife uses the shared model and reacts to a nearby player', async
   await expect(page.locator('.save-controls')).toContainText('Autosaves');
   await page.evaluate(() => {
     const game = (window as Window & { __BTK__?: GameServices }).__BTK__;
-    game?.bus.emit('debug:teleport-requested', { position: [-4, 2, -21] });
+    game?.bus.emit('debug:teleport-requested', { position: [106.4, 1.6, -51.4] });
   });
   await expect(
     page.locator('.hud-notification').filter({ hasText: 'A pulse sounds.' }).first(),

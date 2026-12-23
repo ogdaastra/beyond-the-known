@@ -16,10 +16,11 @@ test('the basin surface changes visible pixels from dry ground', async ({ page }
   expect(count).toBeGreaterThan(0);
   await page.evaluate(() => {
     // Freeze before relocating so gravity cannot slide the player down the bank.
-    (window as DebugWindow).__BTK__?.clock.setPaused(true);
-    (window as DebugWindow).__BTK__?.bus.emit('debug:teleport-requested', {
-      position: [-58, 1.492, 70],
-    });
+    const game = (window as DebugWindow).__BTK__;
+    const y = game?.world.heightAt(-52, 42);
+    if (!game || typeof y !== 'number') throw new Error('No shore');
+    game.clock.setPaused(true);
+    game.bus.emit('debug:teleport-requested', { position: [-52, y, 42] });
   });
   await page.waitForFunction(() => {
     const game = (window as DebugWindow).__BTK__;
@@ -27,12 +28,12 @@ test('the basin surface changes visible pixels from dry ground', async ({ page }
     const { x, y, z } = game.render.camera.position;
     const ground = game.world.heightAt(x, z);
     return (
-      Math.abs(x + 58) < 0.1 && ground !== null && ground > 0 && Math.abs(y - ground - 1.62) < 0.05
+      Math.abs(x + 52) < 0.1 && ground !== null && ground > 0 && Math.abs(y - ground - 1.62) < 0.05
     );
   });
   const changed = await page.evaluate(async () => {
     const game = (window as DebugWindow).__BTK__;
-    if (!game || !game.world.sampleWater([-58, -1, 56]).submerged)
+    if (!game || !game.world.sampleWater([-52, -0.6, 24]).submerged)
       throw new Error('Expected water ahead');
     const { scene } = game.render;
     const water = scene.getObjectByName('water-surfaces');

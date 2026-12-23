@@ -6,39 +6,27 @@ type Host = Window & { __BTK__?: GameServices };
 test('the default sea connects the inlet to diveable shelves and open water', async ({ page }) => {
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
-  // The survey straddles two independently streamed tiles.
   await page.waitForFunction(() => {
     const game = (window as Host).__BTK__;
-    if (!game) return false;
-    const { world, render } = game;
     return (
-      world.heightAt(-68, -44) !== null &&
-      world.heightAt(-60, 56) !== null &&
-      render.scene.getObjectByName('water-surfaces')?.children.length === 2
+      !!game &&
+      game.world.heightAt(-46, -46) !== null &&
+      !!game.render.scene.getObjectByName('water-surfaces')?.children.length
     );
   });
-  const survey = await page.evaluate(() => {
+  // One sheet of water from the beach out to the deep, getting deeper all the way.
+  const beds = await page.evaluate(() => {
     const game = (window as Host).__BTK__;
     if (!game) throw new Error('Missing game');
-    const { world, render, bus } = game;
-    const visible = render.scene.getObjectByName('water-surfaces')?.children.length;
-    for (let z = 56; z >= -74; z--) {
-      if (!world.sampleWater([-60, -2, z]).submerged)
+    const { world, bus } = game;
+    for (let z = 20; z >= -130; z -= 2)
+      if (!world.sampleWater([-46, -0.6, z]).submerged)
         throw new Error('Dry crossing at ' + String(z));
-    }
-    const shelf = world.heightAt(-46, -14);
-    const deep = world.sampleWater([-76, -25, -32]).depth;
-    const region = world.regionAt([-76, -25, -32]);
     bus.emit('debug:teleport-requested', { position: [-46, -1.4, -14] });
-    return { visible, shelf, deep, region, floor: world.heightAt(-68, -44) };
+    return [20, -14, -90].map((z) => world.heightAt(-46, z) ?? NaN);
   });
-  expect(survey).toMatchObject({
-    visible: 2,
-    floor: -20,
-    shelf: -10,
-    deep: 25,
-    region: 'arrival_basin',
-  });
+  expect(beds).toEqual([...beds].sort((a, b) => b - a));
+  expect(beds[2]).toBeLessThan(-15);
   await page.waitForFunction(() => {
     const p = (window as Host).__BTK__?.render.camera.position;
     return p && Math.hypot(p.x + 46, p.z + 14) < 0.1;

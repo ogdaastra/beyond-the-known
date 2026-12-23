@@ -19,13 +19,38 @@ export const drawLess = (page: Page) =>
 export const ground = (page: Page, x: number, z: number) =>
   page.evaluate(([x, z]) => (window as Host).__BTK__?.world.heightAt(x, z) ?? NaN, [x, z] as const);
 
+/** Face something that lies on the ground, from beside it. */
 export async function site(page: Page, x: number, z: number) {
-  await face(
-    page,
-    [x - 1.7, (await ground(page, x - 1.7, z)) + 0.1, z],
-    [x, (await ground(page, x, z)) + 0.45, z],
-  );
+  const at: Vec3 = [x, (await ground(page, x, z)) + 0.1, z];
+  await face(page, await beside(page, at, 0.45), [x, at[1] + 0.35, z]);
 }
+
+/** Middle of a place that an animal keeps to. */
+export const grounds = (page: Page, creature: string, which = 0) =>
+  page.evaluate(
+    ([creature, which]) => {
+      const { creatures } = (window as Host).__BTK__?.content.bundle ?? {};
+      const at = creatures?.find(({ id }) => id === creature)?.grounds?.[which]?.at;
+      if (!at) throw new Error('Nowhere for ' + creature);
+      return at;
+    },
+    [creature, which] as const,
+  );
+
+/** Where a material lies nearest to the landing. */
+export const nearest = (page: Page, deposit: string, skip = 0) =>
+  page.evaluate(
+    ([deposit, skip]) => {
+      const game = (window as Host).__BTK__;
+      const [x, , z] = game?.world.spawnPoint() ?? [0, 0, 0];
+      const sites = game?.content.bundle.deposits?.find(({ id }) => id === deposit)?.sites ?? [];
+      const far = ([sx, sz]: readonly [number, number, ...unknown[]]) => Math.hypot(sx - x, sz - z);
+      const [at] = sites.toSorted((a, b) => far(a) - far(b)).slice(skip);
+      if (!at) throw new Error('None of ' + deposit);
+      return [at[0], at[1]] as const;
+    },
+    [deposit, skip] as const,
+  );
 
 export async function face(page: Page, stand: Vec3, target: Vec3) {
   await page.evaluate((position) => {
@@ -35,6 +60,10 @@ export async function face(page: Page, stand: Vec3, target: Vec3) {
     const p = (window as Host).__BTK__?.render.camera.position;
     return !!p && Math.hypot(p.x - x, p.z - z) < 0.2;
   }, stand);
+  await look(page, target);
+}
+
+export async function look(page: Page, target: Vec3) {
   await page.evaluate(async ([x, y, z]) => {
     for (let i = 0; i < 12; i++) await new Promise(requestAnimationFrame);
     const camera = (window as Host).__BTK__?.render.camera;
@@ -47,6 +76,90 @@ export async function face(page: Page, stand: Vec3, target: Vec3) {
       }),
     );
   }, target);
+}
+
+/** Somewhere clear beside a point, with nothing standing in the way of it. South of it if it can. */
+export async function beside(page: Page, point: Vec3, lift = 0.9): Promise<Vec3> {
+  await page.evaluate((position) => {
+    (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position });
+  }, point);
+  await page.waitForFunction(([x, , z]) => {
+    const p = (window as Host).__BTK__?.render.camera.position;
+    return !!p && Math.hypot(p.x - x, p.z - z) < 0.6;
+  }, point);
+  return page.evaluate(
+    ([[x, y, z], lift]) => {
+      const game = (window as Host).__BTK__;
+      if (!game) throw new Error('No game');
+      const { physics } = game;
+      const solid = ['terrain', 'static'] as const;
+      for (const away of [2.1, 1.4, 3.2])
+        for (let i = 0; i < 24; i++) {
+          const turn = ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI) / 12;
+          const [px, pz] = [x + Math.sin(turn) * away, z + Math.cos(turn) * away];
+          const under = physics.raycast([px, y + 1.3, pz], [0, -1, 0], 4.2, solid);
+          // A diver hangs in the water where there is nothing to stand on.
+          const floor = under?.point[1] ?? (y < -3 ? y - 0.6 : undefined);
+          if (floor === undefined) continue;
+          const eye: Vec3 = [px, floor + 1.62, pz];
+          const line: Vec3 = [x - px, y + lift - eye[1], z - pz];
+          if (physics.raycast(eye, line, Math.hypot(...line) - 0.9, solid)) continue;
+          const hemmed = [0, 1, 2, 3].some((side) => {
+            const way: Vec3 = [Math.sin((side * Math.PI) / 2), 0, Math.cos((side * Math.PI) / 2)];
+            return physics.raycast([px, floor + 0.8, pz], way, 0.4, solid);
+          });
+          if (!hemmed) return [px, floor + 0.05, pz] as Vec3;
+        }
+      throw new Error('Nowhere to stand by ' + [x, y, z].join());
+    },
+    [point, lift] as const,
+  );
+}
+
+const KEYS = { scan: 'q', listen: 'f', read: 'e', interact: 'e', proximity: null } as const;
+
+/** Record a find the way that a player does, from somewhere beside it. */
+export async function record(page: Page, id: string) {
+  const find = await page.evaluate((id) => {
+    const find = (window as Host).__BTK__?.content.bundle.discoveries.find((d) => d.id === id);
+    if (!find?.location) throw new Error('Nowhere to find ' + id);
+    return { at: find.location.position, trigger: find.trigger };
+  }, id);
+  const [x, y, z] = find.at;
+  const key = KEYS[find.trigger];
+  await face(page, key ? await beside(page, find.at) : find.at, [x, y + 0.9, z]);
+  if (key) {
+    await expect(prompt(page)).toBeVisible();
+    await page.keyboard.down(key);
+  }
+  try {
+    await page.waitForFunction(
+      (id) =>
+        (window as Host).__BTK__?.discovery.recordedDiscoveries().some((r) => r.discovery === id),
+      id,
+      { timeout: 60000 },
+    );
+  } finally {
+    if (key) await page.keyboard.up(key);
+  }
+}
+
+/** Walk up to a control and use it. */
+export async function use(page: Page, target: string) {
+  const at = await page.evaluate((target) => {
+    const game = (window as Host).__BTK__;
+    const mark = game?.render.scene.getObjectByName(target);
+    if (!game || !mark) throw new Error('Missing ' + target);
+    document.body.dataset['focus'] = '';
+    game.bus.on('interaction:focus-changed', ({ target }) => {
+      document.body.dataset['focus'] = target ?? '';
+    });
+    const { elements: m } = mark.matrixWorld;
+    return [m[12], m[13], m[14]] as Vec3;
+  }, target);
+  await face(page, await beside(page, at, 0), at);
+  await expect(page.locator('body')).toHaveAttribute('data-focus', target);
+  await page.keyboard.press('e');
 }
 
 export const prompt = (page: Page) => page.locator('.interaction-prompt');
@@ -66,7 +179,12 @@ export const pass = async (page: Page, seconds: number) => {
 };
 
 /** Stand beside an authored site and hold the key until the haul arrives. */
-export async function gather(page: Page, x: number, z: number, name: RegExp, haul: RegExp) {
+export async function gather(
+  page: Page,
+  [x, z]: readonly [number, number],
+  name: RegExp,
+  haul: RegExp,
+) {
   await site(page, x, z);
   await expect(prompt(page)).toContainText(name);
   await page.keyboard.down('e');

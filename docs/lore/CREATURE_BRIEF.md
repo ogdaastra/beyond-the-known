@@ -13,8 +13,8 @@ Peaceful: no combat, no health, no chasing, and it never blocks a narrow way.
 
 ### Where it lives
 
-- **Primary Arrival Basin cluster:** `3` to `5` individuals on the low weathered stone terrace east
-  of the tidal pool, centred near `[-4, 1.5, -24]` (`X ∈ [−12, +4] m`, `Z ∈ [−34, −14] m`).
+- **Arrival Basin cluster:** `3` individuals on the floor of the breathing cave at the end of the long
+  strand, around `[105, 1.3, −56]`.
 - **Ground:** Dry or damp rock above `Y = +0.4 m`. It turns gently back before water and before slopes
   steeper than `30°`.
 

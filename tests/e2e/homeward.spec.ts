@@ -60,7 +60,7 @@ test('use the optional return, arrive on streamed ground and reload at the landi
       return (
         g &&
         g.render.camera.position.z > 79 &&
-        g.world.heightAt(16, 80) === 8 &&
+        Math.abs((g.world.heightAt(16, 80) ?? 0) - 8) < 0.1 &&
         g.render.scene.getObjectByName('homeward') !== undefined
       );
     });

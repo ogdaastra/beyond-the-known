@@ -97,7 +97,7 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   await menu(page).getByRole('button', { name: 'Launch', exact: true }).click();
   await expect(menu(page)).toBeHidden();
   await expect(builder(page)).toHaveAttribute('data-blocked', '');
-  await face(page, [-52, -0.9, 12], [-58, -1.2, 5]);
+  await face(page, [-40, -0.9, -56], [-44, -1.2, -64]);
   await expect(builder(page)).toContainText('E · Launch');
   await page.keyboard.press('e');
   await expect(builder(page)).toHaveCount(0);
@@ -140,7 +140,7 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   await page.keyboard.down('c');
   await below(page, -3);
   await page.keyboard.up('c');
-  await look(page, [-66, -16, -10]);
+  await look(page, [-46, -18, -92]);
   await page.keyboard.down('w');
   await below(page, -7);
   await page.keyboard.up('w');

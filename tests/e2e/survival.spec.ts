@@ -6,6 +6,7 @@ import {
   face,
   ground,
   menu,
+  nearest,
   noticed,
   outfit,
   prompt,
@@ -122,7 +123,7 @@ test('cold shows, a heat pack answers it, and a collapse ends in the survey craf
 test('a vent warms, then burns, and a suit has a depth it is made for', async ({ page }) => {
   await enter(page);
   await watchNotices(page);
-  const [x, z] = [-42.1, -29.8] as const;
+  const [x, z] = await nearest(page, 'dep_vent_sulphur');
   await outfit(page, { pack: [] }, 300, { warmth: 0.4 });
   const vent = await ground(page, x, z);
   const beside = await ground(page, x - 4.5, z);
@@ -136,13 +137,13 @@ test('a vent warms, then burns, and a suit has a depth it is made for', async ({
   await noticed(page, 'The water scalds.');
   await expect(gauge(page, 'body')).toContainText('Scalding');
 
-  const deep = [-74, -30] as const;
+  const deep = [-90, -260] as const;
   const bed = await ground(page, ...deep);
-  await face(page, [deep[0], bed + 0.4, deep[1]], [deep[0] + 20, bed + 4, deep[1]]);
+  await face(page, [deep[0], bed + 0.4, deep[1]], [deep[0], bed + 4, deep[1] + 20]);
   await expect(gauge(page, 'dive')).toContainText('/ 28 m');
   await noticed(page, 'This suit is made for 28 metres of water.');
   await outfit(page, { worn: { body: 'itm_pressure_suit' } }, 300, { condition: 1, warmth: 1 });
-  await face(page, [deep[0], bed + 0.4, deep[1]], [deep[0] + 20, bed + 4, deep[1]]);
+  await face(page, [deep[0], bed + 0.4, deep[1]], [deep[0], bed + 4, deep[1] + 20]);
   await expect(gauge(page, 'dive')).toBeVisible();
   await expect(gauge(page, 'dive')).not.toContainText('/ 28 m');
   await page.keyboard.press('i');

@@ -8,9 +8,9 @@
 
 - **Bounds:** `min: [-128, -64, -256]`, `max: [128, 48, -128]`, sharing the `Z = -128` face with
   `arrival_basin`.
-- **Crossing:** a continuous submerged channel crosses `Z = -128 m` along `X ∈ [-88, -32] m`
-  (`Y ≈ -12 m` to `-20 m`), so the player swims from the Deep Seabed Resonator (`[-68, -20, -44]`)
-  north onto Bench 1. The eastern shoreline stays dry (`X > -16 m`) and frames the coast.
+- **Crossing:** the whole width of the bay is open water over a sandy bed (`Y ≈ -12 m` to `-15 m`), so
+  the player swims from the Deep Seabed Resonator (`[-46, -20, -88]`) north onto Bench 1 whenever they
+  like. The works stand behind a broken ring of tall rocks that shows from the pit on a clear day.
 - **Depth bands:**
   - **Bench 1 (Upper Flooded Terrace):** `Y = -12 m` around `[0, -12, -176]`.
   - **Bench 2 (Resonance Chamber Floor):** `Y = -26 m` around `[0, -26, -224]`.
@@ -22,17 +22,17 @@
 
 ### Location 2 — Arrival Basin: Tidal Shelf, Coastal Aperture & Sea Shelf (`arrival_basin`)
 
-| Discovery ID                 | Position `[X, Y, Z]` (m) | Radius (m) | Trigger     | Role                                                     |
-| ---------------------------- | ------------------------ | ---------: | ----------- | -------------------------------------------------------- |
-| `basin_radial_tide_pools`    | `[-20, 0.19, 12]`        |          6 | `proximity` | Shoreline vertical-vent pools                            |
-| `basin_tide_glass_fronds`    | `[-16, -1.5, -8]`        |          4 | `scan`      | Shallow shelf rhythmic flora                             |
-| `basin_chime_shell_echo`     | `[-4, 1.5, -24]`         |          5 | `listen`    | Harmless wildlife grazing shelf                          |
-| `basin_uncorroded_alloy`     | `[-12, 1.25, -40]`       |          4 | `scan`      | Shoreline alloy seam                                     |
-| `basin_coastal_glyphs`       | `[-22, 1.19, -52]`       |          3 | `read`      | Notched ratio plinth beside aperture                     |
-| `basin_sealed_aperture`      | `[-26, 1.13, -56]`       |          4 | `interact`  | Three-pillar mechanism (`puz_basin_upper_conduit`)       |
-| `basin_sunken_rib_arch`      | `[-46, -10, -14]`        |          6 | `scan`      | Focus-area underwater POI 5                              |
-| `basin_submerged_vent_flute` | `[-50, -11.5, -22]`      |          6 | `listen`    | Underwater acoustic vent on POI 5                        |
-| `basin_seabed_resonator`     | `[-68, -20, -44]`        |          7 | `scan`      | Focus-area deep POI 6 (leads north to `submerged_ruins`) |
+| Discovery ID                 | Position `[X, Y, Z]` (m) | Radius (m) | Trigger     | Role                                                 |
+| ---------------------------- | ------------------------ | ---------: | ----------- | ---------------------------------------------------- |
+| `basin_radial_tide_pools`    | `[110.4, 2, -51.6]`      |          6 | `proximity` | Pools in the breathing cave                          |
+| `basin_tide_glass_fronds`    | `[113.4, 1.4, -52.8]`    |          4 | `scan`      | Rhythmic flora at their edge                         |
+| `basin_chime_shell_echo`     | `[104.6, 1.3, -55.4]`    |          5 | `listen`    | Harmless wildlife on the beach in the cave           |
+| `basin_uncorroded_alloy`     | `[-131.6, 1.2, -52.4]`   |        3.6 | `scan`      | Alloy seam in the dock of the headland hall          |
+| `basin_coastal_glyphs`       | `[-139.4, 1.8, -49.1]`   |        3.6 | `read`      | Notched ratio plinth in the same room                |
+| `basin_sealed_aperture`      | `[-127, 1.6, -50.4]`     |          4 | `interact`  | Three-pillar mechanism (`puz_basin_upper_conduit`)   |
+| `basin_sunken_rib_arch`      | `[-33, -9, -71]`         |        7.5 | `scan`      | Ribs on the bed of the bay                           |
+| `basin_submerged_vent_flute` | `[-51.6, -17.6, -88]`    |          6 | `listen`    | Acoustic vent on the lip of the pit                  |
+| `basin_seabed_resonator`     | `[-46, -20, -88]`        |          7 | `scan`      | Bottom of the pit (leads north to `submerged_ruins`) |
 
 ### Location 3 — Submerged Ruins: Flooded Resonance Chamber (`submerged_ruins`, 7 discoveries)
 

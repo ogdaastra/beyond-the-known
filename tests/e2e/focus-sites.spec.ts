@@ -1,21 +1,15 @@
 import { expect, test } from './play';
-import type { GameServices } from '../../src/contracts';
-type Host = Window & { __BTK__?: GameServices };
+import { beside, enter, face, type Host } from './field';
+import type { Vec3 } from '../../src/contracts';
 
 test('default journal keeps separate land and underwater field scans after reload', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 640, height: 360 });
-  await page.goto('/?debug');
-  await page.waitForFunction(() => Boolean((window as Host).__BTK__));
-  await expect(page.locator('.save-controls')).toContainText('Autosaves');
-  const go = async (x: number, y: number, z: number) => {
-    await page.evaluate(
-      ([x, y, z]: [number, number, number]) =>
-        (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position: [x, y, z] }),
-      [x, y, z] as [number, number, number],
-    );
-    await page.waitForFunction((x) => (window as Host).__BTK__?.render.camera.position.x === x, x);
+  await enter(page);
+  const go = async (point: Vec3) => {
+    const [x, y, z] = point;
+    await face(page, await beside(page, point), [x, y + 0.9, z]);
   };
   const count = () =>
     page.evaluate(() => (window as Host).__BTK__?.discovery.recordedDiscoveries().length);
@@ -47,33 +41,17 @@ test('default journal keeps separate land and underwater field scans after reloa
     await page.keyboard.up('q');
     await expect.poll(arc).toBe(0);
   };
-  await go(24, 9, 87);
+  await go([24, 8, 84]);
   await scan(1);
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
-  await go(-18, -1.4, -6);
-  await page.locator('#game-canvas').click();
-  await page.waitForFunction(() => document.pointerLockElement !== null);
-  await page.keyboard.down('c');
+  await go([-33, -9, -71]);
   const submerged = () => {
     const g = (window as Host).__BTK__;
     if (!g) return false;
     const { x, y, z } = g.render.camera.position;
     return g.world.sampleWater([x, y, z]).submerged;
   };
-  // Sample each animation frame in the browser. A busy software renderer may
-  // need more than the default five wall seconds to advance the dive.
-  await page.waitForFunction(submerged, undefined, { timeout: 60000 });
-  await page.evaluate(() => {
-    const game = (window as Host).__BTK__;
-    if (!game) throw new Error('No player');
-    const { rotation } = game.render.camera;
-    document.dispatchEvent(
-      new MouseEvent('mousemove', {
-        movementX: Math.round((rotation.y + Math.PI / 4) / 0.002),
-        movementY: Math.round((rotation.x + 0.16) / 0.002),
-      }),
-    );
-  });
+  await page.waitForFunction(submerged);
   await page.evaluate(() => {
     const g = (window as Host).__BTK__;
     if (!g) throw new Error('No game');
@@ -87,7 +65,6 @@ test('default journal keeps separate land and underwater field scans after reloa
   });
   await scan(2);
   expect(await page.evaluate(submerged)).toBe(true);
-  await page.keyboard.up('c');
   await expect(page.locator('body')).toHaveAttribute('data-soft-cue', 'yes');
   await page.waitForFunction(() => document.body.dataset['saved'] === 'yes');
   await page.reload();

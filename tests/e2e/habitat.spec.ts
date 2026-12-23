@@ -94,14 +94,14 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
   await face(page, [16, 8.1, 80], [24, 8, 80]);
   await choose(page, 'Round room');
   await expect(builder(page)).toHaveAttribute('data-blocked', '');
-  await face(page, [16, 8.1, 80], [16, 8, 89]);
+  await face(page, [16, 8.1, 84], [16, 8, 93]);
   await expect(builder(page)).toContainText('E · Build round room');
   await page.keyboard.press('e');
   await expect(builder(page)).toBeHidden();
   await expect(notices(page)).toContainText('Join an airlock', { timeout: 60000 });
   const { origin } = await home(page);
 
-  await face(page, [16, 8.1, 80], [origin[0], origin[1] + 1.2, origin[2] - 3]);
+  await face(page, [16, 8.1, 84], [origin[0], origin[1] + 1.2, origin[2] - 3]);
   await choose(page, 'Airlock');
   await expect(builder(page)).toContainText('E · Build airlock');
   await page.keyboard.press('e');
@@ -120,7 +120,11 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
   await putAway(page);
 
   // The doors open by themselves for somebody on foot.
-  await face(page, [16, 8.1, 81.5], [origin[0], origin[1] + 1.62, origin[2]]);
+  await face(
+    page,
+    [origin[0], origin[1] + 0.1, origin[2] - 7.5],
+    [origin[0], origin[1] + 1.62, origin[2]],
+  );
   await page.keyboard.down('w');
   // It is said once, on the way in, and clears while a slow machine is still walking.
   await Promise.all([

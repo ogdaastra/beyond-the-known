@@ -9,9 +9,9 @@ test('dive, hover in open water and swim back up in the default basin', async ({
   await page.goto('/?debug');
   await page.waitForFunction(() => !!(window as Host).__BTK__);
   await page.evaluate(() =>
-    (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position: [-48, -1.4, -32] }),
+    (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position: [-46, -1.4, -14] }),
   );
-  await page.waitForFunction(() => (window as Host).__BTK__?.render.camera.position.x === -48);
+  await page.waitForFunction(() => (window as Host).__BTK__?.render.camera.position.x === -46);
   await observeStroke(page, 'diving');
   await page.keyboard.down('c');
   await page.waitForFunction(
@@ -54,9 +54,9 @@ test('hovering in open water holds its depth', async ({ page }) => {
   await page.goto('/?debug');
   await page.waitForFunction(() => !!(window as Host).__BTK__);
   await page.evaluate(() =>
-    (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position: [-48, -1.4, -32] }),
+    (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position: [-46, -1.4, -14] }),
   );
-  await page.waitForFunction(() => (window as Host).__BTK__?.render.camera.position.x === -48);
+  await page.waitForFunction(() => (window as Host).__BTK__?.render.camera.position.x === -46);
   await page.keyboard.down('c');
   await page.waitForFunction(
     () => ((window as Host).__BTK__?.render.camera.position.y ?? 0) < -1.5,

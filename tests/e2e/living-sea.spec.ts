@@ -5,6 +5,7 @@ import {
   drawLess,
   enter as open,
   face,
+  grounds,
   noticed,
   outfit,
   pass,
@@ -30,7 +31,7 @@ const look = (page: Page) =>
     if (!sea) throw new Error('No sea');
     const eye = game.render.camera.position;
     const far = ([x, y, z]: Vec3) => Math.hypot(x - eye.x, y - eye.y, z - eye.z);
-    const bed = sea.beds[0]?.each ?? [];
+    const bed = sea.beds[1]?.each ?? [];
     const shoal = sea.shoals[0];
     const warden = sea.wardens[0];
     const giant = sea.giants[0];
@@ -58,7 +59,7 @@ test('a shoal lives on its own, parts for a swimmer, and can be scanned', async 
   page.on('pageerror', (error) => errors.push(error.message));
   await enter(page);
   await outfit(page, { pack: [] }, DAY);
-  await face(page, [-49, -5, 9], [-48, -5, -3]);
+  await face(page, [6, -3, -20], [6, -2.5, -30]);
   await expect.poll(async () => (await look(page)).shoal?.fear).toBeLessThan(0.1);
   const before = (await look(page)).shoal?.middle ?? [];
   await pass(page, 8);
@@ -95,7 +96,8 @@ test('a lamp at night gathers one animal and shuts another', async ({ page }) =>
   await enter(page);
   await watchNotices(page);
   await outfit(page, { pack: [], worn: { belt: 'itm_field_lamp' } }, NIGHT);
-  await face(page, [-48.5, -8, -19], [-54, -11, -16]);
+  const [bx, by, bz] = await grounds(page, 'basin_furling_fan', 1);
+  await face(page, [bx + 5, by + 2, bz], [bx, by, bz]);
   await expect.poll(async () => (await look(page)).open, { timeout: 180000 }).toBeGreaterThan(0.8);
   expect((await look(page)).drawn).toEqual([]);
   await page.keyboard.press('l');
@@ -113,7 +115,7 @@ test('headlights gather them round a vehicle, and its motor sends them off', asy
   await enter(page);
   await watchNotices(page);
   const cell = { id: 1, vehicle: 'veh_manta', hull: 1, charge: 100, cargo: [], bays: [] };
-  const lies = { position: [-60, -10, -30], heading: 0.6, piloted: true };
+  const lies = { position: [-38, -7, -70], heading: 0.6, piloted: true };
   await outfit(page, { pack: [], fleet: [{ ...cell, ...lies }] }, NIGHT);
   await expect(page.locator('.helm-prompt')).toContainText('Leave the Manta', { timeout: 90000 });
   // It launches with its lights on.
@@ -143,13 +145,14 @@ test('an animal warns before it charges, and lets you leave', async ({ page }) =
   await enter(page);
   await watchNotices(page);
   await outfit(page, { pack: [] }, DAY);
-  const inside: Vec3 = [-74, -23.4, -5.8];
-  const home: Vec3 = [-75, -25, -11];
+  const [x, y, z] = await grounds(page, 'basin_warden');
+  const home: Vec3 = [x, y, z];
+  const inside: Vec3 = [x + 1, y + 1.6, z + 5.2];
   const mood = async () => (await look(page)).warden?.mood;
   await face(page, inside, home);
   await expect.poll(mood, { timeout: 180000, intervals: [100] }).toBe('warning');
   await noticed(page, 'A warning');
-  await face(page, [-72, -21, 1], home);
+  await face(page, [x + 3, y + 4, z + 13], home);
   await expect.poll(mood, { timeout: 90000 }).toBe('resting');
   expect((await look(page)).condition).toBe(1);
 
@@ -167,7 +170,7 @@ test('the largest animal is heard from the shore long before it is in sight', as
   await enter(page);
   await watchNotices(page);
   // It is on its way back from the other end of its round, and has just come within earshot.
-  await outfit(page, { pack: [] }, 432);
+  await outfit(page, { pack: [] }, 708);
   await pass(page, 1);
   const { giant } = await look(page);
   expect(giant?.far).toBeGreaterThan(60);

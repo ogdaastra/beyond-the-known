@@ -109,9 +109,12 @@ And across all of them:
 
 ## The mystery
 
-- **The whole discovery network.** 150 to 250 discoveries that each mean something. There are 78 today.
-  Each has a deliberate place, something you do, clear feedback and a purpose. Pickups, repeat scans and
-  recipes do not count.
+- **Fewer, better discoveries.** Under ten places worth finding in a whole region, far apart and unevenly
+  spread, so that a long walk can go by without one. Most are a single small thing you could walk past,
+  some are a small ruin or a wreck, and now and then one is large, with rooms and several finds inside.
+  Nothing points at them: a shape that does not fit, a sound, a light at night or an animal gives each one
+  away. The land between them is worth the walk by itself. The story needs what it needs and no more, and
+  there is no number to reach. The first three regions hold all of theirs.
 - **Threads across regions.** Something in one region changes what another one meant, and more than one
   order works.
 - **Optional mysteries.** Side routes, caves and small mysteries that nobody points out, in every region.
