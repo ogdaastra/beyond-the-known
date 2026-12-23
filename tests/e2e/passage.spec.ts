@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & { __BTK__?: GameServices };
 
@@ -7,7 +7,6 @@ for (const offset of [0.65, 1.05]) {
     'walk through the basin passage in both directions at standing height, offset ' +
       String(offset),
     async ({ page }) => {
-      test.slow();
       await page.setViewportSize({ width: 480, height: 270 });
       await page.goto('/?debug');
       await page.waitForFunction(

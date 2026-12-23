@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 
 test('lookdev loads only the review controls and exits to play', async ({ page }) => {
   const requests: string[] = [];

@@ -1,10 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import { enterGame } from '../enter-game';
 
 type Meter = Window & { musicStarts?: number[] };
 
 test('music starts on a gesture and the independent mix survives Continue', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.addInitScript(() => {
     const starts: number[] = [];

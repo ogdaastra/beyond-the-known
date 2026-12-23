@@ -13,8 +13,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env['CI']),
   retries: process.env['CI'] ? 1 : 0,
-  // A CI runner draws in software, several times slower than a desk machine. test.slow() triples this.
-  timeout: process.env['CI'] ? 240_000 : 30_000,
+  // The longest test takes under a minute. Nothing may raise this: a test that needs longer is
+  // drawing a picture that it does not read (tests/e2e/play.ts), or is more than one test.
+  timeout: 120_000,
   expect: { timeout: process.env['CI'] ? 30_000 : 5_000 },
   reporter: process.env['CI'] ? [['github'], ['list']] : 'list',
   use: {

@@ -1,9 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './play';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & { __BTK__?: GameServices };
 
 test('both sides of the submerged passages carry rooted growth and rocks', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './play';
 import type { ItemId } from '../../src/contracts';
 import { enterGame } from '../enter-game';
 import { enter, face, type Host } from './field';
@@ -34,7 +34,6 @@ async function listen(page: Page) {
 }
 
 test('nothing is written over the view from the first minute of a new game', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/');
   await enterGame(page);
@@ -53,7 +52,6 @@ test('nothing is written over the view from the first minute of a new game', asy
 test('finds, items, places and weather say nothing, and a thing to use shows only its key', async ({
   page,
 }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await enter(page);
   await page.keyboard.press('Escape');
@@ -115,7 +113,6 @@ test('finds, items, places and weather say nothing, and a thing to use shows onl
 test('the light and the colour of the sea follow the way into a place, and back out', async ({
   page,
 }) => {
-  test.slow();
   await page.setViewportSize({ width: 320, height: 180 });
   await enter(page);
   const inside = (z: number) =>

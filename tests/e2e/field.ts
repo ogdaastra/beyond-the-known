@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
 
 export type Host = Window & { __BTK__?: GameServices };

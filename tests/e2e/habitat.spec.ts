@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
-import { enter, face, make, menu, outfit, prompt, save, type Host } from './field';
+import { enter, face, make, menu, outfit, pass, prompt, save, type Host } from './field';
 
 const builder = (page: Page) => page.locator('.build-prompt');
 const notices = (page: Page) => page.locator('.hud-notifications');
@@ -60,7 +60,6 @@ async function choose(page: Page, module: string) {
 test('a first shelter goes up on land, holds what is in it, and is still there next time', async ({
   page,
 }) => {
-  test.setTimeout(840000);
   await page.setViewportSize({ width: 640, height: 360 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -174,7 +173,6 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
 });
 
 test('a room on the sea bed drains, and there is air to breathe in it', async ({ page }) => {
-  test.setTimeout(720000);
   await page.setViewportSize({ width: 640, height: 360 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -190,8 +188,10 @@ test('a room on the sea bed drains, and there is air to breathe in it', async ({
     }),
     handled: ['itm_alloy_plate'],
   });
-  await face(page, [-38, -12, -143], [-44, -13.6, -149]);
+  await face(page, [-41, -12, -146], [-47, -13.6, -152]);
   await choose(page, 'Round room');
+  // The current carries a swimmer while the list is open, so line up again.
+  await face(page, [-41, -12, -146], [-47, -13.6, -152]);
   await expect(builder(page)).toContainText('E · Build round room');
   await page.keyboard.press('e');
   await expect(builder(page)).toBeHidden();
@@ -204,6 +204,7 @@ test('a room on the sea bed drains, and there is air to breathe in it', async ({
   // The side that faces the player is the one at -X.
   await face(page, at(-8, 0.4, 0), at(-3, 1.2, 0));
   await choose(page, 'Airlock');
+  await face(page, at(-8, 0.4, 0), at(-3, 1.2, 0));
   await expect(builder(page)).toContainText('E · Build airlock');
   await page.keyboard.press('e');
   await expect.poll(async () => (await home(page)).pieces.length).toBe(2);
@@ -214,6 +215,8 @@ test('a room on the sea bed drains, and there is air to breathe in it', async ({
   await page.keyboard.press('e');
   await expect(prompt(page)).toContainText('Airlock working');
   await expect(notices(page)).toContainText('Dry, warm air', { timeout: 120000 });
+  // Somebody pressed against one door keeps the other from shutting, so let it finish first.
+  await pass(page, 4);
   // Walking, not swimming, and through to the room itself.
   await face(page, at(-4.2, 0.1, 0), at(0, 1.6, 0));
   await page.keyboard.down('w');

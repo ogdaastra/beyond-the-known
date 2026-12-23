@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './play';
 import { enter, face, feed, ground, menu, outfit, pass, prompt, save, type Host } from './field';
 
 const sled = [39, 71] as const;
@@ -25,7 +25,6 @@ async function reach(
 }
 
 test('a sled is opened, read and cut, once each, and stays that way', async ({ page }) => {
-  test.setTimeout(600000);
   await page.setViewportSize({ width: 640, height: 360 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -74,7 +73,6 @@ test('a sled is opened, read and cut, once each, and stays that way', async ({ p
 });
 
 test('the skimmer pulls a swimmer, spends its charge and takes a cell', async ({ page }) => {
-  test.setTimeout(600000);
   await page.setViewportSize({ width: 640, height: 360 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

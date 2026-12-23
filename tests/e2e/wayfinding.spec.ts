@@ -1,11 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & { __BTK__?: GameServices };
 
 test('follow the fins from the starting view to the open swim and lower approach', async ({
   page,
 }) => {
-  test.setTimeout(360000);
   await page.setViewportSize({ width: 360, height: 203 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));

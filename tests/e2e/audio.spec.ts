@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { AudioCueId, GameServices } from '../../src/contracts';
 
 type AudioWindow = Window & { __BTK__?: GameServices; panners?: PannerNode[] };
@@ -35,7 +35,6 @@ test('a gesture unlocks sound and a positional cue uses the live camera', async 
 });
 
 test('water cues follow the camera and respect captions even before unlock', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   type WaterWindow = AudioWindow & { filter?: BiquadFilterNode };
   await page.addInitScript(() => {
@@ -87,7 +86,6 @@ test('water cues follow the camera and respect captions even before unlock', asy
 });
 
 test('basin dive cues sound once per phase and recover on a real swim', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as AudioWindow).__BTK__));

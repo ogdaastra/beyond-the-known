@@ -1,6 +1,6 @@
 import { enterGame } from '../enter-game';
 import { openCrossing } from './crossing-input';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
 
 type SoundWindow = Window & {
@@ -29,7 +29,6 @@ test.beforeEach(async ({ page }) => {
 test('default coastal recordings fade from air to surf to deep water and back', async ({
   page,
 }) => {
-  test.slow();
   const files: string[] = [];
   page.on('request', (r) => {
     if (r.url().endsWith('.ogg')) files.push(r.url());
@@ -89,7 +88,6 @@ test('missing surf leaves both other loops running on the default page', async (
 test('a return swim keeps the same recording loops across the region boundary', async ({
   page,
 }) => {
-  test.slow();
   await page.goto('/?debug');
   await page.waitForFunction(() => !!(window as SoundWindow).__BTK__);
   await page.keyboard.press('z');
@@ -127,7 +125,6 @@ test('a return swim keeps the same recording loops across the region boundary', 
 });
 
 test('the exposed path changes the wind and captions the return to the shore', async ({ page }) => {
-  test.slow();
   await page.goto('/?debug');
   await page.waitForFunction(() => !!(window as SoundWindow).__BTK__);
   await page.keyboard.press('z');

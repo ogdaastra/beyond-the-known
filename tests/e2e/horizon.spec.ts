@@ -1,12 +1,14 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { BufferGeometry } from 'three';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & { __BTK__?: GameServices };
 
+// Reads the picture, so it needs one.
+test.use({ picture: true });
+
 test('both profiles clear the upper rim and leave a third of the horizon open', async ({
   page,
 }) => {
-  test.slow();
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
   await page.waitForFunction(() => {

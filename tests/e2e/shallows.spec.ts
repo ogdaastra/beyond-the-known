@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & { __BTK__?: GameServices };
 for (const [depth, x, z, yaw, pitch] of [
@@ -8,7 +8,6 @@ for (const [depth, x, z, yaw, pitch] of [
   test(
     'the ' + depth + ' swim clears the first rock pair and reaches the shelf',
     async ({ page }) => {
-      test.slow();
       await page.setViewportSize({ width: 360, height: 203 });
       await page.goto('/?debug');
       await page.waitForFunction(() => Boolean((window as Host).__BTK__));

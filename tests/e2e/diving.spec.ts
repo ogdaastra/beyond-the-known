@@ -1,11 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import { observeStroke } from './hand-motion';
 import type { GameServices } from '../../src/contracts';
 
 type Host = Window & { __BTK__?: GameServices };
 
 test('dive, hover in open water and swim back up in the default basin', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
   await page.waitForFunction(() => !!(window as Host).__BTK__);
@@ -48,7 +47,6 @@ test('dive, hover in open water and swim back up in the default basin', async ({
 });
 
 test('streamlined descent covers four metres in a second then brakes', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/?debug');
   await page.waitForFunction(() => !!(window as Host).__BTK__);

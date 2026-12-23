@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './play';
 import { observeStroke } from './hand-motion';
 import type { GameServices } from '../../src/contracts';
 
@@ -9,7 +9,6 @@ type Host = Window & {
 };
 
 test('climb both basin faces and walk onto the upper landing', async ({ page }) => {
-  test.slow();
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
   await page.waitForFunction(() => (window as Host).__BTK_STATUS__?.ready);
