@@ -334,3 +334,33 @@ test('plates give away a vehicle, and only then the modules made for it', () => 
   expect(learned()).toEqual(['veh_skiff', 'make_pod']);
   expect(kit.known().map(({ id }) => id)).toEqual(['make_pod']);
 });
+
+test('a drive changes places with the one in a cradle, and nothing is lost for want of room', () => {
+  const drive = (id: string): ItemDefinition => ({
+    ...base,
+    id,
+    name: id,
+    category: 'equipment',
+    stack: 1,
+    equipment: { slot: 'drive', effects: { driveSpeed: 6 } },
+  });
+  const kit = new Expedition(
+    { items: [...items, drive('short'), drive('long')], recipes: [], salvage: [] },
+    { emit: vi.fn() },
+    () => 0,
+  );
+  expect(kit.driveAt()).toBeNull();
+  // Out of the cradle and straight into the hands.
+  expect(kit.swapDrive('short')).toBe(true);
+  expect([kit.driveAt(), kit.loadout.driveSpeed]).toEqual(['short', 6]);
+  expect(kit.swapDrive('long')).toBe(true);
+  expect(kit.worn.get('drive')).toBe('long');
+  expect(kit.pack.used).toBe(0);
+  expect(kit.swapDrive(null)).toBe(true);
+  expect([kit.driveAt(), kit.loadout.driveSpeed]).toEqual([null, 0]);
+  // One that is only carried counts as well.
+  kit.gather([{ item: 'short', count: 1 }]);
+  expect(kit.driveAt()).toBe('short');
+  expect(kit.swapDrive('long')).toBe(true);
+  expect([kit.pack.count('short'), kit.worn.get('drive')]).toEqual([0, 'long']);
+});

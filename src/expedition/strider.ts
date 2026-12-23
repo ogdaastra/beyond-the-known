@@ -756,12 +756,14 @@ export class Strider {
     const nose = a.set(0, 0, -way).applyQuaternion(this.turn);
     const flat = Math.hypot(nose.x, nose.z) || 1;
     const { x, y, z } = this.position;
+    // Whoever is in too deep already may always go where it is shallower.
+    const wet = this.land.water(x, y - RADIUS, z);
     for (const reach of [1.2, 2.4 + pace * 0.45]) {
       const [px, pz] = [x + (nose.x / flat) * reach, z + (nose.z / flat) * reach];
       if (!this.land.charted(px + (nose.x / flat) * 1.5, pz + (nose.z / flat) * 1.5)) return 'edge';
       const bed = this.land.ray([px, y + 1, pz], DOWN, 9);
       const low = bed ? bed.point[1] : y - 8;
-      if (this.land.water(px, low + 0.02, pz) > wade) return 'water';
+      if (this.land.water(px, low + 0.02, pz) > Math.max(wade, wet)) return 'water';
     }
     return null;
   }

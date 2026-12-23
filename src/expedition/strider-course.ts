@@ -10,6 +10,8 @@ const BEARINGS = [0, 0.2, -0.2, 0.42, -0.42, 0.7, -0.7, 1, -1, 1.35, -1.35];
 /** The nearest that anything may be to the way it takes. */
 const NEED = 5;
 const LOOK = 0.18;
+/** Times it backs off from the same place before it gives up. */
+const TRIES = 3;
 const DOWN: Vec3 = [0, -1, 0];
 const FLAT: Wheel = { forward: 0, right: 0, brake: true, fast: false, quiet: false };
 
@@ -31,6 +33,12 @@ export class Course {
   private clear = 0;
   private lost = 0;
   private speed = 0;
+  private stuck = 0;
+  private backing = 0;
+  private tries = 0;
+  /** Metres it keeps on either side beyond its own width, for a while after it was caught. */
+  private berth = 0;
+  private freed = 0;
   ending: Ending | null = null;
 
   constructor(
@@ -53,6 +61,21 @@ export class Course {
       return FLAT;
     }
     this.lost = 0;
+    // Caught on a corner that it had not felt. It backs off and gives the place more room.
+    this.stuck = this.speed > 0.15 && Math.abs(rover.pace) < 0.35 ? this.stuck + dt : 0;
+    if (this.stuck > 1.2) {
+      this.stuck = 0;
+      this.speed = 0;
+      if (++this.tries > TRIES) this.ending = 'wall';
+      this.backing = 1.8;
+      this.berth = 0.5;
+    }
+    if (this.backing > 0) {
+      this.backing -= dt;
+      if (this.backing <= 0) this.since = LOOK;
+      return { ...FLAT, forward: -0.35, brake: false };
+    }
+    if (this.berth > 0 && (this.freed += dt) > 6) this.berth = this.freed = this.tries = 0;
     // It slows for a bend and for whatever is close.
     const goal = pace * Math.min(1, this.clear / 9) * (1 - 0.45 * Math.min(1, Math.abs(error)));
     this.speed += Math.max(-2 * dt, Math.min(1.2 * dt, goal - this.speed));
@@ -123,8 +146,12 @@ export class Course {
       if (Math.abs(left - right) > TRACK * 1.1) return stop('drop');
       if (middle - (left + right) / 2 > 0.42) return stop('wall');
       // Shoulders and roof need room as well.
-      for (const side of [-BODY.wide, BODY.wide])
-        for (const up of [0.75, 2.3]) {
+      for (const [half, up] of [
+        [TRACK + 0.32, 0.75],
+        [BODY.wide, 2.3],
+      ] as const)
+        for (const way of [-1, 1]) {
+          const side = way * (half + this.berth);
           const start: Vec3 = [px + sx * side, level + up, pz + sz * side];
           const climb = (middle - level) / step;
           const long = Math.hypot(1, climb);

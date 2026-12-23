@@ -260,15 +260,17 @@ export class Fleet {
 
   /** Why it has to stay whole, or null. */
   hold(vessel: Vessel): string | null {
-    return vessel.piloted || vessel.aboard
-      ? 'You are aboard it.'
-      : vessel.cradle
-        ? 'Take what is in its cradle first.'
-        : vessel.cargo.used
-          ? 'Empty its hold first.'
-          : vessel.bays.used
-            ? 'Take its modules out first.'
-            : null;
+    return vessel.piloted
+      ? 'You are at its controls.'
+      : vessel.aboard
+        ? 'You are aboard it.'
+        : vessel.cradle
+          ? 'Take what is in its cradle first.'
+          : vessel.cargo.used
+            ? 'Empty its hold first.'
+            : vessel.bays.used
+              ? 'Take its modules out first.'
+              : null;
   }
   remove(vessel: Vessel): void {
     this.vessels.splice(this.vessels.indexOf(vessel), 1);

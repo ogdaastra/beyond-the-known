@@ -64,7 +64,7 @@ function outfit(homes: HomeSave[], vessels: Vec3[] = []) {
   );
   fleet.berths = () => habitats.berths();
   for (const [i, position] of vessels.entries()) {
-    const definition = crafts[0];
+    const definition = crafts.find(({ craft }) => craft === 'manta');
     if (!definition) throw new Error('No vehicle');
     fleet.launch({ definition, at: position, heading: i, problem: null });
   }
@@ -116,6 +116,31 @@ it('sets walkers on dry ground, divers in deep enough water, and hulls clear of 
   const diver = await resettle(kit, { position: [0, -30, -100], wet: true }, survey());
   expect(diver[1]).toBeGreaterThan(-15.5);
   expect(kit.fleet.vessels[0]?.position[1]).toBeCloseTo(-14.7);
+});
+
+it('puts a rover on ground that carries it, with whoever is in it, and ends its course', async () => {
+  const kit = outfit([]);
+  const definition = crafts.find(({ craft }) => craft === 'strider');
+  if (!definition) throw new Error('No rover');
+  const { fleet } = kit;
+  const vessel = fleet.launch({ definition, at: [40, 6, 40], heading: 1, problem: null });
+  vessel.aboard = { feet: [0, 0.4, 1], yaw: 0 };
+  vessel.course = 1;
+  const stand = (x: number, z: number, heading: number) =>
+    height(x, z) > 0 && height(x, z) < 7
+      ? {
+          position: [x, height(x, z) + 0.55, z] as Vec3,
+          turn: [0, Math.sin(heading / 2), 0, Math.cos(heading / 2)] as const,
+        }
+      : null;
+  const at = await resettle(kit, { position: [40, 8, 40], wet: false }, survey({ stand }));
+  const [x, y, z] = vessel.position;
+  expect(at).toEqual([x, y, z]);
+  expect(Math.hypot(x - 40, z - 40)).toBeGreaterThan(13);
+  expect(y).toBeCloseTo(height(x, z) + 0.55);
+  expect(vessel.heading).toBeCloseTo(1);
+  expect(vessel.course).toBeNull();
+  expect(vessel.aboard).not.toBeNull();
 });
 
 it('goes back to the landing when there is nowhere nearer, and loses nothing if land is missing', async () => {
