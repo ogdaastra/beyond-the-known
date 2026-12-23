@@ -8,8 +8,6 @@ import {
   type Material,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
-import { installSiteBounce } from './site-light';
-import { contactShade, type Footprint } from './contact-shade';
 import type { Finish } from './materials/coast';
 
 /** Three includes defines in its program key, even before the colour map decodes. */
@@ -199,7 +197,12 @@ const onSteep = `
   #endif
   #ifdef USE_MAP
     vec4 sampledDiffuseColor = texture2D(map, vMapUv);
-    #ifdef BTK_PROJECT
+    #if defined(BTK_LAND)
+      // The land has no seams to hide, so its map is laid on by place alone.
+      sampledDiffuseColor = texture2D(map, vec2(seaPosition.x + 0.38 * seaPosition.z, seaPosition.z - 0.38 * seaPosition.x) * 0.125);
+      const float laid = 0.125;
+      float steep = 1.0 - smoothstep(0.66, 0.86, abs(outward.y));
+    #elif defined(BTK_PROJECT)
       sampledDiffuseColor = texture2D(map, seaPosition.xz * 0.31);
       const float laid = 0.31;
       float steep = 1.0 - smoothstep(0.5, 0.8, abs(outward.y));
@@ -233,8 +236,6 @@ const onSteep = `
 
 export function createRelief() {
   let map: DataTexture | undefined;
-  let contact: DataTexture | undefined;
-  let field: DataTexture | undefined;
   const fine = { value: true };
   const wetness = { value: 0 };
   const wetSheen = { value: new Color() };
@@ -250,16 +251,11 @@ export function createRelief() {
     get grain() {
       return (map ??= reliefMap());
     },
-    bake(stones: readonly Footprint[], sites?: DataTexture) {
-      field = sites;
-      contact ??= contactShade(stones);
-    },
     setDetail(enabled: boolean) {
       fine.value = enabled;
     },
     install(material: Material, shader: WebGLProgramParametersWithUniforms) {
       if (material.defines?.['BTK_STONE'] === undefined) return;
-      if (field) installSiteBounce(shader, field);
       shader.uniforms['coastRelief'] = { value: this.grain };
       shader.uniforms['fineRelief'] = fine;
       shader.uniforms['wetness'] = wetness;
@@ -271,20 +267,8 @@ export function createRelief() {
         shader.fragmentShader.replace('#include <normal_fragment_maps>', surface);
       if (material.defines['BTK_STONE'] === 0 || 'BTK_PROJECT' in material.defines)
         shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', onSteep);
-      if (contact && material.defines['BTK_STONE'] === 0) {
-        shader.uniforms['groundContact'] = { value: contact };
-        shader.fragmentShader =
-          'uniform sampler2D groundContact;\n' +
-          shader.fragmentShader.replace(
-            '#include <emissivemap_fragment>',
-            `#include <emissivemap_fragment>
-          float contact = texture2D(groundContact, seaPosition.xz / 256.0 + 0.5).r;
-          diffuseColor.rgb *= 1.0 - contact * vec3(0.89, 0.79, 0.59);`,
-          );
-      }
     },
     dispose() {
-      contact?.dispose();
       map?.dispose();
     },
   };

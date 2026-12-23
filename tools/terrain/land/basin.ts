@@ -1,0 +1,1220 @@
+import { clamp, noise, roll, rough, smooth } from '../noise';
+import type { Line } from '../ground';
+import {
+  blob,
+  bore,
+  boulder,
+  causeway,
+  cutting,
+  mesa,
+  passage,
+  pavement,
+  road,
+  shaft,
+  type P2,
+  type Piece,
+  type Step,
+} from '../shapes';
+import type { Cover } from '../world';
+
+/**
+ * The first region. Hard dark rock lies over softer pale rock all through it, so water and weather
+ * have worked in underneath: that is where the caves, the overhangs and the fallen blocks are.
+ *
+ * Going round it: the landing lies between a sandy bay and a terrace, with a gorge to the west of
+ * it and a high ridge to the east. South of the terrace are a flat-topped hill and a wide meadow
+ * with a tarn. The tarn drains into a hole and runs under a limestone pavement to a drowned pit and
+ * the sea. Further west the land opens out into ash flats, breaks up into tall fins, and ends in
+ * sea cliffs.
+ */
+
+/** Open ground, as [x, z, level]. */
+export const lines: readonly Line[] = [
+  // The shore, from west to east.
+  [
+    [-384, -52, -12],
+    [-330, -72, -10],
+    [-290, -78, -10],
+    [-240, -100, -11],
+    [-170, -112, -12],
+    [-110, -100, -12],
+  ],
+  [
+    [-84, -20, -4],
+    [-74, 8, 0],
+    [-60, 30, 0],
+    [-42, 43, 0],
+    [-14, 47, 0],
+    [9, 38, 0],
+    [22, 18, 0],
+    [27, -8, 0],
+    [40, -34, 0],
+    [56, -62, 0],
+    [78, -88, 0],
+    [104, -100, -2],
+    [140, -104, -6],
+  ],
+  // The floor of the bay, and the channel that leads out of it.
+  [
+    [-30, 26, -2.5],
+    [-34, 6, -5.5],
+    [-36, -20, -9.5],
+    [-34, -50, -12.5],
+    [-30, -80, -14],
+    [-30, -110, -15],
+    [-30, -128, -15.5],
+  ],
+  [
+    [0, -20, -6],
+    [6, -60, -9],
+    [30, -100, -11],
+    [40, -128, -12],
+  ],
+  [
+    [-66, -20, -8],
+    [-70, -60, -11],
+    [-84, -100, -14],
+  ],
+  // Beach, then the dunes of the long strand.
+  [
+    [-60, 48, 2],
+    [-30, 56, 2.6],
+    [0, 55, 2.8],
+    [24, 40, 2.4],
+    [40, 6, 2.4],
+    [56, -24, 2.6],
+    [76, -58, 2.2],
+    [92, -78, 1.8],
+  ],
+  [
+    [34, 50, 5],
+    [54, 22, 5.5],
+    [66, -10, 4.6],
+    [80, -44, 4],
+  ],
+  [
+    [78, 34, 9],
+    [80, 6, 7],
+    [90, -30, 6],
+  ],
+  // The landing.
+  [
+    [-6, 74, 7.6],
+    [6, 72, 8],
+    [30, 70, 8],
+    [52, 76, 8.4],
+    [66, 84, 9.4],
+  ],
+  [
+    [2, 88, 8],
+    [30, 90, 8],
+    [50, 96, 8.6],
+  ],
+  // River: under the hill, across the terrace, through the gorge and over the beach.
+  [
+    [6, 244, 17],
+    [-14, 236, 16],
+    [-40, 222, 14.6],
+    [-58, 200, 13],
+    [-60, 170, 10],
+    [-57, 140, 7.4],
+    [-54, 110, 4.4],
+    [-50, 86, 2.6],
+    [-46, 62, 1.1],
+    [-42, 46, 0.1],
+  ],
+  // Behind the terrace cliffs the ground comes up level with their tops.
+  [
+    [24, 214, 17.6],
+    [60, 216, 18.6],
+    [84, 220, 21],
+  ],
+  [
+    [-86, 226, 16.8],
+    [-130, 236, 16.4],
+    [-190, 236, 17],
+    [-236, 226, 18],
+  ],
+  // The meadow and the tarn in the middle of it.
+  [
+    [-150, 318, 12.4],
+    [-162, 300, 12],
+    [-146, 288, 12.6],
+  ],
+  [
+    [-150, 262, 14.6],
+    [-104, 276, 15.4],
+    [-92, 316, 16],
+    [-130, 344, 16.4],
+    [-184, 344, 16.8],
+    [-206, 312, 16.2],
+    [-196, 274, 15.4],
+    [-150, 262, 14.6],
+  ],
+  [
+    [-60, 268, 17.4],
+    [-58, 310, 19],
+    [-70, 350, 21],
+  ],
+  // The ash flats, higher and higher to the south.
+  [
+    [-250, 214, 17],
+    [-250, 260, 18],
+    [-252, 306, 20],
+  ],
+  [
+    [-300, 214, 15],
+    [-304, 250, 18],
+    [-308, 284, 22],
+  ],
+  [
+    [-340, 214, 14],
+    [-344, 260, 19],
+    [-346, 310, 27],
+  ],
+  // Under the fins.
+  [
+    [-272, 80, 13],
+    [-300, 130, 12],
+    [-324, 180, 13],
+  ],
+  [
+    [-262, 200, 16.4],
+    [-262, 140, 14.6],
+    [-262, 78, 12],
+  ],
+  // Saddle between the pavement and the headland, and the slot that runs down west of it.
+  [
+    [-96, 36, 3],
+    [-120, 26, 6.6],
+    [-150, 22, 8.4],
+    [-186, 20, 7],
+    [-216, 14, 4.4],
+    [-234, -6, 1],
+    [-240, -30, -3],
+  ],
+  [
+    [-90, 64, 4],
+    [-150, 44, 9],
+    [-205, 44, 8],
+    [-246, 44, 8.6],
+  ],
+  // West of the land there is only sea.
+  [
+    [-364, -40, -14],
+    [-368, 40, -13],
+    [-368, 130, -13],
+    [-366, 220, -12],
+    [-368, 300, -11],
+    [-370, 384, -10],
+  ],
+  [
+    [-352, 214, 8],
+    [-354, 270, 11],
+    [-356, 330, 15],
+  ],
+  // Under the ridge and the hills in the south.
+  [
+    [118, -70, 4],
+    [112, 0, 8],
+    [112, 80, 10],
+    [112, 160, 18],
+    [110, 260, 22],
+    [110, 384, 24],
+  ],
+  [
+    [-340, 372, 28],
+    [-260, 372, 26],
+    [-150, 372, 22],
+    [-60, 376, 24],
+    [40, 380, 26],
+  ],
+  [
+    [-340, 440, 34],
+    [-100, 440, 34],
+    [110, 440, 34],
+  ],
+];
+
+/** Small shapes on the open ground: dunes, ripples of ash, hummocks and hollows. */
+export function detail(x: number, z: number, y: number): number {
+  let more = 0.5 * rough(x / 26, 2, z / 26) * smooth(Math.abs(y), 0.4, 3);
+  more += 0.16 * rough(x / 7, 3, z / 7);
+  // The landing itself is level.
+  const pad = 1 - smooth(Math.hypot((x - 18) / 1.25, z - 80), 9, 20);
+  // Dunes lie across the wind on the strand, with a long side and a steep one.
+  const strand = smooth(x, 28, 44) * (1 - smooth(x, 78, 92)) * (1 - smooth(z, 34, 52)) * smooth(y, 1.2, 3);
+  if (strand > 0) {
+    const run = (0.86 * x - 0.51 * z + 5 * noise(x / 31, 4, z / 31)) / 19;
+    const part = run - Math.floor(run);
+    more += strand * 2.1 * (part < 0.7 ? part / 0.7 : (1 - part) / 0.3) - strand * 0.8;
+  }
+  const flats = smooth(-x, 236, 262) * smooth(z, 206, 226) * (1 - smooth(z, 350, 372)) * smooth(y, 6, 10);
+  if (flats > 0) {
+    const run = (0.42 * x + 0.91 * z + 9 * noise(x / 47, 5, z / 47)) / 34;
+    const part = run - Math.floor(run);
+    more += flats * (3.2 * (part < 0.74 ? smooth(part, 0, 0.74) : 1 - smooth(part, 0.74, 1)) - 1.3);
+  }
+  // The meadow is hummocky where it is not wet.
+  const meadow = smooth(-x, 60, 90) * (1 - smooth(-x, 214, 236)) * smooth(z, 240, 256) * (1 - smooth(z, 340, 360));
+  more += meadow * 0.5 * smooth(y, 13.4, 15) * noise(x / 6, 7, z / 6);
+  // Sea bed: long bars of sand.
+  if (y < -1) more += 0.7 * noise(x / 17, 6, z / 34) * smooth(-y, 1, 5);
+  return more * (1 - pad) + (8 - y) * pad;
+}
+
+const karst: readonly P2[] = [
+  [-262, 74],
+  [-240, 62],
+  [-214, 50],
+  [-182, 58],
+  [-152, 52],
+  [-120, 64],
+  [-94, 78],
+  [-80, 102],
+  [-72, 134],
+  [-70, 168],
+  [-76, 204],
+  [-96, 232],
+  [-150, 244],
+  [-214, 238],
+  [-258, 214],
+  [-250, 180],
+  [-254, 130],
+];
+const terrace: readonly P2[] = [
+  [-46, 132],
+  [-32, 116],
+  [-8, 107],
+  [20, 105],
+  [42, 111],
+  [60, 106],
+  [80, 118],
+  [96, 160],
+  [90, 214],
+  [40, 224],
+  [2, 226],
+  [-30, 214],
+  [-46, 184],
+];
+const ridge: readonly P2[] = [
+  [92, -74],
+  [112, -90],
+  [134, -92],
+  [137, -40],
+  [135, 20],
+  [134, 60],
+  [137, 104],
+  [146, 134],
+  [147, 200],
+  [140, 236],
+  [142, 300],
+  [146, 420],
+  [100, 420],
+  [90, 350],
+  [98, 306],
+  [90, 262],
+  [84, 214],
+  [90, 160],
+  [84, 128],
+  [92, 104],
+  [84, 82],
+  [90, 56],
+  [100, 38],
+  [97, 8],
+  [90, -22],
+  [96, -50],
+];
+const hill: readonly P2[] = [
+  [-30, 272],
+  [-10, 256],
+  [18, 249],
+  [48, 252],
+  [72, 266],
+  [84, 292],
+  [80, 324],
+  [60, 348],
+  [28, 358],
+  [-6, 350],
+  [-28, 330],
+  [-37, 300],
+];
+const shoulder: readonly P2[] = [
+  [-46, 282],
+  [-36, 262],
+  [44, 246],
+  [100, 250],
+  [110, 330],
+  [92, 380],
+  [20, 384],
+  [-30, 366],
+  [-50, 330],
+];
+const headland: readonly P2[] = [
+  [-230, -68],
+  [-206, -86],
+  [-172, -96],
+  [-132, -92],
+  [-106, -74],
+  [-96, -46],
+  [-101, -18],
+  [-122, -4],
+  [-150, -12],
+  [-184, -4],
+  [-214, -14],
+  [-232, -40],
+];
+const westCliffs: readonly P2[] = [
+  [-352, 60],
+  [-356, 20],
+  [-347, -18],
+  [-324, -42],
+  [-292, -56],
+  [-264, -48],
+  [-250, -24],
+  [-249, 12],
+  [-254, 40],
+  [-268, 62],
+  [-300, 72],
+  [-330, 70],
+];
+const southHills: readonly P2[] = [
+  [-420, 420],
+  [-420, 378],
+  [-356, 372],
+  [-330, 384],
+  [-280, 376],
+  [-236, 362],
+  [-196, 370],
+  [-150, 360],
+  [-104, 366],
+  [-66, 358],
+  [-20, 376],
+  [40, 372],
+  [96, 366],
+  [140, 372],
+  [140, 430],
+];
+const seaCliffs: readonly P2[] = [
+  [-356, 66],
+  [-340, 62],
+  [-342, 110],
+  [-338, 160],
+  [-342, 206],
+  [-346, 260],
+  [-344, 320],
+  [-344, 400],
+  [-364, 400],
+  [-360, 330],
+  [-363, 270],
+  [-358, 210],
+  [-362, 150],
+  [-357, 100],
+];
+const garden: readonly P2[] = [
+  [-342, 300],
+  [-316, 288],
+  [-284, 292],
+  [-264, 312],
+  [-262, 344],
+  [-276, 372],
+  [-340, 380],
+  [-350, 340],
+];
+
+/** Tall fins with corridors between them: [x, z, half length, half width, level, turn]. */
+const fins: readonly (readonly [number, number, number, number, number, number])[] = [
+  [-276, 104, 24, 3.6, 24, 0.24],
+  [-283, 150, 22, 4.2, 27, 0.16],
+  [-290, 98, 26, 3.4, 27, 0.3],
+  [-297, 146, 20, 3.4, 30, 0.2],
+  [-303, 188, 17, 4, 25, 0.1],
+  [-304, 104, 24, 4.4, 30, 0.26],
+  [-311, 156, 24, 3.6, 28, 0.2],
+  [-319, 106, 23, 3.4, 26, 0.3],
+  [-325, 150, 21, 4.2, 31, 0.14],
+  [-322, 190, 16, 3.4, 24, 0.22],
+  [-333, 112, 18, 3.4, 28, 0.2],
+];
+const finShape = ([x, z, long, half, , turn]: (typeof fins)[number]): P2[] => {
+  const c = Math.cos(turn),
+    s = Math.sin(turn);
+  return (
+    [
+      [-half * 0.3, -long],
+      [half, -long * 0.7],
+      [half * 1.1, long * 0.2],
+      [half * 0.6, long * 0.9],
+      [-half * 0.2, long],
+      [-half, long * 0.6],
+      [-half * 1.15, -long * 0.1],
+      [-half * 0.8, -long * 0.8],
+    ] as const
+  ).map(([a, b]) => [x + a * c + b * s, z - a * s + b * c]);
+};
+
+const river: readonly Step[] = [
+  [6, 16.4, 246, 3],
+  [-14, 15.4, 236, 2.4],
+  [-40, 14, 222, 2.6],
+  [-56, 12.4, 202, 3],
+  [-61, 9.6, 180, 3.4],
+  [-58, 8, 158, 4],
+  [-60, 6.4, 138, 3.2],
+  [-55, 4, 114, 4.4],
+  [-51, 2.2, 90, 5],
+  [-46, 0.8, 64, 4],
+  [-42, -0.6, 44, 5],
+];
+
+export function pieces(height: (x: number, z: number) => number): Piece[] {
+  const list: Piece[] = [];
+  /** Broken blocks that came off a cliff, along a line at the foot of it. */
+  const fallen = (
+    line: readonly P2[],
+    count: number,
+    [least, most]: readonly [number, number],
+    seed: number,
+    spread = 5,
+  ) => {
+    for (let i = 0; i < count; i++) {
+      const at = roll(i, seed) * (line.length - 1);
+      const n = Math.min(line.length - 2, Math.floor(at));
+      const [ax, az] = line[n] ?? [0, 0],
+        [bx, bz] = line[n + 1] ?? [0, 0];
+      const x = ax + (bx - ax) * (at - n) + (roll(i, seed, 1) - 0.5) * 2 * spread,
+        z = az + (bz - az) * (at - n) + (roll(i, seed, 2) - 0.5) * 2 * spread;
+      const size = least + (most - least) * roll(i, seed, 3) ** 2.2;
+      list.push(boulder([x, height(x, z) + size * 0.2, z], size, seed * 100 + i));
+    }
+  };
+
+  // The big blocks of land.
+  list.push(
+    mesa(karst, {
+      top: (x, z) => 17.2 + 1.8 * smooth(z, 60, 200) - 1.4 * smooth(-x, 220, 262),
+      foot: 0,
+      soft: [
+        [8.5, 3.4, 3.4],
+        [2, 2, 1.6],
+      ],
+      wander: 1.3,
+      paint: 'rock',
+    }),
+    mesa(terrace, {
+      top: (x, z) => 16.8 + 1.4 * smooth(z, 120, 214) + 2.4 * smooth(x, 50, 90),
+      foot: 0,
+      soft: [[9.8, 2.6, 3.2]],
+      wander: 1.2,
+    }),
+    mesa(ridge, {
+      top: (x, z) =>
+        30 +
+        12 * smooth(z, -40, 90) +
+        5 * noise(x / 26, 1, z / 26) -
+        15 * smooth(z, 204, 236) +
+        10 * smooth(z, 250, 330),
+      foot: -14,
+      soft: [
+        [9, 3.2, 2.8],
+        [25, 2.6, 2.6],
+      ],
+      wander: 1.5,
+      paint: 'rock',
+    }),
+    mesa(shoulder, {
+      top: (x, z) => 29 + 2.4 * noise(x / 30, 4, z / 30) + 4 * smooth(x, 60, 100),
+      foot: 10,
+      soft: [[21, 2.6, 2.6]],
+      wander: 1.4,
+    }),
+    mesa(hill, {
+      top: (x, z) => 49.5 + 1.2 * noise(x / 22, 6, z / 22),
+      foot: 20,
+      soft: [
+        [33.5, 3, 3.6],
+        [43, 1.6, 1.8],
+      ],
+      wander: 1.2,
+      steep: 0.16,
+    }),
+    mesa(headland, {
+      top: (x, z) => 19 + 2.6 * smooth(-z, 20, 80) + 1.6 * noise(x / 30, 2, z / 30),
+      foot: -14,
+      soft: [
+        [1.2, 2.4, 3.6],
+        [10, 2.4, 2.4],
+      ],
+      wander: 1.5,
+      paint: 'rock',
+    }),
+    mesa(westCliffs, {
+      top: (x, z) => 22 + 3 * smooth(-x, 280, 350) + 1.8 * noise(x / 26, 3, z / 26) - 5 * smooth(z, 36, 66),
+      foot: -14,
+      soft: [
+        [1.4, 2.6, 4],
+        [12, 2.6, 2.6],
+      ],
+      wander: 1.6,
+    }),
+    mesa(seaCliffs, {
+      top: (x, z) => 18 + 3 * noise(x / 20, 8, z / 34) + 9 * smooth(z, 220, 330),
+      foot: -14,
+      soft: [
+        [1.2, 2.4, 3.2],
+        [10, 2.4, 2.2],
+      ],
+      wander: 1.6,
+      paint: 'rock',
+    }),
+    mesa(garden, {
+      top: (x, z) => 36 + 3 * noise(x / 18, 9, z / 18),
+      foot: 8,
+      soft: [[25, 2.8, 2.6]],
+      wander: 1.6,
+      paint: 'rock',
+    }),
+    mesa(southHills, {
+      top: (x, z) => 50 + 9 * noise(x / 34, 5, z / 34) + 14 * smooth(z, 376, 404),
+      foot: 8,
+      soft: [
+        [27, 3, 3],
+        [40, 2.6, 2.6],
+      ],
+      wander: 1.8,
+      paint: 'rock',
+    }),
+    ...fins.map((fin) =>
+      mesa(finShape(fin), {
+        top: (x, z) => fin[4] + 2 * noise(x / 9, fin[0], z / 9),
+        foot: 4,
+        soft: [[15.5, 2.6, 1.3]],
+        wander: 0.6,
+        steep: 0.04,
+        k: 1.2,
+        paint: 'rock',
+      }),
+    ),
+  );
+
+  // Scree and fallen blocks at the feet of the cliffs.
+  fallen([[-30, 100], [-6, 99], [30, 98], [58, 98]], 16, [0.7, 2.6], 11, 3);
+  fallen([[-236, 52], [-200, 42], [-150, 42], [-110, 54], [-84, 80]], 26, [0.8, 3], 12, 4);
+  fallen([[84, 116], [80, 84], [86, 52], [90, 0], [84, -24]], 18, [0.8, 3.2], 13, 4);
+  fallen([[-54, 268], [-56, 300], [-58, 340]], 14, [0.8, 2.8], 14, 4);
+  fallen([[-232, -80], [-170, -106], [-120, -98], [-92, -60]], 22, [1.2, 4.2], 15, 6);
+  fallen([[-366, 60], [-366, 10], [-350, -40], [-300, -66], [-256, -50]], 26, [1.2, 4.6], 16, 6);
+  fallen([[-268, 100], [-280, 130], [-298, 120], [-312, 130], [-316, 172]], 14, [0.6, 1.5], 17, 3);
+  fallen([[-96, 350], [-150, 352], [-200, 358], [-240, 350]], 18, [0.8, 3], 18, 4);
+
+  // ---- The gorge. It is narrower at the top than at the water. ----
+  list.push(
+    cutting(
+      river.map(([x, y, z, half]): Step => [x, y - 0.5, z, half]),
+      { lean: 0.02, belly: 2.6, wild: 0.9, top: 26, paint: 'gravel' },
+    ),
+    // The bridge that the river left when it broke through underneath.
+    causeway(
+      [
+        [-80, 17.8, 172, 2.6],
+        [-60, 17.2, 168, 1.9],
+        [-40, 17.4, 164, 2.6],
+      ],
+      { lean: -0.25, foot: 13.4, wild: 0.5, k: 2 },
+    ),
+  );
+  fallen([[-58, 186], [-60, 150], [-56, 118], [-50, 96]], 16, [0.6, 2.1], 21, 4);
+
+  // ---- Behind the landing: a dry overhang, and a crawl out of the back of it. ----
+  list.push(
+    blob([14, 9.4, 108], [17, 3.6, 8.5], { floor: 8.4, wild: 0.6, paint: 'soil' }),
+    passage(
+      [
+        [6, 8.6, 113, 1.3, 2.2],
+        [0, 9.2, 122, 1.1, 2],
+        [-6, 10, 132, 1.3, 2.4],
+        [0, 11, 143, 1.6, 2.8],
+      ],
+      { wild: 0.35 },
+    ),
+    blob([4, 13, 150], [9, 4.6, 7.5], { floor: 11.2, wild: 0.8 }),
+    // Down to the river on one side, and up into the light on the other.
+    passage(
+      [
+        [-2, 11.2, 152, 1.5, 2.6],
+        [-18, 10.4, 156, 1.4, 2.5],
+        [-34, 9.6, 153, 1.7, 2.8],
+        [-50, 8.8, 151, 2.4, 3.4],
+      ],
+      { wild: 0.5 },
+    ),
+    ...road(
+      [
+        [9, 11.4, 153, 1.6],
+        [18, 13.6, 160, 1.6],
+        [24, 16.4, 170, 2],
+        [27, 17.8, 178, 2.4],
+      ],
+      { lean: 0.3 },
+    ),
+    // The open way up, in a gully where a block has slipped.
+    ...road(
+      [
+        [44, 8.6, 100, 2.2],
+        [51, 11, 110, 1.9],
+        [49, 14, 122, 1.8],
+        [42, 17.2, 134, 2.4],
+      ],
+      { lean: 0.28 },
+    ),
+  );
+
+  // ---- The ridge: a road over it, and a windy tunnel through it. ----
+  list.push(
+    ...road(
+      [
+        [58, 8.8, 74, 2.6],
+        [76, 11.6, 62, 2.4],
+        [90, 15.4, 46, 2.3],
+        [104, 19, 32, 2.6],
+        [116, 21.4, 25, 3.4],
+        [129, 22.1, 24, 3.8],
+        [135, 22.1, 24, 3.8],
+      ],
+      { lean: 0.22, wild: 0.7 },
+    ),
+    passage(
+      [
+        [74, 9.6, 96, 2.8, 3.8],
+        [90, 8.8, 104, 2.2, 3.6],
+        [106, 6.8, 100, 1.7, 3],
+        [120, 4.2, 92, 2.4, 3.8],
+        [139, 1.8, 84, 3, 4.4],
+      ],
+      { wild: 0.8 },
+    ),
+    // A high shelf with a cave behind it, for whoever climbs.
+    ...road(
+      [
+        [80, 20, 206, 2],
+        [87, 24.4, 190, 1.7],
+        [86, 28.4, 172, 1.8],
+        [84, 30.6, 156, 2.4],
+      ],
+      { lean: 0.1, fill: 0.35 },
+    ),
+    blob([92, 32, 150], [8, 3.4, 6], { floor: 30.6, wild: 0.6, paint: 'soil' }),
+    ...road(
+      [
+        [86, 30.6, 146, 1.7],
+        [90, 34.6, 128, 1.6],
+        [98, 39.4, 114, 1.8],
+        [108, 42.4, 110, 3],
+      ],
+      { lean: 0.1, fill: 0.35 },
+    ),
+  );
+
+  // ---- The hill: a ledge round the outside, and a stream inside. ----
+  list.push(
+    ...road(
+      [
+        [-62, 18.6, 292, 2.4],
+        [-52, 23, 306, 1.9],
+        [-46, 28.6, 326, 2.2],
+        [-34, 33.4, 344, 2],
+        [-14, 38, 356, 1.9],
+        [10, 42, 361, 1.9],
+        [34, 46, 358, 2],
+        [48, 49.6, 344, 2.6],
+      ],
+      { lean: 0.12, fill: 0.4 },
+    ),
+    blob([8, 20.6, 256], [9, 5.4, 9], { floor: 17.6, wild: 0.9 }),
+    passage(
+      [
+        [12, 17.8, 262, 1.9, 3],
+        [24, 21, 272, 1.5, 2.8],
+        [38, 25.4, 283, 1.6, 2.8],
+        [34, 29.8, 297, 1.9, 3.4],
+        [20, 33.6, 304, 1.8, 3.2],
+        [10, 37.6, 314, 1.5, 2.8],
+        [18, 42, 325, 1.6, 3],
+      ],
+      { wild: 0.55 },
+    ),
+    // Halfway, a window over the terrace.
+    passage(
+      [
+        [36, 29.8, 292, 1.5, 2.6],
+        [44, 30.6, 274, 1.7, 2.8],
+        [42, 31, 248, 2.6, 3.2],
+      ],
+      { wild: 0.5 },
+    ),
+    ...road(
+      [
+        [18, 42.2, 325, 1.7],
+        [26, 46.4, 334, 1.8],
+        [32, 49.6, 342, 2.6],
+      ],
+      { lean: 0.3 },
+    ),
+    bore(
+      [
+        [16, 30.6, 268, 1.2],
+        [10, 30, 256, 1.3],
+        [6, 29.4, 246, 1.5],
+      ],
+      { wild: 0.3 },
+    ),
+    shaft([4, 245], { floor: 14.6, top: 31, low: 7.4, high: 5, wild: 0.6 }),
+  );
+
+  // ---- Under the pavement: the way the tarn drains. ----
+  list.push(
+    ...road(
+      [
+        [-150, 14.6, 252, 3],
+        [-150, 12, 238, 2.6],
+        [-148, 8.4, 226, 2.6],
+        [-150, 5.6, 214, 3],
+      ],
+      { lean: 0.45, paint: 'gravel' },
+    ),
+    shaft([-150, 213], { floor: 5, top: 26, low: 6, high: 8, wild: 1 }),
+    passage(
+      [
+        [-151, 5, 210, 2.8, 5],
+        [-160, 4.2, 196, 2.4, 4.4],
+        [-172, 3.6, 182, 2.8, 5],
+        [-176, 3.2, 168, 3.4, 5.4],
+      ],
+      { paint: 'gravel' },
+    ),
+    blob([-177, 7, 152], [22, 11.5, 17], { floor: 3, wild: 1.3, turn: 0.4 }),
+    shaft([-170, 148], { floor: 10, top: 26, low: 5.4, high: 6.4, wild: 0.9 }),
+    boulder([-169, 4.4, 149], 4.4, 501, 0.6),
+    boulder([-174, 3.6, 143], 2.6, 502),
+    boulder([-164, 3.6, 155], 2.2, 503),
+    passage(
+      [
+        [-186, 3, 138, 2.6, 4.6],
+        [-196, 2.2, 120, 2, 3.6],
+        [-202, 1.5, 102, 2.6, 4.6],
+        [-201, 0.9, 88, 3.4, 5.4],
+      ],
+      { paint: 'gravel' },
+    ),
+    // The drowned pit. Its lip can be walked down on the east side.
+    shaft([-202, 72], { floor: -8, top: 26, low: 13, high: 16, wild: 1.2 }),
+    ...road(
+      [
+        [-174, 17.6, 74, 2.4],
+        [-184, 13.4, 86, 1.8],
+        [-196, 9, 92, 1.8],
+        [-212, 5, 88, 1.8],
+        [-219, 1.4, 76, 2.4],
+      ],
+      { lean: 0.05, fill: 0.25 },
+    ),
+    bore(
+      [
+        [-206, -3.6, 60, 3.4],
+        [-220, -4.6, 42, 2.8],
+        [-234, -4.4, 22, 2.6],
+        [-240, -3.2, -2, 3.4],
+      ],
+      { wild: 0.7 },
+    ),
+    // A dry gallery above the stream, out to a pit full of ferns.
+    ...road(
+      [
+        [-172, 4, 162, 1.7],
+        [-162, 6.8, 164, 1.6],
+        [-153, 9.4, 158, 1.8],
+      ],
+      { top: 13 },
+    ),
+    passage(
+      [
+        [-155, 9.4, 158, 1.8, 3.2],
+        [-142, 10, 150, 1.4, 2.6],
+        [-130, 9.8, 156, 1.6, 3],
+        [-116, 9, 166, 2.2, 3.6],
+        [-106, 8.6, 170, 2.6, 4],
+      ],
+      { wild: 0.5 },
+    ),
+    blob([-136, 11, 142], [6.5, 3.4, 5.4], { floor: 9.9, wild: 0.5 }),
+    shaft([-103, 170], { floor: 8.4, top: 26, low: 7.4, high: 9.4, wild: 1 }),
+    ...road(
+      [
+        [-98, 9.4, 164, 1.8],
+        [-95, 12.6, 174, 1.6],
+        [-100, 16, 183, 1.8],
+        [-108, 18.2, 190, 2.2],
+      ],
+      { lean: 0.1, fill: 0.5 },
+    ),
+    // Cracks in the pavement, cool and damp inside.
+    pavement(
+      [
+        [-250, 90],
+        [-224, 74],
+        [-222, 130],
+        [-200, 142],
+        [-196, 200],
+        [-240, 200],
+      ],
+      { top: 18, deep: 3.4, wide: 0.55, size: 10 },
+    ),
+    pavement(
+      [
+        [-150, 66],
+        [-118, 80],
+        [-92, 112],
+        [-86, 146],
+        [-120, 152],
+        [-152, 128],
+      ],
+      { top: 18, deep: 2.6, wide: 0.5, size: 9 },
+    ),
+    // A squeeze from the beach side straight up through the edge of it.
+    ...road(
+      [
+        [-96, 5, 62, 1.8],
+        [-104, 9, 74, 1.5],
+        [-108, 13.4, 87, 1.4],
+        [-106, 17.6, 101, 1.8],
+      ],
+      { lean: 0.06 },
+    ),
+  );
+
+  // ---- The headland. ----
+  list.push(
+    ...road(
+      [
+        [-150, 8.6, 18, 2.6],
+        [-153, 9.6, 4, 2.2],
+        [-150, 11, -12, 1.7],
+        [-156, 11.8, -26, 1.9],
+      ],
+      { lean: 0.1, wild: 0.8 },
+    ),
+    shaft([-160, -40], { floor: 11.6, top: 30, low: 10, high: 10.5, wild: 1 }),
+    // Up onto the top of it.
+    ...road(
+      [
+        [-190, 7.6, 14, 2.2],
+        [-200, 11, 0, 1.8],
+        [-196, 15, -16, 1.7],
+        [-184, 19.6, -26, 2.2],
+      ],
+      { lean: 0.15 },
+    ),
+    // A cave at the waterline, and a tunnel from the quiet cove to it.
+    blob([-216, 2, -58], [15, 6.5, 10], { floor: -2.4, wild: 1.2, turn: -0.4 }),
+    passage(
+      [
+        [-244, -3.4, -66, 5, 7],
+        [-226, -2.6, -60, 4, 6.4],
+      ],
+      { wild: 1 },
+    ),
+    ...road(
+      [
+        [-206, 0.8, -50, 1.8],
+        [-200, 2.6, -40, 1.7],
+        [-204, 4.6, -26, 1.8],
+      ],
+      { top: 7.6 },
+    ),
+    passage(
+      [
+        [-203, 3.4, -36, 1.7, 3],
+        [-206, 5, -20, 1.6, 2.8],
+        [-212, 5.4, -2, 2.2, 3.2],
+      ],
+      { wild: 0.5 },
+    ),
+  );
+
+  // ---- Quiet cove, shut off from the beach by a wall with a hole in it. ----
+  list.push(
+    mesa(
+      [
+        [-104, 30],
+        [-90, 40],
+        [-82, 34],
+        [-76, 14],
+        [-78, -6],
+        [-86, -4],
+        [-88, 14],
+        [-94, 24],
+      ],
+      { top: 11, foot: -10, soft: [[1, 2, 1.6]], wander: 0.8, paint: 'rock' },
+    ),
+    passage(
+      [
+        [-68, 0.4, 24, 2, 3.4],
+        [-82, 0.8, 22, 1.4, 2.8],
+        [-96, 1.2, 14, 2.2, 3.6],
+      ],
+      { wild: 0.5, paint: 'sand' },
+    ),
+  );
+
+  // ---- West cliffs: a hidden cove, a ledge along the face and caves behind it. ----
+  list.push(
+    shaft([-300, -30], { floor: -1.6, top: 40, low: 13, high: 15, wild: 1.4 }),
+    passage(
+      [
+        [-300, -5, -72, 5, 9],
+        [-300, -3, -48, 4.4, 8],
+        [-300, -1.8, -36, 5, 8],
+      ],
+      { wild: 1.2 },
+    ),
+    blob([-303, 1.4, -21], [11, 2.6, 7], { add: true, wild: 0.4, k: 2, paint: 'sand' }),
+    passage(
+      [
+        [-308, 2.2, -18, 1.8, 3],
+        [-318, 5, -10, 1.5, 2.8],
+        [-326, 8.6, -14, 1.7, 3],
+        [-338, 11.4, -20, 2.2, 3.4],
+        [-352, 12, -20, 2.8, 4],
+      ],
+      { wild: 0.6 },
+    ),
+    ...road(
+      [
+        [-326, 20.4, 58, 2.4],
+        [-342, 17.4, 52, 1.9],
+        [-357, 14.4, 38, 1.8],
+        [-361, 12.6, 14, 1.8],
+        [-356, 11.8, -8, 1.9],
+        [-349, 12, -22, 2.2],
+      ],
+      { lean: 0.02, fill: 0.16 },
+    ),
+    ...road(
+      [
+        [-292, 4.6, -16, 1.6],
+        [-286, 8.4, -24, 1.5],
+        [-287, 13, -36, 1.5],
+        [-296, 17.6, -45, 1.6],
+        [-306, 21, -46, 2],
+      ],
+      { lean: 0.02, fill: 0.3 },
+    ),
+    // Two sea caves that meet, and a hole in the roof where they do.
+    passage(
+      [
+        [-372, -4, 96, 5, 9],
+        [-352, -2, 98, 4, 7],
+        [-336, 0.6, 104, 3, 5],
+      ],
+      { wild: 1.1 },
+    ),
+    passage(
+      [
+        [-374, -4, 138, 4.4, 8],
+        [-352, -1.6, 132, 3.4, 6],
+        [-336, 0.6, 118, 3, 5],
+      ],
+      { wild: 1 },
+    ),
+    blob([-332, 3, 111], [8, 5, 8], { floor: 0.9, wild: 0.9, paint: 'sand' }),
+    ...road(
+      [
+        [-326, 1.2, 116, 1.6],
+        [-318, 4.4, 122, 1.5],
+        [-311, 8.4, 128, 1.5],
+        [-306, 12.4, 134, 1.8],
+      ],
+      { top: 12, lean: 0 },
+    ),
+    passage(
+      [
+        [-326, 1.2, 116, 1.6, 3],
+        [-318, 4.4, 122, 1.5, 3],
+        [-311, 8.4, 128, 1.5, 3.4],
+        [-306, 12, 134, 1.8, 4],
+      ],
+      { wild: 0.4 },
+    ),
+    // The gap in the sea cliffs where the flats run out over a drop.
+    cutting(
+      [
+        [-330, 12.4, 214, 5],
+        [-346, 9.6, 216, 4],
+        [-368, 7, 214, 5],
+      ],
+      { lean: 0.3 },
+    ),
+  );
+
+  // ---- The garden: a hollow that the ash never reaches. ----
+  list.push(
+    shaft([-308, 336], { floor: 13, top: 60, low: 21, high: 25, wild: 1.4 }),
+    passage(
+      [
+        [-252, 19.6, 322, 2.2, 3.4],
+        [-264, 17.6, 326, 1.3, 2.4],
+        [-276, 15.4, 330, 1.2, 2.2],
+        [-290, 13.4, 334, 2.4, 3.6],
+      ],
+      { wild: 0.4 },
+    ),
+    ...road(
+      [
+        [-300, 14, 354, 1.8],
+        [-318, 18.4, 357, 1.6],
+        [-331, 23.6, 344, 1.6],
+        [-333, 29, 326, 1.6],
+        [-322, 34.6, 312, 1.8],
+        [-312, 35.4, 300, 2.2],
+      ],
+      { lean: 0.02, fill: 0.2 },
+    ),
+    ...road(
+      [
+        [-312, 35.4, 300, 2],
+        [-298, 31, 290, 1.7],
+        [-282, 26, 284, 1.8],
+        [-268, 21, 280, 2.2],
+      ],
+      { lean: 0.1, fill: 0.3 },
+    ),
+  );
+
+  // ---- The long strand, and the cave that breathes at the end of it. ----
+  list.push(
+    passage(
+      [
+        [104, -2.4, -100, 5, 8],
+        [104, -1.4, -84, 4, 7],
+        [106, -0.6, -70, 3.4, 6],
+      ],
+      { wild: 1.1 },
+    ),
+    blob([108, 3, -56], [12, 6.4, 13], { floor: 0.7, wild: 1.1 }),
+    bore(
+      [
+        [112, 8, -56, 1.6],
+        [115, 20, -58, 1],
+        [114, 36, -60, 1.4],
+      ],
+      { wild: 0.3 },
+    ),
+    passage(
+      [
+        [100, 1.2, -48, 1.5, 2.6],
+        [94, 3, -40, 1.1, 2.1],
+        [86, 4.6, -35, 1.8, 2.8],
+      ],
+      { wild: 0.3 },
+    ),
+  );
+  for (const [x, z, long, half, top, turn] of [
+    [56, -4, 11, 2.6, 12, 0.7],
+    [64, 6, 7, 2.2, 10, 0.75],
+    [70, -44, 9, 2.8, 13, 0.6],
+    [46, 26, 6, 2.2, 9.5, 0.9],
+  ] as const)
+    list.push(
+      mesa(finShape([x, z, long, half, top, turn]), {
+        top,
+        foot: -4,
+        soft: [[5.4, 1.8, 1]],
+        wander: 0.6,
+        k: 1.2,
+        paint: 'rock',
+      }),
+    );
+
+  // ---- Out in the bay: stacks, an arch and reefs. ----
+  for (const [x, z, r, top] of [
+    [-52, -34, 7, 9],
+    [-12, -44, 6, 7],
+    [8, -78, 8, 11],
+    [-70, -88, 7, 8],
+    [-250, -96, 8, 12],
+    [-346, -72, 7, 14],
+    [-376, 60, 5, 12],
+  ] as const)
+    list.push(
+      mesa(
+        Array.from({ length: 8 }, (_, i): P2 => {
+          const a = (i * Math.PI) / 4,
+            far = r * (0.75 + 0.5 * roll(i, x));
+          return [x + far * Math.cos(a), z + far * Math.sin(a)];
+        }),
+        { top, foot: -18, soft: [[0.4, 2.2, 1.8]], wander: 0.7, steep: 0.14, paint: 'rock' },
+      ),
+    );
+  list.push(
+    causeway(
+      [
+        [-54, 6.4, -34, 2.2],
+        [-40, 6.8, -40, 1.6],
+        [-26, 5, -46, 2.6],
+      ],
+      { lean: -0.2, foot: 2.6, wild: 0.6, k: 2 },
+    ),
+    mesa(
+      [
+        [-30, -52],
+        [-20, -50],
+        [-18, -42],
+        [-28, -40],
+      ],
+      { top: 5.4, foot: -16, soft: [[0.4, 2, 1.4]], wander: 0.6, paint: 'rock' },
+    ),
+  );
+  fallen([[-60, -20], [-30, -64], [10, -60], [30, -90]], 22, [0.9, 3.4], 31, 16);
+  return list;
+}
+
+const everywhere = (x0: number, z0: number, x1: number, z1: number) =>
+  [x0, -80, z0, x1, 90, z1] as const;
+export const cover: readonly Cover[] = [
+  // Ash on the flats, blown up against everything that stands in its way.
+  {
+    paint: 'ash',
+    box: everywhere(-356, 196, -226, 372),
+    at: (x, _y, z) =>
+      smooth(-x, 234, 256) * smooth(z, 200, 222) * (1 - 0.5 * smooth(rough(x / 15, 4, z / 15), 0.2, 0.8)),
+  },
+  { paint: 'soil', box: everywhere(-340, 306, -278, 366), at: () => 1 },
+  // The bed of the river, and the wash of it over the beach.
+  {
+    paint: 'gravel',
+    box: everywhere(-72, 40, 12, 252),
+    at(x, y, z) {
+      let least = Infinity;
+      river.forEach(([bx, , bz], i) => {
+        const [ax, , az] = river[i - 1] ?? [bx, 0, bz];
+        const dx = bx - ax,
+          dz = bz - az;
+        const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1));
+        least = Math.min(least, Math.hypot(x - ax - t * dx, z - az - t * dz));
+      });
+      return (1 - smooth(least + 1.4 * noise(x / 4, 2, z / 4), 3.4, 6.4)) * smooth(y, -1, 0.2);
+    },
+  },
+  // Dried salt at the back of the strand.
+  {
+    paint: 'salt',
+    box: everywhere(60, -40, 96, 40),
+    at: (x, y, z) => smooth(noise(x / 13, 3, z / 13), 0.12, 0.4) * (1 - smooth(y, 4.6, 6.4)),
+  },
+  // Soil on the open terraces, thin enough for the rock to show through.
+  {
+    paint: 'soil',
+    box: everywhere(-60, 100, 96, 236),
+    at: (x, _y, z) => smooth(rough(x / 13, 2, z / 13), -0.5, 0.1),
+  },
+];

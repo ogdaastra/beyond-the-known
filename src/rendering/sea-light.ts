@@ -10,7 +10,6 @@ import {
 import type { Vec3, WaterSurface } from '../contracts';
 import { causticMap } from './caustics';
 import { createDiveLight, lamp } from './dive-light';
-import { createPassageLight } from './passage-light';
 import { seaOptics } from './sea-optics';
 
 // Bound the cost of the optional floor treatment. All rectangles still get a
@@ -70,15 +69,17 @@ const light = `
       #endif
       vec3 day = outgoingLight - carried;
       day *= exp(-depth * vec3(0.125, 0.046, 0.038));
-      day += diffuseColor.rgb * vec3(0.06, 0.28, 0.34) * seaTint * upward * seaSun
+      // Under rock there is less of all of it.
+      float roofed = 1.0, shaded = 1.0;
+      #ifdef SKY_KNOWN
+        roofed = 0.1 + 0.9 * skyOpen;
+        shaded = skyKey;
+      #endif
+      day += diffuseColor.rgb * vec3(0.06, 0.28, 0.34) * seaTint * upward * seaSun * roofed
         * (1.0 - exp(-0.5 * depth)) * exp(-0.052 * depth);
       float drop = smoothstep(14.0, 30.0, depth);
       day *= mix(vec3(1.0), mix(vec3(1.0), vec3(0.62, 0.74, 0.96), drop), deepZone);
-      vec2 archLight = passageLight(seaPosition);
-      day *= 1.0 - archLight.x * 0.52;
-      day += (diffuseColor.rgb + 0.034) * vec3(0.34, 1.35, 1.04) * archLight.y * seaSun;
-      float direct = seaDirect * smoothstep(0.0, 0.5, depth) * exp(-0.05 * depth) * facing
-        * (1.0 - archLight.x);
+      float direct = seaDirect * smoothstep(0.0, 0.5, depth) * exp(-0.05 * depth) * facing * shaded;
       if (seaDetail && direct > 0.01 && distance(seaPosition, cameraPosition) < 80.0)
         day *= mix(vec3(1.0), seaCaustic(seaPosition, depth, seaTime), min(0.85, 0.9 * direct));
       float under = seaShade[1].y - 2.6 - seaPosition.y;
@@ -140,11 +141,9 @@ const seen = `
 
 export function createSeaLight() {
   const dive = createDiveLight();
-  const passages = createPassageLight();
   let web: Texture | undefined;
   const uniforms = {
     ...dive.uniforms,
-    ...passages.uniforms,
     seaBounds: { value: Array.from({ length: LIMIT }, () => new Vector4()) },
     seaLevel: { value: new Float32Array(LIMIT) },
     seaTop: { value: -1e6 },
@@ -172,7 +171,6 @@ export function createSeaLight() {
   }
   return {
     uniforms,
-    passages,
     dive,
     weave,
     /** Turn the sun's rays as the surface does. A low sun still shines well down into the water. */

@@ -13,7 +13,7 @@ import { createCurtains } from './curtain';
 import { createFrame } from './frame';
 import { createResolutionGovernor } from './resolution';
 import { createSceneDetail, type Sea } from './scene-detail';
-import { createSiteLights } from './site-light';
+import { createOpenSky, type AirChart } from './open-sky';
 import { bindBasinSky } from './basin-sky';
 import { createViewLayer } from './view-model';
 import { createRenderAssets } from './render-assets';
@@ -21,7 +21,6 @@ import {
   QUALITY_PRESETS,
   SYSTEM_ORDER,
   type EventBus,
-  type DiscoveryDefinition,
   type GameClock,
   type GameServices,
   type GameSystem,
@@ -36,9 +35,7 @@ import {
   type WaterSurface,
 } from '../contracts';
 
-import type { Footprint } from './contact-shade';
 import { createRelief } from './coast-relief';
-import type { CoveredSwim } from './passage-light';
 import { createSeaLight } from './sea-light';
 import { createWater } from './water';
 import { createSeaDrift } from './sea-drift';
@@ -99,11 +96,8 @@ export interface ThreeRenderService extends RenderService {
   readonly diveLight: ReturnType<typeof createSeaLight>['dive'];
   readonly renderer: WebGLRenderer;
   readonly view: ReturnType<typeof createViewLayer>;
-  enableBasin(
-    stones: readonly Footprint[],
-    passages: readonly CoveredSwim[],
-    sites?: { bus: EventBus; discoveries: readonly DiscoveryDefinition[] },
-  ): void;
+  /** Light the open world, and keep the daylight out of its caves. */
+  enableLand(air: AirChart): void;
   setWaterSurfaces(surfaces: readonly WaterSurface[]): void;
   connect(bus: EventBus): void;
   setWeather(weather: Weather): void;
@@ -163,7 +157,7 @@ export function createThreeRenderService(
   const frame = software ? undefined : createFrame();
   const governor = createResolutionGovernor(quality.targetFps);
   let warmed = false;
-  let sites: ReturnType<typeof createSiteLights> | undefined;
+  const openSky = createOpenSky();
   let still = false;
   const water = createWater(scene, atmosphere, seaLight);
   const drift = createSeaDrift(scene, seaLight);
@@ -234,7 +228,6 @@ export function createThreeRenderService(
     relief.setDetail(quality.preset !== 'low');
     drift.setQuality(quality.preset);
     if (!software) further.setQuality(quality.preset);
-    sites?.setDetail(quality.preset !== 'low');
     rain?.setDetail(quality.preset !== 'low');
     atmosphere.setQuality(quality.preset);
     if (quality.preset === 'low' && airExposure !== undefined) applyImmersion(target);
@@ -251,24 +244,16 @@ export function createThreeRenderService(
   return {
     view,
     diveLight: seaLight.dive,
-    enableBasin(stones, passages, content) {
-      seaLight.passages.replace(passages);
+    enableLand(air) {
       if (!daylight) {
         daylight = createDaylight();
         scene.add(daylight.fill, daylight.key);
       }
       atmosphere.setGrain(relief.grain);
       water.setRippleMap(relief.grain);
-      if (content)
-        sites ??= createSiteLights(
-          scene,
-          content.bus,
-          content.discoveries,
-          relief,
-          seaLight.dive.uniforms,
-        );
-      sites?.setDetail(quality.preset !== 'low');
-      relief.bake(stones, sites?.field);
+      void openSky.load(air).catch((error: unknown) => {
+        console.warn('Caves are not dark', error);
+      });
       releaseSky ??= bindBasinSky(resources.assets, atmosphere.setPanorama);
     },
     assets: resources.assets,
@@ -382,7 +367,6 @@ export function createThreeRenderService(
         const delta = target - immersion;
         applyImmersion(Math.abs(delta) < 0.0001 ? target : target - delta * Math.exp(-8 * dt));
       }
-      sites?.advance(dt, still);
       atmosphere.advance(dt);
       seaLight.dive.advance(dt);
       water.advance(dt);
@@ -403,7 +387,7 @@ export function createThreeRenderService(
       const index = LAYER_INDEX[layer];
       object.traverse((child) => {
         child.layers.set(index);
-        applyHeightFog(child, water.light, relief);
+        applyHeightFog(child, water.light, relief, openSky);
         detail.register(child);
         further.register(child);
       });
@@ -462,7 +446,6 @@ export function createThreeRenderService(
     render() {
       if ((window.devicePixelRatio || 1) !== lastDpr) resize();
       seaLight.dive.focus(camera.position.x, camera.position.z, camera.position.y);
-      seaLight.passages.focus(camera.position.x, camera.position.z);
       if (immersion > 0) seaLight.settle(camera.position, immersion);
       // Tighten the world view for one beat. Never write the player's
       // orientation or leave a changed projection for aiming or the kit.
@@ -541,7 +524,7 @@ export function createThreeRenderService(
       detail.dispose();
       frame?.dispose();
       curtains.dispose();
-      sites?.dispose();
+      openSky.dispose();
       relief.dispose();
       rain?.dispose();
       visor?.dispose();
@@ -587,7 +570,7 @@ export function createRenderSystem(
     roofIn -= dt;
     if (roofIn <= 0 && game.sky.rain > 0.02) {
       roofIn = 0.25;
-      roof = room || game.physics.raycast(eye, up, 24, ['static']) !== null;
+      roof = room || game.physics.raycast(eye, up, 24, ['static', 'terrain']) !== null;
     }
     service.followSky(game.sky, dt, {
       roof,

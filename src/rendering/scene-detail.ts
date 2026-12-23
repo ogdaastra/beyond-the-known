@@ -110,6 +110,9 @@ export function createSceneDetail(preset: QualityPreset) {
   }
 
   function levelsOf(geometry: BufferGeometry): readonly SimplerShape[] {
+    // The land comes with its own.
+    const ready = geometry.userData['simpler'] as readonly SimplerShape[] | undefined;
+    if (ready) return ready;
     const known = shapes.get(geometry);
     if (known) {
       if (!known.levels.length || known.stamp === stampOf(geometry)) return known.levels;

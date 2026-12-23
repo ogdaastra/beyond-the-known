@@ -4,8 +4,6 @@
  *
  * As each workstream lands its real implementation, swap the stub here in one line.
  */
-import { landmarkGeometry } from './rendering/materials/landmarks';
-import { placeHorizon } from './world/horizon';
 import { BoxGeometry, Mesh, MeshStandardMaterial } from 'three';
 import {
   discoveryId,
@@ -74,20 +72,13 @@ import {
 } from './rendering';
 import { withRelief } from './rendering/coast-relief';
 import { VisorFilm } from './rendering/visor-film';
-import { horizonView } from './rendering/materials/stone';
-import { attachOverlooks } from './rendering/materials/overlooks';
-import { attachSummit } from './rendering/materials/summit';
-import { createCoastFinishes, type Finish } from './rendering/materials/coast';
+import { createCoastFinishes } from './rendering/materials/coast';
+import { createLandSkin } from './rendering/materials/land';
 import { attachShelf } from './rendering/materials/shelf';
 import { attachRuinsSeabed } from './rendering/materials/ruins-seabed';
 import { attachRibs } from './rendering/materials/mount-ribs';
 import { attachStoryKit } from './rendering/materials/story-kit';
 import { attachStage } from './rendering/materials/stage';
-import { attachBasinArt } from './rendering/materials/basin-art';
-import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
-import { CHUNK_SIZE } from './world/chunk-grid';
-import { createBasinTerrainView } from './rendering/materials/basin';
-import { landmarkDetail } from './rendering/static-lod';
 import { cullTerrain } from './rendering/terrain-ranges';
 import { recordedChapters } from './ui/chapters';
 import { storyReader } from './ui/reader';
@@ -149,13 +140,6 @@ import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } f
 import { cityControls } from './city-controls';
 import { SailGear } from './gameplay/sail';
 import { hourAt, Sky } from './world/sky';
-import { mountDivide } from './world/divide';
-import { makeBearings } from './world/wayfinding';
-import { makeApproach } from './world/trail';
-import { basinPassage } from './world/entrance';
-import { basinLedges } from './world/ledges';
-import { shelfPassages } from './world/shelf-passages';
-import { shelfPatches, shelfStones } from './world/shelf-sites';
 
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
@@ -259,17 +243,6 @@ function buildRange(
   };
 }
 
-function lightBasin({ render }: GameServices, finish?: Finish): () => void {
-  const removeHorizon = placeHorizon(horizonView(render, finish), landmarkGeometry);
-  const removeSummit = attachSummit(render, finish);
-  const removeOverlooks = attachOverlooks(render, finish);
-  return () => {
-    removeHorizon();
-    removeSummit();
-    removeOverlooks();
-  };
-}
-
 async function boot(): Promise<void> {
   const canvas = document.getElementById('game-canvas');
   const uiRoot = document.getElementById('ui-root');
@@ -342,37 +315,25 @@ async function boot(): Promise<void> {
   const content = createContentService(bundle);
   const coast = set === 'main' ? createCoastFinishes(render) : undefined;
   const finish = coast && withRelief(coast.finish);
-  const basinArt =
-    set === 'main'
-      ? attachBasinArt(
-          bus,
-          landmarkDetail(render),
-          // The explorer's craft is a real place now, not a marker.
-          basinMarkers.placements.filter(({ id }) => id !== 'basin_site_01'),
-          [...basinPatches, ...shelfPatches],
-          CHUNK_SIZE,
-          finish,
-        )
-      : undefined;
+  const landSkin = set === 'main' ? createLandSkin(finish) : undefined;
   let streamed: StreamedWorld | undefined;
   try {
     if (set === 'main')
       streamed = await createWorld({
-        approach: makeApproach,
-        bearings: makeBearings,
-        passage: basinPassage,
-        underwater: shelfPassages,
-        bus,
+bus,
         content,
-        render: cullTerrain(createBasinTerrainView(render, finish, basinMarkers.placements)),
-        ledges: basinLedges,
-        stones: [...basinStones, ...shelfStones],
+        render,
         physics,
+        ...(landSkin && { skin: landSkin }),
       });
+    if (streamed) {
+      const { file, ...chart } = streamed.layout.air;
+      render.enableLand({ ...chart, url: `/streamed/${file}` });
+    }
     // Raise all of it now, behind the loading screen, not a piece at a time in front of somebody.
     await streamed?.settled();
   } catch (error) {
-    basinArt?.dispose();
+    landSkin?.dispose();
     coast?.dispose();
     input.dispose();
     physics.dispose();
@@ -425,11 +386,6 @@ async function boot(): Promise<void> {
           radius: 3,
           reason: 'Too close to the landing place.',
         },
-        ...shelfPassages.map(({ position: [x, , z] }) => ({
-          at: [x, z] as const,
-          radius: 9,
-          reason: 'That would block the way through.',
-        })),
         ...builtOver().map((place) => ({
           ...place,
           reason: 'The old stone will not take a footing.',
@@ -587,10 +543,6 @@ async function boot(): Promise<void> {
   // The long stone spans use the same contiguous index ranges as the ground.
   // Only the rendered interval changes. Physics keeps the complete meshes.
   const masonry = { physics, bus, render: cullTerrain(render) };
-  const latch = basinControl?.binding();
-  const removeDivide = latch
-    ? mountDivide(masonry, latch.puzzle, () => latch.bank.solved)
-    : undefined;
   const localLight = shelfControl?.binding();
   const removeLookout = localLight
     ? mountLookout(masonry, localLight.puzzle, () => localLight.bank.solved)
@@ -633,9 +585,7 @@ async function boot(): Promise<void> {
         })
       : undefined;
   const target = entityId('range_receiver');
-  const removeScene = streamed
-    ? lightBasin(services, finish)
-    : buildRange(services, interaction, target);
+  const removeScene = streamed ? undefined : buildRange(services, interaction, target);
 
   const playOpening = () => {
     showOpening(uiRoot, services, settings.values.commentary);
@@ -654,7 +604,6 @@ async function boot(): Promise<void> {
       order: 0,
       update(dt) {
         ribs?.light.update(dt, settings.values.reducedMotion);
-        basinArt?.pose(clock.elapsed, settings.values.reducedMotion, sky?.wind);
         shelf?.update(clock.elapsed, settings.values.reducedMotion);
         ruinsSeabed?.update();
         city?.update(
@@ -666,11 +615,10 @@ async function boot(): Promise<void> {
         );
       },
       dispose() {
-        removeScene();
+        removeScene?.();
         city?.dispose();
         for (const remove of removeReturns) remove?.();
         removeLookout?.();
-        removeDivide?.();
         stopLight?.();
         stopRestore?.();
         removeStoryKit?.();
@@ -678,9 +626,9 @@ async function boot(): Promise<void> {
         ribs?.dispose();
         ruinsSeabed?.dispose();
         shelf?.dispose();
-        basinArt?.dispose();
         coast?.dispose();
         streamed?.dispose();
+        landSkin?.dispose();
         input.dispose();
       },
     },
@@ -1119,17 +1067,6 @@ async function boot(): Promise<void> {
         still: () => settings.values.reducedMotion,
         stone: (material) => finish?.(material, 'rock'),
       }),
-    );
-  if (streamed)
-    render.enableBasin(
-      [
-        ...basinStones,
-        ...basinLedges.map(
-          ({ position, halfExtents: [x, y, z] }) => [position, [2 * x, 2 * y, 2 * z], 0] as const,
-        ),
-      ],
-      shelfPassages,
-      { bus, discoveries: content.bundle.discoveries },
     );
   const loop = new GameLoop({ systems, clock, perf });
   await startScene(services, systems, loop, player);

@@ -1,0 +1,164 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { face, smax, smin, type Piece } from './shapes';
+import { clamp, smooth } from './noise';
+import { TILE, type Land } from './world';
+
+/** Points past the edge of a tile that it shares with its neighbours, for joins and shading. */
+export const RIM = 2;
+export const SPAN = TILE + 2 * RIM + 1;
+/** Metres either side of the surface that the stored distances can tell apart. */
+const DEEPEST = 8;
+const PACK = 32767 / DEEPEST;
+
+export const cache = join(process.cwd(), 'node_modules/.cache/terrain');
+export const voxelFile = (x: number, z: number) => join(cache, `${x}_${z}.vox`);
+
+/** Signed distances for one tile, a metre apart. Below zero is rock. Ordered y, then z, then x. */
+export interface Voxels {
+  readonly low: number;
+  readonly tall: number;
+  readonly data: Int16Array;
+}
+
+/** The first look goes a little past the last point, so that neighbours agree on what is there. */
+const WIDE = SPAN + 4;
+
+/** Everything worth knowing about the open ground, a metre apart, for one tile and its rim. */
+function survey(land: Land, ox: number, oz: number) {
+  const height = new Float32Array(WIDE * WIDE),
+    lean = new Float32Array(WIDE * WIDE),
+    bare = new Float32Array(WIDE * WIDE);
+  for (let k = 0; k < WIDE; k++)
+    for (let i = 0; i < WIDE; i++) {
+      const x = ox + i - RIM,
+        z = oz + k - RIM;
+      const at = k * WIDE + i;
+      height[at] = land.height(x, z);
+      const dx = (land.height(x + 1.5, z) - land.height(x - 1.5, z)) / 3,
+        dz = (land.height(x, z + 1.5) - land.height(x, z - 1.5)) / 3;
+      const steep = Math.hypot(dx, dz);
+      lean[at] = 1 / Math.sqrt(1 + steep * steep);
+      bare[at] = clamp(smooth(steep, 0.75, 1.7) + (land.bare?.(x, z) ?? 0));
+    }
+  return { height, lean, bare };
+}
+
+export function carve(
+  land: Land,
+  tile: Land['tiles'][number],
+): Voxels {
+  const ox = tile.x * TILE,
+    oz = tile.z * TILE;
+  const { low } = tile;
+  const tall = tile.high - low + 1;
+  const { height, lean, bare } = survey(land, ox, oz);
+  const data = new Int16Array(SPAN * SPAN * tall);
+  const local = land.pieces.filter(
+    ({ box: [x0, , z0, x1, , z1] }) =>
+      x1 > ox - 8 && x0 < ox + TILE + 8 && z1 > oz - 8 && z0 < oz + TILE + 8,
+  );
+
+  const point = (pieces: readonly Piece[], x: number, y: number, z: number) => {
+    const at = (z - oz + RIM) * WIDE + (x - ox + RIM);
+    let d = (y - (height[at] ?? 0)) * (lean[at] ?? 1);
+    const rock = bare[at] ?? 0;
+    if (rock > 0.02 && Math.abs(d) < 5) d += rock * face(x, y, z);
+    for (const { add, k: soft, box, d: shape } of pieces) {
+      const pad = soft + 5;
+      if (
+        x < box[0] - pad ||
+        y < box[1] - pad ||
+        z < box[2] - pad ||
+        x > box[3] + pad ||
+        y > box[4] + pad ||
+        z > box[5] + pad
+      )
+        continue;
+      const s = shape(x, y, z);
+      d = add ? smin(d, s, soft) : smax(d, -s, soft);
+    }
+    return d;
+  };
+
+  // Look every four metres first, and only look closer where the surface could be.
+  const STEP = 4;
+  const wide = Math.ceil(SPAN / STEP) + 1,
+    up = Math.ceil(tall / STEP) + 1;
+  const coarse = new Float32Array(wide * wide * up);
+  const near: Piece[][] = [];
+  const CELL = 16;
+  const cells = Math.ceil(SPAN / CELL) + 1;
+  for (let k = 0; k < cells; k++)
+    for (let i = 0; i < cells; i++) {
+      const x = ox - RIM + i * CELL,
+        z = oz - RIM + k * CELL;
+      near.push(
+        local.filter(
+          ({ box: [x0, , z0, x1, , z1], k: soft }) =>
+            x1 > x - 9 - soft &&
+            x0 < x + CELL + 9 + soft &&
+            z1 > z - 9 - soft &&
+            z0 < z + CELL + 9 + soft,
+        ),
+      );
+    }
+  const piecesAt = (i: number, k: number) =>
+    near[Math.floor(k / CELL) * cells + Math.floor(i / CELL)] ?? [];
+  for (let j = 0; j < up; j++)
+    for (let k = 0; k < wide; k++)
+      for (let i = 0; i < wide; i++)
+        coarse[(j * wide + k) * wide + i] = point(
+          piecesAt(i * STEP, k * STEP),
+          ox - RIM + i * STEP,
+          low + j * STEP,
+          oz - RIM + k * STEP,
+        );
+  for (let j = 0; j < tall; j += STEP)
+    for (let k = 0; k < SPAN; k += STEP)
+      for (let i = 0; i < SPAN; i += STEP) {
+        const base = ((j / STEP) * wide + k / STEP) * wide + i / STEP;
+        const first = coarse[base] ?? 0;
+        let least = Infinity,
+          crosses = false;
+        for (const step of [0, 1, wide, wide + 1]) {
+          for (const over of [0, wide * wide]) {
+            const v = coarse[base + step + over] ?? 0;
+            least = Math.min(least, Math.abs(v));
+            if (v < 0 !== first < 0) crosses = true;
+          }
+        }
+        const close = crosses || least < 5;
+        const pieces = piecesAt(i, k);
+        for (let b = j; b < Math.min(tall, j + STEP); b++)
+          for (let c = k; c < Math.min(SPAN, k + STEP); c++)
+            for (let a = i; a < Math.min(SPAN, i + STEP); a++) {
+              const d = close ? point(pieces, ox - RIM + a, low + b, oz - RIM + c) : first;
+              data[(b * SPAN + c) * SPAN + a] = pack(d);
+            }
+      }
+  return { low, tall, data };
+}
+
+/** Nothing is stored as exactly zero: that would be neither rock nor air. */
+function pack(d: number): number {
+  const v = Math.round(clamp(d, -DEEPEST, DEEPEST) * PACK);
+  return v === 0 ? 1 : v;
+}
+export const unpack = (v: number) => v / PACK;
+export { pack };
+
+export function save(x: number, z: number, { low, tall, data }: Voxels): void {
+  mkdirSync(cache, { recursive: true });
+  const head = Int32Array.of(low, tall);
+  writeFileSync(
+    voxelFile(x, z),
+    Buffer.concat([Buffer.from(head.buffer), Buffer.from(data.buffer, data.byteOffset, data.byteLength)]),
+  );
+}
+export function load(x: number, z: number): Voxels {
+  const file = readFileSync(voxelFile(x, z));
+  const bytes = new Uint8Array(file).buffer;
+  const [low = 0, tall = 0] = new Int32Array(bytes, 0, 2);
+  return { low, tall, data: new Int16Array(bytes, 8) };
+}

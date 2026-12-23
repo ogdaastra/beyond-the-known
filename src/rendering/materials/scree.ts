@@ -8,15 +8,11 @@ import {
   Matrix4,
   MeshLambertMaterial,
   Vector3,
-  type Mesh,
 } from 'three';
+import type { LandTile } from '../../world';
 import { SORTED } from '../scene-detail';
 
-// Full terrain cells use NW,SW,NE / NE,SW,SE. Barycentric heights keep even
-// the smallest splinters planted on the same plane as a player's feet.
-const cells = 64,
-  pitch = 2,
-  span = cells * pitch;
+const span = 128;
 const patchSize = 12;
 /** Metres within which a patch is drawn, before the better presets stretch it, and at most. */
 const REACH = 27;
@@ -127,23 +123,10 @@ function largestFirst(transforms: number[], colours: number[]) {
   }
 }
 
-export function scatterScree(tile: Mesh) {
-  const index = tile.geometry.index,
-    p = tile.geometry.getAttribute('position');
-  if (!index || index.count !== cells * cells * 6 || p.count !== (cells + 1) ** 2) return;
-  const { x: ox, z: oz } = tile.position;
-  const height = (x: number, z: number) => {
-    const i = Math.floor(x / pitch),
-      j = Math.floor(z / pitch);
-    const u = x / pitch - i,
-      v = z / pitch - j;
-    const start = (i + j * cells) * 6;
-    const sw = p.getY(index.getX(start + 1)),
-      ne = p.getY(index.getX(start + 2));
-    return u + v <= 1
-      ? p.getY(index.getX(start)) * (1 - u - v) + sw * v + ne * u
-      : p.getY(index.getX(start + 5)) * (u + v - 1) + sw * (1 - u) + ne * (1 - v);
-  };
+/** Loose stone and thin grass, lying on whatever ground suits it. */
+export function scatterScree({ root, tile, groundAt }: LandTile): (() => void) | undefined {
+  if (!tile.solid) return undefined;
+  const { x: ox, z: oz } = root.position;
   const group = new LOD();
   group.name = 'basin-scree';
   const patches: Patch[] = [];
@@ -180,7 +163,15 @@ export function scatterScree(tile: Mesh) {
           b = z + oz;
         const vein =
           Math.sin(0.54 * a - 0.87 * b + Math.sin(0.98 * b)) + 0.66 * Math.cos(0.89 * a + 0.33 * b);
-        if (random() > 0.57 + vein * 0.36) continue;
+        const lie = groundAt(a, b);
+        // Stone gathers at the feet of rock and along water. Sand and ash bury it.
+        const { up = 0, kind = 'rock', damp = 0, y: bed = 0 } = lie ?? {};
+        const loose =
+          kind === 'gravel' || kind === 'cave' ? 0.3 : kind === 'sand' || kind === 'ash' ? -0.34 : 0;
+        const roll = random();
+        if (!lie || up < 0.62 || bed < -45 || roll > 0.52 + loose + vein * 0.36) continue;
+        const green =
+          kind === 'moss' ? 0.75 : kind === 'soil' ? 0.12 + 0.6 * damp : kind === 'sand' ? -0.1 : -0.6;
         const yaw = 0.54 + 0.4 * Math.sin(b * 0.53) + 0.24 * random();
         const size = 0.045 + 0.21 * random() ** 2;
         const fragments = 4 + Math.floor(10 * random());
@@ -191,7 +182,9 @@ export function scatterScree(tile: Mesh) {
           const fx = x + Math.cos(yaw) * drift - Math.sin(yaw) * across,
             fz = z + Math.sin(yaw) * drift + Math.cos(yaw) * across;
           if (fx <= 0 || fz <= 0 || fx >= span || fz >= span) continue;
-          const y = height(fx, fz);
+          const under = groundAt(fx + ox, fz + oz);
+          if (!under || Math.abs(under.y - bed) > 2.5) continue;
+          const { y } = under;
           const r = size * (k === 0 ? 1 : 0.105 + 0.61 * random() ** 2);
           const h = r * (0.21 + 0.45 * random());
           matrix
@@ -215,7 +208,7 @@ export function scatterScree(tile: Mesh) {
             .multiplyScalar(0.56 + 0.64 * random());
           tint.toArray(colours, colours.length);
           const marsh = 1 - Math.min(1, Math.abs(y - 0.4) * 0.27);
-          if (vein > 0.4 - marsh * 0.65 && (k === 1 || k === 4 || k === 6 || k === 7)) {
+          if (vein > 0.4 - marsh * 0.65 - green && (k === 1 || k === 4 || k === 6 || k === 7)) {
             const size = (0.065 + 0.31 * tone ** 2) * (1 + marsh * 0.42) * (k === 1 ? 1 : 0.69);
             matrix
               .makeRotationY(yaw + k * 2.7)
@@ -285,7 +278,7 @@ export function scatterScree(tile: Mesh) {
       }
     }
   };
-  tile.add(group);
+  root.add(group);
   return () => {
     group.removeFromParent();
     for (const batch of batches) batch.dispose();

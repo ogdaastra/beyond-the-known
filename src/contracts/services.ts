@@ -266,11 +266,28 @@ export interface Presence {
   readonly weight: number;
 }
 
+/** The ground at one point. */
+export interface GroundSample {
+  readonly y: number;
+  /** Upward part of the direction it faces: 1 is level. */
+  readonly up: number;
+  readonly kind: 'rock' | 'sand' | 'gravel' | 'soil' | 'moss' | 'salt' | 'ash' | 'mud' | 'cave';
+  /** 0 is dry, and 1 is where water runs or stands. */
+  readonly damp: number;
+  /** How much of the open sky it can see: 1 in the open, and 0 deep in a cave. */
+  readonly open: number;
+}
+
 export interface WorldService {
   /** Optional; stable for the world's lifetime. Missing means no visible water surfaces. */
   readonly waterSurfaces?: readonly WaterSurface[];
-  /** Terrain height at (x, z), or null where no terrain is loaded. */
-  heightAt(x: number, z: number): number | null;
+  /**
+   * Height of the highest ground at (x, z), or null where no terrain is loaded. There can be caves
+   * under it: pass `below` to get the highest ground that is not above that height.
+   */
+  heightAt(x: number, z: number, below?: number): number | null;
+  /** The same ground, with what it is made of. The object is rewritten by the next call. */
+  groundAt?(x: number, z: number, below?: number): Readonly<GroundSample> | null;
   sampleWater(position: Vec3): WaterSample;
   /** Holds back the sea inside a built or moving space. `sampleWater` answers for it. */
   addAirPocket?(pocket: AirPocket): Unsubscribe;

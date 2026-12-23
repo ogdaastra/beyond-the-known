@@ -1,0 +1,98 @@
+{
+  "tiles": [
+    {
+      "x": -3,
+      "z": -1,
+      "file": "land_w3_n1.bin"
+    },
+    {
+      "x": -3,
+      "z": 0,
+      "file": "land_w3_s0.bin"
+    },
+    {
+      "x": -3,
+      "z": 1,
+      "file": "land_w3_s1.bin"
+    },
+    {
+      "x": -3,
+      "z": 2,
+      "file": "land_w3_s2.bin"
+    },
+    {
+      "x": -2,
+      "z": -1,
+      "file": "land_w2_n1.bin"
+    },
+    {
+      "x": -2,
+      "z": 0,
+      "file": "land_w2_s0.bin"
+    },
+    {
+      "x": -2,
+      "z": 1,
+      "file": "land_w2_s1.bin"
+    },
+    {
+      "x": -2,
+      "z": 2,
+      "file": "land_w2_s2.bin"
+    },
+    {
+      "x": -1,
+      "z": -1,
+      "file": "land_w1_n1.bin"
+    },
+    {
+      "x": -1,
+      "z": 0,
+      "file": "land_w1_s0.bin"
+    },
+    {
+      "x": -1,
+      "z": 1,
+      "file": "land_w1_s1.bin"
+    },
+    {
+      "x": -1,
+      "z": 2,
+      "file": "land_w1_s2.bin"
+    },
+    {
+      "x": 0,
+      "z": -1,
+      "file": "land_e0_n1.bin"
+    },
+    {
+      "x": 0,
+      "z": 0,
+      "file": "land_e0_s0.bin"
+    },
+    {
+      "x": 0,
+      "z": 1,
+      "file": "land_e0_s1.bin"
+    },
+    {
+      "x": 0,
+      "z": 2,
+      "file": "land_e0_s2.bin"
+    }
+  ],
+  "air": {
+    "file": "air.bin",
+    "min": [
+      -384,
+      -64,
+      -128
+    ],
+    "size": [
+      128,
+      40,
+      128
+    ],
+    "pitch": 4
+  }
+}

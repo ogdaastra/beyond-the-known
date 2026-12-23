@@ -11,7 +11,6 @@ import {
   type WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three';
-import { passageField } from './passage-light';
 import type { createSeaLight } from './sea-light';
 import { CURTAIN_ENDS, seaWater } from './sea-optics';
 import { picture } from './sea-view';
@@ -42,8 +41,6 @@ export function createCurtains(sea: ReturnType<typeof createSeaLight>['uniforms'
       seaTime: sea.seaTime,
       seaWeb: sea.seaWeb,
       seaBeam: sea.seaBeam,
-      passageBounds: sea.passageBounds,
-      passageStrength: sea.passageStrength,
     },
     depthTest: false,
     depthWrite: false,
@@ -59,7 +56,6 @@ export function createCurtains(sea: ReturnType<typeof createSeaLight>['uniforms'
       varying vec3 sight;
       uniform vec3 eye;
       uniform float seaEyeDepth, seaTime;
-      ${passageField}
       ${seaWater}
       void main() {
         vec3 ray = normalize(sight);
@@ -73,7 +69,6 @@ export function createCurtains(sea: ReturnType<typeof createSeaLight>['uniforms'
           if (down >= 0.0) {
             float web = seaCurtainAt(p, down, seaTime, 2.8);
             float here = exp(-0.05 * along - 0.022 * down);
-            if (passageStrength > 0.0) web *= 1.0 - passageLight(p).x;
             sum += here * web;
             weight += here;
           }
