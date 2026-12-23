@@ -17,17 +17,22 @@ import { Bed } from './beds';
 import { colossus, fan, glint, lancer, warden, wick } from './bodies';
 import { Colossus, SPACING } from './colossus';
 import { Herd, type Look } from './herd';
+import { hullLooks } from './hull-bodies';
 import type { LandHabit } from './land';
 import { Lancer } from './lancer';
 import { Motes } from './motes';
 import { STROKE as CYCLE, type Pod } from './pod';
 import { PodView, type Shell } from './pod-view';
+import { Rasp, WEAR } from './rasp';
 import { Round, type Point } from './round';
 import { apart, clamp, ease, pose, type Lamp, type Rover, type Sea, type Visitor } from './sea';
 import { Shoal, type Fright } from './shoal';
+import { Sidler } from './sidler';
 import { Sighting } from './sighting';
 import { enliven, furl, hide, JOINTS, swim, trail } from './skin';
-import { Warden } from './warden';
+import { Surroundings, type Signs } from './surroundings';
+import { Attention } from './vigil';
+import { GROUND, Warden } from './warden';
 import { Wick } from './wick';
 
 export interface Site {
@@ -38,7 +43,7 @@ export interface Site {
 }
 
 /** What the rest of the game tells the animals, and what they can do to it. */
-export interface Senses {
+export interface Senses extends Signs {
   /** The middle of the vehicle being piloted, or null. */
   craft(): Vec3 | null;
   /** Everything lit now. A home shines too. */
@@ -48,6 +53,8 @@ export interface Senses {
   still(): boolean;
   /** Something struck the explorer or their vehicle. */
   struck(craft: boolean): void;
+  /** Something is wearing away the plating of this vehicle, by this share of it. */
+  gnawed(hull: number, share: number): void;
   /** Offer an animal to the scanner. */
   watch(id: EntityId, discovery: DiscoveryId, site: Site): Unsubscribe;
 }
@@ -66,7 +73,7 @@ const chance = (n: number) => (((Math.sin(n * 12.9898) * 43758.5453) % 1) + 1) %
 /** Shoals and beds further off than this are left alone. */
 const NEAR = 80;
 
-type SeaHabit = Exclude<CreatureHabit, LandHabit>;
+type SeaHabit = Exclude<CreatureHabit, LandHabit | 'veils'>;
 
 const skins: Readonly<Record<SeaHabit, Look>> = {
   shoals: {
@@ -122,6 +129,7 @@ const skins: Readonly<Record<SeaHabit, Look>> = {
     body: colossus,
     hide: { name: 'colossus', frame: trail(SPACING), marks: 0.9, depth: 0.55, glow: 0xa9dcff },
   },
+  ...hullLooks,
 };
 
 /** How far off each can be scanned, in metres. */
@@ -132,6 +140,8 @@ const reach: Readonly<Record<SeaHabit, number>> = {
   keeps_ground: 13,
   furls: 6,
   roams: 26,
+  visits_hulls: 10,
+  gnaws_hulls: 8,
 };
 
 type Grown = CreatureDefinition & { readonly habit: SeaHabit };
@@ -155,6 +165,8 @@ export class LivingSea implements GameSystem {
   readonly wardens: Warden[] = [];
   readonly beds: Bed[] = [];
   readonly giants: Colossus[] = [];
+  readonly sidlers: Sidler[] = [];
+  readonly rasps: Rasp[] = [];
   private giant: { mesh: Mesh<BufferGeometry, MeshStandardMaterial>; spine: Vector3[] } | null =
     null;
   private grounds: CreatureDefinition['grounds'] = [];
@@ -190,7 +202,15 @@ export class LivingSea implements GameSystem {
     under: false,
     craft: false,
     noise: 0,
+    cover: 0,
+    quiet: 1,
   };
+  readonly around: Surroundings;
+  private readonly attention = new Attention('sea', (news) => {
+    this.services?.bus.emit('wildlife:attention', news);
+  });
+  /** What the one that keeps its ground is called. */
+  private keeper = '';
   private readonly sea: { -readonly [K in keyof Sea]: Sea[K] };
 
   private view: PodView | null = null;
@@ -199,8 +219,10 @@ export class LivingSea implements GameSystem {
     private readonly senses: Senses,
     private readonly company: Company | null = null,
   ) {
+    this.around = new Surroundings(senses, this.visitor);
     this.sea = {
       visitor: this.visitor,
+      around: this.around,
       lamps: [],
       dark: 0,
       time: 0,
@@ -235,6 +257,7 @@ export class LivingSea implements GameSystem {
     }
     for (const one of species) this.settle(one, render);
     this.off.push(
+      ...this.around.attach(services),
       bus.on('engine:load', ({ load, noise = load }) => {
         this.noise = Math.max(this.noise, noise);
       }),
@@ -244,6 +267,7 @@ export class LivingSea implements GameSystem {
         this.noise = 0;
         this.shove.fill(0);
         for (const animal of [...this.wicks, ...this.lancers]) animal.mood = 'away';
+        for (const animal of [...this.sidlers, ...this.rasps]) animal.reset();
         company?.pod.sleep();
       }),
     );
@@ -285,9 +309,16 @@ export class LivingSea implements GameSystem {
         if (habit === 'keeps_ground') this.wardens.push(new Warden(at, i + 1));
         if (habit === 'comes_to_light')
           for (let n = 0; n < count; n++) this.wicks.push(new Wick(this.wicks.length + 1));
+        if (habit === 'visits_hulls')
+          for (let n = 0; n < count; n++)
+            this.sidlers.push(new Sidler(at, radius, this.sidlers.length + 1));
+        if (habit === 'gnaws_hulls')
+          for (let n = 0; n < count; n++)
+            this.rasps.push(new Rasp(at, radius, this.rasps.length + 1));
         if (habit === 'hunts') for (let n = 0; n < count; n++) this.lancers.push(new Lancer());
       });
       if (habit === 'furls') this.grounds = grounds;
+      if (habit === 'keeps_ground') this.keeper = one.name;
     }
     if (!one.scanDiscovery) return;
     const sighting = new Sighting({ eye: this.eye, gaze: this.gaze }, reach[habit]);
@@ -352,6 +383,7 @@ export class LivingSea implements GameSystem {
     const daylight = services.sky?.daylight ?? 1;
     sea.dark = ease(1 - daylight, 0.45, 0.86);
     sea.time = this.time.value;
+    this.around.begin(services, dt);
   }
 
   update(dt: number): void {
@@ -373,6 +405,7 @@ export class LivingSea implements GameSystem {
     this.school(dt, eye);
     this.gather(dt);
     this.guard(dt, eye);
+    this.mingle(dt, eye);
     this.root(dt, eye);
     this.drift(services, eye);
     this.glitter(dt);
@@ -458,7 +491,7 @@ export class LivingSea implements GameSystem {
 
   /** Everything small animals keep clear of this frame. */
   private frighten(): void {
-    const { frights, me, visitor } = this;
+    const { frights, me, visitor, around } = this;
     frights.length = 0;
     if (visitor.near) {
       for (const k of [0, 1, 2] as const) me.position[k] = visitor.position[k];
@@ -475,13 +508,26 @@ export class LivingSea implements GameSystem {
       frights.push(one);
     };
     for (const { rover, mood } of this.lancers)
-      if (mood !== 'away') shun(rover.position, mood === 'dashing' ? 5 : 2.4);
+      if (mood !== 'away') {
+        shun(rover.position, mood === 'dashing' ? 5 : 2.4);
+        around.add(around.hunters, rover.position, 8);
+      }
     for (const { far, spine } of this.giants)
       if (far < NEAR)
         for (let i = 0; i < 9; i += 2) {
           const position = spine[i];
-          if (position) shun(position, i ? 6 : 7.5);
+          if (!position) continue;
+          shun(position, i ? 6 : 7.5);
+          around.add(around.giants, position, 12);
         }
+    for (const { rover, mood, seated } of this.wardens) {
+      if (!seated || apart(rover.position, visitor.position) > NEAR) continue;
+      around.add(around.guards, rover.position, GROUND);
+      // Everybody small knows what a raised crest means.
+      if (mood === 'warning' || mood === 'charging') shun(rover.position, 7);
+    }
+    // Hulls that nobody is in still take up room.
+    for (const { position, speed } of around.hulls) if (!speed) shun(position, 3.2);
   }
 
   private school(dt: number, eye: Vec3): void {
@@ -530,8 +576,10 @@ export class LivingSea implements GameSystem {
 
     const hunters = this.herds.get('hunts');
     let shown = 0;
+    // With no shoal about, whatever is alone and lit will do.
+    const prey = nearest ?? this.straggler();
     for (const one of this.lancers) {
-      one.update(sea, dt, nearest);
+      one.update(sea, dt, prey);
       if (one.mood === 'away') continue;
       if (one.struck && apart(one.rover.position, visitor.position) < 30)
         this.sing('hunter_rush', one.rover.position, 40);
@@ -539,6 +587,14 @@ export class LivingSea implements GameSystem {
       this.sightings.get('hunts')?.consider(one.rover.position, 0.8);
     }
     hunters?.show(shown);
+  }
+
+  private readonly stray: { middle: Vec3 } = { middle: [0, 0, 0] };
+  private straggler(): { readonly middle: Vec3 } | null {
+    const one = this.wicks.find(({ mood }) => mood === 'roaming' || mood === 'drawn');
+    if (!one) return null;
+    this.stray.middle = one.rover.position;
+    return this.stray;
   }
 
   private gather(dt: number): void {
@@ -584,15 +640,19 @@ export class LivingSea implements GameSystem {
   }
 
   private guard(dt: number, eye: Vec3): void {
-    const { sea, visitor, shove } = this;
+    const { sea, visitor, shove, attention } = this;
     const herd = this.herds.get('keeps_ground');
     let shown = 0;
+    attention.begin();
     for (const one of this.wardens) {
       if (apart(one.rover.position, eye) > 60 && one.mood === 'resting' && one.seated) continue;
       one.update(sea, dt);
       if (!one.seated) continue;
       const { position, velocity, nose } = one.rover;
       if (apart(position, eye) > 60) continue;
+      attention.consider(this.keeper, one.stage, one.notice, one.eased);
+      if (one.act === 'rush')
+        this.services?.bus.emit('wildlife:alarm', { position: [...position], metres: 18 });
       if (one.act === 'knock') {
         this.sing('warden_knock', position, 20);
         for (let i = 0; i < 3; i++)
@@ -629,6 +689,52 @@ export class LivingSea implements GameSystem {
       this.sightings.get('keeps_ground')?.consider(position, 1.1);
     }
     herd?.show(shown);
+    attention.end(visitor.near && visitor.cover > 0.5);
+  }
+
+  /** Those that come to look at vehicles, and those that come to take them apart. */
+  private mingle(dt: number, eye: Vec3): void {
+    const { sea } = this;
+    const curious = this.herds.get('visits_hulls');
+    let shown = 0;
+    for (const one of this.sidlers) {
+      if (one.seated && one.mood === 'idling' && apart(one.rover.position, eye) > NEAR) continue;
+      one.update(sea, dt);
+      if (!one.seated) continue;
+      const { position } = one.rover;
+      if (one.cry) this.sing(`sidler_${one.cry}`, position, one.cry === 'ask' ? 40 : 25);
+      const light = one.glow * (0.7 + 0.6 * this.pulse());
+      curious?.put(shown++, one.rover, light, one.spread, 0.85 + 0.3 * chance(shown * 3.3));
+      this.sightings.get('visits_hulls')?.consider(position, 0.4);
+    }
+    curious?.show(shown);
+
+    const hungry = this.herds.get('gnaws_hulls');
+    shown = 0;
+    for (const one of this.rasps) {
+      if (one.seated && one.mood === 'lying' && apart(one.rover.position, eye) > NEAR) continue;
+      one.update(sea, dt);
+      if (!one.seated) continue;
+      const { rover, act, victim, mood } = one;
+      if (act === 'tick') this.sing('rasp_tick', rover.position, 25);
+      if (act === 'let_go') this.sing('rasp_off', rover.position, 25);
+      if (act === 'grate') {
+        this.sing('rasp_grate', rover.position, 20);
+        // Filings, bright for a moment, as they fall away from it.
+        for (let i = 0; i < 5; i++)
+          sea.stir(
+            'spark',
+            rover.position,
+            [0.5 * Math.sin(i * 2.4), -0.15 - 0.1 * i, 0.5 * Math.cos(i * 2.4)],
+            0.014,
+            1.1,
+          );
+      }
+      if (victim !== null) this.senses.gnawed(victim, WEAR * dt);
+      hungry?.put(shown++, rover, one.glow, mood === 'grating' ? 1 : 0.1);
+      this.sightings.get('gnaws_hulls')?.consider(rover.position, 0.3);
+    }
+    hungry?.show(shown);
   }
 
   private root(dt: number, eye: Vec3): void {
@@ -757,6 +863,8 @@ export class LivingSea implements GameSystem {
       this.wardens,
       this.beds,
       this.giants,
+      this.sidlers,
+      this.rasps,
     ])
       list.length = 0;
     this.services = null;

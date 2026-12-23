@@ -317,5 +317,31 @@
     "seconds": 3.2,
     "power": 9,
     "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_hush_wrap",
+    "result": {
+      "item": "itm_hush_wrap",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_ribbon_weed",
+        "count": 4
+      },
+      {
+        "item": "itm_horn_fibre",
+        "count": 4
+      },
+      {
+        "item": "itm_amber_resin",
+        "count": 2
+      }
+    ],
+    "group": "equipment",
+    "seconds": 2.4,
+    "power": 4,
+    "unlock": "materials"
   }
 ]

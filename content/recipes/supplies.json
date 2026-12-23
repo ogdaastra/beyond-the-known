@@ -181,5 +181,57 @@
     "power": 2,
     "unlock": "materials",
     "station": "galley"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_drift_lamp",
+    "result": {
+      "item": "itm_drift_lamp",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_glow_gel",
+        "count": 2
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 1
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 1
+      }
+    ],
+    "group": "supplies",
+    "seconds": 1.8,
+    "power": 3,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_thumper",
+    "result": {
+      "item": "itm_thumper",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_iron_slate",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_ribbon_weed",
+        "count": 1
+      }
+    ],
+    "group": "supplies",
+    "seconds": 2,
+    "power": 3,
+    "unlock": "materials"
   }
 ]

@@ -1,5 +1,6 @@
 import type { Vec3 } from '../contracts';
 import type { Mote } from './motes';
+import type { Around } from './neighbours';
 import type { Point } from './round';
 
 /** A light that somebody carries, flies or lives behind. */
@@ -25,11 +26,17 @@ export interface Visitor {
   craft: boolean;
   /** Motors, from 0 to 1. */
   noise: number;
+  /** How well hidden they are among plants, from 0 to 1. */
+  cover: number;
+  /** How much of them can be heard and seen. 1 is an ordinary suit. */
+  quiet: number;
 }
 
 /** What every animal knows about the sea this frame. */
 export interface Sea {
   readonly visitor: Visitor;
+  /** The weather and the other animals. */
+  readonly around: Around;
   readonly lamps: readonly Lamp[];
   /** 0 by day, 1 at night. */
   readonly dark: number;

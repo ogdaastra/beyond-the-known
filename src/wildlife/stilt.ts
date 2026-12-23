@@ -1,6 +1,8 @@
 import type { Vec3 } from '../contracts';
 import { chance, flat, settle, veer, type Land } from './land';
+import { within } from './neighbours';
 import type { Point, Round } from './round';
+import { lit } from './sea';
 
 /** Which way the first of three legs points, in radians from its nose. */
 export const HIP = 0.35;
@@ -45,7 +47,8 @@ export interface Tread {
 
 /**
  * Stands on three legs. It sleeps folded on the sea bed by day, and walks a round of the shallows
- * and the beach from dusk until dawn. Feet stay where they are put until the next step.
+ * and the beach from dusk until dawn. Feet stay where they are put until the next step. It walks
+ * out of a beam that is held on it, and folds down low for thunder.
  */
 export class Stilt {
   readonly position: Point = [0, 0, 0];
@@ -64,6 +67,8 @@ export class Stilt {
   readonly treads: Tread[] = [];
   /** Set for one frame, when it starts out. */
   call = false;
+  /** Set for one frame, when something sends it off in a hurry. */
+  fled = false;
   /** 1 while its feelers are down in the sand. */
   probe = 0;
   /** Brightness of the lamps round its rim. */
@@ -74,6 +79,10 @@ export class Stilt {
   private pace = 0;
   private way = 1;
   private wait = 4;
+  /** Seconds left of keeping low. */
+  private low = 0;
+  /** Seconds that a lamp has been held on it. */
+  private glare = 0;
   private placed = false;
   private readonly here: Point = [0, 0, 0];
   private readonly ahead: Point = [0, 0, 0];
@@ -121,6 +130,7 @@ export class Stilt {
     const { here, position: p, round } = this;
     this.treads.length = 0;
     this.call = false;
+    this.fled = false;
     this.course(this.along, here);
     const bed = land.floor(here[0], here[2]);
     if (bed === null) return;
@@ -142,7 +152,9 @@ export class Stilt {
     }
     this.decide(land, dt);
     const { mood } = this;
-    this.pace = settle(this.pace, PACE[mood] * this.way, 2.2, dt);
+    this.low = land.around.clap > 0.5 ? 3 : Math.max(0, this.low - dt);
+    const down = this.low > 0;
+    this.pace = settle(this.pace, down ? 0 : PACE[mood] * this.way, down ? 6 : 2.2, dt);
     this.along += this.pace * dt;
     const moving = Math.abs(this.pace);
     if (moving > 0.05) {
@@ -155,7 +167,8 @@ export class Stilt {
     p[2] = settle(p[2], here[2], 5, dt);
 
     this.beat += dt * (0.8 + 1.4 * moving);
-    this.height = settle(this.height, TALL[mood], mood === 'asleep' ? 0.5 : 1.5, dt);
+    const tall = down ? Math.min(0.7, TALL[mood]) : TALL[mood];
+    this.height = settle(this.height, tall, down ? 5 : mood === 'asleep' ? 0.5 : 1.5, dt);
     this.probe = settle(this.probe, mood === 'probing' ? 1 : 0, 1.8, dt);
     const lamps = mood === 'asleep' ? 0.12 : mood === 'wary' ? 0.15 : 0.8;
     this.glow = settle(this.glow, lamps * (0.25 + 0.75 * land.dark), 1.6, dt);
@@ -188,7 +201,12 @@ export class Stilt {
     }
     const far = visitor.near ? flat(visitor.position, this.position) : Infinity;
     const roar = visitor.noise > 0.45 && far < 26;
-    if (this.mood !== 'hurrying' && (far < CROWDED || roar)) {
+    this.glare =
+      lit(land.lamps, this.position) > 0.22 ? this.glare + dt : Math.max(0, this.glare - dt);
+    const told = within(this.position, land.around.alarms) !== null;
+    if (this.mood !== 'hurrying' && (far < CROWDED || roar || this.glare > 2.5 || told)) {
+      this.glare = 0;
+      this.fled = !told;
       // Whichever way along its round leads away from them.
       const ahead = flat(this.course(this.along + 4, this.ahead), visitor.position);
       const behind = flat(this.course(this.along - 4, this.ahead), visitor.position);

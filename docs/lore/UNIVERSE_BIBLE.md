@@ -342,8 +342,9 @@ the player's physical descent through the planet _is_ the structure of the myste
 
 - `[CANON]` **Core ecology:** All native organisms evolved in Era 2 inside the Anchor's
   standing wave. None is mere decoration, and **no organism ever attacks, chases or
-  deals combat damage**. There is one exception that is not combat: an animal that keeps its ground may
-  warn and then shove. Every species is a living physical indicator of a planetary rule:
+  deals combat damage**. There are two exceptions that are not combat: an animal that keeps its ground may
+  warn and then shove, and one that feeds on mineral crust cannot tell hull plating from it. Both warn
+  first, and both let go. Every species is a living physical indicator of a planetary rule:
 
 | #   | Species (bible / player-facing)              | Stable ID (`content/creatures/`) | Regions                              | Observable physical behaviour (evidence, never combat)                                                                                                  | Layer clue served                      | Canon           |
 | --- | -------------------------------------------- | -------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | --------------- |
@@ -361,6 +362,10 @@ the player's physical descent through the planet _is_ the structure of the myste
 | 12  | **Warden**                                   | `basin_warden`                   | `arrival_basin`, `submerged_ruins`   | Clears a circle of sea bed and keeps it. Rises, spreads a crest and knocks five times before it shoves, and never follows anyone out.                   | Stone carries sound a long way         | `[CANON]`       |
 | 13  | **Furling Fan**                              | `basin_furling_fan`              | `arrival_basin`, `submerged_ruins`   | Rooted beds, half shut by day and open at night. Light shuts them in a wave, and left alone their tips brighten one after another on the beat.          | The beat travels, so it has a source   | `[CANON]`       |
 | 14  | **Strait Wanderer**                          | `basin_strait_wanderer`          | `arrival_basin`, `submerged_ruins`   | About 36 m long. One slow round through both regions, breathing at the same places. A line of light runs from its head to its tail on every beat.       | Scale, and the two seas are one        | `[CANON]`       |
+| 15  | **Sidler**                                   | `basin_sidler`                   | `arrival_basin`, `submerged_ruins`   | Comes in beside vehicles and lamps to look at them, keeps pace with a slow hull and shelters behind it from hunters and storms. Haste sends it off.     | None: it makes hulls part of the sea   | `[CANON]`       |
+| 16  | **Rasp**                                     | `basin_rasp`                     | `arrival_basin`, `submerged_ruins`   | Hears motors as food. Ticks and circles before it settles on plating and grates at it. Lets go of a hull that is quiet, fast or lit.                    | None: it gives silence a use           | `[CANON]`       |
+| 17  | **Bulwark**                                  | `basin_bulwark`                  | `arrival_basin`, `submerged_ruins`   | Grazes one stretch of open ground. Spreads a frill, stamps, runs at whoever stays and stops short, and only then shoves. Never follows.                 | None: it teaches backing away on land  | `[CANON]`       |
+| 18  | **Veil Weed**                                | `basin_veil_weed`                | `arrival_basin`, `submerged_ruins`   | Stands of tall blades on land and on the sea bed. Anybody inside, low and slow, is lost to sight.                                                       | None: it is somewhere to hide          | `[CANON]`       |
 
 The Wanderer is a coastal animal and not the Abyssal loom,
 which stays larger, deeper and reserved for `drowned_expanse`.

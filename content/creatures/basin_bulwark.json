@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "basin_bulwark",
+  "name": "Bulwark",
+  "regions": ["arrival_basin", "submerged_ruins"],
+  "scanDiscovery": "basin_frilled_grazer",
+  "habit": "stands_ground",
+  "grounds": [
+    {
+      "at": [71, 7.5, -39],
+      "radius": 8,
+      "count": 1
+    },
+    {
+      "at": [74, 6.4, -133],
+      "radius": 7,
+      "count": 1
+    }
+  ],
+  "spoilerTier": 0
+}

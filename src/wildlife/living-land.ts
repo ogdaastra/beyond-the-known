@@ -12,6 +12,7 @@ import {
   type Vec3,
 } from '../contracts';
 import { Bell } from './bell';
+import { Bulwark } from './bulwark';
 import { ShedCase } from './case';
 import { Gleams, Swarm } from './gleam';
 import { Herd } from './herd';
@@ -27,11 +28,15 @@ import { clamp, ease, pose, type Visitor } from './sea';
 import { Sighting } from './sighting';
 import { Colony, type Skirl } from './skirl';
 import { LEGS, Stilt } from './stilt';
+import { Surroundings, type Signs } from './surroundings';
+import { Attention } from './vigil';
 
 /** What the rest of the game tells the animals of the land and the air. */
-export interface LandSenses extends Pick<SeaSenses, 'craft' | 'lamps' | 'still' | 'watch'> {
+export interface LandSenses extends Signs, Pick<SeaSenses, 'craft' | 'lamps' | 'still' | 'watch'> {
   /** The explorer is inside a dry room, out of sight. */
   indoors(): boolean;
+  /** Something struck the explorer. */
+  struck(craft: boolean): void;
 }
 
 type Grown = CreatureDefinition & { readonly habit: LandHabit };
@@ -44,6 +49,7 @@ const reach: Readonly<Record<LandHabit, number>> = {
   soars: 45,
   swarms: 12,
   drifts: 14,
+  stands_ground: 24,
 };
 /** How far off each is worth drawing. */
 const far: Readonly<Record<LandHabit, number>> = {
@@ -53,6 +59,7 @@ const far: Readonly<Record<LandHabit, number>> = {
   soars: 420,
   swarms: 110,
   drifts: 120,
+  stands_ground: 200,
 };
 /** The beat that everything alive here keeps. */
 const CYCLE = 12;
@@ -78,6 +85,7 @@ export class LivingLand implements GameSystem {
   readonly patches: Patch[] = [];
   readonly swarms: Swarm[] = [];
   readonly bells: Bell[] = [];
+  readonly bulwarks: Bulwark[] = [];
   flock: Flock | null = null;
   readonly land: { -readonly [K in keyof Land]: Land[K] };
 
@@ -113,11 +121,23 @@ export class LivingLand implements GameSystem {
     under: false,
     craft: false,
     noise: 0,
+    cover: 0,
+    quiet: 1,
   };
+  readonly around: Surroundings;
+  private readonly attention = new Attention('land', (news) => {
+    this.services?.bus.emit('wildlife:attention', news);
+  });
+  /** What the one that stands its ground is called. */
+  private keeper = '';
+  /** Metres a second that the explorer is being moved at, and which way. */
+  private readonly push: [number, number] = [0, 0];
 
   constructor(private readonly senses: LandSenses) {
+    this.around = new Surroundings(senses, this.visitor);
     this.land = {
       visitor: this.visitor,
+      around: this.around,
       lamps: [],
       dark: 0,
       wet: 0,
@@ -133,6 +153,11 @@ export class LivingLand implements GameSystem {
       clear: (x, z) => this.clear(x, z),
       stir: (kind, at, push, size, life) => this.motes?.stir(kind, at, push, size, life),
     };
+  }
+
+  /** Whatever is shouldering the explorer aside just now, on their own feet. */
+  get shove(): readonly [number, number] | null {
+    return Math.hypot(...this.push) > 0.1 ? this.push : null;
   }
 
   init(services: GameServices): void {
@@ -153,9 +178,12 @@ export class LivingLand implements GameSystem {
         });
       for (const swarm of this.swarms) swarm.reset();
       for (const bell of this.bells) bell.reset();
+      for (const one of this.bulwarks) one.reset();
+      this.push.fill(0);
       this.flock?.reset();
     };
     this.off.push(
+      ...this.around.attach(services),
       bus.on('engine:load', ({ load, noise = load }) => {
         this.noise = Math.max(this.noise, noise);
       }),
@@ -190,6 +218,13 @@ export class LivingLand implements GameSystem {
       for (const ground of grounds) this.patches.push({ ground, each: null, lines: null });
     if (habit === 'soars') this.flock = new Flock(grounds, roosts);
     if (habit === 'swarms') for (const ground of grounds) this.swarms.push(new Swarm(ground));
+    if (habit === 'stands_ground') {
+      this.keeper = one.name;
+      this.herds.get(habit)?.extra('more');
+      for (const { at, radius, count } of grounds)
+        for (let i = 0; i < count; i++)
+          this.bulwarks.push(new Bulwark(at, radius, this.bulwarks.length + 1));
+    }
     if (habit === 'drifts') {
       this.herds.get(habit)?.extra('drag');
       for (const ground of grounds)
@@ -244,7 +279,8 @@ export class LivingLand implements GameSystem {
     });
   }
 
-  private sense({ render, world, sky, clock }: GameServices, dt: number): void {
+  private sense(services: GameServices, dt: number): void {
+    const { render, world, sky, clock } = services;
     const { visitor, senses, land } = this;
     const { x, y, z } = render.camera.position;
     const hull = senses.craft();
@@ -281,6 +317,22 @@ export class LivingLand implements GameSystem {
     land.time = this.time.value;
     const t = clock.elapsed % CYCLE;
     land.pulse = Math.exp(-(((t < CYCLE / 2 ? t : t - CYCLE) / 0.55) ** 2));
+
+    const { around } = this;
+    around.begin(services, dt);
+    // Whoever is on long legs or heavy feet matters to everybody near the ground.
+    for (const { position: p, mood } of this.stilts)
+      if (mood !== 'asleep') around.add(around.giants, p, 3);
+    for (const { walker, seated } of this.bulwarks)
+      if (seated) around.add(around.giants, walker.position, 4);
+  }
+
+  /** Something took fright, and whoever is in earshot knows what that means. */
+  private alarm(position: Vec3, metres: number): void {
+    this.services?.bus.emit('wildlife:alarm', {
+      position: [position[0], position[1], position[2]],
+      metres,
+    });
   }
 
   update(dt: number): void {
@@ -293,6 +345,7 @@ export class LivingLand implements GameSystem {
     camera.getWorldDirection(this.facing).toArray(this.gaze);
     for (const sighting of this.sightings.values()) sighting.reset();
 
+    this.stand(dt);
     this.dig(dt);
     this.fly(dt);
     this.wade(dt);
@@ -317,6 +370,75 @@ export class LivingLand implements GameSystem {
       if (services.discovery.isRecorded(discovery)) this.sightings.get(habit)?.reset();
     marks.update(dt, land.wet);
     motes.update(dt, 0.1 + 0.9 * day, tall);
+  }
+
+  /** Large grazers that will not share their ground. */
+  private stand(dt: number): void {
+    const { land, eye, visitor, attention, marks, push } = this;
+    const herd = this.herds.get('stands_ground');
+    const more = herd?.mesh.geometry.getAttribute('more');
+    const slow = Math.exp(-3.4 * dt);
+    push[0] *= slow;
+    push[1] *= slow;
+    let shown = 0;
+    attention.begin();
+    for (const one of this.bulwarks) {
+      const { walker } = one;
+      const off = one.seated ? flat(walker.position, eye) : 0;
+      if (off > far.stands_ground) continue;
+      one.update(land, dt);
+      if (!one.seated) continue;
+      const { position: p, heading } = walker;
+      const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
+      attention.consider(this.keeper, one.stage, one.notice, one.eased);
+      if (one.act) this.sing(`bulwark_${one.act}`, p, one.act === 'stamp' ? 20 : 12);
+      if (one.act === 'stamp') {
+        const foot: Vec3 = [p[0] + sin * 0.6 + cos * 0.4, p[1], p[2] + cos * 0.6 - sin * 0.4];
+        marks?.print(land, foot, heading, 0.26, LASTS);
+        this.scuff(foot, 5, 0.5);
+      }
+      if (one.act === 'rush') {
+        this.alarm(p, 45);
+        this.scuff(p, 9, 0.8);
+      }
+      if (one.act === 'halt') this.scuff([p[0] + sin * 1.4, p[1], p[2] + cos * 1.4], 14, 1);
+      if (one.act === 'shove') {
+        const gap = Math.max(0.2, flat(p, visitor.position));
+        push[0] = ((visitor.position[0] - p[0]) / gap) * 11;
+        push[1] = ((visitor.position[2] - p[2]) / gap) * 11;
+        this.senses.struck(false);
+      } else if (visitor.near && !visitor.craft && off < 1.6) {
+        // Nobody walks through one. It leans, and they give way.
+        const gap = Math.max(0.2, off);
+        push[0] = Math.max(-3, Math.min(3, ((eye[0] - p[0]) / gap) * 3));
+        push[1] = Math.max(-3, Math.min(3, ((eye[2] - p[2]) / gap) * 3));
+      }
+      more?.setXYZ(shown, one.head, one.frill, one.sunk);
+      if (herd) {
+        const { nose, roll, beat } = walker;
+        pose(herd.matrices, shown, p, 0, nose[0], nose[1], nose[2], 1, -roll);
+        herd.live.setXYZ(shown++, beat, one.gait, one.glow * (1 + 0.5 * land.pulse));
+      }
+      marks?.shadow(land, p, heading, 1.7, 0.85, this.shade);
+      this.sightings.get('stands_ground')?.consider(p, 1.3, 1.1);
+    }
+    herd?.show(shown);
+    attention.end(visitor.near && visitor.cover > 0.5);
+  }
+
+  /** Earth thrown up by something heavy. */
+  private scuff([x, y, z]: Vec3, count: number, wide: number): void {
+    if (this.land.still) count = Math.ceil(count / 3);
+    for (let i = 0; i < count; i++) {
+      const turn = i * 2.4;
+      this.motes?.stir(
+        'silt',
+        [x + Math.sin(turn) * 0.3 * wide, y + 0.08, z + Math.cos(turn) * 0.3 * wide],
+        [Math.sin(turn) * 1.1 * wide, 0.6 + 0.4 * chance(i), Math.cos(turn) * 1.1 * wide],
+        0.5 * wide + 0.2,
+        1.8,
+      );
+    }
   }
 
   /** How dark a shadow is now. There are none without a sun. */
@@ -349,6 +471,7 @@ export class LivingLand implements GameSystem {
       colony.update(land, dt);
       if (colony.cry)
         this.sing(`skirl_${colony.cry}`, colony.middle, colony.cry === 'ask' ? 25 : 40);
+      if (colony.cry === 'alarm') this.alarm(colony.middle, 24);
       colony.each.forEach((one, n) => {
         if (one.out < 0.03) return;
         const { position, nose, roll, beat, heading } = one.walker;
@@ -422,6 +545,7 @@ export class LivingLand implements GameSystem {
       const high = p[1] - Math.max(0, ground ?? 0);
       if (one.low && ground !== null && ground > 0 && high < 14) overhead.push(p);
       if (one.cry && off < 90) this.sing('kite_call', p, 70);
+      if (one.fled) this.alarm(p, 34);
       herd?.put(shown++, one, 0.1 + 0.55 * day, one.fold > 0.02 ? one.fold : -one.flap);
       this.sightings.get('soars')?.consider(p, 0.9);
       // Its shadow gets softer and wider with height.
@@ -494,6 +618,7 @@ export class LivingLand implements GameSystem {
         motes?.halo([p[0], p[1] - 0.12, p[2]], 1.9, 0.3 * one.glow * (1 + land.pulse));
       }
       if (one.call && off < 120) this.sing('stilt_call', p, 90);
+      if (one.fled) this.alarm(p, 22);
       for (const { at, heading } of one.treads) {
         if (at[1] > 0.02) marks?.print(land, at, heading, 0.2, at[1] > 0.45 ? LASTS : WASHED);
         if (off > 22) continue;
@@ -642,7 +767,14 @@ export class LivingLand implements GameSystem {
     this.sightings.clear();
     this.found.clear();
     this.cells.clear();
-    for (const list of [this.colonies, this.stilts, this.patches, this.swarms, this.bells])
+    for (const list of [
+      this.colonies,
+      this.stilts,
+      this.patches,
+      this.swarms,
+      this.bells,
+      this.bulwarks,
+    ])
       list.length = 0;
     this.services = null;
   }

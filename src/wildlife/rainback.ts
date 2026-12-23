@@ -1,11 +1,14 @@
 import type { Vec3 } from '../contracts';
 import { chance, flat, settle, standable, Walker, type Ground, type Land } from './land';
+import { within } from './neighbours';
+import { lit } from './sea';
 
 const STEPS = 64;
 
 /**
  * Shut under a flat shell in dry weather. In rain it puts out a soft body and follows a line that
- * it has followed in every rain before this one, and then shuts again wherever it has got to.
+ * it has followed in every rain before this one, and then shuts again wherever it has got to. Lamps
+ * and heavy feet shut it early, whoever they belong to.
  */
 export class Rainback {
   readonly walker = new Walker();
@@ -77,7 +80,11 @@ export class Rainback {
     const rains = land.wet > 0.12;
     const far = visitor.near ? flat(visitor.position, walker.position) : Infinity;
     // A heavy tread close by is enough to shut it for a while.
-    const trodden = far < 0.7 + 0.45 * Math.min(4, visitor.speed) && visitor.speed > 1.2;
+    const trodden =
+      (far < 0.7 + 0.45 * Math.min(4, visitor.speed) && visitor.speed > 1.2) ||
+      within(walker.position, land.around.giants, -1) !== null ||
+      land.around.clap > 0.7 ||
+      (land.dark > 0.3 && lit(land.lamps, walker.position) > 0.45);
     if (this.open && (trodden || !rains)) {
       if (trodden) this.cry = 'shut';
       this.open = false;

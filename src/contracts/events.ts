@@ -63,6 +63,23 @@ export interface GameEventMap {
   /** The explorer could not go on. The suit is taking them somewhere safe. */
   'survival:collapsed': { readonly strain: Strain; readonly position: Vec3 };
 
+  // Wildlife
+  /** An animal gave the alarm, and others within so many metres of it take the hint. */
+  'wildlife:alarm': { readonly position: Vec3; readonly metres: number };
+  /** What the most watchful animal nearby makes of the explorer. Sent when that changes. */
+  'wildlife:attention': {
+    readonly where: 'sea' | 'land';
+    readonly stage: 'none' | 'wary' | 'warning' | 'charging';
+    /** What kind of animal it is. */
+    readonly name: string;
+    /** How sure it is, from 0 to 1. */
+    readonly notice: number;
+    /** It has seen the explorer turn to go, and is letting them. */
+    readonly eased: boolean;
+    /** The explorer is in cover. */
+    readonly hidden: boolean;
+  };
+
   // Player and interaction
   'player:spawned': { readonly position: Vec3 };
   'player:movement-mode-changed': { readonly mode: MovementMode; readonly previous: MovementMode };

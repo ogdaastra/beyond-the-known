@@ -47,6 +47,8 @@ export interface ControllerOptions {
   };
   /** Wind that leans on anybody walking in the open, in metres a second on XZ, or null. */
   readonly gust?: () => Vec2 | null;
+  /** Something heavy moving them aside, in metres a second on XZ, or null. Nobody stands firm. */
+  readonly shove?: () => Vec2 | null;
   /** Handheld propulsion fitted now, or null. */
   readonly drive?: () => HandDrive | null;
   /** The vehicle carrying the player, or null on foot and in the water. */
@@ -128,6 +130,9 @@ export class FirstPersonController implements GameSystem {
 
   constructor(private readonly options: ControllerOptions = {}) {}
 
+  get crouched(): boolean {
+    return this.crouch;
+  }
   get movementMode(): MovementMode {
     return this.mode;
   }
@@ -489,6 +494,11 @@ export class FirstPersonController implements GameSystem {
       if (gust) {
         this.delta[0] += gust[0] * dt;
         this.delta[2] += gust[1] * dt;
+      }
+      const shove = this.options.shove?.();
+      if (shove) {
+        this.delta[0] += shove[0] * dt;
+        this.delta[2] += shove[1] * dt;
       }
       this.delta[1] = this.verticalSpeed * dt;
     }

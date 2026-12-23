@@ -1,7 +1,8 @@
 import { apart, clamp, Rover, type Lamp, type Sea } from './sea';
+import { away, within } from './neighbours';
 import type { Point } from './round';
 
-export type WickMood = 'away' | 'roaming' | 'drawn' | 'startled';
+export type WickMood = 'away' | 'roaming' | 'drawn' | 'startled' | 'hushed';
 
 /** Metres from which a light is worth a look. */
 const NOTICE = 26;
@@ -10,7 +11,8 @@ const UNSEEN = 30;
 
 /**
  * Comes up from the deep at night, and gathers round any light it finds. It keeps an arm's length
- * and follows if the light moves off. Motors and sudden movement send it back into the dark.
+ * and follows if the light moves off. Motors and sudden movement send it back into the dark. When
+ * something larger goes by it puts its own lights out and sinks, and says nothing at all.
  */
 export class Wick {
   readonly rover = new Rover(1);
@@ -22,6 +24,8 @@ export class Wick {
   private startle = 0;
   private flash = 0;
   private bored = 0;
+  private hush = 0;
+  private readonly from: Point = [0, 0, 0];
   private readonly goal: Point = [0, 0, 0];
 
   constructor(private readonly seed: number) {}
@@ -61,7 +65,20 @@ export class Wick {
       this.cry = 'flash';
     }
     const { position: p } = rover;
-    if (this.mood === 'startled') {
+    const { hunters, giants, guards } = sea.around;
+    const large = within(p, hunters, 1) ?? within(p, giants, 5) ?? within(p, guards, -3);
+    this.hush = Math.max(0, this.hush - dt);
+    if (large) {
+      for (const k of [0, 1, 2] as const) this.from[k] = large.position[k];
+      this.hush = 4;
+      if (this.mood !== 'startled') this.mood = 'hushed';
+    }
+    if (this.mood === 'hushed') {
+      away(goal, p, this.from, 9);
+      goal[1] = p[1] - 2.5;
+      if (this.hush <= 0) this.mood = 'roaming';
+      rover.swim(sea, dt, goal, 2.4, 1.8);
+    } else if (this.mood === 'startled') {
       const k = 14 / Math.max(0.5, far);
       goal[0] = p[0] + (p[0] - visitor.position[0]) * k;
       goal[1] = p[1] - 3;
@@ -102,7 +119,14 @@ export class Wick {
     }
     if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 2.6 : 1.2);
     const calm = this.mood === 'drawn' ? 0.95 : 0.55 + 0.25 * Math.sin(sea.time * 0.9 + seed);
-    const want = this.mood === 'startled' ? (this.flash > 0.5 ? 1.8 : 0.05) : calm;
+    const want =
+      this.mood === 'startled'
+        ? this.flash > 0.5
+          ? 1.8
+          : 0.05
+        : this.mood === 'hushed'
+          ? 0.03
+          : calm;
     this.glow += (want - this.glow) * (1 - Math.exp(-4 * dt));
     rover.beat += dt * (2.2 + 2.6 * rover.speed);
   }
