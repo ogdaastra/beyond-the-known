@@ -159,6 +159,7 @@ export async function createWorld({
       position: new BufferAttribute(tile.positions, 3),
       normal: new BufferAttribute(tile.normals, 4, true),
       color: new BufferAttribute(tile.colours, 4, true),
+      floorOf: new BufferAttribute(tile.floors, 4, true),
     };
     const shapes: BufferGeometry[] = [];
     const [finest, ...simpler] = tile.levels;

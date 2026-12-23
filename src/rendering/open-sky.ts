@@ -19,7 +19,7 @@ export interface AirChart {
 }
 
 /** Daylight that still finds its way into the deepest cave, so that it is never quite black. */
-const LEAST = 0.045;
+const LEAST = 0.09;
 
 const lights = ShaderChunk.lights_fragment_begin
   .replace(
@@ -29,7 +29,9 @@ const lights = ShaderChunk.lights_fragment_begin
   )
   .replace(
     'irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );',
-    'irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal ) * skyFill;',
+    // Light that has bounced about among the rocks comes from every side, not only from above.
+    `irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ],
+			normalize( geometryNormal + viewMatrix[1].xyz * 1.5 * ( 1.0 - skyOpen ) ) ) * skyFill;`,
   );
 
 /**
@@ -103,7 +105,7 @@ export function createOpenSky() {
           '#include <lights_fragment_begin>',
           `#define SKY_KNOWN
           ${land ? 'float skyOpen = vColor.a;' : ''}
-          float skyFill = mix(${LEAST}, 1.0, skyOpen * (0.35 + 0.65 * skyOpen));
+          float skyFill = mix(${LEAST}, 1.0, pow(skyOpen, 0.62));
           float skyKey = smoothstep(0.16, 0.62, skyOpen);
           ${lights}`,
         );

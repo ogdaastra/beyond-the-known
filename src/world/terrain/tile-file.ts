@@ -41,6 +41,18 @@ export const KINDS = [
   'cave',
 ] as const;
 export type Kind = (typeof KINDS)[number];
+/** How stony, how loose and how overgrown each kind looks, 0 to 1. */
+export const SHOWN: Readonly<Record<Kind, readonly [number, number, number]>> = {
+  rock: [0.35, 0, 0.7],
+  sand: [0, 1, 0.45],
+  gravel: [1, 0, 0.1],
+  soil: [0.3, 0, 1],
+  moss: [0.1, 0, 1],
+  salt: [0, 0.2, 0],
+  ash: [0.1, 0.9, 0],
+  mud: [0, 0, 0.3],
+  cave: [0.75, 0, 0],
+};
 
 /** A direction folded into two numbers from -1 to 1. */
 export function fold(x: number, y: number, z: number): [number, number] {
@@ -74,6 +86,8 @@ export interface TerrainTile {
   readonly colours: Uint16Array<ArrayBuffer>;
   /** Kind of ground in the high half, and how damp it is in the low half. */
   readonly kinds: Uint8Array<ArrayBuffer>;
+  /** For the eye: how stony, how loose, how damp and how overgrown each corner is. */
+  readonly floors: Uint8Array<ArrayBuffer>;
   /** From the finest that was asked for: what each square is made of. Empty squares have none. */
   readonly levels: readonly {
     readonly stray: number;

@@ -182,6 +182,8 @@ export function createThreeRenderService(
   let lastDpr = 0;
   let unsubscribeDive: (() => void) | undefined;
   let airExposure: number | undefined;
+  /** How much wider the eye has opened than it would in daylight. */
+  let gape = 1;
   let immersion = 0;
   let sheltered = false;
   let target = 0;
@@ -189,7 +191,7 @@ export function createThreeRenderService(
     immersion = value;
     atmosphere.setImmersion(value);
     if (airExposure !== undefined)
-      renderer.toneMappingExposure = airExposure * (1 - (0.62 * value) / (value + 9));
+      renderer.toneMappingExposure = airExposure * gape * (1 - (0.62 * value) / (value + 9));
   }
   function readDepth(depth: number, instant = false) {
     if (airExposure === undefined || !Number.isFinite(depth)) return;
@@ -270,7 +272,7 @@ export function createThreeRenderService(
         sheltered = around !== undefined;
         submerged = wet;
         if (wet) {
-          airExposure ??= renderer.toneMappingExposure;
+          airExposure ??= renderer.toneMappingExposure / gape;
           readDepth(around ?? depth, true);
         } else {
           applyImmersion(0);
@@ -309,7 +311,20 @@ export function createThreeRenderService(
       relief.wetFall.value = reducedMotion ? 0 : sky.rain;
       if (sky.rain > 0) relief.wetTime.value = (relief.wetTime.value + dt) % 600;
       const level = 0.7 * (look.keyPower / 3.7) + 0.3 * (look.fillPower / 1.34);
-      view.setLight(Math.min(1.1, 0.16 + 0.84 * level), look.dark, lit);
+      // Eyes open wider in a cave by day, over a few seconds, and are dazzled on the way out.
+      const { x, y, z } = camera.position;
+      const open = openSky.at(x, y, z);
+      const wide = 1 + 1.3 * (1 - MathUtils.smoothstep(open, 0.02, 0.4)) * Math.min(1, level);
+      const wider = jumped
+        ? wide
+        : gape + (wide - gape) * (1 - Math.exp(-dt * (wide > gape ? 0.7 : 1.6)));
+      renderer.toneMappingExposure *= wider / gape;
+      gape = wider;
+      view.setLight(
+        Math.min(1.1, 0.16 + 0.84 * level * (0.2 + 0.8 * MathUtils.smoothstep(open, 0, 0.5))),
+        look.dark,
+        lit,
+      );
       if (sky.rain > 0.02 && !submerged) {
         if (!rain) {
           rain = createRain(scene);

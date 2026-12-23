@@ -315,7 +315,7 @@ async function boot(): Promise<void> {
   const content = createContentService(bundle);
   const coast = set === 'main' ? createCoastFinishes(render) : undefined;
   const finish = coast && withRelief(coast.finish);
-  const landSkin = set === 'main' ? createLandSkin(finish) : undefined;
+  const landSkin = set === 'main' ? createLandSkin(coast) : undefined;
   let streamed: StreamedWorld | undefined;
   try {
     if (set === 'main')

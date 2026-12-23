@@ -4,9 +4,11 @@ import {
   BIN,
   BIN_RIM,
   BINS,
+  KINDS,
   LOOK_BYTES,
   OVERHANG,
   PLACE_BYTES,
+  SHOWN,
   SQUARES,
   STRAYS,
   unfold,
@@ -37,7 +39,8 @@ export async function readTile(bytes: Uint8Array, coarse: boolean): Promise<Terr
   const positions = new Float32Array(count * 3),
     normals = new Int8Array(count * 4),
     colours = new Uint16Array(count * 4),
-    kinds = new Uint8Array(count);
+    kinds = new Uint8Array(count),
+    floors = new Uint8Array(count * 4);
   const way = new Float32Array(3);
   for (let i = 0; i < count; i++) {
     positions[3 * i] = (place[4 * i] ?? 0) / ALONG - OVERHANG;
@@ -53,7 +56,13 @@ export async function readTile(bytes: Uint8Array, coarse: boolean): Promise<Terr
       colours[4 * i + k] = Math.round(c * c * 65535);
     }
     colours[4 * i + 3] = (looks[from + 2] ?? 0) * 257;
-    kinds[i] = looks[from + 3] ?? 0;
+    const kind = looks[from + 3] ?? 0;
+    kinds[i] = kind;
+    const [stony, loose, grown] = SHOWN[KINDS[kind >> 4] ?? 'rock'];
+    floors[4 * i] = stony * 255;
+    floors[4 * i + 1] = loose * 255;
+    floors[4 * i + 2] = (kind & 15) * 17;
+    floors[4 * i + 3] = grown * 255;
   }
 
   const levels: { stray: number; squares: Uint16Array<ArrayBuffer>[] }[] = [];
@@ -82,10 +91,11 @@ export async function readTile(bytes: Uint8Array, coarse: boolean): Promise<Terr
     normals,
     colours,
     kinds,
+    floors,
     levels,
     spheres,
     solid,
-    ...floors(positions, solid),
+    ...underfoot(positions, solid),
   };
 }
 
@@ -110,7 +120,7 @@ function sphere(points: Float32Array, list: Uint16Array, out: Float32Array, at: 
 }
 
 /** Sorts every face that looks up at all by the columns it lies over. */
-function floors(
+function underfoot(
   points: Float32Array,
   solid: Uint32Array | null,
 ): Pick<TerrainTile, 'starts' | 'faces'> {

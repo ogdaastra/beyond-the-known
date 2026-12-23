@@ -92,6 +92,19 @@ function around(points: readonly (readonly number[])[], reach: (i: number) => nu
   return box;
 }
 
+/**
+ * How the edge of a big block of rock strays from a drawn line, in metres. Rock parts along two sets
+ * of joints, so whole buttresses stand proud and whole bays are missing, with corners in between.
+ * Water widens some of the joints into clefts.
+ */
+function ragged(x: number, z: number): number {
+  const u = 0.91 * x + 0.42 * z + 3 * noise(x / 23, 12, z / 23),
+    v = 0.91 * z - 0.42 * x + 3 * noise(x / 23, 13, z / 23);
+  const buttress = blocks(u / 17, 0.5, v / 12) - 0.5;
+  const cleft = smooth(abs(noise(u / 24, 14, v / 31)), 0.1, 0);
+  return 5 * rough(x / 52, 3, z / 52) + 6.4 * buttress + 3.4 * cleft;
+}
+
 /** A tableland: an outline with a level top, sheer sides, and a softer bed that is worn back. */
 export function mesa(
   edge: readonly P2[],
@@ -132,12 +145,12 @@ export function mesa(
   return {
     add: true,
     k,
-    box: pad([x0, foot, z0, x1, high, z1], 6 + 4 * wander),
+    box: pad([x0, foot, z0, x1, high, z1], 6 + 8 * wander),
     ...(paint && { paint }),
     d(x, y, z) {
-      const flat = outline(edge, x, z) + wander * (2.6 * rough(x / 21, 3, z / 21));
+      const flat = outline(edge, x, z) + wander * ragged(x, z);
       const over = y - level(x, z) - 0.35 * noise(x / 9, 1, z / 9) - 0.6 * noise(x / 27, 2, z / 27);
-      if (flat > 9 || (flat < -9 && over < -9)) return max(flat, over);
+      if (flat > 14 || (flat < -14 && over < -9)) return max(flat, over);
       let side = flat + (y - foot) * steep;
       for (const [middle, half, deep] of soft) {
         const wave = 1 + 0.5 * noise(x / 19, 9, z / 19);

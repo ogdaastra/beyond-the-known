@@ -8,6 +8,7 @@ import {
   type Material,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
+import { landColour, landNormal, landUniforms } from './land-relief';
 import type { Finish } from './materials/coast';
 
 /** Three includes defines in its program key, even before the colour map decodes. */
@@ -84,6 +85,38 @@ export function reliefMap() {
   return map;
 }
 
+/** Rain on whatever it can reach. */
+const wetting = `
+  if (wetness > 0.0 && p.y > 0.0) {
+    // Rain darkens what it soaks, and stands in the hollows of flat ground.
+    float soaked = wetness * smoothstep(0.1, 0.7, up.y);
+    diffuseColor.rgb *= 1.0 - soaked * mix(0.32, 0.44, stone);
+    float hollow = texture2D(coastRelief, p.xz * 0.071).b * 0.7 + grain.b * 0.3;
+    // Damp ground, then a thin edge, then water deep enough to lie flat.
+    float level = hollow + 0.16 * (1.0 - wetness) + 0.10 * (grain.b - 0.5);
+    float film = soaked * (1.0 - stone) * smoothstep(0.90, 0.985, up.y) * smoothstep(0.53, 0.33, level);
+    diffuseColor.rgb *= 1.0 - 0.45 * film;
+    vec3 calm = up;
+    if (fineRelief && film > 0.05 && rangeM < 18.0) {
+      // Every drop that lands on it leaves a ring.
+      for (int i = 0; i < 2; i++) {
+        vec2 place = p.xz * (i == 0 ? 2.3 : 3.1) + float(i) * 0.37;
+        vec2 cell = floor(place);
+        vec3 roll = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9)))) * 43758.5453);
+        float age = fract(wetTime * 1.3 + roll.z);
+        vec2 off = fract(place) - 0.5 - 0.3 * (roll.xy - 0.5);
+        float away = length(off);
+        float ring = sin(44.0 * (away - 0.42 * age)) * exp(-pow((away - 0.42 * age) * 16.0, 2.0)) * (1.0 - age);
+        calm.xz += off / max(away, 0.02) * ring * 0.34 * wetFall * (1.0 - smoothstep(9.0, 18.0, rangeM));
+      }
+    }
+    vec3 still = normalize(mix(normal, mat3(viewMatrix) * calm, film));
+    float graze = 1.0 - clamp(dot(still, normalize(vViewPosition)), 0.0, 1.0);
+    totalEmissiveRadiance += wetSheen * (0.05 * soaked * graze * graze + film * (0.02 + 0.62 * pow(graze, 4.0)))
+      * (1.0 - smoothstep(24.0, 70.0, rangeM));
+  }
+`;
+
 // Use the transformed position from the sea pass. Project onto three planes
 // on steep slopes so instanced rocks never inherit stretched box UVs.
 const surface = `
@@ -157,34 +190,7 @@ const surface = `
     vec3 tangentSlope = slope - up * dot(up, slope);
     normal = normalize(normal + mat3(viewMatrix) * tangentSlope * closeUp * mix(0.48, 0.83, stone));
   }
-  if (wetness > 0.0 && p.y > 0.0) {
-    // Rain darkens what it soaks, and stands in the hollows of flat ground.
-    float soaked = wetness * smoothstep(0.1, 0.7, up.y);
-    diffuseColor.rgb *= 1.0 - soaked * mix(0.32, 0.44, stone);
-    float hollow = texture2D(coastRelief, p.xz * 0.071).b * 0.7 + grain.b * 0.3;
-    // Damp ground, then a thin edge, then water deep enough to lie flat.
-    float level = hollow + 0.16 * (1.0 - wetness) + 0.10 * (grain.b - 0.5);
-    float film = soaked * (1.0 - stone) * smoothstep(0.90, 0.985, up.y) * smoothstep(0.53, 0.33, level);
-    diffuseColor.rgb *= 1.0 - 0.45 * film;
-    vec3 calm = up;
-    if (fineRelief && film > 0.05 && rangeM < 18.0) {
-      // Every drop that lands on it leaves a ring.
-      for (int i = 0; i < 2; i++) {
-        vec2 place = p.xz * (i == 0 ? 2.3 : 3.1) + float(i) * 0.37;
-        vec2 cell = floor(place);
-        vec3 roll = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9)))) * 43758.5453);
-        float age = fract(wetTime * 1.3 + roll.z);
-        vec2 off = fract(place) - 0.5 - 0.3 * (roll.xy - 0.5);
-        float away = length(off);
-        float ring = sin(44.0 * (away - 0.42 * age)) * exp(-pow((away - 0.42 * age) * 16.0, 2.0)) * (1.0 - age);
-        calm.xz += off / max(away, 0.02) * ring * 0.34 * wetFall * (1.0 - smoothstep(9.0, 18.0, rangeM));
-      }
-    }
-    vec3 still = normalize(mix(normal, mat3(viewMatrix) * calm, film));
-    float graze = 1.0 - clamp(dot(still, normalize(vViewPosition)), 0.0, 1.0);
-    totalEmissiveRadiance += wetSheen * (0.05 * soaked * graze * graze + film * (0.02 + 0.62 * pow(graze, 4.0)))
-      * (1.0 - smoothstep(24.0, 70.0, rangeM));
-  }
+  ${wetting}
 `;
 
 // The colour map is laid flat over the ground, so a steep face would smear it into long streaks.
@@ -197,12 +203,7 @@ const onSteep = `
   #endif
   #ifdef USE_MAP
     vec4 sampledDiffuseColor = texture2D(map, vMapUv);
-    #if defined(BTK_LAND)
-      // The land has no seams to hide, so its map is laid on by place alone.
-      sampledDiffuseColor = texture2D(map, vec2(seaPosition.x + 0.38 * seaPosition.z, seaPosition.z - 0.38 * seaPosition.x) * 0.125);
-      const float laid = 0.125;
-      float steep = 1.0 - smoothstep(0.66, 0.86, abs(outward.y));
-    #elif defined(BTK_PROJECT)
+    #ifdef BTK_PROJECT
       sampledDiffuseColor = texture2D(map, seaPosition.xz * 0.31);
       const float laid = 0.31;
       float steep = 1.0 - smoothstep(0.5, 0.8, abs(outward.y));
@@ -262,9 +263,19 @@ export function createRelief() {
       shader.uniforms['wetSheen'] = wetSheen;
       shader.uniforms['wetTime'] = wetTime;
       shader.uniforms['wetFall'] = wetFall;
+      const land = 'BTK_LAND' in material.defines;
       shader.fragmentShader =
         'uniform sampler2D coastRelief;\nuniform bool fineRelief;\nuniform float wetness, wetTime, wetFall;\nuniform vec3 wetSheen;\n' +
-        shader.fragmentShader.replace('#include <normal_fragment_maps>', surface);
+        (land ? landUniforms : '') +
+        shader.fragmentShader.replace(
+          '#include <normal_fragment_maps>',
+          land ? landNormal + wetting : surface,
+        );
+      if (land) {
+        Object.assign(shader.uniforms, material.userData['maps']);
+        shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', landColour);
+        return;
+      }
       if (material.defines['BTK_STONE'] === 0 || 'BTK_PROJECT' in material.defines)
         shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', onSteep);
     },

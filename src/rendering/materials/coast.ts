@@ -38,6 +38,7 @@ export function createCoastFinishes({ assets }: Pick<RenderService, 'assets'>) {
   }
   function surface(key: keyof typeof sources) {
     const borrowers = new Set<Surface>();
+    const slots = new Set<{ value: Texture | null }>();
     let map: Texture | undefined;
     function apply(material: Surface) {
       if (!map) return;
@@ -51,6 +52,7 @@ export function createCoastFinishes({ assets }: Pick<RenderService, 'assets'>) {
       if (key !== 'vane') map.wrapS = map.wrapT = RepeatWrapping;
       map.needsUpdate = true;
       borrowers.forEach(apply);
+      for (const slot of slots) slot.value = map;
     });
     function forget(event: { target: Surface }) {
       event.target.removeEventListener('dispose', forget);
@@ -62,7 +64,12 @@ export function createCoastFinishes({ assets }: Pick<RenderService, 'assets'>) {
         material.addEventListener('dispose', forget);
         apply(material);
       },
+      fill(slot: { value: Texture | null }) {
+        slots.add(slot);
+        if (map) slot.value = map;
+      },
       dispose() {
+        slots.clear();
         for (const material of borrowers) {
           material.removeEventListener('dispose', forget);
           if (material.map === map) {
@@ -87,6 +94,10 @@ export function createCoastFinishes({ assets }: Pick<RenderService, 'assets'>) {
   };
   return {
     finish,
+    /** For a shader that lays the map on by itself. */
+    fill(slot: { value: Texture | null }, key: keyof typeof sources) {
+      if (!disposed) maps[key].fill(slot);
+    },
     dispose() {
       if (disposed) return;
       disposed = true;
