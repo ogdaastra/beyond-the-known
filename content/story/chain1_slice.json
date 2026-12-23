@@ -38,18 +38,6 @@
       ],
       "firstGoal": "goal_01_survey_craft"
     },
-    "arrivalCards": [
-      {
-        "region": "arrival_basin",
-        "title": "Arrival Basin",
-        "subtitle": "Sunlit coastal terraces and split dark stone"
-      },
-      {
-        "region": "submerged_ruins",
-        "title": "Submerged Ruins",
-        "subtitle": "Flooded stone ribs descending into deep water"
-      }
-    ],
     "chapters": [
       {
         "number": 1,

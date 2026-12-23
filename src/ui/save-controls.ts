@@ -89,7 +89,7 @@ export function createSaveSystem(
         message.textContent = text;
         panel.setAttribute('data-warning', '');
         headingText.textContent = 'Saves · Attention';
-        bus.emit('ui:notification', { kind: 'system', text });
+        bus.emit('ui:notification', { kind: 'alert', text });
       };
       const report = (text: string) => {
         panel.removeAttribute('data-warning');

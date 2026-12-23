@@ -70,7 +70,7 @@ test('water cues follow the camera and respect captions even before unlock', asy
 
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByLabel('Sound captions').uncheck();
+  await page.getByLabel('Captions and notices during play').uncheck();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   const observed = await page.evaluate(() => {

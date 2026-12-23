@@ -7,6 +7,7 @@ import {
 import type { PerfMonitor } from '../core';
 import { createReportControls } from './performance-report';
 import './hud.css';
+import './quiet.css';
 
 export interface HudOptions {
   readonly root: HTMLElement;
@@ -42,11 +43,12 @@ export function createHudSystem(options: HudOptions): GameSystem {
   let services: GameServices | null = null;
   let sinceRefresh = DEBUG_REFRESH_SECONDS;
 
-  // Repeated system captions share one row until four seconds after the last arrival.
+  // Repeated captions and alerts share one row until four seconds after the last arrival.
   // Keep individual discoveries and insights distinct, even when their titles match.
   const active = new Map<string, { item: HTMLElement; count: number; timer: number }>();
   const notify = (kind: NotificationKind, text: string): void => {
-    const prior = kind === 'system' ? active.get(text) : undefined;
+    const repeats = kind === 'system' || kind === 'alert';
+    const prior = repeats ? active.get(text) : undefined;
     const item = prior?.item ?? document.createElement('div');
     const count = (prior?.count ?? 0) + 1;
     if (prior) {
@@ -59,10 +61,10 @@ export function createHudSystem(options: HudOptions): GameSystem {
       notifications.append(item);
     }
     const timer = window.setTimeout(() => {
-      if (kind === 'system') active.delete(text);
+      if (repeats) active.delete(text);
       item.remove();
     }, NOTIFICATION_MS);
-    if (kind === 'system') active.set(text, { item, count, timer });
+    if (repeats) active.set(text, { item, count, timer });
   };
 
   const onKey = (event: KeyboardEvent): void => {

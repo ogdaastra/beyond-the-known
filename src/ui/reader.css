@@ -1,4 +1,4 @@
-#ui-root:has(> .story-reader:not([hidden])) > :is(.control-hints, .route-arrival) {
+#ui-root:has(> .story-reader:not([hidden])) > .control-hints {
   display: none;
 }
 .story-reader {

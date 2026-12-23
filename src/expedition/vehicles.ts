@@ -1174,9 +1174,9 @@ export class Vehicles implements GameSystem, AirPocket {
     this.helpFor = Math.max(0, this.helpFor - (this.phase === 'piloting' ? dt : 0));
     const berth = this.phase === 'piloting' && !vessel.broken ? this.nearest() : null;
     const line = berth
-      ? `${this.key('interact')} · Dock`
+      ? 'Dock'
       : this.phase === 'piloting' && this.helpFor > 0
-        ? `${this.key('interact')} · Leave the ${vessel.name}`
+        ? `Leave the ${vessel.name}`
         : '';
     const keys = [
       [this.key('swim_up'), 'rise'],
@@ -1190,7 +1190,12 @@ export class Vehicles implements GameSystem, AirPocket {
     if (told === this.told) return;
     this.told = told;
     this.panel.hidden = !line;
-    this.line.textContent = line;
+    this.panel.dataset['kind'] = berth ? 'dock' : 'leave';
+    const cap = document.createElement('kbd');
+    cap.textContent = this.key('interact');
+    const words = document.createElement('span');
+    words.textContent = ` · ${line}`;
+    this.line.replaceChildren(cap, words);
     this.help.textContent = help;
   }
 

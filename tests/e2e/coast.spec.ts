@@ -104,13 +104,21 @@ test('a return swim keeps the same recording loops across the region boundary', 
   await page.waitForFunction(
     () => (window as SoundWindow).__BTK__?.render.camera.position.x === -56,
   );
-  for (const [key, text] of [
-    ['w', 'Low tones deepen.'],
-    ['s', 'Low tones lift.'],
+  for (const [key, region] of [
+    ['w', 'submerged_ruins'],
+    ['s', 'arrival_basin'],
   ] as const) {
     await page.keyboard.down(key);
     try {
-      await expect(page.locator('.hud-notifications')).toContainText(text, { timeout: 60000 });
+      await page.waitForFunction(
+        (region) => {
+          const world = (window as SoundWindow).__BTK__?.world;
+          const camera = (window as SoundWindow).__BTK__?.render.camera;
+          return camera && world?.regionAt(camera.position.toArray()) === region;
+        },
+        region,
+        { timeout: 60000 },
+      );
     } finally {
       await page.keyboard.up(key);
     }

@@ -256,7 +256,7 @@ export function createPauseMenu(
               return true;
             },
             story?.chapters(),
-            settings.values.subtitles,
+            settings.values.commentary,
           );
         }
         refresh();
@@ -323,6 +323,7 @@ export function createPauseMenu(
           field('showGoal', 'Show investigation during play');
         }
       }
+      field('commentary', 'Captions and notices during play');
       field('sensitivity', 'Mouse sensitivity', 0.1, 3, 0.1, '×');
       field('invertY', 'Invert vertical look');
       currentGroup = group('Graphics');
@@ -393,7 +394,7 @@ export function createPauseMenu(
       currentGroup = group('Reading and motion');
       field('reducedMotion', 'Reduce motion');
       field('textScale', 'Text size', 100, 150, 5, '%');
-      currentGroup = group('Audio and captions');
+      currentGroup = group('Audio');
       field('volume', 'Master volume', 0, 100, 1, '%');
       if (story) {
         field('music', 'Music volume', 0, 100, 1, '%');
@@ -403,8 +404,6 @@ export function createPauseMenu(
           }),
         );
       }
-      field('subtitles', 'Story subtitles');
-      field('captions', 'Sound captions');
       options.append(
         button('Reset settings', () => {
           settings.values = { ...settings.defaults };
