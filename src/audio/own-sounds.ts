@@ -1,0 +1,415 @@
+import { Vector3 } from 'three';
+import {
+  SYSTEM_ORDER,
+  audioCueId,
+  type GameEventMap,
+  type GameServices,
+  type GameSystem,
+  type ItemDefinition,
+  type MovementMode,
+  type Unsubscribe,
+  type Vec3,
+} from '../contracts';
+import type { FlowVoice } from './flow-voice';
+import { stepCue, type Surface } from './step-sounds';
+
+/** What only the composition root can say about the explorer. */
+export interface Explorer {
+  mode(): MovementMode;
+  /** A floor that a ray cannot put a name to: a room's deck, or the bare plates of a hull. */
+  floor(feet: Vec3): 'deck' | 'plate' | null;
+  onLadder(feet: Vec3): boolean;
+  /** At the controls of a vehicle. */
+  aboard(): boolean;
+  /** Load on a handheld drive that is pulling them along, from 0 to 1. */
+  towing(): number;
+  /** The lamp in use is burning. */
+  lamp(): boolean;
+  /** A scan under way, from 0 to 1. */
+  scan(): number;
+}
+
+type Use = keyof NonNullable<ItemDefinition['use']>;
+const supplies: readonly (readonly [Use, string])[] = [
+  ['breath', 'use_air'],
+  ['warmth', 'use_warmth'],
+  ['mend', 'use_mend'],
+  ['food', 'use_food'],
+  ['water', 'use_water'],
+];
+
+const EYE = 1.62;
+const STOOP = 1.05;
+const down: Vec3 = [0, -1, 0];
+const ground = ['static', 'terrain'] as const;
+const clamp = (value: number) => Math.max(0, Math.min(1, value));
+
+/** Metres between one foot and the next. It matches the swing of the legs on screen. */
+export const STRIDE = Math.PI / 2.9;
+/** The same for a pair of arms, and for a pair of hands on a climb. */
+const STROKE = Math.PI / 2.1;
+const REACH = Math.PI / 5.4;
+
+/** Metres above the sea that waves still wet, and that sand still gathers. */
+const WET = 0.75;
+const STRAND = 3.4;
+
+/** What the ground is made of, from the same rules that colour it. */
+export function surfaceAt(
+  height: number,
+  up: number,
+  water: number,
+  footing: 'terrain' | 'static' | null,
+): Surface {
+  if (water > 0.06) return 'shallows';
+  if (height < WET) return 'wet';
+  if (footing === 'static' || up < 0.8) return 'stone';
+  return height < STRAND ? 'sand' : 'grit';
+}
+
+/**
+ * The explorer, heard from inside the suit: feet, hands, cloth, breath and whatever they are
+ * holding. It listens to how they actually move, so it needs nothing from the controller, and it
+ * is quiet whenever they are.
+ */
+export class OwnSounds implements GameSystem {
+  readonly id = 'own-sounds';
+  readonly order = SYSTEM_ORDER.audio + 3;
+  private services: GameServices | null = null;
+  private readonly off: Unsubscribe[] = [];
+  private readonly last = new Vector3();
+  private readonly speed = new Vector3();
+  private readonly feet: [number, number, number] = [0, 0, 0];
+  private known = false;
+  private mode: MovementMode = 'walking';
+  private gone = 0;
+  private take = 0;
+  private falling = 0;
+  private wet = false;
+  private dripIn = 0;
+  private dripping = 0;
+  private effort = 0;
+  private breathIn = 0;
+  private drawing = false;
+  private cold = false;
+  private hurt = false;
+  private short = false;
+  private pulseIn = 0;
+  private lamp = false;
+  private scan: { stop(fade?: number): void } | null = null;
+  private scanned = false;
+  private load = 0;
+  private flowIn = 0;
+  private dived = false;
+  private inside = false;
+  private readonly uses = new Map<string, string>();
+
+  constructor(
+    private readonly explorer: Explorer,
+    private readonly flow: FlowVoice,
+  ) {}
+
+  init(services: GameServices): void {
+    this.services = services;
+    const { bus } = services;
+    for (const { id, use } of services.content.bundle.items ?? []) {
+      const found = use && supplies.find(([key]) => use[key] !== undefined);
+      if (found) this.uses.set(id, found[1]);
+    }
+    this.off.push(
+      bus.on('player:medium-changed', (change) => {
+        this.crossed(change);
+      }),
+      bus.on('player:dive-changed', ({ phase }) => {
+        this.short = phase === 'low';
+      }),
+      bus.on('survival:changed', ({ warmth, condition }) => {
+        this.cold = warmth < 0.4;
+        this.hurt = condition < 0.3;
+      }),
+      bus.on('vehicle:instruments', (panel) => {
+        this.load = panel ? clamp(panel.depth / Math.max(1, panel.rated)) : 0;
+      }),
+      bus.on('shelter:changed', ({ inside }) => {
+        // A canopy has a sound of its own. A room only has the change in the air.
+        if (inside !== this.inside && this.known && !this.explorer.aboard())
+          this.play(inside ? 'ears_in' : 'ears_out');
+        this.inside = inside;
+      }),
+      bus.on('inventory:changed', ({ item, reason }) => {
+        const cue = reason === 'used' && this.uses.get(item);
+        if (cue) this.play(cue);
+      }),
+      bus.on('scanner:scan-completed', () => {
+        this.scanned = true;
+        this.play('scan_done');
+      }),
+      bus.on('engine:paused', ({ paused }) => {
+        if (!paused) return;
+        this.endScan();
+        this.flow.set({ water: 0, air: 0, weight: 0, hull: false }, 0);
+      }),
+      bus.on('save:loaded', () => {
+        this.known = false;
+        this.wet = this.short = this.dived = false;
+        this.effort = this.dripping = this.falling = 0;
+        this.endScan();
+      }),
+    );
+  }
+
+  private play(name: string, volume = 1): void {
+    this.services?.audio.play(audioCueId(name), { volume });
+  }
+
+  private crossed({ medium, around }: GameEventMap['player:medium-changed']): void {
+    const wet = medium === 'water';
+    if (wet === this.wet) return;
+    this.wet = wet;
+    if (wet) {
+      this.dripping = 0;
+      return;
+    }
+    if (!this.known || this.explorer.aboard()) return;
+    // Out in the air, or into a lock that has drained: either way it all runs off.
+    this.play('suit_run_off', around === undefined ? 1 : 0.7);
+    this.dripping = 1;
+    this.dripIn = 1.1;
+  }
+
+  /** The bubbles keep time. This only gives each breath its sound. */
+  readonly breathe = (out: boolean, effort: number): void => {
+    const hard = effort > 0.5 || this.short;
+    const volume = 0.55 + 0.45 * Math.max(effort, this.short ? 1 : 0);
+    if (!out) {
+      this.play(hard ? 'dive_in_hard' : 'dive_in', volume);
+      return;
+    }
+    this.play(hard ? 'dive_out_hard' : this.dived ? 'dive_out_on' : 'dive_out', volume);
+    this.dived = true;
+  };
+
+  private surface({ world, physics }: GameServices): Surface {
+    const { explorer, feet } = this;
+    if (explorer.onLadder(feet) && this.mode === 'climbing') return 'rung';
+    const water = world.sampleWater([feet[0], feet[1] + 0.02, feet[2]]).depth;
+    const floor = explorer.floor(feet);
+    // A lock that is still draining is a floor with water on it.
+    if (floor) return water > 0.06 ? 'shallows' : floor;
+    const hit = physics.raycast([feet[0], feet[1] + 0.5, feet[2]], down, 1.4, ground);
+    const footing = hit?.group === 'static' ? 'static' : hit ? 'terrain' : null;
+    return surfaceAt(feet[1], hit?.normal[1] ?? 1, water, footing);
+  }
+
+  private step(services: GameServices, volume: number): void {
+    this.take += 1 + Math.floor(Math.random() * 2);
+    services.audio.play(stepCue(this.surface(services), this.take), {
+      volume: volume * (0.82 + 0.18 * Math.random()),
+    });
+  }
+
+  /** Distance covered on foot, hand over hand, or by the arms, and a sound each time round. */
+  private travel(services: GameServices, dt: number): void {
+    const { mode, speed, explorer } = this;
+    const level = Math.hypot(speed.x, speed.z);
+    switch (mode) {
+      case 'walking':
+      case 'running':
+      case 'crouching': {
+        if (level < 0.25) {
+          // The next step comes soon after they set off again.
+          this.gone = Math.max(this.gone, STRIDE * 0.6);
+          return;
+        }
+        this.gone += level * dt;
+        if (this.gone < STRIDE) return;
+        this.gone %= STRIDE;
+        const weight = mode === 'crouching' ? 0.3 : clamp(0.36 + level / 9.5);
+        this.step(services, weight);
+        if (mode === 'running' && Math.random() < 0.5) this.play('suit_rustle', 0.7);
+        return;
+      }
+      case 'climbing': {
+        this.gone += Math.abs(speed.y) * dt + level * 0.3 * dt;
+        if (this.gone < REACH) return;
+        this.gone %= REACH;
+        if (explorer.onLadder(this.feet)) this.step(services, 0.9);
+        else {
+          services.audio.play(stepCue('hold', this.take++), { volume: 0.9 });
+          if (Math.random() < 0.6) this.play('suit_rustle', 0.8);
+        }
+        return;
+      }
+      case 'swimming':
+      case 'diving': {
+        // A drive does the work, and a current is not a stroke.
+        if (explorer.towing() > 0.05) {
+          this.gone = 0;
+          return;
+        }
+        const pace = speed.length();
+        if (pace < 0.7) return;
+        this.gone += pace * dt;
+        if (this.gone < STROKE) return;
+        this.gone %= STROKE;
+        this.play(
+          mode === 'swimming' ? 'stroke_surface' : 'stroke_under',
+          clamp(0.45 + pace / 6) * (0.8 + 0.2 * Math.random()),
+        );
+        return;
+      }
+      default:
+        return;
+    }
+  }
+
+  private changed(services: GameServices, mode: MovementMode): void {
+    const before = this.mode;
+    this.mode = mode;
+    const onFoot = mode === 'walking' || mode === 'running' || mode === 'crouching';
+    if (before === 'airborne' && onFoot) {
+      const fall = this.falling;
+      if (fall > 2.4) {
+        this.step(services, clamp(0.45 + fall / 9));
+        this.play(fall > 7.5 ? 'land_hard' : 'land_soft', clamp(0.25 + fall / 11));
+      }
+      this.gone = 0;
+    } else if (mode === 'airborne' && this.speed.y > 1.2) {
+      this.step(services, 0.7);
+      this.play('suit_rustle');
+    } else if (mode === 'climbing' || before === 'climbing') {
+      this.play('suit_rustle', 0.9);
+      this.gone = 0;
+    } else if (mode === 'crouching' || before === 'crouching') this.play('suit_rustle', 0.6);
+    if (mode !== 'airborne') this.falling = 0;
+  }
+
+  /** Out of breath, or cold enough to hear it. At rest and warm, nobody listens to themselves. */
+  private pant(dt: number): void {
+    const running = this.mode === 'running' && Math.hypot(this.speed.x, this.speed.z) > 3.8;
+    const working = running ? 1 / 16 : this.mode === 'climbing' ? 1 / 22 : -1 / 11;
+    const before = this.effort;
+    this.effort = clamp(this.effort + working * dt);
+    if (this.wet || this.explorer.aboard()) return;
+    // One long breath out marks the end of it.
+    if (before > 0.32 && this.effort <= 0.32 && !running) {
+      this.play('sigh_out', 0.7);
+      this.breathIn = 2;
+      this.drawing = true;
+      return;
+    }
+    const level = Math.max(this.effort > 0.32 ? this.effort : 0, this.cold ? 0.34 : 0);
+    if (!level) return;
+    this.breathIn -= dt;
+    if (this.breathIn > 0) return;
+    this.play(this.drawing ? 'pant_in' : 'pant_out', 0.2 + 0.8 * level);
+    this.breathIn = (this.drawing ? 0.62 : 0.8) * (1.75 - level);
+    this.drawing = !this.drawing;
+  }
+
+  private drip(dt: number): void {
+    if (this.dripping <= 0) return;
+    this.dripping -= dt / 14;
+    this.dripIn -= dt;
+    if (this.dripIn > 0) return;
+    this.play(Math.random() < 0.5 ? 'suit_drip_1' : 'suit_drip_2', 0.35 + 0.65 * this.dripping);
+    this.dripIn = 0.18 + Math.random() * (0.5 + 1.8 * (1 - this.dripping));
+  }
+
+  private endScan(fade = 0.08): void {
+    this.scan?.stop(fade);
+    this.scan = null;
+  }
+
+  private hold(services: GameServices): void {
+    const progress = this.explorer.scan();
+    if (progress > 0 && progress < 1) {
+      this.scan ??= services.audio.play(audioCueId('scan_run'), { loop: true });
+      return;
+    }
+    if (this.scan) {
+      this.endScan();
+      if (!this.scanned) this.play('scan_drop');
+    }
+    this.scanned = false;
+  }
+
+  /** Water, wind and weight, a few times a second. */
+  private stream({ world, survival }: GameServices, dt: number): void {
+    this.flowIn -= dt;
+    if (this.flowIn > 0) return;
+    this.flowIn = 0.1;
+    const pace = this.speed.length();
+    if (this.explorer.aboard()) {
+      this.flow.set(
+        {
+          water: clamp((pace - 0.6) / 9),
+          air: 0,
+          // Nothing until the hull has something to complain about.
+          weight: clamp((this.load - 0.35) / 0.65),
+          hull: true,
+        },
+        0.1,
+      );
+      return;
+    }
+    let weight = 0;
+    if (this.wet) {
+      const rated = survival?.rated ?? 40;
+      this.last.toArray(this.feet);
+      weight = clamp((world.sampleWater(this.feet).depth / Math.max(1, rated) - 0.3) / 0.8);
+    }
+    this.flow.set(
+      {
+        water: this.wet ? clamp((pace - 1.1) / 5.5) : 0,
+        air: this.wet || this.inside ? 0 : clamp((pace - 5.4) / 13),
+        weight,
+        hull: false,
+      },
+      0.1,
+    );
+  }
+
+  update(dt: number): void {
+    const { services, last, speed, feet } = this;
+    if (!services || services.clock.paused || dt <= 0) return;
+    const { position } = services.render.camera;
+    if (this.known) speed.subVectors(position, last).divideScalar(dt);
+    // Put down somewhere else is not a movement.
+    const moved = this.known && speed.lengthSq() < 2500;
+    if (!moved) speed.set(0, 0, 0);
+    last.copy(position);
+    this.known = true;
+    const mode = this.explorer.mode();
+    position.toArray(feet);
+    feet[1] -= mode === 'crouching' ? STOOP : EYE;
+    if (mode !== this.mode) this.changed(services, mode);
+    if (mode === 'airborne') this.falling = Math.max(this.falling, -speed.y);
+    const aboard = this.explorer.aboard();
+    if (moved && !aboard) this.travel(services, dt);
+    this.pant(dt);
+    this.drip(dt);
+    this.hold(services);
+    const lamp = this.explorer.lamp();
+    if (lamp !== this.lamp) {
+      // It also lights by itself in dark water. Only a hand on the switch clicks.
+      if (!aboard && services.input.wasPressed('lamp')) this.play(lamp ? 'lamp_on' : 'lamp_off');
+      this.lamp = lamp;
+    }
+    // Nearly out of air. Somebody already badly hurt can hear this without being told twice.
+    if (this.short && this.wet && !this.hurt) {
+      this.pulseIn -= dt;
+      if (this.pulseIn <= 0) {
+        this.pulseIn = 0.95;
+        this.play('pulse_on', 0.8);
+      }
+    } else this.pulseIn = 0;
+    this.stream(services, dt);
+  }
+
+  dispose(): void {
+    for (const stop of this.off.splice(0)) stop();
+    this.endScan(0);
+    this.services = null;
+  }
+}

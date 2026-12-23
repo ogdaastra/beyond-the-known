@@ -5,6 +5,10 @@ import { habitatSounds } from './habitat-sounds';
 import { homeSounds } from './home-sounds';
 import { vehicleSounds } from './vehicle-sounds';
 import { bodySounds } from './body-sounds';
+import { breathSounds } from './breath-sounds';
+import { stepSounds } from './step-sounds';
+import { toolSounds } from './tool-sounds';
+import type { Passage, SoundLayer } from './layer';
 import { weatherSounds } from './weather-sounds';
 import { landSounds } from './land-sounds';
 import { wildlifeSounds } from './wildlife-sounds';
@@ -78,6 +82,9 @@ const computed = new Map([
   ...vehicleSounds,
   ...weatherSounds,
   ...bodySounds,
+  ...breathSounds,
+  ...stepSounds,
+  ...toolSounds,
   ...wildlifeSounds,
   ...landSounds,
 ]);
@@ -257,10 +264,12 @@ export class WebAudio implements AudioService, GameSystem {
   /** Keyed by voice, because a sound and its uncaptioned repeat are the same samples. */
   private readonly rendered = new Map<FieldSound['voice'], AudioBuffer>();
   private readonly renderings = new Map<FieldSound['voice'], Rendering>();
-  /** Sounds long enough to hold a frame up, computed ahead of need. */
-  private readonly ahead = [...computed.values()].filter(
-    ({ seconds, carry }) => seconds >= 2 || !!carry,
-  );
+  /** The explorer's own, wanted at once, then any long enough to hold a frame up. */
+  private readonly ahead = [
+    ...stepSounds.values(),
+    ...breathSounds.values(),
+    ...[...computed.values()].filter(({ seconds, carry }) => seconds >= 2 || !!carry),
+  ];
   private coast: Coast | undefined;
   private current: AudioHandle | null = null;
   private underwater = false;
@@ -288,7 +297,15 @@ export class WebAudio implements AudioService, GameSystem {
   private spatial = 0;
   private exposed = false;
   private pulseCycle = -1;
+  private readonly layers: SoundLayer[] = [];
+  private passage: Passage | undefined;
   private swimmers: readonly { readonly position: Vec3 }[] = [];
+
+  /** Add a part of the mix before the first sound. A passage also stands in front of short ones. */
+  attach(layer: SoundLayer, passage?: Passage) {
+    this.layers.push(layer);
+    if (passage) this.passage = passage;
+  }
 
   followSwimmers(members: readonly { readonly position: Vec3 }[]) {
     this.swimmers = members;
@@ -437,6 +454,8 @@ export class WebAudio implements AudioService, GameSystem {
       this.ambience.connect(this.filter);
       this.filter.connect(this.master);
       this.context = ctx;
+      for (const layer of this.layers)
+        layer.connect(ctx, this.master, this.events.signal, this.caption);
       if (this.dive) {
         for (const key of ['bubbles', 'surface', 'breath', 'hum'] as const) {
           void this.loadClip(ctx, key, this.dive[key]).catch(() => {
@@ -606,6 +625,7 @@ export class WebAudio implements AudioService, GameSystem {
     if (buffer) {
       const player = ctx.createBufferSource();
       player.buffer = buffer;
+      if (options.loop) player.loop = true;
       const vary = computed.get(cue)?.vary ?? 0;
       // Water carries the same blow as a duller, slower one.
       const medium = vary && this.underwater ? 0.7 : 1;
@@ -623,18 +643,24 @@ export class WebAudio implements AudioService, GameSystem {
     }
     source.connect(envelope);
     let panner: PannerNode | undefined;
+    const carry = computed.get(cue)?.carry ?? 1;
+    // The room answers a blow. It leaves tones and recordings, which have their own air, alone.
+    const heard =
+      output === this.master && buffer && !recording
+        ? (this.passage?.pass(envelope, options.position, carry) ?? envelope)
+        : envelope;
     if (options.position) {
       const [x, y, z] = options.position;
       panner = ctx.createPanner();
-      panner.refDistance = computed.get(cue)?.carry ?? 1;
+      panner.refDistance = carry;
       panner.positionX.value = x;
       panner.positionY.value = y;
       panner.positionZ.value = z;
-      envelope.connect(panner);
+      heard.connect(panner);
       panner.connect(output);
       this.spatial++;
       this.update();
-    } else envelope.connect(output);
+    } else heard.connect(output);
 
     const gain = envelope.gain;
     gain.setValueAtTime(0, now);
@@ -661,6 +687,7 @@ export class WebAudio implements AudioService, GameSystem {
       this.voices.delete(handle);
       source.disconnect();
       envelope.disconnect();
+      if (heard !== envelope) heard.disconnect();
       panner?.disconnect();
       if (panner) this.spatial--;
     };

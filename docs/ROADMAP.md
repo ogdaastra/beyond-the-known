@@ -127,9 +127,7 @@ And across all of them:
 
 - **A sound for every region,** with its own ambience, animals, caves and silences. Sound tells distance,
   scale and danger.
-- **Your own sounds.** Breathing, footsteps by material, tools, hull and pressure, home machinery, and a
-  different voice for each vehicle. Clear changes between inside, outside and under water.
-- **Music only where it matters:** discovery, wonder, isolation, tension, relief and the major moments.
+- **Your own sounds.** A voice of its own for each vehicle that comes after the skimmer and the Manta.
 
 ## The mystery
 

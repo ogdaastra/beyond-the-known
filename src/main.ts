@@ -42,7 +42,16 @@ import deep from '../assets/audio/basin-deep.ogg?url';
 import keys from '../assets/audio/story-keys.ogg?url';
 import texture from '../assets/audio/story-air.ogg?url';
 import { StoryScore } from './audio/score';
-import { createNullAudio, WebAudio } from './audio';
+import {
+  createNullAudio,
+  FlowVoice,
+  MachineVoices,
+  Music,
+  MusicDirector,
+  OwnSounds,
+  Space,
+  WebAudio,
+} from './audio';
 import { DiscoveryEngine } from './discovery';
 import { puzzleSave } from './gameplay/puzzle-save';
 import { shelfMechanism } from './gameplay/shelf-control';
@@ -103,6 +112,8 @@ import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { surveyPick } from './expedition/survey-pick';
 import { arcCutter } from './expedition/arc-cutter';
 import { Breath } from './expedition/breath';
+import { enclosureAt, floorAt, homeward } from './expedition/footing';
+import { machinesOf } from './expedition/habitat-machines';
 import { Salvage } from './expedition/salvage';
 import { Seeps } from './expedition/seeps';
 import { Skimmer } from './expedition/skimmer';
@@ -283,12 +294,18 @@ async function boot(): Promise<void> {
   loading(3, 'Preparing terrain…');
   const input = new BrowserInput(canvas, clock);
   const score = set === 'main' ? new StoryScore({ keys, air: texture }) : undefined;
+  const music = score && new Music();
+  if (score && music)
+    score.began = () => {
+      music.stop();
+    };
   const render = createThreeRenderService(canvas);
   const settings = new Settings(
     input,
     matchMedia('(prefers-reduced-motion: reduce)').matches,
     (level) => {
       score?.setVolume(level);
+      music?.setVolume(level);
     },
     render.quality.preset,
     params.has('debug'),
@@ -642,6 +659,34 @@ async function boot(): Promise<void> {
       update: () => (status.frames = clock.frame),
     },
   ];
+  // The explorer and their home, to the ear. It joins the mix with the first sound.
+  let scanning = () => 0;
+  let own: OwnSounds | undefined;
+  if (kit && !orbitOnly) {
+    const aboard = () => !!vehicles?.piloted;
+    const flow = new FlowVoice();
+    const space = new Space({ within: (position) => enclosureAt(kit, position), aboard });
+    const machines = new MachineVoices(
+      () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home)),
+      (position) => space.muffle(position),
+    );
+    own = new OwnSounds(
+      {
+        mode: () => player.movementMode,
+        floor: (feet) => floorAt(kit, feet),
+        onLadder: (feet) => !!habitats?.onLadder(feet),
+        aboard,
+        towing: () => player.towing,
+        lamp: () => !!gear.shining,
+        scan: () => scanning(),
+      },
+      flow,
+    );
+    audio.attach(space, space);
+    audio.attach(flow);
+    audio.attach(machines);
+    systems.push(space, machines, own);
+  }
   // Carrying and making things. Every part reads the one expedition record.
   let deposits: Deposits | undefined;
   let salvage: Salvage | undefined;
@@ -715,7 +760,13 @@ async function boot(): Promise<void> {
       deposits,
       salvage,
       skimmer,
-      new Breath(() => !!vehicles?.piloted, still),
+      new Breath(
+        () => !!vehicles?.piloted,
+        still,
+        (out, effort) => {
+          own?.breathe(out, effort);
+        },
+      ),
       new SurveyCraft(interaction, kit.craft, open, () => menu.working, still),
       habitats,
       vehicles,
@@ -842,6 +893,7 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
+    scanning = () => scanner.progress;
     const shining: Lamp[] = [];
     const pod = drifters(content);
     const senses: Omit<LandSenses, 'indoors'> = {
@@ -901,6 +953,19 @@ async function boot(): Promise<void> {
       ),
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
     );
+    if (music && kit) {
+      const sea = systems.find((system) => system instanceof LivingSea);
+      const director = new MusicDirector(music, {
+        scored: () => score.playing,
+        fromHome: () => homeward(kit, render.camera.position),
+        threat: () => sea?.menace ?? 0,
+        giant: () => Math.min(Infinity, ...(sea?.giants ?? []).map(({ far }) => far)),
+        aboard: () => !!vehicles?.piloted,
+      });
+      audio.attach(music);
+      persistence.register(director.saveProvider());
+      systems.push(director);
+    }
     if (pod) audio.followSwimmers(pod.members.map(({ voice }) => voice));
   }
   if (streamed)

@@ -4,17 +4,34 @@ interface Voice {
   readonly body: readonly [number, number];
   readonly wash: readonly [number, number];
   readonly gain: readonly [number, number];
+  /** One thin note of its own: how many times the rotor's pitch, and how loud. */
+  readonly whine?: readonly [ratio: number, level: number];
+  /** The whole sound leaning in and out, in hertz, and how far it leans. */
+  readonly beat?: readonly [slow: number, more: number, depth: number];
 }
 export const voices = {
   /** Held at arm's length: thin and close. */
-  skimmer: { pitch: [58, 88], body: [260, 620], wash: [320, 900], gain: [0.035, 0.075] },
+  skimmer: {
+    pitch: [58, 88],
+    body: [260, 620],
+    wash: [320, 900],
+    gain: [0.035, 0.075],
+    whine: [9.04, 0.045],
+  },
   /** Two big fans behind a sealed cabin: more felt than heard, with the water outside it. */
-  manta: { pitch: [33, 42], body: [120, 260], wash: [170, 420], gain: [0.05, 0.1] },
+  manta: {
+    pitch: [33, 42],
+    body: [120, 260],
+    wash: [170, 420],
+    gain: [0.05, 0.1],
+    beat: [0.7, 1.5, 0.3],
+  },
 } as const satisfies Record<string, Voice>;
 
 /**
  * A motor that follows its load: a rotor tone with two harmonics, a slightly detuned partner for
- * the second duct, and the rush of water through both. Silent and stopped when nothing runs.
+ * the second duct, and the rush of water through both. Each vehicle adds something of its own. Silent and stopped when
+ * nothing runs.
  */
 export class EngineVoice {
   private nodes: {
@@ -23,6 +40,8 @@ export class EngineVoice {
     readonly body: BiquadFilterNode;
     readonly wash: BiquadFilterNode;
     readonly out: GainNode;
+    readonly whine: OscillatorNode | null;
+    readonly beat: OscillatorNode | null;
   } | null = null;
   private rest = 0;
 
@@ -71,7 +90,29 @@ export class EngineVoice {
     flow.gain.value = 0.5;
     rush.connect(wash).connect(flow).connect(out);
     rush.start();
-    return { rotor, rush, body, wash, out };
+    const { whine: thin, beat: lean } = this.voice;
+    let whine: OscillatorNode | null = null;
+    if (thin) {
+      whine = ctx.createOscillator();
+      whine.type = 'triangle';
+      whine.frequency.value = 60 * thin[0];
+      const level = ctx.createGain();
+      level.gain.value = thin[1];
+      whine.connect(level).connect(out);
+      whine.start();
+    }
+    let beat: OscillatorNode | null = null;
+    if (lean) {
+      beat = ctx.createOscillator();
+      beat.frequency.value = lean[0];
+      for (const { gain } of [tone, flow]) {
+        const depth = ctx.createGain();
+        depth.gain.value = gain.value * lean[2];
+        beat.connect(depth).connect(gain);
+      }
+      beat.start();
+    }
+    return { rotor, rush, body, wash, out, whine, beat };
   }
 
   set(load: number): void {
@@ -79,7 +120,7 @@ export class EngineVoice {
     if (!this.nodes && load <= 0) return;
     window.clearTimeout(this.rest);
     this.nodes ??= this.start();
-    const { rotor, body, wash, out } = this.nodes;
+    const { rotor, body, wash, out, whine, beat } = this.nodes;
     const now = ctx.currentTime;
     // Motors spin up faster than water lets them run down.
     const slew = load > 0 ? 0.09 : 0.22;
@@ -88,6 +129,10 @@ export class EngineVoice {
     const pitch = at(voice.pitch);
     for (const [i, { frequency }] of rotor.entries())
       frequency.setTargetAtTime(pitch * (i ? 1.013 : 1), now, slew);
+    if (whine && voice.whine)
+      whine.frequency.setTargetAtTime(pitch * voice.whine[0], now, slew * 1.6);
+    if (beat && voice.beat)
+      beat.frequency.setTargetAtTime(voice.beat[0] + voice.beat[1] * load, now, slew * 3);
     body.frequency.setTargetAtTime(at(voice.body), now, slew);
     wash.frequency.setTargetAtTime(at(voice.wash), now, slew);
     out.gain.setTargetAtTime(load > 0 ? at(voice.gain) : 0, now, slew);
@@ -100,9 +145,9 @@ export class EngineVoice {
   stop(): void {
     window.clearTimeout(this.rest);
     if (!this.nodes) return;
-    const { rotor, rush, out } = this.nodes;
+    const { rotor, rush, out, whine, beat } = this.nodes;
     this.nodes = null;
-    for (const source of [...rotor, rush]) source.stop();
+    for (const source of [...rotor, rush, whine, beat]) source?.stop();
     out.disconnect();
   }
 }
