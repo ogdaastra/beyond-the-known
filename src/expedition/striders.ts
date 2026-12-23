@@ -318,7 +318,7 @@ export class Striders implements GameSystem, AirPocket {
     const { vessel } = this;
     if (!vessel || !this.inside) return null;
     this.lamp.on = vessel.lights && this.live(vessel);
-    this.lamp.power = 1.25 - 1.05 * (this.services?.sky?.daylight ?? 1);
+    this.lamp.power = 1.25 - 1.2 * (this.services?.sky?.daylight ?? 1);
     this.lamp.metres = vessel.traits.lightMetres * (vessel.charge < RESERVE ? THRIFT.light : 1);
     // On foot in the cabin, their own lamp is theirs again once the rover's are off.
     return this.lamp.on || this.driving ? this.lamp : null;

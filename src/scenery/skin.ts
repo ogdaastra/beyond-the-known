@@ -90,11 +90,14 @@ const move = `
       transformed += bend * mat3(instanceMatrix) / max(tall2, 1e-5);
     #endif
     // Whatever is driven over lies flat for as long as it has a hull on top of it.
-    vec2 wheel = foot.xz - growUnder.xz;
-    if (abs(foot.y - growUnder.y) < 2.2 && dot(wheel, wheel) < 12.0) {
-      vec2 way = vec2(sin(growUnder.w), cos(growUnder.w));
-      vec2 at = abs(vec2(dot(wheel, vec2(way.y, -way.x)), dot(wheel, way))) - vec2(1.35, 2.5);
-      transformed.y *= mix(0.1, 1.0, smoothstep(0.0, 0.45, max(at.x, at.y)));
+    // The first test is the same for every plant, so it costs nothing while there is no hull.
+    if (growUnder.y > -900.0) {
+      vec2 wheel = foot.xz - growUnder.xz;
+      if (abs(foot.y - growUnder.y) < 2.2 && dot(wheel, wheel) < 12.0) {
+        vec2 way = vec2(sin(growUnder.w), cos(growUnder.w));
+        vec2 at = abs(vec2(dot(wheel, vec2(way.y, -way.x)), dot(wheel, way))) - vec2(1.35, 2.5);
+        transformed.y *= mix(0.1, 1.0, smoothstep(0.0, 0.45, max(at.x, at.y)));
+      }
     }
     transformed *= shown;
     growSelf = vec3(living.y, fract(lot * 7.31), max(0.0, -foot.y));

@@ -138,7 +138,11 @@ export function createWater(
       }
       void main() {
         // None of it comes in through the floor of a cabin that is standing in it.
-        if (dry > 0.0 && all(lessThan(abs((dryFrame * vec4(point, 1.0)).xyz), vec3(1.0)))) discard;
+        // Clear rather than discarded, which would slow down all the water there is.
+        if (dry > 0.0 && all(lessThan(abs((dryFrame * vec4(point, 1.0)).xyz), vec3(1.0)))) {
+          gl_FragColor = vec4(0.0);
+          return;
+        }
         vec3 offset = cameraPosition - point;
         float path = length(offset);
         vec3 view = offset / max(path, 0.001);
