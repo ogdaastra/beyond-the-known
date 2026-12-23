@@ -5,7 +5,7 @@
  * the interface, never the implementation, so work proceeds in parallel against stubs.
  * Implementations are wired together only in the composition root (src/main.ts).
  */
-import type { Object3D, PerspectiveCamera, Scene, Texture } from 'three';
+import type { Matrix4, Object3D, PerspectiveCamera, Scene, Texture } from 'three';
 import type {
   ContentBundle,
   CreatureDefinition,
@@ -117,6 +117,11 @@ export interface RenderService {
   setSeaLamp?(lamp: SeaLamp | null): void;
   /** Dry rooms that stand in the sea. Nothing drifts through them. */
   setSeaRooms?(rooms: readonly SeaRoom[]): void;
+  /**
+   * The cabin that the player is in, while it may stand in water: turns a point in the world into
+   * one in a box around it with its walls at 1. No surface is drawn in there. Null lets it back.
+   */
+  setDryRoom?(frame: Matrix4 | null): void;
   /** Prepare everything now in the scene, so that seeing it for the first time costs nothing. */
   warm?(): Promise<void>;
   stats(): RenderStats;

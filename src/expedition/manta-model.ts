@@ -406,13 +406,17 @@ function tub(): Forge {
   return f;
 }
 
-/** The right hand, on its column. +X is still forward and the pivot is at the origin. */
-export function grip(): Forge {
+/**
+ * The right hand, on its column. +X is still forward and the pivot is at the origin. Without
+ * anybody at the controls it is only the column.
+ */
+export function grip(held = true): Forge {
   const f = new Forge(0);
   f.rock(seal, 0.05, { grain: 0 }, 1);
   f.tube(steel, 0.012, 0.016, 0.12, 8, { at: [0, 0.05, 0], grain: 0 });
   f.tube(seal, 0.02, 0.023, 0.13, 10, { at: [-0.005, 0.14, 0], turn: [0, 0, 0.1], grain: 0 });
   f.panel(accent, [0.03, 0.018, 0.026], { at: [-0.012, 0.212, 0], grain: 0 }, 0.006);
+  if (!held) return f;
   // Fingers curl round the front, the thumb over the top, and the arm runs back to the seat.
   for (let i = 0; i < 4; i++)
     f.panel(

@@ -32,7 +32,9 @@
             "count": 1
           }
         ],
-        "toolTier": 1
+        "toolTier": 1,
+        "blueprint": "veh_strider",
+        "note": "Folded inside the hub, a drawing: six wheels, two seats' worth of cabin, and a door at the back. Not a scout."
       },
       {
         "part": "wheel_back",
@@ -315,7 +317,9 @@
             "count": 1
           }
         ],
-        "toolTier": 1
+        "toolTier": 1,
+        "blueprint": "veh_strider",
+        "note": "The hub is stamped as a spare for something four times the size. Its arms are drawn on the back of the cover."
       },
       {
         "part": "wheel_back",
@@ -479,7 +483,9 @@
             "count": 1
           }
         ],
-        "toolTier": 1
+        "toolTier": 1,
+        "blueprint": "veh_strider",
+        "note": "The crew's note is still in the hub: these wheels were the test. The one to ride in was never sent for."
       },
       {
         "part": "wheel_back",

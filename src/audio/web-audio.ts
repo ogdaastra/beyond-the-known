@@ -259,6 +259,12 @@ function coastal(cue: AudioCueId | null) {
   );
 }
 
+const engineWords = {
+  skimmer: 'Twin motors whirr.',
+  manta: 'Deep fans thrum.',
+  strider: 'Six wheels hum over the ground.',
+} as const;
+
 /** Seconds for the sea and wind of one place to become those of the next. */
 const CROSSING = 12;
 
@@ -412,7 +418,7 @@ export class WebAudio implements AudioService, GameSystem {
         if (!this.unlocked || !this.context || !this.master) return;
         if (load > 0 && !this.enginesHeard.has(engine)) {
           this.enginesHeard.add(engine);
-          this.caption(engine === 'manta' ? 'Deep fans thrum.' : 'Twin motors whirr.');
+          this.caption(engineWords[engine]);
         }
         let voice = this.engines.get(engine);
         if (!voice) {

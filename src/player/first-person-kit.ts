@@ -1,5 +1,11 @@
 import { Vector3, type Object3D } from 'three';
-import { SYSTEM_ORDER, type GameServices, type GameSystem, type MovementMode } from '../contracts';
+import {
+  SYSTEM_ORDER,
+  type GameServices,
+  type GameSystem,
+  type MovementMode,
+  type Vec3,
+} from '../contracts';
 import { makeFieldKit } from './field-kit';
 import { HandRig, type BodyMotion, type KitSenses, type RigServices } from './hand-rig';
 
@@ -26,6 +32,7 @@ export class FirstPersonKit implements GameSystem {
   private services: KitServices | null = null;
   private kit: ReturnType<typeof makeFieldKit> | null = null;
   private readonly last = new Vector3();
+  private readonly carried = new Vector3();
   private phase = 0;
   private pace = 0;
   private raised = 0;
@@ -52,6 +59,8 @@ export class FirstPersonKit implements GameSystem {
     private readonly scanInFocus: () => boolean = () => false,
     private readonly work: () => HandWork = () => ({ stroke: null, tool: null }),
     private readonly senses: KitSenses | null = null,
+    /** Where their eyes are in a room that is carrying them, as if it stood still, or null. */
+    private readonly within: () => Vec3 | null = () => null,
   ) {}
 
   /** How the body is moving, for the eyes to follow. */
@@ -99,8 +108,10 @@ export class FirstPersonKit implements GameSystem {
       return;
     }
     const still = this.reducedMotion();
-    const distance = camera.position.distanceTo(this.last);
-    this.last.copy(camera.position);
+    const within = this.within();
+    const at = within ? this.carried.fromArray(within) : camera.position;
+    const distance = at.distanceTo(this.last);
+    this.last.copy(at);
     const moving = distance > 0.0001 && distance < 1 && mode !== 'airborne' && mode !== 'piloting';
     let working: number | null = null;
     let using = false;
@@ -276,6 +287,7 @@ export class FirstPersonKit implements GameSystem {
       mode,
       still,
       distance,
+      at,
       moving,
       using,
       ready,

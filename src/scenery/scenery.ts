@@ -125,6 +125,8 @@ export interface SceneryOptions {
   readonly open: readonly Clear[];
   readonly built: () => readonly Built[];
   readonly still: () => boolean;
+  /** Something on wheels near the player, which presses flat whatever is under it. */
+  readonly under?: () => { readonly at: Vec3; readonly heading: number } | null;
   /** Puts the coast's own stone on a material. */
   readonly stone?: (material: MeshLambertMaterial) => void;
 }
@@ -651,6 +653,9 @@ export class Scenery implements GameSystem {
       still ? 0.12 : 0.62,
     );
     all.growBy.value.set(camera.position.x, camera.position.y - 1.6, camera.position.z);
+    const under = options.under?.();
+    if (under) all.growUnder.value.set(...under.at, under.heading);
+    else all.growUnder.value.y = -999;
     const day = sky?.daylight ?? 1;
     const dark = 1 - smooth(day, 0.03, 0.42);
     if (dark > 0.01 !== all.growDark.value > 0.01) this.stale = true;

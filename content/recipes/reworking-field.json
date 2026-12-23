@@ -272,5 +272,31 @@
     "seconds": 3,
     "power": 5,
     "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_laced_hub",
+    "result": {
+      "item": "itm_wheel_hub",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 3
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 3
+      },
+      {
+        "item": "itm_solder",
+        "count": 1
+      }
+    ],
+    "group": "reworking",
+    "seconds": 4,
+    "power": 6,
+    "unlock": "materials"
   }
 ]

@@ -26,6 +26,15 @@ export const voices = {
     gain: [0.05, 0.1],
     beat: [0.7, 1.5, 0.3],
   },
+  /** Six small motors in the hubs, and the hiss of mesh over the ground. */
+  strider: {
+    pitch: [47, 71],
+    body: [170, 420],
+    wash: [380, 980],
+    gain: [0.028, 0.062],
+    whine: [6.02, 0.035],
+    beat: [1.6, 4.2, 0.16],
+  },
 } as const satisfies Record<string, Voice>;
 
 /**

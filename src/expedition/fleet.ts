@@ -153,6 +153,8 @@ export interface Launch {
   readonly definition: VehicleDefinition;
   readonly at: Vec3;
   readonly heading: number;
+  /** Pitch and roll, for something that stands on the ground. */
+  readonly tilt?: readonly [pitch: number, roll: number];
   readonly problem: string | null;
 }
 
@@ -239,9 +241,10 @@ export class Fleet {
     return { definition, at, heading, problem };
   }
 
-  launch({ definition, at, heading }: Launch): Vessel {
+  launch({ definition, at, heading, tilt }: Launch): Vessel {
     const id = Math.max(0, ...this.vessels.map((vessel) => vessel.id)) + 1;
     const vessel = new Vessel(id, definition, at, heading, this.stackSize, this.now);
+    if (tilt) vessel.tilt.splice(0, 2, ...tilt);
     this.vessels.push(vessel);
     this.settle(vessel);
     return vessel;

@@ -23,6 +23,8 @@ export const shared = () => ({
   growWind: { value: new Vector4(0.7, 0.7, 0.2, 0.2) },
   /** Whoever is walking through, at their feet. */
   growBy: { value: new Vector3(0, -999, 0) },
+  /** The nearest thing on wheels: the middle of the ground under it, and which way it faces. */
+  growUnder: { value: new Vector4(0, -999, 0, 0) },
   /** How dark it is, from 0 to 1. */
   growDark: { value: 0 },
   growSun: { value: 1 },
@@ -41,6 +43,7 @@ const pose = `
   #endif
   uniform vec4 growWind;
   uniform vec3 growBy;
+  uniform vec4 growUnder;
   varying vec3 growSelf; // Own light, which of the two tints, and depth.
   varying vec3 growAt; // Metres from its own foot, before it is bent.
 `;
@@ -86,6 +89,13 @@ const move = `
       vec3 bend = vec3(push.x, -0.42 * dot(push, push), push.y) * give;
       transformed += bend * mat3(instanceMatrix) / max(tall2, 1e-5);
     #endif
+    // Whatever is driven over lies flat for as long as it has a hull on top of it.
+    vec2 wheel = foot.xz - growUnder.xz;
+    if (abs(foot.y - growUnder.y) < 2.2 && dot(wheel, wheel) < 12.0) {
+      vec2 way = vec2(sin(growUnder.w), cos(growUnder.w));
+      vec2 at = abs(vec2(dot(wheel, vec2(way.y, -way.x)), dot(wheel, way))) - vec2(1.35, 2.5);
+      transformed.y *= mix(0.1, 1.0, smoothstep(0.0, 0.45, max(at.x, at.y)));
+    }
     transformed *= shown;
     growSelf = vec3(living.y, fract(lot * 7.31), max(0.0, -foot.y));
     #ifdef GROW_GIVES

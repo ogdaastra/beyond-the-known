@@ -403,6 +403,26 @@ export class Expedition {
     return true;
   }
 
+  /** The handheld drive that the player has, on their hands or in the pack. */
+  driveAt(): string | null {
+    const spare = this.pack
+      .contents()
+      .find((slot) => this.items.get(slot?.item ?? '')?.equipment?.slot === 'drive');
+    return this.worn.get('drive') ?? spare?.item ?? null;
+  }
+  /** Give up that drive for another, or for none. False when the pack has no room for the change. */
+  swapDrive(item: string | null): boolean {
+    const own = this.driveAt();
+    const before = this.pack.capture();
+    if (own && this.worn.get('drive') !== own) this.pack.remove([{ item: own, count: 1 }]);
+    const previous = this.worn.get('drive');
+    if (item) this.worn.set('drive', item);
+    else this.worn.delete('drive');
+    if (!this.refit()) return this.revert(before, 'drive', previous);
+    this.bus.emit('loadout:changed', { restored: false });
+    return true;
+  }
+
   unequip(slot: EquipmentSlot): boolean {
     const item = this.worn.get(slot);
     if (!item) return false;

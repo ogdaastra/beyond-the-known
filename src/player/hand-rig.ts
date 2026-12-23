@@ -100,6 +100,8 @@ export interface RigPose {
   readonly still: boolean;
   /** Metres since the last frame, and whether that was travel. */
   readonly distance: number;
+  /** Their eyes in a room that is carrying them, as if it stood still. */
+  readonly at?: Vector3 | null;
   readonly moving: boolean;
   /** Tools raised, or about to be. */
   readonly using: boolean;
@@ -511,8 +513,9 @@ export class HandRig {
     const climbing = mode === 'climbing';
 
     // How the body has moved since the last frame.
-    const rise = dt > 0 && this.known && distance < 1 ? (camera.position.y - this.eye.y) / dt : 0;
-    this.eye.copy(camera.position);
+    const at = pose.at ?? camera.position;
+    const rise = dt > 0 && this.known && distance < 1 ? (at.y - this.eye.y) / dt : 0;
+    this.eye.copy(at);
     if (dt > 0) {
       motion.landed = 0;
       if (motion.mode === 'airborne' && mode !== 'airborne' && !swimming && !climbing)

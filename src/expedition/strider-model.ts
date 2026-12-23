@@ -28,6 +28,8 @@ export interface StriderParts {
   /** A hand on a column, right and left. */
   readonly right: BufferGeometry;
   readonly left: BufferGeometry;
+  /** Either column with nobody's hand on it. */
+  readonly column: BufferGeometry;
   readonly lever: BufferGeometry;
   /** Hangs from its own origin, and swings. */
   readonly lantern: BufferGeometry;
@@ -897,6 +899,15 @@ export function striderParts(): StriderParts {
     arm: face(arm().buildSmooth(0, 0.6)),
     right: face(held(1)),
     left: face(held(-1)),
+    column: face(
+      (() => {
+        const [x, y, z] = COLUMN;
+        const geometry = bake(
+          new Forge().graft(grip(false), ([px, py, pz]) => [px + x, py + y, pz + z]),
+        );
+        return geometry.translate(-x, -y, -z);
+      })(),
+    ),
     lever: face(hung(lever(), LEVER)),
     lantern: face(hung(lantern(), LANTERN)),
     lanternGlow: face(
@@ -911,6 +922,11 @@ export function striderParts(): StriderParts {
     barGlow: face(barGlow().build(0.0001)),
     film: face(film().buildSmooth(0, 0.6)),
   });
+}
+
+export function releaseStrider(): void {
+  if (made) for (const geometry of Object.values(made)) (geometry as BufferGeometry).dispose();
+  made = null;
 }
 
 /** Where each wheel's arm is held on the frame, for the wheels in the order they are listed. */

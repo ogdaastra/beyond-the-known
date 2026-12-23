@@ -71,6 +71,10 @@ export class InteractionSystem implements GameSystem {
      * look through a canopy at things that can be scanned.
      */
     private readonly suspended: () => boolean | 'scan' = () => false,
+    /** In a room that moves, the look is turned into one at the room as it stands still. */
+    private readonly within: () =>
+      | ((origin: [number, number, number], direction: [number, number, number]) => void)
+      | null = () => null,
   ) {
     if (!(reach > 0 && Number.isFinite(reach)))
       throw new RangeError('Expected a positive finite interaction range');
@@ -172,6 +176,7 @@ export class InteractionSystem implements GameSystem {
     // Use this frame's interpolated camera, including parent transforms.
     render.camera.getWorldPosition(this.vector).toArray(this.origin);
     render.camera.getWorldDirection(this.vector).toArray(this.direction);
+    this.within()?.(this.origin, this.direction);
     const site = this.aimedSite();
     const range = site ? Math.max(this.reach, this.siteDistance) : this.reach;
     const hit = physics.raycast(this.origin, this.direction, range, suspended ? scenery : solids);

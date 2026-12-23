@@ -1,13 +1,4 @@
-import {
-  Color,
-  Euler,
-  IcosahedronGeometry,
-  InstancedMesh,
-  Matrix4,
-  MeshBasicMaterial,
-  Quaternion,
-  Vector3,
-} from 'three';
+import { Euler, Quaternion, Vector3 } from 'three';
 import {
   audioCueId,
   entityId,
@@ -25,9 +16,10 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { Beacons } from './beacons';
 import { Bubbles } from './bubbles';
 import type { Expedition } from './expedition';
-import { FLEET_LIMIT, HULL, type Berth, type Vessel } from './fleet';
+import { HULL, type Berth, type Vessel } from './fleet';
 import { Headlights } from './headlights';
 import type { Readings } from './helm-screen';
 import { crushing, FLOAT, LIGHTS, Manta, type Helm } from './manta';
@@ -72,6 +64,7 @@ interface Parked {
   readonly off: Unsubscribe[];
 }
 
+const CRAFT = 'manta';
 /** Seconds from the hatch to the seat, half of it on the way and half as the light comes up. */
 const BOARD = 0.95;
 const LEAVE = 0.8;
@@ -138,7 +131,7 @@ export class Vehicles implements GameSystem, AirPocket {
   private lamps: Headlights | null = null;
   private wake: Bubbles | null = null;
   private sounder: Sounder | null = null;
-  private beacons: InstancedMesh<IcosahedronGeometry, MeshBasicMaterial> | null = null;
+  private beacons: Beacons | null = null;
   private readonly veil = document.createElement('div');
   private readonly panel = document.createElement('div');
   private readonly line = document.createElement('span');
@@ -200,16 +193,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.root.append(this.veil, this.panel);
     this.wake = new Bubbles(render, 70, 'manta-wake');
     this.sounder = new Sounder(render, world);
-    const beacons = new InstancedMesh(
-      new IcosahedronGeometry(1, 1),
-      new MeshBasicMaterial({ fog: false, color: 0x79f2dc }),
-      FLEET_LIMIT,
-    );
-    beacons.name = 'vehicle-beacons';
-    beacons.frustumCulled = false;
-    beacons.visible = false;
-    this.beacons = beacons;
-    render.add(beacons, 'effects');
+    this.beacons = new Beacons(render);
     const release = world.addAirPocket?.(this);
     if (release) this.off.push(release);
     this.off.push(
@@ -288,7 +272,7 @@ export class Vehicles implements GameSystem, AirPocket {
   changed(): void {
     const { services } = this;
     if (!services) return;
-    const { vessels } = this.kit.fleet;
+    const vessels = this.kit.fleet.of(CRAFT);
     for (const [vessel, entry] of this.parked)
       if (!vessels.includes(vessel)) this.lift(services, vessel, entry);
     for (const vessel of vessels) {
@@ -368,7 +352,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.clear();
     this.leaveSeat();
     const { fleet } = this.kit;
-    const vessel = fleet.piloted;
+    const vessel = fleet.of(CRAFT).find(({ piloted }) => piloted);
     fleet.moor();
     if (vessel) {
       this.take(services, vessel);
@@ -1046,7 +1030,7 @@ export class Vehicles implements GameSystem, AirPocket {
         this.sounded = true;
       },
     );
-    this.mark(services);
+    this.beacons?.show(this.adrift(), clock.elapsed, this.still());
     for (const [other, { view }] of this.parked) {
       const inside = other === vessel && this.aboard;
       const { root } = view;
@@ -1069,7 +1053,7 @@ export class Vehicles implements GameSystem, AirPocket {
 
   /** Docks charge and mend whatever they hold. */
   private rest(dt: number): void {
-    for (const vessel of this.kit.fleet.vessels) {
+    for (const vessel of this.kit.fleet.of(CRAFT)) {
       const { berth, power } = vessel;
       if (!berth || (vessel === this.vessel && this.active)) continue;
       const wanted = Math.min(power.capacity - power.charge, DOCK_CHARGE * dt);
@@ -1084,30 +1068,10 @@ export class Vehicles implements GameSystem, AirPocket {
     }
   }
 
-  private readonly matrix = new Matrix4();
-  private readonly tint = new Color();
-  /** A lamp over each hull that can be found again from far off. */
-  private mark({ render, clock }: GameServices): void {
-    const { beacons } = this;
-    if (!beacons) return;
-    const { position } = render.camera;
-    let n = 0;
-    for (const vessel of this.parked.keys()) {
-      if (this.active && vessel === this.vessel) continue;
-      if (vessel.berth || n >= FLEET_LIMIT) continue;
-      const [x, y, z] = this.point(vessel.position, vessel.heading, [0, 0.98, 0.72]);
-      const distance = Math.hypot(x - position.x, y - position.y, z - position.z);
-      const beat = this.still() ? 0.6 : Math.max(0, Math.sin(clock.elapsed * 2.3)) ** 6;
-      const size = Math.max(0.035, distance * 0.0028);
-      beacons.setMatrixAt(n, this.matrix.makeScale(size, size, size).setPosition(x, y, z));
-      beacons.setColorAt(n, this.tint.setScalar(0.3 + beat));
-      n++;
-    }
-    beacons.count = n;
-    beacons.visible = n > 0;
-    if (!n) return;
-    beacons.instanceMatrix.needsUpdate = true;
-    if (beacons.instanceColor) beacons.instanceColor.needsUpdate = true;
+  private *adrift(): Generator<Vec3> {
+    for (const vessel of this.parked.keys())
+      if (!vessel.berth && !(this.active && vessel === this.vessel))
+        yield this.point(vessel.position, vessel.heading, [0, 0.98, 0.72]);
   }
 
   private pilot(services: GameServices, vessel: Vessel, dt: number): void {
@@ -1374,13 +1338,8 @@ export class Vehicles implements GameSystem, AirPocket {
     this.sounder?.dispose();
     this.paint?.dispose();
     this.cabin = this.lamps = this.wake = this.sounder = this.paint = null;
-    if (this.beacons) {
-      services?.render.remove(this.beacons);
-      this.beacons.geometry.dispose();
-      this.beacons.material.dispose();
-      this.beacons.dispose();
-      this.beacons = null;
-    }
+    this.beacons?.dispose();
+    this.beacons = null;
     releaseManta();
     this.veil.remove();
     this.panel.remove();

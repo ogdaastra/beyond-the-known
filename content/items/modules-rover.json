@@ -1,0 +1,122 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_deep_treads",
+    "name": "Deep treads",
+    "category": "equipment",
+    "description": "Tall lugs of weightstone laced over all six wheels. They bite where a plain tread slides, and hum on hard rock.",
+    "stack": 1,
+    "icon": "treads",
+    "tint": "#8a8f99",
+    "fits": {
+      "vehicle": "strider",
+      "effects": {
+        "grip": 1.35,
+        "speed": 0.95,
+        "noise": 1.12
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_sprung_arms",
+    "name": "Sprung arms",
+    "category": "equipment",
+    "description": "Longer arms with a second spring in each. The frame hardly feels what the wheels do.",
+    "stack": 1,
+    "icon": "spring_arm",
+    "tint": "#e8a13c",
+    "fits": {
+      "vehicle": "strider",
+      "effects": {
+        "wear": 0.55,
+        "speed": 1.1
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_roof_rack",
+    "name": "Roof rack",
+    "category": "equipment",
+    "description": "Rails along the roof, with cord to hold down whatever is under them. It makes the rover top-heavy to push along.",
+    "stack": 1,
+    "icon": "roof_rack",
+    "tint": "#c9a15a",
+    "fits": {
+      "vehicle": "strider",
+      "effects": {
+        "spaces": 10,
+        "drain": 1.1
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_sun_film",
+    "name": "Sun film",
+    "category": "equipment",
+    "description": "A second skin of film for the roof, with a cell of its own under it. It earns its keep whenever the rover stands in daylight.",
+    "stack": 1,
+    "icon": "sun_film",
+    "tint": "#5f7fd0",
+    "fits": {
+      "vehicle": "strider",
+      "effects": {
+        "film": 2.4,
+        "cell": 40
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_wading_pipe",
+    "name": "Wading pipe",
+    "category": "equipment",
+    "description": "A tall pipe and tight seals round every bearing, so that the motors can work under water. The seals drag a little.",
+    "stack": 1,
+    "icon": "wading_pipe",
+    "tint": "#e7dec3",
+    "fits": {
+      "vehicle": "strider",
+      "effects": {
+        "depthMetres": 1.1,
+        "speed": 0.95
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_light_bar",
+    "name": "Light bar",
+    "category": "equipment",
+    "description": "Four lamps on the edge of the roof. They turn a cliff at night into a road.",
+    "stack": 1,
+    "icon": "headlamp",
+    "tint": "#ffd694",
+    "fits": {
+      "vehicle": "strider",
+      "effects": {
+        "lightMetres": 24,
+        "drain": 1.05
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_cell_rack",
+    "name": "Cell rack",
+    "category": "equipment",
+    "description": "Three more cells low between the axles. Twice the road for a little more weight.",
+    "stack": 1,
+    "icon": "rack",
+    "tint": "#7fe0d2",
+    "fits": {
+      "vehicle": "strider",
+      "effects": {
+        "cell": 150,
+        "speed": 0.95
+      }
+    }
+  }
+]

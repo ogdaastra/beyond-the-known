@@ -441,6 +441,9 @@ export function createThreeRenderService(
     setSeaRooms(rooms) {
       drift.setRooms(rooms, camera.position);
     },
+    setDryRoom(frame) {
+      water.setDryRoom(frame);
+    },
     setSeaShade(spine, half = 1, depth = 0.5) {
       seaLight.shade(spine, half, depth);
     },
