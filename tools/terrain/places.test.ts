@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { beforeAll, expect, it } from 'vitest';
 import { parseContent, type ContentFile } from '../../src/core';
 import type { Ground } from '../../src/world/terrain/ground';
+import { ways } from '../../src/world/city/plan';
 import { survey } from './reach';
 import { readLand } from './scatter/survey';
 
@@ -113,4 +114,25 @@ it('gives every animal of the sea real water to live in', () => {
       expect(land.reaches(x, Math.max(bed, y - 2), z), `${name} can be reached`).toBe(true);
     }
   }
+});
+
+// The treads are only laid on. It is the rock under them that carries somebody.
+it('has rock under every stair of the city', () => {
+  const loose: string[] = [];
+  for (const { id, at } of ways)
+    for (const [i, b] of at.entries()) {
+      const a = at[i - 1];
+      if (!a) continue;
+      const steps = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]));
+      for (let k = 0; k <= steps; k++) {
+        const [x, y, z] = [0, 1, 2].map((n) => {
+          const [from, to] = [a[n] ?? 0, b[n] ?? 0];
+          return from + ((to - from) * k) / steps;
+        }) as [number, number, number];
+        const rock = ground.heightAt(x, z, y + 1);
+        if (rock === null || Math.abs(rock - y) > 1)
+          loose.push(`${id} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+      }
+    }
+  expect(loose).toEqual([]);
 });

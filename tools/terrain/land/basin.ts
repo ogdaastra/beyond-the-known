@@ -883,16 +883,16 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ],
       { lean: 0.22, wild: 0.7 },
     ),
-    // The stair on the far side, down to the strait.
+    // Down to the strait on the far side. The old stair lies on this, tread by tread.
     ...road(
       [
-        [131.4, 21.9, 29, 2.3],
-        [130, 21.9, 31, 2.2],
-        [127.6, 10.6, 53, 2.6],
-        [132, -1.8, 78, 2.6],
-        [139, -2.4, 84, 3],
+        [133.4, 22.1, 27, 2.6],
+        [133.6, 22, 31, 2.4],
+        [134.6, 10, 54, 2.4],
+        [135.5, -1.6, 78, 2.6],
+        [138, -2.4, 84, 3],
       ],
-      { lean: 0.08, fill: 0.25, wild: 0.3 },
+      { lean: 0.08, fill: 0.25, wild: 0.2 },
     ),
     // A high shelf with a cave behind it, for whoever climbs.
     ...road(
