@@ -1,8 +1,16 @@
 import { InstancedMesh, Matrix4, PerspectiveCamera, type Object3D } from 'three';
-import { expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ColliderDesc, GameServices } from '../contracts';
 import { kinds } from './kinds';
 import { Scenery, type Built } from './scenery';
+
+// Growth takes as long as it is given. With the clock stopped, all of it comes up at once.
+beforeEach(() => {
+  vi.spyOn(performance, 'now').mockReturnValue(0);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 /** Wet ground far enough below the sea for its boulders, with nothing built on it yet. */
 function mount(preset: 'low' | 'medium' | 'high') {
