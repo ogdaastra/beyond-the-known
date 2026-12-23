@@ -10,6 +10,8 @@ export interface Seat {
   readonly roll: number;
   /** The air aboard is not being cleaned. */
   readonly stale: boolean;
+  /** Metres of water over the pilot's eyes, when the cabin has flooded. */
+  readonly under?: number;
 }
 
 /** A vehicle, as the player's controls see it. It moves the player instead of their legs. */

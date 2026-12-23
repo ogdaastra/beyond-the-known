@@ -49,6 +49,8 @@ interface Seat {
   readonly pitch: number;
   readonly roll: number;
   readonly stale: boolean;
+  /** Metres of water over the pilot's eyes, inside a flooded cabin. */
+  readonly under: number;
 }
 export interface Beam {
   readonly on: boolean;
@@ -84,6 +86,20 @@ const DOCK_MEND = 0.012;
 const FILM = 0.08;
 const PATCH = 0.35;
 const LOW = 0.2;
+/** Below this the hull saves what is left: no boost, slower motors and dimmer lamps. */
+const RESERVE = 0.1;
+const THRIFT = { speed: 0.62, drain: 0.34, light: 0.55 } as const;
+/** A cell that ran flat has to hold this much again before the motors come back. */
+const RESTART = 0.03;
+/** The film finds a little light even at night, from the water itself. */
+const NIGHT_FILM = 0.16;
+/** A knock that leaves less hull than this opens a seam. */
+const LEAKS = 0.55;
+/** Seconds for a wide open seam to fill the cabin in deep water. */
+const FILL = 62;
+/** Hull that one pot of paste gives back when it is worked in from the seat. */
+const SEAL = 0.15;
+const FLOOR = -0.5;
 /** Metres above the rated depth at which the instruments start to complain. */
 const MARGIN = 5;
 const HELP = 12;
@@ -142,6 +158,11 @@ export class Vehicles implements GameSystem, AirPocket {
   private berth: Berth | null = null;
   /** Height of the water in the cabin, in the hull's frame. */
   private flood = -Infinity;
+  /** The cell ran flat and has not recovered. */
+  private spent = false;
+  private drip = 0;
+  /** Seconds the cabin has been full to the roof. */
+  private drowned = 0;
   private depth = 0;
   private quiet = false;
   private asked = { forward: 0, right: 0, rise: 0 };
@@ -237,6 +258,7 @@ export class Vehicles implements GameSystem, AirPocket {
     if (!vessel || !this.active || vessel.broken) return;
     vessel.hull = Math.max(Math.min(vessel.hull, 0.12), vessel.hull - SHOVE * vessel.traits.wear);
     this.cue('hull_bump');
+    this.spring(vessel, SHOVE);
     this.notify('Something shoved the hull. Leave it some room.');
   }
 
@@ -400,10 +422,57 @@ export class Vehicles implements GameSystem, AirPocket {
     }
     this.kit.consume(paste);
     vessel.hull = Math.min(1, vessel.hull + PATCH);
+    vessel.leak = 0;
     this.cue('hull_patch', vessel.position);
     this.interactions.relabel();
     this.tell(vessel, 'repaired');
     this.services?.bus.emit('save:requested', { reason: 'checkpoint' });
+  }
+
+  /**
+   * Work paste into a leaking seam from the seat. False when there is nothing to seal, so that the
+   * same key can do its usual job.
+   */
+  seal(): boolean {
+    const vessel = this.piloted;
+    if (!vessel?.leak || vessel.broken || this.phase !== 'piloting') return false;
+    const { kit } = this;
+    // A pot in the hold is as good as one in the pack.
+    if (this.patch()) kit.consume('itm_seal_paste');
+    else if (!vessel.cargo.remove([{ item: 'itm_seal_paste', count: 1 }])) {
+      this.cue('denied');
+      this.notify('No seal paste aboard. Go up: the leak stops at the surface, and the pumps win.');
+      return true;
+    }
+    vessel.leak = 0;
+    vessel.hull = Math.min(1, vessel.hull + SEAL);
+    this.cue('hull_patch');
+    this.notify('Seam sealed. The pumps are clearing the cabin.');
+    this.tell(vessel, 'sealed');
+    return true;
+  }
+
+  /** A blow on a hull that is already weak opens a seam. */
+  private spring(vessel: Vessel, blow: number): void {
+    if (vessel.hull >= LEAKS || vessel.broken) return;
+    const before = vessel.leak;
+    vessel.leak = Math.min(1, Math.max(before, 0.3) + (LEAKS - vessel.hull) * 0.5 + blow);
+    if (before) return;
+    this.drip = 0;
+    this.tell(vessel, 'leaking');
+    const key = this.key('recharge');
+    const paste = this.patch() ?? (vessel.cargo.count('itm_seal_paste') ? 'hold' : null);
+    this.notify(
+      paste
+        ? `A seam has opened. Press ${key} to work seal paste into it, or go up.`
+        : 'A seam has opened, and there is no seal paste aboard. Go up.',
+    );
+  }
+
+  /** Power for something small, from the vehicle the player is sitting in. */
+  outlet(): Vessel['power'] | null {
+    const vessel = this.piloted;
+    return vessel && this.aboard && vessel.charge > 0.3 && this.live(vessel) ? vessel.power : null;
   }
 
   /** Fit a spare cell to the vehicle the player is aboard. Says why when it cannot. */
@@ -484,7 +553,9 @@ export class Vehicles implements GameSystem, AirPocket {
     this.lie.splice(0, 6, ...vessel.position, vessel.heading, 0, 0);
     this.before.splice(0, 6, ...this.lie);
     this.berth = vessel.berth;
-    this.flood = -Infinity;
+    // Whatever it had taken on is still in there.
+    this.flood = vessel.leak && !vessel.berth ? FLOOR + 0.12 : -Infinity;
+    this.spent = vessel.charge < 0.005;
     this.warned.clear();
     this.sounded = false;
     this.cabin ??= new MantaCabin(services.render, mantaParts());
@@ -612,10 +683,7 @@ export class Vehicles implements GameSystem, AirPocket {
       yaw -= wrap(yaw - lie[3]) * ease;
       pitch -= pitch * ease;
     }
-    if (this.aboard && this.flood > -Infinity) {
-      this.flood -= (dt * 1.4) / DRAIN;
-      if (this.flood < -0.5) this.flood = -Infinity;
-    }
+    if (this.aboard) this.bilge(vessel, dt);
     for (const i of [0, 1, 2] as const) vessel.position[i] = lie[i];
     vessel.heading = wrap(lie[3]);
     this.gaze = [yaw, pitch];
@@ -631,7 +699,41 @@ export class Vehicles implements GameSystem, AirPocket {
       pitch,
       roll: this.aboard && !this.still() ? lie[5] * 0.4 : 0,
       stale: this.aboard && !this.live(vessel),
+      under: this.aboard ? Math.max(0, this.flood - SEAT[1]) : 0,
     };
+  }
+
+  /** Water in the cabin: what a leak lets in, against what the pumps take out. */
+  private bilge(vessel: Vessel, dt: number): void {
+    const tight = !vessel.leak || !!vessel.berth || this.phase === 'docking';
+    // The deeper it is the harder it comes, and at the surface nothing pushes it at all.
+    const press = tight ? 0 : Math.min(1.3, Math.max(0, this.depth - 0.8) / 14);
+    const inflow = press * (0.25 + 0.75 * vessel.leak) * ((SEAT[1] + 0.4 - FLOOR) / FILL);
+    if (inflow > 0) {
+      this.flood = Math.min(SEAT[1] + 0.4, Math.max(FLOOR, this.flood) + inflow * dt);
+      this.drip -= dt;
+      if (this.drip <= 0) {
+        this.drip = 3.4;
+        this.cue('hull_leak');
+      }
+      // Hold the last of the air for as long as there is any, then get out through the canopy.
+      if (this.flood < SEAT[1] + 0.38 || this.phase !== 'piloting') return;
+      if (this.drowned < 14) {
+        this.drowned += dt;
+        return;
+      }
+      this.notify('The cabin is full. You let the canopy go and kick for the surface.');
+      this.phase = 'leaving';
+      this.age = 0;
+      this.cue('canopy_open');
+      return;
+    }
+    this.drowned = 0;
+    if (this.flood === -Infinity) return;
+    // A leak that is only being held back empties slowly. Hand pumps do the work of a flat cell.
+    const rate = vessel.leak ? 0.16 : 1;
+    this.flood -= ((dt * 1.4) / DRAIN) * rate * (this.live(vessel) || tight ? 1 : 0.5);
+    if (this.flood < FLOOR) this.flood = -Infinity;
   }
 
   /** The canopy closes over the pilot, and the sea that came in with them starts to leave. */
@@ -660,7 +762,7 @@ export class Vehicles implements GameSystem, AirPocket {
   }
 
   private live(vessel: Vessel): boolean {
-    return vessel.power.charge > 0 && !vessel.broken;
+    return vessel.power.charge > 0 && !vessel.broken && !(vessel === this.vessel && this.spent);
   }
 
   private readonly current: Triple = [0, 0, 0];
@@ -712,13 +814,27 @@ export class Vehicles implements GameSystem, AirPocket {
     if (gap > 0.01) body.teleport([x, y - 1.1, z]);
 
     const sea = this.sea(services);
-    const powered = vessel.power.charge > 0;
-    const used = craft.step(dt, helm, vessel.traits, sea, { powered, sound: !vessel.broken }, want);
-    const lights = vessel.lights && this.live(vessel) ? LIGHTS * dt : 0;
+    if (vessel.power.charge <= 0) this.spent = true;
+    else if (vessel.charge > RESTART) this.spent = false;
+    const powered = !this.spent;
+    const thrift = powered && vessel.charge < RESERVE;
+    const { traits } = vessel;
+    const used = craft.step(
+      dt,
+      thrift && helm ? { ...helm, boost: false } : helm,
+      thrift
+        ? { ...traits, speed: traits.speed * THRIFT.speed, drain: traits.drain * THRIFT.drain }
+        : traits,
+      sea,
+      { powered, sound: !vessel.broken },
+      want,
+    );
+    const lights =
+      vessel.lights && this.live(vessel) ? LIGHTS * (thrift ? THRIFT.light : 1) * dt : 0;
     vessel.power.charge = Math.max(0, vessel.power.charge - used - lights);
     // The film on the wings works at the surface, in whatever light there is.
     if (sea.depth < FLOAT + 0.4)
-      vessel.power.charge += FILM * (this.services?.sky?.daylight ?? 1) * dt;
+      vessel.power.charge += FILM * Math.max(NIGHT_FILM, this.services?.sky?.daylight ?? 1) * dt;
 
     const asked: Vec3 = [...want];
     // Nothing is loaded out there yet, or nothing is there at all. Wait at the edge.
@@ -757,6 +873,7 @@ export class Vehicles implements GameSystem, AirPocket {
       vessel.hull = Math.max(0, vessel.hull - knock);
       this.cue('hull_bump');
       if (vessel.hull > 0) this.warn('bump', true, false, 'Hull hit. Ease off near the rock.');
+      this.spring(vessel, knock);
     }
     lie[0] = body.position[0];
     lie[1] = body.position[1] + 1.1;
@@ -780,6 +897,7 @@ export class Vehicles implements GameSystem, AirPocket {
     }
     if (over <= 0 || vessel.broken) return;
     vessel.hull = Math.max(0, vessel.hull - crushing(depth, traits.depth) * traits.wear * dt);
+    this.spring(vessel, 0);
     if (vessel.hull > 0) return;
     this.cue('hull_breach');
     this.notify(`The ${vessel.name}'s hull has given way. Its tanks are taking you up.`);
@@ -860,7 +978,8 @@ export class Vehicles implements GameSystem, AirPocket {
     const { vessel } = this;
     if (!vessel || !this.aboard) return null;
     this.lamp.on = vessel.lights && this.live(vessel);
-    this.lamp.metres = vessel.traits.lightMetres;
+    this.lamp.metres =
+      vessel.traits.lightMetres * (vessel.charge < RESERVE ? THRIFT.light + 0.15 : 1);
     return this.lamp;
   };
   private readonly lamp = {
@@ -930,6 +1049,10 @@ export class Vehicles implements GameSystem, AirPocket {
       if (wanted > 0 && berth.power.draw(wanted)) power.charge += wanted;
       if (vessel.hull >= 1 || !berth.power.draw(DOCK_MEND * 12 * dt)) continue;
       vessel.hull = Math.min(1, vessel.hull + DOCK_MEND * dt);
+      if (vessel.leak && vessel.hull > LEAKS) {
+        vessel.leak = 0;
+        this.tell(vessel, 'sealed');
+      }
       if (vessel.hull >= 1) this.tell(vessel, 'repaired');
     }
   }
@@ -1084,10 +1207,16 @@ export class Vehicles implements GameSystem, AirPocket {
     const space = this.key('swim_up');
     this.warn('low', charge < LOW && charge > 0, charge > LOW + 0.1, 'Cell low. Head up or home.');
     this.warn(
+      'reserve',
+      charge < RESERVE && charge > 0,
+      charge > LOW,
+      'On the reserve. Motors slowed and lamps dimmed, to get you home.',
+    );
+    this.warn(
       'flat',
-      charge <= 0,
+      this.spent,
       charge > 0.05,
-      `The cell is flat. Hold ${space} to blow the tanks. The wings charge at the surface.`,
+      `The cell is flat. Hold ${space} to go up, and ${this.key('move_forward')} to pedal. The wings charge at the surface.`,
     );
     this.warn(
       'depth',
@@ -1105,7 +1234,7 @@ export class Vehicles implements GameSystem, AirPocket {
     const over = this.depth - vessel.traits.depth;
     return vessel.broken
       ? 'disabled'
-      : vessel.power.charge <= 0
+      : this.spent
         ? 'flat'
         : this.phase === 'docking' || vessel.berth
           ? 'docked'
@@ -1123,7 +1252,7 @@ export class Vehicles implements GameSystem, AirPocket {
     const deep = depth > vessel.traits.depth;
     const words: Record<typeof state, string> = {
       disabled: 'Hull breached · rising',
-      flat: `Cell flat · ${this.key('swim_up')} rises`,
+      flat: `Cell flat · ${this.key('move_forward')} pedals`,
       docked: 'Docking',
       pressure: deep ? 'Too deep · go up' : 'Near depth limit',
       quiet: 'Running quiet',
@@ -1134,11 +1263,15 @@ export class Vehicles implements GameSystem, AirPocket {
     const text =
       phase === 'casting'
         ? 'Casting off'
-        : !alarm && vessel.hull < 0.3
-          ? 'Hull damaged'
-          : !alarm && vessel.charge < LOW
-            ? 'Low charge'
-            : words[state];
+        : vessel.leak && !vessel.broken
+          ? `Leaking · ${this.key('recharge')} seals`
+          : !alarm && vessel.hull < 0.3
+            ? 'Hull damaged'
+            : !alarm && vessel.charge < LOW
+              ? vessel.charge < RESERVE
+                ? 'On the reserve'
+                : 'Low charge'
+              : words[state];
     return {
       depth,
       rated: vessel.traits.depth,
@@ -1150,7 +1283,7 @@ export class Vehicles implements GameSystem, AirPocket {
       roll: lie[5],
       lights: vessel.lights,
       state: text,
-      alarm: alarm || vessel.hull < 0.3 || vessel.charge < LOW,
+      alarm: alarm || vessel.leak > 0 || vessel.hull < 0.3 || vessel.charge < LOW,
     };
   }
 

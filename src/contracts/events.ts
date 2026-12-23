@@ -158,7 +158,16 @@ export interface GameEventMap {
   'vehicle:changed': {
     readonly vehicle: VehicleId;
     readonly change:
-      'built' | 'removed' | 'boarded' | 'left' | 'docked' | 'released' | 'disabled' | 'repaired';
+      | 'built'
+      | 'removed'
+      | 'boarded'
+      | 'left'
+      | 'docked'
+      | 'released'
+      | 'disabled'
+      | 'repaired'
+      | 'leaking'
+      | 'sealed';
   };
   /**
    * What a piloted vehicle's instruments show, sent on visible changes only. `null` when nobody

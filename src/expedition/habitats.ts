@@ -18,6 +18,8 @@ import { Reserve } from './reserve';
 
 /** Charge every habitat can hold before it has any cells of its own. */
 const BASE_CELL = 30;
+/** Share of a room's normal use that its air needs on its own. */
+const RATION = 0.4;
 /** Solar output falls to about a third at this depth. */
 const SUN_DEPTH = 9;
 export const PIECE_LIMIT = 48;
@@ -87,6 +89,8 @@ export class Home {
   readonly name = 'Habitat';
   readonly storage: Inventory;
   readonly power: Reserve;
+  /** Low on charge, and running nothing but its air. */
+  rationed = false;
 
   constructor(
     readonly id: number,
@@ -768,9 +772,18 @@ export class Habitats {
     for (const piece of home.pieces) {
       const rate = this.output(piece);
       if (rate > 0) made += rate;
-      else used -= rate;
+      // On rations only the air in the rooms is kept going.
+      else if (!home.rationed) used -= rate;
+      else if (this.module(piece.module).group === 'rooms') used -= rate * RATION;
     }
     return { made, used };
+  }
+
+  /** Shut down everything but the air, or start it again. */
+  ration(home: Home, on: boolean): void {
+    if (home.rationed === on) return;
+    home.rationed = on;
+    this.measure(home);
   }
 
   private measure(home: Home): void {

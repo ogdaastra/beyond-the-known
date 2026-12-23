@@ -441,7 +441,7 @@ async function boot(): Promise<void> {
           kit,
           () => player.movementMode,
           () => settings.values.reducedMotion,
-          (position) => habitats?.dock(position) ?? null,
+          (position) => vehicles?.outlet() ?? habitats?.dock(position) ?? null,
         )
       : undefined;
   // What is worn, less what the cold and a bad fall take off it.
@@ -655,7 +655,9 @@ async function boot(): Promise<void> {
       const refusal = use?.charge
         ? vehicles?.piloted
           ? vehicles.recharge(use.charge)
-          : skimmer.recharge(use.charge)
+          : habitats?.hungry
+            ? habitats.recharge(use.charge)
+            : skimmer.recharge(use.charge)
         : use?.breath
           ? breathe(use.breath)
             ? null
@@ -739,7 +741,7 @@ async function boot(): Promise<void> {
           const say = (text: string) => {
             bus.emit('ui:notification', { kind: 'system', text });
           };
-          if (input.wasPressed('recharge')) {
+          if (input.wasPressed('recharge') && !vehicles?.seal()) {
             const cell = carried('charge');
             const refusal = cell ? use(cell) : 'No power cell in your pack.';
             if (refusal) say(refusal);

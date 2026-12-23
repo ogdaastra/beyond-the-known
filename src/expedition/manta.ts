@@ -41,6 +41,8 @@ const BOOST = 1.55;
 const QUIET = 0.42;
 const ASTERN = 0.42;
 const SIDEWAYS = 0.4;
+/** Share of cruise that a pair of legs can keep up on the pedals. */
+const PEDALS = 0.2;
 const BALLAST = 2.5;
 const TURN = 1.45;
 /** How far the pilot can look round before the hull has to follow. */
@@ -86,6 +88,7 @@ export class Manta {
 
   /**
    * One step. `powered` is whether the cell has charge and `sound` whether the hull still holds.
+   * With a flat cell the pilot can pedal: slow, silent and free, so nobody is ever stuck out there.
    * Writes this step's movement to `out` and returns the charge it took.
    */
   step(
@@ -97,24 +100,26 @@ export class Manta {
     out: [number, number, number],
   ): number {
     const live = state.powered && state.sound;
-    const forward = live ? (helm?.forward ?? 0) : 0;
+    const pedals = state.sound && !state.powered;
+    const forward = live || pedals ? (helm?.forward ?? 0) : 0;
     const right = live ? (helm?.right ?? 0) : 0;
     const quiet = !!helm?.quiet;
-    const boost = !quiet && !!helm?.boost && forward > 0;
-    const pace = boost ? BOOST : quiet ? QUIET : 1;
+    const boost = live && !quiet && !!helm?.boost && forward > 0;
+    const pace = pedals ? PEDALS : boost ? BOOST : quiet ? QUIET : 1;
     const { velocity: v } = this;
 
     // The hull follows the eyes while it is under way. At rest it only follows a long look round.
     const away = helm ? wrap(helm.yaw - this.yaw) : 0;
     const steering = forward !== 0 || right !== 0;
     const past = Math.abs(away) - NECK;
-    const error = !live || !helm ? 0 : steering ? away : past > 0 ? Math.sign(away) * past : 0;
-    const limit = TURN * (quiet ? 0.75 : 1);
+    const error =
+      !(live || pedals) || !helm ? 0 : steering ? away : past > 0 ? Math.sign(away) * past : 0;
+    const limit = TURN * (pedals ? 0.5 : quiet ? 0.75 : 1);
     const swing = Math.max(-limit, Math.min(limit, error * 3));
     this.swing += (swing - this.swing) * ease(5, dt);
     this.yaw = wrap(this.yaw + this.swing * dt);
     const level = helm && steering ? Math.max(-PITCH, Math.min(PITCH, helm.pitch)) : 0;
-    const lean = live ? level : 0;
+    const lean = live || pedals ? level : 0;
     this.pitch += Math.max(-dt, Math.min(dt, (lean - this.pitch) * ease(2.4, dt)));
 
     const sin = Math.sin(this.yaw);
@@ -153,7 +158,7 @@ export class Manta {
     this.roll += (bank - this.roll) * ease(3, dt);
 
     const work = Math.max(Math.abs(forward) * (forward < 0 ? 0.6 : 1), Math.abs(right) * 0.6);
-    this.load = work * (boost ? 1 : quiet ? 0.22 : 0.62);
+    this.load = work * (pedals ? 0.08 : boost ? 1 : quiet ? 0.22 : 0.62);
     this.noise = Math.min(1, this.load * traits.noise);
     if (!state.powered) return 0;
     const motors = work * (boost ? 2.6 : quiet ? 0.26 : 1);

@@ -39,6 +39,12 @@ const REST = {
 } as const;
 const VEIL_MS = 1100;
 const LOW = 0.2;
+/** Charge at which everything that was shut down comes back on. */
+const PLENTY = 0.4;
+/** What one turn of an airlock by hand puts into the emergency cell. */
+const WOUND = 5;
+/** What a spare power cell holds, in a habitat's terms. */
+const SPARE = 45;
 
 interface Label {
   readonly text: string;
@@ -194,6 +200,21 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return [feet[0], feet[1] + 0.2, feet[2]];
   }
 
+  /** Is the player standing in a room that could use a spare cell? */
+  get hungry(): boolean {
+    const home = this.here();
+    return !!home && home.power.charge < home.power.capacity * 0.5;
+  }
+  /** Fit a spare cell to the room the player is in. Says why when it cannot. */
+  recharge(amount: number): string | null {
+    const home = this.here();
+    if (!home) return 'You are not in a habitat.';
+    home.power.charge += SPARE * amount;
+    this.cue('cell_fit');
+    this.notify(`Spare cell fitted. ${this.report(home)}`);
+    return null;
+  }
+
   /** Is this point below the hatch of a ladder shaft, where a hand on the rungs slows a fall? */
   onLadder(feet: Vec3): boolean {
     if (!this.standing.size) return false;
@@ -207,7 +228,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
   dock([x, y, z]: Vec3): Reserve | null {
     const { habitats } = this.kit;
     for (const home of this.standing.keys()) {
-      if (!this.lit(home)) continue;
+      if (!this.lit(home) || home.rationed) continue;
       for (const piece of home.pieces) {
         if (habitats.module(piece.module).shape !== 'cradle') continue;
         const pose = habitats.pose(home, piece);
@@ -532,8 +553,15 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const pose = kit.habitats.pose(home, piece);
     const at = home.toWorld(pose.x, pose.y + 1.1, pose.z);
     if (side) {
-      if (entry.locks.get(piece.id)?.cycle()) this.interactions.relabel();
-      else this.cue('denied');
+      if (!entry.locks.get(piece.id)?.cycle()) {
+        this.cue('denied');
+        return;
+      }
+      this.interactions.relabel();
+      // Turning the pump by hand turns the generator with it. Nobody is ever left in the dark.
+      if (this.lit(home)) return;
+      home.power.charge += WOUND;
+      this.notify('Cranking the pump winds the emergency cell. The air is moving again.');
       return;
     }
     switch (module.shape) {
@@ -587,7 +615,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
             ? `Runs out in about ${minutes(charge / -net)}.`
             : 'Nothing is left.'
           : 'Holding steady.';
-    return `Charge ${this.status(home)}. Making ${rate(made)} and using ${rate(used)} a minute. ${outlook}`;
+    return `${home.rationed ? 'On rations. ' : ''}Charge ${this.status(home)}. Making ${rate(made)} and using ${rate(used)} a minute. ${outlook}`;
   }
 
   private pick(services: GameServices, home: Home, piece: Piece, at: Vec3): void {
@@ -716,10 +744,14 @@ export class HabitatSystem implements GameSystem, AirPocket {
 
   /** Follow each habitat's charge, and say so before it runs out rather than after. */
   private supply(services: GameServices, entry: Standing, dt: number): void {
+    const { kit } = this;
     const { home } = entry;
-    const { charge, capacity, perSecond } = home.power;
+    const { charge, capacity } = home.power;
     const lit = this.lit(home);
-    if (!lit) {
+    const { made, used } = kit.habitats.flow(home);
+    if (home.rationed ? charge > capacity * PLENTY : charge < capacity * LOW && made < used)
+      kit.habitats.ration(home, !home.rationed);
+    if (!lit || home.rationed) {
       // Nothing grows in the dark.
       for (const piece of home.pieces) {
         const key = growthKey(home, piece);
@@ -728,8 +760,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
           this.kit.resting.set(key, until + dt);
       }
     }
-    const falling = perSecond < 0 && charge < capacity * LOW;
-    const glow: Glow = !lit ? 'out' : falling ? 'low' : 'steady';
+    const glow: Glow = !lit ? 'out' : home.rationed ? 'low' : 'steady';
     if (glow === entry.glow) return;
     const before = entry.glow;
     entry.glow = glow;
@@ -739,10 +770,12 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const at: Vec3 = [x, y + 2, z];
     if (glow === 'out') {
       this.cue('power_out', at);
-      this.notify('Habitat power is out. Emergency light only, and the air is going stale.');
+      this.notify(
+        'Habitat power is out, and the air is going stale. Work the airlock by hand, or fit a spare cell.',
+      );
     } else if (glow === 'low' && before === 'steady') {
       this.cue('power_low', at);
-      this.notify('Habitat power is low. It uses more than it makes.');
+      this.notify('Habitat power is low. Everything but the air and one lamp is off to save it.');
     } else if (before === 'out') this.cue('power_on', at);
   }
 
