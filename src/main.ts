@@ -77,8 +77,7 @@ import { VisorFilm } from './rendering/visor-film';
 import { createCoastFinishes } from './rendering/materials/coast';
 import { plantGeometry } from './rendering/materials/coastal';
 import { createLandSkin } from './rendering/materials/land';
-import { attachShelf } from './rendering/materials/shelf';
-import { attachRuinsSeabed } from './rendering/materials/ruins-seabed';
+import { attachDrift } from './rendering/materials/drift';
 import { attachRibs } from './rendering/materials/mount-ribs';
 import { attachStage } from './rendering/materials/stage';
 import { cullTerrain } from './rendering/terrain-ranges';
@@ -343,8 +342,7 @@ async function boot(): Promise<void> {
     throw error;
   }
   const world = streamed ?? createTestWorld();
-  const shelf = streamed ? attachShelf(bus, render, streamed) : undefined;
-  const ruinsSeabed = streamed ? attachRuinsSeabed(bus, render, streamed) : undefined;
+  const drift = streamed ? attachDrift(bus, render) : undefined;
   const ribs = streamed ? attachRibs(render, content.bundle.structures, coast?.finish) : undefined;
   // The range keeps its own saves. Mock IDs and flat-ground poses cannot enter the basin.
   const slot = saveSlotId(streamed ? 'main_slot_1' : 'slot_1');
@@ -618,8 +616,7 @@ async function boot(): Promise<void> {
       order: 0,
       update(dt) {
         ribs?.light.update(dt, settings.values.reducedMotion);
-        shelf?.update(clock.elapsed, settings.values.reducedMotion);
-        ruinsSeabed?.update();
+        drift?.update(clock.elapsed, settings.values.reducedMotion);
         stones?.update(
           clock.paused ? 0 : dt,
           clock.elapsed,
@@ -645,8 +642,7 @@ async function boot(): Promise<void> {
         stopRestore?.();
         removeStage?.();
         ribs?.dispose();
-        ruinsSeabed?.dispose();
-        shelf?.dispose();
+        drift?.dispose();
         coast?.dispose();
         streamed?.dispose();
         landSkin?.dispose();

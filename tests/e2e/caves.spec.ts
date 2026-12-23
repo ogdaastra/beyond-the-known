@@ -51,7 +51,7 @@ test('both submerged passages carry the player under a solid ceiling to open wat
         wall?.material.map?.name === 'coast-cliff' &&
         blades?.visible &&
         blades.material.map?.name === 'coast-vane' &&
-        game?.render.scene.getObjectByName('shelf-drift')?.visible
+        game?.render.scene.getObjectByName('sea-drift')?.visible
       );
     }, name);
     await page.keyboard.down('w');

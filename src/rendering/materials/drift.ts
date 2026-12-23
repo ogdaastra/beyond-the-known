@@ -1,85 +1,20 @@
-import { seaBells } from './benthic';
 import {
   BufferGeometry,
-  Color,
   DataTexture,
-  DoubleSide,
   DynamicDrawUsage,
   Float32BufferAttribute,
-  InstancedMesh,
   LinearFilter,
-  Matrix4,
-  MeshBasicMaterial,
   Points,
   PointsMaterial,
   Vector3,
 } from 'three';
 import type { GameServices } from '../../contracts';
 
-// Clumps on the flanks of the two shelves. Leave the centre line open.
-// Metres in the same world space as heightAt. An unloaded floor removes its clump.
-const beds = [
-  [-50, -14, 1.55],
-  [-43, -18, 1.25],
-  [-49, -24, 1.75],
-  [-53, -30, 1.2],
-  [-46, -37, 1.65],
-  [-56, -39, 1.9],
-  [-65, -41, 1.35],
-  [-70, -46, 2.3],
-  [-75, -49, 1.65],
-  [-66, -53, 1.9],
-  [-78, -59, 1.35],
-  [-74, -67, 1.8],
-] as const;
-const offsets = [
-  [0, 0, 1],
-  [-1.35, -0.5, 0.57],
-  [1.2, 0.55, 0.67],
-  [0.25, 1.42, 0.38],
-] as const;
-
-export function attachShelf(
+/** Flecks that hang in the water round a swimmer, so that there is something to move past. */
+export function attachDrift(
   bus: GameServices['bus'],
   render: Pick<GameServices['render'], 'add' | 'remove' | 'camera'>,
-  world: Pick<GameServices['world'], 'heightAt'>,
 ) {
-  const cups = new InstancedMesh(
-    seaBells(false),
-    new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }),
-    beds.length * offsets.length,
-  );
-  cups.name = 'shelf-funnels';
-  const sheen = new Color();
-  const matrix = new Matrix4(),
-    scale = new Vector3();
-  function anchor() {
-    let n = 0;
-    for (const [cx, cz, h] of beds)
-      for (const [dx, dz, s] of offsets) {
-        const x = cx + dx,
-          z = cz + dz,
-          y = world.heightAt(x, z);
-        if (y === null || y > -3) continue;
-        matrix
-          .makeRotationY(0.42 * x + 1.3 * z)
-          .scale(scale.setScalar(h * s))
-          .setPosition(x, y - 0.055, z);
-        // Deep cups return more cool light, still attenuated by the sea pass.
-        const deep = Math.min(1, Math.max(0, (-y - 7) / 13));
-        cups.setColorAt(n, sheen.setRGB(1, 1.14 + 2.6 * deep, 1.6 + 5 * deep));
-        cups.setMatrixAt(n++, matrix);
-      }
-    cups.count = n;
-    cups.instanceMatrix.needsUpdate = true;
-    if (cups.instanceColor) cups.instanceColor.needsUpdate = true;
-    cups.computeBoundingSphere();
-  }
-  anchor();
-  const load = bus.on('world:chunk-loaded', anchor);
-  const unload = bus.on('world:chunk-unloaded', anchor);
-  render.add(cups);
-
   // A small, wrapping volume keeps the same flecks in world space between
   // strokes. The simulation clock stops drift in menus. No random frame noise.
   const seeds = new Float32Array(240 * 3);
@@ -107,7 +42,7 @@ export function attachShelf(
       depthWrite: false,
     }),
   );
-  cloud.name = 'shelf-drift';
+  cloud.name = 'sea-drift';
   cloud.frustumCulled = false;
   cloud.visible = false;
   render.add(cloud);
@@ -121,7 +56,6 @@ export function attachShelf(
   return {
     update(seconds: number, still: boolean) {
       const eye = render.camera.position;
-      cups.visible = cups.count > 0;
       if (!cloud.visible) return;
       const t = still ? 0 : seconds;
       if (previous === t && last.equals(eye)) return;
@@ -140,16 +74,11 @@ export function attachShelf(
       pos.needsUpdate = true;
     },
     dispose() {
-      load();
-      unload();
       medium();
-      for (const item of [cups, cloud]) {
-        render.remove(item);
-        item.geometry.dispose();
-        item.material.dispose();
-      }
+      render.remove(cloud);
+      cloud.geometry.dispose();
+      cloud.material.dispose();
       map.dispose();
-      cups.dispose();
     },
   };
 }
