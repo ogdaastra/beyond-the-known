@@ -60,6 +60,9 @@ const worlds: readonly World[] = [
   },
 ];
 
+/** Radians from the pole to the wreath. The pole stands higher than this all night. */
+const OFF_POLE = 0.42;
+
 const cardVertex = `
   uniform vec3 at, along, across;
   uniform vec2 reach, offset;
@@ -325,7 +328,11 @@ export function createBodies(scene: Scene, shared: Readonly<Record<string, IUnif
       wreath.mesh.visible = faint > 0.02;
       if (wreath.mesh.visible) {
         const { value: at } = wreath.uniforms.at;
-        at.set(0.62, 0.7, -0.35).normalize().applyMatrix4(frame);
+        side.set(-pole.z, 0, pole.x).normalize();
+        at.copy(pole)
+          .multiplyScalar(Math.cos(OFF_POLE))
+          .addScaledVector(side, Math.sin(OFF_POLE))
+          .applyMatrix4(frame);
         frameAt(at, pole);
         wreath.uniforms.along.value.copy(up);
         wreath.uniforms.across.value.copy(side);

@@ -136,8 +136,8 @@ export function createPhenomena(scene: Scene, shared: Readonly<Record<string, IU
             float near = smoothstep(-0.25, 0.8, dot(way, normalize(sunDirection.xz + 1e-5)));
             vec2 p = ray.xz / (ray.y + 0.10) * 0.10 + night.w * vec2(0.00022, 0.00031);
             float warp = texture2D(folds, p * 0.9).b;
-            float wave = 0.5 + 0.5 * sin(dot(p, vec2(61.0, 37.0)) + warp * 17.0);
-            float cross_ = 0.5 + 0.5 * sin(dot(p, vec2(-29.0, 83.0)) + warp * 9.0);
+            float wave = 0.5 + 0.5 * sin(dot(p, vec2(61.0, 37.0)) + warp * 3.4);
+            float cross_ = 0.5 + 0.5 * sin(dot(p, vec2(-29.0, 83.0)) + warp * 2.6);
             float sheet = smoothstep(0.40, 0.68, texture2D(folds, p * 0.37 + 0.5).b);
             float body = sheet * (0.22 + 0.62 * wave * wave + 0.28 * wave * cross_);
             float high = smoothstep(0.03, 0.12, ray.y) * (1.0 - smoothstep(0.24, 0.6, ray.y));
@@ -148,7 +148,10 @@ export function createPhenomena(scene: Scene, shared: Readonly<Record<string, IU
             for (int i = 0; i < 2; i++) {
               float f = float(i);
               float slow = night.w * (0.00055 + 0.0003 * f);
-              float fold = textureLod(folds, way * (0.13 + 0.05 * f) + vec2(slow, 0.37 + 0.4 * f), 2.0).b;
+              // Long smooth bends. The grain alone would leave corners in the hem.
+              float fold = 0.5 + 0.085 * sin(way.x * 3.1 + way.y * 2.3 + slow * 38.0 + f * 1.9)
+                + 0.055 * sin(way.y * 6.3 - way.x * 4.7 - slow * 57.0 + f * 4.1)
+                + 0.10 * (textureLod(folds, way * (0.31 + 0.05 * f) + vec2(slow, 0.37 + 0.4 * f), 2.0).b - 0.5);
               float hem = 0.10 + 0.17 * f + 0.9 * (fold - 0.44);
               float rise = ray.y - hem;
               float sheet = smoothstep(-0.018, 0.028, rise) * exp(-max(rise, 0.0) * (2.7 + f));
@@ -158,7 +161,7 @@ export function createPhenomena(scene: Scene, shared: Readonly<Record<string, IU
               vec3 low = vec3(0.16, 0.46, 0.38), top = vec3(0.42, 0.20, 0.40);
               vec3 tint = mix(low, top, smoothstep(0.02, 0.5, rise));
               tint += vec3(0.30, 0.42, 0.30) * hump(rise / 0.03);
-              light += tint * sheet * here * smoothstep(0.34, 0.68, pleat) * (0.62 - 0.16 * f) * night.x;
+              light += tint * sheet * here * (0.22 + 0.78 * smoothstep(0.26, 0.74, pleat)) * (0.62 - 0.16 * f) * night.x;
             }
           }
           if (night.y > 0.01) {

@@ -115,7 +115,6 @@ And across all of them:
   and light that changes over time.
 - **Movement everywhere.** Plants that move in wind and current and around you, pollen and particles,
   passing shadows, steam, vents, working machinery and propulsion.
-- **Sky.** Distant bodies, alien phenomena, changing cloud and weather fronts seen coming.
 
 ## Sound and music
 

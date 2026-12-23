@@ -26,18 +26,20 @@ export const cloudDecks = `
     return (1.0 - smoothstep(top - 0.035, top + 0.012, ray.y)) * smoothstep(0.02, 0.2, facing);
   }
   float heapPuff(vec2 way, float high) {
-    vec2 at = way * 1.45 + vec2(high * 2.3, high * -1.7) + loft.z;
-    return textureLod(folds, at, 0.0).b * 0.62 + textureLod(folds, at * 2.9 + 0.2, 0.0).b * 0.38;
+    // Further out is higher up, at the same scale as along the horizon, so nothing is drawn out.
+    vec2 at = way * (0.62 + 0.62 * high) + loft.z;
+    return textureLod(folds, at, 0.0).b * 0.56 + textureLod(folds, at * 2.3 + 0.2, 0.0).b * 0.28
+      + textureLod(folds, at * 5.3 + 0.6, 0.0).b * 0.16;
   }
   float heapTop(vec2 way) {
     float big = textureLod(folds, way * 0.19 + loft.z * 0.3 + 0.13, 1.0).b;
     float mid = textureLod(folds, way * 0.56 + loft.z * 0.6, 1.0).b;
-    return decks.y * max(0.0, (big - 0.40) * 0.78 + (mid - 0.5) * 0.34);
+    return decks.y * max(0.0, (big - 0.40) * 0.58 + (mid - 0.5) * 0.30);
   }
   float heapBody(vec3 ray, vec2 way) {
     float top = heapTop(way);
     float swell = (heapPuff(way, ray.y) - 0.5) * 0.17 * decks.y;
-    return smoothstep(0.0, 0.014, top + swell - ray.y) * smoothstep(0.0, 0.02, top);
+    return smoothstep(0.0, 0.022, top + swell - ray.y) * smoothstep(0.0, 0.02, top);
   }
   /** How much of whatever is beyond the air is hidden along this ray. */
   float skyCover(vec3 ray) {
@@ -58,15 +60,15 @@ export const cloudDecks = `
     // Combed out along a wind of its own, with hooks where it is falling.
     vec2 q = vec2(p.x * 0.83 + p.y * 0.56, p.y * 0.83 - p.x * 0.56);
     float warp = texture2D(folds, p * 0.8 + 0.4).b - 0.5;
-    float fibre = texture2D(folds, vec2(q.x * 0.42, q.y * 2.5 + warp * 0.55)).b * 0.6
-      + texture2D(folds, vec2(q.x * 0.95 + 0.3, q.y * 6.4 + warp * 1.3)).b * 0.4;
+    float fibre = texture2D(folds, vec2(q.x * 0.42, q.y * 1.9 + warp * 0.10)).b * 0.6
+      + texture2D(folds, vec2(q.x * 0.95 + 0.3, q.y * 4.4 + warp * 0.20)).b * 0.4;
     float patchy = texture2D(folds, p * 0.55 + 0.17).b;
     float grain = fibre * 0.58 + patchy * 0.42;
     float edge = mix(0.66, 0.34, decks.x);
-    float body = smoothstep(edge, edge + 0.34, grain) * mix(0.42, 0.74, decks.x);
+    float body = smoothstep(edge, edge + 0.34, grain) * mix(0.36, 0.60, decks.x);
     // Before a front it runs together into one milky veil.
-    body = max(body, 0.34 * smoothstep(0.62, 1.0, decks.x));
-    vec3 colour = mix(lit * 1.06, sun, 0.24 + 0.5 * exp(6.0 * (alignment - 1.0)));
+    body = max(body, 0.30 * smoothstep(0.62, 1.0, decks.x));
+    vec3 colour = mix(lit * 0.98, sun, 0.24 + 0.5 * exp(6.0 * (alignment - 1.0)));
     return mix(sky, max(sky, colour), body * smoothstep(0.02, 0.24, ray.y));
   }
 
@@ -138,10 +140,10 @@ export const cloudDecks = `
     float rag = texture2D(folds, way * 0.34 + vec2(0.0, ray.y * 0.5) + cover.zw * 0.5).b - 0.5;
     // A pale lip along the top, a shelf in steps under it, and rain hanging below that.
     float lip = smoothstep(top - 0.10, top - 0.015, ray.y) * (0.5 + rag * 1.6);
-    float steps = texture2D(folds, vec2(along * 0.42 + cover.z * 0.5, h * 0.9)).b
-      + 0.5 * texture2D(folds, vec2(along * 1.3 + cover.w, h * 2.3)).b - 0.75;
+    float steps = texture2D(folds, vec2(along * 0.42 + cover.z * 0.5, ray.y * 1.1)).b
+      + 0.5 * texture2D(folds, vec2(along * 1.3 + cover.w, ray.y * 2.9)).b - 0.75;
     vec3 mass = mix(slate, lit * 0.92, clamp(lip, 0.0, 1.0) * 0.8);
-    mass += lit * steps * 0.42 * smoothstep(0.42, 0.6, h) * (1.0 - 0.6 * smoothstep(0.86, 1.0, h));
+    mass += (steps > 0.0 ? lit : slate) * steps * 0.42 * smoothstep(0.42, 0.6, h) * (1.0 - 0.6 * smoothstep(0.86, 1.0, h));
     float lean = along * 2.3 + ray.y * 0.55;
     float fall = texture2D(folds, vec2(lean, 0.2 + ray.y * 0.12)).b;
     float fine = texture2D(folds, vec2(lean * 4.1, 0.6 + ray.y * 0.2)).b;
