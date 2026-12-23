@@ -63,10 +63,10 @@
   padding: 1em 1.8em 1.3em;
   text-align: center;
   text-wrap: balance;
-  background: radial-gradient(ellipse closest-side, #071723e0, transparent 150%);
-  text-shadow:
-    0 1px 4px #00121f,
-    0 1px 14px #00121f;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--gold);
+  border-radius: var(--round);
 }
 .outing-card small {
   color: #ffde97;
