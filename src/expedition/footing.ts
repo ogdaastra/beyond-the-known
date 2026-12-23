@@ -1,6 +1,7 @@
 import type { Vec3 } from '../contracts';
 import type { Expedition } from './expedition';
 import { HULL } from './fleet';
+import { BODY } from './strider';
 import { craftOrigin, inCabin } from './survey-craft';
 
 /** Lengths of the craft's ramp, from its own middle. */
@@ -26,11 +27,19 @@ export function floorAt({ habitats, fleet }: Expedition, [x, y, z]: Vec3): 'deck
     return 'plate';
   const found = habitats.roomAt(stood);
   if (found) return OPEN.has(habitats.module(found.piece.module).shape) ? 'plate' : 'deck';
-  const aboveHull = fleet.vessels.some(
-    ({ position: [vx, vy, vz] }) =>
-      Math.hypot(x - vx, z - vz) < HULL.wide && y > vy - 0.1 && y < vy + HULL.high + 0.9,
-  );
-  return aboveHull ? 'plate' : null;
+  const aboveHull = fleet
+    .of('manta')
+    .some(
+      ({ position: [vx, vy, vz] }) =>
+        Math.hypot(x - vx, z - vz) < HULL.wide && y > vy - 0.1 && y < vy + HULL.high + 0.9,
+    );
+  const onRover = fleet
+    .of('strider')
+    .some(
+      ({ position: [vx, vy, vz] }) =>
+        Math.hypot(x - vx, z - vz) < 2.7 && y > vy + 0.2 && y < vy + BODY.roof + 0.6,
+    );
+  return aboveHull || onRover ? 'plate' : null;
 }
 
 /** Metres, on the level, to the nearest place that is home. */

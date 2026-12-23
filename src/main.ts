@@ -121,6 +121,7 @@ import { Seeps } from './expedition/seeps';
 import { Skimmer } from './expedition/skimmer';
 import { SurvivalSystem, type Rescue } from './expedition/survival-system';
 import { WayBack } from './expedition/way-back';
+import { Striders } from './expedition/striders';
 import { Vehicles } from './expedition/vehicles';
 import { Wildlife } from './gameplay/wildlife';
 import {
@@ -370,13 +371,16 @@ async function boot(): Promise<void> {
           // Whatever stood here in the game before this one is in nobody's way.
           habitats?.clear();
           vehicles?.clear();
-          const kept = ['swimming', 'diving', 'piloting'].includes(saved.mode);
+          striders?.clear();
+          const rolling = kit.fleet.of('strider').some(({ piloted, aboard }) => piloted || aboard);
+          const kept = !rolling && ['swimming', 'diving', 'piloting'].includes(saved.mode);
           const position = await resettle(
             { habitats: kit.habitats, fleet: kit.fleet, bags: kit.survival.bags },
             { position: saved.position, wet: kept },
             {
               ...habitatGround(services),
               landing: streamed.spawnPoint(),
+              stand: (x, z, heading) => striders?.stand(x, z, heading) ?? null,
               async load(at) {
                 await streamed.prepareGround(at);
                 await streamed.settled();
@@ -389,7 +393,7 @@ async function boot(): Promise<void> {
             land: LAND,
             position: [...position],
             crouched: false,
-            mode: kept ? saved.mode : 'walking',
+            mode: kept || rolling ? saved.mode : 'walking',
           });
         }
       } finally {
@@ -404,6 +408,7 @@ async function boot(): Promise<void> {
   let habitats: HabitatSystem | undefined;
   let builder: Builder | undefined;
   let vehicles: Vehicles | undefined;
+  let striders: Striders | undefined;
   const keptOpen = streamed
     ? keepOpen(content.bundle, [
         {
@@ -458,8 +463,10 @@ async function boot(): Promise<void> {
 
   const orbitOnly = params.has('debug') && params.has('orbit');
   const orbit = createDebugOrbitCameraSystem();
-  const interaction = new InteractionSystem(undefined, () =>
-    builder?.active ? true : vehicles?.active ? 'scan' : false,
+  const interaction = new InteractionSystem(
+    undefined,
+    () => (builder?.active ? true : vehicles?.active ? 'scan' : (striders?.hands ?? false)),
+    () => striders?.aim() ?? null,
   );
   const shelfControl =
     streamed && !orbitOnly
@@ -468,7 +475,7 @@ async function boot(): Promise<void> {
   const gear = new SurveyGear(
     uiRoot,
     () => kit?.loadout.lampMetres ?? 0,
-    () => vehicles?.beam() ?? null,
+    () => vehicles?.beam() ?? striders?.beam() ?? null,
   );
   const skimmer: Skimmer | undefined =
     kit && !orbitOnly
@@ -476,7 +483,8 @@ async function boot(): Promise<void> {
           kit,
           () => player.movementMode,
           () => settings.values.reducedMotion,
-          (position) => vehicles?.outlet() ?? habitats?.dock(position) ?? null,
+          (position) =>
+            vehicles?.outlet() ?? striders?.outlet() ?? habitats?.dock(position) ?? null,
         )
       : undefined;
   // What is worn, less what the cold and a bad fall take off it.
@@ -521,7 +529,7 @@ async function boot(): Promise<void> {
           gust: () => cityParts?.gust(survival?.gust ?? null) ?? survival?.gust ?? null,
           shove: () => land?.shove ?? townsfolk?.shove ?? null,
           ...(skimmer && { drive: skimmer.hand }),
-          ride: () => vehicles?.ride() ?? cityParts?.lifts.ride() ?? null,
+          ride: () => vehicles?.ride() ?? striders?.ride() ?? cityParts?.lifts.ride() ?? null,
           // Air that rises under somebody sets them down as gently as a ladder would.
           onLadder: (feet) => (habitats?.onLadder(feet) ?? false) || (sail?.rise(feet) ?? 0) > 2,
           ...(sail && { sail: sail.under }),
@@ -737,9 +745,13 @@ async function boot(): Promise<void> {
   let scanning = () => 0;
   let own: OwnSounds | undefined;
   if (kit && !orbitOnly) {
-    const aboard = () => !!vehicles?.piloted;
+    /** At the controls. Somebody on their feet in a cabin still hears their own steps. */
+    const aboard = () => !!vehicles?.piloted || !!striders?.driving;
     const flow = new FlowVoice();
-    const space = new Space({ within: (position) => enclosureAt(kit, position), aboard });
+    const space = new Space({
+      within: (position) => enclosureAt(kit, position),
+      aboard: () => !!vehicles?.piloted || !!striders?.inside,
+    });
     const machines = new MachineVoices(
       () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home)),
       (position) => space.muffle(position),
@@ -747,9 +759,10 @@ async function boot(): Promise<void> {
     own = new OwnSounds(
       {
         mode: () => player.movementMode,
-        floor: (feet) => floorAt(kit, feet),
+        floor: (feet) => (striders?.inside ? 'deck' : floorAt(kit, feet)),
         onLadder: (feet) => !!habitats?.onLadder(feet),
         aboard,
+        within: () => striders?.within() ?? null,
         towing: () => player.towing,
         wading: (feet) => stones?.fresh.wading(feet) ?? 0,
         lamp: () => !!gear.shining,
@@ -804,9 +817,11 @@ async function boot(): Promise<void> {
         : use?.charge
           ? vehicles?.piloted
             ? vehicles.recharge(use.charge)
-            : habitats?.hungry
-              ? habitats.recharge(use.charge)
-              : skimmer.recharge(use.charge)
+            : striders?.inside
+              ? striders.recharge(use.charge)
+              : habitats?.hungry
+                ? habitats.recharge(use.charge)
+                : skimmer.recharge(use.charge)
           : use?.breath
             ? breathe(use.breath)
               ? null
@@ -825,9 +840,32 @@ async function boot(): Promise<void> {
       open(vessel, 'pack');
     });
     habitats.harbour = vehicles;
-    builder = new Builder(uiRoot, kit, habitats, still, vehicles);
+    striders = new Striders(uiRoot, interaction, kit, {
+      setDown: (feet, yaw, pitch) => {
+        player.setDown(feet, yaw, pitch);
+      },
+      open: (vessel) => {
+        open(vessel, 'pack');
+      },
+      grid: ([x, y, z]) =>
+        habitats?.cable([x, y, z]) ??
+        (Math.hypot(x - craftOrigin[0], z - craftOrigin[2]) < 14 ? kit.craft.power : null),
+      sleep: (warm, minutes) => {
+        habitats?.sleep(warm, minutes);
+      },
+      still,
+    });
+    builder = new Builder(uiRoot, kit, habitats, still, {
+      changed() {
+        vehicles?.changed();
+        striders?.changed();
+      },
+      aboard: () => !!striders?.aboard,
+      stand: (vehicle, aim) =>
+        vehicle.craft === 'strider' ? (striders?.site(vehicle, aim) ?? null) : null,
+    });
     const watch = new OutingSystem(uiRoot, kit, outing, {
-      aboard: () => !!vehicles?.piloted,
+      aboard: () => !!vehicles?.piloted || !!striders?.aboard,
       pinned: () => settings.values.showGoal,
     });
     deposits = new Deposits(interaction, kit, still);
@@ -836,7 +874,7 @@ async function boot(): Promise<void> {
       kit,
       interaction,
       () =>
-        vehicles?.piloted
+        vehicles?.piloted || striders?.aboard
           ? 'Not from in here.'
           : habitats?.here()
             ? 'It would only keep you awake in here.'
@@ -847,7 +885,7 @@ async function boot(): Promise<void> {
     samples = new LivingSamples(interaction, kit, () => alive);
     tools = new HandTools(kit, { deposits, salvage, samples });
     const rescue: Rescue = {
-      aboard: () => !!vehicles?.piloted,
+      aboard: () => !!vehicles?.piloted || !!striders?.aboard,
       async bring(feet, yaw, call) {
         const here = player.saveProvider().capture().position;
         player.setRelocating(true);
@@ -878,7 +916,7 @@ async function boot(): Promise<void> {
       samples,
       skimmer,
       (diver = new Breath(
-        () => !!vehicles?.piloted,
+        () => !!vehicles?.piloted || !!striders?.aboard,
         still,
         (out, effort) => {
           own?.breathe(out, effort);
@@ -887,6 +925,7 @@ async function boot(): Promise<void> {
       new SurveyCraft(interaction, kit.craft, open, () => menu.working, still),
       habitats,
       vehicles,
+      striders,
       builder,
       new HomeWatch(uiRoot, kit, habitats),
       wayBack,
@@ -972,6 +1011,7 @@ async function boot(): Promise<void> {
           return use ? (use.charge ? 'slot' : 'supply') : null;
         },
       },
+      () => striders?.within() ?? null,
     );
     systems.push(
       new Seeps(() => settings.values.reducedMotion),
@@ -1016,7 +1056,7 @@ async function boot(): Promise<void> {
     const shining: Lamp[] = [];
     const pod = drifters(content);
     const senses: Omit<LandSenses, 'indoors'> = {
-      craft: () => vehicles?.hullAt ?? null,
+      craft: () => vehicles?.hullAt ?? striders?.hullAt ?? null,
       lamps: () => {
         shining.length = 0;
         const beam = gear.shining;
@@ -1026,7 +1066,7 @@ async function boot(): Promise<void> {
         return shining;
       },
       hulls: () =>
-        kit?.fleet.vessels.map((vessel) => ({
+        kit?.fleet.of('manta').map((vessel) => ({
           id: vessel.id,
           position:
             vessel === vehicles?.piloted ? (vehicles.hullAt ?? vessel.position) : vessel.position,
@@ -1036,7 +1076,8 @@ async function boot(): Promise<void> {
       cover: (at) => veils.cover(at),
       quiet: () => (kit?.loadout.quiet ?? 1) * (player.crouched ? 0.6 : 1),
       struck: (craft) => {
-        if (craft) vehicles?.shoved();
+        if (craft && striders?.inside) striders.shoved();
+        else if (craft) vehicles?.shoved();
         else survival?.shoved();
       },
       still: () => settings.values.reducedMotion,
@@ -1062,7 +1103,9 @@ async function boot(): Promise<void> {
         charged: () => !!localLight?.bank.solved,
       },
     );
-    const shore = new LivingLand({ ...senses, indoors: () => !!habitats?.here() });
+    /** Behind a wall, or a hull that stands still. One that moves is an animal to them. */
+    const indoors = () => !!habitats?.here() || (!!striders?.inside && !striders.hullAt);
+    const shore = new LivingLand({ ...senses, indoors });
     land = shore;
     alive = sampledHerds(sea, shore);
     townsfolk = new CityLife(senses, shore.land, {
@@ -1106,7 +1149,7 @@ async function boot(): Promise<void> {
         fromHome: () => homeward(kit, render.camera.position),
         threat: () => sea?.menace ?? 0,
         giant: () => Math.min(Infinity, ...(sea?.giants ?? []).map(({ far }) => far)),
-        aboard: () => !!vehicles?.piloted,
+        aboard: () => !!vehicles?.piloted || !!striders?.aboard,
       });
       audio.attach(music);
       persistence.register(director.saveProvider());
@@ -1124,13 +1167,14 @@ async function boot(): Promise<void> {
         ...(kit?.fleet.berths() ?? []).map(({ at }) => ({ position: at, size: HULL.wide })),
       ],
       still,
+      under: () => striders?.under() ?? null,
       stone: (material) => finish?.(material, 'rock'),
     });
     systems.push(
       scenery,
       new Stir({
         tops: (names, at, metres) => scenery.tops(names, at, metres),
-        indoors: () => !!habitats?.here(),
+        indoors: () => !!habitats?.here() || !!striders?.inside,
         still,
       }),
     );
@@ -1176,11 +1220,13 @@ async function startScene(
     const livingLand = systems.find((system) => system instanceof LivingLand);
     const cityLife = systems.find((system) => system instanceof CityLife);
     const scenery = systems.find((system) => system instanceof Scenery);
+    const striders = systems.find((system) => system instanceof Striders);
     window.__BTK__ = Object.assign(services, {
       ...(livingSea && { livingSea }),
       ...(livingLand && { livingLand }),
       ...(cityLife && { cityLife }),
       ...(scenery && { scenery }),
+      ...(striders && { striders }),
     });
     console.info('[debug] services exposed as window.__BTK__');
   }

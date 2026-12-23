@@ -1,6 +1,7 @@
 import {
   DoubleSide,
   Group,
+  Matrix4,
   Mesh,
   PlaneGeometry,
   ShaderMaterial,
@@ -46,6 +47,9 @@ export function createWater(
   /** How much rougher than a calm morning, and how hard it rains on it. */
   const chop = { value: 0 };
   const pelt = { value: 0 };
+  /** Turns a point into a dry room round the middle of it, whose walls are at 1. */
+  const dryFrame = { value: new Matrix4() };
+  const dry = { value: 0 };
   const view = createSeaView();
   light.weave();
   const material = new ShaderMaterial({
@@ -60,6 +64,8 @@ export function createWater(
       ripples,
       chop,
       pelt,
+      dryFrame,
+      dry,
       time,
       ...light.uniforms,
       ...view.uniforms,
@@ -87,7 +93,8 @@ export function createWater(
       uniform bool detail, ripples;
       uniform sampler2D rippleMap, seaBehind, seaBehindDepth, seaMirror;
       uniform mat4 seaMirrorFrame, seaFrame;
-      uniform float time, airFogScale, seaEyeDepth, chop, pelt, seaPasses, disc;
+      uniform float time, airFogScale, seaEyeDepth, chop, pelt, seaPasses, disc, dry;
+      uniform mat4 dryFrame;
       uniform vec2 seaLens, seaPixels;
       ${seaOptics}
       uniform vec3 sunlight, sunDirection;
@@ -130,6 +137,12 @@ export function createWater(
         return clip.xy / clip.w * 0.5 + 0.5;
       }
       void main() {
+        // None of it comes in through the floor of a cabin that is standing in it.
+        // Clear rather than discarded, which would slow down all the water there is.
+        if (dry > 0.0 && all(lessThan(abs((dryFrame * vec4(point, 1.0)).xyz), vec3(1.0)))) {
+          gl_FragColor = vec4(0.0);
+          return;
+        }
         vec3 offset = cameraPosition - point;
         float path = length(offset);
         vec3 view = offset / max(path, 0.001);
@@ -254,6 +267,11 @@ export function createWater(
     setRippleMap(map: Texture) {
       rippleMap.value = map;
       ripples.value = true;
+    },
+    /** Keep the surface out of a cabin. Null when nobody is in one. */
+    setDryRoom(frame: Matrix4 | null) {
+      dry.value = frame ? 1 : 0;
+      if (frame) dryFrame.value.copy(frame);
     },
     /** Levels from 0 to 1. A light breeze is what the calm surface already shows. */
     setWeather(wind: number, rain: number) {

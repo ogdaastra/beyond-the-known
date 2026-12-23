@@ -1,5 +1,6 @@
 import {
   Color,
+  Euler,
   Group,
   Matrix4,
   Mesh,
@@ -40,6 +41,7 @@ import {
 } from './habitats';
 import type { Inventory } from './inventory';
 import { mantaParts } from './manta-model';
+import { striderParts } from './strider-model';
 import './builder.css';
 
 const BUILD_SECONDS = 2.2;
@@ -97,18 +99,54 @@ type Mode =
   | { readonly kind: 'undo' }
   | null;
 
-/** What the assembler tells about a vehicle that it launched or took apart. */
+/** What the assembler asks of whatever looks after the vehicles, and tells it. */
 interface Slipway {
   changed(): void;
+  /** The player is in one of them, where there is nothing to build on. */
+  aboard?(): boolean;
+  /** Where something that stands on the ground would come to rest. Null for whatever floats. */
+  stand?(
+    vehicle: VehicleDefinition,
+    aim: { readonly eye: Vec3; readonly look: Vec3 },
+  ): Launch | null;
 }
 type Shell = Partial<Record<Layer, BufferGeometry>>;
-/** A vehicle's own model, drawn in the same layers as a habitat module. */
-const vesselShell = (): Shell => {
-  const { hull, tub, glow, glass } = mantaParts();
-  return { hull, cabin: tub, glow, glass };
-};
-/** Its keel, below the middle of the hull, where the work starts from. */
-const KEEL = -0.8;
+interface Craft {
+  /** Its own model, drawn in the same layers as a habitat module. */
+  readonly shell: () => Shell;
+  /** The heights that the work rises between, from its origin. */
+  readonly foot: number;
+  readonly top: number;
+  readonly box: { readonly up: number; readonly half: Vec3 };
+  readonly start: string;
+  readonly ready: string;
+}
+const crafts = {
+  manta: {
+    shell: () => {
+      const { hull, tub, glow, glass } = mantaParts();
+      return { hull, cabin: tub, glow, glass };
+    },
+    foot: -0.8,
+    top: 1.1,
+    box: { up: 0, half: [HULL.wide, 0.8, HULL.long] },
+    start: 'Launch',
+    ready: 'Swim up to its canopy to board.',
+  },
+  strider: {
+    shell: () => {
+      const { whole, glass } = striderParts();
+      return { hull: whole, glass };
+    },
+    foot: -0.6,
+    top: 3.4,
+    box: { up: 1.15, half: [1.5, 1.6, 2.6] },
+    start: 'Put together',
+    ready: 'The door is at the back.',
+  },
+} satisfies Record<string, Craft>;
+const craftOf = ({ craft }: VehicleDefinition): Craft =>
+  craft === 'strider' ? crafts.strider : crafts.manta;
 
 interface Assembly {
   readonly root: Group;
@@ -193,8 +231,16 @@ export class Builder implements GameSystem {
     return home ? [home.storage] : [];
   }
 
+  /** There is nothing to build on inside something that moves. */
+  private barred(): boolean {
+    if (!this.slipway.aboard?.()) return false;
+    this.cue('denied');
+    this.services?.bus.emit('ui:notification', { kind: 'system', text: 'Step out first.' });
+    return true;
+  }
   start(module: string): void {
     this.stop();
+    if (this.barred()) return;
     this.mode = { kind: 'place', module: this.kit.habitats.module(module) };
     this.turns = 0;
     this.latch = true;
@@ -202,12 +248,13 @@ export class Builder implements GameSystem {
   launch(vehicle: string): void {
     const definition = this.kit.vehicles.get(vehicle);
     this.stop();
-    if (!definition) return;
+    if (!definition || this.barred()) return;
     this.mode = { kind: 'launch', vehicle: definition };
     this.latch = true;
   }
   takeApart(): void {
     this.stop();
+    if (this.barred()) return;
     this.mode = { kind: 'undo' };
     this.latch = true;
   }
@@ -323,7 +370,11 @@ export class Builder implements GameSystem {
     // The key that chose the job in the menu must come up before it does anything here.
     const interact = services.input.isDown('interact');
     if (!interact) this.latch = false;
-    if (services.input.wasPressed('build') || (!this.kit.buildReach && mode.kind !== 'undo')) {
+    if (
+      services.input.wasPressed('build') ||
+      (!this.kit.buildReach && mode.kind !== 'undo') ||
+      this.slipway.aboard?.()
+    ) {
       this.stop();
       return;
     }
@@ -369,15 +420,17 @@ export class Builder implements GameSystem {
     this.build(services, candidate);
   }
 
-  /** A vehicle goes straight ahead, wherever there is water enough to float it. */
+  /** A vehicle goes straight ahead, wherever there is water to float it or ground to carry it. */
   private launching(services: GameServices, ground: Ground, vehicle: VehicleDefinition): void {
     const { fleet } = this.kit;
-    const plan = fleet.propose(vehicle, this.aim(services), ground);
+    const aim = this.aim(services);
+    const plan = this.slipway.stand?.(vehicle, aim) ?? fleet.propose(vehicle, aim, ground);
+    const { shell, start, ready, foot, top } = craftOf(vehicle);
     const short = this.missing(vehicle.ingredients, this.stores());
     const problem = plan.problem ?? (short && `Still needs ${short}.`);
-    this.preview(vehicle.craft, vesselShell(), this.lying(plan), problem || null);
+    this.preview(vehicle.craft, shell(), this.lying(plan), problem || null);
     this.say(
-      problem ? vehicle.name : `${this.key('interact')} · Launch the ${vehicle.name}`,
+      problem ? vehicle.name : `${this.key('interact')} · ${start} the ${vehicle.name}`,
       problem || '',
       `${this.key('build')} list`,
       !!problem,
@@ -390,12 +443,12 @@ export class Builder implements GameSystem {
     for (const work of this.works.splice(0)) this.finish(work);
     const vessel = fleet.launch(plan);
     // It can be boarded once it is whole. Until then only the work is there to see.
-    this.raise(services, vesselShell(), this.lying(plan), 1.1, KEEL, (at) => {
+    this.raise(services, shell(), this.lying(plan), top, foot, (at) => {
       this.slipway.changed();
       this.cue('build_done', at);
       this.services?.bus.emit('ui:notification', {
         kind: 'system',
-        text: `The ${vessel.name} is ready. Swim up to its canopy to board.`,
+        text: `The ${vessel.name} is ready. ${ready}`,
       });
     });
     this.cue('build_start', plan.at);
@@ -403,8 +456,13 @@ export class Builder implements GameSystem {
     services.bus.emit('save:requested', { reason: 'checkpoint' });
     this.stop();
   }
-  private lying({ at, heading }: Pick<Launch, 'at' | 'heading'>): Matrix4 {
-    return new Matrix4().makeRotationY(heading).setPosition(...at);
+  private lying({ at, heading, tilt = [0, 0] }: Pick<Launch, 'at' | 'heading' | 'tilt'>): Matrix4 {
+    return new Matrix4()
+      .makeRotationFromEuler(new Euler(tilt[0], heading, tilt[1], 'YXZ'))
+      .setPosition(...at);
+  }
+  private parked({ position: at, heading, tilt }: Vessel): Matrix4 {
+    return this.lying({ at, heading, tilt });
   }
 
   private turn({ input }: GameServices, dt: number): void {
@@ -676,13 +734,14 @@ export class Builder implements GameSystem {
         : pack.fits(parts)
           ? null
           : `Your pack needs room for its parts.`);
-    const matrix = this.lying({ at: vessel.position, heading: vessel.heading });
-    this.preview(craft, vesselShell(), matrix, problem);
+    const matrix = this.parked(vessel);
+    const { shell, foot, top } = craftOf(vessel.definition);
+    this.preview(craft, shell(), matrix, problem);
     if (!this.pull(`the ${vessel.name}`, parts, problem, interact, dt)) return;
     fleet.remove(vessel);
     this.hide();
     this.slipway.changed();
-    this.raise(services, vesselShell(), matrix, 1.1, KEEL, null);
+    this.raise(services, shell(), matrix, top, foot, null);
     this.cue('build_undo', vessel.position);
     services.bus.emit('vehicle:changed', { vehicle: vehicleId(id), change: 'removed' });
     services.bus.emit('save:requested', { reason: 'checkpoint' });
@@ -718,10 +777,12 @@ export class Builder implements GameSystem {
       }
     }
     for (const vessel of this.kit.fleet.vessels) {
-      matrix.copy(this.lying({ at: vessel.position, heading: vessel.heading })).invert();
+      const { up, half } = craftOf(vessel.definition).box;
+      matrix.copy(this.parked(vessel)).invert();
       from.set(...eye).applyMatrix4(matrix);
       along.set(...look).transformDirection(matrix);
-      const distance = through(from.toArray(), along.toArray(), [HULL.wide, 0.8, HULL.long]);
+      from.y -= up;
+      const distance = through(from.toArray(), along.toArray(), half);
       if (distance === null || distance >= nearest) continue;
       nearest = distance;
       best = { vessel };

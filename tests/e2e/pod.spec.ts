@@ -51,7 +51,9 @@ test('one comes to look at somebody still, and a motor shuts all three until it 
   const cell = { id: 1, vehicle: 'veh_manta', hull: 1, charge: 100, cargo: [], bays: [] };
   const lies = { position: [1, -19, -217], heading: 0, piloted: true };
   await outfit(page, { pack: [], fleet: [{ ...cell, ...lies }] });
-  await expect(page.locator('.helm-prompt')).toContainText('Leave the Manta', { timeout: 90000 });
+  await expect(page.locator('.helm-prompt:not([hidden])')).toContainText('Leave the Manta', {
+    timeout: 90000,
+  });
   await expect.poll(async () => (await look(page)).drawn, { timeout: 90000 }).toBe(true);
   expect(await moods(page)).not.toContain('hushed');
 

@@ -31,6 +31,22 @@ export const vesselSchema = z.object({
   lights: z.boolean().default(true),
   /** How open its worst seam is, from 0 to 1. */
   leak: z.number().min(0).max(1).default(0),
+  /** Pitch and roll, in radians, of something that stands as the ground lies. */
+  tilt: z.tuple([z.number(), z.number()]).default([0, 0]),
+  /** The player was on their feet in its cabin: here, in its own frame, and facing this way. */
+  aboard: z
+    .object({ feet: z.tuple([z.number(), z.number(), z.number()]), yaw: z.number() })
+    .nullable()
+    .default(null),
+  /** The heading that it is keeping to by itself. */
+  course: z.number().nullable().default(null),
+  /** A smaller craft held in its cradle, and the charge in that. */
+  cradle: z
+    .object({ item: z.string(), charge: z.number().min(0) })
+    .nullable()
+    .default(null),
+  /** The light in its cabin. */
+  lit: z.boolean().default(true),
 });
 export type VesselSave = z.infer<typeof vesselSchema>;
 
@@ -40,12 +56,27 @@ export interface VesselTraits extends Traits {
   readonly lightMetres: number;
   /** 0 without a sounder. */
   readonly sonarMetres: number;
+  /** How well wheels hold, and what the film on the roof makes of daylight. 1 is as built. */
+  readonly grip: number;
+  readonly film: number;
 }
 
 /** What a hull can do with nothing fitted. */
 const stock = (definition: VehicleDefinition): Writable<VesselTraits> => {
   const { depth, speed, drain, cell, spaces, lightMetres } = definition;
-  return { depth, speed, drain, cell, spaces, lightMetres, noise: 1, wear: 1, sonarMetres: 0 };
+  return {
+    depth,
+    speed,
+    drain,
+    cell,
+    spaces,
+    lightMetres,
+    noise: 1,
+    wear: 1,
+    sonarMetres: 0,
+    grip: 1,
+    film: 1,
+  };
 };
 
 /** Somewhere a vessel is held, with its nose to a hatch. */
@@ -74,6 +105,12 @@ export class Vessel {
   piloted = false;
   lights = true;
   berth: Berth | null = null;
+  /** Pitch and roll. Only what stands on the ground has any while nobody is aboard. */
+  readonly tilt: [number, number] = [0, 0];
+  aboard: { readonly feet: Vec3; readonly yaw: number } | null = null;
+  course: number | null = null;
+  cradle: { readonly item: string; readonly charge: number } | null = null;
+  lit = true;
 
   constructor(
     readonly id: number,
@@ -95,6 +132,9 @@ export class Vessel {
   get name(): string {
     return this.definition.name;
   }
+  get craft(): string {
+    return this.definition.craft;
+  }
   /** Its hold, under the name that every other place to keep things uses. */
   get storage(): Inventory {
     return this.cargo;
@@ -108,11 +148,21 @@ export class Vessel {
   }
 }
 
+/** Charge a second from the film on a rover's roof in full daylight, and by night or in the dark. */
+const RAYS = 0.11;
+const DIM = 0.08;
+export const rays = ({ film }: Pick<VesselTraits, 'film'>, light: number): number =>
+  RAYS * film * Math.max(DIM, light);
+/** The least a rover keeps for itself before it charges what is in its cradle. */
+export const SPARE = 0.15;
+
 /** Where a new vehicle would go, and why it cannot. */
 export interface Launch {
   readonly definition: VehicleDefinition;
   readonly at: Vec3;
   readonly heading: number;
+  /** Pitch and roll, for something that stands on the ground. */
+  readonly tilt?: readonly [pitch: number, roll: number];
   readonly problem: string | null;
 }
 
@@ -162,6 +212,9 @@ export class Fleet {
   get piloted(): Vessel | null {
     return this.vessels.find((vessel) => vessel.piloted) ?? null;
   }
+  of(craft: string): Vessel[] {
+    return this.vessels.filter((vessel) => vessel.craft === craft);
+  }
 
   /** Straight ahead of the player, level, with its nose pointing the way they face. */
   propose(
@@ -196,9 +249,10 @@ export class Fleet {
     return { definition, at, heading, problem };
   }
 
-  launch({ definition, at, heading }: Launch): Vessel {
+  launch({ definition, at, heading, tilt }: Launch): Vessel {
     const id = Math.max(0, ...this.vessels.map((vessel) => vessel.id)) + 1;
     const vessel = new Vessel(id, definition, at, heading, this.stackSize, this.now);
+    if (tilt) vessel.tilt.splice(0, 2, ...tilt);
     this.vessels.push(vessel);
     this.settle(vessel);
     return vessel;
@@ -208,11 +262,15 @@ export class Fleet {
   hold(vessel: Vessel): string | null {
     return vessel.piloted
       ? 'You are at its controls.'
-      : vessel.cargo.used
-        ? 'Empty its hold first.'
-        : vessel.bays.used
-          ? 'Take its modules out first.'
-          : null;
+      : vessel.aboard
+        ? 'You are aboard it.'
+        : vessel.cradle
+          ? 'Take what is in its cradle first.'
+          : vessel.cargo.used
+            ? 'Empty its hold first.'
+            : vessel.bays.used
+              ? 'Take its modules out first.'
+              : null;
   }
   remove(vessel: Vessel): void {
     this.vessels.splice(this.vessels.indexOf(vessel), 1);
@@ -265,6 +323,8 @@ export class Fleet {
       total.cell += effects.cell ?? 0;
       total.spaces += effects.spaces ?? 0;
       total.lightMetres += effects.lightMetres ?? 0;
+      total.grip *= effects.grip ?? 1;
+      total.film *= effects.film ?? 1;
       total.sonarMetres = Math.max(total.sonarMetres, effects.sonarMetres ?? 0);
     }
     if (!vessel.cargo.resize(total.spaces) && !regardless) return false;
@@ -275,11 +335,23 @@ export class Fleet {
 
   /** Call when a vessel comes to rest: which dock holds it, and what charges it there. */
   settle(vessel: Vessel): void {
+    // Wheels stand on dry land, and whoever watches over them feeds their cells.
+    if (vessel.craft === 'strider') {
+      vessel.power.configure(vessel.traits.cell, 0);
+      return;
+    }
     const [x, y, z] = vessel.position;
     vessel.berth =
       this.berths().find(({ at }) => Math.hypot(at[0] - x, at[1] - y, at[2] - z) < 0.8) ?? null;
     const afloat = !vessel.berth && y > -FLOAT - 0.4;
     vessel.power.configure(vessel.traits.cell, afloat ? FILM : 0);
+  }
+  /** Time went by unseen, in this much daylight. Whatever stood in a dock is not counted here. */
+  pass(seconds: number, light: number): void {
+    for (const vessel of this.of('strider')) {
+      vessel.power.charge += rays(vessel.traits, light) * seconds;
+      if (vessel.cradle && vessel.charge > SPARE) vessel.cradle = { ...vessel.cradle, charge: 1 };
+    }
   }
   /** A dock was built or taken away. */
   moor(): void {
@@ -313,6 +385,11 @@ export class Fleet {
       piloted: vessel.piloted,
       lights: vessel.lights,
       leak: vessel.leak,
+      tilt: [...vessel.tilt],
+      aboard: vessel.aboard && { feet: [...vessel.aboard.feet], yaw: vessel.aboard.yaw },
+      course: vessel.course,
+      cradle: vessel.cradle && { ...vessel.cradle },
+      lit: vessel.lit,
     }));
   }
 
@@ -332,6 +409,11 @@ export class Fleet {
       vessel.piloted = data.piloted && !this.piloted;
       vessel.lights = data.lights;
       vessel.leak = data.leak;
+      vessel.tilt.splice(0, 2, ...data.tilt);
+      vessel.aboard = vessel.piloted ? null : data.aboard;
+      vessel.course = data.course;
+      vessel.cradle = data.cradle;
+      vessel.lit = data.lit;
       this.vessels.push(vessel);
     }
   }

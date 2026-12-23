@@ -49,7 +49,7 @@ const lampLight: Record<Glow, Color> = {
 };
 
 /** Unlit, baked colour with its own fog, because the sea outside does not fill the room. */
-function interiorMaterial(clearance: { value: number }): MeshBasicMaterial {
+export function interiorMaterial(clearance: { value: number }): MeshBasicMaterial {
   const material = new MeshBasicMaterial({ vertexColors: true });
   material.onBeforeCompile = (shader) => {
     shader.uniforms['clearance'] = clearance;

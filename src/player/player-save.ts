@@ -1,7 +1,5 @@
 import { z } from 'zod';
-import type { MovementMode, SaveMigration } from '../contracts';
-
-export const PITCH_LIMIT = Math.PI / 2 - 0.01;
+import { PITCH_LIMIT, type MovementMode, type SaveMigration } from '../contracts';
 
 // An imported JSON number can be finite in JS but overflow the physics engine's floats.
 const coordinate = z.number().refine((n) => Number.isFinite(Math.fround(n)));

@@ -168,7 +168,7 @@ export interface GameEventMap {
   };
   /** Motor load from 0 to 1, for engine sound and for anything that can hear it. */
   'engine:load': {
-    readonly engine: 'skimmer' | 'manta';
+    readonly engine: 'skimmer' | 'manta' | 'strider';
     readonly load: number;
     /** How far it carries, from 0 to 1. The same as the load when absent. */
     readonly noise?: number;
@@ -196,6 +196,8 @@ export interface GameEventMap {
     /** Metres of water above the vessel, and how much of it the hull is rated for. */
     readonly depth: number;
     readonly rated: number;
+    /** Metres per second over the ground. Something that rolls shows this and not its depth. */
+    readonly speed?: number;
     /** 0 to 1. */
     readonly charge: number;
     readonly hull: number;

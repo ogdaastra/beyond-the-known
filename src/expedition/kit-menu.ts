@@ -83,12 +83,14 @@ const NO_TOOL = 'Building needs an assembler. A fabricator can make one.';
 
 /** What a vehicle can do, whether it stands in the water or on a data plate. */
 export function describeVehicle(
-  what: Pick<VehicleDefinition, 'depth' | 'speed' | 'cell' | 'drain' | 'spaces' | 'bays'>,
+  what: Pick<VehicleDefinition, 'craft' | 'depth' | 'speed' | 'cell' | 'drain' | 'spaces' | 'bays'>,
 ): string[] {
-  const { depth, speed, cell, drain, spaces, bays } = what;
+  const { craft, depth, speed, cell, drain, spaces, bays } = what;
   const reach = Math.round((cell / drain) * (speed / 100)) / 10;
   return [
-    `Rated for ${String(Math.round(depth))} metres of water`,
+    craft === 'strider'
+      ? `Wades ${depth.toFixed(1)} metres of water`
+      : `Rated for ${String(Math.round(depth))} metres of water`,
     `${speed.toFixed(1)} metres a second, for about ${reach.toFixed(1)} kilometres`,
     `${String(spaces)} spaces in its hold, ${String(bays)} bays for modules`,
   ];
@@ -134,7 +136,12 @@ export function describeModule(effects: VehicleEffects): string[] {
   const by = (value: number) => `${String(Math.abs(Math.round((value - 1) * 100)))}%`;
   const lines: string[] = [];
   const { speed, drain, noise, wear } = effects;
-  if (effects.depthMetres) lines.push(`Safe ${String(effects.depthMetres)} metres deeper`);
+  const { depthMetres, grip, film } = effects;
+  // Anything that adds a metre or two is for wheels, and what they can wade.
+  if (depthMetres)
+    lines.push(`${depthMetres < 5 ? 'Wades' : 'Safe'} ${String(depthMetres)} metres deeper`);
+  if (grip) lines.push(`Holds the ground ${by(grip)} ${grip > 1 ? 'better' : 'worse'}`);
+  if (film) lines.push(`Daylight gives ${by(film)} more charge`);
   if (effects.spaces) lines.push(`${String(effects.spaces)} more spaces in the hold`);
   if (effects.cell) lines.push(`Holds ${String(effects.cell)} more charge`);
   if (effects.lightMetres) lines.push(`Lights reach ${String(effects.lightMetres)} metres further`);
@@ -756,7 +763,7 @@ export class KitMenu implements GameSystem {
           'ul',
           '',
           ...[
-            `Hull ${share(hull)}, cell ${share(charge)}`,
+            `${definition.craft === 'strider' ? 'Frame' : 'Hull'} ${share(hull)}, cell ${share(charge)}`,
             ...describeVehicle({ ...definition, ...traits }),
           ].map((line) => el('li', '', line)),
         ),
@@ -1181,7 +1188,7 @@ export class KitMenu implements GameSystem {
         el(
           'p',
           'kit-hint',
-          `${String(found)} of ${String(needed)} data plates read. Other equipment sleds carry the rest.`,
+          `${String(found)} of ${String(needed)} data plates read. ${vehicle.craft === 'strider' ? 'Other scouts' : 'Other equipment sleds'} carry the rest.`,
         ),
       );
       return panel;
@@ -1191,13 +1198,16 @@ export class KitMenu implements GameSystem {
     const refusal = !kit.buildReach ? NO_TOOL : met ? null : reasons.materials;
     panel.append(
       this.needs(needs),
-      this.actions(desk, 'Launch', refusal, () => {
+      this.actions(desk, vehicle.craft === 'strider' ? 'Put together' : 'Launch', refusal, () => {
         desk.launch(vehicle.id);
       }),
       el(
         'p',
         refusal ? 'kit-blocked' : 'kit-hint',
-        refusal ?? 'It is put together in open water, from the shore or while swimming.',
+        refusal ??
+          (vehicle.craft === 'strider'
+            ? 'It is put together on open ground, wherever there is room for it to stand.'
+            : 'It is put together in open water, from the shore or while swimming.'),
       ),
     );
     return panel;

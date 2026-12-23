@@ -31,6 +31,8 @@ const VIEW = { low: 150, medium: 210, high: 280 } as const;
 export const LIVELY = 45;
 /** A cradle charges anything within this many metres of it. */
 const CRADLE = 6;
+/** Metres over the ground from the middle of a room to a vehicle that it can charge. */
+const CABLE = 13;
 /** What a rest gives the world time to do. */
 export const REST_SECONDS = 300;
 const REST = {
@@ -150,7 +152,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
         kit.resting.set(growthKey(home, piece), (this.services?.clock.elapsed ?? 0) + seconds);
       },
       sit: (home, seconds) => {
-        if (this.services) this.rest(this.services, home, seconds);
+        this.sleep(() => this.lit(home), 0, seconds);
       },
       startle: (home) => {
         this.standing.get(home)?.view.startle();
@@ -271,6 +273,22 @@ export class HabitatSystem implements GameSystem, AirPocket {
         const pose = habitats.pose(home, piece);
         const at = home.toWorld(pose.x, pose.y + 1, pose.z);
         if (Math.hypot(at[0] - x, at[1] - y, at[2] - z) < CRADLE) return home.power;
+      }
+    }
+    return null;
+  }
+
+  /** Power on a cable for something parked by a wall, from the first home near enough to run one. */
+  cable([x, y, z]: Vec3): Reserve | null {
+    const { habitats } = this.kit;
+    for (const home of this.standing.keys()) {
+      if (!this.lit(home) || home.rationed) continue;
+      for (const piece of home.pieces) {
+        if (!habitats.shape(piece).inside) continue;
+        const pose = habitats.pose(home, piece);
+        const at = home.toWorld(pose.x, pose.y, pose.z);
+        if (Math.hypot(at[0] - x, at[2] - z) < CABLE && Math.abs(at[1] - y) < CABLE / 2)
+          return home.power;
       }
     }
     return null;
@@ -645,7 +663,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
         this.pick(services, home, piece, at);
         return;
       case 'bunk':
-        this.rest(services, home);
+        this.sleep(() => this.lit(home), restMinutes(kit.habitats.comfort(home)));
         return;
       case 'dock':
         this.harbour?.useDock(berthKey(home, piece));
@@ -703,9 +721,13 @@ export class HabitatSystem implements GameSystem, AirPocket {
     services.bus.emit('save:requested', { reason: 'checkpoint' });
   }
 
-  /** The lights go down, time passes for everything that grows or charges, and they come up. */
-  private rest(services: GameServices, home: Home, sitting = 0): void {
-    if (this.resting || services.clock.paused) return;
+  /**
+   * The lights go down, time passes for everything that grows or charges, and they come up. A bed
+   * in a vehicle does as well as one at home. `minutes` is how long a good night is felt.
+   */
+  sleep(warm: () => boolean, minutes: number, sitting = 0): void {
+    const { services } = this;
+    if (!services || this.resting || services.clock.paused) return;
     const { veil } = this;
     services.clock.setPaused(true);
     services.bus.emit('engine:paused', { paused: true });
@@ -720,9 +742,9 @@ export class HabitatSystem implements GameSystem, AirPocket {
       this.kit.pass(seconds, sky?.ahead(seconds));
       sky?.pass(seconds);
       if (sky) this.kit.habitats.shine(sky.daylight);
-      const { survival, habitats } = this.kit;
-      const lit = this.lit(home);
-      const good = lit && !sitting ? restMinutes(habitats.comfort(home)) : 0;
+      const { survival } = this.kit;
+      const lit = warm();
+      const good = lit && !sitting ? minutes : 0;
       if (sitting) survival.sit(seconds, lit);
       else survival.rest(seconds, lit);
       if (good) survival.rested = Math.max(survival.rested, good * 60);
@@ -735,14 +757,14 @@ export class HabitatSystem implements GameSystem, AirPocket {
           services.bus.emit('engine:paused', { paused: false });
         });
         if (sitting)
-          this.notify(this.lit(home) ? 'A few minutes well spent.' : 'A few minutes, in the cold.');
+          this.notify(warm() ? 'A few minutes well spent.' : 'A few minutes, in the cold.');
         else if (good)
           this.notify(
             `You slept well. For ${String(good)} minutes the cold bites less and you mend sooner.`,
           );
         else
           this.notify(
-            this.lit(home)
+            warm()
               ? 'Rested. Worked sites have had time to recover.'
               : 'Rested, in the cold. The power is still out.',
           );

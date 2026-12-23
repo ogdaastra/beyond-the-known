@@ -30,6 +30,8 @@ export interface Explorer {
   wading?(feet: Vec3): number;
   /** A scan under way, from 0 to 1. */
   scan(): number;
+  /** Where their eyes are in a room that is carrying them, as if it stood still, or null. */
+  within?(): Vec3 | null;
 }
 
 type Use = keyof NonNullable<ItemDefinition['use']>;
@@ -97,6 +99,7 @@ export class OwnSounds implements GameSystem {
   private readonly off: Unsubscribe[] = [];
   private readonly last = new Vector3();
   private readonly speed = new Vector3();
+  private readonly carried = new Vector3();
   private readonly feet: [number, number, number] = [0, 0, 0];
   private known = false;
   private mode: MovementMode = 'walking';
@@ -396,7 +399,8 @@ export class OwnSounds implements GameSystem {
   update(dt: number): void {
     const { services, last, speed, feet } = this;
     if (!services || services.clock.paused || dt <= 0) return;
-    const { position } = services.render.camera;
+    const within = this.explorer.within?.();
+    const position = within ? this.carried.fromArray(within) : services.render.camera.position;
     if (this.known) speed.subVectors(position, last).divideScalar(dt);
     // Put down somewhere else is not a movement.
     const moved = this.known && speed.lengthSq() < 2500;

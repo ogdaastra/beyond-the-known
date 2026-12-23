@@ -194,3 +194,55 @@ it('reads a save from before vehicles could be switched off or flown', () => {
   expect([piloted, lights]).toEqual([false, true]);
   expect(vesselSchema.parse(older)).toMatchObject({ piloted: false, lights: true });
 });
+
+const strider = vehicles.find(({ id }) => id === 'veh_strider');
+const rolled = (fleet = make()) => {
+  if (!strider) throw new Error('No rover');
+  const plan = { definition: strider, at: [4, 9, 2] as Vec3, heading: 1, problem: null };
+  return { fleet, vessel: fleet.launch({ ...plan, tilt: [0.1, -0.2] }) };
+};
+
+it('keeps a rover as it was left: how it lies, its cradle, its course and who is in it', () => {
+  const { fleet, vessel } = rolled();
+  expect(vessel.tilt).toEqual([0.1, -0.2]);
+  vessel.cradle = { item: 'itm_skimmer', charge: 0.3 };
+  vessel.aboard = { feet: [0.2, 0.43, 1], yaw: -1 };
+  vessel.course = 2;
+  vessel.lit = false;
+  expect(fleet.hold(vessel)).toContain('aboard');
+  vessel.aboard = null;
+  expect(fleet.hold(vessel)).toContain('cradle');
+  vessel.aboard = { feet: [0.2, 0.43, 1], yaw: -1 };
+  const other = make();
+  other.restore(fleet.capture().map((entry) => vesselSchema.parse(structuredClone(entry))));
+  expect(other.vessels[0]).toMatchObject({
+    tilt: [0.1, -0.2],
+    cradle: { item: 'itm_skimmer', charge: 0.3 },
+    aboard: { feet: [0.2, 0.43, 1], yaw: -1 },
+    course: 2,
+    lit: false,
+  });
+});
+
+it('reads a vehicle saved before there were rovers', () => {
+  const { fleet } = launched();
+  const [entry] = fleet.capture();
+  const older: Record<string, unknown> = { ...entry };
+  for (const key of ['tilt', 'aboard', 'course', 'cradle', 'lit'])
+    Reflect.deleteProperty(older, key);
+  expect(vesselSchema.parse(older)).toEqual(entry);
+});
+
+it('charges a rover by daylight while somebody sleeps, and what is in its cradle from its cell', () => {
+  const { fleet, vessel } = rolled();
+  vessel.power.charge = 40;
+  vessel.cradle = { item: 'itm_skimmer', charge: 0 };
+  fleet.pass(100, 1);
+  const day = vessel.power.charge - 40;
+  expect(day).toBeGreaterThan(5);
+  expect(vessel.cradle.charge).toBe(1);
+  fleet.pass(100, 0);
+  const night = vessel.power.charge - 40 - day;
+  expect(night).toBeGreaterThan(0);
+  expect(night).toBeLessThan(day / 5);
+});

@@ -1,25 +1,19 @@
 import {
+  PITCH_LIMIT,
   SYSTEM_ORDER,
   type CharacterBody,
   type GameServices,
   type GameSystem,
   type Medium,
   type MovementMode,
+  type Ride,
   type SaveSectionProvider,
   type Unsubscribe,
   type Vec2,
   type Vec3,
   type WaterSample,
 } from '../contracts';
-import {
-  feetPosition,
-  PITCH_LIMIT,
-  LAND,
-  playerMigrations,
-  playerSave,
-  type PlayerSave,
-} from './player-save';
-import type { Ride } from './ride';
+import { feetPosition, LAND, playerMigrations, playerSave, type PlayerSave } from './player-save';
 import { Tow, type HandDrive } from './tow';
 
 interface PlayerServices {
@@ -108,6 +102,8 @@ export class FirstPersonController implements GameSystem {
   /** Lean of the vehicle that the pilot's head follows, and what it was a step ago. */
   private roll = 0;
   private previousRoll = 0;
+  /** How far the vehicle turned the pilot's head on the last step. It is shown bit by bit. */
+  private readonly swung = { yaw: 0, pitch: 0 };
   private verticalSpeed = 0;
   private breath = 1;
   private plunge = false;
@@ -482,7 +478,7 @@ export class FirstPersonController implements GameSystem {
       this.carry(services, body, ride, dt);
       return;
     }
-    this.roll = this.previousRoll = 0;
+    this.roll = this.previousRoll = this.swung.yaw = this.swung.pitch = 0;
     const water = services.world.sampleWater(body.position);
     const swimming = water.submerged && water.depth >= SWIM_DEPTH;
     const refuge = swimming && !!this.options.inAirStream?.(body.position);
@@ -712,8 +708,16 @@ export class FirstPersonController implements GameSystem {
 
   /** The vehicle moves and the player goes with it, breathing its air. */
   private carry(services: PlayerServices, body: CharacterBody, ride: Ride, dt: number): void {
-    this.jumpBuffer = this.verticalSpeed = 0;
-    this.wantsCrouch = this.plunge = this.reaching = this.releaseDive = false;
+    const { input } = services;
+    const stride = {
+      forward: Number(input.isDown('move_forward')) - Number(input.isDown('move_back')),
+      right: Number(input.isDown('move_right')) - Number(input.isDown('move_left')),
+      jump: this.jumpBuffer > 0,
+      crouch: this.wantsCrouch,
+    };
+    this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
+    this.verticalSpeed = 0;
+    this.plunge = this.reaching = this.releaseDive = false;
     if (this.tow.speed) this.tow.stop();
     if (this.crouch && (body.trySetHeight?.(STANDING_HEIGHT) ?? true)) this.crouch = false;
     const [x, y, z] = body.position;
@@ -722,15 +726,23 @@ export class FirstPersonController implements GameSystem {
     this.previous[2] = z;
     this.previousEye = this.eye;
     this.previousRoll = this.roll;
-    const seat = ride.step(dt, this.yaw, this.pitch);
+    const seat = ride.step(dt, this.yaw, this.pitch, stride);
+    if (!seat.mode || seat.mode === 'airborne') this.jumpBuffer = 0;
+    if (!seat.mode) this.wantsCrouch = false;
     this.breathe(services, seat.under ?? 0, dt, false, seat.stale);
     this.eye = STANDING_EYE;
+    const pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, seat.pitch));
+    const turned = seat.yaw - this.yaw;
+    this.swung.yaw = Math.atan2(Math.sin(turned), Math.cos(turned));
+    this.swung.pitch = pitch - this.pitch;
     this.yaw = seat.yaw;
-    this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, seat.pitch));
-    this.roll = seat.roll;
+    this.pitch = pitch;
+    // The short way round, for a hull that goes right over.
+    const over = seat.roll - this.previousRoll;
+    this.roll = this.previousRoll + Math.atan2(Math.sin(over), Math.cos(over));
     const [ex, ey, ez] = seat.eye;
     body.teleport([ex, ey - STANDING_EYE, ez]);
-    this.become(services, 'piloting');
+    this.become(services, seat.mode ?? 'piloting');
   }
 
   /** Step out of a vehicle, or in through a hatch, standing or swimming with the feet here. */
@@ -758,7 +770,7 @@ export class FirstPersonController implements GameSystem {
       mode,
     });
     this.breath = breath;
-    this.roll = this.previousRoll = 0;
+    this.roll = this.previousRoll = this.swung.yaw = this.swung.pitch = 0;
     if (mode !== previous) services.bus.emit('player:movement-mode-changed', { mode, previous });
   }
 
@@ -802,7 +814,13 @@ export class FirstPersonController implements GameSystem {
     const eye = this.previousEye + (this.eye - this.previousEye) * alpha;
     camera.position.set(px + (x - px) * alpha, py + (y - py) * alpha + eye, pz + (z - pz) * alpha);
     const roll = this.previousRoll + (this.roll - this.previousRoll) * alpha;
-    camera.rotation.set(this.pitch, this.yaw, roll, 'YXZ');
+    const { swung } = this;
+    camera.rotation.set(
+      this.pitch - swung.pitch * (1 - alpha),
+      this.yaw - swung.yaw * (1 - alpha),
+      roll,
+      'YXZ',
+    );
     services.world.setFocus(body.position);
     // Fog and audio follow the interpolated camera, not simulated feet.
     camera.position.toArray(this.viewPosition);
@@ -877,7 +895,7 @@ export class FirstPersonController implements GameSystem {
     this.eye = this.previousEye = this.crouch ? CROUCH_EYE : STANDING_EYE;
     this.verticalSpeed = this.jumpBuffer = 0;
     this.soaring = 0;
-    this.roll = this.previousRoll = 0;
+    this.roll = this.previousRoll = this.swung.yaw = this.swung.pitch = 0;
     this.tow.stop();
     this.breath = 1;
     this.plunge = false;

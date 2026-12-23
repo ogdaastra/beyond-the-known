@@ -271,6 +271,108 @@ export const vehicleSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<AudioC
       },
     },
   ],
+  [
+    // A bar turns, a seal lets go, and a door that weighs something swings out.
+    audioCueId('rover_door_open'),
+    {
+      seconds: 1.1,
+      gain: 0.28,
+      caption: 'The rover door swings open.',
+      voice: () => {
+        const random = noise(503);
+        const bar = ring(340, 90);
+        const seal = ring(1500, 1300);
+        const hinge = glide(210, 262, 0.7);
+        return (t, dt) => {
+          const work = random();
+          return (
+            bar(work * hit(t, 0, 0.01), dt) * 11 +
+            seal(work, dt) * 0.7 * swell(t, 0.05, 0.4, 0.3) +
+            hinge(t, dt) * 0.05 * swell(t, 0.3, 1.0, 0.4)
+          );
+        };
+      },
+    },
+  ],
+  [
+    audioCueId('rover_door_shut'),
+    {
+      seconds: 1.0,
+      gain: 0.34,
+      caption: 'The rover door shuts.',
+      voice: () => {
+        const random = noise(509);
+        const door = ring(104, 34);
+        const bar = ring(410, 110);
+        return (t, dt) => {
+          const work = random();
+          return (
+            door(work * hit(t, 0.06, 0.018), dt) * 14 + bar(work * hit(t, 0.36, 0.008), dt) * 8
+          );
+        };
+      },
+    },
+  ],
+  [
+    // All six arms pushing at once: a pump that climbs, and the frame taking the strain.
+    audioCueId('rover_arms'),
+    {
+      seconds: 2.0,
+      gain: 0.3,
+      caption: 'The rover lifts itself on its arms.',
+      voice: () => {
+        const random = noise(521);
+        const pump = glide(62, 138, 1.5);
+        const frame = ring(187, 24);
+        const breath = muffle(900);
+        return (t, dt) => {
+          const work = random();
+          const strain = t < 0.7 ? hit(t, 0.12, 0.03) : hit(t, 1.3, 0.02);
+          return (
+            pump(t, dt) * 0.3 * swell(t, 0.25, 1.8, 0.5) +
+            frame(work * strain, dt) * 9 +
+            breath(work, dt) * 0.5 * swell(t, 0.3, 1.8, 0.7)
+          );
+        };
+      },
+    },
+  ],
+  [
+    // Two soft notes going down, for somebody who was not looking where it went.
+    audioCueId('rover_chime'),
+    {
+      seconds: 1.3,
+      gain: 0.16,
+      caption: 'A chime. The rover has stopped.',
+      voice: () => {
+        const high = glide(660, 660, 1);
+        const low = glide(495, 495, 1);
+        return (t, dt) =>
+          high(t, dt) * hit(t, 0.01, 0.22) * 0.8 + low(t, dt) * hit(t, 0.3, 0.3) * 0.9;
+      },
+    },
+  ],
+  [
+    // A stone under one wheel: the springs take it, and the lockers rattle. It comes too often
+    // for words.
+    audioCueId('rover_jolt'),
+    {
+      seconds: 0.7,
+      gain: 0.2,
+      voice: () => {
+        const random = noise(541);
+        const spring = ring(71, 30);
+        const locker = ring(690, 90);
+        return (t, dt) => {
+          const work = random();
+          return (
+            spring(work * hit(t, 0.01, 0.03), dt) * 13 +
+            locker(work * (hit(t, 0.07, 0.006) + 0.5 * hit(t, 0.15, 0.005)), dt) * 3
+          );
+        };
+      },
+    },
+  ],
   // Only the first pulse of a trip has words with it. The rest would bury every other caption.
   [audioCueId('sonar_ping_first'), { ...ping, caption: 'The sounder pings.' }],
   [audioCueId('sonar_ping'), ping],

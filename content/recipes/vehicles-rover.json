@@ -1,0 +1,180 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "rcp_deep_treads",
+    "result": {
+      "item": "itm_deep_treads",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_weightstone",
+        "count": 3
+      },
+      {
+        "item": "itm_horn_cord",
+        "count": 4
+      },
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 5,
+    "power": 6,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_sprung_arms",
+    "result": {
+      "item": "itm_sprung_arms",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_servo_joint",
+        "count": 2
+      },
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 5,
+    "power": 7,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_roof_rack",
+    "result": {
+      "item": "itm_roof_rack",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 3
+      },
+      {
+        "item": "itm_horn_cord",
+        "count": 3
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 4,
+    "power": 5,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_sun_film",
+    "result": {
+      "item": "itm_sun_film",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_clear_membrane",
+        "count": 2
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 3
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 5,
+    "power": 7,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_wading_pipe",
+    "result": {
+      "item": "itm_wading_pipe",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_hull_panel",
+        "count": 1
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 3
+      },
+      {
+        "item": "itm_clear_membrane",
+        "count": 1
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 5,
+    "power": 6,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_light_bar",
+    "result": {
+      "item": "itm_light_bar",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_spar_lens",
+        "count": 3
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_solder",
+        "count": 1
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 4,
+    "power": 5,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_cell_rack",
+    "result": {
+      "item": "itm_cell_rack",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_power_cell",
+        "count": 3
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 5,
+    "power": 8,
+    "unlock": "materials"
+  }
+]

@@ -295,7 +295,9 @@ it('goes where a vehicle takes it, looks along with the hull, and steps out stan
   pressed.add('jump');
   look[1] = 100;
   frame(1);
-  expect(step).toHaveBeenCalledWith(dt, 0, expect.closeTo(-0.2, 5));
+  // What the legs are asked to do goes along, for a vehicle with room to walk about in.
+  const stride = { forward: 1, right: 0, jump: true, crouch: false };
+  expect(step).toHaveBeenCalledWith(dt, 0, expect.closeTo(-0.2, 5), stride);
   // Legs do nothing in a seat, and nothing done there is saved up for later.
   expect(body.move).not.toHaveBeenCalled();
   expect(camera.position.x).toBeCloseTo(40);
