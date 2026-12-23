@@ -94,14 +94,14 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
   await face(page, [16, 8.1, 80], [24, 8, 80]);
   await choose(page, 'Round room');
   await expect(builder(page)).toHaveAttribute('data-blocked', '');
-  await face(page, [16, 8.1, 84], [16, 8, 93]);
+  await face(page, [14.8, 8.1, 84], [14.8, 8, 92.6]);
   await expect(builder(page)).toContainText('E · Build round room');
   await page.keyboard.press('e');
   await expect(builder(page)).toBeHidden();
   await expect(notices(page)).toContainText('Join an airlock', { timeout: 60000 });
   const { origin } = await home(page);
 
-  await face(page, [16, 8.1, 84], [origin[0], origin[1] + 1.2, origin[2] - 3]);
+  await face(page, [14.8, 8.1, 84], [origin[0], origin[1] + 1.2, origin[2] - 3]);
   await choose(page, 'Airlock');
   await expect(builder(page)).toContainText('E · Build airlock');
   await page.keyboard.press('e');

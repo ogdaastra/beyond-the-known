@@ -13,11 +13,10 @@ test('opt-in control hints follow settings, bindings and keyboard dismissal', as
   await enableOverlay(page, 'Control hints');
   await expect(hints.getByRole('listitem')).toHaveText([
     'W A S D Move',
-    'Space Hold to climb a ledge',
     'Q Hold to scan',
     'F Hold to listen',
     'Ctrl / C Dive',
-    'Space Rise',
+    'Space Climb or rise',
   ]);
   await expect(hints).toContainText('Click the view to look around');
   await expect(hints).toContainText('E to interact');
@@ -51,7 +50,7 @@ test('opt-in control hints follow settings, bindings and keyboard dismissal', as
   const corner = await save.boundingBox();
   if (!bounds || !corner) throw new Error('Missing controls');
   expect(bounds.x + bounds.width).toBeLessThan(corner.x);
-  expect(bounds.y + bounds.height).toBeLessThan(230);
+  expect(bounds.y + bounds.height).toBeLessThan(180);
   await page.locator('#game-canvas').click();
   await page.waitForFunction(() => !!document.pointerLockElement);
   await expect(hints).toBeHidden();

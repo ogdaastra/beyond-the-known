@@ -6,3 +6,4 @@ test-results
 coverage
 assets/**/*.glb
 assets/**/*.ktx2
+public/streamed
