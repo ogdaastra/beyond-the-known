@@ -110,6 +110,7 @@ const neutral = {
   quiet: 1,
   sampling: 0,
   containment: 0,
+  glideSpeed: 0,
 };
 export type Loadout = Readonly<Record<keyof ItemEffects, number>>;
 
@@ -444,6 +445,7 @@ export class Expedition {
       total.quiet *= effects.quiet ?? 1;
       total.sampling = Math.max(total.sampling, effects.sampling ?? 0);
       total.containment = Math.max(total.containment, effects.containment ?? 0);
+      total.glideSpeed = Math.max(total.glideSpeed, effects.glideSpeed ?? 0);
     }
     this.loadout = total;
   }

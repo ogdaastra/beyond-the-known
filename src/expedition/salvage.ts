@@ -272,7 +272,7 @@ export class Salvage implements GameSystem {
     root.updateMatrixWorld(true);
 
     const water = world.sampleWater([x, y + 0.5, z]);
-    wreck.floating = water.submerged && water.depth > 1.5;
+    wreck.floating = !!wreck.model.canopy && water.submerged && water.depth > 1.5;
     const { canopy } = wreck.model;
     let cloth: BufferGeometry | null = null;
     if (canopy && wreck.floating)
@@ -485,6 +485,7 @@ export class Salvage implements GameSystem {
     let nearest: Wreck | null = null;
     let best = HEARD;
     for (const wreck of this.wrecks) {
+      if (wreck.model.silent) continue;
       if (!wreck.placed || wreck.fixtures.every(({ key }) => this.kit.opened.has(key))) continue;
       const distance = eye.distanceTo(wreck.root.position);
       if (distance >= best) continue;

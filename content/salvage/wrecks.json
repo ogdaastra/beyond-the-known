@@ -451,7 +451,7 @@
     "id": "slv_rover_3",
     "name": "Scout rover",
     "model": "rover",
-    "at": [232, 62],
+    "at": [231, 76],
     "heading": 0.3,
     "parts": [
       {

@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "rcp_sail_mantle",
+    "result": {
+      "item": "itm_sail_mantle",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_drift_silk",
+        "count": 6
+      },
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_horn_cord",
+        "count": 3
+      }
+    ],
+    "group": "equipment",
+    "seconds": 4,
+    "power": 8,
+    "unlock": "blueprint",
+    "fragments": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_crest_coat",
+    "result": {
+      "item": "itm_crest_coat",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_drift_silk",
+        "count": 5
+      },
+      {
+        "item": "itm_cup_oil",
+        "count": 3
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 1
+      }
+    ],
+    "group": "equipment",
+    "seconds": 3,
+    "power": 6,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_still_lamp",
+    "result": {
+      "item": "itm_still_lamp",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_veil_quartz",
+        "count": 2
+      },
+      {
+        "item": "itm_spar_lens",
+        "count": 1
+      },
+      {
+        "item": "itm_cup_oil",
+        "count": 2
+      },
+      {
+        "item": "itm_power_cell",
+        "count": 1
+      }
+    ],
+    "group": "equipment",
+    "seconds": 3.4,
+    "power": 9,
+    "unlock": "blueprint"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_core_cutter",
+    "result": {
+      "item": "itm_core_cutter",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_ballast_basalt",
+        "count": 4
+      },
+      {
+        "item": "itm_veil_quartz",
+        "count": 3
+      },
+      {
+        "item": "itm_drive_motor",
+        "count": 1
+      },
+      {
+        "item": "itm_power_cell",
+        "count": 1
+      }
+    ],
+    "group": "equipment",
+    "seconds": 5,
+    "power": 14,
+    "unlock": "blueprint",
+    "fragments": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_heat_pack_oil",
+    "result": {
+      "item": "itm_heat_pack",
+      "count": 3
+    },
+    "ingredients": [
+      {
+        "item": "itm_cup_oil",
+        "count": 2
+      },
+      {
+        "item": "itm_drift_silk",
+        "count": 1
+      }
+    ],
+    "group": "supplies",
+    "seconds": 1.4,
+    "power": 2,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_ballast_slate",
+    "result": {
+      "item": "itm_iron_slate",
+      "count": 4
+    },
+    "ingredients": [
+      {
+        "item": "itm_ballast_basalt",
+        "count": 1
+      }
+    ],
+    "group": "reworking",
+    "seconds": 1.6,
+    "power": 3,
+    "unlock": "materials"
+  }
+]

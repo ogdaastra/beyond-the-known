@@ -1,4 +1,5 @@
 import type { BufferGeometry } from 'three';
+import { cityModels } from './city-deposits';
 import { Forge } from './forge';
 import { materialModels } from './material-models';
 
@@ -378,6 +379,7 @@ const models: Readonly<Record<string, DepositModel>> = {
     glow: 0.18,
   },
   ...materialModels,
+  ...cityModels,
 };
 
 export function depositModel(name: string): DepositModel {

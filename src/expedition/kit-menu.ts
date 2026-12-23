@@ -122,6 +122,10 @@ export function describeEffects(effects: ItemEffects): string[] {
     lines.push(`Turns aside ${String(Math.round(effects.shielding * 100))}% of heat and pressure`);
   if (effects.quiet && effects.quiet < 1)
     lines.push(`Animals notice you ${String(Math.round((1 - effects.quiet) * 100))}% less`);
+  if (effects.glideSpeed)
+    lines.push(
+      `Glides at ${String(effects.glideSpeed)} metres a second. Hold jump in the air to open it`,
+    );
   return lines;
 }
 

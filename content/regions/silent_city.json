@@ -3,6 +3,9 @@
   "id": "silent_city",
   "name": "Silent City",
   "biome": "coastal_plateau",
-  "bounds": { "min": [128, -16, 0], "max": [256, 160, 128] },
+  "bounds": {
+    "min": [128, -64, 0],
+    "max": [384, 200, 256]
+  },
   "adjacent": ["arrival_basin"]
 }

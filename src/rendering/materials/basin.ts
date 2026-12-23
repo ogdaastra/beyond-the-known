@@ -15,6 +15,7 @@ import type { RenderService } from '../../contracts';
 import { outerWear, trailWear } from './walk';
 import { dressPassage } from './passage';
 import { shelfLight } from './grade';
+import { CITY_EDGE, cityGround } from './city-ground';
 import { scatterScree } from './scree';
 import { createStrand } from './strand';
 import type { Finish } from './coast';
@@ -190,6 +191,7 @@ export function createBasinTerrainView(
               const strata = Math.cos(1.42 * y + 0.46 * x - 0.21 * z);
               tint.lerp(shale, crest * 0.46).lerp(chalk, crest * (0.33 + 0.3 * strata));
             }
+            if (x > CITY_EDGE) cityGround(x, y, z, normal.getY(i), tint);
             uv.setXY(i, (x + 0.38 * z) / 8, (z - 0.38 * x - crest * (y - 9) * 1.46) / 8);
           }
           if (wide && z === -128) {
@@ -202,7 +204,8 @@ export function createBasinTerrainView(
         shade.add(tile, shelf);
         if (!shelf) {
           strand.add(tile);
-          const release = scatterScree(tile);
+          // The courts are swept. What grows there is planted with the rest of the city.
+          const release = tile.position.x < CITY_EDGE ? scatterScree(tile) : undefined;
           if (release) scree.set(tile, release);
         }
         if (!material.vertexColors) {

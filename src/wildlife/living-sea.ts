@@ -14,6 +14,7 @@ import {
   type Vec3,
 } from '../contracts';
 import { Bed } from './beds';
+import type { CityHabit } from './city-bodies';
 import { colossus, fan, glint, lancer, warden, wick } from './bodies';
 import { Colossus, SPACING } from './colossus';
 import { Herd, type Look } from './herd';
@@ -39,7 +40,7 @@ export interface Site {
   readonly position: Vec3;
   readonly radius: number;
   readonly aim: number;
-  readonly yields: true;
+  readonly yields: boolean;
 }
 
 /** What the rest of the game tells the animals, and what they can do to it. */
@@ -73,7 +74,7 @@ const chance = (n: number) => (((Math.sin(n * 12.9898) * 43758.5453) % 1) + 1) %
 /** Shoals and beds further off than this are left alone. */
 const NEAR = 80;
 
-type SeaHabit = Exclude<CreatureHabit, LandHabit | 'veils'>;
+type SeaHabit = Exclude<CreatureHabit, LandHabit | CityHabit | 'veils'>;
 
 const skins: Readonly<Record<SeaHabit, Look>> = {
   shoals: {

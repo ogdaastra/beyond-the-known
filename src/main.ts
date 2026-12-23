@@ -53,6 +53,7 @@ import {
   WebAudio,
 } from './audio';
 import { DiscoveryEngine } from './discovery';
+import { NightFind } from './gameplay/night-find';
 import { puzzleSave } from './gameplay/puzzle-save';
 import { shelfMechanism } from './gameplay/shelf-control';
 import { basinMechanism } from './gameplay/mechanism';
@@ -126,6 +127,7 @@ import { WayBack } from './expedition/way-back';
 import { Vehicles } from './expedition/vehicles';
 import { Wildlife } from './gameplay/wildlife';
 import {
+  CityLife,
   LivingLand,
   LivingSea,
   Veils,
@@ -138,8 +140,11 @@ import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
-import { mountReturn, returnTarget } from './world/homeward';
+import { courtCradle, mountReturn, returnCradle } from './world/homeward';
 import { mountLookout } from './world/lookout';
+import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } from './world/city';
+import { cityControls } from './city-controls';
+import { SailGear } from './gameplay/sail';
 import { hourAt, Sky } from './world/sky';
 import { mountDivide } from './world/divide';
 import { makeBearings } from './world/wayfinding';
@@ -164,7 +169,11 @@ declare global {
     /** Read-only status for automated browser tests. */
     __BTK_STATUS__?: BootStatus;
     /** Full service access for debugging; only with ?debug or in dev builds. */
-    __BTK__?: GameServices & { livingSea?: LivingSea; livingLand?: LivingLand };
+    __BTK__?: GameServices & {
+      livingSea?: LivingSea;
+      livingLand?: LivingLand;
+      cityLife?: CityLife;
+    };
   }
 }
 
@@ -417,6 +426,10 @@ async function boot(): Promise<void> {
             radius: 9,
             reason: 'That would block the way through.',
           })),
+          ...builtOver().map((place) => ({
+            ...place,
+            reason: 'The old stone will not take a footing.',
+          })),
         ]),
       )
     : undefined;
@@ -487,6 +500,18 @@ async function boot(): Promise<void> {
   };
   let survival: SurvivalSystem | undefined;
   let land: LivingLand | undefined;
+  let townsfolk: CityLife | undefined;
+  let cityParts: ReturnType<typeof cityControls> | undefined;
+  const sail: SailGear | undefined =
+    kit && !orbitOnly
+      ? new SailGear(
+          updrafts,
+          () => kit.loadout.glideSpeed,
+          () => player.sailing,
+          () => settings.values.reducedMotion,
+          (draft) => draft !== 0 || !!cityParts?.wellOpen,
+        )
+      : undefined;
   const difficulty = kit && {
     current: () => kit.survival.mode,
     choose: (mode: SurvivalMode) => {
@@ -500,19 +525,33 @@ async function boot(): Promise<void> {
           prepareGround: streamed.prepareGround.bind(streamed),
           hasReserve: () => gear.reserve,
           ...(suit && { suit: () => suit }),
-          gust: () => survival?.gust ?? null,
-          shove: () => land?.shove ?? null,
+          gust: () => cityParts?.gust(survival?.gust ?? null) ?? survival?.gust ?? null,
+          shove: () => land?.shove ?? townsfolk?.shove ?? null,
           ...(skimmer && { drive: skimmer.hand }),
-          ride: () => vehicles?.ride() ?? null,
-          onLadder: (feet) => habitats?.onLadder(feet) ?? false,
+          ride: () => vehicles?.ride() ?? cityParts?.lifts.ride() ?? null,
+          // Air that rises under somebody sets them down as gently as a ladder would.
+          onLadder: (feet) => (habitats?.onLadder(feet) ?? false) || (sail?.rise(feet) ?? 0) > 2,
+          ...(sail && { sail: sail.under }),
           risingCurrent: (feet) => !!localLight?.bank.solved && inReturnFlow(feet),
           inAirStream: (feet) => shelfControl?.inAirStream(feet) ?? false,
         }
       : {},
   );
   const basinControl = streamed && !orbitOnly ? basinMechanism(content, interaction) : null;
+  const city = streamed
+    ? mountCity({ physics, bus, render: cullTerrain(render), world })
+    : undefined;
+  if (city && !orbitOnly)
+    cityParts = cityControls(content, interaction, city.works, player, {
+      still: () => settings.values.reducedMotion,
+      wind: (feet) => cityWind(feet, clock.elapsed, sky?.wind),
+    });
   const mechanisms =
-    streamed && !orbitOnly ? [basinControl, shelfControl].filter((system) => system !== null) : [];
+    streamed && !orbitOnly
+      ? [basinControl, shelfControl, ...(cityParts?.dials ?? [])].filter(
+          (system) => system !== null,
+        )
+      : [];
   const physical = mechanisms.map((system) => system.binding());
   if (physical.length) persistence.register(puzzleSave(physical));
   let removeStage: (() => void) | undefined;
@@ -548,10 +587,15 @@ async function boot(): Promise<void> {
   const removeLookout = localLight
     ? mountLookout(masonry, localLight.puzzle, () => localLight.bank.solved)
     : undefined;
-  const removeReturn =
-    streamed && localLight
-      ? mountReturn(services, streamed, localLight.puzzle, () => localLight.bank.solved, {
-          register: () => interaction.register(returnTarget, 'use'),
+  // One stands at the end of each long way out. Both go back to the landing.
+  const shaft = cityParts?.dials[0]?.binding();
+  const removeReturns = [
+    { cradle: returnCradle, latch: localLight },
+    { cradle: courtCradle, latch: shaft },
+  ].map(({ cradle, latch }) =>
+    streamed && latch
+      ? mountReturn(services, streamed, cradle, latch.puzzle, () => latch.bank.solved, {
+          register: () => interaction.register(cradle.target, 'use'),
           move: (position) => {
             player.saveProvider().restore({
               position: [...position],
@@ -565,7 +609,8 @@ async function boot(): Promise<void> {
             player.setRelocating(active);
           },
         })
-      : undefined;
+      : undefined,
+  );
   const stopLight =
     localLight && ribs
       ? bus.on('puzzle:state-changed', ({ puzzle, state }) => {
@@ -604,10 +649,18 @@ async function boot(): Promise<void> {
         basinArt?.pose(clock.elapsed, settings.values.reducedMotion, sky?.wind);
         shelf?.update(clock.elapsed, settings.values.reducedMotion);
         ruinsSeabed?.update();
+        city?.update(
+          clock.paused ? 0 : dt,
+          clock.elapsed,
+          settings.values.reducedMotion,
+          render.camera.position.toArray(),
+          sky,
+        );
       },
       dispose() {
         removeScene();
-        removeReturn?.();
+        city?.dispose();
+        for (const remove of removeReturns) remove?.();
         removeLookout?.();
         removeDivide?.();
         stopLight?.();
@@ -915,6 +968,8 @@ async function boot(): Promise<void> {
           ]
         : []),
       gear,
+      ...(sail ? [sail] : []),
+      ...(cityParts?.systems ?? []),
       receiver,
       hands,
       new HeadMotion(() => hands.motion, still),
@@ -992,12 +1047,20 @@ async function boot(): Promise<void> {
     const shore = new LivingLand({ ...senses, indoors: () => !!habitats?.here() });
     land = shore;
     alive = sampledHerds(sea, shore);
+    townsfolk = new CityLife(senses, shore.land, {
+      wind: (at, seconds) => cityWind(at, seconds, sky?.wind),
+      columns: updrafts,
+      stones: [...fins, ...roofFins].map(([x, z, half]) => ({ at: [x, z], half })),
+      cups: cupPlaces,
+    });
     systems.push(
       scanner,
       veils,
       new Wildlife(interaction, scanner),
       sea,
       shore,
+      townsfolk,
+      new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),
       fieldGoals((id) => physical.some(({ puzzle, bank }) => puzzle === id && bank.solved)),
     );
@@ -1083,10 +1146,12 @@ async function startScene(
   if (import.meta.env.DEV || params.has('debug')) {
     const livingSea = systems.find((system) => system instanceof LivingSea);
     const livingLand = systems.find((system) => system instanceof LivingLand);
+    const cityLife = systems.find((system) => system instanceof CityLife);
     window.__BTK__ = Object.assign(
       services,
       livingSea && { livingSea },
       livingLand && { livingLand },
+      cityLife && { cityLife },
     );
     console.info('[debug] services exposed as window.__BTK__');
   }

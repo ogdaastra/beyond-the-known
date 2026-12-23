@@ -1,0 +1,232 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "slv_city_chest_1",
+    "name": "Instrument chest",
+    "model": "instrument_chest",
+    "at": [290.6, 97.6],
+    "heading": 1.5,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Lift the cover",
+        "seconds": 1.4,
+        "yields": [
+          {
+            "item": "itm_drift_silk",
+            "count": 3
+          },
+          {
+            "item": "itm_spar_lens",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the tablet",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_sail_mantle",
+        "note": "Drawings of a folding rib. The other half of the frame is drawn somewhere else."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_city_chest_2",
+    "name": "Instrument chest",
+    "model": "instrument_chest",
+    "at": [300, 207],
+    "heading": 1.57,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Lift the cover",
+        "seconds": 1.4,
+        "yields": [
+          {
+            "item": "itm_ballast_basalt",
+            "count": 2
+          },
+          {
+            "item": "itm_fused_glass",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the latch",
+        "toolTier": 2,
+        "seconds": 3,
+        "yields": [
+          {
+            "item": "itm_veil_quartz",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the tablet",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_sail_mantle",
+        "note": "A frame of nine ribs, worn on the back, and the column of air that lifts it."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_city_chest_3",
+    "name": "Instrument chest",
+    "model": "instrument_chest",
+    "at": [318, 79],
+    "heading": 0,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Lift the cover",
+        "seconds": 1.4,
+        "yields": [
+          {
+            "item": "itm_spar_lens",
+            "count": 1
+          },
+          {
+            "item": "itm_copper_wire",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the tablet",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_core_cutter",
+        "note": "A cutting ring, drawn at full size, with the weight behind it left out."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_city_chest_4",
+    "name": "Instrument chest",
+    "model": "instrument_chest",
+    "at": [224.8, 153.6],
+    "heading": 0.8,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Lift the cover",
+        "seconds": 1.4,
+        "yields": [
+          {
+            "item": "itm_seal_paste",
+            "count": 2
+          },
+          {
+            "item": "itm_air_flask",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the latch",
+        "toolTier": 2,
+        "seconds": 3,
+        "yields": [
+          {
+            "item": "itm_power_cell",
+            "count": 1
+          },
+          {
+            "item": "itm_veil_quartz",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the tablet",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_core_cutter",
+        "note": "A weighted head, and the ring that it drives."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_city_chest_5",
+    "name": "Instrument chest",
+    "model": "instrument_chest",
+    "at": [261.4, 209.4],
+    "heading": 0,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Lift the cover",
+        "seconds": 1.4,
+        "yields": [
+          {
+            "item": "itm_veil_quartz",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the tablet",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_still_lamp",
+        "note": "A clear core in a cage. Beside it, one line repeated: light that does not hurry."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_city_chest_6",
+    "name": "Instrument chest",
+    "model": "instrument_chest",
+    "at": [185.4, 127],
+    "heading": 0.05,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Lift the cover",
+        "seconds": 1.4,
+        "yields": [
+          {
+            "item": "itm_horn_cord",
+            "count": 2
+          },
+          {
+            "item": "itm_field_dressing",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the latch",
+        "toolTier": 2,
+        "seconds": 3,
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 1
+          },
+          {
+            "item": "itm_alloy_plate",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  }
+]

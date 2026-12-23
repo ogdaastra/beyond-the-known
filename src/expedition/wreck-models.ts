@@ -9,6 +9,7 @@ import {
   type BufferGeometry,
 } from 'three';
 import type { Vec3 } from '../contracts';
+import { caseBody as chestBody, caseLid as chestLid } from './case-model';
 import { Forge, type Placing } from './forge';
 import { lampAt, lids, plateAt, sledBody, sledLid } from './sled-model';
 
@@ -58,6 +59,8 @@ export interface WreckModel {
   readonly lamp?: Vec3;
   /** Where the lines of its canopy are made fast. */
   readonly canopy?: Vec3;
+  /** It never fell, and has nothing in it that calls. */
+  readonly silent?: boolean;
 }
 
 const plate = (at: Vec3): Fixing => ({
@@ -756,6 +759,20 @@ const sled: WreckModel = {
   fixings: { locker: sledHatch('locker'), bay: sledHatch('bay'), plate: plate(plateAt) },
 };
 
+/** Left where it was made. Everything else here fell. */
+const chest: WreckModel = {
+  body: chestBody,
+  solids: sled.solids,
+  stance: sled.stance,
+  lamp: lampAt,
+  fixings: {
+    locker: { ...sledHatch('locker'), shape: () => chestLid(false) },
+    bay: { ...sledHatch('bay'), shape: () => chestLid(true) },
+    plate: plate(plateAt),
+  },
+  silent: true,
+};
+
 const models: Readonly<Record<string, WreckModel>> = {
   sled,
   rover,
@@ -763,6 +780,7 @@ const models: Readonly<Record<string, WreckModel>> = {
   mast,
   shell,
   case: strongbox,
+  instrument_chest: chest,
 };
 
 export function wreckModel(name: string): WreckModel {

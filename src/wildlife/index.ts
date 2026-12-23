@@ -1,3 +1,4 @@
+export { CityLife, type CityAir } from './city-life';
 export { LivingSea, type Senses } from './living-sea';
 export { drifters } from './pod';
 export type { Lure } from './neighbours';

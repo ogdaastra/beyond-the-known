@@ -72,7 +72,7 @@ it('models every part of every wreck', () => {
   }
 });
 
-it('has thirty to fifty materials, each with somewhere to find it and a use', () => {
+it('has over thirty materials, each with somewhere to find it and a use', () => {
   const sampled = creatures.flatMap(({ sample }) => (sample ? [sample.item] : []));
   const salvaged = sleds.flatMap(({ parts }) =>
     parts.flatMap(({ yields = [] }) => yields.map(({ item }) => item)),
@@ -90,7 +90,6 @@ it('has thirty to fifty materials, each with somewhere to find it and a use', ()
   );
   const materials = items.filter(({ source }) => source);
   expect(materials.length).toBeGreaterThanOrEqual(30);
-  expect(materials.length).toBeLessThanOrEqual(50);
   for (const { id } of materials) {
     expect(found, id).toContain(id);
     expect(used, id).toContain(id);

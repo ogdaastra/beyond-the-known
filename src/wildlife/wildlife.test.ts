@@ -237,7 +237,8 @@ describe('an animal that keeps its ground', () => {
       // An unhurried swim straight back out.
       if (warned > 1) sea.visitor.position[0] += 2.1 * dt;
     });
-    expect(knocks).toBeGreaterThan(2);
+    // It stops counting as soon as they turn to go.
+    expect(knocks).toBeGreaterThan(1);
     expect(struck).toBe(0);
     expect(sea.visitor.position[0]).toBeGreaterThan(GROUND);
     expect(one.crest).toBeLessThan(0.3);

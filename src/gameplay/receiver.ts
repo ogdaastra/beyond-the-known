@@ -20,6 +20,7 @@ const anchors: readonly Source[] = [
 ];
 const pulse = audioCueId('range_pulse');
 const offshore = discoveryId('basin_seabed_resonator');
+const crest = discoveryId('city_steady_fundamental_bar');
 type Services = {
   content?: Pick<GameServices['content'], 'discovery'>;
   clock: Pick<GameServices['clock'], 'elapsed' | 'paused'>;
@@ -79,6 +80,14 @@ export class Receiver implements GameSystem {
       this.sources === anchors
         ? services.content?.discovery(discoveryId('ruins_deep_signal_clarity'))
         : undefined;
+    const bar = this.sources === anchors ? services.content?.discovery(crest) : undefined;
+    if (
+      bar?.location &&
+      !bar.deprecated &&
+      bar.trigger === 'listen' &&
+      bar.region === 'silent_city'
+    )
+      this.active.push({ position: bar.location.position, submerged: false });
     this.deep =
       lower?.location &&
       !lower.deprecated &&

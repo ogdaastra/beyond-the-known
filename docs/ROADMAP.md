@@ -43,11 +43,9 @@ condition and cargo. The Skimmer and the Manta exist. A stranded player always h
 
 ## The rest of the planet
 
-One connected planet with six regions and no loading screens. Four regions are still to be made. The
-Silent City and the Drowned Expanse have rough terrain only. The other two have not been started.
+One connected planet with six regions and no loading screens. Three regions are still to be made. The
+Drowned Expanse has rough terrain only. The other two have not been started.
 
-- **The Silent City,** reached from an existing path across the eastern high ground.
-- **The eastern crossing.** A finished span you can walk both ways, in place of the solid stand-in.
 - **The Drowned Expanse,** reached from an existing dive.
 - **The Fracture,** reached from an existing path.
 - **The Hollow,** reached from an existing path.
@@ -120,7 +118,7 @@ And across all of them:
 
 ## The mystery
 
-- **The whole discovery network.** 150 to 250 discoveries that each mean something. There are 44 today.
+- **The whole discovery network.** 150 to 250 discoveries that each mean something. There are 78 today.
   Each has a deliberate place, something you do, clear feedback and a purpose. Pickups, repeat scans and
   recipes do not count.
 - **Threads across regions.** Something in one region changes what another one meant, and more than one

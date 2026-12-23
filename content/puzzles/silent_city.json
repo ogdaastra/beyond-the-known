@@ -1,0 +1,18 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "puz_city_counterweight_shaft",
+    "region": "silent_city",
+    "mechanism": "Three concentric ballast collars ring the vertical shaft at the southern end of the main court, each cycling positions 1..4 from a stand on its rim. Setting the damping intervals to [2, 3, 4] balances the weights, frees the platform in the shaft and the car on the crest, and opens the way down to the quay under the court without checking any insight.",
+    "explainedBy": ["ins_city_structural_harness"],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "puz_city_observatory_shutter",
+    "region": "silent_city",
+    "mechanism": "Two meridian sky-slit shutters on the observatory dome cycle aperture stops 1..4. Setting both shutters to [2, 2] lets the light fall directly down the acoustic tube and slides back the inner record vault partition in the archive without checking any insight.",
+    "explainedBy": ["ins_external_constant_drift"],
+    "spoilerTier": 2
+  }
+]

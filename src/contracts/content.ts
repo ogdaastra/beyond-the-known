@@ -227,6 +227,16 @@ export const creatureHabitSchema = z.enum([
   'stands_ground',
   /** Rooted, tall and close together. Whoever is in it is hard to see. */
   'veils',
+  /** Runs across open courts on three long legs, and stands out of the wind for each gust. */
+  'crosses_courts',
+  /** Grazes up the faces of standing stone, and moves only on the beat. */
+  'climbs_stone',
+  /** Heavy, and crops the ground in a line abreast. */
+  'grazes_in_line',
+  /** Turns in a column of warm air, thin enough to see through. */
+  'rides_warm_air',
+  /** Comes up out of deep water at night, and follows the one in front round the stones. */
+  'circles_at_night',
 ]);
 export type CreatureHabit = z.infer<typeof creatureHabitSchema>;
 
@@ -491,6 +501,8 @@ export const itemEffectsSchema = z
     sampling: z.number().int().min(1).max(5),
     /** Lifts and holds what is too hot, too cold or too unstable to touch. */
     containment: z.number().int().min(1).max(5),
+    /** Metres per second over the ground under an open sail. */
+    glideSpeed: z.number().positive().max(16),
   })
   .partial()
   .strict();

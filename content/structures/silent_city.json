@@ -1,0 +1,78 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "struct_city_ballast_spires",
+    "name": "Staggered Ballast Spires",
+    "region": "silent_city",
+    "position": [212, 24, 86],
+    "discoveries": [
+      "city_ballast_spires",
+      "city_empty_plazas",
+      "city_transit_alcoves",
+      "city_load_vector_glyphs",
+      "city_reflecting_pool_nodes",
+      "city_pool_stars"
+    ],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_city_counterweight_shaft",
+    "name": "Counterweight Shaft",
+    "region": "silent_city",
+    "position": [232, 24, 148],
+    "discoveries": ["city_counterweight_lock", "city_shaft_kite_updraft", "city_root_curtains"],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_city_core_archive",
+    "name": "Stratigraphic Core Archive",
+    "region": "silent_city",
+    "position": [278, 14, 196],
+    "discoveries": [
+      "city_shallow_basalt_cores",
+      "city_layered_masonry_blanket",
+      "city_deep_void_sounding",
+      "city_pre_basalt_crystal_core",
+      "city_archive_closure_seal",
+      "city_vault_ledger"
+    ],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_city_meridian_observatory",
+    "name": "Meridian Observatory",
+    "region": "silent_city",
+    "position": [318, 84, 66],
+    "discoveries": [
+      "city_meridian_shutter",
+      "city_star_drift_tables",
+      "city_steady_fundamental_bar",
+      "city_veiled_sky_prism",
+      "city_contingency_transmitter",
+      "city_unhurried_tool_racks",
+      "city_wind_harps"
+    ],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_city_viaduct",
+    "name": "Eastern Span",
+    "region": "silent_city",
+    "position": [153, 22, 24],
+    "discoveries": ["city_viaduct_span"],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_city_cistern",
+    "name": "Flooded Cistern",
+    "region": "silent_city",
+    "position": [198, -24, 142],
+    "discoveries": ["city_first_stone"],
+    "spoilerTier": 1
+  }
+]

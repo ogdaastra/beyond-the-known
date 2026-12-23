@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "city_drowned_lamp",
+  "name": "Drowned lamp",
+  "regions": ["silent_city"],
+  "scanDiscovery": "city_drowned_lamps",
+  "habit": "circles_at_night",
+  "grounds": [
+    {
+      "at": [190, -7, 205],
+      "radius": 11,
+      "count": 7
+    },
+    {
+      "at": [166, -7, 190],
+      "radius": 10,
+      "count": 6
+    },
+    {
+      "at": [208, -7, 226],
+      "radius": 8,
+      "count": 5
+    },
+    {
+      "at": [198, -20, 142],
+      "radius": 4.6,
+      "count": 3
+    }
+  ],
+  "spoilerTier": 1
+}
