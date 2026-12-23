@@ -271,6 +271,8 @@ export interface GroundSample {
   readonly y: number;
   /** Upward part of the direction it faces: 1 is level. */
   readonly up: number;
+  /** The rest of that direction, along x and z. It points downhill. */
+  readonly toward: readonly [x: number, z: number];
   readonly kind: 'rock' | 'sand' | 'gravel' | 'soil' | 'moss' | 'salt' | 'ash' | 'mud' | 'cave';
   /** 0 is dry, and 1 is where water runs or stands. */
   readonly damp: number;

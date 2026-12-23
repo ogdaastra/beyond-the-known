@@ -7,151 +7,219 @@ export interface Clear {
 }
 
 /**
- * Lines that people walk, swim and look along. Growth keeps off the first two so that nobody has to
- * push through it. Tall growth also keeps out of the third.
+ * The narrow ways up, down and through, where one large stone or trunk would leave nobody room to
+ * pass. None of them is meant to be seen as a path: open ground needs no line here.
  */
 interface Way {
   readonly half: number;
   readonly line: readonly Point[];
-  /** Only for what would stand in the view. */
-  readonly tall?: true;
 }
 export const ways: readonly Way[] = [
-  // Down from the landing to the water, then along the shore.
+  // From the landing down to the water.
   {
-    half: 1.9,
+    half: 2.2,
     line: [
-      [16, 82],
-      [15.8, 78],
-      [14, 74],
-      [14, 71],
-      [12, 66],
-      [11, 63],
-      [11.3, 60],
-      [10.6, 57],
-      [8.3, 52],
-      [8, 48],
-      [5.4, 44],
-      [1.35, 40],
-      [-2.9, 34],
-      [-8, 28],
-      [-12.7, 23],
-      [-16, 17],
-      [-20, 12],
-      [-16, -8],
-      [-4, -24],
-      [-12, -40],
-      [-22, -52],
-      [-26, -54],
-      [-31, -56],
-      [-40, -64],
-    ],
-  },
-  {
-    half: 1.6,
-    line: [
-      [-8, 28],
-      [0, 14],
-      [20, 6],
-      [32, -24],
-    ],
-  },
-  {
-    half: 1.7,
-    line: [
-      [-20, 12],
-      [-46, -12],
-      [-68, -42],
-    ],
-  },
-  // Round the outside.
-  {
-    half: 1.8,
-    line: [
-      [-58, 70],
-      [-40, 76],
-      [-26, 80],
       [16, 80],
-      [54, 80],
-      [64, 64],
-      [62, 48],
-      [55, 32],
-      [58, 14],
-      [58, 4],
-      [60, -56],
-      [62, -78],
-      [16, -80],
-      [16, 12],
+      [12, 66],
+      [8, 50],
+      [6, 40],
     ],
   },
-  // East over the high ground to the end of the bridge.
+  // Up on to the high ground: by the spring, and by the gully where a block has slipped.
   {
-    half: 1.9,
+    half: 2.6,
     line: [
-      [62, 48],
-      [74, 46],
-      [96, 45],
-      [106, 36],
-      [120, 30],
-      [128, 25],
+      [9, 153],
+      [18, 160],
+      [24, 170],
+      [27, 178],
     ],
   },
-  // The swim through the deeper water, and out to the benches on either side of it.
+  {
+    half: 2.6,
+    line: [
+      [44, 100],
+      [51, 110],
+      [49, 122],
+      [42, 134],
+    ],
+  },
+  // East over the ridge, and the shelf above the road.
+  {
+    half: 4,
+    line: [
+      [58, 74],
+      [76, 62],
+      [90, 46],
+      [104, 32],
+      [116, 25],
+      [129, 24],
+      [135, 24],
+    ],
+  },
+  {
+    half: 2.6,
+    line: [
+      [80, 206],
+      [87, 190],
+      [86, 172],
+      [84, 156],
+    ],
+  },
+  {
+    half: 3.2,
+    line: [
+      [86, 146],
+      [90, 128],
+      [98, 114],
+      [108, 110],
+    ],
+  },
+  // Round the outside of the hill, and out of the top of it.
+  {
+    half: 2.8,
+    line: [
+      [-62, 292],
+      [-52, 306],
+      [-46, 326],
+      [-34, 344],
+      [-14, 356],
+      [10, 361],
+      [34, 358],
+      [48, 344],
+    ],
+  },
+  {
+    half: 2.8,
+    line: [
+      [18, 325],
+      [26, 334],
+      [32, 342],
+    ],
+  },
+  // Down into the pits under the pavement.
+  {
+    half: 3.2,
+    line: [
+      [-150, 252],
+      [-150, 238],
+      [-148, 226],
+      [-150, 214],
+    ],
+  },
+  {
+    half: 2.6,
+    line: [
+      [-174, 74],
+      [-184, 86],
+      [-196, 92],
+      [-212, 88],
+      [-219, 76],
+    ],
+  },
+  {
+    half: 2,
+    line: [
+      [-172, 162],
+      [-162, 164],
+      [-153, 158],
+    ],
+  },
   {
     half: 2.4,
     line: [
-      [-46, -108],
-      [-46, -140],
-      [-20, -158],
-      [0, -167],
-      [0, -190],
-      [0, -206],
-      [0, -230],
+      [-98, 164],
+      [-95, 174],
+      [-100, 183],
+      [-108, 190],
+    ],
+  },
+  // On to the headland.
+  {
+    half: 2,
+    line: [
+      [-96, 62],
+      [-104, 74],
+      [-108, 87],
+      [-106, 101],
     ],
   },
   {
-    half: 1.8,
+    half: 2.8,
     line: [
-      [18, -184],
-      [0, -185],
-      [-16, -192],
+      [-150, 18],
+      [-153, 4],
+      [-150, -12],
+      [-156, -26],
     ],
   },
   {
-    half: 1.8,
+    half: 2.4,
     line: [
-      [0, -206],
-      [14, -218],
-      [0, -218],
-      [-21, -224],
-    ],
-  },
-  // Views that the place was laid out around.
-  {
-    half: 9,
-    tall: true,
-    line: [
-      [16, 80],
-      [8, 48],
-      [-8, 28],
-      [-20, 12],
+      [-190, 14],
+      [-200, 0],
+      [-196, -16],
+      [-184, -26],
     ],
   },
   {
-    half: 8,
-    tall: true,
+    half: 2,
     line: [
-      [32, -24],
-      [-46, -14],
+      [-206, -50],
+      [-200, -40],
+      [-204, -26],
+    ],
+  },
+  // The western cliffs.
+  {
+    half: 2.6,
+    line: [
+      [-326, 58],
+      [-342, 52],
+      [-357, 38],
+      [-361, 14],
+      [-356, -8],
+      [-349, -22],
     ],
   },
   {
-    half: 7,
-    tall: true,
+    half: 2.2,
     line: [
-      [64, 64],
-      [30, 20],
-      [-10, -20],
+      [-292, -16],
+      [-286, -24],
+      [-287, -36],
+      [-296, -45],
+      [-306, -46],
+    ],
+  },
+  {
+    half: 2,
+    line: [
+      [-326, 116],
+      [-318, 122],
+      [-311, 128],
+      [-306, 134],
+    ],
+  },
+  // Round the inside of the old cone, and down its broken side.
+  {
+    half: 2.4,
+    line: [
+      [-300, 354],
+      [-318, 357],
+      [-331, 344],
+      [-333, 326],
+      [-322, 312],
+      [-312, 300],
+    ],
+  },
+  {
+    half: 2.4,
+    line: [
+      [-312, 300],
+      [-298, 290],
+      [-282, 284],
+      [-268, 280],
     ],
   },
 ];
@@ -182,12 +250,11 @@ export class Openings {
   }
 
   /** Metres of open ground between here and the nearest thing to keep clear of. Below 0 is on it. */
-  room(x: number, z: number, tall: boolean): number {
+  room(x: number, z: number): number {
     let room = Infinity;
     for (const { at, radius } of this.near)
       room = Math.min(room, Math.hypot(at[0] - x, at[1] - z) - radius);
-    for (const way of this.paths)
-      if (tall || !way.tall) room = Math.min(room, away(way.line, x, z) - way.half);
+    for (const way of this.paths) room = Math.min(room, away(way.line, x, z) - way.half);
     return room;
   }
 }

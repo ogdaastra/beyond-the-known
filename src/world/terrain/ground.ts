@@ -12,9 +12,11 @@ export class Ground {
     { readonly x: number; readonly z: number; readonly tile: TerrainTile }
   >();
   private readonly found = { face: -1, y: 0, u: 0, v: 0, tile: null as TerrainTile | null };
+  private readonly toward: [number, number] = [0, 0];
   private readonly sample: { -readonly [K in keyof GroundSample]: GroundSample[K] } = {
     y: 0,
     up: 1,
+    toward: this.toward,
     kind: 'rock',
     damp: 0,
     open: 1,
@@ -56,7 +58,10 @@ export class Ground {
       ny = blend(tile.normals, 4, 1),
       nz = blend(tile.normals, 4, 2);
     sample.y = found.y;
-    sample.up = ny / (Math.hypot(nx, ny, nz) || 1);
+    const long = Math.hypot(nx, ny, nz) || 1;
+    sample.up = ny / long;
+    this.toward[0] = nx / long;
+    this.toward[1] = nz / long;
     sample.open = blend(tile.colours, 4, 3) / 65535;
     const nearest = w >= u && w >= v ? a : u >= v ? b : c;
     const kind = tile.kinds[nearest] ?? 0;

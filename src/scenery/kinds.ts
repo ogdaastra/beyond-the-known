@@ -1,7 +1,17 @@
 import { clamp, smooth } from './growth';
 import * as land from './land-forms';
 import * as sea from './sea-forms';
-import { boulder, columns, dryTone, ledges, rubble, seaTone } from './stone-forms';
+import {
+  boulder,
+  caveTone,
+  columns,
+  dryTone,
+  ledges,
+  rubble,
+  seaTone,
+  spires,
+} from './stone-forms';
+import type { GroundSample } from '../contracts';
 import type { Form } from './land-forms';
 
 /** One place on the ground, and what the ground is like there. */
@@ -12,10 +22,17 @@ export interface Spot {
   readonly z: number;
   /** 1 is flat and 0 is a wall. */
   readonly up: number;
+  readonly ground: GroundSample['kind'];
+  /** 0 is dry, and 1 is where water runs or stands. */
+  readonly damp: number;
+  /** 1 under the whole sky, and 0 deep in a cave. */
+  readonly open: number;
   /** Which patch of growth this is, at three sizes. 0 to 1. */
   readonly broad: number;
   readonly patch: number;
   readonly tuft: number;
+  /** Metres that the land climbs within a few steps of here. Stones come to rest below a climb. */
+  readonly rise: () => number;
 }
 
 export interface Kind {
@@ -40,8 +57,12 @@ export interface Kind {
   readonly cluster?: readonly [most: number, spread: number];
   /** Metres to keep from any path or find, on top of the space that those ask for. */
   readonly clear: number;
-  /** Kept out of the long views. */
+  /** Large enough to give a view its shape, so it is never thinned out. */
   readonly tall?: true;
+  /** Also takes on ground that has rock over it. */
+  readonly under?: true;
+  /** Needs the sea over it. */
+  readonly sea?: true;
   /** Large enough to be missed from the reflection in the water. */
   readonly mirrored?: true;
   /** Half of the solid part, as shares of its height. Only the large ones are solid. */
@@ -61,6 +82,25 @@ export interface Kind {
 const between = (n: number, low: number, high: number, soft: number) =>
   smooth(n, low - soft, low + soft) * (1 - smooth(n, high - soft, high + soft));
 
+/** How well each kind of ground holds a root. */
+const bedding: Readonly<Record<Spot['ground'], number>> = {
+  moss: 1,
+  soil: 1,
+  mud: 0.8,
+  cave: 0.6,
+  gravel: 0.5,
+  sand: 0.4,
+  rock: 0.14,
+  ash: 0.06,
+  salt: 0,
+};
+/** Near water, or out of the sun and the wind. Most of the high ground is neither. */
+const kept = ({ damp, open }: Spot) =>
+  clamp(0.85 * smooth(damp, 0.05, 0.5) + 0.6 * (1 - smooth(open, 0.55, 0.96)));
+const shade = ({ open }: Spot) => 1 - smooth(open, 0.5, 0.9);
+/** The foot of a cliff. */
+const below = ({ rise }: Spot) => smooth(rise(), 1.8, 5);
+
 const onLand: readonly Kind[] = [
   {
     name: 'tussock',
@@ -74,10 +114,12 @@ const onLand: readonly Kind[] = [
     near: 12,
     reach: 66,
     most: 7000,
-    chance: ({ y, up, patch, tuft }) =>
-      between(y, 1.1, 60, 0.4) *
-      smooth(up, 0.74, 0.9) *
-      (0.08 + 0.85 * smooth(0.6 * patch + 0.4 * tuft, 0.42, 0.64)),
+    chance: (spot) =>
+      smooth(spot.y, 0.9, 1.6) *
+      smooth(spot.up, 0.74, 0.9) *
+      smooth(spot.open, 0.2, 0.5) *
+      bedding[spot.ground] *
+      (0.05 + 0.95 * smooth(0.5 * spot.patch + 0.3 * spot.tuft + 0.4 * kept(spot), 0.46, 0.74)),
   },
   {
     name: 'cushion',
@@ -93,8 +135,13 @@ const onLand: readonly Kind[] = [
     near: 10,
     reach: 46,
     most: 2600,
-    chance: ({ y, up, broad, tuft }) =>
-      smooth(y, 1.4, 2.4) * smooth(up, 0.66, 0.86) * smooth(broad * 0.5 + tuft * 0.5, 0.44, 0.68),
+    chance: (spot) =>
+      smooth(spot.y, 1.4, 2.4) *
+      smooth(spot.up, 0.66, 0.86) *
+      smooth(spot.open, 0.5, 0.8) *
+      (spot.ground === 'rock' ? 0.7 : spot.ground === 'soil' ? 0.4 : 0.1) *
+      (1 - 0.8 * kept(spot)) *
+      smooth(spot.broad * 0.5 + spot.tuft * 0.5, 0.46, 0.68),
   },
   {
     name: 'reed',
@@ -111,10 +158,13 @@ const onLand: readonly Kind[] = [
     reach: 72,
     most: 2000,
     halo: 0.5,
-    chance: ({ y, up, patch, broad }) =>
-      between(y, -0.25, 2.3, 0.3) *
-      smooth(up, 0.84, 0.95) *
-      smooth(patch * 0.6 + broad * 0.4, 0.5, 0.62),
+    chance: (spot) =>
+      smooth(spot.y, -0.35, 0.1) *
+      smooth(spot.up, 0.84, 0.95) *
+      smooth(spot.damp, 0.72, 0.95) *
+      smooth(spot.open, 0.35, 0.6) *
+      (spot.ground === 'rock' ? 0.1 : 1) *
+      smooth(spot.patch * 0.6 + spot.broad * 0.4, 0.5, 0.62),
   },
   {
     name: 'plume',
@@ -130,8 +180,13 @@ const onLand: readonly Kind[] = [
     near: 17,
     reach: 90,
     most: 900,
-    chance: ({ y, up, patch, broad }) =>
-      smooth(y, 2.2, 3.4) * smooth(up, 0.72, 0.88) * smooth(patch * 0.5 + broad * 0.5, 0.48, 0.66),
+    chance: (spot) =>
+      smooth(spot.y, 1.8, 3) *
+      smooth(spot.up, 0.72, 0.88) *
+      smooth(spot.open, 0.4, 0.7) *
+      bedding[spot.ground] *
+      smooth(kept(spot), 0.12, 0.6) *
+      smooth(spot.patch * 0.5 + spot.broad * 0.5, 0.44, 0.62),
   },
   {
     name: 'coil',
@@ -147,10 +202,14 @@ const onLand: readonly Kind[] = [
     near: 20,
     reach: 64,
     most: 900,
-    chance: ({ y, up, patch, broad }) =>
-      between(y, 1, 16, 0.6) *
-      smooth(up, 0.7, 0.86) *
-      smooth(1 - patch * 0.6 - broad * 0.4, 0.5, 0.66),
+    under: true,
+    chance: (spot) =>
+      smooth(spot.y, 0.8, 1.6) *
+      smooth(spot.up, 0.7, 0.86) *
+      bedding[spot.ground] *
+      smooth(spot.damp, 0.2, 0.6) *
+      shade(spot) *
+      smooth(1 - spot.patch * 0.6 - spot.broad * 0.4, 0.42, 0.6),
   },
   {
     name: 'lantern',
@@ -167,8 +226,13 @@ const onLand: readonly Kind[] = [
     reach: 85,
     most: 700,
     halo: 1.7,
-    chance: ({ y, up, tuft, broad }) =>
-      smooth(y, 1.2, 2) * smooth(up, 0.7, 0.86) * smooth(tuft * 0.6 + broad * 0.4, 0.52, 0.68),
+    under: true,
+    chance: (spot) =>
+      smooth(spot.y, 1.2, 2) *
+      smooth(spot.up, 0.7, 0.86) *
+      bedding[spot.ground] *
+      smooth(shade(spot), 0.2, 0.7) *
+      smooth(spot.tuft * 0.6 + spot.broad * 0.4, 0.46, 0.64),
   },
   {
     name: 'thorn',
@@ -183,8 +247,13 @@ const onLand: readonly Kind[] = [
     near: 20,
     reach: 60,
     most: 500,
-    chance: ({ y, up, patch }) =>
-      smooth(y, 5, 9) * smooth(up, 0.6, 0.8) * smooth(1 - patch, 0.5, 0.7),
+    chance: (spot) =>
+      smooth(spot.y, 3, 6) *
+      smooth(spot.up, 0.6, 0.8) *
+      smooth(spot.open, 0.6, 0.9) *
+      (1 - kept(spot)) *
+      (spot.ground === 'soil' ? 0.7 : spot.ground === 'ash' ? 0.35 : 0.2) *
+      smooth(1 - spot.patch, 0.5, 0.7),
   },
   {
     name: 'crust',
@@ -199,8 +268,11 @@ const onLand: readonly Kind[] = [
     near: 11,
     reach: 46,
     most: 2000,
-    chance: ({ y, up, tuft }) =>
-      smooth(y, 0.8, 1.6) * between(up, 0.3, 0.88, 0.05) * smooth(tuft, 0.36, 0.62),
+    chance: (spot) =>
+      smooth(spot.y, 0.8, 1.6) *
+      (spot.ground === 'rock' ? 1 : spot.ground === 'gravel' ? 0.4 : 0.05) *
+      between(spot.up, 0.3, 0.97, 0.05) *
+      smooth(spot.tuft, 0.4, 0.64),
   },
   {
     name: 'creeper',
@@ -215,8 +287,12 @@ const onLand: readonly Kind[] = [
     near: 20,
     reach: 80,
     most: 2200,
-    chance: ({ y, up, patch }) =>
-      smooth(y, 1.6, 3) * between(up, 0.2, 0.8, 0.05) * smooth(patch, 0.4, 0.62),
+    chance: (spot) =>
+      smooth(spot.y, 1.6, 3) *
+      between(spot.up, 0.2, 0.8, 0.05) *
+      smooth(kept(spot), 0.14, 0.5) *
+      smooth(spot.open, 0.15, 0.35) *
+      smooth(spot.patch, 0.4, 0.62),
   },
   {
     name: 'brackets',
@@ -232,10 +308,11 @@ const onLand: readonly Kind[] = [
     near: 17,
     reach: 110,
     most: 1300,
-    chance: ({ y, up, tuft, broad }) =>
-      smooth(y, 1.4, 2.6) *
-      (1 - smooth(up, 0.6, 0.72)) *
-      smooth(tuft * 0.6 + broad * 0.4, 0.44, 0.6),
+    chance: (spot) =>
+      smooth(spot.y, 1.4, 2.6) *
+      (1 - smooth(spot.up, 0.6, 0.72)) *
+      smooth(shade(spot), 0.1, 0.5) *
+      smooth(spot.tuft * 0.6 + spot.broad * 0.4, 0.46, 0.62),
   },
   {
     name: 'parasol',
@@ -254,8 +331,13 @@ const onLand: readonly Kind[] = [
     reach: 300,
     most: 260,
     halo: 0.4,
-    chance: ({ y, up, broad }) =>
-      0.6 * smooth(y, 2.2, 3.6) * smooth(up, 0.82, 0.93) * smooth(broad, 0.47, 0.66),
+    chance: (spot) =>
+      0.8 *
+      smooth(spot.y, 2.6, 4) *
+      smooth(spot.up, 0.84, 0.94) *
+      smooth(spot.open, 0.6, 0.8) *
+      smooth(bedding[spot.ground], 0.45, 0.9) *
+      smooth(spot.broad * 0.8 + 0.55 * kept(spot), 0.52, 0.8),
   },
   {
     name: 'parasol-young',
@@ -274,8 +356,13 @@ const onLand: readonly Kind[] = [
     reach: 170,
     most: 320,
     halo: 0.5,
-    chance: ({ y, up, broad, tuft }) =>
-      0.5 * smooth(y, 2, 3) * smooth(up, 0.8, 0.92) * smooth(broad * 0.7 + tuft * 0.3, 0.46, 0.64),
+    chance: (spot) =>
+      0.6 *
+      smooth(spot.y, 2.2, 3.4) *
+      smooth(spot.up, 0.8, 0.92) *
+      smooth(spot.open, 0.45, 0.7) *
+      smooth(bedding[spot.ground], 0.4, 0.9) *
+      smooth(spot.broad * 0.6 + spot.tuft * 0.2 + 0.55 * kept(spot), 0.5, 0.78),
   },
   {
     name: 'weeper',
@@ -294,11 +381,14 @@ const onLand: readonly Kind[] = [
     reach: 260,
     most: 220,
     halo: 0.36,
-    chance: ({ y, up, broad, patch }) =>
-      0.7 *
-      between(y, 1.3, 11, 0.5) *
-      smooth(up, 0.82, 0.93) *
-      smooth(1 - broad * 0.7 - patch * 0.3, 0.48, 0.64),
+    chance: (spot) =>
+      0.9 *
+      smooth(spot.y, 1.1, 2) *
+      smooth(spot.up, 0.8, 0.92) *
+      smooth(spot.open, 0.5, 0.75) *
+      smooth(spot.damp, 0.3, 0.75) *
+      smooth(bedding[spot.ground], 0.3, 0.6) *
+      smooth(1 - spot.broad * 0.7 - spot.patch * 0.3, 0.42, 0.6),
   },
   ...[1, 2, 3].map((seed): Kind => ({
     name: `boulder-${seed}`,
@@ -326,10 +416,12 @@ const onLand: readonly Kind[] = [
     near: 30,
     reach: 150,
     most: 420,
-    chance: ({ y, up, patch, tuft }) =>
-      smooth(y, 0.3, 1.4) *
-      (0.75 * between(up, 0.66, 0.93, 0.03) + 0.12 * smooth(up, 0.6, 0.7)) *
-      smooth(patch * 0.4 + tuft * 0.6, 0.4, 0.66),
+    chance: (spot) =>
+      smooth(spot.y, 0.3, 1.4) *
+      smooth(spot.up, 0.62, 0.74) *
+      (spot.ground === 'ash' || spot.ground === 'cave' ? 0.1 : 1) *
+      (0.04 + 0.86 * below(spot)) *
+      smooth(spot.patch * 0.4 + spot.tuft * 0.6, 0.38, 0.62),
   })),
   {
     name: 'rubble',
@@ -346,10 +438,12 @@ const onLand: readonly Kind[] = [
     near: 18,
     reach: 70,
     most: 1400,
-    chance: ({ y, up, tuft }) =>
-      smooth(y, 0.2, 1) *
-      (0.8 * between(up, 0.64, 0.92, 0.04) + 0.12 * smooth(up, 0.6, 0.7)) *
-      smooth(tuft, 0.38, 0.64),
+    chance: (spot) =>
+      smooth(spot.y, 0.2, 1) *
+      smooth(spot.up, 0.6, 0.72) *
+      (spot.ground === 'ash' ? 0.1 : 1) *
+      (0.06 + 0.9 * below(spot)) *
+      smooth(spot.tuft, 0.36, 0.6),
   },
   {
     name: 'columns',
@@ -368,11 +462,13 @@ const onLand: readonly Kind[] = [
     near: 42,
     reach: 260,
     most: 320,
-    chance: ({ y, up, broad, patch }) =>
-      0.8 *
-      smooth(y, 6, 11) *
-      between(up, 0.55, 0.95, 0.04) *
-      smooth(1 - broad * 0.6 - patch * 0.4, 0.5, 0.66),
+    chance: (spot) =>
+      0.5 *
+      (spot.ground === 'rock' ? 1 : 0) *
+      smooth(spot.y, 9, 14) *
+      between(spot.up, 0.72, 0.985, 0.03) *
+      smooth(spot.open, 0.6, 0.85) *
+      smooth(1 - spot.broad * 0.6 - spot.patch * 0.4, 0.54, 0.7),
   },
   {
     name: 'ledges',
@@ -390,8 +486,80 @@ const onLand: readonly Kind[] = [
     near: 34,
     reach: 170,
     most: 320,
-    chance: ({ y, up, patch }) =>
-      0.7 * smooth(y, 2, 4) * between(up, 0.55, 0.96, 0.03) * smooth(patch, 0.5, 0.7),
+    chance: (spot) =>
+      0.6 *
+      (spot.ground === 'rock' ? 1 : 0.06) *
+      smooth(spot.y, 2, 4) *
+      between(spot.up, 0.6, 0.985, 0.03) *
+      smooth(spot.open, 0.5, 0.8) *
+      smooth(spot.patch, 0.52, 0.72),
+  },
+  {
+    name: 'fern',
+    form: land.fern,
+    size: [0.4, 1.35],
+    girth: [0.9, 1.35],
+    tints: [0xffffff, 0xc8d8a0],
+    tries: 60,
+    cluster: [4, 1.1],
+    clear: 0.15,
+    shade: 0.6,
+    under: true,
+    near: 15,
+    reach: 62,
+    most: 2400,
+    chance: (spot) =>
+      smooth(spot.y, 1.2, 2.2) *
+      smooth(spot.up, 0.6, 0.8) *
+      smooth(bedding[spot.ground], 0.1, 0.5) *
+      smooth(spot.damp, 0.12, 0.45) *
+      between(spot.open, 0.14, 0.84, 0.08) *
+      smooth(spot.patch * 0.5 + spot.tuft * 0.5, 0.3, 0.52),
+  },
+  {
+    // A little light of its own, at any hour, on the wet floors where no other light comes.
+    name: 'glimmer',
+    form: sea.starlet,
+    size: [0.1, 0.34],
+    girth: [0.9, 1.5],
+    tints: [0xffffff, 0xa6c8ff],
+    glow: 0x6cd8f5,
+    always: true,
+    tries: 60,
+    cluster: [6, 0.9],
+    clear: 0.1,
+    under: true,
+    near: 14,
+    reach: 48,
+    most: 900,
+    chance: (spot) =>
+      smooth(spot.y, 0.5, 1.2) *
+      smooth(spot.up, 0.5, 0.75) *
+      (1 - smooth(spot.open, 0.1, 0.24)) *
+      smooth(spot.damp, 0.3, 0.7) *
+      smooth(spot.patch * 0.6 + spot.tuft * 0.4, 0.5, 0.64),
+  },
+  {
+    name: 'spires',
+    form: spires(83, caveTone),
+    size: [0.5, 2.3],
+    girth: [0.8, 1.2],
+    tints: [0xffffff, 0xc9b49c],
+    stone: 'dry',
+    tries: 22,
+    cluster: [4, 1.3],
+    clear: 1.5,
+    under: true,
+    solid: { half: [0.17, 0.4, 0.17], from: 0.8 },
+    near: 24,
+    reach: 70,
+    most: 420,
+    chance: (spot) =>
+      smooth(spot.y, 0.4, 1) *
+      smooth(spot.up, 0.7, 0.88) *
+      (1 - smooth(spot.open, 0.14, 0.3)) *
+      smooth(spot.damp, 0.2, 0.6) *
+      smooth(spot.tuft * 0.6 + spot.broad * 0.4, 0.5, 0.68),
   },
 ];
 
@@ -408,10 +576,11 @@ const inSea: readonly Kind[] = [
     near: 16,
     reach: 42,
     most: 6000,
-    chance: ({ y, up, patch, broad }) =>
+    chance: ({ y, up, ground, patch, broad }) =>
       between(-y, 1.1, 11, 0.5) *
-      smooth(up, 0.76, 0.9) *
-      smooth(patch * 0.55 + broad * 0.45, 0.46, 0.6),
+      smooth(up, 0.8, 0.93) *
+      (ground === 'sand' ? 1 : 0.1) *
+      smooth(patch * 0.55 + broad * 0.45, 0.5, 0.63),
   },
   {
     name: 'kelp',
@@ -427,10 +596,12 @@ const inSea: readonly Kind[] = [
     near: 20,
     reach: 74,
     most: 1100,
-    chance: ({ y, up, broad, patch }) =>
-      between(-y, 5.2, 24, 0.8) *
+    chance: ({ y, up, ground, open, broad, patch }) =>
+      between(-y, 5.2, 26, 0.8) *
       smooth(up, 0.6, 0.8) *
-      smooth(broad * 0.7 + patch * 0.3, 0.5, 0.62),
+      smooth(open, 0.45, 0.7) *
+      (ground === 'rock' ? 1 : 0.4) *
+      smooth(broad * 0.7 + patch * 0.3, 0.52, 0.64),
   },
   {
     name: 'tables',
@@ -446,10 +617,12 @@ const inSea: readonly Kind[] = [
     near: 20,
     reach: 60,
     most: 600,
-    chance: ({ y, up, patch, tuft }) =>
+    chance: ({ y, up, ground, open, patch, tuft }) =>
       between(-y, 2.4, 24, 0.6) *
       smooth(up, 0.42, 0.7) *
-      smooth(1 - patch * 0.6 - tuft * 0.4, 0.46, 0.62),
+      smooth(open, 0.5, 0.75) *
+      (ground === 'rock' ? 1 : 0.22) *
+      smooth(1 - patch * 0.6 - tuft * 0.4, 0.44, 0.6),
   },
   {
     name: 'sea-fan',
@@ -465,10 +638,11 @@ const inSea: readonly Kind[] = [
     near: 24,
     reach: 58,
     most: 800,
-    chance: ({ y, up, tuft, broad }) =>
-      between(-y, 3, 34, 0.8) *
-      smooth(up, 0.25, 0.5) *
-      smooth(tuft * 0.6 + broad * 0.4, 0.46, 0.62),
+    chance: ({ y, up, ground, tuft, broad }) =>
+      between(-y, 3, 40, 0.8) *
+      smooth(up, 0.2, 0.45) *
+      (ground === 'sand' ? 0.12 : 1) *
+      smooth(tuft * 0.6 + broad * 0.4, 0.44, 0.6),
   },
   {
     name: 'chimneys',
@@ -485,9 +659,10 @@ const inSea: readonly Kind[] = [
     reach: 56,
     most: 700,
     halo: 0.7,
-    chance: ({ y, up, patch, tuft }) =>
-      between(-y, 4, 44, 0.8) *
+    chance: ({ y, up, ground, patch, tuft }) =>
+      between(-y, 4, 60, 0.8) *
       smooth(up, 0.35, 0.6) *
+      (ground === 'sand' ? 0.2 : 1) *
       smooth(patch * 0.5 + tuft * 0.5, 0.48, 0.64),
   },
   {
@@ -505,10 +680,12 @@ const inSea: readonly Kind[] = [
     reach: 46,
     most: 900,
     halo: 0.9,
-    chance: ({ y, up, tuft, patch }) =>
-      between(-y, 1.4, 30, 0.4) *
-      smooth(up, 0.4, 0.65) *
-      smooth(tuft * 0.7 + (1 - patch) * 0.3, 0.48, 0.64),
+    under: true,
+    chance: ({ y, up, ground, tuft, patch }) =>
+      between(-y, 1.4, 34, 0.4) *
+      smooth(up, 0.3, 0.6) *
+      (ground === 'sand' ? 0.1 : 1) *
+      smooth(tuft * 0.7 + (1 - patch) * 0.3, 0.46, 0.62),
   },
   {
     name: 'whip',
@@ -523,10 +700,11 @@ const inSea: readonly Kind[] = [
     near: 22,
     reach: 56,
     most: 800,
-    chance: ({ y, up, broad, tuft }) =>
-      between(-y, 5, 60, 1) *
+    chance: ({ y, up, ground, broad, tuft }) =>
+      between(-y, 7, 90, 2) *
       smooth(up, 0.35, 0.6) *
-      smooth(1 - broad * 0.6 - tuft * 0.4, 0.46, 0.6),
+      (ground === 'sand' ? 0.4 : 1) *
+      smooth(1 - broad * 0.6 - tuft * 0.4, 0.5, 0.64),
   },
   {
     name: 'labyrinth',
@@ -542,9 +720,10 @@ const inSea: readonly Kind[] = [
     near: 18,
     reach: 56,
     most: 600,
-    chance: ({ y, up, patch, tuft }) =>
+    chance: ({ y, up, ground, patch, tuft }) =>
       between(-y, 1.6, 22, 0.4) *
       smooth(up, 0.5, 0.74) *
+      (ground === 'sand' ? 0.2 : 1) *
       smooth(patch * 0.4 + tuft * 0.6, 0.46, 0.64),
   },
   {
@@ -562,8 +741,14 @@ const inSea: readonly Kind[] = [
     reach: 60,
     most: 2600,
     halo: 2,
-    chance: ({ y, up, tuft, patch }) =>
-      smooth(-y, 7, 20) * smooth(up, 0.1, 0.3) * smooth(tuft * 0.6 + patch * 0.4, 0.48, 0.62),
+    under: true,
+    chance: ({ y, up, ground, open, tuft, patch }) =>
+      smooth(-y, 1, 3) *
+      (1 - 0.9 * smooth(-y, 70, 130)) *
+      Math.max(smooth(-y, 10, 24), 1 - smooth(open, 0.15, 0.4)) *
+      smooth(up, 0.1, 0.3) *
+      (ground === 'sand' ? 0.3 : 1) *
+      smooth(tuft * 0.6 + patch * 0.4, 0.48, 0.62),
   },
   {
     name: 'urchin',
@@ -579,8 +764,11 @@ const inSea: readonly Kind[] = [
     near: 16,
     reach: 40,
     most: 800,
-    chance: ({ y, up, tuft }) =>
-      between(-y, 0.9, 20, 0.3) * smooth(up, 0.5, 0.75) * smooth(1 - tuft, 0.5, 0.68),
+    chance: ({ y, up, ground, tuft }) =>
+      between(-y, 0.9, 20, 0.3) *
+      smooth(up, 0.5, 0.75) *
+      (ground === 'rock' ? 1 : 0.25) *
+      smooth(1 - tuft, 0.5, 0.68),
   },
   ...[1, 2].map((seed): Kind => ({
     name: `sunken-boulder-${seed}`,
@@ -597,10 +785,11 @@ const inSea: readonly Kind[] = [
     near: 26,
     reach: 64,
     most: 420,
-    chance: ({ y, up, tuft, patch }) =>
-      smooth(-y, 0.8, 2) *
-      (0.7 * between(up, 0.4, 0.93, 0.04) + 0.2) *
-      smooth(tuft * 0.6 + patch * 0.4, 0.42, 0.64),
+    chance: (spot) =>
+      smooth(-spot.y, 0.8, 2) *
+      smooth(spot.up, 0.5, 0.7) *
+      (0.05 + 0.85 * below(spot)) *
+      smooth(spot.tuft * 0.6 + spot.patch * 0.4, 0.4, 0.62),
   })),
   {
     name: 'sunken-rubble',
@@ -617,10 +806,11 @@ const inSea: readonly Kind[] = [
     near: 18,
     reach: 46,
     most: 900,
-    chance: ({ y, up, tuft }) =>
-      smooth(-y, 0.5, 1.4) *
-      (0.8 * between(up, 0.62, 0.93, 0.04) + 0.2 * smooth(up, 0.6, 0.7)) *
-      smooth(tuft, 0.4, 0.64),
+    chance: (spot) =>
+      smooth(-spot.y, 0.5, 1.4) *
+      smooth(spot.up, 0.5, 0.7) *
+      (0.06 + 0.9 * below(spot)) *
+      smooth(spot.tuft, 0.38, 0.62),
   },
   {
     name: 'sunken-columns',
@@ -638,11 +828,12 @@ const inSea: readonly Kind[] = [
     near: 34,
     reach: 80,
     most: 200,
-    chance: ({ y, up, broad, patch }) =>
-      0.8 *
-      smooth(-y, 7, 10) *
-      smooth(up, 0.35, 0.6) *
-      smooth(1 - broad * 0.6 - patch * 0.4, 0.5, 0.66),
+    chance: ({ y, up, ground, broad, patch }) =>
+      0.6 *
+      (ground === 'rock' ? 1 : 0.04) *
+      between(-y, 8, 60, 1.5) *
+      smooth(up, 0.45, 0.7) *
+      smooth(1 - broad * 0.6 - patch * 0.4, 0.52, 0.68),
   },
   {
     name: 'sunken-ledges',
@@ -659,12 +850,19 @@ const inSea: readonly Kind[] = [
     near: 28,
     reach: 66,
     most: 260,
-    chance: ({ y, up, patch }) =>
-      0.7 * smooth(-y, 2, 4) * smooth(up, 0.4, 0.66) * smooth(patch, 0.48, 0.68),
+    chance: ({ y, up, ground, patch }) =>
+      0.6 *
+      (ground === 'rock' ? 1 : 0.06) *
+      between(-y, 2, 90, 1) *
+      smooth(up, 0.4, 0.66) *
+      smooth(patch, 0.5, 0.7),
   },
 ];
 
-export const kinds: readonly Kind[] = [...onLand, ...inSea];
+export const kinds: readonly Kind[] = [
+  ...onLand,
+  ...inSea.map((kind): Kind => ({ ...kind, sea: true })),
+];
 
 /** Metres tall for one of a kind at this depth. Nothing that grows in the sea stands out of it. */
 export function heightFor({ name, size: [low, high] }: Kind, roll: number, y: number): number {

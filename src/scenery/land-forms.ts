@@ -716,3 +716,72 @@ export const weeper: Form = (far) => {
   }
   return g.build();
 };
+
+/** A crown of arched fronds, cut into leaflets down both sides. It grows where the sun does not. */
+export const fern: Form = (far) => {
+  const g = new Growth();
+  const roll = dice(97);
+  const fronds = far ? 6 : 11;
+  for (let i = 0; i < fronds; i++) {
+    const angle = i * GOLD + 0.3 * roll();
+    const long = 0.75 + 0.35 * roll();
+    const spine = arc(angle, 0.02, long, 0.92 - 0.035 * i, 0.95, far ? 3 : 8);
+    const [ox, , oz] = beside(angle);
+    const wide = 0.3 * long;
+    const skin = (t: number, edge = 0) =>
+      [
+        blend(
+          blend(0x2c3a26, 0x5f7f45, smooth(t, 0, 0.5)),
+          0xb9cf7e,
+          0.75 * smooth(t, 0.45, 1) + (edge === 0 ? 0.14 : 0),
+        ),
+        0.8 * t * t,
+      ] as const;
+    if (far) {
+      g.strip(spine, [ox, 0, oz], (t) => wide * Math.sin(Math.PI * (0.12 + 0.86 * t)), skin);
+      continue;
+    }
+    g.strip(
+      spine,
+      [ox, 0, oz],
+      (t) => 0.026 * (1 - 0.7 * t),
+      (t) => skin(t, 0),
+    );
+    const pairs = 9;
+    for (let k = 1; k <= pairs; k++) {
+      const t = 0.1 + (0.86 * k) / pairs;
+      const at = t * (spine.length - 1);
+      const n = Math.min(spine.length - 2, Math.floor(at));
+      const [a, b] = [spine[n], spine[n + 1]];
+      if (!a || !b) continue;
+      const foot: Triple = [
+        mix(a[0], b[0], at - n),
+        mix(a[1], b[1], at - n),
+        mix(a[2], b[2], at - n),
+      ];
+      const reach = wide * Math.sin(Math.PI * (0.16 + 0.8 * t)) * 0.95;
+      const run: Triple = [Math.cos(angle), 0, Math.sin(angle)];
+      for (const hand of [-1, 1])
+        g.leaf(
+          [
+            foot,
+            [
+              foot[0] + ox * hand * reach * 0.55 + run[0] * reach * 0.18,
+              foot[1] + 0.02,
+              foot[2] + oz * hand * reach * 0.55 + run[2] * reach * 0.18,
+            ],
+            [
+              foot[0] + ox * hand * reach + run[0] * reach * 0.42,
+              foot[1] - 0.05,
+              foot[2] + oz * hand * reach + run[2] * reach * 0.42,
+            ],
+          ],
+          [run[0], 0, run[2]],
+          (u) => 0.075 * long * (1 - u * u),
+          (u, edge) => skin(t, edge * (0.4 + u)),
+          0.35,
+        );
+    }
+  }
+  return g.build();
+};
