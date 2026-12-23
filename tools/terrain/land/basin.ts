@@ -883,6 +883,17 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ],
       { lean: 0.22, wild: 0.7 },
     ),
+    // Scree against the wall behind the stair, so that nothing falls in between.
+    causeway(
+      [
+        [128, 22, 30, 4],
+        [127.4, 17.6, 41, 4.6],
+        [127.4, 11.4, 53, 4.6],
+        [129.4, 5.6, 64, 3.4],
+        [131.4, 1, 73, 3],
+      ],
+      { lean: 0.3, wild: 0.7, k: 1.4, paint: 'gravel' },
+    ),
     // Down to the strait on the far side. The old stair lies on this, tread by tread.
     ...road(
       [
@@ -1450,6 +1461,14 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [-325, 30.4, 147, 2.4],
       ],
       { lean: -0.2, foot: 17.6, wild: 0.6, k: 1.6 },
+    ),
+    cutting(
+      [
+        [-331, 25.2, 158.6, 1.3],
+        [-328, 27.6, 155, 1.3],
+        [-325, 30.7, 150.6, 1.6],
+      ],
+      { lean: 0.4, wild: 0.3 },
     ),
     // The gap in the sea cliffs where the flats run out over a drop.
     cutting(
