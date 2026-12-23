@@ -99,7 +99,10 @@ const surface = `
   vec4 top = texture2D(coastRelief, p.xz * 0.64);
   vec4 grain = top;
   vec3 slope = vec3(top.r * 2.0 - 1.0, 0.0, top.g * 2.0 - 1.0);
-  if (fineRelief) {
+  float rangeM = length(vViewPosition);
+  float closeUp = 1.0 - smoothstep(6.0, 38.0, rangeM);
+  // Each part fades out completely before it is skipped, so no edge shows where it stops.
+  if (fineRelief && (closeUp > 0.0 || wetness > 0.0)) {
     vec2 wall = vec2(0.29, 0.87);
     vec4 side = texture2D(coastRelief, p.zy * wall);
     vec4 front = texture2D(coastRelief, p.xy * wall);
@@ -107,51 +110,55 @@ const surface = `
     slope = w.y * slope + w.x * vec3(0.0, side.gr * 2.0 - 1.0)
                         + w.z * vec3(front.rg * 2.0 - 1.0, 0.0);
   }
-  float rangeM = length(vViewPosition);
-  float closeUp = 1.0 - smoothstep(6.0, 38.0, rangeM);
   float bed = p.y + dot(p.xz, vec2(0.049, -0.071)) + 0.16 * grain.b;
-  float seam = smoothstep(0.46, 0.96, sin(bed * 8.0)) * stone;
-  float cut = seam * (0.36 + grain.a);
-  diffuseColor.rgb *= 1.0 + closeUp * ((grain.b - 0.5) * 0.72 - 0.52 * cut);
-  diffuseColor.rgb += closeUp * stone * vec3(0.067, 0.047, 0.031) * grain.b * (1.0 - seam);
+  if (closeUp > 0.0) {
+    float seam = smoothstep(0.46, 0.96, sin(bed * 8.0)) * stone;
+    float cut = seam * (0.36 + grain.a);
+    diffuseColor.rgb *= 1.0 + closeUp * ((grain.b - 0.5) * 0.72 - 0.52 * cut);
+    diffuseColor.rgb += closeUp * stone * vec3(0.067, 0.047, 0.031) * grain.b * (1.0 - seam);
+  }
   // Coarse folded beds replace the fine grain out on the skyline. Both
   // profiles share a world-space vertical datum with the intervening ridges.
   float ridge = smoothstep(19.0, 65.0, rangeM) * smoothstep(1.0, 11.0, p.y);
-  vec2 face = vec2(dot(p.xz, vec2(0.81, -0.59)), p.y);
-  vec4 fault = texture2D(coastRelief, face * vec2(0.017, 0.028));
-  float strata = sin(bed * 0.73 + 2.7 * fault.b);
-  float ledge = smoothstep(0.28, 0.98, strata);
-  float chalk = smoothstep(0.24, 0.84, fault.b + 0.26 * ledge);
-  diffuseColor.rgb *= 1.0 + ridge * (0.95 * (fault.b - 0.5) - 0.44 * ledge);
-  diffuseColor.rgb += ridge * chalk * mix(vec3(0.052, 0.07, 0.12), vec3(0.27, 0.16, 0.085),
-    smoothstep(-0.7, 0.45, dot(up, vec3(0.39, 0.45, -0.8))));
+  if (ridge > 0.0) {
+    vec2 face = vec2(dot(p.xz, vec2(0.81, -0.59)), p.y);
+    vec4 fault = texture2D(coastRelief, face * vec2(0.017, 0.028));
+    float strata = sin(bed * 0.73 + 2.7 * fault.b);
+    float ledge = smoothstep(0.28, 0.98, strata);
+    float chalk = smoothstep(0.24, 0.84, fault.b + 0.26 * ledge);
+    diffuseColor.rgb *= 1.0 + ridge * (0.95 * (fault.b - 0.5) - 0.44 * ledge);
+    diffuseColor.rgb += ridge * chalk * mix(vec3(0.052, 0.07, 0.12), vec3(0.27, 0.16, 0.085),
+      smoothstep(-0.7, 0.45, dot(up, vec3(0.39, 0.45, -0.8))));
+  }
   // Cross-bedded ripple marks run through the survey path and over the
   // shallows. Wind bends the crests, while the rock exposes split laminae.
   // Limit the fine flakes by screen footprint at grazing angles.
-  vec2 drift = mat2(0.86,0.51,-0.51,0.86) * p.xz;
-  vec4 dune = texture2D(coastRelief, drift * vec2(0.09,0.18));
-  vec4 grit = texture2D(coastRelief, drift * 3.6);
-  float wave = 17.0*drift.y + 3.5*sin(drift.x*1.5+drift.y*0.71) + 11.6*dune.b + 2.1*grain.b;
-  float nearGrain = (1.0 - smoothstep(0.28,2.2,fwidth(wave))) * closeUp;
-  float ripple = sin(wave+0.63*sin(wave));
-  float driftMask = nearGrain * (1.0-stone) * smoothstep(0.18,0.79,dune.b);
-  float pock = smoothstep(0.24,0.74,grit.a*0.65+grain.a*0.39);
-  diffuseColor.rgb *= 1.0 + driftMask*(0.15*ripple - 0.07)
-    + nearGrain*(0.49*(grit.b-0.5)-0.43*pock);
-  diffuseColor.rgb += nearGrain * smoothstep(0.7,0.94,grit.b)*vec3(0.18,0.15,0.1);
-  slope += driftMask*vec3(0.34,0.0,0.58)*(cos(wave)+0.45*cos(2.0*wave));
-  slope.xz += (grit.rg-0.5)*0.74*nearGrain;
-  vec2 foldUV = vec2(dot(p.xz,vec2(0.72,-0.69)),p.y);
-  vec4 fracture = texture2D(coastRelief, foldUV*vec2(0.53,1.54));
-  float bedLine = 32.0*bed + 3.1*fracture.b + 1.7*sin(2.65*foldUV.x);
-  float lineWeight = stone*(1.0-smoothstep(0.5,2.3,fwidth(bedLine)))*closeUp;
-  float split = smoothstep(0.57,0.98,sin(bedLine));
-  float salt = smoothstep(0.45,0.85,fracture.b)*smoothstep(0.13,0.4,up.y);
-  diffuseColor.rgb *= 1.0 + lineWeight*(0.58*(fracture.b-0.5)-0.45*split);
-  diffuseColor.rgb += lineWeight*salt*vec3(0.097,0.124,0.087);
-  slope.y += lineWeight * (0.67*cos(bedLine) + 0.31*(fracture.g-0.5));
-  vec3 tangentSlope = slope - up * dot(up, slope);
-  normal = normalize(normal + mat3(viewMatrix) * tangentSlope * closeUp * mix(0.48, 0.83, stone));
+  if (closeUp > 0.0) {
+    vec2 drift = mat2(0.86,0.51,-0.51,0.86) * p.xz;
+    vec4 dune = texture2D(coastRelief, drift * vec2(0.09,0.18));
+    vec4 grit = texture2D(coastRelief, drift * 3.6);
+    float wave = 17.0*drift.y + 3.5*sin(drift.x*1.5+drift.y*0.71) + 11.6*dune.b + 2.1*grain.b;
+    float nearGrain = (1.0 - smoothstep(0.28,2.2,fwidth(wave))) * closeUp;
+    float ripple = sin(wave+0.63*sin(wave));
+    float driftMask = nearGrain * (1.0-stone) * smoothstep(0.18,0.79,dune.b);
+    float pock = smoothstep(0.24,0.74,grit.a*0.65+grain.a*0.39);
+    diffuseColor.rgb *= 1.0 + driftMask*(0.15*ripple - 0.07)
+      + nearGrain*(0.49*(grit.b-0.5)-0.43*pock);
+    diffuseColor.rgb += nearGrain * smoothstep(0.7,0.94,grit.b)*vec3(0.18,0.15,0.1);
+    slope += driftMask*vec3(0.34,0.0,0.58)*(cos(wave)+0.45*cos(2.0*wave));
+    slope.xz += (grit.rg-0.5)*0.74*nearGrain;
+    vec2 foldUV = vec2(dot(p.xz,vec2(0.72,-0.69)),p.y);
+    vec4 fracture = texture2D(coastRelief, foldUV*vec2(0.53,1.54));
+    float bedLine = 32.0*bed + 3.1*fracture.b + 1.7*sin(2.65*foldUV.x);
+    float lineWeight = stone*(1.0-smoothstep(0.5,2.3,fwidth(bedLine)))*closeUp;
+    float split = smoothstep(0.57,0.98,sin(bedLine));
+    float salt = smoothstep(0.45,0.85,fracture.b)*smoothstep(0.13,0.4,up.y);
+    diffuseColor.rgb *= 1.0 + lineWeight*(0.58*(fracture.b-0.5)-0.45*split);
+    diffuseColor.rgb += lineWeight*salt*vec3(0.097,0.124,0.087);
+    slope.y += lineWeight * (0.67*cos(bedLine) + 0.31*(fracture.g-0.5));
+    vec3 tangentSlope = slope - up * dot(up, slope);
+    normal = normalize(normal + mat3(viewMatrix) * tangentSlope * closeUp * mix(0.48, 0.83, stone));
+  }
   if (wetness > 0.0 && p.y > 0.0) {
     // Rain darkens what it soaks, and stands in the hollows of flat ground.
     float soaked = wetness * smoothstep(0.1, 0.7, up.y);

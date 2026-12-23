@@ -1,0 +1,444 @@
+import {
+  DynamicDrawUsage,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  ShaderMaterial,
+  SkinnedMesh,
+  Sphere,
+  StaticDrawUsage,
+  Vector3,
+  type BufferGeometry,
+  type Frustum,
+  type Object3D,
+  type PerspectiveCamera,
+} from 'three';
+import type { QualityPreset } from '../contracts';
+import { WORTHWHILE, canSimplify, simplerShapes, triangles, type SimplerShape } from './simplify';
+
+interface Limits {
+  /** How far a simpler shape may stray from the real one, in pixels. */
+  readonly stray: number;
+  /** Anything with a smaller radius than this, in pixels, is left out. */
+  readonly speck: number;
+}
+const LIMITS: Readonly<Record<QualityPreset, Limits>> = {
+  low: { stray: 1.8, speck: 0.9 },
+  medium: { stray: 1.2, speck: 0.55 },
+  high: { stray: 0.7, speck: 0.35 },
+};
+/** Reflections are bent by every ripple, so they get by with much less. */
+const MIRROR: Limits = { stray: 2, speck: 2.4 };
+
+/** What the sea takes out of the picture for one drawing of the world. */
+export interface Sea {
+  /** Height of the surface. */
+  readonly level: number;
+  /** Depth of the eye. 0 in the air. */
+  readonly depth: number;
+  /** Metres of water through which nothing can be made out. */
+  readonly sight: number;
+  /** Metres in the air at which haze has closed over the surface. */
+  readonly haze: number;
+}
+
+interface Shapes {
+  readonly levels: readonly SimplerShape[];
+  readonly stamp: number;
+}
+
+/** Batches at least this long, whose members are sorted by size, are shortened instead of sifted. */
+export const SORTED = 'largestFirst';
+const FEW = 4;
+/** Simplifying is done between frames during play, for no longer than this. */
+const BUDGET_MS = 2;
+
+const stampOf = (geometry: BufferGeometry) => {
+  let stamp = geometry.index?.version ?? 0;
+  for (const name in geometry.attributes) {
+    const attribute = geometry.attributes[name];
+    if (attribute && 'version' in attribute) stamp += attribute.version;
+  }
+  return stamp;
+};
+
+/**
+ * Decides what is worth drawing, just before each drawing of the world. Everything far away is
+ * swapped for a simpler shape that strays from the real one by less than a pixel, and whatever is
+ * smaller than a pixel or lost in the water is left out. Between drawings the scene is as its
+ * owners made it: their shapes, transforms and counts are never written to.
+ */
+export function createSceneDetail(preset: QualityPreset) {
+  let limits = LIMITS[preset];
+  let now = limits;
+  let eye: PerspectiveCamera | undefined;
+  let mirror = false;
+  let sea: Sea | null = null;
+  let pixels = 0;
+  let ex = 0,
+    ey = 0,
+    ez = 0;
+  const shapes = new WeakMap<BufferGeometry, Shapes>();
+  const waiting = new Set<BufferGeometry>();
+  /** Shapes that somebody keeps changing. */
+  const restless = new WeakMap<BufferGeometry, number>();
+  const made = new Set<BufferGeometry>();
+  const hooks = new WeakMap<Object3D, () => void>();
+  const ours = new WeakSet<Object3D>();
+  const swapped: { mesh: Mesh; geometry: BufferGeometry }[] = [];
+  const cut: { mesh: InstancedMesh; count: number }[] = [];
+  const sphere = new Sphere();
+  const matrix = new Matrix4();
+  const point = new Vector3();
+
+  function build(geometry: BufferGeometry) {
+    waiting.delete(geometry);
+    const levels = simplerShapes(geometry);
+    for (const level of levels) made.add(level.geometry);
+    shapes.set(geometry, { levels, stamp: stampOf(geometry) });
+    if (!levels.length) return;
+    const forget = () => {
+      geometry.removeEventListener('dispose', forget);
+      shapes.delete(geometry);
+      for (const level of levels) {
+        made.delete(level.geometry);
+        level.geometry.dispose();
+      }
+    };
+    geometry.addEventListener('dispose', forget);
+  }
+
+  function levelsOf(geometry: BufferGeometry): readonly SimplerShape[] {
+    const known = shapes.get(geometry);
+    if (known) {
+      if (!known.levels.length || known.stamp === stampOf(geometry)) return known.levels;
+      const changes = (restless.get(geometry) ?? 0) + 1;
+      restless.set(geometry, changes);
+      for (const level of known.levels) {
+        made.delete(level.geometry);
+        level.geometry.dispose();
+      }
+      if (changes > 3) shapes.set(geometry, { levels: [], stamp: 0 });
+      else shapes.delete(geometry);
+      return [];
+    }
+    const { position } = geometry.attributes;
+    // Something that starts out empty may be shaped later.
+    if (!position) return [];
+    if (!canSimplify(geometry) || ('usage' in position && position.usage !== StaticDrawUsage))
+      shapes.set(geometry, { levels: [], stamp: 0 });
+    else waiting.add(geometry);
+    return [];
+  }
+
+  /** Whether the sea hides a ball of this size completely. */
+  function drowned(x: number, y: number, z: number, radius: number, far: number) {
+    if (!sea) return false;
+    const over = sea.level - (y + radius);
+    if (over <= 0) return false;
+    if (mirror) return true;
+    if (far < 40) return false;
+    if (sea.depth > 0) return far - radius > sea.sight;
+    const height = Math.max(0.01, ey - sea.level);
+    const away = Math.hypot(x - ex, z - ez) - radius;
+    return (
+      away > sea.haze * (height / (height + over + 2 * radius)) ||
+      ((far - radius) * over) / (height + over) > sea.sight
+    );
+  }
+
+  function pick(levels: readonly SimplerShape[], scale: number, distance: number) {
+    // Metres that a shape may stray at this distance.
+    const allowed = (now.stray * distance) / (pixels * scale);
+    let chosen = 0;
+    while (chosen < levels.length && (levels[chosen]?.error ?? Infinity) <= allowed) chosen++;
+    return chosen;
+  }
+
+  const still = (mesh: Mesh) =>
+    mesh.onBeforeRender === Mesh.prototype.onBeforeRender &&
+    !Array.isArray(mesh.material) &&
+    !(mesh.material instanceof ShaderMaterial);
+
+  function swap(mesh: Mesh, geometry: BufferGeometry) {
+    swapped.push({ mesh, geometry: mesh.geometry });
+    mesh.geometry = geometry;
+  }
+
+  function registerMesh(mesh: Mesh) {
+    const plain = mesh.intersectsFrustum === Mesh.prototype.intersectsFrustum;
+    const original = mesh.intersectsFrustum.bind(mesh);
+    const previous = Object.getOwnPropertyDescriptor(mesh, 'intersectsFrustum');
+    mesh.intersectsFrustum = (frustum: Frustum) => {
+      if (!plain && !original(frustum)) return false;
+      if (!eye) return plain ? original(frustum) : true;
+      const { geometry } = mesh;
+      if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+      if (!geometry.boundingSphere) return false;
+      sphere.copy(geometry.boundingSphere).applyMatrix4(mesh.matrixWorld);
+      if (plain && !frustum.intersectsSphere(sphere)) return false;
+      const { center, radius } = sphere;
+      const far = Math.hypot(center.x - ex, center.y - ey, center.z - ez);
+      if (far > radius && radius * pixels < now.speck * far) return false;
+      // An animal's skin says for itself how well it shows through the water.
+      if (!('limb' in geometry.attributes) && drowned(center.x, center.y, center.z, radius, far))
+        return false;
+      const distance = far - radius;
+      if (distance > 0 && still(mesh)) {
+        const levels = levelsOf(geometry);
+        if (levels.length) {
+          const level = levels[pick(levels, radius / geometry.boundingSphere.radius, distance) - 1];
+          if (level) swap(mesh, level.geometry);
+        }
+      }
+      return true;
+    };
+    hooks.set(mesh, () => {
+      if (previous) Object.defineProperty(mesh, 'intersectsFrustum', previous);
+      else Reflect.deleteProperty(mesh, 'intersectsFrustum');
+    });
+  }
+
+  function registerInstances(mesh: InstancedMesh) {
+    if (mesh.intersectsFrustum !== InstancedMesh.prototype.intersectsFrustum) return;
+    const original = mesh.intersectsFrustum.bind(mesh);
+    /**
+     * One batch for each level, holding only what is in view. The first is the real shape. The
+     * reflection has its own, or each drawing would have to send what the other one replaced.
+     */
+    const batches = new Map<number, InstancedMesh>();
+    let places = new Float32Array(0);
+    let widest = 0;
+    let stamp = '';
+
+    /** Where each member is in the world, and how large. */
+    function locate(ball: Sphere) {
+      const { instanceMatrix, count } = mesh;
+      const e = mesh.matrixWorld.elements;
+      const next = [
+        instanceMatrix.version,
+        count,
+        ball.radius,
+        e[0],
+        e[5],
+        e[12],
+        e[13],
+        e[14],
+      ].join();
+      if (next === stamp) return;
+      stamp = next;
+      if (places.length < count * 4) places = new Float32Array(instanceMatrix.count * 4);
+      widest = 0;
+      for (let i = 0; i < count; i++) {
+        mesh.getMatrixAt(i, matrix);
+        matrix.premultiply(mesh.matrixWorld);
+        const radius = ball.radius * matrix.getMaxScaleOnAxis();
+        point
+          .copy(ball.center)
+          .applyMatrix4(matrix)
+          .toArray(places, 4 * i);
+        places[4 * i + 3] = radius;
+        widest = Math.max(widest, radius);
+      }
+    }
+    function batchFor(level: number, geometry: BufferGeometry) {
+      let batch = batches.get(level);
+      if (!batch) {
+        const made = new InstancedMesh(geometry, mesh.material, mesh.instanceMatrix.count);
+        batch = made;
+        batch.instanceMatrix.setUsage(DynamicDrawUsage);
+        batch.matrixAutoUpdate = false;
+        batch.receiveShadow = mesh.receiveShadow;
+        batch.renderOrder = mesh.renderOrder;
+        batch.boundingSphere = new Sphere();
+        batch.count = 0;
+        batch.intersectsFrustum = () => made.count > 0;
+        batches.set(level, batch);
+        ours.add(batch);
+        mesh.add(batch);
+      }
+      if (batch.geometry !== geometry) batch.geometry = geometry;
+      if (batch.material !== mesh.material) batch.material = mesh.material;
+      if (mesh.instanceColor && !batch.instanceColor)
+        batch.instanceColor = new InstancedBufferAttribute(
+          new Float32Array(mesh.instanceMatrix.count * 3),
+          3,
+        ).setUsage(DynamicDrawUsage);
+      batch.layers.mask = mesh.layers.mask;
+      batch.matrixWorld.copy(mesh.matrixWorld);
+      return batch;
+    }
+    function rest() {
+      for (const batch of batches.values()) batch.count = 0;
+    }
+
+    /** Copy one member into a batch, noting whether the graphics card has to hear of it. */
+    function put(batch: InstancedMesh, from: number) {
+      const to = batch.count++;
+      const source = mesh.instanceMatrix.array,
+        target = batch.instanceMatrix.array;
+      let moved = false;
+      for (let j = 0; j < 16; j++) {
+        const value = source[16 * from + j] ?? 0;
+        if (target[16 * to + j] === value) continue;
+        target[16 * to + j] = value;
+        moved = true;
+      }
+      if (moved) batch.userData['moved'] = true;
+      const paint = mesh.instanceColor?.array,
+        copy = batch.instanceColor?.array;
+      if (!paint || !copy) return;
+      for (let j = 0; j < 3; j++) {
+        const value = paint[3 * from + j] ?? 0;
+        if (copy[3 * to + j] === value) continue;
+        copy[3 * to + j] = value;
+        batch.userData['tinted'] = true;
+      }
+    }
+    function send(batch: InstancedMesh) {
+      const { instanceMatrix, instanceColor, userData, count } = batch;
+      if (userData['moved']) {
+        instanceMatrix.clearUpdateRanges();
+        instanceMatrix.addUpdateRange(0, count * 16);
+        instanceMatrix.needsUpdate = true;
+      }
+      if (userData['tinted'] && instanceColor) {
+        instanceColor.clearUpdateRanges();
+        instanceColor.addUpdateRange(0, count * 3);
+        instanceColor.needsUpdate = true;
+      }
+      userData['moved'] = userData['tinted'] = false;
+    }
+
+    mesh.intersectsFrustum = (frustum) => {
+      rest();
+      if (!mesh.count || !original(frustum)) return false;
+      if (!eye || !mesh.boundingSphere || mesh.morphTexture) return true;
+      const { geometry } = mesh;
+      if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+      const ball = geometry.boundingSphere;
+      if (!ball) return true;
+      sphere.copy(mesh.boundingSphere).applyMatrix4(mesh.matrixWorld);
+      const { center, radius } = sphere;
+      const far = Math.hypot(center.x - ex, center.y - ey, center.z - ez);
+      if (drowned(center.x, center.y, center.z, radius, far)) return false;
+      locate(ball);
+      const near = Math.max(0.01, far - radius);
+      if (widest * pixels < now.speck * near) return false;
+      const levels = still(mesh) ? levelsOf(geometry) : [];
+      // One draw of the whole batch, from the shape that its nearest member could do with.
+      if (mesh.userData[SORTED] === true) {
+        let count = mesh.count;
+        // They get smaller all the way, so find where they stop being worth it.
+        let low = 0;
+        while (low < count) {
+          const middle = (low + count) >> 1;
+          if ((places[4 * middle + 3] ?? 0) * pixels < now.speck * near) count = middle;
+          else low = middle + 1;
+        }
+        if (!count) return false;
+        if (count < mesh.count) {
+          cut.push({ mesh, count: mesh.count });
+          mesh.count = count;
+        }
+        const level = levels[pick(levels, widest / ball.radius, near) - 1];
+        if (level) swap(mesh, level.geometry);
+        return true;
+      }
+      let first = Infinity;
+      for (let i = 0; i < mesh.count; i++) {
+        const x = places[4 * i] ?? 0,
+          y = places[4 * i + 1] ?? 0,
+          z = places[4 * i + 2] ?? 0,
+          size = places[4 * i + 3] ?? 0;
+        sphere.center.set(x, y, z);
+        sphere.radius = size;
+        if (!frustum.intersectsSphere(sphere)) continue;
+        const reach = Math.hypot(x - ex, y - ey, z - ez);
+        if (size * pixels < now.speck * reach || drowned(x, y, z, size, reach)) continue;
+        const level = pick(levels, size / ball.radius, Math.max(0.01, reach - size));
+        const batch = batchFor(level + (mirror ? 16 : 0), levels[level - 1]?.geometry ?? geometry);
+        put(batch, i);
+        // Batches are drawn from the front. Their nearest member says where that is.
+        if (batch.count === 1 || reach < first) {
+          first = Math.min(first, reach);
+          batch.boundingSphere?.center
+            .set(x, y, z)
+            .applyMatrix4(matrix.copy(mesh.matrixWorld).invert());
+        }
+      }
+      for (const batch of batches.values()) if (batch.count) send(batch);
+      // The batches stand in for it.
+      return false;
+    };
+    const release = () => {
+      Reflect.deleteProperty(mesh, 'intersectsFrustum');
+      for (const batch of batches.values()) {
+        batch.removeFromParent();
+        batch.dispose();
+      }
+      batches.clear();
+      mesh.removeEventListener('dispose', release);
+    };
+    mesh.addEventListener('dispose', release);
+    hooks.set(mesh, release);
+  }
+
+  return {
+    register(object: Object3D) {
+      if (!(object instanceof Mesh) || object instanceof SkinnedMesh) return;
+      if (ours.has(object) || hooks.has(object) || !object.frustumCulled) return;
+      if (object instanceof InstancedMesh) {
+        const { geometry, instanceMatrix } = object as InstancedMesh;
+        if (instanceMatrix.count >= FEW && triangles(geometry) * instanceMatrix.count >= WORTHWHILE)
+          registerInstances(object as InstancedMesh);
+      } else registerMesh(object as Mesh);
+    },
+    remove(object: Object3D) {
+      hooks.get(object)?.();
+      hooks.delete(object);
+    },
+    setQuality(next: QualityPreset) {
+      limits = LIMITS[next];
+    },
+    /** Call straight before a drawing. `height` is that of the picture, in pixels. */
+    begin(camera: PerspectiveCamera, height: number, water: Sea | null, reflection = false) {
+      eye = camera;
+      sea = water;
+      mirror = reflection;
+      now = reflection ? MIRROR : limits;
+      const e = camera.matrixWorld.elements;
+      ex = e[12];
+      ey = e[13];
+      ez = e[14];
+      pixels = (height / 2) * camera.projectionMatrix.elements[5];
+    },
+    /** Give back every shape and count that was changed for the drawing. */
+    end() {
+      eye = undefined;
+      for (const { mesh, geometry } of swapped) mesh.geometry = geometry;
+      for (const { mesh, count } of cut) mesh.count = count;
+      swapped.length = cut.length = 0;
+    },
+    /** Make some of the simpler shapes that the last drawings asked for. */
+    advance(budget = BUDGET_MS) {
+      if (!waiting.size) return;
+      const until = performance.now() + budget;
+      for (const geometry of waiting) {
+        build(geometry);
+        if (performance.now() >= until) break;
+      }
+    },
+    /** Make a shape's simpler copies ready before anybody looks at it. */
+    prepare(object: Object3D) {
+      if (object instanceof Mesh && hooks.has(object) && still(object as Mesh))
+        levelsOf((object as Mesh).geometry);
+    },
+    dispose() {
+      for (const geometry of made) geometry.dispose();
+      made.clear();
+      waiting.clear();
+    },
+  };
+}

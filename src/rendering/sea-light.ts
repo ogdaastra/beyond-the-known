@@ -79,7 +79,7 @@ const light = `
       day += (diffuseColor.rgb + 0.034) * vec3(0.34, 1.35, 1.04) * archLight.y * seaSun;
       float direct = seaDirect * smoothstep(0.0, 0.5, depth) * exp(-0.05 * depth) * facing
         * (1.0 - archLight.x);
-      if (seaDetail && direct > 0.01)
+      if (seaDetail && direct > 0.01 && distance(seaPosition, cameraPosition) < 80.0)
         day *= mix(vec3(1.0), seaCaustic(seaPosition, depth, seaTime), min(0.85, 0.9 * direct));
       float under = seaShade[1].y - 2.6 - seaPosition.y;
       if (seaShadeSize.y > 0.0 && under > 0.0) {
@@ -158,7 +158,9 @@ export function createSeaLight() {
     seaBeam: { value: new Vector3(-0.3, -0.9, 0.3).normalize() },
     /** Sunlight that arrives as a beam, after cloud and the hour. The rest is a glow. */
     seaDirect: { value: 1 },
-    seaSteps: { value: 8 },
+    /** Light on the way along every line of sight, and the size of one pixel of the picture. */
+    seaCurtains: { value: null as Texture | null },
+    seaCurtainPixels: { value: new Vector2() },
     seaLampPower: { value: 0 },
     seaLampAt: { value: new Vector4() },
     seaLampAlong: { value: new Vector4(0, 0, -1, 0.9) },
