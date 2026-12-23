@@ -179,7 +179,7 @@ export class StriderScreen {
     for (const [i, [name, value]] of (
       [
         ['CELL', now.charge],
-        ['HULL', now.hull],
+        ['FRAME', now.hull],
       ] as const
     ).entries()) {
       const y = 146 + i * 42;

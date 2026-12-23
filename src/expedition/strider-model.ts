@@ -1,4 +1,5 @@
 import { BufferGeometry, Color, Euler, Float32BufferAttribute, Quaternion, Vector3 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Forge, sectionPoint, type Lamp, type Station } from './forge';
 import { grip } from './manta-model';
 import { AXLES, RADIUS, TRACK } from './strider';
@@ -42,6 +43,8 @@ export interface StriderParts {
   readonly bar: BufferGeometry;
   readonly barGlow: BufferGeometry;
   readonly film: BufferGeometry;
+  /** Everything on the outside in one piece, for the assembler to show and to put together. */
+  readonly whole: BufferGeometry;
 }
 
 const ivory = 0xe7dec3;
@@ -709,7 +712,7 @@ function arm(): Forge {
   const f = new Forge(0);
   f.tube(steel, 0.1, 0.1, 0.2, 14, { turn: [1.571, 0, 0], grain: 0 });
   f.panel(slate, [ARM, 0.13, 0.1], { at: [-ARM / 2, 0, 0], grain: 0 }, 0.03);
-  f.tube(steel, 0.08, 0.08, 0.3, 12, { at: [-ARM, 0, 0.1], turn: [1.571, 0, 0], grain: 0 });
+  f.tube(steel, 0.08, 0.08, 0.52, 12, { at: [-ARM, 0, 0], turn: [1.571, 0, 0], grain: 0 });
   bar(f, accent, [-ARM * 0.7, 0.05, 0.02], [-0.18, 0.4, 0.02], 0.07);
   return f;
 }
@@ -868,8 +871,22 @@ function hung(f: Forge, [x, y, z]: Triple): BufferGeometry {
 
 let made: StriderParts | null = null;
 /** Built on first use and shared by every Strider. */
-export function striderParts(): StriderParts {
-  return (made ??= {
+/** The hull with its door shut and its wheels down. */
+function whole(parts: Omit<StriderParts, 'whole'>): BufferGeometry {
+  const list = [parts.hull, parts.lamps, parts.door.clone().translate(...HINGE)];
+  for (const [i, at] of pivots.entries()) {
+    const arm = parts.arm.clone();
+    if (i < 2) arm.rotateY(Math.PI);
+    list.push(arm.translate(...at));
+    list.push(
+      parts.wheel.clone().translate(Math.sign(at[0]) * TRACK, 0, AXLES[Math.floor(i / 2)] ?? 0),
+    );
+  }
+  return mergeGeometries(list);
+}
+
+function build(): StriderParts {
+  const parts = {
     hull: face(hull().buildSmooth(0, 0.62)),
     glass: face(glass()),
     lamps: face(lamps().build(0.0001)),
@@ -921,8 +938,10 @@ export function striderParts(): StriderParts {
     bar: face(lightBar().buildSmooth(0, 0.6)),
     barGlow: face(barGlow().build(0.0001)),
     film: face(film().buildSmooth(0, 0.6)),
-  });
+  };
+  return { ...parts, whole: whole(parts) };
 }
+export const striderParts = (): StriderParts => (made ??= build());
 
 export function releaseStrider(): void {
   if (made) for (const geometry of Object.values(made)) (geometry as BufferGeometry).dispose();

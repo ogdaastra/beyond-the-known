@@ -1,14 +1,18 @@
+import { Euler, Quaternion } from 'three';
 import type { Vec3 } from '../contracts';
 import { bedUnder, DRAUGHT, HULL, type Fleet } from './fleet';
 import { FLOOR_CLEARANCE, indoors, spin } from './habitat-shapes';
 import { heights, type Ground, type Habitats, type HomeSave } from './habitats';
 import { FLOAT } from './manta';
+import type { Pose as Stance } from './strider';
 import type { Bag } from './survival';
 
 /** What can be asked of the land as it is now. */
 export interface Survey extends Ground {
   /** Resolves when all the land round a point is there to be measured. */
   load(at: Vec3): Promise<void>;
+  /** How something on wheels would stand here, or null where it cannot. */
+  stand?(x: number, z: number, heading: number): Stance | null;
   /** Where every expedition begins. There is always room there. */
   readonly landing: Vec3;
 }
@@ -237,6 +241,26 @@ export async function resettle(
   const parked: Vec3[] = [];
   for (const vessel of fleet.vessels) {
     const [x, y, z] = vessel.position;
+    if (vessel.craft === 'strider') {
+      const found = await search([x, y, z], 4, survey, false, (sx, sz) =>
+        clear(sx, sz) && !parked.some((other) => Math.hypot(other[0] - sx, other[2] - sz) < 7)
+          ? (survey.stand?.(sx, sz, vessel.heading) ?? null)
+          : null,
+      );
+      if (!found) continue;
+      parked.push(found.position);
+      const {
+        x: pitch,
+        y: yaw,
+        z: roll,
+      } = new Euler().setFromQuaternion(new Quaternion(...found.turn), 'YXZ');
+      found.position.forEach((value, i) => (vessel.position[i] = value));
+      vessel.heading = yaw;
+      vessel.tilt.splice(0, 2, pitch, roll);
+      vessel.course = null;
+      if (vessel.piloted || vessel.aboard) ridden = found.position;
+      continue;
+    }
     const [held] =
       [...docks].find(([, at]) => Math.hypot(at[0] - x, at[1] - y, at[2] - z) < 0.8) ?? [];
     const berth = held === undefined ? undefined : berths.get(held);

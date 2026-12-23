@@ -279,7 +279,7 @@ export const aims: readonly Aim[] = [
       ),
       {
         title: 'Build the Manta',
-        done: ({ kit }) => kit.fleet.vessels.length > 0,
+        done: ({ kit }) => kit.fleet.of('manta').length > 0,
         needs: ({ kit }) => kit.vehicles.get('veh_manta')?.ingredients ?? [],
         say: (sight) =>
           making(
@@ -338,8 +338,9 @@ export const aims: readonly Aim[] = [
           kit.handled.has('itm_skimmer') ||
           kit.handled.has('itm_long_skimmer'),
         say: () =>
-          'Build a skimmer or the Manta. The sleds hold the notes and the motors for both.',
-        lead: (sight) => plate(sight, 'rcp_skimmer') ?? plate(sight, 'veh_manta'),
+          'Build a skimmer, the Manta or the Strider. The sleds hold the notes and the motors for them all.',
+        lead: (sight) =>
+          plate(sight, 'rcp_skimmer') ?? plate(sight, 'veh_strider') ?? plate(sight, 'veh_manta'),
       },
       ride('Ride out from your own door.'),
       discover,

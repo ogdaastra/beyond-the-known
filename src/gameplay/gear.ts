@@ -59,11 +59,17 @@ const strains: Record<Strain, string> = {
 };
 /** Gauges that fit in the smallest window. */
 const ROOM = 2;
+/** What carries furthest under water. */
+const WATER_LAMP = 0xb4fff0;
 /** Metres short of the suit's limit at which the depth reading starts to show it. */
 const LIMIT_SHOWN = 6;
 
 interface Beam {
   readonly on: boolean;
+  /** 1 is a lamp in the dark of deep water. Leave it out for that. */
+  readonly power?: number;
+  /** Its colour, for a lamp that is meant for the open air. */
+  readonly tint?: number;
   readonly metres: number;
   readonly position: Vector3;
   readonly direction: Vector3;
@@ -75,7 +81,7 @@ export class SurveyGear implements GameSystem {
   readonly order = SYSTEM_ORDER.gameplay + 1;
   private readonly heading = document.createElement('strong');
   private last = -1;
-  private lamp = new SpotLight(0xb4fff0, 0, 22, 0.48, 0.76, 1.7);
+  private lamp = new SpotLight(WATER_LAMP, 0, 22, 0.48, 0.76, 1.7);
   private burning = false;
   private camera: GameServices['render']['camera'] | undefined;
   private off: Unsubscribe[] = [];
@@ -254,14 +260,16 @@ export class SurveyGear implements GameSystem {
         aboard = now !== null;
         settle();
         if (!now) return;
-        const { depth, rated, state } = now;
+        const { depth, rated, state, speed } = now;
         const strained = state === 'pressure' || state === 'disabled';
         hull.panel.dataset['phase'] = strained || now.hull < 0.3 ? 'low' : 'ready';
         hull.show(
-          `${String(depth)} / ${String(rated)} m`,
+          speed === undefined ? `${String(depth)} / ${String(rated)} m` : `${String(speed)} m/s`,
           state === 'disabled'
-            ? 'Hull lost'
-            : `${strained ? 'Limit · hull' : 'Hull'} ${String(Math.round(now.hull * 100))}%`,
+            ? speed === undefined
+              ? 'Hull lost'
+              : 'Frame broken'
+            : `${strained ? 'Limit · hull' : speed === undefined ? 'Hull' : 'Frame'} ${String(Math.round(now.hull * 100))}%`,
           now.hull,
         );
         const low = now.charge < 0.2;
@@ -323,14 +331,16 @@ export class SurveyGear implements GameSystem {
         lamp.intensity = 0;
         return;
       }
+      lamp.color.setHex(beam.tint ?? WATER_LAMP);
       lamp.distance = beam.metres;
       lamp.angle = 0.62;
-      lamp.intensity = 420;
+      lamp.intensity = 420 * (beam.power ?? 1);
       lamp.position.copy(beam.position);
       lamp.target.position.copy(beam.position).add(beam.direction);
       return;
     }
     lamp.angle = 0.48;
+    lamp.color.setHex(WATER_LAMP);
     const metres = this.fieldLamp();
     if (metres && !this.clock?.paused && this.input?.wasPressed('lamp')) this.lit = !this.lit;
     const field = this.lit && metres > 0;

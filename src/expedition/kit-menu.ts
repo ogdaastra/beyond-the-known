@@ -763,7 +763,7 @@ export class KitMenu implements GameSystem {
           'ul',
           '',
           ...[
-            `Hull ${share(hull)}, cell ${share(charge)}`,
+            `${definition.craft === 'strider' ? 'Frame' : 'Hull'} ${share(hull)}, cell ${share(charge)}`,
             ...describeVehicle({ ...definition, ...traits }),
           ].map((line) => el('li', '', line)),
         ),

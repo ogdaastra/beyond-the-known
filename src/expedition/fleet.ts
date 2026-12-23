@@ -148,6 +148,14 @@ export class Vessel {
   }
 }
 
+/** Charge a second from the film on a rover's roof in full daylight, and by night or in the dark. */
+const RAYS = 0.11;
+const DIM = 0.08;
+export const rays = ({ film }: Pick<VesselTraits, 'film'>, light: number): number =>
+  RAYS * film * Math.max(DIM, light);
+/** The least a rover keeps for itself before it charges what is in its cradle. */
+export const SPARE = 0.15;
+
 /** Where a new vehicle would go, and why it cannot. */
 export interface Launch {
   readonly definition: VehicleDefinition;
@@ -252,8 +260,8 @@ export class Fleet {
 
   /** Why it has to stay whole, or null. */
   hold(vessel: Vessel): string | null {
-    return vessel.piloted
-      ? 'You are at its controls.'
+    return vessel.piloted || vessel.aboard
+      ? 'You are aboard it.'
       : vessel.cradle
         ? 'Take what is in its cradle first.'
         : vessel.cargo.used
@@ -335,6 +343,13 @@ export class Fleet {
       this.berths().find(({ at }) => Math.hypot(at[0] - x, at[1] - y, at[2] - z) < 0.8) ?? null;
     const afloat = !vessel.berth && y > -FLOAT - 0.4;
     vessel.power.configure(vessel.traits.cell, afloat ? FILM : 0);
+  }
+  /** Time went by unseen, in this much daylight. Whatever stood in a dock is not counted here. */
+  pass(seconds: number, light: number): void {
+    for (const vessel of this.of('strider')) {
+      vessel.power.charge += rays(vessel.traits, light) * seconds;
+      if (vessel.cradle && vessel.charge > SPARE) vessel.cradle = { ...vessel.cradle, charge: 1 };
+    }
   }
   /** A dock was built or taken away. */
   moor(): void {

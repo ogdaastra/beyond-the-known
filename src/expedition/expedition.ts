@@ -581,6 +581,7 @@ export class Expedition {
     this.habitats.shine(light);
     for (const { power } of [this.craft, ...this.habitats.homes, ...this.fleet.vessels])
       power.charge = Math.max(0, power.charge + power.perSecond * seconds);
+    this.fleet.pass(seconds, light);
     this.habitats.shine(now);
     this.drive = 1;
   }

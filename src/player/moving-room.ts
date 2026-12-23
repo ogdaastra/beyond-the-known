@@ -31,6 +31,8 @@ const STOOP = 1.65;
 const NECK = 0.6;
 /** Radians of lean between which the whole view starts to go over with the hull. */
 const [EASY, STEEP] = [0.45, 1.2];
+/** Where somebody in a seat looks first. */
+const DASH = -0.15;
 /** Seconds to get into a seat, or out of one. */
 const SEATING = 0.5;
 /**
@@ -123,7 +125,6 @@ export class MovingRoom {
   }
   private look(yaw: number): void {
     this.yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
-    if (this.settling >= 1) this.pitch = 0;
     this.given = null;
   }
 
@@ -159,11 +160,15 @@ export class MovingRoom {
     if (this.given) {
       this.yaw += yaw - this.given[0];
       this.pitch += pitch - this.given[1];
-    }
+    } else this.pitch = pitch;
     this.pitch = MathUtils.clamp(this.pitch, -PITCH_LIMIT, PITCH_LIMIT);
     this.settling = Math.min(1, this.settling + dt / SEATING);
     if (!this.chair) this.walk(dt, stride);
-    else if (this.settling < 1) this.yaw -= Math.sin(this.yaw) * Math.min(1, 6 * dt);
+    else if (this.settling < 1) {
+      // Sitting down turns somebody to the front, with the dashboard under their eyes.
+      this.yaw -= Math.sin(this.yaw) * Math.min(1, 6 * dt);
+      this.pitch += (DASH - this.pitch) * Math.min(1, 6 * dt);
+    }
     this.settle();
     return this.show(dt, frame, still);
   }

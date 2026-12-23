@@ -337,6 +337,27 @@ export const vehicleSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<AudioC
       },
     },
   ],
+  [
+    // A stone under one wheel: the springs take it, and the lockers rattle. It comes too often
+    // for words.
+    audioCueId('rover_jolt'),
+    {
+      seconds: 0.7,
+      gain: 0.2,
+      voice: () => {
+        const random = noise(541);
+        const spring = ring(71, 30);
+        const locker = ring(690, 90);
+        return (t, dt) => {
+          const work = random();
+          return (
+            spring(work * hit(t, 0.01, 0.03), dt) * 13 +
+            locker(work * (hit(t, 0.07, 0.006) + 0.5 * hit(t, 0.15, 0.005)), dt) * 3
+          );
+        };
+      },
+    },
+  ],
   // Only the first pulse of a trip has words with it. The rest would bury every other caption.
   [audioCueId('sonar_ping_first'), { ...ping, caption: 'The sounder pings.' }],
   [audioCueId('sonar_ping'), ping],

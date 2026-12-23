@@ -607,9 +607,9 @@ export class Strider {
 
     if (this.touching) {
       const lost = Math.hypot(
-        velocity.x - (falling[0] ?? 0),
-        velocity.y - (falling[1] ?? 0),
-        velocity.z - (falling[2] ?? 0),
+        velocity.x - falling[0],
+        velocity.y - falling[1],
+        velocity.z - falling[2],
       );
       this.knock = Math.min(lost, before + 1);
       if (this.knock > BUMPER) this.harm = (this.knock - BUMPER) * 0.032 * traits.wear;
@@ -759,7 +759,6 @@ export class Strider {
     for (const reach of [1.2, 2.4 + pace * 0.45]) {
       const [px, pz] = [x + (nose.x / flat) * reach, z + (nose.z / flat) * reach];
       if (!this.land.charted(px + (nose.x / flat) * 1.5, pz + (nose.z / flat) * 1.5)) return 'edge';
-      if (!this.land.water(px, y - 4, pz)) continue;
       const bed = this.land.ray([px, y + 1, pz], DOWN, 9);
       const low = bed ? bed.point[1] : y - 8;
       if (this.land.water(px, low + 0.02, pz) > wade) return 'water';

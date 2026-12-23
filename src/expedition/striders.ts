@@ -20,7 +20,7 @@ import { MovingRoom, type Fixture } from '../player/moving-room';
 import type { Ride, Seat, Stride } from '../player/ride';
 import { Beacons } from './beacons';
 import type { Expedition } from './expedition';
-import { FLEET_LIMIT, type Launch, type Vessel } from './fleet';
+import { FLEET_LIMIT, rays, SPARE, type Launch, type Vessel } from './fleet';
 import { Headlights } from './headlights';
 import type { Reserve } from './reserve';
 import { BODY, LAMPS, RADIUS, Strider, type Pose, type Terrain, type Wheel } from './strider';
@@ -50,7 +50,7 @@ import './vehicles.css';
 type Triple = [number, number, number];
 type Instruments = NonNullable<GameEventMap['vehicle:instruments']>;
 type Phase = 'none' | 'entering' | 'aboard' | 'leaving';
-type Power = Pick<Reserve, 'draw'>;
+type Power = Pick<Reserve, 'draw' | 'charge' | 'capacity'>;
 
 interface PromptLabel {
   readonly text: string;
@@ -62,6 +62,8 @@ interface Registrar {
 }
 interface Beam {
   readonly on: boolean;
+  readonly power: number;
+  readonly tint: number;
   readonly metres: number;
   readonly position: Vector3;
   readonly direction: Vector3;
@@ -74,8 +76,8 @@ export interface Yard {
   open(vessel: Vessel): void;
   /** Power for a parked rover that stands near enough to somebody's home, or null. */
   grid(position: Vec3): Power | null;
-  /** Lie down until there is something to get up for. */
-  sleep(lit: boolean): void;
+  /** Lie down until there is something to get up for. A night in here is felt for some minutes. */
+  sleep(warm: () => boolean, minutes: number): void;
   still(): boolean;
 }
 
@@ -87,6 +89,8 @@ interface Machine {
   readonly off: Unsubscribe[];
   readonly was: { readonly at: Vector3; readonly turn: Quaternion };
   readonly pushed: Vector3;
+  /** Where it last stood parked. */
+  sound: Pose;
   readonly speed: Vector3;
   /** How far its door stands open. */
   door: number;
@@ -106,9 +110,6 @@ const RESERVE = 0.1;
 const THRIFT = { speed: 0.6, drain: 0.4, light: 0.6 } as const;
 const RESTART = 0.03;
 const LOW = 0.2;
-/** Charge a second from the film on its roof in full daylight, and what even a cloudy night gives. */
-const FILM = 0.11;
-const NIGHT_FILM = 0.08;
 const PATCH = 0.35;
 /** Metres a second at which it keeps a course with nobody at the wheel. */
 const AMBLE = 3.6;
@@ -116,9 +117,12 @@ const AMBLE = 3.6;
 const STOPPED = 0.4;
 const HOME_CHARGE = 1.2;
 const HOME_MEND = 0.012;
+/** The share of its charge that a home keeps back. */
+const HOME_KEEPS = 0.3;
 /** Seconds for its cradle to fill a flat drive, and the charge that takes. */
 const CRADLE_SECONDS = 20;
 const CRADLE_POWER = 10;
+const BUNK_MINUTES = 6;
 const HELP = 14;
 const VIEW = 420;
 const SHOVE = 0.05;
@@ -188,6 +192,7 @@ export class Striders implements GameSystem, AirPocket {
   private patience = 0;
   private asked: Wheel | null = null;
   private spent = false;
+  private settled = true;
   private wet = 0;
   private helpFor = 0;
   private told = '';
@@ -195,8 +200,12 @@ export class Striders implements GameSystem, AirPocket {
   private heard = -1;
   private closed = '';
   private jolted = 0;
+  /** Seconds since anything ahead last stopped it. */
+  private free = 0;
   private welcomed = false;
   private readonly warned = new Set<string>();
+  /** The time by the sky a frame ago. */
+  private hour: number | null = null;
 
   constructor(
     private readonly root: HTMLElement,
@@ -305,12 +314,15 @@ export class Striders implements GameSystem, AirPocket {
     const { vessel } = this;
     if (!vessel || !this.inside) return null;
     this.lamp.on = vessel.lights && this.live(vessel);
+    this.lamp.power = 1.7 - 1.5 * (this.services?.sky?.daylight ?? 1);
     this.lamp.metres = vessel.traits.lightMetres * (vessel.charge < RESERVE ? THRIFT.light : 1);
     // On foot in the cabin, their own lamp is theirs again once the rover's are off.
     return this.lamp.on || this.driving ? this.lamp : null;
   };
   private readonly lamp = {
     on: false,
+    power: 1,
+    tint: 0xffeccb,
     metres: 0,
     position: new Vector3(),
     direction: new Vector3(0, 0, -1),
@@ -409,6 +421,7 @@ export class Striders implements GameSystem, AirPocket {
       off: [],
       was: { at: motion.position.clone(), turn },
       pushed: new Vector3(),
+      sound: motion.capture(),
       speed: new Vector3(),
       door: 0,
       sky: 1,
@@ -476,6 +489,7 @@ export class Striders implements GameSystem, AirPocket {
   private resume(services: GameServices): void {
     this.clear();
     this.empty();
+    this.hour = null;
     const fleet = this.kit.fleet.of(CRAFT);
     const vessel = fleet.find(({ piloted, aboard }) => piloted || aboard);
     this.changed();
@@ -565,6 +579,7 @@ export class Striders implements GameSystem, AirPocket {
         break;
       case 'seat':
         this.room?.sit(EYE);
+        this.settled = false;
         vessel.piloted = true;
         vessel.aboard = null;
         this.helpFor = HELP;
@@ -583,7 +598,7 @@ export class Striders implements GameSystem, AirPocket {
         break;
       case 'bunk':
         if (this.rolling) this.cue('denied');
-        else this.yard.sleep(vessel.lit && this.live(vessel));
+        else this.yard.sleep(() => this.live(vessel), BUNK_MINUTES);
         break;
       case 'door':
         this.leave();
@@ -893,8 +908,8 @@ export class Striders implements GameSystem, AirPocket {
     return (this.asked = wheel);
   }
 
-  /** One step over the ground, and what it costs. */
-  private roll(vessel: Vessel, machine: Machine, dt: number, wheel: Wheel | null): void {
+  /** One step over the ground, and what it costs. True once it has come to rest. */
+  private roll(vessel: Vessel, machine: Machine, dt: number, wheel: Wheel | null): boolean {
     const { motion, was } = machine;
     was.at.copy(motion.position);
     was.turn.copy(motion.turn);
@@ -923,11 +938,12 @@ export class Striders implements GameSystem, AirPocket {
     this.jolted -= dt;
     if (motion.knock > 2 && this.jolted <= 0) {
       this.jolted = 0.6;
-      this.cue(motion.harm > 0 ? 'hull_bump' : 'hull_creak');
+      this.cue(motion.harm > 0 ? 'hull_bump' : 'rover_jolt');
     }
     if (motion.harm > 0 && !vessel.broken) {
-      vessel.hull = Math.max(0, vessel.hull - motion.harm);
-      if (vessel.broken) {
+      const left = vessel.hull - motion.harm;
+      vessel.hull = Math.max(0, left);
+      if (left <= 0) {
         this.cue('hull_breach');
         this.notify(
           `The ${vessel.name}'s frame has given way. It will still limp home. Seal paste on its side mends it.`,
@@ -939,7 +955,20 @@ export class Striders implements GameSystem, AirPocket {
       this.cue('rover_arms', manned ? null : vessel.position);
       if (manned) this.notify(`The ${vessel.name} is getting itself back on its wheels.`);
     }
+    this.rescue(machine);
     this.note(vessel, motion);
+    return motion.asleep;
+  }
+
+  /** Nothing should ever fall through the land. If it does, it is put back on top of it. */
+  private rescue(machine: Machine): void {
+    const { motion, was } = machine;
+    const { x, y, z } = motion.position;
+    if (motion.velocity.y > -9 || this.land.ray([x, y + 1, z], DOWN, 200)) return;
+    const pose = this.stand(x, z, motion.heading) ?? machine.sound;
+    motion.place(pose);
+    was.at.copy(motion.position);
+    was.turn.copy(motion.turn);
   }
 
   fixedUpdate(dt: number): void {
@@ -951,8 +980,8 @@ export class Striders implements GameSystem, AirPocket {
     for (const [other, machine] of this.machines) {
       if (other === this.vessel || machine.motion.asleep) continue;
       if (services.world.heightAt(other.position[0], other.position[2]) === null) continue;
-      this.roll(other, machine, dt, null);
-      if (!machine.motion.asleep) continue;
+      if (!this.roll(other, machine, dt, null)) continue;
+      machine.sound = machine.motion.capture();
       machine.was.at.copy(machine.motion.position);
       machine.was.turn.copy(machine.motion.turn);
       this.changed();
@@ -1111,7 +1140,11 @@ export class Striders implements GameSystem, AirPocket {
   }
 
   /** Daylight on the film, power from a home close by, and a drive that fills up in the cradle. */
-  private park({ world }: GameServices, dt: number, daylight: number): void {
+  private park({ world, sky }: GameServices, dt: number, daylight: number): void {
+    // Somebody slept. The cable was in all that time.
+    const now = sky?.seconds ?? 0;
+    const slept = this.hour === null || now - this.hour < 30 ? 0 : now - this.hour;
+    this.hour = now;
     for (const [vessel, machine] of this.machines) {
       const { motion } = machine;
       const { power, traits } = vessel;
@@ -1122,23 +1155,32 @@ export class Striders implements GameSystem, AirPocket {
         machine.sky = world.groundAt?.(x, z, y + 0.5)?.open ?? 1;
         const before = machine.fed;
         machine.fed = motion.asleep ? this.yard.grid([x, y, z]) : null;
-        if (machine.fed && !before && vessel === this.vessel)
-          this.notify('Parked close enough to run a cable. The home is charging it.');
+        if (machine.fed && !before && vessel === this.vessel && vessel.charge < 1)
+          this.warn(
+            'cable',
+            true,
+            false,
+            'Parked close enough to run a cable. It is charging now.',
+          );
       }
-      let gained = FILM * traits.film * Math.max(NIGHT_FILM, daylight * machine.sky) * dt;
+      let gained = rays(traits, daylight * machine.sky) * dt;
       const { fed } = machine;
-      if (fed) {
-        const wanted = Math.min(power.capacity - power.charge, HOME_CHARGE * dt);
+      // Never the last of what a home lives on.
+      if (fed && fed.charge > fed.capacity * HOME_KEEPS) {
+        const spare = fed.charge - fed.capacity * HOME_KEEPS;
+        const wanted = Math.min(spare, power.capacity - power.charge, HOME_CHARGE * (dt + slept));
         if (wanted > 0 && fed.draw(wanted)) gained += wanted;
         if (vessel.hull < 1 && fed.draw(HOME_MEND * 12 * dt)) {
-          vessel.hull = Math.min(1, vessel.hull + HOME_MEND * dt);
+          const before = Math.ceil(vessel.hull * 100);
+          vessel.hull = Math.min(1, vessel.hull + HOME_MEND * (dt + slept));
+          if (Math.ceil(vessel.hull * 100) !== before) this.interactions.relabel();
           if (vessel.hull >= 1) this.tell(vessel, 'repaired');
         }
       }
       power.charge += gained;
       if (motion.asleep) machine.flow += (gained / dt - machine.flow) * Math.min(1, 2 * dt);
       const { cradle } = vessel;
-      if (!cradle || cradle.charge >= 1 || vessel.charge < 0.15) continue;
+      if (!cradle || cradle.charge >= 1 || vessel.charge < SPARE) continue;
       const step = Math.min(1 - cradle.charge, dt / CRADLE_SECONDS);
       if (!power.draw(step * CRADLE_POWER)) continue;
       vessel.cradle = { ...cradle, charge: cradle.charge + step };
@@ -1151,17 +1193,19 @@ export class Striders implements GameSystem, AirPocket {
     const { motion } = machine;
     if (this.phase === 'aboard') {
       if (this.driving) {
-        if (input.wasPressed('interact')) {
+        // The press that sat them down is not the one that gets them up.
+        if (this.settled && input.wasPressed('interact')) {
           this.room?.rise(BESIDE);
           vessel.piloted = false;
           this.interactions.relabel();
         } else if (input.wasPressed('use_equipment')) this.keep(!this.course);
+        this.settled = true;
       }
       if (this.driving ? input.wasPressed('lamp') : vessel.lights && input.wasPressed('lamp')) {
         vessel.lights = !vessel.lights;
         this.cue('helm_switch');
       }
-      this.caution(vessel, motion);
+      this.caution(vessel, motion, dt);
     }
     const dip =
       this.phase === 'entering'
@@ -1191,8 +1235,11 @@ export class Striders implements GameSystem, AirPocket {
     this.services?.bus.emit('shelter:changed', { inside, powered });
   }
 
-  private caution(vessel: Vessel, motion: Strider): void {
+  private caution(vessel: Vessel, motion: Strider, dt: number): void {
     const { charge, traits } = vessel;
+    // It creeps back and forth against whatever stops it. That is still the same stop.
+    this.free = motion.halt === null ? this.free + dt : 0;
+    const free = this.free > 4;
     this.warn(
       'low',
       charge < LOW && charge > RESERVE,
@@ -1214,13 +1261,13 @@ export class Striders implements GameSystem, AirPocket {
     this.warn(
       'water',
       motion.halt === 'water' && !this.course,
-      motion.halt === null,
+      free,
       `Too deep to wade. It can take ${traits.depth.toFixed(1)} metres.`,
     );
     this.warn(
       'edge',
       motion.halt === 'edge' && !this.course,
-      motion.halt === null,
+      free,
       'Nothing past here is charted. Turn back.',
     );
   }
