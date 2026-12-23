@@ -182,6 +182,48 @@ const surface = `
   }
 `;
 
+// The colour map is laid flat over the ground, so a steep face would smear it into long streaks.
+// Lay it against the two upright planes there instead.
+const onSteep = `
+  #ifdef FLAT_SHADED
+    vec3 outward = normalize(cross(dFdx(seaPosition), dFdy(seaPosition)));
+  #else
+    vec3 outward = normalize(vNormal) * mat3(viewMatrix);
+  #endif
+  #ifdef USE_MAP
+    vec4 sampledDiffuseColor = texture2D(map, vMapUv);
+    #ifdef BTK_PROJECT
+      sampledDiffuseColor = texture2D(map, seaPosition.xz * 0.31);
+      const float laid = 0.31;
+      float steep = 1.0 - smoothstep(0.5, 0.8, abs(outward.y));
+    #else
+      const float laid = 0.125;
+      float steep = 1.0 - smoothstep(0.66, 0.86, abs(outward.y));
+    #endif
+    if (fineRelief) {
+      vec2 across = abs(outward.xz);
+      float along = smoothstep(0.38, 0.62, across.x / max(across.x + across.y, 0.001));
+      vec4 upright = mix(texture2D(map, seaPosition.xy * laid), texture2D(map, seaPosition.zy * laid), along);
+      sampledDiffuseColor = mix(sampledDiffuseColor, upright, steep);
+    }
+    diffuseColor *= sampledDiffuseColor;
+  #endif
+  #ifndef BTK_PROJECT
+    // Something thin grows over most open ground, in patches that only thin out near the paths.
+    float mat1 = texture2D(coastRelief, seaPosition.xz * 0.0137).b * 0.62
+      + texture2D(coastRelief, seaPosition.zx * 0.047 + 0.3).b * 0.38
+      + 0.24 * (texture2D(coastRelief, seaPosition.xz * 0.37).b - 0.5);
+    float level = clamp(outward.y, 0.0, 1.0);
+    float above = smoothstep(1.3, 3.2, seaPosition.y), below = smoothstep(1.4, 4.5, -seaPosition.y);
+    float felt = smoothstep(0.50, 0.62, mat1) * smoothstep(0.62, 0.9, level);
+    float rust = smoothstep(0.55, 0.42, mat1) * smoothstep(0.4, 0.8, level);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.63, 0.66, 0.50), 0.72 * felt * above);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.88, 0.68, 0.60), 0.5 * rust * above);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.50, 0.66, 0.44), 0.8 * felt * below);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.95, 0.62, 0.86), 0.55 * rust * below);
+  #endif
+`;
+
 export function createRelief() {
   let map: DataTexture | undefined;
   let contact: DataTexture | undefined;
@@ -220,6 +262,8 @@ export function createRelief() {
       shader.fragmentShader =
         'uniform sampler2D coastRelief;\nuniform bool fineRelief;\nuniform float wetness, wetTime, wetFall;\nuniform vec3 wetSheen;\n' +
         shader.fragmentShader.replace('#include <normal_fragment_maps>', surface);
+      if (material.defines['BTK_STONE'] === 0 || 'BTK_PROJECT' in material.defines)
+        shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', onSteep);
       if (contact && material.defines['BTK_STONE'] === 0) {
         shader.uniforms['groundContact'] = { value: contact };
         shader.fragmentShader =

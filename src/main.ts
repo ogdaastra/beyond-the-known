@@ -110,6 +110,7 @@ import { Wildlife } from './gameplay/wildlife';
 import { LivingLand, LivingSea, drifters, type LandSenses, type Lamp } from './wildlife';
 import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
+import { Scenery } from './scenery';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { mountReturn, returnTarget } from './world/homeward';
@@ -138,7 +139,11 @@ declare global {
     /** Read-only status for automated browser tests. */
     __BTK_STATUS__?: BootStatus;
     /** Full service access for debugging; only with ?debug or in dev builds. */
-    __BTK__?: GameServices & { livingSea?: LivingSea; livingLand?: LivingLand };
+    __BTK__?: GameServices & {
+      livingSea?: LivingSea;
+      livingLand?: LivingLand;
+      scenery?: Scenery;
+    };
   }
 }
 
@@ -364,29 +369,27 @@ async function boot(): Promise<void> {
   let habitats: HabitatSystem | undefined;
   let builder: Builder | undefined;
   let vehicles: Vehicles | undefined;
+  const keptOpen = streamed
+    ? keepOpen(content.bundle, [
+        {
+          at: [craftOrigin[0], craftOrigin[2]],
+          radius: 5.5,
+          reason: 'The survey craft needs space around it.',
+        },
+        {
+          at: [streamed.spawnPoint()[0], streamed.spawnPoint()[2]],
+          radius: 3,
+          reason: 'Too close to the landing place.',
+        },
+        ...shelfPassages.map(({ position: [x, , z] }) => ({
+          at: [x, z] as const,
+          radius: 9,
+          reason: 'That would block the way through.',
+        })),
+      ])
+    : [];
   const kit = streamed
-    ? new Expedition(
-        content.bundle,
-        bus,
-        () => clock.elapsed,
-        keepOpen(content.bundle, [
-          {
-            at: [craftOrigin[0], craftOrigin[2]],
-            radius: 5.5,
-            reason: 'The survey craft needs space around it.',
-          },
-          {
-            at: [streamed.spawnPoint()[0], streamed.spawnPoint()[2]],
-            radius: 3,
-            reason: 'Too close to the landing place.',
-          },
-          ...shelfPassages.map(({ position: [x, , z] }) => ({
-            at: [x, z] as const,
-            radius: 9,
-            reason: 'That would block the way through.',
-          })),
-        ]),
-      )
+    ? new Expedition(content.bundle, bus, () => clock.elapsed, keptOpen)
     : undefined;
   if (kit) {
     persistence.register(kit.saveProvider());
@@ -896,6 +899,15 @@ async function boot(): Promise<void> {
     if (pod) audio.followSwimmers(pod.members.map(({ voice }) => voice));
   }
   if (streamed)
+    systems.push(
+      new Scenery({
+        open: keptOpen,
+        built: () => habitats?.windows ?? [],
+        still: () => settings.values.reducedMotion,
+        stone: (material) => finish?.(material, 'rock'),
+      }),
+    );
+  if (streamed)
     render.enableBasin(
       [
         ...basinStones,
@@ -945,10 +957,12 @@ async function startScene(
   if (import.meta.env.DEV || params.has('debug')) {
     const livingSea = systems.find((system) => system instanceof LivingSea);
     const livingLand = systems.find((system) => system instanceof LivingLand);
+    const scenery = systems.find((system) => system instanceof Scenery);
     window.__BTK__ = Object.assign(
       services,
       livingSea && { livingSea },
       livingLand && { livingLand },
+      scenery && { scenery },
     );
     console.info('[debug] services exposed as window.__BTK__');
   }

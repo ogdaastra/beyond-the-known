@@ -1,0 +1,592 @@
+import {
+  Color,
+  DynamicDrawUsage,
+  Frustum,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Matrix4,
+  Quaternion,
+  Sphere,
+  Vector3,
+  type BufferGeometry,
+  type MeshBasicMaterial,
+  type MeshLambertMaterial,
+} from 'three';
+import {
+  SYSTEM_ORDER,
+  type ColliderHandle,
+  type GameServices,
+  type GameSystem,
+  type QualityPreset,
+  type Unsubscribe,
+  type Vec3,
+} from '../contracts';
+import { clamp, dice, mix, smooth } from './growth';
+import { heightFor, kinds, type Kind, type Spot } from './kinds';
+import { Openings, drift, type Clear } from './places';
+import { poolSkin, shared, skin } from './skin';
+import { pool } from './stone-forms';
+
+/** Metres across one square of ground. Growth is planted and culled a square at a time. */
+const SQUARE = 16;
+/** The first two regions. */
+const FIELD = { minX: -128, maxX: 128, minZ: -256, maxZ: 128 } as const;
+const HOLLOW_REACH = 44;
+/** How much of it each preset grows, how far off it is drawn, and how far the full shapes last. */
+const PRESETS: Readonly<Record<QualityPreset, readonly [share: number, reach: number]>> = {
+  low: [0.34, 0.62],
+  medium: [0.8, 1],
+  high: [1, 1.4],
+};
+
+interface Plot {
+  readonly x: number;
+  readonly z: number;
+  readonly middle: Vector3;
+  radius: number;
+  /** Matrices of every kind that took here, in random order. Null until the ground is known. */
+  grown: (Float32Array | null)[] | null;
+  /** The same, less whatever a room now stands on. */
+  shown: (Float32Array | null)[];
+  hollows: Float32Array | null;
+  halos: Float32Array | null;
+  /** Colours of the same. */
+  lights: Float32Array | null;
+  solids: ColliderHandle[];
+}
+
+interface Bed {
+  readonly kind: Kind;
+  readonly material: MeshLambertMaterial;
+  readonly full: InstancedMesh<BufferGeometry, MeshLambertMaterial>;
+  readonly plain: InstancedMesh<BufferGeometry, MeshLambertMaterial>;
+}
+
+/** A room, as something that growth cannot be inside. */
+export interface Built {
+  readonly position: Vec3;
+  readonly size: number;
+}
+
+export interface SceneryOptions {
+  /** Finds, wreckage and landings that have to be left open. */
+  readonly open: readonly Clear[];
+  readonly built: () => readonly Built[];
+  readonly still: () => boolean;
+  /** Puts the coast's own stone on a material. */
+  readonly stone?: (material: MeshLambertMaterial) => void;
+}
+
+/**
+ * Everything that grows or lies on the open ground of the first two regions and that nobody has to
+ * find: what makes a shore look like a shore between one landmark and the next.
+ */
+export class Scenery implements GameSystem {
+  readonly id = 'scenery';
+  // After the camera has settled for this frame, and before it is drawn.
+  readonly order = SYSTEM_ORDER.render - 2;
+  private services: GameServices | null = null;
+  private readonly beds: Bed[] = [];
+  private hollows: InstancedMesh<BufferGeometry, MeshBasicMaterial> | null = null;
+  private halos: InstancedMesh<BufferGeometry, MeshBasicMaterial> | null = null;
+  readonly plots: Plot[] = [];
+  private readonly all = shared();
+  private readonly off: Unsubscribe[] = [];
+  private readonly frustum = new Frustum();
+  private readonly view = new Matrix4();
+  private readonly sphere = new Sphere();
+  private readonly lastAt = new Vector3(Infinity, 0, 0);
+  private readonly lastWay = new Vector3();
+  private readonly way = new Vector3();
+  private waiting: Plot[] = [];
+  private stale = true;
+  private rooms = '';
+  private built: readonly Built[] = [];
+  private preset: QualityPreset = 'medium';
+  private open: readonly Clear[] = [];
+
+  constructor(private readonly options: SceneryOptions) {}
+
+  init(services: GameServices): void {
+    this.services = services;
+    const { render, bus, content } = services;
+    this.preset = render.quality.preset;
+    this.open = [
+      ...this.options.open,
+      // Animals that live on the ground need to be seen on it.
+      ...(content.bundle.creatures ?? []).flatMap(({ grounds, habit }) =>
+        habit === 'burrows' || habit === 'comes_with_rain'
+          ? (grounds ?? []).map(({ at: [x, , z], radius }) => ({
+              at: [x, z] as const,
+              radius: radius * 0.45,
+            }))
+          : [],
+      ),
+    ];
+    for (const kind of kinds) {
+      const material = skin(kind, this.all);
+      if (kind.stone) this.options.stone?.(material);
+      const mesh = (far: boolean) => {
+        const made = new InstancedMesh(kind.form(far), material, kind.most);
+        made.name = `scenery-${kind.name}${far ? '-far' : ''}`;
+        made.instanceMatrix.setUsage(DynamicDrawUsage);
+        made.frustumCulled = false;
+        made.count = 0;
+        made.visible = false;
+        render.add(made, 'world');
+        return made;
+      };
+      this.beds.push({ kind, material, full: mesh(false), plain: mesh(true) });
+    }
+    const flat = (name: string, light: boolean) => {
+      const made = new InstancedMesh(
+        light ? pool([1, 1, 1], 0.34) : pool([0.02, 0.02, 0.04], 0.6),
+        poolSkin(this.all, HOLLOW_REACH, light),
+        light ? 1600 : 2800,
+      );
+      made.name = name;
+      made.instanceMatrix.setUsage(DynamicDrawUsage);
+      made.frustumCulled = false;
+      made.renderOrder = -1;
+      made.visible = false;
+      return made;
+    };
+    this.hollows = flat('scenery-hollows', false);
+    this.halos = flat('scenery-halos', true);
+    this.halos.instanceColor = new InstancedBufferAttribute(
+      new Float32Array(this.halos.instanceMatrix.count * 3),
+      3,
+    ).setUsage(DynamicDrawUsage);
+    render.add(this.hollows, 'world');
+    render.add(this.halos, 'world');
+
+    for (let x = FIELD.minX; x < FIELD.maxX; x += SQUARE)
+      for (let z = FIELD.minZ; z < FIELD.maxZ; z += SQUARE)
+        this.plots.push({
+          x,
+          z,
+          middle: new Vector3(x + SQUARE / 2, 0, z + SQUARE / 2),
+          radius: SQUARE,
+          grown: null,
+          shown: [],
+          hollows: null,
+          halos: null,
+          lights: null,
+          solids: [],
+        });
+    this.waiting = [...this.plots];
+    this.off.push(
+      bus.on('engine:quality-changed', ({ preset }) => {
+        this.preset = preset;
+        this.stale = true;
+        this.fit();
+      }),
+    );
+    this.fit();
+    // Behind the loading screen, so that nobody watches it come up.
+    const [x, , z] = services.world.spawnPoint();
+    this.lastAt.set(x, 0, z);
+    this.plant(400);
+    this.lastAt.set(Infinity, 0, 0);
+  }
+
+  private fit(): void {
+    const [, reach] = PRESETS[this.preset];
+    const set = (material: MeshLambertMaterial | MeshBasicMaterial, metres: number) => {
+      (material.userData['reach'] as { value: number }).value = metres * reach;
+    };
+    for (const { kind, material } of this.beds) set(material, kind.reach);
+    if (this.hollows) set(this.hollows.material, HOLLOW_REACH);
+    if (this.halos) set(this.halos.material, HOLLOW_REACH);
+  }
+
+  /** Grow the nearest squares first, for no longer than `budget` milliseconds. */
+  private plant(budget: number): void {
+    const { services, waiting, lastAt } = this;
+    if (!services || !waiting.length) return;
+    const from = lastAt.x === Infinity ? services.render.camera.position : lastAt;
+    const range = (plot: Plot) => (plot.middle.x - from.x) ** 2 + (plot.middle.z - from.z) ** 2;
+    waiting.sort((a, b) => range(b) - range(a));
+    const until = performance.now() + budget;
+    const again: Plot[] = [];
+    while (waiting.length && performance.now() < until) {
+      const plot = waiting.pop();
+      if (!plot) break;
+      if (services.world.heightAt(plot.middle.x, plot.middle.z) === null) {
+        // Its ground is not here yet, and nothing further off is likely to be.
+        again.push(plot);
+        if (again.length > 24) break;
+        continue;
+      }
+      this.grow(services, plot);
+      this.stale = true;
+    }
+    waiting.push(...again);
+  }
+
+  private grow({ world, physics }: GameServices, plot: Plot): void {
+    const openings = new Openings(this.open, [plot.middle.x, plot.middle.z], SQUARE * 0.71);
+    const [soft, bright, tones]: [number[], number[], number[]] = [[], [], []];
+    const tone = new Color();
+    let [low, high] = [Infinity, -Infinity];
+    const matrix = new Matrix4();
+    const turn = new Quaternion();
+    const spin = new Quaternion();
+    const size = new Vector3();
+    const at = new Vector3();
+    const normal = new Vector3();
+    const upright = new Vector3(0, 1, 0);
+    const [side, down] = [new Vector3(), new Vector3()];
+    const covered = (x: number, y: number, z: number, tall: number) =>
+      physics.raycast([x, y + tall + 0.4, z], [0, -1, 0], tall + 0.34, ['static']) !== null;
+    // Big things first. What is small then grows between them.
+    const taken: { x: number; z: number; r: number }[] = [];
+    const order = [...kinds.keys()].sort(
+      (a, b) => (kinds[b]?.solid ? 1 : 0) - (kinds[a]?.solid ? 1 : 0),
+    );
+    const grown: (Float32Array | null)[] = kinds.map(() => null);
+    for (const k of order) {
+      const kind = kinds[k];
+      if (!kind) continue;
+      const roll = dice(
+        Math.imul(plot.x + 997, 73856093) ^
+          Math.imul(plot.z + 499, 19349663) ^
+          Math.imul(k + 1, 83492791),
+      );
+      const rows: number[][] = [];
+      for (let n = 0; n < kind.tries; n++) {
+        const cx = plot.x + SQUARE * roll();
+        const cz = plot.z + SQUARE * roll();
+        const lots = 1 + Math.floor(roll() * (kind.cluster?.[0] ?? 1));
+        const luck = roll();
+        const first = this.look(world, cx, cz, normal);
+        if (!first || luck > kind.chance(first)) {
+          continue;
+        }
+        const [own, spread] = [roll(), kind.cluster?.[1] ?? 0];
+        for (let i = 0; i < lots; i++) {
+          const angle = roll() * Math.PI * 2;
+          const far = i ? spread * Math.sqrt(roll()) : 0;
+          const [lot, wide, yaw, tilt] = [roll(), roll(), roll(), roll()];
+          const [x, z] = [cx + Math.cos(angle) * far, cz + Math.sin(angle) * far];
+          const spot = i ? this.look(world, x, z, normal) : first;
+          if (!spot || (i && kind.chance(spot) < 0.08)) continue;
+          // One large one, and smaller ones around it.
+          const tall = heightFor(kind, i ? lot * 0.6 * own : own, spot.y);
+          const girth = tall * mix(kind.girth?.[0] ?? 1, kind.girth?.[1] ?? 1, wide);
+          const solid = kind.solid && tall >= kind.solid.from;
+          const bulk = solid ? girth * Math.max(kind.solid.half[0], kind.solid.half[2]) : 0;
+          if (
+            openings.room(x, z, !!kind.tall || tall > 2.4) <
+            kind.clear * Math.min(1, 0.4 + tall / 2) + bulk
+          )
+            continue;
+          if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + bulk * 0.6)) continue;
+          const top = Math.min(tall, 7);
+          if (covered(x, spot.y, z, top)) continue;
+          if (
+            (kind.tall || solid) &&
+            [0, 1, 2, 3].some((q) =>
+              covered(
+                x + Math.cos(q * 1.571) * Math.max(0.5, bulk * 1.2),
+                spot.y,
+                z + Math.sin(q * 1.571) * Math.max(0.5, bulk * 1.2),
+                top,
+              ),
+            )
+          )
+            continue;
+          low = Math.min(low, spot.y);
+          high = Math.max(high, spot.y + tall);
+          this.look(world, x, z, normal);
+          at.set(x, spot.y, z);
+          const heading = kind.across
+            ? 0.5 + 0.7 * (yaw - 0.5) + (yaw > 0.5 ? Math.PI : 0)
+            : yaw * Math.PI * 2;
+          if (kind.stance === 'hang') {
+            down.set(normal.x, 0, normal.z);
+            if (down.lengthSq() < 1e-6) down.set(1, 0, 0);
+            down.addScaledVector(normal, -down.dot(normal)).normalize();
+            side.crossVectors(normal, down).normalize();
+            matrix.makeBasis(side, normal, down);
+            turn.setFromRotationMatrix(matrix);
+          } else {
+            spin.setFromAxisAngle(upright, heading);
+            // Stone sits into the slope a little. What grows only leans with it.
+            const lean = kind.stance === 'ground' ? 1 : kind.stone ? 0.45 : 0.16;
+            down.copy(upright).lerp(normal, lean).normalize();
+            if (kind.stance !== 'ground')
+              down.x += (tilt - 0.5) * (kind.stone ? 0.22 : kind.tall ? 0.08 : 0.2);
+            turn.setFromUnitVectors(upright, down.normalize()).multiply(spin);
+          }
+          // Uphill of the middle a wide foot would hang in the air, so sink it by the fall across it.
+          const slope = Math.sqrt(Math.max(0, 1 - spot.up * spot.up)) / Math.max(0.3, spot.up);
+          const sunk = kind.stance === 'ground' || kind.stance === 'hang' ? 0 : slope * girth;
+          at.y -= Math.min(
+            tall * 0.3,
+            sunk * (kind.stone ? 0.24 : (kind.shade ?? 0) * 0.22 + 0.03),
+          );
+          size.set(girth, tall, girth);
+          if (kind.stance === 'ground') size.y = Math.min(tall, 0.8);
+          matrix.compose(at, turn, size);
+          rows.push(matrix.toArray());
+          if (solid) {
+            const [hx, hy, hz] = kind.solid.half;
+            taken.push({ x, z, r: girth * Math.max(hx, hz) });
+            plot.solids.push(
+              physics.addCollider({
+                group: 'static',
+                shape: { kind: 'box', halfExtents: [girth * hx, tall * hy, girth * hz] },
+                position: [at.x, at.y + tall * hy * 0.96, at.z],
+                turn: heading,
+              }),
+            );
+          }
+          const shade = (kind.shade ?? 0) * girth;
+          if (shade > 0.16) {
+            spin.setFromUnitVectors(upright, normal);
+            at.set(x, spot.y, z).addScaledVector(normal, 0.035);
+            size.set(shade, 1, shade);
+            matrix.compose(at, spin, size);
+            soft.push(...matrix.elements);
+          }
+          const halo = (kind.halo ?? 0) * girth;
+          if (halo > 0.3) {
+            spin.setFromUnitVectors(upright, normal);
+            at.set(x, spot.y, z).addScaledVector(normal, 0.05);
+            size.set(halo, 1, halo);
+            bright.push(...matrix.compose(at, spin, size).elements);
+            tones.push(...tone.setHex(kind.glow ?? 0xffffff).toArray());
+          }
+        }
+      }
+      if (rows.length) {
+        // Shuffled, so that any share of them from the front is spread over the whole square.
+        for (let i = rows.length - 1; i > 0; i--) {
+          const j = Math.floor(roll() * (i + 1));
+          const [a, b] = [rows[i], rows[j]];
+          if (a && b) [rows[i], rows[j]] = [b, a];
+        }
+        grown[k] = new Float32Array(rows.flat());
+      }
+    }
+    if (low === Infinity) [low, high] = [0, 0];
+    plot.middle.y = (low + high) / 2;
+    plot.radius = Math.hypot(SQUARE * 0.71 + 2, (high - low) / 2 + 1);
+    plot.grown = grown;
+    plot.hollows = soft.length ? new Float32Array(soft) : null;
+    plot.halos = bright.length ? new Float32Array(bright) : null;
+    plot.lights = tones.length ? new Float32Array(tones) : null;
+    this.clearRooms(plot);
+  }
+
+  /** What the ground is like here. Writes which way it faces into `normal`. */
+  private look(world: GameServices['world'], x: number, z: number, normal: Vector3): Spot | null {
+    if (x <= FIELD.minX || x >= FIELD.maxX || z <= FIELD.minZ || z >= FIELD.maxZ) return null;
+    const y = world.heightAt(x, z);
+    const [e, w] = [world.heightAt(x + 0.6, z), world.heightAt(x - 0.6, z)];
+    const [s, n] = [world.heightAt(x, z + 0.6), world.heightAt(x, z - 0.6)];
+    if (y === null || e === null || w === null || s === null || n === null) return null;
+    normal.set(w - e, 1.2, n - s).normalize();
+    return {
+      x,
+      y,
+      z,
+      up: normal.y,
+      broad: drift(x, z, 46, 3),
+      patch: drift(x, z, 19, 11),
+      tuft: drift(x, z, 7, 29),
+    };
+  }
+
+  /** Leave out whatever would come up through the floor of a room. */
+  private clearRooms(plot: Plot): void {
+    const { built } = this;
+    const beside = built.filter(
+      ({ position: [x, , z], size }) =>
+        Math.hypot(x - plot.middle.x, z - plot.middle.z) < size * 1.5 + SQUARE,
+    );
+    const all = plot.grown ?? [];
+    if (!beside.length) {
+      plot.shown = all;
+      return;
+    }
+    plot.shown = all.map((rows) => {
+      if (!rows) return null;
+      const kept: number[] = [];
+      for (let i = 0; i < rows.length; i += 16) {
+        const [x, z] = [rows[i + 12] ?? 0, rows[i + 14] ?? 0];
+        const wide = Math.hypot(rows[i] ?? 0, rows[i + 1] ?? 0, rows[i + 2] ?? 0);
+        const inside = beside.some(
+          ({ position, size }) =>
+            Math.hypot(position[0] - x, position[2] - z) <
+            size * 1.32 + 0.4 + Math.min(1, wide * 0.4),
+        );
+        if (!inside) kept.push(...rows.subarray(i, i + 16));
+      }
+      return kept.length ? new Float32Array(kept) : null;
+    });
+  }
+
+  private watchRooms(): void {
+    const built = this.options.built();
+    let key = '';
+    for (const { position, size } of built)
+      key += `${position[0].toFixed(1)},${position[2].toFixed(1)},${size.toFixed(1)};`;
+    if (key === this.rooms) return;
+    this.rooms = key;
+    this.built = built.map(({ position, size }) => ({ position: [...position], size }));
+    for (const plot of this.plots) if (plot.grown) this.clearRooms(plot);
+    this.stale = true;
+  }
+
+  update(dt: number): void {
+    const { services, all, options } = this;
+    if (!services) return;
+    const { camera } = services.render;
+    const { sky, clock } = services;
+    const still = options.still();
+    if (!clock.paused) all.growTime.value = (all.growTime.value + dt * (still ? 0.25 : 1)) % 3600;
+    const wind = sky?.wind ?? 0.3;
+    const [wx, wz] = sky?.drift ?? [0.7, 0.7];
+    all.growWind.value.set(
+      wx,
+      wz,
+      (still ? 0.05 : 0.09) + (still ? 0.06 : 0.42) * wind,
+      still ? 0.12 : 0.62,
+    );
+    all.growBy.value.set(camera.position.x, camera.position.y - 1.6, camera.position.z);
+    const day = sky?.daylight ?? 1;
+    const dark = 1 - smooth(day, 0.03, 0.42);
+    if (dark > 0.01 !== all.growDark.value > 0.01) this.stale = true;
+    all.growDark.value = dark;
+    all.growSun.value = clamp(day);
+    this.watchRooms();
+    // Keep up with somebody moving fast, and otherwise cost next to nothing.
+    if (this.waiting.length) this.plant(this.stale ? 5 : 2.5);
+    camera.updateMatrixWorld();
+    camera.getWorldDirection(this.way);
+    if (
+      !this.stale &&
+      this.lastAt.distanceToSquared(camera.position) < 1.4 &&
+      this.lastWay.dot(this.way) > 0.9986
+    )
+      return;
+    this.gather();
+  }
+
+  /** Copy out what can be seen from here. Squares are taken nearest first. */
+  private gather(): void {
+    const { services, frustum, view, sphere, plots } = this;
+    if (!services) return;
+    const { camera } = services.render;
+    this.stale = false;
+    this.lastAt.copy(camera.position);
+    this.lastWay.copy(this.way);
+    frustum.setFromProjectionMatrix(
+      view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    );
+    const [share, further] = PRESETS[this.preset];
+    const seen: { plot: Plot; metres: number }[] = [];
+    for (const plot of plots) {
+      if (!plot.grown) continue;
+      const metres = Math.hypot(
+        plot.middle.x - camera.position.x,
+        plot.middle.z - camera.position.z,
+      );
+      if (metres > 460) continue;
+      // Wide enough that nothing is missed before the next time this is asked.
+      sphere.center.copy(plot.middle);
+      sphere.radius = plot.radius + 2 + metres * 0.06;
+      if (metres > SQUARE * 1.4 && !frustum.intersectsSphere(sphere)) continue;
+      seen.push({ plot, metres });
+    }
+    seen.sort((a, b) => a.metres - b.metres);
+    this.beds.forEach(({ kind, full, plain }, k) => {
+      const [near, reach] = [kind.near * further, kind.reach * further + SQUARE * 0.71];
+      let [here, there] = [0, 0];
+      const [close, distant] = [full.instanceMatrix.array, plain.instanceMatrix.array];
+      for (const { plot, metres } of seen) {
+        if (metres > reach) break;
+        const rows = plot.shown[k];
+        if (!rows) continue;
+        // Large things are never thinned, or a view would lose its shape on a slower machine.
+        const part = kind.tall ? 1 : share;
+        const count = Math.ceil((rows.length / 16) * part);
+        const [into, from] = metres < near + SQUARE / 2 ? [close, here] : [distant, there];
+        const fits = Math.min(count, kind.most - from);
+        if (fits <= 0) continue;
+        into.set(rows.subarray(0, fits * 16), from * 16);
+        if (into === close) here += fits;
+        else there += fits;
+      }
+      Scenery.show(full, here);
+      Scenery.show(plain, there);
+    });
+    this.lay(seen, this.hollows, 'hollows', HOLLOW_REACH * further);
+    // By day there is nothing to see of these.
+    const lit = this.all.growDark.value > 0.01 || camera.position.y < 2;
+    this.lay(lit ? seen : [], this.halos, 'halos', HOLLOW_REACH * further);
+  }
+
+  private lay(
+    seen: readonly { plot: Plot; metres: number }[],
+    mesh: InstancedMesh | null,
+    which: 'hollows' | 'halos',
+    reach: number,
+  ): void {
+    if (!mesh) return;
+    let count = 0;
+    const most = mesh.instanceMatrix.count;
+    for (const { plot, metres } of seen) {
+      if (metres > reach + SQUARE) break;
+      const rows = plot[which];
+      if (!rows) continue;
+      const fits = Math.min(rows.length / 16, most - count);
+      if (fits <= 0) break;
+      mesh.instanceMatrix.array.set(rows.subarray(0, fits * 16), count * 16);
+      if (which === 'halos' && plot.lights)
+        mesh.instanceColor?.array.set(plot.lights.subarray(0, fits * 3), count * 3);
+      count += fits;
+    }
+    Scenery.show(mesh, count);
+  }
+
+  private static show(mesh: InstancedMesh, count: number): void {
+    mesh.count = count;
+    mesh.visible = count > 0;
+    if (!count) return;
+    const { instanceMatrix, instanceColor } = mesh;
+    instanceMatrix.clearUpdateRanges();
+    instanceMatrix.addUpdateRange(0, count * 16);
+    instanceMatrix.needsUpdate = true;
+    if (instanceColor) instanceColor.needsUpdate = true;
+  }
+
+  dispose(): void {
+    const { services } = this;
+    this.off.splice(0).forEach((off) => {
+      off();
+    });
+    if (!services) return;
+    for (const plot of this.plots)
+      for (const solid of plot.solids.splice(0)) services.physics.removeCollider(solid);
+    for (const { full, plain, material } of this.beds.splice(0)) {
+      for (const mesh of [full, plain]) {
+        services.render.remove(mesh);
+        mesh.geometry.dispose();
+        mesh.dispose();
+      }
+      material.dispose();
+    }
+    for (const mesh of [this.hollows, this.halos]) {
+      if (!mesh) continue;
+      services.render.remove(mesh);
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+      mesh.dispose();
+    }
+    this.hollows = this.halos = null;
+    this.services = null;
+  }
+}
