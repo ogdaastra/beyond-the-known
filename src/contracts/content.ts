@@ -625,9 +625,12 @@ export const depositDefinitionSchema = z
       .optional(),
     /**
      * `[x, z, scale]` on the ground, or on the sea bed. The order is permanent: saves refer to
-     * a site by its index, so add new places at the end and never remove one.
+     * a site by its index, so add new places at the end and never remove one. In a cave there is
+     * ground overhead as well: a fourth number is a height between the floor and the roof.
      */
-    sites: z.array(z.tuple([z.number(), z.number(), z.number().min(0.4).max(2.5)])).min(1),
+    sites: z
+      .array(z.tuple([z.number(), z.number(), z.number().min(0.4).max(2.5), z.number().optional()]))
+      .min(1),
   })
   .strict();
 export type DepositDefinition = z.infer<typeof depositDefinitionSchema>;
@@ -659,6 +662,8 @@ export const salvageDefinitionSchema = z
     model: stableIdSchema,
     /** `[x, z]` on the ground or the sea bed. */
     at: z.tuple([z.number(), z.number()]),
+    /** In a cave, a height between the floor and the roof. */
+    below: z.number().optional(),
     /** Radians. The nose points along +X at zero. */
     heading: z.number().default(0),
     parts: z.array(salvagePartSchema).min(1).max(6),

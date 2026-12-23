@@ -1,5 +1,5 @@
 import type { Vec3 } from '../contracts';
-import { chance, flat, settle, standable, Walker, type Ground, type Land } from './land';
+import { chance, flat, OVERHEAD, settle, standable, Walker, type Ground, type Land } from './land';
 import { within } from './neighbours';
 import type { Point } from './round';
 
@@ -205,9 +205,9 @@ export class Colony {
   private asked = 0;
   private alarm = 0;
 
-  constructor({ at: [x, , z], radius, count }: Ground, seed: number, land: Land) {
+  constructor({ at: [x, high, z], radius, count }: Ground, seed: number, land: Land) {
     this.radius = radius;
-    this.middle = [x, land.floor(x, z) ?? 0, z];
+    this.middle = [x, land.floor(x, z, high + OVERHEAD) ?? 0, z];
     const mouths: Mouth[] = [];
     const wanted = Math.max(2, Math.ceil(count / 2.5));
     for (let i = 0; i < wanted * 6 && mouths.length < wanted; i++) {
@@ -215,7 +215,7 @@ export class Colony {
       const far = radius * 0.62 * Math.sqrt((i + 0.4) / (wanted * 1.6));
       const px = x + Math.sin(turn) * far;
       const pz = z + Math.cos(turn) * far;
-      const y = land.floor(px, pz);
+      const y = land.floor(px, pz, high + OVERHEAD);
       if (y === null) continue;
       const level = [0, 1, 2, 3].every((n) =>
         standable(land, px + Math.sin(n * 1.571) * 0.5, pz + Math.cos(n * 1.571) * 0.5, y, 0.35),

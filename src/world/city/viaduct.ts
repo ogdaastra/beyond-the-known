@@ -190,6 +190,19 @@ export function buildViaduct(services: CityServices): () => void {
         );
     }
 
+  // The walls run on past the foot of each blade. A gap there would catch whoever the wind has
+  // leaning on the wall.
+  for (const x of piers.slice(1))
+    for (const side of [-1, 1]) {
+      const line = (at: number, rise: number): Vec3 => [
+        at,
+        level(at) + rise,
+        z + side * (half + 0.1),
+      ];
+      m.beam(line(x - 0.97, 0.42), line(x + 0.97, 0.42), 0.42, 0.98, tone.slate);
+      m.beam(line(x - 0.9, 0.98), line(x + 0.9, 0.98), 0.62, 0.17, tone.pale);
+    }
+
   // The gate at the city end stands clear of the way.
   for (const side of [-1, 1]) {
     const ring = (y: number, w: number, d: number, lean = 0): Vec3[] => [

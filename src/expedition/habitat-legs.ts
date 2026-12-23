@@ -1,5 +1,5 @@
 import { floorAt, indoors, spin } from './habitat-shapes';
-import type { Ground, Habitats, Home, Piece } from './habitats';
+import { OVER, type Ground, type Habitats, type Home, type Piece } from './habitats';
 
 /** How far under its floor a leg is fixed to a room. */
 const FIXED = 0.24;
@@ -67,7 +67,7 @@ export function legsOf(
     const below = beneath(habitats, home, [x, top, z], pieces, piece);
     if (below) return below.roof === null ? null : { x, z, top, base: below.roof, onRoof: true };
     const [wx, , wz] = home.toWorld(x, 0, z);
-    const land = ground.heightAt(wx, wz);
+    const land = ground.heightAt(wx, wz, home.origin[1] + top + OVER);
     const base = land === null ? top - 0.1 : Math.min(top - 0.1, land - home.origin[1]);
     return { x, z, top, base, onRoof: false };
   });

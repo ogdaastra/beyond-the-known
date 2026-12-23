@@ -4,10 +4,9 @@
  *
  * As each workstream lands its real implementation, swap the stub here in one line.
  */
-import { landmarkGeometry } from './rendering/materials/landmarks';
-import { placeHorizon } from './world/horizon';
-import { BoxGeometry, Mesh, MeshStandardMaterial } from 'three';
+import { BoxGeometry, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import {
+  SYSTEM_ORDER,
   discoveryId,
   entityId,
   regionId,
@@ -19,6 +18,7 @@ import {
   type GameSystem,
   type ItemDefinition,
   type SurvivalMode,
+  type Vec3,
 } from './contracts';
 import {
   GameLoop,
@@ -44,6 +44,7 @@ import texture from '../assets/audio/story-air.ogg?url';
 import { StoryScore } from './audio/score';
 import {
   createNullAudio,
+  BrookVoice,
   FlowVoice,
   MachineVoices,
   Music,
@@ -62,6 +63,7 @@ import { migrateSection, Persistence } from './persistence';
 import { FirstPersonKit } from './player/first-person-kit';
 import { HeadMotion } from './player/head-motion';
 import { BrowserInput, FirstPersonController } from './player';
+import { LAND } from './player/player-save';
 import { InteractionSystem, ScannerSystem } from './gameplay';
 import { Receiver } from './gameplay/receiver';
 import { createInteractionPrompt } from './ui/interaction-prompt';
@@ -74,20 +76,12 @@ import {
 } from './rendering';
 import { withRelief } from './rendering/coast-relief';
 import { VisorFilm } from './rendering/visor-film';
-import { horizonView } from './rendering/materials/stone';
-import { attachOverlooks } from './rendering/materials/overlooks';
-import { attachSummit } from './rendering/materials/summit';
-import { createCoastFinishes, type Finish } from './rendering/materials/coast';
-import { attachShelf } from './rendering/materials/shelf';
-import { attachRuinsSeabed } from './rendering/materials/ruins-seabed';
+import { createCoastFinishes } from './rendering/materials/coast';
+import { plantGeometry } from './rendering/materials/coastal';
+import { createLandSkin } from './rendering/materials/land';
+import { attachDrift } from './rendering/materials/drift';
 import { attachRibs } from './rendering/materials/mount-ribs';
-import { attachStoryKit } from './rendering/materials/story-kit';
 import { attachStage } from './rendering/materials/stage';
-import { attachBasinArt } from './rendering/materials/basin-art';
-import { basinMarkers, basinPatches, basinStones } from './world/basin-sites';
-import { CHUNK_SIZE } from './world/chunk-grid';
-import { createBasinTerrainView } from './rendering/materials/basin';
-import { landmarkDetail } from './rendering/static-lod';
 import { cullTerrain } from './rendering/terrain-ranges';
 import { recordedChapters } from './ui/chapters';
 import { storyReader } from './ui/reader';
@@ -99,13 +93,13 @@ import { Settings } from './ui/settings';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
 import { ScanFeedback } from './gameplay/scan-feedback';
 import { returnFlow, inReturnFlow } from './gameplay/return-flow';
-import { crossing } from './gameplay/crossing';
 import { SurveyGear } from './gameplay/gear';
 import { fieldGoals } from './gameplay/field-goals';
 import { FocusSites } from './gameplay/focus-sites';
 import { Expedition, type Bench } from './expedition/expedition';
 import { Builder } from './expedition/builder';
-import { keepOpen } from './expedition/habitat-ground';
+import { habitatGround, keepOpen } from './expedition/habitat-ground';
+import { resettle } from './expedition/resettle';
 import { HabitatSystem } from './expedition/habitat-system';
 import { HomePage } from './expedition/home-page';
 import { HomeWatch } from './expedition/home-watch';
@@ -113,6 +107,7 @@ import { Decoys } from './expedition/decoys';
 import { Deposits } from './expedition/deposits';
 import { ItemFeed } from './expedition/item-feed';
 import { Outing } from './expedition/outing';
+import { HULL } from './expedition/fleet';
 import { OutingSystem } from './expedition/outing-system';
 import { KitMenu, type KitTab } from './expedition/kit-menu';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
@@ -140,22 +135,16 @@ import {
 } from './wildlife';
 import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
-import { Scenery } from './scenery';
+import { Scenery, Stir, coverMap } from './scenery';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { courtCradle, mountReturn, returnCradle } from './world/homeward';
 import { mountLookout } from './world/lookout';
+import { controlsAt, mountBasin, openGround } from './world/basin';
 import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } from './world/city';
 import { cityControls } from './city-controls';
 import { SailGear } from './gameplay/sail';
 import { hourAt, Sky } from './world/sky';
-import { mountDivide } from './world/divide';
-import { makeBearings } from './world/wayfinding';
-import { makeApproach } from './world/trail';
-import { basinPassage } from './world/entrance';
-import { basinLedges } from './world/ledges';
-import { shelfPassages } from './world/shelf-passages';
-import { shelfPatches, shelfStones } from './world/shelf-sites';
 
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
@@ -259,17 +248,6 @@ function buildRange(
   };
 }
 
-function lightBasin({ render }: GameServices, finish?: Finish): () => void {
-  const removeHorizon = placeHorizon(horizonView(render, finish), landmarkGeometry);
-  const removeSummit = attachSummit(render, finish);
-  const removeOverlooks = attachOverlooks(render, finish);
-  return () => {
-    removeHorizon();
-    removeSummit();
-    removeOverlooks();
-  };
-}
-
 async function boot(): Promise<void> {
   const canvas = document.getElementById('game-canvas');
   const uiRoot = document.getElementById('ui-root');
@@ -342,37 +320,25 @@ async function boot(): Promise<void> {
   const content = createContentService(bundle);
   const coast = set === 'main' ? createCoastFinishes(render) : undefined;
   const finish = coast && withRelief(coast.finish);
-  const basinArt =
-    set === 'main'
-      ? attachBasinArt(
-          bus,
-          landmarkDetail(render),
-          // The explorer's craft is a real place now, not a marker.
-          basinMarkers.placements.filter(({ id }) => id !== 'basin_site_01'),
-          [...basinPatches, ...shelfPatches],
-          CHUNK_SIZE,
-          finish,
-        )
-      : undefined;
+  const landSkin = set === 'main' ? createLandSkin(coast, coverMap()) : undefined;
   let streamed: StreamedWorld | undefined;
   try {
     if (set === 'main')
       streamed = await createWorld({
-        approach: makeApproach,
-        bearings: makeBearings,
-        passage: basinPassage,
-        underwater: shelfPassages,
         bus,
         content,
-        render: cullTerrain(createBasinTerrainView(render, finish, basinMarkers.placements)),
-        ledges: basinLedges,
-        stones: [...basinStones, ...shelfStones],
+        render,
         physics,
+        ...(landSkin && { skin: landSkin }),
       });
+    if (streamed) {
+      const { file, ...chart } = streamed.layout.air;
+      render.enableLand({ ...chart, url: `/streamed/${file}` });
+    }
     // Raise all of it now, behind the loading screen, not a piece at a time in front of somebody.
     await streamed?.settled();
   } catch (error) {
-    basinArt?.dispose();
+    landSkin?.dispose();
     coast?.dispose();
     input.dispose();
     physics.dispose();
@@ -380,8 +346,7 @@ async function boot(): Promise<void> {
     throw error;
   }
   const world = streamed ?? createTestWorld();
-  const shelf = streamed ? attachShelf(bus, render, streamed) : undefined;
-  const ruinsSeabed = streamed ? attachRuinsSeabed(bus, render, streamed) : undefined;
+  const drift = streamed ? attachDrift(bus, render) : undefined;
   const ribs = streamed ? attachRibs(render, content.bundle.structures, coast?.finish) : undefined;
   // The range keeps its own saves. Mock IDs and flat-ground poses cannot enter the basin.
   const slot = saveSlotId(streamed ? 'main_slot_1' : 'slot_1');
@@ -396,11 +361,37 @@ async function boot(): Promise<void> {
         return;
       }
       const provider = player.saveProvider();
-      const { position } = provider.parse(migrateSection(provider, section));
+      const saved = provider.parse(migrateSection(provider, section));
       player.setRelocating(true);
       try {
-        await streamed.prepareGround(position);
+        await streamed.prepareGround(saved.position);
         apply();
+        if (saved.land < LAND && kit) {
+          // Whatever stood here in the game before this one is in nobody's way.
+          habitats?.clear();
+          vehicles?.clear();
+          const kept = ['swimming', 'diving', 'piloting'].includes(saved.mode);
+          const position = await resettle(
+            { habitats: kit.habitats, fleet: kit.fleet, bags: kit.survival.bags },
+            { position: saved.position, wet: kept },
+            {
+              ...habitatGround(services),
+              landing: streamed.spawnPoint(),
+              async load(at) {
+                await streamed.prepareGround(at);
+                await streamed.settled();
+              },
+            },
+          );
+          await streamed.prepareGround(position);
+          provider.restore({
+            ...saved,
+            land: LAND,
+            position: [...position],
+            crouched: false,
+            mode: kept ? saved.mode : 'walking',
+          });
+        }
       } finally {
         player.setRelocating(false);
       }
@@ -425,12 +416,7 @@ async function boot(): Promise<void> {
           radius: 3,
           reason: 'Too close to the landing place.',
         },
-        ...shelfPassages.map(({ position: [x, , z] }) => ({
-          at: [x, z] as const,
-          radius: 9,
-          reason: 'That would block the way through.',
-        })),
-        ...builtOver().map((place) => ({
+        ...[...openGround, ...builtOver()].map((place) => ({
           ...place,
           reason: 'The old stone will not take a footing.',
         })),
@@ -470,7 +456,6 @@ async function boot(): Promise<void> {
     ...(kit && { survival: kit.survival }),
   };
 
-  const removeStoryKit = streamed ? attachStoryKit(services, coast?.finish) : undefined;
   const orbitOnly = params.has('debug') && params.has('orbit');
   const orbit = createDebugOrbitCameraSystem();
   const interaction = new InteractionSystem(undefined, () =>
@@ -545,7 +530,26 @@ async function boot(): Promise<void> {
         }
       : {},
   );
-  const basinControl = streamed && !orbitOnly ? basinMechanism(content, interaction) : null;
+  /** Put the explorer down on their feet. The ground there has to be loaded already. */
+  const place = (feet: Vec3, yaw = 0) => {
+    const provider = player.saveProvider();
+    const pose = { position: [...feet], yaw, pitch: 0, crouched: false, mode: 'walking' } as const;
+    provider.restore(provider.parse({ ...provider.capture(), ...pose }));
+  };
+  const basinControl =
+    streamed && !orbitOnly ? basinMechanism(content, interaction, controlsAt) : null;
+  const stones = streamed
+    ? mountBasin(
+        { physics, bus, render: cullTerrain(render), world },
+        plantGeometry('cup', false),
+        basinControl
+          ? {
+              puzzle: basinControl.binding().puzzle,
+              solved: () => basinControl.binding().bank.solved,
+            }
+          : undefined,
+      )
+    : undefined;
   const city = streamed
     ? mountCity({ physics, bus, render: cullTerrain(render), world })
     : undefined;
@@ -587,10 +591,6 @@ async function boot(): Promise<void> {
   // The long stone spans use the same contiguous index ranges as the ground.
   // Only the rendered interval changes. Physics keeps the complete meshes.
   const masonry = { physics, bus, render: cullTerrain(render) };
-  const latch = basinControl?.binding();
-  const removeDivide = latch
-    ? mountDivide(masonry, latch.puzzle, () => latch.bank.solved)
-    : undefined;
   const localLight = shelfControl?.binding();
   const removeLookout = localLight
     ? mountLookout(masonry, localLight.puzzle, () => localLight.bank.solved)
@@ -605,13 +605,7 @@ async function boot(): Promise<void> {
       ? mountReturn(services, streamed, cradle, latch.puzzle, () => latch.bank.solved, {
           register: () => interaction.register(cradle.target, 'use'),
           move: (position) => {
-            player.saveProvider().restore({
-              position: [...position],
-              yaw: 0,
-              pitch: 0,
-              crouched: false,
-              mode: 'walking',
-            });
+            place(position);
           },
           hold: (active) => {
             player.setRelocating(active);
@@ -633,9 +627,7 @@ async function boot(): Promise<void> {
         })
       : undefined;
   const target = entityId('range_receiver');
-  const removeScene = streamed
-    ? lightBasin(services, finish)
-    : buildRange(services, interaction, target);
+  const removeScene = streamed ? undefined : buildRange(services, interaction, target);
 
   const playOpening = () => {
     showOpening(uiRoot, services, settings.values.commentary);
@@ -654,9 +646,14 @@ async function boot(): Promise<void> {
       order: 0,
       update(dt) {
         ribs?.light.update(dt, settings.values.reducedMotion);
-        basinArt?.pose(clock.elapsed, settings.values.reducedMotion, sky?.wind);
-        shelf?.update(clock.elapsed, settings.values.reducedMotion);
-        ruinsSeabed?.update();
+        drift?.update(clock.elapsed, settings.values.reducedMotion);
+        stones?.update(
+          clock.paused ? 0 : dt,
+          clock.elapsed,
+          settings.values.reducedMotion,
+          render.camera.position.toArray(),
+          sky?.daylight,
+        );
         city?.update(
           clock.paused ? 0 : dt,
           clock.elapsed,
@@ -666,21 +663,19 @@ async function boot(): Promise<void> {
         );
       },
       dispose() {
-        removeScene();
+        removeScene?.();
         city?.dispose();
+        stones?.dispose();
         for (const remove of removeReturns) remove?.();
         removeLookout?.();
-        removeDivide?.();
         stopLight?.();
         stopRestore?.();
-        removeStoryKit?.();
         removeStage?.();
         ribs?.dispose();
-        ruinsSeabed?.dispose();
-        shelf?.dispose();
-        basinArt?.dispose();
+        drift?.dispose();
         coast?.dispose();
         streamed?.dispose();
+        landSkin?.dispose();
         input.dispose();
       },
     },
@@ -756,6 +751,7 @@ async function boot(): Promise<void> {
         onLadder: (feet) => !!habitats?.onLadder(feet),
         aboard,
         towing: () => player.towing,
+        wading: (feet) => stones?.fresh.wading(feet) ?? 0,
         lamp: () => !!gear.shining,
         scan: () => scanning(),
       },
@@ -763,6 +759,29 @@ async function boot(): Promise<void> {
     );
     audio.attach(space, space);
     audio.attach(flow);
+    if (stones) {
+      const right = new Vector3();
+      const brook = new BrookVoice(() => {
+        const { camera } = render;
+        const { x, y, z } = camera.position;
+        if (clock.paused || world.sampleWater([x, y, z]).submerged || aboard())
+          return { level: 0, side: 0, rush: 0 };
+        right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+        return stones.fresh.heard([x, y, z], [right.x, right.z]);
+      });
+      audio.attach(brook);
+      let lookIn = 0;
+      systems.push({
+        id: 'brook-voice',
+        order: SYSTEM_ORDER.audio + 4,
+        update(dt) {
+          lookIn -= dt;
+          if (lookIn > 0) return;
+          lookIn = 0.15;
+          brook.update();
+        },
+      });
+    }
     audio.attach(machines);
     systems.push(space, machines, own);
   }
@@ -835,13 +854,7 @@ async function boot(): Promise<void> {
         try {
           await streamed?.prepareGround(feet);
           if (call.aborted) return;
-          player.saveProvider().restore({
-            position: [...feet],
-            yaw,
-            pitch: 0,
-            crouched: false,
-            mode: 'walking',
-          });
+          place(feet, yaw);
           // A room's floor and walls have to be there before anybody stands in it.
           habitats?.arrive(feet);
         } catch (error) {
@@ -952,7 +965,6 @@ async function boot(): Promise<void> {
       {
         scan: () => recorder?.progress ?? 0,
         signal: () => receiver.reading,
-        calibrated,
         hour: () => (sky ? hourAt(sky.seconds) : null),
         lungs: () => diver?.lungs ?? null,
         handling: (item) => {
@@ -963,15 +975,6 @@ async function boot(): Promise<void> {
     );
     systems.push(
       new Seeps(() => settings.values.reducedMotion),
-      ...(basinControl
-        ? [
-            crossing(
-              basinControl.binding().puzzle,
-              () => basinControl.binding().bank.solved,
-              () => settings.values.reducedMotion,
-            ),
-          ]
-        : []),
       ...(localLight
         ? [
             returnFlow(
@@ -1111,26 +1114,27 @@ async function boot(): Promise<void> {
     }
     if (pod) audio.followSwimmers(pod.members.map(({ voice }) => voice));
   }
-  if (streamed)
+  if (streamed) {
+    const still = () => settings.values.reducedMotion;
+    const scenery = new Scenery({
+      open: [...keptOpen, ...cupPlaces.map((at) => ({ at, radius: 1.6 }))],
+      built: () => [
+        ...(habitats?.windows ?? []),
+        // A hull has to be able to reach its clamps.
+        ...(kit?.fleet.berths() ?? []).map(({ at }) => ({ position: at, size: HULL.wide })),
+      ],
+      still,
+      stone: (material) => finish?.(material, 'rock'),
+    });
     systems.push(
-      new Scenery({
-        open: keptOpen,
-        built: () => habitats?.windows ?? [],
-        still: () => settings.values.reducedMotion,
-        stone: (material) => finish?.(material, 'rock'),
+      scenery,
+      new Stir({
+        tops: (names, at, metres) => scenery.tops(names, at, metres),
+        indoors: () => !!habitats?.here(),
+        still,
       }),
     );
-  if (streamed)
-    render.enableBasin(
-      [
-        ...basinStones,
-        ...basinLedges.map(
-          ({ position, halfExtents: [x, y, z] }) => [position, [2 * x, 2 * y, 2 * z], 0] as const,
-        ),
-      ],
-      shelfPassages,
-      { bus, discoveries: content.bundle.discoveries },
-    );
+  }
   const loop = new GameLoop({ systems, clock, perf });
   await startScene(services, systems, loop, player);
 }

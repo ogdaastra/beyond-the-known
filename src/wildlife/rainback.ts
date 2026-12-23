@@ -1,5 +1,5 @@
 import type { Vec3 } from '../contracts';
-import { chance, flat, settle, standable, Walker, type Ground, type Land } from './land';
+import { chance, flat, OVERHEAD, settle, standable, Walker, type Ground, type Land } from './land';
 import { within } from './neighbours';
 import { lit } from './sea';
 
@@ -32,9 +32,10 @@ export class Rainback {
     const line: Vec3[] = [];
     for (let i = 0; i < STEPS; i++) {
       const [x, z] = this.course(i / STEPS);
-      line.push([x, land.floor(x, z) ?? at[1], z]);
+      line.push([x, land.floor(x, z, at[1] + OVERHEAD) ?? at[1], z]);
     }
     this.line = line;
+    this.walker.position[1] = at[1];
     this.along = chance(seed);
     this.wait = 2 + 26 * chance(seed * 1.7);
     this.move(land, 0);
@@ -106,14 +107,14 @@ export class Rainback {
 }
 
 /** A few of them on one patch of rock. None where the ground will not hold them. */
-export function rainbacks({ at: [x, , z], radius, count }: Ground, seed: number, land: Land) {
+export function rainbacks({ at: [x, high, z], radius, count }: Ground, seed: number, land: Land) {
   const each: Rainback[] = [];
   for (let i = 0; i < count * 5 && each.length < count; i++) {
     const turn = i * 2.39996 + seed;
     const far = radius * Math.sqrt((i + 0.3) / (count * 1.7));
     const px = x + Math.sin(turn) * far;
     const pz = z + Math.cos(turn) * far;
-    const y = land.floor(px, pz);
+    const y = land.floor(px, pz, high + OVERHEAD);
     if (y === null || !standable(land, px, pz, y, 0.1)) continue;
     const one = new Rainback([px, y, pz], i + seed * 13, land);
     // The whole of its line has to lie on open ground, and none of it on a cliff.

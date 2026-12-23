@@ -3,6 +3,6 @@
   "id": "drowned_expanse",
   "name": "Drowned Expanse",
   "biome": "deep_shelf",
-  "bounds": { "min": [-128, -352, -384], "max": [0, 96, -256] },
+  "bounds": { "min": [-512, -352, -384], "max": [128, 96, -256] },
   "adjacent": ["submerged_ruins"]
 }

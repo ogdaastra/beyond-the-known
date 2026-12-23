@@ -121,6 +121,10 @@ export class Growth {
     spine.forEach(([x, y, z], n) => {
       const t = n / last;
       const half = width(t) / 2;
+      if (n === last && half < 1e-3) {
+        this.face(before, before + 1, this.point(x, y, z, skin(1)));
+        return;
+      }
       const first = this.points.length / 3;
       for (const edge of [-1, 1])
         this.point(x + sx * half * edge, y + sy * half * edge, z + sz * half * edge, skin(t));
@@ -204,6 +208,47 @@ export class Growth {
           const j = (i + 1) % sides;
           this.faces.push(before + i, first + j, first + i, before + i, before + j, first + j);
         }
+      before = first;
+    });
+    return this;
+  }
+
+  /** A small round thing on the ground, with nothing under it. Thousands of these can be seen at once. */
+  bead(
+    [x, y, z]: Triple,
+    half: number,
+    high: number,
+    sides: number,
+    skin: (down: number, around: number) => Paint,
+    waist = true,
+  ): this {
+    const top = this.point(x, y + high, z, skin(0, 0));
+    let before = -1;
+    const rings = waist
+      ? [
+          [0.62, 0.84],
+          [-0.12, 1],
+        ]
+      : [[-0.12, 1]];
+    rings.forEach(([up = 0, wide = 0], n) => {
+      const first = this.points.length / 3;
+      for (let i = 0; i < sides; i++) {
+        const angle = ((i + 0.5 * n) / sides) * Math.PI * 2 + x * 9;
+        this.point(
+          x + Math.cos(angle) * half * wide,
+          y + up * high,
+          z + Math.sin(angle) * half * wide,
+          skin((n + 1) / rings.length, i / sides),
+        );
+      }
+      for (let i = 0; i < sides; i++) {
+        const j = (i + 1) % sides;
+        if (before < 0) this.face(top, first + j, first + i);
+        else {
+          this.face(before + i, before + j, first + i);
+          this.face(before + j, first + j, first + i);
+        }
+      }
       before = first;
     });
     return this;

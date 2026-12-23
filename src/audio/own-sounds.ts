@@ -5,6 +5,7 @@ import {
   type GameEventMap,
   type GameServices,
   type GameSystem,
+  type GroundSample,
   type ItemDefinition,
   type MovementMode,
   type Unsubscribe,
@@ -25,6 +26,8 @@ export interface Explorer {
   towing(): number;
   /** The lamp in use is burning. */
   lamp(): boolean;
+  /** Metres of running water over the ground there. */
+  wading?(feet: Vec3): number;
   /** A scan under way, from 0 to 1. */
   scan(): number;
 }
@@ -54,15 +57,30 @@ const REACH = Math.PI / 5.4;
 const WET = 0.75;
 const STRAND = 3.4;
 
+/** What a boot meets on each kind of ground. */
+const grounds: Readonly<Record<GroundSample['kind'], Surface>> = {
+  rock: 'stone',
+  cave: 'stone',
+  sand: 'sand',
+  ash: 'sand',
+  gravel: 'grit',
+  soil: 'grit',
+  salt: 'grit',
+  moss: 'wet',
+  mud: 'wet',
+};
+
 /** What the ground is made of, from the same rules that colour it. */
 export function surfaceAt(
   height: number,
   up: number,
   water: number,
   footing: 'terrain' | 'static' | null,
+  kind?: GroundSample['kind'],
 ): Surface {
   if (water > 0.06) return 'shallows';
   if (height < WET) return 'wet';
+  if (kind && footing !== 'static') return grounds[kind];
   if (footing === 'static' || up < 0.8) return 'stone';
   return height < STRAND ? 'sand' : 'grit';
 }
@@ -192,13 +210,18 @@ export class OwnSounds implements GameSystem {
   private surface({ world, physics }: GameServices): Surface {
     const { explorer, feet } = this;
     if (explorer.onLadder(feet) && this.mode === 'climbing') return 'rung';
-    const water = world.sampleWater([feet[0], feet[1] + 0.02, feet[2]]).depth;
+    const water = Math.max(
+      world.sampleWater([feet[0], feet[1] + 0.02, feet[2]]).depth,
+      explorer.wading?.(feet) ?? 0,
+    );
     const floor = explorer.floor(feet);
     // A lock that is still draining is a floor with water on it.
     if (floor) return water > 0.06 ? 'shallows' : floor;
     const hit = physics.raycast([feet[0], feet[1] + 0.5, feet[2]], down, 1.4, ground);
     const footing = hit?.group === 'static' ? 'static' : hit ? 'terrain' : null;
-    return surfaceAt(feet[1], hit?.normal[1] ?? 1, water, footing);
+    const land = world.groundAt?.(feet[0], feet[2], feet[1] + 0.4);
+    const kind = land && feet[1] - land.y < 0.5 ? land.kind : undefined;
+    return surfaceAt(feet[1], hit?.normal[1] ?? 1, water, footing, kind);
   }
 
   private step(services: GameServices, volume: number): void {

@@ -9,13 +9,15 @@ import {
   type Unsubscribe,
   type Vec2,
   type Vec3,
+  type WaterSample,
 } from '../contracts';
 import {
   feetPosition,
   PITCH_LIMIT,
+  LAND,
   playerMigrations,
-  playerSaveV1,
-  type PlayerSaveV1,
+  playerSave,
+  type PlayerSave,
 } from './player-save';
 import type { Ride } from './ride';
 import { Tow, type HandDrive } from './tow';
@@ -82,10 +84,14 @@ const SWIM_SPEED = 2.4;
 const RISE_SPEED = 2.6;
 const CLIMB_SOLIDS = ['terrain', 'static', 'dynamic'] as const;
 const UP: Vec3 = [0, 1, 0];
+const DOWN: Vec3 = [0, -1, 0];
 const GRAVITY = 18;
 const JUMP_SPEED = 6;
 /** The fastest that anybody goes down a ladder, in metres a second. */
 const LADDER_SPEED = 2.6;
+/** The highest edge of rock that anybody can pull themselves over: from the ground, and from the sea. */
+const PULL_UP = 2.3;
+const PULL_OUT = 1.2;
 
 export class FirstPersonController implements GameSystem {
   readonly id = 'player';
@@ -142,6 +148,10 @@ export class FirstPersonController implements GameSystem {
   private previousEye = STANDING_EYE;
   /** Seconds since the edge of the charted ground last held the player back. */
   private sinceEdge = Infinity;
+  /** An edge of rock that they are pulling themselves over, and seconds without getting further. */
+  private readonly hold: { edge: Vec3 | null; stuck: number } = { edge: null, stuck: 0 };
+  /** Level that they last stood on. */
+  private footing = 0;
   private readonly probe: [number, number, number] = [0, 0, 0];
   private readonly facing: [number, number, number] = [0, 0, 0];
   private readonly previous: [number, number, number] = [0, 0, 0];
@@ -182,6 +192,7 @@ export class FirstPersonController implements GameSystem {
     this.lastBand = 10;
     this.yaw = this.pitch = this.roll = this.previousRoll = 0;
     this.verticalSpeed = this.jumpBuffer = 0;
+    this.hold.edge = null;
     this.wantsCrouch = this.crouch = this.sprint = false;
     this.eye = this.previousEye = STANDING_EYE;
     this.sampledFrame = -1;
@@ -211,6 +222,90 @@ export class FirstPersonController implements GameSystem {
       Math.abs(hit.normal[1]) < 0.25 &&
       hit.normal[0] * sin + hit.normal[2] * cos > 0.75
     );
+  }
+
+  /** Rock ahead with somewhere flat on top, no higher than `limit`. */
+  private findEdge({ physics }: PlayerServices, feet: Vec3, limit: number): Vec3 | null {
+    if (!physics.raycast) return null;
+    const { probe, facing } = this;
+    const [x, y, z] = feet;
+    const [fx, , fz] = facing;
+    const cast = (ahead: number, up: number, way: Vec3, far: number) => {
+      probe[0] = x + fx * ahead;
+      probe[1] = up;
+      probe[2] = z + fz * ahead;
+      return physics.raycast?.(probe, way, far, CLIMB_SOLIDS) ?? null;
+    };
+    // A slope that can be walked is not a wall, whatever it leads up to.
+    const wall = [0.12, 0.7, 1.3].some((up) => {
+      const hit = cast(0, y + up, facing, 0.8);
+      return hit?.group === 'terrain' && hit.normal[1] < 0.68;
+    });
+    if (!wall) return null;
+    for (const ahead of [0.62, 0.95]) {
+      const flat = cast(ahead, limit + 0.05, DOWN, limit - y - 0.4);
+      if (flat?.group !== 'terrain' || flat.normal[1] < 0.72) continue;
+      const top = flat.point[1];
+      if (cast(ahead, top + 0.1, UP, STANDING_HEIGHT)) continue;
+      if (cast(0, y + STANDING_HEIGHT - 0.1, UP, top - y + 0.2)) continue;
+      if (cast(0, top + 0.9, facing, ahead + 0.2)) continue;
+      return [x + fx * ahead, top, z + fz * ahead];
+    }
+    return null;
+  }
+
+  /** The edge that they already have hold of, or one they could take hold of now. */
+  private edgeAhead(
+    services: PlayerServices,
+    feet: Vec3,
+    water: WaterSample,
+    sin: number,
+    cos: number,
+  ): Vec3 | null {
+    const { hold } = this;
+    if (hold.stuck < 0) {
+      // They slipped off it a moment ago.
+      hold.stuck = Math.min(0, hold.stuck + 1 / 60);
+      return null;
+    }
+    if (hold.edge) {
+      const [x, y, z] = hold.edge;
+      const there = Math.hypot(x - feet[0], z - feet[2]) < 0.14 && feet[1] > y - 0.1;
+      return there ? null : hold.edge;
+    }
+    this.facing[0] = -sin;
+    this.facing[2] = -cos;
+    hold.stuck = 0;
+    if (water.surfaceY === null || feet[1] > water.surfaceY)
+      return this.findEdge(services, feet, this.footing + PULL_UP);
+    // Out of the water, but only with their head already above it.
+    if (water.depth > STANDING_EYE) return null;
+    return this.findEdge(services, feet, water.surfaceY + PULL_OUT);
+  }
+
+  /** Lets go of an edge that something is keeping them away from. */
+  private gain(applied: Vec3, dt: number): void {
+    const { hold } = this;
+    const asked = Math.hypot(...this.delta),
+      got = Math.hypot(...applied);
+    hold.stuck = got < 0.3 * asked ? hold.stuck + dt : 0;
+    if (hold.stuck > 0.25) {
+      hold.edge = null;
+      hold.stuck = -0.5;
+    }
+  }
+
+  /** One step of pulling themselves up, then over. */
+  private pullUp(feet: Vec3, [tx, top, tz]: Vec3, dt: number): void {
+    const dx = tx - feet[0],
+      dz = tz - feet[2];
+    const far = Math.hypot(dx, dz) || 1;
+    const over = feet[1] > top + 0.02;
+    const pace = Math.min(over ? 2.4 : 0.35, far / dt);
+    this.jumpBuffer = this.verticalSpeed = this.soaring = 0;
+    this.delta[0] = (dx / far) * pace * dt;
+    this.delta[1] = over ? 0 : Math.min(2.3 * dt, top + 0.05 - feet[1]);
+    this.delta[2] = (dz / far) * pace * dt;
   }
 
   // Fixed steps precede update, but a high-refresh frame may have no fixed step at all.
@@ -265,7 +360,8 @@ export class FirstPersonController implements GameSystem {
       if (prepareGround) await prepareGround(feet);
       if (this.debugDestination !== feet) return;
       const [x, y, z] = feet;
-      const ground = world.heightAt(x, z);
+      // There may be a hill on top of the cave that this is in.
+      const ground = world.heightAt(x, z, y + 0.4);
       if (ground === null || y < ground - 0.01) throw new Error('Invalid destination ground');
       const previous = this.mode;
       const water = world.sampleWater(feet);
@@ -422,21 +518,22 @@ export class FirstPersonController implements GameSystem {
     const distance = (speed * dt) / (forward && right ? Math.SQRT2 : 1);
     const sin = Math.sin(this.yaw),
       cos = Math.cos(this.yaw);
-    const climbing =
-      !swimming &&
-      !this.crouch &&
-      forward > 0 &&
-      input.isDown('jump') &&
-      this.canClimb(services, body.position, sin, cos);
+    const reach = forward > 0 && !this.crouch && input.isDown('jump');
+    const climbing = !swimming && reach && this.canClimb(services, body.position, sin, cos);
+    if (body.grounded) this.footing = body.position[1];
+    const edge =
+      climbing || !reach ? null : this.edgeAhead(services, body.position, water, sin, cos);
+    this.hold.edge = edge;
     this.delta[0] = (right * cos - forward * sin) * distance;
     this.delta[2] = (-forward * cos - right * sin) * distance;
 
     this.plunge = false;
     this.reaching = false;
     if (swimming || climbing || body.grounded) this.soaring = 0;
-    const drive = (swimming && this.options.drive?.()) || null;
+    const drive = (swimming && !edge && this.options.drive?.()) || null;
     if (!drive && this.tow.speed) this.tow.stop();
-    if (swimming) {
+    if (edge) this.pullUp(body.position, edge, dt);
+    else if (swimming) {
       // A held descent must not start a second dive during recovery.
       const down = input.isDown('swim_down');
       this.releaseDive = down && (this.forcedRise || this.releaseDive);
@@ -538,22 +635,25 @@ export class FirstPersonController implements GameSystem {
 
     this.keepToMap(services, x, z, dt);
     const result = body.move(this.delta);
+    if (edge) this.gain(result.applied, dt);
     if (this.tow.speed) this.tow.meet(this.delta, result.applied);
     if (result.grounded || (this.delta[1] > 0 && result.applied[1] < this.delta[1] - 0.001))
       this.verticalSpeed = 0;
-    const mode = swimming
-      ? water.surfaceY !== null && body.position[1] + this.eye < water.surfaceY
-        ? 'diving'
-        : 'swimming'
-      : climbing && result.applied[1] > 0.001
-        ? 'climbing'
-        : !result.grounded
-          ? 'airborne'
-          : this.crouch
-            ? 'crouching'
-            : running
-              ? 'running'
-              : 'walking';
+    const mode = edge
+      ? 'climbing'
+      : swimming
+        ? water.surfaceY !== null && body.position[1] + this.eye < water.surfaceY
+          ? 'diving'
+          : 'swimming'
+        : climbing && result.applied[1] > 0.001
+          ? 'climbing'
+          : !result.grounded
+            ? 'airborne'
+            : this.crouch
+              ? 'crouching'
+              : running
+                ? 'running'
+                : 'walking';
     this.become(services, mode);
   }
 
@@ -638,7 +738,7 @@ export class FirstPersonController implements GameSystem {
     const { services, body } = this;
     if (!services || !body) return;
     const { world } = services;
-    const ground = world.heightAt(feet[0], feet[2]);
+    const ground = world.heightAt(feet[0], feet[2], feet[1] + 0.4);
     const water = world.sampleWater(feet);
     const mode =
       water.submerged && water.depth >= SWIM_DEPTH
@@ -720,12 +820,15 @@ export class FirstPersonController implements GameSystem {
     }
   }
 
-  saveProvider(): SaveSectionProvider<PlayerSaveV1> {
+  /** An older save stays one until everything in it has been moved to where the ground is now. */
+  private land = LAND;
+
+  saveProvider(): SaveSectionProvider<PlayerSave> {
     return {
       key: 'player',
-      version: 1,
+      version: 2,
       migrations: playerMigrations,
-      parse: (data) => playerSaveV1.parse(data),
+      parse: (data) => playerSave.parse(data),
       capture: () => {
         if (!this.body) throw new Error('Player is not active');
         return {
@@ -734,18 +837,20 @@ export class FirstPersonController implements GameSystem {
           pitch: this.pitch,
           mode: this.mode,
           crouched: this.crouch,
+          land: this.land,
         };
       },
       restore: (data) => {
-        const saved = playerSaveV1.parse(data);
+        const saved = playerSave.parse(data);
         const debugHold = this.debugDestination || this.relocation === 'missing-ground';
         this.restore(saved);
+        this.land = saved.land;
         if (debugHold) this.setRelocating(false);
       },
     };
   }
 
-  private restore(saved: PlayerSaveV1): void {
+  private restore(saved: Omit<PlayerSave, 'land'>): void {
     const { body, services } = this;
     if (!body || !services) throw new Error('Player is not active');
     const [x, y, z] = saved.position;

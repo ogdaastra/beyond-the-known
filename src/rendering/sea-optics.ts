@@ -1,7 +1,6 @@
 import type { Color } from 'three';
 import { MathUtils, SRGBColorSpace } from 'three';
 import { CAUSTIC_PEAK } from './caustics';
-import { passageField } from './passage-light';
 
 /**
  * What a great thickness of water looks like by day, by how far down it is. These are the
@@ -99,7 +98,6 @@ export const CURTAIN_ENDS = [4, 10, 20, 32] as const;
  * the open distance. All colours here are display values, applied after tone mapping.
  */
 export const seaOptics = `
-  ${passageField}
   ${seaWater}
   uniform vec4 localLight;
   uniform vec3 stageLight;
@@ -141,14 +139,6 @@ export const seaOptics = `
     vec3 light = vec3(0.27, 0.66, 0.60) * strength * seaDirect * seaSun
       * bands * (0.75 + 0.8 * overhead + 1.3 * toward * toward * toward);
     float reach = min(path, 14.0);
-    vec3 segment = ray * reach;
-    if (passageStrength > 0.0) {
-      // A ray through either opening crosses a lit pool before it meets the open distance.
-      vec2 mid = passageLight(cameraPosition + 0.48 * segment);
-      vec2 end = passageLight(cameraPosition + 0.88 * segment);
-      light = light * (1.0 - 0.78 * mid.x) + vec3(0.27, 0.72, 0.64)
-        * (0.46 * mid.y + 0.28 * end.y) * smoothstep(0.0, 7.5, reach) * strength * seaSun;
-    }
     // One continuous column through the submerged sky, surface and
     // opaque geometry. Short rays stop at the first visible receiver.
     if (stageLight.x + stageLight.y > 0.0) {

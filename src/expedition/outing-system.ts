@@ -369,7 +369,6 @@ export class OutingSystem implements GameSystem {
     if (!services) return;
     const wanted = this.live && this.card.hidden && (this.showFor > 0 || this.options.pinned());
     if (strip.hidden === wanted) strip.hidden = !wanted;
-    strip.toggleAttribute('data-pinned', this.options.pinned());
     if (!wanted) return;
     const [title, text] = this.words;
     const line = this.note || text;

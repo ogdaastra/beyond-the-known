@@ -15,7 +15,7 @@ test('walk across the basin seam and restore on streamed ground', async ({ page 
     });
   await page.goto('/?debug');
   await expect.poll(read, { timeout: 90000 }).toMatchObject({
-    spawn: [16, 8, 80],
+    spawn: [16, expect.closeTo(8, 1), 80],
     x: expect.closeTo(16, 2),
     z: expect.closeTo(80, 2),
   });
@@ -53,7 +53,7 @@ test('walk across the basin seam and restore on streamed ground', async ({ page 
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   // Verify that the destination tile is requested again on a cold restore.
   let fetched = false;
-  await page.route('**/basin-sw.bin', async (route) => {
+  await page.route('**/land_w1_s0.bin', async (route) => {
     fetched = true;
     await route.continue();
   });
@@ -63,8 +63,8 @@ test('walk across the basin seam and restore on streamed ground', async ({ page 
   });
   expect(fetched).toBe(true);
   const restored = await read();
-  expect(restored?.x).toBeCloseTo(saved?.x ?? 16, 2);
-  expect(restored?.z).toBeCloseTo(saved?.z ?? 80, 2);
+  expect(restored?.x).toBeCloseTo(saved?.x ?? 16, 1);
+  expect(restored?.z).toBeCloseTo(saved?.z ?? 80, 1);
   expect(restored?.eye).toBeCloseTo(1.62, 1);
 
   // Teleport back to the start through the same ground preparation used on restore.

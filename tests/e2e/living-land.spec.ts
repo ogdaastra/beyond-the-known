@@ -1,15 +1,24 @@
 import { expect, test, type Page } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
 import type { LivingLand } from '../../src/wildlife';
-import { enter as open, face, ground, noticed, outfit, pass, prompt, watchNotices } from './field';
+import {
+  beside,
+  enter as open,
+  face,
+  ground,
+  grounds,
+  noticed,
+  outfit,
+  pass,
+  prompt,
+  watchNotices,
+} from './field';
 
 type Host = Window & { __BTK__?: GameServices & { livingLand?: LivingLand } };
 
 const DAY = 200;
 const RAIN = 640;
 const NIGHT = 1230;
-/** Middle of the colony in the open ground north of the bay. */
-const COLONY = [26, 19] as const;
 
 /** Where everything is and what it is doing. Nothing here tells an animal what to do. */
 const look = (page: Page) =>
@@ -60,7 +69,7 @@ test('a colony runs from haste, and comes to look at somebody who sits still', a
   page.on('pageerror', (error) => errors.push(error.message));
   await enter(page);
   await outfit(page, { pack: [] }, DAY);
-  const [x, z] = COLONY;
+  const [x, , z] = await grounds(page, 'basin_skirl');
   const stand: Vec3 = [x + 9.5, (await ground(page, x + 9.5, z)) + 0.1, z];
   await face(page, stand, [x, (await ground(page, x, z)) + 0.3, z]);
   const one = async (mood: string) => (await look(page)).out.find((each) => each.mood === mood);
@@ -107,20 +116,21 @@ test('a colony runs from haste, and comes to look at somebody who sits still', a
 test('rain opens what lies shut on the rock, and clears the sky', async ({ page }) => {
   await enter(page);
   await outfit(page, { pack: [] }, DAY);
-  const stand: Vec3 = [7, (await ground(page, 7, 21)) + 0.1, 21];
-  await face(page, stand, [3, (await ground(page, 3, 19)) + 0.1, 19]);
+  const patch = await grounds(page, 'basin_rainback');
+  const stand = await beside(page, patch, 0.5);
+  await face(page, stand, patch);
   await expect
-    .poll(async () => (await look(page)).open[1]?.length, { timeout: 60000 })
+    .poll(async () => (await look(page)).open[0]?.length, { timeout: 60000 })
     .toBeTruthy();
   let now = await look(page);
-  expect(Math.max(...(now.open[1] ?? []))).toBe(0);
+  expect(Math.max(...(now.open[0] ?? []))).toBe(0);
   expect(now.kites.every(({ mood }) => mood !== 'roosting')).toBe(true);
   expect(now.stilts.every(({ mood, at }) => mood === 'asleep' && at[1] < 0)).toBe(true);
 
   await outfit(page, { pack: [] }, RAIN);
-  await face(page, stand, [3, (await ground(page, 3, 19)) + 0.1, 19]);
+  await face(page, stand, patch);
   await expect
-    .poll(async () => Math.max(...((await look(page)).open[1] ?? [0])), { timeout: 240000 })
+    .poll(async () => Math.max(...((await look(page)).open[0] ?? [0])), { timeout: 240000 })
     .toBeGreaterThan(0.7);
   await noticed(page, 'A stone has opened', 120000);
   now = await look(page);
@@ -133,8 +143,8 @@ test('after dark there are walkers on the shore, and lights that come to a lamp'
 }) => {
   await enter(page);
   await outfit(page, { pack: [], worn: { belt: 'itm_field_lamp' } }, NIGHT);
-  const stand: Vec3 = [-14, (await ground(page, -14, 21)) + 0.1, 21];
-  await face(page, stand, [-19, (await ground(page, -19, 15)) + 1, 15]);
+  const swarm = await grounds(page, 'basin_dusk_gleam', 1);
+  await face(page, await beside(page, swarm), swarm);
   const near = async () => (await look(page)).swarms.sort((a, b) => a.far - b.far)[0];
   await expect.poll(async () => (await near())?.light, { timeout: 120000 }).toBeGreaterThan(0.7);
   expect((await near())?.drawn).toBe(false);

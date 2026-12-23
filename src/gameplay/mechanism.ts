@@ -16,16 +16,16 @@ import {
 import type { InteractionSystem } from './interaction-system';
 
 const id = puzzleId('puz_basin_upper_conduit');
-const anchor: Vec3 = [-26, 1.13, -56];
 const controls = [-1, 0, 1].map((offset) => entityId('basin_control_' + String(offset + 2)));
 // Select executable bindings by stable ID. Never parse author-facing prose.
 export function basinMechanism(
   content: Pick<ContentService, 'puzzle'>,
   interactions: Pick<InteractionSystem, 'register'>,
+  at: Vec3,
 ) {
   const definition = content.puzzle(id);
   if (!definition || definition.deprecated || definition.region !== 'arrival_basin') return null;
-  return new BasinMechanism(interactions);
+  return new BasinMechanism(interactions, at);
 }
 type Services = {
   bus: GameServices['bus'];
@@ -46,9 +46,14 @@ export class BasinMechanism implements GameSystem {
   }
   private readonly cleanup: Unsubscribe[] = [];
   private paint: Unsubscribe | null = null;
-  constructor(private readonly interactions: Pick<InteractionSystem, 'register'>) {}
+  constructor(
+    private readonly interactions: Pick<InteractionSystem, 'register'>,
+    /** The foot of the middle pillar. */
+    private readonly at: Vec3,
+  ) {}
   init(s: Services) {
     if (this.paint) throw new Error('Mechanism already mounted');
+    const anchor = this.at;
     const root = new Group();
     root.name = this.id;
     root.position.fromArray(anchor);

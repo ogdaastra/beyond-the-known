@@ -1,5 +1,5 @@
 import type { Vec3 } from '../contracts';
-import { chance, settle, type Ground, type Land } from './land';
+import { chance, OVERHEAD, settle, type Ground, type Land } from './land';
 import { within } from './neighbours';
 import type { Point } from './round';
 import { apart, clamp } from './sea';
@@ -73,9 +73,10 @@ export class Bell {
       this.born++;
       const x = this.ground.at[0] + Math.sin(turn) * far;
       const z = this.ground.at[2] + Math.cos(turn) * far;
-      const y = land.floor(x, z);
+      const roof = this.ground.at[1] + OVERHEAD;
+      const y = land.floor(x, z, roof);
       this.wait = 3;
-      if (y === null || y < 0.05 || !land.clear(x, z)) return;
+      if (y === null || y < 0.05 || !land.clear(x, z, roof)) return;
       p[0] = x;
       p[1] = y + 0.1;
       p[2] = z;
@@ -86,7 +87,7 @@ export class Bell {
       return;
     }
     this.age += dt;
-    const floor = land.floor(p[0], p[2]) ?? p[1] - 1.5;
+    const floor = land.floor(p[0], p[2], p[1] + 1) ?? p[1] - 1.5;
     if (this.mood === 'swelling') {
       this.size = Math.min(1, this.size + dt / 7);
       p[1] = floor + 0.1 + 0.55 * this.size * this.full;
@@ -136,7 +137,7 @@ export class Bell {
     if (land.around.clap > 0.6) this.struck = Math.max(this.struck, 0.6);
     for (const k of [0, 1, 2] as const) p[k] += v[k] * dt;
     p[1] = Math.max(p[1], floor + 0.55);
-    if (!land.clear(p[0], p[2]) && p[1] < floor + 2.4) v[1] += 1.4 * dt;
+    if (!land.clear(p[0], p[2], p[1] + 1) && p[1] < floor + 2.4) v[1] += 1.4 * dt;
     this.trail[0] = settle(this.trail[0], clamp(-v[0] * 0.35, -0.7, 0.7), 1.2, dt);
     this.trail[1] = settle(this.trail[1], clamp(-v[2] * 0.35, -0.7, 0.7), 1.2, dt);
     if (this.mood !== 'leaving') return;

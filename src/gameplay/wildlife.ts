@@ -24,10 +24,14 @@ type Services = {
 };
 const species = creatureId('basin_chime_shell');
 const cue = audioCueId('range_pulse');
+/** The middle of the ground they graze, on the floor of the sea cave, and the roof over it. */
+const middle = [104.6, -55.4] as const;
+const ROOF = 5;
+const RANGE = 5.5;
 const homes = [
-  [-6, -26],
-  [-4, -23],
-  [-1, -25],
+  [103, -57.4],
+  [105.6, -54],
+  [107.4, -56.6],
 ] as const;
 const geo = () => new SphereGeometry(1, 12, 6);
 
@@ -106,7 +110,7 @@ class Animal {
   }
   step(s: Services, dt: number, loud: boolean, moving: boolean) {
     const p = this.view.position;
-    const y = s.world.heightAt(p.x, p.z);
+    const y = s.world.heightAt(p.x, p.z, ROOF);
     if (y === null || y <= 0.5) {
       this.hide(s);
       return;
@@ -152,14 +156,14 @@ class Animal {
         const step = 0.32 * dt;
         const x = p.x + Math.sin(this.heading) * step;
         const z = p.z + Math.cos(this.heading) * step;
-        const next = s.world.heightAt(x, z);
+        const next = s.world.heightAt(x, z, ROOF);
         if (
           next === null ||
           next <= 0.5 ||
           Math.abs(next - y) > 0.57735 * step ||
-          Math.hypot(x + 4, z + 24) > 7
+          Math.hypot(x - middle[0], z - middle[1]) > RANGE
         ) {
-          this.turn = Math.atan2(-4 - p.x, -24 - p.z);
+          this.turn = Math.atan2(middle[0] - p.x, middle[1] - p.z);
         } else {
           p.x = x;
           p.z = z;
@@ -233,7 +237,7 @@ export class Wildlife implements GameSystem {
       }),
       // Thunder overhead does as well as any alarm.
       s.bus.on('weather:thunder', ({ distance }) => {
-        if (distance < 0.5) heed([-4, 0, -24], 40);
+        if (distance < 0.5) heed([middle[0], 0, middle[1]], 40);
       }),
     );
     try {

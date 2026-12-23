@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './play';
 import { enter, face, feed, ground, menu, outfit, pass, prompt, save, type Host } from './field';
 
-const sled = [39, 71] as const;
+const sled = [39, 69] as const;
 const heading = 2.7;
 /** A point in the first sled's own space, in the world. */
 function beside(along: number, across: number): readonly [number, number] {

@@ -7,13 +7,13 @@
   "habit": "stands_ground",
   "grounds": [
     {
-      "at": [71, 7.5, -39],
+      "at": [-186, 15.2, 268],
       "radius": 8,
       "count": 1
     },
     {
-      "at": [74, 6.4, -133],
-      "radius": 7,
+      "at": [-308, 13, 326],
+      "radius": 8,
       "count": 1
     }
   ],

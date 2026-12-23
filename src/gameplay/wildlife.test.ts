@@ -37,18 +37,18 @@ function habitat(assets?: RenderAssets) {
 }
 it('reacts once, resumes in quiet and respects cooldown', () => {
   const { camera, sound, advance, views } = habitat();
-  camera.position.set(-4, 2.62, -21);
+  camera.position.set(105.6, 2.62, -52);
   advance(30);
   expect(sound).toHaveBeenCalledOnce();
   expect(views[1]?.position.y).toBeCloseTo(0.95);
   advance(320);
   expect(views[1]?.position.y).toBeCloseTo(1);
-  camera.position.z = -20.9;
+  camera.position.z = -51.9;
   advance(3);
   expect(sound).toHaveBeenCalledOnce();
-  camera.position.z = 0;
+  camera.position.z = -31;
   advance(180);
-  camera.position.z = -21;
+  camera.position.z = -52;
   advance(2);
   expect(sound).toHaveBeenCalledTimes(2);
 });
@@ -60,10 +60,10 @@ it('moves on loaded ground, suspends while paused and releases sensors on unload
   );
   clock.paused = true;
   advance(600);
-  expect(views[0]?.position.z).toBe(-26);
+  expect(views[0]?.position.z).toBe(-57.4);
   clock.paused = false;
   advance(320);
-  expect(views[0]?.position.z).not.toBe(-26);
+  expect(views[0]?.position.z).not.toBe(-57.4);
   world.heightAt = () => null;
   advance(1);
   expect(views.every((v) => !v.visible)).toBe(true);
@@ -75,15 +75,15 @@ it('moves on loaded ground, suspends while paused and releases sensors on unload
 });
 it('responds to a landing farther away and rejects steep travel', () => {
   const { advance, bus, camera, sound, world, views } = habitat();
-  camera.position.set(-4, 2.62, -18);
+  camera.position.set(105.6, 2.62, -49);
   advance(2);
   expect(sound).not.toHaveBeenCalled();
   bus.emit('player:movement-mode-changed', { previous: 'airborne', mode: 'walking' });
   advance(1);
   expect(sound).toHaveBeenCalledOnce();
-  world.heightAt = vi.fn((x?: number) => (x === -6 ? 1 : 3));
+  world.heightAt = vi.fn((x?: number) => (x === 103 ? 1 : 3));
   advance(320);
-  expect(views[0]?.position.x).toBe(-6);
+  expect(views[0]?.position.x).toBe(103);
 });
 
 it('shares both model leases and releases late results after teardown', async () => {

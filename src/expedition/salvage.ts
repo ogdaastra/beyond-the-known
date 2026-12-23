@@ -249,15 +249,16 @@ export class Salvage implements GameSystem {
   /** The ground has arrived: settle the wreck on it and give it solid sides. */
   private place(wreck: Wreck, services: GameServices): boolean {
     const { world, physics } = services;
-    const [x, z] = wreck.definition.at;
-    const y = world.heightAt(x, z);
+    const { at: middle, below } = wreck.definition;
+    const [x, z] = middle;
+    const y = world.heightAt(x, z, below);
     if (y === null) return false;
     const { root } = wreck;
     const heading = wreck.definition.heading;
     const cos = Math.cos(heading);
     const sin = Math.sin(heading);
     const at = (along: number, across: number) =>
-      world.heightAt(x + along * cos + across * sin, z - along * sin + across * cos) ?? y;
+      world.heightAt(x + along * cos + across * sin, z - along * sin + across * cos, below) ?? y;
     const [long, wide] = wreck.model.stance;
     const slope = new Vector3(
       (at(-long, 0) - at(long, 0)) / (2 * long),
@@ -282,7 +283,7 @@ export class Salvage implements GameSystem {
       const point = new Vector3();
       cloth = fallenCanopy((lx, lz) => {
         point.set(lx, 0, lz).applyMatrix4(root.matrixWorld);
-        const ground = world.heightAt(point.x, point.z) ?? point.y;
+        const ground = world.heightAt(point.x, point.z, below) ?? point.y;
         return point.setY(ground).applyMatrix4(back).y;
       });
     }

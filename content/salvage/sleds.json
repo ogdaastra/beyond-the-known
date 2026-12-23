@@ -4,7 +4,7 @@
     "id": "slv_sled_1",
     "name": "Equipment sled",
     "model": "sled",
-    "at": [39, 71],
+    "at": [39, 69],
     "heading": 2.7,
     "parts": [
       {
@@ -53,7 +53,7 @@
     "id": "slv_sled_2",
     "name": "Equipment sled",
     "model": "sled",
-    "at": [19, 14],
+    "at": [-250, 232],
     "heading": 0.6,
     "parts": [
       {
@@ -102,7 +102,7 @@
     "id": "slv_sled_3",
     "name": "Equipment sled",
     "model": "sled",
-    "at": [-36, 77],
+    "at": [-270, 222],
     "heading": -0.5,
     "parts": [
       {
@@ -142,7 +142,7 @@
         "seconds": 2.2,
         "yields": [],
         "blueprint": "rcp_skimmer",
-        "note": "Sled 3 of 13. Contents: water kit, spare copy. Came down west of the ridge line."
+        "note": "Sled 3 of 13. Contents: water kit, spare copy. Came down on the flats, in sight of the last one."
       }
     ]
   },
@@ -151,7 +151,7 @@
     "id": "slv_sled_4",
     "name": "Equipment sled",
     "model": "sled",
-    "at": [-12, -52],
+    "at": [-146, -22],
     "heading": 1.9,
     "parts": [
       {
@@ -200,7 +200,7 @@
     "id": "slv_sled_5",
     "name": "Equipment sled",
     "model": "sled",
-    "at": [-27, -28],
+    "at": [-24, -62],
     "heading": -2.2,
     "parts": [
       {
@@ -245,7 +245,7 @@
     "id": "slv_sled_6",
     "name": "Equipment sled",
     "model": "sled",
-    "at": [-57, -103],
+    "at": [-56, -94],
     "heading": 0.3,
     "parts": [
       {
@@ -294,7 +294,7 @@
     "id": "slv_sled_7",
     "name": "Equipment sled",
     "model": "sled",
-    "at": [-36, -145],
+    "at": [-12, -212],
     "heading": 1.2,
     "parts": [
       {
@@ -343,7 +343,7 @@
     "id": "slv_sled_8",
     "name": "Equipment sled",
     "model": "sled",
-    "at": [-27, -175],
+    "at": [-27, -192],
     "heading": -1.1,
     "parts": [
       {
@@ -392,7 +392,7 @@
     "id": "slv_sled_9",
     "name": "Equipment sled",
     "model": "sled",
-    "at": [-70, 4],
+    "at": [-282, -206],
     "heading": 0.9,
     "parts": [
       {
@@ -441,7 +441,7 @@
     "id": "slv_sled_10",
     "name": "Equipment sled",
     "model": "sled",
-    "at": [60, -88],
+    "at": [-262, -184],
     "heading": -0.7,
     "parts": [
       {
@@ -481,7 +481,7 @@
         "seconds": 2.2,
         "yields": [],
         "blueprint": "veh_manta",
-        "note": "Sled 10 of 13. Contents: submersible, wing frames. Came down dry, a long way east."
+        "note": "Sled 10 of 13. Contents: submersible, wing frames. Came down dry, on a ring of rock."
       }
     ]
   },
@@ -490,7 +490,7 @@
     "id": "slv_sled_11",
     "name": "Equipment sled",
     "model": "sled",
-    "at": [-60, -125],
+    "at": [-250, -192],
     "heading": 2.2,
     "parts": [
       {
@@ -539,7 +539,7 @@
     "id": "slv_sled_12",
     "name": "Equipment sled",
     "model": "sled",
-    "at": [24, -222],
+    "at": [22, -200],
     "heading": -2.4,
     "parts": [
       {
@@ -588,7 +588,7 @@
     "id": "slv_sled_13",
     "name": "Equipment sled",
     "model": "sled",
-    "at": [-32, -239],
+    "at": [-30, -240],
     "heading": 0.4,
     "parts": [
       {

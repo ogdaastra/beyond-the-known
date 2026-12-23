@@ -15,8 +15,8 @@ interface Source {
   readonly gain?: number;
 }
 const anchors: readonly Source[] = [
-  { position: [0, 1.5, 12], submerged: false },
-  { position: [-48, -7, -32], submerged: true },
+  { position: [-160, 12.1, -40], submerged: false },
+  { position: [-46, -19, -88], submerged: true },
 ];
 const pulse = audioCueId('range_pulse');
 const offshore = discoveryId('basin_seabed_resonator');
@@ -165,12 +165,11 @@ export class Receiver implements GameSystem {
     const direction = camera.worldToLocal(this.local.fromArray(selected.position)).normalize();
     this.current = { strength, direction: [direction.x, direction.y, direction.z] };
     if (this.dial && this.display) {
-      const calibrated = this.display.calibrated();
-      this.dial.hidden = !calibrated && !wet;
+      // How strong it is, and never which way: that is for whoever is holding it to find out.
+      this.dial.hidden = !wet && !this.display.calibrated();
       if (!this.dial.hidden) {
         const bars = Math.round(strength * 8);
-        const signal = wet ? 'RX  ' + '▮'.repeat(bars) + '·'.repeat(8 - bars) : '';
-        const text = calibrated ? signal + (wet ? '   ' : '') + bearingLabel(this.current) : signal;
+        const text = 'RX  ' + '▮'.repeat(bars) + '·'.repeat(8 - bars);
         if (text !== this.dial.textContent) this.dial.textContent = text;
       }
     }
@@ -202,19 +201,4 @@ export class Receiver implements GameSystem {
     this.dial = null;
     this.services = null;
   }
-}
-
-/** Relative azimuth and elevation, without naming or marking any destination. */
-export function bearingLabel({ direction: [x, y, z] }: Reading) {
-  const degrees = 180 / Math.PI;
-  const horizontal = Math.hypot(x, z);
-  const yaw = horizontal < 1e-6 ? 0 : Math.round(Math.atan2(x, -z) * degrees);
-  const pitch = Math.round(Math.atan2(y, horizontal) * degrees);
-  const turn =
-    Math.abs(yaw) < 3 ? 'CENTRE' : (yaw < 0 ? 'L ' : 'R ') + Math.abs(yaw).toString() + '°';
-  const tilt =
-    Math.abs(pitch) < 3
-      ? 'LEVEL'
-      : (pitch < 0 ? 'DOWN ' : 'UP ') + Math.abs(pitch).toString() + '°';
-  return turn + '  ·  ' + tilt;
 }

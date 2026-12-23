@@ -1,20 +1,274 @@
 {
   "start": "arrival_basin",
   "tiles": [
-    { "x": -1, "z": -3, "file": "deep.bin" },
-    { "x": -1, "z": -2, "file": "shelf-w.bin" },
-    { "x": 0, "z": -2, "file": "shelf-e.bin" },
-    { "x": -1, "z": -1, "file": "basin-nw.bin" },
-    { "x": 0, "z": -1, "file": "basin-ne.bin" },
-    { "x": -1, "z": 0, "file": "basin-sw.bin" },
-    { "x": 0, "z": 0, "file": "basin-se.bin" },
-    { "x": 1, "z": 0, "file": "plateau.bin" },
-    { "x": 2, "z": 0, "file": "city-crest.bin" },
-    { "x": 1, "z": 1, "file": "city-lagoon.bin" },
-    { "x": 2, "z": 1, "file": "city-lee.bin" }
+    {
+      "x": -4,
+      "z": -3,
+      "file": "land_w4_n3.bin"
+    },
+    {
+      "x": -4,
+      "z": -2,
+      "file": "land_w4_n2.bin"
+    },
+    {
+      "x": -4,
+      "z": -1,
+      "file": "land_w4_n1.bin"
+    },
+    {
+      "x": -4,
+      "z": 0,
+      "file": "land_w4_s0.bin"
+    },
+    {
+      "x": -4,
+      "z": 1,
+      "file": "land_w4_s1.bin"
+    },
+    {
+      "x": -4,
+      "z": 2,
+      "file": "land_w4_s2.bin"
+    },
+    {
+      "x": -3,
+      "z": -3,
+      "file": "land_w3_n3.bin"
+    },
+    {
+      "x": -3,
+      "z": -2,
+      "file": "land_w3_n2.bin"
+    },
+    {
+      "x": -3,
+      "z": -1,
+      "file": "land_w3_n1.bin"
+    },
+    {
+      "x": -3,
+      "z": 0,
+      "file": "land_w3_s0.bin"
+    },
+    {
+      "x": -3,
+      "z": 1,
+      "file": "land_w3_s1.bin"
+    },
+    {
+      "x": -3,
+      "z": 2,
+      "file": "land_w3_s2.bin"
+    },
+    {
+      "x": -2,
+      "z": -3,
+      "file": "land_w2_n3.bin"
+    },
+    {
+      "x": -2,
+      "z": -2,
+      "file": "land_w2_n2.bin"
+    },
+    {
+      "x": -2,
+      "z": -1,
+      "file": "land_w2_n1.bin"
+    },
+    {
+      "x": -2,
+      "z": 0,
+      "file": "land_w2_s0.bin"
+    },
+    {
+      "x": -2,
+      "z": 1,
+      "file": "land_w2_s1.bin"
+    },
+    {
+      "x": -2,
+      "z": 2,
+      "file": "land_w2_s2.bin"
+    },
+    {
+      "x": -1,
+      "z": -3,
+      "file": "land_w1_n3.bin"
+    },
+    {
+      "x": -1,
+      "z": -2,
+      "file": "land_w1_n2.bin"
+    },
+    {
+      "x": -1,
+      "z": -1,
+      "file": "land_w1_n1.bin"
+    },
+    {
+      "x": -1,
+      "z": 0,
+      "file": "land_w1_s0.bin"
+    },
+    {
+      "x": -1,
+      "z": 1,
+      "file": "land_w1_s1.bin"
+    },
+    {
+      "x": -1,
+      "z": 2,
+      "file": "land_w1_s2.bin"
+    },
+    {
+      "x": 0,
+      "z": -3,
+      "file": "land_e0_n3.bin"
+    },
+    {
+      "x": 0,
+      "z": -2,
+      "file": "land_e0_n2.bin"
+    },
+    {
+      "x": 0,
+      "z": -1,
+      "file": "land_e0_n1.bin"
+    },
+    {
+      "x": 0,
+      "z": 0,
+      "file": "land_e0_s0.bin"
+    },
+    {
+      "x": 0,
+      "z": 1,
+      "file": "land_e0_s1.bin"
+    },
+    {
+      "x": 0,
+      "z": 2,
+      "file": "land_e0_s2.bin"
+    },
+    {
+      "x": 1,
+      "z": -2,
+      "file": "land_e1_n2.bin"
+    },
+    {
+      "x": 1,
+      "z": -1,
+      "file": "land_e1_n1.bin"
+    },
+    {
+      "x": 1,
+      "z": 0,
+      "file": "land_e1_s0.bin"
+    },
+    {
+      "x": 1,
+      "z": 1,
+      "file": "land_e1_s1.bin"
+    },
+    {
+      "x": 1,
+      "z": 2,
+      "file": "land_e1_s2.bin"
+    },
+    {
+      "x": 2,
+      "z": -1,
+      "file": "land_e2_n1.bin"
+    },
+    {
+      "x": 2,
+      "z": 0,
+      "file": "land_e2_s0.bin"
+    },
+    {
+      "x": 2,
+      "z": 1,
+      "file": "land_e2_s1.bin"
+    },
+    {
+      "x": 2,
+      "z": 2,
+      "file": "land_e2_s2.bin"
+    },
+    {
+      "x": 3,
+      "z": -1,
+      "file": "land_e3_n1.bin"
+    },
+    {
+      "x": 3,
+      "z": 0,
+      "file": "land_e3_s0.bin"
+    },
+    {
+      "x": 3,
+      "z": 1,
+      "file": "land_e3_s1.bin"
+    },
+    {
+      "x": 3,
+      "z": 2,
+      "file": "land_e3_s2.bin"
+    }
   ],
+  "air": {
+    "file": "air.bin",
+    "min": [
+      -512,
+      -64,
+      -384
+    ],
+    "size": [
+      256,
+      48,
+      192
+    ],
+    "pitch": 4
+  },
   "water": [
-    { "min": [-3200, -3200], "max": [3200, 26], "surfaceY": 0, "current": [0, 0, -0.16] },
-    { "min": [-3200, 26], "max": [3200, 3200], "surfaceY": 0 }
+    {
+      "min": [
+        -172,
+        276
+      ],
+      "max": [
+        -126,
+        330
+      ],
+      "surfaceY": 14.1
+    },
+    {
+      "min": [
+        -3200,
+        -3200
+      ],
+      "max": [
+        3200,
+        26
+      ],
+      "surfaceY": 0,
+      "current": [
+        0,
+        0,
+        -0.16
+      ]
+    },
+    {
+      "min": [
+        -3200,
+        26
+      ],
+      "max": [
+        3200,
+        3200
+      ],
+      "surfaceY": 0
+    }
   ]
 }

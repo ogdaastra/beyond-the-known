@@ -266,7 +266,7 @@ export class MusicDirector implements GameSystem {
     const open = !this.inside && !situation.aboard() && deep === 0;
     const clear = (sky?.cloud ?? 0) < 0.45 && (sky?.mist ?? 0) < 0.4 && !sky?.rain;
     // High up, in clear air, and stopped long enough to look.
-    const ground = world.heightAt(x, z);
+    const ground = world.heightAt(x, z, y);
     const stood = ground !== null && y - ground < 3.2;
     this.lofty = open && clear && stood && y > 27 ? this.lofty + dt : 0;
     if (this.lofty > 4) this.see(sky?.phase === 'night' ? 'stars' : 'height');

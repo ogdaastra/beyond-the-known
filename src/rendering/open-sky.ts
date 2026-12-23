@@ -1,0 +1,117 @@
+import {
+  Data3DTexture,
+  LinearFilter,
+  RedFormat,
+  ShaderChunk,
+  UnsignedByteType,
+  Vector3,
+  type Material,
+  type WebGLProgramParametersWithUniforms,
+} from 'three';
+import type { Vec3 } from '../contracts';
+
+/** A chart of how much of the sky can be seen from every few metres of the air. */
+export interface AirChart {
+  readonly url: string;
+  readonly min: Vec3;
+  readonly size: Vec3;
+  readonly pitch: number;
+}
+
+/** Daylight that still finds its way into the deepest cave, so that it is never quite black. */
+const LEAST = 0.09;
+
+const lights = ShaderChunk.lights_fragment_begin
+  .replace(
+    'getDirectionalLightInfo( directionalLight, directLight );',
+    `getDirectionalLightInfo( directionalLight, directLight );
+		directLight.color *= skyKey;`,
+  )
+  .replace(
+    'irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );',
+    // Light that has bounced about among the rocks comes from every side, not only from above.
+    `irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ],
+			normalize( geometryNormal + viewMatrix[1].xyz * 1.5 * ( 1.0 - skyOpen ) ) ) * skyFill;`,
+  );
+
+/**
+ * Keeps the daylight out of caves. The land knows how open each part of it is, and everything else
+ * looks itself up in the chart.
+ */
+export function createOpenSky() {
+  const blank = new Data3DTexture(new Uint8Array([255]), 1, 1, 1);
+  blank.format = RedFormat;
+  blank.unpackAlignment = 1;
+  blank.needsUpdate = true;
+  const uniforms = {
+    airChart: { value: blank },
+    airFrom: { value: new Vector3() },
+    airSpan: { value: new Vector3(1, 1, 1) },
+  };
+  let values: Uint8Array<ArrayBuffer> | undefined;
+  let chart: AirChart | undefined;
+  return {
+    uniforms,
+    async load(next: AirChart) {
+      const response = await fetch(next.url);
+      if (!response.ok || !response.body) throw new Error('No chart of the open air');
+      const plain = response.body.pipeThrough(new DecompressionStream('gzip'));
+      const bytes = new Uint8Array(await new Response(plain).arrayBuffer());
+      const [w, h, d] = next.size;
+      if (bytes.length !== w * h * d) throw new Error('Unexpected chart of the open air');
+      values = bytes;
+      chart = next;
+      const texture = new Data3DTexture(bytes, w, d, h);
+      texture.format = RedFormat;
+      texture.type = UnsignedByteType;
+      texture.minFilter = texture.magFilter = LinearFilter;
+      texture.unpackAlignment = 1;
+      texture.needsUpdate = true;
+      uniforms.airChart.value = texture;
+      uniforms.airFrom.value.set(...next.min);
+      uniforms.airSpan.value.set(w * next.pitch, h * next.pitch, d * next.pitch);
+    },
+    /** How much of the sky can be seen from here, from 0 to 1. */
+    at(x: number, y: number, z: number): number {
+      if (!values || !chart) return 1;
+      const { min, size, pitch } = chart;
+      const cell = (v: number, axis: 0 | 1 | 2) =>
+        Math.min(size[axis] - 1, Math.max(0, Math.floor((v - min[axis]) / pitch)));
+      return (values[(cell(y, 1) * size[2] + cell(z, 2)) * size[0] + cell(x, 0)] ?? 255) / 255;
+    },
+    install(material: Material, shader: WebGLProgramParametersWithUniforms) {
+      if (!shader.fragmentShader.includes('#include <lights_fragment_begin>')) return;
+      const land = !!material.defines && 'BTK_LAND' in material.defines;
+      if (!land) {
+        Object.assign(shader.uniforms, uniforms);
+        shader.vertexShader =
+          `precision highp sampler3D;
+          uniform sampler3D airChart;
+          uniform vec3 airFrom, airSpan;
+          varying float skyOpen;
+          ` +
+          shader.vertexShader.replace(
+            '#include <fog_vertex>',
+            `#include <fog_vertex>
+            vec3 airAt = (seaPosition - airFrom) / airSpan;
+            skyOpen = textureLod(airChart, airAt.xzy, 0.0).r;`,
+          );
+      }
+      shader.fragmentShader =
+        (land ? '' : 'varying float skyOpen;\n') +
+        shader.fragmentShader.replace(
+          '#include <lights_fragment_begin>',
+          `#define SKY_KNOWN
+          ${land ? 'float skyOpen = vColor.a;' : ''}
+          float skyFill = mix(${LEAST}, 1.0, pow(skyOpen, 0.62));
+          float skyKey = smoothstep(0.16, 0.62, skyOpen);
+          ${lights}`,
+        );
+    },
+    dispose() {
+      uniforms.airChart.value.dispose();
+      blank.dispose();
+    },
+  };
+}
+export type OpenSky = ReturnType<typeof createOpenSky>;

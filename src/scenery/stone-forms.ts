@@ -91,7 +91,7 @@ export function columns(seed: number, tone: StoneTone, count = 11): Form {
         ? [
             [high, 0],
             [high - 0.012, r * 0.95],
-            [-0.12, r],
+            [-0.4, r],
           ]
         : [
             [high + cut, 0],
@@ -103,7 +103,7 @@ export function columns(seed: number, tone: StoneTone, count = 11): Form {
             [high * 0.38, r * 1.01],
             [high * 0.365, r * 0.94],
             [high * 0.35, r * 1.02],
-            [-0.12, r * 1.05],
+            [-0.4, r * 1.05],
           ];
       g.turned(profile, 6, (): Paint => [0], {
         at,
@@ -112,6 +112,41 @@ export function columns(seed: number, tone: StoneTone, count = 11): Form {
       });
     }
     return weather(g.chipped(), tone, 16);
+  };
+}
+
+export const caveTone: StoneTone = {
+  foot: 0x3f3633,
+  body: 0x8f7d6c,
+  dust: 0xd9c6a4,
+  seam: 0xb98a5e,
+};
+
+/** What a drip leaves under it in a few thousand years: a stack of worn rings, and lesser ones. */
+export function spires(seed: number, tone: StoneTone): Form {
+  return (far) => {
+    const roll = dice(seed);
+    const g = new Growth();
+    for (let i = 0; i < (far ? 3 : 5); i++) {
+      const high = i ? 0.22 + 0.4 * roll() : 1;
+      const r = 0.075 + 0.1 * high;
+      const away = i ? 0.2 + 0.22 * roll() : 0;
+      const rings = far ? 3 : 9;
+      const profile: (readonly [number, number])[] = [[high, 0]];
+      for (let k = 0; k <= rings; k++) {
+        const t = k / rings;
+        const bulge = far ? 1 : 1 + 0.13 * Math.sin(k * 2.4 + i);
+        profile.push([high * (0.985 - 1.06 * t), r * (0.28 + 0.72 * t ** 0.8) * bulge]);
+      }
+      g.turned(profile, far ? 5 : 10, (): Paint => [0], {
+        at: [Math.cos(i * 2.4 + seed) * away, 0, Math.sin(i * 2.4 + seed) * away],
+        lobes: 5,
+        depth: 0.07,
+        turn: i,
+        lean: [0.05 * (roll() - 0.5), 0.05 * (roll() - 0.5)],
+      });
+    }
+    return weather(g.build(), tone, 34);
   };
 }
 

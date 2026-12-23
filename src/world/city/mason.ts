@@ -394,7 +394,7 @@ export class Mason {
 /** Dressed stone. The relief pass gives it grain, seams and rain. */
 export function stone(emissive = 0x14121c): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive });
-  material.defines = { BTK_STONE: 1 };
+  material.defines = { BTK_STONE: 1, BTK_HEWN: 1 };
   return material;
 }
 

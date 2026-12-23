@@ -33,9 +33,9 @@ Shared rules:
 
 | Sign                                    | Where                         | What it says                                                                                 |
 | --------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| **Three trails** (`basin_night_prints`) | Old mud above the bay's shore | Tide Stilts passed here in the wet, long before the player lands. Seen by day, met by night. |
-| **Silver lines** (`basin_silver_lines`) | Bare rock south of the ridge  | The Rainbacks' paths. The flat stone on each line is the animal, shut.                       |
-| **The empty case** (`basin_empty_case`) | A hollow above the west shore | Something `8.6 m` long with six legs grew out of this skin. It is not on this shore now.     |
+| **Three trails** (`basin_night_prints`) | Old mud in the breathing cave | Tide Stilts passed here in the wet, long before the player lands. Seen by day, met by night. |
+| **Silver lines** (`basin_silver_lines`) | Bare rock on the pavement     | The Rainbacks' paths. The flat stone on each line is the animal, shut.                       |
+| **The empty case** (`basin_empty_case`) | A dry gallery under the rock  | Something `8.6 m` long with six legs grew out of this skin. It is not on this shore now.     |
 
 The case is the one sign without an animal. It is a promise for a later region and must be kept: when an
 animal of that shape is built it has six legs, a hooped body and a seam down its back.

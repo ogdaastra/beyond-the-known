@@ -19,7 +19,7 @@ There is no combat. You get through danger by watching, preparing and leaving in
 | Key     | Does                     | Key | Does               |
 | ------- | ------------------------ | --- | ------------------ |
 | W A S D | Move                     | J   | Journal            |
-| Space   | Jump, climb, swim up     | I   | Pack               |
+| Space   | Jump, pull up, swim up   | I   | Pack               |
 | C       | Crouch, dive             | V   | Build              |
 | Shift   | Run                      | L   | Lamp               |
 | E       | Use                      | G   | Use a supply       |

@@ -228,7 +228,7 @@ export class LivingSea implements GameSystem {
       dark: 0,
       time: 0,
       still: false,
-      floor: (x, z) => this.services?.world.heightAt(x, z) ?? null,
+      floor: (x, z, below) => this.services?.world.heightAt(x, z, below) ?? null,
       stir: (kind, at, push, size, life) => this.motes?.stir(kind, at, push, size, life),
     };
   }

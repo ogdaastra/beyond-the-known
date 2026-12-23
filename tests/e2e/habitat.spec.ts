@@ -94,14 +94,14 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
   await face(page, [16, 8.1, 80], [24, 8, 80]);
   await choose(page, 'Round room');
   await expect(builder(page)).toHaveAttribute('data-blocked', '');
-  await face(page, [16, 8.1, 80], [16, 8, 89]);
+  await face(page, [14.8, 8.1, 84], [14.8, 8, 92.6]);
   await expect(builder(page)).toContainText('E · Build round room');
   await page.keyboard.press('e');
   await expect(builder(page)).toBeHidden();
   await expect(notices(page)).toContainText('Join an airlock', { timeout: 60000 });
   const { origin } = await home(page);
 
-  await face(page, [16, 8.1, 80], [origin[0], origin[1] + 1.2, origin[2] - 3]);
+  await face(page, [14.8, 8.1, 84], [origin[0], origin[1] + 1.2, origin[2] - 3]);
   await choose(page, 'Airlock');
   await expect(builder(page)).toContainText('E · Build airlock');
   await page.keyboard.press('e');
@@ -120,7 +120,11 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
   await putAway(page);
 
   // The doors open by themselves for somebody on foot.
-  await face(page, [16, 8.1, 81.5], [origin[0], origin[1] + 1.62, origin[2]]);
+  await face(
+    page,
+    [origin[0], origin[1] + 0.1, origin[2] - 7.5],
+    [origin[0], origin[1] + 1.62, origin[2]],
+  );
   await page.keyboard.down('w');
   // It is said once, on the way in, and clears while a slow machine is still walking.
   await Promise.all([
@@ -188,10 +192,10 @@ test('a room on the sea bed drains, and there is air to breathe in it', async ({
     }),
     handled: ['itm_alloy_plate'],
   });
-  await face(page, [-41, -12, -146], [-47, -13.6, -152]);
+  await face(page, [-41, -12, -136], [-47, -13.6, -142]);
   await choose(page, 'Round room');
   // The current carries a swimmer while the list is open, so line up again.
-  await face(page, [-41, -12, -146], [-47, -13.6, -152]);
+  await face(page, [-41, -12, -136], [-47, -13.6, -142]);
   await expect(builder(page)).toContainText('E · Build round room');
   await page.keyboard.press('e');
   await expect(builder(page)).toBeHidden();
@@ -304,6 +308,8 @@ test('a second floor goes up on a ladder shaft, and somebody can climb to it', a
   await page.keyboard.down('w');
   await page.keyboard.down('Space');
   await expect.poll(height, { timeout: 180000 }).toBeGreaterThan(below + 3.8);
+  // Nobody lets go on the last rung. A step further on is the landing.
+  await pass(page, 0.5);
   await page.keyboard.up('Space');
   await page.keyboard.up('w');
   await pass(page, 1);

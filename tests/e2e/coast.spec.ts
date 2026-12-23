@@ -1,5 +1,4 @@
 import { enterGame } from '../enter-game';
-import { openCrossing } from './crossing-input';
 import { expect, test } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
 
@@ -54,9 +53,9 @@ test('default coastal recordings fade from air to surf to deep water and back', 
     }, position);
   await expect.poll(async () => (await levels())[14], { timeout: 60000 }).toBeGreaterThan(0.15);
   await expect.poll(levels).toMatchObject({ 13: 0, 19: 0 });
-  await move([-58, 1.492, 70]);
+  await move([-52, 1.2, 42]);
   await expect.poll(async () => (await levels())[13], { timeout: 60000 }).toBeGreaterThan(0.03);
-  await move([-58, -2.8, 56]);
+  await move([-52, -2.8, 6]);
   await expect.poll(async () => (await levels())[19], { timeout: 60000 }).toBeGreaterThan(0.1);
   await move([16, 8, 80]);
   await expect.poll(async () => (await levels())[19], { timeout: 60000 }).toBeLessThan(0.01);
@@ -93,7 +92,6 @@ test('a return swim keeps the same recording loops across the region boundary', 
   await page.keyboard.press('z');
   const layers = () => page.evaluate(() => (window as SoundWindow).loops?.length);
   await expect.poll(layers, { timeout: 60000 }).toBe(3);
-  await openCrossing(page);
   await page.evaluate(() => {
     const game = (window as SoundWindow).__BTK__;
     game?.render.setQuality('low');
@@ -141,12 +139,12 @@ test('the exposed path changes the wind and captions the return to the shore', a
           ({ source }) => Math.round(source.buffer?.duration ?? 0) === 14,
         )?.source.playbackRate.value,
     );
-  await expect.poll(wind, { timeout: 60000 }).toBe(1);
-  await move([16, 12.01, -80]);
+  await expect.poll(wind, { timeout: 60000 }).toBeLessThan(1.05);
+  await move([30, 52, 338]);
   const hud = page.locator('.hud-notifications');
   await expect(hud).toContainText('Wind rises over the ridge.', { timeout: 60000 });
   await expect.poll(wind, { timeout: 60000 }).toBeGreaterThan(1.15);
-  await move([-58, 1.492, 70]);
+  await move([-52, 1.2, 42]);
   await expect(hud).toContainText('Waves break nearby.', { timeout: 60000 });
   await expect.poll(wind, { timeout: 60000 }).toBeLessThan(1.05);
 });

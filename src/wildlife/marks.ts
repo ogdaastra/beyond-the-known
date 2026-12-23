@@ -10,7 +10,7 @@ import {
   UniformsUtils,
 } from 'three';
 import type { GameServices, Vec3 } from '../contracts';
-import type { Land } from './land';
+import { OVERHEAD, type Land } from './land';
 
 /** Shadows are written afresh every frame. Prints stay until the weather or the sea has them. */
 const SHADOWS = 56;
@@ -141,12 +141,13 @@ export class Marks {
   }
 
   private write(i: number, land: Land, at: Vec3, turn: number, long: number, wide: number) {
-    const y = land.floor(at[0], at[2]);
+    const roof = at[1] + OVERHEAD;
+    const y = land.floor(at[0], at[2], roof);
     if (y === null) return false;
     const reach = Math.max(0.12, long * 0.7);
     const slope = (dx: number, dz: number) => {
-      const a = land.floor(at[0] + dx * reach, at[2] + dz * reach) ?? y;
-      const b = land.floor(at[0] - dx * reach, at[2] - dz * reach) ?? y;
+      const a = land.floor(at[0] + dx * reach, at[2] + dz * reach, roof) ?? y;
+      const b = land.floor(at[0] - dx * reach, at[2] - dz * reach, roof) ?? y;
       return (a - b) / (2 * reach);
     };
     this.place.setXYZW(i, at[0], y, at[2], turn);

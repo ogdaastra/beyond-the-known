@@ -1,0 +1,36 @@
+import type { Box, Paint, Piece } from './shapes';
+
+/** The charted land: tiles 128 m across, counted from the middle of the map. */
+export const TILE = 128;
+
+export interface Land {
+  /** Tiles to make, and the lowest and highest rock that matters in each. */
+  readonly tiles: readonly {
+    readonly x: number;
+    readonly z: number;
+    readonly low: number;
+    readonly high: number;
+    /** Metres that its finest surface may stray, where nobody sees it clearly. */
+    readonly loose?: number;
+  }[];
+  /** Open ground, before anything is built on it or cut from it. */
+  readonly height: (x: number, z: number) => number;
+  /** How bare and broken the open ground is, 0 to 1, over what its slope already gives it. */
+  readonly bare?: (x: number, z: number) => number;
+  readonly pieces: readonly Piece[];
+  /** Standing water, highest first where two lie over each other. */
+  readonly water: readonly {
+    readonly min: readonly [x: number, z: number];
+    readonly max: readonly [x: number, z: number];
+    readonly surfaceY: number;
+    readonly current?: readonly [number, number, number];
+  }[];
+  /** What lies on the surface. The last that covers a point wins. */
+  readonly cover: readonly Cover[];
+}
+export interface Cover {
+  readonly paint: Paint;
+  readonly box: Box;
+  /** 0 to 1. */
+  readonly at: (x: number, y: number, z: number) => number;
+}

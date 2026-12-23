@@ -10,7 +10,7 @@ const FILM = 0.08;
 /** Half the hull's length, span and height, in metres. */
 export const HULL = { long: 2.3, wide: 2.4, high: 0.75 } as const;
 /** Water under the middle of the hull when it is launched. */
-const DRAUGHT = 1.3;
+export const DRAUGHT = 1.3;
 const AHEAD = 5.4;
 
 type Writable<T> = { -readonly [K in keyof T]: T[K] };
@@ -118,11 +118,32 @@ export interface Launch {
 
 /** What the slipway can find out about the water in front of the player. */
 export interface Waters {
-  heightAt(x: number, z: number): number | null;
+  heightAt(x: number, z: number, below?: number): number | null;
   /** Metres of open sea above a point, or 0. */
   depthAt(position: Vec3): number;
   /** Something solid, other than the ground, stands inside this turned box. */
   blocked(centre: Vec3, half: Vec3, angle: number): boolean;
+}
+
+/** The highest ground under a hull that lies here, or null while any of it is not mapped. */
+export function bedUnder(
+  x: number,
+  z: number,
+  heading: number,
+  waters: Pick<Waters, 'heightAt'>,
+  below?: number,
+): number | null {
+  const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
+  let highest = -Infinity;
+  for (const along of [-1, -0.5, 0, 0.5, 1])
+    for (const side of [-1, 0, 1]) {
+      const fore = along * HULL.long;
+      const wide = side * HULL.wide;
+      const bed = waters.heightAt(x - sin * fore + cos * wide, z - cos * fore - sin * wide, below);
+      if (bed === null) return null;
+      highest = Math.max(highest, bed);
+    }
+  return highest;
 }
 
 /** Every vehicle the player has built, and the rules for fitting them out. No scene state. */
@@ -155,24 +176,15 @@ export class Fleet {
     // It floats when launched from the shore, and otherwise waits level with the diver.
     const depth = waters.depthAt([x, -FLOAT, z]);
     const wanted = Math.min(-FLOAT, eye[1] + Math.max(-0.5, Math.min(0.5, look[1])) * AHEAD);
-    const beds = [-1, -0.5, 0, 0.5, 1].flatMap((along) =>
-      [-1, 0, 1].map((side) => {
-        const fore = along * HULL.long;
-        const wide = side * HULL.wide;
-        const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
-        return waters.heightAt(x - sin * fore + cos * wide, z - cos * fore - sin * wide);
-      }),
-    );
-    const known = beds.filter((bed) => bed !== null);
-    const bed = known.length ? Math.max(...known) : -Infinity;
-    const y = Math.max(bed + DRAUGHT, wanted);
+    const bed = bedUnder(x, z, heading, waters, eye[1] + 3);
+    const y = Math.max((bed ?? -Infinity) + DRAUGHT, wanted);
     const at: Vec3 = [x, y, z];
     const near = (other: Vessel) =>
       Math.hypot(other.position[0] - x, other.position[1] - y, other.position[2] - z);
     const problem =
       this.vessels.length >= FLEET_LIMIT
         ? 'Take one of your vehicles apart first.'
-        : known.length < beds.length
+        : bed === null
           ? 'Go closer. The water there is not mapped yet.'
           : depth === 0 || y > -FLOAT + 0.02
             ? 'It needs deep water. Face the open sea.'

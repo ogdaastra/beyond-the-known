@@ -10,6 +10,9 @@ import {
   type Unsubscribe,
 } from '../contracts';
 
+/** Something solid that is looked at is met this far short of its middle. */
+const THICK = 0.5;
+
 interface InteractionServices {
   clock: Pick<GameServices['clock'], 'paused' | 'frame'>;
   render: Pick<GameServices['render'], 'camera'>;
@@ -174,7 +177,7 @@ export class InteractionSystem implements GameSystem {
     const hit = physics.raycast(this.origin, this.direction, range, suspended ? scenery : solids);
     const solid =
       hit?.userData && hit.distance <= this.reach ? (this.targets.get(hit.userData) ?? null) : null;
-    const aimed = solid ?? (!hit || hit.distance >= this.siteDistance ? site : null);
+    const aimed = solid ?? (!hit || hit.distance >= this.siteDistance - THICK ? site : null);
     const target = suspended && aimed?.verb !== 'scan' ? null : aimed;
     this.focus(target);
     if (target && target.verb !== 'scan') this.perform(services, target);

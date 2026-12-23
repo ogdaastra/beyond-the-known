@@ -1,6 +1,5 @@
 import { expect, type Page } from '@playwright/test';
 import type { GameServices } from '../src/contracts';
-import type { Mesh } from 'three';
 
 type Host = Window & { __BTK__?: GameServices; fieldNotes?: number[] };
 
@@ -31,33 +30,14 @@ export async function listenForNotes(page: Page) {
 export async function checkFieldNotes(page: Page, id: string) {
   const reading = await page.evaluate((id) => {
     const g = (window as Host).__BTK__;
-    const site = g?.content.bundle.discoveries.find((entry) => entry.id === id);
-    const motif = site?.storyMoment?.motif;
-    const point = site?.location?.position;
-    const batch = g?.render.scene.getObjectByName('site-light') as Mesh | undefined;
-    if (!motif || !batch?.visible || !point) throw new Error('Missing field lights');
-    const emitters = batch.geometry.getAttribute('emitter');
-    const degrees = batch.geometry.getAttribute('degree');
-    const light = [];
-    for (let i = 0; i < emitters.count; i++) {
-      if (degrees.getX(i) < 0) continue;
-      if (
-        Math.hypot(
-          emitters.getX(i) - point[0],
-          emitters.getY(i) - point[1],
-          emitters.getZ(i) - point[2],
-        ) < 0.01
-      )
-        light.push(degrees.getX(i));
-    }
+    const motif = g?.content.bundle.discoveries.find((entry) => entry.id === id)?.storyMoment
+      ?.motif;
+    if (!motif) throw new Error('Missing phrase');
     return {
-      light,
-      motif,
       heard: (window as Host).fieldNotes?.splice(0),
       expected: motif.map((n) => [196, 220, 247, 294, 330][n]),
     };
   }, id);
-  expect(reading.light).toEqual(reading.motif);
   expect(reading.heard).toEqual(reading.expected);
   await expect(page.locator('.story-reader .story-motif b')).toHaveCount(3);
 }

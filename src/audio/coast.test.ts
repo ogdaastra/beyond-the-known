@@ -31,10 +31,10 @@ it('keeps wind above water and trades breaking waves for low water as depth incr
   expect(layerVolume('deep', 1, 50)).toBe(layerVolume('deep', 1, 12));
 });
 
-it('exposes both upper views and the eastern span but shelters spawn and submerged ears', () => {
-  expect(windExposure([16, 9.62, 80], 0)).toBe(0);
-  expect(windExposure([16, 13.63, -80], 0)).toBe(1);
-  expect(windExposure([62, 7.78, -78], 0)).toBe(1);
-  expect(windExposure([142, 14, 24], 0)).toBe(1);
-  expect(windExposure([62, 7.78, -78], 1)).toBe(0);
+it('puts the wind on high open ground and keeps it out of hollows, caves and the sea', () => {
+  expect(windExposure([16, 9.62, 80], 0, 1)).toBeLessThan(0.1);
+  expect(windExposure([30, 51, 340], 0, 1)).toBe(1);
+  expect(windExposure([-160, 13, -40], 0, 0.4)).toBe(0);
+  expect(windExposure([18, 42, 325], 0, 0.1)).toBe(0);
+  expect(windExposure([30, 51, 340], 1, 1)).toBe(0);
 });

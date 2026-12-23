@@ -10,6 +10,7 @@ import {
 } from '../contracts';
 import { TypedEventBus } from '../core';
 import { FirstPersonController, type ControllerOptions } from './first-person-controller';
+import { LAND } from './player-save';
 
 function setup(options?: ControllerOptions, resize?: NonNullable<CharacterBody['trySetHeight']>) {
   const camera = new PerspectiveCamera();
@@ -246,7 +247,7 @@ it('round-trips feet, stance and aim without interpolation, old input or duplica
   const resize = vi.fn(() => true);
   const { controller, frame, held, look, camera, feet, setFocus, emit } = setup({}, resize);
   const provider = controller.saveProvider();
-  expect(provider).toMatchObject({ key: 'player', version: 1, migrations: [] });
+  expect(provider).toMatchObject({ key: 'player', version: 2 });
   held.add('crouch');
   look.splice(0, 2, 100, -50);
   frame();
@@ -257,7 +258,11 @@ it('round-trips feet, stance and aim without interpolation, old input or duplica
     pitch: 0.1,
     mode: 'crouching',
     crouched: true,
+    land: LAND,
   });
+  // A save from before there was more than one says that it is of the first.
+  const { land, ...earlier } = saved;
+  expect(provider.migrations[0]?.migrate(earlier)).toEqual({ ...saved, land: land - 1 });
   held.clear();
   held.add('move_forward');
   frame(3);
@@ -597,12 +602,12 @@ it('rejects unmarked and glancing surfaces and respects blocked overhead motion'
     distance: 0.34,
     userData: 'climb_test',
   } as const;
-  raycast
-    .mockReturnValueOnce({ ...hit, userData: null })
-    .mockReturnValueOnce({ ...hit, normal: [1, 0, 0] })
-    .mockReturnValue(hit);
-  frame(2);
+  raycast.mockReturnValue({ ...hit, userData: null });
+  frame();
+  raycast.mockReturnValue({ ...hit, normal: [1, 0, 0] });
+  frame();
   expect(feet[1]).toBe(0);
+  raycast.mockReturnValue(hit);
   frame(50);
   expect(feet[1]).toBe(0.8);
   expect(controller.saveProvider().capture().mode).not.toBe('climbing');

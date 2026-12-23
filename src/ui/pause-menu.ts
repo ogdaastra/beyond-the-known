@@ -19,7 +19,7 @@ const labels: Record<InputAction, string> = {
   move_back: 'Move back',
   move_left: 'Move left',
   move_right: 'Move right',
-  jump: 'Jump',
+  jump: 'Jump and climb',
   sprint: 'Sprint / drive throttle',
   crouch: 'Crouch',
   swim_up: 'Swim up',

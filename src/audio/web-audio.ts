@@ -6,10 +6,12 @@ import { homeSounds } from './home-sounds';
 import { vehicleSounds } from './vehicle-sounds';
 import { bodySounds } from './body-sounds';
 import { breathSounds } from './breath-sounds';
+import { smallSounds } from './small-sounds';
 import { stepSounds } from './step-sounds';
 import { toolSounds } from './tool-sounds';
 import type { Passage, SoundLayer } from './layer';
 import { weatherSounds } from './weather-sounds';
+import { basinSounds } from './basin-sounds';
 import { citySounds } from './city-sounds';
 import { companySounds } from './company-sounds';
 import { harvestSounds } from './harvest-sounds';
@@ -92,7 +94,9 @@ const computed = new Map([
   ...wildlifeSounds,
   ...landSounds,
   ...companySounds,
+  ...basinSounds,
   ...citySounds,
+  ...smallSounds,
 ]);
 
 const cues = new Map<AudioCueId, Tone>([
@@ -765,16 +769,18 @@ export class WebAudio implements AudioService, GameSystem {
           }
         }
         const walls = this.shelter === 'none' ? 1 : 0.15;
-        const ridge = windExposure(this.position, depth);
+        const [x, y, z] = this.position;
+        const sky = this.services.world.groundAt?.(x, z, y)?.open ?? 1;
+        const ridge = windExposure(this.position, depth, sky);
         if (!this.exposed && walls * ridge > 0.7) {
           this.exposed = true;
           this.caption('Wind rises over the ridge.');
         } else if (walls * ridge < 0.35) this.exposed = false;
         // Weather finds the sheltered places too.
-        const { sky } = this.services;
-        const gale = sky && depth === 0 ? Math.max(0, (sky.wind - 0.25) / 0.75) : 0;
-        const exposure = walls * Math.min(1.25, ridge + 0.8 * gale);
-        if (sky) this.listenForRain(sky.rain, depth);
+        const weather = this.services.sky;
+        const gale = weather && depth === 0 ? Math.max(0, (weather.wind - 0.25) / 0.75) : 0;
+        const exposure = walls * Math.min(1.25, ridge + 0.8 * gale * (0.35 + 0.65 * sky));
+        if (weather) this.listenForRain(weather.rain, depth);
         this.coast?.sample(
           this.services.world,
           this.position,

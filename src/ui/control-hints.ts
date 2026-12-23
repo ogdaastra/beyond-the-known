@@ -10,13 +10,15 @@ function key(code: string): string {
 
 export function controlHints(bindings: ReturnType<InputService['bindings']>) {
   const first = (action: InputAction) => key(bindings[action][0] ?? '');
+  const [jump, rise] = [first('jump'), first('swim_up')];
   const move = [first('move_forward'), first('move_left'), first('move_back'), first('move_right')];
   return [
     [move.join(' '), 'Move'],
     [first('scan'), 'Hold to scan'],
     [first('use_equipment'), 'Hold to listen'],
     [bindings.swim_down.map(key).join(' / '), 'Dive'],
-    [first('swim_up'), 'Rise'],
+    [jump, jump === rise ? 'Climb or rise' : 'Climb'],
+    ...(jump === rise ? [] : [[rise, 'Rise'] as const]),
   ] as const;
 }
 

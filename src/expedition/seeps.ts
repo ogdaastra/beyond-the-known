@@ -134,7 +134,7 @@ export class Seeps implements GameSystem {
     this.last = key;
     found.forEach(({ at: [px, bed, pz, tall], own }, i) => {
       // Rock and wreckage overhead ends the string.
-      const over = physics.raycast([px, bed + 0.25, pz], [0, 1, 0], tall, ['static']);
+      const over = physics.raycast([px, bed + 0.25, pz], [0, 1, 0], tall, ['static', 'terrain']);
       const climb = Math.max(0.6, over ? over.distance + 0.2 : tall - 0.03);
       for (let n = 0; n < EACH; n++) {
         const k = i * EACH + n;

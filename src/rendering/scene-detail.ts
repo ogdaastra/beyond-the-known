@@ -50,6 +50,8 @@ interface Shapes {
 
 /** Batches at least this long, whose members are sorted by size, are shortened instead of sifted. */
 export const SORTED = 'largestFirst';
+/** Groups that are given members after they were added to the world. */
+export const GROWS = 'grows';
 const FEW = 4;
 /** Simplifying is done between frames during play, for no longer than this. */
 const BUDGET_MS = 2;
@@ -110,6 +112,9 @@ export function createSceneDetail(preset: QualityPreset) {
   }
 
   function levelsOf(geometry: BufferGeometry): readonly SimplerShape[] {
+    // The land comes with its own.
+    const ready = geometry.userData['simpler'] as readonly SimplerShape[] | undefined;
+    if (ready) return ready;
     const known = shapes.get(geometry);
     if (known) {
       if (!known.levels.length || known.stamp === stampOf(geometry)) return known.levels;

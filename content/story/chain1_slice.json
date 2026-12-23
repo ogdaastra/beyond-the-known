@@ -25,7 +25,7 @@
         {
           "id": "opening_03_piers",
           "heading": "Visual Survey",
-          "text": "Ahead of the landing terrace, tall split-blade stone piers descend towards clear water. A steady low beat rises through the rock underfoot every twelve seconds.",
+          "text": "Across the bay to the north-west, dark split points stand up out of the headland. A steady low beat rises through the rock underfoot every twelve seconds.",
           "caption": "A faint twelve-second beat resonates below.",
           "durationSeconds": 5.5
         },
@@ -88,14 +88,14 @@
         "order": 2,
         "chapter": 1,
         "region": "arrival_basin",
-        "prompt": "What can you see from the high ground east of the landing? Look back towards the basin.",
-        "detail": "Survey the ridge and listen below the terrace.",
+        "prompt": "Something here does not belong. What can you see from the highest ground, and where does the beat come from?",
+        "detail": "Climb for a view. Then follow what you can hear.",
         "completeWhen": {
           "kind": "all_discoveries",
           "discoveries": ["basin_compact_horizon", "basin_subterranean_hum"],
           "followUps": {
-            "basin_compact_horizon": "Look back over the basin from the high ridge east of the landing terrace.",
-            "basin_subterranean_hum": "Return to the terrace. Head north through the split piers. Where is the beat strongest underfoot?"
+            "basin_compact_horizon": "There is a flat-topped hill south of the landing, with more than one way up. What can you see from the top?",
+            "basin_subterranean_hum": "Dark points stand above the headland on the far side of the bay. What are they standing in?"
           }
         }
       },
@@ -104,8 +104,8 @@
         "order": 3,
         "chapter": 2,
         "region": "arrival_basin",
-        "prompt": "What did you pass on the way down? Survey the split piers and the dry channels on the terrace.",
-        "detail": "Take readings across the terrace and down to the shoreline.",
+        "prompt": "What was the place in the headland for? Look at every level of it, and keep your eyes open on the way.",
+        "detail": "Take readings where the stone has been worked, and wherever water does something that it should not.",
         "completeWhen": {
           "kind": "all_discoveries",
           "discoveries": [
@@ -115,10 +115,10 @@
             "basin_radial_tide_pools"
           ],
           "followUps": {
-            "basin_split_blade_arches": "What can you scan on the split piers between the landing and the basin floor?",
-            "basin_dry_channels": "Scan the dry channels downhill from the split piers. What do their surfaces tell you?",
-            "basin_hollow_sounding": "Survey the sounding slab east of the slatted ring. What do you hear when you scan it?",
-            "basin_radial_tide_pools": "Walk west to the edge of the terrace. What can you see in the tide pools?"
+            "basin_split_blade_arches": "What can you scan on the tall split piers in the shaft?",
+            "basin_dry_channels": "Something once ran through the stone channels between the hall and the water. What do their surfaces tell you?",
+            "basin_hollow_sounding": "There is bare bedrock in the middle of the hall. What do you hear when you scan it?",
+            "basin_radial_tide_pools": "A long beach runs east under the ridge. Listen at the far end of it. What does the water in the cave there do?"
           }
         }
       },
@@ -127,14 +127,14 @@
         "order": 4,
         "chapter": 2,
         "region": "arrival_basin",
-        "prompt": "Dive west of the tide pools. What lies on the first shelf, ten metres below the surface?",
-        "detail": "Follow the sloping seabed down towards the twenty-metre alloy dish.",
+        "prompt": "What is standing on the bed of the bay?",
+        "detail": "Swim out over the deeper water, look down, and take enough air.",
         "completeWhen": {
           "kind": "all_discoveries",
           "discoveries": ["basin_sunken_rib_arch", "basin_seabed_resonator"],
           "followUps": {
-            "basin_sunken_rib_arch": "Survey the shallow ribs west of the tide pools, ten metres down.",
-            "basin_seabed_resonator": "Follow the shelf north-west. Where does the receiver pulse fastest on the deeper seabed?"
+            "basin_sunken_rib_arch": "Dark ribs stand on the bottom, far out between the beach and the open sea. What do they measure?",
+            "basin_seabed_resonator": "The ground falls away beside the ribs. What is at the bottom of the pit, twenty metres down?"
           }
         }
       },
@@ -143,8 +143,8 @@
         "order": 5,
         "chapter": 2,
         "region": "arrival_basin",
-        "prompt": "From the outer shelf, swim east to the north shore. What can you read on the carved plinth?",
-        "detail": "Read the notched interval carvings beside the shore and test the pillars.",
+        "prompt": "What can you read beside the water inside the headland?",
+        "detail": "Read the marks in the corner of the dock and test the pillars.",
         "completeWhen": {
           "kind": "all_discoveries",
           "discoveries": ["basin_coastal_glyphs"]
@@ -155,7 +155,7 @@
         "chapter": 2,
         "order": 6,
         "region": "arrival_basin",
-        "prompt": "Compare a pair of observations in the journal. How do the marks on the three nearby controls change when you turn them?",
+        "prompt": "Compare a pair of observations in the journal. How do the marks on the three pillars by the dock change when you turn them?",
         "completeWhen": {
           "kind": "puzzle_solved",
           "puzzle": "puz_basin_upper_conduit"
@@ -166,13 +166,13 @@
         "order": 7,
         "chapter": 3,
         "region": "submerged_ruins",
-        "prompt": "Follow the lit walk north. What lies beneath the far landing, twelve metres down?",
-        "detail": "Follow the open northern channel and listen along the eastern fluted wall.",
+        "prompt": "The sea runs out through the rock now. Where does it go?",
+        "detail": "Let the stream carry you, or swim north from the mouth of the bay.",
         "completeWhen": {
           "kind": "all_discoveries",
           "discoveries": ["ruins_submerged_ribs", "ruins_acoustic_flutes"],
           "followUps": {
-            "ruins_submerged_ribs": "Survey the ribs twelve metres below the far end of the walk.",
+            "ruins_submerged_ribs": "North of the bay, more ribs stand on the bed, twelve metres down. What can you scan on them?",
             "ruins_acoustic_flutes": "Listen along the fluted wall east of the submerged ribs. Where is the sound clearest?"
           }
         }

@@ -37,7 +37,7 @@ test('swim in from the channel, scan a moving animal, see the group settle, and 
     if (!g || !id) throw new Error('No scan defined');
     g.render.setQuality('low');
     // Skip the land journey. No equipment, discoveries or progress granted.
-    g.bus.emit('debug:teleport-requested', { position: [0, -16.5, -194] });
+    g.bus.emit('debug:teleport-requested', { position: [0, -14.8, -194] });
     return id;
   });
   await page.waitForFunction((id) => {

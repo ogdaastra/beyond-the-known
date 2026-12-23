@@ -7,6 +7,7 @@ import { landSounds } from './land-sounds';
 import { bodySounds } from './body-sounds';
 import { breathSounds } from './breath-sounds';
 import { machineLoops } from './machine-voices';
+import { smallSounds } from './small-sounds';
 import { stepSounds } from './step-sounds';
 import { toolSounds } from './tool-sounds';
 import { vehicleSounds } from './vehicle-sounds';
@@ -27,6 +28,7 @@ it('renders every computed sound finite, audible and silent at both ends', () =>
     ...toolSounds,
     ...machineLoops,
     ...companySounds,
+    ...smallSounds,
   ]) {
     const samples = renderSound(sound, 8000);
     let peak = 0;

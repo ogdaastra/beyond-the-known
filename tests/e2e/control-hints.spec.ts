@@ -16,7 +16,7 @@ test('opt-in control hints follow settings, bindings and keyboard dismissal', as
     'Q Hold to scan',
     'F Hold to listen',
     'Ctrl / C Dive',
-    'Space Rise',
+    'Space Climb or rise',
   ]);
   await expect(hints).toContainText('Click the view to look around');
   await expect(hints).toContainText('E to interact');

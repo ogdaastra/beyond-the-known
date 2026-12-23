@@ -1,5 +1,5 @@
 import { expect, test } from './play';
-import { enter, face, gather, make, menu, prompt, save, site } from './field';
+import { enter, face, gather, make, menu, nearest, prompt, save, site } from './field';
 
 test('materials become a tool that opens new ground, and all of it is kept', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
@@ -8,13 +8,19 @@ test('materials become a tool that opens new ground, and all of it is kept', asy
   await enter(page);
 
   // The hard crystal asks for something the player does not have yet.
-  await site(page, 45.9, 73.1);
+  const spar = await nearest(page, 'dep_clear_spar');
+  await site(page, ...spar);
   await expect(prompt(page)).toContainText('needs a Survey pick');
   await expect(prompt(page)).toHaveAttribute('data-blocked', '');
 
-  await gather(page, 19.4, 72.6, /Gather Horn plant/i, /Horn fibre/i);
-  await gather(page, 7.2, 92.7, /Gather Iron slate/i, /Iron slate/i);
-  await gather(page, 5.9, 93.9, /Gather Iron slate/i, /4 in pack|of/i);
+  await gather(page, await nearest(page, 'dep_horn_fibre'), /Gather Horn plant/i, /Horn fibre/i);
+  await gather(page, await nearest(page, 'dep_iron_slate'), /Gather Iron slate/i, /Iron slate/i);
+  await gather(
+    page,
+    await nearest(page, 'dep_iron_slate', 1),
+    /Gather Iron slate/i,
+    /4 in pack|of/i,
+  );
 
   await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
   await expect(prompt(page)).toContainText('Fabricator');
@@ -35,7 +41,7 @@ test('materials become a tool that opens new ground, and all of it is kept', asy
   await page.waitForFunction(() => !!document.pointerLockElement);
 
   // Same crystal, new answer.
-  await gather(page, 45.9, 73.1, /Gather Clear spar/i, /Clear spar/i);
+  await gather(page, spar, /Gather Clear spar/i, /Clear spar/i);
 
   await save(page);
   await enter(page);
@@ -46,7 +52,7 @@ test('materials become a tool that opens new ground, and all of it is kept', asy
   await page.keyboard.press('i');
   await expect(menu(page)).toBeHidden();
   // The worked site is still resting after the reload.
-  await site(page, 45.9, 73.1);
+  await site(page, ...spar);
   await expect(prompt(page)).toBeHidden();
   expect(errors).toEqual([]);
 });

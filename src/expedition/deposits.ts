@@ -87,6 +87,8 @@ interface Node {
   readonly kind: Kind;
   readonly x: number;
   readonly z: number;
+  /** What stands in a cave asks for the highest ground under this. */
+  readonly below: number | undefined;
   readonly size: number;
   readonly yaw: number;
   /** Puts each one a little out of step with its neighbours. */
@@ -111,9 +113,14 @@ export function missingTool(
   need?: ToolNeed,
 ): string {
   let best: ItemDefinition | null = null;
-  const rank = (item: ItemDefinition | null) => item?.equipment?.effects[need ?? 'toolTier'] ?? 0;
-  for (const item of items)
-    if (rank(item) >= Math.max(1, tier) && (!best || rank(item) < rank(best))) best = item;
+  const rank = (item: ItemDefinition) => item.equipment?.effects[need ?? 'toolTier'] ?? 0;
+  const pace = (item: ItemDefinition) => item.equipment?.effects.gatherSpeed ?? 1;
+  for (const item of items) {
+    if (rank(item) < Math.max(1, tier)) continue;
+    // Of two that open the same things, the slower is the one that comes first.
+    const simpler = best && (rank(item) - rank(best) || pace(item) - pace(best));
+    if (simpler === null || simpler < 0) best = item;
+  }
   const name = best?.name ?? 'better tool';
   // A pair of anything takes no article.
   return name.endsWith('s') ? name : `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
@@ -271,7 +278,7 @@ export class Deposits implements GameSystem {
     });
     const nodes: Node[] = [];
     const kind: Kind = { definition, model, looks, material, nodes, present: [] };
-    for (const [index, [x, z, size]] of definition.sites.entries()) {
+    for (const [index, [x, z, size, below]] of definition.sites.entries()) {
       const key = `${definition.id}:${String(index)}`;
       const node: Node = {
         key,
@@ -279,6 +286,7 @@ export class Deposits implements GameSystem {
         kind,
         x,
         z,
+        below,
         size,
         yaw: (index * 2.39996 + x) % (Math.PI * 2),
         offset: (index * 0.618) % 1,
@@ -346,7 +354,7 @@ export class Deposits implements GameSystem {
     node.y = y;
     const { seam, sway } = node.kind.model;
     const reach = (seam ? 0.7 : 0.42) * node.size;
-    const at = (x: number, z: number) => world.heightAt(node.x + x, node.z + z) ?? y;
+    const at = (x: number, z: number) => world.heightAt(node.x + x, node.z + z, node.below) ?? y;
     const slope = new Vector3(
       at(-reach, 0) - at(reach, 0),
       2 * reach,
@@ -429,7 +437,7 @@ export class Deposits implements GameSystem {
       let count = 0;
       for (const node of nodes) {
         const distance = Math.hypot(node.x - eye.x, node.z - eye.z);
-        const y = distance < view ? world.heightAt(node.x, node.z) : null;
+        const y = distance < view ? world.heightAt(node.x, node.z, node.below) : null;
         const until = this.kit.resting.get(node.key);
         const spent = until !== undefined && until > clock.elapsed;
         if (until !== undefined && !spent) this.kit.resting.delete(node.key);
@@ -691,11 +699,12 @@ export class Deposits implements GameSystem {
           other !== node &&
           !other.spent &&
           Math.hypot(other.x - node.x, other.z - node.z) < SURVEY_METRES &&
-          services.world.heightAt(other.x, other.z) !== null,
+          services.world.heightAt(other.x, other.z, other.below) !== null,
       )
       .slice(0, MAX_PINGS);
     this.pingLeft = PING_SECONDS;
-    for (const other of this.pinged) other.y = services.world.heightAt(other.x, other.z) ?? other.y;
+    for (const other of this.pinged)
+      other.y = services.world.heightAt(other.x, other.z, other.below) ?? other.y;
     const source = this.kit.items.get(definition.yields[0]?.item ?? '')?.source;
     const found = this.pinged.length;
     const count = found ? `${String(found)} more nearby.` : 'No others within range.';

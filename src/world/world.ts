@@ -1,66 +1,56 @@
-import type { makeBearings } from './wayfinding';
-import type { makeApproach } from './trail';
-import { cutStone, stoneBatch, type Stone } from './stone';
-import type { Ledge } from './ledges';
-import {
-  type BoxGeometry,
-  BufferAttribute,
-  BufferGeometry,
-  Mesh,
-  MeshLambertMaterial,
-} from 'three';
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshLambertMaterial, Sphere } from 'three';
 import { z } from 'zod';
 import {
   regionId,
   stableIdSchema,
+  type AirPocket,
+  type ColliderHandle,
   type GameServices,
+  type LandSkin,
   type RegionId,
   type Vec3,
-  type AirPocket,
   type WaterMover,
   type WaterSample,
   type WorldService,
-  type ColliderHandle,
 } from '../contracts';
-import { CHUNK_SIZE, chunkIndex, type Chunk } from './chunk-grid';
-import type { Passage } from './shelf-passages';
-import { bakeEntrance } from './entrance';
+import { CHUNK_SIZE, chunkIndex, ringOf, type Chunk } from './chunk-grid';
 import { ChunkStream } from './chunk-stream';
-import { TerrainMesher } from './terrain/mesher';
-import { groundHeight, type TerrainMesh } from './terrain/mesh';
 import { createPresence } from './places';
+import { Ground } from './terrain/ground';
+import { TileLoader } from './terrain/loader';
+import type { TerrainTile } from './terrain/tile-file';
 
 const index = z.int().min(-6).max(5);
 const point = z.tuple([z.number(), z.number()]);
+const point3 = z.tuple([z.number(), z.number(), z.number()]);
+const fileName = z.string().regex(/^[a-z0-9_-]+\.bin$/);
 const layoutSchema = z.strictObject({
   start: stableIdSchema,
-  tiles: z.array(
-    z.strictObject({ x: index, z: index, file: z.string().regex(/^[a-z0-9_-]+\.bin$/) }),
-  ),
+  tiles: z.array(z.strictObject({ x: index, z: index, file: fileName })),
+  /** How much of the sky can be seen from anywhere, on a coarse grid of points. */
+  air: z.strictObject({ file: fileName, min: point3, size: point3, pitch: z.number().positive() }),
   water: z.array(
     z
       .strictObject({
         min: point,
         max: point,
         surfaceY: z.number().min(-512).max(512),
-        current: z.tuple([z.number(), z.number(), z.number()]).optional(),
+        current: point3.optional(),
       })
       .refine(({ min, max }) => min[0] < max[0] && min[1] < max[1], 'Empty water footprint'),
   ),
 });
+export type WorldLayout = z.infer<typeof layoutSchema>;
+
 interface Services {
-  ledges?: readonly Ledge[];
-  stones?: readonly Stone[];
   bus: Pick<GameServices['bus'], 'emit'>;
   content: Pick<GameServices['content'], 'bundle'>;
   render: Pick<GameServices['render'], 'add' | 'remove' | 'quality'>;
   physics: Pick<GameServices['physics'], 'addCollider' | 'removeCollider'>;
-  underwater?: readonly Passage[];
-  passage?: Vec3;
-  bearings?: typeof makeBearings;
-  approach?: typeof makeApproach;
+  skin?: LandSkin;
 }
 export interface StreamedWorld extends WorldService {
+  readonly layout: WorldLayout;
   prepareGround(position: Vec3): Promise<number>;
   /** Resolves when all the land around the last place asked for is standing. */
   settled(): Promise<void>;
@@ -70,6 +60,12 @@ export interface StreamedWorld extends WorldService {
 // Two regions share a line, not a door. Go this far past it before the new one is announced, so
 // somebody drifting along the line is not told where they are over and over.
 const PAST_THE_LINE = 5;
+/** Metres from the end of the charted sea at which a current begins to set back towards the land. */
+const BACKWATER = 52;
+/** How hard it runs at the very edge, in metres a second. Nothing here can hold against it. */
+const BACKWASH = 9;
+/** Feet sink this far into the ground without having gone through it. */
+const SUNK = 0.4;
 
 const dry: WaterSample = Object.freeze({
   submerged: false,
@@ -83,6 +79,11 @@ function slot(x: number, z: number): number {
   return x >= -6 && x < 6 && z >= -6 && z < 6 ? (z + 6) * 12 + x + 6 : -1;
 }
 
+/** Tiles this near, counted from the one somebody is in, can always be stood on. */
+const FIRM_RINGS = 1;
+/** Frames between making one further tile solid and the next. It takes a moment to do. */
+const FIRM_EVERY = 10;
+
 interface Waiter {
   slot: number;
   resolve: () => void;
@@ -92,29 +93,14 @@ interface Waiter {
 /** Composition-root entry point. Resolve only after the spawn collider is live. */
 export async function createWorld({
   bus,
-  ledges = [],
-  stones = [],
   content,
   render,
   physics,
-  underwater = [],
-  passage,
-  bearings,
-  approach,
+  skin,
 }: Services): Promise<StreamedWorld> {
   const response = await fetch('/streamed/world.json');
   if (!response.ok) throw new Error(`World layout request failed (${response.status})`);
   const layout = layoutSchema.parse(await response.json());
-  const arches = new Map<number, Passage>();
-  const passages: readonly Passage[] = passage
-    ? [{ name: 'basin-passage', position: passage, lift: 0 }, ...underwater]
-    : underwater;
-  for (const entry of passages) {
-    const [x, , z] = entry.position;
-    const key = slot(chunkIndex(x), chunkIndex(z));
-    if (arches.has(key)) throw new Error('Overlapping passage tiles');
-    arches.set(key, entry);
-  }
   const sources = new Map<number, string>();
   for (const tile of layout.tiles) {
     const id = slot(tile.x, tile.z);
@@ -126,7 +112,7 @@ export async function createWorld({
     .map((r) => ({ ...r, id: regionId(r.id) }));
   const start = regions.find((r) => r.id === layout.start)?.spawn;
   if (!start) throw new Error('Missing start region or spawn');
-  const spawn: Vec3 = [...start];
+  let spawn: Vec3 = [...start];
   const pockets = new Set<AirPocket>();
   const movers = new Set<WaterMover>();
   const flow: [number, number, number] = [0, 0, 0];
@@ -145,126 +131,110 @@ export async function createWorld({
     surfaceY: 0,
     current: null,
   };
-  const ground = new Map<number, TerrainMesh>();
-  const mesher = new TerrainMesher(({ x, z }) => sources.get(slot(x, z)) ?? null);
-  const material = new MeshLambertMaterial({ color: 0x84948b, emissive: 0x2b3839 });
+  const ground = new Ground();
+  const heightAt = ground.heightAt.bind(ground);
+  const groundAt = ground.groundAt.bind(ground);
+  const loader = new TileLoader(({ x, z }) => sources.get(slot(x, z)) ?? null);
+  const material =
+    skin?.material ?? new MeshLambertMaterial({ color: 0x84948b, emissive: 0x2b3839 });
   let previous: RegionId | null = null;
   let waiting: Waiter | undefined;
   let disposed = false;
+  /** Tiles that are drawn, but not yet solid, and how to make them so. */
+  const loose = new Map<Pick<Chunk, 'x' | 'z'>, () => void>();
+  let fx = NaN,
+    fz = NaN,
+    frames = 0;
 
-  function install(chunk: Chunk, data: TerrainMesh) {
-    let arch: Mesh | undefined;
-    let fins: ReturnType<typeof makeBearings>;
-    let trail: ReturnType<typeof makeApproach>;
+  /** Everything around this place becomes solid now. The rest follows, nearest first. */
+  function firm([x, , z]: Vec3) {
+    const cx = chunkIndex(x),
+      cz = chunkIndex(z);
+    if (cx !== fx || cz !== fz) {
+      fx = cx;
+      fz = cz;
+      for (const [chunk, make] of loose) if (ringOf(chunk, cx, cz) <= FIRM_RINGS) make();
+    }
+    if (!loose.size || ++frames % FIRM_EVERY) return;
+    let nearest: (() => void) | undefined,
+      least = Infinity;
+    for (const [chunk, make] of loose) {
+      const ring = ringOf(chunk, cx, cz);
+      if (ring >= least) continue;
+      least = ring;
+      nearest = make;
+    }
+    nearest?.();
+  }
+
+  function install(chunk: Chunk, tile: TerrainTile) {
     const id = slot(chunk.x, chunk.z);
     const position: Vec3 = [chunk.x * CHUNK_SIZE, 0, chunk.z * CHUNK_SIZE];
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
-    geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
-    geometry.setIndex(new BufferAttribute(data.indices, 1));
-    const mesh = new Mesh(geometry, material);
-    mesh.position.set(...position);
+    const root = new Group();
+    root.name = 'land';
+    root.position.set(...position);
+    // Every square at every level of detail draws from the same corners.
+    const shared = {
+      position: new BufferAttribute(tile.positions, 3),
+      normal: new BufferAttribute(tile.normals, 4, true),
+      color: new BufferAttribute(tile.colours, 4, true),
+      floorOf: new BufferAttribute(tile.floors, 4, true),
+    };
+    const shapes: BufferGeometry[] = [];
+    const [finest, ...simpler] = tile.levels;
+    finest?.squares.forEach((list, n) => {
+      if (!list.length) return;
+      const middle = new Sphere();
+      middle.center.fromArray(tile.spheres, 4 * n);
+      middle.radius = tile.spheres[4 * n + 3] ?? 0;
+      const shape = (faces: Uint16Array) => {
+        const geometry = new BufferGeometry();
+        for (const [name, attribute] of Object.entries(shared))
+          geometry.setAttribute(name, attribute);
+        geometry.setIndex(new BufferAttribute(faces, 1));
+        geometry.boundingSphere = middle.clone();
+        shapes.push(geometry);
+        return geometry;
+      };
+      const geometry = shape(list);
+      // Broken ground hides a change of shape well, so it may stray further than most things.
+      geometry.userData['simpler'] = simpler.flatMap(({ stray, squares }) => {
+        const faces = squares[n];
+        return faces?.length ? [{ geometry: shape(faces), error: stray * 0.6 }] : [];
+      });
+      const mesh = new Mesh(geometry, material);
+      mesh.name = 'land-square';
+      root.add(mesh);
+    });
     let collider: ColliderHandle | undefined;
-    const shelves: Mesh<BoxGeometry>[] = [];
-    const walls: ColliderHandle[] = [];
-    let rocks: ReturnType<typeof stoneBatch> | undefined;
+    let undress: (() => void) | undefined;
     function release() {
-      for (const handle of walls) physics.removeCollider(handle);
-      if (rocks) {
-        render.remove(rocks.mesh);
-        rocks.mesh.dispose();
-        rocks.mesh.geometry.dispose();
-      }
-      for (const shelf of shelves) {
-        render.remove(shelf);
-        shelf.geometry.dispose();
-      }
-      if (ground.get(id) === data) ground.delete(id);
+      undress?.();
+      loose.delete(chunk);
+      ground.remove(chunk.x, chunk.z, tile);
       if (collider) physics.removeCollider(collider);
-      render.remove(mesh);
-      geometry.dispose();
-      if (fins) {
-        render.remove(fins.mesh);
-        fins.dispose();
-      }
-      if (trail) {
-        render.remove(trail);
-        trail.geometry.dispose();
-        trail.material.dispose();
-      }
-      if (arch) {
-        render.remove(arch);
-        arch.geometry.dispose();
-      }
+      render.remove(root);
+      for (const shape of shapes) shape.dispose();
     }
     try {
-      render.add(mesh);
-      fins = bearings?.(chunk, data, content.bundle.discoveries);
-      if (fins) {
-        render.add(fins.mesh);
-        walls.push(
-          physics.addCollider({
-            shape: fins.shape,
-            userData: 'route-stone',
-            position: [0, 0, 0],
-            group: 'static',
-          }),
-        );
-      }
-      trail = approach?.(chunk, data);
-      if (trail) render.add(trail);
-      const local = stones.filter(
-        ([[x, , z]]) => chunkIndex(x) === chunk.x && chunkIndex(z) === chunk.z,
-      );
-      if (local.length) {
-        rocks = stoneBatch(local, material, chunk.lod === 'full');
-        render.add(rocks.mesh);
-        if (rocks.shape)
-          walls.push(
-            physics.addCollider({ position: [0, 0, 0], shape: rocks.shape, group: 'static' }),
-          );
-      }
-      for (const { id: userData, position: centre, halfExtents } of ledges) {
-        if (chunkIndex(centre[0]) !== chunk.x || chunkIndex(centre[2]) !== chunk.z) continue;
-        const [x, y, z] = halfExtents;
-        const shelf = new Mesh(cutStone(true, chunk.lod === 'full').scale(x, y, z), material);
-        shelf.name = userData;
-        shelf.position.set(...centre);
-        shelves.push(shelf);
-        render.add(shelf);
-        if (chunk.lod === 'full')
-          walls.push(
-            physics.addCollider({
-              position: centre,
-              shape: { kind: 'box', halfExtents },
-              group: 'static',
-              userData,
-            }),
-          );
-      }
-      const entry = arches.get(id);
-      if (entry) {
-        const shape = bakeEntrance(entry.lift);
-        const shell = new BufferGeometry();
-        shell.setAttribute('position', new BufferAttribute(shape.vertices, 3));
-        shell.setIndex(new BufferAttribute(shape.indices, 1));
-        shell.computeVertexNormals();
-        arch = new Mesh(shell, material);
-        arch.name = entry.name;
-        arch.position.set(...entry.position);
-        render.add(arch);
-        if (chunk.lod === 'full')
-          walls.push(physics.addCollider({ shape, position: entry.position, group: 'static' }));
-      }
-      if (chunk.lod === 'full') {
-        collider = physics.addCollider({
-          position,
-          group: 'terrain',
-          shape: { kind: 'trimesh', vertices: data.positions, indices: data.indices },
-        });
-        ground.set(id, data);
-        if (waiting?.slot === id) {
-          waiting.resolve();
+      if (tile.solid) ground.add(chunk.x, chunk.z, tile);
+      undress = skin?.dress?.({ chunk, tile, root, groundAt });
+      render.add(root);
+      const { solid } = tile;
+      if (solid) {
+        const make = () => {
+          loose.delete(chunk);
+          collider = physics.addCollider({
+            position,
+            group: 'terrain',
+            shape: { kind: 'trimesh', vertices: tile.positions, indices: solid },
+          });
+        };
+        const wanted = waiting?.slot === id;
+        if (wanted || !(ringOf(chunk, fx, fz) > FIRM_RINGS)) make();
+        else loose.set(chunk, make);
+        if (wanted) {
+          waiting?.resolve();
           waiting = undefined;
         }
       }
@@ -278,7 +248,7 @@ export async function createWorld({
   const stream = new ChunkStream({
     bus,
     quality: () => render.quality,
-    prepare: mesher.prepare,
+    prepare: loader.prepare,
     install,
     onError(chunk, error) {
       if (waiting?.slot === slot(chunk.x, chunk.z)) {
@@ -288,12 +258,6 @@ export async function createWorld({
     },
   });
 
-  function heightAt(x: number, z: number) {
-    const cx = chunkIndex(x),
-      cz = chunkIndex(z);
-    const tile = ground.get(slot(cx, cz));
-    return tile ? groundHeight(tile, x - cx * CHUNK_SIZE, z - cz * CHUNK_SIZE) : null;
-  }
   function regionAt([x, y, z]: Vec3) {
     for (const region of regions) {
       const { min, max } = region.bounds;
@@ -320,17 +284,18 @@ export async function createWorld({
     waiting = undefined;
   }
   async function prepareGround(position: Vec3) {
-    const [x, , z] = position;
+    const [x, y, z] = position;
     const id = slot(chunkIndex(x), chunkIndex(z));
     if (disposed || !sources.has(id)) throw new Error('Ground unavailable');
     cancel();
-    if (!ground.has(id)) {
+    firm(position);
+    if (!ground.has(chunkIndex(x), chunkIndex(z))) {
       await new Promise<void>((resolve, reject) => {
         waiting = { slot: id, resolve, reject };
         stream.setFocus(position, true);
       });
     } else stream.setFocus(position);
-    const height = heightAt(x, z);
+    const height = heightAt(x, z, y + SUNK) ?? heightAt(x, z);
     if (height === null) throw new Error('Ground released');
     return height;
   }
@@ -339,19 +304,22 @@ export async function createWorld({
     disposed = true;
     cancel();
     stream.dispose();
-    mesher.dispose();
-    material.dispose();
+    loader.dispose();
+    if (!skin) material.dispose();
   }
   try {
     const y = await prepareGround(spawn);
-    if (Math.abs(y - spawn[1]) > 0.01 || regionAt(spawn) !== layout.start)
+    if (Math.abs(y - spawn[1]) > 0.3 || regionAt(spawn) !== layout.start)
       throw new Error('Spawn must lie on ground in start region');
+    spawn = [spawn[0], y, spawn[2]];
   } catch (error) {
     dispose();
     throw error;
   }
   return {
+    layout,
     heightAt,
+    groundAt,
     regionAt,
     presenceAt: createPresence(regions),
     prepareGround,
@@ -368,6 +336,7 @@ export async function createWorld({
       if (disposed) return;
       if (waiting && waiting.slot !== slot(chunkIndex(position[0]), chunkIndex(position[2])))
         cancel();
+      firm(position);
       stream.setFocus(position);
       const region = arrivedAt(position);
       if (region === previous) return;
@@ -397,7 +366,7 @@ export async function createWorld({
         inside.surfaceY = Number.isFinite(level) ? level : null;
         return inside;
       }
-      let still = true;
+      let still = !homeward(position, open.current);
       for (const mover of movers) {
         if (!mover(position, push)) continue;
         for (const i of [0, 1, 2] as const)
@@ -409,11 +378,36 @@ export async function createWorld({
     },
   };
 
+  /** Close to the end of the chart the sea carries everybody back. Fills in `flow`. */
+  function homeward([x, , z]: Vec3, current: Vec3 | null): boolean {
+    let pushed = false;
+    for (const axis of [0, 2] as const) {
+      const at = axis ? z : x;
+      for (const way of [-1, 1] as const) {
+        const ahead = at + way * BACKWATER;
+        if (
+          sources.has(
+            axis ? slot(chunkIndex(x), chunkIndex(ahead)) : slot(chunkIndex(ahead), chunkIndex(z)),
+          )
+        )
+          continue;
+        const edge = CHUNK_SIZE * (chunkIndex(ahead) + (way < 0 ? 1 : 0));
+        const share = Math.max(0, Math.min(1, 1 - Math.abs(edge - at) / BACKWATER));
+        if (!pushed) for (const i of [0, 1, 2] as const) flow[i] = current?.[i] ?? 0;
+        flow[axis] -= way * BACKWASH * share * share;
+        pushed = true;
+      }
+    }
+    return pushed;
+  }
+
+  /** The sea runs into every cave below its level, so what counts is the floor under this point. */
   function sampleSea([x, y, z]: Vec3): WaterSample {
+    let floor: number | null | undefined;
     for (const { min, max, surfaceY, current } of layout.water) {
       if (x < min[0] || x >= max[0] || z < min[1] || z >= max[1]) continue;
-      const floor = heightAt(x, z);
-      if (floor === null || floor >= surfaceY || y < floor) continue;
+      floor ??= heightAt(x, z, y + SUNK);
+      if (floor === null || floor >= surfaceY) continue;
       const submerged = y < surfaceY;
       water.surfaceY = surfaceY;
       water.submerged = submerged;

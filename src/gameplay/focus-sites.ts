@@ -150,7 +150,9 @@ export class FocusSites implements GameSystem {
     else
       s.bus.emit('ui:notification', {
         kind: 'system',
-        text: s.discovery.isRecorded(discoveryId(def.id)) ? 'Already in journal.' : 'No new entry.',
+        text: s.discovery.isRecorded(discoveryId(def.id))
+          ? 'Already in journal.'
+          : 'You have nothing to compare this with yet.',
       });
   }
 

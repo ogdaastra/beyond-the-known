@@ -4,103 +4,47 @@ import type { GameServices } from '../../src/contracts';
 
 type Host = Window & { __BTK__?: GameServices };
 
-test('tile eviction releases resident and late model leases exactly once', async ({ page }) => {
+test('land that is left behind is let go of, and comes back whole', async ({ page }) => {
   await page.setViewportSize({ width: 480, height: 270 });
   await page.goto('/?debug');
-  await page.waitForFunction(() => {
-    const game = (window as Host).__BTK__;
-    return (
-      game &&
-      game.render.scene.children.filter((o) => o.name.startsWith('basin-art-')).length === 6 &&
-      [-1, 1].every((x) => [-1, 1].every((z) => game.world.heightAt(x, z) !== null))
-    );
-  });
+  await page.waitForFunction(() => (window as Host).__BTK__?.world.heightAt(16, 80));
   // Freeze player-driven focus while exercising the production stream.
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => (window as Host).__BTK__?.clock.paused);
-  const result = await page.evaluate(async (tileCount) => {
+  const cycles = await page.evaluate(async (tiles) => {
     const game = (window as Host).__BTK__;
-    if (!game?.render.assets) throw new Error('No model service');
-    const { world, bus, render } = game;
-    const assets = game.render.assets;
-    const load = assets.loadModel.bind(assets);
-    const departures: string[] = [];
+    if (!game) throw new Error('No game');
+    const { world, bus, render, physics } = game;
     const loaded = new Set<string>();
-    const off = bus.on('world:chunk-unloaded', ({ chunk }) => {
-      departures.push(chunk);
-    });
-    const on = bus.on('world:chunk-loaded', ({ chunk }) => {
+    bus.on('world:chunk-loaded', ({ chunk }) => {
       loaded.add(chunk);
     });
-    const roots = () => render.scene.children.filter((o) => o.name.startsWith('basin-art-')).length;
-    const expected = roots();
-    const leases = 4;
-    const evict = () => {
+    bus.on('world:chunk-unloaded', ({ chunk }) => {
+      loaded.delete(chunk);
+    });
+    const [x, y, z] = world.spawnPoint();
+    const solid = () => physics.raycast([x, y + 3, z], [0, -1, 0], 6, ['terrain']) !== null;
+    const drawn = () => render.scene.children.filter(({ name }) => name === 'land').length;
+    const seen = [];
+    for (let i = 0; i < 2; i++) {
       world.setFocus([800, 0, 0]);
-    };
-    const until = async (ready: () => boolean) => {
-      while (!ready())
-        await new Promise<void>((resolve) =>
-          requestAnimationFrame(() => {
-            resolve();
-          }),
-        );
-    };
-    evict();
-    departures.length = 0;
-    const cycles = [];
-    try {
-      for (const delayed of [false, true]) {
-        loaded.clear();
-        const releases: number[] = [];
-        let resume: (() => void) | undefined;
-        const gate = new Promise<void>((resolve) => {
-          resume = resolve;
+      const empty = { drawn: drawn(), solid: solid(), height: world.heightAt(x, z) };
+      world.setFocus([x, y, z]);
+      while (loaded.size < tiles)
+        await new Promise((resolve) => {
+          requestAnimationFrame(resolve);
         });
-        assets.loadModel = async (url) => {
-          const lease = await load(url);
-          const i = releases.push(0) - 1;
-          if (delayed) await gate;
-          return {
-            asset: lease.asset,
-            release() {
-              releases[i] = (releases[i] ?? 0) + 1;
-              lease.release();
-            },
-          };
-        };
-        world.setFocus(world.spawnPoint());
-        await until(() => loaded.size === tileCount && releases.length >= leases);
-        const mounted = roots();
-        evict();
-        resume?.();
-        await until(() => releases.every((count) => count > 0));
-        cycles.push({
-          mounted,
-          releases,
-          remaining: roots(),
-          stale: !!render.scene.getObjectByName('basin_site_03'),
-        });
-      }
-      return { expected, leases, cycles, departures };
-    } finally {
-      assets.loadModel = load;
-      off();
-      on();
+      await new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      });
+      seen.push({ empty, back: drawn(), solid: solid(), height: world.heightAt(x, z) });
     }
+    return seen;
   }, layout.tiles.length);
-  // Terrain-only builds have no model leases. Only the four basin tiles own one each.
-  expect(result.expected).toBe(6);
-  expect(result.departures.sort()).toEqual(
-    layout.tiles
-      .map(({ x, z }) => [x, z].join(','))
-      .sort()
-      .flatMap((key) => [key, key]),
-  );
-  for (const cycle of result.cycles) {
-    expect(cycle.mounted).toBe(result.expected);
-    expect(cycle.releases).toEqual(Array.from({ length: result.leases }, () => 1));
-    expect(cycle.remaining).toBe(0);
-    expect(cycle.stale).toBe(false);
+  for (const { empty, back, solid, height } of cycles) {
+    expect(empty).toEqual({ drawn: 0, solid: false, height: null });
+    expect(back).toBe(layout.tiles.length);
+    expect(solid).toBe(true);
+    expect(height).toBeCloseTo(8, 1);
   }
 });

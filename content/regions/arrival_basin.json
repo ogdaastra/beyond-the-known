@@ -3,7 +3,7 @@
   "id": "arrival_basin",
   "name": "Arrival Basin",
   "biome": "rock_basin",
-  "bounds": { "min": [-128, -40, -128], "max": [128, 96, 128] },
+  "bounds": { "min": [-512, -64, -128], "max": [128, 128, 384] },
   "adjacent": ["submerged_ruins", "silent_city"],
   "spawn": [16, 8, 80]
 }

@@ -9,7 +9,7 @@ import {
 import type { ColliderHandle, GameServices, Vec3 } from '../contracts';
 
 /** Where the empty case lies, and which way its open head end faces. */
-export const CASE = { at: [-14, 56] as const, turn: 0.62 };
+export const CASE = { at: [-103, 170] as const, below: 14, turn: 0.62 };
 
 const LONG = 8.6;
 const RINGS = 74;
@@ -250,12 +250,13 @@ export class ShedCase {
     const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
     const place = (x: number, z: number) =>
       [at[0] + x * cos + z * sin, at[1] + z * cos - x * sin] as const;
-    const floor = world.heightAt(...at);
-    const head = world.heightAt(...place(0, LONG / 2));
-    const tail = world.heightAt(...place(0, -LONG / 2));
+    const under = (x: number, z: number) => world.heightAt(x, z, CASE.below);
+    const floor = under(...at);
+    const head = under(...place(0, LONG / 2));
+    const tail = under(...place(0, -LONG / 2));
     if (floor === null || head === null || tail === null) return;
     const geometry = shedCase();
-    this.bed(geometry, (x, z) => (world.heightAt(...place(x, z)) ?? floor) - floor);
+    this.bed(geometry, (x, z) => (under(...place(x, z)) ?? floor) - floor);
     const mesh = new Mesh(geometry, horn());
     mesh.name = 'land-shed-case';
     mesh.position.set(at[0], floor, at[1]);
@@ -272,7 +273,7 @@ export class ShedCase {
         const z = (0.5 - t) * LONG;
         const x = side * girth(t) * 0.98 + 0.5 * Math.sin((t - 0.2) * 2.2) * t;
         const [wx, wz] = place(x, z);
-        const y = world.heightAt(wx, wz) ?? floor;
+        const y = under(wx, wz) ?? floor;
         this.walls.push(
           physics.addCollider({
             shape: { kind: 'box', halfExtents: [0.09, girth(t) * 0.62, LONG * 0.075] },

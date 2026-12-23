@@ -17,7 +17,7 @@ import { ShedCase } from './case';
 import { Gleams, Swarm } from './gleam';
 import { Herd } from './herd';
 import { Flock, type Kite } from './kite';
-import { chance, flat, type Ground, type Land, type LandHabit } from './land';
+import { chance, flat, OVERHEAD, type Ground, type Land, type LandHabit } from './land';
 import { looks } from './land-bodies';
 import type { Senses as SeaSenses } from './living-sea';
 import { Lines, Marks } from './marks';
@@ -68,6 +68,8 @@ const LASTS = 540;
 const WASHED = 70;
 /** Dried mud keeps the oldest prints. The journal has a page for them. */
 const OLD_PRINTS = 'basin_night_prints';
+/** Which way they lead: out of the cave, and into the water. */
+const SEAWARD = 3;
 
 interface Patch {
   readonly ground: Ground;
@@ -149,8 +151,8 @@ export class LivingLand implements GameSystem {
       pulse: 0,
       still: false,
       overhead: this.overhead,
-      floor: (x, z) => this.services?.world.heightAt(x, z) ?? null,
-      clear: (x, z) => this.clear(x, z),
+      floor: (x, z, below) => this.services?.world.heightAt(x, z, below) ?? null,
+      clear: (x, z, below) => this.clear(x, z, below),
       stir: (kind, at, push, size, life) => this.motes?.stir(kind, at, push, size, life),
     };
   }
@@ -247,18 +249,20 @@ export class LivingLand implements GameSystem {
   }
 
   /** Is there open ground here? Stones and homes stand still, so an answer keeps for a while. */
-  private clear(x: number, z: number): boolean {
+  private clear(x: number, z: number, below?: number): boolean {
     const { services, cells } = this;
     if (!services) return false;
     const [cx, cz] = [Math.round(x * 2), Math.round(z * 2)];
-    const key = cx * 100003 + cz;
+    // A cave has its own answer, apart from the hill on top of it.
+    const level = below === undefined ? 0 : Math.round(below / 4) + 1000;
+    const key = (level * 4001 + cx) * 4001 + cz;
     const now = services.clock.elapsed;
     const known = cells.get(key);
     // Kept as the time it runs out, below zero where the ground is taken.
     if (known !== undefined && Math.abs(known) > now) return known > 0;
     if (cells.size > 5000) cells.clear();
     const [px, pz] = [cx / 2, cz / 2];
-    const y = services.world.heightAt(px, pz);
+    const y = services.world.heightAt(px, pz, below);
     const open =
       y !== null &&
       services.physics.raycast([px, y + 2.1, pz], [0, -1, 0], 1.98, ['static']) === null;
@@ -502,8 +506,8 @@ export class LivingLand implements GameSystem {
       if (this.mouths >= herd.most) break;
       const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
       const slope = (dx: number, dz: number) =>
-        ((land.floor(at[0] + dx * 0.3, at[2] + dz * 0.3) ?? at[1]) -
-          (land.floor(at[0] - dx * 0.3, at[2] - dz * 0.3) ?? at[1])) /
+        ((land.floor(at[0] + dx * 0.3, at[2] + dz * 0.3, at[1] + OVERHEAD) ?? at[1]) -
+          (land.floor(at[0] - dx * 0.3, at[2] - dz * 0.3, at[1] + OVERHEAD) ?? at[1])) /
         0.6;
       const up = Math.atan(slope(sin, cos));
       for (const k of [0, 1, 2] as const) seen[k] = at[k];
@@ -557,7 +561,7 @@ export class LivingLand implements GameSystem {
         const wide = 1.1 + high * 0.035;
         marks?.shadow(
           land,
-          [p[0] - sx * slant, 0, p[2] - sz * slant],
+          [p[0] - sx * slant, p[1], p[2] - sz * slant],
           Math.atan2(one.velocity[0], one.velocity[2]),
           0.5 + high * 0.03,
           wide,
@@ -641,29 +645,17 @@ export class LivingLand implements GameSystem {
 
   /** Three that walked here in the wet, once, before anybody was looking. */
   private oldPrints(): void {
-    const { services, round, land, marks } = this;
-    if (this.printed || !services || !round || !marks) return;
+    const { services, land, marks } = this;
+    if (this.printed || !services || !marks) return;
     const page = services.content.bundle.discoveries.find(({ id }) => id === OLD_PRINTS);
     const at = page?.location?.position;
     if (!at) {
       this.printed = true;
       return;
     }
-    if (flat(at, this.eye) > 60 || land.floor(at[0], at[2]) === null) return;
+    if (flat(at, this.eye) > 60 || land.floor(at[0], at[2], at[1] + OVERHEAD) === null) return;
     this.printed = true;
-    const here: Point = [0, 0, 0];
-    const next: Point = [0, 0, 0];
-    let along = 0;
-    let least = Infinity;
-    for (let s = 0; s < round.length; s++) {
-      const gap = flat(round.sample(s, here), at);
-      if (gap >= least) continue;
-      least = gap;
-      along = s;
-    }
-    round.sample(along - 2, here);
-    round.sample(along + 2, next);
-    const heading = Math.atan2(next[0] - here[0], next[2] - here[2]);
+    const heading = SEAWARD;
     const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
     for (let who = 0; who < 3; who++)
       for (let step = 0; step < 6; step++)
@@ -673,7 +665,7 @@ export class LivingLand implements GameSystem {
           const side = (who - 1) * 1.05 + Math.sin(turn) * 0.62 + 0.12 * Math.sin(step * 2.3 + who);
           marks.print(
             land,
-            [at[0] + sin * on + cos * side, 0, at[2] + cos * on - sin * side],
+            [at[0] + sin * on + cos * side, at[1], at[2] + cos * on - sin * side],
             heading + turn,
             0.2,
             0,

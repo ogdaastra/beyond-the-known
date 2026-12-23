@@ -4,7 +4,7 @@
     "id": "slv_rover_1",
     "name": "Scout rover",
     "model": "rover",
-    "at": [81, 2],
+    "at": [-258, 246],
     "heading": 2.4,
     "parts": [
       {
@@ -72,7 +72,7 @@
     "id": "slv_mast_1",
     "name": "Relay mast",
     "model": "mast",
-    "at": [92, 65],
+    "at": [-268, 236],
     "heading": 0.7,
     "parts": [
       {
@@ -129,7 +129,7 @@
     "id": "slv_drone_1",
     "name": "Survey drone",
     "model": "drone",
-    "at": [-95, 70],
+    "at": [-284, 256],
     "heading": -1.2,
     "parts": [
       {
@@ -185,7 +185,7 @@
     "id": "slv_case_1",
     "name": "Pressure case",
     "model": "case",
-    "at": [-94, -74],
+    "at": [-96, -54],
     "heading": 0.4,
     "parts": [
       {
@@ -229,7 +229,7 @@
     "id": "slv_shell_1",
     "name": "Entry shell",
     "model": "shell",
-    "at": [-65, -71],
+    "at": [-236, -200],
     "heading": 2.0,
     "parts": [
       {
@@ -287,8 +287,8 @@
     "id": "slv_rover_2",
     "name": "Scout rover",
     "model": "rover",
-    "at": [81, -151],
-    "heading": -0.9,
+    "at": [-352, 213],
+    "heading": 1.35,
     "parts": [
       {
         "part": "hold",
@@ -355,7 +355,7 @@
     "id": "slv_case_2",
     "name": "Pressure case",
     "model": "case",
-    "at": [-56, -163],
+    "at": [8, -182],
     "heading": 1.9,
     "parts": [
       {
@@ -399,7 +399,7 @@
     "id": "slv_drone_2",
     "name": "Survey drone",
     "model": "drone",
-    "at": [-1, -191],
+    "at": [30, -190],
     "heading": 2.7,
     "parts": [
       {
@@ -628,7 +628,7 @@
     "id": "slv_case_3",
     "name": "Pressure case",
     "model": "case",
-    "at": [-32, -260],
+    "at": [-104, -272],
     "heading": -0.6,
     "parts": [
       {
@@ -672,7 +672,7 @@
     "id": "slv_shell_2",
     "name": "Entry shell",
     "model": "shell",
-    "at": [-50, -278],
+    "at": [-118, -278],
     "heading": 1.4,
     "parts": [
       {
@@ -730,7 +730,7 @@
     "id": "slv_drone_4",
     "name": "Survey drone",
     "model": "drone",
-    "at": [-100, -278],
+    "at": [-128, -270],
     "heading": -2.6,
     "parts": [
       {

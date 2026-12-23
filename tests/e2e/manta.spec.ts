@@ -97,7 +97,7 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   await menu(page).getByRole('button', { name: 'Launch', exact: true }).click();
   await expect(menu(page)).toBeHidden();
   await expect(builder(page)).toHaveAttribute('data-blocked', '');
-  await face(page, [-52, -0.9, 12], [-58, -1.2, 5]);
+  await face(page, [-40, -0.9, -56], [-44, -1.2, -64]);
   await expect(builder(page)).toContainText('E · Launch');
   await page.keyboard.press('e');
   await expect(builder(page)).toHaveCount(0);
@@ -140,7 +140,7 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   await page.keyboard.down('c');
   await below(page, -3);
   await page.keyboard.up('c');
-  await look(page, [-66, -16, -10]);
+  await look(page, [-46, -18, -92]);
   await page.keyboard.down('w');
   await below(page, -7);
   await page.keyboard.up('w');
@@ -187,7 +187,8 @@ test('a Manta docks with a room under the sea, and its pilot walks in dry', asyn
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await enter(page);
-  const origin: Vec3 = [-40, -13.525, -145];
+  // Open sea bed, with no stone where the hull has to come in.
+  const origin: Vec3 = [-50, -14.1, -116];
   const heading = -Math.PI / 4;
   const at = (x: number, y: number, z: number): Vec3 => [
     origin[0] + x * Math.cos(heading) + z * Math.sin(heading),
@@ -196,7 +197,7 @@ test('a Manta docks with a room under the sea, and its pilot walks in dry', asyn
   ];
   const piece = (id: number, module: string, x: number, turn: number) => ({
     ...{ id, module, x, turn, y: 0, z: 0 },
-    ...{ host: null, bay: null, depth: 13 },
+    ...{ host: null, bay: null, depth: 14 },
   });
   // The room is put up with these same controls in habitat.spec. Its dock is what is new.
   await outfit(page, {

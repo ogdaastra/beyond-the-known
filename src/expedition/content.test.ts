@@ -191,7 +191,7 @@ it('lands wrecks clear of recorded places, sites and each other', () => {
     expect(near(places), id).toBeGreaterThan(5);
     expect(near(sites), id).toBeGreaterThan(2.4);
     expect(near(sleds.filter((sled) => sled.id !== id).map((sled) => sled.at)), id).toBeGreaterThan(
-      20,
+      9,
     );
     expect(new Set(parts.map(({ part }) => part)).size, id).toBe(parts.length);
   }

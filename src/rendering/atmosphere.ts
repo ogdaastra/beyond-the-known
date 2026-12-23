@@ -15,6 +15,7 @@ import {
   type Texture,
 } from 'three';
 import type { createRelief } from './coast-relief';
+import type { OpenSky } from './open-sky';
 import { createSeaLight } from './sea-light';
 import { seaHue, seaOptics, seaSight } from './sea-optics';
 import type { Medium, QualityPreset, SkyService } from '../contracts';
@@ -49,7 +50,7 @@ const heightFog = `
 type Relief = ReturnType<typeof createRelief>;
 type SeaLight = ReturnType<typeof createSeaLight>;
 
-function installFog(material: Material, sea: SeaLight, relief: Relief): void {
+function installFog(material: Material, sea: SeaLight, relief: Relief, open?: OpenSky): void {
   // Leave authored shaders and material hooks under their owner's control.
   if (
     material.onBeforeCompile !== Material.prototype.onBeforeCompile ||
@@ -60,6 +61,7 @@ function installFog(material: Material, sea: SeaLight, relief: Relief): void {
   material.onBeforeCompile = (shader, renderer) => {
     sea.install(shader, material);
     relief.install(material, shader);
+    open?.install(material, shader);
     shader.vertexShader = shader.vertexShader.replace('#include <fog_vertex>', heightFog);
     // A material can still move its own points and shine, on top of what the air and sea do to it.
     (material.userData['grow'] as typeof material.onBeforeCompile | undefined)?.(shader, renderer);
@@ -67,14 +69,19 @@ function installFog(material: Material, sea: SeaLight, relief: Relief): void {
   material.needsUpdate = true;
 }
 
-export function applyHeightFog(object: Object3D, sea: SeaLight, relief: Relief): void {
+export function applyHeightFog(
+  object: Object3D,
+  sea: SeaLight,
+  relief: Relief,
+  open?: OpenSky,
+): void {
   if (!(object instanceof Mesh)) return;
   const materials = (object as Mesh).material;
   if (Array.isArray(materials))
     materials.forEach((material) => {
-      installFog(material, sea, relief);
+      installFog(material, sea, relief, open);
     });
-  else installFog(materials, sea, relief);
+  else installFog(materials, sea, relief, open);
 }
 
 export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
