@@ -204,10 +204,8 @@ function buildChannels(m: Mason) {
 function buildLoggia(m: Mason) {
   const { min, max } = loggia;
   const y = min[1];
-  const doors: Door[] = [{ in: 'south', from: min[0] + 1, to: max[0] - 1, low: y, high: y + 4.4 }];
   wall(m, loggia, 'east');
   wall(m, loggia, 'west');
-  void doors;
   ceiling(m, loggia);
   m.floor(
     [min[0], min[2] - 1],

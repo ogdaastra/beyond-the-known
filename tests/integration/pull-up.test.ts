@@ -44,7 +44,7 @@ async function stand(height: number, { sea, roof }: { sea?: number; roof?: numbe
   });
   return {
     held,
-    walk(seconds: number): Vec3 {
+    walk: (seconds: number): Vec3 => {
       for (let i = 0; i < seconds / dt; i++) {
         player.fixedUpdate(dt);
         physics?.step(dt);

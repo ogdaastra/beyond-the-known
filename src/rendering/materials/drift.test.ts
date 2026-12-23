@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Points, Scene, type Object3D } from 'three';
+import { PerspectiveCamera, Points, Scene, type Object3D, type BufferGeometry } from 'three';
 import { it, expect } from 'vitest';
 import { TypedEventBus } from '../../core/event-bus';
 import { attachDrift } from './drift';
@@ -15,7 +15,8 @@ it('keeps the drifting volume submerged, still when requested and hidden in air'
   });
   const motes = scene.getObjectByName('sea-drift');
   if (!(motes instanceof Points)) throw new Error('Missing drift');
-  const pos = motes.geometry.getAttribute('position');
+  const { geometry } = motes as Points<BufferGeometry>;
+  const pos = geometry.getAttribute('position');
   expect(motes.visible).toBe(false);
   bus.emit('player:medium-changed', { medium: 'water', depth: 9 });
   art.update(1, false);

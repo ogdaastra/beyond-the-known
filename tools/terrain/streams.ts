@@ -5,6 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brooks } from './land/basin';
+import { smooth } from './noise';
 import { readLand } from './scatter/survey';
 
 const STEP = 1.25;
@@ -116,7 +117,9 @@ const out = Object.entries(brooks).map(([name, marks]) => {
         const o = -wide[0] + ((wide[0] + wide[1]) * k) / (ACROSS - 1);
         if (sheet) return k === 0 || k === ACROSS - 1 ? 0 : 1;
         const floor = land.heightAt(x + at.side[0] * o, z + at.side[1] * o, y + 2.4);
-        const under = floor === null ? 0 : Math.max(0, y - floor);
+        // It ends where the water it runs into has the same level, and is there to be seen instead.
+        const own = smooth(y - into, 0.02, 0.15);
+        const under = floor === null ? 0 : Math.max(0, y - floor) * own;
         // Where nothing holds it in, it runs out thin.
         return (k === 0 && wide[0] >= WIDEST) || (k === ACROSS - 1 && wide[1] >= WIDEST)
           ? 0

@@ -107,7 +107,7 @@ async function share(step: Job['step'], tiles: Job['tiles']): Promise<Record<str
           });
           child.on('message', resolve);
           child.on('exit', (code) => {
-            if (code) reject(new Error(`${step} failed on ${next?.join() ?? ''}`));
+            if (code) reject(new Error(`${step} failed on ${next.join()}`));
             else resolve(null);
           });
         });

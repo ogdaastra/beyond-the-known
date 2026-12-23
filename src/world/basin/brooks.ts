@@ -85,6 +85,7 @@ function skin(time: { value: number }, sky: { value: Color }): MeshLambertMateri
           float folds = brookFolds(lay);
           float white = smoothstep(0.78 - 0.5 * quick, 1.02 - 0.42 * quick, folds + 0.16 * quick)
             * smoothstep(0.06, 0.4, quick);
+          white *= 0.5 + 0.75 * brookFolds(lay * vec2(3.1, 2.2) + 7.0);
           // A thin broken line where it laps against the bank.
           white = max(white, 0.55 * smoothstep(0.52, 0.8, folds) * smoothstep(0.1, 0.03, deep));
           float bank = smoothstep(0.0, 0.045, deep);
@@ -113,8 +114,8 @@ function skin(time: { value: number }, sky: { value: Color }): MeshLambertMateri
           '#include <emissivemap_fragment>',
           /* glsl */ `#include <emissivemap_fragment>
           float glance = pow(1.0 - clamp(abs(dot(facing, normalize(vViewPosition))), 0.0, 1.0), 3.0);
-          totalEmissiveRadiance += brookSky * mix((0.05 + 0.75 * glance) * (1.0 - white), 0.16, falls);
-          diffuseColor.a = max(diffuseColor.a, bank * glance * 0.8 * (1.0 - falls));`,
+          totalEmissiveRadiance += brookSky * pow(skyOpen, 0.8) * mix((0.05 + 0.75 * glance) * (1.0 - white), 0.16, falls);
+          diffuseColor.a = max(diffuseColor.a, bank * glance * 0.8 * skyOpen * (1.0 - falls));`,
         );
   };
   material.customProgramCacheKey = () => 'brook';

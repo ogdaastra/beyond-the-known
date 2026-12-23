@@ -22,7 +22,7 @@ interface Deposit {
 type Place = readonly [x: number, y: number, z: number, clear: number];
 
 const content = join(import.meta.dirname, '../../../content');
-const read = <T>(path: string) => JSON.parse(readFileSync(join(content, path), 'utf8')) as T;
+const read = (path: string): unknown => JSON.parse(readFileSync(join(content, path), 'utf8'));
 const list = (folder: string) =>
   readdirSync(join(content, folder)).filter((file) => file.endsWith('.json'));
 const round = (v: number, by = 10) => Math.round(v * by) / by;
@@ -34,12 +34,15 @@ function reserved(): Place[] {
     [24, 8, 84, 6],
   ];
   for (const file of list('discoveries'))
-    for (const { location } of read<{ location?: { position: [number, number, number] } }[]>(
-      `discoveries/${file}`,
-    ))
+    for (const { location } of read(`discoveries/${file}`) as {
+      location?: { position: [number, number, number] };
+    }[])
       if (location) out.push([location.position[0], NaN, location.position[2], 3.3]);
   for (const file of list('salvage'))
-    for (const { at, below } of read<{ at: [number, number]; below?: number }[]>(`salvage/${file}`))
+    for (const { at, below } of read(`salvage/${file}`) as {
+      at: [number, number];
+      below?: number;
+    }[])
       out.push([at[0], below ?? NaN, at[1], 4]);
   return out;
 }
@@ -81,7 +84,7 @@ const taken = reserved();
 const look = process.argv.includes('--look');
 let seed = 0;
 for (const file of list('deposits')) {
-  const deposits = read<Deposit[]>(`deposits/${file}`);
+  const deposits = read(`deposits/${file}`) as Deposit[];
   for (const deposit of deposits) {
     const rule = materials[deposit.id];
     seed += 17;
@@ -167,7 +170,7 @@ function voyage(): Point[] {
 }
 
 for (const file of list('creatures')) {
-  const creature = read<Creature>(`creatures/${file}`);
+  const creature = read(`creatures/${file}`) as Creature;
   const plan = animals[creature.id];
   if (plan?.homes)
     creature.grounds = plan.homes.map(({ at: [x, z], r, n, lift = 0, below }) => {

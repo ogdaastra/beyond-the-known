@@ -75,6 +75,15 @@ export const ways: readonly Way[] = [
       [108, 110],
     ],
   },
+  // Into the tunnel through the ridge.
+  {
+    half: 3,
+    line: [
+      [68, 92],
+      [76, 97],
+      [90, 104],
+    ],
+  },
   // Round the outside of the hill, and out of the top of it.
   {
     half: 2.8,
