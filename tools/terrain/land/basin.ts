@@ -1592,7 +1592,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [-18, -42],
         [-28, -40],
       ],
-      { top: 5.4, foot: -16, soft: [[0.4, 2, 1.4]], wander: 0.6, paint: 'rock' },
+      { top: 5.4, foot: -16, soft: [[0.4, 2, 0.4]], wander: 0.6, paint: 'rock' },
     ),
   );
   // A hole in the bed of the bay, where something is.

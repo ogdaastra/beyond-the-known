@@ -138,18 +138,19 @@ export function carve(land: Land, tile: Land['tiles'][number]): Voxels {
 }
 
 /**
- * Wears away rock that is one point thick each way. Only the tip of something is ever that thin,
- * and at a metre to the point it comes out as a needle.
+ * Wears away tips that are one point thick each way, from the top down. At a metre to the point
+ * they come out as needles. A thin neck with rock on top of it is left alone: it holds that up.
  */
 function blunt(data: Int16Array, tall: number): Int16Array {
   const out = data.slice();
   const AIR = Math.round(0.25 * PACK);
-  for (let j = 0; j < tall; j++)
+  for (let j = tall - 2; j >= 0; j--)
     for (let k = 1; k < SPAN - 1; k++)
       for (let i = 1; i < SPAN - 1; i++) {
         const at = (j * SPAN + k) * SPAN + i;
         const alone =
           (data[at] ?? 0) < 0 &&
+          (out[at + SPAN * SPAN] ?? 0) > 0 &&
           (data[at - 1] ?? 0) > 0 &&
           (data[at + 1] ?? 0) > 0 &&
           (data[at - SPAN] ?? 0) > 0 &&
