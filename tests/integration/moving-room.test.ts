@@ -1,9 +1,8 @@
 import { Quaternion, Euler, Vector3 } from 'three';
 import { beforeAll, beforeEach, expect, it } from 'vitest';
-import type { PhysicsService } from '../contracts';
-import { createRapierPhysics } from '../physics';
-import { MovingRoom, type Fixture } from './moving-room';
-import type { Stride } from './ride';
+import type { PhysicsService, Stride } from '../../src/contracts';
+import { MovingRoom, type Fixture } from '../../src/expedition/moving-room';
+import { createRapierPhysics } from '../../src/physics';
 
 const idle: Stride = { forward: 0, right: 0, jump: false, crouch: false };
 const DT = 1 / 60;

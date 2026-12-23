@@ -12,16 +12,18 @@ import {
   type GameServices,
   type GameSystem,
   type InputAction,
+  type Ride,
+  type Seat,
+  type Stride,
   type Unsubscribe,
   type Vec3,
   type VehicleDefinition,
 } from '../contracts';
-import { MovingRoom, type Fixture } from '../player/moving-room';
-import type { Ride, Seat, Stride } from '../player/ride';
 import { Beacons } from './beacons';
 import type { Expedition } from './expedition';
 import { FLEET_LIMIT, rays, SPARE, type Launch, type Vessel } from './fleet';
 import { Headlights } from './headlights';
+import { MovingRoom, type Fixture } from './moving-room';
 import type { Reserve } from './reserve';
 import { BODY, LAMPS, RADIUS, Strider, type Pose, type Terrain, type Wheel } from './strider';
 import { Course, type Ending } from './strider-course';

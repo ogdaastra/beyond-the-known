@@ -184,7 +184,7 @@ test('a rolling cabin is saved with whoever is in it, holds a skimmer, and lets 
   const saved = await rover(page);
   await reload(page);
   const back = await rover(page);
-  expect(back.aboard?.feet).toEqual(saved.aboard?.feet.map((v) => expect.closeTo(v, 1) as number));
+  expect(back.aboard?.feet).toEqual(saved.aboard?.feet.map((v) => expect.closeTo(v, 1)));
   expect(back.course).toBe(0.1);
   expect(
     Math.hypot(back.position[0] - saved.position[0], back.position[2] - saved.position[2]),
@@ -209,7 +209,7 @@ test('a rolling cabin is saved with whoever is in it, holds a skimmer, and lets 
   const left = await rover(page);
   await page.waitForTimeout(1000);
   expect((await rover(page)).position).toEqual(
-    left.position.map((v) => expect.closeTo(v, 1) as number),
+    left.position.map((v) => expect.closeTo(v, 1) as unknown),
   );
 });
 

@@ -1,7 +1,13 @@
 import { Euler, MathUtils, Quaternion, Vector3 } from 'three';
-import type { CharacterBody, ColliderHandle, GameServices, Vec3 } from '../contracts';
-import { PITCH_LIMIT } from './player-save';
-import type { Seat, Stride } from './ride';
+import {
+  PITCH_LIMIT,
+  type CharacterBody,
+  type ColliderHandle,
+  type GameServices,
+  type Seat,
+  type Stride,
+  type Vec3,
+} from '../contracts';
 
 /** One thing to bump into or to use, in the room's own frame. */
 export interface Fixture {

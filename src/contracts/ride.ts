@@ -1,4 +1,8 @@
-import type { MovementMode, Vec3 } from '../contracts';
+import type { Vec3 } from './math';
+import type { MovementMode } from './player';
+
+/** How far up or down anybody can look, in radians. */
+export const PITCH_LIMIT = Math.PI / 2 - 0.01;
 
 /** Where a vehicle has put its pilot's head after one step. */
 export interface Seat {

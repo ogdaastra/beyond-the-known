@@ -1,25 +1,19 @@
 import {
+  PITCH_LIMIT,
   SYSTEM_ORDER,
   type CharacterBody,
   type GameServices,
   type GameSystem,
   type Medium,
   type MovementMode,
+  type Ride,
   type SaveSectionProvider,
   type Unsubscribe,
   type Vec2,
   type Vec3,
   type WaterSample,
 } from '../contracts';
-import {
-  feetPosition,
-  PITCH_LIMIT,
-  LAND,
-  playerMigrations,
-  playerSave,
-  type PlayerSave,
-} from './player-save';
-import type { Ride } from './ride';
+import { feetPosition, LAND, playerMigrations, playerSave, type PlayerSave } from './player-save';
 import { Tow, type HandDrive } from './tow';
 
 interface PlayerServices {

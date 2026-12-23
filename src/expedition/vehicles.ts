@@ -13,6 +13,8 @@ import {
   type GameServices,
   type GameSystem,
   type InputAction,
+  type Ride,
+  type Seat,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -34,16 +36,6 @@ type Lie = [number, number, number, number, number, number];
 type Phase = 'none' | 'boarding' | 'piloting' | 'docking' | 'casting' | 'leaving';
 type Instruments = NonNullable<GameEventMap['vehicle:instruments']>;
 
-/** What a rider sees. The same shape as the player's own `Seat`. */
-interface Seat {
-  readonly eye: Vec3;
-  readonly yaw: number;
-  readonly pitch: number;
-  readonly roll: number;
-  readonly stale: boolean;
-  /** Metres of water over the pilot's eyes, inside a flooded cabin. */
-  readonly under: number;
-}
 export interface Beam {
   readonly on: boolean;
   readonly metres: number;
@@ -650,8 +642,7 @@ export class Vehicles implements GameSystem, AirPocket {
   }
 
   /** For the player's controls. Null when they have their own legs to move them. */
-  readonly ride = (): { step(dt: number, yaw: number, pitch: number): Seat } | null =>
-    this.phase === 'none' ? null : this.carrier;
+  readonly ride = (): Ride | null => (this.phase === 'none' ? null : this.carrier);
   private readonly carrier = {
     step: (dt: number, yaw: number, pitch: number) => this.step(dt, yaw, pitch),
   };

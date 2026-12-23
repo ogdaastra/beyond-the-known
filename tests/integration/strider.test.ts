@@ -1,8 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { PhysicsService, Vec3 } from '../contracts';
-import { createRapierPhysics } from '../physics';
-import { RADIUS, Strider, type RoverTraits, type Terrain, type Wheel } from './strider';
-import { Course } from './strider-course';
+import type { PhysicsService, Vec3 } from '../../src/contracts';
+import { createRapierPhysics } from '../../src/physics';
+import {
+  RADIUS,
+  Strider,
+  type RoverTraits,
+  type Terrain,
+  type Wheel,
+} from '../../src/expedition/strider';
+import { Course } from '../../src/expedition/strider-course';
 
 const traits: RoverTraits = { depth: 1.3, speed: 9, drain: 0.32, noise: 1, wear: 1, grip: 1 };
 const on = { powered: true, sound: true };
