@@ -1,10 +1,22 @@
 import type { BufferGeometry } from 'three';
 import { Forge } from './forge';
+import { materialModels } from './material-models';
 
 export interface DepositModel {
   readonly geometry: () => BufferGeometry;
+  /**
+   * Every look it has, when there is more than one: with nothing gone and then a piece at a time,
+   * or from tight shut to wide open.
+   */
+  readonly looks?: readonly (() => BufferGeometry)[];
+  /** Runs across a rock face. +Y points out of the rock and X lies level. */
+  readonly seam?: boolean;
   /** Own light, as a fraction of the surface colour. Most sites have none. */
   readonly glow?: number;
+  /** Own light in step with its painted colours, so that dark parts stay dark. */
+  readonly light?: number;
+  /** That light rises and falls with everything else here that keeps time. */
+  readonly pulse?: boolean;
   /** Metres that the top moves in wind or current. */
   readonly sway?: number;
   readonly material: 'stone' | 'plant' | 'crystal' | 'grain';
@@ -365,6 +377,7 @@ const models: Readonly<Record<string, DepositModel>> = {
     aim: 0.3,
     glow: 0.18,
   },
+  ...materialModels,
 };
 
 export function depositModel(name: string): DepositModel {

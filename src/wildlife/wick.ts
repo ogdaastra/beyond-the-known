@@ -17,6 +17,8 @@ const UNSEEN = 30;
 export class Wick {
   readonly rover = new Rover(1);
   mood: WickMood = 'away';
+  /** Seconds that it hangs where it is, while somebody is drawing a little light from it. */
+  still = 0;
   /** Brightness of its own lights, 0 to 1. */
   glow = 0;
   /** Set for one frame, when it has just been drawn or startled. */
@@ -103,6 +105,8 @@ export class Wick {
         goal[0] = x + (d?.[0] ?? 0) * ahead + Math.sin(angle) * reach * 0.8;
         goal[1] = y + (d?.[1] ?? 0) * ahead + 0.6 * Math.sin(sea.time * 0.5 + seed * 2) - 0.1;
         goal[2] = z + (d?.[2] ?? 0) * ahead + Math.cos(angle) * reach * 0.8;
+        this.still = Math.max(0, this.still - dt);
+        if (this.still > 0) for (const k of [0, 1, 2] as const) goal[k] = p[k];
         rover.swim(sea, dt, goal, 3.1, 1.5, lamp.position);
       } else {
         // The light has gone. It waits about for a little, then goes on its way.

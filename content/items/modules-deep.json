@@ -1,0 +1,90 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_lacquered_hull",
+    "name": "Lacquered hull",
+    "category": "equipment",
+    "description": "Four coats of shell lacquer over ground pearl. Water slips past it, and so do rocks.",
+    "stack": 1,
+    "icon": "lacquered_hull",
+    "tint": "#8fd6b0",
+    "fits": {
+      "vehicle": "manta",
+      "effects": {
+        "speed": 1.08,
+        "wear": 0.8
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_trench_frame",
+    "name": "Trench frame",
+    "category": "equipment",
+    "description": "A pressure frame rebuilt with slate ribs and heat tile between them. Made for the ledges beyond the shelf.",
+    "stack": 1,
+    "icon": "ribs",
+    "tint": "#4a5a9c",
+    "fits": {
+      "vehicle": "manta",
+      "effects": {
+        "depthMetres": 60,
+        "speed": 0.85,
+        "wear": 0.75
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_storm_cell",
+    "name": "Storm cell",
+    "category": "equipment",
+    "description": "Two storm coils round a pair of cells. Holds far more than a long cell, and you can hear it.",
+    "stack": 1,
+    "icon": "rack",
+    "tint": "#7fe0d2",
+    "fits": {
+      "vehicle": "manta",
+      "effects": {
+        "cell": 160,
+        "noise": 1.2
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_timed_fans",
+    "name": "Timed fans",
+    "category": "equipment",
+    "description": "Fans that a timing ring keeps in step. They waste nothing, so they are quicker, quieter and cheaper to run.",
+    "stack": 1,
+    "icon": "fan",
+    "tint": "#b9a5ea",
+    "fits": {
+      "vehicle": "manta",
+      "effects": {
+        "speed": 1.15,
+        "noise": 0.8,
+        "drain": 0.9
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_hull_armour",
+    "name": "Hull armour",
+    "category": "equipment",
+    "description": "Dense plate over the nose and wing roots. Slow and heavy, and very hard to hurt.",
+    "stack": 1,
+    "icon": "lacquered_hull",
+    "tint": "#6f6a86",
+    "fits": {
+      "vehicle": "manta",
+      "effects": {
+        "depthMetres": 10,
+        "wear": 0.45,
+        "speed": 0.88
+      }
+    }
+  }
+]

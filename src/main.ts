@@ -113,8 +113,8 @@ import { Deposits } from './expedition/deposits';
 import { ItemFeed } from './expedition/item-feed';
 import { KitMenu, type KitTab } from './expedition/kit-menu';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
-import { surveyPick } from './expedition/survey-pick';
-import { arcCutter } from './expedition/arc-cutter';
+import { HandTools } from './expedition/hand-tools';
+import { LivingSamples } from './expedition/samples';
 import { Breath } from './expedition/breath';
 import { enclosureAt, floorAt, homeward } from './expedition/footing';
 import { machinesOf } from './expedition/habitat-machines';
@@ -125,7 +125,15 @@ import { SurvivalSystem, type Rescue } from './expedition/survival-system';
 import { WayBack } from './expedition/way-back';
 import { Vehicles } from './expedition/vehicles';
 import { Wildlife } from './gameplay/wildlife';
-import { LivingLand, LivingSea, Veils, drifters, type LandSenses, type Lamp } from './wildlife';
+import {
+  LivingLand,
+  LivingSea,
+  Veils,
+  drifters,
+  sampledHerds,
+  type LandSenses,
+  type Lamp,
+} from './wildlife';
 import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
 import { createHudSystem } from './ui';
@@ -701,10 +709,11 @@ async function boot(): Promise<void> {
   let deposits: Deposits | undefined;
   let decoys: Decoys | undefined;
   let salvage: Salvage | undefined;
-  let pick: ReturnType<typeof surveyPick> | undefined;
-  let cutter: ReturnType<typeof arcCutter> | undefined;
   let diver: Breath | undefined;
   let recorder: ScannerSystem | undefined;
+  let samples: LivingSamples | undefined;
+  let tools: HandTools | undefined;
+  let alive: ReturnType<typeof sampledHerds> = {};
   if (kit && skimmer) {
     const still = () => settings.values.reducedMotion;
     const breathe = (fraction: number) => player.refillAir(fraction);
@@ -749,8 +758,8 @@ async function boot(): Promise<void> {
       still,
     );
     systems.push(decoys);
-    pick = surveyPick();
-    cutter = arcCutter();
+    samples = new LivingSamples(interaction, kit, () => alive);
+    tools = new HandTools(kit, { deposits, salvage, samples });
     const rescue: Rescue = {
       aboard: () => !!vehicles?.piloted,
       async bring(feet, yaw, call) {
@@ -786,6 +795,7 @@ async function boot(): Promise<void> {
       survival,
       deposits,
       salvage,
+      samples,
       skimmer,
       (diver = new Breath(
         () => !!vehicles?.piloted,
@@ -846,8 +856,7 @@ async function boot(): Promise<void> {
           }
         },
         dispose() {
-          pick?.dispose();
-          cutter?.dispose();
+          tools?.dispose();
         },
       },
     );
@@ -869,17 +878,8 @@ async function boot(): Promise<void> {
       () => player.gliding,
       () => interaction.scanInFocus,
       () => {
-        const pose = salvage?.pose;
-        const drive = skimmer?.view ?? null;
-        cutter?.run(clock.elapsed, !!pose?.cutting && pose.stroke !== null);
-        if (pose && pose.stroke !== null)
-          return { stroke: pose.stroke, tool: (pose.cutting && cutter?.mesh) || null, drive };
-        const tier = deposits?.pose.material === 'plant' ? 0 : (kit?.loadout.toolTier ?? 0);
-        return {
-          stroke: deposits?.pose.stroke ?? null,
-          tool: (tier > 1 ? cutter?.mesh : tier === 1 ? pick?.mesh : null) ?? null,
-          drive,
-        };
+        const { stroke, tool } = tools?.view(clock.elapsed) ?? { stroke: null, tool: null };
+        return { stroke, tool, drive: skimmer?.view ?? null };
       },
       {
         scan: () => recorder?.progress ?? 0,
@@ -977,24 +977,27 @@ async function boot(): Promise<void> {
       },
     };
     const veils = new Veils(senses);
-    land = new LivingLand({ ...senses, indoors: () => !!habitats?.here() });
+    const sea = new LivingSea(
+      {
+        ...senses,
+        solids: () => habitats?.windows ?? [],
+        gnawed: (id, share) => vehicles?.gnawed(id, share),
+      },
+      pod && {
+        pod,
+        shell: ({ assets }) => createMantle(assets),
+        charged: () => !!localLight?.bank.solved,
+      },
+    );
+    const shore = new LivingLand({ ...senses, indoors: () => !!habitats?.here() });
+    land = shore;
+    alive = sampledHerds(sea, shore);
     systems.push(
       scanner,
       veils,
       new Wildlife(interaction, scanner),
-      new LivingSea(
-        {
-          ...senses,
-          solids: () => habitats?.windows ?? [],
-          gnawed: (id, share) => vehicles?.gnawed(id, share),
-        },
-        pod && {
-          pod,
-          shell: ({ assets }) => createMantle(assets),
-          charged: () => !!localLight?.bank.solved,
-        },
-      ),
-      land,
+      sea,
+      shore,
       new FocusSites(interaction, scanner, pod),
       fieldGoals((id) => physical.some(({ puzzle, bank }) => puzzle === id && bank.solved)),
     );
@@ -1006,6 +1009,7 @@ async function boot(): Promise<void> {
               scanner.progress,
               deposits?.progress ?? 0,
               salvage?.progress ?? 0,
+              samples?.progress ?? 0,
               builder?.progress ?? 0,
             );
           },

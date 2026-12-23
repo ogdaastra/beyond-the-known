@@ -1,6 +1,5 @@
 import type { Matrix4 } from 'three';
 import {
-  AdditiveBlending,
   Color,
   DoubleSide,
   Euler,
@@ -24,26 +23,19 @@ import {
   type InteractionVerb,
   type SalvageDefinition,
   type SalvagePart,
+  type ToolNeed,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
-import { Chips } from './chips';
+import { CuttingArc } from './cutting-arc';
 import { missingTool } from './deposits';
 import type { Expedition } from './expedition';
-import {
-  fallenCanopy,
-  floatingCanopy,
-  lampAt,
-  lids,
-  plateAt,
-  sledBody,
-  sledLid,
-} from './sled-model';
+import { fallenCanopy, floatingCanopy } from './sled-model';
+import { wreckModel, type Fixing, type WreckModel } from './wreck-models';
 
 const VIEW = { low: 160, medium: 400, high: 700 } as const;
 const HEARD = 46;
 const PING_SECONDS = 5;
-const OPEN_ANGLE = -1.95;
 const up = new Vector3(0, 1, 0);
 
 interface Registrar {
@@ -61,17 +53,21 @@ interface Fixture {
   readonly target: EntityId;
   readonly part: SalvagePart;
   readonly wreck: Wreck;
+  readonly fixing: Fixing;
+  /** The piece that opens, turns or comes away. */
   readonly lid: Mesh | null;
   /** Where sparks and sound come from, in the world. */
   readonly at: Vector3;
   open: number;
+  solid: ColliderHandle | null;
   release: Unsubscribe | null;
 }
 
 interface Wreck {
   readonly definition: SalvageDefinition;
+  readonly model: WreckModel;
   readonly root: Group;
-  readonly lamp: Mesh<IcosahedronGeometry, MeshBasicMaterial>;
+  readonly lamp: Mesh<IcosahedronGeometry, MeshBasicMaterial> | null;
   readonly fixtures: Fixture[];
   readonly colliders: ColliderHandle[];
   canopy: Mesh | null;
@@ -83,9 +79,10 @@ interface Wreck {
 export interface SalvagePose {
   readonly stroke: number | null;
   readonly cutting: boolean;
+  readonly needs?: ToolNeed | undefined;
 }
 
-/** Wrecked equipment sleds: hatches to open, bays to cut, plates to read. Each only once. */
+/** Wrecked equipment: hatches to open, bays to cut, parts to take, plates to read. Each once. */
 export class Salvage implements GameSystem {
   readonly id = 'salvage';
   readonly order = SYSTEM_ORDER.gameplay + 1;
@@ -96,12 +93,10 @@ export class Salvage implements GameSystem {
   private readonly paint = new MeshLambertMaterial({ vertexColors: true });
   private readonly cloth = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
   private readonly shapes: BufferGeometry[] = [];
-  private sparks: Chips | null = null;
-  private arc: Mesh<IcosahedronGeometry, MeshBasicMaterial> | null = null;
+  private arc: CuttingArc | null = null;
   private focus: Fixture | null = null;
   private worked = 0;
   private struck = 0;
-  private core: Mesh<IcosahedronGeometry, MeshBasicMaterial> | null = null;
   private refused = false;
   private refreshIn = 0;
   private pingIn = 0;
@@ -122,11 +117,17 @@ export class Salvage implements GameSystem {
   get pose(): SalvagePose {
     const fixture = this.focus;
     if (!fixture || this.worked <= 0) return { stroke: null, cutting: false };
-    const cutting = fixture.part.toolTier > 1;
+    const { needs } = fixture.part;
+    const cutting = cuts(fixture);
     return {
       // A cutter is held steady against the seam. A hatch is pulled.
-      stroke: cutting ? 0.28 + 0.05 * Math.sin(this.worked * 40) : (this.worked * 3) % 1,
+      stroke: cutting
+        ? 0.28 + 0.05 * Math.sin(this.worked * 40)
+        : needs
+          ? 0.2 + 0.3 * this.worked
+          : (this.worked * 3) % 1,
       cutting,
+      needs,
     };
   }
 
@@ -134,41 +135,35 @@ export class Salvage implements GameSystem {
     if (this.services) throw new Error('Salvage already active');
     this.services = services;
     const { bus, content, render } = services;
-    this.sparks = new Chips(render, 'spark');
-    const arc = new Mesh(
-      new IcosahedronGeometry(0.075, 2),
-      new MeshBasicMaterial({
-        color: 0x5fb4ff,
-        transparent: true,
-        opacity: 0.5,
-        depthWrite: false,
-        blending: AdditiveBlending,
-      }),
-    );
-    const core = new Mesh(new IcosahedronGeometry(0.02, 1), new MeshBasicMaterial());
-    core.material.color.setRGB(5, 6, 7);
-    arc.name = 'cutting-arc';
-    arc.visible = false;
-    arc.add(core);
-    this.arc = arc;
-    this.core = core;
-    render.add(arc, 'effects');
-    const body = sledBody();
-    const locker = sledLid(false);
-    const bay = sledLid(true);
+    this.arc = new CuttingArc(render);
     const bulb = new IcosahedronGeometry(0.085, 1);
-    this.shapes.push(body, locker, bay, bulb);
+    this.shapes.push(bulb);
+    // Wrecks of one kind share their shapes.
+    const drawn = new Map<string, BufferGeometry>();
+    const shape = (key: string, make: () => BufferGeometry) => {
+      let geometry = drawn.get(key);
+      if (!geometry) {
+        drawn.set(key, (geometry = make()));
+        this.shapes.push(geometry);
+      }
+      return geometry;
+    };
     for (const definition of content.bundle.salvage ?? []) {
       if (definition.deprecated) continue;
+      const model = wreckModel(definition.model);
       const root = new Group();
       root.name = definition.id;
       root.visible = false;
       root.rotation.order = 'YXZ';
-      const lamp = new Mesh(bulb, new MeshBasicMaterial({ color: 0xffa24a }));
-      lamp.position.fromArray(lampAt);
-      root.add(new Mesh(body, this.paint), lamp);
+      root.add(new Mesh(shape(definition.model, model.body), this.paint));
+      const lamp = model.lamp ? new Mesh(bulb, new MeshBasicMaterial({ color: 0xffa24a })) : null;
+      if (lamp && model.lamp) {
+        lamp.position.fromArray(model.lamp);
+        root.add(lamp);
+      }
       const wreck: Wreck = {
         definition,
+        model,
         root,
         lamp,
         fixtures: [],
@@ -178,10 +173,14 @@ export class Salvage implements GameSystem {
         placed: false,
       };
       for (const part of definition.parts) {
-        const hinge = part.part === 'locker' || part.part === 'bay' ? lids[part.part] : null;
-        const lid = hinge && new Mesh(part.part === 'bay' ? bay : locker, this.paint);
+        const fixing = model.fixings[part.part];
+        if (!fixing) throw new Error(`${definition.model} has no ${part.part}`);
+        const make = fixing.shape;
+        const lid = make
+          ? new Mesh(shape(`${definition.model}:${part.part}`, make), this.paint)
+          : null;
         if (lid) {
-          lid.position.fromArray(hinge.at);
+          lid.position.fromArray(fixing.hinge ?? [0, 0, 0]);
           root.add(lid);
         }
         const fixture: Fixture = {
@@ -189,9 +188,11 @@ export class Salvage implements GameSystem {
           target: entityId(`${definition.id}_${part.part}`),
           part,
           wreck,
+          fixing,
           lid,
           at: new Vector3(),
           open: 0,
+          solid: null,
           release: null,
         };
         wreck.fixtures.push(fixture);
@@ -216,14 +217,33 @@ export class Salvage implements GameSystem {
         // Hatches start as the save left them, without replaying the movement.
         for (const fixture of this.fixtures.values())
           fixture.open = Number(this.kit.opened.has(fixture.key));
+        // Parts that had gone may be back, and the other way round.
+        for (const wreck of this.wrecks)
+          if (this.services && wreck.placed) this.lift(wreck, this.services);
       }),
     );
   }
 
-  private label({ part }: Fixture) {
-    if (this.kit.canWork(part.toolTier)) return { text: part.label };
-    const tool = missingTool(this.kit.items.values(), part.toolTier);
-    return { text: `Sealed bay · needs ${tool}`, blocked: true };
+  /** Another part of the same wreck is still in the way. */
+  private held({ part, wreck }: Fixture): boolean {
+    return !!part.after && !this.kit.opened.has(`${wreck.definition.id}:${part.after}`);
+  }
+
+  private label(fixture: Fixture) {
+    const { part, wreck } = fixture;
+    if (this.held(fixture)) {
+      const first = wreck.fixtures.find((one) => one.part.part === part.after);
+      return {
+        text: `Held shut · ${first?.part.label.toLowerCase() ?? 'something'} first`,
+        blocked: true,
+      };
+    }
+    if (this.kit.canWork(part.toolTier, part.needs)) return { text: part.label };
+    const tool = missingTool(this.kit.items.values(), part.toolTier, part.needs);
+    return {
+      text: cuts(fixture) ? `Sealed bay · needs ${tool}` : `${part.label} · needs ${tool}`,
+      blocked: true,
+    };
   }
 
   /** The ground has arrived: settle the wreck on it and give it solid sides. */
@@ -238,23 +258,26 @@ export class Salvage implements GameSystem {
     const sin = Math.sin(heading);
     const at = (along: number, across: number) =>
       world.heightAt(x + along * cos + across * sin, z - along * sin + across * cos) ?? y;
+    const [long, wide] = wreck.model.stance;
     const slope = new Vector3(
-      (at(-1.4, 0) - at(1.4, 0)) / 2.8,
+      (at(-long, 0) - at(long, 0)) / (2 * long),
       1,
-      (at(0, -0.62) - at(0, 0.62)) / 1.24,
+      (at(0, -wide) - at(0, wide)) / (2 * wide),
     ).normalize();
     slope.lerp(up, 0.1).normalize();
     const turn = new Quaternion().setFromAxisAngle(up, heading);
     turn.multiply(new Quaternion().setFromUnitVectors(up, slope));
-    root.position.set(x, (at(-1.2, 0) + at(1.2, 0) + 2 * y) / 4 - 0.05, z);
+    root.position.set(x, (at(-long * 0.86, 0) + at(long * 0.86, 0) + 2 * y) / 4 - 0.05, z);
     root.quaternion.copy(turn);
     root.updateMatrixWorld(true);
 
     const water = world.sampleWater([x, y + 0.5, z]);
     wreck.floating = water.submerged && water.depth > 1.5;
-    let cloth: BufferGeometry;
-    if (wreck.floating) cloth = floatingCanopy(Math.max(1.1, Math.min(4.6, water.depth - 1.7)));
-    else {
+    const { canopy } = wreck.model;
+    let cloth: BufferGeometry | null = null;
+    if (canopy && wreck.floating)
+      cloth = floatingCanopy(Math.max(1.1, Math.min(4.6, water.depth - 1.7)));
+    else if (canopy) {
       const back = root.matrixWorld.clone().invert();
       const point = new Vector3();
       cloth = fallenCanopy((lx, lz) => {
@@ -263,32 +286,30 @@ export class Salvage implements GameSystem {
         return point.setY(ground).applyMatrix4(back).y;
       });
     }
-    wreck.canopy = new Mesh(cloth, this.cloth);
-    if (wreck.floating) {
-      wreck.canopy.position.set(-1.66, 0.78, 0.22);
-      // The lines hang plumb whatever the sled lies on.
-      wreck.canopy.quaternion.copy(turn).invert();
+    if (cloth && canopy) {
+      wreck.canopy = new Mesh(cloth, this.cloth);
+      if (wreck.floating) {
+        wreck.canopy.position.fromArray(canopy);
+        // The lines hang plumb whatever the wreck lies on.
+        wreck.canopy.quaternion.copy(turn).invert();
+      }
+      root.add(wreck.canopy);
     }
-    root.add(wreck.canopy);
 
-    const solid = (centre: Vec3, half: Vec3, userData?: string) => {
-      wreck.colliders.push(
-        physics.addCollider({
-          group: 'static',
-          position: [0, 0, 0],
-          shape: turnedBox(root.matrixWorld, centre, half),
-          ...(userData && { userData }),
-        }),
-      );
-    };
-    solid([-0.2, 0.5, 0], [1.4, 0.44, 0.68]);
-    solid([1.35, 0.55, 0], [0.36, 0.34, 0.5]);
-    solid([-1.62, 0.66, 0.1], [0.2, 0.36, 0.5]);
-    for (const { part, target, at: spot } of wreck.fixtures) {
-      const lid = part.part === 'locker' || part.part === 'bay' ? lids[part.part] : null;
-      const centre: Vec3 = lid ? [lid.at[0], lid.at[1] + 0.05, 0] : plateAt;
-      solid(centre, lid ? lid.half : [0.16, 0.24, 0.32], target);
-      spot.set(centre[0], centre[1] + 0.05, lid ? 0.4 : centre[2]).applyMatrix4(root.matrixWorld);
+    const solid = (centre: Vec3, half: Vec3, userData?: string) =>
+      physics.addCollider({
+        group: 'static',
+        position: [0, 0, 0],
+        shape: turnedBox(root.matrixWorld, centre, half),
+        ...(userData && { userData }),
+      });
+    for (const { at: centre, half } of wreck.model.solids)
+      wreck.colliders.push(solid(centre, half));
+    for (const fixture of wreck.fixtures) {
+      const { fixing, target } = fixture;
+      fixture.at.fromArray(fixing.work).applyMatrix4(root.matrixWorld);
+      if (!fixing.comesOff || !this.kit.opened.has(fixture.key))
+        fixture.solid = solid(fixing.at, fixing.half, target);
     }
     wreck.placed = true;
     return true;
@@ -296,7 +317,10 @@ export class Salvage implements GameSystem {
 
   private lift(wreck: Wreck, services: GameServices): void {
     for (const collider of wreck.colliders.splice(0)) services.physics.removeCollider(collider);
-    for (const fixture of wreck.fixtures) this.withdraw(fixture);
+    for (const fixture of wreck.fixtures) {
+      this.withdraw(fixture);
+      this.clear(fixture, services);
+    }
     if (wreck.canopy) {
       wreck.canopy.removeFromParent();
       wreck.canopy.geometry.dispose();
@@ -304,6 +328,11 @@ export class Salvage implements GameSystem {
     }
     wreck.placed = false;
     wreck.root.visible = false;
+  }
+
+  private clear(fixture: Fixture, services: GameServices): void {
+    if (fixture.solid) services.physics.removeCollider(fixture.solid);
+    fixture.solid = null;
   }
 
   private withdraw(fixture: Fixture): void {
@@ -346,7 +375,7 @@ export class Salvage implements GameSystem {
       return;
     }
     if (this.worked === 0) {
-      const able = this.kit.takeUpTool(part.toolTier);
+      const able = !this.held(fixture) && this.kit.takeUpTool(part.toolTier, part.needs);
       if (!able || (part.yields.length && !this.kit.pack.fits(part.yields))) {
         this.refused = true;
         if (able) this.kit.gather(part.yields);
@@ -354,34 +383,52 @@ export class Salvage implements GameSystem {
         return;
       }
     }
-    const cutting = part.toolTier > 1;
+    const cutting = cuts(fixture);
     this.worked += dt / part.seconds;
     const beat = Math.floor(this.worked * part.seconds * (cutting ? 9 : 2.6));
     const { seam } = this;
-    if (cutting && this.arc) {
+    if (cutting) {
       // The arc walks along the seam as the cut goes on.
-      seam.set((Math.min(1, this.worked) - 0.5) * 1.05, 0, 0.12);
+      const { seam: length = 0.5 } = fixture.fixing;
+      seam.set((Math.min(1, this.worked) - 0.5) * length, 0, 0.12);
       seam.applyQuaternion(wreck.root.quaternion).add(at);
-      this.arc.position.copy(seam);
-      this.arc.visible = true;
-      if (!this.still()) this.arc.scale.setScalar(0.7 + 0.6 * Math.random());
+      this.arc?.burn(seam, this.still());
     }
+    const { sound } = fixture.fixing;
     if (beat > this.struck) {
       this.struck = beat;
       if (cutting) {
-        this.sparks?.burst([seam.x, seam.y, seam.z], 0xff8f3a, 5, wreck.floating, true);
+        this.arc?.spit(seam, wreck.floating);
         if (beat % 3 === 1) this.cue('cut_metal', at);
-      } else this.cue(part.blueprint ? 'plate_read' : 'latch_work', at);
+      } else this.cue(this.workSound(fixture), at);
     }
     if (this.worked < 1) return;
     this.worked = this.struck = 0;
     if (!this.kit.recover(wreck.definition, part)) return;
     this.withdraw(fixture);
-    this.cue(part.blueprint ? 'plate_done' : 'hatch_open', at);
+    if (fixture.fixing.comesOff) this.clear(fixture, services);
+    this.cue(
+      part.blueprint
+        ? 'plate_done'
+        : sound === 'valve'
+          ? 'valve_vent'
+          : fixture.fixing.comesOff
+            ? 'part_free'
+            : 'hatch_open',
+      at,
+    );
+    if (sound === 'valve') this.interactions.relabel();
     if (part.yields.length)
       services.bus.emit('audio:cue', { cue: audioCueId('item_gained'), position: null });
     if (part.note) services.bus.emit('ui:notification', { kind: 'system', text: part.note });
     services.bus.emit('save:requested', { reason: 'checkpoint' });
+  }
+
+  private workSound({ part, fixing }: Fixture): string {
+    if (part.blueprint) return 'plate_read';
+    if (part.needs) return 'tongs_work';
+    if (fixing.sound === 'valve') return 'valve_turn';
+    return fixing.sound === 'bolt' ? 'bolt_work' : 'latch_work';
   }
 
   private readonly seam = new Vector3();
@@ -394,19 +441,26 @@ export class Salvage implements GameSystem {
       for (const fixture of wreck.fixtures) {
         const done = this.kit.opened.has(fixture.key);
         if (!done) left++;
-        if (!fixture.lid) continue;
-        const goal = Number(done);
+        const { lid, fixing } = fixture;
+        if (!lid) continue;
+        if (fixing.comesOff) {
+          lid.visible = !done;
+          continue;
+        }
+        const goal = fixing.follows && !done ? this.progressOf(fixture) : Number(done);
         if (fixture.open !== goal)
-          fixture.open = still
-            ? goal
-            : Math.max(0, Math.min(1, fixture.open + Math.sign(goal - fixture.open) * dt * 1.5));
-        const t = fixture.open;
-        fixture.lid.rotation.x = OPEN_ANGLE * t * t * (3 - 2 * t);
+          fixture.open =
+            still || fixing.follows
+              ? goal
+              : Math.max(0, Math.min(1, fixture.open + Math.sign(goal - fixture.open) * dt * 1.5));
+        const t = fixture.open * fixture.open * (3 - 2 * fixture.open);
+        const [tx, ty, tz] = fixing.turn ?? [0, 0, 0];
+        lid.rotation.set(tx * t, ty * t, tz * t);
       }
       // The lamp keeps time while there is still something inside, and then goes out.
       const beat = still ? 0.7 : Math.max(0, Math.sin(elapsed * 1.9 + wreck.definition.at[0])) ** 8;
-      wreck.lamp.material.color.copy(this.amber).multiplyScalar(left ? 0.4 + 2.2 * beat : 0.16);
-      wreck.lamp.scale.setScalar(left ? 1 + 0.35 * beat : 0.9);
+      wreck.lamp?.material.color.copy(this.amber).multiplyScalar(left ? 0.4 + 2.2 * beat : 0.16);
+      wreck.lamp?.scale.setScalar(left ? 1 + 0.35 * beat : 0.9);
       if (wreck.canopy && wreck.floating && !still) {
         const sway = 0.09 * Math.sin(elapsed * 0.55 + wreck.definition.at[1]);
         const pulse = 1 + 0.035 * Math.sin(elapsed * 0.9);
@@ -416,10 +470,13 @@ export class Salvage implements GameSystem {
       }
     }
   }
+  private progressOf(fixture: Fixture): number {
+    return this.focus === fixture ? this.progress : 0;
+  }
   private readonly lean = new Quaternion();
   private readonly tilt = new Euler();
 
-  /** A faint repeating tone, so that a sled out of sight can still be found by ear. */
+  /** A faint repeating tone, so that a wreck out of sight can still be found by ear. */
   private ping(services: GameServices, dt: number): void {
     this.pingIn -= dt;
     if (this.pingIn > 0) return;
@@ -435,7 +492,7 @@ export class Salvage implements GameSystem {
       nearest = wreck;
     }
     if (!nearest) return;
-    // Only the first tone from each sled is captioned. The rest are the same sound again.
+    // Only the first tone from each wreck is captioned. The rest are the same sound again.
     const { id } = nearest.definition;
     this.cue(this.heard.has(id) ? 'sled_ping' : 'sled_ping_first', nearest.root.position);
     this.heard.add(id);
@@ -449,12 +506,12 @@ export class Salvage implements GameSystem {
       this.refreshIn = 0.3;
       this.refresh(services);
     }
-    if (this.arc) this.arc.visible = false;
+    this.arc?.hide();
     if (this.focus?.release) this.work(services, this.focus, dt);
     else this.worked = 0;
     this.animate(dt, services.clock.elapsed);
     this.ping(services, dt);
-    this.sparks?.update(dt);
+    this.arc?.update(dt);
   }
 
   dispose(): void {
@@ -464,17 +521,11 @@ export class Salvage implements GameSystem {
     for (const wreck of this.wrecks.splice(0)) {
       this.lift(wreck, services);
       services.render.remove(wreck.root);
-      wreck.lamp.material.dispose();
+      wreck.lamp?.material.dispose();
     }
     for (const shape of this.shapes.splice(0)) shape.dispose();
-    this.sparks?.dispose();
-    this.sparks = null;
-    for (const mesh of [this.arc, this.core]) {
-      mesh?.geometry.dispose();
-      mesh?.material.dispose();
-    }
-    if (this.arc) services.render.remove(this.arc);
-    this.arc = this.core = null;
+    this.arc?.dispose();
+    this.arc = null;
     this.paint.dispose();
     this.cloth.dispose();
     this.fixtures.clear();
@@ -482,6 +533,9 @@ export class Salvage implements GameSystem {
     this.services = null;
   }
 }
+
+/** Sealed work goes along a seam with an arc. Everything else is pulled, turned or lifted. */
+const cuts = ({ part, fixing }: Fixture) => part.toolTier > 1 && !!fixing.seam;
 
 /** Colliders have no rotation of their own, so a tilted box goes in as its twelve faces. */
 function turnedBox(matrix: Matrix4, [cx, cy, cz]: Vec3, [hx, hy, hz]: Vec3) {

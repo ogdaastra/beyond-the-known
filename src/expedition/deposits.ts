@@ -17,12 +17,15 @@ import {
   type EntityId,
   type GameServices,
   type GameSystem,
+  type GatherMethod,
   type InteractionVerb,
   type ItemDefinition,
+  type ToolNeed,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
 import { Chips } from './chips';
+import { CuttingArc } from './cutting-arc';
 import { depositModel, type DepositModel } from './deposit-models';
 import type { Expedition } from './expedition';
 import { VentPlumes } from './vent-plume';
@@ -39,6 +42,11 @@ const VIEW = { low: 110, medium: 220, high: 400 } as const;
 /** How far a vent can be heard, and how often it draws breath. */
 const SEETHE_METRES = 13;
 const SEETHE_SECONDS = 2.3;
+/** How long before a dangerous site blows it gives notice, and how far off that is heard. */
+const NOTICE_SECONDS = 1.6;
+const NOTICE_METRES = 11;
+/** Everything here that keeps time keeps this time. */
+const CYCLE = 12;
 const up = new Vector3(0, 1, 0);
 
 interface Prompt {
@@ -57,13 +65,20 @@ interface Registrar {
   relabel(): void;
 }
 
+/** One drawing of a kind of site, and the sites that look like that now. */
+interface Look {
+  readonly mesh: InstancedMesh;
+  readonly shown: Node[];
+}
+
 interface Kind {
   readonly definition: DepositDefinition;
   readonly model: DepositModel;
-  readonly mesh: InstancedMesh;
+  readonly looks: readonly Look[];
   readonly material: MeshLambertMaterial;
   readonly nodes: Node[];
-  readonly shown: Node[];
+  /** Every site near enough to draw, whatever it looks like. */
+  readonly present: Node[];
 }
 
 interface Node {
@@ -74,20 +89,34 @@ interface Node {
   readonly z: number;
   readonly size: number;
   readonly yaw: number;
+  /** Puts each one a little out of step with its neighbours. */
+  readonly offset: number;
   y: number;
   spent: boolean;
+  /** 0 is shut and 1 wide open. Always 1 for something that never shuts. */
+  open: number;
+  /** It can be worked now. */
+  ready: boolean;
+  /** It has given notice for this round. */
+  warned: boolean;
+  look: number;
   readonly pose: Matrix4;
   release: Unsubscribe | null;
 }
 
-/** Names the simplest tool that opens a site, with its article. */
-export function missingTool(items: Iterable<ItemDefinition>, tier: number): string {
+/** Names the simplest tool that opens a site, with its article if it takes one. */
+export function missingTool(
+  items: Iterable<ItemDefinition>,
+  tier: number,
+  need?: ToolNeed,
+): string {
   let best: ItemDefinition | null = null;
-  const rank = (item: ItemDefinition | null) => item?.equipment?.effects.toolTier ?? 0;
+  const rank = (item: ItemDefinition | null) => item?.equipment?.effects[need ?? 'toolTier'] ?? 0;
   for (const item of items)
-    if (rank(item) >= tier && (!best || rank(item) < rank(best))) best = item;
+    if (rank(item) >= Math.max(1, tier) && (!best || rank(item) < rank(best))) best = item;
   const name = best?.name ?? 'better tool';
-  return `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
+  // A pair of anything takes no article.
+  return name.endsWith('s') ? name : `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
 }
 
 /** What the hands are doing, for the first-person kit. */
@@ -95,6 +124,8 @@ export interface GatherPose {
   /** 0 to 1 within one stroke, or null when idle. */
   readonly stroke: number | null;
   readonly material: DepositModel['material'];
+  readonly method: GatherMethod;
+  readonly needs: ToolNeed | undefined;
 }
 
 const strikes: Record<DepositModel['material'], AudioCueId> = {
@@ -103,6 +134,24 @@ const strikes: Record<DepositModel['material'], AudioCueId> = {
   plant: audioCueId('gather_plant'),
   grain: audioCueId('gather_grain'),
 };
+/** Some ways of working have a sound of their own, whatever the material. */
+const blows: Partial<Record<GatherMethod, AudioCueId>> = {
+  break: audioCueId('break_rock'),
+  cut: audioCueId('cut_seam'),
+  harvest: audioCueId('harvest_snip'),
+  extract: audioCueId('tongs_work'),
+};
+const verbs: Record<GatherMethod, string> = {
+  gather: 'Gather',
+  break: 'Break',
+  cut: 'Cut',
+  harvest: 'Harvest',
+  extract: 'Lift out',
+};
+const shutWords = {
+  dark: 'opens after dark',
+  rain: 'opens in the rain',
+} as const;
 
 /**
  * Every authored gathering site. Draws one batch per kind, offers the nearest sites to the
@@ -116,6 +165,7 @@ export class Deposits implements GameSystem {
   private readonly nodes = new Map<EntityId, Node>();
   private readonly cleanup: Unsubscribe[] = [];
   private chips: Chips | null = null;
+  private arc: CuttingArc | null = null;
   private plumes: VentPlumes | null = null;
   private hot: Node[] = [];
   private seetheIn = 0;
@@ -143,9 +193,20 @@ export class Deposits implements GameSystem {
 
   get pose(): GatherPose {
     const node = this.focus;
+    const method = node?.kind.definition.method ?? 'gather';
+    const busy = node && this.worked > 0;
     return {
-      stroke: node && this.worked > 0 ? (this.worked * this.strokes(node)) % 1 : null,
+      // An arc and a pair of tongs are held steady. Everything else is a swing or a pull.
+      stroke: !busy
+        ? null
+        : method === 'cut'
+          ? 0.28 + 0.05 * Math.sin(this.worked * 40)
+          : method === 'extract'
+            ? 0.2 + 0.3 * this.worked
+            : (this.worked * this.strokes(node)) % 1,
       material: node?.kind.model.material ?? 'stone',
+      method,
+      needs: node?.kind.definition.needs,
     };
   }
 
@@ -154,6 +215,7 @@ export class Deposits implements GameSystem {
     this.services = services;
     const { bus, content, render } = services;
     this.chips = new Chips(render);
+    this.arc = new CuttingArc(render);
     this.plumes = new VentPlumes(render);
     for (const definition of content.bundle.deposits ?? [])
       if (!definition.deprecated) this.kinds.push(this.build(definition, render));
@@ -194,16 +256,21 @@ export class Deposits implements GameSystem {
 
   private build(definition: DepositDefinition, render: GameServices['render']): Kind {
     const model = depositModel(definition.model);
-    const geometry = model.geometry();
     const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
     if (model.glow)
       material.emissive.copy(new Color(model.chips)).multiplyScalar(model.glow * 0.55);
-    const mesh = new InstancedMesh(geometry, material, definition.sites.length);
-    mesh.name = `deposit-${definition.model}`;
-    mesh.count = 0;
-    mesh.visible = false;
+    if (model.light) shineInColour(material, model.light);
+    const shapes = model.looks ?? [model.geometry];
+    const looks = shapes.map((shape, i): Look => {
+      const mesh = new InstancedMesh(shape(), material, definition.sites.length);
+      mesh.name = `deposit-${definition.model}${i ? `-${String(i)}` : ''}`;
+      mesh.count = 0;
+      mesh.visible = false;
+      render.add(mesh, 'world');
+      return { mesh, shown: [] };
+    });
     const nodes: Node[] = [];
-    const kind: Kind = { definition, model, mesh, material, nodes, shown: [] };
+    const kind: Kind = { definition, model, looks, material, nodes, present: [] };
     for (const [index, [x, z, size]] of definition.sites.entries()) {
       const key = `${definition.id}:${String(index)}`;
       const node: Node = {
@@ -214,15 +281,19 @@ export class Deposits implements GameSystem {
         z,
         size,
         yaw: (index * 2.39996 + x) % (Math.PI * 2),
+        offset: (index * 0.618) % 1,
         y: 0,
         spent: false,
+        open: 1,
+        ready: true,
+        warned: false,
+        look: 0,
         pose: new Matrix4(),
         release: null,
       };
       nodes.push(node);
       this.nodes.set(node.target, node);
     }
-    render.add(mesh, 'world');
     return kind;
   }
 
@@ -232,14 +303,35 @@ export class Deposits implements GameSystem {
 
   private label(node: Node): Prompt {
     const { definition } = node.kind;
-    const { surveyed, items } = this.kit;
+    const { name, toolTier, needs, method = 'gather', pieces, opens, rhythm } = definition;
+    const { surveyed, items, broken } = this.kit;
     const scan = surveyed.has(definition.id) ? undefined : 'Survey';
-    if (this.kit.canWork(definition.toolTier)) return { text: `Gather ${definition.name}`, scan };
+    if (!this.kit.canWork(toolTier, needs))
+      return {
+        text: `${name} · needs ${missingTool(items.values(), toolTier, needs)}`,
+        blocked: true,
+        scan,
+      };
+    if (!node.ready) {
+      const why =
+        opens && !this.fits(node) ? shutWords[opens] : rhythm?.harm ? 'too hot now' : 'shut';
+      return { text: `${name} · ${why}`, blocked: true, scan };
+    }
+    const left = pieces && pieces - (broken.get(node.key) ?? 0);
     return {
-      text: `${definition.name} · needs ${missingTool(items.values(), definition.toolTier)}`,
-      blocked: true,
+      text: `${verbs[method]} ${name}${left ? ` · ${String(left)} left` : ''}`,
       scan,
     };
+  }
+
+  /** The light and the weather suit it. */
+  private fits({ kind, offset }: Node): boolean {
+    const { opens } = kind.definition;
+    const sky = this.services?.sky;
+    // Each makes up its own mind, so that a bed of them opens one after another.
+    if (opens === 'dark') return (sky?.daylight ?? 1) < 0.2 + 0.14 * offset;
+    if (opens === 'rain') return (sky?.rain ?? 0) > 0.08 + 0.12 * offset;
+    return true;
   }
 
   /** An easier game gives more for the same work. */
@@ -252,24 +344,79 @@ export class Deposits implements GameSystem {
 
   private stand(node: Node, y: number, world: GameServices['world']): void {
     node.y = y;
-    const reach = 0.42 * node.size;
+    const { seam, sway } = node.kind.model;
+    const reach = (seam ? 0.7 : 0.42) * node.size;
     const at = (x: number, z: number) => world.heightAt(node.x + x, node.z + z) ?? y;
     const slope = new Vector3(
       at(-reach, 0) - at(reach, 0),
       2 * reach,
       at(0, -reach) - at(0, reach),
     ).normalize();
-    // Loose material settles with the slope. Plants keep growing mostly upright.
-    slope.lerp(up, node.kind.model.sway ? 0.72 : 0.12).normalize();
-    const turn = new Quaternion()
-      .setFromUnitVectors(up, slope)
-      .multiply(new Quaternion().setFromAxisAngle(up, node.yaw));
-    const size = node.spent ? node.size * 0.42 : node.size;
+    const turn = new Quaternion();
+    if (seam) {
+      // Across the face and level, as the beds of the rock are.
+      const along = new Vector3(slope.z, 0, -slope.x);
+      if (along.lengthSq() < 1e-6) along.set(1, 0, 0);
+      along.normalize().multiplyScalar(node.offset > 0.5 ? 1 : -1);
+      const down = new Vector3().crossVectors(along, slope);
+      turn.setFromRotationMatrix(new Matrix4().makeBasis(along, slope, down));
+    } else {
+      // Loose material settles with the slope. Plants keep growing mostly upright.
+      slope.lerp(up, sway ? 0.72 : 0.12).normalize();
+      turn.setFromUnitVectors(up, slope).multiply(new Quaternion().setFromAxisAngle(up, node.yaw));
+    }
+    // What is left of a seam is a slot in the rock, as long as it ever was.
+    const size = node.spent && !seam ? node.size * 0.42 : node.size;
     node.pose.compose(
-      new Vector3(node.x, y - 0.045 * node.size, node.z),
+      new Vector3(node.x, y - (seam ? 0.02 : 0.045) * node.size, node.z),
       turn,
       new Vector3(size, node.spent ? node.size * 0.2 : node.size, size),
     );
+  }
+
+  /** Which of its drawings a site needs now. */
+  private lookOf(node: Node): number {
+    const { definition, looks } = node.kind;
+    const last = looks.length - 1;
+    if (definition.pieces)
+      return node.spent ? last : Math.min(last, this.kit.broken.get(node.key) ?? 0);
+    // A flower or a shell with nothing left in it stays shut. A vent goes quiet.
+    if (node.spent) return definition.rhythm?.harm ? last : 0;
+    return Math.round(node.open * last);
+  }
+
+  /** Sort the sites of one kind among its drawings. */
+  private deal(kind: Kind, afresh = false): void {
+    kind.looks.forEach(({ mesh, shown }, look) => {
+      let count = 0;
+      let changed = afresh;
+      for (const node of kind.present) {
+        if (node.look !== look) continue;
+        if (shown[count] !== node) changed = true;
+        shown[count++] = node;
+      }
+      if (shown.length !== count) {
+        shown.length = count;
+        changed = true;
+      }
+      mesh.visible = count > 0;
+      if (!changed) return;
+      mesh.count = count;
+      for (const [i, node] of shown.entries()) mesh.setMatrixAt(i, node.pose);
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+    });
+  }
+
+  private readonly spot = new Vector3();
+  /** Where to aim. A seam is reached for straight out of the rock, and not above it. */
+  private aimAt(node: Node): { position: Vec3; aim: number } {
+    const { aim, seam } = node.kind.model;
+    if (!seam)
+      // Keep the aim point clear of the ground, so a glance at the foot still counts.
+      return { position: [node.x, node.y, node.z], aim: Math.max(0.42, aim * node.size) };
+    const { x, y, z } = this.spot.set(0, aim + 0.1, 0).applyMatrix4(node.pose);
+    return { position: [x, y, z], aim: 0 };
   }
 
   private refresh(services: GameServices): void {
@@ -277,7 +424,7 @@ export class Deposits implements GameSystem {
     const eye = render.camera.position;
     const view = VIEW[render.quality.preset];
     for (const kind of this.kinds) {
-      const { nodes, shown, mesh } = kind;
+      const { nodes, present } = kind;
       let changed = false;
       let count = 0;
       for (const node of nodes) {
@@ -287,13 +434,14 @@ export class Deposits implements GameSystem {
         const spent = until !== undefined && until > clock.elapsed;
         if (until !== undefined && !spent) this.kit.resting.delete(node.key);
         if (y !== null) {
-          const stale = node.spent !== spent || node.y !== y || shown[count] !== node;
+          const stale = node.spent !== spent || node.y !== y || present[count] !== node;
           node.spent = spent;
           if (stale) {
             this.stand(node, y, world);
-            shown[count] = node;
+            present[count] = node;
             changed = true;
           }
+          node.look = this.lookOf(node);
           count++;
         }
         const offered = y !== null && !spent && Math.hypot(distance, y - eye.y) < NEAR;
@@ -301,34 +449,85 @@ export class Deposits implements GameSystem {
           node.release = this.interactions.register(
             node.target,
             'take',
-            {
-              position: [node.x, y, node.z],
-              radius: REACH,
-              // Keep the aim point clear of the ground, so a glance at the foot still counts.
-              aim: Math.max(0.42, kind.model.aim * node.size),
-            },
+            { ...this.aimAt(node), radius: REACH },
             () => this.label(node),
           );
         else if (!offered && node.release) this.withdraw(node);
       }
-      if (shown.length !== count) {
-        shown.length = count;
+      if (present.length !== count) {
+        present.length = count;
         changed = true;
       }
-      mesh.visible = count > 0;
-      if (!changed) continue;
-      mesh.count = count;
-      for (const [i, node] of shown.entries()) mesh.setMatrixAt(i, node.pose);
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.computeBoundingSphere();
+      this.deal(kind, changed);
     }
     const far = (node: Node) => Math.hypot(node.x - eye.x, node.y - eye.y, node.z - eye.z);
     const hot = this.kinds
       .filter(({ definition }) => definition.heatMetres)
-      .flatMap(({ shown }) => shown)
+      .flatMap(({ present }) => present)
       .sort((a, b) => far(a) - far(b));
     if (hot.length || this.hot.length) this.plumes?.stand(hot);
     this.hot = hot;
+  }
+
+  /** Flowers, funnels, shells and vents that open and shut in their own time. */
+  private breathe(services: GameServices, dt: number): void {
+    const { clock, render } = services;
+    const eye = render.camera.position;
+    for (const kind of this.kinds) {
+      const { opens, rhythm } = kind.definition;
+      if (!opens && !rhythm) continue;
+      let turned = false;
+      for (const node of kind.present) {
+        const round = rhythm ? rhythm.open + rhythm.shut : 1;
+        const at = rhythm ? (clock.elapsed + node.offset * round) % round : 0;
+        const ready = this.fits(node) && (!rhythm || at < rhythm.open);
+        const far = Math.hypot(node.x - eye.x, node.y - eye.y, node.z - eye.z);
+        if (rhythm?.harm) {
+          const soon = ready && at > rhythm.open - NOTICE_SECONDS;
+          if (soon && !node.warned && !node.spent && far < NOTICE_METRES)
+            this.cue(audioCueId('vent_notice'), node);
+          node.warned = soon;
+          // It coughs up a few sparks first, and a great many when it goes.
+          if (!node.spent && (soon || !ready) && far < 26 && Math.random() < dt * (ready ? 9 : 26))
+            this.chips?.burst(
+              [node.x, node.y + 0.35, node.z],
+              kind.model.chips,
+              ready ? 1 : 3,
+              true,
+              true,
+            );
+        }
+        if (ready !== node.ready) {
+          node.ready = ready;
+          if (rhythm && !node.spent && far < NOTICE_METRES)
+            this.cue(
+              audioCueId(
+                rhythm.harm
+                  ? ready
+                    ? 'vent_settle'
+                    : 'vent_burst'
+                  : ready
+                    ? 'shell_part'
+                    : 'shell_clap',
+              ),
+              node,
+            );
+          if (this.focus === node) this.interactions.relabel();
+        }
+        const goal = Number(ready);
+        if (node.open === goal) continue;
+        // Shells and vents go at once. A flower takes a few seconds over it.
+        const pace = rhythm ? (ready ? 1.6 : 7) : 0.3;
+        node.open = this.still()
+          ? goal
+          : Math.max(0, Math.min(1, node.open + Math.sign(goal - node.open) * dt * pace));
+        const look = this.lookOf(node);
+        if (look === node.look) continue;
+        node.look = look;
+        turned = true;
+      }
+      if (turned) this.deal(kind);
+    }
   }
 
   /** Hot water shows and sounds before it burns. */
@@ -364,18 +563,25 @@ export class Deposits implements GameSystem {
   private readonly lean = new Matrix4();
   private readonly bent = new Matrix4();
   private animate(elapsed: number, eye: Vector3): void {
+    const beat = elapsed % CYCLE;
+    const rise = Math.exp(-(((beat < CYCLE / 2 ? beat : beat - CYCLE) / 0.7) ** 2));
+    for (const { model, material } of this.kinds)
+      if (model.pulse) material.emissiveIntensity = 0.55 + 1.5 * rise;
     if (this.still()) return;
-    for (const { shown, mesh, model } of this.kinds) {
-      if (!model.sway || !mesh.visible) continue;
-      for (const [i, node] of shown.entries()) {
-        if (Math.hypot(node.x - eye.x, node.z - eye.z) > 34 || node.spent) continue;
-        const wave = model.sway * Math.sin(elapsed * 1.15 + node.x * 0.7 + node.z * 0.4);
-        const cross = model.sway * 0.6 * Math.sin(elapsed * 0.83 + node.z);
-        // Bend with height and keep the root where it grows.
-        this.lean.set(1, wave, 0, 0, 0, 1, 0, 0, 0, cross, 1, 0, 0, 0, 0, 1);
-        mesh.setMatrixAt(i, this.bent.multiplyMatrices(node.pose, this.lean));
+    for (const { looks, model } of this.kinds) {
+      if (!model.sway) continue;
+      for (const { mesh, shown } of looks) {
+        if (!mesh.visible) continue;
+        for (const [i, node] of shown.entries()) {
+          if (Math.hypot(node.x - eye.x, node.z - eye.z) > 34 || node.spent) continue;
+          const wave = model.sway * Math.sin(elapsed * 1.15 + node.x * 0.7 + node.z * 0.4);
+          const cross = model.sway * 0.6 * Math.sin(elapsed * 0.83 + node.z);
+          // Bend with height and keep the root where it grows.
+          this.lean.set(1, wave, 0, 0, 0, 1, 0, 0, 0, cross, 1, 0, 0, 0, 0, 1);
+          mesh.setMatrixAt(i, this.bent.multiplyMatrices(node.pose, this.lean));
+        }
+        mesh.instanceMatrix.needsUpdate = true;
       }
-      mesh.instanceMatrix.needsUpdate = true;
     }
   }
 
@@ -383,8 +589,22 @@ export class Deposits implements GameSystem {
     this.services?.bus.emit('audio:cue', { cue, position: [node.x, node.y + 0.4, node.z] });
   }
 
+  /** It shut on somebody who was still at it. */
+  private missed(node: Node): void {
+    const { rhythm } = node.kind.definition;
+    this.worked = this.struck = 0;
+    this.refused = true;
+    if (!rhythm?.harm) return;
+    this.kit.survival.knock(rhythm.harm);
+    this.services?.bus.emit('ui:notification', {
+      kind: 'system',
+      text: 'It cleared its throat with you beside it. It gives a rumble first.',
+    });
+  }
+
   private work(services: GameServices, node: Node, dt: number): void {
     const { definition, model } = node.kind;
+    const { toolTier, needs, method = 'gather', pieces } = definition;
     const { input, bus, clock } = services;
     if (!input.isDown('interact') || this.refused) {
       if (!input.isDown('interact')) this.refused = false;
@@ -392,7 +612,15 @@ export class Deposits implements GameSystem {
       if (this.worked === 0) this.struck = 0;
       return;
     }
-    if (this.worked === 0 && !this.kit.takeUpTool(definition.toolTier)) {
+    if (!node.ready) {
+      if (this.worked > 0) this.missed(node);
+      else {
+        this.refused = true;
+        this.cue(audioCueId('denied'), node);
+      }
+      return;
+    }
+    if (this.worked === 0 && !this.kit.takeUpTool(toolTier, needs)) {
       this.refused = true;
       this.cue(audioCueId('denied'), node);
       return;
@@ -406,24 +634,45 @@ export class Deposits implements GameSystem {
     }
     this.worked += (dt * this.kit.loadout.gatherSpeed) / definition.seconds;
     const wet = node.y < 0;
-    const top: Vec3 = [node.x, node.y + model.aim * node.size, node.z];
-    const stroke = Math.floor(this.worked * this.strokes(node) + 0.45);
+    const gone = this.kit.broken.get(node.key) ?? 0;
+    const top = this.spot;
+    if (model.seam) {
+      // The arc walks along the seam as the cut goes on.
+      const along = (gone + Math.min(1, this.worked)) / (pieces ?? 1);
+      top.set(-0.84 + 1.68 * along, 0.16, 0.1 * Math.sin(along * 5)).applyMatrix4(node.pose);
+    } else top.set(node.x, node.y + model.aim * node.size, node.z);
+    const cutting = method === 'cut';
+    if (cutting) this.arc?.burn(top, this.still());
+    const beats = cutting ? definition.seconds * 9 : this.strokes(node);
+    const stroke = Math.floor(this.worked * beats + 0.45);
+    const crumbs: Vec3 = [top.x, top.y, top.z];
     if (stroke > this.struck) {
       this.struck = stroke;
-      this.cue(strikes[model.material], node);
-      this.chips?.burst(top, model.chips, 6, wet, model.material !== 'stone');
+      if (cutting) this.arc?.spit(top, wet);
+      if (!cutting || stroke % 3 === 1) this.cue(blows[method] ?? strikes[model.material], node);
+      if (!cutting) this.chips?.burst(crumbs, model.chips, 6, wet, model.material !== 'stone');
     }
     if (this.worked < 1) return;
     this.worked = this.struck = 0;
     if (!this.kit.gather(yields)) return;
-    this.chips?.burst(top, model.chips, 16, wet, model.material !== 'stone');
+    this.chips?.burst(crumbs, model.chips, 16, wet, model.material !== 'stone');
+    bus.emit('audio:cue', { cue: audioCueId('item_gained'), position: null });
+    if (pieces) this.cue(audioCueId(model.seam ? 'seam_free' : 'rock_fall'), node);
+    if (pieces && gone + 1 < pieces) {
+      // The rest of it stands, now and after a reload, until somebody comes back for it.
+      this.kit.broken.set(node.key, gone + 1);
+      node.look = this.lookOf(node);
+      this.deal(node.kind);
+      this.interactions.relabel();
+      return;
+    }
+    this.kit.broken.delete(node.key);
     this.kit.resting.set(
       node.key,
       clock.elapsed + this.kit.recovery(definition.yields, definition.regrowSeconds),
     );
     this.withdraw(node);
     this.refreshIn = 0;
-    bus.emit('audio:cue', { cue: audioCueId('item_gained'), position: null });
   }
 
   private survey(services: GameServices, node: Node, dt: number): void {
@@ -488,6 +737,8 @@ export class Deposits implements GameSystem {
       this.refreshIn = REFRESH_SECONDS;
       this.refresh(services);
     }
+    this.arc?.hide();
+    this.breathe(services, dt);
     const node = this.focus;
     if (node && !node.spent) {
       if (this.worked === 0) this.survey(services, node, dt);
@@ -497,6 +748,7 @@ export class Deposits implements GameSystem {
     this.animate(services.clock.elapsed, eye);
     this.drawPings(dt, services.clock.elapsed, eye);
     this.chips?.update(dt);
+    this.arc?.update(dt);
     this.vent(services, dt);
   }
 
@@ -505,11 +757,13 @@ export class Deposits implements GameSystem {
     if (!services) return;
     for (const off of this.cleanup.splice(0)) off();
     for (const node of this.nodes.values()) this.withdraw(node);
-    for (const { mesh, material } of this.kinds.splice(0)) {
-      services.render.remove(mesh);
-      mesh.geometry.dispose();
+    for (const { looks, material } of this.kinds.splice(0)) {
+      for (const { mesh } of looks) {
+        services.render.remove(mesh);
+        mesh.geometry.dispose();
+        mesh.dispose();
+      }
       material.dispose();
-      mesh.dispose();
     }
     if (this.pings) {
       services.render.remove(this.pings);
@@ -520,6 +774,8 @@ export class Deposits implements GameSystem {
     }
     this.chips?.dispose();
     this.chips = null;
+    this.arc?.dispose();
+    this.arc = null;
     this.plumes?.dispose();
     this.plumes = null;
     this.hot = [];
@@ -528,4 +784,17 @@ export class Deposits implements GameSystem {
     this.focus = null;
     this.services = null;
   }
+}
+
+/** Lights the painted colours from within: bright parts shine and dark ones do not. */
+function shineInColour(material: MeshLambertMaterial, light: number): void {
+  material.emissive.setScalar(light);
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+      totalEmissiveRadiance *= vColor.rgb * vColor.rgb;`,
+    );
+  };
+  material.customProgramCacheKey = () => 'shine-in-colour';
 }

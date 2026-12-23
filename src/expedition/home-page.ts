@@ -7,7 +7,8 @@ import { craftFloor } from './home-floors';
 import { restMinutes } from './home-life';
 import { calls, waiting, wordFrom, type Word } from './home-watch';
 import { icon } from './icons';
-import { button, el, type KitPage, type PageHost } from './kit-parts';
+import { el } from './el';
+import { button, type KitPage, type PageHost } from './kit-parts';
 import { roughly, type WayBack } from './way-back';
 
 const words: Record<Word, string> = {

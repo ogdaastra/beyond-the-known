@@ -2,7 +2,8 @@ import type { ItemDefinition } from '../contracts';
 import type { Expedition } from './expedition';
 import type { Home, Piece } from './habitats';
 import { icon } from './icons';
-import { button, el, type KitPage, type PageHost } from './kit-parts';
+import { el } from './el';
+import { button, type KitPage, type PageHost } from './kit-parts';
 
 /** What each step of a study takes, and what it is good for afterwards. */
 const steps = [

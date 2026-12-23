@@ -11,6 +11,7 @@ import { toolSounds } from './tool-sounds';
 import type { Passage, SoundLayer } from './layer';
 import { weatherSounds } from './weather-sounds';
 import { companySounds } from './company-sounds';
+import { harvestSounds } from './harvest-sounds';
 import { landSounds } from './land-sounds';
 import { wildlifeSounds } from './wildlife-sounds';
 import { RainVoice } from './rain-voice';
@@ -78,6 +79,7 @@ export function diveCue(previous: Phase, phase: Phase): AudioCueId | null {
 /** Every sound that is computed rather than recorded. */
 const computed = new Map([
   ...fieldSounds,
+  ...harvestSounds,
   ...habitatSounds,
   ...homeSounds,
   ...vehicleSounds,

@@ -324,6 +324,14 @@
   gap: 0 1.6em;
   align-content: start;
 }
+.kit-menu .kit-kind {
+  grid-column: 1 / -1;
+  margin: 1.2em 0 0.5em;
+  color: var(--muted);
+}
+.kit-menu .kit-kind:first-child {
+  margin-top: 0;
+}
 .kit-guide article {
   display: flex;
   gap: 1em;

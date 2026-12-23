@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { companySounds } from './company-sounds';
 import { fieldSounds, renderSound } from './field-sounds';
 import { habitatSounds } from './habitat-sounds';
+import { harvestSounds } from './harvest-sounds';
 import { landSounds } from './land-sounds';
 import { bodySounds } from './body-sounds';
 import { breathSounds } from './breath-sounds';
@@ -18,6 +19,7 @@ it('renders every computed sound finite, audible and silent at both ends', () =>
     ...habitatSounds,
     ...vehicleSounds,
     ...wildlifeSounds,
+    ...harvestSounds,
     ...landSounds,
     ...bodySounds,
     ...breathSounds,

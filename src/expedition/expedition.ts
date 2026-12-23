@@ -14,6 +14,7 @@ import {
   type SalvageDefinition,
   type SalvagePart,
   type SaveSectionProvider,
+  type ToolNeed,
   type VehicleDefinition,
 } from '../contracts';
 import { Fleet, vesselSchema } from './fleet';
@@ -42,6 +43,8 @@ const saveSchema = z.object({
   tracked: z.string().nullable(),
   /** Wreck fixtures already recovered, as `<wreck id>:<part>`. */
   opened: z.array(z.string()).default([]),
+  /** Pieces already taken from sites that come away a piece at a time. */
+  broken: z.record(z.string(), z.number().int().min(1)).default({}),
   /** Charge in the handheld drive, 0 to 1. */
   drive: z.number().min(0).max(1).default(1),
   habitats: z.array(homeSchema).max(40).default([]),
@@ -105,6 +108,8 @@ const neutral = {
   ratedMetres: 0,
   shielding: 0,
   quiet: 1,
+  sampling: 0,
+  containment: 0,
 };
 export type Loadout = Readonly<Record<keyof ItemEffects, number>>;
 
@@ -124,6 +129,8 @@ export class Expedition {
   readonly opened = new Set<string>();
   /** Materials studied in a laboratory: 1 finds more of it, 2 lets its sites recover sooner. */
   readonly studied = new Map<string, number>();
+  /** Gathering site key to how many pieces are gone. A finished site rests instead. */
+  readonly broken = new Map<string, number>();
   /** Everything built, and the rules for building more. */
   readonly habitats: Habitats;
   /** Every vehicle built, and the rules for fitting them out. */
@@ -349,7 +356,7 @@ export class Expedition {
   }
 
   /** The fastest tool in the hand or the pack that a site of this tier accepts. */
-  toolFor(tier: number): ItemDefinition | null {
+  toolFor(tier: number, need?: ToolNeed): ItemDefinition | null {
     let best: ItemDefinition | null = null;
     const speed = (item: ItemDefinition | null) => item?.equipment?.effects.gatherSpeed ?? 1;
     for (const item of [
@@ -357,22 +364,23 @@ export class Expedition {
       ...this.pack.contents().map((slot) => slot?.item),
     ]) {
       const tool = this.items.get(item ?? '');
-      const reach = tool?.equipment?.slot === 'hand' ? tool.equipment.effects.toolTier : undefined;
+      const effects = tool?.equipment?.slot === 'hand' ? tool.equipment.effects : undefined;
+      const reach = need ? effects?.[need] : effects?.toolTier;
       // An assembler is held in the hand as well, but it does not gather.
-      if (!tool || !reach || reach < tier) continue;
+      if (!tool || !reach || (!need && reach < tier)) continue;
       if (!best || speed(tool) > speed(best)) best = tool;
     }
     return best;
   }
 
-  canWork(tier: number): boolean {
-    return tier === 0 || this.toolFor(tier) !== null;
+  canWork(tier: number, need?: ToolNeed): boolean {
+    return (tier === 0 && !need) || this.toolFor(tier, need) !== null;
   }
 
   /** Swap to the best carried tool for the job, as a player would without opening the pack. */
-  takeUpTool(tier: number): boolean {
-    const tool = this.toolFor(tier);
-    if (!tool) return tier === 0;
+  takeUpTool(tier: number, need?: ToolNeed): boolean {
+    const tool = this.toolFor(tier, need);
+    if (!tool) return tier === 0 && !need;
     if (tool.id === this.worn.get('hand')) return true;
     return this.equip(this.pack.contents().findIndex((slot) => slot?.item === tool.id));
   }
@@ -434,6 +442,8 @@ export class Expedition {
       total.ratedMetres += effects.ratedMetres ?? 0;
       total.shielding = Math.max(total.shielding, effects.shielding ?? 0);
       total.quiet *= effects.quiet ?? 1;
+      total.sampling = Math.max(total.sampling, effects.sampling ?? 0);
+      total.containment = Math.max(total.containment, effects.containment ?? 0);
     }
     this.loadout = total;
   }
@@ -556,6 +566,7 @@ export class Expedition {
     this.surveyed.clear();
     this.resting.clear();
     this.opened.clear();
+    this.broken.clear();
     this.drive = 1;
     this.habitats.restore([]);
     this.fleet.restore([]);
@@ -582,6 +593,7 @@ export class Expedition {
         charge: this.craft.power.charge,
         tracked: this.tracked,
         opened: [...this.opened],
+        broken: Object.fromEntries(this.broken),
         drive: this.drive,
         habitats: this.habitats.capture(),
         fleet: this.fleet.capture(),
@@ -603,6 +615,7 @@ export class Expedition {
         for (const id of data.surveyed) this.surveyed.add(id);
         for (const [key, until] of Object.entries(data.resting)) this.resting.set(key, until);
         for (const key of data.opened) this.opened.add(key);
+        for (const [key, pieces] of Object.entries(data.broken)) this.broken.set(key, pieces);
         this.drive = data.drive;
         this.habitats.restore(data.habitats);
         this.fleet.restore(data.fleet);

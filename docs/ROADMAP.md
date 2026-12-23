@@ -74,12 +74,8 @@ And across all of them:
 
 ## Materials and making
 
-- **30 to 50 materials with a place.** There are 18 today. Common stone and ore, biological, crystalline,
-  salvaged technology, extreme-environment, and rare ones tied to the story. Each region adds its own,
-  they occur where the ground says they should, and nothing essential can run out.
-- **More ways to get them.** Breaking outcrops, cutting seams, harvesting plants, sampling living things,
-  opening sealed compartments, recovering machinery and vehicle parts, and extracting dangerous materials
-  with the right tool. Gathering sites and wrecks in every region, not only the first two.
+- **Materials in the regions still to come.** Each region adds its own, with its own gathering sites and
+  wrecks. They occur where the ground says they should, and nothing essential can run out.
 - **Later equipment.** Protection from heat, toxins and extreme pressure, better air and batteries,
   portable power, a repair tool, environmental sensors, research tools, a portable shelter, heavy gear and
   experimental technology. Each piece changes what you can do and sends you back to somewhere you could

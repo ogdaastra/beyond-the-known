@@ -495,3 +495,21 @@ export interface GameServices {
   readonly sky?: SkyService;
   readonly survival?: SurvivalService;
 }
+
+/** One animal, as somebody holding a sample kit sees it. */
+export interface SampleSubject {
+  /** Always the same number for the same animal. */
+  readonly id: number;
+  readonly at: Vec3;
+  /** Metres from its place to the part that is touched. */
+  readonly lift: number;
+  /** It is out, grown or calm enough to be touched without harm. */
+  readonly willing: boolean;
+  /** Told every frame while a sample is being taken, so that it can keep still. */
+  during?(): void;
+  /** What it does about it afterwards. */
+  after?(): void;
+}
+
+/** The animals of one kind near a place, which may leave out any that are plainly too far. */
+export type SampleHerd = (near: Vec3) => Iterable<SampleSubject>;

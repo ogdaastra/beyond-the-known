@@ -1,0 +1,57 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_servo_joint",
+    "name": "Servo joint",
+    "category": "salvage",
+    "description": "A geared joint that moves by a hair at a time and holds where it stops.",
+    "source": "In the arms of scout rovers and the ducts of survey drones.",
+    "stack": 10,
+    "icon": "servo",
+    "tint": "#e0a94a"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_heat_tile",
+    "name": "Heat tile",
+    "category": "salvage",
+    "description": "A six-sided tile, charred on one face and clean on the other. The clean side never got warm.",
+    "source": "Fixed to the blunt faces of entry shells. A pick will lift them.",
+    "stack": 20,
+    "icon": "heat_tile",
+    "tint": "#a08c75"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_camera_eye",
+    "name": "Camera eye",
+    "category": "salvage",
+    "description": "A stack of ground lenses in a turning mount. The glass is still perfect.",
+    "source": "Under the noses of survey drones.",
+    "stack": 10,
+    "icon": "camera_eye",
+    "tint": "#4a9fd0"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_wheel_hub",
+    "name": "Wheel hub",
+    "category": "salvage",
+    "description": "A mesh wheel on a sealed bearing. There is a lot of good metal in one.",
+    "source": "On scout rovers. Two of the six on each will come off.",
+    "stack": 10,
+    "icon": "wheel_hub",
+    "tint": "#aab7c4"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_mast_coil",
+    "name": "Mast coil",
+    "category": "salvage",
+    "description": "Heavy copper wound on a frame. It threw a signal a long way once.",
+    "source": "Clipped to the shafts of relay masts.",
+    "stack": 10,
+    "icon": "coil",
+    "tint": "#d98046"
+  }
+]
