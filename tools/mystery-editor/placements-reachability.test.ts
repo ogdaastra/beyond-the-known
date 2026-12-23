@@ -251,7 +251,9 @@ describe('focus-area placements and reachability', () => {
     expect(alive).toHaveLength(9);
 
     for (const { id, habit, grounds = [], round = [], regions } of alive) {
-      const rooted = ['furls', 'keeps_ground', 'gnaws_hulls'].includes(habit ?? '');
+      const rooted = ['furls', 'keeps_ground', 'gnaws_hulls', 'circles_at_night'].includes(
+        habit ?? '',
+      );
       const places = [...grounds.map(({ at }) => at), ...round];
       expect(places.length, `${id} lives somewhere`).toBeGreaterThan(0);
       for (const [x, y, z] of places) {
@@ -264,7 +266,7 @@ describe('focus-area placements and reachability', () => {
         const [gx, gz] = [Math.round(x / 2) * 2, Math.round(z / 2) * 2];
         const bed = sample(gx, gz);
         if (bed === null) throw new Error(`${name} has no sea bed`);
-        // Rooted ones are set down on the bed below. The rest need open water under them.
+        // Some are set down on the bed, or keep off it by themselves. The rest need open water.
         expect(bed, `${name} is above the bed`).toBeLessThan(rooted ? -4 : y - 2);
         expect(visited.has(`${String(gx)},${String(gz)}`), `${name} can be reached`).toBe(true);
       }
