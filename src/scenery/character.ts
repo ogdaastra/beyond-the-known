@@ -283,6 +283,29 @@ const carpets: readonly Kind[] = [
     chance: (spot) => carpet(spot) * (spot.ground === 'moss' ? 0.3 : 1),
   },
   {
+    name: 'thatch',
+    form: small.thatch,
+    soft: true,
+    size: [0.45, 1.3],
+    girth: [0.9, 1.5],
+    tints: [0xa8dcb4, 0xf0a47c],
+    stance: 'hang',
+    drifts: true,
+    tries: 90,
+    cluster: [6, 1.5],
+    clear: 0,
+    near: 11,
+    reach: 64,
+    most: 1800,
+    chance: (spot) =>
+      smooth(spot.y, 1.8, 3) *
+      between(spot.up, 0.46, 0.9, 0.05) *
+      smooth(spot.open, 0.3, 0.55) *
+      (spot.ground === 'ash' || spot.ground === 'salt' ? 0.06 : spot.ground === 'sand' ? 0.4 : 1) *
+      (1 - 0.8 * smooth(spot.damp, 0.75, 0.95)) *
+      smooth(spot.patch * 0.55 + spot.tuft * 0.45, 0.4, 0.58),
+  },
+  {
     name: 'sprig',
     form: small.sprig,
     soft: true,

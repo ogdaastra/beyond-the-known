@@ -41,6 +41,40 @@ export const mane: Form = downy((far) => {
   return g.build();
 });
 
+/** Shaggy hair of a bank. It springs out of the slope and falls down it. Local +Z is downhill. */
+export const thatch: Form = downy((far) => {
+  const g = new Growth();
+  const roll = dice(263);
+  const count = far ? 8 : 24;
+  for (let i = 0; i < count; i++) {
+    const side = 2 * ((i + 0.5) / count) - 1;
+    const start: Triple = [side * 0.34, -0.04, 0.22 * (roll() - 0.5)];
+    const long = (0.66 + 0.34 * roll()) * (1 - 0.3 * side * side);
+    const high = 0.2 + 0.16 * roll();
+    const veer = side * 0.24 + 0.16 * (roll() - 0.5);
+    const tone = roll();
+    const path = (far ? [0, 0.45, 1] : [0, 0.12, 0.3, 0.6, 1]).map((t): Triple => [
+      start[0] + veer * t,
+      start[1] + high * Math.sin(Math.PI * Math.min(1, 1.06 * t) ** 0.7),
+      start[2] + long * t,
+    ]);
+    g.strip(
+      path,
+      [Math.cos(tone * 2 - 1), 0.5 * (tone - 0.5), 0],
+      (t) => (far ? 0.15 : 0.052) * (1 - t ** 1.7),
+      (t) => [
+        blend(
+          blend(0x4c4034, tone > 0.55 ? 0x9a9460 : 0xa88a5e, smooth(t, 0, 0.45)),
+          0xfbeccb,
+          smooth(t, 0.4, 1),
+        ),
+        0.7 * t * t,
+      ],
+    );
+  }
+  return g.build();
+});
+
 /** Low sprigs that need next to nothing, scattered wide of one foot. */
 export const sprig: Form = downy((far) => {
   const g = new Growth();

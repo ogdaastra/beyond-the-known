@@ -6,6 +6,7 @@ import { homeSounds } from './home-sounds';
 import { vehicleSounds } from './vehicle-sounds';
 import { bodySounds } from './body-sounds';
 import { breathSounds } from './breath-sounds';
+import { smallSounds } from './small-sounds';
 import { stepSounds } from './step-sounds';
 import { toolSounds } from './tool-sounds';
 import type { Passage, SoundLayer } from './layer';
@@ -95,6 +96,7 @@ const computed = new Map([
   ...companySounds,
   ...basinSounds,
   ...citySounds,
+  ...smallSounds,
 ]);
 
 const cues = new Map<AudioCueId, Tone>([

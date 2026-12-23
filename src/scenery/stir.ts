@@ -18,6 +18,7 @@ import {
 } from 'three';
 import {
   SYSTEM_ORDER,
+  audioCueId,
   type GameServices,
   type GameSystem,
   type QualityPreset,
@@ -38,6 +39,11 @@ const FLOCK = 13;
 /** What the ones that fly by day sit on, and what draws the ones that fly by night. */
 const DAY = ['bloom', 'bloom-pale', 'reed', 'cups', 'lily'];
 const NIGHT = ['nightbell', 'lantern', 'broadleaf', 'puff'];
+/** What can be heard when somebody pushes through it. */
+const LEAFY = [
+  ...['reed', 'broadleaf', 'plume', 'tussock', 'parasol-young', 'fern', 'nightbell', 'thatch'],
+  ...['mane', 'mist-mane', 'swag', 'lantern'],
+];
 /** The middle of each flock's round, how far it goes, and how high. */
 const rounds: readonly (readonly [x: number, z: number, wide: number, high: number])[] = [
   [-20, 60, 120, 62],
@@ -111,6 +117,11 @@ export class Stir implements GameSystem {
   private perches: Vec3[] = [];
   private asked = 0;
   private time = 0;
+  /** Seconds until each of these is heard again. */
+  private brush = 0;
+  private song = 4;
+  private cry = 9;
+  private readonly was = new Vector3();
   private readonly blown = new Vector3();
   private readonly matrix = new Matrix4();
   private readonly turn = new Quaternion();
@@ -302,6 +313,45 @@ export class Stir implements GameSystem {
     this.run(step, eye, world, outside);
     this.tumble(step, eye, world, wind);
     this.soar(eye, day);
+    if (step > 0) this.speak(Math.min(dt, 0.1), eye, dark, calm);
+  }
+
+  private speak(step: number, eye: Vector3, dark: number, calm: boolean): void {
+    const { services, options, roll, perches, was } = this;
+    if (!services) return;
+    const { audio } = services;
+    const pace = Math.hypot(eye.x - was.x, eye.z - was.z) / step;
+    was.copy(eye);
+    this.brush -= step;
+    if (this.brush <= 0 && pace > 0.7 && pace < 12) {
+      this.brush = 0.3;
+      const feet = eye.y - 1.6;
+      const through = options
+        .tops(LEAFY, [eye.x, eye.z], 0.75)
+        .filter(([, y]) => y > feet - 0.3 && y < feet + 3).length;
+      if (through) {
+        this.brush = 0.45 + 0.4 * roll();
+        const volume = Math.min(1, 0.3 + 0.12 * through) * Math.min(1, 0.4 + pace / 7);
+        audio.play(audioCueId('leaves_part'), { volume });
+      }
+    }
+    this.song -= step;
+    if (this.song <= 0) {
+      this.song = dark > 0.5 ? 1.6 + 5 * roll() : 5 + 11 * roll();
+      const from = perches[Math.floor(roll() * perches.length)];
+      // They fall silent when somebody is close.
+      if (calm && from && Math.hypot(from[0] - eye.x, from[2] - eye.z) > 5)
+        audio.play(audioCueId(dark > 0.5 ? 'small_chirr' : 'small_pip'), { position: from });
+    }
+    this.cry -= step;
+    if (this.cry <= 0) {
+      this.cry = 16 + 26 * roll();
+      const near = this.flocks.reduce((a, b) =>
+        a.distanceToSquared(eye) < b.distanceToSquared(eye) ? a : b,
+      );
+      if (calm && dark < 0.6 && near.distanceTo(eye) < 170)
+        audio.play(audioCueId('flock_far'), { position: near.toArray() });
+    }
   }
 
   private paintAir(strength: number, dark: number, day: number): void {
@@ -439,6 +489,10 @@ export class Stir implements GameSystem {
         one.heading = Math.atan2(-dz, dx) + 1.1 * (roll() - 0.5);
         one.pace = 2.6 + 1.2 * roll();
         one.wait = 1.1 + 1.3 * roll();
+        this.services?.audio.play(audioCueId('small_patter'), {
+          position: [one.x, one.y + 0.1, one.z],
+          volume: 0.5 + one.size,
+        });
       } else if (one.wait <= 0) {
         if (one.pace > 2 || near > 30) {
           one.hiding = true;
@@ -531,6 +585,8 @@ export class Stir implements GameSystem {
           high + 9 * Math.sin(1.7 * t + f * 2),
           cz + wide * 0.8 * Math.cos(1.3 * t + f),
         );
+      const middle = this.flocks[f];
+      if (middle) at(time * 0.052, middle);
       for (let n = 0; n < FLOCK; n++) {
         const i = (f * FLOCK + n) * 2;
         if (!seen) {
@@ -564,6 +620,8 @@ export class Stir implements GameSystem {
     Stir.sent(mesh);
   }
   private readonly aloft = new Vector3(0, 0, 1);
+  /** Where the head of each flock is. */
+  private readonly flocks = rounds.map(() => new Vector3(0, 1e4, 0));
 
   private static hide(matrix: Matrix4, mesh: InstancedMesh, from: number, many: number): void {
     matrix.makeScale(0, 0, 0);
