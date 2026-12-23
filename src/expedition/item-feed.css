@@ -1,6 +1,6 @@
 .item-feed {
   position: fixed;
-  /* Below the depth and air readouts, clear of the aim point, prompts and captions. */
+  /* Below the depth and air readouts, clear of the aim point and prompts. */
   top: 27%;
   right: 1.4vw;
   display: grid;

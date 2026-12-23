@@ -1,9 +1,9 @@
-import type { AudioHandle, FieldMotif } from '../contracts';
+import type { AudioHandle, FieldMotif, Presence } from '../contracts';
+import { PlaceMusic, type Stem } from './place-music';
 
 // G, A, B, D, E. Keep the glass tones in the register of the piano.
 const pitches = [196, 220, 246.94, 293.66, 329.63] as const;
 
-type Stem = 'keys' | 'air';
 type Phrase = readonly [
   stem: Stem,
   offset: number,
@@ -17,7 +17,6 @@ const phrases: Record<string, readonly Phrase[]> = {
     ['air', 0, 0, 18, 0.88, 0.28],
     ['keys', 0, 2, 16, 0.75, 0.42],
   ],
-  score_arrival: [['keys', 0, 0, 9, 0.84, 0.6]],
   score_read: [['keys', 8, 0, 7, 1, 0.5]],
   score_listen: [
     ['air', 7, 0, 9, 1, 0.27],
@@ -40,24 +39,29 @@ export function scorePhrases(cue: string) {
   return Object.hasOwn(phrases, cue) ? phrases[cue] : undefined;
 }
 
-/** Two CC0 recordings, scheduled on the audio clock. No frame callbacks or looping music. */
+/** Two CC0 recordings, in phrases for the moments of the story and under the music of a place. */
 export class StoryScore {
   private mix?: GainNode;
   private level = 0.65;
   private active: AudioHandle | null = null;
   private protectedUntil = 0;
   private readonly stems = new Map<Stem, Promise<AudioBuffer | null>>();
+  private readonly ready = new Map<Stem, AudioBuffer>();
+  private places?: PlaceMusic;
   constructor(private readonly files: Record<Stem, string>) {}
 
   connect(ctx: AudioContext, master: GainNode, signal: AbortSignal) {
     this.mix = ctx.createGain();
     this.mix.gain.value = this.level;
     this.mix.connect(master);
+    this.places = new PlaceMusic(ctx, this.mix, (key) => this.ready.get(key));
     for (const key of ['keys', 'air'] as const) {
       const buffer = fetch(this.files[key], { signal })
         .then(async (response) => {
           if (!response.ok || signal.aborted) return null;
-          return ctx.decodeAudioData(await response.arrayBuffer());
+          const decoded = await ctx.decodeAudioData(await response.arrayBuffer());
+          this.ready.set(key, decoded);
+          return decoded;
         })
         .catch(() => null);
       this.stems.set(key, buffer);
@@ -66,8 +70,10 @@ export class StoryScore {
       'abort',
       () => {
         this.reset();
+        this.places?.stop();
         this.mix?.disconnect();
         this.stems.clear();
+        this.ready.clear();
       },
       { once: true },
     );
@@ -75,6 +81,13 @@ export class StoryScore {
   setVolume(value: number) {
     this.level = Math.min(1, Math.max(0, value));
     if (this.mix) this.mix.gain.setTargetAtTime(this.level, this.mix.context.currentTime, 0.025);
+  }
+  /** The music of the places around the player. Silent until somebody is first out in one. */
+  follow(places: readonly Presence[]) {
+    if (this.level) this.places?.follow(places);
+  }
+  pause(paused: boolean) {
+    this.places?.pause(paused);
   }
   reset() {
     this.active?.stop(0.3);
@@ -121,6 +134,7 @@ export class StoryScore {
       },
     };
     this.active = handle;
+    this.places?.duck(Math.max(...parts.map(([, , delay, duration]) => delay + duration)));
     // The short answer is independent of download and decode latency. Use the
     // same fades and cancellation as the stems when a new observation arrives.
     if (motif) {

@@ -21,6 +21,7 @@ import {
   type GameClock,
   type GameServices,
   type GameSystem,
+  type Presence,
   type QualityPreset,
   type QualitySettings,
   type RenderLayer,
@@ -42,6 +43,7 @@ import { createFurther } from './further';
 import { drawsInSoftware } from './sea-view';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 import { createDaylight, SkyLook } from './daylight';
+import { PlaceLight } from './place-light';
 import { createRain, type Landing } from './rain';
 import { createFrost } from './frost';
 import { createVisor } from './visor';
@@ -67,6 +69,8 @@ export interface Shelter {
   /** Raise the dark ends of the day for players who asked for it. */
   readonly bright: boolean;
   readonly ground: Landing;
+  /** The places around the player, and how much of each. */
+  readonly places: readonly Presence[];
 }
 
 export interface ThreeRenderService extends RenderService {
@@ -133,6 +137,7 @@ export function createThreeRenderService(
   const water = createWater(scene, atmosphere, seaLight);
   const drift = createSeaDrift(scene, seaLight);
   const look = new SkyLook();
+  const place = new PlaceLight();
   let daylight: ReturnType<typeof createDaylight> | undefined;
   let rain: ReturnType<typeof createRain> | undefined;
   let visor: ReturnType<typeof createVisor> | undefined;
@@ -259,8 +264,9 @@ export function createThreeRenderService(
       seaLight.dive.reduce(still);
       water.setReducedMotion(still);
     },
-    followSky(sky, dt, { roof, lit, reducedMotion, bright, ground }) {
-      look.read(sky, bright ? 1 : 0);
+    followSky(sky, dt, { roof, lit, reducedMotion, bright, ground, places }) {
+      place.apply(look.read(sky, bright ? 1 : 0), places);
+      seaLight.dive.uniforms.seaTint.value.copy(place.sea);
       const flash = reducedMotion ? 0 : sky.flash;
       const pixel = (camera.fov * Math.PI) / 180 / Math.max(1, canvas.height);
       atmosphere.follow(look, sky, reducedMotion, pixel);
@@ -487,16 +493,21 @@ export function createRenderSystem(
   };
   function follow(game: GameServices, dt: number, reducedMotion: boolean) {
     if (!game.sky) return;
+    game.render.camera.position.toArray(eye);
+    const places = game.world.presenceAt?.(eye) ?? [];
     roofIn -= dt;
     if (roofIn <= 0 && game.sky.rain > 0.02) {
       roofIn = 0.25;
-      const { x, y, z } = game.render.camera.position;
-      eye[0] = x;
-      eye[1] = y;
-      eye[2] = z;
       roof = room || game.physics.raycast(eye, up, 24, ['static']) !== null;
     }
-    service.followSky(game.sky, dt, { roof, lit: room, reducedMotion, bright: bright(), ground });
+    service.followSky(game.sky, dt, {
+      roof,
+      lit: room,
+      reducedMotion,
+      bright: bright(),
+      ground,
+      places,
+    });
     if (game.survival) service.showStrain(game.survival, dt, !room, reducedMotion);
   }
   return {

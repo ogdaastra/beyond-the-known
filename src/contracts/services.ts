@@ -258,6 +258,12 @@ export interface WaterSurface {
   readonly surfaceY: number;
 }
 
+/** How much of a place is around somebody, from 0 before it can be felt to 1 at its heart. */
+export interface Presence {
+  readonly region: RegionId;
+  readonly weight: number;
+}
+
 export interface WorldService {
   /** Optional; stable for the world's lifetime. Missing means no visible water surfaces. */
   readonly waterSurfaces?: readonly WaterSurface[];
@@ -269,6 +275,8 @@ export interface WorldService {
   /** Something large enough to move the sea around it. Added to the current of open water. */
   addWaterMover?(mover: WaterMover): Unsubscribe;
   regionAt(position: Vec3): RegionId | null;
+  /** Every place there is, by how much of it is around. The list is rewritten by the next call. */
+  presenceAt?(position: Vec3): readonly Presence[];
   /** Streaming focus, normally the player position; called every frame. */
   setFocus(position: Vec3): void;
   spawnPoint(): Vec3;

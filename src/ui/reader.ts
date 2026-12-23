@@ -50,10 +50,13 @@ const styles = {
   witness: ['Field observation', 'shelf_octave', 'A soft tone swells.'],
 } as const;
 
-/** This card never takes focus or pointer lock away from a swimmer. */
+/**
+ * This card never takes focus or pointer lock away from a swimmer. Without `commentary` there is no
+ * card: a find is only heard, and what it said is in the journal.
+ */
 export function storyReader(
   root: HTMLElement,
-  captions: () => boolean,
+  commentary: () => boolean,
   sequence: RevelationStaging | undefined,
 ): GameSystem {
   const card = document.createElement('article');
@@ -90,6 +93,8 @@ export function storyReader(
       root.append(card);
       let last: DiscoveryId | undefined;
       let staged = false;
+      /** When a sequence that nobody reads is over, on the clock of the world. */
+      let stagedUntil = 0;
       let pages: { text: string; heading: string; caption: string; duration: number }[] = [];
       const limit = () => {
         const scale = Number(root.style.getPropertyValue('--text-scale')) || 1;
@@ -155,13 +160,16 @@ export function storyReader(
           title.textContent = current.heading;
           sound.textContent = '♪ ' + current.caption;
         }
-        sound.hidden = !captions();
         for (const [i, segment] of Array.from(progress.children).entries())
           segment.toggleAttribute('data-read', i <= page);
         layout();
         rest();
       };
       const begin = () => {
+        if (!commentary()) {
+          close();
+          return;
+        }
         progress.replaceChildren(...pages.map(() => document.createElement('i')));
         page = 0;
         column = 0;
@@ -172,6 +180,8 @@ export function storyReader(
       const presentSequence = (replay: boolean) => {
         if (!sequence) return;
         staged = true;
+        stagedUntil =
+          clock.elapsed + sequence.beats.reduce((sum, beat) => sum + beat.durationSeconds, 0);
         mode.textContent = replay ? 'Field sequence   /   Replay' : 'Field sequence   /   Recorded';
         card.dataset['kind'] = 'sequence';
         pages = sequence.beats.flatMap((beat) =>
@@ -187,7 +197,7 @@ export function storyReader(
       };
       const present = (id: DiscoveryId, event?: Moment) => {
         // A record from this same action is still available in the journal.
-        if (staged && !card.hidden) return;
+        if (staged && (commentary() ? !card.hidden : clock.elapsed < stagedUntil)) return;
         const def = content.discovery(id);
         if (!def || !discovery.isRecorded(id)) return;
         staged = false;
@@ -228,6 +238,7 @@ export function storyReader(
           e.metaKey ||
           e.isComposing ||
           clock.paused ||
+          !commentary() ||
           !canRead()
         )
           return;
@@ -281,7 +292,8 @@ export function storyReader(
         bus.on('engine:paused', ({ paused }) => {
           if (card.hidden) return;
           if (paused) window.clearTimeout(timer);
-          else advance();
+          else if (commentary()) advance();
+          else close();
         }),
       );
     },

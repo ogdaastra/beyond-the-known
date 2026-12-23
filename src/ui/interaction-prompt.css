@@ -15,6 +15,10 @@
   text-transform: capitalize;
 }
 
+.interaction-prompt :is(kbd, i) {
+  font: inherit;
+}
+
 /* A named target reads as a sentence. Only bare verbs are capitalised here. */
 .interaction-prompt[data-named] {
   text-transform: none;

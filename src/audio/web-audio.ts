@@ -238,6 +238,9 @@ function coastal(cue: AudioCueId | null) {
   );
 }
 
+/** Seconds for the sea and wind of one place to become those of the next. */
+const CROSSING = 12;
+
 function volume(level: number): number {
   return Number.isFinite(level) ? Math.max(0, Math.min(1, level)) : 0;
 }
@@ -270,6 +273,7 @@ export class WebAudio implements AudioService, GameSystem {
   private deep = false;
   private enclosed = false;
   private sampleIn = 0;
+  private placeIn = 0;
   private services?: Pick<GameServices, 'bus' | 'world' | 'clock' | 'physics' | 'sky'>;
   private bed: AudioHandle | null = null;
   private desired: AudioCueId | null = null;
@@ -346,21 +350,8 @@ export class WebAudio implements AudioService, GameSystem {
         previous = phase;
         if (cue) this.play(cue);
       }),
-      bus.on('world:region-entered', ({ region, previous }) => {
-        const next = regionAmbience(content, region);
-        const name = content.region(region)?.name;
-        if (previous && name && coastal(next) && this.desired !== next && this.captionsEnabled()) {
-          const description =
-            next === 'trench_water'
-              ? 'A deeper rumble settles in.'
-              : next === 'high_wind'
-                ? 'A high wind whistles.'
-                : next === 'shelf_water'
-                  ? 'Low tones deepen.'
-                  : 'Low tones lift.';
-          bus.emit('ui:notification', { kind: 'system', text: name + ' · ' + description });
-        }
-        this.setAmbience(next);
+      bus.on('world:region-entered', ({ region }) => {
+        this.setAmbience(regionAmbience(content, region));
       }),
       bus.on('player:medium-changed', ({ medium, depth }) => {
         this.changeMedium(medium, depth);
@@ -414,6 +405,7 @@ export class WebAudio implements AudioService, GameSystem {
       // A menu stops the world, so nothing should be left running behind it.
       bus.on('engine:paused', ({ paused }) => {
         if (paused) for (const voice of this.engines.values()) voice.set(0);
+        this.score?.pause(paused);
       }),
     );
   }
@@ -559,7 +551,7 @@ export class WebAudio implements AudioService, GameSystem {
     if (cue && !cues.has(cue)) return;
     if (cue === this.desired && this.bed) return;
     // Both mixes share the same phase-continuous coast. Only exchange the
-    // sustained notes, including during quick reversals on the seam.
+    // sustained notes, too slowly for the line between two places to be heard.
     const crossing = coastal(this.desired) && coastal(cue) && !!this.bed;
     if (!coastal(cue)) {
       this.coast?.stop();
@@ -567,8 +559,10 @@ export class WebAudio implements AudioService, GameSystem {
     }
     this.desired = cue;
     this.enclosed = false;
-    this.bed?.stop(crossing ? 1.2 : 0.3);
-    this.bed = cue ? this.start(cue, { loop: true }, this.ambience, crossing ? 1.2 : 0.25) : null;
+    this.bed?.stop(crossing ? CROSSING : 0.3);
+    this.bed = cue
+      ? this.start(cue, { loop: true }, this.ambience, crossing ? CROSSING : 0.25)
+      : null;
     if (this.bed && coastal(cue) && !this.coast && this.tracks && this.context && this.ambience) {
       this.coast = new Coast(this.context, this.ambience, this.tracks, this.caption);
       this.sampleIn = 0;
@@ -697,6 +691,20 @@ export class WebAudio implements AudioService, GameSystem {
 
   update(dt = 0): void {
     if (dt > 0) this.prepare();
+    if (
+      this.score &&
+      this.services &&
+      this.camera &&
+      this.unlocked &&
+      !this.services.clock.paused
+    ) {
+      this.placeIn -= dt;
+      if (this.placeIn <= 0) {
+        this.placeIn = 0.25;
+        this.camera.position.toArray(this.position);
+        this.score.follow(this.services.world.presenceAt?.(this.position) ?? []);
+      }
+    }
     // The controller emits crossings only. Share a 4 Hz sample with the coastal mix.
     if (
       (this.underwater || this.coast) &&

@@ -3,7 +3,7 @@ import { TypedEventBus } from '../core/event-bus';
 import { puzzleId, saveSlotId } from '../contracts';
 import { createDiveLight } from './dive-light';
 
-const bounds = { min: [-16, -50, -80], max: [16, 0, -20] } satisfies Parameters<
+const bounds = { min: [-40, -50, -100], max: [40, 0, -20] } satisfies Parameters<
   ReturnType<typeof createDiveLight>['bind']
 >[0];
 
@@ -13,11 +13,11 @@ it('eases across the region boundary without needing an active control', () => {
   light.bind(bounds, new TypedEventBus());
   light.focus(0, -18);
   expect(deepZone.value).toBe(0);
-  light.focus(0, -25);
+  light.focus(0, -32);
   expect(deepZone.value).toBeCloseTo(0.5);
-  light.focus(0, -40);
+  light.focus(0, -50);
   expect(deepZone.value).toBe(1);
-  light.focus(16, -40);
+  light.focus(40, -50);
   expect(deepZone.value).toBe(0);
   light.dispose();
 });
