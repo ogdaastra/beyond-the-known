@@ -15,7 +15,7 @@ test('default water lights the bed, animates on medium and holds still on low', 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/?debug');
   await page.waitForFunction(
-    () => typeof (window as Host).__BTK__?.world.heightAt(-48, -32) === 'number',
+    () => typeof (window as Host).__BTK__?.world.heightAt(6, -20) === 'number',
   );
   const result = await page.evaluate(() => {
     const game = (window as Host).__BTK__;
@@ -27,10 +27,15 @@ test('default water lights the bed, animates on medium and holds still on low', 
     // Look straight down from below the surface. Only the receiver of
     // the light can change here. Keep everything else on the same game tick.
     game.bus.emit('player:medium-changed', { medium: 'water', depth: 1 });
-    camera.position.set(-48, -1, -32);
+    camera.position.set(6, -1, -20);
+    const bed = game.world.heightAt(camera.position.x, camera.position.z);
+    if (bed === null || bed >= camera.position.y) throw new Error('Expected water over the bed');
     camera.rotation.set(-Math.PI / 2, 0, 0);
+    // Particles drift even with reduced motion. Sample only the light on the bed.
+    const particles = scene.getObjectsByProperty('name', 'sea-drift');
     const gl = renderer.getContext();
     const pixels = () => {
+      for (const cloud of particles) cloud.visible = false;
       service.render();
       const data = new Uint8Array(100 * 100 * 4);
       gl.readPixels(

@@ -44,15 +44,19 @@ const pose = `
   uniform vec4 growWind;
   uniform vec3 growBy;
   uniform vec4 growUnder;
-  varying vec3 growSelf; // Own light, which of the two tints, and depth.
-  varying vec3 growAt; // Metres from its own foot, before it is bent.
+  #ifdef GROW_SKIN
+    uniform vec3 growTintA, growTintB, growLight;
+    uniform float growAlways;
+    varying float growGlow;
+    #ifdef GROW_THIN
+      varying vec2 growUV;
+    #endif
+  #endif
 `;
 const move = `
   #include <begin_vertex>
   {
     vec3 foot = instanceMatrix[3].xyz;
-    growAt = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
-    float tall2 = dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz);
     // The same sum as \`lotOf\`, bit for bit, so that nothing is sent here that would not be seen.
     uint bits = floatBitsToUint(foot.x) * 73856093u ^ floatBitsToUint(foot.z) * 19349663u;
     bits = (bits ^ (bits >> 13u)) * 1274126177u;
@@ -67,6 +71,7 @@ const move = `
         1.0 - smoothstep(1.2 + lot, 2.6 + lot, distance(foot, growBy))));
     #endif
     #ifdef GROW_GIVES
+      float tall2 = dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz);
       float tall = sqrt(tall2);
       vec2 push;
       if (foot.y < -0.4) {
@@ -100,10 +105,27 @@ const move = `
       }
     }
     transformed *= shown;
-    growSelf = vec3(living.y, fract(lot * 7.31), max(0.0, -foot.y));
-    #ifdef GROW_GIVES
-      float stand = 0.5 + 0.5 * sin(foot.x * 0.23 + 2.2 * sin(foot.z * 0.13 + 1.0) + 0.1 * foot.z);
-      growSelf.y = mix(growSelf.y, clamp(stand + 0.34 * (growSelf.y - 0.5), 0.0, 1.0), growDrifts);
+    #ifdef GROW_SKIN
+      // The tint, phase and depth are constant over the whole plant. Apply them to the
+      // vertex colours and the glow at each corner before interpolation.
+      float tint = fract(lot * 7.31);
+      #ifdef GROW_THIN
+        if (growDrifts > 0.0) {
+          float stand = 0.5 + 0.5 * sin(foot.x * 0.23 + 2.2 * sin(foot.z * 0.13 + 1.0) + 0.1 * foot.z);
+          tint = clamp(stand + 0.34 * (tint - 0.5), 0.0, 1.0);
+        }
+        // Metres from its foot before the wind bends it.
+        vec3 at = position * vec3(length(instanceMatrix[0].xyz), tall, length(instanceMatrix[2].xyz));
+        growUV = at.xy * vec2(3.1, 1.9) + at.zz * vec2(2.3, 0.7) + tint * 7.0;
+      #endif
+      vColor.rgb *= mix(growTintA, growTintB, tint);
+      growGlow = 0.0;
+      if (growLight != vec3(0.0)) {
+        float depth = max(0.0, -foot.y);
+        float hour = max(max(growDark, smoothstep(7.0, 24.0, depth)), growAlways);
+        float breath = 0.82 + 0.18 * sin(tint * 40.0 + growTime * 0.8);
+        growGlow = living.y * hour * breath * (1.0 + 0.16 * depth);
+      }
     #endif
     #ifdef GROW_HALO
       // Light on the ground, only at the hours when what stands on it is shining.
@@ -119,20 +141,21 @@ function dress(material: Material, own: Record<string, { value: unknown }>, key:
     shader.vertexShader = pose + shader.vertexShader.replace('#include <begin_vertex>', move);
     if (key === 'hollow' || key === 'halo') return;
     shader.fragmentShader =
-      `uniform vec3 growTintA, growTintB, growLight;
-      uniform float growTimeF, growDark, growAlways, growSun;
+      `uniform vec3 growLight;
+      uniform float growSun, growSoft;
       uniform sampler2D growGrain;
-      uniform float growSoft;
-      varying vec3 growSelf, growAt;
+      varying float growGlow;
+      #ifdef GROW_THIN
+        varying vec2 growUV;
+      #endif
       ` +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-          diffuseColor.rgb *= mix(growTintA, growTintB, growSelf.y);
           #ifdef GROW_THIN
             // Skin, bark and velvet: none of it is one smooth colour from close to.
-            vec4 grain = texture2D(growGrain, growAt.xy * vec2(3.1, 1.9) + growAt.zz * vec2(2.3, 0.7) + growSelf.y * 7.0);
+            vec4 grain = texture2D(growGrain, growUV);
             diffuseColor.rgb *= 0.44 + 1.12 * grain.r;
             diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.34, 0.72, 0.80),
               0.6 * smoothstep(0.58, 0.66, grain.g));
@@ -142,17 +165,15 @@ function dress(material: Material, own: Record<string, { value: unknown }>, key:
           '#include <normal_fragment_begin>',
           `#include <normal_fragment_begin>
           // Grass is lit as the ground under it is, from whichever side it is seen.
-          normal = normalize(mix(normal, vNormal, growSoft));`,
+          #ifdef DOUBLE_SIDED
+            if (growSoft > 0.0) normal *= faceDirection;
+          #endif`,
         )
         .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
           {
-            float deep = smoothstep(7.0, 24.0, growSelf.z);
-            float hour = max(max(growDark, deep), growAlways);
-            float breath = 0.82 + 0.18 * sin(growSelf.y * 40.0 + growTimeF * 0.8);
-            totalEmissiveRadiance += growLight * (0.35 + 1.9 * diffuseColor.rgb) * growSelf.x * hour * breath
-              * (1.0 + 0.16 * growSelf.z);
+            totalEmissiveRadiance += growLight * (0.35 + 1.9 * diffuseColor.rgb) * growGlow;
             #ifdef GROW_THIN
               // Thin leaves pass on some of the light that falls on the far side of them.
               totalEmissiveRadiance += diffuseColor.rgb * 0.16 * growSun;
@@ -216,14 +237,19 @@ export function skin(kind: Kind, all: Shared): MeshLambertMaterial {
     ...(!kind.stone && { side: DoubleSide }),
   });
   const reach = { value: kind.reach };
-  if (kind.stone) material.defines = { BTK_PROJECT: '' };
-  else material.defines = { GROW_GIVES: '', GROW_THIN: '', ...(kind.folds && { GROW_FOLDS: '' }) };
+  if (kind.stone) material.defines = { GROW_SKIN: '', BTK_PROJECT: '' };
+  else
+    material.defines = {
+      GROW_SKIN: '',
+      GROW_GIVES: '',
+      GROW_THIN: '',
+      ...(kind.folds && { GROW_FOLDS: '' }),
+    };
   material.userData['reach'] = reach;
   dress(
     material,
     {
       ...all,
-      growTimeF: all.growTime,
       growReach: reach,
       growTintA: { value: new Color(kind.tints[0]) },
       growTintB: { value: new Color(kind.tints[1]) },

@@ -260,17 +260,18 @@ export function enliven(material: MeshStandardMaterial, coat: Hide, time: { valu
           ${frame.position}
           skinGlowing = glow * skinLight;`,
         );
-    if (frame.fogScale !== undefined)
+    if (frame.fogScale !== undefined) {
+      // The scale belongs to the whole skin. Water fog uses it directly in the fragment shader.
+      shader.fragmentShader =
+        `#define SEA_FOG_SCALE ${frame.fogScale.toFixed(3)}\n` + shader.fragmentShader;
       shader.vertexShader = shader.vertexShader.replace(
         '#include <fog_vertex>',
         `#include <fog_vertex>
         #ifdef USE_FOG
           vFogDepth *= ${frame.fogScale.toFixed(3)};
-        #endif
-        #ifdef SEA_SEEN
-          seaThin = ${frame.fogScale.toFixed(3)};
         #endif`,
       );
+    }
     shader.fragmentShader =
       `uniform vec3 skinGlow;
       varying vec3 skinPoint;

@@ -1,4 +1,4 @@
-import type { Color } from 'three';
+import type { Color, Vector3 } from 'three';
 import { MathUtils, SRGBColorSpace } from 'three';
 import { CAUSTIC_PEAK } from './caustics';
 
@@ -33,6 +33,18 @@ export function seaHue(metres: number, target: Color): Color {
 const CLEAR = [0.112, 0.033, 0.036] as const;
 const MURKY = [0.15, 0.066, 0.056] as const;
 
+/** Absorption is the same along all rays from the eye, including rays to drifting specks. */
+export function seaLoss(depth: number, deepZone: number, target: Vector3): Vector3 {
+  const murk = MathUtils.smoothstep(depth, 7, 34);
+  return target
+    .set(
+      MathUtils.lerp(CLEAR[0], MURKY[0], murk),
+      MathUtils.lerp(CLEAR[1], MURKY[1], murk),
+      MathUtils.lerp(CLEAR[2], MURKY[2], murk),
+    )
+    .multiplyScalar(1 + 0.22 * deepZone * murk);
+}
+
 /** Metres at which half of the contrast is gone. Haze that knows only one number uses this. */
 export function seaSight(depth: number): number {
   return Math.LN2 / MathUtils.lerp(CLEAR[1], MURKY[1], MathUtils.smoothstep(depth, 7, 34));
@@ -57,19 +69,17 @@ export const seaWater = `
   uniform vec4 seaLampAlong; // Which way it points, and the edge of its cone.
 
   vec3 seaHue(float depth) {
-    vec3 hue = ${vec3([HUES[0][1], HUES[0][2], HUES[0][3]])};
+    // Only the two stops on either side of this depth contribute.
 ${HUES.slice(1)
-  .map(
-    ([at, r, g, b], i) =>
-      `    hue = mix(hue, ${vec3([r, g, b])}, smoothstep(${float(HUES[i]?.[0] ?? 0)}, ${float(at)}, depth));`,
-  )
+  .map(([at, r, g, b], i) => {
+    const [start, ...from] = HUES[i] ?? HUES[0];
+    const guard = i === HUES.length - 2 ? '' : `if (depth < ${float(at)}) `;
+    return `    ${guard}return mix(${vec3(from)}, ${vec3([r, g, b])}, smoothstep(${float(start)}, ${float(at)}, depth)) * seaTint;`;
+  })
   .join('\n')}
-    return hue * seaTint;
   }
-  vec3 seaLoss(float depth) {
-    float murk = smoothstep(7.0, 34.0, depth);
-    return mix(${vec3(CLEAR)}, ${vec3(MURKY)}, murk) * (1.0 + 0.22 * deepZone * murk);
-  }
+  const vec3 seaClear = ${vec3(CLEAR)};
+  uniform vec3 seaEyeLoss;
   // The sea never goes quite black near the top. What is far down hardly notices the hour.
   float seaHour(float depth) {
     return seaSun + (1.0 - seaSun) * 0.6 * min(1.0, depth / 40.0);
@@ -126,12 +136,9 @@ export const seaOptics = `
     // Short rays hold little water, so little light.
     return light * (1.0 - exp(-0.13 * reach));
   }
+  uniform float seaShaftPower, seaGlarePower;
   vec3 seaShafts(vec3 ray, float path, float depth) {
-    float strength = smoothstep(0.0, 1.5, depth) * exp(-0.04 * depth);
-    if (deepZone > 0.0) {
-      float response = localLight.w * (1.0 - smoothstep(3.0, 18.0, distance(cameraPosition, localLight.xyz)));
-      strength *= mix(1.0, mix(1.1, 0.6, smoothstep(14.0, 28.0, depth)) + 0.66 * response, deepZone);
-    }
+    float strength = seaShaftPower;
     float overhead = smoothstep(-0.55, 0.66, ray.y);
     float bands = strength > 0.004 || stageLight.x + stageLight.y > 0.0
       ? seaCurtain(path) : 0.0;
@@ -150,17 +157,16 @@ export const seaOptics = `
     return light;
   }
   // The haze that a lamp makes in front of itself, once the daylight no longer drowns it.
-  vec3 seaGlare(vec3 ray, float path, float depth) {
-    if (seaLampPower <= 0.0) return vec3(0.0);
-    float day = seaHour(depth) * exp(-0.07 * depth);
+  vec3 seaGlare(vec3 ray, float path) {
+    if (seaGlarePower <= 0.0) return vec3(0.0);
     float cone = smoothstep(seaLampAlong.w - 0.06, 1.0, dot(ray, seaLampAlong.xyz));
-    return vec3(0.13, 0.24, 0.23) * min(1.6, seaLampPower) * cone * cone
-      * (1.0 - exp(-0.17 * min(path, seaLampAt.w))) * (1.0 - 0.85 * day);
+    return vec3(0.13, 0.24, 0.23) * seaGlarePower * cone * cone
+      * (1.0 - exp(-0.17 * min(path, seaLampAt.w)));
   }
   // Anything seen from under the water, through \`path\` metres of it.
-  vec3 seaSee(vec3 seen, vec3 ray, float path, float depth, float phase) {
-    vec3 left = exp(-seaLoss(depth) * path);
+  vec3 seaSee(vec3 seen, vec3 ray, float path, float depth) {
+    vec3 left = exp(-seaEyeLoss * path);
     return seen * left + seaVeil(ray, path, depth) * (1.0 - left) + seaShafts(ray, path, depth)
-      + seaGlare(ray, path, depth);
+      + seaGlare(ray, path);
   }
 `;
