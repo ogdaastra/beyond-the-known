@@ -1,0 +1,106 @@
+import { InstancedMesh, Matrix4, PerspectiveCamera, type Object3D } from 'three';
+import { expect, it } from 'vitest';
+import type { ColliderDesc, GameServices } from '../contracts';
+import { kinds } from './kinds';
+import { Scenery, type Built } from './scenery';
+
+/** Wet ground far enough below the sea for its boulders, with nothing built on it yet. */
+function mount(preset: 'low' | 'medium' | 'high') {
+  const solids = new Map<number, ColliderDesc>();
+  const drawn: Object3D[] = [];
+  const built: Built[] = [];
+  let next = 0;
+  const camera = new PerspectiveCamera(70, 1, 0.1, 1000);
+  camera.position.set(0, -12, -140);
+  const services = {
+    render: {
+      camera,
+      quality: { preset },
+      add: (mesh: Object3D) => drawn.push(mesh),
+      remove: () => undefined,
+    },
+    bus: { on: () => () => undefined },
+    content: { bundle: { creatures: [] } },
+    clock: { paused: false },
+    world: {
+      spawnPoint: () => [0, -14, -140],
+      heightAt: (x: number, z: number) => -14 + Math.sin(x / 5) * 0.4 + Math.cos(z / 6) * 0.4,
+    },
+    physics: {
+      raycast: () => null,
+      addCollider: (desc: ColliderDesc) => {
+        solids.set(next, desc);
+        return { id: next++ };
+      },
+      removeCollider: ({ id }: { id: number }) => solids.delete(id),
+    },
+  } as unknown as GameServices;
+  const scenery = new Scenery({ open: [], built: () => built, still: () => true });
+  scenery.init(services);
+  return { scenery, solids, drawn, built, camera };
+}
+
+/** Where anything large enough to be solid is drawn now. */
+function standing(drawn: readonly Object3D[]): string[] {
+  const at: string[] = [];
+  const matrix = new Matrix4();
+  for (const mesh of drawn) {
+    if (!(mesh instanceof InstancedMesh)) continue;
+    if (
+      !kinds.some(
+        ({ name, solid }) => solid && mesh.name.replace(/-far$/, '') === `scenery-${name}`,
+      )
+    )
+      continue;
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, matrix);
+      at.push(`${matrix.elements[12].toFixed(1)},${matrix.elements[14].toFixed(1)}`);
+    }
+  }
+  return at;
+}
+
+const place = ({ position: [x, , z] }: ColliderDesc) =>
+  `${Math.fround(x).toFixed(1)},${Math.fround(z).toFixed(1)}`;
+
+it.each(['low', 'medium', 'high'] as const)(
+  'never leaves a stone solid but unseen on %s',
+  (preset) => {
+    const { scenery, solids, drawn, camera } = mount(preset);
+    let met = 0;
+    for (let x = -100; x <= 100; x += 25)
+      for (let z = -230; z <= 0; z += 25) {
+        camera.position.set(x, -12, z);
+        scenery.update(0);
+        const seen = new Set(standing(drawn));
+        const near = [...solids.values()].filter(
+          ({ position }) => Math.hypot(position[0] - x, position[2] - z) < 11,
+        );
+        met += near.length;
+        expect(near.map(place).filter((spot) => !seen.has(spot))).toEqual([]);
+      }
+    expect(met).toBeGreaterThan(50);
+    scenery.dispose();
+    expect(solids.size).toBe(0);
+  },
+);
+
+it('takes the solid part of a stone away with it when a room stands there, and brings it back', () => {
+  const { scenery, solids, drawn, built, camera } = mount('high');
+  scenery.update(0);
+  const before = [...solids.values()].map(place);
+  const stone = [...solids.values()].sort(
+    (a, b) =>
+      Math.hypot(a.position[0] - camera.position.x, a.position[2] - camera.position.z) -
+      Math.hypot(b.position[0] - camera.position.x, b.position[2] - camera.position.z),
+  )[0];
+  if (!stone) throw new Error('No stone');
+  built.push({ position: stone.position, size: 3 });
+  scenery.update(0);
+  expect([...solids.values()].map(place)).not.toContain(place(stone));
+  expect(standing(drawn)).not.toContain(place(stone));
+  built.pop();
+  scenery.update(0);
+  expect([...solids.values()].map(place)).toEqual(expect.arrayContaining(before));
+  scenery.dispose();
+});

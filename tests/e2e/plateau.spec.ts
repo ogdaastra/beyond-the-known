@@ -47,12 +47,13 @@ test('walk onto the eastern crossing and return to the basin without a load scre
         id: game.world.regionAt([x, y, z]),
         eye: floor === null ? null : y - floor,
         z,
-        crest: game.world.heightAt(238, 78),
+        // The top of the headland on the far side.
+        crest: game.world.heightAt(352, 36),
         pool: game.world.sampleWater([152, -1, 88]).submerged,
       };
     });
     expect(status.id).toBe(region);
-    expect(status.crest).toBeGreaterThan(130);
+    expect(status.crest).toBeGreaterThan(100);
     expect(status.pool).toBe(true);
     expect(status.z).toBeCloseTo(24, 1);
     expect(status.eye).toBeCloseTo(1.62, 1);

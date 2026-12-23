@@ -30,7 +30,7 @@ test('the chapter reader links back to the exact observation and survives reload
   const groups = await chapter
     .locator('option')
     .evaluateAll((items) => items.map((item) => item.getAttribute('value') ?? ''));
-  expect(groups.filter((value) => value !== '0')).toEqual(['1', '2', '3', '4']);
+  expect(groups.filter((value) => value !== '0')).toEqual(['1', '2', '3', '4', '5']);
   // Field notes only exist while some recorded finds have no assigned chapter.
   const expected = await page.evaluate(() =>
     (window as Window & { __BTK__?: GameServices }).__BTK__?.discovery

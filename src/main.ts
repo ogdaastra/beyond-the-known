@@ -113,6 +113,7 @@ import { Decoys } from './expedition/decoys';
 import { Deposits } from './expedition/deposits';
 import { ItemFeed } from './expedition/item-feed';
 import { Outing } from './expedition/outing';
+import { HULL } from './expedition/fleet';
 import { OutingSystem } from './expedition/outing-system';
 import { KitMenu, type KitTab } from './expedition/kit-menu';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
@@ -1115,7 +1116,11 @@ async function boot(): Promise<void> {
     systems.push(
       new Scenery({
         open: keptOpen,
-        built: () => habitats?.windows ?? [],
+        built: () => [
+          ...(habitats?.windows ?? []),
+          // A hull has to be able to reach its clamps.
+          ...(kit?.fleet.berths() ?? []).map(({ at }) => ({ position: at, size: HULL.wide })),
+        ],
         still: () => settings.values.reducedMotion,
         stone: (material) => finish?.(material, 'rock'),
       }),

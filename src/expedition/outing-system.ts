@@ -228,7 +228,10 @@ export class OutingSystem implements GameSystem {
 
   update(dt: number): void {
     const { services, outing, kit } = this;
-    if (!services || !this.live || services.clock.paused) return;
+    if (!services || !this.live) return;
+    // Settled behind the menu, so that nothing is left on screen when it closes.
+    if (this.strip.hasAttribute('data-pinned') !== this.options.pinned()) this.draw();
+    if (services.clock.paused) return;
     const { x, y, z } = services.render.camera.position;
     if (this.last) {
       const step = Math.hypot(x - this.last[0], y - this.last[1], z - this.last[2]);

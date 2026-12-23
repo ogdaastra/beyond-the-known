@@ -15,6 +15,7 @@ import {
 } from 'three';
 import {
   SYSTEM_ORDER,
+  type ColliderDesc,
   type ColliderHandle,
   type CreatureHabit,
   type GameServices,
@@ -77,11 +78,23 @@ interface Plot {
   grown: (Float32Array | null)[] | null;
   /** The same, less whatever a room now stands on. */
   shown: (Float32Array | null)[];
+  /** How many of each kind shown are solid. They come first. */
+  firm: number[];
   hollows: Float32Array | null;
   halos: Float32Array | null;
   /** Colours of the same. */
   lights: Float32Array | null;
-  solids: ColliderHandle[];
+  solids: Solid[];
+}
+
+/** What stops anybody from walking through one large thing, for as long as it stands there. */
+interface Solid {
+  readonly kind: number;
+  readonly x: number;
+  readonly z: number;
+  readonly girth: number;
+  readonly shape: ColliderDesc;
+  handle: ColliderHandle | null;
 }
 
 interface Bed {
@@ -91,7 +104,7 @@ interface Bed {
   readonly plain: InstancedMesh<BufferGeometry, MeshLambertMaterial>;
 }
 
-/** A room, as something that growth cannot be inside. */
+/** A room or a berth, as something that growth cannot be inside. */
 export interface Built {
   readonly position: Vec3;
   readonly size: number;
@@ -201,6 +214,7 @@ export class Scenery implements GameSystem {
           radius: SQUARE,
           grown: null,
           shown: [],
+          firm: [],
           hollows: null,
           halos: null,
           lights: null,
@@ -286,6 +300,7 @@ export class Scenery implements GameSystem {
           Math.imul(k + 1, 83492791),
       );
       const rows: number[][] = [];
+      const firm = new Set<number[]>();
       for (let n = 0; n < kind.tries; n++) {
         const cx = plot.x + SQUARE * roll();
         const cz = plot.z + SQUARE * roll();
@@ -368,18 +383,20 @@ export class Scenery implements GameSystem {
           size.set(girth, tall, girth);
           if (kind.stance === 'ground') size.y = Math.min(tall, 0.8);
           matrix.compose(at, turn, size);
-          rows.push(matrix.toArray());
+          const row = matrix.toArray();
+          rows.push(row);
           if (solid) {
             const [hx, hy, hz] = kind.solid.half;
             taken.push({ x, z, r: girth * Math.max(hx, hz) });
-            plot.solids.push(
-              physics.addCollider({
-                group: 'static',
-                shape: { kind: 'box', halfExtents: [girth * hx, tall * hy, girth * hz] },
-                position: [at.x, at.y + tall * hy * 0.96, at.z],
-                turn: heading,
-              }),
-            );
+            firm.add(row);
+            const shape: ColliderDesc = {
+              group: 'static',
+              shape: { kind: 'box', halfExtents: [girth * hx, tall * hy, girth * hz] },
+              position: [at.x, at.y + tall * hy * 0.96, at.z],
+              turn: heading,
+            };
+            const handle = physics.addCollider(shape);
+            plot.solids.push({ kind: k, x, z, girth, shape, handle });
           }
           const shade = (kind.shade ?? 0) * girth;
           if (shade > 0.16) {
@@ -406,6 +423,8 @@ export class Scenery implements GameSystem {
           const [a, b] = [rows[i], rows[j]];
           if (a && b) [rows[i], rows[j]] = [b, a];
         }
+        // What is solid comes first, so that thinning never leaves something there unseen.
+        rows.sort((a, b) => Number(firm.has(b)) - Number(firm.has(a)));
         grown[k] = new Float32Array(rows.flat());
       }
     }
@@ -438,14 +457,30 @@ export class Scenery implements GameSystem {
     };
   }
 
-  /** Leave out whatever would come up through the floor of a room. */
+  /** Leave out whatever would come up through the floor of a room, and let nobody walk into it. */
   private clearRooms(plot: Plot): void {
-    const { built } = this;
+    const { built, services } = this;
     const beside = built.filter(
       ({ position: [x, , z], size }) =>
         Math.hypot(x - plot.middle.x, z - plot.middle.z) < size * 1.5 + SQUARE,
     );
     const all = plot.grown ?? [];
+    const inside = (x: number, z: number, wide: number) =>
+      beside.some(
+        ({ position, size }) =>
+          Math.hypot(position[0] - x, position[2] - z) <
+          size * 1.32 + 0.4 + Math.min(1, wide * 0.4),
+      );
+    plot.firm = kinds.map(() => 0);
+    for (const solid of plot.solids) {
+      const stands = !inside(solid.x, solid.z, solid.girth);
+      if (stands) plot.firm[solid.kind] = (plot.firm[solid.kind] ?? 0) + 1;
+      if (stands) solid.handle ??= services?.physics.addCollider(solid.shape) ?? null;
+      else if (solid.handle) {
+        services?.physics.removeCollider(solid.handle);
+        solid.handle = null;
+      }
+    }
     if (!beside.length) {
       plot.shown = all;
       return;
@@ -456,12 +491,7 @@ export class Scenery implements GameSystem {
       for (let i = 0; i < rows.length; i += 16) {
         const [x, z] = [rows[i + 12] ?? 0, rows[i + 14] ?? 0];
         const wide = Math.hypot(rows[i] ?? 0, rows[i + 1] ?? 0, rows[i + 2] ?? 0);
-        const inside = beside.some(
-          ({ position, size }) =>
-            Math.hypot(position[0] - x, position[2] - z) <
-            size * 1.32 + 0.4 + Math.min(1, wide * 0.4),
-        );
-        if (!inside) kept.push(...rows.subarray(i, i + 16));
+        if (!inside(x, z, wide)) kept.push(...rows.subarray(i, i + 16));
       }
       return kept.length ? new Float32Array(kept) : null;
     });
@@ -552,7 +582,7 @@ export class Scenery implements GameSystem {
         if (!rows) continue;
         // Large things are never thinned, or a view would lose its shape on a slower machine.
         const part = kind.tall ? 1 : share;
-        const count = Math.ceil((rows.length / 16) * part);
+        const count = Math.max(plot.firm[k] ?? 0, Math.ceil((rows.length / 16) * part));
         if (metres < near + SQUARE * 0.71) {
           // The edge between the two shapes runs through this square.
           for (let at = 0; at < count * 16; at += 16) {
@@ -622,7 +652,8 @@ export class Scenery implements GameSystem {
     });
     if (!services) return;
     for (const plot of this.plots)
-      for (const solid of plot.solids.splice(0)) services.physics.removeCollider(solid);
+      for (const { handle } of plot.solids.splice(0))
+        if (handle) services.physics.removeCollider(handle);
     for (const { full, plain, material } of this.beds.splice(0)) {
       for (const mesh of [full, plain]) {
         services.render.remove(mesh);

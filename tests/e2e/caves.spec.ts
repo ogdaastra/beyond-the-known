@@ -1,4 +1,5 @@
 import { expect, test } from './play';
+import { observeStroke } from './hand-motion';
 import type { Mesh, MeshLambertMaterial, BufferGeometry } from 'three';
 import type { GameServices } from '../../src/contracts';
 type Host = Window & {
@@ -94,6 +95,7 @@ test('swimming straight up below the west roof leads back to air', async ({ page
   await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));
+  await observeStroke(page, 'diving');
   await page.evaluate(() => {
     const game = (window as Host).__BTK__;
     game?.render.setQuality('low');
@@ -109,11 +111,7 @@ test('swimming straight up below the west roof leads back to air', async ({ page
   });
   await page.keyboard.down('Space');
   try {
-    await page.waitForFunction(
-      () =>
-        ((window as Host).__BTK__?.render.view.scene.getObjectByName('open-glove')?.rotation.x ??
-          0) > 0.92,
-    );
+    await expect(page.locator('body')).toHaveAttribute('data-stroke', 'seen');
     await page.waitForFunction(
       () => ((window as Host).__BTK__?.render.camera.position.y ?? -1) > 0,
     );
