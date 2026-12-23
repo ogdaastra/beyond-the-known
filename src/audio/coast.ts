@@ -42,13 +42,15 @@ export function shoreLevel(
   return Math.min(ceiling, level / bankWeight);
 }
 
-// A broad fade from the sheltered path to the two exposed overlooks.
-// High ground and the eastern span catch a faster wind even away from the rim.
-export function windExposure([x, y, z]: Vec3, depth: number) {
+/**
+ * How much of the wind finds somebody. It blows hardest on high open ground, and hardly at all in a
+ * gully, under a ledge or down in a cave. `open` is how much of the sky the ground there can see.
+ */
+export function windExposure([, y]: Vec3, depth: number, open: number) {
   if (depth > 0) return 0;
-  const crest = Math.min((-z - 48) / 24, (y - 3) / 4, (x + 16) / 24);
-  const span = Math.min((x - 98) / 36, (y - 1) / 7);
-  return Math.max(0, Math.min(1, Math.max(crest, span, (y - 12) / 18)));
+  const high = Math.max(0, Math.min(1, (y - 9) / 21));
+  const swept = Math.max(0, Math.min(1, (open - 0.62) / 0.34));
+  return swept * high;
 }
 
 type Layer = keyof CoastTracks;

@@ -37,7 +37,7 @@ function reserved(): Place[] {
     for (const { location } of read<{ location?: { position: [number, number, number] } }[]>(
       `discoveries/${file}`,
     ))
-      if (location) out.push([...location.position, 3]);
+      if (location) out.push([location.position[0], NaN, location.position[2], 3.3]);
   for (const file of list('salvage'))
     for (const { at, below } of read<{ at: [number, number]; below?: number }[]>(`salvage/${file}`))
       out.push([at[0], below ?? NaN, at[1], 4]);

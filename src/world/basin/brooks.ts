@@ -8,6 +8,7 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import { z } from 'zod';
+import type { Vec3 } from '../../contracts';
 import type { CityServices } from '../city/mason';
 
 /**
@@ -128,6 +129,7 @@ export function brooks({ render }: Pick<CityServices, 'render'>, source = '/stre
   const time = { value: 0 };
   const sky = { value: day.clone() };
   const material = skin(time, sky);
+  let marks: { x: number; y: number; z: number; fast: number; fall: boolean; half: number }[] = [];
   const meshes: Mesh<BufferGeometry, MeshLambertMaterial>[] = [];
   let gone = false;
   const ready = fetch(source)
@@ -140,6 +142,17 @@ export function brooks({ render }: Pick<CityServices, 'render'>, source = '/stre
         mesh.name = `brook-${name}`;
         meshes.push(mesh);
         render.add(mesh, 'world');
+        marks.push(
+          ...rows.map(([x = 0, y = 0, z = 0, , , right = 0, left = 0, , fast = 0], i) => ({
+            x,
+            y,
+            z,
+            fast,
+            half: Math.min(right, left),
+            // In the air there is nothing to run over.
+            fall: fast >= 1 && y - (rows[i + 1]?.[1] ?? y) > 0.8,
+          })),
+        );
       }
     })
     .catch((error: unknown) => {
@@ -147,12 +160,43 @@ export function brooks({ render }: Pick<CityServices, 'render'>, source = '/stre
     });
   return {
     ready,
+    /** All of the water that can be heard from here, as one sound. `right` is where that ear is. */
+    heard([x, y, z]: Vec3, [rx, rz]: readonly [number, number]) {
+      let [sum, side, rush] = [0, 0, 0];
+      for (const mark of marks) {
+        const [dx, dy, dz] = [mark.x - x, mark.y - y, mark.z - z];
+        const far2 = dx * dx + dy * dy + dz * dz;
+        if (far2 > 14400) continue;
+        // A fall is heard right across the meadow. A brook is not heard from the next field.
+        const force = mark.fall ? 5 : 0.03 + 0.5 * mark.fast;
+        const share = (force / (far2 + 6)) * (mark.fall ? 1 : Math.max(0, 1 - far2 / 1600));
+        sum += share;
+        rush += mark.fall ? share : 0;
+        side += (share * (dx * rx + dz * rz)) / Math.sqrt(far2 + 4);
+      }
+      if (sum <= 0) return { level: 0, side: 0, rush: 0 };
+      return {
+        level: Math.min(1, 1.15 * Math.sqrt(sum)),
+        side: (0.8 * side) / sum,
+        rush: rush / sum,
+      };
+    },
+    /** Metres of water over the ground there. */
+    wading([x, y, z]: Vec3): number {
+      for (const mark of marks) {
+        const far = Math.hypot(mark.x - x, mark.z - z);
+        if (!mark.fall && far < Math.max(0.9, mark.half) && mark.y > y - 0.1 && mark.y < y + 1.5)
+          return mark.y - y;
+      }
+      return 0;
+    },
     update(seconds: number, daylight: number) {
       time.value = seconds % 3600;
       sky.value.lerpColors(night, day, daylight);
     },
     dispose() {
       gone = true;
+      marks = [];
       for (const mesh of meshes.splice(0)) {
         render.remove(mesh);
         mesh.geometry.dispose();

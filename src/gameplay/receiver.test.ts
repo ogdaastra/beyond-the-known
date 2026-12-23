@@ -1,7 +1,7 @@
 import { PerspectiveCamera } from 'three';
 import { discoveryDefinitionSchema } from '../contracts';
 import { it, expect, vi } from 'vitest';
-import { Receiver, bearingLabel } from './receiver';
+import { Receiver } from './receiver';
 
 function setup(submerged = false, toggle = false) {
   const camera = new PerspectiveCamera();
@@ -20,7 +20,7 @@ function setup(submerged = false, toggle = false) {
 it('retains the existing bearing until offshore ground confirms water and survives eviction', () => {
   const receiver = new Receiver();
   const camera = new PerspectiveCamera();
-  camera.position.set(-48, -7, -32);
+  camera.position.set(-46, -19, -88);
   const clock = { elapsed: 0, paused: false };
   let ready = false;
   const definition = discoveryDefinitionSchema.parse({
@@ -31,7 +31,7 @@ it('retains the existing bearing until offshore ground confirms water and surviv
     observation: 'Test',
     type: 'signal',
     trigger: 'scan',
-    location: { position: [-48, -7, -42], radius: 5 },
+    location: { position: [-46, -19, -98], radius: 5 },
     spoilerTier: 0,
   });
   receiver.init({
@@ -42,7 +42,7 @@ it('retains the existing bearing until offshore ground confirms water and surviv
     render: { camera },
     world: {
       sampleWater: ([, , z]) => ({
-        submerged: z !== -42 || ready,
+        submerged: z !== -98 || ready,
         depth: 7,
         current: null,
         surfaceY: 0,
@@ -126,15 +126,6 @@ it('keeps a distant pulse spatial without applying distance twice', () => {
   clock.elapsed = 2.4;
   receiver.update();
   expect(play).toHaveBeenCalledOnce();
-});
-
-it('calibrates bearings in the view plane even at the poles', () => {
-  const label = (x: number, y: number, z: number) =>
-    bearingLabel({ strength: 1, direction: [x, y, z] });
-  expect(label(0, 0, -1)).toBe('CENTRE  ·  LEVEL');
-  expect(label(1, -1, 0)).toBe('R 90°  ·  DOWN 45°');
-  expect(label(-1, 0, -1)).toBe('L 45°  ·  LEVEL');
-  expect(label(0, 1, 0)).toBe('CENTRE  ·  UP 90°');
 });
 
 it('doubles submerged deep gain and limits near-field pulses', () => {

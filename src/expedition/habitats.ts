@@ -147,7 +147,8 @@ export interface Pose {
 
 /** What the builder can find out about the place it is aimed at. */
 export interface Ground {
-  heightAt(x: number, z: number): number | null;
+  /** The highest ground there, or the highest that is not above `below`, as in a cave. */
+  heightAt(x: number, z: number, below?: number): number | null;
   /** Metres of open sea above a point, or 0. */
   depthAt(position: Vec3): number;
   /** Something solid, other than the ground, stands inside this turned box. */
@@ -155,6 +156,9 @@ export interface Ground {
   /** Gathering sites of one kind. */
   sites(deposit: string): readonly (readonly [number, number])[];
 }
+
+/** Rock that starts this far over a floor or an eye is a roof, and not the ground there. */
+export const OVER = 3.2;
 
 export interface KeepOut {
   readonly at: readonly [number, number];
@@ -412,7 +416,7 @@ export class Habitats {
     const zz = aim.eye[2] + dz * distance;
     // An opening faces the player. Each turn after that is a twelfth of a circle.
     const heading = Math.atan2(-dz, dx) + (aim.turns * Math.PI) / 12;
-    const foot = heights(x, zz, heading, shape.foot, ground);
+    const foot = heights(x, zz, heading, shape.foot, ground, aim.eye[1] + OVER);
     const floor = (foot?.high ?? aim.feet[1]) + FLOOR_CLEARANCE;
     const origin: Vec3 = [x, floor, zz];
     const piece = {
@@ -450,8 +454,8 @@ export class Habitats {
     const x = aim.eye[0] + dx * distance;
     const zz = aim.eye[2] + dz * distance;
     const angle = Math.atan2(-dz, dx) + (aim.turns * Math.PI) / 12;
-    const foot = heights(x, zz, angle, shape.foot, ground);
-    const y = ground.heightAt(x, zz) ?? aim.feet[1];
+    const foot = heights(x, zz, angle, shape.foot, ground, aim.eye[1] + OVER);
+    const y = ground.heightAt(x, zz, aim.eye[1] + OVER) ?? aim.feet[1];
     let home: Home | null = null;
     let closest = CABLE;
     for (const other of this.homes) {
@@ -517,7 +521,8 @@ export class Habitats {
       const [dx, dz] = level(aim.look);
       const origin: Vec3 = [
         aim.eye[0] + dx * 2.6,
-        (ground.heightAt(aim.eye[0] + dx * 2.6, aim.eye[2] + dz * 2.6) ?? aim.feet[1]) + 0.02,
+        (ground.heightAt(aim.eye[0] + dx * 2.6, aim.eye[2] + dz * 2.6, aim.eye[1] + OVER) ??
+          aim.feet[1]) + 0.02,
         aim.eye[2] + dz * 2.6,
       ];
       const piece = {
@@ -604,7 +609,7 @@ export class Habitats {
       return {
         module,
         home: null,
-        origin: [x, (ground.heightAt(x, zz) ?? feet[1]) + 0.02, zz],
+        origin: [x, (ground.heightAt(x, zz, feet[1] + OVER) ?? feet[1]) + 0.02, zz],
         heading: facing,
         piece: nowhere,
         pose: { x: 0, y: 0, z: 0, angle: 0 },
@@ -734,13 +739,16 @@ export class Habitats {
       const gapX = Math.max(foot.x0 - px, 0, px - foot.x1);
       const gapZ = Math.max(foot.z0 - pz, 0, pz - foot.z1);
       if (Math.hypot(gapX, gapZ) >= radius) continue;
-      if (under && base - (ground.heightAt(at[0], at[1]) ?? base) > HEADROOM) continue;
+      if (under && base - (ground.heightAt(at[0], at[1], base + OVER) ?? base) > HEADROOM) continue;
       return reason ?? 'This place should stay as it is.';
     }
 
     const [cx, , cz] = frame.toWorld(pose.x, 0, pose.z);
-    const land = heights(cx, cz, heading + pose.angle, foot, ground, shape);
-    if (!land) return 'Go closer. The ground there is not mapped yet.';
+    const land = heights(cx, cz, heading + pose.angle, foot, ground, base + OVER, shape);
+    if (!land)
+      return ground.heightAt(cx, cz) === null
+        ? 'Go closer. The ground there is not mapped yet.'
+        : 'The ground is in the way.';
     if (shape.inside) {
       if (land.high > base - 0.04) return 'The ground is in the way.';
       if (base - land.low > (home ? BRACED : LEGS))
@@ -758,7 +766,7 @@ export class Habitats {
       }
     }
     if (berth) {
-      const bed = heights(cx, cz, heading + pose.angle, berth, ground);
+      const bed = heights(cx, cz, heading + pose.angle, berth, ground, base + OVER);
       if (!bed) return 'Go closer. The ground there is not mapped yet.';
       if (bed.high > base + 0.2) return 'The sea bed is too high for a vehicle to dock there.';
       const at = this.held(frame, pose);
@@ -819,7 +827,7 @@ export class Habitats {
       const heights = [-0.7, 0.7].map((across) => {
         const [x, z] = spin(1.5 + run, across, pose.angle);
         const [wx, , wz] = home.toWorld(pose.x + x, 0, pose.z + z);
-        return ground.heightAt(wx, wz);
+        return ground.heightAt(wx, wz, y + OVER);
       });
       const [a = null, b = null] = heights;
       if (a === null || b === null) return 'steep';
@@ -1004,7 +1012,7 @@ function level([x, , z]: Vec3): readonly [number, number] {
 function reachOf({ eye, look, reach }: Aim, ground: Ground): number {
   const flat = Math.hypot(look[0], look[2]);
   for (let t = 0.5; t < reach + 4; t += 0.4) {
-    const height = ground.heightAt(eye[0] + look[0] * t, eye[2] + look[2] * t);
+    const height = ground.heightAt(eye[0] + look[0] * t, eye[2] + look[2] * t, eye[1] + OVER);
     if (height !== null && eye[1] + look[1] * t <= height) return t * flat;
   }
   return reach * 0.75;
@@ -1020,6 +1028,7 @@ function heights(
   angle: number,
   foot: Rect,
   ground: Ground,
+  below: number,
   shape: Pick<Shape, 'climb'> = {},
 ) {
   let low = Infinity;
@@ -1029,7 +1038,7 @@ function heights(
     for (let j = 0; j <= 6; j++) {
       const along = foot.x0 + ((foot.x1 - foot.x0) * i) / 6;
       const [dx, dz] = spin(along, foot.z0 + ((foot.z1 - foot.z0) * j) / 6, angle);
-      const y = ground.heightAt(x + dx, z + dz);
+      const y = ground.heightAt(x + dx, z + dz, below);
       if (y === null) return null;
       const under = y - floorAt(shape, along);
       low = Math.min(low, under);

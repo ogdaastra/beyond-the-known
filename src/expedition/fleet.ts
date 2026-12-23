@@ -118,7 +118,7 @@ export interface Launch {
 
 /** What the slipway can find out about the water in front of the player. */
 export interface Waters {
-  heightAt(x: number, z: number): number | null;
+  heightAt(x: number, z: number, below?: number): number | null;
   /** Metres of open sea above a point, or 0. */
   depthAt(position: Vec3): number;
   /** Something solid, other than the ground, stands inside this turned box. */
@@ -160,7 +160,11 @@ export class Fleet {
         const fore = along * HULL.long;
         const wide = side * HULL.wide;
         const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
-        return waters.heightAt(x - sin * fore + cos * wide, z - cos * fore - sin * wide);
+        return waters.heightAt(
+          x - sin * fore + cos * wide,
+          z - cos * fore - sin * wide,
+          eye[1] + 3,
+        );
       }),
     );
     const known = beds.filter((bed) => bed !== null);

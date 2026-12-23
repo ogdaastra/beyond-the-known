@@ -230,8 +230,6 @@ export function scannerScreen() {
 export interface ScopeView {
   /** From 0 to 1, or null with nothing to hear. */
   readonly strength: number | null;
-  /** Where it comes from in the camera's space, or null before the set can tell. */
-  readonly bearing: { readonly x: number; readonly y: number } | null;
   readonly beat: number;
 }
 
@@ -241,9 +239,8 @@ export function receiverScope() {
   screen.mesh.position.set(0, 0.128, -0.0048);
   return {
     mesh: screen.mesh,
-    show({ strength, bearing, beat }: ScopeView) {
-      const at = bearing ? `${bearing.x.toFixed(2)},${bearing.y.toFixed(2)}` : '';
-      screen.show([strength?.toFixed(2), at, beat].join('|'), (pen, wide) => {
+    show({ strength, beat }: ScopeView) {
+      screen.show([strength?.toFixed(2), beat].join('|'), (pen, wide) => {
         const c = wide / 2;
         pen.strokeStyle = FAINT;
         pen.lineWidth = 2;
@@ -273,25 +270,6 @@ export function receiverScope() {
           else pen.lineTo(x, y);
         }
         pen.stroke();
-        if (bearing) {
-          // A wedge on the rim points the way to turn. Dead ahead it closes into a ring.
-          const off = Math.hypot(bearing.x, bearing.y);
-          pen.strokeStyle = pen.fillStyle = WARM;
-          pen.lineWidth = 5;
-          if (off < 0.06) {
-            pen.beginPath();
-            pen.arc(c, c, 24, 0, Math.PI * 2);
-            pen.stroke();
-          } else {
-            const [ux, uy] = [bearing.x / off, -bearing.y / off];
-            const tip = 86;
-            pen.beginPath();
-            pen.moveTo(c + ux * tip, c + uy * tip);
-            pen.lineTo(c + ux * (tip - 26) - uy * 14, c + uy * (tip - 26) + ux * 14);
-            pen.lineTo(c + ux * (tip - 26) + uy * 14, c + uy * (tip - 26) - ux * 14);
-            pen.fill();
-          }
-        }
         write(
           pen,
           strength === null ? '--' : String(Math.round(loud * 99)).padStart(2, '0'),

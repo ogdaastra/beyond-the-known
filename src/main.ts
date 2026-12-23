@@ -4,8 +4,9 @@
  *
  * As each workstream lands its real implementation, swap the stub here in one line.
  */
-import { BoxGeometry, Mesh, MeshStandardMaterial } from 'three';
+import { BoxGeometry, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import {
+  SYSTEM_ORDER,
   discoveryId,
   entityId,
   regionId,
@@ -42,6 +43,7 @@ import texture from '../assets/audio/story-air.ogg?url';
 import { StoryScore } from './audio/score';
 import {
   createNullAudio,
+  BrookVoice,
   FlowVoice,
   MachineVoices,
   Music,
@@ -723,6 +725,7 @@ async function boot(): Promise<void> {
         onLadder: (feet) => !!habitats?.onLadder(feet),
         aboard,
         towing: () => player.towing,
+        wading: (feet) => stones?.fresh.wading(feet) ?? 0,
         lamp: () => !!gear.shining,
         scan: () => scanning(),
       },
@@ -730,6 +733,29 @@ async function boot(): Promise<void> {
     );
     audio.attach(space, space);
     audio.attach(flow);
+    if (stones) {
+      const right = new Vector3();
+      const brook = new BrookVoice(() => {
+        const { camera } = render;
+        const { x, y, z } = camera.position;
+        if (clock.paused || world.sampleWater([x, y, z]).submerged || aboard())
+          return { level: 0, side: 0, rush: 0 };
+        right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+        return stones.fresh.heard([x, y, z], [right.x, right.z]);
+      });
+      audio.attach(brook);
+      let lookIn = 0;
+      systems.push({
+        id: 'brook-voice',
+        order: SYSTEM_ORDER.audio + 4,
+        update(dt) {
+          lookIn -= dt;
+          if (lookIn > 0) return;
+          lookIn = 0.15;
+          brook.update();
+        },
+      });
+    }
     audio.attach(machines);
     systems.push(space, machines, own);
   }
@@ -919,7 +945,6 @@ async function boot(): Promise<void> {
       {
         scan: () => recorder?.progress ?? 0,
         signal: () => receiver.reading,
-        calibrated,
         hour: () => (sky ? hourAt(sky.seconds) : null),
         lungs: () => diver?.lungs ?? null,
         handling: (item) => {

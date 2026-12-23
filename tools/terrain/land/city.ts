@@ -21,11 +21,13 @@ import { clamp, noise, rough, smooth } from '../noise';
 import {
   blob,
   bore,
+  chamber,
   cutting,
   mesa,
   outline,
   passage,
   road,
+  shaft,
   type P2,
   type Piece,
   type Step,
@@ -183,6 +185,10 @@ const clear = ({ at, half }: Way, lean = 0.25): Piece =>
     { lean, wild: 0, top: 70 },
   );
 
+/** A square hole from its floor to the open air. */
+const pit = ([x, z]: Vec2, wide: number, deep: number, floor: number): Piece =>
+  chamber([x, floor, z], [x + wide, 60, z + deep], { spare: 0, k: 0.2 });
+
 export function pieces(): Piece[] {
   const list: Piece[] = [];
   // Buttresses against the cut sides of the courts, with softer beds between them.
@@ -212,6 +218,24 @@ export function pieces(): Piece[] {
     }),
     ...ways.filter(({ id }) => id !== 'lee_road').map((way) => clear(way)),
     clear(archive.way),
+    // What is under the courts and the great roof is open to the sky as far as the rock goes. The
+    // old stone lines it and roofs it over.
+    ...[undercroft, backWay, cisternWay].map((way) => clear(way, 0.05)),
+    shaft([cistern.at[0], cistern.at[2]], {
+      floor: cistern.at[1],
+      top: 40,
+      low: cistern.half,
+      high: cistern.half + 1.6,
+      wild: 0,
+      k: 0.2,
+    }),
+    pit([quay.at[0] - quay.half, quay.at[2] - quay.half], quay.half * 2, quay.half * 2, quay.at[1]),
+    pit(
+      archive.min,
+      archive.max[0] - archive.min[0],
+      archive.max[1] - archive.min[1],
+      archive.floor,
+    ),
     // The mouth of the channel, where it comes out of the cliff.
     passage(
       [

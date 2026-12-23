@@ -53,8 +53,6 @@ export interface KitSenses {
   /** How far a recording has got, from 0 to 1. */
   readonly scan: () => number;
   readonly signal: () => { readonly strength: number; readonly direction: Vec3 } | null;
-  /** Whether the receiver can tell where a signal comes from. */
-  readonly calibrated: () => boolean;
   /** The local time in hours, from 0 to 24. */
   readonly hour: () => number | null;
   /** The breath that lets the bubbles go. Only read under water. */
@@ -831,14 +829,7 @@ export class HandRig {
     }
     if (receiver.visible) {
       const signal = senses.signal();
-      let bearing: { x: number; y: number } | null = null;
-      if (signal && senses.calibrated()) {
-        const [x, y, z] = signal.direction;
-        // Behind counts as all the way round, on whichever side is nearer.
-        const off = Math.hypot(x, y) || 1;
-        bearing = z > 0 ? { x: x / off, y: y / off } : { x, y };
-      }
-      this.scope.show({ strength: signal?.strength ?? null, bearing, beat: this.beat });
+      this.scope.show({ strength: signal?.strength ?? null, beat: this.beat });
     }
     const { strain } = this;
     if (this.alert && now > this.alert.until) this.alert = null;

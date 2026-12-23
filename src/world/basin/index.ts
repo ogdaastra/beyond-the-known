@@ -98,6 +98,8 @@ export function mountBasin(
   let last = -1;
 
   return {
+    /** Fresh water, to the ear and underfoot. */
+    fresh,
     update(dt: number, seconds: number, still: boolean, eye: Vec3, daylight = 1): void {
       fresh.update(seconds, daylight);
       if (!block && sunk < 1) {

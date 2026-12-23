@@ -627,7 +627,7 @@ export class Vehicles implements GameSystem, AirPocket {
     let spare: Vec3 | null = null;
     for (const step of steps) {
       const at = this.point(position, heading, step);
-      const floor = world.heightAt(at[0], at[2]);
+      const floor = world.heightAt(at[0], at[2], at[1] + 1.2);
       if (floor === null) continue;
       const feet: Triple = [at[0], Math.max(at[1] - 0.9, floor + 0.06), at[2]];
       spare ??= feet;

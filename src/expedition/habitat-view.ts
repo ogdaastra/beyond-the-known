@@ -24,7 +24,7 @@ import { fish, sprout, sprouts, tankWater } from './habitat-fittings';
 import { Batch, beamFrom, doorLeaf, layers, type Layer, type ModelShop } from './habitat-models';
 import { beneath, legsOf, type Leg } from './habitat-legs';
 import { CEILING, DOOR_HALF, floorAt, indoors, spin, type Rect } from './habitat-shapes';
-import type { Ground, Habitats, Home, Piece } from './habitats';
+import { OVER, type Ground, type Habitats, type Home, type Piece } from './habitats';
 import { Dressing, DressingShapes } from './home-dressing';
 import { YOUNG } from './home-life';
 
@@ -308,7 +308,10 @@ export class HomeView {
   private under(ground: LitGround, x: number, z: number, fallback: number): number {
     const { home } = this;
     const [wx, , wz] = home.toWorld(x, 0, z);
-    return (ground.heightAt(wx, wz) ?? home.origin[1] + fallback) - home.origin[1];
+    return (
+      (ground.heightAt(wx, wz, home.origin[1] + fallback + OVER) ?? home.origin[1] + fallback) -
+      home.origin[1]
+    );
   }
 
   /** Legs, ramps and cables. All of them are cut to the ground they stand on. */

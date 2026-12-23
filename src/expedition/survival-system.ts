@@ -149,7 +149,8 @@ export class SurvivalSystem implements GameSystem {
     this.roofIn -= dt;
     if (this.roofIn <= 0) {
       this.roofIn = ROOF_SECONDS;
-      this.roof = !depth && services.physics.raycast(eye, up, ROOF_METRES, ['static']) !== null;
+      this.roof =
+        !depth && services.physics.raycast(eye, up, ROOF_METRES, ['static', 'terrain']) !== null;
     }
     let vent = Infinity;
     let ventReach = 1;
@@ -360,7 +361,7 @@ export class SurvivalSystem implements GameSystem {
 
   /** Where a bag ends up: on the ground, or hanging in water a bare suit can go back to. */
   private resting({ world, physics }: GameServices, [x, y, z]: Vec3): Vec3 {
-    const feet = Math.max(y - 1.6, world.heightAt(x, z) ?? -Infinity);
+    const feet = Math.max(y - 1.6, world.heightAt(x, z, y) ?? -Infinity);
     const rise = 3 - SUIT_METRES - feet;
     if (rise > 0 && !physics.raycast([x, y, z], up, rise + 1, ['terrain', 'static']))
       return [x, feet + rise, z];
