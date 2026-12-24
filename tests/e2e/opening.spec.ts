@@ -20,6 +20,7 @@ test('new game stages an opening without captions, replay returns to pause, cont
   await step.click();
   await opening.getByRole('button', { name: 'Explore' }).click();
   await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Keybinds', exact: true }).click();
   const replay = page.getByRole('button', { name: 'Replay opening' });
   await replay.click();
   await page.keyboard.press('Escape');

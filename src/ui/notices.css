@@ -45,6 +45,8 @@
   border-color: var(--gold);
 }
 .hud-notification[data-kind='found'] {
+  /* Over the captions. */
+  order: -1;
   display: flex;
   align-items: center;
   gap: 0.85em;

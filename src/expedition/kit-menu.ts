@@ -277,7 +277,14 @@ export class KitMenu implements GameSystem {
     if (services.findings)
       this.findings = new FindingsPage(services.findings, {
         ...(homes && { homes }),
-        ...(plan && { expedition: { nodes: (host: PageHost) => plan(() => host.redraw()) } }),
+        ...(plan && {
+          expedition: {
+            nodes: (host: PageHost) =>
+              plan(() => {
+                host.redraw();
+              }),
+          },
+        }),
       });
     heading.id = 'kit-title';
     dialog.setAttribute('aria-labelledby', heading.id);

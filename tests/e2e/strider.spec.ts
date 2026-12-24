@@ -116,7 +116,7 @@ test('a Strider is put together, boarded and driven, and its cabin rolls on by i
       itm_fused_glass: 3,
     }),
   });
-  await page.keyboard.press('v');
+  await page.keyboard.press('r');
   await menu(page).getByRole('button', { name: 'Strider' }).click();
   await expect(menu(page)).toContainText('Wades 1.3 metres');
   await menu(page).getByRole('button', { name: 'Put together', exact: true }).click();

@@ -28,8 +28,7 @@ test('pause stops simulation, manages focus and applies accessible settings', as
   const before = await read();
   expect(before.paused).toBe(true);
   await page.keyboard.press('Tab');
-  await expect(menu.getByRole('button', { name: 'Journal', exact: true })).toBeFocused();
-  await page.keyboard.press('Tab');
+  await expect(menu.getByRole('button', { name: 'Settings', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(menu).toHaveAccessibleName('Settings');
   await expect(menu.getByLabel('Reduce motion')).toBeChecked();
@@ -58,15 +57,15 @@ test('key capture cancels, changes alternate bindings and honours a rebound paus
   await enterGame(page);
   await page.getByRole('button', { name: 'Pause' }).click();
   const menu = page.getByRole('dialog');
-  await menu.getByRole('button', { name: 'Key bindings', exact: true }).click();
+  await menu.getByRole('button', { name: 'Keybinds', exact: true }).click();
   const forward = menu.getByRole('button', { name: 'Move forward: KeyW' });
   await forward.click();
   await page.keyboard.press('Escape');
   await expect(forward).toHaveText('W');
   await expect(forward).toHaveAttribute('title', 'KeyW');
   await menu.getByRole('button', { name: 'Move forward: ArrowUp' }).click();
-  await page.keyboard.press('KeyR');
-  await expect(menu.getByRole('button', { name: 'Move forward: KeyR' })).toBeVisible();
+  await page.keyboard.press('KeyU');
+  await expect(menu.getByRole('button', { name: 'Move forward: KeyU' })).toBeVisible();
   await expect(forward).toBeVisible();
   await menu.getByRole('button', { name: 'Pause: Escape' }).click();
   await page.keyboard.press('KeyP');
@@ -74,8 +73,8 @@ test('key capture cancels, changes alternate bindings and honours a rebound paus
   await menu.getByText('Resume').click();
   await page.keyboard.press('KeyP');
   await expect(menu).toBeVisible();
-  await menu.getByRole('button', { name: 'Key bindings', exact: true }).click();
-  await menu.getByText('Reset bindings').click();
+  await menu.getByRole('button', { name: 'Keybinds', exact: true }).click();
+  await menu.getByText('Reset keybinds').click();
   await expect(menu.getByRole('button', { name: 'Move forward: ArrowUp' })).toBeVisible();
   await expect(menu.getByRole('button', { name: 'Pause: Escape' })).toBeVisible();
 });
@@ -92,11 +91,10 @@ test('settings and keys use the active IndexedDB slot across reloads', async ({ 
   await menu.getByLabel('Field of view').press('ArrowRight');
   await menu.getByLabel('Invert vertical look').check();
   await page.keyboard.press('Escape');
-  await menu.getByRole('button', { name: 'Key bindings', exact: true }).click();
+  await menu.getByRole('button', { name: 'Keybinds', exact: true }).click();
   await menu.getByRole('button', { name: 'Move forward: KeyW' }).click();
-  await page.keyboard.press('KeyR');
+  await page.keyboard.press('KeyU');
   await page.keyboard.press('Escape');
-  await expect(menu.locator('.save-controls')).toBeVisible();
   // A queued read waits for the last automatic write before navigating away.
   await page.evaluate(async () => {
     await (window as Window & { __BTK__?: GameServices }).__BTK__?.persistence.list();
@@ -112,8 +110,8 @@ test('settings and keys use the active IndexedDB slot across reloads', async ({ 
   await expect(menu.getByLabel('Field of view')).toHaveValue('71');
   await expect(menu.getByLabel('Invert vertical look')).toBeChecked();
   await page.keyboard.press('Escape');
-  await menu.getByRole('button', { name: 'Key bindings', exact: true }).click();
-  await expect(menu.getByRole('button', { name: 'Move forward: KeyR' })).toBeVisible();
+  await menu.getByRole('button', { name: 'Keybinds', exact: true }).click();
+  await expect(menu.getByRole('button', { name: 'Move forward: KeyU' })).toBeVisible();
 });
 
 test('mouse look clears the corners but keeps captions and pause controls accessible', async ({
@@ -150,9 +148,9 @@ test('mouse look clears the corners but keeps captions and pause controls access
   const menu = page.getByRole('dialog', { name: 'Paused' });
   await expect(menu.getByRole('button', { name: 'Resume' })).toBeFocused();
   await expect(menu.locator('.pause-context')).toContainText('return to mouse look');
-  await expect(saves).toBeVisible();
-  await saves.press('Enter');
-  await expect(menu.getByText('Save now')).toBeVisible();
+  // From the pause menu they are a page of it.
+  await menu.getByRole('button', { name: 'Saves', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Saves' }).getByText('Save now')).toBeVisible();
 });
 
 test('a failed checkpoint keeps a visible warning during mouse look', async ({ page }) => {

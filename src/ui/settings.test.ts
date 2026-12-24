@@ -79,3 +79,26 @@ it('puts no words in the view of any older journey, and keeps the choice of a ne
   provider.restore(provider.parse(chosen));
   expect(settings.values).toMatchObject({ commentary: true, controlHints: true });
 });
+
+it('frees V for the pack in the keys of an older save', () => {
+  const settings = setup();
+  const provider = settings.provider(() => {});
+  const { bindings, ...rest } = provider.capture();
+  const [step] = provider.migrations.filter(({ from }) => from === 3);
+  const after = (keys: object) =>
+    provider.parse(step?.migrate({ ...rest, bindings: { ...bindings, ...keys } })).bindings;
+  // Where V built things, it opens the pack, and I still does.
+  expect(after({ build: ['KeyV'], inventory: ['KeyI'] })).toMatchObject({
+    build: ['KeyR'],
+    inventory: ['KeyV', 'KeyI'],
+  });
+  // A key that somebody chose for either is left alone.
+  expect(after({ build: ['KeyK'], inventory: ['KeyO'] })).toMatchObject({
+    build: ['KeyK'],
+    inventory: ['KeyO'],
+  });
+  // R may have been given away before it had this use.
+  expect(after({ build: ['KeyV'], inventory: ['KeyI'], scan: ['KeyR'] }).build).not.toContain(
+    'KeyR',
+  );
+});

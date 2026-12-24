@@ -71,11 +71,16 @@ export class MaterialsPage implements KitPage {
     return [main, panel];
   }
 
-  /** The recipes that are known, by what they make. */
+  /** The recipes that are known, and those of whatever was found, by what they make. */
   private recipes(): Map<string, RecipeDefinition[]> {
-    const { kit } = this;
+    const { kit, guide } = this;
     const makes = new Map<string, RecipeDefinition[]>();
-    for (const recipe of [...kit.known(), ...kit.known('galley')]) {
+    const known = [...kit.known(), ...kit.known('galley')];
+    // Somebody who has one in the hand can see what went into it.
+    const seen = [...kit.recipes.values()].filter(
+      (recipe) => !recipe.deprecated && !kit.knows(recipe) && guide.found(recipe.result.item),
+    );
+    for (const recipe of [...known, ...seen]) {
       const { item } = recipe.result;
       makes.set(item, [...(makes.get(item) ?? []), recipe]);
     }
@@ -130,11 +135,31 @@ export class MaterialsPage implements KitPage {
     // Straight under its name: it is what somebody comes to this page for.
     const made = makes.flatMap((recipe, i) => {
       const { result, power, station } = recipe;
+      const known = kit.knows(recipe);
+      const parts = kit
+        .tally(recipe.ingredients)
+        .filter(({ item: part }) => known || guide.found(part));
+      const hidden = recipe.ingredients.length - parts.length;
       const each = result.count > 1 ? ` for ${String(result.count)}` : '';
       return [
         el('h4', '', `${i ? 'Or from' : 'Made from'}${each}`),
-        needsList(kit, kit.tally(recipe.ingredients)),
-        el('p', 'kit-source', `At a ${station ?? 'fabricator'}, for ${String(power)} charge.`),
+        ...(parts.length ? [needsList(kit, parts)] : []),
+        ...(hidden
+          ? [
+              el(
+                'p',
+                'kit-hint',
+                `${String(hidden)} ${hidden === 1 ? 'part' : 'parts'} of it not found yet.`,
+              ),
+            ]
+          : []),
+        el(
+          'p',
+          'kit-source',
+          known
+            ? `At a ${station ?? 'fabricator'}, for ${String(power)} charge.`
+            : 'How to make it is not known yet.',
+        ),
       ];
     });
     nodes.splice(1, 0, ...made);
@@ -144,7 +169,7 @@ export class MaterialsPage implements KitPage {
       .map(({ result }) => kit.name(result.item));
     if (uses.length) nodes.push(el('p', 'kit-uses', `Used in ${[...new Set(uses)].join(', ')}.`));
     // The way to a recipe is only worth following from the first one.
-    const [first] = makes;
+    const first = makes.find((recipe) => kit.knows(recipe));
     if (first) {
       const on = kit.tracked === first.id;
       nodes.push(

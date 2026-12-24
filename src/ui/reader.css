@@ -9,12 +9,18 @@
   box-sizing: border-box;
   width: min(31em, 40vw);
   padding: 1.15em 1.4em;
-  font:
-    calc(1rem * var(--text-scale, 1))/1.45 system-ui,
-    sans-serif;
-  color: #fffae9;
-  background: linear-gradient(125deg, #071929fa, #0b2632ed);
-  border-top: 2px solid var(--accent);
+  font: calc(1rem * var(--text-scale, 1))/1.45 var(--face);
+  color: #f2f9ff;
+  /* The blue glass of the pills at the top, with more behind the words. */
+  border: 1px solid rgb(178 218 255 / 34%);
+  border-radius: 1.4em;
+  background:
+    linear-gradient(to bottom, rgb(214 236 255 / 20%), rgb(214 236 255 / 3%) 5em, transparent),
+    rgb(12 46 94 / 74%);
+  box-shadow:
+    0 0.6em 2em rgb(6 30 70 / 36%),
+    inset 0 1px 0 rgb(235 247 255 / 36%);
+  backdrop-filter: blur(16px) saturate(1.4);
   pointer-events: none;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -45,9 +51,7 @@
   letter-spacing: 0.1em;
 }
 .story-reader h2 {
-  font:
-    400 1.45em/1.17 Georgia,
-    serif;
+  font: 600 1.35em/1.2 var(--face);
   margin: 0.4em 0;
 }
 .story-copy {
@@ -65,7 +69,7 @@
 .story-progress i {
   flex: 1;
   height: 2px;
-  background: #43616b;
+  background: rgb(190 224 255 / 28%);
 }
 .story-progress [data-read] {
   background: var(--accent);
@@ -106,10 +110,6 @@
 
 .story-reader[data-kind='sequence'] {
   --accent: #ffe2ab;
-  background: linear-gradient(122deg, #031522fa, #16293bf2);
-  border-top: 0;
-  border-inline-start: 3px solid var(--accent);
-  box-shadow: 0 0.5em 2em #01101b40;
 }
 .story-reader[data-kind='sequence'] h2 {
   color: var(--accent);
