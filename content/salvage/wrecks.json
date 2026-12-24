@@ -33,7 +33,6 @@
           }
         ],
         "toolTier": 1,
-        "blueprint": "veh_strider",
         "note": "Folded inside the hub, a drawing: six wheels, two seats' worth of cabin, and a door at the back. Not a scout."
       },
       {
@@ -64,8 +63,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_long_tongs",
-        "note": "Scout 1 of 3. Task: walk ahead and take samples. Hot samples need the long tongs."
+        "note": "Scout 1 of 3. Task: walk ahead and take samples."
       }
     ]
   },
@@ -121,8 +119,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_sounder",
-        "note": "Relay 1 of 2. Task: listen, and pass it on. Carries a spare copy of the sounder plan."
+        "note": "Relay 1 of 2. Task: listen, and pass it on."
       }
     ]
   },
@@ -177,8 +174,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_timed_fans",
-        "note": "Drone 1 of 4. Task: draw the coast from above. Fan timing was changed before it flew."
+        "note": "Drone 1 of 4. Task: draw the coast from above."
       }
     ]
   },
@@ -221,7 +217,6 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_wide_frame",
         "note": "Case 1 of 3. Sealed for deep water. Let the pressure out before the lid."
       }
     ]
@@ -273,7 +268,6 @@
           }
         ],
         "toolTier": 2,
-        "blueprint": "veh_atlas",
         "note": "A drawing was packed round the plates: two legs, two arms and a window. The weight is written beside it, and underlined."
       },
       {
@@ -281,7 +275,6 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_long_tongs",
         "note": "Shell 1 of 2. Carried scouts and their hand tools. The tiles come off with a pick."
       }
     ]
@@ -320,7 +313,6 @@
           }
         ],
         "toolTier": 1,
-        "blueprint": "veh_strider",
         "note": "The hub is stamped as a spare for something four times the size. Its arms are drawn on the back of the cover."
       },
       {
@@ -351,8 +343,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_wide_frame",
-        "note": "Scout 2 of 3. Stopped with a full hold. The frame it carried was wide enough for two packs."
+        "note": "Scout 2 of 3. Stopped with a full hold."
       }
     ]
   },
@@ -395,8 +386,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_trench_frame",
-        "note": "Case 2 of 3. Contents: deep hull drawings, first half."
+        "note": "Case 2 of 3. Contents: spares for deep hulls."
       }
     ]
   },
@@ -447,8 +437,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_trench_frame",
-        "note": "Drone 2 of 4. Went under when its aerial broke. Holds the second half of the deep hull drawings."
+        "note": "Drone 2 of 4. Went under when its aerial broke. It was following crates down to the bottom."
       }
     ]
   },
@@ -486,7 +475,6 @@
           }
         ],
         "toolTier": 1,
-        "blueprint": "veh_strider",
         "note": "The crew's note is still in the hub: these wheels were the test. The one to ride in was never sent for."
       },
       {
@@ -511,7 +499,6 @@
             "count": 2
           }
         ],
-        "blueprint": "veh_atlas",
         "note": "The arm was a trial piece. Its drawing goes on past the elbow to a shoulder as wide as this rover."
       },
       {
@@ -519,8 +506,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_trench_frame",
-        "note": "Scout 3 of 3. Climbed further than it was built to. Carries a spare half of the deep hull drawings."
+        "note": "Scout 3 of 3. Climbed further than it was built to."
       }
     ]
   },
@@ -572,8 +558,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_timed_fans",
-        "note": "Relay 2 of 2. Still upright. Its last job was to pass on new fan timing."
+        "note": "Relay 2 of 2. Still upright. Its last job was to pass on where the heavy crates went down."
       }
     ]
   },
@@ -628,8 +613,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_fine_cutter",
-        "note": "Drone 3 of 4. Carried a fine cutter for taking slices of rock. The cutter is gone. The plan is not."
+        "note": "Drone 3 of 4. Carried a fine cutter for taking slices of rock. The cutter is gone."
       }
     ]
   },
@@ -666,7 +650,6 @@
           }
         ],
         "after": "valve",
-        "blueprint": "veh_atlas",
         "note": "Under the plates lies a sheet of joints: knees and hips, for something that stands five metres tall."
       },
       {
@@ -674,8 +657,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_hull_armour",
-        "note": "Case 3 of 3. Contents: plate for heavy hulls, and how to fit it."
+        "note": "Case 3 of 3. Contents: plate for heavy hulls."
       }
     ]
   },
@@ -726,7 +708,6 @@
           }
         ],
         "toolTier": 2,
-        "blueprint": "veh_horizon",
         "note": "A plan of rooms along a passage: a bunk, a galley, a bench. Under them, a bay with doors in its floor."
       },
       {
@@ -734,7 +715,6 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_fine_cutter",
         "note": "Shell 2 of 2. Missed the shelf and kept going. Carried cutting gear."
       }
     ]
@@ -790,8 +770,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_hull_armour",
-        "note": "Drone 4 of 4. Sent to look over the edge of the shelf. Holds a spare copy of the armour plan."
+        "note": "Drone 4 of 4. Sent to look over the edge of the shelf."
       }
     ]
   }

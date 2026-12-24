@@ -27,7 +27,8 @@
     "group": "equipment",
     "seconds": 4.5,
     "power": 12,
-    "unlock": "materials"
+    "unlock": "blueprint",
+    "fragments": 3
   },
   {
     "schemaVersion": 1,
@@ -57,7 +58,8 @@
     "group": "equipment",
     "seconds": 5.5,
     "power": 16,
-    "unlock": "materials"
+    "unlock": "blueprint",
+    "fragments": 3
   },
   {
     "schemaVersion": 1,
@@ -83,6 +85,7 @@
     "group": "equipment",
     "seconds": 4,
     "power": 8,
-    "unlock": "materials"
+    "unlock": "blueprint",
+    "fragments": 2
   }
 ]

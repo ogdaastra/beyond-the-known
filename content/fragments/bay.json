@@ -1,0 +1,345 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "frg_bay_1",
+    "pieces": [
+      {
+        "piece": "arc_cutter_case",
+        "model": "arc_cutter_case",
+        "blueprint": "rcp_arc_cutter",
+        "at": [-10.87, -3.69, 7.19],
+        "turn": [0.0631, -0.3919, -0.0131, -0.9177]
+      },
+      {
+        "piece": "swim_fins_part",
+        "model": "swim_fins_part",
+        "blueprint": "rcp_swim_fins",
+        "at": [-9.89, -3.92, 5.14],
+        "turn": [-0.0337, 0.996, -0.0693, -0.0447]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-9.42, -3.45, 8.57],
+        "turn": [-0.0341, 0.9966, -0.0547, -0.0506]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-11.26, -3.58, 8.62],
+        "turn": [-0.0559, 0.9033, -0.0322, 0.4242]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-8.62, -3.72, 6.08],
+        "turn": [0.0342, 0.5688, -0.0685, -0.8189]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_bay_2",
+    "pieces": [
+      {
+        "piece": "field_lamp_case",
+        "model": "field_lamp_case",
+        "blueprint": "rcp_field_lamp",
+        "at": [-50.02, -6.76, -9.28],
+        "turn": [0.0049, 0.9878, -0.0974, 0.1211]
+      },
+      {
+        "piece": "rebreather_part",
+        "model": "rebreather_part",
+        "blueprint": "rcp_rebreather",
+        "at": [-48.7, -7.22, -11.3],
+        "turn": [0.0663, 0.7687, -0.0426, -0.6348]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-49.87, -6.34, -7.08],
+        "turn": [-0.0748, 0.5418, -0.0748, 0.8338]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-51.19, -7.09, -11.15],
+        "turn": [0.0164, 0.9916, -0.077, 0.103]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_bay_3",
+    "pieces": [
+      {
+        "piece": "pack_frame_case",
+        "model": "pack_frame_case",
+        "blueprint": "rcp_pack_frame",
+        "at": [2.96, -7.14, -34.62],
+        "turn": [0.0522, -0.7334, 0.0505, -0.6759]
+      },
+      {
+        "piece": "field_lamp_part",
+        "model": "field_lamp_part",
+        "blueprint": "rcp_field_lamp",
+        "at": [3.57, -7.43, -36.71],
+        "turn": [-0.0366, 0.9977, -0.0547, 0.0184]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [4.86, -6.88, -33.76],
+        "turn": [-0.0774, 0.9451, -0.0684, -0.3101]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [2.69, -6.93, -33.07],
+        "turn": [0.001, 0.9468, -0.0582, 0.3166]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [5.09, -7.11, -36.12],
+        "turn": [-0.0427, 0.7289, -0.1042, -0.6753]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_bay_4",
+    "pieces": [
+      {
+        "piece": "swim_fins_case",
+        "model": "swim_fins_case",
+        "blueprint": "rcp_swim_fins",
+        "at": [-61.78, -10.38, -43.58],
+        "turn": [-0.0188, 0.8995, -0.0144, 0.4362]
+      },
+      {
+        "piece": "skimmer_part",
+        "model": "skimmer_part",
+        "blueprint": "rcp_skimmer",
+        "at": [-63.08, -10.53, -44.58],
+        "turn": [0.0073, 0.91, -0.0349, -0.413]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-61.96, -10.3, -41.53],
+        "turn": [-0.028, 0.7862, -0.0132, 0.6172]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-59.9, -10.29, -42.34],
+        "turn": [-0.0137, 0.9988, -0.0301, -0.035]
+      },
+      {
+        "piece": "straps",
+        "model": "prop_straps",
+        "at": [-63.81, -10.36, -42.25],
+        "turn": [-0.0188, 0.7787, -0.0111, 0.627]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_bay_5",
+    "pieces": [
+      {
+        "piece": "arc_cutter_part",
+        "model": "arc_cutter_part",
+        "blueprint": "rcp_arc_cutter",
+        "at": [16.51, -10.62, -87.71],
+        "turn": [-0.0095, 0.9468, -0.0012, 0.3217]
+      },
+      {
+        "piece": "pack_frame_part",
+        "model": "pack_frame_part",
+        "blueprint": "rcp_pack_frame",
+        "at": [14.43, -10.7, -88.68],
+        "turn": [-0.0078, 0.4804, 0.0055, 0.877]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [12.73, -10.75, -89.14],
+        "turn": [-0.0124, 0.1307, 0.0126, 0.9913]
+      },
+      {
+        "piece": "straps",
+        "model": "prop_straps",
+        "at": [14.56, -10.63, -87.27],
+        "turn": [-0.0039, -0.0241, 0.0087, 0.9997]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [17.89, -10.61, -89.02],
+        "turn": [-0.0064, 0.9313, -0.0027, 0.3643]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_bay_6",
+    "pieces": [
+      {
+        "piece": "rebreather_case",
+        "model": "rebreather_case",
+        "blueprint": "rcp_rebreather",
+        "at": [-25.15, -14.98, -118.28],
+        "turn": [0.0504, -0.9387, -0.0107, 0.3408]
+      },
+      {
+        "piece": "skimmer_case",
+        "model": "skimmer_case",
+        "blueprint": "rcp_skimmer",
+        "at": [-26.28, -15.09, -116.56],
+        "turn": [0.0174, -0.5266, 0.0189, 0.8498]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-23.45, -14.74, -117.92],
+        "turn": [0.0805, -0.994, -0.0002, 0.0743]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-24.43, -14.83, -119.79],
+        "turn": [0.0476, -0.6712, 0.0143, 0.7396]
+      },
+      {
+        "piece": "straps",
+        "model": "prop_straps",
+        "at": [-23.99, -14.82, -116.33],
+        "turn": [0.073, -0.991, 0.0055, 0.1123]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_bay_7",
+    "pieces": [
+      {
+        "piece": "swim_fins_part_2",
+        "model": "swim_fins_part",
+        "blueprint": "rcp_swim_fins",
+        "at": [-91.72, -13.6, -112.38],
+        "turn": [0.0145, 0.9202, -0.01, -0.391]
+      },
+      {
+        "piece": "skimmer_part_2",
+        "model": "skimmer_part",
+        "blueprint": "rcp_skimmer",
+        "at": [-92.54, -13.52, -109.99],
+        "turn": [-0.001, 0.9514, -0.0273, 0.3068]
+      },
+      {
+        "piece": "arc_cutter_case_2",
+        "model": "arc_cutter_case",
+        "blueprint": "rcp_arc_cutter",
+        "at": [-90.54, -13.73, -114.68],
+        "turn": [0.0402, 0.235, -0.0099, -0.9711]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-92.9, -13.44, -108.94],
+        "turn": [-0.0131, 0.8708, -0.0209, 0.4911]
+      },
+      {
+        "piece": "straps",
+        "model": "prop_straps",
+        "at": [-91.44, -13.49, -110.56],
+        "turn": [-0.0077, 0.671, -0.0308, 0.7408]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-93.09, -13.7, -114.05],
+        "turn": [0.0093, 0.9693, -0.0405, -0.2424]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_bay_8",
+    "pieces": [
+      {
+        "piece": "rebreather_part_2",
+        "model": "rebreather_part",
+        "blueprint": "rcp_rebreather",
+        "at": [38.87, -11.4, -124.74],
+        "turn": [-0.021, -0.6779, 0.0589, -0.7325]
+      },
+      {
+        "piece": "field_lamp_case_2",
+        "model": "field_lamp_case",
+        "blueprint": "rcp_field_lamp",
+        "at": [38.71, -11.4, -126.47],
+        "turn": [0.0797, 0.9943, -0.0117, -0.0692]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [40.99, -11.06, -124],
+        "turn": [-0.1256, 0.9656, -0.0645, -0.2184]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [39.11, -11.22, -123.11],
+        "turn": [-0.0083, 0.9976, -0.0345, -0.0586]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [40.42, -11.43, -126.43],
+        "turn": [-0.0178, 0.5675, -0.0988, -0.8172]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_bay_9",
+    "pieces": [
+      {
+        "piece": "pack_frame_part_2",
+        "model": "pack_frame_part",
+        "blueprint": "rcp_pack_frame",
+        "at": [-123.67, -9.76, -78.43],
+        "turn": [0.0636, 0.8254, -0.0107, -0.5608]
+      },
+      {
+        "piece": "skimmer_case_2",
+        "model": "skimmer_case",
+        "blueprint": "rcp_skimmer",
+        "at": [-124.42, -9.41, -76.33],
+        "turn": [0.0312, 0.9618, -0.0557, 0.2662]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-125.09, -9.27, -74.87],
+        "turn": [0.0069, 0.7942, -0.0715, 0.6033]
+      },
+      {
+        "piece": "straps",
+        "model": "prop_straps",
+        "at": [-123.5, -9.51, -76.92],
+        "turn": [-0.0332, 0.6584, -0.0531, 0.7501]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-125.14, -9.65, -79.57],
+        "turn": [0.0611, 0.9078, -0.0226, -0.4144]
+      }
+    ]
+  }
+]

@@ -9,7 +9,7 @@ import { craftOrigin } from './survey-craft';
 export interface Sight {
   readonly kit: Expedition;
   readonly outing: Outing;
-  readonly content: Pick<ContentBundle, 'deposits' | 'salvage' | 'modules'>;
+  readonly content: Pick<ContentBundle, 'deposits' | 'salvage' | 'fragments' | 'modules'>;
   /** Where the explorer is. */
   readonly at: Vec3;
   /** Seconds of play, by which worked sites recover. */
@@ -86,16 +86,17 @@ export function source(sight: Sight, { gather }: Shortfall): Lead | null {
   return nearest(at, leads);
 }
 
-/** The closest data plate that says something new about a plan. */
-function plate(sight: Sight, plan: string): Lead | null {
+/** The closest broken piece that says something new about a plan. */
+function piece(sight: Sight, plan: string): Lead | null {
   const { kit, content, at } = sight;
   return nearest(
     at,
-    (content.salvage ?? []).flatMap(({ id, at: [x, z], parts, deprecated }) =>
-      !deprecated &&
-      parts.some(({ part, blueprint }) => blueprint === plan && !kit.opened.has(`${id}:${part}`))
-        ? [{ name: 'Equipment sled', at: [x, z] as const }]
-        : [],
+    (content.fragments ?? []).flatMap((site) =>
+      site.pieces.flatMap((one) =>
+        one.blueprint === plan && kit.unread(site, one) !== null
+          ? [{ name: 'Broken equipment', at: [one.at[0], one.at[2]] as const }]
+          : [],
+      ),
     ),
   );
 }
@@ -158,7 +159,7 @@ function make(recipe: string, title: string): Step {
   };
 }
 
-/** Read enough data plates to know how something is made. */
+/** Scan enough broken pieces to know how something is made. */
 function study(plan: string, title: string, about: string): Step {
   const entry = ({ kit }: Sight) => kit.recipes.get(plan) ?? kit.vehicles.get(plan);
   return {
@@ -169,10 +170,12 @@ function study(plan: string, title: string, about: string): Step {
     },
     say: (sight) => {
       const found = entry(sight);
-      const { found: read, needed } = found ? sight.kit.fragments(found) : { found: 0, needed: 1 };
-      return needed > 1 ? `${about} ${String(read)} of ${String(needed)} read.` : about;
+      const { found: scanned, needed } = found
+        ? sight.kit.fragments(found)
+        : { found: 0, needed: 1 };
+      return needed > 1 ? `${about} ${String(scanned)} of ${String(needed)} scanned.` : about;
     },
-    lead: (sight) => plate(sight, plan),
+    lead: (sight) => piece(sight, plan),
   };
 }
 
@@ -181,7 +184,7 @@ const cutter = [
   study(
     'rcp_arc_cutter',
     'Learn to cut sealed bays',
-    'Your supplies came down on sleds. One data plate explains a cutting tool.',
+    'Some of your equipment broke up over the water. Scan what is left of the cutting tools.',
   ),
   make('rcp_arc_cutter', 'Make the arc cutter'),
 ];
@@ -256,7 +259,7 @@ export const aims: readonly Aim[] = [
       study(
         'rcp_skimmer',
         'Learn how the skimmer goes together',
-        'Its fitting notes were split between two sleds, with a spare copy on a third.',
+        'Three of them went down with the sleds, and none in one piece. Scan enough of what is left.',
       ),
       make('rcp_skimmer', 'Build the skimmer'),
       ride('Fit the skimmer, get in the water and hold sprint.'),
@@ -275,7 +278,7 @@ export const aims: readonly Aim[] = [
       study(
         'veh_manta',
         'Learn how the Manta goes together',
-        'Its notes were spread over four sleds, and any three will do. One of the four came down dry.',
+        'One came down in pieces, further out than the small equipment. Scan enough of them.',
       ),
       {
         title: 'Build the Manta',
@@ -338,12 +341,12 @@ export const aims: readonly Aim[] = [
           kit.handled.has('itm_skimmer') ||
           kit.handled.has('itm_long_skimmer'),
         say: () =>
-          'Build a skimmer, or one of the vehicles that carry you. The wrecks hold the notes and the motors for them all.',
+          'Build a skimmer, or one of the vehicles that carry you. Broken ones lie under water, and the sleds hold motors for them all.',
         lead: (sight) =>
-          plate(sight, 'rcp_skimmer') ??
-          plate(sight, 'veh_strider') ??
-          plate(sight, 'veh_manta') ??
-          plate(sight, 'veh_atlas'),
+          piece(sight, 'rcp_skimmer') ??
+          piece(sight, 'veh_strider') ??
+          piece(sight, 'veh_manta') ??
+          piece(sight, 'veh_atlas'),
       },
       ride('Ride out from your own door.'),
       discover,

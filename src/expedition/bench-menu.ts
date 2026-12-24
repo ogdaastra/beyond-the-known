@@ -249,7 +249,7 @@ export class BenchMenu implements GameSystem {
     if (own) return bench.page.nodes(own);
     const station = bench?.station;
     const known = kit.known(station);
-    // A blueprint with some plates found is worth seeing before it can be made.
+    // A blueprint with some pieces scanned is worth seeing before it can be made.
     const partial = [...kit.recipes.values()].filter(
       (recipe) =>
         recipe.station === station && !kit.knows(recipe) && kit.fragments(recipe).found > 0,
@@ -318,14 +318,18 @@ export class BenchMenu implements GameSystem {
       row.append(
         icon(result.icon, result.tint),
         el('span', '', result.name),
-        el('small', '', `${String(found)} of ${String(needed)} plates`),
+        el('small', '', `${String(found)} of ${String(needed)} pieces`),
       );
       list.append(row);
     }
     const all = [...kit.recipes.values()].filter((recipe) => recipe.station === station);
     if (all.length > known.length + partial.length)
       list.append(
-        el('p', 'kit-hint', 'Handling new materials, and studying data plates, adds recipes.'),
+        el(
+          'p',
+          'kit-hint',
+          'Handling new materials, and scanning broken equipment under water, adds recipes.',
+        ),
       );
     return [el('div', 'kit-main', list), this.recipeDetail()];
   }
@@ -344,7 +348,7 @@ export class BenchMenu implements GameSystem {
         el(
           'p',
           'kit-hint',
-          `${String(found)} of ${String(needed)} data plates read. Other equipment sleds carry the rest.`,
+          `${String(found)} of ${String(needed)} broken pieces scanned. There are more under water.`,
         ),
       );
       return panel;

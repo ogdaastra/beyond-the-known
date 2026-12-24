@@ -279,7 +279,6 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
   /** Everything follows the save that was just read, with the player where they were in it. */
   private resume(): void {
     this.arms?.release(null);
-    this.recall();
     const vessel = this.restore();
     const { held } = this;
     if (!vessel || !held) return;
@@ -288,14 +287,6 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
     held.placed = false;
     this.gaze[0] = vessel.heading;
     this.helpFor = HELP;
-  }
-  /** Whoever had emptied all of those wrecks before anybody drew a suit in them has its plans too. */
-  private recall(): void {
-    for (const plan of this.kit.vehicles.values()) {
-      if (plan.craft !== this.craft || plan.unlock !== 'blueprint') continue;
-      const { found, needed } = this.kit.fragments(plan);
-      if (found >= needed) this.kit.learn(plan.id);
-    }
   }
   /** Nobody is in it any more, or somebody else is about to be. */
   private take(): void {

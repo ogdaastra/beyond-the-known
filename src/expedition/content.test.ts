@@ -3,6 +3,7 @@ import type {
   CreatureDefinition,
   DepositDefinition,
   DiscoveryDefinition,
+  FragmentSiteDefinition,
   ItemAmount,
   ItemDefinition,
   ModuleDefinition,
@@ -13,10 +14,11 @@ import type {
 } from '../contracts';
 import { depositModel } from './deposit-models';
 import { iconNames } from './icons';
+import { SUIT_METRES } from './survival';
 import { wreckModel } from './wreck-models';
 
 const files = import.meta.glob<unknown[]>(
-  '../../content/{items,recipes,deposits,salvage,discoveries,modules,vehicles}/*.json',
+  '../../content/{items,recipes,deposits,salvage,fragments,discoveries,modules,vehicles}/*.json',
   {
     eager: true,
     import: 'default',
@@ -32,6 +34,7 @@ const items = load<ItemDefinition>('items');
 const recipes = load<RecipeDefinition>('recipes');
 const deposits = load<DepositDefinition>('deposits');
 const sleds = load<SalvageDefinition>('salvage');
+const broken = load<FragmentSiteDefinition>('fragments');
 const modules = load<ModuleDefinition>('modules');
 const vehicles = load<VehicleDefinition>('vehicles');
 /** Everything a vehicle is made of, down to the last of its stages. */
@@ -105,11 +108,12 @@ it('has over thirty materials, each with somewhere to find it and a use', () => 
 
 it('can make everything from an empty pack, without a missable step', () => {
   const held = new Set<string>();
-  const plates = new Set<string>();
-  const found = (recipe: string) =>
-    sleds.filter(({ id, parts }) =>
-      parts.some(({ part, blueprint }) => blueprint === recipe && plates.has(`${id}:${part}`)),
-    ).length;
+  // A suit takes somebody this far down, and vehicles are never needed for it.
+  let metres = SUIT_METRES;
+  const found = (plan: string, deep = metres) =>
+    broken
+      .flatMap(({ pieces }) => pieces)
+      .filter(({ blueprint, at }) => blueprint === plan && -at[1] <= deep).length;
   let tier = 0;
   const needs = new Set<ToolNeed | undefined>([undefined]);
   for (let grew = true; grew;) {
@@ -119,6 +123,7 @@ it('can make everything from an empty pack, without a missable step', () => {
       held.add(item);
       const effects = items.find(({ id }) => id === item)?.equipment?.effects;
       tier = Math.max(tier, effects?.toolTier ?? 0);
+      metres = Math.max(metres, SUIT_METRES + (effects?.ratedMetres ?? 0));
       if (effects?.sampling) needs.add('sampling');
       if (effects?.containment) needs.add('containment');
       grew = true;
@@ -127,15 +132,9 @@ it('can make everything from an empty pack, without a missable step', () => {
       if (deposit.toolTier <= tier && needs.has(deposit.needs))
         for (const { item } of deposit.yields) gain(item);
     for (const { sample } of creatures) if (sample && needs.has('sampling')) gain(sample.item);
-    for (const { id, parts } of sleds)
-      for (const { part, toolTier = 0, needs: need, yields = [], blueprint } of parts) {
-        if (toolTier > tier || !needs.has(need)) continue;
-        for (const { item } of yields) gain(item);
-        if (blueprint && !plates.has(`${id}:${part}`)) {
-          plates.add(`${id}:${part}`);
-          grew = true;
-        }
-      }
+    for (const { parts } of sleds)
+      for (const { toolTier = 0, needs: need, yields = [] } of parts)
+        if (toolTier <= tier && needs.has(need)) for (const { item } of yields) gain(item);
     // A bed gives what nothing outside does, once somebody can build it.
     for (const { ingredients, grows } of modules)
       if (grows && ingredients.every(({ item }) => held.has(item)))
@@ -165,9 +164,9 @@ it('can make everything from an empty pack, without a missable step', () => {
   for (const { ingredients, grows } of modules)
     for (const { item } of [...ingredients, ...(grows?.yields ?? [])]) needed.add(item);
   for (const { item } of vehicles.flatMap(whole)) needed.add(item);
-  // Every blueprint has more plates than it takes, or can be read right at the start.
+  // There is always at least one piece more than it takes, so that nobody has to find them all.
   for (const { id, unlock, fragments = 1 } of [...recipes, ...vehicles])
-    if (unlock === 'blueprint') expect(found(id), id).toBeGreaterThanOrEqual(fragments);
+    if (unlock === 'blueprint') expect(found(id, Infinity), id).toBeGreaterThan(fragments);
   expect([...needed].filter((item) => !held.has(item))).toEqual([]);
   // One spent site is never the last of its kind.
   for (const { id, sites, regrowSeconds } of deposits) {

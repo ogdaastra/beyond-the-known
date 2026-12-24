@@ -149,7 +149,7 @@ export async function beside(page: Page, point: Vec3, lift = 0.9): Promise<Vec3>
 const KEYS = { scan: 'q', listen: 'f', read: 'q', interact: 'e', proximity: null } as const;
 
 /** Look at whatever part of a find is in plain sight from here, unless the look is on it already. */
-async function lookAtAny(page: Page, id: string) {
+export async function lookAtAny(page: Page, id: string) {
   await frames(page, 3);
   const part = await page.evaluate((id) => {
     const game = (window as Host).__BTK__;
@@ -379,3 +379,37 @@ export const watchNotices = (page: Page) =>
   });
 export const noticed = (page: Page, text: string, timeout = 20000) =>
   expect(page.locator('body')).toHaveAttribute('data-notices', new RegExp(text), { timeout });
+
+/** Scan a broken piece under water, and wait for the pill to say this. */
+export async function scanPiece(page: Page, site: string, piece: string, told: string) {
+  const [x, y, z] = await page.evaluate(
+    ([site, piece]) => {
+      const { fragments } = (window as Host).__BTK__?.content.bundle ?? {};
+      const found = fragments?.find(({ id }) => id === site)?.pieces.find((p) => p.piece === piece);
+      if (!found) throw new Error(`No ${piece} at ${site}`);
+      return found.at;
+    },
+    [site, piece] as const,
+  );
+  const id = `${site}_${piece}`;
+  const pill = page.locator('.hud-notification[data-kind="found"]', { hasText: told });
+  // The sea carries a swimmer along, and maybe off it before the scan is done.
+  await expect(async () => {
+    await face(page, [x + 0.8, y + 0.4, z + 0.8], [x, y + 0.15, z]);
+    await page.waitForFunction(
+      ([id, x, y, z]) =>
+        (window as Host).__BTK__?.physics.raycast([x, y + 1.5, z], [0, -1, 0], 3, ['static'])
+          ?.userData === id,
+      [id, x, y, z] as const,
+      { timeout: 10000 },
+    );
+    await lookAtAny(page, id);
+    await expect(prompt(page)).toContainText('Scan · broken');
+    await page.keyboard.down('q');
+    try {
+      await expect(pill).toBeVisible({ timeout: 8000 });
+    } finally {
+      await page.keyboard.up('q');
+    }
+  }).toPass({ timeout: 60000 });
+}

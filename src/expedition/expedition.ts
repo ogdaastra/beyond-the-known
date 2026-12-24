@@ -5,6 +5,8 @@ import {
   vehicleId,
   type ContentBundle,
   type EquipmentSlot,
+  type FragmentPiece,
+  type FragmentSiteDefinition,
   type GameServices,
   type ItemAmount,
   type ItemDefinition,
@@ -21,6 +23,7 @@ import { Fleet, vesselSchema } from './fleet';
 import { Habitats, homeSchema, type KeepOut } from './habitats';
 import { Inventory, type Slot } from './inventory';
 import type { KitPage } from './kit-parts';
+import { oldPlans } from './old-plans';
 import { Reserve } from './reserve';
 import { Survival } from './survival';
 
@@ -53,6 +56,10 @@ const saveSchema = z.object({
   guide: z.number().int().min(0).optional(),
   /** Materials studied in a laboratory, and how thoroughly. */
   studied: z.record(z.string(), z.number().int().min(1).max(2)).optional(),
+  /** Broken pieces scanned, as `<site id>:<piece>`. Saves without it are from before there were any. */
+  scanned: z.array(z.string()).optional(),
+  /** Pieces that count for a plan because of the data plates that were read back then. */
+  credited: z.record(z.string(), z.number().int().min(1)).optional(),
 });
 export type ExpeditionSave = z.infer<typeof saveSchema>;
 
@@ -88,7 +95,7 @@ export type Plan = Pick<
   'id' | 'unlock' | 'fragments' | 'ingredients' | 'deprecated'
 >;
 
-const partKey = (wreck: Pick<SalvageDefinition, 'id'>, part: string) => `${wreck.id}:${part}`;
+const partKey = (place: { readonly id: string }, part: string) => `${place.id}:${part}`;
 
 type Bus = Pick<GameServices['bus'], 'emit'>;
 
@@ -119,7 +126,10 @@ export class Expedition {
   readonly items: ReadonlyMap<string, ItemDefinition>;
   readonly recipes: ReadonlyMap<string, RecipeDefinition>;
   readonly vehicles: ReadonlyMap<string, VehicleDefinition>;
-  private readonly plates = new Map<string, string[]>();
+  /** The broken pieces that there are of each plan. */
+  private readonly pieces = new Map<string, string[]>();
+  readonly scanned = new Set<string>();
+  private readonly credited = new Map<string, number>();
   readonly pack: Inventory;
   readonly craft: Bench;
   readonly worn = new Map<EquipmentSlot, string>();
@@ -146,7 +156,7 @@ export class Expedition {
   loadout: Loadout = neutral;
 
   constructor(
-    bundle: Pick<ContentBundle, 'items' | 'recipes' | 'salvage' | 'modules' | 'vehicles'>,
+    bundle: Pick<ContentBundle, 'items' | 'recipes' | 'fragments' | 'modules' | 'vehicles'>,
     private readonly bus: Bus,
     private readonly now: () => number,
     keepOuts: readonly KeepOut[] = [],
@@ -157,10 +167,10 @@ export class Expedition {
     this.items = usable(bundle.items);
     this.recipes = usable(bundle.recipes);
     this.vehicles = usable(bundle.vehicles);
-    for (const wreck of bundle.salvage ?? [])
-      for (const { part, blueprint } of wreck.parts)
+    for (const site of bundle.fragments ?? [])
+      for (const { piece, blueprint } of site.pieces)
         if (blueprint)
-          this.plates.set(blueprint, [...(this.plates.get(blueprint) ?? []), partKey(wreck, part)]);
+          this.pieces.set(blueprint, [...(this.pieces.get(blueprint) ?? []), partKey(site, piece)]);
     this.pack = new Inventory(PACK_SLOTS, this.stackSize);
     this.craft = {
       name: 'Survey craft',
@@ -240,7 +250,7 @@ export class Expedition {
     return this.vehicles.has(id) ? vehicleId(id) : recipeId(id);
   }
 
-  /** Recover a blueprint in the field. Returns false when it was already known. */
+  /** Work out a whole blueprint. Returns false when it was already known. */
   learn(plan: string): boolean {
     if (this.learned.has(plan) || !this.plan(plan)) return false;
     const known = this.plans();
@@ -251,13 +261,55 @@ export class Expedition {
     return true;
   }
 
-  /** Plates read so far. Counted from the wrecks, so it can never drift from what was opened. */
+  /** Broken pieces scanned so far. Counted from the sites, so it can never drift from them. */
   fragments(plan: Plan): { readonly found: number; readonly needed: number } {
-    const plates = this.plates.get(plan.id) ?? [];
-    return {
-      found: plates.filter((key) => this.opened.has(key)).length,
-      needed: plan.fragments ?? 1,
-    };
+    const pieces = this.pieces.get(plan.id) ?? [];
+    const scanned = pieces.filter((key) => this.scanned.has(key)).length;
+    const needed = plan.fragments ?? 1;
+    return { found: Math.min(needed, scanned + (this.credited.get(plan.id) ?? 0)), needed };
+  }
+
+  /** What a broken piece is of, for as long as a scan of it would tell something new. */
+  unread(site: Pick<FragmentSiteDefinition, 'id'>, piece: FragmentPiece): string | null {
+    const plan = this.plan(piece.blueprint ?? '');
+    if (!plan || this.knows(plan) || this.scanned.has(partKey(site, piece.piece))) return null;
+    return this.planName(plan.id);
+  }
+  planName(id: string): string {
+    return this.vehicles.get(id)?.name ?? this.name(this.recipes.get(id)?.result.item ?? '');
+  }
+
+  /** Scan a broken piece. Enough of them give away how the whole thing is made. */
+  scan(site: Pick<FragmentSiteDefinition, 'id'>, piece: FragmentPiece): boolean {
+    const name = this.unread(site, piece);
+    const plan = this.plan(piece.blueprint ?? '');
+    if (name === null || !plan) return false;
+    this.scanned.add(partKey(site, piece.piece));
+    const { found, needed } = this.fragments(plan);
+    this.bus.emit('blueprint:recovered', { recipe: this.planId(plan.id), name, found, needed });
+    if (found >= needed) this.learn(plan.id);
+    return true;
+  }
+
+  /**
+   * A save from when data plates taught plans, and handling the materials taught most equipment.
+   * Everything that could be made then can still be made.
+   */
+  private remember(): void {
+    for (const plan of [...this.vehicles.values(), ...this.recipes.values()]) {
+      if (plan.unlock !== 'blueprint' || this.learned.has(plan.id)) continue;
+      const old = oldPlans[plan.id];
+      if (old) {
+        const read = old.plates.filter((key) => this.opened.has(key)).length;
+        if (read >= old.needed) this.learned.add(plan.id);
+        else if (read) this.credited.set(plan.id, Math.min(read, (plan.fragments ?? 1) - 1));
+      } else if (plan.ingredients.every(({ item }) => this.handled.has(item))) {
+        // Nobody had been told of modules for a vehicle that they knew nothing about.
+        const craft = this.items.get(this.recipes.get(plan.id)?.result.item ?? '')?.fits?.vehicle;
+        if (!craft || this.knownVehicles().some((vehicle) => vehicle.craft === craft))
+          this.learned.add(plan.id);
+      }
+    }
   }
 
   /** Take what one wreck fixture holds, all of it or none. `carried` is when it is already in hand. */
@@ -266,12 +318,6 @@ export class Expedition {
     if (this.opened.has(key)) return false;
     if (!carried && part.yields.length && !this.gather(part.yields)) return false;
     this.opened.add(key);
-    const plan = this.plan(part.blueprint ?? '');
-    if (plan) {
-      const { found, needed } = this.fragments(plan);
-      this.bus.emit('blueprint:recovered', { recipe: this.planId(plan.id), found, needed });
-      if (found >= needed) this.learn(plan.id);
-    }
     return true;
   }
 
@@ -291,7 +337,8 @@ export class Expedition {
       const plain = (use?.warmth ?? use?.mend) === undefined;
       if (plain && (use?.food ?? use?.water) !== undefined && !this.survival.rules.needs)
         return false;
-      return !fits || crafts.has(fits.vehicle);
+      // Whoever pieced the plan together knows of it, with or without anything to fit it to.
+      return !fits || crafts.has(fits.vehicle) || this.learned.has(recipe.id);
     });
   }
   knownVehicles(): VehicleDefinition[] {
@@ -602,6 +649,8 @@ export class Expedition {
     this.surveyed.clear();
     this.resting.clear();
     this.opened.clear();
+    this.scanned.clear();
+    this.credited.clear();
     this.broken.clear();
     this.drive = 1;
     this.habitats.restore([]);
@@ -635,6 +684,8 @@ export class Expedition {
         fleet: this.fleet.capture(),
         ...(this.guide !== null && { guide: this.guide }),
         ...(this.studied.size > 0 && { studied: Object.fromEntries(this.studied) }),
+        scanned: [...this.scanned],
+        ...(this.credited.size > 0 && { credited: Object.fromEntries(this.credited) }),
       }),
       restore: (data) => {
         this.reset();
@@ -660,6 +711,10 @@ export class Expedition {
         for (const [item, depth] of Object.entries(data.studied ?? {}))
           this.studied.set(item, depth);
         this.tracked = data.tracked && this.recipes.has(data.tracked) ? data.tracked : null;
+        for (const key of data.scanned ?? []) this.scanned.add(key);
+        for (const [plan, count] of Object.entries(data.credited ?? {}))
+          this.credited.set(plan, count);
+        if (!data.scanned) this.remember();
       },
       reset: () => {
         this.reset();

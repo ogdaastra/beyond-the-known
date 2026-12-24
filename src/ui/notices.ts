@@ -7,6 +7,8 @@ type Added = GameEventMap['findings:added'];
 
 const CAPTION_MS = 4000;
 const FOUND_MS = 6500;
+/** Longer, for what somebody stopped to read. */
+const NOTE_MS = 9000;
 /** More than this at once is a wall of them. The others wait for their turn. */
 const AT_ONCE = 3;
 
@@ -29,9 +31,9 @@ interface Found {
   readonly sign: MenuIcon;
   readonly over: string;
   readonly title: string;
-  /** Where to read on, and the key that opens it. */
-  readonly page: string;
-  readonly key: InputAction;
+  /** Where to go on with it, and the key that opens that, if one does. */
+  readonly way: string;
+  readonly key?: InputAction;
 }
 
 /**
@@ -87,14 +89,14 @@ export function createNotices(root: HTMLElement) {
       timers.delete(prior.timer);
     } else stack.append(item);
     item.textContent = count > 1 ? `${text} × ${String(count)}` : text;
-    const timer = after(CAPTION_MS, () => {
+    const timer = after(kind === 'note' ? NOTE_MS : CAPTION_MS, () => {
       active.delete(text);
       leave(item);
     });
     active.set(text, { item, count, timer });
   };
 
-  const show = ({ sign, over, title, page, key }: Found) => {
+  const show = ({ sign, over, title, way: where, key }: Found) => {
     const item = pill('found');
     const disc = document.createElement('i');
     disc.append(icon(sign));
@@ -102,9 +104,9 @@ export function createNotices(root: HTMLElement) {
     said.append(words('small', over), words('strong', title));
     const way = document.createElement('span');
     way.className = 'notice-way';
-    way.append(words('span', `PDA · ${page}`));
+    way.append(words('span', where));
     // A pad has no button for some of the pages. They are beside the pack.
-    const press = input && (keyName(input, key) || keyName(input, 'inventory'));
+    const press = input && key && (keyName(input, key) || keyName(input, 'inventory'));
     if (press) way.append(words('kbd', press));
     item.append(disc, said, way);
     stack.append(item);
@@ -124,7 +126,7 @@ export function createNotices(root: HTMLElement) {
         }),
         bus.on('findings:added', (added) => {
           const [sign, over] = heading(added);
-          waiting.push({ sign, over, title: added.title, page: 'Findings', key: 'journal' });
+          waiting.push({ sign, over, title: added.title, way: 'PDA · Findings', key: 'journal' });
         }),
         bus.on('site:surveyed', ({ name, nearby }) => {
           const over = nearby ? `Surveyed · ${String(nearby)} more nearby` : 'Surveyed';
@@ -132,8 +134,22 @@ export function createNotices(root: HTMLElement) {
             sign: 'material',
             over,
             title: name,
-            page: 'Materials',
+            way: 'PDA · Materials',
             key: 'inventory',
+          });
+        }),
+        bus.on('blueprint:recovered', ({ recipe, name, found, needed }) => {
+          const done = found >= needed;
+          waiting.push({
+            sign: 'blueprint',
+            over: done ? 'Blueprint complete' : `Blueprint · ${String(found)} of ${String(needed)}`,
+            title: name,
+            // Whoever builds rooms builds what is ridden in as well.
+            way: !done
+              ? `${String(needed - found)} more to scan`
+              : recipe.startsWith('veh_')
+                ? 'Habitat builder'
+                : 'Fabricator',
           });
         }),
         bus.on('save:loaded', () => {

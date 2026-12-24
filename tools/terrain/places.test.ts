@@ -103,6 +103,13 @@ it('has a way to every piece of material and every wreck', () => {
   expect(lost).toEqual([]);
 });
 
+it('has a way to every broken piece', () => {
+  const lost = (bundle.fragments ?? [])
+    .flatMap(({ id, pieces }) => pieces.map(({ piece, at }) => ({ name: `${id}:${piece}`, at })))
+    .filter(({ at: [x, y, z] }) => !land.reaches(x, y, z));
+  expect(lost).toEqual([]);
+});
+
 it('sets every find on the ground, inside its own region', () => {
   for (const { id, region, location, deprecated } of bundle.discoveries) {
     if (!location || deprecated) continue;
