@@ -49,7 +49,6 @@ export const animals: Readonly<Record<string, Living>> = {
       home(-96, 252, 7, 9),
       home(-228, 244, 6, 8),
       home(-88, 414, 6, 7),
-      home(536, 484, 6, 6),
     ],
   },
   // Out after dark over whatever is damp and out of the wind.
@@ -74,14 +73,12 @@ export const animals: Readonly<Record<string, Living>> = {
       home(24, 318, 19, 3, 17),
       home(-170, -74, 20, 3, 18),
       home(-184, 414, 20, 3, 18),
-      home(540, -290, 19, 2, 20),
     ],
     roosts: [
       [120, 62],
       [-12, 302],
       [-116, -46],
       [-150, 412],
-      [504, -280],
     ],
   },
 
@@ -123,13 +120,7 @@ export const animals: Readonly<Record<string, Living>> = {
   // ---- The last three regions.
   // Over the open red ground where tether plants stand, which is what they feed on.
   fracture_lofter: {
-    homes: [
-      home(-80, 410, 24, 4),
-      home(88, 440, 18, 2),
-      home(-334, 446, 18, 3),
-      home(536, 486, 18, 3),
-      home(496, -272, 18, 2),
-    ],
+    homes: [home(-80, 410, 24, 4), home(88, 440, 18, 2), home(-334, 446, 18, 3)],
   },
   // Round the trees under the land. It is always evening there, so they are always out.
   hollow_vesper: {

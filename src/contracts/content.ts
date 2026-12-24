@@ -291,6 +291,16 @@ export const creatureHabitSchema = z.enum([
   'hears_all',
   /** Too small to see one of. A cloud of them drifts, and lights up where it is touched. */
   'blooms',
+  /** Enormous, on six legs, and always on its way from one region to the next. Harmless. */
+  'walks_shelf',
+  /** Enormous, and flies through the water over everybody. Harmless. */
+  'soars_under',
+  /** Hunts along the walls of the trench. Goes round whoever it finds before it does anything. */
+  'haunts_walls',
+  /** Lives in a hole. Stands up out of it at whoever comes close. */
+  'rears_up',
+  /** Enormous, and asleep for most of the day. Breathes on the beat. */
+  'breathes_slowly',
 ]);
 export type CreatureHabit = z.infer<typeof creatureHabitSchema>;
 

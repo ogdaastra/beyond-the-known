@@ -141,6 +141,7 @@ import { Wildlife } from './gameplay/wildlife';
 import {
   CityLife,
   DeepLife,
+  GiantLife,
   OpenLife,
   FarLife,
   LivingLand,
@@ -205,6 +206,7 @@ declare global {
       farLife?: FarLife;
       deepLife?: DeepLife;
       openLife?: OpenLife;
+      giantLife?: GiantLife;
       scenery?: Scenery;
     };
   }
@@ -1426,6 +1428,7 @@ async function boot(): Promise<void> {
       new FarLife(senses, shore.land),
       soundingLife(senses, sea.sea),
       new OpenLife(senses, sea),
+      new GiantLife(senses, sea),
       new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),
     );
@@ -1449,12 +1452,17 @@ async function boot(): Promise<void> {
     if (music && kit) {
       const sea = systems.find((system) => system instanceof LivingSea);
       const deep = systems.find((system) => system instanceof DeepLife);
+      const large = systems.find((system) => system instanceof GiantLife);
       const director = new MusicDirector(music, {
         scored: () => score.playing,
         fromHome: () => homeward(kit, render.camera.position),
-        threat: () => Math.max(sea?.menace ?? 0, deep?.menace ?? 0),
+        threat: () => Math.max(sea?.menace ?? 0, deep?.menace ?? 0, large?.menace ?? 0),
         giant: () =>
-          Math.min(deep?.great?.far ?? Infinity, ...(sea?.giants ?? []).map(({ far }) => far)),
+          Math.min(
+            deep?.great?.far ?? Infinity,
+            large?.far ?? Infinity,
+            ...(sea?.giants ?? []).map(({ far }) => far),
+          ),
         aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
       });
       audio.attach(music);
@@ -1551,6 +1559,7 @@ async function startScene(
     const farLife = systems.find((system) => system instanceof FarLife);
     const deepLife = systems.find((system) => system instanceof DeepLife);
     const openLife = systems.find((system) => system instanceof OpenLife);
+    const giantLife = systems.find((system) => system instanceof GiantLife);
     const scenery = systems.find((system) => system instanceof Scenery);
     const striders = systems.find((system) => system instanceof Striders);
     const atlases = systems.find((system) => system instanceof Atlases);
@@ -1564,6 +1573,7 @@ async function startScene(
       ...(farLife && { farLife }),
       ...(deepLife && { deepLife }),
       ...(openLife && { openLife }),
+      ...(giantLife && { giantLife }),
       ...(scenery && { scenery }),
       ...(striders && { striders }),
       ...(atlases && { atlases }),

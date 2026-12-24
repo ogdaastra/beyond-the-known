@@ -7,7 +7,7 @@ import {
   lip,
   terrace,
 } from '../../../src/world/fracture/plan';
-import { mix, noise, roll, rough } from '../noise';
+import { noise, roll, rough } from '../noise';
 import {
   blob,
   bore,
@@ -31,11 +31,11 @@ import { slopes, verges } from './slopes';
 /**
  * The red country. Sheets of rust-coloured rock that slid past each other, all tipped the same way,
  * with a deep cleft through the middle of them that the sea runs into. Some of what broke off never
- * came down.
+ * came down, and all that stood past the far wall of the cleft has sunk (`sunk.ts`).
  *
- * Ways in: two gaps in the first region's southern hills, any of the beaches, or the water of the
- * cleft from either end. Ways across the cleft: a bridge of rock in the west, a block jammed in it
- * in the east, and one more that has to be put right first.
+ * Ways in: two gaps in the first region's southern hills, or the water of the cleft from either end.
+ * Ways across the cleft: a block jammed in it in the east, and one more that has to be put right
+ * first. A bridge of rock in the west leads only to what is left of the other side there.
  */
 
 const { cos, max, min, PI, sin } = Math;
@@ -66,7 +66,7 @@ const level = (at: P3, r: number, foot: number): Piece[] => [
 ];
 
 /** A slope of broken rock from one level to another. */
-function crumbled([foot, head]: readonly [P3, P3], i: number): Piece[] {
+function crumbled([foot, head, i]: (typeof slopes)[number]): Piece[] {
   const [dx, dz] = [head[0] - foot[0], head[2] - foot[2]];
   const long = Math.hypot(dx, dz) || 1;
   // It runs on a step past both ends, and is as wide as it likes.
@@ -158,14 +158,12 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     list.push(cutting(bed, { lean: 0.1, wild: 1.5, k: 1.2, top: 110, belly: 1.8, paint: 'rock' }));
   // Pockets in its walls, at the level that the soft beds are.
   for (const [x, y, z, r] of [
-    [-262, 6, 500, 6],
     [-196, 14, 488, 5],
     [-20, 9, 472, 6],
     [30, 21, 491, 5],
     [96, 7, 488, 6],
     [-318, 10, 484, 5],
     [-420, 7, 452, 6],
-    [14, 6, 536, 5],
   ] as const)
     list.push(blob([x, y, z], [r * 1.3, r * 0.6, r], { floor: y - r * 0.35, wild: 0.9 }));
 
@@ -189,10 +187,14 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     ...road(
       [
         [landing.at[0], landing.at[1], landing.at[2] + 4, 3],
-        [-104, 14.6, 524, 2.2],
-        [-124, 19, 534, 2.2],
-        [-130, 24, 552, 2.6],
-        [-112, 25, 574, 3],
+        [-104, 14.6, 520, 2.2],
+        [-122, 19, 526, 2.2],
+        [-140, 23, 522, 2.6],
+        // Along the top, and down where the end of the wall has crumbled into the sea.
+        [-158, 16, 527, 2],
+        [-174, 8, 527, 2],
+        [-190, 1.4, 524, 2.2],
+        [-198, -2.6, 532, 3],
       ],
       { lean: 0.2, fill: 0.4, wild: 0.8, top: 100 },
     ),
@@ -263,17 +265,8 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         top: 100,
       },
     ),
-    ...road(
-      [
-        [-338, 39, 496, 2.8],
-        [-368, 32, 512, 2.6],
-        [-404, 25, 526, 2.6],
-        [-432, 17, 556, 2.6],
-        [-428, 8, 590, 2.8],
-        [-412, 2, 612, 4],
-      ],
-      { lean: 0.5, fill: 0.7, wild: 0.8, top: 90 },
-    ),
+    // The far end of it stands by itself now, with the sea all round.
+    stack([-341, 501], 12, { top: 38.6, foot: -30, steep: 0.05, soft: [[1, 3, 3]] }),
     boulder([44, 34, 479], 13, 77, 0.8),
     boulder([54, 27, 484], 8, 78, 0.8),
     ...road(
@@ -282,219 +275,71 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [44, 44, 464, 2],
         [44, 42.6, 480, 2.4],
         [48, 42, 496, 2.2],
-        [70, 38, 516, 2.6],
-        [100, 31, 548, 2.6],
-        [122, 21, 580, 2.6],
-        [128, 10, 612, 2.8],
-        [118, 2, 634, 4],
+        [62, 39, 510, 2.8],
       ],
       { lean: 0.5, fill: 0.16, wild: 0.8, top: 90 },
     ),
+    // The hollow under that end would hold somebody who fell into it.
+    blob([47, 29.6, 509], [8, 4, 8], { add: true, wild: 0.2, paint: 'rock' }),
   );
 
-  // ---- The middle arm: a pit with the sea in the bottom of it, and a way through under it. ----
+  // ---- What sank. One way in under the rock for each part of it, and light at the end of it. ----
   list.push(
-    ...road(
-      [
-        [-112, 25, 574, 2.8],
-        [-126, 24, 600, 2.6],
-        [-134, 20, 626, 2.4],
-        [-122, 15, 656, 2.4],
-        [-96, 9, 676, 2.6],
-        [-74, 2, 690, 4],
-      ],
-      { lean: 0.5, fill: 0.7, wild: 0.8, top: 90 },
-    ),
-    shaft([-94, 632], { floor: -7, top: 60, low: 13, high: 17, wild: 1.6 }),
+    // Through the first of the four steps, from the sand behind it to the sand before it.
     passage(
       [
-        [-88, -7, 630, 5, 8],
-        [-66, -8, 624, 3.6, 7],
-        [-46, -10, 618, 5, 10],
-        [-24, -13, 612, 7, 12],
+        [-150, -12, 560, 4.5, 6],
+        [-146, -13.5, 574, 4, 5],
+        [-150, -15, 588, 4, 5.5],
+        [-148, -15.6, 602, 5.5, 7],
       ],
-      { wild: 1.1 },
+      { wild: 0.7 },
     ),
-    blob([-102, 0.4, 640], [7, 1.8, 5], { add: true, wild: 0.2, k: 2, paint: 'sand' }),
+    // The middle of the dome has fallen in, and the hole goes through to the deep beside it.
+    shaft([492, 518], { floor: -45, top: -6, low: 15, high: 17, wild: 0.9, k: 4 }),
     passage(
       [
-        [-106, 0.9, 642, 1.7, 3],
-        [-116, 4, 636, 1.5, 2.8],
-        [-118, 8.6, 624, 1.5, 2.8],
-        [-110, 13, 614, 1.6, 3],
-        [-98, 16.4, 612, 2.2, 3.4],
+        [492, -45, 518, 8, 11],
+        [466, -46.5, 520, 5, 8],
+        [438, -51, 512, 4.6, 7.5],
+        [410, -57, 508, 5, 8],
+        [380, -62, 506, 8, 11],
+      ],
+      { wild: 1 },
+    ),
+    // Under the bank from one valley to the next, with a hole in the roof half way.
+    passage(
+      [
+        [482, -19, -314, 5, 6.5],
+        [486, -18.6, -296, 4.4, 6],
+        [474, -17.4, -278, 4.8, 6.5],
+        [452, -14.4, -264, 5, 6],
+      ],
+      { wild: 0.6 },
+    ),
+    bore(
+      [
+        [485, -15, -292, 2.6],
+        [487, -4, -293, 3],
       ],
       { wild: 0.4 },
     ),
   );
-
-  // ---- Arms and islands: caves at the waterline, holes blown up through the roof. ----
-  list.push(
-    passage(
-      [
-        [166, -4, 604, 5, 9],
-        [146, -2.4, 600, 3.6, 7],
-        [128, -1, 594, 4, 7],
-        [108, -2, 602, 3.4, 6],
-        [84, -5, 610, 6, 10],
-      ],
-      { wild: 1 },
-    ),
-    passage(
-      [
-        [-514, -13, 562, 7, 12],
-        [-498, -8, 558, 5, 9],
-        [-484, -5, 555, 5, 9],
-        [-470, -3, 552, 5, 9],
-        [-450, -1.4, 544, 3.2, 6],
-        [-434, 1, 536, 3.4, 5],
-        [-420, 3.4, 542, 2.4, 4],
-      ],
-      { wild: 0.9 },
-    ),
-    bore(
-      [
-        [-434, 4, 536, 2],
-        [-436, 14, 533, 1.4],
-        [-434, 34, 532, 2],
-      ],
-      { wild: 0.5 },
-    ),
-    // South-east: water inside the largest island, and an arch into it.
-    shaft([470, 470], { floor: -8, top: 60, low: 15, high: 19, wild: 1.6 }),
-    passage(
-      [
-        [470, -8, 462, 6, 11],
-        [464, -9, 440, 4.4, 10],
-        [456, -12, 412, 6, 13],
-        [452, -16, 392, 9, 14],
-      ],
-      { wild: 1.2 },
-    ),
-    blob([480, 0.4, 480], [9, 1.8, 6], { add: true, wild: 0.2, k: 2, paint: 'sand' }),
-    ...road(
-      [
-        [482, 1, 482, 2.2],
-        [494, 5, 476, 1.6],
-        [496, 9, 462, 1.6],
-        [486, 14, 450, 1.8],
-        [470, 19, 446, 2.4],
-      ],
-      { lean: 0.1, fill: 0.25, wild: 0.6, top: 60 },
-    ),
-    passage(
-      [
-        [564, -13, 534, 7, 12],
-        [565, -8, 550, 5, 9],
-        [566, -4, 566, 5, 8],
-        [568, -1, 584, 3.4, 6],
-        [560, 1.4, 598, 5, 5],
-        [574, 2.6, 610, 1.8, 3],
-        [588, 7, 604, 1.8, 3],
-      ],
-      { wild: 0.8 },
-    ),
-    // North-east: a cave that goes through, and a chimney with light in it.
-    passage(
-      [
-        [414, -13, -352, 7, 12],
-        [420, -8, -338, 5, 9],
-        [430, -5, -322, 5, 9],
-        [440, -2, -300, 3.6, 7],
-        [452, 0.8, -284, 6, 6],
-        [470, -1, -266, 3.4, 6],
-        [492, -5, -246, 5, 9],
-        [502, -8, -234, 5, 9],
-        [512, -12, -220, 7, 12],
-      ],
-      { wild: 1 },
-    ),
-    bore(
-      [
-        [453, 5, -285, 2.4],
-        [456, 16, -288, 1.8],
-        [454, 40, -290, 2.6],
-      ],
-      { wild: 0.5 },
-    ),
-    ...road(
-      [
-        [424, 1, -236, 4],
-        [434, 5, -246, 2],
-        [446, 10, -252, 1.8],
-        [460, 15, -258, 2],
-        [474, 18, -270, 2.6],
-      ],
-      { lean: 0.4, fill: 0.6, wild: 0.7, top: 60 },
-    ),
-    shaft([528, -322], { floor: -6, top: 60, low: 9, high: 12, wild: 1.3 }),
-    passage(
-      [
-        [528, -6, -322, 4, 7],
-        [540, -7, -340, 3.4, 7],
-        [548, -10, -366, 6, 11],
-      ],
-      { wild: 0.9 },
-    ),
-  );
-
-  // ---- Rocks too small to have a beach: one broken way up each, round the side. ----
-  for (const [x, z, r, from, turn] of [
-    [-486, 690, 20, 0.4, 2.2],
-    [-440, 644, 32, -0.5, -1.9],
-    [22, 698, 22, 2.6, 2.1],
-    [106, 678, 23, 1.2, -2.1],
-    [654, 518, 24, 2.9, 2.2],
-    [650, 628, 21, -2.2, -2],
-    [660, -336, 26, 2.4, 2],
-    [520, -212, 20, 1.7, -2.2],
-    [322, -262, 24, 0.2, 2.1],
-    [296, -338, 14, 0.9, -2.6],
-    [398, -200, 18, 2.2, 2.2],
-  ] as const) {
-    const top = height(x, z);
-    list.push(
-      ...road(
-        Array.from({ length: 9 }, (_, i): Step => {
-          const t = i / 8,
-            a = from + turn * t,
-            far = (r + 7) * (1 - t) + 0.22 * r * t;
-          return [x + far * cos(a), mix(-1.6, top, t), z + far * sin(a), mix(2.8, 1.7, t)];
-        }),
-        { lean: 0.35, fill: 0.5, wild: 0.8, top: 70 },
-      ),
-    );
-  }
 
   // More of them, that begin beside a road.
   list.push(...verges.flatMap(crumbled));
 
   // ---- What the sea has left standing. ----
   for (const [x, z, r, top] of [
-    [-338, 640, 5, 19],
-    [-232, 604, 6, 26],
-    [-196, 640, 4, 14],
-    [58, 640, 5, 22],
-    [-10, 664, 4, 12],
-    [168, 646, 5, 17],
-    [404, 566, 5, 24],
-    [540, 540, 6, 30],
-    [612, 476, 4, 15],
-    [414, -362, 5, 22],
-    [560, -290, 6, 27],
-    [506, -440, 4, 16],
-    [350, -298, 4, 13],
-    [-548, 640, 5, 18],
+    [-318, 548, 6, 15],
+    [-300, 560, 4, 7],
+    [76, 574, 5, 18],
+    [62, 588, 3.6, 8],
   ] as const)
     list.push(stack([x, z], r, { top, foot: -44, steep: 0.08 }));
   for (const [x, z, size, high] of [
     [-180, 510, 6, 6],
-    [-56, 540, 5, 5],
     [6, 446, 5, 5],
-    [-352, 540, 6, 6],
-    [140, 556, 5, 5],
-    [548, 470, 5, 5],
-    [-150, 600, 5, 4],
   ] as const)
     list.push(...tor([x, z], { r: size, base: height(x, z), high }));
 
@@ -518,49 +363,44 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     [0.7, 3.4],
     61,
   );
-  chips(
+  // Under the steps they lie in heaps, below the bays that have broken back.
+  for (const [line, count, seed] of [
     [
-      [-470, 600],
-      [-400, 560],
-      [-300, 560],
-      [-180, 560],
-      [-170, 660],
-      [-60, 720],
-      [-20, 600],
-      [60, 570],
-      [150, 660],
+      [
+        [-86, 660],
+        [-48, 640],
+        [-10, 652],
+      ],
+      11,
+      62,
     ],
-    44,
-    [0.9, 4],
-    62,
-  );
-  chips(
     [
-      [420, 420],
-      [470, 520],
-      [560, 460],
-      [600, 420],
-      [580, 600],
-      [450, 660],
-      [510, 690],
+      [
+        [-350, 556],
+        [-318, 548],
+        [-290, 556],
+      ],
+      8,
+      63,
     ],
-    30,
-    [0.9, 3.8],
-    63,
-  );
-  chips(
     [
-      [390, -310],
-      [440, -230],
-      [520, -290],
-      [560, -400],
-      [470, -400],
-      [610, -260],
+      [
+        [-130, 586],
+        [-104, 588],
+      ],
+      6,
+      64,
     ],
-    26,
-    [0.9, 3.6],
-    64,
-  );
+    [
+      [
+        [108, 600],
+        [136, 604],
+      ],
+      6,
+      60,
+    ],
+  ] as const)
+    chips(line, count, [0.8, 3.4], seed);
   // Last of all, so that nothing cuts them.
   for (const piece of hanging) list.push(slab(piece));
   // The jammed blocks in the cleft shed smaller ones to its bed.

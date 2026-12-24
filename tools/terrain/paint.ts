@@ -2,6 +2,7 @@ import type { Kind } from '../../src/world/terrain/tile-file';
 import { clamp, mix, noise, rough, smooth } from './noise';
 import { beyond, coast, near } from './land/far';
 import { share } from './land/hollow';
+import { lieOf, type Lie } from './land/sunk';
 import { share as shareOfSounding } from './land/sounding';
 import { hex, lerp, paintOf, type Rgb } from './land/sounding-paint';
 import { SEA } from '../../src/world/hollow/plan';
@@ -53,6 +54,15 @@ const red = {
   sand: hex(0xc79c7c),
   bed: hex(0x7b5a58),
   silt: hex(0xb08a78),
+};
+/** Where the far land sank: sand by what it was ground from, and swept rock with a thin green skin. */
+const shoals = {
+  white: hex(0xe2d6ba),
+  whiteDeep: hex(0xa9b3a4),
+  red: hex(0xcfa283),
+  redDeep: hex(0x9a7f78),
+  rock: hex(0x8a5a4c),
+  skin: hex(0x5f5a48),
 };
 const abyss = {
   ground: hex(0x48767e),
@@ -173,6 +183,7 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
     );
     if (damp > 0.5) kind = 'moss';
   }
+  let lie: Lie | null = null;
   /** Metres above the sea that this place has. */
   const over = under > 0.5 ? y - SEA : y;
   const beach = (1 - smooth(over + 0.8 * fleck, 2.2, 4.4)) * (1 - inside);
@@ -228,9 +239,22 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
     stone = lerp(stone, weed, sunk * 0.7 * (1 - Math.max(deep, under, 0.7 * rust)));
     stone = lerp(stone, east.bed, 0.5 * sunk * far * (1 - deep));
     if (kind === 'soil' || kind === 'moss') kind = 'sand';
+    // The colour goes with the shape here, and changes slowly.
+    lie = lieOf(x, z);
+    if (lie.share > 0) {
+      const depth = smooth(-y, 6, 30);
+      const sand = lerp(
+        lerp(shoals.red, shoals.redDeep, depth),
+        lerp(shoals.white, shoals.whiteDeep, depth),
+        lie.white,
+      );
+      const swept = lerp(shoals.rock, shoals.skin, 0.3 + 0.4 * smooth(-y, 4, 20));
+      ground = lerp(ground, lerp(sand, swept, lie.bare), lie.share * smooth(-over, 0.4, 3));
+      if (lie.share > 0.5) kind = lie.bare > 0.5 ? 'rock' : 'sand';
+    }
   }
   if (rock > 0.5) kind = inside > 0.45 ? 'cave' : 'rock';
-  const shade = 1 + 0.09 * fleck;
+  const shade = 1 + 0.09 * fleck * (1 - 0.8 * (lie?.share ?? 0));
   const [r, g, b] = lerp(ground, stone, rock);
   return [kind, [clamp(r * shade), clamp(g * shade), clamp(b * shade)]];
 }

@@ -13,16 +13,20 @@ The Arrival Basin is the calm middle. The others wrap round it in uneven patches
 (`patches` in `content/regions`, read by `src/world/patches.ts`), so no border is straight and most regions
 touch several others. North is towards `-Z`. Everything is within `X, Z ∈ [-768, 768]`.
 
-| Region            | Where it is                                                                                                                                     | Levels               |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| `arrival_basin`   | The middle, with green points and islets off every shore                                                                                        | `-40 → 60 m`         |
-| `submerged_ruins` | The shelf north of the landing, and shoals round it                                                                                             | `-60 → 0 m`          |
-| `silent_city`     | The island in the east                                                                                                                          | `-60 → 110 m`        |
-| `drowned_expanse` | A winding deep from the north-east, over the north and down the whole west side, and another by itself in the south-east                        | `-330 → -20 m`       |
-| `the_fracture`    | Broken red highland along the south, islands in the south-east, and more of them in the north-east                                              | `-60 → 80 m`         |
-| `the_hollow`      | Under the landing. A drowned way in from the deep in the north, another from the west, and a dry way down from the red cleft (`[-172, 3, 408]`) | `-318 → -96 m`, dark |
+| Region            | Where it is                                                                                                                                           | Levels               |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `arrival_basin`   | The middle, with green points and islets off every shore                                                                                              | `-40 → 60 m`         |
+| `submerged_ruins` | The shelf north of the landing, and shoals round it                                                                                                   | `-60 → 0 m`          |
+| `silent_city`     | The island in the east                                                                                                                                | `-60 → 110 m`        |
+| `drowned_expanse` | A winding deep from the north-east, over the north and down the whole west side, and another by itself in the south-east                              | `-330 → -20 m`       |
+| `the_fracture`    | Broken red highland and its cleft along the south, four sunken steps past it, a worn-down dome in the south-east and a bank of sand in the north-east | `-60 → 80 m`         |
+| `the_hollow`      | Under the landing. A drowned way in from the deep in the north, another from the west, and a dry way down from the red cleft (`[-172, 3, 408]`)       | `-318 → -96 m`, dark |
 
 `the_hollow` has air and a sea of its own, at `Y = -236 m`.
+
+Little of the Fracture is dry. The arms and islands that used to stand past its cleft are shallows now, most of
+them 5 to 26 m down (`tools/terrain/land/sunk.ts`). Rock still hangs in the air over two of them, so they can be
+found from far off.
 
 ---
 

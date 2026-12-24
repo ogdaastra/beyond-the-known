@@ -722,7 +722,7 @@
       "position": [-103, 9, 170],
       "radius": 6.5
     },
-    "relatedDiscoveries": ["basin_long_back", "basin_night_prints"],
+    "relatedDiscoveries": ["basin_long_back", "basin_night_prints", "ruins_hoopbacks"],
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 0

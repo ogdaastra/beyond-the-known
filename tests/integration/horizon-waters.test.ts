@@ -37,10 +37,8 @@ const shores = [
   { name: 'the ring of rock', region: 'submerged_ruins', near: [-250, -195], off: 30 },
   { name: 'the bank of sand', region: 'submerged_ruins', near: [100, -180], off: 45 },
   { name: 'the smaller island', region: 'drowned_expanse', near: [-60, -262], off: 55 },
-  { name: 'the southern sound', region: 'drowned_expanse', near: [240, 560], off: 55 },
-  { name: 'the west arm of the red country', region: 'the_fracture', near: [-490, 604], off: 40 },
-  { name: 'the south-eastern islands', region: 'the_fracture', near: [440, 400], off: 30 },
-  { name: 'the north-eastern islands', region: 'the_fracture', near: [400, -240], off: 30 },
+  { name: 'the southern sound', region: 'drowned_expanse', near: [186, 482], off: 55 },
+  { name: 'the end of the wall in the south', region: 'the_fracture', near: [-250, 552], off: 60 },
 ] as const;
 /** It has a sea of its own, and there is no way into that for anything of her size. */
 const INSIDE = 'the_hollow';
@@ -82,10 +80,10 @@ const narrow: readonly {
     at: [194, 0.4, 31],
   },
   {
-    name: 'the cave through the western arm',
+    name: 'the west end of the cleft',
     region: 'the_fracture',
-    neck: [-455, -1.4, 546],
-    at: [-440, 0.6, 539],
+    neck: [-438, -16.7, 460],
+    at: [-434, -16, 460],
   },
   {
     name: 'the drowned way in from the west',
