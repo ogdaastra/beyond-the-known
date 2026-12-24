@@ -61,10 +61,13 @@ const putDown = (page: Page, position: Vec3, near: number) =>
     async ([position, near]) => {
       const game = (window as Host).__BTK__;
       if (!game) throw new Error('No game');
-      game.bus.emit('debug:teleport-requested', { position });
       const { position: eye } = game.render.camera;
-      do await new Promise(requestAnimationFrame);
-      while (Math.hypot(eye.x - position[0], eye.z - position[2]) >= near);
+      for (let frame = 0; ; frame++) {
+        // A slow frame can last long enough for a current to have carried them off within it.
+        if (frame % 30 === 0) game.bus.emit('debug:teleport-requested', { position });
+        await new Promise(requestAnimationFrame);
+        if (Math.hypot(eye.x - position[0], eye.z - position[2]) < near) return;
+      }
     },
     [position, near] as const,
   );

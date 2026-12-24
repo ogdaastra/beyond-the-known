@@ -1,7 +1,7 @@
 import type { Mesh, Object3D, Scene } from 'three';
 import type { GameServices } from '../../src/contracts';
 import { expect, test, type Page } from './play';
-import { enter, menu, outfit } from './field';
+import { enter, menu, outfit, pass } from './field';
 
 type Host = Window & {
   __BTK__?: GameServices & { render: { view: { scene: Scene } } };
@@ -153,48 +153,46 @@ test('a find comes down as a pill of glass, and its key opens the findings on it
   await expect(menu(page)).toBeHidden();
 });
 
-test.describe('at normal speed', () => {
-  // It measures how far the head goes on after the last step.
-  test.use({ hurry: 1 });
-  test('walking goes on under the hologram, and Escape has a menu of its own', async ({ page }) => {
-    await enter(page);
-    const at = () =>
-      page.evaluate(() => {
-        const game = (window as Host).__BTK__;
-        const { x = 0, z = 0 } = game?.render.camera.position ?? {};
-        return { x, z, paused: game?.clock.paused, time: game?.clock.elapsed ?? 0 };
-      });
-    const far = async (from: { x: number; z: number }) => {
-      const { x, z } = await at();
-      return Math.hypot(x - from.x, z - from.z);
-    };
-    await page.keyboard.press('v');
-    const kit = menu(page);
-    await expect(kit).toBeVisible();
-    const start = await at();
-    await page.keyboard.down('w');
-    await expect.poll(() => far(start)).toBeGreaterThan(1);
-    await page.keyboard.up('w');
-    await page.keyboard.press('Escape');
-    await expect(kit).toBeHidden();
-    expect((await at()).paused).toBe(false);
+test('walking goes on under the hologram, and Escape has a menu of its own', async ({ page }) => {
+  await enter(page);
+  const at = () =>
+    page.evaluate(() => {
+      const game = (window as Host).__BTK__;
+      const { x = 0, z = 0 } = game?.render.camera.position ?? {};
+      return { x, z, paused: game?.clock.paused, time: game?.clock.elapsed ?? 0 };
+    });
+  const far = async (from: { x: number; z: number }) => {
+    const { x, z } = await at();
+    return Math.hypot(x - from.x, z - from.z);
+  };
+  await page.keyboard.press('v');
+  const kit = menu(page);
+  await expect(kit).toBeVisible();
+  const start = await at();
+  await page.keyboard.down('w');
+  await expect.poll(() => far(start)).toBeGreaterThan(1);
+  await page.keyboard.up('w');
+  // They stand still again before the game is stopped, or the last step is only drawn after it.
+  await pass(page, 1);
+  await page.keyboard.press('Escape');
+  await expect(kit).toBeHidden();
+  expect((await at()).paused).toBe(false);
 
-    await page.keyboard.press('Escape');
-    const pause = page.locator('.pause-menu');
-    await expect(pause.getByRole('button', { name: 'Resume' })).toBeFocused();
-    await expect(kit).toBeHidden();
-    const stopped = await at();
-    expect(stopped.paused).toBe(true);
-    await page.keyboard.press('w', { delay: 200 });
-    // The head still comes to rest after the last step, by far less than a millimetre.
-    expect(await far(stopped)).toBeLessThan(0.001);
-    expect((await at()).time).toBe(stopped.time);
-    await page.keyboard.press('v');
-    await expect(kit).toBeHidden();
-    await pause.getByRole('button', { name: 'Resume' }).click();
-    await expect(pause).toBeHidden();
-    expect((await at()).paused).toBe(false);
-  });
+  await page.keyboard.press('Escape');
+  const pause = page.locator('.pause-menu');
+  await expect(pause.getByRole('button', { name: 'Resume' })).toBeFocused();
+  await expect(kit).toBeHidden();
+  const stopped = await at();
+  expect(stopped.paused).toBe(true);
+  await page.keyboard.press('w', { delay: 200 });
+  // The head still comes to rest after the last step, by far less than a millimetre.
+  expect(await far(stopped)).toBeLessThan(0.001);
+  expect((await at()).time).toBe(stopped.time);
+  await page.keyboard.press('v');
+  await expect(kit).toBeHidden();
+  await pause.getByRole('button', { name: 'Resume' }).click();
+  await expect(pause).toBeHidden();
+  expect((await at()).paused).toBe(false);
 });
 
 test('in a small window the hologram lies across the view', async ({ page }) => {
