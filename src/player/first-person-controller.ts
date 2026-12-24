@@ -1006,7 +1006,7 @@ export class FirstPersonController implements GameSystem {
       }
       // A swimmer put down where it is tight is not refused. They get up as soon as they can.
       crouch = true;
-      low = body.trySetHeight(CROUCH_HEIGHT) === false;
+      low = !body.trySetHeight(CROUCH_HEIGHT);
     }
     body.setAfloat?.(wet && low);
 
