@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { audioCueId, regionId, type RegionId, regionDefinitionSchema } from '../contracts';
 import regions from '../../content/_mock/regions/mock_regions.json';
+import { computed, takes } from './computed';
 import { WebAudio, regionAmbience, diveCue } from './web-audio';
 
 afterEach(() => {
@@ -97,6 +98,62 @@ it('never makes a footfall the same way twice running', async () => {
   const heard = players.map(({ buffer }) => buffer);
   expect(new Set(heard).size).toBe(5);
   for (const [i, buffer] of heard.entries()) if (i) expect(buffer).not.toBe(heard[i - 1]);
+});
+
+it('has every sound made by a worker, and carries on by itself if that fails', async () => {
+  const voices = [...computed.values()].flatMap(({ voice, takes }) => [voice, ...(takes ?? [])]);
+  expect(new Set(takes.map(({ voice }) => voice))).toEqual(new Set(voices));
+  expect(takes.length).toBe(new Set(voices).size);
+
+  const node = () => ({ connect: vi.fn(), disconnect: vi.fn(), gain: { value: 1 } });
+  const buffers: { length: number }[] = [];
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      state = 'running';
+      sampleRate = 8000;
+      destination = node();
+      createBiquadFilter = () => ({ ...node(), frequency: { value: 0 } });
+      createGain = node;
+      createBuffer = (_channels: number, length: number) => {
+        const buffer = { length, copyToChannel: vi.fn() };
+        buffers.push(buffer);
+        return buffer;
+      };
+      resume = () => Promise.resolve();
+      close = () => Promise.resolve();
+    },
+  );
+  const makers: {
+    onmessage?: (event: { data: unknown }) => void;
+    onerror?: () => void;
+    postMessage: unknown;
+    terminate: ReturnType<typeof vi.fn>;
+  }[] = [];
+  vi.stubGlobal(
+    'Worker',
+    class {
+      postMessage = vi.fn();
+      terminate = vi.fn();
+      constructor() {
+        makers.push(this);
+      }
+    },
+  );
+  const audio = new WebAudio();
+  await audio.resume();
+  const [maker] = makers;
+  expect(maker?.postMessage).toHaveBeenCalledWith({ rate: 8000 });
+  maker?.onmessage?.({ data: { take: 0, samples: new Float32Array(5) } });
+  expect(buffers.map(({ length }) => length)).toEqual([5]);
+  // Nothing is made between frames while the worker is at it.
+  audio.update(0.016);
+  expect(buffers).toHaveLength(1);
+  maker?.onerror?.();
+  expect(maker?.terminate).toHaveBeenCalled();
+  for (let i = 0; i < 200 && buffers.length < 2; i++) audio.update(0.016);
+  expect(buffers).toHaveLength(2);
+  audio.dispose();
 });
 
 it('stays silent when Web Audio is unavailable', async () => {

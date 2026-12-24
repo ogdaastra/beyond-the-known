@@ -2,6 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   BRINE,
   chimneys,
+  denAt,
+  dens,
   domes,
   drawn,
   field,
@@ -150,6 +152,33 @@ describe('the rooms under the trench', () => {
   it('has a chimney at every place that one is said to be', () => {
     for (const [x, z, r, high] of chimneys)
       expect(floorAt(x + 0.4 * r, z, levels[2].roof)).toBeGreaterThan(levels[2].floor + high - 14);
+  });
+
+  it('has a small room behind the wall at every place that one is said to be', () => {
+    for (const den of dens) {
+      const [x, z] = denAt(den);
+      const { floor, roof } = levels.find(({ id }) => id === den.level) ?? levels[0];
+      const bed = rock.column(x, z).find(({ y, up }) => up && y < floor + 30 && y > floor - 12)?.y;
+      const name = `${den.level} ${String(den.hall)}`;
+      expect(bed, name).toBeDefined();
+      if (bed === undefined) continue;
+      const high = roofAt(x, z, bed + 1) - bed;
+      expect(high, name).toBeGreaterThan(3.5);
+      expect(bed + high, name).toBeLessThan(roof);
+      // Level enough to put something down on, and open towards the great room.
+      for (const out of [4, 6, 10, 12]) {
+        const [u, v] = denAt(den, out);
+        expect(Math.abs(floorAt(u, v, bed + 3) - bed), name).toBeLessThan(1);
+      }
+      const way = [8, 4, 0, -4, -8].map((out) => {
+        const [u, v] = denAt(den, out);
+        return [u, bed + 3, v];
+      });
+      expect(
+        stuck(along(way), () => 1.2),
+        name,
+      ).toEqual([]);
+    }
   });
 
   it('has a level shelf for what stands on it', () => {

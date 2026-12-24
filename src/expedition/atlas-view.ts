@@ -1392,7 +1392,7 @@ export class AtlasView {
 const wristBack = new Vector3();
 
 let kneeling: BufferGeometry | null = null;
-/** A whole one, down on one knee on level ground, for the assembler to show and to put together. */
+/** A whole one, down on one knee on level ground, for the habitat builder to show and to put together. */
 export function kneelingAtlas(): BufferGeometry {
   if (kneeling) return kneeling;
   const paint = new AtlasPaint();

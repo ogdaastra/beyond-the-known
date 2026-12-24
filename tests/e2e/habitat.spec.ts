@@ -38,17 +38,17 @@ async function home(page: Page) {
   });
 }
 
-/** Leave the assembler. Two presses inside one slow frame would only count as one. */
+/** Leave the habitat builder. Two presses inside one slow frame would only count as one. */
 async function putAway(page: Page) {
-  await page.keyboard.press('v');
+  await page.keyboard.press('n');
   await expect(menu(page)).toBeVisible();
-  await page.keyboard.press('v');
+  await page.keyboard.press('n');
   await expect(menu(page)).toBeHidden();
   await page.waitForFunction(() => !!document.pointerLockElement);
 }
 
 async function choose(page: Page, module: string) {
-  await page.keyboard.press('v');
+  await page.keyboard.press('n');
   await expect(menu(page)).toBeVisible();
   await menu(page).getByRole('button', { name: module }).first().click();
   await menu(page).getByRole('button', { name: 'Place', exact: true }).click();
@@ -78,16 +78,15 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
     handled: ['itm_horn_cord', 'itm_horn_fibre', 'itm_alloy_plate'],
   });
 
-  // Without the tool the list can be read, and says what is missing.
-  await page.keyboard.press('v');
-  await expect(menu(page)).toContainText('needs an assembler');
-  await page.keyboard.press('v');
+  // Without the tool there is nothing to build with, and it is said where one comes from.
+  await page.keyboard.press('n');
+  await expect(notices(page)).toContainText('needs a habitat builder');
   await expect(menu(page)).toBeHidden();
   await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
   await expect(prompt(page)).toContainText('Fabricator');
   await page.keyboard.press('e');
-  await make(page, 'Assembler');
-  await expect(menu(page).getByRole('status')).toContainText('Press V');
+  await make(page, 'Habitat builder');
+  await expect(menu(page).getByRole('status')).toContainText('Press N');
   await page.keyboard.press('Escape');
 
   // Something is always said about a place that will not do.
@@ -149,7 +148,7 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
   await expect(prompt(page)).toContainText('Rest a while', { timeout: 60000 });
 
   // What is holding the player up is never taken away.
-  await page.keyboard.press('v');
+  await page.keyboard.press('n');
   await menu(page).getByRole('button', { name: 'Take apart…' }).click();
   await expect(builder(page)).toContainText('Hold E · Take apart bunk');
   await face(

@@ -29,45 +29,6 @@
   display: none;
 }
 
-.hud-notifications {
-  position: absolute;
-  right: 24px;
-  bottom: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-end;
-  /* Stop short of the current direction, which holds the other corner. */
-  max-width: calc(100% - 24px - 2rem - min(25rem * var(--text-scale, 1), 35vw));
-}
-
-.hud-notification {
-  padding: 10px 14px;
-  background: #081a26ee;
-  border: 1px solid #d6e8f333;
-  border-radius: 0.55rem;
-  font-size: calc(1rem * var(--text-scale, 1));
-  line-height: 1.5;
-  color: #f0f1df;
-}
-
-.hud-notification[data-kind='insight'] {
-  color: var(--gold);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  :not([data-motion='reduced']) > .hud .hud-notification {
-    animation: hud-fade-in 240ms ease-out;
-  }
-}
-
-@keyframes hud-fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
 .hud-debug button,
 .hud-debug textarea {
   pointer-events: auto;
@@ -90,65 +51,6 @@
   user-select: text;
 }
 
-/* Focus prompts start at 56vh. Stack upward from above the centre reticle,
-   keeping the newest caption nearest the player's gaze even during a burst. */
-#ui-root:has(> :is(.interaction-prompt, .build-prompt, .helm-prompt):not([hidden]))
-  .hud-notifications {
-  bottom: 59%;
-  max-width: calc(100% - 48px);
-  overflow-wrap: anywhere;
-}
-
-/* Leave room beside the Saves control on short desktop windows. */
-@media (max-height: 540px) {
-  #ui-root:has(> :is(.interaction-prompt, .build-prompt, .helm-prompt):not([hidden]))
-    .hud-notifications {
-    right: 8px;
-    left: 8px;
-    max-width: none;
-    gap: 4px;
-    align-items: center;
-  }
-
-  #ui-root:has(> :is(.interaction-prompt, .build-prompt, .helm-prompt):not([hidden]))
-    .hud-notification {
-    max-width: calc(100% - 13rem);
-    padding: 4px 8px;
-    line-height: 1.2;
-  }
-}
-
-/* A burst never climbs into the readouts, and at the smallest sizes one line is enough. */
-@media (max-height: 540px) {
-  .hud-notification:nth-last-child(n + 4) {
-    display: none;
-  }
-}
-@media (max-height: 300px) and (max-width: 540px) {
-  .hud-notifications {
-    right: 8px;
-    bottom: 8px;
-    max-width: calc(100% - 20px - 50vw);
-  }
-  .hud-notification {
-    padding: 4px 7px;
-    font-size: min(calc(0.86rem * var(--text-scale, 1)), 15px);
-    line-height: 1.25;
-  }
-  .hud-notification:not(:last-child) {
-    display: none;
-  }
-  /* With a prompt up, the readouts have the right half of the window. */
-  #ui-root:has(> :is(.interaction-prompt, .build-prompt, .helm-prompt):not([hidden]))
-    .hud-notifications {
-    right: calc(46vw + 12px);
-    align-items: flex-start;
-  }
-  #ui-root:has(> :is(.interaction-prompt, .build-prompt, .helm-prompt):not([hidden]))
-    .hud-notification {
-    max-width: 100%;
-  }
-}
 #ui-root[data-glancing] > :is(.interaction-prompt, .build-prompt, .helm-prompt) {
   visibility: hidden;
 }

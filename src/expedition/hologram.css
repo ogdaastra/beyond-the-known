@@ -16,7 +16,7 @@
     0 0 2.4em rgb(60 235 215 / 22%),
     inset 0 0 2em rgb(60 235 215 / 13%);
 }
-.kit-menu :is(h2, h3, h4, .kit-tabs button, .menu-action, .kit-vitals strong) {
+.kit-menu :is(h2, h3, h4, .kit-tabs button, .kit-kinds button, .kit-vitals strong) {
   text-shadow:
     -0.04em 0 rgb(90 160 255 / 50%),
     0.04em 0 rgb(255 90 120 / 45%);
@@ -36,18 +36,19 @@
 }
 .kit-main {
   perspective: 41em;
-  perspective-origin: calc(var(--eye-x) - 14.4em) calc(var(--eye-y) - 3.4em);
+  perspective-origin: var(--eye-x) calc(var(--eye-y) - 3.4em);
+}
+.kit-body[data-tab='findings'] > .kit-main {
+  perspective-origin: calc(var(--eye-x) - var(--rail)) calc(var(--eye-y) - 3.4em);
 }
 .kit-tabs,
-.holo-menu,
-.holo-menu .pause-home,
-.holo-menu .save-controls,
+.kit-kinds,
 .kit-grid,
 .kit-list,
-.kit-menu :is(.kit-cell, .kit-tabs button, .menu-action, .kit-list button) {
+.kit-menu :is(.kit-cell, .kit-tabs button, .kit-kinds button, .kit-list button) {
   transform-style: preserve-3d;
 }
-.kit-menu :is(.kit-cell, .kit-tabs button, .menu-action, .kit-list button) > * {
+.kit-menu :is(.kit-cell, .kit-tabs button, .kit-kinds button, .kit-list button) > * {
   pointer-events: none;
   transform: translateZ(var(--up));
 }
@@ -56,7 +57,7 @@
   --up: 0.7em;
 }
 .kit-menu
-  :is(.kit-cell:not([data-empty]), .kit-tabs button, .menu-action, .kit-list button):is(
+  :is(.kit-cell:not([data-empty]), .kit-tabs button, .kit-kinds button, .kit-list button):is(
     :hover,
     :focus-visible
   ) {
@@ -73,11 +74,11 @@
   --up: 0.9em;
 }
 /* Words this close to each other come forward where they are. A ring round them stays round them. */
-.kit-menu :is(.kit-tabs button, .menu-action) > * {
+.kit-menu :is(.kit-tabs button, .kit-kinds button) > * {
   transform: perspective(24em) translateY(calc(var(--up) * -0.12)) translateZ(var(--up));
   transform-origin: 0 50%;
 }
-.kit-menu :is(.kit-tabs button, .menu-action):focus-visible:not(:hover) {
+.kit-menu :is(.kit-tabs button, .kit-kinds button):focus-visible:not(:hover) {
   --up: 0em;
 }
 /* A thin pane that comes up with it. */
@@ -95,12 +96,11 @@
   opacity: 1;
 }
 /* A whole button that comes up goes a little away from the pointer, and still has to feel it. */
-.kit-menu
-  :is(.kit-actions button, .plan-ways button, .kit-bar button, .kit-close, .holo-page button) {
+.kit-menu :is(.kit-actions button, .plan-ways button, .kit-bar button, .kit-close, .kit-link) {
   position: relative;
 }
 .kit-menu
-  :is(.kit-actions button, .plan-ways button, .kit-bar button, .kit-close, .holo-page button):is(
+  :is(.kit-actions button, .plan-ways button, .kit-bar button, .kit-close, .kit-link):is(
     :hover,
     :focus-visible
   ) {
@@ -120,7 +120,9 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-motion='full'] .kit-menu :is(.kit-cell, .kit-tabs button, .menu-action, .kit-list button) {
+  [data-motion='full']
+    .kit-menu
+    :is(.kit-cell, .kit-tabs button, .kit-kinds button, .kit-list button) {
     & > *,
     &::after {
       transition:
@@ -128,7 +130,7 @@
         opacity 0.12s;
     }
   }
-  [data-motion='full'] .kit-menu :is(.kit-actions, .plan-ways, .kit-bar, .holo-page) button {
+  [data-motion='full'] .kit-menu :is(.kit-actions, .plan-ways, .kit-bar) button {
     transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.35);
   }
 }

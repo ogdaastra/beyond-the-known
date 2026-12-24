@@ -143,6 +143,32 @@ export const domes: readonly Dome[] = [
   { id: 'kilns_near', at: [-398, -583, -530], r: 11, top: -573 },
   { id: 'kilns_far', at: [-524, -590, -574], r: 9, top: -580 },
 ];
+/**
+ * Small rooms in the walls of the great ones, with a level floor and one way in: the room it opens
+ * from, which part of that, and the direction from the middle of it.
+ */
+export interface Den {
+  readonly level: LevelId;
+  readonly hall: number;
+  readonly turn: number;
+}
+export const dens: readonly Den[] = [
+  { level: 'fall', hall: 0, turn: 0.45 },
+  { level: 'fall', hall: 2, turn: 4.1 },
+  { level: 'wood', hall: 1, turn: 2.6 },
+  { level: 'wood', hall: 2, turn: 4.4 },
+  { level: 'wood', hall: 0, turn: 5.4 },
+  { level: 'kilns', hall: 1, turn: 3.4 },
+  { level: 'kilns', hall: 0, turn: 1.2 },
+  { level: 'still', hall: 0, turn: 1.9 },
+  { level: 'still', hall: 2, turn: 4.5 },
+  { level: 'still', hall: 3, turn: 0.9 },
+];
+/** A point in one of them, `out` metres past the wall of the great room. The middle is at 8. */
+export function denAt({ level, hall, turn }: Den, out = 8): readonly [x: number, z: number] {
+  const [x, z, r] = levels.find(({ id }) => id === level)?.halls[hall] ?? [0, 0, 0];
+  return [Math.round(x + (r + out) * Math.cos(turn)), Math.round(z + (r + out) * Math.sin(turn))];
+}
 /** Water so salt that it lies in the hollows of the third room like another sea. */
 export const BRINE = -656.5;
 export const lakes: readonly Hall[] = [
