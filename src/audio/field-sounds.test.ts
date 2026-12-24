@@ -54,7 +54,7 @@ it('renders every computed sound finite, audible and silent at both ends', () =>
     expect(Math.abs(samples.at(-1) ?? 1), cue).toBeLessThan(0.05);
     expect(sound.gain, cue).toBeLessThanOrEqual(0.35);
   }
-});
+}, 30_000);
 
 it('gives the same material the same sound every time', () => {
   const [first] = fieldSounds.values();

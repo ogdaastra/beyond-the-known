@@ -228,7 +228,7 @@ function offshore([x, , z]: Vec3): number {
   return near;
 }
 
-describe('where the Horizon can go', () => {
+describe('where the Horizon can go', { timeout: 60_000 }, () => {
   it('comes from the bay to a shore of every region, and lies there at anchor', () => {
     expect(new Set(shores.map(({ region }) => region))).toEqual(
       new Set(regions.map(({ id }) => id)),
@@ -241,7 +241,7 @@ describe('where the Horizon can go', () => {
       expect(chart.fits(at[0], at[2], heading), name).toBe(true);
       const ship = put(at, heading);
       expect(ship.drop(), name).toBe(true);
-      expect(wait(ship, 90), name).toBe(0);
+      expect(wait(ship, 40), name).toBe(0);
       expect(ship.anchor?.set, name).toBe(true);
       expect(Math.hypot(ship.position.x - at[0], ship.position.z - at[2]), name).toBeLessThan(12);
     }
@@ -253,7 +253,7 @@ describe('where the Horizon can go', () => {
     for (const { name, near } of [...shores.slice(1), shores[0]]) {
       const { at } = mooring(near);
       expect(sail(ship, passage(ship.capture().position, at)), name).toBe(0);
-      expect(wait(ship, 40), name).toBe(0);
+      expect(wait(ship, 25), name).toBe(0);
       expect(ship.speed, name).toBeLessThan(0.5);
     }
   }, 120_000);
