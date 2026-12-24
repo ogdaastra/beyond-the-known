@@ -67,6 +67,14 @@
   .control-guide {
     display: none;
   }
+  /* Large text can need four lines here, and they must leave the view open below them. */
+  .control-hints {
+    padding-block: 0.35em;
+    line-height: 1.25;
+  }
+  .control-hints ul {
+    row-gap: 0.15em;
+  }
 }
 /* Keep clear of the instruments on the right, however large the text is. */
 @media (min-width: 900px) {

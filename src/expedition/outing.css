@@ -136,7 +136,7 @@
 .plan-stages li {
   padding: 0.2em 0.75em;
   color: var(--muted);
-  border: 1px solid #2a4150;
+  border: 1px solid var(--line);
   font-size: 0.9em;
 }
 .plan-stages li[data-done] {
@@ -172,7 +172,7 @@
 }
 .plan-ways em {
   height: 4px;
-  background: #2a4150;
+  background: var(--line);
 }
 .plan-ways i {
   display: block;
@@ -184,7 +184,7 @@
 }
 .plan-log article {
   padding: 0.6em 0;
-  border-top: 1px solid #2a4150;
+  border-top: 1px solid var(--line);
 }
 .plan-log p {
   margin: 0.2em 0 0;

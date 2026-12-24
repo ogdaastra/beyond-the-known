@@ -9,17 +9,18 @@ import {
   type BufferGeometry,
 } from 'three';
 
-const LIT = '#7dffe4';
-const DIM = '#2f8f86';
-const FAINT = '#123f44';
-const WARM = '#ffb35c';
-const GLASS = '#04181f';
+export const LIT = '#7dffe4';
+export const DIM = '#2f8f86';
+export const FAINT = '#123f44';
+export const WARM = '#ffb35c';
+export const GLASS = '#04181f';
+export const INK = '#e9fffa';
 const FONT = 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
 
 type Draw = (pen: CanvasRenderingContext2D, wide: number, high: number) => void;
 
 /** One small display: a canvas on a face. It is redrawn only when what it says has changed. */
-class Screen {
+export class Screen {
   readonly mesh: Mesh<BufferGeometry, MeshBasicMaterial>;
   private readonly pen: CanvasRenderingContext2D | null;
   private readonly texture: CanvasTexture;
@@ -65,7 +66,7 @@ class Screen {
   }
 }
 
-function write(
+export function write(
   pen: CanvasRenderingContext2D,
   text: string,
   x: number,
@@ -80,23 +81,7 @@ function write(
   pen.fillText(text, x, y);
 }
 
-/** Straight sides, so that a level can be read off at arm's length. */
-function level(
-  pen: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  wide: number,
-  high: number,
-  amount: number,
-  colour = LIT,
-): void {
-  pen.fillStyle = FAINT;
-  pen.fillRect(x, y, wide, high);
-  pen.fillStyle = colour;
-  pen.fillRect(x, y, Math.round(wide * Math.max(0, Math.min(1, amount))), high);
-}
-
-const degrees = (value: number) => `${String(Math.round(value)).replace('-', '−')}°`;
+export const degrees = (value: number) => `${String(Math.round(value)).replace('-', '−')}°`;
 
 /** The same marks every time for the same thing, and different ones for anything else. */
 export function signature(id: string, count: number): number[] {
@@ -279,76 +264,6 @@ export function receiverScope() {
           DIM,
           'center',
         );
-      });
-    },
-    dispose() {
-      screen.dispose();
-    },
-  };
-}
-
-export interface WristView {
-  readonly wet: boolean;
-  readonly depth: number;
-  /** The suit's limit in metres, or null when it has none to show. */
-  readonly rated: number | null;
-  readonly air: number;
-  readonly temperature: number | null;
-  readonly warmth: number;
-  readonly condition: number;
-  readonly hour: string | null;
-  /** A short warning, in place of the hour. */
-  readonly alert: string | null;
-}
-
-/** The unit on the left wrist. It has the numbers that matter in the water, or out of it. */
-export function wristScreen() {
-  const screen = new Screen('wrist-display', new PlaneGeometry(0.064, 0.046), 256, 184);
-  return {
-    mesh: screen.mesh,
-    show(view: WristView) {
-      const { wet, depth, rated, air, temperature, warmth, condition, hour, alert } = view;
-      const deep = rated !== null && depth > rated;
-      const key = [
-        wet,
-        depth.toFixed(1),
-        rated,
-        air.toFixed(2),
-        temperature,
-        warmth.toFixed(2),
-        condition.toFixed(2),
-        hour,
-        alert,
-      ].join('|');
-      screen.show(key, (pen, wide, high) => {
-        const warm = temperature === null ? '--' : degrees(temperature) + 'C';
-        if (wet) {
-          write(pen, 'DEPTH', 14, 30, 22, DIM);
-          write(pen, warm, wide - 12, 30, 22, DIM, 'right');
-          write(pen, depth.toFixed(1), 12, 96, 62, deep ? WARM : LIT);
-          write(pen, 'M', wide - 14, 96, 28, DIM, 'right');
-          write(pen, deep ? 'TOO DEEP' : 'AIR', 14, 134, 24, deep || air < 0.3 ? WARM : LIT);
-          write(pen, `${String(Math.ceil(air * 100))}%`, wide - 12, 134, 24, LIT, 'right');
-          level(pen, 14, 148, wide - 28, 20, air, air < 0.3 ? WARM : LIT);
-          return;
-        }
-        if (alert) {
-          pen.fillStyle = WARM;
-          pen.fillRect(0, 0, wide, 40);
-          write(pen, alert, wide / 2, 30, 26, GLASS, 'center');
-        } else {
-          write(pen, 'LOCAL', 14, 30, 22, DIM);
-          write(pen, hour ?? '--:--', wide - 12, 30, 26, LIT, 'right');
-        }
-        write(pen, warm, 12, 98, 56);
-        for (const [i, name, amount] of [
-          [0, 'BODY', condition],
-          [1, 'HEAT', warmth],
-        ] as const) {
-          const y = high - 58 + i * 28;
-          write(pen, name, 14, y + 16, 20, DIM);
-          level(pen, 84, y, wide - 98, 18, amount, amount < 0.4 ? WARM : LIT);
-        }
       });
     },
     dispose() {

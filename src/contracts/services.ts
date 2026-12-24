@@ -435,6 +435,8 @@ export type InputAction =
   | 'outside_view'
   /** Sound the horn of a vessel that has one. */
   | 'horn'
+  /** Turn the bracelet to the face, for as long as it is held. */
+  | 'glance'
   | 'pause'
   | 'debug_menu';
 

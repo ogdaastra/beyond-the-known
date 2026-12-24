@@ -1,0 +1,115 @@
+/* What gives a picture away as light: lines across it, edges that do not quite meet, a band that
+   wanders down it, and a tear now and then. */
+.holo-plate {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.kit-menu :is(.holo-menu, .kit-main, .kit-guide, .kit-detail, .kit-vitals, .holo-page) {
+  background-image:
+    repeating-linear-gradient(to bottom, rgb(141 255 233 / 7%) 0 1px, transparent 1px 3px),
+    linear-gradient(to bottom, rgb(80 220 205 / 13%), transparent 35% 70%, rgb(80 220 205 / 12%));
+  box-shadow:
+    0 0 1.6em rgb(60 235 215 / 20%),
+    inset 0 0 1.5em rgb(60 235 215 / 12%),
+    inset 0 2px 0 -1px rgb(200 255 246 / 65%),
+    -2px 0 0 -1px rgb(80 150 255 / 60%),
+    2px 0 0 -1px rgb(255 80 110 / 55%);
+}
+.kit-menu :is(h2, h3, h4, .kit-tabs button, .menu-action, .kit-vitals strong) {
+  text-shadow:
+    -0.045em 0 rgb(90 160 255 / 55%),
+    0.045em 0 rgb(255 90 120 / 50%);
+}
+.holo-band {
+  position: absolute;
+  inset: 0 0.4em;
+  overflow: clip;
+  pointer-events: none;
+}
+.holo-band::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(
+      to bottom,
+      transparent,
+      rgb(141 255 233 / 20%) 45%,
+      rgb(190 255 245 / 34%) 50%,
+      rgb(141 255 233 / 20%) 55%,
+      transparent
+    )
+    top / 100% 3.2em no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='full'] .kit-menu[open] {
+    animation:
+      holo-strike 0.42s steps(9) both,
+      holo-waver 6.1s 0.5s steps(1) infinite;
+  }
+  [data-motion='full'] .holo-band::before {
+    animation: holo-wander 7.5s 0.6s linear infinite;
+  }
+  [data-motion='full'] .kit-menu[data-tear] {
+    filter: url('#holo-tear');
+  }
+}
+/* It is thrown up from its foot, and catches at the third try. */
+@keyframes holo-strike {
+  0% {
+    opacity: 0;
+    clip-path: inset(96% -4% -4% -4%);
+    transform: scaleX(0.72);
+    transform-origin: 50% 100%;
+  }
+  22% {
+    opacity: 0.75;
+  }
+  34% {
+    opacity: 0.15;
+  }
+  52% {
+    opacity: 0.9;
+  }
+  64% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(-6% -4% -4% -4%);
+    transform: none;
+    transform-origin: 50% 100%;
+  }
+}
+@keyframes holo-waver {
+  0%,
+  37%,
+  39%,
+  71%,
+  73%,
+  100% {
+    opacity: 1;
+  }
+  36%,
+  72% {
+    opacity: 0.88;
+  }
+  38% {
+    opacity: 0.95;
+  }
+}
+@keyframes holo-wander {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  86% {
+    opacity: 1;
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: translateY(94%);
+  }
+}

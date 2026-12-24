@@ -28,6 +28,8 @@ test('pause stops simulation, manages focus and applies accessible settings', as
   const before = await read();
   expect(before.paused).toBe(true);
   await page.keyboard.press('Tab');
+  await expect(menu.getByRole('button', { name: 'Journal', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(menu).toHaveAccessibleName('Settings');
   await expect(menu.getByLabel('Reduce motion')).toBeChecked();
