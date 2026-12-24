@@ -33,6 +33,10 @@ export function icon(name: MenuIcon) {
 export function menuAction(control: HTMLElement, name: MenuIcon, primary = false) {
   control.classList.add('menu-action');
   control.classList.toggle('primary', primary);
+  // The words have an element of their own, so that they can be moved like the signs beside them.
+  const words = document.createElement('span');
+  words.append(...control.childNodes);
+  control.append(words);
   control.prepend(icon(name));
   control.append(icon(primary ? 'arrow' : 'chevron'));
 }

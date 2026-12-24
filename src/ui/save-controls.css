@@ -5,8 +5,9 @@
   right: 1rem;
   max-width: min(25em, 92vw);
   box-sizing: border-box;
-  border: 1px solid var(--line);
-  border-radius: 0.7rem;
+  border: 1px solid #7dfbe680;
+  border-radius: 0.8rem 0.15rem;
+  corner-shape: bevel;
   background: var(--panel);
   box-shadow: var(--panel-shadow);
   max-height: calc(100dvh - 2rem);
@@ -23,7 +24,7 @@
   transform: rotate(90deg);
 }
 .save-controls[data-warning] summary {
-  color: #ffc390;
+  color: var(--gold);
 }
 #ui-root > .save-controls summary {
   padding: 0.6rem 0.85rem;
@@ -62,6 +63,6 @@
   color: var(--gold);
 }
 .pause-home .save-controls[open] {
-  background: #04131f78;
+  background: var(--control);
   border-radius: var(--round);
 }

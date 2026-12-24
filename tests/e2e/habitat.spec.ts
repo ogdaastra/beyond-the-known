@@ -112,7 +112,8 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
   // Three plates, two plates and one for the tool.
   expect(before.plates).toBe(4);
 
-  await face(page, [9, 8.1, 84], [10.5, 8, 88.5]);
+  // Where the room went depends a little on how far the player had landed when it was placed.
+  await face(page, [9, 8.1, origin[2] - 8.9], [10.5, 8, origin[2] - 4.6]);
   await choose(page, 'Solar array');
   await expect(builder(page)).toContainText('E · Build solar array');
   await page.keyboard.press('e');

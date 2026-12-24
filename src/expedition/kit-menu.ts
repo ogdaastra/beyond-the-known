@@ -23,6 +23,7 @@ import { icon } from './icons';
 import type { Inventory, Slot } from './inventory';
 import { button, type KitPage, type PageHost } from './kit-parts';
 import { materialGuide } from './material-guide';
+import { tabIcon } from './tab-icons';
 import { vitals, type Vital } from './vitals';
 import './kit-menu.css';
 
@@ -189,6 +190,22 @@ export function needsList(kit: Expedition, list: readonly Ingredient[]): HTMLEle
   );
 }
 
+/** Where the sheet of light is this frame: its size in metres, and the way from there to the view. */
+export interface Sheet {
+  readonly width: number;
+  readonly height: number;
+  readonly clip: readonly number[];
+}
+
+/** No room here for a sheet that stands on the wrist. It lies across the window. */
+const SMALL = '(max-width: 860px), (max-height: 560px)';
+/** Pixels on the sheet for each metre, in heights of the window: about as many as it is seen with. */
+const DENSITY = 3.25;
+/** Pixels that a corner may be out before the sheet is put right. A resting arm is never quite still. */
+const SLACK = 0.25;
+/** Seconds between two readings of the levels while the game goes on behind them. */
+const READ = 0.25;
+
 /** What the rest of the menu wants to know about the picture that it stands in. */
 export interface FrameWatch {
   opened(): void;
@@ -198,9 +215,9 @@ export interface FrameWatch {
 }
 
 /**
- * The pack, the fabricator and the field guide in one native modal: the picture that the bracelet
- * stands in the air. The game's own menu has the pane on the left of it, and the use of the others
- * for its pages.
+ * The pack, the fabricator and the field guide in one native modal: the sheet of light that the
+ * bracelet holds over itself. The game goes on behind it, unless it was opened to stop the game.
+ * The game's own menu has the end of the list of pages, and the use of the sheet for its own.
  */
 export class KitMenu implements GameSystem {
   readonly id = 'kit-menu';
@@ -210,7 +227,7 @@ export class KitMenu implements GameSystem {
   private services: GameServices | null = null;
   private readonly off: Unsubscribe[] = [];
   readonly dialog = el('dialog', 'kit-menu');
-  /** The pane on the left. */
+  /** The game's own menu, under the pages of the kit. */
   readonly rail = el('nav', 'holo-menu');
   /** In place of the kit's pages while it is not hidden. */
   readonly page = el('div', 'holo-page');
@@ -235,7 +252,16 @@ export class KitMenu implements GameSystem {
   private relock = false;
   private releasing = false;
   private leaving = false;
-  private paused = false;
+  /** This menu stopped the clock, and has to start it again. */
+  private stopped = false;
+  private readonly strip = el('div', 'kit-tabs');
+  private readonly state = el('span', 'holo-state');
+  private readonly small = matchMedia(SMALL);
+  /** Frames since the bracelet last said where the sheet is. */
+  private adrift = 0;
+  /** Where the corners of the sheet were when it was last put in its place. */
+  private stood: readonly number[] = [];
+  private read = 0;
   /** What to do once the kit is shut and the game is going again. */
   private after: (() => void) | null = null;
   private frame = 0;
@@ -262,8 +288,9 @@ export class KitMenu implements GameSystem {
     const { dialog, heading } = this;
     heading.id = 'kit-title';
     dialog.setAttribute('aria-labelledby', heading.id);
-    const strip = el('div', 'kit-tabs');
+    const { strip } = this;
     strip.setAttribute('role', 'tablist');
+    strip.setAttribute('aria-label', 'Field kit');
     for (const [tab, text] of [
       ['pack', 'Pack'],
       ['make', 'Make'],
@@ -272,10 +299,11 @@ export class KitMenu implements GameSystem {
       ...(this.plan ? ([['plan', 'Expedition']] as const) : []),
       ['guide', 'Field guide'],
     ] as const) {
-      const control = this.button(text, () => {
+      const control = this.button('', () => {
         this.dialog.dataset['first'] = 'kit';
         this.show(tab);
       });
+      control.append(tabIcon(tab), el('span', '', text));
       control.setAttribute('role', 'tab');
       control.id = `kit-tab-${tab}`;
       this.tabs.set(tab, control);
@@ -296,8 +324,9 @@ export class KitMenu implements GameSystem {
     this.rail.setAttribute('aria-label', 'Menu');
     this.page.hidden = true;
     dialog.prepend(
-      el('header', '', el('div', 'kit-head', heading, this.charge), turn, strip, close),
-      this.rail,
+      el('div', 'holo-glass'),
+      el('header', '', el('div', 'kit-head', heading, this.charge), this.state, turn, close),
+      el('div', 'holo-rail', strip, this.rail),
       this.body,
       this.page,
       el('footer', '', this.vitals.root, this.status),
@@ -324,6 +353,13 @@ export class KitMenu implements GameSystem {
       }),
       services.bus.on('vehicle:instruments', (now) => {
         this.vessel = now;
+      }),
+      // The game goes on, and so it can take them away from what they were looking at.
+      services.bus.on('survival:collapsed', () => {
+        this.close();
+      }),
+      services.bus.on('vehicle:changed', ({ change }) => {
+        if (change === 'left' && this.hold) this.close();
       }),
     );
   }
@@ -378,31 +414,69 @@ export class KitMenu implements GameSystem {
     this.watcher = watcher;
   }
 
+  /** Open it at a machine. They stay where that is in reach. */
   open(bench: Bench | null, tab: KitTab): void {
-    if (!this.services?.clock.paused) this.begin(bench, tab);
+    if (!this.services?.clock.paused) this.begin(bench, tab, { menu: false, walk: false });
   }
 
-  /** Open it for the game's own menu. `released` is when the browser took the pointer first. */
-  pause(released: boolean): boolean {
-    return this.begin(this.beside() ?? null, 'pack', released);
+  /**
+   * Open it for the game's own menu, which stops the game or lets it go on. `released` is when the
+   * browser took the pointer first.
+   */
+  call(released: boolean, stop: boolean): boolean {
+    const opened = this.begin(this.beside() ?? null, 'pack', { menu: true, walk: true, released });
+    if (opened && stop) this.stop();
+    return opened;
   }
 
-  private begin(bench: Bench | null, tab: KitTab, released?: boolean): boolean {
+  /** It is open, and the game goes on behind it. */
+  get live(): boolean {
+    return this.dialog.open && !this.services?.clock.paused;
+  }
+
+  /** Stop the game for as long as this is open. */
+  stop(): void {
     const { services, dialog } = this;
-    if (!services || dialog.open || this.root.querySelector('dialog[open]')) return false;
-    this.bench = bench;
-    this.picked = null;
-    this.discarding = false;
-    this.relock = services.input.pointerLocked || !!released;
-    this.paused = services.clock.paused;
-    if (!this.paused) {
+    if (!services || !dialog.open) return;
+    if (!services.clock.paused) {
+      this.stopped = true;
       services.clock.setPaused(true);
       services.bus.emit('engine:paused', { paused: true });
     }
-    dialog.dataset['first'] = released === undefined ? 'kit' : 'menu';
+    dialog.removeAttribute('data-walk');
+    this.dress();
+  }
+
+  private dress(): void {
+    const { live, state } = this;
+    this.dialog.toggleAttribute('data-live', live);
+    state.textContent = live ? 'Live' : 'Paused';
+    state.title = live ? 'The game goes on while this is open.' : 'The game waits.';
+  }
+
+  private begin(
+    bench: Bench | null,
+    tab: KitTab,
+    { menu, walk, released }: { menu: boolean; walk: boolean; released?: boolean },
+  ): boolean {
+    const { services, dialog } = this;
+    if (!services || dialog.open || this.root.querySelector('dialog[open]')) return false;
+    this.bench = bench;
+    const first = this.kit.pack.contents().findIndex(Boolean);
+    this.picked = this.hold || first < 0 ? null : { place: 'pack', index: first };
+    this.discarding = false;
+    this.relock = services.input.pointerLocked || !!released;
+    this.stopped = false;
+    this.lay();
+    dialog.toggleAttribute('data-walk', walk && !services.clock.paused);
+    dialog.dataset['first'] = menu ? 'menu' : 'kit';
     dialog.setAttribute('aria-labelledby', this.heading.id);
     // The modal must exist before the pointer is released, or the pause menu takes over.
     dialog.showModal();
+    this.adrift = 0;
+    dialog.toggleAttribute('data-waiting', !this.small.matches);
+    this.strip.setAttribute('aria-orientation', this.small.matches ? 'horizontal' : 'vertical');
+    this.dress();
     if (document.pointerLockElement) {
       // The browser reports this a moment later. Closing before then would look like lost
       // focus, and the pause menu would come up.
@@ -436,10 +510,12 @@ export class KitMenu implements GameSystem {
     this.glitch.stop();
     this.play('kit_close');
     dialog.close();
+    dialog.removeAttribute('data-walk');
     this.watcher?.closed();
     this.body.replaceChildren();
     this.bench = null;
-    if (!this.paused) {
+    if (this.stopped) {
+      this.stopped = false;
       services.clock.setPaused(false);
       services.bus.emit('engine:paused', { paused: false });
     }
@@ -449,19 +525,65 @@ export class KitMenu implements GameSystem {
     after?.();
   }
 
-  /**
-   * Where the picture stands in the view, in shares of it from -1 to 1, for the light that draws it.
-   * Null while there is none.
-   */
-  get projection(): { left: number; right: number; bottom: number } | null {
-    if (!this.dialog.open) return null;
-    const { left, right, bottom } = this.vitals.root.getBoundingClientRect();
-    return {
-      left: (left / innerWidth) * 2 - 1,
-      right: (right / innerWidth) * 2 - 1,
-      // In a small window it reaches down over the wrist.
-      bottom: Math.max(-0.55, 1 - (bottom / innerHeight) * 2),
-    };
+  /** What the bracelet holds up. Null while there is nothing. */
+  get picture() {
+    return this.dialog.open ? this.light : null;
+  }
+  private readonly light = {
+    /** Its edges in the view when it lies across that, in shares of it from -1 to 1. */
+    across: (): readonly [number, number, number, number] | null => {
+      if (!this.small.matches) return null;
+      this.adrift = 0;
+      this.lay();
+      const { left, right, bottom } = this.dialog.getBoundingClientRect();
+      // It reaches down over the wrist.
+      const foot = Math.max(-0.55, 1 - (bottom / innerHeight) * 2);
+      return [(left / innerWidth) * 2 - 1, (right / innerWidth) * 2 - 1, foot, foot];
+    },
+    place: ({ width, height, clip }: Sheet): void => {
+      this.adrift = 0;
+      const scale = innerHeight * DENSITY;
+      const [halfWide, halfHigh] = [innerWidth / 2, innerHeight / 2];
+      const corners = [0, width].flatMap((x) =>
+        [0, height].flatMap((y) => {
+          const [right = 0, up = 0, , w = 1] = clip
+            .slice(12)
+            .map((v, i) => v + x * (clip[i] ?? 0) + y * (clip[i + 4] ?? 0));
+          return [halfWide * (1 + right / w), halfHigh * (1 - up / w)];
+        }),
+      );
+      const { stood } = this;
+      if (stood.length && corners.every((v, i) => Math.abs(v - (stood[i] ?? 0)) < SLACK)) return;
+      this.stood = corners;
+      const css: string[] = [];
+      for (let column = 0; column < 4; column++) {
+        const by = column < 3 ? 1 / scale : 1;
+        const [x = 0, y = 0, z = 0, w = 0] = clip.slice(column * 4, column * 4 + 4);
+        css.push(
+          ...[halfWide * (x + w), halfHigh * (w - y), -400 * z, w].map((v) => (v * by).toFixed(8)),
+        );
+      }
+      const { style } = this.dialog;
+      style.transform = `matrix3d(${css.join()})`;
+      const [wide, high] = [width, height].map((v) => `${String(Math.round(v * scale))}px`);
+      if (wide && high && style.getPropertyValue('--wide') !== wide)
+        style.setProperty('--wide', wide);
+      if (high && style.getPropertyValue('--high') !== high) style.setProperty('--high', high);
+      this.dialog.removeAttribute('data-waiting');
+      this.dialog.setAttribute('data-stood', '');
+    },
+  };
+
+  /** Off the wrist: across a small window, or in the middle of one with no arm in it. */
+  private lay(): void {
+    const { dialog } = this;
+    dialog.removeAttribute('data-waiting');
+    if (!dialog.hasAttribute('data-stood')) return;
+    dialog.removeAttribute('data-stood');
+    this.stood = [];
+    dialog.style.removeProperty('--wide');
+    dialog.style.removeProperty('--high');
+    dialog.style.removeProperty('transform');
   }
 
   private play(name: string): void {
@@ -482,7 +604,7 @@ export class KitMenu implements GameSystem {
     }
     this.heading.textContent = this.bench?.name ?? 'Field kit';
     const make = this.tabs.get('make');
-    if (make) make.textContent = this.bench?.verb ?? 'Make';
+    if (make?.lastChild) make.lastChild.textContent = this.bench?.verb ?? 'Make';
     this.body.setAttribute('aria-labelledby', `kit-tab-${tab}`);
     this.body.dataset['tab'] = tab;
     this.body.scrollTop = 0;
@@ -511,6 +633,7 @@ export class KitMenu implements GameSystem {
                 : this.guidePage()),
     );
     this.body.scrollTop = top;
+    this.settle();
     this.vitals.show(this.levels());
     const power = this.bench?.power;
     this.charge.hidden = !power;
@@ -519,6 +642,24 @@ export class KitMenu implements GameSystem {
     if (!key) return;
     const same = this.body.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
     (same ?? this.body.querySelector<HTMLElement>('button:not(:disabled)'))?.focus();
+  }
+
+  /**
+   * What was chosen has a head and a foot that stay where they are, and only what is said about it
+   * between them scrolls. The pages only say what there is, in order.
+   */
+  private settle(): void {
+    const panel = this.body.querySelector('.kit-detail');
+    if (!panel) return;
+    const parts = [...panel.children];
+    const head = parts.findIndex((part) => part.classList.contains('kit-title'));
+    const foot = parts.findIndex((part) => part.classList.contains('kit-actions'));
+    const words = parts.slice(head + 1, foot < 0 ? undefined : foot);
+    panel.replaceChildren(
+      ...parts.slice(0, head + 1),
+      el('div', 'kit-words', ...words),
+      ...(foot < 0 ? [] : [el('div', 'kit-foot', ...parts.slice(foot))]),
+    );
   }
 
   // --------------------------------------------------------------------------------- Pack
@@ -1374,11 +1515,22 @@ export class KitMenu implements GameSystem {
     return services ? [materialGuide(kit, services.content.bundle)] : [];
   }
 
-  update(): void {
-    const { services } = this;
-    if (!services || services.clock.paused) return;
-    if (services.input.wasPressed('inventory')) this.open(this.beside() ?? null, 'pack');
-    else if (this.desk && services.input.wasPressed('build')) this.open(null, 'build');
+  update(dt = 0): void {
+    const { services, dialog } = this;
+    if (!services) return;
+    if (dialog.open) {
+      // From outside a vehicle there is no arm to hold it.
+      if (++this.adrift > 3) this.lay();
+      this.read += dt;
+      if (services.clock.paused || this.read < READ) return;
+      this.read = 0;
+      this.vitals.show(this.levels());
+      return;
+    }
+    if (services.clock.paused) return;
+    const own = { menu: false, walk: true };
+    if (services.input.wasPressed('inventory')) this.begin(this.beside() ?? null, 'pack', own);
+    else if (this.desk && services.input.wasPressed('build')) this.begin(null, 'build', own);
   }
 
   dispose(): void {
