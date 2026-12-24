@@ -286,7 +286,7 @@ export const aims: readonly Aim[] = [
             sight,
             'Manta',
             sight.kit.vehicles.get('veh_manta')?.ingredients ?? [],
-            'Carry an assembler, stand by deep water and launch it from the Build page.',
+            'Stand by deep water with the habitat builder in hand, and launch it from there.',
           ),
         lead: (sight) =>
           source(
@@ -312,7 +312,7 @@ export const aims: readonly Aim[] = [
       'Build a small home of your own, far from the survey craft, and explore from its door. Slow, safe and yours.',
     steps: [
       pick,
-      make('rcp_assembler', 'Make the assembler'),
+      make('rcp_assembler', 'Make the habitat builder'),
       raise(
         'hab_room',
         ['room', 'dome'],

@@ -1,0 +1,167 @@
+/* Pills of blue glass along the top, one under the other. */
+.hud-notifications {
+  position: absolute;
+  top: 1.1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: max-content;
+  max-width: min(38rem, 100vw - 2rem);
+  font: calc(1rem * var(--text-scale, 1)) / 1.3 var(--face);
+}
+/* What an animal makes of somebody, and the way home, have that place first. */
+#ui-root:has(> .home-guide:not([hidden])) .hud-notifications {
+  top: 3.8rem;
+}
+#ui-root[data-commentary='on']:has(> .attention:not([hidden])) .hud-notifications {
+  top: calc(1.6rem + 4.6rem * var(--text-scale, 1));
+}
+.hud-notification {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0.5em 1.35em;
+  border: 1px solid rgb(178 218 255 / 42%);
+  /* A pill, and still one when what it says takes a second line. */
+  border-radius: 1.9em;
+  color: #f2f9ff;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  text-align: center;
+  text-shadow: 0 1px 3px rgb(4 24 58 / 70%);
+  background:
+    linear-gradient(to bottom, rgb(214 236 255 / 26%), rgb(214 236 255 / 4%) 46%, transparent),
+    rgb(38 104 190 / 46%);
+  box-shadow:
+    0 0.5em 1.6em rgb(6 30 70 / 34%),
+    0 0 1.5em rgb(84 164 255 / 26%),
+    inset 0 1px 0 rgb(235 247 255 / 46%),
+    inset 0 0 1.2em rgb(120 192 255 / 20%);
+  backdrop-filter: blur(14px) saturate(1.5) brightness(1.06);
+}
+.hud-notification[data-kind='alert'] {
+  border-color: var(--gold);
+}
+.hud-notification[data-kind='found'] {
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+  padding: 0.42em 1.05em 0.42em 0.45em;
+  text-align: left;
+}
+.hud-notification > i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5em;
+  height: 2.5em;
+  border-radius: 50%;
+  color: #dff1ff;
+  background: radial-gradient(circle at 50% 30%, rgb(170 216 255 / 60%), rgb(60 140 235 / 40%));
+  box-shadow:
+    0 0 0.9em rgb(110 186 255 / 55%),
+    inset 0 0 0 1px rgb(214 237 255 / 55%);
+}
+.hud-notification small,
+.hud-notification strong {
+  display: block;
+}
+.hud-notification small {
+  font-size: 0.8em;
+  color: #bfe0ff;
+}
+.hud-notification strong {
+  font-size: 1.06em;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.notice-way {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.55em;
+  margin-left: 0.5em;
+  padding-left: 1.1em;
+  border-left: 1px solid rgb(190 224 255 / 32%);
+  font-size: 0.88em;
+  color: #cfe8ff;
+}
+.notice-way kbd {
+  min-width: 1.65em;
+  box-sizing: border-box;
+  padding: 0.06em 0.45em;
+  border: 1px solid rgb(206 232 255 / 60%);
+  border-radius: 0.4em;
+  background: rgb(8 40 92 / 45%);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  color: #fff;
+}
+#ui-root[data-notices='off'] .hud-notification[data-kind='found'] {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='full'] .hud-notification {
+    transform-origin: 50% 0;
+    animation: notice-in 0.42s cubic-bezier(0.2, 1.1, 0.35, 1) both;
+  }
+  [data-motion='full'] .hud-notification > i {
+    animation: notice-light 0.9s 0.18s ease-out both;
+  }
+  [data-motion='full'] .hud-notification[data-leaving] {
+    animation: notice-out 0.26s ease-in both;
+  }
+}
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-1.6em) scale(0.86);
+  }
+}
+@keyframes notice-out {
+  to {
+    opacity: 0;
+    transform: translateY(-0.7em) scale(0.96);
+  }
+}
+@keyframes notice-light {
+  0% {
+    box-shadow:
+      0 0 0 0 rgb(170 220 255 / 90%),
+      inset 0 0 0 1px rgb(214 237 255 / 55%);
+  }
+  60% {
+    box-shadow:
+      0 0 0 0.8em rgb(170 220 255 / 0%),
+      inset 0 0 0 1px rgb(214 237 255 / 55%);
+  }
+}
+/* The buttons are in the corner here until the pointer goes into the view. */
+@media (max-width: 860px) {
+  #ui-root:not([data-mouse-look]) .hud-notifications {
+    top: 4.3rem;
+  }
+}
+@media (max-height: 540px), (max-width: 560px) {
+  .hud-notifications {
+    top: 0.5rem;
+    gap: 0.3rem;
+    font-size: calc(0.84rem * var(--text-scale, 1));
+  }
+  .hud-notification {
+    padding: 0.28em 1em;
+  }
+  .hud-notification:nth-last-child(n + 3) {
+    display: none;
+  }
+}
+@media (max-height: 300px) {
+  .hud-notification > i,
+  .hud-notification small,
+  .hud-notification:not(:last-child) {
+    display: none;
+  }
+}

@@ -162,9 +162,9 @@ export class FocusSites implements GameSystem {
     if (fresh) s.bus.emit('save:requested', { reason: 'checkpoint' });
     else
       s.bus.emit('ui:notification', {
-        kind: 'system',
+        kind: 'answer',
         text: s.discovery.isRecorded(discoveryId(def.id))
-          ? 'Already in journal.'
+          ? 'Already in your PDA.'
           : 'You have nothing to compare this with yet.',
       });
   }

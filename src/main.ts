@@ -56,6 +56,7 @@ import {
   WebAudio,
 } from './audio';
 import { DiscoveryEngine } from './discovery';
+import { standIn } from './stand-in';
 import { NightFind } from './gameplay/night-find';
 import { puzzleSave } from './gameplay/puzzle-save';
 import { shelfMechanism } from './gameplay/shelf-control';
@@ -85,7 +86,6 @@ import { attachDrift } from './rendering/materials/drift';
 import { attachRibs } from './rendering/materials/mount-ribs';
 import { attachStage } from './rendering/materials/stage';
 import { cullTerrain } from './rendering/terrain-ranges';
-import { recordedChapters } from './ui/chapters';
 import { storyReader } from './ui/reader';
 import { attentionHud } from './ui/attention';
 import { routeHud } from './ui/route';
@@ -99,6 +99,7 @@ import { SurveyGear } from './gameplay/gear';
 import { fieldGoals } from './gameplay/field-goals';
 import { FocusSites } from './gameplay/focus-sites';
 import { Expedition, type Bench } from './expedition/expedition';
+import { BuildPage } from './expedition/build-page';
 import { Builder } from './expedition/builder';
 import { habitatGround, keepOpen } from './expedition/habitat-ground';
 import { resettle } from './expedition/resettle';
@@ -298,6 +299,7 @@ async function boot(): Promise<void> {
       input: createNullInput(),
       audio: createNullAudio(),
       discovery: new DiscoveryEngine({ content, bus, clock }),
+      findings: standIn(content, new DiscoveryEngine({ content, bus, clock }), bus),
       persistence: new MemoryPersistence({ bus, clock, gameVersion: VERSION }),
     };
     const systems = [
@@ -373,6 +375,7 @@ async function boot(): Promise<void> {
   // The range keeps its own saves. Mock IDs and flat-ground poses cannot enter the basin.
   const slot = saveSlotId(streamed ? 'main_slot_1' : 'slot_1');
   const discovery = new DiscoveryEngine({ content, bus, clock });
+  const findings = standIn(content, discovery, bus);
   const persistence = new Persistence({
     bus,
     clock,
@@ -483,6 +486,7 @@ async function boot(): Promise<void> {
     input: settings.input,
     audio,
     discovery,
+    findings,
     persistence,
     ...(sky && { sky }),
     ...(kit && { survival: kit.survival }),
@@ -779,12 +783,9 @@ async function boot(): Promise<void> {
       streamed && !orbitOnly
         ? {
             playOpening,
-            chapters: () =>
-              recordedChapters(content, discovery, localLight?.bank.solved ? staging : undefined),
             ...(difficulty && { difficulty }),
           }
         : undefined,
-      () => menu,
     ),
     ...(orbitOnly
       ? [
@@ -994,9 +995,7 @@ async function boot(): Promise<void> {
         open(aboardOf(vessel, benches[at](vessel)), 'make');
       },
       journal: () => {
-        // The journal belongs to the menu, and the menu listens for its key.
-        const [code = 'KeyJ'] = services.input.bindings().journal;
-        document.body.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+        menu?.showFindings();
       },
       fly: (vessel) => {
         vehicles?.board(vessel);
@@ -1067,7 +1066,12 @@ async function boot(): Promise<void> {
     );
     systems.push(decoys);
     samples = new LivingSamples(interaction, kit, () => alive);
-    tools = new HandTools(kit, { deposits, salvage, samples });
+    tools = new HandTools(kit, {
+      deposits,
+      salvage,
+      samples,
+      building: () => !!builder?.active,
+    });
     const rescue: Rescue = {
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
       async bring(feet, yaw, call) {
@@ -1092,7 +1096,8 @@ async function boot(): Promise<void> {
     survival = new SurvivalSystem(uiRoot, kit, interaction, rescue);
     const wayBack = new WayBack(uiRoot, kit, rescue);
     const homes = new HomePage(kit, habitats, wayBack);
-    menu = new KitMenu(uiRoot, kit, use, builder, homes, watch.page, () => cabs?.driven);
+    const building = new BuildPage(kit, builder);
+    menu = new KitMenu(uiRoot, kit, use, building, homes, watch.page, () => cabs?.driven);
     systems.push(
       survival,
       deposits,
@@ -1184,8 +1189,8 @@ async function boot(): Promise<void> {
       () => player.gliding,
       () => interaction.scanInFocus,
       () => {
-        const { stroke, tool } = tools?.view(clock.elapsed) ?? { stroke: null, tool: null };
-        return { stroke, tool, drive: skimmer?.view ?? null };
+        const work = tools?.view(clock.elapsed) ?? { stroke: null, tool: null };
+        return { ...work, drive: skimmer?.view ?? null };
       },
       {
         scan: () => recorder?.progress ?? 0,

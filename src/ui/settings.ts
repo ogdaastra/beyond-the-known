@@ -19,6 +19,8 @@ const preferences = z.object({
   volume: z.number().int().min(0).max(100),
   /** Any text the game adds to the view while it is played: captions, notices and story cards. */
   commentary: z.boolean().default(false),
+  /** A line at the top of the view about each thing that is scanned or found out. */
+  notices: z.boolean().default(true),
   controlHints: z.boolean().default(false),
   showGoal: z.boolean().default(false),
 });
@@ -43,6 +45,20 @@ const quieten = (data: unknown) => ({
   showGoal: false,
 });
 
+/** The pack took over the key that building had. Whoever chose keys of their own keeps those. */
+const makeRoom = (data: unknown) => {
+  const { bindings, ...rest } = data as { bindings?: Record<string, readonly string[]> };
+  if (!bindings) return data;
+  const only = (action: string, code: string) =>
+    bindings[action]?.length === 1 && bindings[action][0] === code;
+  const next = { ...bindings };
+  const free = (code: string) => !Object.values(next).flat().includes(code);
+  if (only('build', 'KeyV'))
+    next['build'] = [['KeyR', 'KeyN', 'KeyU', 'KeyY'].find(free) ?? 'KeyR'];
+  if (only('inventory', 'KeyI') && free('KeyV')) next['inventory'] = ['KeyV', 'KeyI'];
+  return { ...rest, bindings: next };
+};
+
 export function defaultPreferences(reducedMotion: boolean, diagnostics = false): Preferences {
   return {
     sensitivity: 1,
@@ -55,6 +71,7 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     volume: 80,
     music: 65,
     commentary: diagnostics,
+    notices: true,
     controlHints: false,
     showGoal: diagnostics,
   };
@@ -109,10 +126,11 @@ export class Settings {
   provider(onRestore: () => void): SaveSectionProvider<SettingsSave> {
     return {
       key: 'settings',
-      version: 3,
+      version: 4,
       migrations: [
         { from: 1, migrate: quieten },
         { from: 2, migrate: quieten },
+        { from: 3, migrate: makeRoom },
       ],
       capture: () => ({ ...this.values, bindings: structuredClone(this.input.bindings()) }),
       parse: (data) => section.parse(data),
@@ -140,6 +158,7 @@ export class Settings {
     this.musicLevel?.(this.values.music / 100);
     root.style.setProperty('--text-scale', String(textScale / 100));
     root.dataset['commentary'] = this.values.commentary ? 'on' : 'off';
+    root.dataset['notices'] = this.values.notices ? 'on' : 'off';
     root.dataset['directions'] = this.values.showGoal ? 'on' : 'off';
     root.dataset['motion'] = reducedMotion ? 'reduced' : 'full';
   }

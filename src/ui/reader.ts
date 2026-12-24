@@ -52,7 +52,7 @@ const styles = {
 
 /**
  * This card never takes focus or pointer lock away from a swimmer. Without `commentary` there is no
- * card: a find is only heard, and what it said is in the journal.
+ * card: a find is only heard, and what it said is in the findings.
  */
 export function storyReader(
   root: HTMLElement,
@@ -196,7 +196,7 @@ export function storyReader(
         begin();
       };
       const present = (id: DiscoveryId, event?: Moment) => {
-        // A record from this same action is still available in the journal.
+        // A record from this same action is still available in the findings.
         if (staged && (commentary() ? !card.hidden : clock.elapsed < stagedUntil)) return;
         const def = content.discovery(id);
         if (!def || !discovery.isRecorded(id)) return;
@@ -242,7 +242,7 @@ export function storyReader(
           !canRead()
         )
           return;
-        // Closing the journal returns keyboard focus to Pause.
+        // Closing the pause menu returns keyboard focus to Pause.
         if (
           e.target !== document.body &&
           !(e.target instanceof HTMLCanvasElement) &&

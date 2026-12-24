@@ -1,12 +1,12 @@
 /*
- * One sheet of light over the bracelet. The pages are listed down its left side, whatever is open
- * lies in the middle, and what was chosen stands up out of it on the right. Nothing on it has a box
- * of its own: things are told apart by light and by the space between them.
+ * One sheet of light over the bracelet. A slider along its top goes from page to page, whatever is
+ * open lies under that, and what was chosen stands up out of it on the right. Nothing on it has a
+ * box of its own: things are told apart by light and by the space between them.
  */
 .kit-menu {
   /* Larger letters need the room more than the pictures do. */
   --cell: calc(3.75em / var(--text-scale, 1));
-  --rail: 12.2em;
+  --rail: 11em;
   --side: calc(27.8em - 10em * var(--text-scale, 1));
   --lit: #7dfbe6;
   --focus: #ffe2b8;
@@ -34,7 +34,7 @@
 }
 .kit-menu[open] {
   display: grid;
-  grid-template: auto minmax(0, 1fr) auto / var(--rail) minmax(0, 1fr) var(--side);
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) var(--side);
   gap: 0.7em 1.5em;
 }
 /* On the wrist. Its own directions become those of the glass that it hangs over. */
@@ -81,10 +81,28 @@
 }
 .kit-menu > header {
   grid-column: 1 / -1;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 0.9em;
   min-height: 2em;
+}
+.kit-head {
+  grid-column: 1;
+}
+.kit-slider {
+  grid-column: 2;
+}
+.kit-menu > header > .kit-close {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+.kit-menu > header > .holo-state {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  margin-right: 5.6em;
 }
 .kit-head {
   display: flex;
@@ -145,119 +163,84 @@
 .kit-menu > header > .kit-close {
   color: var(--muted);
 }
-.kit-menu > header > .holo-turn {
+
+/* The slider: a track of light, and a piece of gold that runs along it to the page that is open. */
+.kit-slider {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+.kit-slider[hidden] {
   display: none;
 }
-
-/* The list of pages: those of the kit, and then those of the game. */
-.holo-rail {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45em;
-  /* Room for what comes up off it. */
-  margin: -0.7em -1.1em 0;
-  padding: 0.7em 1.1em 0;
-  min-height: 0;
-  overflow-y: auto;
-  scroll-padding-block: 0.5em;
-  scrollbar-width: none;
-}
-.kit-tabs,
-.holo-menu .pause-home {
+.kit-tabs {
+  position: relative;
   display: grid;
-  gap: 0.1em;
-  align-content: start;
+  grid-template-columns: repeat(var(--count, 3), minmax(8em, 1fr));
+  padding: 0.2em;
+  border-radius: 0.8em 0.2em;
+  corner-shape: bevel;
+  background: var(--deep);
+  box-shadow: inset 0 0 0 1px var(--hair);
 }
-.kit-menu :is(.kit-tabs button, .holo-menu .menu-action) {
+.kit-tabs > i {
+  position: absolute;
+  inset: 0.2em auto 0.2em 0.2em;
+  width: calc((100% - 0.4em) / var(--count, 3));
+  border-radius: 0.65em 0.15em;
+  corner-shape: bevel;
+  background: linear-gradient(to top, rgb(255 194 122 / 46%), rgb(255 194 122 / 14%));
+  box-shadow:
+    inset 0 -2px var(--gold),
+    0 0 1.3em rgb(255 194 122 / 32%);
+  transform: translateX(calc(var(--at, 0) * 100%));
+}
+.kit-menu .kit-tabs button {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.75em;
-  width: 100%;
-  margin: 0;
-  padding: 0.27em 0.7em;
-  text-align: left;
-  font-weight: 450;
-  letter-spacing: 0;
+  justify-content: center;
+  gap: 0.6em;
+  padding: 0.3em 0.9em;
+  font-weight: 500;
   line-height: 1.35;
   background: none;
   border: 0;
 }
-.kit-menu :is(.kit-tabs button, .holo-menu .menu-action):hover {
-  background: linear-gradient(90deg, rgb(125 251 230 / 16%), transparent);
-}
-.kit-menu :is(.kit-tabs button, .holo-menu .menu-action) .menu-icon {
+.kit-tabs .menu-icon {
   color: var(--lit);
-  fill: none;
   stroke-width: 1.5;
 }
-.holo-menu .menu-action .menu-icon:last-child {
-  display: none;
-}
-.kit-tabs button[aria-selected='true'],
-.kit-menu .holo-menu .menu-action[aria-current] {
-  color: var(--gold);
+.kit-menu .kit-tabs button[aria-selected='true'] {
+  color: #fff0da;
   font-weight: 600;
-  background: linear-gradient(90deg, rgb(255 194 122 / 22%), transparent);
 }
-.kit-tabs button[aria-selected='true']::before,
-.holo-menu .menu-action[aria-current]::before {
-  content: '';
-  position: absolute;
-  inset: 0.3em auto 0.3em 0;
-  width: 2px;
-  background: currentcolor;
-  box-shadow: 0 0 0.7em 1px rgb(255 194 122 / 80%);
+.kit-tabs button[aria-selected='true'] .menu-icon {
+  color: var(--gold);
 }
-.kit-menu :is([aria-selected='true'], [aria-current], .primary) > .menu-icon {
-  color: inherit;
-}
-/* A page of the game's lies over them. */
-.kit-menu:has(> .holo-page:not([hidden])) .kit-tabs button[aria-selected='true'] {
-  color: inherit;
-  font-weight: 450;
+.kit-menu .kit-step {
+  padding: 0.1em;
   background: none;
 }
-.kit-menu:has(> .holo-page:not([hidden])) .kit-tabs button::before {
-  content: none;
-}
-.holo-menu {
-  padding-top: 0.45em;
-  border-top: 1px solid var(--hair);
-}
-.holo-menu h2 {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.kit-menu .holo-menu .menu-action.primary {
-  color: var(--gold);
-}
-.holo-menu .pause-context {
-  margin: 0.5em 0.7em 0;
-  gap: 0.15em;
-}
-.holo-menu .pause-context span:last-child {
-  color: inherit;
-}
-.holo-menu .save-controls {
+.kit-step kbd {
+  display: block;
+  min-width: 1.5em;
+  padding: 0.05em 0.2em;
+  border: 1px solid var(--hair);
+  border-radius: 0.3em;
   font: inherit;
+  line-height: 1.3;
+  color: var(--muted);
 }
-.holo-menu .save-controls[open] {
-  padding: 0 0.7em 0.5em;
-  background: var(--deep);
-}
-.holo-menu .save-controls[open] summary {
-  width: calc(100% + 1.4em);
-  margin: 0 -0.7em;
+.kit-menu .kit-step:hover kbd {
+  color: var(--paper);
+  border-color: var(--lit);
 }
 
 /* What is open. */
 .kit-body {
   display: grid;
-  grid-column: 2 / -1;
+  grid-column: 1 / -1;
   grid-template: minmax(0, 1fr) / subgrid;
   min-height: 0;
 }
@@ -265,9 +248,8 @@
   grid-row: 1;
 }
 .kit-main,
-.kit-guide,
-.kit-words,
-.holo-page {
+.kit-kinds,
+.kit-words {
   box-sizing: border-box;
   min-width: 0;
   min-height: 0;
@@ -278,20 +260,151 @@
 }
 /* Room for the light round a cell, which would be cut off at the edge. */
 .kit-main,
-.kit-guide,
-.holo-page {
+.kit-kinds {
   margin: -0.4em -0.6em;
   padding: 0.4em 0.6em;
 }
-.kit-body[data-tab='guide'] > .kit-guide {
-  grid-column: 1 / -1;
+/* The findings have a list of kinds down their side. */
+.kit-body[data-tab='findings'] {
+  grid-template-columns: var(--rail) minmax(0, 1fr) var(--side);
+  column-gap: 2.1em;
 }
-.kit-menu > .holo-page {
-  container-type: size;
-  grid-area: 2 / 2 / 3 / -1;
+.kit-kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08em;
+  scrollbar-width: none;
 }
-.kit-menu:has(> .holo-page:not([hidden])) > .kit-body {
-  display: none;
+.kit-menu .kit-kinds button {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.24em 0.7em;
+  text-align: left;
+  background: none;
+}
+.kit-menu .kit-kinds button:hover {
+  background: linear-gradient(90deg, rgb(125 251 230 / 16%), transparent);
+}
+.kit-kinds .menu-icon,
+.kit-list .menu-icon,
+.kit-title .menu-icon {
+  color: var(--lit);
+  stroke-width: 1.5;
+}
+.kit-kinds small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.kit-menu .kit-kinds button[aria-current] {
+  color: var(--gold);
+  font-weight: 600;
+  background: linear-gradient(90deg, rgb(255 194 122 / 22%), transparent);
+  box-shadow: inset 2px 0 var(--gold);
+}
+.kit-kinds button[aria-current] .menu-icon {
+  color: inherit;
+}
+.kit-kinds hr {
+  flex: none;
+  width: 100%;
+  margin: 0.4em 0;
+  border: 0;
+  border-top: 1px solid var(--hair);
+}
+/* Something in there was not read yet. */
+.kit-kinds em {
+  position: absolute;
+  left: 0.2em;
+  width: 0.38em;
+  height: 0.38em;
+  border-radius: 50%;
+  background: #8fc8ff;
+  box-shadow: 0 0 0.6em #5aa8ff;
+  overflow: hidden;
+  color: transparent;
+}
+.kit-list button[data-fresh] small {
+  color: #a9d6ff;
+}
+.kit-title .menu-icon {
+  grid-row: span 2;
+  width: 2.6em;
+  height: 2.6em;
+  stroke-width: 1.1;
+}
+.kit-words blockquote {
+  margin: 0.7em 0;
+  padding: 0.1em 0 0.1em 0.9em;
+  border-left: 2px solid var(--gold);
+  white-space: pre-line;
+}
+.kit-words h4 {
+  margin: 0.9em 0 0.25em;
+}
+.kit-words > h4:first-child {
+  margin-top: 0;
+}
+.kit-menu .kit-link {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.25em;
+  text-align: left;
+  color: var(--lit);
+}
+.kit-leads {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kit-leads li {
+  padding: 0.3em 0;
+  border-top: 1px solid var(--hair);
+}
+.kit-leads small {
+  display: block;
+  color: var(--met);
+}
+.kit-leads li[data-far] small {
+  color: var(--gold);
+}
+/* Down through the water, one band under the other, filled as far as somebody has been. */
+.kit-depths {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kit-depths li {
+  display: grid;
+  grid-template-columns: 8em minmax(0, 1fr) auto;
+  gap: 1em;
+  align-items: center;
+  min-height: 3.1em;
+  padding: 0 0.9em 0 1.3em;
+  color: var(--muted);
+  background:
+    linear-gradient(var(--lit) 0 0) 0 0 / 3px calc(var(--done) * 100%) no-repeat,
+    linear-gradient(rgb(125 251 230 / 18%) 0 0) 0 0 / 3px 100% no-repeat,
+    linear-gradient(to right, rgb(70 160 235 / 16%), transparent);
+}
+.kit-depths li + li {
+  margin-top: 1px;
+}
+.kit-depths li[data-reached] {
+  color: var(--paper);
+}
+.kit-depths b {
+  font-weight: 560;
+}
+/* Something that can be made, and never was. */
+.kit-menu .kit-cell[data-unmade] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.kit-cell[data-unmade] > .item-icon {
+  opacity: 0.55;
 }
 .kit-menu h3 {
   margin: 0;
@@ -619,31 +732,6 @@
   transform-origin: left;
   transform: scaleX(0);
 }
-.kit-guide {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22em), 1fr));
-  gap: 1.1em 2em;
-  align-content: start;
-}
-.kit-menu .kit-kind {
-  grid-column: 1 / -1;
-  padding-bottom: 0.3em;
-  font-weight: 450;
-  color: var(--lit);
-  border-bottom: 1px solid var(--hair);
-}
-.kit-guide article {
-  display: flex;
-  gap: 1em;
-}
-.kit-guide article p {
-  margin: 0.2em 0;
-}
-.kit-guide article > .item-icon {
-  width: 3em;
-  height: 3em;
-}
-
 /* The foot: the dials of the bracelet again, with their names. */
 .kit-menu > footer {
   grid-column: 1 / -1;
@@ -701,13 +789,8 @@
   color: var(--gold);
   font-weight: 500;
 }
-/* What it says is about the kit. */
-.kit-menu:has(> .holo-page:not([hidden])) .kit-status {
-  display: none;
-}
-
 /* The thing itself stands over the sheet, in the light of a ring under it. */
-.kit-menu[data-stood] :is(.kit-body[data-tab='pack'], .kit-body[data-tab='make']) .kit-title {
+.kit-menu[data-stood] .kit-body[data-tab='pack'] .kit-title {
   /* Larger letters leave less room for it. */
   --u: calc(1em / var(--text-scale, 1) / var(--text-scale, 1));
   position: relative;
@@ -741,101 +824,43 @@
     );
   }
 }
-.holo-page .route-goal strong {
-  letter-spacing: 0;
-  text-transform: none;
-}
-.holo-page > section > h2 {
-  margin-bottom: 0.5em;
-}
-.holo-page .journal-book {
-  /* The tools over it stay where they are. */
-  max-height: max(7rem, 100cqh - 9em);
-}
-
-/* No room for all of it: the menu and the kit take turns with the whole window. */
+/* No room for it over the wrist. It lies across the window. */
 @media (max-width: 860px), (max-height: 560px) {
   .kit-menu {
     --cell: 2.9em;
+    --rail: 9.5em;
     width: 98vw;
     height: 97vh;
     padding: 0.5em 0.7em 0.4em;
     font-size: calc(0.86rem * var(--text-scale, 1));
   }
   .kit-menu[open] {
-    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
-    gap: 0.4em 0.6em;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 0.8fr);
+    gap: 0.4em 1em;
+  }
+  .kit-body[data-tab='findings'] {
+    grid-template-columns: var(--rail) minmax(0, 1fr) minmax(0, 1fr);
   }
   .kit-menu > header {
-    grid-area: 1 / 2;
     min-height: 0;
     gap: 0.3em;
   }
-  .kit-head,
-  .holo-state {
-    display: none;
-  }
   .kit-menu > header > button {
-    white-space: nowrap;
     padding: 0.2em 0.6em;
   }
-  .kit-menu > header > .holo-turn {
-    display: block;
-  }
-  .kit-menu[data-first='menu'] > header > .holo-turn {
-    color: var(--gold);
-  }
-  .holo-rail {
-    display: contents;
-  }
   .kit-tabs {
-    grid-area: 1 / 1;
-    display: flex;
-    gap: 0;
-    min-width: 0;
+    grid-template-columns: repeat(var(--count, 3), auto);
   }
   .kit-menu .kit-tabs button {
-    width: auto;
-    padding: 0.2em 0.55em 0.35em;
-    white-space: nowrap;
-    background: none;
+    padding: 0.15em 0.7em;
   }
   .kit-tabs .menu-icon {
     display: none;
   }
-  .kit-tabs button[aria-selected='true']::before {
-    inset: auto 0.55em 0.1em;
-    width: auto;
-    height: 2px;
-  }
-  .kit-body,
-  .kit-menu > .holo-page,
-  .holo-menu {
-    grid-area: 2 / 1 / 3 / -1;
-  }
-  .kit-body {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
-    gap: 1em;
-  }
-  .kit-menu:not([data-first='menu']) > .holo-rail > .holo-menu,
-  .kit-menu:has(> .holo-page:not([hidden])) > .holo-rail > .holo-menu,
-  .kit-menu[data-first='menu'] > .kit-body {
-    display: none;
-  }
-  .holo-menu {
-    min-height: 0;
-    overflow-y: auto;
-  }
-  .holo-menu .pause-home {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .holo-menu .pause-home > :is(p, details[open], .primary) {
-    grid-column: 1 / -1;
-  }
   .kit-title h3 {
     font-size: 1.15em;
   }
-  .kit-title .item-icon {
+  .kit-title :is(.item-icon, .menu-icon) {
     width: 2.4em;
     height: 2.4em;
   }
@@ -860,6 +885,11 @@
     display: none;
   }
 }
+@media (max-width: 860px) {
+  .holo-state {
+    display: none;
+  }
+}
 @media (max-height: 300px) {
   .kit-vitals {
     display: none;
@@ -868,24 +898,21 @@
 /* An upright window: one column that scrolls, with what was chosen over the grid it came from. */
 @media (max-width: 560px) {
   .kit-menu[open] {
-    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   }
   .kit-menu > header {
-    grid-area: 1 / 1;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .kit-menu > header > .kit-close {
+    grid-column: 2;
+  }
+  .kit-slider {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-content: center;
+    font-size: min(1em, 3.6vw);
   }
   .kit-head {
-    display: flex;
     padding: 0;
-  }
-  .kit-tabs {
-    grid-area: 2 / 1;
-    justify-content: space-between;
-    font-size: min(1em, 3.5vw);
-  }
-  .kit-body,
-  .kit-menu > .holo-page,
-  .holo-menu {
-    grid-area: 3 / 1;
   }
   .kit-body {
     display: flex;
@@ -894,21 +921,48 @@
     overflow-y: auto;
   }
   .kit-main,
-  .kit-guide,
   .kit-words {
     overflow: visible;
     flex: none;
   }
-  .kit-main,
-  .kit-guide {
-    margin: 0;
-    padding: 2px;
+  .kit-kinds {
+    flex: none;
+    flex-direction: row;
+    overflow: auto hidden;
+  }
+  .kit-kinds hr {
+    display: none;
   }
   .kit-detail {
     order: -1;
     flex: none;
   }
-  .kit-vitals {
-    flex-wrap: wrap;
+  .kit-body[data-tab='findings'] > .kit-kinds {
+    order: -2;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='full'] .kit-tabs > i {
+    transition: transform 0.34s cubic-bezier(0.25, 1.15, 0.4, 1);
+  }
+  [data-motion='full'] .kit-body[data-from='right'] {
+    --from: 2.2em;
+    animation: kit-slide-right 0.3s cubic-bezier(0.2, 0.85, 0.3, 1);
+  }
+  [data-motion='full'] .kit-body[data-from='left'] {
+    --from: -2.2em;
+    animation: kit-slide-left 0.3s cubic-bezier(0.2, 0.85, 0.3, 1);
+  }
+}
+@keyframes kit-slide-right {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+@keyframes kit-slide-left {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
   }
 }
