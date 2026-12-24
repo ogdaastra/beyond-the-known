@@ -89,7 +89,7 @@ it('frees V for the pack in the keys of an older save', () => {
     provider.parse(step?.migrate({ ...rest, bindings: { ...bindings, ...keys } })).bindings;
   // Where V built things, it opens the pack, and I still does.
   expect(after({ build: ['KeyV'], inventory: ['KeyI'] })).toMatchObject({
-    build: ['KeyR'],
+    build: ['KeyN'],
     inventory: ['KeyV', 'KeyI'],
   });
   // A key that somebody chose for either is left alone.
@@ -97,8 +97,8 @@ it('frees V for the pack in the keys of an older save', () => {
     build: ['KeyK'],
     inventory: ['KeyO'],
   });
-  // R may have been given away before it had this use.
-  expect(after({ build: ['KeyV'], inventory: ['KeyI'], scan: ['KeyR'] }).build).not.toContain(
-    'KeyR',
+  // N may have been given away before it had this use.
+  expect(after({ build: ['KeyV'], inventory: ['KeyI'], scan: ['KeyN'] }).build).not.toContain(
+    'KeyN',
   );
 });

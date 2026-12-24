@@ -95,7 +95,7 @@ test('the slider and the arrow keys go from the pack to the materials and the fi
   await enter(page);
   await outfit(page, {
     pack: [{ item: 'itm_copper_wire', count: 2 }],
-    handled: ['itm_copper_wire', 'itm_basalt_shard'],
+    handled: ['itm_copper_wire', 'itm_grey_basalt'],
   });
   await page.keyboard.press('v');
   const kit = menu(page);
@@ -110,8 +110,8 @@ test('the slider and the arrow keys go from the pack to the materials and the fi
   const about = kit.locator('.kit-detail');
   await kit.getByRole('button', { name: 'Copper wire' }).hover();
   await expect(about).toContainText('Made from');
-  await kit.getByRole('button', { name: 'Basalt shard' }).hover();
-  await expect(about).toContainText('Basalt shard');
+  await kit.getByRole('button', { name: 'Grey basalt' }).hover();
+  await expect(about).toContainText('Grey basalt');
   await expect(about).not.toContainText('Made from');
 
   await page.keyboard.press('ArrowRight');

@@ -91,7 +91,7 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   });
 
   // On dry land there is nowhere to put it, and the reason is given.
-  await page.keyboard.press('r');
+  await page.keyboard.press('n');
   await menu(page).getByRole('button', { name: 'Manta' }).click();
   await expect(menu(page)).toContainText('30 metres of water');
   await menu(page).getByRole('button', { name: 'Launch', exact: true }).click();
@@ -219,7 +219,7 @@ test('a Manta docks with a room under the sea, and its pilot walks in dry', asyn
     ],
   });
   await face(page, at(-8, 0.4, 0), at(-3, 1.2, 0));
-  await page.keyboard.press('r');
+  await page.keyboard.press('n');
   await menu(page).getByRole('button', { name: 'Vehicle dock' }).click();
   await menu(page).getByRole('button', { name: 'Place', exact: true }).click();
   await expect(menu(page)).toBeHidden();

@@ -142,10 +142,11 @@
       inset 0 0 0 1px rgb(214 237 255 / 55%);
   }
 }
-/* The buttons are in the corner here until the pointer goes into the view. */
+/* The buttons are in the corner until the pointer goes into the view. */
 @media (max-width: 860px) {
   #ui-root:not([data-mouse-look]) .hud-notifications {
-    top: 4.3rem;
+    left: calc(50vw - 5.8rem);
+    max-width: calc(100vw - 13.2rem);
   }
 }
 @media (max-height: 540px), (max-width: 560px) {
@@ -156,9 +157,6 @@
   }
   .hud-notification {
     padding: 0.28em 1em;
-  }
-  .hud-notification:nth-last-child(n + 3) {
-    display: none;
   }
 }
 /* The key alone says where to read on. */
@@ -172,6 +170,11 @@
   }
 }
 @media (max-width: 560px) {
+  #ui-root:not([data-mouse-look]) .hud-notifications {
+    top: 4.3rem;
+    left: 50%;
+    max-width: calc(100vw - 2rem);
+  }
   .hud-notification[data-kind='found'] {
     gap: 0.6em;
     padding: 0.3em 0.8em 0.3em 0.35em;

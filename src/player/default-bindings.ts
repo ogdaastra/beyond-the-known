@@ -19,7 +19,7 @@ export const DEFAULT_BINDINGS: Readonly<Record<InputAction, readonly string[]>> 
   lamp: ['KeyL'],
   quick_use: ['KeyG'],
   recharge: ['KeyB'],
-  build: ['KeyR'],
+  build: ['KeyN'],
   quiet: ['KeyX'],
   outside_view: ['KeyT'],
   horn: ['KeyH'],

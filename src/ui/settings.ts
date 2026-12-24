@@ -52,7 +52,7 @@ const makeRoom = (data: unknown) => {
   const next = { ...bindings };
   const free = (code: string) => !Object.values(next).flat().includes(code);
   if (only('build', 'KeyV'))
-    next['build'] = [['KeyR', 'KeyN', 'KeyU', 'KeyY'].find(free) ?? 'KeyR'];
+    next['build'] = [['KeyN', 'KeyU', 'KeyY', 'KeyO'].find(free) ?? 'KeyN'];
   if (only('inventory', 'KeyI') && free('KeyV')) next['inventory'] = ['KeyV', 'KeyI'];
   return { ...rest, bindings: next };
 };

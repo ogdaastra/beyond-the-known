@@ -65,7 +65,7 @@ test('an Atlas is put together, climbed into, walked and left again', async ({ p
       itm_power_cell: 5,
     }),
   });
-  await page.keyboard.press('r');
+  await page.keyboard.press('n');
   await menu(page).getByRole('button', { name: 'Atlas' }).click();
   await expect(menu(page)).toContainText('Rated for 170 metres');
   await menu(page).getByRole('button', { name: 'Put together', exact: true }).click();

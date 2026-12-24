@@ -27,7 +27,7 @@ There is no combat. You get through danger by watching, preparing and leaving in
 | ------- | -------------------------- | --- | ------------------ |
 | W A S D | Move                       | J   | Findings           |
 | Space   | Jump, pull up, swim up     | V   | Pack               |
-| C       | Crouch, dive               | R   | Habitat builder    |
+| C       | Crouch, dive               | N   | Habitat builder    |
 | Shift   | Run                        | L   | Lamp               |
 | E       | Use, get in and out        | G   | Use a supply       |
 | Q, held | Scan                       | B   | Fit a power cell   |
@@ -42,7 +42,7 @@ towards you, and your pack hangs over it as a hologram. The left and right arrow
 Materials, which shows what everything is made from, and to Findings, which keeps all that you have
 found out. The game goes on while it is open, and you can still walk.
 
-Things are made at a fabricator. Rooms and vehicles are put up with the habitat builder, which R takes in
+Things are made at a fabricator. Rooms and vehicles are put up with the habitat builder, which N takes in
 hand. Esc stops the game for its settings, keybinds and saves.
 
 In the Atlas, Space burns the jets, C lets go of a wall, and F cuts or lifts what you look at. Space and C
