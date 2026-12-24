@@ -221,55 +221,61 @@ const shelf: readonly Site[] = [
   ),
 ];
 
-/** The floor of the trench and the ways down to it, to 325 m. */
+/** The halls that the rifts have opened, to 325 m. */
 const trench: readonly Site[] = [
-  site('trench_1', 'rig', [-20, -396, 34], [300, 326], 'draught_suit:chest pressure_ribs:a'),
-  site('trench_2', 'rig', [130, -620, 40], [230, 326], 'draught_suit:helmet deep_frame:a'),
-  site('trench_3', 'rig', [300, 620, 40], [150, 250], 'draught_suit:legs heavy_cutter:a'),
-  site('trench_4', 'rig', [-300, -420, 40], [230, 326], 'draught_suit:chest_2 long_cells:a'),
+  site('trench_1', 'rig', [-50, -396, 34], [300, 326], 'draught_suit:chest pressure_ribs:a', -240),
+  site('trench_2', 'rig', [118, -616, 30], [230, 326], 'draught_suit:helmet deep_frame:a', -250),
+  site('trench_3', 'rig', [290, 610, 30], [150, 250], 'draught_suit:legs heavy_cutter:a', -168),
+  site('trench_4', 'rig', [-290, -402, 34], [230, 326], 'draught_suit:chest_2 long_cells:a', -240),
   site(
     'trench_5',
     'crate',
-    [-190, -440, 34],
-    [230, 326],
+    [-612, -292, 30],
+    [180, 326],
     'evening_lamp:case silent_screws:a heavy_plating:a',
+    -198,
   ),
   site(
     'trench_6',
     'crate',
-    [70, -400, 34],
+    [100, -446, 34],
     [230, 326],
     'flood_array:a deep_frame:b pressure_ribs:b',
+    -250,
   ),
   site(
     'trench_7',
     'crate',
-    [-280, -620, 40],
+    [-326, -534, 24],
     [150, 300],
     'heavy_cutter:b long_cells:b evening_lamp:part',
+    -222,
   ),
   site(
     'trench_8',
     'crate',
-    [290, 500, 40],
+    [266, 518, 24],
     [150, 250],
     'silent_screws:b flood_array:b heavy_plating:b',
+    -214,
   ),
   site(
     'trench_9',
     'crate',
-    [70, -720, 40],
+    [-660, 154, 34],
     [150, 326],
     'pressure_ribs:a_2 heavy_cutter:a_2 deep_frame:a_2',
+    -184,
   ),
   site(
     'trench_10',
     'crate',
-    [-540, -400, 40],
+    [-548, -404, 30],
     [230, 326],
     'evening_lamp:part_2 long_cells:a_2 silent_screws:a_2',
+    -208,
   ),
-  site('trench_11', 'crate', [170, -500, 34], [150, 326], 'flood_array:a_2 heavy_plating:a_2'),
+  site('trench_11', 'crate', [298, 690, 30], [150, 326], 'flood_array:a_2 heavy_plating:a_2', -212),
 ];
 
 /** Under the floor. Weighted lines went down through the hole with empty things on them. */
