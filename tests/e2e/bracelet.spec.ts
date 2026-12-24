@@ -134,19 +134,19 @@ test('a find comes down as a pill of glass, and its key opens the findings on it
   await enter(page);
   const title = await page.evaluate(() => {
     const game = (window as Host).__BTK__;
-    // One without a page to read, which has the upper left corner while it is up.
-    const first = game?.content.bundle.discoveries.find(({ storyMoment }) => !storyMoment);
+    const [first] = game?.content.bundle.discoveries ?? [];
     if (!game || !first) throw new Error('Nothing to find');
     game.discovery.record(first.id as Parameters<typeof game.discovery.record>[0]);
     return first.title;
   });
   const pill = page.locator('.hud-notification[data-kind="found"]', { hasText: title });
-  // It is drawn with the captions of the game off, as they are to begin with.
   await expect(pill).toBeVisible();
   await expect(pill).toContainText('PDA · Findings');
-  const { x = 0, y = 99, width = 0 } = (await pill.boundingBox()) ?? {};
+  // Along the top, clear of the page that may be read at the same time.
+  const { x = 0, y = 99 } = (await pill.boundingBox()) ?? {};
   expect(y).toBeLessThan(80);
-  expect(Math.abs(x + width / 2 - (page.viewportSize()?.width ?? 0) / 2)).toBeLessThan(2);
+  const card = await page.locator('.story-reader').boundingBox();
+  expect(x).toBeGreaterThan(card ? card.x + card.width : 0);
   await page.keyboard.press('j');
   await expect(menu(page).locator('.kit-detail h3')).toHaveText(title);
   await page.keyboard.press('j');
