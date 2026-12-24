@@ -14,7 +14,8 @@ import {
   type Object3D,
   type PerspectiveCamera,
 } from 'three';
-import type { QualityPreset } from '../contracts';
+import type { Part, QualityPreset } from '../contracts';
+import { drawInParts, type PartRun } from './parts';
 import { WORTHWHILE, canSimplify, simplerShapes, triangles, type SimplerShape } from './simplify';
 
 interface Limits {
@@ -52,6 +53,10 @@ interface Shapes {
 export const SORTED = 'largestFirst';
 /** Groups that are given members after they were added to the world. */
 export const GROWS = 'grows';
+/** Things too slight to be missed from the reflection in the water. */
+export const UNREFLECTED = 'unreflected';
+/** How many times larger than anything else a thing has to look to be worth drawing. */
+export const SPECK = 'speck';
 const FEW = 4;
 /** Simplifying is done between frames during play, for no longer than this. */
 const BUDGET_MS = 2;
@@ -90,6 +95,7 @@ export function createSceneDetail(preset: QualityPreset) {
   const ours = new WeakSet<Object3D>();
   const swapped: { mesh: Mesh; geometry: BufferGeometry }[] = [];
   const cut: { mesh: InstancedMesh; count: number }[] = [];
+  const parted: ReturnType<typeof drawInParts>[] = [];
   const sphere = new Sphere();
   const matrix = new Matrix4();
   const point = new Vector3();
@@ -112,7 +118,7 @@ export function createSceneDetail(preset: QualityPreset) {
   }
 
   function levelsOf(geometry: BufferGeometry): readonly SimplerShape[] {
-    // The land comes with its own.
+    // Some come with their own.
     const ready = geometry.userData['simpler'] as readonly SimplerShape[] | undefined;
     if (ready) return ready;
     const known = shapes.get(geometry);
@@ -153,7 +159,7 @@ export function createSceneDetail(preset: QualityPreset) {
     );
   }
 
-  function pick(levels: readonly SimplerShape[], scale: number, distance: number) {
+  function pick(levels: readonly { readonly error: number }[], scale: number, distance: number) {
     // Metres that a shape may stray at this distance.
     const allowed = (now.stray * distance) / (pixels * scale);
     let chosen = 0;
@@ -202,6 +208,47 @@ export function createSceneDetail(preset: QualityPreset) {
     hooks.set(mesh, () => {
       if (previous) Object.defineProperty(mesh, 'intersectsFrustum', previous);
       else Reflect.deleteProperty(mesh, 'intersectsFrustum');
+    });
+  }
+
+  /** One object whose pieces are each left out or simplified by themselves. */
+  function registerParts(mesh: Mesh, parts: readonly Part[]) {
+    const original = mesh.intersectsFrustum.bind(mesh);
+    const drawing = drawInParts(mesh);
+    const runs = parts.map((): PartRun => ({ start: 0, count: 0, far: 0, part: 0 }));
+    mesh.intersectsFrustum = (frustum: Frustum) => {
+      const whole = mesh.geometry.boundingSphere;
+      if (!eye || !whole) return original(frustum);
+      sphere.copy(whole).applyMatrix4(mesh.matrixWorld);
+      if (!frustum.intersectsSphere(sphere)) return false;
+      const { center } = sphere;
+      const scale = sphere.radius / whole.radius;
+      let shown = 0;
+      parts.forEach(({ center: middle, radius, finest, simpler }, n) => {
+        center.set(middle[0], middle[1], middle[2]).applyMatrix4(mesh.matrixWorld);
+        sphere.radius = radius * scale;
+        if (!frustum.intersectsSphere(sphere)) return;
+        const far = Math.hypot(center.x - ex, center.y - ey, center.z - ez);
+        if (far > sphere.radius && sphere.radius * pixels < now.speck * far) return;
+        if (drowned(center.x, center.y, center.z, sphere.radius, far)) return;
+        const run = runs[shown++];
+        if (!run) return;
+        const near = far - sphere.radius;
+        const { start, count } =
+          (near > 0 ? simpler[pick(simpler, scale, near) - 1] : undefined) ?? finest;
+        run.start = start;
+        run.count = count;
+        run.far = far;
+        run.part = n;
+      });
+      if (!shown) return false;
+      drawing.show(runs, shown, parts);
+      parted.push(drawing);
+      return true;
+    };
+    hooks.set(mesh, () => {
+      Reflect.deleteProperty(mesh, 'intersectsFrustum');
+      drawing.release();
     });
   }
 
@@ -322,6 +369,7 @@ export function createSceneDetail(preset: QualityPreset) {
 
     mesh.intersectsFrustum = (frustum) => {
       rest();
+      if (mirror && mesh.userData[UNREFLECTED] === true) return false;
       if (!mesh.count || !original(frustum)) return false;
       if (!eye || !mesh.boundingSphere || mesh.morphTexture) return true;
       const { geometry } = mesh;
@@ -334,7 +382,8 @@ export function createSceneDetail(preset: QualityPreset) {
       if (drowned(center.x, center.y, center.z, radius, far)) return false;
       locate(ball);
       const near = Math.max(0.01, far - radius);
-      if (widest * pixels < now.speck * near) return false;
+      const speck = now.speck * ((mesh.userData[SPECK] as number | undefined) ?? 1);
+      if (widest * pixels < speck * near) return false;
       const levels = still(mesh) ? levelsOf(geometry) : [];
       // One draw of the whole batch, from the shape that its nearest member could do with.
       if (mesh.userData[SORTED] === true) {
@@ -343,7 +392,7 @@ export function createSceneDetail(preset: QualityPreset) {
         let low = 0;
         while (low < count) {
           const middle = (low + count) >> 1;
-          if ((places[4 * middle + 3] ?? 0) * pixels < now.speck * near) count = middle;
+          if ((places[4 * middle + 3] ?? 0) * pixels < speck * near) count = middle;
           else low = middle + 1;
         }
         if (!count) return false;
@@ -365,7 +414,7 @@ export function createSceneDetail(preset: QualityPreset) {
         sphere.radius = size;
         if (!frustum.intersectsSphere(sphere)) continue;
         const reach = Math.hypot(x - ex, y - ey, z - ez);
-        if (size * pixels < now.speck * reach || drowned(x, y, z, size, reach)) continue;
+        if (size * pixels < speck * reach || drowned(x, y, z, size, reach)) continue;
         const level = pick(levels, size / ball.radius, Math.max(0.01, reach - size));
         const batch = batchFor(level + (mirror ? 16 : 0), levels[level - 1]?.geometry ?? geometry);
         put(batch, i);
@@ -398,7 +447,9 @@ export function createSceneDetail(preset: QualityPreset) {
     register(object: Object3D) {
       if (!(object instanceof Mesh) || object instanceof SkinnedMesh) return;
       if (ours.has(object) || hooks.has(object) || !object.frustumCulled) return;
-      if (object instanceof InstancedMesh) {
+      const parts = (object as Mesh).geometry.userData['parts'] as readonly Part[] | undefined;
+      if (parts) registerParts(object as Mesh, parts);
+      else if (object instanceof InstancedMesh) {
         const { geometry, instanceMatrix } = object as InstancedMesh;
         if (instanceMatrix.count >= FEW && triangles(geometry) * instanceMatrix.count >= WORTHWHILE)
           registerInstances(object as InstancedMesh);
@@ -428,7 +479,8 @@ export function createSceneDetail(preset: QualityPreset) {
       eye = undefined;
       for (const { mesh, geometry } of swapped) mesh.geometry = geometry;
       for (const { mesh, count } of cut) mesh.count = count;
-      swapped.length = cut.length = 0;
+      for (const drawing of parted) drawing.whole();
+      swapped.length = cut.length = parted.length = 0;
     },
     /** Make some of the simpler shapes that the last drawings asked for. */
     advance(budget = BUDGET_MS) {
@@ -441,8 +493,9 @@ export function createSceneDetail(preset: QualityPreset) {
     },
     /** Make a shape's simpler copies ready before anybody looks at it. */
     prepare(object: Object3D) {
-      if (object instanceof Mesh && hooks.has(object) && still(object as Mesh))
-        levelsOf((object as Mesh).geometry);
+      if (!(object instanceof Mesh) || !hooks.has(object) || !still(object as Mesh)) return;
+      const { geometry } = object as Mesh;
+      if (!geometry.userData['parts']) levelsOf(geometry);
     },
     dispose() {
       for (const geometry of made) geometry.dispose();

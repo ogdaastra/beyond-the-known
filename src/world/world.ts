@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Group, Mesh, MeshLambertMaterial, Sphere } from 'three';
+import { Group, Mesh, MeshLambertMaterial } from 'three';
 import { z } from 'zod';
 import {
   regionId,
@@ -20,6 +20,7 @@ import { SEA, within } from './hollow/plan';
 import { createPresence } from './places';
 import { Ground } from './terrain/ground';
 import { TileLoader } from './terrain/loader';
+import { shapeOf } from './terrain/shape';
 import type { TerrainTile } from './terrain/tile-file';
 
 const index = z.int().min(-6).max(5);
@@ -235,39 +236,10 @@ export async function createWorld({
       hidden[level].add(root);
       root.visible = seen[level];
     }
-    // Every square at every level of detail draws from the same corners.
-    const shared = {
-      position: new BufferAttribute(tile.positions, 3),
-      normal: new BufferAttribute(tile.normals, 4, true),
-      color: new BufferAttribute(tile.colours, 4, true),
-      floorOf: new BufferAttribute(tile.floors, 4, true),
-    };
-    const shapes: BufferGeometry[] = [];
-    const [finest, ...simpler] = tile.levels;
-    finest?.squares.forEach((list, n) => {
-      if (!list.length) return;
-      const middle = new Sphere();
-      middle.center.fromArray(tile.spheres, 4 * n);
-      middle.radius = tile.spheres[4 * n + 3] ?? 0;
-      const shape = (faces: Uint16Array) => {
-        const geometry = new BufferGeometry();
-        for (const [name, attribute] of Object.entries(shared))
-          geometry.setAttribute(name, attribute);
-        geometry.setIndex(new BufferAttribute(faces, 1));
-        geometry.boundingSphere = middle.clone();
-        shapes.push(geometry);
-        return geometry;
-      };
-      const geometry = shape(list);
-      // Broken ground hides a change of shape well, so it may stray further than most things.
-      geometry.userData['simpler'] = simpler.flatMap(({ stray, squares }) => {
-        const faces = squares[n];
-        return faces?.length ? [{ geometry: shape(faces), error: stray * 0.6 }] : [];
-      });
-      const mesh = new Mesh(geometry, material);
-      mesh.name = 'land-square';
-      root.add(mesh);
-    });
+    const shape = shapeOf(tile);
+    const mesh = new Mesh(shape, material);
+    mesh.name = 'land-squares';
+    root.add(mesh);
     let collider: ColliderHandle | undefined;
     let undress: (() => void) | undefined;
     /** One for each tile, because two of them can share a square. */
@@ -279,7 +251,7 @@ export async function createWorld({
       ground.remove(chunk.x, chunk.z, tile);
       if (collider) physics.removeCollider(collider);
       render.remove(root);
-      for (const shape of shapes) shape.dispose();
+      shape.dispose();
     }
     try {
       if (tile.solid) ground.add(chunk.x, chunk.z, tile);

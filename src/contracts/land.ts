@@ -1,4 +1,5 @@
 import type { Group, MeshLambertMaterial } from 'three';
+import type { Vec3 } from './math';
 import type { GroundSample } from './services';
 
 /** What this tile's own corner of the world is made of, ready to draw and to stand on. */
@@ -25,6 +26,24 @@ export interface TerrainTile {
   /** The faces that somebody could stand on, by which of `BINS` squared columns they lie in. */
   readonly starts: Uint32Array<ArrayBuffer>;
   readonly faces: Uint32Array<ArrayBuffer>;
+}
+
+/** Consecutive indices of a shape. */
+export interface Run {
+  readonly start: number;
+  readonly count: number;
+}
+/**
+ * One piece of a shape that is a single object in the scene, but whose pieces are each left out or
+ * simplified by themselves. A geometry lists them in `userData.parts`. Its own draw range covers all
+ * of the finest, so whoever does not know of them draws the whole shape.
+ */
+export interface Part {
+  readonly center: Vec3;
+  readonly radius: number;
+  readonly finest: Run;
+  /** From fine to coarse, and how far each strays from the real shape. */
+  readonly simpler: readonly (Run & { readonly error: number })[];
 }
 
 /** One tile of land as it stands in the scene. */
