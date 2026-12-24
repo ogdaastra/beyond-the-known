@@ -27,14 +27,6 @@ const read = (path: string): unknown => JSON.parse(readFileSync(join(content, pa
 const list = (folder: string) =>
   readdirSync(join(content, folder)).filter((file) => file.endsWith('.json'));
 
-/** Land that may be reshaped soon: from x, from z, to x, to z. */
-const unsettled: readonly (readonly [number, number, number, number])[] = [
-  [270, -460, 700, -170],
-  [370, 370, 720, 730],
-  [-540, 492, 190, 768],
-  [-690, 390, -500, 530],
-];
-
 /** Across the slope, down it, and a turn. Whatever a site holds takes the seats in order. */
 type Seat = readonly [across: number, down: number, turn?: number];
 interface Plan {
@@ -281,8 +273,6 @@ function worth(site: Site, plan: Plan, x: number, z: number, heading: number): n
   if (!spot || (spot.roofed && site.below === undefined)) return null;
   const { y } = spot;
   if (-y < site.depth[0] || -y > site.depth[1] || spot.up < 0.86) return null;
-  if (unsettled.some(([x0, z0, x1, z1]) => x > x0 - 8 && x < x1 + 8 && z > z0 - 8 && z < z1 + 8))
-    return null;
   const clash = ([px, py, pz, clear]: Place, far: number) =>
     Math.hypot(px - x, pz - z) < clear + far && Math.abs(py - y) < 9;
   if (things.some((place) => clash(place, plan.reach)) || settled.some((p) => clash(p, 9)))

@@ -76,15 +76,21 @@ found from far off.
   `#2D4354`, pale sea-green bioluminescence `#B6C78E`, cold overhead cyan falloff `#CEE8ED` fading
   into `#0B182A` past `35 m`, with faint warm pale-citron luminance (`#DADC8D`) breathing upward
   from the deepest trench seam.
+- **Shape of the bed (2026-12-24, orlando: no huge sharp drops, crevasses and sprawling caves instead):**
+  the shelf goes down by long slopes to an open bed at about `-130 m`. Whatever is deeper lies under
+  rock: a rift in the north and the halls that it opened (`-318 m`), galleries and wells that water
+  once made in the west, cracks where the slope slides in the south-east, and small systems under the
+  shelf that lead on into the deep ones. `src/world/deep/halls.ts` has the halls, and
+  `tools/terrain/land/{deep,rifts,caves}.ts` cut all of it. Every system has more than one way out.
 - **Ways in and out:**
-  - _Primary dive entry:_ Open northern drop-off across `Z = -256` directly north of `submerged_ruins`
+  - _Primary dive entry:_ The slope and the crevasses across `Z = -256` directly north of `submerged_ruins`
     Bench 2 (`X ∈ [-64, +32]`, `Y = -52 → -120 m`).
   - _Secondary shaft entry:_ Vertical flooded ballast shaft crossing `Z = -256` from `silent_city`
     (`X = -256`, `Y = -58 → -140 m`).
   - _Exit to `the_hollow`:_ Three-octave submerged harmonic airlock (`puz_expanse_abyssal_gate`,
     `[2, 3, 4]`) descending through the `Y = -320 m` trench floor seam (`[-112, -310, -432]`).
 - **Three places (`18` Chain 3 core discoveries):**
-  1. **Upper Trench Drop-Off** (`X ∈ [-144, 64]`, `Z ∈ [-340, -264]`, `Y = -58..-110 m`): colossal
+  1. **Upper Slope and its Crevasse** (`X ∈ [-144, 64]`, `Z ∈ [-340, -264]`, `Y = -58..-110 m`): colossal
      tension pylon heads vanishing into darkness, peaceful 30 m `Abyssal Loom` filter feeders,
      trench signal surge, reef-free alloy margins, radial upward current swells, and pressurised
      steward diving alcoves.

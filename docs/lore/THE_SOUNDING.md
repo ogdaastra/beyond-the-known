@@ -11,7 +11,7 @@ in `src/world/sounding/plan.ts`. Where this page and the game differ, the game i
   what each level holds is what the next one asks for.
 - **It can be left out, and found in any order.** The ending of the story needs nothing from here. Whoever comes here
   first or last reads the rest of the planet differently afterwards.
-- **It must not feel like the trench again.** The trench is open water with ledges. This is four great rooms
+- **It must not feel like the trench again.** The trench is a rift with halls beside it. This is four great rooms
   in the rock, one under the other, each with a light, a sound and a life of its own.
 - **Not this:** a maze, a second set of ruins, a fight, or a list of things to collect.
 

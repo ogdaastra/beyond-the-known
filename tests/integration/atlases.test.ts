@@ -47,7 +47,7 @@ const bundle: Pick<ContentBundle, 'items' | 'recipes' | 'vehicles' | 'deposits' 
 };
 
 /** Keel iron on the first terrace, and the seat of a suit that stands in front of it. */
-const SEAM: Vec3 = [-32.9, -81, -288.8];
+const SEAM: Vec3 = [-167.3, -81, -447.9];
 const DT = 1 / 60;
 
 /** Nobody walks about in a suit. Its own keys are read by itself. */
@@ -65,7 +65,7 @@ let land: StandingLand;
 let ground: Ground;
 let physics: PhysicsService;
 beforeAll(async () => {
-  land = await layLand((x, z) => Math.abs(x) <= 1 && Math.abs(z) <= 3);
+  land = await layLand((x, z) => Math.abs(x) <= 2 && Math.abs(z) <= 4);
   ground = land.ground;
 }, 60_000);
 beforeEach(() => {

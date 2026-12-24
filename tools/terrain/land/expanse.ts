@@ -2,7 +2,6 @@ import { vault } from '../../../src/world/expanse/plan';
 import { noise, roll } from '../noise';
 import {
   blob,
-  bore,
   causeway,
   mesa,
   passage,
@@ -22,19 +21,16 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
   const list: Piece[] = [];
   const cave = (points: readonly Step[], wild = 1.3) => list.push(passage(points, { wild }));
 
-  // ---- Mountains in the deep beside the old works. Two of them nearly reach the light. ----
-  for (const [x, z, r, top] of [
-    [-66, -340, 15, -108],
-    [-10, -340, 19, 11],
-    [66, -340, 16, -58],
-    [-196, -372, 18, -40],
-    [-348, -392, 15, -96],
-    [196, -512, 17, -72],
-    [-520, -384, 15, -66],
-    [-632, -40, 14, -58],
-    [-584, 176, 13, -44],
+  // ---- Rocks on the bed beside the old works. One of them comes up into the light. ----
+  for (const [x, z, r, top, foot] of [
+    [-10, -331, 15, 11, -112],
+    [-196, -344, 12, -62, -120],
+    [212, -520, 14, -70, -128],
+    [-520, -372, 13, -52, -100],
+    [-650, -40, 13, -58, -106],
+    [-600, 196, 13, -56, -108],
   ] as const)
-    list.push(stack([x, z], r, { top, foot: -328, steep: 0.03, soft: [[top - 12, 3, 3]] }));
+    list.push(stack([x, z], r, { top, foot, steep: 0.3, soft: [[top - 12, 3, 2]] }));
 
   // ---- The room at the foot of the southern wall. ----
   const [vx, vy, vz] = vault.at;
@@ -53,32 +49,14 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     [-474, -46, -30, 6, 9],
     [-490, -58, -42, 5, 8],
     [-512, -74, -40, 7, 10],
-    [-534, -81, -38, 9, 13],
+    [-530, -81, -38, 9, 13],
   ]);
   list.push(
     shaft([-446, 4], { floor: -14, top: 0, low: 5, high: 8, wild: 1.2 }),
     blob([-474, -42, -28], [15, 9, 11], { floor: -47, wild: 1.6 }),
     // The roof of that one is above the water it holds, so somebody can breathe there.
     blob([-466, -29, -34], [7, 6, 6], { floor: -37, wild: 0.7 }),
-    bore(
-      [
-        [-534, -84, -52, 5],
-        [-546, -112, -58, 4],
-        [-552, -146, -54, 5],
-        [-562, -160, -60, 6],
-      ],
-      { wild: 1.4 },
-    ),
   );
-  // In the gorge below the south-western corner.
-  cave([
-    [-470, -78, 288, 7, 10],
-    [-452, -70, 276, 4, 7],
-    [-440, -56, 262, 4, 8],
-    [-430, -38, 252, 4, 7],
-    [-420, -20, 246, 6, 9],
-  ]);
-
   // ---- The drowned mountain: a ring of reef on its top, and a hole down through it. ----
   for (let i = 0; i < 11; i++) {
     const a = i * 0.571 + 0.3 * roll(i, 71);
@@ -113,13 +91,11 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     [-74, -104, -536, 5, 8],
     [-60, -122, -522, 5, 8],
     [-48, -140, -506, 8, 12],
-    [-40, -150, -488, 11, 15],
   ]);
   cave([
     [-116, -94, -580, 5, 7],
     [-138, -98, -590, 4, 7],
     [-164, -104, -594, 7, 11],
-    [-184, -112, -598, 10, 14],
   ]);
 
   // ---- Holes and arches on the ledges, round the whole length of it. ----
@@ -169,7 +145,8 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
   ]);
   // From the southern deep in under the broken coast, and up into the cleft.
   cave([
-    [196, -80, 548, 9, 12],
+    [220, -86, 546, 9, 13],
+    [196, -84, 550, 7, 10],
     [176, -78, 556, 6, 9],
     [152, -66, 560, 5, 8],
     [136, -52, 546, 5, 8],

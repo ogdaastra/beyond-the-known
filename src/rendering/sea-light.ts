@@ -105,6 +105,9 @@ const light = `
         * smoothstep(38.0, 95.0, depth) * (1.0 - roomed);
       day += diffuseColor.rgb * vec3(1.25, 1.08, 0.58) * smoothstep(170.0, 315.0, depth)
         * (0.62 - 0.38 * seaUp.y) * (1.0 - roomed);
+      // What shines in a hall lights the rock round it.
+      if (seaGlowCount > 0 && roomed < 1.0)
+        day += 1.8 * (1.0 - roomed) * (0.03 + 0.97 * diffuseColor.rgb) * seaGlowOn(seaPosition, seaUp, 0.3);
       // Under that floor every depth has a light of its own.
       if (roomed > 0.0) {
         day += roomed * (0.03 + 0.97 * diffuseColor.rgb) * seaRoomLight(seaPosition, seaUp, depth);

@@ -8,7 +8,7 @@ const { exp, hypot, max, min, sign } = Math;
 /** Seconds of every beat for which those that stop stand still. */
 const STOPS = 2.6;
 /** Metres further down that those of the evening spend the day. */
-const DOWN = 118;
+const DOWN = 54;
 /** Metres a second at which they come up. */
 const RISES = 1.1;
 

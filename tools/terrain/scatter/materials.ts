@@ -425,7 +425,7 @@ export const materials: Readonly<Record<string, Rule>> = {
     city: 4,
   },
 
-  // ---- The ledges under the edge of the shelf.
+  // ---- The slopes under the edge of the shelf.
   dep_trench_iron: {
     suits: (s) => within(s.y, -92, -60, 4) * over(s.up, 0.8, 0.92),
     gap: 5,
@@ -459,7 +459,7 @@ export const materials: Readonly<Record<string, Rule>> = {
     suits: (s) => within(s.y, -84, -43, 3) * over(s.up, 0.6, 0.8) * (0.3 + over(s.drop, 1, 4)),
     zones: [
       [-30, -238, 26, 4],
-      [-110, -272, 34, 4],
+      [-104, -290, 34, 4],
       [-60, -286, 30, 3],
       [40, -280, 34, 2],
     ],
@@ -486,19 +486,20 @@ export const materials: Readonly<Record<string, Rule>> = {
     ],
   },
 
-  // ---- The terraces under those, where only a machine walks. Both kinds are as big as a room.
+  // ---- The bed under those, and the halls under that. Both kinds are as big as a room.
   dep_keel_iron: {
-    suits: (s) => level(s, 0.96) * under(s.wall, 1.5, 3) * under(s.drop, 1.5, 3),
+    suits: (s) =>
+      within(s.y, -138, -58, 6) * level(s, 0.96) * under(s.wall, 1.5, 3) * under(s.drop, 1.5, 3),
     gap: 30,
     room: 6.5,
     size: [0.95, 1.2],
     zones: [
-      [-38, -277, 13, 1],
-      [-282, -280, 16, 1],
-      [-150, -303, 14, 1],
-      [76, -302, 14, 1],
-      [-226, -303, 12, 1],
-      [10, -331, 14, 1],
+      [-300, -360, 34, 1],
+      [-190, -440, 34, 1],
+      [-404, -408, 34, 1],
+      [176, -470, 34, 1],
+      [-620, -196, 30, 1],
+      [330, 640, 34, 1],
     ],
   },
   dep_night_glass: {
@@ -507,12 +508,12 @@ export const materials: Readonly<Record<string, Rule>> = {
     room: 6.5,
     size: [0.95, 1.25],
     zones: [
-      [-92, -308, 12, 1],
-      [-150, -331, 12, 1],
-      [-318, -328, 12, 1],
-      [-196, -362, 14, 1],
-      [-20, -366, 14, 1],
-      [62, -360, 14, 1],
+      [-290, -402, 34, 1, -240],
+      [-70, -396, 34, 1, -240],
+      [122, -570, 38, 1, -250],
+      [-548, -404, 28, 1, -208],
+      [-578, 20, 34, 1, -196],
+      [298, 690, 28, 1, -212],
     ],
   },
 
@@ -562,6 +563,11 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-200, -330, 50, 3],
       [70, -340, 50, 3],
       [-90, -400, 60, 4],
+      // And in the caves under the shelf, for whoever has looked into them.
+      [582, -86, 20, 2, -48],
+      [-604, 618, 18, 2, -60],
+      [326, -566, 16, 2, -56],
+      [-618, -564, 17, 2, -58],
     ],
   },
   dep_fathom_stone: {
@@ -569,13 +575,13 @@ export const materials: Readonly<Record<string, Rule>> = {
     gap: 9,
     zones: [],
     beyond: [
-      [-430, -400, 22, 2],
-      [-200, -620, 26, 2],
-      [210, -600, 40, 3],
-      [286, 610, 36, 2],
-      [-640, 56, 26, 2],
-      [-200, -320, 50, 2],
-      [60, -330, 50, 2],
+      [-290, -402, 34, 2, -240],
+      [122, -566, 40, 2, -250],
+      [-40, -460, 50, 3],
+      [290, 612, 30, 2, -166],
+      [-578, 20, 36, 2, -196],
+      [-616, -292, 36, 2, -196],
+      [150, -470, 50, 2],
       [-120, -430, 70, 4],
     ],
   },

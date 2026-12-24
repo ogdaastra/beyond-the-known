@@ -60,7 +60,7 @@
     "name": "Trench iron",
     "category": "mineral",
     "description": "Almost pure metal, pressed so hard that it rings. Three pieces weigh as much as the person carrying them.",
-    "source": "Lies in knuckled blocks on ledges more than sixty metres down.",
+    "source": "Lies in knuckled blocks on slopes more than sixty metres down.",
     "stack": 20,
     "icon": "heavy_ore",
     "tint": "#6b5a58"
@@ -71,7 +71,7 @@
     "name": "Fire ice",
     "category": "extreme",
     "description": "White ice with gas locked inside it. Warm it and it burns. Hold it bare and it does worse.",
-    "source": "Creeps out of cracks in the deep ledges, where cold and weight keep it solid.",
+    "source": "Creeps out of cracks in deep rock, where cold and weight keep it solid.",
     "stack": 20,
     "icon": "fire_ice",
     "tint": "#bfe6ff"
@@ -82,7 +82,7 @@
     "name": "Abyss floss",
     "category": "organic",
     "description": "Long pale threads, stronger than cord ten times as thick. They have never been near sunlight.",
-    "source": "Hangs from rock at the edge of the drop, below about forty-five metres.",
+    "source": "Hangs from rock where the shelf goes down, below about forty-five metres.",
     "stack": 20,
     "icon": "floss",
     "tint": "#d7c9ef"
@@ -93,7 +93,7 @@
     "name": "Citron spar",
     "category": "rare",
     "description": "A yellow-green crystal with a light that comes and goes. Its edge does not wear.",
-    "source": "Grows on the deepest ledges that can be reached. It brightens every twelve seconds.",
+    "source": "Grows on rock, far down the slopes and in the caves under them. It brightens every twelve seconds.",
     "stack": 20,
     "icon": "crystal",
     "tint": "#dadc8d"

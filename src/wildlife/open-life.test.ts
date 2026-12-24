@@ -275,7 +275,7 @@ describe('those that school', () => {
     const eye: Vec3 = [0, -90, 0];
     one.update(sea, STEP, [], eye);
     const deep = one.shoal.home[1];
-    expect(deep).toBeLessThan(-130);
+    expect(deep).toBeLessThan(-75);
     sea.dark = 1;
     run(sea, 20, () => {
       one.update(sea, STEP, [], eye);

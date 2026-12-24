@@ -4,7 +4,7 @@
     "id": "slv_hull_chest_1",
     "name": "Instrument chest",
     "model": "instrument_chest",
-    "at": [-161.2, -477],
+    "at": [-161.2, -437],
     "heading": 0.79,
     "parts": [
       {
@@ -52,7 +52,7 @@
     "id": "slv_hull_chest_2",
     "name": "Instrument chest",
     "model": "instrument_chest",
-    "at": [165, 458.4],
+    "at": [217, 464.4],
     "heading": 1.57,
     "parts": [
       {
@@ -147,7 +147,8 @@
     "id": "slv_carrier_motor",
     "name": "Carrier motor",
     "model": "carrier_motor",
-    "at": [-580, -436],
+    "at": [-560, -418],
+    "below": -208,
     "heading": 0.5,
     "parts": [
       {

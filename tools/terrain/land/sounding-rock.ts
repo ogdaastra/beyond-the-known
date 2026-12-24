@@ -215,6 +215,10 @@ function nearest(line: readonly number[][], at: P3, flat: boolean, out: Float64A
 }
 const found = new Float64Array(4);
 
+/** Under the shelf the rock is old sand, and soft. */
+export const sandstone: Grain = (x, y, z) =>
+  0.9 * noise(x / 16, y / 5.5, z / 16) + 0.4 * noise(x / 7, y / 6, z / 7);
+
 /** A way with a floor and an arched roof: x, level of the floor, z, half its width, its height. */
 export function way(points: readonly (readonly number[])[], made: Made = {}): Piece {
   const { k = 4, grain: own = grain, much = 0.7, paint } = made;

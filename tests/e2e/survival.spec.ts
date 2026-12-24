@@ -137,7 +137,7 @@ test('a vent warms, then burns, and a suit has a depth it is made for', async ({
   await noticed(page, 'The water scalds.');
   await expect(gauge(page, 'body')).toContainText('Scalding');
 
-  const deep = [-88, -271] as const;
+  const deep = [-88, -285] as const;
   const bed = await ground(page, ...deep);
   await face(page, [deep[0], bed + 0.4, deep[1]], [deep[0], bed + 4, deep[1] + 20]);
   await expect(gauge(page, 'dive')).toContainText('/ 28 m');

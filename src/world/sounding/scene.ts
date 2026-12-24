@@ -1,6 +1,7 @@
 import type { Group } from 'three';
 import type { GameServices, SeaGlow, Vec3 } from '../../contracts';
 import type { CityServices } from '../city/mason';
+import { hallGlows } from '../deep/hall-light';
 import { buildFallenLight, buildOoze, buildSeeds, buildWarmth } from './depths';
 import { grain } from './film';
 import { buildBrine, buildKilns } from './kilns';
@@ -111,8 +112,10 @@ export function mountSoundingScene(services: Services) {
         landed.colour[1] = 0.03 + 0.56 * first + 0.15 * second;
         landed.colour[2] = 0.03 + 0.32 * first + 0.67 * second;
       }
-      if (lit || under) render.setSeaGlows?.(next, pulse);
-      lit = under;
+      // Over all of them are the halls under the slopes, and what grows there shines too.
+      if (!next.length) next = hallGlows(eye);
+      if (lit || under || next.length) render.setSeaGlows?.(next, pulse);
+      lit = under || next.length > 0;
     },
     dispose() {
       render.setSeaGlows?.(none, pulse);

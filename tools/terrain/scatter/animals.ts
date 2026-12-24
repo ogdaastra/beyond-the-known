@@ -156,7 +156,8 @@ export const animals: Readonly<Record<string, Living>> = {
   },
 };
 
-/** Once round the great trench, at the one depth that the longest curtain in the sea keeps to. */
+/** Once round the deep of the north, at the one depth that the longest curtain in the sea keeps to. */
+export const STRAINED = -68;
 export const straining: readonly (readonly [x: number, z: number])[] = [
   [-285, -462],
   [-240, -440],
@@ -172,7 +173,7 @@ export const straining: readonly (readonly [x: number, z: number])[] = [
   [108, -546],
   [97, -572],
   [92, -594],
-  [66, -626],
+  [98, -630],
   [84, -656],
   [84, -684],
   [40, -692],

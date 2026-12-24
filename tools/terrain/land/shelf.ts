@@ -308,24 +308,6 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ],
       { wild: 1.4 },
     ),
-    // A chimney from the first step to the second.
-    bore(
-      [
-        [-206, -80, -284, 4.4],
-        [-208, -104, -290, 3.6],
-        [-204, -136, -294, 4.2],
-        [-206, -156, -312, 5.6],
-      ],
-      { wild: 1.4 },
-    ),
-    passage(
-      [
-        [20, -160, -322, 9, 13],
-        [16, -160, -306, 7, 9],
-        [2, -158, -300, 9, 10],
-      ],
-      { wild: 1.6 },
-    ),
   );
 
   // ---- Low reefs, to weave through. ----

@@ -5,7 +5,7 @@
     "name": "Keel iron",
     "category": "mineral",
     "description": "Iron that grew a ring at a time under more water than anything else here. One block is a load for a machine.",
-    "source": "Stands in rings as tall as a person on the terraces under the shelf. Nothing held in the hand marks it.",
+    "source": "Stands in rings as tall as a person, wherever the slopes under the shelf are level. Nothing held in the hand marks it.",
     "stack": 5,
     "icon": "keel_iron",
     "tint": "#66727b"
@@ -16,7 +16,7 @@
     "name": "Night glass",
     "category": "mineral",
     "description": "Black until light goes through it, and then perfectly clear. It holds back any weight of water.",
-    "source": "Comes up through the floor in blades on the deepest terraces, where no daylight reaches.",
+    "source": "Comes up through the bed in blades, so deep that no daylight reaches it.",
     "stack": 5,
     "icon": "night_glass",
     "tint": "#7fc0d4"

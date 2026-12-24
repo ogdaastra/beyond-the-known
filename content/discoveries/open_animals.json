@@ -76,7 +76,7 @@
     "type": "organism",
     "living": "fauna",
     "title": "Evenrise",
-    "observation": "By day it hangs far down in the trench, where the light ends. When the light goes, the whole cloud comes up, a metre with every second, and a row of small lamps along each belly comes up with it. Before morning they are on their way down again. It is the same distance every night.",
+    "observation": "By day it hangs far down over the crevasses, where the light ends. When the light goes, the whole cloud comes up, a metre with every second, and a row of small lamps along each belly comes up with it. Before morning they are on their way down again. It is the same distance every night.",
     "trigger": "scan",
     "relatedDiscoveries": ["expanse_blooms"],
     "reveals": ["pat_liquid_coupling"],
