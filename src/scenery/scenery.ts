@@ -41,6 +41,11 @@ const FIELD: Readonly<Record<'minX' | 'maxX' | 'minZ' | 'maxZ', number>> = {
 };
 /** Growth is kept this near, in metres. Squares further off are planted when somebody comes. */
 const PLANTED = 340;
+/** Kinds that nobody can see from further off than this wait until somebody is about to. */
+const SMALL = 110;
+const PLANTED_SMALL = 190;
+/** New growth is taken into view this many frames after the last time, not at once. */
+const PATIENCE = 8;
 /** Metres to walk before asking again which squares are the nearest. */
 const STRIDE = 8;
 const HOLLOW_REACH = 44;
@@ -64,6 +69,13 @@ const BARE: Readonly<Partial<Record<CreatureHabit, number>>> = {
   furls: 0.6,
   veils: 0.8,
 };
+
+/** The square of how long one row of three is. */
+const squared = (rows: Float32Array, at: number) =>
+  (rows[at] ?? 0) ** 2 + (rows[at + 1] ?? 0) ** 2 + (rows[at + 2] ?? 0) ** 2;
+
+/** Whether a kind can wait until somebody is near. What is solid cannot: small things avoid it. */
+const isSmall = (kind: Kind | undefined) => !kind?.solid && (kind?.reach ?? 0) <= SMALL;
 
 /** Leave this out of every drawing but the one that the player's own eye sees. */
 function unmirrored(mesh: InstancedMesh, eye: Camera): void {
@@ -93,6 +105,21 @@ interface Plot {
   /** Colours of the same. */
   lights: Float32Array | null;
   solids: Solid[];
+  /** The lowest and the highest of what grows there. */
+  low: number;
+  high: number;
+  /** Where the solid ones leave no room. */
+  readonly taken: { readonly x: number; readonly z: number; readonly r: number }[];
+}
+
+/** Squares to plant, the nearest last, and the first of them that was found to have no ground yet. */
+interface Queue {
+  plots: Plot[];
+  asked: number;
+  /** Metres within which they are planted. */
+  readonly within: number;
+  /** Whether these are the squares that already have everything large. */
+  readonly small: boolean;
 }
 
 /** What stops anybody from walking through one large thing, for as long as it stands there. */
@@ -153,11 +180,13 @@ export class Scenery implements GameSystem {
   private readonly lastAt = new Vector3(Infinity, 0, 0);
   private readonly lastWay = new Vector3();
   private readonly way = new Vector3();
-  /** Squares still to plant, the nearest last. */
-  private waiting: Plot[] = [];
-  /** Where somebody stood when those were put in order, and the first that has no ground yet. */
+  private readonly large: Queue = { plots: [], asked: 0, within: PLANTED, small: false };
+  private readonly rest: Queue = { plots: [], asked: 0, within: PLANTED_SMALL, small: true };
+  /** Where somebody stood when those were put in order. */
   private readonly sorted = new Vector3(Infinity, 0, 0);
-  private asked = 0;
+  /** Frames since what can be seen was last copied out, and whether more has grown. */
+  private since = 0;
+  private fresh = false;
   /** The square that is half planted. */
   private growing: Generator<undefined, void> | null = null;
   private stale = true;
@@ -245,8 +274,11 @@ export class Scenery implements GameSystem {
           halos: null,
           lights: null,
           solids: [],
+          low: Infinity,
+          high: -Infinity,
+          taken: [],
         });
-    this.waiting = [...this.plots];
+    this.large.plots = [...this.plots];
     this.off.push(
       bus.on('engine:quality-changed', ({ preset }) => {
         this.preset = preset;
@@ -274,15 +306,17 @@ export class Scenery implements GameSystem {
 
   /** Grow the nearest squares first, for no longer than `budget` milliseconds. */
   private plant(budget: number): void {
-    const { services, waiting, lastAt } = this;
-    if (!services || !(waiting.length || this.growing)) return;
+    const { services, large, rest, lastAt } = this;
+    if (!services || !(large.plots.length || rest.plots.length || this.growing)) return;
     const from = lastAt.x === Infinity ? services.render.camera.position : lastAt;
     const range = ({ middle }: Plot) => Math.hypot(middle.x - from.x, middle.z - from.z);
     if (Math.hypot(this.sorted.x - from.x, this.sorted.z - from.z) > STRIDE) {
       this.sorted.copy(from);
-      const far = new Map(waiting.map((plot) => [plot, range(plot)]));
-      waiting.sort((a, b) => (far.get(b) ?? 0) - (far.get(a) ?? 0));
-      this.asked = 0;
+      for (const queue of [large, rest]) {
+        const far = new Map(queue.plots.map((plot) => [plot, range(plot)]));
+        queue.plots.sort((a, b) => (far.get(b) ?? 0) - (far.get(a) ?? 0));
+        queue.asked = 0;
+      }
     }
     const until = performance.now() + budget;
     // One square can take longer than there is, so it is left half done and gone on with later.
@@ -290,37 +324,58 @@ export class Scenery implements GameSystem {
       while (this.growing && performance.now() < until)
         if (this.growing.next().done) {
           this.growing = null;
-          this.stale = true;
+          this.fresh = true;
         }
     };
     work();
     // From the nearest, past any whose ground is not here yet, and round again once all were asked.
+    const next = ({ plots, asked }: Queue) => plots[plots.length - 1 - asked];
+    const urgency = (queue: Queue) => {
+      const plot = next(queue);
+      return plot ? range(plot) / queue.within : Infinity;
+    };
     for (let looks = 0; looks < 64 && performance.now() < until; looks++) {
-      const at = waiting.length - 1 - this.asked;
-      const plot = waiting[at];
-      if (!plot || range(plot) > PLANTED) {
-        this.asked = 0;
+      const queue = urgency(rest) < urgency(large) ? rest : large;
+      const plot = next(queue);
+      if (!plot || urgency(queue) > 1) {
+        large.asked = rest.asked = 0;
         return;
       }
       const { x, z } = plot.middle;
       const y = services.world.heightAt(x, z);
       // Caves are measured with rays, so their rock has to be solid first.
       if (y === null || !services.physics.raycast([x, y + 1, z], [0, -1, 0], 2, ['terrain'])) {
-        this.asked++;
+        queue.asked++;
         continue;
       }
-      waiting.splice(at, 1);
-      this.growing = this.grow(services, plot);
+      queue.plots.splice(queue.plots.length - 1 - queue.asked, 1);
+      this.growing = this.grow(services, plot, queue.small);
       work();
+      if (!queue.small) this.queueSmall(plot, range);
     }
   }
 
-  /** Plants one square, and stops for breath after every kind. */
-  private *grow({ world, physics }: GameServices, plot: Plot): Generator<undefined, void> {
+  /** What is small in a square comes after what is large, so it queues up again. */
+  private queueSmall(plot: Plot, range: (plot: Plot) => number): void {
+    const { plots } = this.rest;
+    const far = range(plot);
+    let at = plots.length;
+    while (at && range(plots[at - 1] ?? plot) < far) at--;
+    plots.splice(at, 0, plot);
+  }
+
+  /** Plants the large or the small of one square, and stops for breath after every kind. */
+  private *grow(
+    { world, physics }: GameServices,
+    plot: Plot,
+    small: boolean,
+  ): Generator<undefined, void> {
     const openings = new Openings(this.open, [plot.middle.x, plot.middle.z], SQUARE * 0.71);
-    const [soft, bright, tones]: [number[], number[], number[]] = [[], [], []];
+    const { taken } = plot;
+    const list = (rows: Float32Array | null) => (rows ? [...rows] : []);
+    const [soft, bright, tones] = [list(plot.hollows), list(plot.halos), list(plot.lights)];
     const tone = new Color();
-    let [low, high] = [Infinity, -Infinity];
+    let [low, high] = [plot.low, plot.high];
     const matrix = new Matrix4();
     const turn = new Quaternion();
     const spin = new Quaternion();
@@ -346,11 +401,10 @@ export class Scenery implements GameSystem {
       if (floor < 0) wet = true;
     }
     // Big things first. What is small then grows between them.
-    const taken: { x: number; z: number; r: number }[] = [];
-    const order = [...kinds.keys()].sort(
-      (a, b) => (kinds[b]?.solid ? 1 : 0) - (kinds[a]?.solid ? 1 : 0),
-    );
-    const grown: (Float32Array | null)[] = kinds.map(() => null);
+    const order = [...kinds.keys()]
+      .filter((k) => isSmall(kinds[k]) === small)
+      .sort((a, b) => (kinds[b]?.solid ? 1 : 0) - (kinds[a]?.solid ? 1 : 0));
+    const grown = plot.grown ? [...plot.grown] : kinds.map(() => null);
     for (const k of order) {
       const kind = kinds[k];
       if (!kind || !(kind.sea ? wet : dry)) continue;
@@ -519,6 +573,7 @@ export class Scenery implements GameSystem {
         grown[k] = new Float32Array(rows.flat());
       }
     }
+    [plot.low, plot.high] = [low, high];
     if (low === Infinity) [low, high] = [0, 0];
     plot.middle.y = (low + high) / 2;
     plot.radius = Math.hypot(SQUARE * 0.71 + 2, (high - low) / 2 + 1);
@@ -663,7 +718,14 @@ export class Scenery implements GameSystem {
     all.growSun.value = clamp(day);
     this.watchRooms();
     // Keep up with somebody moving fast, and otherwise cost next to nothing.
-    if (this.waiting.length || this.growing) this.plant(this.stale ? 4 : 2);
+    // Growth close by is missed at once. The rest can take its time.
+    const [large, small] = [this.large, this.rest].map(({ plots, asked }) => {
+      const plot = plots[plots.length - 1 - asked];
+      return plot ? Math.hypot(plot.x - camera.position.x, plot.z - camera.position.z) : Infinity;
+    }) as [number, number];
+    this.plant(Math.min(large, small) < 90 ? 4 : 1);
+    this.since++;
+    if (this.fresh && this.since >= PATIENCE) this.stale = true;
     camera.updateMatrixWorld();
     camera.getWorldDirection(this.way);
     if (
@@ -681,7 +743,8 @@ export class Scenery implements GameSystem {
     if (!services) return;
     const { camera } = services.render;
     const { position } = camera;
-    this.stale = false;
+    this.stale = this.fresh = false;
+    this.since = 0;
     this.lastAt.copy(camera.position);
     this.lastWay.copy(this.way);
     frustum.setFromProjectionMatrix(
@@ -704,9 +767,11 @@ export class Scenery implements GameSystem {
     }
     seen.sort((a, b) => a.metres - b.metres);
     // The two sides of the view. Whatever is behind lies outside both. A tree above them can still be seen in the water.
-    const edges = frustum.planes
-      .slice(0, 2)
-      .map(({ normal, constant }) => [normal.x, normal.y, normal.z, constant] as const);
+    const [left, right] = frustum.planes;
+    if (!left || !right) return;
+    const { x: ax, y: ay, z: az } = left.normal;
+    const { x: bx, y: by, z: bz } = right.normal;
+    const [ad, bd] = [left.constant, right.constant];
     this.beds.forEach(({ kind, full, plain, span }, k) => {
       const [near, reach] = [kind.near * further, kind.reach * further + SQUARE * 0.71];
       plain.boundingSphere?.center.copy(position).addScaledVector(this.way, near * 1.4);
@@ -723,19 +788,26 @@ export class Scenery implements GameSystem {
         if (metres < near + SQUARE * 0.71 || metres > ends * seenFor(0) - SQUARE * 0.71) {
           // The edge between the two shapes runs through this square, or the end of all of it.
           for (let at = 0; at < count * 16; at += 16) {
-            const [x, z] = [rows[at + 12] ?? 0, rows[at + 14] ?? 0];
-            const off = Math.hypot(x - position.x, z - position.z);
-            if (off > ends * seenFor(lotOf(x, z)) + 1.5) continue;
-            const wide = Math.hypot(rows[at] ?? 0, rows[at + 1] ?? 0, rows[at + 2] ?? 0);
-            const tall = Math.hypot(rows[at + 4] ?? 0, rows[at + 5] ?? 0, rows[at + 6] ?? 0);
+            const x = rows[at + 12] ?? 0,
+              y = rows[at + 13] ?? 0,
+              z = rows[at + 14] ?? 0;
+            const dx = x - position.x,
+              dz = z - position.z;
+            const off = Math.sqrt(dx * dx + dz * dz);
+            // Working out the lot of each takes longer than all the rest.
+            if (off > ends * seenFor(1) + 1.5) continue;
+            const wide = squared(rows, at),
+              tall = squared(rows, at + 4);
             // Again wide enough to last until the next time.
-            const give = -span * Math.max(wide, tall) - 1.8 - off * 0.06;
-            const y = rows[at + 13] ?? 0;
-            if (edges.some(([a, b, c, d]) => a * x + b * y + c * z + d < give)) continue;
+            const give = -span * Math.sqrt(Math.max(wide, tall)) - 1.8 - off * 0.06;
+            if (ax * x + ay * y + az * z + ad < give || bx * x + by * y + bz * z + bd < give)
+              continue;
+            if (off > ends * seenFor(0) + 1.5 && off > ends * seenFor(lotOf(x, z)) + 1.5) continue;
             const isNear = off < near;
             if ((isNear ? here : there) >= kind.most) continue;
-            const [into, to] = isNear ? [close, here++] : [distant, there++];
-            into.set(rows.subarray(at, at + 16), to * 16);
+            const into = isNear ? close : distant;
+            const to = 16 * (isNear ? here++ : there++);
+            for (let i = 0; i < 16; i++) into[to + i] = rows[at + i] ?? 0;
           }
           continue;
         }

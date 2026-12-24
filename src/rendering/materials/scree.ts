@@ -11,30 +11,36 @@ import {
   Vector3,
 } from 'three';
 import type { LandTile } from '../../contracts';
-import { GROWS, SORTED } from '../scene-detail';
+import { GROWS, SORTED, SPECK, UNREFLECTED } from '../scene-detail';
+import type { SimplerShape } from '../simplify';
 
 const span = 128;
 const patchSize = 12;
-/** Metres within which a patch is drawn, before the better presets stretch it, and at most. */
+/** Patches along one side of what is drawn at once. */
+const BLOCK = 2;
+const blockSize = patchSize * BLOCK;
+/** Metres within which the edge of a block is drawn, before the better presets stretch it, and at most. */
 const REACH = 27;
 const FURTHEST = 90;
 const turn = Math.PI * 2;
 
-function cobble() {
+/** A stone with this many sides, and with some of its rings left out. */
+function cobble(sides = 8, rings: readonly number[] = [0, 1, 2, 3, 4, 5]) {
   const xyz: number[] = [],
     rgb: number[] = [],
     faces: number[] = [];
   const tint = new Color();
   // An off-axis stack of fracture planes. Recess the seam under the pale cap.
-  const sides = 8;
-  for (const [y, r, c] of [
+  const all = [
     [-0.85, 0.61, 0x443d40],
     [-0.1, 1, 0x807066],
     [0.34, 0.94, 0xb69882],
     [0.42, 0.8, 0x745852],
     [0.53, 0.89, 0xe6cdae],
     [0.9, 0.62, 0xfff0cf],
-  ] as const) {
+  ] as const;
+  for (const ring of rings) {
+    const [y, r, c] = all[ring] ?? all[0];
     const row = xyz.length / 3;
     for (let j = 0; j < sides; j++) {
       const a = (j * turn) / sides;
@@ -65,7 +71,7 @@ function cobble() {
 
 // Fine growth in the shelter of the larger fragments. Each blade twists
 // away from the root and rolls back around a pale central rib.
-function tuft() {
+function tuft(joints = 4, ribs: readonly number[] = [-1, 0, 1]) {
   const xyz: number[] = [],
     rgb: number[] = [],
     faces: number[] = [];
@@ -75,23 +81,25 @@ function tuft() {
       r = 0.16 + 0.045 * i;
     const dx = Math.cos(a),
       dz = Math.sin(a);
-    for (let j = 0; j < 5; j++) {
-      const t = j / 4,
+    for (let j = 0; j <= joints; j++) {
+      const t = j / joints,
         lean = r * (0.11 + t * t),
         width = (0.031 + 0.052 * Math.sin(2.98 * t)) * (1 - 0.6 * t);
       const y = h * (t - 0.11 * t ** 3) - 0.057;
       const row = xyz.length / 3;
       const light = 0.18 + t * 0.65;
-      for (const k of [-1, 0, 1]) {
+      for (const k of ribs) {
         const bend = lean + (k === 0 ? 0.54 * width : 0);
         xyz.push(dx * bend - dz * k * width, y, dz * bend + dx * k * width);
-        const edge = k === 0 ? 1.26 : 0.85;
+        // Without a rib the edges take on what it added.
+        const edge = k === 0 ? 1.26 : ribs.length > 2 ? 0.85 : 1;
         rgb.push(light * (0.65 + 0.47 * t) * edge, light ** 1.55 * edge, light * 0.68 * edge);
       }
       if (j)
-        for (let k = 0; k < 2; k++) {
-          const p = row + k;
-          faces.push(p - 3, p - 2, p, p, p - 2, p + 1);
+        for (let k = 1; k < ribs.length; k++) {
+          const p = row + k - 1,
+            q = p - ribs.length;
+          faces.push(q, q + 1, p, p, q + 1, p + 1);
         }
     }
   }
@@ -114,8 +122,12 @@ interface Patch {
   near: boolean;
 }
 
-/** Patches laid out in one tile between two frames. */
-const AT_ONCE = 6;
+/** Blocks laid out in one tile between two frames. */
+const AT_ONCE = 2;
+/** Loose stone this many times larger than the smallest thing worth drawing is still too small. */
+const FLECK = 2.5;
+/** Among so many, a shape may stray further from what it stands for than one that lies alone. */
+const LENIENT = 0.4;
 
 /** Transforms and colours of one batch. */
 interface Lot {
@@ -129,6 +141,26 @@ const width = ({ places }: Lot, i: number) =>
 export function createScree() {
   const cobbles = cobble(),
     grass = tuft();
+  // There are thousands of these, and most are a few pixels across.
+  const simpler = (geometry: BufferGeometry, levels: SimplerShape[]) => {
+    geometry.userData['simpler'] = levels.map((level) => ({
+      ...level,
+      error: level.error * LENIENT,
+    }));
+    return levels;
+  };
+  const plainer = [
+    ...simpler(cobbles, [
+      { geometry: cobble(6, [0, 1, 4, 5]), error: 0.09 },
+      { geometry: cobble(5, [0, 1, 5]), error: 0.16 },
+      { geometry: cobble(4, [1, 5]), error: 0.34 },
+    ]),
+    ...simpler(grass, [
+      { geometry: tuft(3, [-1, 1]), error: 0.03 },
+      { geometry: tuft(2, [-1, 1]), error: 0.07 },
+      { geometry: tuft(1, [-1, 1]), error: 0.16 },
+    ]),
+  ];
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const blades = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
   const matrix = new Matrix4(),
@@ -144,7 +176,8 @@ export function createScree() {
     );
     const mesh = new InstancedMesh(geometry, skin, count);
     mesh.name = name;
-    mesh.userData[SORTED] = true;
+    mesh.userData[SORTED] = mesh.userData[UNREFLECTED] = true;
+    mesh.userData[SPECK] = FLECK;
     mesh.receiveShadow = true;
     const paint = new Float32Array(3 * count);
     for (const [to, [i]] of order.entries()) {
@@ -158,12 +191,16 @@ export function createScree() {
 
   // Coveys follow the drainage lines. A heavier upwind fragment is followed
   // by a trail of diminishing flakes. Leave open runs of unbroken sand.
-  function lay(patch: Patch, ox: number, oz: number, groundAt: LandTile['groundAt']) {
-    const stones: Lot = { places: [], paint: [] },
-      clumps: Lot = { places: [], paint: [] };
-    const { cx, cz } = patch;
-    const u = cx - patchSize / 2,
-      v = cz - patchSize / 2;
+  function strew(
+    { cx, cz }: Patch,
+    u: number,
+    v: number,
+    ox: number,
+    oz: number,
+    groundAt: LandTile['groundAt'],
+    stones: Lot,
+    clumps: Lot,
+  ): number {
     let seed = (Math.imul(ox + u, 73856093) ^ Math.imul(oz + v, 19349663) ^ 0x341bf9) >>> 0;
     const random = () => {
       seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
@@ -252,6 +289,20 @@ export function createScree() {
         }
       }
     }
+    return sum;
+  }
+
+  /** Lay out everything in one block. */
+  function lay(patch: Patch, ox: number, oz: number, groundAt: LandTile['groundAt']) {
+    const stones: Lot = { places: [], paint: [] },
+      clumps: Lot = { places: [], paint: [] };
+    const { cx, cz } = patch;
+    let sum = 0;
+    for (let i = 0; i < BLOCK * BLOCK; i++) {
+      const u = cx - blockSize / 2 + patchSize * (i % BLOCK),
+        v = cz - blockSize / 2 + patchSize * Math.floor(i / BLOCK);
+      if (u < span && v < span) sum += strew(patch, u, v, ox, oz, groundAt, stones, clumps);
+    }
     const count = stones.places.length / 16;
     patch.y = count ? sum / count : 0;
     const members: InstancedMesh[] = [];
@@ -283,8 +334,8 @@ export function createScree() {
       const unseen = samples();
       group.add(...unseen);
       const patches: Patch[] = [];
-      for (let u = patchSize / 2; u < span; u += patchSize)
-        for (let v = patchSize / 2; v < span; v += patchSize)
+      for (let u = blockSize / 2; u - blockSize / 2 < span; u += blockSize)
+        for (let v = blockSize / 2; v - blockSize / 2 < span; v += blockSize)
           patches.push({ cx: u, cz: v, y: 0, near: false });
       group.update = (camera) => {
         group.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld));
@@ -293,7 +344,7 @@ export function createScree() {
         const reach = further === Infinity ? Infinity : Math.min(REACH * further, FURTHEST);
         let spare = AT_ONCE;
         for (const patch of patches) {
-          const within = reach * (patch.near ? 1 : 0.87);
+          const within = reach * (patch.near ? 1 : 0.87) + (blockSize - patchSize) / 2;
           const flat = Math.hypot(eye.x - patch.cx, eye.z - patch.cz);
           let near = flat < within;
           if (near && !patch.members) {
@@ -321,6 +372,7 @@ export function createScree() {
     },
     dispose() {
       for (const made of [cobbles, grass, material, blades]) made.dispose();
+      for (const { geometry } of plainer) geometry.dispose();
     },
   };
 }

@@ -71,7 +71,17 @@ test('walk to a solid, focus, listen and restore the checkpoint', async ({ page 
 
 test('orbit is explicitly debug-only', async ({ page }) => {
   await page.goto('/?debug&orbit');
-  await expect(page.locator('.hud-debug')).toContainText('debug-orbit-camera');
+  // Circling at its own height, with nobody at the controls. The debug readout lists only the six
+  // slowest systems, and this is hardly ever one of them.
+  const camera = () =>
+    page.evaluate(() => {
+      const { x, y } = (window as Window & { __BTK__?: GameServices }).__BTK__?.render.camera
+        .position ?? { x: 0, y: 0 };
+      return { x, y };
+    });
+  await expect.poll(async () => (await camera()).y, { timeout: 30_000 }).toBe(9);
+  const { x } = await camera();
+  await expect.poll(async () => (await camera()).x).not.toBe(x);
   await expect(page.locator('.interaction-prompt')).toHaveCount(0);
   await page.goto('/?orbit');
   await expect(page.locator('.interaction-prompt')).toHaveCount(1);
