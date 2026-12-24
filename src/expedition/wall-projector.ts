@@ -119,8 +119,8 @@ function rays() {
  */
 export class WallProjector implements GameSystem {
   readonly id = 'wall-projector';
-  // After all that aims along the player's eyes, and before what draws for the camera.
-  readonly order = SYSTEM_ORDER.render - 2;
+  // After the eyes have moved with steps and breath, which nobody wants in what they read.
+  readonly order = SYSTEM_ORDER.render - 0.5;
   private services: GameServices | null = null;
   private site: Site | null = null;
   private canvas: Canvas | null = null;

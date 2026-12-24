@@ -49,6 +49,7 @@ import {
   LADDER_HEAD,
   OPEN_BESIDE,
   OPEN_EYE,
+  place,
   POOLSIDE,
   seams,
   spots,
@@ -339,8 +340,8 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     const [x0, x1, floor, , , front] = built.maker;
     return {
       frame: outside,
-      at: [(x0 + x1) / 2, floor, front + 0.012],
-      angle: -Math.PI / 2,
+      at: place([(x0 + x1) / 2, floor, front + 0.012]),
+      angle: 0,
       half: (x1 - x0) / 2,
       side: 1,
     };
