@@ -34,6 +34,8 @@
 }
 .kit-menu[open] {
   display: grid;
+}
+.kit-menu {
   grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) var(--side);
   gap: 0.7em 1.5em;
 }
@@ -846,7 +848,7 @@
     padding: 0.5em 0.7em 0.4em;
     font-size: calc(0.86rem * var(--text-scale, 1));
   }
-  .kit-menu[open] {
+  .kit-menu {
     grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 0.8fr);
     gap: 0.4em 1em;
   }
@@ -904,7 +906,7 @@
 }
 /* An upright window: one column that scrolls, with what was chosen over the grid it came from. */
 @media (max-width: 560px) {
-  .kit-menu[open] {
+  .kit-menu {
     grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   }
   .kit-menu > header {

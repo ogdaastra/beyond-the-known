@@ -556,6 +556,8 @@ export abstract class Cab<M extends Machine = Machine> {
     if (told === this.told) return;
     this.told = told;
     this.panel.hidden = !line;
+    // Its words go with it.
+    if (!line) return;
     this.panel.dataset['kind'] = job ? 'work' : 'leave';
     this.panel.toggleAttribute('data-blocked', !!job?.blocked);
     this.panel.dataset['view'] = away ? 'outside' : 'seat';

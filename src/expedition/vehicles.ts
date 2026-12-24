@@ -1439,6 +1439,8 @@ export class Vehicles implements GameSystem, AirPocket {
     if (told === this.told) return;
     this.told = told;
     this.panel.hidden = !line;
+    // Its words go with it.
+    if (!line) return;
     this.panel.dataset['kind'] = kind;
     this.panel.dataset['view'] = this.away() > 0 ? 'outside' : 'seat';
     const cap = document.createElement('kbd');

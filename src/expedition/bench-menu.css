@@ -12,7 +12,7 @@
 .bench-menu:not([data-stood]) {
   width: min(94vw, 100vh);
 }
-.bench-menu[open] {
+.bench-menu {
   grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) var(--side);
 }
 .bench-menu > .kit-body {
@@ -57,7 +57,7 @@
   .bench-menu .kit-head {
     display: flex;
   }
-  .bench-menu[open] {
+  .bench-menu {
     grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   }
   .bench-menu > :is(header, .kit-body) {

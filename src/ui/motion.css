@@ -1,0 +1,330 @@
+/*
+ * How everything on the screen comes and goes. What comes slows down into its place, and what goes
+ * is a little quicker about it. Nothing here moves for somebody who asked for less motion: there
+ * it is simply shown or not. The pills, the item feed and the sheets of light have their own.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  /* ------------------------------------------------------------ Lines and cards in the view */
+  [data-motion='full']
+    > :is(
+      .interaction-prompt,
+      .build-prompt,
+      .helm-prompt,
+      .field-bearing,
+      .home-guide,
+      .story-reader,
+      .attention,
+      .control-hints,
+      .outing-strip
+    ) {
+    --from: 0 0.4em;
+    --size: 0.95;
+    transition:
+      opacity 0.15s ease-out,
+      translate 0.18s var(--settle),
+      scale 0.18s var(--settle),
+      top 0.24s var(--shift),
+      border-color 0.2s,
+      display 0.12s allow-discrete;
+    @starting-style {
+      opacity: 0;
+      translate: var(--from);
+      scale: var(--size);
+    }
+    &[hidden] {
+      opacity: 0;
+      translate: var(--from);
+      scale: var(--size);
+      transition-duration: 0.12s;
+    }
+  }
+  /* These come from the edge that they lie on, and are larger, so they take longer. */
+  [data-motion='full'] > :is(.story-reader, .outing-strip, .attention, .home-guide) {
+    --size: 1;
+    transition-duration: 0.26s, 0.34s, 0.34s, 0.24s, 0.2s, 0.2s;
+    &[hidden] {
+      transition-duration: 0.2s;
+    }
+  }
+  [data-motion='full'] > :is(.story-reader, .outing-strip) {
+    --from: -1.4em 0;
+  }
+  [data-motion='full'] > :is(.attention, .home-guide) {
+    --from: 0 -1em;
+  }
+  [data-motion='full'] > .control-hints {
+    --from: 0 -0.5em;
+    --size: 1;
+  }
+  /* What they make room for slides, too. */
+  [data-motion='full'] > .hud-notifications,
+  [data-motion='full'] .hud-notifications {
+    transition:
+      top 0.26s var(--shift),
+      left 0.26s var(--shift);
+  }
+  [data-motion='full'] > :is(.ship-camera, .ship-order) {
+    transition:
+      opacity 0.3s ease-out,
+      bottom 0.24s var(--shift),
+      display 0.3s allow-discrete;
+    @starting-style {
+      opacity: 0;
+    }
+    &[hidden] {
+      opacity: 0;
+    }
+  }
+  [data-motion='full'] > .ship-order::before,
+  [data-motion='full'] > .ship-order::after {
+    transition:
+      left 0.16s ease-out,
+      width 0.16s ease-out;
+  }
+  [data-motion='full'] > .survey-gear {
+    transition: opacity 0.25s ease-out;
+    &:not([data-shown]) {
+      transition:
+        opacity 0.18s ease-out,
+        clip-path 0s 0.18s;
+    }
+  }
+  [data-motion='full'] .interaction-prompt kbd {
+    display: inline-block;
+    transition: transform 0.12s ease-out;
+    &[data-down] {
+      transform: translateY(0.08em) scale(0.9);
+      transition-duration: 0.05s;
+    }
+  }
+  [data-motion='full'] .story-progress i {
+    transition: background-color 0.3s;
+  }
+  [data-motion='full'] .attention {
+    & svg {
+      transition: fill 0.25s;
+    }
+    & i {
+      transition: background-size 0.25s linear;
+    }
+  }
+
+  /* ----------------------------------------------------------------------------- Dialogs */
+  [data-motion='full'] :is(.pause-menu, .slot-dialog) {
+    transition:
+      opacity 0.15s ease-out,
+      transform 0.15s ease-out,
+      overlay 0.15s allow-discrete,
+      display 0.15s allow-discrete;
+    &::backdrop {
+      transition:
+        opacity 0.15s ease-out,
+        overlay 0.15s allow-discrete,
+        display 0.15s allow-discrete;
+    }
+    &:not([open]),
+    &:not([open])::backdrop {
+      opacity: 0;
+    }
+    &:not([open]) {
+      transform: scale(0.985);
+    }
+    &[data-waiting] {
+      transform: translateY(0.9em) scale(0.975);
+    }
+    &[open] {
+      transition-duration: 0.24s;
+      transition-timing-function: var(--settle);
+      @starting-style {
+        opacity: 0;
+        transform: translateY(0.9em) scale(0.975);
+      }
+    }
+    &[open]::backdrop {
+      transition-duration: 0.24s;
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
+  /* A page, and whatever takes the place of something else in a dialog. */
+  [data-motion='full'] .pause-page > section {
+    animation: come-across 0.26s var(--settle) backwards;
+  }
+  [data-motion='full'] .slot-dialog > div > * {
+    animation: come-up 0.26s var(--settle) backwards;
+  }
+  [data-motion='full'] .title-actions > *,
+  [data-motion='full'] .title-difficulty > * {
+    animation: come-up 0.32s var(--settle) backwards;
+  }
+  [data-motion='full'] :is(.title-actions, .slot-dialog > div) > * {
+    &:nth-child(2) {
+      animation-delay: 0.04s;
+    }
+    &:nth-child(3) {
+      animation-delay: 0.08s;
+    }
+    &:nth-child(n + 4) {
+      animation-delay: 0.12s;
+    }
+  }
+
+  /* The title is the first thing there is, and gives way to the world behind it. */
+  [data-motion='full'] > .title-screen {
+    transition:
+      opacity 0.85s ease-in-out,
+      overlay 0.85s allow-discrete,
+      display 0.85s allow-discrete;
+    & > .title-content {
+      transition:
+        opacity 0.3s ease-out,
+        translate 0.3s ease-out;
+    }
+    & > .title-landscape {
+      transition: scale 1s ease-in;
+    }
+    &:not([open]) {
+      opacity: 0;
+      & > .title-content {
+        opacity: 0;
+        translate: 0 -0.8em;
+      }
+      & > .title-landscape {
+        scale: 1.05;
+      }
+    }
+  }
+  body:not(:has(#loading:not([data-leaving]))) [data-motion='full'] .title-content > h1 {
+    animation: come-up 0.6s 0.12s var(--settle) backwards;
+  }
+  [data-motion='full'] > .opening {
+    transition:
+      opacity 0.55s ease-in-out,
+      overlay 0.55s allow-discrete,
+      display 0.55s allow-discrete;
+    &::backdrop {
+      transition:
+        opacity 0.55s ease-in-out,
+        overlay 0.55s allow-discrete,
+        display 0.55s allow-discrete;
+    }
+    &:not([open]),
+    &:not([open])::backdrop {
+      opacity: 0;
+    }
+    /* Over the title, which goes at the same time. */
+    &[open],
+    &[open]::backdrop {
+      transition-duration: 0.9s;
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
+
+  /* A sheet of light falls back to where it was thrown from. */
+  [data-motion='full'] .kit-menu {
+    transition:
+      overlay 0.2s allow-discrete,
+      display 0.2s allow-discrete;
+    &:not([open]) {
+      animation: holo-fall 0.2s steps(6) both;
+    }
+    &[data-wall]:not([open]) {
+      animation-name: bench-fall;
+    }
+  }
+
+  /* ---------------------------------------------------------------------------- Controls */
+  [data-motion='full']
+    :is(.title-screen, .pause-menu, .slot-dialog, .opening, .save-controls, .kit-menu)
+    button:enabled:active,
+  [data-motion='full'] > .pause-open:active,
+  [data-motion='full'] .control-hints button:active {
+    scale: 0.96;
+  }
+  /* A wide one would seem to shrink a great deal. */
+  [data-motion='full'] button.menu-action:enabled:active {
+    scale: 0.985;
+  }
+  [data-motion='full'] .setting-groups input[type='checkbox'] {
+    transition:
+      background-color 0.18s,
+      border-color 0.18s;
+    &::before {
+      transition:
+        translate 0.2s var(--settle),
+        background-color 0.18s;
+    }
+  }
+  [data-motion='full'] .setting-groups input[type='range']::-webkit-slider-thumb {
+    transition: scale 0.14s ease-out;
+  }
+  [data-motion='full'] .setting-groups input[type='range']:active::-webkit-slider-thumb {
+    scale: 1.3;
+  }
+  /* The box with the saves in the corner unfolds. */
+  [data-motion='full'] > .save-controls {
+    &::details-content {
+      opacity: 0;
+      translate: 0 -0.5em;
+      transition:
+        opacity 0.18s ease-out,
+        translate 0.2s var(--settle);
+    }
+    &[open]::details-content {
+      opacity: 1;
+      translate: 0 0;
+    }
+    &[open] summary .menu-icon:last-child {
+      transition: transform 0.2s var(--settle);
+    }
+  }
+}
+#ui-root {
+  /* Into its place, and from one place to another. */
+  --settle: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --shift: cubic-bezier(0.645, 0.045, 0.355, 1);
+}
+/* Closed, and only still going from view. It is in nobody's way. */
+#ui-root dialog:not([open]),
+#ui-root dialog:not([open])::backdrop {
+  pointer-events: none;
+}
+@keyframes come-up {
+  from {
+    opacity: 0;
+    translate: 0 0.7em;
+  }
+}
+@keyframes come-across {
+  from {
+    opacity: 0;
+    translate: 1.1em 0;
+  }
+}
+@keyframes holo-fall {
+  30% {
+    opacity: 0.45;
+  }
+  45% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(94% -20% -20% -20%);
+  }
+}
+@keyframes bench-fall {
+  30% {
+    opacity: 0.45;
+  }
+  45% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(-20% var(--far) -20% var(--near));
+  }
+}

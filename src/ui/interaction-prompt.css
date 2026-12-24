@@ -4,6 +4,7 @@
   left: 50%;
   transform: translateX(-50%);
   pointer-events: none;
+  opacity: var(--shown, 1);
   padding: 0.35em 0.8em;
   border: 1px solid #9fcbd955;
   border-radius: var(--round);

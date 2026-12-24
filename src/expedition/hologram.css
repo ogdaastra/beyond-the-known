@@ -131,7 +131,10 @@
     }
   }
   [data-motion='full'] .kit-menu :is(.kit-actions, .plan-ways, .kit-bar) button {
-    transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.35);
+    transition:
+      transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.35),
+      background-color 0.16s,
+      scale 0.12s ease-out;
   }
 }
 .holo-band {

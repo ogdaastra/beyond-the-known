@@ -76,16 +76,18 @@ test('the controls keep their setting, and the last of them is kept as solved', 
   await enter(page);
   const mark = () =>
     page.evaluate(
-      () => (window as Host).__BTK__?.render.scene.getObjectByName('basin_control_2')?.position.y,
+      () =>
+        (window as Host).__BTK__?.render.scene.getObjectByName('basin_control_2')?.position.y ?? 0,
     );
   const initial = await mark();
   await use(page, 'basin_control_2');
-  await expect.poll(mark).not.toBe(initial);
+  // It slides up to the next mark, and is only where it belongs once it rests there.
+  await expect.poll(mark).toBeCloseTo(initial + 0.19);
   const changed = await mark();
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   await page.reload();
   await expect(page.locator('.save-controls')).toContainText('Local save restored');
-  expect(await mark()).toBe(changed);
+  expect(await mark()).toBeCloseTo(changed);
   await page.locator('#game-canvas').click();
   await page.waitForFunction(() => !!document.pointerLockElement);
   await use(page, 'basin_control_3');

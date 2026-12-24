@@ -27,6 +27,7 @@ import {
   SimulationClock,
   TypedEventBus,
   createContentService,
+  mayMove,
   parseContent,
   type ContentFile,
   type ContentSet,
@@ -179,6 +180,8 @@ import { hourAt, Sky } from './world/sky';
 
 /** Where the water goes far enough down for a lamp to matter. */
 const deepWater = new Set(['drowned_expanse', 'the_fracture', 'the_hollow', 'the_sounding']);
+/** How long the first screen takes to fade. index.html says the same. */
+const LOADED_MS = 600;
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
 interface BootStatus {
@@ -1571,7 +1574,15 @@ async function startScene(
   loop.start();
   // The loop queues its first draw before this one-shot call.
   requestAnimationFrame(() => {
-    document.getElementById('loading')?.remove();
+    const [cover, root] = ['loading', 'ui-root'].map((id) => document.getElementById(id));
+    if (!cover) return;
+    cover.toggleAttribute('data-leaving', true);
+    window.setTimeout(
+      () => {
+        cover.remove();
+      },
+      root && mayMove(root) ? LOADED_MS : 0,
+    );
   });
   status.ready = true;
   bus.emit('engine:ready', { startedAt: performance.now() });
