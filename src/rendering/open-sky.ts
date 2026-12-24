@@ -67,7 +67,7 @@ export function createOpenSky() {
     airFrom: { value: new Vector3() },
     airSpan: { value: new Vector3(1, 1, 1) },
     /** Where the strongest light hangs, if that is a place and no sun, and how far it reaches. */
-    keyFrom: { value: new Vector4() },
+    keyFrom: { value: new Vector4(0, 0, 0, 0) },
   };
   interface Loaded {
     readonly values: Uint8Array<ArrayBuffer>;
