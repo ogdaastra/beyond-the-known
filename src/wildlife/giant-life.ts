@@ -90,7 +90,12 @@ const feet = () => ({
 });
 const hunter = () => ({
   skinSpine: spine(),
-  ...{ skinBeat: { value: 0 }, skinFold: { value: 0 }, skinGape: { value: 0 } },
+  ...{
+    skinBeat: { value: 0 },
+    skinPush: { value: 0 },
+    skinFold: { value: 0 },
+    skinGape: { value: 0 },
+  },
   ...{ skinRun: { value: 0 }, skinAnger: { value: 0 } },
 });
 const sleeper = () => ({
@@ -458,7 +463,8 @@ export class GiantLife implements GameSystem {
       if (one.far > SEEN) continue;
       mesh.visible = true;
       joints.forEach((joint, i) => laid.skinSpine.value[i]?.fromArray(joint));
-      laid.skinBeat.value = one.beat;
+      laid.skinBeat.value = rover.beat;
+      laid.skinPush.value = rover.push;
       laid.skinFold.value = one.fold;
       laid.skinGape.value = one.gape;
       laid.skinRun.value = one.run;

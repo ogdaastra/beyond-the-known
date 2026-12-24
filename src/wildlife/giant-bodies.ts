@@ -2,7 +2,7 @@ import type { BufferGeometry } from 'three';
 import type { CreatureHabit } from '../contracts';
 import { bump, dye, Flesh, flowing, soft, type Ring } from './flesh';
 import type { Look } from './herd';
-import { follow, hide, JOINTS, type Frame } from './skin';
+import { follow, hide, JOINTS, wings, type Frame } from './skin';
 
 /** The ways of living that belong to whatever is large or dangerous in the older regions. */
 export type GiantHabit = Extract<
@@ -209,20 +209,24 @@ export const WING = 11;
 
 const soar: Frame = {
   fogScale: 0.55,
-  head: 'attribute vec3 live; varying float skinUnder, skinNight;',
+  head: `attribute vec3 live; varying float skinUnder, skinNight;\n${wings}`,
   normal: /* glsl */ `
     skinLight = live.y;
     skinNight = live.y;
     skinUnder = objectNormal.y;
+    // One slow stroke goes from its middle out to both tips, down faster than up.
+    vec3 skinSpread = position;
+    if (limb.y < 0.5) {
+      float skinArm = abs(position.x) / ${WING.toFixed(1)};
+      skinSpread = skinWing(position, vec2(0.0), skinArm, 0.13 * skinDown(live.x).x - 0.04 * live.z,
+        0.44 * skinDown(live.x - 1.5).x - 0.06 * live.z);
+      skinSpread.z += 0.9 * skinArm * skinArm * (0.35 - skinDown(live.x - 1.5).y);
+      objectNormal = skinWinged(objectNormal);
+    }
   `,
   position: /* glsl */ `
-    // One slow wave runs from its middle out to both tips.
-    float skinArm = abs(position.x) / ${WING.toFixed(1)};
-    if (limb.y < 0.5) {
-      transformed.y += 2.3 * skinArm * skinArm * sin(live.x - skinArm * 2.1) - 0.5 * skinArm * live.z;
-      transformed.z += 0.7 * skinArm * skinArm * cos(live.x - skinArm * 2.1);
-      transformed.y += 0.16 * skinArm * sin(live.x * 2.0 + position.z * 0.9);
-    } else if (limb.y < 1.5) {
+    if (limb.y < 0.5) transformed = skinSpread;
+    else if (limb.y < 1.5) {
       transformed.x += limb.x * limb.x * 1.1 * sin(live.x * 0.6 - limb.x * 3.0);
       transformed.y += limb.x * limb.x * 0.9 * sin(live.x * 0.5 - limb.x * 2.5 + 1.0);
     } else {
@@ -331,7 +335,7 @@ const hunt: Frame = {
   fogScale: 0.7,
   head: /* glsl */ `
     ${follow(REACH, JOINTS).head}
-    uniform float skinBeat, skinFold, skinGape;
+    uniform float skinBeat, skinPush, skinFold, skinGape;
   `,
   normal: /* glsl */ `
     ${follow(REACH, JOINTS).place}
@@ -358,7 +362,7 @@ const hunt: Frame = {
       transformed.y += limb.x * limb.x * 0.4 * sin(skinBeat * 0.5 - limb.y) * (1.0 - skinFold);
     }
     float skinBack = max(0.0, -position.z);
-    transformed.x += 0.075 * max(0.0, skinBack - 3.0) * sin(skinBeat - skinBack * 0.5);
+    transformed.x += (0.02 + 0.1 * skinPush) * max(0.0, skinBack - 3.0) * sin(skinBeat - skinBack * 0.5);
     transformed = skinMid + skinSide * transformed.x + skinTop * transformed.y
       + skinFore * (max(0.0, position.z) + transformed.z - position.z);
   `,
@@ -665,6 +669,7 @@ const rest: Frame = {
   fogScale: 0.62,
   head: /* glsl */ `
     ${follow(LINK, JOINTS).head}
+    ${wings}
     uniform float skinBeat, skinBreath, skinWake;
   `,
   normal: /* glsl */ `
@@ -684,9 +689,10 @@ const rest: Frame = {
       transformed.x += limb.x * 0.16 * sin(skinTime * 0.5 + limb.y * 1.7) + limb.x * 0.1 * sin(skinBeat);
       transformed.z += limb.x * 0.12 * cos(skinTime * 0.43 + limb.y);
     } else if (limb.x > 0.0) {
-      float skinStroke = skinBeat * 0.9 - limb.y;
-      transformed.y += skinWake * limb.x * limb.x * 1.25 * sin(skinStroke) - (1.0 - skinWake) * 0.12 * limb.x;
-      transformed.z += skinWake * limb.x * 0.7 * cos(skinStroke) - (1.0 - skinWake) * 0.9 * limb.x * limb.x;
+      // Down and back, and up again more slowly.
+      vec2 skinOar = skinDown(skinBeat * 0.9 - limb.y - 0.5 * limb.x);
+      transformed.y += skinWake * limb.x * limb.x * 1.25 * skinOar.x - (1.0 - skinWake) * 0.12 * limb.x;
+      transformed.z += skinWake * limb.x * (0.9 * skinOar.y - 0.45) - (1.0 - skinWake) * 0.9 * limb.x * limb.x;
     }
     transformed.y += skinWake * 0.45 * smoothstep(9.0, 18.0, skinBack) * sin(skinBeat * 0.9 - skinBack * 0.25);
     transformed = skinMid + skinSide * transformed.x + skinTop * transformed.y

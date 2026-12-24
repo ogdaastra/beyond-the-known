@@ -7,7 +7,7 @@ import { apart, clamp, Rover, type Sea } from './sea';
 import { JOINTS } from './skin';
 import { Temper } from './temper';
 
-const { atan2, cos, hypot, max, min, PI, sin } = Math;
+const { atan2, cos, hypot, max, min, sin } = Math;
 /** How far off it goes round somebody: once it has seen them, and at the end of its patience. */
 const WIDE = 24;
 const CLOSE = 11;
@@ -27,7 +27,6 @@ export class Stoop {
     ...{ tries: 3.6, reach: 2.4, rests: 90 },
   });
   far = Infinity;
-  beat = 0;
   /** 1 is laid back along its sides. */
   fold = 0;
   gape = 0;
@@ -122,7 +121,7 @@ export class Stoop {
 
     const strikes = mood === 'striking';
     const warns = mood === 'warning';
-    this.beat = (this.beat + dt * (1.1 + 0.55 * rover.speed)) % (PI * 2000);
+    rover.stroke(dt, 1.1, 0.7);
     this.fold = settle(this.fold, strikes ? 1 : warns ? 0.25 * rise : 0, strikes ? 6 : 1.2, dt);
     // It shows its teeth with each sign.
     const shows =
