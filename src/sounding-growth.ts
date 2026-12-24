@@ -24,7 +24,7 @@ import {
   type LevelId,
 } from './world/sounding';
 
-const { ceil, hypot, max, min } = Math;
+const { abs, atan2, ceil, hypot, max, min, sin } = Math;
 
 /** What each room does to whatever grows there. Its plants grow towards `heart`, and keep its time. */
 const tempers: Readonly<Record<LevelId, Pick<Hollow, 'heart' | 'sun' | 'swing'>>> = {
@@ -45,6 +45,40 @@ const most = <T>(all: readonly T[], of: (one: T) => number) =>
 /** 1 up to `from` metres away, and 0 from `over` metres further on. */
 const close = (dx: number, dz: number, from: number, over: number) =>
   1 - min(1, max(0, hypot(dx, dz) - from) / over);
+
+type Flat = readonly [x: number, z: number];
+/** Metres across the ground to the nearest of these lines. */
+function toLines(lines: readonly (readonly Flat[])[], x: number, z: number): number {
+  let least = Infinity;
+  for (const line of lines)
+    line.forEach(([bx, bz], i) => {
+      const [ax, az] = line[i - 1] ?? [bx, bz];
+      const [dx, dz] = [bx - ax, bz - az];
+      const t = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+      least = min(least, hypot(x - ax - t * dx, z - az - t * dz));
+    });
+  return least;
+}
+/** Rings round the sand that falls, by their middle and radius. */
+const rows = sandfalls.flatMap(({ at: [x, , z], r }) =>
+  (r > 5 ? [27, 39, 51] : [6 + r, 13 + r]).map((ring) => [x, z, ring] as const),
+);
+/** What the great one has worn into the ooze of the last room. */
+const track = [...round, ...round.slice(0, 1)]
+  .filter(([, y]) => y < -700)
+  .map(([x, , z]): Flat => [x, z]);
+
+/** Warm water leaves the third room by the way up, so it passes that side of each chimney. */
+const [goesX, , goesZ] = ways[1]?.at(-1) ?? [0, 0, 0];
+const warmth = (x: number, z: number) =>
+  most(chimneys, ([cx, cz, r]) => {
+    const far = hypot(goesX - cx, goesZ - cz) || 1;
+    const [dx, dz] = [(goesX - cx) / far, (goesZ - cz) / far];
+    // Metres along that way from a little past the chimney, and to the side of it.
+    const on = (x - cx) * dx + (z - cz) * dz - 1.4 * r;
+    const aside = (x - cx) * dz - (z - cz) * dx;
+    return close(on > 0 ? on / 2.4 : on, aside, 1.1 * r, 1.3 * r + 3);
+  });
 
 /** The level that this belongs to, or null in the open sea. */
 const levelOf = (at: Vec3): Level | null => (within(at) ? levelAt(at[1]) : null);
@@ -139,13 +173,25 @@ export function soundingGrowth(eye: () => Vec3): Hollow[] {
       ...(id === 'fall' && {
         riches: (x: number, z: number) =>
           most(sandfalls, ({ at, r }) => close(x - at[0], z - at[2], 1.3 * r, 8 + 5 * r)),
+        // Whatever lives on sand stands across the way that it runs, in rows like fences.
+        seam: (x: number, z: number) =>
+          -most(rows, ([rx, rz, r]) => {
+            const [dx, dz] = [x - rx, z - rz];
+            const turn = atan2(dz, dx);
+            const wobble = 0.07 * r * (sin(3 * turn + r) + 0.6 * sin(5 * turn - 2 * r));
+            return -abs(hypot(dx, dz) - r - wobble);
+          }),
       }),
       ...(id === 'kilns' && {
         brine: BRINE,
         brim: (x: number, z: number) => -most(lakes, ([lx, lz, r]) => r - hypot(x - lx, z - lz)),
-        // Next to a chimney the rock is as warm as anything can bear.
-        riches: (x: number, z: number) =>
-          most(chimneys, ([cx, cz, r]) => close(x - cx, z - cz, 1.9 * r, 26)),
+        riches: warmth,
+        seam: (x: number, z: number) => toLines(cracks, x, z),
+      }),
+      ...(id === 'still' && {
+        // Everything that has ever come down the straight hole.
+        riches: (x: number, z: number) => close(x - well.x, z - well.z, 10, 38),
+        seam: (x: number, z: number) => toLines([track], x, z),
       }),
       free: [
         ...along([...round, ...round.slice(0, 1)], 4).map(([x, y, z]) => [x, y, z, LANE] as const),

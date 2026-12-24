@@ -7,11 +7,18 @@ import * as own from './sounding-forms';
  * falls, what is warm, or what has died, and all of it keeps time with one wave that goes by.
  */
 
-const loose = ({ ground }: Spot) => (ground === 'sand' ? 1 : 0.3);
-/** Two of the three sizes of patch together, or everything but those. */
-const stand = (a: number, b: number, from = 0.46, to = 0.6) => smooth(a * 0.5 + b * 0.5, from, to);
-const gap = (a: number, b: number, from = 0.46, to = 0.6) =>
-  smooth(1 - a * 0.5 - b * 0.5, from, to);
+/**
+ * Each has one reason to be where it is, which can be seen: a crest, a crease, an edge, or something
+ * warm. This decides which of all such places have it, in stands with bare ground between them.
+ */
+const stand = ({ broad, patch }: Spot, from = 0.48, to = 0.62) =>
+  smooth(0.62 * broad + 0.38 * patch, from, to);
+/** The same for others, so that two kinds do not always meet. */
+const gap = ({ broad, patch }: Spot, from = 0.48, to = 0.62) =>
+  smooth(1 - 0.5 * broad - 0.5 * patch, from, to);
+
+/** Both of these at once. The second takes a look at the land round here, so it is asked last. */
+const both = (first: number, then: () => number) => first && first * then();
 
 /** Pale and cold. All that there is to eat comes down with the sand. */
 const fall: readonly Kind[] = [
@@ -24,18 +31,20 @@ const fall: readonly Kind[] = [
     glow: 0xbfe0ff,
     keeps: 0.45,
     faces: 'heart',
-    tries: 11,
-    cluster: [4, 3.6],
+    tries: 34,
+    cluster: [5, 5],
     clear: 1.2,
     tall: true,
     near: 26,
     reach: 130,
     most: 340,
+    stands: true,
     chance: (spot) =>
-      0.85 *
-      loose(spot) *
       smooth(spot.up, 0.5, 0.75) *
-      Math.max(0.75 * spot.rich, 0.8 * stand(spot.broad, spot.tuft, 0.5, 0.64)),
+      Math.max(
+        0.9 * (1 - smooth(spot.seam, 0.9, 2.2)) * stand(spot, 0.36, 0.5),
+        both(stand(spot, 0.44, 0.58), () => smooth(spot.crest(), 0.25, 0.7)),
+      ),
   },
   {
     name: 'windquill',
@@ -54,8 +63,10 @@ const fall: readonly Kind[] = [
     near: 15,
     reach: 72,
     most: 1500,
+    stands: true,
     chance: (spot) =>
-      loose(spot) * smooth(spot.up, 0.6, 0.8) * gap(spot.patch, spot.tuft, 0.42, 0.56),
+      smooth(spot.up, 0.6, 0.8) *
+      both(gap(spot, 0.44, 0.58), () => smooth(-spot.crest(), 0.12, 0.4)),
   },
   {
     name: 'rimeshelf',
@@ -67,13 +78,15 @@ const fall: readonly Kind[] = [
     keeps: 0.35,
     stance: 'wall',
     tries: 46,
-    cluster: [4, 2.6],
+    cluster: [11, 4],
     climb: 60,
     clear: 0,
     near: 20,
     reach: 96,
     most: 700,
-    chance: (spot) => stand(spot.patch, spot.tuft, 0.36, 0.52),
+    stands: true,
+    chance: (spot) => stand(spot, 0.4, 0.54),
+    perch: (jut) => smooth(jut, 0.05, 0.4),
   },
   {
     name: 'glassbeard',
@@ -84,13 +97,15 @@ const fall: readonly Kind[] = [
     glow: 0xcfe8ff,
     keeps: 0.5,
     stance: 'roof',
-    tries: 11,
-    cluster: [4, 3.4],
+    tries: 20,
+    cluster: [5, 3.4],
     clear: 0,
     near: 40,
     reach: 150,
     most: 460,
-    chance: (spot) => stand(spot.patch, spot.tuft, 0.44, 0.58),
+    stands: true,
+    chance: (spot) => stand(spot, 0.36, 0.5),
+    perch: (jut) => smooth(jut, 0.7, 2),
   },
   {
     name: 'spillcup',
@@ -100,7 +115,7 @@ const fall: readonly Kind[] = [
     tints: [0xffffff, 0xc4d2ea],
     glow: 0xffe8c0,
     keeps: 0.4,
-    tries: 13,
+    tries: 16,
     cluster: [4, 2.2],
     clear: 0.8,
     shade: 0.3,
@@ -108,11 +123,9 @@ const fall: readonly Kind[] = [
     near: 19,
     reach: 92,
     most: 380,
+    stands: true,
     chance: (spot) =>
-      0.9 *
-      loose(spot) *
-      smooth(spot.up, 0.62, 0.82) *
-      Math.max(0.65 * smooth(spot.rich, 0.1, 0.8), 0.6 * gap(spot.broad, spot.tuft, 0.52, 0.64)),
+      smooth(spot.up, 0.62, 0.82) * between(spot.rich, 0.1, 0.36, 0.06) * gap(spot, 0.4, 0.54),
   },
 ];
 
@@ -128,14 +141,16 @@ const wood: readonly Kind[] = [
     keeps: 0.75,
     stance: 'roof',
     headroom: 7,
-    tries: 5,
+    tries: 9,
     clear: 0,
     tall: true,
     solid: { half: [0.016, 0.47, 0.016], from: 0 },
     near: 36,
     reach: 260,
     most: 160,
-    chance: (spot) => 0.85 * stand(spot.broad, spot.tuft, 0.34, 0.5),
+    stands: true,
+    chance: (spot) => stand(spot, 0.4, 0.54),
+    perch: (jut) => smooth(jut, 0.1, 0.9),
   },
   {
     name: 'tress',
@@ -147,13 +162,15 @@ const wood: readonly Kind[] = [
     keeps: 0.7,
     stance: 'roof',
     headroom: 5,
-    tries: 15,
+    tries: 22,
     cluster: [5, 3.4],
     clear: 0,
     near: 34,
     reach: 140,
     most: 700,
-    chance: (spot) => gap(spot.patch, spot.tuft, 0.42, 0.56),
+    stands: true,
+    chance: (spot) => gap(spot, 0.4, 0.54),
+    perch: (jut) => smooth(-jut, 0.15, 0.7),
   },
   {
     name: 'crozier',
@@ -164,7 +181,7 @@ const wood: readonly Kind[] = [
     glow: 0xc0f4d8,
     keeps: 0.6,
     folds: 'beat',
-    tries: 13,
+    tries: 20,
     cluster: [4, 2.8],
     clear: 0.9,
     shade: 0.22,
@@ -172,7 +189,10 @@ const wood: readonly Kind[] = [
     near: 23,
     reach: 104,
     most: 460,
-    chance: (spot) => 0.85 * smooth(spot.up, 0.55, 0.8) * stand(spot.broad, spot.patch, 0.46, 0.6),
+    stands: true,
+    chance: (spot) =>
+      smooth(spot.up, 0.5, 0.75) *
+      both(stand(spot, 0.47, 0.6), () => smooth(-spot.crest(), 0.2, 0.6)),
   },
   {
     name: 'underleaf',
@@ -190,7 +210,10 @@ const wood: readonly Kind[] = [
     near: 12,
     reach: 66,
     most: 2600,
-    chance: (spot) => smooth(spot.up, 0.5, 0.74) * gap(spot.broad, spot.tuft, 0.4, 0.54),
+    stands: true,
+    chance: (spot) =>
+      smooth(spot.up, 0.5, 0.74) *
+      both(gap(spot, 0.46, 0.58), () => smooth(spot.crest(), 0.05, 0.4)),
   },
   {
     name: 'gillshelf',
@@ -202,13 +225,15 @@ const wood: readonly Kind[] = [
     keeps: 0.6,
     stance: 'wall',
     tries: 58,
-    cluster: [4, 2.6],
+    cluster: [11, 4],
     climb: 76,
     clear: 0,
     near: 21,
     reach: 112,
     most: 900,
-    chance: (spot) => stand(spot.patch, spot.tuft, 0.34, 0.5),
+    stands: true,
+    chance: (spot) => stand(spot, 0.38, 0.52),
+    perch: (jut) => smooth(-jut, 0, 0.35),
   },
 ];
 
@@ -230,11 +255,9 @@ const kilns: readonly Kind[] = [
     near: 21,
     reach: 112,
     most: 400,
+    stands: true,
     chance: (spot) =>
-      smooth(spot.up, 0.45, 0.7) *
-      smooth(spot.rich, 0.12, 0.6) *
-      smooth(spot.brim, 0.5, 2) *
-      stand(spot.patch, spot.tuft, 0.4, 0.54),
+      smooth(spot.up, 0.45, 0.7) * smooth(spot.rich, 0.15, 0.75) * smooth(spot.brim, 0.5, 2),
   },
   {
     name: 'clinker',
@@ -245,19 +268,20 @@ const kilns: readonly Kind[] = [
     glow: 0xff7a2a,
     keeps: 0.8,
     folds: 'beat',
-    tries: 30,
-    cluster: [5, 2.2],
+    tries: 40,
+    cluster: [4, 1.8],
     clear: 0.4,
     shade: 0.7,
     halo: 1,
     near: 15,
     reach: 84,
     most: 760,
+    stands: true,
     chance: (spot) =>
       smooth(spot.up, 0.4, 0.66) *
-      (0.3 + 0.7 * spot.rich) *
+      between(spot.seam, 2.6, 5.4, 1) *
       smooth(spot.brim, 1, 4) *
-      gap(spot.broad, spot.tuft, 0.44, 0.58),
+      smooth(0.5 * spot.patch + 0.5 * spot.tuft, 0.34, 0.5),
   },
   {
     name: 'saltlip',
@@ -274,10 +298,9 @@ const kilns: readonly Kind[] = [
     near: 12,
     reach: 60,
     most: 1100,
+    stands: true,
     chance: (spot) =>
-      between(spot.brim, -3, 5, 1.4) *
-      smooth(spot.up, 0.35, 0.6) *
-      stand(spot.tuft, spot.patch, 0.36, 0.52),
+      between(spot.brim, -3, 4, 1.4) * smooth(spot.up, 0.35, 0.6) * smooth(spot.patch, 0.3, 0.5),
   },
   {
     name: 'tinder',
@@ -289,13 +312,14 @@ const kilns: readonly Kind[] = [
     keeps: 0.6,
     stance: 'wall',
     tries: 76,
-    cluster: [5, 2],
+    cluster: [9, 3],
     climb: 46,
     clear: 0,
     near: 18,
     reach: 96,
     most: 900,
-    chance: (spot) => 0.9 * smooth(spot.rich, 0.2, 0.7),
+    stands: true,
+    chance: (spot) => smooth(spot.rich, 0.2, 0.7),
   },
   {
     name: 'sootbell',
@@ -307,13 +331,15 @@ const kilns: readonly Kind[] = [
     keeps: 0.5,
     stance: 'roof',
     headroom: 12,
-    tries: 7,
+    tries: 14,
     cluster: [3, 4.4],
     clear: 0,
     near: 36,
     reach: 150,
     most: 260,
-    chance: (spot) => 0.9 * (0.35 + 0.65 * spot.rich) * stand(spot.broad, spot.tuft, 0.42, 0.56),
+    stands: true,
+    chance: (spot) => smooth(spot.rich, 0.04, 0.4),
+    perch: (jut) => smooth(jut, 0.3, 1.4),
   },
 ];
 
@@ -328,14 +354,16 @@ const still: readonly Kind[] = [
     glow: 0xa9c8ff,
     keeps: 0.92,
     faces: 'heart',
-    tries: 5,
+    tries: 7,
     cluster: [4, 6],
     clear: 1.6,
     tall: true,
     near: 28,
     reach: 180,
     most: 260,
-    chance: (spot) => 0.55 * smooth(spot.up, 0.75, 0.9) * stand(spot.broad, spot.tuft, 0.46, 0.6),
+    stands: true,
+    chance: (spot) =>
+      0.9 * smooth(spot.up, 0.75, 0.9) * between(spot.seam, 13, 19, 1.6) * stand(spot, 0.46, 0.58),
   },
   {
     name: 'boneflower',
@@ -346,14 +374,15 @@ const still: readonly Kind[] = [
     glow: 0xff5a50,
     keeps: 0.3,
     folds: 'shy',
-    tries: 4,
+    tries: 6,
     cluster: [3, 2.6],
     clear: 0.8,
     shade: 0.6,
     near: 21,
     reach: 84,
     most: 180,
-    chance: (spot) => 0.5 * smooth(spot.up, 0.7, 0.88) * gap(spot.broad, spot.patch, 0.5, 0.62),
+    stands: true,
+    chance: (spot) => 0.8 * smooth(spot.up, 0.7, 0.88) * between(spot.rich, 0.12, 0.5, 0.1),
   },
   {
     name: 'oozeball',
@@ -370,7 +399,11 @@ const still: readonly Kind[] = [
     near: 14,
     reach: 62,
     most: 520,
-    chance: (spot) => 0.7 * smooth(spot.up, 0.66, 0.86) * stand(spot.patch, spot.tuft, 0.46, 0.6),
+    stands: true,
+    chance: (spot) =>
+      smooth(spot.up, 0.66, 0.86) *
+      smooth(spot.seam, 11, 14) *
+      both(gap(spot, 0.5, 0.62), () => smooth(-spot.crest(), 0.02, 0.2)),
   },
   {
     name: 'oozefelt',
@@ -382,14 +415,17 @@ const still: readonly Kind[] = [
     glow: 0xd0dce8,
     keeps: 0.4,
     drifts: true,
-    tries: 60,
+    tries: 40,
     cluster: [7, 1.5],
     clear: 0,
     near: 10,
     reach: 46,
     most: 2200,
+    stands: true,
     chance: (spot) =>
-      loose(spot) * smooth(spot.up, 0.7, 0.88) * gap(spot.patch, spot.tuft, 0.46, 0.58),
+      smooth(spot.up, 0.6, 0.8) *
+      smooth(spot.seam, 11, 14) *
+      both(stand(spot, 0.42, 0.54), () => smooth(spot.rise(), 0.9, 2.2)),
   },
   {
     name: 'plumbline',
@@ -400,13 +436,14 @@ const still: readonly Kind[] = [
     glow: 0xc0d8ff,
     keeps: 0.9,
     stance: 'roof',
-    tries: 3,
+    tries: 5,
     clear: 0,
     tall: true,
     near: 40,
     reach: 200,
     most: 200,
-    chance: (spot) => 0.42 * gap(spot.broad, spot.tuft, 0.42, 0.56),
+    stands: true,
+    chance: (spot) => 0.9 * between(spot.rich, 0.16, 0.62, 0.08),
   },
 ];
 

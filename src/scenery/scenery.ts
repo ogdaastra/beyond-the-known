@@ -240,6 +240,8 @@ export interface Hollow {
   riches?(x: number, z: number): number;
   /** Metres to the nearest edge of that brine, below 0 inside it. */
   brim?(x: number, z: number): number;
+  /** Metres to the middle of the nearest crack in the floor, or of a track that is worn into it. */
+  seam?(x: number, z: number): number;
   /** What nothing may grow into: gas under the roof, and the way of something large. */
   readonly free?: readonly Ball[];
   /** Where somebody comes in. It is planted before they do. */
@@ -676,6 +678,8 @@ export class Scenery implements GameSystem {
       yield;
       const rows: number[][] = [];
       const firm = new Set<number[]>();
+      /** Where the others of this kind are, and how much room each takes. */
+      const crowd: Ball[] = [];
       for (let n = 0; n < kind.tries; n++) {
         // Every try asks the rock a few questions, which adds up.
         if (n % 6 === 5) yield;
@@ -695,6 +699,7 @@ export class Scenery implements GameSystem {
         const first = this.look(world, cx, cz, normal, below, place);
         if (!first || luck > kind.chance(first) || (area && luck > belongs(area, cx, cz))) continue;
         const [own, spread] = [roll(), kind.cluster?.[1] ?? 0];
+        let [high0, to0] = [0, 0];
         for (let i = 0; i < lots; i++) {
           const angle = roll() * Math.PI * 2;
           const far = i ? spread * Math.sqrt(roll()) : 0;
@@ -703,14 +708,19 @@ export class Scenery implements GameSystem {
           // The rest of a cluster is on the same level as the first of it.
           const level = below === top ? top : first.y + sea + 1.2;
           const spot = i ? this.look(world, x, z, normal, level, place) : first;
-          if (!spot || (i && kind.chance(spot) < 0.08)) continue;
+          if (!spot) continue;
+          let suits = 1;
+          if (kind.stands) {
+            suits = kind.chance(spot);
+            if (i && roll() > 1.6 * suits) continue;
+          } else if (i && kind.chance(spot) < 0.08) continue;
           // Reeds stand in fresh water, and stones lie in it. Nothing else does.
           const wades = place || kind.stone || kind.name === 'reed' || stance === 'afloat';
           if (!wades && spot.y < (stillWater(x, z) ?? -Infinity) + 0.04) continue;
           const floor = spot.y + sea;
           at.set(x, floor, z);
           // One large one, and smaller ones around it.
-          let tall = heightFor(kind, i ? lot * 0.6 * own : own, spot.y);
+          let tall = heightFor(kind, (i ? lot * 0.6 * own : own) * mix(0.45, 1, suits), spot.y);
           if (stance === 'roof') {
             const roof = physics.raycast([x, floor + 1, z], [0, 1, 0], place ? 140 : 22, [
               'terrain',
@@ -723,8 +733,11 @@ export class Scenery implements GameSystem {
             );
             if (tall < kind.size[0]) continue;
           } else if (stance === 'wall') {
-            const up = floor + 0.8 + (kind.climb ?? 10) * tilt * tilt;
-            const way: Vec3 = [Math.cos(yaw * 6.283), 0, Math.sin(yaw * 6.283)];
+            let [up, to] = [floor + 0.8 + (kind.climb ?? 10) * tilt * tilt, yaw * 6.283];
+            // A stand of them keeps together on the wall, round the first.
+            if (!i) [high0, to0] = [up, to];
+            else if (kind.stands) [up, to] = [high0 + 1.4 * spread * (tilt - 0.5), to0 + yaw - 0.5];
+            const way: Vec3 = [Math.cos(to), 0, Math.sin(to)];
             const rock = physics.raycast([x, up, z], way, 5, ['terrain']);
             if (!rock || Math.abs(rock.normal[1]) > 0.55) continue;
             if (kind.sea ? rock.point[1] > sea - 30 : rock.point[1] < sea + 1.2) continue;
@@ -739,6 +752,8 @@ export class Scenery implements GameSystem {
             if (roof) tall = roof.distance * 0.8;
             if (tall < kind.size[0]) continue;
           }
+          if (kind.perch && roll() > kind.perch(this.jut(physics, at, normal, stance === 'roof')))
+            continue;
           const share = mix(kind.girth?.[0] ?? 1, kind.girth?.[1] ?? 1, wide);
           if (beside.length) {
             const out = tall * share * wideOf(k);
@@ -770,6 +785,13 @@ export class Scenery implements GameSystem {
             )
           )
             continue;
+          if (kind.stands) {
+            // What stands beside it had the light and the food first.
+            const own = 0.42 * girth * wideOf(k);
+            if (crowd.some((c) => Math.hypot(c[0] - at.x, c[1] - at.y, c[2] - at.z) < c[3] + own))
+              continue;
+            crowd.push([at.x, at.y, at.z, own]);
+          }
           lowest = Math.min(lowest, floor, at.y);
           highest = Math.max(highest, at.y, at.y + (stance === 'roof' ? 0 : tall));
           const heading = kind.across
@@ -905,6 +927,7 @@ export class Scenery implements GameSystem {
       tuft: drift(x, z, 7, 29),
       rich: place?.riches?.(x, z) ?? 0,
       brim: place?.brim?.(x, z) ?? Infinity,
+      seam: place?.seam?.(x, z) ?? Infinity,
       rise: () => {
         let high = y;
         for (let i = 0; i < 6; i++) {
@@ -914,7 +937,51 @@ export class Scenery implements GameSystem {
         }
         return high - y;
       },
+      crest: () => {
+        let [sum, count] = [0, 0];
+        for (let i = 0; i < 6; i++) {
+          const a = i * 1.047;
+          const next = world.heightAt(x + 4.5 * Math.cos(a), z + 4.5 * Math.sin(a), below + 4);
+          if (next === null) continue;
+          sum += clamp(y + sea - next, -4, 4);
+          count++;
+        }
+        return count ? sum / count : 0;
+      },
     };
+  }
+
+  /** Metres that the rock juts out at a place on a wall or a roof, past the rock round it. */
+  private jut(
+    physics: GameServices['physics'],
+    { x, y, z }: Vector3,
+    normal: Vector3,
+    hangs: boolean,
+  ): number {
+    let sum = 0;
+    // Down from a roof, or straight out of a wall.
+    const [ox, oy, oz] = hangs ? [0, -1, 0] : [normal.x, normal.y, normal.z];
+    const flat = Math.hypot(ox, oz) || 1;
+    const [step, back] = hangs ? [3, 9] : [1.8, 3];
+    for (const [a, b] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      // Along the rock: to both sides, and up and down a wall.
+      const [px, py, pz] = hangs
+        ? [a * step, 0, b * step]
+        : [(-oz / flat) * a * step, b * step, (ox / flat) * a * step];
+      const rock = physics.raycast(
+        [x + px + ox * back, y + py + oy * back, z + pz + oz * back],
+        [-ox, -oy, -oz],
+        2 * back,
+        ['terrain'],
+      );
+      sum += rock ? rock.distance - back : back;
+    }
+    return sum / 4;
   }
 
   /** Leave out whatever would come up through the floor of a room, and let nobody walk into it. */

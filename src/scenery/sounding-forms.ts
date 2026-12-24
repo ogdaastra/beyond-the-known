@@ -433,9 +433,10 @@ export const downwood: Form = (far) => {
       far ? 0.1 : 0.42 * smooth(cos(around * TURN * 2 + t * 13), 0.55, 1),
     ],
   );
-  for (let i = 0; i < (far ? 0 : 7); i++) {
+  for (let i = 0; i < 7; i++) {
     const a = i * GOLD;
     const long = 0.05 + 0.03 * roll();
+    if (far) continue;
     g.stem(
       line(4, (t) => [
         cos(a) * (0.012 + long * t),
@@ -447,7 +448,7 @@ export const downwood: Form = (far) => {
       (t) => [blend(0x2c2442, 0x463d62, t), 0],
     );
   }
-  const boughs = far ? 8 : 15;
+  const boughs = 15;
   for (let i = 0; i < boughs; i++) {
     const t = 0.4 + (0.56 * i) / (boughs - 1);
     const [x0, y0, z0] = trunk(t);
@@ -463,17 +464,18 @@ export const downwood: Form = (far) => {
     ];
     const loose = give(y0) + 0.05;
     g.stem(
-      line(far ? 3 : 8, bough),
+      line(far ? 2 : 8, bough),
       (u) => 0.0058 * (1 - 0.72 * u) * (far ? 1.3 : 1),
       far ? 3 : 5,
       (u) => [blend(0x3a3258, violet ? 0x8a78c0 : 0x5a8f88, u), loose + 0.05 * u, 0.12 * u],
     );
-    const leaves = far ? 2 : 7;
-    for (let k = 0; k < leaves; k++) {
-      const u = far ? 0.55 + 0.4 * k : 0.24 + 0.125 * k;
+    for (let k = 0; k < 7; k++) {
+      const u = 0.24 + 0.125 * k;
       const [x, y, z] = bough(u);
       const long = (0.07 + 0.075 * roll()) * (0.7 + 0.5 * sin(PI * u));
       const b = a + (k % 2 ? 1 : -1) * (0.7 + 0.5 * roll());
+      // From far off half as many, twice as wide, hang in the same places.
+      if (far && k % 2) continue;
       const hang = (v: number): Triple => [
         x + cos(b) * long * 0.42 * sin(v * 1.9),
         y - long * v ** 1.25,
@@ -486,14 +488,14 @@ export const downwood: Form = (far) => {
       ];
       if (far)
         g.strip(
-          line(2, hang),
+          line(3, hang),
           beside(b),
-          (v) => 0.034 * (1 - 0.6 * v),
+          (v) => 0.028 * sin(PI * min(1, 0.22 + 0.78 * v)),
           (v) => own(v),
         );
       else
         g.leaf(
-          line(4, hang),
+          line(7, hang),
           beside(b),
           (v) => 0.0175 * sin(PI * min(1, 0.14 + 0.86 * v)) ** 0.8,
           own,
@@ -933,9 +935,8 @@ export const sootbell: Form = (far) => {
     far ? 3 : 5,
     (t) => [blend(0x14100f, 0x5a2a1c, t), give(t), 0.05],
   );
-  const bells = far ? 2 : 4;
-  for (let i = 0; i < bells; i++) {
-    const t = far ? 0.5 + 0.48 * i : 0.4 + 0.2 * i;
+  for (let i = 0; i < 4; i++) {
+    const t = 0.4 + 0.2 * i;
     const [x, y, z] = chain(t);
     const half = (0.15 - 0.022 * i) * (0.85 + 0.3 * roll());
     const spokes = 7;
@@ -961,12 +962,16 @@ export const sootbell: Form = (far) => {
       profile.map(([up, wide]) => [up * half, wide * half] as const),
       far ? 6 : spokes * 2,
       (step, around) => {
-        const inside = far || step > 0.55;
+        const inside = step > 0.55;
         const spoke = 0.5 + 0.5 * cos(around * TURN * spokes);
         return [
-          inside ? blend(0x6a1a0c, 0xffa050, spoke) : blend(0x2a1c18, 0x0f0c0c, step),
+          far
+            ? blend(0x2a1612, 0xa85a2c, step)
+            : inside
+              ? blend(0x6a1a0c, 0xffa050, spoke)
+              : blend(0x2a1c18, 0x0f0c0c, step),
           give(t),
-          far ? 0.4 : inside ? 0.1 + 0.85 * spoke : 0,
+          far ? 0.3 * step : inside ? 0.1 + 0.85 * spoke : 0,
         ];
       },
       {
@@ -981,9 +986,10 @@ export const sootbell: Form = (far) => {
         },
       },
     );
-    for (let k = 0; k < (far ? 0 : spokes); k++) {
+    for (let k = 0; k < spokes; k++) {
       const a = phase * TURN + (k / spokes) * TURN;
       const long = half * (0.5 + 0.9 * roll());
+      if (far) continue;
       const [px, py, pz] = [x + cos(a) * half * 1.05, y - 0.42 * half, z + sin(a) * half * 1.05];
       g.strip(
         line(2, (u) => [px + cos(a) * 0.1 * half * u, py - long * u, pz + sin(a) * 0.1 * half * u]),

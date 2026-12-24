@@ -24,8 +24,12 @@ export interface Spot {
   readonly rich: number;
   /** Metres to the nearest edge of brine, across the ground, and endless where there is none. */
   readonly brim: number;
+  /** Metres to the middle of the nearest crack or worn track, and endless where there is none. */
+  readonly seam: number;
   /** Metres that the land climbs within a few steps of here. Stones come to rest below a climb. */
   readonly rise: () => number;
+  /** Metres that this stands above the ground round it: more than 0 on a crest, less in a crease. */
+  readonly crest: () => number;
 }
 
 export interface Kind {
@@ -102,6 +106,16 @@ export interface Kind {
   readonly most: number;
   /** How likely it is to have taken here. */
   readonly chance: (spot: Spot) => number;
+  /**
+   * The same for the rock that it hangs from, by the metres that this juts out past the rock round
+   * it: more than 0 along an edge, and less in a crease.
+   */
+  readonly perch?: (jut: number) => number;
+  /**
+   * Grows in stands. Every one of them has to suit its own place, keeps some room to the others of its
+   * kind, and is smaller the less it suits. So a stand is thick in the middle and thins out.
+   */
+  readonly stands?: true;
 }
 
 export const between = (n: number, low: number, high: number, soft: number) =>
