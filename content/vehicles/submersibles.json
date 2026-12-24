@@ -8,15 +8,33 @@
     "icon": "manta",
     "tint": "#e7dec3",
     "ingredients": [
-      { "item": "itm_drive_motor", "count": 2 },
-      { "item": "itm_hull_panel", "count": 5 },
-      { "item": "itm_fused_glass", "count": 4 },
-      { "item": "itm_power_cell", "count": 2 },
-      { "item": "itm_signal_board", "count": 1 },
-      { "item": "itm_seal_paste", "count": 3 }
+      {
+        "item": "itm_drive_motor",
+        "count": 2
+      },
+      {
+        "item": "itm_hull_panel",
+        "count": 5
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 4
+      },
+      {
+        "item": "itm_power_cell",
+        "count": 2
+      },
+      {
+        "item": "itm_signal_board",
+        "count": 1
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 3
+      }
     ],
     "unlock": "blueprint",
-    "fragments": 3,
+    "fragments": 4,
     "depth": 30,
     "speed": 7,
     "cell": 120,

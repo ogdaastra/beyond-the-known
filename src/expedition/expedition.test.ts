@@ -1,5 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import type {
+  FragmentPiece,
+  FragmentSiteDefinition,
   ItemDefinition,
   RecipeDefinition,
   SalvagePart,
@@ -73,26 +75,22 @@ const locker: SalvagePart = {
   seconds: 1,
   yields: [{ item: 'glass', count: 2 }],
 };
-const plate: SalvagePart = {
-  ...locker,
-  part: 'plate',
-  yields: [],
-  blueprint: 'make_fins',
+const broken = (blueprint: string): FragmentPiece => ({
+  ...{ piece: 'case', model: 'fins_case', blueprint, at: [0, 0, 0], turn: [0, 0, 0, 1] },
+});
+/** Three places on the sea bed, with the same broken thing in each. */
+const lying = (blueprint: string): [FragmentSiteDefinition, ...FragmentSiteDefinition[]] => {
+  const at = (id: string) => ({ schemaVersion: 1 as const, id, pieces: [broken(blueprint)] });
+  return [at('one'), at('two'), at('three')];
 };
-const salvage = ['one', 'two', 'three'].map((id) => ({
-  schemaVersion: 1 as const,
-  id,
-  name: 'Sled',
-  model: 'sled',
-  at: [0, 0] as [number, number],
-  heading: 0,
-  parts: [locker, plate],
-}));
+const fragments = lying('make_fins');
+const [part] = fragments[0].pieces;
+if (!part) throw new Error('No piece');
 
 function setup() {
   let now = 0;
   const emit = vi.fn();
-  const kit = new Expedition({ items, recipes: [glass, fins], salvage }, { emit }, () => now);
+  const kit = new Expedition({ items, recipes: [glass, fins], fragments }, { emit }, () => now);
   return {
     kit,
     emit,
@@ -198,7 +196,8 @@ test('saves round-trip, reset completely and survive a clock that jumps backward
   kit.resting.set('dep:3', 6000);
   kit.resting.set('dep:4', 100);
   kit.track('make_glass');
-  kit.recover({ id: 'one' }, plate);
+  kit.recover({ id: 'one' }, locker);
+  kit.scan({ id: 'two' }, part);
   kit.drive = 0.4;
   kit.craft.power.charge = 5;
   const provider = kit.saveProvider();
@@ -210,7 +209,7 @@ test('saves round-trip, reset completely and survive a clock that jumps backward
   ]);
   expect([kit.opened.size, kit.drive]).toEqual([0, 1]);
   provider.restore(saved);
-  expect([[...kit.opened], kit.drive]).toEqual([['one:plate'], 0.4]);
+  expect([[...kit.opened], kit.drive]).toEqual([['one:locker'], 0.4]);
   // A save from before wrecks and drives opens with none searched and a full charge.
   expect(provider.parse({ ...saved, opened: undefined, drive: undefined })).toMatchObject({
     opened: [],
@@ -244,18 +243,58 @@ test('a wreck fixture gives up its contents once, or keeps all of them', () => {
   expect(kit.pack.count('glass')).toBe(2);
 });
 
-test('a blueprint comes together from any two different plates', () => {
+test('a blueprint comes together from any two different pieces', () => {
   const { kit, emit } = setup();
   expect(kit.knows(fins)).toBe(false);
-  kit.recover({ id: 'three' }, plate);
-  kit.recover({ id: 'three' }, plate);
+  expect(kit.unread({ id: 'three' }, part)).toBe(kit.name('fins'));
+  expect(kit.scan({ id: 'three' }, part)).toBe(true);
+  expect(kit.unread({ id: 'three' }, part)).toBeNull();
+  expect(kit.scan({ id: 'three' }, part)).toBe(false);
   expect(kit.fragments(fins)).toEqual({ found: 1, needed: 2 });
   expect(kit.knows(fins)).toBe(false);
-  kit.recover({ id: 'one' }, plate);
+  expect(kit.scan({ id: 'one' }, part)).toBe(true);
   expect(kit.knows(fins)).toBe(true);
-  kit.recover({ id: 'two' }, plate);
-  const learned = emit.mock.calls.filter(([event]) => event === 'recipe:learned');
-  expect(learned).toHaveLength(1);
+  // The third has nothing left to tell.
+  expect(kit.unread({ id: 'two' }, part)).toBeNull();
+  expect(kit.scan({ id: 'two' }, part)).toBe(false);
+  const sent = (type: string) => emit.mock.calls.filter(([event]) => event === type);
+  expect(sent('recipe:learned')).toHaveLength(1);
+  expect(sent('blueprint:recovered').map(([, { found }]) => found as number)).toEqual([1, 2]);
+});
+
+test('having every material in hand does not give a blueprint away', () => {
+  const { kit } = setup();
+  kit.gather([{ item: 'fibre', count: 1 }]);
+  expect(kit.knows(fins)).toBe(false);
+});
+
+test('a save from before broken pieces keeps every recipe that it knew', () => {
+  const plan = (id: string, item: string): RecipeDefinition => ({
+    ...fins,
+    ...{ id, result: { item, count: 1 }, fragments: 3 },
+  });
+  // Read from two plates, from one of two, and worked out from its materials.
+  const recipes = [
+    plan('rcp_skimmer', 'fins'),
+    plan('rcp_long_skimmer', 'soles'),
+    { ...plan('rcp_swim_fins', 'frame'), ingredients: [{ item: 'sand', count: 1 }] },
+  ];
+  const made = () => new Expedition({ items, recipes, fragments: [] }, { emit: vi.fn() }, () => 0);
+  const provider = made().saveProvider();
+  const old = {
+    ...JSON.parse(JSON.stringify(provider.capture())),
+    ...{ scanned: undefined, credited: undefined, handled: ['sand', 'fibre'] },
+    opened: ['slv_sled_2:plate', 'slv_sled_4:plate', 'slv_sled_5:plate'],
+  } as unknown;
+  const kit = made();
+  kit.saveProvider().restore(provider.parse(old));
+  expect(recipes.map((recipe) => kit.knows(recipe))).toEqual([true, false, true]);
+  expect(recipes[1] && kit.fragments(recipes[1])).toEqual({ found: 1, needed: 3 });
+  // What was carried over is still there the next time, and is not counted twice.
+  const again = made();
+  again.saveProvider().restore(provider.parse(kit.saveProvider().capture()));
+  expect(recipes.map((recipe) => again.knows(recipe))).toEqual([true, false, true]);
+  expect(recipes[1] && again.fragments(recipes[1])).toEqual({ found: 1, needed: 3 });
 });
 
 test('takes up whichever carried tool suits the job', () => {
@@ -274,7 +313,7 @@ test('takes up whichever carried tool suits the job', () => {
   expect(kit.canWork(3)).toBe(false);
 });
 
-test('plates give away a vehicle, and only then the modules made for it', () => {
+test('broken pieces give away a vehicle, and only then the modules made for it', () => {
   const craft: VehicleDefinition = {
     ...base,
     id: 'veh_skiff',
@@ -305,13 +344,10 @@ test('plates give away a vehicle, and only then the modules made for it', () => 
     result: { item: 'pod', count: 1 },
     ingredients: [{ item: 'fibre', count: 1 }],
   };
-  const wrecks = salvage.map((sled) => ({
-    ...sled,
-    parts: [{ ...plate, blueprint: 'veh_skiff' }],
-  }));
+  const wrecks = lying('veh_skiff');
   const emit = vi.fn();
   const kit = new Expedition(
-    { items: [...items, pod], recipes: [glass, makePod], salvage: wrecks, vehicles: [craft] },
+    { items: [...items, pod], recipes: [glass, makePod], fragments: wrecks, vehicles: [craft] },
     { emit },
     () => 0,
   );
@@ -322,14 +358,10 @@ test('plates give away a vehicle, and only then the modules made for it', () => 
   // Everything for the module is in hand, but there is nothing to fit it to yet.
   kit.gather([{ item: 'fibre', count: 1 }]);
   expect(kit.known()).toEqual([]);
-  const [one, two] = wrecks;
-  if (!one || !two) throw new Error('No wrecks');
-  const part = one.parts[0];
-  if (!part) throw new Error('No plate');
-  kit.recover(one, part);
+  kit.scan({ id: 'one' }, broken('veh_skiff'));
   expect(kit.fragments(craft)).toEqual({ found: 1, needed: 2 });
   expect(learned()).toEqual([]);
-  kit.recover(two, part);
+  kit.scan({ id: 'two' }, broken('veh_skiff'));
   expect(kit.knownVehicles()).toEqual([craft]);
   expect(learned()).toEqual(['veh_skiff', 'make_pod']);
   expect(kit.known().map(({ id }) => id)).toEqual(['make_pod']);
@@ -345,7 +377,7 @@ test('a drive changes places with the one in a cradle, and nothing is lost for w
     equipment: { slot: 'drive', effects: { driveSpeed: 6 } },
   });
   const kit = new Expedition(
-    { items: [...items, drive('short'), drive('long')], recipes: [], salvage: [] },
+    { items: [...items, drive('short'), drive('long')], recipes: [] },
     { emit: vi.fn() },
     () => 0,
   );

@@ -78,6 +78,9 @@ function placed(): Mark[] {
   each('salvage', ({ at }: { at?: number[] }, add) => {
     if (at) add(at);
   });
+  each('fragments', ({ pieces }: { pieces?: { at: number[] }[] }, add) => {
+    if (pieces?.[0]) add(pieces[0].at);
+  });
   each('creatures', ({ grounds }: { grounds?: { at?: number[] }[] }, add) => {
     for (const { at } of grounds ?? []) if (at) add(at);
   });
@@ -204,6 +207,7 @@ const INK: Readonly<Record<string, Rgb>> = {
   structures: [255, 90, 90],
   discoveries: [255, 225, 60],
   salvage: [90, 230, 255],
+  fragments: [255, 165, 60],
   creatures: [255, 140, 255],
   deposits: [255, 255, 255],
   hole: [255, 0, 0],

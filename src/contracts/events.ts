@@ -30,7 +30,8 @@ export type PuzzleState = 'dormant' | 'active' | 'solved';
  * An `alert` is about the player's saves and an `answer` is about the key they just pressed. Both
  * always show. The rest is commentary.
  */
-export type NotificationKind = 'answer' | 'system' | 'alert';
+/** A `note` is something that the player chose to read, so it shows with the captions off. */
+export type NotificationKind = 'answer' | 'system' | 'alert' | 'note';
 
 export interface GameEventMap {
   // Engine
@@ -115,6 +116,8 @@ export interface GameEventMap {
   'scanner:scan-completed': {
     readonly target: EntityId;
     readonly discovery: DiscoveryId | null;
+    /** Something new all the same: a piece of a blueprint. */
+    readonly fresh?: true;
   };
   'puzzle:state-changed': { readonly puzzle: PuzzleId; readonly state: PuzzleState };
 
@@ -164,9 +167,10 @@ export interface GameEventMap {
   'recipe:learned': { readonly recipe: RecipeId | VehicleId };
   /** Somebody looked a gathering site over. `nearby` is how many more of them showed up. */
   'site:surveyed': { readonly name: string; readonly item: ItemId; readonly nearby: number };
-  /** Part of a blueprint was recovered. `found` can pass `needed` when plates repeat. */
+  /** A broken piece was scanned. With `found` at `needed`, the blueprint is complete. */
   'blueprint:recovered': {
     readonly recipe: RecipeId | VehicleId;
+    readonly name: string;
     readonly found: number;
     readonly needed: number;
   };

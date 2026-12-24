@@ -55,7 +55,7 @@ export const reasons: Record<CraftBlock, string> = {
   room: 'No room in the pack or the locker.',
 };
 
-/** What a vehicle can do, whether it stands in the water or on a data plate. */
+/** What a vehicle can do, whether it stands in the water or is only a plan. */
 export function describeVehicle(
   what: Pick<VehicleDefinition, 'craft' | 'depth' | 'speed' | 'cell' | 'drain' | 'spaces' | 'bays'>,
 ): string[] {

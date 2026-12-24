@@ -107,6 +107,7 @@ import { HomePage } from './expedition/home-page';
 import { HomeWatch } from './expedition/home-watch';
 import { Decoys } from './expedition/decoys';
 import { Deposits } from './expedition/deposits';
+import { Fragments } from './expedition/fragments';
 import { ItemFeed } from './expedition/item-feed';
 import { Outing } from './expedition/outing';
 import { HULL, type Vessel } from './expedition/fleet';
@@ -1417,6 +1418,9 @@ async function boot(): Promise<void> {
       scanner,
       veils,
       new Wildlife(interaction, scanner),
+      ...(kit
+        ? [new Fragments(interaction, scanner, kit, () => habitats?.windows ?? [], senses.still)]
+        : []),
       sea,
       shore,
       townsfolk,

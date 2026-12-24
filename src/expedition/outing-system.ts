@@ -114,9 +114,6 @@ export class OutingSystem implements GameSystem {
       bus.on('item:handled', () => {
         outing.trip.found++;
       }),
-      bus.on('blueprint:recovered', () => {
-        outing.trip.found++;
-      }),
       bus.on('scanner:scan-completed', () => {
         outing.trip.found++;
       }),
@@ -135,7 +132,7 @@ export class OutingSystem implements GameSystem {
         outing.trip.discovered++;
       }),
       bus.on('recipe:learned', ({ recipe }) => {
-        // With everything on record, a whole set of data plates is still a find.
+        // With everything on record, a whole blueprint is still a find.
         if (kit.learned.has(recipe)) outing.trip.found++;
       }),
       bus.on('vehicle:changed', ({ change }) => {

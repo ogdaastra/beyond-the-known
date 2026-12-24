@@ -13,10 +13,9 @@ export interface CraftClass {
   readonly body: 'Hull' | 'Frame';
   /** How deep it goes, given in metres. */
   readonly depth: (metres: number) => string;
-  /** How one is made, where that is done, and what else holds its drawings. */
+  /** How one is made, and where that is done. */
   readonly make: 'Launch' | 'Put together';
   readonly where: string;
-  readonly plates: string;
   /**
    * Somebody on top of it: metres from its middle, the heights over its origin, and metres from
    * its middle along it when it is not as broad as it is long.
@@ -33,7 +32,6 @@ const manta: CraftClass = {
   depth: rated,
   make: 'Launch',
   where: 'It is put together in open water, from the shore or while swimming.',
-  plates: 'Other equipment sleds carry the rest.',
   deck: [2.4, -0.1, 1.65],
 };
 const classes: Readonly<Record<string, CraftClass>> = {
@@ -46,7 +44,6 @@ const classes: Readonly<Record<string, CraftClass>> = {
     depth: (metres) => `Wades ${metres.toFixed(1)} metres of water`,
     make: 'Put together',
     where: 'It is put together on open ground, wherever there is room for it to stand.',
-    plates: 'Other scouts carry the rest.',
     deck: [2.7, 0.2, BODY.roof + 0.6],
   },
   atlas: {
@@ -57,7 +54,6 @@ const classes: Readonly<Record<string, CraftClass>> = {
     depth: rated,
     make: 'Put together',
     where: 'It is put together on flat, open ground, on land or on the sea bed.',
-    plates: 'Other wrecks carry the rest.',
     deck: [1.9, 1.4, 4.7],
   },
   horizon: {
@@ -68,7 +64,6 @@ const classes: Readonly<Record<string, CraftClass>> = {
     depth: rated,
     make: 'Launch',
     where: 'Its frame is put together in deep, open water, within sight of the shore.',
-    plates: 'Other wrecks carry the rest.',
     deck: [4.6, DECK - 0.4, DECK + 1, 18],
   },
 };

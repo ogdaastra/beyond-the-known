@@ -43,8 +43,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_arc_cutter",
-        "note": "Sled 1 of 13. Contents: hand tools. A cutting tool opens the sealed bays."
+        "note": "Sled 1 of 13. Contents: hand tools. The rest of the tool crate tore loose over the water."
       }
     ]
   },
@@ -92,8 +91,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_skimmer",
-        "note": "Sled 2 of 13. Contents: water kit, first half. The second half is on another sled."
+        "note": "Sled 2 of 13. Contents: spare cells. The water kit was in the crate on its side, and the crate is gone."
       }
     ]
   },
@@ -141,8 +139,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_skimmer",
-        "note": "Sled 3 of 13. Contents: water kit, spare copy. Came down on the flats, in sight of the last one."
+        "note": "Sled 3 of 13. Contents: flasks and panels. Came down on the flats, in sight of the last one."
       }
     ]
   },
@@ -190,8 +187,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_skimmer",
-        "note": "Sled 4 of 13. Contents: water kit, second half. Drifted north before landing."
+        "note": "Sled 4 of 13. Contents: looms and motors. Drifted north, and shed half its load into the bay."
       }
     ]
   },
@@ -235,8 +231,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_long_skimmer",
-        "note": "Sled 5 of 13. Landed in water. Contents: magnet bearings, fitting notes."
+        "note": "Sled 5 of 13. Landed in water. Contents: magnet bearings."
       }
     ]
   },
@@ -284,8 +279,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_long_skimmer",
-        "note": "Sled 6 of 13. Landed in water. Contents: motor control board, fitting notes."
+        "note": "Sled 6 of 13. Landed in water. Contents: motor control board."
       }
     ]
   },
@@ -333,7 +327,6 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_long_skimmer",
         "note": "Sled 7 of 13. Deepest marker still transmitting. Contents: bearing spares."
       }
     ]
@@ -382,8 +375,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "veh_manta",
-        "note": "Sled 8 of 13. Contents: submersible, cabin and canopy. The rest was split over three sleds."
+        "note": "Sled 8 of 13. It carried a submersible in parts. The straps broke on the way down."
       }
     ]
   },
@@ -425,7 +417,6 @@
             "count": 2
           }
         ],
-        "blueprint": "veh_horizon",
         "note": "Rolled round the motor is a drawing of a keel. The scale says thirty-eight metres."
       },
       {
@@ -433,8 +424,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "veh_manta",
-        "note": "Sled 9 of 13. Contents: submersible, motors and ducts. Sank further than any other in this water."
+        "note": "Sled 9 of 13. Contents: motors and ducts. Sank further than any other in this water."
       }
     ]
   },
@@ -482,8 +472,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "veh_manta",
-        "note": "Sled 10 of 13. Contents: submersible, wing frames. Came down dry, on a ring of rock."
+        "note": "Sled 10 of 13. Contents: wing frames, all lost over the sea. Came down dry, on a ring of rock."
       }
     ]
   },
@@ -531,8 +520,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "veh_manta",
-        "note": "Sled 11 of 13. Contents: submersible, controls. Spare copy of the assembly notes."
+        "note": "Sled 11 of 13. Contents: controls. Nothing on it was ever put together."
       }
     ]
   },
@@ -580,7 +568,6 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_sounder",
         "note": "Sled 12 of 13. Contents: survey instruments. For mapping a sea bed too dark to see."
       }
     ]
@@ -623,7 +610,6 @@
             "count": 2
           }
         ],
-        "blueprint": "veh_horizon",
         "note": "A sheet of hull lines, folded small. The windows are wider than the sled."
       },
       {
@@ -631,8 +617,7 @@
         "label": "Study the data plate",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_race_fans",
-        "note": "Sled 13 of 13. Went over the edge. Contents: high-speed fans. Do not send swimmers."
+        "note": "Sled 13 of 13. Went over the edge. The heavy crates went first."
       }
     ]
   },
@@ -678,7 +663,6 @@
           }
         ],
         "needs": "cutting",
-        "blueprint": "veh_horizon",
         "note": "The bay was pressed shut on a drawing of engines: two of them, with a cell as tall as a door between."
       }
     ]

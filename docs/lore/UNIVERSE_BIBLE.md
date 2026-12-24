@@ -287,10 +287,15 @@ the player's physical descent through the planet _is_ the structure of the myste
   from this world, and its drive coils went quietly inert upon crossing an atmospheric/metric
   threshold—zero weapon damage, zero crash gore.
 - `[CANON]` **What came down with it:** Eight unmanned equipment sleds were released ahead of the
-  craft and fell by canopy along the approach. They hold ordinary field stores and data plates about
-  the player's own kit. They carry no crew, no message and no evidence about this world, and nothing
+  craft and fell by canopy along the approach. They hold ordinary field stores and a note or two
+  about the player's own kit. They carry no crew, no message and no evidence about this world, and nothing
   in the mystery depends on them. Everything built from them runs on local electric charge, because
   the craft's own drive stays inert.
+- `[CANON]` **What came down and broke:** More of the same consignment came apart over the water:
+  tools, suits, vehicles and what is fitted to them. The broken pieces lie on the sea bed in burst
+  crates, along the way they were dragged, and beside empty trial suits and frames that were sent
+  down on weighted lines to see what the water would do to them. Scanning enough pieces of a kind
+  gives its plan back. All of it is the player's own kit: no crew, no message, no evidence.
 - `[CANON]` **Why the player is here:** Before descending in Era 9, the Miren configured Silent
   City's outer meridian array as a passive threshold beacon: if beat-frequency drift between the
   surface shell and the Hollow ever exceeded safety margins, the array would transmit a pure
