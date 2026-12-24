@@ -3,7 +3,6 @@ import { MathUtils, SRGBColorSpace, Vector3 } from 'three';
 import { CAUSTIC_PEAK } from './caustics';
 import {
   between,
-  ramp,
   ROOM_HUES,
   roomLoss,
   roomOptics,
@@ -26,13 +25,12 @@ const HUES: readonly Stop[] = [
   [130, 0.012, 0.074, 0.132],
   // The great deep is clear, so its dark is a long way off. At the bottom there is light again.
   [290, 0.115, 0.21, 0.165],
-  [326, 0.115, 0.21, 0.165],
-  ...ROOM_HUES,
 ];
+const ALL_HUES = [...HUES, ...ROOM_HUES];
 
 const part = new Vector3();
 export function seaHue(metres: number, target: Color): Color {
-  const { x, y, z } = between(HUES, metres, part);
+  const { x, y, z } = between(ALL_HUES, metres, part);
   return target.setRGB(x, y, z, SRGBColorSpace);
 }
 
@@ -69,6 +67,7 @@ export function clearSight(depth: number): number {
 }
 
 const vec3 = ([r, g, b]: readonly [number, number, number]) => `vec3(${r}, ${g}, ${b})`;
+const float = (value: number) => value.toFixed(4);
 
 /** Colour and light at one place in the water. Vertex shaders may use this part. */
 export const seaWater = `
@@ -80,10 +79,21 @@ export const seaWater = `
   uniform vec4 seaLampAt; // Where the lamp is, and its reach.
   uniform vec4 seaLampAlong; // Which way it points, and the edge of its cone.
 
-  uniform float seaPast; // How far the eye is out of the way of the embers.
-  ${ramp('seaHueAt', HUES)}
-  vec3 seaHue(float depth) { return seaHueAt(depth) * seaTint; }
+  // The open sea, down to its floor.
+  vec3 seaOpenHue(float depth) {
+    // Only the two stops on either side of this depth contribute.
+${HUES.slice(1)
+  .map(([at, ...to], i) => {
+    const [start, ...from] = HUES[i] ?? [at, ...to];
+    const guard = i === HUES.length - 2 ? '' : `if (depth < ${float(at)}) `;
+    return `    ${guard}return mix(${vec3(from)}, ${vec3(to)}, smoothstep(${float(start)}, ${float(at)}, depth)) * seaTint;`;
+  })
+  .join('\n')}
+  }
   ${roomWater}
+  vec3 seaHue(float depth) {
+    return depth < ${float(ROOM_HUES[0]?.[0] ?? 0)} ? seaOpenHue(depth) : seaHueInRoom(depth) * seaTint;
+  }
   const vec3 seaClear = ${vec3(CLEAR)};
   uniform vec3 seaEyeLoss;
   // The sea never goes quite black near the top. What is far down hardly notices the hour.
@@ -98,7 +108,8 @@ export const seaWater = `
     vec3 veil = seaHue(at) * seaHour(at) * (0.88 + 0.34 * max(ray.y, 0.0) + 0.5 * glow);
     // The waves go by out there in the water as well.
     if (depth > 436.0 && depth < 570.0)
-      veil += 0.17 * (seaWaves(cameraPosition + ray * min(path, 16.0), depth) + seaWaves(cameraPosition + ray * min(path, 48.0), depth));
+      for (float far = 16.0; far < 50.0; far += 32.0)
+        veil += 0.17 * seaWaves(cameraPosition + ray * min(path, far), depth);
     return veil;
   }
   // How much of a curtain of light stands at a place this far under the surface.

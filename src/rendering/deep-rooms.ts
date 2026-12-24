@@ -12,8 +12,6 @@ export type Stop = readonly [metres: number, r: number, g: number, b: number];
 
 const { clamp, lerp, smoothstep } = MathUtils;
 const float = (value: number) => value.toFixed(4);
-const vec3 = ([r, g, b]: readonly [number, number, number]) =>
-  `vec3(${float(r)}, ${float(g)}, ${float(b)})`;
 
 /** The colour at a depth, or that of the first or last stop outside them. */
 export function between(stops: readonly Stop[], metres: number, target: Vector3): Vector3 {
@@ -54,25 +52,6 @@ export const roomLoss = (metres: number, past: number, target: Vector3) =>
 export const roomHands = (metres: number, past: number, target: Vector3) =>
   inRoom(HANDS, metres, past, target);
 
-/** The same for a shader. Only the two stops on either side of a depth are ever worked out. */
-export function ramp(name: string, stops: readonly Stop[]): string {
-  const lines = stops.slice(1).map(([end, ...to], i) => {
-    const [start, ...from] = stops[i] ?? [end, ...to];
-    const guard = i === stops.length - 2 ? '' : `if (depth < ${float(end)}) `;
-    return `    ${guard}return mix(${vec3(from)}, ${vec3(to)}, smoothstep(${float(start)}, ${float(end)}, depth));`;
-  });
-  const [from, to] = [PAST.from, PAST.to].map((each) => {
-    const { x, y, z } = between(stops, each, new Vector3());
-    return vec3([x, y, z]);
-  });
-  return `vec3 ${name}Room(float depth) {\n${lines.join('\n')}\n  }
-  vec3 ${name}(float depth) {
-    if (seaPast <= 0.0 || depth < ${float(PAST.from)} || depth > ${float(PAST.to)}) return ${name}Room(depth);
-    vec3 past = mix(${from}, ${to}, smoothstep(${float(PAST.from)}, ${float(PAST.to)}, depth));
-    return seaPast >= 1.0 ? past : mix(${name}Room(depth), past, seaPast);
-  }`;
-}
-
 /** Between these depths the light of the open sea ends, and that of the rooms begins. */
 const ENDS = [326, 345] as const;
 /** How much of what is at this depth belongs to the rooms, from 0 to 1. */
@@ -80,6 +59,8 @@ export const roomShare = (metres: number) => smoothstep(metres, ENDS[0], ENDS[1]
 
 /** What a great thickness of water looks like in them, on the screen. */
 export const ROOM_HUES: readonly Stop[] = [
+  // The open sea ends on this one.
+  [326, 0.115, 0.21, 0.165],
   [348, 0.2, 0.285, 0.33],
   [400, 0.19, 0.275, 0.325],
   [430, 0.12, 0.18, 0.22],
@@ -102,8 +83,8 @@ export const ROOM_LOSS: readonly Stop[] = [
   [662, 0.02, 0.031, 0.04],
   [690, 0.019, 0.013, 0.012],
 ];
-/** Light on whatever looks up, and on whatever looks down. */
-const FROM_ABOVE: readonly Stop[] = [
+/** Light on whatever looks up, and on whatever looks down. Both have their stops at one depth. */
+export const FROM_ABOVE: readonly Stop[] = [
   [345, 0.8, 1.1, 1.3],
   [424, 1.5, 2.0, 2.3],
   [446, 0.24, 0.4, 0.48],
@@ -113,9 +94,10 @@ const FROM_ABOVE: readonly Stop[] = [
   [600, 0.95, 0.7, 0.6],
   [655, 2.1, 1.4, 1.05],
   [672, 0.09, 0.11, 0.15],
+  [684, 0.091, 0.113, 0.154],
   [745, 0.1, 0.15, 0.21],
 ];
-const FROM_BELOW: readonly Stop[] = [
+export const FROM_BELOW: readonly Stop[] = [
   [345, 0.75, 1.08, 1.3],
   [424, 0.5, 0.74, 0.92],
   [446, 0.12, 0.2, 0.26],
@@ -124,8 +106,9 @@ const FROM_BELOW: readonly Stop[] = [
   [560, 0.4, 0.46, 0.5],
   [600, 1.7, 0.95, 0.6],
   [655, 3.6, 1.7, 0.8],
-  [668, 0.12, 0.05, 0.03],
-  [682, 0.05, 0.065, 0.09],
+  [672, 0.12, 0.05, 0.03],
+  [684, 0.05, 0.065, 0.09],
+  [745, 0.05, 0.065, 0.09],
 ];
 
 /** 1 is a bright morning on open ground. */
@@ -141,6 +124,12 @@ const HANDS: readonly Stop[] = [
 
 /** Lights in the water that are worked out at once. */
 const GLOWS = 8;
+/**
+ * Stops of colour that a shader knows, out of the whole list. Water takes its colour from no more
+ * than 17 m above or below the eye, and between those there are never more than two.
+ */
+const NEAR = 4;
+const REACH = 20;
 /** Metres that a wave of light goes in one beat. */
 const RUN = 230;
 
@@ -151,8 +140,13 @@ export const roomUniforms = () => ({
   seaGlowHue: { value: Array.from({ length: GLOWS }, () => new Vector3()) },
   /** Where the waves start from, and how far through its beat all of it is, from 0 to 1. */
   seaPulse: { value: new Vector4() },
-  /** How far the eye is out of the way of the embers, from 0 to 1. */
-  seaPast: { value: 0 },
+  /** Colours of the water round the eye, and light from above, each with its depth in metres. */
+  seaRoomHue: { value: Array.from({ length: NEAR }, () => new Vector4()) },
+  seaAbove: { value: Array.from(FROM_ABOVE, () => new Vector4()) },
+  /** From 0 to 1: water so bright that an eye is no longer used to the dark, and a lamp adds little. */
+  seaBright: { value: 0 },
+  /** Light from below, at the same depths as the light from above. */
+  seaBelow: { value: Array.from(FROM_BELOW, () => new Vector3()) },
 });
 
 /** The part that vertex shaders may use as well. */
@@ -161,6 +155,15 @@ export const roomWater = `
   uniform vec4 seaGlowAt[${GLOWS}];
   uniform vec3 seaGlowHue[${GLOWS}];
   uniform vec4 seaPulse;
+  uniform float seaBright;
+  uniform vec4 seaRoomHue[${NEAR}];
+  // The colour of the water no more than ${REACH} m above or below the eye.
+  vec3 seaHueInRoom(float depth) {
+    vec3 hue = seaRoomHue[0].rgb;
+    for (int i = 1; i < ${NEAR}; i++)
+      hue = mix(hue, seaRoomHue[i].rgb, smoothstep(seaRoomHue[i - 1].w, seaRoomHue[i].w, depth));
+    return hue;
+  }
   float seaRoomed(float depth) { return smoothstep(${float(ENDS[0])}, ${float(ENDS[1])}, depth); }
   // Whatever lives in the second room lights up as a wave goes by, green and then violet.
   vec3 seaWaves(vec3 p, float depth) {
@@ -175,8 +178,7 @@ export const roomWater = `
   // Light of the nearest lamps in the water on something here that faces \`up\`.
   vec3 seaGlowOn(vec3 p, vec3 up, float wrap) {
     vec3 sum = vec3(0.0);
-    for (int i = 0; i < ${GLOWS}; i++) {
-      if (i >= seaGlowCount) break;
+    for (int i = 0; i < seaGlowCount; i++) {
       vec4 lamp = seaGlowAt[i];
       vec3 to = lamp.xyz - p;
       float far2 = dot(to, to), half2 = lamp.w * lamp.w;
@@ -190,17 +192,24 @@ export const roomWater = `
 
 /** What the rooms do to a surface, and the haze of light round the lamps that hang in them. */
 export const roomOptics = `
-  ${ramp('seaFromAbove', FROM_ABOVE)}
-  ${ramp('seaFromBelow', FROM_BELOW)}
+  uniform vec4 seaAbove[${FROM_ABOVE.length}];
+  uniform vec3 seaBelow[${FROM_ABOVE.length}];
+  // What comes from above and below at a depth, on something that faces \`up\`.
+  vec3 seaRoomSky(vec3 up, float depth) {
+    int i = 1;
+    while (i < ${FROM_ABOVE.length - 1} && depth > seaAbove[i].w) i++;
+    float over = smoothstep(-1.0, 1.0, up.y);
+    return mix(
+      mix(seaBelow[i - 1], seaAbove[i - 1].rgb, over),
+      mix(seaBelow[i], seaAbove[i].rgb, over),
+      smoothstep(seaAbove[i - 1].w, seaAbove[i].w, depth));
+  }
   vec3 seaRoomLight(vec3 p, vec3 up, float depth) {
-    float over = 0.5 + 0.5 * up.y;
-    vec3 light = mix(seaFromBelow(depth), seaFromAbove(depth), over * over * (3.0 - 2.0 * over));
-    return light + 3.4 * seaWaves(p, depth) + seaGlowOn(p, up, 0.3);
+    return seaRoomSky(up, depth) + 3.4 * seaWaves(p, depth) + seaGlowOn(p, up, 0.3);
   }
   vec3 seaHalo(vec3 ray, float path) {
     vec3 sum = vec3(0.0);
-    for (int i = 0; i < ${GLOWS}; i++) {
-      if (i >= seaGlowCount) break;
+    for (int i = 0; i < seaGlowCount; i++) {
       vec4 lamp = seaGlowAt[i];
       vec3 to = lamp.xyz - cameraPosition;
       float along = dot(to, ray);
@@ -241,6 +250,13 @@ export const roomOptics = `
   #endif
 `;
 
+const shade = new Vector3();
+/** The first of the few stops of colour that are enough for an eye at this depth. */
+function nearStops(depth: number): number {
+  const beyond = ROOM_HUES.findIndex(([metres]) => metres > depth - REACH);
+  return clamp(beyond < 0 ? Infinity : beyond - 1, 0, ROOM_HUES.length - NEAR);
+}
+
 /** Keeps the lights that matter most from where the eye is, and lets go of one before it is missed. */
 export function createRooms(uniforms: ReturnType<typeof roomUniforms>) {
   let all: readonly SeaGlow[] = [];
@@ -249,7 +265,31 @@ export function createRooms(uniforms: ReturnType<typeof roomUniforms>) {
     () => ({ glow: null, weight: 0 }),
   );
   let most = GLOWS;
+  /** How far the eye is out of the way of the embers, from 0 to 1. */
+  let past = NaN;
+  let first = -1;
+  const put = (to: Vector4 | undefined, stops: readonly Stop[], i: number) => {
+    const metres = stops[i]?.[0] ?? 0;
+    const { x, y, z } = inRoom(stops, metres, past, shade);
+    to?.set(x, y, z, metres);
+  };
+  function look(x: number, depth: number) {
+    const now = pastEmbers(x, depth);
+    const from = nearStops(depth);
+    if (now === past && from === first) return;
+    [past, first] = [now, from];
+    uniforms.seaRoomHue.value.forEach((hue, i) => {
+      put(hue, ROOM_HUES, from + i);
+    });
+    uniforms.seaAbove.value.forEach((light, i) => {
+      put(light, FROM_ABOVE, i);
+    });
+    uniforms.seaBelow.value.forEach((light, i) =>
+      inRoom(FROM_BELOW, FROM_BELOW[i]?.[0] ?? 0, now, light),
+    );
+  }
   return {
+    past: () => past || 0,
     /** A slow computer works out only the nearest few. */
     setDetail(full: boolean) {
       most = full ? GLOWS : GLOWS / 2;
@@ -259,7 +299,9 @@ export function createRooms(uniforms: ReturnType<typeof roomUniforms>) {
       uniforms.seaPulse.value.set(...from, part);
     },
     settle({ x, y, z }: Pick<Vector3, 'x' | 'y' | 'z'>, depth: number) {
-      uniforms.seaPast.value = pastEmbers(x, depth);
+      look(x, depth);
+      uniforms.seaBright.value =
+        roomShare(depth) * smoothstep(between(ROOM_HUES, depth, shade).y, 0.15, 0.25);
       for (const each of order) {
         each.glow = null;
         each.weight = 0;
