@@ -9,8 +9,7 @@ import { noise } from './field-sounds';
 import type { Passage, SoundLayer } from './layer';
 
 /** Where a sound is heard. `open` gives nothing back. */
-export type Place =
-  'open' | 'gully' | 'stone' | 'hall' | 'room' | 'cabin' | 'water' | 'flooded';
+export type Place = 'open' | 'gully' | 'stone' | 'hall' | 'room' | 'cabin' | 'water' | 'flooded';
 
 interface Echo {
   /** How long it takes to die away. */

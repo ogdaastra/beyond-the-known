@@ -43,7 +43,10 @@ export const regionDefinitionSchema = z
     /** Nothing of the region is outside this box. With no patches, it is the whole shape of it. */
     bounds: z.object({ min: vec3Schema, max: vec3Schema }),
     /** Round patches that it is made of, as [x, z, radius]. A place belongs to the nearest region. */
-    patches: z.array(z.tuple([z.number(), z.number(), z.number().positive()])).min(1).optional(),
+    patches: z
+      .array(z.tuple([z.number(), z.number(), z.number().positive()]))
+      .min(1)
+      .optional(),
     /** Lies below the others, and owns whatever is inside its patches there. */
     under: z.boolean().optional(),
     adjacent: z.array(stableIdSchema).default([]),

@@ -52,6 +52,7 @@ import {
   MusicDirector,
   OwnSounds,
   Space,
+  UnderVoice,
   WebAudio,
 } from './audio';
 import { DiscoveryEngine } from './discovery';
@@ -156,6 +157,7 @@ import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } f
 import { cityControls } from './city-controls';
 import { farControls } from './far-controls';
 import { farPlaces } from './world/far-places';
+import { swellAt } from './world/glow';
 import { heart, holdRealm, SEA, TOP, within as inHollow } from './world/hollow';
 import { SailGear } from './gameplay/sail';
 import { gapTo, regionOf } from './world/patches';
@@ -864,6 +866,37 @@ async function boot(): Promise<void> {
           if (lookIn > 0) return;
           lookIn = 0.15;
           brook.update();
+        },
+      });
+    }
+    if (far) {
+      const right = new Vector3();
+      const under = new UnderVoice(() => {
+        const { camera } = render;
+        const { x, y, z } = camera.position;
+        const { held, freed } = far.under.state;
+        const away: [number, number, number] = [heart[0] - x, heart[1] - y, heart[2] - z];
+        const metres = Math.hypot(...away);
+        const near = inHollow([x, y, z]) && !clock.paused ? Math.max(0.12, 1 - metres / 330) : 0;
+        right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+        return {
+          level: near * (aboard() || world.sampleWater([x, y, z]).submerged ? 0.45 : 1),
+          side: (right.x * away[0] + right.z * away[2]) / Math.max(1, metres),
+          swell: swellAt(clock.elapsed, metres),
+          held,
+          freed,
+        };
+      });
+      audio.attach(under);
+      let lookIn = 0;
+      systems.push({
+        id: 'under-voice',
+        order: SYSTEM_ORDER.audio + 5,
+        update(dt) {
+          lookIn -= dt;
+          if (lookIn > 0) return;
+          lookIn = 0.15;
+          under.update();
         },
       });
     }

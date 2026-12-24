@@ -19,6 +19,13 @@ export function swell(seconds: number, still: boolean): void {
   calm.value = Number(still);
 }
 
+/** How far the light has swelled at so many metres from the middle, from 0 to 1. The shader below says the same. */
+export function swellAt(seconds: number, metres: number): number {
+  const t = ((((seconds - metres / 46) / SWELL) % 1) + 1) % 1;
+  const rise = Math.min(1, t / 0.09);
+  return rise * rise * (3 - 2 * rise) * Math.exp(-3.4 * Math.max(0, t - 0.09));
+}
+
 interface Glow {
   /** How bright it is between two swells, and how much one of them adds. */
   readonly base?: number;
@@ -53,7 +60,13 @@ const clouds = `
  * Something that shines by itself. Once in every beat a wave of light goes out from the middle of
  * the hollow, and it reaches what is further away later.
  */
-export function glowing({ base = 0.55, swing = 1.5, body = 0x2a2a22, opacity = 1, clear = false }: Glow = {}) {
+export function glowing({
+  base = 0.55,
+  swing = 1.5,
+  body = 0x2a2a22,
+  opacity = 1,
+  clear = false,
+}: Glow = {}) {
   const material = new MeshLambertMaterial({
     color: body,
     vertexColors: true,

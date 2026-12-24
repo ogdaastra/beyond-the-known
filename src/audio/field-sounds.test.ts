@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import type { AudioCueId } from '../contracts';
 import { companySounds } from './company-sounds';
 import { fieldSounds, renderSound, type FieldSound } from './field-sounds';
+import { farSounds } from './far-sounds';
 import { habitatSounds } from './habitat-sounds';
 import { harvestSounds } from './harvest-sounds';
 import { landSounds } from './land-sounds';
@@ -41,6 +42,7 @@ it('renders every computed sound finite, audible and silent at both ends', () =>
     ...machineLoops,
     ...companySounds,
     ...smallSounds,
+    ...farSounds,
   ]) {
     const samples = renderSound(sound, 8000);
     let peak = 0;

@@ -122,7 +122,7 @@
       "kind": "listen",
       "chapter": 7,
       "order": 43,
-      "motif": [3, 4, 0],
+      "motif": [3, 4, 1],
       "heading": "Not Even Hiss",
       "body": "The two notes rise, and rise, and are gone. No wind, no hiss, no blood in the ears. Then the world is let back in, a little at a time, and it begins again.",
       "caption": "Twin hums cancel to silence."
@@ -220,7 +220,7 @@
       "kind": "witness",
       "chapter": 7,
       "order": 45,
-      "motif": [4, 3, 2],
+      "motif": [4, 2, 3],
       "heading": "A Level Drawn in Light",
       "body": "They come down like the first snow of a very quiet winter, and all of them stop at the same height. It is the only straight line in this whole broken country.",
       "caption": "A thin, glassy rustle."
@@ -265,7 +265,7 @@
       "kind": "witness",
       "chapter": 7,
       "order": 46,
-      "motif": [3, 4, 2],
+      "motif": [2, 4, 2],
       "heading": "A Line of Stones",
       "body": "They come in from both sides at the same pace, tilt, and lie level. Five flat stones, one stride apart, from this side to the other. A few drops of water that were hanging in the way move over to let them by.",
       "caption": "Stone settles without a sound."
@@ -314,7 +314,7 @@
       "kind": "read",
       "chapter": 7,
       "order": 47,
-      "motif": [2, 4, 3],
+      "motif": [3, 4, 3],
       "heading": "As Long as the Wave Is High",
       "body": "Whoever cut this measured every arrow. Lay a thumb against the longest and then against the wave above it, and they are the same length. So is the next pair, and the next, down to nothing.",
       "caption": "Wind drops, then returns."
@@ -427,7 +427,7 @@
       "kind": "listen",
       "chapter": 7,
       "order": 50,
-      "motif": [2, 0, 1],
+      "motif": [2, 0, 2],
       "heading": "Single File",
       "body": "One, and one, and one. No one speaks. Somebody near the end is a little out of tune, and the others move to meet them. Then the last pair of feet goes by, and the stairs are empty, and the first comes in again.",
       "caption": "Footsteps and low voices descend."
@@ -482,7 +482,7 @@
       "kind": "witness",
       "chapter": 7,
       "order": 51,
-      "motif": [0, 0, 0],
+      "motif": [0, 1, 0],
       "heading": "Nothing Pushing",
       "body": "The fourth bar stops, and with it a noise that has been there for so long it had stopped being a noise. In the quiet the door moves by itself, both halves, as far as it will go.",
       "caption": "A long buzz ends. Stone slides."

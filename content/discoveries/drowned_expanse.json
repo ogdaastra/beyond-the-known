@@ -16,7 +16,7 @@
       "kind": "witness",
       "chapter": 6,
       "order": 30,
-      "motif": [4, 2, 0],
+      "motif": [4, 1, 0],
       "heading": "No Foot to It",
       "body": "The wall of the shelf goes down out of the light, and the pylon goes down beside it, collar after collar, each one smaller than the last until there is nothing left to see but the idea of it.",
       "caption": "Water ticks against cold metal."
@@ -61,7 +61,7 @@
       "kind": "listen",
       "chapter": 6,
       "order": 31,
-      "motif": [0, 2, 4],
+      "motif": [0, 2, 3],
       "heading": "All of It at Once",
       "body": "What was a mutter in the rock at the landing is a chord here. It arrives through the chest before it reaches the ears, stays for as long as a held breath, and goes away to the south.",
       "caption": "A full chord swells and fades."
@@ -155,7 +155,7 @@
       "kind": "witness",
       "chapter": 6,
       "order": 33,
-      "motif": [0, 4, 2],
+      "motif": [0, 4, 1],
       "heading": "In Tune",
       "body": "The two notes lean together and lock. Light runs down the ribs, collar by collar, far past where the lamp gives out, and the water outside begins very slowly to turn.",
       "caption": "Two notes close into one."
@@ -182,7 +182,7 @@
       "kind": "witness",
       "chapter": 6,
       "order": 34,
-      "motif": [1, 0, 3],
+      "motif": [1, 0, 2],
       "heading": "Pulled Tight",
       "body": "Lay a hand on it and it sings, the way a rope does with a ship on the end of it. Whatever this tower is doing down here, it is not holding anything up.",
       "caption": "Metal creaks under load."
@@ -216,7 +216,7 @@
       "kind": "listen",
       "chapter": 6,
       "order": 35,
-      "motif": [3, 1, 0],
+      "motif": [3, 0, 1],
       "heading": "What Came Back",
       "body": "Click. Then nothing, for long enough to doubt it. Then a sound like a door closing at the far end of a cathedral, and closing, and closing.",
       "caption": "A long hollow echo returns."
@@ -310,7 +310,7 @@
       "kind": "witness",
       "chapter": 6,
       "order": 36,
-      "motif": [4, 3, 1],
+      "motif": [4, 3, 2],
       "heading": "The Print of a Facet",
       "body": "The lava came down soft and closed round the shaft as dough does round a finger. It cooled there. The marks of the crystal are in the stone, and there are no marks of the stone in the crystal.",
       "caption": "A warm hum in the rock."
@@ -337,7 +337,7 @@
       "kind": "witness",
       "chapter": 6,
       "order": 37,
-      "motif": [0, 1, 4],
+      "motif": [1, 0, 4],
       "heading": "Neither Stone nor Wood",
       "body": "They come up out of the rock and go away into the rock, and for the length of this one room they can be seen. Light climbs through them from the south side, slowly, once in every beat.",
       "caption": "A deep chord climbs and fades."
@@ -441,7 +441,7 @@
       "kind": "witness",
       "chapter": 6,
       "order": 40,
-      "motif": [0, 2, 4],
+      "motif": [0, 3, 4],
       "heading": "The Door Comes Apart",
       "body": "Three notes, one standing on another. The seam down the middle of the door fills with bubbles, and the two halves go away into the rock on either side as if they weighed nothing.",
       "caption": "Three notes, then rushing water."
