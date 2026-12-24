@@ -6,7 +6,7 @@ import {
   type RecipeDefinition,
   type Unsubscribe,
 } from '../contracts';
-import { keyName } from '../core';
+import { keyName, shut } from '../core';
 import { el } from './el';
 import type { Bench, Expedition } from './expedition';
 import { hologram } from './hologram';
@@ -54,6 +54,8 @@ export class BenchMenu implements GameSystem {
   private relock = false;
   private releasing = false;
   private leaving = false;
+  /** Clears the sheet that was closed last, if it is still going from view. */
+  private tidy = () => {};
   /** What to do once this is shut. */
   private after: (() => void) | null = null;
   private frame = 0;
@@ -123,6 +125,7 @@ export class BenchMenu implements GameSystem {
     const { services, dialog, projector } = this;
     if (!services || services.clock.paused) return;
     if (dialog.open || this.root.querySelector('dialog[open]')) return;
+    this.tidy();
     this.bench = bench;
     this.relock = services.input.pointerLocked;
     this.sheet.lay();
@@ -169,8 +172,10 @@ export class BenchMenu implements GameSystem {
     this.glitch.stop();
     this.projector.hide();
     this.play('kit_close');
-    dialog.close();
-    this.body.replaceChildren();
+    // What is on it goes with it.
+    this.tidy = shut(dialog, () => {
+      this.body.replaceChildren();
+    });
     this.bench = null;
     if (this.relock) services.input.requestPointerLock();
     const { after } = this;

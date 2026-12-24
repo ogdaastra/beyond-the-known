@@ -69,7 +69,8 @@
   transition:
     background-color 0.16s,
     border-color 0.16s,
-    color 0.16s;
+    color 0.16s,
+    scale 0.12s ease-out;
 }
 :where(.title-screen, .pause-menu, .slot-dialog, .opening, .save-controls, .kit-menu)
   :where(button, select, input:not([type])) {
@@ -139,20 +140,11 @@
   border-color: transparent;
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-motion='full'] :is(.pause-menu, .slot-dialog)[open] {
-    animation: reveal-dialog 0.18s ease-out;
-  }
   [data-motion='full'] .menu-action .menu-icon:last-child {
     transition: transform 0.18s;
   }
   [data-motion='full'] .menu-action:hover .menu-icon:last-child {
     transform: translateX(3px);
-  }
-}
-@keyframes reveal-dialog {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
   }
 }
 @media (max-height: 490px), (max-width: 560px) {

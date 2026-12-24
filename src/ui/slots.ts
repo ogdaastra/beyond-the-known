@@ -1,4 +1,5 @@
 import type { SaveSlotId, SaveSlotSummary } from '../contracts';
+import { follows, shut } from '../core';
 import { icon } from './menu-icons';
 import './slots.css';
 
@@ -59,7 +60,10 @@ export function manageSlots(
   const body = document.createElement('div');
   modal.append(title, status, body);
   parent.append(modal);
+  // It has nothing on it before the saves have been read, and stays out of sight until then.
+  modal.toggleAttribute('data-waiting', true);
   modal.showModal();
+  const follow = follows(modal);
   let busy = false;
   let editing = false;
   const button = (container: HTMLElement, text: string, fn: () => void) => {
@@ -87,6 +91,7 @@ export function manageSlots(
       .finally(() => {
         busy = false;
         body.inert = false;
+        modal.removeAttribute('data-waiting');
         body.querySelector('button')?.focus();
       });
   };
@@ -98,8 +103,9 @@ export function manageSlots(
       } catch {
         // The player can still select and use this slot for the current session.
       }
-      modal.close();
-      modal.remove();
+      shut(modal, () => {
+        modal.remove();
+      });
       select(id, checkpoint);
     });
   }
@@ -107,6 +113,7 @@ export function manageSlots(
     run(() => list());
   };
   const confirm = (heading: string, detail: string) => {
+    follow();
     editing = true;
     title.textContent = heading;
     status.textContent = detail;
@@ -174,6 +181,7 @@ export function manageSlots(
       if (save) saves.set(id, save);
       else empty.push(id);
     }
+    follow();
     editing = false;
     title.textContent = 'Local saves';
     status.textContent = message;

@@ -52,7 +52,25 @@
       #loading progress::-webkit-progress-value {
         background: #ffdb9e;
       }
-      body:has(#loading) .title-screen {
+      #loading[data-leaving] {
+        opacity: 0;
+        pointer-events: none;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #loading {
+          transition: opacity 0.6s ease-out;
+        }
+        #loading > * {
+          transition: opacity 0.2s ease-out;
+        }
+        #loading[data-leaving] > * {
+          opacity: 0;
+        }
+        #loading progress::-webkit-progress-value {
+          transition: width 0.4s ease-out;
+        }
+      }
+      body:has(#loading:not([data-leaving])) .title-screen {
         opacity: 0;
         pointer-events: none;
       }

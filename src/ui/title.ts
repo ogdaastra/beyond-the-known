@@ -1,4 +1,5 @@
 import type { GameServices, SaveSlotSummary, SaveSlotId } from '../contracts';
+import { shut } from '../core';
 import { manageSlots, checkpointTime, slotName, type SlotMenu } from './slots';
 import { difficultyField, type Difficulty } from './difficulty';
 import landscape from '../../assets/textures/title-horizon.webp?url';
@@ -11,6 +12,9 @@ export interface StartMenu extends SlotMenu {
   playOpening: () => void;
   readonly difficulty?: Difficulty;
 }
+
+/** How long the title takes to give way to the world. src/ui/motion.css says the same. */
+const LEAVING_MS = 900;
 
 /** Keep the scene rendering, with input and automatic writes held until the choice is settled. */
 export function showTitle(
@@ -75,8 +79,13 @@ export function showTitle(
       .forEach((item) => (item.disabled = true));
     try {
       await play(fresh);
-      dialog.close();
-      dialog.remove();
+      shut(
+        dialog,
+        () => {
+          dialog.remove();
+        },
+        LEAVING_MS,
+      );
       clock.setPaused(false);
       bus.emit('engine:paused', { paused: false });
       if (fresh) menu.playOpening();

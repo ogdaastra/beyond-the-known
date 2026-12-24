@@ -1,6 +1,9 @@
 .slot-dialog {
   width: min(94vw, 45em);
 }
+.slot-dialog[data-waiting] {
+  opacity: 0;
+}
 .slot-dialog h2 {
   margin-bottom: 0.25em;
 }

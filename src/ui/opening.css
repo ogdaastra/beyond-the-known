@@ -1,7 +1,9 @@
-#ui-root:has(> .opening[open]) > :not(.opening) {
+#ui-root:has(> .opening[open]) > :not(.opening, .title-screen) {
   visibility: hidden;
 }
 .opening {
+  align-items: safe end;
+  justify-content: center;
   margin: 0;
   box-sizing: border-box;
   border: none;
@@ -18,8 +20,6 @@
 }
 .opening[open] {
   display: flex;
-  align-items: safe end;
-  justify-content: center;
 }
 .opening::backdrop {
   background: linear-gradient(#03131f 0 7%, #071a2e44 30%, transparent 42%, #051320fa 75%);

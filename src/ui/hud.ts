@@ -4,6 +4,7 @@ import { createNotices } from './notices';
 import { createReportControls } from './performance-report';
 import './hud.css';
 import './quiet.css';
+import './motion.css';
 
 export interface HudOptions {
   readonly root: HTMLElement;
