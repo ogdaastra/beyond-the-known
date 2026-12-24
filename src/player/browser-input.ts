@@ -46,7 +46,7 @@ export class BrowserInput implements InputService {
           this.release();
           return;
         }
-        // Closing the journal restores focus to its menu button. Hand keyboard
+        // Closing the pause menu restores focus to its button. Hand keyboard
         // input back to the view only after the browser actually grants lock.
         canvas.tabIndex = -1;
         canvas.focus({ preventScroll: true });
@@ -93,10 +93,13 @@ export class BrowserInput implements InputService {
         )
           return;
         if (event.ctrlKey && !this.pointerLocked && !event.code.startsWith('Control')) return;
+        // Without the pointer in the view, Tab goes round the controls on the page.
+        if (event.code === 'Tab' && !this.pointerLocked) return;
+        // An open dialog closes with Escape, wherever in it the focus is.
+        if (event.code === 'Escape' && doc.querySelector('dialog[open]')) return;
         if (!actions.some((action) => this.layout[action].includes(event.code))) return;
         // Engine tools listen on window and ignore already-cancelled key events.
-        if (event.code !== 'Backquote' && (this.pointerLocked || event.code !== 'Tab'))
-          event.preventDefault();
+        if (event.code !== 'Backquote') event.preventDefault();
         if (!event.repeat) this.press(event.code);
       },
       options,

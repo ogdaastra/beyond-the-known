@@ -6,7 +6,6 @@ import {
   type GameServices,
   type GameSystem,
   type ItemDefinition,
-  type ModuleDefinition,
   type Unsubscribe,
   type VehicleDefinition,
 } from '../contracts';
@@ -18,15 +17,19 @@ import { Vessel } from './fleet';
 import { hologram } from './hologram';
 import { icon } from './icons';
 import { itemWords, slotNames } from './item-words';
-import type { Inventory, Slot } from './inventory';
+import type { Slot } from './inventory';
 import { button, settle, type KitPage, type PageHost } from './kit-parts';
-import { materialGuide } from './material-guide';
+import { FindingsPage } from './findings-page';
+import { MaterialGuide } from './material-guide';
+import { MaterialsPage } from './materials-page';
 import { StandingSheet } from './standing-sheet';
 import { tabIcon } from './tab-icons';
 import { vitals, type Vital } from './vitals';
 import './kit-menu.css';
 
-export type KitTab = 'pack' | 'build' | 'homes' | 'plan' | 'guide';
+type Page = 'pack' | 'materials' | 'findings' | 'build';
+/** What it can be opened on. The list of homes is one of the findings. */
+export type KitTab = Page | 'homes';
 type Place = 'pack' | 'locker' | 'worn' | 'bay';
 interface Choice {
   readonly place: Place;
@@ -45,29 +48,11 @@ const order = [
   'mineral',
   'organic',
 ];
-const kinds = [
-  ['rooms', 'Rooms'],
-  ['power', 'Power'],
-  ['fittings', 'Fittings'],
-  ['outside', 'Outside'],
-] as const;
-/** What the Build page needs from the assembler. */
-export interface BuildDesk {
-  readonly active: boolean;
-  start(module: string): void;
-  /** Choose a place in the water for a new vehicle. */
-  launch(vehicle: string): void;
-  takeApart(): void;
-  /** Storage that building may draw from as well as the pack. */
-  stores(): readonly Inventory[];
-}
 export const reasons: Record<CraftBlock, string> = {
   materials: 'Materials missing',
   power: 'Not enough charge. It refills while you explore.',
   room: 'No room in the pack or the locker.',
 };
-
-const NO_TOOL = 'Building needs an assembler. A fabricator can make one.';
 
 /** What a vehicle can do, whether it stands in the water or on a data plate. */
 export function describeVehicle(
@@ -116,18 +101,19 @@ export function needsList(kit: Expedition, list: readonly Ingredient[]): HTMLEle
 /** Seconds between two readings of the levels while the game goes on behind them. */
 const READ = 0.25;
 
-/** What the rest of the menu wants to know about the picture that it stands in. */
-export interface FrameWatch {
-  opened(): void;
-  closed(): void;
-  /** One of the kit's own pages was chosen. */
-  turned(): void;
-}
+const tabNames: Record<Page, string> = {
+  pack: 'Pack',
+  materials: 'Materials',
+  findings: 'Findings',
+  build: 'Build',
+};
+/** What the slider has on it when nothing else was asked for. */
+const OWN: readonly Page[] = ['pack', 'materials', 'findings'];
 
 /**
- * The pack, the fabricator and the field guide in one native modal: the sheet of light that the
- * bracelet holds over itself. The game goes on behind it, unless it was opened to stop the game.
- * The game's own menu has the end of the list of pages, and the use of the sheet for its own.
+ * What the explorer carries, and what they know: the sheet of light that the bracelet holds over
+ * itself. A slider along its top goes from one page to the next, and so do the left and right arrow
+ * keys. The game goes on behind it. The game's own menu is another thing altogether, in src/ui.
  */
 export class KitMenu implements GameSystem {
   readonly id = 'kit-menu';
@@ -135,13 +121,8 @@ export class KitMenu implements GameSystem {
   private services: GameServices | null = null;
   private readonly off: Unsubscribe[] = [];
   readonly dialog = el('dialog', 'kit-menu');
-  /** The game's own menu, under the pages of the kit. */
-  readonly rail = el('nav', 'holo-menu');
-  /** In place of the kit's pages while it is not hidden. */
-  readonly page = el('div', 'holo-page');
   private readonly glitch = hologram(this.dialog);
   private readonly vitals = vitals();
-  private watcher: FrameWatch | null = null;
   private vessel: GameEventMap['vehicle:instruments'] = null;
   private breath = 1;
   private gasping = false;
@@ -149,20 +130,20 @@ export class KitMenu implements GameSystem {
   private readonly status = el('p', 'kit-status');
   private readonly heading = el('h2');
   private readonly charge = el('span', 'kit-charge');
-  private readonly tabs = new Map<KitTab, HTMLButtonElement>();
-  private tab: KitTab = 'pack';
+  private readonly tabs = new Map<Page, HTMLButtonElement>();
+  private tab: Page = 'pack';
   private bench: Bench | null = null;
   private picked: Choice | null = null;
-  /** A habitat module or a vehicle. */
-  private module: string | null = null;
   private discarding = false;
   private relock = false;
   private releasing = false;
   private leaving = false;
-  /** This menu stopped the clock, and has to start it again. */
-  private stopped = false;
   private readonly strip = el('div', 'kit-tabs');
-  private readonly state = el('span', 'holo-state');
+  private readonly slider = el('div', 'kit-slider');
+  /** The pages on the slider now. */
+  private pages: readonly Page[] = OWN;
+  private materials: MaterialsPage | null = null;
+  private findings: FindingsPage | null = null;
   private readonly sheet = new StandingSheet(this.dialog);
   private read = 0;
   /** What to do once the kit is shut and the game is going again. */
@@ -172,63 +153,75 @@ export class KitMenu implements GameSystem {
     private readonly root: HTMLElement,
     private readonly kit: Expedition,
     private readonly useItem: (item: ItemDefinition) => string | null = () => null,
-    private readonly desk?: BuildDesk,
+    /** What the habitat builder can put up. It has the sheet to itself. */
+    private readonly building?: KitPage,
     private readonly homes?: KitPage,
     /** The expedition under way: its page, drawn again by `redraw` when a choice is made. */
     private readonly plan?: (redraw: () => void) => Node[],
     /** What the player sits in. Its hold opens beside the pack. */
     private readonly beside: () => Bench | null | undefined = () => null,
   ) {}
-
   get isOpen(): boolean {
     return this.dialog.open;
   }
 
   init(services: GameServices): void {
     this.services = services;
-    const { dialog, heading } = this;
+    const { dialog, heading, kit, homes, plan } = this;
+    this.materials = new MaterialsPage(
+      kit,
+      new MaterialGuide(kit, services.content.bundle),
+      (item) => itemWords(kit, item),
+    );
+    if (services.findings)
+      this.findings = new FindingsPage(services.findings, {
+        ...(homes && { homes }),
+        ...(plan && {
+          expedition: {
+            nodes: (host: PageHost) =>
+              plan(() => {
+                host.redraw();
+              }),
+          },
+        }),
+      });
     heading.id = 'kit-title';
     dialog.setAttribute('aria-labelledby', heading.id);
-    const { strip } = this;
+    const { strip, slider } = this;
     strip.setAttribute('role', 'tablist');
-    strip.setAttribute('aria-label', 'Field kit');
-    for (const [tab, text] of [
-      ['pack', 'Pack'],
-      ...(this.desk ? ([['build', 'Build']] as const) : []),
-      ...(this.homes ? ([['homes', 'Homes']] as const) : []),
-      ...(this.plan ? ([['plan', 'Expedition']] as const) : []),
-      ['guide', 'Field guide'],
-    ] as const) {
+    strip.setAttribute('aria-label', 'PDA');
+    strip.setAttribute('aria-orientation', 'horizontal');
+    for (const tab of Object.keys(tabNames) as Page[]) {
       const control = this.button('', () => {
-        this.dialog.dataset['first'] = 'kit';
         this.show(tab);
       });
-      control.append(tabIcon(tab), el('span', '', text));
+      control.append(tabIcon(tab), el('span', '', tabNames[tab]));
       control.setAttribute('role', 'tab');
       control.id = `kit-tab-${tab}`;
       this.tabs.set(tab, control);
-      strip.append(control);
     }
+    // The tabs say all of this to a reader of the page.
+    const arrow = (step: -1 | 1) => {
+      const control = this.button('', () => {
+        this.slide(step);
+      });
+      control.className = 'kit-step';
+      control.tabIndex = -1;
+      control.setAttribute('aria-hidden', 'true');
+      control.append(el('kbd', '', step < 0 ? '\u2190' : '\u2192'));
+      return control;
+    };
+    slider.append(arrow(-1), strip, arrow(1));
     const close = this.button('Close', () => {
       this.close();
     });
     close.className = 'kit-close';
-    // Where there is no room for both, the menu and the kit take turns.
-    const turn = this.button('Menu', () => {
-      this.dialog.dataset['first'] = 'menu';
-      this.rail.querySelector<HTMLElement>('button')?.focus();
-    });
-    turn.className = 'holo-turn';
     this.body.setAttribute('role', 'tabpanel');
     this.status.setAttribute('role', 'status');
-    this.rail.setAttribute('aria-label', 'Menu');
-    this.page.hidden = true;
     dialog.prepend(
       el('div', 'holo-glass'),
-      el('header', '', el('div', 'kit-head', heading, this.charge), this.state, turn, close),
-      el('div', 'holo-rail', strip, this.rail),
+      el('header', '', el('div', 'kit-head', heading, this.charge), slider, close),
       this.body,
-      this.page,
       el('footer', '', this.vitals.root, this.status),
     );
     dialog.oncancel = (event) => {
@@ -274,108 +267,135 @@ export class KitMenu implements GameSystem {
       if (event.key === 'Enter') target.blur();
       return;
     }
-    const { inventory = [], build = [] } = this.services?.input.bindings() ?? {};
-    const planning = build.includes(event.code);
-    if ((planning || inventory.includes(event.code)) && !event.repeat) {
+    const { inventory = [], build = [], journal = [] } = this.services?.input.bindings() ?? {};
+    const { code } = event;
+    const called: Page | null = build.includes(code)
+      ? 'build'
+      : journal.includes(code) && code !== 'Tab'
+        ? 'findings'
+        : inventory.includes(code)
+          ? 'pack'
+          : null;
+    if (called && !event.repeat) {
       event.preventDefault();
-      if (planning && this.tab !== 'build' && this.desk) this.show('build');
-      else this.close();
+      // The key of the page that is open puts it away, and so does the one for all of it.
+      if (called === this.tab || (called === 'pack' && this.tab !== 'build')) this.close();
+      else if (called === 'build') this.takeUp();
+      else {
+        if (called === 'findings') this.findings?.catchUp();
+        this.turn(OWN, called);
+      }
       return;
     }
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 0, ArrowDown: 0 }[event.key];
+    if (step === undefined || (target instanceof HTMLInputElement && target.type === 'range'))
+      return;
+    if (step) {
+      event.preventDefault();
+      this.slide(step);
+      return;
+    }
+    const down = event.key === 'ArrowDown';
     const from = document.activeElement;
-    if (step === undefined || !(from instanceof HTMLElement)) return;
-    const strip = from.closest('.kit-tabs, .kit-grid, .kit-list');
-    if (!strip) return;
-    const cells = [...strip.querySelectorAll('button')];
-    const at = cells.indexOf(from as HTMLButtonElement);
-    let next = cells[at + step];
-    if (step === 0) {
+    if (!(from instanceof HTMLElement)) return;
+    const buttons = (within: Element) => [...within.querySelectorAll('button')];
+    const list = from.closest('.kit-grid, .kit-list');
+    let next: HTMLElement | undefined;
+    if (!list) {
+      // From the slider the way down is into the page.
+      if (down && from.closest('.kit-tabs')) next = buttons(this.body)[0];
+    } else {
       // Move by whole rows, whatever number of columns fits this window.
       const box = from.getBoundingClientRect();
-      const sign = event.key === 'ArrowDown' ? 1 : -1;
-      next = cells
+      const sign = down ? 1 : -1;
+      const far = (cell: HTMLElement) => {
+        const { top, left } = cell.getBoundingClientRect();
+        return Math.abs(top - box.top) * 20 + Math.abs(left - box.left);
+      };
+      const lists = [...this.body.querySelectorAll('.kit-grid, .kit-list')];
+      next = lists
+        .filter((each) => each.parentElement === list.parentElement)
+        .flatMap(buttons)
         .filter((cell) => (cell.getBoundingClientRect().top - box.top) * sign > 4)
-        .sort((a, b) => {
-          const far = (cell: HTMLElement) => {
-            const { top, left } = cell.getBoundingClientRect();
-            return Math.abs(top - box.top) * 20 + Math.abs(left - box.left);
-          };
-          return far(a) - far(b);
-        })[0];
+        .sort((a, b) => far(a) - far(b))[0];
+      if (!next && !down) next = this.tabs.get(this.tab);
     }
     if (!next) return;
     event.preventDefault();
     next.focus();
-    if (strip.classList.contains('kit-tabs')) next.click();
   }
 
-  watch(watcher: FrameWatch): void {
-    this.watcher = watcher;
+  /** Go along the slider. It has an end on either side. */
+  private slide(step: number): void {
+    const next = this.pages[this.pages.indexOf(this.tab) + step];
+    if (!next) return;
+    this.play('kit_move');
+    this.show(next);
+    this.tabs.get(next)?.focus();
+  }
+
+  /** Other pages take the place of the ones on the sheet. */
+  private turn(pages: readonly Page[], tab: Page): void {
+    this.arrange(pages);
+    this.show(tab);
+    this.settleOn(tab);
+  }
+  /** The keyboard starts on the slider, or in the page where there is only one. */
+  private settleOn(tab: Page): void {
+    const on = this.slider.hidden ? this.body.querySelector('button') : this.tabs.get(tab);
+    on?.focus();
+  }
+  private arrange(pages: readonly Page[]): void {
+    this.pages = pages;
+    this.slider.hidden = pages.length < 2;
+    this.strip.replaceChildren(el('i'), ...pages.flatMap((page) => this.tabs.get(page) ?? []));
+    this.strip.style.setProperty('--count', String(pages.length));
+  }
+
+  /** Building is what the habitat builder does, and so that has to be in the hand. */
+  private takeUp(): void {
+    const { services, kit, building } = this;
+    if (!services || !building) return;
+    if (kit.takeUpBuilder()) {
+      if (this.dialog.open) {
+        this.bench = null;
+        this.turn(['build'], 'build');
+      } else this.begin(null, 'build', { walk: true });
+      return;
+    }
+    const text = `Building needs a habitat builder. A fabricator can make one.`;
+    this.play('denied');
+    if (this.dialog.open) this.status.textContent = text;
+    else services.bus.emit('ui:notification', { kind: 'answer', text });
   }
 
   /** Open it at a machine. They stay where that is in reach. */
   open(bench: Bench | null, tab: KitTab): void {
-    if (!this.services?.clock.paused) this.begin(bench, tab, { menu: false, walk: false });
+    if (this.services?.clock.paused) return;
+    if (tab === 'homes') this.findings?.goTo('homes');
+    this.begin(bench, tab === 'homes' ? 'findings' : tab, { walk: false });
   }
 
-  /**
-   * Open it for the game's own menu, which stops the game or lets it go on. `released` is when the
-   * browser took the pointer first.
-   */
-  call(released: boolean, stop: boolean): boolean {
-    const opened = this.begin(this.beside() ?? null, 'pack', { menu: true, walk: true, released });
-    if (opened && stop) this.stop();
-    return opened;
+  /** Open it on what has been found, for a place in the world that is for reading. */
+  showFindings(): void {
+    if (!this.services?.clock.paused) this.begin(null, 'findings', { walk: true });
   }
 
-  /** It is open, and the game goes on behind it. */
-  get live(): boolean {
-    return this.dialog.open && !this.services?.clock.paused;
-  }
-
-  /** Stop the game for as long as this is open. */
-  stop(): void {
+  private begin(bench: Bench | null, tab: Page, { walk }: { walk: boolean }): void {
     const { services, dialog } = this;
-    if (!services || !dialog.open) return;
-    if (!services.clock.paused) {
-      this.stopped = true;
-      services.clock.setPaused(true);
-      services.bus.emit('engine:paused', { paused: true });
-    }
-    dialog.removeAttribute('data-walk');
-    this.dress();
-  }
-
-  private dress(): void {
-    const { live, state } = this;
-    this.dialog.toggleAttribute('data-live', live);
-    state.textContent = live ? 'Live' : 'Paused';
-    state.title = live ? 'The game goes on while this is open.' : 'The game waits.';
-  }
-
-  private begin(
-    bench: Bench | null,
-    tab: KitTab,
-    { menu, walk, released }: { menu: boolean; walk: boolean; released?: boolean },
-  ): boolean {
-    const { services, dialog } = this;
-    if (!services || dialog.open || this.root.querySelector('dialog[open]')) return false;
+    if (!services || dialog.open || this.root.querySelector('dialog[open]')) return;
     this.bench = bench;
     const first = this.kit.pack.contents().findIndex(Boolean);
     this.picked = this.hold || first < 0 ? null : { place: 'pack', index: first };
     this.discarding = false;
-    this.relock = services.input.pointerLocked || !!released;
-    this.stopped = false;
+    this.relock = services.input.pointerLocked;
     this.sheet.lay();
     dialog.toggleAttribute('data-walk', walk && !services.clock.paused);
-    dialog.dataset['first'] = menu ? 'menu' : 'kit';
     dialog.setAttribute('aria-labelledby', this.heading.id);
     // The modal must exist before the pointer is released, or the pause menu takes over.
     dialog.showModal();
     this.sheet.wait();
-    this.strip.setAttribute('aria-orientation', this.sheet.small ? 'horizontal' : 'vertical');
-    this.dress();
+    this.arrange(tab === 'build' ? ['build'] : OWN);
     if (document.pointerLockElement) {
       // The browser reports this a moment later. Closing before then would look like lost
       // focus, and the pause menu would come up.
@@ -391,10 +411,8 @@ export class KitMenu implements GameSystem {
     this.play('kit_open');
     this.status.textContent = '';
     this.show(tab);
-    this.tabs.get(tab)?.focus();
+    this.settleOn(tab);
     this.glitch.start();
-    this.watcher?.opened();
-    return true;
   }
 
   close(): void {
@@ -409,14 +427,8 @@ export class KitMenu implements GameSystem {
     this.play('kit_close');
     dialog.close();
     dialog.removeAttribute('data-walk');
-    this.watcher?.closed();
     this.body.replaceChildren();
     this.bench = null;
-    if (this.stopped) {
-      this.stopped = false;
-      services.clock.setPaused(false);
-      services.bus.emit('engine:paused', { paused: false });
-    }
     if (this.relock) services.input.requestPointerLock();
     const { after } = this;
     this.after = null;
@@ -432,16 +444,24 @@ export class KitMenu implements GameSystem {
     this.services?.bus.emit('audio:cue', { cue: audioCueId(name), position: null });
   }
 
-  private show(tab: KitTab): void {
-    if (tab !== this.tab) this.glitch.turn();
+  private show(tab: Page): void {
+    const { pages } = this;
+    const [was, at] = [pages.indexOf(this.tab), pages.indexOf(tab)];
+    if (tab !== this.tab) {
+      this.glitch.turn();
+      this.status.textContent = '';
+      // It comes in from the side that it lies on.
+      this.body.dataset['from'] = was < 0 ? '' : at > was ? 'right' : 'left';
+    }
+    if (tab === 'findings') this.services?.bus.emit('journal:opened', {});
     this.tab = tab;
-    this.watcher?.turned();
+    this.strip.style.setProperty('--at', String(at));
     for (const [name, control] of this.tabs) {
       const selected = name === tab;
       control.setAttribute('aria-selected', String(selected));
       control.tabIndex = selected ? 0 : -1;
     }
-    this.heading.textContent = this.bench?.name ?? 'Field kit';
+    this.heading.textContent = this.bench?.name ?? (tab === 'build' ? 'Habitat builder' : 'PDA');
     this.body.setAttribute('aria-labelledby', `kit-tab-${tab}`);
     this.body.dataset['tab'] = tab;
     this.body.scrollTop = 0;
@@ -453,20 +473,7 @@ export class KitMenu implements GameSystem {
     const focused = document.activeElement;
     const key = focused instanceof HTMLElement ? focused.dataset['key'] : undefined;
     const top = this.body.scrollTop;
-    this.body.replaceChildren(
-      ...(this.tab === 'pack'
-        ? this.packPage()
-        : this.tab === 'build'
-          ? this.buildPage()
-          : this.tab === 'homes'
-            ? this.homesPage()
-            : this.tab === 'plan' && this.plan
-              ? this.plan(() => {
-                  this.play('kit_move');
-                  this.draw();
-                })
-              : this.guidePage()),
-    );
+    this.body.replaceChildren(...(this.tab === 'pack' ? this.packPage() : this.lent()));
     this.body.scrollTop = top;
     settle(this.body);
     this.vitals.show(this.levels());
@@ -870,11 +877,15 @@ export class KitMenu implements GameSystem {
     ];
   }
 
-  // -------------------------------------------------------------------------------- Homes
+  // -------------------------------------------------------------------------------- Pages
 
-  private homesPage(): Node[] {
+  /** A page drawn by somebody else. */
+  private lent(): Node[] {
+    const { tab, building } = this;
     const host = this.lend();
-    return (host && this.homes?.nodes(host)) ?? [];
+    const page =
+      tab === 'materials' ? this.materials : tab === 'findings' ? this.findings : building;
+    return (host && page?.nodes(host)) ?? [];
   }
 
   /** What a page drawn by somebody else may do here. */
@@ -898,195 +909,6 @@ export class KitMenu implements GameSystem {
     };
   }
 
-  // -------------------------------------------------------------------------------- Build
-
-  private buildPage(): Node[] {
-    const { kit, desk } = this;
-    if (!desk) return [];
-    const stores = desk.stores();
-    const all = [...kit.habitats.modules.values()].filter(({ deprecated }) => !deprecated);
-    const known = all.filter((module) => kit.knowsModule(module));
-    const ready = ({ ingredients }: Pick<ModuleDefinition | VehicleDefinition, 'ingredients'>) =>
-      kit.tally(ingredients, stores).every(({ held, count }) => held >= count);
-    const vehicles = kit.knownVehicles();
-    const partial = [...kit.vehicles.values()].filter(
-      (vehicle) => !kit.knows(vehicle) && kit.fragments(vehicle).found > 0,
-    );
-    const first =
-      [...known, ...vehicles, ...partial].find(({ id }) => id === this.module) ??
-      // Before there is a home, everything starts with a room.
-      (kit.habitats.homes.length ? known.find(ready) : undefined) ??
-      known[0];
-    this.module = first?.id ?? null;
-    const list = el('div', 'kit-list');
-    const row = (entry: ModuleDefinition | VehicleDefinition, note?: string) => {
-      const control = this.button(
-        '',
-        () => {
-          this.module = entry.id;
-          this.draw();
-        },
-        entry.id,
-      );
-      control.setAttribute('aria-pressed', String(this.module === entry.id));
-      const able = !note && ready(entry);
-      control.append(
-        icon(entry.icon, entry.tint),
-        el('span', '', entry.name),
-        el('small', '', note ?? (able ? 'Ready' : 'Missing parts')),
-      );
-      control.toggleAttribute('data-ready', able);
-      list.append(control);
-    };
-    if (vehicles.length || partial.length) list.append(el('h3', '', 'Vehicles'));
-    for (const vehicle of vehicles) row(vehicle);
-    for (const vehicle of partial) {
-      const { found, needed } = kit.fragments(vehicle);
-      row(vehicle, `${String(found)} of ${String(needed)} plates`);
-    }
-    for (const [group, title] of kinds) {
-      const rows = known.filter((module) => module.group === group);
-      if (rows.length) list.append(el('h3', '', title));
-      for (const module of rows) row(module);
-    }
-    if (all.length > known.length)
-      list.append(
-        el(
-          'p',
-          'kit-hint',
-          `${String(all.length - known.length)} more to learn, by handling new materials.`,
-        ),
-      );
-    return [el('div', 'kit-main', list), this.moduleDetail(desk, stores)];
-  }
-
-  private moduleDetail(desk: BuildDesk, stores: readonly Inventory[]): HTMLElement {
-    const { kit } = this;
-    const panel = el('aside', 'kit-detail');
-    const vehicle = kit.vehicles.get(this.module ?? '');
-    if (vehicle) return this.vehicleDetail(desk, vehicle, stores);
-    const module = kit.habitats.modules.get(this.module ?? '');
-    if (!module) return panel;
-    const rate = Math.round(module.power * 600) / 10;
-    const facts = [
-      module.power > 0 && `Makes up to ${String(rate)} charge a minute`,
-      module.power < 0 && `Uses ${String(-rate)} charge a minute`,
-      module.cell > 0 && `Holds ${String(module.cell)} charge`,
-      module.spaces > 0 && `${String(module.spaces)} spaces for storage`,
-      module.comfort !== undefined && `Comfort ${String(module.comfort)}`,
-    ].filter((line) => line !== false);
-    const needs = kit.tally(module.ingredients, stores);
-    const met = needs.every(({ held, count }) => held >= count);
-    const refusal = !kit.buildReach ? NO_TOOL : met ? null : reasons.materials;
-    panel.append(
-      ...this.about(module, facts),
-      needsList(kit, needs),
-      this.actions(desk, 'Place', refusal, () => {
-        desk.start(module.id);
-      }),
-    );
-    if (refusal) panel.append(el('p', 'kit-blocked', refusal));
-    return panel;
-  }
-
-  private about(
-    { icon: picture, tint, name, description }: ModuleDefinition | VehicleDefinition,
-    facts: readonly string[],
-  ): Node[] {
-    return [
-      el('div', 'kit-title', icon(picture, tint), el('h3', '', name)),
-      el('p', '', description),
-      ...(facts.length
-        ? [el('div', 'kit-effects', el('ul', '', ...facts.map((line) => el('li', '', line))))]
-        : []),
-    ];
-  }
-
-  private vehicleDetail(
-    desk: BuildDesk,
-    vehicle: VehicleDefinition,
-    stores: readonly Inventory[],
-  ): HTMLElement {
-    const { kit } = this;
-    const { make, where, plates } = craftClass(vehicle.craft);
-    const panel = el('aside', 'kit-detail', ...this.about(vehicle, describeVehicle(vehicle)));
-    if (!kit.knows(vehicle)) {
-      const { found, needed } = kit.fragments(vehicle);
-      panel.append(
-        el('p', 'kit-hint', `${String(found)} of ${String(needed)} data plates read. ${plates}`),
-      );
-      return panel;
-    }
-    const needs = kit.tally(vehicle.ingredients, stores);
-    const met = needs.every(({ held, count }) => held >= count);
-    const refusal = !kit.buildReach ? NO_TOOL : met ? null : reasons.materials;
-    const later = vehicle.stages?.map(({ name }) => name.toLowerCase()) ?? [];
-    if (later.length)
-      panel.append(
-        el(
-          'p',
-          'kit-hint',
-          `This is only the frame. Aboard, ${later.slice(0, -1).join(', ')} and ${later.at(-1) ?? ''} come after it.`,
-        ),
-      );
-    panel.append(
-      needsList(kit, needs),
-      this.actions(desk, make, refusal, () => {
-        desk.launch(vehicle.id);
-      }),
-      el('p', refusal ? 'kit-blocked' : 'kit-hint', refusal ?? where),
-    );
-    return panel;
-  }
-
-  private actions(
-    desk: BuildDesk,
-    verb: string,
-    refusal: string | null,
-    run: () => void,
-  ): HTMLElement {
-    const { kit } = this;
-    const actions = el('div', 'kit-actions');
-    const place = this.button(
-      verb,
-      () => {
-        if (refusal) {
-          this.say(refusal, 'denied');
-          return;
-        }
-        this.close();
-        run();
-      },
-      'place',
-    );
-    place.setAttribute('aria-disabled', String(refusal !== null));
-    actions.append(place);
-    if (kit.habitats.homes.length || kit.fleet.vessels.length) {
-      const undo = this.button(
-        'Take apart…',
-        () => {
-          if (!kit.buildReach) {
-            this.say('Taking things apart needs an assembler as well.', 'denied');
-            return;
-          }
-          this.close();
-          desk.takeApart();
-        },
-        'undo',
-      );
-      undo.setAttribute('aria-disabled', String(!kit.buildReach));
-      actions.append(undo);
-    }
-    return actions;
-  }
-
-  // -------------------------------------------------------------------------------- Guide
-
-  private guidePage(): Node[] {
-    const { kit, services } = this;
-    return services ? [materialGuide(kit, services.content.bundle)] : [];
-  }
-
   update(dt = 0): void {
     const { services, dialog } = this;
     if (!services) return;
@@ -1100,9 +922,13 @@ export class KitMenu implements GameSystem {
       return;
     }
     if (services.clock.paused) return;
-    const own = { menu: false, walk: true };
-    if (services.input.wasPressed('inventory')) this.begin(this.beside() ?? null, 'pack', own);
-    else if (this.desk && services.input.wasPressed('build')) this.begin(null, 'build', own);
+    const own = { walk: true };
+    const { input } = services;
+    if (input.wasPressed('inventory')) this.begin(this.beside() ?? null, 'pack', own);
+    else if (input.wasPressed('journal')) {
+      this.findings?.catchUp();
+      this.begin(this.beside() ?? null, 'findings', own);
+    } else if (input.wasPressed('build')) this.takeUp();
   }
 
   dispose(): void {

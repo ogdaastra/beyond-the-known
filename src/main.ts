@@ -96,6 +96,7 @@ import { returnFlow, inReturnFlow } from './gameplay/return-flow';
 import { SurveyGear } from './gameplay/gear';
 import { FocusSites } from './gameplay/focus-sites';
 import { Expedition, type Bench } from './expedition/expedition';
+import { BuildPage } from './expedition/build-page';
 import { Builder } from './expedition/builder';
 import { habitatGround, keepOpen } from './expedition/habitat-ground';
 import { resettle } from './expedition/resettle';
@@ -408,8 +409,7 @@ async function boot(): Promise<void> {
             {
               ...habitatGround(services),
               landing: streamed.spawnPoint(),
-              // The second land was the third without what lies round it.
-              ...(saved.land === 2 && { kept: sameLand }),
+              kept: (at) => sameLand(saved.land, at),
               stand: (craft, x, z, heading) => cabs?.stand(craft, x, z, heading) ?? null,
               async load(at) {
                 await streamed.prepareGround(at);
@@ -811,7 +811,6 @@ async function boot(): Promise<void> {
             ...(difficulty && { difficulty }),
           }
         : undefined,
-      () => menu,
     ),
     ...(orbitOnly
       ? [
@@ -1028,9 +1027,7 @@ async function boot(): Promise<void> {
         );
       },
       journal: () => {
-        // The journal belongs to the menu, and the menu listens for its key.
-        const [code = 'KeyJ'] = services.input.bindings().journal;
-        document.body.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+        menu?.showFindings();
       },
       fly: (vessel) => {
         vehicles?.board(vessel);
@@ -1100,7 +1097,12 @@ async function boot(): Promise<void> {
     );
     systems.push(decoys);
     samples = new LivingSamples(interaction, kit, () => alive);
-    tools = new HandTools(kit, { deposits, salvage, samples });
+    tools = new HandTools(kit, {
+      deposits,
+      salvage,
+      samples,
+      building: () => !!builder?.active,
+    });
     const rescue: Rescue = {
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
       async bring(feet, yaw, call) {
@@ -1125,7 +1127,8 @@ async function boot(): Promise<void> {
     survival = new SurvivalSystem(uiRoot, kit, interaction, rescue);
     const wayBack = new WayBack(uiRoot, kit, rescue);
     const homes = new HomePage(kit, habitats, wayBack);
-    menu = new KitMenu(uiRoot, kit, use, builder, homes, watch.page, () => cabs?.driven);
+    const building = new BuildPage(kit, builder);
+    menu = new KitMenu(uiRoot, kit, use, building, homes, watch.page, () => cabs?.driven);
     systems.push(
       survival,
       deposits,
@@ -1228,8 +1231,8 @@ async function boot(): Promise<void> {
       () => player.gliding,
       () => interaction.scanInFocus,
       () => {
-        const { stroke, tool } = tools?.view(clock.elapsed) ?? { stroke: null, tool: null };
-        return { stroke, tool, drive: skimmer?.view ?? null };
+        const work = tools?.view(clock.elapsed) ?? { stroke: null, tool: null };
+        return { ...work, drive: skimmer?.view ?? null };
       },
       {
         scan: () => recorder?.progress ?? 0,
