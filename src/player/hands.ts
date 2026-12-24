@@ -177,7 +177,7 @@ const SWAP = 0.17;
 const SETTLED = 0.8;
 /** How far somebody reaches from the shoulder without leaning after it, and with their whole back. */
 const EASY = 0.53;
-const FURTHEST = 1.35;
+const FURTHEST = 0.9;
 /** The shoulders of a swimmer, whose head is up while the body lies flat. */
 const SWIMMING = new Vector3(0, -0.05, -0.06);
 /** What the arms turn about, as they see it. */
