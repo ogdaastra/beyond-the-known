@@ -52,14 +52,25 @@ export const nearest = (page: Page, deposit: string, skip = 0) =>
     [deposit, skip] as const,
   );
 
+/**
+ * Move somebody, and wait until they are there. Looks at every frame from the first, all in the
+ * page: a current or a slope may carry them on again before the test hears of anything.
+ */
+const putDown = (page: Page, position: Vec3, near: number) =>
+  page.evaluate(
+    async ([position, near]) => {
+      const game = (window as Host).__BTK__;
+      if (!game) throw new Error('No game');
+      game.bus.emit('debug:teleport-requested', { position });
+      const { position: eye } = game.render.camera;
+      do await new Promise(requestAnimationFrame);
+      while (Math.hypot(eye.x - position[0], eye.z - position[2]) >= near);
+    },
+    [position, near] as const,
+  );
+
 export async function face(page: Page, stand: Vec3, target: Vec3) {
-  await page.evaluate((position) => {
-    (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position });
-  }, stand);
-  await page.waitForFunction(([x, , z]) => {
-    const p = (window as Host).__BTK__?.render.camera.position;
-    return !!p && Math.hypot(p.x - x, p.z - z) < 0.2;
-  }, stand);
+  await putDown(page, stand, 0.2);
   await look(page, target);
 }
 
@@ -99,14 +110,7 @@ const frames = async (page: Page, count: number) => {
 /** Somewhere clear beside a point, with nothing standing in the way of it. South of it if it can. */
 export async function beside(page: Page, point: Vec3, lift = 0.9): Promise<Vec3> {
   // Some things are set a little way into the ground, and nobody can be put down in there.
-  await page.evaluate(([x, y, z]) => {
-    const position: Vec3 = [x, y + 0.5, z];
-    (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position });
-  }, point);
-  await page.waitForFunction(([x, , z]) => {
-    const p = (window as Host).__BTK__?.render.camera.position;
-    return !!p && Math.hypot(p.x - x, p.z - z) < 0.6;
-  }, point);
+  await putDown(page, [point[0], point[1] + 0.5, point[2]], 0.6);
   // What is being looked at is worked out once a frame. Somebody moved on before that has never
   // been seen to look away.
   await frames(page, 2);
