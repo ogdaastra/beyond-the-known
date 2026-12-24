@@ -4,6 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CreatureDefinition } from '../../src/contracts';
 import { chunkIndex } from '../../src/world/chunk-grid';
+import { SEA as UNDERSEA, within } from '../../src/world/hollow/plan';
 import { readTile } from '../../src/world/terrain/decode';
 import { Ground } from '../../src/world/terrain/ground';
 
@@ -23,8 +24,6 @@ const swim = [
   ...homes('expanse_bloom'),
 ];
 const walk = homes('basin_picker');
-/** Where the sea under the island stands. */
-const UNDERSEA = -236;
 const { cos, PI, sin } = Math;
 
 describe('where the animals of the open sea live', () => {
@@ -36,7 +35,7 @@ describe('where the animals of the open sea live', () => {
     for (const { at, radius } of [...swim, ...walk])
       for (const x of [at[0] - radius, at[0] + radius])
         for (const z of [at[2] - radius, at[2] + radius])
-          wanted.add([at[1] < UNDERSEA ? 'under' : 'land', chunkIndex(x), chunkIndex(z)].join());
+          wanted.add([within(at) ? 'under' : 'land', chunkIndex(x), chunkIndex(z)].join());
     for (const key of wanted) {
       const [level, ...at] = key.split(',');
       const [x = 0, z = 0] = at.map(Number);
@@ -50,10 +49,10 @@ describe('where the animals of the open sea live', () => {
   });
 
   const bed = (x: number, y: number, z: number) =>
-    (y < UNDERSEA ? under : land).heightAt(x, z, y + 1);
+    (within([x, y, z]) ? under : land).heightAt(x, z, y + 1);
 
   it.each(swim)('there is water round $name', ({ at: [x, y, z], radius }) => {
-    expect(y).toBeLessThan(y < -200 ? UNDERSEA - 3 : -3);
+    expect(y).toBeLessThan(within([x, y, z]) ? UNDERSEA - 3 : -3);
     let open = 0;
     for (let i = 0; i < 24; i++) {
       const turn = (i / 24) * 2 * PI;
