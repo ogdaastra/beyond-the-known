@@ -83,6 +83,9 @@ async function stroll(page: Page, to: number) {
   await page.keyboard.up('w');
 }
 
+// They walk about in a cabin that rolls on meanwhile, and find things in it by eye.
+test.use({ hurry: 1 });
+
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
 });

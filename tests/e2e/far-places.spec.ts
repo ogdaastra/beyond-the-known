@@ -101,12 +101,16 @@ for (const [name, puzzle, { stands, latch }, presses, other] of [
   ['held', 'puz_hollow_calibration_bridge', bridge, [0, 1, 2, 3], release],
   ['let go', 'puz_hollow_release_conduit', release, [3, 2, 1, 0], bridge],
 ] as const)
-  test(`the hollow can be read to the end, and then ${name}`, async ({ page }) => {
-    if (name === 'held') await every(page, 'the_hollow');
-    await set(page, puzzle, [...stands, latch], [...presses, 1]);
-    // Whichever is worked holds the other still for good.
-    const { at, turn = 0 } = other.stands[0] ?? { at: [0, 0, 0] };
-    const front: Vec3 = [at[0] + 1.7 * Math.sin(turn), at[1] + 0.1, at[2] + 1.7 * Math.cos(turn)];
-    await face(page, front, [at[0], at[1] + 0.9, at[2]]);
-    await expect(prompt(page)).toContainText('It has gone still');
-  });
+  test(
+    `the hollow can be read to the end, and then ${name}`,
+    { tag: '@long' },
+    async ({ page }) => {
+      if (name === 'held') await every(page, 'the_hollow');
+      await set(page, puzzle, [...stands, latch], [...presses, 1]);
+      // Whichever is worked holds the other still for good.
+      const { at, turn = 0 } = other.stands[0] ?? { at: [0, 0, 0] };
+      const front: Vec3 = [at[0] + 1.7 * Math.sin(turn), at[1] + 0.1, at[2] + 1.7 * Math.cos(turn)];
+      await face(page, front, [at[0], at[1] + 0.9, at[2]]);
+      await expect(prompt(page)).toContainText('It has gone still');
+    },
+  );

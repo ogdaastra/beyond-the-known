@@ -140,8 +140,12 @@ test('a Manta comes up into her bay, and goes out of it again', async ({ page })
   await expect.poll(async () => (await ship(page)).held, { timeout: 60000 }).toBe(2);
   await expect.poll(async () => (await ship(page)).aboard, { timeout: 60000 }).not.toBeNull();
 
-  await find(page, [0, -0.25, 8.47], 'Launch the Manta');
-  await page.keyboard.press('e');
+  await expect(async () => {
+    await find(page, [0, -0.25, 8.47], 'Launch the Manta');
+    await page.keyboard.press('e');
+    // The swell can take it out of their hands between the two.
+    await expect.poll(async () => (await ship(page)).held, { timeout: 5000 }).toBeNull();
+  }).toPass({ timeout: 40000 });
   await page.keyboard.down('c');
   await expect
     .poll(async () => (await fleet(page))[1]?.position[1], { timeout: 60000 })
