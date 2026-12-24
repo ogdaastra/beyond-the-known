@@ -90,30 +90,6 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
   await expect(menu(page).getByRole('status')).toContainText('Press V');
   await page.keyboard.press('Escape');
 
-  await page.evaluate(() => {
-    const g = (window as Host).__BTK__;
-    const log: string[] = [];
-    (window as unknown as { L: string[] }).L = log;
-    document.addEventListener('mousemove', (e) => {
-      log.push(`M ${String(e.movementX)} ${String(e.movementY)} ${String(e.clientX)} ${String(e.isTrusted)}`);
-    });
-    let last = '';
-    const f = () => {
-      const c = g?.render.camera;
-      if (!c) return;
-      const at = [c.rotation.x, c.rotation.y, c.position.x, c.position.y, c.position.z];
-      const now = [
-        ...at.map((v) => v.toFixed(2)),
-        document.pointerLockElement ? 'lock' : '',
-        document.querySelector('dialog[open]') ? 'dialog' : '',
-        document.querySelector('.build-prompt')?.textContent,
-      ].join(' ');
-      if (now !== last) log.push(now);
-      last = now;
-      requestAnimationFrame(f);
-    };
-    f();
-  });
   // Something is always said about a place that will not do.
   await face(page, [16, 8.1, 80], [24, 8, 80]);
   await choose(page, 'Round room');
@@ -136,11 +112,10 @@ test('a first shelter goes up on land, holds what is in it, and is still there n
   // Three plates, two plates and one for the tool.
   expect(before.plates).toBe(4);
 
-  await face(page, [9, 8.1, 84], [10.5, 8, 88.5]);
+  // Where the room went depends a little on how far the player had landed when it was placed.
+  await face(page, [9, 8.1, origin[2] - 8.9], [10.5, 8, origin[2] - 4.6]);
   await choose(page, 'Solar array');
-  await page.waitForTimeout(1500);
-  const seen = await page.evaluate(() => (window as unknown as { L: string[] }).L);
-  throw new Error(JSON.stringify(await home(page)) + '\n' + seen.join('\n'));
+  await expect(builder(page)).toContainText('E · Build solar array');
   await page.keyboard.press('e');
   await expect.poll(async () => (await home(page)).pieces.length, { timeout: 60000 }).toBe(3);
   await putAway(page);

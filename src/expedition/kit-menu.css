@@ -532,12 +532,14 @@
   flex-basis: 100%;
   padding-block: 0.5em;
 }
-.kit-actions button:first-child:not([aria-disabled='true']) {
+.kit-actions
+  button:first-child:not([aria-disabled='true'], [data-key='split'], [data-key='discard']) {
   background: var(--gold);
   color: #0a222b;
   font-weight: 600;
 }
-.kit-actions button:first-child:not([aria-disabled='true']):hover {
+.kit-actions
+  button:first-child:not([aria-disabled='true'], [data-key='split'], [data-key='discard']):hover {
   background: #ffdcae;
 }
 .kit-actions button[aria-disabled='true'] {
