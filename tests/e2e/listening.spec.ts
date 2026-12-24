@@ -31,6 +31,6 @@ test('a focused receiver hold records once in the default journal', async ({ pag
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   await page.keyboard.up('f');
   await page.keyboard.press('e');
-  await expect(page.locator('.hud-notifications')).toContainText('Already in your findings');
+  await expect(page.locator('.hud-notifications')).toContainText('Already in your PDA');
   expect(await count()).toBe(1);
 });

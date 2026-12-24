@@ -29,7 +29,7 @@ test('default journal keeps separate land and underwater field scans after reloa
     // The notice stays up for four wall seconds, so look for it while the scan finishes.
     await Promise.all([
       expect.poll(count, { timeout: 60000 }).toBe(n),
-      expect(page.locator('.hud-notifications')).toContainText('New journal entry', {
+      expect(page.locator('.hud-notifications')).toContainText('PDA · Findings', {
         timeout: 60000,
       }),
     ]);

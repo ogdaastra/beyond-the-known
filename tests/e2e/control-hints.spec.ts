@@ -21,7 +21,7 @@ test('opt-in control hints follow settings, bindings and keyboard dismissal', as
   ]);
   await expect(hints).toContainText('Click the view to look around');
   await expect(hints).toContainText('E to interact');
-  await expect(hints).toContainText('J for journal');
+  await expect(hints).toContainText('V for pack, materials and findings');
   await expect(hints.locator('.control-guide')).toBeVisible();
   await page.setViewportSize({ width: 640, height: 360 });
   await expect(hints.locator('.control-guide')).toBeHidden();
@@ -40,12 +40,12 @@ test('opt-in control hints follow settings, bindings and keyboard dismissal', as
   await expect(page.getByRole('heading', { name: 'Audio', exact: true })).toBeAttached();
   await page.getByLabel('Text size').press('End');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Key bindings', exact: true }).click();
+  await page.getByRole('button', { name: 'Keybinds', exact: true }).click();
   await page.getByRole('button', { name: 'Scan: KeyQ' }).click();
-  await page.keyboard.press('KeyR');
+  await page.keyboard.press('KeyU');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
-  await expect(hints).toContainText('R Hold to scan');
+  await expect(hints).toContainText('U Hold to scan');
   await expect(dismiss).toBeInViewport();
   const bounds = await hints.boundingBox();
   const corner = await save.boundingBox();

@@ -370,7 +370,7 @@ export class Expedition {
       const tool = this.items.get(item ?? '');
       const effects = tool?.equipment?.slot === 'hand' ? tool.equipment.effects : undefined;
       const reach = need ? effects?.[need] : effects?.toolTier;
-      // An assembler is held in the hand as well, but it does not gather.
+      // A habitat builder is held in the hand as well, but it does not gather.
       if (!tool || !reach || (!need && reach < tier)) continue;
       if (!best || speed(tool) > speed(best)) best = tool;
     }
@@ -525,15 +525,16 @@ export class Expedition {
     this.fleet.rebase();
   }
 
-  /** Metres the best assembler on the player reaches, worn or in the pack. */
+  /** Metres that the habitat builder in the hand reaches. 0 with anything else in it. */
   get buildReach(): number {
-    let reach = this.loadout.buildMetres;
-    for (const slot of this.pack.contents())
-      reach = Math.max(
-        reach,
-        this.items.get(slot?.item ?? '')?.equipment?.effects.buildMetres ?? 0,
-      );
-    return reach;
+    return this.loadout.buildMetres;
+  }
+
+  /** Take the habitat builder in hand, out of the pack if it is in there. */
+  takeUpBuilder(): boolean {
+    if (this.buildReach) return true;
+    const reach = (item = '') => this.items.get(item)?.equipment?.effects.buildMetres ?? 0;
+    return this.equip(this.pack.contents().findIndex((slot) => reach(slot?.item) > 0));
   }
 
   knowsModule(module: ModuleDefinition): boolean {

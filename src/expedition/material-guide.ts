@@ -1,24 +1,11 @@
-import type { ContentBundle, DepositDefinition, ItemDefinition } from '../contracts';
+import type {
+  ContentBundle,
+  DepositDefinition,
+  ItemDefinition,
+  SalvageDefinition,
+} from '../contracts';
 import { missingTool } from './deposits';
-import { el } from './el';
 import type { Expedition } from './expedition';
-import { icon } from './icons';
-
-const headings = [
-  ['mineral', 'Stone and ore'],
-  ['crystal', 'Crystal'],
-  ['organic', 'Plants and living things'],
-  ['extreme', 'Too hot or too cold to touch'],
-  ['rare', 'Rare'],
-  ['salvage', 'From wrecks'],
-] as const;
-
-interface Entry {
-  readonly item: ItemDefinition;
-  readonly deposit: DepositDefinition | null;
-  /** The animal it comes from. */
-  readonly from: string | null;
-}
 
 /** How a site is worked, in a sentence. Null for one that only has to be picked up. */
 function how(kit: Expedition, deposit: DepositDefinition): string | null {
@@ -41,86 +28,66 @@ function how(kit: Expedition, deposit: DepositDefinition): string | null {
   return `${[first.charAt(0).toUpperCase() + first.slice(1), ...rest].join(', ')}.`;
 }
 
-/** Everything that can be found, under what kind of thing it is, as far as it is known. */
-export function materialGuide(kit: Expedition, content: ContentBundle): HTMLElement {
-  const list = el('div', 'kit-guide');
-  const deposits = (content.deposits ?? []).filter(({ deprecated }) => !deprecated);
-  const samples = new Map(
-    content.creatures.flatMap(({ sample, name }) => (sample ? [[sample.item, name] as const] : [])),
-  );
-  const entries = [...kit.items.values()].flatMap((item): Entry[] => {
-    const deposit = deposits.find(({ yields }) => yields[0]?.item === item.id) ?? null;
-    const from = samples.get(item.id) ?? null;
-    return deposit || from || item.category === 'salvage' ? [{ item, deposit, from }] : [];
-  });
-  let unseen = 0;
-  for (const [category, heading] of headings) {
-    const group = entries.filter(({ item }) => item.category === category);
-    const known = group.filter(
-      ({ item, deposit }) =>
-        kit.handled.has(item.id) || (deposit !== null && kit.surveyed.has(deposit.id)),
+/** What is known of where things come from, over the whole of the content. */
+export class MaterialGuide {
+  private readonly deposits = new Map<string, DepositDefinition>();
+  /** What an animal can spare, and which animal. */
+  private readonly samples = new Map<string, string>();
+  private readonly wrecks: readonly SalvageDefinition[];
+  private readonly natural: readonly ItemDefinition[];
+
+  constructor(
+    private readonly kit: Expedition,
+    { deposits = [], creatures, salvage = [] }: ContentBundle,
+  ) {
+    for (const deposit of deposits) {
+      const item = deposit.yields[0]?.item;
+      if (item && !deposit.deprecated && !this.deposits.has(item)) this.deposits.set(item, deposit);
+    }
+    for (const { sample, name } of creatures) if (sample) this.samples.set(sample.item, name);
+    this.wrecks = salvage.filter(({ deprecated }) => !deprecated);
+    this.natural = [...kit.items.values()].filter(
+      ({ id, category }) => this.deposits.has(id) || this.samples.has(id) || category === 'salvage',
     );
-    unseen += group.length - known.length;
-    if (!known.length) continue;
-    list.append(
-      el('h3', 'kit-kind', `${heading} · ${String(known.length)} of ${String(group.length)}`),
-    );
-    for (const { item, deposit, from } of known) {
-      const uses = [...kit.known(), ...kit.known('galley')]
-        .filter((recipe) => recipe.ingredients.some((part) => part.item === item.id))
-        .map((recipe) => kit.name(recipe.result.item));
-      // Salvage and samples are known on sight. There is no site to survey.
-      const placed = !deposit || kit.surveyed.has(deposit.id);
-      const way = from
-        ? `Sampled from the ${from}. It comes to no harm.`
-        : deposit && how(kit, deposit);
-      list.append(
-        el(
-          'article',
-          '',
-          icon(item.icon, item.tint),
-          el(
-            'div',
-            '',
-            el('h3', '', item.name),
-            el('p', '', item.description),
-            el(
-              'p',
-              'kit-source',
-              placed ? item.source : 'Hold the scan key at a site to learn where it occurs.',
-            ),
-            placed && !!way && el('p', 'kit-source', way),
-            uses.length > 0 && el('p', 'kit-uses', `Used in ${[...new Set(uses)].join(', ')}.`),
-          ),
-        ),
+  }
+
+  /** Held at some time, or surveyed where it lies. */
+  found(item: string): boolean {
+    const { kit } = this;
+    return kit.handled.has(item) || kit.surveyed.has(this.deposits.get(item)?.id ?? '');
+  }
+
+  /** How it is taken, once that is known. */
+  origin(item: string): string[] {
+    const from = this.samples.get(item);
+    if (from) return [`Sampled from the ${from}. It comes to no harm.`];
+    const deposit = this.deposits.get(item);
+    const way = deposit && this.kit.surveyed.has(deposit.id) && how(this.kit, deposit);
+    return way ? [way] : [];
+  }
+
+  /** What is still out there, without a word about what it is. */
+  left(): string[] {
+    const { kit } = this;
+    const lines: string[] = [];
+    const unseen = this.natural.filter(({ id }) => !this.found(id)).length;
+    if (unseen)
+      lines.push(
+        `${String(unseen)} ${unseen === 1 ? 'material' : 'materials'} in these regions not recorded yet.`,
+      );
+    for (const [name, some] of [
+      ['Equipment sleds', this.wrecks.filter(({ model }) => model === 'sled')],
+      ['Other wrecks', this.wrecks.filter(({ model }) => model !== 'sled')],
+    ] as const) {
+      const closed = ({ id, parts }: SalvageDefinition) =>
+        parts.filter(({ part }) => !kit.opened.has(`${id}:${part}`)).length;
+      const reached = some.filter((wreck) => closed(wreck) < wreck.parts.length);
+      if (!reached.length) continue;
+      const done = reached.filter((wreck) => !closed(wreck)).length;
+      lines.push(
+        `${name} reached: ${String(reached.length)} of ${String(some.length)}. ${String(done)} fully searched.`,
       );
     }
+    return lines;
   }
-  if (unseen)
-    list.append(
-      el(
-        'p',
-        'kit-hint',
-        `${String(unseen)} ${unseen === 1 ? 'material' : 'materials'} in these regions not recorded yet.`,
-      ),
-    );
-  const wrecks = (content.salvage ?? []).filter(({ deprecated }) => !deprecated);
-  for (const [name, some] of [
-    ['Equipment sleds', wrecks.filter(({ model }) => model === 'sled')],
-    ['Other wrecks', wrecks.filter(({ model }) => model !== 'sled')],
-  ] as const) {
-    const left = (parts: (typeof some)[number]['parts'], id: string) =>
-      parts.filter(({ part }) => !kit.opened.has(`${id}:${part}`)).length;
-    const reached = some.filter(({ id, parts }) => left(parts, id) < parts.length);
-    if (!reached.length) continue;
-    const done = reached.filter(({ id, parts }) => !left(parts, id)).length;
-    list.append(
-      el(
-        'p',
-        'kit-hint',
-        `${name} reached: ${String(reached.length)} of ${String(some.length)}. ${String(done)} fully searched.`,
-      ),
-    );
-  }
-  return list;
 }

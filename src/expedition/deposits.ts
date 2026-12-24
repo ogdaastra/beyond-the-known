@@ -11,6 +11,7 @@ import {
 import {
   audioCueId,
   entityId,
+  itemId,
   SYSTEM_ORDER,
   type AudioCueId,
   type ColliderHandle,
@@ -818,12 +819,10 @@ export class Deposits implements GameSystem {
     this.pingLeft = PING_SECONDS;
     for (const other of this.pinged)
       other.y = services.world.heightAt(other.x, other.z, other.below) ?? other.y;
-    const source = this.kit.items.get(definition.yields[0]?.item ?? '')?.source;
-    const found = this.pinged.length;
-    const count = found ? `${String(found)} more nearby.` : 'No others within range.';
-    services.bus.emit('ui:notification', {
-      kind: 'system',
-      text: [`${definition.name}.`, source, count].filter(Boolean).join(' '),
+    services.bus.emit('site:surveyed', {
+      name: definition.name,
+      item: itemId(definition.yields[0]?.item ?? ''),
+      nearby: this.pinged.length,
     });
     services.bus.emit('audio:cue', { cue: audioCueId('survey_ping'), position: null });
     this.interactions.relabel();
