@@ -104,9 +104,9 @@ export class FirstPersonKit implements GameSystem {
     const aboard = mode === 'piloting' && !this.rig?.boarding;
     if (aboard !== this.aboard) {
       this.aboard = aboard;
-      k.hands.visible = !aboard;
       if (aboard) body.visible = false;
     }
+    k.hands.visible = !aboard && !this.senses?.outside?.();
     const still = this.reducedMotion();
     const spread = Math.min(1, camera.aspect / 1.4);
     if (aboard) {
@@ -306,7 +306,7 @@ export class FirstPersonKit implements GameSystem {
       pace: swimming || climbing ? 0 : this.pace,
     });
 
-    body.visible = camera.rotation.x < -0.42 && mode !== 'piloting';
+    body.visible = camera.rotation.x < -0.42 && mode !== 'piloting' && k.hands.visible;
     if (!body.visible) return;
     body.position.copy(camera.position);
     body.scale.y = mode === 'crouching' ? 0.64 : 1;

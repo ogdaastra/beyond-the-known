@@ -67,7 +67,10 @@ test('a sled is opened, read and cut, once each, and stays that way', async ({ p
   }
   await page.keyboard.press('i');
   await expect(menu(page).getByRole('button', { name: 'Drive motor' })).toBeVisible();
-  await menu(page).getByRole('tab', { name: 'Make' }).click();
+  await page.keyboard.press('i');
+  await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
+  await expect(prompt(page)).toContainText('Fabricator');
+  await page.keyboard.press('e');
   await expect(menu(page).getByRole('button', { name: /Arc cutter/ })).toBeVisible();
   expect(errors).toEqual([]);
 });

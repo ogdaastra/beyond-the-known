@@ -111,7 +111,9 @@ import { ItemFeed } from './expedition/item-feed';
 import { Outing } from './expedition/outing';
 import { HULL, type Vessel } from './expedition/fleet';
 import { OutingSystem } from './expedition/outing-system';
-import { KitMenu, type KitTab } from './expedition/kit-menu';
+import { BenchMenu, type OpenBench } from './expedition/bench-menu';
+import { KitMenu } from './expedition/kit-menu';
+import { WallProjector } from './expedition/wall-projector';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { HandTools } from './expedition/hand-tools';
 import { LabPage } from './expedition/home-benches';
@@ -500,6 +502,7 @@ async function boot(): Promise<void> {
       ? shelfMechanism(content, interaction, () => settings.values.reducedMotion)
       : null;
   let menu: KitMenu | undefined;
+  let atWork: BenchMenu | undefined;
   let hands: FirstPersonKit | undefined;
   const gear = new SurveyGear(
     uiRoot,
@@ -943,8 +946,11 @@ async function boot(): Promise<void> {
       if (!refusal) kit.consume(id);
       return refusal;
     };
-    const open = (bench: Bench, tab: KitTab) => {
-      menu?.open(bench, tab);
+    const projector = new WallProjector(still);
+    const works = (atWork = new BenchMenu(uiRoot, kit, projector));
+    const open: OpenBench = (bench, page, site) => {
+      if (page === 'make') works.open(bench, site);
+      else menu?.open(bench, page);
     };
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
     const away = () => chase?.away ?? 0;
@@ -991,7 +997,11 @@ async function boot(): Promise<void> {
         open(aboardOf(vessel, { name: `The ${vessel.name}`, verb: 'Furnish', page }), 'make');
       },
       work: (vessel, at) => {
-        open(aboardOf(vessel, benches[at](vessel)), 'make');
+        open(
+          aboardOf(vessel, benches[at](vessel)),
+          'make',
+          at === 'maker' ? horizons.makerSite(vessel) : undefined,
+        );
       },
       journal: () => {
         // The journal belongs to the menu, and the menu listens for its key.
@@ -1106,7 +1116,7 @@ async function boot(): Promise<void> {
           own?.breathe(out, effort);
         },
       )),
-      new SurveyCraft(interaction, kit.craft, open, () => menu?.working ?? 0, still),
+      new SurveyCraft(interaction, kit.craft, open, () => works.working, still),
       habitats,
       vehicles,
       ...kinds,
@@ -1116,6 +1126,9 @@ async function boot(): Promise<void> {
       new HomeWatch(uiRoot, kit, habitats),
       wayBack,
       menu,
+      works,
+      projector,
+      projector.home,
       new ItemFeed(uiRoot, kit),
       watch,
       {
@@ -1196,8 +1209,8 @@ async function boot(): Promise<void> {
           const use = kit?.items.get(item)?.use;
           return use ? (use.charge ? 'slot' : 'supply') : null;
         },
-        picture: () => menu?.picture ?? null,
-        outside: () => !!chase && chase.away > 0,
+        picture: () => menu?.picture ?? atWork?.picture ?? null,
+        outside: () => (!!chase && chase.away > 0) || !!atWork?.onWall,
       },
       () => cabs?.within() ?? null,
     );
