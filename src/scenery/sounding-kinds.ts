@@ -132,7 +132,7 @@ const wood: readonly Kind[] = [
     clear: 0,
     tall: true,
     solid: { half: [0.016, 0.47, 0.016], from: 0 },
-    near: 46,
+    near: 36,
     reach: 260,
     most: 160,
     chance: (spot) => 0.85 * stand(spot.broad, spot.tuft, 0.34, 0.5),

@@ -31,8 +31,11 @@ export const shared = () => ({
   growSun: { value: 1 },
   /** Level of the sea that this place goes by. There is another one under the land. */
   growSea: { value: 0 },
-  /** Where the waves of a place come from in x and z, and how far on the last of them is, 0 to 1. */
-  growBeat: { value: new Vector3() },
+  /**
+   * Where the waves of a place come from in x and z, and how far on the last of them is, from 0 to 1.
+   * Below 0 where there are none.
+   */
+  growBeat: { value: new Vector3(0, 0, -1) },
 });
 export type Shared = ReturnType<typeof shared>;
 
@@ -43,8 +46,10 @@ const pose = `
     uniform float growDrifts;
   #endif
   #ifdef GROW_KEEPS
-    uniform vec3 growBeat;
     uniform vec2 growKeeps; // Share of its light that comes with the wave, and whether it folds then.
+  #endif
+  #if defined(GROW_KEEPS) || defined(GROW_HALO)
+    uniform vec3 growBeat;
     // The wave rises fast, stands, and is slow to go.
     float growWave(float behind) {
       float at = fract(growBeat.z - behind);
@@ -164,6 +169,7 @@ const move = `
       // Light on the ground, only at the hours when what stands on it is shining.
       vColor.a *= shown * max(growDark, smoothstep(7.0, 24.0, growSea - foot.y))
         * (0.86 + 0.14 * sin(fract(lot * 7.31) * 40.0 + growTime * 0.8));
+      if (growBeat.z >= 0.0) vColor.a *= 0.4 + growWave(0.0046 * distance(foot.xz, growBeat.xy) + 0.03 * lot);
     #endif
   }
 `;

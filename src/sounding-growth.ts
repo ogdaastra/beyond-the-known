@@ -4,6 +4,7 @@ import {
   BEAT,
   BRINE,
   chimneys,
+  cracks,
   domes,
   lakes,
   levelAt,
@@ -78,7 +79,7 @@ const borders = [
   });
 });
 
-/** What stays bare: under sand that comes down, in the mouths of the chimneys, and along the ways. */
+/** What stays bare: under sand that comes down, chimneys, cracks that glow, and along the ways. */
 export const soundingOpen: readonly { at: readonly [number, number]; y: number; radius: number }[] =
   [
     ...sandfalls.map(({ at: [x, , z], r }) => ({
@@ -87,6 +88,12 @@ export const soundingOpen: readonly { at: readonly [number, number]; y: number; 
       radius: r,
     })),
     ...chimneys.map(([x, z, r]) => ({ at: [x, z] as const, y: levels[2].floor, radius: 0.8 * r })),
+    ...cracks.flatMap((line) =>
+      along(
+        line.map(([x, z]): Vec3 => [x, levels[2].floor, z]),
+        3,
+      ).map(([x, y, z]) => ({ at: [x, z] as const, y, radius: 2 })),
+    ),
     ...ways.flatMap((way) =>
       along(
         way.map(([x, y, z]): Vec3 => [x, y, z]),
@@ -141,7 +148,7 @@ export function soundingGrowth(eye: () => Vec3): Hollow[] {
           most(chimneys, ([cx, cz, r]) => close(x - cx, z - cz, 1.9 * r, 26)),
       }),
       free: [
-        ...along(round, 4).map(([x, y, z]) => [x, y, z, LANE] as const),
+        ...along([...round, ...round.slice(0, 1)], 4).map(([x, y, z]) => [x, y, z, LANE] as const),
         ...domes.map(({ at: [x, y, z], r }) => [x, y, z, r + 1] as const),
       ].filter(([x, y, z]) => levelOf([x, y, z]) === level),
       doors: borders.filter((one) => one.levels.includes(level)).map(({ at }) => at),

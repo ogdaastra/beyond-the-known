@@ -182,6 +182,8 @@ interface Bed {
   readonly span: number;
   /** The same to its sides only, which is less for whatever is long and thin. */
   readonly across: number;
+  /** Whether it hangs straight down, so that it never reaches further to a side than that. */
+  readonly hangs: boolean;
   /** Metres past the corner of a square that one standing in it can reach. */
   readonly lean: number;
   /** Metres at which the plain shape takes over, and at which nothing is left. */
@@ -460,6 +462,7 @@ export class Scenery implements GameSystem {
       plain,
       span: 1.15 * (center.length() + radius),
       across,
+      hangs: widest > 0,
       lean: Math.max(LEAN, across * widest),
       close: new Float32Array(0),
       closeTones: new Float32Array(0),
@@ -1025,6 +1028,7 @@ export class Scenery implements GameSystem {
         inside.heart[2],
         (clock.elapsed % inside.beat) / inside.beat,
       );
+    else all.growBeat.value.z = -1;
     // No plant in there has ever known an hour. What shines there always does.
     const dark = inside ? 0 : 1 - smooth(day, 0.03, 0.42);
     all.growDark.value = dark;
@@ -1117,7 +1121,7 @@ export class Scenery implements GameSystem {
   /** Sort out one kind: the near ones into a list of their own, and the rest by the way they lie. */
   private arrange(bed: Bed, { from, seen }: Round): void {
     const [share, further] = PRESETS[this.preset];
-    const { plain, span, across, lean } = bed;
+    const { plain, span, across, lean, hangs } = bed;
     const near = Math.max(RIM, bed.near * further);
     const ends = bed.reach * further;
     const corner = SQUARE * 0.71;
@@ -1156,7 +1160,7 @@ export class Scenery implements GameSystem {
           continue;
         }
         const reach =
-          (lean > LEAN
+          (hangs
             ? LEAN + across * Math.sqrt(squared(rows, at))
             : span * Math.sqrt(Math.max(squared(rows, at), squared(rows, at + 4)))) + SLACK;
         const wide = reach < off ? Math.asin(reach / off) : Math.PI;
