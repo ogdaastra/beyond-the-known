@@ -507,7 +507,7 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
     if (this.phase !== 'aboard') return (this.asked = null);
     let wheel: Wheel | null = null;
     if (this.driving) {
-      const down = (action: InputAction) => (input.isDown(action) ? 1 : 0);
+      const down = (action: InputAction) => input.amount(action);
       wheel = {
         forward: down('move_forward') - down('move_back'),
         right: down('move_right') - down('move_left'),

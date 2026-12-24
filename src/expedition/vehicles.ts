@@ -19,6 +19,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { keyName } from '../core';
 import { Beacons } from './beacons';
 import { Bubbles } from './bubbles';
 import type { Outside } from './chase-view';
@@ -371,12 +372,10 @@ export class Vehicles implements GameSystem, AirPocket {
   // -------------------------------------------------------------------------------- Words
 
   private key(action: InputAction): string {
-    const [code = ''] = this.services?.input.bindings()[action] ?? [];
-    return code
-      .replace(/^Key(?=[A-Z]$)/, '')
-      .replace(/^(Shift|Control|Alt)(Left|Right)$/, '$1')
-      .replace(/^Digit/, '')
-      .toUpperCase();
+    const { input } = this.services ?? {};
+    if (!input) return '';
+    const name = keyName(input, action);
+    return input.device === 'pad' ? name : name.toUpperCase();
   }
   private cue(name: string, position: Vec3 | null = null): void {
     this.services?.bus.emit('audio:cue', { cue: audioCueId(name), position });
@@ -804,7 +803,7 @@ export class Vehicles implements GameSystem, AirPocket {
 
   private fly(services: GameServices, vessel: Vessel, dt: number, yaw: number, pitch: number) {
     const { input } = services;
-    const down = (action: InputAction) => (input.isDown(action) ? 1 : 0);
+    const down = (action: InputAction) => input.amount(action);
     const helm: Helm = {
       forward: down('move_forward') - down('move_back'),
       right: down('move_right') - down('move_left'),
@@ -1419,14 +1418,15 @@ export class Vehicles implements GameSystem, AirPocket {
       [this.key('outside_view'), this.away() > 0 ? 'inside' : 'outside'],
     ].map(([key = '', word = '']) => `${key}\u00a0${word}`);
     const help = this.helpFor > 0 && line ? keys.join(' · ') : '';
-    const told = `${line}|${help}`;
+    const press = this.key(kind === 'seal' ? 'recharge' : 'interact');
+    const told = `${line}|${help}|${press}`;
     if (told === this.told) return;
     this.told = told;
     this.panel.hidden = !line;
     this.panel.dataset['kind'] = kind;
     this.panel.dataset['view'] = this.away() > 0 ? 'outside' : 'seat';
     const cap = document.createElement('kbd');
-    cap.textContent = this.key(kind === 'seal' ? 'recharge' : 'interact');
+    cap.textContent = press;
     const words = document.createElement('span');
     words.textContent = ` · ${line}`;
     this.line.replaceChildren(cap, words);

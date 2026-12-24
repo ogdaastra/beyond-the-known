@@ -476,7 +476,7 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
   private steer(services: GameServices, vessel: Vessel, motion: Atlas, dt: number): Pilot {
     const { input } = services;
     const { pilot, arms, gaze } = this;
-    const down = (action: InputAction) => (input.isDown(action) ? 1 : 0);
+    const down = (action: InputAction) => input.amount(action);
     pilot.forward = down('move_forward') - down('move_back');
     pilot.right = down('move_right') - down('move_left');
     pilot.rise = input.isDown('jump');

@@ -40,7 +40,12 @@ async function stand(height: number, { sea, roof }: { sea?: number; roof?: numbe
     },
     bus: new TypedEventBus(),
     physics,
-    input: { isDown: (a) => held.has(a), wasPressed: () => false, lookDelta: () => [0, 0] },
+    input: {
+      isDown: (a) => held.has(a),
+      amount: (a) => Number(held.has(a)),
+      wasPressed: () => false,
+      lookDelta: () => [0, 0],
+    },
   });
   return {
     held,

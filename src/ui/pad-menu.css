@@ -1,0 +1,28 @@
+/* With a controller in the hands there is nothing to point with, and focus always shows. */
+[data-device='pad'],
+[data-device='pad'] * {
+  cursor: none !important;
+}
+[data-device='pad'] #ui-root dialog :is(button, summary, select, input, textarea, a):focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.pause-menu .binding button {
+  min-width: 3.4em;
+  padding-inline: 0.7em;
+}
+.pause-menu .binding button[data-pad] {
+  border-radius: 1em;
+  color: var(--gold);
+}
+/* The pages of the wrist turn with the shoulder buttons. */
+[data-device='pad'] .kit-step kbd {
+  font-size: 0;
+}
+[data-device='pad'] .kit-step kbd::after {
+  content: 'LB';
+  font-size: 0.8rem;
+}
+[data-device='pad'] .kit-step:last-child kbd::after {
+  content: 'RB';
+}

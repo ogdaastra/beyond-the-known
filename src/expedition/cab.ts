@@ -14,6 +14,7 @@ import {
   type Vec3,
   type VehicleDefinition,
 } from '../contracts';
+import { keyName } from '../core';
 import type { Outside } from './chase-view';
 import type { Expedition } from './expedition';
 import { craftClass } from './crafts';
@@ -473,12 +474,10 @@ export abstract class Cab<M extends Machine = Machine> {
   }
 
   protected key(action: InputAction): string {
-    const [code = ''] = this.services?.input.bindings()[action] ?? [];
-    return code
-      .replace(/^Key(?=[A-Z]$)/, '')
-      .replace(/^(Shift|Control|Alt)(Left|Right)$/, '$1')
-      .replace(/^Digit/, '')
-      .toUpperCase();
+    const { input } = this.services ?? {};
+    if (!input) return '';
+    const name = keyName(input, action);
+    return input.device === 'pad' ? name : name.toUpperCase();
   }
   protected cue(name: string, position: Vec3 | null = null): void {
     this.services?.bus.emit('audio:cue', { cue: audioCueId(name), position });
@@ -547,7 +546,8 @@ export abstract class Cab<M extends Machine = Machine> {
           .map(([action, does]) => `${this.key(action)}\u00a0${does}`)
           .join(' · ')
       : '';
-    const told = `${line}|${help}|${String(job?.blocked)}|${this.vessel?.name ?? ''}`;
+    const press = this.key(job?.action ?? 'interact');
+    const told = `${line}|${help}|${press}|${String(job?.blocked)}|${this.vessel?.name ?? ''}`;
     if (told === this.told) return;
     this.told = told;
     this.panel.hidden = !line;
@@ -555,7 +555,7 @@ export abstract class Cab<M extends Machine = Machine> {
     this.panel.toggleAttribute('data-blocked', !!job?.blocked);
     this.panel.dataset['view'] = away ? 'outside' : 'seat';
     const cap = document.createElement('kbd');
-    cap.textContent = this.key(job?.action ?? 'interact');
+    cap.textContent = press;
     const words = document.createElement('span');
     // What cannot be done has no key.
     words.textContent = job?.blocked ? line : ` · ${line}`;

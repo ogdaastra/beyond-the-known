@@ -21,7 +21,7 @@ import type {
 import type { Vec2, Vec3 } from './math';
 import type { InteractionVerb, Medium, MovementMode } from './player';
 import type { QualityPreset } from './quality';
-import type { SkyPhase, Strain, WeatherKind } from './services';
+import type { InputDevice, SkyPhase, Strain, WeatherKind } from './services';
 
 export type ChunkLod = 'full' | 'low';
 export type SaveReason = 'manual' | 'auto' | 'checkpoint';
@@ -37,6 +37,8 @@ export interface GameEventMap {
   'engine:ready': { readonly startedAt: number };
   'engine:paused': { readonly paused: boolean };
   'engine:quality-changed': { readonly preset: QualityPreset };
+  /** They put down the mouse and took up a controller, or the other way round. */
+  'input:device-changed': { readonly device: InputDevice };
 
   // World
   'world:region-entered': { readonly region: RegionId; readonly previous: RegionId | null };
