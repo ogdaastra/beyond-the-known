@@ -114,7 +114,7 @@ const lamp = (g: Growth, at: Triple, half: number, far: boolean, give: number, t
           [-half * 1.8, 0],
         ],
     far ? 3 : 6,
-    (t) => [blend(0xffffff, tone, 0.3 + 0.7 * t), give, 1],
+    (t) => [blend(0xffffff, tone, 0.45 + 0.55 * t), give, 0.7],
     { at },
   );
 
@@ -146,14 +146,14 @@ export const sandlace: Form = (far) => {
         spine,
         [0, -sin(u * wide), cos(u * wide)],
         (t) => 0.026 * (1.2 - t),
-        (t) => [blend(0x50627a, 0xeaf6ff, t), 0.3 * t * t, 0.35 * t],
+        (t) => [blend(0x50627a, 0xd3e1ec, t), 0.3 * t * t, 0.24 * t],
       );
     else
       g.stem(
         spine,
         (t) => 0.0115 * (1.25 - t) + 0.02 * (1 - t) ** 9,
         4,
-        (t) => [blend(0x3e4d63, 0xe6f2ff, t), 0.3 * t * t, 0.1 + 0.3 * t],
+        (t) => [blend(0x3e4d63, 0xcfdeea, t), 0.3 * t * t, 0.08 + 0.18 * t],
       );
   }
   // The threads sag between one rib and the next, and at the rim they stand out in scallops.
@@ -170,7 +170,7 @@ export const sandlace: Form = (far) => {
         }),
         [0.25, 0.95, 0],
         () => (far ? 0.02 : rim ? 0.013 : 0.0075),
-        (s) => [blend(0xa9c4dc, 0xffffff, sin(PI * s)), 0.3 * t * t, 0.25 + 0.6 * sin(PI * s) * t],
+        (s) => [blend(0x9db8d0, 0xdfeaf3, sin(PI * s)), 0.3 * t * t, 0.18 + 0.38 * sin(PI * s) * t],
       );
   }
   if (far) return g.build();
@@ -183,7 +183,7 @@ export const sandlace: Form = (far) => {
         [net(a, t - 0.02), net(b, t + 0.07)],
         [0, 0.6, 0.8],
         () => 0.006,
-        () => [0xc4dcee, 0.3 * t * t, 0.3],
+        () => [0xb6cfe2, 0.3 * t * t, 0.22],
       );
     }
   // A few grains that it has not eaten yet.
@@ -219,7 +219,7 @@ export const windquill: Form = folding((far, open) => {
         line(3, shaft),
         [0, 0, 1],
         (t) => 0.15 * sin(PI * (0.1 + 0.85 * t)),
-        (t) => [blend(0x63748c, 0xf2f8ff, t), give(t), 0.4 * t * t],
+        (t) => [blend(0x63748c, 0xd8e4ee, t), give(t), 0.28 * t * t],
       );
       continue;
     }
@@ -227,7 +227,7 @@ export const windquill: Form = folding((far, open) => {
       line(6, shaft),
       (t) => 0.012 * (1.1 - t),
       3,
-      (t) => [blend(0x4d5b70, 0xffffff, t), give(t), 0.5 * t * t],
+      (t) => [blend(0x4d5b70, 0xdfe9f2, t), give(t), 0.34 * t * t],
     );
     for (let k = 0; k < 11; k++) {
       const t = 0.2 + 0.075 * k;
@@ -242,7 +242,7 @@ export const windquill: Form = folding((far, open) => {
           ],
           [0.35, 0.93, 0],
           (s) => (s < 0.5 ? 0.03 : 0),
-          (s) => [blend(0x8ea6c0, 0xffffff, s), give(t), 0.25 * s * t],
+          (s) => [blend(0x8ea6c0, 0xdbe6f0, s), give(t), 0.18 * s * t],
         );
     }
   }
@@ -275,9 +275,9 @@ export const rimeshelf: Form = (far) => {
       let first = -1;
       for (let j = 0; j <= sectors; j++) {
         const p = g.point(...at((j / sectors - 0.5) * PI, r), [
-          blend(blend(0x46607c, 0xb8d6ec, r), 0xffffff, smooth(r, 0.75, 1)),
+          blend(blend(0x3a526b, 0x7fa2bd, r), 0xaec6d8, smooth(r, 0.75, 1)),
           0,
-          0.1 + 0.75 * smooth(r, 0.6, 1),
+          0.06 + 0.26 * smooth(r, 0.6, 1),
         ]);
         if (j === 0) first = p;
       }
@@ -299,7 +299,7 @@ export const rimeshelf: Form = (far) => {
         ],
         [cos(a), -sin(a), 0],
         (s) => (s < 0.5 ? 0.026 * half * 3 : 0),
-        (s) => [0xe4f3ff, 0.05 * s, 0.5 + 0.4 * s],
+        (s) => [0x9fbcd2, 0.05 * s, 0.12 + 0.3 * s],
       );
     }
   }
@@ -327,12 +327,12 @@ export const glassbeard: Form = (far) => {
       (t) => [cos(phase + spin * t), 0, sin(phase + spin * t)],
       (t) => (far ? 0.036 : 0.026) * (0.35 + sin(PI * min(1, 0.1 + 0.8 * t))) * (1.02 - t ** 3),
       (t, edge) => [
-        blend(blend(0x5c7594, 0xcfe4f6, t), 0xffffff, 0.3 + 0.3 * edge),
+        blend(blend(0x546d8b, 0xb7d0e4, t), 0xf0f7fc, 0.18 + 0.24 * edge),
         give(t),
-        0.12 + 0.5 * t * t + (edge > 0 ? 0.25 : 0),
+        0.08 + 0.34 * t * t + (edge > 0 ? 0.14 : 0),
       ],
     );
-    if (!far || i < 2) lamp(g, hang(1), 0.0075 + 0.004 * roll(), far, give(1), 0xbfe2ff);
+    if (!far || i < 2) lamp(g, hang(1), 0.0075 + 0.004 * roll(), far, give(1), 0x86aecf);
   }
   return g.build();
 };
@@ -381,11 +381,11 @@ export const spillcup: Form = (far) => {
       far ? 6 : 14,
       (s) =>
         far
-          ? [blend(0xe8f2fa, 0x71879f, s), 0.05 * t, 0.3 * (1 - s)]
+          ? [blend(0x9caebd, 0x566a80, s), 0.05 * t, 0.12 * (1 - s)]
           : [
-              s < 0.2 ? 0xfff3dc : blend(0xffffff, 0x71879f, smooth(s, 0.45, 1)),
+              s < 0.2 ? 0xa8946c : blend(0x9cafbe, 0x506479, smooth(s, 0.45, 1)),
               0.05 * t,
-              s < 0.2 ? 0.35 : 0.75 * sin(PI * min(1, s * 1.05)) ** 3,
+              s < 0.2 ? 0.14 : 0.2 * sin(PI * min(1, s * 1.05)) ** 3,
             ],
       { way, tip },
     );
@@ -396,7 +396,7 @@ export const spillcup: Form = (far) => {
         line(3, (s) => [mix(lx, at[0], s ** 0.5), mix(ly, at[1], s * s), mix(lz, at[2], s ** 0.5)]),
         beside(way),
         (s) => 0.012 + 0.01 * s,
-        () => [0xfff0d0, 0.05 * t, 0.5],
+        () => [0xe6d6b4, 0.05 * t, 0.3],
       );
     }
     lip = [at[0] + cos(way) * half * 0.95, at[1] + half * 0.1, at[2] + sin(way) * half * 0.95];
