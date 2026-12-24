@@ -10,6 +10,7 @@ import * as fracture from './fracture';
 import * as hollow from './hollow';
 import * as shelf from './shelf';
 import * as sounding from './sounding';
+import { lieOf } from './sunk';
 
 const surveyed = drape([...basin.lines, ...shelf.lines], [-512, -320, 192, 448]);
 const open = (x: number, z: number) => {
@@ -110,7 +111,9 @@ export const land: Land = {
   tiles,
   height,
   bare: (x, z) => (x > 140 && near(x, z) > 0.5 ? city.bare(x, z) : 0),
-  worn: (x, z) => 0.9 * Math.max(1 - near(x, z), smooth(beyond(x, z), -4, 8)),
+  // What sank has been worn smooth.
+  worn: (x, z) =>
+    0.9 * Math.max(1 - near(x, z), smooth(beyond(x, z), -4, 8)) * (1 - lieOf(x, z).share),
   pieces: [...above, ...below],
   adrift: fracture.adrift,
   cover: basin.cover,

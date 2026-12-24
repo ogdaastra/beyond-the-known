@@ -1,9 +1,11 @@
 import { clamp, mix, noise, roll, rough, smooth } from '../noise';
+import { sunk, sunken } from './sunk';
 
 /**
  * Open ground past the first three regions. Nothing here runs straight and nothing stands apart:
  * deep water winds in from the north, round the west and up again in the south-east, broken red
- * rock carries the first region's southern hills out to sea, and both come up to the old shores.
+ * rock carries the first region's southern hills down to a cleft, and both come up to the old shores.
+ * What once stood further out has sunk, and is written in `sunk.ts`.
  */
 
 const { abs, atan2, cos, floor, hypot, max, min, sin, sqrt } = Math;
@@ -119,7 +121,10 @@ export const mounts: readonly (readonly [number, number, number, number, number]
   [296, 604, 15, -86, 0.34],
 ];
 
-/** Where land comes out of the sea: [x, z, radius]. */
+/**
+ * Where land came out of the sea: [x, z, radius]. The arms and all of the islands have sunk since,
+ * but the bed of the sea still rises towards them, and the wall over the cleft is what they grew from.
+ */
 const mainland: readonly Bend[] = [
   [-350, 440, 66],
   [-262, 468, 92],
@@ -169,8 +174,7 @@ const islands: readonly Bend[] = [
   [520, -212, 20],
 ];
 /**
- * Low green points that break up the old shores, and a few islets of the same rock far off in the
- * south-west: [x, z, radius].
+ * Low green points that break up the old shores: [x, z, radius].
  */
 const points: readonly Bend[] = [
   // West of the sea cliffs.
@@ -193,12 +197,6 @@ const points: readonly Bend[] = [
   [168, 366, 12],
   [146, -40, 12],
   [148, 190, 9],
-  // Far off.
-  [-604, 468, 24],
-  [-636, 492, 17],
-  [-566, 506, 15],
-  [-652, 440, 10],
-  [-530, 420, 9],
 ];
 /** Rocks awash along the sides of the city that face the open sea: [x, z, radius]. */
 const skerries: readonly Bend[] = [
@@ -248,8 +246,8 @@ function turf(x: number, z: number, sea: number, out: number, high = 11): number
 }
 const arms = (x: number, z: number) => blobs(mainland, x, z) + bays(x, z);
 const isles = (x: number, z: number) => blobs(islands, x, z) + 0.55 * bays(x, z);
-/** Metres from the broken coast, below zero on the land. */
-export const coast = (x: number, z: number) => min(arms(x, z), isles(x, z));
+/** Metres from the broken country, below zero on it, whether it still stands or has sunk. */
+export const coast = (x: number, z: number) => min(arms(x, z), sunken(x, z));
 
 /** Which way the sheets of rock lie, and how big they are. */
 const LIE = 0.62;
@@ -338,7 +336,7 @@ function shelf(x: number, z: number): number {
   let y = -15 - 21 * away + mix(4, 9, away) * noise(x / 151, 91, z / 151);
   y += 4 * noise(x / 58, 92, z / 58);
   // It comes up towards the broken coast.
-  y += 11 * away * (1 - smooth(coast(x, z), 6, 90));
+  y += 11 * away * (1 - smooth(min(arms(x, z), isles(x, z)), 6, 90));
   // A long bank behind the city, with a lane or two through it.
   const bank =
     1 -
@@ -370,11 +368,10 @@ export function near(x: number, z: number): number {
 /** Everything out here, given what the older survey says. */
 export function far(x: number, z: number, old: number): number {
   const share = near(x, z);
-  let y = share >= 1 ? old : share <= 0 ? shelf(x, z) : mix(shelf(x, z), old, share);
-  const lone = isles(x, z);
-  if (share < 1 || lone < 14) {
-    const joined = arms(x, z);
-    const out = min(lone, joined);
+  const bed = share >= 1 ? old : share <= 0 ? shelf(x, z) : mix(shelf(x, z), old, share);
+  let y = bed;
+  if (share < 1) {
+    const out = arms(x, z);
     if (out < 14) {
       const land = broken(x, z, -out);
       // Sheer in most places, and a beach where the coast bends in.
@@ -384,8 +381,8 @@ export function far(x: number, z: number, old: number): number {
       // Behind a beach the ground goes up no steeper than somebody can walk.
       const up = mix(cliff, clamp((-out - 5) / max(6, 1.5 * (land - 3.6))), cove);
       const low = mix(y, beach, cove);
-      // The arms grow out of the old hills. The islands stand by themselves.
-      y = mix(y, mix(low, land, up), lone < joined ? 1 : 1 - share);
+      // It grows out of the old hills.
+      y = mix(y, mix(low, land, up), 1 - share);
     }
   }
   // Rubble has filled the foot of the old hills, up to the level of the broken land behind them.
@@ -398,6 +395,7 @@ export function far(x: number, z: number, old: number): number {
     const heap = 40 + 4 * noise(x / 27, 100, z / 27) + 1.5 * noise(x / 9, 101, z / 9);
     y = max(y, mix(-60, heap, foot));
   }
+  y = sunk(x, z, bed, y);
   if (x > 180 && x < 430 && z > -60 && z < 290 && y < 3) {
     const rock = blobs(skerries, x, z) + 0.34 * bays(x, z);
     if (rock < 14) y = max(y, turf(x, z, min(y, -4), rock, 1.5));
