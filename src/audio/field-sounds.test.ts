@@ -16,6 +16,7 @@ import { stepSounds } from './step-sounds';
 import { toolSounds } from './tool-sounds';
 import { vehicleSounds } from './vehicle-sounds';
 import { wildlifeSounds } from './wildlife-sounds';
+import { wreckSounds } from './wreck-sounds';
 
 /** Every other way that a sound can be made, as a sound of its own. */
 const takesOf = (sounds: ReadonlyMap<AudioCueId, FieldSound>) =>
@@ -39,6 +40,7 @@ it('renders every computed sound finite, audible and silent at both ends', () =>
     ...breathSounds,
     ...stepSounds,
     ...toolSounds,
+    ...wreckSounds,
     ...machineLoops,
     ...companySounds,
     ...smallSounds,

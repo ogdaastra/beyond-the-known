@@ -1,0 +1,217 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "basin_mooring_stone",
+    "region": "arrival_basin",
+    "type": "artifact",
+    "title": "A Mooring Stone",
+    "observation": "An upright stone twice as tall as a person stands on the bed, with a metal ring through its side as thick as an arm. The channel cut across its head has been rounded by use. Two links still hang from the ring. The third has been opened, and lies beside the stone.",
+    "trigger": "scan",
+    "location": {
+      "position": [-401.9, -14.4, 138.6],
+      "radius": 7
+    },
+    "relatedDiscoveries": ["ruins_slung_block", "city_three_boats"],
+    "reveals": ["pat_selective_persistence", "pat_orderly_descent_trace"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ruins_slung_block",
+    "region": "submerged_ruins",
+    "type": "artifact",
+    "title": "A Block in Its Sling",
+    "observation": "A dressed block five metres long hangs half a metre above the bed in a sling of metal bands. Four bells over it still hold air, and carry it. A line runs from one end to a ring in a stone, and is still tight. The bed under the block is bare and level.",
+    "trigger": "scan",
+    "location": {
+      "position": [213, -16.1, -217.6],
+      "radius": 8
+    },
+    "relatedDiscoveries": ["basin_mooring_stone", "expanse_curved_cargo"],
+    "reveals": ["pat_orderly_descent_trace"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "city_three_boats",
+    "region": "silent_city",
+    "type": "structure",
+    "title": "Three Small Boats",
+    "observation": "Three boats of thin stone on metal ribs rest side by side on the bottom of the lagoon, each on a pair of blocks cut to its keel. They are all alike, and all have one seat. They have been left without their lids. There is a round hole in the floor of each, and the plug for it is on the seat.",
+    "trigger": "scan",
+    "location": {
+      "position": [155, -10.4, 77.6],
+      "radius": 8
+    },
+    "relatedDiscoveries": [
+      "basin_mooring_stone",
+      "hollow_waiting_boat",
+      "expanse_laid_up_hull",
+      "expanse_tied_valves"
+    ],
+    "reveals": ["pat_orderly_descent_trace", "pat_absence_of_dwellings"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_laid_up_hull",
+    "region": "drowned_expanse",
+    "type": "structure",
+    "title": "A Hull on the Brink",
+    "observation": "A hull fifty-two metres long and pointed at both ends stands upright in the sand, a few steps from where the shelf stops. The shell is stone, sawn no thicker than a hand is long and hung on ribs of brown metal. A few plates have slipped, and lie at the foot of it as they came down.",
+    "trigger": "scan",
+    "location": {
+      "position": [-161.2, -80.6, -492],
+      "radius": 13
+    },
+    "relatedDiscoveries": [
+      "expanse_curved_cargo",
+      "expanse_tied_valves",
+      "expanse_single_helm",
+      "fracture_parted_hull",
+      "city_three_boats"
+    ],
+    "reveals": ["pat_selective_persistence", "pat_orderly_descent_trace"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_curved_cargo",
+    "region": "drowned_expanse",
+    "type": "artifact",
+    "title": "Stones in Cradles",
+    "observation": "Dark stones lie three high in cradles of metal, every one cut to the same curve. Carried on round, it would close into a ring ten metres across, and the pylon over the edge measures ten metres across at its head. The last cradle in the row is empty, and has been swept.",
+    "trigger": "scan",
+    "location": {
+      "position": [-151.8, -81, -488.1],
+      "radius": 6
+    },
+    "relatedDiscoveries": ["expanse_laid_up_hull", "ruins_slung_block"],
+    "reveals": ["pat_crust_bracing_strata", "pat_orderly_descent_trace"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_tied_valves",
+    "region": "drowned_expanse",
+    "type": "structure",
+    "title": "Six Open Valves",
+    "observation": "Six valves are set in the floor of the hull, three to a side, and each is as wide as a bucket. All six stand open. Every handle has been tied back to the nearest rib with a turn of wire, so that it cannot swing shut. There is no mark of a blow anywhere near them.",
+    "trigger": "scan",
+    "location": {
+      "position": [-158.8, -81, -484.5],
+      "radius": 5
+    },
+    "relatedDiscoveries": ["expanse_laid_up_hull", "city_three_boats", "hollow_waiting_boat"],
+    "reveals": ["pat_orderly_descent_trace"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_single_helm",
+    "region": "drowned_expanse",
+    "type": "structure",
+    "title": "A Seat in the Stern",
+    "observation": "Four steps lead up to a floor of long stones under a hood, with one seat on it that faces forward. In front of the seat is a slab with a groove across it, wide enough for a fingertip. It swings from side to side, less each time, and runs out straight. The strap has been folded over the seat.",
+    "trigger": "read",
+    "location": {
+      "position": [-167, -79, -472.7],
+      "radius": 5
+    },
+    "relatedDiscoveries": ["expanse_laid_up_hull"],
+    "reveals": ["pat_absence_of_dwellings", "pat_orderly_descent_trace"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_late_answer",
+    "region": "drowned_expanse",
+    "type": "signal",
+    "title": "Something That Answers Late",
+    "observation": "A dark thing as tall as a doorway stands on three legs, as smooth as lacquer, with no join in it that a lamp can find. Four seconds after each beat it gives the beat back, thinner and a little out of tune. The scanner knows neither the skin nor what is under it. There is no other like it here.",
+    "trigger": "listen",
+    "location": {
+      "position": [-321.7, -244.5, -531.3],
+      "radius": 8
+    },
+    "relatedDiscoveries": [],
+    "reveals": ["pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "fracture_parted_hull",
+    "region": "the_fracture",
+    "type": "structure",
+    "title": "A Hull in Two Halves",
+    "observation": "A long stone hull lies on the bed in two halves that no longer meet. The gap runs through plates, rails and keel in one flat plane, and the cut ends of the metal shine like a mirror. The northern half has moved two metres along the plane. The valves in both floors were open before that.",
+    "trigger": "scan",
+    "location": {
+      "position": [162, -80.9, 464.6],
+      "radius": 9
+    },
+    "relatedDiscoveries": ["expanse_laid_up_hull"],
+    "reveals": ["pat_nodal_phase_interference", "pat_orderly_descent_trace"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "fracture_level_gravel",
+    "region": "the_fracture",
+    "type": "phenomenon",
+    "title": "Gravel at One Level",
+    "observation": "Nearly three hundred stones hang in the water three metres over the bed, in rings one inside another. The heaviest are in the middle, and none is a hand higher or lower than the rest. With each beat they all rise a little together, and settle back.",
+    "trigger": "scan",
+    "location": {
+      "position": [500, -32.5, -588],
+      "radius": 10
+    },
+    "relatedDiscoveries": [],
+    "reveals": ["pat_nodal_phase_interference", "pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_lamp_rows",
+    "region": "the_hollow",
+    "type": "artifact",
+    "title": "Lamps in Rows",
+    "observation": "A slab under the shallows has nine sockets to a row, and a small lamp stands in each. All of them are still lit, and swell with the beat. The last row has four lamps in it and five empty sockets.",
+    "trigger": "scan",
+    "location": {
+      "position": [-71.9, -240.7, 150.6],
+      "radius": 7
+    },
+    "relatedDiscoveries": ["hollow_waiting_boat"],
+    "reveals": ["pat_orderly_descent_trace", "pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_waiting_boat",
+    "region": "the_hollow",
+    "type": "structure",
+    "title": "A Boat on a Short Line",
+    "observation": "A small boat, closed over with a lid of thin stones, hangs in the water four metres above the floor. One line holds it down. The hatch and the plug in its keel are both shut, and the scanner finds nothing but air inside. The line goes through a ring in a stone, and one pull would undo the knot.",
+    "trigger": "scan",
+    "location": {
+      "position": [-156.5, -252.9, -51.5],
+      "radius": 7
+    },
+    "relatedDiscoveries": ["city_three_boats", "expanse_tied_valves", "hollow_lamp_rows"],
+    "reveals": ["pat_orderly_descent_trace", "pat_dual_coupler_symmetry"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  }
+]

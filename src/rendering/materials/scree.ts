@@ -11,8 +11,8 @@ import {
   Vector3,
 } from 'three';
 import type { LandTile } from '../../contracts';
-import { GROWS, SORTED, SPECK, UNREFLECTED } from '../scene-detail';
-import type { SimplerShape } from '../simplify';
+import { GROWS, SPECK, UNREFLECTED } from '../scene-detail';
+import { inLevels } from '../strewn';
 
 const span = 128;
 const patchSize = 12;
@@ -128,41 +128,28 @@ const AT_ONCE = 2;
 const PAUSE = 14;
 /** Loose stone this many times larger than the smallest thing worth drawing is still too small. */
 const FLECK = 2.5;
-/** Among so many, a shape may stray further from what it stands for than one that lies alone. */
-const LENIENT = 0.4;
 
 /** Transforms and colours of one batch. */
 interface Lot {
   readonly places: number[];
   readonly paint: number[];
 }
-const width = ({ places }: Lot, i: number) =>
-  Math.hypot(places[16 * i] ?? 0, places[16 * i + 1] ?? 0, places[16 * i + 2] ?? 0);
 
 /** Loose stone and thin grass, lying on whatever ground suits it. */
 export function createScree() {
-  const cobbles = cobble(),
-    grass = tuft();
   // There are thousands of these, and most are a few pixels across.
-  const simpler = (geometry: BufferGeometry, levels: SimplerShape[]) => {
-    geometry.userData['simpler'] = levels.map((level) => ({
-      ...level,
-      error: level.error * LENIENT,
-    }));
-    return levels;
-  };
-  const plainer = [
-    ...simpler(cobbles, [
-      { geometry: cobble(6, [0, 1, 4, 5]), error: 0.09 },
-      { geometry: cobble(5, [0, 1, 5]), error: 0.16 },
-      { geometry: cobble(4, [1, 5]), error: 0.34 },
-    ]),
-    ...simpler(grass, [
-      { geometry: tuft(3, [-1, 1]), error: 0.03 },
-      { geometry: tuft(2, [-1, 1]), error: 0.07 },
-      { geometry: tuft(1, [-1, 1]), error: 0.16 },
-    ]),
-  ];
+  const cobbles = inLevels([
+    { geometry: cobble(), error: 0 },
+    { geometry: cobble(6, [0, 1, 4, 5]), error: 0.09 },
+    { geometry: cobble(5, [0, 1, 5]), error: 0.16 },
+    { geometry: cobble(4, [1, 5]), error: 0.34 },
+  ]);
+  const grass = inLevels([
+    { geometry: tuft(), error: 0 },
+    { geometry: tuft(3, [-1, 1]), error: 0.03 },
+    { geometry: tuft(2, [-1, 1]), error: 0.07 },
+    { geometry: tuft(1, [-1, 1]), error: 0.16 },
+  ]);
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const blades = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
   let laidAt = -Infinity;
@@ -171,24 +158,19 @@ export function createScree() {
     tint = new Color(),
     eye = new Vector3();
 
-  /** Largest first, so that a distant batch can leave out its smallest. */
-  function batch(lot: Lot, geometry: BufferGeometry, skin: MeshLambertMaterial, name: string) {
-    const count = lot.places.length / 16;
-    const order = Array.from({ length: count }, (_, i) => [i, width(lot, i)] as const).sort(
-      (a, b) => b[1] - a[1],
-    );
-    const mesh = new InstancedMesh(geometry, skin, count);
+  function batch(
+    { places, paint }: Lot,
+    geometry: BufferGeometry,
+    skin: MeshLambertMaterial,
+    name: string,
+  ) {
+    const mesh = new InstancedMesh(geometry, skin, places.length / 16);
     mesh.name = name;
-    mesh.userData[SORTED] = mesh.userData[UNREFLECTED] = true;
+    mesh.userData[UNREFLECTED] = true;
     mesh.userData[SPECK] = FLECK;
     mesh.receiveShadow = true;
-    const paint = new Float32Array(3 * count);
-    for (const [to, [i]] of order.entries()) {
-      for (let k = 0; k < 16; k++)
-        mesh.instanceMatrix.array[16 * to + k] = lot.places[16 * i + k] ?? 0;
-      for (let k = 0; k < 3; k++) paint[3 * to + k] = lot.paint[3 * i + k] ?? 0;
-    }
-    mesh.instanceColor = new InstancedBufferAttribute(paint, 3);
+    mesh.instanceMatrix.array.set(places);
+    mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(paint), 3);
     return mesh;
   }
 
@@ -377,7 +359,6 @@ export function createScree() {
     },
     dispose() {
       for (const made of [cobbles, grass, material, blades]) made.dispose();
-      for (const { geometry } of plainer) geometry.dispose();
     },
   };
 }
