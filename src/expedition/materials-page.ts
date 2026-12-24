@@ -76,9 +76,10 @@ export class MaterialsPage implements KitPage {
     const { kit, guide } = this;
     const makes = new Map<string, RecipeDefinition[]>();
     const known = [...kit.known(), ...kit.known('galley')];
-    // Somebody who has one in the hand can see what went into it.
+    // Somebody who has one in the hand can see what went into it, before they can make one.
+    const taught = new Set(known.map(({ result }) => result.item));
     const seen = [...kit.recipes.values()].filter(
-      (recipe) => !recipe.deprecated && !kit.knows(recipe) && guide.found(recipe.result.item),
+      ({ deprecated, result: { item } }) => !deprecated && !taught.has(item) && guide.found(item),
     );
     for (const recipe of [...known, ...seen]) {
       const { item } = recipe.result;
@@ -140,7 +141,7 @@ export class MaterialsPage implements KitPage {
         .tally(recipe.ingredients)
         .filter(({ item: part }) => known || guide.found(part));
       const hidden = recipe.ingredients.length - parts.length;
-      const each = result.count > 1 ? ` for ${String(result.count)}` : '';
+      const each = result.count > 1 ? ` · makes ${String(result.count)}` : '';
       return [
         el('h4', '', `${i ? 'Or from' : 'Made from'}${each}`),
         ...(parts.length ? [needsList(kit, parts)] : []),
