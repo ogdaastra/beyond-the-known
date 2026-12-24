@@ -4,7 +4,7 @@
     "id": "slv_hull_chest_1",
     "name": "Instrument chest",
     "model": "instrument_chest",
-    "at": [-161.2, -477],
+    "at": [-161.2, -437],
     "heading": 0.79,
     "parts": [
       {
@@ -52,7 +52,7 @@
     "id": "slv_hull_chest_2",
     "name": "Instrument chest",
     "model": "instrument_chest",
-    "at": [165, 458.4],
+    "at": [217, 464.4],
     "heading": 1.57,
     "parts": [
       {

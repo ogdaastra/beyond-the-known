@@ -1,7 +1,8 @@
+import { halls, hallsAt, type HallsId } from '../../../src/world/deep/halls';
 import { pockets } from '../../../src/world/deep/pockets';
 import { noise, roll } from '../noise';
 import { boulder, type P2, type Piece } from '../shapes';
-import { cavern, crevasse, pillar, type Room, type Tear } from './rifts';
+import { cavern, crevasse, dripstone, pillar, type Tear } from './rifts';
 import { beds, bell, folds, hole, tube, way, type Grain } from './sounding-rock';
 
 /**
@@ -19,6 +20,7 @@ import { beds, bell, folds, hole, tube, way, type Grain } from './sounding-rock'
  */
 
 type Points = readonly (readonly number[])[];
+const rooms = (id: HallsId) => hallsAt(id).rooms;
 
 /** The slope in the south-east parts along two sets of joints, so its walls are flat, with corners. */
 const joints: Grain = (x, y, z) => {
@@ -38,11 +40,31 @@ const joints: Grain = (x, y, z) => {
   );
 };
 /** Rock that water ran through: long flutes, and nothing with an edge. */
-const flutes: Grain = (x, y, z) => 0.9 * noise(x / 21, y / 7, z / 21) + 0.45 * folds(x, y, z);
+const flutes: Grain = (x, y, z) => {
+  // It stood at one level for a long time and at the next one for as long, and ate into the wall there.
+  const line = (y + 2.5 * noise(x / 90, 17, z / 90)) / 13;
+  const off = (line - Math.round(line)) * 13;
+  return (
+    1.7 * noise(x / 15, y / 34, z / 15) +
+    0.45 * folds(x, y, z) -
+    2.3 * Math.exp(-((off / 1.7) ** 2))
+  );
+};
 
 /** Under the shelf the rock is old sand, and soft. */
 const sandstone: Grain = (x, y, z) =>
   0.9 * noise(x / 16, y / 5.5, z / 16) + 0.4 * noise(x / 7, y / 6, z / 7);
+
+/** Where a gallery comes into a hall it does so a step above the floor, on what has slid down there. */
+const mouths = (points: Points): Points =>
+  points.map(([x = 0, y = 0, z = 0, ...rest]) => {
+    let least = y;
+    for (const { rooms: all } of halls)
+      for (const [hx, hz, r, floor] of all)
+        if (Math.hypot(x - hx, z - hz) < r && Math.abs(y - floor) < 6)
+          least = Math.max(least, floor + 2.4);
+    return [x, least, z, ...rest];
+  });
 
 export function caves(height: (x: number, z: number) => number): Piece[] {
   const list: Piece[] = [];
@@ -66,19 +88,11 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
     [118, -604, 18, 18, -300],
     [112, -648, 8, 8, -170],
   ];
-  const halls: readonly Room[] = [
-    [-290, -402, 40, -317, -222],
-    [-122, -384, 52, -318, -200],
-    [-62, -392, 42, -318, -205],
-    [24, -386, 47, -318, -205],
-    [90, -466, 68, -318, -222],
-    [122, -566, 47, -318, -228],
-    [116, -616, 38, -318, -236],
-  ];
   list.push(crevasse(torn, height, { ...north, much: 0.8, seed: 301, lip: 9 }));
-  list.push(cavern(halls, { ...north, seed: 311 }));
+  list.push(cavern(rooms('rift'), { ...north, seed: 311 }));
   // Between the two in the west and the rest it goes on under a low roof.
-  const natural = (points: Points, much = 0.7) => list.push(way(points, { grain: beds, much }));
+  const natural = (points: Points, much = 0.7) =>
+    list.push(way(mouths(points), { grain: beds, much }));
   natural([
     [-262, -317, -404, 13, 22],
     [-216, -308, -396, 10, 15],
@@ -92,6 +106,15 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
     [94, -594, 7],
   ] as const)
     list.push(pillar([x, z], r, [-318, -215], north));
+  // What used to be the roof lies under the rift, where it came down.
+  for (const [x, z, r] of [
+    [-286, -404, 13],
+    [-152, -398, 14],
+    [-70, -376, 14],
+    [2, -380, 15],
+    [122, -548, 13],
+  ] as const)
+    list.push(...heap([x, z], -319, r));
 
   // Along the top of the slope: a crevasse by itself, and the ways out of it.
   list.push(
@@ -172,7 +195,7 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
   ]);
 
   // A hall by itself in the north-west, half way down.
-  list.push(cavern([[-326, -534, 25, -244, -208]], { ...north, much: 0.8, seed: 331 }));
+  list.push(cavern(rooms('side'), { ...north, much: 0.8, seed: 331 }));
   natural([
     [-322, -245, -518, 7, 11],
     [-312, -266, -484, 6, 10],
@@ -203,7 +226,7 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
 
   // ---- The west -------------------------------------------------------------------------------
   const west = { own: flutes, much: 1 };
-  const gallery = (points: Points) => list.push(way(points, { grain: flutes, much: 0.9 }));
+  const gallery = (points: Points) => list.push(way(mouths(points), { grain: flutes, much: 0.9 }));
   /** Where a roof fell in: a well, with what fell in a heap under it. */
   const well = (x: number, z: number, r: number, floor: number, top = r * 1.7) => {
     const bed = height(x, z);
@@ -212,24 +235,16 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
       ...heap([x, z], floor, r),
     );
   };
-  const rooms: readonly (readonly Room[])[] = [
-    [[-548, -404, 34, -244, -196]],
-    [
-      [-618, -300, 39, -238, -180],
-      [-600, -268, 24, -236, -196],
-    ],
-    [[-606, -156, 33, -178, -134]],
-    [
-      [-578, 20, 42, -243, -176],
-      [-556, 44, 28, -244, -196],
-    ],
-    [
-      [-664, 150, 40, -216, -160],
-      [-640, 176, 24, -214, -178],
-    ],
-    [[-606, 262, 27, -152, -120]],
-  ];
-  for (const [i, each] of rooms.entries()) list.push(cavern(each, { ...west, seed: 341 + 5 * i }));
+  const western = [
+    'west_first',
+    'west_wells',
+    'west_high',
+    'west_low',
+    'west_south',
+    'west_last',
+  ] as const;
+  for (const [i, id] of western.entries())
+    list.push(cavern(rooms(id), { ...west, seed: 341 + 5 * i, wander: 1.5, bench: 6 }));
   gallery([
     [-560, -245, -386, 9, 14],
     [-592, -246, -352, 6, 10],
@@ -307,7 +322,7 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
   ]);
 
   // ---- The south-east -------------------------------------------------------------------------
-  const east = { own: joints, much: 1 };
+  const east = { own: joints, much: 1.7 };
   const crack = (points: readonly Tear[], seed: number) =>
     list.push(crevasse(points, height, { ...east, seed, lip: 4 }));
   crack(
@@ -357,17 +372,11 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
     411,
   );
   list.push(
-    cavern([[266, 518, 26, -243, -204]], { ...east, seed: 416 }),
-    cavern(
-      [
-        [306, 600, 30, -190, -158],
-        [278, 622, 24, -190, -162],
-      ],
-      { ...east, seed: 421 },
-    ),
-    cavern([[298, 690, 35, -244, -200]], { ...east, seed: 426 }),
+    cavern(rooms('crack_foot'), { ...east, seed: 416, wander: 1.4, bench: 5 }),
+    cavern(rooms('crack_hall'), { ...east, seed: 421, wander: 1.4, bench: 5 }),
+    cavern(rooms('crack_low'), { ...east, seed: 426, wander: 1.4, bench: 6 }),
   );
-  const split = (points: Points) => list.push(way(points, { grain: joints, much: 0.9 }));
+  const split = (points: Points) => list.push(way(mouths(points), { grain: joints, much: 0.9 }));
   split([
     [276, -242, 536, 8, 13],
     [290, -224, 562, 6, 10],
@@ -387,7 +396,8 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
 
   // ---- Under the shelf ------------------------------------------------------------------------
   const soft = { own: sandstone, much: 1 };
-  const burrow = (points: Points) => list.push(way(points, { grain: sandstone, much: 0.8, k: 3 }));
+  const burrow = (points: Points) =>
+    list.push(way(mouths(points), { grain: sandstone, much: 0.8, k: 3 }));
   const gap = (points: readonly Tear[], seed: number) =>
     list.push(crevasse(points, height, { ...soft, seed, lip: 5 }));
   const eye = (x: number, z: number, r: number, floor: number) =>
@@ -403,8 +413,8 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
     );
   // By the old works in the north-west, down to the crevasse along the slope.
   list.push(
-    cavern([[-340, -236, 17, -45, -32]], { ...soft, seed: 431 }),
-    cavern([[-324, -294, 17, -68, -53]], { ...soft, seed: 436 }),
+    cavern(rooms('shelf_first'), { ...soft, seed: 431 }),
+    cavern(rooms('shelf_near'), { ...soft, seed: 436 }),
   );
   eye(-352, -222, 5, -41);
   burrow([
@@ -436,8 +446,8 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
     441,
   );
   list.push(
-    cavern([[544, -118, 17, -50, -35]], { ...soft, seed: 446 }),
-    cavern([[582, -86, 21, -63, -44]], { ...soft, seed: 451 }),
+    cavern(rooms('shelf_mouth'), { ...soft, seed: 446 }),
+    cavern(rooms('shelf_east'), { ...soft, seed: 451 }),
   );
   eye(592, -78, 5, -58);
   burrow([
@@ -473,7 +483,7 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
     ],
     456,
   );
-  list.push(cavern([[326, -566, 17, -74, -52]], { ...soft, seed: 461 }));
+  list.push(cavern(rooms('shelf_north'), { ...soft, seed: 461 }));
   natural([
     [316, -73, -570, 6, 9],
     [286, -88, -584, 5, 8],
@@ -500,7 +510,7 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
     ],
     466,
   );
-  list.push(cavern([[-618, -564, 18, -79, -54]], { ...soft, seed: 471 }));
+  list.push(cavern(rooms('shelf_west'), { ...soft, seed: 471 }));
   gallery([
     [-612, -78, -552, 6, 9],
     [-596, -96, -522, 5, 8],
@@ -526,7 +536,7 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
     ],
     476,
   );
-  list.push(cavern([[-604, 618, 19, -77, -56]], { ...soft, seed: 481 }));
+  list.push(cavern(rooms('shelf_south'), { ...soft, seed: 481 }));
   burrow([
     [-598, -77, 606, 6, 9],
     [-584, -82, 574, 4.5, 7],
@@ -549,6 +559,9 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
     [-608, -150, 286, 7, 11],
   ]);
 
+  // Water came through the roofs of the west along cracks, so what it left stands in rows.
+  for (const [id, turn] of rows) list.push(...drops(id, turn));
+
   // Gas has nowhere to go from these.
   for (const { at, r, top } of pockets) list.push(...bell(at, r, top, () => top + 2));
   return list;
@@ -569,3 +582,41 @@ function heap([x, z]: P2, floor: number, r: number): Piece[] {
     );
   });
 }
+
+/** Which way the crack runs that each of the western halls has in its roof. */
+const rows: readonly (readonly [HallsId, number])[] = [
+  ['west_first', 0.5],
+  ['west_wells', 2.2],
+  ['west_high', 1.1],
+  ['west_low', 2.7],
+  ['west_south', 0.2],
+  ['west_last', 1.9],
+];
+/** A row of them through each room of these halls: columns, and pairs that never met. */
+function drops(id: HallsId, turn: number): Piece[] {
+  const out: Piece[] = [];
+  for (const [x, z, r, floor, roof] of rooms(id)) {
+    const many = Math.floor(r / 4.5);
+    for (let i = 0; i < many; i++) {
+      const luck = roll(i, x, z);
+      // They keep to the two ends of the crack: the middle of the hall stays free to swim in.
+      const along = ((i + 0.3 * luck) / (many - 1)) * 2 - 1;
+      if (Math.abs(along) < 0.34) continue;
+      const aside = 5 * (roll(i, z, x) - 0.5);
+      const [c, s] = [Math.cos(turn), Math.sin(turn)];
+      const at: P2 = [x + 0.86 * r * along * c - aside * s, z + 0.86 * r * along * s + aside * c];
+      const kept = [...pockets.map((p) => [p.at[0], p.at[2], p.r + 7] as const), ...standing];
+      if (kept.some(([a, b, far]) => Math.hypot(at[0] - a, at[1] - b) < far)) continue;
+      out.push(dripstone(at, 2 + 2.6 * luck, [floor, roof], roll(i, x, 7) > 0.55));
+    }
+  }
+  return out;
+}
+/** What was there first: two pylons, and what fell in under the wells. */
+const standing: readonly (readonly [x: number, z: number, r: number])[] = [
+  [-610, -150, 20],
+  [-574, 20, 13],
+  [-634, -306, 14],
+  [-594, 40, 14],
+  [-678, 142, 17],
+];

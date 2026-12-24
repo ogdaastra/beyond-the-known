@@ -1,3 +1,4 @@
+import type { Room } from '../../../src/world/deep/halls';
 import { clamp, mix, noise, roll, smooth } from '../noise';
 import { smax, type P2, type Paint, type Piece } from '../shapes';
 import { curve, type Grain } from './sounding-rock';
@@ -20,9 +21,6 @@ function remember<T>(of: (x: number, z: number) => T): (x: number, z: number) =>
   };
 }
 
-/** A round part of a hall: its middle, how far the walls are, its floor and the top of its roof. */
-export type Room = readonly [x: number, z: number, r: number, floor: number, roof: number];
-
 interface Cut {
   readonly own: Grain;
   /** How much of the grain shows. */
@@ -34,7 +32,20 @@ interface Cut {
 /** Rooms that run into each other, all of a piece, under a roof that comes down to the walls. */
 export function cavern(
   rooms: readonly Room[],
-  { own, much = 1, k = 3, seed }: Cut & { readonly seed: number },
+  {
+    own,
+    much = 1,
+    k = 3,
+    seed,
+    wander = 1,
+    bench = 0,
+  }: Cut & {
+    readonly seed: number;
+    /** How far its walls stray from round. */
+    readonly wander?: number;
+    /** Metres that a part of its floor lies higher than the rest, as one step. */
+    readonly bench?: number;
+  },
 ): Piece {
   const column = remember((x, z) => {
     let [wall, all, low, high, wide] = [Infinity, 0, 0, 0, 0];
@@ -52,13 +63,15 @@ export function cavern(
     [low, high, wide] = [low / all, high / all, wide / all];
     const size = clamp(wide / 40, 0.45, 1.2);
     const side =
-      wall + size * (6 * noise(x / 43, seed, z / 43) + 2.4 * noise(x / 18, seed + 1, z / 18));
+      wall +
+      size * wander * (6 * noise(x / 43, seed, z / 43) + 2.4 * noise(x / 18, seed + 1, z / 18));
     const inside = max(0, -side);
     // Silt lies against the walls, and in long low swells in the middle.
     const bed =
       low +
       3 * noise(x / 33, 60, z / 33) +
       1.2 * noise(x / 12, 60, z / 12) +
+      bench * smooth(noise(x / 41, seed + 5, z / 41) + 0.1 * noise(x / 9, seed, z / 9), 0.06, 0.2) +
       9 * size * clamp(1 - inside / (18 * size)) ** 2;
     const arch = 1 - (1 - min(1, inside / (0.85 * wide))) ** 2.2;
     const top =
@@ -84,6 +97,40 @@ export function cavern(
       let rock = smax(side, (y - top) * 0.7, 9);
       if (abs(rock) < 7) rock += much * own(x, y, z);
       return smax(rock, (bed - y) * 0.9, 2.4);
+    },
+  };
+}
+
+/**
+ * What drops of water built before the sea was here: one that hangs from the roof and one that stands
+ * under it. If `joined`, they met a long time ago, and it is a column.
+ */
+export function dripstone(
+  [x0, z0]: P2,
+  r: number,
+  [floor, roof]: readonly [number, number],
+  joined: boolean,
+): Piece {
+  const tall = roof - floor;
+  const wide = r * 2 + 4;
+  const [hangs, stands] = joined ? [0.62, 0.62] : [0.3 + 0.2 * roll(x0, z0, 1), 0.24];
+  return {
+    add: true,
+    k: 3.5,
+    paint: 'rock',
+    box: [x0 - wide, floor - 6, z0 - wide, x0 + wide, roof + 8, z0 + wide],
+    d(x, y, z) {
+      const [dx, dz] = [x - x0, z - z0];
+      const off = hypot(dx, dz);
+      // Every drop ran down the same way as the one before it, so it is fluted all along.
+      const flute = 1 + 0.16 * noise(dx / 2.6 + x0, y / 38, dz / 2.6) + 0.1 * noise(x0, y / 5, z0);
+      const down = (y - (roof - hangs * tall)) / (hangs * tall),
+        up = (floor + stands * tall - y) / (stands * tall);
+      const share = max(down, up);
+      // Both are blunt, and wide where they grow out of the rock.
+      const own = share <= 0 ? share * 6 : r * flute * (0.24 + 0.42 * share + 0.6 * share ** 4);
+      const d = (off - own) * 0.6;
+      return max(d, floor - 6 - y, y - roof - 8);
     },
   };
 }
@@ -161,7 +208,7 @@ export function pillar(
   { own, much = 1 }: Cut,
 ): Piece {
   const [low, high] = [floor - 8, roof + 10];
-  const wide = r * 2.6 + 5;
+  const wide = r * 3.4 + 5;
   const turn = 6.28 * roll(x0, z0, 5);
   return {
     add: true,
@@ -172,12 +219,14 @@ export function pillar(
       const t = (2 * (y - floor)) / (roof - floor) - 1.1;
       const lean = 0.09 * r * t;
       const off = hypot(x - x0 - lean * Math.cos(turn), z - z0 - lean * Math.sin(turn));
+      // It runs out into the floor and the roof, and is thicker on one side than on the other.
       const at =
         r *
-        (0.8 + min(1.7, 0.95 * t * t)) *
-        (1 + 0.24 * noise((x - x0) / 11 + x0, 8, (z - z0) / 11));
-      let d = (off - at) * 0.85;
-      if (abs(d) < 6) d -= much * own(x, y, z);
+        (0.85 + min(2.2, 0.5 * t * t + 0.8 * t ** 6)) *
+        (1 + 0.4 * noise((x - x0) / 14 + x0, y / 60, (z - z0) / 14));
+      let d = (off - at) * 0.7;
+      // The beds hardly show in it: it is only as old as the hall, and water has gone round it.
+      if (abs(d) < 6) d -= 0.3 * much * own(x, y, z);
       return max(d, low - y, y - high);
     },
   };

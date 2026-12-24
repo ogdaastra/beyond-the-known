@@ -4,6 +4,7 @@ import { between, kept, rooting, shade, type Kind, type Spot } from './kind';
 import * as land from './land-forms';
 import * as reef from './reef-forms';
 import * as sea from './sea-forms';
+import * as own from './sounding-forms';
 import * as small from './small-forms';
 
 /** Flat enough to stand on, and out of the reach of the waves. */
@@ -315,6 +316,49 @@ const abyss: readonly Kind[] = [
   },
 ];
 
+/** Only under a roof, in the halls below the slopes. All the light that there is in them is theirs. */
+const caves: readonly Kind[] = [
+  {
+    name: 'hall-beard',
+    form: own.glassbeard,
+    size: [2.2, 13],
+    girth: [0.5, 0.95],
+    tints: [0xffffff, 0x9fe6d2],
+    glow: 0x9ff0e0,
+    keeps: 0.5,
+    stance: 'roof',
+    tries: 22,
+    cluster: [6, 3.2],
+    clear: 0,
+    near: 36,
+    reach: 130,
+    most: 420,
+    stands: true,
+    chance: ({ broad, patch }) => smooth(0.6 * broad + 0.4 * patch, 0.36, 0.5),
+    perch: (jut) => smooth(jut, 0.3, 1.4),
+  },
+  {
+    name: 'hall-rime',
+    form: own.rimeshelf,
+    size: [0.7, 3],
+    girth: [0.9, 1.4],
+    tints: [0xffffff, 0xffc9a0],
+    glow: 0xffd9a0,
+    keeps: 0.35,
+    stance: 'wall',
+    tries: 40,
+    cluster: [9, 3.6],
+    climb: 26,
+    clear: 0,
+    near: 20,
+    reach: 90,
+    most: 520,
+    stands: true,
+    chance: ({ broad, patch }) => smooth(1 - 0.6 * broad - 0.4 * patch, 0.44, 0.58),
+    perch: (jut) => smooth(jut, 0.05, 0.4),
+  },
+];
+
 /** Under the land it is always the same warm evening, and all of it has grown towards one light. */
 const inner: readonly Kind[] = [
   {
@@ -462,6 +506,10 @@ const inner: readonly Kind[] = [
 
 export const farKinds: readonly Kind[] = [
   ...red.map((kind): Kind => ({ ...kind, home: ['the_fracture'] })),
-  ...abyss.map((kind): Kind => ({ ...kind, sea: true, deep: true, home: ['drowned_expanse'] })),
+  ...abyss.map((kind): Kind => ({
+    ...kind,
+    ...{ sea: true, deep: true, home: ['drowned_expanse', 'deep_halls'] },
+  })),
+  ...caves.map((kind): Kind => ({ ...kind, sea: true, deep: true, home: ['deep_halls'] })),
   ...inner.map((kind): Kind => ({ ...kind, home: ['the_hollow'] })),
 ];

@@ -426,7 +426,7 @@ through **A → B → D → C**.
 - `[CANON]` **Layer & misconception arc:** Delivers **Revelation 1 (`ins_rev1_downward_instrument`)**,
   overturning Misconception 1 and recontextualising five Arrival Basin discoveries.
 - `[CANON]` **Physical links:** Continuous swim/climb up to `arrival_basin`; `[PROVISIONAL]` deep
-  abyssal shelf drop-off continuing into `drowned_expanse`.
+  shelf that slopes down into `drowned_expanse`.
 
 ### 8.3 Silent City (`silent_city` — Layer B part 2) `[PROVISIONAL]`
 
@@ -456,7 +456,7 @@ through **A → B → D → C**.
 - `[CANON]` **True function:** Deep-octave abyssal anchoring array bracing the thinnest section of
   Orelis's oceanic crust directly above the Hollow.
 - `[PROVISIONAL]` **Sub-locations (3):**
-  1. _Upper Trench Drop-Off:_ Broad dark-water ledges below `submerged_ruins` where colossal
+  1. _Upper Slope:_ Long dark-water slopes and a crevasse below `submerged_ruins` where colossal
      vertical tension pylons descend out of sight into `#0B182A` abyssal blue and peaceful abyssal
      looms glide along pressure nodes.
   2. _Abyssal Tension Pylons & Pressure Bells:_ Mid-trench diving stations (`puz_expanse_pressure_bell`)

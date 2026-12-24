@@ -103,10 +103,8 @@ chart.forEach((row, k) => {
     } else if (whole) low = Math.min(low, -334);
     const foot = sounding.footOf(x0, z0, x1, z1);
     if (foot !== null) tiles.push({ x, z, low: foot, high: low + 1, under: true, loose: 0.2 });
-    // Nobody sees far down there, so its rock can be drawn more simply.
-    // Round the way further down, somebody comes close enough to see it.
-    const lip = x === 0 && (z === -4 || z === -5);
-    tiles.push({ x, z, low, high, ...(deep && { loose: high > 20 || lip ? 0.12 : 0.3 }) });
+    // Nobody sees far down there, so its rock can be drawn a little more simply.
+    tiles.push({ x, z, low, high, ...(deep && { loose: 0.12 }) });
   });
 });
 

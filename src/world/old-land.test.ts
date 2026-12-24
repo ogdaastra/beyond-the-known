@@ -22,3 +22,21 @@ it('knows which land has sunk since a save was made', () => {
     for (const land of [3, 4]) expect(sameLand(land, [...at]), at.join()).toBe(false);
   expect(sameLand(1, [16, 8, 80])).toBe(false);
 });
+
+it('knows where the drops have become slopes since the fifth', () => {
+  for (const at of [
+    [16, 8, 80],
+    [290, 20, 110],
+    [-120, -16, -150],
+    [600, -20, -300],
+    [-120, -20, 600],
+  ] as const)
+    expect(sameLand(5, [...at]), at.join()).toBe(true);
+  for (const at of [
+    [-100, -81, -290],
+    [-600, -81, 30],
+    [300, -81, 600],
+    [-352, -30, -222],
+  ] as const)
+    for (const land of [2, 3, 4, 5]) expect(sameLand(land, [...at]), at.join()).toBe(false);
+});

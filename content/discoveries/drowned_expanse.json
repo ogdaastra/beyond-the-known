@@ -4,8 +4,8 @@
     "id": "expanse_abyssal_pylon_heads",
     "region": "drowned_expanse",
     "type": "structure",
-    "title": "Pylons in the Drop",
-    "observation": "Towers of dark stone and brown metal stand up out of the deep beside the drop. Each is ribbed on eight sides and collared every twenty metres. The scanner follows this one down for a hundred and forty metres without finding its foot.",
+    "title": "Pylons in the Deep",
+    "observation": "Towers of dark stone and brown metal stand up out of the deep, and the first of them in a crevasse. Each is ribbed on eight sides and collared every twenty metres. The scanner follows this one down for a hundred and forty metres without finding its foot.",
     "trigger": "scan",
     "location": {
       "position": [-63.6, -46.9, -298],
@@ -15,7 +15,7 @@
       "kind": "witness",
       "motif": [4, 1, 0],
       "heading": "No Foot to It",
-      "body": "The wall of the shelf goes down out of the light, and the pylon goes down beside it, collar after collar, each one smaller than the last until there is nothing left to see but the idea of it.",
+      "body": "The crevasse goes down out of the light, and the pylon goes down in it, collar after collar, each one smaller than the last until there is nothing left to see but the idea of it.",
       "caption": "Water ticks against cold metal."
     },
     "relatedDiscoveries": [
@@ -55,7 +55,7 @@
     "observation": "Past a hundred metres down, the receiver needs no tuning. The twelve-second beat fills the water from wall to wall with every overtone clear. Turned about, the needle points along the floor of the deep and in under the land to the south.",
     "trigger": "listen",
     "location": {
-      "position": [-66, -107.3, -340],
+      "position": [-66, -104, -340],
       "radius": 9
     },
     "storyMoment": {
@@ -270,7 +270,7 @@
     "region": "drowned_expanse",
     "type": "artifact",
     "title": "Vanes in the Jet",
-    "observation": "Warm water roars out of a round opening in the wall of the deep, between six metal vanes. The rock round it has been worn into flutes as deep as an arm. The edges of the vanes are still sharp, and there is no crust on them.",
+    "observation": "Warm water roars out of a round opening in the wall of the cave, between six metal vanes. The rock round it has been worn into flutes as deep as an arm. The edges of the vanes are still sharp, and there is no crust on them.",
     "trigger": "scan",
     "location": {
       "position": [-97.7, -168.9, -331.9],

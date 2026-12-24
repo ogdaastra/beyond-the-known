@@ -164,6 +164,7 @@ import { buildShelf } from './world/shelf';
 import { controlsAt, mountBasin, openGround } from './world/basin';
 import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } from './world/city';
 import { cityControls } from './city-controls';
+import { deepGrowth } from './deep-growth';
 import { farControls } from './far-controls';
 import { soundingDangers } from './sounding-dangers';
 import { soundingGrowth, soundingOpen } from './sounding-growth';
@@ -1473,6 +1474,10 @@ async function boot(): Promise<void> {
   if (streamed) {
     const still = () => settings.values.reducedMotion;
     const surface = bundle.regions.filter(({ under }) => !under);
+    const eyeAt = (): Vec3 => {
+      const { x, y, z } = render.camera.position;
+      return [x, y, z];
+    };
     const scenery = new Scenery({
       open: [...keptOpen, ...soundingOpen, ...cupPlaces.map((at) => ({ at, radius: 1.6 }))],
       built: () => [
@@ -1499,10 +1504,9 @@ async function boot(): Promise<void> {
           within: inHollow,
           inside: () => realm?.inside ?? false,
         },
-        ...soundingGrowth(() => {
-          const { x, y, z } = render.camera.position;
-          return [x, y, z];
-        }),
+        ...soundingGrowth(eyeAt),
+        // Last, because the largest of them has the way down to all of those in its floor.
+        ...deepGrowth(eyeAt),
       ],
     });
     systems.push(

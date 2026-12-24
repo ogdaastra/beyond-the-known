@@ -72,6 +72,12 @@ const abyss = {
   vein: hex(0x6c8f8e),
   deep: hex(0x2d4354),
 };
+/** What the deep is cut in. The shelf lies on top of all of it, and is old sand. */
+const strata = {
+  shelf: { face: hex(0x86745b), deep: hex(0x695d50), vein: hex(0xab9571) },
+  west: { face: hex(0x76837b), deep: hex(0x55645f), vein: hex(0xa3ad9b) },
+  broken: { face: hex(0x4d4551), deep: hex(0x34303d), vein: hex(0x85645a) },
+};
 /** Inside, where nothing has ever weathered. */
 const inner = {
   face: hex(0x4c4944),
@@ -134,7 +140,13 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
   // The later regions, each with rock of its own.
   const rust = (1 - near(x, z)) * (1 - smooth(coast(x, z) + 7 * patch, 6, 34));
   const under = share(x, y, z);
-  const deep = (1 - under) * smooth(-y + 5 * patch, 30, 62) * smooth(beyond(x, z), -44, -10);
+  const deep =
+    (1 - under) *
+    Math.max(
+      smooth(-y + 5 * patch, 30, 62) * smooth(beyond(x, z), -44, -10),
+      // Far enough down there is nothing else, whatever lies over it.
+      smooth(-y, 82, 97),
+    );
   if (rust > 0) {
     let iron = lerp(red.face, red.bruise, smooth(series, 0.42, 0.78));
     iron = lerp(iron, red.vein, soft * 0.6 * smooth(series, 0.2, 0.6));
@@ -143,8 +155,13 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
     stone = lerp(stone, iron, rust);
   }
   if (deep > 0) {
-    let cold = lerp(abyss.face, abyss.deep, smooth(series, 0.35, 0.7));
-    cold = lerp(cold, abyss.vein, soft * 0.5);
+    const cut = (of: { face: Rgb; deep: Rgb; vein: Rgb }, bands: number) =>
+      lerp(lerp(of.face, of.deep, smooth(series, 0.35, 0.7)), of.vein, soft * bands);
+    let cold = cut(abyss, 0.5);
+    // Water has gone through the west, and it has hardly any beds left to see.
+    cold = lerp(cold, cut(strata.west, 0.22), smooth(-x + 0.2 * y, 420, 480));
+    cold = lerp(cold, cut(strata.broken, 0.4), smooth(z, 390, 450) * smooth(x, 110, 180));
+    cold = lerp(cold, cut(strata.shelf, 0.4), smooth(y + 5 * patch, -92, -70));
     stone = lerp(stone, cold, deep);
   }
   if (under > 0) {
@@ -156,7 +173,8 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
     stone = lerp(stone, old, under);
   }
   const drip = smooth(noise(x / 2.1, y / 17, z / 2.1), 0.15, 0.55);
-  stone = lerp(stone, colours.damp, 0.5 * drip * (1 - up) * mix(0.35, 1, damp));
+  // Nothing runs down a wall that is under water.
+  stone = lerp(stone, colours.damp, 0.5 * drip * (1 - up) * mix(0.35, 1, damp) * (1 - 0.85 * deep));
   stone = lerp(stone, colours.cave, 0.45 * inside * (1 - 0.8 * Math.max(under, deep, rust)));
 
   let kind: Kind = 'soil';
@@ -229,9 +247,11 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
     floor = lerp(floor, mine(east.bed, east.silt), 0.75 * far);
     floor = lerp(floor, mine(red.bed, red.silt), 0.8 * rust);
     floor = lerp(floor, colours.deep, 0.6 * smooth(-y, 24, 60));
+    // In the deep it goes with the shape: silt where it is level, and barer the steeper it gets.
+    const drift = smooth(up + 0.04 * noise(x / 58, 12, z / 58), 0.8, 0.985);
     floor = lerp(
       floor,
-      lerp(mine(abyss.ground, abyss.silt), abyss.deep, smooth(-y, 90, 300) * 0.6),
+      lerp(lerp(abyss.ground, abyss.silt, 0.8 * drift), abyss.deep, smooth(-y, 90, 300) * 0.6),
       deep,
     );
     floor = lerp(floor, mine(inner.bed, inner.silt), under);
@@ -255,7 +275,7 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
     }
   }
   if (rock > 0.5) kind = inside > 0.45 ? 'cave' : 'rock';
-  const shade = 1 + 0.09 * fleck * (1 - 0.8 * (lie?.share ?? 0));
+  const shade = 1 + 0.09 * fleck * (1 - 0.8 * Math.max(lie?.share ?? 0, deep));
   const [r, g, b] = lerp(ground, stone, rock);
   return [kind, [clamp(r * shade), clamp(g * shade), clamp(b * shade)]];
 }

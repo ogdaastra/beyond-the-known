@@ -34,7 +34,7 @@
     "type": "organism",
     "living": "fauna",
     "title": "Stoop",
-    "observation": "It keeps to the walls of the trench, where the light has gone. Whoever it finds, it circles once, a long way off, and the lamps along its flanks run from the tail to the head. The circles get smaller. Whoever swims off is left alone. Whoever stays is struck once, hard, and then it is gone. It has never been seen to eat what it strikes.",
+    "observation": "It keeps to the water over the crevasses, where the light has gone. Whoever it finds, it circles once, a long way off, and the lamps along its flanks run from the tail to the head. The circles get smaller. Whoever swims off is left alone. Whoever stays is struck once, hard, and then it is gone. It has never been seen to eat what it strikes.",
     "trigger": "scan",
     "relatedDiscoveries": ["expanse_overcasts", "city_cleftjaws"],
     "reveals": ["pat_nodal_phase_interference"],

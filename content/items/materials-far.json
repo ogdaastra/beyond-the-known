@@ -30,7 +30,7 @@
     "stack": 20,
     "icon": "tallow",
     "tint": "#cdf0d8",
-    "source": "Pools on ledges below sixty metres, wherever something down there makes its own light."
+    "source": "Pools in hollows and caves below sixty metres, wherever something down there makes its own light."
   },
   {
     "schemaVersion": 1,
@@ -41,7 +41,7 @@
     "stack": 20,
     "icon": "fathom",
     "tint": "#7e8fd0",
-    "source": "Lies in nests on the floors of the great trench. Only an arc will part them."
+    "source": "Lies in nests on the bed of the deep and in the halls under it. Only an arc will part them."
   },
   {
     "schemaVersion": 1,

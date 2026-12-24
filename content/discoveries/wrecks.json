@@ -60,11 +60,11 @@
     "id": "expanse_laid_up_hull",
     "region": "drowned_expanse",
     "type": "structure",
-    "title": "A Hull on the Brink",
-    "observation": "A hull fifty-two metres long and pointed at both ends stands upright in the sand, a few steps from where the shelf stops. The shell is stone, sawn no thicker than a hand is long and hung on ribs of brown metal. A few plates have slipped, and lie at the foot of it as they came down.",
+    "title": "A Hull on the Slope",
+    "observation": "A hull fifty-two metres long and pointed at both ends stands upright in the sand, on the one level place in a long slope. The shell is stone, sawn no thicker than a hand is long and hung on ribs of brown metal. A few plates have slipped, and lie at the foot of it as they came down.",
     "trigger": "scan",
     "location": {
-      "position": [-161.2, -80.6, -492],
+      "position": [-161.2, -80.6, -452],
       "radius": 13
     },
     "relatedDiscoveries": [
@@ -84,10 +84,10 @@
     "region": "drowned_expanse",
     "type": "artifact",
     "title": "Stones in Cradles",
-    "observation": "Dark stones lie three high in cradles of metal, every one cut to the same curve. Carried on round, it would close into a ring ten metres across, and the pylon over the edge measures ten metres across at its head. The last cradle in the row is empty, and has been swept.",
+    "observation": "Dark stones lie three high in cradles of metal, every one cut to the same curve. Carried on round, it would close into a ring ten metres across, and the pylon further down measures ten metres across at its head. The last cradle in the row is empty, and has been swept.",
     "trigger": "scan",
     "location": {
-      "position": [-151.8, -81, -488.1],
+      "position": [-151.8, -81, -448.1],
       "radius": 6
     },
     "relatedDiscoveries": ["expanse_laid_up_hull", "ruins_slung_block"],
@@ -104,7 +104,7 @@
     "observation": "Six valves are set in the floor of the hull, three to a side, and each is as wide as a bucket. All six stand open. Every handle has been tied back to the nearest rib with a turn of wire, so that it cannot swing shut. There is no mark of a blow anywhere near them.",
     "trigger": "scan",
     "location": {
-      "position": [-158.8, -81, -484.5],
+      "position": [-158.8, -81, -444.5],
       "radius": 5
     },
     "relatedDiscoveries": ["expanse_laid_up_hull", "city_three_boats", "hollow_waiting_boat"],
@@ -121,7 +121,7 @@
     "observation": "Four steps lead up to a floor of long stones under a hood, with one seat on it that faces forward. In front of the seat is a slab with a groove across it, wide enough for a fingertip. It swings from side to side, less each time, and runs out straight. The strap has been folded over the seat.",
     "trigger": "read",
     "location": {
-      "position": [-167, -79, -472.7],
+      "position": [-167, -79, -432.7],
       "radius": 5
     },
     "relatedDiscoveries": ["expanse_laid_up_hull"],
@@ -138,7 +138,7 @@
     "observation": "A dark thing as tall as a doorway stands on three legs, as smooth as lacquer, with no join in it that a lamp can find. Four seconds after each beat it gives the beat back, thinner and a little out of tune. The scanner knows neither the skin nor what is under it. There is no other like it here.",
     "trigger": "listen",
     "location": {
-      "position": [-321.7, -244.5, -531.3],
+      "position": [-321.7, -243.6, -531.3],
       "radius": 8
     },
     "relatedDiscoveries": [],
@@ -155,7 +155,7 @@
     "observation": "A long stone hull lies on the bed in two halves that no longer meet. The gap runs through plates, rails and keel in one flat plane, and the cut ends of the metal shine like a mirror. The northern half has moved two metres along the plane. The valves in both floors were open before that.",
     "trigger": "scan",
     "location": {
-      "position": [162, -80.9, 464.6],
+      "position": [214, -81, 470.6],
       "radius": 9
     },
     "relatedDiscoveries": ["expanse_laid_up_hull"],
