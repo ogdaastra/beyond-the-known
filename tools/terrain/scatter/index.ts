@@ -10,6 +10,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Ground } from '../../../src/world/terrain/ground';
 import { Round } from '../../../src/wildlife/round';
+import { pylons } from '../../../src/world/expanse/plan';
 import { land as shape } from '../land';
 import { animals, roaming, straining, wading } from './animals';
 import { materials, type Rule, type Zone } from './materials';
@@ -28,7 +29,7 @@ const list = (folder: string) =>
   readdirSync(join(content, folder)).filter((file) => file.endsWith('.json'));
 const round = (v: number, by = 10) => Math.round(v * by) / by;
 
-/** Finds and wrecks, which need room round them, and the landing itself. */
+/** Finds and wrecks, which need room round them, the landing itself, and what is built in the sea. */
 function reserved(): Place[] {
   const out: Place[] = [
     [16, 8, 80, 4],
@@ -45,6 +46,8 @@ function reserved(): Place[] {
       below?: number;
     }[])
       out.push([at[0], below ?? NaN, at[1], 4]);
+  // They are about this wide where they come out of the ground.
+  for (const { x, z, r } of pylons) out.push([x, NaN, z, 1.62 * r + 1.4]);
   return out;
 }
 
