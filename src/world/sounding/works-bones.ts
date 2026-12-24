@@ -363,6 +363,34 @@ function away({ at, turn, size }: Lain, line: readonly (readonly [number, number
   };
 }
 
+/** All of the ground that a body lay on, as far as the bank round it, and just over that ground. */
+export function bed(world: Pick<World, 'heightAt'>, lain: Lain, lowest = -Infinity) {
+  const { at, size } = lain;
+  const from = away(lain, outline(false));
+  const [step, reach] = [0.7, size * (LONG / 2 + 1)];
+  const [vertices, indices]: [number[], number[]] = [[], []];
+  const n = Math.ceil((2 * reach) / step);
+  const corners = new Map<number, number>();
+  const corner = (i: number, j: number) => {
+    const key = i * (n + 1) + j;
+    let made = corners.get(key);
+    if (made === undefined) {
+      corners.set(key, (made = corners.size));
+      const [x, z] = [at[0] - reach + i * step, at[2] - reach + j * step];
+      vertices.push(x, (world.heightAt(x, z, at[1] + 3) ?? at[1]) + 0.35, z);
+    }
+    return made;
+  };
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < n; j++) {
+      const [x, z] = [at[0] - reach + (i + 0.5) * step, at[2] - reach + (j + 0.5) * step];
+      if (from(x, z) > 0.8 || (world.heightAt(x, z, at[1] + 3) ?? at[1]) < lowest) continue;
+      const [a, b, c, d] = [corner(i, j), corner(i, j + 1), corner(i + 1, j + 1), corner(i + 1, j)];
+      indices.push(a, b, c, a, c, d);
+    }
+  return { vertices: new Float32Array(vertices), indices: new Uint32Array(indices) };
+}
+
 /** Salt dries in plates that push against one another: how near this is to where two of them meet. */
 function seam(x: number, z: number): number {
   const wide = 2.6;

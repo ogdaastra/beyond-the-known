@@ -10,6 +10,7 @@ import {
   Vector3,
 } from 'three';
 import type { Vec3 } from '../../contracts';
+import { hitshape } from '../../core/hitbox';
 import { Mason, stone, tone, type CityServices } from '../city/mason';
 import { put } from '../city/stands';
 import { footing, Form, mix, rope, roll, round, turned, type Piece } from './works-forms';
@@ -17,6 +18,8 @@ import { boom, HOOK, hung, lengths, order, seat, stand, well } from './works-pla
 
 const { exp, min, PI, sin } = Math;
 const metal = () => stone(0x141a1e);
+
+const SKIN = 'sounding_shed_skin';
 
 /** The arm that the second line goes out over the hole by. */
 function layBoom(services: CityServices) {
@@ -27,6 +30,7 @@ function layBoom(services: CityServices) {
   const { tip } = boom;
   const back = mix(at, tip, -0.42);
   const heel: Vec3 = [back[0], footing(world, back[0], at[1], back[2]) - 0.3, back[2]];
+  m.mark(SKIN);
   m.within([x, z], () => {
     m.block([at[0], at[1] + 0.05, at[2]], [0.8, 0.35, 0.95], tone.deep);
     for (const side of [-0.7, 0.7])
@@ -55,8 +59,7 @@ function layBoom(services: CityServices) {
     tone.bright,
     { sides: 14 },
   );
-  const off = m.build('sounding-boom', services, metal());
-  return off;
+  return m.build('sounding-boom', services, metal());
 }
 
 /** The second line, from the arm down to the floor under the hole. */
@@ -81,7 +84,7 @@ function layDrop(services: CityServices) {
 }
 
 /** A sheet of cast skin, in the shape of the fin that it came off. */
-function laySkin({ render }: CityServices) {
+function laySkin({ render, physics }: CityServices) {
   const form = new Form();
   const [across, along] = [16, 40];
   const long = 9.5;
@@ -133,6 +136,8 @@ function laySkin({ render }: CityServices) {
   skin.position.fromArray(hook);
   skin.rotation.y = 0.35;
   render.add(skin, 'world');
+  // It sways by half a metre at its tip and less above, so its shape stays where it hangs.
+  const drop = hitshape(physics, SKIN, skin);
   return {
     sway(seconds: number, still: boolean) {
       const t = still ? 0 : seconds;
@@ -140,6 +145,7 @@ function laySkin({ render }: CityServices) {
       skin.rotation.z = 0.035 * sin(t * 0.37 + 1);
     },
     off() {
+      drop();
       render.remove(skin);
       geometry.dispose();
       material.dispose();
@@ -201,6 +207,7 @@ function layStand(services: CityServices) {
 
   const [bx, by, bz] = seat.at;
   const bench: Vec3 = [bx, footing(world, bx, by, bz), bz];
+  m.mark('sounding_watch_seat');
   m.within([x, z], () => {
     m.block(put(bench, seat.turn, 0, 0.2, -0.1), [0.62, 0.24, 0.28], tone.slate, {
       turn: seat.turn,

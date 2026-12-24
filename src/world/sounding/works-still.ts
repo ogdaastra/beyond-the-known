@@ -1,12 +1,14 @@
 import { InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
-import type { ColliderHandle, Vec3 } from '../../contracts';
+import { entityId, type ColliderHandle, type Vec3 } from '../../contracts';
+import { hitfaces, hitshape } from '../../core/hitbox';
 import { Mason, stone, tone, type CityServices } from '../city/mason';
-import { bones, LONG, print, solidBones } from './works-bones';
+import { bed, bones, LONG, print, solidBones } from './works-bones';
 import { footing, Form, mix, roll, rope, round, turned, type Piece } from './works-forms';
 import { show } from './works-kilns';
 import { boom, EMPTY, places, ring, spoke } from './works-plan';
 
 const { PI, sin } = Math;
+const PIPES = 'sounding_throat_pipes';
 /** From the middle of the ring to the middle of one that lies in it. */
 export const OUT = ring.head + LONG / 2;
 
@@ -61,12 +63,16 @@ function layBones({ render, physics, world }: CityServices) {
         group: 'static',
         position: [0, 0, 0],
         shape: { kind: 'trimesh', vertices: new Float32Array(at), indices: new Uint32Array(faces) },
+        userData: entityId(PIPES),
       }),
     );
   });
   mesh.computeBoundingSphere();
   render.add(mesh, 'world');
+  // It is the same in all of them, so any bone of any of them will do.
+  const drop = hitshape(physics, PIPES, mesh);
   return () => {
+    drop();
     for (const each of solid) physics.removeCollider(each);
     render.remove(mesh);
     mesh.dispose();
@@ -79,11 +85,15 @@ function layBones({ render, physics, world }: CityServices) {
 function layEmpty(services: CityServices) {
   const form = new Form();
   const facing = EMPTY + PI;
-  for (const [i, size] of [0.36, 0.56, 0.78, 1.02].entries()) {
-    // All of them with the jaws in the same place.
+  const sizes = [0.36, 0.56, 0.78, 1.02];
+  // All of them with the jaws in the same place.
+  const middle = (size: number): Vec3 => {
     const [x, z] = spoke(EMPTY, ring.head + (size * LONG) / 2);
+    return [x, ring.y, z];
+  };
+  for (const [i, size] of sizes.entries())
     print(form, services.world, {
-      at: [x, ring.y, z],
+      at: middle(size),
       turn: facing + 0.03 * sin(i * 2.4),
       size,
       notched: true,
@@ -91,8 +101,14 @@ function layEmpty(services: CityServices) {
       wide: 0.7 + 0.12 * i,
       colour: 0x959b93,
     });
-  }
-  return show(services, 'sounding-empty', form, 0x080a09);
+  const off = show(services, 'sounding-empty', form, 0x080a09);
+  const size = Math.max(...sizes);
+  const { vertices, indices } = bed(services.world, { at: middle(size), turn: facing, size });
+  const drop = hitfaces(services.physics, 'sounding_empty_place', vertices, indices);
+  return () => {
+    drop();
+    off();
+  };
 }
 
 /** What was let down the straight hole, and where it has been carried to. */
@@ -101,6 +117,7 @@ function layEar(services: CityServices) {
   const m = new Mason();
   const { x, y, z } = ring;
   const at: Vec3 = [x, footing(world, x, y, z), z];
+  m.mark('sounding_ear');
   m.within([x, z], () => {
     // It stands on its rim, a little to one side, held up by what was pushed under it.
     const lean: Vec3 = [0.12, 1, -0.07];
@@ -141,6 +158,7 @@ function layEar(services: CityServices) {
       );
     }
   });
+  m.mark(null);
   // The line goes back over the floor, through the gap, to the foot of the hole.
   const { tip } = boom;
   const start: Vec3 = [tip[0] - 0.4, -742, tip[2]];

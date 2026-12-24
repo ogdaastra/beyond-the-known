@@ -1,25 +1,29 @@
 import { DoubleSide, Mesh, MeshLambertMaterial } from 'three';
-import type { Vec3 } from '../../contracts';
+import { entityId, type Vec3 } from '../../contracts';
+import { hitfaces, hitshape } from '../../core/hitbox';
 import type { CityServices } from '../city/mason';
-import { crust } from './works-bones';
+import { bed, crust } from './works-bones';
 import { footing, Form, roll, round, type Piece } from './works-forms';
 import { prints, rib } from './works-plan';
 
 const { PI, sin } = Math;
 
-/** One mesh of shared corners, and what takes it away again. */
+/** One mesh of shared corners, and what takes it away again. All of it is the find, if there is one. */
 export function show(
-  { render }: Pick<CityServices, 'render'>,
+  { render, physics }: CityServices,
   name: string,
   form: Form,
   emissive: number,
+  find?: string,
 ): () => void {
   const geometry = form.geometry();
   const material = new MeshLambertMaterial({ vertexColors: true, emissive, side: DoubleSide });
   const mesh = new Mesh(geometry, material);
   mesh.name = name;
   render.add(mesh, 'world');
+  const drop = find && hitshape(physics, find, mesh);
   return () => {
+    if (drop) drop();
     render.remove(mesh);
     geometry.dispose();
     material.dispose();
@@ -31,6 +35,7 @@ function layRib(services: CityServices) {
   const { world, physics } = services;
   const form = new Form();
   const { x, y, z } = rib;
+  const find = 'sounding_grown_over_rib';
   const reach = 7.4;
   const along = (t: number): Vec3 => [
     x + t * reach,
@@ -58,13 +63,14 @@ function layRib(services: CityServices) {
         { sides: 11, light: () => 0.85 + 0.3 * roll(side, k) },
       );
     }
-  const off = show(services, 'sounding-rib', form, 0x14100c);
+  const off = show(services, 'sounding-rib', form, 0x14100c, find);
   const solid = [-1, 1].map((side) => {
     const at = arch[side < 0 ? 2 : 12] ?? [x, y, z];
     return physics.addCollider({
       group: 'static',
       position: at,
       shape: { kind: 'sphere', radius: 0.7 },
+      userData: entityId(find),
     });
   });
   return () => {
@@ -102,7 +108,16 @@ function layPrints(services: CityServices) {
       },
     ],
   });
-  return show(services, 'sounding-salt', form, 0x1c1a18);
+  const off = show(services, 'sounding-salt', form, 0x1c1a18);
+  // Only where they lay. The rest of the salt is salt.
+  const drops = [large, small].map((lain) => {
+    const { vertices, indices } = bed(services.world, lain, brine - 0.7);
+    return hitfaces(services.physics, 'sounding_salt_prints', vertices, indices);
+  });
+  return () => {
+    for (const drop of drops) drop();
+    off();
+  };
 }
 
 export const inTheKilns: readonly Piece[] = [

@@ -16,6 +16,7 @@ function layReel(services: CityServices) {
   const { turn } = reel;
   const [x, y, z] = reel.at;
   const at: Vec3 = [x, footing(world, x, y, z), z];
+  m.mark('expanse_long_line_reel');
   m.within([x, z], () => {
     for (const side of [-1, 1]) {
       for (const [out, lean] of [
@@ -83,9 +84,16 @@ function layReel(services: CityServices) {
     const [px, pz] = [x + (ex - x) * t, z + (ez - z) * t];
     line.push([px, footing(world, px, LIP - 5, pz, 9) + (t < 0.2 ? 0.5 : 0.12), pz]);
   }
-  line.push(firstLine.knee, [hx, firstLine.from, hz], [hx, firstLine.from - 9, hz]);
   m.within([x, z], () => {
     rope(m, line);
+    // Whoever is under the edge has not seen the drum.
+    m.mark(null);
+    rope(m, [
+      line.at(-1) ?? firstLine.knee,
+      firstLine.knee,
+      [hx, firstLine.from, hz],
+      [hx, firstLine.from - 9, hz],
+    ]);
   });
   return m.build('sounding-reel', services, metal());
 }
@@ -100,6 +108,7 @@ function layLead(services: CityServices) {
   const [dx, dz] = [x - cone.x, z - cone.z];
   const out = hypot(dx, dz);
   const way: Vec3 = [(-dx / out) * 0.86, 0.62, (-dz / out) * 0.86];
+  m.mark('sounding_lead');
   const foot: Vec3 = [
     at[0] + (dx / out) * 0.6,
     footing(world, at[0] + (dx / out) * 0.6, at[1], at[2] + (dz / out) * 0.6) + 0.2,
@@ -156,12 +165,10 @@ function layLead(services: CityServices) {
       const [px, pz] = [hx + r * cos(a), hz + r * sin(a)];
       return [px, footing(world, px, at[1], pz, 6) + 0.07 + i * 0.012, pz];
     });
-    rope(m, [
-      [hx, firstLine.from - 9, hz],
-      [hx, at[1] + 3, hz],
-      ...coil,
-      [foot[0], foot[1] + 0.02, foot[2]],
-    ]);
+    const low: Vec3 = [hx, at[1] + 3, hz];
+    rope(m, [low, ...coil, [foot[0], foot[1] + 0.02, foot[2]]]);
+    m.mark(null);
+    rope(m, [[hx, firstLine.from - 9, hz], low]);
   });
   return m.build('sounding-lead', services, metal());
 }
@@ -214,6 +221,7 @@ function layLedge(services: CityServices) {
   const { world } = services;
   const m = new Mason();
   const [sx, sy, sz] = slab.at;
+  m.mark('sounding_first_slab');
   m.within([sx, sz], () => {
     relief(
       m,
@@ -223,6 +231,7 @@ function layLedge(services: CityServices) {
       rows,
     );
   });
+  m.mark('sounding_listening_horn');
   const [x, y, z] = horn.at;
   const at: Vec3 = [x, footing(world, x, y, z), z];
   const [dx, dy, dz] = [horn.aim[0] - x, horn.aim[1] - y, horn.aim[2] - z];
