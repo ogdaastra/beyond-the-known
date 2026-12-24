@@ -10,6 +10,11 @@ export type Bus =
 
 /** What is left of the world at its quietest. Not nothing: nothing sounds like a fault. */
 const FLOOR = 0.03;
+/**
+ * A browser makes everything under the limit louder by this much, to make up for what is over it. Taking
+ * it back from all but the roars leaves everyday sound as it was, and them half as loud again.
+ */
+const EVERYDAY = 1 / 1.56;
 const OPEN = 20000;
 const SHUT = 240;
 
@@ -49,8 +54,9 @@ export class Desk {
     private readonly context: BaseAudioContext,
     level: number,
   ) {
-    const gain = (to: AudioNode) => {
+    const gain = (to: AudioNode, level = 1) => {
       const node = context.createGain();
+      node.gain.value = level;
       node.connect(to);
       return node;
     };
@@ -84,15 +90,15 @@ export class Desk {
     over.connect(little);
     little.connect(this.master);
 
-    this.near = gain(all);
+    this.near = gain(all, EVERYDAY);
     this.loud = gain(all);
-    this.music = gain(this.master);
+    this.music = gain(this.master, EVERYDAY);
     this.murk = context.createBiquadFilter();
     this.murk.type = 'lowpass';
     this.murk.frequency.value = OPEN;
     this.murk.Q.value = 0.2;
     this.murk.connect(all);
-    this.world = gain(this.murk);
+    this.world = gain(this.murk, EVERYDAY);
   }
 
   bus(name: Bus): GainNode {
@@ -108,7 +114,7 @@ export class Desk {
     if (quiet === this.quiet || (quiet && Math.abs(quiet - this.quiet) < 0.004)) return;
     this.quiet = quiet;
     const now = this.context.currentTime;
-    this.world.gain.setTargetAtTime(worldLevel(quiet), now, 0.25);
+    this.world.gain.setTargetAtTime(EVERYDAY * worldLevel(quiet), now, 0.25);
     this.murk.frequency.setTargetAtTime(worldEdge(quiet), now, 0.25);
   }
 

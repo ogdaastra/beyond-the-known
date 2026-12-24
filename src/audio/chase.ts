@@ -254,7 +254,7 @@ export async function writeChase(root: number): Promise<Written> {
   };
 }
 
-const LEVELS = { low: 0.4, high: 0.22, horns: 0.42 } as const;
+const LEVELS = { low: 1.3, high: 0.6, horns: 0.95 } as const;
 /** The horns are heard out before anything starts to run. */
 const HELD = 1.5;
 

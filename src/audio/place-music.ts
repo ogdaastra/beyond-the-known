@@ -204,7 +204,7 @@ export function tuning(region: string | null): number {
 }
 
 /** Level of all of it together, under the wind and the sea. */
-const FULL = 1.35;
+const FULL = 2.2;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const ease = (value: number) => {
@@ -319,6 +319,8 @@ class PlaceVoice {
         const string = ctx.createOscillator();
         string.type = i < 2 ? 'triangle' : 'sawtooth';
         string.frequency.value = frequency + drift;
+        // All of it is slow, and once every few milliseconds costs a third of once a sample.
+        string.detune.automationRate = string.frequency.automationRate = 'k-rate';
         this.sag.connect(string.detune);
         this.sway.connect(string.detune);
         this.strings.push({ pitch: string.frequency, note: i, drift });

@@ -198,7 +198,8 @@ export class OwnSounds implements GameSystem {
   /** The bubbles keep time. This only gives each breath its sound. */
   readonly breathe = (out: boolean, effort: number): void => {
     const hard = effort > 0.5 || this.short;
-    const volume = 0.55 + 0.45 * Math.max(effort, this.short ? 1 : 0, this.explorer.fear?.() ?? 0);
+    const volume =
+      0.55 + 0.45 * Math.max(effort, this.short ? 1 : 0, 0.6 * (this.explorer.fear?.() ?? 0));
     if (!out) {
       this.play(hard ? 'dive_in_hard' : 'dive_in', volume);
       return;

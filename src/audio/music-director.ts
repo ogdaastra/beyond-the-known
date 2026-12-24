@@ -253,7 +253,14 @@ export class MusicDirector implements GameSystem {
     // It takes a moment to be sure that it has let them go.
     this.peril = situation.hunted();
     if (this.peril) this.hunted = 2.5;
-    else this.hunted = Math.max(0, this.hunted - dt);
+    else if (this.hunted > 0) {
+      this.hunted -= dt;
+      if (this.hunted <= 0) {
+        // Let go. That is worth more than any strain that is left of it.
+        this.settle();
+        this.want('relief', 9);
+      }
+    }
     const strain = survival?.strain ?? null;
     this.scare = Math.max(0, this.scare - dt * 0.03);
     const signs = [

@@ -54,6 +54,11 @@ export class Warden {
     return NOTICE * showing(sea.visitor, lit(sea.lamps, at) > 0.05);
   }
 
+  /** It has only just thrown somebody out, and has nothing more to say. */
+  get tired(): boolean {
+    return this.mood === 'leaving' || (this.spent > 0 && this.mood !== 'warning');
+  }
+
   /** What it makes of the explorer, in a word. */
   get stage(): Stage {
     if (this.mood === 'charging' || this.mood === 'warning') return this.mood;

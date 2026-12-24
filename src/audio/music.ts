@@ -34,6 +34,8 @@ export class Music implements SoundLayer {
   private strain: Strain | null = null;
   private strained = 0;
   private readonly chase = new Chase();
+  /** It was not written in time. Horns that come after the roar are worse than none. */
+  private missed = false;
 
   connect(
     context: AudioContext,
@@ -144,6 +146,7 @@ export class Music implements SoundLayer {
     const { context: ctx, mix, chase } = this;
     if (!ctx || !mix) return false;
     if (!level || !this.level) {
+      this.missed = false;
       if (chase.running) {
         chase.stop(ctx, 4);
         this.makeRoom(6, 0);
@@ -151,7 +154,10 @@ export class Music implements SoundLayer {
       return false;
     }
     if (!chase.running) {
-      if (!chase.start(ctx, mix)) return false;
+      if (this.missed || !chase.start(ctx, mix)) {
+        this.missed = true;
+        return false;
+      }
       this.stop(0.4);
       this.caption('Music · horns, and drums that run.');
     }

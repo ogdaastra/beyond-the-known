@@ -103,8 +103,8 @@ And across all of them:
 
 ## Sound and music
 
-- **A sound for every region,** with its own ambience, animals, caves and silences. Sound tells distance,
-  scale and danger.
+- **Sound that shapes a dive.** The sea draws back before anything large, and only what is right beside you
+  roars. Every new animal, cave and region gets a voice, an echo and a silence of its own in the same way.
 
 ## The mystery
 

@@ -46,6 +46,19 @@ it('sends the small ones off first, and roars once at whoever comes close', () =
   expect(news).toEqual(['comes', 'roars', 'comes', 'roars']);
 });
 
+it('does not hold its breath for one that only goes by', () => {
+  const hail = new Hail(48, 15);
+  hail.meet(60, 0);
+  hail.meet(40, 1);
+  expect(hail.over).toBe(false);
+  for (let now = 2; now < 50; now++) hail.meet(36, now);
+  expect(hail.over).toBe(true);
+  // Unless one of them comes closer after all.
+  hail.meet(28, 51);
+  expect(hail.over).toBe(false);
+  expect(hail.meet(12, 53)).toBe('roars');
+});
+
 it('waits for the moment to speak', () => {
   const hail = new Hail(48, 15);
   expect(hail.meet(10, 0, true)).toBe('comes');

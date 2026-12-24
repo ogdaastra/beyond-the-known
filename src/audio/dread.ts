@@ -150,7 +150,8 @@ export class Dread implements GameSystem {
           if (one.mood === 'striking') this.hunted = 1;
           else if (one.mood === 'warning') this.hunted = max(this.hunted, 0.3);
         }
-        close = max(close, hushOf(one));
+        // With their head out of the water they have a sky again.
+        close = max(close, hushOf(one) * (around.depth > 0 ? 1 : 0.45));
       }
     // Once it has roared the time for being quiet is over, for as long as it is still after somebody.
     this.calm = danger ? 0 : this.calm + dt;
@@ -179,7 +180,7 @@ export class Dread implements GameSystem {
       this.wanted = max(this.wanted, 0.82);
       return;
     }
-    this.voiceIn = (125 - 75 * this.gloom) * (0.65 + 0.8 * this.random());
+    this.voiceIn = (108 - 68 * this.gloom) * (0.65 + 0.8 * this.random());
   }
 
   /** Something far away, and as a rule from where something really is. */

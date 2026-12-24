@@ -62,7 +62,7 @@ export const chances: Readonly<
   the_hollow: ['sea_drops', 9, 30],
 };
 
-const LOUD = 0.16;
+const LOUD = 0.42;
 
 export interface Swimming {
   /** 0 out of the water, or in a place that has a voice of its own. Less through a hull. */
@@ -120,10 +120,12 @@ export class Waters implements SoundLayer {
     out.connect(output);
     const sources: AudioScheduledSourceNode[] = [];
     const sheet = hush(ctx, 131, 7.7);
-    const band = (type: BiquadFilterType, from: number, side: number) => {
+    const band = (type: BiquadFilterType, from: number, side: number, pace = 1) => {
       const source = ctx.createBufferSource();
       source.buffer = sheet;
       source.loop = true;
+      // No two of them are ever at the same place in it twice.
+      source.playbackRate.value = pace;
       source.start(0, from);
       sources.push(source);
       const filter = ctx.createBiquadFilter();
@@ -147,19 +149,29 @@ export class Waters implements SoundLayer {
       return { rate: slow.frequency, reach: depth.gain, share };
     };
     const surge = band('lowpass', 0, 0);
-    const [left, right] = [band('bandpass', 1.9, -0.6), band('bandpass', 4.4, 0.6)];
-    const edge = band('bandpass', 3.1, 0.2);
+    const [left, right] = [band('bandpass', 1.9, -0.6, 0.89), band('bandpass', 4.4, 0.6, 1.07)];
+    const edge = band('bandpass', 3.1, 0.2, 0.94);
     edge.filter.Q.value = 0.5;
-    const rings = [band('bandpass', 5.3, -0.45), band('bandpass', 0.8, 0.45)];
+    const rings = [band('bandpass', 5.3, -0.45, 0.41), band('bandpass', 0.8, 0.45, 0.47)];
     for (const { filter } of rings) filter.Q.value = 55;
-    const claws = ctx.createBufferSource();
-    claws.buffer = crackling(ctx);
-    claws.loop = true;
-    claws.start();
-    sources.push(claws);
     const crackle = ctx.createGain();
     crackle.gain.value = 0;
-    claws.connect(crackle).connect(out);
+    crackle.connect(out);
+    const rocks = crackling(ctx);
+    for (const [pace, side] of [
+      [1, -0.7],
+      [0.83, 0.7],
+    ] as const) {
+      const claws = ctx.createBufferSource();
+      claws.buffer = rocks;
+      claws.loop = true;
+      claws.playbackRate.value = pace;
+      const place = ctx.createStereoPanner();
+      place.pan.value = side;
+      claws.connect(place).connect(crackle);
+      claws.start();
+      sources.push(claws);
+    }
     return {
       ...{ out, sources, surge, left, right, edge, rings, crackle: crackle.gain },
       sways: [surge, left, right, edge].map(({ level }, i) =>

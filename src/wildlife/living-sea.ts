@@ -477,7 +477,8 @@ export class LivingSea implements GameSystem {
       const nose = one.spine[0];
       const hail = (this.hails[this.giants.indexOf(one)] ??= new Hail(52, 17));
       const news = nose ? hail.meet(one.far, sea.time) : null;
-      if (nose && news) this.services?.bus.emit('wildlife:alarm', { position: [...nose], metres: 54 });
+      if (nose && news)
+        this.services?.bus.emit('wildlife:alarm', { position: [...nose], metres: 54 });
       if (nose && news === 'roars') this.sing('giant_roar', nose, 60);
       // Nothing from it while somebody comes closer, until it is time.
       const held = one.far < 64 && !hail.spoken;
@@ -683,13 +684,13 @@ export class LivingSea implements GameSystem {
       if (far < 95)
         all.push({
           ...{ at: spine[0] ?? position, far, hush: [64, 26], minds: false },
-          mood: this.hails[i]?.spoken ? 'spent' : 'calm',
+          mood: this.hails[i]?.over ? 'spent' : 'calm',
         });
     });
-    for (const { rover, mood, stage, seated } of this.wardens) {
+    for (const { rover, mood, stage, seated, tired } of this.wardens) {
       const far = seated ? apart(rover.position, position) : Infinity;
       if (far > 36) continue;
-      const now = mood === 'charging' ? 'striking' : mood === 'leaving' ? 'spent' : null;
+      const now = mood === 'charging' ? 'striking' : tired ? 'spent' : null;
       const calm = stage === 'wary' || stage === 'warning' ? stage : 'calm';
       all.push({ at: rover.position, far, hush: [24, 12], mood: now ?? calm, minds: true });
     }

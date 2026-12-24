@@ -229,7 +229,7 @@ export class DeepLife implements GameSystem {
     if (great && great.far < 120)
       all.push({
         ...{ at: great.throat, far: great.far, hush: [78, 30], minds: false },
-        mood: this.hail.spoken ? 'spent' : 'calm',
+        mood: this.hail.over ? 'spent' : 'calm',
       });
     for (const [list, hush] of [
       [this.latelights, [22, 9]],
@@ -300,7 +300,8 @@ export class DeepLife implements GameSystem {
     const news = this.hail.meet(far, cast.time.value, held);
     if (news === 'comes') this.alarm(throat, 60);
     if (news === 'roars') this.roar('great_sigh', throat, 2.6);
-    if (far < 32 && this.hail.spoken) cast.sing('great_passes', throat, 120);
+    if (far < 32 && this.hail.spoken && this.due('passes', 45))
+      cast.sing('great_passes', throat, 120);
     if (!giant.visible) return;
     spine.forEach((joint, i) => laid.skinSpine.value[i]?.fromArray(joint));
     sides.forEach((side, i) => laid.skinSides.value[i]?.fromArray(side));

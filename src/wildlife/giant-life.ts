@@ -233,7 +233,7 @@ export class GiantLife implements GameSystem {
     const add = (one: object, habit: GiantHabit, at: Vec3, far: number) => {
       const hush = HUSH[habit];
       if (far > hush[0] * 1.5) return;
-      const mood = this.hails.get(one)?.spoken ? 'spent' : 'calm';
+      const mood = this.hails.get(one)?.over ? 'spent' : 'calm';
       all.push({ at, far, hush, mood, minds: false });
     };
     for (const one of this.hoopbacks) add(one, 'walks_shelf', one.position, one.far);
@@ -444,7 +444,8 @@ export class GiantLife implements GameSystem {
     const near = over as Overcast | null;
     const shades = !!near && near.far < 70 && sea.dark < 0.95;
     if (near && shades) {
-      if (near.shades(cast.eye) > 0.5) cast.sing('over_shade', near.position, 90);
+      if (near.shades(cast.eye) > 0.5 && this.due('shade', 14))
+        cast.sing('over_shade', near.position, 90);
       const sun = sky?.sun ?? [0, 1, 0];
       const fall = min(14, max(0, near.position[1] - cast.eye[1]) + 4);
       const slant = (fall * 0.55) / max(0.6, sun[1]);
