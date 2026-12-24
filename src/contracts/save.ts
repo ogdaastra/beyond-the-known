@@ -14,6 +14,7 @@ export const SAVE_ENVELOPE_VERSION = 1 as const;
 export type SaveSectionKey =
   | 'player'
   | 'discovery'
+  | 'findings'
   | 'world'
   | 'puzzles'
   | 'settings'

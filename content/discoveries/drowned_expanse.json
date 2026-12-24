@@ -11,11 +11,8 @@
       "position": [-63.6, -46.9, -298],
       "radius": 11
     },
-    "chapter": 6,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 6,
-      "order": 30,
       "motif": [4, 1, 0],
       "heading": "No Foot to It",
       "body": "The wall of the shelf goes down out of the light, and the pylon goes down beside it, collar after collar, each one smaller than the last until there is nothing left to see but the idea of it.",
@@ -31,10 +28,10 @@
     "id": "expanse_abyssal_looms",
     "region": "drowned_expanse",
     "type": "organism",
+    "living": "fauna",
     "title": "Abyssal Loom",
     "observation": "An animal thirty metres long, nearly all of it a curtain of clear threads. It swims a slow round at one depth and strains the water as it goes. Whenever the deep beat peaks, the whole curtain folds and opens again.",
     "trigger": "scan",
-    "chapter": 6,
     "relatedDiscoveries": [
       "expanse_trench_signal_surge",
       "fracture_still_motes",
@@ -56,11 +53,8 @@
       "position": [-66, -107.3, -340],
       "radius": 9
     },
-    "chapter": 6,
     "storyMoment": {
       "kind": "listen",
-      "chapter": 6,
-      "order": 31,
       "motif": [0, 2, 3],
       "heading": "All of It at Once",
       "body": "What was a mutter in the rock at the landing is a chord here. It arrives through the chest before it reaches the ears, stays for as long as a held breath, and goes away to the south.",
@@ -68,7 +62,7 @@
     },
     "relatedDiscoveries": ["expanse_abyssal_looms"],
     "reveals": ["pat_liquid_coupling", "pat_radial_pulse_sync"],
-    "prerequisites": ["basin_subterranean_hum"],
+    "prerequisites": [],
     "spoilerTier": 2
   },
   {
@@ -76,6 +70,7 @@
     "id": "expanse_silt_weaver_rims",
     "region": "drowned_expanse",
     "type": "organism",
+    "living": "fauna",
     "title": "Silt Weavers",
     "observation": "Chalky tubes as thick as a finger, laid in fans across the stone of the pylon, with a feathered head drawing in and out of each. The fans end in a line as straight as a ruled one, a hand from the metal. Nothing grows past it.",
     "trigger": "scan",
@@ -83,7 +78,6 @@
       "position": [-119.5, -138.9, -383.5],
       "radius": 9
     },
-    "chapter": 6,
     "relatedDiscoveries": [
       "expanse_tension_anchor_collars",
       "expanse_pressure_bell_valves",
@@ -105,7 +99,6 @@
       "position": [-64, -176, -372],
       "radius": 17
     },
-    "chapter": 6,
     "relatedDiscoveries": ["expanse_warm_vent_luminance"],
     "reveals": ["pat_radial_pulse_sync", "pat_hollow_mass_anomaly"],
     "prerequisites": [],
@@ -123,11 +116,8 @@
       "position": [-67.5, -71, -298.6],
       "radius": 5
     },
-    "chapter": 6,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 6,
-      "order": 32,
       "motif": [2, 1, 0],
       "heading": "Room for One",
       "body": "There is air in here, cold and clean. There is a floor two paces wide, and one seat with its back to the pylon. Whoever sat here looked straight out into the dark water, and shared the bell with nobody.",
@@ -150,11 +140,8 @@
       "position": [-117.5, -131.7, -388],
       "radius": 6
     },
-    "chapter": 6,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 6,
-      "order": 33,
       "motif": [0, 4, 1],
       "heading": "In Tune",
       "body": "The two notes lean together and lock. Light runs down the ribs, collar by collar, far past where the lamp gives out, and the water outside begins very slowly to turn.",
@@ -177,11 +164,8 @@
       "position": [-116.8, -209.9, -388],
       "radius": 9
     },
-    "chapter": 6,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 6,
-      "order": 34,
       "motif": [1, 0, 2],
       "heading": "Pulled Tight",
       "body": "Lay a hand on it and it sings, the way a rope does with a ship on the end of it. Whatever this tower is doing down here, it is not holding anything up.",
@@ -211,11 +195,8 @@
       "position": [-84, -318.9, -372],
       "radius": 8
     },
-    "chapter": 6,
     "storyMoment": {
       "kind": "listen",
-      "chapter": 6,
-      "order": 35,
       "motif": [3, 0, 1],
       "heading": "What Came Back",
       "body": "Click. Then nothing, for long enough to doubt it. Then a sound like a door closing at the far end of a cathedral, and closing, and closing.",
@@ -243,7 +224,6 @@
       "position": [-123, -311.7, -358],
       "radius": 7
     },
-    "chapter": 6,
     "relatedDiscoveries": [
       "expanse_thin_floor_sonar",
       "expanse_root_beat_offset",
@@ -265,7 +245,6 @@
       "position": [-111.7, -311, -365.2],
       "radius": 5
     },
-    "chapter": 6,
     "relatedDiscoveries": [
       "expanse_tension_anchor_collars",
       "expanse_accretion_sequence_table",
@@ -287,7 +266,6 @@
       "position": [-97.7, -168.9, -331.9],
       "radius": 9
     },
-    "chapter": 6,
     "relatedDiscoveries": ["expanse_silt_weaver_rims"],
     "reveals": ["pat_selective_persistence"],
     "prerequisites": [],
@@ -305,11 +283,8 @@
       "position": [-107.8, -312, -342.6],
       "radius": 6
     },
-    "chapter": 6,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 6,
-      "order": 36,
       "motif": [4, 3, 2],
       "heading": "The Print of a Facet",
       "body": "The lava came down soft and closed round the shaft as dough does round a finger. It cooled there. The marks of the crystal are in the stone, and there are no marks of the stone in the crystal.",
@@ -332,11 +307,8 @@
       "position": [-110.4, -307.4, -351],
       "radius": 9
     },
-    "chapter": 6,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 6,
-      "order": 37,
       "motif": [1, 0, 4],
       "heading": "Neither Stone nor Wood",
       "body": "They come up out of the rock and go away into the rock, and for the length of this one room they can be seen. Light climbs through them from the south side, slowly, once in every beat.",
@@ -359,11 +331,8 @@
       "position": [-132.9, -310.7, -342],
       "radius": 7
     },
-    "chapter": 6,
     "storyMoment": {
       "kind": "read",
-      "chapter": 6,
-      "order": 38,
       "motif": [2, 3, 4],
       "heading": "In This Order",
       "body": "A shape with nothing round it. The shape, and dust. The shape, a shell, a sea. The shape, the shell, the sea, and last of all a ring of short straight spikes, cut deeper than the rest, as if by whoever cut the slab.",
@@ -391,11 +360,8 @@
       "position": [-74, -314, -404],
       "radius": 26
     },
-    "chapter": 6,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 6,
-      "order": 39,
       "motif": [4, 0, 2],
       "heading": "A Slow Tide of Light",
       "body": "With the lamp off it takes a while. Then it is there: a glow the colour of late afternoon that comes in along the bottom, passes underneath, and goes on out into the dark ahead.",
@@ -418,10 +384,9 @@
       "position": [-110, -310.5, -348.2],
       "radius": 6
     },
-    "chapter": 6,
     "relatedDiscoveries": ["expanse_shell_curvature_glyphs", "expanse_seabed_gravity_hold"],
     "reveals": ["pat_radial_pulse_sync"],
-    "prerequisites": ["basin_subterranean_hum"],
+    "prerequisites": [],
     "spoilerTier": 2
   },
   {
@@ -436,11 +401,8 @@
       "position": [-120, -311.3, -335],
       "radius": 8
     },
-    "chapter": 6,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 6,
-      "order": 40,
       "motif": [0, 3, 4],
       "heading": "The Door Comes Apart",
       "body": "Three notes, one standing on another. The seam down the middle of the door fills with bubbles, and the two halves go away into the rock on either side as if they weighed nothing.",

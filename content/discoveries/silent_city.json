@@ -11,11 +11,8 @@
       "position": [153, 23.1, 24],
       "radius": 7
     },
-    "chapter": 5,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 5,
-      "order": 19,
       "motif": [2, 0, 1],
       "heading": "The Span",
       "body": "Three stone arches carry a paved deck over the gorge. The middle of the deck is as sharp as the day it was cut. Along both walls the paving is worn into two shallow troughs, each the width of a single walker.",
@@ -38,11 +35,8 @@
       "position": [202.2, 25, 104],
       "radius": 6
     },
-    "chapter": 5,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 5,
-      "order": 21,
       "motif": [3, 1, 4],
       "heading": "Solid All the Way Up",
       "body": "The scanner finds no hollow anywhere in the blade. The stone goes up seventy metres without a floor or a stair, and it goes down for forty more under the paving.",
@@ -73,11 +67,8 @@
       "position": [210, 25.5, 98],
       "radius": 10
     },
-    "chapter": 5,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 5,
-      "order": 20,
       "motif": [1, 0, 3],
       "heading": "Unoccupied Courts",
       "body": "The courts open one out of another between the fins. There is room here for thousands. There is no hearth, no store, no stall, no grave, and no door in anything that stands.",
@@ -107,7 +98,6 @@
       "position": [179.4, 24, 126],
       "radius": 4.5
     },
-    "chapter": 5,
     "relatedDiscoveries": [
       "city_empty_plazas",
       "city_unhurried_tool_racks",
@@ -130,11 +120,8 @@
       "position": [222, 24.4, 104.6],
       "radius": 4
     },
-    "chapter": 5,
     "storyMoment": {
       "kind": "read",
-      "chapter": 5,
-      "order": 22,
       "motif": [4, 2, 1],
       "heading": "Marks on the Plinth",
       "body": "Bars in three lengths, two to three to four, are cut above a column of chevrons. Every chevron points down. Under the last of them runs one thin curved line."
@@ -161,7 +148,6 @@
       "position": [196.8, 22.7, 81],
       "radius": 5
     },
-    "chapter": 5,
     "relatedDiscoveries": [
       "city_empty_plazas",
       "city_steady_fundamental_bar",
@@ -187,11 +173,8 @@
       "position": [232, 24.1, 148],
       "radius": 5
     },
-    "chapter": 5,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 5,
-      "order": 23,
       "motif": [0, 4, 2],
       "heading": "The Well in the Court",
       "body": "The collars stop. Stone that weighs as much as a house begins to move under the paving, slowly, and warm air comes up past it.",
@@ -218,7 +201,6 @@
       "position": [256.7, 14, 173],
       "radius": 4.5
     },
-    "chapter": 5,
     "relatedDiscoveries": [
       "city_layered_masonry_blanket",
       "city_pre_basalt_crystal_core",
@@ -240,11 +222,8 @@
       "position": [278, 14, 192.6],
       "radius": 5
     },
-    "chapter": 5,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 5,
-      "order": 24,
       "motif": [1, 2, 4],
       "heading": "Five Courses",
       "body": "The cut wall shows five courses of dressed stone, one over another, on bare rock. Each was finished and worn before the next was laid on it. None of them has a room in it.",
@@ -272,7 +251,6 @@
       "position": [295.3, 15.3, 183.2],
       "radius": 5
     },
-    "chapter": 5,
     "relatedDiscoveries": [
       "city_shallow_basalt_cores",
       "city_shaft_kite_updraft",
@@ -294,11 +272,8 @@
       "position": [286, 14.2, 213],
       "radius": 4.5
     },
-    "chapter": 5,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 5,
-      "order": 25,
       "motif": [2, 4, 0],
       "heading": "The Longest Core",
       "body": "The last hand of the longest core is not rock from here. It is pale, faintly warm, and clear enough to see a finger through. The assay gives it an age that is billions of years more than that of the basalt fused to its end."
@@ -324,7 +299,6 @@
       "position": [266.8, 14, 214.5],
       "radius": 4
     },
-    "chapter": 5,
     "relatedDiscoveries": [
       "city_transit_alcoves",
       "city_pre_basalt_crystal_core",
@@ -340,10 +314,10 @@
     "id": "city_shaft_kite_updraft",
     "region": "silent_city",
     "type": "organism",
+    "living": "fauna",
     "title": "Thermal Shaft Gliders",
     "observation": "Paper-thin translucent gliders ride a steady column of warm, low-frequency air rising out of the vertical ballast shaft, banking cleanly around the rim without flapping.",
     "trigger": "scan",
-    "chapter": 5,
     "relatedDiscoveries": ["city_counterweight_lock", "city_deep_void_sounding", "city_wind_harps"],
     "reveals": ["pat_downward_orientation", "pat_hollow_mass_anomaly"],
     "prerequisites": [],
@@ -361,11 +335,8 @@
       "position": [318, 84.1, 69.4],
       "radius": 5
     },
-    "chapter": 5,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 5,
-      "order": 28,
       "motif": [3, 4, 0],
       "heading": "Two Shutters",
       "body": "The shutters settle at the same height, and a blade of daylight drops straight through the dome into the mouth of the tube. A long way under the crest, metal slides on stone.",
@@ -392,11 +363,8 @@
       "position": [310.6, 84.4, 65],
       "radius": 4
     },
-    "chapter": 5,
     "storyMoment": {
       "kind": "read",
-      "chapter": 5,
-      "order": 27,
       "motif": [4, 3, 1],
       "heading": "The Tables",
       "body": "Dozens of engraved lines start out side by side. Course after course they bend away from the grid and from each other. One line, in the middle, does not bend at all."
@@ -424,7 +392,6 @@
       "position": [318.4, 84.3, 60],
       "radius": 4
     },
-    "chapter": 5,
     "relatedDiscoveries": [
       "city_reflecting_pool_nodes",
       "city_meridian_shutter",
@@ -433,7 +400,7 @@
       "basin_subterranean_hum"
     ],
     "reveals": ["pat_radial_pulse_sync", "pat_distant_star_drift"],
-    "prerequisites": ["basin_subterranean_hum"],
+    "prerequisites": [],
     "spoilerTier": 2
   },
   {
@@ -448,7 +415,6 @@
       "position": [342, 92.6, 65],
       "radius": 5
     },
-    "chapter": 5,
     "relatedDiscoveries": [
       "city_meridian_shutter",
       "city_star_drift_tables",
@@ -470,11 +436,8 @@
       "position": [348, 106.4, 42],
       "radius": 7
     },
-    "chapter": 5,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 5,
-      "order": 29,
       "motif": [1, 4, 3],
       "heading": "The Highest Terrace",
       "body": "A needle swings beside the dish, a little behind the beat underfoot. Each time that the two fall together the dish speaks once, straight up. Nothing turns to see whether there is an answer.",
@@ -502,11 +465,8 @@
       "position": [285, 68.2, 102.2],
       "radius": 4
     },
-    "chapter": 5,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 5,
-      "order": 26,
       "motif": [0, 1, 4],
       "heading": "Put Away",
       "body": "Every caliper lies in its own cradle, under its own cover, turned the same way as the one beside it. The last cradle in the row is empty and has been wiped clean.",
@@ -527,6 +487,7 @@
     "id": "city_wind_harps",
     "region": "silent_city",
     "type": "organism",
+    "living": "flora",
     "title": "Reeds That Sound in the Wind",
     "observation": "Stiff grey reeds as tall as a person, each split along one side like the mouth of a pipe. They grow only on ledges where the wind is steady. A stand of them holds one soft chord for as long as a gust lasts, and the plants turn their open sides to face it.",
     "trigger": "listen",
@@ -534,7 +495,6 @@
       "position": [300.6, 72.6, 92.4],
       "radius": 6
     },
-    "chapter": 5,
     "relatedDiscoveries": ["city_shaft_kite_updraft"],
     "reveals": [],
     "prerequisites": [],
@@ -545,6 +505,7 @@
     "id": "city_lantern_cups",
     "region": "silent_city",
     "type": "organism",
+    "living": "flora",
     "title": "Lidded Cups on the Lee Terraces",
     "observation": "Thick-walled cups that stay shut under overlapping lids all day. After dusk the lids lift, the oil inside gives off a warm light, and small fliers crowd round the rim. By dawn the lids are down again and the cups are fuller than before.",
     "trigger": "scan",
@@ -552,7 +513,6 @@
       "position": [340, 22.2, 186.5],
       "radius": 6
     },
-    "chapter": 5,
     "relatedDiscoveries": ["city_terrace_grazers"],
     "reveals": [],
     "prerequisites": [],
@@ -563,6 +523,7 @@
     "id": "city_root_curtains",
     "region": "silent_city",
     "type": "organism",
+    "living": "flora",
     "title": "Hanging Roots Under the Court",
     "observation": "Fine pale roots hang from the joints of the vault in long curtains, with nothing green above them. Their tips stop a hand above the water. All of them draw up by the same small amount once in every twelve seconds.",
     "trigger": "scan",
@@ -570,7 +531,6 @@
       "position": [225.6, 2.4, 143.4],
       "radius": 6
     },
-    "chapter": 5,
     "relatedDiscoveries": ["city_reflecting_pool_nodes", "basin_tide_glass_fronds"],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
@@ -581,6 +541,7 @@
     "id": "city_glass_weed",
     "region": "silent_city",
     "type": "organism",
+    "living": "flora",
     "title": "Clear Ribbons in the Lagoon",
     "observation": "Ribbons of weed so clear that they show only as bent light. They root in the joints of the drowned courts and nowhere on the natural rock beside them.",
     "trigger": "scan",
@@ -588,7 +549,6 @@
       "position": [178, -11, 208],
       "radius": 7
     },
-    "chapter": 5,
     "relatedDiscoveries": ["city_drowned_lamps"],
     "reveals": [],
     "prerequisites": [],
@@ -599,10 +559,10 @@
     "id": "city_terrace_grazers",
     "region": "silent_city",
     "type": "organism",
+    "living": "fauna",
     "title": "Broad-Backed Grazers",
     "observation": "Low, heavy animals under a single ridged shell the colour of the terraces. They crop the ground in a slow line abreast, close enough to touch, and none of them ever steps on a lidded cup. When the wind gets up they turn their backs to it together and wait.",
     "trigger": "scan",
-    "chapter": 5,
     "relatedDiscoveries": ["city_lantern_cups"],
     "reveals": [],
     "prerequisites": [],
@@ -613,10 +573,10 @@
     "id": "city_fin_climbers",
     "region": "silent_city",
     "type": "organism",
+    "living": "fauna",
     "title": "Plated Climbers on the Fins",
     "observation": "Flat plated animals that graze straight up the faces of the fins. They hold still for most of the time. Then, on the beat, every one of them on the same fin moves up by one step.",
     "trigger": "scan",
-    "chapter": 5,
     "relatedDiscoveries": ["city_ballast_spires", "city_reflecting_pool_nodes"],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
@@ -627,10 +587,10 @@
     "id": "city_court_striders",
     "region": "silent_city",
     "type": "organism",
+    "living": "fauna",
     "title": "Long-Legged Striders in the Courts",
     "observation": "Knee-high animals on three thin legs. They cross the open courts in short runs and stop behind the foot of a fin just before each gust arrives. They pick at the joints between the slabs and leave the slabs themselves alone.",
     "trigger": "scan",
-    "chapter": 5,
     "relatedDiscoveries": ["city_empty_plazas"],
     "reveals": [],
     "prerequisites": [],
@@ -641,10 +601,10 @@
     "id": "city_drowned_lamps",
     "region": "silent_city",
     "type": "organism",
+    "living": "fauna",
     "title": "Slow Lights in the Lagoon",
     "observation": "Round, soft-bodied swimmers that rise out of the deep part of the lagoon after dark. Each carries a ring of light. They circle the drowned fins one behind another, all in the same direction, and sink again before dawn.",
     "trigger": "scan",
-    "chapter": 5,
     "relatedDiscoveries": ["city_glass_weed", "ruins_phase_drifters"],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
@@ -662,7 +622,6 @@
       "position": [259.2, 14.3, 214.5],
       "radius": 3.5
     },
-    "chapter": 5,
     "relatedDiscoveries": [
       "city_archive_closure_seal",
       "city_transit_alcoves",
@@ -684,7 +643,6 @@
       "position": [198, -24, 143.2],
       "radius": 6
     },
-    "chapter": 5,
     "relatedDiscoveries": ["city_layered_masonry_blanket", "city_load_vector_glyphs"],
     "reveals": ["pat_crust_bracing_strata"],
     "prerequisites": [],
@@ -698,7 +656,6 @@
     "title": "Stars in the Court Pools",
     "observation": "Between beats the pools hold the stars without a tremor. When the ripple passes, every point of light breaks up. The pool in the middle holds the one star that never moves across the sky, and it is always the first to close again.",
     "trigger": "scan",
-    "chapter": 5,
     "relatedDiscoveries": ["city_reflecting_pool_nodes", "city_star_drift_tables"],
     "reveals": ["pat_distant_star_drift", "pat_radial_pulse_sync"],
     "prerequisites": [],

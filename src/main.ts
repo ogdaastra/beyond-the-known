@@ -55,7 +55,7 @@ import {
   UnderVoice,
   WebAudio,
 } from './audio';
-import { DiscoveryEngine } from './discovery';
+import { DiscoveryEngine, Findings } from './discovery';
 import { NightFind } from './gameplay/night-find';
 import { puzzleSave } from './gameplay/puzzle-save';
 import { shelfMechanism } from './gameplay/shelf-control';
@@ -85,10 +85,8 @@ import { attachDrift } from './rendering/materials/drift';
 import { attachRibs } from './rendering/materials/mount-ribs';
 import { attachStage } from './rendering/materials/stage';
 import { cullTerrain } from './rendering/terrain-ranges';
-import { recordedChapters } from './ui/chapters';
 import { storyReader } from './ui/reader';
 import { attentionHud } from './ui/attention';
-import { routeHud } from './ui/route';
 import { showEnding, showOpening } from './ui/opening';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
@@ -96,7 +94,6 @@ import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
 import { ScanFeedback } from './gameplay/scan-feedback';
 import { returnFlow, inReturnFlow } from './gameplay/return-flow';
 import { SurveyGear } from './gameplay/gear';
-import { fieldGoals } from './gameplay/field-goals';
 import { FocusSites } from './gameplay/focus-sites';
 import { Expedition, type Bench } from './expedition/expedition';
 import { Builder } from './expedition/builder';
@@ -466,6 +463,14 @@ async function boot(): Promise<void> {
   const sky = streamed ? new Sky() : undefined;
   if (sky) persistence.register(sky.saveProvider());
 
+  const findings = new Findings({
+    content,
+    discovery,
+    bus,
+    reach: () => kit?.survival.rated ?? Infinity,
+  });
+  persistence.register(findings.saveProvider());
+
   const audio = new WebAudio(
     () => settings.values.commentary,
     set === 'main' ? { air, surf, deep } : undefined,
@@ -483,6 +488,7 @@ async function boot(): Promise<void> {
     input: settings.input,
     audio,
     discovery,
+    findings,
     persistence,
     ...(sky && { sky }),
     ...(kit && { survival: kit.survival }),
@@ -766,11 +772,7 @@ async function boot(): Promise<void> {
       },
     },
     ...(streamed && !orbitOnly
-      ? [
-          routeHud(uiRoot),
-          attentionHud(uiRoot),
-          storyReader(uiRoot, () => settings.values.commentary, staging),
-        ]
+      ? [attentionHud(uiRoot), storyReader(uiRoot, () => settings.values.commentary, staging)]
       : []),
     createPauseMenu(
       uiRoot,
@@ -779,8 +781,6 @@ async function boot(): Promise<void> {
       streamed && !orbitOnly
         ? {
             playOpening,
-            chapters: () =>
-              recordedChapters(content, discovery, localLight?.bank.solved ? staging : undefined),
             ...(difficulty && { difficulty }),
           }
         : undefined,
@@ -1052,7 +1052,6 @@ async function boot(): Promise<void> {
     });
     const watch = new OutingSystem(uiRoot, kit, outing, {
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
-      pinned: () => settings.values.showGoal,
     });
     decoys = new Decoys(
       kit,
@@ -1326,7 +1325,6 @@ async function boot(): Promise<void> {
       new FarLife(senses, shore.land),
       new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),
-      fieldGoals((id) => physical.some(({ puzzle, bank }) => puzzle === id && bank.solved)),
     );
     systems.push(
       new ScanFeedback(

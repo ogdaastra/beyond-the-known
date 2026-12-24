@@ -23,7 +23,6 @@ export function momentOf(definition: DiscoveryDefinition, event?: Moment) {
     text: beat?.body ?? event?.text ?? definition.observation,
     caption: beat?.caption,
     cue: beat?.audioCue,
-    chapter: beat?.chapter ?? definition.chapter,
   };
 }
 

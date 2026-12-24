@@ -5,32 +5,25 @@
     "title": "A Rotating Watch, Never a Home",
     "statement": "This skyline was never a city of homes. Across every court and hall there are no dwellings, no markets and no graves—only orderly workstations maintained by a rotating watch.",
     "supportedBy": [
+      "city_archive_closure_seal",
       "city_empty_plazas",
       "city_transit_alcoves",
       "city_unhurried_tool_racks",
-      "city_archive_closure_seal",
-      "city_vault_ledger"
+      "city_vault_ledger",
+      "expanse_steward_diving_alcove"
     ],
     "earnedBy": [
       {
         "kind": "connection",
-        "discoveries": ["city_empty_plazas", "city_transit_alcoves"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["city_empty_plazas", "city_unhurried_tool_racks"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["city_transit_alcoves", "city_unhurried_tool_racks"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["city_empty_plazas", "city_archive_closure_seal"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["city_transit_alcoves", "city_vault_ledger"]
+        "discoveries": [
+          "city_empty_plazas",
+          "city_transit_alcoves",
+          "city_unhurried_tool_racks",
+          "city_archive_closure_seal",
+          "city_vault_ledger",
+          "expanse_steward_diving_alcove"
+        ],
+        "needs": 3
       }
     ],
     "recontextualizes": [],
@@ -43,22 +36,14 @@
     "statement": "Every spire in Silent City is a solid basalt counterweight bolted straight through the crust to pin a thin shell downward.",
     "supportedBy": [
       "city_ballast_spires",
-      "city_load_vector_glyphs",
       "city_counterweight_lock",
+      "city_load_vector_glyphs",
       "city_shaft_kite_updraft"
     ],
     "earnedBy": [
       {
         "kind": "connection",
-        "discoveries": ["city_ballast_spires", "city_load_vector_glyphs"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["city_ballast_spires", "city_counterweight_lock"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["city_load_vector_glyphs", "city_counterweight_lock"]
+        "discoveries": ["city_ballast_spires", "city_load_vector_glyphs", "city_counterweight_lock"]
       },
       {
         "kind": "solution",
@@ -79,32 +64,23 @@
     "title": "Ages Spent Thickening a Thin Crust",
     "statement": "Generation after generation laid new dressed stone over old to reinforce a planetary shell that was dangerously thin—resting directly above something billions of years older than the rock itself.",
     "supportedBy": [
-      "city_shallow_basalt_cores",
+      "city_deep_void_sounding",
+      "city_first_stone",
       "city_layered_masonry_blanket",
       "city_pre_basalt_crystal_core",
-      "city_deep_void_sounding",
-      "city_first_stone"
+      "city_shallow_basalt_cores"
     ],
     "earnedBy": [
       {
         "kind": "connection",
-        "discoveries": ["city_shallow_basalt_cores", "city_layered_masonry_blanket"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["city_layered_masonry_blanket", "city_pre_basalt_crystal_core"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["city_shallow_basalt_cores", "city_pre_basalt_crystal_core"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["city_layered_masonry_blanket", "city_deep_void_sounding"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["city_layered_masonry_blanket", "city_first_stone"]
+        "discoveries": [
+          "city_shallow_basalt_cores",
+          "city_layered_masonry_blanket",
+          "city_pre_basalt_crystal_core",
+          "city_deep_void_sounding",
+          "city_first_stone"
+        ],
+        "needs": 3
       }
     ],
     "recontextualizes": [],
@@ -116,33 +92,28 @@
     "title": "Refuge from Drifting Stars",
     "statement": "Whoever built these towers tracked distant stars whose physical rhythms were drifting apart, drawn to this world as the last steady harmonic reference in reach.",
     "supportedBy": [
+      "city_contingency_transmitter",
+      "city_meridian_shutter",
+      "city_pool_stars",
       "city_star_drift_tables",
       "city_steady_fundamental_bar",
-      "city_veiled_sky_prism",
-      "city_meridian_shutter",
-      "city_contingency_transmitter",
-      "city_pool_stars"
+      "city_veiled_sky_prism"
     ],
     "earnedBy": [
       {
         "kind": "connection",
-        "discoveries": ["city_star_drift_tables", "city_steady_fundamental_bar"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["city_star_drift_tables", "city_veiled_sky_prism"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["city_steady_fundamental_bar", "city_contingency_transmitter"]
+        "discoveries": [
+          "city_star_drift_tables",
+          "city_steady_fundamental_bar",
+          "city_veiled_sky_prism",
+          "city_contingency_transmitter",
+          "city_pool_stars"
+        ],
+        "needs": 3
       },
       {
         "kind": "solution",
         "puzzle": "puz_city_observatory_shutter"
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["city_star_drift_tables", "city_pool_stars"]
       }
     ],
     "recontextualizes": [],

@@ -76,8 +76,6 @@ export class OutingSystem implements GameSystem {
     private readonly options: {
       /** At the controls of a vehicle. */
       readonly aboard: () => boolean;
-      /** The player wants directions on screen all the time. */
-      readonly pinned: () => boolean;
     },
   ) {}
 
@@ -367,7 +365,7 @@ export class OutingSystem implements GameSystem {
   private draw(): void {
     const { services, strip, lead } = this;
     if (!services) return;
-    const wanted = this.live && this.card.hidden && (this.showFor > 0 || this.options.pinned());
+    const wanted = this.live && this.card.hidden && this.showFor > 0;
     if (strip.hidden === wanted) strip.hidden = !wanted;
     if (!wanted) return;
     const [title, text] = this.words;

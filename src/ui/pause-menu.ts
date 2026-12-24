@@ -5,8 +5,7 @@ import {
   type GameSystem,
   type InputAction,
 } from '../contracts';
-import type { recordedChapters } from './chapters';
-import { journalPages, renderJournal } from './journal';
+import { renderJournal } from './journal';
 import { createControlHints } from './control-hints';
 import { difficultyField, type Difficulty } from './difficulty';
 import { Layers } from './layers';
@@ -67,7 +66,6 @@ export function createPauseMenu(
   version: string,
   story?: {
     playOpening: () => void;
-    chapters: () => ReturnType<typeof recordedChapters>;
     difficulty?: Difficulty;
   },
   /** Asked for once, when the game starts. Without one the menu has a dialog of its own. */
@@ -117,10 +115,7 @@ export function createPauseMenu(
   options.append(groups);
   title(keys, 'Key bindings', 'keys-title');
   title(journal, 'Journal', 'journal-title');
-  const feedback = document.createElement('div');
-  feedback.setAttribute('role', 'status');
-  feedback.setAttribute('aria-atomic', 'true');
-  journal.append(feedback, pages);
+  journal.append(pages);
   const brand = document.createElement('div');
   brand.className = 'menu-brand';
   brand.textContent = 'Beyond the Known';
@@ -253,7 +248,6 @@ export function createPauseMenu(
         }
         closeJournal();
         layers.back();
-        placeGoal();
         if (!dialog.open) finish();
       }
       const resume = button('', () => {
@@ -277,47 +271,9 @@ export function createPauseMenu(
         if (frame) leave();
         layers.push(keys, bindings);
       });
-      // Keep the live region mounted while successful submissions rebuild the pages.
-      const offAttempt = bus.on('discovery:connection-attempted', ({ insight }) => {
-        if (journal.hidden) return;
-        feedback.textContent = insight ? 'New insight recorded.' : 'Selection cleared.';
-      });
-      signal.addEventListener('abort', offAttempt, { once: true });
-      pages.addEventListener(
-        'change',
-        () => {
-          feedback.textContent = '';
-        },
-        { signal },
-      );
-
-      const goal = root.querySelector<HTMLElement>(':scope > .route-goal');
-      // A single live question follows the journal, also shown in the field on request.
-      function placeGoal() {
-        if (!goal) return;
-        if (settings.values.showGoal && journal.hidden) {
-          if (goal.parentElement !== root) root.append(goal);
-        } else if (goal.parentElement !== journal) journal.insertBefore(goal, feedback);
-      }
       function showJournal(trigger: HTMLButtonElement) {
-        feedback.textContent = '';
-        function refresh() {
-          renderJournal(
-            pages,
-            journalPages(services.content, services.discovery),
-            (ids) => {
-              if (!services.discovery.proposeConnection(ids)) return false;
-              bus.emit('save:requested', { reason: 'checkpoint' });
-              refresh();
-              return true;
-            },
-            story?.chapters(),
-            settings.values.commentary,
-          );
-        }
-        refresh();
+        renderJournal(pages, services.findings);
         layers.push(journal, trigger);
-        placeGoal();
         bus.emit('journal:opened', {});
       }
       closeJournal = () => {
@@ -375,10 +331,6 @@ export function createPauseMenu(
           hints.refresh(settings.values.controlHints);
         });
         field('controlHints', 'Control hints');
-        if (goal) {
-          refreshers.push(placeGoal);
-          field('showGoal', 'Show investigation during play');
-        }
       }
       field('commentary', 'Captions and notices during play');
       field('sensitivity', 'Mouse sensitivity', 0.1, 3, 0.1, '×');
@@ -553,7 +505,6 @@ export function createPauseMenu(
         if (capture) cancelCapture();
         closeJournal();
         layers.clear();
-        placeGoal();
         direct = false;
       };
       frame?.watch({

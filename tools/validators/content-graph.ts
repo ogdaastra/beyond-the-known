@@ -97,37 +97,44 @@ export function validateContentGraph(bundle: ContentBundle): GraphReport {
   }
   for (const st of bundle.story ?? []) {
     for (const r of st.regions) ref(regions, r, st.id, 'region');
-    const goalIds = new Set(st.goals.map((g) => g.id));
-    if (!goalIds.has(st.opening.firstGoal)) {
-      error(
-        'missing-reference',
-        st.id,
-        `opening.firstGoal references unknown goal "${st.opening.firstGoal}"`,
-      );
-    }
-    for (const goal of st.goals) {
-      ref(regions, goal.region, goal.id, 'region');
-      const cond = goal.completeWhen;
-      if (!cond) continue;
-      if (cond.kind === 'any_discovery' || cond.kind === 'all_discoveries') {
-        for (const d of cond.discoveries) ref(discoveries, d, goal.id, 'discovery');
-      } else if (cond.kind === 'min_discoveries') {
-        for (const d of cond.discoveries) ref(discoveries, d, goal.id, 'discovery');
-        if (cond.count > cond.discoveries.length) {
-          error(
-            'invalid-goal-count',
-            goal.id,
-            `requires ${String(cond.count)} discoveries but only lists ${String(cond.discoveries.length)}`,
-          );
-        }
-      } else if (cond.kind === 'any_insight') {
-        for (const i of cond.insights) ref(insights, i, goal.id, 'insight');
-      } else {
-        ref(puzzles, cond.puzzle, goal.id, 'puzzle');
+    const pointed = new Set<string>();
+    for (const thread of st.threads) {
+      ref(insights, thread.answer, thread.id, 'insight');
+      for (const i of thread.realisations) ref(insights, i, thread.id, 'insight');
+      for (const d of thread.also) ref(discoveries, d, thread.id, 'discovery');
+      for (const lead of thread.leads) {
+        ref(discoveries, lead.discovery, thread.id, 'discovery');
+        pointed.add(lead.discovery);
+        const level = discoveries.get(lead.discovery)?.location?.position[1];
+        if (level === undefined || level >= 0)
+          error('lead-ashore', thread.id, `points to "${lead.discovery}", which is not in the sea`);
       }
+      const twice = [...thread.leads.map((lead) => lead.discovery), ...thread.also];
+      if (new Set(twice).size !== twice.length)
+        error('duplicate-evidence', thread.id, 'lists the same discovery twice');
     }
+    // The sea alone tells the whole of it: every question can be answered from what lies under water,
+    // or swims in it.
+    for (const { scanDiscovery, grounds, round } of bundle.creatures) {
+      const at = [...(grounds?.map((ground) => ground.at) ?? []), ...(round ?? [])];
+      if (scanDiscovery && at.length && at.every(([, y]) => y < 0)) pointed.add(scanDiscovery);
+    }
+    for (const { id, answer } of st.threads) {
+      const by = bundle.insights.find((insight) => insight.id === answer)?.earnedBy ?? [];
+      const told = by.some(
+        (t) =>
+          t.kind === 'connection' &&
+          t.discoveries.filter((d) => pointed.has(d)).length >= (t.needs ?? t.discoveries.length),
+      );
+      if (!told) error('answer-ashore', id, `"${answer}" cannot be worked out from the sea alone`);
+    }
+    st.depths.forEach((band, i) => {
+      const above = st.depths[i - 1]?.to ?? 0;
+      if (band.from !== above || band.to <= band.from)
+        error('broken-depths', band.id, 'must begin where the layer above it ends');
+    });
     for (const grant of st.equipmentGrants) {
-      ref(discoveries, grant.discovery, grant.id, 'discovery');
+      for (const d of grant.discoveries) ref(discoveries, d, grant.id, 'discovery');
     }
     if (st.revelation) {
       ref(regions, st.revelation.region, st.revelation.id, 'region');
@@ -202,7 +209,10 @@ export function validateContentGraph(bundle: ContentBundle): GraphReport {
 
   const reachableInsights = new Set<string>();
   const triggerReachable = (t: InsightTrigger): boolean => {
-    if (t.kind === 'connection') return t.discoveries.every((d) => reachable.has(d));
+    if (t.kind === 'connection')
+      return (
+        t.discoveries.filter((d) => reachable.has(d)).length >= (t.needs ?? t.discoveries.length)
+      );
     if (t.kind === 'solution') return puzzles.has(t.puzzle) && !deprecated.has(t.puzzle);
     return reachable.has(t.discovery);
   };
