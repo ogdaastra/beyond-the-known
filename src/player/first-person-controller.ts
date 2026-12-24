@@ -484,10 +484,10 @@ export class FirstPersonController implements GameSystem {
   }
 
   /** Whether the ground closes over them again somewhere above. */
-  private roofed({ world }: PlayerServices): boolean {
-    const [x, y, z] = this.body?.position ?? this.viewPosition;
+  private roofed({ world, render }: PlayerServices): boolean {
+    const { x, y, z } = render.camera.position;
     const top = world.heightAt(x, z);
-    return top !== null && top > y + STANDING_HEIGHT;
+    return top !== null && top > y + 0.3;
   }
 
   /** Air from a flask. Refused when there is nothing to refill, so none is wasted. */
