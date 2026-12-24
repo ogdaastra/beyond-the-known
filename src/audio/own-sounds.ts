@@ -22,8 +22,8 @@ export interface Explorer {
   onLadder(feet: Vec3): boolean;
   /** At the controls of a vehicle. */
   aboard(): boolean;
-  /** Load on a handheld drive that is pulling them along, from 0 to 1. */
-  towing(): number;
+  /** Feet that have come down so far, hands on a new hold, and strokes that caught the water. */
+  moves(): { readonly steps: number; readonly holds: number; readonly pulls: number } | null;
   /** The lamp in use is burning. */
   lamp(): boolean;
   /** Metres of running water over the ground there. */
@@ -48,12 +48,6 @@ const STOOP = 1.05;
 const down: Vec3 = [0, -1, 0];
 const ground = ['static', 'terrain'] as const;
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
-
-/** Metres between one foot and the next. It matches the swing of the legs on screen. */
-export const STRIDE = Math.PI / 2.9;
-/** The same for a pair of arms, and for a pair of hands on a climb. */
-const STROKE = Math.PI / 2.1;
-const REACH = Math.PI / 5.4;
 
 /** Metres above the sea that waves still wet, and that sand still gathers. */
 const WET = 0.75;
@@ -103,7 +97,8 @@ export class OwnSounds implements GameSystem {
   private readonly feet: [number, number, number] = [0, 0, 0];
   private known = false;
   private mode: MovementMode = 'walking';
-  private gone = 0;
+  /** Steps, holds and strokes that have been heard. */
+  private readonly heard = { steps: 0, holds: 0, pulls: 0 };
   private take = 0;
   private falling = 0;
   private wet = false;
@@ -234,59 +229,31 @@ export class OwnSounds implements GameSystem {
     });
   }
 
-  /** Distance covered on foot, hand over hand, or by the arms, and a sound each time round. */
-  private travel(services: GameServices, dt: number): void {
-    const { mode, speed, explorer } = this;
-    const level = Math.hypot(speed.x, speed.z);
-    switch (mode) {
-      case 'walking':
-      case 'running':
-      case 'crouching': {
-        if (level < 0.25) {
-          // The next step comes soon after they set off again.
-          this.gone = Math.max(this.gone, STRIDE * 0.6);
-          return;
-        }
-        this.gone += level * dt;
-        if (this.gone < STRIDE) return;
-        this.gone %= STRIDE;
-        const weight = mode === 'crouching' ? 0.3 : clamp(0.36 + level / 9.5);
-        this.step(services, weight);
-        if (mode === 'running' && Math.random() < 0.5) this.play('suit_rustle', 0.7);
-        return;
-      }
-      case 'climbing': {
-        this.gone += Math.abs(speed.y) * dt + level * 0.3 * dt;
-        if (this.gone < REACH) return;
-        this.gone %= REACH;
-        if (explorer.onLadder(this.feet)) this.step(services, 0.9);
-        else {
-          services.audio.play(stepCue('hold', this.take++), { volume: 0.9 });
-          if (Math.random() < 0.6) this.play('suit_rustle', 0.8);
-        }
-        return;
-      }
-      case 'swimming':
-      case 'diving': {
-        // A drive does the work, and a current is not a stroke.
-        if (explorer.towing() > 0.05) {
-          this.gone = 0;
-          return;
-        }
-        const pace = speed.length();
-        if (pace < 0.7) return;
-        this.gone += pace * dt;
-        if (this.gone < STROKE) return;
-        this.gone %= STROKE;
-        this.play(
-          mode === 'swimming' ? 'stroke_surface' : 'stroke_under',
-          clamp(0.45 + pace / 6) * (0.8 + 0.2 * Math.random()),
-        );
-        return;
-      }
-      default:
-        return;
+  /** A sound for each foot, hand or arm that comes down, in time with what they see. */
+  private travel(services: GameServices): void {
+    const { mode, speed, heard, explorer } = this;
+    const moves = explorer.moves();
+    if (!moves) return;
+    const { steps, holds, pulls } = moves;
+    const [stepped, held, pulled] = [steps > heard.steps, holds > heard.holds, pulls > heard.pulls];
+    Object.assign(heard, { steps, holds, pulls });
+    if (stepped) {
+      const level = Math.hypot(speed.x, speed.z);
+      this.step(services, mode === 'crouching' ? 0.3 : clamp(0.36 + level / 9.5));
+      if (mode === 'running' && Math.random() < 0.5) this.play('suit_rustle', 0.7);
     }
+    if (held) {
+      if (explorer.onLadder(this.feet)) this.step(services, 0.9);
+      else {
+        services.audio.play(stepCue('hold', this.take++), { volume: 0.9 });
+        if (Math.random() < 0.6) this.play('suit_rustle', 0.8);
+      }
+    }
+    if (pulled)
+      this.play(
+        mode === 'swimming' ? 'stroke_surface' : 'stroke_under',
+        clamp(0.45 + speed.length() / 6) * (0.8 + 0.2 * Math.random()),
+      );
   }
 
   private changed(services: GameServices, mode: MovementMode): void {
@@ -299,13 +266,11 @@ export class OwnSounds implements GameSystem {
         this.step(services, clamp(0.45 + fall / 9));
         this.play(fall > 7.5 ? 'land_hard' : 'land_soft', clamp(0.25 + fall / 11));
       }
-      this.gone = 0;
     } else if (mode === 'airborne' && this.speed.y > 1.2) {
       this.step(services, 0.7);
       this.play('suit_rustle');
     } else if (mode === 'climbing' || before === 'climbing') {
       this.play('suit_rustle', 0.9);
-      this.gone = 0;
     } else if (mode === 'crouching' || before === 'crouching') this.play('suit_rustle', 0.6);
     if (mode !== 'airborne') this.falling = 0;
   }
@@ -413,7 +378,7 @@ export class OwnSounds implements GameSystem {
     if (mode !== this.mode) this.changed(services, mode);
     if (mode === 'airborne') this.falling = Math.max(this.falling, -speed.y);
     const aboard = this.explorer.aboard();
-    if (moved && !aboard) this.travel(services, dt);
+    if (moved && !aboard) this.travel(services);
     this.pant(dt);
     this.drip(dt);
     this.hold(services);

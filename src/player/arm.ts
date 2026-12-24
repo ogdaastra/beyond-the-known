@@ -1,0 +1,184 @@
+import { Matrix4, Object3D, Quaternion, Vector3, type Material } from 'three';
+import {
+  armModel,
+  CUFF,
+  FINGERS,
+  FORE,
+  FOREARM,
+  HAND,
+  mirrored,
+  openThumb,
+  PALM,
+  THUMB,
+  UPPER,
+  UPPER_ARM,
+  type ArmModel,
+} from './arm-model';
+import { clamp, turnTo } from './springs';
+
+/** Where the arms hang from, seen from between the eyes. Written for the left. */
+const SHOULDER = new Vector3(-0.19, -0.27, 0.1);
+/** The furthest that a wrist gives, in radians, and where it starts to be stiff. */
+const WRIST = 1.05;
+const STIFF = 0.6;
+
+const X = new Vector3(1, 0, 0);
+const Y = new Vector3(0, 1, 0);
+
+/** What a hand does, in the space of the camera, for whichever side it is on. */
+export interface ArmStance {
+  /** The middle of the palm. */
+  readonly at: Vector3;
+  /** Fingers along -Z and thumb up. The palm of the left faces +X, and of the right -X. */
+  readonly turn: Quaternion;
+  /** How far each finger is closed, index first, and then the thumb: 0 straight, 1 a fist. */
+  readonly curl: ArrayLike<number>;
+  readonly thumb: number;
+  /** How far the fingers are apart. */
+  readonly spread: number;
+  /** How far the elbow is lifted out from the body, in radians. At 0 it hangs. */
+  readonly elbow: number;
+  /** How straight the wrist is kept, from 0 to 1. */
+  readonly straight: number;
+}
+
+/**
+ * One arm of the suit, posed from where its hand is. The elbow and the shoulder follow from that,
+ * as they do for anybody.
+ */
+export class Arm {
+  readonly model: ArmModel;
+  /** The palm, the back of the cuff, and the arm itself, all in one piece to be put in a scene. */
+  readonly root = new Object3D();
+  private readonly shoulder: Vector3;
+  private readonly wrist = new Vector3();
+  private readonly elbow = new Vector3();
+  private readonly along = new Vector3();
+  private readonly out = new Vector3();
+  private readonly down = new Vector3();
+  private readonly hand = new Vector3();
+  private readonly spin = new Quaternion();
+  private readonly level = new Quaternion();
+  private readonly basis = new Matrix4();
+  private readonly fingerTurn = new Quaternion();
+  private readonly thumbs: Quaternion;
+  private twist = 0;
+
+  constructor(
+    readonly side: -1 | 1,
+    material: Material,
+  ) {
+    this.model = armModel(side, material);
+    this.shoulder = SHOULDER.clone();
+    this.shoulder.x *= -side;
+    this.thumbs = mirrored(openThumb.clone(), side);
+    const { mesh, bones } = this.model;
+    for (const i of [UPPER_ARM, FOREARM, CUFF, HAND]) {
+      const bone = bones[i];
+      if (bone) this.root.add(bone);
+    }
+    this.root.add(mesh);
+  }
+
+  private bone(i: number) {
+    const found = this.model.bones[i];
+    if (!found) throw new Error('No such joint');
+    return found;
+  }
+
+  /** Put the hand there, and everything behind it. `lean` moves the shoulder. */
+  pose(stance: ArmStance, lean?: Vector3): void {
+    const { wrist, elbow, along, out, down, hand, side } = this;
+    const { at, turn } = stance;
+    const shoulder = this.down.copy(this.shoulder);
+    if (lean) shoulder.add(lean);
+    const [sx, sy, sz] = [shoulder.x, shoulder.y, shoulder.z];
+    hand.set(0, 0, 1).applyQuaternion(turn);
+    wrist.copy(at).addScaledVector(hand, PALM);
+    along.set(sx, sy, sz).sub(wrist);
+    const most = (UPPER + FORE) * 0.985;
+    const far = clamp(along.length(), 0.1, most);
+    along.normalize();
+    // The elbow is somewhere on a ring round the line from the wrist to the shoulder.
+    const near = (far * far + FORE * FORE - UPPER * UPPER) / (2 * far);
+    const ring = Math.sqrt(Math.max(0, FORE * FORE - near * near));
+    down.set(0, -1, 0).addScaledVector(along, along.y);
+    if (down.lengthSq() < 1e-4) down.set(0, 0, 1).addScaledVector(along, -along.z);
+    down.normalize();
+    out.crossVectors(along, down).normalize();
+    if (out.x * side < 0) out.negate();
+    const lift = 0.5 + stance.elbow;
+    down.multiplyScalar(Math.cos(lift)).addScaledVector(out, Math.sin(lift));
+    elbow.copy(along).multiplyScalar(near).addScaledVector(down, ring).normalize();
+    // The forearm follows the hand where the wrist would have to bend too far.
+    const bend = elbow.angleTo(hand);
+    if (bend > STIFF || stance.straight > 0) {
+      const give = WRIST - STIFF;
+      const natural = bend > STIFF ? STIFF + give * (1 - Math.exp((STIFF - bend) / give)) : bend;
+      out.crossVectors(hand, elbow);
+      if (out.lengthSq() > 1e-10)
+        elbow.copy(hand).applyAxisAngle(out.normalize(), natural * (1 - stance.straight));
+    }
+
+    const cuff = this.bone(CUFF);
+    const palm = this.bone(HAND);
+    palm.position.copy(wrist);
+    palm.quaternion.copy(turn);
+    // The cuff rolls with the hand, and the wrist only bends.
+    cuff.position.copy(wrist);
+    cuff.quaternion.setFromUnitVectors(hand, elbow).multiply(turn);
+
+    // Halfway up, the forearm has turned half as far as the cuff has.
+    const fore = this.bone(FOREARM);
+    fore.position.copy(wrist).addScaledVector(elbow, FORE);
+    down.addScaledVector(elbow, -down.dot(elbow)).normalize().negate();
+    out.crossVectors(down, elbow);
+    this.level.setFromRotationMatrix(this.basis.makeBasis(out, down, elbow));
+    this.spin.copy(this.level).invert().multiply(cuff.quaternion);
+    const twist = 2 * Math.atan2(this.spin.z, this.spin.w);
+    this.twist += turnTo(this.twist, twist);
+    if (Math.abs(this.twist) > 4) this.twist = turnTo(0, twist);
+    this.spin.set(0, 0, Math.sin(this.twist / 4), Math.cos(this.twist / 4));
+    fore.quaternion.copy(this.level).multiply(this.spin);
+
+    // The upper arm goes back towards the shoulder, wherever that has had to go.
+    const upper = this.bone(UPPER_ARM);
+    along.set(sx, sy, sz).sub(fore.position).normalize();
+    upper.quaternion.setFromUnitVectors(hand.set(0, 0, 1), along);
+    upper.position.copy(fore.position).addScaledVector(along, UPPER);
+
+    this.fingers(stance);
+  }
+
+  private fingers({ curl, thumb, spread }: ArmStance): void {
+    const { side, fingerTurn: turn } = this;
+    for (const i of [0, 1, 2, 3] as const) {
+      const first = FINGERS[i];
+      const c = curl[i] ?? 0;
+      // The knuckle goes first, and the tip only closes with the rest of it.
+      const bends = [1.36 * c, 1.72 * c ** 0.94, c > 0 ? 1.0 * c ** 1.25 : 1.2 * c];
+      for (const j of [0, 1, 2] as const) {
+        turn.setFromAxisAngle(Y, side * (bends[j] ?? 0));
+        const bone = this.bone(first + j);
+        bone.quaternion.copy(turn);
+        if (!j)
+          bone.quaternion.premultiply(
+            turn.setFromAxisAngle(X, (1.35 - i) * (0.045 + spread) * (1 - 0.8 * clamp(c, 0, 1))),
+          );
+      }
+    }
+    // Folded, the thumb comes down across the palm.
+    const across = clamp(thumb, 0, 1.2);
+    const root = this.bone(THUMB);
+    turn.setFromAxisAngle(Y, side * 0.75 * across);
+    root.quaternion.copy(this.thumbs).multiply(turn);
+    this.bone(THUMB + 1).quaternion.setFromAxisAngle(Y, side * (0.12 + 0.6 * across));
+    this.bone(THUMB + 2).quaternion.setFromAxisAngle(Y, side * (0.1 + 0.75 * across));
+  }
+
+  dispose(): void {
+    this.root.removeFromParent();
+    this.model.mesh.geometry.dispose();
+    this.model.mesh.skeleton.dispose();
+  }
+}

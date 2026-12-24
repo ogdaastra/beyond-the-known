@@ -81,6 +81,8 @@ const [HALF_WIDE, HALF_HIGH] = [0.03, 0.021];
  */
 const SHEET = { width: 0.372, height: 0.203, up: 0.13, out: 0.05, aspect: 1.62 };
 const STEPS = 12;
+/** Metres from the middle of the cuff to a lit band round it. */
+const HOOP = 0.05;
 /** Metres from the eye to the edges of a picture that lies across the view. */
 const NEAR = 0.5;
 /** Each ring has a colour of its own, and either turns to the last when there is little left. */
@@ -219,7 +221,7 @@ export class Bracelet {
   private readonly face = face();
   private readonly beam = rays();
   private readonly bands = new MeshBasicMaterial({ color: ON, toneMapped: false });
-  private readonly hoop = new TorusGeometry(0.0525, 0.0021, 6, 40);
+  private readonly hoop = new TorusGeometry(HOOP, 0.0021, 6, 40);
   private readonly housing: Mesh;
   private view: BraceletView | null = null;
   private seconds = 0;
@@ -234,7 +236,7 @@ export class Bracelet {
     this.root.name = 'wrist-unit';
     // On the back of the cuff, square to the arm, so that a turned wrist can be read.
     const { unit } = this;
-    unit.position.set(-0.066, 0, 0.098);
+    unit.position.set(-0.056, 0, 0.098);
     unit.quaternion.setFromRotationMatrix(
       new Matrix4().makeBasis(new Vector3(0, 0, -1), new Vector3(0, -1, 0), new Vector3(-1, 0, 0)),
     );
@@ -248,9 +250,12 @@ export class Bracelet {
       this.stand(camera);
     };
     // Two lit bands in the grooves of the cuff, which is a little taller than it is wide.
-    for (const z of [0.0875, 0.1385]) {
+    for (const [z, wide, tall] of [
+      [0.0895, 0.0485, 0.051],
+      [0.1288, 0.051, 0.0535],
+    ] as const) {
       const band = new Mesh(this.hoop, this.bands);
-      band.scale.y = 1.05;
+      band.scale.set(wide / HOOP, tall / HOOP, 1);
       band.position.z = z;
       this.root.add(band);
     }

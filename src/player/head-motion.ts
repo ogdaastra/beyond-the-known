@@ -1,14 +1,10 @@
 import { Euler, Quaternion, Vector3 } from 'three';
 import { SYSTEM_ORDER, type GameServices, type GameSystem } from '../contracts';
-import type { BodyMotion } from './hand-rig';
-
-const smooth = (t: number) => {
-  const k = Math.max(0, Math.min(1, t));
-  return k * k * (3 - 2 * k);
-};
+import type { BodyMotion } from './body';
+import { clamp, drift, ease, hump, Spring } from './springs';
 
 /**
- * Carries the eyes with the body: steps, breath, strokes and landings. It moves the camera after
+ * Carries the eyes with the body: steps, breath, strokes, turns and landings. It moves the camera after
  * everything has aimed along it and just before the picture is drawn, so nothing is ever harder to
  * point at. Off with reduced motion, and at the controls of a vehicle.
  */
@@ -25,12 +21,16 @@ export class HeadMotion implements GameSystem {
   private readonly tilt = new Euler();
   private readonly turn = new Quaternion();
   private amount = 0;
-  private run = 0;
-  private wade = 0;
   private float = 0;
-  private dip = 0;
-  private sink = 0;
-  private jolt = 0;
+  /** Knees that give, and a neck that does a moment later. */
+  private readonly knees = new Spring();
+  private readonly neck = new Spring();
+  /** Into a turn, and against a push to the side. */
+  private readonly lean = new Spring();
+  /** Knocked by the feet and by a tool that strikes. */
+  private readonly jolt = new Spring();
+  private readonly reach = new Spring();
+  private steps = 0;
 
   constructor(
     private readonly motion: () => BodyMotion | null,
@@ -58,63 +58,81 @@ export class HeadMotion implements GameSystem {
     if (!body) return;
     const { camera } = services.render;
     const now = services.clock.elapsed;
-    const wet = body.mode === 'swimming' || body.mode === 'diving';
+    const { knees, neck, lean, jolt, reach } = this;
     if (this.still()) {
-      this.amount = this.run = this.wade = this.float = this.dip = this.sink = this.jolt = 0;
+      this.amount = this.float = 0;
+      for (const one of [knees, neck, lean, jolt, reach]) one.set(0);
       return;
     }
+    const { wet, run } = body;
     if (!services.clock.paused) {
-      const ease = (rate: number) => 1 - Math.exp(-rate * dt);
-      this.amount += (Number(body.mode !== 'piloting') - this.amount) * ease(12);
-      this.run += (Number(body.mode === 'running') - this.run) * ease(5);
-      this.wade += (Number(wet) - this.wade) * ease(4);
-      this.float += (Number(body.mode === 'swimming') - this.float) * ease(2.5);
+      this.amount += (Number(body.mode !== 'piloting') - this.amount) * ease(dt, 12);
+      this.float += (Number(body.mode === 'swimming') - this.float) * ease(dt, 2.5);
       // The knees give on landing, and take a moment to straighten.
-      if (body.landed > 2) this.sink -= Math.min(1.5, (body.landed - 1) * 0.13);
-      if (body.struck) this.jolt = 1;
-      this.jolt *= Math.exp(-13 * dt);
-      const steps = Math.max(1, Math.ceil(dt * 120));
-      const h = Math.min(dt, 0.1) / steps;
-      for (let i = 0; i < steps; i++) {
-        this.sink += (-this.dip * 110 - this.sink * 15) * h;
-        this.dip += this.sink * h;
-      }
+      if (body.landed > 1.5) knees.speed -= Math.min(2, (body.landed - 1) * 0.19);
+      if (body.steps !== this.steps && body.pace > 0.3) jolt.speed -= 0.02 + 0.1 * run;
+      this.steps = body.steps;
+      if (body.struck) jolt.speed -= 0.55;
+      knees.step(dt, 0, 11, 0.72);
+      neck.step(dt, knees.value, 15, 0.8);
+      jolt.step(dt, 0, 24, 0.55);
+      reach.step(dt, body.reach, 9);
+      const bank = 0.0035 + 0.0085 * wet + 0.004 * run;
+      const side = 0.0024 + 0.004 * wet;
+      lean.step(dt, clamp(body.spin * bank - body.aside * side, -0.05, 0.05), 5.5, 0.85);
     }
     if (this.amount < 0.01) return;
 
-    const land = body.pace * (1 - this.wade) * (body.mode === 'climbing' ? 0.4 : 1);
-    const { gait } = body;
-    const { run, wade, float } = this;
+    const { offset, tilt, amount } = this;
+    const turn = body.gait * 2 * Math.PI;
+    const step = body.pace * (1 - wet);
+    // A walker is highest over the foot, and a runner between one foot and the other.
+    const walk = step * (1 - run);
+    const bounce = step * run;
+    const rise =
+      -0.0125 * Math.cos(2 * turn - 0.35) * walk + 0.03 * Math.cos(2 * turn - 3.5) * bounce;
+    const across = Math.sin(turn - 0.2) * (0.0125 * walk + 0.02 * bounce);
+
     const chest = body.fill - 0.5;
-    const pull = body.stroke;
+    const { stroke, climb } = body;
     const at = ((body.turn % 1) + 1) % 1;
-    // The head comes up for the pull and goes down into the glide.
-    const lift = pull * Math.sin(smooth((at - 0.3) / 0.6) * Math.PI);
-    this.offset.set(
-      Math.sin(gait) * (0.011 + 0.01 * run) * land,
-      Math.cos(gait * 2) * (0.013 + 0.017 * run) * land +
+    // The head comes up with the pull of the arms, and goes down into the glide.
+    const lift = stroke * (hump(at, 0.32, 0.56, 0.78) - 0.55 * hump(at, 0.74, 0.96, 1.3));
+    const glide = stroke * hump(at + (at < 0.32 ? 1 : 0), 0.74, 0.96, 1.3);
+    const ahead = Math.max(0, body.way[2]);
+    const hand = 2 * Math.PI * body.grip;
+    offset.set(
+      across + 0.03 * climb * Math.cos(hand) - 0.012 * wet * lean.value * 20,
+      rise +
         chest * (0.007 + 0.013 * body.effort) +
-        lift * 0.035 +
-        float * 0.022 * (Math.sin(now * 1.15) + 0.5 * Math.sin(now * 1.93 + 1.2)) +
-        Math.max(-0.17, this.dip),
-      -0.05 * body.push,
+        0.045 * lift * (0.35 + 0.65 * ahead) +
+        this.float * 0.026 * drift(now * 1.2, 3) +
+        wet * (1 - this.float) * 0.012 * drift(now * 0.55, 8) +
+        clamp(knees.value, -0.22, 0.06) +
+        0.02 * jolt.value,
+      -0.03 * body.pull - 0.045 * body.kick - 0.035 * reach.value,
     );
-    this.tilt.set(
-      0.0022 * Math.cos(gait * 2 + 0.6) * land * (1 + run) +
+    tilt.set(
+      0.0021 * Math.cos(2 * turn + 0.5) * step * (1 + 1.2 * run) +
         chest * (0.0018 + 0.005 * body.effort) +
-        lift * 0.014 +
-        this.dip * 0.16 -
-        0.011 * this.jolt,
-      0.0016 * Math.sin(gait) * land,
-      -0.0028 * Math.sin(gait) * land * (1 + run) +
-        wade * (0.007 * Math.sin(now * 0.61) + 0.004 * Math.sin(now * 0.97 + 2)) +
-        0.004 * this.jolt,
+        0.016 * lift * ahead -
+        0.008 * glide * ahead +
+        neck.value * 0.3 +
+        0.5 * jolt.value -
+        0.012 * reach.value +
+        wet * 0.005 * drift(now * 0.5, 14),
+      0.0024 * Math.sin(turn - 0.4) * step * (1 + 0.6 * run) + 0.004 * climb * Math.cos(hand),
+      -0.0028 * Math.sin(turn - 0.2) * step * (1 + run) +
+        lean.value -
+        0.009 * climb * Math.cos(hand) +
+        wet * 0.0085 * drift(now * 0.42, 17) +
+        0.25 * jolt.value * Number(body.pace < 0.1),
       'YXZ',
     );
-    this.offset.multiplyScalar(this.amount);
-    this.tilt.x *= this.amount;
-    this.tilt.y *= this.amount;
-    this.tilt.z *= this.amount;
+    offset.multiplyScalar(amount);
+    tilt.x *= amount;
+    tilt.y *= amount;
+    tilt.z *= amount;
 
     this.base.copy(camera.position);
     this.baseTurn.copy(camera.quaternion);
