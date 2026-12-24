@@ -39,7 +39,7 @@ test('the production build boots, renders frames and logs no errors', async ({ p
 
 test.describe('with the real pointer', () => {
   // The other tests only pretend to hold it (tests/e2e/play.ts).
-  test.use({ realPointer: true });
+  test.use({ realPointer: true, picture: false });
   test('a click on the game holds the pointer, and pausing lets go of it', async ({ page }) => {
     await page.setViewportSize({ width: 480, height: 270 });
     await page.goto('/?debug');
@@ -49,7 +49,7 @@ test.describe('with the real pointer', () => {
     await page.evaluate(() => {
       document.exitPointerLock();
     });
-    await expect(page.locator('.pause-menu')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
   });
 });
 

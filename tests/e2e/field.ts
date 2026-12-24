@@ -65,7 +65,7 @@ export async function face(page: Page, stand: Vec3, target: Vec3) {
 
 export async function look(page: Page, target: Vec3) {
   await page.evaluate(async ([x, y, z]) => {
-    for (let i = 0; i < 12; i++) await new Promise(requestAnimationFrame);
+    for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
     const camera = (window as Host).__BTK__?.render.camera;
     if (!camera) throw new Error('No camera');
     const { position: p, rotation: r } = camera;
@@ -147,7 +147,7 @@ export async function record(page: Page, id: string, from?: Vec3) {
   const stand = from ?? (key ? await beside(page, find.at) : find.at);
   await face(page, stand, [x, y + 0.9, z]);
   if (key) {
-    await expect(prompt(page)).toBeVisible();
+    await seen(page, '.interaction-prompt');
     await page.keyboard.down(key);
   }
   try {
@@ -196,11 +196,18 @@ export async function use(page: Page, target: string, stand?: Front) {
     await frames(page, 2);
     await look(page, [x, y + 0.9, z]);
   } else await face(page, await beside(page, at, 0), at);
-  await expect(page.locator('body')).toHaveAttribute('data-focus', target);
+  await seen(page, `body[data-focus="${target}"]`);
   await page.keyboard.press('e');
   // A key counts in the frame after it. Somebody moved away before that has not used anything.
-  await expect(page.locator('body')).toHaveAttribute('data-used', target);
+  await seen(page, `body[data-used="${target}"]`);
 }
+
+/**
+ * Wait until this is on the page. Looks every frame, where an `expect` or a locator soon looks only
+ * twice a second, and that adds up in a helper that every test uses many times.
+ */
+const seen = (page: Page, selector: string) =>
+  page.waitForFunction((selector) => document.querySelector(selector)?.checkVisibility(), selector);
 
 export const prompt = (page: Page) => page.locator('.interaction-prompt');
 export const feed = (page: Page) => page.locator('.item-feed');

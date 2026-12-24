@@ -1,12 +1,24 @@
-import { test as base, type Page } from '@playwright/test';
+import { expect as patient, test as base, type Page } from '@playwright/test';
 
-export { expect } from '@playwright/test';
 export type { Page } from '@playwright/test';
+
+/** Playwright's own, but `expect.poll` goes on looking ten times a second, not once. */
+export const expect = new Proxy(patient, {
+  get(whole, key, self): unknown {
+    if (key !== 'poll') return Reflect.get(whole, key, self);
+    const poll: typeof whole.poll = (look, options) =>
+      whole.poll(look, {
+        intervals: [100],
+        ...(typeof options === 'string' ? { message: options } : options),
+      });
+    return poll;
+  },
+});
 
 type Blind = Window & { __BLIND__?: boolean };
 
 /** How much faster than the real one the clock of the game runs in a test. */
-const HURRY = 5;
+const HURRY = 3;
 
 /**
  * Without a graphics card the game draws two or three frames a second, and most tests never look
