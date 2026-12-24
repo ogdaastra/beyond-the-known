@@ -42,9 +42,9 @@
   display: grid;
 }
 .pause-menu {
-  grid-template-columns: 17em 0fr;
+  grid-template: minmax(0, 1fr) / 17em 0fr;
   width: fit-content;
-  /* Nothing in it may be scrolled to while it grows. */
+  /* Nothing in it may be scrolled to while it grows. In a low window, the list itself scrolls. */
   overflow: clip;
 }
 .pause-menu:has(> .pause-page:not([hidden])) {
