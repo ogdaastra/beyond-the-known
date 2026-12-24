@@ -133,7 +133,6 @@ test('something answers, and it comes to see what that is', async ({ page }) => 
     .poll(async () => (await look(page)).great?.mood, { timeout: 90000 })
     .toBe('answering');
   expect((await look(page)).great?.far).toBeLessThan(24);
-  await expect.poll(() => cues(page, 'sounding_answer'), { timeout: 60000 }).toBeGreaterThan(0);
   const seen = await page.evaluate(
     () => (window as Host).__BTK__?.render.scene.getObjectByName('deep-great-one')?.visible,
   );

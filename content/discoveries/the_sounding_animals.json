@@ -8,7 +8,7 @@
     "title": "Knot Skein",
     "observation": "Two dozen ribbons, each as long as an arm span, that swim nose to tail in one loop. A moment before the water is drawn down they pull the loop into a knot and hold on. It is the same knot every time. When the pull is over, it falls open.",
     "trigger": "scan",
-    "relatedDiscoveries": ["fracture_still_motes"],
+    "relatedDiscoveries": ["sounding_combers", "sounding_hangbacks"],
     "reveals": ["pat_liquid_coupling", "pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 1
@@ -64,7 +64,7 @@
     "title": "Cinderback",
     "observation": "Eleven plates over a body that is as hot as the ground it lies on. It raises them to cool itself, and to be seen. When a chimney near it is about to boil over it shuts them all and lies down, some seconds before there is anything to hear. It has not been wrong yet.",
     "trigger": "scan",
-    "relatedDiscoveries": ["fracture_still_motes"],
+    "relatedDiscoveries": ["sounding_saltskates"],
     "reveals": ["pat_crust_bracing_strata"],
     "prerequisites": [],
     "spoilerTier": 1
@@ -92,7 +92,7 @@
     "title": "Stilt Listener",
     "observation": "Three legs, taller than a person, and a dish on top. It has no mouth that can be found. All of them in one place face the same way, and turn a little as time goes on. Then something passes through them, and they bow, one after another.",
     "trigger": "scan",
-    "relatedDiscoveries": ["expanse_abyssal_looms"],
+    "relatedDiscoveries": ["sounding_great_one"],
     "reveals": ["pat_radial_pulse_sync", "pat_liquid_coupling"],
     "prerequisites": [],
     "spoilerTier": 1

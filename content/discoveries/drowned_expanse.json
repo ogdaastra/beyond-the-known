@@ -39,7 +39,8 @@
     "relatedDiscoveries": [
       "expanse_trench_signal_surge",
       "fracture_still_motes",
-      "hollow_chorus_blooms"
+      "hollow_chorus_blooms",
+      "sounding_great_one"
     ],
     "reveals": ["pat_liquid_coupling", "pat_radial_pulse_sync"],
     "prerequisites": [],
