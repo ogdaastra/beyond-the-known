@@ -41,8 +41,8 @@ const DT = 1 / 60;
 const BAY: Vec3 = [-30, 0, -60];
 /** Open water outside the gate, with some twenty metres under her keel. */
 const OUTSIDE: Vec3 = [-50, 0, -300];
-/** Over the terrace beyond it, with room to go forty metres down. */
-const DEEP: Vec3 = [60, -40, -300];
+/** Over the bed beyond it, with room to go forty metres down. */
+const DEEP: Vec3 = [-20, -40, -440];
 /** From there she has room to run for a long while. */
 const WEST = Math.PI / 2;
 /** The whole way round, for whoever faces her bow. */
@@ -62,7 +62,7 @@ let land: StandingLand;
 let ground: Ground;
 let physics: PhysicsService;
 beforeAll(async () => {
-  land = await layLand((x, z) => Math.abs(x) <= 3 && Math.abs(z) <= 3);
+  land = await layLand((x, z) => Math.abs(x) <= 3 && Math.abs(z) <= 4);
   ground = land.ground;
 }, 60_000);
 beforeEach(() => {

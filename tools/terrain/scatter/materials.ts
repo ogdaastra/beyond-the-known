@@ -488,14 +488,15 @@ export const materials: Readonly<Record<string, Rule>> = {
 
   // ---- The bed under those, and the halls under that. Both kinds are as big as a room.
   dep_keel_iron: {
-    suits: (s) => level(s, 0.96) * under(s.wall, 1.5, 3) * under(s.drop, 1.5, 3),
+    suits: (s) =>
+      within(s.y, -138, -58, 6) * level(s, 0.96) * under(s.wall, 1.5, 3) * under(s.drop, 1.5, 3),
     gap: 30,
     room: 6.5,
     size: [0.95, 1.2],
     zones: [
       [-300, -360, 34, 1],
       [-190, -440, 34, 1],
-      [-10, -430, 44, 1],
+      [-404, -408, 34, 1],
       [176, -470, 34, 1],
       [-620, -196, 30, 1],
       [330, 640, 34, 1],
