@@ -33,8 +33,8 @@ describe('Chain 1 story slice opening and questions', () => {
     const slice = bundle.story?.[0];
     expect(slice?.opening.beats.length).toBeGreaterThanOrEqual(3);
     expect(slice?.threads.length).toBeGreaterThanOrEqual(10);
-    // Bare suit, pressure suit, trench suit and fathom suit.
-    expect(slice?.depths.map(({ to }) => to)).toEqual([28, 50, 140, 330]);
+    // Bare suit, pressure suit, trench suit, fathom suit, and one more for each way further down.
+    expect(slice?.depths.map(({ to }) => to)).toEqual([28, 50, 140, 330, 560, 690, 820]);
     // Nothing has to be found before anything else can be.
     expect(bundle.discoveries.filter((d) => d.prerequisites.length)).toEqual([]);
     // Whatever tells part of the story belongs to one of the questions.

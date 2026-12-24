@@ -9,7 +9,8 @@
       "silent_city",
       "drowned_expanse",
       "the_fracture",
-      "the_hollow"
+      "the_hollow",
+      "the_sounding"
     ],
     "opening": {
       "title": "Beyond the Known",
@@ -289,7 +290,8 @@
           "city_unhurried_tool_racks",
           "city_archive_closure_seal",
           "city_vault_ledger",
-          "fracture_ridge_steward_alcove"
+          "fracture_ridge_steward_alcove",
+          "sounding_watch_seat"
         ],
         "answer": "ins_no_one_lived_here",
         "realisations": ["ins_opt_steward_vigil"]
@@ -484,6 +486,74 @@
           "ins_constants_as_chord",
           "ins_two_counterweights"
         ]
+      },
+      {
+        "id": "thr_first_count",
+        "title": "One, Two, Three, Four",
+        "question": "Every measure here is one, two, three or four of something. Who began to count like that?",
+        "leads": [
+          {
+            "discovery": "expanse_long_line_reel",
+            "text": "A drum of brown metal stands by the hole in the floor of the deep. Something was let down from it."
+          },
+          {
+            "discovery": "sounding_lead",
+            "text": "The line from the drum goes over the edge of the hole. Look for the end of it, on the sand."
+          },
+          {
+            "discovery": "sounding_first_slab",
+            "text": "A ledge juts out of the wall in the first room under the floor. Somebody cut a slab there."
+          },
+          {
+            "discovery": "sounding_listening_horn",
+            "text": "There is a horn on the same ledge. Listen where it is pointed."
+          },
+          {
+            "discovery": "sounding_grown_over_rib",
+            "text": "Something that is not stone goes through one of the smaller chimneys, down where the water is hot."
+          },
+          {
+            "discovery": "sounding_throat_pipes",
+            "text": "Whatever called was alive. Look behind the jaws of the ones that lie on the last floor."
+          }
+        ],
+        "also": ["hollow_binding_harmonic_table", "hollow_dual_choice_diagram"],
+        "answer": "ins_sounding_learned_by_ear",
+        "realisations": []
+      },
+      {
+        "id": "thr_the_call",
+        "title": "The Space After the Call",
+        "question": "Something calls out of the deep in four notes, and then keeps quiet for a while. What is it waiting for?",
+        "leads": [
+          {
+            "discovery": "sounding_answer_bars",
+            "text": "Four bars hang on a shelf over the second room. The call says in which order they go."
+          },
+          {
+            "discovery": "sounding_shed_skin",
+            "text": "An arm of metal leans out over the straight hole in the second room. Something has caught on it."
+          },
+          {
+            "discovery": "sounding_salt_prints",
+            "text": "Two lakes of brine lie close together, down where the water is hot. Something lay on the shore between them."
+          },
+          {
+            "discovery": "sounding_ring_of_bones",
+            "text": "From the foot of the straight hole, a line runs over the last floor to the east. Follow it."
+          },
+          {
+            "discovery": "sounding_empty_place",
+            "text": "Count the ones that lie on the last floor, and then count the places."
+          },
+          {
+            "discovery": "sounding_ear",
+            "text": "The second line went down the straight hole. Listen at the end of it."
+          }
+        ],
+        "also": ["sounding_great_one", "sounding_listening_horn"],
+        "answer": "ins_sounding_room_for_an_answer",
+        "realisations": ["ins_sounding_learned_by_ear"]
       }
     ],
     "depths": [
@@ -510,6 +580,24 @@
         "name": "The Dark",
         "from": 140,
         "to": 330
+      },
+      {
+        "id": "sea_under",
+        "name": "Under the Floor",
+        "from": 330,
+        "to": 560
+      },
+      {
+        "id": "sea_embers",
+        "name": "The Embers",
+        "from": 560,
+        "to": 690
+      },
+      {
+        "id": "sea_still",
+        "name": "The Still",
+        "from": 690,
+        "to": 820
       }
     ],
     "equipmentGrants": [

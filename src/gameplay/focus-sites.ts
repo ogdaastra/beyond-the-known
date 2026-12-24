@@ -47,6 +47,7 @@ const controls = new Map([
   [puzzleId('puz_fracture_seam_descent'), discoveryId('fracture_damper_descent_lock')],
   [puzzleId('puz_hollow_calibration_bridge'), discoveryId('hollow_calibration_bridge')],
   [puzzleId('puz_hollow_release_conduit'), discoveryId('hollow_release_conduit')],
+  [puzzleId('puz_sounding_answer'), discoveryId('sounding_answer_bars')],
 ]);
 /** The regions that have been built. Any other holds plans, not places. */
 const open = new Set([
@@ -56,6 +57,7 @@ const open = new Set([
   'drowned_expanse',
   'the_fracture',
   'the_hollow',
+  'the_sounding',
 ]);
 
 /** Bind location data to focus without adding invisible walls or journal gates. */
