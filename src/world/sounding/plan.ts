@@ -299,7 +299,7 @@ export function boiling(n: number, seconds: number): number | null {
 }
 
 /** A shelf over the second room, where the last thing that anybody built here stands. */
-export const post = { at: [-84, -508, -600] as Vec3, turn: -Math.PI / 2 } as const;
+export const post = { at: [-86, -508.1, -604.5] as Vec3, turn: -Math.PI / 2 } as const;
 /**
  * The way that the great one takes, round and round: out of the last room by the straight hole, past
  * the shelf, through the first room and out over the trench, and then the same way home. It turns in
@@ -330,8 +330,8 @@ export const round: readonly Vec3[] = [
   [126, -266, -448],
   [92, -282, -444],
   ...climb.toReversed(),
-  [-196, -714, -584],
-  [-242, -716, -532],
+  [-190, -714, -572],
+  [-236, -716, -530],
   [-250, -716, -484],
   [-216, -714, -470],
   [-188, -712, -494],

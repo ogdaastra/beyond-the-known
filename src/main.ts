@@ -164,7 +164,7 @@ import { farPlaces } from './world/far-places';
 import { swellAt } from './world/glow';
 import { sameLand } from './world/old-land';
 import { heart, holdRealm, SEA, TOP, within as inHollow } from './world/hollow';
-import { mountSoundingScene } from './world/sounding';
+import { mountSoundingScene, within as inSounding } from './world/sounding';
 import { SailGear } from './gameplay/sail';
 import { gapTo, regionOf } from './world/patches';
 import { hourAt, Sky } from './world/sky';
@@ -857,7 +857,7 @@ async function boot(): Promise<void> {
     const space = new Space({
       within: (position) => enclosureAt(kit, position),
       aboard: () => !!vehicles?.piloted || !!cabs?.sheltered,
-      vast: (position) => inHollow([...position]),
+      vast: (position) => inHollow([...position]) || inSounding([...position]),
     });
     const machines = new MachineVoices(
       () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home)),

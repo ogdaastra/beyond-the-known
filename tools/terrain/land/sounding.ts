@@ -2,45 +2,52 @@ import {
   BRINE,
   chimneys,
   cone,
-  cracks,
   domes,
   lakes,
   levels,
   LIP,
   mouth,
   rise,
+  round,
   sandfalls,
   TOP,
   wallsOf,
   ways,
   well,
-  type Dome,
   type Level,
 } from '../../../src/world/sounding/plan';
-import { clamp, mix, noise, roll, rough, smooth } from '../noise';
+import { clamp, mix, noise, roll, smooth } from '../noise';
+import { boulder, outline, smax, type P2, type Piece } from '../shapes';
 import {
-  blob,
-  bore,
-  boulder,
-  face,
-  mesa,
-  passage,
-  shaft,
-  smax,
-  type P2,
-  type P3,
-  type Piece,
-  type Step,
-} from '../shapes';
-import { fallen } from './parts';
+  beds,
+  bell,
+  chimney,
+  columns,
+  drum,
+  folds,
+  hole,
+  plate,
+  post,
+  shelf,
+  slab,
+  stack,
+  toCrack,
+  toTrack,
+  toWell,
+  trunk,
+  tube,
+  way,
+  worn,
+} from './sounding-rock';
 
 /**
- * Four rooms under the floor of the trench. Each has a floor and a roof of its own kind: dunes under
- * broken slabs, soft hummocks under deep folds, a burnt floor with chimneys on it, and at the bottom
- * a plain of ooze under a roof that is nearly level.
+ * Four rooms under the floor of the trench. What each is made of, and how it breaks, is in
+ * `sounding-rock.ts`. This is how the rooms are laid out: sand that has run down off the great heap,
+ * banks where water still lays stone down, a floor of ash between the salt lakes, and a plain of ooze
+ * with the track of whatever goes round on it.
  */
 
-const { abs, hypot, max, min, PI, sin } = Math;
+const { abs, cos, exp, hypot, max, min, sin } = Math;
 const [fall, wood, kilns, still] = levels;
 
 /** Remembers what a column of ground is like, because the carver comes back for each metre up. */
@@ -55,85 +62,113 @@ function remember(of: (x: number, z: number) => number): (x: number, z: number) 
   };
 }
 
-/** Metres to the wall of a level, broken up. Below zero is inside. */
-const wallOf = (level: Level, seed: number) =>
+/** Metres to the wall of a level. Below zero is inside. Its rock adds the rest. */
+const wallOf = (level: Level, seed: number, great: number, small: number) =>
   remember(
     (x, z) =>
       wallsOf(level.halls, x, z) +
-      8 * noise(x / 41, seed, z / 41) +
-      4.5 * noise(x / 17, seed + 1, z / 17),
+      great * noise(x / 46, seed, z / 46) +
+      small * noise(x / 19, seed + 1, z / 19),
   );
 const walls = {
-  fall: wallOf(fall, 211),
-  wood: wallOf(wood, 213),
-  kilns: wallOf(kilns, 215),
-  still: wallOf(still, 217),
+  fall: wallOf(fall, 211, 6, 2),
+  wood: wallOf(wood, 213, 8, 2.5),
+  kilns: wallOf(kilns, 215, 5, 1),
+  still: wallOf(still, 217, 7, 0),
 };
 
-/** Ground that goes up towards the walls in steps. Each step can have an edge that stands up. */
-function banked(inside: number, wide: number, high: number, step: number, edge = 0): number {
-  const rise = clamp(1 - inside / wide) * high;
+/** What holds the roofs up: where, how thick, and how far off half way the thin part is. */
+type Prop = readonly [x: number, z: number, r: number, waist: number];
+const props: Readonly<Record<Level['id'], readonly Prop[]>> = {
+  fall: [
+    [104, -528, 7, 6],
+    [28, -544, 6, -4],
+    [118, -588, 6, 8],
+  ],
+  wood: [
+    [-196, -576, 8, 10],
+    [-114, -560, 6.5, -6],
+    [-206, -628, 7, 4],
+    [-268, -566, 6.5, -10],
+    [-100, -640, 7, 6],
+  ],
+  kilns: [
+    [-476, -510, 6.5, 0],
+    [-410, -548, 5, 0],
+  ],
+  still: [
+    [-196, -524, 11, 0],
+    [-62, -540, 9, -4],
+    [-40, -612, 12, 6],
+    [74, -540, 10, 0],
+    [-300, -470, 7, 0],
+  ],
+};
+/** Where somebody can rest on the way down through the third room. */
+const ledge: readonly P2[] = [
+  [-352, -524],
+  [-376, -530],
+  [-392, -512],
+  [-384, -492],
+  [-354, -490],
+];
+
+/** Pools that water has built itself, one over the other, up to the walls. */
+function pools(rise: number, step: number, edge: number): number {
   const part = rise / step - Math.floor(rise / step);
-  const lip = part > 0.5 ? smooth(part, 0.78, 0.92) : 1 - smooth(part, 0.02, 0.2);
+  const lip = part > 0.5 ? smooth(part, 0.7, 0.94) : 1 - smooth(part, 0, 0.16);
   return (
-    mix(rise, (Math.floor(rise / step) + smooth(part, 0.45, 0.9)) * step, 0.85) +
+    mix(rise, (Math.floor(rise / step) + smooth(part, 0.55, 0.9)) * step, 0.8) +
     (rise > 0.5 * step ? edge * lip : 0)
   );
 }
-
-/** Metres to the nearest of the cracks in the floor of the third room. */
-function toCrack(x: number, z: number): number {
-  let least = Infinity;
-  for (const line of cracks)
-    line.forEach(([bx, bz], i) => {
-      const [ax, az] = line[i - 1] ?? [bx, bz];
-      const [dx, dz] = [bx - ax, bz - az];
-      const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1));
-      least = min(least, hypot(x - ax - t * dx, z - az - t * dz));
-    });
-  return least;
-}
+const track = toTrack(round.filter(([, y]) => y < -700).concat([round[0] ?? [0, 0, 0]]));
 
 const floors = {
   fall: remember((x, z) => {
     const inside = -walls.fall(x, z);
-    let y = fall.floor + 4 * noise(x / 46, 221, z / 46) + banked(inside, 24, 15, 5);
-    // Dunes that lean away from the draught, sharp along the top.
+    // Sand lies against the walls as steeply as sand can.
+    let y = fall.floor + 3 * noise(x / 58, 221, z / 58) + 13 * clamp(1 - inside / 26) ** 1.8;
+    // Dunes that lean away from the draught, and lie closer together the further off they are.
     const away = hypot(x - cone.x, z - cone.z);
-    const wave = away / 17 + 0.9 * noise(x / 27, 222, z / 27);
+    const wave = away / 19 + 0.8 * noise(x / 44, 222, z / 44);
     const part = wave - Math.floor(wave);
-    y +=
-      2.6 * (part < 0.7 ? smooth(part, 0, 0.7) : 1 - smooth(part, 0.7, 1)) * smooth(away, 48, 66);
-    const heap = cone.high * (1 - away / cone.r) + 1.6 * noise(x / 13, 223, z / 13);
-    return heap > -4 ? max(y, mix(y, fall.floor + heap, smooth(heap, -4, 6))) : y;
+    const dune = part < 0.72 ? smooth(part, 0, 0.72) : 1 - smooth(part, 0.72, 1);
+    y += 3 * dune * smooth(away, 50, 74) * smooth(inside, 2, 20);
+    // The heap under the hole, with a rounded top.
+    const heap = cone.high * (1 - (hypot(away, 9) - 4) / cone.r);
+    return heap > -5 ? y + (heap + fall.floor - y) * smooth(heap, -5, 7) : y;
   }),
   wood: remember((x, z) => {
     const inside = -walls.wood(x, z);
-    let y = wood.floor + 6 * noise(x / 39, 224, z / 39) + 2 * noise(x / 14, 225, z / 14);
-    y += banked(inside, 34, 20, 6.5);
+    // Round mounds with creases between them.
+    const mound = min(1, 1.9 * abs(noise(x / 19, 225, z / 19))) ** 0.7;
+    let y = wood.floor - 2 + 5 * noise(x / 52, 224, z / 52) + 3.4 * mound * smooth(inside, 14, 40);
+    const bank = 19 * clamp(1 - (inside + 6 * noise(x / 21, 226, z / 21)) / 36) ** 1.4;
+    y += mix(bank, pools(bank, 4.6, 0.5), smooth(noise(x / 40, 230, z / 40), 0.02, 0.3));
     // Down towards the hole, all round it.
-    const off = hypot(x - well.x, z - well.z) - well.r;
-    return y - 7 * (1 - smooth(off, 0, 26));
+    return y - 7 * (1 - smooth(toWell(x, z) - well.r, 0, 28));
   }),
   kilns: remember((x, z) => {
-    const inside = -walls.kilns(x, z);
-    let y = kilns.floor + 2.4 * noise(x / 21, 226, z / 21) + 0.8 * noise(x / 6, 227, z / 6);
-    y += banked(inside, 26, 17, 4.2, 0.9);
-    y -= 4.2 * (1 - smooth(toCrack(x, z) + 0.7 * noise(x / 4, 243, z / 4), 1.1, 2.3));
+    let y = kilns.floor + 1.9 * noise(x / 33, 227, z / 33);
+    y -= 4.4 * (1 - smooth(toCrack(x, z) + 0.6 * noise(x / 6, 243, z / 6), 1, 2.4));
     let lake = Infinity;
     for (const [lx, lz, r] of lakes) lake = min(lake, hypot(x - lx, z - lz) - r);
-    lake += 2.6 * noise(x / 9, 228, z / 9);
+    lake += 2.2 * noise(x / 13, 228, z / 13);
     // A raised rim that the salt has built, and a bed that nobody sees.
-    y = mix(y, BRINE + 1.1, 1 - smooth(abs(lake - 1.5), 0.5, 5));
-    return mix(BRINE - 5.5, y, smooth(lake, -6, 0.5));
+    y = mix(y, BRINE + 1.6, 1 - smooth(abs(lake - 1.5), 0.5, 6));
+    return mix(BRINE - 5.5, y, smooth(lake, -7, 0.5));
   }),
   still: remember((x, z) => {
     const inside = -walls.still(x, z);
-    let y = still.floor + 3.4 * noise(x / 61, 229, z / 61) + 0.5 * noise(x / 11, 230, z / 11);
+    let y = still.floor + 3 * noise(x / 74, 229, z / 74) + 10 * clamp(1 - inside / 36) ** 2;
+    // A broad furrow, pushed up at the sides, and combed.
+    const off = track(x, z);
+    y +=
+      0.9 * exp(-(((off - 14) / 4.5) ** 2)) - (1.9 + 0.3 * cos(1.9 * off)) * exp(-((off / 9) ** 2));
     // All that has ever fallen down the straight hole lies under it.
-    const off = hypot(x - well.x, z - well.z) + 5 * noise(x / 13, 244, z / 13);
-    y += 13 * (1 - smooth(off, 0, 38));
-    return y + 9 * clamp(1 - inside / 30) ** 2;
+    const heap = hypot(toWell(x, z), 6) + 4 * noise(x / 17, 244, z / 17);
+    return y + 15 * (1 - smooth(heap, 0, 40));
   }),
 };
 
@@ -141,187 +176,149 @@ const floors = {
 const vaulted = (inside: number, wide: number, power: number) =>
   1 - (1 - min(1, max(0, inside) / wide)) ** power;
 const roofs = {
+  // A flat roof of thin plates. Where one has come down, what is left is the next one up.
   fall: remember((x, z) => {
     const inside = -walls.fall(x, z);
-    const y = fall.floor + 14 + 61 * vaulted(inside, 52, 2.2);
-    // Slabs that hang at different levels, with edges between them.
-    const slab = noise(x / 29, 231, z / 29) + 0.4 * noise(x / 12, 232, z / 12);
-    return y - 9 * smooth(slab, 0.05, 0.16) - 6 * smooth(slab, 0.42, 0.5);
+    const { own, next, edge } = plate(x, z);
+    const gone = ({ i, k, at }: typeof own) => {
+      const loose = roll(i, k, 8) + 0.35 * vaulted(-walls.fall(...at), 60, 1.5);
+      return loose > 1.05 ? 3 : loose > 0.72 ? 2 : loose > 0.42 ? 1 : 0;
+    };
+    const count = mix(gone(own), gone(next), 0.5 * (1 - smooth(edge, 0, 1.6)));
+    const under = fall.floor + 50 + 7.5 * count - (0.04 * x + 0.02 * z);
+    // It arches a little at the walls, and the cracks go up into it.
+    return under - 22 * (1 - vaulted(inside, 30, 2.4)) + 1.6 * (1 - smooth(edge, 0.2, 1.1));
   }),
   wood: remember((x, z) => {
     const inside = -walls.wood(x, z);
     const y = wood.floor + 24 + 69 * vaulted(inside, 62, 2);
-    const fold = 1 - abs(noise(x / 31, 233, z / 31)) * 2.4;
-    return y - 13 * smooth(fold, 0.3, 1) - 3 * abs(noise(x / 9, 234, z / 9));
+    // Great sheets that hang down, thin at the edge.
+    const sheet = 1 - 2.5 * abs(noise(x / 37, 233, z / 37));
+    return y - 15 * smooth(sheet, 0.35, 1) * smooth(inside, 8, 34);
   }),
   kilns: remember((x, z) => {
     const inside = -walls.kilns(x, z);
-    const y = kilns.floor + 17 + 66 * vaulted(inside, 44, 2.6);
-    const tooth = noise(x / 8.5, 235, z / 8.5) + 0.5 * noise(x / 3.7, 236, z / 3.7);
-    return y - 12 * smooth(tooth, 0.38, 1) * smooth(inside, 4, 22);
+    return kilns.floor + 17 + 66 * vaulted(inside, 44, 2.6);
   }),
   still: remember((x, z) => {
     const inside = -walls.still(x, z);
-    const y = still.floor + 13 + 56 * vaulted(inside, 58, 2.4);
-    return y - 7 * smooth(noise(x / 47, 237, z / 47), -0.1, 0.6);
+    const y = still.floor + 13 + 56 * vaulted(inside, 62, 2.4);
+    return y - 6 * smooth(noise(x / 62, 237, z / 62), -0.2, 0.6);
   }),
 };
 
-function room(level: Level, ragged: number): Piece {
-  const [w, f, r] = [walls[level.id], floors[level.id], roofs[level.id]];
-  const xs = level.halls.flatMap(([x, , far]) => [x - far, x + far]),
-    zs = level.halls.flatMap(([, z, far]) => [z - far, z + far]);
+function box({ halls, floor, roof }: Level): Piece['box'] {
+  const xs = halls.flatMap(([x, , far]) => [x - far, x + far]),
+    zs = halls.flatMap(([, z, far]) => [z - far, z + far]);
+  return [min(...xs) - 16, floor - 14, min(...zs) - 16, max(...xs) + 16, roof + 8, max(...zs) + 16];
+}
+function room(level: Level): Piece {
+  const id = level.id as 'fall' | 'wood' | 'still';
+  const [w, f, r] = [walls[id], floors[id], roofs[id]];
+  const own = { fall: beds, wood: folds, still: worn }[id];
   return {
     add: false,
     k: 1,
-    box: [
-      min(...xs) - 14,
-      level.floor - 14,
-      min(...zs) - 14,
-      max(...xs) + 14,
-      level.roof + 6,
-      max(...zs) + 14,
-    ],
+    box: box(level),
     d(x, y, z) {
-      // The walls lean in, and are worn back at the foot.
       const up = y - level.floor;
-      const side = w(x, z) + 0.12 * max(0, up - 16) - 3 * (1 - smooth(abs(up - 7), 0, 7));
+      // The first two lean in. The last has been rubbed hollow at the height that something passes.
+      const side =
+        id === 'still'
+          ? 0.92 * w(x, z) + 0.0095 * (up - 31) ** 2
+          : w(x, z) + 0.12 * max(0, up - 16);
       // Far off, only the sign matters.
-      if (side > 9) return side;
-      const top = (y - r(x, z)) * 0.6,
-        bed = (f(x, z) - y) * 0.85;
-      let d = smax(smax(side, top, 9), bed, 1.4);
-      if (abs(d) < 6 && top > bed)
-        d += ragged * (1.7 * rough(x / 11, y / 9, z / 11) + 0.9 * face(x, y, z));
-      return d;
+      if (side > 10) return side;
+      const top = (y - r(x, z)) * (id === 'fall' ? 0.8 : 0.6);
+      let rock = smax(side, top, id === 'fall' ? 3 : 14);
+      if (abs(rock) < 7) rock += own(x, y, z);
+      return smax(rock, (f(x, z) - y) * 0.88, id === 'fall' ? 1 : 3);
     },
   };
 }
 
-/** A pillar from the floor to the roof, thin in the middle. */
-function pillar(level: Level, x0: number, z0: number, r: number, waist = 0): Piece {
-  const low = level.floor - 12,
-    high = level.roof + 6;
-  const middle = (level.floor + level.roof) / 2 + waist;
-  const wide = r * 2.5 + 6;
+/** The third room is all columns: the walls, the steps up to them, and what hangs from the roof. */
+function burnt(): Piece {
+  const w = walls.kilns;
+  const all = columns((x, z, own) => {
+    const inside = -w(Math.round(x), Math.round(z));
+    if (inside < 1) return { top: 1e3, under: -1e3 };
+    let under = roofs.kilns(Math.round(x), Math.round(z)) - 3 * own;
+    // Some have come loose together, and the ones between them have not.
+    under -= 13 * smooth(noise(x / 19, 235, z / 19), 0.18, 0.62) * (0.5 + 0.5 * own);
+    const climb = 17 * clamp(1 - inside / 27) ** 1.5;
+    let top = climb > 0.9 ? kilns.floor + Math.round(climb / 1.2) * 1.2 + 1.4 * (own - 0.5) : -1e3;
+    for (const [lx, lz, r] of lakes) if (hypot(x - lx, z - lz) < r - 1) top = -1e3;
+    for (const [px, pz, r] of props.kilns) {
+      const off = hypot(x - px, z - pz) - r;
+      if (off < 0.5) return { top: 1e3, under: -1e3 };
+      if (off < 9) {
+        top = max(top, kilns.floor + (9 - off) * (0.7 + 0.8 * own));
+        under = min(under, kilns.roof - (9 - off) * (1 + 1.5 * own));
+      }
+    }
+    for (const { at, r, top: high } of domes) {
+      const off = hypot(x - at[0], z - at[2]) - r;
+      if (at[1] > kilns.roof || off > 9) continue;
+      under = off < 1.6 ? high : at[1] - 2.7 - 2.4 * own;
+    }
+    if (outline(ledge, x, z) < 0) top = -624 + 0.5 * (own - 0.5);
+    return { top, under };
+  });
   return {
-    add: true,
-    k: 4.5,
-    paint: 'rock',
-    box: [x0 - wide, low, z0 - wide, x0 + wide, high, z0 + wide],
+    add: false,
+    k: 0.6,
+    box: box(kilns),
     d(x, y, z) {
-      const lean = 0.05 * (y - middle) * (roll(x0, z0) > 0.5 ? 1 : -1);
-      const off = hypot(x - x0 - lean, z - z0 + 0.6 * lean);
-      const at = r * (0.78 + min(1.6, ((y - middle) / 38) ** 2 * 1.2));
-      const turn = noise((x - x0) / 7 + x0, 8, (z - z0) / 7);
-      let d = (off - at * (1 + 0.2 * turn)) * 0.8;
-      if (abs(d) < 5) d += 1.1 * face(x, y, z) + 0.6 * rough(x / 5, y / 9, z / 5);
-      return max(d, low - y, y - high);
+      const side = w(x, z);
+      if (side > 12) return side;
+      return smax(-all(x, y, z), (floors.kilns(x, z) - y) * 0.88, 0.8);
     },
   };
 }
 
-/** A chimney: rough, stepped, and open at the top. */
-function chimney([x0, z0, r, high]: readonly [number, number, number, number]): Piece[] {
-  const foot = floors.kilns(Math.round(x0), Math.round(z0)) - 3;
-  const top = foot + 3 + high;
-  return [
-    {
-      add: true,
-      k: 1.6,
-      paint: 'ash',
-      box: [x0 - r * 2.4 - 3, foot, z0 - r * 2.4 - 3, x0 + r * 2.4 + 3, top + 2, z0 + r * 2.4 + 3],
-      d(x, y, z) {
-        const t = clamp((y - foot) / (top - foot));
-        const bulge =
-          0.16 * sin(t * high * 0.55 + x0) + 0.3 * noise((x - x0) / 4 + x0, y / 6, z / 4);
-        const at = r * (mix(1.9, 0.62, smooth(t, 0, 0.55)) + bulge);
-        const side = (hypot(x - x0, z - z0) - at) * 0.85 + 0.7 * face(x, y, z);
-        return max(smax(side, y - top, 1), foot - y);
-      },
-    },
-    shaft([x0, z0], { floor: top - 5, top: top + 2, low: r * 0.2, high: r * 0.42, wild: 0.3 }),
-  ];
+/** Blocks that came down together, the largest first and the rest over and round it. */
+function pile([x0, z0]: P2, size: number, count: number, seed: number): Piece[] {
+  return Array.from({ length: count }, (_, i): Piece => {
+    const a = seed + i * 2.2,
+      off = i ? size * (0.55 + 0.34 * i) : 0;
+    const [x, z] = [Math.round(x0 + off * cos(a)), Math.round(z0 + off * sin(a))];
+    const long = size * (i ? 0.72 - 0.07 * i : 1);
+    const thick = 0.24 * long + 0.5;
+    // The joints up there cross at right angles, so these do as well, more or less.
+    const turn = 0.47 + (i % 2) * 1.57 + 0.5 * (roll(seed, i) - 0.5);
+    const flat = i === 1 ? 0.85 : 1.57 - 0.42 * roll(seed, i, 2);
+    const lie = floors.fall(x, z) + 0.5 * thick + (i === 1 ? 0.45 * long : 0);
+    return slab([x, lie, z], [long, 0.68 * long, thick], turn, flat);
+  });
 }
-
-/** Rock that hangs round gas in the roof, down past its lowest level, so that none of it gets out. */
-function bell({ at: [x0, y0, z0], r, top }: Dome, roof: (x: number, z: number) => number): Piece[] {
-  const wide = r + 9;
-  return [
-    {
-      add: true,
-      k: 3,
-      paint: 'rock',
-      box: [x0 - wide, y0 - 6, z0 - wide, x0 + wide, top + 24, z0 + wide],
-      d(x, y, z) {
-        const turn = noise((x - x0) / 8 + x0, 9, (z - z0) / 8);
-        const side = hypot(x - x0, z - z0) - (r + 5 + 1.4 * turn + 0.12 * (y - y0));
-        const foot = y0 - 2.8 + turn - y;
-        let d = smax(side * 0.9, foot, 2);
-        if (abs(d) < 5) d += 0.7 * face(x, y, z);
-        return max(d, y - max(top + 7, roof(x, z) + 4));
-      },
-    },
-    blob([x0, y0 - 1, z0], [r, top - y0 + 1, r], { wild: 0.5 }),
-    shaft([x0, z0], { floor: y0 - 9, top: y0 + 1, low: r, high: r - 0.6, wild: 0.5 }),
-  ];
-}
-
-/** A slab that came down from the roof, and stands on its edge in the sand. */
-function slab([x0, z0]: P2, [long, high, thick]: P3, turn: number, tilt: number): Piece {
-  const y0 = floors.fall(x0, z0) + 0.42 * high;
-  const [c, s, u, v] = [Math.cos(turn), sin(turn), Math.cos(tilt), sin(tilt)];
-  const far = hypot(long, high, thick) + 2;
-  return {
-    add: true,
-    k: 0.8,
-    paint: 'rock',
-    box: [x0 - far, y0 - far, z0 - far, x0 + far, y0 + far, z0 + far],
-    d(x, y, z) {
-      const [a, b, e] = [(x - x0) * c + (z - z0) * s, y - y0, (z - z0) * c - (x - x0) * s];
-      const [p, q, w] = [
-        abs(a + 0.25 * b) - long,
-        abs(b * u + e * v) - high,
-        abs(e * u - b * v) - thick,
-      ];
-      const d = hypot(max(p, 0), max(q, 0), max(w, 0)) + min(0, max(p, q, w));
-      return d - 0.5 + 0.7 * rough(x / 5, y / 5, z / 5) + 0.4 * face(x, y, z);
-    },
-  };
-}
-
-/** Rock that goes across from one thing to another, high over the floor. */
-const limb = (points: Parameters<typeof bore>[0]): Piece => ({
-  ...bore(points, { wild: 1.3, k: 5, paint: 'rock' }),
-  add: true,
-});
 
 /** A small room in the wall of a great one, with a level floor. */
-function den(level: Level, hall: number, turn: number): Piece[] {
+function den(level: Level, hall: number, turn: number): Piece {
   const [hx, hz, r] = level.halls[hall] ?? [0, 0, 0];
   const at = (out: number): P2 => [
-    Math.round(hx + (r + out) * Math.cos(turn)),
+    Math.round(hx + (r + out) * cos(turn)),
     Math.round(hz + (r + out) * sin(turn)),
   ];
-  const y = Math.round(floors[level.id](...at(-7))) + 0.5;
-  const [[ax, az], [bx, bz], [cx, cz]] = [at(-16), at(-4), at(7)];
-  return [
-    blob([cx, y + 3, cz], [10.5, 7, 10.5], { floor: y, wild: 1.4, k: 1.5 }),
-    passage(
-      [
-        [ax, max(y, floors[level.id](ax, az)), az, 7, 9],
-        [bx, y, bz, 5.5, 7],
-        [cx, y, cz, 5, 6],
-      ],
-      { wild: 1.1 },
-    ),
-  ];
+  const bed = floors[level.id];
+  const y = Math.round(bed(...at(-7))) + 0.5;
+  const step = (out: number, half: number, high: number, level = y) => {
+    const [x, z] = at(out);
+    return [x, level, z, half, high];
+  };
+  return way(
+    [
+      step(-17, 7, 9, max(y - 4, bed(...at(-17)))),
+      step(-5, 6, 8),
+      step(5, 8, 7.5),
+      step(12, 8.5, 6.5),
+    ],
+    { much: 0.5, k: 1.5 },
+  );
 }
 
-const steps = (way: (typeof ways)[number]): Step[] => way.map((step): Step => step);
-
 export function pieces(): Piece[] {
-  const list: Piece[] = [room(fall, 1), room(wood, 1.1), room(kilns, 1), room(still, 0.7)];
+  const list: Piece[] = [room(fall), room(wood), burnt(), room(still)];
 
   // ---- The way in, and the dish that the sand runs down to it. ----
   list.push(
@@ -332,174 +329,130 @@ export function pieces(): Piece[] {
       paint: 'sand',
       d(x, y, z) {
         const off = hypot(x - mouth.x, z - mouth.z);
-        const dip = 9 * (1 - smooth(off, mouth.lip - 6, 50)) + 0.5 * noise(x / 7, 241, z / 7);
+        const dip = 9 * (1 - smooth(off, mouth.lip - 6, 50)) + 0.4 * noise(x / 13, 241, z / 13);
         return max(LIP + 0.6 - dip - y, off - 50) * 0.9;
       },
     },
-    shaft([mouth.x, mouth.z], {
-      floor: fall.roof - 14,
-      top: LIP + 2,
-      low: mouth.throat,
+    hole([mouth.x, mouth.z], {
+      from: fall.roof - 34,
+      to: LIP + 2,
+      low: mouth.throat + 1,
       high: mouth.lip,
-      wild: 1.5,
-      k: 2.5,
+      much: 0.9,
     }),
   );
 
   // ---- What holds the roofs up. ----
-  for (const [x, z, r, waist] of [
-    [104, -528, 6.5, 6],
-    [28, -544, 5.5, -4],
-    [118, -588, 5, 8],
-  ] as const)
-    list.push(pillar(fall, x, z, r, waist));
-  for (const [x, z, r, waist] of [
-    [-196, -576, 8, 10],
-    [-114, -560, 6, -6],
-    [-206, -628, 7, 4],
-    [-268, -566, 6, -10],
-    [-100, -640, 7, 6],
-  ] as const)
-    list.push(pillar(wood, x, z, r, waist));
-  for (const [x, z, r, waist] of [
-    [-476, -510, 6.5, -4],
-    [-410, -548, 5, 8],
-  ] as const)
-    list.push(pillar(kilns, x, z, r, waist));
-  for (const [x, z, r, waist] of [
-    [-196, -524, 11, 0],
-    [-62, -540, 9, -4],
-    [-40, -612, 12, 6],
-    [74, -540, 10, 0],
-    [-300, -470, 7, 0],
-  ] as const)
-    list.push(pillar(still, x, z, r, waist));
+  for (const [x, z, r, waist] of props.fall) list.push(stack([x, z], r, fall, waist));
+  for (const [x, z, r, waist] of props.wood) list.push(trunk([x, z], r, wood, waist));
+  for (const [x, z, r, waist] of props.still) list.push(post([x, z], r, still, waist));
+  // Limbs that have grown across from one to another, thinnest where they met.
+  list.push(
+    ...[
+      [
+        [-197, -492, -578, 5.4],
+        [-206, -500, -594, 3.4],
+        [-209, -502, -611, 3.2],
+        [-206, -496, -627, 5.4],
+      ],
+      [
+        [-268, -484, -567, 5],
+        [-246, -495, -563, 3],
+        [-220, -496, -567, 3],
+        [-196, -486, -575, 5.2],
+      ],
+      [
+        [-114, -478, -560, 5],
+        [-108, -489, -540, 3.1],
+        [-94, -490, -514, 3.1],
+        [-72, -478, -488, 6],
+      ],
+    ].map((limb) => tube(limb, { add: true, k: 6, grain: folds, much: 0.35, paint: 'rock' })),
+  );
 
   // ---- Shelves to rest on, on the way down and in the walls. ----
-  const shelf = (edge: readonly P2[], top: number, foot: number) =>
-    mesa(edge, {
-      top: (x, z) => top + 0.6 * noise(x / 9, 242, z / 9),
-      foot,
-      soft: [[top - 6, 3, 3]],
-      wander: 0.7,
-      steep: 0.05,
-      paint: 'rock',
-    });
   list.push(
     shelf(
       [
-        [104, -440],
-        [124, -452],
-        [134, -478],
-        [118, -486],
-        [104, -464],
+        [112, -444],
+        [130, -452],
+        [132, -472],
+        [122, -478],
       ],
-      -398,
-      fall.floor - 6,
+      { top: -398, foot: fall.floor - 6, under: 5, own: beds, much: 0.8 },
     ),
     shelf(
       [
-        [-62, -564],
-        [-84, -578],
-        [-108, -590],
-        [-114, -610],
-        [-94, -632],
-        [-60, -628],
+        [-28, -570],
+        [-80, -584],
+        [-98, -599],
+        [-92, -616],
+        [-28, -626],
       ],
-      -508,
-      wood.floor - 6,
+      { top: -508, foot: wood.floor - 6, under: 21, own: folds, much: 1, round: 10 },
     ),
-    shelf(
-      [
-        [-352, -524],
-        [-376, -530],
-        [-392, -512],
-        [-384, -492],
-        [-354, -490],
-      ],
-      -624,
-      kilns.floor - 6,
-    ),
+  );
+
+  // ---- What has come down. ----
+  list.push(
+    ...pile([164, -574], 8, 5, 1),
+    ...pile([112, -558], 6, 4, 4),
+    ...pile([18, -606], 7.5, 5, 2),
+    ...pile([116, -428], 6, 4, 3),
+    ...pile([-10, -552], 5.5, 3, 5),
+  );
+  const lying = (x: number, z: number, long: number, turn: number, up = 0) =>
+    drum([x, floors.kilns(x, z) + 1.5 + up, z], long, turn, up ? 0.35 : 0.04);
+  list.push(
+    lying(-468, -500, 5, 0.4),
+    lying(-463, -505, 4, 1.1),
+    lying(-466, -503, 3.4, 2.2, 3),
+    lying(-420, -556, 4.6, 2.7),
+    lying(-416, -560, 3.2, 0.3),
+    lying(-500, -530, 4.4, 1.9),
+    lying(-404, -478, 5.2, 0.9),
+    lying(-399, -481, 3.6, 2.4),
+  );
+  // Under the straight hole, where the largest have rolled the furthest.
+  list.push(
+    ...Array.from({ length: 13 }, (_, i) => {
+      const a = i * 2.39996 + 0.7,
+        far = (i + 0.5) / 13;
+      const off = 6 + 30 * Math.sqrt(far);
+      const [x, z] = [Math.round(well.x + off * cos(a)), Math.round(well.z + off * sin(a))];
+      const size = (1.1 + 3.4 * far ** 1.5) * (0.8 + 0.4 * roll(i, 316));
+      return boulder([x, floors.still(x, z) + 0.15 * size, z], size, 31600 + i);
+    }),
   );
 
   // ---- From each room to the next. ----
-  for (const way of ways) list.push(passage(steps(way), { wild: 1.6 }));
+  for (const each of ways) list.push(way(each));
   list.push(
-    shaft([well.x, well.z], {
-      floor: well.foot - 16,
-      top: well.top,
+    hole([well.x, well.z], {
+      from: floors.still,
+      to: well.top,
       low: well.r + 2,
-      high: well.r,
-      wild: 1.4,
-      k: 2,
+      high: well.r + 0.5,
     }),
-    ...rise.map((pipe) => bore(pipe, { wild: 1.3 })),
-  );
-
-  // ---- What came down, and what still hangs across. ----
-  for (const [x, z, long, high, thick, turn, tilt] of [
-    [168, -572, 9, 6.5, 2, 0.5, 0.5],
-    [106, -566, 6, 5, 1.6, 1.9, -0.7],
-    [126, -548, 7, 5.5, 1.8, 2.5, 0.35],
-    [20, -606, 8, 6, 2, 0.2, -0.45],
-    [-8, -556, 6.5, 5, 1.7, 1.3, 0.8],
-    [118, -430, 7, 5, 1.8, 2.9, -0.5],
-  ] as const)
-    list.push(slab([x, z], [long, high, thick], turn, tilt));
-  list.push(
-    limb([
-      [-197, -496, -578, 5],
-      [-208, -501, -602, 3],
-      [-207, -506, -627, 4.6],
-    ]),
-    limb([
-      [-268, -488, -567, 4.4],
-      [-232, -496, -566, 2.8],
-      [-196, -490, -575, 4.6],
-    ]),
-    limb([
-      [-114, -482, -560, 4.4],
-      [-104, -489, -536, 2.9],
-      [-92, -486, -512, 3.4],
-      [-72, -480, -490, 5],
-    ]),
-  );
-  const { x: wx, z: wz } = well;
-  list.push(
-    ...Array.from({ length: 15 }, (_, i) => {
-      const a = i * 2.39996,
-        off = 5 + 27 * Math.sqrt(i / 15);
-      const [x, z] = [Math.round(wx + off * Math.cos(a)), Math.round(wz + off * sin(a))];
-      const size = 1.2 + 2.6 * roll(i, 316);
-      return boulder([x, floors.still(x, z) + 0.2 * size, z], size, 31600 + i);
-    }),
-    // A few that nobody knows how they got there, each by itself on the plain.
-    ...(
-      [
-        [-236, -556, 5.5],
-        [-74, -590, 4.2],
-        [44, -604, 6.4],
-        [22, -494, 4.8],
-        [104, -534, 5],
-      ] as const
-    ).map(([x, z, size], i) =>
-      boulder([x, floors.still(x, z) + 0.35 * size, z], size, 31700 + i, 0.9),
-    ),
+    ...rise.map((pipe) => tube(pipe)),
   );
 
   // ---- Gas has nowhere to go from these, and the sand comes out of the others. ----
-  for (const dome of domes)
-    list.push(...bell(dome, dome.id.startsWith('fall') ? roofs.fall : roofs.kilns));
+  for (const { at, r, top } of domes)
+    if (at[1] > fall.floor) list.push(...bell(at, r, top, roofs.fall));
   for (const { at, r } of sandfalls.slice(1))
     list.push(
-      shaft([at[0], at[2]], {
-        floor: fall.floor + 24,
-        top: at[1] + 5,
-        low: r + 3,
-        high: r + 0.8,
-        wild: 0.9,
+      hole([at[0], at[2]], {
+        from: fall.floor + 24,
+        to: at[1] + 5,
+        low: r + 3.6,
+        high: r + 1.4,
+        much: 0.5,
+        k: 1.5,
       }),
     );
+
+  for (const each of chimneys) list.push(...chimney(each, floors.kilns));
 
   // ---- Somewhere out of the way in every wall. ----
   for (const [level, hall, turn] of [
@@ -514,24 +467,7 @@ export function pieces(): Piece[] {
     [still, 2, 4.5],
     [still, 3, 0.9],
   ] as const)
-    list.push(...den(level, hall, turn));
-
-  for (const each of chimneys) list.push(...chimney(each));
-
-  // ---- Broken rock at the foot of the walls. ----
-  const ring = (level: Level, share: number): P2[] =>
-    level.halls.flatMap(([hx, hz, r]) =>
-      Array.from({ length: 9 }, (_, i): P2 => {
-        const a = (i * PI * 2) / 9;
-        return [hx + r * share * Math.cos(a), hz + r * share * sin(a)];
-      }).filter(([x, z]) => wallsOf(level.halls, x, z) > -r * 0.4),
-    );
-  list.push(
-    ...fallen(floors.fall, ring(fall, 0.84), 34, [0.8, 4.2], 311, 6),
-    ...fallen(floors.wood, ring(wood, 0.82), 36, [0.9, 4.6], 312, 7),
-    ...fallen(floors.kilns, ring(kilns, 0.82), 40, [0.7, 3.6], 313, 7),
-    ...fallen(floors.still, ring(still, 0.86), 26, [1, 5], 314, 8),
-  );
+    list.push(den(level, hall, turn));
   return list;
 }
 
