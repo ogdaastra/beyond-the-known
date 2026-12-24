@@ -710,6 +710,7 @@ async function boot(): Promise<void> {
       () => settings.values.brightNights,
     ),
     createPhysicsSystem(physics),
+    findings,
     ...(sky ? [sky] : []),
     {
       id: 'environment',
