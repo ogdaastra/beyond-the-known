@@ -128,8 +128,15 @@ const light = `
         seaShadeSize.x * 0.5, seaShadeSize.x + 0.5 + 0.3 * under, beside));
     }
     // An eye that is used to the dark finds the same lamp far brighter.
-    float used = smoothstep(3.0, 20.0, depth);
-    outgoingLight = day + carried * (1.0 + 1.9 * used) + own * (1.0 + 2.8 * used);
+    float used = smoothstep(3.0, 20.0, depth) * (1.0 - seaBright);
+    carried *= 1.0 + 1.9 * used;
+    // In bright water it is the other way round, or pale ground close to it would lose its grain.
+    if (seaBright > 0.0) {
+      vec3 off = seaPosition - cameraPosition;
+      float far2 = dot(off, off);
+      carried *= mix(1.0, 0.6 * far2 / (far2 + 36.0), seaBright);
+    }
+    outgoingLight = day + carried + own * (1.0 + 2.8 * used);
   }
   #include <opaque_fragment>
 `;
@@ -168,7 +175,7 @@ const seen = `
       vec3 left = exp(-seaClear * wet);
       gl_FragColor.rgb *= left;
       #ifndef SEA_ADDED
-        gl_FragColor.rgb += seaHue(0.7 * seaOver + 0.12 * wet) * 0.92 * seaSun * (1.0 - left);
+        gl_FragColor.rgb += seaOpenHue(0.7 * seaOver + 0.12 * wet) * 0.92 * seaSun * (1.0 - left);
       #endif
     }
     #include <fog_fragment>
@@ -250,7 +257,7 @@ export function createSeaLight() {
       // Only the direction and length of a ray need to be evaluated per fragment.
       const { deepZone, localLight, seaSun, seaLampPower, seaLampAt } = uniforms;
       const { lerp, smoothstep } = MathUtils;
-      seaLoss(depth, deepZone.value, uniforms.seaEyeLoss.value, lamps.seaPast.value);
+      seaLoss(depth, deepZone.value, uniforms.seaEyeLoss.value, rooms.past());
       let strength = smoothstep(depth, 0, 1.5) * Math.exp(-0.04 * depth);
       if (deepZone.value > 0 && strength > 0) {
         const light = localLight.value;

@@ -109,7 +109,7 @@ export const lamp = `
     vec3 eyeRay = mat3(viewMatrix) * waterOffset / max(path, 0.001);
     float cone = smoothstep(0.86, 0.985, -eyeRay.z);
     float cutoff = 1.0 - smoothstep(7.0, 16.0, path);
-    float power = deepZone * smoothstep(10.0, 17.0, seaEyeDepth) * cutoff;
+    float power = deepZone * smoothstep(10.0, 17.0, seaEyeDepth) * cutoff * (1.0 - seaBright);
     vec3 pigment = sqrt(clamp(diffuseColor.rgb, 0.0, 1.0));
     gl_FragColor.rgb += (pigment + 0.06) * vec3(0.49, 0.72, 0.66) * power * cone;
     #ifdef STANDARD

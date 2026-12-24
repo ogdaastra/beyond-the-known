@@ -369,7 +369,7 @@ export function createThreeRenderService(
         look.dark,
         lit,
         under,
-        roomHands(seaLight.uniforms.seaEyeDepth.value, seaLight.uniforms.seaPast.value, deepHands),
+        roomHands(seaLight.uniforms.seaEyeDepth.value, seaLight.rooms.past(), deepHands),
       );
       if (sky.rain > 0.02 && !submerged) {
         if (!rain) {

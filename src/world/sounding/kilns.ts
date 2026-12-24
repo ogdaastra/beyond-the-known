@@ -290,9 +290,8 @@ export function buildBrine(grainMap: DataTexture) {
       float graze = pow(1.0 - face_, 4.0);
       vec3 back = reflect(-look, n);
       // What hangs over it shows in it: the glow from the roof, and every fire as a long streak.
-      vec3 shown = seaFromBelow(depth - 18.0) * 0.55 * (0.4 + 0.6 * abs(back.y));
-      for (int i = 0; i < 8; i++) {
-        if (i >= seaGlowCount) break;
+      vec3 shown = seaRoomSky(vec3(0.0, -1.0, 0.0), depth - 18.0) * 0.55 * (0.4 + 0.6 * abs(back.y));
+      for (int i = 0; i < seaGlowCount; i++) {
         vec3 to = seaGlowAt[i].xyz - at;
         float far = length(to);
         to /= far;

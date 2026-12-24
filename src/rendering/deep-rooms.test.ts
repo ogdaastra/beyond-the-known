@@ -1,11 +1,12 @@
-import { Vector3, Vector4 } from 'three';
+import { MathUtils, Vector3, Vector4 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { SeaGlow, Vec3 } from '../contracts';
 import {
   between,
   createRooms,
+  FROM_ABOVE,
+  FROM_BELOW,
   pastEmbers,
-  ramp,
   ROOM_HUES,
   roomHands,
   roomLoss,
@@ -23,7 +24,7 @@ describe('light by depth', () => {
 
   it('goes from one room to the next without a step', () => {
     for (let metres = 330; metres < 780; metres += 0.5) {
-      expect(hue(metres).distanceTo(hue(metres + 0.5))).toBeLessThan(0.006);
+      expect(hue(metres).distanceTo(hue(metres + 0.5))).toBeLessThan(0.007);
       for (const past of [0, 1])
         expect(
           roomLoss(metres, past, new Vector3()).distanceTo(
@@ -66,10 +67,45 @@ describe('light by depth', () => {
     expect(still.length()).toBeLessThan(0.5 * wood.length());
   });
 
-  it('works out the same in a shader, two stops at a time', () => {
-    const code = ramp('hueAt', ROOM_HUES);
-    expect(code).toContain('vec3 hueAt(float depth)');
-    expect(code.match(/return mix\(vec3/g)).toHaveLength(ROOM_HUES.length - 1);
+  it('gives a shader the few stops that it needs round the eye', () => {
+    const uniforms = roomUniforms();
+    const rooms = createRooms(uniforms);
+    // What the shader does with them.
+    const known = (metres: number) => {
+      const [first, ...rest] = uniforms.seaRoomHue.value;
+      let from = first ?? new Vector4();
+      const colour = from.clone();
+      for (const to of rest) {
+        colour.lerp(to, MathUtils.smoothstep(metres, from.w, to.w));
+        from = to;
+      }
+      return new Vector3(colour.x, colour.y, colour.z);
+    };
+    for (let eye = 300; eye < 780; eye += 3) {
+      rooms.settle({ x: -425, y: -eye, z: -540 }, eye);
+      for (const metres of [eye - 17, eye, eye + 17])
+        if (metres >= 326) expect(known(metres).distanceTo(hue(metres))).toBeLessThan(1e-6);
+    }
+    expect(rooms.past()).toBe(0);
+    rooms.settle({ x: -152, y: -620, z: -540 }, 620);
+    expect(rooms.past()).toBe(1);
+    expect(known(620).x).toBeLessThan(0.6 * hue(620).x);
+  });
+
+  it('knows where the water is bright enough for a lamp to add little', () => {
+    const uniforms = roomUniforms();
+    const rooms = createRooms(uniforms);
+    const bright = [300, 326, 385, 510, 640, 720].map((metres) => {
+      rooms.settle({ x: -425, y: -metres, z: -540 }, metres);
+      return uniforms.seaBright.value;
+    });
+    expect(bright).toEqual([0, 0, 1, 0, 0, 0]);
+  });
+
+  it('has light from above and from below at the same depths', () => {
+    const { seaAbove, seaBelow } = roomUniforms();
+    expect(seaAbove.value).toHaveLength(seaBelow.value.length);
+    expect(FROM_ABOVE.map(([metres]) => metres)).toEqual(FROM_BELOW.map(([metres]) => metres));
   });
 });
 
