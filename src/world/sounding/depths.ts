@@ -186,7 +186,7 @@ export function buildOoze(grainMap: DataTexture) {
       vec3 off = mod(going - cameraPosition, ${STILL_BOX.toFixed(1)}) - ${(STILL_BOX / 2).toFixed(1)};
       vec3 middle = cameraPosition + off;
       float far = length(off);
-      float edge = (1.0 - smoothstep(${(STILL_BOX * 0.34).toFixed(1)}, ${(STILL_BOX * 0.5).toFixed(1)}, far)) * smoothstep(1.2, 3.0, far);
+      float edge = (1.0 - smoothstep(${(STILL_BOX * 0.34).toFixed(1)}, ${(STILL_BOX * 0.5).toFixed(1)}, far)) * smoothstep(3.0, 7.0, far);
       // A long rag of it, that hangs a little out of the upright.
       float lean = 0.35 * sin(turn * 5.0) + 0.06 * sin(round_ * 9.0 + turn);
       vec2 q = position.xy * vec2(own.y, own.y * own.w);
@@ -194,7 +194,7 @@ export function buildOoze(grainMap: DataTexture) {
       transformed = middle + face(vec2(q.x, 0.0)) + vec3(0.0, q.y, 0.0);
       look = vec4(position.xy, edge, own.z);`,
     uniforms: { clock, grainMap: { value: grainMap } },
-    near: 2.5,
+    near: 5,
     shade: `
       float depth = cameraPosition.y + seaEyeDepth - at.y;
       vec2 q = vec2(look.x * 0.09 + look.w * 5.0, look.y * 0.16 + look.w * 3.0);
