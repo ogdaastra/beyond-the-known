@@ -1,0 +1,153 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "ruins_thatchbacks",
+    "region": "submerged_ruins",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Thatchback",
+    "observation": "A slow barrel of an animal that combs the beds for weed. Longer weed grows on its back, in rows, like a roof. When something hunts nearby, the herd puts its young in the middle and stands round them with every blade up. At night they let go of the bed and sleep upright in the water, and all of them breathe in on the same beat.",
+    "trigger": "scan",
+    "relatedDiscoveries": [
+      "basin_pickers",
+      "city_drovers"
+    ],
+    "reveals": [
+      "pat_selective_persistence"
+    ],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_pickers",
+    "region": "arrival_basin",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Picker",
+    "observation": "A shell as wide as a hand, on six quick feet, with crumbs of stone and shell stuck to it. Nothing that sinks lies on the bed for long. The first one to notice goes to it, and then all of them do. Each carries a piece to a place of its own. The bed is clean because of them.",
+    "trigger": "scan",
+    "relatedDiscoveries": [
+      "ruins_thatchbacks",
+      "city_drovers"
+    ],
+    "reveals": [
+      "pat_selective_persistence"
+    ],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "city_drovers",
+    "region": "silent_city",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Drover",
+    "observation": "Dark above, pale below, and never alone. Four of them open their long fins and swim round a shoal until it is a ball. Then they go through it, one after the other, and always in the same order. One came over to look at the suit, went once round it, and swam back. They stop long before the shoal is gone.",
+    "trigger": "scan",
+    "relatedDiscoveries": [
+      "basin_pickers",
+      "ruins_thatchbacks",
+      "fracture_foldfins"
+    ],
+    "reveals": [
+      "pat_nodal_phase_interference"
+    ],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "city_tagalongs",
+    "region": "silent_city",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Tagalong",
+    "observation": "It swims alongside and looks wherever the suit looks. It stops when the suit stops. In the light of a lamp, bands run along its back in time with the lamp. Now and then it turns one large eye, as if to ask whether it is doing this right. One quick movement, and there is only a cloud where it was.",
+    "trigger": "scan",
+    "relatedDiscoveries": [
+      "fracture_foldfins"
+    ],
+    "reveals": [
+      "pat_radial_pulse_sync"
+    ],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "fracture_foldfins",
+    "region": "the_fracture",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Foldfin",
+    "observation": "Tall, striped, and as thin as a leaf. Every twelve seconds the whole school stops dead and turns edge on. For a moment there is no school. A hunter that swims in on the beat goes straight past them. They do not wait for the hunter. They wait for the beat.",
+    "trigger": "scan",
+    "relatedDiscoveries": [
+      "city_drovers",
+      "city_tagalongs"
+    ],
+    "reveals": [
+      "pat_radial_pulse_sync"
+    ],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_evenrises",
+    "region": "drowned_expanse",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Evenrise",
+    "observation": "By day it hangs far down in the trench, where the light ends. When the light goes, the whole cloud comes up, a metre with every second, and a row of small lamps along each belly comes up with it. Before morning they are on their way down again. It is the same distance every night.",
+    "trigger": "scan",
+    "relatedDiscoveries": [
+      "expanse_blooms"
+    ],
+    "reveals": [
+      "pat_liquid_coupling"
+    ],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_blooms",
+    "region": "drowned_expanse",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Bloom",
+    "observation": "A cloud of living specks, each too small to see. They shine where something touches them, and the one beside them shines a moment later. Once in every twelve seconds light crosses the whole cloud from one side to the other, and nothing has touched it at all.",
+    "trigger": "scan",
+    "relatedDiscoveries": [
+      "expanse_evenrises",
+      "hollow_hushlings"
+    ],
+    "reveals": [
+      "pat_radial_pulse_sync",
+      "pat_liquid_coupling"
+    ],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_hushlings",
+    "region": "the_hollow",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Hushling",
+    "observation": "Pale, and without eyes. Four long threads round its head move at every sound. The school hums while it swims. Near somebody who is quiet it comes close, and swims in a slow ring round them. After one loud noise the hum stops, and every light goes out together.",
+    "trigger": "scan",
+    "relatedDiscoveries": [
+      "expanse_blooms"
+    ],
+    "reveals": [
+      "pat_nodal_phase_interference"
+    ],
+    "prerequisites": [],
+    "spoilerTier": 1
+  }
+]

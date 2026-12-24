@@ -1,0 +1,426 @@
+import {
+  SYSTEM_ORDER,
+  type CreatureDefinition,
+  type GameServices,
+  type GameSystem,
+  type Unsubscribe,
+  type Vec3,
+} from '../contracts';
+import { Bloom } from './bloom';
+import { Cast, type Part } from './cast';
+import { Falls, SCRAPS } from './falls';
+import type { Herd } from './herd';
+import { chance, flat, type Footing } from './land';
+import type { LivingSea, Senses } from './living-sea';
+import { STROKE as CYCLE } from './pod';
+import { openLooks, scrapLook, type Bodied, type OpenHabit } from './open-bodies';
+import { Pack } from './pack';
+import { Pasture } from './pasture';
+import { Picker } from './picker';
+import type { Point } from './round';
+import { Folding, Hearing, Rising } from './schools';
+import { apart, pose, type Sea } from './sea';
+import type { Shoal } from './shoal';
+import { Tagalong } from './tagalong';
+
+const { abs, cos, exp, floor, hypot, max, min, sin } = Math;
+type Grown = CreatureDefinition & { readonly habit: OpenHabit };
+
+/** How far off each can be scanned, and how far off it is worth minding, in metres. */
+const reach: Readonly<Record<OpenHabit, number>> = {
+  mows_beds: 15,
+  clears_falls: 6,
+  drives_shoals: 18,
+  keeps_step: 9,
+  stops_dead: 11,
+  rises_at_dusk: 14,
+  hears_all: 11,
+  blooms: 12,
+};
+const range: Readonly<Record<Bodied, number>> = {
+  mows_beds: 85,
+  clears_falls: 46,
+  drives_shoals: 105,
+  keeps_step: 60,
+  stops_dead: 80,
+  rises_at_dusk: 85,
+  hears_all: 75,
+};
+/** Nothing further up or down than this can be seen from here, or matters. */
+const HIGH = 110;
+/** Balls that cover each body, for whoever points the scanner at any part of it. */
+const parts = {
+  thatch: [
+    [0.9, 0, 0.5],
+    [0.1, 0.05, 0.7],
+    [-0.8, 0, 0.5],
+  ],
+  picker: [[0, 0.06, 0.26]],
+  drover: [
+    [0.6, 0, 0.3],
+    [0, 0, 0.42],
+    [-0.7, 0, 0.3],
+  ],
+  tagalong: [
+    [0.3, 0, 0.26],
+    [-0.15, 0, 0.3],
+  ],
+} as const satisfies Record<string, readonly Part[]>;
+/** The sea under the island, and a height that is above its floor and below its roof. */
+const UNDERSEA = -236;
+/** Seconds between two things that come down by themselves, where there is somebody to eat them. */
+const RAINS = 38;
+
+/** Who lives in the open sea of the older regions, and how they get on with each other. */
+export class OpenLife implements GameSystem {
+  readonly id = 'open-life';
+  /** Just after the sea, whose visitor, lights and shoals it shares. */
+  readonly order = SYSTEM_ORDER.gameplay;
+  readonly pastures: Pasture[] = [];
+  readonly packs: Pack[] = [];
+  readonly pickers: Picker[] = [];
+  readonly tagalongs: Tagalong[] = [];
+  readonly folding: Folding[] = [];
+  readonly rising: Rising[] = [];
+  readonly hearing: Hearing[] = [];
+  readonly falls = new Falls();
+  bloom: Bloom | null = null;
+  private services: GameServices | null = null;
+  private cast: Cast<OpenHabit> | null = null;
+  private scraps: Herd | null = null;
+  private readonly off: Unsubscribe[] = [];
+  private readonly sea: Sea;
+  private readonly bed: Footing;
+  private readonly spot: Point = [0, 0, 0];
+  private readonly nose: Point = [0, 0, 1];
+  private readonly prey: Shoal[] = [];
+  private readonly last = new Map<string, number>();
+
+  constructor(
+    private readonly senses: Pick<Senses, 'watch'>,
+    private readonly living: LivingSea,
+  ) {
+    const { sea } = living;
+    this.sea = sea;
+    this.bed = { floor: (x, z, below) => sea.floor(x, z, below), clear: () => true };
+  }
+
+  init(services: GameServices): void {
+    if (this.services) throw new Error('The open sea is already alive');
+    this.services = services;
+    this.cast = new Cast(services, this.senses, reach);
+    for (const one of services.content.bundle.creatures)
+      if (one.habit && one.habit in reach && !one.deprecated) this.people(one as Grown);
+    if (this.pickers.length) {
+      this.scraps = this.cast.crowd(scrapLook, SCRAPS);
+    }
+    this.off.push(
+      services.bus.on('save:loaded', () => {
+        this.falls.scraps.length = 0;
+        for (const one of [...this.pickers, ...this.tagalongs, ...this.packs]) one.reset();
+        for (const one of this.rising) one.forget();
+      }),
+    );
+  }
+
+  private people(one: Grown): void {
+    const { cast, services } = this;
+    const { habit, grounds = [] } = one;
+    if (!cast || !services || !grounds.length) return;
+    if (habit === 'blooms') this.bloom = new Bloom(services.render, grounds);
+    let total = 0;
+    grounds.forEach((ground, n) => {
+      const seed = n * 1.9 + 0.7;
+      if (habit === 'mows_beds') this.pastures.push(new Pasture(ground, seed));
+      if (habit === 'drives_shoals') this.packs.push(new Pack(ground, seed));
+      if (habit === 'stops_dead') this.folding.push(new Folding(ground, seed));
+      if (habit === 'rises_at_dusk') this.rising.push(new Rising(ground, seed));
+      if (habit === 'hears_all') this.hearing.push(new Hearing(ground, seed, UNDERSEA));
+      for (let i = 0; i < ground.count; i++, total++) {
+        if (habit === 'clears_falls') this.pickers.push(new Picker(ground, total));
+        if (habit === 'keeps_step') this.tagalongs.push(new Tagalong(ground, total));
+      }
+    });
+    if (habit !== 'blooms') cast.draw(habit, openLooks[habit], total);
+    cast.offer(habit, one);
+  }
+
+  /** Whether anything here is close enough to matter. */
+  private near(habit: Bodied, at: Vec3): boolean {
+    const eye = this.cast?.eye;
+    return !!eye && abs(at[1] - eye[1]) < HIGH && flat(at, eye) < range[habit];
+  }
+
+  /** True once in every so many seconds. */
+  private due(what: string, every: number): boolean {
+    const now = this.cast?.time.value ?? 0;
+    const last = this.last.get(what);
+    if (last !== undefined && now >= last && now - last < every) return false;
+    this.last.set(what, now);
+    return true;
+  }
+
+  update(dt: number): void {
+    const { services, cast, living } = this;
+    if (!services || !cast || services.clock.paused) return;
+    cast.begin(dt);
+    living.others.length = 0;
+    /** Seconds of this beat that are over. */
+    const at = services.clock.elapsed % CYCLE;
+    this.school(cast, dt, at);
+    this.graze(cast, dt);
+    this.hunt(cast, dt);
+    this.follow(cast, dt);
+    this.clear(cast, dt);
+    this.glow(services, cast, dt, at);
+    cast.end();
+  }
+
+  /** Write one shoal. `turn` may change where any of them faces, and `light` how it shines. */
+  private write(
+    cast: Cast<OpenHabit>,
+    habit: Bodied,
+    shoal: Shoal,
+    slot: number,
+    light: (i: number) => number,
+    turn?: (at: Vec3, nose: Point) => void,
+    grown = 1,
+  ): number {
+    const herd = cast.herd(habit);
+    if (!herd) return slot;
+    const { spot, nose } = this;
+    const { body, beat, count, middle } = shoal;
+    const sighting = apart(middle, cast.eye) < 30 ? cast.sighting(habit) : undefined;
+    for (let i = 0; i < count; i++, slot++) {
+      const o = i * 6;
+      for (const k of [0, 1, 2] as const) {
+        spot[k] = body[o + k] ?? 0;
+        nose[k] = body[o + 3 + k] ?? 0;
+      }
+      const speed = max(0.05, hypot(...nose));
+      for (const k of [0, 1, 2] as const) nose[k] /= speed;
+      nose[1] *= 0.6;
+      turn?.(spot, nose);
+      sighting?.consider(spot, 0.3);
+      const size = (0.8 + 0.4 * ((i * 0.618) % 1)) * grown;
+      pose(herd.matrices, slot, body, o, nose[0], nose[1], nose[2], size);
+      herd.live.setXYZ(slot, beat[i] ?? 0, light(i), 0);
+    }
+    return slot;
+  }
+
+  private school(cast: Cast<OpenHabit>, dt: number, at: number): void {
+    const { folding, rising, hearing, sea, living, prey } = this;
+    const { frights } = living;
+    const { eye } = cast;
+    const pulse = exp(-(((at < CYCLE / 2 ? at : at - CYCLE) / 0.6) ** 2));
+    prey.length = 0;
+    for (const one of living.shoals) if (apart(one.middle, eye) < 80) prey.push(one);
+    let slot = 0;
+    for (const one of folding) {
+      if (!this.near('stops_dead', one.ground.at)) continue;
+      one.update(sea, dt, frights, at);
+      const { shoal, still } = one;
+      const far = apart(shoal.middle, eye);
+      if (one.stops && far < 22) cast.sing('fold_stop', shoal.middle, 90);
+      if (still < 0.5) prey.push(shoal);
+      // Edge on, whoever is looking: all that is left is a line.
+      slot = this.write(
+        cast,
+        ...(['stops_dead', shoal, slot] as const),
+        () => 0.3 + 0.4 * sea.dark - 0.3 * still,
+        still > 0
+          ? (p, nose) => {
+              const off = max(0.1, apart(p, eye));
+              const side = (p[0] - eye[0]) * nose[0] + (p[2] - eye[2]) * nose[2] < 0 ? -1 : 1;
+              for (const k of [0, 1, 2] as const)
+                nose[k] += (((p[k] - eye[k]) / off) * side - nose[k]) * still;
+            }
+          : undefined,
+      );
+    }
+    cast.herd('stops_dead')?.show(slot);
+
+    slot = 0;
+    for (const one of rising) {
+      const { shoal, ground } = one;
+      if (flat(ground.at, eye) > range.rises_at_dusk + 20) {
+        one.forget();
+        continue;
+      }
+      one.update(sea, dt, frights, eye);
+      if (!this.near('rises_at_dusk', shoal.middle)) continue;
+      if (one.way > 0 && apart(shoal.middle, eye) < 60) cast.sing('rise_murmur', shoal.middle, 120);
+      slot = this.write(
+        cast,
+        ...(['rises_at_dusk', shoal, slot] as const),
+        // Each of them has a rhythm of its own, but for once in every beat.
+        (i) => 0.75 + 0.45 * sin(sea.time * 1.7 + i * 2.4) + 1.6 * pulse + 0.8 * shoal.fear,
+        undefined,
+        1.5,
+      );
+    }
+    cast.herd('rises_at_dusk')?.show(slot);
+
+    slot = 0;
+    for (const one of hearing) {
+      if (!this.near('hears_all', one.ground.at)) continue;
+      one.update(sea, dt, []);
+      const { shoal } = one;
+      if (one.hushed && apart(shoal.middle, eye) < 40) cast.sing('hush_dark', shoal.middle, 45);
+      slot = this.write(
+        cast,
+        ...(['hears_all', shoal, slot] as const),
+        (i) => one.light * (0.75 + 0.35 * sin(sea.time * 0.9 - i * 0.3) + 0.7 * pulse),
+      );
+    }
+    cast.herd('hears_all')?.show(slot);
+  }
+
+  private graze(cast: Cast<OpenHabit>, dt: number): void {
+    const { pastures, sea, spot } = this;
+    const herd = cast.herd('mows_beds');
+    let shown = 0;
+    for (const one of pastures) {
+      if (!this.near('mows_beds', one.ground.at)) continue;
+      one.update(sea, dt);
+      const off = apart(one.middle, cast.eye);
+      if (one.startled && off < 45) cast.sing('thatch_close', one.middle, 45);
+      one.each.forEach(({ rover, size, raised, crops }, i) => {
+        const { position: p, nose } = rover;
+        const breath = 0.5 + 0.5 * sin(sea.time * 0.5 + i * 1.1);
+        herd?.put(shown++, rover, 0.15 + 1.1 * raised + 0.8 * sea.dark * breath, raised, size);
+        cast.trace('mows_beds', p, nose, parts.thatch, size);
+        if (!crops || apart(p, cast.eye) > 26) return;
+        if (i % 2 === 0 && this.due('crop', 5)) cast.sing('thatch_crop', p, 150);
+        for (const k of [0, 1, 2] as const) spot[k] = p[k] + nose[k] * 1.2 * size;
+        for (let n = 0; n < 3; n++)
+          sea.stir('silt', spot, [0.3 * sin(n * 2.1), 0.16, 0.3 * cos(n * 2.1)], 0.4 * size, 3.5);
+      });
+    }
+    herd?.show(shown);
+  }
+
+  private hunt(cast: Cast<OpenHabit>, dt: number): void {
+    const { packs, sea, prey, falls, living } = this;
+    const herd = cast.herd('drives_shoals');
+    let shown = 0;
+    for (const one of packs) {
+      if (!this.near('drives_shoals', one.ground.at)) continue;
+      one.update(sea, dt, prey);
+      const { act, middle, caught, looker } = one;
+      if (act === 'call' && apart(middle, cast.eye) < 55) cast.sing('drover_call', middle, 60);
+      if (act === 'look' && looker) cast.sing('drover_call', looker, 60);
+      if (act === 'catch') {
+        if (apart(caught, cast.eye) < 40) cast.sing('drover_take', caught, 40);
+        for (let i = 0; i < 9; i++) {
+          const a = i * 2.4;
+          const push: Vec3 = [1.1 * sin(a), 0.5 * cos(i * 1.7), 1.1 * cos(a)];
+          // Scales, which take the light on the way down.
+          sea.stir('spark', caught, push, 0.02 + 0.012 * (i % 3), 2.2);
+        }
+        for (let i = 0; i < 2; i++) falls.drop(caught, [sin(i * 3 + caught[0]), 0.3, cos(i * 3)]);
+      }
+      one.each.forEach(({ rover, spread, dash }, i) => {
+        const { position } = rover;
+        living.others.push({ position, reach: dash > 0 ? 3.4 : 1.5, hunts: true });
+        herd?.put(shown++, rover, 0.35 + 0.9 * spread, spread, 0.92 + 0.16 * chance(i * 2.3));
+        cast.trace('drives_shoals', position, rover.nose, parts.drover);
+      });
+    }
+    herd?.show(shown);
+  }
+
+  private follow(cast: Cast<OpenHabit>, dt: number): void {
+    const { tagalongs, sea } = this;
+    const herd = cast.herd('keeps_step');
+    let shown = 0;
+    let company = false;
+    for (const one of tagalongs) {
+      const { rover } = one;
+      const { position: p, nose } = rover;
+      const beside = one.mood === 'coming' || one.mood === 'beside';
+      if (!beside && !this.near('keeps_step', one.ground.at)) continue;
+      // One at a time is company. Two would be a crowd.
+      if (company && one.mood === 'hovering' && apart(p, cast.eye) < 20) one.waits();
+      one.update(sea, dt, cast.gaze);
+      company ||= beside;
+      if (one.act === 'hello') cast.sing('tagalong_hello', p, 60);
+      if (one.act === 'ink') {
+        cast.sing('tagalong_ink', p, 30);
+        for (let i = 0; i < 12; i++) {
+          const a = i * 2.4;
+          const out = 0.25 + 0.5 * chance(i);
+          sea.stir('silt', p, [out * sin(a), 0.5 * cos(i), out * cos(a)], 0.55, 5.5);
+        }
+      }
+      const size = 0.85 + 0.25 * chance(one.index * 3.1);
+      herd?.put(shown++, rover, one.light, one.arms, size);
+      cast.trace('keeps_step', p, nose, parts.tagalong, size);
+    }
+    herd?.show(shown);
+  }
+
+  private clear(cast: Cast<OpenHabit>, dt: number): void {
+    const { pickers, falls, sea, bed, scraps, spot } = this;
+    const herd = cast.herd('clears_falls');
+    let shown = 0;
+    let least = Infinity;
+    let near: Picker | null = null;
+    for (const one of pickers) {
+      if (!this.near('clears_falls', one.ground.at)) continue;
+      one.update(bed, falls, sea.visitor, dt);
+      if (!one.seated) continue;
+      const { walker, arms, tuck, index } = one;
+      const { position: p, nose, roll, beat, speed } = walker;
+      const far = apart(p, cast.eye);
+      if (far < least) [least, near] = [far, one];
+      if (one.found && far < 14) cast.sing('picker_patter', p, 80);
+      const size = 0.7 + 0.6 * chance(index * 1.9);
+      spot[0] = p[0];
+      spot[1] = p[1] - 0.045 * tuck * size;
+      spot[2] = p[2];
+      herd?.put(
+        ...([shown++, { position: spot, nose, roll: -roll, beat }] as const),
+        ...([min(1, speed / 0.4), arms, size] as const),
+      );
+      cast.trace('clears_falls', p, nose, parts.picker, size);
+    }
+    herd?.show(shown);
+    // Something is always on its way down, a little at a time.
+    if (near && this.due('rain', RAINS)) {
+      const { at, radius } = near.ground;
+      const turn = sea.time * 1.7;
+      const [x, z] = [at[0] + sin(turn) * radius * 0.5, at[2] + cos(turn) * radius * 0.5];
+      const floor = sea.floor(x, z, at[1] + 6);
+      if (floor !== null) falls.drop([x, min(floor + 7, floor < UNDERSEA ? UNDERSEA - 1 : -1), z]);
+    }
+    falls.update(sea, dt);
+    falls.scraps.forEach((one, i) => scraps?.put(i, one, 0.2, 0, max(0.02, falls.left(one))));
+    scraps?.show(falls.scraps.length);
+  }
+
+  private glow({ render }: GameServices, cast: Cast<OpenHabit>, dt: number, at: number): void {
+    const { bloom, sea, living, spot } = this;
+    if (!bloom) return;
+    const { eye, gaze } = cast;
+    const tall = window.innerHeight * render.quality.resolutionScale;
+    bloom.update(sea, dt, eye, at / CYCLE, tall);
+    if (!bloom.shown) return;
+    const [mover] = living.around.giants;
+    const swimmer = mover ?? living.others[floor(sea.time * 3) % max(1, living.others.length)];
+    if (swimmer && this.due('bloom', 0.35)) bloom.touch(swimmer.position);
+    // From inside there is always some of it in front of whoever looks.
+    if (bloom.holds(eye)) for (const k of [0, 1, 2] as const) spot[k] = eye[k] + gaze[k] * 2.5;
+    else for (const k of [0, 1, 2] as const) spot[k] = bloom.middle[k];
+    cast.sighting('blooms')?.consider(spot, bloom.holds(eye) ? 1.2 : 4);
+  }
+
+  dispose(): void {
+    for (const off of this.off.splice(0)) off();
+    this.living.others.length = 0;
+    this.cast?.dispose();
+    this.bloom?.dispose();
+    this.bloom = this.cast = this.services = this.scraps = null;
+  }
+}

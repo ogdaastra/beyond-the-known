@@ -1,0 +1,154 @@
+import type { Vec3 } from '../contracts';
+import { chance, settle, type Ground } from './land';
+import { within } from './neighbours';
+import type { Point } from './round';
+import { apart, ease, lit, Rover, type Sea } from './sea';
+
+const { cos, hypot, max, min, PI, sin } = Math;
+/** Metres from which it comes to see who is there, and how far from home it will go with them. */
+const COMES = 17;
+const LEASH = 60;
+/** Where it swims: ahead of somebody and beside them, in metres, so that both can see. */
+const AHEAD = 3.1;
+const BESIDE = 1.9;
+
+export type TagalongMood = 'hovering' | 'coming' | 'beside' | 'leaving' | 'fled';
+
+/**
+ * Wants to know what somebody is looking at. It comes alongside, looks the same way, goes when they
+ * go and stops when they stop. It shows its colours to a lamp. Haste, motors and anything that
+ * hunts make it leave a cloud behind instead.
+ */
+export class Tagalong {
+  readonly rover = new Rover(0.55, 0.8);
+  mood: TagalongMood = 'hovering';
+  /** How far its arms are open. */
+  arms = 0;
+  light = 0.2;
+  /** Set for one frame. */
+  act: 'hello' | 'ink' | null = null;
+  seated = false;
+  private wait = 0;
+  private side = 1;
+  private readonly goal: Point = [0, 0, 0];
+  private readonly look: Point = [0, 0, 0];
+
+  constructor(
+    readonly ground: Ground,
+    readonly index: number,
+  ) {
+    this.rover.beat = index * 2.1;
+  }
+
+  reset(): void {
+    this.mood = 'hovering';
+    this.seated = false;
+  }
+
+  /** Somebody else is there already. */
+  waits(): void {
+    this.wait = Math.max(this.wait, 2);
+  }
+
+  /** `gaze` is where the visitor looks. */
+  update(sea: Sea, dt: number, gaze: Vec3): void {
+    const { rover, ground, goal, look, index } = this;
+    const { visitor, around, time } = sea;
+    const p = rover.position;
+    this.act = null;
+    if (!this.seated) {
+      const turn = index * 2.39996;
+      const out = ground.radius * 0.7 * chance(index * 1.3);
+      rover.place([ground.at[0] + sin(turn) * out, ground.at[1], ground.at[2] + cos(turn) * out]);
+      this.seated = true;
+    }
+    this.wait -= dt;
+    const far = visitor.near ? apart(p, visitor.position) : Infinity;
+    const home = hypot(p[0] - ground.at[0], p[2] - ground.at[2]);
+    const hunter = within(p, around.hunters, -2);
+    const haste = visitor.speed > 3.4 || visitor.noise > 0.45;
+    const shies = hunter ?? (far < (haste ? 6 : 0.8) ? visitor : null);
+    if (shies && this.mood !== 'fled') {
+      this.mood = 'fled';
+      this.act = 'ink';
+      this.wait = 5;
+      const off = max(0.3, apart(p, shies.position));
+      for (const k of [0, 1, 2] as const) goal[k] = p[k] + ((p[k] - shies.position[k]) / off) * 16;
+      goal[1] = max(goal[1], p[1] - 2);
+    }
+    let pace = 0.35;
+    let grip = 1.4;
+    switch (this.mood) {
+      case 'hovering': {
+        const a = time * 0.06 + index * 2.4;
+        goal[0] = ground.at[0] + ground.radius * 0.6 * sin(a);
+        goal[2] = ground.at[2] + ground.radius * 0.6 * cos(a * 1.3);
+        goal[1] = (sea.floor(goal[0], goal[2], p[1] + 2) ?? ground.at[1] - 1.5) + 1.6;
+        for (const k of [0, 1, 2] as const) look[k] = p[k] + rover.nose[k];
+        look[1] = p[1];
+        const calm = visitor.speed < 2.6 && visitor.noise < 0.25;
+        if (this.wait <= 0 && far < COMES && calm && around.sees(p)) {
+          this.mood = 'coming';
+          this.act = 'hello';
+          this.wait = 12;
+          this.side =
+            gaze[0] * (p[2] - visitor.position[2]) > gaze[2] * (p[0] - visitor.position[0])
+              ? -1
+              : 1;
+        }
+        break;
+      }
+      case 'coming':
+      case 'beside': {
+        const level = max(0.2, hypot(gaze[0], gaze[2]));
+        const v = visitor.position;
+        const [fx, fz] = [gaze[0] / level, gaze[2] / level];
+        const s = this.side * BESIDE;
+        goal[0] = v[0] + fx * AHEAD + fz * s;
+        goal[1] = v[1] + gaze[1] * AHEAD * 0.7 - 0.25 + 0.14 * sin(time * 0.9);
+        goal[2] = v[2] + fz * AHEAD - fx * s;
+        // It looks where they look, and now and then at them, to see whether that was right.
+        const asks = this.mood === 'coming' || sin(time * 0.55 + index) > 0.8;
+        for (const k of [0, 1, 2] as const) look[k] = asks ? v[k] : v[k] + gaze[k] * 30;
+        [pace, grip] = [min(3.6, 0.8 + 1.15 * visitor.speed + 0.5 * apart(p, goal)), 2.4];
+        if (this.mood === 'coming' && apart(p, goal) < 1.2) {
+          this.mood = 'beside';
+          this.wait = 80 + 60 * chance(index + time);
+        }
+        if (this.wait <= 0 || home > LEASH || far > COMES + 8) {
+          this.mood = 'leaving';
+          this.wait = 20;
+        }
+        break;
+      }
+      case 'leaving':
+        for (const k of [0, 1, 2] as const) {
+          goal[k] = ground.at[k];
+          look[k] = ground.at[k];
+        }
+        pace = 1.3;
+        if (home < ground.radius || this.wait <= 0) {
+          this.mood = 'hovering';
+          this.wait = 25;
+        }
+        break;
+      case 'fled':
+        for (const k of [0, 1, 2] as const) look[k] = goal[k];
+        [pace, grip] = [this.wait > 3.4 ? 7 : 1.2, this.wait > 3.4 ? 6 : 1.5];
+        if (this.wait <= 0) {
+          this.mood = 'leaving';
+          this.wait = 25;
+        }
+        break;
+    }
+    rover.swim(sea, dt, goal, pace, grip, look);
+    if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 2.8 : 1.1);
+    const near = this.mood === 'coming' || this.mood === 'beside';
+    const asks = near && sin(time * 0.55 + index) > 0.8;
+    this.arms = settle(this.arms, this.mood === 'coming' ? 0.55 : asks ? 1 : 0.06, 3, dt);
+    const shown = ease(lit(sea.lamps, p), 0.02, 0.4);
+    const glow = this.mood === 'fled' ? 0 : 0.2 + (near ? 0.35 : 0) + 0.7 * shown;
+    this.light = settle(this.light, glow, this.mood === 'fled' ? 9 : 2.5, dt);
+    rover.beat = (rover.beat + dt * (3.2 + 3.5 * rover.speed)) % (PI * 200);
+  }
+}

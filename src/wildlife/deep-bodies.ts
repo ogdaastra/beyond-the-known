@@ -26,7 +26,7 @@ const ring = (z: number, half: number, low: number, high: number, square = 2): R
   ...{ z, half, low, high, square },
 });
 /** A curve through three points, for a limb with a bend in it. */
-const bent = (a: Triple, knee: Triple, b: Triple, steps: number): Triple[] =>
+export const bent = (a: Triple, knee: Triple, b: Triple, steps: number): Triple[] =>
   Array.from({ length: steps + 1 }, (_, i) => {
     const t = i / steps;
     const at = (k: 0 | 1 | 2) =>
@@ -35,7 +35,7 @@ const bent = (a: Triple, knee: Triple, b: Triple, steps: number): Triple[] =>
   });
 
 /** How thick a limb is: wide where it leaves the body, `slim` of that at the end, and round there. */
-const limbed =
+export const limbed =
   (thick: number, slim: number, flare = 0.7) =>
   (t: number) =>
     thick * (1 - (1 - slim) * t + flare * exp(-t / 0.07)) * sqrt(max(0, 1 - t ** 14)) + 0.001;
@@ -77,7 +77,7 @@ function skein(): BufferGeometry {
 // ------------------------------------------------------------- Those that walk under their shells
 
 /** In `limb.y`: hinged at the front, and not a leg. */
-const HINGED = 20;
+export const HINGED = 20;
 
 interface Gait {
   /** Metres that a foot swings, and how high it is lifted. */
@@ -94,7 +94,7 @@ interface Gait {
 }
 
 /** `live` is its beat, how much of a stride it makes, and how far its plates are up. */
-const tread = ({ stride, step, raise, tip, dim, lit, round = false }: Gait): Frame => ({
+export const tread = ({ stride, step, raise, tip, dim, lit, round = false }: Gait): Frame => ({
   head: 'attribute vec3 live;',
   normal: /* glsl */ `
     skinLight = ${dim.toFixed(2)} + ${lit.toFixed(2)} * live.z * (0.8 + 0.2 * sin(skinTime * 7.0 + position.z * 3.0));
@@ -117,7 +117,7 @@ const tread = ({ stride, step, raise, tip, dim, lit, round = false }: Gait): Fra
 });
 
 /** Six legs, bent out from under the edge of a shell. */
-function legs(
+export function legs(
   flesh: Flesh,
   spots: readonly {
     readonly z: number;
@@ -824,7 +824,7 @@ function listener(): BufferGeometry {
   return flesh.build();
 }
 
-const thin = () => {
+export const thin = () => {
   const material = hide(0.55);
   material.side = DoubleSide;
   return material;

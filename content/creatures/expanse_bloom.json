@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "id": "expanse_bloom",
+  "name": "Bloom",
+  "regions": [
+    "drowned_expanse",
+    "arrival_basin",
+    "submerged_ruins",
+    "silent_city",
+    "the_fracture",
+    "the_hollow"
+  ],
+  "scanDiscovery": "expanse_blooms",
+  "habit": "blooms",
+  "grounds": [
+    {
+      "at": [-290, -34, -350],
+      "radius": 18,
+      "count": 1
+    },
+    {
+      "at": [205, -30, -430],
+      "radius": 18,
+      "count": 1
+    },
+    {
+      "at": [-590, -32, -180],
+      "radius": 18,
+      "count": 1
+    },
+    {
+      "at": [-60, -7, -92],
+      "radius": 15,
+      "count": 1
+    },
+    {
+      "at": [-270, -8, -160],
+      "radius": 16,
+      "count": 1
+    },
+    {
+      "at": [330, -8, 320],
+      "radius": 16,
+      "count": 1
+    },
+    {
+      "at": [450, -8, 100],
+      "radius": 16,
+      "count": 1
+    },
+    {
+      "at": [-50, -13, 476],
+      "radius": 13,
+      "count": 1
+    },
+    {
+      "at": [-136, -245, 28],
+      "radius": 11,
+      "count": 1
+    },
+    {
+      "at": [-50, -245, 155],
+      "radius": 10,
+      "count": 1
+    }
+  ],
+  "spoilerTier": 1
+}

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "hollow_hushling",
+  "name": "Hushling",
+  "regions": ["the_hollow"],
+  "scanDiscovery": "hollow_hushlings",
+  "habit": "hears_all",
+  "grounds": [
+    {
+      "at": [-188, -243.5, 120],
+      "radius": 6,
+      "count": 60
+    },
+    {
+      "at": [-92, -244, 138],
+      "radius": 6,
+      "count": 60
+    },
+    {
+      "at": [-216, -245, 72],
+      "radius": 7,
+      "count": 46
+    },
+    {
+      "at": [-160, -245, -56],
+      "radius": 7,
+      "count": 50
+    }
+  ],
+  "spoilerTier": 1
+}
