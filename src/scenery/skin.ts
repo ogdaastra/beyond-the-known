@@ -8,6 +8,7 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   RepeatWrapping,
+  Vector2,
   Vector3,
   Vector4,
   type Material,
@@ -30,6 +31,8 @@ export const shared = () => ({
   growSun: { value: 1 },
   /** Level of the sea that this place goes by. There is another one under the land. */
   growSea: { value: 0 },
+  /** Where the waves of a place come from in x and z, and how far on the last of them is, 0 to 1. */
+  growBeat: { value: new Vector3() },
 });
 export type Shared = ReturnType<typeof shared>;
 
@@ -38,6 +41,15 @@ const pose = `
   uniform float growTime, growReach, growDark, growSea;
   #ifdef GROW_GIVES
     uniform float growDrifts;
+  #endif
+  #ifdef GROW_KEEPS
+    uniform vec3 growBeat;
+    uniform vec2 growKeeps; // Share of its light that comes with the wave, and whether it folds then.
+    // The wave rises fast, stands, and is slow to go.
+    float growWave(float behind) {
+      float at = fract(growBeat.z - behind);
+      return smoothstep(0.0, 0.1, at) * (1.0 - smoothstep(0.3, 0.64, at));
+    }
   #endif
   #ifdef GROW_FOLDS
     attribute vec3 shut; // From where this point is to where it goes when the plant folds.
@@ -66,6 +78,14 @@ const move = `
     // Nothing appears at once. It grows as you come nearer, each at its own distance.
     float edge = growReach * (0.66 + 0.32 * lot);
     float shown = 1.0 - smoothstep(edge * 0.84, edge, distance(foot.xz, cameraPosition.xz));
+    #ifdef GROW_KEEPS
+      // About eighteen metres in a second, out from the middle and on along each plant.
+      float late0 = 0.0046 * distance(foot.xz, growBeat.xy) + 0.03 * lot;
+      float wave = growWave(late0);
+      #ifdef GROW_FOLDS
+        transformed += shut * growKeeps.y * wave;
+      #endif
+    #endif
     #ifdef GROW_FOLDS
       // Each in its own time, so that dusk goes over a field of them slowly.
       float late = smoothstep(0.5 * lot, 0.5 + 0.5 * lot, growDark);
@@ -81,6 +101,10 @@ const move = `
         float swell = growTime * 0.9 - dot(foot.xz, growWind.xy) * 0.16;
         push = growWind.xy * (0.34 * sin(swell) + 0.12) + vec2(-growWind.y, growWind.x)
           * 0.16 * sin(swell * 0.63 + lot * 6.3 + living.x * 2.4);
+        #ifdef GROW_KEEPS
+          vec2 from = foot.xz - growBeat.xy;
+          push += 0.55 * wave * from / max(length(from), 4.0);
+        #endif
         push *= growWind.w;
       } else {
         float gust = growTime * 1.7 - dot(foot.xz, growWind.xy) * 0.31;
@@ -127,6 +151,9 @@ const move = `
         float hour = max(max(growDark, smoothstep(7.0, 24.0, depth)), growAlways);
         float breath = 0.82 + 0.18 * sin(tint * 40.0 + growTime * 0.8);
         growGlow = living.y * hour * breath;
+        #ifdef GROW_KEEPS
+          growGlow *= mix(1.0, 0.16 + 1.5 * growWave(late0 + 0.0055 * abs(position.y) * tall), growKeeps.x);
+        #endif
         // What is not made for the dark is lost in the water sooner than it should be.
         #ifndef SEA_OWN_LAMPS
           growGlow *= 1.0 + 0.16 * depth;
@@ -250,6 +277,7 @@ export function skin(kind: Kind, all: Shared): MeshLambertMaterial {
       GROW_GIVES: '',
       GROW_THIN: '',
       ...(kind.folds && { GROW_FOLDS: '' }),
+      ...(kind.keeps !== undefined && { GROW_KEEPS: '' }),
     };
   if (kind.deep) material.defines['SEA_OWN_LAMPS'] = '';
   material.userData['reach'] = reach;
@@ -265,11 +293,13 @@ export function skin(kind: Kind, all: Shared): MeshLambertMaterial {
       growDrifts: { value: kind.drifts ? 1 : 0 },
       growSoft: { value: kind.soft ? 1 : 0 },
       growGrain: grain,
+      growKeeps: { value: new Vector2(kind.keeps ?? 0, kind.folds === 'beat' ? 1 : 0) },
       growFolds: {
         value: new Vector4(...folds.map((when) => (when === kind.folds ? 1 : 0))),
       },
     },
-    kind.stone ? 'stone' : kind.folds ? 'folds' : 'leaf',
+    (kind.stone ? 'stone' : kind.folds ? 'folds' : 'leaf') +
+      (kind.keeps === undefined ? '' : '-keeps'),
   );
   return material;
 }

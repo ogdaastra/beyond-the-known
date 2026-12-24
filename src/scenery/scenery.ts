@@ -28,7 +28,17 @@ import {
 import { Around, bearing, wedgeOf, type Wedge } from './around';
 import { clamp, dice, mix, smooth } from './growth';
 import { heightFor, kinds, type Kind, type Spot } from './kinds';
-import { Openings, belongs, drift, lee, reaches, stillWater, type Clear } from './places';
+import {
+  Openings,
+  belongs,
+  drift,
+  lee,
+  reaches,
+  roomIn,
+  stillWater,
+  type Ball,
+  type Clear,
+} from './places';
 import { lotOf, poolSkin, seenFor, shared, skin } from './skin';
 import { pool } from './stone-forms';
 
@@ -68,6 +78,8 @@ const LEAN = 2;
 /** Metres to walk before asking again which squares are the nearest. */
 const STRIDE = 8;
 const HOLLOW_REACH = 44;
+/** This near to a way into a place under the land, it is planted already. */
+const AHEAD = 130;
 /** Nothing hangs lower than this over a floor, so that nobody has to walk through it. */
 const HEADROOM = 2.2;
 /** A floor this far under another is a level of its own. */
@@ -111,8 +123,8 @@ function unmirrored(mesh: InstancedMesh, eye: Camera): void {
 interface Plot {
   readonly x: number;
   readonly z: number;
-  /** Lies in the hollow, under the land. */
-  readonly under: boolean;
+  /** What it lies in, if that is under the land. */
+  readonly place: Hollow | null;
   readonly middle: Vector3;
   radius: number;
   /** Matrices of every kind that took here, in random order. Null until the ground is known. */
@@ -130,7 +142,13 @@ interface Plot {
   low: number;
   high: number;
   /** Where the solid ones leave no room. */
-  readonly taken: { readonly x: number; readonly z: number; readonly r: number }[];
+  readonly taken: {
+    readonly x: number;
+    readonly z: number;
+    readonly r: number;
+    /** Hangs from the roof, so there is still room under it. */
+    readonly hung: boolean;
+  }[];
 }
 
 /** Squares to plant, the nearest last, and the first of them that was found to have no ground yet. */
@@ -162,6 +180,10 @@ interface Bed {
   readonly plain: Around;
   /** How far its shape reaches from its foot, as a share of its size. */
   readonly span: number;
+  /** The same to its sides only, which is less for whatever is long and thin. */
+  readonly across: number;
+  /** Metres past the corner of a square that one standing in it can reach. */
+  readonly lean: number;
   /** Metres at which the plain shape takes over, and at which nothing is left. */
   readonly near: number;
   readonly reach: number;
@@ -191,19 +213,43 @@ export interface Built {
   readonly size: number;
 }
 
+/** A place under the land, or under the bed of the sea. There can be several, one below the other. */
 export interface Hollow {
+  /** What the kinds that live in it know it by. */
   readonly id: string;
   readonly field: typeof FIELD;
+  /** Whether it has any floor about here. Left out, it has some all over its field. */
+  covers?(x: number, z: number): boolean;
   /** Level of the sea in it, and one that all of its floors are below. */
   readonly sea: number;
   readonly top: number;
+  /** One that all of its floors are above. What is below that is another place. */
+  readonly foot?: number;
+  /** Water so salt that it lies in the hollows of the floor. Nothing grows in it. */
+  readonly brine?: number;
   /** What everything in it grows towards. */
   readonly heart: Vec3;
+  /** Seconds from one wave to the next of those that go out from the heart, if there are any. */
+  readonly beat?: number;
+  /** Light that thin leaves pass on, and how much the water swings. 1 is a bright day by the coast. */
+  readonly sun: number;
+  readonly swing?: number;
+  /** How much there is of what everything in it lives on, from 0 to 1: warmth, or sand that falls. */
+  riches?(x: number, z: number): number;
+  /** Metres to the nearest edge of that brine, below 0 inside it. */
+  brim?(x: number, z: number): number;
+  /** What nothing may grow into: gas under the roof, and the way of something large. */
+  readonly free?: readonly Ball[];
+  /** Where somebody comes in. It is planted before they do. */
+  readonly doors?: readonly Vec3[];
   /** Whether a place is in it. */
   within(at: Vec3): boolean;
   /** Whether the player is. Nothing of the open land can be seen from there. */
   inside(): boolean;
 }
+
+/** The same for all that lies in the open. */
+const OPEN: Pick<Hollow, 'sea' | 'top' | 'foot' | 'brine' | 'free'> = { sea: 0, top: Infinity };
 
 const isBeside = ({ middle }: Plot, { position: [x, , z], size }: Built) =>
   Math.hypot(x - middle.x, z - middle.z) < size * 1.5 + SQUARE;
@@ -215,8 +261,8 @@ export interface SceneryOptions {
   readonly still: () => boolean;
   /** The region that a place on the open land is in. */
   readonly regionAt?: (x: number, z: number) => string | undefined;
-  /** The land under the land. It is planted by itself. */
-  readonly hollow?: Hollow;
+  /** The land under the land. Each of these is planted by itself, and drawn only from inside it. */
+  readonly hollows?: readonly Hollow[];
   /** Something on wheels near the player, which presses flat whatever is under it. */
   readonly under?: () => { readonly at: Vec3; readonly heading: number } | null;
   /** Puts the coast's own stone on a material. */
@@ -260,7 +306,10 @@ export class Scenery implements GameSystem {
   private growing: { readonly plot: Plot; readonly work: Generator<undefined, void> } | null = null;
   /** Everything has to be put together again, at once. */
   private stale = true;
-  private inside = false;
+  /** The one that the player is in, and the ways into others that they are close to. */
+  private inside: Hollow | null = null;
+  private ahead: readonly { readonly place: Hollow; readonly door: Vec3; readonly left: number }[] =
+    [];
   private rooms = new Map<string, Built>();
   private built: readonly Built[] = [];
   private preset: QualityPreset = 'medium';
@@ -278,8 +327,9 @@ export class Scenery implements GameSystem {
       ...content.bundle.creatures.flatMap(({ grounds, habit }) => {
         const share = habit && BARE[habit];
         return share
-          ? (grounds ?? []).map(({ at: [x, , z], radius }) => ({
+          ? (grounds ?? []).map(({ at: [x, y, z], radius }) => ({
               at: [x, z] as const,
+              y,
               radius: radius * share,
             }))
           : [];
@@ -298,6 +348,7 @@ export class Scenery implements GameSystem {
           near: kind.near,
           reach: kind.reach,
           whole: kind.tall ?? false,
+          widest: kind.stance === 'roof' ? kind.size[1] * (kind.girth?.[1] ?? 1) : 0,
           rows: ({ shown }) => shown[k],
           firm: ({ firm }) => firm[k] ?? 0,
         },
@@ -309,6 +360,7 @@ export class Scenery implements GameSystem {
         near: 0,
         reach: HOLLOW_REACH,
         whole: true,
+        widest: 0,
         ...own,
       });
     };
@@ -318,14 +370,15 @@ export class Scenery implements GameSystem {
       tones: ({ lights }) => lights,
     });
 
-    const { hollow } = this.options;
-    for (const { minX, maxX, minZ, maxZ } of hollow ? [FIELD, hollow.field] : [FIELD])
+    for (const place of [null, ...(this.options.hollows ?? [])]) {
+      const { minX, maxX, minZ, maxZ } = place?.field ?? FIELD;
       for (let x = minX; x < maxX; x += SQUARE)
-        for (let z = minZ; z < maxZ; z += SQUARE)
+        for (let z = minZ; z < maxZ; z += SQUARE) {
+          if (place?.covers?.(x + SQUARE / 2, z + SQUARE / 2) === false) continue;
           this.plots.push({
             x,
             z,
-            under: minX === hollow?.field.minX,
+            place,
             middle: new Vector3(x + SQUARE / 2, 0, z + SQUARE / 2),
             radius: SQUARE,
             grown: null,
@@ -339,6 +392,8 @@ export class Scenery implements GameSystem {
             high: -Infinity,
             taken: [],
           });
+        }
+    }
     this.large.plots = [...this.plots];
     this.off.push(
       bus.on('engine:quality-changed', ({ preset }) => {
@@ -362,7 +417,13 @@ export class Scenery implements GameSystem {
     material: MeshLambertMaterial | MeshBasicMaterial,
     most: number,
     mirrored: boolean,
-    own: Pick<Bed, 'near' | 'reach' | 'whole' | 'rows' | 'tones' | 'firm'>,
+    {
+      widest,
+      ...own
+    }: Pick<Bed, 'near' | 'reach' | 'whole' | 'rows' | 'tones' | 'firm'> & {
+      /** The most that one of them measures across, in metres, if it is long and hangs. */
+      readonly widest: number;
+    },
   ): Bed {
     const full = new InstancedMesh<BufferGeometry, Material>(form, material, most);
     full.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -388,12 +449,18 @@ export class Scenery implements GameSystem {
     if (material.transparent) plain.renderOrder = -1;
     form.computeBoundingSphere();
     const { center, radius } = form.boundingSphere ?? new Sphere();
+    const points = form.getAttribute('position');
+    let across = 0;
+    for (let i = 0; i < points.count; i++)
+      across = Math.max(across, Math.hypot(points.getX(i), points.getZ(i)));
     const bed: Bed = {
       ...own,
       material,
       full,
       plain,
       span: 1.15 * (center.length() + radius),
+      across,
+      lean: Math.max(LEAN, across * widest),
       close: new Float32Array(0),
       closeTones: new Float32Array(0),
       held: 0,
@@ -414,8 +481,7 @@ export class Scenery implements GameSystem {
     const { services, large, rest, lastAt } = this;
     if (!services || !(large.plots.length || rest.plots.length || this.growing)) return;
     const from = lastAt.x === Infinity ? services.render.camera.position : lastAt;
-    const range = ({ middle, under }: Plot) =>
-      under === this.inside ? Math.hypot(middle.x - from.x, middle.z - from.z) : Infinity;
+    const range = (plot: Plot) => this.away(plot, from);
     if (Math.hypot(this.sorted.x - from.x, this.sorted.z - from.z) > STRIDE) {
       this.sorted.copy(from);
       for (const queue of [large, rest]) {
@@ -453,18 +519,54 @@ export class Scenery implements GameSystem {
         large.asked = rest.asked = 0;
         return;
       }
-      const { x, z } = plot.middle;
-      const y = services.world.heightAt(x, z, plot.under ? this.options.hollow?.top : Infinity);
+      const at = this.footing(services.world, plot);
+      // Rock from side to side. Nothing will ever grow there.
+      const solid =
+        !at &&
+        plot.place?.foot !== undefined &&
+        services.world.heightAt(plot.middle.x, plot.middle.z) !== null;
       // Caves are measured with rays, so their rock has to be solid first.
-      if (y === null || !services.physics.raycast([x, y + 1, z], [0, -1, 0], 2, ['terrain'])) {
+      if (
+        !solid &&
+        !(at && services.physics.raycast([at[0], at[1] + 1, at[2]], [0, -1, 0], 2, ['terrain']))
+      ) {
         queue.asked++;
         continue;
       }
       queue.plots.splice(queue.plots.length - 1 - queue.asked, 1);
+      if (solid) continue;
       this.growing = { plot, work: this.grow(services, plot, queue.small) };
       work();
       if (!queue.small) this.queueSmall(plot, range);
     }
+  }
+
+  /** Metres from here to a square: straight there, or through the nearest way into where it lies. */
+  private away({ middle, place }: Plot, from: Vector3): number {
+    if (place === this.inside) return Math.hypot(middle.x - from.x, middle.z - from.z);
+    let least = Infinity;
+    for (const { place: next, door, left } of this.ahead)
+      if (next === place)
+        least = Math.min(least, left + Math.hypot(middle.x - door[0], middle.z - door[2]));
+    return least;
+  }
+
+  /** Some ground in a square, or null as long as there is none. */
+  private footing(world: GameServices['world'], { x, z, middle, place }: Plot): Vec3 | null {
+    const y = world.heightAt(middle.x, middle.z, place?.top);
+    const foot = place?.foot;
+    if (y !== null && !(foot !== undefined && y < foot)) return [middle.x, y, middle.z];
+    // Beside the wall of a room there may be ground on one side only.
+    if (foot !== undefined)
+      for (let i = 0; i < 9; i++) {
+        const [px, pz] = [
+          x + SQUARE * (0.1 + 0.4 * (i % 3)),
+          z + SQUARE * (0.1 + 0.4 * Math.floor(i / 3)),
+        ];
+        const floor = world.heightAt(px, pz, place?.top);
+        if (floor !== null && floor >= foot) return [px, floor, pz];
+      }
+    return null;
   }
 
   /** What is small in a square comes after what is large, so it queues up again. */
@@ -482,15 +584,20 @@ export class Scenery implements GameSystem {
     plot: Plot,
     small: boolean,
   ): Generator<undefined, void> {
-    const { hollow, regionAt } = this.options;
-    /** Level of the sea here, and the most that a floor can be at. */
-    const [sea, top] = plot.under && hollow ? [hollow.sea, hollow.top] : [0, Infinity];
-    const heart = hollow?.heart ?? [0, 0, 0];
+    const { hollows = [], regionAt } = this.options;
+    const { place } = plot;
+    /** Level of the sea here, the most that a floor can be at, and the least. */
+    const { sea, top, heart, foot = -Infinity, free = [] } = place ?? { ...OPEN, heart: [0, 0, 0] };
+    const beside = free.filter(
+      ([x, , z, r]) => Math.hypot(x - plot.middle.x, z - plot.middle.z) < r + 2 * SQUARE,
+    );
     const openings = new Openings(
       this.open.filter(({ at: [x, z], y, radius }) => {
         if (Math.hypot(x - plot.middle.x, z - plot.middle.z) > radius + 2 * SQUARE) return false;
-        const below = y !== undefined && hollow?.within([x, y + 1, z]) === true;
-        return below === plot.under;
+        const spot: Vec3 | null = y === undefined ? null : [x, y + 1, z];
+        return place
+          ? spot !== null && place.within(spot)
+          : !spot || !hollows.some((one) => one.within(spot));
       }),
       [plot.middle.x, plot.middle.z],
       SQUARE * 0.71,
@@ -516,18 +623,19 @@ export class Scenery implements GameSystem {
     for (let i = 0; i < 25; i++) {
       const [x, z] = [plot.x + SQUARE * ((i % 5) / 4), plot.z + SQUARE * (Math.floor(i / 5) / 4)];
       const y = world.heightAt(x, z, top);
-      if (y === null) continue;
+      if (y === null || y < foot) continue;
       if (y > sea - 0.4) dry = true;
       if (y < sea) wet = true;
       shallow = Math.max(shallow, y - sea);
       const floor = world.heightAt(x, z, y - LEVEL);
       // What lies under the land is another place, with squares of its own.
-      if (floor === null || (!plot.under && hollow?.within([x, floor + 1, z]))) continue;
+      if (floor === null || floor < foot) continue;
+      if (!place && hollows.some((one) => one.within([x, floor + 1, z]))) continue;
       layered = true;
       if (floor > sea - 0.4) dry = true;
       if (floor < sea) wet = true;
     }
-    const homeAt = (x: number, z: number) => (plot.under ? hollow?.id : regionAt?.(x, z));
+    const homeAt = (x: number, z: number) => (place ? place.id : regionAt?.(x, z));
     // One border runs through few squares. In all the others every spot has the same answer.
     const corners = new Set(
       [0, 1, 2, 3, 4].map((i) =>
@@ -537,10 +645,11 @@ export class Scenery implements GameSystem {
         ),
       ),
     );
+    const wideOf = (k: number) => this.beds[k]?.across ?? 0;
     const lives = (kind: Kind, home: string | undefined) =>
       kind.home
         ? !!home && kind.home.includes(home)
-        : plot.under
+        : place
           ? !!kind.stone
           : !!kind.stone || !!kind.sea || !home || HOMES.includes(home);
     // Big things first. What is small then grows between them.
@@ -552,7 +661,7 @@ export class Scenery implements GameSystem {
       const kind = kinds[k];
       if (!kind || !(kind.sea ? wet : dry)) continue;
       const { stance, area } = kind;
-      if (stance === 'roof' && !layered && !plot.under) continue;
+      if (stance === 'roof' && !layered && !place) continue;
       if (kind.sea && !kind.deep && shallow < -SUNLESS) continue;
       if (![...corners].some((home) => lives(kind, home))) continue;
       if (area && !reaches(area, plot.middle.x, plot.middle.z, SQUARE * 0.71)) continue;
@@ -580,7 +689,7 @@ export class Scenery implements GameSystem {
         let below = top;
         if (layered && kind.under && (stance === 'roof' || roll() < 0.6))
           below = (world.heightAt(cx, cz, top) ?? Infinity) - LEVEL;
-        const first = this.look(world, cx, cz, normal, below, sea);
+        const first = this.look(world, cx, cz, normal, below, place);
         if (!first || luck > kind.chance(first) || (area && luck > belongs(area, cx, cz))) continue;
         const [own, spread] = [roll(), kind.cluster?.[1] ?? 0];
         for (let i = 0; i < lots; i++) {
@@ -590,22 +699,25 @@ export class Scenery implements GameSystem {
           const [x, z] = [cx + Math.cos(angle) * far, cz + Math.sin(angle) * far];
           // The rest of a cluster is on the same level as the first of it.
           const level = below === top ? top : first.y + sea + 1.2;
-          const spot = i ? this.look(world, x, z, normal, level, sea) : first;
+          const spot = i ? this.look(world, x, z, normal, level, place) : first;
           if (!spot || (i && kind.chance(spot) < 0.08)) continue;
           // Reeds stand in fresh water, and stones lie in it. Nothing else does.
-          const wades = plot.under || kind.stone || kind.name === 'reed' || stance === 'afloat';
+          const wades = place || kind.stone || kind.name === 'reed' || stance === 'afloat';
           if (!wades && spot.y < (stillWater(x, z) ?? -Infinity) + 0.04) continue;
           const floor = spot.y + sea;
           at.set(x, floor, z);
           // One large one, and smaller ones around it.
           let tall = heightFor(kind, i ? lot * 0.6 * own : own, spot.y);
           if (stance === 'roof') {
-            const roof = physics.raycast([x, floor + 1, z], [0, 1, 0], plot.under ? 140 : 22, [
+            const roof = physics.raycast([x, floor + 1, z], [0, 1, 0], place ? 140 : 22, [
               'terrain',
             ]);
             if (!roof || roof.normal[1] > -0.4) continue;
             at.y = roof.point[1];
-            tall = Math.min(tall, at.y - Math.max(sea, floor) - HEADROOM);
+            tall = Math.min(
+              tall,
+              at.y - (kind.sea ? floor : Math.max(sea, floor)) - (kind.headroom ?? HEADROOM),
+            );
             if (tall < kind.size[0]) continue;
           } else if (stance === 'wall') {
             const up = floor + 0.8 + (kind.climb ?? 10) * tilt * tilt;
@@ -624,11 +736,23 @@ export class Scenery implements GameSystem {
             if (roof) tall = roof.distance * 0.8;
             if (tall < kind.size[0]) continue;
           }
-          const girth = tall * mix(kind.girth?.[0] ?? 1, kind.girth?.[1] ?? 1, wide);
+          const share = mix(kind.girth?.[0] ?? 1, kind.girth?.[1] ?? 1, wide);
+          if (beside.length) {
+            const out = tall * share * wideOf(k);
+            tall = Math.min(tall, roomIn(beside, [at.x, at.y, at.z], out, stance === 'roof'));
+            if (tall < kind.size[0]) continue;
+          }
+          const girth = tall * share;
           const solid = kind.solid && tall >= kind.solid.from;
           const bulk = solid ? girth * Math.max(kind.solid.half[0], kind.solid.half[2]) : 0;
           if (openings.room(x, z) < kind.clear * Math.min(1, 0.4 + tall / 2) + bulk) continue;
-          if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + bulk * 0.6)) continue;
+          if (
+            taken.some(
+              (t) =>
+                (!t.hung || stance === 'roof') && Math.hypot(t.x - x, t.z - z) < t.r + bulk * 0.6,
+            )
+          )
+            continue;
           const high = Math.min(tall, 7);
           if (stance !== 'wall' && stance !== 'roof' && covered(x, floor, z, high)) continue;
           if (
@@ -691,12 +815,13 @@ export class Scenery implements GameSystem {
           rows.push(row);
           if (solid) {
             const [hx, hy, hz] = kind.solid.half;
-            taken.push({ x, z, r: girth * Math.max(hx, hz) });
+            const hung = stance === 'roof';
+            taken.push({ x, z, r: girth * Math.max(hx, hz, hung ? 0.5 * wideOf(k) : 0), hung });
             firm.add(row);
             const shape: ColliderDesc = {
               group: 'static',
               shape: { kind: 'box', halfExtents: [girth * hx, tall * hy, girth * hz] },
-              position: [at.x, at.y + tall * hy * 0.96, at.z],
+              position: [at.x, at.y + tall * hy * (hung ? -1 : 0.96), at.z],
               turn: heading,
             };
             const handle = physics.addCollider(shape);
@@ -754,11 +879,13 @@ export class Scenery implements GameSystem {
     z: number,
     normal: Vector3,
     below: number,
-    sea: number,
+    place: Hollow | null,
   ): Spot | null {
     if (x <= FIELD.minX || x >= FIELD.maxX || z <= FIELD.minZ || z >= FIELD.maxZ) return null;
     const ground = world.groundAt?.(x, z, below);
     if (!ground) return null;
+    const { sea, foot = -Infinity, brine = -Infinity } = place ?? OPEN;
+    if (ground.y < Math.max(foot, brine)) return null;
     const { up, toward, kind, damp, open } = ground;
     const y = ground.y - sea;
     normal.set(toward[0], up, toward[1]);
@@ -773,6 +900,8 @@ export class Scenery implements GameSystem {
       broad: drift(x, z, 46, 3),
       patch: drift(x, z, 19, 11),
       tuft: drift(x, z, 7, 29),
+      rich: place?.riches?.(x, z) ?? 0,
+      brim: place?.brim?.(x, z) ?? Infinity,
       rise: () => {
         let high = y;
         for (let i = 0; i < 6; i++) {
@@ -874,31 +1003,38 @@ export class Scenery implements GameSystem {
       wx,
       wz,
       (still ? 0.05 : 0.09) + (still ? 0.06 : 0.42) * wind,
-      still ? 0.12 : 0.62,
+      (still ? 0.12 : 0.62) * (this.inside?.swing ?? 1),
     );
     all.growBy.value.set(camera.position.x, camera.position.y - 1.6, camera.position.z);
     const under = options.under?.();
     if (under) all.growUnder.value.set(...under.at, under.heading);
     else all.growUnder.value.y = -999;
     const day = sky?.daylight ?? 1;
-    const inside = options.hollow?.inside() ?? false;
+    const inside = options.hollows?.find((one) => one.inside()) ?? null;
     if (inside !== this.inside) {
       this.inside = inside;
       this.stale = true;
       // The nearest squares are other ones now.
       this.sorted.x = Infinity;
     }
-    all.growSea.value = inside ? (options.hollow?.sea ?? 0) : 0;
+    this.lookAhead(camera.position);
+    all.growSea.value = inside?.sea ?? 0;
+    if (inside?.beat)
+      all.growBeat.value.set(
+        inside.heart[0],
+        inside.heart[2],
+        (clock.elapsed % inside.beat) / inside.beat,
+      );
     // No plant in there has ever known an hour. What shines there always does.
     const dark = inside ? 0 : 1 - smooth(day, 0.03, 0.42);
     all.growDark.value = dark;
-    all.growSun.value = inside ? 0.7 : clamp(day);
+    all.growSun.value = inside?.sun ?? clamp(day);
     this.watchRooms();
     // Keep up with somebody moving fast, and otherwise cost next to nothing.
     // Growth close by is missed at once. The rest can take its time.
     const [large, small] = [this.large, this.rest].map(({ plots, asked }) => {
       const plot = plots[plots.length - 1 - asked];
-      return plot ? Math.hypot(plot.x - camera.position.x, plot.z - camera.position.z) : Infinity;
+      return plot ? this.away(plot, camera.position) : Infinity;
     }) as [number, number];
     const urgent = Math.min(large, small) < 90;
     // One thing at a time: what is far off can wait until what stands around is put together.
@@ -907,6 +1043,23 @@ export class Scenery implements GameSystem {
     camera.getWorldDirection(this.way);
     const changed = this.gather();
     this.turn(changed);
+  }
+
+  /** Finds the ways into other places that somebody may be about to take. */
+  private lookAhead({ x, y, z }: Vector3): void {
+    const before = this.ahead.length;
+    this.ahead = (this.options.hollows ?? []).flatMap((place) =>
+      place === this.inside
+        ? []
+        : (place.doors ?? [])
+            .map((door) => ({
+              place,
+              door,
+              left: Math.hypot(door[0] - x, door[1] - y, door[2] - z),
+            }))
+            .filter(({ left }) => left < AHEAD),
+    );
+    if (this.ahead.length !== before) this.sorted.x = Infinity;
   }
 
   /** Put together what stands around, a few kinds a frame. Returns whether any of it changed. */
@@ -954,7 +1107,7 @@ export class Scenery implements GameSystem {
   private squares(from: Vector3): Round['seen'] {
     const seen: { plot: Plot; metres: number }[] = [];
     for (const plot of this.plots) {
-      if (!plot.grown || plot.under !== this.inside) continue;
+      if (!plot.grown || plot.place !== this.inside) continue;
       const metres = Math.hypot(plot.middle.x - from.x, plot.middle.z - from.z);
       if (metres < 460) seen.push({ plot, metres });
     }
@@ -964,7 +1117,7 @@ export class Scenery implements GameSystem {
   /** Sort out one kind: the near ones into a list of their own, and the rest by the way they lie. */
   private arrange(bed: Bed, { from, seen }: Round): void {
     const [share, further] = PRESETS[this.preset];
-    const { plain, span } = bed;
+    const { plain, span, across, lean } = bed;
     const near = Math.max(RIM, bed.near * further);
     const ends = bed.reach * further;
     const corner = SQUARE * 0.71;
@@ -982,7 +1135,7 @@ export class Scenery implements GameSystem {
       );
       if (metres >= near + corner && metres <= ends * seenFor(0) - corner) {
         const { x, z } = plot.middle;
-        const reach = corner + LEAN + SLACK;
+        const reach = corner + lean + SLACK;
         const wide = reach < metres ? Math.asin(reach / metres) : Math.PI;
         plain.take(rows, tones, 0, count, bearing(x - from.x, z - from.z), wide);
         continue;
@@ -1002,8 +1155,10 @@ export class Scenery implements GameSystem {
           this.keep(bed, rows, tones, i);
           continue;
         }
-        const size = Math.sqrt(Math.max(squared(rows, at), squared(rows, at + 4)));
-        const reach = span * size + SLACK;
+        const reach =
+          (lean > LEAN
+            ? LEAN + across * Math.sqrt(squared(rows, at))
+            : span * Math.sqrt(Math.max(squared(rows, at), squared(rows, at + 4)))) + SLACK;
         const wide = reach < off ? Math.asin(reach / off) : Math.PI;
         plain.take(rows, tones, i, 1, bearing(dx, dz), wide);
       }

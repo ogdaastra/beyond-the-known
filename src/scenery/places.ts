@@ -1,3 +1,4 @@
+import type { Vec3 } from '../contracts';
 import { clamp, smooth } from './growth';
 
 export type Point = readonly [x: number, z: number];
@@ -6,6 +7,24 @@ export interface Clear {
   /** Its own level. Left out, it is on the open land, or on the bed of the sea. */
   readonly y?: number;
   readonly radius: number;
+}
+
+/** A round space, by its middle and its radius. */
+export type Ball = readonly [x: number, y: number, z: number, r: number];
+/**
+ * How long something can be that stands at a place or hangs from it, and that reaches `out` to its
+ * sides, before it comes into any of these.
+ */
+export function roomIn(balls: readonly Ball[], [x, y, z]: Vec3, out: number, hangs: boolean) {
+  let room = Infinity;
+  for (const [bx, by, bz, r] of balls) {
+    if (Math.hypot(bx - x, bz - z) >= r + out) continue;
+    const gap = hangs ? y - by - r : by - r - y;
+    // It is already past this one.
+    if (gap < -2 * r) continue;
+    room = Math.min(room, gap);
+  }
+  return room;
 }
 
 /**

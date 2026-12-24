@@ -20,6 +20,10 @@ export interface Spot {
   readonly broad: number;
   readonly patch: number;
   readonly tuft: number;
+  /** How much there is here of what this place lives on, from 0 to 1. Only some places say. */
+  readonly rich: number;
+  /** Metres to the nearest edge of brine, across the ground, and endless where there is none. */
+  readonly brim: number;
   /** Metres that the land climbs within a few steps of here. Stones come to rest below a climb. */
   readonly rise: () => number;
 }
@@ -37,6 +41,11 @@ export interface Kind {
   /** Shines at any hour. The rest wait for dark, or for deep water. */
   readonly always?: true;
   /**
+   * Share of its light that comes and goes with the wave that goes out from the heart of a place,
+   * again and again. Such a kind also leans away from the wave as it passes.
+   */
+  readonly keeps?: number;
+  /**
    * Stands upright, lies square to the ground, or hangs down the slope. The others need no ground:
    * they grow out of a cliff, hang from a roof of rock, or lie on still water.
    */
@@ -49,8 +58,11 @@ export interface Kind {
   readonly soft?: true;
   /** Neighbours are tinted alike, so that a stand of them changes colour from one end to the other. */
   readonly drifts?: true;
-  /** When a form that folds is folded: after dark, by day, in and out like breath, or near somebody. */
-  readonly folds?: 'dark' | 'day' | 'breath' | 'shy';
+  /**
+   * When a form that folds is folded: after dark, by day, in and out like breath, near somebody, or
+   * for as long as the wave takes that it `keeps` time with.
+   */
+  readonly folds?: 'dark' | 'day' | 'breath' | 'shy' | 'beat';
   /** Turned across the current, not at random. */
   readonly across?: true;
   readonly stone?: 'dry' | 'wet';
@@ -72,6 +84,8 @@ export interface Kind {
   readonly home?: readonly string[];
   /** Its own +X is turned to what shines in the middle of the hollow. */
   readonly faces?: 'heart';
+  /** Metres that it leaves free over the floor, for one that hangs from a roof. */
+  readonly headroom?: number;
   /** How far up a cliff it can grow, for one that hangs on a wall. */
   readonly climb?: number;
   /** Large enough to be missed from the reflection in the water. */

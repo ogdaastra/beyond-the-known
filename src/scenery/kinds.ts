@@ -14,6 +14,7 @@ import {
 import { below, between, kept, rooting, shade, type Kind } from './kind';
 import { character } from './character';
 import { farKinds } from './far-kinds';
+import { soundingKinds } from './sounding-kinds';
 
 const onLand: readonly Kind[] = [
   {
@@ -803,6 +804,7 @@ export const kinds: readonly Kind[] = [
   ...inSea.map((kind): Kind => ({ ...kind, sea: true })),
   ...character,
   ...farKinds,
+  ...soundingKinds,
 ];
 
 export type { Kind, Spot } from './kind';
