@@ -3,25 +3,29 @@
     "schemaVersion": 1,
     "id": "ins_no_one_lived_here",
     "title": "A Rotating Watch, Never a Home",
-    "statement": "This skyline was never a city of homes. Across every court and hall there are no dwellings, no markets and no graves—only orderly workstations maintained by a rotating watch.",
+    "statement": "Nobody ever lived here. In the deep and on the land there are benches, tools and tallies, and not one dwelling, market or grave. It was a watch, kept in turns.",
     "supportedBy": [
       "city_archive_closure_seal",
       "city_empty_plazas",
       "city_transit_alcoves",
       "city_unhurried_tool_racks",
       "city_vault_ledger",
-      "expanse_steward_diving_alcove"
+      "expanse_steward_diving_alcove",
+      "expanse_watch_tally",
+      "expanse_last_watch"
     ],
     "earnedBy": [
       {
         "kind": "connection",
         "discoveries": [
+          "expanse_watch_tally",
+          "expanse_steward_diving_alcove",
+          "expanse_last_watch",
           "city_empty_plazas",
           "city_transit_alcoves",
           "city_unhurried_tool_racks",
           "city_archive_closure_seal",
-          "city_vault_ledger",
-          "expanse_steward_diving_alcove"
+          "city_vault_ledger"
         ],
         "needs": 3
       }
@@ -97,9 +101,15 @@
       "city_pool_stars",
       "city_star_drift_tables",
       "city_steady_fundamental_bar",
-      "city_veiled_sky_prism"
+      "city_veiled_sky_prism",
+      "expanse_star_slab",
+      "expanse_reference_bar"
     ],
     "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["expanse_star_slab", "expanse_reference_bar"]
+      },
       {
         "kind": "connection",
         "discoveries": [

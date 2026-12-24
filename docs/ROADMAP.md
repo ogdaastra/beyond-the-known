@@ -36,8 +36,8 @@ Under way, but not in the game yet.
 
 - **Fabricator hologram.** A small projector comes out of the fabricator and holds its menu beside it, level
   with the wall, in the style of the wrist menu.
-- **Journal without chapters,** and **notifications:** pills of blue frosted glass at the top of the view when
-  you scan something or find something that belongs to the story.
+- **Notifications:** pills of blue frosted glass at the top of the view when you scan something or find
+  something that belongs to the story.
 - **Wrist menu and Esc menu, apart.** V opens the wrist menu with three pages, **Pack**, **Materials** and
   **Findings**, and the left and right arrow keys move between them. Materials shows what a thing is made of.
   Findings is sorted into flora, fauna, architecture and everything else. The make and build pages and the

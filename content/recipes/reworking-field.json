@@ -368,5 +368,41 @@
     "seconds": 4,
     "power": 2,
     "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_silk_cord",
+    "result": {
+      "item": "itm_horn_cord",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_tether_silk",
+        "count": 1
+      }
+    ],
+    "group": "reworking",
+    "seconds": 1.6,
+    "power": 2,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_ochre_tile",
+    "result": {
+      "item": "itm_heat_tile",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_ember_ochre",
+        "count": 2
+      }
+    ],
+    "group": "reworking",
+    "seconds": 3,
+    "power": 5,
+    "unlock": "materials"
   }
 ]

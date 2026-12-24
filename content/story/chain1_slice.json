@@ -266,6 +266,142 @@
         "realisations": []
       },
       {
+        "id": "thr_the_watch",
+        "title": "Room for One",
+        "question": "There are bells of air on the towers in the deep, and each has room for one. Who sat in them, and for how long?",
+        "leads": [
+          {
+            "discovery": "expanse_watch_tally",
+            "text": "One tower in the north stands out of the sea. There is a bell on it, thirty-eight metres down."
+          },
+          {
+            "discovery": "expanse_steward_diving_alcove",
+            "text": "The tower close to the wall of the shelf has a bell, seventy metres down. Look at the seat."
+          },
+          {
+            "discovery": "expanse_last_watch",
+            "text": "The tower furthest to the north-east has a bell a hundred and fifty metres down. Somebody left a picture there."
+          }
+        ],
+        "also": [
+          "city_empty_plazas",
+          "city_transit_alcoves",
+          "city_unhurried_tool_racks",
+          "city_archive_closure_seal",
+          "city_vault_ledger",
+          "fracture_ridge_steward_alcove"
+        ],
+        "answer": "ins_no_one_lived_here",
+        "realisations": ["ins_opt_steward_vigil"]
+      },
+      {
+        "id": "thr_where_they_went",
+        "title": "Where They Went",
+        "question": "Nothing here is broken, and nobody is left. Where did they all go?",
+        "leads": [
+          {
+            "discovery": "expanse_last_watch",
+            "text": "A picture hangs in the lowest bell of the tower in the north-east. Which way are they walking?"
+          },
+          {
+            "discovery": "expanse_growing_wave",
+            "text": "There is a slab in the bell on the southern tower. It may say why they stopped."
+          },
+          {
+            "discovery": "expanse_steps_below",
+            "text": "The middle tower has a second bell, two hundred metres down. Put an ear to the plate."
+          },
+          {
+            "discovery": "expanse_joined_ring",
+            "text": "There is a slab in that second bell too. Count the figures."
+          },
+          {
+            "discovery": "hollow_chorus_filaments",
+            "text": "Behind the last door, threads run up from a ring. Listen to one of them.",
+            "depth": 312
+          }
+        ],
+        "also": [
+          "fracture_mechanical_limit_tablet",
+          "fracture_observer_circuit_glyphs",
+          "fracture_procession_phase_echo",
+          "fracture_stowed_tuning_staves",
+          "fracture_threshold_closure_glyph",
+          "fracture_damper_descent_lock",
+          "fracture_ridge_steward_alcove",
+          "city_archive_closure_seal"
+        ],
+        "answer": "ins_rev3_living_sustain",
+        "realisations": ["ins_orderly_pilgrimage"]
+      },
+      {
+        "id": "thr_the_machines",
+        "title": "The Clean Cut",
+        "question": "Something went through metal and rock here as if they were water, and left no mark of heat. What went wrong?",
+        "leads": [
+          {
+            "discovery": "expanse_sunk_hoop",
+            "text": "Something is wrapped round the tower in the southern sound, forty-seven metres down. Scan it where it is parted."
+          },
+          {
+            "discovery": "expanse_growing_wave",
+            "text": "There is a bell on the southern tower, a little lower than the hoop. Read what is in it."
+          },
+          {
+            "discovery": "expanse_root_beat_offset",
+            "text": "In the cave at the very bottom, hold the receiver against a shaft, and then against its clamp."
+          }
+        ],
+        "also": [
+          "fracture_split_booster_coils",
+          "fracture_mechanical_limit_tablet",
+          "fracture_runaway_phase_glyphs",
+          "fracture_unburnt_shear_planes",
+          "fracture_horizon_refraction",
+          "fracture_beat_interference_hum",
+          "fracture_suspended_water_sheets",
+          "fracture_zero_gradient_reading",
+          "fracture_hovering_stone_slabs",
+          "fracture_standing_wave_diagram",
+          "fracture_nodal_trim_vanes",
+          "fracture_still_motes",
+          "fracture_damper_descent_lock"
+        ],
+        "answer": "ins_mechanical_limit",
+        "realisations": ["ins_standing_wave_nodes"]
+      },
+      {
+        "id": "thr_the_stars",
+        "title": "Stars Coming Apart",
+        "question": "Somebody here kept a record of the stars for a very long time. What were they afraid of?",
+        "leads": [
+          {
+            "discovery": "expanse_star_slab",
+            "text": "A tower stands by itself in the far west, with a bell ninety metres down. There is a slab in it."
+          },
+          {
+            "discovery": "expanse_reference_bar",
+            "text": "Something hangs in the same bell, and hums. Listen for what it does not do."
+          },
+          {
+            "discovery": "hollow_external_reference_port",
+            "text": "Behind the last door, a mast comes down onto a ring. Look at the plate at its foot.",
+            "depth": 312
+          }
+        ],
+        "also": [
+          "city_star_drift_tables",
+          "city_steady_fundamental_bar",
+          "city_veiled_sky_prism",
+          "city_contingency_transmitter",
+          "city_pool_stars",
+          "city_meridian_shutter",
+          "basin_silent_craft"
+        ],
+        "answer": "ins_external_constant_drift",
+        "realisations": ["ins_opt_beacon_invitation"]
+      },
+      {
         "id": "thr_the_hall",
         "title": "Behind the Last Door",
         "question": "The door at the bottom of the sea opens on a space with a light in it. What is being done there?",
@@ -381,7 +517,7 @@
         "id": "equip_harmonic_receiver",
         "name": "Tuned Signal Receiver",
         "capability": "signal_range",
-        "description": "Calibrated to the twelve-second subterranean fundamental, extending bearing lock across the outer shelf and northern chambers.",
+        "description": "Calibrated to the twelve-second beat. It holds a bearing from much further off.",
         "notification": "Equipment calibrated: Tuned Signal Receiver (extended bearing range).",
         "spoilerTier": 0,
         "discoveries": [

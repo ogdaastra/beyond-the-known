@@ -8,16 +8,16 @@
     },
     "ingredients": [
       {
-        "item": "itm_trench_iron",
+        "item": "itm_weightstone",
+        "count": 5
+      },
+      {
+        "item": "itm_sponge_glass",
         "count": 4
       },
       {
-        "item": "itm_tether_silk",
+        "item": "itm_black_nodule",
         "count": 4
-      },
-      {
-        "item": "itm_ember_ochre",
-        "count": 3
       },
       {
         "item": "itm_seal_paste",
@@ -46,8 +46,8 @@
         "count": 5
       },
       {
-        "item": "itm_tether_silk",
-        "count": 3
+        "item": "itm_abyss_floss",
+        "count": 4
       },
       {
         "item": "itm_citron_spar",
