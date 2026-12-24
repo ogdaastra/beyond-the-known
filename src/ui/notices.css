@@ -40,6 +40,13 @@
     inset 0 1px 0 rgb(235 247 255 / 46%),
     inset 0 0 1.2em rgb(120 192 255 / 20%);
   backdrop-filter: blur(14px) saturate(1.5) brightness(1.06);
+  transition:
+    opacity 0.7s ease-in-out,
+    transform 0.7s ease-in-out;
+}
+/* It fades for everybody. It only moves for those who want things to move. */
+.hud-notification[data-leaving] {
+  opacity: 0;
 }
 .hud-notification[data-kind='alert'] {
   border-color: var(--gold);
@@ -109,25 +116,19 @@
 @media (prefers-reduced-motion: no-preference) {
   [data-motion='full'] .hud-notification {
     transform-origin: 50% 0;
-    animation: notice-in 0.42s cubic-bezier(0.2, 1.1, 0.35, 1) both;
+    animation: notice-in 0.42s cubic-bezier(0.2, 1.1, 0.35, 1) backwards;
   }
   [data-motion='full'] .hud-notification > i {
     animation: notice-light 0.9s 0.18s ease-out both;
   }
   [data-motion='full'] .hud-notification[data-leaving] {
-    animation: notice-out 0.26s ease-in both;
+    transform: translateY(-0.5em);
   }
 }
 @keyframes notice-in {
   from {
     opacity: 0;
     transform: translateY(-1.6em) scale(0.86);
-  }
-}
-@keyframes notice-out {
-  to {
-    opacity: 0;
-    transform: translateY(-0.7em) scale(0.96);
   }
 }
 @keyframes notice-light {
@@ -196,4 +197,8 @@
   .hud-notification:not(:last-child) {
     display: none;
   }
+}
+/* What went into the pack has the same setting as what was found. */
+#ui-root[data-notices='off'] > .item-feed > [data-kind='gain'] {
+  display: none;
 }
