@@ -69,9 +69,9 @@ it('says why a launch cannot happen', () => {
   expect(problem(sea(-20, { blocked: () => true }))).toContain('solid');
   launched(fleet);
   expect(problem(sea())).toContain('Another vehicle');
-  for (const x of [20, 40, 60])
+  for (const x of [20, 40, 60, 80, 100])
     fleet.launch(fleet.propose(manta, { eye: [x, 1, 0], look: north.look }, sea()));
-  expect(fleet.propose(manta, { eye: [90, 1, 0], look: north.look }, sea()).problem).toContain(
+  expect(fleet.propose(manta, { eye: [130, 1, 0], look: north.look }, sea()).problem).toContain(
     'apart first',
   );
 });
@@ -245,4 +245,35 @@ it('charges a rover by daylight while somebody sleeps, and what is in its cradle
   const night = vessel.power.charge - 40 - day;
   expect(night).toBeGreaterThan(0);
   expect(night).toBeLessThan(day / 5);
+});
+
+it('fits the arms and the jets of a suit, and only a suit', () => {
+  const fleet = make();
+  const atlas = vehicles.find(({ craft }) => craft === 'atlas');
+  if (!atlas) throw new Error('No suit');
+  const suit = fleet.launch({ ...fleet.propose(manta, north, sea()), definition: atlas });
+  const stock = { ...suit.traits };
+  expect(stock).toMatchObject({ cutting: 1, thrust: 1 });
+  const made = items.filter(({ fits }) => fits?.vehicle === 'atlas');
+  expect(made.length).toBeGreaterThan(3);
+  for (const { id, fits } of made) {
+    const bag = pack(id);
+    expect(fleet.fit(suit, bag, 0), id).toBeNull();
+    const { cutting = 1, thrust = 1 } = fits?.effects ?? {};
+    expect(suit.traits, id).toMatchObject({ cutting, thrust });
+    expect(fleet.unfit(suit, bag, 0), id).toBeNull();
+    expect(suit.traits, id).toEqual(stock);
+    const { vessel } = launched();
+    expect(fleet.fit(vessel, pack(id), 0), id).toContain('not made for');
+  }
+});
+
+it('saves what is still in the claw as if it lay in the hold', () => {
+  const { fleet, vessel } = launched();
+  vessel.claw = [{ item: 'itm_iron_slate', count: 2 }];
+  const [saved] = fleet.capture();
+  expect(vessel.claw).toEqual([]);
+  expect(saved?.cargo).toContainEqual({ item: 'itm_iron_slate', count: 2 });
+  fleet.capture();
+  expect(vessel.cargo.count('itm_iron_slate')).toBe(2);
 });

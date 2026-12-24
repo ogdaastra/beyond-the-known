@@ -1,5 +1,6 @@
 import { Euler, Quaternion } from 'three';
 import type { Vec3 } from '../contracts';
+import { craftClass } from './crafts';
 import { bedUnder, DRAUGHT, HULL, type Fleet } from './fleet';
 import { FLOOR_CLEARANCE, indoors, spin } from './habitat-shapes';
 import { heights, type Ground, type Habitats, type HomeSave } from './habitats';
@@ -11,8 +12,8 @@ import type { Bag } from './survival';
 export interface Survey extends Ground {
   /** Resolves when all the land round a point is there to be measured. */
   load(at: Vec3): Promise<void>;
-  /** How something on wheels would stand here, or null where it cannot. */
-  stand?(x: number, z: number, heading: number): Stance | null;
+  /** How a craft that goes over the ground would stand here, or null where it cannot. */
+  stand?(craft: string, x: number, z: number, heading: number): Stance | null;
   /** Where every expedition begins. There is always room there. */
   readonly landing: Vec3;
 }
@@ -77,6 +78,9 @@ function opens(ground: Ground, x0: number, z0: number, wet: boolean): boolean {
   }
   return false;
 }
+
+/** Metres under the sea at which a suit that walks stood on the bed, with the sea closed over it. */
+const SUNKEN = -4;
 
 /** The first point round a place that will do, or else the first round the landing. */
 async function search<T>(
@@ -241,10 +245,11 @@ export async function resettle(
   const parked: Vec3[] = [];
   for (const vessel of fleet.vessels) {
     const [x, y, z] = vessel.position;
-    if (vessel.craft === 'strider') {
-      const found = await search([x, y, z], 4, survey, false, (sx, sz) =>
+    if (craftClass(vessel.craft).cabin) {
+      // One that walks may have been left at the bottom of the sea, and that is where it looks first.
+      const found = await search([x, y, z], 4, survey, y < SUNKEN, (sx, sz) =>
         clear(sx, sz) && !parked.some((other) => Math.hypot(other[0] - sx, other[2] - sz) < 7)
-          ? (survey.stand?.(sx, sz, vessel.heading) ?? null)
+          ? (survey.stand?.(vessel.craft, sx, sz, vessel.heading) ?? null)
           : null,
       );
       if (!found) continue;
@@ -258,6 +263,7 @@ export async function resettle(
       vessel.heading = yaw;
       vessel.tilt.splice(0, 2, pitch, roll);
       vessel.course = null;
+      vessel.anchor = null;
       if (vessel.piloted || vessel.aboard) ridden = found.position;
       continue;
     }

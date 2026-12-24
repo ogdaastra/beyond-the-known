@@ -9,18 +9,24 @@ import {
   type BufferGeometry,
   type Material,
   type Quaternion,
+  type WebGLProgramParametersWithUniforms,
 } from 'three';
 import type { GameServices } from '../contracts';
 import { interiorMaterial } from './habitat-view';
 import { skimmerModel } from './skimmer-model';
+import { leanPilot, pilotFigure } from './pilot-figure';
 import { TRACK, type Hub } from './strider';
 import {
   ARM,
   COLUMN,
   CRADLE,
+  EYE,
+  FLOOR,
   HINGE,
   LANTERN,
   LEVER,
+  MAST,
+  MAST_TALL,
   pivots,
   place,
   striderParts,
@@ -48,15 +54,50 @@ export class StriderPaint {
   readonly lit = new MeshBasicMaterial({ vertexColors: true, fog: false });
   readonly dark = new MeshBasicMaterial({ vertexColors: true, color: 0x2b3336 });
   readonly blank = new MeshBasicMaterial({ color: 0x041217 });
+  readonly brake = new MeshBasicMaterial({ color: 0xff2a14, fog: false, toneMapped: false });
   /** Fog is left out of the room itself, and comes in again further off. */
   readonly clearance = { value: 14 };
   readonly screen = new StriderScreen();
   readonly dash = new MeshBasicMaterial({ map: this.screen.texture, toneMapped: false });
-  dispose(): void {
-    const { hull, glass, lit, dark, blank, dash } = this;
-    for (const material of [hull, glass, lit, dark, blank, dash]) material.dispose();
-    this.screen.dispose();
+  private figure: BufferGeometry | null = null;
+  /** Whoever is at the wheel. Made when somebody first looks at them from outside. */
+  get pilot(): BufferGeometry {
+    return (this.figure ??= pilotFigure({ right: REACH, foot: PEDAL }));
   }
+  dispose(): void {
+    const { hull, glass, lit, dark, blank, brake, dash } = this;
+    for (const material of [hull, glass, lit, dark, blank, brake, dash]) material.dispose();
+    this.screen.dispose();
+    this.figure?.dispose();
+  }
+}
+
+/** Where the driver's hands and feet are, from their eyes. */
+const REACH = [COLUMN[2], COLUMN[1] + 0.12 - EYE[1], -COLUMN[0] - EYE[2]] as const;
+const PEDAL = [0.16, FLOOR + 0.02 - EYE[1], -0.42] as const;
+
+/** Bends the mast like a fishing rod, and lets the pennant on it flutter. */
+function supple(material: MeshStandardMaterial, own: Record<string, { value: unknown }>) {
+  material.userData['grow'] = (shader: WebGLProgramParametersWithUniforms) => {
+    Object.assign(shader.uniforms, own);
+    shader.vertexShader =
+      `uniform vec3 whip; // Metres to the side and back at its tip, and seconds of fluttering.
+      ` +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        if (position.y > ${(MAST[1] + 0.02).toFixed(3)} && position.z > ${(MAST[2] - 0.06).toFixed(3)}) {
+          float up = (position.y - ${MAST[1].toFixed(3)}) / ${MAST_TALL.toFixed(3)};
+          transformed.xz += whip.xy * up * up;
+          transformed.y -= 0.35 * dot(whip.xy, whip.xy) * up * up;
+          float out_ = max(0.0, position.z - ${(MAST[2] + 0.02).toFixed(3)});
+          transformed.x += 0.34 * out_ * sin(whip.z - out_ * 11.0);
+          transformed.y += 0.12 * out_ * sin(whip.z * 0.7 - out_ * 8.0 + 1.0);
+        }`,
+      );
+  };
+  material.customProgramCacheKey = () => 'strider-mast';
+  return material;
 }
 
 /** What the outside shows of its modules. */
@@ -84,6 +125,11 @@ export interface RoverFrame {
   readonly daylight: number;
   /** Which way is down for something that hangs in the cabin, in the rover's own frame. */
   readonly plumb: Vector3;
+  /** Metres a second ahead. */
+  readonly pace: number;
+  readonly braking: boolean;
+  /** Somebody at the wheel is seen from outside. */
+  readonly pilot: boolean;
   /** Metres from the eye. */
   readonly far: number;
   readonly still: boolean;
@@ -98,6 +144,8 @@ const EMBER = new Color(0.36, 0.13, 0.1);
 /** Metres at which nobody can see what is behind the windows. */
 const INSIDE = 60;
 const SWING = 5.3;
+/** How stiff the mast is, in radians a second. */
+const STIFF = 10.5;
 
 /** One Strider in the world, inside and out. */
 export class StriderView {
@@ -117,6 +165,11 @@ export class StriderView {
   private readonly fitted = new Map<string, Mesh[]>();
   private craft: { readonly item: string; readonly model: ReturnType<typeof skimmerModel> } | null =
     null;
+  private readonly body: MeshStandardMaterial;
+  private readonly brakes: Mesh;
+  private readonly pilot: Mesh;
+  private readonly whip = { value: new Vector3() };
+  private readonly flick = new Vector3();
   private readonly swing = new Vector3();
   private readonly drift = new Vector3();
 
@@ -139,8 +192,12 @@ export class StriderView {
       into.add(made);
       return made;
     };
-    mesh(parts.hull, paint.hull);
+    this.body = supple(paint.hull.clone(), { whip: this.whip });
+    mesh(parts.hull, this.body);
     this.lamps = mesh(parts.lamps, paint.dark);
+    this.brakes = mesh(parts.brakes, paint.brake);
+    this.pilot = mesh(parts.lever, paint.hull);
+    this.brakes.visible = this.pilot.visible = false;
     mesh(parts.glass, paint.glass).renderOrder = 2;
     this.doors = [
       mesh(parts.door, paint.hull, HINGE),
@@ -227,6 +284,16 @@ export class StriderView {
     const bar = this.fitted.get('itm_light_bar')?.[1];
     if (bar) bar.material = lights ? paint.lit : paint.dark;
     for (const door of this.doors) door.rotation.y = -1.75 * frame.door;
+    this.brakes.visible = live && frame.braking;
+    this.bend(dt, frame);
+    const { pilot } = this;
+    pilot.visible = frame.pilot;
+    if (frame.pilot) {
+      pilot.geometry = paint.pilot;
+      // They lean against the bend and are thrown about a little by the ground.
+      const [aside, ahead] = still ? [0, 0] : [this.swing.x * -0.35, this.swing.z * -0.3];
+      leanPilot(pilot, EYE, aside, ahead + 0.02);
+    }
 
     room.visible = frame.far < INSIDE;
     if (!room.visible) return;
@@ -237,8 +304,8 @@ export class StriderView {
     if (lit) color.lerp(WARM, 0.94);
     else if (!live) color.lerp(EMBER, 0.5 * (1 - frame.daylight));
     for (const [i, { held, bare }] of this.columns.entries()) {
-      held.visible = frame.driven;
-      bare.visible = !frame.driven;
+      held.visible = frame.driven && !frame.pilot;
+      bare.visible = !held.visible;
       const side = i ? -1 : 1;
       const ease = still ? 1 : 1 - Math.exp(-9 * dt);
       const push = -0.22 * frame.forward - side * 0.16 * frame.steer;
@@ -268,8 +335,34 @@ export class StriderView {
     if (readings && live) paint.screen.draw(dt, readings);
   }
 
+  /** The mast is slower than whatever shakes it, and goes on nodding when that has stopped. */
+  private bend(dt: number, { plumb, pace, still }: RoverFrame): void {
+    const { flick } = this;
+    const whip = this.whip.value;
+    if (still) {
+      whip.set(0, 0, 0);
+      return;
+    }
+    const steps = Math.max(1, Math.ceil(dt * 60));
+    const step = Math.min(dt, 0.1) / steps;
+    for (let i = 0; i < steps; i++) {
+      flick.x += ((plumb.x * 0.035 - whip.x) * STIFF ** 2 - flick.x * 1.7) * step;
+      flick.y += ((plumb.z * 0.035 + pace * 0.014 - whip.y) * STIFF ** 2 - flick.y * 1.7) * step;
+      whip.x += flick.x * step;
+      whip.y += flick.y * step;
+    }
+    const far = Math.hypot(whip.x, whip.y);
+    if (far > 0.75) {
+      whip.x *= 0.75 / far;
+      whip.y *= 0.75 / far;
+      flick.multiplyScalar(0.5);
+    }
+    whip.z = (whip.z + dt * (5 + Math.min(14, Math.abs(pace) * 1.6))) % (Math.PI * 20);
+  }
+
   dispose(): void {
     this.craft?.model.dispose();
+    this.body.dispose();
     this.render.remove(this.root);
     this.root.clear();
     this.cabin.dispose();

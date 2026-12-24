@@ -1,17 +1,26 @@
 import { expect, it } from 'vitest';
+import type { AudioCueId } from '../contracts';
 import { companySounds } from './company-sounds';
-import { fieldSounds, renderSound } from './field-sounds';
+import { fieldSounds, renderSound, type FieldSound } from './field-sounds';
 import { habitatSounds } from './habitat-sounds';
 import { harvestSounds } from './harvest-sounds';
 import { landSounds } from './land-sounds';
+import { atlasSounds } from './atlas-sounds';
 import { bodySounds } from './body-sounds';
 import { breathSounds } from './breath-sounds';
 import { machineLoops } from './machine-voices';
+import { shipSounds } from './ship-sounds';
 import { smallSounds } from './small-sounds';
 import { stepSounds } from './step-sounds';
 import { toolSounds } from './tool-sounds';
 import { vehicleSounds } from './vehicle-sounds';
 import { wildlifeSounds } from './wildlife-sounds';
+
+/** Every other way that a sound can be made, as a sound of its own. */
+const takesOf = (sounds: ReadonlyMap<AudioCueId, FieldSound>) =>
+  [...sounds].flatMap(([cue, sound]) =>
+    (sound.takes ?? []).map((voice): [AudioCueId, FieldSound] => [cue, { ...sound, voice }]),
+  );
 
 it('renders every computed sound finite, audible and silent at both ends', () => {
   expect(fieldSounds.size).toBeGreaterThan(8);
@@ -19,6 +28,9 @@ it('renders every computed sound finite, audible and silent at both ends', () =>
     ...fieldSounds,
     ...habitatSounds,
     ...vehicleSounds,
+    ...atlasSounds,
+    ...takesOf(atlasSounds),
+    ...shipSounds,
     ...wildlifeSounds,
     ...harvestSounds,
     ...landSounds,
@@ -42,7 +54,7 @@ it('renders every computed sound finite, audible and silent at both ends', () =>
     expect(Math.abs(samples.at(-1) ?? 1), cue).toBeLessThan(0.05);
     expect(sound.gain, cue).toBeLessThanOrEqual(0.35);
   }
-});
+}, 30_000);
 
 it('gives the same material the same sound every time', () => {
   const [first] = fieldSounds.values();

@@ -47,6 +47,8 @@ export interface Site {
 export interface Senses extends Signs {
   /** The middle of the vehicle being piloted, or null. */
   craft(): Vec3 | null;
+  /** Metres from there to its bow, when that is further than the nose of a small one. */
+  bow?(): number | null;
   /** Everything lit now. A home shines too. */
   lamps(): readonly Lamp[];
   /** Things too solid to swim through. */
@@ -817,8 +819,9 @@ export class LivingSea implements GameSystem {
     if (this.trail > 0) return;
     this.trail = 0.11;
     const { position: p, velocity: v, speed } = visitor;
-    const wide = visitor.craft ? 2.1 : 0.75;
-    const ahead = visitor.craft ? 2.2 : 0.9;
+    const bow = visitor.craft ? (this.senses.bow?.() ?? 2.2) : 0.9;
+    const wide = visitor.craft ? 2.1 + bow * 0.12 : 0.75;
+    const ahead = bow;
     for (let i = 0; i < 5; i++) {
       const turn = this.time.value * 13 + i * 2.1;
       const side = Math.sin(turn);

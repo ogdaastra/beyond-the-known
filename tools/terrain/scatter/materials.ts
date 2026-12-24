@@ -8,6 +8,8 @@ export interface Rule {
   readonly suits: (spot: Spot) => number;
   /** Metres between two of them. */
   readonly gap?: number;
+  /** Metres that it keeps from everything else. Only what is large needs to say so. */
+  readonly room?: number;
   readonly size?: readonly [least: number, most: number];
   /** Where to look, in the order that the sites are numbered. */
   readonly zones: readonly Zone[];
@@ -378,6 +380,36 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-110, -312, 34, 3],
       [-20, -316, 34, 2],
       [60, -316, 34, 1],
+    ],
+  },
+
+  // ---- The terraces under those, where only a machine walks. Both kinds are as big as a room.
+  dep_keel_iron: {
+    suits: (s) => level(s, 0.96) * under(s.wall, 1.5, 3) * under(s.drop, 1.5, 3),
+    gap: 30,
+    room: 6.5,
+    size: [0.95, 1.2],
+    zones: [
+      [-38, -277, 13, 1],
+      [-282, -280, 16, 1],
+      [-150, -303, 14, 1],
+      [76, -302, 14, 1],
+      [-226, -303, 12, 1],
+      [10, -331, 14, 1],
+    ],
+  },
+  dep_night_glass: {
+    suits: (s) => level(s, 0.96) * under(s.wall, 1.5, 3) * under(s.drop, 1.5, 3),
+    gap: 26,
+    room: 6.5,
+    size: [0.95, 1.25],
+    zones: [
+      [-92, -308, 12, 1],
+      [-150, -331, 12, 1],
+      [-318, -328, 12, 1],
+      [-196, -362, 14, 1],
+      [-20, -366, 14, 1],
+      [62, -360, 14, 1],
     ],
   },
 };

@@ -1,0 +1,148 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "rcp_pressure_ribs",
+    "result": {
+      "item": "itm_pressure_ribs",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_keel_iron",
+        "count": 3
+      },
+      {
+        "item": "itm_night_glass",
+        "count": 2
+      },
+      {
+        "item": "itm_dense_plate",
+        "count": 4
+      },
+      {
+        "item": "itm_solder",
+        "count": 4
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 9,
+    "power": 14,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_silent_screws",
+    "result": {
+      "item": "itm_silent_screws",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 6
+      },
+      {
+        "item": "itm_timing_ring",
+        "count": 1
+      },
+      {
+        "item": "itm_rock_wool",
+        "count": 3
+      },
+      {
+        "item": "itm_servo_joint",
+        "count": 1
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 7,
+    "power": 10,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_long_cells",
+    "result": {
+      "item": "itm_long_cells",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_power_cell",
+        "count": 6
+      },
+      {
+        "item": "itm_storm_coil",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 6
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 7,
+    "power": 12,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_flood_array",
+    "result": {
+      "item": "itm_flood_array",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_spar_lens",
+        "count": 6
+      },
+      {
+        "item": "itm_storm_coil",
+        "count": 1
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 4
+      },
+      {
+        "item": "itm_solder",
+        "count": 2
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 6,
+    "power": 8,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_heavy_plating",
+    "result": {
+      "item": "itm_heavy_plating",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_keel_iron",
+        "count": 2
+      },
+      {
+        "item": "itm_dense_plate",
+        "count": 6
+      },
+      {
+        "item": "itm_rock_wool",
+        "count": 2
+      },
+      {
+        "item": "itm_solder",
+        "count": 3
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 8,
+    "power": 12,
+    "unlock": "materials"
+  }
+]

@@ -10,6 +10,7 @@
   & > .outing-card,
   &:not([data-directions='on']) > .outing-strip,
   & > .helm-prompt[data-kind='leave'],
+  & > .helm-prompt[data-blocked],
   & > .build-prompt small,
   & > .helm-prompt kbd + span,
   & > .interaction-prompt:not(:has(kbd)),
@@ -17,8 +18,10 @@
     display: none;
   }
 
-  & > .rest-veil {
+  /* The corners of the picture say that it is a camera, and the lever says where it stands. */
+  & > :is(.rest-veil, .ship-camera, .ship-order) {
     color: transparent;
+    text-shadow: none;
   }
 
   & > :is(.helm-prompt, .interaction-prompt) {

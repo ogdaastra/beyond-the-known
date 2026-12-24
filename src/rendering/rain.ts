@@ -4,6 +4,7 @@ import {
   Float32BufferAttribute,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
+  Matrix4,
   Mesh,
   ShaderMaterial,
   Vector3,
@@ -47,6 +48,7 @@ export function createRain(scene: Scene) {
   const travel = new Vector3();
   const tint = new Color();
   const slant = new Vector3(0, -1, 0);
+  const room = new Matrix4();
   const streaks = new ShaderMaterial({
     uniforms: {
       travel: { value: travel },
@@ -55,6 +57,9 @@ export function createRain(scene: Scene) {
       amount: { value: 0 },
       /** Under a roof the nearest drops are the ones beyond its edge. */
       clear: { value: 0.7 },
+      /** Turns a point in the world into one in a room with its walls at 1, where nothing falls. */
+      room: { value: room },
+      roofed: { value: 0 },
     },
     transparent: true,
     side: DoubleSide,
@@ -63,7 +68,8 @@ export function createRain(scene: Scene) {
     vertexShader: `
       attribute vec4 cell;
       uniform vec3 travel, slant;
-      uniform float amount, clear;
+      uniform float amount, clear, roofed;
+      uniform mat4 room;
       varying vec2 local;
       varying float strength;
       void main() {
@@ -71,6 +77,8 @@ export function createRain(scene: Scene) {
         vec3 at = mod(cell.xyz * box + travel * (0.86 + 0.28 * cell.w) - cameraPosition, box) - 0.5 * box;
         float range = length(at.xz);
         strength = amount * smoothstep(clear, clear + 1.6, range) * (1.0 - smoothstep(8.5, 12.8, range));
+        vec3 walls = abs((room * vec4(at + cameraPosition, 1.0)).xyz);
+        if (roofed > 0.5 && max(walls.x, max(walls.y, walls.z)) < 1.0) strength = 0.0;
         if (strength < 0.01) {
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
           return;
@@ -156,6 +164,12 @@ export function createRain(scene: Scene) {
     setDetail(fine: boolean) {
       scale = fine ? 1 : 0.42;
     },
+    /** A room so long that some of the rain would otherwise fall at the far end of it. */
+    setRoom(frame: Matrix4 | null) {
+      if (frame) room.copy(frame);
+      const { roofed } = streaks.uniforms;
+      if (roofed) roofed.value = frame ? 1 : 0;
+    },
     /**
      * `amount` from 0 to 1. `roof` is whether something overhead keeps the rain off the player.
      */
@@ -182,7 +196,8 @@ export function createRain(scene: Scene) {
       sheltered += ((roof ? 1 : 0) - sheltered) * Math.min(1, dt * 5);
       const { uniforms } = streaks;
       if (uniforms['amount']) uniforms['amount'].value = strength * Math.min(1, amount * 4);
-      if (uniforms['clear']) uniforms['clear'].value = 0.7 + 6.3 * sheltered;
+      if (uniforms['clear'])
+        uniforms['clear'].value = 0.7 + (uniforms['roofed']?.value ? 1.6 : 6.3) * sheltered;
       const seconds = ringMaterial.uniforms['seconds'];
       if (!seconds || typeof seconds.value !== 'number') return;
       seconds.value += dt;

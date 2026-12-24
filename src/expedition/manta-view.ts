@@ -9,12 +9,18 @@ import {
   MeshStandardMaterial,
   Quaternion,
   ShaderMaterial,
+  UniformsLib,
+  UniformsUtils,
+  Vector2,
   Vector3,
+  Vector4,
   type Material,
+  type WebGLProgramParametersWithUniforms,
 } from 'three';
 import type { GameServices } from '../contracts';
 import { HelmScreen, type Readings } from './helm-screen';
-import { cabinHalf, DUCTS, GRIP, mantaParts, type MantaParts } from './manta-model';
+import { cabinHalf, DUCTS, GRIP, mantaParts, SEAT, type MantaParts } from './manta-model';
+import { leanPilot, pilotFigure } from './pilot-figure';
 
 type Render = Pick<GameServices['render'], 'add' | 'remove'>;
 
@@ -34,53 +40,293 @@ export class MantaPaint {
     side: DoubleSide,
     depthWrite: false,
   });
-  readonly lit = new MeshBasicMaterial({ vertexColors: true, fog: false });
-  readonly dark = new MeshBasicMaterial({ vertexColors: true, color: 0x2b3336 });
+  private figure: BufferGeometry | null = null;
+  /** Whoever sits at the controls. Made when somebody first looks at them from outside. */
+  get pilot(): BufferGeometry {
+    return (this.figure ??= pilotFigure({ right: REACH, foot: PEDAL }));
+  }
   dispose(): void {
-    for (const material of [this.hull, this.glass, this.lit, this.dark]) material.dispose();
+    this.hull.dispose();
+    this.glass.dispose();
+    this.figure?.dispose();
   }
 }
+
+/** Where the pilot's hands and feet are, from their eyes. */
+const REACH = [GRIP[0], GRIP[1] + 0.13 - SEAT[1], GRIP[2] - SEAT[2]] as const;
+const PEDAL = [0.16, -1.02, -0.72] as const;
+
+/** What a hull that somebody flies is doing, for whoever sees it from outside. */
+export interface HullFrame {
+  /** The cell has charge. */
+  readonly lit: boolean;
+  /** What the motors are doing, from 0 to 1, and what the pilot asks for, from -1 to 1. */
+  readonly load: number;
+  readonly forward: number;
+  readonly right: number;
+  readonly rise: number;
+  /** Radians a second that the nose swings to port, and that it comes up. */
+  readonly turning: number;
+  readonly lifting: number;
+  /** Metres a second. */
+  readonly speed: number;
+  readonly pilot: boolean;
+  readonly still: boolean;
+  /** Light of the lamps over the place that it hangs in, or null out in the open. */
+  readonly lamps: Color | null;
+}
+
+/** Radians that a motor swivels at most, up and down and to the sides. */
+const [TILT, VEER] = [0.5, 0.32];
+
+/**
+ * The wings give like the animal's that it is named after. They are bent on the card, tips and
+ * trailing edges a little behind the rest, and the lights on their tips go with them.
+ */
+const flex = /* glsl */ `
+  // Metres that the tips move by: how far into a stroke, how much of one, both up, and starboard
+  // up with port down.
+  uniform vec4 stroke;
+  // Metres that the trailing edges are turned up by, port and starboard.
+  uniform vec2 flaps;
+  float wingLift(vec2 p) {
+    float span = clamp((abs(p.x) - 1.05) / 1.37, 0.0, 1.1);
+    float bend = span * span * (1.6 - 0.6 * span);
+    float beat = stroke.y * sin(stroke.x - 1.5 * span - 1.1 * p.y);
+    float edge = smoothstep(0.45, 1.4, p.y) * smoothstep(0.1, 0.45, span);
+    return bend * (beat + stroke.z + sign(p.x) * stroke.w) + edge * (p.x < 0.0 ? flaps.x : flaps.y);
+  }
+`;
+function flexible<T extends Material>(material: T, own: Record<string, { value: unknown }>): T {
+  material.userData['grow'] = (shader: WebGLProgramParametersWithUniforms) => {
+    Object.assign(shader.uniforms, own);
+    shader.vertexShader =
+      flex +
+      shader.vertexShader
+        .replace(
+          '#include <beginnormal_vertex>',
+          `#include <beginnormal_vertex>
+          float wingHere = wingLift(position.xz);
+          objectNormal.xz -= objectNormal.y * 20.0 * vec2(
+            wingLift(position.xz + vec2(0.05, 0.0)) - wingHere,
+            wingLift(position.xz + vec2(0.0, 0.05)) - wingHere);
+          objectNormal = normalize(objectNormal);`,
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          transformed.y += wingLift(position.xz);`,
+        );
+  };
+  material.customProgramCacheKey = () => 'manta-wing';
+  return material;
+}
+
+/**
+ * Lamps in a bay are drawn, and light nothing by themselves. What hangs under them takes its light
+ * from here, most of it from above. Deep water between it and the eye leaves it as it is.
+ */
+function lamplit<T extends Material>(material: T, lamps: { value: Color }): T {
+  const { grow } = material.userData as {
+    grow?: (shader: WebGLProgramParametersWithUniforms) => void;
+  };
+  material.userData['grow'] = (shader: WebGLProgramParametersWithUniforms) => {
+    grow?.(shader);
+    shader.uniforms['bayLamps'] = lamps;
+    shader.fragmentShader =
+      'uniform vec3 bayLamps;\n' +
+      shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        float bayOver = 0.5 + 0.5 * dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+        totalEmissiveRadiance += diffuseColor.rgb * bayLamps * (0.22 + 0.6 * bayOver);`,
+      );
+  };
+  material.defines = { ...material.defines, SEA_OWN_LAMPS: '' };
+  const key = grow ? 'manta-wing-lamps' : 'manta-lamps';
+  material.customProgramCacheKey = () => key;
+  return material;
+}
+
+/** The blur of a propeller, and the stream of bright water that it leaves. */
+const washed = {
+  vertexShader: /* glsl */ `
+    varying vec2 vAt;
+    varying float vFar;
+    varying float vRim;
+    void main() {
+      vAt = uv;
+      vec4 view = modelViewMatrix * vec4(position, 1.0);
+      vFar = -view.z;
+      // The cone is thickest to look through along its edges, and that must not show.
+      vec3 out_ = normalize(normalMatrix * vec3(position.xy, 0.0));
+      vRim = abs(dot(out_, normalize(view.xyz)));
+      gl_Position = projectionMatrix * view;
+    }`,
+  fragmentShader: /* glsl */ `
+    uniform float power, time, fogDensity;
+    uniform vec3 fogColor;
+    varying vec2 vAt;
+    varying float vFar;
+    varying float vRim;
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+    float grain(vec2 p, float round_) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      vec2 j = vec2(mod(i.x + 1.0, round_), i.y + 1.0);
+      return mix(mix(hash(i), hash(vec2(j.x, i.y)), f.x),
+        mix(hash(vec2(i.x, j.y)), hash(j), f.x), f.y);
+    }
+    void main() {
+      float shown;
+      if (vAt.y < 0.1) {
+        float blades = 0.5 + 0.5 * sin(vAt.x * 6.2832 * 7.0 - time * 9.0);
+        shown = power * (0.22 + 0.2 * blades) * smoothstep(0.0, 0.03, vAt.y);
+      } else {
+        float along = (vAt.y - 0.1) / 0.9;
+        float reach = along / max(0.05, power);
+        // Threads of small bubbles, wound round the stream and drawn out along it.
+        float turn = vAt.x * 24.0;
+        float threads = grain(vec2(mod(turn + along * 9.0, 24.0), along * 5.0 - time * 5.5), 24.0);
+        threads = smoothstep(0.42, 0.95, threads);
+        shown = (0.1 + 0.9 * threads) * power * 0.55 * pow(max(0.0, 1.0 - reach), 1.5);
+        shown *= smoothstep(0.0, 0.05, along) * smoothstep(0.0, 0.7, vRim);
+      }
+      float away = exp(-fogDensity * fogDensity * vFar * vFar);
+      gl_FragColor = vec4(fogColor * 1.9 + 0.05, shown * away);
+    }`,
+};
 
 /** One Manta standing in the world, seen from outside. */
 export class MantaView {
   readonly root = new Group();
   private readonly glow: Mesh;
-  private readonly rotors: Mesh[] = [];
+  private readonly motors: { readonly root: Group; readonly rotor: Mesh; readonly wash: Mesh }[] =
+    [];
+  private readonly pilot: Mesh;
+  private readonly bend = { stroke: { value: new Vector4() }, flaps: { value: new Vector2() } };
+  private readonly lamps = { value: new Color(0) };
+  /** The wings and the skin, which give, and everything on it that does not. */
+  private readonly hull: MeshStandardMaterial;
+  private readonly stiff: MeshStandardMaterial;
+  private readonly lit: MeshBasicMaterial;
+  private readonly dark: MeshBasicMaterial;
+  private readonly power = { value: 0 };
+  private readonly time = { value: 0 };
+  private readonly stream = new ShaderMaterial({
+    name: 'manta-wash',
+    ...washed,
+    uniforms: {
+      ...UniformsUtils.clone(UniformsLib.fog),
+      power: this.power,
+      time: this.time,
+    },
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    fog: true,
+    toneMapped: false,
+  });
   private angle = 0;
+  /** What the motors are up to by now. They take a moment to do as they are told. */
+  private spin = 0;
+  private effort = 0;
+  private turning = 0;
+  private lifting = 0;
+  private rise = 0;
+  private aside = 0;
 
   constructor(
     private readonly render: Render,
     private readonly paint: MantaPaint,
   ) {
     const parts = mantaParts();
-    const { root } = this;
+    const { root, bend } = this;
     root.name = 'manta';
     root.rotation.order = 'YXZ';
-    this.glow = new Mesh(parts.glow, paint.dark);
+    this.hull = lamplit(flexible(paint.hull.clone(), bend), this.lamps);
+    this.stiff = lamplit(paint.hull.clone(), this.lamps);
+    this.lit = flexible(new MeshBasicMaterial({ vertexColors: true, fog: false }), bend);
+    this.dark = flexible(new MeshBasicMaterial({ vertexColors: true, color: 0x2b3336 }), bend);
+    this.glow = new Mesh(parts.glow, this.dark);
     const glass = new Mesh(parts.glass, paint.glass);
     glass.renderOrder = 2;
-    root.add(new Mesh(parts.hull, paint.hull), new Mesh(parts.tub, paint.hull), this.glow, glass);
-    for (const at of DUCTS) {
-      const rotor = new Mesh(parts.rotor, paint.hull);
-      rotor.position.set(...at);
-      this.rotors.push(rotor);
-      root.add(rotor);
+    root.add(new Mesh(parts.body, this.hull), new Mesh(parts.tub, this.stiff), this.glow, glass);
+    for (const [i, at] of DUCTS.entries()) {
+      const motor = new Group();
+      motor.position.set(...at);
+      motor.rotation.order = 'YXZ';
+      const rotor = new Mesh(parts.rotor, this.stiff);
+      const wash = new Mesh(parts.wash, this.stream);
+      wash.renderOrder = 1;
+      wash.visible = false;
+      motor.add(new Mesh(i ? parts.starboard : parts.port, this.stiff), rotor, wash);
+      this.motors.push({ root: motor, rotor, wash });
+      root.add(motor);
     }
+    this.pilot = new Mesh(parts.rotor, this.stiff);
+    this.pilot.visible = false;
+    root.add(this.pilot);
     render.add(root, 'world');
   }
 
-  update(dt: number, lit: boolean, load: number): void {
-    this.glow.material = lit ? this.paint.lit : this.paint.dark;
-    if (load <= 0) return;
-    this.angle = (this.angle + dt * (3 + 40 * load)) % (Math.PI * 2);
-    for (const [i, rotor] of this.rotors.entries()) rotor.rotation.z = i ? -this.angle : this.angle;
+  update(dt: number, frame: HullFrame): void {
+    this.glow.material = frame.lit ? this.lit : this.dark;
+    if (frame.lamps) this.lamps.value.copy(frame.lamps);
+    else this.lamps.value.setScalar(0);
+    const { pilot, motors, bend } = this;
+    pilot.visible = frame.pilot;
+    if (frame.pilot) pilot.geometry = this.paint.pilot;
+    const ease = (rate: number) => 1 - Math.exp(-rate * dt);
+    const way = frame.forward < 0 ? -1 : 1;
+    this.spin += (way * frame.load - this.spin) * ease(2.6);
+    this.effort += (frame.load - this.effort) * ease(1.3);
+    this.turning += (frame.turning - this.turning) * ease(4);
+    this.lifting += (frame.lifting - this.lifting) * ease(4);
+    this.rise += (frame.rise - this.rise) * ease(3);
+    this.aside += (frame.right - this.aside) * ease(3);
+    const { spin, effort, turning, lifting, rise, aside } = this;
+
+    // Fast enough to blur, and never so fast that the blades seem to stand still.
+    this.angle = (this.angle + dt * (frame.load > 0.01 ? 2.5 : 0) + dt * 26 * spin) % (Math.PI * 2);
+    const power = Math.max(0, spin);
+    this.power.value = power;
+    this.time.value = (this.time.value + dt) % 600;
+    for (const [i, { root, rotor, wash }] of motors.entries()) {
+      rotor.rotation.z = i ? -this.angle : this.angle;
+      wash.visible = !frame.still && power > 0.04;
+      // Whatever has to move the tail one way is blown out the other way.
+      const side = i ? 1 : -1;
+      root.rotation.x = clamp(TILT * rise - lifting * 0.35 - side * turning * 0.12, TILT);
+      root.rotation.y = clamp(-turning * 0.2 - aside * 0.28, VEER);
+    }
+
+    const { stroke, flaps } = bend;
+    if (frame.still) {
+      stroke.value.set(0, 0, 0, 0);
+      flaps.value.set(0, 0);
+    } else {
+      const lift = Math.min(1, frame.speed / 8);
+      stroke.value.x = (stroke.value.x + dt * (0.8 + 4.2 * effort)) % (Math.PI * 2);
+      stroke.value.y = 0.025 + 0.2 * effort;
+      stroke.value.z = 0.1 * lift - 0.16 * rise + clamp(lifting * 0.2, 0.16);
+      stroke.value.w = clamp(turning * 0.15, 0.2);
+      const nose = clamp(lifting * 0.16, 0.12) + 0.05 * rise;
+      const bank = clamp(turning * 0.1, 0.13);
+      flaps.value.set(nose + bank, nose - bank);
+    }
+    leanPilot(pilot, SEAT, frame.still ? 0 : turning * 0.09, frame.still ? 0 : lifting * -0.08);
   }
 
   dispose(): void {
     this.render.remove(this.root);
     this.root.clear();
+    for (const material of [this.hull, this.stiff, this.lit, this.dark, this.stream])
+      material.dispose();
   }
 }
+
+const clamp = (value: number, most: number) => Math.max(-most, Math.min(most, value));
 
 /** What the cabin needs to know for one frame. */
 export interface CabinFrame {

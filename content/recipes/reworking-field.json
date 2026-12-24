@@ -227,6 +227,28 @@
   },
   {
     "schemaVersion": 1,
+    "id": "rcp_wool_tile",
+    "result": {
+      "item": "itm_heat_tile",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_fired_tile",
+        "count": 2
+      },
+      {
+        "item": "itm_rock_wool",
+        "count": 2
+      }
+    ],
+    "group": "reworking",
+    "seconds": 3,
+    "power": 5,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
     "id": "rcp_wind_motor",
     "result": {
       "item": "itm_drive_motor",
@@ -297,6 +319,54 @@
     "group": "reworking",
     "seconds": 4,
     "power": 6,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_turned_joint",
+    "result": {
+      "item": "itm_servo_joint",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_dense_plate",
+        "count": 1
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_solder",
+        "count": 1
+      }
+    ],
+    "group": "reworking",
+    "seconds": 6,
+    "power": 6,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_bound_loom",
+    "result": {
+      "item": "itm_wiring_loom",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_copper_wire",
+        "count": 5
+      },
+      {
+        "item": "itm_amber_resin",
+        "count": 1
+      }
+    ],
+    "group": "reworking",
+    "seconds": 4,
+    "power": 2,
     "unlock": "materials"
   }
 ]

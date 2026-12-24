@@ -514,6 +514,10 @@ export const vehicleEffectsSchema = z
     grip: factor,
     /** What the film on its roof makes of daylight. */
     film: factor,
+    /** How fast its arm goes through rock. */
+    cutting: factor,
+    /** How hard its jets push, and how much longer they last for it. */
+    thrust: factor,
     /** Charge it can hold. */
     cell: z.number().int().min(1).max(500),
     /** Cargo spaces. */
@@ -591,8 +595,11 @@ export const recipeDefinitionSchema = z
   .strict();
 export type RecipeDefinition = z.infer<typeof recipeDefinitionSchema>;
 
-/** What only one kind of tool can do, however strong the others are. */
-export const toolNeedSchema = z.enum(['sampling', 'containment']);
+/**
+ * What only one kind of tool can do, however strong the others are. Nothing that is held in the
+ * hand is any use for `cutting`: that takes the arm of a machine.
+ */
+export const toolNeedSchema = z.enum(['sampling', 'containment', 'cutting']);
 export type ToolNeed = z.infer<typeof toolNeedSchema>;
 
 /** How a material is taken. It sets the words, the sound and the movement of the hands. */
@@ -712,6 +719,18 @@ export const moduleDefinitionSchema = z
   .strict();
 export type ModuleDefinition = z.infer<typeof moduleDefinitionSchema>;
 
+/** What one more stage of a large vehicle costs, once the stages before it stand. */
+export const vehicleStageSchema = z
+  .object({
+    name: z.string().min(1).max(32),
+    description: z.string().min(1).max(220),
+    ingredients: z.array(itemAmountSchema).min(1).max(8),
+    /** How long it takes to go up. */
+    seconds: z.number().min(1).max(120),
+  })
+  .strict();
+export type VehicleStage = z.infer<typeof vehicleStageSchema>;
+
 /** A vehicle that can be built. How it handles belongs to its `craft`, and its limits stand here. */
 export const vehicleDefinitionSchema = z
   .object({
@@ -722,7 +741,10 @@ export const vehicleDefinitionSchema = z
     craft: stableIdSchema,
     icon: stableIdSchema,
     tint: z.string().regex(/^#[0-9a-f]{6}$/),
+    /** What it is put together from, or only its first stage when there are more. */
     ingredients: z.array(itemAmountSchema).min(1).max(6),
+    /** The stages after the first, in order. They are built aboard it, wherever it lies. */
+    stages: z.array(vehicleStageSchema).max(5).optional(),
     /** As for recipes. */
     unlock: z.enum(['start', 'materials', 'blueprint']),
     fragments: z.number().int().min(1).max(6).optional(),

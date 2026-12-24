@@ -120,8 +120,14 @@ export interface RenderService {
   /**
    * The cabin that the player is in, while it may stand in water: turns a point in the world into
    * one in a box around it with its walls at 1. No surface is drawn in there. Null lets it back.
+   * `roofed` is the same for all of a large vessel's rooms, with no rain in them and no specks.
    */
-  setDryRoom?(frame: Matrix4 | null): void;
+  setDryRoom?(frame: Matrix4 | null, roofed?: Matrix4 | null): void;
+  /**
+   * The picture is taken from somewhere other than the player's own eyes, under this many metres of
+   * sea, or 0 in the air. Whatever sits on their face or in their hands is left out. Null goes back.
+   */
+  setOutside?(depth: number | null): void;
   /** Prepare everything now in the scene, so that seeing it for the first time costs nothing. */
   warm?(): Promise<void>;
   stats(): RenderStats;
@@ -408,6 +414,10 @@ export type InputAction =
   | 'build'
   /** Run a vehicle's motors slowly, so that little can hear it. */
   | 'quiet'
+  /** See the vehicle from outside, or from its seat again. */
+  | 'outside_view'
+  /** Sound the horn of a vessel that has one. */
+  | 'horn'
   | 'pause'
   | 'debug_menu';
 

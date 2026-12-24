@@ -34,6 +34,8 @@ const labels: Record<InputAction, string> = {
   recharge: 'Fit power cell',
   build: 'Build',
   quiet: 'Quiet motors',
+  outside_view: 'See your vehicle from outside',
+  horn: 'Sound the horn',
   pause: 'Pause',
   debug_menu: 'Debug menu',
 };

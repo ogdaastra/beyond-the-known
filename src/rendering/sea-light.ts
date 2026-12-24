@@ -81,6 +81,12 @@ const light = `
       carried = min(outgoingLight, carried * BRDF_Lambert(diffuseColor.rgb));
     #endif
     vec3 day = outgoingLight - carried;
+    // What has lamps of its own on it keeps their light as well, however deep it goes.
+    vec3 own = vec3(0.0);
+    #ifdef SEA_OWN_LAMPS
+      own = totalEmissiveRadiance;
+      day -= own;
+    #endif
     day *= exp(-depth * vec3(0.125, 0.046, 0.038));
     // Under rock there is less of all of it.
     float roofed = 1.0, shaded = 1.0;
@@ -105,7 +111,8 @@ const light = `
         seaShadeSize.x * 0.5, seaShadeSize.x + 0.5 + 0.3 * under, beside));
     }
     // An eye that is used to the dark finds the same lamp far brighter.
-    outgoingLight = day + carried * (1.0 + 1.9 * smoothstep(3.0, 20.0, depth));
+    float used = smoothstep(3.0, 20.0, depth);
+    outgoingLight = day + carried * (1.0 + 1.9 * used) + own * (1.0 + 2.8 * used);
   }
   #include <opaque_fragment>
 `;
@@ -166,6 +173,8 @@ export function createSeaLight() {
     seaEyeLoss: { value: seaLoss(0, 0, new Vector3()) },
     seaShaftPower: { value: 0 },
     seaGlarePower: { value: 0 },
+    /** 0 with the eye beside the lamp, and 1 from where the whole beam can be seen. */
+    seaGlareAside: { value: 0 },
     seaDetail: { value: true },
     seaShade: { value: [new Vector3(), new Vector3(), new Vector3()] },
     seaShadeSize: { value: new Vector2() },
@@ -217,7 +226,7 @@ export function createSeaLight() {
       uniforms.seaEyeDepth.value = depth;
       // The sky, the sea surface and every object seen through water share this eye.
       // Only the direction and length of a ray need to be evaluated per fragment.
-      const { deepZone, localLight, seaSun, seaLampPower } = uniforms;
+      const { deepZone, localLight, seaSun, seaLampPower, seaLampAt } = uniforms;
       const { lerp, smoothstep } = MathUtils;
       seaLoss(depth, deepZone.value, uniforms.seaEyeLoss.value);
       let strength = smoothstep(depth, 0, 1.5) * Math.exp(-0.04 * depth);
@@ -235,6 +244,12 @@ export function createSeaLight() {
       const hour = seaSun.value + (1 - seaSun.value) * 0.6 * Math.min(1, depth / 40);
       uniforms.seaGlarePower.value =
         Math.min(1.6, seaLampPower.value) * (1 - 0.85 * hour * Math.exp(-0.07 * depth));
+      const lamp = seaLampAt.value;
+      uniforms.seaGlareAside.value = smoothstep(
+        Math.hypot(x - lamp.x, y - lamp.y, z - lamp.z),
+        5,
+        14,
+      );
     },
     replace(surfaces: readonly WaterSurface[]) {
       uniforms.seaCount.value = Math.min(surfaces.length, LIMIT);

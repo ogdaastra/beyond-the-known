@@ -8,7 +8,11 @@ import type { Salvage } from './salvage';
 import type { LivingSamples } from './samples';
 import { surveyPick } from './survey-pick';
 
-type HandTool = 'pick' | 'cutter' | ToolNeed;
+type Special = Exclude<ToolNeed, 'cutting'>;
+type HandTool = 'pick' | 'cutter' | Special;
+/** A tool of its own, where a hand has one for it. */
+const special = (need?: ToolNeed): Special | null =>
+  need === undefined || need === 'cutting' ? null : need;
 
 interface Held {
   readonly mesh: Object3D;
@@ -126,11 +130,13 @@ export class HandTools {
     const { deposits, salvage, samples } = this.at;
     this.cutter?.run(now, salvage.pose.stroke !== null && salvage.pose.cutting);
     if (salvage.pose.stroke !== null) {
-      const { stroke, cutting, needs } = salvage.pose;
+      const { stroke, cutting } = salvage.pose;
+      const needs = special(salvage.pose.needs);
       return { stroke, tool: needs ? this.mesh(needs) : cutting ? this.mesh('cutter') : null };
     }
     if (samples.pose !== null) return { stroke: samples.pose, tool: this.mesh('sampling') };
-    const { stroke, material, method, needs } = deposits.pose;
+    const { stroke, material, method } = deposits.pose;
+    const needs = special(deposits.pose.needs);
     const tier = this.kit.loadout.toolTier;
     if (needs) return { stroke, tool: this.mesh(needs) };
     if (material === 'plant' || method === 'harvest') return { stroke, tool: null };

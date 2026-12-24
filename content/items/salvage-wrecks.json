@@ -16,7 +16,7 @@
     "name": "Heat tile",
     "category": "salvage",
     "description": "A six-sided tile, charred on one face and clean on the other. The clean side never got warm.",
-    "source": "Fixed to the blunt faces of entry shells. A pick will lift them.",
+    "source": "Fixed to the blunt faces of entry shells. A pick will lift them. Fired tile faced with rock wool does the same work.",
     "stack": 20,
     "icon": "heat_tile",
     "tint": "#a08c75"

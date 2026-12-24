@@ -272,7 +272,9 @@
             "count": 1
           }
         ],
-        "toolTier": 2
+        "toolTier": 2,
+        "blueprint": "veh_atlas",
+        "note": "A drawing was packed round the plates: two legs, two arms and a window. The weight is written beside it, and underlined."
       },
       {
         "part": "plate",
@@ -508,7 +510,9 @@
             "item": "itm_servo_joint",
             "count": 2
           }
-        ]
+        ],
+        "blueprint": "veh_atlas",
+        "note": "The arm was a trial piece. Its drawing goes on past the elbow to a shoulder as wide as this rover."
       },
       {
         "part": "plate",
@@ -661,7 +665,9 @@
             "count": 1
           }
         ],
-        "after": "valve"
+        "after": "valve",
+        "blueprint": "veh_atlas",
+        "note": "Under the plates lies a sheet of joints: knees and hips, for something that stands five metres tall."
       },
       {
         "part": "plate",
@@ -719,7 +725,9 @@
             "count": 2
           }
         ],
-        "toolTier": 2
+        "toolTier": 2,
+        "blueprint": "veh_horizon",
+        "note": "A plan of rooms along a passage: a bunk, a galley, a bench. Under them, a bay with doors in its floor."
       },
       {
         "part": "plate",

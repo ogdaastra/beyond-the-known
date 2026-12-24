@@ -78,6 +78,18 @@ export async function look(page: Page, target: Vec3) {
   }, target);
 }
 
+/** Let the game take in what has just happened. Slow machines get fewer frames in the same time. */
+const frames = async (page: Page, count: number) => {
+  const until = await page.evaluate(
+    (count) => ((window as Host).__BTK__?.clock.frame ?? 0) + count,
+    count,
+  );
+  await page.waitForFunction(
+    (until) => ((window as Host).__BTK__?.clock.frame ?? 0) >= until,
+    until,
+  );
+};
+
 /** Somewhere clear beside a point, with nothing standing in the way of it. South of it if it can. */
 export async function beside(page: Page, point: Vec3, lift = 0.9): Promise<Vec3> {
   // Some things are set a little way into the ground, and nobody can be put down in there.
@@ -89,6 +101,9 @@ export async function beside(page: Page, point: Vec3, lift = 0.9): Promise<Vec3>
     const p = (window as Host).__BTK__?.render.camera.position;
     return !!p && Math.hypot(p.x - x, p.z - z) < 0.6;
   }, point);
+  // What is being looked at is worked out once a frame. Somebody moved on before that has never
+  // been seen to look away.
+  await frames(page, 2);
   return page.evaluate(
     ([[x, y, z], lift]) => {
       const game = (window as Host).__BTK__;
@@ -152,9 +167,13 @@ export async function use(page: Page, target: string) {
     const game = (window as Host).__BTK__;
     const mark = game?.render.scene.getObjectByName(target);
     if (!game || !mark) throw new Error('Missing ' + target);
-    document.body.dataset['focus'] = '';
+    const { dataset } = document.body;
+    dataset['focus'] = dataset['used'] = '';
     game.bus.on('interaction:focus-changed', ({ target }) => {
-      document.body.dataset['focus'] = target ?? '';
+      dataset['focus'] = target ?? '';
+    });
+    game.bus.on('interaction:performed', ({ target }) => {
+      dataset['used'] = target;
     });
     const { elements: m } = mark.matrixWorld;
     return [m[12], m[13], m[14]] as Vec3;
@@ -162,6 +181,8 @@ export async function use(page: Page, target: string) {
   await face(page, await beside(page, at, 0), at);
   await expect(page.locator('body')).toHaveAttribute('data-focus', target);
   await page.keyboard.press('e');
+  // A key counts in the frame after it. Somebody moved away before that has not used anything.
+  await expect(page.locator('body')).toHaveAttribute('data-used', target);
 }
 
 export const prompt = (page: Page) => page.locator('.interaction-prompt');

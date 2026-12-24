@@ -6,7 +6,12 @@ export default defineConfig({
     __APP_COMMIT__: JSON.stringify('test'),
   },
   test: {
-    include: ['src/**/*.test.ts', 'tools/**/*.test.ts', 'tests/integration/**/*.test.ts'],
+    include: [
+      'src/**/*.test.ts',
+      'tools/**/*.test.ts',
+      'tests/unit/**/*.test.ts',
+      'tests/integration/**/*.test.ts',
+    ],
     environment: 'node',
     passWithNoTests: false,
   },

@@ -68,6 +68,37 @@ it('defers ambience, routes it separately and fades it only once', async () => {
   expect(audio.unlocked).toBe(false);
 });
 
+it('never makes a footfall the same way twice running', async () => {
+  const param = { value: 0, setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn() };
+  const node = () => ({ connect: vi.fn(), disconnect: vi.fn(), start: vi.fn(), gain: param });
+  const players: { buffer?: unknown }[] = [];
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      state = 'running';
+      currentTime = 0;
+      sampleRate = 8000;
+      destination = node();
+      createBiquadFilter = () => ({ ...node(), frequency: param });
+      createGain = node;
+      createBuffer = () => ({ copyToChannel: vi.fn() });
+      createBufferSource = () => {
+        const player = { ...node(), buffer: undefined, playbackRate: { value: 1 } };
+        players.push(player);
+        return player;
+      };
+      resume = () => Promise.resolve();
+      close = () => Promise.resolve();
+    },
+  );
+  const audio = new WebAudio();
+  await audio.resume();
+  for (let i = 0; i < 60; i++) audio.play(audioCueId('atlas_step'));
+  const heard = players.map(({ buffer }) => buffer);
+  expect(new Set(heard).size).toBe(5);
+  for (const [i, buffer] of heard.entries()) if (i) expect(buffer).not.toBe(heard[i - 1]);
+});
+
 it('stays silent when Web Audio is unavailable', async () => {
   vi.stubGlobal('AudioContext', undefined);
   const audio = new WebAudio();

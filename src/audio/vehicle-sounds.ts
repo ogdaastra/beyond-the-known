@@ -2,9 +2,9 @@ import { audioCueId, type AudioCueId } from '../contracts';
 import { hit, noise, partials, ring, TAU, type FieldSound } from './field-sounds';
 
 /** Rises over `attack`, holds, then falls away over `release` before `end`. */
-const swell = (t: number, attack: number, end: number, release: number) =>
+export const swell = (t: number, attack: number, end: number, release: number) =>
   Math.min(1, t / attack) * Math.max(0, Math.min(1, (end - t) / release));
-const glide = (from: number, to: number, seconds: number) => {
+export const glide = (from: number, to: number, seconds: number) => {
   let turn = 0;
   return (t: number, dt: number) => {
     const along = Math.min(1, t / seconds);
@@ -13,10 +13,89 @@ const glide = (from: number, to: number, seconds: number) => {
   };
 };
 /** One-pole low-pass, for anything heard through a hull. */
-const muffle = (cutoff: number) => {
+export const muffle = (cutoff: number) => {
   let last = 0;
   return (input: number, dt: number) =>
     (last += (input - last) * (1 - Math.exp(-TAU * cutoff * dt)));
+};
+
+/** Several parts of one body, struck together: pitch, how soon it dies, and how loud. */
+export const frame = (
+  parts: readonly (readonly [frequency: number, width: number, level: number])[],
+) => {
+  const rings = parts.map(([frequency, width, level]) => ({
+    sound: ring(frequency, width),
+    level,
+  }));
+  return (input: number, dt: number) => {
+    let sum = 0;
+    for (const { sound, level } of rings) sum += sound(input, dt) * level;
+    return sum;
+  };
+};
+/** Several blows, each dying away in `decay` seconds. */
+export const blows = (t: number, decay: number, ...at: readonly number[]) => {
+  let sum = 0;
+  for (const when of at) sum += hit(t, when, decay);
+  return sum;
+};
+/** Weight arriving: a note too low to sing, which sinks as the ground takes it. */
+export const thump = (at: number, from: number, to: number, decay: number) => {
+  let turn = 0;
+  return (t: number, dt: number) => {
+    const after = t - at;
+    if (after < 0) return 0;
+    turn += (to + (from - to) * Math.exp(-after / 0.035)) * dt;
+    return Math.sin(TAU * turn) * Math.min(1, after / 0.006) * Math.exp(-after / decay);
+  };
+};
+/** A gear pump: a hum with teeth in it, sliding from one pitch to another as the load changes. */
+export const pump = (from: number, to: number, seconds: number) => {
+  let turn = 0;
+  return (t: number, dt: number) => {
+    const along = Math.min(1, t / seconds);
+    turn += (from + (to - from) * along * along * (3 - 2 * along)) * dt;
+    const round = TAU * turn;
+    return (
+      Math.sin(round) +
+      0.45 * Math.sin(2.01 * round) +
+      0.16 * Math.sin(7 * round) * (0.7 + 0.3 * Math.sin(round))
+    );
+  };
+};
+/** One thing after another at `rate(t)` a second, never quite evenly: links, teeth, a pawl. */
+export const links = (seed: number, rate: (t: number) => number, decay = 0.004) => {
+  const random = noise(seed);
+  let turn = 0;
+  let blow = 0;
+  return (t: number, dt: number) => {
+    turn += rate(t) * dt;
+    if (turn >= 1) {
+      turn -= 1 + 0.22 * random();
+      blow = 0.55 + 0.45 * Math.abs(random());
+    }
+    blow *= Math.exp(-dt / decay);
+    return random() * blow;
+  };
+};
+/** Air finding its way up through water, `rate(t)` bubbles a second, each a small rising note. */
+export const bubbles = (seed: number, rate: (t: number) => number, low: number, high: number) => {
+  const random = noise(seed);
+  let turn = 0;
+  let pitch = low;
+  let push = 0;
+  let level = 0;
+  return (t: number, dt: number) => {
+    if (Math.abs(random()) < rate(t) * dt) {
+      pitch = low + (high - low) * random() ** 2;
+      push = 0.4 + 0.6 * Math.abs(random());
+    }
+    push *= Math.exp(-dt / 0.03);
+    level += (push - level) * (1 - Math.exp(-dt / 0.004));
+    pitch *= 1 + 3.5 * dt;
+    turn += pitch * dt;
+    return Math.sin(TAU * turn) * level;
+  };
 };
 
 /** One clean pulse and the sea's answer, further off each time. */

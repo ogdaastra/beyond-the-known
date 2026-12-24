@@ -8,6 +8,8 @@ interface Voice {
   readonly whine?: readonly [ratio: number, level: number];
   /** The whole sound leaning in and out, in hertz, and how far it leans. */
   readonly beat?: readonly [slow: number, more: number, depth: number];
+  /** How loud and how bright it is goes by how far it carries, and only its pitch by the load. */
+  readonly hushed?: boolean;
 }
 export const voices = {
   /** Held at arm's length: thin and close. */
@@ -34,6 +36,28 @@ export const voices = {
     gain: [0.028, 0.062],
     whine: [6.02, 0.035],
     beat: [1.6, 4.2, 0.16],
+  },
+  /** Oil under pressure behind thick plate, and pumps that lean in when the legs ask for more. */
+  atlas: {
+    pitch: [39, 23],
+    body: [125, 330],
+    wash: [210, 520],
+    gain: [0.034, 0.075],
+    whine: [7.03, 0.03],
+    beat: [1.1, 3.4, 0.2],
+  },
+  /**
+   * Two slow engines a long way down, never quite together, with a current humming over them.
+   * Going quietly takes the edge off both.
+   */
+  horizon: {
+    pitch: [27, 13],
+    body: [85, 230],
+    wash: [110, 290],
+    gain: [0.045, 0.095],
+    whine: [8.03, 0.03],
+    beat: [1.3, 1.5, 0.3],
+    hushed: true,
   },
 } as const satisfies Record<string, Voice>;
 
@@ -124,7 +148,7 @@ export class EngineVoice {
     return { rotor, rush, body, wash, out, whine, beat };
   }
 
-  set(load: number): void {
+  set(load: number, noise = load): void {
     const { context: ctx } = this;
     if (!this.nodes && load <= 0) return;
     window.clearTimeout(this.rest);
@@ -134,8 +158,9 @@ export class EngineVoice {
     // Motors spin up faster than water lets them run down.
     const slew = load > 0 ? 0.09 : 0.22;
     const { voice } = this;
-    const at = ([rest, span]: readonly [number, number]) => rest + span * load;
-    const pitch = at(voice.pitch);
+    const loud = voice.hushed ? Math.min(1, noise) : load;
+    const at = ([rest, span]: readonly [number, number]) => rest + span * loud;
+    const pitch = voice.pitch[0] + voice.pitch[1] * load;
     for (const [i, { frequency }] of rotor.entries())
       frequency.setTargetAtTime(pitch * (i ? 1.013 : 1), now, slew);
     if (whine && voice.whine)

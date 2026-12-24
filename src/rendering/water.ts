@@ -179,7 +179,10 @@ export function createWater(
             float bentFar = farAt(at, path);
             // Something in front of the water is not behind it.
             if (bentFar > 0.0 && bentFar < path + 0.02) { at = here; bentFar = far; }
-            if (bentFar > 0.0) through = texture2D(seaBehind, at).rgb;
+            // A bed that lies far down the line of sight is lost in the water before it is reached,
+            // and not in the haze of the air above it.
+            if (bentFar > 0.0)
+              through = mix(texture2D(seaBehind, at).rgb, body, smoothstep(14.0, 62.0, bentFar - path));
             if (far > 0.0) {
               float deep = view.y * (far - path);
               thin = smoothstep(0.0, 0.05, deep);

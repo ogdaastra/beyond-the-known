@@ -4,31 +4,10 @@ What still has to be made for Beyond the Known, in rough order. No story spoiler
 
 The first three regions are playable today: movement, diving, scanning, listening, the journal, the first
 two discovery chains, gathering, salvage, blueprints, making, the Skimmer, homes on land and under water,
-the Manta, the Strider with a cabin to walk about in while it drives, expeditions with a log of their
-own, day and night, weather, cold and pressure, three difficulty modes and animals of the sea, the land
-and the air. Everything below is still to come.
-
-## Vehicles
-
-Five vehicles, each fun to travel in and each still useful after the next. All of them are built, powered,
-damaged, repaired, upgraded and used for storage, and they stay where you left them with their charge,
-condition and cargo. The Skimmer, the Manta and the Strider exist. Atlas and Horizon build on the
-Strider's cabin, which can be walked about in, saved in and docked with while it moves. A stranded player
-always has a way back.
-
-- **Atlas,** a heavy walking exploration suit for the deepest places. Extreme pressure, heavy cutting and
-  lifting tools, strong light, storage, controlled descent and always a way to climb back out. It feels
-  heavy. The smaller vehicles stay faster, quieter and nimbler.
-- **Horizon,** a large vessel that becomes a home that moves. Built in stages as the great late-game
-  achievement.
-  - An interior you walk through while it travels: cockpit, panoramic windows, engine room, stores,
-    workshop, laboratory, sleeping quarters and a bay for smaller craft.
-  - Power distribution, engine controls, quiet running, floodlights, outside cameras, hull condition,
-    damage warnings, repairs from inside, emergency shutdown and backup systems.
-  - Rooms you can furnish and decorate. Leave the controls, look out, and launch or recover a smaller
-    craft. Everything aboard is still there after a reload.
-- **Routes for big vehicles.** Passages, moorings and parking places in every region that suit them, with
-  places only a smaller craft or a person on foot can reach.
+the Manta, the Strider with a cabin to walk about in while it drives, the Atlas that walks along the sea
+floor and climbs its walls, the Horizon that is built in stages and lived in while she sails, expeditions
+with a log of their own, day and night, weather, cold and pressure, three difficulty modes and animals of
+the sea, the land and the air. Everything below is still to come.
 
 ## The rest of the planet
 
@@ -103,8 +82,6 @@ And across all of them:
 
 - **A sound for every region,** with its own ambience, animals, caves and silences. Sound tells distance,
   scale and danger.
-- **Your own sounds.** A voice of its own for each vehicle that comes after the
-  Skimmer, the Manta and the Strider.
 
 ## The mystery
 

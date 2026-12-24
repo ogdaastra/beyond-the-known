@@ -1,4 +1,5 @@
 import { BufferGeometry, Euler, Float32BufferAttribute, Quaternion } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Forge, sectionPoint, type Paint, type Station } from './forge';
 
 type Triple = readonly [number, number, number];
@@ -10,6 +11,12 @@ type Triple = readonly [number, number, number];
 export interface MantaParts {
   /** Skin, wings, ducts and the canopy frame. */
   readonly hull: BufferGeometry;
+  /** The same without its ducts, and each of them by itself, for a hull whose motors swivel. */
+  readonly body: BufferGeometry;
+  readonly starboard: BufferGeometry;
+  readonly port: BufferGeometry;
+  /** What a motor does to the water: the blur of its propeller, and the stream behind it. */
+  readonly wash: BufferGeometry;
   /** Seat, consoles and everything else under the canopy. */
   readonly tub: BufferGeometry;
   /** A control column with a hand on it, right and left. */
@@ -292,24 +299,29 @@ function skin(): Forge {
   return f;
 }
 
-function hull(): Forge {
+/** One motor in its duct, with the keel fin that stands on it. The propeller turns at its middle. */
+function nacelle(): Forge {
+  const f = duct();
+  f.panel(
+    accent,
+    [0.34, 0.34, 0.03],
+    { at: [-0.2, 0.48, 0.08], turn: [0.32, 0, 0.42], grain: 0 },
+    0.012,
+  );
+  f.panel(
+    seal,
+    [0.12, 0.36, 0.034],
+    { at: [-0.32, 0.51, 0.09], turn: [0.32, 0, 0.42], grain: 0 },
+    0.012,
+  );
+  return f;
+}
+
+/** Everything of the hull but its motors. */
+function body(): Forge {
   const f = skin();
   f.graft(wings(), (point) => point);
   for (const side of [-1, 1]) {
-    f.graft(duct(), ([x, y, z]) => [x - 1.42, y + 0.04, z + side * 0.92]);
-    // A keel fin stands on each duct, leaning out.
-    f.panel(
-      accent,
-      [0.34, 0.34, 0.03],
-      { at: [-1.62, 0.52, side * 1.0], turn: [side * 0.32, 0, 0.42], grain: 0 },
-      0.012,
-    );
-    f.panel(
-      seal,
-      [0.12, 0.36, 0.034],
-      { at: [-1.74, 0.55, side * 1.01], turn: [side * 0.32, 0, 0.42], grain: 0 },
-      0.012,
-    );
     // Lamp pods at the wing roots.
     f.tube(seal, 0.13, 0.1, 0.24, 16, {
       at: [1.2, -0.1, side * 0.92],
@@ -529,6 +541,53 @@ function rotor(): Forge {
   return f;
 }
 
+/** Metres that the stream behind a motor reaches at full power. */
+const STREAM = 3.4;
+/**
+ * A disc where the blades are and a long open cone behind it, already facing -Z. The texture runs
+ * round it and then along it. The disc has the first tenth of the way along to itself.
+ */
+function wash(): BufferGeometry {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const steps = 28;
+  const strip = (rings: readonly (readonly [radius: number, z: number, along: number])[]) => {
+    for (let row = 0; row + 1 < rings.length; row++)
+      for (let i = 0; i < steps; i++) {
+        const corner = (turn: number, ring: (typeof rings)[number] | undefined) => {
+          const [radius = 0, z = 0, along = 0] = ring ?? [];
+          const angle = (turn / steps) * Math.PI * 2;
+          positions.push(Math.cos(angle) * radius, Math.sin(angle) * radius, z);
+          uvs.push(turn / steps, along);
+        };
+        const [near, far] = [rings[row], rings[row + 1]];
+        corner(i, near);
+        corner(i + 1, far);
+        corner(i, far);
+        corner(i, near);
+        corner(i + 1, near);
+        corner(i + 1, far);
+      }
+  };
+  strip([
+    [0.05, 0.03, 0],
+    [0.17, 0.03, 0.05],
+    [0.29, 0.03, 0.09],
+  ]);
+  strip(
+    [0, 0.12, 0.28, 0.5, 0.75, 1].map((t) => [
+      0.25 + 0.05 * Math.sin(t * 5) + 0.16 * t,
+      0.34 + STREAM * t,
+      0.1 + 0.9 * t,
+    ]),
+  );
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
 /** A sloping pane on the console, facing the pilot. */
 function screen(): BufferGeometry {
   const half = 0.21;
@@ -574,8 +633,23 @@ export function mantaParts(): MantaParts {
     return geometry;
   };
   const right = face(grip().buildSmooth(0, 0.8));
+  const bare = face(body().buildSmooth(0, 0.7));
+  const starboard = face(nacelle().buildSmooth(0, 0.7));
+  const port = mirror(starboard);
+  const [portAt, starboardAt] = DUCTS;
+  const placed = [
+    port.clone().translate(...(portAt ?? [0, 0, 0])),
+    starboard.clone().translate(...(starboardAt ?? [0, 0, 0])),
+  ];
+  const hull = mergeGeometries([bare, ...placed]);
+  hull.computeBoundingSphere();
+  for (const geometry of placed) geometry.dispose();
   made = {
-    hull: face(hull().buildSmooth(0, 0.7)),
+    hull,
+    body: bare,
+    starboard,
+    port,
+    wash: wash(),
     tub: face(tub().buildSmooth(0, 0.6)),
     right,
     left: mirror(right),

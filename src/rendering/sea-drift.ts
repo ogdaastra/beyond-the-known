@@ -55,6 +55,9 @@ export function createSeaDrift(scene: Scene, light: ReturnType<typeof createSeaL
     stir: { value: 0 },
     rooms: { value: rooms },
     roomCount: { value: 0 },
+    /** The one that goes about with whoever is in it. */
+    cabin: { value: new Matrix4() },
+    cabined: { value: 0 },
   };
   const material = new ShaderMaterial({
     name: 'sea-drift',
@@ -72,6 +75,8 @@ export function createSeaDrift(scene: Scene, light: ReturnType<typeof createSeaL
       uniform float tall, clearing, stir, seaTime, seaEyeDepth;
       uniform mat4 rooms[${ROOMS}]; // From the world to a box of half size one.
       uniform int roomCount;
+      uniform mat4 cabin;
+      uniform float cabined;
       varying vec4 colour;
       varying vec2 shape;
       ${seaWater}
@@ -90,6 +95,10 @@ export function createSeaDrift(scene: Scene, light: ReturnType<typeof createSeaL
         float under = cameraPosition.y + seaEyeDepth - at.y;
         float seen = smoothstep(clearing, clearing * 2.4, far) * (1.0 - smoothstep(${(BOX * 0.3).toFixed(1)}, ${(BOX * 0.5).toFixed(1)}, far))
           * smoothstep(0.02, 0.35, under);
+        if (cabined > 0.5) {
+          vec3 inside = abs((cabin * vec4(at, 1.0)).xyz);
+          if (max(inside.x, max(inside.y, inside.z)) < 1.0) seen = 0.0;
+        }
         for (int i = 0; i < ${ROOMS}; i++) {
           if (i >= roomCount) break;
           vec3 inside = abs((rooms[i] * vec4(at, 1.0)).xyz);
@@ -168,6 +177,10 @@ export function createSeaDrift(scene: Scene, light: ReturnType<typeof createSeaL
     uniforms,
     setQuality(preset: QualityPreset) {
       geometry.setDrawRange(0, COUNTS[preset]);
+    },
+    setCabin(frame: Matrix4 | null) {
+      uniforms.cabined.value = frame ? 1 : 0;
+      if (frame) uniforms.cabin.value.copy(frame);
     },
     setLamp(lamp: SeaLamp | null) {
       uniforms.seaLampPower.value = lamp ? lamp.power : 0;

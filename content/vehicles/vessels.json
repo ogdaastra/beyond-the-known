@@ -1,0 +1,153 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "veh_horizon",
+    "name": "Horizon",
+    "description": "A vessel thirty-eight metres long, with rooms to live in and a bay underneath for something smaller. She is built in stages, and she takes your home along.",
+    "craft": "horizon",
+    "icon": "horizon",
+    "tint": "#e7dec3",
+    "ingredients": [
+      {
+        "item": "itm_keel_iron",
+        "count": 12
+      },
+      {
+        "item": "itm_dense_plate",
+        "count": 8
+      },
+      {
+        "item": "itm_hull_panel",
+        "count": 8
+      },
+      {
+        "item": "itm_alloy_plate",
+        "count": 6
+      },
+      {
+        "item": "itm_drive_motor",
+        "count": 2
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 4
+      }
+    ],
+    "stages": [
+      {
+        "name": "The shell",
+        "description": "Plating from her keel to her deck, doors, the tower and the great windows. She keeps the sea out, and can go a little way under.",
+        "ingredients": [
+          {
+            "item": "itm_night_glass",
+            "count": 15
+          },
+          {
+            "item": "itm_hull_panel",
+            "count": 12
+          },
+          {
+            "item": "itm_fused_glass",
+            "count": 6
+          },
+          {
+            "item": "itm_seal_paste",
+            "count": 10
+          },
+          {
+            "item": "itm_solder",
+            "count": 8
+          },
+          {
+            "item": "itm_shell_lacquer",
+            "count": 4
+          }
+        ],
+        "seconds": 25
+      },
+      {
+        "name": "The works",
+        "description": "Engines, pumps, lamps, screens and the clamps in the bay. She runs at full speed and dives as deep as she is rated for.",
+        "ingredients": [
+          {
+            "item": "itm_keel_iron",
+            "count": 3
+          },
+          {
+            "item": "itm_drive_motor",
+            "count": 4
+          },
+          {
+            "item": "itm_servo_joint",
+            "count": 4
+          },
+          {
+            "item": "itm_wiring_loom",
+            "count": 5
+          },
+          {
+            "item": "itm_power_cell",
+            "count": 8
+          },
+          {
+            "item": "itm_signal_board",
+            "count": 4
+          },
+          {
+            "item": "itm_storm_coil",
+            "count": 3
+          }
+        ],
+        "seconds": 25
+      },
+      {
+        "name": "The rooms",
+        "description": "Panelling, cushions, a galley, a bunk, benches to work at and lamps to read by. From here on she is a home.",
+        "ingredients": [
+          {
+            "item": "itm_horn_fibre",
+            "count": 18
+          },
+          {
+            "item": "itm_amber_resin",
+            "count": 10
+          },
+          {
+            "item": "itm_fan_silk",
+            "count": 8
+          },
+          {
+            "item": "itm_rock_wool",
+            "count": 6
+          },
+          {
+            "item": "itm_fused_glass",
+            "count": 8
+          },
+          {
+            "item": "itm_copper_wire",
+            "count": 10
+          },
+          {
+            "item": "itm_wick_light",
+            "count": 4
+          },
+          {
+            "item": "itm_paper_lichen",
+            "count": 6
+          }
+        ],
+        "seconds": 25
+      }
+    ],
+    "unlock": "blueprint",
+    "fragments": 4,
+    "depth": 90,
+    "speed": 9,
+    "cell": 900,
+    "drain": 0.9,
+    "spaces": 60,
+    "bays": 5,
+    "lightMetres": 80
+  }
+]

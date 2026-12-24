@@ -424,7 +424,9 @@
             "item": "itm_fused_glass",
             "count": 2
           }
-        ]
+        ],
+        "blueprint": "veh_horizon",
+        "note": "Rolled round the motor is a drawing of a keel. The scale says thirty-eight metres."
       },
       {
         "part": "plate",
@@ -620,7 +622,9 @@
             "item": "itm_signal_board",
             "count": 2
           }
-        ]
+        ],
+        "blueprint": "veh_horizon",
+        "note": "A sheet of hull lines, folded small. The windows are wider than the sled."
       },
       {
         "part": "plate",
@@ -629,6 +633,53 @@
         "yields": [],
         "blueprint": "rcp_race_fans",
         "note": "Sled 13 of 13. Went over the edge. Contents: high-speed fans. Do not send swimmers."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_sled_14",
+    "name": "Equipment sled",
+    "model": "sled",
+    "at": [-304, -305],
+    "heading": 0.9,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Open the locker",
+        "seconds": 2.4,
+        "yields": [
+          {
+            "item": "itm_dense_plate",
+            "count": 2
+          },
+          {
+            "item": "itm_wiring_loom",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the crushed bay",
+        "seconds": 5,
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 3
+          },
+          {
+            "item": "itm_storm_coil",
+            "count": 2
+          },
+          {
+            "item": "itm_signal_board",
+            "count": 2
+          }
+        ],
+        "needs": "cutting",
+        "blueprint": "veh_horizon",
+        "note": "The bay was pressed shut on a drawing of engines: two of them, with a cell as tall as a door between."
       }
     ]
   }

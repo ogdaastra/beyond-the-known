@@ -1,0 +1,88 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_pressure_ribs",
+    "name": "Pressure ribs",
+    "category": "equipment",
+    "description": "A second set of ribs outside her plating, forged from keel iron and wedged with night glass. The sea leans on them instead of on her.",
+    "stack": 1,
+    "icon": "pressure_ribs",
+    "tint": "#c08a5a",
+    "fits": {
+      "vehicle": "horizon",
+      "effects": {
+        "depthMetres": 240,
+        "speed": 0.93
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_silent_screws",
+    "name": "Silent screws",
+    "category": "equipment",
+    "description": "Long, thin blades that never tear the water. She takes her time, and nothing turns its head as she passes.",
+    "stack": 1,
+    "icon": "silent_screws",
+    "tint": "#9fb0c4",
+    "fits": {
+      "vehicle": "horizon",
+      "effects": {
+        "noise": 0.5,
+        "speed": 0.94,
+        "drain": 0.95
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_long_cells",
+    "name": "Long cells",
+    "category": "equipment",
+    "description": "Two more banks under the floor of the engine room. They are heavy, and they are worth it on the third day out.",
+    "stack": 1,
+    "icon": "long_cells",
+    "tint": "#5fd0ff",
+    "fits": {
+      "vehicle": "horizon",
+      "effects": {
+        "cell": 450,
+        "speed": 0.97
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_flood_array",
+    "name": "Flood array",
+    "category": "equipment",
+    "description": "A frame of lamps on her brow and another along her keel. The sea bed gets a colour of its own back.",
+    "stack": 1,
+    "icon": "flood_array",
+    "tint": "#ffd694",
+    "fits": {
+      "vehicle": "horizon",
+      "effects": {
+        "lightMetres": 40,
+        "drain": 1.05
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_heavy_plating",
+    "name": "Heavy plating",
+    "category": "equipment",
+    "description": "Thick plates over the places where rock finds her first. What used to open a seam now leaves a scratch.",
+    "stack": 1,
+    "icon": "heavy_plating",
+    "tint": "#6f6a86",
+    "fits": {
+      "vehicle": "horizon",
+      "effects": {
+        "wear": 0.5,
+        "speed": 0.95
+      }
+    }
+  }
+]
