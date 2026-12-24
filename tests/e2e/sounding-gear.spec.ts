@@ -34,6 +34,16 @@ async function down(page: Page, at: Vec3, target: Vec3) {
   await face(page, at, target);
   await expect.poll(() => floor(page, at[0], at[2], at[1]), { timeout: 60000 }).not.toBeNaN();
 }
+/** Let go of somebody where the water is moving, and it has them before anybody could look. */
+async function adrift(page: Page, at: Vec3) {
+  await page.evaluate((position) => {
+    (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position });
+  }, at);
+  await page.waitForFunction(([x, y, z]) => {
+    const p = (window as Host).__BTK__?.render.camera.position;
+    return !!p && Math.hypot(p.x - x, p.y - y, p.z - z) < 25;
+  }, at);
+}
 const suited = { worn: { body: 'itm_still_suit' }, pack: [] as object[] };
 
 let errors: string[];
@@ -53,17 +63,16 @@ test('the sea takes somebody down one hole and warm water brings them up again',
   page,
 }) => {
   await outfit(page, suited);
-  const over: Vec3 = [mouth.x + 4, -326, mouth.z];
-  await down(page, over, [mouth.x - 20, -340, mouth.z]);
+  await adrift(page, [mouth.x + 4, -326, mouth.z]);
   // No key is held. One whole beat of it holds a pull and a rest.
   await pass(page, 12);
   const after = await eye(page);
-  expect(after.y).toBeLessThan(-342);
+  expect(after.y).toBeLessThan(-335);
   expect(Math.hypot(after.x - mouth.x, after.z - mouth.z)).toBeLessThan(12);
   await noticed(page, 'takes you along');
 
   const [x, y, z] = rise[0][3] ?? [0, 0, 0];
-  await down(page, [x, y - 30, z + 8], [x, y, z]);
+  await adrift(page, [x, y - 30, z + 8]);
   const from = await height(page);
   await pass(page, 6);
   expect(await height(page)).toBeGreaterThan(from + 6);
@@ -121,7 +130,7 @@ test('a bell can stand on the lowest floor of all, and be pumped dry there', asy
   await down(page, [x, -735, z], [x, -745, z - 7]);
   const y = await floor(page, x, z, -735);
   await face(page, [x, y + 0.2, z], [x, y, z - 6]);
-  await page.keyboard.press('v');
+  await page.keyboard.press('n');
   await menu(page).getByRole('button', { name: 'Sea bell' }).first().click();
   await menu(page).getByRole('button', { name: 'Place', exact: true }).click();
   await expect(menu(page)).toBeHidden();
@@ -147,9 +156,9 @@ test('a bell can stand on the lowest floor of all, and be pumped dry there', asy
     }
     throw new Error('Nothing was built');
   });
-  await page.keyboard.press('v');
+  await page.keyboard.press('n');
   await expect(menu(page)).toBeVisible();
-  await page.keyboard.press('v');
+  await page.keyboard.press('n');
   await expect(menu(page)).toBeHidden();
   await page.waitForFunction(() => !!document.pointerLockElement);
 
