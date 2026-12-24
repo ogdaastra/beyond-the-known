@@ -124,6 +124,23 @@ it('says why a module cannot go somewhere', () => {
   expect(near.origin[0]).toBeGreaterThan(4);
 });
 
+it('stands each module as deep as its own walls allow', () => {
+  const why = (id: string, floor: number) => {
+    const habitats = make();
+    const look = aim([0, floor + 1.6, 0], [6, floor, 0]);
+    return habitats.propose(habitats.module(id), look, flat(floor)).problem;
+  };
+  for (const [id, holds, crushed] of [
+    ['hab_room', -80, -95],
+    ['hab_pod', -80, -95],
+    // The one that is made for the bottom of everything.
+    ['hab_bell', -745, -905],
+  ] as const) {
+    expect(why(id, holds), id).toBeNull();
+    expect(why(id, crushed), id).toMatch(/pressure/);
+  }
+});
+
 it('never builds on the player, over another module, or across an airlock door', () => {
   const habitats = make();
   const { home } = first(habitats);

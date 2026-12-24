@@ -109,6 +109,19 @@ const climbing = (reach: number, rise: number): Shape => ({
   ],
   bays: [],
 });
+/** One chamber that floods and drains, in a hull as wide and as tall as this. */
+const chamber = (half: number, top: number): Shape => ({
+  socket: 'ground',
+  foot: { ...POD, z0: -half, z1: half },
+  top,
+  inside: { ...POD, z0: -1, z1: 1 },
+  ceiling: 2.42,
+  ports: [],
+  // One thing fits across the end of it.
+  bays: [{ x: POD.x0 + 0.62, z: 0, angle: 0 }],
+  apron: { x0: 1.5, x1: 3.6, z0: -1.1, z1: 1.1 },
+  door: { inner: POD.x0, outer: 1.41, single: true },
+});
 // One bay in each corner of a room, turned to face its middle.
 const corners: readonly Bay[] = [0, 1, 2, 3].map((quarter) => {
   const angle = Math.PI / 4 + (quarter * Math.PI) / 2;
@@ -201,18 +214,8 @@ const shapes: Readonly<Record<string, Shape>> = {
     apron: { x0: 1.5, x1: 3.6, z0: -1.1, z1: 1.1 },
     door: { inner: -1.41, outer: 1.41 },
   },
-  pod: {
-    socket: 'ground',
-    foot: { ...POD, z0: -1.4, z1: 1.4 },
-    top: 2.9,
-    inside: { ...POD, z0: -1, z1: 1 },
-    ceiling: 2.42,
-    ports: [],
-    // One thing fits across the end of it.
-    bays: [{ x: POD.x0 + 0.62, z: 0, angle: 0 }],
-    apron: { x0: 1.5, x1: 3.6, z0: -1.1, z1: 1.1 },
-    door: { inner: POD.x0, outer: 1.41, single: true },
-  },
+  pod: chamber(1.4, 2.9),
+  bell: chamber(1.8, 3.7),
   dock: {
     socket: 'port',
     foot: { x0: -1.5, x1: 1.5, z0: -1.4, z1: 1.4 },

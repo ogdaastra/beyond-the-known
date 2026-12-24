@@ -201,7 +201,7 @@ export class SurveyGear implements GameSystem {
           deep && phase === 'submerged'
             ? 'Too deep'
             : phase === 'ascending'
-              ? 'Rising'
+              ? 'No air'
               : phase === 'low'
                 ? 'Low air'
                 : phase === 'recovering'

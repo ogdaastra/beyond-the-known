@@ -795,7 +795,8 @@ export class Habitats {
     const [mx, , mz] = frame.toWorld(pose.x + ox, 0, pose.z + oz);
     const middle: Vec3 = [mx, base + shape.top / 2 + 0.1, mz];
     if (ground.blocked(middle, half, heading + pose.angle)) return 'Something solid is in the way.';
-    return piece.depth > 90 ? 'The pressure here would crush it.' : null;
+    const { depth } = this.module(piece.module);
+    return piece.depth > depth ? 'The pressure here would crush it.' : null;
   }
 
   /** Why a whole habitat could not stand where a save puts it, or null when it can. */
