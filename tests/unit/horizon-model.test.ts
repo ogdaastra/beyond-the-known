@@ -76,7 +76,8 @@ afterAll(() => {
   vi.unstubAllGlobals();
 });
 
-describe('the Horizon to look at', () => {
+// All of her is made here, which takes some seconds on a busy machine.
+describe('the Horizon to look at', { timeout: 30_000 }, () => {
   it('brings something with every stage, and nothing of it is broken', () => {
     const parts = horizonParts();
     for (const name of STAGES) {

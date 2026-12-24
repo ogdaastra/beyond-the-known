@@ -262,14 +262,15 @@ export class SurveyGear implements GameSystem {
         if (!now) return;
         const { depth, rated, state, speed } = now;
         const strained = state === 'pressure' || state === 'disabled';
+        const body = now.body ?? (speed === undefined ? 'Hull' : 'Frame');
         hull.panel.dataset['phase'] = strained || now.hull < 0.3 ? 'low' : 'ready';
         hull.show(
           speed === undefined ? `${String(depth)} / ${String(rated)} m` : `${String(speed)} m/s`,
           state === 'disabled'
-            ? speed === undefined
+            ? body === 'Hull'
               ? 'Hull lost'
               : 'Frame broken'
-            : `${strained ? 'Limit · hull' : speed === undefined ? 'Hull' : 'Frame'} ${String(Math.round(now.hull * 100))}%`,
+            : `${strained ? `Limit · ${body.toLowerCase()}` : body} ${String(Math.round(now.hull * 100))}%`,
           now.hull,
         );
         const low = now.charge < 0.2;

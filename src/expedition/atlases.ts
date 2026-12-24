@@ -1022,6 +1022,7 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
       ...(motion.depth <= 0 && { speed: Math.round(motion.speed) }),
       charge: Math.ceil(vessel.charge * 100) / 100,
       hull: Math.ceil(vessel.hull * 100) / 100,
+      body: 'Frame',
       state: vessel.broken
         ? 'disabled'
         : this.spent

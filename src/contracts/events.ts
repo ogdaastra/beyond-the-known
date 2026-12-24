@@ -204,6 +204,8 @@ export interface GameEventMap {
     /** 0 to 1. */
     readonly charge: number;
     readonly hull: number;
+    /** What a blow damages. Left out, it is the frame of whatever rolls and the hull of the rest. */
+    readonly body?: 'Hull' | 'Frame';
     readonly state: 'ready' | 'quiet' | 'pressure' | 'flat' | 'disabled' | 'docked' | 'charging';
   } | null;
   'loadout:changed': { readonly restored: boolean };
