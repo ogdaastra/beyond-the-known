@@ -3,6 +3,7 @@ import { duct, pylons, splinters, vault } from './expanse/plan';
 import * as red from './fracture/plan';
 import * as under from './hollow/plan';
 import { LIP, mouth, outlet, post, rise, ways } from './sounding/plan';
+import { footprints } from './wrecks/plan';
 
 /** Somewhere that has to stay clear. Its level counts, because there is land under the land. */
 interface Clear {
@@ -28,7 +29,7 @@ function along(line: readonly Vec3[], radius: number): Clear[] {
   });
 }
 
-/** What was built in the last three regions, and the ways that lead to it. */
+/** What was built in the last three regions, the ways that lead to it, and what was laid up at sea. */
 export const farPlaces: readonly Clear[] = [
   round(red.lip.at, 12.6),
   round(red.niche.at, 3.4),
@@ -91,4 +92,5 @@ export const farPlaces: readonly Clear[] = [
   ...ways.flatMap((way) => way.map(([x, y, z, half]) => round([x, y, z], half))),
   ...rise.flatMap((pipe) => pipe.map(([x, y, z, r]) => round([x, y - r, z], r))),
   round(post.at, 7),
+  ...footprints,
 ];

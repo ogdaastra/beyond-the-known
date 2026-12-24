@@ -163,6 +163,7 @@ import { soundingLife } from './sounding-life';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
 import { farPlaces } from './world/far-places';
+import { mountWrecks } from './world/wrecks';
 import { swellAt } from './world/glow';
 import { sameLand } from './world/old-land';
 import { heart, holdRealm, SEA, TOP, within as inHollow } from './world/hollow';
@@ -633,6 +634,9 @@ async function boot(): Promise<void> {
         };
       })()
     : undefined;
+  const wrecks = streamed
+    ? mountWrecks({ physics, bus, render: cullTerrain(render), world })
+    : undefined;
   let ending: { puzzle: PuzzleId; wait: number } | null = null;
   const mechanisms =
     streamed && !orbitOnly
@@ -768,6 +772,7 @@ async function boot(): Promise<void> {
         );
         for (const part of deepest ? [deepest.scene, deepest.works] : [])
           part.update(clock.paused ? 0 : dt, clock.elapsed, settings.values.reducedMotion, eye);
+        wrecks?.update(clock.elapsed, settings.values.reducedMotion, eye);
         if (far && realm) {
           const { held, freed } = far.under.state;
           // Held for good it is brighter and does not swell. Let go, it is dim and soft.
@@ -784,6 +789,7 @@ async function boot(): Promise<void> {
         deepest?.works.dispose();
         deepest?.scene.dispose();
         far?.dispose();
+        wrecks?.dispose();
         realm?.dispose();
         city?.dispose();
         stones?.dispose();

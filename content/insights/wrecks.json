@@ -1,0 +1,51 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "ins_opt_laid_up",
+    "title": "Laid Up, Not Lost",
+    "statement": "None of these sank. When the work was done each was brought over level ground and opened from inside, by somebody who then took the time to tie back the handles, or to put the plug where it would be found. Only one was left able to float.",
+    "supportedBy": [
+      "basin_mooring_stone",
+      "ruins_slung_block",
+      "city_three_boats",
+      "expanse_laid_up_hull",
+      "expanse_tied_valves",
+      "expanse_single_helm",
+      "fracture_parted_hull",
+      "hollow_waiting_boat"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": [
+          "city_three_boats",
+          "expanse_laid_up_hull",
+          "expanse_tied_valves",
+          "fracture_parted_hull",
+          "hollow_waiting_boat",
+          "basin_mooring_stone"
+        ],
+        "needs": 4
+      }
+    ],
+    "recontextualizes": [
+      {
+        "discovery": "expanse_laid_up_hull",
+        "annotation": "Not a wreck. It was set down here, upright and slowly, at the end of its last trip."
+      },
+      {
+        "discovery": "city_three_boats",
+        "annotation": "Nobody meant to go out in these again, and nobody wanted them to drift."
+      },
+      {
+        "discovery": "basin_mooring_stone",
+        "annotation": "The last link was opened by hand. Whatever was tied up here was let go on purpose."
+      },
+      {
+        "discovery": "expanse_curved_cargo",
+        "annotation": "The spare course for a pylon. All of the others had been laid, and this one was not needed."
+      }
+    ],
+    "spoilerTier": 2
+  }
+]
