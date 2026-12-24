@@ -8,6 +8,8 @@ function setup() {
     defaultView: view,
     pointerLockElement: null as EventTarget | null,
     exitPointerLock: vi.fn(),
+    /** Whether a dialog is open that leaves the player their legs. */
+    querySelector: vi.fn((): object | null => null),
   });
   const canvas = Object.assign(new EventTarget(), {
     ownerDocument: doc,
@@ -61,6 +63,25 @@ it('copies rebindings, drops stale edges and leaves unmapped keys and shortcuts 
   expect(input.wasPressed('interact')).toBe(true);
   input.rebind('interact', []);
   expect(input.isDown('interact')).toBe(false);
+});
+
+it('lets go of everything with the pointer, or of all but the legs under a dialog that walks', () => {
+  const { input, canvas, doc, down } = setup();
+  const lock = (target: EventTarget | null) => {
+    doc.pointerLockElement = target;
+    doc.dispatchEvent(new Event('pointerlockchange'));
+  };
+  lock(canvas);
+  down('KeyW');
+  down('KeyQ');
+  doc.querySelector.mockReturnValue({});
+  lock(null);
+  expect(input.isDown('move_forward')).toBe(true);
+  expect(input.isDown('scan')).toBe(false);
+  lock(canvas);
+  doc.querySelector.mockReturnValue(null);
+  lock(null);
+  expect(input.isDown('move_forward')).toBe(false);
 });
 
 it('locks on click, ignores the entry click and accumulates relative motion only while locked', () => {

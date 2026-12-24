@@ -52,11 +52,11 @@ export const reading = pose(
   loose,
   0.5,
 );
-/** The arm laid across the view with the unit on top, under the picture that it draws. */
+/** The arm laid across the view, its glass leant back from the eye, under the picture over it. */
 export const projecting = pose(
-  [0.1, -0.232, -0.43],
-  [1, 0.03, -0.04],
-  [0, -1, 0],
+  [0.1, -0.176, -0.392],
+  [1, 0.03, -0.035],
+  [0, -0.3, -0.95],
   [0.02, 0, 0.02, 0.05],
   0.1,
 );

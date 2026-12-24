@@ -1100,7 +1100,7 @@ async function boot(): Promise<void> {
           const use = kit?.items.get(item)?.use;
           return use ? (use.charge ? 'slot' : 'supply') : null;
         },
-        projection: () => menu?.projection ?? null,
+        picture: () => menu?.picture ?? null,
         outside: () => !!chase && chase.away > 0,
       },
       () => cabs?.within() ?? null,

@@ -3,6 +3,18 @@ import { DEFAULT_BINDINGS } from './default-bindings';
 
 const actions = Object.keys(DEFAULT_BINDINGS) as InputAction[];
 const still: Vec2 = [0, 0];
+/** What the legs do. Something held in one hand can be looked at while they go on. */
+const legs: readonly InputAction[] = [
+  'move_forward',
+  'move_back',
+  'move_left',
+  'move_right',
+  'sprint',
+  'swim_up',
+  'swim_down',
+];
+/** Keys that belong to the control that has them, wherever it is. */
+const controls = /^(Enter|NumpadEnter|Space|Tab|Arrow\w+|Escape)$/;
 
 /** Events between ticks belong to the next frame. Every reader sees the same edges and look. */
 export class BrowserInput implements InputService {
@@ -31,7 +43,7 @@ export class BrowserInput implements InputService {
       'pointerlockchange',
       () => {
         if (!this.pointerLocked) {
-          this.reset();
+          this.release();
           return;
         }
         // Closing the journal restores focus to its menu button. Hand keyboard
@@ -69,6 +81,7 @@ export class BrowserInput implements InputService {
           (event.target !== doc &&
             event.target !== doc.body &&
             event.target !== canvas &&
+            !this.walks(event) &&
             !(
               event.target instanceof HTMLButtonElement &&
               event.target.hasAttribute('data-game-input') &&
@@ -92,7 +105,8 @@ export class BrowserInput implements InputService {
     doc.addEventListener(
       'mousemove',
       (event) => {
-        if (!this.pointerLocked) return;
+        // A dialog has the pointer from the moment it opens, which is a little before the lock ends.
+        if (!this.pointerLocked || doc.querySelector('dialog[open]')) return;
         if (this.firstMotion) {
           // Chromium can report a warp to (0, 0) when acquiring lock.
           this.firstMotion = false;
@@ -126,6 +140,26 @@ export class BrowserInput implements InputService {
       },
       options,
     );
+  }
+
+  /** A dialog marked with `data-walk` has the pointer and leaves the player their legs. */
+  private walks({ target, code }: KeyboardEvent): boolean {
+    return (
+      target instanceof Element &&
+      !!target.closest('[data-walk]') &&
+      !target.closest('select, textarea, input:not([type="checkbox"], [type="range"])') &&
+      !controls.test(code) &&
+      legs.some((action) => this.layout[action].includes(code))
+    );
+  }
+
+  /** The pointer is gone. Whoever is on their way stays on it when their legs are still theirs. */
+  private release(): void {
+    const kept = this.canvas.ownerDocument.querySelector('[data-walk]')
+      ? [...this.held].filter((code) => legs.some((action) => this.layout[action].includes(code)))
+      : [];
+    this.reset();
+    for (const code of kept) this.held.add(code);
   }
 
   get pointerLocked(): boolean {

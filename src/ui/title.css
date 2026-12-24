@@ -64,22 +64,22 @@
   gap: 0.35em;
 }
 .title-actions .menu-action {
-  background-color: #06172580;
-  border-color: #accfdf38;
+  background-color: #03202b99;
+  border-color: #7dfbe633;
   padding: 1em 1.18em;
 }
 .title-actions .menu-action.primary {
-  background-color: #ffe1b0;
-  border-color: #ffe9c5;
+  background-color: var(--gold);
+  border-color: transparent;
   margin-bottom: 0.2em;
   box-shadow: 0 5px 25px #020f1d5c;
 }
 .title-actions .menu-action:hover {
-  background-color: #1c3647f5;
-  border-color: #a5c7d3a8;
+  background-color: #0b3f4cf5;
+  border-color: #7dfbe680;
 }
 .title-actions .menu-action.primary:hover {
-  background-color: #fff1d1;
+  background-color: #ffdcae;
 }
 .title-actions .danger,
 .slot-dialog .danger {
@@ -95,15 +95,15 @@
   flex-wrap: wrap;
   gap: 0.45em 0.9em;
   padding: 0.45em 1.18em;
-  background-color: #06172580;
-  border: 1px solid #accfdf38;
+  background-color: #03202b99;
+  border: 1px solid #7dfbe633;
   border-radius: var(--round);
   font-weight: 550;
   cursor: pointer;
 }
 .title-difficulty .difficulty:hover {
-  background-color: #1c3647f5;
-  border-color: #a5c7d3a8;
+  background-color: #0b3f4cf5;
+  border-color: #7dfbe680;
 }
 .title-difficulty .menu-icon {
   color: var(--gold);
@@ -120,7 +120,7 @@
   margin: 0.65em 0 0;
   font-size: 0.82em;
   line-height: 1.4;
-  color: #c9d8de;
+  color: var(--paper);
   text-align: center;
   text-wrap: balance;
   text-shadow: 0 1px 4px #020f1d;
@@ -130,7 +130,7 @@
   gap: 0.6em;
   align-items: center;
   justify-content: center;
-  color: #bfd2db;
+  color: var(--paper);
   margin: clamp(1rem, 4vh, 3rem) 0 0;
   text-shadow: 0 1px 4px #041220;
   font-size: 0.88em;

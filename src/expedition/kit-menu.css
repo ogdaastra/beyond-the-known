@@ -1,240 +1,341 @@
-/* A picture that stands in the air over the bracelet: three panes and a strip of levels under them. */
+/*
+ * One sheet of light over the bracelet. The pages are listed down its left side, whatever is open
+ * lies in the middle, and what was chosen stands up out of it on the right. Nothing on it has a box
+ * of its own: things are told apart by light and by the space between them.
+ */
 .kit-menu {
-  --cell: calc(4.1em);
-  --paper: #edfffb;
-  --muted: #a4e4da;
-  --gold: #ffc98a;
+  /* Larger letters need the room more than the pictures do. */
+  --cell: calc(3.75em / var(--text-scale, 1));
+  --rail: 12.2em;
+  --side: calc(27.8em - 10em * var(--text-scale, 1));
+  --lit: #7dfbe6;
   --focus: #ffe2b8;
-  --lit: #8dffe9;
-  --line: rgb(141 255 233 / 30%);
-  --control: rgb(120 255 232 / 9%);
-  --glass: rgb(3 38 51 / 74%);
+  --alarm: #ff9a78;
+  --met: #86f3c8;
+  --hair: rgb(125 251 230 / 20%);
+  --pad: rgb(125 251 230 / 8%);
+  --deep: rgb(1 18 26 / 55%);
+  /* Off the wrist there is nobody to say how large it is. */
   box-sizing: border-box;
-  width: min(94vw, 71em);
-  height: 72vh;
+  width: var(--wide, min(94vw, 118vh));
+  height: var(--high, 72vh);
   max-width: none;
   max-height: none;
-  margin: 3.4vh auto auto;
-  padding: 0;
+  margin: auto;
+  padding: 1.1em 1.35em 0.9em;
   overflow: visible;
   color: var(--paper);
   background: none;
   border: 0;
   box-shadow: none;
-  font:
-    calc(clamp(0.88rem, 2.05vh, 1.6rem) * var(--text-scale, 1))/1.42 Inter,
-    system-ui,
-    sans-serif;
+  font: calc(max(13px, var(--wide, min(94vw, 118vh)) * 0.0148) * var(--text-scale, 1)) / 1.4
+    var(--face);
   font-variant-numeric: tabular-nums;
 }
 .kit-menu[open] {
   display: grid;
-  grid-template: auto minmax(0, 1fr) auto / 14.2em minmax(0, 1fr) 18em;
-  gap: 0.55em 0.75em;
+  grid-template: auto minmax(0, 1fr) auto / var(--rail) minmax(0, 1fr) var(--side);
+  gap: 0.7em 1.5em;
+}
+/* On the wrist. Its own directions become those of the glass that it hangs over. */
+.kit-menu[data-stood] {
+  position: fixed;
+  inset: 0 auto auto 0;
+  margin: 0;
+  transform-origin: 0 0;
+}
+.kit-menu[data-stood],
+.kit-menu[data-stood] :is(.kit-body, .kit-detail, .kit-title) {
+  transform-style: preserve-3d;
+}
+/* The arm is on its way up, and has not said yet where the sheet goes. */
+.kit-menu[data-waiting] {
+  opacity: 0;
 }
 .kit-menu::backdrop {
-  background: rgb(2 14 20 / 16%);
+  background: none;
   backdrop-filter: none;
 }
-.kit-menu > header,
-.kit-menu > footer,
-.kit-body {
-  display: grid;
-  grid-template-columns: subgrid;
+/* The sheet itself, and the back of it a little behind, which gives it a thickness. */
+.holo-glass,
+.holo-glass::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.5em 0.25em;
+  corner-shape: bevel;
+  pointer-events: none;
+  z-index: -1;
 }
-.kit-menu > :is(header, footer) {
+.holo-glass::after {
+  content: '';
+  inset: 0.2em -0.2em -0.2em 0.2em;
+  border: 1px solid rgb(125 251 230 / 26%);
+}
+.kit-menu[data-stood] .holo-glass {
+  transform: translateZ(-1px);
+  transform-style: preserve-3d;
+}
+.kit-menu[data-stood] .holo-glass::after {
+  inset: 0;
+  transform: translateZ(-1.1em);
+}
+.kit-menu > header {
   grid-column: 1 / -1;
-  align-items: end;
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  min-height: 2em;
 }
 .kit-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 0.8em;
-  padding-left: 0.4em;
+  gap: 0 0.9em;
+  margin-right: auto;
+  padding-left: 0.7em;
 }
 .kit-menu h2 {
   margin: 0;
-  font-size: 1.25em;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 1.32em;
+  font-weight: 560;
+  letter-spacing: 0;
 }
 .kit-charge {
   color: var(--gold);
-  font-size: 0.86em;
+  font-size: 0.92em;
 }
-.kit-head,
-.kit-tabs button,
-.kit-status {
-  text-shadow:
-    0 0 0.3em #02222e,
-    0 0 0.7em #02222e,
-    0 1px 0.15em #02222e;
-}
-.kit-tabs {
-  grid-area: 1 / 2 / 2 / -1;
+/* Whether the world is going on out there. */
+.holo-state {
   display: flex;
-  gap: 0.2em;
+  align-items: center;
+  gap: 0.55em;
+  font-size: 0.92em;
+  color: var(--gold);
+}
+.holo-state::before {
+  content: '';
+  width: 0.5em;
+  height: 0.5em;
+  background: currentcolor;
+}
+.kit-menu[data-live] .holo-state {
+  color: var(--met);
+}
+.kit-menu[data-live] .holo-state::before {
+  border-radius: 50%;
+  box-shadow: 0 0 0.6em currentcolor;
 }
 .kit-menu button {
   font: inherit;
   color: inherit;
-  background: var(--control);
-  border: 1px solid var(--line);
-  border-radius: 0.3em;
-  padding: 0.42em 0.95em;
+  background: var(--pad);
+  border: 1px solid transparent;
+  border-radius: 0.2em;
+  padding: 0.38em 0.9em;
   cursor: pointer;
 }
 .kit-menu button:hover {
-  background: rgb(120 255 232 / 20%);
-  border-color: var(--lit);
+  background: rgb(125 251 230 / 18%);
+  border-color: transparent;
 }
 .kit-menu button:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.kit-tabs button {
-  position: relative;
-  background: none;
-  border: 0;
-  padding: 0.35em 0.7em 0.5em;
-  color: #c3fff3;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.kit-tabs button[aria-selected='true'] {
-  color: var(--gold);
-}
-.kit-tabs button[aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  inset: auto 0.7em 0.18em;
-  height: 2px;
-  background: currentcolor;
-  box-shadow: 0 0 0.6em currentcolor;
-}
-/* A page of the menu lies over them. */
-.kit-menu:has(> .holo-page:not([hidden])) .kit-tabs button {
-  color: #c3fff3;
-}
-.kit-menu:has(> .holo-page:not([hidden])) .kit-tabs button::after {
-  content: none;
+  outline-offset: 1px;
 }
 .kit-menu > header > .kit-close {
-  grid-area: 1 / 3;
-  justify-self: end;
-  background: var(--glass);
-  padding-block: 0.25em;
+  color: var(--muted);
 }
 .kit-menu > header > .holo-turn {
   display: none;
 }
-.holo-menu,
-.kit-main,
-.kit-guide,
-.kit-detail,
-.kit-vitals,
-.holo-page {
-  box-sizing: border-box;
-  min-width: 0;
-  background: var(--glass);
-  border: 1px solid var(--line);
-  border-radius: 0.55em;
-}
-.holo-menu,
-.kit-main,
-.kit-guide,
-.kit-detail,
-.holo-page {
+
+/* The list of pages: those of the kit, and then those of the game. */
+.holo-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+  /* Room for what comes up off it. */
+  margin: -0.7em -1.1em 0;
+  padding: 0.7em 1.1em 0;
+  min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0.9em 1.05em;
-  scrollbar-color: rgb(141 255 233 / 45%) transparent;
-  scrollbar-width: thin;
+  scroll-padding-block: 0.5em;
+  scrollbar-width: none;
 }
+.kit-tabs,
+.holo-menu .pause-home {
+  display: grid;
+  gap: 0.1em;
+  align-content: start;
+}
+.kit-menu :is(.kit-tabs button, .holo-menu .menu-action) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  width: 100%;
+  margin: 0;
+  padding: 0.27em 0.7em;
+  text-align: left;
+  font-weight: 450;
+  letter-spacing: 0;
+  line-height: 1.35;
+  background: none;
+  border: 0;
+}
+.kit-menu :is(.kit-tabs button, .holo-menu .menu-action):hover {
+  background: linear-gradient(90deg, rgb(125 251 230 / 16%), transparent);
+}
+.kit-menu :is(.kit-tabs button, .holo-menu .menu-action) .menu-icon {
+  color: var(--lit);
+  fill: none;
+  stroke-width: 1.5;
+}
+.holo-menu .menu-action .menu-icon:last-child {
+  display: none;
+}
+.kit-tabs button[aria-selected='true'],
+.kit-menu .holo-menu .menu-action[aria-current] {
+  color: var(--gold);
+  font-weight: 600;
+  background: linear-gradient(90deg, rgb(255 194 122 / 22%), transparent);
+}
+.kit-tabs button[aria-selected='true']::before,
+.holo-menu .menu-action[aria-current]::before {
+  content: '';
+  position: absolute;
+  inset: 0.3em auto 0.3em 0;
+  width: 2px;
+  background: currentcolor;
+  box-shadow: 0 0 0.7em 1px rgb(255 194 122 / 80%);
+}
+.kit-menu :is([aria-selected='true'], [aria-current], .primary) > .menu-icon {
+  color: inherit;
+}
+/* A page of the game's lies over them. */
+.kit-menu:has(> .holo-page:not([hidden])) .kit-tabs button[aria-selected='true'] {
+  color: inherit;
+  font-weight: 450;
+  background: none;
+}
+.kit-menu:has(> .holo-page:not([hidden])) .kit-tabs button::before {
+  content: none;
+}
+.holo-menu {
+  padding-top: 0.45em;
+  border-top: 1px solid var(--hair);
+}
+.holo-menu h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.kit-menu .holo-menu .menu-action.primary {
+  color: var(--gold);
+}
+.holo-menu .pause-context {
+  margin: 0.5em 0.7em 0;
+  gap: 0.15em;
+}
+.holo-menu .pause-context span:last-child {
+  color: inherit;
+}
+.holo-menu .save-controls {
+  font: inherit;
+}
+.holo-menu .save-controls[open] {
+  padding: 0 0.7em 0.5em;
+  background: var(--deep);
+}
+.holo-menu .save-controls[open] summary {
+  width: calc(100% + 1.4em);
+  margin: 0 -0.7em;
+}
+
+/* What is open. */
 .kit-body {
+  display: grid;
   grid-column: 2 / -1;
-  grid-template-rows: minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / subgrid;
   min-height: 0;
 }
 .kit-body > * {
   grid-row: 1;
 }
-.kit-body[data-tab='guide'] > .kit-guide,
+.kit-main,
+.kit-guide,
+.kit-words,
 .holo-page {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: rgb(125 251 230 / 40%) transparent;
+  scrollbar-width: thin;
+}
+/* Room for the light round a cell, which would be cut off at the edge. */
+.kit-main,
+.kit-guide,
+.holo-page {
+  margin: -0.4em -0.6em;
+  padding: 0.4em 0.6em;
+}
+.kit-body[data-tab='guide'] > .kit-guide {
   grid-column: 1 / -1;
 }
 .kit-menu > .holo-page {
   container-type: size;
-  grid-column: 2 / -1;
-  --glass: rgb(3 34 46 / 86%);
+  grid-area: 2 / 2 / 3 / -1;
 }
 .kit-menu:has(> .holo-page:not([hidden])) > .kit-body {
   display: none;
 }
-.kit-detail {
-  display: flex;
-  flex-direction: column;
-}
-.kit-detail > * {
-  flex: none;
-}
-/* The sides are turned a little towards whoever is looking. */
-@media (min-width: 761px) and (min-height: 421px) {
-  .holo-menu {
-    transform: perspective(70em) rotateY(9deg);
-    transform-origin: 100% 60%;
-  }
-  .kit-main + .kit-detail {
-    transform: perspective(70em) rotateY(-8deg);
-    transform-origin: 0 60%;
-  }
-}
 .kit-menu h3 {
   margin: 0;
   font-size: 1em;
-  font-weight: 650;
+  font-weight: 560;
 }
 .kit-menu h4 {
   margin: 0;
-  font-size: 0.86em;
-  font-weight: 600;
+  font-size: 0.92em;
+  font-weight: 500;
   color: var(--lit);
 }
 .kit-menu p {
-  margin: 0.5em 0;
+  margin: 0.45em 0;
 }
 .kit-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5em;
-  margin: 0.9em 0 0.5em;
+  margin: 1em 0 0.45em;
 }
 .kit-bar:first-child {
   margin-top: 0;
 }
 .kit-bar h3 {
   margin-right: auto;
-  font-size: 0.86em;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--lit);
 }
 .kit-bar h3 span {
-  margin-left: 0.9em;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--paper);
+  margin-left: 0.8em;
+  font-weight: 400;
+  color: var(--muted);
 }
 .kit-bar button {
-  font-size: 0.86em;
+  font-size: 0.92em;
+  padding-block: 0.2em;
+  color: var(--lit);
 }
+
+/* Every space is a small pad of light, and what lies in it floats a little over it. */
 .kit-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--cell), 1fr));
-  gap: 8px;
+  gap: 0.45em;
 }
 .kit-menu .kit-cell {
   position: relative;
@@ -242,39 +343,73 @@
   place-items: center;
   height: var(--cell);
   padding: 0;
-  background: rgb(120 255 232 / 14%);
-  border-color: rgb(141 255 233 / 48%);
+  background: radial-gradient(
+    closest-side at 50% 82%,
+    rgb(125 251 230 / 34%),
+    rgb(125 251 230 / 9%) 70%,
+    rgb(125 251 230 / 7%)
+  );
+}
+.kit-menu .kit-cell:hover {
+  background-color: rgb(125 251 230 / 14%);
 }
 .kit-menu .kit-cell[data-empty] {
-  background: rgb(120 255 232 / 4%);
-  border-color: rgb(141 255 233 / 20%);
+  background: none;
   cursor: default;
 }
-.kit-cell[aria-pressed='true'],
-.kit-list button[aria-pressed='true'] {
-  border-color: var(--gold) !important;
-  background: rgb(255 194 122 / 24%) !important;
-  box-shadow:
-    inset 0 0 0 1px var(--gold),
-    0 0 0.8em rgb(255 194 122 / 35%);
+/* An empty one is only marked at its corners. */
+.kit-cell[data-empty]::before,
+.kit-cell[aria-pressed='true']::before {
+  --ink: rgb(125 251 230 / 42%);
+  --arm: 0.45em 1px;
+  --post: 1px 0.45em;
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--ink) 0 0) 0 0 / var(--arm),
+    linear-gradient(var(--ink) 0 0) 0 0 / var(--post),
+    linear-gradient(var(--ink) 0 0) 100% 0 / var(--arm),
+    linear-gradient(var(--ink) 0 0) 100% 0 / var(--post),
+    linear-gradient(var(--ink) 0 0) 0 100% / var(--arm),
+    linear-gradient(var(--ink) 0 0) 0 100% / var(--post),
+    linear-gradient(var(--ink) 0 0) 100% 100% / var(--arm),
+    linear-gradient(var(--ink) 0 0) 100% 100% / var(--post);
+  background-repeat: no-repeat;
+}
+.kit-cell[aria-pressed='true']::before {
+  --ink: var(--gold);
+  --arm: 0.8em 2px;
+  --post: 2px 0.8em;
+  inset: -2px;
+}
+.kit-menu .kit-cell[aria-pressed='true']:not([data-empty]) {
+  background: radial-gradient(
+    closest-side at 50% 82%,
+    rgb(255 194 122 / 60%),
+    rgb(255 194 122 / 18%) 75%,
+    rgb(255 194 122 / 14%)
+  );
 }
 .kit-cell small {
-  font-size: 0.74em;
+  font-size: 0.86em;
   color: var(--muted);
 }
 .kit-cell b {
   position: absolute;
-  right: 5px;
-  bottom: 2px;
-  font-size: 0.86em;
+  right: 0.35em;
+  bottom: 0.1em;
+  font-size: 0.92em;
+  font-weight: 600;
   text-shadow:
     0 0 3px #03222e,
     0 0 3px #03222e;
 }
 .item-icon {
   --tint: #8899aa;
-  width: 2.1em;
-  height: 2.1em;
+  width: 2.2em;
+  height: 2.2em;
   flex: none;
 }
 .item-icon .a {
@@ -295,34 +430,64 @@
   stroke-width: 1.7;
   stroke-linecap: round;
 }
-.kit-title {
+
+/* What was chosen. */
+.kit-detail {
   display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  min-width: 0;
+  min-height: 0;
+}
+.kit-detail > * {
+  flex: none;
+}
+.kit-detail > .kit-words {
+  flex: 0 1 auto;
+}
+.kit-words > :first-child {
+  margin-top: 0;
+}
+.kit-title {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 0.7em;
+  gap: 0 0.8em;
 }
 .kit-title .item-icon {
+  grid-row: span 2;
   width: 3em;
   height: 3em;
 }
 .kit-title h3 {
-  font-weight: 600;
-  font-size: 1.3em;
-  line-height: 1.2;
+  font-size: 1.4em;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.kit-title h3:last-child {
+  grid-row: span 2;
+}
+.kit-title h3:only-child {
+  grid-column: 1 / -1;
 }
 .kit-title small {
-  margin-left: auto;
-  text-align: right;
+  font-size: 0.92em;
   color: var(--lit);
+}
+.kit-foot {
+  margin-top: auto;
 }
 .kit-menu .kit-name {
   box-sizing: border-box;
   width: 100%;
-  margin: 0.6em 0 0.2em;
+  margin: 0.4em 0 0.2em;
   padding: 0.35em 0.6em;
   font: inherit;
   color: inherit;
-  background: rgb(1 20 28 / 60%);
-  border: 1px solid var(--line);
+  background: var(--deep);
+  border: 0;
+  border-bottom: 1px solid var(--lit);
+  border-radius: 0;
 }
 .kit-menu .kit-name:focus-visible {
   outline: 2px solid var(--gold);
@@ -333,13 +498,8 @@
 .kit-uses {
   color: var(--muted);
 }
-.kit-source {
-  font-size: 0.92em;
-}
 .kit-effects {
-  margin: 0.8em 0;
-  padding-left: 0.8em;
-  border-left: 3px solid var(--lit);
+  margin: 0.7em 0;
 }
 .kit-effects ul,
 .kit-needs {
@@ -347,267 +507,243 @@
   padding: 0;
   list-style: none;
 }
-/* At the foot of its pane, and in reach however long the list of parts above it is. */
+.kit-effects li {
+  position: relative;
+  padding-left: 1em;
+}
+.kit-effects li::before {
+  content: '';
+  position: absolute;
+  left: 0.1em;
+  top: 0.55em;
+  width: 0.35em;
+  height: 0.35em;
+  background: var(--lit);
+}
 .kit-actions {
-  position: sticky;
-  bottom: -0.95em;
-  order: 1;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
-  margin: auto -1.05em -0.9em;
-  padding: 0.7em 1.05em 0.9em;
-  background: rgb(4 47 61 / 95%);
-  border-top: 1px solid var(--line);
+  gap: 0.4em;
 }
 .kit-actions button {
-  flex: 1 1 6em;
+  flex: 1 1 5em;
 }
 .kit-actions button:first-child {
   flex-basis: 100%;
+  padding-block: 0.5em;
 }
-.kit-actions button:first-child:not([aria-disabled='true']) {
-  background: rgb(255 194 122 / 26%);
-  border: 2px solid var(--gold);
-  color: var(--gold);
-  font-weight: 650;
+.kit-actions
+  button:first-child:not([aria-disabled='true'], [data-key='split'], [data-key='discard']) {
+  background: var(--gold);
+  color: #0a222b;
+  font-weight: 600;
+}
+.kit-actions
+  button:first-child:not([aria-disabled='true'], [data-key='split'], [data-key='discard']):hover {
+  background: #ffdcae;
 }
 .kit-actions button[aria-disabled='true'] {
   color: var(--muted);
-  border-style: dashed;
+  background: rgb(125 251 230 / 5%);
 }
 .kit-list {
   display: grid;
-  gap: 5px;
+  gap: 1px;
 }
 .kit-list h3 {
-  margin-top: 0.7em;
+  margin: 0.8em 0 0.2em;
   color: var(--muted);
-  font-weight: 500;
+  font-weight: 450;
 }
 .kit-list h3:first-child {
   margin-top: 0;
 }
 .kit-list button {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.8em;
   text-align: left;
-  padding: 0.3em 0.8em;
+  padding: 0.22em 0.8em;
+  background: rgb(125 251 230 / 5%);
 }
 .kit-list button small {
   margin-left: auto;
-  color: var(--gold);
+  color: var(--muted);
+  font-size: 0.92em;
 }
-.kit-list button[data-ready] {
-  border-left: 3px solid var(--lit);
+.kit-list button[data-ready] small {
+  color: var(--met);
+}
+.kit-menu .kit-list button[aria-pressed='true'] {
+  color: var(--gold);
+  background: linear-gradient(90deg, rgb(255 194 122 / 26%), rgb(255 194 122 / 7%));
+  box-shadow: inset 2px 0 var(--gold);
 }
 .kit-needs li {
   display: grid;
-  grid-template-columns: auto 1fr auto 5.6em;
+  grid-template-columns: auto minmax(0, 1fr) auto 5.2em;
   align-items: center;
   gap: 0.6em;
-  padding: 0.28em 0;
-  border-top: 1px solid var(--line);
+  padding: 0.18em 0;
+}
+.kit-needs li + li {
+  border-top: 1px solid var(--hair);
 }
 .kit-needs .item-icon {
   width: 1.7em;
   height: 1.7em;
 }
+.kit-needs b {
+  font-weight: 550;
+}
 .kit-needs small {
-  color: #ffc08a;
+  color: var(--gold);
   text-align: right;
 }
 .kit-needs li[data-met] small {
-  color: #86f3c8;
+  color: var(--met);
 }
 .kit-blocked {
-  color: #ffc08a;
+  color: var(--gold);
 }
 .kit-progress {
-  height: 6px;
-  margin-top: 1em;
-  background: var(--line);
+  height: 4px;
+  margin-top: 0.7em;
+  background: var(--hair);
 }
 .kit-progress i {
   display: block;
   height: 100%;
-  background: #86f3c8;
+  background: var(--met);
   transform-origin: left;
   transform: scaleX(0);
 }
 .kit-guide {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24em), 1fr));
-  gap: 0 1.6em;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22em), 1fr));
+  gap: 1.1em 2em;
   align-content: start;
 }
 .kit-menu .kit-kind {
   grid-column: 1 / -1;
-  margin: 1.2em 0 0.5em;
-  color: var(--muted);
-}
-.kit-menu .kit-kind:first-child {
-  margin-top: 0;
+  padding-bottom: 0.3em;
+  font-weight: 450;
+  color: var(--lit);
+  border-bottom: 1px solid var(--hair);
 }
 .kit-guide article {
   display: flex;
   gap: 1em;
-  padding: 0.8em 0;
-  border-top: 1px solid var(--line);
+}
+.kit-guide article p {
+  margin: 0.2em 0;
 }
 .kit-guide article > .item-icon {
-  width: 2.8em;
-  height: 2.8em;
+  width: 3em;
+  height: 3em;
+}
+
+/* The foot: the dials of the bracelet again, with their names. */
+.kit-menu > footer {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.4em 1.6em;
+  padding: 0.6em 0.7em 0;
+  border-top: 1px solid var(--hair);
 }
 .kit-vitals {
-  --size: min(1em, 1.4vw);
-  font-size: var(--size);
-  grid-column: 2;
   display: flex;
-  gap: 0.9em;
-  padding: 0.5em 1.05em 0.6em;
+  gap: 0.4em 1.5em;
 }
 .kit-vitals > div {
-  flex: 1;
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.25em 0.4em;
-  align-items: baseline;
-  min-width: 0;
-}
-.kit-vitals span {
-  overflow: hidden;
-  white-space: nowrap;
-  font-size: 0.78em;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--lit);
-}
-.kit-vitals strong {
-  font-size: 0.92em;
-  font-weight: 650;
-}
-.kit-vitals em {
-  grid-column: 1 / -1;
-  height: 0.32em;
-  background: rgb(141 255 233 / 17%);
+  grid-template-columns: 2.5em auto;
+  align-items: center;
+  gap: 0.55em;
 }
 .kit-vitals i {
-  display: block;
-  height: 100%;
-  background: #b8fff2;
-  box-shadow: 0 0 0.5em rgb(141 255 233 / 70%);
-  transform-origin: left;
+  --ink: var(--lit);
+  grid-area: 1 / 1;
+  height: 2.5em;
+  border-radius: 50%;
+  background: conic-gradient(var(--ink) calc(var(--level) * 1turn), rgb(125 251 230 / 17%) 0);
+  mask: radial-gradient(closest-side, transparent 80%, #000 83%);
 }
-/* Aboard something there are more of them, and in the hardest mode more still. */
-.kit-vitals:has(> :nth-child(5)) {
-  font-size: calc(0.86 * var(--size));
-  gap: 0.35em 0.9em;
+.kit-vitals strong {
+  grid-area: 1 / 1;
+  text-align: center;
+  font-size: 0.92em;
+  font-weight: 560;
 }
-.kit-vitals:has(> :nth-child(6)) {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.kit-vitals span {
+  color: var(--muted);
 }
-.kit-vitals [data-low] :is(span, strong) {
-  color: #ffb08f;
+.kit-vitals > div:first-child i {
+  --ink: var(--gold);
 }
 .kit-vitals [data-low] i {
-  background: #ff8a62;
-  box-shadow: 0 0 0.6em #ff8a62;
+  --ink: var(--alarm);
+}
+.kit-vitals [data-low] :is(span, strong) {
+  color: var(--alarm);
+}
+/* Aboard something there are more of them, and in the hardest mode more still. */
+.kit-vitals:has(> :nth-child(6)) {
+  gap: 0.4em 0.9em;
+  font-size: 0.92em;
 }
 .kit-menu .kit-status {
-  grid-column: 3;
-  align-self: center;
+  flex: 1;
   margin: 0;
-  min-height: 1.45em;
-  padding: 0 0.4em;
+  text-align: right;
   color: var(--gold);
-  font-weight: 600;
+  font-weight: 500;
 }
+/* What it says is about the kit. */
 .kit-menu:has(> .holo-page:not([hidden])) .kit-status {
   display: none;
 }
 
-/* With height to spare, what was chosen is shown large. */
-@media (min-width: 761px) and (min-height: 421px) {
-  .kit-main + .kit-detail {
-    container-type: size;
+/* The thing itself stands over the sheet, in the light of a ring under it. */
+.kit-menu[data-stood] :is(.kit-body[data-tab='pack'], .kit-body[data-tab='make']) .kit-title {
+  /* Larger letters leave less room for it. */
+  --u: calc(1em / var(--text-scale, 1) / var(--text-scale, 1));
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  & .item-icon {
+    grid-row: auto;
+    justify-self: center;
+    width: calc(7 * var(--u));
+    height: calc(7 * var(--u));
+    margin: 0 0 calc(1.5 * var(--u));
+    transform: translateZ(2.6em);
+    filter: drop-shadow(0 0 0.9em rgb(125 251 230 / 45%));
+  }
+  &:has(.item-icon)::before {
+    content: '';
+    position: absolute;
+    left: calc(50% - 4.6 * var(--u));
+    top: calc(6.1 * var(--u));
+    width: calc(9.2 * var(--u));
+    height: calc(2.2 * var(--u));
+    box-sizing: border-box;
+    border: 1px solid var(--lit);
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      rgb(125 251 230 / 55%),
+      rgb(125 251 230 / 10%) 62%,
+      transparent 64% 82%,
+      rgb(125 251 230 / 40%) 84% 88%,
+      transparent 90%
+    );
   }
 }
-@container (min-height: 26em) {
-  .kit-body[data-tab='pack'] .kit-title {
-    display: grid;
-    gap: 0.1em;
-  }
-  .kit-body[data-tab='pack'] .kit-title .item-icon {
-    width: 5.4em;
-    height: 5.4em;
-    margin: 0 0 0.3em -0.4em;
-  }
-  .kit-body[data-tab='pack'] .kit-title small {
-    margin: 0;
-    text-align: left;
-  }
-}
-
-/* The game's own menu, on the left. */
-.holo-menu .pause-home {
-  display: grid;
-  gap: 0.5em;
-  align-content: start;
-}
-.holo-menu h2 {
-  font-size: 0.86em;
-  font-weight: 650;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--lit);
-}
-.holo-menu .menu-action {
-  gap: 0.7em;
-  margin: 0;
-  padding: 0.62em 0.75em;
-  font-weight: 550;
-  background: var(--control);
-  border: 1px solid var(--line);
-}
-.holo-menu .menu-action .menu-icon:first-child {
-  color: var(--lit);
-}
-.holo-menu .menu-action .menu-icon:last-child {
-  display: none;
-}
-.holo-menu .menu-action.primary {
-  color: var(--gold);
-}
-.holo-menu .menu-action[aria-current] {
-  color: var(--gold);
-  background: rgb(255 194 122 / 22%);
-  border-color: var(--gold);
-}
-.holo-menu .menu-action.primary .menu-icon:first-child {
-  color: inherit;
-}
-.holo-menu .pause-context {
-  margin: 0.7em 0.2em 0;
-}
-.holo-menu .pause-context span:last-child {
-  color: inherit;
-}
-.holo-menu .save-controls {
-  font: inherit;
-}
-.holo-menu .save-controls[open] {
-  padding: 0 0.75em 0.5em;
-  background: rgb(1 24 33 / 50%);
-  border: 1px solid var(--line);
-}
-.holo-menu .save-controls[open] summary {
-  margin: 0 -0.75em;
-  width: calc(100% + 1.5em);
-  border-width: 0 0 1px;
+.holo-page .route-goal strong {
+  letter-spacing: 0;
+  text-transform: none;
 }
 .holo-page > section > h2 {
   margin-bottom: 0.5em;
@@ -617,82 +753,108 @@
   max-height: max(7rem, 100cqh - 9em);
 }
 
-/* With no room for all of it, the menu and the kit take turns with the whole window. */
-@media (max-width: 760px), (max-height: 420px) {
+/* No room for all of it: the menu and the kit take turns with the whole window. */
+@media (max-width: 860px), (max-height: 560px) {
   .kit-menu {
-    --cell: 2.7em;
-    --glass: rgb(3 34 46 / 90%);
+    --cell: 2.9em;
     width: 98vw;
     height: 97vh;
-    margin: auto;
+    padding: 0.5em 0.7em 0.4em;
     font-size: calc(0.86rem * var(--text-scale, 1));
   }
   .kit-menu[open] {
-    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 0.8fr);
-    gap: 0.3em 0.4em;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+    gap: 0.4em 0.6em;
   }
   .kit-menu > header {
-    display: flex;
-    align-items: center;
+    grid-area: 1 / 2;
+    min-height: 0;
     gap: 0.3em;
   }
-  .kit-menu h2 {
-    font-size: 1.05em;
-  }
-  .kit-tabs {
-    margin-right: auto;
-  }
-  .kit-tabs button {
-    padding: 0.3em 0.5em;
-  }
-  .kit-tabs button[aria-selected='true']::after {
-    inset: auto 0.5em 0.1em;
+  .kit-head,
+  .holo-state {
+    display: none;
   }
   .kit-menu > header > button {
     white-space: nowrap;
+    padding: 0.2em 0.6em;
   }
   .kit-menu > header > .holo-turn {
     display: block;
-    padding: 0.2em 0.6em;
-    background: var(--glass);
   }
   .kit-menu[data-first='menu'] > header > .holo-turn {
     color: var(--gold);
-    border-color: var(--gold);
   }
-  .kit-menu > header > .kit-close {
-    padding: 0.2em 0.6em;
+  .holo-rail {
+    display: contents;
   }
-  .kit-main,
-  .kit-guide,
-  .kit-detail,
-  .holo-page,
-  .holo-menu {
-    padding: 0.5em 0.7em;
+  .kit-tabs {
+    grid-area: 1 / 1;
+    display: flex;
+    gap: 0;
+    min-width: 0;
+  }
+  .kit-menu .kit-tabs button {
+    width: auto;
+    padding: 0.2em 0.55em 0.35em;
+    white-space: nowrap;
+    background: none;
+  }
+  .kit-tabs .menu-icon {
+    display: none;
+  }
+  .kit-tabs button[aria-selected='true']::before {
+    inset: auto 0.55em 0.1em;
+    width: auto;
+    height: 2px;
   }
   .kit-body,
   .kit-menu > .holo-page,
   .holo-menu {
     grid-area: 2 / 1 / 3 / -1;
   }
-  .kit-menu:not([data-first='menu']) > .holo-menu,
-  .kit-menu:has(> .holo-page:not([hidden])) > .holo-menu,
+  .kit-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+    gap: 1em;
+  }
+  .kit-menu:not([data-first='menu']) > .holo-rail > .holo-menu,
+  .kit-menu:has(> .holo-page:not([hidden])) > .holo-rail > .holo-menu,
   .kit-menu[data-first='menu'] > .kit-body {
     display: none;
+  }
+  .holo-menu {
+    min-height: 0;
+    overflow-y: auto;
   }
   .holo-menu .pause-home {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .holo-menu .pause-home > :is(h2, p, details[open], .primary) {
+  .holo-menu .pause-home > :is(p, details[open], .primary) {
     grid-column: 1 / -1;
+  }
+  .kit-title h3 {
+    font-size: 1.15em;
+  }
+  .kit-title .item-icon {
+    width: 2.4em;
+    height: 2.4em;
+  }
+  .kit-menu > footer {
+    flex-wrap: wrap;
+    padding: 0.3em 0.2em 0;
   }
   .kit-vitals {
-    --size: 1em;
-    grid-column: 1 / -1;
-    padding: 0.2em 0.7em 0.3em;
+    gap: 0.2em 1em;
   }
-  .kit-menu .kit-status {
-    grid-column: 1 / -1;
+  .kit-vitals > div {
+    grid-template-columns: 1.9em auto;
+    gap: 0.35em;
+  }
+  .kit-vitals i {
+    height: 1.9em;
+  }
+  .kit-vitals strong {
+    font-size: 0.78em;
   }
   .kit-status:empty {
     display: none;
@@ -703,44 +865,50 @@
     display: none;
   }
 }
-@media (max-width: 480px) {
-  /* One scrolling column. What was chosen comes first, above the grid it came from. */
-  .kit-head {
-    display: none;
+/* An upright window: one column that scrolls, with what was chosen over the grid it came from. */
+@media (max-width: 560px) {
+  .kit-menu[open] {
+    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
   }
-  /* The page needs the height more than its own headings do. */
   .kit-menu > header {
-    font-size: min(1em, 2.9vw);
+    grid-area: 1 / 1;
   }
-  .kit-vitals span {
-    letter-spacing: 0;
+  .kit-head {
+    display: flex;
+    padding: 0;
+  }
+  .kit-tabs {
+    grid-area: 2 / 1;
+    justify-content: space-between;
+    font-size: min(1em, 3.5vw);
+  }
+  .kit-body,
+  .kit-menu > .holo-page,
+  .holo-menu {
+    grid-area: 3 / 1;
   }
   .kit-body {
     display: flex;
     flex-direction: column;
-    gap: 0.4em;
+    gap: 0.8em;
     overflow-y: auto;
   }
   .kit-main,
   .kit-guide,
-  .kit-detail {
+  .kit-words {
     overflow: visible;
     flex: none;
   }
+  .kit-main,
+  .kit-guide {
+    margin: 0;
+    padding: 2px;
+  }
   .kit-detail {
     order: -1;
+    flex: none;
   }
-}
-/* An upright window has the height for two rows of them. */
-@media (max-width: 480px) and (min-height: 481px) {
-  .kit-menu > header {
+  .kit-vitals {
     flex-wrap: wrap;
-    justify-content: space-between;
-    font-size: min(1em, 3.6vw);
-  }
-  .kit-tabs {
-    order: 1;
-    flex-basis: 100%;
-    justify-content: space-between;
   }
 }
