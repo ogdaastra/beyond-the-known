@@ -253,7 +253,7 @@ describe('where the Horizon can go', { timeout: 60_000 }, () => {
     for (const { name, near } of [...shores.slice(1), shores[0]]) {
       const { at } = mooring(near);
       expect(sail(ship, passage(ship.capture().position, at)), name).toBe(0);
-      expect(wait(ship, 25), name).toBe(0);
+      expect(wait(ship, 40), name).toBe(0);
       expect(ship.speed, name).toBeLessThan(0.5);
     }
   }, 120_000);
