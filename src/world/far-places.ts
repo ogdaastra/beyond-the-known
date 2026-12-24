@@ -1,0 +1,87 @@
+import type { Vec2, Vec3 } from '../contracts';
+import { duct, pylons, splinters, vault } from './expanse/plan';
+import * as red from './fracture/plan';
+import * as under from './hollow/plan';
+
+/** Somewhere that has to stay clear. Its level counts, because there is land under the land. */
+interface Clear {
+  readonly at: Vec2;
+  readonly y: number;
+  readonly radius: number;
+}
+const round = ([x, y, z]: Vec3, radius: number): Clear => ({ at: [x, z], y, radius });
+
+/** Narrow ways that one large plant would close. */
+function along(line: readonly Vec3[], radius: number): Clear[] {
+  return line.flatMap((b, i) => {
+    const a = line[i - 1];
+    if (!a) return [round(b, radius)];
+    const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / (radius * 1.2)));
+    return Array.from({ length: steps }, (_, k) => {
+      const t = (k + 1) / steps;
+      return round(
+        [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
+        radius,
+      );
+    });
+  });
+}
+
+/** What was built in the last three regions, and the ways that lead to it. */
+export const farPlaces: readonly Clear[] = [
+  round(red.lip.at, 12.6),
+  round(red.niche.at, 3.4),
+  round(red.terrace.at, 8.4),
+  round(red.landing.at, 5),
+  round(red.antechamber.at, red.antechamber.r + 1),
+  round(red.door.at, 4),
+  round(red.tablets.runaway.at, 2.6),
+  ...along(
+    [
+      [-246, 43, 432],
+      [-226, 35, 444],
+      [-204, 26, 454],
+      [-176, 17, 455],
+      [-148, 9.4, 459],
+      [-124, 5, 462],
+      [-104, 4.4, 460],
+    ],
+    1.9,
+  ),
+  ...along(
+    [
+      [-92, 4.4, 462],
+      [-84, 2.4, 464],
+      [-74, 0.4, 462],
+      [-64, -1.6, 464],
+    ],
+    1.6,
+  ),
+  ...along(
+    [
+      [-92, 11, 512],
+      [-104, 14.6, 524],
+      [-124, 19, 534],
+      [-130, 24, 552],
+    ],
+    1.8,
+  ),
+  ...along(
+    [
+      [48, 46, 452],
+      [44, 44, 464],
+      [44, 42.6, 480],
+      [48, 42, 496],
+    ],
+    2,
+  ),
+  ...pylons.map(({ x, z, r }) => round([x, -300, z], r * 1.9)),
+  round(vault.at, vault.long),
+  round(duct.at, 5),
+  ...splinters.map(([x, y, z, size]) => round([x, y, z], size * 1.3)),
+  round(under.ring.at, under.ring.r + 1.5),
+  round([under.balcony.at[0], under.balcony.at[1], under.balcony.at[2] - 3], 5),
+  ...along(under.descent, 2.4),
+  ...under.causeways.flatMap((line) => along(line, 2.6)),
+  ...Object.values(under.gallery).map(({ at }) => round(at, 3)),
+];

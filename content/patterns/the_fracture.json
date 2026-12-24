@@ -1,0 +1,14 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "pat_nodal_phase_interference",
+    "description": "Two waves of the same kind cross, and along the line where they cancel something goes to nothing: sound, weight, or the hold of one side of the ground on the other.",
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pat_dual_coupler_symmetry",
+    "description": "Things made in equal pairs that do opposite work: a lock and a release, two rings, two instruments, a door that opens from both sides.",
+    "spoilerTier": 3
+  }
+]

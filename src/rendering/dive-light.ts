@@ -2,6 +2,12 @@ import { Color, MathUtils, Vector3, Vector4 } from 'three';
 import type { EventBus, PuzzleId, RegionDefinition, Vec3 } from '../contracts';
 
 type Bounds = RegionDefinition['bounds'];
+/** Metres from here to the edge of the deep places, from inside. Below zero is outside them. */
+type Depth = (x: number, z: number) => number;
+const boxed =
+  ({ min, max }: Bounds): Depth =>
+  (x, z) =>
+    Math.min(x - min[0], max[0] - x, z - min[2], max[2] - z);
 
 /** Blend at the streamed boundary rather than snapping when the region ID flips. */
 export function createDiveLight() {
@@ -16,7 +22,7 @@ export function createDiveLight() {
   let shift = 2.5;
   let staged = false;
   let age = duration;
-  let limits: Bounds | undefined;
+  let limits: Depth | undefined;
   let target = 0;
   let progress = 0;
   let still = false;
@@ -30,14 +36,14 @@ export function createDiveLight() {
   return {
     uniforms: { deepZone, localLight, stageLight, seaSun, seaTint },
     bind(
-      bounds: Bounds,
+      bounds: Bounds | Depth,
       bus: EventBus,
       anchor?: Vec3,
       control?: { id: PuzzleId; active: () => boolean; stage?: boolean; shift?: number },
     ) {
       off?.();
       off = undefined;
-      limits = bounds;
+      limits = typeof bounds === 'function' ? bounds : boxed(bounds);
       staged = control?.stage ?? false;
       shift = control?.shift ?? 2.5;
       stageLight.value.set(0, 0, 0);
@@ -72,12 +78,7 @@ export function createDiveLight() {
           MathUtils.smoothstep(age, 0.15, 1.35) * (1 - MathUtils.smoothstep(age, 3.1, duration));
         stageLight.value.set(reach * origin.w, reach * hold, age * 5.4);
       }
-      const { min, max } = limits;
-      deepZone.value = MathUtils.smoothstep(
-        Math.min(x - min[0], max[0] - x, z - min[2], max[2] - z),
-        0,
-        24,
-      );
+      deepZone.value = MathUtils.smoothstep(limits(x, z), 0, 24);
     },
     reduce(enabled: boolean) {
       still = enabled;

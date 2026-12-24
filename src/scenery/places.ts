@@ -3,6 +3,8 @@ import { clamp, smooth } from './growth';
 export type Point = readonly [x: number, z: number];
 export interface Clear {
   readonly at: Point;
+  /** Its own level. Left out, it is on the open land, or on the bed of the sea. */
+  readonly y?: number;
   readonly radius: number;
 }
 

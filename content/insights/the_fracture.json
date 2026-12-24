@@ -1,0 +1,150 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "ins_standing_wave_nodes",
+    "title": "Where the Pull Cancels",
+    "statement": "Weight here behaves like a wave. Where two waves cross, it goes to nothing, and stone and water can rest on that level as if on a shelf.",
+    "supportedBy": [
+      "fracture_suspended_water_sheets",
+      "fracture_hovering_stone_slabs",
+      "fracture_zero_gradient_reading",
+      "fracture_standing_wave_diagram",
+      "fracture_nodal_trim_vanes",
+      "fracture_still_motes"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["fracture_suspended_water_sheets", "fracture_zero_gradient_reading"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["fracture_hovering_stone_slabs", "fracture_standing_wave_diagram"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["fracture_still_motes", "fracture_zero_gradient_reading"]
+      },
+      {
+        "kind": "solution",
+        "puzzle": "puz_fracture_nodal_bridge"
+      }
+    ],
+    "recontextualizes": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_mechanical_limit",
+    "title": "As Far as Machines Could Go",
+    "statement": "They tried to hold the beat by force, with machines alone, and the land came apart along the line where it cancelled. Nothing without life in it can follow a thing that drifts.",
+    "supportedBy": [
+      "fracture_split_booster_coils",
+      "fracture_runaway_phase_glyphs",
+      "fracture_mechanical_limit_tablet",
+      "fracture_damper_descent_lock"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["fracture_split_booster_coils", "fracture_mechanical_limit_tablet"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["fracture_runaway_phase_glyphs", "fracture_mechanical_limit_tablet"]
+      },
+      {
+        "kind": "solution",
+        "puzzle": "puz_fracture_seam_descent"
+      }
+    ],
+    "recontextualizes": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_orderly_pilgrimage",
+    "title": "They Walked Down",
+    "statement": "Nobody died when the ground parted. Afterwards they barred their shutters, handed in their staves, and went down into the seam, one behind the other, without any hurry.",
+    "supportedBy": [
+      "fracture_ridge_steward_alcove",
+      "fracture_stowed_tuning_staves",
+      "fracture_procession_phase_echo",
+      "city_unhurried_tool_racks"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["fracture_stowed_tuning_staves", "fracture_procession_phase_echo"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["fracture_ridge_steward_alcove", "fracture_procession_phase_echo"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["fracture_stowed_tuning_staves", "city_unhurried_tool_racks"]
+      }
+    ],
+    "recontextualizes": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_rev3_living_sustain",
+    "title": "They Never Left",
+    "statement": "The builders did not vanish. When the machines failed they went down alive, joined themselves to the thing in the middle, and have been holding its note ever since.",
+    "supportedBy": [
+      "fracture_mechanical_limit_tablet",
+      "fracture_observer_circuit_glyphs",
+      "fracture_procession_phase_echo",
+      "city_archive_closure_seal",
+      "city_unhurried_tool_racks"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": [
+          "fracture_mechanical_limit_tablet",
+          "fracture_observer_circuit_glyphs",
+          "fracture_procession_phase_echo"
+        ]
+      },
+      {
+        "kind": "connection",
+        "discoveries": [
+          "fracture_observer_circuit_glyphs",
+          "fracture_procession_phase_echo",
+          "city_archive_closure_seal"
+        ]
+      }
+    ],
+    "recontextualizes": [
+      {
+        "discovery": "basin_subterranean_hum",
+        "annotation": "The beat underfoot since the first minute is no machine left running. It is a great many people, holding one chord."
+      },
+      {
+        "discovery": "city_empty_plazas",
+        "annotation": "Empty, and not because of any disaster. Everybody who worked here walked down together."
+      },
+      {
+        "discovery": "city_unhurried_tool_racks",
+        "annotation": "They put their instruments away with care because the tuning was done, and the watch was about to begin."
+      },
+      {
+        "discovery": "city_archive_closure_seal",
+        "annotation": "A farewell. It marks the day when the work on the surface ended and the way down began."
+      },
+      {
+        "discovery": "expanse_steward_diving_alcove",
+        "annotation": "Left clean, with the lights on, when the watch in the deep went up to join the others."
+      },
+      {
+        "discovery": "expanse_root_beat_offset",
+        "annotation": "The clamp and the crystal disagree because the voices that hold the note are slowly losing it."
+      }
+    ],
+    "spoilerTier": 3
+  }
+]

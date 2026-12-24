@@ -3,7 +3,22 @@
   "id": "arrival_basin",
   "name": "Arrival Basin",
   "biome": "rock_basin",
-  "bounds": { "min": [-512, -64, -128], "max": [128, 128, 384] },
-  "adjacent": ["submerged_ruins", "silent_city"],
+  "bounds": {
+    "min": [-768, -96, -768],
+    "max": [768, 160, 768]
+  },
+  "patches": [
+    [-190, 130, 178],
+    [-60, 30, 150],
+    [-300, 40, 120],
+    [-330, 260, 120],
+    [-120, 290, 130],
+    [40, 270, 95],
+    [72, 0, 100],
+    [-420, 120, 60],
+    [-560, 470, 70],
+    [-650, 430, 60]
+  ],
+  "adjacent": ["submerged_ruins", "silent_city", "drowned_expanse", "the_fracture", "the_hollow"],
   "spawn": [16, 8, 80]
 }

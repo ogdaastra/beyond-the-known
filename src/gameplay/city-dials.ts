@@ -19,8 +19,18 @@ type Show = (values: readonly number[], solved: boolean, now: boolean) => void;
 interface Setting {
   readonly puzzle: string;
   readonly goal: readonly number[];
+  /** Least and most that each one turns to. From 1 to 4 if left out. */
+  readonly range?: readonly [first: number, last: number];
+  /** Where they all stand at first, if that is not the least. */
+  readonly start?: number;
   /** The foot of each stand, and what the prompt calls it. */
   readonly stands: readonly { readonly at: Vec3; readonly name: string }[];
+  /** One more control, which only gives once all the others agree. */
+  readonly latch?: { readonly at: Vec3; readonly name: string; readonly stiff: string };
+  /** What the prompt says instead of a number. */
+  readonly label?: (value: number) => string;
+  /** Why nothing here moves any more, or null while it still does. */
+  readonly held?: () => string | null;
   /** Sounded at the stand for each position. */
   readonly cue: string;
   /** Said, and sounded at `heart`, once they agree. */
@@ -41,7 +51,10 @@ export class CityDials implements GameSystem {
   readonly id: string;
   readonly order = SYSTEM_ORDER.gameplay + 3;
   private readonly bank: ControlBank;
+  private readonly stands: Setting['stands'];
   private readonly targets;
+  /** Whether all but the latch are where they have to be. */
+  private readonly agree: () => number;
   private readonly cleanup: Unsubscribe[] = [];
 
   constructor(
@@ -49,19 +62,41 @@ export class CityDials implements GameSystem {
     private readonly interactions: Pick<InteractionSystem, 'register' | 'relabel'>,
   ) {
     this.id = setting.puzzle.replace(/^puz_/, '').replaceAll('_', '-');
-    this.bank = new ControlBank(1, 4, setting.goal);
-    this.targets = setting.stands.map((_, i) => entityId(`${setting.puzzle}_${String(i + 1)}`));
+    const { goal, range: [first, last] = [1, 4], start = first, latch } = setting;
+    // A latch is at the first stop until it is thrown, and then at the next.
+    this.bank = new ControlBank(first, last, latch ? [...goal, first + 1] : goal);
+    this.agree = this.bank.circuit(latch ? [...goal, first] : goal);
+    this.bank.restore(goal.map(() => start).concat(latch ? [first] : []));
+    this.stands = latch ? [...setting.stands, latch] : setting.stands;
+    this.targets = this.stands.map((_, i) => entityId(`${setting.puzzle}_${String(i + 1)}`));
   }
 
   get solved() {
     return this.bank.solved;
   }
 
+  private says(i: number): { readonly text: string; readonly blocked?: boolean } {
+    const { bank, setting, stands } = this;
+    const { name } = stands[i] ?? { name: '' };
+    if (bank.solved) return { text: `${name} · set`, blocked: true };
+    const held = setting.held?.();
+    if (held) return { text: held, blocked: true };
+    if (setting.latch && i === stands.length - 1)
+      return this.agree() < 0
+        ? { text: setting.latch.stiff, blocked: true }
+        : { text: `Throw ${name}` };
+    const value = bank.at(i);
+    const last = setting.range?.[1] ?? 4;
+    return {
+      text: `Turn ${name} · ${setting.label?.(value) ?? `${String(value)} of ${String(last)}`}`,
+    };
+  }
+
   init({ bus, physics, discovery }: Services) {
     if (this.cleanup.length) throw new Error('Dials already mounted');
-    const { setting, bank, targets } = this;
+    const { setting, bank, targets, stands } = this;
     const puzzle = puzzleId(setting.puzzle);
-    setting.stands.forEach(({ at: [x, y, z], name }, i) => {
+    stands.forEach(({ at: [x, y, z] }, i) => {
       const target = targets[i];
       if (!target) return;
       const handle = physics.addCollider({
@@ -74,19 +109,15 @@ export class CityDials implements GameSystem {
         () => {
           physics.removeCollider(handle);
         },
-        this.interactions.register(target, 'use', undefined, () =>
-          bank.solved
-            ? { text: `${name} · set`, blocked: true }
-            : { text: `Turn ${name} · ${String(bank.at(i))} of 4` },
-        ),
+        this.interactions.register(target, 'use', undefined, () => this.says(i)),
       );
     });
     this.repaint();
     this.cleanup.push(
       bus.on('interaction:performed', ({ target, verb }) => {
         const index = targets.indexOf(target);
-        const stand = setting.stands[index];
-        if (verb !== 'use' || !stand || !bank.advance(index)) return;
+        const stand = stands[index];
+        if (verb !== 'use' || !stand || this.says(index).blocked || !bank.advance(index)) return;
         const { solved } = bank;
         setting.show(bank.capture(), solved, false);
         this.interactions.relabel();

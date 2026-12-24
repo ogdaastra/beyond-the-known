@@ -160,8 +160,13 @@ export interface Ground {
 /** Rock that starts this far over a floor or an eye is a roof, and not the ground there. */
 export const OVER = 3.2;
 
+/** Metres up and down from which nothing can be in the way of a room. */
+const STOREYS = 40;
+
 export interface KeepOut {
   readonly at: readonly [number, number];
+  /** Its own level. Left out, it counts at any. */
+  readonly y?: number;
   readonly radius: number;
   /** What is there, in words for the player. */
   readonly reason?: string;
@@ -736,7 +741,9 @@ export class Habitats {
           return 'A dock needs open water in front of it.';
       }
     }
-    for (const { at, radius, reason, under } of this.keepOuts) {
+    for (const { at, y, radius, reason, under } of this.keepOuts) {
+      // There is land under the land, and what stands there is in nobody's way up here.
+      if (y !== undefined && Math.abs(y - base) > STOREYS) continue;
       const [lx, , lz] = frame.toLocal([at[0], 0, at[1]]);
       const [px, pz] = spin(lx - pose.x, lz - pose.z, -pose.angle);
       const gapX = Math.max(foot.x0 - px, 0, px - foot.x1);

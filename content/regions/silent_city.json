@@ -3,6 +3,17 @@
   "id": "silent_city",
   "name": "Silent City",
   "biome": "coastal_plateau",
-  "bounds": { "min": [128, -64, -128], "max": [512, 200, 384] },
-  "adjacent": ["arrival_basin", "submerged_ruins"]
+  "bounds": {
+    "min": [-768, -96, -768],
+    "max": [768, 240, 768]
+  },
+  "patches": [
+    [290, 110, 172],
+    [236, -40, 88],
+    [350, -40, 100],
+    [230, 290, 92],
+    [360, 280, 100],
+    [440, 120, 80]
+  ],
+  "adjacent": ["arrival_basin", "submerged_ruins", "drowned_expanse", "the_fracture"]
 }

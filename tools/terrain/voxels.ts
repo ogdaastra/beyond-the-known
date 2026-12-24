@@ -1,8 +1,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { face, smax, smin, type Piece } from './shapes';
-import { clamp, smooth } from './noise';
-import { TILE, type Land } from './world';
+import { clamp, noise, smooth } from './noise';
+import { TILE, type Land, type Tile } from './world';
 
 /** Points past the edge of a tile that it shares with its neighbours, for joins and shading. */
 export const RIM = 2;
@@ -12,7 +12,9 @@ const DEEPEST = 8;
 const PACK = 32767 / DEEPEST;
 
 export const cache = join(process.cwd(), 'node_modules/.cache/terrain');
-export const voxelFile = (x: number, z: number) => join(cache, `${x}_${z}.vox`);
+type Which = Pick<Tile, 'x' | 'z' | 'under'>;
+export const voxelFile = ({ x, z, under }: Which) =>
+  join(cache, `${x}_${z}${under ? '_under' : ''}.vox`);
 
 /** Signed distances for one tile, a metre apart. Below zero is rock. Ordered y, then z, then x. */
 export interface Voxels {
@@ -28,7 +30,8 @@ const WIDE = SPAN + 4;
 function survey(land: Land, ox: number, oz: number) {
   const height = new Float32Array(WIDE * WIDE),
     lean = new Float32Array(WIDE * WIDE),
-    bare = new Float32Array(WIDE * WIDE);
+    bare = new Float32Array(WIDE * WIDE),
+    worn = new Float32Array(WIDE * WIDE);
   for (let k = 0; k < WIDE; k++)
     for (let i = 0; i < WIDE; i++) {
       const x = ox + i - RIM,
@@ -40,16 +43,27 @@ function survey(land: Land, ox: number, oz: number) {
       const steep = Math.hypot(dx, dz);
       lean[at] = 1 / Math.sqrt(1 + steep * steep);
       bare[at] = clamp(smooth(steep, 0.75, 1.7) + (land.bare?.(x, z) ?? 0));
+      worn[at] = smooth(steep, 1.2, 2.6) * (land.worn?.(x, z) ?? 0);
     }
-  return { height, lean, bare };
+  return { height, lean, bare, worn };
 }
 
-export function carve(land: Land, tile: Land['tiles'][number]): Voxels {
+/** Metres that a cliff is worn back at this level: a thick soft bed between two hard ones. */
+function hollowed(x: number, y: number, z: number): number {
+  const level = (y + 7 * noise(x / 97, 15, z / 97) + 0.06 * x) / 23;
+  const part = level - Math.floor(level);
+  const deep = 4.4 + 2.6 * noise(x / 29, 16 + Math.floor(level), z / 29);
+  return deep * smooth(part, 0.3, 0.44) * (1 - smooth(part, 0.5, 0.72));
+}
+
+export function carve(land: Land, tile: Tile): Voxels {
   const ox = tile.x * TILE,
     oz = tile.z * TILE;
   const { low } = tile;
   const tall = tile.high - low + 1;
-  const { height, lean, bare } = survey(land, ox, oz);
+  const { height, lean, bare, worn } = survey(land, ox, oz);
+  const eaten = worn.some((v) => v > 0.02);
+  const CLOSE = eaten ? 9 : 5;
   const data = new Int16Array(SPAN * SPAN * tall);
   const local = land.pieces.filter(
     ({ box: [x0, , z0, x1, , z1] }) =>
@@ -61,6 +75,8 @@ export function carve(land: Land, tile: Land['tiles'][number]): Voxels {
     let d = (y - (height[at] ?? 0)) * (lean[at] ?? 1);
     const rock = bare[at] ?? 0;
     if (rock > 0.02 && Math.abs(d) < 5) d += rock * face(x, y, z);
+    const give = worn[at] ?? 0;
+    if (give > 0.02 && Math.abs(d) < 9) d += give * hollowed(x, y, z);
     for (const { add, k: soft, box, d: shape } of pieces) {
       const pad = soft + 5;
       if (
@@ -125,7 +141,7 @@ export function carve(land: Land, tile: Land['tiles'][number]): Voxels {
             if (v < 0 !== first < 0) crosses = true;
           }
         }
-        const close = crosses || least < 5;
+        const close = crosses || least < CLOSE;
         const pieces = piecesAt(i, k);
         for (let b = j; b < Math.min(tall, j + STEP); b++)
           for (let c = k; c < Math.min(SPAN, k + STEP); c++)
@@ -168,19 +184,19 @@ function pack(d: number): number {
 export const unpack = (v: number) => v / PACK;
 export { pack };
 
-export function save(x: number, z: number, { low, tall, data }: Voxels): void {
+export function save(tile: Which, { low, tall, data }: Voxels): void {
   mkdirSync(cache, { recursive: true });
   const head = Int32Array.of(low, tall);
   writeFileSync(
-    voxelFile(x, z),
+    voxelFile(tile),
     Buffer.concat([
       Buffer.from(head.buffer),
       Buffer.from(data.buffer, data.byteOffset, data.byteLength),
     ]),
   );
 }
-export function load(x: number, z: number): Voxels {
-  const file = readFileSync(voxelFile(x, z));
+export function load(tile: Which): Voxels {
+  const file = readFileSync(voxelFile(tile));
   const bytes = new Uint8Array(file).buffer;
   const [low = 0, tall = 0] = new Int32Array(bytes, 0, 2);
   return { low, tall, data: new Int16Array(bytes, 8) };

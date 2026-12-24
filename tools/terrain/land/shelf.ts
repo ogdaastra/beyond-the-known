@@ -1,4 +1,4 @@
-import { noise, rough, smooth } from '../noise';
+import { noise, smooth } from '../noise';
 import type { Line } from '../ground';
 import {
   blob,
@@ -9,15 +9,14 @@ import {
   passage,
   road,
   shaft,
-  type P2,
   type Piece,
 } from '../shapes';
-import { fallen, finShape, stack } from './parts';
+import { fallen, finShape } from './parts';
 
 /**
  * The sea north of the first region. A wide quiet shelf, eighteen to thirty metres down, that ends
  * in a drop. The old works lie in a bowl near the edge of it, behind a broken ring of tall rocks.
- * Past the edge the sea floor goes down in four great steps.
+ * What is past the edge is written in `far.ts` and `expanse.ts`.
  *
  * Reasons to go: a ring of rock with a still pool in it, far out in the west; a low bank of sand to
  * the east; and a round hole in the shelf that turns out to lead into the wall of the deep.
@@ -110,73 +109,6 @@ export function settle(x: number, z: number, y: number): number {
   return y;
 }
 
-/** How far the ground of the shelf reaches before it falls away. */
-const brink = (x: number) => -257 - 5 * noise(x / 60, 21, 0);
-/** Under everything out here, the floor of the deep. */
-export function floor(x: number, z: number, y: number): number {
-  const gone = smooth(brink(x) - z, 0, 9);
-  if (gone <= 0) return y;
-  const bottom = -318 + 4 * rough(x / 40, 22, z / 40);
-  return y + (bottom - y) * gone;
-}
-
-/** The front of each great step, from west to east. */
-const front = (points: readonly P2[]): P2[] => [[-560, -200], ...points, [160, -200]];
-const steps: readonly (readonly [level: number, edge: P2[]])[] = [
-  [
-    -81,
-    front([
-      [-540, -300],
-      [-350, -290],
-      [-306, -304],
-      [-262, -292],
-      [-226, -302],
-      [-176, -290],
-      [-140, -303],
-      [-104, -294],
-      [-60, -302],
-      [-20, -290],
-      [24, -304],
-      [66, -292],
-      [112, -300],
-      [160, -294],
-    ]),
-  ],
-  [
-    -160,
-    front([
-      [-540, -326],
-      [-340, -318],
-      [-290, -330],
-      [-240, -316],
-      [-190, -328],
-      [-150, -318],
-      [-100, -330],
-      [-52, -320],
-      [0, -331],
-      [52, -318],
-      [100, -328],
-      [160, -320],
-    ]),
-  ],
-  [
-    -244,
-    front([
-      [-540, -352],
-      [-330, -346],
-      [-280, -356],
-      [-220, -344],
-      [-170, -355],
-      [-112, -346],
-      [-60, -356],
-      [-6, -345],
-      [44, -355],
-      [96, -346],
-      [160, -354],
-    ]),
-  ],
-];
-
 /** Tall rocks round the works: [x, z, half length, half width, level, turn]. */
 const rocks: readonly (readonly [number, number, number, number, number, number])[] = [
   [-49, -174, 9, 3.4, 12, 0.35],
@@ -193,61 +125,8 @@ const rocks: readonly (readonly [number, number, number, number, number, number]
   [-42, -148, 6, 2.4, 3, 0.4],
 ];
 
-export function pieces(open: (x: number, z: number) => number): Piece[] {
+export function pieces(height: (x: number, z: number) => number): Piece[] {
   const list: Piece[] = [];
-  const deepest = (x: number, z: number) => floor(x, z, open(x, z));
-
-  // ---- The steps down, each one undercut where the rock is soft. ----
-  list.push(
-    mesa(
-      front([
-        [-540, -266],
-        [-340, -258],
-        [-286, -272],
-        [-226, -262],
-        [-172, -274],
-        [-124, -262],
-        [-70, -270],
-        [-20, -262],
-        [40, -272],
-        [92, -262],
-        [160, -268],
-      ]),
-      {
-        top: (x, z) => open(x, Math.max(z, -262)) - 0.8,
-        foot: -100,
-        soft: [
-          [-44, 5, 5],
-          [-66, 4, 6],
-        ],
-        wander: 1.1,
-      },
-    ),
-    ...steps.map(([level, edge], i) =>
-      mesa(edge, {
-        top: (x, z) => level + 2.4 * noise(x / 31, 23 + i, z / 31),
-        foot: level - 96,
-        soft: [
-          [level - 16, 4, 5],
-          [level - 46, 7, 6],
-        ],
-        wander: 1.2,
-        steep: 0.09,
-        paint: 'rock',
-      }),
-    ),
-  );
-  // Mountains that stand in the deep. Some of them nearly reach the light.
-  for (const [x, z, r, top] of [
-    [-66, -318, 20, -9],
-    [-10, -340, 19, 11],
-    [-112, -342, 20, -26],
-    [-250, -338, 21, -40],
-    [66, -334, 18, -58],
-    [-330, -340, 18, -96],
-  ] as const)
-    list.push(stack([x, z], r, { top, foot: -324, steep: 0.03, soft: [[top - 12, 3, 3]] }));
-
   // ---- Two islands with a deep gate between them: the way down from the works. ----
   list.push(
     mesa(
@@ -492,7 +371,7 @@ export function pieces(open: (x: number, z: number) => number): Piece[] {
   );
   list.push(
     ...fallen(
-      deepest,
+      height,
       [
         [-90, -160],
         [-60, -200],
@@ -504,7 +383,7 @@ export function pieces(open: (x: number, z: number) => number): Piece[] {
       9,
     ),
     ...fallen(
-      deepest,
+      height,
       [
         [56, -170],
         [66, -204],
@@ -516,7 +395,7 @@ export function pieces(open: (x: number, z: number) => number): Piece[] {
       7,
     ),
     ...fallen(
-      deepest,
+      height,
       [
         [-286, -200],
         [-258, -226],
@@ -529,7 +408,7 @@ export function pieces(open: (x: number, z: number) => number): Piece[] {
       6,
     ),
     ...fallen(
-      deepest,
+      height,
       [
         [-170, -190],
         [-134, -200],

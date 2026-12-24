@@ -171,7 +171,7 @@ export const alcoves: readonly { readonly at: Vec3; readonly turn: number }[] = 
   ...[239, 244, 249, 254, 259].map((x) => ({ at: [x, COURT, 157.6] as Vec3, turn: Math.PI / 2 })),
 ];
 /** One bench, one cradle, and nothing else. `turn` 0 faces +X. */
-function alcove(m: Mason, [x, y, z]: Vec3, turn: number) {
+export function alcove(m: Mason, [x, y, z]: Vec3, turn: number) {
   const cos = Math.cos(turn);
   const sin = Math.sin(turn);
   const put = (u: number, h: number, v: number): Vec3 => [

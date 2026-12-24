@@ -1,0 +1,454 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "expanse_abyssal_pylon_heads",
+    "region": "drowned_expanse",
+    "type": "structure",
+    "title": "Pylons in the Drop",
+    "observation": "Towers of dark stone and brown metal stand up out of the deep beside the drop. Each is ribbed on eight sides and collared every twenty metres. The scanner follows this one down for a hundred and forty metres without finding its foot.",
+    "trigger": "scan",
+    "location": {
+      "position": [-63.6, -46.9, -298],
+      "radius": 11
+    },
+    "chapter": 6,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 6,
+      "order": 30,
+      "motif": [4, 2, 0],
+      "heading": "No Foot to It",
+      "body": "The wall of the shelf goes down out of the light, and the pylon goes down beside it, collar after collar, each one smaller than the last until there is nothing left to see but the idea of it.",
+      "caption": "Water ticks against cold metal."
+    },
+    "relatedDiscoveries": ["expanse_tension_anchor_collars", "expanse_steward_diving_alcove"],
+    "reveals": ["pat_downward_orientation", "pat_crust_bracing_strata"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_abyssal_looms",
+    "region": "drowned_expanse",
+    "type": "organism",
+    "title": "Abyssal Loom",
+    "observation": "An animal thirty metres long, nearly all of it a curtain of clear threads. It swims a slow round at one depth and strains the water as it goes. Whenever the deep beat peaks, the whole curtain folds and opens again.",
+    "trigger": "scan",
+    "chapter": 6,
+    "relatedDiscoveries": [
+      "expanse_trench_signal_surge",
+      "fracture_still_motes",
+      "hollow_chorus_blooms"
+    ],
+    "reveals": ["pat_liquid_coupling", "pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_trench_signal_surge",
+    "region": "drowned_expanse",
+    "type": "signal",
+    "title": "The Beat Below a Hundred Metres",
+    "observation": "Past a hundred metres down, the receiver needs no tuning. The twelve-second beat fills the water from wall to wall with every overtone clear. Turned about, the needle points along the floor of the deep and in under the land to the south.",
+    "trigger": "listen",
+    "location": {
+      "position": [-66, -107.3, -340],
+      "radius": 9
+    },
+    "chapter": 6,
+    "storyMoment": {
+      "kind": "listen",
+      "chapter": 6,
+      "order": 31,
+      "motif": [0, 2, 4],
+      "heading": "All of It at Once",
+      "body": "What was a mutter in the rock at the landing is a chord here. It arrives through the chest before it reaches the ears, stays for as long as a held breath, and goes away to the south.",
+      "caption": "A full chord swells and fades."
+    },
+    "relatedDiscoveries": ["expanse_abyssal_looms"],
+    "reveals": ["pat_liquid_coupling", "pat_radial_pulse_sync"],
+    "prerequisites": ["basin_subterranean_hum"],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_silt_weaver_rims",
+    "region": "drowned_expanse",
+    "type": "organism",
+    "title": "Silt Weavers",
+    "observation": "Chalky tubes as thick as a finger, laid in fans across the stone of the pylon, with a feathered head drawing in and out of each. The fans end in a line as straight as a ruled one, a hand from the metal. Nothing grows past it.",
+    "trigger": "scan",
+    "location": {
+      "position": [-119.5, -138.9, -383.5],
+      "radius": 9
+    },
+    "chapter": 6,
+    "relatedDiscoveries": [
+      "expanse_tension_anchor_collars",
+      "expanse_pressure_bell_valves",
+      "expanse_pristine_trench_conduit"
+    ],
+    "reveals": ["pat_selective_persistence", "pat_liquid_coupling"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_upward_radial_current",
+    "region": "drowned_expanse",
+    "type": "phenomenon",
+    "title": "Warm Water, Rising",
+    "observation": "A slow swell of warm water comes up from the floor of the deep, holds, and sinks back. It keeps the same time as the rock pools on the shore of the first bay, four hundred metres away.",
+    "trigger": "proximity",
+    "location": {
+      "position": [-64, -176, -372],
+      "radius": 17
+    },
+    "chapter": 6,
+    "relatedDiscoveries": ["expanse_warm_vent_luminance"],
+    "reveals": ["pat_radial_pulse_sync", "pat_hollow_mass_anomaly"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_steward_diving_alcove",
+    "region": "drowned_expanse",
+    "type": "structure",
+    "title": "A Bench Under a Bell",
+    "observation": "A domed bell holds air against the side of the pylon, seventy metres under the sea. Inside it are a ring to stand on, a row of small lights, and one stone bench cut for one person. The bench has the same height and width as those in the city.",
+    "trigger": "scan",
+    "location": {
+      "position": [-67.5, -71, -298.6],
+      "radius": 5
+    },
+    "chapter": 6,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 6,
+      "order": 32,
+      "motif": [2, 1, 0],
+      "heading": "Room for One",
+      "body": "There is air in here, cold and clean. There is a floor two paces wide, and one seat with its back to the pylon. Whoever sat here looked straight out into the dark water, and shared the bell with nobody.",
+      "caption": "Water laps under a dome."
+    },
+    "relatedDiscoveries": ["expanse_abyssal_pylon_heads", "fracture_ridge_steward_alcove"],
+    "reveals": ["pat_absence_of_dwellings", "pat_liquid_coupling"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_pressure_bell_valves",
+    "region": "drowned_expanse",
+    "type": "structure",
+    "title": "Two Valves and Two Tubes",
+    "observation": "Two stands in the bell each let water into an upright tube behind them, in four even steps. As the levels change, the hum in the pylon beats faster or slower. At one pair of levels it stops beating and holds a single note.",
+    "trigger": "interact",
+    "location": {
+      "position": [-117.5, -131.7, -388],
+      "radius": 6
+    },
+    "chapter": 6,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 6,
+      "order": 33,
+      "motif": [0, 4, 2],
+      "heading": "In Tune",
+      "body": "The two notes lean together and lock. Light runs down the ribs, collar by collar, far past where the lamp gives out, and the water outside begins very slowly to turn.",
+      "caption": "Two notes close into one."
+    },
+    "relatedDiscoveries": ["expanse_tension_anchor_collars", "expanse_silt_weaver_rims"],
+    "reveals": ["pat_liquid_coupling", "pat_crust_bracing_strata"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_tension_anchor_collars",
+    "region": "drowned_expanse",
+    "type": "structure",
+    "title": "Collars Under Strain",
+    "observation": "The collars low on the pylon are being pulled, not pressed. The scanner reads every bolt in them as stretched along its length, by the same amount, downwards. The stone between two collars is close to coming apart, and is held.",
+    "trigger": "scan",
+    "location": {
+      "position": [-116.8, -209.9, -388],
+      "radius": 9
+    },
+    "chapter": 6,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 6,
+      "order": 34,
+      "motif": [1, 0, 3],
+      "heading": "Pulled Tight",
+      "body": "Lay a hand on it and it sings, the way a rope does with a ship on the end of it. Whatever this tower is doing down here, it is not holding anything up.",
+      "caption": "Metal creaks under load."
+    },
+    "relatedDiscoveries": [
+      "expanse_abyssal_pylon_heads",
+      "expanse_shell_curvature_glyphs",
+      "expanse_accretion_sequence_table",
+      "expanse_thin_floor_sonar",
+      "expanse_pressure_bell_valves",
+      "expanse_silt_weaver_rims"
+    ],
+    "reveals": ["pat_crust_bracing_strata", "pat_downward_orientation"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_thin_floor_sonar",
+    "region": "drowned_expanse",
+    "type": "phenomenon",
+    "title": "An Echo from Under the Land",
+    "observation": "A ping sent along the floor of the deep to the north dies away in mud and rock. Sent south, in under the land, it goes through two hundred metres of stone and comes back late, long and hollow, with the ring of a very large space full of air.",
+    "trigger": "scan",
+    "location": {
+      "position": [-84, -318.9, -372],
+      "radius": 8
+    },
+    "chapter": 6,
+    "storyMoment": {
+      "kind": "listen",
+      "chapter": 6,
+      "order": 35,
+      "motif": [3, 1, 0],
+      "heading": "What Came Back",
+      "body": "Click. Then nothing, for long enough to doubt it. Then a sound like a door closing at the far end of a cathedral, and closing, and closing.",
+      "caption": "A long hollow echo returns."
+    },
+    "relatedDiscoveries": [
+      "expanse_seabed_gravity_hold",
+      "expanse_warm_vent_luminance",
+      "expanse_accretion_sequence_table",
+      "expanse_tension_anchor_collars"
+    ],
+    "reveals": ["pat_hollow_mass_anomaly", "pat_pre_accretion_age"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_seabed_gravity_hold",
+    "region": "drowned_expanse",
+    "type": "phenomenon",
+    "title": "A Plumb Line at the Bottom",
+    "observation": "At the lowest place reached so far the scale reads 9.8, the same as at the landing. The plumb line hangs a little out of true. It leans to the south, towards the wall, by about the width of a thumb in a metre.",
+    "trigger": "scan",
+    "location": {
+      "position": [-123, -311.7, -358],
+      "radius": 7
+    },
+    "chapter": 6,
+    "relatedDiscoveries": [
+      "expanse_thin_floor_sonar",
+      "expanse_root_beat_offset",
+      "expanse_abyssal_harmonic_gate"
+    ],
+    "reveals": ["pat_hollow_mass_anomaly"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_shell_curvature_glyphs",
+    "region": "drowned_expanse",
+    "type": "symbol",
+    "title": "A Ring Held by Pins",
+    "observation": "A slab by the way in shows two circles, one just inside the other, like the skin of a fruit cut through. Eight pins go through that skin all the way round. In the middle, touching nothing, are two smaller rings.",
+    "trigger": "read",
+    "location": {
+      "position": [-111.7, -311, -365.2],
+      "radius": 5
+    },
+    "chapter": 6,
+    "relatedDiscoveries": [
+      "expanse_tension_anchor_collars",
+      "expanse_accretion_sequence_table",
+      "expanse_root_beat_offset"
+    ],
+    "reveals": ["pat_crust_bracing_strata", "pat_pre_accretion_age"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_pristine_trench_conduit",
+    "region": "drowned_expanse",
+    "type": "artifact",
+    "title": "Vanes in the Jet",
+    "observation": "Warm water roars out of a round opening in the wall of the deep, between six metal vanes. The rock round it has been worn into flutes as deep as an arm. The edges of the vanes are still sharp, and there is no crust on them.",
+    "trigger": "scan",
+    "location": {
+      "position": [-97.7, -168.9, -331.9],
+      "radius": 9
+    },
+    "chapter": 6,
+    "relatedDiscoveries": ["expanse_silt_weaver_rims"],
+    "reveals": ["pat_selective_persistence"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_fused_pillow_basalt",
+    "region": "drowned_expanse",
+    "type": "phenomenon",
+    "title": "Lava Moulded Round Something",
+    "observation": "Pillow lava, the kind that sets in water, is heaped round the foot of a crystal shaft. The skin of each pillow is pressed to the facets of the crystal and carries a print of them. There is no gap, no tool mark, and no break in the crystal.",
+    "trigger": "scan",
+    "location": {
+      "position": [-107.8, -312, -342.6],
+      "radius": 6
+    },
+    "chapter": 6,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 6,
+      "order": 36,
+      "motif": [4, 3, 1],
+      "heading": "The Print of a Facet",
+      "body": "The lava came down soft and closed round the shaft as dough does round a finger. It cooled there. The marks of the crystal are in the stone, and there are no marks of the stone in the crystal.",
+      "caption": "A warm hum in the rock."
+    },
+    "relatedDiscoveries": ["expanse_crystalline_core_roots", "expanse_abyssal_harmonic_gate"],
+    "reveals": ["pat_pre_accretion_age"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_crystalline_core_roots",
+    "region": "drowned_expanse",
+    "type": "structure",
+    "title": "Shafts the Colour of Honey",
+    "observation": "Gold-green shafts two and three metres thick lean out of the floor and go on through the roof. In section they are part mineral, part something with cells. Rings of brown metal are clamped round them, and none of the clamps goes in.",
+    "trigger": "scan",
+    "location": {
+      "position": [-110.4, -307.4, -351],
+      "radius": 9
+    },
+    "chapter": 6,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 6,
+      "order": 37,
+      "motif": [0, 1, 4],
+      "heading": "Neither Stone nor Wood",
+      "body": "They come up out of the rock and go away into the rock, and for the length of this one room they can be seen. Light climbs through them from the south side, slowly, once in every beat.",
+      "caption": "A deep chord climbs and fades."
+    },
+    "relatedDiscoveries": ["expanse_fused_pillow_basalt", "expanse_accretion_sequence_table"],
+    "reveals": ["pat_pre_accretion_age", "pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_accretion_sequence_table",
+    "region": "drowned_expanse",
+    "type": "record",
+    "title": "Four Slabs in a Row",
+    "observation": "The first slab shows a many-sided shape alone in an empty field. In the second, dust hangs round it. In the third, a skin has closed round the dust, with waves on it. In the fourth, spikes have been added to the skin, and nothing else is new.",
+    "trigger": "read",
+    "location": {
+      "position": [-132.9, -310.7, -342],
+      "radius": 7
+    },
+    "chapter": 6,
+    "storyMoment": {
+      "kind": "read",
+      "chapter": 6,
+      "order": 38,
+      "motif": [2, 3, 4],
+      "heading": "In This Order",
+      "body": "A shape with nothing round it. The shape, and dust. The shape, a shell, a sea. The shape, the shell, the sea, and last of all a ring of short straight spikes, cut deeper than the rest, as if by whoever cut the slab.",
+      "caption": "Grit shifts on a still floor."
+    },
+    "relatedDiscoveries": [
+      "expanse_thin_floor_sonar",
+      "expanse_tension_anchor_collars",
+      "expanse_crystalline_core_roots",
+      "expanse_shell_curvature_glyphs"
+    ],
+    "reveals": ["pat_pre_accretion_age", "pat_crust_bracing_strata"],
+    "prerequisites": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_warm_vent_luminance",
+    "region": "drowned_expanse",
+    "type": "phenomenon",
+    "title": "Light in the Floor of the Deep",
+    "observation": "No daylight comes down this far, but the floor is not dark. Splinters of clear yellow crystal stand up through the mud, and light goes through all of them together, from the south to the north, once in twelve seconds.",
+    "trigger": "proximity",
+    "location": {
+      "position": [-74, -314, -404],
+      "radius": 26
+    },
+    "chapter": 6,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 6,
+      "order": 39,
+      "motif": [4, 0, 2],
+      "heading": "A Slow Tide of Light",
+      "body": "With the lamp off it takes a while. Then it is there: a glow the colour of late afternoon that comes in along the bottom, passes underneath, and goes on out into the dark ahead.",
+      "caption": "A long, low swell."
+    },
+    "relatedDiscoveries": ["expanse_thin_floor_sonar", "expanse_upward_radial_current"],
+    "reveals": ["pat_hollow_mass_anomaly", "pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_root_beat_offset",
+    "region": "drowned_expanse",
+    "type": "signal",
+    "title": "Two Notes That Do Not Meet",
+    "observation": "With the receiver held against a clamp there is one steady note. Held against the crystal inside the clamp there is another, a hair lower. Together they beat against each other, slowly, and the time from one beat to the next is getting shorter.",
+    "trigger": "listen",
+    "location": {
+      "position": [-110, -310.5, -348.2],
+      "radius": 6
+    },
+    "chapter": 6,
+    "relatedDiscoveries": ["expanse_shell_curvature_glyphs", "expanse_seabed_gravity_hold"],
+    "reveals": ["pat_radial_pulse_sync"],
+    "prerequisites": ["basin_subterranean_hum"],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_abyssal_harmonic_gate",
+    "region": "drowned_expanse",
+    "type": "structure",
+    "title": "Three Rings in the Rock",
+    "observation": "Three metal rings, one inside the other, are set in the south wall round a door of two leaves. A stand in front of each turns it by quarters, and each quarter gives a note. The door is cut to open from this side and from the other.",
+    "trigger": "interact",
+    "location": {
+      "position": [-120, -311.3, -335],
+      "radius": 8
+    },
+    "chapter": 6,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 6,
+      "order": 40,
+      "motif": [0, 2, 4],
+      "heading": "The Door Comes Apart",
+      "body": "Three notes, one standing on another. The seam down the middle of the door fills with bubbles, and the two halves go away into the rock on either side as if they weighed nothing.",
+      "caption": "Three notes, then rushing water."
+    },
+    "relatedDiscoveries": ["expanse_seabed_gravity_hold", "expanse_fused_pillow_basalt"],
+    "reveals": ["pat_liquid_coupling", "pat_dual_coupler_symmetry"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  }
+]

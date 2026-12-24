@@ -2,9 +2,11 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  Group,
   Mesh,
   MeshLambertMaterial,
   type Material,
+  type Object3D,
 } from 'three';
 import type { ColliderHandle, GameServices, Vec2, Vec3 } from '../../contracts';
 
@@ -396,6 +398,41 @@ export function stone(emissive = 0x14121c): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive });
   material.defines = { BTK_STONE: 1, BTK_HEWN: 1 };
   return material;
+}
+
+/** Gathers loose stone into one object that can be moved about. */
+export class Loose {
+  readonly group = new Group();
+  private readonly off: () => void;
+  constructor(
+    name: string,
+    { physics }: CityServices,
+    lay: (m: Mason) => void,
+    material = stone(),
+  ) {
+    const m = new Mason();
+    lay(m);
+    this.group.name = name;
+    // It carries no shell of its own: whoever moves it says where it is solid.
+    this.off = m.build(
+      name,
+      {
+        physics: { ...physics, addCollider: () => ({ id: -1 }), removeCollider: () => undefined },
+        render: {
+          add: (object: Object3D) => {
+            this.group.add(object);
+          },
+          remove: (object: Object3D) => {
+            this.group.remove(object);
+          },
+        },
+      } as unknown as CityServices,
+      material,
+    );
+  }
+  dispose() {
+    this.off();
+  }
 }
 
 /** Is a point inside a shape, and at least `inset` metres from its edge? */

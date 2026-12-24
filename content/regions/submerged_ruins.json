@@ -3,6 +3,21 @@
   "id": "submerged_ruins",
   "name": "Submerged Ruins",
   "biome": "submerged_ruins",
-  "bounds": { "min": [-512, -128, -256], "max": [256, 64, -128] },
-  "adjacent": ["arrival_basin", "drowned_expanse", "silent_city"]
+  "bounds": {
+    "min": [-768, -160, -768],
+    "max": [768, 64, 768]
+  },
+  "patches": [
+    [0, -196, 62],
+    [-130, -190, 62],
+    [-260, -190, 68],
+    [-390, -190, 66],
+    [110, -190, 60],
+    [210, -196, 52],
+    [-420, -90, 40],
+    [600, 40, 118],
+    [640, 180, 80],
+    [660, -90, 80]
+  ],
+  "adjacent": ["arrival_basin", "drowned_expanse", "silent_city", "the_fracture"]
 }

@@ -24,7 +24,8 @@ export class TileLoader {
   private next = 0;
   private closed: Error | null = null;
 
-  constructor(private readonly tileUrl: (chunk: Chunk) => string | null) {
+  /** Everything to be loaded for a square: the land, and any that lies under it. */
+  constructor(private readonly tileUrls: (chunk: Chunk) => readonly string[]) {
     this.worker.onmessage = ({ data }: MessageEvent<TileReply>) => {
       const waiting = this.pending.get(data.id);
       this.pending.delete(data.id);
@@ -40,10 +41,14 @@ export class TileLoader {
   }
 
   /** Pass directly to ChunkStream. Only charted chunks have a file. */
-  readonly prepare = (chunk: Chunk): Promise<TerrainTile | null> => {
+  readonly prepare = (chunk: Chunk): Promise<readonly TerrainTile[] | null> => {
     if (this.closed) return Promise.reject(this.closed);
-    const url = this.tileUrl(chunk);
-    if (url === null) return Promise.resolve(null);
+    const urls = this.tileUrls(chunk);
+    if (!urls.length) return Promise.resolve(null);
+    return Promise.all(urls.map((url) => this.fetch(chunk, url)));
+  };
+
+  private fetch(chunk: Chunk, url: string): Promise<TerrainTile> {
     return new Promise((resolve, reject) => {
       const id = this.next++;
       this.pending.set(id, { resolve, reject });
@@ -53,7 +58,7 @@ export class TileLoader {
         coarse: chunk.lod !== 'full',
       } satisfies TileRequest);
     });
-  };
+  }
 
   dispose(): void {
     this.close(new Error('Terrain loader closed'));

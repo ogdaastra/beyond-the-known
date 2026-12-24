@@ -13,6 +13,7 @@ import {
 } from './stone-forms';
 import { below, between, kept, rooting, shade, type Kind } from './kind';
 import { character } from './character';
+import { farKinds } from './far-kinds';
 
 const onLand: readonly Kind[] = [
   {
@@ -801,6 +802,7 @@ export const kinds: readonly Kind[] = [
   ...onLand,
   ...inSea.map((kind): Kind => ({ ...kind, sea: true })),
   ...character,
+  ...farKinds,
 ];
 
 export type { Kind, Spot } from './kind';

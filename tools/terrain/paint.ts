@@ -1,5 +1,8 @@
 import type { Kind } from '../../src/world/terrain/tile-file';
 import { clamp, mix, noise, rough, smooth } from './noise';
+import { beyond, coast, near } from './land/far';
+import { share } from './land/hollow';
+import { SEA } from '../../src/world/hollow/plan';
 import type { Paint } from './shapes';
 
 type Rgb = readonly [number, number, number];
@@ -49,6 +52,37 @@ const east = {
   silt: hex(0x8f8fb0),
 };
 
+/** Iron in the sheets of the south, bruised where they slid over each other. */
+const red = {
+  dust: hex(0xb27a60),
+  pale: hex(0xd3a07c),
+  face: hex(0x95594c),
+  bruise: hex(0x432f37),
+  vein: hex(0xc9805c),
+  growth: hex(0xc49763),
+  sand: hex(0xc79c7c),
+  bed: hex(0x7b5a58),
+  silt: hex(0xb08a78),
+};
+const abyss = {
+  ground: hex(0x48767e),
+  silt: hex(0x9fb795),
+  face: hex(0x35505c),
+  vein: hex(0x6c8f8e),
+  deep: hex(0x2d4354),
+};
+/** Inside, where nothing has ever weathered. */
+const inner = {
+  face: hex(0x4c4944),
+  mass: hex(0x2c2e36),
+  vein: hex(0x8b7f62),
+  ground: hex(0x5f5a4d),
+  growth: hex(0x899c68),
+  sand: hex(0xa39b7e),
+  bed: hex(0x4f5f56),
+  silt: hex(0x9aa67c),
+};
+
 export interface Spot {
   readonly x: number;
   readonly y: number;
@@ -86,9 +120,33 @@ export function paintAt({ x, y, z, up, damp, open, paint, strength }: Spot): [Ki
     violet = lerp(violet, east.crust, 0.4 * smooth(up, 0.35, 0.8) * open);
     stone = lerp(stone, violet, far);
   }
+  // The later regions, each with rock of its own.
+  const rust = (1 - near(x, z)) * (1 - smooth(coast(x, z) + 7 * patch, 6, 34));
+  const under = share(x, y, z);
+  const deep = (1 - under) * smooth(-y + 5 * patch, 30, 62) * smooth(beyond(x, z), -44, -10);
+  if (rust > 0) {
+    let iron = lerp(red.face, red.bruise, smooth(series, 0.42, 0.78));
+    iron = lerp(iron, red.vein, soft * 0.6 * smooth(series, 0.2, 0.6));
+    iron = lerp(iron, red.growth, 0.3 * smooth(patch + 0.5 * fleck, 0.25, 0.9) * open);
+    iron = lerp(iron, red.pale, 0.42 * smooth(up, 0.35, 0.8) * open);
+    stone = lerp(stone, iron, rust);
+  }
+  if (deep > 0) {
+    let cold = lerp(abyss.face, abyss.deep, smooth(series, 0.35, 0.7));
+    cold = lerp(cold, abyss.vein, soft * 0.5);
+    stone = lerp(stone, cold, deep);
+  }
+  if (under > 0) {
+    let old = lerp(inner.face, inner.mass, smooth(series, 0.3, 0.7));
+    // Bright threads run through it, like the ones that hold up what hangs in the middle.
+    const thread = 1 - smooth(Math.abs(noise(x / 13, y / 17, z / 13)), 0.02, 0.075);
+    old = lerp(old, inner.vein, 0.75 * thread + 0.25 * soft);
+    old = lerp(old, inner.growth, 0.4 * smooth(patch + 0.4 * fleck, 0.1, 0.8) * smooth(up, 0, 0.6));
+    stone = lerp(stone, old, under);
+  }
   const drip = smooth(noise(x / 2.1, y / 17, z / 2.1), 0.15, 0.55);
   stone = lerp(stone, colours.damp, 0.5 * drip * (1 - up) * mix(0.35, 1, damp));
-  stone = lerp(stone, colours.cave, 0.45 * inside);
+  stone = lerp(stone, colours.cave, 0.45 * inside * (1 - 0.8 * Math.max(under, deep, rust)));
 
   let kind: Kind = 'soil';
   let ground: Rgb = lerp(colours.soil, colours.sand, smooth(patch, -0.5, 0.7));
@@ -98,18 +156,36 @@ export function paintAt({ x, y, z, up, damp, open, paint, strength }: Spot): [Ki
     dust = lerp(dust, east.growth, 0.55 * smooth(-patch + 0.4 * fleck, -0.2, 0.7) * open);
     ground = lerp(ground, dust, far);
   }
-  if (damp > 0.35) {
-    ground = lerp(ground, colours.moss, 0.85 * smooth(damp + 0.2 * fleck, 0.3, 0.75) * open);
+  if (rust > 0) {
+    let grit = lerp(red.dust, red.pale, 0.7 * smooth(patch, -0.4, 0.7));
+    grit = lerp(grit, red.growth, 0.75 * smooth(-patch + 0.4 * fleck, -0.1, 0.7) * open);
+    ground = lerp(ground, grit, rust);
+  }
+  if (under > 0) {
+    const turf = lerp(inner.ground, inner.growth, 0.9 * smooth(patch + 0.4 * fleck, -0.45, 0.5));
+    ground = lerp(ground, turf, under);
+  }
+  if (damp > 0.35 && under < 0.5) {
+    ground = lerp(
+      ground,
+      rust > 0.5 ? red.growth : colours.moss,
+      0.85 * smooth(damp + 0.2 * fleck, 0.3, 0.75) * open,
+    );
     if (damp > 0.5) kind = 'moss';
   }
-  const beach = (1 - smooth(y + 0.8 * fleck, 2.2, 4.4)) * (1 - inside);
+  /** Metres above the sea that this place has. */
+  const over = under > 0.5 ? y - SEA : y;
+  const beach = (1 - smooth(over + 0.8 * fleck, 2.2, 4.4)) * (1 - inside);
   if (beach > 0) {
     const sand = lerp(colours.sand, colours.pale, smooth(patch, -0.2, 0.8));
-    ground = lerp(ground, lerp(sand, east.crust, 0.6 * far), beach);
+    const own = lerp(lerp(sand, east.crust, 0.6 * far), red.sand, 0.8 * rust);
+    ground = lerp(ground, lerp(own, inner.sand, under), beach);
     if (beach > 0.5) kind = 'sand';
   }
   if (inside > 0.45) {
-    ground = lerp(ground, lerp(colours.cave, colours.gravel, smooth(patch, -0.4, 0.5)), inside);
+    const grit = lerp(colours.cave, colours.gravel, smooth(patch, -0.4, 0.5));
+    const own = lerp(grit, inner.ground, under);
+    ground = lerp(ground, lerp(lerp(own, red.bruise, 0.5 * rust), abyss.ground, deep), inside);
     kind = 'cave';
   }
   if (paint !== 'none' && strength > 0) {
@@ -127,24 +203,26 @@ export function paintAt({ x, y, z, up, damp, open, paint, strength }: Spot): [Ki
     ground = lerp(ground, tone, strength);
     if (strength > 0.5) kind = name;
   }
-  if (y < 0.9) {
+  if (over < 0.9) {
     // The edge of the sea, and everything under it.
-    const wet = 1 - smooth(y + 0.25 * fleck, 0.05, 0.9);
+    const wet = 1 - smooth(over + 0.25 * fleck, 0.05, 0.9);
     ground = lerp(ground, colours.wetSand, 0.75 * wet);
     stone = lerp(stone, colours.damp, 0.6 * wet);
   }
-  if (y < 0) {
-    const under = smooth(-y, 0.2, 6);
+  if (over < 0) {
+    const sunk = smooth(-over, 0.2, 6);
     const ripple = Math.sin(0.64 * z - 0.31 * x + 2 * patch + y * 0.47);
-    ground = lerp(
-      ground,
-      lerp(colours.bed, colours.silt, smooth(ripple, -0.35, 0.97)),
-      under * 0.85,
-    );
-    stone = lerp(stone, lerp(colours.basalt, colours.weed, smooth(patch, -0.1, 0.8)), under * 0.7);
-    ground = lerp(ground, lerp(east.bed, east.silt, smooth(ripple, -0.3, 1)), 0.7 * under * far);
-    stone = lerp(stone, east.bed, 0.5 * under * far);
-    ground = lerp(ground, colours.deep, 0.6 * smooth(-y, 24, 60));
+    const mine = (bed: Rgb, silt: Rgb) => lerp(bed, silt, smooth(ripple, -0.35, 0.97));
+    let floor = mine(colours.bed, colours.silt);
+    floor = lerp(floor, mine(east.bed, east.silt), 0.75 * far);
+    floor = lerp(floor, mine(red.bed, red.silt), 0.8 * rust);
+    floor = lerp(floor, colours.deep, 0.6 * smooth(-y, 24, 60));
+    floor = lerp(floor, lerp(mine(abyss.ground, abyss.silt), abyss.deep, smooth(-y, 90, 300) * 0.6), deep);
+    floor = lerp(floor, mine(inner.bed, inner.silt), under);
+    ground = lerp(ground, floor, sunk * 0.88);
+    const weed = lerp(colours.basalt, colours.weed, smooth(patch, -0.1, 0.8));
+    stone = lerp(stone, weed, sunk * 0.7 * (1 - Math.max(deep, under, 0.7 * rust)));
+    stone = lerp(stone, east.bed, 0.5 * sunk * far * (1 - deep));
     if (kind === 'soil' || kind === 'moss') kind = 'sand';
   }
   if (rock > 0.5) kind = inside > 0.45 ? 'cave' : 'rock';

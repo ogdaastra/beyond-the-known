@@ -1,0 +1,18 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "puz_expanse_pressure_bell",
+    "region": "drowned_expanse",
+    "mechanism": "Two valves in the upper bell of the middle pylon, each cycling positions 1..4. At [3, 4] the water columns bring the pylon into resonance: light runs down it, and a slow current starts to turn round it that carries divers down one side and up the other. No insight is checked.",
+    "explainedBy": ["ins_abyssal_tension_anchors"],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "puz_expanse_abyssal_gate",
+    "region": "drowned_expanse",
+    "mechanism": "Three rings round the door in the south wall of the root vault, each cycling positions 1..4. At [2, 3, 4] the door parts and the drowned way into the hollow is open. No insight is checked.",
+    "explainedBy": ["ins_older_than_the_rock"],
+    "spoilerTier": 2
+  }
+]

@@ -34,11 +34,15 @@ import { pool } from './stone-forms';
 const SQUARE = 16;
 /** All the land there is. What is built in the east is kept open by whoever built it. */
 const FIELD: Readonly<Record<'minX' | 'maxX' | 'minZ' | 'maxZ', number>> = {
-  minX: -512,
-  maxX: 512,
-  minZ: -384,
-  maxZ: 384,
+  minX: -768,
+  maxX: 768,
+  minZ: -768,
+  maxZ: 768,
 };
+/** Whatever does not say where it lives is from one of these. */
+const HOMES: readonly string[] = ['arrival_basin', 'submerged_ruins', 'silent_city'];
+/** Metres of water that anything stops at, if it is not made for the dark. */
+const SUNLESS = 95;
 /** Growth is kept this near, in metres. Squares further off are planted when somebody comes. */
 const PLANTED = 340;
 /** Metres to walk before asking again which squares are the nearest. */
@@ -80,6 +84,8 @@ function unmirrored(mesh: InstancedMesh, eye: Camera): void {
 interface Plot {
   readonly x: number;
   readonly z: number;
+  /** Lies in the hollow, under the land. */
+  readonly under: boolean;
   readonly middle: Vector3;
   radius: number;
   /** Matrices of every kind that took here, in random order. Null until the ground is known. */
@@ -120,11 +126,29 @@ export interface Built {
   readonly size: number;
 }
 
+export interface Hollow {
+  readonly id: string;
+  readonly field: typeof FIELD;
+  /** Level of the sea in it, and one that all of its floors are below. */
+  readonly sea: number;
+  readonly top: number;
+  /** What everything in it grows towards. */
+  readonly heart: Vec3;
+  /** Whether a place is in it. */
+  within(at: Vec3): boolean;
+  /** Whether the player is. Nothing of the open land can be seen from there. */
+  inside(): boolean;
+}
+
 export interface SceneryOptions {
   /** Finds, wreckage and landings that have to be left open. */
   readonly open: readonly Clear[];
   readonly built: () => readonly Built[];
   readonly still: () => boolean;
+  /** The region that a place on the open land is in. */
+  readonly regionAt?: (x: number, z: number) => string | undefined;
+  /** The land under the land. It is planted by itself. */
+  readonly hollow?: Hollow;
   /** Something on wheels near the player, which presses flat whatever is under it. */
   readonly under?: () => { readonly at: Vec3; readonly heading: number } | null;
   /** Puts the coast's own stone on a material. */
@@ -161,6 +185,7 @@ export class Scenery implements GameSystem {
   /** The square that is half planted. */
   private growing: Generator<undefined, void> | null = null;
   private stale = true;
+  private inside = false;
   private rooms = '';
   private built: readonly Built[] = [];
   private preset: QualityPreset = 'medium';
@@ -231,21 +256,24 @@ export class Scenery implements GameSystem {
     render.add(this.hollows, 'world');
     render.add(this.halos, 'world');
 
-    for (let x = FIELD.minX; x < FIELD.maxX; x += SQUARE)
-      for (let z = FIELD.minZ; z < FIELD.maxZ; z += SQUARE)
-        this.plots.push({
-          x,
-          z,
-          middle: new Vector3(x + SQUARE / 2, 0, z + SQUARE / 2),
-          radius: SQUARE,
-          grown: null,
-          shown: [],
-          firm: [],
-          hollows: null,
-          halos: null,
-          lights: null,
-          solids: [],
-        });
+    const { hollow } = this.options;
+    for (const { minX, maxX, minZ, maxZ } of hollow ? [FIELD, hollow.field] : [FIELD])
+      for (let x = minX; x < maxX; x += SQUARE)
+        for (let z = minZ; z < maxZ; z += SQUARE)
+          this.plots.push({
+            x,
+            z,
+            under: minX === hollow?.field.minX,
+            middle: new Vector3(x + SQUARE / 2, 0, z + SQUARE / 2),
+            radius: SQUARE,
+            grown: null,
+            shown: [],
+            firm: [],
+            hollows: null,
+            halos: null,
+            lights: null,
+            solids: [],
+          });
     this.waiting = [...this.plots];
     this.off.push(
       bus.on('engine:quality-changed', ({ preset }) => {
@@ -277,11 +305,15 @@ export class Scenery implements GameSystem {
     const { services, waiting, lastAt } = this;
     if (!services || !(waiting.length || this.growing)) return;
     const from = lastAt.x === Infinity ? services.render.camera.position : lastAt;
-    const range = ({ middle }: Plot) => Math.hypot(middle.x - from.x, middle.z - from.z);
+    const range = ({ middle, under }: Plot) =>
+      under === this.inside ? Math.hypot(middle.x - from.x, middle.z - from.z) : Infinity;
     if (Math.hypot(this.sorted.x - from.x, this.sorted.z - from.z) > STRIDE) {
       this.sorted.copy(from);
       const far = new Map(waiting.map((plot) => [plot, range(plot)]));
-      waiting.sort((a, b) => (far.get(b) ?? 0) - (far.get(a) ?? 0));
+      waiting.sort((a, b) => {
+        const [m, n] = [far.get(a) ?? 0, far.get(b) ?? 0];
+        return m === n ? 0 : n - m;
+      });
       this.asked = 0;
     }
     const until = performance.now() + budget;
@@ -303,7 +335,7 @@ export class Scenery implements GameSystem {
         return;
       }
       const { x, z } = plot.middle;
-      const y = services.world.heightAt(x, z);
+      const y = services.world.heightAt(x, z, plot.under ? this.options.hollow?.top : Infinity);
       // Caves are measured with rays, so their rock has to be solid first.
       if (y === null || !services.physics.raycast([x, y + 1, z], [0, -1, 0], 2, ['terrain'])) {
         this.asked++;
@@ -316,11 +348,24 @@ export class Scenery implements GameSystem {
   }
 
   /** Plants one square, and stops for breath after every kind. */
-  private *grow({ world, physics }: GameServices, plot: Plot): Generator<undefined, void> {
-    const openings = new Openings(this.open, [plot.middle.x, plot.middle.z], SQUARE * 0.71);
+  private *grow(services: GameServices, plot: Plot): Generator<undefined, void> {
+    const { world, physics } = services;
+    const { hollow, regionAt } = this.options;
+    /** Level of the sea here, and the most that a floor can be at. */
+    const [sea, top] = plot.under && hollow ? [hollow.sea, hollow.top] : [0, Infinity];
+    const heart = hollow?.heart ?? [0, 0, 0];
+    const openings = new Openings(
+      this.open.filter(({ at: [x, z], y, radius }) => {
+        if (Math.hypot(x - plot.middle.x, z - plot.middle.z) > radius + 2 * SQUARE) return false;
+        const below = y !== undefined && hollow?.within([x, y + 1, z]) === true;
+        return below === plot.under;
+      }),
+      [plot.middle.x, plot.middle.z],
+      SQUARE * 0.71,
+    );
     const [soft, bright, tones]: [number[], number[], number[]] = [[], [], []];
     const tone = new Color();
-    let [low, high] = [Infinity, -Infinity];
+    let [lowest, highest] = [Infinity, -Infinity];
     const matrix = new Matrix4();
     const turn = new Quaternion();
     const spin = new Quaternion();
@@ -333,18 +378,37 @@ export class Scenery implements GameSystem {
       physics.raycast([x, y + tall + 0.4, z], [0, -1, 0], tall + 0.34, ['static']) !== null;
     // What sort of square this is, so that nothing is tried where it could never take.
     let [dry, wet, layered] = [false, false, false];
+    let shallow = -Infinity;
     for (let i = 0; i < 25; i++) {
       const [x, z] = [plot.x + SQUARE * ((i % 5) / 4), plot.z + SQUARE * (Math.floor(i / 5) / 4)];
-      const y = world.heightAt(x, z);
+      const y = world.heightAt(x, z, top);
       if (y === null) continue;
-      if (y > -0.4) dry = true;
-      if (y < 0) wet = true;
+      if (y > sea - 0.4) dry = true;
+      if (y < sea) wet = true;
+      shallow = Math.max(shallow, y - sea);
       const floor = world.heightAt(x, z, y - LEVEL);
-      if (floor === null) continue;
+      // What lies under the land is another place, with squares of its own.
+      if (floor === null || (!plot.under && hollow?.within([x, floor + 1, z]))) continue;
       layered = true;
-      if (floor > -0.4) dry = true;
-      if (floor < 0) wet = true;
+      if (floor > sea - 0.4) dry = true;
+      if (floor < sea) wet = true;
     }
+    const homeAt = (x: number, z: number) => (plot.under ? hollow?.id : regionAt?.(x, z));
+    // One border runs through few squares. In all the others every spot has the same answer.
+    const corners = new Set(
+      [0, 1, 2, 3, 4].map((i) =>
+        homeAt(
+          plot.x + (i === 4 ? 0.5 : (i % 2) * 1.8 - 0.4) * SQUARE,
+          plot.z + (i === 4 ? 0.5 : (i >> 1) * 1.8 - 0.4) * SQUARE,
+        ),
+      ),
+    );
+    const lives = (kind: Kind, home: string | undefined) =>
+      kind.home
+        ? !!home && kind.home.includes(home)
+        : plot.under
+          ? !!kind.stone
+          : !!kind.stone || !!kind.sea || !home || HOMES.includes(home);
     // Big things first. What is small then grows between them.
     const taken: { x: number; z: number; r: number }[] = [];
     const order = [...kinds.keys()].sort(
@@ -355,7 +419,9 @@ export class Scenery implements GameSystem {
       const kind = kinds[k];
       if (!kind || !(kind.sea ? wet : dry)) continue;
       const { stance, area } = kind;
-      if (stance === 'roof' && !layered) continue;
+      if (stance === 'roof' && !layered && !plot.under) continue;
+      if (kind.sea && !kind.deep && shallow < -SUNLESS) continue;
+      if (![...corners].some((home) => lives(kind, home))) continue;
       if (area && !reaches(area, plot.middle.x, plot.middle.z, SQUARE * 0.71)) continue;
       const roll = dice(
         Math.imul(plot.x + 997, 73856093) ^
@@ -370,10 +436,16 @@ export class Scenery implements GameSystem {
         const cz = plot.z + SQUARE * roll();
         const lots = 1 + Math.floor(roll() * (kind.cluster?.[0] ?? 1));
         const luck = roll();
-        let below = Infinity;
+        // Along a border the two sides are mixed, more and more thinly.
+        if (
+          corners.size > 1 &&
+          !lives(kind, homeAt(cx + 22 * (roll() - 0.5), cz + 22 * (roll() - 0.5)))
+        )
+          continue;
+        let below = top;
         if (layered && kind.under && (stance === 'roof' || roll() < 0.6))
-          below = (world.heightAt(cx, cz) ?? Infinity) - LEVEL;
-        const first = this.look(world, cx, cz, normal, below);
+          below = (world.heightAt(cx, cz, top) ?? Infinity) - LEVEL;
+        const first = this.look(world, cx, cz, normal, below, sea);
         if (!first || luck > kind.chance(first) || (area && luck > belongs(area, cx, cz))) continue;
         const [own, spread] = [roll(), kind.cluster?.[1] ?? 0];
         for (let i = 0; i < lots; i++) {
@@ -382,34 +454,38 @@ export class Scenery implements GameSystem {
           const [lot, wide, yaw, tilt] = [roll(), roll(), roll(), roll()];
           const [x, z] = [cx + Math.cos(angle) * far, cz + Math.sin(angle) * far];
           // The rest of a cluster is on the same level as the first of it.
-          const level = below === Infinity ? Infinity : first.y + 1.2;
-          const spot = i ? this.look(world, x, z, normal, level) : first;
+          const level = below === top ? top : first.y + sea + 1.2;
+          const spot = i ? this.look(world, x, z, normal, level, sea) : first;
           if (!spot || (i && kind.chance(spot) < 0.08)) continue;
           // Reeds stand in fresh water, and stones lie in it. Nothing else does.
-          const wade = kind.stone || kind.name === 'reed' || stance === 'afloat' ? -99 : 0.04;
+          const wade = plot.under || kind.stone || kind.name === 'reed' || stance === 'afloat' ? -99 : 0.04;
           if (wade > 0 && spot.y < (stillWater(x, z) ?? -99) + wade) continue;
-          at.set(x, spot.y, z);
+          const floor = spot.y + sea;
+          at.set(x, floor, z);
           // One large one, and smaller ones around it.
           let tall = heightFor(kind, i ? lot * 0.6 * own : own, spot.y);
           if (stance === 'roof') {
-            const roof = physics.raycast([x, spot.y + 1, z], [0, 1, 0], 22, ['terrain']);
+            const roof = physics.raycast([x, floor + 1, z], [0, 1, 0], plot.under ? 140 : 22, [
+              'terrain',
+            ]);
             if (!roof || roof.normal[1] > -0.4) continue;
             at.y = roof.point[1];
-            tall = Math.min(tall, at.y - Math.max(0, spot.y) - HEADROOM);
+            tall = Math.min(tall, at.y - Math.max(sea, floor) - HEADROOM);
             if (tall < kind.size[0]) continue;
           } else if (stance === 'wall') {
-            const up = spot.y + 0.8 + 10 * tilt * tilt;
+            const up = floor + 0.8 + (kind.climb ?? 10) * tilt * tilt;
             const way: Vec3 = [Math.cos(yaw * 6.283), 0, Math.sin(yaw * 6.283)];
             const rock = physics.raycast([x, up, z], way, 5, ['terrain']);
-            if (!rock || Math.abs(rock.normal[1]) > 0.55 || rock.point[1] < 1.2) continue;
+            if (!rock || Math.abs(rock.normal[1]) > 0.55) continue;
+            if (kind.sea ? rock.point[1] > sea - 30 : rock.point[1] < sea + 1.2) continue;
             at.set(...rock.point);
             normal.set(...rock.normal);
           } else if (stance === 'afloat') {
             const level = stillWater(x, z);
             if (level === null || spot.y > level - 0.14) continue;
             at.y = level + 0.015;
-          } else if (below !== Infinity) {
-            const roof = physics.raycast([x, spot.y + 0.2, z], [0, 1, 0], tall, ['terrain']);
+          } else if (below !== top) {
+            const roof = physics.raycast([x, floor + 0.2, z], [0, 1, 0], tall, ['terrain']);
             if (roof) tall = roof.distance * 0.8;
             if (tall < kind.size[0]) continue;
           }
@@ -418,27 +494,29 @@ export class Scenery implements GameSystem {
           const bulk = solid ? girth * Math.max(kind.solid.half[0], kind.solid.half[2]) : 0;
           if (openings.room(x, z) < kind.clear * Math.min(1, 0.4 + tall / 2) + bulk) continue;
           if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + bulk * 0.6)) continue;
-          const top = Math.min(tall, 7);
-          if (stance !== 'wall' && stance !== 'roof' && covered(x, spot.y, z, top)) continue;
+          const high = Math.min(tall, 7);
+          if (stance !== 'wall' && stance !== 'roof' && covered(x, floor, z, high)) continue;
           if (
             (kind.tall || solid) &&
             [0, 1, 2, 3].some((q) =>
               covered(
                 x + Math.cos(q * 1.571) * Math.max(0.5, bulk * 1.2),
-                spot.y,
+                floor,
                 z + Math.sin(q * 1.571) * Math.max(0.5, bulk * 1.2),
-                top,
+                high,
               ),
             )
           )
             continue;
-          low = Math.min(low, spot.y, at.y);
-          high = Math.max(high, at.y, at.y + (stance === 'roof' ? 0 : tall));
+          lowest = Math.min(lowest, floor, at.y);
+          highest = Math.max(highest, at.y, at.y + (stance === 'roof' ? 0 : tall));
           const heading = kind.across
             ? 0.5 + 0.7 * (yaw - 0.5) + (yaw > 0.5 ? Math.PI : 0)
             : kind.lee
               ? Math.atan2(-lee[1], lee[0]) + 0.6 * (yaw - 0.5)
-              : yaw * Math.PI * 2;
+              : kind.faces
+                ? Math.atan2(z - heart[2], heart[0] - x) + 0.7 * (yaw - 0.5)
+                : yaw * Math.PI * 2;
           if (stance === 'roof' || stance === 'afloat') turn.setFromAxisAngle(upright, heading);
           else if (stance === 'hang' || stance === 'wall') {
             // Down the rock, also where it leans out over whoever looks at it.
@@ -492,7 +570,7 @@ export class Scenery implements GameSystem {
           const shade = (kind.shade ?? 0) * girth;
           if (shade > 0.16) {
             spin.setFromUnitVectors(upright, normal);
-            at.set(x, spot.y, z).addScaledVector(normal, 0.035);
+            at.set(x, floor, z).addScaledVector(normal, 0.035);
             size.set(shade, 1, shade);
             matrix.compose(at, spin, size);
             soft.push(...matrix.elements);
@@ -500,7 +578,7 @@ export class Scenery implements GameSystem {
           const halo = (kind.halo ?? 0) * girth;
           if (halo > 0.3) {
             spin.setFromUnitVectors(upright, normal);
-            at.set(x, spot.y, z).addScaledVector(normal, 0.05);
+            at.set(x, floor, z).addScaledVector(normal, 0.05);
             size.set(halo, 1, halo);
             bright.push(...matrix.compose(at, spin, size).elements);
             tones.push(...tone.setHex(kind.glow ?? 0xffffff).toArray());
@@ -519,9 +597,9 @@ export class Scenery implements GameSystem {
         grown[k] = new Float32Array(rows.flat());
       }
     }
-    if (low === Infinity) [low, high] = [0, 0];
-    plot.middle.y = (low + high) / 2;
-    plot.radius = Math.hypot(SQUARE * 0.71 + 2, (high - low) / 2 + 1);
+    if (lowest === Infinity) [lowest, highest] = [0, 0];
+    plot.middle.y = (lowest + highest) / 2;
+    plot.radius = Math.hypot(SQUARE * 0.71 + 2, (highest - lowest) / 2 + 1);
     plot.grown = grown;
     plot.hollows = soft.length ? new Float32Array(soft) : null;
     plot.halos = bright.length ? new Float32Array(bright) : null;
@@ -535,12 +613,14 @@ export class Scenery implements GameSystem {
     x: number,
     z: number,
     normal: Vector3,
-    below = Infinity,
+    below: number,
+    sea: number,
   ): Spot | null {
     if (x <= FIELD.minX || x >= FIELD.maxX || z <= FIELD.minZ || z >= FIELD.maxZ) return null;
     const ground = world.groundAt?.(x, z, below);
     if (!ground) return null;
-    const { y, up, toward, kind, damp, open } = ground;
+    const { up, toward, kind, damp, open } = ground;
+    const y = ground.y - sea;
     normal.set(toward[0], up, toward[1]);
     return {
       x,
@@ -558,7 +638,7 @@ export class Scenery implements GameSystem {
         for (let i = 0; i < 6; i++) {
           const [a, far] = [i * 1.047, i % 2 ? 3.2 : 6.4];
           const next = world.heightAt(x + far * Math.cos(a), z + far * Math.sin(a), below);
-          if (next !== null) high = Math.max(high, next);
+          if (next !== null) high = Math.max(high, next - sea);
         }
         return high - y;
       },
@@ -657,10 +737,19 @@ export class Scenery implements GameSystem {
     if (under) all.growUnder.value.set(...under.at, under.heading);
     else all.growUnder.value.y = -999;
     const day = sky?.daylight ?? 1;
-    const dark = 1 - smooth(day, 0.03, 0.42);
+    const inside = options.hollow?.inside() ?? false;
+    if (inside !== this.inside) {
+      this.inside = inside;
+      this.stale = true;
+      // The nearest squares are other ones now.
+      this.sorted.x = Infinity;
+    }
+    all.growSea.value = inside ? (options.hollow?.sea ?? 0) : 0;
+    // No plant in there has ever known an hour. What shines there always does.
+    const dark = inside ? 0 : 1 - smooth(day, 0.03, 0.42);
     if (dark > 0.01 !== all.growDark.value > 0.01) this.stale = true;
     all.growDark.value = dark;
-    all.growSun.value = clamp(day);
+    all.growSun.value = inside ? 0.7 : clamp(day);
     this.watchRooms();
     // Keep up with somebody moving fast, and otherwise cost next to nothing.
     if (this.waiting.length || this.growing) this.plant(this.stale ? 4 : 2);
@@ -690,7 +779,7 @@ export class Scenery implements GameSystem {
     const [share, further] = PRESETS[this.preset];
     const seen: { plot: Plot; metres: number }[] = [];
     for (const plot of plots) {
-      if (!plot.grown) continue;
+      if (!plot.grown || plot.under !== this.inside) continue;
       const metres = Math.hypot(
         plot.middle.x - camera.position.x,
         plot.middle.z - camera.position.z,

@@ -15,6 +15,8 @@ import {
 } from '../contracts';
 import { CHUNK_SIZE, chunkIndex, ringOf, type Chunk } from './chunk-grid';
 import { ChunkStream } from './chunk-stream';
+import { gapTo, regionOf } from './patches';
+import { SEA, within } from './hollow/plan';
 import { createPresence } from './places';
 import { Ground } from './terrain/ground';
 import { TileLoader } from './terrain/loader';
@@ -24,11 +26,29 @@ const index = z.int().min(-6).max(5);
 const point = z.tuple([z.number(), z.number()]);
 const point3 = z.tuple([z.number(), z.number(), z.number()]);
 const fileName = z.string().regex(/^[a-z0-9_-]+\.bin$/);
+const airSchema = z.strictObject({
+  file: fileName,
+  min: point3,
+  size: point3,
+  pitch: z.number().positive(),
+});
 const layoutSchema = z.strictObject({
   start: stableIdSchema,
-  tiles: z.array(z.strictObject({ x: index, z: index, file: fileName })),
+  tiles: z.array(
+    z.strictObject({
+      x: index,
+      z: index,
+      file: fileName,
+      /** Lies below another tile of the same square. */
+      under: z.boolean().optional(),
+      /** So far under water that nobody sees it from anywhere but close by. */
+      deep: z.boolean().optional(),
+    }),
+  ),
   /** How much of the sky can be seen from anywhere, on a coarse grid of points. */
-  air: z.strictObject({ file: fileName, min: point3, size: point3, pitch: z.number().positive() }),
+  air: airSchema,
+  /** The same for the hollow under it. */
+  airUnder: airSchema,
   water: z.array(
     z
       .strictObject({
@@ -101,11 +121,15 @@ export async function createWorld({
   const response = await fetch('/streamed/world.json');
   if (!response.ok) throw new Error(`World layout request failed (${response.status})`);
   const layout = layoutSchema.parse(await response.json());
-  const sources = new Map<number, string>();
-  for (const tile of layout.tiles) {
-    const id = slot(tile.x, tile.z);
-    if (sources.has(id)) throw new Error('Duplicate terrain tile');
-    sources.set(id, `/streamed/${tile.file}`);
+  const sources = new Map<number, { over: string; under?: string; deep: boolean }>();
+  for (const { x, z, file, under, deep } of [...layout.tiles].sort(
+    (a, b) => Number(a.under ?? false) - Number(b.under ?? false),
+  )) {
+    const id = slot(x, z);
+    const known = sources.get(id);
+    if (under ? !known || known.under : known) throw new Error('Duplicate terrain tile');
+    if (known) known.under = `/streamed/${file}`;
+    else sources.set(id, { over: `/streamed/${file}`, deep: deep ?? false });
   }
   const regions = content.bundle.regions
     .filter((r) => !r.deprecated)
@@ -134,7 +158,12 @@ export async function createWorld({
   const ground = new Ground();
   const heightAt = ground.heightAt.bind(ground);
   const groundAt = ground.groundAt.bind(ground);
-  const loader = new TileLoader(({ x, z }) => sources.get(slot(x, z)) ?? null);
+  const loader = new TileLoader(({ x, z, lod }) => {
+    const source = sources.get(slot(x, z));
+    if (!source || (source.deep && lod !== 'full')) return [];
+    // Nobody sees what is under the land from a long way off, either.
+    return source.under && lod === 'full' ? [source.over, source.under] : [source.over];
+  });
   const material =
     skin?.material ?? new MeshLambertMaterial({ color: 0x84948b, emissive: 0x2b3839 });
   let previous: RegionId | null = null;
@@ -167,12 +196,45 @@ export async function createWorld({
     nearest?.();
   }
 
-  function install(chunk: Chunk, tile: TerrainTile) {
+  /** Drawn only from inside the hollow, or only from outside it. */
+  const hidden = { over: new Set<Group>(), under: new Set<Group>() };
+  const seen = { over: true, under: false };
+  function show(position: Vec3) {
+    const inside = within(position);
+    const next = { over: !inside, under: inside || position[1] < SEA + 40 };
+    for (const level of ['over', 'under'] as const) {
+      if (next[level] === seen[level]) continue;
+      seen[level] = next[level];
+      for (const root of hidden[level]) root.visible = next[level];
+    }
+  }
+
+  function install(chunk: Chunk, tiles: readonly TerrainTile[]) {
+    const parts: (() => void)[] = [];
+    const release = () => {
+      for (const part of parts) part();
+    };
+    try {
+      tiles.forEach((tile, i) => {
+        const level = i ? 'under' : tiles.length > 1 ? 'over' : null;
+        parts.push(lay(chunk, tile, level));
+      });
+      return release;
+    } catch (error) {
+      release();
+      throw error;
+    }
+  }
+  function lay(chunk: Chunk, tile: TerrainTile, level: 'over' | 'under' | null) {
     const id = slot(chunk.x, chunk.z);
     const position: Vec3 = [chunk.x * CHUNK_SIZE, 0, chunk.z * CHUNK_SIZE];
     const root = new Group();
     root.name = 'land';
     root.position.set(...position);
+    if (level) {
+      hidden[level].add(root);
+      root.visible = seen[level];
+    }
     // Every square at every level of detail draws from the same corners.
     const shared = {
       position: new BufferAttribute(tile.positions, 3),
@@ -208,9 +270,12 @@ export async function createWorld({
     });
     let collider: ColliderHandle | undefined;
     let undress: (() => void) | undefined;
+    /** One for each tile, because two of them can share a square. */
+    const piece = { x: chunk.x, z: chunk.z };
     function release() {
       undress?.();
-      loose.delete(chunk);
+      loose.delete(piece);
+      if (level) hidden[level].delete(root);
       ground.remove(chunk.x, chunk.z, tile);
       if (collider) physics.removeCollider(collider);
       render.remove(root);
@@ -223,16 +288,16 @@ export async function createWorld({
       const { solid } = tile;
       if (solid) {
         const make = () => {
-          loose.delete(chunk);
+          loose.delete(piece);
           collider = physics.addCollider({
             position,
             group: 'terrain',
             shape: { kind: 'trimesh', vertices: tile.positions, indices: solid },
           });
         };
-        const wanted = waiting?.slot === id;
+        const wanted = level !== 'under' && waiting?.slot === id;
         if (wanted || !(ringOf(chunk, fx, fz) > FIRM_RINGS)) make();
-        else loose.set(chunk, make);
+        else loose.set(piece, make);
         if (wanted) {
           waiting?.resolve();
           waiting = undefined;
@@ -258,26 +323,19 @@ export async function createWorld({
     },
   });
 
-  function regionAt([x, y, z]: Vec3) {
-    for (const region of regions) {
-      const { min, max } = region.bounds;
-      if (x >= min[0] && x < max[0] && y >= min[1] && y < max[1] && z >= min[2] && z < max[2])
-        return region.id;
-    }
-    return null;
-  }
+  const regionAt = ([x, y, z]: Vec3) => regionOf(regions, x, y, z)?.id ?? null;
   /** The region somebody has arrived in, which is the last one until they are well clear of it. */
   function arrivedAt(position: Vec3) {
-    const region = regionAt(position);
+    const [x, y, z] = position;
+    const next = regionOf(regions, x, y, z);
     const last = regions.find((r) => r.id === previous);
-    if (!region || !last || region === previous) return region;
+    if (!next || !last || next === last) return next?.id ?? null;
     const { min, max } = last.bounds;
-    const clear = [0, 2].some((axis) => {
-      const at = position[axis] ?? 0;
-      return at < (min[axis] ?? 0) - PAST_THE_LINE || at >= (max[axis] ?? 0) + PAST_THE_LINE;
-    });
-    const above = position[1] < min[1] || position[1] >= max[1];
-    return clear || above ? region : previous;
+    // The way into what lies underneath is narrow, and nobody drifts along it.
+    if (y < min[1] || y >= max[1] || next.under || last.under) return next.id;
+    // One grows further off as fast as the other comes closer.
+    const clear = gapTo(last, x, z) - gapTo(next, x, z) >= 2 * PAST_THE_LINE;
+    return clear ? next.id : previous;
   }
   function cancel() {
     waiting?.reject(new Error('Ground request cancelled'));
@@ -337,6 +395,7 @@ export async function createWorld({
       if (waiting && waiting.slot !== slot(chunkIndex(position[0]), chunkIndex(position[2])))
         cancel();
       firm(position);
+      show(position);
       stream.setFocus(position);
       const region = arrivedAt(position);
       if (region === previous) return;
@@ -360,7 +419,8 @@ export async function createWorld({
         if (!air) continue;
         const { level } = air;
         inside.stale = air.stale;
-        inside.around = open.depth;
+        if (air.apart) delete inside.around;
+        else inside.around = open.depth;
         inside.submerged = position[1] < level;
         inside.depth = inside.submerged ? level - position[1] : 0;
         inside.surfaceY = Number.isFinite(level) ? level : null;
