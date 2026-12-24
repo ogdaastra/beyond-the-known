@@ -1,7 +1,7 @@
 import type { BufferGeometry } from 'three';
 import { Flesh, type Ring } from './flesh';
 import type { Look } from './herd';
-import type { Frame } from './skin';
+import { spine, wings, type Frame } from './skin';
 
 const ring = (z: number, half: number, low: number, high: number, square = 2): Ring => ({
   ...{ z, half, low, high, square },
@@ -15,23 +15,34 @@ const FEELER = 10;
  * held out: folded away it is a dart, and spread it is wider than it is long.
  */
 const waft: Frame = {
-  head: 'attribute vec3 live;',
-  normal: 'skinLight = live.y;',
+  head: `attribute vec3 live, move;\n${spine}\n${wings}`,
+  normal: /* glsl */ `
+    skinLight = live.y;
+    skinSwim(clamp((0.4 - position.z) / 1.1, 0.0, 1.0), 0.4, 1.1, 0.07, 2.0, 0.3, live.x * 0.5, move, vec2(1.0, 0.0));
+    vec3 skinOpen = position;
+    if (limb.x > 0.0 && limb.y < ${(FEELER - 0.5).toFixed(1)}) {
+      // A wave runs back along the fin and out to its tip. In a glide it is held out nearly still.
+      float skinHard = 0.3 + 0.7 * min(1.0, move.z);
+      float skinRow = live.x - limb.y + position.z * 2.4;
+      float skinHand = (0.62 * skinHard * skinDown(skinRow - 1.1).x - 0.4 * sign(position.x) * move.x) * live.z;
+      skinOpen.x *= mix(0.36, 1.0, live.z);
+      skinOpen.z -= limb.x * (1.0 - live.z) * 0.3;
+      skinOpen = skinWing(skinOpen, vec2(0.05, 0.02), limb.x,
+        0.24 * skinHard * live.z * skinDown(skinRow).x, skinHand + 0.08);
+      objectNormal = skinWinged(objectNormal);
+    }
+    objectNormal = skinTurned(objectNormal);
+  `,
   position: /* glsl */ `
+    transformed = skinOpen;
     if (limb.y > ${(FEELER - 0.5).toFixed(1)}) {
       transformed.y -= limb.x * 0.12 * live.z;
-      transformed.x += limb.x * 0.05 * sin(live.x * 0.6 + limb.y * 2.1);
-      transformed.y += limb.x * 0.04 * cos(live.x * 0.5 + limb.y);
-    } else if (limb.x > 0.0) {
-      // The stroke runs out to the tip, and the trailing edge follows it late.
-      float skinReach = mix(0.36, 1.0, live.z);
-      transformed.x *= skinReach;
-      transformed.z -= limb.x * (1.0 - live.z) * 0.3;
-      transformed.y += limb.x * limb.x * 0.2 * skinReach * sin(live.x - limb.x * 1.1 - limb.y + position.z * 2.4);
-    } else {
-      transformed.y -= 0.018 * sin(live.x);
-      transformed.x += 0.05 * smoothstep(-0.1, -0.7, position.z) * sin(live.x * 0.5 + position.z * 3.0);
+      transformed.x += limb.x * (0.05 * sin(live.x * 0.6 + limb.y * 2.1 - limb.x) + 0.12 * move.x);
+      transformed.y += limb.x * 0.04 * cos(live.x * 0.5 + limb.y - limb.x);
     }
+    // The body is lifted by each stroke as the fins go down.
+    transformed.y -= 0.022 * skinDown(live.x - 0.4).x * (0.3 + 0.7 * move.z);
+    transformed = skinMid + skinTurned(transformed - vec3(0.0, 0.0, skinMid.z));
   `,
 };
 
@@ -110,21 +121,29 @@ function sidler(): BufferGeometry {
  * Creeps and clings on six hooks. `live` is its beat, its light, and how firmly it is holding on.
  */
 const cling: Frame = {
-  head: 'attribute vec3 live;',
-  normal: 'skinLight = limb.y > 0.5 ? live.y * limb.x : live.y;',
+  head: `attribute vec3 live, move;\n${spine}`,
+  normal: /* glsl */ `
+    skinLight = limb.y > 0.5 ? live.y * limb.x : live.y;
+    float skinFree = 1.0 - live.z;
+    skinSwim(clamp((0.27 - position.z) / 0.62, 0.0, 1.0), 0.27, 0.62, 0.13 * skinFree, 3.0, 0.25, live.x * 0.7,
+      vec3(move.xy * skinFree, move.z), vec2(1.0, 0.0));
+    objectNormal = skinTurned(objectNormal);
+  `,
   position: /* glsl */ `
     if (limb.y > 0.5) {
-      // Swept back to swim, and spread and dug in to hold.
-      float skinStep = live.x * 0.8 + limb.y * 2.0944;
-      transformed.z -= limb.x * (1.0 - live.z) * (0.11 + 0.07 * sin(skinStep));
-      transformed.x *= mix(1.0 - 0.34 * limb.x, 1.0, live.z);
-      transformed.y += limb.x * mix(-0.03, 0.12, live.z);
+      // Swept back to swim, three and three, and spread and dug in to hold.
+      float skinStep = live.x * 0.8 + 3.14159 * mod(limb.y + floor((limb.y - 1.0) * 0.5), 2.0);
+      float skinKick = max(0.0, sin(skinStep));
+      transformed.z -= limb.x * skinFree * (0.13 + 0.09 * cos(skinStep) * move.z);
+      transformed.x *= mix(1.0 - (0.4 - 0.16 * skinKick) * limb.x, 1.0, live.z);
+      transformed.y += limb.x * mix(-0.03 - 0.03 * skinKick, 0.12, live.z);
     } else {
       // The whole shell rocks from side to side as it grates.
       transformed.x += live.z * 0.02 * sin(live.x * 1.9);
       transformed.y += live.z * position.x * 0.16 * sin(live.x * 1.9);
-      transformed.x += (1.0 - live.z) * 0.07 * smoothstep(0.0, -0.36, position.z) * sin(live.x * 0.7 + position.z * 6.0);
+      transformed.z += live.z * 0.012 * sin(live.x * 3.8 + 0.7);
     }
+    transformed = skinMid + skinTurned(transformed - vec3(0.0, 0.0, skinMid.z));
   `,
 };
 

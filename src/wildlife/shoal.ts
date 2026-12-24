@@ -17,6 +17,8 @@ export class Shoal {
   /** x, y, z, then velocity, for each swimmer. */
   readonly body: Float32Array;
   readonly beat: Float32Array;
+  /** How far each is bent into its turn, up or down, and how hard it swims. */
+  readonly move: Float32Array;
   readonly middle: Point;
   /** 0 settled, 1 scattered. */
   fear = 0;
@@ -45,6 +47,7 @@ export class Shoal {
     this.top = top;
     this.body = new Float32Array(count * 6);
     this.beat = new Float32Array(count);
+    this.move = new Float32Array(count * 3);
     this.bed = new Float32Array(count).fill(-Infinity);
     this.seats = new Float32Array(count * 4);
     this.wander = seed * 2.1;
@@ -83,8 +86,30 @@ export class Shoal {
 
   private readonly seat: Point = [0, 0, 0];
 
+  /** What the body of one of them does about a change of course: it was going (`x`, `y`, `z`). */
+  private flex(i: number, dt: number, x: number, y: number, z: number, bolt: number): void {
+    const { body, beat, move } = this;
+    const [vx = 0, vy = 0, vz = 0] = [body[i * 6 + 3], body[i * 6 + 4], body[i * 6 + 5]];
+    const before = Math.hypot(x, y, z);
+    const speed = Math.hypot(vx, vy, vz);
+    const both = Math.max(0.05, before * speed) * Math.max(0.004, dt);
+    const o = i * 3;
+    const steady = 1 - Math.exp(-14 * dt);
+    const round = clamp((0.13 * (vx * z - vz * x)) / both, -1.5, 1.5);
+    const climb = clamp((0.13 * (vy * before - y * speed)) / both, -0.7, 0.7);
+    move[o] = (move[o] ?? 0) + (round - (move[o] ?? 0)) * steady;
+    move[o + 1] = (move[o + 1] ?? 0) + (climb - (move[o + 1] ?? 0)) * steady;
+    // A few quick strokes and a glide, each in its own time. Nobody glides who is afraid.
+    const at = beat[i] ?? 0;
+    const own = 0.3 + 0.17 * Math.min(3, speed) + 0.32 * Math.sin(at * 0.17 + i * 2.4);
+    const work = clamp(bolt > 0.05 ? 0.6 + bolt : own, 0.06);
+    const push = move[o + 2] ?? 0;
+    move[o + 2] = push + (work - push) * (1 - Math.exp(-(work > push ? 12 : 3) * dt));
+    beat[i] = (at + dt * (6 + 9 * Math.min(4, speed)) * (0.4 + 0.8 * push)) % 6283.2;
+  }
+
   update(sea: Sea, dt: number, frights: readonly Fright[]): void {
-    const { body, bed, beat, home, range, middle, seat, count, top } = this;
+    const { body, bed, home, range, middle, seat, count, top } = this;
     this.ball += (this.driven - this.ball) * (1 - Math.exp(-0.9 * dt));
     this.driven = 0;
     // Driven, they go nowhere, and faster round.
@@ -129,6 +154,7 @@ export class Shoal {
       let vy = body[o + 4] ?? 0;
       let vz = body[o + 5] ?? 0;
       this.wheel(i, seat);
+      const [wasX, wasY, wasZ] = [vx, vy, vz];
       const ax = seat[0] - x;
       const ay = seat[1] - y;
       const az = seat[2] - z;
@@ -174,7 +200,7 @@ export class Shoal {
       body[o + 3] = vx;
       body[o + 4] = vy;
       body[o + 5] = vz;
-      beat[i] = ((beat[i] ?? 0) + dt * (5 + 5.5 * Math.min(4, speed))) % 6283.2;
+      this.flex(i, dt, wasX, wasY, wasZ, bolt);
       if (bolt > 0.3 && sea.dark > 0.4 && (i + this.round) % 5 === 0)
         sea.stir('spark', [x, y, z], [vx * 0.1, 0, vz * 0.1], 0.035, 1.3);
     }

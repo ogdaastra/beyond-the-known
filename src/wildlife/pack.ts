@@ -181,7 +181,7 @@ export class Pack {
       if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 3.2 : 1.8);
       const wide = one.dash > 0 ? 0.05 : driving ? 1 : i === this.scout ? 0.7 : 0.25;
       one.spread = settle(one.spread, wide, 4, dt);
-      rover.beat = (rover.beat + dt * (1.2 + 2.6 * min(5, rover.speed))) % (PI * 200);
+      rover.stroke(dt, 1.2, 2.6);
     });
   }
 

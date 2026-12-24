@@ -132,7 +132,7 @@ export class Wick {
           ? 0.03
           : calm;
     this.glow += (want - this.glow) * (1 - Math.exp(-4 * dt));
-    rover.beat += dt * (2.2 + 2.6 * rover.speed);
+    rover.stroke(dt, 2.8, 3.4);
   }
 
   private nearest(lamps: readonly Lamp[]): Lamp | null {

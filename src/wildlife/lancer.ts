@@ -20,6 +20,9 @@ export class Lancer {
   struck = false;
   private wait = 6;
   private angle = 0;
+  /** How far it is bent round for a rush, and to which side. */
+  private coil = 0;
+  private side = 1;
   private readonly goal: Point = [0, 0, 0];
   /** What it last turned away from. */
   private readonly from: Point = [0, 0, 0];
@@ -109,12 +112,17 @@ export class Lancer {
         } else {
           this.mood = 'stalking';
           this.wait = 6;
+          this.side = -this.side;
         }
       }
     }
     if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 3.4 : 2);
     const want = this.mood === 'stalking' ? 0.12 : this.mood === 'dashing' ? 1 : 0.5;
     this.glow += (want - this.glow) * (1 - Math.exp(-3 * dt));
-    rover.beat += dt * (2.4 + 2.1 * clamp(rover.speed, 0, 8));
+    // It gathers itself like a spring before it goes, and lets go all at once.
+    const drawn = this.mood === 'stalking' ? 1 - clamp(this.wait / 1.1) : 0;
+    this.coil += (drawn - this.coil) * (1 - Math.exp(-(drawn > this.coil ? 5 : 16) * dt));
+    rover.bend += 1.25 * this.coil * this.side;
+    rover.stroke(dt, 2.2, 2.3);
   }
 }

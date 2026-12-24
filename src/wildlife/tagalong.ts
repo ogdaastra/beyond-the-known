@@ -4,7 +4,7 @@ import { within } from './neighbours';
 import type { Point } from './round';
 import { apart, ease, lit, Rover, type Sea } from './sea';
 
-const { cos, hypot, max, min, PI, sin } = Math;
+const { cos, hypot, max, min, sin } = Math;
 /** Metres from which it comes to see who is there, and how far from home it will go with them. */
 const COMES = 17;
 const LEASH = 60;
@@ -149,6 +149,6 @@ export class Tagalong {
     const shown = ease(lit(sea.lamps, p), 0.02, 0.4);
     const glow = this.mood === 'fled' ? 0 : 0.2 + (near ? 0.35 : 0) + 0.7 * shown;
     this.light = settle(this.light, glow, this.mood === 'fled' ? 9 : 2.5, dt);
-    rover.beat = (rover.beat + dt * (3.2 + 3.5 * rover.speed)) % (PI * 200);
+    rover.stroke(dt, 3.2, 3.5);
   }
 }

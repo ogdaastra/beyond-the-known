@@ -189,7 +189,8 @@ export class Rasp {
     }
     if (visitor.near && !visitor.craft) rover.keepOff(visitor.position, 1.6);
     this.glow += (glow - this.glow) * (1 - Math.exp(-4 * dt));
-    rover.beat += dt * (1.2 + 3.2 * rover.speed + (this.mood === 'grating' ? 9 : 0));
+    rover.stroke(dt, 1.8, 3.8);
+    if (this.mood === 'grating') rover.beat += dt * 9;
   }
 
   /** Whichever motor is loudest from here. */

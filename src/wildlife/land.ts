@@ -1,8 +1,11 @@
 import type { Vec3 } from '../contracts';
+import type { Drawn } from './herd';
 import type { Mote } from './motes';
 import type { Around } from './neighbours';
 import type { Point } from './round';
-import { clamp, type Lamp, type Visitor } from './sea';
+import { clamp, veer, type Lamp, type Visitor } from './sea';
+
+export { veer };
 
 /** The ways of living that belong on land or in the air. */
 export type LandHabit =
@@ -59,12 +62,6 @@ export const settle = (from: number, to: number, rate: number, dt: number) =>
 
 export const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
-/** The difference between two headings, the short way round. */
-export const veer = (from: number, to: number) => {
-  const by = to - from;
-  return Math.atan2(Math.sin(by), Math.cos(by));
-};
-
 /** Small feet want dry ground above the reach of the waves. */
 const DRY = 0.35;
 const STEEP = 0.8;
@@ -101,15 +98,43 @@ export class Walker {
   speed = 0;
   roll = 0;
   beat = 0;
+  /** How much of its longest stride it takes, from 0 to 1. */
+  gait = 0;
+  /** How far round it is bent into a turn, in radians from end to end. */
+  bend = 0;
+  /** How far it tips up as it sets off, and down as it pulls up. */
+  rise = 0;
   private side = 1;
+  private last = 0;
+  private before = 0;
 
   /** The lowest that it goes. Those that live under water are given a depth instead. */
   constructor(private readonly dry = DRY) {}
 
   place(at: Vec3, heading = this.heading): void {
     for (const k of [0, 1, 2] as const) this.position[k] = at[k];
-    this.heading = heading;
-    this.speed = 0;
+    this.heading = this.last = heading;
+    this.speed = this.before = this.gait = this.bend = this.rise = 0;
+  }
+
+  /**
+   * Take the steps that this frame's way needs, once it has been walked. `reach` is half of its
+   * longest stride in metres, which it takes from `full` metres a second. Each foot stands for the
+   * share `ground` of a step, and does not slip while it does. It steps round on the spot as well.
+   */
+  step(dt: number, reach: number, full: number, ground = 0.6): void {
+    if (dt <= 0) return;
+    const round = veer(this.last, this.heading) / dt;
+    this.last = this.heading;
+    const going = Math.max(this.speed, Math.min(0.5 * full, Math.abs(round) * reach));
+    // In no hurry, its steps are shorter and there are fewer of them.
+    this.gait = settle(this.gait, Math.sqrt(clamp(going / full)), 12, dt);
+    this.beat += (dt * Math.PI * ground * going) / (reach * Math.max(0.15, this.gait));
+    this.beat %= Math.PI * 2000;
+    this.bend = settle(this.bend, clamp(round * 0.18, -0.9, 0.9), 9, dt);
+    const gain = (this.speed - this.before) / dt / Math.max(0.5, full);
+    this.before = this.speed;
+    this.rise = settle(this.rise, clamp(0.05 * gain, -0.22, 0.22), 9, dt);
   }
 
   /** Turn on the spot to look at something. */
@@ -151,6 +176,12 @@ export class Walker {
       p[2] = z;
     }
     return true;
+  }
+
+  /** As it is drawn. It leans with the ground, the other way round from how a swimmer banks. */
+  stood(position: Vec3 = this.position): Drawn {
+    const { nose, roll, beat, bend, rise } = this;
+    return { position, nose, roll: -roll, beat, bend, rise };
   }
 
   halt(dt: number): void {
