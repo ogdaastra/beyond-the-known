@@ -1292,6 +1292,7 @@ async function boot(): Promise<void> {
         outside: () => (!!chase && chase.away > 0) || !!atWork?.onWall,
       },
       within: () => cabs?.within() ?? null,
+      fins: () => (kit?.loadout.swimSpeed ?? 1) > 1,
       handles: () => vehicles?.handles() ?? cabs?.handles() ?? null,
       find: (item) => {
         const found = kit?.items.get(item);

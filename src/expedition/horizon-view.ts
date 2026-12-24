@@ -426,8 +426,8 @@ function paneMaterial(skin: Skin, phase: Exclude<Phase, 'hidden'>): MeshStandard
 }
 
 /** Where the hands are of whoever sits on the bridge, or stands on deck, from their eyes. */
-const SEATED = { right: [0.205, -0.73, -0.64], foot: [0.16, -1.5, -0.42] } as const;
-const STANDING = { right: [0.38, -0.5, -0.62], foot: [0.14, -1.6, 0.04] } as const;
+const SEATED = { right: [0.205, -0.62, -0.4], foot: [0.16, -1.5, -0.42] } as const;
+const STANDING = { right: [0.38, -0.5, -0.42], foot: [0.14, -1.6, 0.04] } as const;
 /** Metres from the ring of the anchor to its crown, and from the hawse inside her out to her skin. */
 const [ANCHOR, SKIN] = [0.93, 0.46];
 /** One link of the anchor chain: metres from the middle of it to the next, and how thick it is. */

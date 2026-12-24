@@ -177,9 +177,7 @@ const SWAP = 0.17;
 const SETTLED = 0.8;
 /** How far somebody reaches from the shoulder without leaning after it, and with their whole back. */
 const EASY = 0.53;
-const FURTHEST = 1.35;
-/** How much sleeve there is behind the shoulder of somebody in a seat, who can look down at it. */
-const TRAIL = 0.2;
+const FURTHEST = 0.9;
 /** The shoulders of a swimmer, whose head is up while the body lies flat. */
 const SWIMMING = new Vector3(0, -0.05, -0.06);
 /** What the arms turn about, as they see it. */
@@ -441,15 +439,15 @@ export class Hands {
     const { step, tilt } = this;
     const at = (((body.grip + i * 0.5) % 1) + 1) % 1;
     const on = 0.74;
-    const [top, low] = [0.36, 0.36 - on * LAP];
+    const [top, low] = [0.27, 0.27 - on * LAP];
     // The rest of the time it is on its way up to the next one.
     const free = Math.max(0, (at - on) / (1 - on));
     const y = free > 0 ? mix(low, top, smooth(free)) : top - at * LAP;
     const off = Math.sin(free * Math.PI);
-    const reach = clamp(y / 0.4, -1, 1);
+    const reach = clamp((y + 0.09) / 0.4, -1, 1);
     step.set(
       pose(
-        [-0.17 - 0.02 * off, y, -clamp(wall, 0.4, 0.56) + 0.05 + 0.1 * off],
+        [-0.17 - 0.02 * off, y, -clamp(wall, 0.4, 0.5) + 0.05 + 0.1 * off],
         [0.08, 1, -0.32 + 0.22 * reach],
         [0.12, -0.1, -1],
         curls.grasp,
@@ -704,7 +702,7 @@ export class Hands {
       const far = this.lean.length();
       this.lean.multiplyScalar(Math.max(0, far - EASY) / far);
       this.lean.x *= -SIDES[i];
-      this.arms[i].pose(stance, this.lean, TRAIL);
+      this.arms[i].pose(stance, this.lean);
       return;
     }
     this.arms[i].pose(stance, this.lean);

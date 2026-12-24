@@ -8,7 +8,7 @@ import {
 import kitUrl from '../../../assets/models/field-kit.glb?url';
 import fittingsUrl from '../../../assets/models/field-fittings.glb?url';
 
-/** The tools and the trunk of the suit, in metres. They can be moved even before the GLB arrives. */
+/** The tools of the explorer, and a place for their arms and their body, in metres. The tools can be moved even before the GLB arrives. */
 export function makeFieldKit(assets: RenderAssets | undefined, bus?: GameServices['bus']) {
   const material = new MeshLambertMaterial({ vertexColors: true, emissive: 0x111824 });
   const empty = new BufferGeometry();
@@ -27,7 +27,6 @@ export function makeFieldKit(assets: RenderAssets | undefined, bus?: GameService
   const scanner = joint('held-scanner'),
     receiver = joint('held-receiver');
   receiver.visible = false;
-  body.add(joint('suit'));
   body.visible = false;
 
   let closed = false;
