@@ -4,8 +4,8 @@ import type { Vec3 } from '../contracts';
 const { flat, rest, loose, grasp, fist, point } = curls;
 
 /** From the middle of the palm to the tip of the index finger, and how far that is to the side. */
-const FINGERTIP = 0.13;
-const ASIDE = 0.034;
+const FINGERTIP = 0.127;
+const ASIDE = 0.029;
 
 /** A pose about the thing in front of them: how far short of it the palm is. */
 function near(
@@ -523,14 +523,14 @@ export const running: Cycle = [
 
 /** The wrist unit turned to the face, to be read. */
 export const reading = pose(
-  [0.075, -0.042, -0.2355],
+  [0.079, -0.0307, -0.1914],
   [0.98, 0.11, -0.1],
   [0.05, -0.3, -0.95],
   loose,
   { thumb: 0.4, elbow: 0.9, straight: 1 },
 );
 /** The arm laid across the view, its glass leant back from the eye, under the picture over it. */
-export const projecting = pose([0.1, -0.173, -0.3825], [1, 0.03, -0.035], [0, -0.3, -0.95], flat, {
+export const projecting = pose([0.1, -0.143, -0.315], [1, 0.03, -0.035], [0, -0.3, -0.95], flat, {
   thumb: 0.1,
   elbow: 0.9,
   straight: 1,
@@ -543,12 +543,12 @@ const firm = { thumb: 0.55 };
 /** What the right hand does with a tool in it, written for the left like everything else. */
 export const armed = {
   /** Low, and clear of the view. */
-  rest: pose([-0.53, -0.465, -0.84], [0.34, 0.42, -0.84], [0.94, -0.08, 0.34], holding, {
+  rest: pose([-0.387, -0.352, -0.605], [0.34, 0.42, -0.84], [0.94, -0.08, 0.34], holding, {
     ...firm,
     elbow: 0.35,
   }),
   /** Tipped up at something that can be read. */
-  ready: pose([-0.43, -0.365, -0.75], [0.28, 0.37, -0.88], [1, -0.12, 0.28], trigger, {
+  ready: pose([-0.325, -0.29, -0.56], [0.28, 0.37, -0.88], [1, -0.12, 0.28], trigger, {
     ...firm,
     elbow: 0.3,
   }),
@@ -556,11 +556,11 @@ export const armed = {
     ...firm,
     elbow: 0.25,
   }),
-  tucked: pose([-0.47, -0.46, -0.76], [0.36, 0.34, -0.86], [0.96, -0.1, 0.34], holding, {
+  tucked: pose([-0.35, -0.345, -0.57], [0.36, 0.34, -0.86], [0.96, -0.1, 0.34], holding, {
     ...firm,
     elbow: 0.45,
   }),
-  running: pose([-0.4, -0.42, -0.68], [0.56, 0.46, -0.68], [0.82, -0.2, 0.5], holding, {
+  running: pose([-0.33, -0.345, -0.54], [0.56, 0.46, -0.68], [0.82, -0.2, 0.5], holding, {
     ...firm,
     elbow: 0.5,
   }),

@@ -10,7 +10,7 @@ import {
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-// Temporary hard-surface suit and equipment until the art leases are available.
+// Temporary hard-surface equipment until the art leases are available.
 // Build rigid parts once, batching the coloured panels into one draw per moving part.
 const seal = 0x17222d;
 const cloth = 0x345368;
@@ -89,18 +89,6 @@ export function makeFieldKit() {
   root.add(hands, body);
   const scanner = tool(false, material),
     receiver = tool(true, material);
-  const vest = new Panels();
-  vest.panel(cloth, 0, -0.57, 0.249, 0.35, 0.54, 0.22);
-  vest.panel(seal, 0, -0.39, 0.14, 0.32, 0.18, 0.05);
-  vest.panel(shell, 0, -0.39, 0.109, 0.19, 0.18, 0.024);
-  vest.panel(stripe, 0, -0.39, 0.095, 0.055, 0.17, 0.01);
-  vest.panel(seal, 0, -0.711, 0.202, 0.407, 0.089, 0.282);
-  vest.panel(shell, 0, -0.704, 0.049, 0.108, 0.064, 0.041);
-  for (const side of [-1, 1]) {
-    vest.panel(stripe, side * 0.139, -0.51, 0.124, 0.044, 0.328, 0.026);
-    vest.panel(cloth, side * 0.14, -0.71, 0.077, 0.107, 0.144, 0.078);
-  }
-  body.add(vest.finish('suit', material));
   return {
     root,
     hands,

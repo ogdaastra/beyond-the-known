@@ -1,7 +1,9 @@
 import {
   Euler,
+  LatheGeometry,
   Quaternion,
   SphereGeometry,
+  Vector2,
   Vector3,
   type BufferGeometry,
   type Object3D,
@@ -9,14 +11,14 @@ import {
 import type { Vec3 } from '../contracts';
 import { Forge } from './forge';
 
-// The colours of the player's own suit.
-const seal = 0x17222d;
-const cloth = 0x345368;
-const shell = 0xe7dec3;
-const stripe = 0xf47736;
+// The colours of the player's own dive suit.
+const rubber = 0x202b34;
+const neoprene = 0x374b59;
+const side = 0x467f95;
+const pipe = 0xf08a45;
 const glass = 0x0b3a46;
 const light = 0x67ffde;
-const steel = 0x8b9aa2;
+const steel = 0x9fb0b6;
 
 /** How somebody sits, in metres from between their eyes. They face -Z, with +X to their right. */
 export interface Posture {
@@ -28,9 +30,9 @@ export interface Posture {
 }
 
 const FOOT: Vec3 = [0.15, -1.14, -0.5];
-const SHOULDER: Vec3 = [0.225, -0.33, 0.1];
+const SHOULDER: Vec3 = [0.195, -0.3, 0.12];
 const HIP: Vec3 = [0.11, -0.8, 0.12];
-/** A camera closer to their eyes than this many metres would be inside their helmet. */
+/** A camera closer to their eyes than this many metres would be inside their mask. */
 export const FACE = 0.75;
 /** Metres from shoulder to elbow and on to the wrist, and from hip to knee and on to the ankle. */
 const ARM = [0.29, 0.3] as const;
@@ -55,21 +57,24 @@ const hips = new Vector3();
  */
 export function pilotFigure({ right, left, foot = FOOT }: Posture): BufferGeometry {
   const f = new Forge();
-  const bar = (
+  /** A limb between two joints, round like a real one: its radius at each share of the way. */
+  const limb = (
     tint: number,
     from: Vector3,
     to: Vector3,
-    [thick, thin]: readonly [number, number],
-    sides = 8,
+    shape: readonly (readonly [along: number, radius: number])[],
+    sides = 10,
   ) => {
     const way = to.clone().sub(from);
     const turn = new Euler().setFromQuaternion(
       new Quaternion().setFromUnitVectors(Y, way.clone().normalize()),
     );
-    const { x, y, z } = from.clone().add(to).multiplyScalar(0.5);
-    f.tube(tint, thin, thick, way.length(), sides, {
-      at: [x, y, z],
+    const long = way.length();
+    const points = shape.map(([along, radius]) => new Vector2(radius, along * long));
+    f.part(new LatheGeometry(points, sides), tint, {
+      at: from.toArray(),
       turn: [turn.x, turn.y, turn.z],
+      grain: 0,
     });
   };
   /** The joint between two bones that reach from one place to another, bent towards `out`. */
@@ -83,70 +88,160 @@ export function pilotFigure({ right, left, foot = FOOT }: Posture): BufferGeomet
     return from.clone().addScaledVector(way, along).addScaledVector(aside, bend);
   };
 
-  // Helmet: a shell with a stripe over the top, and a dark visor in a rim of its own.
-  const skull = { at: [0, 0.015, 0.065], grain: 0 } as const;
-  f.part(new SphereGeometry(0.178, 18, 12), shell, { ...skull, scale: [0.96, 1.02, 1.08] });
-  f.hoop(stripe, 0.176, 0.014, 26, {
-    ...skull,
-    turn: [0, Math.PI / 2, 0],
-    scale: [1.08, 1.02, 1.7],
-  });
-  f.panel(seal, [0.29, 0.21, 0.13], { at: [0, 0.005, -0.068], grain: 0 }, 0.055);
-  f.panel(glass, [0.255, 0.165, 0.13], { at: [0, 0.01, -0.084], tip: 0x2f7f8c, grain: 0 }, 0.055);
-  for (const side of [-1, 1]) {
-    f.tube(steel, 0.05, 0.06, 0.03, 12, {
-      at: [side * 0.175, 0, 0.09],
-      turn: [0, 0, side * -1.57],
+  // A hood, and a mask over the whole face with one wide window.
+  const skull = { at: [0, 0.01, 0.075], grain: 0 } as const;
+  f.part(new SphereGeometry(0.118, 18, 14), neoprene, { ...skull, scale: [0.88, 1.12, 1.04] });
+  f.panel(rubber, [0.178, 0.19, 0.1], { at: [0, -0.012, -0.012], grain: 0 }, 0.045);
+  f.panel(pipe, [0.168, 0.118, 0.04], { at: [0, 0.014, -0.05], grain: 0 }, 0.02);
+  f.panel(glass, [0.15, 0.1, 0.05], { at: [0, 0.014, -0.054], tip: 0x2f7f8c, grain: 0 }, 0.022);
+  f.tube(rubber, 0.032, 0.036, 0.045, 12, { at: [0, -0.08, -0.05], turn: [1.4, 0, 0], grain: 0 });
+  f.hoop(rubber, 0.112, 0.009, 18, { at: [0, 0.02, 0.07], turn: [1.5, 0, 0], grain: 0 });
+  f.box(light, [0.012, 0.012, 0.03], { at: [0.098, 0.055, 0.0], grain: 0 });
+
+  // Body: a close suit from the neck to the hips, and two slim cylinders to breathe from.
+  const lean: Vec3 = [0.06, 0, 0];
+  const trunk = (
+    tint: number,
+    shape: readonly (readonly [number, number])[],
+    from = 0,
+    round = Math.PI * 2,
+  ) => {
+    const points = shape.map(([y, radius]) => new Vector2(radius, y));
+    f.part(new LatheGeometry(points, round > 3 ? 20 : 5, from, round), tint, {
+      at: [0, 0, 0.13],
+      turn: lean,
+      scale: [1, 1, 0.62],
       grain: 0,
     });
-    f.box(light, [0.014, 0.02, 0.05], { at: [side * 0.128, 0.1, -0.078], grain: 0 });
-  }
-  f.tube(steel, 0.125, 0.15, 0.07, 16, { at: [0, -0.185, 0.075], grain: 0 });
-
-  // Body: the padded suit, a hard plate over the chest, and the pack that it breathes from.
-  const lean: Vec3 = [0.1, 0, 0];
-  f.panel(cloth, [0.4, 0.5, 0.25], { at: [0, -0.455, 0.11], turn: lean, grain: 0.04 }, 0.1);
-  f.panel(cloth, [0.35, 0.22, 0.27], { at: [0, -0.74, 0.13], grain: 0.04 }, 0.08);
-  f.panel(shell, [0.33, 0.26, 0.09], { at: [0, -0.38, -0.02], turn: lean, grain: 0.03 }, 0.04);
-  f.box(stripe, [0.33, 0.028, 0.012], { at: [0, -0.46, -0.066], turn: lean, grain: 0 });
-  f.box(light, [0.05, 0.03, 0.012], { at: [0.08, -0.36, -0.066], turn: lean, grain: 0 });
-  f.hoop(seal, 0.165, 0.024, 12, {
-    at: [0, -0.67, 0.12],
-    turn: [Math.PI / 2, 0, 0],
-    scale: [1.12, 0.82, 1],
-    grain: 0,
-  });
-  f.panel(shell, [0.31, 0.42, 0.13], { at: [0, -0.44, 0.285], grain: 0.03 }, 0.05);
-  for (const side of [-1, 1])
-    f.box(seal, [0.045, 0.42, 0.262], { at: [side * 0.12, -0.41, 0.105], turn: lean, grain: 0 });
-
-  for (const side of [-1, 1]) {
-    const mirrored = (point: Vec3) => new Vector3(point[0] * side, point[1], point[2]);
-    const shoulder = mirrored(SHOULDER);
-    const hand = side < 0 && left ? new Vector3(...left) : mirrored(right);
-    const elbow = joint(shoulder, hand, ARM, new Vector3(side * 0.8, -1, 0.25));
-    f.panel(
-      shell,
-      [0.15, 0.16, 0.18],
-      { at: shoulder.toArray(), turn: [0, 0, side * -0.35] },
-      0.06,
+  };
+  const shape = [
+    [-0.86, 0.01],
+    [-0.84, 0.12],
+    [-0.79, 0.165],
+    [-0.73, 0.17],
+    [-0.65, 0.155],
+    [-0.58, 0.148],
+    [-0.5, 0.16],
+    [-0.42, 0.178],
+    [-0.35, 0.188],
+    [-0.3, 0.18],
+    [-0.258, 0.15],
+    [-0.222, 0.09],
+    [-0.17, 0.068],
+    [-0.05, 0.062],
+  ] as const;
+  trunk(neoprene, shape);
+  // Panels down both sides, and a belt.
+  for (const way of [-1, 1])
+    trunk(
+      side,
+      shape.slice(3, 9).map(([y, radius]) => [y, radius + 0.003] as const),
+      (way * Math.PI) / 2 - 0.5,
+      1,
     );
-    bar(cloth, shoulder, elbow, [0.06, 0.052]);
-    f.rock(seal, 0.058, { at: elbow.toArray(), grain: 0 }, 1);
-    const wrist = elbow.clone().lerp(hand, 0.82);
-    bar(cloth, elbow, wrist, [0.052, 0.042]);
-    bar(shell, elbow.clone().lerp(hand, 0.28), elbow.clone().lerp(hand, 0.72), [0.06, 0.05]);
-    bar(stripe, elbow.clone().lerp(hand, 0.73), elbow.clone().lerp(hand, 0.8), [0.052, 0.052]);
-    f.panel(seal, [0.085, 0.1, 0.115], { at: hand.toArray(), grain: 0 }, 0.035);
+  trunk(rubber, [
+    [-0.735, 0.169],
+    [-0.735, 0.178],
+    [-0.695, 0.174],
+    [-0.695, 0.16],
+  ]);
+  f.panel(steel, [0.05, 0.034, 0.014], { at: [0, -0.712, 0.064], grain: 0 }, 0.006);
+  f.box(rubber, [0.012, 0.36, 0.01], { at: [0, -0.47, 0.043], turn: lean, grain: 0 });
+  f.box(pipe, [0.014, 0.03, 0.012], { at: [0, -0.3, 0.046], grain: 0 });
+  for (const way of [-1, 1]) {
+    const [low, high] = [
+      new Vector3(way * 0.078, -0.7, 0.3),
+      new Vector3(way * 0.078, -0.27, 0.285),
+    ];
+    limb(
+      side,
+      low,
+      high,
+      [
+        [0, 0.01],
+        [0.02, 0.045],
+        [0.08, 0.062],
+        [0.88, 0.062],
+        [0.96, 0.045],
+        [1, 0.018],
+        [1.07, 0.016],
+      ],
+      14,
+    );
+    f.hoop(rubber, 0.063, 0.006, 14, {
+      at: [way * 0.078, -0.4, 0.29],
+      turn: [1.6, 0, 0],
+      grain: 0,
+    });
+    f.hoop(rubber, 0.063, 0.006, 14, {
+      at: [way * 0.078, -0.6, 0.296],
+      turn: [1.6, 0, 0],
+      grain: 0,
+    });
+    // The harness, over the shoulder.
+    f.box(rubber, [0.036, 0.35, 0.226], { at: [way * 0.1, -0.475, 0.125], turn: lean, grain: 0 });
+  }
+
+  for (const way of [-1, 1]) {
+    const mirrored = (point: Vec3) => new Vector3(point[0] * way, point[1], point[2]);
+    const shoulder = mirrored(SHOULDER);
+    const hand = way < 0 && left ? new Vector3(...left) : mirrored(right);
+    const elbow = joint(shoulder, hand, ARM, new Vector3(way * 0.8, -1, 0.25));
+    limb(neoprene, shoulder, elbow, [
+      [-0.2, 0.004],
+      [-0.17, 0.035],
+      [-0.08, 0.053],
+      [0.08, 0.057],
+      [0.45, 0.05],
+      [0.8, 0.042],
+      [1, 0.042],
+      [1.1, 0.034],
+      [1.14, 0.004],
+    ]);
+    const wrist = elbow.clone().lerp(hand, 0.9);
+    limb(neoprene, elbow, wrist, [
+      [-0.1, 0.02],
+      [0, 0.041],
+      [0.25, 0.043],
+      [0.6, 0.035],
+      [1, 0.028],
+    ]);
+    limb(pipe, elbow.clone().lerp(hand, 0.6), elbow.clone().lerp(hand, 0.63), [
+      [0, 0.03],
+      [0, 0.036],
+      [1, 0.036],
+      [1, 0.03],
+    ]);
+    f.panel(rubber, [0.07, 0.085, 0.1], { at: hand.toArray(), grain: 0 }, 0.032);
 
     const hip = mirrored(HIP);
     const sole = mirrored(foot);
     const ankle = sole.clone().add(new Vector3(0, 0.1, 0.06));
-    const knee = joint(hip, ankle, LEG, new Vector3(side * 0.25, 1, -0.6));
-    bar(cloth, hip, knee, [0.088, 0.066]);
-    f.panel(shell, [0.125, 0.125, 0.12], { at: knee.toArray(), turn: [-0.5, 0, 0] }, 0.045);
-    bar(cloth, knee, ankle, [0.066, 0.052]);
-    f.panel(seal, [0.115, 0.12, 0.28], { at: [sole.x, sole.y + 0.06, sole.z], grain: 0 }, 0.04);
+    const knee = joint(hip, ankle, LEG, new Vector3(way * 0.25, 1, -0.6));
+    limb(neoprene, hip, knee, [
+      [-0.12, 0.05],
+      [0, 0.084],
+      [0.3, 0.08],
+      [0.7, 0.064],
+      [1, 0.056],
+      [1.09, 0.044],
+      [1.13, 0.004],
+    ]);
+    limb(neoprene, knee, ankle, [
+      [-0.05, 0.03],
+      [0.04, 0.053],
+      [0.28, 0.06],
+      [0.6, 0.049],
+      [0.85, 0.038],
+      [1, 0.037],
+    ]);
+    limb(pipe, knee.clone().lerp(ankle, 0.83), knee.clone().lerp(ankle, 0.845), [
+      [0, 0.036],
+      [0, 0.043],
+      [1, 0.043],
+      [1, 0.036],
+    ]);
+    f.panel(rubber, [0.09, 0.085, 0.27], { at: [sole.x, sole.y + 0.045, sole.z], grain: 0 }, 0.038);
   }
   return f.buildSmooth(0, 0.7);
 }
