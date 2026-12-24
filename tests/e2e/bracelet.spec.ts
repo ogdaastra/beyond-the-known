@@ -85,7 +85,7 @@ test('the pack and the menu hang over the wrist while the game goes on', async (
   const settings = page.getByRole('dialog', { name: 'Settings' });
   await kit.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(settings.getByLabel('Field of view')).toBeVisible();
-  await expect(page.locator('.kit-body')).toBeHidden();
+  await expect(menu(page).locator('.kit-body')).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(kit.locator('.kit-detail')).toContainText('Air flask');
   await expect(kit.getByRole('button', { name: 'Settings', exact: true })).toBeFocused();

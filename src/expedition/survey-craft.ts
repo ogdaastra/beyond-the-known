@@ -7,6 +7,8 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  Quaternion,
+  Vector3,
 } from 'three';
 import {
   entityId,
@@ -21,10 +23,18 @@ import {
 } from '../contracts';
 import type { Bench } from './expedition';
 import { Forge, type Lamp, type Paint, type Station } from './forge';
-import type { KitTab } from './kit-menu';
+import type { OpenBench } from './bench-menu';
+import type { Site } from './wall-projector';
 
 /** Where the hull stands on the level landing. The bay opens to the west, towards the player. */
 export const craftOrigin: Vec3 = [29, 8, 85.2];
+/** Where its fabricator stands, which looks out of the open end. */
+const fabricatorSite: Site = {
+  frame: { position: new Vector3(...craftOrigin), turn: new Quaternion() },
+  at: [0.505, 0.28, 0],
+  angle: Math.PI,
+  half: 0.75,
+};
 export const benchTarget = entityId('craft_fabricator');
 export const lockerTarget = entityId('craft_locker');
 
@@ -493,7 +503,7 @@ export class SurveyCraft implements GameSystem {
   constructor(
     private readonly interactions: Registrar,
     private readonly bench: Bench,
-    private readonly open: (bench: Bench, tab: KitTab) => void,
+    private readonly open: OpenBench,
     private readonly working: () => number,
     private readonly still: () => boolean = () => false,
   ) {}
@@ -586,7 +596,7 @@ export class SurveyCraft implements GameSystem {
       this.interactions.register(benchTarget, 'use', undefined, () => ({ text: 'Fabricator' })),
       this.interactions.register(lockerTarget, 'use', undefined, () => ({ text: 'Locker' })),
       bus.on('interaction:performed', ({ target }) => {
-        if (target === benchTarget) this.open(this.bench, 'make');
+        if (target === benchTarget) this.open(this.bench, 'make', fabricatorSite);
         if (target === lockerTarget) this.open(this.bench, 'pack');
       }),
     );

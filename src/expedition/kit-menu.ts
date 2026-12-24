@@ -6,12 +6,9 @@ import {
   type GameServices,
   type GameSystem,
   type ItemDefinition,
-  type ItemEffects,
   type ModuleDefinition,
-  type RecipeDefinition,
   type Unsubscribe,
   type VehicleDefinition,
-  type VehicleEffects,
 } from '../contracts';
 import { craftClass } from './crafts';
 import { el } from './el';
@@ -20,14 +17,16 @@ import { whereabouts } from './field-bags';
 import { Vessel } from './fleet';
 import { hologram } from './hologram';
 import { icon } from './icons';
+import { itemWords, slotNames } from './item-words';
 import type { Inventory, Slot } from './inventory';
-import { button, type KitPage, type PageHost } from './kit-parts';
+import { button, settle, type KitPage, type PageHost } from './kit-parts';
 import { materialGuide } from './material-guide';
+import { StandingSheet } from './standing-sheet';
 import { tabIcon } from './tab-icons';
 import { vitals, type Vital } from './vitals';
 import './kit-menu.css';
 
-export type KitTab = 'pack' | 'make' | 'build' | 'homes' | 'plan' | 'guide';
+export type KitTab = 'pack' | 'build' | 'homes' | 'plan' | 'guide';
 type Place = 'pack' | 'locker' | 'worn' | 'bay';
 interface Choice {
   readonly place: Place;
@@ -35,15 +34,6 @@ interface Choice {
 }
 
 const slots: readonly EquipmentSlot[] = ['hand', 'head', 'body', 'back', 'belt', 'feet', 'drive'];
-const slotNames: Record<EquipmentSlot, string> = {
-  hand: 'Hand',
-  head: 'Head',
-  body: 'Suit',
-  back: 'Back',
-  belt: 'Belt',
-  feet: 'Feet',
-  drive: 'Drive',
-};
 const order = [
   'equipment',
   'supply',
@@ -55,13 +45,6 @@ const order = [
   'mineral',
   'organic',
 ];
-const groups = [
-  ['equipment', 'Equipment'],
-  ['vehicles', 'Vehicle modules'],
-  ['supplies', 'Supplies'],
-  ['components', 'Components'],
-  ['reworking', 'Reworking'],
-] as const;
 const kinds = [
   ['rooms', 'Rooms'],
   ['power', 'Power'],
@@ -78,7 +61,7 @@ export interface BuildDesk {
   /** Storage that building may draw from as well as the pack. */
   stores(): readonly Inventory[];
 }
-const reasons: Record<CraftBlock, string> = {
+export const reasons: Record<CraftBlock, string> = {
   materials: 'Materials missing',
   power: 'Not enough charge. It refills while you explore.',
   room: 'No room in the pack or the locker.',
@@ -97,66 +80,6 @@ export function describeVehicle(
     `${speed.toFixed(1)} metres a second, for about ${reach.toFixed(1)} kilometres`,
     `${String(spaces)} spaces in its hold, ${String(bays)} bays for modules`,
   ];
-}
-
-/** One line per measurable change, in the words the player will feel it in. */
-export function describeEffects(effects: ItemEffects): string[] {
-  const percent = (value: number) => `${String(Math.round((value - 1) * 100))}%`;
-  const lines: string[] = [];
-  if (effects.toolTier) lines.push('Breaks hard stone and crystal');
-  if (effects.toolTier && effects.toolTier > 1) lines.push('Cuts sealed bays and seams of ore');
-  if (effects.sampling) lines.push('Takes samples from living things without hurting them');
-  if (effects.containment) lines.push('Lifts what is too hot or too cold to touch');
-  if (effects.buildMetres)
-    lines.push(`Builds habitats up to ${String(effects.buildMetres)} metres away`);
-  if (effects.gatherSpeed) lines.push(`Gathers ${percent(effects.gatherSpeed)} faster`);
-  if (effects.packSlots) lines.push(`${String(effects.packSlots)} more pack spaces`);
-  if (effects.airCapacity) lines.push(`Air lasts ${percent(effects.airCapacity)} longer`);
-  if (effects.swimSpeed) lines.push(`Swims ${percent(effects.swimSpeed)} faster`);
-  if (effects.runSpeed) lines.push(`Runs ${percent(effects.runSpeed)} faster`);
-  if (effects.lampMetres) lines.push(`Lights ${String(effects.lampMetres)} metres ahead`);
-  if (effects.driveSpeed)
-    lines.push(`Pulls you along at ${String(effects.driveSpeed)} metres a second`);
-  if (effects.driveSeconds) lines.push(`Runs ${String(effects.driveSeconds)} seconds on a charge`);
-  if (effects.driveHandling && effects.driveHandling > 1)
-    lines.push(`Turns and brakes ${percent(effects.driveHandling)} harder`);
-  if (effects.insulation && effects.insulation > 1)
-    lines.push(`Keeps you warm ${percent(effects.insulation)} longer`);
-  if (effects.ratedMetres) lines.push(`Safe ${String(effects.ratedMetres)} metres deeper`);
-  if (effects.shielding)
-    lines.push(`Turns aside ${String(Math.round(effects.shielding * 100))}% of heat and pressure`);
-  if (effects.quiet && effects.quiet < 1)
-    lines.push(`Animals notice you ${String(Math.round((1 - effects.quiet) * 100))}% less`);
-  if (effects.glideSpeed)
-    lines.push(
-      `Glides at ${String(effects.glideSpeed)} metres a second. Hold jump in the air to open it`,
-    );
-  return lines;
-}
-
-/** What a module gives a vehicle, and what it costs it. */
-export function describeModule(effects: VehicleEffects): string[] {
-  const by = (value: number) => `${String(Math.abs(Math.round((value - 1) * 100)))}%`;
-  const lines: string[] = [];
-  const { speed, drain, noise, wear } = effects;
-  const { depthMetres, grip, film } = effects;
-  // Anything that adds a metre or two is for wheels, and what they can wade.
-  if (depthMetres)
-    lines.push(`${depthMetres < 5 ? 'Wades' : 'Safe'} ${String(depthMetres)} metres deeper`);
-  if (grip) lines.push(`Holds the ground ${by(grip)} ${grip > 1 ? 'better' : 'worse'}`);
-  if (film) lines.push(`Daylight gives ${by(film)} more charge`);
-  if (effects.spaces) lines.push(`${String(effects.spaces)} more spaces in the hold`);
-  if (effects.cell) lines.push(`Holds ${String(effects.cell)} more charge`);
-  if (effects.lightMetres) lines.push(`Lights reach ${String(effects.lightMetres)} metres further`);
-  if (effects.cutting) lines.push(`Cuts rock ${by(effects.cutting)} faster`);
-  if (effects.thrust) lines.push(`Jets push ${by(effects.thrust)} harder, and last as much longer`);
-  if (effects.sonarMetres)
-    lines.push(`Draws the sea bed within ${String(effects.sonarMetres)} metres, over and over`);
-  if (speed) lines.push(`${by(speed)} ${speed > 1 ? 'faster' : 'slower'}`);
-  if (drain) lines.push(`Motors use ${by(drain)} ${drain > 1 ? 'more' : 'less'} charge`);
-  if (noise) lines.push(`${by(noise)} ${noise > 1 ? 'louder' : 'quieter'}`);
-  if (wear) lines.push(`Takes ${by(wear)} ${wear > 1 ? 'more' : 'less'} damage`);
-  return lines;
 }
 
 /** What a job needs, one row for each thing, with what is held of it and what is short. */
@@ -190,19 +113,6 @@ export function needsList(kit: Expedition, list: readonly Ingredient[]): HTMLEle
   );
 }
 
-/** Where the sheet of light is this frame: its size in metres, and the way from there to the view. */
-export interface Sheet {
-  readonly width: number;
-  readonly height: number;
-  readonly clip: readonly number[];
-}
-
-/** No room here for a sheet that stands on the wrist. It lies across the window. */
-const SMALL = '(max-width: 860px), (max-height: 560px)';
-/** Pixels on the sheet for each metre, in heights of the window: about as many as it is seen with. */
-const DENSITY = 3.25;
-/** Pixels that a corner may be out before the sheet is put right. A resting arm is never quite still. */
-const SLACK = 0.25;
 /** Seconds between two readings of the levels while the game goes on behind them. */
 const READ = 0.25;
 
@@ -222,8 +132,6 @@ export interface FrameWatch {
 export class KitMenu implements GameSystem {
   readonly id = 'kit-menu';
   readonly order = SYSTEM_ORDER.ui;
-  /** 0 to 1 while the fabricator runs, for the machine in the world. */
-  working = 0;
   private services: GameServices | null = null;
   private readonly off: Unsubscribe[] = [];
   readonly dialog = el('dialog', 'kit-menu');
@@ -245,7 +153,6 @@ export class KitMenu implements GameSystem {
   private tab: KitTab = 'pack';
   private bench: Bench | null = null;
   private picked: Choice | null = null;
-  private recipe: string | null = null;
   /** A habitat module or a vehicle. */
   private module: string | null = null;
   private discarding = false;
@@ -256,16 +163,10 @@ export class KitMenu implements GameSystem {
   private stopped = false;
   private readonly strip = el('div', 'kit-tabs');
   private readonly state = el('span', 'holo-state');
-  private readonly small = matchMedia(SMALL);
-  /** Frames since the bracelet last said where the sheet is. */
-  private adrift = 0;
-  /** Where the corners of the sheet were when it was last put in its place. */
-  private stood: readonly number[] = [];
+  private readonly sheet = new StandingSheet(this.dialog);
   private read = 0;
   /** What to do once the kit is shut and the game is going again. */
   private after: (() => void) | null = null;
-  private frame = 0;
-  private bar: HTMLElement | null = null;
 
   constructor(
     private readonly root: HTMLElement,
@@ -293,7 +194,6 @@ export class KitMenu implements GameSystem {
     strip.setAttribute('aria-label', 'Field kit');
     for (const [tab, text] of [
       ['pack', 'Pack'],
-      ['make', 'Make'],
       ...(this.desk ? ([['build', 'Build']] as const) : []),
       ...(this.homes ? ([['homes', 'Homes']] as const) : []),
       ...(this.plan ? ([['plan', 'Expedition']] as const) : []),
@@ -467,15 +367,14 @@ export class KitMenu implements GameSystem {
     this.discarding = false;
     this.relock = services.input.pointerLocked || !!released;
     this.stopped = false;
-    this.lay();
+    this.sheet.lay();
     dialog.toggleAttribute('data-walk', walk && !services.clock.paused);
     dialog.dataset['first'] = menu ? 'menu' : 'kit';
     dialog.setAttribute('aria-labelledby', this.heading.id);
     // The modal must exist before the pointer is released, or the pause menu takes over.
     dialog.showModal();
-    this.adrift = 0;
-    dialog.toggleAttribute('data-waiting', !this.small.matches);
-    this.strip.setAttribute('aria-orientation', this.small.matches ? 'horizontal' : 'vertical');
+    this.sheet.wait();
+    this.strip.setAttribute('aria-orientation', this.sheet.small ? 'horizontal' : 'vertical');
     this.dress();
     if (document.pointerLockElement) {
       // The browser reports this a moment later. Closing before then would look like lost
@@ -506,7 +405,6 @@ export class KitMenu implements GameSystem {
       return;
     }
     this.leaving = false;
-    this.cancel();
     this.glitch.stop();
     this.play('kit_close');
     dialog.close();
@@ -527,63 +425,7 @@ export class KitMenu implements GameSystem {
 
   /** What the bracelet holds up. Null while there is nothing. */
   get picture() {
-    return this.dialog.open ? this.light : null;
-  }
-  private readonly light = {
-    /** Its edges in the view when it lies across that, in shares of it from -1 to 1. */
-    across: (): readonly [number, number, number, number] | null => {
-      if (!this.small.matches) return null;
-      this.adrift = 0;
-      this.lay();
-      const { left, right, bottom } = this.dialog.getBoundingClientRect();
-      // It reaches down over the wrist.
-      const foot = Math.max(-0.55, 1 - (bottom / innerHeight) * 2);
-      return [(left / innerWidth) * 2 - 1, (right / innerWidth) * 2 - 1, foot, foot];
-    },
-    place: ({ width, height, clip }: Sheet): void => {
-      this.adrift = 0;
-      const scale = innerHeight * DENSITY;
-      const [halfWide, halfHigh] = [innerWidth / 2, innerHeight / 2];
-      const corners = [0, width].flatMap((x) =>
-        [0, height].flatMap((y) => {
-          const [right = 0, up = 0, , w = 1] = clip
-            .slice(12)
-            .map((v, i) => v + x * (clip[i] ?? 0) + y * (clip[i + 4] ?? 0));
-          return [halfWide * (1 + right / w), halfHigh * (1 - up / w)];
-        }),
-      );
-      const { stood } = this;
-      if (stood.length && corners.every((v, i) => Math.abs(v - (stood[i] ?? 0)) < SLACK)) return;
-      this.stood = corners;
-      const css: string[] = [];
-      for (let column = 0; column < 4; column++) {
-        const by = column < 3 ? 1 / scale : 1;
-        const [x = 0, y = 0, z = 0, w = 0] = clip.slice(column * 4, column * 4 + 4);
-        css.push(
-          ...[halfWide * (x + w), halfHigh * (w - y), -400 * z, w].map((v) => (v * by).toFixed(8)),
-        );
-      }
-      const { style } = this.dialog;
-      style.transform = `matrix3d(${css.join()})`;
-      const [wide, high] = [width, height].map((v) => `${String(Math.round(v * scale))}px`);
-      if (wide && high && style.getPropertyValue('--wide') !== wide)
-        style.setProperty('--wide', wide);
-      if (high && style.getPropertyValue('--high') !== high) style.setProperty('--high', high);
-      this.dialog.removeAttribute('data-waiting');
-      this.dialog.setAttribute('data-stood', '');
-    },
-  };
-
-  /** Off the wrist: across a small window, or in the middle of one with no arm in it. */
-  private lay(): void {
-    const { dialog } = this;
-    dialog.removeAttribute('data-waiting');
-    if (!dialog.hasAttribute('data-stood')) return;
-    dialog.removeAttribute('data-stood');
-    this.stood = [];
-    dialog.style.removeProperty('--wide');
-    dialog.style.removeProperty('--high');
-    dialog.style.removeProperty('transform');
+    return this.dialog.open ? this.sheet : null;
   }
 
   private play(name: string): void {
@@ -591,10 +433,7 @@ export class KitMenu implements GameSystem {
   }
 
   private show(tab: KitTab): void {
-    if (tab !== this.tab) {
-      this.cancel();
-      this.glitch.turn();
-    }
+    if (tab !== this.tab) this.glitch.turn();
     this.tab = tab;
     this.watcher?.turned();
     for (const [name, control] of this.tabs) {
@@ -603,8 +442,6 @@ export class KitMenu implements GameSystem {
       control.tabIndex = selected ? 0 : -1;
     }
     this.heading.textContent = this.bench?.name ?? 'Field kit';
-    const make = this.tabs.get('make');
-    if (make?.lastChild) make.lastChild.textContent = this.bench?.verb ?? 'Make';
     this.body.setAttribute('aria-labelledby', `kit-tab-${tab}`);
     this.body.dataset['tab'] = tab;
     this.body.scrollTop = 0;
@@ -619,21 +456,19 @@ export class KitMenu implements GameSystem {
     this.body.replaceChildren(
       ...(this.tab === 'pack'
         ? this.packPage()
-        : this.tab === 'make'
-          ? this.makePage()
-          : this.tab === 'build'
-            ? this.buildPage()
-            : this.tab === 'homes'
-              ? this.homesPage()
-              : this.tab === 'plan' && this.plan
-                ? this.plan(() => {
-                    this.play('kit_move');
-                    this.draw();
-                  })
-                : this.guidePage()),
+        : this.tab === 'build'
+          ? this.buildPage()
+          : this.tab === 'homes'
+            ? this.homesPage()
+            : this.tab === 'plan' && this.plan
+              ? this.plan(() => {
+                  this.play('kit_move');
+                  this.draw();
+                })
+              : this.guidePage()),
     );
     this.body.scrollTop = top;
-    this.settle();
+    settle(this.body);
     this.vitals.show(this.levels());
     const power = this.bench?.power;
     this.charge.hidden = !power;
@@ -642,24 +477,6 @@ export class KitMenu implements GameSystem {
     if (!key) return;
     const same = this.body.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
     (same ?? this.body.querySelector<HTMLElement>('button:not(:disabled)'))?.focus();
-  }
-
-  /**
-   * What was chosen has a head and a foot that stay where they are, and only what is said about it
-   * between them scrolls. The pages only say what there is, in order.
-   */
-  private settle(): void {
-    const panel = this.body.querySelector('.kit-detail');
-    if (!panel) return;
-    const parts = [...panel.children];
-    const head = parts.findIndex((part) => part.classList.contains('kit-title'));
-    const foot = parts.findIndex((part) => part.classList.contains('kit-actions'));
-    const words = parts.slice(head + 1, foot < 0 ? undefined : foot);
-    panel.replaceChildren(
-      ...parts.slice(0, head + 1),
-      el('div', 'kit-words', ...words),
-      ...(foot < 0 ? [] : [el('div', 'kit-foot', ...parts.slice(foot))]),
-    );
   }
 
   // --------------------------------------------------------------------------------- Pack
@@ -721,10 +538,6 @@ export class KitMenu implements GameSystem {
 
   private get hold(): Vessel | null {
     return this.bench instanceof Vessel ? this.bench : null;
-  }
-  /** Something that can make things. A vehicle's hold only carries them. */
-  private get maker(): Bench | null {
-    return this.hold ? null : this.bench;
   }
 
   private install(index: number): void {
@@ -939,7 +752,7 @@ export class KitMenu implements GameSystem {
     }
     const { index, place } = picked;
     const where = { pack: 'in the pack', locker: 'stored', worn: 'fitted', bay: 'fitted' }[place];
-    panel.append(...this.describe(item));
+    panel.append(...itemWords(this.kit, item));
     panel.firstElementChild?.append(el('small', '', `${String(slot.count)} ${where}`));
     const actions = el('div', 'kit-actions');
     if (place === 'worn')
@@ -1055,247 +868,6 @@ export class KitMenu implements GameSystem {
         ),
       ),
     ];
-  }
-
-  private describe(item: ItemDefinition): Node[] {
-    const { kit } = this;
-    const nodes: Node[] = [
-      el('div', 'kit-title', icon(item.icon, item.tint), el('h3', '', item.name)),
-      el('p', '', item.description),
-    ];
-    if (item.source) nodes.push(el('p', 'kit-source', item.source));
-    const list = (title: string, lines: string[]) =>
-      el(
-        'div',
-        'kit-effects',
-        el('h4', '', title),
-        el('ul', '', ...lines.map((line) => el('li', '', line))),
-      );
-    if (item.fits) {
-      const { vehicle, effects } = item.fits;
-      const craft = [...kit.vehicles.values()].find((entry) => entry.craft === vehicle);
-      nodes.push(list(`Fits a bay · ${craft?.name ?? 'vehicle'}`, describeModule(effects)));
-    }
-    if (!item.equipment) return nodes;
-    const { slot, effects } = item.equipment;
-    nodes.push(list(`When fitted · ${slotNames[slot]}`, describeEffects(effects)));
-    const worn = kit.wornIn(slot);
-    if (worn?.equipment && worn.id !== item.id)
-      nodes.push(list(`Replaces ${worn.name}`, describeEffects(worn.equipment.effects)));
-    return nodes;
-  }
-
-  // --------------------------------------------------------------------------------- Make
-
-  private makePage(): Node[] {
-    const { kit, maker: bench } = this;
-    const own = bench?.page && this.lend();
-    if (own) return bench.page.nodes(own);
-    const station = bench?.station;
-    const known = kit.known(station);
-    // A blueprint with some plates found is worth seeing before it can be made.
-    const partial = [...kit.recipes.values()].filter(
-      (recipe) =>
-        recipe.station === station && !kit.knows(recipe) && kit.fragments(recipe).found > 0,
-    );
-    // Open on something useful: the last choice, then the tracked job, then one that can start.
-    const first =
-      [...known, ...partial].find(({ id }) => id === this.recipe) ??
-      known.find(({ id }) => id === kit.tracked) ??
-      known.find((recipe) => kit.describe(recipe, bench)?.blocked === null) ??
-      known[0];
-    this.recipe = first?.id ?? null;
-    const list = el('div', 'kit-list');
-    for (const [group, title] of groups) {
-      const rows = known.filter((recipe) => recipe.group === group);
-      if (!rows.length) continue;
-      list.append(el('h3', '', title));
-      for (const recipe of rows) {
-        const state = kit.describe(recipe, bench);
-        if (!state) continue;
-        const row = this.button(
-          '',
-          () => {
-            if (this.working) this.cancel();
-            this.recipe = recipe.id;
-            this.draw();
-          },
-          recipe.id,
-        );
-        row.setAttribute('aria-pressed', String(this.recipe === recipe.id));
-        const ready = state.blocked === null;
-        row.append(
-          icon(state.result.icon, state.result.tint),
-          el(
-            'span',
-            '',
-            group === 'reworking'
-              ? `${state.result.name} from ${kit.name(recipe.ingredients[0]?.item ?? '').toLowerCase()}`
-              : state.result.name,
-          ),
-          el(
-            'small',
-            '',
-            ready ? 'Ready' : state.blocked === 'materials' ? 'Missing parts' : 'Waiting',
-            kit.tracked === recipe.id ? ' · tracked' : '',
-          ),
-        );
-        row.toggleAttribute('data-ready', ready);
-        list.append(row);
-      }
-    }
-    if (partial.length) list.append(el('h3', '', 'Blueprint fragments'));
-    for (const recipe of partial) {
-      const result = kit.items.get(recipe.result.item);
-      if (!result) continue;
-      const { found, needed } = kit.fragments(recipe);
-      const row = this.button(
-        '',
-        () => {
-          if (this.working) this.cancel();
-          this.recipe = recipe.id;
-          this.draw();
-        },
-        recipe.id,
-      );
-      row.setAttribute('aria-pressed', String(this.recipe === recipe.id));
-      row.append(
-        icon(result.icon, result.tint),
-        el('span', '', result.name),
-        el('small', '', `${String(found)} of ${String(needed)} plates`),
-      );
-      list.append(row);
-    }
-    const all = [...kit.recipes.values()].filter((recipe) => recipe.station === station);
-    if (all.length > known.length + partial.length)
-      list.append(
-        el('p', 'kit-hint', 'Handling new materials, and studying data plates, adds recipes.'),
-      );
-    return [el('div', 'kit-main', list), this.recipeDetail()];
-  }
-
-  private recipeDetail(): HTMLElement {
-    const { kit, maker: bench } = this;
-    const panel = el('aside', 'kit-detail');
-    const recipe = kit.recipes.get(this.recipe ?? '');
-    const state = recipe && kit.describe(recipe, bench);
-    if (!recipe || !state) return panel;
-    const { count } = recipe.result;
-    panel.append(...this.describe(state.result));
-    if (!kit.knows(recipe)) {
-      const { found, needed } = kit.fragments(recipe);
-      panel.append(
-        el(
-          'p',
-          'kit-hint',
-          `${String(found)} of ${String(needed)} data plates read. Other equipment sleds carry the rest.`,
-        ),
-      );
-      return panel;
-    }
-    panel.append(
-      needsList(kit, state.ingredients),
-      el(
-        'p',
-        'kit-source',
-        `Uses ${String(recipe.power)} charge${count > 1 ? ` · makes ${String(count)}` : ''}`,
-      ),
-    );
-    const actions = el('div', 'kit-actions');
-    if (bench) {
-      const make = this.button(
-        this.working ? 'Cancel' : 'Make',
-        () => {
-          if (this.working) {
-            this.cancel();
-            this.say('Stopped. Nothing was used.');
-            this.draw();
-          } else this.make(recipe);
-        },
-        'make',
-      );
-      // Leave the reason reachable by keyboard instead of a dead control.
-      make.setAttribute('aria-disabled', String(state.blocked !== null && !this.working));
-      actions.append(make);
-    }
-    actions.append(
-      this.button(
-        kit.tracked === recipe.id ? 'Stop tracking' : 'Track',
-        () => {
-          kit.track(kit.tracked === recipe.id ? null : recipe.id);
-          this.say(
-            kit.tracked ? 'Tracked. Each find will show what is still needed.' : '',
-            'kit_move',
-          );
-          this.draw();
-        },
-        'track',
-      ),
-    );
-    panel.append(actions);
-    if (!bench)
-      panel.append(
-        el(
-          'p',
-          'kit-hint',
-          'Making things needs a fabricator, such as the one aboard the survey craft.',
-        ),
-      );
-    else if (state.blocked) panel.append(el('p', 'kit-blocked', reasons[state.blocked]));
-    this.bar = el('i');
-    const track = el('div', 'kit-progress', this.bar);
-    track.hidden = !this.working;
-    panel.append(track);
-    return panel;
-  }
-
-  private make(recipe: RecipeDefinition): void {
-    const { maker: bench, kit, services } = this;
-    if (!bench || !services) return;
-    const blocked = kit.describe(recipe, bench)?.blocked;
-    if (blocked) {
-      this.say(reasons[blocked], 'denied');
-      return;
-    }
-    const started = performance.now();
-    this.working = 0.001;
-    this.play('fabricate_run');
-    this.say(`Making ${kit.name(recipe.result.item)}.`);
-    this.draw();
-    let hums = 1;
-    const tick = (now: number) => {
-      if (now - started > hums * 900 && recipe.seconds - (now - started) / 1000 > 0.6) {
-        hums++;
-        this.play('fabricate_run');
-      }
-      this.working = Math.max(0.001, Math.min(1, (now - started) / (recipe.seconds * 1000)));
-      if (this.bar) this.bar.style.transform = `scaleX(${String(this.working)})`;
-      if (this.working < 1) {
-        this.frame = requestAnimationFrame(tick);
-        return;
-      }
-      this.working = 0;
-      // Nothing was held back while the machine ran, so a cancelled job costs nothing.
-      const done = kit.fabricate(recipe, bench);
-      const made = kit.items.get(recipe.result.item);
-      const [build] = services.input.bindings().build;
-      const next =
-        made?.equipment?.effects.buildMetres && build
-          ? ` Press ${build.replace(/^Key/, '')} anywhere to build with it.`
-          : '';
-      this.say(
-        done ? `${kit.name(recipe.result.item)} made.${next}` : 'The job could not finish.',
-        done ? 'fabricate_done' : 'denied',
-      );
-      if (done) services.bus.emit('save:requested', { reason: 'checkpoint' });
-      this.draw();
-    };
-    this.frame = requestAnimationFrame(tick);
-  }
-
-  private cancel(): void {
-    cancelAnimationFrame(this.frame);
-    this.working = 0;
   }
 
   // -------------------------------------------------------------------------------- Homes
@@ -1520,7 +1092,7 @@ export class KitMenu implements GameSystem {
     if (!services) return;
     if (dialog.open) {
       // From outside a vehicle there is no arm to hold it.
-      if (++this.adrift > 3) this.lay();
+      this.sheet.settle();
       this.read += dt;
       if (services.clock.paused || this.read < READ) return;
       this.read = 0;
@@ -1534,7 +1106,6 @@ export class KitMenu implements GameSystem {
   }
 
   dispose(): void {
-    this.cancel();
     this.glitch.stop();
     for (const off of this.off.splice(0)) off();
     if (this.dialog.open) this.dialog.close();

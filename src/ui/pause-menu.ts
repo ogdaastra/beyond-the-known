@@ -558,6 +558,9 @@ export function createPauseMenu(
             (event.target instanceof Element && event.target.closest('.opening'))
           )
             return;
+          // Another dialog, such as that of a fabricator, has its keys to itself.
+          const other = event.target instanceof Element && event.target.closest('dialog[open]');
+          if (other && other !== dialog) return;
           const escape = event.code === 'Escape';
           const pause = escape || input.bindings().pause.includes(event.code);
           // Keep native Tab navigation outside pointer lock and inside the dialog.
