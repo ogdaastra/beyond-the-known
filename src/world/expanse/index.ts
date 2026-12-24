@@ -11,6 +11,7 @@ import {
 import type { Vec3, WaterMover } from '../../contracts';
 import { Mason, stone, tone, type CityServices } from '../city/mason';
 import { buildStands, ease, put, type Dial } from '../city/stands';
+import { hitball, hitbox } from '../hitbox';
 import { bellAir, buildPylons, radiusAt, standIn } from './pylons';
 import { duct, pylonAt } from './plan';
 import { buildRecords } from './records';
@@ -67,6 +68,7 @@ const jet: WaterMover = ([x, y, z], out) => {
 
 function buildDuct(services: CityServices) {
   const m = new Mason();
+  m.mark('expanse_pristine_trench_conduit');
   const { at, turn } = duct;
   // Its front is along +X before the turn.
   const face = turn + PI / 2;
@@ -159,8 +161,14 @@ function bubbles({ render }: CityServices) {
 
 /** The old work in the deep water, and whatever of it still moves. */
 export function mountExpanse(services: CityServices) {
-  const { render, world } = services;
+  const { physics, render, world } = services;
   const off = buildPylons(services);
+  // What is read off the water or the ground itself, and has nothing built round it.
+  off.push(
+    hitball(physics, 'expanse_trench_signal_surge', [-66, -106.4, -340], 4),
+    hitbox(physics, 'expanse_thin_floor_sonar', [-84, -318.4, -372], [3, 0.6, 3]),
+    hitbox(physics, 'expanse_seabed_gravity_hold', [-122, -311.9, -357.4], [2.4, 0.5, 2.4]),
+  );
   off.push(buildDuct(services), buildRecords(services));
   const vault = buildVault(services);
   const dials = [...valves, ...gateStands];

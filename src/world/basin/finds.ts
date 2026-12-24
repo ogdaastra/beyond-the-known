@@ -129,6 +129,7 @@ function buildCrack(m: Mason) {
 /** A nave of leaning ribs on the bed of the bay, with a floor in long steps down to a round pit. */
 function buildDrowned(m: Mason) {
   const [x, y, z] = drowned.at;
+  m.mark('basin_sunken_rib_arch');
   // Five pairs of ribs, each pair farther from the last in the proportion of one to two to three.
   const along = [-13, -10.4, -5.2, 2.6, 7.8];
   along.forEach((v, i) => {
@@ -171,6 +172,7 @@ function buildDrowned(m: Mason) {
     m.block([x, y - 0.32, z + v], [3.4, 0.3, 1.9], pick(v, 1, 1) > 0.5 ? old.slate : old.deep, {
       bevel: 0.08,
     });
+  m.mark('basin_submerged_vent_flute');
   // Round the pit stands a low broken wall with pipes of stone let into it.
   for (let i = 0; i < 9; i++) {
     const a = 2.1 + i * 0.26;
@@ -186,6 +188,7 @@ function buildDrowned(m: Mason) {
       7,
     );
   }
+  m.mark('basin_seabed_resonator');
   // The rim of the dish.
   for (let i = 0; i < 24; i++) {
     const a = ((i + 0.5) / 24) * Math.PI * 2;
@@ -201,8 +204,11 @@ function buildDrowned(m: Mason) {
 /** Everything small that somebody left standing outside the headland. */
 export function buildFinds(services: CityServices): () => void {
   const m = new Mason();
+  m.mark('basin_gravity_reading');
   buildUpright(m);
+  m.mark('basin_east_passage_fluting');
   buildFluting(m);
+  m.mark('basin_west_ridge_vent');
   buildCrack(m);
   buildDrowned(m);
   return m.build('basin-stones', services);

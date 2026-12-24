@@ -115,9 +115,13 @@ export function buildVault(services: CityServices) {
   const { render, physics } = services;
   const off: (() => void)[] = [];
   const m = new Mason();
+  m.mark('expanse_fused_pillow_basalt');
   pillows(m);
+  m.mark('expanse_accretion_sequence_table');
   slabs(m);
+  m.mark('expanse_shell_curvature_glyphs');
   pinned(m);
+  m.mark(null);
   // The frame goes far into the rock all round.
   for (let i = 0; i < 24; i++) {
     const a = ((i + 0.5) * PI) / 12;
@@ -133,6 +137,7 @@ export function buildVault(services: CityServices) {
     const at = (t: number): Vec3 => [heart[0] + 5.6 * cos(t), heart[1] + 5.6 * sin(t), gz - 1.2];
     m.beam(at(a), at(b), 0.5, 0.5, i % 8 ? tone.alloy : tone.bright);
   }
+  m.mark('expanse_root_beat_offset');
   // Clamps, that only take hold of the crystal from outside.
   for (const [[x, y, z], top, low, high] of roots.slice(0, 5))
     for (const t of [0.36, 0.62]) {
@@ -151,9 +156,11 @@ export function buildVault(services: CityServices) {
   off.push(m.build('expanse-vault', services, stone(0x18242a)));
 
   const c = new Mason();
+  c.mark('expanse_crystalline_core_roots');
   roots.forEach(([from, to, low, high], i) => {
     crystal(c, from, to, low, high, { turn: i });
   });
+  c.mark(null);
   // Splinters of the same, that came up through the floor of the deep.
   for (const [x, y, z, size, turn] of splinters)
     crystal(

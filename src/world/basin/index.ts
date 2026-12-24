@@ -9,6 +9,7 @@ import {
 } from '../../contracts';
 import { Mason, type CityServices } from '../city/mason';
 import { BEAT } from '../city/pools';
+import { hitbox } from '../hitbox';
 import { brooks } from './brooks';
 import { buildCollar } from './collar';
 import { buildFinds, caveFronds, cavePools, dishFronds } from './finds';
@@ -49,6 +50,20 @@ export function mountBasin(
     plate(services, [drowned.dish[0], drowned.dish[1] + 0.02, drowned.dish[2]], 3.2, 0.2),
   ];
   const fresh = brooks(services);
+  // The dish has no shell of its own, and the stalks are too thin to point at.
+  parts.push(
+    hitbox(physics, 'basin_seabed_resonator', drowned.dish, [3.1, 0.12, 3.1]),
+    ...caveFronds.map(([x, y, z, high]) =>
+      hitbox(
+        physics,
+        'basin_tide_glass_fronds',
+        [x, y + high * 0.55, z],
+        [high * 0.5, high * 0.55, high * 0.5],
+      ),
+    ),
+    // Set hard in the floor of the cave, all the way across it.
+    hitbox(physics, 'basin_night_prints', [101.4, 0.75, -51.4], [1.9, 0.3, 3.2], 3),
+  );
   const pools = water(services, cavePools);
   const stalks = [
     fronds(services, stalk, caveFronds),

@@ -10,6 +10,7 @@ import {
 } from 'three';
 import type { ColliderHandle, SkyService, Vec3 } from '../../contracts';
 import { buildAir } from './air';
+import { hitbox, hitshape } from '../hitbox';
 import { alcoves, PAVED } from './courts';
 import { along, Loose, Mason, tone, type CityServices } from './mason';
 import { crestSites, dome } from './observatory';
@@ -519,6 +520,7 @@ export function buildWorks(services: CityServices) {
   crystal.name = 'city-prism';
   crystal.position.set(px, py + 1.55, pz);
   show(crystal);
+  off.push(hitshape(physics, 'city_veiled_sky_prism', crystal));
   off.push(() => {
     prism.dispose();
     glass.dispose();
@@ -529,6 +531,7 @@ export function buildWorks(services: CityServices) {
     m.post([0, -0.05, 0], 0.1, 0.1, 0.1, tone.alloy, 8);
   });
   needle.position.set(nx, ny + 1.12, nz);
+  off.push(hitbox(physics, 'city_contingency_transmitter', [nx, ny + 1.45, nz], [0.2, 0.4, 0.2]));
   const flare = new Mesh(
     new BufferGeometry(),
     new MeshBasicMaterial({
@@ -620,6 +623,7 @@ export function buildWorks(services: CityServices) {
         group: 'static',
         position: doorAt,
         shape: { kind: 'box', halfExtents: [0.24, 2.05, 1.8] },
+        userData: 'city_archive_closure_seal',
       });
     else if (!closed && block) {
       physics.removeCollider(block);

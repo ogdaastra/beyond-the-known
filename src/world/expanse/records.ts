@@ -218,6 +218,7 @@ function sunkHoop(m: Mason) {
 export function buildRecords(services: CityServices): () => void {
   const m = new Mason();
   const slab = (
+    find: string,
     pylon: string,
     bell: string,
     side: number,
@@ -226,16 +227,19 @@ export function buildRecords(services: CityServices): () => void {
   ) => {
     const { at, turn } = onShaft(pylon, bell, side);
     m.within([at[0], at[2]], () => {
-      relief(m, at, turn, { wide, high, stone: ink.stone }, draw);
+      m.mark(find, () => {
+        relief(m, at, turn, { wide, high, stone: ink.stone }, draw);
+      });
     });
   };
-  slab('tall', 'tall_high', SIDE, tally);
-  slab('west', 'west_bell', SIDE, stars);
-  slab('far', 'far_low', SIDE, lastWatch);
-  slab('south', 'south_bell', SIDE, growing);
-  slab('middle', 'middle_low', SIDE, joined);
-  slab('middle', 'middle_low', NEXT, plate, [0.95, 1.6]);
+  slab('expanse_watch_tally', 'tall', 'tall_high', SIDE, tally);
+  slab('expanse_star_slab', 'west', 'west_bell', SIDE, stars);
+  slab('expanse_last_watch', 'far', 'far_low', SIDE, lastWatch);
+  slab('expanse_growing_wave', 'south', 'south_bell', SIDE, growing);
+  slab('expanse_joined_ring', 'middle', 'middle_low', SIDE, joined);
+  slab('expanse_steps_below', 'middle', 'middle_low', NEXT, plate, [0.95, 1.6]);
 
+  m.mark('expanse_reference_bar');
   // A bar on two lines, that nothing but the lines touches.
   const { at, turn } = onShaft('west', 'west_bell', NEXT, 0);
   m.within([at[0], at[2]], () => {
@@ -262,6 +266,7 @@ export function buildRecords(services: CityServices): () => void {
       tone.bright,
     );
   });
+  m.mark('expanse_sunk_hoop');
   m.within([hoop.pylon.x, hoop.pylon.z], () => {
     sunkHoop(m);
   });

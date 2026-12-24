@@ -5,7 +5,7 @@ import { put } from '../city/stands';
 import { glowing } from '../glow';
 import { anchor, bridge, choice, gallery, mast, outcomes, release, ring } from './plan';
 
-const { abs, cos, PI, sin } = Math;
+const { abs, cos, hypot, PI, sin, sqrt } = Math;
 export const dark = {
   mass: 0x4c4944,
   deep: 0x25272f,
@@ -123,6 +123,7 @@ function spine(m: Mason, lights: Mason) {
         },
       );
   }
+  m.mark('hollow_external_reference_port');
   // Its port: a sloping plate with a long row of notches, and one of them by itself at the end.
   m.block(put(at, turn, 0, 1.2, 1.5), [0.8, 0.62, 0.3], dark.deep, { turn, taper: 0.12 });
   for (let i = 0; i < 17; i++)
@@ -137,6 +138,33 @@ function spine(m: Mason, lights: Mason) {
     bevel: 0,
     loose: true,
   });
+}
+
+/** Where the pale stalks grow, at the end of the way in. They lean to the light. */
+export const bloomsAt: Vec3 = [-155, -197.8, 304];
+function blooms(m: Mason, lights: Mason) {
+  const [x, y, z] = bloomsAt;
+  const away = hypot(anchor.at[0] - x, anchor.at[2] - z);
+  const [ux, uz] = [(anchor.at[0] - x) / away, (anchor.at[2] - z) / away];
+  for (let i = 0; i < 17; i++) {
+    const a = i * 2.39996;
+    const far = 0.25 + 1.35 * sqrt((i + 0.5) / 17);
+    const high = 0.42 + 0.16 * sin(i * 5.3);
+    const [px, pz] = [x + far * cos(a), z + far * sin(a)];
+    const floor = y - 0.05 + 0.05 * (pz - z);
+    const at = (h: number, out = 0, b = 0): Vec3 => [
+      px + ux * 0.16 * h * h * 3 + out * cos(b),
+      floor + h,
+      pz + uz * 0.16 * h * h * 3 + out * sin(b),
+    ];
+    m.rod(at(-0.12), at(high * 0.6), 0.016, 0xc9c6ae, { sides: 5 });
+    m.rod(at(high * 0.6), at(high), 0.013, 0xdedbc4, { sides: 5 });
+    for (let k = 0; k < 9; k++) {
+      const b = (k * 2 * PI) / 9 + i;
+      lights.rod(at(high), at(high + 0.13, 0.075, b), 0.006, 0xf0e4b4, { sides: 3 });
+      lights.rod(at(high + 0.13, 0.075, b), at(high + 0.18, 0.1, b), 0.004, 0xfff0c4, { sides: 3 });
+    }
+  }
 }
 
 /** A frame behind each row of stands: a shut hoop on one side, and one that is open on the other. */
@@ -174,6 +202,7 @@ function pictures(m: Mason, lights: Mason) {
     for (let k = 0; k < n; k++) pen.ring(0.05, tone.bright, [u, v + k * 0.17], 6);
   };
   // Two circuits, side by side: one goes up in steps, and one down.
+  m.mark('hollow_dual_choice_diagram');
   relief(m, choice.at, choice.turn, { wide: 4.4, high: 2.6, stone: dark.mass }, (pen) => {
     for (const s of [-1, 1]) {
       const at = s * 1.08;
@@ -194,6 +223,7 @@ function pictures(m: Mason, lights: Mason) {
     }
   });
   // What comes of either. Neither is larger, or brighter, or first.
+  m.mark('hollow_counterweight_inscription');
   relief(m, outcomes.at, outcomes.turn, { wide: 4.4, high: 2.8, stone: dark.mass }, (pen) => {
     pen.ring(0.86, tone.pale, [-1.08, 0], 26);
     pen.ring(0.3, tone.bright, [-1.08, 0], 6);
@@ -238,8 +268,9 @@ function pictures(m: Mason, lights: Mason) {
   });
 
   const { meter, table, lens, vigil } = gallery;
-  for (const { at, turn } of [table, vigil]) plinth(m, at, turn, 2.4);
   // Four waves, each twice as quick as the last, and what goes with each of them.
+  m.mark('hollow_binding_harmonic_table');
+  plinth(m, table.at, table.turn, 2.4);
   relief(m, table.at, table.turn, { wide: 4.6, high: 3.2, stone: dark.face }, (pen) => {
     for (let i = 0; i < 4; i++) {
       const v = 1 - i * 0.62;
@@ -274,6 +305,8 @@ function pictures(m: Mason, lights: Mason) {
     pen.ring(0.2, tone.bright, [1.6, -0.86], 12);
   });
   // Listeners in a ring who cannot see the line outside it, and one hand on that line.
+  m.mark('hollow_vigil_harmony_glyphs');
+  plinth(m, vigil.at, vigil.turn, 2.4);
   relief(m, vigil.at, vigil.turn, { wide: 4, high: 3, stone: dark.face }, (pen) => {
     pen.ring(0.95, tone.pale, [-0.45, 0], 28);
     for (let i = 0; i < 11; i++) {
@@ -302,6 +335,7 @@ function pictures(m: Mason, lights: Mason) {
   // A dial with two hands that do not agree.
   {
     const { at, turn } = meter;
+    for (const part of [m, lights]) part.mark('hollow_internal_drift_meter');
     plinth(m, at, turn, 1.3);
     m.block(put(at, turn, 0, 0.6, 0), [0.7, 0.65, 0.45], dark.mass, { turn, taper: 0.2 });
     for (let i = 0; i < 24; i++) {
@@ -329,6 +363,8 @@ function pictures(m: Mason, lights: Mason) {
   // A cradle for the ball of glass.
   {
     const { at, turn } = lens;
+    lights.mark(null);
+    m.mark('hollow_metric_veil_projection');
     plinth(m, at, turn, 1.2);
     m.post(put(at, turn, 0, 0, 0), 0.62, 0.3, 1, dark.mass, 8);
     for (let i = 0; i < 3; i++) {
@@ -341,12 +377,16 @@ function pictures(m: Mason, lights: Mason) {
       );
     }
   }
+  m.mark(null);
 }
 
 export function buildRing(services: CityServices): (() => void)[] {
   const [m, lights] = [new Mason(), new Mason()];
   pavement(m, lights);
+  for (const part of [m, lights]) part.mark('hollow_external_reference_mast');
   spine(m, lights);
+  for (const part of [m, lights]) part.mark(null);
+  blooms(m, lights);
   frames(m);
   pictures(m, lights);
   return [
