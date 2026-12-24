@@ -15,19 +15,10 @@ Last brought up to date on 24 December 2026.
 - **All five vehicles:** the Skimmer, the Manta, the Strider with a cabin to walk about in while it drives,
   the Atlas that walks along the sea floor and climbs its walls, and the Horizon that is built in stages and
   lived in while she sails. All but the Skimmer can be seen from outside.
-- **The bracelet:** oxygen and health at a glance on your wrist, with the pack and the menu as a hologram
-  over it. No gauges on the screen.
+- **The bracelet:** oxygen and health at a glance on your wrist, with the pack and the menu as a sheet of
+  light over it. The game goes on while you look at it, and Escape pauses. No gauges on the screen.
 - **A living world:** expeditions with a log of their own, day and night, weather, cold and pressure, three
   difficulty modes, and animals of the sea, the land and the air.
-
-## Being made now
-
-Under way, but not in the game yet.
-
-- **A hologram that feels real.** It is fixed to the bracelet and tilts with your wrist, the game keeps
-  running while you look at it, and Escape pauses. Every page in it is redesigned, and icons lift off it
-  under the mouse.
-- **Land as fast as the sea.** Walking on land should run as smoothly as being under water.
 
 Everything below is still to come.
 
@@ -105,12 +96,13 @@ And across all of them:
   some are a small ruin or a wreck, and now and then one is large, with rooms and several finds inside.
   Nothing points at them: a shape that does not fit, a sound, a light at night or an animal gives each one
   away. The land between them is worth the walk by itself. The story needs what it needs and no more, and
-  there is no number to reach. The first three regions hold all of theirs.
+  there is no number to reach. The first three regions hold all of theirs, and the last three have room for
+  a few more.
 - **Threads across regions.** Something in one region changes what another one meant, and more than one
   order works.
 - **Optional mysteries.** Side routes, caves and small mysteries that nobody points out, in every region.
-- **The resolution.** Finish the mystery by acting on what you understand, then keep exploring, building
-  and travelling afterwards.
+- **After the end.** The story can be played to its end. Play on from there for a long time, and make sure
+  that exploring, building and travelling are still worth it.
 - **Words that observe.** Every line of text describes what you saw and leaves the thinking to you.
 - **Nothing explained.** No commentary, hints, subtitles or notices over the view. The world, its light and
   its sound say everything, and the journal keeps the words for whoever wants them.
@@ -131,7 +123,9 @@ And across all of them:
   switching window in the middle of something, dismantling around people, stranded and damaged vehicles,
   power loss, sleep and storms.
 - **Old saves still load,** from every earlier version.
-- **Smooth on real computers.** Checked on real graphics cards, on land, under water and in every vehicle.
+- **Smooth on real computers.** Land takes far less work to draw than it did, and the stutters when turning
+  and jumping have been dealt with. Both still have to be confirmed on a real graphics card, on land, under
+  water, in the last three regions and in every vehicle.
 - **Every browser.** Chrome, Edge and Firefox, and Safari as far as it can go.
 - **Credits** in the game for everything that came from outside.
 - **Public release** of the finished game at its address.
