@@ -91,6 +91,63 @@ const voices: Record<string, Voice> = {
     rate: 1,
     level: 1.15,
   },
+  // The four rooms under the trench go down through one low E: four times as high in the first of
+  // them, then three, then two, and in the last there is only the note itself.
+  sounding_fall: {
+    root: 82.41,
+    chord: [24, 12, 19, 31],
+    notes: [24, 31, 36, 38, 43],
+    rest: 13,
+    ring: 8,
+    bright: 1300,
+    rate: 1,
+    bare: true,
+    level: 0.8,
+  },
+  sounding_wood: {
+    root: 82.41,
+    chord: [19, 12, 26, 22, 31],
+    notes: [19, 22, 24, 26, 31, 34],
+    rest: 9,
+    ring: 7,
+    bright: 900,
+    rate: 0.749,
+    bare: true,
+    level: 0.95,
+  },
+  sounding_kilns: {
+    root: 82.41,
+    chord: [12, 0, 13, 18],
+    notes: [12, 13, 18, 19, 24],
+    rest: 16,
+    ring: 5,
+    bright: 520,
+    rate: 0.63,
+    bare: true,
+    level: 1.1,
+  },
+  sounding_still: {
+    root: 82.41,
+    chord: [0],
+    notes: [0],
+    rest: 70,
+    ring: 12,
+    bright: 300,
+    rate: 0.5,
+    bare: true,
+    level: 0.7,
+  },
+  // The same floor, once somebody has answered.
+  sounding_answered: {
+    root: 82.41,
+    chord: [0, 12, 19, 24, 28],
+    notes: [24, 28, 31, 36, 40],
+    rest: 12,
+    ring: 11,
+    bright: 1200,
+    rate: 1,
+    level: 0.95,
+  },
 };
 
 /**

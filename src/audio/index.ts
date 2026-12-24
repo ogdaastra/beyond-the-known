@@ -5,6 +5,7 @@ export { FlowVoice } from './flow-voice';
 export { MachineVoices } from './machine-voices';
 export { OwnSounds } from './own-sounds';
 export { Space } from './space';
+export { RoomsVoice, type Rooms } from './rooms-voice';
 export { UnderVoice } from './under-voice';
 export { Music } from './music';
 export { MusicDirector } from './music-director';

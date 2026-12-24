@@ -1,0 +1,79 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "struct_expanse_long_line",
+    "name": "Drum by the Hole",
+    "region": "drowned_expanse",
+    "position": [34, -318.5, -446],
+    "discoveries": ["expanse_long_line_reel"],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_sounding_lead",
+    "name": "Foot of the Sand",
+    "region": "the_sounding",
+    "position": [57.4, -394.6, -465],
+    "discoveries": ["sounding_lead"],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_sounding_ledge",
+    "name": "Ledge Over the Fall",
+    "region": "the_sounding",
+    "position": [124.5, -397.9, -473.5],
+    "discoveries": ["sounding_first_slab", "sounding_listening_horn"],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_sounding_boom",
+    "name": "Arm Over the Straight Hole",
+    "region": "the_sounding",
+    "position": [-134.2, -551.2, -620.4],
+    "discoveries": ["sounding_shed_skin"],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_sounding_post",
+    "name": "Shelf Over the Wood",
+    "region": "the_sounding",
+    "position": [-86, -508.1, -604.5],
+    "discoveries": ["sounding_answer_bars", "sounding_watch_seat"],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_sounding_chimney",
+    "name": "Chimney With a Rib in It",
+    "region": "the_sounding",
+    "position": [-399.4, -649.8, -573.2],
+    "discoveries": ["sounding_grown_over_rib"],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_sounding_shore",
+    "name": "Shore of the Brine",
+    "region": "the_sounding",
+    "position": [-409.6, -656, -597.4],
+    "discoveries": ["sounding_salt_prints"],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_sounding_ring",
+    "name": "Ring on the Last Floor",
+    "region": "the_sounding",
+    "position": [16, -744, -562],
+    "discoveries": [
+      "sounding_ring_of_bones",
+      "sounding_throat_pipes",
+      "sounding_empty_place",
+      "sounding_ear"
+    ],
+    "spoilerTier": 3
+  }
+]

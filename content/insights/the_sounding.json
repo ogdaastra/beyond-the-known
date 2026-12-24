@@ -1,0 +1,81 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "ins_sounding_learned_by_ear",
+    "title": "Learned by Ear",
+    "statement": "One, two, three, four was here first. Nobody worked it out. They let down a line, heard it come up out of the dark, and wrote it down with mistakes in it until they had it right. Every interval cut into this world is a copy of that call.",
+    "supportedBy": [
+      "expanse_long_line_reel",
+      "sounding_first_slab",
+      "sounding_grown_over_rib",
+      "sounding_lead",
+      "sounding_listening_horn",
+      "sounding_throat_pipes"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["sounding_first_slab", "sounding_listening_horn", "sounding_grown_over_rib"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["sounding_first_slab", "sounding_throat_pipes"]
+      }
+    ],
+    "recontextualizes": [
+      {
+        "discovery": "basin_coastal_glyphs",
+        "annotation": "One, two and three, over a row of arrows that point straight down. It is not a rule that somebody thought of. It is a note of where they heard it."
+      }
+    ],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_sounding_room_for_an_answer",
+    "title": "Room for an Answer",
+    "statement": "There were twelve of them, and they kept the beat of this world between them before anybody came. Eleven grew old and lay down together. The smallest was left. It still goes round and calls as they did, and after every call it leaves the space where the others used to answer.",
+    "supportedBy": [
+      "sounding_answer_bars",
+      "sounding_ear",
+      "sounding_empty_place",
+      "sounding_listening_horn",
+      "sounding_ring_of_bones",
+      "sounding_salt_prints",
+      "sounding_shed_skin"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["sounding_ring_of_bones", "sounding_empty_place", "sounding_salt_prints"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["sounding_ring_of_bones", "sounding_empty_place", "sounding_shed_skin"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["sounding_ring_of_bones", "sounding_empty_place", "sounding_answer_bars"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["sounding_ring_of_bones", "sounding_empty_place", "sounding_ear"]
+      }
+    ],
+    "recontextualizes": [
+      {
+        "discovery": "expanse_joined_ring",
+        "annotation": "Eleven in a ring. When their machines had failed, they remembered what they had once heard from the last floor of the sea, and did as those had done."
+      },
+      {
+        "discovery": "hollow_vigil_harmony_glyphs",
+        "annotation": "The ring of eleven is older than whoever cut this. They were not the first to stand a watch here. They were the second."
+      },
+      {
+        "discovery": "sounding_listening_horn",
+        "annotation": "The quiet is as long as it is because eleven others used to call in it."
+      }
+    ],
+    "spoilerTier": 3
+  }
+]
