@@ -115,7 +115,12 @@
       "body": "Whatever bit that piece out did it a long time ago, for the scales have grown neatly round the cut. The skin itself is not old at all. It has not even begun to fray.",
       "caption": "Something thin brushes against metal."
     },
-    "relatedDiscoveries": ["sounding_empty_place", "sounding_lead", "sounding_salt_prints"],
+    "relatedDiscoveries": [
+      "sounding_empty_place",
+      "sounding_great_one",
+      "sounding_lead",
+      "sounding_salt_prints"
+    ],
     "reveals": ["pat_downward_orientation"],
     "prerequisites": [],
     "spoilerTier": 3
@@ -163,7 +168,12 @@
       "body": "The last note goes out over the edge and does not come back. Then the water on the shelf begins to lean, the way it leans in front of something large. For once the quiet is not empty.",
       "caption": "Four notes, answered."
     },
-    "relatedDiscoveries": ["sounding_ear", "sounding_listening_horn", "sounding_watch_seat"],
+    "relatedDiscoveries": [
+      "sounding_ear",
+      "sounding_great_one",
+      "sounding_listening_horn",
+      "sounding_watch_seat"
+    ],
     "reveals": ["pat_radial_pulse_sync", "pat_liquid_coupling"],
     "prerequisites": [],
     "spoilerTier": 3
@@ -291,7 +301,12 @@
       "body": "The smallest is no longer than a boat. It came in when it was that size and lay down between the others, and got up again. It came back when it had grown, and when it had grown some more. Each time it got up again.",
       "caption": "Ooze settles."
     },
-    "relatedDiscoveries": ["sounding_ring_of_bones", "sounding_salt_prints", "sounding_shed_skin"],
+    "relatedDiscoveries": [
+      "sounding_great_one",
+      "sounding_ring_of_bones",
+      "sounding_salt_prints",
+      "sounding_shed_skin"
+    ],
     "reveals": ["pat_orderly_descent_trace"],
     "prerequisites": [],
     "spoilerTier": 3

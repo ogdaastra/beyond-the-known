@@ -1,11 +1,10 @@
 import { audioCueId, type AudioCueId } from '../contracts';
 import { TAU, crumbs, hit, noise, partials, ring, type FieldSound } from './field-sounds';
+import { CALL_NOTES } from './sounding-life-sounds';
 import { arch, valley, type Voice } from './wildlife-sounds';
 
 /** The low E that is called down there. Everything that answers it is a whole number of times as high. */
 const CALL = 82.41;
-/** Seconds into the call at which each of its four notes begins. The stand on the shelf keeps the same time. */
-const notes = [0, 1.15, 2.3, 3.45] as const;
 
 /** A bar as long as a person, hung by its end and struck in the middle, under water. */
 const bar = (times: number, caption: string): FieldSound => ({
@@ -40,7 +39,7 @@ const four =
     const phase = [0, 0, 0, 0];
     return (t, dt) => {
       let sum = 0;
-      for (const [i, from] of notes.entries()) {
+      for (const [i, from] of CALL_NOTES.entries()) {
         const s = t - from;
         if (s < 0 || s > 1.5) continue;
         // It leans up into the note, and lets it fall a little at the end.
@@ -208,7 +207,7 @@ export const soundingWorksSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<
   [audioCueId('sounding_bar_2'), bar(2, 'The same note, twice as high.')],
   [audioCueId('sounding_bar_3'), bar(3, 'A note three times as high as the lowest.')],
   [audioCueId('sounding_bar_4'), bar(4, 'A note four times as high as the lowest.')],
-  [audioCueId('sounding_answer'), answer],
+  [audioCueId('sounding_bars'), answer],
   [audioCueId('sounding_horn'), horn],
   [audioCueId('sounding_ear'), ear],
   [

@@ -148,6 +148,10 @@ export function soundingVoice(
           bus.on('puzzle:state-changed', ({ puzzle, state }) => {
             if (puzzle === puzzleId('puz_sounding_answer') && state === 'solved') audio.duck(32, 0);
           }),
+          // Whoever is answered from close by is to hear that by itself too.
+          bus.on('audio:cue', ({ cue }) => {
+            if (cue === audioCueId('sounding_answer')) audio.duck(15, 0);
+          }),
           bus.on('story:moment-experienced', ({ discovery: id }) => {
             const cue = heard.get(id);
             if (!cue) return;

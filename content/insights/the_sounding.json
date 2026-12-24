@@ -39,6 +39,7 @@
       "sounding_answer_bars",
       "sounding_ear",
       "sounding_empty_place",
+      "sounding_great_one",
       "sounding_listening_horn",
       "sounding_ring_of_bones",
       "sounding_salt_prints",
@@ -60,6 +61,10 @@
       {
         "kind": "connection",
         "discoveries": ["sounding_ring_of_bones", "sounding_empty_place", "sounding_ear"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["sounding_ring_of_bones", "sounding_empty_place", "sounding_great_one"]
       }
     ],
     "recontextualizes": [

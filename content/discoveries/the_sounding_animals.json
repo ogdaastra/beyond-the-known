@@ -106,7 +106,13 @@
     "title": "Caller",
     "observation": "Fifty metres from its lips to the end of its tail, and pale all over, in rows of long scales. Four chambers in its throat fill and empty one after another. Each gives one note. Then it is silent until the next beat, and turns its head a little, as if to hear better. A piece is missing from its left fin. That healed a very long time ago.",
     "trigger": "scan",
-    "relatedDiscoveries": ["sounding_listeners", "expanse_abyssal_looms"],
+    "relatedDiscoveries": [
+      "sounding_listeners",
+      "expanse_abyssal_looms",
+      "sounding_answer_bars",
+      "sounding_empty_place",
+      "sounding_shed_skin"
+    ],
     "reveals": ["pat_radial_pulse_sync", "pat_pre_accretion_age"],
     "prerequisites": [],
     "spoilerTier": 2

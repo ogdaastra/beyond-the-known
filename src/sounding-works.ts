@@ -1,4 +1,5 @@
-import { audioCueId, puzzleId, type ContentService, type GameSystem, type Vec3 } from './contracts';
+import { CALL_NOTES } from './audio/sounding-life-sounds';
+import { puzzleId, type ContentService, type GameSystem, type Vec3 } from './contracts';
 import type { InteractionSystem } from './gameplay';
 import type { PuzzleBinding } from './gameplay/puzzle-save';
 import { StruckBars } from './gameplay/struck-bars';
@@ -14,8 +15,8 @@ const names = [
   'the third longest bar',
   'the shortest bar',
 ];
-/** Seconds into the call at which each of its four notes begins. */
-const NOTES = [0, 1.15, 2.3, 3.45] as const;
+/** The call that goes by, and the one that is meant for whoever struck them. */
+const calls: ReadonlySet<string> = new Set(['sounding_call', 'sounding_answer']);
 
 /** The four bars in the order of their notes, the lowest first, as somebody has to reach for them. */
 export const bars = lengths.map((long, i) => ({
@@ -50,7 +51,7 @@ export function soundingWorks(
           turn: stand.turn,
           done: {
             text: 'The four notes hang together in the water. Far below, something has stopped to listen.',
-            cue: 'sounding_answer',
+            cue: 'sounding_bars',
             heart: [well.x, -560, well.z],
           },
           struck: (bar) => {
@@ -63,14 +64,14 @@ export function soundingWorks(
   // Each of the bars has one of the notes of the call in it, and shakes when that note goes by.
   let since = Infinity;
   const off = services.bus.on('audio:cue', ({ cue }) => {
-    if (cue === audioCueId('sounding_call')) since = 0;
+    if (calls.has(cue)) since = 0;
   });
   return {
     dials,
     update(dt: number, seconds: number, still: boolean, eye: Vec3) {
       if (since < 6) {
         const next = since + dt;
-        NOTES.forEach((from, i) => {
+        CALL_NOTES.forEach((from, i) => {
           if (since <= from && next > from) works.ring(i + 1, 0.4);
         });
         since = next;

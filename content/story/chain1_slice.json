@@ -536,7 +536,7 @@
           },
           {
             "discovery": "sounding_salt_prints",
-            "text": "Follow the shore of the smallest lakes, down where the water is hot. Something lay there."
+            "text": "Two lakes of brine lie close together, down where the water is hot. Something lay on the shore between them."
           },
           {
             "discovery": "sounding_ring_of_bones",
@@ -551,7 +551,7 @@
             "text": "The second line went down the straight hole. Listen at the end of it."
           }
         ],
-        "also": ["sounding_listening_horn"],
+        "also": ["sounding_great_one", "sounding_listening_horn"],
         "answer": "ins_sounding_room_for_an_answer",
         "realisations": ["ins_sounding_learned_by_ear"]
       }
