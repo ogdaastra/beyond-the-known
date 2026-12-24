@@ -543,12 +543,12 @@ const firm = { thumb: 0.55 };
 /** What the right hand does with a tool in it, written for the left like everything else. */
 export const armed = {
   /** Low, and clear of the view. */
-  rest: pose([-0.387, -0.352, -0.605], [0.34, 0.42, -0.84], [0.94, -0.08, 0.34], holding, {
+  rest: pose([-0.375, -0.372, -0.605], [0.32, 0.04, -0.84], [0.94, -0.08, 0.34], holding, {
     ...firm,
     elbow: 0.35,
   }),
   /** Tipped up at something that can be read. */
-  ready: pose([-0.325, -0.29, -0.56], [0.28, 0.37, -0.88], [1, -0.12, 0.28], trigger, {
+  ready: pose([-0.325, -0.295, -0.56], [0.28, 0.2, -0.9], [1, -0.12, 0.28], trigger, {
     ...firm,
     elbow: 0.3,
   }),
@@ -556,11 +556,11 @@ export const armed = {
     ...firm,
     elbow: 0.25,
   }),
-  tucked: pose([-0.35, -0.345, -0.57], [0.36, 0.34, -0.86], [0.96, -0.1, 0.34], holding, {
+  tucked: pose([-0.34, -0.37, -0.54], [0.36, 0, -0.86], [0.96, -0.1, 0.34], holding, {
     ...firm,
     elbow: 0.45,
   }),
-  running: pose([-0.33, -0.345, -0.54], [0.56, 0.46, -0.68], [0.82, -0.2, 0.5], holding, {
+  running: pose([-0.32, -0.37, -0.53], [0.5, 0.16, -0.74], [0.82, -0.2, 0.5], holding, {
     ...firm,
     elbow: 0.5,
   }),

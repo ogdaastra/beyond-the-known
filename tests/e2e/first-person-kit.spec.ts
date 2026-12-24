@@ -28,7 +28,7 @@ test('default hands draw, raise each tool and reveal the suit when looking down'
       return {
         scanner: shown('held-scanner'),
         receiver: shown('held-receiver'),
-        tucked: (at?.z ?? -1) > -0.8,
+        tucked: (at?.z ?? -1) > -0.575,
         raised: (at?.y ?? -1) > -0.25,
         suit: game?.render.scene.getObjectByName('suit')?.parent?.visible,
       };
