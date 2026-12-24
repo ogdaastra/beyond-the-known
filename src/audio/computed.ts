@@ -13,6 +13,7 @@ import { homeSounds } from './home-sounds';
 import { landSounds } from './land-sounds';
 import { shipSounds } from './ship-sounds';
 import { smallSounds } from './small-sounds';
+import { openLifeSounds } from './open-life-sounds';
 import { soundingDangerSounds } from './sounding-danger-sounds';
 import { soundingLifeSounds } from './sounding-life-sounds';
 import { soundingWorksSounds } from './sounding-works-sounds';
@@ -43,6 +44,7 @@ export const computed: ReadonlyMap<AudioCueId, FieldSound> = new Map([
   ...citySounds,
   ...farSounds,
   ...soundingLifeSounds,
+  ...openLifeSounds,
   ...soundingWorksSounds,
   ...soundingDangerSounds,
   ...smallSounds,

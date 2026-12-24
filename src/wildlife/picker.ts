@@ -1,0 +1,161 @@
+import type { Vec3 } from '../contracts';
+import type { Falls, Scrap } from './falls';
+import { chance, flat, settle, Walker, type Footing, type Ground } from './land';
+import type { Point } from './round';
+import { apart, type Visitor } from './sea';
+
+const { cos, max, min, PI, sin, sqrt } = Math;
+/** Metres from which one of them can tell that something has come down. */
+const SMELLS = 34;
+const PACE = 0.34;
+const HURRY = 0.85;
+
+export type PickerMood = 'searching' | 'fetching' | 'carrying' | 'tucked';
+
+/**
+ * Lives on whatever sinks. All of them within reach go to it at once, and each carries a piece off
+ * to where it lives. They lie flat while somebody hurries by, and take no notice of anybody slow.
+ */
+export class Picker {
+  readonly walker = new Walker(-Infinity);
+  mood: PickerMood = 'searching';
+  /** Its arms, from folded to held out. */
+  arms = 0;
+  /** 1 is flat on the bed with its feet under it. */
+  tuck = 0;
+  /** Set for one frame, when it has found something. */
+  found = false;
+  seated = false;
+  load: Scrap | null = null;
+  private wait: number;
+  private turn: number;
+  private readonly goal: Point = [0, 0, 0];
+
+  constructor(
+    readonly ground: Ground,
+    readonly index: number,
+  ) {
+    this.turn = index * 2.39996;
+    this.wait = 5 * chance(index);
+  }
+
+  reset(): void {
+    this.mood = 'searching';
+    this.load = null;
+  }
+
+  private aim(out: number): void {
+    const { ground, goal, turn } = this;
+    goal[0] = ground.at[0] + sin(turn) * out;
+    goal[2] = ground.at[2] + cos(turn) * out;
+  }
+
+  private place(land: Footing): boolean {
+    const { ground, goal } = this;
+    this.aim(ground.radius * 0.8 * sqrt(chance(this.index * 3.3)));
+    const y = land.floor(goal[0], goal[2], ground.at[1] + 6);
+    if (y === null) return false;
+    this.walker.place([goal[0], y, goal[2]], this.turn);
+    return true;
+  }
+
+  private drop(): void {
+    if (!this.load) return;
+    this.load.taken = this.load.lies = false;
+    this.load = null;
+  }
+
+  update(land: Footing, falls: Falls, visitor: Visitor, dt: number): void {
+    this.found = false;
+    if (!this.seated) {
+      this.seated = this.place(land);
+      return;
+    }
+    const { walker, goal, ground, load } = this;
+    const p = walker.position;
+    this.wait -= dt;
+    const haste = visitor.speed + 4 * visitor.noise;
+    if (visitor.near && haste > 1.2 && apart(p, visitor.position) < 1.8 + 0.8 * min(4, haste)) {
+      this.mood = 'tucked';
+      this.wait = 3 + 3 * chance(this.turn);
+      this.drop();
+    }
+    let pace = PACE;
+    let goes = true;
+    switch (this.mood) {
+      case 'tucked':
+        goes = false;
+        if (this.wait <= 0) this.mood = 'searching';
+        break;
+      case 'searching': {
+        const scrap = falls.find(p, SMELLS);
+        if (scrap) {
+          this.mood = 'fetching';
+          this.found = true;
+          break;
+        }
+        if (this.wait > 0) goes = flat(p, goal) > 0.3 && this.wait < 9;
+        else {
+          this.turn += 2.39996;
+          this.aim(ground.radius * sqrt(chance(this.turn)));
+          this.wait = 14 + 8 * chance(this.turn);
+        }
+        break;
+      }
+      case 'fetching': {
+        const scrap = falls.find(p, SMELLS + 4);
+        if (!scrap) {
+          this.mood = 'searching';
+          this.wait = 0;
+          break;
+        }
+        pace = HURRY;
+        goal[0] = scrap.position[0];
+        goal[2] = scrap.position[2];
+        // Under it already, and waiting with both arms up.
+        goes = flat(p, goal) > 0.22;
+        if (goes || !scrap.lies) break;
+        scrap.taken = true;
+        this.load = scrap;
+        this.mood = 'carrying';
+        this.turn = this.index * 2.39996;
+        this.aim(ground.radius * (0.55 + 0.4 * chance(this.index * 5.1)));
+        this.wait = 60;
+        break;
+      }
+      case 'carrying':
+        pace = 0.5;
+        if (flat(p, goal) > 0.35 && this.wait > 0) break;
+        if (load) falls.remove(load);
+        this.load = null;
+        this.mood = 'searching';
+        this.wait = 6;
+        break;
+    }
+    if (!goes) walker.halt(dt);
+    else if (!walker.walk(land, dt, goal, pace * (0.85 + 0.3 * chance(this.index)), 6)) {
+      this.turn += 1.3;
+      if (this.mood === 'fetching' || this.mood === 'carrying') this.drop();
+      this.mood = 'searching';
+      this.wait = 0;
+    }
+    walker.lie(land, 0.13);
+    const reaches = this.mood === 'carrying' || (this.mood === 'fetching' && !goes);
+    const picks = max(0, sin(this.wait * 2.2 + this.index)) * 0.5;
+    const arms = reaches ? 1 : this.mood === 'searching' && !goes ? picks : 0;
+    this.arms = settle(this.arms, arms, 6, dt);
+    this.tuck = settle(this.tuck, this.mood === 'tucked' ? 1 : 0, 7, dt);
+    if (this.load) this.hold(this.load, p);
+    walker.beat = (walker.beat + dt * (0.3 + walker.speed * 34)) % (PI * 200);
+  }
+
+  /** Carried in front, over its head. */
+  private hold({ position, nose }: Scrap, p: Vec3): void {
+    const ahead = this.walker.nose;
+    for (const k of [0, 1, 2] as const) {
+      position[k] = p[k] + ahead[k] * 0.17;
+      nose[k] = ahead[k];
+    }
+    position[1] += 0.1 + 0.03 * sin(this.walker.beat);
+  }
+}

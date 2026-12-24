@@ -275,6 +275,22 @@ export const creatureHabitSchema = z.enum([
   'stands_in_ooze',
   /** Enormous, the last of its kind, and calls on every beat of a long round. */
   'calls_round',
+  /** Crops the beds in a herd by day, and sleeps upright under the surface at night. */
+  'mows_beds',
+  /** Small, on the bed, and there wherever something has sunk. Carries it off a piece at a time. */
+  'clears_falls',
+  /** Hunts by day, four together. They drive a shoal into a ball and take turns at it. */
+  'drives_shoals',
+  /** Curious. Swims beside somebody, looks where they look, and stops when they stop. */
+  'keeps_step',
+  /** Schools. All of them stop dead on the beat, edge on, and are gone. */
+  'stops_dead',
+  /** Schools in the deep by day, and comes up for the night. */
+  'rises_at_dusk',
+  /** Schools in the dark, and goes by sound alone. */
+  'hears_all',
+  /** Too small to see one of. A cloud of them drifts, and lights up where it is touched. */
+  'blooms',
 ]);
 export type CreatureHabit = z.infer<typeof creatureHabitSchema>;
 

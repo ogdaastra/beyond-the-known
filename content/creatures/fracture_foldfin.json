@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "fracture_foldfin",
+  "name": "Foldfin",
+  "regions": ["the_fracture"],
+  "scanDiscovery": "fracture_foldfins",
+  "habit": "stops_dead",
+  "grounds": [
+    {
+      "at": [-198, -12.5, 474],
+      "radius": 6,
+      "count": 54
+    },
+    {
+      "at": [-112, -14.7, 476],
+      "radius": 7,
+      "count": 64
+    },
+    {
+      "at": [8, -13, 479],
+      "radius": 5,
+      "count": 60
+    }
+  ],
+  "spoilerTier": 1
+}

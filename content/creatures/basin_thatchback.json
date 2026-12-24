@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "basin_thatchback",
+  "name": "Thatchback",
+  "regions": ["arrival_basin", "submerged_ruins", "silent_city"],
+  "scanDiscovery": "ruins_thatchbacks",
+  "habit": "mows_beds",
+  "grounds": [
+    {
+      "at": [-148, -14.8, -155],
+      "radius": 18,
+      "count": 6
+    },
+    {
+      "at": [-440, -13.7, 150],
+      "radius": 16,
+      "count": 5
+    },
+    {
+      "at": [430, -15.0, 20],
+      "radius": 18,
+      "count": 7
+    },
+    {
+      "at": [300, -15.7, 330],
+      "radius": 18,
+      "count": 6
+    },
+    {
+      "at": [590, -12.0, 102],
+      "radius": 15,
+      "count": 5
+    }
+  ],
+  "spoilerTier": 1
+}

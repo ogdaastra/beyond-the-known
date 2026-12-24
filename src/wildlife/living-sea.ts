@@ -18,6 +18,7 @@ import type { CityHabit } from './city-bodies';
 import { colossus, fan, glint, lancer, warden, wick } from './bodies';
 import { Colossus, SPACING } from './colossus';
 import type { DeepHabit } from './deep-bodies';
+import type { OpenHabit } from './open-bodies';
 import type { FarHabit } from './far-bodies';
 import { Herd, type Look } from './herd';
 import { hullLooks } from './hull-bodies';
@@ -72,6 +73,11 @@ export interface Company {
   charged(): boolean;
 }
 
+/** Somebody from outside that small animals here have to reckon with. */
+export interface Neighbour extends Fright {
+  readonly hunts: boolean;
+}
+
 /** The same scatter for the same number, from 0 to 1. */
 const chance = (n: number) => (((Math.sin(n * 12.9898) * 43758.5453) % 1) + 1) % 1;
 
@@ -80,7 +86,10 @@ const NEAR = 80;
 /** Metres down at which the floor of the deepest trench is overhead. */
 const UNDER = 335;
 
-type SeaHabit = Exclude<CreatureHabit, LandHabit | CityHabit | FarHabit | DeepHabit | 'veils'>;
+type SeaHabit = Exclude<
+  CreatureHabit,
+  LandHabit | CityHabit | FarHabit | DeepHabit | OpenHabit | 'veils'
+>;
 
 const skins: Readonly<Record<SeaHabit, Look>> = {
   shoals: {
@@ -192,7 +201,10 @@ export class LivingSea implements GameSystem {
   private noise = 0;
   private trail = 0;
   private fresh = true;
-  private readonly frights: Fright[] = [];
+  /** Everything small ones keep clear of in this frame. */
+  readonly frights: Fright[] = [];
+  /** Large or fast animals that are looked after somewhere else. They say so in every frame. */
+  readonly others: Neighbour[] = [];
   /** Reused from frame to frame: one for every animal that small ones keep clear of. */
   private readonly large: { position: Vec3; reach: number }[] = [];
   private readonly me: { position: Point; reach: number } = { position: [0, 0, 0], reach: 0 };
@@ -535,6 +547,10 @@ export class LivingSea implements GameSystem {
       around.add(around.guards, rover.position, GROUND);
       // Everybody small knows what a raised crest means.
       if (mood === 'warning' || mood === 'charging') shun(rover.position, 7);
+    }
+    for (const { position, reach, hunts } of this.others) {
+      shun(position, reach);
+      around.add(hunts ? around.hunters : around.giants, position, hunts ? 8 : 12);
     }
     // Hulls that nobody is in still take up room.
     for (const { position, speed } of around.hulls) if (!speed) shun(position, 3.2);

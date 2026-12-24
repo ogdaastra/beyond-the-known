@@ -27,6 +27,7 @@ export class Cast<Habit extends CreatureHabit> {
   /** Seconds, for anything that sways. */
   readonly time = { value: 0 };
   private readonly herds = new Map<Habit, Herd>();
+  private readonly crowds: Herd[] = [];
   private readonly sightings = new Map<Habit, Sighting>();
   private readonly found = new Map<Habit, DiscoveryId>();
   private readonly off: Unsubscribe[] = [];
@@ -45,6 +46,13 @@ export class Cast<Habit extends CreatureHabit> {
   draw(habit: Habit, look: Look, most: number): Herd {
     const herd = new Herd(this.services.render, look, most, this.time);
     this.herds.set(habit, herd);
+    return herd;
+  }
+
+  /** Draw up to `most` of something that is nobody: what they eat, or what they leave. */
+  crowd(look: Look, most: number): Herd {
+    const herd = new Herd(this.services.render, look, most, this.time);
+    this.crowds.push(herd);
     return herd;
   }
 
@@ -114,7 +122,8 @@ export class Cast<Habit extends CreatureHabit> {
 
   dispose(): void {
     for (const off of this.off.splice(0)) off();
-    for (const herd of this.herds.values()) herd.dispose(this.services.render);
+    for (const herd of [...this.herds.values(), ...this.crowds.splice(0)])
+      herd.dispose(this.services.render);
     this.herds.clear();
   }
 }
