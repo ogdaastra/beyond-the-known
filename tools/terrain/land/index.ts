@@ -109,7 +109,7 @@ export const land: Land = {
   cover: basin.cover,
   water: [
     { min: [-172, 276], max: [-126, 330], surfaceY: 14.1 },
-    { min: [-3200, -3200], max: [3200, 26], surfaceY: 0, current: [0, 0, -0.16] },
-    { min: [-3200, 26], max: [3200, 3200], surfaceY: 0 },
+    { min: [-4000, -4000], max: [4000, 26], surfaceY: 0, current: [0, 0, -0.16] },
+    { min: [-4000, 26], max: [4000, 4000], surfaceY: 0 },
   ],
 };

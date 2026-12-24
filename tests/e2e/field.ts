@@ -135,8 +135,8 @@ export async function beside(page: Page, point: Vec3, lift = 0.9): Promise<Vec3>
 
 const KEYS = { scan: 'q', listen: 'f', read: 'e', interact: 'e', proximity: null } as const;
 
-/** Record a find the way that a player does, from somewhere beside it. */
-export async function record(page: Page, id: string) {
+/** Record a find the way that a player does, from this place or else from somewhere beside it. */
+export async function record(page: Page, id: string, from?: Vec3) {
   const find = await page.evaluate((id) => {
     const find = (window as Host).__BTK__?.content.bundle.discoveries.find((d) => d.id === id);
     if (!find?.location) throw new Error('Nowhere to find ' + id);
@@ -144,7 +144,8 @@ export async function record(page: Page, id: string) {
   }, id);
   const [x, y, z] = find.at;
   const key = KEYS[find.trigger];
-  await face(page, key ? await beside(page, find.at) : find.at, [x, y + 0.9, z]);
+  const stand = from ?? (key ? await beside(page, find.at) : find.at);
+  await face(page, stand, [x, y + 0.9, z]);
   if (key) {
     await expect(prompt(page)).toBeVisible();
     await page.keyboard.down(key);
@@ -161,13 +162,20 @@ export async function record(page: Page, id: string) {
   }
 }
 
-/** Walk up to a control and use it. One that has no shape of its own name needs its place. */
-export async function use(page: Page, target: string, place?: Vec3) {
+/** Where somebody stands to use a control: straight in front of it. */
+export interface Front {
+  readonly at: Vec3;
+  readonly turn?: number;
+}
+
+/** Walk up to a control and use it. One with no shape of its own name needs its place. */
+export async function use(page: Page, target: string, stand?: Front) {
   const at = await page.evaluate(
     ([target, place]) => {
       const game = (window as Host).__BTK__;
-      const mark = game?.render.scene.getObjectByName(target);
-      if (!game || !(mark ?? place)) throw new Error('Missing ' + target);
+      const mark = game?.render.scene.getObjectByName(target)?.matrixWorld.elements;
+      const at = place ?? (mark && ([mark[12], mark[13], mark[14]] as Vec3));
+      if (!game || !at) throw new Error('Missing ' + target);
       const { dataset } = document.body;
       dataset['focus'] = dataset['used'] = '';
       game.bus.on('interaction:focus-changed', ({ target }) => {
@@ -176,13 +184,18 @@ export async function use(page: Page, target: string, place?: Vec3) {
       game.bus.on('interaction:performed', ({ target }) => {
         dataset['used'] = target;
       });
-      if (place || !mark) return place as Vec3;
-      const { elements: m } = mark.matrixWorld;
-      return [m[12], m[13], m[14]] as Vec3;
+      return at;
     },
-    [target, place] as const,
+    [target, stand?.at] as const,
   );
-  await face(page, await beside(page, at, 0), at);
+  if (stand) {
+    const [[x, y, z], turn = 0] = [stand.at, stand.turn];
+    const front: Vec3 = [x + 1.7 * Math.sin(turn), y + 0.1, z + 1.7 * Math.cos(turn)];
+    // Away from it for a moment first, or what is looked at may not be seen to change.
+    await face(page, front, [x, y + 9, z]);
+    await frames(page, 2);
+    await look(page, [x, y + 0.9, z]);
+  } else await face(page, await beside(page, at, 0), at);
   await expect(page.locator('body')).toHaveAttribute('data-focus', target);
   await page.keyboard.press('e');
   // A key counts in the frame after it. Somebody moved away before that has not used anything.

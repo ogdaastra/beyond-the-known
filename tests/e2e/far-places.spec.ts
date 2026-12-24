@@ -1,40 +1,53 @@
 import { expect, test, type Page } from './play';
-import { beside, drawLess, enter, face, outfit, prompt, record, use, type Host } from './field';
+import { drawLess, enter, face, outfit, prompt, record, use, type Front, type Host } from './field';
 import { valveStands, gateStands } from '../../src/world/expanse';
 import { damperStands, vaneStands } from '../../src/world/fracture';
 import { bridge, release } from '../../src/world/hollow';
 import type { Vec3 } from '../../src/contracts';
 
 // Skips the way down, as the other story tests do. Everything else is done as a player does it.
-type Stands = readonly { readonly at: Vec3 }[];
-
 const gear = { body: 'itm_fathom_suit', head: 'itm_rebreather', belt: 'itm_evening_lamp' };
 
-async function set(page: Page, puzzle: string, stands: Stands, presses: readonly number[]) {
+/** Things that hang in the air or stand on a ring of stones, and a place to see them from. */
+const seenFrom: Readonly<Record<string, Vec3>> = {
+  expanse_steward_diving_alcove: [-64, -70.9, -296],
+  fracture_suspended_water_sheets: [-99, 4.3, 465],
+  fracture_hovering_stone_slabs: [-99, 4.3, 465],
+  hollow_anchor_first_sight: [-160, -197.4, 304],
+  hollow_chorus_filaments: [-128.6, -230.9, 118.4],
+  hollow_external_reference_mast: [-128.5, -230.9, 95],
+  hollow_external_reference_port: [-128.5, -230.9, 95.6],
+  hollow_dual_choice_diagram: [-128.8, -230.9, 125.6],
+};
+
+async function set(
+  page: Page,
+  puzzle: string,
+  stands: readonly Front[],
+  presses: readonly number[],
+) {
   await page.evaluate((puzzle) => {
     (window as Host).__BTK__?.bus.on('puzzle:state-changed', (now) => {
       if (now.puzzle === puzzle) document.body.dataset['puzzle'] = `${puzzle} ${now.state}`;
     });
   }, puzzle);
-  for (const [i, times] of presses.entries()) {
-    const { at } = stands[i] ?? {};
-    if (!at) throw new Error('No stand');
-    for (let n = 0; n < times; n++)
-      await use(page, `${puzzle}_${String(i + 1)}`, [at[0], at[1] + 0.75, at[2]]);
-  }
+  for (const [i, times] of presses.entries())
+    for (let n = 0; n < times; n++) await use(page, `${puzzle}_${String(i + 1)}`, stands[i]);
   await expect(page.locator('body')).toHaveAttribute('data-puzzle', `${puzzle} solved`);
 }
 
-async function every(page: Page, region: string, except: readonly string[] = []) {
+/** Every find of a region but those that come with a control being worked. */
+async function every(page: Page, region: string) {
+  // Some of it only means anything to somebody who has heard the ground under the landing.
+  await record(page, 'basin_subterranean_hum');
   const finds = await page.evaluate(
     (region) =>
       (window as Host).__BTK__?.content.bundle.discoveries
-        .filter((find) => find.region === region && find.location)
-        .map(({ id }) => id as string) ?? [],
+        .filter((find) => find.region === region && find.location && find.trigger !== 'interact')
+        .map(({ id }) => id) ?? [],
     region,
   );
-  for (const id of finds.filter((id) => !except.includes(id)))
-    await test.step(id, () => record(page, id));
+  for (const id of finds) await test.step(id, () => record(page, id, seenFrom[id]));
 }
 
 test.beforeEach(async ({ page }) => {
@@ -66,8 +79,8 @@ for (const [name, puzzle, { stands, latch }, presses, other] of [
     if (name === 'held') await every(page, 'the_hollow');
     await set(page, puzzle, [...stands, latch], [...presses, 1]);
     // Whichever is worked holds the other still for good.
-    const [x, y, z] = other.stands[0]?.at ?? [0, 0, 0];
-    const at: Vec3 = [x, y + 0.75, z];
-    await face(page, await beside(page, at, 0), at);
+    const { at, turn = 0 } = other.stands[0] ?? { at: [0, 0, 0] };
+    const front: Vec3 = [at[0] + 1.7 * Math.sin(turn), at[1] + 0.1, at[2] + 1.7 * Math.cos(turn)];
+    await face(page, front, [at[0], at[1] + 0.9, at[2]]);
     await expect(prompt(page)).toContainText('It has gone still');
   });

@@ -28,8 +28,8 @@ const valve = (turn: number): Dial => {
   return { at, turn: atan2(cos(a), sin(a)) };
 };
 const valves = [valve(-0.36), valve(0.36)] as const;
-export const valveStands = valves.map(({ at }, i) => ({
-  at,
+export const valveStands = valves.map((stand, i) => ({
+  ...stand,
   name: i ? 'the lower valve' : 'the upper valve',
 }));
 
@@ -162,7 +162,7 @@ export function mountExpanse(services: CityServices) {
   const off = buildPylons(services);
   off.push(buildDuct(services));
   const vault = buildVault(services);
-  const dials = [...valves, ...gateStands.map(({ at }): Dial => ({ at, turn: PI }))];
+  const dials = [...valves, ...gateStands];
   const stands = buildStands('expanse', services, dials);
   // A tube by each valve, with as much water in it as the valve lets in.
   const tube = new CylinderGeometry(0.13, 0.13, 1, 10, 1, true).translate(0, 0.5, 0);

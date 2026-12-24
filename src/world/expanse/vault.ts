@@ -1,7 +1,7 @@
 import type { ColliderHandle, Vec3 } from '../../contracts';
 import { Loose, Mason, stone, tone, type CityServices } from '../city/mason';
 import { relief } from '../city/relief';
-import { ease } from '../city/stands';
+import { ease, type Dial } from '../city/stands';
 import { crystal } from '../crystal';
 import { glowing } from '../glow';
 import { gate, splinters, tablet, vault } from './plan';
@@ -105,11 +105,11 @@ const pinned = (m: Mason) => {
 /** Three rings, one inside the other, round a door that parts in the middle. */
 const radii = [5, 4.15, 3.3] as const;
 /** Where each ring is turned from, and what the prompt calls it. */
-export const gateStands: readonly { readonly at: Vec3; readonly name: string }[] = [
-  { at: [gx - 5.4, vy, gz - 5.2], name: 'the outer ring' },
-  { at: [gx, vy, gz - 7.4], name: 'the middle ring' },
-  { at: [gx + 5.4, vy, gz - 5.2], name: 'the inner ring' },
-];
+export const gateStands = [
+  { at: [gx - 5.4, vy, gz - 5.2], turn: PI, name: 'the outer ring' },
+  { at: [gx, vy, gz - 7.4], turn: PI, name: 'the middle ring' },
+  { at: [gx + 5.4, vy, gz - 5.2], turn: PI, name: 'the inner ring' },
+] as const satisfies readonly (Dial & { readonly name: string })[];
 
 export function buildVault(services: CityServices) {
   const { render, physics } = services;
@@ -165,7 +165,11 @@ export function buildVault(services: CityServices) {
       { turn },
     );
   off.push(
-    c.build('expanse-roots', services, glowing({ base: 0.3, swing: 0.7, body: 0x6e6644, clear: true })),
+    c.build(
+      'expanse-roots',
+      services,
+      glowing({ base: 0.3, swing: 0.7, body: 0x6e6644, clear: true }),
+    ),
   );
 
   const rings = radii.map((radius, i) => {

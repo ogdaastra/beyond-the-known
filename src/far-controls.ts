@@ -21,7 +21,11 @@ export function farControls(
   /** One of the two last things has just been done. */
   ended: (puzzle: PuzzleId) => void,
 ) {
-  const [deep, red, under] = [mountExpanse(services), mountFracture(services), mountHollow(services)];
+  const [deep, red, under] = [
+    mountExpanse(services),
+    mountFracture(services),
+    mountHollow(services),
+  ];
   const middle = pylonAt('middle');
   const dial = (setting: Parameters<typeof cityDials>[2]) =>
     interaction ? cityDials(content, interaction, setting) : null;
@@ -105,9 +109,9 @@ export function farControls(
     dial({
       puzzle,
       goal,
-      stands: stands.map(({ at }, i) => ({ at, name: `the ${nth[i] ?? ''} ${name}` })),
+      stands: stands.map((stand, i) => ({ ...stand, name: `the ${nth[i] ?? ''} ${name}` })),
       latch: {
-        at: latch.at,
+        ...latch,
         name: side ? 'the sluice' : 'the bridge latch',
         stiff: side ? 'The sluice will not move yet' : 'The latch will not move yet',
       },
@@ -121,8 +125,22 @@ export function farControls(
       },
     });
   last = [
-    instrument(0, HARMONISE, [1, 2, 3, 4], bridge, 'coupler', 'The latch goes home. All of it is one note.'),
-    instrument(1, UNBIND, [4, 3, 2, 1], release, 'counter-coupler', 'The sluice opens. Very slowly, it lets go.'),
+    instrument(
+      0,
+      HARMONISE,
+      [1, 2, 3, 4],
+      bridge,
+      'coupler',
+      'The latch goes home. All of it is one note.',
+    ),
+    instrument(
+      1,
+      UNBIND,
+      [4, 3, 2, 1],
+      release,
+      'counter-coupler',
+      'The sluice opens. Very slowly, it lets go.',
+    ),
   ];
   settle(true);
 

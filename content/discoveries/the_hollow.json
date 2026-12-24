@@ -88,7 +88,7 @@
     "observation": "Pale stalks as high as a knee, each with a bell of threads at the top. They lean towards the light in the middle of the hall, all by the same amount. When it swells they open together, and there is a sound like many people breathing in.",
     "trigger": "scan",
     "location": {
-      "position": [-150.5, -198.1, 309.5],
+      "position": [-155, -197.8, 304],
       "radius": 8
     },
     "chapter": 8,

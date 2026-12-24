@@ -5,10 +5,10 @@ import { put } from './stands';
 type Points = readonly (readonly [across: number, up: number])[];
 export interface Pen {
   /** A groove from point to point. The middle of the slab is the origin. */
-  line(points: Points, colour?: number, wide?: number): void;
-  ring(r: number, colour?: number, at?: readonly [number, number], n?: number): void;
+  readonly line: (points: Points, colour?: number, wide?: number) => void;
+  readonly ring: (r: number, colour?: number, at?: readonly [number, number], n?: number) => void;
   /** `height` of a wave at each point across, from `from` to `to`. */
-  wave(from: number, to: number, height: (u: number) => number, colour?: number): void;
+  readonly wave: (from: number, to: number, height: (u: number) => number, colour?: number) => void;
 }
 
 /**

@@ -21,12 +21,12 @@ export {
 const { abs, cos, PI, sin } = Math;
 const SLAB: Vec3 = [2.5, 0.42, 2.72];
 
-export const vaneStands = vanes.map(({ at }, i) => ({
-  at,
+export const vaneStands = vanes.map((stand, i) => ({
+  ...stand,
   name: i ? 'the eastern vane' : 'the western vane',
 }));
-export const damperStands = dampers.map(({ at }, i) => ({
-  at,
+export const damperStands = dampers.map((stand, i) => ({
+  ...stand,
   name: `the ${['first', 'second', 'third', 'fourth'][i] ?? ''} damper`,
 }));
 

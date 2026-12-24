@@ -393,6 +393,37 @@ export function pieces(): Piece[] {
     ),
   );
 
+  // ---- A place to work, open to the water on one side and to the eastern hall on the other. ----
+  list.push(
+    passage(
+      [
+        [-28, -219.6, 97, 6, 10],
+        [-26, -219.6, 105, 7.5, 12],
+        [-25, -219.6, 113, 8, 13],
+        [-26, -220.7, 121, 8, 13],
+        [-25.5, -220.7, 130, 7.5, 12],
+        [-25, -219.6, 139, 5, 8],
+      ],
+      { wild: 0.8 },
+    ),
+    passage(
+      [
+        [-24, -219.7, 114, 8, 13],
+        [-38, -221.2, 112, 8, 14],
+        [-46, -226, 108, 7, 14],
+      ],
+      { wild: 0.8 },
+    ),
+    passage(
+      [
+        [-22, -219.6, 111, 4.5, 8],
+        [-12, -219.8, 114, 4, 7],
+        [-4, -220.3, 113, 5, 8],
+      ],
+      { wild: 0.9 },
+    ),
+  );
+
   // ---- Over the water to the middle. ----
   for (const line of causeways)
     list.push(

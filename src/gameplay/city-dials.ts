@@ -16,6 +16,15 @@ import type { PuzzleBinding } from './puzzle-save';
 /** What the stone does when a dial is moved. `now` leaves the movement out. */
 type Show = (values: readonly number[], solved: boolean, now: boolean) => void;
 
+interface Stand {
+  /** Its foot. */
+  readonly at: Vec3;
+  /** Which way it faces: towards +Z if left out. */
+  readonly turn?: number;
+  /** What the prompt calls it. */
+  readonly name: string;
+}
+
 interface Setting {
   readonly puzzle: string;
   readonly goal: readonly number[];
@@ -23,10 +32,9 @@ interface Setting {
   readonly range?: readonly [first: number, last: number];
   /** Where they all stand at first, if that is not the least. */
   readonly start?: number;
-  /** The foot of each stand, and what the prompt calls it. */
-  readonly stands: readonly { readonly at: Vec3; readonly name: string }[];
+  readonly stands: readonly Stand[];
   /** One more control, which only gives once all the others agree. */
-  readonly latch?: { readonly at: Vec3; readonly name: string; readonly stiff: string };
+  readonly latch?: Stand & { readonly stiff: string };
   /** What the prompt says instead of a number. */
   readonly label?: (value: number) => string;
   /** Why nothing here moves any more, or null while it still does. */
@@ -96,12 +104,13 @@ export class CityDials implements GameSystem {
     if (this.cleanup.length) throw new Error('Dials already mounted');
     const { setting, bank, targets, stands } = this;
     const puzzle = puzzleId(setting.puzzle);
-    stands.forEach(({ at: [x, y, z] }, i) => {
+    stands.forEach(({ at: [x, y, z], turn = 0 }, i) => {
       const target = targets[i];
       if (!target) return;
       const handle = physics.addCollider({
         group: 'static',
         position: [x, y + 0.6, z],
+        turn,
         shape: { kind: 'box', halfExtents: [0.47, 0.62, 0.42] },
         userData: target,
       });
