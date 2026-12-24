@@ -230,13 +230,14 @@ export class OwnSounds implements GameSystem {
   }
 
   /** A sound for each foot, hand or arm that comes down, in time with what they see. */
-  private travel(services: GameServices): void {
+  private travel(services: GameServices, audible: boolean): void {
     const { mode, speed, heard, explorer } = this;
     const moves = explorer.moves();
     if (!moves) return;
     const { steps, holds, pulls } = moves;
     const [stepped, held, pulled] = [steps > heard.steps, holds > heard.holds, pulls > heard.pulls];
     Object.assign(heard, { steps, holds, pulls });
+    if (!audible) return;
     if (stepped) {
       const level = Math.hypot(speed.x, speed.z);
       this.step(services, mode === 'crouching' ? 0.3 : clamp(0.36 + level / 9.5));
@@ -378,7 +379,7 @@ export class OwnSounds implements GameSystem {
     if (mode !== this.mode) this.changed(services, mode);
     if (mode === 'airborne') this.falling = Math.max(this.falling, -speed.y);
     const aboard = this.explorer.aboard();
-    if (moved && !aboard) this.travel(services);
+    this.travel(services, moved && !aboard);
     this.pant(dt);
     this.drip(dt);
     this.hold(services);
