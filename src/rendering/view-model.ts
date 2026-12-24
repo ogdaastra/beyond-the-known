@@ -10,6 +10,7 @@ import {
   type Vector3,
   type WebGLRenderer,
 } from 'three';
+import type { HeldLight } from '../contracts';
 
 const FOREGROUND = 3;
 const TOOL_FOV = 58;
@@ -35,7 +36,20 @@ export function createViewLayer() {
   fill.layers.set(FOREGROUND);
   key.layers.set(FOREGROUND);
   scene.add(roots, fill, key);
+  const light = {
+    sky: new Color(),
+    ground: new Color(),
+    key: new Color(),
+    toward: key.position.clone().normalize(),
+  } satisfies HeldLight;
+  const tell = () => {
+    light.sky.copy(fill.color).multiplyScalar(fill.intensity);
+    light.ground.copy(fill.groundColor).multiplyScalar(fill.intensity);
+    light.key.copy(key.color).multiplyScalar(key.intensity);
+  };
+  tell();
   return {
+    light,
     scene,
     camera,
     add(root: Object3D) {
@@ -76,13 +90,15 @@ export function createViewLayer() {
       key.color.copy(KEY).lerp(room ? ROOM : NIGHT, room ? 0.6 : dark);
       fill.intensity = 1.45 * power;
       key.intensity = 2.3 * power;
-      if (room || !deep || under <= 0) return;
-      const most = Math.max(deep.x, deep.y, deep.z, 1e-3);
-      hue.setRGB(deep.x / most, deep.y / most, deep.z / most);
-      fill.color.lerp(hue, under);
-      key.color.lerp(hue, under);
-      fill.intensity = MathUtils.lerp(fill.intensity, 1.45 * most, under);
-      key.intensity = MathUtils.lerp(key.intensity, 1.7 * most, under);
+      if (!room && deep && under > 0) {
+        const most = Math.max(deep.x, deep.y, deep.z, 1e-3);
+        hue.setRGB(deep.x / most, deep.y / most, deep.z / most);
+        fill.color.lerp(hue, under);
+        key.color.lerp(hue, under);
+        fill.intensity = MathUtils.lerp(fill.intensity, 1.45 * most, under);
+        key.intensity = MathUtils.lerp(key.intensity, 1.7 * most, under);
+      }
+      tell();
     },
     draw(renderer: WebGLRenderer, worldFov = TOOL_FOV) {
       if (roots.children.length === 0) return;

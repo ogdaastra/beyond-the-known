@@ -9,7 +9,6 @@ import {
   box,
   evenly,
   eyeAt,
-  frameAt,
   halfAt,
   outward,
   ports,
@@ -25,7 +24,7 @@ import {
   type Port,
   type Triple,
 } from './horizon-hull';
-import { CEILING, FLOOR, built, doors, pool, rooms, sections } from './horizon-plan';
+import { CEILING, FLOOR, built, doors, place, pool, rooms, sections } from './horizon-plan';
 
 type Pair = readonly [number, number];
 const { ivory, pale, accent, slate, deep, seal, steel, cloth, cream, brass } = tints;
@@ -931,38 +930,6 @@ function extinguisher(f: Slipway, placing: Placing): void {
     f.block(pale, [0.05, 0.07, 0.004], { at: [0, 0.14, 0.136] }, 0.001);
   });
 }
-/** Back from the wrist, down and a little outwards, to an elbow that nobody sees. */
-const ARM = frameAt([0.07, -0.02, -0.02], [0.86, -0.5, -0.12], [0, 1, 0]);
-/** A hand on a grip that stands up along Y. The arm comes from +X, and the fingers close at -X. */
-export function glove(f: Slipway, placing: Placing): void {
-  f.within(placing, () => {
-    for (let i = 0; i < 4; i++)
-      f.block(
-        i === 1 ? accent : seal,
-        [0.052, 0.024, 0.066 - i * 0.003],
-        { at: [-0.018 + i * 0.002, 0.036 - i * 0.026, 0.006], turn: [0, -0.16, 0] },
-        0.009,
-      );
-    f.block(seal, [0.082, 0.112, 0.05], { at: [0.046, 0, -0.022], turn: [0, 0.2, 0] }, 0.018);
-    f.block(ivory, [0.056, 0.056, 0.014], { at: [0.052, 0.008, -0.05], turn: [0, 0.2, 0] }, 0.005);
-    f.block(
-      seal,
-      [0.064, 0.024, 0.028],
-      { at: [0.012, 0.068, 0.01], turn: [0, -0.35, 0.12] },
-      0.01,
-    );
-    f.on(ARM, () => {
-      f.turned(
-        [seal, seal, accent, accent, ivory, ivory, cloth, cloth, cloth],
-        [
-          0.036, 0, 0.043, 0.05, 0.05, 0.05, 0.051, 0.075, 0.053, 0.08, 0.058, 0.17, 0.054, 0.172,
-          0.064, 0.3, 0.075, 0.6, 0, 0.6,
-        ],
-        14,
-      );
-    });
-  });
-}
 
 // ------------------------------------------------------------------------------------ Bridge
 
@@ -1722,6 +1689,12 @@ function chartTable(f: Slipway): void {
   f.rod(accent, [x0 + 0.04, top + 0.014, z - 0.2], [x0 + 0.05, top + 0.014, z - 0.04], 0.005, 6);
 }
 
+/** Between the knobs of the two throttles, from the foot of the one to starboard. */
+export const throttleKnobs = (): Triple => {
+  const at = new Vector3(-0.045, 0, 0.17).applyMatrix4(onDesk(0.47, 0.5).setPosition(0, 0, 0));
+  return place([at.x, at.y, at.z]);
+};
+
 /** What moves on the bridge. */
 function bridgeRig(rig: Rigging): void {
   const y = -0.13;
@@ -1732,18 +1705,6 @@ function bridgeRig(rig: Rigging): void {
     f.rod(steel, [0.35, -0.05, 0], [-0.36, 0.02, 0], 0.026, 10);
   });
   rig.limb('yoke', 3, [DASH_X - 0.37, y + 0.02, 0], yoke, 'column');
-  rig.limb(
-    'hands',
-    3,
-    [DASH_X - 0.37, y + 0.02, 0],
-    (f) => {
-      for (const side of [1, -1] as const)
-        f.within({ at: [-0.02, 0.06, side * 0.205], scale: [1, 1, side] }, () => {
-          glove(f, { turn: [side * 0, Math.PI, 0.18] });
-        });
-    },
-    'yoke',
-  );
   for (const [name, z] of [
     ['throttle-port', -0.045],
     ['throttle-starboard', 0.045],

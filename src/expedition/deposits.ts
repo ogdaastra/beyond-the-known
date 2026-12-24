@@ -111,6 +111,22 @@ interface Node {
   release: Unsubscribe | null;
 }
 
+/** A site that was struck, or that gives way to the hand that takes from it. */
+interface Stir {
+  /** Seconds since the last blow. */
+  since: number;
+  /** Away from whoever strikes it, and how far its top goes. */
+  x: number;
+  z: number;
+  /** How it stood before something was taken, and for how long that is. */
+  from: Matrix4 | null;
+  given: number;
+}
+/** Seconds from the last blow until the hand has closed on what came loose, and until it is out. */
+const CLOSES = 0.34;
+const GIVES = 0.2;
+const SETTLES = 0.7;
+
 /** Names the simplest tool that opens a site, with its article if it takes one. */
 export function missingTool(
   items: Iterable<ItemDefinition>,
@@ -259,6 +275,7 @@ export class Deposits implements GameSystem {
       bus.on('save:loaded', () => {
         this.pingLeft = 0;
         this.refreshIn = 0;
+        this.stirs.clear();
         this.worked = this.struck = this.surveying = 0;
       }),
       bus.on('loadout:changed', () => {
@@ -363,6 +380,8 @@ export class Deposits implements GameSystem {
   }
 
   private stand(node: Node, y: number, world: GameServices['world']): void {
+    const stir = this.stirs.get(node);
+    if (stir && node.spent && !stir.from) stir.from = node.pose.clone();
     node.y = y;
     const { seam, sway, great } = node.kind.model;
     const reach = (seam ? 0.7 : 0.42) * node.size;
@@ -617,6 +636,60 @@ export class Deposits implements GameSystem {
     release?.();
   }
 
+  private readonly stirs = new Map<Node, Stir>();
+  /** Shake a site that was struck, away from whoever did it. */
+  private jolt(node: Node, eye: Vector3): void {
+    const { great, seam, sway, material } = node.kind.model;
+    if (great || seam || this.still()) return;
+    const [x, z] = [node.x - eye.x, node.z - eye.z];
+    const far = Math.hypot(x, z) || 1;
+    const give = sway ? 0.17 : material === 'stone' || material === 'crystal' ? 0.035 : 0.07;
+    // The matrix leans along its own axes, which are turned.
+    const [cos, sin] = [Math.cos(node.yaw), Math.sin(node.yaw)];
+    const [dx, dz] = [(x / far) * give, (z / far) * give];
+    this.stirs.set(node, {
+      ...{ since: 0, x: dx * cos - dz * sin, z: dx * sin + dz * cos },
+      ...{ from: null, given: 0 },
+    });
+  }
+  private stir(dt: number, elapsed: number): void {
+    for (const [node, stir] of this.stirs) {
+      const look = node.kind.looks[node.look];
+      const index = look?.shown.indexOf(node) ?? -1;
+      stir.since += dt;
+      if (stir.from) stir.given += dt;
+      const done = stir.since > SETTLES && (!stir.from || stir.given > CLOSES + GIVES);
+      if (done) this.stirs.delete(node);
+      if (!look || index < 0) continue;
+      const shake = done ? 0 : Math.exp(-stir.since * 7) * Math.cos(stir.since * 31);
+      const [wave, cross] = node.spent ? ([0, 0] as const) : this.waveOf(node, elapsed);
+      this.lean.set(
+        ...([1, stir.x * shake + wave, 0, 0] as const),
+        ...([0, 1, 0, 0] as const),
+        ...([0, stir.z * shake + cross, 1, 0] as const),
+        ...([0, 0, 0, 1] as const),
+      );
+      this.bent.copy(node.pose);
+      if (stir.from && !done) {
+        const part = Math.min(1, Math.max(0, (stir.given - CLOSES) / GIVES));
+        const gone = part * part * (3 - 2 * part);
+        const { elements } = this.bent;
+        for (const [i, was] of stir.from.elements.entries())
+          elements[i] = was + ((elements[i] ?? 0) - was) * gone;
+      }
+      look.mesh.setMatrixAt(index, this.bent.multiply(this.lean));
+      look.mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+  private readonly wave: [number, number] = [0, 0];
+  /** How far the wind or the current bends it now, to either side. */
+  private waveOf(node: Node, elapsed: number): readonly [number, number] {
+    const { sway = 0 } = node.kind.model;
+    this.wave[0] = sway * Math.sin(elapsed * 1.15 + node.x * 0.7 + node.z * 0.4);
+    this.wave[1] = sway * 0.6 * Math.sin(elapsed * 0.83 + node.z);
+    return this.wave;
+  }
+
   private readonly lean = new Matrix4();
   private readonly bent = new Matrix4();
   private animate(elapsed: number, eye: Vector3): void {
@@ -631,8 +704,7 @@ export class Deposits implements GameSystem {
         if (!mesh.visible) continue;
         for (const [i, node] of shown.entries()) {
           if (Math.hypot(node.x - eye.x, node.z - eye.z) > 34 || node.spent) continue;
-          const wave = model.sway * Math.sin(elapsed * 1.15 + node.x * 0.7 + node.z * 0.4);
-          const cross = model.sway * 0.6 * Math.sin(elapsed * 0.83 + node.z);
+          const [wave, cross] = this.waveOf(node, elapsed);
           // Bend with height and keep the root where it grows.
           this.lean.set(1, wave, 0, 0, 0, 1, 0, 0, 0, cross, 1, 0, 0, 0, 0, 1);
           mesh.setMatrixAt(i, this.bent.multiplyMatrices(node.pose, this.lean));
@@ -701,7 +773,10 @@ export class Deposits implements GameSystem {
       this.struck = stroke;
       if (cutting) this.arc?.spit(top, wet);
       if (!cutting || stroke % 3 === 1) this.cue(blows[method] ?? strikes[model.material], node);
-      if (!cutting) this.chips?.burst(crumbs, model.chips, 6, wet, model.material !== 'stone');
+      if (!cutting) {
+        this.chips?.burst(crumbs, model.chips, 6, wet, model.material !== 'stone');
+        this.jolt(node, services.render.camera.position);
+      }
     }
     if (this.worked < 1) return;
     this.worked = this.struck = 0;
@@ -869,6 +944,7 @@ export class Deposits implements GameSystem {
     } else this.worked = this.surveying = 0;
     const eye = services.render.camera.position;
     this.animate(services.clock.elapsed, eye);
+    this.stir(dt, services.clock.elapsed);
     this.drawPings(dt, services.clock.elapsed, eye);
     this.chips?.update(dt);
     this.arc?.update(dt);
@@ -906,6 +982,7 @@ export class Deposits implements GameSystem {
     this.plumes = null;
     this.hot = [];
     this.nodes.clear();
+    this.stirs.clear();
     this.pinged = [];
     this.focus = null;
     this.services = null;

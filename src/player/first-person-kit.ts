@@ -1,9 +1,19 @@
-import { Mesh, Quaternion, Vector3, type MeshLambertMaterial, type Object3D } from 'three';
+import {
+  Matrix4,
+  Mesh,
+  Object3D,
+  Quaternion,
+  Vector3,
+  type BufferGeometry,
+  type MeshLambertMaterial,
+} from 'three';
 import {
   SYSTEM_ORDER,
   type EntityId,
+  type Find,
   type GameServices,
   type GameSystem,
+  type Handles,
   type InteractionVerb,
   type ItemId,
   type MovementMode,
@@ -12,18 +22,22 @@ import {
 } from '../contracts';
 import { Body, type BodyMotion } from './body';
 import type { Picture } from './bracelet';
+import { CabinLight } from './cabin-light';
 import { makeFieldKit } from './field-kit';
-import { Hands, type WorkStyle } from './hands';
+import { findShape } from './finds';
+import { Hands, type Controls, type WorkStyle } from './hands';
 import { cell, flask, Instruments } from './instruments';
 import { Legs } from './legs';
 import type { PlayerMotion } from './momentum';
 import type { GestureName } from './moves';
+import { blank, gripped } from './pose';
 import type { Lungs } from './respiration';
 import { clamp, smooth, Spring } from './springs';
 import { Wrist, type WristServices } from './wrist';
 
 type KitServices = Omit<WristServices, 'render' | 'input'> & {
-  render: Pick<GameServices['render'], 'add' | 'remove' | 'camera'>;
+  render: Pick<GameServices['render'], 'add' | 'remove' | 'camera'> &
+    Partial<Pick<GameServices['render'], 'scene' | 'heldLight'>>;
   input: Pick<GameServices['input'], 'isDown' | 'wasPressed'> &
     Partial<Pick<GameServices['input'], 'bindings'>>;
 } & Partial<Pick<GameServices, 'physics'>>;
@@ -68,15 +82,20 @@ export interface KitOptions {
   readonly scanInFocus?: () => boolean;
   readonly work?: () => HandWork;
   readonly senses?: KitSenses | null;
+  /** How an item looks in a hand that has just picked it up. */
+  readonly find?: (item: ItemId) => Find | null;
   /** Where their eyes are in a room that is carrying them, as if it stood still, or null. */
   readonly within?: () => Vec3 | null;
+  /** What they steer with, for as long as they do. */
+  readonly handles?: () => Handles | null;
+  /** Seconds until they are through the door of a vehicle that they climb into, or null. */
+  readonly door?: () => number | null;
 }
 
 const verbs: Partial<Record<InteractionVerb, GestureName>> = {
   use: 'press',
   touch: 'touch',
   read: 'trace',
-  take: 'take',
   listen: 'temple',
 };
 /** Things that a hand can be put on, and how far away they may be, in metres. */
@@ -86,6 +105,10 @@ const FAR = 4;
 const LENS = Math.tan((29 * Math.PI) / 180);
 /** Look down further than this, in radians, and there they are. */
 const DOWN = -0.42;
+/** And in a seat, as the sine of it. */
+const SINK = -0.12;
+/** Seconds that it takes to get hold of both sides of a door and to pull. */
+const HAUL = 0.62;
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
@@ -103,13 +126,29 @@ export class FirstPersonKit implements GameSystem {
   private wrist: Wrist | null = null;
   private instruments: Instruments | null = null;
   private sleeve: MeshLambertMaterial | null = null;
-  private props: Readonly<Record<'flask' | 'cell', Mesh>> | null = null;
+  private props: Readonly<
+    Record<'flask' | 'cell', Mesh> & { find: Mesh<BufferGeometry, MeshLambertMaterial> }
+  > | null = null;
+  /** What goes into the pack next, and every shape that has been in the hand so far. */
+  private find: Find | null = null;
+  private readonly finds = new Map<Find['shape'], BufferGeometry>();
   private readonly body = new Body();
   private readonly off: Unsubscribe[] = [];
 
-  private aboard = false;
-  /** The picture is not from their own eyes. */
-  private away = false;
+  /** What the arms are fixed to at the controls: it stays with the hull while the eyes turn. */
+  private readonly bench = new Object3D();
+  private cabin: CabinLight | null = null;
+  private seat: { readonly at: Object3D; readonly world: boolean } | null = null;
+  private readonly fixed: [boolean, boolean] = [false, false];
+  private readonly controls = {
+    grips: [blank(), blank()],
+    triggers: [0, 0],
+    there: new Matrix4(),
+    turn: new Quaternion(),
+  } satisfies Controls;
+  private readonly hull = new Matrix4();
+  private readonly rail = new Matrix4();
+
   private drive: Object3D | null = null;
   private queued: { readonly name: GestureName; readonly until: number } | null = null;
   private focus: EntityId | null = null;
@@ -118,11 +157,14 @@ export class FirstPersonKit implements GameSystem {
   private fidgets = 0;
   private wipeDue = Infinity;
   private wiped = -Infinity;
-  private loaded = -Infinity;
+  /** They have hold of the door of a vehicle already. */
+  private climbs = false;
   private struck = 0;
   /** What they reach for, in the world, and as they see it. */
   private readonly aim = new Vector3();
   private aimed = false;
+  /** At work on something that they hold the key for. */
+  private toiling = false;
   private readonly thing = new Vector3();
   private readonly ledge: readonly [Vector3, Vector3] = [new Vector3(), new Vector3()];
   private readonly rim: readonly [Vector3, Vector3] = [new Vector3(), new Vector3()];
@@ -132,6 +174,10 @@ export class FirstPersonKit implements GameSystem {
   private readonly carried: [number, number, number] = [0, 0, 0];
   private readonly look = new Vector3();
   private readonly level = new Quaternion();
+  private readonly ankles = [
+    { at: new Vector3(), turn: new Quaternion() },
+    { at: new Vector3(), turn: new Quaternion() },
+  ] as const;
   private readonly lag = { x: new Spring(), y: new Spring(), z: new Spring() };
 
   constructor(private readonly options: KitOptions) {}
@@ -163,6 +209,8 @@ export class FirstPersonKit implements GameSystem {
     const [left, right] = this.hands.arms;
     hands.add(left.root, right.root);
     this.legs = new Legs(body, material);
+    const { heldLight } = services.render;
+    if (heldLight) this.cabin = new CabinLight(heldLight);
     const { senses } = this.options;
     if (senses) {
       this.instruments = new Instruments(scanner, receiver, hands, material);
@@ -175,7 +223,13 @@ export class FirstPersonKit implements GameSystem {
         sleeve,
       );
     }
-    this.props = { flask: new Mesh(flask(), material), cell: new Mesh(cell(), material) };
+    this.props = {
+      flask: new Mesh(flask(), material),
+      cell: new Mesh(cell(), material),
+      find: new Mesh<BufferGeometry, MeshLambertMaterial>(this.shapeOf('stone'), material.clone()),
+    };
+    this.props.find.name = 'held-find';
+    if (this.cabin) root.add(this.cabin.sample(this.props.find));
     for (const prop of Object.values(this.props)) {
       prop.position.set(0.043, 0.002, -0.032);
       prop.visible = false;
@@ -192,6 +246,8 @@ export class FirstPersonKit implements GameSystem {
       bus.on('interaction:performed', ({ verb }) => {
         const name = verbs[verb];
         if (name) this.reach(name);
+        // The work itself shows how they get it loose.
+        else if (verb === 'take') this.point();
       }),
       bus.on('interaction:focus-changed', ({ target }) => {
         this.focus = target;
@@ -201,9 +257,13 @@ export class FirstPersonKit implements GameSystem {
         // A small kick in the hand to say that it has it.
         this.lag.z.speed += 0.16;
       }),
-      bus.on('inventory:changed', ({ item, reason }) => {
-        if (reason === 'gathered') this.queue('stow');
-        else if (reason === 'used') {
+      bus.on('inventory:changed', ({ item, reason, hold }) => {
+        if (hold) return;
+        if (reason === 'gathered') {
+          // Of several things at once, the first is what they came for.
+          if (this.queued?.name !== 'stow') this.find = this.options.find?.(item) ?? null;
+          this.queue('stow');
+        } else if (reason === 'used') {
           const name = this.options.senses?.handling(item);
           if (name) this.queue(name);
         }
@@ -216,15 +276,10 @@ export class FirstPersonKit implements GameSystem {
         if (!wet && this.wet) this.wipeDue = clock.elapsed + 2.2;
         this.wet = wet;
       }),
-      bus.on('player:movement-mode-changed', ({ mode }) => {
-        // Loading a save can put somebody straight into a seat.
-        if (mode === 'piloting' && clock.elapsed - this.loaded > 1.5) this.play('board', true);
-      }),
       bus.on('vehicle:changed', ({ change }) => {
         if (change === 'left' || change === 'docked') this.play('alight', true);
       }),
       bus.on('save:loaded', () => {
-        this.loaded = clock.elapsed;
         this.body.forget();
         this.hands?.forget();
         this.instruments?.forget();
@@ -247,8 +302,12 @@ export class FirstPersonKit implements GameSystem {
 
   /** Put a hand on whatever is in the middle of the view. */
   private reach(name: GestureName): void {
+    if (this.play(name)) this.point();
+  }
+  /** Remember what is in the middle of the view, for the hand to go to. */
+  private point(): void {
     const { services, aim, look } = this;
-    if (!services || !this.play(name)) return;
+    if (!services) return;
     const { camera } = services.render;
     camera.getWorldDirection(look);
     const { x, y, z } = camera.position;
@@ -276,7 +335,7 @@ export class FirstPersonKit implements GameSystem {
 
   /** The thing they reach for, no further off than an arm is long. */
   private spot(): Vector3 | null {
-    if (!this.aimed || !this.hands?.job) return null;
+    if (!this.aimed || !(this.hands?.job ?? this.toiling)) return null;
     const { thing } = this;
     this.toView(this.aim, thing);
     if (thing.z > -0.2) return null;
@@ -357,18 +416,13 @@ export class FirstPersonKit implements GameSystem {
     const step = clock.paused ? 0 : dt;
 
     // A vehicle has the pilot's hands on its own controls, once they have climbed in.
-    const { job } = hands;
-    const boarding = job?.name === 'board' && job.time < 0.46;
-    const aboard = mode === 'piloting' && !boarding;
+    const door = options.door?.() ?? null;
+    if (door === null) this.climbs = false;
+    else if (!this.climbs && door < HAUL) this.climbs = this.play('board', true);
     const away = !!options.senses?.outside?.();
-    if (aboard !== this.aboard || away !== this.away) {
-      this.aboard = aboard;
-      this.away = away;
-      if (aboard) kit.body.visible = false;
-      kit.hands.visible = !aboard && !away;
-    }
-    if (aboard) {
-      this.sit(dt, spread, still);
+    kit.hands.visible = this.bench.visible = !away;
+    if (mode === 'piloting' && door === null) {
+      this.steer(step, dt, spread, still);
       return;
     }
     hands.arms[1].root.visible = true;
@@ -413,6 +467,9 @@ export class FirstPersonKit implements GameSystem {
     const using = listening || used || scans;
     const working = stroke !== null && !listening;
     const free = !using && !working && hands.towing < 0.05;
+    this.toiling = working || hands.working > 0.02;
+    // Nobody presses something and pulls at it with the same hand.
+    if (working && hands.job?.name === 'press') hands.drop();
     if (step > 0 && !still) this.errands(step, free && !climbing, swims);
 
     wrist?.update(dt, free && !climbing, still);
@@ -437,9 +494,11 @@ export class FirstPersonKit implements GameSystem {
       wall: climbing ? this.feel(step) : 0.5,
       ledge: this.grip(own?.motion.edge ?? null, own?.feet ?? null),
       thing: this.spot(),
+      controls: null,
       look: smooth(wrist?.raise ?? 0),
       level: smooth(wrist?.level ?? 0),
     });
+    this.attach();
     this.pull(drive?.model ?? null, hands.towing);
     this.carry();
     this.wiping();
@@ -449,22 +508,7 @@ export class FirstPersonKit implements GameSystem {
       using,
       1 - smooth(wrist?.raise ?? 0) * (0.4 + 0.35 * (wrist?.level ?? 0)),
     );
-    this.instruments?.update(
-      {
-        dt: step,
-        now: clock.elapsed,
-        still,
-        progress: options.senses?.scan() ?? 0,
-        focus: this.focus,
-        readable: ready,
-        temperature: s.survival ? Math.round(s.survival.temperature) : null,
-        hour: this.clockFace(),
-        range: () => this.range(),
-        signal: () => options.senses?.signal() ?? null,
-      },
-      hands.inHand,
-      (point) => hands.toolPoint(point),
-    );
+    this.read(step, ready);
     this.stand(step, own?.feet ?? null, within !== null);
   }
 
@@ -481,20 +525,168 @@ export class FirstPersonKit implements GameSystem {
     return hit?.distance ?? null;
   }
 
-  /** The bracelet by itself, over the controls of a vehicle. */
-  private sit(dt: number, spread: number, still: boolean): void {
-    const { kit, hands, wrist, body } = this;
+  /** What the tool in the hand has to say. */
+  private read(dt: number, ready: boolean): void {
+    const { services, hands, options } = this;
+    if (!services || !hands) return;
+    const { survival, clock } = services;
+    this.instruments?.update(
+      {
+        dt,
+        now: clock.elapsed,
+        still: this.still,
+        progress: options.senses?.scan() ?? 0,
+        focus: this.focus,
+        readable: ready,
+        temperature: survival ? Math.round(survival.temperature) : null,
+        hour: this.clockFace(),
+        range: () => this.range(),
+        signal: () => options.senses?.signal() ?? null,
+      },
+      hands.inHand,
+      (point) => hands.toolPoint(point),
+    );
+  }
+
+  /** At the controls. The hands are on them, unless one is needed for something else. */
+  private steer(dt: number, real: number, spread: number, still: boolean): void {
+    const { kit, hands, wrist, body, services, options } = this;
+    if (!kit || !hands || !services) return;
+    const { clock, input, render } = services;
     body.ride();
-    if (!kit || !hands || !wrist) return;
-    if (hands.job) hands.drop();
-    wrist.update(dt, true, still);
-    kit.hands.visible = wrist.raise > 0 && !this.away;
-    if (!kit.hands.visible) return;
-    const [, right] = hands.arms;
-    right.root.visible = false;
+    kit.body.visible = false;
+    const helm = kit.hands.visible ? (options.handles?.() ?? null) : null;
+    if (helm && !still) {
+      const presses = input.wasPressed('lamp') || input.wasPressed('use_equipment');
+      if (presses && helm.panel && this.play('press')) {
+        this.aimed = true;
+        helm.panel.getWorldPosition(this.aim);
+      }
+    } else if (hands.job) hands.drop();
+    const controls = helm && this.sit(helm);
+    const scans = !!helm && input.isDown('scan');
+    const ready = !!helm && !!options.scanInFocus?.();
+    wrist?.update(real, !scans, still);
+    // With nothing to hold, all there is to be seen of them is the arm that is looked at.
+    const look = wrist?.raise ?? 0;
+    kit.hands.visible &&= !!helm || look > 0;
+    hands.arms[1].root.visible = !!helm;
     kit.hands.position.set(0, 0, 0);
     kit.hands.rotation.set(0, 0, 0);
-    hands.aboard(dt, smooth(wrist.raise), smooth(wrist.level), spread, still);
+    hands.update({
+      dt,
+      real,
+      now: clock.elapsed,
+      still,
+      mode: 'piloting',
+      spread,
+      pitch: render.camera.rotation.x,
+      body: body.motion,
+      using: scans,
+      ready,
+      tool: kit.scanner,
+      kept: false,
+      work: null,
+      style: 'steady',
+      drive: null,
+      gliding: false,
+      bracing: false,
+      wall: 0.5,
+      ledge: null,
+      thing: this.spot(),
+      controls,
+      look: smooth(look),
+      level: smooth(wrist?.level ?? 0),
+    });
+    this.attach();
+    this.pull(null, hands.towing);
+    this.carry();
+    if (!helm) return;
+    this.read(dt, ready);
+    this.settle(helm, dt, still);
+  }
+
+  /** Their legs, on the pedals. */
+  private settle({ soles, stands }: Handles, dt: number, still: boolean): void {
+    const { kit, legs, bench, hull, rail, look, ankles } = this;
+    if (!kit || !legs) return;
+    const { body } = kit;
+    if (body.parent !== bench) {
+      bench.add(body);
+      body.position.set(0, 0, 0);
+      body.quaternion.identity();
+      if (this.seat?.world) this.cabin?.dress(body, true, bench.layers.mask);
+    }
+    // Only somebody who looks down sees them.
+    body.visible = look.set(0, 0, -1).applyQuaternion(this.controls.turn).y < SINK;
+    if (!body.visible) return;
+    hull.copy(bench.matrixWorld).invert();
+    for (const i of [0, 1] as const) {
+      soles[i].updateWorldMatrix(true, false);
+      rail.multiplyMatrices(hull, soles[i].matrixWorld);
+      rail.decompose(ankles[i].at, ankles[i].turn, look);
+    }
+    const now = this.services?.clock.elapsed ?? 0;
+    legs.rest({ dt, now, still, soles: ankles, stands: !!stands });
+  }
+
+  /** Where the grips are from here, and which way it is from the eyes to the bench. */
+  private sit({ seat, grips, triggers }: Handles): Controls | null {
+    const { services, bench, controls, hull, rail, look, level } = this;
+    if (!services) return null;
+    const { camera, scene } = services.render;
+    if (this.seat?.at !== seat) {
+      let top = seat;
+      while (top.parent) top = top.parent;
+      this.seat = { at: seat, world: top === scene };
+      seat.add(bench);
+    }
+    const { world } = this.seat;
+    seat.updateWorldMatrix(true, false);
+    hull.copy(seat.matrixWorld).invert();
+    // What stands on the layer in front of the world is seen from its middle, straight ahead.
+    if (world) {
+      camera.updateMatrixWorld();
+      hull.multiply(camera.matrixWorld);
+    }
+    hull.decompose(bench.position, controls.turn, look);
+    bench.updateMatrixWorld();
+    const lens = world ? LENS / Math.tan(rad(camera.fov) / 2) : 1;
+    controls.there.makeRotationFromQuaternion(controls.turn).scale(look.set(1, 1, lens));
+    hull.copy(bench.matrixWorld).invert();
+    for (const i of [0, 1] as const) {
+      const grip = grips[i];
+      grip.updateWorldMatrix(true, false);
+      gripped(rail.multiplyMatrices(hull, grip.matrixWorld), i ? 1 : -1, controls.grips[i]);
+      controls.triggers[i] = triggers?.[i] ?? 0;
+    }
+    if (world) {
+      seat.getWorldQuaternion(level);
+      this.cabin?.aim(level, camera.quaternion);
+    }
+    return controls;
+  }
+
+  /** Move an arm over to the bench, or back to the eyes, once the hands say that it is there. */
+  private attach(): void {
+    const { hands, kit, fixed, bench, seat, cabin } = this;
+    if (!hands || !kit) return;
+    for (const i of [0, 1] as const) {
+      const on = hands.seated[i];
+      if (on === fixed[i]) continue;
+      fixed[i] = on;
+      const { root } = hands.arms[i];
+      (on ? bench : kit.hands).add(root);
+      cabin?.dress(root, on && !!seat?.world, (on ? (seat?.at ?? bench) : kit.hands).layers.mask);
+    }
+    if (seat && !fixed[0] && !fixed[1] && !hands.controlled) {
+      if (kit.body.parent === bench) {
+        kit.root.add(kit.body);
+        cabin?.dress(kit.body, false, kit.root.layers.mask);
+      }
+      bench.removeFromParent();
+      this.seat = null;
+    }
   }
 
   /** Small jobs that nobody asked for: stowing, wiping the glass, and what idle hands do. */
@@ -504,7 +696,12 @@ export class FirstPersonKit implements GameSystem {
     const { motion } = this.body;
     const now = services.clock.elapsed;
     if (queued && now > queued.until) this.queued = null;
-    else if (queued && free) this.play(queued.name);
+    else if (queued && free) {
+      if (queued.name === 'stow') {
+        this.takeUp();
+        this.reach('stow');
+      } else this.play(queued.name);
+    }
 
     const standing = !swims && motion.mode === 'walking' && motion.pace < 0.05;
     this.idle = standing && free && !hands.job && !wrist?.raise ? this.idle + dt : 0;
@@ -539,14 +736,28 @@ export class FirstPersonKit implements GameSystem {
     }
   }
 
+  private shapeOf(shape: Find['shape']): BufferGeometry {
+    let made = this.finds.get(shape);
+    if (!made) this.finds.set(shape, (made = findShape(shape)));
+    return made;
+  }
+  /** The next thing that goes into the pack, made ready for the hand. */
+  private takeUp(): void {
+    const { props, find } = this;
+    if (!props || !find) return;
+    props.find.geometry = this.shapeOf(find.shape);
+    props.find.material.color.set(find.tint);
+  }
+
   /** What the left hand has in it, from when it takes it to when it lets go. */
   private carry(): void {
     const { props, hands } = this;
     if (!props || !hands) return;
     const [held, from, to] = hands.holds ?? [null, 0, 0];
     const time = hands.job?.time ?? 0;
-    for (const name of ['flask', 'cell'] as const)
-      props[name].visible = held === name && time > from && time < to;
+    for (const name of ['flask', 'cell', 'find'] as const)
+      props[name].visible =
+        held === name && time > from && time < to && (name !== 'find' || !!this.find);
   }
 
   private wiping(): void {
@@ -593,7 +804,7 @@ export class FirstPersonKit implements GameSystem {
     if (!kit || !legs || !services) return;
     const { camera } = services.render;
     const { motion } = body;
-    kit.body.visible = camera.rotation.x < DOWN && motion.mode !== 'piloting' && kit.hands.visible;
+    kit.body.visible = camera.rotation.x < DOWN && kit.hands.visible;
     if (!kit.body.visible) return;
     legs.course.copy(body.course);
     legs.update({
@@ -623,7 +834,13 @@ export class FirstPersonKit implements GameSystem {
       prop.removeFromParent();
       prop.geometry.dispose();
     }
+    this.props?.find.material.dispose();
+    for (const shape of this.finds.values()) shape.dispose();
+    this.finds.clear();
     this.sleeve?.dispose();
+    this.bench.removeFromParent();
+    this.cabin?.dispose();
+    this.cabin = this.seat = null;
     this.instruments = this.wrist = this.hands = this.legs = this.props = this.sleeve = null;
     if (this.kit) {
       this.services?.render.remove(this.kit.hands);

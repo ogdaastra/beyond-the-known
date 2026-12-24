@@ -10,6 +10,7 @@ import {
 } from 'three';
 import type { ColliderHandle, SkyService, Vec3 } from '../../contracts';
 import { buildAir } from './air';
+import { haul } from '../../core';
 import { hitbox, hitshape } from '../../core/hitbox';
 import { alcoves, PAVED } from './courts';
 import { along, Loose, Mason, tone, type CityServices } from './mason';
@@ -697,14 +698,11 @@ export function buildWorks(services: CityServices) {
     update(dt: number, seconds: number, still: boolean, sky?: SkyService): boolean {
       stands.update(dt, still);
       for (const collar of collars) {
-        if (collar.at === collar.goal) continue;
-        collar.at = still ? collar.goal : ease(collar.at, collar.goal, dt * 1.6);
-        collar.group.rotation.y = collar.at;
+        if (haul(collar, dt, 1.9, 0.55, still)) collar.group.rotation.y = collar.at;
       }
       for (const shutter of shutters) {
-        if (shutter.at === shutter.goal) continue;
-        shutter.at = still ? shutter.goal : ease(shutter.at, shutter.goal, dt * 0.22);
-        shutter.group.rotation.x = shutter.side * shutter.at;
+        if (haul(shutter, dt, 0.27, 0.45, still))
+          shutter.group.rotation.x = shutter.side * shutter.at;
       }
       if (opened !== opening) {
         opened = still ? opening : ease(opened, opening, dt / 3.4);

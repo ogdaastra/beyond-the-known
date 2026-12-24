@@ -17,7 +17,8 @@ import {
   type Material,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
-import type { GameServices } from '../contracts';
+import type { GameServices, Handles } from '../contracts';
+import { fixture, footholds, handhold } from './handholds';
 import { HelmScreen, type Readings } from './helm-screen';
 import { cabinHalf, DUCTS, GRIP, mantaParts, SEAT, type MantaParts } from './manta-model';
 import { leanPilot, pilotFigure } from './pilot-figure';
@@ -52,9 +53,13 @@ export class MantaPaint {
   }
 }
 
+/** The middle of the handle on a column, from its pivot, and the switches beside the screen. */
+const GRASP = [0, 0.142, 0.005] as const;
+const PANEL = [-0.36, 0.36, -0.86] as const;
 /** Where the pilot's hands and feet are, from their eyes. */
 const REACH = [GRIP[0], GRIP[1] + 0.13 - SEAT[1], GRIP[2] - SEAT[2]] as const;
 const PEDAL = [0.16, -1.02, -0.72] as const;
+const REST = 0.5;
 
 /** What a hull that somebody flies is doing, for whoever sees it from outside. */
 export interface HullFrame {
@@ -402,6 +407,8 @@ export class MantaCabin {
   private readonly materials: Material[] = [];
   private readonly lamps = new MeshBasicMaterial({ vertexColors: true, fog: false });
   private readonly grips: { readonly mesh: Mesh; readonly place: { value: unknown } }[] = [];
+  /** What the pilot has hold of. */
+  readonly handles: Handles;
   private readonly water: Mesh<BufferGeometry, ShaderMaterial>;
   private readonly screen = new HelmScreen();
   private shown = false;
@@ -422,11 +429,18 @@ export class MantaCabin {
       const material = this.paint(this.glowing);
       const pivot = new Vector3(GRIP[0] * side, GRIP[1], GRIP[2]);
       (material.uniforms['pivot'] ?? { value: null }).value = pivot;
-      const mesh = new Mesh(side > 0 ? parts.right : parts.left, material);
+      const mesh = new Mesh(parts.column, material);
       mesh.position.copy(pivot);
       this.grips.push({ mesh, place: material.uniforms['place'] ?? { value: null } });
       root.add(mesh);
     }
+    const [right, left] = this.grips;
+    this.handles = {
+      seat: fixture(root, SEAT),
+      grips: [handhold(left?.mesh ?? root, -1, GRASP), handhold(right?.mesh ?? root, 1, GRASP)],
+      soles: footholds(root, [PEDAL[0], SEAT[1] + PEDAL[1], SEAT[2] + PEDAL[2]], REST),
+      panel: fixture(root, PANEL),
+    };
     const dash = new MeshBasicMaterial({ map: this.screen.texture, toneMapped: false });
     this.materials.push(dash, this.lamps);
     root.add(new Mesh(parts.screen, dash));
@@ -594,6 +608,10 @@ export class MantaCabin {
       mesh.updateMatrix();
       const m = mesh.matrix.elements;
       place.value = [m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]];
+      // The feet turn the tail.
+      const sole = this.handles.soles[side > 0 ? 1 : 0];
+      const down = REST + 0.22 * side * frame.right;
+      sole.rotation.x += (down - sole.rotation.x) * (frame.still ? 1 : 1 - Math.exp(-7 * dt));
     }
 
     this.water.visible = frame.flood !== null;

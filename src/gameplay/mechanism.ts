@@ -13,6 +13,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { haul, type Hauled } from '../core';
 import type { InteractionSystem } from './interaction-system';
 
 const id = puzzleId('puz_basin_upper_conduit');
@@ -22,10 +23,11 @@ export function basinMechanism(
   content: Pick<ContentService, 'puzzle'>,
   interactions: Pick<InteractionSystem, 'register'>,
   at: Vec3,
+  reducedMotion?: () => boolean,
 ) {
   const definition = content.puzzle(id);
   if (!definition || definition.deprecated || definition.region !== 'arrival_basin') return null;
-  return new BasinMechanism(interactions, at);
+  return new BasinMechanism(interactions, at, reducedMotion);
 }
 type Services = {
   bus: GameServices['bus'];
@@ -34,7 +36,15 @@ type Services = {
   discovery: Pick<GameServices['discovery'], 'notifyPuzzleSolved'>;
 };
 
-/** Entirely event-driven. Only an actual transition awards evidence. */
+/** A part that is on its way somewhere, and what that does to it. */
+interface Moving extends Hauled {
+  readonly pace: number;
+  readonly gather: number;
+  goal: number;
+  show(at: number): void;
+}
+
+/** The state is entirely event-driven. Only an actual transition awards evidence. */
 export class BasinMechanism implements GameSystem {
   readonly id = 'basin-mechanism';
   readonly order = SYSTEM_ORDER.gameplay + 3;
@@ -45,11 +55,14 @@ export class BasinMechanism implements GameSystem {
     return this.tuning() >= 0;
   }
   private readonly cleanup: Unsubscribe[] = [];
-  private paint: Unsubscribe | null = null;
+  /** Says where everything should be. `now` puts it there without the way. */
+  private paint: ((now: boolean) => void) | null = null;
+  private readonly parts: Moving[] = [];
   constructor(
     private readonly interactions: Pick<InteractionSystem, 'register'>,
     /** The foot of the middle pillar. */
     private readonly at: Vec3,
+    private readonly reducedMotion: () => boolean = () => false,
   ) {}
   init(s: Services) {
     if (this.paint) throw new Error('Mechanism already mounted');
@@ -143,21 +156,44 @@ export class BasinMechanism implements GameSystem {
         trim.dispose();
         tuned.dispose();
       });
-      this.paint = () => {
-        line.visible = this.calibrated;
-        marks.forEach((mark, i) => {
-          mark.position.y = 0.13 + 0.19 * this.bank.at(i);
-        });
-        strip.visible = this.bank.solved;
-        panel.position.y = strip.visible ? -0.09 : 0.04;
+      const moving = (pace: number, gather: number, show: (at: number) => void) => {
+        const each: Moving = { at: 0, goal: 0, pace, gather, show };
+        this.parts.push(each);
+        return each;
       };
-      this.paint();
+      const sliders = marks.map((mark) =>
+        moving(0.7, 0.14, (y) => {
+          mark.position.y = y;
+        }),
+      );
+      const plate = moving(0.09, 0.4, (y) => {
+        panel.position.y = y;
+      });
+      // Light runs out from the middle to both ends.
+      const [calibration, engaged] = [line, strip].map((mesh) =>
+        moving(2.4, 0.25, (lit) => {
+          mesh.visible = lit > 0;
+          mesh.scale.x = 2.7 * Math.max(lit, 0.001);
+        }),
+      ) as [Moving, Moving];
+      this.paint = (now) => {
+        const { solved } = this.bank;
+        sliders.forEach((slider, i) => {
+          slider.goal = 0.13 + 0.19 * this.bank.at(i);
+        });
+        calibration.goal = Number(this.calibrated);
+        engaged.goal = Number(solved);
+        plate.goal = solved ? -0.09 : 0.04;
+        if (!now) return;
+        for (const each of this.parts) each.show((each.at = each.goal));
+      };
+      this.paint(true);
       s.render.add(root);
       this.cleanup.push(
         s.bus.on('interaction:performed', ({ target, verb }) => {
           const index = controls.indexOf(target);
           if (verb !== 'use' || !this.bank.advance(index)) return;
-          this.paint?.();
+          this.paint?.(false);
           const solved = this.bank.solved;
           if (this.calibrated && !solved)
             s.bus.emit('ui:notification', { kind: 'system', text: 'Receiver calibrated.' });
@@ -178,19 +214,24 @@ export class BasinMechanism implements GameSystem {
       throw error;
     }
   }
+  update(dt: number) {
+    const still = this.reducedMotion();
+    for (const each of this.parts)
+      if (haul(each, dt, each.pace, each.gather, still)) each.show(each.at);
+  }
   binding(): PuzzleBinding {
     return {
       puzzle: id,
       bank: this.bank,
       requiredInV1: true,
       repaint: () => {
-        this.paint?.();
+        this.paint?.(true);
       },
     };
   }
   dispose() {
     for (const release of this.cleanup.reverse()) release();
-    this.cleanup.length = 0;
+    this.cleanup.length = this.parts.length = 0;
     this.paint = null;
   }
 }

@@ -10,7 +10,8 @@ import {
 } from 'three';
 import type { Vec3, WaterMover } from '../../contracts';
 import { Mason, stone, tone, type CityServices } from '../city/mason';
-import { buildStands, ease, put, type Dial } from '../city/stands';
+import { buildStands, put, type Dial } from '../city/stands';
+import { haul } from '../../core';
 import { hitball, hitbox } from '../../core/hitbox';
 import { bellAir, buildPylons, radiusAt, standIn } from './pylons';
 import { duct, pylonAt } from './plan';
@@ -216,9 +217,7 @@ export function mountExpanse(services: CityServices) {
     update(dt: number, seconds: number, still: boolean, eye: Vec3) {
       stands.update(dt, still);
       vault.update(dt, still);
-      for (const each of tubes)
-        if (each.at !== each.goal)
-          each.water.scale.y = each.at = still ? each.goal : ease(each.at, each.goal, dt * 0.5);
+      for (const each of tubes) if (haul(each, dt, 0.6, 0.35, still)) each.water.scale.y = each.at;
       foam.update(eye, still ? 3 : seconds, turning);
     },
     dispose() {

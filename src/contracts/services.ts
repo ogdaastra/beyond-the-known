@@ -6,7 +6,7 @@
  * Implementations are wired together only in the composition root (src/main.ts).
  */
 import type { FindingsService } from './findings';
-import type { Matrix4, Object3D, PerspectiveCamera, Scene, Texture } from 'three';
+import type { Color, Matrix4, Object3D, PerspectiveCamera, Scene, Texture, Vector3 } from 'three';
 import type {
   ContentBundle,
   CreatureDefinition,
@@ -53,6 +53,15 @@ export interface GameClock {
 // Rendering
 
 /** View models use camera-local metres, +Y up, -Z forward, 58 degrees vertical FOV. */
+/** Light from the sky, from the ground and from one side, each with its strength in it. */
+export interface HeldLight {
+  readonly sky: Color;
+  readonly ground: Color;
+  readonly key: Color;
+  /** Where the last of them comes from, as whoever holds it sees that. */
+  readonly toward: Vector3;
+}
+
 export type RenderLayer = 'world' | 'effects' | 'debug' | 'viewmodel';
 
 export interface RenderStats {
@@ -124,6 +133,8 @@ export interface RenderService {
    * camera. Off, it keeps the fixed view that suits held tools.
    */
   setCockpit?(on: boolean): void;
+  /** The light on the `viewmodel` layer, for something held that has to stand in the world. */
+  readonly heldLight?: HeldLight;
   /**
    * The shadow on the sea bed of one long body between it and the light. Three points from front
    * to back, and half its width in metres. Null takes it away.

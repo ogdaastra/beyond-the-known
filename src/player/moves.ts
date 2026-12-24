@@ -34,7 +34,7 @@ export interface Gesture {
   readonly left?: Track;
   readonly right?: Track;
   /** Something small carried in the left hand, and from when to when. */
-  readonly holds?: readonly ['flask' | 'cell', from: number, to: number];
+  readonly holds?: readonly ['flask' | 'cell' | 'find', from: number, to: number];
 }
 
 /** Both hands do the same. */
@@ -127,80 +127,52 @@ export const gestures = {
       ],
     },
   },
-  /** Reach out, close on it, and bring it in to the pack at the hip. */
-  take: {
+  /** Take what has come loose, have a look at it, and put it into the pack at the hip. */
+  stow: {
+    holds: ['find', 0.3, 0.92],
     left: {
       keys: [
         from,
         {
-          time: 0.15,
-          pose: near([-0.075, -0.05, 0.13], [0.3, 0.1, -0.95], [0.66, -0.74, -0.1], flat, {
+          time: 0.13,
+          pose: near([-0.06, -0.03, 0.11], [0.28, 0.05, -0.96], [0.68, -0.72, -0.1], flat, {
             thumb: 0,
           }),
         },
         {
-          time: 0.25,
-          pose: near([-0.03, -0.012, 0.05], [0.26, 0.02, -0.96], [0.72, -0.68, -0.1], rest, {
-            thumb: 0.05,
-          }),
-        },
-        {
-          time: 0.35,
-          pose: near([-0.028, -0.016, 0.052], [0.26, 0, -0.96], [0.74, -0.66, -0.1], grasp, {
+          time: 0.24,
+          pose: near([-0.03, -0.016, 0.055], [0.26, 0, -0.96], [0.74, -0.66, -0.1], grasp, {
             thumb: 0.8,
           }),
         },
         {
-          time: 0.56,
-          pose: pose([-0.13, -0.19, -0.4], [0.45, 0.25, -0.86], [0.55, 0.1, 0.83], grasp, {
+          time: 0.48,
+          pose: pose([-0.12, -0.17, -0.42], [0.5, 0.3, -0.81], [0.5, 0.35, 0.8], grasp, {
             thumb: 0.8,
             elbow: 0.35,
           }),
         },
         {
-          time: 0.78,
-          pose: pose([-0.27, -0.42, -0.24], [0.1, -0.72, -0.68], [0.85, -0.3, 0.2], grasp, {
+          time: 0.58,
+          pose: pose([-0.13, -0.18, -0.41], [0.48, 0.24, -0.84], [0.52, 0.3, 0.8], grasp, {
+            thumb: 0.8,
+            elbow: 0.38,
+          }),
+        },
+        {
+          time: 0.82,
+          pose: pose([-0.27, -0.44, -0.24], [0.1, -0.75, -0.65], [0.85, -0.3, 0.2], grasp, {
             thumb: 0.8,
             elbow: 0.7,
           }),
         },
         {
-          time: 0.9,
-          pose: pose([-0.29, -0.45, -0.2], [0.05, -0.85, -0.52], [0.9, -0.2, 0.2], loose, {
-            thumb: 0.2,
+          time: 0.93,
+          pose: pose([-0.29, -0.47, -0.2], [0.05, -0.85, -0.52], [0.9, -0.2, 0.2], loose, {
             elbow: 0.75,
           }),
         },
-        back(1.25),
-      ],
-    },
-  },
-  /** What has been gathered goes into the pack at the hip. */
-  stow: {
-    left: {
-      keys: [
-        from,
-        {
-          time: 0.18,
-          pose: pose([-0.14, -0.2, -0.42], [0.4, 0.1, -0.9], [0.6, -0.1, 0.8], grasp, {
-            thumb: 0.8,
-            elbow: 0.35,
-          }),
-        },
-        {
-          time: 0.42,
-          pose: pose([-0.27, -0.43, -0.24], [0.1, -0.75, -0.65], [0.85, -0.3, 0.2], grasp, {
-            thumb: 0.8,
-            elbow: 0.7,
-          }),
-        },
-        {
-          time: 0.54,
-          pose: pose([-0.29, -0.46, -0.2], [0.05, -0.85, -0.52], [0.9, -0.2, 0.2], loose, {
-            elbow: 0.75,
-          }),
-        },
-        back(0.9),
+        back(1.28),
       ],
     },
   },
@@ -374,27 +346,27 @@ export const gestures = {
   board: both([
     from,
     {
-      time: 0.15,
+      time: 0.2,
       pose: pose([-0.19, -0.1, -0.55], [0.1, 0.3, -0.95], [0.1, -0.95, -0.2], flat, {
         thumb: 0,
         elbow: 0.4,
       }),
     },
     {
-      time: 0.25,
+      time: 0.32,
       pose: pose([-0.18, -0.13, -0.57], [0.1, 0.1, -1], [0.1, -0.95, -0.1], grasp, {
         thumb: 0.8,
         elbow: 0.5,
       }),
     },
     {
-      time: 0.5,
+      time: 0.7,
       pose: pose([-0.24, -0.36, -0.28], [0, -0.1, -1], [0.1, -0.98, 0], grasp, {
         thumb: 0.8,
         elbow: 0.9,
       }),
     },
-    back(0.75),
+    back(1),
   ]),
   /** Push off from the seat behind, and find a balance. */
   alight: both([

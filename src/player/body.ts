@@ -5,6 +5,9 @@ import { Respiration, type Lungs } from './respiration';
 import { clamp, ease, Spring, turnTo } from './springs';
 import { kickOf, pullOf } from './strokes';
 
+/** Metres per second at which somebody comes down who gets out of something. */
+const STEP_DOWN = 3.2;
+
 /** What the body is doing. The hands, the legs, the eyes, the glass and the sounds all follow it. */
 export interface BodyMotion {
   mode: MovementMode;
@@ -142,6 +145,8 @@ export class Body {
 
     motion.landed = 0;
     if (motion.mode === 'airborne' && walks) motion.landed = -this.fall;
+    // Out of a vehicle, or up from its seat, there is always a step down.
+    if (motion.mode === 'piloting' && walks) motion.landed = STEP_DOWN;
     this.fall = mode === 'airborne' ? Math.min(this.fall, rise) : 0;
     motion.mode = mode;
     motion.speed = this.moved / dt;
