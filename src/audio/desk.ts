@@ -1,0 +1,125 @@
+/** Which part of the mix something belongs to. */
+export type Bus =
+  /** The explorer, what they hold, and the menus. It is always there. */
+  | 'near'
+  /** Everything else in the world. It goes quiet when the world does. */
+  | 'world'
+  /** The few that the quiet was for. */
+  | 'loud'
+  | 'music';
+
+/** What is left of the world at its quietest. Not nothing: nothing sounds like a fault. */
+const FLOOR = 0.03;
+/**
+ * A browser makes everything under the limit louder by this much, to make up for what is over it. Taking
+ * it back from all but the roars leaves everyday sound as it was, and them half as loud again.
+ */
+const EVERYDAY = 1 / 1.56;
+const OPEN = 20000;
+const SHUT = 240;
+
+/** How loud the world is at so much quiet, from 0 to 1. */
+export const worldLevel = (quiet: number): number => FLOOR + (1 - FLOOR) * (1 - quiet) ** 1.7;
+/** Hertz above which the world can't be heard at so much quiet. The edge of every sound goes first. */
+export const worldEdge = (quiet: number): number => OPEN * (SHUT / OPEN) ** quiet;
+
+/**
+ * A bend that leaves small sounds alone and folds loud low ones over, which gives them overtones. The
+ * ear hears the note under a set of overtones even when the note itself is missing.
+ */
+function folded(): Float32Array<ArrayBuffer> {
+  const curve = new Float32Array(1025);
+  for (let i = 0; i < curve.length; i++) {
+    const x = (i / 512 - 1) * 3.2;
+    curve[i] = 0.6 * Math.tanh(x) + (0.7 * x * x) / (1 + x * x);
+  }
+  return curve;
+}
+
+/**
+ * Where all of the sound comes together. The world is on a bus of its own, so that it can draw back and
+ * leave the explorer alone with their own breath. At the end of it nothing is ever too loud, and what is
+ * too low for a small speaker is given something that such a speaker can play.
+ */
+export class Desk {
+  readonly near: GainNode;
+  readonly world: GainNode;
+  readonly loud: GainNode;
+  readonly music: GainNode;
+  private readonly master: GainNode;
+  private readonly murk: BiquadFilterNode;
+  private quiet = 0;
+
+  constructor(
+    private readonly context: BaseAudioContext,
+    level: number,
+  ) {
+    const gain = (to: AudioNode, level = 1) => {
+      const node = context.createGain();
+      node.gain.value = level;
+      node.connect(to);
+      return node;
+    };
+    // The loudest moments are pressed down before they can break up. Everyday sound stays under it.
+    const limit = context.createDynamicsCompressor();
+    limit.threshold.value = -9;
+    limit.knee.value = 6;
+    limit.ratio.value = 14;
+    limit.attack.value = 0.003;
+    limit.release.value = 0.22;
+    limit.connect(context.destination);
+    this.master = context.createGain();
+    this.master.gain.value = level;
+    this.master.connect(limit);
+
+    const low = context.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.value = 150;
+    const fold = context.createWaveShaper();
+    fold.curve = folded();
+    const over = context.createBiquadFilter();
+    over.type = 'bandpass';
+    over.frequency.value = 330;
+    over.Q.value = 0.7;
+    const little = context.createGain();
+    little.gain.value = 0.34;
+    const all = gain(this.master);
+    all.connect(low);
+    low.connect(fold);
+    fold.connect(over);
+    over.connect(little);
+    little.connect(this.master);
+
+    this.near = gain(all, EVERYDAY);
+    this.loud = gain(all);
+    this.music = gain(this.master, EVERYDAY);
+    this.murk = context.createBiquadFilter();
+    this.murk.type = 'lowpass';
+    this.murk.frequency.value = OPEN;
+    this.murk.Q.value = 0.2;
+    this.murk.connect(all);
+    this.world = gain(this.murk, EVERYDAY);
+  }
+
+  bus(name: Bus): GainNode {
+    return this[name];
+  }
+
+  volume(level: number): void {
+    this.master.gain.setTargetAtTime(level, this.context.currentTime, 0.015);
+  }
+
+  /** How far the world has drawn back, from 0 to 1. Call it as often as is convenient. */
+  hush(quiet: number): void {
+    if (quiet === this.quiet || (quiet && Math.abs(quiet - this.quiet) < 0.004)) return;
+    this.quiet = quiet;
+    const now = this.context.currentTime;
+    this.world.gain.setTargetAtTime(EVERYDAY * worldLevel(quiet), now, 0.25);
+    this.murk.frequency.setTargetAtTime(worldEdge(quiet), now, 0.25);
+  }
+
+  dispose(): void {
+    for (const node of [this.near, this.world, this.loud, this.music, this.master, this.murk])
+      node.disconnect();
+  }
+}

@@ -334,6 +334,19 @@ export interface Presence {
   readonly weight: number;
 }
 
+/** Something alive that is a great deal larger or more dangerous than the explorer. */
+export interface Looming {
+  readonly at: Vec3;
+  /** Metres to the nearest part of it. */
+  readonly far: number;
+  /** Metres at which the water round it begins to go quiet, and at which it is as quiet as it gets. */
+  readonly hush: readonly [from: number, to: number];
+  /** What it makes of the explorer. One that means no harm is always calm. */
+  readonly mood: 'calm' | 'wary' | 'warning' | 'striking' | 'spent';
+  /** It minds somebody being there. */
+  readonly minds: boolean;
+}
+
 /** The ground at one point. */
 export interface GroundSample {
   readonly y: number;

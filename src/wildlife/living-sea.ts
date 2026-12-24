@@ -10,6 +10,7 @@ import {
   type EntityId,
   type GameServices,
   type GameSystem,
+  type Looming,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -38,6 +39,7 @@ import { enliven, furl, hide, JOINTS, swim, trail } from './skin';
 import { Surroundings, type Signs } from './surroundings';
 import { Attention } from './vigil';
 import { GROUND, Warden } from './warden';
+import { Hail } from './hail';
 import { Wick } from './wick';
 
 export interface Site {
@@ -206,6 +208,8 @@ export class LivingSea implements GameSystem {
   readonly frights: Fright[] = [];
   /** Large or fast animals that are looked after somewhere else. They say so in every frame. */
   readonly others: Neighbour[] = [];
+  private readonly hails: Hail[] = [];
+  private cries: { readonly position: Vec3; readonly reach: number; readonly until: number }[] = [];
   /** Reused from frame to frame: one for every animal that small ones keep clear of. */
   private readonly large: { position: Vec3; reach: number }[] = [];
   private readonly me: { position: Point; reach: number } = { position: [0, 0, 0], reach: 0 };
@@ -471,7 +475,15 @@ export class LivingSea implements GameSystem {
           if (joint) sighting.consider(joint, 3.4 * clamp(1.15 - i / one.spine.length, 0.2));
         }
       const nose = one.spine[0];
-      if (one.call && nose) this.sing(`giant_${one.call}`, nose, one.call === 'far' ? 200 : 90);
+      const hail = (this.hails[this.giants.indexOf(one)] ??= new Hail(52, 17));
+      const news = nose ? hail.meet(one.far, sea.time) : null;
+      if (nose && news)
+        this.services?.bus.emit('wildlife:alarm', { position: [...nose], metres: 54 });
+      if (nose && news === 'roars') this.sing('giant_roar', nose, 60);
+      // Nothing from it while somebody comes closer, until it is time.
+      const held = one.far < 64 && !hail.spoken;
+      if (one.call && nose && !held)
+        this.sing(`giant_${one.call}`, nose, one.call === 'far' ? 200 : 90);
       if (one.blow && nose) {
         const back = one.spine[4] ?? nose;
         this.sing('giant_blow', back, 30);
@@ -553,6 +565,12 @@ export class LivingSea implements GameSystem {
       shun(position, reach);
       around.add(hunts ? around.hunters : around.giants, position, hunts ? 8 : 12);
     }
+    const { time } = this.sea;
+    // An alarm is over in a moment, and it takes them longer than that to feel safe again.
+    for (const { position, reach } of around.alarms)
+      this.cries.push({ position, reach: Math.min(reach, 40), until: time + 1.1 });
+    this.cries = this.cries.filter(({ until }) => until > time && until < time + 2);
+    for (const { position, reach } of this.cries) shun(position, reach);
     // Hulls that nobody is in still take up room.
     for (const { position, speed } of around.hulls) if (!speed) shun(position, 3.2);
   }
@@ -658,6 +676,35 @@ export class LivingSea implements GameSystem {
     this.motes?.halo(lamp, size, strength, pale);
   }
 
+  /** Whatever here is large enough, or cross enough, for the ear to be warned of it. */
+  get looming(): readonly Looming[] {
+    const { position } = this.visitor;
+    const all: Looming[] = [];
+    this.giants.forEach(({ far, spine }, i) => {
+      if (far < 95)
+        all.push({
+          ...{ at: spine[0] ?? position, far, hush: [64, 26], minds: false },
+          mood: this.hails[i]?.over ? 'spent' : 'calm',
+        });
+    });
+    for (const { rover, mood, stage, seated, tired } of this.wardens) {
+      const far = seated ? apart(rover.position, position) : Infinity;
+      if (far > 36) continue;
+      const now = mood === 'charging' ? 'striking' : tired ? 'spent' : null;
+      const calm = stage === 'wary' || stage === 'warning' ? stage : 'calm';
+      all.push({ at: rover.position, far, hush: [24, 12], mood: now ?? calm, minds: true });
+    }
+    return all;
+  }
+
+  /** Where the large ones are, or have their ground. */
+  get dens(): readonly Vec3[] {
+    return [
+      ...this.wardens.map(({ rover }) => rover.position),
+      ...this.giants.flatMap(({ far, spine: [nose] }) => (far < Infinity && nose ? [nose] : [])),
+    ];
+  }
+
   /** How much the nearest animal that minds somebody being there means it, from 0 to 1. */
   get menace(): number {
     let most = 0;
@@ -694,6 +741,7 @@ export class LivingSea implements GameSystem {
           );
       }
       if (one.act === 'rush') {
+        this.sing('warden_roar', position, 20);
         this.sing('warden_rush', position, 10);
         for (let i = 0; i < 12; i++)
           sea.stir(

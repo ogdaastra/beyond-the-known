@@ -1,0 +1,32 @@
+import { audioCueId, type AudioCueId } from '../contracts';
+
+/** Each cue, with the uncaptioned one that repeats it. */
+const both = (...names: readonly string[]): ReadonlySet<AudioCueId> =>
+  new Set(names.flatMap((name) => [audioCueId(name), audioCueId(`${name}_on`)]));
+
+/** Mouths that open for the explorer alone. The world goes quiet before these, and stays quiet under them. */
+export const roarCues = both(
+  ...['stoop_roar', 'cleft_roar', 'warden_roar', 'latelight_scream', 'cinder_roar'],
+  ...['hoop_roar', 'over_roar', 'giant_roar', 'under_groan', 'great_sigh'],
+);
+
+/** Whatever has to be heard, however quiet everything else is. */
+export const loudCues: ReadonlySet<AudioCueId> = new Set([
+  ...roarCues,
+  ...both(
+    ...['stoop_warn', 'stoop_rush', 'stoop_strike', 'cleft_warn', 'cleft_rush', 'cleft_strike'],
+    ...['warden_knock', 'warden_rush', 'warden_strike', 'hoop_step', 'under_breath', 'under_rise'],
+    ...['latelight_warn', 'latelight_rush', 'latelight_strike', 'over_shade', 'great_passes'],
+    ...['cinder_warn', 'cinder_rush', 'cinder_strike', 'hunter_rush', 'shoal_rush'],
+    ...['dark_moan', 'dark_warble', 'dark_groan', 'dark_swell', 'dark_knock'],
+  ),
+  // The beat of the deep, which nothing may stand in the way of.
+  ...['sounding_call', 'sounding_answer', 'sounding_echo'].map(audioCueId),
+]);
+
+/** Small voices. They know before anybody else does, and hold their breath. */
+export const smallCues = both(
+  ...['wick_trill', 'picker_patter', 'tagalong_hello', 'thatch_crop', 'drover_call', 'rise_murmur'],
+  ...['hangback_low', 'sidler_ask', 'skate_push', 'comber_dig', 'water_hum', 'cleft_snap'],
+  ...['sea_grunts', 'sea_toll', 'sea_pipes', 'sea_cracks', 'sea_drops'],
+);

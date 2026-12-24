@@ -1,3 +1,5 @@
+import { Desk, worldLevel, type Bus } from './desk';
+import { loudCues, smallCues } from './who-speaks';
 import { scorePhrases, type StoryScore } from './score';
 import { EngineVoice, voices } from './engine-voice';
 import { Rendering, type FieldSound } from './field-sounds';
@@ -241,6 +243,9 @@ const engineWords = {
   horizon: 'Great engines throb below.',
 } as const;
 
+/** Quiet enough that nothing small dares to say anything. */
+const SPEECHLESS = 0.45;
+
 /** Seconds for the sea and wind of one place to become those of the next. */
 const CROSSING = 12;
 
@@ -252,7 +257,9 @@ export class WebAudio implements AudioService, GameSystem {
   readonly id = 'audio';
   readonly order = SYSTEM_ORDER.audio;
   private context?: AudioContext;
-  private master?: GainNode;
+  private desk?: Desk;
+  /** How far the world has drawn back, from 0 to 1. */
+  private quiet = 0;
   private ambience?: GainNode;
   private filter?: BiquadFilterNode;
   private readonly clips = new Map<keyof DiveTracks, AudioBuffer>();
@@ -315,6 +322,21 @@ export class WebAudio implements AudioService, GameSystem {
   /** The music makes room, for so many seconds and down to so much of itself. */
   duck(seconds: number, to: number) {
     this.score?.makeRoom(seconds, to);
+  }
+
+  /**
+   * The world draws back, from 0 to 1. What is small stops talking, and so does the music. Only the
+   * explorer, and whatever it is that the world is listening to, are as loud as before.
+   */
+  hush(quiet: number, gloom: number) {
+    this.quiet = quiet;
+    this.desk?.hush(quiet);
+    this.score?.hush(quiet, gloom);
+  }
+
+  /** Say in words what can only be heard, to somebody who has captions on. */
+  remark(text: string) {
+    this.caption(text);
   }
 
   followSwimmers(members: readonly { readonly position: Vec3 }[]) {
@@ -406,14 +428,14 @@ export class WebAudio implements AudioService, GameSystem {
         this.play(audioCueId('journal_entry'));
       }),
       bus.on('engine:load', ({ engine, load, noise }) => {
-        if (!this.unlocked || !this.context || !this.master) return;
+        if (!this.unlocked || !this.context || !this.desk) return;
         if (load > 0 && !this.enginesHeard.has(engine)) {
           this.enginesHeard.add(engine);
           this.caption(engineWords[engine]);
         }
         let voice = this.engines.get(engine);
         if (!voice) {
-          voice = new EngineVoice(this.context, this.master, voices[engine]);
+          voice = new EngineVoice(this.context, this.desk.near, voices[engine]);
           this.engines.set(engine, voice);
         }
         voice.set(load, noise);
@@ -442,20 +464,20 @@ export class WebAudio implements AudioService, GameSystem {
     if (this.events.signal.aborted || typeof AudioContext === 'undefined') return;
     if (!this.context) {
       const ctx = new AudioContext();
-      this.master = ctx.createGain();
-      this.master.gain.value = this.level;
-      this.master.connect(ctx.destination);
-      this.score?.connect(ctx, this.master, this.events.signal);
+      const desk = new Desk(ctx, this.level);
+      this.desk = desk;
+      desk.hush(this.quiet);
+      this.score?.connect(ctx, desk.music, this.events.signal);
       this.ambience = ctx.createGain();
       this.filter = ctx.createBiquadFilter();
       this.filter.type = 'lowpass';
       this.filter.frequency.value = this.cutoff();
       this.ambience.connect(this.filter);
-      this.filter.connect(this.master);
+      this.filter.connect(desk.world);
       this.context = ctx;
       this.makeAhead(ctx);
       for (const layer of this.layers)
-        layer.connect(ctx, this.master, this.events.signal, this.caption);
+        layer.connect(ctx, desk.bus(layer.bus ?? 'world'), this.events.signal, this.caption);
       if (this.dive) {
         for (const key of ['bubbles', 'surface', 'breath', 'hum'] as const) {
           void this.loadClip(ctx, key, this.dive[key]).catch(() => {
@@ -584,10 +606,10 @@ export class WebAudio implements AudioService, GameSystem {
   /** Being indoors: the world outside goes dull, and a powered room hums. */
   private settle(): void {
     const { context: ctx } = this;
-    if (!ctx || !this.master || !this.unlocked) return;
+    if (!ctx || !this.desk || !this.unlocked) return;
     this.filter?.frequency.setTargetAtTime(this.cutoff(), ctx.currentTime, 0.12);
     const powered = this.shelter === 'powered';
-    if (powered) this.room ??= new RoomVoice(ctx, this.master);
+    if (powered) this.room ??= new RoomVoice(ctx, this.desk.near);
     this.room?.set(powered);
     if (!powered || this.roomHeard) return;
     this.roomHeard = true;
@@ -625,8 +647,7 @@ export class WebAudio implements AudioService, GameSystem {
 
   setMasterVolume(value: number): void {
     this.level = volume(value);
-    if (this.context)
-      this.master?.gain.setTargetAtTime(this.level, this.context.currentTime, 0.015);
+    this.desk?.volume(this.level);
   }
 
   setAmbience(cue: AudioCueId | null): void {
@@ -653,22 +674,25 @@ export class WebAudio implements AudioService, GameSystem {
 
   play(cue: AudioCueId, options: PlayOptions = {}): AudioHandle | null {
     if (this.score && scorePhrases(cue)) return this.score.play(cue, this.caption, options.motif);
+    if (this.quiet > SPEECHLESS && smallCues.has(cue)) return null;
     const tone = cues.get(cue);
     const clip = tone?.recording;
     const text = clip && this.clips.has(clip.key) && !options.loop ? clip.caption : tone?.caption;
     if (text) this.caption(text);
-    return this.start(cue, options, this.master);
+    return this.start(cue, options);
   }
 
   private start(
     cue: AudioCueId,
     options: PlayOptions,
-    output?: GainNode,
+    bed?: GainNode,
     attack = 0.25,
   ): AudioHandle | null {
-    const ctx = this.context;
+    const { context: ctx, desk } = this;
     const tone = cues.get(cue);
-    if (!ctx || !output || !tone || !this.unlocked) return null;
+    if (!ctx || !desk || !tone || !this.unlocked) return null;
+    const bus: Bus = loudCues.has(cue) ? 'loud' : options.position ? 'world' : 'near';
+    const output = bed ?? desk.bus(bus);
     const envelope = ctx.createGain();
     const now = ctx.currentTime;
     const clip = !options.loop ? tone.recording : undefined;
@@ -699,13 +723,20 @@ export class WebAudio implements AudioService, GameSystem {
     const carry = computed.get(cue)?.carry ?? 1;
     // The room answers a blow. It leaves tones and recordings, which have their own air, alone.
     const heard =
-      output === this.master && buffer && !recording
-        ? (this.passage?.pass(envelope, options.position, carry) ?? envelope)
+      !bed && buffer && !recording
+        ? (this.passage?.pass(
+            envelope,
+            options.position,
+            carry,
+            bus === 'world' ? worldLevel(this.quiet) : 1,
+          ) ?? envelope)
         : envelope;
     if (options.position) {
       const [x, y, z] = options.position;
       panner = ctx.createPanner();
       panner.refDistance = carry;
+      // Whoever wears headphones can tell whether it is behind them.
+      if (bus === 'loud') panner.panningModel = 'HRTF';
       panner.positionX.value = x;
       panner.positionY.value = y;
       panner.positionZ.value = z;
@@ -862,7 +893,7 @@ export class WebAudio implements AudioService, GameSystem {
     for (const off of this.subscriptions) off();
     for (const voice of this.voices) voice.stop();
     this.voices.clear();
-    this.master?.disconnect();
+    this.desk?.dispose();
     this.ambience?.disconnect();
     this.filter?.disconnect();
     void this.context?.close().catch(() => undefined);

@@ -8,6 +8,8 @@ interface Voice {
   readonly root: number;
   /** Held notes, in the order they join as the place closes in. */
   readonly chord: readonly number[];
+  /** Where those same notes slide to in turn, before they come home again. None where it never moves. */
+  readonly turns?: readonly (readonly number[])[];
   /** Struck notes. A phrase walks up and down them by small steps. */
   readonly notes: readonly number[];
   /** Seconds of rest between phrases at the heart of the place. */
@@ -28,6 +30,11 @@ const voices: Record<string, Voice> = {
   arrival_basin: {
     root: 82.41,
     chord: [0, 7, 12, 19, 26],
+    turns: [
+      [-4, 3, 12, 19, 26],
+      [-5, 3, 10, 19, 22],
+      [-2, 5, 14, 17, 26],
+    ],
     notes: [24, 27, 29, 31, 34, 36],
     rest: 11,
     ring: 4.5,
@@ -39,6 +46,11 @@ const voices: Record<string, Voice> = {
   submerged_ruins: {
     root: 69.3,
     chord: [0, 7, 12, 15, 22],
+    turns: [
+      [-4, 3, 12, 19, 22],
+      [-7, 5, 12, 15, 20],
+      [-5, 7, 11, 14, 19],
+    ],
     notes: [19, 22, 24, 27, 31, 34],
     rest: 9,
     ring: 7,
@@ -50,6 +62,11 @@ const voices: Record<string, Voice> = {
   drowned_expanse: {
     root: 51.91,
     chord: [0, 12, 7, 18, 25],
+    turns: [
+      [1, 13, 8, 20, 25],
+      [-2, 10, 5, 17, 25],
+      [6, 12, 13, 18, 24],
+    ],
     notes: [12, 13, 18, 19, 24],
     rest: 14,
     ring: 9,
@@ -62,6 +79,11 @@ const voices: Record<string, Voice> = {
   silent_city: {
     root: 123.47,
     chord: [0, 7, 14, 19, 26],
+    turns: [
+      [2, 9, 14, 21, 26],
+      [-5, 7, 12, 19, 24],
+      [5, 12, 14, 21, 28],
+    ],
     notes: [24, 26, 31, 34, 38, 43],
     rest: 7,
     ring: 8,
@@ -73,6 +95,11 @@ const voices: Record<string, Voice> = {
   the_fracture: {
     root: 92.5,
     chord: [0, 7, 13, 19, 25],
+    turns: [
+      [-1, 6, 13, 18, 25],
+      [3, 10, 15, 22, 25],
+      [1, 8, 13, 20, 24],
+    ],
     notes: [19, 24, 25, 30, 31, 36],
     rest: 10,
     ring: 6,
@@ -84,6 +111,11 @@ const voices: Record<string, Voice> = {
   the_hollow: {
     root: 41.2,
     chord: [0, 12, 19, 24, 28],
+    turns: [
+      [5, 12, 21, 24, 28],
+      [9, 16, 21, 24, 28],
+      [7, 14, 19, 23, 26],
+    ],
     notes: [24, 28, 31, 35, 36, 40, 43],
     rest: 6,
     ring: 11,
@@ -96,6 +128,10 @@ const voices: Record<string, Voice> = {
   sounding_fall: {
     root: 82.41,
     chord: [24, 12, 19, 31],
+    turns: [
+      [22, 10, 19, 31],
+      [24, 12, 17, 29],
+    ],
     notes: [24, 31, 36, 38, 43],
     rest: 13,
     ring: 8,
@@ -107,6 +143,10 @@ const voices: Record<string, Voice> = {
   sounding_wood: {
     root: 82.41,
     chord: [19, 12, 26, 22, 31],
+    turns: [
+      [17, 10, 26, 22, 29],
+      [20, 8, 24, 27, 32],
+    ],
     notes: [19, 22, 24, 26, 31, 34],
     rest: 9,
     ring: 7,
@@ -118,6 +158,10 @@ const voices: Record<string, Voice> = {
   sounding_kilns: {
     root: 82.41,
     chord: [12, 0, 13, 18],
+    turns: [
+      [13, 1, 12, 19],
+      [11, -1, 13, 17],
+    ],
     notes: [12, 13, 18, 19, 24],
     rest: 16,
     ring: 5,
@@ -160,7 +204,7 @@ export function tuning(region: string | null): number {
 }
 
 /** Level of all of it together, under the wind and the sea. */
-const FULL = 1.35;
+const FULL = 2.2;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const ease = (value: number) => {
@@ -173,6 +217,27 @@ const pitch = (root: number, semitones: number) => root * 2 ** (semitones / 12);
 export function heldNotes(weight: number, count: number): number[] {
   return Array.from({ length: count }, (_, i) => ease((weight - (0.66 * i) / count) / 0.42));
 }
+
+/**
+ * What each held note keeps of itself as the world draws back. The highest go first and the lowest
+ * last, so that for a while there is one note left on its own.
+ */
+export function leftOf(quiet: number, count: number): number[] {
+  return Array.from(
+    { length: count },
+    (_, i) => 1 - ease((quiet - (0.42 * (count - 1 - i)) / Math.max(1, count - 1)) / 0.45),
+  );
+}
+
+/** Whether a struck note sits well with the ones that are held: on one of them, or not right beside. */
+export function agrees(note: number, held: readonly number[]): boolean {
+  const apart = held.map((other) => (((note - other) % 12) + 12) % 12);
+  return apart.includes(0) || !apart.some((step) => step === 1 || step === 11);
+}
+
+/** Seconds that a chord is held before it begins to slide, and how much longer it may be. */
+const HOLD = 24;
+const LONGER = 18;
 
 /** Seconds of one stretch of the texture, and how long two of them overlap. */
 const STRETCH = 17;
@@ -188,6 +253,14 @@ class PlaceVoice {
   private nextStretch = 0;
   private nextKeys: number;
   private step: number;
+  private readonly strings: { readonly pitch: AudioParam; readonly note: number; drift: number }[] =
+    [];
+  /** Everything held leans on these two: how far it has sagged, and how much it sways. */
+  private readonly sag: ConstantSourceNode;
+  private readonly sway: GainNode;
+  private turn = 0;
+  private nextTurn: number;
+  private now: readonly number[];
   /** Since when nothing of it can be heard. */
   quietSince: number | null = null;
 
@@ -211,6 +284,17 @@ class PlaceVoice {
     this.tone.Q.value = 0.3;
     this.tone.frequency.value = voice.bright * 0.3;
     this.tone.connect(this.out);
+    this.now = voice.chord;
+    // A tape that has been wet. The deeper it is, the less sure of its notes the music gets.
+    this.sag = ctx.createConstantSource();
+    this.sag.offset.value = 0;
+    const slow = ctx.createOscillator();
+    slow.frequency.value = 0.31;
+    this.sway = ctx.createGain();
+    this.sway.gain.value = 3;
+    slow.connect(this.sway);
+    this.sources.add(this.sag);
+    this.sources.add(slow);
     voice.chord.forEach((semitones, i) => {
       const gain = ctx.createGain();
       gain.gain.value = 0;
@@ -235,6 +319,11 @@ class PlaceVoice {
         const string = ctx.createOscillator();
         string.type = i < 2 ? 'triangle' : 'sawtooth';
         string.frequency.value = frequency + drift;
+        // All of it is slow, and once every few milliseconds costs a third of once a sample.
+        string.detune.automationRate = string.frequency.automationRate = 'k-rate';
+        this.sag.connect(string.detune);
+        this.sway.connect(string.detune);
+        this.strings.push({ pitch: string.frequency, note: i, drift });
         const share = ctx.createGain();
         share.gain.value = level * (i < 2 ? 0.06 : 0.055);
         const place = ctx.createStereoPanner();
@@ -244,26 +333,58 @@ class PlaceVoice {
       }
     });
     for (const source of this.sources) source.start();
+    this.nextTurn = now + HOLD;
     this.nextPhrase = now + 5;
     this.nextKeys = now + 26;
     this.step = Math.floor(voice.notes.length / 2);
   }
 
-  /** Follow the weight, and schedule whatever falls due before the next call. */
-  set(weight: number): void {
+  /**
+   * Follow the weight, and schedule whatever falls due before the next call. `quiet` is how far the
+   * world has drawn back, and `gloom` how dark a place this is.
+   */
+  set(weight: number, quiet: number, gloom: number): void {
     const { ctx, voice } = this;
     const now = ctx.currentTime;
-    this.out.gain.setTargetAtTime(voice.level * weight ** 0.8, now, 1.6);
-    this.tone.frequency.setTargetAtTime(voice.bright * (0.28 + 0.72 * weight ** 1.5), now, 2);
+    this.out.gain.setTargetAtTime(voice.level * weight ** 0.8 * (1 - ease(quiet)), now, 1.6);
+    this.tone.frequency.setTargetAtTime(
+      voice.bright * (0.28 + 0.72 * weight ** 1.5) * (1 - 0.45 * gloom),
+      now,
+      2,
+    );
+    const left = leftOf(quiet, this.held.length);
     heldNotes(weight, this.held.length).forEach((level, i) => {
-      this.held[i]?.gain.setTargetAtTime(level, now, 2.2);
+      this.held[i]?.gain.setTargetAtTime(level * (left[i] ?? 1), now, quiet > 0.1 ? 0.9 : 2.2);
     });
+    // It goes flat as it dies, like something with its power cut.
+    this.sag.offset.setTargetAtTime(-140 * quiet ** 1.4, now, 1.4);
+    this.sway.gain.setTargetAtTime(3 + 21 * gloom + 30 * quiet, now, 2);
     if (weight > 0) this.quietSince = null;
     else this.quietSince ??= now;
     if (weight < 0.08) return;
+    if (now >= this.nextTurn) this.slide(now);
+    if (quiet > 0.3) {
+      // Not one note is struck now, nor in the first moments after it.
+      this.nextPhrase = Math.max(this.nextPhrase, now + 4);
+      this.nextKeys = Math.max(this.nextKeys, now + 12);
+      return;
+    }
     if (now >= this.nextStretch) this.texture(now, weight);
     if (now >= this.nextPhrase && weight > 0.3) this.phrase(now, weight);
-    if (now >= this.nextKeys && weight > 0.72 && !voice.bare) this.keys(now);
+    if (now >= this.nextKeys && weight > 0.72 && gloom < 0.4 && !voice.bare) this.keys(now);
+  }
+
+  /** On to the next chord. Every held note bends there by itself, the low ones first. */
+  private slide(now: number): void {
+    const { voice, strings, random } = this;
+    this.nextTurn = now + HOLD + LONGER * random();
+    if (!voice.turns) return;
+    this.turn = (this.turn + 1) % (voice.turns.length + 1);
+    const next = this.turn ? voice.turns[this.turn - 1] : voice.chord;
+    if (!next) return;
+    this.now = next;
+    for (const { pitch: param, note, drift } of strings)
+      param.setTargetAtTime(pitch(voice.root, next[note] ?? 0) + drift, now + 0.7 * note, 0.85);
   }
 
   private play(source: AudioScheduledSourceNode, gain: GainNode, to: AudioNode): void {
@@ -310,7 +431,8 @@ class PlaceVoice {
       const lean = this.step < voice.notes.length / 2 ? 0.62 : 0.38;
       this.step += (random() < lean ? 1 : -1) * (random() < 0.25 ? 2 : 1);
       this.step = Math.min(voice.notes.length - 1, Math.max(0, this.step));
-      this.strike(at, voice.notes[this.step] ?? 12, 0.55 + 0.45 * random());
+      const note = voice.notes[this.step] ?? 12;
+      if (agrees(note, this.now)) this.strike(at, note, 0.55 + 0.45 * random());
       at += 0.55 + random() * 1.15;
     }
     this.nextPhrase = at + voice.rest * (0.7 + 0.7 * random()) * (2.1 - 1.1 * weight);
@@ -395,6 +517,8 @@ function hall(ctx: BaseAudioContext): AudioBuffer {
  * is as loud, as bright and as busy as its place is near. Nothing marks the line between two.
  */
 export class PlaceMusic {
+  private quiet = 0;
+  private gloom = 0;
   private readonly bus: GainNode;
   private readonly hush: GainNode;
   private readonly wet: ConvolverNode;
@@ -417,6 +541,12 @@ export class PlaceMusic {
     this.wet.connect(back).connect(this.bus);
   }
 
+  /** How far the world has drawn back, and how dark a place it is. */
+  drawBack(quiet: number, gloom: number): void {
+    this.quiet = quiet;
+    this.gloom = gloom;
+  }
+
   /** Call this a few times a second. */
   follow(places: readonly Presence[]): void {
     const now = this.ctx.currentTime;
@@ -428,7 +558,7 @@ export class PlaceMusic {
         playing = new PlaceVoice(this.ctx, voice, this.bus, this.wet, this.stem, this.random);
         this.playing.set(region, playing);
       }
-      playing.set(weight);
+      playing.set(weight, this.quiet, this.gloom);
       // Let the last notes ring out before the rest is let go.
       if (playing.quietSince !== null && now - playing.quietSince > 14) {
         playing.stop();

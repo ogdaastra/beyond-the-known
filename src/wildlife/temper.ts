@@ -12,12 +12,17 @@ export interface Nature {
   /** From the first sign to the blow, and when in between it gives another. */
   readonly warns: number;
   readonly signs: readonly number[];
+  /** How far into that it roars, once. Without this it keeps its voice for the rush. */
+  readonly roars?: number;
   /** How long it tries for, and how close it has to come. */
   readonly tries: number;
   readonly reach: number;
   /** How long it leaves everybody alone for afterwards, whether or not it struck. */
   readonly rests: number;
 }
+
+/** Seconds before it has another roar in it. */
+const HOARSE = 16;
 
 export type Mood = 'calm' | 'wary' | 'warning' | 'striking' | 'spent';
 
@@ -36,6 +41,10 @@ export class Temper {
   eased = false;
   /** Set for one frame. */
   act: 'sign' | 'rush' | 'strike' | null = null;
+  /** Set for one frame, the only one in which it opens its mouth. */
+  roars = false;
+  /** Seconds since then. */
+  roared = Infinity;
   private readonly sight = new Sightline();
 
   constructor(readonly nature: Nature) {}
@@ -54,6 +63,14 @@ export class Temper {
   reset(): void {
     this.turn('calm');
     this.notice = 0;
+    this.roared = Infinity;
+  }
+
+  /** Somebody who comes and goes at the edge of its ground hears it only now and then. */
+  private roar(): void {
+    if (this.roared < HOARSE) return;
+    this.roars = true;
+    this.roared = 0;
   }
 
   private turn(mood: Mood): void {
@@ -64,10 +81,11 @@ export class Temper {
   /** `at` is where it is, and `post` the middle of its ground. */
   update(sea: Sea, dt: number, at: Vec3, post: Vec3): void {
     const { visitor, around } = sea;
-    const { notices, ground, warns, signs, tries, reach, rests } = this.nature;
+    const { notices, ground, warns, signs, roars, tries, reach, rests } = this.nature;
     this.act = null;
-    this.eased = false;
+    this.eased = this.roars = false;
     this.clock += dt;
+    this.roared += dt;
     const far = visitor.near ? apart(at, visitor.position) : Infinity;
     const home = visitor.near ? apart(post, visitor.position) : Infinity;
     const range = notices * showing(visitor, lit(sea.lamps, at) > 0.05);
@@ -91,13 +109,17 @@ export class Temper {
       case 'warning': {
         this.eased = !seen || withdrawing(visitor, post);
         if (this.eased) this.clock = Math.max(0, this.clock - 2 * dt);
-        else for (const s of signs) if (s > this.clock - dt && s <= this.clock) this.act = 'sign';
+        else {
+          for (const s of signs) if (s > this.clock - dt && s <= this.clock) this.act = 'sign';
+          if (roars !== undefined && this.clock >= roars) this.roar();
+        }
         if (home > ground + 1.5 || !visitor.near || this.notice < 0.3) {
           this.turn('wary');
           this.notice = Math.min(this.notice, 0.6);
         } else if (this.clock >= warns) {
           this.turn('striking');
           this.act = 'rush';
+          this.roar();
         }
         break;
       }

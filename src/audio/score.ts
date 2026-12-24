@@ -99,6 +99,10 @@ export class StoryScore {
   makeRoom(seconds: number, to: number) {
     this.places?.duck(seconds, to);
   }
+  /** How far the world has drawn back, and how dark a place it is, both from 0 to 1. */
+  hush(quiet: number, gloom: number) {
+    this.places?.drawBack(quiet, gloom);
+  }
   pause(paused: boolean) {
     this.places?.pause(paused);
   }
