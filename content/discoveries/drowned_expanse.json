@@ -202,7 +202,7 @@
     "observation": "A ping sent along the floor of the deep to the north dies away in mud and rock. Sent south, in under the land, it goes through two hundred metres of stone and comes back late, long and hollow, with the ring of a very large space full of air.",
     "trigger": "scan",
     "location": {
-      "position": [-84, -318.9, -372],
+      "position": [-84, -318.1, -372],
       "radius": 8
     },
     "storyMoment": {

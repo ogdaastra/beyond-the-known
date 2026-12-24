@@ -111,7 +111,7 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
   for (const [x, z, r] of [
     [-286, -404, 13],
     [-152, -398, 14],
-    [-70, -376, 14],
+    [-34, -372, 12],
     [2, -380, 15],
     [122, -548, 13],
   ] as const)
