@@ -493,6 +493,7 @@ export function createThreeRenderService(
       resize();
       bus?.emit('engine:quality-changed', { preset });
     },
+    heldLight: view.light,
     setCockpit(on) {
       view.setCockpit(on);
     },

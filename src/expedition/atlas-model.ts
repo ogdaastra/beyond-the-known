@@ -169,7 +169,6 @@ const paired: Readonly<Record<string, Triple>> = {
   strutCase: [0, 0, 0],
   strutRod: [0, 0, 0],
   yoke: [0.56, 2.86, 0.4],
-  glove: [0.56, 2.86, 0.4],
   pedal: [0.66, 2.36, 0.17],
 };
 const single = Object.keys(joints);
@@ -266,8 +265,6 @@ export class Stance {
   /** How far round the little fan is, and what each needle shows from 0 to 1. */
   fan = 0;
   readonly needles = [0, 0, 0];
-  /** Somebody's gloves are on the yokes. */
-  gloves = false;
 }
 
 const X = new Vector3(1, 0, 0);
@@ -413,8 +410,7 @@ export class Rig {
       this.matrix(`pauldron${end}`).compose(root, q, ONE);
       this.hang(`lamp${end}`, 'torso', now.lamps[i] ?? null);
       this.hang(`flap${end}`, 'torso', q.setFromAxisAngle(X, -1.1 * now.flaps));
-      this.hang(`yoke${end}`, 'torso', now.yokes[i] ?? null, !now.gloves);
-      this.hang(`glove${end}`, 'torso', now.yokes[i] ?? null, now.gloves);
+      this.hang(`yoke${end}`, 'torso', now.yokes[i] ?? null);
       this.hang(`pedal${end}`, 'torso', q.setFromAxisAngle(X, now.pedals[i] ?? 0));
       this.hang(`nacelle${end}`, 'torso', now.nacelles[i] ?? null);
       for (let n = 0; n < PETALS; n++)
@@ -4614,8 +4610,7 @@ function inside(): { readonly cabin: Skin; readonly glow: Skin } {
   const [yoke, foot] = [paired['yoke'], paired['pedal']] as [Triple, Triple];
   for (const side of ['R', 'L']) {
     bake(`pedal${side}`, treadle(), foot, side === 'L');
-    bake(`yoke${side}`, grip(false), yoke, side === 'L');
-    bake(`glove${side}`, grip(true), yoke, side === 'L');
+    bake(`yoke${side}`, grip(), yoke, side === 'L');
   }
 
   const lit = new Assembly(true);

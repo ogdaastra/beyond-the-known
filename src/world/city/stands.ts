@@ -1,4 +1,5 @@
 import type { Vec3 } from '../../contracts';
+import { haul } from '../../core';
 import { Loose, Mason, tone, type CityServices } from './mason';
 
 export interface Dial {
@@ -75,9 +76,7 @@ export function buildStands(
       });
     },
     update(dt: number, still: boolean) {
-      for (const slider of sliders)
-        if (slider.at !== slider.goal)
-          slider.place((slider.at = still ? slider.goal : ease(slider.at, slider.goal, dt * 0.6)));
+      for (const slider of sliders) if (haul(slider, dt, 0.8, 0.14, still)) slider.place(slider.at);
     },
     dispose() {
       off();

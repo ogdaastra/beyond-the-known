@@ -1,3 +1,4 @@
+import type { Object3D } from 'three';
 import type { Vec3 } from './math';
 import type { MovementMode } from './player';
 
@@ -18,6 +19,28 @@ export interface Seat {
   readonly under?: number;
   /** How they move, when they are on their feet in there. Left out for somebody who is seated. */
   readonly mode?: Extract<MovementMode, 'walking' | 'crouching' | 'airborne'> | undefined;
+}
+
+/**
+ * What somebody at the controls has their hands on, as it stands in the scene. All of it has to be
+ * where it is drawn by the time that the explorer is.
+ */
+export interface Handles {
+  /** Turns with the hull: -Z is ahead of whoever sits there, and +Y up. */
+  readonly seat: Object3D;
+  /**
+   * The middle of what the left and the right hand close round, as short lengths of a rail: +Y runs
+   * along it, and -Z is the far side, where the fingers go.
+   */
+  readonly grips: readonly [left: Object3D, right: Object3D];
+  /** The middle of the sole of the left and the right foot, with the toes along -Z. */
+  readonly soles: readonly [left: Object3D, right: Object3D];
+  /** They are on their feet, as at the wheel of a ship. */
+  readonly stands?: boolean;
+  /** How hard each of them pulls at a trigger, from 0 to 1. */
+  readonly triggers?: readonly [left: number, right: number];
+  /** The switches, for a hand that lets go for a moment. */
+  readonly panel?: Object3D;
 }
 
 /** What the player's legs are being asked to do. A vehicle with a room to walk in needs to know. */

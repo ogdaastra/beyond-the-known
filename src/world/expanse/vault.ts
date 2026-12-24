@@ -1,4 +1,5 @@
 import type { ColliderHandle, Vec3 } from '../../contracts';
+import { haul } from '../../core';
 import { Loose, Mason, stone, tone, type CityServices } from '../city/mason';
 import { relief } from '../city/relief';
 import { ease, type Dial } from '../city/stands';
@@ -288,9 +289,7 @@ export function buildVault(services: CityServices) {
     },
     update(dt: number, still: boolean) {
       for (const ring of rings) {
-        if (ring.at === ring.goal) continue;
-        ring.at = still ? ring.goal : ease(ring.at, ring.goal, dt * 1.1);
-        ring.group.rotation.z = ring.at;
+        if (haul(ring, dt, 1.3, 0.6, still)) ring.group.rotation.z = ring.at;
       }
       if (wide === open) return;
       wide = still ? open : ease(wide, open, dt / 4.5);

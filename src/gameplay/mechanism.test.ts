@@ -1,3 +1,4 @@
+import { Group } from 'three';
 import { expect, it, vi } from 'vitest';
 import { TypedEventBus } from '../core';
 import { entityId, puzzleDefinitionSchema, type EntityId } from '../contracts';
@@ -20,9 +21,10 @@ function setup() {
     [0, 1, 0],
   );
   const removeCollider = vi.fn();
+  const scene = new Group();
   unit.init({
     bus,
-    render: { add: vi.fn(), remove: vi.fn() },
+    render: { add: (part) => scene.add(part), remove: vi.fn() },
     physics: { addCollider: () => ({ id: targets.length }), removeCollider },
     discovery: { notifyPuzzleSolved },
   });
@@ -32,6 +34,7 @@ function setup() {
   return {
     bus,
     unit,
+    scene,
     notifyPuzzleSolved,
     use,
     release,
@@ -39,6 +42,25 @@ function setup() {
     provider: puzzleSave([unit.binding()]),
   };
 }
+it('moves its parts there by and by, and at once for a save that is loaded', () => {
+  const { unit, scene, use, provider } = setup();
+  const start = provider.capture();
+  const mark = scene.getObjectByName('basin_control_1');
+  if (!mark) throw new Error('No mark');
+  const low = mark.position.y;
+  const run = (seconds: number) => {
+    for (let t = 0; t < seconds; t += 1 / 60) unit.update(1 / 60);
+  };
+  use(0);
+  expect(mark.position.y).toBe(low);
+  run(0.1);
+  expect(mark.position.y).toBeGreaterThan(low);
+  expect(mark.position.y).toBeLessThan(low + 0.19);
+  run(1);
+  expect(mark.position.y).toBeCloseTo(low + 0.19);
+  provider.restore(start);
+  expect(mark.position.y).toBeCloseTo(low);
+});
 it('solves without prior knowledge and latches until restore', () => {
   const { use, notifyPuzzleSolved, provider } = setup();
   const start = provider.capture();

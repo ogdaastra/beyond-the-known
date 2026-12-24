@@ -241,6 +241,39 @@ export function reachTo(out: Pose, thing: Vector3): void {
   const reach = out[REACH] ?? 0;
   nudge(out, (thing.x - AHEAD.x) * reach, (thing.y - AHEAD.y) * reach, (thing.z - AHEAD.z) * reach);
 }
+/** The same pose seen from somewhere else. A right hand is on the other side of the mirror. */
+export function shift(out: Pose, way: Matrix4, turn: Quaternion, side: -1 | 1): void {
+  ex.set((out[0] ?? 0) * -side, out[1] ?? 0, out[2] ?? 0).applyMatrix4(way);
+  out[0] = ex.x * -side;
+  out[1] = ex.y;
+  out[2] = ex.z;
+  rounded.fromArray(out, TURN);
+  if (side > 0) rounded.set(rounded.x, -rounded.y, -rounded.z, rounded.w);
+  rounded.premultiply(turn);
+  if (side > 0) rounded.set(rounded.x, -rounded.y, -rounded.z, rounded.w);
+  rounded.toArray(out, TURN);
+}
+
+/** The middle of a closed left fist, from the middle of the palm. */
+export const FIST: Vec3 = [0.037, 0.002, -0.03];
+/**
+ * A hand closed round a rail. `rail` is where the middle of it is: +Y runs along it, and the
+ * fingers go round by way of -Z.
+ */
+export function gripped(rail: Matrix4, side: -1 | 1, out: Pose): void {
+  rail.decompose(ex, rounded, ey);
+  if (side > 0) {
+    ex.x *= -1;
+    rounded.set(rounded.x, -rounded.y, -rounded.z, rounded.w);
+  }
+  ex.sub(ez.fromArray(FIST).applyQuaternion(rounded));
+  ex.toArray(out);
+  rounded.toArray(out, TURN);
+  for (let f = 0; f < 4; f++) out[CURL + f] = curls.grasp[f] ?? 0;
+  out[THUMB] = 0.75;
+  out[SPREAD] = out[REACH] = out[STRAIGHT] = 0;
+  out[ELBOW] = 0.45;
+}
 const small = new Quaternion();
 export function roll(out: Pose, x: number, y: number, z: number): void {
   small.set(x / 2, y / 2, z / 2, 1).normalize();

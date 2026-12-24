@@ -48,11 +48,25 @@ const lampLight: Record<Glow, Color> = {
   out: new Color(0.5, 0.06, 0.04),
 };
 
-/** Unlit, baked colour with its own fog, because the sea outside does not fill the room. */
-export function interiorMaterial(clearance: { value: number }): MeshBasicMaterial {
+/**
+ * Unlit, baked colour with its own fog, because the sea outside does not fill the room.
+ *
+ * Doors `slide` into the wall: one that is scaled to a third along Z shows its last third, and the
+ * rest of it is in the frame.
+ */
+export function interiorMaterial(clearance: { value: number }, slide = false): MeshBasicMaterial {
   const material = new MeshBasicMaterial({ vertexColors: true });
   material.onBeforeCompile = (shader) => {
     shader.uniforms['clearance'] = clearance;
+    if (slide)
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          float shut = max(length(instanceMatrix[2].xyz), 0.0001);
+          transformed.z = min(transformed.z + ${DOOR_HALF.toFixed(3)} * (1.0 - shut), 0.0) / shut;
+        #endif`,
+      );
     shader.fragmentShader =
       'uniform float clearance;\n' +
       shader.fragmentShader.replace(
@@ -68,7 +82,7 @@ export function interiorMaterial(clearance: { value: number }): MeshBasicMateria
         #endif`,
       );
   };
-  material.customProgramCacheKey = () => 'habitat-interior';
+  material.customProgramCacheKey = () => (slide ? 'habitat-door' : 'habitat-interior');
   return material;
 }
 
@@ -148,6 +162,7 @@ export class HomeView {
   readonly root = new Group();
   private readonly clearance = { value: OUTDOORS };
   private readonly cabin = interiorMaterial(this.clearance);
+  private readonly sliding = interiorMaterial(this.clearance, true);
   private readonly lamps = interiorMaterial(this.clearance);
   private readonly meshes: Mesh[] = [];
   private doors: InstancedMesh | null = null;
@@ -175,6 +190,7 @@ export class HomeView {
     readonly home: Home,
   ) {
     this.root.name = `habitat-${String(home.id)}`;
+    this.sliding.color = this.cabin.color;
     this.root.position.set(...home.origin);
     this.root.rotation.y = home.heading;
     this.dressing = new Dressing(
@@ -259,16 +275,21 @@ export class HomeView {
     this.locks = pieces.filter((piece) => habitats.shape(piece).door);
     this.beds = pieces.filter((piece) => habitats.module(piece.module).shape === 'planter');
     this.tanks = pieces.filter((piece) => habitats.module(piece.module).shape === 'tank');
-    const many = (name: string, geometry: BufferGeometry, count: number) => {
+    const many = (
+      name: string,
+      geometry: BufferGeometry,
+      count: number,
+      material: Material = this.cabin,
+    ) => {
       if (!count) return null;
-      const mesh = new InstancedMesh(geometry, this.cabin, count);
+      const mesh = new InstancedMesh(geometry, material, count);
       mesh.name = name;
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
       mesh.frustumCulled = false;
       this.root.add(mesh);
       return mesh;
     };
-    this.doors = many('habitat-doors', paint.leaf, this.locks.length * 4);
+    this.doors = many('habitat-doors', paint.leaf, this.locks.length * 4, this.sliding);
     this.plants = many('habitat-plants', paint.sprout, this.beds.length * sprouts.length);
     this.shoal = many('habitat-shoal', paint.fish, this.tanks.length * SHOAL);
     for (let n = 0; n < this.tanks.length * SHOAL; n++)
@@ -623,13 +644,13 @@ export class HomeView {
           ] as const
         ).entries())
           for (const side of [0, 1]) {
-            // Leaves fold back into the frame on either side.
-            const folded =
+            // Leaves slide into the frame on either side. Only their edges stay out.
+            const shown =
               door.single && x === door.inner ? 0 : 1 - 0.93 * open * open * (3 - 2 * open);
             this.local.compose(
               this.spot.set(x, 0, side ? -DOOR_HALF : DOOR_HALF),
               this.face.setFromAxisAngle(Y, side ? leafSide : 0),
-              this.size.set(1, 1, folded),
+              this.size.set(1, 1, shown),
             );
             doors.setMatrixAt(n * 4 + i * 2 + side, this.work.multiplyMatrices(base, this.local));
           }
@@ -691,6 +712,7 @@ export class HomeView {
   dispose(): void {
     this.clear();
     this.cabin.dispose();
+    this.sliding.dispose();
     this.lamps.dispose();
   }
 }
