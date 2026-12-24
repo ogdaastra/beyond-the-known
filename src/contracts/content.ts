@@ -242,6 +242,12 @@ export const creatureHabitSchema = z.enum([
   'rides_warm_air',
   /** Comes up out of deep water at night, and follows the one in front round the stones. */
   'circles_at_night',
+  /** Enormous, and mostly a curtain. Goes round the deep at one level, and folds on the beat. */
+  'strains_water',
+  /** Hangs under a bag of gas. Comes down to feed, and blows itself up to get away. */
+  'lofts',
+  /** Very small, winged and lit. Comes to look at anybody who stands still. */
+  'keeps_evening',
 ]);
 export type CreatureHabit = z.infer<typeof creatureHabitSchema>;
 

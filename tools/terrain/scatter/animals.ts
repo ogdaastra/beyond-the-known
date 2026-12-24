@@ -48,6 +48,8 @@ export const animals: Readonly<Record<string, Living>> = {
       home(70, 24, 7, 11),
       home(-96, 252, 7, 9),
       home(-228, 244, 6, 8),
+      home(-88, 414, 6, 7),
+      home(536, 484, 6, 6),
     ],
   },
   // Out after dark over whatever is damp and out of the wind.
@@ -67,20 +69,40 @@ export const animals: Readonly<Record<string, Living>> = {
     homes: [home(-136, 143, 4.5, 5, 0, 13.4), home(-206, 116, 5, 6), home(-178, -60, 4.5, 5)],
   },
   basin_ledge_kite: {
-    homes: [home(110, 96, 17, 4, 15), home(24, 318, 19, 3, 17), home(-170, -74, 20, 3, 18)],
+    homes: [
+      home(110, 96, 17, 4, 15),
+      home(24, 318, 19, 3, 17),
+      home(-170, -74, 20, 3, 18),
+      home(-184, 414, 20, 3, 18),
+      home(540, -290, 19, 2, 20),
+    ],
     roosts: [
       [120, 62],
       [-12, 302],
       [-116, -46],
+      [-150, 412],
+      [504, -280],
     ],
   },
 
   // ---- The sea.
   basin_furling_fan: {
-    homes: [home(-14, -14, 6, 46), home(-86, -60, 6, 40), home(-26, -188, 6, 44)],
+    homes: [
+      home(-14, -14, 6, 46),
+      home(-86, -60, 6, 40),
+      home(-26, -188, 6, 44),
+      home(-30, 702, 6, 34),
+    ],
   },
   basin_glint_shoal: {
-    homes: [home(6, -30, 7, 56, 4), home(-66, -58, 10, 56, 8), home(24, -206, 9, 48, 7)],
+    homes: [
+      home(6, -30, 7, 56, 4),
+      home(-66, -58, 10, 56, 8),
+      home(24, -206, 9, 48, 7),
+      home(-46, 716, 10, 48, 8),
+      home(556, 536, 9, 40, 7),
+      home(-488, -140, 9, 40, 6),
+    ],
   },
   basin_lancer: { homes: [home(-34, -72, 40, 1, 6)] },
   basin_wick: { homes: [home(-34, -72, 40, 5, 6)] },
@@ -88,10 +110,68 @@ export const animals: Readonly<Record<string, Living>> = {
     homes: [home(-30, -100, 6, 1, 3), home(-112, -122, 6, 1, 3), home(44, -216, 6, 1, 3)],
   },
   basin_sidler: {
-    homes: [home(-14, -56, 9, 2, 5), home(-104, -100, 9, 2, 6), home(16, -168, 9, 2, 6)],
+    homes: [
+      home(-14, -56, 9, 2, 5),
+      home(-104, -100, 9, 2, 6),
+      home(16, -168, 9, 2, 6),
+      home(-20, 728, 9, 2, 6),
+      home(560, 526, 9, 1, 6),
+    ],
   },
   basin_warden: { homes: [home(-8, -98, 8.5, 1), home(-196, -190, 8.5, 1)] },
+
+  // ---- The last three regions.
+  // Over the open red ground where tether plants stand, which is what they feed on.
+  fracture_lofter: {
+    homes: [
+      home(-80, 410, 24, 4),
+      home(88, 440, 18, 2),
+      home(-334, 446, 18, 3),
+      home(536, 486, 18, 3),
+      home(496, -272, 18, 2),
+    ],
+  },
+  // Round the trees under the land. It is always evening there, so they are always out.
+  hollow_vesper: {
+    homes: [
+      home(-176, 196, 14, 26, 0, -190),
+      home(-62, 200, 13, 20, 0, -190),
+      home(-34, 88, 11, 18, 0, -190),
+      home(-216, 34, 14, 22, 0, -190),
+      home(-120, -16, 12, 16, 0, -190),
+    ],
+  },
 };
+
+/** Once round the great trench, at the one depth that the longest curtain in the sea keeps to. */
+export const straining: readonly (readonly [x: number, z: number])[] = [
+  [-285, -462],
+  [-240, -440],
+  [-170, -432],
+  [-110, -431],
+  [-40, -442],
+  [30, -456],
+  [70, -474],
+  [110, -484],
+  [146, -490],
+  [160, -505],
+  [140, -526],
+  [108, -546],
+  [97, -572],
+  [92, -594],
+  [66, -626],
+  [84, -656],
+  [84, -684],
+  [40, -692],
+  [-20, -688],
+  [-110, -682],
+  [-200, -672],
+  [-252, -654],
+  [-276, -612],
+  [-300, -562],
+  [-320, -514],
+  [-314, -482],
+];
 
 /** The shore that the tall ones walk by night: north along the edge of the water, and back in it. */
 export const wading = { from: [44, 40], to: [92, -84], dry: 0.25, wet: -3.4 } as const;

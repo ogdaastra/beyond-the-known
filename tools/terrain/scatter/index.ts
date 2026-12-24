@@ -10,7 +10,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Ground } from '../../../src/world/terrain/ground';
 import { Round } from '../../../src/wildlife/round';
-import { animals, roaming, wading } from './animals';
+import { animals, roaming, straining, wading } from './animals';
 import { materials, type Rule, type Zone } from './materials';
 import { readLand, roll, spotAt, type Spot } from './survey';
 
@@ -179,6 +179,26 @@ function voyage(): Point[] {
   return marks;
 }
 
+/** Its threads hang nine metres down, and its nose and tail swing wide of the course on a bend. */
+function trawl(): Point[] {
+  const marks = straining.map(([x, z]): Point => [x, -119, z]);
+  const course = new Round(marks);
+  const at: Point = [0, 0, 0];
+  let least = Infinity;
+  for (let s = 0; s < course.length; s += 3) {
+    course.sample(s, at);
+    for (let i = 0; i < 12; i++) {
+      const bed = floor(at[0] + 7 * Math.sin(i * 0.524), at[2] + 7 * Math.cos(i * 0.524));
+      least = Math.min(least, at[1] - 9.5 - bed);
+      if (at[1] - 9.5 < bed) console.log(`  the curtain drags at ${at.map(Math.round).join()}`);
+    }
+  }
+  console.log(
+    `the round of the deep is ${course.length.toFixed(0)} m, with ${least.toFixed(0)} to spare`,
+  );
+  return marks;
+}
+
 for (const file of list('creatures')) {
   const creature = read(`creatures/${file}`) as Creature;
   const plan = animals[creature.id];
@@ -201,6 +221,7 @@ for (const file of list('creatures')) {
     creature.grounds = [{ at: [x, round(floor(x, z)), z], radius: 6, count: 3 }];
   }
   if (creature.id === 'basin_strait_wanderer') creature.round = voyage();
+  if (creature.id === 'expanse_abyssal_loom') creature.round = trawl();
   if (!look && (plan || creature.round))
     writeFileSync(join(content, 'creatures', file), `${JSON.stringify(creature, null, 2)}\n`);
 }

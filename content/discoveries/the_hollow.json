@@ -52,7 +52,7 @@
       "body": "The beat under the landing. The pools that rise and fall. The lights in the floor of the deep. They all lead here, to the same slow brightening, like the side of something asleep.",
       "caption": "One vast, soft chord."
     },
-    "relatedDiscoveries": ["hollow_inner_shell_horizon", "hollow_chorus_blooms"],
+    "relatedDiscoveries": ["hollow_inner_shell_horizon", "hollow_chorus_blooms", "hollow_vespers"],
     "reveals": ["pat_pre_accretion_age", "pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 3
@@ -100,6 +100,20 @@
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_vespers",
+    "region": "the_hollow",
+    "type": "organism",
+    "title": "Vespers",
+    "observation": "Lit wings on a body no longer than a finger, by the score, round every tree in the hall. They have no eyes that the scanner can find. When the light swells they all go up together. They will come to anybody who stands still, and circle, and leave again.",
+    "trigger": "scan",
+    "chapter": 8,
+    "relatedDiscoveries": ["hollow_anchor_first_sight"],
+    "reveals": ["pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 1
   },
   {
     "schemaVersion": 1,

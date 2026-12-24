@@ -26,7 +26,8 @@
       "fracture_runaway_phase_glyphs",
       "fracture_beat_interference_hum",
       "fracture_unburnt_shear_planes",
-      "fracture_horizon_refraction"
+      "fracture_horizon_refraction",
+      "fracture_red_lofters"
     ],
     "reveals": ["pat_nodal_phase_interference", "pat_crust_bracing_strata"],
     "prerequisites": [],
@@ -232,6 +233,20 @@
     "reveals": ["pat_nodal_phase_interference"],
     "prerequisites": [],
     "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "fracture_red_lofters",
+    "region": "the_fracture",
+    "type": "organism",
+    "title": "Red Lofters",
+    "observation": "A ribbed bag of warm gas, wider than outstretched arms, with six paddles and a long hollow foot under it. It lets itself down onto a tether plant, drinks from the float, and goes. When one is startled it swells up, and is ten metres overhead before it has finished being surprised.",
+    "trigger": "scan",
+    "chapter": 7,
+    "relatedDiscoveries": ["fracture_split_booster_coils"],
+    "reveals": ["pat_nodal_phase_interference"],
+    "prerequisites": [],
+    "spoilerTier": 1
   },
   {
     "schemaVersion": 1,

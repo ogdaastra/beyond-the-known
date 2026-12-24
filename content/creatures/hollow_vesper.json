@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "hollow_vesper",
+  "name": "Vesper",
+  "regions": ["the_hollow"],
+  "scanDiscovery": "hollow_vespers",
+  "habit": "keeps_evening",
+  "grounds": [
+    {
+      "at": [-176, -220.2, 196],
+      "radius": 14,
+      "count": 26
+    },
+    {
+      "at": [-62, -219.6, 200],
+      "radius": 13,
+      "count": 20
+    },
+    {
+      "at": [-34, -220.6, 88],
+      "radius": 11,
+      "count": 18
+    },
+    {
+      "at": [-216, -230.9, 34],
+      "radius": 14,
+      "count": 22
+    },
+    {
+      "at": [-120, -225.1, -16],
+      "radius": 12,
+      "count": 16
+    }
+  ],
+  "spoilerTier": 2
+}

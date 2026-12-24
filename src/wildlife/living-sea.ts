@@ -17,6 +17,7 @@ import { Bed } from './beds';
 import type { CityHabit } from './city-bodies';
 import { colossus, fan, glint, lancer, warden, wick } from './bodies';
 import { Colossus, SPACING } from './colossus';
+import type { FarHabit } from './far-bodies';
 import { Herd, type Look } from './herd';
 import { hullLooks } from './hull-bodies';
 import type { LandHabit } from './land';
@@ -76,7 +77,7 @@ const chance = (n: number) => (((Math.sin(n * 12.9898) * 43758.5453) % 1) + 1) %
 /** Shoals and beds further off than this are left alone. */
 const NEAR = 80;
 
-type SeaHabit = Exclude<CreatureHabit, LandHabit | CityHabit | 'veils'>;
+type SeaHabit = Exclude<CreatureHabit, LandHabit | CityHabit | FarHabit | 'veils'>;
 
 const skins: Readonly<Record<SeaHabit, Look>> = {
   shoals: {
