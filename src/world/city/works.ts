@@ -343,7 +343,9 @@ export function buildWorks(services: CityServices) {
   });
 
   const stands = buildStands('city', services, dials);
-  off.push(stands.dispose);
+  off.push(() => {
+    stands.dispose();
+  });
 
   const car = (name: string, half: readonly [number, number], lay: (m: Mason) => void) => {
     const group = loose(name, (m) => {

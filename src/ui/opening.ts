@@ -30,7 +30,9 @@ export function showEnding(
   captions: boolean,
   puzzle: PuzzleId,
 ): void {
-  const ending = services.content.bundle.story?.[0]?.endings?.find((each) => each.puzzle === puzzle);
+  const ending = services.content.bundle.story?.[0]?.endings?.find(
+    (each) => each.puzzle === puzzle,
+  );
   if (!ending) return;
   show(root, services, captions, {
     lines: ending.beats,

@@ -353,10 +353,9 @@ async function boot(): Promise<void> {
         ...(landSkin && { skin: landSkin }),
       });
     if (streamed) {
-      const [open, under] = [streamed.layout.air, streamed.layout.airUnder].map(
-        (layout) => layout && { ...layout, url: `/streamed/${layout.file}` },
-      );
-      if (open) render.enableLand(open, under);
+      const { air, airUnder } = streamed.layout;
+      const chart = (layout: typeof air) => ({ ...layout, url: `/streamed/${layout.file}` });
+      render.enableLand(chart(air), chart(airUnder));
     }
     // Raise all of it now, behind the loading screen, not a piece at a time in front of somebody.
     await streamed?.settled();
@@ -1379,6 +1378,7 @@ async function boot(): Promise<void> {
       new Stir({
         tops: (names, at, metres) => scenery.tops(names, at, metres),
         indoors: () => !!habitats?.here() || !!cabs?.sheltered,
+        under: () => (realm?.inside ? SEA : null),
         still,
       }),
     );

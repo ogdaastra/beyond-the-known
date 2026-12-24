@@ -133,7 +133,11 @@ export const ribs: Form = (far) => {
 export const saucers: Form = (far) => {
   const g = new Growth();
   const roll = dice(719);
-  const bent = (t: number): Triple => [0.05 * Math.sin(t * 5), t * 0.98, 0.05 * Math.sin(t * 4 + 2)];
+  const bent = (t: number): Triple => [
+    0.05 * Math.sin(t * 5),
+    t * 0.98,
+    0.05 * Math.sin(t * 4 + 2),
+  ];
   g.stem(
     line(far ? 3 : 10, bent),
     (t) => 0.036 * (1 - 0.6 * t),
@@ -394,13 +398,21 @@ export const vase: Form = (far) => {
 export const belltree: Form = (far) => {
   const g = new Growth();
   const roll = dice(751);
-  const trunk = (t: number): Triple => [0.05 * Math.sin(t * 3.6), 0.66 * t - 0.03, 0.045 * Math.sin(t * 2.7 + 1)];
+  const trunk = (t: number): Triple => [
+    0.05 * Math.sin(t * 3.6),
+    0.66 * t - 0.03,
+    0.045 * Math.sin(t * 2.7 + 1),
+  ];
   g.stem(
     line(far ? 3 : 10, trunk),
     (t) => 0.04 * (1 - 0.5 * t) + 0.045 * (1 - t) ** 7,
     far ? 5 : 11,
     (t, around) => [
-      blend(blend(0x5a5846, 0xc8c8a4, t), 0x3c3a30, 0.35 * (0.5 + 0.5 * Math.cos(around * TURN * 5 + t * 14))),
+      blend(
+        blend(0x5a5846, 0xc8c8a4, t),
+        0x3c3a30,
+        0.35 * (0.5 + 0.5 * Math.cos(around * TURN * 5 + t * 14)),
+      ),
       0,
     ],
   );
@@ -596,7 +608,11 @@ export const chorister: Form = folding((far, open) => {
       g.strip(
         line(far ? 2 : 4, (t) => {
           const wide = mix(0.02 + 0.03 * Math.sin(t * 3), 0.13 * Math.sin(t * 1.9), open);
-          return [x + 0.06 * t + c * wide, y + long * t * mix(1, 0.72 - 0.3 * t, open), z + s * wide];
+          return [
+            x + 0.06 * t + c * wide,
+            y + long * t * mix(1, 0.72 - 0.3 * t, open),
+            z + s * wide,
+          ];
         }),
         [-s, 0, c],
         (t) => (far ? 0.04 : 0.016) * (1 - 0.55 * t),

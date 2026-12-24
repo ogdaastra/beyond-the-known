@@ -72,7 +72,7 @@ const HIGHEST = 130;
 
 const tiles: Tile[] = [];
 chart.forEach((row, k) => {
-  [...row].forEach((mark, i) => {
+  Array.from(row).forEach((mark, i) => {
     if (mark !== '#') return;
     const x = i - 6,
       z = k - 6;

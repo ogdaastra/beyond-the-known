@@ -217,7 +217,11 @@ export function paintAt({ x, y, z, up, damp, open, paint, strength }: Spot): [Ki
     floor = lerp(floor, mine(east.bed, east.silt), 0.75 * far);
     floor = lerp(floor, mine(red.bed, red.silt), 0.8 * rust);
     floor = lerp(floor, colours.deep, 0.6 * smooth(-y, 24, 60));
-    floor = lerp(floor, lerp(mine(abyss.ground, abyss.silt), abyss.deep, smooth(-y, 90, 300) * 0.6), deep);
+    floor = lerp(
+      floor,
+      lerp(mine(abyss.ground, abyss.silt), abyss.deep, smooth(-y, 90, 300) * 0.6),
+      deep,
+    );
     floor = lerp(floor, mine(inner.bed, inner.silt), under);
     ground = lerp(ground, floor, sunk * 0.88);
     const weed = lerp(colours.basalt, colours.weed, smooth(patch, -0.1, 0.8));

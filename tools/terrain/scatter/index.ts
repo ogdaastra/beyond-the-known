@@ -10,6 +10,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Ground } from '../../../src/world/terrain/ground';
 import { Round } from '../../../src/wildlife/round';
+import { land as shape } from '../land';
 import { animals, roaming, straining, wading } from './animals';
 import { materials, type Rule, type Zone } from './materials';
 import { readLand, roll, spotAt, type Spot } from './survey';
@@ -47,6 +48,12 @@ function reserved(): Place[] {
   return out;
 }
 
+/** On top of rock that hangs in the air, where nobody can get to. */
+const hangs = ({ x, y, z }: Spot) =>
+  shape.adrift?.some(
+    ([x0, y0, z0, x1, y1, z1]) => x > x0 && x < x1 && y > y0 && y < y1 && z > z0 && z < z1,
+  );
+
 function choose(
   land: Ground,
   { suits, gap = 3, room = 0 }: Rule,
@@ -61,7 +68,7 @@ function choose(
         pz = round(z + 1.4 * roll(z, x, seed));
       if (Math.hypot(px - cx, pz - cz) > r) continue;
       const spot = spotAt(land, px, pz, below);
-      const fit = spot ? suits(spot) : 0;
+      const fit = spot && !hangs(spot) ? suits(spot) : 0;
       // A little luck, so that they do not all crowd round the one best place.
       if (spot && fit > 0.06) found.push({ spot, worth: fit * (0.35 + roll(px, pz, seed + 1)) });
     }

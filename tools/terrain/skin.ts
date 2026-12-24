@@ -252,7 +252,8 @@ export async function finish(
     place.setUint16(i * PLACE_BYTES, Math.round((lx + OVERHANG) * ALONG), true);
     place.setUint16(i * PLACE_BYTES + 2, Math.round((y - low) * UPWARD), true);
     place.setUint16(i * PLACE_BYTES + 4, Math.round((lz + OVERHANG) * ALONG), true);
-    const open = y < -70 && !tile.under && share(x, y, z) < 0.5 ? 1 : openTo(columns, [x, y, z], [nx, ny, nz]);
+    const open =
+      y < -70 && !tile.under && share(x, y, z) < 0.5 ? 1 : openTo(columns, [x, y, z], [nx, ny, nz]);
     let paint: Paint = 'none',
       strength = 0;
     for (const piece of pieces) {

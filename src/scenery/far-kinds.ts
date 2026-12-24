@@ -29,8 +29,7 @@ const red: readonly Kind[] = [
     near: 26,
     reach: 190,
     most: 420,
-    chance: (spot) =>
-      0.75 * footing(spot) * smooth(spot.broad * 0.5 + spot.tuft * 0.5, 0.48, 0.64),
+    chance: (spot) => 0.75 * footing(spot) * smooth(spot.broad * 0.5 + spot.tuft * 0.5, 0.48, 0.64),
   },
   {
     name: 'ribs',

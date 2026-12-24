@@ -138,12 +138,7 @@ export async function survey(landing: readonly [x: number, y: number, z: number]
   function passes(a: number, b: number): boolean {
     // Every height is over the water that is there.
     const level = sea[a] ?? 0;
-    const [fa, ra, fb, rb] = [
-      floor(a) - level,
-      roof(a) - level,
-      floor(b) - level,
-      roof(b) - level,
-    ];
+    const [fa, ra, fb, rb] = [floor(a) - level, roof(a) - level, floor(b) - level, roof(b) - level];
     if (rb - fb < ROOM || ra - fa < ROOM) return false;
     const gap = Math.min(ra, rb) - Math.max(fa, fb);
     if (fa < AFLOAT) {
@@ -234,20 +229,39 @@ export async function survey(landing: readonly [x: number, y: number, z: number]
     missed: (least: number) =>
       hollows((i) => there[i] === 0 && flat(i) > 0.7 && roof(i) - floor(i) >= 1.3, least),
     /** Every floor there is, for a chart: whether it can be reached, and whether it can be left. */
-    each(visit: (x: number, z: number, floor: number, roof: number, there: boolean, back: boolean) => void) {
+    each(
+      visit: (
+        x: number,
+        z: number,
+        floor: number,
+        roof: number,
+        there: boolean,
+        back: boolean,
+      ) => void,
+    ) {
       for (let i = 0; i < count; i++) {
         const c = home[i] ?? 0;
-        visit((c % WIDE) + WEST + OFF, Math.floor(c / WIDE) + NORTH + OFF, floor(i), roof(i), there[i] === 1, back[i] === 1);
+        visit(
+          (c % WIDE) + WEST + OFF,
+          Math.floor(c / WIDE) + NORTH + OFF,
+          floor(i),
+          roof(i),
+          there[i] === 1,
+          back[i] === 1,
+        );
       }
     },
-    /** Whether somebody can come within `near` metres of this point, and go home again. */
-    reaches(x: number, y: number, z: number, near = 2.5): boolean {
+    /** Whether somebody can come within `near` metres of this point, and `tall` metres above or below, and go home again. */
+    reaches(x: number, y: number, z: number, near = 2.5, tall = 2.6): boolean {
       for (let dz = -near; dz <= near; dz++)
         for (let dx = -near; dx <= near; dx++) {
           const i = under(x + dx, y + 0.6, z + dz);
           if (i < 0 || !there[i] || !back[i]) continue;
           // In the sea they can come to it from above.
-          if (Math.abs(floor(i) - y) < 2.6 || (y < (sea[i] ?? 0) && roof(i) > y && floor(i) < y + 1))
+          if (
+            Math.abs(floor(i) - y) < tall ||
+            (y < (sea[i] ?? 0) && roof(i) > y && floor(i) < y + 1)
+          )
             return true;
         }
       return false;

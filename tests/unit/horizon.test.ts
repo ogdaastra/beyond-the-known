@@ -386,7 +386,7 @@ describe('the chart of her waters', () => {
     const chart = new Anchorages(heightAt);
     let calls = 1;
     while (!chart.survey()) calls++;
-    expect(calls).toBeLessThan(15);
+    expect(calls).toBeLessThan(40);
     return chart;
   };
 

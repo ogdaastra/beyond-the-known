@@ -261,8 +261,8 @@ it('round-trips feet, stance and aim without interpolation, old input or duplica
     land: LAND,
   });
   // A save from before there was more than one says that it is of the first.
-  const { land, ...earlier } = saved;
-  expect(provider.migrations[0]?.migrate(earlier)).toEqual({ ...saved, land: land - 1 });
+  const earlier = Object.fromEntries(Object.entries(saved).filter(([key]) => key !== 'land'));
+  expect(provider.migrations[0]?.migrate(earlier)).toEqual({ ...saved, land: 1 });
   held.clear();
   held.add('move_forward');
   frame(3);

@@ -146,14 +146,12 @@
     {
       "x": 1,
       "z": -4,
-      "file": "land_e1_n4.bin",
-      "deep": true
+      "file": "land_e1_n4.bin"
     },
     {
       "x": 2,
       "z": -4,
-      "file": "land_e2_n4.bin",
-      "deep": true
+      "file": "land_e2_n4.bin"
     },
     {
       "x": 3,

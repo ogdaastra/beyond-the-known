@@ -13,7 +13,6 @@ const ROUND = 18;
 
 export function sameLand([x, , z]: Vec3): boolean {
   return same.some(
-    ([x0, z0, x1, z1]) =>
-      x > x0 + ROUND && x < x1 - ROUND && z > z0 + ROUND && z < z1 - ROUND,
+    ([x0, z0, x1, z1]) => x > x0 + ROUND && x < x1 - ROUND && z > z0 + ROUND && z < z1 - ROUND,
   );
 }

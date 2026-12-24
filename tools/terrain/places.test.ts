@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { beforeAll, expect, it } from 'vitest';
 import { parseContent, type ContentFile } from '../../src/core';
 import type { Ground } from '../../src/world/terrain/ground';
+import { SEA, within } from '../../src/world/hollow/plan';
 import { ways } from '../../src/world/city/plan';
 import { regionOf } from '../../src/world/patches';
 import { survey } from './reach';
@@ -20,6 +21,8 @@ const regionAt = (x: number, y: number, z: number) => regionOf(bundle.regions, x
 
 /** Ways of living that need air, and those of the animals that live on the stones of the city. */
 const ON_LAND = ['burrows', 'comes_with_rain', 'swarms', 'drifts', 'stands_ground'];
+/** They keep to the air over their own ground, so what is steep under them does not matter. */
+const OVER_LAND = ['lofts', 'keeps_evening'];
 const ON_STONE = ['crosses_courts', 'climbs_stone', 'grazes_in_line', 'rides_warm_air'];
 /** They are set down on the bed of the sea, or keep off it by themselves. */
 const ON_THE_BED = ['furls', 'keeps_ground', 'gnaws_hulls', 'circles_at_night'];
@@ -72,10 +75,17 @@ it('has a way out of every place that anybody can get into', () => {
 });
 
 it('leaves nothing worth finding out of reach', () => {
+  // Most finds are met by the eye or the ear, from as far away as their radius. A control is not.
+  const met = ({ trigger, location }: Found) => {
+    if (!location) return true;
+    const [x, y, z] = location.position;
+    const far = trigger === 'interact' ? 2.5 : Math.max(2.5, 0.7 * location.radius);
+    return land.reaches(x, y, z, far, Math.max(2.6, far));
+  };
   const lost = read<Found>('discoveries')
     .filter(({ region, deprecated }) => region !== CITY && !deprecated)
     .filter(({ id }) => !ON_LAID_STONE.has(id))
-    .filter(({ location }) => location && !land.reaches(...location.position))
+    .filter((find) => !met(find))
     .map(({ id }) => id);
   expect(lost).toEqual([]);
 });
@@ -155,9 +165,32 @@ it('lets the ones that fly rest high up, and the tall ones walk the shore', () =
   }
 });
 
+it('gives those that keep to the air dry ground to meet them on, and room round it', () => {
+  const kinds = alive.filter(({ habit = '' }) => OVER_LAND.includes(habit));
+  expect(kinds).toHaveLength(OVER_LAND.length);
+  for (const { id, grounds = [], regions } of kinds) {
+    expect(grounds.length, id).toBeGreaterThan(0);
+    for (const { at, radius } of grounds) {
+      const [x, y, z] = at;
+      const name = `${id} at ${String(x)}, ${String(z)}`;
+      expect(regions, name).toContain(regionAt(x, y, z));
+      expect(Math.abs(y - floor(x, z, y + 1)), `${name} is on the ground`).toBeLessThan(0.7);
+      expect(y, `${name} is dry`).toBeGreaterThan(within(at) ? SEA : 0);
+      expect(land.reaches(x, y, z), `${name} can be reached`).toBe(true);
+      const open = Array.from({ length: 16 }, (_, i) => {
+        const a = (i * Math.PI) / 8;
+        const out = radius * (i % 2 ? 0.45 : 0.85);
+        return ground.heightAt(x + Math.sin(a) * out, z + Math.cos(a) * out, y + 5);
+      }).filter((bed) => bed !== null && Math.abs(bed - y) < 7);
+      expect(open.length, `${name} has room`).toBeGreaterThan(9);
+    }
+  }
+});
+
 it('gives every animal of the sea real water to live in', () => {
   for (const { id, habit = '', grounds = [], round = [], regions } of alive) {
-    if ([...ON_LAND, ...ON_STONE, 'soars', 'wades', 'veils'].includes(habit)) continue;
+    if ([...ON_LAND, ...OVER_LAND, ...ON_STONE, 'soars', 'wades', 'veils'].includes(habit))
+      continue;
     const places = [...grounds.map(({ at }) => at), ...round];
     expect(places.length, `${id} lives somewhere`).toBeGreaterThan(0);
     for (const [x, y, z] of places) {
