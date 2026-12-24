@@ -83,11 +83,11 @@ export const adrift: readonly (readonly [
   [-304, 32, 464, 6, 2, 3.8, -0.2],
   [-372, 24, 470, 5, 1.7, 3.6, 0.5],
   [-420, 15, 474, 6, 2, 4, 0.1],
-  // Over the islands in the south-east, for everyone to see from the city.
-  [470, 52, 470, 15, 4, 10, 0.4],
-  [502, 66, 498, 9, 3, 7, -0.3],
-  [446, 74, 500, 7, 2.4, 5, 0.9],
-  // And in the north-east.
+  // Over the drowned dome in the south-east, for everyone to see from the city.
+  [488, 52, 512, 15, 4, 10, 0.4],
+  [520, 66, 540, 9, 3, 7, -0.3],
+  [464, 74, 542, 7, 2.4, 5, 0.9],
+  // And over the bank in the north-east.
   [472, 58, -300, 13, 4, 8, 0.2],
   [500, 74, -280, 7, 2.6, 5, -0.7],
 ];
