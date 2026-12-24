@@ -73,7 +73,12 @@ async function sea(solids: readonly ColliderDesc[], start: Vec3, pocket: Pocket 
         };
       },
     },
-    input: { isDown: (a) => held.has(a), wasPressed: () => false, lookDelta: () => [0, 0] },
+    input: {
+      isDown: (a) => held.has(a),
+      amount: (a) => Number(held.has(a)),
+      wasPressed: () => false,
+      lookDelta: () => [0, 0],
+    },
   });
   const provider = player.saveProvider();
   const put = (position: Vec3, mode: MovementMode) => {

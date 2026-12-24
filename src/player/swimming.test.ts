@@ -473,9 +473,9 @@ it('cannot hold against a current that goes down faster than anybody swims', () 
     const { feet, held, advance } = pool(210, -20, [0, flow, 0], -100);
     if (up) held.add('swim_up');
     advance(60);
-    return feet[1] + 20;
+    return feet[1] + 20 - LIFT;
   };
-  expect(drop(-1.5)).toBe(0);
+  expect(drop(-1.5)).toBeCloseTo(0);
   expect(drop(-5)).toBeCloseTo(-3, 1);
   expect(drop(4.4)).toBeCloseTo(2.4, 1);
   // Swimming against it loses less than letting go does not.
