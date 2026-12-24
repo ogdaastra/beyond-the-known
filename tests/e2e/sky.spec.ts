@@ -3,6 +3,8 @@ import { expect, showPicture, test, type Page } from './play';
 import type { Vec3 } from '../../src/contracts';
 import { enter, face, outfit, pass, prompt, save, type Host } from './field';
 
+test.use({ picture: 'sometimes' });
+
 const notices = (page: Page) => page.locator('.hud-notifications');
 const sky = (page: Page) =>
   page.evaluate(() => {

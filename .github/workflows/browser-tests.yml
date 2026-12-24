@@ -44,7 +44,7 @@ jobs:
             awk -v shard=${{ matrix.shard }} -v shards=${{ strategy.job-total }} \
               '!seen[$0]++ && n++ % shards == shard - 1' > shard.txt
           test -s shard.txt
-          xargs -a shard.txt npm run test:e2e -- --workers=2
+          xargs -a shard.txt npm run test:e2e -- --workers=3
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
