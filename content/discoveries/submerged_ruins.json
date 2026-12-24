@@ -15,7 +15,7 @@
       "kind": "witness",
       "motif": [3, 0, 2],
       "heading": "Monumental Descent",
-      "body": "Twelve metres down in the northern chambers, heavy slate ribs curve continuously out of the upper shelf and plunge straight into deeper bedrock between staggered rock buttresses. Looking back south-upwards, the same geometry climbs uninterrupted towards the sunlit basin.",
+      "body": "Twelve metres down in the northern chambers, heavy slate ribs curve continuously out of the upper shelf and plunge straight into deeper bedrock between staggered rock buttresses. Looking back up to the south, they climb without a break towards the light.",
       "caption": "Deep teal water hums softly around the descending stone ribs."
     },
     "relatedDiscoveries": [
@@ -127,7 +127,7 @@
     "region": "submerged_ruins",
     "type": "signal",
     "title": "Deep Resonance Floor Clarity",
-    "observation": "Over the twenty-six-metre seabed dish, the receiver locks onto the same twelve-second low-frequency beat recorded on the dry upper terrace. Here through the deep water column, the signal registers far stronger and richer in crisp overtones.",
+    "observation": "Over the twenty-six-metre seabed dish, the receiver locks onto a low beat that comes round every twelve seconds. Through this much water it is far stronger than it can ever be in air, and every overtone is crisp.",
     "trigger": "listen",
     "location": {
       "position": [0, -26, -224],
@@ -137,7 +137,7 @@
       "kind": "listen",
       "motif": [0, 2, 4],
       "heading": "Peak Clarity on the Floor",
-      "body": "Over the twenty-six-metre seabed dish, the receiver needle locks dead centre. The same twelve-second low beat first heard on the dry sunlit terrace now swells through the deep water column with startling amplitude and crystal-clear overtones.",
+      "body": "Over the twenty-six-metre seabed dish, the receiver needle locks dead centre. The beat swells through the whole depth of the water, startlingly loud, with every overtone as clear as a struck glass.",
       "caption": "A resonant low beat peaks cleanly across the twenty-six-metre bench."
     },
     "relatedDiscoveries": [

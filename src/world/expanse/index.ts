@@ -13,6 +13,7 @@ import { Mason, stone, tone, type CityServices } from '../city/mason';
 import { buildStands, ease, put, type Dial } from '../city/stands';
 import { bellAir, buildPylons, radiusAt, standIn } from './pylons';
 import { duct, pylonAt } from './plan';
+import { buildRecords } from './records';
 import { buildVault, gateStands } from './vault';
 
 export { gateStands, ringStone, rootFoot } from './vault';
@@ -160,7 +161,7 @@ function bubbles({ render }: CityServices) {
 export function mountExpanse(services: CityServices) {
   const { render, world } = services;
   const off = buildPylons(services);
-  off.push(buildDuct(services));
+  off.push(buildDuct(services), buildRecords(services));
   const vault = buildVault(services);
   const dials = [...valves, ...gateStands];
   const stands = buildStands('expanse', services, dials);

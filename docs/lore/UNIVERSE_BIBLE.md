@@ -498,9 +498,9 @@ through **A → B → D → C**.
 - `[CANON]` **Layer & misconception arc:** Delivers **Revelation 4 (`ins_rev4_maintained_chord`)**,
   completing Layer C, recontextualising the opening hour's anomalies and silent craft, and placing
   the final physical decision in the player's hands.
-- `[PROVISIONAL]` **Physical links:** Reached via either `drowned_expanse` (`puz_expanse_abyssal_gate`)
-  or `the_fracture` (`puz_fracture_seam_descent`), honouring non-linear exploration while converging
-  cleanly on the central truth.
+- `[CANON]` **Physical links:** Reached from the bottom of the sea, through `drowned_expanse`
+  (`puz_expanse_abyssal_gate`). The stair to `the_fracture` (`puz_fracture_seam_descent`) is a dry way back
+  up, and it stays shut until the gate in the deep has been opened.
 
 ---
 

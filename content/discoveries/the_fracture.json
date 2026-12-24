@@ -24,7 +24,8 @@
       "fracture_beat_interference_hum",
       "fracture_unburnt_shear_planes",
       "fracture_horizon_refraction",
-      "fracture_red_lofters"
+      "fracture_red_lofters",
+      "expanse_sunk_hoop"
     ],
     "reveals": ["pat_nodal_phase_interference", "pat_crust_bracing_strata"],
     "prerequisites": [],
@@ -45,7 +46,8 @@
     "relatedDiscoveries": [
       "fracture_mechanical_limit_tablet",
       "fracture_split_booster_coils",
-      "fracture_ridge_steward_alcove"
+      "fracture_ridge_steward_alcove",
+      "expanse_growing_wave"
     ],
     "reveals": ["pat_nodal_phase_interference"],
     "prerequisites": [],
@@ -348,7 +350,8 @@
     "relatedDiscoveries": [
       "fracture_mechanical_limit_tablet",
       "fracture_procession_phase_echo",
-      "fracture_stowed_tuning_staves"
+      "fracture_stowed_tuning_staves",
+      "expanse_joined_ring"
     ],
     "reveals": ["pat_orderly_descent_trace", "pat_dual_coupler_symmetry"],
     "prerequisites": [],
@@ -373,7 +376,11 @@
       "body": "Fifteen people walked down here from fifteen places, and each of them put a stave in the next slot along. None is out of line. Nobody was in a hurry, and nobody meant to come back for one.",
       "caption": "Metal rings softly in a rack."
     },
-    "relatedDiscoveries": ["fracture_procession_phase_echo", "fracture_observer_circuit_glyphs"],
+    "relatedDiscoveries": [
+      "fracture_procession_phase_echo",
+      "fracture_observer_circuit_glyphs",
+      "expanse_last_watch"
+    ],
     "reveals": ["pat_orderly_descent_trace", "pat_absence_of_dwellings"],
     "prerequisites": [],
     "spoilerTier": 2
@@ -402,7 +409,8 @@
       "fracture_ridge_steward_alcove",
       "fracture_mechanical_limit_tablet",
       "fracture_observer_circuit_glyphs",
-      "fracture_threshold_closure_glyph"
+      "fracture_threshold_closure_glyph",
+      "expanse_steps_below"
     ],
     "reveals": ["pat_orderly_descent_trace"],
     "prerequisites": [],

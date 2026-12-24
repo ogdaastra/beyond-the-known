@@ -32,11 +32,19 @@ describe('Chain 1 story slice opening and questions', () => {
     const { bundle } = loadMainBundle();
     const slice = bundle.story?.[0];
     expect(slice?.opening.beats.length).toBeGreaterThanOrEqual(3);
-    expect(slice?.threads.length).toBeGreaterThanOrEqual(6);
+    expect(slice?.threads.length).toBeGreaterThanOrEqual(10);
     // Bare suit, pressure suit, trench suit and fathom suit.
     expect(slice?.depths.map(({ to }) => to)).toEqual([28, 50, 140, 330]);
     // Nothing has to be found before anything else can be.
     expect(bundle.discoveries.filter((d) => d.prerequisites.length)).toEqual([]);
+    // Whatever tells part of the story belongs to one of the questions.
+    const known = new Set(
+      slice?.threads.flatMap(({ leads, also }) => [...leads.map((l) => l.discovery), ...also]),
+    );
+    const loose = bundle.discoveries.filter(
+      (d) => !d.deprecated && d.storyMoment && !known.has(d.id),
+    );
+    expect(loose.map((d) => d.id)).toEqual([]);
   });
 
   it('keeps opening beats and questions in British English and free of conclusions (Pillar 2)', () => {
