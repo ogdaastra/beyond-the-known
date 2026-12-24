@@ -1,0 +1,144 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "rcp_draught_suit",
+    "result": {
+      "item": "itm_draught_suit",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_leaning_spar",
+        "count": 5
+      },
+      {
+        "item": "itm_fathom_stone",
+        "count": 3
+      },
+      {
+        "item": "itm_abyss_floss",
+        "count": 4
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 2
+      }
+    ],
+    "group": "equipment",
+    "seconds": 5.5,
+    "power": 16,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_kiln_suit",
+    "result": {
+      "item": "itm_kiln_suit",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_kiln_hair",
+        "count": 6
+      },
+      {
+        "item": "itm_bladder_skin",
+        "count": 4
+      },
+      {
+        "item": "itm_hangwood",
+        "count": 4
+      },
+      {
+        "item": "itm_leaning_spar",
+        "count": 2
+      }
+    ],
+    "group": "equipment",
+    "seconds": 6,
+    "power": 18,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_still_suit",
+    "result": {
+      "item": "itm_still_suit",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_peacock_ore",
+        "count": 6
+      },
+      {
+        "item": "itm_brine_rose",
+        "count": 4
+      },
+      {
+        "item": "itm_kiln_hair",
+        "count": 3
+      },
+      {
+        "item": "itm_fathom_stone",
+        "count": 2
+      }
+    ],
+    "group": "equipment",
+    "seconds": 6.5,
+    "power": 20,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_vigil_lamp",
+    "result": {
+      "item": "itm_vigil_lamp",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_slow_pearl",
+        "count": 3
+      },
+      {
+        "item": "itm_spar_lens",
+        "count": 1
+      },
+      {
+        "item": "itm_lamp_tallow",
+        "count": 2
+      },
+      {
+        "item": "itm_power_cell",
+        "count": 1
+      }
+    ],
+    "group": "equipment",
+    "seconds": 4,
+    "power": 8,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_breath_bulb",
+    "result": {
+      "item": "itm_breath_bulb",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_bladder_skin",
+        "count": 2
+      },
+      {
+        "item": "itm_sand_lace",
+        "count": 1
+      }
+    ],
+    "group": "supplies",
+    "seconds": 1.8,
+    "power": 2,
+    "unlock": "materials"
+  }
+]

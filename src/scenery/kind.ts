@@ -20,8 +20,16 @@ export interface Spot {
   readonly broad: number;
   readonly patch: number;
   readonly tuft: number;
+  /** How much there is here of what this place lives on, from 0 to 1. Only some places say. */
+  readonly rich: number;
+  /** Metres to the nearest edge of brine, across the ground, and endless where there is none. */
+  readonly brim: number;
+  /** Metres to the middle of the nearest crack or worn track, and endless where there is none. */
+  readonly seam: number;
   /** Metres that the land climbs within a few steps of here. Stones come to rest below a climb. */
   readonly rise: () => number;
+  /** Metres that this stands above the ground round it: more than 0 on a crest, less in a crease. */
+  readonly crest: () => number;
 }
 
 export interface Kind {
@@ -37,6 +45,11 @@ export interface Kind {
   /** Shines at any hour. The rest wait for dark, or for deep water. */
   readonly always?: true;
   /**
+   * Share of its light that comes and goes with the wave that goes out from the heart of a place,
+   * again and again. Such a kind also leans away from the wave as it passes.
+   */
+  readonly keeps?: number;
+  /**
    * Stands upright, lies square to the ground, or hangs down the slope. The others need no ground:
    * they grow out of a cliff, hang from a roof of rock, or lie on still water.
    */
@@ -49,8 +62,11 @@ export interface Kind {
   readonly soft?: true;
   /** Neighbours are tinted alike, so that a stand of them changes colour from one end to the other. */
   readonly drifts?: true;
-  /** When a form that folds is folded: after dark, by day, in and out like breath, or near somebody. */
-  readonly folds?: 'dark' | 'day' | 'breath' | 'shy';
+  /**
+   * When a form that folds is folded: after dark, by day, in and out like breath, near somebody, or
+   * for as long as the wave takes that it `keeps` time with.
+   */
+  readonly folds?: 'dark' | 'day' | 'breath' | 'shy' | 'beat';
   /** Turned across the current, not at random. */
   readonly across?: true;
   readonly stone?: 'dry' | 'wet';
@@ -72,6 +88,8 @@ export interface Kind {
   readonly home?: readonly string[];
   /** Its own +X is turned to what shines in the middle of the hollow. */
   readonly faces?: 'heart';
+  /** Metres that it leaves free over the floor, for one that hangs from a roof. */
+  readonly headroom?: number;
   /** How far up a cliff it can grow, for one that hangs on a wall. */
   readonly climb?: number;
   /** Large enough to be missed from the reflection in the water. */
@@ -88,6 +106,16 @@ export interface Kind {
   readonly most: number;
   /** How likely it is to have taken here. */
   readonly chance: (spot: Spot) => number;
+  /**
+   * The same for the rock that it hangs from, by the metres that this juts out past the rock round
+   * it: more than 0 along an edge, and less in a crease.
+   */
+  readonly perch?: (jut: number) => number;
+  /**
+   * Grows in stands. Every one of them has to suit its own place, keeps some room to the others of its
+   * kind, and is smaller the less it suits. So a stand is thick in the middle and thins out.
+   */
+  readonly stands?: true;
 }
 
 export const between = (n: number, low: number, high: number, soft: number) =>

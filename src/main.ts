@@ -157,6 +157,7 @@ import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } f
 import { cityControls } from './city-controls';
 import { farControls } from './far-controls';
 import { soundingDangers } from './sounding-dangers';
+import { soundingGrowth, soundingOpen } from './sounding-growth';
 import { soundingLife } from './sounding-life';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
@@ -1410,7 +1411,7 @@ async function boot(): Promise<void> {
     const still = () => settings.values.reducedMotion;
     const surface = bundle.regions.filter(({ under }) => !under);
     const scenery = new Scenery({
-      open: [...keptOpen, ...cupPlaces.map((at) => ({ at, radius: 1.6 }))],
+      open: [...keptOpen, ...soundingOpen, ...cupPlaces.map((at) => ({ at, radius: 1.6 }))],
       built: () => [
         ...(habitats?.windows ?? []),
         // A hull has to be able to reach its clamps.
@@ -1424,15 +1425,22 @@ async function boot(): Promise<void> {
       },
       stone: (material) => finish?.(material, 'rock'),
       regionAt: (x, z) => regionOf(surface, x, 0, z)?.id,
-      hollow: {
-        id: 'the_hollow',
-        field: { minX: -400, maxX: 80, minZ: -176, maxZ: 320 },
-        sea: SEA,
-        top: TOP,
-        heart,
-        within: inHollow,
-        inside: () => realm?.inside ?? false,
-      },
+      hollows: [
+        {
+          id: 'the_hollow',
+          field: { minX: -400, maxX: 80, minZ: -176, maxZ: 320 },
+          sea: SEA,
+          top: TOP,
+          heart,
+          sun: 0.7,
+          within: inHollow,
+          inside: () => realm?.inside ?? false,
+        },
+        ...soundingGrowth(() => {
+          const { x, y, z } = render.camera.position;
+          return [x, y, z];
+        }),
+      ],
     });
     systems.push(
       scenery,
