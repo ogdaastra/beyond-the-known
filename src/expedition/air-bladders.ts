@@ -39,13 +39,13 @@ const SPENT = 0.34;
 /** As large as a person's arms go round, ribbed like a lantern, with light coming through the skin. */
 function floatModel(): BufferGeometry {
   const f = new Forge(0.16);
-  f.rock(0x6fae98, 0.6, { at: [0, 0.72, 0], scale: [0.92, 1.18, 0.92], tip: 0xe8ffee }, 3);
+  f.rock(0x2f6e5a, 0.6, { at: [0, 0.72, 0], scale: [0.92, 1.18, 0.92], tip: 0xa4dcbc }, 3);
   for (let k = 0; k < 5; k++)
-    f.hoop(0x3f7a62, 0.602, 0.018, 28, {
+    f.hoop(0x1f4a3a, 0.602, 0.02, 28, {
       at: [0, 0.72, 0],
       turn: [0, (k * Math.PI) / 5, 0],
       scale: [0.92, 1.18, 0.92],
-      tip: 0xb4e4c8,
+      tip: 0x6fae8c,
       grain: 0.04,
     });
   // The neck it is breathed from, drawn shut like a purse.
@@ -100,7 +100,7 @@ export class AirBladders implements GameSystem {
   private readonly release = new Map<EntityId, Unsubscribe>();
   private readonly all: Bladder[];
   private readonly shapes = [floatModel(), ropeModel(), rootModel()] as const;
-  private readonly skin = new MeshLambertMaterial({ vertexColors: true, emissive: 0x2f5a48 });
+  private readonly skin = new MeshLambertMaterial({ vertexColors: true, emissive: 0x10261e });
   private readonly bark = new MeshLambertMaterial({ vertexColors: true });
   private readonly floats: InstancedMesh;
   private readonly ropes: InstancedMesh;
