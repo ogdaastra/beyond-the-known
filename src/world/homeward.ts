@@ -6,6 +6,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { cradle } from './hollow/plan';
 import { Stonework } from './stonework';
 import type { StreamedWorld } from './world';
 
@@ -22,6 +23,11 @@ export const returnCradle: Cradle = {
 export const courtCradle: Cradle = {
   target: entityId('city_return_cradle'),
   position: [180, 25.05, 115.4],
+};
+/** On the ring in the hollow. */
+export const ringCradle: Cradle = {
+  target: entityId('hollow_return_cradle'),
+  position: [cradle.at[0], cradle.at[1] + 0.95, cradle.at[2]],
 };
 
 // The return is optional. Keep the swim and the long way home available.
@@ -41,11 +47,11 @@ export function mountReturn(
     hold: (moving: boolean) => void;
   },
 ) {
-  const cradle = new Stonework();
+  const stonework = new Stonework();
   const blue = 0x153148,
     gold = 0xf0aa5f,
     opal = 0x94fffa;
-  cradle.add(
+  stonework.add(
     position,
     0,
     [
@@ -59,7 +65,7 @@ export function mountReturn(
     ],
     12,
   );
-  cradle.add(
+  stonework.add(
     position,
     0,
     [
@@ -70,13 +76,13 @@ export function mountReturn(
     8,
   );
   for (const side of [-1, 1])
-    cradle.add(position, (side * Math.PI) / 2, [
+    stonework.add(position, (side * Math.PI) / 2, [
       [-0.73, 0.46, 0.14, 0.16, blue],
       [-0.1, 0.72, 0.14, 0.16, gold],
       [0.52, 0.67, 0.12, 0.12, opal],
       [1.1, 0.18, 0.04, 0.04, gold],
     ]);
-  const stand = cradle.build('homeward');
+  const stand = stonework.build('homeward');
   if (!stand) throw new Error('Missing return');
   stand.mesh.material.emissive.setHex(0x205455);
   stand.mesh.material.color.setRGB(3, 5, 6);
@@ -132,7 +138,7 @@ export function mountReturn(
     }
   };
   const focus = bus.on('interaction:focus-changed', ({ target }) => {
-    if (target === returnTarget) notify('Return to the landing');
+    if (target === returnTarget && remove) notify('Return to the landing');
   });
   const use = bus.on('interaction:performed', ({ target, verb }) => {
     if (target === returnTarget && verb === 'use' && remove && !busy) void travel();

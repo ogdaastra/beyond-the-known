@@ -52,7 +52,7 @@ const bundle: Pick<ContentBundle, 'items' | 'recipes' | 'vehicles' | 'deposits' 
 };
 
 /** Keel iron on the first terrace, and the seat of a suit that stands in front of it. */
-const SEAM: Vec3 = [-35.2, -81, -276.4];
+const SEAM: Vec3 = [-32.9, -81, -288.8];
 const DT = 1 / 60;
 
 /** Nobody walks about in a suit. Its own keys are read by itself. */

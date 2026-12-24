@@ -4,21 +4,22 @@ import { gunzipSync } from 'node:zlib';
 import { readTile } from '../../../src/world/terrain/decode';
 import { Ground } from '../../../src/world/terrain/ground';
 import type { Kind } from '../../../src/world/terrain/tile-file';
+import { TILE } from '../world';
 
 const tiles = join(import.meta.dirname, '../../../public/streamed');
 
-/** The land as the game will load it, all of it at once. */
-export async function readLand(): Promise<Ground> {
+/** The land as the game will load it: all of it at once, or only what is within reach of a place. */
+export async function readLand(near?: readonly [x: number, z: number], reach = 0): Promise<Ground> {
   const ground = new Ground();
   for (const file of readdirSync(tiles)) {
-    const name = /^land_([ew])(\d+)_([ns])(\d+)\.bin$/.exec(file);
+    const name = /^(?:land|under)_([ew])(\d+)_([ns])(\d+)\.bin$/.exec(file);
     if (!name) continue;
-    const [, west, x, north, z] = name;
-    ground.add(
-      Number(x) * (west === 'w' ? -1 : 1),
-      Number(z) * (north === 'n' ? -1 : 1),
-      await readTile(gunzipSync(readFileSync(join(tiles, file))), false),
-    );
+    const [, west, east, north, south] = name;
+    const x = Number(east) * (west === 'w' ? -1 : 1);
+    const z = Number(south) * (north === 'n' ? -1 : 1);
+    if (near && near.some((at, i) => Math.abs(((i ? z : x) + 0.5) * TILE - at) > TILE / 2 + reach))
+      continue;
+    ground.add(x, z, await readTile(gunzipSync(readFileSync(join(tiles, file))), false));
   }
   return ground;
 }

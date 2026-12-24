@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { SEA, within } from '../../src/world/hollow/plan';
 import { readTile } from '../../src/world/terrain/decode';
 
 /**
@@ -10,10 +11,10 @@ import { readTile } from '../../src/world/terrain/decode';
  */
 
 const tiles = join(import.meta.dirname, '../../public/streamed');
-const WEST = -512,
-  NORTH = -384,
-  WIDE = 896,
-  DEEP = 768;
+const WEST = -768,
+  NORTH = -768,
+  WIDE = 1536,
+  DEEP = 1536;
 /** An odd offset, so that few columns fall on the edge between two faces. */
 const OFF = 0.413;
 
@@ -34,9 +35,9 @@ async function columns() {
   // Every crossing of a column with a face: how high, how flat, and which column. There are millions,
   // so they are kept in plain rows of numbers, and each points at the one before it in its column.
   let [high, tilt, before] = [
-    new Float64Array(2 ** 21),
-    new Float64Array(2 ** 21),
-    new Int32Array(2 ** 21),
+    new Float64Array(2 ** 23),
+    new Float64Array(2 ** 23),
+    new Int32Array(2 ** 23),
   ];
   let many = 0;
   const last = new Int32Array(WIDE * DEEP).fill(-1);
@@ -45,7 +46,7 @@ async function columns() {
     return into;
   };
   for (const file of readdirSync(tiles)) {
-    const name = /^land_([ew])(\d+)_([ns])(\d+)\.bin$/.exec(file);
+    const name = /^(?:land|under)_([ew])(\d+)_([ns])(\d+)\.bin$/.exec(file);
     if (!name) continue;
     const [, west, i, north, k] = name;
     const tx = Number(i) * (west === 'w' ? -128 : 128) - WEST - OFF,
@@ -124,9 +125,20 @@ export async function survey(landing: readonly [x: number, y: number, z: number]
   const home = new Int32Array(count);
   for (let c = 0; c < WIDE * DEEP; c++) home.fill(c, starts[c], starts[c + 1]);
 
+  /** The water that lies over each floor, or would if it were lower. The hollow has a sea of its own. */
+  const sea = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const c = home[i] ?? 0,
+      y = floor(i);
+    if (y < 0 && within([(c % WIDE) + WEST + OFF, y + 0.5, Math.floor(c / WIDE) + NORTH + OFF]))
+      sea[i] = SEA;
+  }
+
   /** Whether somebody at `a` can get to `b` in the next column. */
   function passes(a: number, b: number): boolean {
-    const [fa, ra, fb, rb] = [floor(a), roof(a), floor(b), roof(b)];
+    // Every height is over the water that is there.
+    const level = sea[a] ?? 0;
+    const [fa, ra, fb, rb] = [floor(a) - level, roof(a) - level, floor(b) - level, roof(b) - level];
     if (rb - fb < ROOM || ra - fa < ROOM) return false;
     const gap = Math.min(ra, rb) - Math.max(fa, fb);
     if (fa < AFLOAT) {
@@ -216,14 +228,40 @@ export async function survey(landing: readonly [x: number, y: number, z: number]
     /** Places to stand that nobody can get to. */
     missed: (least: number) =>
       hollows((i) => there[i] === 0 && flat(i) > 0.7 && roof(i) - floor(i) >= 1.3, least),
-    /** Whether somebody can come within `near` metres of this point, and go home again. */
-    reaches(x: number, y: number, z: number, near = 2.5): boolean {
+    /** Every floor there is, for a chart: whether it can be reached, and whether it can be left. */
+    each(
+      visit: (
+        x: number,
+        z: number,
+        floor: number,
+        roof: number,
+        there: boolean,
+        back: boolean,
+      ) => void,
+    ) {
+      for (let i = 0; i < count; i++) {
+        const c = home[i] ?? 0;
+        visit(
+          (c % WIDE) + WEST + OFF,
+          Math.floor(c / WIDE) + NORTH + OFF,
+          floor(i),
+          roof(i),
+          there[i] === 1,
+          back[i] === 1,
+        );
+      }
+    },
+    /** Whether somebody can come within `near` metres of this point, and `tall` metres above or below, and go home again. */
+    reaches(x: number, y: number, z: number, near = 2.5, tall = 2.6): boolean {
       for (let dz = -near; dz <= near; dz++)
         for (let dx = -near; dx <= near; dx++) {
           const i = under(x + dx, y + 0.6, z + dz);
           if (i < 0 || !there[i] || !back[i]) continue;
           // In the sea they can come to it from above.
-          if (Math.abs(floor(i) - y) < 2.6 || (y < 0 && roof(i) > y && floor(i) < y + 1))
+          if (
+            Math.abs(floor(i) - y) < tall ||
+            (y < (sea[i] ?? 0) && roof(i) > y && floor(i) < y + 1)
+          )
             return true;
         }
       return false;

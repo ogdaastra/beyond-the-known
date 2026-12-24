@@ -3,6 +3,7 @@
  *
  *   npx tsx tools/terrain/bake.ts            everything
  *   npx tsx tools/terrain/bake.ts 0,0 -1,0   only carve these tiles again, then join and finish all
+ *                                            (0,0,under is the tile that lies below 0,0)
  *   … --rough                                stop before the finish, to look at the shapes alone
  *   … --quick                                finish only the tiles named, and leave the light as it is
  */
@@ -15,18 +16,23 @@ import { gzipSync } from 'node:zlib';
 import { dampness } from './damp';
 import { joinUp, readColumns, solidAt, topOf, type Columns } from './join';
 import { land } from './land';
+import { touches } from './land/hollow';
 import { openAir } from './light';
 import { finish, type Report } from './skin';
 import { cache, carve, save, voxelFile } from './voxels';
-import { TILE } from './world';
+import { nameOf, TILE, type Tile } from './world';
 
 const out = join(import.meta.dirname, '../../public/streamed');
-const nameOf = (x: number, z: number) =>
-  `land_${x < 0 ? 'w' : 'e'}${Math.abs(x)}_${z < 0 ? 'n' : 's'}${Math.abs(z)}.bin`;
+const fileOf = ({ x, z, under }: Tile) =>
+  `${under ? 'under' : 'land'}_${x < 0 ? 'w' : 'e'}${Math.abs(x)}_${z < 0 ? 'n' : 's'}${Math.abs(z)}.bin`;
 /** Metres between the points of the coarse chart of open air. */
 const AIR = 4;
-const AIR_LOW = -64,
-  AIR_HIGH = 128;
+/** The charts: the open land, and the hollow that lies under it. */
+const CHARTS = {
+  over: { file: 'air.bin', low: -64, high: 128 },
+  under: { file: 'air_under.bin', low: -272, high: 8 },
+} as const;
+type Chart = keyof typeof CHARTS;
 
 /** How open the air is here, up to 255. Below zero is rock, which takes after the air beside it. */
 function airAt(columns: Columns, x: number, y: number, z: number): number {
@@ -39,8 +45,12 @@ function airAt(columns: Columns, x: number, y: number, z: number): number {
 
 interface Job {
   readonly step: 'carve' | 'finish' | 'air';
-  readonly tiles: readonly (readonly [number, number])[];
+  /** By name. */
+  readonly tiles: readonly string[];
+  readonly chart?: Chart;
 }
+const named = (names: readonly string[]) =>
+  names.flatMap((name) => land.tiles.filter((tile) => nameOf(tile) === name));
 
 /** Gives the points inside rock the light of the air next to them, so that no wall draws it down. */
 function spread(chart: Int16Array, wide: number, deep: number): Uint8Array {
@@ -64,50 +74,53 @@ function spread(chart: Int16Array, wide: number, deep: number): Uint8Array {
   return Uint8Array.from(from, (value) => (value < 0 ? 0 : value));
 }
 
-async function work({ step, tiles }: Job): Promise<unknown> {
+async function work({ step, tiles, chart = 'over' }: Job): Promise<unknown> {
   if (step === 'carve') {
-    for (const [x, z] of tiles) {
-      const tile = land.tiles.find((t) => t.x === x && t.z === z);
-      if (tile) save(x, z, carve(land, tile));
-    }
+    for (const tile of named(tiles)) save(tile, carve(land, tile));
     return null;
   }
   const columns = readColumns();
   if (step === 'air') {
+    const { low, high } = CHARTS[chart];
     const parts: Record<string, number[]> = {};
-    for (const [x, z] of tiles) {
+    for (const tile of named(tiles)) {
+      const { x, z } = tile;
       const values: number[] = [];
-      for (let y = AIR_LOW; y < AIR_HIGH; y += AIR)
+      for (let y = low; y < high; y += AIR)
         for (let k = 0; k < TILE; k += AIR)
           for (let i = 0; i < TILE; i += AIR)
             values.push(
               airAt(columns, x * TILE + i + AIR / 2, y + AIR / 2, z * TILE + k + AIR / 2),
             );
-      parts[`${x},${z}`] = values;
+      parts[nameOf(tile)] = values;
     }
     return parts;
   }
   const damp = dampness(columns);
   const reports: Record<string, Report> = {};
-  for (const [x, z] of tiles)
-    reports[`${x},${z}`] = await finish(land, columns, damp, x, z, join(out, nameOf(x, z)));
+  for (const tile of named(tiles))
+    reports[nameOf(tile)] = await finish(land, columns, damp, tile, join(out, fileOf(tile)));
   return reports;
 }
 
-async function share(step: Job['step'], tiles: Job['tiles']): Promise<Record<string, unknown>> {
+async function share(
+  step: Job['step'],
+  tiles: Job['tiles'],
+  chart: Chart = 'over',
+): Promise<Record<string, unknown>> {
   const all: Record<string, unknown> = {};
   const waiting = [...tiles];
   await Promise.all(
     Array.from({ length: Math.min(availableParallelism(), tiles.length) }, async () => {
       for (let next = waiting.shift(); next; next = waiting.shift()) {
-        const job: Job = { step, tiles: [next] };
+        const job: Job = { step, tiles: [next], chart };
         const result = await new Promise((resolve, reject) => {
           const child = fork(fileURLToPath(import.meta.url), [], {
             env: { ...process.env, BAKE: JSON.stringify(job) },
           });
           child.on('message', resolve);
           child.on('exit', (code) => {
-            if (code) reject(new Error(`${step} failed on ${next.join()}`));
+            if (code) reject(new Error(`${step} failed on ${next}`));
             else resolve(null);
           });
         });
@@ -128,17 +141,17 @@ if (given) {
     console.log(`${((performance.now() - begun) / 1000).toFixed(1)} s  ${text}`);
   };
   mkdirSync(cache, { recursive: true });
-  const every = land.tiles.map(({ x, z }) => [x, z] as const);
-  const asked = process.argv.slice(2).filter((arg) => /^-?\d+,-?\d+$/.test(arg));
-  const exists = (x: number, z: number) => {
+  const every = land.tiles.map(nameOf);
+  const asked = process.argv.slice(2).filter((arg) => /^-?\d+,-?\d+(,under)?$/.test(arg));
+  const exists = (tile: Tile) => {
     try {
-      return statSync(voxelFile(x, z)).size > 0;
+      return statSync(voxelFile(tile)).size > 0;
     } catch {
       return false;
     }
   };
   const again = asked.length
-    ? every.filter(([x, z]) => asked.includes(`${x},${z}`) || !exists(x, z))
+    ? land.tiles.filter((tile) => asked.includes(nameOf(tile)) || !exists(tile)).map(nameOf)
     : every;
   await share('carve', again);
   log(`carved ${again.length} tiles`);
@@ -146,9 +159,10 @@ if (given) {
   log('joined up');
   if (!process.argv.includes('--rough')) {
     mkdirSync(out, { recursive: true });
-    const wanted = new Set(every.map(([x, z]) => nameOf(x, z)));
+    const wanted = new Set(land.tiles.map(fileOf));
+    const charts = new Set<string>(Object.values(CHARTS).map(({ file }) => file));
     for (const file of readdirSync(out))
-      if (file.endsWith('.bin') && !wanted.has(file) && file !== 'air.bin') rmSync(join(out, file));
+      if (file.endsWith('.bin') && !wanted.has(file) && !charts.has(file)) rmSync(join(out, file));
     const quick = process.argv.includes('--quick');
     const reports = (await share('finish', quick ? again : every)) as Record<string, Report>;
     for (const [key, { corners }] of Object.entries(reports))
@@ -164,39 +178,67 @@ if (given) {
     }
     log(`finished: ${totals.join(' / ')} triangles, ${(bytes / 1024).toFixed(0)} kB`);
     if (quick) process.exit(0);
-    const parts = (await share('air', every)) as Record<string, number[]>;
-    const xs = every.map(([x]) => x),
-      zs = every.map(([, z]) => z);
-    const x0 = Math.min(...xs),
-      z0 = Math.min(...zs);
-    const n = TILE / AIR;
-    const wide = (Math.max(...xs) + 1 - x0) * n,
-      deep = (Math.max(...zs) + 1 - z0) * n,
-      tall = (AIR_HIGH - AIR_LOW) / AIR;
-    const chart = new Int16Array(wide * deep * tall).fill(255);
-    for (const [x, z] of every) {
-      const part = parts[`${x},${z}`] ?? [];
-      for (let j = 0; j < tall; j++)
-        for (let k = 0; k < n; k++)
-          for (let i = 0; i < n; i++)
-            chart[(j * deep + (z - z0) * n + k) * wide + (x - x0) * n + i] =
-              part[(j * n + k) * n + i] ?? 255;
+    /** Puts the charts of some tiles together into one box, and gives where that is. */
+    async function sketch(tiles: readonly Tile[], kind: Chart) {
+      const { file, low, high } = CHARTS[kind];
+      const parts = (await share('air', tiles.map(nameOf), kind)) as Record<string, number[]>;
+      const xs = tiles.map(({ x }) => x),
+        zs = tiles.map(({ z }) => z);
+      const x0 = Math.min(...xs),
+        z0 = Math.min(...zs);
+      const n = TILE / AIR;
+      const wide = (Math.max(...xs) + 1 - x0) * n,
+        deep = (Math.max(...zs) + 1 - z0) * n,
+        tall = (high - low) / AIR;
+      // Off the chart it is open above the ground, and solid under it.
+      const chart = new Int16Array(wide * deep * tall).fill(kind === 'over' ? 255 : -1);
+      for (const tile of tiles) {
+        const { x, z } = tile;
+        const part = parts[nameOf(tile)] ?? [];
+        for (let j = 0; j < tall; j++)
+          for (let k = 0; k < n; k++)
+            for (let i = 0; i < n; i++)
+              chart[(j * deep + (z - z0) * n + k) * wide + (x - x0) * n + i] =
+                part[(j * n + k) * n + i] ?? 255;
+      }
+      const packed = gzipSync(spread(chart, wide, deep), { level: 9 });
+      writeFileSync(join(out, file), packed);
+      log(`charted the air ${kind} the ground: ${(packed.byteLength / 1024).toFixed(0)} kB`);
+      return {
+        file,
+        min: [x0 * TILE, low, z0 * TILE],
+        size: [wide, tall, deep],
+        pitch: AIR,
+      };
     }
-    const packed = gzipSync(spread(chart, wide, deep), { level: 9 });
-    writeFileSync(join(out, 'air.bin'), packed);
-    log(`charted the open air: ${(packed.byteLength / 1024).toFixed(0)} kB`);
+    const top = land.tiles.filter(({ under }) => !under);
+    const beneath = land.tiles.filter(({ x, z }) =>
+      touches(x * TILE, z * TILE, (x + 1) * TILE, (z + 1) * TILE),
+    );
+    const inHall = beneath.filter(
+      (tile, i) =>
+        tile.x >= -4 &&
+        tile.z >= -2 &&
+        beneath.findIndex(({ x, z }) => x === tile.x && z === tile.z) === i,
+    );
+    const air = await sketch(top, 'over'),
+      airUnder = await sketch(inHall, 'under');
+    /** Nothing of it shows from far off. */
+    const sunk = ({ high }: Tile) => high < -8;
     writeFileSync(
       join(out, 'world.json'),
       JSON.stringify(
         {
           start: 'arrival_basin',
-          tiles: every.map(([x, z]) => ({ x, z, file: nameOf(x, z) })),
-          air: {
-            file: 'air.bin',
-            min: [x0 * TILE, AIR_LOW, z0 * TILE],
-            size: [wide, tall, deep],
-            pitch: AIR,
-          },
+          tiles: land.tiles.map((tile) => ({
+            x: tile.x,
+            z: tile.z,
+            file: fileOf(tile),
+            ...(tile.under && { under: true }),
+            ...(!tile.under && sunk(tile) && { deep: true }),
+          })),
+          air,
+          airUnder,
           water: land.water,
         },
         null,

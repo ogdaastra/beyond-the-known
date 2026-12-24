@@ -28,12 +28,14 @@ export const shared = () => ({
   /** How dark it is, from 0 to 1. */
   growDark: { value: 0 },
   growSun: { value: 1 },
+  /** Level of the sea that this place goes by. There is another one under the land. */
+  growSea: { value: 0 },
 });
 export type Shared = ReturnType<typeof shared>;
 
 const pose = `
   attribute vec2 living; // How far this point gives, and its own light.
-  uniform float growTime, growReach, growDark;
+  uniform float growTime, growReach, growDark, growSea;
   #ifdef GROW_GIVES
     uniform float growDrifts;
   #endif
@@ -74,7 +76,7 @@ const move = `
       float tall2 = dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz);
       float tall = sqrt(tall2);
       vec2 push;
-      if (foot.y < -0.4) {
+      if (foot.y < growSea - 0.4) {
         // The sea leans on everything at once and lets it back.
         float swell = growTime * 0.9 - dot(foot.xz, growWind.xy) * 0.16;
         push = growWind.xy * (0.34 * sin(swell) + 0.12) + vec2(-growWind.y, growWind.x)
@@ -121,15 +123,19 @@ const move = `
       vColor.rgb *= mix(growTintA, growTintB, tint);
       growGlow = 0.0;
       if (growLight != vec3(0.0)) {
-        float depth = max(0.0, -foot.y);
+        float depth = max(0.0, growSea - foot.y);
         float hour = max(max(growDark, smoothstep(7.0, 24.0, depth)), growAlways);
         float breath = 0.82 + 0.18 * sin(tint * 40.0 + growTime * 0.8);
-        growGlow = living.y * hour * breath * (1.0 + 0.16 * depth);
+        growGlow = living.y * hour * breath;
+        // What is not made for the dark is lost in the water sooner than it should be.
+        #ifndef SEA_OWN_LAMPS
+          growGlow *= 1.0 + 0.16 * depth;
+        #endif
       }
     #endif
     #ifdef GROW_HALO
       // Light on the ground, only at the hours when what stands on it is shining.
-      vColor.a *= shown * max(growDark, smoothstep(7.0, 24.0, -foot.y))
+      vColor.a *= shown * max(growDark, smoothstep(7.0, 24.0, growSea - foot.y))
         * (0.86 + 0.14 * sin(fract(lot * 7.31) * 40.0 + growTime * 0.8));
     #endif
   }
@@ -245,6 +251,7 @@ export function skin(kind: Kind, all: Shared): MeshLambertMaterial {
       GROW_THIN: '',
       ...(kind.folds && { GROW_FOLDS: '' }),
     };
+  if (kind.deep) material.defines['SEA_OWN_LAMPS'] = '';
   material.userData['reach'] = reach;
   dress(
     material,

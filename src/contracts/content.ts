@@ -40,7 +40,15 @@ export const regionDefinitionSchema = z
     /** Player-facing name. Keep it spoiler-safe. */
     name: z.string().min(1).max(60),
     biome: stableIdSchema,
+    /** Nothing of the region is outside this box. With no patches, it is the whole shape of it. */
     bounds: z.object({ min: vec3Schema, max: vec3Schema }),
+    /** Round patches that it is made of, as [x, z, radius]. A place belongs to the nearest region. */
+    patches: z
+      .array(z.tuple([z.number(), z.number(), z.number().positive()]))
+      .min(1)
+      .optional(),
+    /** Lies below the others, and owns whatever is inside its patches there. */
+    under: z.boolean().optional(),
     adjacent: z.array(stableIdSchema).default([]),
     spawn: vec3Schema.optional(),
     /** Audio cue for the region's ambience bed. */
@@ -79,7 +87,7 @@ export type FieldMotif = z.infer<typeof fieldMotifSchema>;
 export const storyMomentSchema = z
   .object({
     kind: storyMomentKindSchema,
-    chapter: z.number().int().min(1).max(6),
+    chapter: z.number().int().min(1).max(8),
     order: z.number().int().min(1),
     /** Three scale degrees shared by the site's light and music. */
     motif: fieldMotifSchema.optional(),
@@ -104,8 +112,8 @@ export const discoveryDefinitionSchema = z
     observation: z.string().min(1),
     trigger: discoveryTriggerSchema,
     location: z.object({ position: vec3Schema, radius: z.number().positive() }).optional(),
-    /** Optional chapter index (1–6) for chaptered journal organisation. */
-    chapter: z.number().int().min(1).max(6).optional(),
+    /** Optional chapter index (1–8) for chaptered journal organisation. */
+    chapter: z.number().int().min(1).max(8).optional(),
     /** Optional authored story moment presented when this route site is experienced. */
     storyMoment: storyMomentSchema.optional(),
     /** Author-facing links used by graph validation and editors. Never shown as "these connect". */
@@ -237,6 +245,12 @@ export const creatureHabitSchema = z.enum([
   'rides_warm_air',
   /** Comes up out of deep water at night, and follows the one in front round the stones. */
   'circles_at_night',
+  /** Enormous, and mostly a curtain. Goes round the deep at one level, and folds on the beat. */
+  'strains_water',
+  /** Hangs under a bag of gas. Comes down to feed, and blows itself up to get away. */
+  'lofts',
+  /** Very small, winged and lit. Comes to look at anybody who stands still. */
+  'keeps_evening',
 ]);
 export type CreatureHabit = z.infer<typeof creatureHabitSchema>;
 
@@ -342,7 +356,7 @@ export const goalStepSchema = z
   .object({
     id: stableIdSchema,
     order: z.number().int().min(1),
-    chapter: z.number().int().min(1).max(6),
+    chapter: z.number().int().min(1).max(8),
     region: stableIdSchema,
     /** On-screen investigation line: what to look into next, never a conclusion. */
     prompt: z.string().min(1).max(140),
@@ -354,7 +368,7 @@ export type GoalStep = z.infer<typeof goalStepSchema>;
 
 export const chapterDefinitionSchema = z
   .object({
-    number: z.number().int().min(1).max(6),
+    number: z.number().int().min(1).max(8),
     id: stableIdSchema,
     title: z.string().min(1).max(60),
     summary: z.string().min(1).max(200),
@@ -407,6 +421,17 @@ export const revelationStagingSchema = z
   .strict();
 export type RevelationStaging = z.infer<typeof revelationStagingSchema>;
 
+/** What is shown once one of the two last mechanisms has been worked. */
+export const endingSchema = z
+  .object({
+    puzzle: stableIdSchema,
+    title: z.string().min(1).max(40),
+    beats: z.array(openingBeatSchema).min(2).max(9),
+    spoilerTier: spoilerTierSchema,
+  })
+  .strict();
+export type Ending = z.infer<typeof endingSchema>;
+
 export const storySliceSchema = z
   .object({
     ...base,
@@ -424,6 +449,7 @@ export const storySliceSchema = z
     goals: z.array(goalStepSchema).min(1),
     equipmentGrants: z.array(equipmentGrantSchema).default([]),
     revelation: revelationStagingSchema.optional(),
+    endings: z.array(endingSchema).optional(),
     spoilerTier: spoilerTierSchema,
   })
   .strict();
@@ -588,7 +614,7 @@ export const recipeDefinitionSchema = z
      */
     unlock: z.enum(['start', 'materials', 'blueprint']),
     /** How many separate plates a `blueprint` recipe is pieced together from. */
-    fragments: z.number().int().min(1).max(6).optional(),
+    fragments: z.number().int().min(1).max(8).optional(),
     /** Made only at this kind of bench. Any fabricator will do when it is left out. */
     station: z.enum(['galley']).optional(),
   })
@@ -747,7 +773,7 @@ export const vehicleDefinitionSchema = z
     stages: z.array(vehicleStageSchema).max(5).optional(),
     /** As for recipes. */
     unlock: z.enum(['start', 'materials', 'blueprint']),
-    fragments: z.number().int().min(1).max(6).optional(),
+    fragments: z.number().int().min(1).max(8).optional(),
     /** Metres of water the bare hull is rated for. */
     depth: z.number().positive().max(2000),
     /** Metres per second at cruise. */

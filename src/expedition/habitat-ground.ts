@@ -64,8 +64,8 @@ export function keepOpen(
     ...others,
     ...content.discoveries.flatMap(({ location, deprecated }) => {
       if (!location || deprecated) return [];
-      const [x, , z] = location.position;
-      return [{ at: [x, z] as const, radius: 2.6 }];
+      const [x, y, z] = location.position;
+      return [{ at: [x, z] as const, y, radius: 2.6 }];
     }),
     ...(content.salvage ?? []).map(({ at }) => ({
       at,

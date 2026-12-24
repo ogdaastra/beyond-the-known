@@ -12,8 +12,15 @@ export type Water =
 
 /** Metres between soundings, and the chart that they are taken over. */
 const STEP = 4;
-const [WEST, NORTH, EAST, SOUTH] = [-512, -384, 512, 384] as const;
+const [WEST, NORTH, EAST, SOUTH] = [-768, -768, 768, 768] as const;
 const [WIDE, HIGH] = [(EAST - WEST) / STEP, (SOUTH - NORTH) / STEP] as const;
+/** The same for whoever draws it: its north-west corner, and how many metres it is across. */
+export const CHARTED = {
+  west: WEST,
+  north: NORTH,
+  wide: EAST - WEST,
+  deep: SOUTH - NORTH,
+} as const;
 /** An odd offset, so that few soundings fall on the edge between two faces of the land. */
 const OFF = 0.413;
 
@@ -61,7 +68,7 @@ export class Anchorages {
 
   /**
    * Takes some more soundings, and goes round again for places that were not loaded. Four thousand
-   * take about two milliseconds, and twelve such calls cover the chart. Returns whether it has.
+   * take about two milliseconds, and thirty-six such calls cover the chart. Returns whether it has.
    */
   survey(soundings = 4096): boolean {
     const { depths } = this;

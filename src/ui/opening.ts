@@ -1,18 +1,60 @@
-import { audioCueId, type GameServices } from '../contracts';
+import { audioCueId, type GameServices, type OpeningBeat, type PuzzleId } from '../contracts';
 import './opening.css';
 
-export function showOpening(
+interface Reel {
+  readonly lines: readonly OpeningBeat[];
+  /** What it is, said over each page. */
+  readonly title: string;
+  /** What the last button says, and the one that leaves early. */
+  readonly end: string;
+  readonly skip: string;
+  /** One sound for each page. */
+  readonly cues: readonly (string | undefined)[];
+  readonly score?: { readonly cue: string; readonly caption: string };
+}
+
+export function showOpening(root: HTMLElement, services: GameServices, captions: boolean): void {
+  show(root, services, captions, {
+    lines: services.content.bundle.story?.[0]?.opening.beats ?? [],
+    title: 'Arrival',
+    end: 'Explore',
+    skip: 'Skip opening',
+    cues: ['range_hum', undefined, 'shelf_water'],
+    score: { cue: 'score_opening', caption: 'Music · piano over a low swell.' },
+  });
+}
+/** What follows from one of the two last things that can be done. The game goes on after it. */
+export function showEnding(
   root: HTMLElement,
-  { clock, bus, content, audio }: GameServices,
+  services: GameServices,
   captions: boolean,
+  puzzle: PuzzleId,
 ): void {
-  const lines = content.bundle.story?.[0]?.opening.beats;
-  if (!lines?.length) return;
-  const cues = ['range_hum', undefined, 'shelf_water'];
+  const ending = services.content.bundle.story?.[0]?.endings?.find(
+    (each) => each.puzzle === puzzle,
+  );
+  if (!ending) return;
+  show(root, services, captions, {
+    lines: ending.beats,
+    title: ending.title,
+    end: 'Go on',
+    skip: 'Skip',
+    cues: [],
+    score: { cue: 'score_opening', caption: 'Music · piano over a low swell.' },
+  });
+}
+
+function show(
+  root: HTMLElement,
+  { clock, bus, audio }: GameServices,
+  captions: boolean,
+  { lines, title, end, skip: leave, cues, score }: Reel,
+): void {
+  if (!lines.length) return;
   const paused = clock.paused;
   const film = document.createElement('dialog');
   film.className = 'opening';
-  film.setAttribute('aria-label', 'Opening');
+  film.setAttribute('aria-label', title === 'Arrival' ? 'Opening' : title);
   const panel = document.createElement('section');
   const page = document.createElement('small');
   const heading = document.createElement('h2');
@@ -28,11 +70,11 @@ export function showOpening(
   auto.setAttribute('aria-pressed', 'false');
   const back = document.createElement('button');
   const skip = document.createElement('button');
-  skip.textContent = 'Skip opening';
+  skip.textContent = leave;
   back.textContent = 'Previous';
   panel.append(words, next, back, auto, skip);
   film.append(panel);
-  const music = audio.play(audioCueId('score_opening'));
+  const music = score && audio.play(audioCueId(score.cue));
   let step = 0;
   let timer = 0;
   let sound: ReturnType<GameServices['audio']['play']> = null;
@@ -65,10 +107,10 @@ export function showOpening(
       finish();
       return;
     }
-    page.textContent = `Arrival   /   0${step + 1}   —   0${lines.length}`;
+    page.textContent = `${title}   /   0${step + 1}   —   0${lines.length}`;
     heading.textContent = text.heading ?? '';
     line.textContent = text.text;
-    next.textContent = step === lines.length - 1 ? 'Explore' : 'Next';
+    next.textContent = step === lines.length - 1 ? end : 'Next';
     back.hidden = step === 0;
     film.dataset['step'] = String(step);
     next.focus();
@@ -76,7 +118,7 @@ export function showOpening(
     const cue = cues[step];
     sound = cue ? audio.play(audioCueId(cue)) : null;
     note.textContent = captions
-      ? [step === 0 && music ? 'Music · piano over a low swell.' : '', text.caption]
+      ? [step === 0 && music ? score.caption : '', text.caption]
           .filter(Boolean)
           .map((caption) => '♪ ' + String(caption))
           .join('  ')

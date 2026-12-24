@@ -1,0 +1,41 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "struct_expanse_brink_pylon",
+    "name": "Pylon at the Brink",
+    "region": "drowned_expanse",
+    "position": [-64, -71, -303],
+    "discoveries": ["expanse_abyssal_pylon_heads", "expanse_steward_diving_alcove"],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_expanse_middle_pylon",
+    "name": "Pylon With Two Bells",
+    "region": "drowned_expanse",
+    "position": [-124, -132, -388],
+    "discoveries": [
+      "expanse_pressure_bell_valves",
+      "expanse_tension_anchor_collars",
+      "expanse_silt_weaver_rims"
+    ],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_expanse_root_vault",
+    "name": "Vault at the Foot of the Wall",
+    "region": "drowned_expanse",
+    "position": [-120, -312, -346],
+    "discoveries": [
+      "expanse_fused_pillow_basalt",
+      "expanse_crystalline_core_roots",
+      "expanse_accretion_sequence_table",
+      "expanse_shell_curvature_glyphs",
+      "expanse_root_beat_offset",
+      "expanse_seabed_gravity_hold",
+      "expanse_abyssal_harmonic_gate"
+    ],
+    "spoilerTier": 3
+  }
+]

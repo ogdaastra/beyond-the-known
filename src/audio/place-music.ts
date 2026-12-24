@@ -69,6 +69,28 @@ const voices: Record<string, Voice> = {
     rate: 0.749,
     level: 0.85,
   },
+  // F sharp and the note a hair above its fifth, which never quite settle with each other.
+  the_fracture: {
+    root: 92.5,
+    chord: [0, 7, 13, 19, 25],
+    notes: [19, 24, 25, 30, 31, 36],
+    rest: 10,
+    ring: 6,
+    bright: 1500,
+    rate: 1.122,
+    level: 0.85,
+  },
+  // E again, lower, and this time with everything in it that was missing at the landing.
+  the_hollow: {
+    root: 41.2,
+    chord: [0, 12, 19, 24, 28],
+    notes: [24, 28, 31, 35, 36, 40, 43],
+    rest: 6,
+    ring: 11,
+    bright: 1700,
+    rate: 1,
+    level: 1.15,
+  },
 };
 
 /**

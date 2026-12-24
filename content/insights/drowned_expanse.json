@@ -1,0 +1,145 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "ins_abyssal_tension_anchors",
+    "title": "Stitches in the Thinnest Place",
+    "statement": "The pylons hold nothing up. They are pulled tight, from the shelf down into the floor of the deep, like stitches. The shell is at its thinnest here, and they keep it from parting.",
+    "supportedBy": [
+      "expanse_abyssal_pylon_heads",
+      "expanse_tension_anchor_collars",
+      "expanse_pressure_bell_valves",
+      "expanse_shell_curvature_glyphs"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["expanse_abyssal_pylon_heads", "expanse_tension_anchor_collars"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["expanse_tension_anchor_collars", "expanse_shell_curvature_glyphs"]
+      },
+      {
+        "kind": "solution",
+        "puzzle": "puz_expanse_pressure_bell"
+      }
+    ],
+    "recontextualizes": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_older_than_the_rock",
+    "title": "Older Than the Rock",
+    "statement": "Nobody dug this out. The rock came later, and set round something that was already hanging there with nothing near it.",
+    "supportedBy": [
+      "expanse_fused_pillow_basalt",
+      "expanse_crystalline_core_roots",
+      "expanse_accretion_sequence_table",
+      "city_pre_basalt_crystal_core"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["expanse_fused_pillow_basalt", "expanse_crystalline_core_roots"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["expanse_accretion_sequence_table", "city_pre_basalt_crystal_core"]
+      },
+      {
+        "kind": "solution",
+        "puzzle": "puz_expanse_abyssal_gate"
+      }
+    ],
+    "recontextualizes": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_luminous_core_presence",
+    "title": "Something Lit, Under the Land",
+    "statement": "Behind the southern wall there is a great space full of air, and something in the middle of it that shines. It moves the tides, and it is what everything here falls towards.",
+    "supportedBy": [
+      "expanse_thin_floor_sonar",
+      "expanse_seabed_gravity_hold",
+      "expanse_warm_vent_luminance",
+      "expanse_upward_radial_current"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["expanse_thin_floor_sonar", "expanse_seabed_gravity_hold"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["expanse_thin_floor_sonar", "expanse_warm_vent_luminance"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["expanse_upward_radial_current", "expanse_warm_vent_luminance"]
+      }
+    ],
+    "recontextualizes": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_rev2_braced_shell",
+    "title": "A Shell, and What It Grew Around",
+    "statement": "This world is a shell that gathered round something far older than anyone who built on it. Every fin on the land and every pylon in the deep is there for one reason: to brace that shell round what hangs inside.",
+    "supportedBy": [
+      "expanse_crystalline_core_roots",
+      "expanse_accretion_sequence_table",
+      "expanse_thin_floor_sonar",
+      "expanse_tension_anchor_collars",
+      "city_ballast_spires",
+      "basin_hollow_sounding"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": [
+          "expanse_accretion_sequence_table",
+          "expanse_thin_floor_sonar",
+          "expanse_tension_anchor_collars"
+        ]
+      },
+      {
+        "kind": "connection",
+        "discoveries": [
+          "expanse_crystalline_core_roots",
+          "city_ballast_spires",
+          "basin_hollow_sounding"
+        ]
+      }
+    ],
+    "recontextualizes": [
+      {
+        "discovery": "basin_hollow_sounding",
+        "annotation": "The space under the basin is not a cave or a mine. It is the inside of the world, round something older."
+      },
+      {
+        "discovery": "basin_gravity_reading",
+        "annotation": "The pull is steady although there is so little rock below, because what hangs in the middle is what pulls."
+      },
+      {
+        "discovery": "ruins_submerged_ribs",
+        "annotation": "The ribs brace the shelf downwards, against a slow push that comes up through the thin floor of the deep."
+      },
+      {
+        "discovery": "city_ballast_spires",
+        "annotation": "Weights, added over many lifetimes, to steady a shell of stone round what was there before it."
+      },
+      {
+        "discovery": "city_shallow_basalt_cores",
+        "annotation": "The first rock was thin because the world set as a skin round a lattice, and never as a solid ball."
+      },
+      {
+        "discovery": "city_empty_plazas",
+        "annotation": "It was never a homeland. It is a deck, built on a shell by travellers who were trying to steady what lay inside."
+      }
+    ],
+    "spoilerTier": 3
+  }
+]

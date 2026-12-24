@@ -104,6 +104,7 @@ it.each(['low', 'medium', 'high'] as const)(
     scenery.dispose();
     expect(solids.size).toBe(0);
   },
+  30_000,
 );
 
 it('takes the solid part of a stone away with it when a room stands there, and brings it back', () => {

@@ -10,7 +10,8 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Ground } from '../../../src/world/terrain/ground';
 import { Round } from '../../../src/wildlife/round';
-import { animals, roaming, wading } from './animals';
+import { land as shape } from '../land';
+import { animals, roaming, straining, wading } from './animals';
 import { materials, type Rule, type Zone } from './materials';
 import { readLand, roll, spotAt, type Spot } from './survey';
 
@@ -47,6 +48,12 @@ function reserved(): Place[] {
   return out;
 }
 
+/** On top of rock that hangs in the air, where nobody can get to. */
+const hangs = ({ x, y, z }: Spot) =>
+  shape.adrift?.some(
+    ([x0, y0, z0, x1, y1, z1]) => x > x0 && x < x1 && y > y0 && y < y1 && z > z0 && z < z1,
+  );
+
 function choose(
   land: Ground,
   { suits, gap = 3, room = 0 }: Rule,
@@ -61,7 +68,7 @@ function choose(
         pz = round(z + 1.4 * roll(z, x, seed));
       if (Math.hypot(px - cx, pz - cz) > r) continue;
       const spot = spotAt(land, px, pz, below);
-      const fit = spot ? suits(spot) : 0;
+      const fit = spot && !hangs(spot) ? suits(spot) : 0;
       // A little luck, so that they do not all crowd round the one best place.
       if (spot && fit > 0.06) found.push({ spot, worth: fit * (0.35 + roll(px, pz, seed + 1)) });
     }
@@ -82,21 +89,24 @@ function choose(
 const land = await readLand();
 const taken = reserved();
 const look = process.argv.includes('--look');
-let seed = 0;
-for (const file of list('deposits')) {
-  const deposits = read(`deposits/${file}`) as Deposit[];
-  for (const deposit of deposits) {
+const files = list('deposits').map((file) => ({
+  file,
+  deposits: read(`deposits/${file}`) as Deposit[],
+}));
+const everything = files.flatMap(({ deposits }) => deposits);
+const wanted = new Map(
+  everything.map(({ id, sites }) => [id, materials[id]?.city ?? sites.length]),
+);
+/** One round over every kind. What is further out comes last, so that it moves nothing nearer. */
+function settle(which: 'zones' | 'beyond'): void {
+  for (const [i, deposit] of everything.entries()) {
     const rule = materials[deposit.id];
-    seed += 17;
     if (!rule) continue;
-    const { zones, size = [0.85, 1.25], city } = rule;
-    const wanted = city ?? deposit.sites.length;
-    const planned = zones.reduce((sum, [, , , n]) => sum + n, 0);
-    if (planned < wanted) throw new Error(`${deposit.id}: ${planned} planned for ${wanted}`);
+    const { size = [0.85, 1.25], city } = rule;
     const sites: Site[] = [];
     const short: string[] = [];
-    for (const zone of zones) {
-      const spots = choose(land, rule, zone, taken, seed);
+    for (const zone of rule[which] ?? []) {
+      const spots = choose(land, rule, zone, taken, 17 * (i + 1));
       if (spots.length < zone[3]) short.push(`${spots.length}/${zone[3]} at ${zone[0]},${zone[1]}`);
       for (const { x, z, roofed, y } of spots) {
         const scale = round(size[0] + (size[1] - size[0]) * roll(x, z, 3), 100);
@@ -104,12 +114,19 @@ for (const file of list('deposits')) {
       }
     }
     if (short.length) console.log(`${deposit.id}: ${short.join(', ')}`);
-    if (sites.length < wanted) console.log(`  ${deposit.id} IS ${wanted - sites.length} SHORT`);
-    deposit.sites = [...sites, ...(city === undefined ? [] : deposit.sites.slice(city))];
+    if (which === 'beyond') deposit.sites = [...deposit.sites, ...sites];
+    else deposit.sites = [...sites, ...(city === undefined ? [] : deposit.sites.slice(city))];
   }
-  if (!look)
-    writeFileSync(join(content, 'deposits', file), `${JSON.stringify(deposits, null, 2)}\n`);
 }
+settle('zones');
+settle('beyond');
+for (const { id, sites } of everything) {
+  const less = (wanted.get(id) ?? 0) - sites.length;
+  if (materials[id] && less > 0) console.log(`  ${id} IS ${less} SHORT`);
+}
+if (!look)
+  for (const { file, deposits } of files)
+    writeFileSync(join(content, 'deposits', file), `${JSON.stringify(deposits, null, 2)}\n`);
 
 // ---------------------------------------------------------------------------------------- Animals
 type Point = [x: number, y: number, z: number];
@@ -169,6 +186,26 @@ function voyage(): Point[] {
   return marks;
 }
 
+/** Its threads hang nine metres down, and its nose and tail swing wide of the course on a bend. */
+function trawl(): Point[] {
+  const marks = straining.map(([x, z]): Point => [x, -119, z]);
+  const course = new Round(marks);
+  const at: Point = [0, 0, 0];
+  let least = Infinity;
+  for (let s = 0; s < course.length; s += 3) {
+    course.sample(s, at);
+    for (let i = 0; i < 12; i++) {
+      const bed = floor(at[0] + 7 * Math.sin(i * 0.524), at[2] + 7 * Math.cos(i * 0.524));
+      least = Math.min(least, at[1] - 9.5 - bed);
+      if (at[1] - 9.5 < bed) console.log(`  the curtain drags at ${at.map(Math.round).join()}`);
+    }
+  }
+  console.log(
+    `the round of the deep is ${course.length.toFixed(0)} m, with ${least.toFixed(0)} to spare`,
+  );
+  return marks;
+}
+
 for (const file of list('creatures')) {
   const creature = read(`creatures/${file}`) as Creature;
   const plan = animals[creature.id];
@@ -191,6 +228,7 @@ for (const file of list('creatures')) {
     creature.grounds = [{ at: [x, round(floor(x, z)), z], radius: 6, count: 3 }];
   }
   if (creature.id === 'basin_strait_wanderer') creature.round = voyage();
+  if (creature.id === 'expanse_abyssal_loom') creature.round = trawl();
   if (!look && (plan || creature.round))
     writeFileSync(join(content, 'creatures', file), `${JSON.stringify(creature, null, 2)}\n`);
 }

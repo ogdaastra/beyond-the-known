@@ -3,6 +3,7 @@ import { cityModels } from './city-deposits';
 import type { Vec3 } from '../contracts';
 import { Forge } from './forge';
 import { greatSeams } from './great-seams';
+import { farMaterials } from './far-materials';
 import { materialModels } from './material-models';
 
 export interface DepositModel {
@@ -383,6 +384,7 @@ const models: Readonly<Record<string, DepositModel>> = {
     glow: 0.18,
   },
   ...materialModels,
+  ...farMaterials,
   ...greatSeams,
   ...cityModels,
 };

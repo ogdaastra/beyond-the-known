@@ -1,0 +1,18 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "puz_hollow_calibration_bridge",
+    "region": "the_hollow",
+    "mechanism": "Four couplers on the eastern side of the ring, each cycling positions 1..4, and a latch that gives once they stand at [1, 2, 3, 4]. It ties the chord to the mast for good. Working it holds the other instrument still. No insight is checked.",
+    "explainedBy": ["ins_rev4_maintained_chord"],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "puz_hollow_release_conduit",
+    "region": "the_hollow",
+    "mechanism": "Four counter-couplers on the western side of the ring, each cycling positions 1..4, and a sluice that gives once they stand at [4, 3, 2, 1]. It lets the chord down slowly and lets its singers go. Working it holds the other instrument still. No insight is checked.",
+    "explainedBy": ["ins_rev4_maintained_chord"],
+    "spoilerTier": 3
+  }
+]

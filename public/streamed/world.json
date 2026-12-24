@@ -2,9 +2,240 @@
   "start": "arrival_basin",
   "tiles": [
     {
+      "x": -3,
+      "z": -6,
+      "file": "land_w3_n6.bin",
+      "deep": true
+    },
+    {
+      "x": -2,
+      "z": -6,
+      "file": "land_w2_n6.bin",
+      "deep": true
+    },
+    {
+      "x": -1,
+      "z": -6,
+      "file": "land_w1_n6.bin",
+      "deep": true
+    },
+    {
+      "x": 0,
+      "z": -6,
+      "file": "land_e0_n6.bin",
+      "deep": true
+    },
+    {
+      "x": 1,
+      "z": -6,
+      "file": "land_e1_n6.bin",
+      "deep": true
+    },
+    {
+      "x": 2,
+      "z": -6,
+      "file": "land_e2_n6.bin",
+      "deep": true
+    },
+    {
+      "x": 3,
+      "z": -6,
+      "file": "land_e3_n6.bin",
+      "deep": true
+    },
+    {
+      "x": -5,
+      "z": -5,
+      "file": "land_w5_n5.bin",
+      "deep": true
+    },
+    {
+      "x": -4,
+      "z": -5,
+      "file": "land_w4_n5.bin",
+      "deep": true
+    },
+    {
+      "x": -3,
+      "z": -5,
+      "file": "land_w3_n5.bin",
+      "deep": true
+    },
+    {
+      "x": -2,
+      "z": -5,
+      "file": "land_w2_n5.bin"
+    },
+    {
+      "x": -1,
+      "z": -5,
+      "file": "land_w1_n5.bin"
+    },
+    {
+      "x": 0,
+      "z": -5,
+      "file": "land_e0_n5.bin",
+      "deep": true
+    },
+    {
+      "x": 1,
+      "z": -5,
+      "file": "land_e1_n5.bin",
+      "deep": true
+    },
+    {
+      "x": 2,
+      "z": -5,
+      "file": "land_e2_n5.bin",
+      "deep": true
+    },
+    {
+      "x": 3,
+      "z": -5,
+      "file": "land_e3_n5.bin",
+      "deep": true
+    },
+    {
+      "x": 4,
+      "z": -5,
+      "file": "land_e4_n5.bin",
+      "deep": true
+    },
+    {
+      "x": -6,
+      "z": -4,
+      "file": "land_w6_n4.bin",
+      "deep": true
+    },
+    {
+      "x": -5,
+      "z": -4,
+      "file": "land_w5_n4.bin",
+      "deep": true
+    },
+    {
+      "x": -4,
+      "z": -4,
+      "file": "land_w4_n4.bin",
+      "deep": true
+    },
+    {
+      "x": -3,
+      "z": -4,
+      "file": "land_w3_n4.bin",
+      "deep": true
+    },
+    {
+      "x": -2,
+      "z": -4,
+      "file": "land_w2_n4.bin",
+      "deep": true
+    },
+    {
+      "x": -1,
+      "z": -4,
+      "file": "land_w1_n4.bin",
+      "deep": true
+    },
+    {
+      "x": 0,
+      "z": -4,
+      "file": "land_e0_n4.bin",
+      "deep": true
+    },
+    {
+      "x": 1,
+      "z": -4,
+      "file": "land_e1_n4.bin"
+    },
+    {
+      "x": 2,
+      "z": -4,
+      "file": "land_e2_n4.bin"
+    },
+    {
+      "x": 3,
+      "z": -4,
+      "file": "land_e3_n4.bin"
+    },
+    {
+      "x": 4,
+      "z": -4,
+      "file": "land_e4_n4.bin"
+    },
+    {
+      "x": -6,
+      "z": -3,
+      "file": "land_w6_n3.bin",
+      "deep": true
+    },
+    {
+      "x": -5,
+      "z": -3,
+      "file": "land_w5_n3.bin",
+      "deep": true
+    },
+    {
       "x": -4,
       "z": -3,
       "file": "land_w4_n3.bin"
+    },
+    {
+      "x": -3,
+      "z": -3,
+      "file": "land_w3_n3.bin"
+    },
+    {
+      "x": -2,
+      "z": -3,
+      "file": "land_w2_n3.bin",
+      "deep": true
+    },
+    {
+      "x": -1,
+      "z": -3,
+      "file": "land_w1_n3.bin"
+    },
+    {
+      "x": 0,
+      "z": -3,
+      "file": "land_e0_n3.bin"
+    },
+    {
+      "x": 1,
+      "z": -3,
+      "file": "land_e1_n3.bin"
+    },
+    {
+      "x": 2,
+      "z": -3,
+      "file": "land_e2_n3.bin"
+    },
+    {
+      "x": 3,
+      "z": -3,
+      "file": "land_e3_n3.bin"
+    },
+    {
+      "x": 4,
+      "z": -3,
+      "file": "land_e4_n3.bin"
+    },
+    {
+      "x": 5,
+      "z": -3,
+      "file": "land_e5_n3.bin"
+    },
+    {
+      "x": -6,
+      "z": -2,
+      "file": "land_w6_n2.bin",
+      "deep": true
+    },
+    {
+      "x": -5,
+      "z": -2,
+      "file": "land_w5_n2.bin"
     },
     {
       "x": -4,
@@ -12,9 +243,158 @@
       "file": "land_w4_n2.bin"
     },
     {
+      "x": -3,
+      "z": -2,
+      "file": "land_w3_n2.bin"
+    },
+    {
+      "x": -2,
+      "z": -2,
+      "file": "under_w2_n2.bin",
+      "under": true
+    },
+    {
+      "x": -2,
+      "z": -2,
+      "file": "land_w2_n2.bin"
+    },
+    {
+      "x": -1,
+      "z": -2,
+      "file": "under_w1_n2.bin",
+      "under": true
+    },
+    {
+      "x": -1,
+      "z": -2,
+      "file": "land_w1_n2.bin"
+    },
+    {
+      "x": 0,
+      "z": -2,
+      "file": "land_e0_n2.bin"
+    },
+    {
+      "x": 1,
+      "z": -2,
+      "file": "land_e1_n2.bin"
+    },
+    {
+      "x": 2,
+      "z": -2,
+      "file": "land_e2_n2.bin"
+    },
+    {
+      "x": 3,
+      "z": -2,
+      "file": "land_e3_n2.bin"
+    },
+    {
+      "x": 4,
+      "z": -2,
+      "file": "land_e4_n2.bin"
+    },
+    {
+      "x": 5,
+      "z": -2,
+      "file": "land_e5_n2.bin"
+    },
+    {
+      "x": -6,
+      "z": -1,
+      "file": "land_w6_n1.bin",
+      "deep": true
+    },
+    {
+      "x": -5,
+      "z": -1,
+      "file": "land_w5_n1.bin",
+      "deep": true
+    },
+    {
       "x": -4,
       "z": -1,
       "file": "land_w4_n1.bin"
+    },
+    {
+      "x": -3,
+      "z": -1,
+      "file": "under_w3_n1.bin",
+      "under": true
+    },
+    {
+      "x": -3,
+      "z": -1,
+      "file": "land_w3_n1.bin"
+    },
+    {
+      "x": -2,
+      "z": -1,
+      "file": "under_w2_n1.bin",
+      "under": true
+    },
+    {
+      "x": -2,
+      "z": -1,
+      "file": "land_w2_n1.bin"
+    },
+    {
+      "x": -1,
+      "z": -1,
+      "file": "under_w1_n1.bin",
+      "under": true
+    },
+    {
+      "x": -1,
+      "z": -1,
+      "file": "land_w1_n1.bin"
+    },
+    {
+      "x": 0,
+      "z": -1,
+      "file": "land_e0_n1.bin"
+    },
+    {
+      "x": 1,
+      "z": -1,
+      "file": "land_e1_n1.bin"
+    },
+    {
+      "x": 2,
+      "z": -1,
+      "file": "land_e2_n1.bin"
+    },
+    {
+      "x": 3,
+      "z": -1,
+      "file": "land_e3_n1.bin"
+    },
+    {
+      "x": 4,
+      "z": -1,
+      "file": "land_e4_n1.bin"
+    },
+    {
+      "x": 5,
+      "z": -1,
+      "file": "land_e5_n1.bin"
+    },
+    {
+      "x": -6,
+      "z": 0,
+      "file": "land_w6_s0.bin",
+      "deep": true
+    },
+    {
+      "x": -5,
+      "z": 0,
+      "file": "land_w5_s0.bin"
+    },
+    {
+      "x": -4,
+      "z": 0,
+      "file": "under_w4_s0.bin",
+      "under": true
     },
     {
       "x": -4,
@@ -22,9 +402,172 @@
       "file": "land_w4_s0.bin"
     },
     {
+      "x": -3,
+      "z": 0,
+      "file": "under_w3_s0.bin",
+      "under": true
+    },
+    {
+      "x": -3,
+      "z": 0,
+      "file": "land_w3_s0.bin"
+    },
+    {
+      "x": -2,
+      "z": 0,
+      "file": "under_w2_s0.bin",
+      "under": true
+    },
+    {
+      "x": -2,
+      "z": 0,
+      "file": "land_w2_s0.bin"
+    },
+    {
+      "x": -1,
+      "z": 0,
+      "file": "under_w1_s0.bin",
+      "under": true
+    },
+    {
+      "x": -1,
+      "z": 0,
+      "file": "land_w1_s0.bin"
+    },
+    {
+      "x": 0,
+      "z": 0,
+      "file": "under_e0_s0.bin",
+      "under": true
+    },
+    {
+      "x": 0,
+      "z": 0,
+      "file": "land_e0_s0.bin"
+    },
+    {
+      "x": 1,
+      "z": 0,
+      "file": "land_e1_s0.bin"
+    },
+    {
+      "x": 2,
+      "z": 0,
+      "file": "land_e2_s0.bin"
+    },
+    {
+      "x": 3,
+      "z": 0,
+      "file": "land_e3_s0.bin"
+    },
+    {
+      "x": 4,
+      "z": 0,
+      "file": "land_e4_s0.bin"
+    },
+    {
+      "x": 5,
+      "z": 0,
+      "file": "land_e5_s0.bin"
+    },
+    {
+      "x": -6,
+      "z": 1,
+      "file": "land_w6_s1.bin",
+      "deep": true
+    },
+    {
+      "x": -5,
+      "z": 1,
+      "file": "land_w5_s1.bin",
+      "deep": true
+    },
+    {
       "x": -4,
       "z": 1,
       "file": "land_w4_s1.bin"
+    },
+    {
+      "x": -3,
+      "z": 1,
+      "file": "under_w3_s1.bin",
+      "under": true
+    },
+    {
+      "x": -3,
+      "z": 1,
+      "file": "land_w3_s1.bin"
+    },
+    {
+      "x": -2,
+      "z": 1,
+      "file": "under_w2_s1.bin",
+      "under": true
+    },
+    {
+      "x": -2,
+      "z": 1,
+      "file": "land_w2_s1.bin"
+    },
+    {
+      "x": -1,
+      "z": 1,
+      "file": "under_w1_s1.bin",
+      "under": true
+    },
+    {
+      "x": -1,
+      "z": 1,
+      "file": "land_w1_s1.bin"
+    },
+    {
+      "x": 0,
+      "z": 1,
+      "file": "under_e0_s1.bin",
+      "under": true
+    },
+    {
+      "x": 0,
+      "z": 1,
+      "file": "land_e0_s1.bin"
+    },
+    {
+      "x": 1,
+      "z": 1,
+      "file": "land_e1_s1.bin"
+    },
+    {
+      "x": 2,
+      "z": 1,
+      "file": "land_e2_s1.bin"
+    },
+    {
+      "x": 3,
+      "z": 1,
+      "file": "land_e3_s1.bin"
+    },
+    {
+      "x": 4,
+      "z": 1,
+      "file": "land_e4_s1.bin"
+    },
+    {
+      "x": 5,
+      "z": 1,
+      "file": "land_e5_s1.bin",
+      "deep": true
+    },
+    {
+      "x": -6,
+      "z": 2,
+      "file": "land_w6_s2.bin",
+      "deep": true
+    },
+    {
+      "x": -5,
+      "z": 2,
+      "file": "land_w5_s2.bin",
+      "deep": true
     },
     {
       "x": -4,
@@ -33,58 +576,14 @@
     },
     {
       "x": -3,
-      "z": -3,
-      "file": "land_w3_n3.bin"
-    },
-    {
-      "x": -3,
-      "z": -2,
-      "file": "land_w3_n2.bin"
-    },
-    {
-      "x": -3,
-      "z": -1,
-      "file": "land_w3_n1.bin"
-    },
-    {
-      "x": -3,
-      "z": 0,
-      "file": "land_w3_s0.bin"
-    },
-    {
-      "x": -3,
-      "z": 1,
-      "file": "land_w3_s1.bin"
-    },
-    {
-      "x": -3,
       "z": 2,
       "file": "land_w3_s2.bin"
     },
     {
       "x": -2,
-      "z": -3,
-      "file": "land_w2_n3.bin"
-    },
-    {
-      "x": -2,
-      "z": -2,
-      "file": "land_w2_n2.bin"
-    },
-    {
-      "x": -2,
-      "z": -1,
-      "file": "land_w2_n1.bin"
-    },
-    {
-      "x": -2,
-      "z": 0,
-      "file": "land_w2_s0.bin"
-    },
-    {
-      "x": -2,
-      "z": 1,
-      "file": "land_w2_s1.bin"
+      "z": 2,
+      "file": "under_w2_s2.bin",
+      "under": true
     },
     {
       "x": -2,
@@ -93,28 +592,9 @@
     },
     {
       "x": -1,
-      "z": -3,
-      "file": "land_w1_n3.bin"
-    },
-    {
-      "x": -1,
-      "z": -2,
-      "file": "land_w1_n2.bin"
-    },
-    {
-      "x": -1,
-      "z": -1,
-      "file": "land_w1_n1.bin"
-    },
-    {
-      "x": -1,
-      "z": 0,
-      "file": "land_w1_s0.bin"
-    },
-    {
-      "x": -1,
-      "z": 1,
-      "file": "land_w1_s1.bin"
+      "z": 2,
+      "file": "under_w1_s2.bin",
+      "under": true
     },
     {
       "x": -1,
@@ -123,28 +603,9 @@
     },
     {
       "x": 0,
-      "z": -3,
-      "file": "land_e0_n3.bin"
-    },
-    {
-      "x": 0,
-      "z": -2,
-      "file": "land_e0_n2.bin"
-    },
-    {
-      "x": 0,
-      "z": -1,
-      "file": "land_e0_n1.bin"
-    },
-    {
-      "x": 0,
-      "z": 0,
-      "file": "land_e0_s0.bin"
-    },
-    {
-      "x": 0,
-      "z": 1,
-      "file": "land_e0_s1.bin"
+      "z": 2,
+      "file": "under_e0_s2.bin",
+      "under": true
     },
     {
       "x": 0,
@@ -153,43 +614,8 @@
     },
     {
       "x": 1,
-      "z": -2,
-      "file": "land_e1_n2.bin"
-    },
-    {
-      "x": 1,
-      "z": -1,
-      "file": "land_e1_n1.bin"
-    },
-    {
-      "x": 1,
-      "z": 0,
-      "file": "land_e1_s0.bin"
-    },
-    {
-      "x": 1,
-      "z": 1,
-      "file": "land_e1_s1.bin"
-    },
-    {
-      "x": 1,
       "z": 2,
       "file": "land_e1_s2.bin"
-    },
-    {
-      "x": 2,
-      "z": -1,
-      "file": "land_e2_n1.bin"
-    },
-    {
-      "x": 2,
-      "z": 0,
-      "file": "land_e2_s0.bin"
-    },
-    {
-      "x": 2,
-      "z": 1,
-      "file": "land_e2_s1.bin"
     },
     {
       "x": 2,
@@ -198,35 +624,217 @@
     },
     {
       "x": 3,
-      "z": -1,
-      "file": "land_e3_n1.bin"
-    },
-    {
-      "x": 3,
-      "z": 0,
-      "file": "land_e3_s0.bin"
-    },
-    {
-      "x": 3,
-      "z": 1,
-      "file": "land_e3_s1.bin"
-    },
-    {
-      "x": 3,
       "z": 2,
       "file": "land_e3_s2.bin"
+    },
+    {
+      "x": 4,
+      "z": 2,
+      "file": "land_e4_s2.bin"
+    },
+    {
+      "x": 5,
+      "z": 2,
+      "file": "land_e5_s2.bin",
+      "deep": true
+    },
+    {
+      "x": -6,
+      "z": 3,
+      "file": "land_w6_s3.bin"
+    },
+    {
+      "x": -5,
+      "z": 3,
+      "file": "land_w5_s3.bin"
+    },
+    {
+      "x": -4,
+      "z": 3,
+      "file": "land_w4_s3.bin"
+    },
+    {
+      "x": -3,
+      "z": 3,
+      "file": "land_w3_s3.bin"
+    },
+    {
+      "x": -2,
+      "z": 3,
+      "file": "land_w2_s3.bin"
+    },
+    {
+      "x": -1,
+      "z": 3,
+      "file": "land_w1_s3.bin"
+    },
+    {
+      "x": 0,
+      "z": 3,
+      "file": "land_e0_s3.bin"
+    },
+    {
+      "x": 1,
+      "z": 3,
+      "file": "land_e1_s3.bin"
+    },
+    {
+      "x": 2,
+      "z": 3,
+      "file": "land_e2_s3.bin"
+    },
+    {
+      "x": 3,
+      "z": 3,
+      "file": "land_e3_s3.bin"
+    },
+    {
+      "x": 4,
+      "z": 3,
+      "file": "land_e4_s3.bin"
+    },
+    {
+      "x": 5,
+      "z": 3,
+      "file": "land_e5_s3.bin"
+    },
+    {
+      "x": -6,
+      "z": 4,
+      "file": "land_w6_s4.bin",
+      "deep": true
+    },
+    {
+      "x": -5,
+      "z": 4,
+      "file": "land_w5_s4.bin"
+    },
+    {
+      "x": -4,
+      "z": 4,
+      "file": "land_w4_s4.bin"
+    },
+    {
+      "x": -3,
+      "z": 4,
+      "file": "land_w3_s4.bin"
+    },
+    {
+      "x": -2,
+      "z": 4,
+      "file": "land_w2_s4.bin"
+    },
+    {
+      "x": -1,
+      "z": 4,
+      "file": "land_w1_s4.bin"
+    },
+    {
+      "x": 0,
+      "z": 4,
+      "file": "land_e0_s4.bin"
+    },
+    {
+      "x": 1,
+      "z": 4,
+      "file": "land_e1_s4.bin"
+    },
+    {
+      "x": 2,
+      "z": 4,
+      "file": "land_e2_s4.bin"
+    },
+    {
+      "x": 3,
+      "z": 4,
+      "file": "land_e3_s4.bin"
+    },
+    {
+      "x": 4,
+      "z": 4,
+      "file": "land_e4_s4.bin"
+    },
+    {
+      "x": 5,
+      "z": 4,
+      "file": "land_e5_s4.bin"
+    },
+    {
+      "x": -5,
+      "z": 5,
+      "file": "land_w5_s5.bin"
+    },
+    {
+      "x": -4,
+      "z": 5,
+      "file": "land_w4_s5.bin"
+    },
+    {
+      "x": -3,
+      "z": 5,
+      "file": "land_w3_s5.bin"
+    },
+    {
+      "x": -2,
+      "z": 5,
+      "file": "land_w2_s5.bin"
+    },
+    {
+      "x": -1,
+      "z": 5,
+      "file": "land_w1_s5.bin"
+    },
+    {
+      "x": 0,
+      "z": 5,
+      "file": "land_e0_s5.bin"
+    },
+    {
+      "x": 1,
+      "z": 5,
+      "file": "land_e1_s5.bin"
+    },
+    {
+      "x": 2,
+      "z": 5,
+      "file": "land_e2_s5.bin",
+      "deep": true
+    },
+    {
+      "x": 3,
+      "z": 5,
+      "file": "land_e3_s5.bin"
+    },
+    {
+      "x": 4,
+      "z": 5,
+      "file": "land_e4_s5.bin"
     }
   ],
   "air": {
     "file": "air.bin",
     "min": [
-      -512,
+      -768,
       -64,
-      -384
+      -768
     ],
     "size": [
-      256,
+      384,
       48,
+      384
+    ],
+    "pitch": 4
+  },
+  "airUnder": {
+    "file": "air_under.bin",
+    "min": [
+      -512,
+      -272,
+      -256
+    ],
+    "size": [
+      160,
+      70,
       192
     ],
     "pitch": 4
@@ -245,11 +853,11 @@
     },
     {
       "min": [
-        -3200,
-        -3200
+        -4000,
+        -4000
       ],
       "max": [
-        3200,
+        4000,
         26
       ],
       "surfaceY": 0,
@@ -261,12 +869,12 @@
     },
     {
       "min": [
-        -3200,
+        -4000,
         26
       ],
       "max": [
-        3200,
-        3200
+        4000,
+        4000
       ],
       "surfaceY": 0
     }

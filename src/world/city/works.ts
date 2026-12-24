@@ -4,7 +4,6 @@ import {
   BufferGeometry,
   Color,
   DoubleSide,
-  Group,
   Mesh,
   MeshBasicMaterial,
   type Object3D,
@@ -12,7 +11,7 @@ import {
 import type { ColliderHandle, SkyService, Vec3 } from '../../contracts';
 import { buildAir } from './air';
 import { alcoves, PAVED } from './courts';
-import { along, Mason, stone, tone, type CityServices } from './mason';
+import { along, Loose, Mason, tone, type CityServices } from './mason';
 import { crestSites, dome } from './observatory';
 import {
   archive,
@@ -29,6 +28,7 @@ import {
   well,
 } from './plan';
 import { BEAT } from './pools';
+import { buildStands, ease, put, type Dial } from './stands';
 
 const [wx, wz] = well.at;
 /** Top of the platform in the well, at the foot and at the head of its travel. */
@@ -56,49 +56,11 @@ export const callPosts = {
   },
 } as const;
 /** Every dial on a stand: where it is, which way its reader faces it, and how it is marked. */
-export const dials: readonly { readonly at: Vec3; readonly turn: number }[] = [
+export const dials: readonly Dial[] = [
   ...collarStands.map((at) => ({ at, turn: 0 })),
   ...crestSites.shutters.map((at) => ({ at, turn: 0 })),
 ];
 const doorAt: Vec3 = [archive.vault.max[0] + 0.1, archive.floor + 2.05, archive.vault.door];
-
-/** Gathers loose stone into one object that can be moved about. */
-class Loose {
-  readonly group = new Group();
-  private readonly off: () => void;
-  constructor(
-    name: string,
-    { physics }: CityServices,
-    lay: (m: Mason) => void,
-    material = stone(),
-  ) {
-    const m = new Mason();
-    lay(m);
-    this.group.name = name;
-    // It carries no shell of its own: whoever moves it says where it is solid.
-    this.off = m.build(
-      name,
-      {
-        physics: { ...physics, addCollider: () => ({ id: -1 }), removeCollider: () => undefined },
-        render: {
-          add: (object: Object3D) => {
-            this.group.add(object);
-          },
-          remove: (object: Object3D) => {
-            this.group.remove(object);
-          },
-        },
-      } as unknown as CityServices,
-      material,
-    );
-  }
-  dispose() {
-    this.off();
-  }
-}
-
-const ease = (value: number, goal: number, rate: number) =>
-  Math.abs(goal - value) <= rate ? goal : value + Math.sign(goal - value) * rate;
 
 /** Floors, posts and rails of the wet hall under the court, and round the head of the well. */
 function buildQuay(services: CityServices): () => void {
@@ -204,35 +166,9 @@ function buildQuay(services: CityServices): () => void {
   return m.build('city-quay', services);
 }
 
-/** A waist-high stand with a sloping face and four marks. Its front is towards +Z before a turn. */
-function buildStands(services: CityServices): () => void {
+/** The posts that call the cars. */
+function buildPosts(services: CityServices): () => void {
   const m = new Mason();
-  const put = ([x, y, z]: Vec3, turn: number, u: number, h: number, v: number): Vec3 => [
-    x + u * Math.cos(turn) + v * Math.sin(turn),
-    y + h,
-    z - u * Math.sin(turn) + v * Math.cos(turn),
-  ];
-  for (const { at, turn } of dials) {
-    m.within([at[0], at[2]], () => {
-      m.block(put(at, turn, 0, 0.12, 0), [0.46, 0.14, 0.4], tone.deep, { turn });
-      m.block(put(at, turn, 0, 0.6, 0), [0.34, 0.38, 0.28], tone.slate, { turn, taper: 0.08 });
-      m.block(put(at, turn, 0, 1.03, 0), [0.42, 0.08, 0.34], tone.alloy, { turn });
-      for (let i = 0; i < 4; i++) {
-        const u = -0.27 + i * 0.18;
-        for (let k = 0; k <= i; k++)
-          m.block(put(at, turn, u, 1.115, 0.2 - k * 0.055), [0.05, 0.012, 0.014], tone.bright, {
-            turn,
-            bevel: 0,
-            loose: true,
-          });
-      }
-      m.block(put(at, turn, 0, 1.115, -0.13), [0.36, 0.012, 0.035], tone.deep, {
-        turn,
-        bevel: 0,
-        loose: true,
-      });
-    });
-  }
   for (const { at, turn } of Object.values(callPosts)) {
     m.within([at[0], at[2]], () => {
       m.block(put(at, turn, 0, 0.12, 0), [0.34, 0.14, 0.34], tone.deep, { turn });
@@ -243,7 +179,7 @@ function buildStands(services: CityServices): () => void {
       m.beam(put(at, turn, -0.17, 1.42, 0), put(at, turn, 0.17, 1.42, 0), 0.06, 0.06, tone.bright);
     });
   }
-  return m.build('city-stands', services);
+  return m.build('city-posts', services);
 }
 
 /** Thin lights let into the stone. They brighten together, once in every beat. */
@@ -362,7 +298,7 @@ function buildInlay(services: CityServices, material: MeshBasicMaterial): () => 
 /** Everything in the city that moves, and the light in its stone. */
 export function buildWorks(services: CityServices) {
   const { render, physics } = services;
-  const off: (() => void)[] = [buildQuay(services), buildStands(services)];
+  const off: (() => void)[] = [buildQuay(services), buildPosts(services)];
   const inlay = new MeshBasicMaterial({ vertexColors: true });
   off.push(buildInlay(services, inlay));
   const show = (object: Object3D, layer: 'world' | 'effects' = 'world') => {
@@ -406,31 +342,10 @@ export function buildWorks(services: CityServices) {
     return { group, at: 0, goal: 0 };
   });
 
-  // The slider on each stand sits in its groove, over one of the four marks.
-  const sliders = dials.map(({ at, turn }, i) => {
-    const group = loose(`city-slider-${String(i + 1)}`, (m) => {
-      m.block([0, 0.03, 0], [0.055, 0.05, 0.075], tone.bright, { bevel: 0.02 });
-      m.block([0, 0.1, 0], [0.03, 0.03, 0.03], tone.bone, { bevel: 0.01 });
-    });
-    group.rotation.y = turn;
-    const place = (u: number) => {
-      group.position.set(
-        at[0] + u * Math.cos(turn) - 0.13 * Math.sin(turn),
-        at[1] + 1.115,
-        at[2] - u * Math.sin(turn) - 0.13 * Math.cos(turn),
-      );
-    };
-    place(-0.27);
-    return { place, at: -0.27, goal: -0.27 };
+  const stands = buildStands('city', services, dials);
+  off.push(() => {
+    stands.dispose();
   });
-  const slide = (first: number, values: readonly number[], now: boolean) => {
-    values.forEach((value, i) => {
-      const slider = sliders[first + i];
-      if (!slider) return;
-      slider.goal = -0.27 + (value - 1) * 0.18;
-      if (now) slider.place((slider.at = slider.goal));
-    });
-  };
 
   const car = (name: string, half: readonly [number, number], lay: (m: Mason) => void) => {
     const group = loose(name, (m) => {
@@ -744,7 +659,7 @@ export function buildWorks(services: CityServices) {
     trolley: trolley.move,
     /** Turns each collar to its mark, 1 to 4. `now` leaves the movement out. */
     collars(values: readonly number[], now: boolean) {
-      slide(0, values, now);
+      stands.slide(0, values, now);
       collars.forEach((collar, i) => {
         const goal = -(((values[i] ?? 1) - 1) * Math.PI) / 2 - Math.PI / 4;
         // It always goes on in the same direction.
@@ -758,7 +673,7 @@ export function buildWorks(services: CityServices) {
     },
     /** Moves both shutters to a stop, 1 to 4, and shows the light when they agree. */
     shutters(values: readonly number[], aligned: boolean, now: boolean) {
-      slide(collars.length, values, now);
+      stands.slide(collars.length, values, now);
       shutters.forEach((shutter, i) => {
         shutter.goal = [0.02, 0.26, 0.42, 0.12][(values[i] ?? 1) - 1] ?? 0;
         if (now) shutter.at = shutter.goal;
@@ -776,9 +691,7 @@ export function buildWorks(services: CityServices) {
       }
     },
     update(dt: number, seconds: number, still: boolean, sky?: SkyService): boolean {
-      for (const slider of sliders)
-        if (slider.at !== slider.goal)
-          slider.place((slider.at = still ? slider.goal : ease(slider.at, slider.goal, dt * 0.6)));
+      stands.update(dt, still);
       for (const collar of collars) {
         if (collar.at === collar.goal) continue;
         collar.at = still ? collar.goal : ease(collar.at, collar.goal, dt * 1.6);

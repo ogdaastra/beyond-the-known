@@ -1,27 +1,28 @@
-> ⚠️ **Spoilers.** The four regions still to be made: their part in the mystery, places, mechanisms and
-> coordinates.
+> ⚠️ **Spoilers.** The four later regions: their part in the mystery, places, mechanisms and levels.
 
 # The four later regions
 
-Everything here is `[PROVISIONAL]`.
+All four are built. Where this page and the game differ, the game is right: `content/` holds every find,
+and `src/world/{city,expanse,fracture,hollow}/plan.ts` hold where things stand.
 
 ---
 
 ## 1. Where the six regions lie
 
-From the Arrival Basin, `silent_city` shows as tall fins to the west-northwest and `the_fracture` as a
-cleft to the east-northeast. Neighbouring regions share a face and none overlap:
+The Arrival Basin is the calm middle. The others wrap round it in uneven patches that run into each other
+(`patches` in `content/regions`, read by `src/world/patches.ts`), so no border is straight and most regions
+touch several others. North is towards `-Z`. Everything is within `X, Z ∈ [-768, 768]`.
 
-| Region ID         | `bounds.min` `[X, Y, Z]` | `bounds.max` `[X, Y, Z]` | 128 m tile span             | Reciprocal `adjacent` links (shared face)                                                    |
-| ----------------- | ------------------------ | ------------------------ | --------------------------- | -------------------------------------------------------------------------------------------- |
-| `arrival_basin`   | `[-128, -40, -128]`      | `[128, 96, 128]`         | `2 × 2` (`-1..0, -1..0`)    | `submerged_ruins` (`Z = -128`), `silent_city` (`X = -128`), `the_fracture` (`X = 128`)       |
-| `submerged_ruins` | `[-128, -64, -256]`      | `[128, 48, -128]`        | `2 × 1` (`-1..0, -2`)       | `arrival_basin` (`Z = -128`), `silent_city` (`X = -128`), `drowned_expanse` (`Z = -256`)     |
-| `silent_city`     | `[-384, -64, -256]`      | `[-128, 160, 0]`         | `2 × 2` (`-3..-2, -2..-1`)  | `arrival_basin` (`X = -128`), `submerged_ruins` (`X = -128`), `drowned_expanse` (`Z = -256`) |
-| `drowned_expanse` | `[-384, -320, -512]`     | `[128, 48, -256]`        | `4 × 2` (`-3..0, -4..-3`)   | `submerged_ruins` (`Z = -256`), `silent_city` (`Z = -256`), `the_hollow` (`Y = -320`)        |
-| `the_fracture`    | `[128, -320, -256]`      | `[384, 160, 0]`          | `2 × 2` (`1..2, -2..-1`)    | `arrival_basin` (`X = 128`), `the_hollow` (`Y = -320`)                                       |
-| `the_hollow`      | `[-384, -512, -512]`     | `[384, -320, 0]`         | `6 × 4` cavern (`Y < -320`) | `drowned_expanse` (`Y = -320`), `the_fracture` (`Y = -320`)                                  |
+| Region            | Where it is                                                                                                                                     | Levels               |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `arrival_basin`   | The middle, with green points and islets off every shore                                                                                        | `-40 → 60 m`         |
+| `submerged_ruins` | The shelf north of the landing, and shoals round it                                                                                             | `-60 → 0 m`          |
+| `silent_city`     | The island in the east                                                                                                                          | `-60 → 110 m`        |
+| `drowned_expanse` | A winding deep from the north-east, over the north and down the whole west side, and another by itself in the south-east                        | `-330 → -20 m`       |
+| `the_fracture`    | Broken red highland along the south, islands in the south-east, and more of them in the north-east                                              | `-60 → 80 m`         |
+| `the_hollow`      | Under the landing. A drowned way in from the deep in the north, another from the west, and a dry way down from the red cleft (`[-172, 3, 408]`) | `-318 → -96 m`, dark |
 
-`the_hollow` lies under the others, below `Y = -320 m`, and is reached only by going down.
+`the_hollow` has air and a sea of its own, at `Y = -236 m`.
 
 ---
 

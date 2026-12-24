@@ -3,7 +3,14 @@
     "schemaVersion": 1,
     "id": "story_chain1_slice",
     "title": "The Downward Instrument",
-    "regions": ["arrival_basin", "submerged_ruins", "silent_city"],
+    "regions": [
+      "arrival_basin",
+      "submerged_ruins",
+      "silent_city",
+      "drowned_expanse",
+      "the_fracture",
+      "the_hollow"
+    ],
     "opening": {
       "title": "Beyond the Known",
       "subtitle": "Arrival Basin — Uncharted Surface",
@@ -68,6 +75,24 @@
         "id": "ch5_silent_city",
         "title": "The Silent City",
         "summary": "The span across the gorge, the courts between the fins, the cores under the terrace, and the instruments on the crest."
+      },
+      {
+        "number": 6,
+        "id": "ch6_drowned_expanse",
+        "title": "The Drowned Expanse",
+        "summary": "The pylons in the drop, the bells of air on them, and the vault at the foot of the wall."
+      },
+      {
+        "number": 7,
+        "id": "ch7_the_fracture",
+        "title": "The Fracture",
+        "summary": "The parted hoops, the water that hangs in the cleft, and the last door."
+      },
+      {
+        "number": 8,
+        "id": "ch8_the_hollow",
+        "title": "The Hollow",
+        "summary": "What the beat comes from, who holds it, and two instruments of the same size."
       }
     ],
     "goals": [
@@ -362,7 +387,221 @@
         "chapter": 5,
         "region": "silent_city",
         "prompt": "Somewhere under the crest a door has opened. What else does the city keep, in the water and after dark?",
-        "detail": "The hall under the terrace, the flooded cistern and the lagoon all go further than they seem to."
+        "detail": "The hall under the terrace, the flooded cistern and the lagoon all go further than they seem to.",
+        "completeWhen": {
+          "kind": "any_discovery",
+          "discoveries": [
+            "city_vault_ledger",
+            "city_first_stone",
+            "city_glass_weed",
+            "city_drowned_lamps",
+            "city_pool_stars",
+            "expanse_abyssal_pylon_heads",
+            "expanse_steward_diving_alcove",
+            "fracture_split_booster_coils",
+            "fracture_suspended_water_sheets"
+          ]
+        }
+      },
+      {
+        "id": "goal_18_the_drop",
+        "order": 21,
+        "chapter": 6,
+        "region": "drowned_expanse",
+        "prompt": "North of the old works the sea bed ends. What stands in the drop beyond it?",
+        "completeWhen": {
+          "kind": "all_discoveries",
+          "discoveries": [
+            "expanse_abyssal_pylon_heads",
+            "expanse_steward_diving_alcove",
+            "expanse_trench_signal_surge"
+          ],
+          "followUps": {
+            "expanse_abyssal_pylon_heads": "Scan the pylon that stands closest to the wall of the shelf.",
+            "expanse_steward_diving_alcove": "There is air in a bell on that pylon, seventy metres down. Who was it for?",
+            "expanse_trench_signal_surge": "Go below a hundred metres and listen. Where does the beat come from now?"
+          }
+        }
+      },
+      {
+        "id": "goal_19_the_bells",
+        "order": 22,
+        "chapter": 6,
+        "region": "drowned_expanse",
+        "prompt": "A second pylon has bells further down. What do the two valves in the upper one change?",
+        "completeWhen": {
+          "kind": "puzzle_solved",
+          "puzzle": "puz_expanse_pressure_bell"
+        }
+      },
+      {
+        "id": "goal_20_the_vault",
+        "order": 23,
+        "chapter": 6,
+        "region": "drowned_expanse",
+        "prompt": "A cave opens in the foot of the southern wall, at the very bottom. What was there before the rock?",
+        "completeWhen": {
+          "kind": "all_discoveries",
+          "discoveries": [
+            "expanse_fused_pillow_basalt",
+            "expanse_crystalline_core_roots",
+            "expanse_accretion_sequence_table"
+          ],
+          "followUps": {
+            "expanse_fused_pillow_basalt": "Scan the lava at the foot of the crystal shafts.",
+            "expanse_crystalline_core_roots": "Scan one of the shafts themselves. What are they made of?",
+            "expanse_accretion_sequence_table": "Read the four slabs in the vault, from one end to the other."
+          }
+        }
+      },
+      {
+        "id": "goal_21_compare_deep",
+        "order": 24,
+        "chapter": 6,
+        "region": "drowned_expanse",
+        "prompt": "In the journal, compare the vault and the pylons with what the city keeps. What is this world built round?",
+        "completeWhen": {
+          "kind": "any_insight",
+          "insights": ["ins_rev2_braced_shell"]
+        }
+      },
+      {
+        "id": "goal_22_red_country",
+        "order": 25,
+        "chapter": 7,
+        "region": "the_fracture",
+        "prompt": "Two gaps lead south through the hills behind the landing. What happened to the ground beyond them?",
+        "completeWhen": {
+          "kind": "all_discoveries",
+          "discoveries": [
+            "fracture_split_booster_coils",
+            "fracture_ridge_steward_alcove",
+            "fracture_suspended_water_sheets"
+          ],
+          "followUps": {
+            "fracture_split_booster_coils": "Follow the eastern gap up to the lip of the cleft. What stands there?",
+            "fracture_ridge_steward_alcove": "Somebody kept watch near the hoops. How did they leave?",
+            "fracture_suspended_water_sheets": "A path goes down inside the cleft from its western end. What is hanging over the water?"
+          }
+        }
+      },
+      {
+        "id": "goal_23_the_stones",
+        "order": 26,
+        "chapter": 7,
+        "region": "the_fracture",
+        "prompt": "Two vanes stand on the terrace in the cleft. What do they do to the stones?",
+        "completeWhen": {
+          "kind": "puzzle_solved",
+          "puzzle": "puz_fracture_nodal_bridge"
+        }
+      },
+      {
+        "id": "goal_24_last_room",
+        "order": 27,
+        "chapter": 7,
+        "region": "the_fracture",
+        "prompt": "A passage leads into the rock behind the terrace. What did they put down before they went on?",
+        "completeWhen": {
+          "kind": "all_discoveries",
+          "discoveries": [
+            "fracture_stowed_tuning_staves",
+            "fracture_mechanical_limit_tablet",
+            "fracture_observer_circuit_glyphs",
+            "fracture_procession_phase_echo"
+          ],
+          "followUps": {
+            "fracture_stowed_tuning_staves": "Scan what stands in the rack in the last room.",
+            "fracture_mechanical_limit_tablet": "Read the slab with a weight on one side and an eye on the other.",
+            "fracture_observer_circuit_glyphs": "Read the slab with the ring of figures.",
+            "fracture_procession_phase_echo": "Listen at the door."
+          }
+        }
+      },
+      {
+        "id": "goal_25_the_door",
+        "order": 28,
+        "chapter": 7,
+        "region": "the_fracture",
+        "prompt": "Four dampers drive the bars across the door. What would it take to leave it in peace?",
+        "completeWhen": {
+          "kind": "puzzle_solved",
+          "puzzle": "puz_fracture_seam_descent"
+        }
+      },
+      {
+        "id": "goal_26_compare_red",
+        "order": 29,
+        "chapter": 7,
+        "region": "the_fracture",
+        "prompt": "In the journal, put the slabs and the footsteps side by side. Where did everybody go?",
+        "completeWhen": {
+          "kind": "any_insight",
+          "insights": ["ins_rev3_living_sustain"]
+        }
+      },
+      {
+        "id": "goal_27_the_hall",
+        "order": 30,
+        "chapter": 8,
+        "region": "the_hollow",
+        "prompt": "The seam goes down a long way. What is at the bottom of it?",
+        "completeWhen": {
+          "kind": "all_discoveries",
+          "discoveries": [
+            "hollow_inner_shell_horizon",
+            "hollow_anchor_first_sight",
+            "hollow_chorus_filaments"
+          ],
+          "followUps": {
+            "hollow_inner_shell_horizon": "Go on down, to where the passage ends.",
+            "hollow_anchor_first_sight": "Scan what hangs in the middle of the hall, from the ledge.",
+            "hollow_chorus_filaments": "Cross the causeway to the ring. Listen to the threads."
+          }
+        }
+      },
+      {
+        "id": "goal_28_the_gallery",
+        "order": 31,
+        "chapter": 8,
+        "region": "the_hollow",
+        "prompt": "Something was set up on the eastern shore, where the other causeway starts. What were they measuring?",
+        "completeWhen": {
+          "kind": "all_discoveries",
+          "discoveries": [
+            "hollow_internal_drift_meter",
+            "hollow_binding_harmonic_table",
+            "hollow_vigil_harmony_glyphs"
+          ],
+          "followUps": {
+            "hollow_internal_drift_meter": "Scan the dial with two hands.",
+            "hollow_binding_harmonic_table": "Read the slab with four waves.",
+            "hollow_vigil_harmony_glyphs": "Read the slab with the circle and the line."
+          }
+        }
+      },
+      {
+        "id": "goal_29_two_rings",
+        "order": 32,
+        "chapter": 8,
+        "region": "the_hollow",
+        "prompt": "Two instruments of the same size stand on the ring. What is each of them for?",
+        "completeWhen": {
+          "kind": "all_discoveries",
+          "discoveries": ["hollow_dual_choice_diagram", "hollow_counterweight_inscription"],
+          "followUps": {
+            "hollow_dual_choice_diagram": "Read the stone at the southern way onto the ring.",
+            "hollow_counterweight_inscription": "Read the stone near the eastern way onto the ring."
+          }
+        }
+      },
+      {
+        "id": "goal_30_open",
+        "order": 33,
+        "chapter": 8,
+        "region": "the_hollow",
+        "prompt": "Both of them work. Nobody is going to say which.",
+        "detail": "There is no need to hurry. It has waited this long, and all the rest of this world is still up there."
       }
     ],
     "equipmentGrants": [
@@ -428,6 +667,90 @@
       ],
       "spoilerTier": 2
     },
-    "spoilerTier": 1
+    "spoilerTier": 1,
+    "endings": [
+      {
+        "puzzle": "puz_hollow_calibration_bridge",
+        "title": "Held",
+        "spoilerTier": 3,
+        "beats": [
+          {
+            "id": "held_01",
+            "heading": "The Hands Agree",
+            "text": "On the eastern shore the thick hand of the dial comes round to the top, and the thin hand is there. It comes round again, and they are still together.",
+            "caption": "Two ticks fall into one.",
+            "durationSeconds": 8
+          },
+          {
+            "id": "held_02",
+            "heading": "The Pools Lie Flat",
+            "text": "On the shore of the first bay the water in the rock pools stops rising and falling. It has done that since before there was anyone to see it. The fronds at the edge open, and stay open.",
+            "caption": "Small waves on warm rock.",
+            "durationSeconds": 9
+          },
+          {
+            "id": "held_03",
+            "heading": "Another Age",
+            "text": "There are a thousand and more of them, and they have sung without a rest and without a beat to keep to. Now they have one. You brought it with you, and it cost you nothing but the coming.",
+            "caption": "One chord, quite steady.",
+            "durationSeconds": 10
+          },
+          {
+            "id": "held_04",
+            "heading": "Transmission",
+            "text": "Your receiver finds a second signal, thin and new, under the first. It is a list of names, or it might be. It goes on for a long time. At the end of it there is a space, and then something very like your call sign.",
+            "caption": "A list of soft tones.",
+            "durationSeconds": 11
+          },
+          {
+            "id": "held_05",
+            "heading": "Still Here",
+            "text": "The sea is still up there, and the red country, and a great deal that nobody has looked at yet. It will all be there in the morning. You can be certain of that now.",
+            "durationSeconds": 9
+          }
+        ]
+      },
+      {
+        "puzzle": "puz_hollow_release_conduit",
+        "title": "Freed",
+        "spoilerTier": 3,
+        "beats": [
+          {
+            "id": "freed_01",
+            "heading": "One, and Then Another",
+            "text": "A thread lifts out of the well, still lit, and goes up past the cage, and is gone. For a moment nothing else happens. Then another follows it, as people leave a table when the first has stood up.",
+            "caption": "One voice rises, and stops.",
+            "durationSeconds": 9
+          },
+          {
+            "id": "freed_02",
+            "heading": "The Weight Stays",
+            "text": "You wait for the floor to go, or the water. It does not. They let it down as slowly as it was taken up, and the world finds that it can carry itself. It will do that for a very long time. Not for ever.",
+            "caption": "The chord thins, very gently.",
+            "durationSeconds": 11
+          },
+          {
+            "id": "freed_03",
+            "heading": "Over the Bay",
+            "text": "Above the landing the blur goes out of the night. The stars are small and hard and very many, and they are where they are, and not where anyone was keeping them.",
+            "caption": "Wind, and nothing under it.",
+            "durationSeconds": 9
+          },
+          {
+            "id": "freed_04",
+            "heading": "Transmission",
+            "text": "Your receiver is quiet for the first time since you came. Then, for as long as it takes to say thank you in a language that nobody speaks any more, it is not.",
+            "caption": "A few soft tones, and silence.",
+            "durationSeconds": 10
+          },
+          {
+            "id": "freed_05",
+            "heading": "Still Here",
+            "text": "The sea is still up there, and the red country, and a great deal that nobody has looked at yet. It is yours to look at, and its own to do as it likes.",
+            "durationSeconds": 9
+          }
+        ]
+      }
+    ]
   }
 ]

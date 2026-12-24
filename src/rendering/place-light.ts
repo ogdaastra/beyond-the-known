@@ -32,7 +32,7 @@ const tones: Record<string, Tone> = {
     zenith: new Color(0.6, 0.5, 0.86),
     light: new Color(0.76, 0.72, 0.94),
     fog: 1.55,
-    sea: new Color(1.1, 0.68, 1.02),
+    sea: new Color(1, 0.84, 1.06),
     depth: 0.8,
   },
   // Dry gold: dust in the air, and shadows gone brown.
@@ -42,6 +42,24 @@ const tones: Record<string, Tone> = {
     light: new Color(1.1, 0.93, 0.67),
     fog: 1.25,
     sea: new Color(1, 0.96, 0.84),
+    depth: 1,
+  },
+  // Red dust and a low sun, whatever the hour.
+  the_fracture: {
+    haze: new Color(1.16, 0.82, 0.66),
+    zenith: new Color(1.04, 0.8, 0.72),
+    light: new Color(1.14, 0.9, 0.74),
+    fog: 1.1,
+    sea: new Color(1.06, 0.92, 0.84),
+    depth: 0.95,
+  },
+  // Its air is lit from inside, so only the water needs a word: old bronze and bottle green.
+  the_hollow: {
+    haze: new Color(1, 1, 1),
+    zenith: new Color(1, 1, 1),
+    light: new Color(1, 1, 1),
+    fog: 1,
+    sea: new Color(0.95, 0.86, 0.6),
     depth: 1,
   },
 };

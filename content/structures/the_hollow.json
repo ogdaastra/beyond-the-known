@@ -1,0 +1,47 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "struct_hollow_balcony",
+    "name": "Ledge Over the Hall",
+    "region": "the_hollow",
+    "position": [-160, -198, 306],
+    "discoveries": [
+      "hollow_inner_shell_horizon",
+      "hollow_anchor_first_sight",
+      "hollow_chorus_blooms"
+    ],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_hollow_gallery",
+    "name": "Instruments on the Eastern Shore",
+    "region": "the_hollow",
+    "position": [-22, -219.4, 113],
+    "discoveries": [
+      "hollow_internal_drift_meter",
+      "hollow_binding_harmonic_table",
+      "hollow_metric_veil_projection",
+      "hollow_vigil_harmony_glyphs"
+    ],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_hollow_ring",
+    "name": "Ring Under the Anchor",
+    "region": "the_hollow",
+    "position": [-130, -231, 110],
+    "discoveries": [
+      "hollow_chorus_filaments",
+      "hollow_external_reference_mast",
+      "hollow_external_reference_port",
+      "hollow_dual_choice_diagram",
+      "hollow_counterweight_inscription",
+      "hollow_calibration_bridge",
+      "hollow_release_conduit",
+      "hollow_radial_gravity_gradient"
+    ],
+    "spoilerTier": 3
+  }
+]

@@ -128,6 +128,8 @@ export interface RenderService {
    * sea, or 0 in the air. Whatever sits on their face or in their hands is left out. Null goes back.
    */
   setOutside?(depth: number | null): void;
+  /** The camera is in a space with its own sea, air and light, or back under the sky with null. */
+  setRealm?(realm: Realm | null): void;
   /** Prepare everything now in the scene, so that seeing it for the first time costs nothing. */
   warm?(): Promise<void>;
   stats(): RenderStats;
@@ -246,6 +248,19 @@ export interface WaterSample {
   readonly stale?: boolean;
 }
 
+/** A space so large that it has a sea and a light of its own, shut off from the ones outside. */
+export interface Realm {
+  readonly surfaces: readonly WaterSurface[];
+  readonly light: {
+    readonly at: Vec3;
+    /** Seconds from one swell of it to the next, and how much it swells. */
+    readonly beat: number;
+    readonly swing: number;
+    /** 1 is how it was found. It may be made to change. */
+    readonly power: number;
+  };
+}
+
 /** A dry space below the waterline: a habitat room, an airlock or a cabin. */
 export interface AirPocket {
   /** The air at this point, or null outside. Called for every sample, so keep it cheap. */
@@ -255,6 +270,8 @@ export interface AirSample {
   /** Height of any water inside. `-Infinity` where it is dry. */
   readonly level: number;
   readonly stale: boolean;
+  /** The water in here is a sea of its own. The one outside does not press on this air. */
+  readonly apart?: boolean;
 }
 
 /**

@@ -106,7 +106,7 @@ test('an Atlas is put together, climbed into, walked and left again', async ({ p
 test('its arms cut what no hand can, deeper than anybody could leave it', async ({ page }) => {
   await enter(page);
   await watchNotices(page);
-  const [x, z] = [-35.2, -276.4];
+  const [x, z] = [-32.9, -288.8];
   const parked = { id: 1, vehicle: 'veh_atlas', heading: 0, hull: 1, charge: 220 };
   await outfit(page, {
     fleet: [{ ...parked, position: [16, 7.1, 73.4], cargo: [], bays: [], piloted: true }],

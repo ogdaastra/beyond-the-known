@@ -5,6 +5,7 @@ import {
   ShaderChunk,
   UnsignedByteType,
   Vector3,
+  Vector4,
   type Material,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
@@ -37,6 +38,12 @@ const lights = ShaderChunk.lights_fragment_begin
   .replace(
     'getDirectionalLightInfo( directionalLight, directLight );',
     `getDirectionalLightInfo( directionalLight, directLight );
+		if ( keyFrom.w > 0.0 ) {
+			vec3 keyWay = ( viewMatrix * vec4( keyFrom.xyz, 1.0 ) ).xyz - geometryPosition;
+			float keyFar = length( keyWay );
+			directLight.direction = keyWay / keyFar;
+			directLight.color *= 1.0 / ( 0.3 + keyFar * keyFar / ( keyFrom.w * keyFrom.w ) );
+		}
 		directLight.color *= skyKey;`,
   )
   .replace(
@@ -59,32 +66,51 @@ export function createOpenSky() {
     airChart: { value: blank },
     airFrom: { value: new Vector3() },
     airSpan: { value: new Vector3(1, 1, 1) },
+    /** Where the strongest light hangs, if that is a place and no sun, and how far it reaches. */
+    keyFrom: { value: new Vector4(0, 0, 0, 0) },
   };
-  let values: Uint8Array<ArrayBuffer> | undefined;
-  let chart: AirChart | undefined;
+  interface Loaded {
+    readonly values: Uint8Array<ArrayBuffer>;
+    readonly chart: AirChart;
+    readonly texture: Data3DTexture;
+  }
+  /** One for the open land, and one for what lies under it. */
+  const loaded: { over?: Loaded; under?: Loaded } = {};
+  let level: 'over' | 'under' = 'over';
+  function show() {
+    const { chart, texture } = loaded[level] ?? {};
+    if (!chart || !texture) return;
+    const [w, h, d] = chart.size;
+    uniforms.airChart.value = texture;
+    uniforms.airFrom.value.set(...chart.min);
+    uniforms.airSpan.value.set(w * chart.pitch, h * chart.pitch, d * chart.pitch);
+  }
   return {
     uniforms,
-    async load(next: AirChart) {
+    /** Go by the chart of this level from now on. */
+    choose(next: 'over' | 'under') {
+      level = next;
+      show();
+    },
+    async load(next: AirChart, into: 'over' | 'under' = 'over') {
       const response = await fetch(next.url);
       if (!response.ok || !response.body) throw new Error('No chart of the open air');
       const plain = response.body.pipeThrough(new DecompressionStream('gzip'));
       const bytes = new Uint8Array(await new Response(plain).arrayBuffer());
       const [w, h, d] = next.size;
       if (bytes.length !== w * h * d) throw new Error('Unexpected chart of the open air');
-      values = bytes;
-      chart = next;
       const texture = new Data3DTexture(bytes, w, d, h);
       texture.format = RedFormat;
       texture.type = UnsignedByteType;
       texture.minFilter = texture.magFilter = LinearFilter;
       texture.unpackAlignment = 1;
       texture.needsUpdate = true;
-      uniforms.airChart.value = texture;
-      uniforms.airFrom.value.set(...next.min);
-      uniforms.airSpan.value.set(w * next.pitch, h * next.pitch, d * next.pitch);
+      loaded[into] = { values: bytes, chart: next, texture };
+      show();
     },
     /** How much of the sky can be seen from here, from 0 to 1. */
     at(x: number, y: number, z: number): number {
+      const { values, chart } = loaded[level] ?? {};
       if (!values || !chart) return 1;
       const { min, size, pitch } = chart;
       const cell = (v: number, axis: 0 | 1 | 2) =>
@@ -94,6 +120,7 @@ export function createOpenSky() {
     install(material: Material, shader: WebGLProgramParametersWithUniforms) {
       if (!shader.fragmentShader.includes('#include <lights_fragment_begin>')) return;
       const land = !!material.defines && 'BTK_LAND' in material.defines;
+      shader.uniforms['keyFrom'] = uniforms.keyFrom;
       if (!land) {
         Object.assign(shader.uniforms, uniforms);
         shader.vertexShader =
@@ -110,7 +137,7 @@ export function createOpenSky() {
           );
       }
       shader.fragmentShader =
-        (land ? '' : 'varying float skyOpen;\n') +
+        `uniform vec4 keyFrom;\n${land ? '' : 'varying float skyOpen;\n'}` +
         shader.fragmentShader.replace(
           '#include <lights_fragment_begin>',
           `#define SKY_KNOWN
@@ -122,7 +149,8 @@ export function createOpenSky() {
         );
     },
     dispose() {
-      uniforms.airChart.value.dispose();
+      loaded.over?.texture.dispose();
+      loaded.under?.texture.dispose();
       blank.dispose();
     },
   };

@@ -1,19 +1,20 @@
 import { BufferAttribute, BufferGeometry, Color, Object3D, Sphere, Vector3 } from 'three';
-import type { Anchorages } from './anchorages';
+import { CHARTED, type Anchorages } from './anchorages';
 import { Slipway, evenly, tints, type Triple } from './horizon-hull';
 import { built, place } from './horizon-plan';
 
 /** Metres of sea to a cell of the model, how many there are, and where the first one begins. */
-const PITCH = 8;
-const [COLUMNS, ROWS] = [128, 96] as const;
-const [WEST, NORTH] = [-512, -384] as const;
+const PITCH = 12;
+const { west: WEST, north: NORTH, wide: WIDE, deep: DEEP } = CHARTED;
+const [COLUMNS, ROWS] = [WIDE / PITCH, DEEP / PITCH] as const;
 const ACROSS = COLUMNS + 1;
 const POINTS = ACROSS * (ROWS + 1);
-/** Metres of table to a metre of sea. The whole chart is a metre wide. */
-const SCALE = 1 / (COLUMNS * PITCH);
-/** Metres from the middle of the tray to the middle of the sea. The key is printed abaft of it. */
-const [LEFT, FORE] = [-0.5, -0.402] as const;
-const AFT = FORE + ROWS * PITCH * SCALE;
+/** Half of the paper that the tray takes, and metres of table to a metre of sea. */
+const [ACROSS_PAPER, ALONG_PAPER] = [0.522, 0.53] as const;
+const SCALE = 0.945 / WIDE;
+/** Where the sea begins on the paper, from the middle of it. The key is printed abaft of it. */
+const [LEFT, FORE] = [(-WIDE * SCALE) / 2, 0.018 - ALONG_PAPER] as const;
+const AFT = FORE + DEEP * SCALE;
 /** Metres above the floor of the tray: the paper that it all stands on, and the ship's waterline. */
 const [SHEET, AFLOAT] = [0.002, 0.03] as const;
 /** Cells along the side of the largest flat piece. Pieces are halved until they are flat. */
@@ -196,8 +197,8 @@ export class SeaRelief {
       for (let i = 0; i < ACROSS; i++) {
         const cell = this.row * ACROSS + i;
         // A little inside at the edges, where there is no land beyond.
-        const x = Math.max(WEST + 3, Math.min(WEST + COLUMNS * PITCH - 3, WEST + i * PITCH));
-        const z = Math.max(NORTH + 3, Math.min(NORTH + ROWS * PITCH - 3, NORTH + this.row * PITCH));
+        const x = Math.max(WEST + 3, Math.min(WEST + WIDE - 3, WEST + i * PITCH));
+        const z = Math.max(NORTH + 3, Math.min(NORTH + DEEP - 3, NORTH + this.row * PITCH));
         let [sum, closed, thin] = [0, 0, 0];
         for (let k = 0; k < 4; k++) {
           const [px, pz] = [x + (k & 1 ? 2 : -2), z + (k & 2 ? 2 : -2)];
@@ -556,7 +557,7 @@ export class SeaRelief {
     geometry.dispose();
     geometry.setAttribute('position', new BufferAttribute(position, 3));
     geometry.setAttribute('color', new BufferAttribute(colour, 3));
-    geometry.boundingSphere = new Sphere(new Vector3(0, AFLOAT, 0), 0.7);
+    geometry.boundingSphere = new Sphere(new Vector3(0, AFLOAT, 0), 0.76);
     this.geometry = geometry;
     this.standing.x = NaN;
     this.stand();
@@ -566,9 +567,10 @@ export class SeaRelief {
   /** Puts the brass ship where she is. Only her own few corners are written again. */
   private stand(): void {
     const { put, standing, tray, geometry, ship } = this;
-    const inside = (value: number, most: number) => Math.max(-most, Math.min(most, value));
-    const x = LEFT + 0.5 + inside(put.x * SCALE, 0.49);
-    const z = (FORE + AFT) / 2 + inside(put.z * SCALE, (AFT - FORE) / 2 - 0.01);
+    const inside = (from: number, value: number, to: number) =>
+      Math.max(from + 0.01, Math.min(to - 0.01, from + value * SCALE));
+    const x = inside(LEFT, put.x - WEST, -LEFT);
+    const z = inside(FORE, put.z - NORTH, AFT);
     this.root.position.set(tray[0] + x, tray[1] + AFLOAT, tray[2] + z);
     this.root.rotation.y = put.heading;
     if (!geometry || !ship) return;
@@ -675,21 +677,26 @@ function margin(): Slipway {
     [z0, z1]: readonly [number, number],
     y: number = SHEET,
   ) => f.quad([x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0], [tint]);
-  flat(PAPER, [-0.522, 0.522], [-0.447, 0.447]);
+  flat(PAPER, [-ACROSS_PAPER, ACROSS_PAPER], [-ALONG_PAPER, ALONG_PAPER]);
   // A grid of 128 m, for where there is nothing else to see.
-  for (let i = 0; i <= 8; i++)
-    flat(0xb9b096, [LEFT + i / 8 - 0.0004, LEFT + i / 8 + 0.0004], [FORE, AFT], SHEET + 0.0004);
-  for (let i = 0; i <= 6; i++)
-    flat(0xb9b096, [LEFT, -LEFT], [FORE + i / 8 - 0.0004, FORE + i / 8 + 0.0004], SHEET + 0.0004);
+  const line = 0.0004;
+  for (let at = 0; at <= WIDE; at += 128) {
+    const x = LEFT + at * SCALE;
+    flat(0xb9b096, [x - line, x + line], [FORE, AFT], SHEET + 0.0004);
+  }
+  for (let at = 0; at <= DEEP; at += 128) {
+    const z = FORE + at * SCALE;
+    flat(0xb9b096, [LEFT, -LEFT], [z - line, z + line], SHEET + 0.0004);
+  }
   // A frame of dark and light bars, 64 m to each.
   const [thin, bar] = [0.0035, 64 * SCALE] as const;
   const [x0, x1, z0, z1] = [LEFT - 0.0035, -LEFT + 0.0035, FORE - 0.0035, AFT + 0.0035];
   const y = SHEET + 0.0004;
-  for (let i = 0; i < 16; i++)
+  for (let i = 0; i < WIDE / 64; i++)
     for (const z of [z0 - thin, z1])
       if ((i + (z > 0 ? 1 : 0)) % 2)
         flat(INK, [LEFT + i * bar, LEFT + (i + 1) * bar], [z, z + thin], y);
-  for (let i = 0; i < 12; i++)
+  for (let i = 0; i < DEEP / 64; i++)
     for (const x of [x0 - thin, x1])
       if ((i + (x > 0 ? 1 : 0)) % 2)
         flat(INK, [x, x + thin], [FORE + i * bar, FORE + (i + 1) * bar], y);
@@ -699,7 +706,7 @@ function margin(): Slipway {
     flat(INK, [x, x + 0.0008], [z0 - thin - 0.0016, z1 + thin + 0.0016], y);
 
   // What the tints mean, how far it is, and which way is north.
-  const middle = (AFT + 0.447) / 2 + 0.004;
+  const middle = (AFT + ALONG_PAPER) / 2 + 0.004;
   const down = { turn: [-Math.PI / 2, 0, 0] as Triple };
   const words = (text: string, x: number, z: number, tall = 0.0085) =>
     f.letters(
@@ -744,7 +751,7 @@ function margin(): Slipway {
   words('200 M', from + 200 * SCALE - 0.0095, middle - 0.006, 0.007);
 
   // The rose: eight points, each half of ink and half of paper.
-  const [rx, rz] = [0.44, middle] as const;
+  const [rx, rz] = [0.425, middle] as const;
   for (let i = 0; i < 8; i++) {
     const long = i % 2 ? 0.014 : 0.026;
     const a = (i / 8) * Math.PI * 2;

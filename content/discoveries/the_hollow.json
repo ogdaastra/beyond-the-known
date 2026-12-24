@@ -1,0 +1,434 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "hollow_inner_shell_horizon",
+    "region": "the_hollow",
+    "type": "location",
+    "title": "A Sky of Rock",
+    "observation": "The passage ends on a ledge inside a space so large that it has mist in it. The far wall is three hundred metres off. The roof curves up and over like a sky, and there is a sea at the bottom with its own small waves. It is as bright as evening.",
+    "trigger": "proximity",
+    "location": {
+      "position": [-160, -197, 304],
+      "radius": 10
+    },
+    "chapter": 8,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 8,
+      "order": 52,
+      "motif": [1, 2, 3],
+      "heading": "Under the Landing",
+      "body": "All the way down there was rock on every side. Now there is a shore, and a wind, and somewhere below, water breaking on stones. The landing is up there, on the other side of that ceiling, with the sun on it.",
+      "caption": "Wide, warm air. Distant surf."
+    },
+    "relatedDiscoveries": [
+      "hollow_anchor_first_sight",
+      "hollow_chorus_blooms",
+      "hollow_accreted_ceiling_roots"
+    ],
+    "reveals": ["pat_hollow_mass_anomaly", "pat_pre_accretion_age"],
+    "prerequisites": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_anchor_first_sight",
+    "region": "the_hollow",
+    "type": "structure",
+    "title": "What Hangs in the Middle",
+    "observation": "A cage of honey-coloured crystal fifty metres across hangs over the water, held by dozens of shafts that run out of it into the roof. A lattice turns inside it, and inside the lattice a light. Once in twelve seconds the light swells and goes back.",
+    "trigger": "scan",
+    "location": {
+      "position": [-157.9, -195.5, 292.3],
+      "radius": 24
+    },
+    "chapter": 8,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 8,
+      "order": 53,
+      "motif": [0, 3, 3],
+      "heading": "It Has Been This, All Along",
+      "body": "The beat under the landing. The pools that rise and fall. The lights in the floor of the deep. They all lead here, to the same slow brightening, like the side of something asleep.",
+      "caption": "One vast, soft chord."
+    },
+    "relatedDiscoveries": ["hollow_inner_shell_horizon", "hollow_chorus_blooms", "hollow_vespers"],
+    "reveals": ["pat_pre_accretion_age", "pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_radial_gravity_gradient",
+    "region": "the_hollow",
+    "type": "phenomenon",
+    "title": "Level, Wherever It Stands",
+    "observation": "There are two hundred metres of rock overhead and very little underfoot. The scale reads 9.8 on the causeway, on the shore and on the ring. The plumb line that leaned towards this place from outside hangs true in here, square to the light.",
+    "trigger": "scan",
+    "location": {
+      "position": [-132, -230.7, 137],
+      "radius": 8
+    },
+    "chapter": 8,
+    "relatedDiscoveries": [
+      "hollow_binding_harmonic_table",
+      "hollow_release_conduit",
+      "hollow_chorus_filaments"
+    ],
+    "reveals": ["pat_hollow_mass_anomaly"],
+    "prerequisites": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_chorus_blooms",
+    "region": "the_hollow",
+    "type": "organism",
+    "title": "Chorus Blooms",
+    "observation": "Pale stalks as high as a knee, each with a bell of threads at the top. They lean towards the light in the middle of the hall, all by the same amount. When it swells they open together, and there is a sound like many people breathing in.",
+    "trigger": "scan",
+    "location": {
+      "position": [-155, -197.8, 304],
+      "radius": 8
+    },
+    "chapter": 8,
+    "relatedDiscoveries": [
+      "hollow_anchor_first_sight",
+      "hollow_inner_shell_horizon",
+      "expanse_abyssal_looms"
+    ],
+    "reveals": ["pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_vespers",
+    "region": "the_hollow",
+    "type": "organism",
+    "title": "Vespers",
+    "observation": "Lit wings on a body no longer than a finger, by the score, round every tree in the hall. They have no eyes that the scanner can find. When the light swells they all go up together. They will come to anybody who stands still, and circle, and leave again.",
+    "trigger": "scan",
+    "chapter": 8,
+    "relatedDiscoveries": ["hollow_anchor_first_sight"],
+    "reveals": ["pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_accreted_ceiling_roots",
+    "region": "the_hollow",
+    "type": "structure",
+    "title": "Where the Shafts Go In",
+    "observation": "From in here the other ends of the shafts can be seen. They run from the cage to the roof and the walls, and the rock has set round each of them in rings, the oldest and darkest on the inside. No shaft has been cut to fit, and no hole drilled.",
+    "trigger": "scan",
+    "location": {
+      "position": [-134, -172, 197.5],
+      "radius": 60
+    },
+    "chapter": 8,
+    "relatedDiscoveries": ["hollow_inner_shell_horizon"],
+    "reveals": ["pat_pre_accretion_age", "pat_downward_orientation"],
+    "prerequisites": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_chorus_filaments",
+    "region": "the_hollow",
+    "type": "phenomenon",
+    "title": "Threads That Sing",
+    "observation": "More than a thousand lit threads run from the ring up to the cage. Close to, each has a note of its own, and none of them is steady. They swell and thin as breath does. No two are the same, and each gives way a little when another comes near it.",
+    "trigger": "listen",
+    "location": {
+      "position": [-130, -228.5, 116],
+      "radius": 14
+    },
+    "chapter": 8,
+    "storyMoment": {
+      "kind": "listen",
+      "chapter": 8,
+      "order": 54,
+      "motif": [2, 1, 2],
+      "heading": "Breathing In",
+      "body": "It is not one sound. Lean close to one thread, and it is somebody, holding a note. Lean back, and it is a thousand of them. They have been at it for a very long time, and they are tired, and they are careful with each other.",
+      "caption": "A thousand low voices."
+    },
+    "relatedDiscoveries": [
+      "hollow_internal_drift_meter",
+      "hollow_external_reference_mast",
+      "hollow_radial_gravity_gradient"
+    ],
+    "reveals": ["pat_orderly_descent_trace", "pat_radial_pulse_sync"],
+    "prerequisites": ["basin_subterranean_hum"],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_internal_drift_meter",
+    "region": "the_hollow",
+    "type": "artifact",
+    "title": "A Dial With Two Hands",
+    "observation": "A dial on the eastern shore has two hands. The thin one is joined to the mast that comes down through the roof, and goes round evenly. The thick one is joined to the threads. It follows, falls behind, hurries, and falls behind again by a little more.",
+    "trigger": "scan",
+    "location": {
+      "position": [-26.7, -218.1, 104.1],
+      "radius": 6
+    },
+    "chapter": 8,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 8,
+      "order": 55,
+      "motif": [3, 2, 1],
+      "heading": "Falling Behind",
+      "body": "The thin hand comes round to the top. The thick hand is late. It has a mark scratched beside it for every time that somebody checked. The marks go a third of the way round, and then there are no more marks.",
+      "caption": "Two ticks, not quite together."
+    },
+    "relatedDiscoveries": [
+      "hollow_chorus_filaments",
+      "hollow_vigil_harmony_glyphs",
+      "hollow_external_reference_mast",
+      "hollow_binding_harmonic_table",
+      "hollow_counterweight_inscription"
+    ],
+    "reveals": ["pat_radial_pulse_sync", "pat_distant_star_drift"],
+    "prerequisites": ["basin_subterranean_hum"],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_binding_harmonic_table",
+    "region": "the_hollow",
+    "type": "record",
+    "title": "Four Waves and Four Signs",
+    "observation": "Four waves are cut one below another, each twice as quick as the one above. A sign stands beside each: an arrow that points down, four dots in a square, a line that bends as it passes something, and a small ring. A bracket joins all four at the left.",
+    "trigger": "read",
+    "location": {
+      "position": [-22.7, -218.5, 113],
+      "radius": 6
+    },
+    "chapter": 8,
+    "storyMoment": {
+      "kind": "read",
+      "chapter": 8,
+      "order": 56,
+      "motif": [0, 1, 2],
+      "heading": "One Bracket",
+      "body": "What falls. What holds together. How light bends. How often. Four rows, and a single bracket down the side of them, cut deeper than anything else on the stone.",
+      "caption": "Four notes, an octave apart."
+    },
+    "relatedDiscoveries": [
+      "hollow_metric_veil_projection",
+      "hollow_radial_gravity_gradient",
+      "hollow_internal_drift_meter",
+      "hollow_counterweight_inscription"
+    ],
+    "reveals": ["pat_selective_persistence", "pat_distant_star_drift"],
+    "prerequisites": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_metric_veil_projection",
+    "region": "the_hollow",
+    "type": "phenomenon",
+    "title": "A World in a Ball of Glass",
+    "observation": "A ball of glass a stride across rests in a metal cradle. A point of gold hangs in the middle, with rings round it that stand still. Halfway out there is a thin bright skin. Past that the rings loosen, wander, and go flat towards the edge.",
+    "trigger": "scan",
+    "location": {
+      "position": [-28.1, -219.3, 123.9],
+      "radius": 6
+    },
+    "chapter": 8,
+    "relatedDiscoveries": ["hollow_binding_harmonic_table", "hollow_vigil_harmony_glyphs"],
+    "reveals": ["pat_distant_star_drift"],
+    "prerequisites": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_vigil_harmony_glyphs",
+    "region": "the_hollow",
+    "type": "symbol",
+    "title": "The Line They Cannot See",
+    "observation": "Eleven figures stand inside a circle, all facing in. To the right of the circle is a straight upright line, and no figure is turned to it. Outside the circle, by itself, a hand has been cut, with one finger laid on the line.",
+    "trigger": "read",
+    "location": {
+      "position": [-21.7, -219.8, 132.8],
+      "radius": 6
+    },
+    "chapter": 8,
+    "storyMoment": {
+      "kind": "read",
+      "chapter": 8,
+      "order": 57,
+      "motif": [2, 0, 4],
+      "heading": "Somebody Outside",
+      "body": "The hand is not like the other carving. It is larger, and nobody has given it a body, or decided how many fingers it ought to have. It was cut by people who did not know who would come.",
+      "caption": "A breath, held."
+    },
+    "relatedDiscoveries": ["hollow_internal_drift_meter", "hollow_metric_veil_projection"],
+    "reveals": ["pat_orderly_descent_trace", "pat_dual_coupler_symmetry"],
+    "prerequisites": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_external_reference_mast",
+    "region": "the_hollow",
+    "type": "structure",
+    "title": "A Spine From the Surface",
+    "observation": "A mast of brown metal comes down through the roof of the hall, past the cage without touching it, and ends on the ring. It carries one steady tone, the same as the bar under the dome in the city. The tone has not moved by a hair.",
+    "trigger": "scan",
+    "location": {
+      "position": [-130, -228.7, 92],
+      "radius": 10
+    },
+    "chapter": 8,
+    "relatedDiscoveries": [
+      "hollow_internal_drift_meter",
+      "hollow_chorus_filaments",
+      "hollow_external_reference_port"
+    ],
+    "reveals": ["pat_distant_star_drift", "pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_external_reference_port",
+    "region": "the_hollow",
+    "type": "artifact",
+    "title": "Notches at the Foot of the Mast",
+    "observation": "A sloping plate at the foot of the mast has a row of even notches, one for every long turn of the dial. The row has a gap after it, and then one more notch, taller, with a blue edge. Its date is the day of the landing, to the minute.",
+    "trigger": "scan",
+    "location": {
+      "position": [-130, -230.4, 93.6],
+      "radius": 5
+    },
+    "chapter": 8,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 8,
+      "order": 58,
+      "motif": [4, 4, 0],
+      "heading": "The Last Notch",
+      "body": "It matches the last line in the flight recorder. Course deflected, hull intact, drive cold. Here it is again, a scratch as long as a fingernail, made by a machine that had been waiting for it.",
+      "caption": "One bright tick."
+    },
+    "relatedDiscoveries": ["hollow_external_reference_mast", "hollow_dual_choice_diagram"],
+    "reveals": ["pat_distant_star_drift", "pat_dual_coupler_symmetry"],
+    "prerequisites": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_dual_choice_diagram",
+    "region": "the_hollow",
+    "type": "symbol",
+    "title": "Up the Steps and Down the Steps",
+    "observation": "Two rings are cut side by side in one stone. In the left, rows of one, two, three and four dots go up like steps, and the ring round them is closed. In the right the dots go four, three, two, one, and the ring stands open. The two cuts are equally deep.",
+    "trigger": "read",
+    "location": {
+      "position": [-130, -230.4, 123.3],
+      "radius": 6
+    },
+    "chapter": 8,
+    "relatedDiscoveries": [
+      "hollow_counterweight_inscription",
+      "hollow_external_reference_port",
+      "fracture_threshold_closure_glyph"
+    ],
+    "reveals": ["pat_dual_coupler_symmetry"],
+    "prerequisites": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_counterweight_inscription",
+    "region": "the_hollow",
+    "type": "record",
+    "title": "Two Pictures of One Size",
+    "observation": "On the left a ring of figures stands round a bright shape inside a closed circle. On the right there is no circle. The figures have become threads that rise, and over them are stars, cut small and sharp. Neither picture is larger, or framed, or first.",
+    "trigger": "read",
+    "location": {
+      "position": [-113.1, -230.3, 117.5],
+      "radius": 6
+    },
+    "chapter": 8,
+    "storyMoment": {
+      "kind": "read",
+      "chapter": 8,
+      "order": 59,
+      "motif": [2, 3, 2],
+      "heading": "Nobody Says Which",
+      "body": "There ought to be a mark somewhere. An arrow, a warning, a hand held up. There is a clear space left under both pictures instead, the same width for each, polished by somebody who stood here and thought about it.",
+      "caption": "Water, far down."
+    },
+    "relatedDiscoveries": [
+      "hollow_dual_choice_diagram",
+      "hollow_internal_drift_meter",
+      "hollow_binding_harmonic_table",
+      "hollow_calibration_bridge"
+    ],
+    "reveals": ["pat_dual_coupler_symmetry", "pat_orderly_descent_trace"],
+    "prerequisites": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_calibration_bridge",
+    "region": "the_hollow",
+    "type": "structure",
+    "title": "The Closed Hoop",
+    "observation": "Four stands and a latch in front of a closed metal hoop. Each stand joins the threads to the mast at one of four pitches. As they come nearer to agreeing, the two hands of the dial on the shore draw together.",
+    "trigger": "interact",
+    "location": {
+      "position": [-122.1, -229.8, 101],
+      "radius": 7
+    },
+    "chapter": 8,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 8,
+      "order": 60,
+      "motif": [1, 1, 4],
+      "heading": "One Note",
+      "body": "The latch goes home with no more noise than a cupboard. The leaves round the well stand up straight. Over the water the light stops swelling, and simply stays, and a thousand voices find that they can lean on something.",
+      "caption": "The beat resolves into one chord."
+    },
+    "relatedDiscoveries": ["hollow_release_conduit", "hollow_counterweight_inscription"],
+    "reveals": ["pat_dual_coupler_symmetry", "pat_selective_persistence"],
+    "prerequisites": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hollow_release_conduit",
+    "region": "the_hollow",
+    "type": "structure",
+    "title": "The Open Hoop",
+    "observation": "Four stands and a sluice in front of a metal hoop with a gap in it. Each stand takes the strain off the threads at one of four pitches. As they come nearer to agreeing, the threads hang a little slacker, and their sound grows softer.",
+    "trigger": "interact",
+    "location": {
+      "position": [-137.9, -229.8, 101],
+      "radius": 7
+    },
+    "chapter": 8,
+    "storyMoment": {
+      "kind": "witness",
+      "chapter": 8,
+      "order": 61,
+      "motif": [3, 3, 0],
+      "heading": "Let Go",
+      "body": "It does not break. One voice stops, and is not missed, because it has gone up. Then the next. The threads lift out of the well like seeds, still lit, and the leaves lie down flat on the stone behind them.",
+      "caption": "Voices rise, one by one."
+    },
+    "relatedDiscoveries": ["hollow_calibration_bridge", "hollow_radial_gravity_gradient"],
+    "reveals": ["pat_dual_coupler_symmetry", "pat_nodal_phase_interference"],
+    "prerequisites": [],
+    "spoilerTier": 3
+  }
+]

@@ -1,0 +1,54 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_trench_suit",
+    "name": "Trench suit",
+    "category": "equipment",
+    "description": "Iron ribs under a skin of tether silk that is always pulling up. It weighs more than you do, and in the water you cannot tell.",
+    "stack": 1,
+    "icon": "trench_suit",
+    "tint": "#d8683a",
+    "equipment": {
+      "slot": "body",
+      "effects": {
+        "ratedMetres": 112,
+        "shielding": 0.6,
+        "insulation": 1.7
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_fathom_suit",
+    "name": "Fathom suit",
+    "category": "equipment",
+    "description": "Every joint turns on a fathom stone, and every seam is packed with tallow. There is no water here that is too deep for it.",
+    "stack": 1,
+    "icon": "fathom_suit",
+    "tint": "#7e8fd0",
+    "equipment": {
+      "slot": "body",
+      "effects": {
+        "ratedMetres": 302,
+        "shielding": 0.7,
+        "insulation": 2.1
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_evening_lamp",
+    "name": "Evening lamp",
+    "category": "equipment",
+    "description": "A bead of heart resin behind a spar lens. It throws the light of one long evening further than any other lamp.",
+    "stack": 1,
+    "icon": "lamp",
+    "tint": "#ffc24a",
+    "equipment": {
+      "slot": "belt",
+      "effects": {
+        "lampMetres": 74
+      }
+    }
+  }
+]

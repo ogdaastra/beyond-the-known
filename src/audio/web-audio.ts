@@ -16,6 +16,7 @@ import { weatherSounds } from './weather-sounds';
 import { basinSounds } from './basin-sounds';
 import { citySounds } from './city-sounds';
 import { companySounds } from './company-sounds';
+import { farSounds } from './far-sounds';
 import { harvestSounds } from './harvest-sounds';
 import { landSounds } from './land-sounds';
 import { wildlifeSounds } from './wildlife-sounds';
@@ -98,6 +99,7 @@ const computed = new Map([
   ...companySounds,
   ...basinSounds,
   ...citySounds,
+  ...farSounds,
   ...smallSounds,
   ...atlasSounds,
   ...shipSounds,
@@ -225,6 +227,8 @@ const cues = new Map<AudioCueId, Tone>([
     },
   ],
   [audioCueId('high_wind'), { frequency: 123, seconds: 2, gain: 0.014 }],
+  [audioCueId('red_wind'), { frequency: 92.5, seconds: 2, gain: 0.013 }],
+  [audioCueId('under_hill'), { frequency: 61.7, seconds: 2, gain: 0.012 }],
   [audioCueId('trench_water'), { frequency: 51.75, seconds: 2, gain: 0.023 }],
   [audioCueId('shelf_water'), { frequency: 69, seconds: 2, gain: 0.016 }],
   [
@@ -245,6 +249,8 @@ const beds = new Map([
   ['submerged_ruins', 'shelf_water'],
   ['silent_city', 'high_wind'],
   ['drowned_expanse', 'trench_water'],
+  ['the_fracture', 'red_wind'],
+  ['the_hollow', 'under_hill'],
 ]);
 /** Respect authored silence outside the coastal regions. Never carry a previous bed into an unknown region. */
 export function regionAmbience(content: Pick<ContentService, 'region'>, id: RegionId | null) {
@@ -257,10 +263,9 @@ export function regionAmbience(content: Pick<ContentService, 'region'>, id: Regi
   return cues.has(cue) ? cue : null;
 }
 
+const shores: ReadonlySet<string> = new Set([...beds.values()]);
 function coastal(cue: AudioCueId | null) {
-  return (
-    cue === 'basin_air' || cue === 'shelf_water' || cue === 'high_wind' || cue === 'trench_water'
-  );
+  return cue !== null && shores.has(cue);
 }
 
 const engineWords = {
@@ -443,7 +448,7 @@ export class WebAudio implements AudioService, GameSystem {
       }),
       bus.on('weather:thunder', ({ distance }) => {
         // Down here a storm is somebody else's.
-        if (this.deep) return;
+        if (this.deep || this.desired === 'under_hill') return;
         const muffled = this.underwater ? 0.25 : this.shelter === 'none' ? 1 : 0.5;
         this.play(audioCueId(distance < 0.45 ? 'thunder_near' : 'thunder_far'), {
           volume: muffled * (1 - 0.4 * distance),
@@ -789,7 +794,9 @@ export class WebAudio implements AudioService, GameSystem {
             this.enclosed = !!roof;
           }
         }
-        const walls = this.shelter === 'none' ? 1 : 0.15;
+        // A whole hill overhead keeps more out than any roof.
+        const buried = this.desired === 'under_hill';
+        const walls = buried ? 0 : this.shelter === 'none' ? 1 : 0.15;
         const [x, y, z] = this.position;
         const sky = this.services.world.groundAt?.(x, z, y)?.open ?? 1;
         const ridge = windExposure(this.position, depth, sky);
@@ -801,13 +808,13 @@ export class WebAudio implements AudioService, GameSystem {
         const weather = this.services.sky;
         const gale = weather && depth === 0 ? Math.max(0, (weather.wind - 0.25) / 0.75) : 0;
         const exposure = walls * Math.min(1.25, ridge + 0.8 * gale * (0.35 + 0.65 * sky));
-        if (weather) this.listenForRain(weather.rain, depth);
+        if (weather) this.listenForRain(buried ? 0 : weather.rain, depth);
         this.coast?.sample(
           this.services.world,
           this.position,
           depth,
           exposure,
-          this.shelter !== 'none',
+          buried || this.shelter !== 'none',
         );
       }
     }

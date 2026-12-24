@@ -5,12 +5,16 @@ import { BIN, BIN_RIM, BINS, KINDS, type TerrainTile } from './tile-file';
 /** Faces belong to the tile that their middle is in, so they can reach this far into the next. */
 const SPILL = 6;
 
+interface Entry {
+  readonly x: number;
+  readonly z: number;
+  readonly tile: TerrainTile;
+}
+
 /** Finds the ground under any point, from the very faces that are drawn and stood on. */
 export class Ground {
-  private readonly tiles = new Map<
-    number,
-    { readonly x: number; readonly z: number; readonly tile: TerrainTile }
-  >();
+  /** Two of them share a square where there is land under the land. */
+  private readonly tiles = new Map<number, Entry[]>();
   private readonly found = { face: -1, y: 0, u: 0, v: 0, tile: null as TerrainTile | null };
   private readonly toward: [number, number] = [0, 0];
   private readonly sample: { -readonly [K in keyof GroundSample]: GroundSample[K] } = {
@@ -26,10 +30,17 @@ export class Ground {
     return (z + 512) * 1024 + x + 512;
   }
   add(x: number, z: number, tile: TerrainTile): void {
-    this.tiles.set(this.key(x, z), { x: x * CHUNK_SIZE, z: z * CHUNK_SIZE, tile });
+    const key = this.key(x, z);
+    const here = this.tiles.get(key) ?? [];
+    // Another copy of one that is about to go may be here already.
+    here.push({ x: x * CHUNK_SIZE, z: z * CHUNK_SIZE, tile });
+    this.tiles.set(key, here);
   }
   remove(x: number, z: number, tile: TerrainTile): void {
-    if (this.tiles.get(this.key(x, z))?.tile === tile) this.tiles.delete(this.key(x, z));
+    const key = this.key(x, z);
+    const left = (this.tiles.get(key) ?? []).filter((entry) => entry.tile !== tile);
+    if (left.length) this.tiles.set(key, left);
+    else this.tiles.delete(key);
   }
   has(x: number, z: number): boolean {
     return this.tiles.has(this.key(x, z));
@@ -93,9 +104,11 @@ export class Ground {
   }
 
   private look(cx: number, cz: number, wx: number, wz: number, below: number): void {
-    const entry = this.tiles.get(this.key(cx, cz));
-    const solid = entry?.tile.solid;
-    if (!entry || !solid) return;
+    for (const entry of this.tiles.get(this.key(cx, cz)) ?? []) this.lookIn(entry, wx, wz, below);
+  }
+  private lookIn(entry: Entry, wx: number, wz: number, below: number): void {
+    const { solid } = entry.tile;
+    if (!solid) return;
     const { found } = this;
     const { positions, starts, faces } = entry.tile;
     const x = wx - entry.x,

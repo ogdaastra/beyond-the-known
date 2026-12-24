@@ -238,6 +238,8 @@ export class Sky implements GameSystem, SkyService {
   // Ahead of everything that reads it in the same frame.
   readonly order = SYSTEM_ORDER.world - 1;
   readonly pole = SKY_POLE;
+  /** Somebody is where no weather has ever been. The hour goes on outside. */
+  sheltered = false;
   /** Seconds of sky since the landing, waking and sleeping. */
   seconds = 0;
   private services: Pick<GameServices, 'bus' | 'clock'> | undefined;
@@ -279,13 +281,13 @@ export class Sky implements GameSystem, SkyService {
     return this.now.gloom;
   }
   get mist(): number {
-    return this.now.mist;
+    return this.sheltered ? 0 : this.now.mist;
   }
   get rain(): number {
-    return this.now.rain;
+    return this.sheltered ? 0 : this.now.rain;
   }
   get wind(): number {
-    return this.now.wind;
+    return this.sheltered ? 0.06 : this.now.wind;
   }
   get front(): number {
     return this.now.front;
@@ -298,6 +300,7 @@ export class Sky implements GameSystem, SkyService {
     return this.heading;
   }
   get flash(): number {
+    if (this.sheltered) return 0;
     const age = this.seconds - this.struck;
     if (age < 0 || age > FLASH) return 0;
     return smooth(age, 0, 0.22) * (1 - smooth(age, 0.3, FLASH)) * (1 - 0.6 * this.distance);
@@ -376,12 +379,13 @@ export class Sky implements GameSystem, SkyService {
     }
     if (seconds >= this.thunderAt) {
       this.thunderAt = Infinity;
-      bus.emit('weather:thunder', { distance: this.distance });
+      if (!this.sheltered) bus.emit('weather:thunder', { distance: this.distance });
     }
   }
 
   private say(text: string): void {
-    if (!this.below) this.services?.bus.emit('ui:notification', { kind: 'system', text });
+    if (!this.below && !this.sheltered)
+      this.services?.bus.emit('ui:notification', { kind: 'system', text });
   }
 
   // ------------------------------------------------------------------------------------- Rest

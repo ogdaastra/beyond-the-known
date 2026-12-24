@@ -12,8 +12,10 @@ const HUES = [
   [12, 0.075, 0.42, 0.53],
   [22, 0.026, 0.23, 0.36],
   [36, 0.011, 0.106, 0.2],
-  [60, 0.004, 0.036, 0.088],
-  [130, 0.001, 0.008, 0.024],
+  [60, 0.005, 0.05, 0.115],
+  [130, 0.012, 0.074, 0.132],
+  // The great deep is clear, so its dark is a long way off. At the bottom there is light again.
+  [290, 0.115, 0.21, 0.165],
 ] as const;
 
 export function seaHue(metres: number, target: Color): Color {
@@ -32,27 +34,31 @@ export function seaHue(metres: number, target: Color): Color {
 /** Light lost to each metre of water, red first. Deep water is also the murkier. */
 const CLEAR = [0.112, 0.033, 0.036] as const;
 const MURKY = [0.15, 0.066, 0.056] as const;
+/** Nothing lives on daylight in the great deep, so little drifts in it and lights carry far. */
+const DEEP = [0.05, 0.021, 0.022] as const;
+
+function lossOf(channel: 0 | 1 | 2, depth: number): number {
+  const { lerp, smoothstep } = MathUtils;
+  const near = lerp(CLEAR[channel], MURKY[channel], smoothstep(depth, 7, 34));
+  return lerp(near, DEEP[channel], smoothstep(depth, 52, 110));
+}
 
 /** Absorption is the same along all rays from the eye, including rays to drifting specks. */
 export function seaLoss(depth: number, deepZone: number, target: Vector3): Vector3 {
   const murk = MathUtils.smoothstep(depth, 7, 34);
   return target
-    .set(
-      MathUtils.lerp(CLEAR[0], MURKY[0], murk),
-      MathUtils.lerp(CLEAR[1], MURKY[1], murk),
-      MathUtils.lerp(CLEAR[2], MURKY[2], murk),
-    )
+    .set(lossOf(0, depth), lossOf(1, depth), lossOf(2, depth))
     .multiplyScalar(1 + 0.22 * deepZone * murk);
 }
 
 /** Metres at which half of the contrast is gone. Haze that knows only one number uses this. */
 export function seaSight(depth: number): number {
-  return Math.LN2 / MathUtils.lerp(CLEAR[1], MURKY[1], MathUtils.smoothstep(depth, 7, 34));
+  return Math.LN2 / lossOf(1, depth);
 }
 
 /** Metres of water that leave less than one step of any colour of what is behind them. */
 export function clearSight(depth: number): number {
-  return Math.log(200) / MathUtils.lerp(CLEAR[1], MURKY[2], MathUtils.smoothstep(depth, 7, 34));
+  return Math.log(200) / Math.min(lossOf(1, depth), lossOf(2, depth));
 }
 
 const vec3 = ([r, g, b]: readonly [number, number, number]) => `vec3(${r}, ${g}, ${b})`;

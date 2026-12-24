@@ -377,6 +377,18 @@ describe('a flock', () => {
     }
   });
 
+  it('crosses to the next cliff, but not over the whole sea', () => {
+    const land = country();
+    const near = { at: [0, 40, 0] as const, radius: 14, count: 1 };
+    const flock = new Flock([near, { ...near, at: [900, 40, 0] }], roosts);
+    let widest = 0;
+    live(land, 300, (dt) => {
+      flock.update(land, dt, []);
+      widest = Math.max(widest, flat(flock.each[0]?.position ?? [0, 0, 0], near.at));
+    });
+    expect(widest).toBeLessThan(100);
+  });
+
   it('drops to the water now and then, and climbs out of the dive', () => {
     const land = country(() => -6);
     const flock = aloft(land);

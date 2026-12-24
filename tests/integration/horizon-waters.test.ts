@@ -2,8 +2,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { PhysicsService, Vec3 } from '../../src/contracts';
-import { Anchorages } from '../../src/expedition/anchorages';
+import { regionDefinitionSchema, type PhysicsService, type Vec3 } from '../../src/contracts';
+import { Anchorages, CHARTED } from '../../src/expedition/anchorages';
 import { Horizon, type Helm, type Sea, type VoyageTraits } from '../../src/expedition/horizon';
 import { sections } from '../../src/expedition/horizon-plan';
 import { away } from '../../src/expedition/strider';
@@ -11,12 +11,14 @@ import { createRapierPhysics } from '../../src/physics';
 import { CHUNK_SIZE } from '../../src/world/chunk-grid';
 import { readTile } from '../../src/world/terrain/decode';
 import { Ground } from '../../src/world/terrain/ground';
+import { regionOf } from '../../src/world/patches';
 import { survey } from '../../tools/terrain/reach';
 
 /** Where she is found, in the bay below the landing. */
 const BAY: Vec3 = [-30, 0, -60];
 const BEAM = 2 * Math.max(...sections.map(({ half }) => half));
 
+const { west: WEST, north: NORTH, wide: WIDE, deep: DEEP } = CHARTED;
 const traits: VoyageTraits = { depth: 340, speed: 9, drain: 0.5, noise: 1, wear: 1 };
 const on = { drive: true, pumps: true, sound: true, aboard: true };
 const helm = (forward: number, right = 0, rise = 0): Helm => ({
@@ -34,8 +36,14 @@ const shores = [
   { name: 'the south point of the city', region: 'silent_city', near: [260, 235], off: 30 },
   { name: 'the ring of rock', region: 'submerged_ruins', near: [-250, -195], off: 30 },
   { name: 'the bank of sand', region: 'submerged_ruins', near: [100, -180], off: 45 },
-  { name: 'the last stack', region: 'drowned_expanse', near: [-5, -335], off: 40 },
+  { name: 'the smaller island', region: 'drowned_expanse', near: [-60, -262], off: 55 },
+  { name: 'the southern sound', region: 'drowned_expanse', near: [240, 560], off: 55 },
+  { name: 'the west arm of the red country', region: 'the_fracture', near: [-490, 604], off: 40 },
+  { name: 'the south-eastern islands', region: 'the_fracture', near: [440, 400], off: 30 },
+  { name: 'the north-eastern islands', region: 'the_fracture', near: [400, -240], off: 30 },
 ] as const;
+/** It has a sea of its own, and there is no way into that for anything of her size. */
+const INSIDE = 'the_hollow';
 
 /**
  * Places that somebody can swim or walk into and she cannot. The neck is a point on the only way in,
@@ -71,21 +79,27 @@ const narrow: readonly {
     neck: [176, -2.9, 21.5],
     at: [194, 0.4, 31],
   },
+  {
+    name: 'the cave through the western arm',
+    region: 'the_fracture',
+    neck: [-455, -1.4, 546],
+    at: [-440, 0.6, 539],
+  },
+  {
+    name: 'the drowned way in from the west',
+    region: INSIDE,
+    neck: [-404, -259, 58],
+    at: [-150, -238, 160],
+  },
 ];
 
 const content = join(import.meta.dirname, '../../content/regions');
 const regions = readdirSync(content)
   .filter((file) => file.endsWith('.json'))
-  .map(
-    (file) =>
-      JSON.parse(readFileSync(join(content, file), 'utf8')) as {
-        id: string;
-        bounds: { min: Vec3; max: Vec3 };
-      },
+  .map((file) =>
+    regionDefinitionSchema.parse(JSON.parse(readFileSync(join(content, file), 'utf8'))),
   );
-const regionAt = (x: number, z: number) =>
-  regions.find(({ bounds: { min, max } }) => x >= min[0] && x < max[0] && z >= min[2] && z < max[2])
-    ?.id;
+const regionAt = ([x, y, z]: Vec3) => regionOf(regions, x, y, z)?.id;
 
 let physics: PhysicsService;
 let ground: Ground;
@@ -96,7 +110,7 @@ beforeAll(async () => {
   [physics, ground] = [await createRapierPhysics(), new Ground()];
   const tiles = join(import.meta.dirname, '../../public/streamed');
   for (const file of readdirSync(tiles)) {
-    const name = /^land_([ew])(\d+)_([ns])(\d+)\.bin$/.exec(file);
+    const name = /^(?:land|under)_([ew])(\d+)_([ns])(\d+)\.bin$/.exec(file);
     if (!name) continue;
     const x = Number(name[2]) * (name[1] === 'w' ? -1 : 1);
     const z = Number(name[4]) * (name[3] === 'n' ? -1 : 1);
@@ -131,17 +145,21 @@ function put(at: Vec3, heading: number): Horizon {
 /** The way from one place to another by water, as a pilot draws it: short, but well off the rocks. */
 function passage(from: Vec3, to: Vec3): readonly (readonly [x: number, z: number])[] {
   const STEP = 8;
-  const [wide, high] = [1024 / STEP, 768 / STEP];
+  const [wide, high] = [WIDE / STEP, DEEP / STEP];
   const cell = ([x, , z]: Vec3) =>
-    Math.floor((z + 384) / STEP) * wide + Math.floor((x + 512) / STEP);
+    Math.floor((z - NORTH) / STEP) * wide + Math.floor((x - WEST) / STEP);
   const middle = (i: number): [number, number] => [
-    ((i % wide) + 0.5) * STEP - 512,
-    (Math.floor(i / wide) + 0.5) * STEP - 384,
+    ((i % wide) + 0.5) * STEP + WEST,
+    (Math.floor(i / wide) + 0.5) * STEP + NORTH,
   ];
   // Every metre costs more where there is less room.
   const cost = Array.from({ length: wide * high }, (_, i) => {
     const shut = (chart.water(...middle(i)) ?? 'shut') === 'shut';
-    return shut ? Infinity : STEP * (1 + (26 / chart.room(...middle(i))) ** 4);
+    // The sea carries her back where the chart ends, so that is no place to steer for either.
+    const [x, z] = middle(i);
+    const brink = Math.min(x - WEST, WEST + WIDE - x, z - NORTH, NORTH + DEEP - z) - 60;
+    if (shut || brink <= 0) return Infinity;
+    return STEP * (1 + (26 / Math.min(chart.room(x, z), brink)) ** 4);
   });
   const around = function* (i: number) {
     for (const row of [-1, 0, 1])
@@ -231,11 +249,11 @@ function offshore([x, , z]: Vec3): number {
 describe('where the Horizon can go', { timeout: 60_000 }, () => {
   it('comes from the bay to a shore of every region, and lies there at anchor', () => {
     expect(new Set(shores.map(({ region }) => region))).toEqual(
-      new Set(regions.map(({ id }) => id)),
+      new Set(regions.map(({ id }) => id).filter((id) => id !== INSIDE)),
     );
     for (const { name, region, near, off } of shores) {
       const { at, heading } = mooring(near);
-      expect(regionAt(at[0], at[2]), name).toBe(region);
+      expect(regionAt(at), name).toBe(region);
       expect(offshore(at), name).toBeLessThan(off);
       expect(chart.joined(BAY, at), name).toBe(true);
       expect(chart.fits(at[0], at[2], heading), name).toBe(true);
@@ -264,7 +282,7 @@ describe('where the Horizon can go', { timeout: 60_000 }, () => {
       [-32, 0, -200],
       [-32, 0, -256],
       [-40, 0, -340],
-      [-200, 0, -352],
+      [20, 0, -420],
     ];
     if (!shelf || !gate || !terrace || !deep) throw new Error('No way down');
     expect(sail(ship, passage(BAY, shelf))).toBe(0);
@@ -306,7 +324,7 @@ describe('where the Horizon can go', { timeout: 60_000 }, () => {
     expect(new Set(narrow.map(({ region }) => region)).size).toBe(regions.length);
     const reach = (from: Vec3, way: Vec3) => sea.ray(from, way, 60)?.distance ?? 60;
     for (const { name, region, neck, at } of narrow) {
-      expect(regionAt(at[0], at[2]), name).toBe(region);
+      expect(regionAt(at), name).toBe(region);
       // Somebody can swim in through the neck and on to the end.
       expect(land.reaches(...neck), name).toBe(true);
       expect(land.reaches(...at), name).toBe(true);

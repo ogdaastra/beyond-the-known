@@ -1,0 +1,48 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "struct_fracture_hoops",
+    "name": "Parted Hoops",
+    "region": "the_fracture",
+    "position": [54, 46, 442],
+    "discoveries": [
+      "fracture_split_booster_coils",
+      "fracture_runaway_phase_glyphs",
+      "fracture_ridge_steward_alcove",
+      "fracture_beat_interference_hum"
+    ],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_fracture_terrace",
+    "name": "Terrace in the Cleft",
+    "region": "the_fracture",
+    "position": [-100, 4.4, 458],
+    "discoveries": [
+      "fracture_suspended_water_sheets",
+      "fracture_hovering_stone_slabs",
+      "fracture_nodal_trim_vanes",
+      "fracture_standing_wave_diagram",
+      "fracture_zero_gradient_reading",
+      "fracture_still_motes"
+    ],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_fracture_last_room",
+    "name": "Room Before the Seam",
+    "region": "the_fracture",
+    "position": [-164, 3.4, 426],
+    "discoveries": [
+      "fracture_mechanical_limit_tablet",
+      "fracture_observer_circuit_glyphs",
+      "fracture_stowed_tuning_staves",
+      "fracture_procession_phase_echo",
+      "fracture_threshold_closure_glyph",
+      "fracture_damper_descent_lock"
+    ],
+    "spoilerTier": 3
+  }
+]

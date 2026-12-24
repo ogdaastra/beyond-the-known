@@ -6,10 +6,10 @@ Last brought up to date on 24 December 2026.
 
 ## In the game today
 
-- **The first three regions,** on land shaped from solid rock, with caves, arches, cliffs and running water,
+- **All six regions,** on land shaped from solid rock, with caves, arches, cliffs and running water,
   and plants and small life that belong to each part of it.
-- **Getting about and finding out:** walking, climbing, diving, scanning, listening, the journal and the
-  first two discovery chains.
+- **Getting about and finding out:** walking, climbing, diving, scanning, listening, the journal and all
+  five discovery chains, to the end of the story.
 - **Making:** gathering, salvage, blueprints, equipment, and homes on land and under water that you can
   furnish, grow food in and study materials in.
 - **All five vehicles:** the Skimmer, the Manta, the Strider with a cabin to walk about in while it drives,
@@ -24,8 +24,6 @@ Last brought up to date on 24 December 2026.
 
 Under way, but not in the game yet.
 
-- **The last three regions,** with their finds, materials, equipment, plants, animals and sounds, and the
-  end of the story. What this covers stays on the lists below until it is in the game.
 - **A hologram that feels real.** It is fixed to the bracelet and tilts with your wrist, the game keeps
   running while you look at it, and Escape pauses. Every page in it is redesigned, and icons lift off it
   under the mouse.
@@ -35,20 +33,14 @@ Everything below is still to come.
 
 ## The rest of the planet
 
-One connected planet with six regions and no loading screens. The last three are being made now.
+One connected planet with no loading screens. The first region lies in the middle and the others sprawl
+round it and under it, run into each other, and turn up again further out. The last three have their land,
+plants, animals, light, sounds, materials, finds and story. They would still gain from:
 
-- **The Drowned Expanse,** reached from an existing dive.
-- **The Fracture,** reached from an existing path.
-- **The Hollow,** reached from an existing path.
-
-Every one of them gets:
-
-- a silhouette you recognise from far away, and landmarks you remember
-- its own shape, geology, architecture, plants, animals, light, sky, weather and sound
-- its own materials, dangers, blueprints and useful readings for the scanner and receiver
-- its own discovery chain, story told by the place itself, and optional secrets
-- depth as well as distance: caves, climbs, dives, underground water, hidden entrances, viewpoints
-- places to build, routes for vehicles, a way home and a reason to come back
+- **Weather of their own,** such as red dust over the broken highland and slow storms over the deep.
+- **Wrecks.** None of the salvage is out there yet.
+- **More to find that is not part of the story,** in the far islands and on the floor of the deep.
+- **More animals.** Each has one kind that lives nowhere else, and a few from the first regions.
 
 And across all of them:
 
@@ -63,9 +55,9 @@ And across all of them:
 
 ## Materials and making
 
-- **Materials in the regions still to come.** Each region adds its own, with its own gathering sites and
-  wrecks. They occur where the ground says they should, and nothing essential can run out.
-- **Later equipment.** Protection from heat, toxins and extreme pressure, better air and batteries,
+- **More uses for what the last regions hold.** Five materials come from there. So far they go into two
+  suits for deep water and a brighter lamp.
+- **Later equipment.** Protection from heat and toxins, better air and batteries,
   portable power, a repair tool, environmental sensors, research tools, a portable shelter, heavy gear and
   experimental technology. Each piece changes what you can do and sends you back to somewhere you could
   not reach before.

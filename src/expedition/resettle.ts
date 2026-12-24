@@ -14,6 +14,8 @@ export interface Survey extends Ground {
   load(at: Vec3): Promise<void>;
   /** How a craft that goes over the ground would stand here, or null where it cannot. */
   stand?(craft: string, x: number, z: number, heading: number): Stance | null;
+  /** The land round this point is just as it was in the older save, so nothing there has to move. */
+  kept?(at: Vec3): boolean;
   /** Where every expedition begins. There is always room there. */
   readonly landing: Vec3;
 }
@@ -155,6 +157,7 @@ function seat(
 }
 
 async function moveHome(habitats: Habitats, saved: HomeSave, survey: Survey): Promise<HomeSave> {
+  if (survey.kept?.(saved.origin)) return saved;
   const wet = habitats.wet(saved);
   const deep = (home: HomeSave) => Math.max(...home.pieces.map(({ depth }) => depth));
   // Machines that live off something in the ground go where there is some of it.
@@ -245,6 +248,11 @@ export async function resettle(
   const parked: Vec3[] = [];
   for (const vessel of fleet.vessels) {
     const [x, y, z] = vessel.position;
+    if (survey.kept?.([x, y, z])) {
+      parked.push([x, y, z]);
+      if (vessel.piloted || vessel.aboard) ridden = [x, y, z];
+      continue;
+    }
     if (craftClass(vessel.craft).cabin) {
       // One that walks may have been left at the bottom of the sea, and that is where it looks first.
       const found = await search([x, y, z], 4, survey, y < SUNKEN, (sx, sz) =>
@@ -288,6 +296,7 @@ export async function resettle(
   }
 
   for (const bag of bags) {
+    if (survey.kept?.(bag.position)) continue;
     const at = await spot(bag.position, bag.position[1] < -0.5, true);
     if (at) bag.position = [...at];
   }
@@ -296,6 +305,7 @@ export async function resettle(
   return (
     ridden ??
     (home ? home.toWorld(...inside.at) : null) ??
+    (survey.kept?.(explorer.position) ? explorer.position : null) ??
     (await spot(explorer.position, explorer.wet)) ??
     survey.landing
   );

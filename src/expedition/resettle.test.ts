@@ -158,3 +158,14 @@ it('goes back to the landing when there is nowhere nearer, and loses nothing if 
   await expect(resettle(kit, nobody, broken)).rejects.toThrow('Offline');
   expect(kit.habitats.capture()).toEqual(homes);
 });
+
+it('leaves everything alone where the land has not changed', async () => {
+  // In a cave, which nothing that looks at the ground from above would ever pick.
+  const homes = [house(1, [40, 6.3, 40])];
+  const kit = outfit(homes, [[60, -2, -30]]);
+  const at: Vec3 = [41, 6.4, 41];
+  const kept = ([x, , z]: Vec3) => Math.hypot(x - 40, z - 40) < 90;
+  expect(await resettle(kit, { position: at, wet: false }, survey({ kept }))).toEqual(at);
+  expect(kit.habitats.capture()[0]).toMatchObject({ origin: [40, 6.3, 40] });
+  expect(kit.fleet.vessels[0]?.position).toEqual([60, -2, -30]);
+});

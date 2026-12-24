@@ -28,6 +28,7 @@ import {
   type Presence,
   type QualityPreset,
   type QualitySettings,
+  type Realm,
   type RenderLayer,
   type RenderService,
   type RenderStats,
@@ -49,6 +50,7 @@ import { applyHeightFog, createAtmosphere } from './atmosphere';
 import { createDaylight, SkyLook } from './daylight';
 import { PlaceLight } from './place-light';
 import { createRain, type Landing } from './rain';
+import { RealmLight } from './realm';
 import { createFrost } from './frost';
 import { createVisor } from './visor';
 
@@ -100,7 +102,7 @@ export interface ThreeRenderService extends RenderService {
   /** The camera has left the player's eyes. */
   readonly outside: boolean;
   /** Light the open world, and keep the daylight out of its caves. */
-  enableLand(air: AirChart): void;
+  enableLand(air: AirChart, under?: AirChart): void;
   setWaterSurfaces(surfaces: readonly WaterSurface[]): void;
   connect(bus: EventBus): void;
   setWeather(weather: Weather): void;
@@ -171,6 +173,10 @@ export function createThreeRenderService(
   const tall = () => Math.max(1, Math.round(canvas.height * resolution));
   const look = new SkyLook();
   const place = new PlaceLight();
+  const realmLight = new RealmLight();
+  /** The space of its own that the camera is in, and the water to go back to after it. */
+  let realm: Realm | null = null;
+  let openWater: readonly WaterSurface[] = [];
   let daylight: ReturnType<typeof createDaylight> | undefined;
   let rain: ReturnType<typeof createRain> | undefined;
   let longRoom: Matrix4 | null = null;
@@ -267,21 +273,34 @@ export function createThreeRenderService(
   return {
     view,
     diveLight: seaLight.dive,
-    enableLand(air) {
+    enableLand(air, under) {
       if (!daylight) {
         daylight = createDaylight();
         scene.add(daylight.fill, daylight.key);
       }
       atmosphere.setGrain(relief.grain);
       water.setRippleMap(relief.grain);
-      void openSky.load(air).catch((error: unknown) => {
+      const failed = (error: unknown) => {
         console.warn('Caves are not dark', error);
-      });
+      };
+      void openSky.load(air).catch(failed);
+      if (under) void openSky.load(under, 'under').catch(failed);
       releaseSky ??= bindBasinSky(resources.assets, atmosphere.setPanorama);
     },
     assets: resources.assets,
     setWaterSurfaces(surfaces) {
-      water.replace(surfaces);
+      openWater = surfaces;
+      if (!realm) water.replace(surfaces);
+    },
+    setRealm(next) {
+      const was = realm;
+      realm = next;
+      if (was?.surfaces === next?.surfaces) return;
+      water.replace(next?.surfaces ?? openWater);
+      openSky.choose(next ? 'under' : 'over');
+      realmLight.hang(openSky.uniforms.keyFrom.value, next);
+      // Whoever has just come in or gone out has eyes for this light already.
+      lastSeconds = Number.NaN;
     },
     connect(events) {
       disconnect();
@@ -310,6 +329,7 @@ export function createThreeRenderService(
     },
     followSky(sky, dt, { roof, lit, reducedMotion, bright, ground, places }) {
       place.apply(look.read(sky, bright ? 1 : 0), places);
+      if (realm) realmLight.apply(look, realm, camera.position.toArray(), dt, reducedMotion);
       seaLight.dive.uniforms.seaTint.value.copy(place.sea);
       const flash = reducedMotion ? 0 : sky.flash;
       const pixel = (camera.fov * Math.PI) / 180 / tall();

@@ -417,7 +417,7 @@ const westCliffs: readonly P2[] = [
   [-330, 70],
 ];
 const southHills: readonly P2[] = [
-  [-420, 420],
+  [-404, 426],
   [-420, 378],
   [-356, 372],
   [-330, 384],
@@ -431,7 +431,18 @@ const southHills: readonly P2[] = [
   [40, 372],
   [96, 366],
   [140, 372],
-  [140, 430],
+  // The far side runs out among the red rock, further in some places than in others.
+  [146, 404],
+  [112, 430],
+  [70, 406],
+  [26, 436],
+  [-26, 412],
+  [-76, 448],
+  [-128, 414],
+  [-186, 444],
+  [-232, 410],
+  [-284, 432],
+  [-342, 408],
 ];
 const seaCliffs: readonly P2[] = [
   [-356, 66],

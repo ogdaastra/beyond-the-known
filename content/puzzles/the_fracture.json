@@ -1,0 +1,18 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "puz_fracture_nodal_bridge",
+    "region": "the_fracture",
+    "mechanism": "Two vanes on the terrace in the cleft, each cycling positions 1..5. At [4, 5] the hanging stones come into line and carry people across. No insight is checked.",
+    "explainedBy": ["ins_standing_wave_nodes"],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "puz_fracture_seam_descent",
+    "region": "the_fracture",
+    "mechanism": "Four dampers before the last door, each either driven (1) or at rest (0), and all of them driven at first. With all four at rest, [0, 0, 0, 0], the shaking stops and the door opens on the dry way down into the hollow. No insight is checked.",
+    "explainedBy": ["ins_mechanical_limit"],
+    "spoilerTier": 3
+  }
+]

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "basin_furling_fan",
   "name": "Furling Fan",
-  "regions": ["arrival_basin", "submerged_ruins"],
+  "regions": ["arrival_basin", "submerged_ruins", "the_fracture"],
   "scanDiscovery": "basin_furling_bed",
   "habit": "furls",
   "grounds": [
@@ -20,6 +20,11 @@
       "at": [-26, -12.9, -188],
       "radius": 6,
       "count": 44
+    },
+    {
+      "at": [-30, -30.9, 702],
+      "radius": 6,
+      "count": 34
     }
   ],
   "sample": {

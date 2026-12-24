@@ -9,7 +9,11 @@ export function createLandSkin(
   coast?: ReturnType<typeof createCoastFinishes>,
   /** What grows where, and the west and north edges of that map and one over its size. */
   cover?: { readonly texture: Texture; readonly frame: readonly number[] },
-): LandSkin & { dispose(): void } {
+): LandSkin & {
+  /** Whether what grows on the open land shows. Under it, the same map says nothing. */
+  open(on: boolean): void;
+  dispose(): void;
+} {
   const material = new MeshLambertMaterial({ vertexColors: true });
   material.name = 'land';
   material.defines = { ...material.defines, BTK_STONE: 0, BTK_LAND: 1 };
@@ -21,11 +25,9 @@ export function createLandSkin(
   };
   const bare = new DataTexture(new Uint8Array([0, 0, 0, 87]), 1, 1);
   bare.needsUpdate = true;
-  material.userData['maps'] = {
-    ...maps,
-    coverMap: { value: cover?.texture ?? bare },
-    coverFrame: { value: new Vector4(...(cover?.frame ?? [0, 0, 1, 1])) },
-  };
+  const coverMap = { value: cover?.texture ?? bare };
+  const coverFrame = { value: new Vector4(...(cover?.frame ?? [0, 0, 1, 1])) };
+  material.userData['maps'] = { ...maps, coverMap, coverFrame };
   coast?.finish(material, 'grain');
   coast?.fill(maps.cliffMap, 'cliff');
   coast?.fill(maps.gravelMap, 'gravel');
@@ -42,6 +44,9 @@ export function createLandSkin(
   const scree = createScree();
   return {
     material,
+    open(on) {
+      coverMap.value = (on && cover?.texture) || bare;
+    },
     dress(land) {
       strand.add(land);
       const clear = scree.scatter(land);

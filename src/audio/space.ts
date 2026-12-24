@@ -9,7 +9,7 @@ import { noise } from './field-sounds';
 import type { Passage, SoundLayer } from './layer';
 
 /** Where a sound is heard. `open` gives nothing back. */
-export type Place = 'open' | 'gully' | 'stone' | 'room' | 'cabin' | 'water' | 'flooded';
+export type Place = 'open' | 'gully' | 'stone' | 'hall' | 'room' | 'cabin' | 'water' | 'flooded';
 
 interface Echo {
   /** How long it takes to die away. */
@@ -23,6 +23,7 @@ interface Echo {
 const echoes: Record<Exclude<Place, 'open'>, Echo> = {
   gully: { seconds: 0.9, wall: 0.052, dull: 0.72, level: 0.3 },
   stone: { seconds: 1.7, wall: 0.019, dull: 0.6, level: 0.62 },
+  hall: { seconds: 4.2, wall: 0.17, dull: 0.8, level: 0.5 },
   room: { seconds: 0.42, wall: 0.006, dull: 0.45, level: 0.5 },
   cabin: { seconds: 0.16, wall: 0.003, dull: 0.7, level: 0.55 },
   water: { seconds: 1.3, wall: 0.012, dull: 0.93, level: 0.5 },
@@ -69,6 +70,8 @@ const sides: readonly Vec3[] = [
 export interface Enclosures {
   /** A name for the closed space this point is in, or null in the open. */
   within(position: Vec3): string | null;
+  /** Rock is all round this point, but so far off that it answers late. */
+  vast?(position: Vec3): boolean;
   /** The player is at the controls of something with a hull round it. */
   aboard(): boolean;
 }
@@ -210,6 +213,7 @@ export class Space implements GameSystem, SoundLayer, Passage {
     if (this.room) return this.room === 'craft' ? 'cabin' : 'room';
     if (physics.raycast(ear, [0, 1, 0], ROOF, solid)) return this.wet ? 'flooded' : 'stone';
     if (this.wet) return 'water';
+    if (this.enclosures.vast?.(ear)) return 'hall';
     let walls = 0;
     for (const side of sides) if (physics.raycast(ear, side, SIDE, solid)) walls++;
     return walls > 2 ? 'gully' : 'open';

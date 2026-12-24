@@ -1,0 +1,245 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "ins_chorus_phase_drift",
+    "title": "Nothing to Tune To",
+    "statement": "They live inside the note that they hold, so they have nothing outside it to compare it with. The slow wobble that can be felt on the surface is that note, drifting.",
+    "supportedBy": [
+      "hollow_chorus_filaments",
+      "hollow_internal_drift_meter",
+      "hollow_vigil_harmony_glyphs",
+      "hollow_external_reference_mast"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["hollow_chorus_filaments", "hollow_internal_drift_meter"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["hollow_internal_drift_meter", "hollow_vigil_harmony_glyphs"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["hollow_internal_drift_meter", "hollow_external_reference_mast"]
+      }
+    ],
+    "recontextualizes": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_constants_as_chord",
+    "title": "One Chord, Four Signs",
+    "statement": "The pull, the metal that never rusts, the way light bends, the beat: they are not four strange things. They are one chord, and it is being held.",
+    "supportedBy": [
+      "hollow_binding_harmonic_table",
+      "hollow_metric_veil_projection",
+      "hollow_radial_gravity_gradient",
+      "hollow_anchor_first_sight"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["hollow_binding_harmonic_table", "hollow_metric_veil_projection"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["hollow_binding_harmonic_table", "hollow_radial_gravity_gradient"]
+      }
+    ],
+    "recontextualizes": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_two_counterweights",
+    "title": "Two Ways, Equally Made",
+    "statement": "Before they went in they left two instruments, equal in every way. One ties the note to a steady tone from outside. The other lets it down gently, and lets them go.",
+    "supportedBy": [
+      "hollow_dual_choice_diagram",
+      "hollow_counterweight_inscription",
+      "hollow_calibration_bridge",
+      "hollow_release_conduit",
+      "fracture_threshold_closure_glyph"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["hollow_dual_choice_diagram", "hollow_counterweight_inscription"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["hollow_calibration_bridge", "hollow_release_conduit"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["hollow_dual_choice_diagram", "fracture_threshold_closure_glyph"]
+      }
+    ],
+    "recontextualizes": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_rev4_maintained_chord",
+    "title": "A Chord Held Against the Dark",
+    "statement": "In this one pocket of space the laws of nature are a living chord, held steady while everything outside slowly slips. They cannot hear their own drift. So they called somebody from outside, to tune them for another age, or to let them stop.",
+    "supportedBy": [
+      "hollow_anchor_first_sight",
+      "hollow_internal_drift_meter",
+      "hollow_binding_harmonic_table",
+      "hollow_metric_veil_projection",
+      "hollow_counterweight_inscription",
+      "hollow_external_reference_mast"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": [
+          "hollow_internal_drift_meter",
+          "hollow_binding_harmonic_table",
+          "hollow_counterweight_inscription"
+        ]
+      },
+      {
+        "kind": "solution",
+        "puzzle": "puz_hollow_calibration_bridge"
+      },
+      {
+        "kind": "solution",
+        "puzzle": "puz_hollow_release_conduit"
+      }
+    ],
+    "recontextualizes": [
+      {
+        "discovery": "basin_gravity_reading",
+        "annotation": "The pull does not come from rock. It is one voice of a chord, and somebody is singing it."
+      },
+      {
+        "discovery": "basin_uncorroded_alloy",
+        "annotation": "This metal is tuned to the chord, and as long as the chord is held its atoms do not let go of each other."
+      },
+      {
+        "discovery": "basin_silent_craft",
+        "annotation": "The drive went cold on crossing into this pocket of steadier space. The craft was brought in as a thing that had not drifted."
+      },
+      {
+        "discovery": "city_star_drift_tables",
+        "annotation": "The far stars wander off their curves because out there nothing is holding the numbers still."
+      },
+      {
+        "discovery": "city_veiled_sky_prism",
+        "annotation": "The night sky blurs at the edge of the held space, where light passes from one set of laws to another."
+      },
+      {
+        "discovery": "fracture_suspended_water_sheets",
+        "annotation": "Where the wave crosses itself the pull goes to nothing. What makes weight here is a sound."
+      },
+      {
+        "discovery": "fracture_threshold_closure_glyph",
+        "annotation": "They knew that they would drift, and left both rings for a stranger to choose between."
+      }
+    ],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_opt_beacon_invitation",
+    "title": "An Invitation",
+    "statement": "The landing was no accident. When the note had slipped far enough, the dish in the city called out, and gently turned aside the first craft that came within reach.",
+    "supportedBy": [
+      "basin_silent_craft",
+      "city_contingency_transmitter",
+      "hollow_external_reference_port"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": [
+          "basin_silent_craft",
+          "city_contingency_transmitter",
+          "hollow_external_reference_port"
+        ]
+      }
+    ],
+    "recontextualizes": [
+      {
+        "discovery": "basin_silent_craft",
+        "annotation": "Its last log agrees with the last notch on the mast to the second. It answered a call that had been waiting for a very long time."
+      },
+      {
+        "discovery": "city_contingency_transmitter",
+        "annotation": "This is what turned the survey craft aside, at the moment when the drift passed the mark."
+      }
+    ],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_opt_steward_vigil",
+    "title": "One Bench at a Time",
+    "statement": "The same niche, with the same single bench, from the high court to the bottom of the sea. It was one long watch, passed from hand to hand, and none of them ever made a home of it.",
+    "supportedBy": [
+      "city_transit_alcoves",
+      "expanse_steward_diving_alcove",
+      "fracture_ridge_steward_alcove"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": [
+          "city_transit_alcoves",
+          "expanse_steward_diving_alcove",
+          "fracture_ridge_steward_alcove"
+        ]
+      }
+    ],
+    "recontextualizes": [
+      {
+        "discovery": "city_transit_alcoves",
+        "annotation": "One design, repeated from the ridges to the floor of the deep, for as long as the watch was kept."
+      }
+    ],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_opt_living_instruments",
+    "title": "Everything Here Keeps Time",
+    "statement": "Whatever lives on this world grew up inside the note. It sways with it, rings with it, and comes to rest on the levels where it cancels.",
+    "supportedBy": [
+      "basin_tide_glass_fronds",
+      "basin_chime_shell_echo",
+      "ruins_phase_drifters",
+      "expanse_abyssal_looms",
+      "fracture_still_motes",
+      "hollow_chorus_blooms"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": ["basin_tide_glass_fronds", "ruins_phase_drifters", "fracture_still_motes"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["basin_chime_shell_echo", "expanse_abyssal_looms", "fracture_still_motes"]
+      },
+      {
+        "kind": "connection",
+        "discoveries": ["expanse_abyssal_looms", "hollow_chorus_blooms"]
+      }
+    ],
+    "recontextualizes": [
+      {
+        "discovery": "basin_tide_glass_fronds",
+        "annotation": "Part of a whole world of living things that open and close with the same slow wave."
+      },
+      {
+        "discovery": "basin_chime_shell_echo",
+        "annotation": "Even the smallest grazers on the shore ring at one of its overtones, over the hollow ground that sounds it."
+      }
+    ],
+    "spoilerTier": 2
+  }
+]

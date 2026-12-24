@@ -34,21 +34,26 @@ const MOTES: Readonly<Record<QualityPreset, number>> = { low: 260, medium: 760, 
 const FLITTERS = 30;
 const SCUTTLERS = 16;
 const TUMBLERS = 12;
-const FLOCKS = 3;
 const FLOCK = 13;
 /** What the ones that fly by day sit on, and what draws the ones that fly by night. */
-const DAY = ['bloom', 'bloom-pale', 'reed', 'cups', 'lily'];
-const NIGHT = ['nightbell', 'lantern', 'broadleaf', 'puff'];
+const DAY = ['bloom', 'bloom-pale', 'reed', 'cups', 'lily', 'saucers', 'candle', 'vase'];
+const NIGHT = [
+  ...['nightbell', 'lantern', 'broadleaf', 'puff', 'candelabra'],
+  ...['belltree', 'gilt', 'chorister', 'inner-frills'],
+];
 /** What can be heard when somebody pushes through it. */
 const LEAFY = [
   ...['reed', 'broadleaf', 'plume', 'tussock', 'parasol-young', 'fern', 'nightbell', 'thatch'],
-  ...['mane', 'mist-mane', 'swag', 'lantern'],
+  ...['mane', 'mist-mane', 'swag', 'lantern', 'rust-mane', 'rust-thatch', 'belltree', 'inner-reed'],
 ];
 /** The middle of each flock's round, how far it goes, and how high. */
 const rounds: readonly (readonly [x: number, z: number, wide: number, high: number])[] = [
   [-20, 60, 120, 62],
   [-190, 190, 110, 58],
   [40, 270, 95, 86],
+  [-170, 560, 130, 104],
+  [500, 520, 100, 92],
+  [480, -300, 95, 84],
 ];
 const wings = [0xff9a6a, 0xffd070, 0x8fd8e8, 0xc89aff, 0xff8ab8] as const;
 const shells = [0xd8a888, 0x9a88b8, 0xc86a5a, 0x7a9a94] as const;
@@ -96,6 +101,8 @@ export interface StirOptions {
     metres: number,
   ) => Vec3[];
   readonly indoors: () => boolean;
+  /** The level of the sea, where this is the air of a hollow that daylight never comes into. */
+  readonly under?: () => number | null;
   readonly still: () => boolean;
 }
 
@@ -116,6 +123,7 @@ export class Stir implements GameSystem {
   private tumblers: Tumbler[] = [];
   private perches: Vec3[] = [];
   private asked = 0;
+  private sea = 0;
   private time = 0;
   /** Seconds until each of these is heard again. */
   private brush = 0;
@@ -158,7 +166,7 @@ export class Stir implements GameSystem {
     add('bodies', thorax(), FLITTERS, [0xffffff]);
     add('scuttlers', scuttler(), SCUTTLERS, shells);
     add('tumblers', tumbler(), TUMBLERS, [0xffffff, 0xd8b0a0]);
-    add('flocks', pinion(), FLOCKS * FLOCK * 2, [0x6a5a6a]);
+    add('flocks', pinion(), rounds.length * FLOCK * 2, [0x6a5a6a]);
     const { roll } = this;
     this.flitters = Array.from({ length: FLITTERS }, () => ({
       at: new Vector3(),
@@ -224,6 +232,7 @@ export class Stir implements GameSystem {
           strength: { value: 0 },
           dark: { value: 0 },
           sunny: { value: 1 },
+          sea: { value: 0 },
         },
         transparent: true,
         depthWrite: false,
@@ -233,7 +242,7 @@ export class Stir implements GameSystem {
         vertexShader: /* glsl */ `
           attribute vec3 nature; // Whether it is down, its size in metres, and a number of its own.
           uniform vec3 blown;
-          uniform float clock, tall, strength, dark, sunny;
+          uniform float clock, tall, strength, dark, sunny, sea;
           varying vec4 tone;
           varying vec2 shape;
           void main() {
@@ -244,7 +253,7 @@ export class Stir implements GameSystem {
               - ${(BOX / 2).toFixed(1)};
             vec3 at = cameraPosition + offset;
             float far = length(offset);
-            float seen = strength * smoothstep(0.5, 1.6, far) * (1.0 - smoothstep(9.0, 16.5, far)) * smoothstep(0.1, 0.6, at.y);
+            float seen = strength * smoothstep(0.5, 1.6, far) * (1.0 - smoothstep(9.0, 16.5, far)) * smoothstep(0.1, 0.6, at.y - sea);
             bool down = nature.x > 0.5;
             // By night only some of the pollen is alight, and each of them comes and goes.
             float spark = step(0.86, fract(nature.z * 17.0)) * smoothstep(0.1, 0.9, sin(clock * 0.9 + own * 5.0));
@@ -294,20 +303,22 @@ export class Stir implements GameSystem {
     this.time += step;
     const { position: eye } = render.camera;
     const wind = sky?.wind ?? 0.3;
-    const day = sky?.daylight ?? 1;
+    const under = options.under?.() ?? null;
+    this.sea = under ?? 0;
+    const day = under === null ? (sky?.daylight ?? 1) : 0;
     const dark = 1 - smooth(day, 0.03, 0.42);
-    const rain = sky?.rain ?? 0;
+    const rain = under === null ? (sky?.rain ?? 0) : 0;
     const [wx, wz] = sky?.drift ?? lee;
     this.blown.x += wx * (0.35 + 2.2 * wind) * step;
     this.blown.z += wz * (0.35 + 2.2 * wind) * step;
     this.blown.y -= 0.07 * step;
-    const under = world.groundAt?.(eye.x, eye.z, eye.y + 0.5);
-    const outside = eye.y > 0.1 && !options.indoors();
-    const sheltered = !under || eye.y - under.y > 30 ? 1 : under.open;
+    const floor = world.groundAt?.(eye.x, eye.z, eye.y + 0.5);
+    const outside = eye.y > this.sea + 0.1 && !options.indoors();
+    const sheltered = under !== null || !floor || eye.y - floor.y > 30 ? 1 : floor.open;
     this.paintAir(outside ? smooth(sheltered, 0.25, 0.7) * (1 - 0.85 * rain) : 0, dark, day);
     // Whoever is under water sees none of the rest of it.
-    for (const mesh of this.meshes) mesh.visible = eye.y > -0.5;
-    if (eye.y <= -0.5) return;
+    for (const mesh of this.meshes) mesh.visible = eye.y > this.sea - 0.5;
+    if (eye.y <= this.sea - 0.5) return;
     const calm = outside && rain < 0.5;
     this.fly(step, eye, dark, calm, wind);
     this.run(step, eye, world, outside);
@@ -367,6 +378,7 @@ export class Stir implements GameSystem {
     set('strength', strength);
     set('dark', dark);
     set('sunny', clamp(day));
+    set('sea', this.sea);
     set('tall', window.innerHeight * 0.5);
     motes.geometry.setDrawRange(0, MOTES[services.render.quality.preset]);
   }
@@ -459,10 +471,13 @@ export class Stir implements GameSystem {
     const mesh = this.meshes[2];
     if (!mesh) return;
     const { roll, scuttlers, turn, lift, matrix, spot } = this;
+    /** Under the land it is the floor there that counts. */
+    const below = this.sea ? eye.y + 2 : undefined;
     /** Whether one could stand here, and at what height. */
     const stand = (x: number, z: number): number | null => {
-      const ground = world.groundAt?.(x, z);
-      if (!ground || ground.y < 0.35 || ground.up < 0.8 || ground.damp > 0.9) return null;
+      const ground = world.groundAt?.(x, z, below);
+      if (!ground || ground.y < this.sea + 0.35 || ground.up < 0.8 || ground.damp > 0.9)
+        return null;
       return Math.abs(ground.y - eye.y) < 9 ? ground.y : null;
     };
     scuttlers.forEach((one, i) => {
@@ -515,7 +530,7 @@ export class Stir implements GameSystem {
         if (y === null || Math.abs(y - one.y) > 0.4) one.heading += 1.4;
         else Object.assign(one, { x, y, z });
       }
-      const ground = world.groundAt?.(one.x, one.z);
+      const ground = world.groundAt?.(one.x, one.z, below);
       const busy = one.pace > 0 ? Math.sin(this.time * 34 + i) : 0;
       if (ground) spot.set(ground.toward[0], ground.up, ground.toward[1]);
       else spot.copy(this.up);

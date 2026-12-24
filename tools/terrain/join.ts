@@ -30,25 +30,40 @@ export function joinUp(land: Land): Columns {
     deep = (Math.max(...zs) + 1) * TILE - z0;
   const lists: number[][] = Array.from({ length: wide * deep }, () => []);
   const charted = new Uint8Array(wide * deep);
-  const tops = new Int16Array(wide * deep);
-  for (const { x: tx, z: tz } of land.tiles) {
-    const { low, tall, data } = load(tx, tz);
+  for (const tile of land.tiles) {
+    if (tile.under) continue;
+    const { x: tx, z: tz } = tile;
+    const layers = [load(tile)];
+    const below = land.tiles.find((t) => t.under && t.x === tx && t.z === tz);
+    if (below) {
+      const [over] = layers,
+        under = load(below);
+      if (!over || under.low + under.tall - 2 !== over.low)
+        throw new Error(`The two tiles at ${tx},${tz} do not meet`);
+      // Where they overlap the upper one is right.
+      under.data.set(over.data.subarray(0, 2 * SPAN * SPAN), (under.tall - 2) * SPAN * SPAN);
+      save(below, under);
+      layers.unshift({ ...under, tall: under.tall - 2 });
+    }
     for (let k = 0; k < TILE; k++)
       for (let i = 0; i < TILE; i++) {
         const at = (tz * TILE + k - z0) * wide + tx * TILE + i - x0;
         const list = lists[at] ?? [];
         charted[at] = 1;
-        tops[at] = low + tall;
         let from = BELOW,
-          rock = true;
-        for (let j = 0; j < tall; j++) {
-          const solid = (data[(j * SPAN + k + RIM) * SPAN + i + RIM] ?? 0) < 0;
-          if (solid === rock) continue;
-          if (solid) from = low + j;
-          else list.push(from, low + j - 1);
-          rock = solid;
+          rock = true,
+          top = 0;
+        for (const { low, tall, data } of layers) {
+          for (let j = 0; j < tall; j++) {
+            const solid = (data[(j * SPAN + k + RIM) * SPAN + i + RIM] ?? 0) < 0;
+            if (solid === rock) continue;
+            if (solid) from = low + j;
+            else list.push(from, low + j - 1);
+            rock = solid;
+          }
+          top = low + tall;
         }
-        if (rock) list.push(from, low + tall);
+        if (rock) list.push(from, top);
       }
   }
 
@@ -98,6 +113,13 @@ export function joinUp(land: Land): Columns {
       }
     }
   }
+  const adrift = (at: number, lo: number, hi: number) => {
+    const x = x0 + (at % wide),
+      z = z0 + Math.floor(at / wide);
+    return (land.adrift ?? []).some(
+      ([a, b, c, d, e, f]) => x >= a && x <= d && z >= c && z <= f && lo >= b && hi <= e,
+    );
+  };
   let loose = 0,
     sealed = 0;
   const shut = new Map<number, { count: number; x: number; y: number; z: number }>();
@@ -108,7 +130,7 @@ export function joinUp(land: Land): Columns {
     const out: number[] = [];
     for (let a = 0; a < list.length; a += 2) {
       const [lo = 0, hi = 0] = [list[a], list[a + 1]];
-      if (root(base + a / 2) !== root(ROCK)) {
+      if (root(base + a / 2) !== root(ROCK) && !adrift(at, lo, hi)) {
         changes.set(at, [...(changes.get(at) ?? []), [lo, hi, false]]);
         loose++;
         continue;
@@ -137,8 +159,9 @@ export function joinUp(land: Land): Columns {
   for (const { count, x, y, z } of shut.values())
     if (count > 20) console.log(`  sealed: ${count} columns round ${x}, ${y}, ${z}`);
   if (changes.size)
-    for (const { x: tx, z: tz } of land.tiles) {
-      const voxels = load(tx, tz);
+    for (const tile of land.tiles) {
+      const { x: tx, z: tz } = tile;
+      const voxels = load(tile);
       const { low, tall, data } = voxels;
       let touched = false;
       for (let k = 0; k < SPAN; k++)
@@ -154,7 +177,7 @@ export function joinUp(land: Land): Columns {
               touched = true;
             }
         }
-      if (touched) save(tx, tz, voxels);
+      if (touched) save(tile, voxels);
     }
   const start = new Uint32Array(kept.length + 1);
   kept.forEach((list, i) => (start[i + 1] = (start[i] ?? 0) + list.length));

@@ -41,9 +41,22 @@ const controls = new Map([
   [puzzleId('puz_ruins_resonance_sluice'), discoveryId('ruins_flooded_sluice_gate')],
   [puzzleId('puz_city_counterweight_shaft'), discoveryId('city_counterweight_lock')],
   [puzzleId('puz_city_observatory_shutter'), discoveryId('city_meridian_shutter')],
+  [puzzleId('puz_expanse_pressure_bell'), discoveryId('expanse_pressure_bell_valves')],
+  [puzzleId('puz_expanse_abyssal_gate'), discoveryId('expanse_abyssal_harmonic_gate')],
+  [puzzleId('puz_fracture_nodal_bridge'), discoveryId('fracture_nodal_trim_vanes')],
+  [puzzleId('puz_fracture_seam_descent'), discoveryId('fracture_damper_descent_lock')],
+  [puzzleId('puz_hollow_calibration_bridge'), discoveryId('hollow_calibration_bridge')],
+  [puzzleId('puz_hollow_release_conduit'), discoveryId('hollow_release_conduit')],
 ]);
-/** The regions that have been built. The others hold plans, not places. */
-const open = new Set(['arrival_basin', 'submerged_ruins', 'silent_city']);
+/** The regions that have been built. Any other holds plans, not places. */
+const open = new Set([
+  'arrival_basin',
+  'submerged_ruins',
+  'silent_city',
+  'drowned_expanse',
+  'the_fracture',
+  'the_hollow',
+]);
 
 /** Bind location data to focus without adding invisible walls or journal gates. */
 export class FocusSites implements GameSystem {

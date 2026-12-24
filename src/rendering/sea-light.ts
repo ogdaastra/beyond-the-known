@@ -96,6 +96,14 @@ const light = `
     #endif
     day += diffuseColor.rgb * vec3(0.06, 0.28, 0.34) * seaTint * upward * seaSun * roofed
       * (1.0 - exp(-0.5 * depth)) * exp(-0.052 * depth);
+    #if defined(LAMBERT) || defined(STANDARD)
+      // An eye that has come this far down makes out shapes. At the very bottom a little warm
+      // light comes up out of the floor.
+      day += (0.12 + 0.88 * diffuseColor.rgb) * vec3(0.045, 0.13, 0.17) * (0.62 + 0.38 * seaUp.y)
+        * smoothstep(38.0, 95.0, depth);
+      day += diffuseColor.rgb * vec3(1.25, 1.08, 0.58) * smoothstep(170.0, 315.0, depth)
+        * (0.62 - 0.38 * seaUp.y);
+    #endif
     float drop = smoothstep(14.0, 30.0, depth);
     day *= mix(vec3(1.0), mix(vec3(1.0), vec3(0.62, 0.74, 0.96), drop), deepZone);
     float direct = seaDirect * smoothstep(0.0, 0.5, depth) * exp(-0.05 * depth) * facing * shaded;

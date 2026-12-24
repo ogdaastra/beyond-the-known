@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "fracture_lofter",
+  "name": "Red Lofter",
+  "regions": ["the_fracture"],
+  "scanDiscovery": "fracture_red_lofters",
+  "habit": "lofts",
+  "grounds": [
+    {
+      "at": [-80, 60.3, 410],
+      "radius": 24,
+      "count": 4
+    },
+    {
+      "at": [88, 47.1, 440],
+      "radius": 18,
+      "count": 2
+    },
+    {
+      "at": [-334, 55.3, 446],
+      "radius": 18,
+      "count": 3
+    },
+    {
+      "at": [536, 17.8, 486],
+      "radius": 18,
+      "count": 3
+    },
+    {
+      "at": [496, 15.7, -272],
+      "radius": 18,
+      "count": 2
+    }
+  ],
+  "spoilerTier": 2
+}

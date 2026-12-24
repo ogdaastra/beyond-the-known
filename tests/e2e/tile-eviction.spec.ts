@@ -1,4 +1,3 @@
-import layout from '../../public/streamed/world.json' with { type: 'json' };
 import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 
@@ -11,7 +10,7 @@ test('land that is left behind is let go of, and comes back whole', async ({ pag
   // Freeze player-driven focus while exercising the production stream.
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => (window as Host).__BTK__?.clock.paused);
-  const cycles = await page.evaluate(async (tiles) => {
+  const cycles = await page.evaluate(async () => {
     const game = (window as Host).__BTK__;
     if (!game) throw new Error('No game');
     const { world, bus, render, physics } = game;
@@ -25,26 +24,44 @@ test('land that is left behind is let go of, and comes back whole', async ({ pag
     const [x, y, z] = world.spawnPoint();
     const solid = () => physics.raycast([x, y + 3, z], [0, -1, 0], 6, ['terrain']) !== null;
     const drawn = () => render.scene.children.filter(({ name }) => name === 'land').length;
-    const seen = [];
+    const seen: Record<'before' | 'empty' | 'after', ReturnType<typeof now>>[] = [];
+    const now = () => ({
+      squares: loaded.size,
+      drawn: drawn(),
+      solid: solid(),
+      height: world.heightAt(x, z),
+    });
+    // Not all of the land comes in: what lies deep or underneath stays out until somebody is near.
+    const settle = async () => {
+      for (let known = -1; known !== loaded.size || !loaded.size;) {
+        known = loaded.size;
+        await new Promise((resolve) => {
+          setTimeout(resolve, 2500);
+        });
+      }
+    };
+    world.setFocus([4000, 0, 0]);
+    world.setFocus([x, y, z]);
+    await settle();
     for (let i = 0; i < 2; i++) {
-      world.setFocus([800, 0, 0]);
-      const empty = { drawn: drawn(), solid: solid(), height: world.heightAt(x, z) };
+      const before = now();
+      world.setFocus([4000, 0, 0]);
+      const empty = now();
       world.setFocus([x, y, z]);
-      while (loaded.size < tiles)
+      while (loaded.size < before.squares)
         await new Promise((resolve) => {
           requestAnimationFrame(resolve);
         });
-      await new Promise((resolve) => {
-        requestAnimationFrame(resolve);
-      });
-      seen.push({ empty, back: drawn(), solid: solid(), height: world.heightAt(x, z) });
+      seen.push({ before, empty, after: now() });
     }
     return seen;
-  }, layout.tiles.length);
-  for (const { empty, back, solid, height } of cycles) {
-    expect(empty).toEqual({ drawn: 0, solid: false, height: null });
-    expect(back).toBe(layout.tiles.length);
-    expect(solid).toBe(true);
-    expect(height).toBeCloseTo(8, 1);
+  });
+  for (const { before, empty, after } of cycles) {
+    expect(before.squares).toBeGreaterThan(60);
+    expect(before.drawn).toBeGreaterThan(60);
+    expect(empty).toEqual({ squares: 0, drawn: 0, solid: false, height: null });
+    expect(after).toEqual(before);
+    expect(after.solid).toBe(true);
+    expect(after.height).toBeCloseTo(8, 1);
   }
 });

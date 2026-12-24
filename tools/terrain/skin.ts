@@ -15,15 +15,19 @@ import {
 } from '../../src/world/terrain/tile-file';
 import type { Columns } from './join';
 import { openTo } from './light';
+import { share } from './land/hollow';
+import { SEA } from '../../src/world/hollow/plan';
 import { clamp, mix } from './noise';
 import { paintAt } from './paint';
 import type { Paint } from './shapes';
 import { load, RIM, SPAN, unpack } from './voxels';
-import { TILE, type Land } from './world';
+import { TILE, type Land, type Tile } from './world';
 
 /** The surface between rock and air in one tile, with a corner in every metre it passes through. */
-function skin(tx: number, tz: number) {
-  const { low, tall, data } = load(tx, tz);
+function skin(tile: Tile) {
+  const { low, tall, data } = load(tile);
+  /** The last layer belongs to the tile above, where there is one. */
+  const last = tile.under ? tall - 2 : tall;
   const at = (i: number, j: number, k: number) =>
     data[(j * SPAN + (k + RIM)) * SPAN + i + RIM] ?? 1;
   const N = TILE + 1;
@@ -88,7 +92,7 @@ function skin(tx: number, tz: number) {
         const c = (a: number, b: number) => here[slot(a, b)] ?? -1;
         const u = (a: number, b: number) => under[slot(a, b)] ?? -1;
         // Up the way.
-        if (own !== at(i, j + 1, k) < 0)
+        if (j !== last && own !== at(i, j + 1, k) < 0)
           quad(c(i - 1, k - 1), c(i, k - 1), c(i, k), c(i - 1, k), own);
         if (j === 0) continue;
         if (own !== at(i + 1, j, k) < 0) quad(u(i, k - 1), c(i, k - 1), c(i, k), u(i, k), !own);
@@ -156,16 +160,16 @@ export async function finish(
   land: Land,
   columns: Columns,
   damp: (x: number, z: number) => number,
-  tx: number,
-  tz: number,
+  tile: Tile,
   file: string,
 ): Promise<Report> {
   await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
+  const { x: tx, z: tz } = tile;
   const ox = tx * TILE,
     oz = tz * TILE;
-  const raw = skin(tx, tz);
+  const raw = skin(tile);
   // Corners in a level sheet of ground say nothing that their neighbours do not.
-  const loose = land.tiles.find(({ x, z }) => x === tx && z === tz)?.loose ?? STRAYS[0];
+  const loose = tile.loose ?? STRAYS[0];
   const [thin] = MeshoptSimplifier.simplifyWithAttributes(
     raw.faces,
     raw.points,
@@ -248,7 +252,8 @@ export async function finish(
     place.setUint16(i * PLACE_BYTES, Math.round((lx + OVERHANG) * ALONG), true);
     place.setUint16(i * PLACE_BYTES + 2, Math.round((y - low) * UPWARD), true);
     place.setUint16(i * PLACE_BYTES + 4, Math.round((lz + OVERHANG) * ALONG), true);
-    const open = y < -70 ? 1 : openTo(columns, [x, y, z], [nx, ny, nz]);
+    const open =
+      y < -70 && !tile.under && share(x, y, z) < 0.5 ? 1 : openTo(columns, [x, y, z], [nx, ny, nz]);
     let paint: Paint = 'none',
       strength = 0;
     for (const piece of pieces) {
@@ -268,7 +273,8 @@ export async function finish(
         strength = clamp(much);
       }
     }
-    const wet = damp(x, z);
+    // Water that falls on the land does not reach what is under it.
+    const wet = share(x, y, z) > 0.5 ? clamp(1 - (y - SEA) / 5) : damp(x, z);
     const [kind, colour] = paintAt({ x, y, z, up: ny, damp: wet, open, paint, strength });
     const [u, v] = fold(nx, ny, nz);
     look.setInt8(i * LOOK_BYTES, Math.round(u * 127));

@@ -1,0 +1,57 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_ember_ochre",
+    "name": "Ember ochre",
+    "category": "crystal",
+    "description": "Red earth pressed to stone, with a seam in it as bright as a coal. It is warm to hold, and it stays warm.",
+    "stack": 20,
+    "icon": "ochre",
+    "tint": "#d8683a",
+    "source": "Weathers out in stacked lenses at the foot of the red cliffs in the south."
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_tether_silk",
+    "name": "Tether silk",
+    "category": "crystal",
+    "description": "The line that held a float down in the wind. Let go of one end and it rises. Nothing has ever been seen to snap it.",
+    "stack": 20,
+    "icon": "snarl",
+    "tint": "#ffd9b0",
+    "source": "Catches in tangles on open red ground, where tether plants have let go."
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_lamp_tallow",
+    "name": "Lamp tallow",
+    "category": "crystal",
+    "description": "Pale wax that sets under the lamps of the deep. It keeps cold water out of a seam, and it never stops shining.",
+    "stack": 20,
+    "icon": "tallow",
+    "tint": "#cdf0d8",
+    "source": "Pools on ledges below sixty metres, wherever something down there makes its own light."
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_fathom_stone",
+    "name": "Fathom stone",
+    "category": "crystal",
+    "description": "A round stone laid down in skins, under a weight that never once let up. It cannot be pressed any smaller.",
+    "stack": 20,
+    "icon": "fathom",
+    "tint": "#7e8fd0",
+    "source": "Lies in nests on the floors of the great trench. Only an arc will part them."
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_heart_resin",
+    "name": "Heart resin",
+    "category": "crystal",
+    "description": "Gold gum, thick with light. It has never been in the dark, and it does not seem to know how.",
+    "stack": 20,
+    "icon": "heart_drop",
+    "tint": "#ffc24a",
+    "source": "Wells out of the ground a long way under the land, always on the side towards the light."
+  }
+]

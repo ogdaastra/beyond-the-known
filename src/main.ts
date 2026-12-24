@@ -17,6 +17,7 @@ import {
   type GameServices,
   type GameSystem,
   type ItemDefinition,
+  type PuzzleId,
   type SurvivalMode,
   type Vec3,
 } from './contracts';
@@ -51,6 +52,7 @@ import {
   MusicDirector,
   OwnSounds,
   Space,
+  UnderVoice,
   WebAudio,
 } from './audio';
 import { DiscoveryEngine } from './discovery';
@@ -87,7 +89,7 @@ import { recordedChapters } from './ui/chapters';
 import { storyReader } from './ui/reader';
 import { attentionHud } from './ui/attention';
 import { routeHud } from './ui/route';
-import { showOpening } from './ui/opening';
+import { showEnding, showOpening } from './ui/opening';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
@@ -134,6 +136,7 @@ import { Vehicles } from './expedition/vehicles';
 import { Wildlife } from './gameplay/wildlife';
 import {
   CityLife,
+  FarLife,
   LivingLand,
   LivingSea,
   Veils,
@@ -147,14 +150,22 @@ import { makeFieldKit } from './rendering/materials/field-kit';
 import { Scenery, Stir, coverMap } from './scenery';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
-import { courtCradle, mountReturn, returnCradle } from './world/homeward';
+import { courtCradle, mountReturn, returnCradle, ringCradle } from './world/homeward';
 import { mountLookout } from './world/lookout';
 import { controlsAt, mountBasin, openGround } from './world/basin';
 import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } from './world/city';
 import { cityControls } from './city-controls';
+import { farControls } from './far-controls';
+import { farPlaces } from './world/far-places';
+import { swellAt } from './world/glow';
+import { sameLand } from './world/old-land';
+import { heart, holdRealm, SEA, TOP, within as inHollow } from './world/hollow';
 import { SailGear } from './gameplay/sail';
+import { gapTo, regionOf } from './world/patches';
 import { hourAt, Sky } from './world/sky';
 
+/** Where the water goes far enough down for a lamp to matter. */
+const deepWater = new Set(['drowned_expanse', 'the_fracture', 'the_hollow']);
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
 interface BootStatus {
@@ -174,6 +185,7 @@ declare global {
       livingSea?: LivingSea;
       livingLand?: LivingLand;
       cityLife?: CityLife;
+      farLife?: FarLife;
       scenery?: Scenery;
     };
   }
@@ -341,8 +353,9 @@ async function boot(): Promise<void> {
         ...(landSkin && { skin: landSkin }),
       });
     if (streamed) {
-      const { file, ...chart } = streamed.layout.air;
-      render.enableLand({ ...chart, url: `/streamed/${file}` });
+      const { air, airUnder } = streamed.layout;
+      const chart = (layout: typeof air) => ({ ...layout, url: `/streamed/${layout.file}` });
+      render.enableLand(chart(air), chart(airUnder));
     }
     // Raise all of it now, behind the loading screen, not a piece at a time in front of somebody.
     await streamed?.settled();
@@ -390,6 +403,8 @@ async function boot(): Promise<void> {
             {
               ...habitatGround(services),
               landing: streamed.spawnPoint(),
+              // The second land was the third without what lies round it.
+              ...(saved.land === 2 && { kept: sameLand }),
               stand: (craft, x, z, heading) => cabs?.stand(craft, x, z, heading) ?? null,
               async load(at) {
                 await streamed.prepareGround(at);
@@ -433,7 +448,7 @@ async function boot(): Promise<void> {
           radius: 3,
           reason: 'Too close to the landing place.',
         },
-        ...[...openGround, ...builtOver()].map((place) => ({
+        ...[...openGround, ...builtOver(), ...farPlaces].map((place) => ({
           ...place,
           reason: 'The old stone will not take a footing.',
         })),
@@ -580,9 +595,22 @@ async function boot(): Promise<void> {
       still: () => settings.values.reducedMotion,
       wind: (feet) => cityWind(feet, clock.elapsed, sky?.wind),
     });
+  const realm = streamed ? holdRealm({ world, render }, sky) : undefined;
+  const far = streamed
+    ? farControls(
+        { physics, bus, render: cullTerrain(render), world },
+        content,
+        orbitOnly ? undefined : interaction,
+        (puzzle) => {
+          // Long enough to see what it does before anything is said about it.
+          ending = { puzzle, wait: 12 };
+        },
+      )
+    : undefined;
+  let ending: { puzzle: PuzzleId; wait: number } | null = null;
   const mechanisms =
     streamed && !orbitOnly
-      ? [basinControl, shelfControl, ...(cityParts?.dials ?? [])].filter(
+      ? [basinControl, shelfControl, ...(cityParts?.dials ?? []), ...(far?.dials ?? [])].filter(
           (system) => system !== null,
         )
       : [];
@@ -598,8 +626,9 @@ async function boot(): Promise<void> {
       content.discovery(discoveryId('ruins_flooded_sluice_gate'))?.location?.position;
     if (anchor && ribs)
       removeStage = attachStage(render, anchor, ribs.light.line.color, coast?.finish);
+    const sunk = [deepRegion, ...content.bundle.regions.filter(({ id }) => deepWater.has(id))];
     render.diveLight.bind(
-      deepRegion.bounds,
+      (x, z) => -Math.min(...sunk.map((region) => gapTo(region, x, z))),
       bus,
       anchor,
       local && {
@@ -619,20 +648,33 @@ async function boot(): Promise<void> {
     : undefined;
   // One stands at the end of each long way out. Both go back to the landing.
   const shaft = cityParts?.dials[0]?.binding();
+  const carry = (cradle: typeof returnCradle) => ({
+    register: () => interaction.register(cradle.target, 'use'),
+    move: (position: Vec3) => {
+      place(position);
+    },
+    hold: (active: boolean) => {
+      player.setRelocating(active);
+    },
+  });
   const removeReturns = [
     { cradle: returnCradle, latch: localLight },
     { cradle: courtCradle, latch: shaft },
+    // Only one of the last two can ever be worked, so there is never more than one of these.
+    ...(far?.dials.slice(-2) ?? []).map((each) => ({
+      cradle: ringCradle,
+      latch: each?.binding(),
+    })),
   ].map(({ cradle, latch }) =>
     streamed && latch
-      ? mountReturn(services, streamed, cradle, latch.puzzle, () => latch.bank.solved, {
-          register: () => interaction.register(cradle.target, 'use'),
-          move: (position) => {
-            place(position);
-          },
-          hold: (active) => {
-            player.setRelocating(active);
-          },
-        })
+      ? mountReturn(
+          services,
+          streamed,
+          cradle,
+          latch.puzzle,
+          () => latch.bank.solved,
+          carry(cradle),
+        )
       : undefined,
   );
   const stopLight =
@@ -683,9 +725,31 @@ async function boot(): Promise<void> {
           render.camera.position.toArray(),
           sky,
         );
+        const eye = render.camera.position.toArray();
+        realm?.update(eye);
+        landSkin?.open(!realm?.inside);
+        far?.update(
+          clock.paused ? 0 : dt,
+          clock.elapsed,
+          settings.values.reducedMotion,
+          eye,
+          sky?.daylight,
+        );
+        if (far && realm) {
+          const { held, freed } = far.under.state;
+          // Held for good it is brighter and does not swell. Let go, it is dim and soft.
+          realm.light(1 + 0.25 * held - 0.45 * freed, (1 - held) * (1 - 0.85 * freed));
+        }
+        if (ending && !clock.paused && (ending.wait -= dt) <= 0) {
+          const { puzzle } = ending;
+          ending = null;
+          showEnding(uiRoot, services, settings.values.commentary, puzzle);
+        }
       },
       dispose() {
         removeScene?.();
+        far?.dispose();
+        realm?.dispose();
         city?.dispose();
         stones?.dispose();
         for (const remove of removeReturns) remove?.();
@@ -766,6 +830,7 @@ async function boot(): Promise<void> {
     const space = new Space({
       within: (position) => enclosureAt(kit, position),
       aboard: () => !!vehicles?.piloted || !!cabs?.sheltered,
+      vast: (position) => inHollow([...position]),
     });
     const machines = new MachineVoices(
       () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home)),
@@ -807,6 +872,37 @@ async function boot(): Promise<void> {
           if (lookIn > 0) return;
           lookIn = 0.15;
           brook.update();
+        },
+      });
+    }
+    if (far) {
+      const right = new Vector3();
+      const under = new UnderVoice(() => {
+        const { camera } = render;
+        const { x, y, z } = camera.position;
+        const { held, freed } = far.under.state;
+        const away: [number, number, number] = [heart[0] - x, heart[1] - y, heart[2] - z];
+        const metres = Math.hypot(...away);
+        const near = inHollow([x, y, z]) && !clock.paused ? Math.max(0.12, 1 - metres / 330) : 0;
+        right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+        return {
+          level: near * (aboard() || world.sampleWater([x, y, z]).submerged ? 0.45 : 1),
+          side: (right.x * away[0] + right.z * away[2]) / Math.max(1, metres),
+          swell: swellAt(clock.elapsed, metres),
+          held,
+          freed,
+        };
+      });
+      audio.attach(under);
+      let lookIn = 0;
+      systems.push({
+        id: 'under-voice',
+        order: SYSTEM_ORDER.audio + 5,
+        update(dt) {
+          lookIn -= dt;
+          if (lookIn > 0) return;
+          lookIn = 0.15;
+          under.update();
         },
       });
     }
@@ -1227,6 +1323,7 @@ async function boot(): Promise<void> {
       sea,
       shore,
       townsfolk,
+      new FarLife(senses, shore.land),
       new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),
       fieldGoals((id) => physical.some(({ puzzle, bank }) => puzzle === id && bank.solved)),
@@ -1265,6 +1362,7 @@ async function boot(): Promise<void> {
   }
   if (streamed) {
     const still = () => settings.values.reducedMotion;
+    const surface = bundle.regions.filter(({ under }) => !under);
     const scenery = new Scenery({
       open: [...keptOpen, ...cupPlaces.map((at) => ({ at, radius: 1.6 }))],
       built: () => [
@@ -1279,12 +1377,23 @@ async function boot(): Promise<void> {
         return cabs?.under([x, y, z]) ?? null;
       },
       stone: (material) => finish?.(material, 'rock'),
+      regionAt: (x, z) => regionOf(surface, x, 0, z)?.id,
+      hollow: {
+        id: 'the_hollow',
+        field: { minX: -400, maxX: 80, minZ: -176, maxZ: 320 },
+        sea: SEA,
+        top: TOP,
+        heart,
+        within: inHollow,
+        inside: () => realm?.inside ?? false,
+      },
     });
     systems.push(
       scenery,
       new Stir({
         tops: (names, at, metres) => scenery.tops(names, at, metres),
         indoors: () => !!habitats?.here() || !!cabs?.sheltered,
+        under: () => (realm?.inside ? SEA : null),
         still,
       }),
     );
@@ -1329,6 +1438,7 @@ async function startScene(
     const livingSea = systems.find((system) => system instanceof LivingSea);
     const livingLand = systems.find((system) => system instanceof LivingLand);
     const cityLife = systems.find((system) => system instanceof CityLife);
+    const farLife = systems.find((system) => system instanceof FarLife);
     const scenery = systems.find((system) => system instanceof Scenery);
     const striders = systems.find((system) => system instanceof Striders);
     const atlases = systems.find((system) => system instanceof Atlases);
@@ -1339,6 +1449,7 @@ async function startScene(
       ...(livingSea && { livingSea }),
       ...(livingLand && { livingLand }),
       ...(cityLife && { cityLife }),
+      ...(farLife && { farLife }),
       ...(scenery && { scenery }),
       ...(striders && { striders }),
       ...(atlases && { atlases }),

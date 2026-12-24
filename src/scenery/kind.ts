@@ -6,7 +6,7 @@ import type { Area } from './places';
 /** One place on the ground, and what the ground is like there. */
 export interface Spot {
   readonly x: number;
-  /** Metres above the sea. */
+  /** Metres above the sea, or above the other one under the land. */
   readonly y: number;
   readonly z: number;
   /** 1 is flat and 0 is a wall. */
@@ -65,6 +65,15 @@ export interface Kind {
   readonly under?: true;
   /** Needs the sea over it. */
   readonly sea?: true;
+  /** Lives where no daylight comes, and keeps its own light there. The rest stops well above that. */
+  readonly deep?: true;
+  /** The only regions that have it. Left out, a stone or a sea plant is at home everywhere, and
+   * whatever needs the land only in the first three. */
+  readonly home?: readonly string[];
+  /** Its own +X is turned to what shines in the middle of the hollow. */
+  readonly faces?: 'heart';
+  /** How far up a cliff it can grow, for one that hangs on a wall. */
+  readonly climb?: number;
   /** Large enough to be missed from the reflection in the water. */
   readonly mirrored?: true;
   /** Half of the solid part, as shares of its height. Only the large ones are solid. */
