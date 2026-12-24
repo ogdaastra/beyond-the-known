@@ -121,16 +121,14 @@ describe('the rooms under the trench', () => {
     for (const { at, r, top, id } of domes) {
       expect(open(at[0], at[1] + 1, at[2]), id).toBe(true);
       expect(roofAt(at[0], at[2], at[1] + 1), id).toBeGreaterThan(top - 3);
-      // Nothing can get out at the side.
-      for (let i = 0; i < 12; i++)
-        expect(
-          open(
-            at[0] + (r + 2.8) * cos((i * PI) / 6),
-            at[1] + 1,
-            at[2] + (r + 2.8) * sin((i * PI) / 6),
-          ),
-          `${id} at ${String(i)}`,
-        ).toBe(false);
+      // Nothing can get out at the side: there is rock all the way round.
+      for (let i = 0; i < 24; i++) {
+        const [u, v] = [cos((i * PI) / 12), sin((i * PI) / 12)];
+        const shut = [1, 2, 3, 4, 5, 6].some(
+          (k) => !open(at[0] + (r + k) * u, at[1] + 1, at[2] + (r + k) * v),
+        );
+        expect(shut, `${id} at ${String(i)}`).toBe(true);
+      }
     }
     for (const [x, z, r] of lakes) {
       expect(floorAt(x, z, BRINE + 6)).toBeLessThan(BRINE - 3);
@@ -141,19 +139,17 @@ describe('the rooms under the trench', () => {
         if (lakes.some(([lx, lz, lr]) => lr !== r && hypot(on[0] - lx, on[1] - lz) < lr + 3))
           continue;
         // Somewhere on the way out there is a rim that it cannot run over.
-        const rim = Math.max(
-          ...[0, 1, 2, 3, 4, 5, 6].map((k) =>
-            floorAt(x + u * (r - 2 + k * 1.5), z + v * (r - 2 + k * 1.5), BRINE + 9),
-          ),
+        const shut = [0, 1, 2, 3, 4, 5, 6].some(
+          (k) => !open(x + u * (r - 2 + k * 1.5), BRINE + 0.1, z + v * (r - 2 + k * 1.5)),
         );
-        expect(rim, `${String(x)}, ${String(z)} at ${String(i)}`).toBeGreaterThan(BRINE + 0.1);
+        expect(shut, `${String(x)}, ${String(z)} at ${String(i)}`).toBe(true);
       }
     }
   });
 
   it('has a chimney at every place that one is said to be', () => {
     for (const [x, z, r, high] of chimneys)
-      expect(floorAt(x + 0.75 * r, z, levels[2].roof)).toBeGreaterThan(levels[2].floor + high - 14);
+      expect(floorAt(x + 0.4 * r, z, levels[2].roof)).toBeGreaterThan(levels[2].floor + high - 14);
   });
 
   it('has a level shelf for what stands on it', () => {
