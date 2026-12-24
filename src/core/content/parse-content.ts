@@ -60,6 +60,7 @@ export function parseContent(files: readonly ContentFile[], set: ContentSet): Co
     story: [],
     items: [],
     recipes: [],
+    experiments: [],
     deposits: [],
     salvage: [],
     fragments: [],

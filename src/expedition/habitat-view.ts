@@ -18,6 +18,7 @@ import {
   Vector3,
   type Material,
 } from 'three';
+import type { Vec3 } from '../contracts';
 import type { Airlock } from './airlock';
 import { Forge } from './forge';
 import { fish, sprout, sprouts, tankWater } from './habitat-fittings';
@@ -26,6 +27,7 @@ import { beneath, legsOf, type Leg } from './habitat-legs';
 import { CEILING, DOOR_HALF, floorAt, indoors, spin, type Rect } from './habitat-shapes';
 import { OVER, type Ground, type Habitats, type Home, type Piece } from './habitats';
 import { Dressing, DressingShapes } from './home-dressing';
+import { HomeFigures, type Menagerie } from './home-figures';
 import { YOUNG } from './home-life';
 
 const Y = new Vector3(0, 1, 0);
@@ -128,6 +130,8 @@ export class HabitatPaint {
   readonly fish = fish();
   readonly surface = new PlaneGeometry(2.6, 1.9).rotateX(-Math.PI / 2);
   readonly dressing = new DressingShapes();
+  /** For hologram tables. Nobody has to have one. */
+  menagerie: Menagerie | null = null;
   dispose(): void {
     this.dressing.dispose();
     for (const part of [this.hull, this.glass, this.shade, this.beam, this.water]) part.dispose();
@@ -180,6 +184,7 @@ export class HomeView {
   private startled = 0;
   private swum = 0;
   private readonly dressing: Dressing;
+  private readonly figures: HomeFigures;
   private pieces: readonly Piece[] = [];
 
   constructor(
@@ -200,6 +205,12 @@ export class HomeView {
       habitats,
       home,
     );
+    this.figures = new HomeFigures(render, habitats, home, () => paint.menagerie);
+  }
+
+  /** Too far away for anything small to be seen. */
+  rest(): void {
+    this.figures.rest();
   }
 
   /** Where one module stands, in the habitat's own frame. */
@@ -317,6 +328,7 @@ export class HomeView {
       this.beams.renderOrder = 4;
     }
     this.pieces = pieces;
+    this.figures.rebuild(pieces);
     this.dressing.rebuild(pieces);
     this.render.add(this.root, 'world');
   }
@@ -614,6 +626,7 @@ export class HomeView {
       readonly glow: Glow;
       readonly inside: boolean;
       readonly still: boolean;
+      readonly eye: Vec3;
       lock(piece: Piece): Airlock | undefined;
       growth(piece: Piece): number;
     },
@@ -630,6 +643,11 @@ export class HomeView {
     if (this.beams) this.beams.visible = state.glow === 'steady';
 
     this.dressing.update(dt, state);
+    this.figures.update(dt, elapsed, {
+      lit: state.glow === 'steady',
+      still: state.still,
+      eye: state.eye,
+    });
     const { doors, plants, shoal } = this;
     if (doors) {
       for (const [n, piece] of this.locks.entries()) {
@@ -710,6 +728,7 @@ export class HomeView {
   }
 
   dispose(): void {
+    this.rest();
     this.clear();
     this.cabin.dispose();
     this.sliding.dispose();

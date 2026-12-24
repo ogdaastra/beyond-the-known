@@ -68,13 +68,27 @@ export function describeVehicle(
   ];
 }
 
-/** What a job needs, one row for each thing, with what is held of it and what is short. */
-export function needsList(kit: Expedition, list: readonly Ingredient[]): HTMLElement {
+/**
+ * What a job needs, one row for each thing, with what is held of it and what is short. With
+ * `discreet`, nothing is said about what nobody has come across yet.
+ */
+export function needsList(
+  kit: Expedition,
+  list: readonly Ingredient[],
+  discreet = false,
+): HTMLElement {
   const fitted = new Set(kit.worn.values());
   return el(
     'ul',
     'kit-needs',
     ...list.map(({ item, count: needed, held }) => {
+      if (discreet && !kit.handled.has(item))
+        return el(
+          'li',
+          '',
+          icon('microscope', '#7f8d96'),
+          el('span', '', 'Something you have not found yet'),
+        );
       const definition = kit.items.get(item);
       const met = held >= needed;
       const row = el(

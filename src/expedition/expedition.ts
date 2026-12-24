@@ -5,6 +5,7 @@ import {
   vehicleId,
   type ContentBundle,
   type EquipmentSlot,
+  type ExperimentDefinition,
   type FragmentPiece,
   type FragmentSiteDefinition,
   type GameServices,
@@ -56,6 +57,8 @@ const saveSchema = z.object({
   guide: z.number().int().min(0).optional(),
   /** Materials studied in a laboratory, and how thoroughly. */
   studied: z.record(z.string(), z.number().int().min(1).max(2)).optional(),
+  /** Experiments that a laboratory at home has finished. */
+  tested: z.array(z.string()).max(200).optional(),
   /** Broken pieces scanned, as `<site id>:<piece>`. Saves without it are from before there were any. */
   scanned: z.array(z.string()).optional(),
   /** Pieces that count for a plan because of the data plates that were read back then. */
@@ -126,6 +129,7 @@ export class Expedition {
   readonly items: ReadonlyMap<string, ItemDefinition>;
   readonly recipes: ReadonlyMap<string, RecipeDefinition>;
   readonly vehicles: ReadonlyMap<string, VehicleDefinition>;
+  readonly experiments: ReadonlyMap<string, ExperimentDefinition>;
   /** The broken pieces that there are of each plan. */
   private readonly pieces = new Map<string, string[]>();
   readonly scanned = new Set<string>();
@@ -140,6 +144,8 @@ export class Expedition {
   readonly opened = new Set<string>();
   /** Materials studied in a laboratory: 1 finds more of it, 2 lets its sites recover sooner. */
   readonly studied = new Map<string, number>();
+  /** Experiments that came to an end. What each of them gave is part of the loadout. */
+  readonly tested = new Set<string>();
   /** Gathering site key to how many pieces are gone. A finished site rests instead. */
   readonly broken = new Map<string, number>();
   /** Everything built, and the rules for building more. */
@@ -156,7 +162,10 @@ export class Expedition {
   loadout: Loadout = neutral;
 
   constructor(
-    bundle: Pick<ContentBundle, 'items' | 'recipes' | 'fragments' | 'modules' | 'vehicles'>,
+    bundle: Pick<
+      ContentBundle,
+      'items' | 'recipes' | 'experiments' | 'fragments' | 'modules' | 'vehicles'
+    >,
     private readonly bus: Bus,
     private readonly now: () => number,
     keepOuts: readonly KeepOut[] = [],
@@ -167,6 +176,7 @@ export class Expedition {
     this.items = usable(bundle.items);
     this.recipes = usable(bundle.recipes);
     this.vehicles = usable(bundle.vehicles);
+    this.experiments = usable(bundle.experiments);
     for (const site of bundle.fragments ?? [])
       for (const { piece, blueprint } of site.pieces)
         if (blueprint)
@@ -200,6 +210,23 @@ export class Expedition {
   /** Seconds until it can be worked again. */
   recovery(yields: readonly ItemAmount[], seconds: number): number {
     return yields.some(({ item }) => (this.studied.get(item) ?? 0) > 1) ? seconds / 2 : seconds;
+  }
+
+  /** Seconds that something at home takes to grow back. */
+  ripening(yields: readonly ItemAmount[], seconds: number): number {
+    return this.recovery(yields, seconds) / this.gain('growth');
+  }
+  /** What every finished experiment makes of one thing, together. */
+  private gain(effect: keyof ExperimentDefinition['effects']): number {
+    let factor = 1;
+    for (const id of this.tested) factor *= this.experiments.get(id)?.effects[effect] ?? 1;
+    return factor;
+  }
+  /** An experiment is over. What was learned goes into the suit and the homes at once. */
+  conclude(id: string): void {
+    this.tested.add(id);
+    this.measure();
+    this.bus.emit('loadout:changed', { restored: false });
   }
 
   /** Everything or nothing, so a site is never used up for a partial haul. */
@@ -517,7 +544,18 @@ export class Expedition {
       total.containment = Math.max(total.containment, effects.containment ?? 0);
       total.glideSpeed = Math.max(total.glideSpeed, effects.glideSpeed ?? 0);
     }
+    for (const effect of [
+      'airCapacity',
+      'swimSpeed',
+      'gatherSpeed',
+      'insulation',
+      'lampMetres',
+      'driveSeconds',
+      'quiet',
+    ] as const)
+      total[effect] *= this.gain(effect);
     this.loadout = total;
+    this.habitats.improve(this.gain('cells'));
   }
 
   private refit(): boolean {
@@ -658,6 +696,7 @@ export class Expedition {
     this.tracked = null;
     this.guide = null;
     this.studied.clear();
+    this.tested.clear();
     this.measure();
   }
 
@@ -684,6 +723,7 @@ export class Expedition {
         fleet: this.fleet.capture(),
         ...(this.guide !== null && { guide: this.guide }),
         ...(this.studied.size > 0 && { studied: Object.fromEntries(this.studied) }),
+        ...(this.tested.size > 0 && { tested: [...this.tested] }),
         scanned: [...this.scanned],
         ...(this.credited.size > 0 && { credited: Object.fromEntries(this.credited) }),
       }),
@@ -693,6 +733,7 @@ export class Expedition {
           const fitted = this.items.get(item)?.equipment;
           if (fitted?.slot === slot) this.worn.set(fitted.slot, item);
         }
+        for (const id of data.tested ?? []) if (this.experiments.has(id)) this.tested.add(id);
         this.measure();
         // Keep every saved slot, even if a later version gives the pack fewer of them.
         this.pack.restore(data.pack, PACK_SLOTS + this.loadout.packSlots);
