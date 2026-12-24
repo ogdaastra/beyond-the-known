@@ -65,7 +65,7 @@ export interface KitSenses {
   readonly handling: (item: ItemId) => 'supply' | 'slot' | null;
   /** What the bracelet holds in the air over itself, or null while there is nothing. */
   readonly picture?: () => Picture | null;
-  /** They are looking at their vessel from outside it, where no arm of theirs is in the view. */
+  /** The picture is not from their own eyes, and no arm of theirs is in it. */
   readonly outside?: () => boolean;
 }
 

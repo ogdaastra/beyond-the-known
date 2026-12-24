@@ -47,6 +47,8 @@ export class FirstPersonKit implements GameSystem {
   private pull = 0;
   private drive: Object3D | null = null;
   private aboard = false;
+  /** The picture is not from their own eyes. */
+  private away = false;
   private rig: HandRig | null = null;
   private legs = 0;
 
@@ -102,10 +104,12 @@ export class FirstPersonKit implements GameSystem {
     const climbing = mode === 'climbing';
     // A vehicle has the pilot's hands on its own controls, once they have climbed in.
     const aboard = mode === 'piloting' && !this.rig?.boarding;
-    if (aboard !== this.aboard) {
+    const away = !!this.senses?.outside?.();
+    if (aboard !== this.aboard || away !== this.away) {
       this.aboard = aboard;
-      k.hands.visible = !aboard;
+      this.away = away;
       if (aboard) body.visible = false;
+      k.hands.visible = !aboard && !away;
     }
     const still = this.reducedMotion();
     const spread = Math.min(1, camera.aspect / 1.4);
@@ -306,7 +310,7 @@ export class FirstPersonKit implements GameSystem {
       pace: swimming || climbing ? 0 : this.pace,
     });
 
-    body.visible = camera.rotation.x < -0.42 && mode !== 'piloting';
+    body.visible = camera.rotation.x < -0.42 && mode !== 'piloting' && k.hands.visible;
     if (!body.visible) return;
     body.position.copy(camera.position);
     body.scale.y = mode === 'crouching' ? 0.64 : 1;

@@ -35,6 +35,7 @@ import { Course, type Landfall } from './horizon-course';
 import { aboardFrom, doorways, furnished, SAIL_DOOR } from './horizon-fittings';
 import { beamAt, horizonParts, releaseHorizon } from './horizon-model';
 import {
+  built,
   BESIDE,
   bodies,
   CEILING,
@@ -48,6 +49,7 @@ import {
   LADDER_HEAD,
   OPEN_BESIDE,
   OPEN_EYE,
+  place,
   POOLSIDE,
   seams,
   spots,
@@ -67,6 +69,7 @@ import { crushing } from './manta';
 import { Reserve } from './reserve';
 import { SeaRelief } from './sea-relief';
 import type { Pose } from './strider';
+import type { Site } from './wall-projector';
 
 /** Things aboard her that other parts of the game know how to run. */
 export type Bench = 'galley' | 'bench' | 'maker' | 'laboratory';
@@ -329,6 +332,19 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     }
     this.bulk.length = used;
     return this.bulk;
+  }
+  /** Where her fabricator stands. The sheet goes over the workbench, away from the bulkhead. */
+  makerSite(vessel: Vessel): Site | undefined {
+    const outside = this.machines.get(vessel)?.outside;
+    if (!outside) return undefined;
+    const [x0, x1, floor, , , front] = built.maker;
+    return {
+      frame: outside,
+      at: place([(x0 + x1) / 2, floor, front + 0.012]),
+      angle: 0,
+      half: (x1 - x0) / 2,
+      side: 1,
+    };
   }
   readonly outside = (): Outside | null =>
     this.held && this.wheel && this.phase === 'aboard' ? this.held.outside : null;

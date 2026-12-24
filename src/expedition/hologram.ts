@@ -25,9 +25,9 @@ function shape(name: string, attributes: Readonly<Record<string, string>>, ...in
 /**
  * What is wrong with a picture that stands in the air: a band of light that wanders down it, and
  * now and then a line or two that slip sideways. The style sheet does the rest. None of it moves
- * for somebody who asked for less motion.
+ * for somebody who asked for less motion. `name` is what the style sheet calls its tear.
  */
-export function hologram(dialog: HTMLElement) {
+export function hologram(dialog: HTMLElement, name = 'holo-tear') {
   // Each strip is cut out of the picture and put back a little to the side, its red not quite as far.
   const strips = STRIPS.map(([least, most], i) => {
     const id = String(i);
@@ -71,7 +71,7 @@ export function hologram(dialog: HTMLElement) {
   const filter = shape(
     'filter',
     {
-      id: 'holo-tear',
+      id: name,
       x: '-0.05',
       y: '-0.02',
       width: '1.1',
