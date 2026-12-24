@@ -1,0 +1,124 @@
+import type { Vec3 } from '../contracts';
+import { HEAD_UP } from './giant-bodies';
+import { chance, settle, veer, type Ground } from './land';
+import type { Point } from './round';
+import { apart, type Sea } from './sea';
+import { Temper } from './temper';
+
+const { atan2, cos, max, PI, sin } = Math;
+/** A shoal this close to its hole is worth a try, and how long it waits between two. */
+const BITE = 5.5;
+const HUNGER = 11;
+
+/**
+ * Lives in a hole in the rock, with its head out. It snaps at whatever swims past and has the size of a
+ * fish. Somebody larger is stared at, and then shown the inside of its mouth, over and over. If they do
+ * not go it comes out as far as it can, once, and then it is nowhere to be seen for a while.
+ */
+export class Cleftjaw {
+  readonly position: Point = [0, 0, 0];
+  readonly nose: Point = [0, 0, 1];
+  readonly roll = 0;
+  beat: number;
+  readonly temper = new Temper({
+    ...{ notices: 13, ground: 7.5, warns: 5, signs: [1.2, 2.3, 3.2, 3.9, 4.5] },
+    ...{ tries: 0.9, reach: 3.6, rests: 40 },
+  });
+  /** Where its head is. */
+  readonly head: Point = [0, 0, 0];
+  /** 0 is all the way in, and 1 is as far out as it stands. */
+  out = 0.4;
+  gape = 0;
+  seated = false;
+  /** Some of them have lived in their hole for longer than others. */
+  readonly size: number;
+  /** Set for the frame in which it goes for a fish. */
+  snaps = false;
+  private snap = 0;
+  private hunger: number;
+  private heading: number;
+
+  constructor(
+    readonly ground: Ground,
+    readonly index: number,
+  ) {
+    this.size = 1.25 + 0.5 * chance(index * 2.3);
+    this.beat = index * 1.7;
+    this.heading = index * 2.1;
+    this.hunger = 2 + (index % 5) * 1.3;
+  }
+
+  get home(): Vec3 {
+    return this.ground.at;
+  }
+
+  reset(): void {
+    this.temper.reset();
+    this.out = 0.4;
+    this.gape = this.snap = 0;
+  }
+
+  /** `fish` is the middle of whichever shoal is nearest, if there is one. */
+  update(sea: Sea, dt: number, fish: Vec3 | null): void {
+    const { position: p, nose, head, temper, ground } = this;
+    const { visitor } = sea;
+    this.snaps = false;
+    if (!this.seated) {
+      const [x, y, z] = ground.at;
+      const bed = sea.floor(x, z, y + 2);
+      if (bed === null) return;
+      p[0] = x;
+      p[1] = bed - 0.12;
+      p[2] = z;
+      this.seated = true;
+    }
+    const up: Vec3 = [p[0], p[1] + HEAD_UP * this.size, p[2]];
+    temper.update(sea, dt, up, up);
+    const { mood, rise, eased, clock } = temper;
+    this.hunger -= dt;
+    this.snap = max(0, this.snap - dt);
+    const calm = mood === 'calm';
+    if (calm && fish && this.hunger < 0 && apart(fish, up) < BITE) {
+      this.hunger = HUNGER;
+      this.snap = 0.7;
+      this.snaps = true;
+    }
+    const eyed = this.snap > 0 ? fish : calm || mood === 'spent' ? null : visitor.position;
+    const want = eyed
+      ? atan2(eyed[0] - p[0], eyed[2] - p[2])
+      : this.index * 2.1 + 0.9 * sin(sea.time * 0.23 + this.index);
+    const quick = mood === 'striking' || this.snap > 0 ? 9 : 2.4;
+    this.heading += veer(this.heading, want) * (1 - Math.exp(-quick * dt));
+    nose[0] = sin(this.heading);
+    nose[2] = cos(this.heading);
+
+    const strikes = mood === 'striking' || (mood === 'spent' && clock < 0.2);
+    const reach =
+      strikes || this.snap > 0.35
+        ? 1.32
+        : mood === 'spent'
+          ? 0
+          : mood === 'warning'
+            ? eased
+              ? 0.7
+              : 0.8 + 0.25 * rise
+            : mood === 'wary'
+              ? 0.62
+              : 0.42 + 0.06 * sin(sea.time * 0.5 + this.index * 2);
+    this.out = settle(
+      this.out,
+      reach,
+      strikes || this.snap > 0.35 ? 12 : mood === 'spent' ? 5 : 1.8,
+      dt,
+    );
+    // Open and shut, faster and faster. What is inside is the brightest thing for a long way round.
+    const beats = mood === 'warning' && !eased ? max(0, sin(clock * (4.5 + 5 * rise))) : 0;
+    const wide = strikes || this.snap > 0.4 ? 1 : 0.95 * beats;
+    this.gape = settle(this.gape, wide, 11, dt);
+    this.beat = (this.beat + dt * (0.8 + 1.6 * rise)) % (PI * 200);
+    const far = max(0, this.out - 0.35) * 1.9 * this.size;
+    head[0] = p[0] + nose[0] * far;
+    head[1] = p[1] + HEAD_UP * this.size * Math.min(1, this.out * 1.3);
+    head[2] = p[2] + nose[2] * far;
+  }
+}

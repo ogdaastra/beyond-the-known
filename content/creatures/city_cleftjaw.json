@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "city_cleftjaw",
+  "name": "Cleftjaw",
+  "regions": ["submerged_ruins", "the_fracture", "drowned_expanse", "silent_city"],
+  "scanDiscovery": "city_cleftjaws",
+  "habit": "rears_up",
+  "grounds": [
+    {
+      "at": [385.5, -11.7, 52.5],
+      "radius": 3,
+      "count": 1
+    },
+    {
+      "at": [574.5, -8.9, 46.5],
+      "radius": 3,
+      "count": 1
+    },
+    {
+      "at": [337.5, -8.8, 283.5],
+      "radius": 3,
+      "count": 1
+    },
+    {
+      "at": [-181.5, -23.3, 481.5],
+      "radius": 3,
+      "count": 1
+    },
+    {
+      "at": [-49.5, -25.5, 478.5],
+      "radius": 3,
+      "count": 1
+    },
+    {
+      "at": [-484.5, -10.2, -223.5],
+      "radius": 3,
+      "count": 1
+    },
+    {
+      "at": [-295.5, -30.3, -283.5],
+      "radius": 3,
+      "count": 1
+    },
+    {
+      "at": [70.5, -22.2, -265.5],
+      "radius": 3,
+      "count": 1
+    },
+    {
+      "at": [-505.5, -20, 208.5],
+      "radius": 3,
+      "count": 1
+    },
+    {
+      "at": [-133.5, -18.1, -577.5],
+      "radius": 3,
+      "count": 1
+    },
+    {
+      "at": [226.5, -12.6, -292.5],
+      "radius": 3,
+      "count": 1
+    }
+  ],
+  "spoilerTier": 1
+}

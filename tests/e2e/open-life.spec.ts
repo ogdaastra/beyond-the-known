@@ -1,9 +1,9 @@
 import { expect, test } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
-import type { OpenLife } from '../../src/wildlife';
+import type { GiantLife, OpenLife } from '../../src/wildlife';
 import { drawLess, enter, face, grounds, prompt } from './field';
 
-type Host = Window & { __BTK__?: GameServices & { openLife?: OpenLife } };
+type Host = Window & { __BTK__?: GameServices & { openLife?: OpenLife; giantLife?: GiantLife } };
 
 test('the open sea has animals in it, and one of them can be scanned', async ({ page }) => {
   const errors: string[] = [];
@@ -59,5 +59,24 @@ test('the open sea has animals in it, and one of them can be scanned', async ({ 
     )
     .toBe(true);
   await page.keyboard.up('q');
+
+  // And beside one that wants to be left alone, which says so before it does anything.
+  const home = await grounds(page, 'city_cleftjaw');
+  await face(page, [home[0] + 3.4, home[1] + 2.4, home[2] + 4], home);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          ([x, z]) => {
+            const game = (window as Host).__BTK__;
+            const one = game?.giantLife?.cleftjaws.find(({ home: h }) => h[0] === x && h[2] === z);
+            const shown = game?.render.scene.getObjectByName('giant-cleftjaw')?.visible;
+            return shown ? one?.temper.mood : 'not drawn';
+          },
+          [home[0], home[2]] as const,
+        ),
+      { timeout: 30000, intervals: [100] },
+    )
+    .toBe('warning');
   expect(errors).toEqual([]);
 });
