@@ -134,7 +134,10 @@ test('walking goes on under the hologram, until somebody pauses the game from it
   const stopped = await at();
   expect(stopped.paused).toBe(true);
   await page.keyboard.press('w', { delay: 200 });
-  expect(await at()).toEqual(stopped);
+  // The head still comes to rest after the last step, by far less than a millimetre.
+  expect(await far(stopped)).toBeLessThan(0.001);
+  const { paused, time } = await at();
+  expect({ paused, time }).toEqual({ paused: true, time: stopped.time });
   await kit.getByRole('button', { name: 'Resume' }).click();
   await expect(kit).toBeHidden();
   expect((await at()).paused).toBe(false);

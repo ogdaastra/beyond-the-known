@@ -48,3 +48,34 @@ it('returns to full resolution when the load goes away, and ignores a pause', ()
   for (let i = 0; i < 200; i++) governor.feed(5);
   expect(governor.scale).toBe(1);
 });
+
+/** Frames on a display that shows one every `beat` seconds, when each takes `cost(scale)` to draw. */
+function show(beat: number, cost: (scale: number) => number, windows: number, target = 60) {
+  const governor = createResolutionGovernor(target);
+  let late = 0;
+  let changes = 0;
+  for (let i = 0; i < windows * 40; i++) {
+    // Whatever misses one beat is shown at the next.
+    late += cost(governor.scale);
+    const beats = Math.max(1, Math.floor(late / beat + 1e-6));
+    late = Math.max(0, late - beats * beat);
+    if (governor.feed(beats * beat)) changes++;
+  }
+  return { scale: governor.scale, changes };
+}
+
+it('goes for every frame of a faster display, once some of them were seen to come early', () => {
+  const pixels = (scale: number) => 0.004 + 0.0103 * scale ** 2;
+  expect(show(1 / 90, pixels, 12).scale).toBeLessThan(1);
+  expect(pixels(show(1 / 90, pixels, 12).scale)).toBeLessThan((1 / 90) * 1.12);
+});
+
+it('leaves a display that is no faster alone', () => {
+  expect(show(1 / 60, () => 0.0143, 200)).toEqual({ scale: 1, changes: 0 });
+  // Nor does it ask for more than 90 of one that could show more.
+  expect(show(1 / 144, () => 0.0112, 200)).toEqual({ scale: 1, changes: 0 });
+});
+
+it('gives the pixels back when it is not the drawing that misses frames', () => {
+  expect(show(1 / 90, () => 0.0143, 14).scale).toBe(1);
+});

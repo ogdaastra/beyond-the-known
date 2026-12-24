@@ -491,6 +491,8 @@ export function createSceneDetail(preset: QualityPreset) {
         if (performance.now() >= until) break;
       }
     },
+    /** Every simpler shape there is so far. */
+    made: (): readonly BufferGeometry[] => [...made],
     /** Make a shape's simpler copies ready before anybody looks at it. */
     prepare(object: Object3D) {
       if (!(object instanceof Mesh) || !hooks.has(object) || !still(object as Mesh)) return;
