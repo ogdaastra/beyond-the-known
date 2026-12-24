@@ -163,6 +163,7 @@ export class FirstPersonKit implements GameSystem {
   /** What they reach for, in the world, and as they see it. */
   private readonly aim = new Vector3();
   private aimed = false;
+  private seen = true;
   /** At work on something that they hold the key for. */
   private toiling = false;
   private readonly thing = new Vector3();
@@ -420,11 +421,11 @@ export class FirstPersonKit implements GameSystem {
     if (door === null) this.climbs = false;
     else if (!this.climbs && door < HAUL) this.climbs = this.play('board', true);
     const away = !!options.senses?.outside?.();
-    kit.hands.visible = this.bench.visible = !away;
     if (mode === 'piloting' && door === null) {
-      this.steer(step, dt, spread, still);
+      this.steer(step, dt, spread, still, away);
       return;
     }
+    this.show(!away);
     hands.arms[1].root.visible = true;
 
     const {
@@ -548,14 +549,20 @@ export class FirstPersonKit implements GameSystem {
     );
   }
 
+  /** Whether there is anything of them to be seen. */
+  private show(seen: boolean): void {
+    if (seen === this.seen || !this.kit) return;
+    this.kit.hands.visible = this.bench.visible = this.seen = seen;
+  }
+
   /** At the controls. The hands are on them, unless one is needed for something else. */
-  private steer(dt: number, real: number, spread: number, still: boolean): void {
+  private steer(dt: number, real: number, spread: number, still: boolean, away: boolean): void {
     const { kit, hands, wrist, body, services, options } = this;
     if (!kit || !hands || !services) return;
     const { clock, input, render } = services;
     body.ride();
     kit.body.visible = false;
-    const helm = kit.hands.visible ? (options.handles?.() ?? null) : null;
+    const helm = away ? null : (options.handles?.() ?? null);
     if (helm && !still) {
       const presses = input.wasPressed('lamp') || input.wasPressed('use_equipment');
       if (presses && helm.panel && this.play('press')) {
@@ -569,7 +576,7 @@ export class FirstPersonKit implements GameSystem {
     wrist?.update(real, !scans, still);
     // With nothing to hold, all there is to be seen of them is the arm that is looked at.
     const look = wrist?.raise ?? 0;
-    kit.hands.visible &&= !!helm || look > 0;
+    this.show(!away && (!!helm || look > 0));
     hands.arms[1].root.visible = !!helm;
     kit.hands.position.set(0, 0, 0);
     kit.hands.rotation.set(0, 0, 0);
@@ -804,7 +811,7 @@ export class FirstPersonKit implements GameSystem {
     if (!kit || !legs || !services) return;
     const { camera } = services.render;
     const { motion } = body;
-    kit.body.visible = camera.rotation.x < DOWN && kit.hands.visible;
+    kit.body.visible = camera.rotation.x < DOWN && this.seen;
     if (!kit.body.visible) return;
     legs.course.copy(body.course);
     legs.update({
