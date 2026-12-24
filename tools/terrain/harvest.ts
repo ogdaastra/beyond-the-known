@@ -26,7 +26,9 @@ export interface Harvest {
 interface Live {
   readonly __BTK_STATUS__?: { readonly ready: boolean };
   readonly __BTK__: Pick<GameServices, 'bus'> & {
-    readonly scenery: { plant(budget: number): void; readonly waiting: readonly unknown[] };
+    readonly scenery: Record<'large' | 'rest', { readonly plots: readonly unknown[] }> & {
+      plant(budget: number): void;
+    };
     readonly survival: object;
   };
 }
@@ -66,13 +68,13 @@ function gather(passing: string) {
     __BTK__: {
       scenery: {
         beds: { kind: { name: string; stance?: string }; full: Mesh }[];
-        plots: { grown: (Float32Array | null)[] | null; taken?: boolean }[];
+        plots: { grown: (Float32Array | null)[] | null }[];
       };
     };
-    __SENT__?: { shapes: Map<string, number>; seen: Set<string> };
+    __SENT__?: { shapes: Map<string, number>; seen: Set<string>; rows: Set<Float32Array> };
   }
   const host = window as unknown as Page;
-  const sent = (host.__SENT__ ??= { shapes: new Map(), seen: new Set() });
+  const sent = (host.__SENT__ ??= { shapes: new Map(), seen: new Set(), rows: new Set() });
   const skip = new RegExp(passing);
   const shapes: { points: number[]; faces: number[] }[] = [];
   const things: { name: string; shape: number; pose: number[]; stance: string }[] = [];
@@ -101,11 +103,11 @@ function gather(passing: string) {
   };
   const { beds, plots } = host.__BTK__.scenery;
   for (const plot of plots) {
-    if (!plot.grown || plot.taken) continue;
-    plot.taken = true;
-    plot.grown.forEach((rows, k) => {
+    // A square is planted twice, the large first, so what is new is asked of each kind in it.
+    plot.grown?.forEach((rows, k) => {
       const bed = beds[k];
-      if (!bed || !rows) return;
+      if (!bed || !rows || sent.rows.has(rows)) return;
+      sent.rows.add(rows);
       for (let at = 0; at < rows.length; at += 16)
         put(
           `scenery-${bed.kind.name}`,
@@ -272,7 +274,8 @@ async function visit(page: Page, position: Place): Promise<void> {
     const waiting = await page.evaluate(() => {
       const { scenery } = (window as unknown as Live).__BTK__;
       scenery.plant(1500);
-      return scenery.waiting.length;
+      // What is large in a square goes first, and then its small things wait in their turn.
+      return 2 * scenery.large.plots.length + scenery.rest.plots.length;
     });
     still = waiting === last ? still + 1 : 0;
     last = waiting;
