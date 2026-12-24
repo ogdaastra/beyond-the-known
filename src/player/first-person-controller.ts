@@ -983,7 +983,8 @@ export class FirstPersonController implements GameSystem {
 
     const wet = saved.mode === 'swimming' || saved.mode === 'diving';
     const upright = saved.mode === 'walking' || saved.mode === 'running';
-    const low = !!body.trySetHeight && (wet || (!!saved.low && !upright));
+    let low = !!body.trySetHeight && (wet || (!!saved.low && !upright));
+    let crouch = saved.crouched && !(wet && low);
     // Anything but a save of a swimmer gives their feet, as if they hung upright.
     let lift = 0;
     if (low && !saved.low) {
@@ -999,8 +1000,13 @@ export class FirstPersonController implements GameSystem {
     const origin = [...body.position] as const;
     body.teleport([x, y + lift, z]);
     if (height > before && body.trySetHeight?.(height) === false) {
-      body.teleport(origin);
-      throw new Error('Cannot stand at saved position');
+      if (!this.low) {
+        body.teleport(origin);
+        throw new Error('Cannot stand at saved position');
+      }
+      // A swimmer put down where it is tight is not refused. They get up as soon as they can.
+      crouch = true;
+      low = body.trySetHeight(CROUCH_HEIGHT) === false;
     }
     body.setAfloat?.(wet && low);
 
@@ -1012,14 +1018,14 @@ export class FirstPersonController implements GameSystem {
     this.mode = saved.mode;
     this.low = low;
     this.cramped = false;
-    this.crouch = saved.crouched && !(wet && low);
-    this.wantsCrouch = this.crouch && !low;
+    this.crouch = crouch;
+    this.wantsCrouch = saved.crouched && crouch && !low;
     this.settling = 4;
     this.sprint = saved.mode === 'running' && Boolean(this.options.toggleSprint);
     this.eye = this.previousEye = low
-      ? saved.low
-        ? LOW_EYE
-        : STANDING_EYE - lift
+      ? wet && !saved.low
+        ? STANDING_EYE - lift
+        : LOW_EYE
       : this.crouch
         ? CROUCH_EYE
         : STANDING_EYE;

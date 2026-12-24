@@ -295,4 +295,17 @@ describe('saves', () => {
     provider.restore({ ...provider.capture(), position: [0, 2, 0], mode: 'walking' });
     expect(camera.position.y).toBeCloseTo(3.62);
   });
+
+  it('takes a swimmer who is put down where there is no room to stand', async () => {
+    const roof = box([4, -8.9, -20], [8, -3, 20]);
+    const { put, advance, feet, tall } = await sea([bed, roof], [0, -5, 0], [3, 20]);
+    expect(tall()).toBeCloseTo(0.66);
+    put([6, -10, 0], 'walking');
+    expect(feet()).toEqual([6, -10, 0]);
+    advance(0.5);
+    expect(tall()).toBeCloseTo(0.66);
+    advance(4, 'move_forward');
+    expect(feet()[0]).toBeGreaterThan(9);
+    expect(tall()).toBeCloseTo(1.8);
+  });
 });
