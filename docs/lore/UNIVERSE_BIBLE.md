@@ -532,6 +532,16 @@ through **A → B → D → C**.
    `ruins_phase_drifters`, `fracture_still_motes`) reveals that Orelis's entire native biosphere
    evolved around standing-wave nodes, turning wildlife across the whole planet into a legible map
    of local harmonic health.
+4. **`ins_opt_laid_up` — Laid Up, Not Lost (`spoilerTier: 2`):** The builders went by water while they
+   worked. When the work was done they set every vessel down on the sea bed on purpose: each stands
+   upright on level ground, with its valves opened from inside and the handles tied back
+   (`expanse_laid_up_hull`, `expanse_tied_valves`, `city_three_boats`, `fracture_parted_hull`,
+   `basin_mooring_stone`). One is still closed, full of air and tied with a knot that one pull undoes
+   (`hollow_waiting_boat`). No find says why. The hulls are thin stone hung on alloy ribs, they carried
+   stone for the pylons, and nobody ever lived in one. They are load-bearing work like everything else.
+
+**Left open on purpose:** `expanse_late_answer` was made by neither the builders nor the player's people.
+It has no insight, and nothing else in the game explains it.
 
 ---
 
