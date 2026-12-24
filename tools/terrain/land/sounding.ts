@@ -101,7 +101,6 @@ const props: Readonly<Record<Level['id'], readonly Prop[]>> = {
     [-62, -540, 9, -4],
     [-40, -612, 12, 6],
     [74, -540, 10, 0],
-    [-300, -470, 7, 0],
   ],
 };
 /** Where somebody can rest on the way down through the third room. */
@@ -434,7 +433,7 @@ export function pieces(): Piece[] {
       low: well.r + 2,
       high: well.r + 0.5,
     }),
-    ...rise.map((pipe) => tube(pipe)),
+    ...rise.map((pipe) => tube(pipe, { k: 5 })),
   );
 
   // ---- Gas has nowhere to go from these, and the sand comes out of the others. ----

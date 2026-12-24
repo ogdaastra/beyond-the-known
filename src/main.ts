@@ -407,8 +407,7 @@ async function boot(): Promise<void> {
             {
               ...habitatGround(services),
               landing: streamed.spawnPoint(),
-              // The second land was the third without what lies round it.
-              ...(saved.land === 2 && { kept: sameLand }),
+              kept: (at) => sameLand(saved.land, at),
               stand: (craft, x, z, heading) => cabs?.stand(craft, x, z, heading) ?? null,
               async load(at) {
                 await streamed.prepareGround(at);
