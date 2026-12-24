@@ -30,9 +30,10 @@ this outright until the player has found enough of it.
 
 ## The four levels
 
-The way in is a round hole in the floor of the trench at about `[30, -318, -505]`. Sand runs into it from all
-sides and never fills it. The way back up is another one, so a dive is a circle: down with the sand, and up
-with the warm water.
+The way in is a round hole in the floor of the trench at `[66, -318, -474]`. Sand runs into it from all
+sides and never fills it. The way back up is another one, at `[111, -318, -545]`, so a dive is a circle: down with
+the sand, and up with the warm water. From the second level a straight hole goes down past the third and into
+the last, for whoever can bear it.
 
 | Level         | Depth     | Light                          | What grows and lives there                               | What is dangerous                     |
 | ------------- | --------- | ------------------------------ | -------------------------------------------------------- | ------------------------------------- |
