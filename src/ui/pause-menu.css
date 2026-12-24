@@ -32,7 +32,6 @@
     .pause-open,
     .save-controls,
     .control-hints,
-    .route-goal,
     .hud-notifications,
     .survey-gear,
     .hud,
@@ -253,10 +252,10 @@
   }
 }
 /* With optional field panels out of the way the two buttons share one corner. */
-#ui-root:not(:has(> .route-goal, > .control-hints:not([hidden]))) > .pause-open {
+#ui-root:not(:has(> .control-hints:not([hidden]))) > .pause-open {
   inset: 1rem 1rem auto auto;
 }
-#ui-root:not(:has(> .route-goal, > .control-hints:not([hidden]))) > .save-controls {
+#ui-root:not(:has(> .control-hints:not([hidden]))) > .save-controls {
   right: 4.15rem;
   max-width: min(25em, 100vw - 5rem);
 }

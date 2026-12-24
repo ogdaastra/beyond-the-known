@@ -37,52 +37,6 @@ test('a recorded moment pages and replays without interrupting mouse look', asyn
   await page.keyboard.press('r');
   await expect(reader.locator('strong')).toContainText('Replay');
   await checkFieldNotes(page, id);
-  const layout = await reader.evaluate((card) => {
-    const goal = document.querySelector('.route-goal')?.getBoundingClientRect();
-    const panel = card.getBoundingClientRect();
-    if (!goal) throw new Error('Missing investigation');
-    return {
-      gap: goal.left - panel.right,
-      visible:
-        goal.width > 0 && goal.top >= 0 && goal.bottom <= innerHeight && goal.right <= innerWidth,
-      pageFits: panel.bottom <= innerHeight,
-    };
-  });
-  expect(layout.gap).toBeGreaterThan(0);
-  expect(layout.visible && layout.pageFits).toBe(true);
-  // With both columns open at maximum text size, leave the upper
-  // corner clear for the compact air readout, even on a follow-up.
-  await page.setViewportSize({ width: 320, height: 180 });
-  const fits = await reader.evaluate((card) => {
-    const steps = (window as Window & { __BTK__?: GameServices }).__BTK__?.content.bundle.story?.[0]
-      ?.goals;
-    const goal = document.querySelector('.route-goal');
-    if (!goal || !steps?.length) throw new Error('Missing investigation');
-    const copy = goal.cloneNode(true) as HTMLElement;
-    const line = copy.querySelector('span');
-    if (!line) throw new Error('Missing question');
-    const right = card.getBoundingClientRect().right;
-    goal.after(copy);
-    try {
-      return steps.every(({ prompt, completeWhen }) => {
-        const extra = completeWhen?.kind === 'all_discoveries' && completeWhen.followUps;
-        return [prompt, ...Object.values(extra || {})].every((text) => {
-          line.textContent = text;
-          const b = copy.getBoundingClientRect();
-          return (
-            b.left > right &&
-            b.top >= 24 &&
-            b.bottom <= innerHeight &&
-            b.right <= innerWidth &&
-            copy.scrollHeight <= copy.clientHeight
-          );
-        });
-      });
-    } finally {
-      copy.remove();
-    }
-  });
-  expect(fits).toBe(true);
   // At this height a long passage used to push its last lines and R hint
   // below the window. Turn one column without skipping the rest of the page.
   await page.locator('#ui-root').evaluate((root) => {
@@ -117,17 +71,12 @@ test('a recorded moment pages and replays without interrupting mouse look', asyn
   await expect(reader).toBeHidden();
 });
 
-test('a staged sequence can be read while moving and stays in the journal on reload', async ({
-  page,
-}) => {
+test('a staged sequence can be read while moving, and once more', async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 540 });
   await page.goto('/?debug');
   type Host = Window & { __BTK__?: GameServices };
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));
   await page.keyboard.press('F3');
-  await page.keyboard.press('j');
-  await expect(page.locator('.sequence-record')).toHaveCount(0);
-  await page.keyboard.press('j');
   await page.evaluate(() => {
     const game = (window as Host).__BTK__;
     if (!game) throw new Error('Game unavailable');
@@ -140,7 +89,6 @@ test('a staged sequence can be read while moving and stays in the journal on rel
   });
   const reader = page.locator('.story-reader[data-kind="sequence"]');
   await expect(reader).toBeVisible();
-  const heading = await reader.locator('h2').textContent();
   await expect(reader.locator('.story-caption')).not.toBeEmpty();
   const count = await reader.locator('i').count();
   expect(count).toBeGreaterThanOrEqual(3);
@@ -149,19 +97,4 @@ test('a staged sequence can be read while moving and stays in the journal on rel
   await expect(reader).toBeHidden();
   await page.keyboard.press('r');
   await expect(reader.locator('strong')).toContainText('Replay');
-  await page.evaluate(async () => {
-    await (window as Host).__BTK__?.persistence.list();
-  });
-  await page.reload();
-  await expect(page.locator('.save-controls')).toContainText('Local save restored', {
-    timeout: 60000,
-  });
-  await expect(reader).toBeHidden();
-  await page.keyboard.press('j');
-  const section = page.getByLabel('Journal section');
-  await section.selectOption({ label: 'Field sequence' });
-  const log = page.locator('.sequence-record');
-  await expect(log.locator('h4').first()).toHaveText(heading ?? '');
-  await expect(log.locator('h4')).toHaveCount(3);
-  await expect(log.locator('.log-caption')).toHaveCount(3);
 });

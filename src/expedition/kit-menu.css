@@ -741,10 +741,6 @@
     );
   }
 }
-.holo-page .route-goal strong {
-  letter-spacing: 0;
-  text-transform: none;
-}
 .holo-page > section > h2 {
   margin-bottom: 0.5em;
 }

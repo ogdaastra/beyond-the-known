@@ -8,7 +8,7 @@
   & > .item-feed,
   & > .attention,
   & > .outing-card,
-  &:not([data-directions='on']) > .outing-strip,
+  & > .outing-strip,
   & > .helm-prompt[data-kind='leave'],
   & > .helm-prompt[data-blocked],
   & > .build-prompt small,

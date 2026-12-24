@@ -160,13 +160,7 @@ export class FocusSites implements GameSystem {
       position: def.location?.position ?? null,
     });
     if (fresh) s.bus.emit('save:requested', { reason: 'checkpoint' });
-    else
-      s.bus.emit('ui:notification', {
-        kind: 'system',
-        text: s.discovery.isRecorded(discoveryId(def.id))
-          ? 'Already in journal.'
-          : 'You have nothing to compare this with yet.',
-      });
+    else s.bus.emit('ui:notification', { kind: 'system', text: 'Already in your findings.' });
   }
 
   update(dt: number) {

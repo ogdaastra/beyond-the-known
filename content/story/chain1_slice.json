@@ -39,598 +39,374 @@
         {
           "id": "opening_04_begin",
           "heading": "Field Kit Ready",
-          "text": "Scanner and signal receiver online. Record what you observe in the journal, and connect entries whenever recurring patterns appear.",
+          "text": "Scanner and signal receiver online. The bay below the landing is clear, and it goes down a long way. Whatever you find is kept, in any order.",
           "durationSeconds": 4.5
         }
-      ],
-      "firstGoal": "goal_01_survey_craft"
+      ]
     },
-    "chapters": [
+    "threads": [
       {
-        "number": 1,
-        "id": "ch1_landfall",
-        "title": "Landfall",
-        "summary": "The inert survey craft, the steep horizon, and the first stone structures above the water."
+        "id": "thr_the_beat",
+        "title": "The Twelve-Second Beat",
+        "question": "Something beats under the sea every twelve seconds. Where does it come from?",
+        "leads": [
+          {
+            "discovery": "basin_submerged_vent_flute",
+            "text": "Stone pipes stand round the rim of the pit in the bay. What do they carry?"
+          },
+          {
+            "discovery": "basin_seabed_resonator",
+            "text": "A dish lies at the bottom of the pit in the bay, twenty metres down. Listen from above it."
+          },
+          {
+            "discovery": "ruins_deep_signal_clarity",
+            "text": "North of the bay the shelf ends in a bench, twenty-six metres down. The beat is clearer there."
+          },
+          {
+            "discovery": "expanse_trench_signal_surge",
+            "text": "Past a hundred metres, in the drop north of the shelf, there should be nothing left in the way of the sound."
+          },
+          {
+            "discovery": "expanse_upward_radial_current",
+            "text": "Warm water rises from the floor of the deep, and sinks again. Stay in it for a while."
+          },
+          {
+            "discovery": "expanse_warm_vent_luminance",
+            "text": "The floor of the deep is not quite dark. What do the lights down there keep time with?"
+          },
+          {
+            "discovery": "expanse_thin_floor_sonar",
+            "text": "At the very bottom, try a ping to the south, in under the land."
+          },
+          {
+            "discovery": "expanse_seabed_gravity_hold",
+            "text": "Carry a plumb line to the lowest place there is. Which way does it hang?"
+          }
+        ],
+        "also": [
+          "basin_subterranean_hum",
+          "basin_radial_tide_pools",
+          "basin_hollow_sounding",
+          "basin_gravity_reading",
+          "basin_west_ridge_vent",
+          "basin_chime_shell_echo",
+          "city_reflecting_pool_nodes",
+          "city_pool_stars",
+          "city_deep_void_sounding",
+          "fracture_beat_interference_hum"
+        ],
+        "answer": "ins_luminous_core_presence",
+        "realisations": ["ins_hollow_world"]
       },
       {
-        "number": 2,
-        "id": "ch2_hollow_rim",
-        "title": "The Hollow Rim",
-        "summary": "Gravity, sub-crust echoes, pulsing shore pools, and the notched conduit along the northern edge."
+        "id": "thr_the_works",
+        "title": "The Works on the Sea Bed",
+        "question": "Somebody dressed the stone at the bottom of the bay, and carried on from there. What is it for?",
+        "leads": [
+          {
+            "discovery": "basin_sunken_rib_arch",
+            "text": "Dark ribs stand on the bed of the bay, far out between the beach and the open sea."
+          },
+          {
+            "discovery": "ruins_submerged_ribs",
+            "text": "More ribs stand north of the bay, twelve metres down. Do they measure the same?"
+          },
+          {
+            "discovery": "ruins_acoustic_flutes",
+            "text": "The wall east of those ribs is fluted. Listen along it."
+          },
+          {
+            "discovery": "ruins_west_passage_vent",
+            "text": "A passage leads through the rock in the west of the shelf. Something breathes in the cove behind it."
+          },
+          {
+            "discovery": "ruins_submerged_alloy_seam",
+            "text": "Something catches the light along the west wall of the shelf, fifteen metres down."
+          },
+          {
+            "discovery": "ruins_north_wall_collar",
+            "text": "A band of metal crosses the last wall in the north. Where does its groove point?"
+          },
+          {
+            "discovery": "ruins_east_passage_carving",
+            "text": "There is a panel outside the north end of the eastern passage."
+          },
+          {
+            "discovery": "ruins_liquid_wave_glyphs",
+            "text": "A tablet stands in an alcove east of the lowest bench."
+          },
+          {
+            "discovery": "ruins_flooded_sluice_gate",
+            "text": "Two valves stand at the western edge of the lowest bench. What moves when they turn?"
+          }
+        ],
+        "also": [
+          "basin_split_blade_arches",
+          "basin_dry_channels",
+          "basin_coastal_glyphs",
+          "basin_sealed_aperture",
+          "basin_uncorroded_alloy",
+          "basin_northern_rim_datum",
+          "basin_east_passage_fluting"
+        ],
+        "answer": "ins_rev1_downward_instrument",
+        "realisations": ["ins_built_for_water", "ins_harmonic_grammar", "ins_opt_flank_conduits"]
       },
       {
-        "number": 3,
-        "id": "ch3_beneath_surface",
-        "title": "Beneath the Surface",
-        "summary": "Submerged stone ribs, clear underwater acoustics, and the deeper chambers to the north."
+        "id": "thr_the_pylons",
+        "title": "Towers in the Deep",
+        "question": "Towers stand in the drop, with their feet out of sight. What do they hold?",
+        "leads": [
+          {
+            "discovery": "expanse_abyssal_pylon_heads",
+            "text": "One of them stands close to the wall of the shelf. How far down does it go?"
+          },
+          {
+            "discovery": "expanse_pressure_bell_valves",
+            "text": "There are two valves in a bell of air on the middle tower, a hundred and thirty metres down."
+          },
+          {
+            "discovery": "expanse_pristine_trench_conduit",
+            "text": "Water roars out of the south wall of the deep, about a hundred and seventy metres down."
+          },
+          {
+            "discovery": "expanse_tension_anchor_collars",
+            "text": "Look at the lowest collars of the middle tower. Which way is the metal pulled?"
+          },
+          {
+            "discovery": "expanse_shell_curvature_glyphs",
+            "text": "A slab with a ring on it stands by the way into the cave at the bottom."
+          }
+        ],
+        "also": [
+          "basin_compact_horizon",
+          "city_viaduct_span",
+          "city_ballast_spires",
+          "city_load_vector_glyphs",
+          "city_counterweight_lock",
+          "city_shallow_basalt_cores",
+          "city_layered_masonry_blanket",
+          "city_first_stone",
+          "expanse_thin_floor_sonar"
+        ],
+        "answer": "ins_abyssal_tension_anchors",
+        "realisations": ["ins_city_structural_harness", "ins_crust_thickening_eras"]
       },
       {
-        "number": 4,
-        "id": "ch4_downward_instrument",
-        "title": "The Downward Instrument",
-        "summary": "The lower resonance bench, the shuttered western sluice, and what lies beneath the shelf."
+        "id": "thr_before_the_rock",
+        "title": "Before There Was Rock",
+        "question": "There is a cave in the foot of the southern wall, at the very bottom. What was there first?",
+        "leads": [
+          {
+            "discovery": "expanse_fused_pillow_basalt",
+            "text": "Look at the lava round the foot of the shafts."
+          },
+          {
+            "discovery": "expanse_crystalline_core_roots",
+            "text": "Look at the shafts themselves. What are they made of?"
+          },
+          {
+            "discovery": "expanse_accretion_sequence_table",
+            "text": "Four slabs stand along one side of the cave. Read them from one end to the other."
+          },
+          {
+            "discovery": "expanse_root_beat_offset",
+            "text": "Hold the receiver against one of the shafts, and then against its clamp."
+          },
+          {
+            "discovery": "expanse_abyssal_harmonic_gate",
+            "text": "Three rings stand round a door at the back of the cave. Each has a stand to turn it by."
+          }
+        ],
+        "also": [
+          "city_pre_basalt_crystal_core",
+          "expanse_tension_anchor_collars",
+          "expanse_abyssal_pylon_heads"
+        ],
+        "answer": "ins_rev2_braced_shell",
+        "realisations": ["ins_older_than_the_rock"]
       },
       {
-        "number": 5,
-        "id": "ch5_silent_city",
-        "title": "The Silent City",
-        "summary": "The span across the gorge, the courts between the fins, the cores under the terrace, and the instruments on the crest."
+        "id": "thr_kept_time",
+        "title": "What Lives by the Beat",
+        "question": "The animals here do things together, with nothing to give them the sign. What do they feel?",
+        "leads": [
+          {
+            "discovery": "ruins_phase_drifters",
+            "text": "Pale swimmers go round and round above the lowest bench of the shelf. Watch their rims."
+          },
+          {
+            "discovery": "expanse_silt_weaver_rims",
+            "text": "Something has built fans of chalk on the middle tower, and stopped at a line."
+          },
+          {
+            "discovery": "hollow_chorus_blooms",
+            "text": "Behind the last door, stalks grow that lean all one way. Wait for the light to swell.",
+            "depth": 312
+          }
+        ],
+        "also": [
+          "expanse_abyssal_looms",
+          "basin_turning_shoal",
+          "basin_furling_bed",
+          "basin_long_back",
+          "basin_lamp_company",
+          "basin_tide_glass_fronds",
+          "basin_chime_shell_echo",
+          "basin_mist_bells",
+          "basin_quick_colony",
+          "basin_night_walkers",
+          "fracture_still_motes",
+          "city_fin_climbers",
+          "city_root_curtains",
+          "city_drowned_lamps",
+          "hollow_vespers"
+        ],
+        "answer": "ins_opt_living_instruments",
+        "realisations": []
       },
       {
-        "number": 6,
-        "id": "ch6_drowned_expanse",
-        "title": "The Drowned Expanse",
-        "summary": "The pylons in the drop, the bells of air on them, and the vault at the foot of the wall."
-      },
-      {
-        "number": 7,
-        "id": "ch7_the_fracture",
-        "title": "The Fracture",
-        "summary": "The parted hoops, the water that hangs in the cleft, and the last door."
-      },
-      {
-        "number": 8,
-        "id": "ch8_the_hollow",
-        "title": "The Hollow",
-        "summary": "What the beat comes from, who holds it, and two instruments of the same size."
+        "id": "thr_the_hall",
+        "title": "Behind the Last Door",
+        "question": "The door at the bottom of the sea opens on a space with a light in it. What is being done there?",
+        "leads": [
+          {
+            "discovery": "hollow_inner_shell_horizon",
+            "text": "Go on, to where the passage ends.",
+            "depth": 312
+          },
+          {
+            "discovery": "hollow_anchor_first_sight",
+            "text": "Something hangs in the middle of the hall. Scan it.",
+            "depth": 312
+          },
+          {
+            "discovery": "hollow_chorus_filaments",
+            "text": "Threads run up from the ring under the light. Listen to them.",
+            "depth": 312
+          },
+          {
+            "discovery": "hollow_radial_gravity_gradient",
+            "text": "Take a reading on the causeway, where the plumb line leaned towards from outside.",
+            "depth": 312
+          },
+          {
+            "discovery": "hollow_accreted_ceiling_roots",
+            "text": "Follow the shafts with your eyes. Where do they go in?",
+            "depth": 312
+          },
+          {
+            "discovery": "hollow_internal_drift_meter",
+            "text": "There is a dial with two hands on the eastern shore.",
+            "depth": 312
+          },
+          {
+            "discovery": "hollow_binding_harmonic_table",
+            "text": "A slab with four waves stands near the dial.",
+            "depth": 312
+          },
+          {
+            "discovery": "hollow_metric_veil_projection",
+            "text": "There is a ball of glass in a cradle on the eastern shore.",
+            "depth": 312
+          },
+          {
+            "discovery": "hollow_vigil_harmony_glyphs",
+            "text": "One slab on the eastern shore shows a circle and a line. Who is looking at the line?",
+            "depth": 312
+          },
+          {
+            "discovery": "hollow_external_reference_mast",
+            "text": "A mast comes down through the roof and ends on the ring.",
+            "depth": 312
+          },
+          {
+            "discovery": "hollow_dual_choice_diagram",
+            "text": "Read the stone at the southern way onto the ring.",
+            "depth": 312
+          },
+          {
+            "discovery": "hollow_counterweight_inscription",
+            "text": "Read the stone near the eastern way onto the ring.",
+            "depth": 312
+          },
+          {
+            "discovery": "hollow_calibration_bridge",
+            "text": "A closed hoop stands on the ring, with four stands before it.",
+            "depth": 312
+          },
+          {
+            "discovery": "hollow_release_conduit",
+            "text": "A hoop with a gap in it stands on the ring, with four stands before it.",
+            "depth": 312
+          }
+        ],
+        "also": [],
+        "answer": "ins_rev4_maintained_chord",
+        "realisations": [
+          "ins_chorus_phase_drift",
+          "ins_constants_as_chord",
+          "ins_two_counterweights"
+        ]
       }
     ],
-    "goals": [
+    "depths": [
       {
-        "id": "goal_01_survey_craft",
-        "order": 1,
-        "chapter": 1,
-        "region": "arrival_basin",
-        "prompt": "Turn east along the landing terrace. What can you scan on the silent craft?",
-        "detail": "Scan the undamaged craft to record its final flight log and bearing.",
-        "completeWhen": {
-          "kind": "any_discovery",
-          "discoveries": ["basin_silent_craft"]
-        }
+        "id": "sea_bright",
+        "name": "The Bright Water",
+        "from": 0,
+        "to": 28
       },
       {
-        "id": "goal_02_terrace_hum",
-        "order": 2,
-        "chapter": 1,
-        "region": "arrival_basin",
-        "prompt": "Something here does not belong. What can you see from the highest ground, and where does the beat come from?",
-        "detail": "Climb for a view. Then follow what you can hear.",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": ["basin_compact_horizon", "basin_subterranean_hum"],
-          "followUps": {
-            "basin_compact_horizon": "There is a flat-topped hill south of the landing, with more than one way up. What can you see from the top?",
-            "basin_subterranean_hum": "Dark points stand above the headland on the far side of the bay. What are they standing in?"
-          }
-        }
+        "id": "sea_blue",
+        "name": "The Blue",
+        "from": 28,
+        "to": 50
       },
       {
-        "id": "goal_03_basin_anomalies",
-        "order": 3,
-        "chapter": 2,
-        "region": "arrival_basin",
-        "prompt": "What was the place in the headland for? Look at every level of it, and keep your eyes open on the way.",
-        "detail": "Take readings where the stone has been worked, and wherever water does something that it should not.",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": [
-            "basin_split_blade_arches",
-            "basin_dry_channels",
-            "basin_hollow_sounding",
-            "basin_radial_tide_pools"
-          ],
-          "followUps": {
-            "basin_split_blade_arches": "What can you scan on the tall split piers in the shaft?",
-            "basin_dry_channels": "Something once ran through the stone channels between the hall and the water. What do their surfaces tell you?",
-            "basin_hollow_sounding": "There is bare bedrock in the middle of the hall. What do you hear when you scan it?",
-            "basin_radial_tide_pools": "A long beach runs east under the ridge. Listen at the far end of it. What does the water in the cave there do?"
-          }
-        }
+        "id": "sea_drop",
+        "name": "The Drop",
+        "from": 50,
+        "to": 140
       },
       {
-        "id": "goal_05_shallow_dive",
-        "order": 4,
-        "chapter": 2,
-        "region": "arrival_basin",
-        "prompt": "What is standing on the bed of the bay?",
-        "detail": "Swim out over the deeper water, look down, and take enough air.",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": ["basin_sunken_rib_arch", "basin_seabed_resonator"],
-          "followUps": {
-            "basin_sunken_rib_arch": "Dark ribs stand on the bottom, far out between the beach and the open sea. What do they measure?",
-            "basin_seabed_resonator": "The ground falls away beside the ribs. What is at the bottom of the pit, twenty metres down?"
-          }
-        }
-      },
-      {
-        "id": "goal_04_northern_conduit",
-        "order": 5,
-        "chapter": 2,
-        "region": "arrival_basin",
-        "prompt": "What can you read beside the water inside the headland?",
-        "detail": "Read the marks in the corner of the dock and test the pillars.",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": ["basin_coastal_glyphs"]
-        }
-      },
-      {
-        "id": "goal_coastal_crossing",
-        "chapter": 2,
-        "order": 6,
-        "region": "arrival_basin",
-        "prompt": "Compare a pair of observations in the journal. How do the marks on the three pillars by the dock change when you turn them?",
-        "completeWhen": {
-          "kind": "puzzle_solved",
-          "puzzle": "puz_basin_upper_conduit"
-        }
-      },
-      {
-        "id": "goal_06_crossing_north",
-        "order": 7,
-        "chapter": 3,
-        "region": "submerged_ruins",
-        "prompt": "The sea runs out through the rock now. Where does it go?",
-        "detail": "Let the stream carry you, or swim north from the mouth of the bay.",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": ["ruins_submerged_ribs", "ruins_acoustic_flutes"],
-          "followUps": {
-            "ruins_submerged_ribs": "North of the bay, more ribs stand on the bed, twelve metres down. What can you scan on them?",
-            "ruins_acoustic_flutes": "Listen along the fluted wall east of the submerged ribs. Where is the sound clearest?"
-          }
-        }
-      },
-      {
-        "id": "goal_western_survey",
-        "chapter": 3,
-        "order": 8,
-        "region": "submerged_ruins",
-        "prompt": "Sweep the west wall below the surface. What is catching the light along the seam?",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": ["ruins_submerged_alloy_seam"]
-        }
-      },
-      {
-        "id": "goal_07_deep_bench",
-        "order": 9,
-        "chapter": 4,
-        "region": "submerged_ruins",
-        "prompt": "Follow the slope north. What can you hear at the lower bench, below twenty metres?",
-        "detail": "Track the receiver clarity to the lower dish and read the carved wave tablet.",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": ["ruins_deep_signal_clarity", "ruins_liquid_wave_glyphs"],
-          "followUps": {
-            "ruins_deep_signal_clarity": "Listen at the lower bench, west of the carved tablet. Where is the signal clearest?",
-            "ruins_liquid_wave_glyphs": "Explore the alcove east of the lower bench. What can you read in the carvings?"
-          }
-        }
-      },
-      {
-        "id": "goal_deep_controls",
-        "chapter": 4,
-        "order": 10,
-        "region": "submerged_ruins",
-        "prompt": "Skirt the south side of the ridge west of the lower bench. What moves when you try the controls beyond it?",
-        "completeWhen": {
-          "kind": "puzzle_solved",
-          "puzzle": "puz_ruins_resonance_sluice"
-        }
-      },
-      {
-        "id": "goal_08_sluice_and_revelation",
-        "order": 11,
-        "chapter": 4,
-        "region": "submerged_ruins",
-        "prompt": "In the journal, compare what you saw in the basin with your observations underwater. Which entries belong together?",
-        "detail": "Test the valve rings on the western edge of the lower bench, then review linked evidence in the journal.",
-        "completeWhen": {
-          "kind": "any_insight",
-          "insights": ["ins_rev1_downward_instrument"]
-        }
-      },
-      {
-        "id": "goal_09_revisit_basin",
-        "order": 12,
-        "chapter": 4,
-        "region": "arrival_basin",
-        "prompt": "Review the updated Arrival Basin entries in your journal. Then go east past the high ridge. What crosses the gorge?",
-        "detail": "Earlier observations in the journal now carry annotations. From the eastern high ground a stone span leads on.",
-        "completeWhen": {
-          "kind": "any_discovery",
-          "discoveries": ["city_viaduct_span", "city_empty_plazas", "city_ballast_spires"]
-        }
-      },
-      {
-        "id": "goal_10_first_court",
-        "order": 13,
-        "chapter": 5,
-        "region": "silent_city",
-        "prompt": "Walk the span and the first courts. What is standing here, and what is missing?",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": ["city_viaduct_span", "city_ballast_spires", "city_empty_plazas"],
-          "followUps": {
-            "city_viaduct_span": "Stop in the middle of the span. What can you scan in the paving?",
-            "city_ballast_spires": "What does the scanner find inside one of the tall fins?",
-            "city_empty_plazas": "Walk in among the fins, to the middle of the courts. What would you expect to find there?"
-          }
-        }
-      },
-      {
-        "id": "goal_11_the_watch",
-        "order": 14,
-        "chapter": 5,
-        "region": "silent_city",
-        "prompt": "Look closer at the edges of the main court. What was it used for?",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": [
-            "city_transit_alcoves",
-            "city_load_vector_glyphs",
-            "city_reflecting_pool_nodes"
-          ],
-          "followUps": {
-            "city_transit_alcoves": "Scan the row of narrow niches along the west wall of the court.",
-            "city_load_vector_glyphs": "Read the marks on the foot of the tall fin in the middle of the court.",
-            "city_reflecting_pool_nodes": "Stand by the sunken pools in the north-west of the court and wait. What happens to the water?"
-          }
-        }
-      },
-      {
-        "id": "goal_12_the_well",
-        "order": 15,
-        "chapter": 5,
-        "region": "silent_city",
-        "prompt": "Three collars ring the well at the south end of the court. What changes when you turn them?",
-        "detail": "Stands on the north side of the well turn one collar each.",
-        "completeWhen": {
-          "kind": "puzzle_solved",
-          "puzzle": "puz_city_counterweight_shaft"
-        }
-      },
-      {
-        "id": "goal_13_the_cores",
-        "order": 16,
-        "chapter": 5,
-        "region": "silent_city",
-        "prompt": "Go down the cutting south-east of the court. What was kept in the hall under the terrace?",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": [
-            "city_shallow_basalt_cores",
-            "city_layered_masonry_blanket",
-            "city_deep_void_sounding",
-            "city_pre_basalt_crystal_core"
-          ],
-          "followUps": {
-            "city_shallow_basalt_cores": "Scan the racks along the west side of the hall.",
-            "city_layered_masonry_blanket": "Scan the cut wall in the middle of the hall. How many courses can you count?",
-            "city_deep_void_sounding": "Scan the tall spire on the east side of the hall. How long is the echo?",
-            "city_pre_basalt_crystal_core": "Find the longest core, at the south end of the hall. What is at the end of it?"
-          }
-        }
-      },
-      {
-        "id": "goal_14_the_crest",
-        "order": 17,
-        "chapter": 5,
-        "region": "silent_city",
-        "prompt": "Climb to the crest, by the stair or by the car. What were they watching from up there?",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": [
-            "city_unhurried_tool_racks",
-            "city_star_drift_tables",
-            "city_steady_fundamental_bar"
-          ],
-          "followUps": {
-            "city_unhurried_tool_racks": "Scan the instruments in the open gallery at the head of the first stair.",
-            "city_star_drift_tables": "Go on up to the dome. What can you read on its west wall?",
-            "city_steady_fundamental_bar": "Listen to the bar that hangs on the north side of the dome."
-          }
-        }
-      },
-      {
-        "id": "goal_15_the_shutters",
-        "order": 18,
-        "chapter": 5,
-        "region": "silent_city",
-        "prompt": "Two stands turn the shutters of the dome. Where does the light fall?",
-        "completeWhen": {
-          "kind": "puzzle_solved",
-          "puzzle": "puz_city_observatory_shutter"
-        }
-      },
-      {
-        "id": "goal_16_compare",
-        "order": 19,
-        "chapter": 5,
-        "region": "silent_city",
-        "prompt": "In the journal, compare what you found in the courts, in the hall and on the crest. Which entries belong together?",
-        "completeWhen": {
-          "kind": "any_insight",
-          "insights": [
-            "ins_no_one_lived_here",
-            "ins_city_structural_harness",
-            "ins_crust_thickening_eras",
-            "ins_external_constant_drift"
-          ]
-        }
-      },
-      {
-        "id": "goal_17_city_open",
-        "order": 20,
-        "chapter": 5,
-        "region": "silent_city",
-        "prompt": "Somewhere under the crest a door has opened. What else does the city keep, in the water and after dark?",
-        "detail": "The hall under the terrace, the flooded cistern and the lagoon all go further than they seem to.",
-        "completeWhen": {
-          "kind": "any_discovery",
-          "discoveries": [
-            "city_vault_ledger",
-            "city_first_stone",
-            "city_glass_weed",
-            "city_drowned_lamps",
-            "city_pool_stars",
-            "expanse_abyssal_pylon_heads",
-            "expanse_steward_diving_alcove",
-            "fracture_split_booster_coils",
-            "fracture_suspended_water_sheets"
-          ]
-        }
-      },
-      {
-        "id": "goal_18_the_drop",
-        "order": 21,
-        "chapter": 6,
-        "region": "drowned_expanse",
-        "prompt": "North of the old works the sea bed ends. What stands in the drop beyond it?",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": [
-            "expanse_abyssal_pylon_heads",
-            "expanse_steward_diving_alcove",
-            "expanse_trench_signal_surge"
-          ],
-          "followUps": {
-            "expanse_abyssal_pylon_heads": "Scan the pylon that stands closest to the wall of the shelf.",
-            "expanse_steward_diving_alcove": "There is air in a bell on that pylon, seventy metres down. Who was it for?",
-            "expanse_trench_signal_surge": "Go below a hundred metres and listen. Where does the beat come from now?"
-          }
-        }
-      },
-      {
-        "id": "goal_19_the_bells",
-        "order": 22,
-        "chapter": 6,
-        "region": "drowned_expanse",
-        "prompt": "A second pylon has bells further down. What do the two valves in the upper one change?",
-        "completeWhen": {
-          "kind": "puzzle_solved",
-          "puzzle": "puz_expanse_pressure_bell"
-        }
-      },
-      {
-        "id": "goal_20_the_vault",
-        "order": 23,
-        "chapter": 6,
-        "region": "drowned_expanse",
-        "prompt": "A cave opens in the foot of the southern wall, at the very bottom. What was there before the rock?",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": [
-            "expanse_fused_pillow_basalt",
-            "expanse_crystalline_core_roots",
-            "expanse_accretion_sequence_table"
-          ],
-          "followUps": {
-            "expanse_fused_pillow_basalt": "Scan the lava at the foot of the crystal shafts.",
-            "expanse_crystalline_core_roots": "Scan one of the shafts themselves. What are they made of?",
-            "expanse_accretion_sequence_table": "Read the four slabs in the vault, from one end to the other."
-          }
-        }
-      },
-      {
-        "id": "goal_21_compare_deep",
-        "order": 24,
-        "chapter": 6,
-        "region": "drowned_expanse",
-        "prompt": "In the journal, compare the vault and the pylons with what the city keeps. What is this world built round?",
-        "completeWhen": {
-          "kind": "any_insight",
-          "insights": ["ins_rev2_braced_shell"]
-        }
-      },
-      {
-        "id": "goal_22_red_country",
-        "order": 25,
-        "chapter": 7,
-        "region": "the_fracture",
-        "prompt": "Two gaps lead south through the hills behind the landing. What happened to the ground beyond them?",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": [
-            "fracture_split_booster_coils",
-            "fracture_ridge_steward_alcove",
-            "fracture_suspended_water_sheets"
-          ],
-          "followUps": {
-            "fracture_split_booster_coils": "Follow the eastern gap up to the lip of the cleft. What stands there?",
-            "fracture_ridge_steward_alcove": "Somebody kept watch near the hoops. How did they leave?",
-            "fracture_suspended_water_sheets": "A path goes down inside the cleft from its western end. What is hanging over the water?"
-          }
-        }
-      },
-      {
-        "id": "goal_23_the_stones",
-        "order": 26,
-        "chapter": 7,
-        "region": "the_fracture",
-        "prompt": "Two vanes stand on the terrace in the cleft. What do they do to the stones?",
-        "completeWhen": {
-          "kind": "puzzle_solved",
-          "puzzle": "puz_fracture_nodal_bridge"
-        }
-      },
-      {
-        "id": "goal_24_last_room",
-        "order": 27,
-        "chapter": 7,
-        "region": "the_fracture",
-        "prompt": "A passage leads into the rock behind the terrace. What did they put down before they went on?",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": [
-            "fracture_stowed_tuning_staves",
-            "fracture_mechanical_limit_tablet",
-            "fracture_observer_circuit_glyphs",
-            "fracture_procession_phase_echo"
-          ],
-          "followUps": {
-            "fracture_stowed_tuning_staves": "Scan what stands in the rack in the last room.",
-            "fracture_mechanical_limit_tablet": "Read the slab with a weight on one side and an eye on the other.",
-            "fracture_observer_circuit_glyphs": "Read the slab with the ring of figures.",
-            "fracture_procession_phase_echo": "Listen at the door."
-          }
-        }
-      },
-      {
-        "id": "goal_25_the_door",
-        "order": 28,
-        "chapter": 7,
-        "region": "the_fracture",
-        "prompt": "Four dampers drive the bars across the door. What would it take to leave it in peace?",
-        "completeWhen": {
-          "kind": "puzzle_solved",
-          "puzzle": "puz_fracture_seam_descent"
-        }
-      },
-      {
-        "id": "goal_26_compare_red",
-        "order": 29,
-        "chapter": 7,
-        "region": "the_fracture",
-        "prompt": "In the journal, put the slabs and the footsteps side by side. Where did everybody go?",
-        "completeWhen": {
-          "kind": "any_insight",
-          "insights": ["ins_rev3_living_sustain"]
-        }
-      },
-      {
-        "id": "goal_27_the_hall",
-        "order": 30,
-        "chapter": 8,
-        "region": "the_hollow",
-        "prompt": "The seam goes down a long way. What is at the bottom of it?",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": [
-            "hollow_inner_shell_horizon",
-            "hollow_anchor_first_sight",
-            "hollow_chorus_filaments"
-          ],
-          "followUps": {
-            "hollow_inner_shell_horizon": "Go on down, to where the passage ends.",
-            "hollow_anchor_first_sight": "Scan what hangs in the middle of the hall, from the ledge.",
-            "hollow_chorus_filaments": "Cross the causeway to the ring. Listen to the threads."
-          }
-        }
-      },
-      {
-        "id": "goal_28_the_gallery",
-        "order": 31,
-        "chapter": 8,
-        "region": "the_hollow",
-        "prompt": "Something was set up on the eastern shore, where the other causeway starts. What were they measuring?",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": [
-            "hollow_internal_drift_meter",
-            "hollow_binding_harmonic_table",
-            "hollow_vigil_harmony_glyphs"
-          ],
-          "followUps": {
-            "hollow_internal_drift_meter": "Scan the dial with two hands.",
-            "hollow_binding_harmonic_table": "Read the slab with four waves.",
-            "hollow_vigil_harmony_glyphs": "Read the slab with the circle and the line."
-          }
-        }
-      },
-      {
-        "id": "goal_29_two_rings",
-        "order": 32,
-        "chapter": 8,
-        "region": "the_hollow",
-        "prompt": "Two instruments of the same size stand on the ring. What is each of them for?",
-        "completeWhen": {
-          "kind": "all_discoveries",
-          "discoveries": ["hollow_dual_choice_diagram", "hollow_counterweight_inscription"],
-          "followUps": {
-            "hollow_dual_choice_diagram": "Read the stone at the southern way onto the ring.",
-            "hollow_counterweight_inscription": "Read the stone near the eastern way onto the ring."
-          }
-        }
-      },
-      {
-        "id": "goal_30_open",
-        "order": 33,
-        "chapter": 8,
-        "region": "the_hollow",
-        "prompt": "Both of them work. Nobody is going to say which.",
-        "detail": "There is no need to hurry. It has waited this long, and all the rest of this world is still up there."
+        "id": "sea_dark",
+        "name": "The Dark",
+        "from": 140,
+        "to": 330
       }
     ],
     "equipmentGrants": [
       {
         "id": "equip_harmonic_receiver",
         "name": "Tuned Signal Receiver",
-        "discovery": "basin_subterranean_hum",
         "capability": "signal_range",
         "description": "Calibrated to the twelve-second subterranean fundamental, extending bearing lock across the outer shelf and northern chambers.",
         "notification": "Equipment calibrated: Tuned Signal Receiver (extended bearing range).",
-        "spoilerTier": 0
+        "spoilerTier": 0,
+        "discoveries": [
+          "basin_subterranean_hum",
+          "basin_submerged_vent_flute",
+          "ruins_acoustic_flutes"
+        ]
       },
       {
         "id": "equip_pressure_rebreather",
         "name": "Deep-Shelf Rebreather",
-        "discovery": "basin_seabed_resonator",
         "capability": "dive_depth",
         "description": "Seabed pressure calibration extends breath endurance for sustained dives into the twenty-six-metre northern benches.",
         "notification": "Equipment fitted: Deep-Shelf Rebreather (extended dive endurance).",
-        "spoilerTier": 1
+        "spoilerTier": 1,
+        "discoveries": ["basin_seabed_resonator"]
       },
       {
         "id": "equip_abyssal_lamp",
         "name": "Submerged Survey Lamp",
-        "discovery": "ruins_submerged_alloy_seam",
         "capability": "dive_light",
         "description": "High-contrast survey beam tuned to cut through deep teal-indigo twilight and illuminate carved tablets at depth.",
         "notification": "Equipment upgraded: Submerged Survey Lamp (deeper reach in dark water).",
-        "spoilerTier": 1
+        "spoilerTier": 1,
+        "discoveries": ["ruins_submerged_alloy_seam"]
       }
     ],
     "revelation": {
@@ -641,7 +417,6 @@
       "position": [-18, -26, -224],
       "lightShiftSeconds": 2.5,
       "worldChange": "The western sluice shutter retracts into the sill, flooding the dry inner chamber, coupling the deep harmonic cleanly through seawater and opening the sheer drop into the fifty-metre abyssal cut.",
-      "returnPrompt": "Connect your Arrival Basin and Submerged Ruins observations in the journal, then return to the surface with new eyes.",
       "beats": [
         {
           "id": "rev_beat_01_flood",
