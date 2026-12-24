@@ -253,8 +253,9 @@ export class FirstPersonKit implements GameSystem {
       bus.on('interaction:focus-changed', ({ target }) => {
         this.focus = target;
       }),
-      bus.on('scanner:scan-completed', ({ target, discovery }) => {
-        this.instruments?.scanned(target, discovery ? 'recorded' : 'known', clock.elapsed);
+      bus.on('scanner:scan-completed', ({ target, discovery, fresh }) => {
+        const told = (discovery ?? fresh) ? 'recorded' : 'known';
+        this.instruments?.scanned(target, told, clock.elapsed);
         // A small kick in the hand to say that it has it.
         this.lag.z.speed += 0.16;
       }),

@@ -27,7 +27,6 @@
         "label": "Study the tablet",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_sail_mantle",
         "note": "Drawings of a folding rib. The other half of the frame is drawn somewhere else."
       }
     ]
@@ -72,7 +71,6 @@
         "label": "Study the tablet",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_sail_mantle",
         "note": "A frame of nine ribs, worn on the back, and the column of air that lifts it."
       }
     ]
@@ -105,7 +103,6 @@
         "label": "Study the tablet",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_core_cutter",
         "note": "A cutting ring, drawn at full size, with the weight behind it left out."
       }
     ]
@@ -154,7 +151,6 @@
         "label": "Study the tablet",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_core_cutter",
         "note": "A weighted head, and the ring that it drives."
       }
     ]
@@ -183,7 +179,6 @@
         "label": "Study the tablet",
         "seconds": 2.2,
         "yields": [],
-        "blueprint": "rcp_still_lamp",
         "note": "A clear core in a cage. Beside it, one line repeated: light that does not hurry."
       }
     ]

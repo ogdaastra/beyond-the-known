@@ -62,7 +62,7 @@ let vessel: Vessel;
 let said: string[];
 let left: number;
 beforeEach(() => {
-  kit = new Expedition({ items, recipes: [], salvage: [], vehicles }, { emit: vi.fn() }, () => 0);
+  kit = new Expedition({ items, recipes: [], vehicles }, { emit: vi.fn() }, () => 0);
   const definition = vehicles.find(({ id }) => id === 'veh_horizon');
   if (!definition) throw new Error('No Horizon');
   vessel = kit.fleet.launch({ definition, at: [0, 0, 0], heading: 0, problem: null });

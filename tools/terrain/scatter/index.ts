@@ -46,6 +46,11 @@ function reserved(): Place[] {
       below?: number;
     }[])
       out.push([at[0], below ?? NaN, at[1], 4]);
+  for (const file of list('fragments'))
+    for (const { pieces } of read(`fragments/${file}`) as {
+      pieces: { at: [number, number, number] }[];
+    }[])
+      for (const { at } of pieces) out.push([...at, 1.6]);
   // They are about this wide where they come out of the ground.
   for (const { x, z, r } of pylons) out.push([x, NaN, z, 1.62 * r + 1.4]);
   return out;

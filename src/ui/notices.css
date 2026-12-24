@@ -110,7 +110,7 @@
   text-align: center;
   color: #fff;
 }
-#ui-root[data-notices='off'] .hud-notification[data-kind='found'] {
+#ui-root[data-notices='off'] .hud-notification:is([data-kind='found'], [data-kind='note']) {
   display: none;
 }
 @media (prefers-reduced-motion: no-preference) {

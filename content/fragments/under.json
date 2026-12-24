@@ -1,0 +1,391 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "frg_fall_1",
+    "pieces": [
+      {
+        "piece": "draught_frame_a",
+        "model": "draught_frame_a",
+        "blueprint": "rcp_draught_frame",
+        "at": [120.71, -423.05, -508.6],
+        "turn": [-0.1554, 0.8976, 0.1383, 0.3887]
+      },
+      {
+        "piece": "draught_brace_a",
+        "model": "draught_brace_a",
+        "blueprint": "rcp_draught_brace",
+        "at": [118.21, -423.92, -507.4],
+        "turn": [-0.0578, 0.4038, -0.0281, 0.9126]
+      },
+      {
+        "piece": "rig",
+        "model": "prop_rig",
+        "at": [120.72, -422.53, -508.4],
+        "turn": [0.2, -0.8128, 0.0551, 0.5443]
+      },
+      {
+        "piece": "sinker",
+        "model": "prop_sinker",
+        "at": [120.3, -422.76, -505.55],
+        "turn": [-0.0594, -0.3041, -0.0278, 0.9504]
+      },
+      {
+        "piece": "straps",
+        "model": "prop_straps",
+        "at": [117.98, -423.08, -509.33],
+        "turn": [0.0506, -0.9987, -0.0024, 0.0071]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_fall_2",
+    "pieces": [
+      {
+        "piece": "draught_brace_b",
+        "model": "draught_brace_b",
+        "blueprint": "rcp_draught_brace",
+        "at": [144.91, -425.76, -560.8],
+        "turn": [0.002, 0.429, 0.0374, -0.9025]
+      },
+      {
+        "piece": "draught_frame_b",
+        "model": "draught_frame_b",
+        "blueprint": "rcp_draught_frame",
+        "at": [147.18, -425.34, -560.01],
+        "turn": [-0.0767, 0.6475, 0.0567, 0.7561]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [143.24, -424.92, -558.97],
+        "turn": [-0.018, 0.7094, -0.1759, 0.6822]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [143.49, -425.09, -561.19],
+        "turn": [0.0233, 0.5476, 0.0344, 0.8357]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [146, -425.21, -558.45],
+        "turn": [-0.056, 0.9957, 0.0206, -0.0704]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_fall_3",
+    "pieces": [
+      {
+        "piece": "draught_frame_a_2",
+        "model": "draught_frame_a",
+        "blueprint": "rcp_draught_frame",
+        "at": [-12.45, -426.16, -578.23],
+        "turn": [0.0427, -0.4856, -0.0154, -0.873]
+      },
+      {
+        "piece": "draught_brace_a_2",
+        "model": "draught_brace_a",
+        "blueprint": "rcp_draught_brace",
+        "at": [-12.07, -426.55, -579.78],
+        "turn": [-0.0242, -0.9959, -0.0332, -0.0803]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-14.79, -425.7, -577.81],
+        "turn": [-0.0398, -0.3314, 0.0087, -0.9426]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-13.39, -425.53, -576.12],
+        "turn": [0.0911, -0.4738, 0.0115, -0.8758]
+      },
+      {
+        "piece": "straps",
+        "model": "prop_straps",
+        "at": [-14.33, -425.58, -579.63],
+        "turn": [-0.0394, -0.0733, 0.0198, -0.9963]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_wood_1",
+    "pieces": [
+      {
+        "piece": "kiln_suit_chest",
+        "model": "kiln_suit_chest",
+        "blueprint": "rcp_kiln_suit",
+        "at": [-120.37, -547.65, -583.99],
+        "turn": [0.1051, 0.9888, -0.0368, 0.099]
+      },
+      {
+        "piece": "kiln_suit_legs",
+        "model": "kiln_suit_legs",
+        "blueprint": "rcp_kiln_suit",
+        "at": [-118.64, -547.79, -586.22],
+        "turn": [-0.1799, 0.7207, -0.1462, 0.6534]
+      },
+      {
+        "piece": "rig",
+        "model": "prop_rig",
+        "at": [-120.49, -547.38, -583.99],
+        "turn": [0.006, 0.1877, -0.1106, 0.976]
+      },
+      {
+        "piece": "sinker",
+        "model": "prop_sinker",
+        "at": [-118.23, -546.99, -581.76],
+        "turn": [-0.0443, 0.4444, 0.036, 0.894]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_wood_2",
+    "pieces": [
+      {
+        "piece": "kiln_suit_helmet",
+        "model": "kiln_suit_helmet",
+        "blueprint": "rcp_kiln_suit",
+        "at": [-232.16, -546.04, -552.24],
+        "turn": [0.0673, 0.9417, -0.025, 0.3288]
+      },
+      {
+        "piece": "rig",
+        "model": "prop_rig",
+        "at": [-232.19, -545.8, -551.96],
+        "turn": [-0.0008, 0.5058, -0.0718, 0.8597]
+      },
+      {
+        "piece": "sinker",
+        "model": "prop_sinker",
+        "at": [-230.41, -545.63, -550.01],
+        "turn": [-0.1493, 0.4088, -0.1183, 0.8925]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_wood_3",
+    "pieces": [
+      {
+        "piece": "kiln_suit_chest_2",
+        "model": "kiln_suit_chest",
+        "blueprint": "rcp_kiln_suit",
+        "at": [-220.13, -545.18, -647.91],
+        "turn": [0.0311, 0.8868, 0.0928, -0.4517]
+      },
+      {
+        "piece": "rig",
+        "model": "prop_rig",
+        "at": [-220.11, -545.12, -647.71],
+        "turn": [0.0543, 0.6431, 0.0055, 0.7639]
+      },
+      {
+        "piece": "sinker",
+        "model": "prop_sinker",
+        "at": [-217.15, -544.99, -648.1],
+        "turn": [-0.0543, 0.974, 0.0572, 0.2125]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_kilns_1",
+    "pieces": [
+      {
+        "piece": "still_suit_chest",
+        "model": "still_suit_chest",
+        "blueprint": "rcp_still_suit",
+        "at": [-432.49, -654.76, -512.13],
+        "turn": [0.027, 0.9147, 0.0115, 0.4031]
+      },
+      {
+        "piece": "still_frame_a",
+        "model": "still_frame_a",
+        "blueprint": "rcp_still_frame",
+        "at": [-429.53, -655.29, -513.23],
+        "turn": [-0.018, 0.5012, 0.0076, 0.8651]
+      },
+      {
+        "piece": "rig",
+        "model": "prop_rig",
+        "at": [-432.44, -654.64, -512.05],
+        "turn": [0.013, -0.0765, -0.023, 0.9967]
+      },
+      {
+        "piece": "sinker",
+        "model": "prop_sinker",
+        "at": [-431.99, -654.59, -509.27],
+        "turn": [-0.0125, 0.3579, 0.0096, 0.9336]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_kilns_2",
+    "pieces": [
+      {
+        "piece": "still_suit_helmet",
+        "model": "still_suit_helmet",
+        "blueprint": "rcp_still_suit",
+        "at": [-388.44, -655.19, -574.25],
+        "turn": [0.0122, 0.853, 0.0134, 0.5216]
+      },
+      {
+        "piece": "still_brace_a",
+        "model": "still_brace_a",
+        "blueprint": "rcp_still_brace",
+        "at": [-385.29, -655.85, -574.54],
+        "turn": [-0.0251, 0.3811, 0.0269, 0.9238]
+      },
+      {
+        "piece": "vigil_lamp_case",
+        "model": "vigil_lamp_case",
+        "blueprint": "rcp_vigil_lamp",
+        "at": [-386.47, -655.07, -571.65],
+        "turn": [-0.0496, 0.9748, -0.0195, -0.2168]
+      },
+      {
+        "piece": "rig",
+        "model": "prop_rig",
+        "at": [-388.54, -655.1, -574.23],
+        "turn": [0.0141, -0.0177, -0.0262, 0.9994]
+      },
+      {
+        "piece": "sinker",
+        "model": "prop_sinker",
+        "at": [-388.22, -655.18, -571.42],
+        "turn": [0.01, 0.3854, 0.0019, 0.9227]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_kilns_3",
+    "pieces": [
+      {
+        "piece": "still_suit_legs",
+        "model": "still_suit_legs",
+        "blueprint": "rcp_still_suit",
+        "at": [-489.52, -655.14, -561.83],
+        "turn": [0.0165, -0.4399, -0.0195, 0.8977]
+      },
+      {
+        "piece": "still_frame_b",
+        "model": "still_frame_b",
+        "blueprint": "rcp_still_frame",
+        "at": [-492.56, -655.61, -560.97],
+        "turn": [0.0018, -0.8846, -0.0255, 0.4656]
+      },
+      {
+        "piece": "vigil_lamp_part",
+        "model": "vigil_lamp_part",
+        "blueprint": "rcp_vigil_lamp",
+        "at": [-491.94, -655.01, -564.02],
+        "turn": [0.0254, 0.3069, -0.0026, 0.9514]
+      },
+      {
+        "piece": "rig",
+        "model": "prop_rig",
+        "at": [-489.42, -655.12, -561.88],
+        "turn": [-0.0085, -0.9968, -0.0241, 0.0754]
+      },
+      {
+        "piece": "sinker",
+        "model": "prop_sinker",
+        "at": [-490.27, -654.94, -564.57],
+        "turn": [0.0021, -0.8826, -0.0255, 0.4695]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_kilns_4",
+    "pieces": [
+      {
+        "piece": "still_suit_chest_2",
+        "model": "still_suit_chest",
+        "blueprint": "rcp_still_suit",
+        "at": [-429.16, -655.62, -550.44],
+        "turn": [0.002, -0.9455, -0.0202, 0.325]
+      },
+      {
+        "piece": "still_brace_b",
+        "model": "still_brace_b",
+        "blueprint": "rcp_still_brace",
+        "at": [-430.68, -656.22, -548.6],
+        "turn": [0.0075, -0.2186, -0.0016, 0.9758]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-427.37, -655.45, -550.13],
+        "turn": [0.0476, -0.9977, -0.0042, 0.0487]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-428.17, -655.45, -551.95],
+        "turn": [0.0097, -0.801, -0.0212, 0.5982]
+      },
+      {
+        "piece": "straps",
+        "model": "prop_straps",
+        "at": [-428.37, -655.49, -548.01],
+        "turn": [0.0066, -0.9677, 0.0057, 0.2521]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_kilns_5",
+    "pieces": [
+      {
+        "piece": "still_frame_a_2",
+        "model": "still_frame_a",
+        "blueprint": "rcp_still_frame",
+        "at": [-406.42, -655.19, -488.83],
+        "turn": [-0.006, -0.4325, -0.0162, 0.9015]
+      },
+      {
+        "piece": "still_brace_a_2",
+        "model": "still_brace_a",
+        "blueprint": "rcp_still_brace",
+        "at": [-404.56, -655.41, -487.34],
+        "turn": [0.0114, 0.5412, -0.02, 0.8406]
+      },
+      {
+        "piece": "vigil_lamp_part_2",
+        "model": "vigil_lamp_part",
+        "blueprint": "rcp_vigil_lamp",
+        "at": [-407.38, -654.6, -486.61],
+        "turn": [0.007, 0.9209, 0.006, 0.3898]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-406.17, -654.53, -490.77],
+        "turn": [-0.0045, -0.5114, -0.019, 0.8591]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-407.61, -654.5, -489.44],
+        "turn": [0.0082, 0.0264, -0.004, 0.9996]
+      },
+      {
+        "piece": "straps",
+        "model": "prop_straps",
+        "at": [-404.31, -654.59, -489.95],
+        "turn": [0.0017, -0.5955, -0.0194, 0.8031]
+      }
+    ]
+  }
+]

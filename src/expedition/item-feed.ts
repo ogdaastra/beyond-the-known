@@ -72,24 +72,15 @@ export class ItemFeed implements GameSystem {
         this.say('Pack full', 'Store or discard something first.');
       }),
       bus.on('recipe:learned', ({ recipe }) => {
+        // A pill along the top says so of a blueprint that was pieced together.
+        if (this.plan(recipe)?.unlock === 'blueprint') return;
         // One find can open several recipes. Announce them together.
         if (!this.learned.length)
           queueMicrotask(() => {
             const names = this.learned.splice(0);
             this.say(names.length > 1 ? 'New recipes' : 'New recipe', names.join(', '));
           });
-        const name = this.result(recipe)?.name;
-        if (name) this.learned.push(name);
-      }),
-      bus.on('blueprint:recovered', ({ recipe, found, needed }) => {
-        const result = this.result(recipe);
-        // The last plate opens the recipe, which has its own line.
-        if (!result || found >= needed) return;
-        this.say(
-          'Blueprint fragment',
-          `${result.name} · ${String(found)} of ${String(needed)}`,
-          icon(result.icon, result.tint),
-        );
+        this.learned.push(kit.planName(recipe));
       }),
       bus.on('save:loaded', () => {
         this.clear();
@@ -97,10 +88,8 @@ export class ItemFeed implements GameSystem {
     );
   }
 
-  /** What a recipe makes, or the vehicle a blueprint is for. */
-  private result(plan: string) {
-    const { items, recipes, vehicles } = this.kit;
-    return vehicles.get(plan) ?? items.get(recipes.get(plan)?.result.item ?? '');
+  private plan(id: string) {
+    return this.kit.vehicles.get(id) ?? this.kit.recipes.get(id);
   }
 
   private progress(item: string): string | null {
@@ -115,8 +104,8 @@ export class ItemFeed implements GameSystem {
     return `${String(held)} of ${String(part.count)} for ${name}`;
   }
 
-  private say(title: string, note: string, picture?: SVGElement): void {
-    this.show({ key: `${title} ${note}`, kind: 'other', title, note, picture });
+  private say(title: string, note: string): void {
+    this.show({ key: `${title} ${note}`, kind: 'other', title, note });
   }
 
   private show(line: Line): void {

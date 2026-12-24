@@ -69,6 +69,7 @@ Use `npm run validate:assets` for formats, naming and size limits.
 | --------------------------- | ----------------------------- | ---------------- | --------- |
 | `models/field-kit.glb`      | tools/asset-pipeline/field.ts | Beyond the Known | Self-made |
 | `models/field-fittings.glb` | tools/asset-pipeline/field.ts | Beyond the Known | Self-made |
+| `models/fragments.glb`      | tools/fragments/bake.ts       | Beyond the Known | Self-made |
 
 The supplemental `models/field-fittings.glb` uses original profiles in
 `tools/asset-pipeline/field.ts`, fitted to the existing grip in millimetres.

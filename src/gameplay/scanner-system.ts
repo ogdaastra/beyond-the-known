@@ -30,7 +30,7 @@ export class ScannerSystem implements GameSystem {
   readonly id = 'scanner';
   readonly order = SYSTEM_ORDER.gameplay + 1;
   private services: ScannerServices | null = null;
-  private readonly targets = new Map<EntityId, { discovery: DiscoveryId }>();
+  private readonly targets = new Map<EntityId, { discovery: DiscoveryId | (() => boolean) }>();
   private focus: EntityId | null = null;
   private held = 0;
   private offFocus?: Unsubscribe;
@@ -52,7 +52,8 @@ export class ScannerSystem implements GameSystem {
     });
   }
 
-  register(id: EntityId, discovery: DiscoveryId): Unsubscribe {
+  /** `discovery` is a find, or what a scan does. That returns whether it told anything new. */
+  register(id: EntityId, discovery: DiscoveryId | (() => boolean)): Unsubscribe {
     if (this.targets.has(id)) throw new Error(`Duplicate scan target: ${id}`);
     const entry = { discovery };
     this.targets.set(id, entry);
@@ -65,7 +66,8 @@ export class ScannerSystem implements GameSystem {
 
   /** What a scan of this would tell. */
   find(id: EntityId): DiscoveryId | null {
-    return this.targets.get(id)?.discovery ?? null;
+    const discovery = this.targets.get(id)?.discovery;
+    return typeof discovery === 'string' ? discovery : null;
   }
 
   update(dt: number): void {
@@ -82,15 +84,21 @@ export class ScannerSystem implements GameSystem {
     this.held += dt;
     if (this.held + 1e-9 < HOLD_SECONDS) return;
     this.held = HOLD_SECONDS;
-    const definition = services.content.discovery(entry.discovery);
+    const { discovery } = entry;
+    if (typeof discovery === 'function') {
+      const fresh = discovery() && { fresh: true as const };
+      services.bus.emit('scanner:scan-completed', { target, discovery: null, ...fresh });
+      return;
+    }
+    const definition = services.content.discovery(discovery);
     const recorded =
       !!definition &&
       scannable(definition.trigger) &&
       !definition.deprecated &&
-      services.discovery.record(entry.discovery);
+      services.discovery.record(discovery);
     services.bus.emit('scanner:scan-completed', {
       target,
-      discovery: recorded ? entry.discovery : null,
+      discovery: recorded ? discovery : null,
     });
   }
 

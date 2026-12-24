@@ -80,7 +80,8 @@
     "group": "equipment",
     "seconds": 3.4,
     "power": 9,
-    "unlock": "blueprint"
+    "unlock": "blueprint",
+    "fragments": 2
   },
   {
     "schemaVersion": 1,

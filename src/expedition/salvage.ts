@@ -276,8 +276,11 @@ export class Salvage implements GameSystem {
     if (!services || !this.kit.recover(definition, part, true)) return false;
     this.withdraw(fixture);
     if (fixing.comesOff) this.clear(fixture, services);
-    this.cue(part.blueprint ? 'plate_done' : fixing.comesOff ? 'part_free' : 'hatch_open', at);
-    if (part.note) services.bus.emit('ui:notification', { kind: 'system', text: part.note });
+    this.cue(
+      part.part === 'plate' ? 'plate_done' : fixing.comesOff ? 'part_free' : 'hatch_open',
+      at,
+    );
+    if (part.note) services.bus.emit('ui:notification', { kind: 'note', text: part.note });
     return true;
   };
 
@@ -444,7 +447,7 @@ export class Salvage implements GameSystem {
     this.withdraw(fixture);
     if (fixture.fixing.comesOff) this.clear(fixture, services);
     this.cue(
-      part.blueprint
+      part.part === 'plate'
         ? 'plate_done'
         : sound === 'valve'
           ? 'valve_vent'
@@ -456,12 +459,12 @@ export class Salvage implements GameSystem {
     if (sound === 'valve') this.interactions.relabel();
     if (part.yields.length)
       services.bus.emit('audio:cue', { cue: audioCueId('item_gained'), position: null });
-    if (part.note) services.bus.emit('ui:notification', { kind: 'system', text: part.note });
+    if (part.note) services.bus.emit('ui:notification', { kind: 'note', text: part.note });
     services.bus.emit('save:requested', { reason: 'checkpoint' });
   }
 
   private workSound({ part, fixing }: Fixture): string {
-    if (part.blueprint) return 'plate_read';
+    if (part.part === 'plate') return 'plate_read';
     if (part.needs) return 'tongs_work';
     if (fixing.sound === 'valve') return 'valve_turn';
     return fixing.sound === 'bolt' ? 'bolt_work' : 'latch_work';

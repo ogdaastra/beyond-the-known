@@ -76,7 +76,7 @@ export class BuildPage implements KitPage {
     for (const vehicle of vehicles) row(vehicle);
     for (const vehicle of partial) {
       const { found, needed } = kit.fragments(vehicle);
-      row(vehicle, `${String(found)} of ${String(needed)} plates`);
+      row(vehicle, `${String(found)} of ${String(needed)} pieces`);
     }
     for (const [group, title] of kinds) {
       const rows = known.filter((module) => module.group === group);
@@ -142,12 +142,16 @@ export class BuildPage implements KitPage {
     stores: readonly Inventory[],
   ): HTMLElement {
     const { kit, desk } = this;
-    const { make, where, plates } = craftClass(vehicle.craft);
+    const { make, where } = craftClass(vehicle.craft);
     const panel = el('aside', 'kit-detail', ...this.about(vehicle, describeVehicle(vehicle)));
     if (!kit.knows(vehicle)) {
       const { found, needed } = kit.fragments(vehicle);
       panel.append(
-        el('p', 'kit-hint', `${String(found)} of ${String(needed)} data plates read. ${plates}`),
+        el(
+          'p',
+          'kit-hint',
+          `${String(found)} of ${String(needed)} broken pieces scanned. There are more under water.`,
+        ),
       );
       return panel;
     }
