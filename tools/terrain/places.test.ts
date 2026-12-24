@@ -25,7 +25,14 @@ const ON_LAND = ['burrows', 'comes_with_rain', 'swarms', 'drifts', 'stands_groun
 const OVER_LAND = ['lofts', 'keeps_evening'];
 const ON_STONE = ['crosses_courts', 'climbs_stone', 'grazes_in_line', 'rides_warm_air'];
 /** They are set down on the bed of the sea, or keep off it by themselves. */
-const ON_THE_BED = ['furls', 'keeps_ground', 'gnaws_hulls', 'circles_at_night'];
+const ON_THE_BED = [
+  'furls',
+  'keeps_ground',
+  'gnaws_hulls',
+  'circles_at_night',
+  'mows_beds',
+  'clears_falls',
+];
 
 const read = <T>(folder: string): T[] =>
   readdirSync(join(content, folder))

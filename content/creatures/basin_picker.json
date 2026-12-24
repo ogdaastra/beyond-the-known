@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "id": "basin_picker",
+  "name": "Picker",
+  "regions": [
+    "arrival_basin",
+    "submerged_ruins",
+    "silent_city",
+    "drowned_expanse",
+    "the_fracture",
+    "the_hollow"
+  ],
+  "scanDiscovery": "basin_pickers",
+  "habit": "clears_falls",
+  "grounds": [
+    {
+      "at": [-74, -14.0, -128],
+      "radius": 12,
+      "count": 8
+    },
+    {
+      "at": [-436, -14.0, 120],
+      "radius": 12,
+      "count": 8
+    },
+    {
+      "at": [-140, -17.0, -180],
+      "radius": 12,
+      "count": 7
+    },
+    {
+      "at": [430, -16.6, 60],
+      "radius": 12,
+      "count": 8
+    },
+    {
+      "at": [620, -22.4, -20],
+      "radius": 12,
+      "count": 8
+    },
+    {
+      "at": [-80, -26.2, -590],
+      "radius": 12,
+      "count": 7
+    },
+    {
+      "at": [-206, -23, 473],
+      "radius": 7,
+      "count": 7
+    },
+    {
+      "at": [-60, -26.0, 474],
+      "radius": 8,
+      "count": 8
+    },
+    {
+      "at": [-90, -254.6, 135],
+      "radius": 8,
+      "count": 8
+    },
+    {
+      "at": [-160, -256.5, -58],
+      "radius": 8,
+      "count": 6
+    }
+  ],
+  "spoilerTier": 1
+}

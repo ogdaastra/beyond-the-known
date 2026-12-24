@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "expanse_evenrise",
+  "name": "Evenrise",
+  "regions": ["drowned_expanse"],
+  "scanDiscovery": "expanse_evenrises",
+  "habit": "rises_at_dusk",
+  "grounds": [
+    {
+      "at": [-300, -30, -345],
+      "radius": 14,
+      "count": 110
+    },
+    {
+      "at": [200, -28, -450],
+      "radius": 14,
+      "count": 110
+    },
+    {
+      "at": [-585, -30, -200],
+      "radius": 14,
+      "count": 110
+    },
+    {
+      "at": [262, -28, 560],
+      "radius": 14,
+      "count": 110
+    }
+  ],
+  "spoilerTier": 1
+}

@@ -140,6 +140,7 @@ import { Wildlife } from './gameplay/wildlife';
 import {
   CityLife,
   DeepLife,
+  OpenLife,
   FarLife,
   LivingLand,
   LivingSea,
@@ -202,6 +203,7 @@ declare global {
       cityLife?: CityLife;
       farLife?: FarLife;
       deepLife?: DeepLife;
+      openLife?: OpenLife;
       scenery?: Scenery;
     };
   }
@@ -1418,6 +1420,7 @@ async function boot(): Promise<void> {
       townsfolk,
       new FarLife(senses, shore.land),
       soundingLife(senses, sea.sea),
+      new OpenLife(senses, sea),
       new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),
     );
@@ -1542,6 +1545,7 @@ async function startScene(
     const cityLife = systems.find((system) => system instanceof CityLife);
     const farLife = systems.find((system) => system instanceof FarLife);
     const deepLife = systems.find((system) => system instanceof DeepLife);
+    const openLife = systems.find((system) => system instanceof OpenLife);
     const scenery = systems.find((system) => system instanceof Scenery);
     const striders = systems.find((system) => system instanceof Striders);
     const atlases = systems.find((system) => system instanceof Atlases);
@@ -1554,6 +1558,7 @@ async function startScene(
       ...(cityLife && { cityLife }),
       ...(farLife && { farLife }),
       ...(deepLife && { deepLife }),
+      ...(openLife && { openLife }),
       ...(scenery && { scenery }),
       ...(striders && { striders }),
       ...(atlases && { atlases }),
