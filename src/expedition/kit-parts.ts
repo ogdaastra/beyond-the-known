@@ -27,7 +27,9 @@ export function button(text: string, run: () => void, key?: string): HTMLButtonE
  * What was chosen has a head and a foot that stay where they are, and only what is said about it
  * between them scrolls. The pages only say what there is, in order.
  */
-export function settle(panel: HTMLElement): void {
+export function settle(page: HTMLElement): void {
+  const panel = page.matches('.kit-detail') ? page : page.querySelector('.kit-detail');
+  if (!panel) return;
   const parts = [...panel.children];
   const head = parts.findIndex((part) => part.classList.contains('kit-title'));
   const foot = parts.findIndex((part) => part.classList.contains('kit-actions'));

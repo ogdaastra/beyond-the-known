@@ -44,9 +44,9 @@ test('pause stops simulation, manages focus and applies accessible settings', as
   await expect(pause).toBeFocused();
   expect((await read()).paused).toBe(false);
   await page.keyboard.press('i');
-  await expect(page.locator('.kit-menu')).toBeVisible();
+  await expect(page.locator('.kit-menu[open]')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.kit-menu')).toBeHidden();
+  await expect(page.locator('.kit-menu[open]')).toBeHidden();
 });
 
 test('key capture cancels, changes alternate bindings and honours a rebound pause', async ({

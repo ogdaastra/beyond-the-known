@@ -1,4 +1,12 @@
-import { Color, InstancedMesh, IcosahedronGeometry, Matrix4, MeshBasicMaterial } from 'three';
+import {
+  Color,
+  InstancedMesh,
+  IcosahedronGeometry,
+  Matrix4,
+  MeshBasicMaterial,
+  Quaternion,
+  Vector3,
+} from 'three';
 import {
   audioCueId,
   entityId,
@@ -15,7 +23,7 @@ import {
 } from '../contracts';
 import { afterMenu } from './after-menu';
 import { Airlock } from './airlock';
-import type { Bench, Expedition } from './expedition';
+import type { Expedition } from './expedition';
 import { legsOf } from './habitat-legs';
 import { ModelShop } from './habitat-models';
 import { LADDER, spin, turnPoint } from './habitat-shapes';
@@ -23,7 +31,7 @@ import { coverSolid, doorSolid, rampSolid, solidsOf, type Solid } from './habita
 import { HabitatPaint, HomeView, type Glow } from './habitat-view';
 import { HomeLife, restMinutes } from './home-life';
 import { berthKey, HOME_LIMIT, type Home, type Piece, type Pose } from './habitats';
-import type { KitTab } from './kit-menu';
+import type { OpenBench } from './bench-menu';
 import type { Reserve } from './reserve';
 
 const VIEW = { low: 150, medium: 210, high: 280 } as const;
@@ -130,7 +138,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     private readonly interactions: Registrar,
     private readonly kit: Expedition,
     private readonly root: HTMLElement,
-    private readonly open: (bench: Bench, tab: KitTab) => void,
+    private readonly open: OpenBench,
     private readonly still: () => boolean = () => false,
   ) {
     this.paint.dressing.items = kit.items;
@@ -653,7 +661,18 @@ export class HabitatSystem implements GameSystem, AirPocket {
     if (this.life.work(home, piece, at)) return;
     switch (module.shape) {
       case 'fabricator':
-        this.open(home, 'make');
+        this.open(home, 'make', {
+          frame: {
+            position: new Vector3(...home.toWorld(pose.x, pose.y, pose.z)),
+            turn: new Quaternion().setFromAxisAngle(
+              new Vector3(0, 1, 0),
+              home.heading + pose.angle,
+            ),
+          },
+          at: [0.31, 0, 0],
+          angle: 0,
+          half: 0.75,
+        });
         return;
       case 'locker':
         this.open(home, 'pack');

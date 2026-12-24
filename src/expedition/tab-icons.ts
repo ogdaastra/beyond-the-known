@@ -3,7 +3,7 @@ const SVG = 'http://www.w3.org/2000/svg';
 /** Drawn with the same thin line as the signs of the game's own menu. */
 const paths = {
   pack: 'M6 21V10a6 6 0 0 1 12 0v11ZM9 5V4a3 3 0 0 1 6 0v1M9 13h6v4H9Z',
-  make: 'M4 20h16M6 20v-5h12v5M12 3v6m-3-3 3 3 3-3M9 12h6',
+
   build: 'M12 3 21 8v8l-9 5-9-5V8ZM3 8l9 5 9-5M12 13v8',
   materials: 'M12 3l5 5-5 13L7 8ZM7 8h10M12 3v18',
   findings: 'M4 6h5m-5 6h4m-4 6h6M15 6a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm3.500 8.500L22 18',

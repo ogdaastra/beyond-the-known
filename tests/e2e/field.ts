@@ -204,7 +204,7 @@ export async function use(page: Page, target: string, stand?: Front) {
 
 export const prompt = (page: Page) => page.locator('.interaction-prompt');
 export const feed = (page: Page) => page.locator('.item-feed');
-export const menu = (page: Page) => page.locator('.kit-menu');
+export const menu = (page: Page) => page.locator('.kit-menu[open]');
 
 /** Let the game run for a while by its own clock, which a slow machine moves more slowly. */
 export const pass = async (page: Page, seconds: number) => {

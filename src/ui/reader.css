@@ -79,8 +79,12 @@
 }
 /* The pills stay at the top, in the middle of what the reader leaves free. */
 #ui-root:has(> .story-reader:not([hidden])) .hud-notifications {
-  left: 71vw;
-  max-width: 52vw;
+  left: 73.5vw;
+  max-width: 50vw;
+}
+/* Nobody reads it behind a menu. */
+#ui-root:has(dialog[open]) > .story-reader {
+  visibility: hidden;
 }
 @media (max-height: 700px), (max-width: 850px) {
   .story-reader {

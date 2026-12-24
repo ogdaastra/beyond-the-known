@@ -50,6 +50,7 @@
   display: flex;
   align-items: center;
   gap: 0.85em;
+  overflow-wrap: break-word;
   padding: 0.42em 1.05em 0.42em 0.45em;
   text-align: left;
 }
@@ -158,6 +159,26 @@
   }
   .hud-notification:nth-last-child(n + 3) {
     display: none;
+  }
+}
+/* The key alone says where to read on. */
+@media (max-width: 560px), (max-height: 420px) {
+  .notice-way span {
+    display: none;
+  }
+  .notice-way {
+    margin-left: 0;
+    padding-left: 0.8em;
+  }
+}
+@media (max-width: 560px) {
+  .hud-notification[data-kind='found'] {
+    gap: 0.6em;
+    padding: 0.3em 0.8em 0.3em 0.35em;
+  }
+  .hud-notification > i {
+    width: 2em;
+    height: 2em;
   }
 }
 @media (max-height: 300px) {

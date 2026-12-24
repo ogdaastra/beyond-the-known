@@ -1,0 +1,107 @@
+/*
+ * The sheet of light beside a fabricator. It is the bracelet's sheet without the list of pages:
+ * what can be made is on the left, and what was chosen stands up out of it on the right.
+ */
+.bench-menu {
+  --side: 46%;
+  --eye-x: 21em;
+  --eye-y: 20em;
+  font-size: calc(max(13px, var(--wide, min(94vw, 118vh)) * 0.0205) * var(--text-scale, 1));
+}
+/* Without a machine or an arm to hold it. */
+.bench-menu:not([data-stood]) {
+  width: min(94vw, 100vh);
+}
+.bench-menu[open] {
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) var(--side);
+}
+.bench-menu > .kit-body {
+  grid-column: 1 / -1;
+}
+.bench-menu .kit-main {
+  perspective-origin: var(--eye-x) var(--eye-y);
+}
+.bench-menu > footer {
+  min-height: 1.5em;
+}
+.bench-menu .kit-status {
+  text-align: left;
+}
+/* A lit wall is right behind it, and on the wrist there is a dark glove. */
+.bench-menu[data-wall] > .holo-glass {
+  background-color: rgb(3 30 40 / 86%);
+}
+/* The picture of what is made gets less room than on the wrist, where the sheet is wider. */
+.bench-menu[data-stood] .kit-body[data-tab='make'] .kit-title {
+  --u: calc(0.55em / var(--text-scale, 1) / var(--text-scale, 1));
+}
+/* Side by side, which leaves the room to what it is made of. */
+.bench-menu .kit-actions button:first-child {
+  flex: 2 1 5em;
+}
+/* The projector is over the corner nearest to the machine, and the light comes in from there. */
+.bench-menu[data-hand='right'] {
+  --far: 96%;
+  --near: -20%;
+}
+.bench-menu[data-hand='left'] {
+  --far: -20%;
+  --near: 96%;
+}
+@media (max-width: 860px), (max-height: 560px) {
+  .bench-menu,
+  .bench-menu:not([data-stood]) {
+    width: 98vw;
+    font-size: calc(0.86rem * var(--text-scale, 1));
+  }
+  .bench-menu .kit-head {
+    display: flex;
+  }
+  .bench-menu[open] {
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+  .bench-menu > :is(header, .kit-body) {
+    grid-column: 1;
+  }
+  .bench-menu > header {
+    grid-row: 1;
+  }
+  .bench-menu > .kit-body {
+    grid-row: 2;
+  }
+  .bench-menu > footer:not(:has(.kit-status:not(:empty))) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='full'] .bench-menu[data-tear] {
+    filter: url('#bench-tear');
+  }
+  [data-motion='full'] .bench-menu[data-wall][open]:not([data-waiting]) {
+    animation:
+      bench-strike 0.42s steps(9) both,
+      holo-waver 6.1s 0.5s steps(1) infinite;
+  }
+}
+@keyframes bench-strike {
+  0% {
+    opacity: 0;
+    clip-path: inset(-20% var(--far) -20% var(--near));
+  }
+  22% {
+    opacity: 0.75;
+  }
+  34% {
+    opacity: 0.15;
+  }
+  52% {
+    opacity: 0.9;
+  }
+  64% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(-20%);
+  }
+}

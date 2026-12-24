@@ -161,6 +161,7 @@
 }
 .setting-groups .reading {
   min-width: 3.6em;
+  margin-left: auto;
   text-align: right;
   color: var(--gold);
 }

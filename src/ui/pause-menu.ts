@@ -467,7 +467,7 @@ export function createPauseMenu(
         (event) => {
           if (event.isComposing || event.altKey || event.metaKey) return;
           if (
-            // Whatever else is open puts itself away.
+            // Another dialog, such as that of a fabricator, has its keys to itself.
             (!dialog.open && (clock.paused || root.querySelector('dialog[open]'))) ||
             (event.target instanceof Element && event.target.closest('.opening'))
           )
