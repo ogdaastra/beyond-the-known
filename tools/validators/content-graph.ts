@@ -95,6 +95,9 @@ export function validateContentGraph(bundle: ContentBundle): GraphReport {
     ref(regions, s.region, s.id, 'region');
     for (const d of s.discoveries) ref(discoveries, d, s.id, 'discovery');
   }
+  const items = new Set((bundle.items ?? []).map((item) => item.id));
+  for (const e of bundle.experiments ?? [])
+    for (const { item } of e.needs) ref(items, item, e.id, 'item');
   for (const st of bundle.story ?? []) {
     for (const r of st.regions) ref(regions, r, st.id, 'region');
     const pointed = new Set<string>();

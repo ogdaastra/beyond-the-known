@@ -62,6 +62,11 @@ test('the open sea has animals in it, and one of them can be scanned', async ({ 
 
   // And beside one that wants to be left alone, which says so before it does anything.
   const home = await grounds(page, 'city_cleftjaw');
+  await page.evaluate(() => {
+    const heard: string[] = [];
+    Object.assign(window, { heard });
+    (window as Host).__BTK__?.bus.on('audio:cue', ({ cue }) => heard.push(cue));
+  });
   await face(page, [home[0] + 3.4, home[1] + 2.4, home[2] + 4], home);
   await expect
     .poll(
@@ -78,5 +83,10 @@ test('the open sea has animals in it, and one of them can be scanned', async ({ 
       { timeout: 30000, intervals: [100] },
     )
     .toBe('warning');
+  // The roar comes once, and after the signs.
+  const heard = () => page.evaluate(() => (window as Window & { heard?: string[] }).heard ?? []);
+  await expect.poll(heard, { timeout: 30000, intervals: [100] }).toContain('cleft_roar');
+  const cues = await heard();
+  expect(cues.indexOf('cleft_warn')).toBeLessThan(cues.indexOf('cleft_roar'));
   expect(errors).toEqual([]);
 });

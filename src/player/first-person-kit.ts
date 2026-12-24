@@ -33,6 +33,7 @@ import type { GestureName } from './moves';
 import { blank, gripped } from './pose';
 import type { Lungs } from './respiration';
 import { clamp, smooth, Spring } from './springs';
+import { torso } from './torso';
 import { Wrist, type WristServices } from './wrist';
 
 type KitServices = Omit<WristServices, 'render' | 'input'> & {
@@ -88,6 +89,8 @@ export interface KitOptions {
   readonly within?: () => Vec3 | null;
   /** What they steer with, for as long as they do. */
   readonly handles?: () => Handles | null;
+  /** They wear fins, which slide out for the water. */
+  readonly fins?: () => boolean;
   /** Seconds until they are through the door of a vehicle that they climb into, or null. */
   readonly door?: () => number | null;
 }
@@ -123,6 +126,7 @@ export class FirstPersonKit implements GameSystem {
   private kit: ReturnType<typeof makeFieldKit> | null = null;
   private hands: Hands | null = null;
   private legs: Legs | null = null;
+  private trunk: Mesh | null = null;
   private wrist: Wrist | null = null;
   private instruments: Instruments | null = null;
   private sleeve: MeshLambertMaterial | null = null;
@@ -209,6 +213,8 @@ export class FirstPersonKit implements GameSystem {
     this.hands = new Hands(material, sleeve);
     const [left, right] = this.hands.arms;
     hands.add(left.root, right.root);
+    this.trunk = torso(material);
+    body.add(this.trunk);
     this.legs = new Legs(body, material);
     const { heldLight } = services.render;
     if (heldLight) this.cabin = new CabinLight(heldLight);
@@ -232,7 +238,7 @@ export class FirstPersonKit implements GameSystem {
     this.props.find.name = 'held-find';
     if (this.cabin) root.add(this.cabin.sample(this.props.find));
     for (const prop of Object.values(this.props)) {
-      prop.position.set(0.043, 0.002, -0.032);
+      prop.position.set(0.036, 0.002, -0.03);
       prop.visible = false;
       left.model.palm.add(prop);
     }
@@ -341,10 +347,10 @@ export class FirstPersonKit implements GameSystem {
     const { thing } = this;
     this.toView(this.aim, thing);
     if (thing.z > -0.2) return null;
-    const far = clamp(-thing.z, 0.44, 0.72);
+    const far = clamp(-thing.z, 0.42, 0.6);
     thing.multiplyScalar(far / -thing.z);
-    thing.x = clamp(thing.x, -0.32, 0.3);
-    thing.y = clamp(thing.y, -0.24, 0.24);
+    thing.x = clamp(thing.x, -0.28, 0.24);
+    thing.y = clamp(thing.y, -0.21, 0.2);
     return thing;
   }
 
@@ -822,6 +828,7 @@ export class FirstPersonKit implements GameSystem {
       body: motion,
       height: feet && !within ? clamp(camera.position.y - feet[1], 0.7, 1.75) : 1.62,
       yaw: camera.rotation.y,
+      fins: !!this.options.fins?.(),
     });
     kit.body.position.copy(camera.position);
     // In the water the body trails behind.
@@ -838,6 +845,8 @@ export class FirstPersonKit implements GameSystem {
     this.wrist?.dispose();
     this.hands?.dispose();
     this.legs?.dispose();
+    this.trunk?.removeFromParent();
+    this.trunk?.geometry.dispose();
     for (const prop of Object.values(this.props ?? {})) {
       prop.removeFromParent();
       prop.geometry.dispose();
@@ -849,7 +858,14 @@ export class FirstPersonKit implements GameSystem {
     this.bench.removeFromParent();
     this.cabin?.dispose();
     this.cabin = this.seat = null;
-    this.instruments = this.wrist = this.hands = this.legs = this.props = this.sleeve = null;
+    this.instruments =
+      this.wrist =
+      this.hands =
+      this.legs =
+      this.trunk =
+      this.props =
+      this.sleeve =
+        null;
     if (this.kit) {
       this.services?.render.remove(this.kit.hands);
       this.services?.render.remove(this.kit.root);

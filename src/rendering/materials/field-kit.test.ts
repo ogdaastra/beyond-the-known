@@ -4,36 +4,35 @@ import { makeFieldKit } from './field-kit';
 
 function fixture() {
   const scene = new Group();
-  const suit = new Mesh();
-  suit.name = 'suit';
-  scene.add(suit);
+  const tool = new Mesh();
+  tool.name = 'held-scanner';
+  scene.add(tool);
   const release = vi.fn();
   const kit = makeFieldKit({
     loadModel: () => Promise.resolve({ asset: { scene }, release }),
     loadTexture: vi.fn(),
   });
-  const worn = kit.body.getObjectByName('suit') as Mesh;
-  return { kit, release, suit, worn, scene };
+  return { kit, release, tool, held: kit.scanner, scene };
 }
 
-it('puts on the leased suit, keeping source ownership', async () => {
-  const { kit, release, suit, worn, scene } = fixture();
+it('takes up the leased tool, keeping source ownership', async () => {
+  const { kit, release, tool, held, scene } = fixture();
   await Promise.resolve();
-  expect(worn.geometry).toBe(suit.geometry);
+  expect(held.geometry).toBe(tool.geometry);
   const disposed = vi.fn();
-  suit.geometry.addEventListener('dispose', disposed);
+  tool.geometry.addEventListener('dispose', disposed);
   kit.dispose();
   kit.dispose();
-  expect(suit.parent).toBe(scene);
+  expect(tool.parent).toBe(scene);
   expect(disposed).not.toHaveBeenCalled();
   expect(release).toHaveBeenCalledOnce();
 });
 
 it('never installs a late model after shutdown', async () => {
-  const { kit, release, suit, worn } = fixture();
+  const { kit, release, tool, held } = fixture();
   kit.dispose();
   await Promise.resolve();
-  expect(worn.geometry).not.toBe(suit.geometry);
+  expect(held.geometry).not.toBe(tool.geometry);
   expect(release).toHaveBeenCalledOnce();
 });
 

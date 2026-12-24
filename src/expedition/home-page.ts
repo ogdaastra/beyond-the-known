@@ -132,13 +132,15 @@ export class HomePage implements KitPage {
     const { storage } = home;
     if (storage.capacity)
       lines.push(`${String(storage.used)} of ${String(storage.capacity)} storage spaces in use.`);
-    const growing = home.pieces.filter((piece) => habitats.module(piece.module).grows).length;
+    const growing = home.pieces.filter(
+      (piece) => habitats.module(piece.module).grows ?? piece.trial,
+    ).length;
     const ready = waiting(system, habitats, home);
     if (growing)
       lines.push(
         ready
           ? `${plural(ready, 'bed or bench is', 'beds and benches are')} ready.`
-          : `${plural(growing, 'thing is', 'things are')} still growing.`,
+          : `${plural(growing, 'thing is', 'things are')} still on the way.`,
       );
     const docked = kit.fleet.vessels.filter(({ berth }) =>
       home.pieces.some((piece) => berth?.key === berthKey(home, piece)),

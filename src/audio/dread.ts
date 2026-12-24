@@ -1,0 +1,232 @@
+import {
+  SYSTEM_ORDER,
+  audioCueId,
+  type AudioCueId,
+  type GameServices,
+  type GameSystem,
+  type Looming,
+  type Unsubscribe,
+  type Vec3,
+} from '../contracts';
+import type { WebAudio } from './web-audio';
+import { roarCues } from './who-speaks';
+
+const { cos, exp, hypot, max, min, PI, sin } = Math;
+const clamp = (value: number) => max(0, min(1, value));
+const ease = (value: number, from: number, to: number) => {
+  const t = clamp((value - from) / (to - from));
+  return t * t * (3 - 2 * t);
+};
+
+/** What the place does to the ear, whoever is in it. */
+export interface Surrounds {
+  /** Metres of water overhead. */
+  readonly depth: number;
+  /** 0 by day, and 1 in the middle of the night. */
+  readonly dark: number;
+  /** Rock over their head, or all round them. */
+  readonly closed: boolean;
+  /** A hull or a room between them and all of it. */
+  readonly walls: 'none' | 'hull' | 'home';
+}
+
+/** How frightening a place is by itself, from 0 to 1. */
+export function gloomOf({ depth, dark, closed, walls }: Surrounds): number {
+  if (walls === 'home') return 0;
+  const wet = depth > 0;
+  const place =
+    0.62 * ease(depth, 22, 130) + (wet ? 0.26 * dark + (closed ? 0.3 : 0) : closed ? 0.24 : 0);
+  return clamp(place) * (walls === 'hull' ? 0.6 : 1);
+}
+
+/** How quiet one of the large ones makes the water, from 0 to 1. */
+export function hushOf({ far, hush: [from, to], mood, minds }: Looming): number {
+  if (mood === 'striking' || mood === 'spent') return 0;
+  const near = 1 - ease(far, to, from);
+  if (!minds) return near;
+  // One that has not seen anybody only makes the water uneasy. One that has makes it hold its breath.
+  if (mood === 'calm') return 0.7 * near;
+  return far < from * 1.4 ? max(mood === 'warning' ? 1 : 0.86, near) : near;
+}
+
+export interface Situation {
+  looming(): readonly Looming[];
+  surrounds(at: Vec3): Surrounds;
+  /** Where the large ones are to be found, near or not. What is heard in the dark comes from there. */
+  dens(): readonly Vec3[];
+  /** Nothing is to be made up here. What there is to hear has been thought about already. */
+  spoken(at: Vec3): boolean;
+}
+
+/** How long the water stays quiet under a roar, and how long until it is itself again. */
+const UNDER = 2.6;
+const AFTER = 9;
+/** Metres. Whatever is minded from less than this is only a fright, and has no music. */
+const LARGE = 20;
+
+/** What may be heard in the dark in each place, more often what is named more often. */
+const voices: Readonly<Record<string, readonly string[]>> = {
+  arrival_basin: ['dark_moan', 'dark_warble'],
+  submerged_ruins: ['dark_knock', 'dark_groan', 'dark_moan'],
+  silent_city: ['dark_warble', 'dark_knock', 'dark_warble'],
+  drowned_expanse: ['dark_moan', 'dark_swell', 'dark_moan', 'dark_groan'],
+  the_fracture: ['dark_groan', 'dark_swell', 'dark_groan'],
+  the_hollow: ['dark_warble', 'dark_groan', 'dark_moan'],
+  the_sounding: ['dark_groan', 'dark_swell', 'dark_moan'],
+};
+
+/**
+ * Fear, which is mostly what isn't there. When something large is near, or a place is wrong, the music
+ * and the sea draw back until somebody can hear themselves breathe. It is a warning, and it can be
+ * read: the quieter, the closer. What breaks it is a roar, and that comes only from right beside them.
+ */
+export class Dread implements GameSystem {
+  readonly id = 'dread';
+  /** After every animal has said where it is, and before anything is mixed. */
+  readonly order = SYSTEM_ORDER.audio - 1;
+  /** How far the world has drawn back, and how dark a place it is. Each from 0 to 1. */
+  quiet = 0;
+  gloom = 0;
+  /** A roar has been heard, and whatever gave it has not given up. */
+  roused = false;
+  /** Something large has seen them, and it has roared and is after them. */
+  watched = false;
+  hunted = 0;
+  private wanted = 0;
+  private close = 0;
+  private lookIn = 0;
+  private since = Infinity;
+  private calm = 0;
+  /** Seconds until something is heard far off, and the quiet that goes before it. */
+  private voiceIn = 40;
+  private readonly off: Unsubscribe[] = [];
+  private services: GameServices | null = null;
+  private told = -Infinity;
+  private now = 0;
+  private last = '';
+
+  constructor(
+    private readonly audio: Pick<WebAudio, 'hush' | 'remark'>,
+    private readonly situation: Situation,
+    private readonly random: () => number = Math.random,
+  ) {}
+
+  init(services: GameServices): void {
+    this.services = services;
+    this.off.push(
+      services.bus.on('audio:cue', ({ cue }) => {
+        if (roarCues.has(cue)) this.roared();
+      }),
+      services.bus.on('save:loaded', () => {
+        this.quiet = this.wanted = this.close = this.gloom = this.calm = 0;
+        this.since = Infinity;
+        this.roused = false;
+        this.voiceIn = 40;
+      }),
+    );
+  }
+
+  private roared(): void {
+    this.since = 0;
+    this.roused = true;
+    this.calm = 0;
+    this.voiceIn = max(this.voiceIn, 60);
+  }
+
+  /** Five times a second. */
+  private look({ render, world }: GameServices, dt: number): void {
+    const { situation } = this;
+    const at = render.camera.position.toArray();
+    const around = situation.surrounds(at);
+    this.gloom = gloomOf(around);
+    let [close, danger] = [0, false];
+    this.watched = false;
+    this.hunted = 0;
+    if (around.walls !== 'home')
+      for (const one of situation.looming()) {
+        if (one.minds && (one.mood === 'warning' || one.mood === 'striking')) danger = true;
+        if (one.minds && one.hush[0] > LARGE && (danger || one.mood === 'wary')) {
+          this.watched = true;
+          if (one.mood === 'striking') this.hunted = 1;
+          else if (one.mood === 'warning') this.hunted = max(this.hunted, 0.3);
+        }
+        // With their head out of the water they have a sky again.
+        close = max(close, hushOf(one) * (around.depth > 0 ? 1 : 0.45));
+      }
+    // Once it has roared the time for being quiet is over, for as long as it is still after somebody.
+    this.calm = danger ? 0 : this.calm + dt;
+    if (this.calm > 2.5 && this.since > UNDER) this.roused = false;
+    if (!this.roused) this.hunted = 0;
+    this.close = this.roused ? 0 : close;
+    const place = 0.42 * this.gloom;
+    const roar = 1 - ease(this.since, UNDER, UNDER + (this.roused ? 1.5 : AFTER));
+    this.wanted = max(place, this.close, roar);
+
+    if (this.close > 0.8 && this.now - this.told > 180) {
+      this.told = this.now;
+      this.audio.remark('Everything goes quiet.');
+    }
+    const may = this.gloom > 0.2 && this.close < 0.12 && !danger && this.since > 45;
+    if (!may || situation.spoken(at)) {
+      this.voiceIn = max(this.voiceIn, 9);
+      return;
+    }
+    this.voiceIn -= dt;
+    // The sea stops to listen before there is anything to listen to.
+    if (this.voiceIn < 5) this.wanted = max(this.wanted, 0.82);
+    if (this.voiceIn > 0) return;
+    if (this.voiceIn > -4.5) {
+      if (this.voiceIn + dt > 0) this.speak(at, world.regionAt(at) ?? '');
+      this.wanted = max(this.wanted, 0.82);
+      return;
+    }
+    this.voiceIn = (108 - 68 * this.gloom) * (0.65 + 0.8 * this.random());
+  }
+
+  /** Something far away, and as a rule from where something really is. */
+  private speak([x, y, z]: Vec3, region: string): void {
+    const { random, situation } = this;
+    const choice = voices[region] ?? ['dark_moan'];
+    let name = choice[Math.floor(random() * choice.length)] ?? 'dark_moan';
+    if (name === this.last) name = choice.find((other) => other !== name) ?? name;
+    this.last = name;
+    let least = Infinity;
+    let way: Vec3 | null = null;
+    for (const den of situation.dens()) {
+      const far = hypot(den[0] - x, den[1] - y, den[2] - z);
+      if (far < 60 || far > 420 || far >= least) continue;
+      least = far;
+      way = [(den[0] - x) / far, (den[1] - y) / far, (den[2] - z) / far];
+    }
+    const turn = random() * 2 * PI;
+    way ??= [sin(turn) * 0.9, -0.42, cos(turn) * 0.9];
+    const cue: AudioCueId = audioCueId(name);
+    this.services?.bus.emit('audio:cue', {
+      cue,
+      position: [x + way[0] * 70, y + way[1] * 70, z + way[2] * 70],
+    });
+  }
+
+  update(dt: number): void {
+    const { services } = this;
+    if (!services || services.clock.paused || dt <= 0) return;
+    this.now += dt;
+    this.since += dt;
+    this.lookIn -= dt;
+    if (this.lookIn <= 0) {
+      this.look(services, 0.2);
+      this.lookIn = 0.2;
+    }
+    // A roar silences everything at once. Otherwise it creeps up on them, and lets go more slowly.
+    const rate =
+      this.since < 0.4 ? 14 : this.wanted > this.quiet ? 0.55 : this.since < 20 ? 0.9 : 0.4;
+    this.quiet += (this.wanted - this.quiet) * (1 - exp(-rate * dt));
+    if (this.quiet < 0.004 && !this.wanted) this.quiet = 0;
+    this.audio.hush(this.quiet, this.gloom);
+  }
+
+  dispose(): void {
+    for (const stop of this.off.splice(0)) stop();
+    this.services = null;
+  }
+}

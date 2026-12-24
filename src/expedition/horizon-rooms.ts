@@ -979,6 +979,8 @@ const onDesk = (z: number, up = 0.5): Matrix4 => {
     .makeBasis(across, slope, out)
     .setPosition(DASH_X - wrap(z) + mixed(a[0], b[0], up), mixed(a[1], b[1], up), z);
 };
+/** The levers for the engines, on an arm in front of the console: a hand reaches no further. */
+const LEVERS = onDesk(0, 0.5).setPosition(DASH_X - 0.42, -0.04, 0.4);
 /** The screens: where each hangs, how wide and how tall it is, and its part of the picture. */
 const BOARD_AT = new Matrix4()
   .makeRotationY(Math.PI)
@@ -1086,18 +1088,36 @@ function bridgeWorks(f: Slipway): void {
     f.on(frame, () => {
       bezel(f, size, i === 3 ? ivory : slate);
     });
-  // Between the screens: levers on the right, the lamps and the horn on the left.
-  f.on(onDesk(0.47, 0.5), () => {
-    f.block(slate, [0.2, 0.44, 0.03], {}, 0.012);
+  // The levers stand on an arm that brings them to whoever sits here.
+  f.sweep(
+    slate,
+    [
+      { at: [DASH_X + 0.12, -0.36, 0.4], up: [0, 1, 0] },
+      { at: [DASH_X - 0.12, -0.34, 0.4], up: [0, 1, 0] },
+      { at: [DASH_X - 0.3, -0.24, 0.4], up: [0.4, 1, 0] },
+      { at: [DASH_X - 0.4, -0.1, 0.4], up: [1, 0.4, 0] },
+    ],
+    round(0.035, 9),
+  );
+  f.on(LEVERS, () => {
+    f.block(ivory, [0.2, 0.36, 0.07], { at: [0, 0, -0.04] }, 0.03);
+    f.block(slate, [0.17, 0.33, 0.03], {}, 0.012);
     for (const x of [-0.045, 0.045])
-      f.block(0x0a1418, [0.018, 0.34, 0.034], { at: [x, 0, 0] }, 0.004);
+      f.block(0x0a1418, [0.018, 0.29, 0.034], { at: [x, 0, 0] }, 0.004);
     for (let i = 0; i < 7; i++)
       f.block(
         i === 3 ? accent : pale,
         [0.03, i === 3 ? 0.007 : 0.004, 0.002],
-        { at: [0, (i - 3) * 0.05, 0.0155] },
+        { at: [0, (i - 3) * 0.045, 0.0155] },
         0.0005,
       );
+  });
+  // Between the screens: two dials on the right, the lamps and the horn on the left.
+  f.on(onDesk(0.47, 0.5), () => {
+    f.block(slate, [0.2, 0.44, 0.03], {}, 0.012);
+    dial(f, 0.07, { at: [0, 0.12, 0.016] });
+    dial(f, 0.07, { at: [0, -0.04, 0.016] });
+    f.block(accent, [0.09, 0.02, 0.006], { at: [0, -0.16, 0.016] }, 0.002);
   });
   f.on(onDesk(-0.47, 0.5), () => {
     f.block(slate, [0.2, 0.44, 0.03], {}, 0.012);
@@ -1691,7 +1711,7 @@ function chartTable(f: Slipway): void {
 
 /** Between the knobs of the two throttles, from the foot of the one to starboard. */
 export const throttleKnobs = (): Triple => {
-  const at = new Vector3(-0.045, 0, 0.17).applyMatrix4(onDesk(0.47, 0.5).setPosition(0, 0, 0));
+  const at = new Vector3(-0.045, 0, 0.17).applyMatrix4(LEVERS.clone().setPosition(0, 0, 0));
   return place([at.x, at.y, at.z]);
 };
 
@@ -1702,16 +1722,16 @@ function bridgeRig(rig: Rigging): void {
     f.turned([seal, seal, steel], [0.075, -0.02, 0.07, 0.05, 0.045, 0.06, 0.04, 0.09], 14, {
       turn: [0, 0, Math.PI / 2],
     });
-    f.rod(steel, [0.35, -0.05, 0], [-0.36, 0.02, 0], 0.026, 10);
+    f.rod(steel, [0.35, -0.13, 0], [-0.53, 0.12, 0], 0.026, 10);
   });
-  rig.limb('yoke', 3, [DASH_X - 0.37, y + 0.02, 0], yoke, 'column');
+  rig.limb('yoke', 3, [DASH_X - 0.54, y + 0.12, 0], yoke, 'column');
   for (const [name, z] of [
     ['throttle-port', -0.045],
     ['throttle-starboard', 0.045],
   ] as const) {
-    const at = new Vector3(z, 0, -0.03).applyMatrix4(onDesk(0.47, 0.5));
+    const at = new Vector3(z, 0, -0.03).applyMatrix4(LEVERS);
     rig.limb(name, 3, [at.x, at.y, at.z], (f) => {
-      f.on(onDesk(0.47, 0.5).setPosition(0, 0, 0), () => {
+      f.on(LEVERS.clone().setPosition(0, 0, 0), () => {
         f.rod(steel, [0, 0, 0], [0, 0, 0.15], 0.009, 7);
         f.block(z < 0 ? 0xc23a22 : 0x4c9a68, [0.05, 0.05, 0.05], { at: [0, 0, 0.17] }, 0.018);
         f.block(steel, [0.09, 0.018, 0.018], { at: [0, 0, 0.17] }, 0.006);

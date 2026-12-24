@@ -17,8 +17,14 @@ export interface Situation {
   scored(): boolean;
   /** Metres to the nearest place that is home. */
   fromHome(): number;
-  /** Something alive that means it, from 0 to 1. */
+  /** Something alive that means it, from 0 to 1. Nothing until it has opened its mouth. */
   threat(): number;
+  /** Something large has seen them. */
+  watched(): boolean;
+  /** It has roared, and is after them, from 0 to 1. */
+  hunted(): number;
+  /** How far the world has drawn back, from 0 to 1. */
+  quiet(): number;
   /** Metres to the nearest of the very large animals. */
   giant(): number;
   /** At the controls of a vehicle. */
@@ -103,6 +109,8 @@ export class MusicDirector implements GameSystem {
   private level = 0;
   private tense = false;
   private since = 0;
+  private hunted = 0;
+  private peril = 0;
   // Being alone, and being somewhere high
   private alone = 0;
   private lofty = 0;
@@ -185,7 +193,7 @@ export class MusicDirector implements GameSystem {
 
   private settle(): void {
     this.tense = false;
-    this.strained = this.calm = this.scare = 0;
+    this.strained = this.calm = this.scare = this.hunted = 0;
   }
 
   private want(mood: Mood, seconds: number, once?: string, theme: Theme = 'way'): void {
@@ -216,6 +224,8 @@ export class MusicDirector implements GameSystem {
     }
     const { mood, theme, once } = wanted;
     if (this.situation.scored()) return;
+    // Nor is anything played over a silence that was meant.
+    if (this.situation.quiet() > 0.3) return;
     // Nothing gentle is played over trouble.
     if (this.tense && weight[mood] < weight.relief) return;
     const { playing } = music;
@@ -239,6 +249,18 @@ export class MusicDirector implements GameSystem {
     this.region = world.regionAt([x, y, z]) ?? this.region;
     const deep = water.around ?? water.depth;
     const threat = situation.threat();
+    if (situation.watched()) this.music.brace(this.region);
+    // It takes a moment to be sure that it has let them go.
+    this.peril = situation.hunted();
+    if (this.peril) this.hunted = 2.5;
+    else if (this.hunted > 0) {
+      this.hunted -= dt;
+      if (this.hunted <= 0) {
+        // Let go. That is worth more than any strain that is left of it.
+        this.settle();
+        this.want('relief', 9);
+      }
+    }
     const strain = survival?.strain ?? null;
     this.scare = Math.max(0, this.scare - dt * 0.03);
     const signs = [
@@ -301,7 +323,9 @@ export class MusicDirector implements GameSystem {
       }
       this.answer();
     }
-    music.tension(paused ? 0 : this.level, dt, this.region, scored);
+    const chased = this.hunted > 0 ? Math.max(0.3, this.peril) : 0;
+    const runs = music.hunt(paused ? 0 : chased, scored);
+    music.tension(paused || runs ? 0 : this.level, dt, this.region, scored);
   }
 
   saveProvider(): SaveSectionProvider<MusicSave> {

@@ -1,7 +1,10 @@
 import type { Vec3 } from '../contracts';
+import type { Bus } from './desk';
 
 /** A part of the mix with nodes of its own. It joins once the browser has allowed any sound. */
 export interface SoundLayer {
+  /** The world, unless it says otherwise. */
+  readonly bus?: Bus;
   connect(
     context: AudioContext,
     output: AudioNode,
@@ -12,8 +15,11 @@ export interface SoundLayer {
 
 /** What stands between a short sound and the ear: a wall, the water, the room it is heard in. */
 export interface Passage {
-  /** Returns the node to listen to in place of `source`. `carry` is how far it is loud, in metres. */
-  pass(source: AudioNode, position?: Vec3, carry?: number): AudioNode;
+  /**
+   * Returns the node to listen to in place of `source`. `carry` is how far it is loud, in metres, and
+   * `answer` how much of the room's answer there is to be, from 0 to 1.
+   */
+  pass(source: AudioNode, position?: Vec3, carry?: number, answer?: number): AudioNode;
 }
 
 /** Four seconds of even noise. Long enough that nobody hears it come round. */

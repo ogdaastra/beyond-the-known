@@ -2,7 +2,9 @@ import type { ItemAmount, Vec3 } from '../contracts';
 import type { Bench, Expedition } from './expedition';
 import type { Home, Piece } from './habitats';
 import { CasePage, LabPage } from './home-benches';
+import { FigurePage, shownBy, type Menagerie } from './home-figures';
 import type { OpenBench } from './bench-menu';
+import { minutes } from './minutes';
 
 /** What the fish eat, and what is scraped off the glass while they do. */
 const FEED: readonly ItemAmount[] = [{ item: 'itm_ribbon_weed', count: 2 }];
@@ -18,11 +20,22 @@ const TAPE_SECONDS = 15;
 /** The colours a floor lamp can shine in. The last of them is off. */
 export const lampColours = [0xffc47a, 0xfff0dc, 0x8fe8dc, 0xff9a94, 0x000000] as const;
 const lampNames = ['Warm light', 'Clear light', 'Sea light', 'Dusk light', 'Off'] as const;
-const SIT_SECONDS = 180;
 
 /** Whole minutes that a sleep in a home this comfortable does somebody good. */
 export const restMinutes = (comfort: number): number =>
   comfort < 3 ? 0 : Math.min(30, 4 + comfort);
+
+/** Where the eyes of somebody who sits are, from the foot of what they sit on. It faces +X. */
+export interface Spot {
+  readonly eye: Vec3;
+  /** Metres from there to the far side of the glass in front of it, and to either end. */
+  readonly glass?: { readonly ahead: number; readonly aside: number };
+}
+/** Everything that somebody can sit down on. */
+const spots: Readonly<Record<string, Spot>> = {
+  armchair: { eye: [0, 1.14, 0] },
+  window: { eye: [0.44, 1.2, 0], glass: { ahead: 0.95, aside: 1.75 } },
+};
 
 /** What the habitat system lends to the things inside. */
 export interface Household {
@@ -32,8 +45,11 @@ export interface Household {
   now(): number;
   /** Seconds until this one is ready again, or 0. */
   left(home: Home, piece: Piece): number;
+  /** Has it the power for more than its air? */
+  lit(home: Home): boolean;
   wait(home: Home, piece: Piece, seconds: number): void;
-  sit(home: Home, seconds: number): void;
+  sit(home: Home, piece: Piece, spot: Spot): void;
+  menagerie(): Menagerie | null;
   startle(home: Home): void;
   /** Something looks different now. Draw it again, and write it down. */
   altered(home: Home): void;
@@ -64,11 +80,15 @@ export class HomeLife {
       case 'galley':
         return 'Cook something';
       case 'lab':
-        return 'Study a material';
+        return this.progress(home, piece) ?? 'Laboratory';
       case 'vitrine':
         return piece.shows ? `On show · ${kit.name(piece.shows)}` : 'Put something on show';
+      case 'holo':
+        return `${name} · ${shownBy(house.menagerie(), piece)?.name ?? 'scan an animal first'}`;
       case 'armchair':
-        return 'Sit for a while';
+        return 'Sit down';
+      case 'window':
+        return 'Sit by the window';
       case 'chart':
         return 'Look at the chart';
       case 'lamp':
@@ -86,7 +106,7 @@ export class HomeLife {
   /** Use it. False when it is none of these. */
   work(home: Home, piece: Piece, at: Vec3): boolean {
     const { house, kit } = this;
-    const { shape } = kit.habitats.module(piece.module);
+    const { shape, name } = kit.habitats.module(piece.module);
     switch (shape) {
       case 'tank':
         this.feed(home, piece, at);
@@ -95,10 +115,7 @@ export class HomeLife {
         house.open(this.bench(home, { name: 'Galley', verb: 'Cook', station: 'galley' }), 'make');
         return true;
       case 'lab':
-        house.open(
-          this.bench(home, { name: 'Laboratory', verb: 'Study', page: new LabPage(kit, home) }),
-          'make',
-        );
+        this.study(home, piece);
         return true;
       case 'vitrine': {
         const page = new CasePage(kit, home, piece, () => {
@@ -107,9 +124,21 @@ export class HomeLife {
         house.open(this.bench(home, { name: 'Display case', verb: 'Show', page }), 'make');
         return true;
       }
-      case 'armchair':
-        house.sit(home, SIT_SECONDS);
+      case 'holo': {
+        const menagerie = house.menagerie();
+        if (!menagerie) return false;
+        const page = new FigurePage(kit, menagerie, piece, () => {
+          house.altered(home);
+        });
+        house.open(this.bench(home, { name, verb: 'Show', page }), 'make');
         return true;
+      }
+      case 'armchair':
+      case 'window': {
+        const spot = spots[shape];
+        if (spot) house.sit(home, piece, spot);
+        return !!spot;
+      }
       case 'chart':
         house.cue('kit_move');
         house.open(home, 'homes');
@@ -144,6 +173,44 @@ export class HomeLife {
     what: Pick<Bench, 'name' | 'verb' | 'station' | 'page'>,
   ): Bench {
     return { storage, power, ...what };
+  }
+
+  /** How the experiment on a laboratory stands, or null when it has none. */
+  private progress(home: Home, piece: Piece): string | null {
+    const { house, kit } = this;
+    if (!kit.experiments.has(piece.trial ?? '')) return null;
+    const left = house.left(home, piece);
+    if (!left) return 'See what came of it';
+    return `Laboratory · ${house.lit(home) ? `ready in ${minutes(left)}` : 'waiting for power'}`;
+  }
+
+  /** Whoever comes back to a finished experiment sees what came of it before anything else. */
+  private study(home: Home, piece: Piece): void {
+    const { house, kit } = this;
+    const ended = kit.experiments.get(piece.trial ?? '');
+    const fresh = ended && !house.left(home, piece) ? ended : null;
+    if (fresh) {
+      piece.trial = undefined;
+      kit.conclude(fresh.id);
+      house.cue('lab_done');
+      house.altered(home);
+    }
+    const page = new LabPage(
+      kit,
+      home,
+      {
+        running: () => piece.trial ?? null,
+        left: () => house.left(home, piece),
+        lit: () => house.lit(home),
+        start: ({ id, seconds }) => {
+          piece.trial = id;
+          house.wait(home, piece, seconds);
+          house.altered(home);
+        },
+      },
+      fresh?.id,
+    );
+    house.open(this.bench(home, { name: 'Laboratory', verb: 'Study', page }), 'make');
   }
 
   private feed(home: Home, piece: Piece, at: Vec3): void {

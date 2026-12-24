@@ -177,7 +177,7 @@
     "schemaVersion": 1,
     "id": "hab_window",
     "name": "Window seat",
-    "description": "A deep bay of curved glass with a cushioned bench along it. For looking.",
+    "description": "A deep bay of curved glass with a cushioned bench along it. Sit down and look out.",
     "group": "rooms",
     "shape": "window",
     "icon": "window",
@@ -768,7 +768,7 @@
     "schemaVersion": 1,
     "id": "hab_armchair",
     "name": "Armchair",
-    "description": "Sit for a few minutes. It warms you and settles you, without losing the day.",
+    "description": "Sit for as long as you like, or let a few minutes go by. It warms you and settles you.",
     "group": "fittings",
     "shape": "armchair",
     "icon": "armchair",
@@ -816,6 +816,37 @@
     "unlock": "materials",
     "power": -0.002,
     "comfort": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_holo",
+    "name": "Hologram table",
+    "description": "Any animal that you have scanned comes up over it in light, and moves as it does out there.",
+    "group": "fittings",
+    "shape": "holo",
+    "icon": "holo_table",
+    "tint": "#7ff5e6",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      },
+      {
+        "item": "itm_spar_lens",
+        "count": 1
+      },
+      {
+        "item": "itm_signal_board",
+        "count": 1
+      },
+      {
+        "item": "itm_glow_gel",
+        "count": 3
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.006,
+    "comfort": 3
   },
   {
     "schemaVersion": 1,

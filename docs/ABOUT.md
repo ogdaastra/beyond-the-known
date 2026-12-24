@@ -49,6 +49,10 @@ hand. Esc stops the game for its settings, keybinds and saves.
 In the Atlas, Space burns the jets, C lets go of a wall, and F cuts or lifts what you look at. Space and C
 held together drop its ballast under water, and it comes up.
 
+A home is more than a place to breathe. Its laboratory runs experiments while you are out, and each one makes your
+suit, your tools or your homes a little better. A hologram table shows the animals you have scanned. You can sit
+down in an armchair or by a window for as long as you like.
+
 The Horizon is built in four stages. The habitat builder puts her frame together on deep water, and after that you
 build from aboard: the shell, the works and the rooms, each with its own list of materials. At her wheel W
 and S move a lever that stays where you leave it, and F keeps her on her course and at her depth while you

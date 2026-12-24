@@ -1,0 +1,117 @@
+import { Vector3 } from 'three';
+import { chances, Dread, Waters, type Space, type Surrounds, type WebAudio } from './audio';
+import {
+  SYSTEM_ORDER,
+  audioCueId,
+  type GameServices,
+  type GameSystem,
+  type Looming,
+  type Vec3,
+} from './contracts';
+import { shares } from './sounding-voice';
+import { within as inHollow } from './world/hollow';
+import { within as inSounding } from './world/sounding';
+
+const { atan2, cos, max, min, PI, random, sin } = Math;
+
+/** Any part of the sea that has something large in it. */
+export interface Stretch {
+  readonly looming: readonly Looming[];
+  readonly dens?: readonly Vec3[];
+}
+
+export interface Whereabouts {
+  readonly stretches: readonly (Stretch | undefined)[];
+  /** In a room that somebody has built, or in a craft. */
+  walls(at: Vec3): Surrounds['walls'];
+  /** Metres to the one whose call is a story of its own. */
+  caller(): number;
+}
+
+/** Metres from which nothing is made up beside a call that means something. */
+const CALLS = 210;
+/** What comes through a hull. */
+const THROUGH = 0.4;
+
+/**
+ * What the sea sounds like, and when it stops. Every region has a water of its own, and a voice in it
+ * now and then. When something large comes near all of that draws back, until it opens its mouth.
+ */
+export function quietSea(
+  audio: WebAudio,
+  { render, clock, world, sky, bus }: GameServices,
+  space: Space,
+  about: Whereabouts,
+): { readonly dread: Dread; readonly systems: readonly GameSystem[] } {
+  const eye = (): Vec3 => render.camera.position.toArray();
+  const dread = new Dread(audio, {
+    looming: () => about.stretches.flatMap((each) => each?.looming ?? []),
+    dens: () => about.stretches.flatMap((each) => each?.dens ?? []),
+    surrounds(at) {
+      const water = world.sampleWater(at);
+      return {
+        depth: water.around ?? water.depth,
+        dark: min(1, max(0, (1 - (sky?.daylight ?? 1) - 0.45) / 0.41)),
+        closed: space.closed,
+        walls: about.walls(at),
+      };
+    },
+    spoken(at) {
+      const water = world.sampleWater(at);
+      if (!water.submerged && water.around === undefined) return !inHollow([...at]);
+      return inSounding([...at]) && (shares(at).still > 0.3 || about.caller() < CALLS);
+    },
+  });
+
+  const waters = new Waters(() => {
+    const at = eye();
+    const { submerged, depth } = world.sampleWater(at);
+    const none = { level: 0, depth: 0, places: [] };
+    if (clock.paused || !submerged || inSounding([...at])) return none;
+    // The top of it belongs to the waves.
+    const level = min(1, 0.35 + depth / 4) * (about.walls(at) === 'none' ? 1 : THROUGH);
+    return { level, depth, places: world.presenceAt?.(at) ?? [] };
+  });
+  audio.attach(waters);
+
+  const spot = new Vector3();
+  /** Said in words the first time. After that it is only the sea. */
+  const said = new Set<string>();
+  let lookIn = 0;
+  let next = 14;
+  return {
+    dread,
+    systems: [
+      dread,
+      {
+        id: 'waters',
+        order: SYSTEM_ORDER.audio + 5,
+        update(dt) {
+          lookIn -= dt;
+          if (lookIn > 0) return;
+          lookIn = 0.2;
+          waters.update();
+          if (clock.paused) return;
+          next -= 0.2;
+          if (next > 0) return;
+          const at = eye();
+          const chance = chances[world.regionAt(at) ?? ''];
+          next = 6;
+          if (!chance || !world.sampleWater(at).submerged || inSounding([...at])) return;
+          const [cue, least, most] = chance;
+          next = least + random() * (most - least);
+          // Where nobody is looking, more often than not.
+          render.camera.getWorldDirection(spot);
+          const turn = atan2(spot.x, spot.z) + PI + (random() - 0.5) * 4.4;
+          const far = 13 + 20 * random();
+          const drop = at[1] + (random() - 0.45) * 9;
+          bus.emit('audio:cue', {
+            cue: audioCueId(said.has(cue) ? `${cue}_on` : cue),
+            position: [at[0] + far * sin(turn), min(-0.5, drop), at[2] + far * cos(turn)],
+          });
+          said.add(cue);
+        },
+      },
+    ],
+  };
+}

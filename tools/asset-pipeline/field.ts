@@ -285,56 +285,8 @@ function tool(receiver: boolean) {
   return p.finish(receiver ? 'held-receiver' : 'held-scanner');
 }
 
-function suit() {
-  const p = new Part(true);
-  p.shell(
-    [0, 0, 228],
-    [
-      [-808, 188, 137, liner],
-      [-752, 201, 149, gasket],
-      [-715, 200, 151, weave],
-      [-662, 168, 128, liner],
-      [-520, 174, 139, weave],
-      [-347, 204, 155, lip],
-      [-329, 199, 149, enamel],
-      [-320, 195, 145, copper],
-      [-292, 181, 131, enamel],
-      [-283, 178, 128, gasket],
-      [-258, 163, 108, liner],
-      [-246, 140, 96, gasket],
-    ],
-    12,
-    true,
-    true,
-  );
-  // Locking collar and a recessed centre zip, visible at steep pitch.
-  p.panel([0, -405, 77], 47, 285, 35, liner);
-  p.panel([0, -413, 57], 16, 229, 10, gasket);
-  p.panel([0, -313, 61], 74, 48, 45, lip);
-  p.panel([0, -304, 49], 48, 39, 29, copper);
-  p.panel([0, -293, 48], 29, 18, 20, orange);
-  for (const side of [-1, 1]) {
-    p.panel([side * 118, -331, 99], 61, 68, 57, liner);
-    p.panel([side * 118, -321, 75], 38, 63, 42, orange);
-    p.panel([side * 118, -339, 57], 47, 23, 23, gasket);
-  }
-  p.panel([0, -730, 69], 112, 65, 53, lip);
-  p.panel([0, -730, 38], 68, 38, 13, gasket);
-  for (const side of [-1, 1]) {
-    p.panel([side * 134, -486, 106], 47, 326, 40, gasket);
-    p.panel([side * 134, -486, 81], 25, 300, 14, copper);
-    p.panel([side * 134, -699, 66], 109, 156, 62, weave);
-    p.panel([side * 134, -666, 30], 112, 52, 18, liner);
-    p.panel([side * 134, -686, 21], 24, 41, 12, orange);
-  }
-  for (let i = 0; i < 26; i++) p.panel([i % 2 ? 4 : -4, -520 + 8 * i, 50], 8, 5, 5, lip);
-  for (const side of [-1, 1])
-    for (let i = 0; i < 6; i++) p.panel([side * 134, -602 + i * 41, 71], 38, 9, 6, liner);
-  return p.finish('suit');
-}
-
 export function fieldKitModel() {
-  return encodeMesh('field-kit', [tool(false), tool(true), suit()], 'joint');
+  return encodeMesh('field-kit', [tool(false), tool(true)], 'joint');
 }
 
 // All three modules use the same grip coordinates as the base instrument.

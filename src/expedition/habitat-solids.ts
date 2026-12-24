@@ -215,7 +215,7 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
     box([-0.86, 2.3, 0], [0.1, 0.1, 0.8]),
     box([1.12, 1.4, 0], [0.06, 1.4, 0.75]),
     // The seat. Low enough to step up on.
-    box([0.66, 0.21, 0], [0.4, 0.21, 1.1]),
+    { ...box([0.66, 0.21, 0], [0.4, 0.21, 1.1]), target: true },
   ],
   solar: () => [
     { ...box([0, 0.75, 0], [0.22, 0.75, 0.22]), target: true },
@@ -244,6 +244,11 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
     { ...box([-0.3, 0.6, 0], [0.13, 0.4, 0.4]), target: true },
   ],
   chart: () => [{ ...box([0, 0.4, 0], [0.4, 0.4, 0.6]), target: true }],
+  // What stands over it can be aimed at as well.
+  holo: () => [
+    { ...box([0, 0.39, 0], [0.42, 0.39, 0.42]), target: true },
+    { ...box([0, 1.08, 0], [0.3, 0.3, 0.3]), target: true },
+  ],
   lamp: () => [{ ...box([0, 0.84, 0], [0.13, 0.84, 0.13]), target: true }],
   pot: () => [{ ...box([0, 0.4, 0], [0.2, 0.4, 0.2]), target: true }],
   tape: () => [{ ...box([0, 0.32, 0], [0.24, 0.32, 0.5]), target: true }],

@@ -43,6 +43,10 @@ export class Underhill {
 
   constructor(private readonly round: Round) {}
 
+  get nose(): Vec3 {
+    return this.spine[0] ?? [0, 0, 0];
+  }
+
   /** How far round it has got by this hour, from 0 to 1. */
   static along(hour: number): number {
     return ease((((hour % DAY) + DAY) % DAY) - SLEEP, 0, DAY - SLEEP);

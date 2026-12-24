@@ -46,7 +46,8 @@ export function wordFrom(habitats: Habitats, home: Home, from: Vec3): Word {
 /** How many beds, tanks and benches at a home have something waiting. */
 export function waiting(system: HabitatSystem, habitats: Habitats, home: Home): number {
   return home.pieces.filter(
-    (piece) => habitats.module(piece.module).grows && system.growth(home, piece) >= 1,
+    (piece) =>
+      (habitats.module(piece.module).grows ?? piece.trial) && system.growth(home, piece) >= 1,
   ).length;
 }
 
@@ -123,7 +124,7 @@ export class HomeWatch implements GameSystem {
       return;
     }
     if (word !== 'out' && ready > before.ready && ready > 0)
-      this.call(services, `${name} calls. Something there is ready to pick.`, 'home_call');
+      this.call(services, `${name} calls. Something there is ready.`, 'home_call');
   }
 
   private call({ bus }: GameServices, text: string, cue: string): void {

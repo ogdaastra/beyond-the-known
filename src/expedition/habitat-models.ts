@@ -10,6 +10,7 @@ import { Forge, type Lamp, type Paint, type Station } from './forge';
 import { fittings } from './habitat-fittings';
 import {
   armchair,
+  holoTable,
   chartTable,
   floorLamp,
   galley,
@@ -1458,6 +1459,7 @@ const makers: Readonly<Record<string, () => Parts>> = {
   vitrine,
   armchair,
   chart: chartTable,
+  holo: holoTable,
   lamp: floorLamp,
   pot,
   tape: tapePlayer,

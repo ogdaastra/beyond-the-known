@@ -30,9 +30,12 @@ import { ModelShop } from './habitat-models';
 import { LADDER, spin, turnPoint } from './habitat-shapes';
 import { coverSolid, doorSolid, rampSolid, solidsOf, type Solid } from './habitat-solids';
 import { HabitatPaint, HomeView, type Glow } from './habitat-view';
-import { HomeLife, restMinutes } from './home-life';
+import type { Menagerie } from './home-figures';
+import { HomeLife, restMinutes, type Spot } from './home-life';
+import type { Chair } from './seat';
 import { berthKey, HOME_LIMIT, type Home, type Piece, type Pose } from './habitats';
 import type { OpenBench } from './bench-menu';
+import { minutes } from './minutes';
 import type { Reserve } from './reserve';
 
 const VIEW = { low: 150, medium: 210, high: 280 } as const;
@@ -46,6 +49,8 @@ const CRADLE = 6;
 const CABLE = 13;
 /** What a rest gives the world time to do. */
 export const REST_SECONDS = 300;
+/** Seconds that go by at once for somebody in a chair who lets them. */
+const SIT_SECONDS = 180;
 const REST = {
   light: 'Rest until first light',
   calm: 'Rest until it clears',
@@ -98,11 +103,6 @@ export function growthKey(home: Home, piece: Piece): string {
   return `hab:${String(home.id)}:${String(piece.id)}`;
 }
 
-const minutes = (seconds: number): string => {
-  if (seconds < 90) return `${String(Math.max(1, Math.ceil(seconds / 10) * 10))} seconds`;
-  return `${String(Math.round(seconds / 60))} minutes`;
-};
-
 /** Turns the player's habitats into places: walls, air, light, doors, and things that work. */
 export class HabitatSystem implements GameSystem, AirPocket {
   readonly id = 'habitats';
@@ -110,6 +110,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
   readonly order = SYSTEM_ORDER.gameplay + 1;
   private services: GameServices | null = null;
   harbour: Harbour | null = null;
+  /** How somebody sits down. */
+  seat: { take(chair: Chair): boolean } | null = null;
   readonly shop = new ModelShop();
   private readonly paint = new HabitatPaint();
   private readonly standing = new Map<Home, Standing>();
@@ -145,6 +147,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     private readonly still: () => boolean = () => false,
   ) {
     this.paint.dressing.items = kit.items;
+    this.paint.dressing.experiments = kit.experiments;
     this.veil.className = 'rest-veil';
     this.veil.hidden = true;
     this.life = new HomeLife(kit, {
@@ -159,12 +162,14 @@ export class HabitatSystem implements GameSystem, AirPocket {
       },
       now: () => this.services?.clock.elapsed ?? 0,
       left: (home, piece) => this.left(home, piece),
+      lit: (home) => this.lit(home) && !home.rationed,
       wait: (home, piece, seconds) => {
         kit.resting.set(growthKey(home, piece), (this.services?.clock.elapsed ?? 0) + seconds);
       },
-      sit: (home, seconds) => {
-        this.sleep(() => this.lit(home), 0, seconds);
+      sit: (home, piece, spot) => {
+        this.sit(home, piece, spot);
       },
+      menagerie: () => this.paint.menagerie,
       startle: (home) => {
         this.standing.get(home)?.view.startle();
       },
@@ -239,6 +244,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
   /** Has it any power at all? */
   lit({ power }: Home): boolean {
     return power.charge > 0.01 || power.perSecond > 0;
+  }
+
+  /** Whoever knows every animal that was scanned. */
+  set menagerie(menagerie: Menagerie | null) {
+    this.paint.menagerie = menagerie;
   }
 
   /** The habitat the player is in, if any. */
@@ -582,13 +592,15 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return Math.max(0, until - (this.services?.clock.elapsed ?? 0));
   }
 
-  /** 0 just planted, 1 ready to pick. */
+  /** 0 just planted or just begun, 1 ready to pick or to look at. */
   growth(home: Home, piece: Piece): number {
-    const { grows } = this.kit.habitats.module(piece.module);
-    const until = this.kit.resting.get(growthKey(home, piece));
-    if (!grows || until === undefined) return 1;
+    const { kit } = this;
+    const { seconds } =
+      kit.habitats.module(piece.module).grows ?? kit.experiments.get(piece.trial ?? '') ?? {};
+    const until = kit.resting.get(growthKey(home, piece));
+    if (!seconds || until === undefined) return 1;
     const left = until - (this.services?.clock.elapsed ?? 0);
-    return Math.max(0, Math.min(1, 1 - left / grows.seconds));
+    return Math.max(0, Math.min(1, 1 - left / seconds));
   }
 
   private label(entry: Standing, piece: Piece): Label {
@@ -744,7 +756,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     }
     this.kit.resting.set(
       growthKey(home, piece),
-      services.clock.elapsed + this.kit.recovery(grows.yields, grows.seconds),
+      services.clock.elapsed + this.kit.ripening(grows.yields, grows.seconds),
     );
     this.cue('gather_plant', at);
     this.interactions.relabel();
@@ -843,9 +855,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
           glow: entry.glow,
           inside: this.inside === entry.home,
           still: this.still(),
+          eye,
           lock: (piece) => entry.locks.get(piece.id),
           growth: (piece) => this.growth(entry.home, piece),
         });
+      else entry.view.rest();
     }
     this.mark(services);
     this.relabelIn -= dt;
@@ -853,6 +867,26 @@ export class HabitatSystem implements GameSystem, AirPocket {
       this.relabelIn = 1;
       if (this.inside) this.interactions.relabel();
     }
+  }
+
+  /** Down into a chair. They stay in it for as long as they like. */
+  private sit(home: Home, piece: Piece, { eye, glass }: Spot): void {
+    const pose = this.kit.habitats.pose(home, piece);
+    const [x, z] = spin(eye[0], eye[2], pose.angle);
+    const warm = () => this.lit(home);
+    const chair: Chair = {
+      eye: home.toWorld(pose.x + x, pose.y + eye[1], pose.z + z),
+      angle: home.heading + pose.angle,
+      ...(glass && { glass }),
+      stands: () => this.standing.has(home) && home.pieces.includes(piece),
+      ease: (dt) => {
+        this.kit.survival.settle(dt, warm());
+      },
+      linger: () => {
+        this.sleep(warm, 0, SIT_SECONDS);
+      },
+    };
+    if (this.seat?.take(chair)) this.cue('kit_move');
   }
 
   /** A flooded airlock is inside the habitat, but it is no shelter until it has drained. */

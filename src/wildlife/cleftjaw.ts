@@ -21,7 +21,7 @@ export class Cleftjaw {
   readonly roll = 0;
   beat: number;
   readonly temper = new Temper({
-    ...{ notices: 13, ground: 7.5, warns: 5, signs: [1.2, 2.3, 3.2, 3.9, 4.5] },
+    ...{ notices: 13, ground: 7.5, warns: 5, signs: [1.2, 2.3, 3.2, 3.9, 4.5], roars: 3.2 },
     ...{ tries: 0.9, reach: 3.6, rests: 40 },
   });
   /** Where its head is. */
@@ -113,7 +113,8 @@ export class Cleftjaw {
     );
     // Open and shut, faster and faster. What is inside is the brightest thing for a long way round.
     const beats = mood === 'warning' && !eased ? max(0, sin(clock * (4.5 + 5 * rise))) : 0;
-    const wide = strikes || this.snap > 0.4 ? 1 : 0.95 * beats;
+    const roars = mood === 'warning' && temper.roared < 1.1;
+    const wide = strikes || roars || this.snap > 0.4 ? 1 : 0.95 * beats;
     this.gape = settle(this.gape, wide, 11, dt);
     this.beat = (this.beat + dt * (0.8 + 1.6 * rise)) % (PI * 200);
     const far = max(0, this.out - 0.35) * 1.9 * this.size;

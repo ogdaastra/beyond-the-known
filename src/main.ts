@@ -114,6 +114,7 @@ import { HULL, type Vessel } from './expedition/fleet';
 import { OutingSystem } from './expedition/outing-system';
 import { BenchMenu, type OpenBench } from './expedition/bench-menu';
 import { KitMenu } from './expedition/kit-menu';
+import { Seat } from './expedition/seat';
 import { WallProjector } from './expedition/wall-projector';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { HandTools } from './expedition/hand-tools';
@@ -147,7 +148,9 @@ import {
   LivingLand,
   LivingSea,
   Veils,
+  drawable,
   drifters,
+  likeness,
   sampledHerds,
   type LandSenses,
   type Lamp,
@@ -169,6 +172,7 @@ import { farControls } from './far-controls';
 import { soundingDangers } from './sounding-dangers';
 import { soundingGrowth, soundingOpen } from './sounding-growth';
 import { soundingLife } from './sounding-life';
+import { quietSea } from './quiet-sea';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
 import { farPlaces } from './world/far-places';
@@ -474,6 +478,9 @@ async function boot(): Promise<void> {
   let cabs: Cabs | undefined;
   let vessels: Horizons | undefined;
   let chase: ChaseView | undefined;
+  let seat: Seat | undefined;
+  /** The picture is taken from somewhere else than their own eyes. */
+  const elsewhere = () => (!!chase && chase.away > 0) || !!seat?.away;
   const keptOpen = streamed
     ? keepOpen(content.bundle, [
         {
@@ -539,8 +546,9 @@ async function boot(): Promise<void> {
   const orbit = createDebugOrbitCameraSystem();
   const interaction = new InteractionSystem(
     undefined,
-    () => (builder?.active ? true : vehicles?.active ? 'scan' : (cabs?.hands ?? false)),
-    () => cabs?.aim() ?? null,
+    () =>
+      builder?.active ? true : vehicles?.active || seat?.taken ? 'scan' : (cabs?.hands ?? false),
+    () => seat?.aim() ?? cabs?.aim() ?? null,
   );
   const shelfControl =
     streamed && !orbitOnly
@@ -553,7 +561,7 @@ async function boot(): Promise<void> {
     uiRoot,
     () => kit?.loadout.lampMetres ?? 0,
     () => vehicles?.beam() ?? cabs?.beam() ?? null,
-    () => !!chase && chase.away > 0 && !!hands?.glancing,
+    () => elsewhere() && !!hands?.glancing,
   );
   const skimmer: Skimmer | undefined =
     kit && !orbitOnly
@@ -893,16 +901,18 @@ async function boot(): Promise<void> {
   ];
   // The explorer and their home, to the ear. It joins the mix with the first sound.
   let scanning = () => 0;
+  let fear = () => 0;
+  let ears: Space | undefined;
   let own: OwnSounds | undefined;
   if (kit && !orbitOnly) {
     /** At the controls. Somebody on their feet in a cabin still hears their own steps. */
     const aboard = () => !!vehicles?.piloted || !!cabs?.driven;
     const flow = new FlowVoice();
-    const space = new Space({
+    const space = (ears = new Space({
       within: (position) => enclosureAt(kit, position),
       aboard: () => !!vehicles?.piloted || !!cabs?.sheltered,
       vast: (position) => inHollow([...position]) || inSounding([...position]),
-    });
+    }));
     const machines = new MachineVoices(
       () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home)),
       (position) => space.muffle(position),
@@ -918,6 +928,7 @@ async function boot(): Promise<void> {
         wading: (feet) => stones?.fresh.wading(feet) ?? 0,
         lamp: () => !!gear.shining,
         scan: () => scanning(),
+        fear: () => fear(),
       },
       flow,
     );
@@ -1021,6 +1032,23 @@ async function boot(): Promise<void> {
       else menu?.open(bench, page);
     };
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
+    const animals = new Map(
+      content.bundle.creatures
+        .filter((one) => !one.deprecated && drawable(one))
+        .map((one) => [one.scanDiscovery ?? one.id, one]),
+    );
+    seat = new Seat(uiRoot, player, still);
+    habitats.seat = seat;
+    habitats.menagerie = {
+      known: () =>
+        discovery.recordedDiscoveries().flatMap((record) => {
+          const one = animals.get(record.discovery);
+          const note = content.discovery(record.discovery)?.observation ?? '';
+          return one ? [{ id: one.id, name: one.name, note }] : [];
+        }),
+      figure: (id) =>
+        likeness(content.bundle.creatures.find((one) => one.id === id) ?? { habit: undefined }),
+    };
     const away = () => chase?.away ?? 0;
     vehicles = new Vehicles(
       uiRoot,
@@ -1193,6 +1221,8 @@ async function boot(): Promise<void> {
       ...kinds,
       chase,
       chase.home,
+      seat,
+      seat.home,
       builder,
       new HomeWatch(uiRoot, kit, habitats),
       ...soundingDangers({
@@ -1290,9 +1320,10 @@ async function boot(): Promise<void> {
           return use ? (use.charge ? 'slot' : 'supply') : null;
         },
         picture: () => menu?.picture ?? atWork?.picture ?? null,
-        outside: () => (!!chase && chase.away > 0) || !!atWork?.onWall,
+        outside: () => elsewhere() || !!atWork?.onWall,
       },
       within: () => cabs?.within() ?? null,
+      fins: () => (kit?.loadout.swimSpeed ?? 1) > 1,
       handles: () => vehicles?.handles() ?? cabs?.handles() ?? null,
       find: (item) => {
         const found = kit?.items.get(item);
@@ -1323,7 +1354,7 @@ async function boot(): Promise<void> {
         order: SYSTEM_ORDER.ui,
         // What there is to press can wait until the bracelet is down again.
         update: () => {
-          uiRoot.toggleAttribute('data-glancing', kitInHand.glancing && !chase?.away);
+          uiRoot.toggleAttribute('data-glancing', kitInHand.glancing && !elsewhere());
         },
       },
       new HeadMotion(() => kitInHand.motion, still),
@@ -1449,14 +1480,27 @@ async function boot(): Promise<void> {
       ),
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
     );
-    if (music && kit) {
+    if (music && kit && ears) {
       const sea = systems.find((system) => system instanceof LivingSea);
       const deep = systems.find((system) => system instanceof DeepLife);
       const large = systems.find((system) => system instanceof GiantLife);
+      const { dread, systems: quiet } = quietSea(audio, services, ears, {
+        stretches: [sea, deep, large],
+        walls: (at) =>
+          vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none',
+        caller: () => deep?.great?.far ?? Infinity,
+      });
+      fear = () => (player.movementMode === 'diving' ? dread.quiet : 0);
+      systems.push(...quiet);
       const director = new MusicDirector(music, {
         scored: () => score.playing,
         fromHome: () => homeward(kit, render.camera.position),
-        threat: () => Math.max(sea?.menace ?? 0, deep?.menace ?? 0, large?.menace ?? 0),
+        // Until it has roared, the only sign of it is that everything else has stopped.
+        threat: () =>
+          dread.roused ? Math.max(sea?.menace ?? 0, deep?.menace ?? 0, large?.menace ?? 0) : 0,
+        watched: () => dread.watched,
+        hunted: () => dread.hunted,
+        quiet: () => dread.quiet,
         giant: () =>
           Math.min(
             deep?.great?.far ?? Infinity,

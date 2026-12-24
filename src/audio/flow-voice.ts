@@ -19,6 +19,7 @@ const LOUD = { water: 0.13, air: 0.12, weight: 0.13 } as const;
  * depth. They follow the explorer's own movement, so standing still is always quiet.
  */
 export class FlowVoice implements SoundLayer {
+  readonly bus = 'near';
   private context: AudioContext | null = null;
   private output: AudioNode | null = null;
   private nodes: {

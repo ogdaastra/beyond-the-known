@@ -9,16 +9,20 @@ import {
   type Group,
   type Material,
 } from 'three';
-import type { ItemDefinition } from '../contracts';
+import type { ExperimentDefinition, ItemDefinition } from '../contracts';
 import { Forge } from './forge';
 import {
   blossom,
+  dishAt,
   greens,
   greensAt,
+  holoLight,
   houseplant,
   lampPool,
   lampShade,
+  shaft,
   showAt,
+  trialAt,
   weave,
 } from './habitat-furniture';
 import { bellHub, hub, rotor } from './habitat-outposts';
@@ -27,6 +31,7 @@ import { FLOWERS, lampColours } from './home-life';
 
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
+const gold = new Color(0xffc27a);
 /** From where the blades of a turbine turn to the top of a bell, where the same ones lie flat. */
 const upright = new Matrix4()
   .makeRotationZ(Math.PI / 2)
@@ -66,6 +71,8 @@ export class DressingShapes {
   private readonly made = new Map<string, BufferGeometry>();
   /** For the look of whatever is on show. */
   items: ReadonlyMap<string, ItemDefinition> = new Map();
+  /** For the look of whatever is being tried. */
+  experiments: ReadonlyMap<string, ExperimentDefinition> = new Map();
   get(name: string, make: () => BufferGeometry): BufferGeometry {
     let shape = this.made.get(name);
     if (!shape) this.made.set(name, (shape = make()));
@@ -97,7 +104,15 @@ export class Dressing {
   private beds: readonly { readonly piece: Piece; readonly base: Matrix4 }[] = [];
   private salad: InstancedMesh | null = null;
   private pools: InstancedMesh | null = null;
+  private lenses: InstancedMesh | null = null;
   private readonly shown: { readonly mesh: InstancedMesh; readonly base: Matrix4 }[] = [];
+  private readonly trials: {
+    readonly piece: Piece;
+    readonly mesh: InstancedMesh;
+    readonly light: InstancedMesh;
+    readonly tint: Color;
+    readonly base: Matrix4;
+  }[] = [];
 
   constructor(
     private readonly root: Group,
@@ -112,8 +127,8 @@ export class Dressing {
       this.root.remove(batch);
       batch.dispose();
     }
-    this.rotors = this.salad = this.pools = null;
-    this.shown.length = 0;
+    this.rotors = this.salad = this.pools = this.lenses = null;
+    this.shown.length = this.trials.length = 0;
   }
 
   private many(
@@ -180,6 +195,14 @@ export class Dressing {
       (piece) => [colour(piece), 1],
       0.024,
     );
+    this.lenses = this.settle(
+      'habitat-holo-light',
+      shapes.get('holo', holoLight),
+      paints.shine,
+      of('holo'),
+      () => [0x7ff5e6, 1],
+      0.765,
+    );
     const pots = of('pot');
     this.settle(
       'habitat-houseplants',
@@ -209,6 +232,25 @@ export class Dressing {
       if (!mesh) continue;
       mesh.setColorAt(0, this.tint.set(item.tint).multiplyScalar(1.5));
       this.shown.push({ mesh, base: this.stand(piece) });
+    }
+    for (const piece of of('lab')) {
+      const trial = shapes.experiments.get(piece.trial ?? '');
+      const item = shapes.items.get(trial?.needs[0]?.item ?? '');
+      if (!item) continue;
+      const { category } = item;
+      const mesh = this.many(
+        'habitat-trial',
+        shapes.get(`show-${category}`, () => specimen(category)),
+        paints.inside,
+        1,
+      );
+      const light = this.many('habitat-trial-light', shapes.get('shaft', shaft), paints.shine, 1);
+      if (!mesh || !light) continue;
+      mesh.setColorAt(0, this.tint.set(item.tint).multiplyScalar(1.7));
+      const base = this.stand(piece);
+      this.local.makeTranslation(...dishAt);
+      light.setMatrixAt(0, this.work.multiplyMatrices(base, this.local));
+      this.trials.push({ piece, mesh, light, tint: new Color(item.tint), base });
     }
     this.present(0);
   }
@@ -270,6 +312,34 @@ export class Dressing {
     }
   }
 
+  private tried = 0;
+  /** It hangs over the dish and turns. Once it is done, the light under it goes gold and beats. */
+  private brew(dt: number, lit: boolean, growth: (piece: Piece) => number): void {
+    if (!this.trials.length) return;
+    if (lit) this.tried += dt;
+    const time = this.tried;
+    for (const { piece, mesh, light, tint, base } of this.trials) {
+      const done = growth(piece) >= 1;
+      this.local.compose(
+        this.spot.set(
+          trialAt[0],
+          trialAt[1] + (lit ? 0.012 * Math.sin(time * 1.3) : -0.14),
+          trialAt[2],
+        ),
+        this.face.setFromAxisAngle(Y, time * (done ? 0.5 : 1.6)),
+        this.size.setScalar(0.62),
+      );
+      mesh.setMatrixAt(0, this.work.multiplyMatrices(base, this.local));
+      mesh.instanceMatrix.needsUpdate = true;
+      light.visible = lit;
+      this.tint
+        .copy(done ? gold : tint)
+        .multiplyScalar(done ? 1.5 + 0.6 * Math.sin(time * 2.4) : 1.1 + 0.15 * Math.sin(time * 7));
+      light.setColorAt(0, this.tint);
+      if (light.instanceColor) light.instanceColor.needsUpdate = true;
+    }
+  }
+
   private sprout(growth: (piece: Piece) => number): void {
     const { salad } = this;
     if (!salad) return;
@@ -298,6 +368,8 @@ export class Dressing {
   ): void {
     this.sprout((piece) => state.growth(piece));
     if (this.pools) this.pools.visible = state.glow !== 'out';
+    if (this.lenses) this.lenses.visible = state.glow === 'steady';
+    this.brew(state.still ? 0 : dt, state.glow === 'steady', (piece) => state.growth(piece));
     if (state.still) return;
     this.spin(dt);
     this.present(dt);
