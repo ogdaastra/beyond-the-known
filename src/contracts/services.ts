@@ -5,6 +5,7 @@
  * the interface, never the implementation, so work proceeds in parallel against stubs.
  * Implementations are wired together only in the composition root (src/main.ts).
  */
+import type { FindingsService } from './findings';
 import type { Matrix4, Object3D, PerspectiveCamera, Scene, Texture } from 'three';
 import type {
   ContentBundle,
@@ -20,7 +21,6 @@ import type {
   StructureDefinition,
 } from './content';
 import type { EventBus, SaveReason, Unsubscribe } from './events';
-import type { FindingsService } from './findings';
 import type {
   AudioCueId,
   CreatureId,

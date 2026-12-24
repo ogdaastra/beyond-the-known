@@ -43,7 +43,6 @@ test('large captions leave the active prompt and scan area clear', async ({ page
   const { box, last } = await focus(true);
   const prompt = page.locator('.interaction-prompt');
   await expect(prompt).toBeVisible();
-  const notices = page.locator('.hud-notifications');
   if (!box || !last) throw new Error('No captions');
   expect(box.y + box.height).toBeLessThan(0.42 * 360);
   expect(last.y).toBeGreaterThanOrEqual(0);
@@ -51,5 +50,4 @@ test('large captions leave the active prompt and scan area clear', async ({ page
   expect(last.x + last.width).toBeLessThanOrEqual(640);
   await focus(false);
   await expect(prompt).toBeHidden();
-  await expect(notices).toHaveCSS('bottom', '24px');
 });

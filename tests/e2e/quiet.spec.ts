@@ -57,6 +57,8 @@ test('finds, items, places and weather say nothing, and a thing to use shows onl
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByLabel('Captions and notices during play').uncheck();
+  // What is found has a setting of its own, and says so with the captions off.
+  await page.getByLabel('Notifications for what you find').uncheck();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   const heard = await listen(page);

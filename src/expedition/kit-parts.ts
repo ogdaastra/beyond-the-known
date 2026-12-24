@@ -28,7 +28,7 @@ export function button(text: string, run: () => void, key?: string): HTMLButtonE
  * between them scrolls. The pages only say what there is, in order.
  */
 export function settle(page: HTMLElement): void {
-  const panel = page.querySelector('.kit-detail');
+  const panel = page.matches('.kit-detail') ? page : page.querySelector('.kit-detail');
   if (!panel) return;
   const parts = [...panel.children];
   const head = parts.findIndex((part) => part.classList.contains('kit-title'));

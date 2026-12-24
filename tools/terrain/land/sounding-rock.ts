@@ -217,7 +217,7 @@ const found = new Float64Array(4);
 
 /** A way with a floor and an arched roof: x, level of the floor, z, half its width, its height. */
 export function way(points: readonly (readonly number[])[], made: Made = {}): Piece {
-  const { k = 2.5, grain: own = grain, much = 0.7, paint } = made;
+  const { k = 4, grain: own = grain, much = 0.7, paint } = made;
   const line = curve(points);
   return {
     add: false,
@@ -228,7 +228,8 @@ export function way(points: readonly (readonly number[])[], made: Made = {}): Pi
       nearest(line, [x, y, z], true, found);
       const [off = 0, half = 1, bed = 0, high = 1] = found;
       const up = max(0, y - bed) / high;
-      const ring = ((off / half) ** 2.4 + up ** 2.4) ** (1 / 2.4) - 1;
+      const wide = half * (1 + 0.3 * noise(x / 17, y / 23, z / 17));
+      const ring = ((off / wide) ** 2.4 + up ** 2.4) ** (1 / 2.4) - 1;
       let wall = ring * min(half, high);
       if (abs(wall) < 5) wall += much * own(x, y, z);
       return smax(wall, bed + 0.5 * noise(x / 11, 256, z / 11) - y, 2.2);
@@ -248,7 +249,8 @@ export function tube(
     ...(paint && { paint }),
     d(x, y, z) {
       nearest(line, [x, y, z], false, found);
-      const d = (found[0] ?? 0) - (found[1] ?? 0);
+      const turn = noise(x / 15, y / 15, z / 15);
+      const d = (found[0] ?? 0) - (found[1] ?? 0) * (add ? 1 : 1 + 0.2 * turn);
       return abs(d) < 5 ? d + (add ? -much : much) * own(x, y, z) : d;
     },
   };
@@ -282,7 +284,8 @@ export function hole(
     box: [x0 - wide, foot - 10, z0 - wide, x0 + wide, to + 2, z0 + wide],
     d(x, y, z) {
       const t = clamp((y - foot) / (to - foot));
-      let side = hypot(x - x0, z - z0) - mix(low, high, t);
+      const turn = noise((x - x0) / 15 + x0, y / 40, (z - z0) / 15);
+      let side = hypot(x - x0, z - z0) - mix(low, high, t) * (1 + 0.3 * turn);
       if (abs(side) < 6) side += much * grain(x, y, z);
       return max(side, bed(x, z) - y, y - to);
     },

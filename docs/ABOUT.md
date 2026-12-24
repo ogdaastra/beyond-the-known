@@ -26,9 +26,9 @@ There is no combat. You get through danger by watching, preparing and leaving in
 
 | Key     | Does                       | Key | Does               |
 | ------- | -------------------------- | --- | ------------------ |
-| W A S D | Move                       | J   | Journal            |
-| Space   | Jump, pull up, swim up     | I   | Pack and menu      |
-| C       | Crouch, dive               | V   | Build              |
+| W A S D | Move                       | J   | Findings           |
+| Space   | Jump, pull up, swim up     | V   | Pack               |
+| C       | Crouch, dive               | N   | Habitat builder    |
 | Shift   | Run                        | L   | Lamp               |
 | E       | Use, get in and out        | G   | Use a supply       |
 | Q, held | Scan                       | B   | Fit a power cell   |
@@ -38,14 +38,18 @@ There is no combat. You get through danger by watching, preparing and leaving in
 | Z, held | Check your bracelet        |     |                    |
 
 There are no gauges on the screen. The bracelet on your left wrist shows your oxygen and your health while
-you hold Z. It buzzes and comes up by itself when something runs low. I turns the wrist
-towards you, and your pack and the menu hang over it as a hologram. The game goes on while it is open, and
-you can still walk. Esc opens it too, and stops the game until you close it.
+you hold Z. It buzzes and comes up by itself when something runs low. V turns the wrist
+towards you, and your pack hangs over it as a hologram. The left and right arrow keys go from there to
+Materials, which shows what everything is made from, and to Findings, which keeps all that you have
+found out. The game goes on while it is open, and you can still walk.
+
+Things are made at a fabricator. Rooms and vehicles are put up with the habitat builder, which N takes in
+hand. Esc stops the game for its settings, keybinds and saves.
 
 In the Atlas, Space burns the jets, C lets go of a wall, and F cuts or lifts what you look at. Space and C
 held together drop its ballast under water, and it comes up.
 
-The Horizon is built in four stages. The assembler puts her frame together on deep water, and after that you
+The Horizon is built in four stages. The habitat builder puts her frame together on deep water, and after that you
 build from aboard: the shell, the works and the rooms, each with its own list of materials. At her wheel W
 and S move a lever that stays where you leave it, and F keeps her on her course and at her depth while you
 get up and walk about. Her rooms have places that you can furnish yourself.

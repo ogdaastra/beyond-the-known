@@ -53,7 +53,7 @@ test('an earlier save replaces later progress when it is brought back', async ({
   });
   await record(page, 'basin_compact_horizon');
   await page.keyboard.press('Escape');
-  await panel.locator('summary').click();
+  await page.getByRole('button', { name: 'Saves', exact: true }).click();
   page.once('dialog', (dialog) => void dialog.accept());
   await panel.locator('input').setInputFiles({
     name: 'checkpoint.json',

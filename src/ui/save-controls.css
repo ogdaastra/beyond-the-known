@@ -62,7 +62,3 @@
 .save-controls button:first-of-type {
   color: var(--gold);
 }
-.pause-home .save-controls[open] {
-  background: var(--control);
-  border-radius: var(--round);
-}

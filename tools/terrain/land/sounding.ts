@@ -2,6 +2,8 @@ import {
   BRINE,
   chimneys,
   cone,
+  denAt,
+  dens,
   domes,
   lakes,
   levels,
@@ -14,6 +16,7 @@ import {
   wallsOf,
   ways,
   well,
+  type Den,
   type Level,
 } from '../../../src/world/sounding/plan';
 import { clamp, mix, noise, roll, smooth } from '../noise';
@@ -101,7 +104,6 @@ const props: Readonly<Record<Level['id'], readonly Prop[]>> = {
     [-62, -540, 9, -4],
     [-40, -612, 12, 6],
     [74, -540, 10, 0],
-    [-300, -470, 7, 0],
   ],
 };
 /** Where somebody can rest on the way down through the third room. */
@@ -294,21 +296,16 @@ function pile([x0, z0]: P2, size: number, count: number, seed: number): Piece[] 
 }
 
 /** A small room in the wall of a great one, with a level floor. */
-function den(level: Level, hall: number, turn: number): Piece {
-  const [hx, hz, r] = level.halls[hall] ?? [0, 0, 0];
-  const at = (out: number): P2 => [
-    Math.round(hx + (r + out) * cos(turn)),
-    Math.round(hz + (r + out) * sin(turn)),
-  ];
-  const bed = floors[level.id];
-  const y = Math.round(bed(...at(-7))) + 0.5;
+function den(one: Den): Piece {
+  const bed = floors[one.level];
+  const y = Math.round(bed(...denAt(one, -7))) + 0.5;
   const step = (out: number, half: number, high: number, level = y) => {
-    const [x, z] = at(out);
+    const [x, z] = denAt(one, out);
     return [x, level, z, half, high];
   };
   return way(
     [
-      step(-17, 7, 9, max(y - 4, bed(...at(-17)))),
+      step(-17, 7, 9, max(y - 4, bed(...denAt(one, -17)))),
       step(-5, 6, 8),
       step(5, 8, 7.5),
       step(12, 8.5, 6.5),
@@ -434,7 +431,7 @@ export function pieces(): Piece[] {
       low: well.r + 2,
       high: well.r + 0.5,
     }),
-    ...rise.map((pipe) => tube(pipe)),
+    ...rise.map((pipe) => tube(pipe, { k: 5 })),
   );
 
   // ---- Gas has nowhere to go from these, and the sand comes out of the others. ----
@@ -455,19 +452,7 @@ export function pieces(): Piece[] {
   for (const each of chimneys) list.push(...chimney(each, floors.kilns));
 
   // ---- Somewhere out of the way in every wall. ----
-  for (const [level, hall, turn] of [
-    [fall, 0, 0.45],
-    [fall, 2, 4.1],
-    [wood, 1, 2.6],
-    [wood, 2, 4.4],
-    [wood, 0, 5.4],
-    [kilns, 1, 3.4],
-    [kilns, 0, 1.2],
-    [still, 0, 1.9],
-    [still, 2, 4.5],
-    [still, 3, 0.9],
-  ] as const)
-    list.push(den(level, hall, turn));
+  list.push(...dens.map(den));
   return list;
 }
 

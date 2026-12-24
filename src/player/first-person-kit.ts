@@ -18,6 +18,8 @@ export interface HandWork {
   readonly stroke: number | null;
   /** Shown in the right hand in place of the scanner. Null works with a bare glove. */
   readonly tool: Object3D | null;
+  /** The tool stays in the hand between jobs, and is held up while it is in use. */
+  readonly keep?: 'carried' | 'used' | null;
   /** Held in both hands in the water. Its grips sit 0.15 either side of its origin. */
   readonly drive?: { readonly model: Object3D; readonly load: number } | null;
 }
@@ -139,19 +141,22 @@ export class FirstPersonKit implements GameSystem {
         this.phase =
           (this.phase + distance * (swimming ? 2.1 : climbing ? 5.4 : 2.9)) % (Math.PI * 2);
       receiver.visible = input.isDown('use_equipment');
-      const { stroke, tool, drive = null } = this.work();
+      const { stroke, tool, drive = null, keep = null } = this.work();
       this.labour += (Number(stroke !== null) - this.labour) * (still ? 1 : 1 - Math.exp(-16 * dt));
       if (tool !== this.held) {
         this.held?.removeFromParent();
         this.held = tool;
         if (tool) right.add(tool);
       }
-      const swinging = !!tool && this.labour > 0.05 && !receiver.visible;
+      const used = keep === 'used';
+      // It gives way to the scanner for as long as that has something to do.
+      const kept = used || (keep === 'carried' && !input.isDown('scan') && !this.scanInFocus());
+      const swinging = !!tool && (kept || this.labour > 0.05) && !receiver.visible;
       if (tool) tool.visible = swinging;
       scanner.visible = !receiver.visible && !swinging;
       if (stroke !== null) this.stroke = stroke;
       working = stroke;
-      using = receiver.visible || input.isDown('scan');
+      using = receiver.visible || used || input.isDown('scan');
       if (drive && drive.model !== this.drive) {
         this.drive?.removeFromParent();
         this.drive = drive.model;

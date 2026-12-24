@@ -45,7 +45,7 @@ test('swim across the streamed region boundary, restore and swim back', async ({
   };
   await swim('w');
   await page.keyboard.press('Escape');
-  await page.locator('.save-controls summary').click();
+  await page.getByRole('button', { name: 'Saves', exact: true }).click();
   await page.getByText('Save now').click();
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   await page.reload();

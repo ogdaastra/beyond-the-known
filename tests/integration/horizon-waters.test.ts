@@ -44,6 +44,8 @@ const shores = [
 ] as const;
 /** It has a sea of its own, and there is no way into that for anything of her size. */
 const INSIDE = 'the_hollow';
+/** All of this one lies under the floor of another, so there is nowhere in it for a ship to be. */
+const UNDER = 'the_sounding';
 
 /**
  * Places that somebody can swim or walk into and she cannot. The neck is a point on the only way in,
@@ -249,7 +251,7 @@ function offshore([x, , z]: Vec3): number {
 describe('where the Horizon can go', { timeout: 60_000 }, () => {
   it('comes from the bay to a shore of every region, and lies there at anchor', () => {
     expect(new Set(shores.map(({ region }) => region))).toEqual(
-      new Set(regions.map(({ id }) => id).filter((id) => id !== INSIDE)),
+      new Set(regions.map(({ id }) => id).filter((id) => id !== INSIDE && id !== UNDER)),
     );
     for (const { name, region, near, off } of shores) {
       const { at, heading } = mooring(near);
@@ -321,7 +323,9 @@ describe('where the Horizon can go', { timeout: 60_000 }, () => {
 
   it('has to leave the small places to smaller craft, and to people', async () => {
     const land = await survey([16, 8, 80]);
-    expect(new Set(narrow.map(({ region }) => region)).size).toBe(regions.length);
+    expect(new Set([...narrow.map(({ region }) => region), UNDER])).toEqual(
+      new Set(regions.map(({ id }) => id)),
+    );
     const reach = (from: Vec3, way: Vec3) => sea.ray(from, way, 60)?.distance ?? 60;
     for (const { name, region, neck, at } of narrow) {
       expect(regionAt(at), name).toBe(region);

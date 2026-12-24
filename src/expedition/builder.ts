@@ -103,7 +103,7 @@ type Mode =
   | { readonly kind: 'undo' }
   | null;
 
-/** What the assembler asks of whatever looks after the vehicles, and tells it. */
+/** What the habitat builder asks of whatever looks after the vehicles, and tells it. */
 interface Slipway {
   changed(): void;
   /** The player is in one of them, where there is nothing to build on. */
@@ -199,7 +199,7 @@ interface Assembly {
 
 type Mark = { readonly home: Home; readonly piece: Piece } | { readonly vessel: Vessel };
 
-/** The assembler in use: a preview in the world, one line of help, and the work itself. */
+/** The habitat builder in use: a preview in the world, one line of help, and the work itself. */
 export class Builder implements GameSystem {
   readonly id = 'builder';
   readonly order = SYSTEM_ORDER.gameplay + 3;
@@ -726,7 +726,7 @@ export class Builder implements GameSystem {
     const problem =
       habitats.hold(home, piece, feet) ??
       (this.works.length
-        ? 'Wait for the assembler to finish.'
+        ? 'Wait for the habitat builder to finish.'
         : this.kit.pack.fits(parts)
           ? null
           : `Your pack needs room for its parts.`);
@@ -792,7 +792,7 @@ export class Builder implements GameSystem {
     const problem =
       fleet.hold(vessel) ??
       (this.works.length
-        ? 'Wait for the assembler to finish.'
+        ? 'Wait for the habitat builder to finish.'
         : pack.fits(parts)
           ? null
           : `Your pack needs room for its parts.`);
