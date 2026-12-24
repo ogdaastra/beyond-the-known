@@ -122,8 +122,10 @@ interface Patch {
   near: boolean;
 }
 
-/** Blocks laid out in one tile between two frames. */
+/** Blocks laid out in one tile while everything is made ready, behind the loading screen. */
 const AT_ONCE = 2;
+/** Milliseconds between two of them in play, wherever they are. One takes a good part of a frame. */
+const PAUSE = 14;
 /** Loose stone this many times larger than the smallest thing worth drawing is still too small. */
 const FLECK = 2.5;
 /** Among so many, a shape may stray further from what it stands for than one that lies alone. */
@@ -163,6 +165,7 @@ export function createScree() {
   ];
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const blades = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
+  let laidAt = -Infinity;
   const matrix = new Matrix4(),
     scale = new Vector3(),
     tint = new Color(),
@@ -348,7 +351,9 @@ export function createScree() {
           const flat = Math.hypot(eye.x - patch.cx, eye.z - patch.cz);
           let near = flat < within;
           if (near && !patch.members) {
-            if (!spare) continue;
+            const now = performance.now();
+            if (!spare || (reach !== Infinity && now - laidAt < PAUSE)) continue;
+            laidAt = now;
             spare--;
             patch.members = lay(patch, ox, oz, groundAt);
           }

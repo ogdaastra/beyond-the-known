@@ -10,6 +10,7 @@ import {
   Vector3,
   type BufferGeometry,
   type Camera,
+  type Material,
   type MeshBasicMaterial,
   type MeshLambertMaterial,
 } from 'three';
@@ -24,6 +25,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { Around, bearing, wedgeOf, type Wedge } from './around';
 import { clamp, dice, mix, smooth } from './growth';
 import { heightFor, kinds, type Kind, type Spot } from './kinds';
 import { Openings, belongs, drift, lee, reaches, stillWater, type Clear } from './places';
@@ -50,6 +52,19 @@ const SMALL = 110;
 const PLANTED_SMALL = 190;
 /** New growth is taken into view this many frames after the last time, not at once. */
 const PATIENCE = 8;
+/** The same for growth further off than `CLOSE` metres, which nobody is waiting for. */
+const PATIENCE_FAR = 45;
+const CLOSE = 60;
+/** Metres to walk before what stands around is put together again. */
+const STEP = 2;
+/** Metres for which it stays right without that. It has to be done by then, however long it takes. */
+const SLACK = 4.5;
+/** Milliseconds a frame to spend on it until then. */
+const PACE_MS = 0.8;
+/** Whatever is nearer than this in metres is picked out one by one as the view turns. */
+const RIM = 9;
+/** Metres past the corner of a square that something standing in it can reach. */
+const LEAN = 2;
 /** Metres to walk before asking again which squares are the nearest. */
 const STRIDE = 8;
 const HOLLOW_REACH = 44;
@@ -138,13 +153,36 @@ interface Solid {
   handle: ColliderHandle | null;
 }
 
+/** One kind of thing, all around the player: the near ones, and the rest. */
 interface Bed {
-  readonly kind: Kind;
-  readonly material: MeshLambertMaterial;
-  readonly full: InstancedMesh<BufferGeometry, MeshLambertMaterial>;
-  readonly plain: InstancedMesh<BufferGeometry, MeshLambertMaterial>;
+  readonly material: Material;
+  /** The full shape, for the near ones that are in view. */
+  readonly full: InstancedMesh<BufferGeometry, Material>;
+  /** The plain shape, for all the others, whichever way they lie. */
+  readonly plain: Around;
   /** How far its shape reaches from its foot, as a share of its size. */
   readonly span: number;
+  /** Metres at which the plain shape takes over, and at which nothing is left. */
+  readonly near: number;
+  readonly reach: number;
+  /** Large things are never thinned, or a view would lose its shape on a slower machine. */
+  readonly whole: boolean;
+  readonly rows: (plot: Plot) => Float32Array | null | undefined;
+  readonly tones?: (plot: Plot) => Float32Array | null;
+  readonly firm?: (plot: Plot) => number;
+  /** The near ones on every side, as they were when this was last put together. */
+  close: Float32Array;
+  closeTones: Float32Array;
+  held: number;
+  /** Something has changed since. */
+  stale: boolean;
+}
+
+/** A round of putting together what stands around the player, a kind at a time. */
+interface Round {
+  readonly from: Vector3;
+  readonly seen: readonly { readonly plot: Plot; readonly metres: number }[];
+  readonly beds: Bed[];
 }
 
 /** A room or a berth, as something that growth cannot be inside. */
@@ -166,6 +204,9 @@ export interface Hollow {
   /** Whether the player is. Nothing of the open land can be seen from there. */
   inside(): boolean;
 }
+
+const isBeside = ({ middle }: Plot, { position: [x, , z], size }: Built) =>
+  Math.hypot(x - middle.x, z - middle.z) < size * 1.5 + SQUARE;
 
 export interface SceneryOptions {
   /** Finds, wreckage and landings that have to be left open. */
@@ -193,29 +234,34 @@ export class Scenery implements GameSystem {
   readonly order = SYSTEM_ORDER.render - 2;
   private services: GameServices | null = null;
   private readonly beds: Bed[] = [];
-  private hollows: InstancedMesh<BufferGeometry, MeshBasicMaterial> | null = null;
-  private halos: InstancedMesh<BufferGeometry, MeshBasicMaterial> | null = null;
+  private halos: Bed | null = null;
   readonly plots: Plot[] = [];
   private readonly all = shared();
   private readonly off: Unsubscribe[] = [];
   private readonly frustum = new Frustum();
   private readonly view = new Matrix4();
-  private readonly sphere = new Sphere();
+  /** Where the last round was put together from, and the one before it until that is done. */
   private readonly lastAt = new Vector3(Infinity, 0, 0);
+  private readonly settledAt = new Vector3(Infinity, 0, 0);
+  private round: Round | null = null;
+  /** From where, and which way, the near ones were last picked out. */
+  private readonly pickedAt = new Vector3(Infinity, 0, 0);
+  private readonly wedge: Wedge = { middle: 0, half: Math.PI };
   private readonly lastWay = new Vector3();
   private readonly way = new Vector3();
   private readonly large: Queue = { plots: [], asked: 0, within: PLANTED, small: false };
   private readonly rest: Queue = { plots: [], asked: 0, within: PLANTED_SMALL, small: true };
   /** Where somebody stood when those were put in order. */
   private readonly sorted = new Vector3(Infinity, 0, 0);
-  /** Frames since what can be seen was last copied out, and whether more has grown. */
+  /** Frames since the last round, and how many to wait for the next now that more has grown. */
   private since = 0;
-  private fresh = false;
+  private patience = Infinity;
   /** The square that is half planted. */
-  private growing: Generator<undefined, void> | null = null;
+  private growing: { readonly plot: Plot; readonly work: Generator<undefined, void> } | null = null;
+  /** Everything has to be put together again, at once. */
   private stale = true;
   private inside = false;
-  private rooms = '';
+  private rooms = new Map<string, Built>();
   private built: readonly Built[] = [];
   private preset: QualityPreset = 'medium';
   private open: readonly Clear[] = [];
@@ -239,51 +285,38 @@ export class Scenery implements GameSystem {
           : [];
       }),
     ];
-    for (const kind of kinds) {
+    kinds.forEach((kind, k) => {
       const material = skin(kind, this.all);
       if (kind.stone) this.options.stone?.(material);
-      const mesh = (far: boolean) => {
-        const made = new InstancedMesh(kind.form(far), material, kind.most);
-        made.name = `scenery-${kind.name}${far ? '-far' : ''}`;
-        made.instanceMatrix.setUsage(DynamicDrawUsage);
-        made.frustumCulled = false;
-        // Only for its middle, which says when it is drawn.
-        made.boundingSphere = new Sphere();
-        // What is near hides much of the rest, and what is hidden costs next to nothing.
-        if (!far) made.renderOrder = -1;
-        made.count = 0;
-        made.visible = false;
-        if (!kind.mirrored) unmirrored(made, render.camera);
-        render.add(made, 'world');
-        return made;
-      };
-      const [full, plain] = [mesh(false), mesh(true)];
-      full.geometry.computeBoundingSphere();
-      const { center, radius } = full.geometry.boundingSphere ?? new Sphere();
-      this.beds.push({ kind, material, full, plain, span: 1.15 * (center.length() + radius) });
-    }
-    const flat = (name: string, light: boolean) => {
-      const made = new InstancedMesh(
-        light ? pool([1, 1, 1], 0.34) : pool([0.02, 0.02, 0.04], 0.6),
-        poolSkin(this.all, HOLLOW_REACH, light),
-        light ? 1600 : 2800,
+      this.lay(
+        `scenery-${kind.name}`,
+        [kind.form(false), kind.form(true)],
+        material,
+        kind.most,
+        kind.mirrored ?? false,
+        {
+          near: kind.near,
+          reach: kind.reach,
+          whole: kind.tall ?? false,
+          rows: ({ shown }) => shown[k],
+          firm: ({ firm }) => firm[k] ?? 0,
+        },
       );
-      made.name = name;
-      made.instanceMatrix.setUsage(DynamicDrawUsage);
-      made.frustumCulled = false;
-      made.renderOrder = -1;
-      made.visible = false;
-      unmirrored(made, render.camera);
-      return made;
+    });
+    const flat = (name: string, light: boolean, own: Pick<Bed, 'rows' | 'tones'>) => {
+      const shape = light ? pool([1, 1, 1], 0.34) : pool([0.02, 0.02, 0.04], 0.6);
+      return this.lay(name, [shape, shape], poolSkin(this.all, HOLLOW_REACH, light), 400, false, {
+        near: 0,
+        reach: HOLLOW_REACH,
+        whole: true,
+        ...own,
+      });
     };
-    this.hollows = flat('scenery-hollows', false);
-    this.halos = flat('scenery-halos', true);
-    this.halos.instanceColor = new InstancedBufferAttribute(
-      new Float32Array(this.halos.instanceMatrix.count * 3),
-      3,
-    ).setUsage(DynamicDrawUsage);
-    render.add(this.hollows, 'world');
-    render.add(this.halos, 'world');
+    flat('scenery-hollows', false, { rows: ({ hollows }) => hollows });
+    this.halos = flat('scenery-halos', true, {
+      rows: ({ halos }) => halos,
+      tones: ({ lights }) => lights,
+    });
 
     const { hollow } = this.options;
     for (const { minX, maxX, minZ, maxZ } of hollow ? [FIELD, hollow.field] : [FIELD])
@@ -322,14 +355,58 @@ export class Scenery implements GameSystem {
     this.lastAt.set(Infinity, 0, 0);
   }
 
-  private fit(): void {
-    const [, reach] = PRESETS[this.preset];
-    const set = (material: MeshLambertMaterial | MeshBasicMaterial, metres: number) => {
-      (material.userData['reach'] as { value: number }).value = metres * reach;
+  /** Make the two lists that one kind of thing is drawn from. */
+  private lay(
+    name: string,
+    [form, simple]: readonly [BufferGeometry, BufferGeometry],
+    material: MeshLambertMaterial | MeshBasicMaterial,
+    most: number,
+    mirrored: boolean,
+    own: Pick<Bed, 'near' | 'reach' | 'whole' | 'rows' | 'tones' | 'firm'>,
+  ): Bed {
+    const full = new InstancedMesh<BufferGeometry, Material>(form, material, most);
+    full.instanceMatrix.setUsage(DynamicDrawUsage);
+    if (own.tones)
+      full.instanceColor = new InstancedBufferAttribute(new Float32Array(most * 3), 3).setUsage(
+        DynamicDrawUsage,
+      );
+    const plain = new Around(simple, material, most, !!own.tones);
+    const { render } = this.services ?? {};
+    for (const mesh of [full, plain]) {
+      mesh.name = name + (mesh === plain ? '-far' : '');
+      mesh.frustumCulled = false;
+      // Only for its middle, which says when it is drawn.
+      mesh.boundingSphere = new Sphere();
+      mesh.count = 0;
+      mesh.visible = false;
+      if (!render) continue;
+      if (!mirrored) unmirrored(mesh, render.camera);
+      render.add(mesh, 'world');
+    }
+    // What is near hides much of the rest, and what is hidden costs next to nothing.
+    full.renderOrder = -1;
+    if (material.transparent) plain.renderOrder = -1;
+    form.computeBoundingSphere();
+    const { center, radius } = form.boundingSphere ?? new Sphere();
+    const bed: Bed = {
+      ...own,
+      material,
+      full,
+      plain,
+      span: 1.15 * (center.length() + radius),
+      close: new Float32Array(0),
+      closeTones: new Float32Array(0),
+      held: 0,
+      stale: true,
     };
-    for (const { kind, material } of this.beds) set(material, kind.reach);
-    if (this.hollows) set(this.hollows.material, HOLLOW_REACH);
-    if (this.halos) set(this.halos.material, HOLLOW_REACH);
+    this.beds.push(bed);
+    return bed;
+  }
+
+  private fit(): void {
+    const [, further] = PRESETS[this.preset];
+    for (const { material, reach } of this.beds)
+      (material.userData['reach'] as { value: number }).value = reach * further;
   }
 
   /** Grow the nearest squares first, for no longer than `budget` milliseconds. */
@@ -354,9 +431,12 @@ export class Scenery implements GameSystem {
     // One square can take longer than there is, so it is left half done and gone on with later.
     const work = () => {
       while (this.growing && performance.now() < until)
-        if (this.growing.next().done) {
+        if (this.growing.work.next().done) {
+          this.patience = Math.min(
+            this.patience,
+            range(this.growing.plot) < CLOSE ? PATIENCE : PATIENCE_FAR,
+          );
           this.growing = null;
-          this.fresh = true;
         }
     };
     work();
@@ -381,7 +461,7 @@ export class Scenery implements GameSystem {
         continue;
       }
       queue.plots.splice(queue.plots.length - 1 - queue.asked, 1);
-      this.growing = this.grow(services, plot, queue.small);
+      this.growing = { plot, work: this.grow(services, plot, queue.small) };
       work();
       if (!queue.small) this.queueSmall(plot, range);
     }
@@ -485,6 +565,8 @@ export class Scenery implements GameSystem {
       const rows: number[][] = [];
       const firm = new Set<number[]>();
       for (let n = 0; n < kind.tries; n++) {
+        // Every try asks the rock a few questions, which adds up.
+        if (n % 6 === 5) yield;
         const cx = plot.x + SQUARE * roll();
         const cz = plot.z + SQUARE * roll();
         const lots = 1 + Math.floor(roll() * (kind.cluster?.[0] ?? 1));
@@ -654,6 +736,10 @@ export class Scenery implements GameSystem {
     if (lowest === Infinity) [lowest, highest] = [0, 0];
     plot.middle.y = (lowest + highest) / 2;
     plot.radius = Math.hypot(SQUARE * 0.71 + 2, (highest - lowest) / 2 + 1);
+    // The dark and the light under them come after all the kinds.
+    this.beds.forEach((bed, k) => {
+      if (k >= kinds.length || grown[k] !== (plot.grown?.[k] ?? null)) bed.stale = true;
+    });
     plot.grown = grown;
     plot.hollows = soft.length ? new Float32Array(soft) : null;
     plot.halos = bright.length ? new Float32Array(bright) : null;
@@ -702,10 +788,7 @@ export class Scenery implements GameSystem {
   /** Leave out whatever would come up through the floor of a room, and let nobody walk into it. */
   private clearRooms(plot: Plot): void {
     const { built, services } = this;
-    const beside = built.filter(
-      ({ position: [x, , z], size }) =>
-        Math.hypot(x - plot.middle.x, z - plot.middle.z) < size * 1.5 + SQUARE,
-    );
+    const beside = built.filter((room) => isBeside(plot, room));
     const all = plot.grown ?? [];
     const inside = (x: number, z: number, wide: number) =>
       beside.some(
@@ -741,13 +824,20 @@ export class Scenery implements GameSystem {
 
   private watchRooms(): void {
     const built = this.options.built();
-    let key = '';
-    for (const { position, size } of built)
-      key += `${position[0].toFixed(1)},${position[2].toFixed(1)},${size.toFixed(1)};`;
-    if (key === this.rooms) return;
-    this.rooms = key;
+    const keyOf = ({ position, size }: Built) =>
+      `${position[0].toFixed(1)},${position[2].toFixed(1)},${size.toFixed(1)}`;
+    if (built.length === this.rooms.size && built.every((room) => this.rooms.has(keyOf(room))))
+      return;
+    const before = this.rooms;
     this.built = built.map(({ position, size }) => ({ position: [...position], size }));
-    for (const plot of this.plots) if (plot.grown) this.clearRooms(plot);
+    this.rooms = new Map(this.built.map((room) => [keyOf(room), room]));
+    // Only the squares beside one that came or went.
+    const changed = [
+      ...[...before].filter(([key]) => !this.rooms.has(key)),
+      ...[...this.rooms].filter(([key]) => !before.has(key)),
+    ].map(([, room]) => room);
+    for (const plot of this.plots)
+      if (plot.grown && changed.some((room) => isBeside(plot, room))) this.clearRooms(plot);
     this.stale = true;
   }
 
@@ -801,7 +891,6 @@ export class Scenery implements GameSystem {
     all.growSea.value = inside ? (options.hollow?.sea ?? 0) : 0;
     // No plant in there has ever known an hour. What shines there always does.
     const dark = inside ? 0 : 1 - smooth(day, 0.03, 0.42);
-    if (dark > 0.01 !== all.growDark.value > 0.01) this.stale = true;
     all.growDark.value = dark;
     all.growSun.value = inside ? 0.7 : clamp(day);
     this.watchRooms();
@@ -811,130 +900,195 @@ export class Scenery implements GameSystem {
       const plot = plots[plots.length - 1 - asked];
       return plot ? Math.hypot(plot.x - camera.position.x, plot.z - camera.position.z) : Infinity;
     }) as [number, number];
-    this.plant(Math.min(large, small) < 90 ? 4 : 1);
-    this.since++;
-    if (this.fresh && this.since >= PATIENCE) this.stale = true;
+    const urgent = Math.min(large, small) < 90;
+    // One thing at a time: what is far off can wait until what stands around is put together.
+    if (urgent || !this.round) this.plant(urgent ? 4 : 1);
     camera.updateMatrixWorld();
     camera.getWorldDirection(this.way);
-    if (
-      !this.stale &&
-      this.lastAt.distanceToSquared(camera.position) < 1.4 &&
-      this.lastWay.dot(this.way) > 0.9986
-    )
-      return;
-    this.gather();
+    const changed = this.gather();
+    this.turn(changed);
   }
 
-  /** Copy out what can be seen from here. Squares are taken nearest first. */
-  private gather(): void {
-    const { services, frustum, view, sphere, plots } = this;
+  /** Put together what stands around, a few kinds a frame. Returns whether any of it changed. */
+  private gather(): boolean {
+    const { services, beds, lastAt, settledAt } = this;
+    if (!services) return false;
+    const { position } = services.render.camera;
+    this.since++;
+    if (this.stale) {
+      this.round = null;
+      for (const bed of beds) bed.stale = true;
+    }
+    if (!this.round) {
+      const walked = !(lastAt.distanceToSquared(position) < STEP * STEP);
+      if (walked || this.stale || this.since >= this.patience) {
+        this.round = {
+          from: position.clone(),
+          seen: this.squares(position),
+          beds: walked ? [...beds] : beds.filter(({ stale }) => stale),
+        };
+        if (walked) lastAt.copy(position);
+        this.since = 0;
+        this.patience = Infinity;
+      }
+    }
+    const { round } = this;
+    if (!round) return false;
+    // What was put together longest ago is good for this many metres.
+    const late = this.stale || !(settledAt.distanceToSquared(position) < (SLACK - 0.5) ** 2);
+    const until = performance.now() + PACE_MS;
+    do {
+      const bed = round.beds.pop();
+      if (!bed) break;
+      this.arrange(bed, round);
+    } while (late || performance.now() < until);
+    if (!round.beds.length) {
+      this.round = null;
+      settledAt.copy(lastAt);
+    }
+    this.stale = false;
+    return true;
+  }
+
+  /** Every square with something on it, the nearest first. */
+  private squares(from: Vector3): Round['seen'] {
+    const seen: { plot: Plot; metres: number }[] = [];
+    for (const plot of this.plots) {
+      if (!plot.grown || plot.under !== this.inside) continue;
+      const metres = Math.hypot(plot.middle.x - from.x, plot.middle.z - from.z);
+      if (metres < 460) seen.push({ plot, metres });
+    }
+    return seen.sort((a, b) => a.metres - b.metres);
+  }
+
+  /** Sort out one kind: the near ones into a list of their own, and the rest by the way they lie. */
+  private arrange(bed: Bed, { from, seen }: Round): void {
+    const [share, further] = PRESETS[this.preset];
+    const { plain, span } = bed;
+    const near = Math.max(RIM, bed.near * further);
+    const ends = bed.reach * further;
+    const corner = SQUARE * 0.71;
+    bed.stale = false;
+    bed.held = 0;
+    plain.begin();
+    for (const { plot, metres } of seen) {
+      if (metres > ends + corner) break;
+      const rows = bed.rows(plot);
+      if (!rows) continue;
+      const tones = bed.tones?.(plot) ?? null;
+      const count = Math.max(
+        bed.firm?.(plot) ?? 0,
+        Math.ceil((rows.length / 16) * (bed.whole ? 1 : share)),
+      );
+      if (metres >= near + corner && metres <= ends * seenFor(0) - corner) {
+        const { x, z } = plot.middle;
+        const reach = corner + LEAN + SLACK;
+        const wide = reach < metres ? Math.asin(reach / metres) : Math.PI;
+        plain.take(rows, tones, 0, count, bearing(x - from.x, z - from.z), wide);
+        continue;
+      }
+      // The edge between the two shapes runs through this square, or the end of all of it.
+      for (let i = 0; i < count; i++) {
+        const at = 16 * i;
+        const x = rows[at + 12] ?? 0,
+          z = rows[at + 14] ?? 0;
+        const dx = x - from.x,
+          dz = z - from.z;
+        const off = Math.sqrt(dx * dx + dz * dz);
+        // Working out the lot of each takes longer than all the rest.
+        if (off > ends * seenFor(1) + SLACK) continue;
+        if (off > ends * seenFor(0) + SLACK && off > ends * seenFor(lotOf(x, z)) + SLACK) continue;
+        if (off < near) {
+          this.keep(bed, rows, tones, i);
+          continue;
+        }
+        const size = Math.sqrt(Math.max(squared(rows, at), squared(rows, at + 4)));
+        const reach = span * size + SLACK;
+        const wide = reach < off ? Math.asin(reach / off) : Math.PI;
+        plain.take(rows, tones, i, 1, bearing(dx, dz), wide);
+      }
+    }
+    plain.settle();
+  }
+
+  private keep(bed: Bed, rows: Float32Array, tones: Float32Array | null, i: number): void {
+    const to = bed.held++;
+    if (bed.close.length < bed.held * 16) {
+      const room = Math.max(64, to * 2);
+      const [close, colours] = [bed.close, bed.closeTones];
+      bed.close = new Float32Array(room * 16);
+      bed.close.set(close);
+      if (bed.tones) {
+        bed.closeTones = new Float32Array(room * 3);
+        bed.closeTones.set(colours);
+      }
+    }
+    for (let j = 0; j < 16; j++) bed.close[to * 16 + j] = rows[i * 16 + j] ?? 0;
+    if (tones) for (let j = 0; j < 3; j++) bed.closeTones[to * 3 + j] = tones[i * 3 + j] ?? 0;
+  }
+
+  /** Follow the view. Only the near ones, which are few, have to be copied out for that. */
+  private turn(changed: boolean): void {
+    const { services, frustum, view, pickedAt, way } = this;
     if (!services) return;
     const { camera } = services.render;
     const { position } = camera;
-    this.stale = this.fresh = false;
-    this.since = 0;
-    this.lastAt.copy(camera.position);
-    this.lastWay.copy(this.way);
+    wedgeOf(camera, this.wedge);
+    // By day there is nothing to see of these.
+    const lit = this.all.growDark.value > 0.01 || position.y < 2;
+    for (const bed of this.beds) {
+      const { plain, near } = bed;
+      plain.aim(this.wedge);
+      if (bed === this.halos && !lit) plain.visible = false;
+      plain.boundingSphere?.center.copy(position).addScaledVector(way, near * 1.4);
+    }
+    if (this.halos && !lit) this.halos.full.visible = false;
+    if (
+      !changed &&
+      pickedAt.distanceToSquared(position) < 1.4 &&
+      this.lastWay.dot(way) > 0.9986 &&
+      this.wasLit === lit
+    )
+      return;
+    this.wasLit = lit;
+    pickedAt.copy(position);
+    this.lastWay.copy(way);
     frustum.setFromProjectionMatrix(
       view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     );
-    const [share, further] = PRESETS[this.preset];
-    const seen: { plot: Plot; metres: number }[] = [];
-    for (const plot of plots) {
-      if (!plot.grown || plot.under !== this.inside) continue;
-      const metres = Math.hypot(
-        plot.middle.x - camera.position.x,
-        plot.middle.z - camera.position.z,
-      );
-      if (metres > 460) continue;
-      // Wide enough that nothing is missed before the next time this is asked.
-      sphere.center.copy(plot.middle);
-      sphere.radius = plot.radius + 2 + metres * 0.06;
-      if (metres > SQUARE * 1.4 && !frustum.intersectsSphere(sphere)) continue;
-      seen.push({ plot, metres });
-    }
-    seen.sort((a, b) => a.metres - b.metres);
     // The two sides of the view. Whatever is behind lies outside both. A tree above them can still be seen in the water.
     const [left, right] = frustum.planes;
     if (!left || !right) return;
     const { x: ax, y: ay, z: az } = left.normal;
     const { x: bx, y: by, z: bz } = right.normal;
     const [ad, bd] = [left.constant, right.constant];
-    this.beds.forEach(({ kind, full, plain, span }, k) => {
-      const [near, reach] = [kind.near * further, kind.reach * further + SQUARE * 0.71];
-      plain.boundingSphere?.center.copy(position).addScaledVector(this.way, near * 1.4);
-      let [here, there] = [0, 0];
-      const [close, distant] = [full.instanceMatrix.array, plain.instanceMatrix.array];
-      for (const { plot, metres } of seen) {
-        if (metres > reach) break;
-        const rows = plot.shown[k];
-        if (!rows) continue;
-        // Large things are never thinned, or a view would lose its shape on a slower machine.
-        const part = kind.tall ? 1 : share;
-        const count = Math.max(plot.firm[k] ?? 0, Math.ceil((rows.length / 16) * part));
-        const ends = kind.reach * further;
-        if (metres < near + SQUARE * 0.71 || metres > ends * seenFor(0) - SQUARE * 0.71) {
-          // The edge between the two shapes runs through this square, or the end of all of it.
-          for (let at = 0; at < count * 16; at += 16) {
-            const x = rows[at + 12] ?? 0,
-              y = rows[at + 13] ?? 0,
-              z = rows[at + 14] ?? 0;
-            const dx = x - position.x,
-              dz = z - position.z;
-            const off = Math.sqrt(dx * dx + dz * dz);
-            // Working out the lot of each takes longer than all the rest.
-            if (off > ends * seenFor(1) + 1.5) continue;
-            const wide = squared(rows, at),
-              tall = squared(rows, at + 4);
-            // Again wide enough to last until the next time.
-            const give = -span * Math.sqrt(Math.max(wide, tall)) - 1.8 - off * 0.06;
-            if (ax * x + ay * y + az * z + ad < give || bx * x + by * y + bz * z + bd < give)
-              continue;
-            if (off > ends * seenFor(0) + 1.5 && off > ends * seenFor(lotOf(x, z)) + 1.5) continue;
-            const isNear = off < near;
-            if ((isNear ? here : there) >= kind.most) continue;
-            const into = isNear ? close : distant;
-            const to = 16 * (isNear ? here++ : there++);
-            for (let i = 0; i < 16; i++) into[to + i] = rows[at + i] ?? 0;
-          }
-          continue;
-        }
-        const fits = Math.min(count, kind.most - there);
-        if (fits <= 0) continue;
-        distant.set(rows.subarray(0, fits * 16), there * 16);
-        there += fits;
+    for (const { full, span, close, closeTones, held } of this.beds) {
+      const into = full.instanceMatrix.array;
+      const most = full.instanceMatrix.count;
+      const paint = full.instanceColor?.array;
+      let count = 0;
+      for (let i = 0; i < held && count < most; i++) {
+        const at = 16 * i;
+        const x = close[at + 12] ?? 0,
+          y = close[at + 13] ?? 0,
+          z = close[at + 14] ?? 0;
+        const off = Math.hypot(x - position.x, z - position.z);
+        // Wide enough that nothing is missed before the next time this is asked.
+        const give =
+          -span * Math.sqrt(Math.max(squared(close, at), squared(close, at + 4))) -
+          1.8 -
+          off * 0.06;
+        if (ax * x + ay * y + az * z + ad < give || bx * x + by * y + bz * z + bd < give) continue;
+        const to = 16 * count;
+        for (let j = 0; j < 16; j++) into[to + j] = close[at + j] ?? 0;
+        if (paint) for (let j = 0; j < 3; j++) paint[3 * count + j] = closeTones[3 * i + j] ?? 0;
+        count++;
       }
-      Scenery.show(full, here);
-      Scenery.show(plain, there);
-    });
-    this.lay(seen, this.hollows, 'hollows', HOLLOW_REACH * further);
-    // By day there is nothing to see of these.
-    const lit = this.all.growDark.value > 0.01 || camera.position.y < 2;
-    this.lay(lit ? seen : [], this.halos, 'halos', HOLLOW_REACH * further);
-  }
-
-  private lay(
-    seen: readonly { plot: Plot; metres: number }[],
-    mesh: InstancedMesh | null,
-    which: 'hollows' | 'halos',
-    reach: number,
-  ): void {
-    if (!mesh) return;
-    let count = 0;
-    const most = mesh.instanceMatrix.count;
-    for (const { plot, metres } of seen) {
-      if (metres > reach + SQUARE) break;
-      const rows = plot[which];
-      if (!rows) continue;
-      const fits = Math.min(rows.length / 16, most - count);
-      if (fits <= 0) break;
-      mesh.instanceMatrix.array.set(rows.subarray(0, fits * 16), count * 16);
-      if (which === 'halos' && plot.lights)
-        mesh.instanceColor?.array.set(plot.lights.subarray(0, fits * 3), count * 3);
-      count += fits;
+      Scenery.show(full, count);
     }
-    Scenery.show(mesh, count);
+    if (this.halos && !lit) this.halos.full.visible = false;
   }
+  private wasLit = false;
 
   private static show(mesh: InstancedMesh, count: number): void {
     mesh.count = count;
@@ -964,14 +1118,7 @@ export class Scenery implements GameSystem {
       }
       material.dispose();
     }
-    for (const mesh of [this.hollows, this.halos]) {
-      if (!mesh) continue;
-      services.render.remove(mesh);
-      mesh.geometry.dispose();
-      mesh.material.dispose();
-      mesh.dispose();
-    }
-    this.hollows = this.halos = null;
+    this.halos = null;
     this.services = null;
   }
 }

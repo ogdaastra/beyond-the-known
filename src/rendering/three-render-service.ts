@@ -41,7 +41,7 @@ import { createRelief } from './coast-relief';
 import { createSeaLight } from './sea-light';
 import { createWater } from './water';
 import { createSeaDrift } from './sea-drift';
-import { prepare, warmScene } from './warm';
+import { createDelivery, prepare, warmScene } from './warm';
 import { createFurther } from './further';
 import { clearSight } from './sea-optics';
 import { settle } from './settle';
@@ -162,6 +162,7 @@ export function createThreeRenderService(
   const frame = software ? undefined : createFrame();
   const governor = createResolutionGovernor(quality.targetFps);
   let warmed = false;
+  const delivery = createDelivery();
   const openSky = createOpenSky();
   let still = false;
   const water = createWater(scene, atmosphere, seaLight);
@@ -437,7 +438,10 @@ export function createThreeRenderService(
     },
     add(object: Object3D, layer: RenderLayer = 'world') {
       if (layer === 'viewmodel') {
-        if (warmed) prepare(renderer, object, view.camera, view.scene);
+        if (warmed) {
+          prepare(renderer, object, view.camera, view.scene);
+          delivery.queue(object);
+        }
         view.add(object);
         return;
       }
@@ -454,12 +458,17 @@ export function createThreeRenderService(
         if (child.userData[GROWS])
           child.addEventListener('childadded', ({ child: late }) => {
             late.traverse(settle);
+            if (warmed) delivery.queue(late);
           });
       });
-      if (warmed) prepare(renderer, object, camera, scene);
+      if (warmed) {
+        prepare(renderer, object, camera, scene);
+        delivery.queue(object);
+      }
       scene.add(object);
     },
     remove(object: Object3D) {
+      delivery.drop(object);
       object.traverse((child) => {
         detail.remove(child);
         further.forget(child);
@@ -513,7 +522,9 @@ export function createThreeRenderService(
         detail.prepare(object);
       });
       detail.advance(Infinity);
+      delivery.stock(renderer, scene, detail.made());
       await warmScene(renderer, view.scene, view.camera);
+      delivery.stock(renderer, view.scene);
       warmed = true;
     },
     stats(): RenderStats {
@@ -586,6 +597,7 @@ export function createThreeRenderService(
         }
       }
       detail.advance();
+      delivery.advance(renderer);
       if (outside === null) view.draw(renderer, camera.fov);
       frame?.show(renderer);
     },
@@ -604,6 +616,7 @@ export function createThreeRenderService(
         detail.remove(object);
       });
       detail.dispose();
+      delivery.dispose();
       frame?.dispose();
       curtains.dispose();
       openSky.dispose();

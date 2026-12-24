@@ -1,4 +1,15 @@
-import { LOD, type Camera, type Object3D, type Scene, type WebGLRenderer } from 'three';
+import {
+  InstancedMesh,
+  LOD,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  Scene,
+  type BufferGeometry,
+  type Camera,
+  type Object3D,
+  type WebGLRenderer,
+} from 'three';
 import { picture } from './sea-view';
 
 /** Longest wait for the driver, in seconds. Whatever is left compiles when it is first drawn. */
@@ -59,13 +70,131 @@ export async function warmScene(
   }
 }
 
-/** Something that arrives during play has its shaders built then, in the background, not when it is first seen. */
+/**
+ * Something that arrives during play has its shaders built then, in the background, not when it is
+ * first seen. Whoever adds it may still be dressing its material, so wait until they are done.
+ */
 export function prepare(
   renderer: WebGLRenderer,
   object: Object3D,
   camera: Camera,
   scene: Scene,
 ): void {
-  // If this fails, so does the first draw, which says why.
-  renderer.compileAsync(object, camera, scene).catch(() => undefined);
+  queueMicrotask(() => {
+    // If this fails, so does the first draw, which says why.
+    renderer.compileAsync(object, camera, scene).catch(() => undefined);
+  });
+}
+
+/** Shapes to send in one frame of play, and points after which that is enough. */
+const PARCELS = 3;
+const POINTS = 12_000;
+
+/** Sends shapes to the graphics card before they are first drawn, a few at a time during play. */
+export function createDelivery() {
+  const waiting = new Set<BufferGeometry>();
+  const known = new WeakSet<BufferGeometry>();
+  /** Where many of one thing stand, which three sends apart from their shape. */
+  const crowds = new Set<InstancedMesh>();
+  const met = new WeakSet<InstancedMesh>();
+  const scene = new Scene();
+  scene.matrixWorldAutoUpdate = false;
+  const camera = new PerspectiveCamera();
+  const material = new MeshBasicMaterial({ depthTest: false });
+  /** Three sends the places of such a crowd, and then finds that there is nothing to draw. */
+  const nothing = new MeshBasicMaterial({ visible: false });
+  let scrap: ReturnType<typeof picture> | undefined;
+
+  function send(
+    renderer: WebGLRenderer,
+    shapes: readonly BufferGeometry[],
+    groups: readonly InstancedMesh[] = [],
+  ) {
+    for (const group of groups) {
+      crowds.delete(group);
+      met.add(group);
+      const parcel = new InstancedMesh(group.geometry, nothing, 0);
+      parcel.instanceMatrix = group.instanceMatrix;
+      parcel.instanceColor = group.instanceColor;
+      parcel.frustumCulled = false;
+      scene.add(parcel);
+    }
+    for (const shape of shapes) {
+      waiting.delete(shape);
+      known.add(shape);
+      const parcel = new Mesh(shape, material);
+      parcel.frustumCulled = false;
+      scene.add(parcel);
+    }
+    // Nobody sees this one either.
+    scrap ??= picture(false);
+    const target = renderer.getRenderTarget();
+    const ranges = shapes.map(({ drawRange }) => ({ ...drawRange }));
+    try {
+      // One triangle of each brings all of it, also where whoever owns it has hidden every part.
+      for (const shape of shapes) shape.setDrawRange(0, 3);
+      renderer.setRenderTarget(scrap);
+      renderer.render(scene, camera);
+    } finally {
+      renderer.setRenderTarget(target);
+      shapes.forEach((shape, i) => {
+        const range = ranges[i];
+        if (range) shape.setDrawRange(range.start, range.count);
+      });
+      scene.clear();
+    }
+  }
+
+  return {
+    queue(object: Object3D) {
+      object.traverse((child) => {
+        if (!(child instanceof Mesh)) return;
+        const { geometry } = child as Mesh;
+        if (!known.has(geometry)) waiting.add(geometry);
+        if (child instanceof InstancedMesh && !met.has(child as InstancedMesh))
+          crowds.add(child as InstancedMesh);
+      });
+    },
+    /** Send everything that stands here, and these as well, while nobody is waiting on a frame. */
+    stock(renderer: WebGLRenderer, object: Object3D, others: readonly BufferGeometry[] = []) {
+      const shapes = new Set(others);
+      object.traverse((child) => {
+        if (child instanceof Mesh) shapes.add((child as Mesh).geometry);
+      });
+      const load = [...shapes].filter(({ attributes }) => attributes.position);
+      if (load.length) send(renderer, load);
+    },
+    /** Send a few of those that wait. Call once a frame. */
+    advance(renderer: WebGLRenderer) {
+      if (!waiting.size && !crowds.size) return;
+      const load: BufferGeometry[] = [];
+      let points = 0;
+      for (const shape of waiting) {
+        const { position } = shape.attributes;
+        waiting.delete(shape);
+        // Whatever is still empty is sent when it has a shape.
+        if (!position) continue;
+        load.push(shape);
+        points += position.count;
+        if (load.length >= PARCELS || points > POINTS) break;
+      }
+      const groups = [...crowds].slice(0, PARCELS);
+      if (load.length || groups.length) send(renderer, load, groups);
+    },
+    /** It is gone before anybody saw it. */
+    drop(object: Object3D) {
+      if (!waiting.size && !crowds.size) return;
+      object.traverse((child) => {
+        if (child instanceof Mesh) waiting.delete((child as Mesh).geometry);
+        if (child instanceof InstancedMesh) crowds.delete(child as InstancedMesh);
+      });
+    },
+    dispose() {
+      waiting.clear();
+      crowds.clear();
+      nothing.dispose();
+      material.dispose();
+      scrap?.dispose();
+    },
+  };
 }

@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  InstancedMesh,
   LOD,
   Mesh,
   MeshBasicMaterial,
@@ -9,7 +10,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
-import { prepare, warmScene } from './warm';
+import { createDelivery, prepare, warmScene } from './warm';
 
 function place() {
   const scene = new Scene();
@@ -92,4 +93,55 @@ it('gets what arrives during play ready for the scene it is about to stand in', 
   await Promise.resolve();
   expect(renderer.compileAsync).toHaveBeenCalledWith(hidden, camera, scene);
   expect(hidden.visible).toBe(false);
+});
+
+it('sends shapes a few at a time, one triangle each, and leaves them as they were', () => {
+  const { renderer, gl } = setup();
+  const delivery = createDelivery();
+  const crowd = new Scene();
+  for (let i = 0; i < 4; i++) crowd.add(new Mesh(new BoxGeometry(), new MeshBasicMaterial()));
+  const hidden = new BoxGeometry();
+  crowd.add(new Mesh(hidden, new MeshBasicMaterial()));
+  hidden.setDrawRange(6, 0);
+  const sent: number[] = [];
+  renderer.render.mockImplementation((...args: unknown[]) => {
+    const { children } = args[0] as { children: { geometry: BoxGeometry }[] };
+    sent.push(children.length);
+    for (const child of children) expect(child.geometry.drawRange).toEqual({ start: 0, count: 3 });
+  });
+  delivery.queue(crowd);
+  for (let i = 0; i < 4; i++) delivery.advance(gl);
+  expect(sent).toEqual([3, 2]);
+  expect(hidden.drawRange).toEqual({ start: 6, count: 0 });
+  // They are there now.
+  delivery.queue(crowd);
+  delivery.advance(gl);
+  expect(sent).toHaveLength(2);
+  expect(gl.getRenderTarget()).toBeNull();
+});
+
+it('sends where a crowd stands without drawing it', () => {
+  const { renderer, gl } = setup();
+  const delivery = createDelivery();
+  const crowd = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 9);
+  let sent = 0;
+  renderer.render.mockImplementation((...args: unknown[]) => {
+    for (const child of (args[0] as Scene).children)
+      if (child instanceof InstancedMesh) {
+        expect(child.instanceMatrix).toBe(crowd.instanceMatrix);
+        expect((child.material as MeshBasicMaterial).visible).toBe(false);
+        sent++;
+      }
+  });
+  delivery.queue(crowd);
+  delivery.advance(gl);
+  delivery.queue(crowd);
+  delivery.advance(gl);
+  expect(sent).toBe(1);
+  // Whatever is taken away again before its turn is not sent at all.
+  const gone = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 2);
+  delivery.queue(gone);
+  delivery.drop(gone);
+  delivery.advance(gl);
+  expect(sent).toBe(1);
 });
