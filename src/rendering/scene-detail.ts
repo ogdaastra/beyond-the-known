@@ -16,6 +16,7 @@ import {
 } from 'three';
 import type { Part, QualityPreset } from '../contracts';
 import { drawInParts, type PartRun } from './parts';
+import { drawStrewn, levelsIn } from './strewn';
 import { WORTHWHILE, canSimplify, simplerShapes, triangles, type SimplerShape } from './simplify';
 
 interface Limits {
@@ -49,8 +50,6 @@ interface Shapes {
   readonly stamp: number;
 }
 
-/** Batches at least this long, whose members are sorted by size, are shortened instead of sifted. */
-export const SORTED = 'largestFirst';
 /** Groups that are given members after they were added to the world. */
 export const GROWS = 'grows';
 /** Things too slight to be missed from the reflection in the water. */
@@ -58,6 +57,8 @@ export const UNREFLECTED = 'unreflected';
 /** How many times larger than anything else a thing has to look to be worth drawing. */
 export const SPECK = 'speck';
 const FEW = 4;
+/** Strewn batches to put in order for one drawing. The others wait their turn. */
+const STREWN_AT_ONCE = 3;
 /** Simplifying is done between frames during play, for no longer than this. */
 const BUDGET_MS = 2;
 
@@ -94,11 +95,12 @@ export function createSceneDetail(preset: QualityPreset) {
   const hooks = new WeakMap<Object3D, () => void>();
   const ours = new WeakSet<Object3D>();
   const swapped: { mesh: Mesh; geometry: BufferGeometry }[] = [];
-  const cut: { mesh: InstancedMesh; count: number }[] = [];
-  const parted: ReturnType<typeof drawInParts>[] = [];
+  const parted: { whole(): void }[] = [];
+  let spare = 0;
   const sphere = new Sphere();
   const matrix = new Matrix4();
   const point = new Vector3();
+  const at = new Vector3();
 
   function build(geometry: BufferGeometry) {
     waiting.delete(geometry);
@@ -118,9 +120,6 @@ export function createSceneDetail(preset: QualityPreset) {
   }
 
   function levelsOf(geometry: BufferGeometry): readonly SimplerShape[] {
-    // Some come with their own.
-    const ready = geometry.userData['simpler'] as readonly SimplerShape[] | undefined;
-    if (ready) return ready;
     const known = shapes.get(geometry);
     if (known) {
       if (!known.levels.length || known.stamp === stampOf(geometry)) return known.levels;
@@ -263,6 +262,7 @@ export function createSceneDetail(preset: QualityPreset) {
     let places = new Float32Array(0);
     let widest = 0;
     let stamp = '';
+    const strewn = levelsIn(mesh.geometry).length ? drawStrewn(mesh) : null;
 
     /** Where each member is in the world, and how large. */
     function locate(ball: Sphere) {
@@ -380,30 +380,16 @@ export function createSceneDetail(preset: QualityPreset) {
       const { center, radius } = sphere;
       const far = Math.hypot(center.x - ex, center.y - ey, center.z - ez);
       if (drowned(center.x, center.y, center.z, radius, far)) return false;
-      locate(ball);
       const near = Math.max(0.01, far - radius);
       const speck = now.speck * ((mesh.userData[SPECK] as number | undefined) ?? 1);
+      if (strewn) {
+        if (strewn.show({ eye: at, pixels, stray: now.stray }, near, speck, spare > 0)) spare--;
+        parted.push(strewn);
+        return strewn.any();
+      }
+      locate(ball);
       if (widest * pixels < speck * near) return false;
       const levels = still(mesh) ? levelsOf(geometry) : [];
-      // One draw of the whole batch, from the shape that its nearest member could do with.
-      if (mesh.userData[SORTED] === true) {
-        let count = mesh.count;
-        // They get smaller all the way, so find where they stop being worth it.
-        let low = 0;
-        while (low < count) {
-          const middle = (low + count) >> 1;
-          if ((places[4 * middle + 3] ?? 0) * pixels < speck * near) count = middle;
-          else low = middle + 1;
-        }
-        if (!count) return false;
-        if (count < mesh.count) {
-          cut.push({ mesh, count: mesh.count });
-          mesh.count = count;
-        }
-        const level = levels[pick(levels, widest / ball.radius, near) - 1];
-        if (level) swap(mesh, level.geometry);
-        return true;
-      }
       let first = Infinity;
       for (let i = 0; i < mesh.count; i++) {
         const x = places[4 * i] ?? 0,
@@ -437,6 +423,7 @@ export function createSceneDetail(preset: QualityPreset) {
         batch.dispose();
       }
       batches.clear();
+      strewn?.release();
       mesh.removeEventListener('dispose', release);
     };
     mesh.addEventListener('dispose', release);
@@ -473,14 +460,15 @@ export function createSceneDetail(preset: QualityPreset) {
       ey = e[13];
       ez = e[14];
       pixels = (height / 2) * camera.projectionMatrix.elements[5];
+      at.set(ex, ey, ez);
+      spare = STREWN_AT_ONCE;
     },
     /** Give back every shape and count that was changed for the drawing. */
     end() {
       eye = undefined;
       for (const { mesh, geometry } of swapped) mesh.geometry = geometry;
-      for (const { mesh, count } of cut) mesh.count = count;
       for (const drawing of parted) drawing.whole();
-      swapped.length = cut.length = parted.length = 0;
+      swapped.length = parted.length = 0;
     },
     /** Make some of the simpler shapes that the last drawings asked for. */
     advance(budget = BUDGET_MS) {
