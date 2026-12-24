@@ -74,8 +74,8 @@ export const pool = { fore: -8.5, aft: -14.1, half: 2.75, water: -1.35 } as cons
 export const CLAMPS = place([-11.3, -1.5, 0]);
 
 /** Eyes, for whoever takes the wheel: in the seat on the bridge, and standing at the one on deck. */
-export const EYE = place([12.55, 0.68, 0]);
-export const OPEN_EYE = place([-0.75, DECK + 1.62, 0]);
+export const EYE = place([12.62, 0.68, 0]);
+export const OPEN_EYE = place([-0.55, DECK + 1.62, 0]);
 
 /** Where feet go. */
 export const BESIDE = place([11.3, FLOOR, 0]);
