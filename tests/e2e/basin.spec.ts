@@ -48,7 +48,7 @@ test('walk across the basin seam and restore on streamed ground', async ({ page 
   const saved = await read();
   expect(saved?.x).toBeLessThan(-2);
   expect(saved?.eye).toBeCloseTo(1.62, 1);
-  await page.locator('.save-controls summary').click();
+  await page.getByRole('button', { name: 'Saves', exact: true }).click();
   await page.getByText('Save now').click();
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   // Verify that the destination tile is requested again on a cold restore.

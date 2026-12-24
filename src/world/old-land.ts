@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { toMouth } from './sounding/plan';
 
 /**
  * Where the ground is just as it was before the last three regions were made: the first region with
@@ -11,7 +12,14 @@ const same: readonly (readonly [x0: number, z0: number, x1: number, z1: number])
 /** Metres round a point that have to be the same too, so that a large home is all on old ground. */
 const ROUND = 18;
 
-export function sameLand([x, , z]: Vec3): boolean {
+/** Metres round the two holes in the floor of the trench where it is not as it was. */
+const HOLES = 80;
+
+/** Whether the ground round a point is just as it was in a save from this land. */
+export function sameLand(land: number, [x, , z]: Vec3): boolean {
+  // The third had all there is now but the holes. The second was the third without what lies round it.
+  if (land === 3) return toMouth(x, z) > HOLES;
+  if (land !== 2) return false;
   return same.some(
     ([x0, z0, x1, z1]) => x > x0 + ROUND && x < x1 - ROUND && z > z0 + ROUND && z < z1 - ROUND,
   );

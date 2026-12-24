@@ -124,7 +124,7 @@ export function pod(): Parts {
     glow.box(0xffdca8, [0.03, 1.5, 0.05], { at: [1.515, 1.2, side * 1.08], grain: 0 });
   }
   hull.box(orange, [0.1, 0.1, 2.26], { at: [1.46, 2.48, 0], grain: 0 });
-  // A lifting eye, a hatch for the assembler and a stub of an aerial on the roof.
+  // A lifting eye, a hatch for the habitat builder and a stub of an aerial on the roof.
   hull.hoop(steel, 0.17, 0.035, 14, { at: [-0.6, 2.84, 0], turn: [0, Math.PI / 2, 0] });
   hull.panel(dark, [0.9, 0.08, 0.7], { at: [0.4, 2.64, 0] });
   hull.tube(steel, 0.02, 0.03, 0.9, 6, { at: [-1.9, 3.05, 0.4] });

@@ -399,7 +399,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     this.mark(services);
   }
 
-  /** The assembler has finished with a module. Only the picture changes. */
+  /** The habitat builder has finished with a module. Only the picture changes. */
   finished(home: Home): void {
     const entry = this.standing.get(home);
     if (entry && this.services) entry.view.rebuild(this.services.world);

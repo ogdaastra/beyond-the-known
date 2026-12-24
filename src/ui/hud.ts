@@ -1,10 +1,6 @@
-import {
-  SYSTEM_ORDER,
-  type GameServices,
-  type GameSystem,
-  type NotificationKind,
-} from '../contracts';
+import { SYSTEM_ORDER, type GameServices, type GameSystem } from '../contracts';
 import type { PerfMonitor } from '../core';
+import { createNotices } from './notices';
 import { createReportControls } from './performance-report';
 import './hud.css';
 import './quiet.css';
@@ -16,11 +12,10 @@ export interface HudOptions {
   readonly showDebug: boolean;
 }
 
-const NOTIFICATION_MS = 4000;
 const DEBUG_REFRESH_SECONDS = 0.25;
 
 /**
- * Minimal DOM HUD: a debug readout (toggle with F3) and an accessible notification stack.
+ * Minimal DOM HUD: a debug readout (toggle with F3) and the notices along the top.
  */
 export function createHudSystem(options: HudOptions): GameSystem {
   const hud = document.createElement('div');
@@ -33,39 +28,11 @@ export function createHudSystem(options: HudOptions): GameSystem {
   const { copy, status, manual } = createReportControls(readout);
   debug.append(readout, copy, status, manual);
 
-  const notifications = document.createElement('div');
-  notifications.className = 'hud-notifications';
-  notifications.setAttribute('role', 'status');
-  notifications.setAttribute('aria-live', 'polite');
-
-  hud.append(debug, notifications);
+  const notices = createNotices(options.root);
+  hud.append(debug, notices.stack);
 
   let services: GameServices | null = null;
   let sinceRefresh = DEBUG_REFRESH_SECONDS;
-
-  // Repeated captions and alerts share one row until four seconds after the last arrival.
-  // Keep individual discoveries and insights distinct, even when their titles match.
-  const active = new Map<string, { item: HTMLElement; count: number; timer: number }>();
-  const notify = (kind: NotificationKind, text: string): void => {
-    const repeats = kind === 'system' || kind === 'alert';
-    const prior = repeats ? active.get(text) : undefined;
-    const item = prior?.item ?? document.createElement('div');
-    const count = (prior?.count ?? 0) + 1;
-    if (prior) {
-      window.clearTimeout(prior.timer);
-      item.textContent = text + ' × ' + String(count);
-    } else {
-      item.className = 'hud-notification';
-      item.dataset['kind'] = kind;
-      item.textContent = text;
-      notifications.append(item);
-    }
-    const timer = window.setTimeout(() => {
-      if (repeats) active.delete(text);
-      item.remove();
-    }, NOTIFICATION_MS);
-    if (repeats) active.set(text, { item, count, timer });
-  };
 
   const onKey = (event: KeyboardEvent): void => {
     if (event.code === 'F3') {
@@ -89,20 +56,10 @@ export function createHudSystem(options: HudOptions): GameSystem {
       services = s;
       options.root.append(hud);
       window.addEventListener('keydown', onKey);
-      s.bus.on('ui:notification', (e) => {
-        notify(e.kind, e.text);
-      });
-      s.bus.on('discovery:recorded', (e) => {
-        notify(
-          'discovery',
-          `New journal entry: ${s.content.discovery(e.discovery)?.title ?? e.discovery}`,
-        );
-      });
-      s.bus.on('insight:earned', (e) => {
-        notify('insight', `Insight: ${s.content.insight(e.insight)?.title ?? e.insight}`);
-      });
+      notices.listen(s);
     },
     update(dt) {
+      notices.update();
       if (debug.hidden || !services) return;
       sinceRefresh += dt;
       if (sinceRefresh < DEBUG_REFRESH_SECONDS) return;
@@ -124,8 +81,7 @@ export function createHudSystem(options: HudOptions): GameSystem {
     },
     dispose() {
       window.removeEventListener('keydown', onKey);
-      for (const { timer } of active.values()) window.clearTimeout(timer);
-      active.clear();
+      notices.dispose();
       hud.remove();
     },
   };

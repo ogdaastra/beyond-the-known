@@ -1,28 +1,9 @@
 import { scorePhrases, type StoryScore } from './score';
 import { EngineVoice, voices } from './engine-voice';
-import { Rendering, fieldSounds, type FieldSound } from './field-sounds';
-import { habitatSounds } from './habitat-sounds';
-import { homeSounds } from './home-sounds';
-import { vehicleSounds } from './vehicle-sounds';
-import { atlasSounds } from './atlas-sounds';
-import { shipSounds } from './ship-sounds';
-import { bodySounds } from './body-sounds';
-import { breathSounds } from './breath-sounds';
-import { smallSounds } from './small-sounds';
-import { stepSounds } from './step-sounds';
-import { toolSounds } from './tool-sounds';
+import { Rendering, type FieldSound } from './field-sounds';
+import { computed, takes } from './computed';
+import type { MadeSound, SoundOrder } from './sound.worker';
 import type { Passage, SoundLayer } from './layer';
-import { weatherSounds } from './weather-sounds';
-import { basinSounds } from './basin-sounds';
-import { citySounds } from './city-sounds';
-import { companySounds } from './company-sounds';
-import { farSounds } from './far-sounds';
-import { soundingDangerSounds } from './sounding-danger-sounds';
-import { soundingLifeSounds } from './sounding-life-sounds';
-import { soundingWorksSounds } from './sounding-works-sounds';
-import { harvestSounds } from './harvest-sounds';
-import { landSounds } from './land-sounds';
-import { wildlifeSounds } from './wildlife-sounds';
 import { RainVoice } from './rain-voice';
 import { RoomVoice } from './room-voice';
 import { Coast, windExposure, type CoastTracks } from './coast';
@@ -85,32 +66,6 @@ export function diveCue(previous: Phase, phase: Phase): AudioCueId | null {
 }
 
 // Small original synthesised cues keep v0 independent of downloads and decoding.
-/** Every sound that is computed rather than recorded. */
-const computed = new Map([
-  ...fieldSounds,
-  ...harvestSounds,
-  ...habitatSounds,
-  ...homeSounds,
-  ...vehicleSounds,
-  ...weatherSounds,
-  ...bodySounds,
-  ...breathSounds,
-  ...stepSounds,
-  ...toolSounds,
-  ...wildlifeSounds,
-  ...landSounds,
-  ...companySounds,
-  ...basinSounds,
-  ...citySounds,
-  ...farSounds,
-  ...soundingLifeSounds,
-  ...soundingWorksSounds,
-  ...soundingDangerSounds,
-  ...smallSounds,
-  ...atlasSounds,
-  ...shipSounds,
-]);
-
 const cues = new Map<AudioCueId, Tone>([
   [
     audioCueId('journal_entry'),
@@ -300,14 +255,10 @@ export class WebAudio implements AudioService, GameSystem {
   /** Keyed by voice, because a sound and its uncaptioned repeat are the same samples. */
   private readonly rendered = new Map<FieldSound['voice'], AudioBuffer>();
   private readonly renderings = new Map<FieldSound['voice'], Rendering>();
-  /** The explorer's own, wanted at once, then any long enough to hold a frame up. */
-  private readonly ahead = [
-    ...stepSounds.values(),
-    ...breathSounds.values(),
-    ...[...computed.values()]
-      .filter(({ seconds, carry }) => seconds >= 2 || !!carry)
-      .flatMap((sound) => [sound, ...(sound.takes ?? []).map((voice) => ({ ...sound, voice }))]),
-  ];
+  /** Makes every sound before it is wanted, away from the frame. Null once it has, or if it cannot. */
+  private maker: Worker | null = null;
+  /** What is left to make between frames, where there is no worker to do it. */
+  private ahead: readonly FieldSound[] = [];
   /** Which way each sound that has several was made last. */
   private readonly taken = new Map<AudioCueId, number>();
   private coast: Coast | undefined;
@@ -483,6 +434,7 @@ export class WebAudio implements AudioService, GameSystem {
       this.ambience.connect(this.filter);
       this.filter.connect(this.master);
       this.context = ctx;
+      this.makeAhead(ctx);
       for (const layer of this.layers)
         layer.connect(ctx, this.master, this.events.signal, this.caption);
       if (this.dive) {
@@ -537,19 +489,55 @@ export class WebAudio implements AudioService, GameSystem {
     const rendering = this.renderings.get(voice) ?? new Rendering(sound, rate);
     this.renderings.set(voice, rendering);
     if (!rendering.work(spent)) return undefined;
-    const buffer = ctx.createBuffer(1, rendering.samples.length, rate);
-    buffer.copyToChannel(rendering.samples, 0);
-    this.rendered.set(voice, buffer);
     this.renderings.delete(voice);
+    return this.keep(ctx, sound, rendering.samples);
+  }
+
+  private keep(
+    ctx: AudioContext,
+    sound: FieldSound,
+    samples: Float32Array<ArrayBuffer>,
+  ): AudioBuffer {
+    const buffer = ctx.createBuffer(1, samples.length, sound.rate ?? ctx.sampleRate);
+    buffer.copyToChannel(samples, 0);
+    this.rendered.set(sound.voice, buffer);
     return buffer;
   }
 
-  /** Two milliseconds of a frame, until every long sound is ready to play. */
+  /** Have every sound made in good time. The first of them are wanted at once. */
+  private makeAhead(ctx: AudioContext): void {
+    const instead = () => {
+      this.maker?.terminate();
+      this.maker = null;
+      if (!this.events.signal.aborted)
+        this.ahead = takes.filter(({ voice }) => !this.rendered.has(voice));
+    };
+    if (typeof Worker === 'undefined') {
+      instead();
+      return;
+    }
+    const maker = new Worker(new URL('./sound.worker.ts', import.meta.url), { type: 'module' });
+    this.maker = maker;
+    let left = takes.length;
+    maker.onmessage = ({ data: { take, samples } }: MessageEvent<MadeSound>) => {
+      const sound = takes[take];
+      // Whatever could not wait has been made here since.
+      if (sound && !this.rendered.has(sound.voice)) this.keep(ctx, sound, samples);
+      if (--left) return;
+      maker.terminate();
+      this.maker = null;
+    };
+    maker.onerror = maker.onmessageerror = instead;
+    maker.postMessage({ rate: ctx.sampleRate } satisfies SoundOrder);
+  }
+
+  /** Two milliseconds of a frame, for as long as something is left to make here. */
   private prepare(): void {
-    const sound = this.ahead[0];
+    const [sound] = this.ahead;
     if (!sound || !this.context || !this.unlocked) return;
     const until = performance.now() + 2;
-    if (this.compute(this.context, sound, () => performance.now() >= until)) this.ahead.shift();
+    if (this.compute(this.context, sound, () => performance.now() >= until))
+      this.ahead = this.ahead.slice(1);
   }
 
   private startCurrent(): void {
@@ -833,6 +821,7 @@ export class WebAudio implements AudioService, GameSystem {
   dispose(): void {
     if (this.events.signal.aborted) return;
     this.events.abort();
+    this.maker?.terminate();
     this.clips.clear();
     this.coast?.stop();
     this.coast = undefined;

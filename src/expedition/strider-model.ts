@@ -45,7 +45,7 @@ export interface StriderParts {
   readonly bar: BufferGeometry;
   readonly barGlow: BufferGeometry;
   readonly film: BufferGeometry;
-  /** Everything on the outside in one piece, for the assembler to show and to put together. */
+  /** Everything on the outside in one piece, for the habitat builder to show and to put together. */
   readonly whole: BufferGeometry;
 }
 

@@ -48,7 +48,7 @@ test('the difficulty is chosen before a game, kept by its save and open to chang
   await page.locator('dialog[open]').getByLabel('Difficulty').selectOption('explorer');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
-  await page.getByText('Saves', { exact: true }).click();
+  await page.locator('.save-controls summary').click();
   await page.getByText('Save now').click();
   await expect(page.locator('.save-controls')).toContainText('Saved on this device.');
 
