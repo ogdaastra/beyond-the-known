@@ -3,14 +3,17 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
+  MathUtils,
   PerspectiveCamera,
   Scene,
   type Object3D,
+  type Vector3,
   type WebGLRenderer,
 } from 'three';
 
 const FOREGROUND = 3;
 const TOOL_FOV = 58;
+const hue = new Color();
 const FILL = new Color(0xfff4df);
 const KEY = new Color(0xffe1b2);
 const NIGHT = new Color(0x93a6dc);
@@ -64,14 +67,22 @@ export function createViewLayer() {
     },
     /**
      * Light on whatever is held. `level` 1 is the open ground on a bright morning, `dark` 1 is
-     * starlight, and a lit room looks the same at any hour.
+     * starlight, and a lit room looks the same at any hour. Far below, `deep` is the light there,
+     * and `under` how much of it there is instead of the light from above.
      */
-    setLight(level: number, dark: number, room: boolean) {
+    setLight(level: number, dark: number, room: boolean, under = 0, deep?: Vector3) {
       const power = room ? 0.92 : level;
       fill.color.copy(FILL).lerp(NIGHT, room ? 0 : dark);
       key.color.copy(KEY).lerp(room ? ROOM : NIGHT, room ? 0.6 : dark);
       fill.intensity = 1.45 * power;
       key.intensity = 2.3 * power;
+      if (room || !deep || under <= 0) return;
+      const most = Math.max(deep.x, deep.y, deep.z, 1e-3);
+      hue.setRGB(deep.x / most, deep.y / most, deep.z / most);
+      fill.color.lerp(hue, under);
+      key.color.lerp(hue, under);
+      fill.intensity = MathUtils.lerp(fill.intensity, 1.45 * most, under);
+      key.intensity = MathUtils.lerp(key.intensity, 1.7 * most, under);
     },
     draw(renderer: WebGLRenderer, worldFov = TOOL_FOV) {
       if (roots.children.length === 0) return;

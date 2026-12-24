@@ -1,12 +1,22 @@
-import type { Color, Vector3 } from 'three';
-import { MathUtils, SRGBColorSpace } from 'three';
+import type { Color } from 'three';
+import { MathUtils, SRGBColorSpace, Vector3 } from 'three';
 import { CAUSTIC_PEAK } from './caustics';
+import {
+  between,
+  ramp,
+  ROOM_HUES,
+  roomLoss,
+  roomOptics,
+  roomShare,
+  roomWater,
+  type Stop,
+} from './deep-rooms';
 
 /**
  * What a great thickness of water looks like by day, by how far down it is. These are the
  * colours on the screen. The shallows invite, and below fifty metres hardly anything is left.
  */
-const HUES = [
+const HUES: readonly Stop[] = [
   [0, 0.4, 0.78, 0.75],
   [5, 0.2, 0.63, 0.67],
   [12, 0.075, 0.42, 0.53],
@@ -16,19 +26,14 @@ const HUES = [
   [130, 0.012, 0.074, 0.132],
   // The great deep is clear, so its dark is a long way off. At the bottom there is light again.
   [290, 0.115, 0.21, 0.165],
-] as const;
+  [326, 0.115, 0.21, 0.165],
+  ...ROOM_HUES,
+];
 
+const part = new Vector3();
 export function seaHue(metres: number, target: Color): Color {
-  let from: (typeof HUES)[number] = HUES[0];
-  for (const to of HUES) {
-    if (metres <= to[0] || to === HUES[HUES.length - 1]) {
-      const t = MathUtils.smoothstep(metres, from[0], Math.max(to[0], from[0] + 1e-3));
-      const [r, g, b] = ([1, 2, 3] as const).map((i) => MathUtils.lerp(from[i], to[i], t));
-      return target.setRGB(r ?? 0, g ?? 0, b ?? 0, SRGBColorSpace);
-    }
-    from = to;
-  }
-  return target;
+  const { x, y, z } = between(HUES, metres, part);
+  return target.setRGB(x, y, z, SRGBColorSpace);
 }
 
 /** Light lost to each metre of water, red first. Deep water is also the murkier. */
@@ -37,17 +42,19 @@ const MURKY = [0.15, 0.066, 0.056] as const;
 /** Nothing lives on daylight in the great deep, so little drifts in it and lights carry far. */
 const DEEP = [0.05, 0.021, 0.022] as const;
 
-function lossOf(channel: 0 | 1 | 2, depth: number): number {
+function lossOf(channel: 0 | 1 | 2, depth: number, past = 0): number {
   const { lerp, smoothstep } = MathUtils;
   const near = lerp(CLEAR[channel], MURKY[channel], smoothstep(depth, 7, 34));
-  return lerp(near, DEEP[channel], smoothstep(depth, 52, 110));
+  const open = lerp(near, DEEP[channel], smoothstep(depth, 52, 110));
+  const under = roomShare(depth);
+  return under > 0 ? lerp(open, roomLoss(depth, past, part).getComponent(channel), under) : open;
 }
 
 /** Absorption is the same along all rays from the eye, including rays to drifting specks. */
-export function seaLoss(depth: number, deepZone: number, target: Vector3): Vector3 {
+export function seaLoss(depth: number, deepZone: number, target: Vector3, past = 0): Vector3 {
   const murk = MathUtils.smoothstep(depth, 7, 34);
   return target
-    .set(lossOf(0, depth), lossOf(1, depth), lossOf(2, depth))
+    .set(lossOf(0, depth, past), lossOf(1, depth, past), lossOf(2, depth, past))
     .multiplyScalar(1 + 0.22 * deepZone * murk);
 }
 
@@ -62,7 +69,6 @@ export function clearSight(depth: number): number {
 }
 
 const vec3 = ([r, g, b]: readonly [number, number, number]) => `vec3(${r}, ${g}, ${b})`;
-const float = (value: number) => value.toFixed(4);
 
 /** Colour and light at one place in the water. Vertex shaders may use this part. */
 export const seaWater = `
@@ -74,28 +80,26 @@ export const seaWater = `
   uniform vec4 seaLampAt; // Where the lamp is, and its reach.
   uniform vec4 seaLampAlong; // Which way it points, and the edge of its cone.
 
-  vec3 seaHue(float depth) {
-    // Only the two stops on either side of this depth contribute.
-${HUES.slice(1)
-  .map(([at, r, g, b], i) => {
-    const [start, ...from] = HUES[i] ?? HUES[0];
-    const guard = i === HUES.length - 2 ? '' : `if (depth < ${float(at)}) `;
-    return `    ${guard}return mix(${vec3(from)}, ${vec3([r, g, b])}, smoothstep(${float(start)}, ${float(at)}, depth)) * seaTint;`;
-  })
-  .join('\n')}
-  }
+  uniform float seaPast; // How far the eye is out of the way of the embers.
+  ${ramp('seaHueAt', HUES)}
+  vec3 seaHue(float depth) { return seaHueAt(depth) * seaTint; }
+  ${roomWater}
   const vec3 seaClear = ${vec3(CLEAR)};
   uniform vec3 seaEyeLoss;
   // The sea never goes quite black near the top. What is far down hardly notices the hour.
   float seaHour(float depth) {
-    return seaSun + (1.0 - seaSun) * 0.6 * min(1.0, depth / 40.0);
+    return mix(seaSun + (1.0 - seaSun) * 0.6 * min(1.0, depth / 40.0), 1.0, seaRoomed(depth));
   }
   // Light scattered towards the eye along a stretch of water.
   vec3 seaVeil(vec3 ray, float path, float depth) {
     float at = max(0.0, depth - ray.y * min(path, 34.0) * 0.5);
     float toward = max(0.0, dot(ray, -seaBeam));
     float glow = pow(toward, 5.0) * seaDirect * exp(-0.045 * depth);
-    return seaHue(at) * seaHour(at) * (0.88 + 0.34 * max(ray.y, 0.0) + 0.5 * glow);
+    vec3 veil = seaHue(at) * seaHour(at) * (0.88 + 0.34 * max(ray.y, 0.0) + 0.5 * glow);
+    // The waves go by out there in the water as well.
+    if (depth > 436.0 && depth < 570.0)
+      veil += 0.17 * (seaWaves(cameraPosition + ray * min(path, 16.0), depth) + seaWaves(cameraPosition + ray * min(path, 48.0), depth));
+    return veil;
   }
   // How much of a curtain of light stands at a place this far under the surface.
   float seaCurtainAt(vec3 p, float down, float phase, float blur) {
@@ -187,10 +191,12 @@ export const seaOptics = `
     }
     return vec3(0.13, 0.24, 0.23) * seaGlarePower * light;
   }
+  ${roomOptics}
   // Anything seen from under the water, through \`path\` metres of it.
   vec3 seaSee(vec3 seen, vec3 ray, float path, float depth) {
     vec3 left = exp(-seaEyeLoss * path);
-    return seen * left + seaVeil(ray, path, depth) * (1.0 - left) + seaShafts(ray, path, depth)
+    vec3 all = seen * left + seaVeil(ray, path, depth) * (1.0 - left) + seaShafts(ray, path, depth)
       + seaGlare(ray, path);
+    return seaGlowCount > 0 ? all + seaHalo(ray, path) : all;
   }
 `;

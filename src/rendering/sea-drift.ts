@@ -21,6 +21,24 @@ const MANY = 9000;
 const COUNTS: Readonly<Record<QualityPreset, number>> = { low: 1100, medium: 4500, high: MANY };
 const ROOMS = 8;
 
+/** Metres a second at which dust, flakes and living specks go down. */
+const SINK = [0.018, 0.085, -0.012] as const;
+/** How much of that is left at a depth, how much of it is ash, and how much of it shines. */
+function natureOf(depth: number): readonly [falls: number, ash: number, alight: number] {
+  const over = (from: number, to: number) => MathUtils.smoothstep(depth, from, to);
+  const [pale, wood, kiln, still] = [
+    over(330, 350),
+    over(436, 460),
+    over(560, 585),
+    over(666, 684),
+  ];
+  return [
+    1 + 1.4 * pale * (1 - wood) - 0.94 * still,
+    kiln * (1 - still),
+    1 - 0.7 * pale + 0.7 * wood - 0.75 * kiln - 0.17 * still,
+  ];
+}
+
 /**
  * The sea is never empty. Dust, flakes that fall from above and small living specks drift round
  * the eye, brighten where sunlight or a lamp crosses them, and glow a little on their own in the
@@ -50,6 +68,11 @@ export function createSeaDrift(scene: Scene, light: ReturnType<typeof createSeaL
   const uniforms = {
     ...light.uniforms,
     drift: { value: new Vector3() },
+    /** Metres that dust, flakes and living specks have sunk so far. */
+    sunk: { value: new Vector3() },
+    /** What of the depth's own there is in it: ash, and life that lights up by itself. */
+    ash: { value: 0 },
+    alight: { value: 1 },
     tall: { value: 540 },
     clearing: { value: 0.45 },
     stir: { value: 0 },
@@ -71,8 +94,8 @@ export function createSeaDrift(scene: Scene, light: ReturnType<typeof createSeaL
     blendDst: OneMinusSrcAlphaFactor,
     vertexShader: /* glsl */ `
       attribute vec3 nature; // Kind, size in metres, and a number of its own.
-      uniform vec3 drift;
-      uniform float tall, clearing, stir, seaTime, seaEyeDepth;
+      uniform vec3 drift, sunk;
+      uniform float tall, clearing, stir, seaTime, seaEyeDepth, ash, alight;
       uniform mat4 rooms[${ROOMS}]; // From the world to a box of half size one.
       uniform int roomCount;
       uniform mat4 cabin;
@@ -86,7 +109,7 @@ export function createSeaDrift(scene: Scene, light: ReturnType<typeof createSeaL
         float own = nature.z * 6.2831853;
         // Flakes fall, dust hangs, and what is alive goes its own way in small jerks.
         vec3 going = drift;
-        going.y -= seaTime * (flake ? 0.085 : alive ? -0.012 : 0.018);
+        going.y -= flake ? sunk.y : alive ? sunk.z : sunk.x;
         vec3 wander = vec3(sin(seaTime * 0.31 + own), 0.7 * sin(seaTime * 0.23 + own * 3.0), cos(seaTime * 0.27 + own * 2.0)) * 0.34;
         if (alive) wander += 0.13 * vec3(sin(seaTime * 1.9 + own * 5.0), sin(seaTime * 2.3 + own), cos(seaTime * 1.7 + own * 4.0));
         vec3 offset = mod(position + going + wander - cameraPosition, ${BOX.toFixed(1)}) - ${(BOX / 2).toFixed(1)};
@@ -123,6 +146,13 @@ export function createSeaDrift(scene: Scene, light: ReturnType<typeof createSeaL
         vec3 left = exp(-seaEyeLoss * far);
         vec3 lit = hue * hour * 1.25 + vec3(0.36, 0.44, 0.40) * seaSun * exp(-0.075 * under);
         lit += vec3(0.42, 0.72, 0.64) * curtain;
+        float roomed = seaRoomed(under);
+        // In the rooms it catches whatever shines there: crystal, a wave going by, or fire.
+        vec3 wave = vec3(0.0);
+        if (roomed > 0.0) {
+          wave = seaWaves(at, under);
+          lit += roomed * (0.35 * seaGlowOn(at, vec3(0.0), 1.0) + 0.5 * wave);
+        }
         // A lamp shows the dust in its beam, and nothing else in the dark.
         float beam = 0.0;
         if (seaLampPower > 0.0) {
@@ -141,7 +171,10 @@ export function createSeaDrift(scene: Scene, light: ReturnType<typeof createSeaL
           float pulse = pow(0.5 + 0.5 * sin(seaTime * (0.5 + nature.z) + own * 7.0), 6.0);
           float roused = stir * (1.0 - smoothstep(1.5, 5.5, far)) * (0.4 + 0.6 * fract(nature.z * 37.0));
           vec3 own_ = mix(vec3(0.16, 0.95, 0.82), vec3(0.30, 0.55, 1.0), step(0.6, fract(nature.z * 13.0)));
-          float glow = dark * (0.10 + 0.5 * pulse + 1.5 * roused) * seen;
+          float glow = dark * (alight * (0.10 + 0.5 * pulse) + (0.25 + 1.25 * alight) * roused) * seen;
+          // An ember has gone out or it has not. Life in the second room answers the waves.
+          own_ = mix(own_, vec3(1.0, 0.42, 0.10), ash);
+          if (roomed > 0.0) glow += 1.6 * roomed * alight * seen * dot(wave, vec3(0.5));
           colour.rgb += own_ * glow * left * min(1.0, 0.35 + thin);
           gl_PointSize = drawn * (1.0 + 1.4 * min(1.0, glow));
         }
@@ -225,7 +258,16 @@ export function createSeaDrift(scene: Scene, light: ReturnType<typeof createSeaL
         dt,
       );
       const pace = still ? 0.25 : 1;
-      const { drift } = uniforms;
+      const { drift, sunk } = uniforms;
+      // Water that is heated from below carries everything up with it, and the lowest hangs still.
+      const [falls, warm, alight] = natureOf(light.uniforms.seaEyeDepth.value);
+      uniforms.ash.value = warm;
+      uniforms.alight.value = alight;
+      for (const [axis, speed] of SINK.entries())
+        sunk.value.setComponent(
+          axis,
+          (sunk.value.getComponent(axis) + dt * (falls * speed - 0.16 * warm) + BOX) % BOX,
+        );
       drift.value.x = (drift.value.x + dt * 0.11 * pace) % BOX;
       drift.value.z = (drift.value.z - dt * 0.07 * pace) % BOX;
     },

@@ -9,6 +9,7 @@ import {
   WebGLRenderer,
   type Object3D,
   type RenderItem,
+  Vector3,
 } from 'three';
 import { createCurtains } from './curtain';
 import { createFrame } from './frame';
@@ -43,6 +44,7 @@ import { createWater } from './water';
 import { createSeaDrift } from './sea-drift';
 import { createDelivery, prepare, warmScene } from './warm';
 import { createFurther } from './further';
+import { roomHands, roomShare } from './deep-rooms';
 import { clearSight } from './sea-optics';
 import { settle } from './settle';
 import { drawsInSoftware, transparentOrder } from './sea-view';
@@ -72,6 +74,7 @@ const MOST_PIXELS: Readonly<Record<QualityPreset, number>> = {
   high: 2560 * 1600,
 };
 
+const plain = new Color(1, 1, 1);
 const ring = (z: number) => (z < 6 ? 0 : z < 16 ? 1 : z < 40 ? 2 : z < 100 ? 3 : 4);
 /** In rings around the eye, and by material inside each, so that few have to be switched. */
 const nearestFirst = (a: RenderItem, b: RenderItem) =>
@@ -159,6 +162,7 @@ export function createThreeRenderService(
   // Drawn in software, every shape costs far more than the change it hides.
   const further = createFurther(software ? 'low' : initialPreset);
   const curtains = createCurtains(seaLight.uniforms);
+  const deepHands = new Vector3();
   const frame = software ? undefined : createFrame();
   const governor = createResolutionGovernor(quality.targetFps);
   let warmed = false;
@@ -211,7 +215,7 @@ export function createThreeRenderService(
   }
   function readDepth(depth: number, instant = false) {
     if (airExposure === undefined || !Number.isFinite(depth)) return;
-    target = Math.min(512, Math.max(0, depth));
+    target = Math.min(1024, Math.max(0, depth));
     if (instant || quality.preset === 'low') applyImmersion(target);
   }
   function plunge(wet: boolean, depth: number) {
@@ -255,6 +259,7 @@ export function createThreeRenderService(
     detail.setQuality(quality.preset);
     water.setQuality(quality.preset);
     relief.setDetail(quality.preset !== 'low');
+    seaLight.rooms.setDetail(quality.preset !== 'low');
     drift.setQuality(quality.preset);
     if (!software) further.setQuality(quality.preset);
     rain?.setDetail(quality.preset !== 'low');
@@ -330,7 +335,9 @@ export function createThreeRenderService(
     followSky(sky, dt, { roof, lit, reducedMotion, bright, ground, places }) {
       place.apply(look.read(sky, bright ? 1 : 0), places);
       if (realm) realmLight.apply(look, realm, camera.position.toArray(), dt, reducedMotion);
-      seaLight.dive.uniforms.seaTint.value.copy(place.sea);
+      // The rooms under the floor of the sea know neither the hour nor the place over them.
+      const under = submerged ? roomShare(seaLight.uniforms.seaEyeDepth.value) : 0;
+      seaLight.dive.uniforms.seaTint.value.copy(place.sea).lerp(plain, under);
       const flash = reducedMotion ? 0 : sky.flash;
       const pixel = (camera.fov * Math.PI) / 180 / tall();
       atmosphere.follow(look, sky, reducedMotion, pixel);
@@ -350,7 +357,8 @@ export function createThreeRenderService(
       // Eyes open wider in a cave by day, over a few seconds, and are dazzled on the way out.
       const { x, y, z } = camera.position;
       const open = openSky.at(x, y, z);
-      const wide = 1 + 1.3 * (1 - MathUtils.smoothstep(open, 0.02, 0.4)) * Math.min(1, level);
+      const closed = 1 - MathUtils.smoothstep(open, 0.02, 0.4);
+      const wide = 1 + 1.3 * closed * Math.min(1, level) * (1 - under);
       const wider = jumped
         ? wide
         : gape + (wide - gape) * (1 - Math.exp(-dt * (wide > gape ? 0.7 : 1.6)));
@@ -360,6 +368,8 @@ export function createThreeRenderService(
         Math.min(1.1, 0.16 + 0.84 * level * (0.2 + 0.8 * MathUtils.smoothstep(open, 0, 0.5))),
         look.dark,
         lit,
+        under,
+        roomHands(seaLight.uniforms.seaEyeDepth.value, seaLight.uniforms.seaPast.value, deepHands),
       );
       if (sky.rain > 0.02 && !submerged) {
         if (!rain) {
@@ -488,6 +498,9 @@ export function createThreeRenderService(
     },
     setSeaLamp(lamp) {
       drift.setLamp(lamp);
+    },
+    setSeaGlows(glows, pulse) {
+      seaLight.rooms.set(glows, pulse);
     },
     setSeaRooms(rooms) {
       drift.setRooms(rooms, camera.position);
