@@ -458,8 +458,8 @@ export class Scenery implements GameSystem {
           const spot = i ? this.look(world, x, z, normal, level, sea) : first;
           if (!spot || (i && kind.chance(spot) < 0.08)) continue;
           // Reeds stand in fresh water, and stones lie in it. Nothing else does.
-          const wade = plot.under || kind.stone || kind.name === 'reed' || stance === 'afloat' ? -99 : 0.04;
-          if (wade > 0 && spot.y < (stillWater(x, z) ?? -99) + wade) continue;
+          const wades = plot.under || kind.stone || kind.name === 'reed' || stance === 'afloat';
+          if (!wades && spot.y < (stillWater(x, z) ?? -Infinity) + 0.04) continue;
           const floor = spot.y + sea;
           at.set(x, floor, z);
           // One large one, and smaller ones around it.
