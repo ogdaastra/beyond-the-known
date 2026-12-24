@@ -4,6 +4,7 @@ import { DeepWater } from './expedition/deep-water';
 import type { Expedition } from './expedition/expedition';
 import { RoofGas } from './expedition/roof-gas';
 import type { InteractionSystem } from './gameplay';
+import { pockets } from './world/deep/pockets';
 import {
   boiling,
   BRINE,
@@ -92,7 +93,7 @@ export function soundingDangers(explorer: Explorer): GameSystem[] {
         still,
       },
     ),
-    new RoofGas(domes, still),
+    new RoofGas([...domes, ...pockets], still),
     new AirBladders(bladders, wood.roof - 40, interaction, {
       breathe: (share) => explorer.breathe(share),
       still,

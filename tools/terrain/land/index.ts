@@ -3,9 +3,11 @@ import { mix, noise, smooth } from '../noise';
 import type { Piece } from '../shapes';
 import { TILE, type Land, type Tile } from '../world';
 import * as basin from './basin';
+import { caves } from './caves';
 import * as city from './city';
 import * as expanse from './expanse';
-import { beyond, far, near } from './far';
+import { beyond } from './deep';
+import { far, near } from './far';
 import * as fracture from './fracture';
 import * as hollow from './hollow';
 import * as shelf from './shelf';
@@ -35,6 +37,7 @@ const above: readonly Piece[] = [
   ...shelf.pieces(height),
   ...basin.pieces(height),
   ...city.pieces(),
+  ...caves(height),
   ...expanse.pieces(height),
   ...fracture.pieces(height),
 ];

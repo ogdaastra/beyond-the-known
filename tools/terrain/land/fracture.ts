@@ -304,6 +304,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [438, -51, 512, 4.6, 7.5],
         [410, -57, 508, 5, 8],
         [380, -62, 506, 8, 11],
+        [356, -72, 506, 10, 14],
       ],
       { wild: 1 },
     ),

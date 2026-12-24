@@ -1,6 +1,7 @@
 import type { Kind } from '../../src/world/terrain/tile-file';
 import { clamp, mix, noise, rough, smooth } from './noise';
-import { beyond, coast, near } from './land/far';
+import { beyond } from './land/deep';
+import { coast, near } from './land/far';
 import { share } from './land/hollow';
 import { lieOf, type Lie } from './land/sunk';
 import { share as shareOfSounding } from './land/sounding';

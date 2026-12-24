@@ -1,4 +1,5 @@
 import { clamp, mix, noise, roll, rough, smooth } from '../noise';
+import { deepen } from './deep';
 import { sunk, sunken } from './sunk';
 
 /**
@@ -8,117 +9,15 @@ import { sunk, sunken } from './sunk';
  * What once stood further out has sunk, and is written in `sunk.ts`.
  */
 
-const { abs, atan2, cos, floor, hypot, max, min, sin, sqrt } = Math;
+const { abs, cos, floor, hypot, max, min, sin, sqrt } = Math;
 
-type Bend = readonly [x: number, z: number, half: number];
+type Bend = readonly [x: number, z: number, r: number];
 
-/** The middle of the deep water, with how far it is from there to the brink. */
-export const trenches: readonly (readonly Bend[])[] = [
-  // North of the old works, and away to the north-east.
-  [
-    [-452, -452, 62],
-    [-352, -372, 80],
-    [-262, -402, 118],
-    [-164, -374, 112],
-    [-74, -404, 142],
-    [28, -412, 146],
-    [112, -486, 150],
-    [156, -590, 132],
-    [112, -712, 124],
-    [96, -860, 110],
-  ],
-  // Off that to the west, and round the far side of the sea cliffs.
-  [
-    [-452, -452, 62],
-    [-566, -392, 104],
-    [-640, -286, 112],
-    [-618, -168, 96],
-    [-566, -66, 82],
-    [-604, 46, 90],
-    [-664, 150, 96],
-    [-618, 258, 74],
-    [-566, 330, 40],
-  ],
-  // Behind the drowned mountain, back into the first.
-  [
-    [-262, -402, 96],
-    [-328, -520, 92],
-    [-262, -634, 100],
-    [-128, -704, 92],
-    [20, -690, 96],
-    [112, -712, 104],
-  ],
-  // A deep by itself, between the city and the broken coast.
-  [
-    [214, 478, 66],
-    [276, 512, 92],
-    [326, 594, 98],
-    [292, 690, 84],
-    [320, 820, 70],
-  ],
-  // Two gorges in the sea bed that lead up out of the deep, almost to land.
-  [
-    [-618, 258, 74],
-    [-528, 262, 50],
-    [-446, 300, 30],
-    [-402, 356, 9],
-  ],
-  [
-    [112, -486, 110],
-    [214, -452, 72],
-    [282, -412, 48],
-    [336, -372, 24],
-    [372, -354, 7],
-  ],
-  // The narrow way into the southern deep from the strait.
-  [
-    [172, 402, 12],
-    [196, 440, 30],
-    [214, 478, 66],
-  ],
-];
-
-/** How far it is from here to the nearest brink. Below zero is over the deep. */
-function shore(x: number, z: number): number {
-  let least = Infinity;
-  for (const line of trenches)
-    for (let i = 1; i < line.length; i++) {
-      const [ax, az, ar] = line[i - 1] ?? [0, 0, 0],
-        [bx, bz, br] = line[i] ?? [0, 0, 0];
-      const dx = bx - ax,
-        dz = bz - az;
-      const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz));
-      least = min(least, hypot(x - ax - t * dx, z - az - t * dz) - mix(ar, br, t));
-    }
-  return least;
-}
-const wind = (x: number, z: number, n: number) =>
-  17 * noise(x / 83, n, z / 83) +
-  9 * noise(x / 34, n + 1, z / 34) +
-  3 * noise(x / 13, n + 2, z / 13);
-/** Metres past the brink of the deep, before its edge is broken up. */
-export const beyond = (x: number, z: number) => -shore(x, z);
-
-/** Ledges on the way down. Each has an edge of its own, so they narrow, widen and run out. */
-export const ledges = [
-  { level: -81, at: 0, over: 8, n: 51 },
-  { level: -160, at: 38, over: 9, n: 54 },
-  { level: -244, at: 66, over: 9, n: 57 },
-  { level: -318, at: 92, over: 10, n: 60 },
-] as const;
-
-/** Rock that comes up out of the deep from its floor: [x, z, radius at the top, level, lean]. */
-export const mounts: readonly (readonly [number, number, number, number, number])[] = [
-  // The drowned mountain, with a dip in its top like a saucer.
-  [-104, -574, 40, -34, 0.3],
-  [-70, -548, 22, -20, 0.27],
-  [-146, -598, 20, -46, 0.4],
-  // Lower ones, that only a vessel comes near.
-  [-420, -388, 14, -118, 0.3],
-  [-596, -250, 16, -92, 0.3],
-  [-640, 60, 13, -128, 0.34],
-  [206, -610, 18, -104, 0.3],
-  [296, 604, 15, -86, 0.34],
+/** The head of the drowned mountain, with a dip in it like a saucer: [x, z, radius, level]. */
+const crown: readonly (readonly [number, number, number, number])[] = [
+  [-104, -574, 40, -33],
+  [-70, -546, 20, -19],
+  [-146, -598, 18, -29],
 ];
 
 /**
@@ -402,41 +301,20 @@ export function far(x: number, z: number, old: number): number {
   }
   const point = green(x, z);
   if (point < 14) y = max(y, turf(x, z, min(y, -4), point));
-  const inside = -shore(x, z);
-  if (inside > -46) {
-    // The old islands by the works stand right at the brink, so nothing is allowed to eat them.
-    const held = 1 - smooth(hypot((x + 6) / 1.7, (z + 226) / 1), 26, 58);
-    const before = y;
-    for (const { level, at, over, n } of ledges) {
-      const down0 = inside + wind(x, z, n) - at - 60 * held;
-      const down = smooth(down0, 0, over);
-      if (down <= 0) continue;
-      const bed = level + 3 * noise(x / 33, n, z / 33) + 1.2 * noise(x / 12, n, z / 12);
-      if (bed < y) y = mix(y, bed, down);
-    }
-    if (y < before) {
-      const [top] = [mountain(x, z)];
-      if (top > y) y = top;
-    }
-  }
-  return y;
+  y = deepen(x, z, y);
+  const top = mountain(x, z);
+  const h = max(14 - abs(y - top), 0) / 14;
+  return max(y, top) + h * h * 3.5;
 }
 function mountain(x: number, z: number): number {
   let top = -Infinity;
-  for (const [mx, mz, r, level, lean] of mounts) {
-    const dx = x - mx,
-      dz = z - mz;
-    const off = hypot(dx, dz);
-    if (off > 190) continue;
-    // Ribs run down its sides.
-    const rib = 5 * cos(5 * atan2(dz, dx) + mx) + 7 * noise(x / 23, 98, z / 23);
-    const out = off - r + rib;
-    const drop = max(0, out) / lean;
-    const step = 27;
-    const part = drop / step - floor(drop / step);
-    const shelved = (floor(drop / step) + smooth(part, 0.3, 0.9)) * step;
-    const dish = 5 * (1 - smooth(off, 0, r)) * (r > 40 ? 1 : 0.2);
-    top = max(top, level - dish - shelved + 1.6 * noise(x / 14, 99, z / 14));
+  for (const [mx, mz, r, level] of crown) {
+    const off = hypot(x - mx, z - mz);
+    if (off > r + 130) continue;
+    const out = max(0, off - r + 5 * noise(x / 27, 98, z / 27));
+    const own = level - 5 * (r > 30 ? 1 - smooth(off, 0, r) : 0) - 0.9 * out;
+    const h = max(9 - abs(top - own), 0) / 9;
+    top = max(top, own) + (top === -Infinity ? 0 : h * h * 2.2);
   }
   return top;
 }
