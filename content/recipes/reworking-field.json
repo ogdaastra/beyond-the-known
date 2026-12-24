@@ -298,5 +298,53 @@
     "seconds": 4,
     "power": 6,
     "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_turned_joint",
+    "result": {
+      "item": "itm_servo_joint",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_dense_plate",
+        "count": 1
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_solder",
+        "count": 1
+      }
+    ],
+    "group": "reworking",
+    "seconds": 6,
+    "power": 6,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_bound_loom",
+    "result": {
+      "item": "itm_wiring_loom",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_copper_wire",
+        "count": 5
+      },
+      {
+        "item": "itm_amber_resin",
+        "count": 1
+      }
+    ],
+    "group": "reworking",
+    "seconds": 4,
+    "power": 2,
+    "unlock": "materials"
   }
 ]

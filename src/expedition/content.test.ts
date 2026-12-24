@@ -3,6 +3,7 @@ import type {
   CreatureDefinition,
   DepositDefinition,
   DiscoveryDefinition,
+  ItemAmount,
   ItemDefinition,
   ModuleDefinition,
   RecipeDefinition,
@@ -33,6 +34,11 @@ const deposits = load<DepositDefinition>('deposits');
 const sleds = load<SalvageDefinition>('salvage');
 const modules = load<ModuleDefinition>('modules');
 const vehicles = load<VehicleDefinition>('vehicles');
+/** Everything a vehicle is made of, down to the last of its stages. */
+const whole = ({ ingredients, stages = [] }: VehicleDefinition) => [
+  ...ingredients,
+  ...stages.flatMap((stage) => stage.ingredients),
+];
 const creatures = Object.values(
   import.meta.glob<CreatureDefinition>('../../content/creatures/*.json', {
     eager: true,
@@ -84,9 +90,10 @@ it('has over thirty materials, each with somewhere to find it and a use', () => 
     ...modules.flatMap(({ grows }) => grows?.yields.map(({ item }) => item) ?? []),
   ]);
   const used = new Set(
-    [...recipes, ...vehicles, ...modules].flatMap(({ ingredients }) =>
-      ingredients.map(({ item }) => item),
-    ),
+    [
+      ...[...recipes, ...modules].flatMap(({ ingredients }) => ingredients),
+      ...vehicles.flatMap(whole),
+    ].map(({ item }) => item),
   );
   const materials = items.filter(({ source }) => source);
   expect(materials.length).toBeGreaterThanOrEqual(30);
@@ -157,7 +164,7 @@ it('can make everything from an empty pack, without a missable step', () => {
   expect(modules.length).toBeGreaterThan(15);
   for (const { ingredients, grows } of modules)
     for (const { item } of [...ingredients, ...(grows?.yields ?? [])]) needed.add(item);
-  for (const { ingredients } of vehicles) for (const { item } of ingredients) needed.add(item);
+  for (const { item } of vehicles.flatMap(whole)) needed.add(item);
   // Every blueprint has more plates than it takes, or can be read right at the start.
   for (const { id, unlock, fragments = 1 } of [...recipes, ...vehicles])
     if (unlock === 'blueprint') expect(found(id), id).toBeGreaterThanOrEqual(fragments);
@@ -217,12 +224,35 @@ it('keeps what only a suit can cut few, deep and far apart, and asks for little 
     for (const [ox, oz] of sites.slice(i + 1))
       expect(Math.hypot(x - ox, z - oz)).toBeGreaterThan(25);
   const taken = new Set(great.flatMap(({ yields }) => yields.map(({ item }) => item)));
-  const uses = [...recipes, ...vehicles, ...modules].filter(({ ingredients }) =>
-    ingredients.some(({ item }) => taken.has(item)),
-  );
+  for (const { yields, pieces = 1, sites: at } of great)
+    for (const { item, count } of yields) {
+      const asked = (from: readonly ItemAmount[]) =>
+        from.reduce((sum, entry) => sum + (entry.item === item ? entry.count : 0), 0);
+      const all = count * pieces * at.length;
+      // One round of the seams makes everything there is to make of it, with some of it left over,
+      // and the vessel that is mostly for takes about two thirds.
+      const uses = [...recipes, ...modules].flatMap(({ ingredients }) => ingredients);
+      const vessels = asked(vehicles.flatMap(whole));
+      expect(asked(uses), item).toBeGreaterThan(0);
+      expect(asked(uses) + vessels, item).toBeLessThan(all);
+      expect(vessels / all, item).toBeGreaterThan(0.55);
+      expect(vessels / all, item).toBeLessThan(0.75);
+    }
   // Nothing that leads to a suit may itself need one.
-  expect(uses.length).toBeGreaterThan(0);
-  expect(uses.length).toBeLessThan(3);
   const atlas = vehicles.find(({ craft }) => craft === 'atlas');
   expect(atlas?.ingredients.some(({ item }) => taken.has(item))).toBe(false);
+});
+
+it('can be carried to the water, and leaves something for each later stage', () => {
+  const horizon = vehicles.find(({ craft }) => craft === 'horizon');
+  const slots = (from: readonly ItemAmount[] = []) =>
+    from.reduce((sum, { item, count }) => {
+      const { stack = 1 } = items.find(({ id }) => id === item) ?? {};
+      return sum + Math.ceil(count / stack);
+    }, 0);
+  // Everything for the frame goes in one pack, with an assembler and room to spare.
+  expect(slots(horizon?.ingredients)).toBeLessThan(16);
+  expect(horizon?.stages).toHaveLength(3);
+  for (const { ingredients, name } of horizon?.stages ?? [])
+    expect(slots(ingredients), name).toBeLessThan(24);
 });

@@ -69,6 +69,8 @@ const DOCKING = 3.6;
 const CASTING = 2.2;
 /** How close the hull has to come before a dock can take it. */
 const CALL = 9;
+/** Metres that it has to be below the clamps of a bay before that takes it in. */
+const BENEATH = 2.6;
 /** Water runs out of the cabin through its floor. */
 const DRAIN = 1.7;
 const DOCK_CHARGE = 1.2;
@@ -278,7 +280,8 @@ export class Vehicles implements GameSystem, AirPocket {
       if (!vessels.includes(vessel)) this.lift(services, vessel, entry);
     for (const vessel of vessels) {
       const entry = this.parked.get(vessel) ?? this.raise(services, vessel);
-      const held = this.active && vessel === this.vessel;
+      // What hangs in the clamps of something that sails is left to whoever sails it.
+      const held = (this.active && vessel === this.vessel) || !!vessel.berth?.afloat;
       if (held === (entry.solids.length === 0)) continue;
       if (held) this.loosen(services, entry);
       else this.fix(services, vessel, entry);
@@ -502,6 +505,7 @@ export class Vehicles implements GameSystem, AirPocket {
 
   moor(): void {
     this.kit.fleet.moor();
+    this.changed();
     this.interactions.relabel();
   }
   private held(key: string): Vessel | null {
@@ -521,6 +525,10 @@ export class Vehicles implements GameSystem, AirPocket {
     else this.board(vessel);
   }
 
+  /** Which way it is from the clamps into open water. */
+  private wayOut({ out, heading }: Berth): Vec3 {
+    return out ?? [Math.sin(heading), 0, Math.cos(heading)];
+  }
   private nearest(): Berth | null {
     const { vessel, lie } = this;
     if (!vessel) return null;
@@ -531,8 +539,9 @@ export class Vehicles implements GameSystem, AirPocket {
       const gap = Math.hypot(x - lie[0], y - lie[1], z - lie[2]);
       if (gap >= closest || !this.kit.fleet.free(berth, vessel)) continue;
       // Only from the open side. The glide in would otherwise go through the wall.
-      const along = (lie[0] - x) * Math.sin(berth.heading) + (lie[2] - z) * Math.cos(berth.heading);
-      if (along < -1.5) continue;
+      const [ox, oy, oz] = this.wayOut(berth);
+      const along = (lie[0] - x) * ox + (lie[1] - y) * oy + (lie[2] - z) * oz;
+      if (along < (berth.afloat ? BENEATH : -1.5)) continue;
       closest = gap;
       best = berth;
     }
@@ -554,6 +563,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.take(services, vessel);
     this.phase = 'boarding';
     this.aboard = false;
+    vessel.berth?.afloat?.hail(vessel);
     this.changed();
     this.cue('canopy_open', vessel.position);
   }
@@ -606,7 +616,8 @@ export class Vehicles implements GameSystem, AirPocket {
     const [yaw, pitch] = this.gaze;
     this.leaveSeat();
     this.changed();
-    if (berth) player.setDown(berth.step, berth.heading);
+    if (berth?.afloat) berth.afloat.welcome(vessel);
+    else if (berth) player.setDown(berth.step, berth.heading);
     else player.setDown(this.clearSpot(services, vessel), yaw, pitch);
     this.tell(vessel, berth ? 'docked' : 'left');
     services.bus.emit('save:requested', { reason: 'checkpoint' });
@@ -921,11 +932,8 @@ export class Vehicles implements GameSystem, AirPocket {
     if (!berth || !vessel) return;
     const t = smooth(Math.min(1, this.age / DOCKING));
     const out = 5.2;
-    const via: Vec3 = [
-      berth.at[0] + Math.sin(berth.heading) * out,
-      berth.at[1],
-      berth.at[2] + Math.cos(berth.heading) * out,
-    ];
+    const way = this.wayOut(berth);
+    const via = berth.at.map((metres, i) => metres + (way[i] ?? 0) * out) as Triple;
     for (const i of [0, 1, 2] as const)
       lie[i] = start[i] * (1 - t) ** 2 + via[i] * 2 * t * (1 - t) + berth.at[i] * t * t;
     const turned = smooth(Math.min(1, t / 0.75));
@@ -937,7 +945,8 @@ export class Vehicles implements GameSystem, AirPocket {
     this.depth += (-berth.at[1] - this.depth) * Math.min(1, dt * 4);
     if (this.age < DOCKING) return;
     vessel.berth = berth;
-    this.cue('dock_clamp', berth.at);
+    if (berth.afloat) berth.afloat.caught(vessel);
+    else this.cue('dock_clamp', berth.at);
     this.phase = 'leaving';
     this.age = 0;
   }
@@ -946,8 +955,8 @@ export class Vehicles implements GameSystem, AirPocket {
     const { berth, lie, start } = this;
     if (!berth) return;
     const t = smooth(Math.min(1, this.age / CASTING));
-    lie[0] = start[0] + Math.sin(berth.heading) * 5 * t;
-    lie[2] = start[2] + Math.cos(berth.heading) * 5 * t;
+    const way = this.wayOut(berth);
+    for (const i of [0, 1, 2] as const) lie[i] = start[i] + way[i] * 5 * t;
     this.craft.load = 0.3 * Math.sin(Math.PI * t);
     if (this.age < CASTING) return;
     this.berth = null;
@@ -1055,6 +1064,9 @@ export class Vehicles implements GameSystem, AirPocket {
       if (other === vessel && this.active) {
         root.position.copy(this.place);
         root.quaternion.copy(this.pose);
+      } else if (other.berth?.afloat) {
+        root.position.copy(other.berth.afloat.seen);
+        root.quaternion.copy(other.berth.afloat.turn);
       } else {
         // Afloat it rides the swell. Held by a dock or its own trim it does not stir.
         const afloat = !other.berth && y > -0.8 && !this.still();
@@ -1186,6 +1198,7 @@ export class Vehicles implements GameSystem, AirPocket {
       this.body?.dispose();
       this.body = null;
       this.cue('dock_call');
+      berth.afloat?.hail(vessel);
     } else {
       this.phase = 'leaving';
       this.cue('canopy_open');
@@ -1385,7 +1398,9 @@ export class Vehicles implements GameSystem, AirPocket {
     const berth = this.phase === 'piloting' && !vessel.broken ? this.nearest() : null;
     const kind = berth ? 'dock' : vessel.leak && this.paste(vessel) ? 'seal' : 'leave';
     const line = berth
-      ? 'Dock'
+      ? berth.afloat
+        ? 'Go up into the bay'
+        : 'Dock'
       : kind === 'seal'
         ? 'Seal the seam'
         : this.phase === 'piloting' && this.helpFor > 0

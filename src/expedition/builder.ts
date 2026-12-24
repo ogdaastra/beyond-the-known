@@ -41,6 +41,8 @@ import {
   type Piece,
   type Pose,
 } from './habitats';
+import { horizonParts } from './horizon-model';
+import { KEEL, TOP } from './horizon-plan';
 import type { Inventory } from './inventory';
 import { mantaParts } from './manta-model';
 import { striderParts } from './strider-model';
@@ -86,7 +88,7 @@ function hologram(): ShaderMaterial {
         float rim = pow(1.0 - abs(dot(normalize(vNormalView), normalize(vView))), 2.0);
         float scan = 0.5 + 0.5 * sin(vPlace.y * 26.0 - time * 3.0);
         float bars = step(0.5, fract((vPlace.x + vPlace.y + vPlace.z) * 2.2));
-        float body = mix(0.16 + 0.07 * scan, 0.14 + 0.34 * bars, stripes);
+        float body = mix(0.23 + 0.1 * scan, 0.14 + 0.34 * bars, stripes);
         gl_FragColor = vec4(tint * (0.7 + 0.6 * rim), body + 0.6 * rim);
         #include <colorspace_fragment>
       }`,
@@ -121,6 +123,12 @@ interface Craft {
   readonly top: number;
   readonly box: { readonly up: number; readonly half: Vec3 };
   readonly ready: string;
+  /** Seconds that the work takes, where that is longer than for everything else. */
+  readonly seconds?: number;
+  /** Sparks fly over the whole of `box`, and not only round its middle. */
+  readonly long?: boolean;
+  /** Pieces that take a while to work out. One of them is done before each frame. */
+  readonly plans?: readonly (() => unknown)[];
 }
 const crafts: Readonly<Record<string, Craft>> = {
   manta: {
@@ -150,6 +158,23 @@ const crafts: Readonly<Record<string, Craft>> = {
     box: { up: 2.95, half: [1.9, 2, 1.7] },
     ready: 'Look up at its window to climb in.',
   },
+  // Only her frame is put together like this. The rest of her is built from aboard.
+  horizon: {
+    shell: () => ({ hull: horizonParts().frame }),
+    // Most of what is under water is there at once. From the shore nobody could see it grow.
+    foot: KEEL + 1.6,
+    top: TOP,
+    box: { up: -0.9, half: [4.7, 3.2, 17.4] },
+    ready: 'Swim out to her to climb aboard.',
+    seconds: 9,
+    long: true,
+    plans: [
+      () => horizonParts().skeleton,
+      () => horizonParts().rig,
+      () => horizonParts().outrigger,
+      () => horizonParts().frame,
+    ],
+  },
 };
 function craftOf({ craft }: VehicleDefinition): Craft {
   const found = crafts[craft];
@@ -163,6 +188,10 @@ interface Assembly {
   readonly materials: Material[];
   readonly foot: number;
   readonly top: number;
+  /** Seconds that it takes. */
+  readonly span: number;
+  /** Half the width and length that sparks fly over. Null is a circle round the middle. */
+  readonly over: readonly [x: number, z: number] | null;
   /** What happens once it stands. Null while something is being taken apart. */
   readonly done: ((at: Vec3) => void) | null;
   age: number;
@@ -183,8 +212,15 @@ export class Builder implements GameSystem {
   private latch = false;
   private ghost: Group | null = null;
   private ghostShape = '';
+  /** The vehicle whose plans are being worked out, and how many of them are. */
+  private readonly drawn = { craft: '', count: 0 };
   private readonly paint = hologram();
-  private readonly mask = new MeshBasicMaterial({ colorWrite: false, fog: false });
+  /** Drawn after the sky, or there would be a hole in it wherever the preview stands against it. */
+  private readonly mask = new MeshBasicMaterial({
+    colorWrite: false,
+    fog: false,
+    transparent: true,
+  });
   private readonly works: Assembly[] = [];
   private sparks: Chips | null = null;
   private spit = 0;
@@ -434,7 +470,9 @@ export class Builder implements GameSystem {
     const { fleet } = this.kit;
     const aim = this.aim(services);
     const plan = this.slipway.stand?.(vehicle, aim) ?? fleet.propose(vehicle, aim, ground);
-    const { shell, ready, foot, top } = craftOf(vehicle);
+    const craft = craftOf(vehicle);
+    if (!this.planned(vehicle.craft, craft)) return;
+    const { shell, ready } = craft;
     const { make } = craftClass(vehicle.craft);
     const short = this.missing(vehicle.ingredients, this.stores());
     const problem = plan.problem ?? (short && `Still needs ${short}.`);
@@ -453,7 +491,7 @@ export class Builder implements GameSystem {
     for (const work of this.works.splice(0)) this.finish(work);
     const vessel = fleet.launch(plan);
     // It can be boarded once it is whole. Until then only the work is there to see.
-    this.raise(services, shell(), this.lying(plan), top, foot, (at) => {
+    this.raise(services, shell(), this.lying(plan), craft, (at) => {
       this.slipway.changed();
       this.cue('build_done', at);
       this.services?.bus.emit('ui:notification', {
@@ -465,6 +503,19 @@ export class Builder implements GameSystem {
     services.bus.emit('vehicle:changed', { vehicle: vehicleId(vehicle.id), change: 'built' });
     services.bus.emit('save:requested', { reason: 'checkpoint' });
     this.stop();
+  }
+  /** Works out one more plan, if there is one left to do. A large vehicle is not done in one frame. */
+  private planned(name: string, { plans = [] }: Craft): boolean {
+    const { drawn } = this;
+    if (drawn.craft !== name) {
+      drawn.craft = name;
+      drawn.count = 0;
+    }
+    const plan = plans[drawn.count];
+    if (!plan) return true;
+    plan();
+    drawn.count++;
+    return false;
   }
   private lying({ at, heading, tilt = [0, 0] }: Pick<Launch, 'at' | 'heading' | 'tilt'>): Matrix4 {
     return new Matrix4()
@@ -502,8 +553,7 @@ export class Builder implements GameSystem {
       services,
       this.habitats.shop.get(module.shape),
       matrix,
-      shapeOf(module.shape).top + 0.4,
-      -0.6,
+      { top: shapeOf(module.shape).top + 0.4, foot: -0.6 },
       ([x, y, z]) => {
         this.habitats.finished(home);
         this.cue('build_done', [x, y + 1, z]);
@@ -535,14 +585,14 @@ export class Builder implements GameSystem {
     services: GameServices,
     parts: Shell,
     matrix: Matrix4,
-    top: number,
-    foot: number,
+    { top, foot, seconds = BUILD_SECONDS, long, box }: Pick<Craft, 'top' | 'foot'> & Partial<Craft>,
     done: Assembly['done'],
   ): void {
     const root = new Group();
     root.name = 'assembly';
     root.matrixAutoUpdate = false;
     root.matrix.copy(matrix);
+    root.matrixWorldNeedsUpdate = true;
     const rise = { value: done ? foot : 9 };
     const materials: Material[] = [];
     const wet = services.world.sampleWater([
@@ -594,7 +644,9 @@ export class Builder implements GameSystem {
       };
       material.customProgramCacheKey = () => `assembly-${material.type}`;
     }
-    this.works.push({ root, rise, materials, foot, top, done, age: 0 });
+    const span = done ? seconds : UNDO_SECONDS;
+    const over = long && box ? ([box.half[0], box.half[2]] as const) : null;
+    this.works.push({ root, rise, materials, foot, top, span, over, done, age: 0 });
   }
 
   private assemble(dt: number): void {
@@ -602,19 +654,19 @@ export class Builder implements GameSystem {
       const work = this.works[i];
       if (!work) continue;
       work.age += dt;
-      const span = work.done ? BUILD_SECONDS : UNDO_SECONDS;
-      const t = Math.min(1, work.age / span);
+      const t = Math.min(1, work.age / work.span);
       work.rise.value = work.foot + (work.done ? t : 1 - t) * (work.top - work.foot);
       if (!this.still()) {
-        this.spit += dt * 34;
+        this.spit += dt * (work.over ? 130 : 34);
         for (; this.spit >= 1; this.spit--) {
           const angle = Math.random() * Math.PI * 2;
           const radius = Math.sqrt(work.root.children.length ? Math.random() : 0) * work.top * 0.8;
-          const at = new Vector3(
-            Math.cos(angle) * radius,
-            Math.max(work.foot + 0.6, work.rise.value),
-            Math.sin(angle) * radius,
-          ).applyMatrix4(work.root.matrix);
+          const [x, z] = work.over
+            ? [(Math.random() * 2 - 1) * work.over[0], (Math.random() * 2 - 1) * work.over[1]]
+            : [Math.cos(angle) * radius, Math.sin(angle) * radius];
+          const at = new Vector3(x, Math.max(work.foot + 0.6, work.rise.value), z).applyMatrix4(
+            work.root.matrix,
+          );
           const wet = this.services?.world.sampleWater([at.x, at.y, at.z]).submerged ?? false;
           this.sparks?.burst([at.x, at.y, at.z], 0xffb869, 1, wet, true);
         }
@@ -691,7 +743,7 @@ export class Builder implements GameSystem {
     habitats.remove(home, piece);
     this.hide();
     this.habitats.changed(home);
-    this.raise(services, shell, matrix, shapeOf(module.shape).top + 0.4, -0.6, null);
+    this.raise(services, shell, matrix, { top: shapeOf(module.shape).top + 0.4, foot: -0.6 }, null);
     const at = new Vector3().setFromMatrixPosition(matrix);
     this.cue('build_undo', [at.x, at.y + 1, at.z]);
     services.bus.emit('habitat:changed', {
@@ -745,13 +797,14 @@ export class Builder implements GameSystem {
           ? null
           : `Your pack needs room for its parts.`);
     const matrix = this.parked(vessel);
-    const { shell, foot, top } = craftOf(vessel.definition);
+    const plan = craftOf(vessel.definition);
+    const { shell } = plan;
     this.preview(craft, shell(), matrix, problem);
     if (!this.pull(`the ${vessel.name}`, parts, problem, interact, dt)) return;
     fleet.remove(vessel);
     this.hide();
     this.slipway.changed();
-    this.raise(services, shell(), matrix, top, foot, null);
+    this.raise(services, shell(), matrix, plan, null);
     this.cue('build_undo', vessel.position);
     services.bus.emit('vehicle:changed', { vehicle: vehicleId(id), change: 'removed' });
     services.bus.emit('save:requested', { reason: 'checkpoint' });

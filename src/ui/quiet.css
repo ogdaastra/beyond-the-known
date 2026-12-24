@@ -18,7 +18,8 @@
     display: none;
   }
 
-  & > .rest-veil {
+  /* The corners of the picture say that it is a camera. Which one can be seen. */
+  & > :is(.rest-veil, .ship-camera) {
     color: transparent;
   }
 

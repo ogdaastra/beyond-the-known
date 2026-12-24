@@ -338,7 +338,7 @@ export const aims: readonly Aim[] = [
           kit.handled.has('itm_skimmer') ||
           kit.handled.has('itm_long_skimmer'),
         say: () =>
-          'Build a skimmer, the Manta, the Strider or the Atlas. The wrecks hold the notes and the motors for them all.',
+          'Build a skimmer, or one of the vehicles that carry you. The wrecks hold the notes and the motors for them all.',
         lead: (sight) =>
           plate(sight, 'rcp_skimmer') ??
           plate(sight, 'veh_strider') ??

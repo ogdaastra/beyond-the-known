@@ -245,7 +245,7 @@ export async function resettle(
   const parked: Vec3[] = [];
   for (const vessel of fleet.vessels) {
     const [x, y, z] = vessel.position;
-    if (craftClass(vessel.craft).stands) {
+    if (craftClass(vessel.craft).cabin) {
       // One that walks may have been left at the bottom of the sea, and that is where it looks first.
       const found = await search([x, y, z], 4, survey, y < SUNKEN, (sx, sz) =>
         clear(sx, sz) && !parked.some((other) => Math.hypot(other[0] - sx, other[2] - sz) < 7)
@@ -263,6 +263,7 @@ export async function resettle(
       vessel.heading = yaw;
       vessel.tilt.splice(0, 2, pitch, roll);
       vessel.course = null;
+      vessel.anchor = null;
       if (vessel.piloted || vessel.aboard) ridden = found.position;
       continue;
     }

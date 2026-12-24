@@ -574,7 +574,8 @@ export class HorizonView {
     sea: { value: new Vector4() },
     front: { value: 0 },
   };
-  private readonly light = roomLight();
+  /** The light in her rooms, for whatever somebody puts into them. */
+  readonly light = roomLight();
   /** The lamps outside, which burn for reasons of their own. */
   private readonly signal = roomLight();
   private readonly hull = {

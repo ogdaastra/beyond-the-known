@@ -1,3 +1,4 @@
+import type { Quaternion, Vector3 } from 'three';
 import { z } from 'zod';
 import type { ItemAmount, ItemDefinition, Vec3, VehicleDefinition } from '../contracts';
 import { craftClass } from './crafts';
@@ -5,7 +6,7 @@ import { Inventory, type StackSize } from './inventory';
 import { FLOAT, type Traits } from './manta';
 import { Reserve } from './reserve';
 
-export const FLEET_LIMIT = 4;
+export const FLEET_LIMIT = 6;
 /** Charge from the film on the wings each second, while it floats. */
 const FILM = 0.08;
 /** Half the hull's length, span and height, in metres. */
@@ -48,6 +49,26 @@ export const vesselSchema = z.object({
     .default(null),
   /** The light in its cabin. */
   lit: z.boolean().default(true),
+  /** Stages finished, of a vessel that is built in more than one, and how far the next has come. */
+  stage: z.number().int().min(1).max(4).default(1),
+  rising: z.number().min(0).max(1).default(0),
+  /** The breakers as somebody left them, and the handle that drops them all. */
+  circuits: z
+    .object({ drive: z.boolean(), pumps: z.boolean(), house: z.boolean(), bay: z.boolean() })
+    .default({ drive: true, pumps: true, house: true, bay: true }),
+  stopped: z.boolean().default(false),
+  /** Where its anchor lies on the bottom. */
+  anchor: z.tuple([z.number(), z.number(), z.number()]).nullable().default(null),
+  /** How open each of its seams is, and metres of water on its floors. */
+  leaks: z.array(z.number().min(0).max(1)).max(12).default([]),
+  bilge: z.number().min(0).max(3).default(0),
+  /** What somebody has put up in it, by the place it stands in. */
+  decor: z.array(z.string().nullable()).max(40).default([]),
+  /** The vehicle in its bay, by number. */
+  held: z.number().int().nullable().default(null),
+  /** Its engines as they were left, from -1 to 1, and the depth it keeps along with its course. */
+  lever: z.number().min(-1).max(1).default(0),
+  keeps: z.number().min(0).default(0),
 });
 export type VesselSave = z.infer<typeof vesselSchema>;
 
@@ -94,6 +115,22 @@ export interface Berth {
   readonly power: Reserve;
   /** Just inside the hatch, at floor level. */
   readonly step: Vec3;
+  /** The way out into open water, for a berth that is not left astern. */
+  readonly out?: Vec3;
+  /**
+   * For a berth aboard something that moves: how it lies, which way is out at this moment, and who
+   * takes in the pilot of whatever it has caught. All of it is rewritten as it goes.
+   */
+  readonly afloat?: {
+    /** The middle of what is held, as it is drawn this frame. */
+    readonly seen: Vector3;
+    readonly turn: Quaternion;
+    /** It is being called in, has just been caught, or is let go. */
+    hail(vessel: Vessel): void;
+    caught(vessel: Vessel): void;
+    /** Its pilot is out of the seat, and whoever this is looks after them from here. */
+    welcome(vessel: Vessel): void;
+  };
 }
 
 /** One vehicle: where it is, what state it is in and what is aboard. */
@@ -117,6 +154,20 @@ export class Vessel {
   course: number | null = null;
   cradle: { readonly item: string; readonly charge: number } | null = null;
   lit = true;
+  /** For one that is built in stages, those that are finished, and how far the next has come. */
+  stage = 1;
+  rising = 0;
+  readonly circuits = { drive: true, pumps: true, house: true, bay: true };
+  stopped = false;
+  anchor: Vec3 | null = null;
+  readonly leaks: number[] = [];
+  bilge = 0;
+  readonly decor: (string | null)[] = [];
+  /** The number of the vehicle in its bay. */
+  held: number | null = null;
+  lever = 0;
+  /** Metres of water over its deck that it keeps along with its course. */
+  keeps = 0;
   /** What its claw holds on the way to the hold. There is always room kept for it. */
   claw: readonly ItemAmount[] = [];
 
@@ -279,13 +330,17 @@ export class Fleet {
       ? 'You are at its controls.'
       : vessel.aboard
         ? 'You are aboard it.'
-        : vessel.cradle
-          ? 'Take what is in its cradle first.'
-          : vessel.cargo.used
-            ? 'Empty its hold first.'
-            : vessel.bays.used
-              ? 'Take its modules out first.'
-              : null;
+        : vessel.stage > 1
+          ? 'It has grown too large to take apart.'
+          : vessel.held !== null
+            ? 'Launch what is in its bay first.'
+            : vessel.cradle
+              ? 'Take what is in its cradle first.'
+              : vessel.cargo.used
+                ? 'Empty its hold first.'
+                : vessel.bays.used
+                  ? 'Take its modules out first.'
+                  : null;
   }
   remove(vessel: Vessel): void {
     this.vessels.splice(this.vessels.indexOf(vessel), 1);
@@ -352,8 +407,8 @@ export class Fleet {
 
   /** Call when a vessel comes to rest: which dock holds it, and what charges it there. */
   settle(vessel: Vessel): void {
-    // What stands on the ground has somebody else to feed its cell.
-    if (craftClass(vessel.craft).stands) {
+    // Somebody else feeds the cell of anything with a cabin.
+    if (craftClass(vessel.craft).cabin) {
       vessel.power.configure(vessel.traits.cell, 0);
       return;
     }
@@ -366,7 +421,7 @@ export class Fleet {
   /** Time went by unseen, in this much daylight. Whatever stood in a dock is not counted here. */
   pass(seconds: number, light: number): void {
     for (const vessel of this.vessels) {
-      if (!craftClass(vessel.craft).stands) continue;
+      if (!craftClass(vessel.craft).cabin) continue;
       vessel.power.charge += rays(vessel.traits, light, vessel.position[1]) * seconds;
       if (vessel.cradle && vessel.charge > SPARE) vessel.cradle = { ...vessel.cradle, charge: 1 };
     }
@@ -410,6 +465,17 @@ export class Fleet {
       course: vessel.course,
       cradle: vessel.cradle && { ...vessel.cradle },
       lit: vessel.lit,
+      stage: vessel.stage,
+      rising: vessel.rising,
+      circuits: { ...vessel.circuits },
+      stopped: vessel.stopped,
+      anchor: vessel.anchor && [...vessel.anchor],
+      leaks: [...vessel.leaks],
+      bilge: vessel.bilge,
+      decor: [...vessel.decor],
+      held: vessel.held,
+      lever: vessel.lever,
+      keeps: vessel.keeps,
     }));
   }
 
@@ -434,6 +500,11 @@ export class Fleet {
       vessel.course = data.course;
       vessel.cradle = data.cradle;
       vessel.lit = data.lit;
+      const { stage, rising, stopped, anchor, bilge, held, lever, keeps } = data;
+      Object.assign(vessel, { stage, rising, stopped, anchor, bilge, held, lever, keeps });
+      Object.assign(vessel.circuits, data.circuits);
+      vessel.leaks.push(...data.leaks);
+      vessel.decor.push(...data.decor);
       this.vessels.push(vessel);
     }
   }

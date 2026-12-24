@@ -725,7 +725,9 @@
             "count": 2
           }
         ],
-        "toolTier": 2
+        "toolTier": 2,
+        "blueprint": "veh_horizon",
+        "note": "A plan of rooms along a passage: a bunk, a galley, a bench. Under them, a bay with doors in its floor."
       },
       {
         "part": "plate",

@@ -69,9 +69,9 @@ it('says why a launch cannot happen', () => {
   expect(problem(sea(-20, { blocked: () => true }))).toContain('solid');
   launched(fleet);
   expect(problem(sea())).toContain('Another vehicle');
-  for (const x of [20, 40, 60])
+  for (const x of [20, 40, 60, 80, 100])
     fleet.launch(fleet.propose(manta, { eye: [x, 1, 0], look: north.look }, sea()));
-  expect(fleet.propose(manta, { eye: [90, 1, 0], look: north.look }, sea()).problem).toContain(
+  expect(fleet.propose(manta, { eye: [130, 1, 0], look: north.look }, sea()).problem).toContain(
     'apart first',
   );
 });

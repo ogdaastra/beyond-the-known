@@ -1,6 +1,15 @@
 import { Euler, MathUtils, Quaternion, Vector3 } from 'three';
 import { SYSTEM_ORDER, type GameServices, type GameSystem } from '../contracts';
 
+/** A camera that is bolted to a craft and sees what its pilot cannot. */
+export interface Lookout {
+  readonly name: string;
+  /** Metres from the middle of the craft, in its own frame, and where it looks from there. */
+  readonly at: readonly [number, number, number];
+  readonly yaw: number;
+  readonly pitch: number;
+}
+
 /** A craft with somebody at its controls, for the view from outside. */
 export interface Outside {
   /** The middle of its body and how it lies, exactly as this frame draws it. -Z is ahead. */
@@ -13,6 +22,8 @@ export interface Outside {
   readonly look: number;
   /** It is steered by looking, so the camera stays behind the look and not behind the craft. */
   readonly aims?: boolean;
+  /** The cameras on it, in the order in which the pilot goes through them. */
+  readonly cameras?: readonly Lookout[];
 }
 
 type Triple = [number, number, number];
@@ -51,6 +62,8 @@ const SKIN = 0.45;
 const [UNDER, OVER] = [0.55, 0.15];
 /** Further than this in one frame is no journey. */
 const LEAP = 12;
+/** Radians that a camera on the craft turns after the pilot's look: round, and up and down. */
+const [PAN, TILT] = [1.1, 0.6];
 
 const solid = ['terrain', 'static'] as const;
 const DOWN = [0, -1, 0] as const;
@@ -73,6 +86,8 @@ export class ChaseView implements GameSystem {
 
   /** What the pilot last chose. It holds for whatever they fly next, until the game is closed. */
   private wanted = false;
+  /** Which of the cameras on the craft they look through, or none for the one that follows it. */
+  private through: Lookout | null = null;
   /** From 0 in the pilot's eyes to 1 all the way out. */
   private gone = 0;
   private far = 0;
@@ -132,6 +147,11 @@ export class ChaseView implements GameSystem {
     return this.far;
   }
 
+  /** The name of the camera on the craft that the picture comes from, or null. */
+  get watching(): string | null {
+    return (this.far > 0 && this.through?.name) || null;
+  }
+
   init(services: GameServices): void {
     this.services = services;
   }
@@ -160,6 +180,7 @@ export class ChaseView implements GameSystem {
     if (manned) this.craft = manned;
     const { craft } = this;
     if (!craft) return;
+    if (this.through && !craft.cameras?.includes(this.through)) this.through = null;
 
     const out = !!manned && this.wanted;
     const pace = still ? 1 : dt / SWITCH;
@@ -168,16 +189,57 @@ export class ChaseView implements GameSystem {
     // A save was read, or something else took them far away from it.
     if (!manned && craft.position.distanceTo(render.camera.position) > craft.back) this.gone = 0;
     if (this.gone > 0) {
-      this.follow(services, craft, dt, still, fresh || first);
-      this.place(services, craft, dt);
+      if (this.through) this.look(services, craft, this.through);
+      else {
+        this.follow(services, craft, dt, still, fresh || first);
+        this.place(services, craft, dt);
+      }
     } else if (this.far > 0) {
       this.far = 0;
       render.setOutside?.(null);
     }
 
     // Read last, so that a craft has a frame to change what it shows before the camera leaves.
-    if (manned && !clock.paused && input.wasPressed('outside_view')) this.wanted = !this.wanted;
+    if (manned && !clock.paused && input.wasPressed('outside_view')) this.next(manned);
     if (manned && this.wanted && this.far === 0) this.far = 1e-3;
+  }
+
+  /** From the seat to the view of the craft, through the cameras on it, and back to the seat. */
+  private next({ cameras = [] }: Outside): void {
+    const { through } = this;
+    const at = through ? cameras.indexOf(through) + 1 : 0;
+    this.through = this.wanted ? (cameras[at] ?? null) : null;
+    this.wanted = !this.wanted || this.through !== null;
+    // Between a camera and anything else the picture cuts. There is nowhere to fly.
+    if (through && !this.wanted) this.gone = 0;
+  }
+  /** Take the camera out of the pilot's eyes, to be put back once the frame is drawn. */
+  private leave({ position, quaternion, fov }: GameServices['render']['camera']): void {
+    this.eye.copy(position);
+    this.gaze.copy(quaternion);
+    this.fov = fov;
+    this.moved = true;
+  }
+  /** One of the cameras on the craft, which goes wherever it does and turns a little for the pilot. */
+  private look({ render, world }: GameServices, { position, turn }: Outside, from: Lookout): void {
+    const { camera } = render;
+    const { angles, from: spot } = this;
+    this.leave(camera);
+    this.gone = 1;
+    angles.setFromQuaternion(this.turn.copy(turn).invert().multiply(camera.quaternion), 'YXZ');
+    const round = MathUtils.clamp(angles.y, -PAN, PAN);
+    const rise = MathUtils.clamp(angles.x, -TILT, TILT);
+    camera.position
+      .set(...from.at)
+      .applyQuaternion(turn)
+      .add(position);
+    angles.set(from.pitch + rise, from.yaw + round, 0, 'YXZ');
+    camera.quaternion.copy(turn).multiply(this.turn.setFromEuler(angles));
+    camera.updateMatrixWorld();
+    this.far = Math.max(1e-3, camera.position.distanceTo(this.eye));
+    camera.position.toArray(spot);
+    const water = world.sampleWater(spot);
+    render.setOutside?.(water.around ?? (water.submerged ? water.depth : 0));
   }
 
   /** Everything about the camera that takes a moment to catch up with the craft. */
@@ -344,10 +406,7 @@ export class ChaseView implements GameSystem {
       }
     }
 
-    eye.copy(camera.position);
-    gaze.copy(camera.quaternion);
-    this.fov = camera.fov;
-    this.moved = true;
+    this.leave(camera);
     const t = smooth(this.gone);
     camera.position.copy(at);
     camera.up.copy(Y);

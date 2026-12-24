@@ -107,15 +107,18 @@ import { Decoys } from './expedition/decoys';
 import { Deposits } from './expedition/deposits';
 import { ItemFeed } from './expedition/item-feed';
 import { Outing } from './expedition/outing';
-import { HULL } from './expedition/fleet';
+import { HULL, type Vessel } from './expedition/fleet';
 import { OutingSystem } from './expedition/outing-system';
 import { KitMenu, type KitTab } from './expedition/kit-menu';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { HandTools } from './expedition/hand-tools';
+import { LabPage } from './expedition/home-benches';
+import type { Home } from './expedition/habitats';
+import { Horizons, type Shipyard } from './expedition/horizons';
+import { FurnishPage, RefitPage } from './expedition/refit-page';
 import { LivingSamples } from './expedition/samples';
 import { Atlases } from './expedition/atlases';
 import { Breath } from './expedition/breath';
-import type { Yard } from './expedition/cab';
 import { Cabs } from './expedition/cabs';
 import { enclosureAt, floorAt, homeward } from './expedition/footing';
 import { machinesOf } from './expedition/habitat-machines';
@@ -378,7 +381,7 @@ async function boot(): Promise<void> {
           vehicles?.clear();
           cabs?.clear();
           const rolling = kit.fleet.vessels.some(
-            ({ craft, piloted, aboard }) => craftClass(craft).stands && (piloted || aboard),
+            ({ craft, piloted, aboard }) => craftClass(craft).cabin && (piloted || aboard),
           );
           const kept = !rolling && ['swimming', 'diving', 'piloting'].includes(saved.mode);
           const position = await resettle(
@@ -757,7 +760,7 @@ async function boot(): Promise<void> {
     const flow = new FlowVoice();
     const space = new Space({
       within: (position) => enclosureAt(kit, position),
-      aboard: () => !!vehicles?.piloted || !!cabs?.inside,
+      aboard: () => !!vehicles?.piloted || !!cabs?.sheltered,
     });
     const machines = new MachineVoices(
       () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home)),
@@ -766,7 +769,7 @@ async function boot(): Promise<void> {
     own = new OwnSounds(
       {
         mode: () => player.movementMode,
-        floor: (feet) => (cabs?.inside ? 'deck' : floorAt(kit, feet)),
+        floor: (feet) => (cabs?.sheltered ? 'deck' : cabs?.inside ? 'plate' : floorAt(kit, feet)),
         onLadder: (feet) => !!habitats?.onLadder(feet),
         aboard,
         within: () => cabs?.within() ?? null,
@@ -859,7 +862,7 @@ async function boot(): Promise<void> {
     deposits = new Deposits(interaction, kit, still);
     salvage = new Salvage(interaction, kit, still);
     const [seams, wrecks] = [deposits, salvage];
-    const yard: Yard = {
+    const yard: Shipyard = {
       setDown: (feet, yaw, pitch) => {
         player.setDown(feet, yaw, pitch);
       },
@@ -874,7 +877,55 @@ async function boot(): Promise<void> {
       },
       still,
       away,
+      refit: (vessel) => {
+        const page = new RefitPage(kit, vessel, () => {
+          horizons.raiseNext(vessel);
+        });
+        open(aboardOf(vessel, { name: `The ${vessel.name}'s plans`, verb: 'Refit', page }), 'make');
+      },
+      furnish: (vessel, spot) => {
+        const page = new FurnishPage(kit, vessel, spot, () => {
+          horizons.altered();
+        });
+        open(aboardOf(vessel, { name: `The ${vessel.name}`, verb: 'Furnish', page }), 'make');
+      },
+      work: (vessel, at) => {
+        open(aboardOf(vessel, benches[at](vessel)), 'make');
+      },
+      journal: () => {
+        // The journal belongs to the menu, and the menu listens for its key.
+        const [code = 'KeyJ'] = services.input.bindings().journal;
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+      },
+      fly: (vessel) => {
+        vehicles?.board(vessel);
+      },
+      taken: () => {
+        vehicles?.changed();
+      },
+      watching: () => chase?.watching ?? null,
     };
+    /** Whatever is made aboard comes out of her stores, on her own power. */
+    const aboardOf = (vessel: Vessel, bench: Omit<Bench, 'storage' | 'power'>): Bench => ({
+      storage: vessel.storage,
+      power: vessel.power,
+      ...bench,
+    });
+    const benches: Record<
+      Parameters<Shipyard['work']>[1],
+      (vessel: Vessel) => Omit<Bench, 'storage' | 'power'>
+    > = {
+      galley: () => ({ name: 'Galley', verb: 'Cook', station: 'galley' }),
+      bench: () => ({ name: 'Workbench' }),
+      maker: () => ({ name: 'Fabricator' }),
+      // It asks a home for nothing but what is in its lockers, and her stores do as well.
+      laboratory: ({ storage }) => {
+        const lockers: Pick<Home, 'storage'> = { storage };
+        const page = new LabPage(kit, lockers as Home);
+        return { name: 'Laboratory', verb: 'Study', page };
+      },
+    };
+    const horizons = new Horizons(uiRoot, interaction, kit, yard);
     // Every kind of vehicle that somebody climbs into. All the rest is asked of the one they are in.
     const kinds = [
       new Striders(uiRoot, interaction, kit, yard),
@@ -882,7 +933,10 @@ async function boot(): Promise<void> {
         (eye, look, metres) => seams.prize(eye, look, metres),
         (eye, look, metres) => wrecks.prize(eye, look, metres),
       ]),
+      horizons,
     ];
+    const { habitats: places } = kit;
+    kit.fleet.berths = () => [...places.berths(), ...horizons.berths()];
     cabs = new Cabs(kinds);
     // Everything that can be flown or driven, for the view of it from outside.
     chase = new ChaseView([vehicles.outside, ...kinds.map(({ outside }) => outside)], still);
@@ -1134,7 +1188,7 @@ async function boot(): Promise<void> {
       },
     );
     /** Behind a wall, or a hull that stands still. One that moves is an animal to them. */
-    const indoors = () => !!habitats?.here() || (!!cabs?.inside && !cabs.hullAt);
+    const indoors = () => !!habitats?.here() || (!!cabs?.sheltered && !cabs.hullAt);
     const shore = new LivingLand({ ...senses, indoors });
     land = shore;
     alive = sampledHerds(sea, shore);
@@ -1189,12 +1243,14 @@ async function boot(): Promise<void> {
   }
   if (streamed) {
     const still = () => settings.values.reducedMotion;
+    const afloat = systems.find((system) => system instanceof Horizons);
     const scenery = new Scenery({
       open: [...keptOpen, ...cupPlaces.map((at) => ({ at, radius: 1.6 }))],
       built: () => [
         ...(habitats?.windows ?? []),
         // A hull has to be able to reach its clamps.
-        ...(kit?.fleet.berths() ?? []).map(({ at }) => ({ position: at, size: HULL.wide })),
+        ...(kit?.habitats.berths() ?? []).map(({ at }) => ({ position: at, size: HULL.wide })),
+        ...(afloat?.lying() ?? []),
       ],
       still,
       under: () => {
@@ -1207,7 +1263,7 @@ async function boot(): Promise<void> {
       scenery,
       new Stir({
         tops: (names, at, metres) => scenery.tops(names, at, metres),
-        indoors: () => !!habitats?.here() || !!cabs?.inside,
+        indoors: () => !!habitats?.here() || !!cabs?.sheltered,
         still,
       }),
     );
@@ -1255,6 +1311,7 @@ async function startScene(
     const scenery = systems.find((system) => system instanceof Scenery);
     const striders = systems.find((system) => system instanceof Striders);
     const atlases = systems.find((system) => system instanceof Atlases);
+    const horizons = systems.find((system) => system instanceof Horizons);
     const vehicles = systems.find((system) => system instanceof Vehicles);
     const chase = systems.find((system) => system instanceof ChaseView);
     window.__BTK__ = Object.assign(services, {
@@ -1264,6 +1321,7 @@ async function startScene(
       ...(scenery && { scenery }),
       ...(striders && { striders }),
       ...(atlases && { atlases }),
+      ...(horizons && { horizons }),
       ...(vehicles && { vehicles }),
       ...(chase && { chase }),
     });

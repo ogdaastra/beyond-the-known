@@ -155,6 +155,37 @@ export function describeModule(effects: VehicleEffects): string[] {
   return lines;
 }
 
+/** What a job needs, one row for each thing, with what is held of it and what is short. */
+export function needsList(kit: Expedition, list: readonly Ingredient[]): HTMLElement {
+  const fitted = new Set(kit.worn.values());
+  return el(
+    'ul',
+    'kit-needs',
+    ...list.map(({ item, count: needed, held }) => {
+      const definition = kit.items.get(item);
+      const met = held >= needed;
+      const row = el(
+        'li',
+        '',
+        icon(definition?.icon ?? '', definition?.tint ?? '#8899aa'),
+        el('span', '', kit.name(item)),
+        el('b', '', `${String(held)} / ${String(needed)}`),
+        el(
+          'small',
+          '',
+          met
+            ? 'have'
+            : fitted.has(item)
+              ? 'fitted, take it off first'
+              : `${String(needed - held)} missing`,
+        ),
+      );
+      row.toggleAttribute('data-met', met);
+      return row;
+    }),
+  );
+}
+
 /** The pack, the fabricator and the field guide in one native modal. */
 export class KitMenu implements GameSystem {
   readonly id = 'kit-menu';
@@ -891,37 +922,6 @@ export class KitMenu implements GameSystem {
     return [el('div', 'kit-main', list), this.recipeDetail()];
   }
 
-  private needs(list: readonly Ingredient[]): HTMLElement {
-    const { kit } = this;
-    const fitted = new Set(kit.worn.values());
-    return el(
-      'ul',
-      'kit-needs',
-      ...list.map(({ item, count: needed, held }) => {
-        const definition = kit.items.get(item);
-        const met = held >= needed;
-        const row = el(
-          'li',
-          '',
-          icon(definition?.icon ?? '', definition?.tint ?? '#8899aa'),
-          el('span', '', kit.name(item)),
-          el('b', '', `${String(held)} / ${String(needed)}`),
-          el(
-            'small',
-            '',
-            met
-              ? 'have'
-              : fitted.has(item)
-                ? 'fitted, take it off first'
-                : `${String(needed - held)} missing`,
-          ),
-        );
-        row.toggleAttribute('data-met', met);
-        return row;
-      }),
-    );
-  }
-
   private recipeDetail(): HTMLElement {
     const { kit, maker: bench } = this;
     const panel = el('aside', 'kit-detail');
@@ -942,7 +942,7 @@ export class KitMenu implements GameSystem {
       return panel;
     }
     panel.append(
-      this.needs(state.ingredients),
+      needsList(kit, state.ingredients),
       el(
         'p',
         'kit-source',
@@ -1156,7 +1156,7 @@ export class KitMenu implements GameSystem {
     const refusal = !kit.buildReach ? NO_TOOL : met ? null : reasons.materials;
     panel.append(
       ...this.about(module, facts),
-      this.needs(needs),
+      needsList(kit, needs),
       this.actions(desk, 'Place', refusal, () => {
         desk.start(module.id);
       }),
@@ -1196,8 +1196,17 @@ export class KitMenu implements GameSystem {
     const needs = kit.tally(vehicle.ingredients, stores);
     const met = needs.every(({ held, count }) => held >= count);
     const refusal = !kit.buildReach ? NO_TOOL : met ? null : reasons.materials;
+    const later = vehicle.stages?.map(({ name }) => name.toLowerCase()) ?? [];
+    if (later.length)
+      panel.append(
+        el(
+          'p',
+          'kit-hint',
+          `This is only the frame. Aboard, ${later.slice(0, -1).join(', ')} and ${later.at(-1) ?? ''} come after it.`,
+        ),
+      );
     panel.append(
-      this.needs(needs),
+      needsList(kit, needs),
       this.actions(desk, make, refusal, () => {
         desk.launch(vehicle.id);
       }),

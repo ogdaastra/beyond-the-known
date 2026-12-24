@@ -415,6 +415,8 @@ export type InputAction =
   | 'quiet'
   /** See the vehicle from outside, or from its seat again. */
   | 'outside_view'
+  /** Sound the horn of a vessel that has one. */
+  | 'horn'
   | 'pause'
   | 'debug_menu';
 

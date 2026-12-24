@@ -393,7 +393,10 @@ const dryVertex = /* glsl */ `
   void main() {
     vec2 own = vec2(position.x, position.z * 0.985 * halfAt(position.x));
     vec2 at = lie.xy + own.x * lie.zw + own.y * vec2(-lie.w, lie.z);
-    gl_Position = projectionMatrix * viewMatrix * vec4(at.x, hair, at.y, 1.0);
+    // The sea is so wide that its depth is only known roughly, and a hair is not always enough.
+    // Drawn smaller and closer by as much, this covers the same and is nearer beyond doubt.
+    vec3 seen = (viewMatrix * vec4(at.x, hair, at.y, 1.0)).xyz * 0.5;
+    gl_Position = projectionMatrix * vec4(seen, 1.0);
   }`;
 
 /** The sheets of water that her stem throws up and aside. They stand on the sea, and curl over. */
@@ -1448,7 +1451,8 @@ const standingVertex = /* glsl */ `
     vPool = step(90.0, middle);
     float slope = at.x * level.y + (at.z - (vPool > 0.5 ? ${(-(pool.fore + pool.aft) / 2).toFixed(2)} : middle)) * level.z;
     if (vPool > 0.5) at.y += clamp(slope * 0.6, -0.3, 0.3);
-    else at.y = ${FLOOR.toFixed(2)} + level.x + clamp(slope, -0.35, 0.35);
+    // A film of water on a floor has nothing to pile up with.
+    else at.y = ${FLOOR.toFixed(2)} + level.x + clamp(slope, -0.35, 0.35) * min(1.0, level.x * 6.0);
     vAt = at;
     vec4 view = modelViewMatrix * vec4(at, 1.0);
     // From the eye, as the ship lies.

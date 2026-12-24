@@ -26,9 +26,13 @@ export function floorAt({ habitats, fleet }: Expedition, [x, y, z]: Vec3): 'deck
     return 'plate';
   const found = habitats.roomAt(stood);
   if (found) return OPEN.has(habitats.module(found.piece.module).shape) ? 'plate' : 'deck';
-  const above = fleet.vessels.some(({ craft, position: [vx, vy, vz] }) => {
-    const [across, low, high] = craftClass(craft).deck;
-    return Math.hypot(x - vx, z - vz) < across && y > vy + low && y < vy + high;
+  const above = fleet.vessels.some(({ craft, heading, position: [vx, vy, vz] }) => {
+    const [across, low, high, long = across] = craftClass(craft).deck;
+    if (y < vy + low || y > vy + high) return false;
+    const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
+    const side = (x - vx) * cos - (z - vz) * sin;
+    const along = (x - vx) * sin + (z - vz) * cos;
+    return Math.hypot(side, (along * across) / long) < across;
   });
   return above ? 'plate' : null;
 }

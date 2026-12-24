@@ -22,6 +22,7 @@ export const DEFAULT_BINDINGS: Readonly<Record<InputAction, readonly string[]>> 
   build: ['KeyV'],
   quiet: ['KeyX'],
   outside_view: ['KeyT'],
+  horn: ['KeyH'],
   pause: ['Escape'],
   debug_menu: ['Backquote'],
 };

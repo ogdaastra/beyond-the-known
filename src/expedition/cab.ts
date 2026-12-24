@@ -66,7 +66,7 @@ export interface Yard {
 export interface Machine {
   readonly motion: Frame & { asleep: boolean };
   readonly view: { readonly root: Object3D; dispose(): void };
-  readonly shade: GroundShade;
+  readonly shade: Pick<GroundShade, 'update' | 'hide' | 'dispose'>;
   /** Seconds until its shadow is looked at again. The sun hardly moves over one that is parked. */
   shaded: number;
   /** What makes one that stands parked solid, and lets it be used from outside. */
@@ -243,6 +243,10 @@ export abstract class Cab<M extends Machine = Machine> {
   get inside(): boolean {
     return this.phase !== 'none' && this.room !== null;
   }
+  /** Out in the weather, although they are aboard. */
+  get outdoors(): boolean {
+    return false;
+  }
   get driving(): boolean {
     return this.inside && !!this.room?.seated;
   }
@@ -372,6 +376,10 @@ export abstract class Cab<M extends Machine = Machine> {
     shade.update(this.spot, quaternion, sky, (x, z, below) => world.heightAt(x, z, below));
   }
 
+  /** Whether it lies still enough for a cable from somebody's home. */
+  protected moored({ motion }: M): boolean {
+    return motion.asleep;
+  }
   /** Daylight on the film, and power from a home close by. */
   protected feed({ world, sky }: GameServices, dt: number, daylight: number): void {
     // Somebody slept. The cable was in all that time.
@@ -387,7 +395,7 @@ export abstract class Cab<M extends Machine = Machine> {
         machine.lookIn = 1.5;
         machine.sky = world.groundAt?.(x, z, y + 0.5)?.open ?? 1;
         const before = machine.fed;
-        machine.fed = motion.asleep ? this.yard.grid([x, y, z]) : null;
+        machine.fed = this.moored(machine) ? this.yard.grid([x, y, z]) : null;
         if (machine.fed && !before && vessel === this.vessel && vessel.charge < 1)
           this.warn(
             'cable',

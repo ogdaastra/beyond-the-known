@@ -9,6 +9,7 @@ type Kind = Pick<
   | 'craft'
   | 'aboard'
   | 'inside'
+  | 'outdoors'
   | 'driving'
   | 'hands'
   | 'hullAt'
@@ -46,6 +47,10 @@ export class Cabs {
   }
   get inside(): boolean {
     return this.now?.inside ?? false;
+  }
+  /** Inside it and out of the weather. Not everybody who is aboard is under a roof. */
+  get sheltered(): boolean {
+    return this.inside && !this.now?.outdoors;
   }
   /** The one that they are at the controls of. */
   get driven(): Vessel | null {
