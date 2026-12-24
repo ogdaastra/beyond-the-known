@@ -1,9 +1,9 @@
 import { expect, test } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
-import type { OpenLife } from '../../src/wildlife';
+import type { GiantLife, OpenLife } from '../../src/wildlife';
 import { drawLess, enter, face, grounds, prompt } from './field';
 
-type Host = Window & { __BTK__?: GameServices & { openLife?: OpenLife } };
+type Host = Window & { __BTK__?: GameServices & { openLife?: OpenLife; giantLife?: GiantLife } };
 
 test('the open sea has animals in it, and one of them can be scanned', async ({ page }) => {
   const errors: string[] = [];
@@ -59,5 +59,30 @@ test('the open sea has animals in it, and one of them can be scanned', async ({ 
     )
     .toBe(true);
   await page.keyboard.up('q');
+
+  // And beside something much larger, which goes on its way.
+  const giant = () =>
+    page.evaluate(() => {
+      const [one] = (window as Host).__BTK__?.giantLife?.hoopbacks ?? [];
+      if (!one) throw new Error('No giant');
+      const drawn: boolean[] = [];
+      (window as Host).__BTK__?.render.scene.traverse(({ name, visible }) => {
+        if (name === 'giant-hoopback') drawn.push(visible);
+      });
+      return { at: [...one.position] as Vec3, drawn };
+    });
+  const { at: before, drawn } = await giant();
+  expect(drawn).toHaveLength(3);
+  await face(page, [before[0] + 9, before[1] + 2, before[2] + 9], before);
+  await expect.poll(async () => (await giant()).drawn[0], { timeout: 20000 }).toBe(true);
+  await expect
+    .poll(
+      async () => {
+        const { at: now } = await giant();
+        return Math.hypot(now[0] - before[0], now[2] - before[2]);
+      },
+      { timeout: 40000 },
+    )
+    .toBeGreaterThan(1);
   expect(errors).toEqual([]);
 });

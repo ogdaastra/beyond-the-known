@@ -2,6 +2,7 @@ export { CityLife, type CityAir } from './city-life';
 export type { Deep } from './deep';
 export { DeepLife, type DeepSenses } from './deep-life';
 export { FarLife } from './far-life';
+export { GiantLife } from './giant-life';
 export { LivingSea, type Senses } from './living-sea';
 export { OpenLife } from './open-life';
 export { drifters } from './pod';

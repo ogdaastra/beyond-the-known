@@ -32,6 +32,7 @@ const ON_THE_BED = [
   'circles_at_night',
   'mows_beds',
   'clears_falls',
+  'rears_up',
 ];
 
 const read = <T>(folder: string): T[] =>

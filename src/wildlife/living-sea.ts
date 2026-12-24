@@ -18,6 +18,7 @@ import type { CityHabit } from './city-bodies';
 import { colossus, fan, glint, lancer, warden, wick } from './bodies';
 import { Colossus, SPACING } from './colossus';
 import type { DeepHabit } from './deep-bodies';
+import type { GiantHabit } from './giant-bodies';
 import type { OpenHabit } from './open-bodies';
 import type { FarHabit } from './far-bodies';
 import { Herd, type Look } from './herd';
@@ -88,7 +89,7 @@ const UNDER = 335;
 
 type SeaHabit = Exclude<
   CreatureHabit,
-  LandHabit | CityHabit | FarHabit | DeepHabit | OpenHabit | 'veils'
+  LandHabit | CityHabit | FarHabit | DeepHabit | OpenHabit | GiantHabit | 'veils'
 >;
 
 const skins: Readonly<Record<SeaHabit, Look>> = {

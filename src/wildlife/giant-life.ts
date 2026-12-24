@@ -1,0 +1,513 @@
+import {
+  Mesh,
+  Vector3,
+  type BufferGeometry,
+  type IUniform,
+  type MeshStandardMaterial,
+} from 'three';
+import {
+  SYSTEM_ORDER,
+  type CreatureDefinition,
+  type GameServices,
+  type GameSystem,
+  type Unsubscribe,
+  type Vec3,
+} from '../contracts';
+import { shoved, type Ball } from './bulk';
+import { Cast, type Part } from './cast';
+import { Cleftjaw } from './cleftjaw';
+import { burrowLook, giantLooks, HEAD_UP, LEGS, TALL, type GiantHabit } from './giant-bodies';
+import type { Herd, Look } from './herd';
+import { Hoopback } from './hoopback';
+import { chance, flat } from './land';
+import type { LivingSea, Senses } from './living-sea';
+import { lay, Overcast } from './overcast';
+import { STROKE as CYCLE } from './pod';
+import { Round, type Point } from './round';
+import { apart, pose, type Sea } from './sea';
+import { enliven, JOINTS } from './skin';
+import { Stoop } from './stoop';
+import type { Temper } from './temper';
+import { Underhill } from './underhill';
+import { Attention } from './vigil';
+
+const { cos, exp, hypot, max, min, sin } = Math;
+type Grown = CreatureDefinition & { readonly habit: GiantHabit };
+
+/** How far off each can be scanned, in metres. */
+const reach: Readonly<Record<GiantHabit, number>> = {
+  walks_shelf: 40,
+  soars_under: 45,
+  haunts_walls: 40,
+  rears_up: 13,
+  breathes_slowly: 34,
+};
+/** How many of them share one round, spread evenly along it. */
+const WALKERS = 3;
+const FLIERS = 2;
+/** Further off than this nothing of it is drawn. */
+const SEEN = 125;
+const MINDS = { haunts_walls: 130, rears_up: 60 } as const;
+/** Within this many metres, a kind that keeps its ground is something to worry about. */
+const THREAT = { haunts_walls: 60, rears_up: 14 } as const;
+const jaw: readonly Part[] = [
+  [0, 0.5, 0.45],
+  [0.2, HEAD_UP, 0.45],
+];
+
+/** One large body, with numbers of its own for the graphics card to lay it out by. */
+class Body<Laid extends Record<string, IUniform>> {
+  readonly mesh: Mesh<BufferGeometry, MeshStandardMaterial>;
+
+  constructor(
+    private readonly render: GameServices['render'],
+    look: Look,
+    readonly laid: Laid,
+    time: { value: number },
+  ) {
+    this.mesh = new Mesh(look.body(), look.material?.());
+    this.mesh.name = look.name;
+    this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
+    this.mesh.matrixAutoUpdate = false;
+    render.add(this.mesh, 'world');
+    enliven(this.mesh.material, { ...look.hide, uniforms: laid }, time);
+  }
+
+  dispose(): void {
+    this.render.remove(this.mesh);
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+  }
+}
+
+const spine = () => ({ value: Array.from({ length: JOINTS }, () => new Vector3()) });
+const feet = () => ({
+  skinFeet: { value: Array.from({ length: LEGS }, () => new Vector3()) },
+  skinBeat: { value: 0 },
+  skinSeam: { value: 0 },
+  skinSweep: { value: 0 },
+});
+const hunter = () => ({
+  skinSpine: spine(),
+  ...{ skinBeat: { value: 0 }, skinFold: { value: 0 }, skinGape: { value: 0 } },
+  ...{ skinRun: { value: 0 }, skinAnger: { value: 0 } },
+});
+const sleeper = () => ({
+  skinSpine: spine(),
+  ...{ skinBeat: { value: 0 }, skinBreath: { value: 0 }, skinWake: { value: 0 } },
+});
+
+/** Whatever is large, and whatever is dangerous, in the open sea of the older regions. */
+export class GiantLife implements GameSystem {
+  readonly id = 'giant-life';
+  /** After the small ones, who are told every frame where all of these are. */
+  readonly order = SYSTEM_ORDER.gameplay;
+  readonly hoopbacks: Hoopback[] = [];
+  readonly overcasts: Overcast[] = [];
+  readonly stoops: Stoop[] = [];
+  readonly cleftjaws: Cleftjaw[] = [];
+  underhill: Underhill | null = null;
+  private readonly walking: Body<ReturnType<typeof feet>>[] = [];
+  private hunting: Body<ReturnType<typeof hunter>> | null = null;
+  private sleeping: Body<ReturnType<typeof sleeper>> | null = null;
+  private burrows: Herd | null = null;
+  private services: GameServices | null = null;
+  private cast: Cast<GiantHabit> | null = null;
+  private readonly off: Unsubscribe[] = [];
+  private readonly sea: Sea;
+  private readonly names = new Map<GiantHabit, string>();
+  private readonly shove: Point = [0, 0, 0];
+  private readonly spot: Point = [0, 0, 0];
+  private readonly last = new Map<string, number>();
+  private shading = false;
+  private readonly shade: [Point, Point, Point] = [
+    [0, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0],
+  ];
+  private readonly attention = new Attention('sea', (news) => {
+    this.services?.bus.emit('wildlife:attention', news);
+  });
+
+  constructor(
+    private readonly senses: Pick<Senses, 'watch' | 'struck'>,
+    private readonly living: LivingSea,
+  ) {
+    this.sea = living.sea;
+  }
+
+  init(services: GameServices): void {
+    if (this.services) throw new Error('The giants are already here');
+    this.services = services;
+    this.cast = new Cast(services, this.senses, reach);
+    const { content, bus, world } = services;
+    const blooms = content.bundle.creatures
+      .filter(({ habit }) => habit === 'blooms')
+      .flatMap(({ grounds = [] }) => grounds.map(({ at }) => at));
+    for (const one of content.bundle.creatures)
+      if (one.habit && one.habit in reach && !one.deprecated)
+        this.people(one as Grown, services, blooms);
+    this.off.push(
+      bus.on('save:loaded', () => {
+        for (const one of [...this.hoopbacks, ...this.stoops, ...this.cleftjaws]) one.reset();
+        this.shove.fill(0);
+      }),
+    );
+    if (world.addWaterMover) this.off.push(world.addWaterMover((at, out) => this.flow(at, out)));
+  }
+
+  private people(one: Grown, { render }: GameServices, blooms: readonly Vec3[]): void {
+    const { cast } = this;
+    if (!cast) return;
+    const { habit, grounds = [], round: marks } = one;
+    const { time } = cast;
+    this.names.set(habit, one.name);
+    if (marks) {
+      const round = new Round(marks);
+      if (habit === 'walks_shelf')
+        for (let i = 0; i < WALKERS; i++) {
+          this.hoopbacks.push(new Hoopback(round, (i * round.length) / WALKERS));
+          this.walking.push(new Body(render, giantLooks.walks_shelf, feet(), time));
+        }
+      if (habit === 'soars_under') {
+        for (let i = 0; i < FLIERS; i++)
+          this.overcasts.push(new Overcast(round, (i * round.length) / FLIERS, blooms));
+        cast.draw(habit, giantLooks.soars_under, FLIERS);
+      }
+      if (habit === 'breathes_slowly') {
+        this.underhill = new Underhill(round);
+        this.sleeping = new Body(render, giantLooks.breathes_slowly, sleeper(), time);
+      }
+    } else if (habit === 'haunts_walls') {
+      grounds.forEach((ground, i) => this.stoops.push(new Stoop(ground, i)));
+      this.hunting = new Body(render, giantLooks.haunts_walls, hunter(), time);
+    } else if (habit === 'rears_up') {
+      grounds.forEach((ground, i) => this.cleftjaws.push(new Cleftjaw(ground, i)));
+      cast.draw(habit, giantLooks.rears_up, grounds.length);
+      this.burrows = cast.crowd(burrowLook, grounds.length);
+    }
+    cast.offer(habit, one);
+  }
+
+  /** How much the nearest one that minds somebody being there means it, from 0 to 1. */
+  get menace(): number {
+    let most = 0;
+    const { position } = this.sea.visitor;
+    const all = [
+      ...this.stoops.map(({ temper, rover }) => [temper, rover.position, 'haunts_walls'] as const),
+      ...this.cleftjaws.map(({ temper, home }) => [temper, home, 'rears_up'] as const),
+    ];
+    for (const [{ mood }, at, habit] of all) {
+      const level = mood === 'striking' ? 1 : mood === 'warning' ? 0.7 : 0;
+      if (level > most && apart(at, position) < THREAT[habit]) most = level;
+    }
+    return most;
+  }
+
+  /** Metres to the nearest of those that mean no harm. */
+  get far(): number {
+    return min(
+      this.underhill?.far ?? Infinity,
+      ...[...this.hoopbacks, ...this.overcasts].map(({ far }) => far),
+    );
+  }
+
+  /** The water that they move, and the shove from a blow. */
+  private flow(at: Vec3, out: Point): boolean {
+    out.fill(0);
+    let moved = false;
+    const by = (far: number, balls: Iterable<Ball>, way: Vec3, speed: number) => {
+      if (!moved && far < 40) moved = shoved(at, balls, way, speed, out);
+    };
+    for (const one of this.hoopbacks) by(one.far, one.balls, one.nose, one.speed);
+    for (const one of this.overcasts) by(one.far, one.balls, one.nose, 3);
+    // Not in the moment that it strikes, or it would push away what it is falling on.
+    for (const { far, balls, rover, temper } of this.stoops)
+      if (temper.mood !== 'striking') by(far, balls, rover.nose, rover.speed);
+    if (this.underhill) by(this.underhill.far, this.underhill.balls, this.underhill.way, 1.2);
+    if (hypot(...this.shove) < 0.05) return moved;
+    for (const k of [0, 1, 2] as const) out[k] += this.shove[k];
+    return true;
+  }
+
+  /** True once in every so many seconds. */
+  private due(what: string, every: number): boolean {
+    const now = this.cast?.time.value ?? 0;
+    const last = this.last.get(what);
+    if (last !== undefined && now >= last && now - last < every) return false;
+    this.last.set(what, now);
+    return true;
+  }
+
+  update(dt: number): void {
+    const { services, cast, shove } = this;
+    if (!services || !cast || services.clock.paused) return;
+    cast.begin(dt);
+    const { clock, sky } = services;
+    const hour = sky?.seconds ?? clock.elapsed;
+    /** Seconds of this beat that are over. */
+    const at = clock.elapsed % CYCLE;
+    const slow = exp(-3.2 * dt);
+    for (const k of [0, 1, 2] as const) shove[k] *= slow;
+    this.walk(cast, dt, hour, at);
+    this.soar(services, cast, dt, hour);
+    this.sleep(cast, dt, hour, at);
+    this.attention.begin();
+    this.hunt(cast, dt);
+    this.rear(cast, dt);
+    this.attention.end(this.sea.visitor.near && this.sea.visitor.cover > 0.5);
+    cast.end();
+  }
+
+  /** Everything small gives way to these. */
+  private tell(balls: readonly Ball[], hunts: boolean): void {
+    for (const { at, girth } of balls)
+      this.living.others.push({ position: at, reach: girth + 2, hunts });
+  }
+
+  private puff([x, y, z]: Vec3, count: number, size: number, speed: number, life = 5): void {
+    for (let i = 0; i < count; i++) {
+      const turn = i * 2.4 + x;
+      const [s, c] = [sin(turn), cos(turn)];
+      const push: Vec3 = [s * speed, 0.3 * speed + 0.1, c * speed];
+      this.sea.stir('silt', [x + s * size * 0.7, y + 0.25, z + c * size * 0.7], push, size, life);
+    }
+  }
+
+  private walk(cast: Cast<GiantHabit>, dt: number, hour: number, at: number): void {
+    const { hoopbacks, walking, sea } = this;
+    const sighting = cast.sighting('walks_shelf');
+    hoopbacks.forEach((one, i) => {
+      const body = walking[i];
+      if (!body) return;
+      one.update(sea, dt, hour, at, CYCLE, cast.eye);
+      const { position: p, nose, far, balls, treads } = one;
+      const { mesh, laid } = body;
+      mesh.visible = far < SEEN;
+      if (far === Infinity) return;
+      // Each foot is heard long before there is anything to see.
+      for (const foot of treads) {
+        cast.sing('hoop_step', foot, 90);
+        if (far < 60) this.puff(foot, 7, 0.75, 0.9);
+      }
+      if (this.due(`hoop ${String(i)}`, 58)) cast.sing('hoop_call', p, 100);
+      if (far < 70) this.tell(balls, false);
+      if (!mesh.visible) return;
+      pose(mesh.matrix.elements, 0, p, 0, nose[0], nose[1], nose[2], 1);
+      mesh.matrixWorldNeedsUpdate = true;
+      const flatly = max(1e-4, hypot(nose[0], nose[2]));
+      const side: Vec3 = [nose[2] / flatly, 0, -nose[0] / flatly];
+      one.feet.forEach(({ at: foot, lift }, n) => {
+        // From the sea into its own frame, where the graphics card lays its legs.
+        const [x, y, z] = [foot[0] - p[0], foot[1] + lift - p[1], foot[2] - p[2]];
+        const top = [-side[2] * nose[1], flatly, side[0] * nose[1]] as const;
+        laid.skinFeet.value[n]?.set(
+          x * side[0] + z * side[2],
+          x * top[0] + y * top[1] + z * top[2],
+          x * nose[0] + y * nose[1] + z * nose[2],
+        );
+        if (far < reach.walks_shelf) sighting?.consider(foot, 0.6, TALL * 0.4);
+      });
+      laid.skinBeat.value = one.beat;
+      laid.skinSeam.value = one.seam;
+      laid.skinSweep.value = one.sweep;
+      for (const { at: ball, girth } of balls) sighting?.consider(ball, girth);
+      if (one.sweep > 0.5 && far < 40 && this.due(`comb ${String(i)}`, 0.5)) {
+        const out = 2 * chance(hour * 3.1) - 1;
+        const [x, z] = [p[0] + nose[0] * 7 + side[0] * out, p[2] + nose[2] * 7 + side[2] * out];
+        const bed = sea.floor(x, z, p[1]);
+        if (bed !== null) sea.stir('silt', [x, bed + 0.2, z], [0, 0.25, 0], 0.6, 4);
+      }
+    });
+  }
+
+  private soar(
+    { render, sky }: GameServices,
+    cast: Cast<GiantHabit>,
+    dt: number,
+    hour: number,
+  ): void {
+    const { overcasts, sea, spot } = this;
+    const herd = cast.herd('soars_under');
+    const sighting = cast.sighting('soars_under');
+    let shown = 0;
+    let over: Overcast | null = null;
+    overcasts.forEach((one, i) => {
+      one.update(sea, dt, hour, cast.eye);
+      const { far, position: p } = one;
+      if (far === Infinity || !herd) return;
+      if (this.due(`over ${String(i)}`, 74)) cast.sing('over_call', p, 120);
+      if (far < 80) this.tell(one.balls, false);
+      if (!over || far < over.far) over = one;
+      if (far > SEEN) return;
+      lay(herd.matrices, shown, p, one.nose, one.top);
+      herd.live.setXYZ(shown++, one.beat, 0.12 + 0.95 * sea.dark, one.feeds);
+      for (const { at, girth } of one.balls) sighting?.consider(at, girth);
+      if (one.feeds > 0.5 && far < 60 && this.due(`feed ${String(i)}`, 0.12)) {
+        const a = hour * 7;
+        for (const k of [0, 1, 2] as const) spot[k] = p[k] + one.nose[k] * 3 + 1.8 * sin(a + k * 2);
+        sea.stir('spark', spot, [0.2 * sin(a), 0.2, 0.2 * cos(a)], 0.05, 2.5);
+      }
+    });
+    herd?.show(shown);
+    // Before anybody sees it, it gets dark.
+    const near = over as Overcast | null;
+    const shades = !!near && near.far < 70 && sea.dark < 0.95;
+    if (near && shades) {
+      if (near.shades(cast.eye) > 0.5) cast.sing('over_shade', near.position, 90);
+      const sun = sky?.sun ?? [0, 1, 0];
+      const fall = min(14, max(0, near.position[1] - cast.eye[1]) + 4);
+      const slant = (fall * 0.55) / max(0.6, sun[1]);
+      const { shade } = this;
+      near.across.forEach(([x, y, z], i) => {
+        const to = shade[i];
+        if (!to) return;
+        to[0] = x - sun[0] * slant;
+        to[1] = y;
+        to[2] = z - sun[2] * slant;
+      });
+      render.setSeaShade?.(shade, 3.4, 0.66 * (1 - sea.dark));
+    } else if (this.shading && !this.living.giants.some(({ far }) => far < 60))
+      render.setSeaShade?.(null);
+    this.shading = shades;
+  }
+
+  private sleep(cast: Cast<GiantHabit>, dt: number, hour: number, at: number): void {
+    const { underhill: one, sleeping: body, sea } = this;
+    if (!one || !body) return;
+    one.update(sea, dt, hour, at, CYCLE, cast.eye);
+    const { mesh, laid } = body;
+    const { far, spine: joints, balls, act } = one;
+    mesh.visible = far < SEEN;
+    if (far === Infinity) return;
+    const nose = joints[0] ?? [0, 0, 0];
+    if (act === 'out') {
+      cast.sing('under_breath', nose, 100);
+      if (far < 50) {
+        this.puff([nose[0], nose[1] - 0.6, nose[2]], 6, 0.8, 0.7);
+        for (let i = 0; i < 10; i++) {
+          const a = i * 2.4;
+          const push: Vec3 = [0.25 * sin(a), 0.7 + 0.5 * chance(i), 0.25 * cos(a)];
+          sea.stir('pale', [nose[0] + 0.5 * sin(a), nose[1] + 0.3, nose[2]], push, 0.05, 5);
+        }
+      }
+    }
+    if (act === 'rise') {
+      cast.sing('under_rise', nose, 60);
+      for (const { at: ball, girth } of balls)
+        this.puff([ball[0], ball[1] - 1, ball[2]], 6, girth * 0.6, 1.1, 8);
+    }
+    if (one.wake > 0.2) this.tell(balls, false);
+    if (!mesh.visible) return;
+    joints.forEach((joint, i) => laid.skinSpine.value[i]?.fromArray(joint));
+    laid.skinBeat.value = one.beat;
+    laid.skinBreath.value = one.breath;
+    laid.skinWake.value = one.wake;
+    const sighting = cast.sighting('breathes_slowly');
+    for (const { at: ball, girth } of balls) sighting?.consider(ball, girth);
+  }
+
+  /** Somebody has stayed too long. Once, and then they are let go. */
+  private strike(from: Vec3, hard: number): void {
+    const { shove, sea } = this;
+    const { visitor } = sea;
+    const far = max(0.3, apart(from, visitor.position));
+    for (const k of [0, 1, 2] as const)
+      shove[k] = ((visitor.position[k] - from[k]) / far) * hard * (visitor.craft ? 0.7 : 1);
+    shove[1] = max(shove[1], 1.2);
+    this.senses.struck(visitor.craft);
+  }
+
+  /** What both of those that keep their ground have in common. */
+  private mind(
+    cast: Cast<GiantHabit>,
+    habit: 'haunts_walls' | 'rears_up',
+    temper: Temper,
+    at: Vec3,
+  ): void {
+    const { stage, notice, eased, act } = temper;
+    this.attention.consider(this.names.get(habit) ?? '', stage, notice, eased);
+    const voice = habit === 'rears_up' ? 'cleft' : 'stoop';
+    if (act === 'sign') cast.sing(`${voice}_warn`, at, 18);
+    if (act === 'rush') {
+      cast.sing(`${voice}_rush`, at, 8);
+      this.services?.bus.emit('wildlife:alarm', { position: [at[0], at[1], at[2]], metres: 20 });
+    }
+    if (act === 'strike') cast.sing(`${voice}_strike`, at, 5);
+  }
+
+  private hunt(cast: Cast<GiantHabit>, dt: number): void {
+    const { stoops, hunting: body, sea } = this;
+    if (!body) return;
+    const { mesh, laid } = body;
+    mesh.visible = false;
+    for (const one of stoops) {
+      if (apart(one.home, cast.eye) > MINDS.haunts_walls) {
+        one.far = Infinity;
+        continue;
+      }
+      const { mood } = one.temper;
+      one.update(sea, dt, cast.eye);
+      const { rover, temper, spine: joints, balls } = one;
+      const { position: p } = rover;
+      this.mind(cast, 'haunts_walls', temper, p);
+      if (mood === 'calm' && temper.mood === 'wary') cast.sing('stoop_far', p, 60);
+      if (temper.act === 'strike') this.strike(p, 10);
+      this.tell(balls, true);
+      if (one.far > SEEN) continue;
+      mesh.visible = true;
+      joints.forEach((joint, i) => laid.skinSpine.value[i]?.fromArray(joint));
+      laid.skinBeat.value = one.beat;
+      laid.skinFold.value = one.fold;
+      laid.skinGape.value = one.gape;
+      laid.skinRun.value = one.run;
+      laid.skinAnger.value = one.anger;
+      const sighting = cast.sighting('haunts_walls');
+      for (const { at, girth } of balls) sighting?.consider(at, girth);
+      if (one.anger > 0.2)
+        for (const n of [2, 5, 8]) {
+          const joint = joints[n];
+          if (joint) sea.halo(joint, 3.4, 0.13 * min(1.3, one.anger));
+        }
+    }
+  }
+
+  private rear(cast: Cast<GiantHabit>, dt: number): void {
+    const { cleftjaws, sea, living, burrows } = this;
+    const herd = cast.herd('rears_up');
+    let shown = 0;
+    for (const one of cleftjaws) {
+      if (flat(one.home, cast.eye) > MINDS.rears_up) continue;
+      let fish: Vec3 | null = null;
+      let least = 12;
+      for (const { middle } of living.shoals) {
+        const far = apart(middle, one.home);
+        if (far < least) [least, fish] = [far, middle];
+      }
+      one.update(sea, dt, fish);
+      if (!one.seated) continue;
+      const { position: p, temper, head, nose, out, gape, index, size } = one;
+      this.mind(cast, 'rears_up', temper, head);
+      if (temper.act === 'rush') this.puff(p, 8, 0.6, 1.1);
+      if (temper.act === 'strike') this.strike(p, 7.5);
+      if (one.snaps) cast.sing('cleft_snap', head, 60);
+      if (temper.mood !== 'spent')
+        living.others.push({ position: head, reach: one.snaps ? 4 : 1.2, hunts: true });
+      herd?.put(shown, one, out, gape, size);
+      pose(burrows?.matrices ?? [], shown++, p, 0, sin(index), 0, cos(index), size);
+      if (gape > 0.1) sea.halo(head, 1.6, 0.35 * gape);
+      if (out > 0.2) cast.trace('rears_up', p, nose, jaw, size);
+    }
+    herd?.show(shown);
+    burrows?.show(shown);
+  }
+
+  dispose(): void {
+    for (const off of this.off.splice(0)) off();
+    if (this.shading) this.services?.render.setSeaShade?.(null);
+    this.cast?.dispose();
+    for (const body of [...this.walking.splice(0), this.hunting, this.sleeping]) body?.dispose();
+    this.hunting = this.sleeping = this.cast = this.services = this.burrows = null;
+  }
+}
