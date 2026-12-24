@@ -101,7 +101,17 @@ test('there is air under a roof, and in a bladder until it has been breathed', a
   const y = (await floor(page, bx, bz, -500)) + rope + 0.7;
   await face(page, [bx + 1.7, y - 1.8, bz + 1.4], [bx, y, bz]);
   await expect(prompt(page)).toContainText('Breathe from it');
-  await page.keyboard.press('e');
+  // A slow machine has used some of that before it can press a key, so both happen in one go here.
+  await page.evaluate(
+    async (position) => {
+      (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position });
+      for (const type of ['', 'keydown', 'keyup']) {
+        if (type) document.dispatchEvent(new KeyboardEvent(type, { code: 'KeyE', key: 'e' }));
+        for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+      }
+    },
+    [bx + 1.7, y - 1.8, bz + 1.4] as Vec3,
+  );
   await noticed(page, 'Your lungs are full');
   await pass(page, 6);
   // The sea has moved them a little by now.
