@@ -12,7 +12,7 @@ import type { Ground } from '../../../src/world/terrain/ground';
 import { Round } from '../../../src/wildlife/round';
 import { pylons } from '../../../src/world/expanse/plan';
 import { land as shape } from '../land';
-import { animals, roaming, straining, wading } from './animals';
+import { animals, roaming, STRAINED, straining, wading } from './animals';
 import { materials, type Rule, type Zone } from './materials';
 import { readLand, roll, spotAt, type Spot } from './survey';
 
@@ -211,7 +211,7 @@ function voyage(): Point[] {
 
 /** Its threads hang nine metres down, and its nose and tail swing wide of the course on a bend. */
 function trawl(): Point[] {
-  const marks = straining.map(([x, z]): Point => [x, -119, z]);
+  const marks = straining.map(([x, z]): Point => [x, STRAINED, z]);
   const course = new Round(marks);
   const at: Point = [0, 0, 0];
   let least = Infinity;

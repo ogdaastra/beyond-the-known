@@ -17,6 +17,28 @@ const sank: readonly (readonly [x0: number, z0: number, x1: number, z1: number])
   [-215, 490, 215, 768],
   [-690, 390, -500, 530],
 ];
+/** Where the bed of the sea has changed since the fifth: every drop is a slope now, with crevasses in it. */
+const sloped: typeof sank = [
+  // The deep of the north, and what goes up from it on both sides.
+  [-672, -576, 288, -256],
+  [-416, -768, 256, -576],
+  [224, -660, 400, -336],
+  // The west, from the one end to the other.
+  [-768, -480, -672, -256],
+  [-768, -256, -416, 384],
+  [-480, 192, -384, 420],
+  // Between the city and the broken coast.
+  [96, 352, 480, 768],
+  // Crevasses and holes in the shelf by themselves.
+  [-730, -665, -580, -530],
+  [-690, 570, -580, 710],
+  [-540, 400, -480, 450],
+  [-370, -240, -334, -204],
+  [435, -180, 535, -110],
+  [508, -22, 532, 2],
+  [580, -92, 604, -66],
+  [672, -94, 696, -70],
+];
 /** Metres round a point that have to be the same too, so that a large home is all on old ground. */
 const ROUND = 18;
 
@@ -25,12 +47,13 @@ const HOLES = 80;
 
 /** Whether the ground round a point is just as it was in a save from this land. */
 export function sameLand(land: number, [x, , z]: Vec3): boolean {
-  if (
-    sank.some(
+  const touches = (boxes: typeof sank) =>
+    boxes.some(
       ([x0, z0, x1, z1]) => x > x0 - ROUND && x < x1 + ROUND && z > z0 - ROUND && z < z1 + ROUND,
-    )
-  )
-    return false;
+    );
+  if (touches(sloped)) return false;
+  if (land === 5) return true;
+  if (touches(sank)) return false;
   // The third had all of the rest but the holes. The second was the third without what lies round it.
   if (land === 4) return true;
   if (land === 3) return toMouth(x, z) > HOLES;

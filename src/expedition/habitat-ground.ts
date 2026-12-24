@@ -67,8 +67,9 @@ export function keepOpen(
       const [x, y, z] = location.position;
       return [{ at: [x, z] as const, y, radius: 2.6 }];
     }),
-    ...(content.salvage ?? []).map(({ at }) => ({
+    ...(content.salvage ?? []).map(({ at, below }) => ({
       at,
+      ...(below !== undefined && { y: below }),
       radius: 3.4,
       reason: 'The equipment sled is in the way.',
     })),
@@ -85,8 +86,9 @@ export function keepOpen(
     ...(content.deposits ?? []).flatMap(({ sites, deprecated }) =>
       deprecated
         ? []
-        : sites.map(([x, z]) => ({
+        : sites.map(([x, z, , below]) => ({
             at: [x, z] as const,
+            ...(below !== undefined && { y: below }),
             radius: 0.7,
             reason: 'That would bury a gathering site.',
             under: true,

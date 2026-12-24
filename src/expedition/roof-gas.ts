@@ -165,6 +165,8 @@ function mirror(time: { value: number }): ShaderMaterial {
         float glint = pow(smoothstep(-0.3, 1.5, here), 3.0);
         vec3 colour = mix(deep, silver, under * (0.16 + 0.34 * back + 0.4 * glint)
           + (1.0 - under) * (0.05 + 0.3 * pow(1.0 - facing, 3.0) + 0.12 * glint));
+        // In the halls over the deep there is only what grows there to throw back.
+        colour *= mix(vec3(0.2, 0.42, 0.4), vec3(1.0), smoothstep(-318.0, -345.0, spot.y));
         float alpha = mix(0.86, 0.94, back) * (1.0 - smoothstep(0.97, 1.0, rim));
         #ifdef FOG_EXP2
           colour = mix(fogColor, colour, exp(-fogDensity * fogDensity * away * away));

@@ -6,7 +6,7 @@ import type { Berth } from './shape';
 export const SUNK = 1.25;
 const bed = -81.1;
 export const carrier: Berth & { readonly lines: Lines } = {
-  at: [-156, bed - SUNK, -484],
+  at: [-156, bed - SUNK, -444],
   turn: 0.79,
   roll: 0.045,
   pitch: 0.006,
@@ -18,8 +18,8 @@ export const parted = {
   /** Metres from the middle of the hull to the cut. */
   cut: 2.2,
   halves: [
-    { at: [163, -81.9, 468], turn: Math.PI / 2, roll: -0.03 },
-    { at: [165, -81.7, 467.4], turn: Math.PI / 2, roll: 0.02, pitch: -0.008 },
+    { at: [215, -82, 474], turn: Math.PI / 2, roll: -0.03 },
+    { at: [217, -81.8, 473.4], turn: Math.PI / 2, roll: 0.02, pitch: -0.008 },
   ] satisfies readonly [Berth, Berth],
 } as const;
 
@@ -53,7 +53,7 @@ export const lamps: Berth & { readonly rows: number; readonly left: number } = {
   rows: 5,
   left: 4,
 };
-export const stranger: Berth = { at: [-324, -244.5, -532], turn: 0.5 };
+export const stranger: Berth = { at: [-324, -243.6, -532], turn: 0.5 };
 /** Metres from the middle of the rings of gravel to the last of them. */
 export const level = { at: [500, -31.6, -588] as Vec3, r: 11.5 } as const;
 
@@ -72,7 +72,7 @@ export const footprints: readonly {
     radius: 9.5,
   })),
   ...[-14, -5, 5, 14].map((u) => ({
-    at: [164, 468 - u] as Vec2,
+    at: [216, 474 - u] as Vec2,
     y: -80.8,
     radius: 8,
   })),
@@ -81,6 +81,6 @@ export const footprints: readonly {
   { at: [212, -220], y: -17.1, radius: 8.5 },
   { at: [-404, 139], y: -14.4, radius: 4.5 },
   { at: [-74, 146], y: -241, radius: 7.5 },
-  { at: [-324, -532], y: -244.5, radius: 4 },
+  { at: [-324, -532], y: -243.6, radius: 4 },
   { at: [500, -588], y: -34.9, radius: 8 },
 ];
