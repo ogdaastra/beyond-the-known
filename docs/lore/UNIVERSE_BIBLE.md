@@ -502,6 +502,12 @@ through **A → B → D → C**.
   (`puz_expanse_abyssal_gate`). The stair to `the_fracture` (`puz_fracture_seam_descent`) is a dry way back
   up, and it stays shut until the gate in the deep has been opened.
 
+### 8.7 The rooms under the trench (`the_sounding`)
+
+The seventh region came after the other six, and is all under water, below the floor of the Drowned
+Expanse. None of the four revelations needs it. [THE_SOUNDING.md](THE_SOUNDING.md) holds all of it: the four
+rooms, what lives there, and what it means.
+
 ---
 
 ## 9. Revelations and optional mysteries
