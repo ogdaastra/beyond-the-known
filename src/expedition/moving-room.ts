@@ -183,7 +183,7 @@ export class MovingRoom {
     const { body } = this;
     if (this.stooped !== crouch && (body.trySetHeight?.(crouch ? STOOPED : STANDING) ?? true))
       this.stooped = crouch;
-    const pace = ((this.stooped ? STOOP : WALK) * dt) / (forward && right ? Math.SQRT2 : 1);
+    const pace = ((this.stooped ? STOOP : WALK) * dt) / Math.max(1, Math.hypot(forward, right));
     const [sin, cos] = [Math.sin(this.yaw), Math.cos(this.yaw)];
     if (body.grounded && jump) this.fall = JUMP;
     this.fall = Math.max(-30, this.fall - GRAVITY * dt);

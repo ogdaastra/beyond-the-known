@@ -1,0 +1,157 @@
+import type { GameServices } from '../../src/contracts';
+import { expect, test, type Page } from './play';
+import { menu, outfit, prompt, type Host } from './field';
+
+type Pad = Window & {
+  __PAD__?: { buttons: { pressed: boolean; value: number }[]; axes: number[] };
+};
+
+const BUTTONS = 'A B X Y LB RB LT RT View Menu LS RS Up Down Left Right'.split(' ');
+
+/** A controller in the standard layout, of which the test moves the sticks and buttons. */
+const plugIn = (page: Page) =>
+  page.addInitScript(() => {
+    const pad = {
+      ...{ id: 'Xbox', index: 0, connected: true, mapping: 'standard' },
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+      axes: [0, 0, 0, 0],
+    };
+    (window as Pad).__PAD__ = pad;
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad] });
+  });
+const hold = (page: Page, name: string, value = 1) =>
+  page.evaluate(
+    async ([at, value]) => {
+      const pad = (window as Pad).__PAD__;
+      if (!pad) throw new Error('No pad');
+      pad.buttons[at] = { pressed: value > 0, value };
+      // It is read once a frame, and what it did counts in the frame after that.
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    },
+    [BUTTONS.indexOf(name), value] as const,
+  );
+const press = async (page: Page, ...names: string[]) => {
+  for (const name of names) {
+    await hold(page, name);
+    await hold(page, name, 0);
+  }
+};
+const stick = (page: Page, side: 'left' | 'right', x: number, y: number) =>
+  page.evaluate(
+    ([at, x, y]) => {
+      (window as Pad).__PAD__?.axes.splice(at, 2, x, y);
+    },
+    [side === 'left' ? 0 : 2, x, y] as const,
+  );
+const view = (page: Page) =>
+  page.evaluate(() => {
+    const game = (window as Host).__BTK__;
+    if (!game) throw new Error('No game');
+    const { position, rotation } = game.render.camera;
+    return { x: position.x, z: position.z, yaw: rotation.y, paused: game.clock.paused };
+  });
+const focused = (page: Page) => page.locator(':focus');
+
+test('a journey starts, moves, looks and stops with nothing but a controller', async ({ page }) => {
+  await plugIn(page);
+  await page.goto('/?debug&title');
+  await page.locator('.title-screen').waitFor({ timeout: 60000 });
+  await expect(page.getByRole('button', { name: 'New game', exact: true })).toBeFocused();
+  await press(page, 'Down');
+  await expect(page.getByRole('button', { name: 'Manage saves' })).toBeFocused();
+  await expect(focused(page)).toHaveCSS('outline-style', 'solid');
+  await press(page, 'Up', 'A');
+  await expect(page.locator('.opening')).toBeVisible({ timeout: 60000 });
+  await press(page, 'B');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+
+  const start = await view(page);
+  await stick(page, 'left', 0, -1);
+  await expect
+    .poll(async () => {
+      const { x, z } = await view(page);
+      return Math.hypot(x - start.x, z - start.z);
+    })
+    .toBeGreaterThan(1);
+  await stick(page, 'left', 0, 0);
+  await stick(page, 'right', 1, 0);
+  await expect.poll(async () => (await view(page)).yaw).not.toBeCloseTo(start.yaw, 1);
+  await stick(page, 'right', 0, 0);
+
+  await press(page, 'Menu');
+  expect((await view(page)).paused).toBe(true);
+  await expect(page.getByRole('button', { name: 'Resume' })).toBeFocused();
+  // Into the settings, along a slider and back out.
+  await press(page, 'Down', 'A');
+  const speed = page.getByLabel('Controller look speed');
+  await speed.focus();
+  await press(page, 'Right', 'Right');
+  await expect(speed).toHaveValue('1.2');
+  await press(page, 'B', 'B');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  expect((await view(page)).paused).toBe(false);
+});
+
+test('two buttons trade places, and the words on the screen follow', async ({ page }) => {
+  await plugIn(page);
+  await page.goto('/?debug');
+  await page.waitForFunction(() => Boolean((window as Host).__BTK__));
+  await press(page, 'Menu');
+  const pause = page.getByRole('dialog');
+  await pause.getByRole('button', { name: 'Keybinds', exact: true }).focus();
+  await press(page, 'A');
+  await pause.getByRole('button', { name: 'Interact: controller X' }).focus();
+  await press(page, 'A', 'B');
+  await expect(pause.getByRole('button', { name: 'Interact: controller B' })).toBeFocused();
+  await expect(pause.getByRole('button', { name: 'Crouch: controller X' })).toBeVisible();
+  await expect(pause.getByRole('button', { name: 'Swim down: controller X' })).toBeVisible();
+  await expect(pause.getByRole('button', { name: 'Interact: KeyE' })).toBeVisible();
+  await press(page, 'Menu', 'Menu');
+  await expect(pause).toBeHidden();
+  const names = () =>
+    page.evaluate(() => (window as Window & { __BTK__?: GameServices }).__BTK__?.input.device);
+  expect(await names()).toBe('pad');
+  await page.keyboard.press('z');
+  expect(await names()).toBe('keys');
+});
+
+test('the wrist is worked with a controller', async ({ page }) => {
+  await plugIn(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/?debug');
+  await page.waitForFunction(() => Boolean((window as Host).__BTK__));
+  await outfit(page, {
+    pack: [
+      { item: 'itm_air_flask', count: 3 },
+      { item: 'itm_seal_paste', count: 2 },
+    ],
+  });
+  await press(page, 'View');
+  const kit = menu(page);
+  const tab = (name: string) => kit.getByRole('tab', { name });
+  await expect(tab('Pack')).toBeFocused();
+  await press(page, 'RB');
+  await expect(tab('Materials')).toHaveAttribute('aria-selected', 'true');
+  await press(page, 'LB', 'Down');
+  await expect(kit.locator('.kit-cell:focus')).toHaveCount(1);
+  await expect(focused(page)).toHaveAttribute('aria-pressed', 'true');
+  const cell = await focused(page).boundingBox();
+  await press(page, 'Right');
+  await expect(kit.locator('.kit-cell:focus')).toHaveCount(1);
+  expect((await focused(page).boundingBox())?.x).toBeGreaterThan(cell?.x ?? Infinity);
+  // A second press on what is chosen leads to what can be done with it.
+  await press(page, 'Left', 'A');
+  await expect(kit.locator('.kit-actions button:focus')).toHaveCount(1);
+  // The game goes on behind it, and the stick still walks.
+  const before = await view(page);
+  expect(before.paused).toBe(false);
+  await stick(page, 'left', 0, 1);
+  await expect.poll(async () => (await view(page)).z).not.toBeCloseTo(before.z, 1);
+  await stick(page, 'left', 0, 0);
+  await press(page, 'View');
+  await expect(kit).toBeHidden();
+  // B puts it away as well.
+  await press(page, 'View', 'B');
+  await expect(kit).toBeHidden();
+  await expect(prompt(page)).toBeHidden();
+});

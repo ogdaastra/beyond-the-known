@@ -1,0 +1,179 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { PAD_BUTTONS } from '../core';
+import { BrowserInput } from './browser-input';
+import { shape, square } from './gamepad';
+
+class Key extends Event {
+  readonly code: string;
+  constructor(type: string, { code, ...rest }: KeyboardEventInit) {
+    super(type, rest);
+    this.code = code ?? '';
+  }
+}
+beforeEach(() => vi.stubGlobal('KeyboardEvent', Key));
+afterEach(() => vi.unstubAllGlobals());
+
+/** A page with one controller on it, which the test moves and then draws a frame. */
+function setup() {
+  const clock = { frame: 0 };
+  const buttons = PAD_BUTTONS.map(() => ({ pressed: false, value: 0 }));
+  const axes = [0, 0, 0, 0];
+  const pads = [{ connected: true, mapping: 'standard', buttons, axes }];
+  let next: ((now: number) => void) | undefined;
+  let now = 0;
+  const view = Object.assign(new EventTarget(), {
+    navigator: { getGamepads: () => pads },
+    requestAnimationFrame: (run: typeof next) => {
+      next = run;
+      return 1;
+    },
+    cancelAnimationFrame: vi.fn(),
+  });
+  const dialog = Object.assign(new EventTarget(), { walk: false, hasAttribute: () => dialog.walk });
+  let open = false;
+  const doc = Object.assign(new EventTarget(), {
+    defaultView: view,
+    pointerLockElement: null,
+    activeElement: null,
+    hasFocus: () => true,
+    querySelector: () => (open ? dialog : null),
+  });
+  Object.assign(view, { document: doc });
+  const canvas = Object.assign(new EventTarget(), { ownerDocument: doc });
+  // What the page hears of the canvas, it hears by bubbling.
+  for (const type of ['keydown', 'keyup'])
+    canvas.addEventListener(type, (event) => {
+      doc.dispatchEvent(
+        new Key(type, { code: String(Reflect.get(event, 'code')), cancelable: true }),
+      );
+    });
+  Object.assign(doc, { body: canvas });
+  const menu = { wantsStick: false, press: vi.fn(() => open), scroll: vi.fn() };
+  const changed = vi.fn();
+  const input = new BrowserInput(canvas as unknown as HTMLCanvasElement, clock, { menu, changed });
+  const draw = (ms = 16) => {
+    clock.frame++;
+    next?.((now += ms));
+  };
+  const hold = (code: string, value = 1) => {
+    const at = PAD_BUTTONS.findIndex(([each]) => each === code);
+    buttons[at] = { pressed: value > 0, value };
+  };
+  const show = (now: boolean, walk = false) => {
+    open = now;
+    dialog.walk = walk;
+  };
+  return { input, axes, pads, hold, draw, show, menu, changed };
+}
+
+it('leaves a resting stick alone, and gives a corner of it both ways in full', () => {
+  expect(shape(0.1, -0.12)).toEqual([0, 0]);
+  expect(Math.hypot(...shape(0.9, 0.9))).toBeCloseTo(1);
+  const [x, y] = square(shape(0.71, 0.71));
+  expect([x, y]).toEqual([expect.closeTo(1), expect.closeTo(1)]);
+  // A thumb that is a little off is still going straight on.
+  expect(square([0.1, 1])[0]).toBe(0);
+});
+
+it('presses, holds and lets go of whatever the buttons are bound to', () => {
+  const { input, hold, draw, changed } = setup();
+  draw();
+  expect(input.device).toBe('keys');
+  hold('PadA');
+  draw();
+  expect(changed).toHaveBeenCalledWith('pad');
+  expect(input.wasPressed('jump')).toBe(true);
+  expect(input.isDown('swim_up')).toBe(true);
+  draw();
+  expect(input.wasPressed('jump')).toBe(false);
+  expect(input.isDown('jump')).toBe(true);
+  hold('PadA', 0);
+  draw();
+  expect(input.isDown('jump')).toBe(false);
+  // A trigger that is only touched is not pulled.
+  hold('PadLT', 0.2);
+  draw();
+  expect(input.isDown('scan')).toBe(false);
+  hold('PadLT', 0.9);
+  draw();
+  expect(input.isDown('scan')).toBe(true);
+});
+
+it('walks as far as the stick is pushed, and turns the view with time and not with frames', () => {
+  const { input, axes, draw } = setup();
+  draw();
+  axes[1] = -0.55;
+  draw();
+  expect(input.amount('move_forward')).toBeCloseTo(0.49, 1);
+  expect(input.amount('move_back')).toBe(0);
+  axes[2] = 1;
+  draw(10);
+  const [slow] = input.stickDelta();
+  draw(20);
+  expect(input.stickDelta()[0]).toBeCloseTo(slow * 2);
+  expect(slow).toBeCloseTo(14);
+});
+
+it('does nothing for a worn stick on a pad that nobody has picked up', () => {
+  const { input, axes, draw, changed } = setup();
+  axes[0] = 0.24;
+  axes[2] = 0.22;
+  draw();
+  draw();
+  expect(changed).not.toHaveBeenCalled();
+  expect(input.amount('move_right')).toBe(0);
+  expect(input.stickDelta()).toEqual([0, 0]);
+});
+
+it('keeps running after one click until they stand still or click again', () => {
+  const { input, axes, hold, draw } = setup();
+  const click = () => {
+    hold('PadLS');
+    draw();
+    hold('PadLS', 0);
+    draw();
+  };
+  axes[1] = -1;
+  draw();
+  click();
+  expect(input.isDown('sprint')).toBe(true);
+  click();
+  expect(input.isDown('sprint')).toBe(false);
+  click();
+  axes[1] = 0;
+  draw();
+  expect(input.isDown('sprint')).toBe(false);
+});
+
+it('leaves an open menu the buttons, and the wrist leaves the player the stick', () => {
+  const { input, axes, hold, draw, show, menu } = setup();
+  axes[1] = -1;
+  draw();
+  show(true);
+  hold('PadA');
+  hold('PadDown');
+  draw();
+  expect(menu.press).toHaveBeenCalledWith('PadA', false);
+  expect(input.isDown('jump')).toBe(false);
+  expect(input.amount('move_forward')).toBe(0);
+  for (let i = 0; i < 30; i++) draw();
+  expect(menu.press).toHaveBeenCalledWith('PadDown', true);
+  expect(menu.press).not.toHaveBeenCalledWith('PadA', true);
+  show(true, true);
+  expect(input.amount('move_forward')).toBe(1);
+  // The button that shut it does not also jump.
+  show(false);
+  draw();
+  expect(input.isDown('jump')).toBe(false);
+});
+
+it('stops the game when the only controller goes', () => {
+  const { input, pads, hold, draw } = setup();
+  hold('PadLT');
+  draw();
+  pads.length = 0;
+  draw();
+  expect(input.isDown('scan')).toBe(false);
+  expect(input.wasPressed('pause')).toBe(true);
+  expect(input.device).toBe('keys');
+});

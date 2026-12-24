@@ -88,6 +88,7 @@ import { cullTerrain } from './rendering/terrain-ranges';
 import { storyReader } from './ui/reader';
 import { attentionHud } from './ui/attention';
 import { showEnding, showOpening } from './ui/opening';
+import { PadMenus } from './ui/pad-menu';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
@@ -319,7 +320,14 @@ async function boot(): Promise<void> {
   loading(2, 'Starting physics…');
   const physics = await createRapierPhysics();
   loading(3, 'Preparing terrain…');
-  const input = new BrowserInput(canvas, clock);
+  const padMenus = new PadMenus(uiRoot);
+  const input = new BrowserInput(canvas, clock, {
+    menu: padMenus,
+    changed: (device) => {
+      document.documentElement.dataset['device'] = device;
+      bus.emit('input:device-changed', { device });
+    },
+  });
   const score = set === 'main' ? new StoryScore({ keys, air: texture }) : undefined;
   const music = score && new Music();
   if (score && music) {
@@ -796,6 +804,7 @@ async function boot(): Promise<void> {
         streamed?.dispose();
         landSkin?.dispose();
         input.dispose();
+        padMenus.dispose();
       },
     },
     ...(streamed && !orbitOnly

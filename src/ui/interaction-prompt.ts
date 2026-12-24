@@ -1,27 +1,29 @@
-import { SYSTEM_ORDER, type GameSystem, type Unsubscribe } from '../contracts';
+import { SYSTEM_ORDER, type GameEventMap, type GameSystem } from '../contracts';
+import { keyName } from '../core';
 import './interaction-prompt.css';
 
-/** Only a focused target has a prompt. Resolve the current binding on each focus change. */
+/** Only a focused target has a prompt. Resolve the current binding whenever it or the device changes. */
 export function createInteractionPrompt(root: HTMLElement): GameSystem {
   const prompt = document.createElement('div');
   prompt.className = 'interaction-prompt';
   prompt.setAttribute('role', 'status');
   prompt.hidden = true;
-  let off: Unsubscribe | undefined;
+  let off = () => {};
   return {
     id: 'interaction-prompt',
     order: SYSTEM_ORDER.ui,
     init({ bus, input }) {
       root.append(prompt);
-      off = bus.on('interaction:focus-changed', ({ verb, label, blocked, scan }) => {
+      type Focus = GameEventMap['interaction:focus-changed'];
+      const draw = ({ verb, label, blocked, scan }: Focus) => {
         const key = (action: 'scan' | 'interact', held: boolean) => {
-          const code = input.bindings()[action][0]?.replace(/^Key(?=[A-Z]$)/, '');
-          if (!code) return [];
+          const name = keyName(input, action);
+          if (!name) return [];
           const cap = document.createElement('kbd');
           const hold = document.createElement('i');
           hold.textContent = 'Hold ';
           cap.toggleAttribute('data-hold', held);
-          cap.append(...(held ? [hold] : []), code);
+          cap.append(...(held ? [hold] : []), name);
           return [cap];
         };
         const words = (text: string, after: boolean) => {
@@ -44,10 +46,23 @@ export function createInteractionPrompt(root: HTMLElement): GameSystem {
         const line = document.createElement('small');
         line.append(...second, words(scan, true));
         prompt.append(line);
-      });
+      };
+      let last: Focus | null = null;
+      const stops = [
+        bus.on('interaction:focus-changed', (focus) => {
+          last = focus;
+          draw(focus);
+        }),
+        bus.on('input:device-changed', () => {
+          if (last) draw(last);
+        }),
+      ];
+      off = () => {
+        for (const stop of stops) stop();
+      };
     },
     dispose() {
-      off?.();
+      off();
       prompt.remove();
     },
   };

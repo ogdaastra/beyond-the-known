@@ -52,7 +52,12 @@ function player(start: Vec3, onLadder?: (feet: Vec3) => boolean) {
     },
     bus: new TypedEventBus(),
     physics,
-    input: { isDown: (key) => held.has(key), wasPressed: () => false, lookDelta: () => look },
+    input: {
+      isDown: (key) => held.has(key),
+      amount: (key) => Number(held.has(key)),
+      wasPressed: () => false,
+      lookDelta: () => look,
+    },
   });
   const run = (seconds: number, each?: (feet: Vec3) => void) => {
     for (let t = 0; t < seconds; t += dt) {

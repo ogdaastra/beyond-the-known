@@ -10,6 +10,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 /** Wet ground far enough below the sea for its boulders, with nothing built on it yet. */
@@ -125,4 +126,36 @@ it('takes the solid part of a stone away with it when a room stands there, and b
   scenery.update(0);
   expect([...solids.values()].map(place)).toEqual(expect.arrayContaining(before));
   scenery.dispose();
+});
+
+it('plants what is far off between two frames, and in the frame only if there was no time for that', () => {
+  let moment: ((deadline: { timeRemaining(): number }) => void) | undefined;
+  const cancel = vi.fn();
+  vi.stubGlobal('requestIdleCallback', (work: typeof moment) => {
+    moment = work;
+    return 7;
+  });
+  vi.stubGlobal('cancelIdleCallback', cancel);
+  const { scenery } = mount('low');
+  const planted = () => scenery.plots.filter(({ grown }) => grown).length;
+  /** One frame, and how many squares were planted in it. */
+  const frame = () => {
+    const before = planted();
+    scenery.update(0);
+    return planted() - before;
+  };
+  // What is close by never waits.
+  while (!moment) expect(frame()).toBeGreaterThan(0);
+  expect(frame()).toBeGreaterThan(0);
+  const before = planted();
+  moment({ timeRemaining: () => 0.5 });
+  expect(planted()).toBe(before);
+  while (planted() === before) {
+    moment({ timeRemaining: () => 8 });
+    if (planted() === before) scenery.update(0);
+  }
+  expect(frame()).toBe(0);
+  expect(frame()).toBeGreaterThan(0);
+  scenery.dispose();
+  expect(cancel).toHaveBeenCalledWith(7);
 });
