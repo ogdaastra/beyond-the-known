@@ -187,6 +187,37 @@ export function lab(): Parts {
   };
 }
 
+/** The dish on a laboratory, and where whatever is being tried hangs over it. */
+export const dishAt = [0.08, 0.98, 0.4] as const;
+export const trialAt = [0.08, 1.2, 0.4] as const;
+
+/** Light that stands on a dish: brightest at its foot, and gone at the top. */
+export function shaft(): BufferGeometry {
+  const positions: number[] = [];
+  const colours: number[] = [];
+  const steps = 20;
+  const put = (step: number, high: boolean, inner: number) => {
+    const angle = (step / steps) * Math.PI * 2;
+    const r = (high ? 0.12 : 0.07) * inner;
+    const l = high ? 0 : 0.13;
+    positions.push(Math.cos(angle) * r, high ? 0.46 : 0, Math.sin(angle) * r);
+    colours.push(l, l, l);
+  };
+  for (const inner of [1, 0.55])
+    for (let i = 0; i < steps; i++) {
+      put(i, false, inner);
+      put(i + 1, false, inner);
+      put(i + 1, true, inner);
+      put(i, false, inner);
+      put(i + 1, true, inner);
+      put(i, true, inner);
+    }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
+  return geometry;
+}
+
 /** The middle of whatever is on show in a display case. */
 export const showAt = [-0.02, 1.32, 0] as const;
 

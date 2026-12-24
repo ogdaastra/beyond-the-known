@@ -68,6 +68,8 @@ export interface Piece {
   style?: number | undefined;
   /** The item in a display case. */
   shows?: string | undefined;
+  /** The experiment that a laboratory is working on, or has finished and not told anybody about. */
+  trial?: string | undefined;
 }
 
 const pieceSchema = z.object({
@@ -82,6 +84,7 @@ const pieceSchema = z.object({
   depth: z.number().min(0),
   style: z.number().int().min(0).max(15).optional(),
   shows: z.string().optional(),
+  trial: z.string().optional(),
 });
 const slotSchema = z
   .object({ item: z.string(), count: z.number().int().min(1).max(999) })
@@ -218,6 +221,8 @@ const facing = (side: number) => (((side % 4) + 4) % 4) + 0;
 /** Every habitat the player has built, and the rules for changing one. Holds no scene state. */
 export class Habitats {
   private sunlight = 1;
+  /** How much more any home stores than its cells are rated for. */
+  private storing = 1;
   readonly homes: Home[] = [];
   readonly modules: ReadonlyMap<string, ModuleDefinition>;
 
@@ -897,6 +902,7 @@ export class Habitats {
     const module = this.module(piece.module);
     if (home.pieces.some(({ host }) => host === piece.id)) return 'Take out what is inside first.';
     if (piece.shows) return 'Take out what is on show first.';
+    if (piece.trial) return 'See its experiment through first.';
     if (module.spaces && home.storage.used > home.storage.capacity - module.spaces)
       return 'Empty the lockers first.';
     if (shape.berth && this.docked(berthKey(home, piece)))
@@ -985,11 +991,18 @@ export class Habitats {
     this.measure(home);
   }
 
+  /** Every cell there is, and every one still to come, holds this many times its rating. */
+  improve(storing: number): void {
+    if (storing === this.storing) return;
+    this.storing = storing;
+    for (const home of this.homes) this.measure(home);
+  }
+
   private measure(home: Home): void {
     const modules = home.pieces.map((piece) => this.module(piece.module));
     const cells = modules.reduce((sum, { cell }) => sum + cell, BASE_CELL);
     const { made, used } = this.flow(home);
-    home.power.configure(cells, made - used);
+    home.power.configure(Math.round(cells * this.storing), made - used);
     home.storage.resize(modules.reduce((sum, { spaces }) => sum + spaces, 0));
   }
 

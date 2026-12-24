@@ -663,6 +663,46 @@ export const recipeDefinitionSchema = z
 export type RecipeDefinition = z.infer<typeof recipeDefinitionSchema>;
 
 /**
+ * What a laboratory at home finds out by itself while its owner is out. It never teaches a recipe:
+ * what comes of it is worked into the suit or the homes at once, for good.
+ */
+export const experimentDefinitionSchema = z
+  .object({
+    ...base,
+    name: z.string().min(1).max(32),
+    /** What is tried. */
+    description: z.string().min(1).max(220),
+    needs: z.array(itemAmountSchema).min(1).max(3),
+    /** Playtime for as long as the home has power. */
+    seconds: z.number().min(60).max(1800),
+    /** Charge drawn when it starts. */
+    power: z.number().min(0).max(60),
+    /** What was seen in the end. */
+    result: z.string().min(1).max(240),
+    /** What is better from then on, in plain words. */
+    gives: z.string().min(1).max(90),
+    /** Factors, on top of whatever is worn. */
+    effects: z
+      .object({
+        airCapacity: factor,
+        swimSpeed: factor,
+        gatherSpeed: factor,
+        insulation: factor,
+        lampMetres: factor,
+        driveSeconds: factor,
+        quiet: z.number().positive().max(1),
+        /** Charge that every home can hold. */
+        cells: factor,
+        /** How fast everything grows at home. */
+        growth: factor,
+      })
+      .partial()
+      .strict(),
+  })
+  .strict();
+export type ExperimentDefinition = z.infer<typeof experimentDefinitionSchema>;
+
+/**
  * What only one kind of tool can do, however strong the others are. Nothing that is held in the
  * hand is any use for `cutting`: that takes the arm of a machine.
  */
@@ -869,6 +909,7 @@ export const CONTENT_KINDS = {
   story: storySliceSchema,
   items: itemDefinitionSchema,
   recipes: recipeDefinitionSchema,
+  experiments: experimentDefinitionSchema,
   deposits: depositDefinitionSchema,
   salvage: salvageDefinitionSchema,
   fragments: fragmentSiteDefinitionSchema,
@@ -889,6 +930,7 @@ export interface ContentBundle {
   readonly story?: readonly StorySliceDefinition[];
   readonly items?: readonly ItemDefinition[];
   readonly recipes?: readonly RecipeDefinition[];
+  readonly experiments?: readonly ExperimentDefinition[];
   readonly deposits?: readonly DepositDefinition[];
   readonly salvage?: readonly SalvageDefinition[];
   readonly fragments?: readonly FragmentSiteDefinition[];
@@ -914,6 +956,7 @@ export function emptyContentBundle(): ContentBundle {
     story: [],
     items: [],
     recipes: [],
+    experiments: [],
     deposits: [],
     salvage: [],
     fragments: [],

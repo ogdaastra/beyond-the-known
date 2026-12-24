@@ -33,6 +33,7 @@ import { HabitatPaint, HomeView, type Glow } from './habitat-view';
 import { HomeLife, restMinutes } from './home-life';
 import { berthKey, HOME_LIMIT, type Home, type Piece, type Pose } from './habitats';
 import type { OpenBench } from './bench-menu';
+import { minutes } from './minutes';
 import type { Reserve } from './reserve';
 
 const VIEW = { low: 150, medium: 210, high: 280 } as const;
@@ -98,11 +99,6 @@ export function growthKey(home: Home, piece: Piece): string {
   return `hab:${String(home.id)}:${String(piece.id)}`;
 }
 
-const minutes = (seconds: number): string => {
-  if (seconds < 90) return `${String(Math.max(1, Math.ceil(seconds / 10) * 10))} seconds`;
-  return `${String(Math.round(seconds / 60))} minutes`;
-};
-
 /** Turns the player's habitats into places: walls, air, light, doors, and things that work. */
 export class HabitatSystem implements GameSystem, AirPocket {
   readonly id = 'habitats';
@@ -145,6 +141,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     private readonly still: () => boolean = () => false,
   ) {
     this.paint.dressing.items = kit.items;
+    this.paint.dressing.experiments = kit.experiments;
     this.veil.className = 'rest-veil';
     this.veil.hidden = true;
     this.life = new HomeLife(kit, {
@@ -159,6 +156,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       },
       now: () => this.services?.clock.elapsed ?? 0,
       left: (home, piece) => this.left(home, piece),
+      lit: (home) => this.lit(home) && !home.rationed,
       wait: (home, piece, seconds) => {
         kit.resting.set(growthKey(home, piece), (this.services?.clock.elapsed ?? 0) + seconds);
       },
@@ -582,13 +580,15 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return Math.max(0, until - (this.services?.clock.elapsed ?? 0));
   }
 
-  /** 0 just planted, 1 ready to pick. */
+  /** 0 just planted or just begun, 1 ready to pick or to look at. */
   growth(home: Home, piece: Piece): number {
-    const { grows } = this.kit.habitats.module(piece.module);
-    const until = this.kit.resting.get(growthKey(home, piece));
-    if (!grows || until === undefined) return 1;
+    const { kit } = this;
+    const { seconds } =
+      kit.habitats.module(piece.module).grows ?? kit.experiments.get(piece.trial ?? '') ?? {};
+    const until = kit.resting.get(growthKey(home, piece));
+    if (!seconds || until === undefined) return 1;
     const left = until - (this.services?.clock.elapsed ?? 0);
-    return Math.max(0, Math.min(1, 1 - left / grows.seconds));
+    return Math.max(0, Math.min(1, 1 - left / seconds));
   }
 
   private label(entry: Standing, piece: Piece): Label {
@@ -744,7 +744,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     }
     this.kit.resting.set(
       growthKey(home, piece),
-      services.clock.elapsed + this.kit.recovery(grows.yields, grows.seconds),
+      services.clock.elapsed + this.kit.ripening(grows.yields, grows.seconds),
     );
     this.cue('gather_plant', at);
     this.interactions.relabel();

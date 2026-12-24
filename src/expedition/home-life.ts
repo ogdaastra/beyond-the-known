@@ -3,6 +3,7 @@ import type { Bench, Expedition } from './expedition';
 import type { Home, Piece } from './habitats';
 import { CasePage, LabPage } from './home-benches';
 import type { OpenBench } from './bench-menu';
+import { minutes } from './minutes';
 
 /** What the fish eat, and what is scraped off the glass while they do. */
 const FEED: readonly ItemAmount[] = [{ item: 'itm_ribbon_weed', count: 2 }];
@@ -32,6 +33,8 @@ export interface Household {
   now(): number;
   /** Seconds until this one is ready again, or 0. */
   left(home: Home, piece: Piece): number;
+  /** Has it the power for more than its air? */
+  lit(home: Home): boolean;
   wait(home: Home, piece: Piece, seconds: number): void;
   sit(home: Home, seconds: number): void;
   startle(home: Home): void;
@@ -64,7 +67,7 @@ export class HomeLife {
       case 'galley':
         return 'Cook something';
       case 'lab':
-        return 'Study a material';
+        return this.progress(home, piece) ?? 'Laboratory';
       case 'vitrine':
         return piece.shows ? `On show · ${kit.name(piece.shows)}` : 'Put something on show';
       case 'armchair':
@@ -95,10 +98,7 @@ export class HomeLife {
         house.open(this.bench(home, { name: 'Galley', verb: 'Cook', station: 'galley' }), 'make');
         return true;
       case 'lab':
-        house.open(
-          this.bench(home, { name: 'Laboratory', verb: 'Study', page: new LabPage(kit, home) }),
-          'make',
-        );
+        this.study(home, piece);
         return true;
       case 'vitrine': {
         const page = new CasePage(kit, home, piece, () => {
@@ -144,6 +144,44 @@ export class HomeLife {
     what: Pick<Bench, 'name' | 'verb' | 'station' | 'page'>,
   ): Bench {
     return { storage, power, ...what };
+  }
+
+  /** How the experiment on a laboratory stands, or null when it has none. */
+  private progress(home: Home, piece: Piece): string | null {
+    const { house, kit } = this;
+    if (!kit.experiments.has(piece.trial ?? '')) return null;
+    const left = house.left(home, piece);
+    if (!left) return 'See what came of it';
+    return `Laboratory · ${house.lit(home) ? `ready in ${minutes(left)}` : 'waiting for power'}`;
+  }
+
+  /** Whoever comes back to a finished experiment sees what came of it before anything else. */
+  private study(home: Home, piece: Piece): void {
+    const { house, kit } = this;
+    const ended = kit.experiments.get(piece.trial ?? '');
+    const fresh = ended && !house.left(home, piece) ? ended : null;
+    if (fresh) {
+      piece.trial = undefined;
+      kit.conclude(fresh.id);
+      house.cue('lab_done');
+      house.altered(home);
+    }
+    const page = new LabPage(
+      kit,
+      home,
+      {
+        running: () => piece.trial ?? null,
+        left: () => house.left(home, piece),
+        lit: () => house.lit(home),
+        start: ({ id, seconds }) => {
+          piece.trial = id;
+          house.wait(home, piece, seconds);
+          house.altered(home);
+        },
+      },
+      fresh?.id,
+    );
+    house.open(this.bench(home, { name: 'Laboratory', verb: 'Study', page }), 'make');
   }
 
   private feed(home: Home, piece: Piece, at: Vec3): void {
