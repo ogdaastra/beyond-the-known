@@ -17,7 +17,7 @@ export async function readLand(near?: readonly [x: number, z: number], reach = 0
     const [, west, east, north, south] = name;
     const x = Number(east) * (west === 'w' ? -1 : 1);
     const z = Number(south) * (north === 'n' ? -1 : 1);
-    if (near && [x, z].some((n, i) => Math.abs((n + 0.5) * TILE - near[i]) > TILE / 2 + reach))
+    if (near && near.some((at, i) => Math.abs(((i ? z : x) + 0.5) * TILE - at) > TILE / 2 + reach))
       continue;
     ground.add(x, z, await readTile(gunzipSync(readFileSync(join(tiles, file))), false));
   }
