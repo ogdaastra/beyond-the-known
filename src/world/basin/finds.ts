@@ -1,5 +1,6 @@
 import type { Vec3 } from '../../contracts';
 import { Mason, type CityServices } from '../city/mason';
+import { hitbox } from '../../core/hitbox';
 import { breathing, crack, drowned, summit, tunnel } from './plan';
 import type { Pool } from './pools';
 import { old, pick } from './stone';
@@ -82,10 +83,13 @@ function buildFluting(m: Mason) {
   }
 }
 
+/** How the split lies, and half of the ground that it takes up. */
+const split = { turn: 0.24 + Math.PI / 2, half: [2.75, 0.4, 1] as Vec3 };
+
 /** A split in the living rock that goes a long way down. Two lips of stone, and the dark between. */
 function buildCrack(m: Mason) {
   const [x, y, z] = crack;
-  const turn = 0.24 + Math.PI / 2;
+  const { turn } = split;
   const lip = (s: number) => {
     const points = Array.from({ length: 9 }, (_, i) => {
       const t = (i / 8) * 2 - 1;
@@ -129,6 +133,7 @@ function buildCrack(m: Mason) {
 /** A nave of leaning ribs on the bed of the bay, with a floor in long steps down to a round pit. */
 function buildDrowned(m: Mason) {
   const [x, y, z] = drowned.at;
+  m.mark('basin_sunken_rib_arch');
   // Five pairs of ribs, each pair farther from the last in the proportion of one to two to three.
   const along = [-13, -10.4, -5.2, 2.6, 7.8];
   along.forEach((v, i) => {
@@ -171,6 +176,7 @@ function buildDrowned(m: Mason) {
     m.block([x, y - 0.32, z + v], [3.4, 0.3, 1.9], pick(v, 1, 1) > 0.5 ? old.slate : old.deep, {
       bevel: 0.08,
     });
+  m.mark('basin_submerged_vent_flute');
   // Round the pit stands a low broken wall with pipes of stone let into it.
   for (let i = 0; i < 9; i++) {
     const a = 2.1 + i * 0.26;
@@ -186,6 +192,7 @@ function buildDrowned(m: Mason) {
       7,
     );
   }
+  m.mark('basin_seabed_resonator');
   // The rim of the dish.
   for (let i = 0; i < 24; i++) {
     const a = ((i + 0.5) / 24) * Math.PI * 2;
@@ -201,9 +208,18 @@ function buildDrowned(m: Mason) {
 /** Everything small that somebody left standing outside the headland. */
 export function buildFinds(services: CityServices): () => void {
   const m = new Mason();
+  m.mark('basin_gravity_reading');
   buildUpright(m);
+  m.mark('basin_east_passage_fluting');
   buildFluting(m);
+  m.mark('basin_west_ridge_vent');
   buildCrack(m);
   buildDrowned(m);
-  return m.build('basin-stones', services);
+  const drop = m.build('basin-stones', services);
+  // Its edges are low, and the dark between them is no wider than a hand.
+  const forget = hitbox(services.physics, 'basin_west_ridge_vent', crack, split.half, split.turn);
+  return () => {
+    forget();
+    drop();
+  };
 }

@@ -649,7 +649,7 @@ export class CityLife implements GameSystem {
         pose(herd.matrices, shown, p, 0, nose[0], 0, nose[2], 0.9 + 0.2 * chance(shown * 1.7), 0);
         herd.live.setXYZ(shown++, beat, Math.min(1, speed / 2.4), one.bow);
       }
-      this.sightings.get('crosses_courts')?.consider(walker.position, 0.25, 0.45);
+      this.sightings.get('crosses_courts')?.consider(walker.position, 0.4, 0.4);
     }
     herd?.show(shown);
   }
@@ -685,7 +685,7 @@ export class CityLife implements GameSystem {
         );
         // Seen on the back, and not through the stone that it lies against.
         for (const k of [0, 1, 2] as const) spot[k] += one.out[k] * 0.25;
-        this.sightings.get('climbs_stone')?.consider(spot, 0.12);
+        this.sightings.get('climbs_stone')?.consider(spot, 0.25);
       });
     }
     herd.show(shown);
@@ -735,7 +735,7 @@ export class CityLife implements GameSystem {
           pose(herd.matrices, shown, p, 0, nose[0], nose[1], nose[2], size, -roll);
           herd.live.setXYZ(shown++, beat, Math.min(1, speed / 0.3), row.bow);
         }
-        this.sightings.get('grazes_in_line')?.consider(p, 0.7, 0.45);
+        this.sightings.get('grazes_in_line')?.consider(p, 0.95, 0.45);
       });
       const [first] = row.each;
       if (first && !row.waiting && flat(first.position, eye) < 14 && this.due('crop', 6.5))

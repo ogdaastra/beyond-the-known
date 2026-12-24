@@ -250,7 +250,7 @@ export class Wildlife implements GameSystem {
           this.interactions.register(animal.target, scan && this.scanner ? 'scan' : 'listen'),
         );
         if (scan && this.scanner)
-          this.release.push(this.scanner.register(animal.target, discoveryId(scan), true));
+          this.release.push(this.scanner.register(animal.target, discoveryId(scan)));
       }
       const assets = s.render.assets;
       if (assets) {

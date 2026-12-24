@@ -13,11 +13,17 @@ import {
 /** Something solid that is looked at is met this far short of its middle. */
 const THICK = 0.5;
 
+/** The scanner works on anything that it is pointed at within this many metres. */
+export const SCAN_REACH = 10;
+
+/** This close to the middle of a body, the look is on the body and not just beside it. */
+const DEAD_ON = 0.05;
+
 interface InteractionServices {
   clock: Pick<GameServices['clock'], 'paused' | 'frame'>;
   render: Pick<GameServices['render'], 'camera'>;
   physics: Pick<GameServices['physics'], 'raycast'>;
-  input: Pick<GameServices['input'], 'wasPressed'>;
+  input: Pick<GameServices['input'], 'wasPressed' | 'isDown'>;
   bus: Pick<GameServices['bus'], 'emit'>;
 }
 
@@ -26,7 +32,13 @@ interface Site {
   readonly radius: number;
   /** Aim point above the pivot, in metres. */
   readonly aim?: number;
-  /** Something that moves about, and must never take the focus from a place. */
+  /** Half as wide as its body is. Aiming anywhere at the body counts. */
+  readonly girth?: number;
+  /** How far away its shape can be scanned, where that is further than usual. */
+  readonly sight?: number;
+  /** Nothing new is left to scan, so its shape is only offered from close by. */
+  readonly known?: () => boolean;
+  /** Something that moves about, and takes the focus from a place only by passing in front. */
   readonly yields?: boolean;
 }
 
@@ -51,6 +63,9 @@ const solids: readonly CollisionGroup[] = ['terrain', 'static', 'dynamic', 'crea
 /** From inside a vessel, whose own hull is a dynamic body round the camera. */
 const scenery: readonly CollisionGroup[] = ['terrain', 'static', 'creature'];
 
+/** Shapes that nobody can touch, round things to scan that are not solid. See `hitbox`. */
+const volumes: readonly CollisionGroup[] = ['trigger'];
+
 export class InteractionSystem implements GameSystem {
   readonly id = 'interaction';
   readonly order = SYSTEM_ORDER.gameplay;
@@ -58,6 +73,11 @@ export class InteractionSystem implements GameSystem {
   private readonly targets = new Map<string, Target>();
   private readonly sites: Target[] = [];
   private siteDistance = Infinity;
+  /** The look goes through the body of the aimed site, not only close by it. */
+  private siteStruck = false;
+  /** How far away the shape of anything near here can be scanned. */
+  private farthest = 0;
+  private scans = 0;
   private focused: Target | null = null;
   private readonly vector = new Vector3();
   private readonly origin: [number, number, number] = [0, 0, 0];
@@ -85,7 +105,11 @@ export class InteractionSystem implements GameSystem {
     this.lastPerformedFrame = -1;
   }
 
-  /** Match the solid collider's userData. Keep the returned cleanup with its owner. */
+  /**
+   * Match the userData of its colliders: solid ones, or a `hitbox`. Something to scan is then found
+   * by looking at any part of it, from as far off as the scanner works. A site's position is only
+   * needed for what has no shape. Keep the returned cleanup with its owner.
+   */
   register(
     id: EntityId,
     verb: InteractionVerb,
@@ -96,12 +120,20 @@ export class InteractionSystem implements GameSystem {
     const target: Target = { id, verb, ...(site && { site }), ...(label && { label }) };
     if (site) this.sites.push(target);
     this.targets.set(id, target);
+    if (verb === 'scan') this.scans++;
     return () => {
       if (this.targets.get(id) !== target) return;
       this.targets.delete(id);
       if (site) this.sites.splice(this.sites.indexOf(target), 1);
+      if (verb === 'scan') this.scans--;
       if (this.focused === target) this.focus(null);
     };
+  }
+
+  /** How far off the shape of this target can be. */
+  private range({ verb, site }: Target): number {
+    if (verb !== 'scan' || site?.known?.()) return this.reach;
+    return Math.max(SCAN_REACH, this.reach, site?.radius ?? 0, site?.sight ?? 0);
   }
 
   get scanInFocus(): boolean {
@@ -131,13 +163,15 @@ export class InteractionSystem implements GameSystem {
     if (this.focused?.label) this.announce();
   }
 
-  // Non-solid landmarks have ground pivots. Aim at the first metre above the
-  // pivot with some tolerance for large silhouettes. Keep the ray solid-aware.
-  private aimedSite(): Target | null {
+  // Landmarks without a shape have ground pivots. Aim at the first metre above the pivot with some
+  // tolerance for large silhouettes. `held` is being scanned, and keeps the focus while it can.
+  private aimedSite(held: Target | null): Target | null {
     const [ox, oy, oz] = this.origin;
     const [dx, dy, dz] = this.direction;
     let best: Target | null = null;
     let nearest = Infinity;
+    this.siteStruck = false;
+    this.farthest = this.scans ? Math.max(SCAN_REACH, this.reach) : 0;
     for (let i = 0; i < this.sites.length; i++) {
       const target = this.sites[i];
       const site = target?.site;
@@ -145,28 +179,74 @@ export class InteractionSystem implements GameSystem {
       const x = site.position[0] - ox;
       const y = site.position[1] + (site.aim ?? 0.9) - oy;
       const z = site.position[2] - oz;
+      const girth = site.girth ?? 0;
       const lengthSq = x * x + y * y + z * z;
-      if (lengthSq > site.radius * site.radius) continue;
+      const range = this.range(target);
+      if (range > this.farthest && lengthSq <= range * range) this.farthest = range;
+      if (lengthSq > (site.radius + girth) ** 2) continue;
       const along = x * dx + y * dy + z * dz;
+      const offSq = lengthSq - along * along;
       const yields = !!site.yields;
-      if (best && yields && !best.site?.yields) continue;
-      if (
-        along <= 0 ||
-        (along >= nearest && yields === !!best?.site?.yields) ||
-        lengthSq - along * along > Math.min(1.21, lengthSq * 0.2)
-      )
-        continue;
+      if (target !== held) {
+        if (best && (best === held || (yields && !best.site?.yields))) continue;
+        if (along >= nearest && yields === !!best?.site?.yields) continue;
+      }
+      if (along <= 0 || offSq > Math.max(girth * girth, Math.min(1.21, lengthSq * 0.2))) continue;
       best = target;
       nearest = along;
+      this.siteStruck = offSq <= Math.max(girth, DEAD_ON) ** 2;
     }
     this.siteDistance = nearest;
     return best;
   }
 
+  /** What the look is on. */
+  private aimed(
+    { physics, input }: InteractionServices,
+    groups: readonly CollisionGroup[],
+  ): Target | null {
+    const held = this.focused?.verb === 'scan' && input.isDown('scan') ? this.focused : null;
+    let site = this.aimedSite(held);
+    const range = Math.max(this.reach, this.farthest, site ? this.siteDistance : 0);
+    const hit = physics.raycast(this.origin, this.direction, range, groups);
+    const clear = hit?.distance ?? Infinity;
+    if (site && clear < this.siteDistance - Math.max(THICK, site.site?.girth ?? 0)) site = null;
+
+    const at = (id: string | null | undefined, distance: number) => {
+      const target = id ? this.targets.get(id) : undefined;
+      return target && (target === held || distance <= this.range(target)) ? target : null;
+    };
+    const solid = at(hit?.userData, clear);
+    const seen = this.farthest
+      ? physics.raycast(this.origin, this.direction, Math.min(clear, this.farthest), volumes)
+      : null;
+    const volume = at(seen?.userData, seen?.distance ?? Infinity);
+
+    // An animal that swims past does not stop a scan, and nor does a rail in front of a find.
+    // A place that is only near the look does stop, for a find that the look is right on.
+    if (
+      held &&
+      (held === solid ||
+        held === volume ||
+        (held === site && (this.siteStruck || held.site?.yields || !(volume ?? solid))))
+    )
+      return held;
+    // A lever within reach is to be pulled, even where it is part of something to scan.
+    if (solid && solid.verb !== 'scan') return solid;
+    // From inside a shape there is always more of it. Anything else that is looked at comes first.
+    const inside = !!volume && (seen?.distance ?? 0) < 0.01;
+    const find = inside && solid ? solid : (volume ?? solid);
+    const depth = inside || !volume ? clear : (seen?.distance ?? 0);
+    return site &&
+      (!find || (this.siteStruck && this.siteDistance - (site.site?.girth ?? 0) < depth))
+      ? site
+      : find;
+  }
+
   update(): void {
     const services = this.services;
     if (!services) return;
-    const { clock, render, physics } = services;
+    const { clock, render } = services;
     const suspended = this.suspended();
     if (clock.paused || !this.targets.size || suspended === true) {
       this.focus(null);
@@ -177,12 +257,7 @@ export class InteractionSystem implements GameSystem {
     render.camera.getWorldPosition(this.vector).toArray(this.origin);
     render.camera.getWorldDirection(this.vector).toArray(this.direction);
     this.within()?.(this.origin, this.direction);
-    const site = this.aimedSite();
-    const range = site ? Math.max(this.reach, this.siteDistance) : this.reach;
-    const hit = physics.raycast(this.origin, this.direction, range, suspended ? scenery : solids);
-    const solid =
-      hit?.userData && hit.distance <= this.reach ? (this.targets.get(hit.userData) ?? null) : null;
-    const aimed = solid ?? (!hit || hit.distance >= this.siteDistance - THICK ? site : null);
+    const aimed = this.aimed(services, suspended ? scenery : solids);
     const target = suspended && aimed?.verb !== 'scan' ? null : aimed;
     this.focus(target);
     if (target && target.verb !== 'scan') this.perform(services, target);

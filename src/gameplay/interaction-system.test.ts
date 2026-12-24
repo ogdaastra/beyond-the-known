@@ -5,8 +5,12 @@ import { InteractionSystem } from './interaction-system';
 
 const a = entityId('mock_a');
 const b = entityId('mock_b');
-function hit(userData: string | null, distance = 2): RaycastHit {
-  return { userData, distance, group: 'static', point: [0, 0, -distance], normal: [0, 0, 1] };
+function hit(
+  userData: string | null,
+  distance = 2,
+  group: RaycastHit['group'] = 'static',
+): RaycastHit {
+  return { userData, distance, group, point: [0, 0, -distance], normal: [0, 0, 1] };
 }
 
 function setup(suspended = () => false) {
@@ -15,15 +19,16 @@ function setup(suspended = () => false) {
   const raycast = vi.fn<() => RaycastHit | null>(() => hit(a));
   const emit = vi.fn<(type: string, payload: unknown) => void>();
   const wasPressed = vi.fn(() => false);
+  const isDown = vi.fn(() => false);
   const system = new InteractionSystem(3, suspended);
   system.init({
     clock,
     render: { camera },
     physics: { raycast },
     bus: { emit },
-    input: { wasPressed },
+    input: { wasPressed, isDown },
   });
-  return { system, camera, clock, raycast, emit, wasPressed };
+  return { system, camera, clock, raycast, emit, wasPressed, isDown };
 }
 
 it('casts from the current world camera and excludes the player and triggers', () => {
@@ -223,4 +228,129 @@ it('never lets something that wanders past take the focus from a place', () => {
     remove[order.indexOf(a)]?.();
     system.update();
   }
+});
+
+/** What is solid in front of the camera, and what only the scanner can see. */
+function world(solid: RaycastHit | null, unseen: RaycastHit | null) {
+  return (...args: unknown[]) => {
+    const [, , range, groups] = args as [unknown, unknown, number, readonly string[]];
+    const met = groups.includes('trigger') ? unseen : solid;
+    return met && met.distance <= range ? met : null;
+  };
+}
+
+it('scans any part of a find from as far away as the scanner works, and not through rock', () => {
+  const { system, raycast, emit } = setup();
+  const focus = (target: string | null) => {
+    system.update();
+    expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', {
+      target,
+      verb: target && 'scan',
+    });
+  };
+  system.register(a, 'scan', { position: [30, 0, 30], radius: 4 });
+  system.register(b, 'use');
+  // A wall of it, solid, nowhere near the point that its page gives.
+  raycast.mockImplementation(world(hit(a, 9), null));
+  focus(a);
+  raycast.mockImplementation(world(hit(a, 11), null));
+  focus(null);
+  // A shape that nobody can bump into, with the rock behind it and then in front of it.
+  raycast.mockImplementation(world(hit(null, 9), hit(a, 8, 'trigger')));
+  focus(a);
+  raycast.mockImplementation(world(hit(null, 5), hit(a, 8, 'trigger')));
+  focus(null);
+  // What is used by hand is still only used from close by.
+  raycast.mockImplementation(world(hit(b, 4), null));
+  system.update();
+  expect(system.scanInFocus).toBe(false);
+});
+
+it('offers a lever on a find before the find, and lets go of neither during a scan', () => {
+  const { system, raycast, emit, isDown } = setup();
+  system.register(a, 'scan');
+  system.register(b, 'use');
+  raycast.mockImplementation(world(hit(b, 2), hit(a, 1, 'trigger')));
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: b, verb: 'use' });
+  raycast.mockImplementation(world(hit(null, 2), hit(a, 1, 'trigger')));
+  system.update();
+  isDown.mockReturnValue(true);
+  raycast.mockImplementation(world(hit(b, 2), hit(a, 1, 'trigger')));
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: a, verb: 'scan' });
+});
+
+it('asks for a find that is in the journal only from close by', () => {
+  const { system, raycast, isDown } = setup();
+  let known = false;
+  system.register(a, 'scan', { position: [30, 0, 30], radius: 4, known: () => known });
+  raycast.mockImplementation(world(hit(a, 8), null));
+  system.update();
+  isDown.mockReturnValue(true);
+  known = true;
+  // The scan that has just told of it goes on until the key comes up.
+  system.update();
+  expect(system.scanInFocus).toBe(true);
+  isDown.mockReturnValue(false);
+  system.update();
+  expect(system.scanInFocus).toBe(false);
+  raycast.mockImplementation(world(hit(a, 2.5), null));
+  system.update();
+  expect(system.scanInFocus).toBe(true);
+});
+
+it('sees the largest things from far away, but casts that far only near them', () => {
+  const { system, raycast, camera } = setup();
+  system.register(a, 'scan', { position: [0, 0, 0], radius: 8, sight: 200 });
+  raycast.mockImplementation(world(hit(a, 150), null));
+  camera.position.set(0, 0, 100);
+  system.update();
+  expect(system.scanInFocus).toBe(true);
+  camera.position.set(0, 0, 900);
+  raycast.mockClear();
+  system.update();
+  expect(raycast.mock.calls.every((call) => Number((call as unknown[])[2]) <= 10)).toBe(true);
+});
+
+it('takes an animal anywhere on its body, and it does not take the place of what is scanned', () => {
+  const { system, raycast, emit, isDown } = setup();
+  const animal: [number, number, number] = [1.4, 0, -6];
+  system.register(a, 'scan', { position: animal, radius: 9, aim: 0, girth: 1.5, yields: true });
+  system.register(b, 'scan');
+  raycast.mockImplementation(world(null, null));
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: a, verb: 'scan' });
+  animal[0] = 30;
+  raycast.mockImplementation(world(hit(b, 8), null));
+  system.update();
+  isDown.mockReturnValue(true);
+  animal[0] = 0;
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: b, verb: 'scan' });
+});
+
+it('goes on from a place that is only near the look to the find that is right in it', () => {
+  const { system, raycast, emit, isDown } = setup();
+  system.register(a, 'scan', { position: [0.8, 0, -4], radius: 9, aim: 0 });
+  system.register(b, 'scan');
+  raycast.mockImplementation(world(null, null));
+  isDown.mockReturnValue(true);
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: a, verb: 'scan' });
+  raycast.mockImplementation(world(hit(b, 6), null));
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: b, verb: 'scan' });
+});
+
+it('looks out of a shape that the eye is in, at a find on the far side', () => {
+  const { system, raycast, emit } = setup();
+  system.register(a, 'scan');
+  system.register(b, 'scan');
+  raycast.mockImplementation(world(hit(null, 6), hit(a, 0, 'trigger')));
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: a, verb: 'scan' });
+  raycast.mockImplementation(world(hit(b, 6), hit(a, 0, 'trigger')));
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: b, verb: 'scan' });
 });

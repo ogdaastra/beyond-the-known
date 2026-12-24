@@ -19,6 +19,7 @@ import { Herd } from './herd';
 import { Flock, type Kite } from './kite';
 import { chance, flat, OVERHEAD, type Ground, type Land, type LandHabit } from './land';
 import { looks } from './land-bodies';
+import { hitbox } from '../core/hitbox';
 import type { Senses as SeaSenses } from './living-sea';
 import { Lines, Marks } from './marks';
 import { Motes } from './motes';
@@ -71,6 +72,9 @@ const WASHED = 70;
 const OLD_PRINTS = 'basin_night_prints';
 /** Which way they lead: out of the cave, and into the water. */
 const SEAWARD = 3;
+
+/** One ground of theirs has a page in the journal. */
+const silver: Vec3 = [-136, 10.2, 142];
 
 interface Patch {
   readonly ground: Ground;
@@ -427,7 +431,7 @@ export class LivingLand implements GameSystem {
         herd.live.setXYZ(shown++, beat, one.gait, one.glow * (1 + 0.5 * land.pulse));
       }
       marks?.shadow(land, p, heading, 1.7, 0.85, this.shade);
-      this.sightings.get('stands_ground')?.consider(p, 1.3, 1.1);
+      this.sightings.get('stands_ground')?.consider(p, 1.5, 1.1);
     }
     herd?.show(shown);
     attention.end(visitor.near && visitor.cover > 0.5);
@@ -491,7 +495,7 @@ export class LivingLand implements GameSystem {
           herd.live.setXYZ(shown++, beat, one.gait, one.rise);
         }
         marks?.shadow(land, position, heading, 0.27 * size, 0.13 * size, this.shade * one.out);
-        this.sightings.get('burrows')?.consider(position, 0.16, 0.1);
+        this.sightings.get('burrows')?.consider(position, 0.3, 0.1);
         this.dust(one, dt);
       });
     });
@@ -554,7 +558,7 @@ export class LivingLand implements GameSystem {
       if (one.cry && off < 90) this.sing('kite_call', p, 70);
       if (one.fled) this.alarm(p, 34);
       herd?.put(shown++, one, 0.1 + 0.55 * day, one.fold > 0.02 ? one.fold : -one.flap);
-      this.sightings.get('soars')?.consider(p, 0.9);
+      this.sightings.get('soars')?.consider(p, 1.3);
       // Its shadow gets softer and wider with height.
       if (ground !== null && ground > 0 && off < 110 && one.mood !== 'roosting' && day > 0.05) {
         const [sx, sy, sz] = this.services?.sky?.sun ?? [0, 1, 0];
@@ -699,6 +703,13 @@ export class LivingLand implements GameSystem {
             this.services.render,
             patch.each.map(({ line }) => line),
           );
+        // What they have worn into the rock is something to find as well.
+        if (this.services && patch.each.length && flat(at, silver) < radius) {
+          const { physics } = this.services;
+          this.off.push(
+            hitbox(physics, 'basin_silver_lines', [at[0], at[1], at[2]], [radius, 0.35, radius]),
+          );
+        }
       }
       patch.lines?.update(ease(land.wet, 0.02, 0.4), day);
       for (const one of patch.each) {
@@ -708,7 +719,7 @@ export class LivingLand implements GameSystem {
         herd?.put(shown++, one.walker, 0.3 + 0.9 * land.dark + 0.8 * land.pulse, one.out, one.size);
         marks?.shadow(land, position, heading, 0.27 * one.size, 0.22 * one.size, 0.9 * this.shade);
         // Shut, it is a stone like any other. The journal wants to see what is inside.
-        if (one.out > 0.5) this.sightings.get('comes_with_rain')?.consider(position, 0.2, 0.06);
+        if (one.out > 0.5) this.sightings.get('comes_with_rain')?.consider(position, 0.4, 0.06);
       }
     });
     herd?.show(shown);

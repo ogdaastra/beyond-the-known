@@ -153,6 +153,8 @@ import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { courtCradle, mountReturn, returnCradle, ringCradle } from './world/homeward';
 import { mountLookout } from './world/lookout';
+import { hitshape } from './core/hitbox';
+import { buildShelf } from './world/shelf';
 import { controlsAt, mountBasin, openGround } from './world/basin';
 import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } from './world/city';
 import { cityControls } from './city-controls';
@@ -378,7 +380,17 @@ async function boot(): Promise<void> {
   }
   const world = streamed ?? createTestWorld();
   const drift = streamed ? attachDrift(bus, render) : undefined;
-  const ribs = streamed ? attachRibs(render, content.bundle.structures, coast?.finish) : undefined;
+  // The first thing that the journal knows about each of them is what the scanner finds it by.
+  const ribs = streamed
+    ? attachRibs(
+        render,
+        content.bundle.structures,
+        coast?.finish,
+        ({ discoveries: [id] }, mesh) => {
+          if (id) hitshape(physics, id, mesh);
+        },
+      )
+    : undefined;
   // The range keeps its own saves. Mock IDs and flat-ground poses cannot enter the basin.
   const slot = saveSlotId(streamed ? 'main_slot_1' : 'slot_1');
   const discovery = new DiscoveryEngine({ content, bus, clock });
@@ -606,6 +618,9 @@ async function boot(): Promise<void> {
           : undefined,
       )
     : undefined;
+  const removeShelf = streamed
+    ? buildShelf({ physics, bus, render: cullTerrain(render), world })
+    : undefined;
   const city = streamed
     ? mountCity({ physics, bus, render: cullTerrain(render), world })
     : undefined;
@@ -777,6 +792,7 @@ async function boot(): Promise<void> {
         realm?.dispose();
         city?.dispose();
         stones?.dispose();
+        removeShelf?.();
         for (const remove of removeReturns) remove?.();
         removeLookout?.();
         stopLight?.();

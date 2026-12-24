@@ -53,6 +53,7 @@ function buildCourt(m: Mason) {
         [chance > 0.7 ? old.mid : old.floor],
       );
     }
+  m.mark('basin_subterranean_hum');
   // The kerb of the well.
   const kerb = 18;
   for (let i = 0; i < kerb; i++) {
@@ -74,6 +75,7 @@ function buildCourt(m: Mason) {
       });
   }
   for (const v of [-1.2, 1.2]) m.block([x + v, y - 0.09, z], [0.09, 0.08, 1.95], old.deep);
+  m.mark('basin_split_blade_arches');
   for (const { a, high } of piers)
     pier(m, [x + 7.5 * Math.cos(a), y - 0.1, z + 7.5 * Math.sin(a)], {
       high,
@@ -82,6 +84,7 @@ function buildCourt(m: Mason) {
       turn: a + Math.PI,
       lean: high / 6,
     });
+  m.mark(null);
 }
 
 /** The big square room. Living rock comes up through the middle of its floor. */
@@ -111,6 +114,7 @@ function buildHall(m: Mason) {
       !(Math.abs(u - x) < 0.6 && v < z && v > min[2]),
     { size: 1, colours: [old.floor, 0x566164, 0x6a7575] },
   );
+  m.mark('basin_hollow_sounding');
   // A kerb round the bare rock, cut into twelve.
   for (let i = 0; i < 12; i++) {
     const a = ((i + 0.5) / 12) * Math.PI * 2;
@@ -140,6 +144,7 @@ function buildHall(m: Mason) {
         { loose: true },
       );
     }
+  m.mark(null);
   // Four piers carry the roof.
   for (const [u, v] of [
     [-7.4, -6.8],
@@ -181,6 +186,7 @@ const channelRow = slab.at[2] + 5.6;
 
 function buildChannels(m: Mason) {
   const [x, y, z] = slab.at;
+  m.mark('basin_dry_channels');
   // North to the edge over the sea, and round to the stair and down beside it to the dock.
   channel(m, [
     [x, y - 0.08, z - slab.r - 0.5],
@@ -198,6 +204,7 @@ function buildChannels(m: Mason) {
     [u, to[1] + 0.32, to[2]],
     [u, to[1] - 0.1, to[2] + 1],
   ]);
+  m.mark(null);
 }
 
 /** The room with no fourth wall. A marker near the edge has a sight cut through it. */
@@ -225,10 +232,12 @@ function buildLoggia(m: Mason) {
   for (const u of [min[0] + 0.9, max[0] - 0.9])
     pier(m, [u, y, min[2] + 0.4], { high: 4.6, half: 0.6, deep: 0.4, turn: Math.PI / 2, lean: 0 });
   const [px, pz] = [-156.6, min[2] + 2.2];
+  m.mark('basin_northern_rim_datum');
   m.block([px, y + 0.5, pz], [0.62, 0.55, 0.5], old.deep, { taper: 0.1 });
   for (const s of [-1, 1])
     m.block([px + s * 0.34, y + 1.36, pz], [0.24, 0.36, 0.42], old.mid, { bevel: 0.04 });
   marks(m, [px, y + 0.56, pz + 0.49], 0, 0.8);
+  m.mark(null);
 }
 
 /** Water inside the rock, with a quay round three sides of it. */
@@ -278,6 +287,7 @@ function buildDock(m: Mason) {
   // Bollards, and a line of metal along the lip that has not aged a day.
   for (const u of [-133, -124.6, -120])
     m.post([u, y + 0.1, basin.min[1] + 0.7], 0.2, 0.28, 0.6, old.deep, 8);
+  m.mark('basin_uncorroded_alloy');
   m.beam(
     [basin.min[0], y + 0.13, basin.min[1] + 0.06],
     [basin.max[0], y + 0.13, basin.min[1] + 0.06],
@@ -287,6 +297,7 @@ function buildDock(m: Mason) {
     { loose: true },
   );
   m.block([lip[0], y + 0.14, lip[2] + 0.1], [0.5, 0.05, 0.2], old.bright, { loose: true });
+  m.mark(null);
   // The way out, framed twice.
   for (const v of [gateway.z[0], gateway.z[0] + 5]) {
     for (const u of [gateway.from, gateway.to])
@@ -297,9 +308,11 @@ function buildDock(m: Mason) {
   }
   // A plinth with bars and points cut into it, in the corner by the low way.
   const [px, , pz] = plinth;
+  m.mark('basin_coastal_glyphs');
   m.block([px, y + 0.6, pz], [0.72, 0.55, 0.42], old.deep, { bevel: 0.05 });
   m.block([px, y + 1.2, pz], [0.8, 0.07, 0.5], old.pale, { bevel: 0.03 });
   marks(m, [px, y + 0.72, pz + 0.43], 0, 0.95);
+  m.mark(null);
   // The plate that the three pillars stand on.
   m.block([controls[0], y + 0.08, controls[2] + 0.4], [2.6, 0.1, 1.3], old.deep, { bevel: 0.04 });
   // Empty cradles along the south wall, for something long and narrow.

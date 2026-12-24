@@ -25,6 +25,7 @@ function soffit(x: number, a: number, b: number): number {
  */
 export function buildViaduct(services: CityServices): () => void {
   const m = new Mason();
+  m.mark('city_viaduct_span');
   const point = (x: number, y: number, side: number, out = 0): Vec3 => [
     x,
     y,
@@ -203,6 +204,7 @@ export function buildViaduct(services: CityServices): () => void {
       m.beam(line(x - 0.9, 0.98), line(x + 0.9, 0.98), 0.62, 0.17, tone.pale);
     }
 
+  m.mark(null);
   // The gate at the city end stands clear of the way.
   for (const side of [-1, 1]) {
     const ring = (y: number, w: number, d: number, lean = 0): Vec3[] => [

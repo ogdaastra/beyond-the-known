@@ -10,6 +10,9 @@ const { abs, cos, PI, sin } = Math;
 /** The stone of this country, and metal that has stood in it. */
 const rust = { mass: 0x6b4540, dark: 0x432f37, face: 0x95594c, dust: 0xb98a6c } as const;
 
+/** They came to rest at the level of the nearest water. */
+export const motesAt: Vec3 = [-108.6, 6, 467.6];
+
 /** Great hoops of metal that used to be whole. One plane goes through all of them. */
 function hoops(m: Mason, lights: Mason) {
   const [cx, cy, cz] = lip.at;
@@ -82,6 +85,7 @@ function pictures(m: Mason) {
   const { runaway, waves, limit, circle, closing } = tablets;
   const slab = { wide: 3, high: 2.9, stone: rust.mass };
   // Two waves that grow until they cross, and a flat line after that.
+  m.mark('fracture_runaway_phase_glyphs');
   relief(m, runaway.at, runaway.turn, slab, ({ wave, line }) => {
     for (const s of [1, -1])
       wave(-1.25, 0.35, (u) => s * (0.16 + 0.42 * (u + 1.25)) * sin(u * 9 + s * 0.5));
@@ -98,6 +102,7 @@ function pictures(m: Mason) {
     );
   });
   // How hard things are pulled down, along a wave: arrows under the crests, and none where it is flat.
+  m.mark('fracture_standing_wave_diagram');
   relief(m, waves.at, waves.turn, { ...slab, wide: 3.8 }, ({ wave, line }) => {
     const height = (u: number) => 0.55 * sin(u * 3.6);
     wave(-1.65, 1.65, height);
@@ -124,6 +129,7 @@ function pictures(m: Mason) {
     }
   });
   // A weight on a line that wanders off, and an eye that does not.
+  m.mark('fracture_mechanical_limit_tablet');
   relief(m, limit.at, limit.turn, { ...slab, wide: 2.8 }, ({ line, ring }) => {
     for (let i = 0; i < 5; i++) {
       const a = -0.16 - i * i * 0.07;
@@ -149,6 +155,7 @@ function pictures(m: Mason) {
     for (const r of [0.62, 0.74]) ring(r, tone.pale, [0.62, 0.1]);
   });
   // People hand in hand round something with many sides, and the ring that they make is closed.
+  m.mark('fracture_observer_circuit_glyphs');
   relief(m, circle.at, circle.turn, { ...slab, wide: 3.2, high: 3.2 }, ({ line, ring }) => {
     ring(0.36, tone.bright, [0, 0], 6);
     ring(0.2, tone.pale, [0, 0], 3);
@@ -165,6 +172,7 @@ function pictures(m: Mason) {
     ring(0.62, tone.pale);
   });
   // Over the door: a star, and under it two rings of the same size, one shut and one open.
+  m.mark('fracture_threshold_closure_glyph');
   relief(m, closing.at, closing.turn, { wide: 3.4, high: 1.5, stone: rust.dark }, (pen) => {
     for (let i = 0; i < 4; i++) {
       const a = (i * PI) / 4;
@@ -187,6 +195,7 @@ function pictures(m: Mason) {
     );
     pen.ring(0.1, tone.bright, [0.86, 0.14], 6);
   });
+  m.mark(null);
 }
 
 /** Long tuning rods, put away one beside the other. */
@@ -218,14 +227,44 @@ function shuttered(m: Mason) {
     m.block(put(at, side, s * 1.05, 1.55, 0.42), [0.1, 0.24, 0.14], tone.bright, { turn: side });
 }
 
+/** Grains with six thin arms, that lie in the air as if on water. */
+function motes(lights: Mason) {
+  const [x, y, z] = motesAt;
+  lights.within([x, z], () => {
+    for (let i = 0; i < 90; i++) {
+      const a = i * 2.39996;
+      const far = 1.75 * Math.sqrt((i + 0.5) / 90);
+      const long = 0.03 + 0.03 * abs(sin(i * 7.7));
+      const at: Vec3 = [x + far * cos(a), y + 0.012 * sin(i * 3.3), z + far * sin(a)];
+      for (let k = 0; k < 3; k++) {
+        const [c, s] = [long * cos(a + (k * PI) / 3), long * sin(a + (k * PI) / 3)];
+        const w = 0.16;
+        lights.face(
+          [
+            [at[0] - c, at[1], at[2] - s],
+            [at[0] - s * w, at[1] + 0.008, at[2] + c * w],
+            [at[0] + c, at[1], at[2] + s],
+            [at[0] + s * w, at[1] + 0.008, at[2] - c * w],
+          ],
+          0xf6e6c4,
+          [],
+          true,
+        );
+      }
+    }
+  });
+}
+
 /** The frame of the door, and paving in front of it. */
 function threshold(m: Mason) {
   const [x, y, z] = door.at;
+  m.mark('fracture_procession_phase_echo');
   for (const s of [-1, 1]) {
     m.block([x + s * (door.half + 0.9), y + 2.4, z], [0.75, 3, 1], rust.dark, { bevel: 0.12 });
     m.block([x + s * (door.half + 0.32), y + 2.2, z + 0.7], [0.16, 2.6, 0.2], tone.alloy);
   }
   m.block([x, y + door.high + 0.75, z], [door.half + 1.6, 0.6, 1.05], rust.dark, { bevel: 0.14 });
+  m.mark(null);
   const [ax, ay, az] = antechamber.at;
   for (let i = -3; i <= 3; i++)
     for (let k = -3; k <= 3; k++) {
@@ -241,10 +280,18 @@ function threshold(m: Mason) {
 
 export function buildRidge(services: CityServices): (() => void)[] {
   const [m, lights] = [new Mason(), new Mason()];
+  m.mark('fracture_split_booster_coils');
+  lights.mark('fracture_split_booster_coils');
   hoops(m, lights);
+  lights.mark(null);
+  m.mark(null);
   pictures(m);
+  m.mark('fracture_stowed_tuning_staves');
   rack(m);
+  m.mark('fracture_ridge_steward_alcove');
   shuttered(m);
+  motes(lights);
+  m.mark(null);
   threshold(m);
   return [
     m.build('fracture-works', services, stone(0x1c1413)),
