@@ -5,7 +5,7 @@ import {
   type GameSystem,
   type InputAction,
 } from '../contracts';
-import { codeName, onPad } from '../core';
+import { codeName, onPad, shut } from '../core';
 import { createControlHints } from './control-hints';
 import { difficultyField, type Difficulty } from './difficulty';
 import { Layers } from './layers';
@@ -113,6 +113,7 @@ export function createPauseMenu(
   let saves: HTMLDetailsElement | null = null;
   const refreshers: (() => void)[] = [];
   let finish = () => {};
+  let tidy = () => {};
   let stopDevice = () => {};
 
   return {
@@ -406,6 +407,7 @@ export function createPauseMenu(
 
       function open(releasedPointer = false) {
         if (dialog.open || root.querySelector('dialog[open]')) return;
+        tidy();
         relock = input.pointerLocked || releasedPointer;
         previouslyPaused = clock.paused;
         look.textContent = relock
@@ -431,20 +433,22 @@ export function createPauseMenu(
           bus.emit('engine:paused', { paused: true });
         }
       }
+      const putBack = () => {
+        layers.clear();
+        if (!saves) return;
+        saves.open = false;
+        root.append(saves);
+        saves = null;
+      };
       finish = () => {
-        if (saves) {
-          saves.open = false;
-          root.append(saves);
-          saves = null;
-        }
+        tidy();
+        tidy = shut(dialog, putBack);
         if (!previouslyPaused) {
           clock.setPaused(false);
           bus.emit('engine:paused', { paused: false });
         }
       };
       function close() {
-        layers.clear();
-        dialog.close();
         finish();
         if (relock) input.requestPointerLock();
         else opener.focus();
@@ -586,10 +590,8 @@ export function createPauseMenu(
       controller.abort();
       stopDevice();
       root.removeAttribute('data-mouse-look');
-      if (dialog.open) {
-        dialog.close();
-        finish();
-      }
+      if (dialog.open) finish();
+      tidy();
       dialog.remove();
       opener.remove();
     },

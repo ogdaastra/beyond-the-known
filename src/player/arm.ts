@@ -17,7 +17,7 @@ import {
 import { clamp, turnTo } from './springs';
 
 /** Where the arms hang from, seen from between the eyes. Written for the left. */
-const SHOULDER = new Vector3(-0.19, -0.27, 0.1);
+export const SHOULDER = new Vector3(-0.19, -0.27, 0.1);
 /** The furthest that a wrist gives, in radians, and where it starts to be stiff. */
 const WRIST = 1.05;
 const STIFF = 0.6;
@@ -86,8 +86,11 @@ export class Arm {
     return found;
   }
 
-  /** Put the hand there, and everything behind it. `lean` moves the shoulder. */
-  pose(stance: ArmStance, lean?: Vector3): void {
+  /**
+   * Put the hand there, and everything behind it. `lean` moves the shoulder. `trail` is how far
+   * behind it the sleeve still goes on, for eyes that can look down at where it ends.
+   */
+  pose(stance: ArmStance, lean?: Vector3, trail = 0): void {
     const { wrist, elbow, along, out, down, hand, side } = this;
     const { at, turn } = stance;
     const shoulder = this.down.copy(this.shoulder);
@@ -143,9 +146,14 @@ export class Arm {
 
     // The upper arm goes back towards the shoulder, wherever that has had to go.
     const upper = this.bone(UPPER_ARM);
-    along.set(sx, sy, sz).sub(fore.position).normalize();
+    if (trail) along.copy(this.shoulder).setZ(this.shoulder.z + trail);
+    else along.set(sx, sy, sz);
+    const back = along.sub(fore.position).length();
+    along.multiplyScalar(1 / back);
     upper.quaternion.setFromUnitVectors(hand.set(0, 0, 1), along);
-    upper.position.copy(fore.position).addScaledVector(along, UPPER);
+    const long = trail ? Math.max(UPPER, back) : UPPER;
+    upper.position.copy(fore.position).addScaledVector(along, long);
+    upper.scale.z = long / UPPER;
 
     this.fingers(stance);
   }

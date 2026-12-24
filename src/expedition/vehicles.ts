@@ -12,6 +12,7 @@ import {
   type EntityId,
   type GameEventMap,
   type GameServices,
+  type Handles,
   type GameSystem,
   type InputAction,
   type Ride,
@@ -34,6 +35,8 @@ import { FACE } from './pilot-figure';
 import { Sounder } from './sounder';
 import { SurfaceWake } from './surface-wake';
 import { WheelDust } from './wheel-dust';
+import { SettleIn, smooth, stepIn } from './step-in';
+import { Veil } from './veil';
 import './vehicles.css';
 
 type Triple = [number, number, number];
@@ -64,7 +67,7 @@ interface Parked {
 
 const CRAFT = 'manta';
 /** Seconds from the hatch to the seat, half of it on the way and half as the light comes up. */
-const BOARD = 0.95;
+const BOARD = 1.25;
 const LEAVE = 0.8;
 const DOCKING = 3.6;
 const CASTING = 2.2;
@@ -115,7 +118,6 @@ const steps: readonly Triple[] = [
   [0, 0.2, 3.3],
 ];
 
-const smooth = (t: number) => t * t * (3 - 2 * t);
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /** The player's fleet in the world: boarding, piloting, docking, and everything a hull does. */
@@ -134,7 +136,7 @@ export class Vehicles implements GameSystem, AirPocket {
   private spray: WheelDust | null = null;
   private sounder: Sounder | null = null;
   private beacons: Beacons | null = null;
-  private readonly veil = document.createElement('div');
+  private readonly veil = new Veil();
   private readonly panel = document.createElement('div');
   private readonly line = document.createElement('span');
   private readonly help = document.createElement('small');
@@ -182,8 +184,6 @@ export class Vehicles implements GameSystem, AirPocket {
     /** Metres from the pilot's eyes to the camera, or 0 while they look out of the canopy. */
     private readonly away: () => number = () => 0,
   ) {
-    this.veil.className = 'helm-veil';
-    this.veil.hidden = true;
     this.panel.className = 'helm-prompt';
     this.panel.setAttribute('role', 'status');
     this.panel.hidden = true;
@@ -194,7 +194,7 @@ export class Vehicles implements GameSystem, AirPocket {
     if (this.services) throw new Error('Vehicles already active');
     this.services = services;
     const { bus, render, world } = services;
-    this.root.append(this.veil, this.panel);
+    this.root.append(this.veil.element, this.panel);
     this.wake = new Bubbles(render, 340, 'manta-wake');
     this.sounder = new Sounder(render, world);
     this.beacons = new Beacons(render);
@@ -265,6 +265,14 @@ export class Vehicles implements GameSystem, AirPocket {
   }
   private grated = 0;
 
+  /** Seconds until somebody who climbs in is through the hatch, or null. */
+  door(): number | null {
+    return this.phase === 'boarding' && !this.aboard ? Math.max(0, BOARD / 2 - this.age) : null;
+  }
+  /** What the pilot has their hands on, or null for anybody else. */
+  handles(): Handles | null {
+    return this.active && this.aboard ? (this.cabin?.handles ?? null) : null;
+  }
   /** The vehicle the player is aboard. */
   get piloted(): Vessel | null {
     return this.active ? this.vessel : null;
@@ -356,6 +364,7 @@ export class Vehicles implements GameSystem, AirPocket {
   private resume(services: GameServices): void {
     this.clear();
     this.leaveSeat();
+    this.veil.drop();
     const { fleet } = this.kit;
     const vessel = fleet.of(CRAFT).find(({ piloted }) => piloted);
     fleet.moor();
@@ -595,7 +604,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.body?.dispose();
     this.body = null;
     this.cabin?.show(false);
-    this.veil.hidden = true;
+    this.veil.lift();
     this.panel.hidden = true;
     this.told = '';
     this.berth = null;
@@ -668,6 +677,7 @@ export class Vehicles implements GameSystem, AirPocket {
     step: (dt: number, yaw: number, pitch: number) => this.step(dt, yaw, pitch),
   };
 
+  private readonly settling = new SettleIn();
   private step(dt: number, yaw: number, pitch: number): Seat {
     const { services, vessel, lie, before } = this;
     if (!services || !vessel) throw new Error('No vehicle to ride');
@@ -707,22 +717,29 @@ export class Vehicles implements GameSystem, AirPocket {
       pitch -= pitch * ease;
     }
     if (this.aboard) this.bilge(vessel, dt);
+    // They let themselves down through the hatch into the seat, and look up as it closes.
+    const sinks = this.aboard && this.phase === 'boarding' && !this.still();
+    const [down, nod] = this.settling.step(sinks ? (2 * this.age) / BOARD - 1 : 1);
+    pitch += nod;
+    // And push themselves up out of it again.
+    const rises = this.phase === 'leaving' && !this.still();
+    const up = rises ? 0.3 * smooth(Math.min(1, this.age / (LEAVE / 2))) : down;
     for (const i of [0, 1, 2] as const) vessel.position[i] = lie[i];
     vessel.heading = wrap(lie[3]);
     this.gaze = [yaw, pitch];
     const seat = this.seatPoint.set(...SEAT).applyQuaternion(this.lying(lie));
-    const eye: Triple = [lie[0] + seat.x, lie[1] + seat.y, lie[2] + seat.z];
+    const eye: Triple = [lie[0] + seat.x, lie[1] + seat.y + up, lie[2] + seat.z];
     if (!this.aboard) {
-      const t = this.still() ? 0 : smooth(Math.min(1, this.age / (BOARD / 2))) * 0.72;
-      for (const i of [0, 1, 2] as const) eye[i] = this.from[i] + (eye[i] - this.from[i]) * t;
+      const t = this.still() ? 0 : (2 * this.age) / BOARD;
+      return { ...stepIn(this.from, eye, t, yaw, pitch), stale: false, under: 0 };
     }
     return {
       eye,
       yaw,
       pitch,
-      roll: this.aboard && !this.still() ? lie[5] * 0.4 : 0,
-      stale: this.aboard && !this.live(vessel),
-      under: this.aboard ? Math.max(0, this.flood - SEAT[1]) : 0,
+      roll: this.still() ? 0 : lie[5] * 0.4,
+      stale: !this.live(vessel),
+      under: Math.max(0, this.flood - SEAT[1]),
     };
   }
 
@@ -1153,8 +1170,7 @@ export class Vehicles implements GameSystem, AirPocket {
         : phase === 'leaving'
           ? Math.min(1, this.age / (LEAVE / 2))
           : 0;
-    this.veil.hidden = dip <= 0;
-    this.veil.style.opacity = Math.min(1, Math.max(0, dip) * 1.25).toFixed(3);
+    this.veil.set(dip);
 
     const eyeDepth = this.depth - SEAT[1];
     const live = this.live(vessel);
@@ -1423,6 +1439,8 @@ export class Vehicles implements GameSystem, AirPocket {
     if (told === this.told) return;
     this.told = told;
     this.panel.hidden = !line;
+    // Its words go with it.
+    if (!line) return;
     this.panel.dataset['kind'] = kind;
     this.panel.dataset['view'] = this.away() > 0 ? 'outside' : 'seat';
     const cap = document.createElement('kbd');
@@ -1451,7 +1469,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.beacons?.dispose();
     this.beacons = null;
     releaseManta();
-    this.veil.remove();
+    this.veil.element.remove();
     this.panel.remove();
     this.services = null;
   }

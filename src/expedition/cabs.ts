@@ -1,4 +1,4 @@
-import type { Ride, Vec3, VehicleDefinition } from '../contracts';
+import type { Handles, Ride, Vec3, VehicleDefinition } from '../contracts';
 import type { Beam, Cab, Triple } from './cab';
 import type { Launch, Vessel } from './fleet';
 import type { Pose } from './strider';
@@ -18,6 +18,8 @@ type Kind = Pick<
   | 'aim'
   | 'beam'
   | 'within'
+  | 'handles'
+  | 'door'
   | 'under'
   | 'outlet'
   | 'recharge'
@@ -74,6 +76,8 @@ export class Cabs {
     this.now?.aim() ?? null;
   readonly beam = (): Beam | null => this.now?.beam() ?? null;
   readonly within = (): Vec3 | null => this.now?.within() ?? null;
+  readonly handles = (): Handles | null => this.now?.handles() ?? null;
+  readonly door = (): number | null => this.now?.door() ?? null;
   /** The nearest of them all to somebody, for what grows under it. */
   readonly under = (eye: Vec3): { readonly at: Vec3; readonly heading: number } | null => {
     let best: ReturnType<Kind['under']> = null;

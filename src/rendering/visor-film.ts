@@ -33,6 +33,8 @@ const ACROSS = 64;
 const DOWN = 36;
 /** Seconds that the last of the sea takes to run off. */
 const RUN_OFF = 1.9;
+/** Seconds after a swim in which being out of breath still comes from the swim. */
+const RINSED = 30;
 const COLD = 9;
 const STEAM = 33;
 
@@ -46,7 +48,8 @@ const approach = (from: number, to: number, step: number) =>
 /**
  * Condensation on the inside of the visor, and the sheet of water that runs off it on the way up.
  * Warm breath on cold glass brings the mist, a warm room meets a cold visor with more of it, and
- * drops running down it leave clear trails. The middle never closes over completely.
+ * drops running down it leave clear trails. The middle never closes over completely. The sea keeps
+ * the glass of a swimmer clear, at the surface as well.
  */
 export class VisorFilm implements GameSystem {
   readonly id = 'visor-film';
@@ -150,6 +153,8 @@ export class VisorFilm implements GameSystem {
   private burst = 0;
   private sheet = 0;
   private chilled = 0;
+  /** How hard they were breathing from swimming. That much brings no mist ashore either. */
+  private swum = 0;
   private wet = false;
   private indoors = false;
   private powered = false;
@@ -180,11 +185,7 @@ export class VisorFilm implements GameSystem {
     this.off.push(
       services.bus.on('player:medium-changed', ({ medium, around }) => {
         const wet = medium === 'water' && around === undefined;
-        if (this.wet && !wet && this.wearer()?.mode !== 'piloting') {
-          if (!this.still()) this.sheet = 1;
-          // Cold air on glass that has been against a warm face.
-          if (this.chill < COLD + 4) this.burst = Math.max(this.burst, 0.5);
-        }
+        if (this.wet && !wet && this.wearer()?.mode !== 'piloting' && !this.still()) this.sheet = 1;
         if (wet) this.fog = this.burst = 0;
         this.wet = wet;
       }),
@@ -195,7 +196,7 @@ export class VisorFilm implements GameSystem {
         this.powered = powered;
       }),
       services.bus.on('save:loaded', () => {
-        this.fog = this.burst = this.sheet = this.chilled = 0;
+        this.fog = this.burst = this.sheet = this.chilled = this.swum = 0;
         this.clear.fill(0);
         this.wiped.needsUpdate = true;
       }),
@@ -223,9 +224,11 @@ export class VisorFilm implements GameSystem {
       this.chilled = approach(this.chilled, this.indoors && this.powered ? 0 : cold, dt / 25);
       this.burst = Math.max(0, this.burst - dt / 20);
       const steam = Math.max(0, Math.min(1, (chill - STEAM) / 10));
-      const work = Math.max(0, face.effort - 0.45) * (0.75 + 0.7 * cold);
+      const swims = this.wet || face.mode === 'swimming' || face.mode === 'diving';
+      this.swum = swims ? face.effort : Math.max(0, this.swum - dt / RINSED);
+      const work = Math.max(0, face.effort - Math.max(0.45, this.swum)) * (0.75 + 0.7 * cold);
       const damp = this.indoors ? 0 : 0.22 * (services.sky?.mist ?? 0);
-      const target = this.wet ? 0 : Math.min(1, Math.max(this.burst, 0.62 * steam, work, damp));
+      const target = swims ? 0 : Math.min(1, Math.max(this.burst, 0.62 * steam, work, damp));
       this.fog = approach(this.fog, target, dt / (target > this.fog ? 3.5 : 9));
       this.sheet = Math.max(0, this.sheet - dt / RUN_OFF);
       if (!still) uniforms.seconds.value += dt;

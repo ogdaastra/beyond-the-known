@@ -16,6 +16,7 @@ import {
 } from '../contracts';
 import { ventPlumes } from './vent';
 import { ControlBank } from './control-bank';
+import { haul } from '../core';
 import type { InteractionSystem } from './interaction-system';
 import type { PuzzleBinding } from './puzzle-save';
 
@@ -58,6 +59,7 @@ export class ShelfControl implements GameSystem {
   private repaint: Unsubscribe | null = null;
   private animateAir: ((dt: number) => void) | null = null;
   private slide: ((dt: number) => void) | null = null;
+  private turn: ((dt: number) => void) | null = null;
 
   constructor(
     private readonly anchor: Vec3,
@@ -220,15 +222,22 @@ export class ShelfControl implements GameSystem {
         // Retract the unlit length below the threshold.
         reveal.position.y = -3 * (1 - progress);
       };
+      const wheels = handles.map((bar) => ({ bar, at: 0, goal: 0 }));
       const paint = () => {
-        handles.forEach((bar, i) => {
-          bar.rotation.x = (this.bank.at(i) * Math.PI) / 2;
+        wheels.forEach((wheel, i) => {
+          wheel.goal = (this.bank.at(i) * Math.PI) / 2;
         });
         indicator.visible = this.bank.solved;
+      };
+      this.turn = (dt) => {
+        const still = this.reducedMotion();
+        for (const wheel of wheels)
+          if (haul(wheel, dt, 4.2, 0.22, still)) wheel.bar.rotation.x = wheel.at;
       };
       this.repaint = () => {
         this.slide = null;
         paint();
+        for (const wheel of wheels) wheel.bar.rotation.x = wheel.at = wheel.goal;
         stage(Number(this.bank.solved));
         panel.visible = !this.bank.solved;
         panel.position.y = 0;
@@ -277,6 +286,7 @@ export class ShelfControl implements GameSystem {
   }
   update(dt: number) {
     this.animateAir?.(dt);
+    this.turn?.(dt);
     this.slide?.(dt);
   }
   binding(): PuzzleBinding {
@@ -290,6 +300,7 @@ export class ShelfControl implements GameSystem {
   }
   dispose() {
     this.slide = null;
+    this.turn = null;
     this.animateAir = null;
     this.repaint = null;
     for (const release of this.cleanup.reverse()) release();

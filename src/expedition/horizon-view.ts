@@ -19,8 +19,10 @@ import {
   Vector3,
   Vector4,
   type Material,
+  type Object3D,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
+import type { Handles } from '../contracts';
 import {
   CORE,
   FITTINGS,
@@ -34,6 +36,8 @@ import {
 import { EYE, HAWSE, OPEN_EYE, THRUSTERS, built, place, type RoomName } from './horizon-plan';
 import { HorizonScreen, type HorizonReadings } from './horizon-screen';
 import { HorizonWash, HorizonWet, noise, type Seen } from './horizon-wash';
+import { fixture, footholds, handhold } from './handholds';
+import { throttleKnobs } from './horizon-rooms';
 import { leanPilot, pilotFigure } from './pilot-figure';
 
 /** Room for a relief of the sea bed in the tray of the chart table: metres along her, and across. */
@@ -856,6 +860,46 @@ export class HorizonView {
 
   // ------------------------------------------------------------------------------ Every frame
 
+  /** What whoever steers has hold of: the yoke and the throttles below, or the wheel on deck. */
+  get handles(): Handles | null {
+    const { helmsman } = this;
+    if (!helmsman) return null;
+    const { bone } = this.joint(helmsman === 'bridge' ? 'yoke' : 'wheel');
+    const known = this.helms.get(bone);
+    if (known) return helmsman === 'bridge' && this.shoving > 0 ? known.shoves : known.steers;
+    // There is a wheel on deck long before there are any rooms.
+    const at = helmsman === 'bridge' ? this.room : this.root;
+    const [wide, high] = helmsman === 'bridge' ? [0.205, 0.075] : [0.4, 0.02];
+    const hold = (side: -1 | 1) => handhold(bone, side, [wide * side, high, 0.02], [0, 0.1, 0]);
+    const [seat, soles, tip] =
+      helmsman === 'bridge'
+        ? ([EYE, [0.14, EYE[1] - 1.3, EYE[2] - 0.5], 0.3] as const)
+        : ([OPEN_EYE, [0.13, OPEN_EYE[1] - 1.62, OPEN_EYE[2]], 0] as const);
+    const steers: Handles = {
+      seat: fixture(at, seat),
+      soles: footholds(at, soles, tip),
+      stands: helmsman === 'deck',
+      grips: [hold(-1), hold(1)],
+      panel: fixture(at, [EYE[0] - 0.3, EYE[1] - 0.5, EYE[2] - 0.7]),
+    };
+    const { bone: lever } = this.joint('throttle-starboard');
+    // From above, with the thumb inwards.
+    const shoves: Handles = {
+      ...steers,
+      grips: [steers.grips[0], handhold(lever, 1, throttleKnobs(), [-0.5, 0, Math.PI / 2])],
+    };
+    this.helms.set(bone, { steers, shoves });
+    return steers;
+  }
+  private readonly helms = new Map<
+    Object3D,
+    { readonly steers: Handles; readonly shoves: Handles }
+  >();
+  private helmsman: HorizonFrame['driven'] = null;
+  /** Seconds for which a hand stays on the throttles, and how far they were pushed. */
+  private shoving = 0;
+  private pushed = 0;
+
   private joint(name: string): Joint {
     return this.joints.get(name) ?? this.spare;
   }
@@ -868,6 +912,7 @@ export class HorizonView {
 
   update(dt: number, frame: HorizonFrame): void {
     this.time = (this.time + dt) % 3600;
+    this.helmsman = frame.driven;
     const near = frame.inside || frame.far < INSIDE;
     this.order(frame.inside, near);
     this.shine(dt, frame);
@@ -991,7 +1036,6 @@ export class HorizonView {
     this.joint('rudder').bone.rotation.y = 0.58 * rudder;
     const wheel = this.joint('wheel').bone;
     wheel.rotation.z = -1.05 * rudder;
-    this.show('grips', frame.driven === 'deck' && frame.inside);
 
     for (const [i, { end, axis }] of TUNNELS.entries()) {
       const push = frame.thrust[i] ?? 0;
@@ -1197,7 +1241,9 @@ export class HorizonView {
     column.bone.position.z =
       column.rest.z + 0.075 * this.sprung('column', dt, frame.planes, 10, 0.8);
     this.joint('yoke').bone.rotation.z = -0.95 * this.sprung('yoke', dt, frame.rudder, 10, 0.8);
-    this.show('hands', frame.driven === 'bridge' && frame.inside);
+    this.shoving = Math.max(0, this.shoving - dt);
+    if (Math.abs(frame.throttle - this.pushed) > 0.004) this.shoving = 0.7;
+    this.pushed = frame.throttle;
     const lever = this.sprung('lever', dt, frame.throttle, 12, 0.7);
     // Port and starboard are pushed together, and the hand is never quite even about it.
     this.joint('throttle-port').bone.rotation.x = -0.56 * lever;

@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { mayMove } from '../core';
 import { el } from './el';
 
 /** What the field kit lends a page that somebody else draws. */
@@ -39,4 +40,15 @@ export function settle(page: HTMLElement): void {
     el('div', 'kit-words', ...words),
     ...(foot < 0 ? [] : [el('div', 'kit-foot', ...parts.slice(foot))]),
   );
+  // Something else was chosen: its picture comes up out of the sheet, and what is said about it.
+  const name = panel.querySelector('h3')?.textContent ?? '';
+  const other = page.dataset['about'] !== name;
+  page.dataset['about'] = name;
+  if (!other || !mayMove(page)) return;
+  const way = { duration: 220, easing: 'cubic-bezier(0.215, 0.61, 0.355, 1)' };
+  // Fading the picture as well would press it flat for as long as that takes.
+  panel
+    .querySelector('.kit-title > :first-child')
+    ?.animate({ translate: ['0 0.5em', '0 0'], scale: ['0.88', '1'] }, way);
+  panel.querySelector('.kit-words')?.animate({ opacity: [0, 1], translate: ['0 0.4em', '0'] }, way);
 }

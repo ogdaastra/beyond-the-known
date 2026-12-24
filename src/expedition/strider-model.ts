@@ -1,4 +1,4 @@
-import { BufferGeometry, Color, Euler, Float32BufferAttribute, Quaternion, Vector3 } from 'three';
+import { BufferGeometry, Euler, Float32BufferAttribute, Quaternion, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Forge, sectionPoint, type Lamp, type Station } from './forge';
 import { grip } from './manta-model';
@@ -28,10 +28,7 @@ export interface StriderParts {
   readonly treads: BufferGeometry;
   /** From its pivot on the frame, at the origin, back to a wheel. */
   readonly arm: BufferGeometry;
-  /** A hand on a column, right and left. */
-  readonly right: BufferGeometry;
-  readonly left: BufferGeometry;
-  /** Either column with nobody's hand on it. */
+  /** Either of the two columns that it is steered with, standing on its pivot. */
   readonly column: BufferGeometry;
   readonly lever: BufferGeometry;
   /** Hangs from its own origin, and swings. */
@@ -82,6 +79,8 @@ export const SEAT = place([0.86, 1.12, 0]);
 export const LANTERN = place([-0.35, CEILING, 0.52]);
 /** Where feet go: inside the door, beside the seat, and down on the ground behind. */
 export const THRESHOLD = place([-1.75, FLOOR, 0]);
+/** The eyes of somebody who has their head out of the door. */
+export const DOORWAY = place([-2.7, FLOOR + 1.25, 0]);
 export const BESIDE = place([0.3, FLOOR, 0]);
 export const OUTSIDE = place([-3.35, -RADIUS, 0]);
 export const HINGE = place([-2.45, 0, -0.46]);
@@ -842,37 +841,7 @@ function face(geometry: BufferGeometry): BufferGeometry {
   geometry.computeBoundingSphere();
   return geometry;
 }
-/** The other hand. */
-const mirrored = (source: Forge): Forge => {
-  const f = new Forge();
-  // Mirroring turns every face inside out, so its corners are taken in the other order.
-  const flat = source.build(0.0001);
-  const position = flat.getAttribute('position');
-  const colour = flat.getAttribute('color');
-  const tint = new Color();
-  for (let i = 0; i < position.count; i += 3) {
-    const corner = (n: number): Triple => [
-      position.getX(i + n),
-      position.getY(i + n),
-      -position.getZ(i + n),
-    ];
-    const [a, b, c] = [corner(0), corner(2), corner(1)];
-    f.quad(a, b, c, a, [tint.setRGB(colour.getX(i), colour.getY(i), colour.getZ(i)).getHex()]);
-  }
-  flat.dispose();
-  return f;
-};
-
-/** A hand is baked where it is held, then moved back to its own pivot. */
-function held(side: 1 | -1): BufferGeometry {
-  const f = new Forge();
-  const [x, y, z] = COLUMN;
-  f.graft(side > 0 ? grip() : mirrored(grip()), ([px, py, pz]) => [px + x, py + y, pz + z * side]);
-  const geometry = bake(f);
-  geometry.translate(-x, -y, -z * side);
-  return geometry;
-}
-/** The same for anything else that moves inside the room. */
+/** Anything that moves inside the room is baked where it stands, then moved back to its own pivot. */
 function hung(f: Forge, [x, y, z]: Triple): BufferGeometry {
   const moved = new Forge();
   // `place` turned the plan into the frame, so this turns it back.
@@ -928,13 +897,11 @@ function build(): StriderParts {
     wheel: face(wheel(0.035).buildSmooth(0, 0.5)),
     treads: face(wheel(0.085).buildSmooth(0, 0.5)),
     arm: face(arm().buildSmooth(0, 0.6)),
-    right: face(held(1)),
-    left: face(held(-1)),
     column: face(
       (() => {
         const [x, y, z] = COLUMN;
         const geometry = bake(
-          new Forge().graft(grip(false), ([px, py, pz]) => [px + x, py + y, pz + z]),
+          new Forge().graft(grip(), ([px, py, pz]) => [px + x, py + y, pz + z]),
         );
         return geometry.translate(-x, -y, -z);
       })(),

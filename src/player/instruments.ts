@@ -19,7 +19,7 @@ import type { EntityId, Vec3 } from '../contracts';
 import { scanBeam } from './scan-beam';
 import { receiverScope, scannerScreen } from './tool-screens';
 
-function tint(shape: BufferGeometry, colour: number): BufferGeometry {
+export function tint(shape: BufferGeometry, colour: number): BufferGeometry {
   const geometry = shape.index ? shape.toNonIndexed() : shape;
   if (geometry !== shape) shape.dispose();
   geometry.deleteAttribute('uv');
@@ -30,7 +30,7 @@ function tint(shape: BufferGeometry, colour: number): BufferGeometry {
   geometry.setAttribute('color', new BufferAttribute(rgb, 3));
   return geometry;
 }
-function weld(parts: BufferGeometry[]): BufferGeometry {
+export function weld(parts: BufferGeometry[]): BufferGeometry {
   const whole = mergeGeometries(parts);
   for (const part of parts) part.dispose();
   return whole;

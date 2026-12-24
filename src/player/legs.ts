@@ -18,6 +18,8 @@ const SHIN = 0.38;
 const ANKLE = 0.1;
 /** The hips, from between the eyes. */
 const HIP = new Vector3(0.105, -0.785, 0.15);
+/** And of somebody in a seat. */
+const SITS = new Vector3(0.11, -0.79, 0.13);
 /** How far ahead of the hips a foot comes down. */
 const REACH = 0.36;
 
@@ -83,7 +85,7 @@ function legModel(side: -1 | 1, material: Material) {
   const low: Hold = [[1, 1]];
   skin.plate(front, [-58, knee - 34, 0], [30, 92, 92], enamel, low, 9);
   skin.plate(front, [-77, knee - 34, 0], [5, 34, 48], orange, low, 2);
-  skin.plate(front, [-56, knee - 165, 0], [14, 130, 62], liner, low, 4);
+  skin.plate(front, [-63, knee - 165, 0], [16, 130, 62], liner, low, 4);
   // The boot, from the heel to the toes.
   const boot: Hold = [[2, 1]];
   const sole = -long - ANKLE * 1000;
@@ -144,6 +146,20 @@ export interface LegScene {
   readonly yaw: number;
 }
 
+/** The middle of a sole, with the toes along -Z. */
+export interface Sole {
+  readonly at: Vector3;
+  readonly turn: Quaternion;
+}
+export interface SeatScene {
+  readonly dt: number;
+  readonly now: number;
+  readonly still: boolean;
+  readonly soles: readonly [Sole, Sole];
+  /** On their feet, at the wheel of a ship. */
+  readonly stands: boolean;
+}
+
 const UP = new Vector3(0, 1, 0);
 const RIGHT = new Vector3(1, 0, 0);
 
@@ -181,6 +197,7 @@ export class Legs {
     const moving = body.pace > 0.15 || body.wet > 0.3;
     if (!this.known || still) this.yaw = yaw;
     this.known = true;
+    this.rested = false;
     const off = turnTo(this.yaw, yaw);
     // Somebody who stands still looks round first, and then takes a step to follow.
     if (moving || Math.abs(off) > 0.7) this.turning = 1;
@@ -233,6 +250,29 @@ export class Legs {
       this.pose(i, side, body);
     }
   }
+
+  /** With both feet where a vehicle has a place for them. */
+  rest({ dt, now, still, soles, stands }: SeatScene): void {
+    const { hip, pole, target } = this;
+    for (const i of [0, 1] as const) {
+      const side = i ? 1 : -1;
+      const { at, turn } = soles[i];
+      target.set(0, ANKLE, 0.044).applyQuaternion(turn).add(at);
+      const foot = this.feet[i];
+      if (!this.rested || still) foot.copy(target);
+      else foot.lerp(target, ease(dt, 18));
+      hip.copy(stands ? HIP : SITS);
+      hip.x *= side;
+      const idle = still ? 0 : 0.05 * drift(now * 0.35, 51 + i);
+      pole.set(side * (0.16 + idle), stands ? 0.05 : 1, stands ? -1 : -0.4);
+      this.bend(i);
+      this.legs[i].bones[2].quaternion.copy(turn);
+    }
+    this.rested = true;
+    this.known = false;
+  }
+  private rested = false;
+
   /** Which way they are going, in the world. */
   readonly course = new Vector3();
   /** How far the feet are turned out against the water in a kick. */
@@ -264,25 +304,32 @@ export class Legs {
 
   /** The knee goes where the foot leaves room for it, and that is to the front. */
   private pose(i: 0 | 1, side: number, body: BodyMotion): void {
-    const { along, pole, knee, hip, turn } = this;
+    const { pole, hip, turn } = this;
+    const [, shin, boot] = this.legs[i].bones;
+    hip.set(side * HIP.x, HIP.y, HIP.z);
+    pole.set(side * (0.12 + 0.75 * body.wet * this.flex), 0.05, -1);
+    this.bend(i);
+    const flat = 1 - smooth(Math.max(body.wet, this.air));
+    boot.quaternion.copy(shin.quaternion).slerp(turn.identity(), flat);
+    boot.quaternion.multiply(turn.setFromAxisAngle(RIGHT, this.tilt[i] ?? 0));
+  }
+
+  /** Lay the leg from the hip to its foot, with the knee towards the pole. */
+  private bend(i: 0 | 1): void {
+    const { along, pole, knee, hip } = this;
     const foot = this.feet[i];
     const [thigh, shin, boot] = this.legs[i].bones;
-    hip.set(side * HIP.x, HIP.y, HIP.z);
     along.subVectors(foot, hip);
     const far = clamp(along.length(), 0.2, (THIGH + SHIN) * 0.995);
     along.normalize();
     const near = (far * far + THIGH * THIGH - SHIN * SHIN) / (2 * far);
     const ring = Math.sqrt(Math.max(0, THIGH * THIGH - near * near));
-    pole.set(side * (0.12 + 0.75 * body.wet * this.flex), 0.05, -1);
     pole.addScaledVector(along, -pole.dot(along)).normalize();
     knee.copy(hip).addScaledVector(along, near).addScaledVector(pole, ring);
     foot.copy(hip).addScaledVector(along, far);
     this.lay(thigh, hip, knee);
     this.lay(shin, knee, foot);
     boot.position.copy(foot);
-    const flat = 1 - smooth(Math.max(body.wet, this.air));
-    boot.quaternion.copy(shin.quaternion).slerp(turn.identity(), flat);
-    boot.quaternion.multiply(turn.setFromAxisAngle(RIGHT, this.tilt[i] ?? 0));
   }
 
   /** Put a bone between two joints, with its front to where the knee points. */

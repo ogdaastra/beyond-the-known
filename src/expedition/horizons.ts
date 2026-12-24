@@ -120,7 +120,7 @@ interface Ship extends Machine {
 }
 
 /** Seconds to climb aboard, half of it before they are there, and the same for getting off. */
-const ENTER = 1;
+const ENTER = 1.2;
 const LEAVE = 0.9;
 /** Seconds on the ladder. */
 const CLIMB = 0.9;
@@ -1011,8 +1011,9 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
 
   private arrive(services: GameServices, vessel: Vessel): void {
     this.unlock(services, vessel);
-    if (this.diving) this.room?.stand(POOLSIDE, 0);
-    else this.room?.stand(GANGWAY, 0);
+    // Out of the water on to the edge of the pool, or up over the side.
+    if (this.diving) this.room?.arrive(POOLSIDE, 0, [0, -0.9, 0.7]);
+    else this.room?.arrive(GANGWAY, 0, [0.6, -0.5, 0.2]);
     if (this.welcomed) return;
     this.welcomed = true;
     if (vessel.stage === 1)
@@ -1036,6 +1037,9 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   private pass(to: Vec3, yaw: number): void {
     if (this.climb || this.phase !== 'aboard') return;
     this.climb = { to, yaw, age: 0, done: false };
+    const [x, y, z] = this.room?.feet ?? to;
+    // A rung or two is all that is seen of a ladder before it is dark.
+    this.room?.depart([x, y + 1.62 + Math.sign(to[1] - y) * 1.1, z], CLIMB / 2);
     this.cue('ship_hatch');
   }
 
@@ -1055,6 +1059,8 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     this.phase = 'leaving';
     this.age = 0;
     if (exit === 'pool') bay.call();
+    const [x, y, z] = this.room?.feet ?? GANGWAY;
+    this.room?.depart([x, y + 1, exit === 'pool' ? z + 1.2 : z], LEAVE / 2);
   }
 
   /** Into the Manta that hangs in the clamps, and out through the pool. */
@@ -1132,6 +1138,8 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
 
   // ------------------------------------------------------------------------------- Motion
 
+  protected readonly through = ENTER / 2;
+
   readonly ride = (): Ride | null => (this.phase === 'none' ? null : this.carrier);
   private readonly carrier: Ride = {
     step: (dt, yaw, pitch, stride) => this.step(dt, yaw, pitch, stride),
@@ -1156,13 +1164,14 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
         held.motion,
         this.diving ? [0, KEEL, 11.3] : [3.4, DECK + 1.2, 12.4],
       );
-      return this.approach(this.spot.set(x, y, z), ENTER / 2, yaw, pitch);
+      return this.approach(this.spot.set(x, y, z), yaw, pitch);
     }
     if (climb) {
       climb.age += dt;
       if (!climb.done && climb.age >= CLIMB / 2) {
         climb.done = true;
-        room.stand(climb.to, climb.yaw);
+        const up = climb.to[1] > room.feet[1];
+        room.arrive(climb.to, climb.yaw, [0, up ? -0.7 : 0.7, 0.15]);
       }
       if (climb.age >= CLIMB) this.climb = null;
       stride = standing;
@@ -1827,7 +1836,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
           : 0,
       this.climb ? 1.2 - 1.2 * Math.abs(this.climb.age / (CLIMB / 2) - 1) : 0,
     );
-    this.darken(dip);
+    this.veil.set(dip);
     this.horn -= dt;
     if (this.horn > 0)
       services.bus.emit('engine:load', { engine: 'horizon', load: motion.load, noise: 1 });

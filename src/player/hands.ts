@@ -1,6 +1,6 @@
-import { Object3D, Quaternion, Vector3, type Material } from 'three';
+import { Matrix4, Object3D, Quaternion, Vector3, type Material } from 'three';
 import type { MovementMode, Vec3 } from '../contracts';
-import { Arm } from './arm';
+import { Arm, SHOULDER } from './arm';
 import type { BodyMotion } from './body';
 import { LAP } from './momentum';
 import {
@@ -27,6 +27,7 @@ import {
   carry,
   CURL,
   curls,
+  FIST,
   lay,
   nudge,
   POSE,
@@ -36,6 +37,8 @@ import {
   readCycle,
   readTrack,
   roll,
+  shift,
+  THUMB,
   TURN,
   unpack,
   type Pose,
@@ -46,6 +49,17 @@ import { arrow, brake, readStroke, readTread } from './strokes';
 
 /** How a tool is worked: swung, held steady against the work, or pulled at with a bare hand. */
 export type WorkStyle = 'swing' | 'steady' | 'pull';
+
+/** Two grips that stay where they are while whoever holds them looks about. */
+export interface Controls {
+  /** Where each hand is while it has hold of its own, seen from the bench. */
+  readonly grips: readonly [Pose, Pose];
+  /** How hard each of them pulls at a trigger. */
+  readonly triggers: readonly [number, number];
+  /** From what the eyes see to the bench that the arms are fixed to there, and the turn in that. */
+  readonly there: Matrix4;
+  readonly turn: Quaternion;
+}
 
 /** What the hands have to know each frame. */
 export interface Scene {
@@ -80,6 +94,8 @@ export interface Scene {
   readonly ledge: readonly [Vector3, Vector3] | null;
   /** The thing that they are reaching for, as they see it. */
   readonly thing: Vector3 | null;
+  /** They sit at something that they steer with both hands. */
+  readonly controls: Controls | null;
   /** The bracelet is up, and how flat the arm lies there. */
   readonly look: number;
   readonly level: number;
@@ -90,11 +106,9 @@ interface Mount {
   readonly at: Vec3;
   readonly turn?: readonly [x: number, y: number, z: number];
 }
-/** Middle of a closed fist, from the middle of the palm. */
-const FIST: Vec3 = [-0.037, 0.002, -0.03];
 /** The point of each tool that sits in the middle of the fist, in its own space. */
 const upright = (y: number, z: number): Mount => ({
-  at: [FIST[0], FIST[1] - y, FIST[2] - z],
+  at: [-FIST[0], FIST[1] - y, FIST[2] - z],
 });
 const mounts: Readonly<Record<string, Mount>> = {
   'held-scanner': upright(0, -0.062),
@@ -120,6 +134,16 @@ class Follower {
   /** Start from wherever it is asked to be next. */
   forget(): void {
     this.fresh = true;
+  }
+  /** It stays where it is, and is seen from somewhere else from now on. */
+  move(way: Matrix4, turn: Quaternion, side: -1 | 1): void {
+    const { now, at, turn: turned } = this;
+    if (this.fresh) return;
+    for (const [i, axis] of at.entries()) now[i] = axis.value;
+    turned.value.toArray(now, TURN);
+    shift(now, way, turn, side);
+    for (const [i, axis] of at.entries()) axis.set(now[i] ?? 0);
+    turned.set(this.goal.fromArray(now, TURN));
   }
   step(dt: number, goal: Pose, rate: number, wrist: number, fingers: number): void {
     const { now, at, turn, rest } = this;
@@ -151,6 +175,11 @@ const STOW = 0.42;
 const SWAP = 0.17;
 /** How long somebody has to be out of the water's work before they get their tool out again. */
 const SETTLED = 0.8;
+/** How far somebody reaches from the shoulder without leaning after it, and with their whole back. */
+const EASY = 0.53;
+const FURTHEST = 1.35;
+/** How much sleeve there is behind the shoulder of somebody in a seat, who can look down at it. */
+const TRAIL = 0.2;
 /** The shoulders of a swimmer, whose head is up while the body lies flat. */
 const SWIMMING = new Vector3(0, -0.05, -0.06);
 /** What the arms turn about, as they see it. */
@@ -209,6 +238,11 @@ export class Hands {
   private slowing = 0;
   private readonly edges = [blank(), blank()] as const;
   private tight = 0;
+  /** Which arms are fixed to the bench, and no longer to the eyes. */
+  readonly seated: [boolean, boolean] = [false, false];
+  private steering = false;
+  private readonly back = new Matrix4();
+  private readonly home = new Quaternion();
 
   constructor(material: Material, sleeve: Material) {
     this.arms = [new Arm(-1, sleeve), new Arm(1, material)];
@@ -248,6 +282,10 @@ export class Hands {
   /** Both hands on the drive, from 0 to 1. */
   get towing(): number {
     return this.towed;
+  }
+  /** There are controls in front of them. */
+  get controlled(): boolean {
+    return this.steering;
   }
   /** A swing or a pull is under way, from 0 to 1. */
   get working(): number {
@@ -302,9 +340,9 @@ export class Hands {
     this.slowing = go(this.slowing, swims && !drive && !scene.gliding ? coasting : 0, 9);
 
     // The right hand puts its tool away before it is needed, and leaves it there for a while.
-    const both = !!playing?.gesture.right;
+    const both = !!playing?.gesture.right || mode === 'piloting';
     const wanted =
-      (body.stroke > 0.3 && !ready) || body.climb > 0.3 || !!scene.ledge || both || scene.gliding;
+      both || (body.stroke > 0.3 && !ready) || body.climb > 0.3 || !!scene.ledge || scene.gliding;
     this.busy = wanted ? SETTLED : Math.max(0, this.busy - dt);
     const empty =
       !using && work === null && !scene.kept && (this.busy > 0 || scene.level * scene.look > 0.4);
@@ -538,20 +576,80 @@ export class Hands {
     drive.model.rotation.set(0.16 - 0.12 * pull, 0, sway * 2.4);
   }
 
+  /** Whether that hand is on its grip, or on the way there. */
+  private steers({ controls, using, work, look }: Scene, i: 0 | 1): boolean {
+    if (!controls) return false;
+    const { playing, stowed } = this;
+    return i
+      ? !using && work === null && stowed >= 1 && !playing?.gesture.right
+      : look <= 0 && !playing?.gesture.left;
+  }
+
+  /** Fix the arms to the bench, or to the eyes again, without moving either hand. */
+  private settle(scene: Scene): void {
+    const { controls } = scene;
+    for (const i of [0, 1] as const) {
+      const on = this.steers(scene, i);
+      if (on === this.seated[i]) continue;
+      this.seated[i] = on;
+      if (!on) this.followers[i].move(this.back, this.home, SIDES[i]);
+      else if (controls) this.followers[i].move(controls.there, controls.turn, SIDES[i]);
+    }
+    this.steering = !!controls;
+    if (!controls) return;
+    this.back.copy(controls.there).invert();
+    this.home.copy(controls.turn).invert();
+  }
+
+  /** On a grip, seen from the bench. What is too far off is only reached for. */
+  private steer({ controls, still, now, body }: Scene, i: 0 | 1, out: Pose): void {
+    if (!controls) return;
+    out.set(controls.grips[i]);
+    const { lean } = this;
+    lean.fromArray(out).sub(SHOULDER);
+    const far = lean.length();
+    const short = clamp((far - FURTHEST) / 0.25, 0, 1);
+    if (short > 0) {
+      lean.multiplyScalar(FURTHEST / far).add(SHOULDER);
+      lean.toArray(out);
+      for (let f = CURL; f <= THUMB; f++) out[f] = (out[f] ?? 0) * (1 - 0.75 * short);
+    }
+    const pull = controls.triggers[i];
+    out[CURL] = mix(out[CURL] ?? 0, 0.95, pull) - 0.22 * (1 - pull);
+    if (still) return;
+    // Hands that have held on for a while ease their hold now and then.
+    for (let f = 0; f < 4; f++)
+      out[CURL + f] = (out[CURL + f] ?? 0) + 0.05 * drift(now * 0.55 + f * 0.5, 41 + i);
+    out[THUMB] = (out[THUMB] ?? 0) + 0.1 * drift(now * 0.4, 43 + i);
+    nudge(out, 0, 0.4 * this.breath(body), 0);
+  }
+
   update(scene: Scene): void {
-    const { dt, real, still, spread, body } = scene;
+    const { dt, real, still, spread, body, controls } = scene;
     this.weigh(scene);
+    this.settle(scene);
     const { playing, goals, step } = this;
 
     this.spot.lerp(scene.thing ?? AHEAD, still ? 1 : ease(dt, 30));
     body.reach = 0;
     for (const i of [0, 1] as const) {
       const goal = goals[i];
+      if (this.seated[i]) {
+        this.steer(scene, i, goal);
+        if (!i) body.reach = 0;
+        continue;
+      }
       const out = i ? this.free : goal;
-      this.stand(scene, i, out);
-      this.swim(scene, i, out);
-      this.climb(scene, i, out);
-      this.mantle(scene, i, out);
+      if (controls) {
+        out.set(controls.grips[i]);
+        shift(out, this.back, this.home, SIDES[i]);
+      } else if (scene.mode === 'piloting') out.set(seated);
+      else {
+        this.stand(scene, i, out);
+        this.swim(scene, i, out);
+        this.climb(scene, i, out);
+        this.mantle(scene, i, out);
+      }
       if (i) {
         // Empty, or with a tool in it, or on the way from the one to the other.
         this.wield(scene, this.held);
@@ -595,30 +693,30 @@ export class Hands {
     this.lead(scene);
   }
 
-  /** Only the left arm, over the controls of a vehicle. */
-  aboard(real: number, look: number, level: number, spread: number, still: boolean): void {
-    const goal = this.goals[0];
-    goal.set(seated);
-    lay(goal, level > 0.5 ? projecting : reading, look);
-    goal[0] = (goal[0] ?? 0) * spread;
-    this.followers[0].step(real, goal, still ? 1e4 : 26, still ? 1e4 : 24, still ? 1e4 : 20);
-    this.lean.set(0, 0, 0);
-    this.set(0);
-  }
-
   private set(i: 0 | 1): void {
     const stance = this.stances[i];
     if (!stance) return;
-    unpack(this.followers[i].now, SIDES[i], stance);
+    const { now } = this.followers[i];
+    unpack(now, SIDES[i], stance);
+    if (this.seated[i]) {
+      // They lean after a grip that is further off than an arm likes to be.
+      this.lean.fromArray(now).sub(SHOULDER);
+      const far = this.lean.length();
+      this.lean.multiplyScalar(Math.max(0, far - EASY) / far);
+      this.lean.x *= -SIDES[i];
+      this.arms[i].pose(stance, this.lean, TRAIL);
+      return;
+    }
     this.arms[i].pose(stance, this.lean);
   }
 
   private show({ body }: Scene): void {
-    // The shoulders come forward for a swimmer.
-    this.lean.copy(SWIMMING).multiplyScalar(body.wet);
-    this.lean.y += this.breath(body);
-    this.set(0);
-    this.set(1);
+    for (const i of [0, 1] as const) {
+      // The shoulders come forward for a swimmer.
+      this.lean.copy(SWIMMING).multiplyScalar(body.wet);
+      this.lean.y += this.breath(body);
+      this.set(i);
+    }
     this.socket.visible = this.stowed < 0.5;
   }
 

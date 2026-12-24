@@ -23,4 +23,11 @@ export interface PlayerSnapshot {
   readonly medium: Medium;
 }
 
+/** Something small that was gathered, as it looks in a hand. */
+export interface Find {
+  readonly shape: 'stone' | 'crystal' | 'soft' | 'vial' | 'part';
+  /** Its main colour, as `#rrggbb`. */
+  readonly tint: string;
+}
+
 export type InteractionVerb = 'use' | 'scan' | 'listen' | 'read' | 'touch' | 'take';

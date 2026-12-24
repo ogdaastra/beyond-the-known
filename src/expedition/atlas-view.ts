@@ -21,9 +21,10 @@ import {
   Vector3,
   type BufferGeometry,
   type Material,
+  type Object3D,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
-import type { GameServices } from '../contracts';
+import type { GameServices, Handles } from '../contracts';
 import { Atlas, EYE, FRAME, KNEELING, type Footfall, type Limb } from './atlas';
 import {
   atlasOutfit,
@@ -35,6 +36,7 @@ import {
   Stance,
 } from './atlas-model';
 import { AtlasScreen, type AtlasReadings } from './atlas-screen';
+import { fixture, footholds, handhold } from './handholds';
 import { interiorMaterial } from './habitat-view';
 import { leanPilot, pilotFigure } from './pilot-figure';
 import type { GroundKind } from './strider';
@@ -42,6 +44,11 @@ import type { GroundKind } from './strider';
 type Render = Pick<GameServices['render'], 'add' | 'remove'>;
 
 const { ball: BALL, within: WITHIN, yoke: YOKE, pedal: PEDAL } = atlasPlaces;
+/** The middle of the handle on a yoke, from its pivot, and the switches beside the screen. */
+const GRASP = [0, 0.142, 0.005] as const;
+/** How a boot lies on a treadle, with the toes up. In radians. */
+const TREAD = 1.1;
+const PANEL = [-0.2, EYE.y - 0.36, EYE.z - 0.62] as const;
 
 /**
  * Legs and arms fold a long way up, and what of them would come through the wall of the cockpit
@@ -567,6 +574,11 @@ export class AtlasView {
   private readonly lamps: SkinnedMesh;
   private readonly screen: Mesh;
   private readonly pilot: Mesh;
+  /** The bones of the two yokes, for whatever has to go along with them. */
+  private readonly yokes: readonly [Object3D, Object3D];
+  private readonly triggers: [number, number] = [0, 0];
+  /** What the pilot has hold of. */
+  readonly handles: Handles;
   private readonly stuff = new Commotion();
   private readonly burners = new Burners();
   private twin = 1;
@@ -640,6 +652,17 @@ export class AtlasView {
     this.pilot = new Mesh(parts.screen, paint.cloth);
     this.pilot.visible = false;
     room.add(this.pilot);
+    this.yokes = [
+      fixture(room, [-YOKE[0], YOKE[1], YOKE[2]]),
+      fixture(room, [YOKE[0], YOKE[1], YOKE[2]]),
+    ];
+    this.handles = {
+      seat: fixture(room, EYE.toArray()),
+      grips: [handhold(this.yokes[0], -1, GRASP), handhold(this.yokes[1], 1, GRASP)],
+      soles: footholds(room, [PEDAL[0], PEDAL[1], PEDAL[2] + 0.02], TREAD),
+      triggers: this.triggers,
+      panel: fixture(room, PANEL),
+    };
     root.add(room, this.burners.mesh);
     rig.pose(this.now);
     render.add(root, 'world');
@@ -1029,7 +1052,6 @@ export class AtlasView {
   private sit(dt: number, frame: AtlasFrame): void {
     const { suit, still, readings, live } = frame;
     const { now, plumb, time } = this;
-    now.gloves = frame.driven && frame.inside;
     if (frame.far > INSIDE) return;
     if (!still) {
       // It hangs from the canopy, so it goes up with it.
@@ -1050,8 +1072,14 @@ export class AtlasView {
       yoke
         .setFromAxisAngle(ACROSS, -0.24 * ahead - side * this.turning * 0.07 - own + knock)
         .multiply(q.setFromAxisAngle(BACK, -0.22 * aside - knock * side));
+      this.yokes[i]?.quaternion.copy(yoke);
+      const works = side > 0 ? frame.working : suit.arms[0].task === 'grasp' ? 1 : 0;
+      const pulled = this.triggers[i] ?? 0;
+      this.triggers[i] = pulled + (works - pulled) * ease(16, dt);
       const tread = frame.driven ? smooth(suit.legs[i]?.lift ?? 0) * 0.3 + this.jet * 0.35 : 0;
       now.pedals[i] = -(this.treads[i]?.step(tread, dt) ?? 0);
+      const sole = this.handles.soles[i];
+      if (sole) sole.rotation.x = TREAD - now.pedals[i];
     }
     this.fanning += ((live ? 26 : 0) - this.fanning) * ease(live ? 1.4 : 0.6, dt);
     now.fan = (now.fan + this.fanning * dt) % (Math.PI * 2);

@@ -8,6 +8,7 @@ import {
   type Stride,
   type Vec3,
 } from '../contracts';
+import { smooth } from './step-in';
 
 /** One thing to bump into or to use, in the room's own frame. */
 export interface Fixture {
@@ -39,8 +40,12 @@ const NECK = 0.6;
 const [EASY, STEEP] = [0.45, 1.2];
 /** Where somebody in a seat looks first. */
 const DASH = -0.15;
-/** Seconds to get into a seat, or out of one. */
-const SEATING = 0.5;
+/** Seconds to get into a seat, and out of one. */
+const SEATING = 0.72;
+const RISING = 0.6;
+/** Seconds in which somebody who came in stands up straight, and how far they bow. In radians. */
+const ARRIVING = 0.75;
+const BOW = 0.1;
 /**
  * A copy of the room's walls stands still up here, far above any land. Whoever walks about in the
  * room really walks here, so nothing that the vehicle does can put them through a wall.
@@ -48,7 +53,7 @@ const SEATING = 0.5;
 const ALOFT = 2400;
 
 const Y = new Vector3(0, 1, 0);
-const smooth = (t: number) => t * t * (3 - 2 * t);
+const halted: Stride = { forward: 0, right: 0, jump: false, crouch: false };
 
 /**
  * A room that moves, with somebody in it. They walk, jump, crouch, sit and use what is in there
@@ -68,7 +73,12 @@ export class MovingRoom {
   /** What was handed back last time, so that only the mouse's part of it is taken in again. */
   private given: readonly [yaw: number, pitch: number] | null = null;
   private chair: Vec3 | null = null;
+  /** How far they are on their way from one place to another, from 0 to 1, and in how long. */
   private settling = 1;
+  private taking = SEATING;
+  /** Where somebody who is on their way out goes. */
+  private goal: Vec3 | null = null;
+  private bow = 0;
   private readonly from = new Vector3();
   private readonly head = new Vector3();
   private readonly lean = new Quaternion();
@@ -108,17 +118,34 @@ export class MovingRoom {
   stand(feet: Vec3, yaw = this.yaw): void {
     const [x, y, z] = this.base;
     this.body.teleport([x + feet[0], y + feet[1], z + feet[2]]);
-    this.chair = null;
+    this.chair = this.goal = null;
     this.settling = 1;
     this.fall = 0;
     this.look(yaw);
     this.settle();
   }
+  /** The same, for somebody who has only just come in. `by` is where from, as seen from there. */
+  arrive(feet: Vec3, yaw: number, by: Vec3): void {
+    this.stand(feet, yaw);
+    this.from.fromArray(by).applyAxisAngle(Y, yaw).add(this.head);
+    this.begin(ARRIVING);
+  }
+  /** Out of here by way of this, in so many seconds. Nobody gets quite that far. */
+  depart(to: Vec3, seconds: number): void {
+    this.from.copy(this.head);
+    this.goal = to;
+    this.begin(seconds);
+  }
+  private begin(seconds: number): void {
+    this.taking = seconds;
+    this.settling = 0;
+  }
   /** Into a seat with their eyes here. At once, or as somebody would climb into it. */
   sit(eye: Vec3, at = false): void {
     this.from.copy(this.head);
     this.chair = eye;
-    this.settling = at ? 1 : 0;
+    this.begin(SEATING);
+    if (at) this.settling = 1;
     this.look(at ? 0 : this.yaw);
     this.settle();
   }
@@ -127,7 +154,7 @@ export class MovingRoom {
     const eye = this.head.clone();
     this.stand(feet, this.yaw);
     this.from.copy(eye);
-    this.settling = 0;
+    this.begin(RISING);
   }
   private look(yaw: number): void {
     this.yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
@@ -168,8 +195,9 @@ export class MovingRoom {
       this.pitch += pitch - this.given[1];
     } else this.pitch = pitch;
     this.pitch = MathUtils.clamp(this.pitch, -PITCH_LIMIT, PITCH_LIMIT);
-    this.settling = Math.min(1, this.settling + dt / SEATING);
-    if (!this.chair) this.walk(dt, stride);
+    this.settling = Math.min(1, this.settling + dt / this.taking);
+    if (this.goal) this.walk(dt, halted);
+    else if (!this.chair) this.walk(dt, stride);
     else if (this.settling < 1) {
       // Sitting down turns somebody to the front, with the dashboard under their eyes.
       this.yaw -= Math.sin(this.yaw) * Math.min(1, 6 * dt);
@@ -206,7 +234,25 @@ export class MovingRoom {
       const [x, y, z] = this.feet;
       head.set(x, y + this.height, z);
     }
-    if (this.settling < 1) head.lerpVectors(this.from, head, smooth(this.settling));
+    const { goal, from, settling: t } = this;
+    this.bow = 0;
+    if (goal) {
+      const far = 0.6 * smooth(t);
+      head.copy(from).lerp(this.out.fromArray(goal), far);
+      this.bow = BOW * far;
+    } else if (t < 1) {
+      // First across and then down into a seat. First up and then across, to get out of one.
+      const down = head.y < from.y;
+      const across = smooth(Math.min(1, down ? t / 0.82 : Math.max(0, t - 0.14) / 0.86));
+      const over = smooth(Math.min(1, down ? Math.max(0, t - 0.2) / 0.8 : t / 0.84));
+      head.set(
+        MathUtils.lerp(from.x, head.x, across),
+        MathUtils.lerp(from.y, head.y, over),
+        MathUtils.lerp(from.z, head.z, across),
+      );
+      // Nobody sits down or gets up with a straight back.
+      this.bow = 1.6 * BOW * Math.sin(Math.PI * t) ** 2;
+    }
   }
 
   private show(dt: number, { position, turn }: Frame, still: boolean): Seat {
@@ -222,7 +268,9 @@ export class MovingRoom {
     const steep = MathUtils.smoothstep(angle, EASY, STEEP);
     const share = (still ? 0 : NECK) * (1 - steep) + steep;
     view.identity().slerp(lean, share).multiply(flat);
-    view.multiply(spare.setFromEuler(gaze.set(this.pitch, this.yaw, 0, 'YXZ')));
+    view.multiply(
+      spare.setFromEuler(gaze.set(this.pitch - (still ? 0 : this.bow), this.yaw, 0, 'YXZ')),
+    );
     gaze.setFromQuaternion(view, 'YXZ');
     const pitch = MathUtils.clamp(gaze.x, -PITCH_LIMIT, PITCH_LIMIT);
     this.given = [gaze.y, pitch];

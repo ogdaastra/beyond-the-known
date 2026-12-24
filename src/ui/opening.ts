@@ -1,5 +1,10 @@
 import { audioCueId, type GameServices, type OpeningBeat, type PuzzleId } from '../contracts';
+import { mayMove, shut } from '../core';
 import './opening.css';
+
+/** How long the last page takes to give way to the world. src/ui/motion.css says the same. */
+const LEAVING_MS = 600;
+const SETTLES = 'cubic-bezier(0.215, 0.61, 0.355, 1)';
 
 interface Reel {
   readonly lines: readonly OpeningBeat[];
@@ -94,8 +99,13 @@ function show(
     window.clearTimeout(timer);
     sound?.stop(0.2);
     music?.stop(0.6);
-    film.close();
-    film.remove();
+    shut(
+      film,
+      () => {
+        film.remove();
+      },
+      LEAVING_MS,
+    );
     if (!paused) {
       clock.setPaused(false);
       bus.emit('engine:paused', { paused: false });
@@ -124,6 +134,12 @@ function show(
           .join('  ')
       : '';
     schedule();
+    if (mayMove(film))
+      for (const [i, part] of [heading, line, note].entries())
+        part.animate(
+          { opacity: [0, 1], transform: ['translateY(0.5em)', 'none'] },
+          { duration: 520, delay: 70 * i, easing: SETTLES, fill: 'backwards' },
+        );
   };
   back.onclick = () => {
     step--;
