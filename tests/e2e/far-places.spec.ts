@@ -63,9 +63,21 @@ test('everything in the trench and the vault under it can be found and worked', 
   await set(page, 'puz_expanse_abyssal_gate', gateStands, [1, 2, 3]);
 });
 
-test('everything in the red country can be found and worked', async ({ page }) => {
+test('everything in the red country can be found, and worked once the sea gate is open', async ({
+  page,
+}) => {
   await every(page, 'the_fracture');
   await set(page, 'puz_fracture_nodal_bridge', vaneStands, [3, 4]);
+  // There is no dry way down until the one at the bottom of the sea has been opened.
+  const [stand] = damperStands;
+  if (!stand) throw new Error('No dampers');
+  const {
+    at: [x, y, z],
+    turn,
+  } = stand;
+  await face(page, [x + 1.7 * Math.sin(turn), y + 0.1, z + 1.7 * Math.cos(turn)], [x, y + 0.9, z]);
+  await expect(prompt(page)).toContainText('Something far below still holds it');
+  await set(page, 'puz_expanse_abyssal_gate', gateStands, [1, 2, 3]);
   await set(page, 'puz_fracture_seam_descent', damperStands, [1, 1, 1, 1]);
 });
 

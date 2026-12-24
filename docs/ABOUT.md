@@ -1,18 +1,19 @@
 # What this game is
 
 Beyond the Known is a first-person exploration and survival game that runs in a desktop browser. You are
-alone on one handcrafted alien planet, on land and under the sea. No story spoilers here.
+alone on one handcrafted alien planet, and most of what matters on it lies under the sea. No story spoilers here.
 
 ## What you do
 
 1. **Explore.** Walk, climb, swim and dive. Go towards whatever looks interesting: nothing on screen tells
    you where to go.
-2. **Study.** Scan what you find and listen with the receiver. Your findings keep all of it, by kind.
-   Understanding is what moves the story on.
+2. **Study.** Scan what you find and listen with the receiver. What you find opens questions, and enough
+   evidence answers them, in whatever order you come across it. There are no chapters.
 3. **Gather and make.** Bring back materials, salvage wrecks and turn them into better equipment.
 4. **Build.** Put up homes on land and on the sea bed, power them, and come back to them when it gets dark,
    cold or deep.
-5. **Travel further.** Build vehicles that take you to places you could not reach before.
+5. **Go deeper.** The deeper you can go, the more there is to find. Each suit for deep water is made from
+   what lies within reach of the one before it. Vehicles take you further, and down with you:
    - The **Skimmer** pulls a swimmer along, faster than anybody can swim.
    - The **Manta** flies under water, dry inside, with room for a load.
    - The **Strider** drives over open ground with a cabin to live in.

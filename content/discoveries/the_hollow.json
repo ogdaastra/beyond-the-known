@@ -147,7 +147,8 @@
     "relatedDiscoveries": [
       "hollow_internal_drift_meter",
       "hollow_external_reference_mast",
-      "hollow_radial_gravity_gradient"
+      "hollow_radial_gravity_gradient",
+      "expanse_joined_ring"
     ],
     "reveals": ["pat_orderly_descent_trace", "pat_radial_pulse_sync"],
     "prerequisites": [],

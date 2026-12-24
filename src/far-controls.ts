@@ -82,6 +82,8 @@ export function farControls(
     stands: damperStands,
     label: (value) => (value ? 'driven' : 'at rest'),
     cue: 'fracture_damper',
+    // The way in is by the bottom of the sea. This is a way back up, for whoever has been there.
+    held: () => (rings && !rings.solved ? 'Something far below still holds it' : null),
     done: {
       text: 'All of it is quiet. The door moves by itself.',
       cue: 'fracture_door',

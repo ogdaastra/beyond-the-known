@@ -10,7 +10,8 @@ Last brought up to date on 24 December 2026.
   and plants and small life that belong to each part of it.
 - **Getting about and finding out:** walking, climbing, diving, scanning, listening, and open questions that
   what you find answers, in any order.
-- **Making:** gathering, salvage, blueprints, equipment, and homes on land and under water that you can
+- **Making:** gathering, salvage, blueprints, equipment made at a fabricator whose menu hangs beside it as a
+  hologram, and homes on land and under water that you can
   furnish, grow food in and study materials in.
 - **All five vehicles:** the Skimmer, the Manta, the Strider with a cabin to walk about in while it drives,
   the Atlas that walks along the sea floor and climbs its walls, and the Horizon that is built in stages and
@@ -31,14 +32,9 @@ Decided on 24 December 2026.
 - **The story has no fixed order.** No chapters in a line. You find what you find, and it fits together.
 - **Land is a small part of the game** and of the story.
 
-## Being made now
+## What is still to come
 
-Under way, but not in the game yet.
-
-- **Fabricator hologram.** A small projector comes out of the fabricator and holds its menu beside it, level
-  with the wall, in the style of the wrist menu.
-
-Everything below is still to come. The first three parts, the new region, wildlife and danger, matter most.
+None of this is in the game yet. The first three parts, the new region, wildlife and danger, matter most.
 
 ## A new region to go deeper into
 

@@ -6,6 +6,9 @@ Every layer (`A → B → D → C`), every region's discovery chain, the four ma
 optional cross-region mysteries, all cross-region `recontextualizes` annotations and the two-way
 physical ending decision. It matches [UNIVERSE_BIBLE.md](UNIVERSE_BIBLE.md).
 
+Where a list of evidence here differs from `earnedBy` in `content/insights`, the content is right: since
+December 2026 every main insight can also be earned from the sea alone.
+
 ---
 
 ## Vocabulary
@@ -15,8 +18,10 @@ physical ending decision. It matches [UNIVERSE_BIBLE.md](UNIVERSE_BIBLE.md).
   what it means.
 - **Pattern**: a recurring observable feature shared by several discoveries (`content/patterns`).
   Author-facing only: patterns are never shown as text; the player must notice them.
-- **Insight**: understanding the player demonstrates by connecting discoveries in the journal or by
-  solving a physical mechanism (`content/insights`).
+- **Insight**: understanding that comes by itself once enough of its evidence has been found, or once a
+  physical mechanism has been worked (`content/insights`). `needs` says how much is enough.
+- **Thread**: an open question that several discoveries bear on (`threads` in `content/story`). It opens
+  with whichever of them comes first. See [DISCOVERY_NETWORK.md](DISCOVERY_NETWORK.md).
 - **Puzzle**: a physical mechanism in the world that responds to the correct action from minute one
   regardless of insights (`content/puzzles`).
 - **Revelation**: a major insight whose `recontextualizes` annotations rewrite the meaning of
@@ -313,7 +318,7 @@ the Hollow to become the Anchor's living Chorus.
 
 - **Puzzles:**
   - `puz_fracture_nodal_bridge` (`the_fracture`, Tier 2): Alloy damping vanes on `fracture_nodal_trim_vanes`; setting `4:5` phase trim aligns the hovering stone slabs into a continuous walkable bridge across the chasm. Openable minute one; explained by `ins_standing_wave_nodes`.
-  - `puz_fracture_seam_descent` (`the_fracture`, Tier 3): Four booster dampers on `fracture_damper_descent_lock`; setting all four to counter-phase quiet (zero mechanical forcing) stills the local shear and opens the dry descent stair into `the_hollow`. Openable minute one; explained by `ins_mechanical_limit`.
+  - `puz_fracture_seam_descent` (`the_fracture`, Tier 3): Four booster dampers on `fracture_damper_descent_lock`; setting all four to counter-phase quiet (zero mechanical forcing) stills the local shear and opens the dry descent stair into `the_hollow`. It only turns once `puz_expanse_abyssal_gate` has been opened, so the first way in is always by the bottom of the sea; explained by `ins_mechanical_limit`.
 - **Insights:** 13. `ins_standing_wave_nodes` (Tier 2): _"Gravity here cancels along exact standing-wave nodes. Downward pull on this world behaves like a wave amplitude rather than fixed rock mass."_ - `supportedBy`: `fracture_suspended_water_sheets`, `fracture_hovering_stone_slabs`, `fracture_zero_gradient_reading`, `fracture_standing_wave_diagram`, `fracture_nodal_trim_vanes`. - `earnedBy`: Connection (`fracture_suspended_water_sheets` + `fracture_zero_gradient_reading`) OR Connection (`fracture_hovering_stone_slabs` + `fracture_standing_wave_diagram`) OR Solution (`puz_fracture_nodal_bridge`). 14. `ins_mechanical_limit` (Tier 3): _"The Fracture was an attempt to force-lock the core with machinery alone—and it proved lifeless matter cannot hold the phase without shearing it."_ - `supportedBy`: `fracture_split_booster_coils`, `fracture_runaway_phase_glyphs`, `fracture_mechanical_limit_tablet`, `fracture_damper_descent_lock`. - `earnedBy`: Connection (`fracture_split_booster_coils` + `fracture_mechanical_limit_tablet`) OR Connection (`fracture_runaway_phase_glyphs` + `fracture_mechanical_limit_tablet`) OR Solution (`puz_fracture_seam_descent`). 15. `ins_orderly_pilgrimage` (Tier 3): _"No one died in the Fracture. After the shear, the builders calmly latched their stations, racked their tools and walked single-file down into the core."_ - `supportedBy`: `fracture_ridge_steward_alcove`, `fracture_stowed_tuning_staves`, `fracture_procession_phase_echo`, `city_unhurried_tool_racks`. - `earnedBy`: Connection (`fracture_stowed_tuning_staves` + `fracture_procession_phase_echo`) OR Connection (`fracture_ridge_steward_alcove` + `fracture_procession_phase_echo`). 16. `ins_rev3_living_sustain` (**Revelation 3**, Tier 3): _"The builders never vanished and never left. When machines failed, they descended alive into the Hollow and wove their own awareness into the core to hold its chord."_ - `supportedBy`: `fracture_mechanical_limit_tablet`, `fracture_observer_circuit_glyphs`, `fracture_procession_phase_echo`, `city_archive_closure_seal`, `city_unhurried_tool_racks`. - `earnedBy`: Connection (`fracture_mechanical_limit_tablet` + `fracture_observer_circuit_glyphs` + `fracture_procession_phase_echo`) OR Connection (`fracture_observer_circuit_glyphs` + `fracture_procession_phase_echo` + `city_archive_closure_seal`). - `recontextualizes` (6 entries across `arrival_basin`, `silent_city`, `drowned_expanse`): `basin_subterranean_hum`, `city_empty_plazas`, `city_unhurried_tool_racks`, `city_archive_closure_seal`, `expanse_steward_diving_alcove`, `expanse_root_beat_offset`.
 
 ---
