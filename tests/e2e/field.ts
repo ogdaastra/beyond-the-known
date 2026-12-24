@@ -141,7 +141,6 @@ async function lookAtAny(page: Page, id: string) {
   const part = await page.evaluate((id) => {
     const game = (window as Host).__BTK__;
     if (!game) throw new Error('No game');
-    if (document.body.dataset['aimed'] === id) return null;
     const { position: p, rotation: r } = game.render.camera;
     const eye: Vec3 = [p.x, p.y, p.z];
     const seen = (yaw: number, pitch: number) => {
@@ -169,10 +168,12 @@ async function lookAtAny(page: Page, id: string) {
           [0, 0.06],
           [0, -0.06],
         ].filter(([a = 0, b = 0]) => !seen(yaw + a, pitch + b)).length;
-        const off = Math.hypot(i, j) + 6 * edges;
+        const off = Math.hypot(i, j) + 20 * edges;
         if (off < least) [best, least] = [[at[0], at[1], at[2]], off];
       }
-    return best;
+    // Near enough counts as well, so a thin edge is only looked for when nothing else will do.
+    const near = document.body.dataset['aimed'] === id;
+    return least === 0 || (near && least >= 20) ? null : best;
   }, id);
   if (part) await look(page, part);
 }
@@ -197,7 +198,8 @@ export async function record(page: Page, id: string, from?: Vec3) {
   await face(page, stand, [x, y + 0.9, z]);
   if (key) {
     await lookAtAny(page, id);
-    await expect(prompt(page)).toBeVisible();
+    // The words for it are hidden while the bracelet is up, as it is after every fall into the deep.
+    await expect(page.locator('body')).toHaveAttribute('data-aimed', id);
     await page.keyboard.down(key);
   }
   try {
