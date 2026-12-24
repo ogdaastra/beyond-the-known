@@ -1,6 +1,6 @@
-import { PerspectiveCamera, Vector3, Vector4, type WebGLRenderer } from 'three';
-import { expect, it } from 'vitest';
-import { drawsInSoftware, mirrorCamera } from './sea-view';
+import { Object3D, PerspectiveCamera, Scene, Vector3, Vector4, type WebGLRenderer } from 'three';
+import { expect, it, vi } from 'vitest';
+import { createSeaView, drawsInSoftware, mirrorCamera, mirrorRows } from './sea-view';
 
 const setup = () => {
   const camera = new PerspectiveCamera(70, 1.6, 0.1, 2000);
@@ -46,6 +46,79 @@ it('leaves out everything that is under the surface', () => {
   expect(shown([-3, 0.6, -4])).toBe(false);
   expect(shown([-9, 0.9, -60])).toBe(false);
   expect(shown([-9, 1.2, -60])).toBe(true);
+});
+
+it('keeps every row of the reflection that the surface can show, and few others', () => {
+  for (const [pitch, roll] of [
+    [0, 0],
+    [-0.4, 0],
+    [0.3, 0.1],
+    [-1.2, 0.2],
+  ] as const) {
+    const camera = new PerspectiveCamera(70, 1.6, 0.1, 2000);
+    camera.position.set(4, 3.5, 20);
+    camera.rotation.set(pitch, 0.7, roll, 'YXZ');
+    camera.updateMatrixWorld();
+    const mirror = new PerspectiveCamera();
+    mirrorCamera(camera, 1, mirror);
+    const rows = mirrorRows(mirror, 100);
+    const far = new Vector3();
+    let highest = 0;
+    for (let turn = 0; turn < 126; turn++)
+      for (let up = 0; up < 6; up += 0.05) {
+        const { x, y, z, w } = new Vector4(Math.cos(turn / 20), up, Math.sin(turn / 20), 0)
+          .applyMatrix4(mirror.matrixWorldInverse)
+          .applyMatrix4(mirror.projectionMatrix);
+        far.set(x / w, y / w, z / w);
+        if (w <= 0 || Math.abs(far.x) > 1 || Math.abs(far.y) > 1) continue;
+        highest = Math.max(highest, (far.y * 0.5 + 0.5) * 100);
+      }
+    expect(rows).toBeGreaterThanOrEqual(highest);
+    expect(rows).toBeLessThan(highest + 6);
+  }
+});
+
+it('copies the picture for water in view, and while the eye turns, but not for hidden water', () => {
+  let seen = true;
+  const gl = {
+    QUERY_RESULT: 1,
+    createQuery: () => ({}),
+    beginQuery: vi.fn(),
+    endQuery: vi.fn(),
+    getQueryParameter: (_: unknown, what: unknown) => (what === 1 ? seen : true),
+  };
+  const renderer = {
+    getContext: () => gl,
+    shadowMap: { autoUpdate: false },
+    getRenderTarget: () => null,
+    setRenderTarget: vi.fn(),
+  } as unknown as WebGLRenderer;
+  const view = createSeaView();
+  view.replace([{ min: [-500, -500], max: [500, 500], surfaceY: 1 }]);
+  const { camera } = setup();
+  const [scene, hide] = [new Scene(), new Object3D()];
+  const take = vi.fn();
+  /** Draw this many frames, and tell whether the last of them needed the copy. */
+  const copies = (frames: number, turn = 0) => {
+    for (let i = 0; i < frames; i++) {
+      take.mockClear();
+      camera.rotateY(turn);
+      camera.updateMatrixWorld();
+      view.draw(renderer, scene, camera, hide, false, { width: 8, height: 5 }, vi.fn(), take);
+      view.watch(renderer);
+      view.reach();
+      view.unwatch();
+    }
+    return take.mock.calls.length > 0;
+  };
+  expect(copies(60)).toBe(true);
+  seen = false;
+  expect(copies(100)).toBe(true);
+  expect(copies(200)).toBe(false);
+  expect(copies(1, 0.02)).toBe(true);
+  expect(copies(10)).toBe(false);
+  seen = true;
+  expect(copies(2)).toBe(true);
 });
 
 it.each([
