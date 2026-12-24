@@ -212,8 +212,21 @@ export async function use(page: Page, target: string, stand?: Front) {
  * Wait until this is on the page. Looks every frame, where an `expect` or a locator soon looks only
  * twice a second, and that adds up in a helper that every test uses many times.
  */
-const seen = (page: Page, selector: string) =>
-  page.waitForFunction((selector) => document.querySelector(selector)?.checkVisibility(), selector);
+const seen = (page: Page, selector: string, words = '') =>
+  page.waitForFunction(
+    ([selector, words]) => {
+      const found = document.querySelector(selector);
+      return !!found?.checkVisibility() && found.textContent.includes(words);
+    },
+    [selector, words] as const,
+  );
+
+/** Walk ahead until something offers this. Stops in that very frame, before it is out of reach. */
+export async function walkUpTo(page: Page, words: string) {
+  await page.keyboard.down('w');
+  await seen(page, '.interaction-prompt', words);
+  await page.keyboard.up('w');
+}
 
 export const prompt = (page: Page) => page.locator('.interaction-prompt');
 export const feed = (page: Page) => page.locator('.item-feed');
