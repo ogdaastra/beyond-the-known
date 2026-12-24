@@ -149,7 +149,7 @@
   {
     "schemaVersion": 1,
     "id": "fracture_parted_hull",
-    "region": "the_fracture",
+    "region": "drowned_expanse",
     "type": "structure",
     "title": "A Hull in Two Halves",
     "observation": "A long stone hull lies on the bed in two halves that no longer meet. The gap runs through plates, rails and keel in one flat plane, and the cut ends of the metal shine like a mirror. The northern half has moved two metres along the plane. The valves in both floors were open before that.",

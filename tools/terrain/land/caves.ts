@@ -1,9 +1,10 @@
 import { halls, hallsAt, type HallsId } from '../../../src/world/deep/halls';
 import { pockets } from '../../../src/world/deep/pockets';
+import { westGate } from '../../../src/world/hollow/plan';
 import { noise, roll } from '../noise';
 import { boulder, type P2, type Piece } from '../shapes';
 import { cavern, crevasse, dripstone, pillar, type Tear } from './rifts';
-import { beds, bell, folds, hole, tube, way, type Grain } from './sounding-rock';
+import { beds, bell, folds, hole, sandstone, tube, way, type Grain } from './sounding-rock';
 
 /**
  * What lies under the slopes of the deep, one system for each part of the sea, each in its own rock
@@ -51,18 +52,18 @@ const flutes: Grain = (x, y, z) => {
   );
 };
 
-/** Under the shelf the rock is old sand, and soft. */
-const sandstone: Grain = (x, y, z) =>
-  0.9 * noise(x / 16, y / 5.5, z / 16) + 0.4 * noise(x / 7, y / 6, z / 7);
-
+/** Where the galleries come into the halls. The floor of a hall has no steps there. */
+const thresholds: P2[] = westGate.slice(0, 2).map(([x, , z]): P2 => [x, z]);
 /** Where a gallery comes into a hall it does so a step above the floor, on what has slid down there. */
 const mouths = (points: Points): Points =>
   points.map(([x = 0, y = 0, z = 0, ...rest]) => {
     let least = y;
     for (const { rooms: all } of halls)
       for (const [hx, hz, r, floor] of all)
-        if (Math.hypot(x - hx, z - hz) < r && Math.abs(y - floor) < 6)
+        if (Math.hypot(x - hx, z - hz) < r + 8 && Math.abs(y - floor) < 9) {
+          thresholds.push([x, z]);
           least = Math.max(least, floor + 2.4);
+        }
     return [x, least, z, ...rest];
   });
 
@@ -244,7 +245,7 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
     'west_last',
   ] as const;
   for (const [i, id] of western.entries())
-    list.push(cavern(rooms(id), { ...west, seed: 341 + 5 * i, wander: 1.5, bench: 6 }));
+    list.push(cavern(rooms(id), { ...west, seed: 341 + 5 * i, wander: 1.5, bench: 6, thresholds }));
   gallery([
     [-560, -245, -386, 9, 14],
     [-592, -246, -352, 6, 10],
@@ -372,9 +373,9 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
     411,
   );
   list.push(
-    cavern(rooms('crack_foot'), { ...east, seed: 416, wander: 1.4, bench: 5 }),
-    cavern(rooms('crack_hall'), { ...east, seed: 421, wander: 1.4, bench: 5 }),
-    cavern(rooms('crack_low'), { ...east, seed: 426, wander: 1.4, bench: 6 }),
+    cavern(rooms('crack_foot'), { ...east, seed: 416, wander: 1.4, bench: 5, thresholds }),
+    cavern(rooms('crack_hall'), { ...east, seed: 421, wander: 1.4, bench: 5, thresholds }),
+    cavern(rooms('crack_low'), { ...east, seed: 426, wander: 1.4, bench: 6, thresholds }),
   );
   const split = (points: Points) => list.push(way(mouths(points), { grain: joints, much: 0.9 }));
   split([
@@ -416,7 +417,7 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
     cavern(rooms('shelf_first'), { ...soft, seed: 431 }),
     cavern(rooms('shelf_near'), { ...soft, seed: 436 }),
   );
-  eye(-352, -222, 5, -41);
+  eye(-332, -247, 5, -41);
   burrow([
     [-338, -44, -242, 7, 9.5],
     [-340, -51, -258, 5.5, 8.5],
@@ -612,10 +613,11 @@ function drops(id: HallsId, turn: number): Piece[] {
   }
   return out;
 }
-/** What was there first: two pylons, and what fell in under the wells. */
+/** What was there first: two pylons, the way down to the west gate, and what fell in under the wells. */
 const standing: readonly (readonly [x: number, z: number, r: number])[] = [
   [-610, -150, 20],
   [-574, 20, 13],
+  [-552, 29, 24],
   [-634, -306, 14],
   [-594, 40, 14],
   [-678, 142, 17],

@@ -74,7 +74,7 @@ const abyss = {
 };
 /** What the deep is cut in. The shelf lies on top of all of it, and is old sand. */
 const strata = {
-  shelf: { face: hex(0x86745b), deep: hex(0x695d50), vein: hex(0xab9571) },
+  shelf: { face: hex(0x86745b), deep: hex(0x695d50), vein: hex(0xab9571), sand: hex(0x9a8c70) },
   west: { face: hex(0x76837b), deep: hex(0x55645f), vein: hex(0xa3ad9b) },
   broken: { face: hex(0x4d4551), deep: hex(0x34303d), vein: hex(0x85645a) },
 };
@@ -154,7 +154,10 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
     iron = lerp(iron, red.pale, 0.42 * smooth(up, 0.35, 0.8) * open);
     stone = lerp(stone, iron, rust);
   }
-  if (deep > 0) {
+  // Inside the shelf nothing has come through from above to colour it.
+  const bored = (1 - under) * inside * smooth(-y, 22, 34);
+  const calm = Math.max(deep, bored);
+  if (calm > 0) {
     const cut = (of: { face: Rgb; deep: Rgb; vein: Rgb }, bands: number) =>
       lerp(lerp(of.face, of.deep, smooth(series, 0.35, 0.7)), of.vein, soft * bands);
     let cold = cut(abyss, 0.5);
@@ -162,7 +165,7 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
     cold = lerp(cold, cut(strata.west, 0.22), smooth(-x + 0.2 * y, 420, 480));
     cold = lerp(cold, cut(strata.broken, 0.4), smooth(z, 390, 450) * smooth(x, 110, 180));
     cold = lerp(cold, cut(strata.shelf, 0.4), smooth(y + 5 * patch, -92, -70));
-    stone = lerp(stone, cold, deep);
+    stone = lerp(stone, cold, calm);
   }
   if (under > 0) {
     let old = lerp(inner.face, inner.mass, smooth(series, 0.3, 0.7));
@@ -254,11 +257,12 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
       lerp(lerp(abyss.ground, abyss.silt, 0.8 * drift), abyss.deep, smooth(-y, 90, 300) * 0.6),
       deep,
     );
+    floor = lerp(floor, lerp(strata.shelf.deep, strata.shelf.sand, drift), bored * (1 - deep));
     floor = lerp(floor, mine(inner.bed, inner.silt), under);
     ground = lerp(ground, floor, sunk * 0.88);
     const weed = lerp(colours.basalt, colours.weed, smooth(patch, -0.1, 0.8));
-    stone = lerp(stone, weed, sunk * 0.7 * (1 - Math.max(deep, under, 0.7 * rust)));
-    stone = lerp(stone, east.bed, 0.5 * sunk * far * (1 - deep));
+    stone = lerp(stone, weed, sunk * 0.7 * (1 - Math.max(calm, under, 0.7 * rust)));
+    stone = lerp(stone, east.bed, 0.5 * sunk * far * (1 - calm));
     if (kind === 'soil' || kind === 'moss') kind = 'sand';
     // The colour goes with the shape here, and changes slowly.
     lie = lieOf(x, z);
@@ -275,7 +279,7 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
     }
   }
   if (rock > 0.5) kind = inside > 0.45 ? 'cave' : 'rock';
-  const shade = 1 + 0.09 * fleck * (1 - 0.8 * Math.max(lie?.share ?? 0, deep));
+  const shade = 1 + 0.09 * fleck * (1 - 0.8 * Math.max(lie?.share ?? 0, calm));
   const [r, g, b] = lerp(ground, stone, rock);
   return [kind, [clamp(r * shade), clamp(g * shade), clamp(b * shade)]];
 }

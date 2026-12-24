@@ -37,7 +37,7 @@ const shores = [
   { name: 'the ring of rock', region: 'submerged_ruins', near: [-250, -195], off: 30 },
   { name: 'the bank of sand', region: 'submerged_ruins', near: [100, -180], off: 45 },
   { name: 'the smaller island', region: 'drowned_expanse', near: [-60, -262], off: 55 },
-  { name: 'the southern sound', region: 'drowned_expanse', near: [186, 482], off: 55 },
+  { name: 'the southern sound', region: 'the_fracture', near: [186, 482], off: 55 },
   { name: 'the end of the wall in the south', region: 'the_fracture', near: [-250, 552], off: 60 },
 ] as const;
 /** It has a sea of its own, and there is no way into that for anything of her size. */
@@ -276,13 +276,13 @@ describe('where the Horizon can go', { timeout: 60_000 }, () => {
     }
   }, 120_000);
 
-  it('goes out over the shelf, down the terraces and onto the floor of the north', () => {
+  it('goes out over the shelf, down the slope and to the floor of the rift in the north', () => {
     const ship = put(BAY, 0);
     const [shelf, gate, terrace, deep]: Vec3[] = [
       [-32, 0, -200],
       [-32, 0, -256],
       [-40, 0, -340],
-      [20, 0, -420],
+      [24, 0, -396],
     ];
     if (!shelf || !gate || !terrace || !deep) throw new Error('No way down');
     expect(sail(ship, passage(BAY, shelf))).toBe(0);

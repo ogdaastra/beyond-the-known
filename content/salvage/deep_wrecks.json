@@ -147,7 +147,8 @@
     "id": "slv_carrier_motor",
     "name": "Carrier motor",
     "model": "carrier_motor",
-    "at": [-580, -436],
+    "at": [-560, -418],
+    "below": -208,
     "heading": 0.5,
     "parts": [
       {

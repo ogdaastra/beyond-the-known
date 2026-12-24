@@ -154,7 +154,7 @@ const edge: readonly Site[] = [
     [28, 49],
     'long_skimmer:case lacquered_hull:a fine_cutter:part',
   ),
-  site('edge_5', 'rig', [-110, -590, 34], [28, 49], 'trench_suit:legs timed_fans:a'),
+  site('edge_5', 'rig', [-196, -546, 26], [28, 49], 'trench_suit:legs timed_fans:a'),
   site(
     'edge_6',
     'crate',
@@ -192,18 +192,18 @@ const edge: readonly Site[] = [
 
 /** Over the edge, down to 140 m: the great machines, and what the trench wears out. */
 const shelf: readonly Site[] = [
-  site('shelf_1', 'hulk', [60, -306, 30], [60, 135], 'horizon:bow horizon:ribs'),
+  site('shelf_1', 'hulk', [-132, -434, 26], [60, 135], 'horizon:bow horizon:ribs'),
   site('shelf_2', 'hulk', [236, 446, 34], [60, 135], 'horizon:keel horizon:side'),
   site('shelf_3', 'hulk', [-330, -330, 34], [60, 135], 'horizon:side_2 horizon:ribs_2'),
   site('shelf_4', 'hulk', [-240, -556, 34], [60, 135], 'horizon:keel_2 horizon:ribs_3'),
-  site('shelf_5', 'crash', [-180, -310, 34], [60, 135], 'atlas:ball atlas:arm twin_jets:a'),
-  site('shelf_6', 'crash', [150, -330, 34], [60, 135], 'atlas:back atlas:leg second_basket:a'),
+  site('shelf_5', 'crash', [-172, -362, 26], [60, 135], 'atlas:ball atlas:arm twin_jets:a'),
+  site('shelf_6', 'crash', [146, -494, 28], [60, 135], 'atlas:back atlas:leg second_basket:a'),
   site('shelf_7', 'crash', [-470, -490, 40], [60, 135], 'atlas:arm_2 atlas:leg_2 lamp_crown:a'),
   site('shelf_8', 'rig', [-60, -330, 34], [70, 135], 'fathom_suit:chest storm_cell:a'),
   site('shelf_9', 'rig', [210, -380, 40], [70, 135], 'fathom_suit:helmet trench_frame:a'),
   site('shelf_10', 'rig', [250, 480, 34], [70, 135], 'fathom_suit:legs hull_armour:a'),
-  site('shelf_11', 'rig', [-20, -600, 34], [70, 135], 'fathom_suit:chest_2 twin_jets:b'),
-  site('shelf_12', 'crate', [300, -492, 26], [60, 135], 'trench_frame:b storm_cell:b lamp_crown:b'),
+  site('shelf_11', 'rig', [-20, -664, 26], [70, 135], 'fathom_suit:chest_2 twin_jets:b'),
+  site('shelf_12', 'crate', [284, -430, 26], [60, 135], 'trench_frame:b storm_cell:b lamp_crown:b'),
   site(
     'shelf_13',
     'crate',
@@ -211,11 +211,11 @@ const shelf: readonly Site[] = [
     [60, 135],
     'hull_armour:b second_basket:b twin_jets:a_2',
   ),
-  site('shelf_14', 'crate', [256, -600, 28], [60, 135], 'trench_frame:a_2 lamp_crown:a_2'),
+  site('shelf_14', 'crate', [222, -628, 24], [60, 135], 'trench_frame:a_2 lamp_crown:a_2'),
   site(
     'shelf_15',
     'crate',
-    [230, 620, 34],
+    [302, 636, 28],
     [60, 135],
     'storm_cell:a_2 hull_armour:a_2 second_basket:a_2',
   ),

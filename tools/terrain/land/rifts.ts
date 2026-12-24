@@ -39,12 +39,15 @@ export function cavern(
     seed,
     wander = 1,
     bench = 0,
+    thresholds = [],
   }: Cut & {
     readonly seed: number;
     /** How far its walls stray from round. */
     readonly wander?: number;
     /** Metres that a part of its floor lies higher than the rest, as one step. */
     readonly bench?: number;
+    /** Where somebody comes in, so there is no step for 20 m round these. */
+    readonly thresholds?: readonly P2[];
   },
 ): Piece {
   const column = remember((x, z) => {
@@ -66,12 +69,18 @@ export function cavern(
       wall +
       size * wander * (6 * noise(x / 43, seed, z / 43) + 2.4 * noise(x / 18, seed + 1, z / 18));
     const inside = max(0, -side);
+    const near = min(...thresholds.map(([tx, tz]) => hypot(x - tx, z - tz)));
+    const step = smooth(
+      noise(x / 41, seed + 5, z / 41) + 0.1 * noise(x / 9, seed, z / 9),
+      0.06,
+      0.2,
+    );
     // Silt lies against the walls, and in long low swells in the middle.
     const bed =
       low +
       3 * noise(x / 33, 60, z / 33) +
       1.2 * noise(x / 12, 60, z / 12) +
-      bench * smooth(noise(x / 41, seed + 5, z / 41) + 0.1 * noise(x / 9, seed, z / 9), 0.06, 0.2) +
+      bench * step * smooth(near, 10, 20) +
       9 * size * clamp(1 - inside / (18 * size)) ** 2;
     const arch = 1 - (1 - min(1, inside / (0.85 * wide))) ** 2.2;
     const top =
