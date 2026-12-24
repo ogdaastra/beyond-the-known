@@ -91,7 +91,8 @@ it('climbs out of the sea onto a low rock, but not onto a high one', async () =>
     const { held, walk } = await stand(height, { sea: 3.2 });
     held.add('move_forward');
     held.add('jump');
-    const [, y] = walk(4);
+    // Much longer than that, and they walk off the far side.
+    const [, y] = walk(3);
     if (out) expect(y).toBeCloseTo(height, 1);
     else expect(y).toBeLessThan(3.2);
     physics?.dispose();

@@ -18,8 +18,9 @@ const WEST = -768,
 /** An odd offset, so that few columns fall on the edge between two faces. */
 const OFF = 0.413;
 
-/** Room to crouch, the depth that floats a swimmer, and the most they pull up over. */
+/** Room to crouch, and for somebody lying in the water. The depth that floats a swimmer, and the most they pull up over. */
 const ROOM = 1.25;
+const LOW_ROOM = 0.75;
 const AFLOAT = -0.85;
 const PULL_UP = 2.25;
 const PULL_OUT = 1.2;
@@ -139,10 +140,11 @@ export async function survey(landing: readonly [x: number, y: number, z: number]
     // Every height is over the water that is there.
     const level = sea[a] ?? 0;
     const [fa, ra, fb, rb] = [floor(a) - level, roof(a) - level, floor(b) - level, roof(b) - level];
-    if (rb - fb < ROOM || ra - fa < ROOM) return false;
+    if (rb - fb < (fb < AFLOAT ? LOW_ROOM : ROOM)) return false;
+    if (ra - fa < (fa < AFLOAT ? LOW_ROOM : ROOM)) return false;
     const gap = Math.min(ra, rb) - Math.max(fa, fb);
     if (fa < AFLOAT) {
-      if (fb < AFLOAT) return gap >= 0.9;
+      if (fb < AFLOAT) return gap >= LOW_ROOM;
       if (ra < 0.5 || rb < Math.max(fb, 0) + ROOM) return false;
       return fb <= 0.35 || (fb <= PULL_OUT && flat(b) >= 0.72 && ra > fb + 1.3);
     }
