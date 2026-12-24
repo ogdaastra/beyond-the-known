@@ -11,11 +11,8 @@
       "position": [0, -12, -176],
       "radius": 7
     },
-    "chapter": 3,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 3,
-      "order": 11,
       "motif": [3, 0, 2],
       "heading": "Monumental Descent",
       "body": "Twelve metres down in the northern chambers, heavy slate ribs curve continuously out of the upper shelf and plunge straight into deeper bedrock between staggered rock buttresses. Looking back south-upwards, the same geometry climbs uninterrupted towards the sunlit basin.",
@@ -44,11 +41,8 @@
       "position": [18, -13, -184],
       "radius": 6
     },
-    "chapter": 3,
     "storyMoment": {
       "kind": "listen",
-      "chapter": 3,
-      "order": 12,
       "motif": [1, 2, 1],
       "heading": "Fluted Wall Harmonics",
       "body": "Cut along the eastern underwater wall, regular fluted apertures project a sustained, ringing chord across the bench. Above the waterline the same pitch sounded muffled through dry stone; here in seawater every overtone carries crisp and undistorted.",
@@ -78,11 +72,8 @@
       "position": [-16, -15, -192],
       "radius": 5
     },
-    "chapter": 3,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 3,
-      "order": 13,
       "motif": [2, 1, 4],
       "heading": "Unblemished Deep Seam",
       "body": "Fifteen metres beneath the waves, thick mineral crust coats the surrounding basalt—yet the wide matte alloy seam recessed between the courses gleams untouched, every bevel razor-sharp and bare of silt or marine growth.",
@@ -104,6 +95,7 @@
     "id": "ruins_phase_drifters",
     "region": "submerged_ruins",
     "type": "organism",
+    "living": "fauna",
     "title": "Hollow-Spindle Swimmers",
     "observation": "A slow pod of three hollow-spindle swimmers glides twenty metres down in a calm figure-eight above the lower shelf. Their pale citron rims brighten together on a steady twelve-second cycle, and the pod eases to a quiet hover whenever scanned.",
     "trigger": "scan",
@@ -111,11 +103,8 @@
       "position": [0, -20, -206],
       "radius": 8
     },
-    "chapter": 3,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 3,
-      "order": 14,
       "motif": [4, 2, 0],
       "heading": "Synchronised Swimmers",
       "body": "Twenty metres down, three hollow-spindle swimmers trace an unhurried figure-eight above the lower slope. On every twelfth second their pale citron rims brighten in exact unison with the seabed beat, pausing calmly in mid-water as the scanner sweeps past.",
@@ -144,11 +133,8 @@
       "position": [0, -26, -224],
       "radius": 8
     },
-    "chapter": 4,
     "storyMoment": {
       "kind": "listen",
-      "chapter": 4,
-      "order": 15,
       "motif": [0, 2, 4],
       "heading": "Peak Clarity on the Floor",
       "body": "Over the twenty-six-metre seabed dish, the receiver needle locks dead centre. The same twelve-second low beat first heard on the dry sunlit terrace now swells through the deep water column with startling amplitude and crystal-clear overtones.",
@@ -163,7 +149,7 @@
       "ruins_liquid_wave_glyphs"
     ],
     "reveals": ["pat_liquid_coupling", "pat_radial_pulse_sync"],
-    "prerequisites": ["basin_subterranean_hum"],
+    "prerequisites": [],
     "spoilerTier": 1
   },
   {
@@ -178,11 +164,8 @@
       "position": [14, -24, -218],
       "radius": 5
     },
-    "chapter": 4,
     "storyMoment": {
       "kind": "read",
-      "chapter": 4,
-      "order": 16,
       "motif": [2, 3, 1],
       "heading": "Tablet of Two Media",
       "body": "In the eastern alcove, a deep-cut stone tablet stacks two bands beneath a column of downward chevrons. In the lower rippled band, broad unbroken wave arcs expand freely; across the straight open lines above, the same arcs pinch narrow and fragmented.",
@@ -212,11 +195,8 @@
       "position": [-18, -26, -224],
       "radius": 5
     },
-    "chapter": 4,
     "storyMoment": {
       "kind": "witness",
-      "chapter": 4,
-      "order": 18,
       "motif": [4, 3, 0],
       "heading": "The Shuttered Overlook",
       "body": "When both intake valves turn open, seawater rushes into the sealed chamber and the muffled rattle clears at once into a deep, steady harmonic swell. As the alloy shutter retracts into the sill, the shelf falls sheer away into a fifty-metre dark cut where the stone ribs keep plunging straight down into bedrock.",
@@ -244,7 +224,6 @@
       "position": [-32, -12.972000122070312, -194],
       "radius": 6
     },
-    "chapter": 3,
     "relatedDiscoveries": [
       "basin_west_ridge_vent",
       "ruins_acoustic_flutes",
@@ -266,11 +245,8 @@
       "position": [24, -20.640249252319336, -214],
       "radius": 5
     },
-    "chapter": 4,
     "storyMoment": {
       "kind": "read",
-      "chapter": 4,
-      "order": 17,
       "motif": [3, 4, 2],
       "heading": "Branching Relief",
       "body": "Set into the basalt beside the eastern passage exit, a crisp relief depicts concentric wave arcs branching sideways from a single central downward spine into flanking side ducts.",
@@ -297,7 +273,6 @@
       "position": [0, -18.5, -236],
       "radius": 6
     },
-    "chapter": 4,
     "relatedDiscoveries": [
       "basin_northern_rim_datum",
       "ruins_submerged_alloy_seam",

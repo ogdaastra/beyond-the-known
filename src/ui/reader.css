@@ -173,16 +173,3 @@
     font-variant-numeric: tabular-nums;
   }
 }
-
-/* Keep the longest investigation beside a page and below the compact
-   dive readout. At 320 × 180 the two panels have only 150px each. */
-@media (max-height: 240px) and (max-width: 440px) {
-  #ui-root:is([data-mouse-look], :has(> .story-reader:not([hidden]))) > .route-goal {
-    bottom: 5px;
-    width: calc(50vw - 10px);
-    padding: 0.25em 0.32em;
-    font-size: min(calc(0.82rem * var(--text-scale, 1)), 2.35vw + 4.15dvh);
-    line-height: 1.12;
-    letter-spacing: -0.012em;
-  }
-}

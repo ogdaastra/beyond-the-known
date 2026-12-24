@@ -5,41 +5,24 @@
     "title": "Built for Seawater From the Start",
     "statement": "These lower chambers were never drowned by a rising sea; they were engineered underwater from the start so seawater would conduct the deep tone cleanly.",
     "supportedBy": [
+      "basin_submerged_vent_flute",
       "ruins_acoustic_flutes",
       "ruins_deep_signal_clarity",
-      "ruins_liquid_wave_glyphs",
-      "ruins_submerged_alloy_seam",
       "ruins_flooded_sluice_gate",
-      "basin_submerged_vent_flute"
+      "ruins_liquid_wave_glyphs",
+      "ruins_submerged_alloy_seam"
     ],
     "earnedBy": [
       {
         "kind": "connection",
-        "discoveries": ["ruins_acoustic_flutes", "ruins_deep_signal_clarity"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["ruins_acoustic_flutes", "ruins_liquid_wave_glyphs"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["basin_submerged_vent_flute", "ruins_acoustic_flutes"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["ruins_liquid_wave_glyphs", "ruins_flooded_sluice_gate"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["ruins_deep_signal_clarity", "ruins_liquid_wave_glyphs"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["basin_submerged_vent_flute", "ruins_liquid_wave_glyphs"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["ruins_acoustic_flutes", "ruins_flooded_sluice_gate"]
+        "discoveries": [
+          "basin_submerged_vent_flute",
+          "ruins_acoustic_flutes",
+          "ruins_deep_signal_clarity",
+          "ruins_liquid_wave_glyphs",
+          "ruins_flooded_sluice_gate"
+        ],
+        "needs": 3
       },
       {
         "kind": "solution",

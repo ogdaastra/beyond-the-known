@@ -1,4 +1,4 @@
-import type { Finding, FindingCategory, FindingsService, Thread } from '../contracts';
+import type { Finding, FindingCategory, FindingsService, StoryThread } from '../contracts';
 import { el } from './el';
 import { button, type KitPage, type PageHost } from './kit-parts';
 import { kindIcon } from './tab-icons';
@@ -131,7 +131,7 @@ export class FindingsPage implements KitPage {
       control.append(
         kindIcon(each.category),
         el('span', '', each.title),
-        el('small', '', fresh ? 'New' : each.region),
+        el('small', '', fresh ? 'New' : each.place),
       );
       return control;
     };
@@ -151,7 +151,7 @@ export class FindingsPage implements KitPage {
   private about(
     host: PageHost,
     entry: Finding | undefined,
-    threads: readonly Thread[],
+    threads: readonly StoryThread[],
   ): HTMLElement {
     const panel = el('aside', 'kit-detail');
     if (!entry) {
@@ -160,8 +160,8 @@ export class FindingsPage implements KitPage {
       );
       return panel;
     }
-    const { category, title, text, story, caption, notes, region, depth } = entry;
-    const where = [titles.get(category), region, depth !== null && depth > 0 && metres(depth)];
+    const { category, title, text, story, caption, notes, place, depth } = entry;
+    const where = [titles.get(category), place, depth !== null && depth > 0 && metres(depth)];
     panel.append(
       el(
         'div',
@@ -203,7 +203,7 @@ export class FindingsPage implements KitPage {
     return control;
   }
 
-  private questions(host: PageHost, threads: readonly Thread[]): Node[] {
+  private questions(host: PageHost, threads: readonly StoryThread[]): Node[] {
     const thread = threads.find(({ id }) => id === this.question) ?? threads[0];
     const list = el('div', 'kit-list');
     for (const [state, name] of [
@@ -222,7 +222,7 @@ export class FindingsPage implements KitPage {
           `question-${each.id}`,
         );
         control.setAttribute('aria-pressed', String(each === thread));
-        const { length } = each.entries;
+        const { length } = each.findings;
         control.append(
           kindIcon('questions'),
           el('span', '', each.title),
@@ -259,15 +259,14 @@ export class FindingsPage implements KitPage {
                 'li',
                 '',
                 text,
-                depth !== null &&
-                  el('small', '', reachable ? metres(depth) : `${metres(depth)}, too deep for now`),
+                el('small', '', reachable ? metres(depth) : `${metres(depth)}, too deep for now`),
               );
               line.toggleAttribute('data-far', !reachable);
               return line;
             }),
           ),
         );
-      const evidence = thread.entries.flatMap((id) => found.get(id) ?? []);
+      const evidence = thread.findings.flatMap((id) => found.get(id) ?? []);
       if (evidence.length)
         panel.append(
           el('h4', '', 'What bears on it'),

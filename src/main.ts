@@ -55,8 +55,7 @@ import {
   UnderVoice,
   WebAudio,
 } from './audio';
-import { DiscoveryEngine } from './discovery';
-import { standIn } from './stand-in';
+import { DiscoveryEngine, Findings } from './discovery';
 import { NightFind } from './gameplay/night-find';
 import { puzzleSave } from './gameplay/puzzle-save';
 import { shelfMechanism } from './gameplay/shelf-control';
@@ -88,7 +87,6 @@ import { attachStage } from './rendering/materials/stage';
 import { cullTerrain } from './rendering/terrain-ranges';
 import { storyReader } from './ui/reader';
 import { attentionHud } from './ui/attention';
-import { routeHud } from './ui/route';
 import { showEnding, showOpening } from './ui/opening';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
@@ -96,7 +94,6 @@ import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
 import { ScanFeedback } from './gameplay/scan-feedback';
 import { returnFlow, inReturnFlow } from './gameplay/return-flow';
 import { SurveyGear } from './gameplay/gear';
-import { fieldGoals } from './gameplay/field-goals';
 import { FocusSites } from './gameplay/focus-sites';
 import { Expedition, type Bench } from './expedition/expedition';
 import { BuildPage } from './expedition/build-page';
@@ -299,7 +296,6 @@ async function boot(): Promise<void> {
       input: createNullInput(),
       audio: createNullAudio(),
       discovery: new DiscoveryEngine({ content, bus, clock }),
-      findings: standIn(content, new DiscoveryEngine({ content, bus, clock }), bus),
       persistence: new MemoryPersistence({ bus, clock, gameVersion: VERSION }),
     };
     const systems = [
@@ -375,7 +371,6 @@ async function boot(): Promise<void> {
   // The range keeps its own saves. Mock IDs and flat-ground poses cannot enter the basin.
   const slot = saveSlotId(streamed ? 'main_slot_1' : 'slot_1');
   const discovery = new DiscoveryEngine({ content, bus, clock });
-  const findings = standIn(content, discovery, bus);
   const persistence = new Persistence({
     bus,
     clock,
@@ -468,6 +463,14 @@ async function boot(): Promise<void> {
   if (outing) persistence.register(outing.saveProvider());
   const sky = streamed ? new Sky() : undefined;
   if (sky) persistence.register(sky.saveProvider());
+
+  const findings = new Findings({
+    content,
+    discovery,
+    bus,
+    reach: () => kit?.survival.rated ?? Infinity,
+  });
+  persistence.register(findings.saveProvider());
 
   const audio = new WebAudio(
     () => settings.values.commentary,
@@ -708,6 +711,7 @@ async function boot(): Promise<void> {
       () => settings.values.brightNights,
     ),
     createPhysicsSystem(physics),
+    findings,
     ...(sky ? [sky] : []),
     {
       id: 'environment',
@@ -770,11 +774,7 @@ async function boot(): Promise<void> {
       },
     },
     ...(streamed && !orbitOnly
-      ? [
-          routeHud(uiRoot),
-          attentionHud(uiRoot),
-          storyReader(uiRoot, () => settings.values.commentary, staging),
-        ]
+      ? [attentionHud(uiRoot), storyReader(uiRoot, () => settings.values.commentary, staging)]
       : []),
     createPauseMenu(
       uiRoot,
@@ -1051,7 +1051,6 @@ async function boot(): Promise<void> {
     });
     const watch = new OutingSystem(uiRoot, kit, outing, {
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
-      pinned: () => settings.values.showGoal,
     });
     decoys = new Decoys(
       kit,
@@ -1331,7 +1330,6 @@ async function boot(): Promise<void> {
       new FarLife(senses, shore.land),
       new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),
-      fieldGoals((id) => physical.some(({ puzzle, bank }) => puzzle === id && bank.solved)),
     );
     systems.push(
       new ScanFeedback(

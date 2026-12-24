@@ -268,7 +268,6 @@ export function createPauseMenu(
           hints.refresh(settings.values.controlHints);
         });
         field('controlHints', 'Control hints');
-        field('showGoal', 'Show investigation during play');
       }
       if (offerHints) field('notices', 'Notifications for what you find');
       field('commentary', 'Captions and notices during play');

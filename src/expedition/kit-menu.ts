@@ -274,10 +274,11 @@ export class KitMenu implements GameSystem {
       new MaterialGuide(kit, services.content.bundle),
       (item) => this.describe(item),
     );
-    this.findings = new FindingsPage(services.findings, {
-      ...(homes && { homes }),
-      ...(plan && { expedition: { nodes: ({ redraw }: PageHost) => plan(redraw) } }),
-    });
+    if (services.findings)
+      this.findings = new FindingsPage(services.findings, {
+        ...(homes && { homes }),
+        ...(plan && { expedition: { nodes: (host: PageHost) => plan(() => host.redraw()) } }),
+      });
     heading.id = 'kit-title';
     dialog.setAttribute('aria-labelledby', heading.id);
     const { strip, slider } = this;

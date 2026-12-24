@@ -512,15 +512,10 @@ export interface DiscoveryService {
   record(id: DiscoveryId): boolean;
   isRecorded(id: DiscoveryId): boolean;
   recordedDiscoveries(): readonly DiscoveryRecord[];
-  /**
-   * The player links evidence in the journal. If the set matches an insight's `connection`
-   * trigger exactly, that insight is earned and returned; otherwise null (no hint is given).
-   */
-  proposeConnection(discoveries: readonly DiscoveryId[]): InsightId | null;
   /** Called by gameplay when a puzzle is solved; earns any insight with a matching trigger. */
   notifyPuzzleSolved(puzzle: PuzzleId): readonly InsightId[];
   /**
-   * For the JOURNAL and presentation only. Never gate a door, mechanism or route on this:
+   * For the RECORD and presentation only. Never gate a door, mechanism or route on this:
    * mechanisms respond to the correct action, regardless of what the game thinks the player knows.
    */
   hasInsight(id: InsightId): boolean;
@@ -554,7 +549,8 @@ export interface GameServices {
   readonly input: InputService;
   readonly audio: AudioService;
   readonly discovery: DiscoveryService;
-  readonly findings: FindingsService;
+  /** What the player knows, sorted. Absent in test scenes that have no record to show. */
+  readonly findings?: FindingsService;
   readonly persistence: PersistenceService;
   /** Absent in test scenes, where it is always the same clear morning. */
   readonly sky?: SkyService;

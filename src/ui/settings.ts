@@ -22,7 +22,6 @@ const preferences = z.object({
   /** A line at the top of the view about each thing that is scanned or found out. */
   notices: z.boolean().default(true),
   controlHints: z.boolean().default(false),
-  showGoal: z.boolean().default(false),
 });
 export type Preferences = z.infer<typeof preferences>;
 const section = preferences.extend({
@@ -42,7 +41,6 @@ const quieten = (data: unknown) => ({
   ...(data as object),
   commentary: false,
   controlHints: false,
-  showGoal: false,
 });
 
 /** The pack took over the key that building had. Whoever chose keys of their own keeps those. */
@@ -73,7 +71,6 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     commentary: diagnostics,
     notices: true,
     controlHints: false,
-    showGoal: diagnostics,
   };
 }
 
@@ -159,7 +156,6 @@ export class Settings {
     root.style.setProperty('--text-scale', String(textScale / 100));
     root.dataset['commentary'] = this.values.commentary ? 'on' : 'off';
     root.dataset['notices'] = this.values.notices ? 'on' : 'off';
-    root.dataset['directions'] = this.values.showGoal ? 'on' : 'off';
     root.dataset['motion'] = reducedMotion ? 'reduced' : 'full';
   }
 }

@@ -47,7 +47,7 @@ test('the upgraded tools draw only their own modules and revert on an older save
   const earn = async (kind: string) => {
     const grant = upgrades.find((g) => g.capability === kind);
     if (!grant) throw new Error('Missing equipment');
-    await record(grant.discovery);
+    await record(grant.discoveries[0] ?? '');
     await expect(page.locator('.hud-notifications')).toContainText(grant.notification);
   };
   await earn('dive_light');

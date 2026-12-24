@@ -79,9 +79,6 @@ describe('the story', () => {
         });
         if (trigger.kind === 'connection') {
           for (const d of trigger.discoveries) recordWithPrereqs(engine, d);
-          expect(engine.proposeConnection(trigger.discoveries.map((d) => discoveryId(d)))).toBe(
-            insightId(def.id),
-          );
         } else if (trigger.kind === 'solution') {
           // Knowledge-free: the puzzle solution works with zero prior discoveries/insights.
           expect(engine.notifyPuzzleSolved(puzzleId(trigger.puzzle))).toContain(insightId(def.id));

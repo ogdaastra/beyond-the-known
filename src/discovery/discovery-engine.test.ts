@@ -59,26 +59,50 @@ describe('DiscoveryEngine', () => {
     expect(engine.record(signalB)).toBe(true);
   });
 
-  it('does not grant insights for merely collecting evidence', () => {
-    const { engine } = setup();
-    engine.record(signalA);
-    engine.record(symbolA);
-    expect(engine.hasInsight(rhythm)).toBe(false);
+  it('understands by itself once the evidence is in, whichever half comes first', () => {
+    for (const [first, last] of [
+      [signalA, symbolA],
+      [symbolA, signalA],
+    ] as const) {
+      const { engine, events } = setup();
+      engine.record(first);
+      expect(engine.hasInsight(rhythm)).toBe(false);
+      engine.record(last);
+      expect(events).toEqual([
+        `recorded:${first}`,
+        `recorded:${last}`,
+        'insight:mock_insight_shared_rhythm:connection',
+      ]);
+    }
   });
 
-  it('grants an insight when the player makes the right connection', () => {
+  it('makes do with any of the evidence when only some of it is needed', () => {
+    const some = insightDefinitionSchema.parse({
+      ...mockInsights[0],
+      id: 'some',
+      earnedBy: [{ kind: 'connection', discoveries: [signalA, symbolA, signalB], needs: 2 }],
+    });
+    const { engine } = setup([some]);
+    engine.record(signalA);
+    expect(engine.hasInsight(insightId('some'))).toBe(false);
+    engine.record(signalB);
+    expect(engine.hasInsight(insightId('some'))).toBe(true);
+  });
+
+  it('understands what an older save had found and never put together, without a word', () => {
     const { engine, events } = setup();
-    engine.record(signalA);
-    engine.record(symbolA);
-    expect(engine.proposeConnection([signalA])).toBeNull();
-    expect(engine.proposeConnection([symbolA, signalA])).toBe(rhythm);
-    expect(events).toContain('insight:mock_insight_shared_rhythm:connection');
-  });
-
-  it('refuses connections involving unrecorded evidence', () => {
-    const { engine } = setup();
-    engine.record(signalA);
-    expect(engine.proposeConnection([signalA, symbolA])).toBeNull();
+    const provider = engine.saveProvider();
+    provider.restore({
+      discoveries: [
+        { discovery: signalA, playtimeSeconds: 5 },
+        { discovery: symbolA, playtimeSeconds: 9 },
+      ],
+      insights: [],
+    });
+    expect(engine.earnedInsights()).toEqual([
+      { insight: rhythm, via: 'connection', playtimeSeconds: 9 },
+    ]);
+    expect(events).toEqual([]);
   });
 
   it('grants an insight to a player who solves the puzzle with no evidence at all', () => {
@@ -123,38 +147,6 @@ it('rejects invalid discovery and insight IDs before replacing any records', () 
   }
 });
 
-it('reports only eligible attempts after resolving them, with no partial-match hints', () => {
-  const { engine, bus } = setup();
-  const attempts: GameEventMap['discovery:connection-attempted'][] = [];
-  const order: string[] = [];
-  bus.on('discovery:connection-attempted', (event) => {
-    attempts.push(event);
-    order.push('attempt');
-  });
-  bus.on('insight:earned', () => {
-    order.push('earned');
-  });
-  engine.record(signalA);
-  engine.proposeConnection([signalA, signalA]);
-  engine.proposeConnection([signalA, symbolA]);
-  expect(attempts).toEqual([]);
-  engine.record(symbolA);
-  engine.record(signalB);
-  order.length = 0;
-  engine.proposeConnection([signalA, symbolA, signalB]);
-  engine.proposeConnection([symbolA, signalA, symbolA]);
-  engine.proposeConnection([signalA, symbolA]);
-  expect(order).toEqual(['attempt', 'earned', 'attempt', 'attempt']);
-  expect(attempts).toEqual([
-    { count: 3, insight: null },
-    { count: 2, insight: rhythm },
-    { count: 2, insight: null },
-  ]);
-  const provider = engine.saveProvider();
-  provider.restore(provider.capture());
-  expect(attempts).toHaveLength(3);
-});
-
 it('uses the same active-content rule for observation, solution and connection', () => {
   const make = (id: string, deprecated: boolean) =>
     insightDefinitionSchema.parse({
@@ -172,7 +164,6 @@ it('uses the same active-content rule for observation, solution and connection',
   expect(engine.earnedInsights().map((r) => r.via)).toEqual(['observation']);
   expect(engine.hasInsight(insightId('active'))).toBe(true);
   engine.record(symbolA);
-  engine.proposeConnection([signalA, symbolA]);
   engine.notifyPuzzleSolved(puzzleId('mock_door_a'));
   expect(events.filter((e) => e.startsWith('insight:active:'))).toHaveLength(1);
   expect(engine.hasInsight(insightId('retired'))).toBe(false);

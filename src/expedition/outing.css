@@ -12,17 +12,16 @@
 .outing-card[hidden] {
   display: none;
 }
-/* Above the question, which keeps the corner when it is shown. */
 .outing-strip {
   left: 1rem;
-  bottom: calc(3.4rem + 2rem * var(--text-scale, 1) + var(--goal-height, 0px));
+  bottom: calc(3.4rem + 2rem * var(--text-scale, 1));
   width: min(25em, 35vw);
   padding: 0.65em 1.1em 0.7em;
   background: linear-gradient(90deg, #0b1720e0 70%, #0b172070);
   border-left: 3px solid var(--gold);
 }
 [data-mouse-look] > .outing-strip {
-  bottom: calc(1.4rem + var(--goal-height, 0px));
+  bottom: 1.4rem;
 }
 .outing-strip strong {
   display: block;
