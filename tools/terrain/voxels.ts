@@ -150,7 +150,11 @@ export function carve(land: Land, tile: Tile): Voxels {
               data[(b * SPAN + c) * SPAN + a] = pack(d);
             }
       }
-  return { low, tall, data: thicken(blunt(data, tall), tall) };
+  const firm = new Uint8Array(SPAN * SPAN);
+  for (let k = 0; k < SPAN; k++)
+    for (let i = 0; i < SPAN; i++)
+      firm[k * SPAN + i] = (land.worn?.(ox + i - RIM, oz + k - RIM) ?? 0) > 0.02 ? 0 : 1;
+  return { low, tall, data: thicken(blunt(data, tall), { low, tall }, firm) };
 }
 
 /**
@@ -178,18 +182,28 @@ function blunt(data: Int16Array, tall: number): Int16Array {
 
 /**
  * A ledge or a roof that is thinner than a metre comes out like paper, and may vanish altogether when
- * its shape is made simpler. So it is given some body, above and below alike.
+ * its shape is made simpler. So it is given some body, above and below alike. Where people have
+ * built already (`firm`) the top stays just as it is, and under water nothing is changed at all.
  */
-function thicken(data: Int16Array, tall: number): Int16Array {
+function thicken(
+  data: Int16Array,
+  { low, tall }: Pick<Voxels, 'low' | 'tall'>,
+  firm: Uint8Array,
+): Int16Array {
   const LAYER = SPAN * SPAN;
   const HEART = -Math.round(0.6 * PACK),
     SKIN = Math.round(0.35 * PACK);
-  for (let at = LAYER; at < (tall - 1) * LAYER; at++) {
+  for (let at = 2 * LAYER; at < (tall - 1) * LAYER; at++) {
     const here = data[at] ?? 1,
       above = data[at + LAYER] ?? -1,
       below = data[at - LAYER] ?? -1;
     if (here >= 0 || above < 0 || below < 0) continue;
     if (here / (here - above) + here / (here - below) > 0.95) continue;
+    if (firm[at % LAYER]) {
+      const beneath = data[at - 2 * LAYER] ?? -1;
+      if (low + Math.floor(at / LAYER) > 2 && beneath > SKIN) data[at - LAYER] = HEART / 2;
+      continue;
+    }
     data[at] = Math.min(here, HEART);
     data[at + LAYER] = Math.min(above, SKIN);
     data[at - LAYER] = Math.min(below, SKIN);

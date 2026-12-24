@@ -358,6 +358,15 @@ export function pieces(): Piece[] {
       ],
       { wild: 0.25 },
     ),
+    // Out of a pocket under the path.
+    passage(
+      [
+        [-143.2, -172.4, 334, 1.3, 2.4],
+        [-142.4, -173.1, 331, 1.4, 2.6],
+        [-138, -173, 331.6, 1.4, 2.6],
+      ],
+      { wild: 0.2 },
+    ),
   );
   // A landing at each turn.
   for (const [x, y, z] of path.slice(1, -1))
