@@ -150,7 +150,7 @@ export function carve(land: Land, tile: Tile): Voxels {
               data[(b * SPAN + c) * SPAN + a] = pack(d);
             }
       }
-  return { low, tall, data: blunt(data, tall) };
+  return { low, tall, data: thicken(blunt(data, tall), tall) };
 }
 
 /**
@@ -174,6 +174,27 @@ function blunt(data: Int16Array, tall: number): Int16Array {
         if (alone) out[at] = AIR;
       }
   return out;
+}
+
+/**
+ * A ledge or a roof that is thinner than a metre comes out like paper, and may vanish altogether when
+ * its shape is made simpler. So it is given some body, above and below alike.
+ */
+function thicken(data: Int16Array, tall: number): Int16Array {
+  const LAYER = SPAN * SPAN;
+  const HEART = -Math.round(0.6 * PACK),
+    SKIN = Math.round(0.35 * PACK);
+  for (let at = LAYER; at < (tall - 1) * LAYER; at++) {
+    const here = data[at] ?? 1,
+      above = data[at + LAYER] ?? -1,
+      below = data[at - LAYER] ?? -1;
+    if (here >= 0 || above < 0 || below < 0) continue;
+    if (here / (here - above) + here / (here - below) > 0.95) continue;
+    data[at] = Math.min(here, HEART);
+    data[at + LAYER] = Math.min(above, SKIN);
+    data[at - LAYER] = Math.min(below, SKIN);
+  }
+  return data;
 }
 
 /** Nothing is stored as exactly zero: that would be neither rock nor air. */

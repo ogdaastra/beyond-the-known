@@ -82,7 +82,7 @@
     "id": "slv_city_chest_3",
     "name": "Instrument chest",
     "model": "instrument_chest",
-    "at": [318, 79],
+    "at": [330.7, 70.6],
     "heading": 0,
     "parts": [
       {

@@ -84,7 +84,9 @@ chart.forEach((row, k) => {
       if (add) high = Math.max(high, Math.min(HIGHEST, box[4]));
       else if (box[1] > -330) low = Math.min(low, box[1]);
     }
-    low = Math.floor(low - 8);
+    // The far country is worn into deep beds, and those need rock under them too.
+    const first = x >= -4 && x < 4 && z >= -3 && z < 3;
+    low = Math.floor(low - (first ? 8 : 24));
     high = Math.min(HIGHEST, Math.ceil(high + 8));
     const deep = low < -140;
     const beneath = hollow.touches(x0, z0, x1, z1);
