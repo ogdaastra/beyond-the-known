@@ -1,7 +1,7 @@
 import type { Mesh, Object3D, Scene } from 'three';
 import type { GameServices } from '../../src/contracts';
 import { expect, test, type Page } from './play';
-import { enter, menu, outfit } from './field';
+import { enter, menu, outfit, pass } from './field';
 
 type Host = Window & {
   __BTK__?: GameServices & { render: { view: { scene: Scene } } };
@@ -175,6 +175,8 @@ test('walking goes on under the hologram, and Escape has a menu of its own', asy
   await page.keyboard.down('w');
   await expect.poll(() => far(start)).toBeGreaterThan(1);
   await page.keyboard.up('w');
+  // They stand still again before the game is stopped, or the last step is only drawn after it.
+  await pass(page, 1);
   await page.keyboard.press('Escape');
   await expect(kit).toBeHidden();
   expect((await at()).paused).toBe(false);

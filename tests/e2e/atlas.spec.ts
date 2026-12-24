@@ -77,7 +77,9 @@ test('an Atlas is put together, climbed into, walked and left again', async ({ p
   const { position, heading } = await suit(page);
   const [x, y, z] = position;
   const [before, beyond] = [x - Math.sin(heading) * 3.5, z - Math.cos(heading) * 3.5];
-  await face(page, [before, (await ground(page, before, beyond)) + 0.1, beyond], [x, y + 2, z]);
+  // At its chest. Any lower and the eye may go past the knee and find nothing.
+  const chest: Vec3 = [x, y + 2.6, z];
+  await face(page, [before, (await ground(page, before, beyond)) + 0.1, beyond], chest);
   await expect(prompt(page)).toContainText('Climb into the Atlas', { timeout: 20000 });
   await page.keyboard.press('e');
   await expect(helm(page)).toContainText('Climb out', { timeout: 20000 });

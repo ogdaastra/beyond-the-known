@@ -63,42 +63,54 @@ test('what was laid up in the first three seas can be found', async ({ page }) =
     await test.step(id, () => record(page, id, seenFrom[id]));
 });
 
-test('everything in the trench and the vault under it can be found and worked', async ({
-  page,
-}) => {
-  await every(page, 'drowned_expanse');
-  await set(page, 'puz_expanse_pressure_bell', valveStands, [2, 3]);
-  await set(page, 'puz_expanse_abyssal_gate', gateStands, [1, 2, 3]);
-});
+test(
+  'everything in the trench and the vault under it can be found and worked',
+  { tag: '@long' },
+  async ({ page }) => {
+    await every(page, 'drowned_expanse');
+    await set(page, 'puz_expanse_pressure_bell', valveStands, [2, 3]);
+    await set(page, 'puz_expanse_abyssal_gate', gateStands, [1, 2, 3]);
+  },
+);
 
-test('everything in the red country can be found, and worked once the sea gate is open', async ({
-  page,
-}) => {
-  await every(page, 'the_fracture');
-  await set(page, 'puz_fracture_nodal_bridge', vaneStands, [3, 4]);
-  // There is no dry way down until the one at the bottom of the sea has been opened.
-  const [stand] = damperStands;
-  if (!stand) throw new Error('No dampers');
-  const {
-    at: [x, y, z],
-    turn,
-  } = stand;
-  await face(page, [x + 1.7 * Math.sin(turn), y + 0.1, z + 1.7 * Math.cos(turn)], [x, y + 0.9, z]);
-  await expect(prompt(page)).toContainText('Something far below still holds it');
-  await set(page, 'puz_expanse_abyssal_gate', gateStands, [1, 2, 3]);
-  await set(page, 'puz_fracture_seam_descent', damperStands, [1, 1, 1, 1]);
-});
+test(
+  'everything in the red country can be found, and worked once the sea gate is open',
+  { tag: '@long' },
+  async ({ page }) => {
+    await every(page, 'the_fracture');
+    await set(page, 'puz_fracture_nodal_bridge', vaneStands, [3, 4]);
+    // There is no dry way down until the one at the bottom of the sea has been opened.
+    const [stand] = damperStands;
+    if (!stand) throw new Error('No dampers');
+    const {
+      at: [x, y, z],
+      turn,
+    } = stand;
+    await face(
+      page,
+      [x + 1.7 * Math.sin(turn), y + 0.1, z + 1.7 * Math.cos(turn)],
+      [x, y + 0.9, z],
+    );
+    await expect(prompt(page)).toContainText('Something far below still holds it');
+    await set(page, 'puz_expanse_abyssal_gate', gateStands, [1, 2, 3]);
+    await set(page, 'puz_fracture_seam_descent', damperStands, [1, 1, 1, 1]);
+  },
+);
 
 for (const [name, puzzle, { stands, latch }, presses, other] of [
   ['held', 'puz_hollow_calibration_bridge', bridge, [0, 1, 2, 3], release],
   ['let go', 'puz_hollow_release_conduit', release, [3, 2, 1, 0], bridge],
 ] as const)
-  test(`the hollow can be read to the end, and then ${name}`, async ({ page }) => {
-    if (name === 'held') await every(page, 'the_hollow');
-    await set(page, puzzle, [...stands, latch], [...presses, 1]);
-    // Whichever is worked holds the other still for good.
-    const { at, turn = 0 } = other.stands[0] ?? { at: [0, 0, 0] };
-    const front: Vec3 = [at[0] + 1.7 * Math.sin(turn), at[1] + 0.1, at[2] + 1.7 * Math.cos(turn)];
-    await face(page, front, [at[0], at[1] + 0.9, at[2]]);
-    await expect(prompt(page)).toContainText('It has gone still');
-  });
+  test(
+    `the hollow can be read to the end, and then ${name}`,
+    { tag: '@long' },
+    async ({ page }) => {
+      if (name === 'held') await every(page, 'the_hollow');
+      await set(page, puzzle, [...stands, latch], [...presses, 1]);
+      // Whichever is worked holds the other still for good.
+      const { at, turn = 0 } = other.stands[0] ?? { at: [0, 0, 0] };
+      const front: Vec3 = [at[0] + 1.7 * Math.sin(turn), at[1] + 0.1, at[2] + 1.7 * Math.cos(turn)];
+      await face(page, front, [at[0], at[1] + 0.9, at[2]]);
+      await expect(prompt(page)).toContainText('It has gone still');
+    },
+  );

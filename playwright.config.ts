@@ -8,6 +8,20 @@ const executablePath =
   process.env['PLAYWRIGHT_CHROMIUM_PATH'] ??
   (!process.env['CI'] && existsSync(preinstalledChromium) ? preinstalledChromium : undefined);
 
+const chrome = {
+  ...devices['Desktop Chrome'],
+  launchOptions: {
+    ...(executablePath ? { executablePath } : {}),
+    // Software WebGL so the smoke test runs on machines without a GPU.
+    args: [
+      '--enable-unsafe-swiftshader',
+      '--use-angle=swiftshader',
+      // No test runs for long enough to win back the time it takes to compile this twice.
+      '--js-flags=--no-wasm-tier-up',
+    ],
+  },
+};
+
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
@@ -15,25 +29,17 @@ export default defineConfig({
   retries: process.env['CI'] ? 1 : 0,
   // The longest test takes under a minute. Nothing may raise this: a test that needs longer is
   // drawing a picture that it does not read (tests/e2e/play.ts), or is more than one test.
-  timeout: 120_000,
+  timeout: 90_000,
   expect: { timeout: process.env['CI'] ? 30_000 : 5_000 },
   reporter: process.env['CI'] ? [['github'], ['list']] : 'list',
   use: {
     baseURL: 'http://localhost:4173',
     trace: 'off',
   },
+  // The longest tests start first, so that none of them is left over at the end of a run.
   projects: [
-    {
-      name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-        launchOptions: {
-          ...(executablePath ? { executablePath } : {}),
-          // Software WebGL so the smoke test runs on machines without a GPU.
-          args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
-        },
-      },
-    },
+    { name: 'long', grep: /@long/, use: chrome },
+    { name: 'chromium', grepInvert: /@long/, use: chrome },
   ],
   webServer: {
     // CI builds in an earlier step; locally, build first so tests run against production output.

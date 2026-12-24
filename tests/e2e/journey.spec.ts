@@ -6,37 +6,39 @@ const known = () =>
   (window as Host).__BTK__?.discovery.recordedDiscoveries().map((r) => r.discovery);
 
 for (const region of ['arrival_basin', 'submerged_ruins'])
-  test(`every find with a place of its own can be recorded and kept in ${region}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 480, height: 270 });
-    await enter(page);
-    await drawLess(page);
-    const finds = await page.evaluate(
-      (region) =>
-        (window as Host).__BTK__?.content.bundle.discoveries
-          .filter((d) => d.region === region && d.location && !d.deprecated)
-          // Animals move about, and the story route works the controls.
-          .filter((d) => d.type !== 'organism' && d.trigger !== 'interact')
-          .map((d) => d.id) ?? [],
-      region,
-    );
-    // Some of them only mean something to an explorer who has met the same thing elsewhere.
-    await page.evaluate((finds) => {
-      const { content, discovery } = (window as Host).__BTK__ ?? {};
-      for (const { id, prerequisites } of content?.bundle.discoveries ?? [])
-        if (finds.includes(id))
-          for (const earlier of prerequisites)
-            if (!finds.includes(earlier)) discovery?.record(earlier as DiscoveryId);
-    }, finds);
-    expect(finds.length).toBeGreaterThan(7);
-    for (const id of finds) await test.step(id, () => record(page, id));
-    await expect(page.locator('.save-controls')).toContainText('Saved on this device');
-    await page.evaluate(() => (window as Host).__BTK__?.persistence.list());
-    await page.reload();
-    await expect(page.locator('.save-controls')).toContainText('Local save restored');
-    expect(await page.evaluate(known)).toEqual(expect.arrayContaining(finds));
-  });
+  test(
+    `every find with a place of its own can be recorded and kept in ${region}`,
+    { tag: '@long' },
+    async ({ page }) => {
+      await page.setViewportSize({ width: 480, height: 270 });
+      await enter(page);
+      await drawLess(page);
+      const finds = await page.evaluate(
+        (region) =>
+          (window as Host).__BTK__?.content.bundle.discoveries
+            .filter((d) => d.region === region && d.location && !d.deprecated)
+            // Animals move about, and the story route works the controls.
+            .filter((d) => d.type !== 'organism' && d.trigger !== 'interact')
+            .map((d) => d.id) ?? [],
+        region,
+      );
+      // Some of them only mean something to an explorer who has met the same thing elsewhere.
+      await page.evaluate((finds) => {
+        const { content, discovery } = (window as Host).__BTK__ ?? {};
+        for (const { id, prerequisites } of content?.bundle.discoveries ?? [])
+          if (finds.includes(id))
+            for (const earlier of prerequisites)
+              if (!finds.includes(earlier)) discovery?.record(earlier as DiscoveryId);
+      }, finds);
+      expect(finds.length).toBeGreaterThan(7);
+      for (const id of finds) await test.step(id, () => record(page, id));
+      await expect(page.locator('.save-controls')).toContainText('Saved on this device');
+      await page.evaluate(() => (window as Host).__BTK__?.persistence.list());
+      await page.reload();
+      await expect(page.locator('.save-controls')).toContainText('Local save restored');
+      expect(await page.evaluate(known)).toEqual(expect.arrayContaining(finds));
+    },
+  );
 
 test('an earlier save replaces later progress when it is brought back', async ({ page }) => {
   await page.setViewportSize({ width: 480, height: 270 });

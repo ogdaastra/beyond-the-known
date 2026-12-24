@@ -52,22 +52,42 @@ export const nearest = (page: Page, deposit: string, skip = 0) =>
     [deposit, skip] as const,
   );
 
+/**
+ * Move somebody, and wait until they are there. Looks at every frame from the first, all in the
+ * page: a current or a slope may carry them on again before the test hears of anything.
+ */
+const putDown = (page: Page, position: Vec3, near: number) =>
+  page.evaluate(
+    async ([position, near]) => {
+      const game = (window as Host).__BTK__;
+      if (!game) throw new Error('No game');
+      const { position: eye } = game.render.camera;
+      for (let frame = 0; ; frame++) {
+        // A slow frame can last long enough for a current to have carried them off within it.
+        if (frame % 30 === 0) game.bus.emit('debug:teleport-requested', { position });
+        await new Promise(requestAnimationFrame);
+        if (Math.hypot(eye.x - position[0], eye.z - position[2]) < near) return;
+      }
+    },
+    [position, near] as const,
+  );
+
 export async function face(page: Page, stand: Vec3, target: Vec3) {
-  await page.evaluate((position) => {
-    (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position });
-  }, stand);
-  await page.waitForFunction(([x, , z]) => {
-    const p = (window as Host).__BTK__?.render.camera.position;
-    return !!p && Math.hypot(p.x - x, p.z - z) < 0.2;
-  }, stand);
+  await putDown(page, stand, 0.2);
   await look(page, target);
 }
 
+/** Turn to something. Somebody still on the move, or aboard something that is, settles first. */
 export async function look(page: Page, target: Vec3) {
   await page.evaluate(async ([x, y, z]) => {
-    for (let i = 0; i < 12; i++) await new Promise(requestAnimationFrame);
     const camera = (window as Host).__BTK__?.render.camera;
     if (!camera) throw new Error('No camera');
+    const last = camera.position.clone();
+    for (let i = 0, still = 0; i < 12 && still < 4; i++) {
+      await new Promise(requestAnimationFrame);
+      still = last.distanceTo(camera.position) < 0.001 ? still + 1 : 0;
+      last.copy(camera.position);
+    }
     const { position: p, rotation: r } = camera;
     document.dispatchEvent(
       new MouseEvent('mousemove', {
@@ -93,14 +113,7 @@ const frames = async (page: Page, count: number) => {
 /** Somewhere clear beside a point, with nothing standing in the way of it. South of it if it can. */
 export async function beside(page: Page, point: Vec3, lift = 0.9): Promise<Vec3> {
   // Some things are set a little way into the ground, and nobody can be put down in there.
-  await page.evaluate(([x, y, z]) => {
-    const position: Vec3 = [x, y + 0.5, z];
-    (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position });
-  }, point);
-  await page.waitForFunction(([x, , z]) => {
-    const p = (window as Host).__BTK__?.render.camera.position;
-    return !!p && Math.hypot(p.x - x, p.z - z) < 0.6;
-  }, point);
+  await putDown(page, [point[0], point[1] + 0.5, point[2]], 0.6);
   // What is being looked at is worked out once a frame. Somebody moved on before that has never
   // been seen to look away.
   await frames(page, 2);
@@ -199,7 +212,7 @@ export async function record(page: Page, id: string, from?: Vec3) {
   if (key) {
     await lookAtAny(page, id);
     // The words for it are hidden while the bracelet is up, as it is after every fall into the deep.
-    await expect(page.locator('body')).toHaveAttribute('data-aimed', id);
+    await seen(page, `body[data-aimed="${id}"]`);
     await page.keyboard.down(key);
   }
   try {
@@ -248,10 +261,30 @@ export async function use(page: Page, target: string, stand?: Front) {
     await frames(page, 2);
     await look(page, [x, y + 0.9, z]);
   } else await face(page, await beside(page, at, 0), at);
-  await expect(page.locator('body')).toHaveAttribute('data-focus', target);
+  await seen(page, `body[data-focus="${target}"]`);
   await page.keyboard.press('e');
   // A key counts in the frame after it. Somebody moved away before that has not used anything.
-  await expect(page.locator('body')).toHaveAttribute('data-used', target);
+  await seen(page, `body[data-used="${target}"]`);
+}
+
+/**
+ * Wait until this is on the page. Looks every frame, where an `expect` or a locator soon looks only
+ * twice a second, and that adds up in a helper that every test uses many times.
+ */
+const seen = (page: Page, selector: string, words = '') =>
+  page.waitForFunction(
+    ([selector, words]) => {
+      const found = document.querySelector(selector);
+      return !!found?.checkVisibility() && found.textContent.includes(words);
+    },
+    [selector, words] as const,
+  );
+
+/** Walk ahead until something offers this. Stops in that very frame, before it is out of reach. */
+export async function walkUpTo(page: Page, words: string) {
+  await page.keyboard.down('w');
+  await seen(page, '.interaction-prompt', words);
+  await page.keyboard.up('w');
 }
 
 export const prompt = (page: Page) => page.locator('.interaction-prompt');
