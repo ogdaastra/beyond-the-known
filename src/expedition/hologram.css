@@ -1,29 +1,139 @@
-/* What gives a picture away as light: lines across it, edges that do not quite meet, a band that
-   wanders down it, and a tear now and then. */
+/* What gives a picture away as light: lines across it, edges of colour that do not quite meet, a
+   band that wanders down it, and a tear now and then. */
 .holo-plate {
   position: absolute;
   width: 0;
   height: 0;
 }
-.kit-menu :is(.holo-menu, .kit-main, .kit-guide, .kit-detail, .kit-vitals, .holo-page) {
-  background-image:
-    repeating-linear-gradient(to bottom, rgb(141 255 233 / 7%) 0 1px, transparent 1px 3px),
-    linear-gradient(to bottom, rgb(80 220 205 / 13%), transparent 35% 70%, rgb(80 220 205 / 12%));
+.holo-glass {
+  background:
+    repeating-linear-gradient(to bottom, rgb(125 251 230 / 5%) 0 1px, transparent 1px 3px),
+    radial-gradient(rgb(125 251 230 / 20%) 0.7px, transparent 1.1px) 0 0 / 1.1em 1.1em,
+    linear-gradient(to top, rgb(70 225 208 / 24%), transparent 30%),
+    rgb(3 30 40 / 66%);
+  border: 1px solid rgb(125 251 230 / 50%);
   box-shadow:
-    0 0 1.6em rgb(60 235 215 / 20%),
-    inset 0 0 1.5em rgb(60 235 215 / 12%),
-    inset 0 2px 0 -1px rgb(200 255 246 / 65%),
-    -2px 0 0 -1px rgb(80 150 255 / 60%),
-    2px 0 0 -1px rgb(255 80 110 / 55%);
+    0 0 2.4em rgb(60 235 215 / 22%),
+    inset 0 0 2em rgb(60 235 215 / 13%);
 }
 .kit-menu :is(h2, h3, h4, .kit-tabs button, .menu-action, .kit-vitals strong) {
   text-shadow:
-    -0.045em 0 rgb(90 160 255 / 55%),
-    0.045em 0 rgb(255 90 120 / 50%);
+    -0.04em 0 rgb(90 160 255 / 50%),
+    0.04em 0 rgb(255 90 120 / 45%);
+}
+.kit-actions button {
+  text-shadow: none;
+}
+/*
+ * Whatever is under the pointer, or has the keyboard, comes up off the sheet and leaves its light
+ * behind on it. The eye stands low in front of the middle of the sheet, and each part of it that
+ * scrolls has to be told where that is, because it draws its own depth. The list of pages is told a
+ * place nearer to it, or its words would slide off to the side.
+ */
+.kit-menu {
+  --eye-x: 32em;
+  --eye-y: 35em;
+  --up: 0em;
+}
+.holo-rail,
+.kit-main {
+  perspective: 41em;
+}
+.holo-rail {
+  perspective-origin: 9em calc(var(--eye-y) - 3.8em);
+}
+.kit-main {
+  perspective-origin: calc(var(--eye-x) - 14.4em) calc(var(--eye-y) - 3.4em);
+}
+.kit-tabs,
+.holo-menu,
+.holo-menu .pause-home,
+.holo-menu .save-controls,
+.kit-grid,
+.kit-list,
+.kit-menu :is(.kit-cell, .kit-tabs button, .menu-action, .kit-list button) {
+  transform-style: preserve-3d;
+}
+.kit-menu :is(.kit-cell, .kit-tabs button, .menu-action, .kit-list button) > * {
+  pointer-events: none;
+  transform: translateZ(var(--up));
+}
+/* It keeps some of its height for as long as it is chosen. */
+.kit-menu :is(.kit-cell, .kit-list button)[aria-pressed='true']:not([data-empty]) {
+  --up: 0.7em;
+}
+.kit-menu
+  :is(.kit-cell:not([data-empty]), .kit-tabs button, .menu-action, .kit-list button):is(
+    :hover,
+    :focus-visible
+  ) {
+  --up: 1.6em;
+  & > :is(.item-icon, .menu-icon) {
+    filter: drop-shadow(0 0 0.5em rgb(125 251 230 / 60%));
+  }
+}
+.kit-menu .kit-cell:not([data-empty]):is(:hover, :focus-visible) > .item-icon {
+  --up: 3.4em;
+}
+/* A row is wide and low, and would soon lie over the one above it. */
+.kit-menu .kit-list button:is(:hover, :focus-visible) {
+  --up: 1em;
+}
+/* A thin pane that comes up with it. */
+.kit-menu :is(.kit-cell:not([data-empty]), .kit-list button)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: rgb(125 251 230 / 13%);
+  border: 1px solid rgb(180 255 243 / 75%);
+  transform: translateZ(calc(var(--up) * 0.6));
+}
+.kit-menu :is(.kit-cell, .kit-list button):is(:hover, :focus-visible)::after {
+  opacity: 1;
+}
+/* A whole button that comes up goes a little away from the pointer, and still has to feel it. */
+.kit-menu
+  :is(.kit-actions button, .plan-ways button, .kit-bar button, .kit-close, .holo-page button) {
+  position: relative;
+}
+.kit-menu
+  :is(.kit-actions button, .plan-ways button, .kit-bar button, .kit-close, .holo-page button):is(
+    :hover,
+    :focus-visible
+  ) {
+  transform: perspective(41em) translateY(-0.12em) translateZ(1.1em);
+  box-shadow: 0 0.5em 1em rgb(125 251 230 / 28%);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -0.3em;
+    z-index: -1;
+  }
+}
+@media (max-width: 860px), (max-height: 560px) {
+  .kit-menu {
+    --eye-x: 22em;
+    --eye-y: 24em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='full'] .kit-menu :is(.kit-cell, .kit-tabs button, .menu-action, .kit-list button) {
+    & > *,
+    &::after {
+      transition:
+        transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.35),
+        opacity 0.12s;
+    }
+  }
+  [data-motion='full'] .kit-menu :is(.kit-actions, .plan-ways, .kit-bar, .holo-page) button {
+    transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.35);
+  }
 }
 .holo-band {
   position: absolute;
-  inset: 0 0.4em;
+  inset: 0 1px;
   overflow: clip;
   pointer-events: none;
 }
@@ -43,7 +153,7 @@
     top / 100% 3.2em no-repeat;
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-motion='full'] .kit-menu[open] {
+  [data-motion='full'] .kit-menu[open]:not([data-waiting]) {
     animation:
       holo-strike 0.42s steps(9) both,
       holo-waver 6.1s 0.5s steps(1) infinite;
@@ -59,9 +169,7 @@
 @keyframes holo-strike {
   0% {
     opacity: 0;
-    clip-path: inset(96% -4% -4% -4%);
-    transform: scaleX(0.72);
-    transform-origin: 50% 100%;
+    clip-path: inset(96% -20% -20% -20%);
   }
   22% {
     opacity: 0.75;
@@ -77,9 +185,7 @@
   }
   100% {
     opacity: 1;
-    clip-path: inset(-6% -4% -4% -4%);
-    transform: none;
-    transform-origin: 50% 100%;
+    clip-path: inset(-20%);
   }
 }
 @keyframes holo-waver {

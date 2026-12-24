@@ -37,8 +37,9 @@ There is no combat. You get through danger by watching, preparing and leaving in
 | Z, held | Check your bracelet        |     |                    |
 
 There are no gauges on the screen. The bracelet on your left wrist shows your oxygen and your health while
-you hold Z. It buzzes and comes up by itself when something runs low. I or Esc lays the wrist flat, and
-your pack and the menu stand up from it as a hologram. The game waits while it is open.
+you hold Z. It buzzes and comes up by itself when something runs low. I turns the wrist
+towards you, and your pack and the menu hang over it as a hologram. The game goes on while it is open, and
+you can still walk. Esc opens it too, and stops the game until you close it.
 
 In the Atlas, Space burns the jets, C lets go of a wall, and F cuts or lifts what you look at. Space and C
 held together drop its ballast under water, and it comes up.

@@ -31,7 +31,7 @@ import {
   type Vec2,
   type Vec3,
 } from '../contracts';
-import { Bracelet, Fall, type BraceletView, type Projection } from './bracelet';
+import { Bracelet, Fall, type BraceletView, type Picture } from './bracelet';
 import type { makeFieldKit } from './field-kit';
 import { bendable } from './fingers';
 import {
@@ -63,8 +63,8 @@ export interface KitSenses {
   readonly lungs: () => Lungs | null;
   /** How an item is used, when it is handled at all. */
   readonly handling: (item: ItemId) => 'supply' | 'slot' | null;
-  /** Where the bracelet's picture stands in the view, or null while there is none. */
-  readonly projection?: () => Projection | null;
+  /** What the bracelet holds in the air over itself, or null while there is nothing. */
+  readonly picture?: () => Picture | null;
   /** They are looking at their vessel from outside it, where no arm of theirs is in the view. */
   readonly outside?: () => boolean;
 }
@@ -569,14 +569,14 @@ export class HandRig {
   }
 
   /**
-   * Turn the wrist to the face or lay it flat. The world stands still under a picture, so this runs
-   * on `real` seconds. `free` is for the times that it comes up by itself.
+   * Turn the wrist to the face, or lay it out under a picture. That can be up while the world stands
+   * still, so this runs on `real` seconds. `free` is for the times that it comes up by itself.
    */
   private lift(real: number, free: boolean, still: boolean): void {
     const { bus, clock, input } = this.services;
     if (this.buzzing) bus?.emit('audio:cue', { cue: WARNING, position: null });
     this.buzzing = false;
-    const foot = this.senses.projection?.() ?? null;
+    const picture = this.senses.picture?.() ?? null;
     const held = !clock.paused && input.isDown('glance');
     if (held) this.practised = true;
     if (!clock.paused) {
@@ -586,17 +586,17 @@ export class HandRig {
       }
       this.looking = Math.max(0, this.looking - real);
     }
-    const up = !!foot || held || this.looking > 0;
+    const up = !!picture || held || this.looking > 0;
     const step = still ? 1 : real / TURN;
     // It goes down the way that it is, and not by way of the other pose.
     if (up) {
-      const flat = Number(!!foot);
+      const flat = Number(!!picture);
       if (this.raise === 0) this.level = flat;
       else this.level += Math.max(-step, Math.min(step, flat - this.level));
     }
     this.raise = Math.max(0, Math.min(1, this.raise + (up ? step : -step)));
-    this.wrist.update(real, foot, still);
-    this.glove.emissive.copy(this.shared.emissive).lerp(GLOW, 0.06 * this.wrist.glow);
+    this.wrist.update(real, picture, still);
+    this.glove.emissive.copy(this.shared.emissive).lerp(GLOW, 0.08 * this.wrist.glow);
   }
 
   /** Put the left hand where the wrist can be read, as far as it is up. */
@@ -605,6 +605,8 @@ export class HandRig {
     const weight = smooth(this.raise);
     look.set(turned, projecting, smooth(this.level));
     look.at.x *= spread;
+    // The arm goes up and down with the steps, and with it everything that stands on it.
+    look.at.y += 0.0035 * this.level * this.motion.pace * Math.sin(this.motion.gait * 2);
     hand.position.lerp(look.at, weight);
     hand.quaternion.slerp(look.turn, weight);
     return weight;
@@ -788,7 +790,7 @@ export class HandRig {
       motion.wipe = [x / (high * camera.aspect), (y + 0.05) / high];
     }
 
-    this.sway(dt, pose, hands, 1 - up * (0.4 + 0.6 * this.level));
+    this.sway(dt, pose, hands, 1 - up * (0.4 + 0.35 * this.level));
     this.instruments(dt, still);
     this.known = true;
   }

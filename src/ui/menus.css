@@ -1,13 +1,24 @@
+@font-face {
+  font-family: Saira;
+  src: url('./fonts/saira.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
 #ui-root {
-  --paper: #f7f4e9;
-  --muted: #adc1c9;
-  --gold: #ffda9d;
-  --line: #9fcbd934;
-  --control: #aacfd512;
-  --panel: linear-gradient(130deg, #112936f7, #091926fc 60%, #0c1c28fc);
-  --panel-shadow: 0 24px 76px #010a1380, inset 0 1px 0 #ffffff09;
-  --focus: #ffdfab;
-  --round: 0.45rem;
+  --face: Saira, 'Segoe UI', system-ui, sans-serif;
+  --paper: #eafffb;
+  --muted: #9dcfcc;
+  --gold: #ffc27a;
+  --lit: #7dfbe6;
+  --line: #7dfbe633;
+  --control: #7dfbe614;
+  /* The same sheet of light as the one over the bracelet, with less of the world behind it. */
+  --panel:
+    repeating-linear-gradient(to bottom, #7dfbe609 0 1px, transparent 1px 3px),
+    linear-gradient(to top, #46e1d01f, transparent 30%), #04202bf0;
+  --panel-shadow: 0 0 2.4em #3cebd72e, inset 0 0 2em #3cebd71a;
+  --focus: #ffe2b8;
+  --round: 0.2rem;
   --inset: clamp(1rem, 3vw, 2.4rem);
 }
 .menu-icon {
@@ -22,12 +33,10 @@
   pointer-events: none;
 }
 :where(.title-screen, .pause-menu, .slot-dialog, .opening, .kit-menu, .save-controls) {
-  font:
-    calc(1rem * var(--text-scale, 1))/1.5 system-ui,
-    sans-serif;
+  font: calc(1rem * var(--text-scale, 1)) / 1.45 var(--face);
   color: var(--paper);
   font-variant-numeric: tabular-nums;
-  scrollbar-color: #67808b transparent;
+  scrollbar-color: #7dfbe666 transparent;
   scrollbar-width: thin;
   overscroll-behavior: contain;
 }
@@ -37,8 +46,9 @@
 }
 :where(.pause-menu, .slot-dialog, .kit-menu) {
   box-sizing: border-box;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
+  border: 1px solid #7dfbe680;
+  border-radius: 1.5rem 0.25rem;
+  corner-shape: bevel;
   background: var(--panel);
   box-shadow: var(--panel-shadow);
   padding: var(--inset);
@@ -48,10 +58,7 @@
 }
 :where(.pause-menu, .slot-dialog) h2 {
   margin: 0 0 0.55em;
-  font:
-    450 2em/1.2 system-ui,
-    sans-serif;
-  letter-spacing: -0.035em;
+  font: 500 1.7em/1.2 var(--face);
 }
 :where(.title-screen, .pause-menu, .slot-dialog, .opening, .save-controls, .kit-menu)
   :where(button, select, input:not([type]), summary),
@@ -68,13 +75,13 @@
   :where(button, select, input:not([type])) {
   padding: 0.48em 0.9em;
   background: var(--control);
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: var(--round);
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 :where(.title-screen, .pause-menu, .slot-dialog, .opening, .save-controls, .kit-menu) option {
-  background: #102532;
+  background: #06232e;
   color: var(--paper);
 }
 #ui-root :is(button, summary, select, input, textarea):focus-visible {
@@ -83,8 +90,8 @@
 }
 :where(.title-screen, .pause-menu, .slot-dialog, .opening, .save-controls, .kit-menu)
   :is(button:enabled, summary, select):hover {
-  background-color: #a5dbed21;
-  border-color: #b0dfe986;
+  background-color: #7dfbe62e;
+  border-color: transparent;
 }
 :where(.title-screen, .pause-menu, .slot-dialog, .opening, .save-controls) button:disabled {
   opacity: 0.53;
@@ -102,10 +109,9 @@
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--round);
-  letter-spacing: 0.015em;
 }
 .menu-action .menu-icon:first-child {
-  color: var(--gold);
+  color: var(--lit);
 }
 .menu-action .menu-icon:last-child {
   margin-inline-start: auto;
@@ -114,9 +120,9 @@
 }
 .menu-action.primary,
 .opening button:first-of-type {
-  background: #ffe0ac;
-  border: 1px solid #ffe8c4;
-  color: #10212c;
+  background: var(--gold);
+  border: 1px solid transparent;
+  color: #0a222b;
   font-weight: 650;
 }
 .menu-action.primary .menu-icon:first-child {
@@ -129,11 +135,11 @@
 }
 .menu-action.primary:hover,
 .opening button:first-of-type:hover {
-  background-color: #ffedcc;
-  border-color: #fff1d2;
+  background-color: #ffdcae;
+  border-color: transparent;
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-motion='full'] :is(.pause-menu, .slot-dialog, .kit-menu)[open] {
+  [data-motion='full'] :is(.pause-menu, .slot-dialog)[open] {
     animation: reveal-dialog 0.18s ease-out;
   }
   [data-motion='full'] .menu-action .menu-icon:last-child {
