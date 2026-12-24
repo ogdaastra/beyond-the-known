@@ -7,11 +7,11 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
-import { Cast } from './cast';
+import { Cast, type Part } from './cast';
 import { Cinderback } from './cinderback';
 import { Comber } from './comber';
 import type { Deep } from './deep';
-import { deepLooks, type DeepHabit } from './deep-bodies';
+import { deepLooks, FINGERS, LAMP, NECK, type DeepHabit } from './deep-bodies';
 import { Drove } from './drove';
 import { CHAMBERS, greatLook, LINKS, SPACING } from './great-body';
 import { GreatOne } from './great-one';
@@ -54,10 +54,34 @@ const range: Readonly<Record<DeepHabit, number>> = {
   stands_in_ooze: 90,
   calls_round: 170,
 };
+/** Balls that cover each body, for whoever points the scanner at any part of it. */
+const parts = {
+  skein: [
+    [0.45, 0, 0.26],
+    [0, 0, 0.26],
+    [-0.5, 0, 0.24],
+  ],
+  comber: [[0, 0.15, 0.62]],
+  hangback: [
+    [2.2, 0.45, 0.75],
+    [0.5, 0, 1.25],
+    [-0.6, 0, 1.15],
+    [-1.9, 0, 0.75],
+  ],
+  cinder: [
+    [1.7, 0.5, 0.75],
+    [0.4, 0.65, 1.2],
+    [-1, 0.6, 1],
+    [-2.5, 0.5, 0.6],
+  ],
+  saltskate: [[0, 0.22, 0.62]],
+} as const satisfies Record<string, readonly Part[]>;
 /** No room is as high as this, and everything further up or down is behind rock. */
 const HIGH = 78;
 /** Metres from which its call is heard in the open sea. */
 const HEARD = 280;
+/** Metres under it at which the bed still feels it go by. */
+const FURROW = 36;
 /** Within this many metres, a kind that keeps its ground is something to worry about. */
 const THREAT = 30;
 
@@ -264,6 +288,24 @@ export class DeepLife implements GameSystem {
       spot[1] -= 1.6;
       sea.halo(spot, 7 + 6 * deepest, 0.42 * light, true);
     });
+    // The bed under it is worn into a furrow, and each time it goes by a little more is carried off.
+    if (!sea.still && this.due('furrow', 0.3)) {
+      const over = spine[2 + Math.floor(chance(seconds * 4.7) * (LINKS - 6))] ?? throat;
+      const { heading } = great;
+      const [x, z] = [
+        over[0] + 5 * chance(seconds * 2.9) - 2.5,
+        over[2] + 5 * chance(seconds) - 2.5,
+      ];
+      const floor = sea.floor(x, z, over[1]);
+      if (floor !== null && over[1] - floor < FURROW)
+        sea.stir(
+          'silt',
+          [x, floor + 0.4, z],
+          [heading[0] * 1.3, 0.35, heading[2] * 1.3],
+          1.6 + 1.4 * chance(seconds * 6.1),
+          6,
+        );
+    }
     // Whatever drifts in the water lights up as it is pushed aside.
     if (far < 45 && !sea.still && this.due('wake', 0.12)) {
       const i = Math.floor(chance(seconds * 7.1) * (LINKS - 1));
@@ -318,13 +360,12 @@ export class DeepLife implements GameSystem {
       one.update(deep, dt, seconds, frights);
       if (tie < 0.15 && one.tie >= 0.15 && apart(ground.at, cast.eye) < 45)
         cast.sing('skein_tie', ground.at, 90);
-      const sighting = cast.sighting('threads_current');
       for (let i = 0; i < ground.count; i++, slot++) {
         const o = i * 6;
         for (const k of [0, 1, 2] as const) spot[k] = body[o + k] ?? 0;
-        sighting?.consider(spot, 0.35);
         const [x, y, z] = [body[o + 3] ?? 0, body[o + 4] ?? 0, body[o + 5] ?? 1];
         const size = 0.8 + 0.4 * chance(i * 1.7);
+        cast.trace('threads_current', spot, [x, y, z], parts.skein, size);
         const roll = 0.35 * sin(seconds * 0.7 + i * 0.5) * (1 - one.tie);
         pose(herd.matrices, slot, body, o, x, y, z, size, roll);
         // Light runs from the first of them to the last, and stays on while they are tied.
@@ -365,7 +406,7 @@ export class DeepLife implements GameSystem {
         ...[shown++, this.stood(one.walker, 0.2 * one.dug * size)],
         ...[min(1, one.walker.speed / 0.5), 1 - one.dug, size],
       );
-      cast.sighting('climbs_sand')?.consider(position, 0.4, 0.15);
+      cast.trace('climbs_sand', position, one.walker.nose, parts.comber, size);
     }
     if (holding && nearest) cast.sing('comber_dig', nearest.walker.position, 45);
     herd?.show(shown);
@@ -421,7 +462,7 @@ export class DeepLife implements GameSystem {
         // The light goes through the whole herd, from one to the next.
         const run = exp(-(((((seconds * 2.2 - i) % 13) + 13) % 13) ** 2) / 0.8);
         herd?.put(shown++, rover, 0.45 + 0.9 * run, up, size);
-        cast.sighting('browses_roof')?.consider(rover.position, 1.1 * size);
+        cast.trace('browses_roof', rover.position, rover.nose, parts.hangback, size);
       });
     }
     herd?.show(shown);
@@ -454,7 +495,7 @@ export class DeepLife implements GameSystem {
   }
 
   private lie(cast: Cast<DeepHabit>, dt: number, seconds: number): void {
-    const { latelights, sea } = this;
+    const { latelights, sea, spot } = this;
     const herd = cast.herd('lies_in_wait');
     let shown = 0;
     for (const one of latelights) {
@@ -469,8 +510,21 @@ export class DeepLife implements GameSystem {
       // Pale and soft for as long as it only wants to be found.
       const angry = temper.mood === 'warning' || temper.mood === 'striking';
       sea.halo(lamp, angry ? 4.2 : 3.4, (angry ? 0.5 : 0.36) * light, !angry);
-      cast.sighting('lies_in_wait')?.consider(position, 0.9, 0.4);
-      cast.sighting('lies_in_wait')?.consider(lamp, 0.3);
+      const sighting = cast.sighting('lies_in_wait');
+      if (!sighting) continue;
+      sighting.consider(position, 1.1, 0.3);
+      sighting.consider(position, 0.4, LAMP * 0.5);
+      sighting.consider(lamp, 0.38);
+      // Its fingers, which lie a long way out when they are flat.
+      const [up, over] = [min(1, fingers), max(0, fingers - 1)];
+      for (let i = 0; i < FINGERS; i++) {
+        const turn = (i / FINGERS) * Math.PI * 2;
+        const out = 2.1 - 0.7 * up - 0.9 * over;
+        spot[0] = position[0] + out * sin(turn);
+        spot[1] = position[1] + 0.15 + 1.15 * up;
+        spot[2] = position[2] + out * Math.cos(turn);
+        sighting.consider(spot, 0.7);
+      }
     }
     herd?.show(shown);
   }
@@ -492,7 +546,7 @@ export class DeepLife implements GameSystem {
       if (one.shuts && apart(position, cast.eye) < 45) cast.sing('cinder_shut', position, 40);
       herd?.put(shown++, this.stood(walker, 0.16 * sunk), min(1, walker.speed / 1.1), plates);
       if (plates > 0.05) sea.halo(this.sunk(position, -1.1), 5.5, 0.4 * plates ** 1.5);
-      cast.sighting('guards_heat')?.consider(position, 1.2, 0.6);
+      cast.trace('guards_heat', position, walker.nose, parts.cinder);
     }
     herd?.show(shown);
   }
@@ -509,8 +563,9 @@ export class DeepLife implements GameSystem {
       one.update(deep, dt, seconds, cast.eye);
       const off = apart(position, cast.eye);
       if (off < nearest) [nearest, voice] = [off, position];
-      herd?.put(shown++, one, 0.35 + 1.1 * stroke, stroke, 0.8 + 0.5 * chance(index * 2.7));
-      cast.sighting('skates_brine')?.consider(position, 0.4, 0.15);
+      const size = 0.8 + 0.5 * chance(index * 2.7);
+      herd?.put(shown++, one, 0.35 + 1.1 * stroke, stroke, size);
+      cast.trace('skates_brine', position, one.nose, parts.saltskate, size);
     }
     if (beat && voice && nearest < 35) cast.sing('skate_push', voice, 120);
     herd?.show(shown);
@@ -529,7 +584,10 @@ export class DeepLife implements GameSystem {
       if (fold < 0.2 && one.fold >= 0.2) cast.sing('listener_fold', position, 60);
       mien?.setXYZ(shown, one.fold, one.pitch, 0);
       herd?.put(shown++, one, one.light, one.bow, size);
-      cast.sighting('stands_in_ooze')?.consider(position, 0.5, 1.5 * size * (1 - 0.6 * one.fold));
+      // Its dish, the body behind that, and its legs all the way down.
+      const tall = size * (1 - 0.6 * one.fold);
+      for (const up of [NECK, 1.6, 0.8, 0.2])
+        cast.sighting('stands_in_ooze')?.consider(position, 0.62 * size, up * tall);
     }
     herd?.show(shown);
   }

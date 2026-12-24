@@ -5,7 +5,6 @@ import { apart, clamp, Rover, type Sea } from './sea';
 import type { Fright } from './shoal';
 
 const { cos, hypot, PI, sin, sqrt } = Math;
-const TURN = PI * 2;
 /** How many of those in one herd are not grown. */
 const CALVES = 2;
 /** Metres round each of them that somebody quiet may come to. */
@@ -56,11 +55,13 @@ export class Drove {
 
   /** Where one of them belongs. `wide` draws all of them in or out. */
   private slot(i: number, wide: number): Vec3 {
-    const { middle, seed, ground } = this;
+    const { middle, seed } = this;
     const young = i < CALVES;
-    const a = seed + (young ? i * PI : ((i - CALVES) * TURN) / Math.max(1, ground.count - CALVES));
-    const out = (young ? 1.5 : 4.6 + 1.3 * chance(seed + i)) * wide;
-    const high = young ? -0.4 : 1.1 * sin(i * 2.4 + seed);
+    const n = i - CALVES;
+    // A loose crowd and not a ring: the first few close to the young, and the others where there is room.
+    const a = seed + (young ? i * PI : n * 2.39996 + 0.7 * (chance(seed + i) - 0.5));
+    const out = (young ? 1.5 : 3.9 + 1.75 * sqrt(n) + 0.8 * chance(seed * 3 + i)) * wide;
+    const high = young ? -0.4 : 1.3 * sin(i * 2.4 + seed);
     return [middle[0] + sin(a) * out, middle[1] + high * wide, middle[2] + cos(a) * out];
   }
 

@@ -15,6 +15,8 @@ import type { Senses } from './living-sea';
 import type { Point } from './round';
 import { Sighting } from './sighting';
 
+export type Part = readonly [along: number, up: number, girth: number];
+
 /**
  * Who lives in one part of the world: a herd for each kind that is drawn, what the scanner finds of
  * it, and what is heard of it.
@@ -30,6 +32,7 @@ export class Cast<Habit extends CreatureHabit> {
   private readonly off: Unsubscribe[] = [];
   private readonly said = new Map<string, number>();
   private readonly facing = new Vector3();
+  private readonly spot: Point = [0, 0, 0];
 
   constructor(
     private readonly services: GameServices,
@@ -65,6 +68,20 @@ export class Cast<Habit extends CreatureHabit> {
 
   sighting(habit: Habit): Sighting | undefined {
     return this.sightings.get(habit);
+  }
+
+  /**
+   * Somebody may look at any part of it, and not only at the middle. `parts` are balls that cover
+   * its body: how far along its nose each is, how far up, and how big.
+   */
+  trace(habit: Habit, at: Vec3, nose: Vec3, parts: readonly Part[], size = 1): void {
+    const sighting = this.sightings.get(habit);
+    if (!sighting) return;
+    const { spot } = this;
+    for (const [along, up, girth] of parts) {
+      for (const k of [0, 1, 2] as const) spot[k] = at[k] + nose[k] * along * size;
+      sighting.consider(spot, girth * size, up * size);
+    }
   }
 
   /** The start of a frame: where somebody looks from, and nothing in sight yet. */

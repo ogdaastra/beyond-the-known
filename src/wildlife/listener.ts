@@ -48,8 +48,9 @@ export class Listener {
   settle(floor: (x: number, z: number, below: number) => number | null): boolean {
     const { ground, index, position: p } = this;
     const n = index % ground.count;
-    const turn = index * 2.39996;
-    const out = ground.radius * sqrt((n + 0.4) / ground.count);
+    // Together, but not in any order: some stand close, and one or two by themselves.
+    const turn = index * 2.39996 + 1.3 * (chance(index * 5.1) - 0.5);
+    const out = ground.radius * sqrt((n + 0.4) / ground.count) * (0.62 + 0.5 * chance(index * 3.7));
     const x = ground.at[0] + sin(turn) * out;
     const z = ground.at[2] + cos(turn) * out;
     const y = floor(x, z, ground.at[1] + 5);

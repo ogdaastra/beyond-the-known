@@ -287,11 +287,11 @@ function cinder(): BufferGeometry {
       z,
     ];
   };
-  // Twelve plates, each lying on the next like a tile. The front edge of each is what it turns on.
+  // Eleven plates, each lying on the next like a tile. The front edge of each is what it turns on.
   flesh.grows(0);
-  for (let i = 0; i < 12; i++) {
-    const front = 1.42 - i * 0.315;
-    const long = 0.56 - 0.014 * i;
+  for (let i = 0; i < 11; i++) {
+    const front = 1.42 - i * 0.34;
+    const long = 0.59 - 0.015 * i;
     flesh.patch(
       8,
       26,

@@ -7,14 +7,14 @@
   "habit": "browses_roof",
   "grounds": [
     {
-      "at": [-238, -488, -536],
-      "radius": 14,
-      "count": 9
+      "at": [-246, -490.5, -532],
+      "radius": 16,
+      "count": 12
     },
     {
-      "at": [-160, -488, -572],
-      "radius": 14,
-      "count": 8
+      "at": [-172, -490.5, -578],
+      "radius": 12,
+      "count": 5
     }
   ],
   "spoilerTier": 1

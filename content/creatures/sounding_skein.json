@@ -7,19 +7,19 @@
   "habit": "threads_current",
   "grounds": [
     {
-      "at": [28, -389, -500],
+      "at": [26, -386, -476],
       "radius": 8,
       "count": 26
     },
     {
-      "at": [136, -389, -560],
-      "radius": 9,
-      "count": 28
+      "at": [134, -391, -553],
+      "radius": 11,
+      "count": 34
     },
     {
-      "at": [8, -394, -585],
-      "radius": 8,
-      "count": 24
+      "at": [-2, -394, -569],
+      "radius": 7,
+      "count": 17
     }
   ],
   "spoilerTier": 1
