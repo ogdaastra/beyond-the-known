@@ -79,7 +79,7 @@ function layReel(services: CityServices) {
   const [ex, ez] = firstLine.edge;
   const [hx, hz] = firstLine.hang;
   const line: Vec3[] = [put(at, turn, 0.1, 1.14, 0.5)];
-  for (const t of [0.12, 0.3, 0.5, 0.7, 0.86, 1]) {
+  for (const t of [0.12, 0.3, 0.5, 0.7, 0.86, 0.97, 1]) {
     const [px, pz] = [x + (ex - x) * t, z + (ez - z) * t];
     line.push([px, footing(world, px, LIP - 5, pz, 9) + (t < 0.2 ? 0.5 : 0.12), pz]);
   }

@@ -10,15 +10,15 @@ import { BRINE, chimneys, mouth, well } from './plan';
 export const reel = { at: [34, -318.9, -446], turn: Math.atan2(20, -14) } as const;
 export const firstLine = {
   /** Over the ground, to the edge. */
-  edge: [48, -458.3],
+  edge: [49.5, -459.75],
   /** It rests on the rock once more, at the narrowest place in the hole. */
-  knee: [50.45, -344.4, -460.6] as Vec3,
+  knee: [49.78, -344.8, -460.02] as Vec3,
   /** Straight down from here, along the side and clear of whatever swims up the middle. */
-  hang: [50.9, -461],
+  hang: [50, -460.22],
   /** Where it stops lying on the rock and hangs free. */
-  from: -346.5,
+  from: -346,
 } as const;
-export const lead: Vec3 = [51.9, -397.3, -461.4];
+export const lead: Vec3 = [51, -398, -460.7];
 
 /** On the ledge in the first room: the slab with mistakes in it, and the horn. */
 export const slab = { at: [125, -398, -473.5] as Vec3, turn: -Math.PI / 2 } as const;

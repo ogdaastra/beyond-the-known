@@ -7,16 +7,10 @@ import type { Vec3 } from '../../src/contracts';
 // Skips the way down, as the other story tests do. Everything else is done as a player does it.
 const gear = { body: 'itm_fathom_suit', head: 'itm_rebreather', belt: 'itm_evening_lamp' };
 
-/** Things that hang over a hole or fill a room, and a place to see them from. */
-const seenFrom: Readonly<Record<string, Vec3>> = {
-  sounding_shed_skin: [-130.6, -550.6, -624.4],
-};
-
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   await enter(page);
   await drawLess(page);
-  await outfit(page, { worn: gear });
 });
 
 test('everything in the rooms under the trench can be found', async ({ page }) => {
@@ -28,10 +22,16 @@ test('everything in the rooms under the trench can be found', async ({ page }) =
         .map(({ id }) => id) ?? [],
   );
   expect(finds.length).toBeGreaterThan(11);
-  for (const id of finds) await test.step(id, () => record(page, id, seenFrom[id]));
+  for (const id of finds)
+    await test.step(id, async () => {
+      // Whole again for each of them, or the depth of one would be paid for at the next.
+      await outfit(page, { worn: gear }, undefined, { condition: 1 });
+      await record(page, id);
+    });
 });
 
 test('what hangs on the shelf answers when it is struck in order', async ({ page }) => {
+  await outfit(page, { worn: gear });
   await page.evaluate(() => {
     const { dataset } = document.body;
     const bus = (window as Host).__BTK__?.bus;

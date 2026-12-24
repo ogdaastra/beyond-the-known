@@ -13,7 +13,7 @@
     "id": "struct_sounding_lead",
     "name": "Foot of the Sand",
     "region": "the_sounding",
-    "position": [51.9, -397.5, -461.4],
+    "position": [51, -398, -460.7],
     "discoveries": ["sounding_lead"],
     "spoilerTier": 3
   },
@@ -22,7 +22,7 @@
     "id": "struct_sounding_ledge",
     "name": "Ledge Over the Fall",
     "region": "the_sounding",
-    "position": [124.5, -398, -473.5],
+    "position": [124.5, -397.9, -473.5],
     "discoveries": ["sounding_first_slab", "sounding_listening_horn"],
     "spoilerTier": 3
   },

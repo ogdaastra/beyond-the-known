@@ -32,7 +32,7 @@
     "observation": "The line from the drum ends on the slope of sand under the hole, in a weight of brown metal as long as a leg. Its lower end is hollow. A scale is caught in the hollow, as wide as a palm and as thin as paper.",
     "trigger": "scan",
     "location": {
-      "position": [51.9, -397.5, -461.4],
+      "position": [51, -398, -460.7],
       "radius": 4
     },
     "storyMoment": {
@@ -56,7 +56,7 @@
     "observation": "Six rows of strokes are cut in this slab, in groups, with a smooth space at the end of each row. In the upper rows some of the groups are scored out: they are in the wrong order, or have a stroke too many. The lower three rows are alike. One, two, three, four, and then the space.",
     "trigger": "read",
     "location": {
-      "position": [124.5, -398, -473.5],
+      "position": [124.5, -397.9, -473.5],
       "radius": 4
     },
     "storyMoment": {
@@ -80,7 +80,7 @@
     "observation": "A horn of brown metal is turned to the way down. Four notes come up out of the rock in front of it. The second is twice as high as the first, the third three times and the fourth four times. Then there is nothing, for longer than the notes took. Then it begins again.",
     "trigger": "listen",
     "location": {
-      "position": [113.6, -397.9, -457],
+      "position": [113.6, -398, -457],
       "radius": 4
     },
     "storyMoment": {
