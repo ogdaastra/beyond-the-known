@@ -1,5 +1,5 @@
 import { Desk, worldLevel, type Bus } from './desk';
-import { loudCues, smallCues } from './who-speaks';
+import { dangerCues, loudCues, roarCues, smallCues, suddenCues } from './who-speaks';
 import { scorePhrases, type StoryScore } from './score';
 import { EngineVoice, voices } from './engine-voice';
 import { Rendering, type FieldSound } from './field-sounds';
@@ -26,6 +26,7 @@ import {
   type Presence,
   type Unsubscribe,
   type Vec3,
+  type Whence,
 } from '../contracts';
 
 const up: Vec3 = [0, 1, 0];
@@ -246,8 +247,22 @@ const engineWords = {
 /** Quiet enough that nothing small dares to say anything. */
 const SPEECHLESS = 0.45;
 
+/** What is left of a sudden sound for somebody who asked for that, and the seconds it takes to come. */
+const GENTLE = 0.38;
+const SWELL = 0.18;
+/** From closer than this a sound is simply here. */
+const HERE = 2.5;
+
 /** Seconds for the sea and wind of one place to become those of the next. */
 const CROSSING = 12;
+
+/**
+ * The second time that most things are heard, they have no words. What hunts somebody has them every
+ * time, or whoever cannot hear it would be told once.
+ */
+function again(cue: AudioCueId): string | undefined {
+  return dangerCues.has(cue) ? cues.get(audioCueId(cue.replace(/_on$/, '')))?.caption : undefined;
+}
 
 function volume(level: number): number {
   return Number.isFinite(level) ? Math.max(0, Math.min(1, level)) : 0;
@@ -294,6 +309,7 @@ export class WebAudio implements AudioService, GameSystem {
   private bed: AudioHandle | null = null;
   private desired: AudioCueId | null = null;
   private level = 1;
+  private gentle = false;
   private readonly events = new AbortController();
   private readonly subscriptions: Unsubscribe[] = [];
   private readonly voices = new Set<AudioHandle>();
@@ -382,6 +398,16 @@ export class WebAudio implements AudioService, GameSystem {
         });
     };
     const options = { signal: this.events.signal, capture: true };
+    // Nobody has the game before them, so it has nothing to say.
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        const { context } = this;
+        if (document.hidden) void context?.suspend().catch(() => undefined);
+        else void context?.resume().catch(() => undefined);
+      },
+      options,
+    );
     window.addEventListener('pointerdown', unlock, options);
     window.addEventListener('keydown', unlock, options);
     window.addEventListener(
@@ -504,9 +530,33 @@ export class WebAudio implements AudioService, GameSystem {
   }
 
   private readonly caption = (text: string) => {
-    if (this.captionsEnabled())
-      this.services?.bus.emit('ui:notification', { kind: 'system', text });
+    if (this.captionsEnabled()) this.services?.bus.emit('ui:notification', { kind: 'sound', text });
   };
+
+  /** What somebody would hear, and which way they would turn their head. */
+  private describe(cue: AudioCueId, text: string, at?: Vec3): void {
+    if (!this.captionsEnabled()) return;
+    const from = at && this.whence(at);
+    this.services?.bus.emit('ui:notification', {
+      kind: 'sound',
+      text,
+      ...(from && { from }),
+      ...(roarCues.has(cue) && { loud: true }),
+    });
+  }
+
+  private whence([x, y, z]: Vec3): Whence | null {
+    const { camera, vector } = this;
+    if (!camera) return null;
+    camera.getWorldPosition(vector);
+    const [dx, dy, dz] = [x - vector.x, y - vector.y, z - vector.z];
+    if (Math.hypot(dx, dy, dz) < HERE) return null;
+    camera.getWorldDirection(vector);
+    const ahead = dx * vector.x + dz * vector.z;
+    const right = dz * vector.x - dx * vector.z;
+    if (Math.abs(ahead) >= Math.abs(right)) return ahead > 0 ? 'ahead' : 'behind';
+    return right > 0 ? 'right' : 'left';
+  }
 
   private fieldSound(ctx: AudioContext, cue: AudioCueId): AudioBuffer | undefined {
     const sound = computed.get(cue);
@@ -645,6 +695,10 @@ export class WebAudio implements AudioService, GameSystem {
     }
   }
 
+  soften(on: boolean): void {
+    this.gentle = on;
+  }
+
   setMasterVolume(value: number): void {
     this.level = volume(value);
     this.desk?.volume(this.level);
@@ -677,8 +731,11 @@ export class WebAudio implements AudioService, GameSystem {
     if (this.quiet > SPEECHLESS && smallCues.has(cue)) return null;
     const tone = cues.get(cue);
     const clip = tone?.recording;
-    const text = clip && this.clips.has(clip.key) && !options.loop ? clip.caption : tone?.caption;
-    if (text) this.caption(text);
+    const text =
+      clip && this.clips.has(clip.key) && !options.loop
+        ? clip.caption
+        : (tone?.caption ?? again(cue));
+    if (text) this.describe(cue, text, options.position);
     return this.start(cue, options);
   }
 
@@ -747,10 +804,16 @@ export class WebAudio implements AudioService, GameSystem {
     } else heard.connect(output);
 
     const gain = envelope.gain;
+    const gently = this.gentle && suddenCues.has(cue);
     gain.setValueAtTime(0, now);
     gain.linearRampToValueAtTime(
-      (recording ? clip.gain : tone.gain) * volume(options.volume ?? 1),
-      now + (options.loop ? attack : (tone.attack ?? (buffer && !recording ? 0.001 : 0.015))),
+      (recording ? clip.gain : tone.gain) * volume(options.volume ?? 1) * (gently ? GENTLE : 1),
+      now +
+        (options.loop
+          ? attack
+          : gently
+            ? SWELL
+            : (tone.attack ?? (buffer && !recording ? 0.001 : 0.015))),
     );
     let stopped = false;
     const handle: AudioHandle = {

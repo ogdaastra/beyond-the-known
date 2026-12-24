@@ -1,20 +1,18 @@
 import type { InputAction, InputService } from '../contracts';
-import { keyName, onPad } from '../core';
+import { codeName, keyName, onPad } from '../core';
 import './control-hints.css';
 
 function key(code: string): string {
-  return code
-    .replace(/^Key(?=[A-Z]$)/, '')
-    .replace(/^Digit/, '')
-    .replace(/^ControlLeft$/, 'Ctrl');
+  return codeName(code.replace(/^ControlLeft$/, 'Ctrl'));
 }
 
-export function controlHints(input: Pick<InputService, 'bindings' | 'device'>) {
+export function controlHints(input: Pick<InputService, 'bindings' | 'device' | 'once'>) {
+  const [scan, listen] = input.once ? ['Scan', 'Listen'] : ['Hold to scan', 'Hold to listen'];
   if (input.device === 'pad')
     return [
       ['Left stick', 'Move'],
-      [keyName(input, 'scan'), 'Hold to scan'],
-      [keyName(input, 'use_equipment'), 'Hold to listen'],
+      [keyName(input, 'scan'), scan],
+      [keyName(input, 'use_equipment'), listen],
       [keyName(input, 'swim_down'), 'Dive'],
       [keyName(input, 'jump'), 'Climb or rise'],
       [keyName(input, 'glance'), 'Bracelet'],
@@ -25,8 +23,8 @@ export function controlHints(input: Pick<InputService, 'bindings' | 'device'>) {
   const move = [first('move_forward'), first('move_left'), first('move_back'), first('move_right')];
   return [
     [move.join(' '), 'Move'],
-    [first('scan'), 'Hold to scan'],
-    [first('use_equipment'), 'Hold to listen'],
+    [first('scan'), scan],
+    [first('use_equipment'), listen],
     [
       bindings.swim_down
         .filter((code) => !onPad(code))

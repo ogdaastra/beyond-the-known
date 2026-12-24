@@ -20,13 +20,17 @@
   background: linear-gradient(90deg, #0b1720e0 70%, #0b172070);
   border-left: 3px solid var(--gold);
 }
+/* The sheet of light over the wrist lets it through, and then neither can be read. */
+#ui-root:has(> dialog[open]) > .outing-strip {
+  visibility: hidden;
+}
 [data-mouse-look] > .outing-strip {
   bottom: 1.4rem;
 }
 .outing-strip strong {
   display: block;
   color: var(--gold);
-  font-size: 0.8em;
+  font-size: max(0.8em, 12px);
   font-weight: 650;
 }
 .outing-strip p {
@@ -37,7 +41,7 @@
   align-items: center;
   gap: 0.6em;
   margin-top: 0.4em;
-  font-size: 0.86em;
+  font-size: max(0.86em, 12px);
   color: #b8f5e6;
 }
 .outing-strip small[hidden] {

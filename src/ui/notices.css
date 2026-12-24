@@ -51,6 +51,18 @@
 .hud-notification[data-kind='alert'] {
   border-color: var(--gold);
 }
+/* What everything else fell silent for. Its frame is heavier as well, and not only of another colour. */
+.hud-notification[data-loud] {
+  border: 2px solid var(--gold);
+  font-weight: 600;
+}
+.notice-from {
+  margin-left: 0.5em;
+  padding-left: 0.7em;
+  border-left: 1px solid rgb(190 224 255 / 45%);
+  color: #cfe8ff;
+  white-space: nowrap;
+}
 .hud-notification[data-kind='found'] {
   /* Over the captions. */
   order: -1;
@@ -162,7 +174,7 @@
 }
 /* The key alone says where to read on. */
 @media (max-width: 560px), (max-height: 420px) {
-  .notice-way span {
+  .notice-way > span {
     display: none;
   }
   .notice-way {

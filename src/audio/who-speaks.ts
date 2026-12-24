@@ -24,6 +24,23 @@ export const loudCues: ReadonlySet<AudioCueId> = new Set([
   ...['sounding_call', 'sounding_answer', 'sounding_echo'].map(audioCueId),
 ]);
 
+/** What makes somebody jump. It can be asked to come more gently. */
+export const suddenCues: ReadonlySet<AudioCueId> = new Set([
+  ...roarCues,
+  ...both(
+    ...['stoop_rush', 'stoop_strike', 'cleft_rush', 'cleft_strike', 'warden_rush', 'warden_strike'],
+    ...['latelight_rush', 'latelight_strike', 'cinder_rush', 'cinder_strike'],
+    ...['hunter_rush', 'shoal_rush'],
+  ),
+  audioCueId('thunder_near'),
+]);
+
+/** What somebody has to know every time, and not only the first time that they hear it. */
+export const dangerCues: ReadonlySet<AudioCueId> = new Set([
+  ...suddenCues,
+  ...both('stoop_warn', 'cleft_warn', 'warden_knock', 'latelight_warn', 'cinder_warn'),
+]);
+
 /** Small voices. They know before anybody else does, and hold their breath. */
 export const smallCues = both(
   ...['wick_trill', 'picker_patter', 'tagalong_hello', 'thatch_crop', 'drover_call', 'rise_murmur'],

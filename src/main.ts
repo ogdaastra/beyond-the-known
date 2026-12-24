@@ -520,7 +520,7 @@ async function boot(): Promise<void> {
   persistence.register(findings.saveProvider());
 
   const audio = new WebAudio(
-    () => settings.values.commentary,
+    () => settings.values.captions,
     set === 'main' ? { air, surf, deep } : undefined,
     set === 'main' ? { bubbles, surface, breath, hum } : undefined,
     score,
@@ -771,8 +771,19 @@ async function boot(): Promise<void> {
   const removeScene = streamed ? undefined : buildRange(services, interaction, target);
 
   const playOpening = () => {
-    showOpening(uiRoot, services, settings.values.commentary);
+    showOpening(uiRoot, services, settings.values.captions);
   };
+  const pauseMenu = createPauseMenu(
+    uiRoot,
+    settings,
+    VERSION,
+    streamed && !orbitOnly
+      ? {
+          playOpening,
+          ...(difficulty && { difficulty }),
+        }
+      : undefined,
+  );
   // Init order controls registration and reverse teardown. The loop sorts by system order.
   const systems: GameSystem[] = [
     createRenderSystem(
@@ -781,6 +792,7 @@ async function boot(): Promise<void> {
       () => settings.values.brightNights,
     ),
     createPhysicsSystem(physics),
+    settings.hands,
     findings,
     ...(sky ? [sky] : []),
     {
@@ -824,7 +836,7 @@ async function boot(): Promise<void> {
         if (ending && !clock.paused && (ending.wait -= dt) <= 0) {
           const { puzzle } = ending;
           ending = null;
-          showEnding(uiRoot, services, settings.values.commentary, puzzle);
+          showEnding(uiRoot, services, settings.values.captions, puzzle);
         }
       },
       dispose() {
@@ -854,17 +866,7 @@ async function boot(): Promise<void> {
     ...(streamed && !orbitOnly
       ? [attentionHud(uiRoot), storyReader(uiRoot, () => settings.values.commentary, staging)]
       : []),
-    createPauseMenu(
-      uiRoot,
-      settings,
-      VERSION,
-      streamed && !orbitOnly
-        ? {
-            playOpening,
-            ...(difficulty && { difficulty }),
-          }
-        : undefined,
-    ),
+    pauseMenu,
     ...(orbitOnly
       ? [
           {
@@ -889,6 +891,9 @@ async function boot(): Promise<void> {
             copy: (from, to) => persistence.copyToEmpty(from, to),
             remove: (id) => persistence.remove(id),
             playOpening,
+            settings: (done) => {
+              pauseMenu.showSettings(done);
+            },
             ...(difficulty && { difficulty }),
           }
         : undefined,
@@ -1154,6 +1159,7 @@ async function boot(): Promise<void> {
       aboard: () => !!cabs?.aboard,
       stand: (vehicle, aim) => cabs?.site(vehicle, aim) ?? null,
     });
+    settings.hands.loosens = () => !!builder?.loosens;
     const watch = new OutingSystem(uiRoot, kit, outing, {
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
     });
@@ -1357,7 +1363,11 @@ async function boot(): Promise<void> {
           uiRoot.toggleAttribute('data-glancing', kitInHand.glancing && !elsewhere());
         },
       },
-      new HeadMotion(() => kitInHand.motion, still),
+      new HeadMotion(
+        () => kitInHand.motion,
+        still,
+        () => settings.values.headMotion / 100,
+      ),
       new VisorFilm(() => kitInHand.motion, still),
     );
   }

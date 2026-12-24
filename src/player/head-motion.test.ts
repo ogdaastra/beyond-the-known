@@ -8,11 +8,12 @@ function mount() {
   const camera = new PerspectiveCamera();
   camera.rotation.order = 'YXZ';
   const clock = { elapsed: 0, paused: false };
-  const state = { still: false };
+  const state = { still: false, share: 1 };
   const { motion } = new Body();
   const head = new HeadMotion(
     () => motion,
     () => state.still,
+    () => state.share,
   );
   head.init({ render: { camera }, clock } as unknown as GameServices);
   const eye = new Vector3(3, 2, 1);
@@ -79,4 +80,18 @@ it('leaves the eyes alone with reduced motion, and puts them back at the end', (
   state.still = true;
   calm.motion.pace = calm.motion.wet = calm.motion.stroke = 1;
   expect(calm.run(1)).toEqual({ far: 0, lean: 0, low: 0 });
+});
+
+it('moves them by as much of it as somebody wants', () => {
+  const far = (share: number) => {
+    const { state, motion, run } = mount();
+    state.share = share;
+    motion.pace = 1;
+    return run(2, () => {
+      motion.gait += 1 / 60;
+    }).far;
+  };
+  const whole = far(1);
+  expect(far(0.5)).toBeCloseTo(whole / 2, 3);
+  expect(far(0)).toBe(0);
 });

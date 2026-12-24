@@ -1,5 +1,5 @@
-import type { GameEventMap, GameServices, InputAction, Unsubscribe } from '../contracts';
-import { FADE_MS, keyName, takeOut } from '../core';
+import type { GameEventMap, GameServices, InputAction, Unsubscribe, Whence } from '../contracts';
+import { FADE_MS, keyName, linger, takeOut } from '../core';
 import { icon, type MenuIcon } from './menu-icons';
 import './notices.css';
 
@@ -28,6 +28,14 @@ export function heading({ entry, how }: Pick<Added, 'entry' | 'how'>): readonly 
   if (entry === 'depth') return ['depth', 'New depth reached'];
   return senses[how];
 }
+
+/** An arrow that the eye finds first, and the word for whoever has it read to them. */
+const whence: Readonly<Record<Whence, readonly [arrow: string, word: string]>> = {
+  ahead: ['↑', 'Ahead'],
+  behind: ['↓', 'Behind you'],
+  left: ['←', 'Left'],
+  right: ['→', 'Right'],
+};
 
 interface Found {
   readonly sign: MenuIcon;
@@ -83,7 +91,7 @@ export function createNotices(root: HTMLElement) {
 
   // The same words again share one pill, which starts its time again.
   const active = new Map<string, { item: HTMLElement; count: number; timer: number }>();
-  const caption = (kind: string, text: string) => {
+  const caption = ({ kind, text, from, loud }: GameEventMap['ui:notification']) => {
     const prior = active.get(text);
     const item = prior?.item ?? pill(kind);
     const count = (prior?.count ?? 0) + 1;
@@ -92,7 +100,18 @@ export function createNotices(root: HTMLElement) {
       timers.delete(prior.timer);
     } else stack.append(item);
     item.textContent = count > 1 ? `${text} × ${String(count)}` : text;
-    const timer = after(kind === 'note' ? NOTE_MS : CAPTION_MS, () => {
+    item.toggleAttribute('data-loud', !!loud);
+    if (from) {
+      const [arrow, word] = whence[from];
+      const way = document.createElement('span');
+      way.className = 'notice-from';
+      const sign = words('span', arrow);
+      sign.setAttribute('aria-hidden', 'true');
+      way.append(sign, ' ' + word);
+      item.append(' ', way);
+    }
+    const shows = (kind === 'note' ? NOTE_MS : CAPTION_MS) * linger(root);
+    const timer = after(shows, () => {
       active.delete(text);
       leave(item);
     });
@@ -114,7 +133,7 @@ export function createNotices(root: HTMLElement) {
     item.append(disc, said, way);
     stack.append(item);
     shown++;
-    after(FOUND_MS, () => {
+    after(FOUND_MS * linger(root), () => {
       leave(item, () => shown--);
     });
   };
@@ -124,9 +143,7 @@ export function createNotices(root: HTMLElement) {
     listen({ bus, input: keys }: Pick<GameServices, 'bus' | 'input'>) {
       input = keys;
       off.push(
-        bus.on('ui:notification', ({ kind, text }) => {
-          caption(kind, text);
-        }),
+        bus.on('ui:notification', caption),
         bus.on('findings:added', (added) => {
           const [sign, over] = heading(added);
           waiting.push({ sign, over, title: added.title, way: 'PDA · Findings', key: 'journal' });

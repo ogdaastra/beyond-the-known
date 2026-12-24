@@ -326,7 +326,7 @@ export class ChaseView implements GameSystem {
     const reach = Math.hypot(back, craft.up - craft.look);
     const slope = Math.atan2(craft.up - craft.look, back) - angles.x;
     const [aside, above] = this.choose(physics, yaw, slope, reach);
-    if (fresh || still) {
+    if (fresh) {
       this.dodge = aside;
       this.hoist = above;
     } else {
@@ -339,7 +339,7 @@ export class ChaseView implements GameSystem {
     }
     const round = yaw + this.dodge;
     const rise = slope + this.hoist;
-    this.shoulder(physics, round, back, still || fresh ? 1 : ease(2.4, dt));
+    this.shoulder(physics, round, back, fresh ? 1 : ease(2.4, dt));
 
     // Nothing may ever stand between the two. What only comes close is kept off more gently.
     const straight = this.open(physics, round, rise, reach);
@@ -352,7 +352,7 @@ export class ChaseView implements GameSystem {
       free = Math.min(free, beside + (1 - beside) * spare);
     }
     const rate = free < this.clear ? 7 : 1.5;
-    this.clear += (free - this.clear) * (still || fresh ? 1 : ease(rate, dt));
+    this.clear += (free - this.clear) * (fresh ? 1 : ease(rate, dt));
     this.clear = Math.min(this.clear, straight);
     this.reach(round, rise, reach * this.clear);
   }

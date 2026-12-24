@@ -56,7 +56,8 @@ test('finds, items, places and weather say nothing, and a thing to use shows onl
   await enter(page);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByLabel('Captions and notices during play').uncheck();
+  await page.getByLabel('Notices and story text during play').uncheck();
+  await page.getByLabel('Captions for sounds').uncheck();
   // What is found has a setting of its own, and says so with the captions off.
   await page.getByLabel('Notifications for finds and items').uncheck();
   await page.keyboard.press('Escape');
@@ -123,7 +124,8 @@ test('what somebody gets counts up on one pane of glass, also with the captions 
   await enter(page);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByLabel('Captions and notices during play').uncheck();
+  await page.getByLabel('Notices and story text during play').uncheck();
+  await page.getByLabel('Captions for sounds').uncheck();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   const get = (delta: number, total: number) =>

@@ -3,6 +3,10 @@
  * A key is still drawn on whatever can be used, without a word beside it. Instruments stay: they
  * are part of the suit.
  */
+#ui-root[data-captions='off'] .hud-notification[data-kind='sound'] {
+  display: none;
+  transition: none;
+}
 #ui-root[data-commentary='off'] {
   & .hud-notification[data-kind='system'],
   & > .item-feed > :not([data-kind='gain']),

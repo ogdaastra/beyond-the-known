@@ -83,7 +83,7 @@ test('a journey starts, moves, looks and stops with nothing but a controller', a
   await expect(page.getByRole('button', { name: 'Resume' })).toBeFocused();
   // Into the settings, along a slider and back out.
   await press(page, 'Down', 'A');
-  const speed = page.getByLabel('Controller look speed');
+  const speed = page.getByLabel('Controller and keyboard look speed');
   await speed.focus();
   await press(page, 'Right', 'Right');
   await expect(speed).toHaveValue('1.2');
