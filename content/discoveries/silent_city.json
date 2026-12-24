@@ -142,7 +142,7 @@
     "region": "silent_city",
     "type": "phenomenon",
     "title": "Rhythmic Court Pools",
-    "observation": "Shallow rectangular stone pools stand mirror-still in dead calm air, then cross with crisp standing-wave ripples every twelve seconds on the same cycle measured at Arrival Basin.",
+    "observation": "Shallow rectangular stone pools stand mirror-still in dead calm air, then cross with crisp standing-wave ripples every twelve seconds in time with the beat that comes up from below.",
     "trigger": "scan",
     "location": {
       "position": [196.8, 22.7, 81],
@@ -245,7 +245,7 @@
     "region": "silent_city",
     "type": "phenomenon",
     "title": "Archive Void Reflection",
-    "observation": "An acoustic sounding spire inside the archive returns a sharp reflection from an open cavity kilometres wide beneath the highland, matching the hollow reading recorded at Arrival Basin.",
+    "observation": "An acoustic sounding spire inside the archive returns a sharp reflection from an open cavity kilometres wide beneath the highland. At that depth there ought to be nothing but rock.",
     "trigger": "scan",
     "location": {
       "position": [295.3, 15.3, 183.2],
@@ -374,7 +374,8 @@
       "city_steady_fundamental_bar",
       "city_veiled_sky_prism",
       "city_contingency_transmitter",
-      "city_pool_stars"
+      "city_pool_stars",
+      "expanse_star_slab"
     ],
     "reveals": ["pat_distant_star_drift"],
     "prerequisites": [],
@@ -386,7 +387,7 @@
     "region": "silent_city",
     "type": "artifact",
     "title": "Unwavering Alloy Reference Bar",
-    "observation": "A suspended alloy bar inside the dome rings continuously at the exact base pitch of the subterranean hum heard in Arrival Basin, without the slow twelve-second beat wobble.",
+    "observation": "A suspended alloy bar inside the dome rings continuously at the exact base pitch of the hum that comes up through the ground, without the slow twelve-second beat wobble.",
     "trigger": "listen",
     "location": {
       "position": [318.4, 84.3, 60],

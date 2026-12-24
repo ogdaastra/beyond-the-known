@@ -30,7 +30,9 @@ test('materials become a tool that opens new ground, and all of it is kept', asy
   await make(page, 'Horn cord');
   await make(page, 'Alloy plate');
   await make(page, 'Survey pick');
-  await menu(page).getByRole('tab', { name: 'Pack' }).click();
+  await page.keyboard.press('Escape');
+  await expect(menu(page)).toBeHidden();
+  await page.keyboard.press('i');
   await menu(page).getByRole('button', { name: 'Survey pick' }).first().click();
   await menu(page).getByRole('button', { name: 'Fit', exact: true }).click();
   await page.keyboard.press('Escape');

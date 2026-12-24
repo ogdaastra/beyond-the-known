@@ -2,7 +2,7 @@ import type { ItemAmount, Vec3 } from '../contracts';
 import type { Bench, Expedition } from './expedition';
 import type { Home, Piece } from './habitats';
 import { CasePage, LabPage } from './home-benches';
-import type { KitTab } from './kit-menu';
+import type { OpenBench } from './bench-menu';
 
 /** What the fish eat, and what is scraped off the glass while they do. */
 const FEED: readonly ItemAmount[] = [{ item: 'itm_ribbon_weed', count: 2 }];
@@ -28,7 +28,7 @@ export const restMinutes = (comfort: number): number =>
 export interface Household {
   notify(text: string): void;
   cue(name: string, position?: Vec3 | null): void;
-  open(bench: Bench, tab: KitTab): void;
+  readonly open: OpenBench;
   now(): number;
   /** Seconds until this one is ready again, or 0. */
   left(home: Home, piece: Piece): number;

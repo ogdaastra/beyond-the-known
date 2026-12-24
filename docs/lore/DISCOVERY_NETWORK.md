@@ -9,6 +9,34 @@ See [BASIN_PLACEMENT.md](BASIN_PLACEMENT.md) for how that looks on the ground.
 
 ---
 
+## How the story holds together
+
+There are no chapters and no order. `content/story/chain1_slice.json` holds two things:
+
+- **Threads.** Ten open questions. Each opens with whichever of its finds comes first, on land or in the
+  sea. `leads` point to finds still to be made, and all of them lie in the sea. `also` lists other finds
+  that bear on it. `answer` is the insight that closes it, and `realisations` are others on the way.
+- **Depths.** The layers of the sea, one for each suit: 28, 50, 140 and 330 metres. What a player wears
+  decides which leads are within reach. That is the only gate there is, apart from the door at the bottom.
+
+| Thread                | Answered by                    | Deepest find that the answer needs |
+| --------------------- | ------------------------------ | ---------------------------------- |
+| `thr_the_works`       | `ins_rev1_downward_instrument` | 24 m                               |
+| `thr_the_machines`    | `ins_mechanical_limit`         | 66 m                               |
+| `thr_the_stars`       | `ins_external_constant_drift`  | 92 m                               |
+| `thr_the_watch`       | `ins_no_one_lived_here`        | 150 m                              |
+| `thr_the_pylons`      | `ins_abyssal_tension_anchors`  | 132 m                              |
+| `thr_the_beat`        | `ins_luminous_core_presence`   | the floor of the deep              |
+| `thr_before_the_rock` | `ins_rev2_braced_shell`        | the cave in the floor              |
+| `thr_kept_time`       | `ins_opt_living_instruments`   | behind the last door, or less      |
+| `thr_where_they_went` | `ins_rev3_living_sustain`      | 212 m                              |
+| `thr_the_hall`        | `ins_rev4_maintained_chord`    | behind the last door               |
+
+`npm run validate` fails if a lead lies on land, or if an answer cannot be earned from the sea alone. A new
+region has to be completely under water.
+
+---
+
 ## 1. What each region holds
 
 | Region ID         |  In the game |   Core |           Optional | **Discoveries in all** | Puzzles |  Core + optional insights | Creatures | Structures |

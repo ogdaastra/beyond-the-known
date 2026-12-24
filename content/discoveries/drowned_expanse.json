@@ -18,7 +18,11 @@
       "body": "The wall of the shelf goes down out of the light, and the pylon goes down beside it, collar after collar, each one smaller than the last until there is nothing left to see but the idea of it.",
       "caption": "Water ticks against cold metal."
     },
-    "relatedDiscoveries": ["expanse_tension_anchor_collars", "expanse_steward_diving_alcove"],
+    "relatedDiscoveries": [
+      "expanse_tension_anchor_collars",
+      "expanse_steward_diving_alcove",
+      "expanse_sunk_hoop"
+    ],
     "reveals": ["pat_downward_orientation", "pat_crust_bracing_strata"],
     "prerequisites": [],
     "spoilerTier": 2
@@ -57,7 +61,7 @@
       "kind": "listen",
       "motif": [0, 2, 3],
       "heading": "All of It at Once",
-      "body": "What was a mutter in the rock at the landing is a chord here. It arrives through the chest before it reaches the ears, stays for as long as a held breath, and goes away to the south.",
+      "body": "What is a mutter in the rock up on the shore is a chord here. It arrives through the chest before it reaches the ears, stays for as long as a held breath, and goes away to the south.",
       "caption": "A full chord swells and fades."
     },
     "relatedDiscoveries": ["expanse_abyssal_looms"],
@@ -93,7 +97,7 @@
     "region": "drowned_expanse",
     "type": "phenomenon",
     "title": "Warm Water, Rising",
-    "observation": "A slow swell of warm water comes up from the floor of the deep, holds, and sinks back. It keeps the same time as the rock pools on the shore of the first bay, four hundred metres away.",
+    "observation": "A slow swell of warm water comes up from the floor of the deep, holds, and sinks back. It takes twelve seconds, and then it begins again. There is no tide here that could be doing it.",
     "trigger": "proximity",
     "location": {
       "position": [-64, -176, -372],
@@ -110,7 +114,7 @@
     "region": "drowned_expanse",
     "type": "structure",
     "title": "A Bench Under a Bell",
-    "observation": "A domed bell holds air against the side of the pylon, seventy metres under the sea. Inside it are a ring to stand on, a row of small lights, and one stone bench cut for one person. The bench has the same height and width as those in the city.",
+    "observation": "A domed bell holds air against the side of the pylon, seventy metres under the sea. Inside it are a ring to stand on, a row of small lights, and one stone bench cut for one person. There is no second bench, no bed, and nothing to eat from.",
     "trigger": "scan",
     "location": {
       "position": [-67.5, -71, -298.6],
@@ -123,7 +127,12 @@
       "body": "There is air in here, cold and clean. There is a floor two paces wide, and one seat with its back to the pylon. Whoever sat here looked straight out into the dark water, and shared the bell with nobody.",
       "caption": "Water laps under a dome."
     },
-    "relatedDiscoveries": ["expanse_abyssal_pylon_heads", "fracture_ridge_steward_alcove"],
+    "relatedDiscoveries": [
+      "expanse_abyssal_pylon_heads",
+      "fracture_ridge_steward_alcove",
+      "expanse_watch_tally",
+      "expanse_last_watch"
+    ],
     "reveals": ["pat_absence_of_dwellings", "pat_liquid_coupling"],
     "prerequisites": [],
     "spoilerTier": 2
@@ -218,7 +227,7 @@
     "region": "drowned_expanse",
     "type": "phenomenon",
     "title": "A Plumb Line at the Bottom",
-    "observation": "At the lowest place reached so far the scale reads 9.8, the same as at the landing. The plumb line hangs a little out of true. It leans to the south, towards the wall, by about the width of a thumb in a metre.",
+    "observation": "At the bottom of the deep the scale reads 9.8, the same as in the sunlight at the top. The plumb line hangs a little out of true. It leans to the south, towards the wall, by about the width of a thumb in a metre.",
     "trigger": "scan",
     "location": {
       "position": [-123, -311.7, -358],
@@ -384,7 +393,11 @@
       "position": [-110, -310.5, -348.2],
       "radius": 6
     },
-    "relatedDiscoveries": ["expanse_shell_curvature_glyphs", "expanse_seabed_gravity_hold"],
+    "relatedDiscoveries": [
+      "expanse_shell_curvature_glyphs",
+      "expanse_seabed_gravity_hold",
+      "expanse_reference_bar"
+    ],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 2
@@ -412,5 +425,214 @@
     "reveals": ["pat_liquid_coupling", "pat_dual_coupler_symmetry"],
     "prerequisites": [],
     "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_watch_tally",
+    "region": "drowned_expanse",
+    "type": "record",
+    "title": "Rows of Fifteen",
+    "observation": "A slab on the tower, inside the bell, is covered in short strokes. They stand in rows of fifteen, and no two in a row were cut by the same hand. A long stroke closes every row but the last. The last row is full.",
+    "trigger": "read",
+    "location": {
+      "position": [22.9, -38, -368.5],
+      "radius": 4
+    },
+    "storyMoment": {
+      "kind": "read",
+      "motif": [0, 1, 1],
+      "heading": "The Row Without an End",
+      "body": "Fifteen, and a long stroke. Fifteen, and a long stroke. Run a glove down the edge and the long ones click past, one after another, all the way down to the bottom row, where there is only stone.",
+      "caption": "Water laps under a dome."
+    },
+    "relatedDiscoveries": ["expanse_steward_diving_alcove", "expanse_last_watch"],
+    "reveals": ["pat_absence_of_dwellings", "pat_orderly_descent_trace"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_star_slab",
+    "region": "drowned_expanse",
+    "type": "record",
+    "title": "Lines That Part",
+    "observation": "Nine lines climb a slab under a hundred metres of sea. Each ends in a small ring. At the foot they run side by side. Higher up, eight of them bend away from one another, a little more with every hand's breadth. The one in the middle is straight.",
+    "trigger": "read",
+    "location": {
+      "position": [-610, -92, -144.3],
+      "radius": 4
+    },
+    "storyMoment": {
+      "kind": "read",
+      "motif": [2, 2, 4],
+      "heading": "Stars, at the Bottom of the Sea",
+      "body": "No light from the sky has ever come down here. Somebody carried the numbers with them, and sat in the dark with the whole weight of the water overhead, and drew the stars from memory, coming apart.",
+      "caption": "Water ticks in the dark."
+    },
+    "relatedDiscoveries": ["expanse_reference_bar", "city_star_drift_tables"],
+    "reveals": ["pat_distant_star_drift"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_reference_bar",
+    "region": "drowned_expanse",
+    "type": "artifact",
+    "title": "The Bar on Two Lines",
+    "observation": "A metal bar hangs from two thin lines, where nothing can touch it. It sounds one low note without a break. The note never swells and never dips, although the tower behind it does both every twelve seconds.",
+    "trigger": "listen",
+    "location": {
+      "position": [-604.3, -92, -150],
+      "radius": 4
+    },
+    "storyMoment": {
+      "kind": "listen",
+      "motif": [1, 1, 0],
+      "heading": "One Note, Quite Steady",
+      "body": "The tower swells and goes back. The water swells and goes back. The bar does nothing of the kind. After a while it is the only thing in the bell that seems to be standing still.",
+      "caption": "One low, even tone."
+    },
+    "relatedDiscoveries": ["expanse_star_slab", "expanse_root_beat_offset"],
+    "reveals": ["pat_distant_star_drift", "pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_last_watch",
+    "region": "drowned_expanse",
+    "type": "record",
+    "title": "Up, and Then Down",
+    "observation": "A picture on a slab shows a tower in the sea with a seat in it, and nobody in the seat. Small figures climb from the tower to the surface and walk over the land in a line. On the far side the line goes down into the ground. It ends at a ring.",
+    "trigger": "read",
+    "location": {
+      "position": [105.3, -150, -445.4],
+      "radius": 4
+    },
+    "storyMoment": {
+      "kind": "read",
+      "motif": [2, 2, 0],
+      "heading": "Nobody in the Seat",
+      "body": "The figures are all one size, and evenly spaced, and not one of them looks round. Whoever cut the last of them had good light, a sharp tool, and time to sweep up afterwards. There is no grit on the ledge.",
+      "caption": "Water laps under a dome."
+    },
+    "relatedDiscoveries": [
+      "expanse_watch_tally",
+      "expanse_steps_below",
+      "expanse_steward_diving_alcove",
+      "fracture_stowed_tuning_staves"
+    ],
+    "reveals": ["pat_orderly_descent_trace"],
+    "prerequisites": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_growing_wave",
+    "region": "drowned_expanse",
+    "type": "symbol",
+    "title": "A Wave Too Tall for the Stone",
+    "observation": "One wave runs across a slab between two level lines. It starts out no higher than a finger is wide. Every crest is taller than the one before. The last crosses both lines and goes on to the edge of the stone.",
+    "trigger": "read",
+    "location": {
+      "position": [266.8, -66, 535.5],
+      "radius": 4
+    },
+    "storyMoment": {
+      "kind": "read",
+      "motif": [1, 1, 3],
+      "heading": "Off the Edge",
+      "body": "The cutter did not stop at the line, or slow down for it. The groove goes over the margin and out through the corner of the slab, and the corner has been left as it broke.",
+      "caption": "A hum that will not settle."
+    },
+    "relatedDiscoveries": ["expanse_sunk_hoop", "fracture_runaway_phase_glyphs"],
+    "reveals": ["pat_nodal_phase_interference"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_sunk_hoop",
+    "region": "drowned_expanse",
+    "type": "structure",
+    "title": "Half a Hoop, Moved Over",
+    "observation": "A metal hoop as wide as a house rings the southern tower. It is cut through along one flat plane. Half of it is still held by its three arms. The other half has slid two metres along the cut and stays there in the water, held by nothing.",
+    "trigger": "scan",
+    "location": {
+      "position": [273.3, -47, 536.7],
+      "radius": 9
+    },
+    "storyMoment": {
+      "kind": "witness",
+      "motif": [3, 0, 3],
+      "heading": "As Flat as Glass",
+      "body": "Put a glove on the cut face and it is as smooth as a lens. Push, and the loose half does not swing. It weighs as much as a lorry and it hangs in the sea as a picture hangs on a wall.",
+      "caption": "Metal hums, very low."
+    },
+    "relatedDiscoveries": [
+      "expanse_growing_wave",
+      "expanse_abyssal_pylon_heads",
+      "fracture_split_booster_coils"
+    ],
+    "reveals": ["pat_nodal_phase_interference", "pat_selective_persistence"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_steps_below",
+    "region": "drowned_expanse",
+    "type": "signal",
+    "title": "Footsteps in the Metal",
+    "observation": "A round plate is set in the tower at the height of an ear, and its middle is worn bright. Something comes through it from the south, under the beat: footsteps on stone, a great many of them, even and slow. They fade as if they were going down.",
+    "trigger": "listen",
+    "location": {
+      "position": [-117.7, -212, -390.6],
+      "radius": 4
+    },
+    "storyMoment": {
+      "kind": "listen",
+      "motif": [2, 2, 1],
+      "heading": "A Long Way In",
+      "body": "There are two hundred metres of water above this plate and more rock than that beside it. And there they are, one after another, no faster and no slower, like people leaving a theatre by the only stair.",
+      "caption": "Many slow footsteps, going down."
+    },
+    "relatedDiscoveries": [
+      "expanse_joined_ring",
+      "expanse_last_watch",
+      "fracture_procession_phase_echo"
+    ],
+    "reveals": ["pat_orderly_descent_trace", "pat_liquid_coupling"],
+    "prerequisites": [],
+    "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_joined_ring",
+    "region": "drowned_expanse",
+    "type": "symbol",
+    "title": "Eleven and One",
+    "observation": "Eleven figures stand in a ring on this slab with their heads outward and their feet to the middle. In the middle is a shape with many sides. A thin line joins each of the eleven to it, and every one of the lines has been cut with the same care.",
+    "trigger": "read",
+    "location": {
+      "position": [-121.4, -212, -381.7],
+      "radius": 4
+    },
+    "storyMoment": {
+      "kind": "read",
+      "motif": [0, 4, 0],
+      "heading": "A Thread Each",
+      "body": "They are not holding it up, and it is not holding them. The threads are slack, all eleven, as a line is slack between two people who have hold of either end and are in no hurry to pull.",
+      "caption": "Water laps under a dome."
+    },
+    "relatedDiscoveries": [
+      "expanse_steps_below",
+      "fracture_observer_circuit_glyphs",
+      "hollow_chorus_filaments"
+    ],
+    "reveals": ["pat_orderly_descent_trace", "pat_dual_coupler_symmetry"],
+    "prerequisites": [],
+    "spoilerTier": 3
   }
 ]
