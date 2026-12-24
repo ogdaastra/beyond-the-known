@@ -185,20 +185,23 @@ export class OpenLife implements GameSystem {
     cast.end();
   }
 
-  /** Write one shoal. `turn` may change where any of them faces, and `light` how it shines. */
+  /**
+   * Write one shoal. `light` is how any of them shines. `turn` may change where it faces, and says
+   * how much of its own bend is left.
+   */
   private write(
     cast: Cast<OpenHabit>,
     habit: Bodied,
     shoal: Shoal,
     slot: number,
     light: (i: number) => number,
-    turn?: (at: Vec3, nose: Point) => void,
+    turn?: (at: Vec3, nose: Point) => number,
     grown = 1,
   ): number {
     const herd = cast.herd(habit);
     if (!herd) return slot;
     const { spot, nose } = this;
-    const { body, beat, count, middle } = shoal;
+    const { body, beat, move, count, middle } = shoal;
     const sighting = apart(middle, cast.eye) < 30 ? cast.sighting(habit) : undefined;
     for (let i = 0; i < count; i++, slot++) {
       const o = i * 6;
@@ -209,11 +212,14 @@ export class OpenLife implements GameSystem {
       const speed = max(0.05, hypot(...nose));
       for (const k of [0, 1, 2] as const) nose[k] /= speed;
       nose[1] *= 0.6;
-      turn?.(spot, nose);
+      const free = turn?.(spot, nose) ?? 1;
       sighting?.consider(spot, 0.3);
       const size = (0.8 + 0.4 * ((i * 0.618) % 1)) * grown;
       pose(herd.matrices, slot, body, o, nose[0], nose[1], nose[2], size);
       herd.live.setXYZ(slot, beat[i] ?? 0, light(i), 0);
+      const m = i * 3;
+      const [bend = 0, rise = 0, push = 0] = [move[m], move[m + 1], move[m + 2]];
+      herd.move.setXYZ(slot, bend * free, rise * free, push * free);
     }
     return slot;
   }
@@ -244,6 +250,7 @@ export class OpenLife implements GameSystem {
               const side = (p[0] - eye[0]) * nose[0] + (p[2] - eye[2]) * nose[2] < 0 ? -1 : 1;
               for (const k of [0, 1, 2] as const)
                 nose[k] += (((p[k] - eye[k]) / off) * side - nose[k]) * still;
+              return 1 - still;
             }
           : undefined,
       );
@@ -383,20 +390,16 @@ export class OpenLife implements GameSystem {
       if (!this.near('clears_falls', one.ground.at)) continue;
       one.update(bed, falls, sea.visitor, dt);
       if (!one.seated) continue;
-      const { walker, arms, tuck, index } = one;
-      const { position: p, nose, roll, beat, speed } = walker;
+      const { walker, arms, tuck, size } = one;
+      const { position: p, nose } = walker;
       const far = apart(p, cast.eye);
       if (far < least) [least, near] = [far, one];
       if (one.found && far < 14) cast.sing('picker_patter', p, 80);
       if (!this.seen(p)) continue;
-      const size = 0.7 + 0.6 * chance(index * 1.9);
       spot[0] = p[0];
       spot[1] = p[1] - 0.045 * tuck * size;
       spot[2] = p[2];
-      herd?.put(
-        ...([shown++, { position: spot, nose, roll: -roll, beat }] as const),
-        ...([min(1, speed / 0.4), arms, size] as const),
-      );
+      herd?.put(shown++, walker.stood(spot), walker.gait, arms, size);
       cast.trace('clears_falls', p, nose, parts.picker, size);
     }
     herd?.show(shown);

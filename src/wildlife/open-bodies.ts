@@ -1,9 +1,9 @@
 import type { BufferGeometry } from 'three';
 import type { CreatureHabit } from '../contracts';
-import { bent, HINGED, legs, limbed, thin, tread } from './deep-bodies';
+import { bent, HINGED, HORN, legs, limbed, thin, tread } from './deep-bodies';
 import { bump, dye, Flesh, flowing, soft, type Ring } from './flesh';
 import type { Look } from './herd';
-import { swim, type Frame } from './skin';
+import { spine, swim, wings, type Frame } from './skin';
 
 /** The ways of living that belong to the open sea, all over the older regions. */
 export type OpenHabit = Extract<
@@ -37,23 +37,35 @@ const THATCH = 20;
 /** `live` is its stroke, its light, and how far the thatch stands up. */
 const wallow: Frame = {
   fogScale: 0.8,
-  head: 'attribute vec3 live;',
+  head: `attribute vec3 live, move;\n${spine}\n${wings}`,
   normal: /* glsl */ `
     skinLight = live.y * (limb.y > ${(THATCH - 0.5).toFixed(1)} ? 1.0 : 0.6);
+    // The blade behind goes slowly up and down, and its shoulders hardly move.
+    skinSwim(clamp((1.26 - position.z) / 3.1, 0.0, 1.0), 1.26, 3.1, 0.34, 1.9, 0.08, live.x * 0.8, move, vec2(0.0, 1.0));
+    vec3 skinOpen = position;
+    if (limb.x > 0.0 && limb.y < 1.5) {
+      // The two of them pull it along the bed in turn: back while they are down, and forward lifted.
+      float skinHard = 0.4 + 0.6 * min(1.0, move.z);
+      float skinPull = live.x + limb.y * 3.14159;
+      float skinWay = skinPull + 0.5 * (1.0 - cos(skinPull));
+      skinOpen = skinWing(position, vec2(0.3, -0.24), limb.x, 0.3 * skinHard * cos(skinWay) + 0.06,
+        0.75 * skinHard * skinDown(skinPull - 0.8).x - 0.05 - 0.4 * sign(position.x) * move.x);
+      skinOpen.z += limb.x * skinHard * (0.42 * sin(skinWay - 0.5 * limb.x) - 0.06);
+      objectNormal = skinWinged(objectNormal);
+    }
+    objectNormal = skinTurned(objectNormal);
   `,
   position: /* glsl */ `
+    transformed = skinOpen;
     if (limb.y > ${(THATCH - 0.5).toFixed(1)}) {
+      // Every blade of it comes round after the back that it grows on, and lies down at speed.
       vec3 skinOut = normalize(vec3(position.x, max(0.1, position.y), 0.0));
-      transformed += skinOut * limb.x * limb.x * (0.3 * live.z + 0.03 * sin(live.x * 0.9 + limb.y));
-      transformed.x += limb.x * 0.05 * sin(live.x * 0.6 + limb.y * 1.7 + position.z * 3.0);
-      transformed.z += limb.x * 0.06 * cos(live.x * 0.5 + limb.y * 2.3);
-    } else if (limb.x > 0.0) {
-      // The two of them pull it along the bed in turn.
-      float skinPull = live.x + limb.y * 3.14159;
-      transformed.z += limb.x * 0.3 * sin(skinPull);
-      transformed.y += limb.x * limb.x * 0.24 * cos(skinPull);
+      float skinFar = limb.x * limb.x;
+      transformed += skinOut * skinFar * (0.3 * live.z + 0.045 * sin(live.x * 0.8 + position.z * 1.2 - limb.x * 1.4 + limb.y) - 0.03 * move.z);
+      transformed.x += limb.x * (0.05 * sin(live.x * 0.6 + limb.y * 1.7 + position.z * 3.0 - limb.x) + 0.16 * limb.x * move.x);
+      transformed.z += limb.x * 0.05 * cos(live.x * 0.5 + limb.y * 2.3 - limb.x) - 0.06 * skinFar * move.z;
     }
-    transformed.y += 0.2 * smoothstep(-0.25, -1.45, position.z) * sin(live.x * 0.8 - 1.2);
+    transformed = skinMid + skinTurned(transformed - vec3(0.0, 0.0, skinMid.z));
   `,
 };
 
@@ -103,7 +115,7 @@ function thatchback(): BufferGeometry {
         [x * 1.05, -0.49, 1.23],
       ],
       (t) => 0.022 * (1 - 0.55 * t),
-      ...[5, 0],
+      ...[5, HORN],
       (t) => [dye(0xc79a8c, 0xf1e8d2, soft(t, 0.1, 0.6))],
     );
   }
@@ -229,13 +241,37 @@ function picker(): BufferGeometry {
     flesh.tube(
       bent([side * 0.05, 0.055, 0.08], [side * 0.13, 0.05, 0.2], [side * 0.03, 0.012, 0.21], 10),
       (t) => 0.011 * (1 - 0.35 * t) + 0.007 * bump(t, 0.93, 0.06),
-      ...[7, HINGED + side],
+      ...[7, HINGED + (side > 0 ? 1 : 0)],
       (t) => [dye(0xd77a4a, 0xf4e2c0, soft(t, 0.7, 1)), 0.25 * soft(t, 0.8, 1)],
     );
   return flesh.build();
 }
 
 // ----------------------------------------------------------------------------------- The drover
+
+/** `live` is its stroke, its light, and how far its long fins are open. */
+const drive: Frame = {
+  fogScale: 0.85,
+  head: `attribute vec3 live, move;\n${spine}\n${wings}`,
+  normal: /* glsl */ `
+    skinSwim(clamp((1.02 - position.z) / 2.3, 0.0, 1.0), 1.02, 2.3, 0.24, 3.4, 0.13, live.x, move, vec2(1.0, 0.0));
+    vec3 skinOpen = position;
+    skinLight = live.y;
+    if (limb.x > 0.0) {
+      // Shut, they lie along its sides. Open, a wave runs back through them, and lights their edge.
+      float skinWide = smoothstep(0.0, 1.0, live.z);
+      float skinRow = live.x * 0.6 - limb.y * 0.85;
+      skinOpen.x *= mix(1.0 - 0.55 * limb.x, 1.0, skinWide);
+      skinOpen = skinWing(skinOpen, vec2(0.12, -0.02), limb.x, 0.24 * skinWide * skinDown(skinRow).x - 0.6 * (1.0 - skinWide),
+        0.55 * skinWide * skinDown(skinRow - 1.0).x - 0.9 * (1.0 - skinWide) - 0.4 * sign(position.x) * move.x);
+      skinOpen.z -= 0.12 * limb.x * (1.0 - skinWide);
+      skinLight *= 1.0 + 0.7 * skinWide * sin(skinRow * 2.0 - 0.8);
+      objectNormal = skinWinged(objectNormal);
+    }
+    objectNormal = skinTurned(objectNormal);
+  `,
+  position: 'transformed = skinMid + skinTurned(skinOpen - vec3(0.0, 0.0, skinMid.z));',
+};
 
 /** Two metres of hunter. The long fins along its sides are what it drives a shoal with. */
 function drover(): BufferGeometry {
@@ -331,18 +367,38 @@ const ARM = 12;
 /** `live` is its ripple, its light, and how far its arms are open. */
 const hover: Frame = {
   fogScale: 0.75,
-  head: 'attribute vec3 live;\nvarying float skinTell;',
-  normal: 'skinLight = live.y; skinTell = live.y;',
+  head: `attribute vec3 live, move;\nvarying float skinTell;\n${spine}\n${wings}`,
+  normal: /* glsl */ `
+    skinLight = live.y;
+    skinTell = live.y;
+    skinSwim(clamp((0.34 - position.z) / 0.81, 0.0, 1.0), 0.34, 0.81, 0.035, 1.4, 0.5, live.x * 0.5, move, vec2(0.0, 1.0));
+    vec3 skinOpen = position;
+    if (limb.x > 0.0 && limb.y < ${(ARM - 0.5).toFixed(1)}) {
+      // One wave after another runs back along the skirt, and out to its edge a little later.
+      float skinHard = 0.45 + 0.55 * min(1.0, move.z);
+      float skinRow = live.x - limb.y * 0.8;
+      skinOpen = skinWing(position, vec2(0.13, 0.005), limb.x, 0.3 * skinHard * sin(skinRow),
+        0.85 * skinHard * sin(skinRow - 0.9) - 0.4 * sign(position.x) * move.x);
+      objectNormal = skinWinged(objectNormal);
+    }
+    objectNormal = skinTurned(objectNormal);
+  `,
   position: /* glsl */ `
+    // It draws water in slowly and pushes it out again, harder when it is in a hurry.
+    float skinBreath = smoothstep(0.1, -0.12, position.z);
+    transformed = skinOpen;
+    transformed.xy *= 1.0 + skinBreath * 0.04 - skinBreath * (0.05 + 0.13 * move.z) * skinSqueeze(live.x * 0.4);
     if (limb.y > ${(ARM - 0.5).toFixed(1)}) {
       float skinTurn = (limb.y - ${ARM.toFixed(1)}) * ${(TURN / 6).toFixed(5)} + 0.52;
       vec2 skinOut = vec2(cos(skinTurn), sin(skinTurn));
-      transformed.xy += skinOut * limb.x * limb.x * (0.3 * live.z + 0.03 * sin(live.x * 0.7 + limb.y * 2.0));
-      transformed.z -= limb.x * limb.x * 0.2 * live.z;
-      transformed.x += limb.x * limb.x * 0.035 * sin(live.x * 0.5 + limb.y);
-    } else if (limb.x > 0.0) {
-      transformed.y += limb.x * 0.06 * sin(live.x - limb.y);
+      float skinFar = limb.x * limb.x;
+      // They open from the root, and their tips curl back after them.
+      transformed.xy += skinOut * (0.34 * live.z * skinFar + 0.03 * skinFar * sin(live.x * 0.5 + limb.y * 2.0 - limb.x * 1.5));
+      transformed.z -= live.z * skinFar * (0.12 + 0.16 * limb.x);
+      transformed.x += skinFar * (0.035 * sin(live.x * 0.4 + limb.y - limb.x) - 0.25 * move.x);
+      transformed.y -= skinFar * 0.2 * move.y;
     }
+    transformed = skinMid + skinTurned(transformed - vec3(0.0, 0.0, skinMid.z));
   `,
   shared: 'varying float skinTell;',
   tone: /* glsl */ `
@@ -567,11 +623,22 @@ export function scrap(): BufferGeometry {
     .build();
 }
 
+/** Loose in the water, it folds and opens. On the bed it lies still. */
+const rag: Frame = {
+  head: 'attribute vec3 live, move;',
+  normal: '',
+  position: /* glsl */ `
+    float skinOff = dot(position.xz, vec2(sin(live.x), cos(live.x)));
+    transformed.y += move.z * (5.0 * skinOff * skinOff * sin(skinTime * 2.3 + live.x)
+      + 0.25 * length(position.xz) * sin(skinTime * 3.7 + live.x * 2.0 + skinOff * 14.0));
+  `,
+};
+
 export const scrapLook: Look = {
   name: 'open-scrap',
   body: scrap,
   material: thin,
-  hide: { name: 'scrap', frame: swim(0.1, 0.4, 0.01, 2), marks: 22, depth: 0.3, glow: 0xffd8c0 },
+  hide: { name: 'scrap', frame: rag, marks: 22, depth: 0.3, glow: 0xffd8c0 },
 };
 
 export const openLooks: Readonly<Record<Bodied, Look>> = {
@@ -586,7 +653,7 @@ export const openLooks: Readonly<Record<Bodied, Look>> = {
     body: picker,
     hide: {
       name: 'picker',
-      frame: tread({ stride: 0.045, step: 0.035, raise: 0.11, tip: 0.05, dim: 0.5, lit: 0.6 }),
+      frame: tread({ stride: 0.055, step: 0.035, raise: 0.11, tip: 0.05, dim: 0.5, lit: 0.6 }),
       ...{ marks: 34, depth: 0.3, glow: 0xffc27a },
     },
   },
@@ -595,7 +662,7 @@ export const openLooks: Readonly<Record<Bodied, Look>> = {
     body: drover,
     hide: {
       name: 'drover',
-      frame: { ...swim(1.02, 2.1, 0.2, 3.6, { flap: 0.1 }), fogScale: 0.85 },
+      frame: drive,
       ...{ marks: 10, depth: 0.18, glow: 0xffc46a },
     },
   },

@@ -79,7 +79,7 @@ function skein(): BufferGeometry {
 /** In `limb.y`: hinged at the front, and not a leg. */
 export const HINGED = 20;
 /** Whatever stands out from a body and does nothing by itself. */
-const HORN = 5;
+export const HORN = 5;
 
 interface Gait {
   /** Metres that a foot swings, and how high it is lifted. */
@@ -98,7 +98,16 @@ interface Gait {
 }
 
 /** `live` is its beat, how much of a stride it makes, and how far its plates are up. */
-export const tread = ({ stride, step, raise, tip, dim, lit, round = false, tail = -99 }: Gait): Frame => ({
+export const tread = ({
+  stride,
+  step,
+  raise,
+  tip,
+  dim,
+  lit,
+  round = false,
+  tail = -99,
+}: Gait): Frame => ({
   head: `attribute vec3 live, move;\n${paces}`,
   normal: /* glsl */ `
     skinLight = ${dim.toFixed(2)} + ${lit.toFixed(2)} * live.z * (0.8 + 0.2 * sin(skinTime * 7.0 + position.z * 3.0));
