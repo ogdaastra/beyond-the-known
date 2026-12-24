@@ -3,7 +3,7 @@ import { audioCueId, type GameEventMap, type GameServices, type InputAction } fr
 import { TypedEventBus } from '../core';
 import { EasyHands } from './easy-hands';
 
-let bus: TypedEventBus<GameEventMap>;
+let bus: TypedEventBus;
 let hands: EasyHands;
 let ease = { toggleRun: true, toggleCrouch: true, toggleHold: true };
 const clock = { frame: 0, paused: false };
