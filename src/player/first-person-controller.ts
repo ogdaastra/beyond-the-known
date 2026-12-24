@@ -13,7 +13,9 @@ import {
   type Vec3,
   type WaterSample,
 } from '../contracts';
+import { haul, Momentum, type PlayerMotion } from './momentum';
 import { feetPosition, LAND, playerMigrations, playerSave, type PlayerSave } from './player-save';
+import { ease, Spring } from './springs';
 import { Tow, type HandDrive } from './tow';
 
 interface PlayerServices {
@@ -88,11 +90,22 @@ const STAND_DEPTH = 0.75;
 const DUCK_DEPTH = 0.4;
 const SWIM_SPEED = 2.4;
 const RISE_SPEED = 2.6;
+/** How quickly somebody crouches or gets up, and how quickly they lie down in the water. */
+const STOOP = 15;
+const LIE = 5.5;
 const CLIMB_SOLIDS = ['terrain', 'static', 'dynamic'] as const;
 const UP: Vec3 = [0, 1, 0];
 const DOWN: Vec3 = [0, -1, 0];
+/** How fast somebody comes to rest in the water once they stop pushing up or down. */
+const COAST = 5;
+/** Whoever falls in faster than this goes under, and comes up again by themselves. */
+const DUNK = 2;
+/** A rise of the ground in one step that is a step and not a slope. The eye takes its time over it. */
+const LEDGE = 0.06;
+const LEVEL = 11;
 const GRAVITY = 18;
 const JUMP_SPEED = 6;
+const CLIMB_SPEED = 1.7;
 /** The fastest that anybody goes down a ladder, in metres a second. */
 const LADDER_SPEED = 2.6;
 /** The highest edge of rock that anybody can pull themselves over: from the ground, and from the sea. */
@@ -136,12 +149,18 @@ export class FirstPersonController implements GameSystem {
     return this.body?.position ?? null;
   }
   private readonly tow = new Tow();
+  private readonly own = new Momentum();
+  /** How much of the last step they got, from 0 to 1. */
+  private got = 1;
+  private shown = 1;
   private readonly heading: [number, number, number] = [0, 0, 0];
   /** Motor load of the handheld drive, 0 to 1. */
   get towing(): number {
     return this.tow.load;
   }
   private forcedRise = false;
+  /** They fell in, and have not come up yet. */
+  private dunked = false;
   private releaseDive = false;
   private lastBand = 10;
   private lastPhase = 'ready';
@@ -156,14 +175,20 @@ export class FirstPersonController implements GameSystem {
   private low = false;
   /** Lying where there is neither water to swim in nor room to crouch, as when a room drains. */
   private cramped = false;
-  /** Metres a second at which the eye goes to where it belongs. */
-  private settling = 4;
-  private eye = STANDING_EYE;
+  /** How quickly the eye goes to where it belongs. */
+  private settling = STOOP;
+  private readonly height = new Spring(STANDING_EYE);
   private previousEye = STANDING_EYE;
+  /** How far the eye is still behind the feet after a step up or down, and was a step ago. */
+  private readonly behind = { now: 0, before: 0 };
   /** Seconds since the edge of the charted ground last held the player back. */
   private sinceEdge = Infinity;
   /** An edge of rock that they are pulling themselves over, and seconds without getting further. */
-  private readonly hold: { edge: Vec3 | null; stuck: number } = { edge: null, stuck: 0 };
+  private readonly hold: { edge: Vec3 | null; stuck: number; pace: number } = {
+    edge: null,
+    stuck: 0,
+    pace: 0,
+  };
   /** Level that they last stood on. */
   private footing = 0;
   private readonly probe: [number, number, number] = [0, 0, 0];
@@ -172,6 +197,22 @@ export class FirstPersonController implements GameSystem {
   private readonly delta: [number, number, number] = [0, 0, 0];
 
   constructor(private readonly options: ControllerOptions = {}) {}
+
+  private get eye(): number {
+    return this.height.value;
+  }
+
+  /** How they move themselves now, for everything that shows it. */
+  readonly motion: PlayerMotion = (({ own, hold }, shown: () => number) => ({
+    velocity: own.velocity,
+    wish: own.wish,
+    get turn() {
+      return own.turn(shown());
+    },
+    get edge() {
+      return hold.edge;
+    },
+  }))(this, () => this.shown);
 
   get crouched(): boolean {
     return this.crouch;
@@ -208,7 +249,8 @@ export class FirstPersonController implements GameSystem {
     this.verticalSpeed = this.jumpBuffer = 0;
     this.hold.edge = null;
     this.wantsCrouch = this.crouch = this.sprint = this.low = this.cramped = false;
-    this.eye = this.previousEye = STANDING_EYE;
+    this.height.set((this.previousEye = STANDING_EYE));
+    this.stop();
     this.sampledFrame = -1;
     const [x, y, z] = this.body.position;
     this.previous[0] = x;
@@ -290,7 +332,7 @@ export class FirstPersonController implements GameSystem {
     }
     this.facing[0] = -sin;
     this.facing[2] = -cos;
-    hold.stuck = 0;
+    hold.stuck = hold.pace = 0;
     if (water.surfaceY === null || feet[1] > water.surfaceY)
       return this.findEdge(services, feet, this.footing + PULL_UP);
     // Out of the water, but only with their head already above it.
@@ -316,10 +358,14 @@ export class FirstPersonController implements GameSystem {
       dz = tz - feet[2];
     const far = Math.hypot(dx, dz) || 1;
     const over = feet[1] > top + 0.02;
-    const pace = Math.min(over ? 2.4 : 0.35, far / dt);
+    const left = Math.max(0, top + 0.05 - feet[1]);
+    const { hold } = this;
+    // A pull, a slower push down past the shoulders, and then a step onto it.
+    hold.pace += ((over ? 2.6 : Math.min(3, 1.5 + 2.4 * left)) - hold.pace) * ease(dt, 11);
+    const pace = Math.min(over ? hold.pace : 0.35, far / dt);
     this.jumpBuffer = this.verticalSpeed = this.soaring = 0;
     this.delta[0] = (dx / far) * pace * dt;
-    this.delta[1] = over ? 0 : Math.min(2.3 * dt, top + 0.05 - feet[1]);
+    this.delta[1] = over ? 0 : Math.min(hold.pace * dt, left);
     this.delta[2] = (dz / far) * pace * dt;
   }
 
@@ -383,12 +429,20 @@ export class FirstPersonController implements GameSystem {
     return true;
   }
 
+  /** Forget every movement, for somebody who is put down somewhere else. */
+  private stop(): void {
+    this.own.reset();
+    this.got = 1;
+    this.dunked = false;
+    this.behind.now = this.behind.before = 0;
+  }
+
   /** Changes the height of the body, and leaves the eye where it was to begin with. */
   private reshape(body: CharacterBody, height: number, shift: number): boolean {
     const y = body.position[1];
     if (body.trySetHeight?.(height, shift) === false) return false;
-    this.eye += y - body.position[1];
-    this.settling = 1.8;
+    this.height.value += y - body.position[1];
+    this.settling = LIE;
     return true;
   }
 
@@ -591,7 +645,7 @@ export class FirstPersonController implements GameSystem {
       const height = this.wantsCrouch ? CROUCH_HEIGHT : STANDING_HEIGHT;
       if (body.trySetHeight?.(height) ?? true) {
         this.crouch = this.wantsCrouch;
-        this.settling = 4;
+        this.settling = STOOP;
       }
     }
     const { input } = services;
@@ -605,7 +659,7 @@ export class FirstPersonController implements GameSystem {
         : running
           ? 6 * (this.suit?.runSpeed ?? 1)
           : 3.4;
-    const distance = (speed * dt) / Math.max(1, Math.hypot(forward, right));
+    const most = Math.max(1, Math.hypot(forward, right));
     const sin = Math.sin(this.yaw),
       cos = Math.cos(this.yaw);
     const reach = forward > 0 && !this.crouch && input.isDown('jump');
@@ -614,49 +668,59 @@ export class FirstPersonController implements GameSystem {
     const edge =
       climbing || !reach ? null : this.edgeAhead(services, body.position, water, sin, cos);
     this.hold.edge = edge;
-    this.delta[0] = (right * cos - forward * sin) * distance;
-    this.delta[2] = (-forward * cos - right * sin) * distance;
+    const { own } = this;
+    const { velocity } = own;
+    const wayX = (right * cos - forward * sin) / most;
+    const wayZ = (-forward * cos - right * sin) / most;
 
     this.plunge = false;
     this.reaching = false;
     if (swimming || climbing || body.grounded) this.soaring = 0;
     const drive = (swimming && !edge && this.options.drive?.()) || null;
     if (!drive && this.tow.speed) this.tow.stop();
-    if (edge) this.pullUp(body.position, edge, dt);
-    else if (swimming) {
+    if (edge) {
+      own.walk(dt, 0, 0, 0, true);
+      this.pullUp(body.position, edge, dt);
+    } else if (swimming) {
       // A held descent must not start a second dive during recovery.
       const down = input.isDown('swim_down');
       this.releaseDive = down && (this.forcedRise || this.releaseDive);
       const inputY = this.forcedRise
         ? 1
         : Number(input.isDown('swim_up')) - Number(down && !this.releaseDive);
-      // Stop on release, even mid-stroke. Only settle to the waterline with the eye in air.
-      const hovering = inputY === 0 && water.depth > this.eye;
+      // Coast to a stop on release, and hold that depth. Only settle to the waterline with the eye
+      // in air, or on the way up again after falling in.
+      if (inputY !== 0) this.dunked = false;
+      const hovering = inputY === 0 && water.depth > this.eye && !this.dunked;
       const assisted = inputY > 0 && this.options.risingCurrent?.(body.position);
-      const lift = Math.min(
-        assisted ? 4.4 : inputY > 0 ? RISE_SPEED : 1.1,
-        (deep - FLOAT_DEPTH) * 4,
-      );
-      // Streamline for shaft travel. Only an explicit descent at depth
-      // can engage the glide. Releasing descent still stops immediately.
+      // Streamline for shaft travel. Only an explicit descent at depth can engage the glide.
       const throttle = drive ? this.throttle(drive, forward, right, inputY, dt) : false;
       this.plunge = !throttle && inputY < 0 && this.sprint && water.depth > this.eye;
-      const targetY = inputY < 0 ? (this.plunge ? -4.4 : -2.2) : lift;
-      const damped = Math.max(
-        this.plunge ? -4.4 : -3,
-        Math.min(assisted ? 4.4 : 3, this.verticalSpeed),
-      );
+      if (throttle) own.swim(dt, 0, 0, 0, speed, this.got);
+      else own.swim(dt, wayX, inputY, wayZ, speed, this.got);
       const clearance = (deep - FLOAT_DEPTH) * 4;
-      this.verticalSpeed = throttle
-        ? Math.max(-1.1, Math.min(0, clearance))
-        : hovering
-          ? 0
-          : damped + (targetY - damped) * Math.min(1, 12 * dt);
+      const pace = inputY && !this.plunge ? own.surge : 1;
+      const lift = Math.min(assisted ? 4.4 : inputY > 0 ? RISE_SPEED * pace : 1.1, clearance);
+      const targetY = inputY < 0 ? (this.plunge ? -4.4 : -2.2 * pace) : lift;
+      // The sea stops a fall quickly, but not at once.
+      const fastest = this.plunge ? -4.4 : -3;
+      if (this.verticalSpeed < fastest)
+        this.verticalSpeed += (fastest - this.verticalSpeed) * ease(dt, 7);
+      const damped = Math.min(assisted ? 4.4 : 3.2, this.verticalSpeed);
+      if (throttle) this.verticalSpeed = Math.max(-1.1, Math.min(0, clearance));
+      else if (hovering) {
+        this.verticalSpeed = damped * Math.exp(-COAST * dt);
+        if (Math.abs(this.verticalSpeed) < 0.02) this.verticalSpeed = 0;
+      } else {
+        const rate = inputY ? 8 : this.dunked && damped < -1 ? 4 : 12;
+        this.verticalSpeed = damped + (targetY - damped) * ease(dt, rate);
+      }
+      this.delta[0] = velocity[0] * dt;
       this.delta[1] = this.verticalSpeed * dt;
+      this.delta[2] = velocity[2] * dt;
       if (drive) {
         const [vx, vy, vz] = this.tow.velocity;
         // The motors do the work, so strokes stop. They cannot lift a swimmer out of the water.
-        if (throttle) this.delta[0] = this.delta[2] = 0;
         this.delta[0] += vx * dt;
         this.delta[1] += Math.min(vy, Math.max(0, clearance)) * dt;
         this.delta[2] += vz * dt;
@@ -684,10 +748,14 @@ export class FirstPersonController implements GameSystem {
     } else if (climbing) {
       this.jumpBuffer = 0;
       this.verticalSpeed = 0;
+      own.walk(dt, 0, 0, 0, true);
       this.delta[0] = -sin * 0.45 * dt;
       this.delta[2] = -cos * 0.45 * dt;
-      this.delta[1] = 1.7 * dt;
+      this.delta[1] = CLIMB_SPEED * haul(body.position[1]) * dt;
     } else {
+      own.walk(dt, wayX, wayZ, speed, body.grounded);
+      this.delta[0] = velocity[0] * dt;
+      this.delta[2] = velocity[2] * dt;
       if (body.grounded && this.jumpBuffer > 0) {
         this.verticalSpeed = JUMP_SPEED;
         this.jumpBuffer = 0;
@@ -720,22 +788,35 @@ export class FirstPersonController implements GameSystem {
     this.previous[1] = y;
     this.previous[2] = z;
     this.previousEye = this.eye;
-    const target = this.low ? LOW_EYE : this.crouch ? CROUCH_EYE : STANDING_EYE;
-    const most = this.settling * dt;
-    this.eye += Math.max(-most, Math.min(most, target - this.eye));
+    this.height.step(
+      dt,
+      this.low ? LOW_EYE : this.crouch ? CROUCH_EYE : STANDING_EYE,
+      this.settling,
+    );
+    const { behind } = this;
+    behind.before = behind.now;
+    behind.now *= Math.exp(-LEVEL * dt);
+    if (Math.abs(behind.now) < 1e-4) behind.now = 0;
 
     this.keepToMap(services, x, z, dt);
+    const stood = body.grounded && !swimming && !edge;
     const result = body.move(this.delta);
+    const rise = result.applied[1];
+    if (stood && result.grounded && Math.abs(rise) > LEDGE)
+      behind.now = Math.max(-0.4, Math.min(0.4, behind.now - rise + Math.sign(rise) * LEDGE));
+    this.got = own.meet(this.delta, result.applied, dt);
     if (this.low && !this.cramped && !edge && !this.welcome(services, body)) {
       const [px, py, pz] = this.previous;
       body.teleport([px, py, pz]);
       this.tow.stop();
+      own.velocity.fill(0);
       this.verticalSpeed = 0;
     }
     if (edge) this.gain(result.applied, dt);
     if (this.tow.speed) this.tow.meet(this.delta, result.applied);
     if (result.grounded || (this.delta[1] > 0 && result.applied[1] < this.delta[1] - 0.001))
       this.verticalSpeed = 0;
+    if (!swimming) this.dunked = !result.grounded && this.verticalSpeed < -DUNK;
     const mode = edge
       ? 'climbing'
       : swimming
@@ -768,10 +849,15 @@ export class FirstPersonController implements GameSystem {
       return;
     }
     const goal = sail.speed * (forward > 0 ? 1.25 : forward < 0 ? 0.4 : 1);
+    const { velocity } = this.own;
+    // It opens at the speed that they jumped with.
+    if (!this.soaring) this.soaring = Math.min(goal, -sin * velocity[0] - cos * velocity[2]);
     this.soaring = Math.max(1.5, this.soaring) + (goal - this.soaring) * Math.min(1, 1.2 * dt);
     const slip = right * 2.6;
     this.delta[0] = (-sin * this.soaring + cos * slip) * dt;
     this.delta[2] = (-cos * this.soaring - sin * slip) * dt;
+    velocity[0] = this.delta[0] / dt;
+    velocity[2] = this.delta[2] / dt;
     const sink = forward > 0 ? 2.7 : forward < 0 ? 1.4 : 1.9;
     // The cloth carries the whole weight, so the fall of this step is taken back.
     this.verticalSpeed += GRAVITY * dt;
@@ -830,13 +916,13 @@ export class FirstPersonController implements GameSystem {
     this.previous[0] = x;
     this.previous[1] = y;
     this.previous[2] = z;
-    this.previousEye = this.eye;
+    this.stop();
     this.previousRoll = this.roll;
     const seat = ride.step(dt, this.yaw, this.pitch, stride);
     if (!seat.mode || seat.mode === 'airborne') this.jumpBuffer = 0;
     if (!seat.mode) this.wantsCrouch = false;
     this.breathe(services, seat.under ?? 0, dt, false, seat.stale);
-    this.eye = STANDING_EYE;
+    this.height.set((this.previousEye = STANDING_EYE));
     const pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, seat.pitch));
     const turned = seat.yaw - this.yaw;
     this.swung.yaw = Math.atan2(Math.sin(turned), Math.cos(turned));
@@ -917,7 +1003,13 @@ export class FirstPersonController implements GameSystem {
     const { camera } = services.render;
     const [x, y, z] = body.position;
     const [px, py, pz] = this.previous;
-    const eye = this.previousEye + (this.eye - this.previousEye) * alpha;
+    const { behind } = this;
+    const eye =
+      this.previousEye +
+      (this.eye - this.previousEye) * alpha +
+      behind.before +
+      (behind.now - behind.before) * alpha;
+    this.shown = alpha;
     camera.position.set(px + (x - px) * alpha, py + (y - py) * alpha + eye, pz + (z - pz) * alpha);
     const roll = this.previousRoll + (this.roll - this.previousRoll) * alpha;
     const { swung } = this;
@@ -1020,15 +1112,17 @@ export class FirstPersonController implements GameSystem {
     this.cramped = false;
     this.crouch = crouch;
     this.wantsCrouch = saved.crouched && crouch && !low;
-    this.settling = 4;
+    this.settling = STOOP;
+    this.stop();
     this.sprint = saved.mode === 'running' && Boolean(this.options.toggleSprint);
-    this.eye = this.previousEye = low
+    this.previousEye = low
       ? wet && !saved.low
         ? STANDING_EYE - lift
         : LOW_EYE
       : this.crouch
         ? CROUCH_EYE
         : STANDING_EYE;
+    this.height.set(this.previousEye);
     this.verticalSpeed = this.jumpBuffer = 0;
     this.soaring = 0;
     this.roll = this.previousRoll = this.swung.yaw = this.swung.pitch = 0;

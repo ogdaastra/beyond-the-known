@@ -8,7 +8,7 @@ import {
 import kitUrl from '../../../assets/models/field-kit.glb?url';
 import fittingsUrl from '../../../assets/models/field-fittings.glb?url';
 
-/** Rigid joints in metres. The pose owner can move them even before the GLB arrives. */
+/** The tools and the trunk of the suit, in metres. They can be moved even before the GLB arrives. */
 export function makeFieldKit(assets: RenderAssets | undefined, bus?: GameServices['bus']) {
   const material = new MeshLambertMaterial({ vertexColors: true, emissive: 0x111824 });
   const empty = new BufferGeometry();
@@ -21,21 +21,13 @@ export function makeFieldKit(assets: RenderAssets | undefined, bus?: GameService
   }
   const root = new Group(),
     hands = new Group(),
-    right = new Group(),
     body = new Group();
   root.name = 'first-person-kit';
   root.add(hands, body);
-  const left = joint('open-glove'),
-    scanner = joint('held-scanner'),
+  const scanner = joint('held-scanner'),
     receiver = joint('held-receiver');
   receiver.visible = false;
-  right.add(joint('grip'), scanner, receiver);
-  hands.add(left, right);
-  const leftLeg = joint('leg'),
-    rightLeg = joint('leg');
-  leftLeg.position.set(-0.113, -0.785, 0.065);
-  rightLeg.position.set(0.113, -0.785, 0.065);
-  body.add(joint('suit'), leftLeg, rightLeg);
+  body.add(joint('suit'));
   body.visible = false;
 
   let closed = false;
@@ -84,12 +76,9 @@ export function makeFieldKit(assets: RenderAssets | undefined, bus?: GameService
     root,
     hands,
     body,
-    left,
-    right,
+    material,
     scanner,
     receiver,
-    leftLeg,
-    rightLeg,
     dispose() {
       if (closed) return;
       closed = true;

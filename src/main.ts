@@ -878,7 +878,7 @@ async function boot(): Promise<void> {
         onLadder: (feet) => !!habitats?.onLadder(feet),
         aboard,
         within: () => cabs?.within() ?? null,
-        towing: () => player.towing,
+        moves: () => hands?.motion ?? null,
         wading: (feet) => stones?.fresh.wading(feet) ?? 0,
         lamp: () => !!gear.shining,
         scan: () => scanning(),
@@ -1224,18 +1224,19 @@ async function boot(): Promise<void> {
       root: uiRoot,
       calibrated,
     });
-    const kitInHand = new FirstPersonKit(
-      () => player.movementMode,
-      () => settings.values.reducedMotion,
-      () => makeFieldKit(render.assets, bus),
-      () => player.bracing,
-      () => player.gliding,
-      () => interaction.scanInFocus,
-      () => {
+    const kitInHand = new FirstPersonKit({
+      movement: () => player.movementMode,
+      reducedMotion: () => settings.values.reducedMotion,
+      createKit: () => makeFieldKit(render.assets, bus),
+      own: () => player,
+      bracing: () => player.bracing,
+      gliding: () => player.gliding,
+      scanInFocus: () => interaction.scanInFocus,
+      work: () => {
         const work = tools?.view(clock.elapsed) ?? { stroke: null, tool: null };
         return { ...work, drive: skimmer?.view ?? null };
       },
-      {
+      senses: {
         scan: () => recorder?.progress ?? 0,
         signal: () => receiver.reading,
         hour: () => (sky ? hourAt(sky.seconds) : null),
@@ -1247,8 +1248,8 @@ async function boot(): Promise<void> {
         picture: () => menu?.picture ?? atWork?.picture ?? null,
         outside: () => (!!chase && chase.away > 0) || !!atWork?.onWall,
       },
-      () => cabs?.within() ?? null,
-    );
+      within: () => cabs?.within() ?? null,
+    });
     hands = kitInHand;
     systems.push(
       new Seeps(() => settings.values.reducedMotion),

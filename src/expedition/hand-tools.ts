@@ -17,6 +17,8 @@ const special = (need?: ToolNeed): Special | null =>
 interface HandWork {
   readonly stroke: number | null;
   readonly tool: Object3D | null;
+  /** Swung at the work, held steady against it, or a bare hand that pulls. */
+  readonly style: 'swing' | 'steady' | 'pull';
   /** It is there between jobs as well. */
   readonly keep?: 'carried' | 'used';
 }
@@ -175,6 +177,13 @@ export class HandTools {
 
   /** How far through a movement the hand is, and what is in it. Null when it is at rest. */
   view(now: number): HandWork {
+    const work = this.hold(now);
+    const { tool } = work;
+    const style = !tool ? 'pull' : tool === this.made.get('pick')?.mesh ? 'swing' : 'steady';
+    return { ...work, style };
+  }
+
+  private hold(now: number): Omit<HandWork, 'style'> {
     const { deposits, salvage, samples } = this.at;
     this.cutter?.run(now, salvage.pose.stroke !== null && salvage.pose.cutting);
     if (salvage.pose.stroke !== null) {

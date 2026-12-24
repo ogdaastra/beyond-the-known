@@ -40,16 +40,28 @@ test('walk to a solid, focus, listen and restore the checkpoint', async ({ page 
   } finally {
     await page.keyboard.up('w');
   }
-  const z = (await read())?.z;
+  // They take a moment to come to a stop, and lean a little towards what they reach for.
+  const settle = async () => {
+    let z = 12;
+    await expect
+      .poll(async () => {
+        const before = z;
+        z = (await read())?.z ?? 12;
+        return Math.abs(z - before);
+      })
+      .toBeLessThan(0.0001);
+    return z;
+  };
+  const z = await settle();
   expect(z).toBeLessThan(3.5);
   expect(z).toBeGreaterThan(0.4);
   await page.keyboard.press('e');
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
-  const saved = await read();
+  const saved = await settle();
   await page.reload();
   await expect(page.locator('.save-controls')).toContainText('Local save restored');
   await expect.poll(async () => (await read())?.records).toEqual(['mock_signal_a']);
-  expect((await read())?.z).toBeCloseTo(saved?.z ?? 12, 3);
+  expect((await read())?.z).toBeCloseTo(saved, 3);
   await expect(prompt).toBeVisible();
 
   // The same solid still supports the secondary action after a checkpoint reload.
