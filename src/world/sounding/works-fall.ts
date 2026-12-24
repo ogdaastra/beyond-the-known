@@ -83,7 +83,7 @@ function layReel(services: CityServices) {
     const [px, pz] = [x + (ex - x) * t, z + (ez - z) * t];
     line.push([px, footing(world, px, LIP - 5, pz, 9) + (t < 0.2 ? 0.5 : 0.12), pz]);
   }
-  line.push([hx, firstLine.from, hz], [hx, firstLine.from - 9, hz]);
+  line.push(firstLine.knee, [hx, firstLine.from, hz], [hx, firstLine.from - 9, hz]);
   m.within([x, z], () => {
     rope(m, line);
   });

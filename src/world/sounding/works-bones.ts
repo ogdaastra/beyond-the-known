@@ -220,7 +220,7 @@ export function solidBones(): { readonly at: readonly Vec3[]; readonly r: number
     ...RIBS.flatMap((z) =>
       [-1, 1].map((which) => {
         const all = rib(z, which);
-        return { at: [0, 2, 4, 7].flatMap((i) => [all[i] ?? [0, 0, 0]]) as Vec3[], r: 0.2 };
+        return { at: [0, 2, 4, 7].flatMap((i): Vec3[] => [all[i] ?? [0, 0, 0]]), r: 0.2 };
       }),
     ),
     {
@@ -348,21 +348,51 @@ function away({ at, turn, size }: Lain, line: readonly (readonly [number, number
     const [dx, dz] = [(px - at[0]) / size, (pz - at[2]) / size];
     const [x, z] = [dx * c - dz * s, dx * s + dz * c];
     // Nobody asks how far it is exactly from over there.
-    if (hypot(x, z) > LONG / 2 + 4) return (hypot(x, z) - LONG / 2) * size;
+    const clear = max(Math.abs(x) - 6.2, Math.abs(z) - LONG / 2 - 0.4);
+    if (clear > 3) return clear * size;
     let [least, inside] = [Infinity, false];
     for (let i = 0, k = line.length - 1; i < line.length; k = i++) {
       const [ax, az] = line[k] ?? [0, 0];
       const [bx, bz] = line[i] ?? [0, 0];
       const [ex, ez] = [bx - ax, bz - az];
       const t = min(1, max(0, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1)));
-      least = min(least, hypot(x - ax - t * ex, z - az - t * ez));
+      least = min(least, (x - ax - t * ex) ** 2 + (z - az - t * ez) ** 2);
       if (az > z !== bz > z && x < ax + ((z - az) / (bz - az)) * ex) inside = !inside;
     }
-    return (inside ? -least : least) * size;
+    return (inside ? -1 : 1) * Math.sqrt(least) * size;
   };
 }
 
-/** A skin of salt over the ground, that has set hard round whatever lay there. */
+/** Salt dries in plates that push against one another: how near this is to where two of them meet. */
+function seam(x: number, z: number): number {
+  const wide = 2.6;
+  const [cx, cz] = [Math.floor(x / wide), Math.floor(z / wide)];
+  let [first, second] = [Infinity, Infinity];
+  for (let i = cx - 1; i <= cx + 1; i++)
+    for (let j = cz - 1; j <= cz + 1; j++) {
+      const [px, pz] = [
+        (i + 0.15 + 0.7 * roll(i, j)) * wide,
+        (j + 0.15 + 0.7 * roll(j, i, 5)) * wide,
+      ];
+      const far = Math.sqrt((px - x) ** 2 + (pz - z) ** 2);
+      if (far < first) [first, second] = [far, first];
+      else second = min(second, far);
+    }
+  return Math.exp(-(second - first) / 0.22);
+}
+
+type Span = readonly [from: number, to: number];
+/** Where the lines of a grid run, closer together over one part of it. */
+function lines(from: number, to: number, step: number, [a, b]: Span, close: number): number[] {
+  const all: number[] = [];
+  for (let at = from; at < to; at += at >= a - step / 2 && at < b ? close : step) all.push(at);
+  return [...all, to];
+}
+
+/**
+ * A pan of salt on a shore, that has set hard round whatever lay there. It is level where the ground
+ * is not, so its edge is wherever the ground comes up through it.
+ */
 export function crust(
   form: Form,
   world: Pick<World, 'heightAt'>,
@@ -370,55 +400,151 @@ export function crust(
     middle,
     half,
     step,
+    close,
     bodies,
     colour,
-    over,
+    brine,
   }: {
     readonly middle: Vec3;
     readonly half: readonly [x: number, z: number];
     readonly step: number;
+    /** Where the corners are closer together, for the smaller of them. */
+    readonly close: { readonly x: Span; readonly z: Span; readonly step: number };
     /** Those that did not keep still are given more than once. */
     readonly bodies: readonly { readonly notched: boolean; readonly lay: readonly Lain[] }[];
     readonly colour: number;
-    /** There is none lower than this. */
-    readonly over: number;
+    /** It goes in under this, and ends there. */
+    readonly brine: number;
   },
 ) {
   const all = bodies.map(({ notched, lay }) => {
-    const line = outline(notched).filter((_, i) => i % 3 !== 2);
+    const line = outline(notched).filter((_, i) => i % 2 === 0);
     return lay.map((each) => away(each, line));
   });
-  const [nx, nz] = [Math.ceil((2 * half[0]) / step), Math.ceil((2 * half[1]) / step)];
-  const corners = Array.from({ length: nz + 1 }, (_, j) =>
-    Array.from({ length: nx + 1 }, (_, i) => {
-      const [x, z] = [middle[0] - half[0] + i * step, middle[2] - half[1] + j * step];
-      const ground = world.heightAt(x, z, middle[1] + 4);
-      if (ground === null) return null;
-      let high = 0.07 + 0.05 * roll(i, j);
-      let out = Infinity;
-      for (const body of all) {
-        const far = body.map((from) => from(x, z));
-        const [near, deep] = [min(...far), max(...far)];
-        out = min(out, near);
-        // Hard ridges where it met the skin, a step where it was pushed aside, and bare inside.
-        if (near > 0) high += 0.42 * Math.exp(-near / 0.5);
-        else high = deep > 0 ? 0.1 + 0.16 * Math.exp(near / 0.14) : 0.49 + 2.2 * near;
+  const steps = max(...bodies.map(({ lay }) => lay.length));
+  const xs = lines(middle[0] - half[0], middle[0] + half[0], step, close.x, close.step);
+  const zs = lines(middle[2] - half[1], middle[2] + half[1], step, close.z, close.step);
+  const [nx, nz] = [xs.length - 1, zs.length - 1];
+  const spots = Array.from({ length: (nz + 1) * (nx + 1) }, (_, n) => {
+    const x = xs[n % (nx + 1)] ?? 0;
+    const z = zs[Math.floor(n / (nx + 1))] ?? 0;
+    const ground = world.heightAt(x, z, middle[1] + 4) ?? middle[1] + 9;
+    return { x, z, ground, in: 1 - hypot((x - middle[0]) / half[0], (z - middle[2]) / half[1]) };
+  });
+  // The plane that fits the shore best. Boulders and the bed of the lake are no part of it.
+  const shore = spots.filter((p) => p.in > 0 && p.ground > brine && p.ground < brine + 3.4);
+  const mean = (of: (p: (typeof shore)[number]) => number) =>
+    shore.reduce((sum, p) => sum + of(p), 0) / max(1, shore.length);
+  const [mx, mz, my] = [mean((p) => p.x), mean((p) => p.z), mean((p) => p.ground)];
+  const [xx, zz, xz, xy, zy] = [
+    mean((p) => (p.x - mx) ** 2),
+    mean((p) => (p.z - mz) ** 2),
+    mean((p) => (p.x - mx) * (p.z - mz)),
+    mean((p) => (p.x - mx) * (p.ground - my)),
+    mean((p) => (p.z - mz) * (p.ground - my)),
+  ];
+  const det = xx * zz - xz * xz || 1;
+  const [dx, dz] = [(xy * zz - zy * xz) / det, (zy * xx - xy * xz) / det];
+
+  const places = spots.map((p) => {
+    const thick = 0.8 * min(1, max(0, p.in * 3.2)) ** 0.6 + 0.05 * sin(p.x * 0.6 + sin(p.z * 0.5));
+    const level = min(my + dx * (p.x - mx) + dz * (p.z - mz) + thick, p.ground + 1.1);
+    // How far it is from each of them, the nearest edge first. It goes down a step at every edge.
+    const none = p.in < -0.05 || p.ground > level + 0.5 || p.ground < brine - 1.2;
+    const far = all.map((body) =>
+      none ? body.map(() => 9) : body.map((from) => from(p.x, p.z)).sort((a, b) => a - b),
+    );
+    return { ...p, far, level, seam: none ? 0 : seam(p.x, p.z) };
+  });
+  type Place = (typeof places)[number];
+  /** Metres that a layer reaches past here, and below zero where there is none of it. */
+  const reach = (p: Place, layer: number) => {
+    let least = min(p.level - 0.15 * layer - p.ground, p.in * half[0], p.ground - brine + 0.7);
+    if (layer < steps) for (const far of p.far) least = min(least, far[layer] ?? far.at(-1) ?? 9);
+    return least;
+  };
+  const between = (a: Place, b: Place, t: number): Place => ({
+    x: a.x + (b.x - a.x) * t,
+    z: a.z + (b.z - a.z) * t,
+    ground: a.ground + (b.ground - a.ground) * t,
+    in: a.in + (b.in - a.in) * t,
+    level: a.level + (b.level - a.level) * t,
+    seam: a.seam + (b.seam - a.seam) * t,
+    far: a.far.map((each, i) => each.map((d, k) => d + ((b.far[i]?.[k] ?? d) - d) * t)),
+  });
+  for (let layer = 0; layer <= steps; layer++) {
+    const held = places.map((p) => reach(p, layer));
+    const above = layer ? places.map((p) => reach(p, layer - 1)) : null;
+    const top = (p: Place): number => {
+      const near = min(...p.far.map((far) => far[layer] ?? 9));
+      // It was pushed up all along the edge of whatever lay in it.
+      const bank = layer < steps ? 0.24 * Math.exp(-max(0, near) / 0.4) * (layer ? 0.3 : 1) : 0;
+      return p.level - 0.15 * layer + bank + (layer ? 0 : 0.07 * p.seam);
+    };
+    const light = (p: Place) => (0.86 + (layer ? 0 : 0.2 * p.seam)) * 0.78 ** layer;
+    const corners = new Map<number, number>();
+    const corner = (n: number) => {
+      let made = corners.get(n);
+      const p = places[n];
+      if (made === undefined && p) {
+        made = form.corner([p.x, top(p), p.z], colour, light(p));
+        corners.set(n, made);
       }
-      // It thins out in patches away from them, and at the edges. Slowly, or its rim would be jagged.
-      const edge = hypot((x - middle[0]) / half[0], (z - middle[2]) / half[1]);
-      const worn =
-        sin(x * 0.7 + 2 * sin(z * 0.31)) * sin(z * 0.83 + x * 0.21) + 0.3 * sin(x * 2.3 + z);
-      if (out > 1) high = min(high, 0.5 * (1.7 - out * 0.22 - worn));
-      high = min(high, 5 * (0.96 - edge), 1.5 * (ground - over), 1.5 * (middle[1] + 2.6 - ground));
-      high = max(-0.6, high);
-      const light = 0.74 + 0.2 * roll(i, j, 3) + 0.3 * min(1, max(0, high) / 0.45);
-      return form.corner([x, ground + high, z], colour, light);
-    }),
-  );
-  for (let j = 0; j < nz; j++)
-    for (let i = 0; i < nx; i++) {
-      const [a, b] = [corners[j]?.[i] ?? null, corners[j]?.[i + 1] ?? null];
-      const [c, d] = [corners[j + 1]?.[i + 1] ?? null, corners[j + 1]?.[i] ?? null];
-      if (a !== null && b !== null && c !== null && d !== null) form.quad(a, d, c, b);
-    }
+      return made ?? 0;
+    };
+    /** Where the layer ends between two corners, the same for both of the triangles that ask. */
+    const cuts = new Map<
+      number,
+      { readonly at: Vec3; readonly id: number; readonly foot: number }
+    >();
+    const cut = (inside: number, outside: number) => {
+      const key = inside * places.length + outside;
+      const known = cuts.get(key);
+      const [a, b] = [places[inside], places[outside]];
+      if (known || !a || !b) return known;
+      const [ha, hb] = [held[inside] ?? 0, held[outside] ?? 0];
+      const p = between(a, b, ha / (ha - hb || 1));
+      const at: Vec3 = [p.x, max(top(p), p.ground - 0.05), p.z];
+      const made = {
+        at,
+        id: form.corner(at, colour, 1.12 * light(p)),
+        foot: min(p.ground - 0.1, at[1] - 0.2),
+      };
+      cuts.set(key, made);
+      return made;
+    };
+    const triangle = (ids: readonly [number, number, number]) => {
+      const inside = ids.map((n) => (held[n] ?? -1) > 0);
+      if (!inside.includes(true)) return;
+      // What another layer covers is not worth a face.
+      if (above && ids.every((n) => (above[n] ?? 0) > 0)) return;
+      const ring: number[] = [];
+      const ends: NonNullable<ReturnType<typeof cut>>[] = [];
+      ids.forEach((n, k) => {
+        const next = ids[(k + 1) % 3] ?? n;
+        if (inside[k]) ring.push(corner(n));
+        if (inside[k] === inside[(k + 1) % 3]) return;
+        const end = inside[k] ? cut(n, next) : cut(next, n);
+        if (!end) return;
+        ring.push(end.id);
+        ends[inside[k] ? 0 : 1] = end;
+      });
+      for (let k = 2; k < ring.length; k++)
+        form.triangle(ring[0] ?? 0, ring[k - 1] ?? 0, ring[k] ?? 0);
+      const [a, b] = ends;
+      if (!a || !b) return;
+      const side = [a.at, b.at, [b.at[0], b.foot, b.at[2]], [a.at[0], a.foot, a.at[2]]] as const;
+      const [p = 0, q = 0, r = 0, s = 0] = side.map((at, k) =>
+        form.corner(at, colour, (k < 2 ? 0.8 : 0.5) * 0.85 ** layer),
+      );
+      form.quad(q, p, s, r);
+    };
+    for (let j = 0; j < nz; j++)
+      for (let i = 0; i < nx; i++) {
+        const a = j * (nx + 1) + i;
+        const [b, d] = [a + 1, a + nx + 1];
+        triangle([a, d, b]);
+        triangle([b, d, d + 1]);
+      }
+  }
 }

@@ -5,7 +5,7 @@ import { crust } from './works-bones';
 import { footing, Form, roll, round, type Piece } from './works-forms';
 import { prints, rib } from './works-plan';
 
-const { cos, PI, sin } = Math;
+const { PI, sin } = Math;
 
 /** One mesh of shared corners, and what takes it away again. */
 export function show(
@@ -75,55 +75,33 @@ function layRib(services: CityServices) {
 
 /** The shore of a lake of brine, where the salt has set round two that lay there. */
 function layPrints(services: CityServices) {
-  const { world } = services;
   const form = new Form();
-  const { large, small, brine, lake } = prints;
-  const salt = 0xe6e1d8;
-  crust(form, world, {
-    middle: [-411, brine + 1, -593.5],
-    half: [14, 14],
-    step: 0.3,
-    colour: salt,
-    // Their tails are under the brine, and nothing of them is left there.
-    over: brine - 0.1,
+  const { large, small, brine, middle } = prints;
+  crust(form, services.world, {
+    middle,
+    half: [16, 14],
+    step: 0.6,
+    close: { x: [-421, -408.5], z: [-495.6, -489], step: 0.21 },
+    colour: 0xe6e1d8,
+    // Their tails were under the brine, and nothing of them is left there.
+    brine,
     bodies: [
       { notched: false, lay: [large] },
       {
         notched: true,
         // The small one did not keep still.
         lay: [
-          [0, 0, 1],
-          [0.3, 0.1, 0.92],
-          [-0.32, -0.09, 0.95],
-        ].map(([out = 0, turn = 0, size = 1]) => ({
-          at: [small.at[0] + out, small.at[1], small.at[2] - out] as const,
+          [0, 1],
+          [0.05, 0.9],
+          [-0.03, 0.8],
+        ].map(([turn = 0, size = 1]) => ({
+          at: small.at,
           turn: small.turn + turn,
           size: small.size * size,
         })),
       },
     ],
   });
-  // Broken plates of it lie all along the edge.
-  const [lx, lz, lr] = lake;
-  for (let i = 0; i < 60; i++) {
-    const a = -1.2 - 2.4 * roll(i, 3);
-    const far = lr - 5 + 9 * roll(i, 7);
-    const [px, pz] = [lx + far * sin(a), lz + far * cos(a)];
-    const level = footing(world, px, brine, pz, 3);
-    if (level < brine - 0.4 || level > brine + 1.6) continue;
-    const size = 0.35 + 0.9 * roll(i, 11) ** 2;
-    const tip = 0.16 * roll(i, 13);
-    const edge = Array.from({ length: 6 }, (_, k) => {
-      const b = (k * PI) / 3 + 0.5 * roll(i, k);
-      const r = size * (0.75 + 0.4 * roll(k, i));
-      return form.corner(
-        [px + r * cos(b), level + 0.05 + tip * cos(b), pz + r * sin(b)],
-        salt,
-        0.82 + 0.25 * roll(i, 17),
-      );
-    });
-    for (let k = 2; k < 6; k++) form.triangle(edge[0] ?? 0, edge[k] ?? 0, edge[k - 1] ?? 0);
-  }
   return show(services, 'sounding-salt', form, 0x1c1a18);
 }
 

@@ -88,11 +88,14 @@ export class StruckBars implements GameSystem {
         if (verb !== 'use' || !bar) return;
         setting.struck(i);
         bus.emit('audio:cue', { cue: audioCueId(bar.cue), position: bar.at });
-        if (bank.solved) return;
-        bank.restore([i === bank.at(0) ? i + 1 : i === 0 ? 1 : 0]);
-        const { solved } = bank;
-        bus.emit('puzzle:state-changed', { puzzle, state: solved ? 'solved' : 'active' });
-        if (!solved) return;
+        const all = setting.bars.length;
+        const before = bank.at(0);
+        if (before === all) return;
+        // The first of them always begins it, also in the middle of a run that has gone wrong.
+        const now = i === before ? i + 1 : i === 0 ? 1 : 0;
+        bank.restore([now]);
+        bus.emit('puzzle:state-changed', { puzzle, state: now === all ? 'solved' : 'active' });
+        if (now !== all) return;
         const { text, cue, heart } = setting.done;
         bus.emit('audio:cue', { cue: audioCueId(cue), position: heart });
         bus.emit('ui:notification', { kind: 'system', text });

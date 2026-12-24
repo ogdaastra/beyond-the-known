@@ -8,7 +8,7 @@
     "observation": "A drum of brown metal, taller than a person, stands on four feet a short way from the hole in the floor. Its line runs over the edge and down. Bands are set round the drum in groups: one, two, three, four. The crank has been folded away.",
     "trigger": "scan",
     "location": {
-      "position": [34, -318.5, -446],
+      "position": [33.7, -317.7, -445.8],
       "radius": 5
     },
     "storyMoment": {
@@ -32,7 +32,7 @@
     "observation": "The line from the drum ends on the slope of sand under the hole, in a weight of brown metal as long as a leg. Its lower end is hollow. A scale is caught in the hollow, as wide as a palm and as thin as paper.",
     "trigger": "scan",
     "location": {
-      "position": [57.4, -394.6, -465],
+      "position": [51.9, -397.5, -461.4],
       "radius": 4
     },
     "storyMoment": {
@@ -56,7 +56,7 @@
     "observation": "Six rows of strokes are cut in this slab, in groups, with a smooth space at the end of each row. In the upper rows some of the groups are scored out: they are in the wrong order, or have a stroke too many. The lower three rows are alike. One, two, three, four, and then the space.",
     "trigger": "read",
     "location": {
-      "position": [124.5, -397.9, -473.5],
+      "position": [124.5, -398, -473.5],
       "radius": 4
     },
     "storyMoment": {
@@ -80,7 +80,7 @@
     "observation": "A horn of brown metal is turned to the way down. Four notes come up out of the rock in front of it. The second is twice as high as the first, the third three times and the fourth four times. Then there is nothing, for longer than the notes took. Then it begins again.",
     "trigger": "listen",
     "location": {
-      "position": [107.5, -399.1, -460.5],
+      "position": [113.6, -397.9, -457],
       "radius": 4
     },
     "storyMoment": {
@@ -104,7 +104,7 @@
     "observation": "An arm of brown metal leans out over a hole that goes straight down, and a second line hangs from it. A sheet of cast skin has caught on the arm. It is as thin as paper, nine metres long, and has the shape of a fin. There is a notch in the back edge of it.",
     "trigger": "scan",
     "location": {
-      "position": [-134.2, -551.2, -620.4],
+      "position": [-133.9, -550.1, -620.4],
       "radius": 5
     },
     "living": "fauna",
@@ -129,7 +129,7 @@
     "observation": "One bench stands at the lip of a shelf, with room for one. There is no wall behind it, no bell over it and no window in front of it. It faces the open water over the straight hole. The stone at its foot is worn into two hollows, as long as a pair of feet.",
     "trigger": "scan",
     "location": {
-      "position": [-94.3, -508, -607.4],
+      "position": [-101.4, -507.9, -606.6],
       "radius": 3
     },
     "storyMoment": {
@@ -153,7 +153,7 @@
     "observation": "Four bars hang from a frame, in no order of length. From the longest to the shortest they sound once, twice, three and four times as high, as the call does. Each is worn thin in the middle, where it has been struck. When the call goes by, the bars stir by themselves.",
     "trigger": "interact",
     "location": {
-      "position": [-86, -508.1, -604.5],
+      "position": [-86, -507.9, -604.5],
       "radius": 3
     },
     "storyMoment": {
@@ -177,7 +177,7 @@
     "observation": "A rib as thick as a person goes in at one side of a chimney and comes out at the other. The chimney has closed round it in bands no thicker than paper, one for every time that it boiled. The scanner counts more of them in a hand's breadth than there are strokes on all the tallies above.",
     "trigger": "scan",
     "location": {
-      "position": [-399.4, -649.8, -573.2],
+      "position": [-399.4, -649.5, -573.2],
       "radius": 4
     },
     "living": "fauna",
@@ -202,7 +202,7 @@
     "observation": "Salt has set hard round two shapes on the shore of the brine. One is the front of a very large body, with both fins laid flat. Close against its side is the same shape at a third of the size. The small one has a notch in its left fin. The large one has none.",
     "trigger": "scan",
     "location": {
-      "position": [-409.6, -656, -597.4],
+      "position": [-416.4, -654.7, -488.8],
       "radius": 7
     },
     "living": "fauna",
@@ -227,7 +227,7 @@
     "observation": "Eleven skeletons lie on the floor of the last room, each more than thirty metres long. They lie on their bellies in a ring, with their jaws to the middle and their tails outwards. None lies across another, and no bone is broken. The spaces between them are even, but for one that is twice as wide.",
     "trigger": "proximity",
     "location": {
-      "position": [16, -744, -562],
+      "position": [16, -743.2, -562],
       "radius": 32
     },
     "storyMoment": {
@@ -256,7 +256,7 @@
     "observation": "Four hollow bones lie side by side in the throat, open at the front. The second is half as long as the first, the third is a third of it, and the fourth a quarter. It is the same in all eleven, to within the width of a finger.",
     "trigger": "scan",
     "location": {
-      "position": [0.6, -745.4, -559.2],
+      "position": [0.6, -745.6, -559.2],
       "radius": 4
     },
     "living": "fauna",
@@ -281,7 +281,7 @@
     "observation": "There is room for one more in the ring. Nobody lies there, but the ooze has been pressed into the shape of a body with two fins. There are four of these shapes, one round another, each larger than the one inside it. In all of them the left fin has a notch.",
     "trigger": "scan",
     "location": {
-      "position": [-6.6, -745.3, -570.1],
+      "position": [-6.6, -745.5, -570.1],
       "radius": 8
     },
     "storyMoment": {
@@ -305,7 +305,7 @@
     "observation": "A bell of brown metal stands in the middle of the ring. The line on it runs back to the foot of the straight hole, a hundred and sixty metres off. Stones have been pushed in under its rim to keep it level. The call is very clear in it, and so is the quiet that follows.",
     "trigger": "listen",
     "location": {
-      "position": [16, -745.8, -562],
+      "position": [16, -745, -562],
       "radius": 4
     },
     "storyMoment": {

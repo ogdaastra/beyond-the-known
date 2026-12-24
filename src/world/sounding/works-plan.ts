@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../contracts';
-import { BRINE, chimneys, lakes, mouth, well } from './plan';
+import { BRINE, chimneys, mouth, well } from './plan';
 
 /**
  * Where the finds in the rooms under the trench stand. Heights are asked of the ground when a thing
@@ -10,32 +10,34 @@ import { BRINE, chimneys, lakes, mouth, well } from './plan';
 export const reel = { at: [34, -318.9, -446], turn: Math.atan2(20, -14) } as const;
 export const firstLine = {
   /** Over the ground, to the edge. */
-  edge: [51.5, -459],
-  /** Straight down from here, clear of whatever swims up the middle. */
-  hang: [57, -466],
-  /** Where it stops lying on the slope and hangs free. */
-  from: -338,
+  edge: [48, -458.3],
+  /** It rests on the rock once more, at the narrowest place in the hole. */
+  knee: [50.45, -344.4, -460.6] as Vec3,
+  /** Straight down from here, along the side and clear of whatever swims up the middle. */
+  hang: [50.9, -461],
+  /** Where it stops lying on the rock and hangs free. */
+  from: -346.5,
 } as const;
-export const lead: Vec3 = [57.4, -396, -465];
+export const lead: Vec3 = [51.9, -397.3, -461.4];
 
 /** On the ledge in the first room: the slab with mistakes in it, and the horn. */
 export const slab = { at: [125, -398, -473.5] as Vec3, turn: -Math.PI / 2 } as const;
 export const horn = {
-  at: [107.5, -398, -460.5] as Vec3,
+  at: [113.6, -398.1, -457] as Vec3,
   /** Down the way to the second room, where the sound comes up. */
   aim: [-18, -425, -584] as Vec3,
 } as const;
 
 /** The second line hangs from here, and goes down the straight hole. */
 export const boom = {
-  at: [-130.5, -552.8, -620] as Vec3,
+  at: [-130.2, -551.7, -620] as Vec3,
   /** The end of it, over the hole. */
-  tip: [-139.4, -547.4, -620.9] as Vec3,
+  tip: [-139.1, -546.3, -620.9] as Vec3,
 } as const;
 
 /** Where the last thing that anybody built here stands, and the seat beside it. */
 export const stand = { at: [-86, -508.1, -604.5] as Vec3, turn: -Math.PI / 2 } as const;
-export const seat = { at: [-94.3, -508.1, -607.4] as Vec3, turn: -Math.PI / 2 } as const;
+export const seat = { at: [-101.4, -508, -606.6] as Vec3, turn: -Math.PI / 2 } as const;
 /** Metres that a bar has to be long to sound once, twice, three and four times as high. */
 export const lengths = [1.84, 1.3, 1.06, 0.92] as const;
 /** Which bar hangs where, from left to right for somebody who looks out over the edge. */
@@ -50,13 +52,12 @@ const eighth = chimneys[8] ?? [-404, -574, 4, 16];
 /** A rib that was there before the chimney was. */
 export const rib = { x: eighth[0], z: eighth[1], y: -645.6 } as const;
 
-const shore = lakes[3] ?? [-388, -596, 15];
 /** Two lay here, side by side, with their tails in the brine. The turn is the way that they faced. */
 export const prints = {
   brine: BRINE,
-  lake: shore,
-  large: { at: [-409.4, -655.1, -590] as Vec3, turn: -1.95, size: 1 },
-  small: { at: [-409.2, -655.6, -601] as Vec3, turn: -1.8, size: 0.36 },
+  middle: [-416, -655, -489] as Vec3,
+  large: { at: [-424.8, -655, -486.8] as Vec3, turn: 1.36, size: 1 },
+  small: { at: [-414.9, -654.8, -492.3] as Vec3, turn: 1.24, size: 0.4 },
 } as const;
 
 /** The last floor: eleven of them with their heads together, and room for one more. */
