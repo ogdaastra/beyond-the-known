@@ -139,22 +139,30 @@ function mirror(time: { value: number }): ShaderMaterial {
       varying vec3 spot;
       varying float away;
       varying float rim;
-      float ripple(vec2 p) {
-        return sin(p.x * 1.7 + time * 0.9) * sin(p.y * 1.3 - time * 0.7)
-          + 0.55 * sin(p.x * 3.1 - p.y * 2.3 + time * 1.3)
-          + 0.3 * sin(p.x * 5.3 + p.y * 6.1 - time * 1.9);
+      // Swells that cross each other at odd angles, bent by slower ones, so that nothing repeats.
+      float ripple(vec2 p, float fine) {
+        p += vec2(
+          1.7 * sin(0.23 * p.y + 0.11 * time) + 0.6 * sin(0.61 * p.x - 0.4 * p.y),
+          1.5 * sin(0.19 * p.x - 0.13 * time + 1.7) + 0.7 * sin(0.53 * p.y + 0.47 * p.x));
+        float h = 0.62 * sin(dot(p, vec2(0.71, 0.29)) + 0.55 * time)
+          + 0.44 * sin(dot(p, vec2(-0.43, 1.12)) - 0.7 * time + 2.1);
+        return h + fine * (0.24 * sin(dot(p, vec2(1.93, -0.88)) + 1.1 * time + 0.7)
+          + 0.15 * sin(dot(p, vec2(1.31, 2.74)) - 1.5 * time)
+          + 0.08 * sin(dot(p, vec2(-4.1, 2.3)) + 2.1 * time + 4.0));
       }
       void main() {
         vec2 p = spot.xz;
-        float here = ripple(p);
-        vec2 lean = vec2(ripple(p + vec2(0.08, 0.0)) - here, ripple(p + vec2(0.0, 0.08)) - here);
+        // Far off the small ones run together, and would only flicker.
+        float fine = exp(-away * 0.035);
+        float here = ripple(p, fine);
+        vec2 lean = vec2(ripple(p + vec2(0.08, 0.0), fine), ripple(p + vec2(0.0, 0.08), fine)) - here;
         vec3 normal = normalize(vec3(-lean.x * 1.5, 1.0, -lean.y * 1.5));
         vec3 look = normalize(cameraPosition - spot);
         float under = step(cameraPosition.y, spot.y);
         float facing = abs(dot(normal, look));
         // From below everything outside a narrow cone comes back down off it.
         float back = 1.0 - smoothstep(0.62, 0.86, facing);
-        float glint = pow(max(0.0, 0.5 + 0.5 * here), 6.0);
+        float glint = pow(smoothstep(-0.3, 1.5, here), 3.0);
         vec3 colour = mix(deep, silver, under * (0.16 + 0.34 * back + 0.4 * glint)
           + (1.0 - under) * (0.05 + 0.3 * pow(1.0 - facing, 3.0) + 0.12 * glint));
         float alpha = mix(0.86, 0.94, back) * (1.0 - smoothstep(0.97, 1.0, rim));

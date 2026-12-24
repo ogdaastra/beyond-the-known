@@ -12,6 +12,8 @@ export interface Rule {
   /** Metres that it keeps from everything else. Only what is large needs to say so. */
   readonly room?: number;
   readonly size?: readonly [least: number, most: number];
+  /** Up to so many lie together, within this many metres of the largest of them. */
+  readonly bunch?: readonly [count: number, spread: number];
   /** Where to look, in the order that the sites are numbered. */
   readonly zones: readonly Zone[];
   /** The same in the last three regions. A kind that the city has sites of cannot have any. */

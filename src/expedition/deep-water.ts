@@ -90,12 +90,12 @@ export class DeepWater implements GameSystem {
     const { plan, currents, spouts } = this;
     let moved = false;
     for (const [n, [x, z]] of plan.chimneys.entries()) {
+      if (Number.isFinite(currents.tops[n])) continue;
       const bowl = world.heightAt(x, z, plan.roofY - 6);
       if (bowl === null) continue;
       // The middle is a bowl, and what comes out of it comes over the rim.
-      const top = bowl + 2.4;
-      if (currents.tops[n] !== top) moved = true;
-      currents.tops[n] = top;
+      currents.tops[n] = bowl + 3.6;
+      moved = true;
     }
     if (!moved) return;
     for (const [n, { chimney }] of plan.eruptions.entries()) {
