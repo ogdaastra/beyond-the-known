@@ -168,6 +168,7 @@ import { farControls } from './far-controls';
 import { soundingDangers } from './sounding-dangers';
 import { soundingGrowth, soundingOpen } from './sounding-growth';
 import { soundingLife } from './sounding-life';
+import { quietSea } from './quiet-sea';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
 import { farPlaces } from './world/far-places';
@@ -892,16 +893,18 @@ async function boot(): Promise<void> {
   ];
   // The explorer and their home, to the ear. It joins the mix with the first sound.
   let scanning = () => 0;
+  let fear = () => 0;
+  let ears: Space | undefined;
   let own: OwnSounds | undefined;
   if (kit && !orbitOnly) {
     /** At the controls. Somebody on their feet in a cabin still hears their own steps. */
     const aboard = () => !!vehicles?.piloted || !!cabs?.driven;
     const flow = new FlowVoice();
-    const space = new Space({
+    const space = (ears = new Space({
       within: (position) => enclosureAt(kit, position),
       aboard: () => !!vehicles?.piloted || !!cabs?.sheltered,
       vast: (position) => inHollow([...position]) || inSounding([...position]),
-    });
+    }));
     const machines = new MachineVoices(
       () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home)),
       (position) => space.muffle(position),
@@ -917,6 +920,7 @@ async function boot(): Promise<void> {
         wading: (feet) => stones?.fresh.wading(feet) ?? 0,
         lamp: () => !!gear.shining,
         scan: () => scanning(),
+        fear: () => fear(),
       },
       flow,
     );
@@ -1448,14 +1452,27 @@ async function boot(): Promise<void> {
       ),
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
     );
-    if (music && kit) {
+    if (music && kit && ears) {
       const sea = systems.find((system) => system instanceof LivingSea);
       const deep = systems.find((system) => system instanceof DeepLife);
       const large = systems.find((system) => system instanceof GiantLife);
+      const { dread, systems: quiet } = quietSea(audio, services, ears, {
+        stretches: [sea, deep, large],
+        walls: (at) =>
+          vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none',
+        caller: () => deep?.great?.far ?? Infinity,
+      });
+      fear = () => (player.movementMode === 'diving' ? dread.quiet : 0);
+      systems.push(...quiet);
       const director = new MusicDirector(music, {
         scored: () => score.playing,
         fromHome: () => homeward(kit, render.camera.position),
-        threat: () => Math.max(sea?.menace ?? 0, deep?.menace ?? 0, large?.menace ?? 0),
+        // Until it has roared, the only sign of it is that everything else has stopped.
+        threat: () =>
+          dread.roused ? Math.max(sea?.menace ?? 0, deep?.menace ?? 0, large?.menace ?? 0) : 0,
+        watched: () => dread.watched,
+        hunted: () => dread.hunted,
+        quiet: () => dread.quiet,
         giant: () =>
           Math.min(
             deep?.great?.far ?? Infinity,

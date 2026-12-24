@@ -1,3 +1,4 @@
+import { Chase } from './chase';
 import type { SoundLayer } from './layer';
 import { renderPiece } from './music-render';
 import { tuning } from './place-music';
@@ -18,6 +19,7 @@ const DUCKED = 0.3;
  * cover. It never loops and never plays under itself. What decides when is the director.
  */
 export class Music implements SoundLayer {
+  readonly bus = 'music';
   /** Told for how long, and how far, any music of the place should step back. */
   makeRoom: (seconds: number, to: number) => void = () => undefined;
   private roomUntil = 0;
@@ -31,6 +33,7 @@ export class Music implements SoundLayer {
   private waiting: Mood | null = null;
   private strain: Strain | null = null;
   private strained = 0;
+  private readonly chase = new Chase();
 
   connect(
     context: AudioContext,
@@ -50,6 +53,7 @@ export class Music implements SoundLayer {
         this.stop(0);
         this.strain?.stop(0);
         this.strain = null;
+        this.chase.stop(context, 0);
         mix.disconnect();
         this.context = this.mix = null;
       },
@@ -125,6 +129,38 @@ export class Music implements SoundLayer {
     this.asked++;
     this.waiting = null;
     this.fade(seconds);
+  }
+
+  /** Something has seen them. Whatever comes of it, the music for it is written by then. */
+  brace(region: string | null): void {
+    if (this.context && this.level) this.chase.ready(pitch(rootOf(region), -1) * tuning(region));
+  }
+
+  /**
+   * They are being hunted, from 0 to 1. Call it every frame. False when it cannot be played, and the
+   * strain has to do instead.
+   */
+  hunt(level: number, ducked: boolean): boolean {
+    const { context: ctx, mix, chase } = this;
+    if (!ctx || !mix) return false;
+    if (!level || !this.level) {
+      if (chase.running) {
+        chase.stop(ctx, 4);
+        this.makeRoom(6, 0);
+      }
+      return false;
+    }
+    if (!chase.running) {
+      if (!chase.start(ctx, mix)) return false;
+      this.stop(0.4);
+      this.caption('Music · horns, and drums that run.');
+    }
+    chase.set(ctx, level, ducked ? DUCKED : 1);
+    if (ctx.currentTime > this.roomUntil) {
+      this.roomUntil = ctx.currentTime + 2;
+      this.makeRoom(3.5, 0);
+    }
+    return true;
   }
 
   /** The strain under a dangerous moment, from 0 to 1. Call every frame; it slides. */

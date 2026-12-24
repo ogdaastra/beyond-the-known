@@ -1,0 +1,162 @@
+import { expect, it, vi } from 'vitest';
+import type { GameServices, Looming, Vec3 } from '../contracts';
+import { joined } from './chase';
+import { worldEdge, worldLevel } from './desk';
+import { Dread, gloomOf, hushOf, type Surrounds } from './dread';
+
+const STEP = 1 / 20;
+const open: Surrounds = { depth: 10, dark: 0, closed: false, walls: 'none' };
+const beast = (far: number, more: Partial<Looming> = {}): Looming => ({
+  ...{ at: [far, 0, 0], far, hush: [60, 20], mood: 'calm', minds: false, ...more },
+});
+
+/** The sea, with somebody in it, and everything that is said out loud there. */
+function sea(place: Surrounds = open) {
+  const heard: { cue: string; position: Vec3 | null }[] = [];
+  const said: string[] = [];
+  const levels: number[] = [];
+  const listeners = new Map<string, (event: never) => void>();
+  const state = { all: [] as Looming[], place, dens: [] as Vec3[], spoken: false };
+  const dread = new Dread(
+    {
+      hush: (quiet: number) => levels.push(quiet),
+      remark: (text: string) => said.push(text),
+    },
+    {
+      looming: () => state.all,
+      surrounds: () => state.place,
+      dens: () => state.dens,
+      spoken: () => state.spoken,
+    },
+    () => 0.5,
+  );
+  const cue = (name: string) => {
+    listeners.get('audio:cue')?.({ cue: name, position: null } as never);
+  };
+  dread.init({
+    bus: {
+      on: (name: string, listener: (event: never) => void) => {
+        listeners.set(name, listener);
+        return vi.fn();
+      },
+      emit: (_: string, event: { cue: string; position: Vec3 | null }) => {
+        heard.push(event);
+      },
+    },
+    clock: { paused: false },
+    render: { camera: { position: { toArray: () => [0, -10, 0] } } },
+    world: { regionAt: () => 'drowned_expanse' },
+  } as unknown as GameServices);
+  const run = (seconds: number, each: (t: number) => void = () => undefined) => {
+    for (let t = 0; t < seconds; t += STEP) {
+      each(t);
+      dread.update(STEP);
+    }
+  };
+  return { dread, state, heard, said, levels, cue, run };
+}
+
+it('finds deep, dark and closed places frightening, and a home never', () => {
+  expect(gloomOf({ ...open, depth: 5 })).toBe(0);
+  expect(gloomOf({ ...open, depth: 130 })).toBeGreaterThan(0.5);
+  expect(gloomOf({ ...open, dark: 1, closed: true })).toBeGreaterThan(0.5);
+  expect(gloomOf({ depth: 300, dark: 1, closed: true, walls: 'none' })).toBeLessThanOrEqual(1);
+  expect(gloomOf({ depth: 300, dark: 1, closed: true, walls: 'hull' })).toBeLessThan(0.7);
+  expect(gloomOf({ depth: 300, dark: 1, closed: true, walls: 'home' })).toBe(0);
+});
+
+it('is quieter the closer it is, and quietest before one that has seen them', () => {
+  let before = 0;
+  for (let far = 70; far > 5; far -= 1) {
+    const now = hushOf(beast(far));
+    expect(now).toBeGreaterThanOrEqual(before);
+    before = now;
+  }
+  expect(before).toBe(1);
+  const minds = (mood: Looming['mood']) => hushOf(beast(30, { minds: true, mood }));
+  expect(minds('calm')).toBeLessThan(minds('wary'));
+  expect(minds('wary')).toBeLessThan(minds('warning'));
+  expect(minds('striking')).toBe(0);
+  expect(hushOf(beast(10, { mood: 'spent' }))).toBe(0);
+});
+
+it('goes quiet slowly, says so once, and gives the sea back some time after the roar', () => {
+  const { dread, state, said, cue, run, levels } = sea();
+  run(5);
+  expect(dread.quiet).toBe(0);
+  state.all = [beast(18)];
+  run(1);
+  expect(dread.quiet).toBeGreaterThan(0.1);
+  expect(dread.quiet).toBeLessThan(0.6);
+  run(8);
+  expect(dread.quiet).toBeGreaterThan(0.95);
+  expect(said).toEqual(['Everything goes quiet.']);
+  cue('hoop_roar');
+  state.all = [beast(12, { mood: 'spent' })];
+  run(1.5);
+  // Nothing else is to be heard under it.
+  expect(dread.quiet).toBeGreaterThan(0.9);
+  run(25);
+  expect(dread.quiet).toBeLessThan(0.05);
+  // It never jumps, or it would be heard as a click.
+  levels.forEach((level, i) => {
+    expect(Math.abs(level - (levels[i - 1] ?? 0))).toBeLessThan(0.08);
+  });
+});
+
+it('has nothing to say of a hunt until the hunter has roared', () => {
+  const { dread, state, cue, run } = sea();
+  state.all = [beast(25, { minds: true, mood: 'warning' })];
+  run(6);
+  expect(dread.watched).toBe(true);
+  expect(dread.hunted).toBe(0);
+  expect(dread.quiet).toBeGreaterThan(0.9);
+  cue('stoop_roar');
+  run(4.5);
+  expect(dread.hunted).toBeGreaterThan(0);
+  state.all = [beast(12, { minds: true, mood: 'striking' })];
+  run(1);
+  expect(dread.hunted).toBe(1);
+  state.all = [beast(30, { minds: true, mood: 'spent' })];
+  run(4);
+  expect(dread.hunted).toBe(0);
+  expect(dread.roused).toBe(false);
+});
+
+it('hears something far off in the dark, after a silence, and never beside something real', () => {
+  const deep = { ...open, depth: 160 };
+  const { state, heard, run, dread } = sea(deep);
+  state.dens = [[200, -10, 0]];
+  const before: number[] = [];
+  run(400, () => {
+    if (!heard.length) before.push(dread.quiet);
+  });
+  expect(heard.length).toBeGreaterThan(2);
+  expect(heard.length).toBeLessThan(12);
+  expect(before.at(-1)).toBeGreaterThan(0.7);
+  for (const { cue, position } of heard) {
+    expect(cue).toMatch(/^dark_/);
+    // From where something lives.
+    expect(position?.[0]).toBeGreaterThan(60);
+  }
+  heard.length = 0;
+  state.all = [beast(30)];
+  run(200);
+  expect(heard).toEqual([]);
+  state.all = [];
+  state.spoken = true;
+  run(200);
+  expect(heard).toEqual([]);
+});
+
+it('takes the edge off the world before the rest of it, and leaves a little', () => {
+  expect(worldLevel(0)).toBe(1);
+  expect(worldLevel(1)).toBeGreaterThan(0.01);
+  expect(worldLevel(1)).toBeLessThan(0.05);
+  expect(worldEdge(0)).toBe(20000);
+  expect(worldEdge(0.5)).toBeLessThan(2500);
+});
+
+it('lays the end of a loop over its beginning', () => {
+  expect([...joined(new Float32Array([1, 2, 3, 4, 5]), 3)]).toEqual([5, 7, 3]);
+});

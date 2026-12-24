@@ -23,7 +23,7 @@ export class Stoop {
   /** Joints from the nose back. */
   readonly spine: Point[] = Array.from({ length: JOINTS }, (): Point => [0, 0, 0]);
   readonly temper = new Temper({
-    ...{ notices: 58, ground: 40, warns: 11, signs: [2.6, 5, 7, 8.6, 9.8] },
+    ...{ notices: 58, ground: 40, warns: 11, signs: [2.6, 5, 7, 8.6, 9.8], roars: 7 },
     ...{ tries: 3.6, reach: 2.4, rests: 90 },
   });
   far = Infinity;
@@ -126,7 +126,10 @@ export class Stoop {
     // It shows its teeth with each sign.
     const shows =
       warns && temper.nature.signs.some((s) => temper.clock > s && temper.clock < s + 0.7);
-    this.gape = settle(this.gape, strikes ? 1 : shows ? 0.75 : 0.08, strikes ? 7 : 5, dt);
+    // Only once are they all to be seen, for as long as it roars.
+    const roars = warns && temper.roared < 2.6;
+    const wide = strikes || roars ? 1 : shows ? 0.75 : 0.08;
+    this.gape = settle(this.gape, wide, strikes || roars ? 7 : 5, dt);
     const lights = strikes
       ? 1.5
       : warns

@@ -8,6 +8,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** What the mixing desk is made of, besides gains. */
+const desk = () => {
+  const param = () => ({ value: 0, setTargetAtTime: vi.fn() });
+  const node = () => ({ connect: vi.fn(), disconnect: vi.fn() });
+  return {
+    createDynamicsCompressor: () => ({
+      ...node(),
+      ...{ threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() },
+    }),
+    createWaveShaper: () => ({ ...node(), curve: null }),
+  };
+};
+
 it('defers ambience, routes it separately and fades it only once', async () => {
   const node = () => ({ connect: vi.fn(), disconnect: vi.fn() });
   const gainNode = () => ({
@@ -20,10 +33,10 @@ it('defers ambience, routes it separately and fades it only once', async () => {
       cancelScheduledValues: vi.fn(),
     },
   });
-  const master = gainNode();
-  const ambience = gainNode();
-  const filter = { ...node(), frequency: { value: 0 } };
-  const envelope = gainNode();
+  const gains: ReturnType<typeof gainNode>[] = [];
+  const param = () => ({ value: 0, setTargetAtTime: vi.fn() });
+  const biquad = () => ({ ...node(), frequency: param(), Q: param() });
+  const filters: ReturnType<typeof biquad>[] = [];
   const source = { ...node(), frequency: { value: 0 }, start: vi.fn(), stop: vi.fn() };
   const close = vi.fn(() => Promise.resolve());
   vi.stubGlobal(
@@ -32,12 +45,18 @@ it('defers ambience, routes it separately and fades it only once', async () => {
       state = 'running';
       currentTime = 1;
       destination = node();
-      createBiquadFilter = () => filter;
-      createGain = vi
-        .fn()
-        .mockReturnValueOnce(master)
-        .mockReturnValueOnce(ambience)
-        .mockReturnValue(envelope);
+      createDynamicsCompressor = desk().createDynamicsCompressor;
+      createWaveShaper = desk().createWaveShaper;
+      createBiquadFilter = () => {
+        const filter = biquad();
+        filters.push(filter);
+        return filter;
+      };
+      createGain = () => {
+        const gain = gainNode();
+        gains.push(gain);
+        return gain;
+      };
       createOscillator = () => source;
       resume = () => Promise.resolve();
       close = close;
@@ -50,9 +69,14 @@ it('defers ambience, routes it separately and fades it only once', async () => {
   expect(audio.play(cue)).toBeNull();
   expect(source.start).not.toHaveBeenCalled();
   await audio.resume();
+  const [master] = gains;
+  // The last filter is the one that the weather goes through, on its way to the rest of the world.
+  const filter = filters.at(-1);
+  const [ambience, envelope] = gains.slice(-2);
+  if (!master || !filter || !ambience || !envelope) throw new Error('Nothing was connected');
   expect(master.gain.value).toBe(0.25);
   expect(ambience.connect).toHaveBeenCalledWith(filter);
-  expect(filter.connect).toHaveBeenCalledWith(master);
+  expect(filter.connect).toHaveBeenCalledWith(gains.at(-3));
   expect(filter.frequency.value).toBe(20000);
   expect(envelope.connect).toHaveBeenCalledWith(ambience);
   audio.setAmbience(cue);
@@ -80,7 +104,9 @@ it('never makes a footfall the same way twice running', async () => {
       currentTime = 0;
       sampleRate = 8000;
       destination = node();
-      createBiquadFilter = () => ({ ...node(), frequency: param });
+      createDynamicsCompressor = desk().createDynamicsCompressor;
+      createWaveShaper = desk().createWaveShaper;
+      createBiquadFilter = () => ({ ...node(), frequency: param, Q: param });
       createGain = node;
       createBuffer = () => ({ copyToChannel: vi.fn() });
       createBufferSource = () => {
@@ -113,7 +139,9 @@ it('has every sound made by a worker, and carries on by itself if that fails', a
       state = 'running';
       sampleRate = 8000;
       destination = node();
-      createBiquadFilter = () => ({ ...node(), frequency: { value: 0 } });
+      createDynamicsCompressor = desk().createDynamicsCompressor;
+      createWaveShaper = desk().createWaveShaper;
+      createBiquadFilter = () => ({ ...node(), frequency: { value: 0 }, Q: { value: 0 } });
       createGain = node;
       createBuffer = (_channels: number, length: number) => {
         const buffer = { length, copyToChannel: vi.fn() };

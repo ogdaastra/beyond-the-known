@@ -1,0 +1,95 @@
+import { expect, it } from 'vitest';
+import { Hail } from './hail';
+import { nobody } from './neighbours';
+import { Shoal } from './shoal';
+import { Temper } from './temper';
+
+const STEP = 1 / 30;
+const nature = {
+  ...{ notices: 40, ground: 30, warns: 8, signs: [2, 4, 6], roars: 5 },
+  ...{ tries: 2, reach: 2, rests: 30 },
+};
+const water = (far: number) => ({
+  visitor: {
+    position: [far, -20, 0] as [number, number, number],
+    velocity: [0, 0, 0] as [number, number, number],
+    ...{ speed: 1.5, near: true, under: true, craft: false, noise: 0, cover: 0, quiet: 1 },
+  },
+  ...{ around: nobody, lamps: [], dark: 0, time: 0, still: false },
+  floor: () => -60,
+  stir: () => undefined,
+  halo: () => undefined,
+});
+
+it('sends the small ones off first, and roars once at whoever comes close', () => {
+  const hail = new Hail(48, 15);
+  const news: string[] = [];
+  let now = 0;
+  const go = (from: number, to: number) => {
+    for (let i = 0; i <= 200; i++, now += 0.1) {
+      const what = hail.meet(from + ((to - from) * i) / 200, now);
+      if (what) news.push(what);
+    }
+  };
+  go(90, 5);
+  expect(news).toEqual(['comes', 'roars']);
+  // Round and round it, and a short way off and back.
+  go(5, 40);
+  go(40, 5);
+  go(5, 90);
+  go(90, 5);
+  expect(news).toEqual(['comes', 'roars']);
+  // Gone for minutes, and back.
+  go(5, 90);
+  now += 200;
+  go(90, 5);
+  expect(news).toEqual(['comes', 'roars', 'comes', 'roars']);
+});
+
+it('waits for the moment to speak', () => {
+  const hail = new Hail(48, 15);
+  expect(hail.meet(10, 0, true)).toBe('comes');
+  expect(hail.meet(10, 1, true)).toBeNull();
+  expect(hail.meet(10, 2)).toBe('roars');
+  expect(hail.spoken).toBe(true);
+});
+
+it('roars once in a warning, with seconds left in which to turn away', () => {
+  const temper = new Temper(nature);
+  const sea = water(12);
+  let [warned, roared, rushed, roars] = [0, 0, 0, 0];
+  for (let t = 0; t < 20; t += STEP) {
+    temper.update(sea, STEP, [0, -20, 0], [0, -20, 0]);
+    if (!warned && temper.mood === 'warning') warned = t;
+    if (temper.roars) {
+      roars++;
+      roared = t;
+    }
+    if (temper.act === 'rush') rushed = t;
+  }
+  expect(roars).toBe(1);
+  expect(roared - warned).toBeGreaterThan(4);
+  expect(rushed - roared).toBeGreaterThan(2.5);
+});
+
+it('keeps its voice for the rush where nothing else is said', () => {
+  const { roars: _, ...silent } = nature;
+  const temper = new Temper(silent);
+  const sea = water(12);
+  const acts: string[] = [];
+  for (let t = 0; t < 20; t += STEP) {
+    temper.update(sea, STEP, [0, -20, 0], [0, -20, 0]);
+    if (temper.roars) acts.push(temper.act ?? 'none');
+  }
+  expect(acts).toEqual(['rush']);
+});
+
+it('scatters a shoal within a moment of an alarm', () => {
+  const shoal = new Shoal([0, -10, 0], 3, 30, 1);
+  const sea = water(300);
+  for (let t = 0; t < 4; t += STEP) shoal.update(sea, STEP, []);
+  expect(shoal.fear).toBeLessThan(0.05);
+  for (let t = 0; t < 1.1; t += STEP)
+    shoal.update(sea, STEP, [{ position: [20, -10, 0], reach: 40 }]);
+  expect(shoal.fear).toBeGreaterThan(0.8);
+});

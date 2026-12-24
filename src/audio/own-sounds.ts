@@ -30,6 +30,8 @@ export interface Explorer {
   wading?(feet: Vec3): number;
   /** A scan under way, from 0 to 1. */
   scan(): number;
+  /** How far everything else has gone quiet, from 0 to 1. */
+  fear?(): number;
   /** Where their eyes are in a room that is carrying them, as if it stood still, or null. */
   within?(): Vec3 | null;
 }
@@ -196,7 +198,7 @@ export class OwnSounds implements GameSystem {
   /** The bubbles keep time. This only gives each breath its sound. */
   readonly breathe = (out: boolean, effort: number): void => {
     const hard = effort > 0.5 || this.short;
-    const volume = 0.55 + 0.45 * Math.max(effort, this.short ? 1 : 0);
+    const volume = 0.55 + 0.45 * Math.max(effort, this.short ? 1 : 0, this.explorer.fear?.() ?? 0);
     if (!out) {
       this.play(hard ? 'dive_in_hard' : 'dive_in', volume);
       return;
@@ -274,6 +276,19 @@ export class OwnSounds implements GameSystem {
       this.play('suit_rustle', 0.9);
     } else if (mode === 'crouching' || before === 'crouching') this.play('suit_rustle', 0.6);
     if (mode !== 'airborne') this.falling = 0;
+  }
+
+  /** In the quiet before something, there is nothing left to hear but their own heart. */
+  private dread(dt: number, aboard: boolean): void {
+    const fear = this.explorer.fear?.() ?? 0;
+    if (fear < 0.6 || this.hurt) {
+      this.pulseIn = fear < 0.6 ? 0.6 : 0;
+      return;
+    }
+    this.pulseIn -= dt;
+    if (this.pulseIn > 0) return;
+    this.pulseIn = 1.5 - 0.7 * fear;
+    this.play('pulse_on', (aboard ? 0.3 : 0.5) * (fear - 0.45) * 1.8);
   }
 
   /** Out of breath, or cold enough to hear it. At rest and warm, nobody listens to themselves. */
@@ -396,7 +411,7 @@ export class OwnSounds implements GameSystem {
         this.pulseIn = 0.95;
         this.play('pulse_on', 0.8);
       }
-    } else this.pulseIn = 0;
+    } else this.dread(dt, aboard);
     this.stream(services, dt);
   }
 

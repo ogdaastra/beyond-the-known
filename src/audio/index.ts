@@ -6,6 +6,8 @@ export { MachineVoices } from './machine-voices';
 export { OwnSounds } from './own-sounds';
 export { Space } from './space';
 export { RoomsVoice, type Rooms } from './rooms-voice';
+export { Dread, type Surrounds } from './dread';
+export { chances, Waters } from './waters';
 export { UnderVoice } from './under-voice';
 export { Music } from './music';
 export { MusicDirector } from './music-director';

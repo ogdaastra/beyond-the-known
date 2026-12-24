@@ -3,12 +3,12 @@ import { hush } from './layer';
 import type { Note, Piece } from './music-moods';
 
 /** Enough for everything here, and light enough to keep a long piece small. */
-const RATE = 32000;
+export const RATE = 32000;
 /** The hall goes on for this long after the last note. */
-const TAIL = 3.2;
+export const TAIL = 3.2;
 
 /** A tall, soft hall. Stone a long way off, rather than a concert stage. */
-function hall(context: BaseAudioContext): AudioBuffer {
+export function hall(context: BaseAudioContext): AudioBuffer {
   const length = Math.floor(context.sampleRate * TAIL);
   const buffer = context.createBuffer(2, length, context.sampleRate);
   for (const side of [0, 1]) {

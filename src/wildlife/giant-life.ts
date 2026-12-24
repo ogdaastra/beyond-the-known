@@ -10,6 +10,7 @@ import {
   type CreatureDefinition,
   type GameServices,
   type GameSystem,
+  type Looming,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -18,6 +19,7 @@ import { Cast, type Part } from './cast';
 import { Cleftjaw } from './cleftjaw';
 import { burrowLook, giantLooks, HEAD_UP, LEGS, TALL, type GiantHabit } from './giant-bodies';
 import type { Herd, Look } from './herd';
+import { Hail } from './hail';
 import { Hoopback } from './hoopback';
 import { chance, flat } from './land';
 import type { LivingSea, Senses } from './living-sea';
@@ -42,12 +44,24 @@ const reach: Readonly<Record<GiantHabit, number>> = {
   rears_up: 13,
   breathes_slowly: 34,
 };
+/** Closer than this a gentle one no longer calls to its own kind. */
+const CALLS = 62;
 /** How many of them share one round, spread evenly along it. */
 const WALKERS = 3;
 const FLIERS = 2;
 /** Further off than this nothing of it is drawn. */
 const SEEN = 125;
 const MINDS = { haunts_walls: 130, rears_up: 60 } as const;
+/** Metres at which the water round each begins to go quiet, and at which it can't get any quieter. */
+const HUSH = {
+  walks_shelf: [58, 24],
+  soars_under: [56, 22],
+  breathes_slowly: [44, 17],
+  haunts_walls: [60, 28],
+  rears_up: [15, 8],
+} as const satisfies Record<GiantHabit, Looming['hush']>;
+/** How far everything small gets out of the way of a roar, in metres. */
+const CLEARED = 34;
 /** Within this many metres, a kind that keeps its ground is something to worry about. */
 const THREAT = { haunts_walls: 60, rears_up: 14 } as const;
 const jaw: readonly Part[] = [
@@ -125,6 +139,7 @@ export class GiantLife implements GameSystem {
   private readonly shove: Point = [0, 0, 0];
   private readonly spot: Point = [0, 0, 0];
   private readonly last = new Map<string, number>();
+  private readonly hails = new Map<object, Hail>();
   private shading = false;
   private readonly shade: [Point, Point, Point] = [
     [0, 0, 0],
@@ -156,6 +171,7 @@ export class GiantLife implements GameSystem {
     this.off.push(
       bus.on('save:loaded', () => {
         for (const one of [...this.hoopbacks, ...this.stoops, ...this.cleftjaws]) one.reset();
+        for (const hail of this.hails.values()) hail.reset();
         this.shove.fill(0);
       }),
     );
@@ -208,6 +224,42 @@ export class GiantLife implements GameSystem {
       if (level > most && apart(at, position) < THREAT[habit]) most = level;
     }
     return most;
+  }
+
+  /** All of them that are near enough to be felt, for the ear. */
+  get looming(): readonly Looming[] {
+    const { position } = this.sea.visitor;
+    const all: Looming[] = [];
+    const add = (one: object, habit: GiantHabit, at: Vec3, far: number) => {
+      const hush = HUSH[habit];
+      if (far > hush[0] * 1.5) return;
+      const mood = this.hails.get(one)?.spoken ? 'spent' : 'calm';
+      all.push({ at, far, hush, mood, minds: false });
+    };
+    for (const one of this.hoopbacks) add(one, 'walks_shelf', one.position, one.far);
+    for (const one of this.overcasts) add(one, 'soars_under', one.position, one.far);
+    if (this.underhill)
+      add(this.underhill, 'breathes_slowly', this.underhill.nose, this.underhill.far);
+    for (const { temper, rover, far } of this.stoops)
+      if (far < HUSH.haunts_walls[0] * 1.5)
+        all.push({
+          ...{ at: rover.position, far, hush: HUSH.haunts_walls, mood: temper.mood, minds: true },
+        });
+    for (const { temper, head, seated } of this.cleftjaws) {
+      const far = seated ? apart(head, position) : Infinity;
+      if (far < HUSH.rears_up[0] * 1.5)
+        all.push({ at: head, far, hush: HUSH.rears_up, mood: temper.mood, minds: true });
+    }
+    return all;
+  }
+
+  /** Where the large ones are, or have their ground. */
+  get dens(): readonly Vec3[] {
+    return [
+      ...this.stoops.map(({ home }) => home),
+      ...this.hoopbacks.map(({ position }) => position),
+      ...this.overcasts.map(({ position }) => position),
+    ];
   }
 
   /** Metres to the nearest of those that mean no harm. */
@@ -265,6 +317,35 @@ export class GiantLife implements GameSystem {
     cast.end();
   }
 
+  /** Everything small is gone before one of these is there, and it speaks only from close by. */
+  private greet(cast: Cast<GiantHabit>, one: object, roar: string, near: number, at: Vec3): void {
+    const { far } = one as { far: number };
+    let hail = this.hails.get(one);
+    if (!hail) this.hails.set(one, (hail = new Hail(48, near)));
+    const news = hail.meet(far, cast.time.value);
+    if (news === 'comes') this.alarm(at, 52);
+    if (news === 'roars') this.roar(cast, roar, at, 2.4);
+  }
+
+  private alarm([x, y, z]: Vec3, metres: number): void {
+    this.services?.bus.emit('wildlife:alarm', { position: [x, y, z], metres });
+  }
+
+  /** It can be felt as well: a push in the chest, and whatever lies on the bed gets up. */
+  private roar(cast: Cast<GiantHabit>, name: string, at: Vec3, hard: number): void {
+    const { shove, sea } = this;
+    const { visitor } = sea;
+    cast.sing(name, at, 30);
+    this.alarm(at, CLEARED);
+    const far = max(1, apart(at, visitor.position));
+    if (far < CLEARED)
+      for (const k of [0, 1, 2] as const)
+        shove[k] += ((visitor.position[k] - at[k]) / far) * hard * (1 - far / CLEARED);
+    const [x, y, z] = visitor.position;
+    const bed = sea.floor(x, z, y);
+    if (bed !== null && y - bed < 9) this.puff([x, bed, z], 7, 2.2, 0.5, 6);
+  }
+
   /** Everything small gives way to these. */
   private tell(balls: readonly Ball[], hunts: boolean): void {
     for (const { at, girth } of balls)
@@ -296,7 +377,9 @@ export class GiantLife implements GameSystem {
         cast.sing('hoop_step', foot, 90);
         if (far < 60) this.puff(foot, 7, 0.75, 0.9);
       }
-      if (this.due(`hoop ${String(i)}`, 58)) cast.sing('hoop_call', p, 100);
+      this.greet(cast, one, 'hoop_roar', 15, p);
+      // Close by, there is nothing but its feet.
+      if (far > CALLS && this.due(`hoop ${String(i)}`, 58)) cast.sing('hoop_call', p, 100);
       if (far < 70) this.tell(balls, false);
       if (!mesh.visible) return;
       pose(mesh.matrix.elements, 0, p, 0, nose[0], nose[1], nose[2], 1);
@@ -342,7 +425,8 @@ export class GiantLife implements GameSystem {
       one.update(sea, dt, hour, cast.eye);
       const { far, position: p } = one;
       if (far === Infinity || !herd) return;
-      if (this.due(`over ${String(i)}`, 74)) cast.sing('over_call', p, 120);
+      this.greet(cast, one, 'over_roar', 15, p);
+      if (far > CALLS && this.due(`over ${String(i)}`, 74)) cast.sing('over_call', p, 120);
       if (far < 80) this.tell(one.balls, false);
       if (!over || far < over.far) over = one;
       if (far > SEEN) return;
@@ -386,7 +470,8 @@ export class GiantLife implements GameSystem {
     const { far, spine: joints, balls, act } = one;
     mesh.visible = far < SEEN;
     if (far === Infinity) return;
-    const nose = joints[0] ?? [0, 0, 0];
+    const { nose } = one;
+    this.greet(cast, one, 'under_groan', 13, nose);
     if (act === 'out') {
       cast.sing('under_breath', nose, 100);
       if (far < 50) {
@@ -434,7 +519,8 @@ export class GiantLife implements GameSystem {
     const { stage, notice, eased, act } = temper;
     this.attention.consider(this.names.get(habit) ?? '', stage, notice, eased);
     const voice = habit === 'rears_up' ? 'cleft' : 'stoop';
-    if (act === 'sign') cast.sing(`${voice}_warn`, at, 18);
+    if (temper.roars) this.roar(cast, `${voice}_roar`, at, habit === 'rears_up' ? 2.2 : 4);
+    else if (act === 'sign') cast.sing(`${voice}_warn`, at, 18);
     if (act === 'rush') {
       cast.sing(`${voice}_rush`, at, 8);
       this.services?.bus.emit('wildlife:alarm', { position: [at[0], at[1], at[2]], metres: 20 });
@@ -457,7 +543,10 @@ export class GiantLife implements GameSystem {
       const { rover, temper, spine: joints, balls } = one;
       const { position: p } = rover;
       this.mind(cast, 'haunts_walls', temper, p);
-      if (mood === 'calm' && temper.mood === 'wary') cast.sing('stoop_far', p, 60);
+      if (mood === 'calm' && temper.mood === 'wary') {
+        cast.sing('stoop_far', p, 60);
+        this.alarm(p, 45);
+      }
       if (temper.act === 'strike') this.strike(p, 10);
       this.tell(balls, true);
       if (one.far > SEEN) continue;

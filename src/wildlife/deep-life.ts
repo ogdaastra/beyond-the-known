@@ -4,6 +4,7 @@ import {
   type CreatureDefinition,
   type GameServices,
   type GameSystem,
+  type Looming,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -15,6 +16,7 @@ import { deepLooks, FINGERS, LAMP, NECK, type DeepHabit } from './deep-bodies';
 import { Drove } from './drove';
 import { CHAMBERS, greatLook, LINKS, SPACING } from './great-body';
 import { GreatOne } from './great-one';
+import { Hail } from './hail';
 import type { Drawn } from './herd';
 import { chance, flat, type Footing, veer, type Walker } from './land';
 import { Latelight } from './latelight';
@@ -118,6 +120,7 @@ export class DeepLife implements GameSystem {
   private readonly giants: Fright[] = [];
   private readonly me: { position: Point; reach: number } = { position: [0, 0, 0], reach: 0 };
   private call: Call | null = null;
+  private readonly hail = new Hail(60, 24);
   private bar = -1;
   private readonly attention = new Attention('sea', (news) => {
     this.services?.bus.emit('wildlife:attention', news);
@@ -146,6 +149,7 @@ export class DeepLife implements GameSystem {
         this.call = null;
         this.bar = -1;
         this.great?.forget();
+        this.hail.reset();
         for (const one of [...this.latelights, ...this.cinderbacks]) one.reset();
       }),
       bus.on('puzzle:state-changed', ({ puzzle, state }) => {
@@ -217,6 +221,27 @@ export class DeepLife implements GameSystem {
     return most;
   }
 
+  /** All of them that are near enough to be felt, for the ear. */
+  get looming(): readonly Looming[] {
+    const { position } = this.sea.visitor;
+    const { great } = this;
+    const all: Looming[] = [];
+    if (great && great.far < 120)
+      all.push({
+        ...{ at: great.throat, far: great.far, hush: [78, 30], minds: false },
+        mood: this.hail.spoken ? 'spent' : 'calm',
+      });
+    for (const [list, hush] of [
+      [this.latelights, [22, 9]],
+      [this.cinderbacks, [34, 15]],
+    ] as const)
+      for (const { temper, home } of list) {
+        const far = apart(home, position);
+        if (far < hush[0] * 1.5) all.push({ at: home, far, hush, mood: temper.mood, minds: true });
+      }
+    return all;
+  }
+
   /** Whether anything on this ground is close enough to matter. */
   private near(habit: DeepHabit, at: Vec3): boolean {
     const eye = this.cast?.eye;
@@ -269,7 +294,13 @@ export class DeepLife implements GameSystem {
     const { call } = this;
     if (call && !call.answered && far < HEARD && seconds - call.at > 6 && this.due('echo', 240))
       cast.cue('sounding_echo', throat);
-    if (far < 32) cast.sing('great_passes', throat, 120);
+    // It does not talk over itself: never in the seconds after a call, nor in those before the next.
+    const since = seconds % deep.beat;
+    const held = since < 5.5 || since > deep.beat - 4 || great.mood !== 'round';
+    const news = this.hail.meet(far, cast.time.value, held);
+    if (news === 'comes') this.alarm(throat, 60);
+    if (news === 'roars') this.roar('great_sigh', throat, 2.6);
+    if (far < 32 && this.hail.spoken) cast.sing('great_passes', throat, 120);
     if (!giant.visible) return;
     spine.forEach((joint, i) => laid.skinSpine.value[i]?.fromArray(joint));
     sides.forEach((side, i) => laid.skinSides.value[i]?.fromArray(side));
@@ -485,6 +516,21 @@ export class DeepLife implements GameSystem {
     herd?.show(shown);
   }
 
+  private alarm([x, y, z]: Vec3, metres: number): void {
+    this.services?.bus.emit('wildlife:alarm', { position: [x, y, z], metres });
+  }
+
+  /** Heard, and felt: everybody small leaves, and the water gives a push. */
+  private roar(name: string, at: Vec3, hard: number): void {
+    const { shove, sea, cast } = this;
+    const { position } = sea.visitor;
+    cast?.sing(name, at, 30);
+    this.alarm(at, 30);
+    const far = max(1, apart(at, position));
+    for (const k of [0, 1, 2] as const)
+      shove[k] += ((position[k] - at[k]) / far) * hard * max(0, 1 - far / 34);
+  }
+
   /** Somebody has stayed too long. Once, and then they are let go. */
   private strike(from: Vec3, hard: number): void {
     const { shove, sea } = this;
@@ -503,7 +549,9 @@ export class DeepLife implements GameSystem {
       ...[temper.stage, temper.notice, temper.eased],
     );
     const voice = habit === 'lies_in_wait' ? 'latelight' : 'cinder';
-    if (temper.act === 'sign') cast.sing(`${voice}_warn`, at, 18);
+    if (temper.roars)
+      this.roar(habit === 'lies_in_wait' ? 'latelight_scream' : 'cinder_roar', at, 1.8);
+    if (temper.act === 'sign' && !temper.roars) cast.sing(`${voice}_warn`, at, 18);
     if (temper.act === 'rush') {
       cast.sing(`${voice}_rush`, at, 8);
       this.services?.bus.emit('wildlife:alarm', { position: [at[0], at[1], at[2]], metres: 18 });

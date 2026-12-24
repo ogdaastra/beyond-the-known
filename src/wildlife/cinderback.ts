@@ -18,7 +18,7 @@ const HEARS = 34;
 export class Cinderback {
   readonly walker = new Walker(-Infinity);
   readonly temper = new Temper({
-    ...{ notices: 16, ground: 8.5, warns: 5.4, signs: [1.5, 2.8, 3.8, 4.6] },
+    ...{ notices: 16, ground: 8.5, warns: 5.4, signs: [1.5, 2.8, 3.8, 4.6], roars: 3.8 },
     ...{ tries: 2.3, reach: 2.9, rests: 30 },
   });
   /** 0 is shut, and 1 has every plate up. */

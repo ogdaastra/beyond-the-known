@@ -10,7 +10,7 @@ import type { Passage, SoundLayer } from './layer';
 
 /** Where a sound is heard. `open` gives nothing back. */
 export type Place =
-  'open' | 'gully' | 'stone' | 'hall' | 'room' | 'cabin' | 'water' | 'flooded' | 'deeps';
+  'open' | 'gully' | 'stone' | 'hall' | 'room' | 'cabin' | 'water' | 'flooded' | 'cavern' | 'deeps';
 
 interface Echo {
   /** How long it takes to die away. */
@@ -29,6 +29,7 @@ const echoes: Record<Exclude<Place, 'open'>, Echo> = {
   cabin: { seconds: 0.16, wall: 0.003, dull: 0.7, level: 0.55 },
   water: { seconds: 1.3, wall: 0.012, dull: 0.93, level: 0.5 },
   flooded: { seconds: 2.6, wall: 0.024, dull: 0.9, level: 0.85 },
+  cavern: { seconds: 4.4, wall: 0.045, dull: 0.84, level: 1 },
   deeps: { seconds: 5.4, wall: 0.13, dull: 0.9, level: 0.9 },
 };
 
@@ -61,6 +62,7 @@ function answer(context: BaseAudioContext, { seconds, wall, dull }: Echo): Audio
 /** Metres looked for rock overhead, and to each side. */
 const ROOF = 15;
 const SIDE = 11;
+const CAVE = 24;
 const solid = ['static', 'terrain'] as const;
 const sides: readonly Vec3[] = [
   [1, 0, 0],
@@ -84,6 +86,7 @@ export interface Enclosures {
  * surface comes through dull.
  */
 export class Space implements GameSystem, SoundLayer, Passage {
+  readonly bus = 'near';
   readonly id = 'space';
   readonly order = SYSTEM_ORDER.audio + 1;
   place: Place = 'open';
@@ -179,7 +182,7 @@ export class Space implements GameSystem, SoundLayer, Passage {
     return this.enclosures.within(position) === this.room ? null : 560;
   }
 
-  pass(source: AudioNode, position?: Vec3, carry = 1): AudioNode {
+  pass(source: AudioNode, position?: Vec3, carry = 1, answer = 1): AudioNode {
     const { context: ctx, send, ear } = this;
     if (!ctx || !send) return source;
     let heard = source;
@@ -199,9 +202,14 @@ export class Space implements GameSystem, SoundLayer, Passage {
     // Rooms answer a sound beside them, not one that has already crossed a valley.
     const away = Math.hypot(position[0] - ear[0], position[1] - ear[1], position[2] - ear[2]);
     const share = ctx.createGain();
-    share.gain.value = (0.8 * carry) / Math.max(carry, away);
+    share.gain.value = (0.8 * answer * carry) / Math.max(carry, away);
     heard.connect(share).connect(send);
     return heard;
+  }
+
+  /** Rock over them, or all round. */
+  get closed(): boolean {
+    return ['stone', 'flooded', 'cavern', 'hall', 'deeps'].includes(this.place);
   }
 
   private look({ world, physics }: Pick<GameServices, 'world' | 'physics'>): Place {
@@ -213,12 +221,16 @@ export class Space implements GameSystem, SoundLayer, Passage {
     }
     this.room = this.enclosures.within(ear);
     if (this.room) return this.room === 'craft' ? 'cabin' : 'room';
-    if (physics.raycast(ear, [0, 1, 0], ROOF, solid)) return this.wet ? 'flooded' : 'stone';
+    const walls = (reach: number) =>
+      sides.reduce((sum, side) => sum + (physics.raycast(ear, side, reach, solid) ? 1 : 0), 0);
+    if (physics.raycast(ear, [0, 1, 0], ROOF, solid)) {
+      if (!this.wet) return 'stone';
+      // Under a ledge there is still the whole sea to one side. In a cave there isn't.
+      return walls(CAVE) > 2 ? 'cavern' : 'flooded';
+    }
     if (this.enclosures.vast?.(ear)) return this.wet ? 'deeps' : 'hall';
     if (this.wet) return 'water';
-    let walls = 0;
-    for (const side of sides) if (physics.raycast(ear, side, SIDE, solid)) walls++;
-    return walls > 2 ? 'gully' : 'open';
+    return walls(SIDE) > 2 ? 'gully' : 'open';
   }
 
   update(dt: number): void {

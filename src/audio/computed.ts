@@ -11,6 +11,7 @@ import { habitatSounds } from './habitat-sounds';
 import { harvestSounds } from './harvest-sounds';
 import { homeSounds } from './home-sounds';
 import { landSounds } from './land-sounds';
+import { darkSounds, roars } from './roars';
 import { shipSounds } from './ship-sounds';
 import { smallSounds } from './small-sounds';
 import { giantLifeSounds } from './giant-life-sounds';
@@ -21,6 +22,7 @@ import { soundingWorksSounds } from './sounding-works-sounds';
 import { stepSounds } from './step-sounds';
 import { toolSounds } from './tool-sounds';
 import { vehicleSounds } from './vehicle-sounds';
+import { waterSounds } from './water-sounds';
 import { weatherSounds } from './weather-sounds';
 import { wreckSounds } from './wreck-sounds';
 import { wildlifeSounds } from './wildlife-sounds';
@@ -32,6 +34,7 @@ export const computed: ReadonlyMap<AudioCueId, FieldSound> = new Map([
   ...habitatSounds,
   ...homeSounds,
   ...vehicleSounds,
+  ...waterSounds,
   ...weatherSounds,
   ...wreckSounds,
   ...bodySounds,
@@ -47,6 +50,8 @@ export const computed: ReadonlyMap<AudioCueId, FieldSound> = new Map([
   ...soundingLifeSounds,
   ...giantLifeSounds,
   ...openLifeSounds,
+  ...roars,
+  ...darkSounds,
   ...soundingWorksSounds,
   ...soundingDangerSounds,
   ...smallSounds,
