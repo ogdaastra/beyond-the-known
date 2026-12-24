@@ -192,6 +192,11 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
   shaft,
   airlock: () => passage(1.5),
   pod,
+  bell: () => [
+    ...pod(),
+    ...[-1, 1].map((side) => box([-0.6, 1.1, side * 1.35], [1.85, 1.3, 0.18])),
+    box([-0.6, 2.85, 0], [1.2, 0.25, 0.8]),
+  ],
   dock: () => [
     ...passage(1.5),
     { ...box([1.42, 1.1, 0], [0.07, 1.1, 0.82]), target: true },

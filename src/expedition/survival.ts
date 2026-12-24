@@ -7,6 +7,7 @@ import type {
   SurvivalMode,
   SurvivalService,
 } from '../contracts';
+import type { Bath } from './deep-currents';
 import type { Loadout } from './expedition';
 
 /** Metres of water the bare suit is made for. Deeper than anything it has to reach. */
@@ -101,11 +102,12 @@ export interface Surroundings {
 const SCALD = 2.1;
 
 /** What it feels like, in degrees. Instruments, frost and the loss of warmth all follow it. */
-export function feelsLike(at: Surroundings): number {
+export function feelsLike(at: Surroundings, bath?: Readonly<Bath>): number {
   if (at.inside) return at.inside === 'warm' ? INDOORS : COMFORT;
   if (at.depth > 0) {
     const spring = Math.max(0, 1 - at.vent / at.ventReach);
-    return Math.max(3, 13 - 0.3 * at.depth) + (at.vent < SCALD ? 45 : 24) * spring;
+    const water = Math.max(3, 13 - 0.3 * at.depth) + (bath?.degrees ?? 0);
+    return water + (at.vent < SCALD ? 45 : 24) * spring;
   }
   const { daylight, rain, wind } = at.sky;
   const open = at.roof ? 0.15 : 1;
@@ -161,6 +163,8 @@ export class Survival implements SurvivalService {
   rested = 0;
   temperature = 14;
   strain: Strain | null = null;
+  /** What the water round the explorer does besides being deep. Whatever makes it so writes it. */
+  readonly bath: Bath = { degrees: 0, scald: 0, brine: 0 };
   /** What was left behind, oldest first. */
   bags: Bag[] = [];
 
@@ -184,7 +188,8 @@ export class Survival implements SurvivalService {
     const { insulation, shielding } = this.loadout();
     this.rested = Math.max(0, this.rested - dt);
     const fresh = this.rested > 0;
-    this.temperature = feelsLike(at);
+    const { bath } = this;
+    this.temperature = feelsLike(at, bath);
     const short = COMFORT - this.temperature;
     if (short > 0) {
       const rate =
@@ -206,7 +211,13 @@ export class Survival implements SurvivalService {
     const harms: readonly (readonly [Strain, number])[] = [
       ['pressure', over > 0.5 ? (1 / 90 + over / 600) * (1 - shielding) : 0],
       ['air', at.airless ? 1 / 45 : 0],
-      ['heat', at.depth > 0 && at.vent < SCALD ? (1 - shielding) / 40 : 0],
+      // Brine burns as heat does, and the same layers keep it out.
+      [
+        'heat',
+        at.depth > 0
+          ? (1 - shielding) * ((at.vent < SCALD ? 1 : 0) / 40 + bath.scald / 40 + bath.brine / 22)
+          : 0,
+      ],
       ['cold', this.warmth <= 0 ? 1 / 100 : 0],
       ['thirst', this.water <= 0 ? 1 / 260 : 0],
       ['hunger', this.food <= 0 ? 1 / 340 : 0],

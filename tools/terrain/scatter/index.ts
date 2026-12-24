@@ -56,11 +56,11 @@ const hangs = ({ x, y, z }: Spot) =>
 
 function choose(
   land: Ground,
-  { suits, gap = 3, room = 0 }: Rule,
+  { suits, gap = 3, room = 0, bunch: [most, spread] = [1, 0] }: Rule,
   [cx, cz, r, n, below]: Zone,
   taken: Place[],
   seed: number,
-): Spot[] {
+): { spot: Spot; beside: boolean }[] {
   const found: { readonly spot: Spot; readonly worth: number }[] = [];
   for (let z = cz - r; z <= cz + r; z += 1.5)
     for (let x = cx - r; x <= cx + r; x += 1.5) {
@@ -73,15 +73,22 @@ function choose(
       if (spot && fit > 0.06) found.push({ spot, worth: fit * (0.35 + roll(px, pz, seed + 1)) });
     }
   found.sort((a, b) => b.worth - a.worth);
-  const out: Spot[] = [];
-  for (const { spot } of found) {
-    if (out.length >= n) break;
-    if (out.some(({ x, z }) => Math.hypot(x - spot.x, z - spot.z) < gap)) continue;
+  const far = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
+  const out: { spot: Spot; beside: boolean }[] = [];
+  const take = (spot: Spot, beside: boolean): boolean => {
     const clash = ([x, y, z, clear]: Place) =>
       Math.hypot(x - spot.x, z - spot.z) < Math.max(clear, room) && !(Math.abs(y - spot.y) > 4);
-    if (taken.some(clash)) continue;
-    out.push(spot);
+    if (out.length >= n || taken.some(clash)) return false;
+    out.push({ spot, beside });
     taken.push([spot.x, spot.y, spot.z, Math.max(1.9, room)]);
+    return true;
+  };
+  for (const { spot } of found) {
+    if (out.length >= n) break;
+    if (out.some((one) => far(one.spot, spot) < gap) || !take(spot, false)) continue;
+    let more = Math.round((most - 1) * (0.55 + 0.6 * roll(spot.x, spot.z, seed + 2)));
+    for (const { spot: next } of found)
+      if (more > 0 && far(next, spot) < spread && take(next, true)) more--;
   }
   return out;
 }
@@ -89,7 +96,9 @@ function choose(
 const land = await readLand();
 const taken = reserved();
 const look = process.argv.includes('--look');
-const files = list('deposits').map((file) => ({
+// A kind draws its luck from its place in this list, so what was added last stays last.
+const last = 'sounding.json';
+const files = [...list('deposits').filter((file) => file !== last), last].map((file) => ({
   file,
   deposits: read(`deposits/${file}`) as Deposit[],
 }));
@@ -98,7 +107,7 @@ const wanted = new Map(
   everything.map(({ id, sites }) => [id, materials[id]?.city ?? sites.length]),
 );
 /** One round over every kind. What is further out comes last, so that it moves nothing nearer. */
-function settle(which: 'zones' | 'beyond'): void {
+function settle(which: 'zones' | 'beyond' | 'sounding'): void {
   for (const [i, deposit] of everything.entries()) {
     const rule = materials[deposit.id];
     if (!rule) continue;
@@ -108,18 +117,24 @@ function settle(which: 'zones' | 'beyond'): void {
     for (const zone of rule[which] ?? []) {
       const spots = choose(land, rule, zone, taken, 17 * (i + 1));
       if (spots.length < zone[3]) short.push(`${spots.length}/${zone[3]} at ${zone[0]},${zone[1]}`);
-      for (const { x, z, roofed, y } of spots) {
-        const scale = round(size[0] + (size[1] - size[0]) * roll(x, z, 3), 100);
+      for (const { spot, beside } of spots) {
+        const { x, z, roofed, y } = spot;
+        // What lies round the first of a bunch is smaller than it is.
+        const share = rule.bunch
+          ? (beside ? 0.45 : 0.6) * roll(x, z, 3) + (beside ? 0 : 0.4)
+          : roll(x, z, 3);
+        const scale = round(size[0] + (size[1] - size[0]) * share, 100);
         sites.push(roofed ? [x, z, scale, round(y + 1.8)] : [x, z, scale]);
       }
     }
     if (short.length) console.log(`${deposit.id}: ${short.join(', ')}`);
-    if (which === 'beyond') deposit.sites = [...deposit.sites, ...sites];
+    if (which !== 'zones') deposit.sites = [...deposit.sites, ...sites];
     else deposit.sites = [...sites, ...(city === undefined ? [] : deposit.sites.slice(city))];
   }
 }
 settle('zones');
 settle('beyond');
+settle('sounding');
 for (const { id, sites } of everything) {
   const less = (wanted.get(id) ?? 0) - sites.length;
   if (materials[id] && less > 0) console.log(`  ${id} IS ${less} SHORT`);

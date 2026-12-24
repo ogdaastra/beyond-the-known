@@ -522,7 +522,7 @@ export const itemEffectsSchema = z
     /** How slowly warmth is lost. 2 keeps it for twice as long. */
     insulation: factor,
     /** Metres of water added to what the suit is rated for. */
-    ratedMetres: z.number().positive().max(400),
+    ratedMetres: z.number().positive().max(1000),
     /** Turns aside this much of the harm from heat, fumes and pressure. */
     shielding: z.number().positive().max(1),
     /** How much of the wearer animals still hear and see. Lower is better. */
@@ -591,7 +591,8 @@ export const itemDefinitionSchema = z
     /** Used up from the pack. Each is a fraction of the full amount. */
     use: z
       .object({
-        breath: z.number().min(0).max(1),
+        /** What does not fit in the lungs at once is breathed after that, from what is in the hand. */
+        breath: z.number().min(0).max(4),
         charge: z.number().min(0).max(1),
         warmth: z.number().min(0).max(1),
         /** Condition of the explorer and the suit. */
@@ -743,6 +744,8 @@ export const moduleDefinitionSchema = z
     cell: z.number().min(0).max(500).default(0),
     /** Storage spaces it adds to its habitat. */
     spaces: z.number().int().min(0).max(40).default(0),
+    /** Metres of water that it can be set down in. */
+    depth: z.number().positive().max(1000).default(90),
     /** Works only this close to one kind of gathering site. */
     beside: z
       .object({ deposit: stableIdSchema, metres: z.number().positive().max(20) })

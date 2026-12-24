@@ -21,12 +21,17 @@ import {
   showAt,
   weave,
 } from './habitat-furniture';
-import { hub, rotor } from './habitat-outposts';
+import { bellHub, hub, rotor } from './habitat-outposts';
 import type { Habitats, Home, Piece } from './habitats';
 import { FLOWERS, lampColours } from './home-life';
 
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
+/** From where the blades of a turbine turn to the top of a bell, where the same ones lie flat. */
+const upright = new Matrix4()
+  .makeRotationZ(Math.PI / 2)
+  .setPosition(...bellHub)
+  .multiply(new Matrix4().makeTranslation(-hub[0], -hub[1], -hub[2]));
 /** Every rug is woven in a colour of its own. */
 const wools = [0xb4502e, 0x3d6a70, 0x8a7a3a, 0x7a4a5a, 0x4a6a48] as const;
 
@@ -136,7 +141,10 @@ export class Dressing {
     this.clear();
     const of = (shape: string) =>
       pieces.filter((piece) => this.habitats.module(piece.module).shape === shape);
-    this.turbines = of('turbine').map((piece) => this.stand(piece));
+    this.turbines = [
+      ...of('turbine').map((piece) => this.stand(piece)),
+      ...of('bell').map((piece) => this.stand(piece).multiply(upright)),
+    ];
     this.rotors = this.many(
       'habitat-rotors',
       this.shapes.get('rotor', rotor),

@@ -1,0 +1,72 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_draught_suit",
+    "name": "Draught suit",
+    "category": "equipment",
+    "description": "Ribs of spar that lean with the water and not against it. The floor of the great trench is where it starts to be of use.",
+    "stack": 1,
+    "icon": "draught_suit",
+    "tint": "#9fd0e6",
+    "equipment": {
+      "slot": "body",
+      "effects": {
+        "ratedMetres": 532,
+        "shielding": 0.75,
+        "insulation": 2.4
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_kiln_suit",
+    "name": "Kiln suit",
+    "category": "equipment",
+    "description": "Bladder skin over glass hair over hangwood. Heat gets through one of them, and brine through another. Nothing gets through all three.",
+    "stack": 1,
+    "icon": "kiln_suit",
+    "tint": "#e6a850",
+    "equipment": {
+      "slot": "body",
+      "effects": {
+        "ratedMetres": 662,
+        "shielding": 0.92,
+        "insulation": 2.8
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_still_suit",
+    "name": "Still suit",
+    "category": "equipment",
+    "description": "Plates of peacock ore, jointed with salt that no weight can crush. It is very quiet inside.",
+    "stack": 1,
+    "icon": "still_suit",
+    "tint": "#5fc4c0",
+    "equipment": {
+      "slot": "body",
+      "effects": {
+        "ratedMetres": 792,
+        "shielding": 0.94,
+        "insulation": 4
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_vigil_lamp",
+    "name": "Vigil lamp",
+    "category": "equipment",
+    "description": "Three slow pearls in a ring, each of them lit by the other two. It was dark down there for a long time, and now it is not.",
+    "stack": 1,
+    "icon": "lamp",
+    "tint": "#d6e0fa",
+    "equipment": {
+      "slot": "belt",
+      "effects": {
+        "lampMetres": 108
+      }
+    }
+  }
+]

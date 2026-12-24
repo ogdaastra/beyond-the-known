@@ -1,4 +1,5 @@
 import { materialShapes } from './material-icons';
+import { soundingShapes } from './sounding-icons';
 
 /**
  * Small two-tone drawings on a 24 unit grid. `a` is the item's own tint, `b` its lit side,
@@ -9,6 +10,7 @@ type Shape = readonly [Tone, string];
 
 const shapes: Readonly<Record<string, readonly Shape[]>> = {
   ...materialShapes,
+  ...soundingShapes,
   assembler: [
     ['c', 'M3 9 15 6 17 11 5 14Z'],
     ['a', 'M3 9 15 6 15.800 8 4 11Z'],

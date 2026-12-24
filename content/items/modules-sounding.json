@@ -1,0 +1,72 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_draught_frame",
+    "name": "Draught frame",
+    "category": "equipment",
+    "description": "Ribs of spar that lean into the load, laced together with hangwood. The wings creak all the way down, and that is all they do.",
+    "stack": 1,
+    "icon": "draught_frame",
+    "tint": "#9fd0e6",
+    "fits": {
+      "vehicle": "manta",
+      "effects": {
+        "depthMetres": 530,
+        "speed": 0.92,
+        "wear": 0.8
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_still_frame",
+    "name": "Still frame",
+    "category": "equipment",
+    "description": "Peacock plate over the whole hull, with salt in the joints. It is slow to get going, and there is nowhere that it cannot go.",
+    "stack": 1,
+    "icon": "still_frame",
+    "tint": "#5fc4c0",
+    "fits": {
+      "vehicle": "manta",
+      "effects": {
+        "depthMetres": 790,
+        "speed": 0.88,
+        "wear": 0.65
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_draught_brace",
+    "name": "Draught brace",
+    "category": "equipment",
+    "description": "Garnet packed into the ring round the sphere, and spars down both legs. It walks as if it had thought about each step.",
+    "stack": 1,
+    "icon": "deep_frame",
+    "tint": "#b8324c",
+    "fits": {
+      "vehicle": "atlas",
+      "effects": {
+        "depthMetres": 390,
+        "speed": 0.95
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_still_brace",
+    "name": "Still brace",
+    "category": "equipment",
+    "description": "Every joint is seated in brine rose, under plates of peacock ore. It could stand on the floor of the world and wait there.",
+    "stack": 1,
+    "icon": "deep_frame",
+    "tint": "#5fc4c0",
+    "fits": {
+      "vehicle": "atlas",
+      "effects": {
+        "depthMetres": 650,
+        "speed": 0.92
+      }
+    }
+  }
+]

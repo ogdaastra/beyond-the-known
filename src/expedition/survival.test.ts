@@ -132,6 +132,43 @@ describe('deep water', () => {
   });
 });
 
+describe('water that is not like the rest', () => {
+  const at = { ...land, depth: 24 };
+  const worn = (shielding: number) => make('expedition', { ratedMetres: 700, shielding });
+
+  it('is warmer or colder by as much as it is told', () => {
+    const plain = feelsLike(at);
+    const like = (degrees: number) => feelsLike(at, { degrees, scald: 0, brine: 0 });
+    expect(like(9)).toBeCloseTo(plain + 9);
+    expect(like(-6)).toBeLessThan(plain);
+  });
+
+  it.each(['scald', 'brine'] as const)('harms by %s, and less through a better suit', (kind) => {
+    const seconds = [0, 0.75, 0.94].map((shielding) => {
+      const survival = worn(shielding);
+      survival.bath[kind] = 1;
+      survival.step(1, at);
+      expect(survival.strain).toBe('heat');
+      return until(survival, at, () => survival.condition === 0);
+    });
+    const [bare = 0, first = 0, last = 0] = seconds;
+    // Nobody is gone before they could have swum out of it.
+    expect(bare).toBeGreaterThan(15);
+    expect(first).toBeGreaterThan(bare * 2);
+    expect(last).toBeGreaterThan(first * 2);
+  });
+
+  it('is only what it was told last, and nothing once that is over', () => {
+    const survival = worn(0);
+    survival.bath.scald = 5;
+    survival.step(1, at);
+    expect(survival.condition).toBeLessThan(1);
+    survival.bath.scald = 0;
+    survival.step(1, at);
+    expect(survival.strain).not.toBe('heat');
+  });
+});
+
 describe('food and water', () => {
   it('only matter in the mode that asks for them', () => {
     const survival = make();

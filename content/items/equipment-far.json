@@ -22,7 +22,7 @@
     "id": "itm_fathom_suit",
     "name": "Fathom suit",
     "category": "equipment",
-    "description": "Every joint turns on a fathom stone, and every seam is packed with tallow. There is no water here that is too deep for it.",
+    "description": "Every joint turns on a fathom stone, and every seam is packed with tallow. The floor of the great trench is as far as it goes.",
     "stack": 1,
     "icon": "fathom_suit",
     "tint": "#7e8fd0",

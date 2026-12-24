@@ -1,0 +1,122 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "rcp_draught_frame",
+    "result": {
+      "item": "itm_draught_frame",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_leaning_spar",
+        "count": 6
+      },
+      {
+        "item": "itm_hangwood",
+        "count": 4
+      },
+      {
+        "item": "itm_winnowed_garnet",
+        "count": 3
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 2
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 7,
+    "power": 14,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_still_frame",
+    "result": {
+      "item": "itm_still_frame",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_peacock_ore",
+        "count": 6
+      },
+      {
+        "item": "itm_brine_rose",
+        "count": 4
+      },
+      {
+        "item": "itm_kiln_hair",
+        "count": 3
+      },
+      {
+        "item": "itm_hangwood",
+        "count": 2
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 7.5,
+    "power": 18,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_draught_brace",
+    "result": {
+      "item": "itm_draught_brace",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_winnowed_garnet",
+        "count": 6
+      },
+      {
+        "item": "itm_leaning_spar",
+        "count": 4
+      },
+      {
+        "item": "itm_sand_lace",
+        "count": 3
+      },
+      {
+        "item": "itm_dense_plate",
+        "count": 3
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 7,
+    "power": 14,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_still_brace",
+    "result": {
+      "item": "itm_still_brace",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_peacock_ore",
+        "count": 6
+      },
+      {
+        "item": "itm_brine_rose",
+        "count": 4
+      },
+      {
+        "item": "itm_dense_plate",
+        "count": 4
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 2
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 7.5,
+    "power": 18,
+    "unlock": "materials"
+  }
+]

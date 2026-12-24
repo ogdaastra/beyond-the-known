@@ -4818,8 +4818,11 @@ const seen = [
   'itm_lamp_crown',
   'itm_twin_jets',
 ];
+/** Every frame made for the deep goes on over the same ribs and rings. */
+const frames = ['itm_deep_frame', 'itm_draught_brace', 'itm_still_brace'];
 /** Shared by every Atlas that wears the same things, and kept until everything is let go. */
-export function atlasOutfit(has: (item: string) => boolean): Outfit {
+export function atlasOutfit(fitted: (item: string) => boolean): Outfit {
+  const has = (item: string) => (item === 'itm_deep_frame' ? frames.some(fitted) : fitted(item));
   const key = seen.filter(has).join();
   let found = outfits.get(key);
   if (!found) {
