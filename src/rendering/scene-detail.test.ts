@@ -1,5 +1,7 @@
 import {
   BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
   Color,
   Frustum,
   InstancedMesh,
@@ -7,9 +9,12 @@ import {
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
+  Sphere,
   SphereGeometry,
+  Vector3,
 } from 'three';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import type { Part } from '../contracts';
 import { SORTED, createSceneDetail, type Sea } from './scene-detail';
 import { triangles } from './simplify';
 
@@ -135,4 +140,53 @@ it('leaves out what the water hides, but nothing that stands above it', () => {
   expect(shown(walking, -60, -240)).toBe(false);
   expect(shown(walking, 0, -240)).toBe(true);
   expect(shown(walking, -12, -30, true)).toBe(false);
+});
+
+it('draws only the parts of a shape that are in view, each as simply as its distance allows', () => {
+  const { camera, frustum, detail } = setup();
+  const shape = new BufferGeometry();
+  shape.setAttribute('position', new BufferAttribute(new Float32Array(9), 3));
+  shape.setIndex(new BufferAttribute(new Uint16Array(60), 1));
+  shape.boundingSphere = new Sphere(new Vector3(), 2000);
+  const part = (z: number, start: number): Part => ({
+    center: [0, 0, z],
+    radius: 5,
+    finest: { start, count: 12 },
+    simpler: [{ start: 36 + start / 2, count: 6, error: 0.2 }],
+  });
+  shape.userData['parts'] = [part(-900, 0), part(40, 12), part(-20, 24)];
+  shape.setDrawRange(0, 36);
+  const mesh = new Mesh(shape, new MeshBasicMaterial());
+  detail.register(mesh);
+  const drawElements = vi.fn();
+  const renderer = {
+    info: { update: vi.fn() },
+    getContext: () => ({ drawElements, TRIANGLES: 4, UNSIGNED_SHORT: 5 }),
+  };
+  const draw = () => {
+    drawElements.mockClear();
+    detail.begin(camera, 1080, null);
+    const shown = mesh.intersectsFrustum(frustum);
+    const first = { ...shape.drawRange };
+    (mesh as unknown as { onAfterRender(by: unknown): void }).onAfterRender(renderer);
+    detail.end();
+    // Between drawings it is whole.
+    expect(shape.drawRange).toEqual({ start: 0, count: 36 });
+    return {
+      shown,
+      first,
+      rest: drawElements.mock.calls.map((call: number[]) => [call[1], call[3]]),
+    };
+  };
+  // The nearest first, as it is. The furthest is simpler. The third is behind the eye.
+  expect(draw()).toEqual({ shown: true, first: { start: 24, count: 12 }, rest: [[6, 72]] });
+  mesh.position.z = 3000;
+  mesh.updateMatrixWorld();
+  expect(draw().shown).toBe(false);
+  // From afar, parts that follow on from each other are drawn in one go.
+  mesh.position.z = -700;
+  mesh.updateMatrixWorld();
+  expect(draw()).toEqual({ shown: true, first: { start: 36, count: 18 }, rest: [] });
+  detail.remove(mesh);
+  expect(Object.hasOwn(mesh, 'onAfterRender')).toBe(false);
 });
