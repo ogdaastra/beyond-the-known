@@ -36,9 +36,23 @@ const labels: Record<InputAction, string> = {
   quiet: 'Quiet motors',
   outside_view: 'See your vehicle from outside',
   horn: 'Sound the horn',
+  glance: 'Check your wrist',
   pause: 'Pause',
   debug_menu: 'Debug menu',
 };
+
+/** A dialog of somebody else's that has room for this menu at its side. */
+export interface MenuFrame {
+  readonly dialog: HTMLDialogElement;
+  /** Always in view, for the menu itself. */
+  readonly rail: HTMLElement;
+  /** In view while one of the menu's pages is open. */
+  readonly page: HTMLElement;
+  /** Open it and stop the game. False when it cannot. `released` is a pointer lost just before. */
+  pause(released: boolean): boolean;
+  close(): void;
+  watch(watcher: { opened(): void; closed(): void; turned(): void }): void;
+}
 
 export function createPauseMenu(
   root: HTMLElement,
@@ -49,6 +63,8 @@ export function createPauseMenu(
     chapters: () => ReturnType<typeof recordedChapters>;
     difficulty?: Difficulty;
   },
+  /** Asked for once, when the game starts. Without one the menu has a dialog of its own. */
+  within: () => MenuFrame | undefined = () => undefined,
 ): GameSystem {
   const offerHints = !!story;
   const opener = document.createElement('button');
@@ -58,9 +74,9 @@ export function createPauseMenu(
   opener.dataset['gameInput'] = '';
   opener.setAttribute('aria-label', 'Pause');
   opener.setAttribute('aria-haspopup', 'dialog');
-  const dialog = document.createElement('dialog');
+  let dialog = document.createElement('dialog');
   dialog.className = 'pause-menu';
-  const layers = new Layers(dialog);
+  let layers = new Layers(dialog);
   const controller = new AbortController();
   const signal = controller.signal;
   const home = document.createElement('section');
@@ -101,7 +117,6 @@ export function createPauseMenu(
   const brand = document.createElement('div');
   brand.className = 'menu-brand';
   brand.textContent = 'Beyond the Known';
-  dialog.append(brand, ...views);
   const instructions = document.createElement('p');
   instructions.setAttribute('role', 'status');
   const rows = document.createElement('div');
@@ -113,12 +128,29 @@ export function createPauseMenu(
   const refreshers: (() => void)[] = [];
   let finish = () => {};
   let closeJournal = () => {};
+  /** Put away whatever page is open, for another one or for none. */
+  let leave = () => {};
 
   return {
     id: 'pause-menu',
     order: SYSTEM_ORDER.ui,
     init(services) {
       const { input, bus, clock, persistence } = services;
+      const frame = within();
+      if (frame) {
+        ({ dialog } = frame);
+        layers = new Layers(dialog, frame.page);
+        home.hidden = false;
+        // What it is called is what it does. Beside a pack it is only one of the menus.
+        const heading = home.querySelector('h2');
+        heading?.setAttribute('aria-label', 'Paused');
+        if (heading) heading.textContent = 'Menu';
+        frame.rail.append(home);
+        frame.page.append(options, keys, journal);
+      } else dialog.append(brand, ...views);
+      /** Opened for one page, which is then all that there is to go back to. */
+      let direct = false;
+      let called = false;
       const refresh = () => {
         settings.apply(services, root);
         for (const update of refreshers) update();
@@ -208,19 +240,28 @@ export function createPauseMenu(
           cancelCapture();
           return;
         }
+        if (frame && layers.depth < (direct ? 2 : 1)) {
+          frame.close();
+          return;
+        }
         closeJournal();
         layers.back();
         placeGoal();
         if (!dialog.open) finish();
       }
-      const resume = button('Resume', back);
+      const resume = button('Resume', () => {
+        if (frame) frame.close();
+        else back();
+      });
       resume.setAttribute('data-focus', '');
       const configure = button('Settings', () => {
         // The title screen or another save may have changed what this page shows.
         for (const update of refreshers) update();
+        if (frame) leave();
         layers.push(options, configure);
       });
       const bindings = button('Key bindings', () => {
+        if (frame) leave();
         layers.push(keys, bindings);
       });
       // Keep the live region mounted while successful submissions rebuild the pages.
@@ -270,6 +311,7 @@ export function createPauseMenu(
         if (!journal.hidden) bus.emit('journal:closed', {});
       };
       const browse = button('Journal', () => {
+        if (frame) leave();
         showJournal(browse);
       });
       const close = button('Back', back);
@@ -287,7 +329,7 @@ export function createPauseMenu(
       menuAction(configure, 'settings');
       menuAction(bindings, 'keys');
       menuAction(browse, 'journal');
-      home.append(resume, configure, bindings, browse);
+      home.append(resume, browse, configure, bindings);
       if (story) {
         const replay = button('Replay opening', story.playOpening);
         menuAction(replay, 'replay');
@@ -436,38 +478,74 @@ export function createPauseMenu(
         view.querySelector('input, .binding button')?.setAttribute('data-focus', '');
       }
       persistence.register(settings.provider(refresh));
-      root.append(opener, dialog);
+      root.append(opener);
+      if (!frame) root.append(dialog);
 
-      function open(withJournal = false, releasedPointer = false) {
-        if (dialog.open || root.querySelector('dialog[open]')) return;
-        previouslyPaused = clock.paused;
-        relock = input.pointerLocked || releasedPointer;
+      function dress() {
         look.textContent = relock
           ? 'Resuming will return to mouse look.'
           : 'Click the view after resuming to look around.';
         look.hidden = !offerHints;
+        saves = root.querySelector<HTMLDetailsElement>(':scope > .save-controls');
+        if (saves) home.insertBefore(saves, context);
+      }
+      function undress() {
+        if (!saves) return;
+        saves.open = false;
+        root.append(saves);
+        saves = null;
+      }
+      function open(withJournal = false, releasedPointer = false) {
+        if (dialog.open || root.querySelector('dialog[open]')) return;
+        relock = input.pointerLocked || releasedPointer;
+        if (frame) {
+          if (!frame.pause(releasedPointer)) return;
+          called = true;
+          direct = withJournal;
+          dialog.setAttribute('aria-labelledby', 'pause-title');
+          if (withJournal) showJournal(browse);
+          else resume.focus();
+          return;
+        }
+        previouslyPaused = clock.paused;
+        dress();
         if (document.pointerLockElement) document.exitPointerLock();
         if (!previouslyPaused) {
           clock.setPaused(true);
           bus.emit('engine:paused', { paused: true });
         }
-        saves = root.querySelector<HTMLDetailsElement>(':scope > .save-controls');
-        if (saves) home.insertBefore(saves, context);
         if (withJournal) showJournal(opener);
         else layers.push(home, opener);
       }
       finish = () => {
-        if (saves) {
-          saves.open = false;
-          root.append(saves);
-          saves = null;
-        }
+        undress();
         if (!previouslyPaused) {
           clock.setPaused(false);
           bus.emit('engine:paused', { paused: false });
         }
         if (relock) input.requestPointerLock();
       };
+      leave = () => {
+        if (capture) cancelCapture();
+        closeJournal();
+        layers.clear();
+        placeGoal();
+        direct = false;
+      };
+      frame?.watch({
+        opened() {
+          relock ||= input.pointerLocked;
+          dress();
+        },
+        closed() {
+          leave();
+          undress();
+          relock = false;
+          if (called) opener.focus();
+          called = false;
+        },
+        turned: leave,
+      });
       let wasLocked = input.pointerLocked;
       root.toggleAttribute('data-mouse-look', wasLocked);
       document.addEventListener(
@@ -485,10 +563,17 @@ export function createPauseMenu(
       opener.onclick = () => {
         open();
       };
-      dialog.oncancel = (event) => {
-        event.preventDefault();
-        back();
-      };
+      dialog.addEventListener(
+        'cancel',
+        (event) => {
+          // A file chooser on one of the pages can be cancelled as well.
+          if (event.target !== dialog) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          back();
+        },
+        { capture: true, signal },
+      );
       window.addEventListener(
         'keydown',
         (event) => {
@@ -574,21 +659,25 @@ export function createPauseMenu(
         },
         { capture: true, signal },
       );
-      dialog.onkeydown = (event) => {
-        event.stopPropagation();
-      };
+      if (!frame)
+        dialog.onkeydown = (event) => {
+          event.stopPropagation();
+        };
     },
     dispose() {
       controller.abort();
       root.removeAttribute('data-mouse-look');
-      if (dialog.open) {
-        relock = false;
-        closeJournal();
-        dialog.close();
-        finish();
+      // One that stands in somebody else's dialog is shut along with it.
+      if (dialog.className === 'pause-menu') {
+        if (dialog.open) {
+          relock = false;
+          closeJournal();
+          dialog.close();
+          finish();
+        }
+        dialog.remove();
       }
       opener.remove();
-      dialog.remove();
     },
   };
 }

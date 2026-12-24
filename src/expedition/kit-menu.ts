@@ -2,6 +2,7 @@ import {
   audioCueId,
   SYSTEM_ORDER,
   type EquipmentSlot,
+  type GameEventMap,
   type GameServices,
   type GameSystem,
   type ItemDefinition,
@@ -17,10 +18,12 @@ import { el } from './el';
 import type { Bench, CraftBlock, Expedition, Ingredient } from './expedition';
 import { whereabouts } from './field-bags';
 import { Vessel } from './fleet';
+import { hologram } from './hologram';
 import { icon } from './icons';
 import type { Inventory, Slot } from './inventory';
 import { button, type KitPage, type PageHost } from './kit-parts';
 import { materialGuide } from './material-guide';
+import { vitals, type Vital } from './vitals';
 import './kit-menu.css';
 
 export type KitTab = 'pack' | 'make' | 'build' | 'homes' | 'plan' | 'guide';
@@ -186,7 +189,19 @@ export function needsList(kit: Expedition, list: readonly Ingredient[]): HTMLEle
   );
 }
 
-/** The pack, the fabricator and the field guide in one native modal. */
+/** What the rest of the menu wants to know about the picture that it stands in. */
+export interface FrameWatch {
+  opened(): void;
+  closed(): void;
+  /** One of the kit's own pages was chosen. */
+  turned(): void;
+}
+
+/**
+ * The pack, the fabricator and the field guide in one native modal: the picture that the bracelet
+ * stands in the air. The game's own menu has the pane on the left of it, and the use of the others
+ * for its pages.
+ */
 export class KitMenu implements GameSystem {
   readonly id = 'kit-menu';
   readonly order = SYSTEM_ORDER.ui;
@@ -194,7 +209,17 @@ export class KitMenu implements GameSystem {
   working = 0;
   private services: GameServices | null = null;
   private readonly off: Unsubscribe[] = [];
-  private readonly dialog = el('dialog', 'kit-menu');
+  readonly dialog = el('dialog', 'kit-menu');
+  /** The pane on the left. */
+  readonly rail = el('nav', 'holo-menu');
+  /** In place of the kit's pages while it is not hidden. */
+  readonly page = el('div', 'holo-page');
+  private readonly glitch = hologram(this.dialog);
+  private readonly vitals = vitals();
+  private watcher: FrameWatch | null = null;
+  private vessel: GameEventMap['vehicle:instruments'] = null;
+  private breath = 1;
+  private gasping = false;
   private readonly body = el('div', 'kit-body');
   private readonly status = el('p', 'kit-status');
   private readonly heading = el('h2');
@@ -210,6 +235,7 @@ export class KitMenu implements GameSystem {
   private relock = false;
   private releasing = false;
   private leaving = false;
+  private paused = false;
   /** What to do once the kit is shut and the game is going again. */
   private after: (() => void) | null = null;
   private frame = 0;
@@ -247,6 +273,7 @@ export class KitMenu implements GameSystem {
       ['guide', 'Field guide'],
     ] as const) {
       const control = this.button(text, () => {
+        this.dialog.dataset['first'] = 'kit';
         this.show(tab);
       });
       control.setAttribute('role', 'tab');
@@ -258,10 +285,25 @@ export class KitMenu implements GameSystem {
       this.close();
     });
     close.className = 'kit-close';
+    // Where there is no room for both, the menu and the kit take turns.
+    const turn = this.button('Menu', () => {
+      this.dialog.dataset['first'] = 'menu';
+      this.rail.querySelector<HTMLElement>('button')?.focus();
+    });
+    turn.className = 'holo-turn';
     this.body.setAttribute('role', 'tabpanel');
     this.status.setAttribute('role', 'status');
-    dialog.append(el('header', '', heading, this.charge, strip, close), this.body, this.status);
+    this.rail.setAttribute('aria-label', 'Menu');
+    this.page.hidden = true;
+    dialog.prepend(
+      el('header', '', el('div', 'kit-head', heading, this.charge), turn, strip, close),
+      this.rail,
+      this.body,
+      this.page,
+      el('footer', '', this.vitals.root, this.status),
+    );
     dialog.oncancel = (event) => {
+      if (event.target !== dialog) return;
       event.preventDefault();
       this.close();
     };
@@ -271,7 +313,17 @@ export class KitMenu implements GameSystem {
     this.root.append(dialog);
     this.off.push(
       services.bus.on('save:loaded', () => {
-        if (dialog.open) this.close();
+        if (!dialog.open) return;
+        // Whatever stood beside the pack may not be there any more.
+        if (this.bench) this.close();
+        else this.draw();
+      }),
+      services.bus.on('player:dive-changed', ({ breath, phase }) => {
+        this.breath = breath;
+        this.gasping = phase === 'low' || phase === 'ascending';
+      }),
+      services.bus.on('vehicle:instruments', (now) => {
+        this.vessel = now;
       }),
     );
   }
@@ -280,8 +332,10 @@ export class KitMenu implements GameSystem {
 
   private key(event: KeyboardEvent): void {
     // Letters typed into a name are only letters.
-    if (event.target instanceof HTMLInputElement) {
-      if (event.key === 'Enter') event.target.blur();
+    const { target } = event;
+    if (target instanceof HTMLSelectElement) return;
+    if (target instanceof HTMLInputElement && target.type === 'text') {
+      if (event.key === 'Enter') target.blur();
       return;
     }
     const { inventory = [], build = [] } = this.services?.input.bindings() ?? {};
@@ -320,16 +374,33 @@ export class KitMenu implements GameSystem {
     if (strip.classList.contains('kit-tabs')) next.click();
   }
 
+  watch(watcher: FrameWatch): void {
+    this.watcher = watcher;
+  }
+
   open(bench: Bench | null, tab: KitTab): void {
+    if (!this.services?.clock.paused) this.begin(bench, tab);
+  }
+
+  /** Open it for the game's own menu. `released` is when the browser took the pointer first. */
+  pause(released: boolean): boolean {
+    return this.begin(this.beside() ?? null, 'pack', released);
+  }
+
+  private begin(bench: Bench | null, tab: KitTab, released?: boolean): boolean {
     const { services, dialog } = this;
-    if (!services || dialog.open || services.clock.paused) return;
-    if (this.root.querySelector('dialog[open]')) return;
+    if (!services || dialog.open || this.root.querySelector('dialog[open]')) return false;
     this.bench = bench;
     this.picked = null;
     this.discarding = false;
-    this.relock = services.input.pointerLocked;
-    services.clock.setPaused(true);
-    services.bus.emit('engine:paused', { paused: true });
+    this.relock = services.input.pointerLocked || !!released;
+    this.paused = services.clock.paused;
+    if (!this.paused) {
+      services.clock.setPaused(true);
+      services.bus.emit('engine:paused', { paused: true });
+    }
+    dialog.dataset['first'] = released === undefined ? 'kit' : 'menu';
+    dialog.setAttribute('aria-labelledby', this.heading.id);
     // The modal must exist before the pointer is released, or the pause menu takes over.
     dialog.showModal();
     if (document.pointerLockElement) {
@@ -337,17 +408,20 @@ export class KitMenu implements GameSystem {
       // focus, and the pause menu would come up.
       this.releasing = true;
       this.leaving = false;
-      const released = () => {
+      const free = () => {
         this.releasing = false;
         if (this.leaving) this.close();
       };
-      document.addEventListener('pointerlockchange', released, { once: true });
+      document.addEventListener('pointerlockchange', free, { once: true });
       document.exitPointerLock();
     }
     this.play('kit_open');
     this.status.textContent = '';
     this.show(tab);
     this.tabs.get(tab)?.focus();
+    this.glitch.start();
+    this.watcher?.opened();
+    return true;
   }
 
   close(): void {
@@ -359,15 +433,35 @@ export class KitMenu implements GameSystem {
     }
     this.leaving = false;
     this.cancel();
+    this.glitch.stop();
+    this.play('kit_close');
     dialog.close();
+    this.watcher?.closed();
     this.body.replaceChildren();
     this.bench = null;
-    services.clock.setPaused(false);
-    services.bus.emit('engine:paused', { paused: false });
+    if (!this.paused) {
+      services.clock.setPaused(false);
+      services.bus.emit('engine:paused', { paused: false });
+    }
     if (this.relock) services.input.requestPointerLock();
     const { after } = this;
     this.after = null;
     after?.();
+  }
+
+  /**
+   * Where the picture stands in the view, in shares of it from -1 to 1, for the light that draws it.
+   * Null while there is none.
+   */
+  get projection(): { left: number; right: number; bottom: number } | null {
+    if (!this.dialog.open) return null;
+    const { left, right, bottom } = this.vitals.root.getBoundingClientRect();
+    return {
+      left: (left / innerWidth) * 2 - 1,
+      right: (right / innerWidth) * 2 - 1,
+      // In a small window it reaches down over the wrist.
+      bottom: Math.max(-0.55, 1 - (bottom / innerHeight) * 2),
+    };
   }
 
   private play(name: string): void {
@@ -375,8 +469,12 @@ export class KitMenu implements GameSystem {
   }
 
   private show(tab: KitTab): void {
-    if (tab !== this.tab) this.cancel();
+    if (tab !== this.tab) {
+      this.cancel();
+      this.glitch.turn();
+    }
     this.tab = tab;
+    this.watcher?.turned();
     for (const [name, control] of this.tabs) {
       const selected = name === tab;
       control.setAttribute('aria-selected', String(selected));
@@ -413,6 +511,7 @@ export class KitMenu implements GameSystem {
                 : this.guidePage()),
     );
     this.body.scrollTop = top;
+    this.vitals.show(this.levels());
     const power = this.bench?.power;
     this.charge.hidden = !power;
     if (power)
@@ -479,16 +578,16 @@ export class KitMenu implements GameSystem {
     if (cue) this.play(cue);
   }
 
-  private get vessel(): Vessel | null {
+  private get hold(): Vessel | null {
     return this.bench instanceof Vessel ? this.bench : null;
   }
   /** Something that can make things. A vehicle's hold only carries them. */
   private get maker(): Bench | null {
-    return this.vessel ? null : this.bench;
+    return this.hold ? null : this.bench;
   }
 
   private install(index: number): void {
-    const { kit, vessel } = this;
+    const { kit, hold: vessel } = this;
     if (!vessel) return;
     const name = kit.name(kit.pack.at(index)?.item ?? '');
     const refusal = kit.fleet.fit(vessel, kit.pack, index);
@@ -497,7 +596,7 @@ export class KitMenu implements GameSystem {
     this.draw();
   }
   private remove(index: number): void {
-    const { kit, vessel } = this;
+    const { kit, hold: vessel } = this;
     if (!vessel) return;
     const name = kit.name(vessel.bays.at(index)?.item ?? '');
     const refusal = kit.fleet.unfit(vessel, kit.pack, index);
@@ -579,7 +678,7 @@ export class KitMenu implements GameSystem {
       bar('Pack', `${String(pack.used)} of ${String(pack.capacity)}`, sort),
       this.grid('pack', pack.contents()),
     );
-    const { vessel } = this;
+    const { hold: vessel } = this;
     if (vessel)
       left.append(
         bar('Modules', `${String(vessel.bays.used)} of ${String(vessel.bays.capacity)} bays`),
@@ -625,27 +724,37 @@ export class KitMenu implements GameSystem {
     return [left, this.itemDetail()];
   }
 
-  /** How the explorer is, and what the suit can take. */
-  private bearing(): string {
-    const { survival } = this.kit;
-    const { condition, warmth, food, water, rated, rules } = survival;
-    const levels: readonly (readonly [string, number])[] = [
-      ['Body', condition],
-      ['warmth', warmth],
-      ...(rules.needs
-        ? ([
-            ['food', food],
-            ['water', water],
-          ] as const)
-        : []),
+  /** How the explorer is, and aboard something how that is as well. */
+  private levels(): Vital[] {
+    const { breath, gasping, vessel: craft } = this;
+    const { condition, warmth, food, water, rules, strain } = this.kit.survival;
+    const list: Vital[] = [
+      { name: 'Oxygen', level: breath, low: gasping || strain === 'air' },
+      { name: 'Health', level: condition, low: !!strain || condition <= 0.4 },
+      { name: 'Warmth', level: warmth, low: warmth <= 0.35 },
     ];
-    return [
-      ...levels.map(([name, level]) => `${name} ${String(Math.ceil(level * 100))}%`),
-      `good to ${String(Math.round(rated))} m`,
-      ...(survival.rested > 0
-        ? [`well rested for ${String(Math.ceil(survival.rested / 60))} min`]
-        : []),
-    ].join(' · ');
+    if (rules.needs)
+      list.push(
+        { name: 'Food', level: food, low: food <= 0.2 },
+        { name: 'Water', level: water, low: water <= 0.2 },
+      );
+    if (craft)
+      list.push(
+        {
+          name: craft.body ?? (craft.speed === undefined ? 'Hull' : 'Frame'),
+          level: craft.hull,
+          low: craft.hull < 0.3,
+        },
+        { name: 'Charge', level: craft.charge, low: craft.charge < 0.2 },
+      );
+    return list;
+  }
+
+  /** What the suit can take, and how long a good rest still helps. */
+  private bearing(): string {
+    const { rated, rested } = this.kit.survival;
+    const depth = `good to ${String(Math.round(rated))} m`;
+    return rested > 0 ? `${depth} · well rested for ${String(Math.ceil(rested / 60))} min` : depth;
   }
 
   /** The way back to materials dropped in a fall. */
@@ -671,11 +780,11 @@ export class KitMenu implements GameSystem {
       picked?.place === 'worn'
         ? { item: kit.worn.get(slots[picked.index] ?? 'hand') ?? '', count: 1 }
         : picked?.place === 'bay'
-          ? (this.vessel?.bays.at(picked.index) ?? null)
+          ? (this.hold?.bays.at(picked.index) ?? null)
           : (picked?.place === 'locker' ? bench?.storage : kit.pack)?.at(picked?.index ?? -1);
     const item = slot && kit.items.get(slot.item);
     if (!picked || !item) {
-      if (this.vessel) panel.append(...this.condition(this.vessel));
+      if (this.hold) panel.append(...this.condition(this.hold));
       panel.append(
         el(
           'p',
@@ -687,9 +796,11 @@ export class KitMenu implements GameSystem {
       );
       return panel;
     }
-    panel.append(...this.describe(item));
-    const actions = el('div', 'kit-actions');
     const { index, place } = picked;
+    const where = { pack: 'in the pack', locker: 'stored', worn: 'fitted', bay: 'fitted' }[place];
+    panel.append(...this.describe(item));
+    panel.firstElementChild?.append(el('small', '', `${String(slot.count)} ${where}`));
+    const actions = el('div', 'kit-actions');
     if (place === 'worn')
       actions.append(
         this.button(
@@ -711,10 +822,10 @@ export class KitMenu implements GameSystem {
         ),
       );
     else {
-      if (this.vessel && item.fits && place === 'pack')
+      if (this.hold && item.fits && place === 'pack')
         actions.append(
           this.button(
-            `Fit to the ${this.vessel.name}`,
+            `Fit to the ${this.hold.name}`,
             () => {
               this.install(index);
             },
@@ -1272,6 +1383,7 @@ export class KitMenu implements GameSystem {
 
   dispose(): void {
     this.cancel();
+    this.glitch.stop();
     for (const off of this.off.splice(0)) off();
     if (this.dialog.open) this.dialog.close();
     this.dialog.remove();

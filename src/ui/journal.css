@@ -249,7 +249,7 @@
   margin-block: 1.4em 0.7em;
   color: var(--gold);
 }
-.pause-menu .route-goal {
+:is(.pause-menu, .holo-page) .route-goal {
   position: static;
   display: block;
   width: auto;
@@ -262,10 +262,10 @@
   font: inherit;
   overflow-wrap: anywhere;
 }
-.pause-menu .route-goal[hidden] {
+:is(.pause-menu, .holo-page) .route-goal[hidden] {
   display: none;
 }
-.pause-menu .route-goal strong {
+:is(.pause-menu, .holo-page) .route-goal strong {
   display: block;
   color: var(--gold);
   font-size: 0.8em;

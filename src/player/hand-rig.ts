@@ -3,7 +3,6 @@ import {
   BufferAttribute,
   Color,
   CylinderGeometry,
-  Group,
   InstancedMesh,
   MathUtils,
   Matrix4,
@@ -19,17 +18,20 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type {
-  EntityId,
-  GameServices,
-  InteractionVerb,
-  ItemId,
-  MovementMode,
-  Strain,
-  Unsubscribe,
-  Vec2,
-  Vec3,
+import {
+  audioCueId,
+  type EntityId,
+  type GameEventMap,
+  type GameServices,
+  type InteractionVerb,
+  type ItemId,
+  type MovementMode,
+  type Strain,
+  type Unsubscribe,
+  type Vec2,
+  type Vec3,
 } from '../contracts';
+import { Bracelet, Fall, type BraceletView, type Projection } from './bracelet';
 import type { makeFieldKit } from './field-kit';
 import { bendable } from './fingers';
 import {
@@ -37,7 +39,9 @@ import {
   HandState,
   holdPose,
   lengthOf,
+  projecting,
   readGesture,
+  reading as turned,
   readStroke,
   strokePush,
   type Curl,
@@ -46,7 +50,7 @@ import {
 } from './hand-poses';
 import { Respiration, type Lungs } from './respiration';
 import { scanBeam } from './scan-beam';
-import { receiverScope, scannerScreen, wristScreen } from './tool-screens';
+import { degrees, receiverScope, scannerScreen } from './tool-screens';
 
 /** What the instruments are connected to. Each is asked for afresh every frame. */
 export interface KitSenses {
@@ -59,12 +63,17 @@ export interface KitSenses {
   readonly lungs: () => Lungs | null;
   /** How an item is used, when it is handled at all. */
   readonly handling: (item: ItemId) => 'supply' | 'slot' | null;
+  /** Where the bracelet's picture stands in the view, or null while there is none. */
+  readonly projection?: () => Projection | null;
+  /** They are looking at their vessel from outside it, where no arm of theirs is in the view. */
+  readonly outside?: () => boolean;
 }
 
 export type RigServices = {
   render: Pick<GameServices['render'], 'camera'>;
   clock: Pick<GameServices['clock'], 'paused' | 'elapsed'>;
-  input: Pick<GameServices['input'], 'isDown' | 'wasPressed'>;
+  input: Pick<GameServices['input'], 'isDown' | 'wasPressed'> &
+    Partial<Pick<GameServices['input'], 'bindings'>>;
 } & Partial<Pick<GameServices, 'bus' | 'sky' | 'survival' | 'physics'>>;
 
 /** How the body is moving. The eyes and the glass in front of them follow it. */
@@ -96,6 +105,8 @@ export interface BodyMotion {
 
 export interface RigPose {
   readonly dt: number;
+  /** The same, but it does not stop with the clock. */
+  readonly real: number;
   readonly mode: MovementMode;
   readonly still: boolean;
   /** Metres since the last frame, and whether that was travel. */
@@ -120,11 +131,16 @@ type Kit = ReturnType<typeof makeFieldKit>;
 const strains: Record<Strain, string> = {
   cold: 'TOO COLD',
   heat: 'TOO HOT',
-  pressure: 'PRESSURE',
+  pressure: 'TOO DEEP',
   air: 'NO AIR',
   hunger: 'NO FOOD',
   thirst: 'NO WATER',
 };
+/** Seconds that the wrist takes to come up, and that it stays up for by itself. */
+const TURN = 0.24;
+const LOOK = 2.4;
+/** Metres short of the suit's limit at which the depth reading starts to show it. */
+const LIMIT_SHOWN = 6;
 const fronts = { overcast: 'CLOUD', rain: 'RAIN', storm: 'STORM', mist: 'MIST', clear: 'CLEAR' };
 const points = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
 
@@ -223,6 +239,9 @@ function housing(): BufferGeometry {
 }
 
 const LAMPS = 6;
+const WARNING = audioCueId('wrist_low');
+/** What the light of the picture does to the glove under it. */
+const GLOW = new Color(0x2fd9c8);
 const BACK = new Vector3(0, 0, 1);
 
 /**
@@ -255,13 +274,12 @@ export class HandRig {
   private readonly rightFingers: ReturnType<typeof bendable>;
   private readonly open: Mesh<BufferGeometry, MeshLambertMaterial>;
   private readonly arms: readonly [Mesh, Mesh];
-  private readonly wrist = new Group();
+  private readonly wrist: Bracelet;
   private readonly ring: Mesh;
   private readonly lamps: InstancedMesh<BoxGeometry, MeshBasicMaterial>;
   private readonly props: Readonly<Record<'flask' | 'cell', Mesh>>;
   private readonly display = scannerScreen();
   private readonly scope = receiverScope();
-  private readonly unit = wristScreen();
   private readonly beam = scanBeam();
   private readonly breathing = new Respiration();
   private readonly off: Unsubscribe[] = [];
@@ -269,6 +287,7 @@ export class HandRig {
   private readonly strokes = [new HandState(false), new HandState(true)] as const;
   private readonly holds = [new HandState(false), new HandState(true)] as const;
   private readonly job = [new HandState(false), new HandState(true)] as const;
+  private readonly look = new HandState(false);
   private playing: { readonly gesture: Gesture; readonly name: GestureName; time: number } | null =
     null;
   private queued: { readonly name: GestureName; readonly until: number } | null = null;
@@ -296,8 +315,28 @@ export class HandRig {
   private wet = false;
   private depth = 0;
   private air = 1;
-  private alert: { text: string; until: number } | null = null;
+  private gasping = false;
+  private news: { text: string; until: number } | null = null;
   private strain: Strain | null = null;
+  private vessel: GameEventMap['vehicle:instruments'] = null;
+  private motor: number | null = null;
+  /** How far the wrist is up, from 0 to 1, and how flat it lies there. */
+  private raise = 0;
+  private level = 0;
+  /** Seconds that the wrist still stays up by itself, and until when it may start to. */
+  private looking = 0;
+  private wanted = -Infinity;
+  private buzzing = false;
+  /** They have found the key for it. Until then it says which one that is. */
+  private practised = false;
+  private readonly falls = {
+    condition: new Fall([0.5, 0.25]),
+    warmth: new Fall([0.35]),
+    food: new Fall([0.2]),
+    water: new Fall([0.2]),
+    hull: new Fall([0.3]),
+    charge: new Fall([0.2]),
+  };
   private focus: EntityId | null = null;
   private result: { target: EntityId; kind: 'recorded' | 'known'; until: number } | null = null;
   private range: number | null = null;
@@ -333,15 +372,8 @@ export class HandRig {
     this.open.scale.x = -left.scale.x;
     this.open.visible = false;
 
-    // On the back of the cuff, square to the arm, so that a turned wrist can be read.
-    this.wrist.name = 'wrist-unit';
-    this.wrist.position.set(-0.062, 0, 0.098);
-    this.wrist.quaternion.setFromRotationMatrix(
-      new Matrix4().makeBasis(new Vector3(0, 0, -1), new Vector3(0, -1, 0), new Vector3(-1, 0, 0)),
-    );
-    this.unit.mesh.position.z = 0.0076;
-    this.wrist.add(new Mesh(housing(), this.shared), this.unit.mesh);
-    left.add(this.wrist);
+    this.wrist = new Bracelet(housing(), this.shared);
+    left.add(this.wrist.root);
 
     this.ring = new Mesh(collar(), this.shared);
     this.ring.name = 'scanner-collar';
@@ -422,7 +454,9 @@ export class HandRig {
       bus.on('player:dive-changed', ({ depth, breath, phase }) => {
         this.depth = depth;
         this.air = breath;
-        if (phase === 'low') this.glance();
+        const gasping = phase === 'low' || phase === 'ascending';
+        if (gasping && !this.gasping) this.warn();
+        this.gasping = gasping;
       }),
       bus.on('player:movement-mode-changed', ({ mode, previous }) => {
         const now = clock.elapsed;
@@ -439,20 +473,36 @@ export class HandRig {
           this.play('heave');
         }
       }),
+      bus.on('vehicle:instruments', (now) => {
+        // Getting into something that is worn already is no news.
+        const before = this.vessel;
+        this.vessel = now;
+        for (const kind of ['hull', 'charge'] as const) {
+          const level = now?.[kind] ?? 1;
+          if (!before || !now) this.falls[kind].settle(level);
+          else if (this.falls[kind].passed(level)) this.warn();
+        }
+      }),
+      bus.on('drive:changed', ({ charge, state }) => {
+        this.motor = state === 'stowed' ? null : charge;
+      }),
       bus.on('vehicle:changed', ({ change }) => {
         if (change === 'left' || change === 'docked') this.play('alight', true);
       }),
-      bus.on('survival:changed', ({ strain }) => {
-        if (strain && strain !== this.strain) this.glance();
-        this.strain = strain;
+      bus.on('survival:changed', (now) => {
+        let low = !!now.strain && now.strain !== this.strain;
+        this.strain = now.strain;
+        for (const kind of ['condition', 'warmth', 'food', 'water'] as const)
+          if (this.falls[kind].passed(now[kind])) low = true;
+        if (low) this.warn();
       }),
       bus.on('weather:changed', ({ weather, stage, from: [x, z] }) => {
         if (stage === 'arrived') {
-          this.alert = null;
+          this.news = null;
           return;
         }
         const turn = Math.round((Math.atan2(x, -z) / (2 * Math.PI)) * 8 + 8) % 8;
-        this.alert = {
+        this.news = {
           text: `${fronts[weather]} ${points[turn] ?? 'N'}`,
           until: clock.elapsed + 160,
         };
@@ -461,7 +511,10 @@ export class HandRig {
       bus.on('save:loaded', () => {
         this.loaded = clock.elapsed;
         this.known = false;
-        this.playing = this.queued = this.result = this.alert = null;
+        this.playing = this.queued = this.result = this.news = null;
+        this.looking = this.raise = 0;
+        this.wanted = -Infinity;
+        this.buzzing = false;
         this.wipeDue = Infinity;
         this.blend = 0;
       }),
@@ -498,8 +551,93 @@ export class HandRig {
   private queue(name: GestureName, seconds: number): void {
     this.queued = { name, until: this.services.clock.elapsed + seconds };
   }
+  /** Bring the wrist up to be read for a moment, once the hand is free. */
   private glance(): void {
-    this.queue('glance', 6);
+    this.wanted = this.services.clock.elapsed + 6;
+  }
+  /** Something is running low. It buzzes, and it comes up by itself. */
+  private warn(): void {
+    // A save can be loaded with little left of everything, and that is no news.
+    if (this.services.clock.elapsed - this.loaded < 1.5) return;
+    this.buzzing = true;
+    this.glance();
+  }
+
+  /** The wrist is on its way up or down, or it is up. */
+  get glancing(): boolean {
+    return this.raise > 0;
+  }
+
+  /**
+   * Turn the wrist to the face or lay it flat. The world stands still under a picture, so this runs
+   * on `real` seconds. `free` is for the times that it comes up by itself.
+   */
+  private lift(real: number, free: boolean, still: boolean): void {
+    const { bus, clock, input } = this.services;
+    if (this.buzzing) bus?.emit('audio:cue', { cue: WARNING, position: null });
+    this.buzzing = false;
+    const foot = this.senses.projection?.() ?? null;
+    const held = !clock.paused && input.isDown('glance');
+    if (held) this.practised = true;
+    if (!clock.paused) {
+      if (this.wanted > clock.elapsed && free) {
+        this.looking = LOOK;
+        this.wanted = -Infinity;
+      }
+      this.looking = Math.max(0, this.looking - real);
+    }
+    const up = !!foot || held || this.looking > 0;
+    const step = still ? 1 : real / TURN;
+    // It goes down the way that it is, and not by way of the other pose.
+    if (up) {
+      const flat = Number(!!foot);
+      if (this.raise === 0) this.level = flat;
+      else this.level += Math.max(-step, Math.min(step, flat - this.level));
+    }
+    this.raise = Math.max(0, Math.min(1, this.raise + (up ? step : -step)));
+    this.wrist.update(real, foot, still);
+    this.glove.emissive.copy(this.shared.emissive).lerp(GLOW, 0.06 * this.wrist.glow);
+  }
+
+  /** Put the left hand where the wrist can be read, as far as it is up. */
+  private pose(hand: Object3D, spread: number): number {
+    const { look } = this;
+    const weight = smooth(this.raise);
+    look.set(turned, projecting, smooth(this.level));
+    look.at.x *= spread;
+    hand.position.lerp(look.at, weight);
+    hand.quaternion.slerp(look.turn, weight);
+    return weight;
+  }
+
+  /** The bracelet by itself, over the controls of a vehicle. */
+  aboard(real: number, spread: number, still: boolean): void {
+    const { kit, look, arms } = this;
+    this.lift(real, true, still);
+    const { left, right, hands } = kit;
+    hands.visible = this.raise > 0 && !this.senses.outside?.();
+    if (!hands.visible) return;
+    right.visible = this.open.visible = arms[1].visible = false;
+    hands.position.set(0, 0, 0);
+    hands.rotation.set(0, 0, 0);
+    // It comes up from beside the seat.
+    left.position.set(-0.36 * spread, -0.5, -0.3);
+    left.quaternion.identity();
+    this.pose(left, spread);
+    this.leftFingers.set(look.curl, look.thumb, 0);
+    this.reachBack(0, left);
+    this.instruments(0, still);
+  }
+
+  /** The rest of an arm, from the end of the sleeve back to the shoulder. */
+  private reachBack(side: 0 | 1, hand: Object3D): void {
+    const arm = this.arms[side];
+    arm.visible = side ? this.open.visible : 'position' in this.kit.left.geometry.attributes;
+    arm.position.copy(ELBOW).applyQuaternion(hand.quaternion).add(hand.position);
+    this.along.copy(SHOULDER);
+    if (!side) this.along.x *= -1;
+    this.along.sub(arm.position).normalize();
+    arm.quaternion.setFromUnitVectors(BACK, this.along);
   }
 
   /** Called every frame once the kit has taken its stance. */
@@ -559,11 +697,12 @@ export class HandRig {
     this.advance(dt, free, still, swimming || climbing, moving);
     const { playing } = this;
     const both = !!playing?.gesture.both;
+    this.lift(pose.real, free && !climbing, still);
 
     // The right hand puts its tool away before it is needed.
     const away = Math.max(this.swim, this.climb, Number(both && !pose.using));
     this.stow += (away - this.stow) * (still ? 1 : ease(dt, both ? 22 : 9));
-    const put = smooth(this.stow);
+    const put = Math.max(smooth(this.stow), smooth(this.raise) * this.level);
     right.position.y -= 0.44 * put;
     right.position.z += 0.12 * put;
     right.rotation.x -= 0.6 * put;
@@ -631,18 +770,13 @@ export class HandRig {
         this.heldTurn[side].copy(hand.quaternion);
       }
     }
+    const up = this.pose(left, spread);
+    for (const i of [0, 1, 2, 3] as const) leftCurl[i] += (this.look.curl[i] - leftCurl[i]) * up;
+    leftThumb += (this.look.thumb - leftThumb) * up;
     open.visible = shown > 0.01;
     if (open.geometry !== left.geometry) open.geometry = left.geometry;
-    for (const side of [0, 1] as const) {
-      const arm = this.arms[side];
-      const hand = side ? open : left;
-      arm.visible = side ? open.visible : 'position' in left.geometry.attributes;
-      arm.position.copy(ELBOW).applyQuaternion(hand.quaternion).add(hand.position);
-      this.along.copy(SHOULDER);
-      if (!side) this.along.x *= -1;
-      this.along.sub(arm.position).normalize();
-      arm.quaternion.setFromUnitVectors(BACK, this.along);
-    }
+    this.reachBack(0, left);
+    this.reachBack(1, open);
     const spreading = mode === 'airborne' ? 0.14 : swimming ? 0.05 : 0;
     this.leftFingers.set(leftCurl, leftThumb, spreading);
     this.rightFingers.set(this.bent, rightThumb, swimming ? 0.05 : 0);
@@ -654,7 +788,7 @@ export class HandRig {
       motion.wipe = [x / (high * camera.aspect), (y + 0.05) / high];
     }
 
-    this.sway(dt, pose, hands);
+    this.sway(dt, pose, hands, 1 - up * (0.4 + 0.6 * this.level));
     this.instruments(dt, still);
     this.known = true;
   }
@@ -673,13 +807,15 @@ export class HandRig {
       const { queued } = this;
       if (queued && now > queued.until) this.queued = null;
       else if (queued && free && !busy && !this.playing) this.play(queued.name);
-      else if (queued && free && this.motion.mode === 'diving' && queued.name !== 'glance')
-        this.play(queued.name);
+      else if (queued && free && this.motion.mode === 'diving') this.play(queued.name);
 
       const standing = !busy && motion.mode === 'walking' && !moving;
       this.idle = standing && free && !this.playing ? this.idle + dt : 0;
       // Somebody with nothing to do looks at the time.
-      if (this.idle > 38) this.play('glance');
+      if (this.idle > 38) {
+        this.glance();
+        this.idle = 0;
+      }
       if (input.wasPressed('lamp')) this.play('temple');
       if (motion.fogged && now - this.wiped > 26) this.wipeDue = Math.min(this.wipeDue, now);
       if (now >= this.wipeDue && !this.wet && !busy && free && motion.mode !== 'piloting') {
@@ -724,7 +860,7 @@ export class HandRig {
   }
 
   /** Arms have weight. They trail behind a turn, float in a fall and sink on landing. */
-  private sway(dt: number, pose: RigPose, hands: Object3D): void {
+  private sway(dt: number, pose: RigPose, hands: Object3D, amount: number): void {
     const { lag, motion } = this;
     const { camera } = this.services.render;
     const { x: pitch, y: yaw } = camera.rotation;
@@ -756,8 +892,8 @@ export class HandRig {
     }
     this.yaw = yaw;
     this.pitch = pitch;
-    hands.rotation.set(lag.y, lag.x, lag.x * 0.35);
-    hands.position.set(0, lag.z, 0);
+    hands.rotation.set(lag.y * amount, lag.x * amount, lag.x * 0.35 * amount);
+    hands.position.set(0, lag.z * amount, 0);
   }
 
   private clockFace(): string | null {
@@ -784,7 +920,7 @@ export class HandRig {
     const built = (part: Mesh) => 'position' in part.geometry.attributes;
     this.display.mesh.visible = this.lamps.visible = ring.visible = built(scanner);
     this.scope.mesh.visible = built(receiver);
-    this.wrist.visible = built(left);
+    this.wrist.root.visible = built(left);
 
     if (reading && !still) ring.rotation.z -= dt * 5.5;
     if (this.result && !still && now > this.result.until - 0.3) ring.rotation.z += dt * 1.5;
@@ -834,19 +970,76 @@ export class HandRig {
       const signal = senses.signal();
       this.scope.show({ strength: signal?.strength ?? null, beat: this.beat });
     }
-    const { strain } = this;
-    if (this.alert && now > this.alert.until) this.alert = null;
-    this.unit.show({
-      wet: this.wet,
-      depth: Math.max(0, this.depth),
-      rated: survival && Number.isFinite(survival.rated) ? survival.rated : null,
-      air: this.air,
-      temperature,
-      warmth: survival?.warmth ?? 1,
-      condition: survival?.condition ?? 1,
-      hour,
-      alert: strain ? strains[strain] : (this.alert?.text ?? null),
-    });
+    if (this.news && now > this.news.until) this.news = null;
+    this.wrist.show(this.reading(temperature, hour));
+  }
+
+  private get lesson(): string | null {
+    const [code] = (!this.practised && this.services.input.bindings?.().glance) || [];
+    return code ? `HOLD ${code.replace(/^Key/, '').toUpperCase()} TO LOOK` : null;
+  }
+
+  /** What the bracelet has to say. Aboard, the vessel comes before whoever is in it. */
+  private reading(temperature: number | null, hour: string | null): BraceletView {
+    const { strain, vessel, motor, news } = this;
+    const { survival, render } = this.services;
+    const { condition = 1, warmth = 1, food = 1, water = 1, rated = Infinity } = survival ?? {};
+    const percent = (level: number) => `${String(Math.ceil(level * 100))}%`;
+    const turn = Math.round((-render.camera.rotation.y * 4) / Math.PI) + 16;
+    const heading = points[turn % 8] ?? 'N';
+    const needs: readonly (readonly [string, number, number])[] = [
+      ['HEALTH', condition, 0.4],
+      ['COLD', warmth, 0.35],
+      ['WATER', water, 0.2],
+      ['FOOD', food, 0.2],
+    ];
+    const worst = needs
+      .filter(([, level, least]) => level <= least)
+      .sort((a, b) => a[1] - b[1])
+      .map(([name, level]) => `${name} ${percent(level)}`)[0];
+    const failing = strain ? strains[strain] : this.gasping ? 'LOW AIR' : worst;
+    const health = { name: 'HEALTH', level: condition, low: !!strain || condition <= 0.4 };
+    if (vessel) {
+      const { hull, charge, state, depth, speed } = vessel;
+      const body = vessel.body ?? (speed === undefined ? 'Hull' : 'Frame');
+      const strained = state === 'pressure' || state === 'disabled' || hull < 0.3;
+      const trouble =
+        state === 'pressure'
+          ? 'TOO DEEP'
+          : state === 'disabled'
+            ? `NO ${body.toUpperCase()}`
+            : null;
+      return {
+        dials: [
+          { name: body.toUpperCase(), level: hull, low: strained },
+          { name: 'CHARGE', level: charge, low: charge < 0.2 },
+        ],
+        foot: [
+          speed === undefined
+            ? `${String(depth)}/${String(vessel.rated)}m`
+            : `${String(speed)} m/s`,
+          heading,
+          `YOU ${percent(condition)}`,
+        ],
+        alert: trouble ?? failing ?? news?.text ?? null,
+        low: strained || charge < 0.2 || !!failing,
+      };
+    }
+    const deep = Math.max(0, Math.floor(this.depth));
+    return {
+      dials: [{ name: 'OXYGEN', level: this.air, low: this.gasping || strain === 'air' }, health],
+      foot: [
+        !this.wet
+          ? (hour ?? '')
+          : deep > rated - LIMIT_SHOWN
+            ? `${String(deep)}/${String(Math.round(rated))}m`
+            : `${String(deep)} m`,
+        motor === null ? heading : `DRIVE ${percent(motor)}`,
+        temperature === null ? '' : degrees(temperature),
+      ],
+      alert: failing ?? news?.text ?? this.lesson,
+      low: !!failing,
+    };
   }
 
   dispose(): void {
@@ -856,11 +1049,9 @@ export class HandRig {
     right.visible = true;
     hands.position.set(0, 0, 0);
     hands.rotation.set(0, 0, 0);
-    for (const root of [this.wrist, this.ring, this.lamps, ...Object.values(this.props)]) {
-      root.removeFromParent();
-      root.traverse((part) => {
-        if (part instanceof Mesh && part !== this.unit.mesh) (part as Mesh).geometry.dispose();
-      });
+    for (const part of [this.ring, this.lamps, ...Object.values(this.props)]) {
+      part.removeFromParent();
+      part.geometry.dispose();
     }
     this.open.removeFromParent();
     this.arms[0].geometry.dispose();
@@ -869,7 +1060,7 @@ export class HandRig {
     this.lamps.dispose();
     this.display.dispose();
     this.scope.dispose();
-    this.unit.dispose();
+    this.wrist.dispose();
     this.beam.dispose();
     this.glove.dispose();
     this.mitt.dispose();

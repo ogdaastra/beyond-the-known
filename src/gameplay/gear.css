@@ -1,5 +1,6 @@
 .survey-gear {
   position: fixed;
+  z-index: 1;
   pointer-events: none;
   top: 4.5rem;
   right: 1rem;
@@ -14,6 +15,11 @@
 }
 [data-mouse-look] > .survey-gear {
   top: 1rem;
+}
+/* The bracelet shows all of this. It is still here for a reader of the page. */
+.survey-gear:not([data-shown]) {
+  clip-path: inset(50%);
+  opacity: 0;
 }
 /* Shorter windows have no room to spare. */
 @media (min-height: 480px) {

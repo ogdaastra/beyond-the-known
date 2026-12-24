@@ -26,7 +26,7 @@ There is no combat. You get through danger by watching, preparing and leaving in
 | Key     | Does                       | Key | Does               |
 | ------- | -------------------------- | --- | ------------------ |
 | W A S D | Move                       | J   | Journal            |
-| Space   | Jump, pull up, swim up     | I   | Pack               |
+| Space   | Jump, pull up, swim up     | I   | Pack and menu      |
 | C       | Crouch, dive               | V   | Build              |
 | Shift   | Run                        | L   | Lamp               |
 | E       | Use, get in and out        | G   | Use a supply       |
@@ -34,6 +34,11 @@ There is no combat. You get through danger by watching, preparing and leaving in
 | F, held | Use the receiver or tool   | X   | Run motors quietly |
 | Mouse   | Look                       | Esc | Pause and settings |
 | T       | See a vehicle from outside | H   | Sound the horn     |
+| Z, held | Check your bracelet        |     |                    |
+
+There are no gauges on the screen. The bracelet on your left wrist shows your oxygen and your health while
+you hold Z. It buzzes and comes up by itself when something runs low. I or Esc lays the wrist flat, and
+your pack and the menu stand up from it as a hologram. The game waits while it is open.
 
 In the Atlas, Space burns the jets, C lets go of a wall, and F cuts or lifts what you look at. Space and C
 held together drop its ballast under water, and it comes up.

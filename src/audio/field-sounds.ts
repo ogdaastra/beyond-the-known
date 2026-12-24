@@ -221,18 +221,46 @@ export const fieldSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<AudioCue
         ]),
     },
   ],
+  // The bracelet strikes a light, and the picture catches and settles over it.
   [
     audioCueId('kit_open'),
     {
-      seconds: 0.36,
-      gain: 0.2,
+      seconds: 0.62,
+      gain: 0.17,
       voice: () => {
         const random = noise(51);
-        const cloth = ring(1300, 1500);
-        const clasp = ring(2300, 160);
-        return (t, dt) =>
-          cloth(random() * Math.sin(Math.min(1, t / 0.24) * Math.PI) ** 2, dt) * 1.6 +
-          clasp(random() * hit(t, 0.24, 0.004), dt) * 16;
+        const spark = ring(3400, 1300);
+        const tube = ring(1240, 260);
+        let phase = 0;
+        return (t, dt) => {
+          phase += (210 + 420 * Math.min(1, t / 0.2)) * dt;
+          // It catches at the third try.
+          const caught = t > 0.17 ? 1 : (t * 18) % 1 < 0.45 ? 0.6 : 0.05;
+          const live = caught * Math.min(1, t / 0.01) * hit(t, 0.2, 0.13);
+          const work = random();
+          return (
+            live * 0.3 * (Math.sin(TAU * phase) + 0.45 * Math.sin(TAU * phase * 3.01)) +
+            spark(work * live, dt) * 1.1 +
+            tube(work * hit(t, 0.17, 0.03), dt) * 2.6
+          );
+        };
+      },
+    },
+  ],
+  [
+    audioCueId('kit_close'),
+    {
+      seconds: 0.3,
+      gain: 0.13,
+      voice: () => {
+        const random = noise(57);
+        const spark = ring(2700, 1200);
+        let phase = 0;
+        return (t, dt) => {
+          phase += (640 - 1500 * Math.min(0.3, t)) * dt;
+          const live = Math.min(1, t / 0.008) * hit(t, 0.03, 0.045);
+          return live * 0.45 * Math.sin(TAU * phase) + spark(random() * live, dt) * 0.9;
+        };
       },
     },
   ],
