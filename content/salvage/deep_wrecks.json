@@ -1,0 +1,207 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "slv_hull_chest_1",
+    "name": "Instrument chest",
+    "model": "instrument_chest",
+    "at": [-161.2, -477],
+    "heading": 0.79,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Lift the cover",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_old_alloy",
+            "count": 3
+          },
+          {
+            "item": "itm_spar_lens",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the sealed half",
+        "seconds": 4.4,
+        "needs": "cutting",
+        "yields": [
+          {
+            "item": "itm_timing_ring",
+            "count": 1
+          },
+          {
+            "item": "itm_dense_plate",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the tablet",
+        "seconds": 2.2,
+        "yields": [],
+        "note": "A list of loads. Every line has been scored through but the last, which has a small circle beside it."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_hull_chest_2",
+    "name": "Instrument chest",
+    "model": "instrument_chest",
+    "at": [165, 458.4],
+    "heading": 1.57,
+    "parts": [
+      {
+        "part": "locker",
+        "label": "Lift the cover",
+        "seconds": 1.6,
+        "yields": [
+          {
+            "item": "itm_old_alloy",
+            "count": 2
+          },
+          {
+            "item": "itm_timing_ring",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the sealed half",
+        "seconds": 4.4,
+        "needs": "cutting",
+        "yields": [
+          {
+            "item": "itm_dense_plate",
+            "count": 2
+          },
+          {
+            "item": "itm_storm_coil",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the tablet",
+        "seconds": 2.2,
+        "yields": [],
+        "note": "The same list of loads, in another hand. It stops halfway down."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_sled_carrier",
+    "name": "Sled carrier",
+    "model": "sled_carrier",
+    "at": [-444, -380],
+    "heading": 2.5,
+    "parts": [
+      {
+        "part": "latch",
+        "label": "Unbolt a latch drive",
+        "seconds": 2.2,
+        "yields": [
+          {
+            "item": "itm_servo_joint",
+            "count": 2
+          },
+          {
+            "item": "itm_drive_motor",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "locker",
+        "label": "Open the control case",
+        "seconds": 2.4,
+        "yields": [
+          {
+            "item": "itm_signal_board",
+            "count": 3
+          },
+          {
+            "item": "itm_wiring_loom",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_trench_frame",
+        "note": "Thirteen sleds are listed, each with the hour it was let go. The frame has fourteen cradles, and all fourteen are open."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_carrier_motor",
+    "name": "Carrier motor",
+    "model": "carrier_motor",
+    "at": [-580, -436],
+    "heading": 0.5,
+    "parts": [
+      {
+        "part": "valve",
+        "label": "Let the tank down",
+        "seconds": 3,
+        "yields": []
+      },
+      {
+        "part": "pump",
+        "label": "Take off the pump",
+        "seconds": 2.4,
+        "after": "valve",
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 2
+          },
+          {
+            "item": "itm_mast_coil",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "bay",
+        "label": "Cut the tank hatch",
+        "seconds": 5,
+        "needs": "cutting",
+        "after": "valve",
+        "yields": [
+          {
+            "item": "itm_dense_plate",
+            "count": 4
+          },
+          {
+            "item": "itm_storm_coil",
+            "count": 2
+          },
+          {
+            "item": "itm_deep_flask",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "plate",
+        "label": "Study the data plate",
+        "seconds": 2.2,
+        "yields": [],
+        "blueprint": "rcp_hull_armour",
+        "note": "One burn of eleven minutes, then let go of the carrier. No place is given for it to come down."
+      }
+    ]
+  }
+]
