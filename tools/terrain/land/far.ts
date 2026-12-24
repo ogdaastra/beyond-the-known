@@ -91,7 +91,9 @@ function shore(x: number, z: number): number {
   return least;
 }
 const wind = (x: number, z: number, n: number) =>
-  17 * noise(x / 83, n, z / 83) + 9 * noise(x / 34, n + 1, z / 34) + 3 * noise(x / 13, n + 2, z / 13);
+  17 * noise(x / 83, n, z / 83) +
+  9 * noise(x / 34, n + 1, z / 34) +
+  3 * noise(x / 13, n + 2, z / 13);
 /** Metres past the brink of the deep, before its edge is broken up. */
 export const beyond = (x: number, z: number) => -shore(x, z);
 
@@ -255,8 +257,14 @@ const LONG = 74,
   SHORT = 43;
 const lieC = cos(LIE),
   lieS = sin(LIE);
-const found = { i: 0, j: 0, u: 0, v: 0, gap: 0 };
-/** The sheet of rock under a point, and how far it is from there to the next one. */
+interface Sheet {
+  i: number;
+  j: number;
+  u: number;
+  v: number;
+}
+const found = { gap: 0, here: { i: 0, j: 0, u: 0, v: 0 }, next: { i: 0, j: 0, u: 0, v: 0 } };
+/** The sheet of rock under a point, the nearest other one, and how far it is from there to that. */
 function sheet(x: number, z: number): typeof found {
   const wx = x + 9 * noise(x / 41, 81, z / 41),
     wz = z + 9 * noise(x / 41, 82, z / 41);
@@ -271,33 +279,50 @@ function sheet(x: number, z: number): typeof found {
       const du = i + 0.18 + 0.64 * roll(i, j, 21) - u,
         dv = j + 0.18 + 0.64 * roll(i, j, 22) - v;
       const d = du * du + dv * dv;
-      if (d < first) {
-        second = first;
-        first = d;
-        found.i = i;
-        found.j = j;
-        found.u = -du * LONG;
-        found.v = -dv * SHORT;
-      } else if (d < second) second = d;
+      if (d >= second) continue;
+      // The one that was nearest is written over in its turn.
+      if (d < first) [found.here, found.next] = [found.next, found.here];
+      const into = d < first ? found.here : found.next;
+      second = d < first ? first : d;
+      first = min(first, d);
+      into.i = i;
+      into.j = j;
+      into.u = -du * LONG;
+      into.v = -dv * SHORT;
     }
   found.gap = (sqrt(second) - sqrt(first)) * SHORT * 0.5;
   return found;
 }
 
+/** How far the top of one sheet is above or below the rest, out here. */
+const plane = ({ i, j, u, v }: Sheet, main: number): number =>
+  (roll(i, j, 23) - 0.42) * mix(16, 25, main) +
+  u * (0.1 + 0.16 * roll(i, j, 24)) +
+  v * 0.14 * (roll(i, j, 25) - 0.5);
+
 /** The top of the broken land: sheets of rock that slid past each other, all tipped one way. */
 function broken(x: number, z: number, inland: number): number {
-  const { i, j, u, v, gap } = sheet(x, z);
-  const own = roll(i, j, 23),
-    lean = 0.1 + 0.16 * roll(i, j, 24),
-    side = 0.14 * (roll(i, j, 25) - 0.5);
+  const { here, next, gap } = sheet(x, z);
   // High beside the first region's hills, and lower and lower out to sea.
   const main = 1 - smooth(x, 190, 300);
   const base = mix(13, mix(44, 20, smooth(z, 440, 660)), main) + 9 * smooth(inland, 12, 60);
-  let y = base + (own - 0.42) * mix(16, 25, main) + u * lean + v * side;
+  let top = plane(here, main);
+  // In places the edge between two of them has slumped, and it can be walked from one to the other.
+  const slump = smooth(noise(x / 33, 86, z / 33), -0.06, 0.16);
+  if (slump > 0) {
+    const other = plane(next, main);
+    const wide = slump * max(2, 0.78 * abs(other - top));
+    if (gap < wide) top = mix((top + other) / 2, top, gap / wide);
+  }
+  let y = base + top;
   y += 0.8 * noise(x / 11, 84, z / 11) + 0.3 * noise(x / 4, 85, z / 4);
   // Some of them have parted, and there is a crack between.
-  const parted = roll(i, j, 26) > 0.5 ? 1 : 0;
-  y -= parted * (5 + 9 * own) * (1 - smooth(gap, 0.5, 1.3));
+  const { i, j } = here;
+  if (gap < 1.4 && roll(i, j, 26) > 0.5) {
+    // Its floor goes up and down, so that whoever climbs in can walk out of it again.
+    const deep = smooth(noise(x / 26, 87, z / 26), -0.1, 0.34) * (1 - slump);
+    y -= (3.5 + 3.5 * roll(i, j, 23)) * deep * (1 - smooth(gap, 0.6, 1.4));
+  }
   return max(y, 3.4);
 }
 
@@ -315,7 +340,13 @@ function shelf(x: number, z: number): number {
   // It comes up towards the broken coast.
   y += 11 * away * (1 - smooth(coast(x, z), 6, 90));
   // A long bank behind the city, with a lane or two through it.
-  const bank = 1 - smooth(hypot((x - 604) / 0.7, z - 60 - 0.3 * (x - 604)) + 50 * noise(x / 60, 89, z / 60), 60, 190);
+  const bank =
+    1 -
+    smooth(
+      hypot((x - 604) / 0.7, z - 60 - 0.3 * (x - 604)) + 50 * noise(x / 60, 89, z / 60),
+      60,
+      190,
+    );
   y += (13 * away + 4) * bank * smooth(abs(noise(x / 71, 88, z / 71)), 0, 0.3);
   y += 0.8 * rough(x / 19, 93, z / 19) + 0.5 * noise(x / 17, 94, z / 38);
   return min(y, -2.4);
@@ -328,7 +359,11 @@ export function near(x: number, z: number): number {
   const south = 1 - smooth(z + 0.2 * edge, 396, 428);
   const east = 1 - smooth(x + edge, 418, 520);
   // The strip of sea east of the works, and off the back of the crest.
-  const north = mix(1, smooth(z + edge + 0.55 * max(0, x - 190), -262, -160), smooth(x + edge, 120, 230));
+  const north = mix(
+    1,
+    smooth(z + edge + 0.55 * max(0, x - 190), -262, -160),
+    smooth(x + edge, 120, 230),
+  );
   return west * south * east * north;
 }
 
@@ -346,11 +381,22 @@ export function far(x: number, z: number, old: number): number {
       const cove = smooth(noise(x / 47, 97, z / 47), 0.12, 0.34);
       const cliff = smooth(-out, -2.5, 2.5);
       const beach = mix(y, 3.6, smooth(-out, -14, 7));
-      const up = mix(cliff, smooth(-out, 7, 13), cove);
+      // Behind a beach the ground goes up no steeper than somebody can walk.
+      const up = mix(cliff, clamp((-out - 5) / max(6, 1.5 * (land - 3.6))), cove);
       const low = mix(y, beach, cove);
       // The arms grow out of the old hills. The islands stand by themselves.
       y = mix(y, mix(low, land, up), lone < joined ? 1 : 1 - share);
     }
+  }
+  // Rubble has filled the foot of the old hills, up to the level of the broken land behind them.
+  const foot =
+    smooth(z, 394, 408) *
+    (1 - smooth(z, 434, 452)) *
+    smooth(x, -334, -312) *
+    (1 - smooth(x, 104, 122));
+  if (foot > 0) {
+    const heap = 40 + 4 * noise(x / 27, 100, z / 27) + 1.5 * noise(x / 9, 101, z / 9);
+    y = max(y, mix(-60, heap, foot));
   }
   if (x > 180 && x < 430 && z > -60 && z < 290 && y < 3) {
     const rock = blobs(skerries, x, z) + 0.34 * bays(x, z);

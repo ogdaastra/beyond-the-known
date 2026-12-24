@@ -2,30 +2,23 @@
 
 What still has to be made for Beyond the Known, in rough order. No story spoilers.
 
-The first three regions are playable today: movement, diving, scanning, listening, the journal, the first
-two discovery chains, gathering, salvage, blueprints, making, the Skimmer, homes on land and under water,
-the Manta, the Strider with a cabin to walk about in while it drives, the Atlas that walks along the sea
-floor and climbs its walls, the Horizon that is built in stages and lived in while she sails, expeditions
-with a log of their own, day and night, weather, cold and pressure, three difficulty modes and animals of
-the sea, the land and the air. Everything below is still to come.
+All six regions are playable today: movement, diving, scanning, listening, the journal, five discovery
+chains, gathering, salvage, blueprints, making, the Skimmer, homes on land and under water, the Manta, the
+Strider with a cabin to walk about in while it drives, the Atlas that walks along the sea floor and climbs
+its walls, the Horizon that is built in stages and lived in while she sails, expeditions with a log of
+their own, day and night, weather, cold and pressure, three difficulty modes and animals of the sea, the
+land and the air. Everything below is still to come.
 
 ## The rest of the planet
 
-One connected planet with six regions and no loading screens. Three regions are still to be made. The
-Drowned Expanse has rough terrain only. The other two have not been started.
+One connected planet with no loading screens. The first region lies in the middle and the others sprawl
+round it and under it, run into each other, and turn up again further out. The last three have their land,
+plants, animals, light, sounds, materials, finds and story. They would still gain from:
 
-- **The Drowned Expanse,** reached from an existing dive.
-- **The Fracture,** reached from an existing path.
-- **The Hollow,** reached from an existing path.
-
-Every one of them gets:
-
-- a silhouette you recognise from far away, and landmarks you remember
-- its own shape, geology, architecture, plants, animals, light, sky, weather and sound
-- its own materials, dangers, blueprints and useful readings for the scanner and receiver
-- its own discovery chain, story told by the place itself, and optional secrets
-- depth as well as distance: caves, climbs, dives, underground water, hidden entrances, viewpoints
-- places to build, routes for vehicles, a way home and a reason to come back
+- **Weather of their own,** such as red dust over the broken highland and slow storms over the deep.
+- **Wrecks.** None of the salvage is out there yet.
+- **More to find that is not part of the story,** in the far islands and on the floor of the deep.
+- **More animals.** Each has one kind that lives nowhere else, and a few from the first regions.
 
 And across all of them:
 
@@ -40,9 +33,9 @@ And across all of them:
 
 ## Materials and making
 
-- **Materials in the regions still to come.** Each region adds its own, with its own gathering sites and
-  wrecks. They occur where the ground says they should, and nothing essential can run out.
-- **Later equipment.** Protection from heat, toxins and extreme pressure, better air and batteries,
+- **More uses for what the last regions hold.** Five materials come from there. So far they go into two
+  suits for deep water and a brighter lamp.
+- **Later equipment.** Protection from heat and toxins, better air and batteries,
   portable power, a repair tool, environmental sensors, research tools, a portable shelter, heavy gear and
   experimental technology. Each piece changes what you can do and sends you back to somewhere you could
   not reach before.

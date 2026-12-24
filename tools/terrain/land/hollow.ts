@@ -98,14 +98,7 @@ function hall(): Piece {
   return {
     add: false,
     k: 1,
-    box: [
-      min(...xs) - 18,
-      SEA - 34,
-      min(...zs) - 18,
-      max(...xs) + 18,
-      SEA + 126,
-      max(...zs) + 18,
-    ],
+    box: [min(...xs) - 18, SEA - 34, min(...zs) - 18, max(...xs) + 18, SEA + 126, max(...zs) + 18],
     d(x, y, z) {
       const side = w(x, z) + 0.16 * max(0, y - SEA - 14);
       // Far off, only the sign matters.
@@ -113,8 +106,7 @@ function hall(): Piece {
       const top = (y - r(x, z)) * 0.6,
         bed = (f(x, z) - y) * 0.85;
       let d = smax(smax(side, top, 12), bed, 1.6);
-      if (abs(d) < 6 && top > bed)
-        d += 1.7 * rough(x / 11, y / 9, z / 11) + 0.9 * face(x, y, z);
+      if (abs(d) < 6 && top > bed) d += 1.7 * rough(x / 11, y / 9, z / 11) + 0.9 * face(x, y, z);
       return d;
     },
   };
@@ -160,7 +152,8 @@ function split(): Piece {
     ],
     d(x, y, z) {
       const [off, past] = crack(x, y, z);
-      const wide = open * (0.5 + 0.28 * noise(x / 26, y / 34, 131) + 0.1 * noise(x / 9, y / 11, 132));
+      const wide =
+        open * (0.5 + 0.28 * noise(x / 26, y / 34, 131) + 0.1 * noise(x / 9, y / 11, 132));
       let d = smax(abs(off) - wide, past, 5);
       if (abs(d) < 5) d += 0.9 * face(x, y, z) + 0.6 * rough(x / 6, y / 5, z / 6);
       return d;
@@ -320,6 +313,52 @@ export function pieces(): Piece[] {
       b = path[i];
     if (a && b) list.push(passage([a, b], { wild: 0.25 }));
   }
+  // Rubble on the ledges beside it, for anybody who has slipped down to one and wants to be back up.
+  for (const [x, y, z, rx, ry, rz] of [
+    [-170, -17.6, 400.5, 4.4, 2, 2.4],
+    [-167, -52, 383.5, 6, 2.7, 3],
+    [31.5, -223.4, 228.5, 3.4, 1.5, 3.6],
+  ] as const)
+    list.push(blob([x, y, z], [rx, ry, rz], { add: true, wild: 0.3, paint: 'rock' }));
+  // Others are level with the path further down, and only had to be let through to it.
+  for (const [a, b] of [
+    [
+      [-154, -19.4, 397],
+      [-145.6, -19.3, 401.7],
+    ],
+    [
+      [-153, -113.4, 357.5],
+      [-163.3, -113.3, 361.5],
+    ],
+    [
+      [-181, -146.6, 344.5],
+      [-167, -146, 347.6],
+    ],
+    [
+      [-168, -151.6, 341],
+      [-154.3, -151.5, 345.2],
+    ],
+  ] as const)
+    list.push(
+      passage(
+        [
+          [...a, 1.6, 3],
+          [...b, 1.6, 3],
+        ],
+        { wild: 0.25 },
+      ),
+    );
+  list.push(
+    passage(
+      [
+        [-155, -22.4, 397, 1.6, 3],
+        [-147, -23.4, 396.5, 1.6, 3],
+        [-143, -25.4, 397, 1.6, 3],
+        [-138.4, -25.8, 399, 1.6, 3],
+      ],
+      { wild: 0.25 },
+    ),
+  );
   // A landing at each turn.
   for (const [x, y, z] of path.slice(1, -1))
     list.push(blob([x, y + 2, z], [4.4, 3.4, 3.6], { floor: y, wild: 0.3 }));
@@ -339,7 +378,14 @@ export function pieces(): Piece[] {
         const a = (i * PI) / 5;
         return [bx + balcony.r * cos(a), bz + (balcony.r - 1) * sin(a)];
       }),
-      { top: by, foot: SEA - 10, soft: [[by - 9, 4, 3.6]], wander: 0.4, steep: 0.06, paint: 'rock' },
+      {
+        top: by,
+        foot: SEA - 10,
+        soft: [[by - 9, 4, 3.6]],
+        wander: 0.4,
+        steep: 0.06,
+        paint: 'rock',
+      },
     ),
     ...road(
       descent.map(([x, y, z]): Step => [x, y, z, 2.3]),

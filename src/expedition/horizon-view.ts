@@ -37,7 +37,7 @@ import { HorizonWash, HorizonWet, noise, type Seen } from './horizon-wash';
 import { leanPilot, pilotFigure } from './pilot-figure';
 
 /** Room for a relief of the sea bed in the tray of the chart table: metres along her, and across. */
-export const CHART = [0.9, 1.05] as const;
+export const CHART = [1.07, 1.05] as const;
 /** The renderer's word for a group that is given more to show after it was added to the world. */
 const GROWS = 'grows';
 

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { PhysicsService, Vec3 } from '../../src/contracts';
-import { Anchorages } from '../../src/expedition/anchorages';
+import { Anchorages, CHARTED } from '../../src/expedition/anchorages';
 import { Horizon, type Helm, type Sea, type VoyageTraits } from '../../src/expedition/horizon';
 import { sections } from '../../src/expedition/horizon-plan';
 import { away } from '../../src/expedition/strider';
@@ -17,6 +17,7 @@ import { survey } from '../../tools/terrain/reach';
 const BAY: Vec3 = [-30, 0, -60];
 const BEAM = 2 * Math.max(...sections.map(({ half }) => half));
 
+const { west: WEST, north: NORTH, wide: WIDE, deep: DEEP } = CHARTED;
 const traits: VoyageTraits = { depth: 340, speed: 9, drain: 0.5, noise: 1, wear: 1 };
 const on = { drive: true, pumps: true, sound: true, aboard: true };
 const helm = (forward: number, right = 0, rise = 0): Helm => ({
@@ -131,12 +132,12 @@ function put(at: Vec3, heading: number): Horizon {
 /** The way from one place to another by water, as a pilot draws it: short, but well off the rocks. */
 function passage(from: Vec3, to: Vec3): readonly (readonly [x: number, z: number])[] {
   const STEP = 8;
-  const [wide, high] = [1024 / STEP, 768 / STEP];
+  const [wide, high] = [WIDE / STEP, DEEP / STEP];
   const cell = ([x, , z]: Vec3) =>
-    Math.floor((z + 384) / STEP) * wide + Math.floor((x + 512) / STEP);
+    Math.floor((z - NORTH) / STEP) * wide + Math.floor((x - WEST) / STEP);
   const middle = (i: number): [number, number] => [
-    ((i % wide) + 0.5) * STEP - 512,
-    (Math.floor(i / wide) + 0.5) * STEP - 384,
+    ((i % wide) + 0.5) * STEP + WEST,
+    (Math.floor(i / wide) + 0.5) * STEP + NORTH,
   ];
   // Every metre costs more where there is less room.
   const cost = Array.from({ length: wide * high }, (_, i) => {

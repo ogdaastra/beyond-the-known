@@ -40,7 +40,7 @@ it('fits the tray, stands highest on the land and is deepest where the sea is', 
   // The ship is put aside, so that it is not taken for an island. The bow of the table is north.
   relief.place(400, 300, 0);
   const [island, north, south] = [
-    heightOver(geometry, 0, -0.027),
+    heightOver(geometry, 0, -0.04),
     heightOver(geometry, 0.3, -0.35),
     heightOver(geometry, 0.3, 0.25),
   ];
@@ -68,8 +68,8 @@ it('moves the brass ship and nothing else', () => {
   const [x, y, z] = relief.root.position.toArray();
   relief.place(0, 0, 0);
   // West of where it was and south of it, which is to port and aft on the table.
-  expect(x - relief.root.position.x).toBeCloseTo(-0.25);
-  expect(z - relief.root.position.z).toBeCloseTo(0.125);
+  expect(x - relief.root.position.x).toBeCloseTo((-256 * 0.945) / 1536);
+  expect(z - relief.root.position.z).toBeCloseTo((128 * 0.945) / 1536);
   expect(y).toBeCloseTo(relief.root.position.y);
   relief.dispose();
 });

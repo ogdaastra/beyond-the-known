@@ -7,7 +7,7 @@ import {
   lip,
   terrace,
 } from '../../../src/world/fracture/plan';
-import { noise, roll, rough } from '../noise';
+import { mix, noise, roll, rough } from '../noise';
 import {
   blob,
   bore,
@@ -26,6 +26,7 @@ import {
   type Step,
 } from '../shapes';
 import { fallen, stack, tor } from './parts';
+import { slopes, verges } from './slopes';
 
 /**
  * The red country. Sheets of rust-coloured rock that slid past each other, all tipped the same way,
@@ -64,6 +65,28 @@ const level = (at: P3, r: number, foot: number): Piece[] => [
   ),
 ];
 
+/** A slope of broken rock from one level to another. */
+function crumbled([foot, head]: readonly [P3, P3], i: number): Piece[] {
+  const [dx, dz] = [head[0] - foot[0], head[2] - foot[2]];
+  const long = Math.hypot(dx, dz) || 1;
+  // It runs on a step past both ends, and is as wide as it likes.
+  const [ux, uz] = [(1.6 * dx) / long, (1.6 * dz) / long];
+  const half = 1.7 + 1.5 * roll(i, 71);
+  const line: readonly Step[] = [
+    [foot[0] - ux, foot[1], foot[2] - uz, half + 0.5],
+    [foot[0], foot[1], foot[2], half + 0.3],
+    [head[0], head[1], head[2], half],
+    [head[0] + ux, head[1], head[2] + uz, half],
+  ];
+  return [
+    causeway(
+      line.map(([x, y, z, wide]): Step => [x, y, z, wide + 0.4]),
+      { lean: 0.22, wild: 0.9, foot: min(foot[1], head[1]) - 4.5 },
+    ),
+    cutting(line, { lean: 0.5, wild: 0.9, top: 90 }),
+  ];
+}
+
 /** A flat piece of rock with nothing under it. */
 function slab([x0, y0, z0, long, thick, wide, turn]: (typeof hanging)[number]): Piece {
   const c = cos(turn),
@@ -94,6 +117,9 @@ export const adrift: readonly Box[] = hanging.map(([x, y, z, long, thick, wide])
 
 export function pieces(height: (x: number, z: number) => number): Piece[] {
   const list: Piece[] = [];
+
+  // ---- Edges that have crumbled. Every road and bridge comes after them. ----
+  list.push(...slopes.flatMap(crumbled));
 
   // ---- The gaps in the southern hills. ----
   const east: readonly Step[] = [
@@ -229,11 +255,14 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ...causeway(arch, { lean: -0.22, wild: 1.4, k: 3, foot: 29 }),
       paint: 'rock',
     },
-    cutting(arch.map(([x, y, z, half]): Step => [x, y, z, half - 0.3]), {
-      lean: 0.2,
-      wild: 0.5,
-      top: 100,
-    }),
+    cutting(
+      arch.map(([x, y, z, half]): Step => [x, y, z, half - 0.3]),
+      {
+        lean: 0.2,
+        wild: 0.5,
+        top: 100,
+      },
+    ),
     ...road(
       [
         [-338, 39, 496, 2.8],
@@ -313,6 +342,9 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     ),
     passage(
       [
+        [-514, -13, 562, 7, 12],
+        [-498, -8, 558, 5, 9],
+        [-484, -5, 555, 5, 9],
         [-470, -3, 552, 5, 9],
         [-450, -1.4, 544, 3.2, 6],
         [-434, 1, 536, 3.4, 5],
@@ -352,6 +384,8 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     ),
     passage(
       [
+        [564, -13, 534, 7, 12],
+        [565, -8, 550, 5, 9],
         [566, -4, 566, 5, 8],
         [568, -1, 584, 3.4, 6],
         [560, 1.4, 598, 5, 5],
@@ -363,11 +397,15 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     // North-east: a cave that goes through, and a chimney with light in it.
     passage(
       [
+        [414, -13, -352, 7, 12],
+        [420, -8, -338, 5, 9],
         [430, -5, -322, 5, 9],
         [440, -2, -300, 3.6, 7],
         [452, 0.8, -284, 6, 6],
         [470, -1, -266, 3.4, 6],
         [492, -5, -246, 5, 9],
+        [502, -8, -234, 5, 9],
+        [512, -12, -220, 7, 12],
       ],
       { wild: 1 },
     ),
@@ -400,6 +438,37 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     ),
   );
 
+  // ---- Rocks too small to have a beach: one broken way up each, round the side. ----
+  for (const [x, z, r, from, turn] of [
+    [-486, 690, 20, 0.4, 2.2],
+    [-440, 644, 32, -0.5, -1.9],
+    [22, 698, 22, 2.6, 2.1],
+    [106, 678, 23, 1.2, -2.1],
+    [654, 518, 24, 2.9, 2.2],
+    [650, 628, 21, -2.2, -2],
+    [660, -336, 26, 2.4, 2],
+    [520, -212, 20, 1.7, -2.2],
+    [322, -262, 24, 0.2, 2.1],
+    [296, -338, 14, 0.9, -2.6],
+    [398, -200, 18, 2.2, 2.2],
+  ] as const) {
+    const top = height(x, z);
+    list.push(
+      ...road(
+        Array.from({ length: 9 }, (_, i): Step => {
+          const t = i / 8,
+            a = from + turn * t,
+            far = (r + 7) * (1 - t) + 0.22 * r * t;
+          return [x + far * cos(a), mix(-1.6, top, t), z + far * sin(a), mix(2.8, 1.7, t)];
+        }),
+        { lean: 0.35, fill: 0.5, wild: 0.8, top: 70 },
+      ),
+    );
+  }
+
+  // More of them, that begin beside a road.
+  list.push(...verges.flatMap(crumbled));
+
   // ---- What the sea has left standing. ----
   for (const [x, z, r, top] of [
     [-338, 640, 5, 19],
@@ -429,8 +498,12 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
   ] as const)
     list.push(...tor([x, z], { r: size, base: height(x, z), high }));
 
-  const chips = (line: readonly P2[], count: number, size: readonly [number, number], seed: number) =>
-    list.push(...fallen(height, line, count, size, seed, 7));
+  const chips = (
+    line: readonly P2[],
+    count: number,
+    size: readonly [number, number],
+    seed: number,
+  ) => list.push(...fallen(height, line, count, size, seed, 7));
   chips(
     [
       [-420, 440],

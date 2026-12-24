@@ -158,6 +158,7 @@ import { cityControls } from './city-controls';
 import { farControls } from './far-controls';
 import { farPlaces } from './world/far-places';
 import { swellAt } from './world/glow';
+import { sameLand } from './world/old-land';
 import { heart, holdRealm, SEA, TOP, within as inHollow } from './world/hollow';
 import { SailGear } from './gameplay/sail';
 import { gapTo, regionOf } from './world/patches';
@@ -403,6 +404,8 @@ async function boot(): Promise<void> {
             {
               ...habitatGround(services),
               landing: streamed.spawnPoint(),
+              // The second land was the third without what lies round it.
+              ...(saved.land === 2 && { kept: sameLand }),
               stand: (craft, x, z, heading) => cabs?.stand(craft, x, z, heading) ?? null,
               async load(at) {
                 await streamed.prepareGround(at);

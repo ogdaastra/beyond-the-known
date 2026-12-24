@@ -6,6 +6,7 @@ import {
   causeway,
   mesa,
   passage,
+  road,
   shaft,
   type P2,
   type Piece,
@@ -42,9 +43,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     [vx + 3, vy, vz - 24, 11, 13],
     [vx, vy, vz, 13, 12],
   ]);
-  list.push(
-    blob([vx, vy + 4, vz], [vault.long, vault.high, vault.wide], { floor: vy, wild: 1.8 }),
-  );
+  list.push(blob([vx, vy + 4, vz], [vault.long, vault.high, vault.wide], { floor: vy, wild: 1.8 }));
 
   // ---- Under the western cliffs: a stair of caves from the shallows to the first ledges. ----
   cave([
@@ -177,6 +176,34 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     [128, -41, 526, 6, 9],
   ]);
   list.push(blob([160, -66, 562], [15, 8, 11], { floor: -73, wild: 1.6 }));
+
+  // The first green point lies across the mouth of an old sea cave, so the cave comes out beside it.
+  cave([
+    [-364, -8, 13, 3.6, 8],
+    [-370, -8.4, 3, 3.6, 8],
+    [-372, -10, -10, 4.4, 9],
+    [-374, -13, -22, 6, 12],
+  ]);
+
+  // Behind the ledge there the sea comes in, and there are steps out of it.
+  list.push(
+    passage(
+      [
+        [-347, -0.8, 39, 1.8, 3],
+        [-350, -1, 27, 1.8, 3],
+        [-350, -1.2, 16, 1.8, 3],
+      ],
+      { wild: 0.4 },
+    ),
+    ...road(
+      [
+        [-350, -1.4, 15, 2],
+        [-349.6, 0.8, 20, 1.7],
+        [-349.6, 3.4, 26, 1.6],
+      ],
+      { lean: 0.2, fill: 0.3, wild: 0.4, top: 12 },
+    ),
+  );
 
   // ---- Reefs on the shelf, where the bottom comes up to the light. ----
   const reef = (x: number, z: number, count: number, spread: number, seed: number) => {

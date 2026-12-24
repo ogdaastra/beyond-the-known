@@ -161,23 +161,27 @@ export async function record(page: Page, id: string) {
   }
 }
 
-/** Walk up to a control and use it. */
-export async function use(page: Page, target: string) {
-  const at = await page.evaluate((target) => {
-    const game = (window as Host).__BTK__;
-    const mark = game?.render.scene.getObjectByName(target);
-    if (!game || !mark) throw new Error('Missing ' + target);
-    const { dataset } = document.body;
-    dataset['focus'] = dataset['used'] = '';
-    game.bus.on('interaction:focus-changed', ({ target }) => {
-      dataset['focus'] = target ?? '';
-    });
-    game.bus.on('interaction:performed', ({ target }) => {
-      dataset['used'] = target;
-    });
-    const { elements: m } = mark.matrixWorld;
-    return [m[12], m[13], m[14]] as Vec3;
-  }, target);
+/** Walk up to a control and use it. One that has no shape of its own name needs its place. */
+export async function use(page: Page, target: string, place?: Vec3) {
+  const at = await page.evaluate(
+    ([target, place]) => {
+      const game = (window as Host).__BTK__;
+      const mark = game?.render.scene.getObjectByName(target);
+      if (!game || !(mark ?? place)) throw new Error('Missing ' + target);
+      const { dataset } = document.body;
+      dataset['focus'] = dataset['used'] = '';
+      game.bus.on('interaction:focus-changed', ({ target }) => {
+        dataset['focus'] = target ?? '';
+      });
+      game.bus.on('interaction:performed', ({ target }) => {
+        dataset['used'] = target;
+      });
+      if (place || !mark) return place as Vec3;
+      const { elements: m } = mark.matrixWorld;
+      return [m[12], m[13], m[14]] as Vec3;
+    },
+    [target, place] as const,
+  );
   await face(page, await beside(page, at, 0), at);
   await expect(page.locator('body')).toHaveAttribute('data-focus', target);
   await page.keyboard.press('e');

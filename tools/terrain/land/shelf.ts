@@ -1,16 +1,6 @@
 import { noise, smooth } from '../noise';
 import type { Line } from '../ground';
-import {
-  blob,
-  bore,
-  causeway,
-  cutting,
-  mesa,
-  passage,
-  road,
-  shaft,
-  type Piece,
-} from '../shapes';
+import { blob, bore, causeway, cutting, mesa, passage, road, shaft, type Piece } from '../shapes';
 import { fallen, finShape } from './parts';
 
 /**

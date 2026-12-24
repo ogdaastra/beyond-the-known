@@ -4,6 +4,7 @@ import { beforeAll, expect, it } from 'vitest';
 import { parseContent, type ContentFile } from '../../src/core';
 import type { Ground } from '../../src/world/terrain/ground';
 import { ways } from '../../src/world/city/plan';
+import { regionOf } from '../../src/world/patches';
 import { survey } from './reach';
 import { readLand } from './scatter/survey';
 
@@ -15,10 +16,7 @@ const files = readdirSync(content, { recursive: true, encoding: 'utf8' })
     data: JSON.parse(readFileSync(join(content, path), 'utf8')) as unknown,
   }));
 const { bundle } = parseContent(files, 'main');
-const regionAt = (x: number, z: number) =>
-  bundle.regions.find(
-    ({ bounds: { min, max } }) => x >= min[0] && x < max[0] && z >= min[2] && z < max[2],
-  )?.id;
+const regionAt = (x: number, y: number, z: number) => regionOf(bundle.regions, x, y, z)?.id;
 
 /** Ways of living that need air, and those of the animals that live on the stones of the city. */
 const ON_LAND = ['burrows', 'comes_with_rain', 'swarms', 'drifts', 'stands_ground'];
@@ -38,7 +36,8 @@ interface Found {
   readonly id: string;
   readonly region: string;
   readonly deprecated?: boolean;
-  readonly location?: { readonly position: [number, number, number] };
+  readonly trigger: string;
+  readonly location?: { readonly position: [number, number, number]; readonly radius: number };
 }
 interface Sites {
   readonly id: string;
@@ -50,8 +49,8 @@ interface Wreck {
   readonly below?: number;
 }
 
-/** East of this everything stands on stone that somebody laid, which is not part of the land. */
-const CITY = 150;
+/** Everything here stands on stone that somebody laid, which is not part of the land. */
+const CITY = 'silent_city';
 /** So does this one, at the front of the rooms in the headland. */
 const ON_LAID_STONE = new Set(['basin_northern_rim_datum']);
 
@@ -74,7 +73,7 @@ it('has a way out of every place that anybody can get into', () => {
 
 it('leaves nothing worth finding out of reach', () => {
   const lost = read<Found>('discoveries')
-    .filter(({ region, deprecated }) => region !== 'silent_city' && !deprecated)
+    .filter(({ region, deprecated }) => region !== CITY && !deprecated)
     .filter(({ id }) => !ON_LAID_STONE.has(id))
     .filter(({ location }) => location && !land.reaches(...location.position))
     .map(({ id }) => id);
@@ -84,8 +83,8 @@ it('leaves nothing worth finding out of reach', () => {
 it('has a way to every piece of material and every wreck', () => {
   const lost: string[] = [];
   const visit = (id: string, x: number, z: number, below?: number) => {
-    if (x > CITY) return;
     const y = ground.heightAt(x, z, below);
+    if (y !== null && regionAt(x, y, z) === CITY) return;
     if (y === null || !land.reaches(x, y, z)) lost.push(`${id} at ${String(x)},${String(z)}`);
   };
   for (const { id, sites } of read<Sites>('deposits'))
@@ -98,10 +97,10 @@ it('sets every find on the ground, inside its own region', () => {
   for (const { id, region, location, deprecated } of bundle.discoveries) {
     if (!location || deprecated) continue;
     const [x, y, z] = location.position;
-    expect(regionAt(x, z), id).toBe(region);
+    expect(regionAt(x, y, z), id).toBe(region);
     expect(location.radius, id).toBeGreaterThanOrEqual(1);
     // Some of them hang on a wall, or stand on stone that was laid. None is buried.
-    if (region !== 'silent_city') expect(ground.heightAt(x, z, y + 0.8), id).not.toBeNull();
+    if (region !== CITY) expect(ground.heightAt(x, z, y + 0.8), id).not.toBeNull();
   }
 });
 
@@ -114,7 +113,7 @@ it('gives every animal of the land a dry and level place that can be walked to',
     for (const { at, radius } of grounds) {
       const [x, y, z] = at;
       const say = (what: string) => wrong.push(`${id} at ${String(x)}, ${String(z)} ${what}`);
-      if (!regions.includes(regionAt(x, z) ?? '')) say('is outside its regions');
+      if (!regions.includes(regionAt(x, y, z) ?? '')) say('is outside its regions');
       const here = ground.heightAt(x, z, y + 1);
       if (here === null || Math.abs(y - here) > 0.7) say('is not on the ground');
       if (!land.reaches(x, y, z)) say('cannot be reached');
@@ -163,7 +162,7 @@ it('gives every animal of the sea real water to live in', () => {
     expect(places.length, `${id} lives somewhere`).toBeGreaterThan(0);
     for (const [x, y, z] of places) {
       const name = `${id} at ${String(x)}, ${String(z)}`;
-      expect(regions, name).toContain(regionAt(x, z));
+      expect(regions, name).toContain(regionAt(x, y, z));
       expect(y, `${name} is in the sea`).toBeLessThan(-1);
       const bed = floor(x, z, y + 1);
       expect(bed, `${name} is above the bed`).toBeLessThan(ON_THE_BED.includes(habit) ? -4 : y - 1);
