@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "expanse_stoop",
+  "name": "Stoop",
+  "regions": ["drowned_expanse"],
+  "scanDiscovery": "expanse_stoops",
+  "habit": "haunts_walls",
+  "grounds": [
+    {
+      "at": [-610, -150, 30],
+      "radius": 14,
+      "count": 1
+    },
+    {
+      "at": [170, -90, -600],
+      "radius": 14,
+      "count": 1
+    },
+    {
+      "at": [-690, -150, 150],
+      "radius": 14,
+      "count": 1
+    },
+    {
+      "at": [262, -150, 500],
+      "radius": 14,
+      "count": 1
+    }
+  ],
+  "spoilerTier": 1
+}

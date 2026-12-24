@@ -41,16 +41,10 @@ Decided on 24 December 2026.
 ## What is still to come
 
 None of this is in the game yet, apart from what the seventh region already has of it. The first two parts,
-wildlife and danger, matter most.
+wildlife and danger, matter most. The open sea of every region is alive now, with hunters and giants in it.
 
 ## Wildlife
 
-- **Living ecosystems in every other region.** The seventh has one. Microorganisms, schools, grazers, scavengers, territorial and
-  curious animals, predators, migrating species and giants. They feed, rest, hunt, flee, investigate,
-  follow, school, migrate and keep day and night whether or not you are there.
-- **More giants,** after the one in the seventh region. Heard long before they are seen, shown by low sound, moving water, disturbed sediment,
-  fleeing schools and passing shadows. At least one lives in more than one region. Many are harmless.
-- **Animals already promised.** Signs of one animal can be found, but not the animal itself.
 - **A final model for the Chime-Shell Grazer.** It still loads from the folder of temporary models.
 
 ## Danger
@@ -71,7 +65,6 @@ plants, animals, light, sounds, materials, finds and story. They would still gai
 - **Weather of their own (left for later),** such as red dust over the broken highland and slow storms over the deep.
 - **More to find that is not part of the story,** in side caves off the way down. The floor of the deep and
   the drowned slopes have theirs.
-- **More animals.** Each has one kind that lives nowhere else, and a few from the first regions.
 
 And across all of them:
 

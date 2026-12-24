@@ -37,8 +37,9 @@ Shared rules:
 | **Silver lines** (`basin_silver_lines`) | Bare rock on the pavement     | The Rainbacks' paths. The flat stone on each line is the animal, shut.                       |
 | **The empty case** (`basin_empty_case`) | A dry gallery under the rock  | Something `8.6 m` long with six legs grew out of this skin. It is not on this shore now.     |
 
-The case is the one sign without an animal. It is a promise for a later region and must be kept: when an
-animal of that shape is built it has six legs, a hooped body and a seam down its back.
+The case was a sign without an animal for a long time. The promise is kept: the Hoopback
+(`ruins_hoopback`) has the six legs, the hooped body and the seam down its back. It lives in the sea, and
+still not on this shore.
 
 ## 3. Limits
 
