@@ -56,9 +56,8 @@
     --from: 0 -0.5em;
     --size: 1;
   }
-  /* What they make room for slides, too. */
-  [data-motion='full'] > .hud-notifications,
-  [data-motion='full'] .hud-notifications {
+  /* What they make room for slides, too. One that only just comes in does so in its own place. */
+  [data-motion='full'] .hud-notifications:has(> [data-stands]) {
     transition:
       top 0.26s var(--shift),
       left 0.26s var(--shift);
