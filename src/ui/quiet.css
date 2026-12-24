@@ -5,7 +5,7 @@
  */
 #ui-root[data-commentary='off'] {
   & .hud-notification[data-kind='system'],
-  & > .item-feed,
+  & > .item-feed > :not([data-kind='gain']),
   & > .attention,
   & > .outing-card,
   & > .outing-strip,

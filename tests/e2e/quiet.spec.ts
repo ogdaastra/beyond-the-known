@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './play';
 import type { ItemId } from '../../src/contracts';
 import { enterGame } from '../enter-game';
-import { enter, face, type Host } from './field';
+import { enter, face, feed, type Host } from './field';
 
 // The suit's own instruments and the menu buttons. Everything else would be commentary.
 const kept = '.survey-gear, .field-bearing, .pause-open, .save-controls, .hud-debug, dialog';
@@ -58,7 +58,7 @@ test('finds, items, places and weather say nothing, and a thing to use shows onl
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByLabel('Captions and notices during play').uncheck();
   // What is found has a setting of its own, and says so with the captions off.
-  await page.getByLabel('Notifications for what you find').uncheck();
+  await page.getByLabel('Notifications for finds and items').uncheck();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   const heard = await listen(page);
@@ -70,6 +70,12 @@ test('finds, items, places and weather say nothing, and a thing to use shows onl
     if (!find) throw new Error('No find');
     discovery.record(find.id as Parameters<typeof discovery.record>[0]);
     bus.emit('ui:notification', { kind: 'system', text: 'Rain begins to fall.' });
+    bus.emit('inventory:changed', {
+      item: 'itm_glass_sand' as ItemId,
+      delta: 2,
+      total: 2,
+      reason: 'gathered',
+    });
     bus.emit('inventory:full', { item: 'itm_glass_sand' as ItemId });
     bus.emit('player:medium-changed', { medium: 'water', depth: 3.5 });
     bus.emit('player:medium-changed', { medium: 'air', depth: 0 });
@@ -109,6 +115,60 @@ test('finds, items, places and weather say nothing, and a thing to use shows onl
     (window as Host).__BTK__?.bus.emit('ui:notification', { kind: 'alert', text: 'Not saved.' });
   });
   await expect(page.locator('.hud-notifications').getByText('Not saved.')).toBeVisible();
+});
+
+test('what somebody gets counts up on one pane of glass, also with the captions off, and fades', async ({
+  page,
+}) => {
+  await enter(page);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByLabel('Captions and notices during play').uncheck();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  const get = (delta: number, total: number) =>
+    page.evaluate(
+      ([delta, total]) => {
+        (window as Host).__BTK__?.bus.emit('inventory:changed', {
+          item: 'itm_glass_sand' as ItemId,
+          delta,
+          total,
+          reason: delta > 0 ? 'gathered' : 'used',
+        });
+      },
+      [delta, total] as const,
+    );
+  const panes = feed(page).locator('[data-kind="gain"]');
+  await get(2, 2);
+  await expect(panes).toBeVisible();
+  await expect(panes.locator('b')).toHaveText('+2');
+  await get(3, 5);
+  await expect(panes).toHaveCount(1);
+  await expect(panes.locator('b')).toHaveText('+5');
+  await expect(panes).toContainText('5 in pack');
+  // What is spent is commentary.
+  await get(-1, 4);
+  await expect(feed(page).locator('[data-kind="other"]')).toBeHidden();
+  await expect(panes.locator('b')).toHaveText('+5');
+
+  // More of it while it fades brings it back, with the same count.
+  await expect(panes).toHaveAttribute('data-leaving', '');
+  await get(1, 5);
+  await expect(panes).not.toHaveAttribute('data-leaving');
+  await expect(panes.locator('b')).toHaveText('+6');
+  await expect(panes).toHaveCSS('opacity', '1');
+
+  // It goes through every shade on its way out.
+  const shades = await panes.evaluate(async (pane) => {
+    const seen: number[] = [];
+    while (pane.isConnected) {
+      seen.push(Number(getComputedStyle(pane).opacity));
+      await new Promise(requestAnimationFrame);
+    }
+    return seen.filter((shade) => shade > 0 && shade < 1);
+  });
+  expect(shades.length).toBeGreaterThan(3);
+  expect(shades).toEqual([...shades].sort((a, b) => b - a));
 });
 
 test('the light and the colour of the sea follow the way into a place, and back out', async ({

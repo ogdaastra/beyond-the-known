@@ -1,5 +1,4 @@
 import {
-  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -15,7 +14,8 @@ import {
 } from 'three';
 import { expect, it, vi } from 'vitest';
 import type { Part } from '../contracts';
-import { SORTED, createSceneDetail, type Sea } from './scene-detail';
+import { createSceneDetail, type Sea } from './scene-detail';
+import { inLevels } from './strewn';
 import { triangles } from './simplify';
 
 function setup() {
@@ -97,26 +97,100 @@ it('sifts a batch by what is in view and by distance, and never writes to the or
   expect(batches(mesh)).toEqual([]);
 });
 
-it('shortens a sorted batch as it gets further away', () => {
+it('draws every strewn member as simply as its own size and distance allow', () => {
   const { camera, frustum, detail } = setup();
-  const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 40);
-  mesh.userData[SORTED] = true;
-  for (let i = 0; i < 40; i++)
-    mesh.setMatrixAt(i, new Matrix4().makeScale(1 / (i + 1), 1 / (i + 1), 1 / (i + 1)));
+  const shape = inLevels([
+    { geometry: new SphereGeometry(1, 16, 12), error: 0 },
+    { geometry: new SphereGeometry(1, 8, 6), error: 0.05 },
+    { geometry: new SphereGeometry(1, 4, 3), error: 0.3 },
+  ]);
+  const whole = { ...shape.drawRange };
+  // Smallest first, some near and some far. Its number is in the red of each.
+  const mesh = new InstancedMesh(shape, new MeshBasicMaterial(), 60);
+  const sizeOf = (i: number) => 0.01 + 0.004 * i;
+  const placeOf = (i: number) => -4 - 18 * ((i * 7) % 3);
+  for (let i = 0; i < 60; i++) {
+    const size = sizeOf(i);
+    mesh.setMatrixAt(i, new Matrix4().makeScale(size, size, size).setPosition(0, 0, placeOf(i)));
+    mesh.setColorAt(i, new Color(i, 0, 0));
+  }
   detail.register(mesh);
-  const drawn = (z: number) => {
+
+  const runs: { indices: number; first: number; count: number }[] = [];
+  let first = 0;
+  const gl = {
+    TRIANGLES: 4,
+    getVertexAttrib: () => ({}),
+    bindBuffer: () => undefined,
+    vertexAttribPointer: (at: number, ...[, , , , offset]: number[]) => {
+      if (at === 0) first = (offset ?? 0) / 64;
+    },
+    drawElementsInstanced: (...[, indices = 0, , , count = 0]: number[]) =>
+      runs.push({ indices, first, count }),
+  };
+  const renderer = {
+    info: { update: vi.fn() },
+    getContext: () => gl,
+    properties: {
+      get: () => ({
+        currentProgram: {
+          getAttributes: () => ({
+            instanceMatrix: { location: 0 },
+            instanceColor: { location: 4 },
+          }),
+        },
+      }),
+    },
+  };
+  const hooks = mesh as unknown as Record<
+    'onBeforeRender' | 'onAfterRender',
+    (...given: unknown[]) => void
+  >;
+  /** The numbers of those drawn, and how many indices each was drawn with. */
+  const draw = (z: number) => {
     mesh.position.z = z;
     mesh.updateMatrixWorld();
-    detail.begin(camera, 540, null);
-    const count = mesh.intersectsFrustum(frustum) ? mesh.count : 0;
+    runs.length = 0;
+    detail.begin(camera, 1080, null);
+    if (mesh.intersectsFrustum(frustum)) {
+      const given = [renderer, null, camera, shape, mesh.material];
+      hooks.onBeforeRender(...given);
+      runs.push({ indices: shape.drawRange.count, first: 0, count: mesh.count });
+      hooks.onAfterRender(...given);
+    }
     detail.end();
-    expect(mesh.count).toBe(40);
-    return count;
+    // Between drawings it is whole, and read from the start.
+    expect(shape.drawRange).toEqual(whole);
+    expect([mesh.count, first]).toEqual([60, 0]);
+    const drawn = new Map<number, number>();
+    for (const { indices, first, count } of runs)
+      for (let i = first; i < first + count; i++) {
+        const who = mesh.instanceColor?.getX(i) ?? -1;
+        expect(drawn.has(who)).toBe(false);
+        drawn.set(who, indices);
+        // It has moved as a whole.
+        expect(mesh.instanceMatrix.array[16 * i]).toBeCloseTo(sizeOf(who));
+        expect(mesh.instanceMatrix.array[16 * i + 14]).toBeCloseTo(placeOf(who));
+      }
+    return drawn;
   };
-  expect(drawn(-5)).toBe(40);
-  const far = drawn(-60);
-  expect(far).toBeLessThan(40);
-  expect(drawn(-120)).toBeLessThan(far);
+  const near = draw(0);
+  expect(near.size).toBe(60);
+  expect(new Set(near.values()).size).toBeGreaterThan(1);
+  // The largest of the nearest is whole.
+  expect(near.get(57)).toBe(whole.count);
+  const { version } = mesh.instanceMatrix;
+  draw(-0.3);
+  expect(mesh.instanceMatrix.version).toBe(version);
+  // Further off all are simpler, and the smallest are left out.
+  const far = draw(-60);
+  expect(far.size).toBeLessThan(60);
+  expect(far.has(59)).toBe(true);
+  expect(draw(-1200).size).toBeLessThan(far.size);
+  // Taken out of the world and put back, wherever each of them now is in the list.
+  detail.remove(mesh);
+  detail.register(mesh);
+  expect(draw(0)).toEqual(near);
 });
 
 it('leaves out what the water hides, but nothing that stands above it', () => {
