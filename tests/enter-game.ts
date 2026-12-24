@@ -7,10 +7,7 @@ export async function enterGame(page: Page, resume = false) {
 }
 
 /** Exercise a field overlay from the same saved preference a player uses. */
-export async function enableOverlay(
-  page: Page,
-  name: 'Control hints' | 'Captions and notices during play',
-) {
+export async function enableOverlay(page: Page, name: 'Control hints' | 'Captions for sounds') {
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const option = page.getByRole('checkbox', { name, exact: true });

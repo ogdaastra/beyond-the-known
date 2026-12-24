@@ -209,6 +209,7 @@ export class Builder implements GameSystem {
   private mode: Mode = null;
   private turns = 0;
   private held = 0;
+  private loose = false;
   private turning = 0;
   private latch = false;
   private ghost: Group | null = null;
@@ -249,6 +250,10 @@ export class Builder implements GameSystem {
 
   get active(): boolean {
     return this.mode !== null;
+  }
+  /** Whether holding the key now takes something apart. */
+  get loosens(): boolean {
+    return this.mode?.kind === 'undo' && this.loose;
   }
   /** 0 to 1 while something is being taken apart, for the reticle. */
   get progress(): number {
@@ -412,6 +417,7 @@ export class Builder implements GameSystem {
     this.assemble(dt);
     this.sparks?.update(dt);
     const { mode } = this;
+    this.loose = false;
     if (!mode) return;
     // The key that chose the job in the menu must come up before it does anything here.
     const interact = services.input.isDown('interact');
@@ -768,7 +774,9 @@ export class Builder implements GameSystem {
       .map(({ item, count }) => `${String(count)} ${this.kit.name(item)}`)
       .join(', ');
     this.say(
-      problem ? name : `Hold ${this.key('interact')} · Take apart ${name}`,
+      problem
+        ? name
+        : `${this.services?.input.once ? '' : 'Hold '}${this.key('interact')} · Take apart ${name}`,
       problem ?? `Returns ${list}.`,
       `${this.key('build')} list`,
       !!problem,
@@ -777,6 +785,7 @@ export class Builder implements GameSystem {
       this.latch = true;
       this.cue('denied');
     }
+    this.loose = !problem && !this.latch;
     this.held = interact && !problem ? this.held + dt : 0;
     this.bar.hidden = this.held === 0;
     this.bar.style.transform = `scaleX(${String(Math.min(1, this.progress))})`;
@@ -784,6 +793,7 @@ export class Builder implements GameSystem {
     this.held = 0;
     this.bar.hidden = true;
     this.latch = true;
+    this.loose = false;
     return this.kit.reclaim(parts);
   }
 

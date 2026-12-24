@@ -76,7 +76,7 @@
 }
 .item-feed small {
   color: #bfe0ff;
-  font-size: 0.84em;
+  font-size: max(0.84em, 12px);
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-motion='full'] > .item-feed > div {

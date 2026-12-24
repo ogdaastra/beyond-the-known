@@ -128,11 +128,12 @@ And across all of them:
 
 ## Comfort and access
 
-- **Comfortable movement.** Hold or toggle, calmer currents and assisted ascent as settings. The code for
-  toggling run and crouch exists, but no setting turns it on.
-- **Accessible from start to finish.** Keyboard-only menus, larger text, reduced motion, and no danger that
-  relies on colour or sound alone. Captions are there for whoever turns them on, and off for everybody else.
-- **Readable at any size,** from very small windows to large displays, at normal and larger text.
+- **Comfortable movement.** Calmer currents and assisted ascent as settings. Run, crouch and everything else
+  that is held can already be pressed once, and the head movement can be turned down.
+- **Accessible from start to finish.** Every new menu works with keys, a mouse or a controller alone, no
+  danger relies on colour or sound alone, and every new sudden sound can be softened and has a caption.
+- **Readable at any size,** from very small windows to large displays, at normal and larger text. Every menu
+  meets that now, and new ones have to as well.
 
 ## Release
 

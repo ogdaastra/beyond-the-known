@@ -30,8 +30,13 @@ export type PuzzleState = 'dormant' | 'active' | 'solved';
  * An `alert` is about the player's saves and an `answer` is about the key they just pressed. Both
  * always show. The rest is commentary.
  */
-/** A `note` is something that the player chose to read, so it shows with the captions off. */
-export type NotificationKind = 'answer' | 'system' | 'alert' | 'note';
+/**
+ * A `note` is something that the player chose to read, so it shows with the captions off. A `sound`
+ * is what can be heard, in words, and is only sent to somebody who has asked for that.
+ */
+export type NotificationKind = 'answer' | 'system' | 'alert' | 'note' | 'sound';
+/** Where a sound comes from, for somebody who looks the way that they do. */
+export type Whence = 'ahead' | 'behind' | 'left' | 'right';
 
 export interface GameEventMap {
   // Engine
@@ -236,7 +241,13 @@ export interface GameEventMap {
   // Interface
   'journal:opened': Record<string, never>;
   'journal:closed': Record<string, never>;
-  'ui:notification': { readonly kind: NotificationKind; readonly text: string };
+  'ui:notification': {
+    readonly kind: NotificationKind;
+    readonly text: string;
+    readonly from?: Whence;
+    /** It is large, it is close, and it is what everything else fell silent for. */
+    readonly loud?: boolean;
+  };
 
   // Persistence
   'save:requested': { readonly reason: SaveReason };

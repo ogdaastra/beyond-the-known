@@ -1,5 +1,5 @@
 import { SYSTEM_ORDER, type GameServices, type GameSystem, type Unsubscribe } from '../contracts';
-import { FADE_MS, mayMove, takeOut } from '../core';
+import { FADE_MS, linger, mayMove, takeOut } from '../core';
 import type { Expedition } from './expedition';
 import { icon } from './icons';
 import './item-feed.css';
@@ -122,9 +122,12 @@ export class ItemFeed implements GameSystem {
     window.clearTimeout(row.timer);
     row.leaving = false;
     delete row.line.dataset['leaving'];
-    row.timer = window.setTimeout(() => {
-      this.fade(line.key, row);
-    }, SHOWN_MS);
+    row.timer = window.setTimeout(
+      () => {
+        this.fade(line.key, row);
+      },
+      SHOWN_MS * linger(this.panel),
+    );
   }
 
   private add({ key, kind, title, picture }: Line): Row {
