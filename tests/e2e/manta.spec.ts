@@ -183,93 +183,97 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   expect(errors).toEqual([]);
 });
 
-test('a Manta docks with a room under the sea, and its pilot walks in dry', async ({ page }) => {
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await enter(page);
-  // Open sea bed, with no stone where the hull has to come in.
-  const origin: Vec3 = [-50, -14.1, -116];
-  const heading = -Math.PI / 4;
-  const at = (x: number, y: number, z: number): Vec3 => [
-    origin[0] + x * Math.cos(heading) + z * Math.sin(heading),
-    origin[1] + y,
-    origin[2] + z * Math.cos(heading) - x * Math.sin(heading),
-  ];
-  const piece = (id: number, module: string, x: number, turn: number) => ({
-    ...{ id, module, x, turn, y: 0, z: 0 },
-    ...{ host: null, bay: null, depth: 14 },
-  });
-  // The room is put up with these same controls in habitat.spec. Its dock is what is new.
-  await outfit(page, {
-    worn: { hand: 'itm_assembler', back: 'itm_cargo_frame' },
-    learned: ['veh_manta'],
-    pack: items({ itm_hull_panel: 2, itm_alloy_plate: 2, itm_seal_paste: 2, itm_drive_motor: 1 }),
-    handled: ['itm_drive_motor', 'itm_hull_panel', 'itm_alloy_plate', 'itm_seal_paste'],
-    habitats: [
-      {
-        ...{ id: 1, origin, heading, charge: 40, storage: [] },
-        pieces: [piece(1, 'hab_room', 0, 0), piece(2, 'hab_airlock', 4.5, 0)],
+test(
+  'a Manta docks with a room under the sea, and its pilot walks in dry',
+  { tag: '@long' },
+  async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await enter(page);
+    // Open sea bed, with no stone where the hull has to come in.
+    const origin: Vec3 = [-50, -14.1, -116];
+    const heading = -Math.PI / 4;
+    const at = (x: number, y: number, z: number): Vec3 => [
+      origin[0] + x * Math.cos(heading) + z * Math.sin(heading),
+      origin[1] + y,
+      origin[2] + z * Math.cos(heading) - x * Math.sin(heading),
+    ];
+    const piece = (id: number, module: string, x: number, turn: number) => ({
+      ...{ id, module, x, turn, y: 0, z: 0 },
+      ...{ host: null, bay: null, depth: 14 },
+    });
+    // The room is put up with these same controls in habitat.spec. Its dock is what is new.
+    await outfit(page, {
+      worn: { hand: 'itm_assembler', back: 'itm_cargo_frame' },
+      learned: ['veh_manta'],
+      pack: items({ itm_hull_panel: 2, itm_alloy_plate: 2, itm_seal_paste: 2, itm_drive_motor: 1 }),
+      handled: ['itm_drive_motor', 'itm_hull_panel', 'itm_alloy_plate', 'itm_seal_paste'],
+      habitats: [
+        {
+          ...{ id: 1, origin, heading, charge: 40, storage: [] },
+          pieces: [piece(1, 'hab_room', 0, 0), piece(2, 'hab_airlock', 4.5, 0)],
+        },
+      ],
+      fleet: [
+        {
+          ...{ id: 1, vehicle: 'veh_manta', hull: 0.7, charge: 60, cargo: [], bays: [] },
+          ...{ position: at(-15, 2.4, 1), heading: heading - Math.PI / 2, piloted: false },
+        },
+      ],
+    });
+    await face(page, at(-8, 0.4, 0), at(-3, 1.2, 0));
+    await page.keyboard.press('n');
+    await menu(page).getByRole('button', { name: 'Vehicle dock' }).click();
+    await menu(page).getByRole('button', { name: 'Place', exact: true }).click();
+    await expect(menu(page)).toBeHidden();
+    await expect(builder(page)).toContainText('E · Build vehicle dock');
+    await page.keyboard.press('e');
+    await expect
+      .poll(async () => (await saved(page)).habitats[0]?.pieces.length, { timeout: 60000 })
+      .toBe(3);
+    await expect(builder(page)).toHaveCount(0);
+
+    // Its nose points at the room, so its left side faces -Z here. The current soon carries a
+    // swimmer out of reach, so start upstream, and line up again if a slow machine misses it.
+    await expect(async () => {
+      await face(page, at(-13.8, 1.7, -1.95), at(-14.2, 3, 1));
+      await expect(prompt(page)).toContainText('Board the Manta', { timeout: 10000 });
+    }).toPass({ timeout: 180000 });
+    await page.keyboard.press('e');
+    await expect(helm(page)).toContainText('E · Dock', { timeout: 90000 });
+    await page.keyboard.press('e');
+    await expect(notices(page)).toContainText('Dry, warm air', { timeout: 180000 });
+    const inside = await page.evaluate(() => {
+      const game = (window as Host).__BTK__;
+      return game?.world.sampleWater(game.render.camera.position.toArray());
+    });
+    expect(inside).toMatchObject({ submerged: false, depth: 0 });
+    expect(inside?.around).toBeGreaterThan(8);
+
+    // The dock charges and mends whatever lies in it.
+    const docked = await craft(page);
+    await expect
+      .poll(async () => (await craft(page)).charge, { timeout: 90000 })
+      .toBeGreaterThan(docked.charge + 1);
+    await expect.poll(async () => (await craft(page)).hull).toBeGreaterThan(docked.hull);
+
+    // Continuing finds it still on its clamps. From inside, the hatch leads back aboard.
+    await enter(page);
+    await face(page, at(-3.9, 0.06, 0), at(-6, 1.3, 0));
+    await expect(prompt(page)).toContainText('Board the Manta', { timeout: 60000 });
+    await page.keyboard.press('e');
+    await expect.poll(async () => (await craft(page)).piloted, { timeout: 120000 }).toBe(true);
+    await expect(helm(page)).toContainText(/Leave the Manta|Dock/, { timeout: 180000 });
+    await page.keyboard.down('s');
+    await page.waitForFunction(
+      ([x, , z]) => {
+        const p = (window as Host).__BTK__?.render.camera.position;
+        return !!p && Math.hypot(p.x - x, p.z - z) > 12;
       },
-    ],
-    fleet: [
-      {
-        ...{ id: 1, vehicle: 'veh_manta', hull: 0.7, charge: 60, cargo: [], bays: [] },
-        ...{ position: at(-15, 2.4, 1), heading: heading - Math.PI / 2, piloted: false },
-      },
-    ],
-  });
-  await face(page, at(-8, 0.4, 0), at(-3, 1.2, 0));
-  await page.keyboard.press('n');
-  await menu(page).getByRole('button', { name: 'Vehicle dock' }).click();
-  await menu(page).getByRole('button', { name: 'Place', exact: true }).click();
-  await expect(menu(page)).toBeHidden();
-  await expect(builder(page)).toContainText('E · Build vehicle dock');
-  await page.keyboard.press('e');
-  await expect
-    .poll(async () => (await saved(page)).habitats[0]?.pieces.length, { timeout: 60000 })
-    .toBe(3);
-  await expect(builder(page)).toHaveCount(0);
-
-  // Its nose points at the room, so its left side faces -Z here. The current soon carries a
-  // swimmer out of reach, so start upstream, and line up again if a slow machine misses it.
-  await expect(async () => {
-    await face(page, at(-13.8, 1.7, -1.95), at(-14.2, 3, 1));
-    await expect(prompt(page)).toContainText('Board the Manta', { timeout: 10000 });
-  }).toPass({ timeout: 180000 });
-  await page.keyboard.press('e');
-  await expect(helm(page)).toContainText('E · Dock', { timeout: 90000 });
-  await page.keyboard.press('e');
-  await expect(notices(page)).toContainText('Dry, warm air', { timeout: 180000 });
-  const inside = await page.evaluate(() => {
-    const game = (window as Host).__BTK__;
-    return game?.world.sampleWater(game.render.camera.position.toArray());
-  });
-  expect(inside).toMatchObject({ submerged: false, depth: 0 });
-  expect(inside?.around).toBeGreaterThan(8);
-
-  // The dock charges and mends whatever lies in it.
-  const docked = await craft(page);
-  await expect
-    .poll(async () => (await craft(page)).charge, { timeout: 90000 })
-    .toBeGreaterThan(docked.charge + 1);
-  await expect.poll(async () => (await craft(page)).hull).toBeGreaterThan(docked.hull);
-
-  // Continuing finds it still on its clamps. From inside, the hatch leads back aboard.
-  await enter(page);
-  await face(page, at(-3.9, 0.06, 0), at(-6, 1.3, 0));
-  await expect(prompt(page)).toContainText('Board the Manta', { timeout: 60000 });
-  await page.keyboard.press('e');
-  await expect.poll(async () => (await craft(page)).piloted, { timeout: 120000 }).toBe(true);
-  await expect(helm(page)).toContainText(/Leave the Manta|Dock/, { timeout: 180000 });
-  await page.keyboard.down('s');
-  await page.waitForFunction(
-    ([x, , z]) => {
-      const p = (window as Host).__BTK__?.render.camera.position;
-      return !!p && Math.hypot(p.x - x, p.z - z) > 12;
-    },
-    at(0, 0, 0),
-    { timeout: 180000 },
-  );
-  await page.keyboard.up('s');
-  expect(errors).toEqual([]);
-});
+      at(0, 0, 0),
+      { timeout: 180000 },
+    );
+    await page.keyboard.up('s');
+    expect(errors).toEqual([]);
+  },
+);

@@ -8,6 +8,20 @@ const executablePath =
   process.env['PLAYWRIGHT_CHROMIUM_PATH'] ??
   (!process.env['CI'] && existsSync(preinstalledChromium) ? preinstalledChromium : undefined);
 
+const chrome = {
+  ...devices['Desktop Chrome'],
+  launchOptions: {
+    ...(executablePath ? { executablePath } : {}),
+    // Software WebGL so the smoke test runs on machines without a GPU.
+    args: [
+      '--enable-unsafe-swiftshader',
+      '--use-angle=swiftshader',
+      // No test runs for long enough to win back the time it takes to compile this twice.
+      '--js-flags=--no-wasm-tier-up',
+    ],
+  },
+};
+
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
@@ -22,23 +36,10 @@ export default defineConfig({
     baseURL: 'http://localhost:4173',
     trace: 'off',
   },
+  // The longest tests start first, so that none of them is left over at the end of a run.
   projects: [
-    {
-      name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-        launchOptions: {
-          ...(executablePath ? { executablePath } : {}),
-          // Software WebGL so the smoke test runs on machines without a GPU.
-          args: [
-            '--enable-unsafe-swiftshader',
-            '--use-angle=swiftshader',
-            // No test runs for long enough to win back the time it takes to compile this twice.
-            '--js-flags=--no-wasm-tier-up',
-          ],
-        },
-      },
-    },
+    { name: 'long', grep: /@long/, use: chrome },
+    { name: 'chromium', grepInvert: /@long/, use: chrome },
   ],
   webServer: {
     // CI builds in an earlier step; locally, build first so tests run against production output.
