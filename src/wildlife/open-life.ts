@@ -39,7 +39,7 @@ const reach: Readonly<Record<OpenHabit, number>> = {
 };
 const range: Readonly<Record<Bodied, number>> = {
   mows_beds: 85,
-  clears_falls: 46,
+  clears_falls: 40,
   drives_shoals: 105,
   keeps_step: 60,
   stops_dead: 80,
@@ -149,6 +149,15 @@ export class OpenLife implements GameSystem {
   private near(habit: Bodied, at: Vec3): boolean {
     const eye = this.cast?.eye;
     return !!eye && abs(at[1] - eye[1]) < HIGH && flat(at, eye) < range[habit];
+  }
+
+  /** Whether anybody could see it from here: not what is behind them, or far out to the side. */
+  private seen([x, y, z]: Vec3): boolean {
+    if (!this.cast) return false;
+    const { eye, gaze } = this.cast;
+    const [dx, dy, dz] = [x - eye[0], y - eye[1], z - eye[2]];
+    const far = hypot(dx, dy, dz);
+    return far < 5 || dx * gaze[0] + dy * gaze[1] + dz * gaze[2] > 0.2 * far;
   }
 
   /** True once in every so many seconds. */
@@ -289,8 +298,10 @@ export class OpenLife implements GameSystem {
       one.each.forEach(({ rover, size, raised, crops }, i) => {
         const { position: p, nose } = rover;
         const breath = 0.5 + 0.5 * sin(sea.time * 0.5 + i * 1.1);
-        herd?.put(shown++, rover, 0.15 + 1.1 * raised + 0.8 * sea.dark * breath, raised, size);
-        cast.trace('mows_beds', p, nose, parts.thatch, size);
+        if (this.seen(p)) {
+          herd?.put(shown++, rover, 0.15 + 1.1 * raised + 1.7 * sea.dark * breath, raised, size);
+          cast.trace('mows_beds', p, nose, parts.thatch, size);
+        }
         if (!crops || apart(p, cast.eye) > 26) return;
         if (i % 2 === 0 && this.due('crop', 5)) cast.sing('thatch_crop', p, 150);
         for (const k of [0, 1, 2] as const) spot[k] = p[k] + nose[k] * 1.2 * size;
@@ -324,6 +335,7 @@ export class OpenLife implements GameSystem {
       one.each.forEach(({ rover, spread, dash }, i) => {
         const { position } = rover;
         living.others.push({ position, reach: dash > 0 ? 3.4 : 1.5, hunts: true });
+        if (!this.seen(position)) return;
         herd?.put(shown++, rover, 0.35 + 0.9 * spread, spread, 0.92 + 0.16 * chance(i * 2.3));
         cast.trace('drives_shoals', position, rover.nose, parts.drover);
       });
@@ -376,6 +388,7 @@ export class OpenLife implements GameSystem {
       const far = apart(p, cast.eye);
       if (far < least) [least, near] = [far, one];
       if (one.found && far < 14) cast.sing('picker_patter', p, 80);
+      if (!this.seen(p)) continue;
       const size = 0.7 + 0.6 * chance(index * 1.9);
       spot[0] = p[0];
       spot[1] = p[1] - 0.045 * tuck * size;

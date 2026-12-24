@@ -98,7 +98,7 @@ export class Bloom {
           away = -view.z;
           glow *= light * smoothstep(0.3, 1.3, away) * step(at.y, -0.15);
           float size = 0.035 + 0.04 * seat.w * seat.w + 0.035 * min(1.5, glow);
-          gl_PointSize = clamp(size * projectionMatrix[1][1] * tall / max(0.1, away), 1.5, 22.0);
+          gl_PointSize = clamp(size * projectionMatrix[1][1] * tall / max(0.1, away), 1.5, 16.0);
           gl_Position = glow > 0.004 ? projectionMatrix * view : vec4(2.0, 2.0, 2.0, 1.0);
         }
       `,
@@ -116,8 +116,8 @@ export class Bloom {
             float path = away * 0.6;
             clear = exp(-fogDensity * fogDensity * path * path);
           #endif
-          vec3 tint = mix(vec3(0.1, 0.55, 0.75), vec3(0.55, 1.0, 0.85), min(1.0, glow * 0.6));
-          gl_FragColor = vec4(tint * 1.4 * glow * clear * exp(-4.5 * r), 1.0);
+          vec3 tint = mix(vec3(0.1, 0.55, 0.75), vec3(0.3, 1.0, 0.72), min(1.0, glow * 0.5));
+          gl_FragColor = vec4(tint * 1.2 * glow * clear * exp(-4.5 * r), 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }

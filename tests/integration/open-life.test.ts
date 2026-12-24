@@ -38,12 +38,10 @@ describe('where the animals of the open sea live', () => {
         for (const z of [at[2] - radius, at[2] + radius])
           wanted.add([at[1] < UNDERSEA ? 'under' : 'land', chunkIndex(x), chunkIndex(z)].join());
     for (const key of wanted) {
-      const [level = '', x = 0, z = 0] = key.split(',').map((v, i) => (i ? Number(v) : v)) as [
-        string,
-        number,
-        number,
-      ];
-      const name = `${level}_${x < 0 ? 'w' : 'e'}${String(Math.abs(x))}_${z < 0 ? 'n' : 's'}${String(Math.abs(z))}.bin`;
+      const [level, ...at] = key.split(',');
+      const [x = 0, z = 0] = at.map(Number);
+      const side = `${x < 0 ? 'w' : 'e'}${String(Math.abs(x))}_${z < 0 ? 'n' : 's'}${String(Math.abs(z))}`;
+      const name = `${String(level)}_${side}.bin`;
       const file = join(tiles, name);
       if (!existsSync(file)) continue;
       const tile = await readTile(gunzipSync(readFileSync(file)), false);

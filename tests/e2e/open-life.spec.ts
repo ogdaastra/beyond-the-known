@@ -17,16 +17,24 @@ test('the open sea has animals in it, and one of them can be scanned', async ({ 
   });
   const shown = () =>
     page.evaluate(() =>
-      ['thatchback', 'picker', 'drover', 'tagalong'].filter((name) => {
+      ['picker', 'drover'].filter((name) => {
         const mesh = (window as Host).__BTK__?.render.scene.getObjectByName(`open-${name}`);
         return !!mesh?.visible && 'count' in mesh && Number(mesh.count) > 0;
       }),
     );
-  const [x, y, z] = await grounds(page, 'basin_thatchback', 2);
-  await face(page, [x + 9, y + 4, z + 9], [x, y, z]);
+  // Only what is in front of somebody is drawn, and none of them stays where it is.
+  const [x, y, z] = await grounds(page, 'basin_picker', 3);
+  await face(page, [x, y + 4, z - 26], [x + 6, y + 3, z]);
+  const met = new Set<string>();
   await expect
-    .poll(shown, { timeout: 60000 })
-    .toEqual(['thatchback', 'picker', 'drover', 'tagalong']);
+    .poll(
+      async () => {
+        for (const one of await shown()) met.add(one);
+        return met.size;
+      },
+      { timeout: 40000 },
+    )
+    .toBe(2);
 
   // Up to one of the herd, from the side, and slowly enough.
   const at = await page.evaluate(() => {
