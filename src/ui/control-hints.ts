@@ -19,6 +19,7 @@ export function controlHints(bindings: ReturnType<InputService['bindings']>) {
     [bindings.swim_down.map(key).join(' / '), 'Dive'],
     [jump, jump === rise ? 'Climb or rise' : 'Climb'],
     ...(jump === rise ? [] : [[rise, 'Rise'] as const]),
+    [first('glance'), 'Bracelet'],
   ] as const;
 }
 

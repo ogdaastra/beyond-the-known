@@ -67,6 +67,10 @@ export class FirstPersonKit implements GameSystem {
   get motion(): BodyMotion | null {
     return this.rig?.motion ?? null;
   }
+  /** The bracelet is up to be read. */
+  get glancing(): boolean {
+    return !!this.rig?.glancing;
+  }
   init(services: KitServices) {
     if (this.kit) throw new Error('Kit already active');
     this.services = services;
@@ -103,11 +107,13 @@ export class FirstPersonKit implements GameSystem {
       k.hands.visible = !aboard;
       if (aboard) body.visible = false;
     }
+    const still = this.reducedMotion();
+    const spread = Math.min(1, camera.aspect / 1.4);
     if (aboard) {
       this.rig?.ride();
+      this.rig?.aboard(dt, spread, still);
       return;
     }
-    const still = this.reducedMotion();
     const within = this.within();
     const at = within ? this.carried.fromArray(within) : camera.position;
     const distance = at.distanceTo(this.last);
@@ -182,7 +188,6 @@ export class FirstPersonKit implements GameSystem {
     const tuck = this.tuck * grip;
     const breath = still || this.rig ? 0 : Math.sin(clock.elapsed * 1.7) * 0.004;
     const active = this.raised;
-    const spread = Math.min(1, camera.aspect / 1.4);
     left.position.set(
       (-0.32 +
         0.13 * this.glide +
@@ -284,6 +289,7 @@ export class FirstPersonKit implements GameSystem {
 
     this.rig?.update({
       dt: clock.paused ? 0 : dt,
+      real: dt,
       mode,
       still,
       distance,

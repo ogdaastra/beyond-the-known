@@ -79,6 +79,8 @@ interface Beam {
 export class SurveyGear implements GameSystem {
   readonly id = 'survey-gear';
   readonly order = SYSTEM_ORDER.gameplay + 1;
+  /** What the bracelet says, for a reader of the page, and for a view from outside a vehicle. */
+  private readonly panel = document.createElement('div');
   private readonly heading = document.createElement('strong');
   private last = -1;
   private lamp = new SpotLight(WATER_LAMP, 0, 22, 0.48, 0.76, 1.7);
@@ -98,13 +100,15 @@ export class SurveyGear implements GameSystem {
     private readonly fieldLamp: () => number = () => 0,
     /** A vehicle's own lamps, while the player is aboard. They stand in for the one carried. */
     private readonly beam: () => Beam | null = () => null,
+    /** The gauges are wanted where there is no wrist to read them from. */
+    private readonly shown: () => boolean = () => false,
   ) {}
   init({ bus, discovery, render, content, input, clock, survival }: GameServices) {
     this.input = input;
     this.clock = clock;
     this.render = render;
     const grants = content.bundle.story?.[0]?.equipmentGrants ?? [];
-    const panel = document.createElement('div');
+    const { panel } = this;
     panel.className = 'survey-gear';
     const tools = document.createElement('div');
     const kit = document.createElement('span');
@@ -117,7 +121,7 @@ export class SurveyGear implements GameSystem {
     const hull = gauge(panel, 'hull-reserve', 'Hull');
     const cell = gauge(panel, 'cell-reserve', 'Vehicle charge');
     const air = gauge(panel, 'dive-reserve', 'Air remaining');
-    const body = gauge(panel, 'body-reserve', 'Condition');
+    const body = gauge(panel, 'body-reserve', 'Health');
     const heat = gauge(panel, 'warmth-reserve', 'Warmth');
     const water = gauge(panel, 'water-reserve', 'Water');
     const food = gauge(panel, 'food-reserve', 'Food');
@@ -217,7 +221,11 @@ export class SurveyGear implements GameSystem {
         // Quiet while all is well. Each comes up before it matters.
         body.panel.hidden = condition > 0.97 && !strain;
         body.panel.dataset['phase'] = strain || condition < 0.4 ? 'low' : 'ready';
-        body.show('Body', `${strain ? strains[strain] : 'Hurt'} ${percent(condition)}`, condition);
+        body.show(
+          'Health',
+          `${strain ? strains[strain] : 'Hurt'} ${percent(condition)}`,
+          condition,
+        );
         const degrees = `${String(now.temperature).replace('-', '−')}°`;
         heat.panel.hidden = warmth > 0.75;
         heat.panel.dataset['phase'] = warmth < 0.35 ? 'low' : 'ready';
@@ -313,6 +321,7 @@ export class SurveyGear implements GameSystem {
     );
   }
   update() {
+    this.panel.toggleAttribute('data-shown', this.shown());
     this.sweep();
     this.render?.setSeaLamp?.(this.shining);
   }

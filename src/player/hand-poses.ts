@@ -44,8 +44,22 @@ const pose = (at: Vec3, fingers: Vec3, palm: Vec3, curl: Curl, thumb = 0.3): Han
   thumb,
 });
 
-/** The wrist unit turned to the face. */
-const reading = pose([0.005, -0.062, -0.36], [0.98, 0.16, -0.1], [0.05, -0.42, -0.9], loose, 0.5);
+/** The wrist unit turned to the face, to be read. */
+export const reading = pose(
+  [0.075, -0.045, -0.245],
+  [0.98, 0.11, -0.1],
+  [0.05, -0.3, -0.95],
+  loose,
+  0.5,
+);
+/** The arm laid across the view with the unit on top, under the picture that it draws. */
+export const projecting = pose(
+  [0.1, -0.232, -0.43],
+  [1, 0.03, -0.04],
+  [0, -1, 0],
+  [0.02, 0, 0.02, 0.05],
+  0.1,
+);
 
 export const gestures = {
   /** A finger on a control. */
@@ -177,15 +191,6 @@ export const gestures = {
         strike: true,
       },
       { time: 0.55 },
-    ],
-  },
-  /** The wrist turned over to be read. */
-  glance: {
-    beats: [
-      { time: 0 },
-      { time: 0.32, left: reading },
-      { time: 1.9, left: { ...reading, at: [0.008, -0.058, -0.352] } },
-      { time: 2.3 },
     ],
   },
   /** The back of a glove across the glass. */

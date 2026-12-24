@@ -484,10 +484,13 @@ async function boot(): Promise<void> {
     streamed && !orbitOnly
       ? shelfMechanism(content, interaction, () => settings.values.reducedMotion)
       : null;
+  let menu: KitMenu | undefined;
+  let hands: FirstPersonKit | undefined;
   const gear = new SurveyGear(
     uiRoot,
     () => kit?.loadout.lampMetres ?? 0,
     () => vehicles?.beam() ?? cabs?.beam() ?? null,
+    () => !!chase && chase.away > 0 && !!hands?.glancing,
   );
   const skimmer: Skimmer | undefined =
     kit && !orbitOnly
@@ -717,6 +720,7 @@ async function boot(): Promise<void> {
             ...(difficulty && { difficulty }),
           }
         : undefined,
+      () => menu,
     ),
     ...(orbitOnly
       ? [
@@ -844,7 +848,7 @@ async function boot(): Promise<void> {
       return refusal;
     };
     const open = (bench: Bench, tab: KitTab) => {
-      menu.open(bench, tab);
+      menu?.open(bench, tab);
     };
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
     const away = () => chase?.away ?? 0;
@@ -992,7 +996,7 @@ async function boot(): Promise<void> {
     survival = new SurvivalSystem(uiRoot, kit, interaction, rescue);
     const wayBack = new WayBack(uiRoot, kit, rescue);
     const homes = new HomePage(kit, habitats, wayBack);
-    const menu = new KitMenu(uiRoot, kit, use, builder, homes, watch.page, () => cabs?.driven);
+    menu = new KitMenu(uiRoot, kit, use, builder, homes, watch.page, () => cabs?.driven);
     systems.push(
       survival,
       deposits,
@@ -1006,7 +1010,7 @@ async function boot(): Promise<void> {
           own?.breathe(out, effort);
         },
       )),
-      new SurveyCraft(interaction, kit.craft, open, () => menu.working, still),
+      new SurveyCraft(interaction, kit.craft, open, () => menu?.working ?? 0, still),
       habitats,
       vehicles,
       ...kinds,
@@ -1076,7 +1080,7 @@ async function boot(): Promise<void> {
       root: uiRoot,
       calibrated,
     });
-    const hands = new FirstPersonKit(
+    const kitInHand = new FirstPersonKit(
       () => player.movementMode,
       () => settings.values.reducedMotion,
       () => makeFieldKit(render.assets, bus),
@@ -1096,9 +1100,12 @@ async function boot(): Promise<void> {
           const use = kit?.items.get(item)?.use;
           return use ? (use.charge ? 'slot' : 'supply') : null;
         },
+        projection: () => menu?.projection ?? null,
+        outside: () => !!chase && chase.away > 0,
       },
       () => cabs?.within() ?? null,
     );
+    hands = kitInHand;
     systems.push(
       new Seeps(() => settings.values.reducedMotion),
       ...(localLight
@@ -1115,9 +1122,17 @@ async function boot(): Promise<void> {
       ...(sail ? [sail] : []),
       ...(cityParts?.systems ?? []),
       receiver,
-      hands,
-      new HeadMotion(() => hands.motion, still),
-      new VisorFilm(() => hands.motion, still),
+      kitInHand,
+      {
+        id: 'wrist-in-view',
+        order: SYSTEM_ORDER.ui,
+        // What there is to press can wait until the bracelet is down again.
+        update: () => {
+          uiRoot.toggleAttribute('data-glancing', kitInHand.glancing && !chase?.away);
+        },
+      },
+      new HeadMotion(() => kitInHand.motion, still),
+      new VisorFilm(() => kitInHand.motion, still),
     );
   }
   if (set === 'mock' && !orbitOnly) {
