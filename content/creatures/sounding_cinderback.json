@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "sounding_cinderback",
+  "name": "Cinderback",
+  "regions": ["the_sounding"],
+  "scanDiscovery": "sounding_cinderbacks",
+  "habit": "guards_heat",
+  "grounds": [
+    {
+      "at": [-422, -652.8, -500],
+      "radius": 7,
+      "count": 1
+    },
+    {
+      "at": [-500, -652.2, -536],
+      "radius": 7,
+      "count": 1
+    },
+    {
+      "at": [-392, -654, -564],
+      "radius": 5,
+      "count": 1
+    }
+  ],
+  "spoilerTier": 1
+}

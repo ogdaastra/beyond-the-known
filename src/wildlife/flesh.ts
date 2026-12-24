@@ -242,6 +242,43 @@ export class Flesh {
     return this;
   }
 
+  /**
+   * Any surface at all: `at` gives its points, `along` by `across`, each from 0 to 1. `closed` joins
+   * the last line of it to the first, for something that goes right round.
+   */
+  patch(
+    along: number,
+    across: number,
+    at: (u: number, v: number) => Triple,
+    skin: (u: number, v: number) => readonly [tint: number, glow?: number],
+    {
+      closed = false,
+      limb = () => [0, 0] as const,
+    }: {
+      readonly closed?: boolean;
+      readonly limb?: (u: number, v: number) => readonly [along: number, beat: number];
+    } = {},
+  ): this {
+    const wide = closed ? across : across + 1;
+    let last = -1;
+    for (let n = 0; n <= along; n++) {
+      const u = n / along;
+      const first = this.points.length / 3;
+      for (let i = 0; i < wide; i++) {
+        const v = i / across;
+        const [tint, glow] = skin(u, v);
+        this.point(at(u, v), tint, glow, ...limb(u, v));
+      }
+      if (last >= 0)
+        for (let i = 0; i < across; i++) {
+          const j = (i + 1) % wide;
+          this.faces.push(last + i, first + i, first + j, last + i, first + j, last + j);
+        }
+      last = first;
+    }
+    return this;
+  }
+
   fin({ root, tip, thick, steps = 3, bow = 0, tint, edge = tint, glow = 0, beat }: Fin): this {
     let last = -1;
     const [rootLead, rootTrail] = root;

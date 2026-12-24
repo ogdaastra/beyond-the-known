@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "sounding_listener",
+  "name": "Stilt Listener",
+  "regions": ["the_sounding"],
+  "scanDiscovery": "sounding_listeners",
+  "habit": "stands_in_ooze",
+  "grounds": [
+    {
+      "at": [-228, -743.4, -472],
+      "radius": 9,
+      "count": 6
+    },
+    {
+      "at": [-250, -742.8, -530],
+      "radius": 9,
+      "count": 6
+    },
+    {
+      "at": [-96, -743.4, -604],
+      "radius": 9,
+      "count": 6
+    },
+    {
+      "at": [24, -742.4, -598],
+      "radius": 9,
+      "count": 5
+    }
+  ],
+  "spoilerTier": 1
+}

@@ -1,0 +1,548 @@
+import { Mesh, Vector3, Vector4, type BufferGeometry, type MeshStandardMaterial } from 'three';
+import {
+  SYSTEM_ORDER,
+  type CreatureDefinition,
+  type GameServices,
+  type GameSystem,
+  type Unsubscribe,
+  type Vec3,
+} from '../contracts';
+import { Cast } from './cast';
+import { Cinderback } from './cinderback';
+import { Comber } from './comber';
+import type { Deep } from './deep';
+import { deepLooks, type DeepHabit } from './deep-bodies';
+import { Drove } from './drove';
+import { CHAMBERS, greatLook, LINKS, SPACING } from './great-body';
+import { GreatOne } from './great-one';
+import type { Drawn } from './herd';
+import { chance, flat, type Footing, type Walker } from './land';
+import { Latelight } from './latelight';
+import { Listener, type Call } from './listener';
+import type { Senses } from './living-sea';
+import type { Point } from './round';
+import { Saltskate } from './saltskate';
+import { apart, clamp, pose, type Sea } from './sea';
+import type { Fright } from './shoal';
+import { Skein } from './skein';
+import { enliven } from './skin';
+import type { Temper } from './temper';
+import { Attention } from './vigil';
+
+const { exp, hypot, max, min, sin } = Math;
+type Grown = CreatureDefinition & { readonly habit: DeepHabit };
+export type DeepSenses = Pick<Senses, 'watch' | 'struck'>;
+
+/** How far off each can be scanned, and how far off it is worth minding, in metres. */
+const reach: Readonly<Record<DeepHabit, number>> = {
+  threads_current: 18,
+  climbs_sand: 8,
+  browses_roof: 18,
+  lies_in_wait: 13,
+  guards_heat: 17,
+  skates_brine: 12,
+  stands_in_ooze: 12,
+  calls_round: 45,
+};
+const range: Readonly<Record<DeepHabit, number>> = {
+  threads_current: 110,
+  climbs_sand: 75,
+  browses_roof: 110,
+  lies_in_wait: 80,
+  guards_heat: 85,
+  skates_brine: 85,
+  stands_in_ooze: 90,
+  calls_round: 170,
+};
+/** No room is as high as this, and everything further up or down is behind rock. */
+const HIGH = 78;
+/** Metres from which its call is heard in the open sea. */
+const HEARD = 280;
+/** Within this many metres, a kind that keeps its ground is something to worry about. */
+const THREAT = 30;
+
+/** Everything alive in the four rooms under the trench. */
+export class DeepLife implements GameSystem {
+  readonly id = 'deep-life';
+  /** Just after the sea, whose visitor and whose lights it shares. */
+  readonly order = SYSTEM_ORDER.gameplay;
+  readonly skeins: Skein[] = [];
+  readonly combers: Comber[] = [];
+  readonly droves: Drove[] = [];
+  readonly latelights: Latelight[] = [];
+  readonly cinderbacks: Cinderback[] = [];
+  readonly saltskates: Saltskate[] = [];
+  readonly listeners: Listener[] = [];
+  great: GreatOne | null = null;
+  private giant: Mesh<BufferGeometry, MeshStandardMaterial> | null = null;
+  private readonly laid = {
+    skinSpine: { value: Array.from({ length: LINKS }, () => new Vector3()) },
+    skinSides: { value: Array.from({ length: LINKS }, () => new Vector3()) },
+    skinNotes: { value: new Vector4() },
+    skinBeat: { value: 0 },
+    skinRun: { value: 0 },
+  };
+  private services: GameServices | null = null;
+  private cast: Cast<DeepHabit> | null = null;
+  private readonly off: Unsubscribe[] = [];
+  private readonly sea: Sea;
+  private readonly bed: Footing;
+  private readonly names = new Map<DeepHabit, string>();
+  private readonly shove: Point = [0, 0, 0];
+  private readonly spot: Point = [0, 0, 0];
+  private readonly frights: Fright[] = [];
+  private readonly giants: Fright[] = [];
+  private readonly me: { position: Point; reach: number } = { position: [0, 0, 0], reach: 0 };
+  private call: Call | null = null;
+  private bar = -1;
+  private readonly attention = new Attention('sea', (news) => {
+    this.services?.bus.emit('wildlife:attention', news);
+  });
+
+  constructor(
+    private readonly senses: DeepSenses,
+    sea: Sea,
+    private readonly deep: Deep,
+  ) {
+    // It is always night here.
+    this.sea = Object.create(sea, { dark: { value: 1 } }) as Sea;
+    this.bed = { floor: (x, z, below) => sea.floor(x, z, below), clear: () => true };
+  }
+
+  init(services: GameServices): void {
+    if (this.services) throw new Error('The deep is already alive');
+    this.services = services;
+    this.cast = new Cast(services, this.senses, reach);
+    const { content, bus, world } = services;
+    for (const one of content.bundle.creatures)
+      if (one.habit && one.habit in reach && !one.deprecated) this.people(one as Grown);
+    this.off.push(
+      bus.on('save:loaded', () => {
+        this.shove.fill(0);
+        this.call = null;
+        this.bar = -1;
+        this.great?.forget();
+        for (const one of [...this.latelights, ...this.cinderbacks]) one.reset();
+      }),
+      bus.on('puzzle:state-changed', ({ puzzle, state }) => {
+        if (state === 'solved' && String(puzzle) === this.deep.answer) this.great?.summon();
+      }),
+    );
+    if (world.addWaterMover) this.off.push(world.addWaterMover((at, out) => this.flow(at, out)));
+  }
+
+  private people(one: Grown): void {
+    const { cast, services, deep } = this;
+    const { habit, grounds = [], round } = one;
+    if (!cast || !services) return;
+    this.names.set(habit, one.name);
+    if (habit === 'calls_round') {
+      if (round) this.hatch(services, round);
+      cast.offer(habit, one);
+      return;
+    }
+    let total = 0;
+    grounds.forEach((ground, n) => {
+      if (habit === 'threads_current') this.skeins.push(new Skein(ground, n * 1.9 + 0.7));
+      if (habit === 'browses_roof') this.droves.push(new Drove(ground, n * 2.3 + 0.9));
+      for (let i = 0; i < ground.count; i++, total++) {
+        if (habit === 'climbs_sand') this.combers.push(new Comber(ground, total));
+        if (habit === 'lies_in_wait') this.latelights.push(new Latelight(ground, total));
+        if (habit === 'guards_heat') this.cinderbacks.push(new Cinderback(ground, total));
+        if (habit === 'stands_in_ooze') this.listeners.push(new Listener(ground, total));
+        if (habit !== 'skates_brine') continue;
+        const lake = deep.lakes.find(([x, z, r]) => hypot(x - ground.at[0], z - ground.at[2]) < r);
+        if (lake) this.saltskates.push(new Saltskate(lake, deep.brine, total));
+      }
+    });
+    if (!total) return;
+    const herd = cast.draw(habit, deepLooks[habit], total);
+    if (habit === 'stands_in_ooze') herd.extra('mien');
+    cast.offer(habit, one);
+  }
+
+  private hatch({ render }: GameServices, round: readonly Vec3[]): void {
+    const { deep, laid, cast } = this;
+    if (!cast) return;
+    this.great = new GreatOne({ ...deep, round });
+    const mesh = new Mesh(greatLook.body(), greatLook.material());
+    mesh.name = greatLook.name;
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    render.add(mesh, 'world');
+    enliven(mesh.material, { ...greatLook.hide, uniforms: laid }, cast.time);
+    this.giant = mesh;
+  }
+
+  /** The wake of the great one, and the shove from a blow. */
+  private flow(at: Vec3, out: Point): boolean {
+    const moved = this.great?.wash(at, out) ?? false;
+    if (!moved) out.fill(0);
+    if (hypot(...this.shove) < 0.05) return moved;
+    for (const k of [0, 1, 2] as const) out[k] += this.shove[k];
+    return true;
+  }
+
+  /** How much the nearest one that minds somebody being there means it, from 0 to 1. */
+  get menace(): number {
+    let most = 0;
+    for (const { temper, home } of [...this.latelights, ...this.cinderbacks]) {
+      const level = temper.mood === 'striking' ? 1 : temper.mood === 'warning' ? 0.7 : 0;
+      if (level > most && apart(home, this.sea.visitor.position) < THREAT) most = level;
+    }
+    return most;
+  }
+
+  /** Whether anything on this ground is close enough to matter. */
+  private near(habit: DeepHabit, at: Vec3): boolean {
+    const eye = this.cast?.eye;
+    return !!eye && Math.abs(at[1] - eye[1]) < HIGH && flat(at, eye) < range[habit];
+  }
+
+  update(dt: number): void {
+    const { services, cast, deep, shove } = this;
+    if (!services || !cast || services.clock.paused) return;
+    cast.begin(dt);
+    const seconds = services.clock.elapsed;
+    const slow = exp(-3.2 * dt);
+    for (const k of [0, 1, 2] as const) shove[k] *= slow;
+    this.pass(services, cast, dt, seconds);
+    this.frighten();
+    const bar = Math.floor(seconds / deep.beat);
+    /** The first frame of each beat. */
+    const beat = bar !== this.bar && this.bar >= 0;
+    this.bar = bar;
+    this.thread(cast, dt, seconds);
+    this.climb(cast, dt, seconds);
+    this.browse(cast, dt, seconds);
+    this.attention.begin();
+    this.lie(cast, dt, seconds);
+    this.guard(cast, dt, seconds);
+    this.attention.end(this.sea.visitor.near && this.sea.visitor.cover > 0.5);
+    this.skate(cast, dt, seconds, beat);
+    this.listen(cast, dt, seconds);
+    cast.end();
+  }
+
+  private pass(
+    { clock, sky }: GameServices,
+    cast: Cast<DeepHabit>,
+    dt: number,
+    seconds: number,
+  ): void {
+    const { great, giant, laid, sea, deep, spot } = this;
+    if (!great || !giant) return;
+    const { eye } = cast;
+    great.update(sea, dt, sky?.seconds ?? clock.elapsed, seconds, eye);
+    const { far, throat, spine, sides, notes } = great;
+    giant.visible = far < range.calls_round;
+    if (great.call) {
+      this.call = { from: [...throat], at: seconds, answered: great.call === 'answer' };
+      if (deep.inside(eye) || far < HEARD)
+        cast.cue(great.call === 'answer' ? 'sounding_answer' : 'sounding_call', throat);
+    }
+    // Said in words now and then, and not on every beat.
+    const { call } = this;
+    if (call && !call.answered && far < HEARD && seconds - call.at > 6 && this.due('echo', 240))
+      cast.cue('sounding_echo', throat);
+    if (far < 32) cast.sing('great_passes', throat, 120);
+    if (!giant.visible) return;
+    spine.forEach((joint, i) => laid.skinSpine.value[i]?.fromArray(joint));
+    sides.forEach((side, i) => laid.skinSides.value[i]?.fromArray(side));
+    laid.skinNotes.value.fromArray(notes);
+    laid.skinBeat.value = great.beat;
+    laid.skinRun.value = great.run;
+    const sighting = cast.sighting('calls_round');
+    spine.forEach((joint, i) => sighting?.consider(joint, 2.6 * clamp(1.25 - i / LINKS, 0.15)));
+    if (far > 100) return;
+    CHAMBERS.forEach(([back, , deepest], n) => {
+      const light = notes[n] ?? 0;
+      if (light < 0.05) return;
+      const i = back / SPACING;
+      const [a, b] = [spine[Math.floor(i)] ?? throat, spine[Math.floor(i) + 1] ?? throat];
+      for (const k of [0, 1, 2] as const) spot[k] = a[k] + (b[k] - a[k]) * (i % 1);
+      spot[1] -= 1.6;
+      sea.halo(spot, 7 + 6 * deepest, 0.42 * light, true);
+    });
+    // Whatever drifts in the water lights up as it is pushed aside.
+    if (far < 45 && !sea.still && this.due('wake', 0.12)) {
+      const i = Math.floor(chance(seconds * 7.1) * (LINKS - 1));
+      const [joint, side] = [spine[i], sides[i]];
+      if (!joint || !side) return;
+      const out = (chance(seconds * 3.3) < 0.5 ? -1 : 1) * (2.4 + 1.6 * chance(seconds * 5.9));
+      const { heading } = great;
+      sea.stir(
+        'spark',
+        [joint[0] + side[0] * out, joint[1] - 1 + 2.6 * chance(seconds), joint[2] + side[2] * out],
+        [heading[0] * 0.8 + side[0] * out * 0.12, 0.1, heading[2] * 0.8 + side[2] * out * 0.12],
+        0.06,
+        3,
+      );
+    }
+  }
+
+  private readonly last = new Map<string, number>();
+  /** True once in every so many seconds. */
+  private due(what: string, every: number): boolean {
+    const now = this.cast?.time.value ?? 0;
+    const last = this.last.get(what);
+    if (last !== undefined && now >= last && now - last < every) return false;
+    this.last.set(what, now);
+    return true;
+  }
+
+  /** What everything small keeps clear of in this frame. */
+  private frighten(): void {
+    const { frights, giants, me, sea, great } = this;
+    const { visitor } = sea;
+    frights.length = giants.length = 0;
+    if (great && great.far < 70)
+      for (let i = 0; i < LINKS; i += 3) {
+        const position = great.spine[i];
+        if (position) giants.push({ position, reach: 6.5 });
+      }
+    frights.push(...giants);
+    if (!visitor.near) return;
+    for (const k of [0, 1, 2] as const) me.position[k] = visitor.position[k];
+    me.reach = (visitor.craft ? 3.4 : 1.6) + 0.7 * min(4, visitor.speed) + 4 * visitor.noise;
+    frights.push(me);
+  }
+
+  private thread(cast: Cast<DeepHabit>, dt: number, seconds: number): void {
+    const { skeins, deep, frights, spot } = this;
+    const herd = cast.herd('threads_current');
+    let slot = 0;
+    for (const one of skeins) {
+      if (!herd || !this.near('threads_current', one.ground.at)) continue;
+      const { body, ground, tie } = one;
+      one.update(deep, dt, seconds, frights);
+      if (tie < 0.15 && one.tie >= 0.15 && apart(ground.at, cast.eye) < 45)
+        cast.sing('skein_tie', ground.at, 90);
+      const sighting = cast.sighting('threads_current');
+      for (let i = 0; i < ground.count; i++, slot++) {
+        const o = i * 6;
+        for (const k of [0, 1, 2] as const) spot[k] = body[o + k] ?? 0;
+        sighting?.consider(spot, 0.35);
+        const [x, y, z] = [body[o + 3] ?? 0, body[o + 4] ?? 0, body[o + 5] ?? 1];
+        const size = 0.8 + 0.4 * chance(i * 1.7);
+        const roll = 0.35 * sin(seconds * 0.7 + i * 0.5) * (1 - one.tie);
+        pose(herd.matrices, slot, body, o, x, y, z, size, roll);
+        // Light runs from the first of them to the last, and stays on while they are tied.
+        const run = exp(-(((((seconds * 9 - i) % 34) + 34) % 34) ** 2) / 12);
+        const light = 0.3 + 1.1 * run + 0.55 * one.tie + 0.6 * one.fear;
+        herd.live.setXYZ(slot, seconds * (5.5 + 5 * one.fear) - i * 0.5, light, 0);
+      }
+    }
+    herd?.show(slot);
+  }
+
+  private climb(cast: Cast<DeepHabit>, dt: number, seconds: number): void {
+    const { combers, deep, sea, bed } = this;
+    const herd = cast.herd('climbs_sand');
+    const pull = deep.draught(seconds);
+    const { visitor } = sea;
+    let shown = 0;
+    let holding = 0;
+    let nearest: Comber | null = null;
+    for (const one of combers) {
+      if (!this.near('climbs_sand', one.ground.at)) continue;
+      const before = one.mood;
+      one.update(bed, dt, pull, cast.eye, visitor.near ? visitor.speed : 0);
+      if (!one.seated) continue;
+      const { position } = one.walker;
+      const far = apart(position, cast.eye);
+      if (one.mood === 'holding' && before === 'climbing' && far < 14) {
+        holding++;
+        nearest = one;
+      }
+      if (one.hid) {
+        cast.sing('comber_dig', position, 45);
+        this.puff(position, 4, 0.5);
+      } else if (one.mood === 'sliding' && far < 30 && chance(seconds * 9 + one.index) < dt * 3)
+        this.puff(position, 1, 0.45);
+      const size = 0.75 + 0.5 * chance(one.index * 1.9);
+      herd?.put(
+        ...[shown++, this.stood(one.walker, 0.2 * one.dug * size)],
+        ...[min(1, one.walker.speed / 0.5), 1 - one.dug, size],
+      );
+      cast.sighting('climbs_sand')?.consider(position, 0.4, 0.15);
+    }
+    if (holding && nearest) cast.sing('comber_dig', nearest.walker.position, 45);
+    herd?.show(shown);
+  }
+
+  /** One on its feet, let down by so much into whatever it stands on. */
+  private stood({ position, nose, roll, beat }: Walker, by: number): Drawn {
+    // It leans with the ground, which is the other way round from how a swimmer banks.
+    return { position: this.sunk(position, by), nose, roll: -roll, beat };
+  }
+
+  private sunk([x, y, z]: Vec3, by: number): Vec3 {
+    const { spot } = this;
+    spot[0] = x;
+    spot[1] = y - by;
+    spot[2] = z;
+    return spot;
+  }
+
+  /** Silt, all round a point on the bed. */
+  private puff([x, y, z]: Vec3, count: number, size: number, speed = 0.6): void {
+    for (let i = 0; i < count; i++) {
+      const turn = i * 2.4 + x;
+      const [s, c] = [sin(turn), Math.cos(turn)];
+      this.sea.stir(
+        'silt',
+        [x + s * size * 0.6, y + 0.15, z + c * size * 0.6],
+        [s * speed, 0.35 * speed + 0.1, c * speed],
+        size,
+        3.4,
+      );
+    }
+  }
+
+  private browse(cast: Cast<DeepHabit>, dt: number, seconds: number): void {
+    const { droves, sea, giants, call } = this;
+    const herd = cast.herd('browses_roof');
+    let shown = 0;
+    for (const one of droves) {
+      if (!this.near('browses_roof', one.ground.at)) continue;
+      one.update(sea, dt, giants);
+      const off = apart(one.middle, cast.eye);
+      if (one.startled && off < 45) cast.sing('hangback_huff', one.middle, 40);
+      // One of them says something of its own, once the call is over.
+      if (
+        call &&
+        off < 65 &&
+        seconds - call.at > 5.6 &&
+        this.due(`low ${String(droves.indexOf(one))}`, 11)
+      )
+        cast.sing('hangback_low', one.middle, 150);
+      one.each.forEach(({ rover, size, reach: up }, i) => {
+        // The light goes through the whole herd, from one to the next.
+        const run = exp(-(((((seconds * 2.2 - i) % 13) + 13) % 13) ** 2) / 0.8);
+        herd?.put(shown++, rover, 0.45 + 0.9 * run, up, size);
+        cast.sighting('browses_roof')?.consider(rover.position, 1.1 * size);
+      });
+    }
+    herd?.show(shown);
+  }
+
+  /** Somebody has stayed too long. Once, and then they are let go. */
+  private strike(from: Vec3, hard: number): void {
+    const { shove, sea } = this;
+    const { visitor } = sea;
+    const far = max(0.3, apart(from, visitor.position));
+    for (const k of [0, 1, 2] as const)
+      shove[k] = ((visitor.position[k] - from[k]) / far) * hard * (visitor.craft ? 0.7 : 1);
+    shove[1] = max(shove[1], 1.6);
+    this.senses.struck(visitor.craft);
+  }
+
+  /** What both of those that keep their ground have in common. */
+  private mind(cast: Cast<DeepHabit>, habit: DeepHabit, temper: Temper, at: Vec3): void {
+    this.attention.consider(
+      this.names.get(habit) ?? '',
+      ...[temper.stage, temper.notice, temper.eased],
+    );
+    const voice = habit === 'lies_in_wait' ? 'latelight' : 'cinder';
+    if (temper.act === 'sign') cast.sing(`${voice}_warn`, at, 18);
+    if (temper.act === 'rush') {
+      cast.sing(`${voice}_rush`, at, 8);
+      this.services?.bus.emit('wildlife:alarm', { position: [at[0], at[1], at[2]], metres: 18 });
+    }
+    if (temper.act === 'strike') cast.sing(`${voice}_strike`, at, 5);
+  }
+
+  private lie(cast: Cast<DeepHabit>, dt: number, seconds: number): void {
+    const { latelights, sea } = this;
+    const herd = cast.herd('lies_in_wait');
+    let shown = 0;
+    for (const one of latelights) {
+      if (!this.near('lies_in_wait', one.home)) continue;
+      one.update(sea, dt, seconds);
+      if (!one.seated) continue;
+      const { position, lamp, temper, light, fingers } = one;
+      this.mind(cast, 'lies_in_wait', temper, position);
+      if (temper.act === 'rush') this.puff(position, 10, 1.3, 1.4);
+      if (temper.act === 'strike') this.strike(position, 8.5);
+      herd?.put(shown++, one, light, fingers);
+      // Pale and soft for as long as it only wants to be found.
+      const angry = temper.mood === 'warning' || temper.mood === 'striking';
+      sea.halo(lamp, angry ? 4.2 : 3.4, (angry ? 0.5 : 0.36) * light, !angry);
+      cast.sighting('lies_in_wait')?.consider(position, 0.9, 0.4);
+      cast.sighting('lies_in_wait')?.consider(lamp, 0.3);
+    }
+    herd?.show(shown);
+  }
+
+  private guard(cast: Cast<DeepHabit>, dt: number, seconds: number): void {
+    const { cinderbacks, sea, bed, deep } = this;
+    const herd = cast.herd('guards_heat');
+    let shown = 0;
+    for (const one of cinderbacks) {
+      if (!this.near('guards_heat', one.ground.at)) continue;
+      one.update(sea, bed, deep, dt, seconds);
+      if (!one.seated) continue;
+      const { walker, temper, plates, sunk } = one;
+      const { position } = walker;
+      this.mind(cast, 'guards_heat', temper, position);
+      if (temper.act === 'sign') this.puff(position, 5, 0.9);
+      if (temper.act === 'rush') this.puff(position, 9, 1.2, 1.2);
+      if (temper.act === 'strike') this.strike(position, 9);
+      if (one.shuts && apart(position, cast.eye) < 45) cast.sing('cinder_shut', position, 40);
+      herd?.put(shown++, this.stood(walker, 0.16 * sunk), min(1, walker.speed / 1.1), plates);
+      if (plates > 0.05) sea.halo(this.sunk(position, -1.1), 5.5, 0.4 * plates ** 1.5);
+      cast.sighting('guards_heat')?.consider(position, 1.2, 0.6);
+    }
+    herd?.show(shown);
+  }
+
+  private skate(cast: Cast<DeepHabit>, dt: number, seconds: number, beat: boolean): void {
+    const { saltskates, deep } = this;
+    const herd = cast.herd('skates_brine');
+    let shown = 0;
+    let nearest = Infinity;
+    let voice: Vec3 | null = null;
+    for (const one of saltskates) {
+      const { position, index, stroke } = one;
+      if (!this.near('skates_brine', position)) continue;
+      one.update(deep, dt, seconds, cast.eye);
+      const off = apart(position, cast.eye);
+      if (off < nearest) [nearest, voice] = [off, position];
+      herd?.put(shown++, one, 0.35 + 1.1 * stroke, stroke, 0.8 + 0.5 * chance(index * 2.7));
+      cast.sighting('skates_brine')?.consider(position, 0.4, 0.15);
+    }
+    if (beat && voice && nearest < 35) cast.sing('skate_push', voice, 120);
+    herd?.show(shown);
+  }
+
+  private listen(cast: Cast<DeepHabit>, dt: number, seconds: number): void {
+    const { listeners, sea, great, call } = this;
+    const herd = cast.herd('stands_in_ooze');
+    const mien = herd?.mesh.geometry.getAttribute('mien');
+    let shown = 0;
+    for (const one of listeners) {
+      if (!this.near('stands_in_ooze', one.ground.at)) continue;
+      if (!one.seated && !one.settle((x, z, below) => sea.floor(x, z, below))) continue;
+      const { position, size, fold } = one;
+      one.update(dt, seconds, cast.eye, great?.throat ?? position, call);
+      if (fold < 0.2 && one.fold >= 0.2) cast.sing('listener_fold', position, 60);
+      mien?.setXYZ(shown, one.fold, one.pitch, 0);
+      herd?.put(shown++, one, one.light, one.bow, size);
+      cast.sighting('stands_in_ooze')?.consider(position, 0.5, 1.5 * size * (1 - 0.6 * one.fold));
+    }
+    herd?.show(shown);
+  }
+
+  dispose(): void {
+    for (const off of this.off.splice(0)) off();
+    this.cast?.dispose();
+    const { giant, services } = this;
+    if (giant && services) {
+      services.render.remove(giant);
+      giant.geometry.dispose();
+      giant.material.dispose();
+    }
+    this.giant = this.cast = this.services = null;
+  }
+}

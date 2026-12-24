@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "sounding_latelight",
+  "name": "Latelight",
+  "regions": ["the_sounding"],
+  "scanDiscovery": "sounding_latelights",
+  "habit": "lies_in_wait",
+  "grounds": [
+    {
+      "at": [-212, -546.4, -536],
+      "radius": 5,
+      "count": 1
+    },
+    {
+      "at": [-200, -543.4, -604],
+      "radius": 5,
+      "count": 1
+    },
+    {
+      "at": [-136, -544.3, -540],
+      "radius": 5,
+      "count": 1
+    }
+  ],
+  "spoilerTier": 1
+}
