@@ -259,6 +259,22 @@ export const creatureHabitSchema = z.enum([
   'lofts',
   /** Very small, winged and lit. Comes to look at anybody who stands still. */
   'keeps_evening',
+  /** Swims nose to tail in one long string, and ties itself up while the water pulls. */
+  'threads_current',
+  /** Walks up falling sand, and holds on whenever that is drawn from under it. */
+  'climbs_sand',
+  /** Hangs under a forest in a herd, and pulls down the ends of it to eat. */
+  'browses_roof',
+  /** Buried under a lamp. Shuts on whoever stays beside it, once it has rattled at them. */
+  'lies_in_wait',
+  /** Armoured, and keeps to warm ground. Raises its plates, and only then runs at anybody. */
+  'guards_heat',
+  /** Stands on the skin of heavy water, and slides across it. */
+  'skates_brine',
+  /** Stands still on long legs, turned towards whatever is calling. */
+  'stands_in_ooze',
+  /** Enormous, the last of its kind, and calls on every beat of a long round. */
+  'calls_round',
 ]);
 export type CreatureHabit = z.infer<typeof creatureHabitSchema>;
 

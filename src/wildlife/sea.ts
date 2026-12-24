@@ -47,6 +47,8 @@ export interface Sea {
   floor(x: number, z: number, below?: number): number | null;
   /** Light in the water where something small was disturbed, or silt from the bed. */
   stir(kind: Mote, at: Vec3, push: Vec3, size: number, life: number): void;
+  /** Light in the water round something that shines, for this frame only. */
+  halo(at: Vec3, size: number, strength: number, pale?: boolean): void;
 }
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
