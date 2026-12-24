@@ -91,7 +91,8 @@ function gather(passing: string) {
     return sent.shapes.size - 1;
   };
   const put = (name: string, mesh: Mesh, pose: number[], stance = '') => {
-    const key = [name, pose[12], pose[13], pose[14]]
+    // A large building is cut up into several drawings, all with one name and one place.
+    const key = [name, mesh.geometry.uuid, pose[12], pose[13], pose[14]]
       .map((v) => (typeof v === 'number' ? v.toFixed(1) : v))
       .join();
     if (sent.seen.has(key) || pose.some((v) => !Number.isFinite(v))) return;
@@ -195,8 +196,16 @@ export async function harvest(land: Ground, address: string): Promise<Harvest> {
   for (const { shapes, things } of parts) {
     const from = all.shapes.length;
     for (const shape of shapes) all.shapes.push(shape);
+    const looks = shapes.map(({ points, faces }) => [
+      faces.length,
+      ...points.slice(0, 6).map((v) => v.toFixed(1)),
+    ]);
     for (const thing of things) {
-      const key = [thing.name, ...thing.pose.slice(12, 15).map((v) => v.toFixed(1))].join();
+      const key = [
+        thing.name,
+        ...(looks[thing.shape] ?? []),
+        ...thing.pose.slice(12, 15).map((v) => v.toFixed(1)),
+      ].join();
       if (seen.has(key)) continue;
       seen.add(key);
       all.things.push({ ...thing, shape: thing.shape + from });
