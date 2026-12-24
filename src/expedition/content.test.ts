@@ -268,7 +268,7 @@ it('can be carried to the water, and leaves something for each later stage', () 
       const { stack = 1 } = items.find(({ id }) => id === item) ?? {};
       return sum + Math.ceil(count / stack);
     }, 0);
-  // Everything for the frame goes in one pack, with an assembler and room to spare.
+  // Everything for the frame goes in one pack, with a habitat builder and room to spare.
   expect(slots(horizon?.ingredients)).toBeLessThan(16);
   expect(horizon?.stages).toHaveLength(3);
   for (const { ingredients, name } of horizon?.stages ?? [])

@@ -21,6 +21,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { keyName } from '../core';
 import { afterMenu } from './after-menu';
 import { Airlock } from './airlock';
 import type { Expedition } from './expedition';
@@ -37,6 +38,8 @@ import type { Reserve } from './reserve';
 const VIEW = { low: 150, medium: 210, high: 280 } as const;
 /** Doors, fish and plants only move when they are close enough to be seen moving. */
 export const LIVELY = 45;
+/** Metres from the eye to the ankles of somebody on their feet. */
+const EYE = 1.5;
 /** A cradle charges anything within this many metres of it. */
 const CRADLE = 6;
 /** Metres over the ground from the middle of a room to a vehicle that it can charge. */
@@ -240,11 +243,13 @@ export class HabitatSystem implements GameSystem, AirPocket {
 
   /** The habitat the player is in, if any. */
   here(): Home | null {
-    return this.kit.habitats.roomAt(this.standAt())?.home ?? null;
+    return this.stood()?.home ?? null;
   }
-  private standAt(): Vec3 {
-    const { feet } = this;
-    return [feet[0], feet[1] + 0.2, feet[2]];
+  /** The room round their knees, or round the eye of somebody lying in the water low over a floor. */
+  private stood() {
+    const [x, y, z] = this.feet;
+    const { habitats } = this.kit;
+    return habitats.roomAt([x, y + 0.2, z]) ?? habitats.roomAt([x, y + EYE, z]);
   }
 
   /** Is the player standing in a room that could use a spare cell? */
@@ -310,7 +315,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     if (!services) return;
     if (at) for (const i of [0, 1, 2] as const) this.feet[i] = at[i];
     this.refreshAll(services);
-    const found = at && this.kit.habitats.roomAt(this.standAt());
+    const found = at && this.stood();
     const entry = found && this.standing.get(found.home);
     const lock = entry?.locks.get(found?.piece.id ?? 0);
     if (!entry || !lock) return;
@@ -399,7 +404,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     this.mark(services);
   }
 
-  /** The assembler has finished with a module. Only the picture changes. */
+  /** The habitat builder has finished with a module. Only the picture changes. */
   finished(home: Home): void {
     const entry = this.standing.get(home);
     if (entry && this.services) entry.view.rebuild(this.services.world);
@@ -409,7 +414,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const { habitats } = this.kit;
     const { home, locks } = entry;
     this.unload(services, entry);
-    const stood = habitats.roomAt([this.feet[0], this.feet[1] + 0.2, this.feet[2]]);
+    const stood = this.stood();
     for (const piece of home.pieces) {
       const shape = habitats.shape(piece);
       const target = entityId(`hab_${String(home.id)}_${String(piece.id)}`);
@@ -803,7 +808,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     if (Math.abs(light - kit.habitats.light) > (light > 0 && light < 1 ? 0.01 : 0))
       kit.habitats.shine(light);
     this.feet[0] = camera.position.x;
-    this.feet[1] = camera.position.y - 1.5;
+    this.feet[1] = camera.position.y - EYE;
     this.feet[2] = camera.position.z;
     this.refreshIn -= dt;
     if (this.refreshIn <= 0) {
@@ -820,8 +825,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     this.shelter(services, room?.home ?? null, !lock?.flooded);
     if (room && !this.shown && kit.habitats.shape(room.piece).storey) {
       this.shown = true;
-      const [jump = ''] = services.input.bindings().jump;
-      this.notify(`Hold ${jump.replace(/^Key/, '')} and walk into the ladder to climb.`);
+      this.notify(`Hold ${keyName(services.input, 'jump')} and walk into the ladder to climb.`);
     }
     for (const entry of this.standing.values()) {
       this.supply(entry, dt);

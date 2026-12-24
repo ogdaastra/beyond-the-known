@@ -7,6 +7,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { keyName } from '../core';
 
 /** The flow assists intentional ascent, never takes control of a hovering diver. */
 export function inReturnFlow([x, y, z]: Vec3) {
@@ -63,7 +64,7 @@ export function returnFlow(
         const { x, y, z } = render.camera.position;
         const near = air.visible && inReturnFlow([x, y, z]);
         if (near && !inside) {
-          const key = input.bindings().swim_up[0]?.replace(/^(Digit|Key)/, '') ?? 'Swim up';
+          const key = keyName(input, 'swim_up');
           bus.emit('ui:notification', {
             kind: 'system',
             text: `Rising current · hold ${key} to ride it up.`,

@@ -25,6 +25,8 @@ const bits: Record<CollisionGroup, number> = {
 };
 const membership = (group: CollisionGroup): number => (bits[group] << 16) | 0xffff;
 const vector = ([x, y, z]: Vec3): Vector => ({ x, y, z });
+/** Metres that a character keeps from everything solid. */
+const SKIN = 0.01;
 
 function shapeFor(R: Rapier, shape: ColliderShape): ColliderDesc {
   const D = R.ColliderDesc;
@@ -147,17 +149,44 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
       // Whoever is aboard is inside the vessel, and never in its way.
       const solid = desc.vessel ? (bits.dynamic << 16) | (0xffff & ~bits.player) : undefined;
       dirty = true;
-      const controller = world.createCharacterController(0.01);
-      if (desc.stepHeight > 0) controller.enableAutostep(desc.stepHeight, desc.radius / 2, false);
-      controller.setMaxSlopeClimbAngle(desc.maxSlope);
-      controller.setMinSlopeSlideAngle(desc.maxSlope);
-      if (!desc.vessel) controller.enableSnapToGround(Math.max(0.05, desc.stepHeight));
-      // Sweep the upper hemisphere along the extension. Querying the whole
+      const controller = world.createCharacterController(SKIN);
+      let afloat = false;
+      function tread(): void {
+        controller.setMaxSlopeClimbAngle(afloat ? Math.PI / 2 : desc.maxSlope);
+        controller.setMinSlopeSlideAngle(afloat ? 0 : desc.maxSlope);
+        if (afloat || !(desc.stepHeight > 0)) controller.disableAutostep();
+        else controller.enableAutostep(desc.stepHeight, desc.radius / 2, false);
+        if (afloat || desc.vessel) controller.disableSnapToGround();
+        else controller.enableSnapToGround(Math.max(0.05, desc.stepHeight));
+      }
+      tread();
+      // Sweep the end of the capsule along the extension. Querying the whole
       // proposed body would also hit ground already supporting the feet.
       const cap = new R.Ball(desc.radius);
       const up = vector([0, 1, 0]);
+      const down = vector([0, -1, 0]);
       const probe = vector(feet);
       const upright = R.RotationOps.identity();
+      /** How far the end of the capsule at this height can go before it meets something. */
+      function clear(y: number, way: Vector, far: number): number {
+        syncQueries();
+        probe.x = feet[0];
+        probe.y = y;
+        probe.z = feet[2];
+        const hit = world.castShape(
+          probe,
+          upright,
+          way,
+          cap,
+          0,
+          far,
+          false, // Ignore separating contact at the start, e.g. the floor under the upper end.
+          R.QueryFilterFlags.EXCLUDE_SENSORS,
+          undefined,
+          capsule,
+        );
+        return hit ? hit.time_of_impact : Infinity;
+      }
       const movement = vector([0, 0, 0]);
       const applied: [number, number, number] = [0, 0, 0];
       const result = { position: feet, grounded: false, applied };
@@ -194,37 +223,32 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
           result.grounded = controller.computedGrounded();
           return result;
         },
-        trySetHeight(height) {
+        trySetHeight(height, shift = 0) {
           assertLive();
           if (removed) throw new Error('Character disposed');
           const next = height / 2;
           if (!Number.isFinite(height) || next < desc.radius) return false;
           if (next === half) return true;
-          if (next > half) {
-            syncQueries();
-            probe.x = feet[0];
-            probe.y = feet[1] + 2 * half - desc.radius;
-            probe.z = feet[2];
-            if (
-              world.castShape(
-                probe,
-                upright,
-                up,
-                cap,
-                0,
-                height - 2 * half,
-                false, // Ignore separating contact at the starting cap, e.g. the floor.
-                R.QueryFilterFlags.EXCLUDE_SENSORS,
-                undefined,
-                capsule,
-              )
-            )
+          const change = height - 2 * half;
+          let lift = Math.max(0, Math.min(shift, -change));
+          if (change > 0) {
+            const most = Math.min(change, -shift);
+            if (most > 0)
+              lift = -Math.max(0, Math.min(most, clear(feet[1] + desc.radius, down, most) - SKIN));
+            const rest = change + lift;
+            if (rest > 0 && clear(feet[1] + 2 * half - desc.radius, up, rest) < Infinity)
               return false;
           }
           half = next;
           capsule.setHalfHeight(half - desc.radius);
-          place(...feet);
+          place(feet[0], feet[1] + lift, feet[2]);
           return true;
+        },
+        setAfloat(next) {
+          if (removed) throw new Error('Character disposed');
+          if (next === afloat) return;
+          afloat = next;
+          tread();
         },
         teleport(position) {
           assertLive();

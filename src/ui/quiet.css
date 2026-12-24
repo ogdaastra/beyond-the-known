@@ -4,8 +4,8 @@
  * are part of the suit.
  */
 #ui-root[data-commentary='off'] {
-  & .hud-notification:not([data-kind='alert']),
-  & > .item-feed,
+  & .hud-notification[data-kind='system'],
+  & > .item-feed > :not([data-kind='gain']),
   & > .attention,
   & > .outing-card,
   & > .outing-strip,

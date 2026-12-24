@@ -8,15 +8,19 @@ Last brought up to date on 24 December 2026.
 
 - **All six regions,** on land shaped from solid rock, with caves, arches, cliffs and running water,
   and plants and small life that belong to each part of it.
-- **Getting about and finding out:** walking, climbing, diving, scanning, listening, the journal and all
-  five discovery chains, to the end of the story.
-- **Making:** gathering, salvage, blueprints, equipment, and homes on land and under water that you can
+- **Getting about and finding out:** walking, climbing, diving, scanning, listening, and open questions that
+  what you find answers, in any order.
+- **Making:** gathering, salvage, blueprints, equipment made at a fabricator whose menu hangs beside it as a
+  hologram, and homes on land and under water that you can
   furnish, grow food in and study materials in.
 - **All five vehicles:** the Skimmer, the Manta, the Strider with a cabin to walk about in while it drives,
   the Atlas that walks along the sea floor and climbs its walls, and the Horizon that is built in stages and
   lived in while she sails. All but the Skimmer can be seen from outside.
-- **The bracelet:** oxygen and health at a glance on your wrist, with the pack and the menu as a sheet of
-  light over it. The game goes on while you look at it, and Escape pauses. No gauges on the screen.
+- **The bracelet:** oxygen and health at a glance on your wrist, with the pack, the materials and the
+  findings as a sheet of light over it. The game goes on while you look at it. No gauges on the screen.
+- **What you find comes up at the top** in a pill of blue frosted glass. Escape has a menu of its own.
+- **Wrecks, and things to find that are not part of the story,** under water in all six regions. Nothing
+  points at them.
 - **A living world:** expeditions with a log of their own, day and night, weather, cold and pressure, three
   difficulty modes, and animals of the sea, the land and the air.
 
@@ -30,21 +34,9 @@ Decided on 24 December 2026.
 - **The story has no fixed order.** No chapters in a line. You find what you find, and it fits together.
 - **Land is a small part of the game** and of the story.
 
-## Being made now
+## What is still to come
 
-Under way, but not in the game yet.
-
-- **Fabricator hologram.** A small projector comes out of the fabricator and holds its menu beside it, level
-  with the wall, in the style of the wrist menu.
-- **Notifications:** pills of blue frosted glass at the top of the view when you scan something or find
-  something that belongs to the story.
-- **Wrist menu and Esc menu, apart.** V opens the wrist menu with three pages, **Pack**, **Materials** and
-  **Findings**, and the left and right arrow keys move between them. Materials shows what a thing is made of.
-  Findings is sorted into flora, fauna, architecture and everything else. The make and build pages and the
-  field guide go: things are made at a fabricator, and built with a habitat builder in hand. Esc has
-  settings, key bindings with "Replay opening", and saves.
-
-Everything below is still to come. The first three parts, the new region, wildlife and danger, matter most.
+None of this is in the game yet. The first three parts, the new region, wildlife and danger, matter most.
 
 ## A new region to go deeper into
 
@@ -81,9 +73,8 @@ round it and under it, run into each other, and turn up again further out. The l
 plants, animals, light, sounds, materials, finds and story. They would still gain from:
 
 - **Weather of their own (left for later),** such as red dust over the broken highland and slow storms over the deep.
-- **Wrecks.** None of the salvage is out there yet.
-- **More to find that is not part of the story:** on the floor of the deep, on drowned slopes under the
-  islands, inside wrecks and in side caves off the way down.
+- **More to find that is not part of the story,** in side caves off the way down. The floor of the deep and
+  the drowned slopes have theirs.
 - **More animals.** Each has one kind that lives nowhere else, and a few from the first regions.
 
 And across all of them:
@@ -133,8 +124,7 @@ And across all of them:
   swim past, some are a small ruin or a wreck, and now and then one is large, with rooms and several finds
   inside. Nothing points at them: a shape that does not fit, a sound, a light in the dark or an animal gives
   each one away. The water between them is worth the dive by itself. The story needs what it needs and no
-  more, and there is no number to reach. The first three regions hold all of theirs, and the last three have
-  room for a few more.
+  more, and there is no number to reach. All six regions hold theirs.
 - **Threads across regions.** Something in one region changes what another one meant, and more than one
   order works.
 - **Optional mysteries.** Side routes, caves and small mysteries that nobody points out, in every region.

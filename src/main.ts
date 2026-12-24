@@ -88,6 +88,7 @@ import { cullTerrain } from './rendering/terrain-ranges';
 import { storyReader } from './ui/reader';
 import { attentionHud } from './ui/attention';
 import { showEnding, showOpening } from './ui/opening';
+import { PadMenus } from './ui/pad-menu';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
@@ -96,6 +97,7 @@ import { returnFlow, inReturnFlow } from './gameplay/return-flow';
 import { SurveyGear } from './gameplay/gear';
 import { FocusSites } from './gameplay/focus-sites';
 import { Expedition, type Bench } from './expedition/expedition';
+import { BuildPage } from './expedition/build-page';
 import { Builder } from './expedition/builder';
 import { habitatGround, keepOpen } from './expedition/habitat-ground';
 import { resettle } from './expedition/resettle';
@@ -156,6 +158,7 @@ import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } f
 import { cityControls } from './city-controls';
 import { farControls } from './far-controls';
 import { farPlaces } from './world/far-places';
+import { mountWrecks } from './world/wrecks';
 import { swellAt } from './world/glow';
 import { sameLand } from './world/old-land';
 import { heart, holdRealm, SEA, TOP, within as inHollow } from './world/hollow';
@@ -315,7 +318,14 @@ async function boot(): Promise<void> {
   loading(2, 'Starting physics…');
   const physics = await createRapierPhysics();
   loading(3, 'Preparing terrain…');
-  const input = new BrowserInput(canvas, clock);
+  const padMenus = new PadMenus(uiRoot);
+  const input = new BrowserInput(canvas, clock, {
+    menu: padMenus,
+    changed: (device) => {
+      document.documentElement.dataset['device'] = device;
+      bus.emit('input:device-changed', { device });
+    },
+  });
   const score = set === 'main' ? new StoryScore({ keys, air: texture }) : undefined;
   const music = score && new Music();
   if (score && music) {
@@ -616,6 +626,9 @@ async function boot(): Promise<void> {
         },
       )
     : undefined;
+  const wrecks = streamed
+    ? mountWrecks({ physics, bus, render: cullTerrain(render), world })
+    : undefined;
   let ending: { puzzle: PuzzleId; wait: number } | null = null;
   const mechanisms =
     streamed && !orbitOnly
@@ -745,6 +758,7 @@ async function boot(): Promise<void> {
           eye,
           sky?.daylight,
         );
+        wrecks?.update(clock.elapsed, settings.values.reducedMotion, eye);
         if (far && realm) {
           const { held, freed } = far.under.state;
           // Held for good it is brighter and does not swell. Let go, it is dim and soft.
@@ -759,6 +773,7 @@ async function boot(): Promise<void> {
       dispose() {
         removeScene?.();
         far?.dispose();
+        wrecks?.dispose();
         realm?.dispose();
         city?.dispose();
         stones?.dispose();
@@ -773,6 +788,7 @@ async function boot(): Promise<void> {
         streamed?.dispose();
         landSkin?.dispose();
         input.dispose();
+        padMenus.dispose();
       },
     },
     ...(streamed && !orbitOnly
@@ -788,7 +804,6 @@ async function boot(): Promise<void> {
             ...(difficulty && { difficulty }),
           }
         : undefined,
-      () => menu,
     ),
     ...(orbitOnly
       ? [
@@ -1005,9 +1020,7 @@ async function boot(): Promise<void> {
         );
       },
       journal: () => {
-        // The journal belongs to the menu, and the menu listens for its key.
-        const [code = 'KeyJ'] = services.input.bindings().journal;
-        document.body.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+        menu?.showFindings();
       },
       fly: (vessel) => {
         vehicles?.board(vessel);
@@ -1077,7 +1090,12 @@ async function boot(): Promise<void> {
     );
     systems.push(decoys);
     samples = new LivingSamples(interaction, kit, () => alive);
-    tools = new HandTools(kit, { deposits, salvage, samples });
+    tools = new HandTools(kit, {
+      deposits,
+      salvage,
+      samples,
+      building: () => !!builder?.active,
+    });
     const rescue: Rescue = {
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
       async bring(feet, yaw, call) {
@@ -1102,7 +1120,8 @@ async function boot(): Promise<void> {
     survival = new SurvivalSystem(uiRoot, kit, interaction, rescue);
     const wayBack = new WayBack(uiRoot, kit, rescue);
     const homes = new HomePage(kit, habitats, wayBack);
-    menu = new KitMenu(uiRoot, kit, use, builder, homes, watch.page, () => cabs?.driven);
+    const building = new BuildPage(kit, builder);
+    menu = new KitMenu(uiRoot, kit, use, building, homes, watch.page, () => cabs?.driven);
     systems.push(
       survival,
       deposits,
@@ -1197,8 +1216,8 @@ async function boot(): Promise<void> {
       () => player.gliding,
       () => interaction.scanInFocus,
       () => {
-        const { stroke, tool } = tools?.view(clock.elapsed) ?? { stroke: null, tool: null };
-        return { stroke, tool, drive: skimmer?.view ?? null };
+        const work = tools?.view(clock.elapsed) ?? { stroke: null, tool: null };
+        return { ...work, drive: skimmer?.view ?? null };
       },
       {
         scan: () => recorder?.progress ?? 0,

@@ -1198,7 +1198,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     const { orders, telegraph } = this;
     const { motion, works } = ship;
     if (this.phase === 'none' || this.phase === 'leaving') return null;
-    const down = (action: InputAction) => (input.isDown(action) ? 1 : 0);
+    const down = (action: InputAction) => input.amount(action);
     const seated = !!this.wheel && this.phase === 'aboard';
     const right = seated ? down('move_right') - down('move_left') : 0;
     const rise = seated ? down('swim_up') - down('swim_down') : 0;

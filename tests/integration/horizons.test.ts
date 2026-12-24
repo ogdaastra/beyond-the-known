@@ -85,6 +85,7 @@ function play(kit?: unknown) {
     content: { bundle },
     input: {
       isDown: (action: InputAction) => held.has(action),
+      amount: (action: InputAction) => Number(held.has(action)),
       wasPressed: (action: InputAction) => pressed.has(action),
       bindings: () => page,
     },

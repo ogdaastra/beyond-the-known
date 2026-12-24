@@ -55,6 +55,8 @@ const PATIENCE = 8;
 /** The same for growth further off than `CLOSE` metres, which nobody is waiting for. */
 const PATIENCE_FAR = 45;
 const CLOSE = 60;
+/** Milliseconds between two frames for squares that nobody is waiting for, if there is nothing to do. */
+const REST_MS = 2;
 /** Metres to walk before what stands around is put together again. */
 const STEP = 2;
 /** Metres for which it stays right without that. It has to be done by then, however long it takes. */
@@ -258,6 +260,9 @@ export class Scenery implements GameSystem {
   private patience = Infinity;
   /** The square that is half planted. */
   private growing: { readonly plot: Plot; readonly work: Generator<undefined, void> } | null = null;
+  /** The browser's promise of a moment between two frames, and whether the last one was used. */
+  private resting = 0;
+  private rested = false;
   /** Everything has to be put together again, at once. */
   private stale = true;
   private inside = false;
@@ -465,6 +470,21 @@ export class Scenery implements GameSystem {
       work();
       if (!queue.small) this.queueSmall(plot, range);
     }
+  }
+
+  /** Go on between two frames, where that holds nothing up. In the frame only if there was no time. */
+  private plantAtRest(): void {
+    if (!this.rested) this.plant(1);
+    this.rested = false;
+    // Not every browser has this.
+    if (this.resting || !('requestIdleCallback' in globalThis)) return;
+    this.resting = requestIdleCallback((moment) => {
+      this.resting = 0;
+      const spare = Math.min(REST_MS, moment.timeRemaining() - 1);
+      if (spare < 1 || this.round) return;
+      this.plant(spare);
+      this.rested = true;
+    });
   }
 
   /** What is small in a square comes after what is large, so it queues up again. */
@@ -902,7 +922,8 @@ export class Scenery implements GameSystem {
     }) as [number, number];
     const urgent = Math.min(large, small) < 90;
     // One thing at a time: what is far off can wait until what stands around is put together.
-    if (urgent || !this.round) this.plant(urgent ? 4 : 1);
+    if (urgent) this.plant(4);
+    else if (!this.round) this.plantAtRest();
     camera.updateMatrixWorld();
     camera.getWorldDirection(this.way);
     const changed = this.gather();
@@ -1103,6 +1124,7 @@ export class Scenery implements GameSystem {
 
   dispose(): void {
     const { services } = this;
+    if (this.resting) cancelIdleCallback(this.resting);
     this.off.splice(0).forEach((off) => {
       off();
     });

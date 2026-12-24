@@ -22,10 +22,13 @@ const drawn = (page: Page, name: string) =>
     return found;
   }, name);
 
-/** Mean of each colour over the upper half of the picture, from the PNG itself. */
+/** Mean of each colour over the upper half of the sky, without the pills that hang over it. */
 async function above(page: Page): Promise<readonly [r: number, g: number, b: number]> {
   const png = await showPicture(page, () =>
-    page.screenshot({ clip: { x: 0, y: 0, width: 640, height: 130 } }),
+    page.screenshot({
+      clip: { x: 0, y: 0, width: 640, height: 130 },
+      style: '.hud-notifications { visibility: hidden !important }',
+    }),
   );
   const parts: Buffer[] = [];
   let channels = 3;

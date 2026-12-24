@@ -10,7 +10,10 @@ const gear = { body: 'itm_fathom_suit', head: 'itm_rebreather', belt: 'itm_eveni
 
 /** Things that hang in the air or stand on a ring of stones, and a place to see them from. */
 const seenFrom: Readonly<Record<string, Vec3>> = {
+  city_three_boats: [155, -9, 72],
   expanse_steward_diving_alcove: [-64, -70.9, -296],
+  // Out of the water that roars from it, which carries anybody in front of it away.
+  expanse_pristine_trench_conduit: [-103, -169.5, -334],
   fracture_suspended_water_sheets: [-99, 4.3, 465],
   fracture_hovering_stone_slabs: [-99, 4.3, 465],
   hollow_anchor_first_sight: [-160, -197.4, 304],
@@ -53,6 +56,11 @@ test.beforeEach(async ({ page }) => {
   await enter(page);
   await drawLess(page);
   await outfit(page, { worn: gear });
+});
+
+test('what was laid up in the first three seas can be found', async ({ page }) => {
+  for (const id of ['basin_mooring_stone', 'ruins_slung_block', 'city_three_boats'])
+    await test.step(id, () => record(page, id, seenFrom[id]));
 });
 
 test('everything in the trench and the vault under it can be found and worked', async ({

@@ -1,5 +1,7 @@
-import type { GameClock, InputAction, InputService, Vec2 } from '../contracts';
+import type { GameClock, InputAction, InputDevice, InputService, Vec2 } from '../contracts';
+import { onPad } from '../core';
 import { DEFAULT_BINDINGS } from './default-bindings';
+import { Gamepads, type PadMenu } from './gamepad';
 
 const actions = Object.keys(DEFAULT_BINDINGS) as InputAction[];
 const still: Vec2 = [0, 0];
@@ -14,7 +16,26 @@ const legs: readonly InputAction[] = [
   'swim_down',
 ];
 /** Keys that belong to the control that has them, wherever it is. */
-const controls = /^(Enter|NumpadEnter|Space|Tab|Arrow\w+|Escape)$/;
+const controls = /^(Enter|NumpadEnter|Space|Tab|Arrow\w+|Escape|Pad\w+)$/;
+/** The way that the left stick is pushed for each of these, right and forward. */
+const ways: Partial<Record<InputAction, readonly [axis: 0 | 1, sign: 1 | -1]>> = {
+  move_right: [0, 1],
+  move_left: [0, -1],
+  move_forward: [1, 1],
+  move_back: [1, -1],
+};
+/** A stick counts as a key that is held from here on. */
+const HELD = 0.4;
+/** A hand on the desk moves the mouse a little. More pixels than this at once are meant. */
+const NUDGE = 3;
+/** Nor does a worn stick on a pad that lies on the desk count, short of these. */
+const PUSH = 0.4;
+const SWEEP = 160;
+
+export interface PadOptions {
+  readonly menu?: PadMenu;
+  readonly changed?: (device: InputDevice) => void;
+}
 
 /** Events between ticks belong to the next frame. Every reader sees the same edges and look. */
 export class BrowserInput implements InputService {
@@ -24,11 +45,18 @@ export class BrowserInput implements InputService {
   private readonly delta: [number, number] = [0, 0];
   private motionFrame = -1;
   private firstMotion = true;
+  private readonly turned: [number, number] = [0, 0];
+  private turnedFrame = -1;
+  private readonly pads: Gamepads | null = null;
+  private hands: InputDevice = 'keys';
+  /** The button of a pad that keeps them running after it is let go. */
+  private running: string | null = null;
   private readonly listeners = new AbortController();
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly clock: Pick<GameClock, 'frame'>,
+    private readonly pad: PadOptions = {},
   ) {
     const doc = canvas.ownerDocument;
     const options = { signal: this.listeners.signal };
@@ -46,7 +74,7 @@ export class BrowserInput implements InputService {
           this.release();
           return;
         }
-        // Closing the journal restores focus to its menu button. Hand keyboard
+        // Closing the pause menu restores focus to its button. Hand keyboard
         // input back to the view only after the browser actually grants lock.
         canvas.tabIndex = -1;
         canvas.focus({ preventScroll: true });
@@ -66,6 +94,19 @@ export class BrowserInput implements InputService {
         if (doc.hidden) this.reset();
       },
       options,
+    );
+    // Before anybody else, so that whatever this opens already has the right names on it.
+    const keys = { ...options, capture: true };
+    const byHand = (event: Event) => {
+      if (event.isTrusted) this.take('keys');
+    };
+    for (const kind of ['keydown', 'mousedown']) doc.addEventListener(kind, byHand, keys);
+    doc.addEventListener(
+      'mousemove',
+      (event) => {
+        if (Math.hypot(event.movementX, event.movementY) > NUDGE) byHand(event);
+      },
+      keys,
     );
     doc.addEventListener(
       'keydown',
@@ -93,10 +134,13 @@ export class BrowserInput implements InputService {
         )
           return;
         if (event.ctrlKey && !this.pointerLocked && !event.code.startsWith('Control')) return;
+        // Without the pointer in the view, Tab goes round the controls on the page.
+        if (event.code === 'Tab' && !this.pointerLocked) return;
+        // An open dialog closes with Escape, wherever in it the focus is.
+        if (event.code === 'Escape' && doc.querySelector('dialog[open]')) return;
         if (!actions.some((action) => this.layout[action].includes(event.code))) return;
         // Engine tools listen on window and ignore already-cancelled key events.
-        if (event.code !== 'Backquote' && (this.pointerLocked || event.code !== 'Tab'))
-          event.preventDefault();
+        if (event.code !== 'Backquote') event.preventDefault();
         if (!event.repeat) this.press(event.code);
       },
       options,
@@ -140,6 +184,96 @@ export class BrowserInput implements InputService {
       },
       options,
     );
+    if (doc.defaultView) this.pads = this.listen(doc.defaultView);
+  }
+
+  /**
+   * The buttons of a pad come in as keys do, with codes of their own. So whatever listens for the
+   * key of an action, such as a menu that shuts on the key that opened it, knows them as well.
+   */
+  private listen(view: Window): Gamepads {
+    const { canvas, pad } = this;
+    const doc = canvas.ownerDocument;
+    const send = (type: 'keydown' | 'keyup', code: string) => {
+      const open = doc.querySelector('dialog[open]');
+      const inside = open && doc.activeElement?.closest('dialog[open]') ? doc.activeElement : open;
+      const event = new KeyboardEvent(type, { code, bubbles: true, cancelable: true });
+      (inside ?? canvas).dispatchEvent(event);
+    };
+    return new Gamepads(
+      view,
+      {
+        down: (code, again) => {
+          this.take('pad');
+          const { menu } = pad;
+          const stick = !onPad(code);
+          if (stick && !menu?.wantsStick) return;
+          if (menu?.press(code, again) || stick || again) return;
+          if (this.running === code) {
+            this.running = null;
+            this.held.delete(code);
+            return;
+          }
+          send('keydown', code);
+        },
+        up: (code) => {
+          if (this.layout.sprint.includes(code) && this.held.has(code) && this.onTheirWay())
+            this.running = code;
+          else send('keyup', code);
+        },
+        look: (dx, dy, dt) => {
+          const meant =
+            Math.hypot(dx, dy) > SWEEP * dt ||
+            !!this.pads?.move.some((far) => Math.abs(far) > PUSH);
+          if (meant) this.take('pad');
+          else if (this.hands !== 'pad') return;
+          if (this.running && !this.onTheirWay()) {
+            this.held.delete(this.running);
+            this.running = null;
+          }
+          const open = doc.querySelector('dialog[open]');
+          if (open) {
+            if (dx || dy) pad.menu?.scroll(dx, dy, dt);
+            return;
+          }
+          if (this.turnedFrame !== this.clock.frame) {
+            this.turned[0] = this.turned[1] = 0;
+            this.turnedFrame = this.clock.frame;
+          }
+          this.turned[0] += dx;
+          this.turned[1] += dy;
+        },
+        gone: () => {
+          // It ran out of charge, or fell off the sofa. Nothing should happen to them meanwhile.
+          if (this.hands !== 'pad') return;
+          const [pause = ''] = this.layout.pause;
+          if (!doc.querySelector('dialog[open]')) send('keydown', pause);
+          this.take('keys');
+        },
+      },
+      this.listeners.signal,
+    );
+  }
+
+  /** A stick cannot be pushed and clicked for long, so a click lasts for as long as they move. */
+  private onTheirWay(): boolean {
+    return legs.some((action) => action !== 'sprint' && this.amount(action) > 0);
+  }
+
+  private take(device: InputDevice): void {
+    if (this.hands === device) return;
+    this.hands = device;
+    this.pad.changed?.(device);
+  }
+
+  /** How far the left stick is pushed the way of an action. A dialog may have the use of it. */
+  private push(action: InputAction): number {
+    const way = ways[action];
+    if (!way || !this.pads || this.hands !== 'pad') return 0;
+    const far = this.pads.move[way[0]] * way[1];
+    if (far <= 0) return 0;
+    const open = this.canvas.ownerDocument.querySelector('dialog[open]');
+    return !open || open.hasAttribute('data-walk') ? far : 0;
   }
 
   /** A dialog marked with `data-walk` has the pointer and leaves the player their legs. */
@@ -186,7 +320,16 @@ export class BrowserInput implements InputService {
 
   isDown(action: InputAction): boolean {
     for (const code of this.layout[action]) if (this.held.has(code)) return true;
-    return false;
+    return this.push(action) > HELD;
+  }
+
+  amount(action: InputAction): number {
+    for (const code of this.layout[action]) if (this.held.has(code)) return 1;
+    return this.push(action);
+  }
+
+  get device(): InputDevice {
+    return this.hands;
   }
 
   wasPressed(action: InputAction): boolean {
@@ -195,6 +338,10 @@ export class BrowserInput implements InputService {
 
   lookDelta(): Vec2 {
     return this.motionFrame === this.clock.frame ? this.delta : still;
+  }
+
+  stickDelta(): Vec2 {
+    return this.turnedFrame === this.clock.frame ? this.turned : still;
   }
 
   bindings(): Readonly<Record<InputAction, readonly string[]>> {
@@ -209,7 +356,8 @@ export class BrowserInput implements InputService {
   private reset(): void {
     this.held.clear();
     this.pressed.clear();
-    this.motionFrame = -1;
+    this.motionFrame = this.turnedFrame = -1;
+    this.running = null;
     this.firstMotion = true;
   }
 
