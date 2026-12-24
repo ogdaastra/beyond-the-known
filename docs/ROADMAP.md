@@ -2,17 +2,40 @@
 
 What still has to be made for Beyond the Known, in rough order. No story spoilers.
 
-The first three regions are playable today: movement, diving, scanning, listening, the journal, the first
-two discovery chains, gathering, salvage, blueprints, making, the Skimmer, homes on land and under water,
-the Manta, the Strider with a cabin to walk about in while it drives, the Atlas that walks along the sea
-floor and climbs its walls, the Horizon that is built in stages and lived in while she sails, expeditions
-with a log of their own, day and night, weather, cold and pressure, three difficulty modes and animals of
-the sea, the land and the air. Everything below is still to come.
+Last brought up to date on 24 December 2026.
+
+## In the game today
+
+- **The first three regions,** on land shaped from solid rock, with caves, arches, cliffs and running water,
+  and plants and small life that belong to each part of it.
+- **Getting about and finding out:** walking, climbing, diving, scanning, listening, the journal and the
+  first two discovery chains.
+- **Making:** gathering, salvage, blueprints, equipment, and homes on land and under water that you can
+  furnish, grow food in and study materials in.
+- **All five vehicles:** the Skimmer, the Manta, the Strider with a cabin to walk about in while it drives,
+  the Atlas that walks along the sea floor and climbs its walls, and the Horizon that is built in stages and
+  lived in while she sails. All but the Skimmer can be seen from outside.
+- **The bracelet:** oxygen and health at a glance on your wrist, with the pack and the menu as a hologram
+  over it. No gauges on the screen.
+- **A living world:** expeditions with a log of their own, day and night, weather, cold and pressure, three
+  difficulty modes, and animals of the sea, the land and the air.
+
+## Being made now
+
+Under way, but not in the game yet.
+
+- **The last three regions,** with their finds, materials, equipment, plants, animals and sounds, and the
+  end of the story. What this covers stays on the lists below until it is in the game.
+- **A hologram that feels real.** It is fixed to the bracelet and tilts with your wrist, the game keeps
+  running while you look at it, and Escape pauses. Every page in it is redesigned, and icons lift off it
+  under the mouse.
+- **Land as fast as the sea.** Walking on land should run as smoothly as being under water.
+
+Everything below is still to come.
 
 ## The rest of the planet
 
-One connected planet with six regions and no loading screens. Three regions are still to be made. The
-Drowned Expanse has rough terrain only. The other two have not been started.
+One connected planet with six regions and no loading screens. The last three are being made now.
 
 - **The Drowned Expanse,** reached from an existing dive.
 - **The Fracture,** reached from an existing path.
@@ -46,8 +69,8 @@ And across all of them:
   portable power, a repair tool, environmental sensors, research tools, a portable shelter, heavy gear and
   experimental technology. Each piece changes what you can do and sends you back to somewhere you could
   not reach before.
-- **Research and experiments.** Learn what unfamiliar materials do by testing them. Experiments lead to
-  blueprints and at least one line of equipment of their own.
+- **Research and experiments.** A laboratory already teaches you to gather more of what you study. Next,
+  testing unfamiliar materials leads to blueprints and at least one line of equipment of their own.
 
 ## Homes
 
@@ -116,6 +139,7 @@ And across all of them:
   switching window in the middle of something, dismantling around people, stranded and damaged vehicles,
   power loss, sleep and storms.
 - **Old saves still load,** from every earlier version.
+- **Smooth on real computers.** Checked on real graphics cards, on land, under water and in every vehicle.
 - **Every browser.** Chrome, Edge and Firefox, and Safari as far as it can go.
 - **Credits** in the game for everything that came from outside.
 - **Public release** of the finished game at its address.
