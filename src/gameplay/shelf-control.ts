@@ -68,7 +68,7 @@ export class ShelfControl implements GameSystem {
   /** In the lee of the uprights the flow is still and the diver can refill. */
   inAirStream([x, y, z]: Vec3) {
     const [a, b, c] = this.anchor;
-    return x - a > 0.5 && x - a < 2.35 && y - b >= -0.6 && y - b < 1.9 && Math.abs(z - c) < 2.14;
+    return x - a > 0.5 && x - a < 2.35 && y - b >= -0.6 && y - b < 3 && Math.abs(z - c) < 2.14;
   }
 
   init(s: Services) {

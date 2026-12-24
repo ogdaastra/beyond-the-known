@@ -45,12 +45,15 @@ export function createHeightFieldPhysicsStub(heightAt: HeightSampler = () => 0):
           position = [x, clampedY, z];
           return { position, grounded, applied };
         },
-        trySetHeight(next) {
+        trySetHeight(next, shift = 0) {
           const r = desc.radius;
           if (!Number.isFinite(next) || next < 2 * r) return false;
+          const [x, y, z] = position;
+          let feet = y + Math.max(0, Math.min(shift, height - next));
           if (next > height) {
+            feet = Math.min(y, Math.max(y + Math.max(shift, height - next), heightAt(x, z)));
             const bottom = position[1] + height - r;
-            const top = position[1] + next - r;
+            const top = feet + next - r;
             for (const {
               shape,
               position: [x, y, z],
@@ -73,6 +76,7 @@ export function createHeightFieldPhysicsStub(heightAt: HeightSampler = () => 0):
             }
           }
           height = next;
+          position = [x, feet, z];
           return true;
         },
         teleport(target: Vec3) {

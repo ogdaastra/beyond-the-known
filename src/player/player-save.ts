@@ -30,6 +30,8 @@ export const playerSave = z
     ] satisfies MovementMode[]),
     // Mode alone cannot distinguish a crouched jump from a standing one.
     crouched: z.boolean(),
+    /** The position is the underside of somebody lying in the water, and not the feet under them. */
+    low: z.boolean().optional(),
     land: z.number().int().min(1),
   })
   .refine(({ mode, crouched }) =>
