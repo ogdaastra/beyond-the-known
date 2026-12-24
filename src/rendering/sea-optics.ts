@@ -81,14 +81,18 @@ export const seaWater = `
 
   // The open sea, down to its floor.
   vec3 seaOpenHue(float depth) {
-    // Only the two stops on either side of this depth contribute.
+    // Only the two stops on either side of this depth contribute. Pick them first and mix once:
+    // with a \`return\` for each pair, Direct3D takes half as long again to build every material.
+    vec3 from, to;
+    vec2 ends;
 ${HUES.slice(1)
   .map(([at, ...to], i) => {
     const [start, ...from] = HUES[i] ?? [at, ...to];
     const guard = i === HUES.length - 2 ? '' : `if (depth < ${float(at)}) `;
-    return `    ${guard}return mix(${vec3(from)}, ${vec3(to)}, smoothstep(${float(start)}, ${float(at)}, depth)) * seaTint;`;
+    return `    ${i ? 'else ' : ''}${guard}{ from = ${vec3(from)}; to = ${vec3(to)}; ends = vec2(${float(start)}, ${float(at)}); }`;
   })
   .join('\n')}
+    return mix(from, to, smoothstep(ends.x, ends.y, depth)) * seaTint;
   }
   ${roomWater}
   vec3 seaHue(float depth) {
