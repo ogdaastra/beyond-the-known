@@ -269,7 +269,7 @@ it('holds a tool against the work with both hands, and pulls with a bare one', (
   expect(at('left-hand').distanceTo(at('right-hand'))).toBeLessThan(0.2);
   state.work = { stroke: 0.3, tool: null, style: 'pull' };
   run(1);
-  expect(at('left-hand').z).toBeLessThan(-0.5);
+  expect(at('left-hand').z).toBeLessThan(-0.45);
   expect(at('right-hand').x).toBeGreaterThan(0.25);
 });
 

@@ -235,7 +235,7 @@ export function nudge(out: Pose, x: number, y: number, z: number): void {
   out[2] = (out[2] ?? 0) + z;
 }
 /** Where the thing in front of them would be, if it were straight ahead at arm's length. */
-export const AHEAD = new Vector3(0, 0, -0.66);
+export const AHEAD = new Vector3(0, 0, -0.56);
 /** Bring a pose to where that thing is, as far as the pose is about it. */
 export function reachTo(out: Pose, thing: Vector3): void {
   const reach = out[REACH] ?? 0;
@@ -255,7 +255,7 @@ export function shift(out: Pose, way: Matrix4, turn: Quaternion, side: -1 | 1): 
 }
 
 /** The middle of a closed left fist, from the middle of the palm. */
-export const FIST: Vec3 = [0.037, 0.002, -0.03];
+export const FIST: Vec3 = [0.031, 0.002, -0.028];
 /**
  * A hand closed round a rail. `rail` is where the middle of it is: +Y runs along it, and the
  * fingers go round by way of -Z.

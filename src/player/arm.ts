@@ -2,10 +2,13 @@ import { Matrix4, Object3D, Quaternion, Vector3, type Material } from 'three';
 import {
   armModel,
   CUFF,
+  ELBOW,
   FINGERS,
   FORE,
   FOREARM,
+  FREE,
   HAND,
+  MIDDLE,
   mirrored,
   openThumb,
   PALM,
@@ -58,7 +61,6 @@ export class Arm {
   private readonly down = new Vector3();
   private readonly hand = new Vector3();
   private readonly spin = new Quaternion();
-  private readonly level = new Quaternion();
   private readonly basis = new Matrix4();
   private readonly fingerTurn = new Quaternion();
   private readonly thumbs: Quaternion;
@@ -73,7 +75,7 @@ export class Arm {
     this.shoulder.x *= -side;
     this.thumbs = mirrored(openThumb.clone(), side);
     const { mesh, bones } = this.model;
-    for (const i of [UPPER_ARM, FOREARM, CUFF, HAND]) {
+    for (const i of FREE) {
       const bone = bones[i];
       if (bone) this.root.add(bone);
     }
@@ -86,11 +88,8 @@ export class Arm {
     return found;
   }
 
-  /**
-   * Put the hand there, and everything behind it. `lean` moves the shoulder. `trail` is how far
-   * behind it the sleeve still goes on, for eyes that can look down at where it ends.
-   */
-  pose(stance: ArmStance, lean?: Vector3, trail = 0): void {
+  /** Put the hand there, and everything behind it. `lean` moves the shoulder. */
+  pose(stance: ArmStance, lean?: Vector3): void {
     const { wrist, elbow, along, out, down, hand, side } = this;
     const { at, turn } = stance;
     const shoulder = this.down.copy(this.shoulder);
@@ -131,29 +130,30 @@ export class Arm {
     cuff.position.copy(wrist);
     cuff.quaternion.setFromUnitVectors(hand, elbow).multiply(turn);
 
-    // Halfway up, the forearm has turned half as far as the cuff has.
+    // The hand turns the forearm, and less so the closer to the elbow. That is a hinge, and has a
+    // plane of its own.
     const fore = this.bone(FOREARM);
     fore.position.copy(wrist).addScaledVector(elbow, FORE);
     down.addScaledVector(elbow, -down.dot(elbow)).normalize().negate();
     out.crossVectors(down, elbow);
-    this.level.setFromRotationMatrix(this.basis.makeBasis(out, down, elbow));
-    this.spin.copy(this.level).invert().multiply(cuff.quaternion);
+    fore.quaternion.setFromRotationMatrix(this.basis.makeBasis(out, down, elbow));
+    this.spin.copy(fore.quaternion).invert().multiply(cuff.quaternion);
     const twist = 2 * Math.atan2(this.spin.z, this.spin.w);
     this.twist += turnTo(this.twist, twist);
     if (Math.abs(this.twist) > 4) this.twist = turnTo(0, twist);
     this.spin.set(0, 0, Math.sin(this.twist / 4), Math.cos(this.twist / 4));
-    fore.quaternion.copy(this.level).multiply(this.spin);
+    const middle = this.bone(MIDDLE);
+    middle.position.copy(wrist).addScaledVector(elbow, FORE / 2);
+    middle.quaternion.copy(fore.quaternion).multiply(this.spin);
 
     // The upper arm goes back towards the shoulder, wherever that has had to go.
     const upper = this.bone(UPPER_ARM);
-    if (trail) along.copy(this.shoulder).setZ(this.shoulder.z + trail);
-    else along.set(sx, sy, sz);
-    const back = along.sub(fore.position).length();
-    along.multiplyScalar(1 / back);
-    upper.quaternion.setFromUnitVectors(hand.set(0, 0, 1), along);
-    const long = trail ? Math.max(UPPER, back) : UPPER;
-    upper.position.copy(fore.position).addScaledVector(along, long);
-    upper.scale.z = long / UPPER;
+    along.set(sx, sy, sz).sub(fore.position).normalize();
+    upper.quaternion.setFromUnitVectors(elbow, along).multiply(fore.quaternion);
+    upper.position.copy(fore.position).addScaledVector(along, UPPER);
+    const joint = this.bone(ELBOW);
+    joint.position.copy(fore.position);
+    joint.quaternion.copy(fore.quaternion).slerp(upper.quaternion, 0.5);
 
     this.fingers(stance);
   }

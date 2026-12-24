@@ -1,13 +1,14 @@
 import { MeshBasicMaterial, Quaternion, Vector3 } from 'three';
 import { expect, it } from 'vitest';
-import { Arm } from './arm';
-import { FORE, FOREARM, HAND, UPPER, UPPER_ARM } from './arm-model';
-import { gestures, idle, reading, running, swinging, walking } from './moves';
+import { Arm, SHOULDER } from './arm';
+import { FORE, FOREARM, HAND, PALM, UPPER, UPPER_ARM } from './arm-model';
+import { armed, gestures, idle, reading, running, swinging, walking } from './moves';
 import { unpack, type Pose } from './pose';
 
 const material = new MeshBasicMaterial();
 const poses: Pose[] = [
   idle,
+  ...Object.values(armed),
   reading,
   ...[...walking, ...running, ...swinging].map(([, pose]) => pose),
   ...Object.values(gestures).flatMap((one) =>
@@ -37,6 +38,10 @@ it.each([-1, 1] as const)('has a whole arm behind the hand in every pose (side %
     arm.root.updateMatrixWorld(true);
     // The palm is where it was asked to be, and no bone is longer or shorter than it is.
     expect(arm.model.palm.getWorldPosition(new Vector3()).distanceTo(stance.at)).toBeLessThan(1e-6);
+    // They lean after it no further than anybody would.
+    const wrist = new Vector3(0, 0, PALM).applyQuaternion(stance.turn).add(stance.at);
+    wrist.x *= -side;
+    expect(wrist.distanceTo(SHOULDER)).toBeLessThan(UPPER + FORE + 0.2);
     expect(point(HAND).distanceTo(point(FOREARM))).toBeCloseTo(FORE, 6);
     expect(point(FOREARM).distanceTo(point(UPPER_ARM))).toBeCloseTo(UPPER, 6);
     for (const { quaternion } of arm.model.bones) expect(quaternion.length()).toBeCloseTo(1, 6);

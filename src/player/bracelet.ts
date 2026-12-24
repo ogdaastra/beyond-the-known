@@ -16,6 +16,7 @@ import {
   type Camera,
   type Material,
 } from 'three';
+import { STRAP } from './arm-model';
 import { DIM, FAINT, GLASS, INK, LIT, Screen, write } from './tool-screens';
 
 /** One ring on the face: what it measures, from 0 to 1, and whether there is too little left. */
@@ -80,9 +81,13 @@ const [HALF_WIDE, HALF_HIGH] = [0.03, 0.021];
  * to leave the glass in view under its lower edge. A narrow window takes some of its width.
  */
 const SHEET = { width: 0.372, height: 0.203, up: 0.13, out: 0.05, aspect: 1.62 };
+/** Where the unit is on the strap, from the middle of the palm. */
+export const UNIT = [-0.0375, 0, (STRAP.from + STRAP.to) / 2000] as const;
 const STEPS = 12;
-/** Metres from the middle of the cuff to a lit band round it. */
-const HOOP = 0.05;
+/** Metres from the middle of the wrist to a lit band round it. */
+const HOOP = 0.036;
+/** How much larger it is than its parts are drawn. */
+const SIZE = 1.1;
 /** Metres from the eye to the edges of a picture that lies across the view. */
 const NEAR = 0.5;
 /** Each ring has a colour of its own, and either turns to the last when there is little left. */
@@ -221,7 +226,7 @@ export class Bracelet {
   private readonly face = face();
   private readonly beam = rays();
   private readonly bands = new MeshBasicMaterial({ color: ON, toneMapped: false });
-  private readonly hoop = new TorusGeometry(HOOP, 0.0021, 6, 40);
+  private readonly hoop = new TorusGeometry(HOOP, 0.0012, 5, 40);
   private readonly housing: Mesh;
   private view: BraceletView | null = null;
   private seconds = 0;
@@ -236,11 +241,11 @@ export class Bracelet {
     this.root.name = 'wrist-unit';
     // On the back of the cuff, square to the arm, so that a turned wrist can be read.
     const { unit } = this;
-    unit.position.set(-0.056, 0, 0.098);
+    unit.position.set(...UNIT);
     unit.quaternion.setFromRotationMatrix(
       new Matrix4().makeBasis(new Vector3(0, 0, -1), new Vector3(0, -1, 0), new Vector3(-1, 0, 0)),
     );
-    unit.scale.setScalar(1.3);
+    unit.scale.setScalar(SIZE);
     this.housing = new Mesh(housing, material);
     this.face.mesh.position.z = this.beam.mesh.position.z = PROUD;
     unit.add(this.housing, this.face.mesh, this.beam.mesh);
@@ -249,14 +254,12 @@ export class Bracelet {
     this.beam.mesh.onBeforeRender = (_renderer, _scene, camera) => {
       this.stand(camera);
     };
-    // Two lit bands in the grooves of the cuff, which is a little taller than it is wide.
-    for (const [z, wide, tall] of [
-      [0.0895, 0.0485, 0.051],
-      [0.1288, 0.051, 0.0535],
-    ] as const) {
+    // A lit band along either edge of the strap.
+    const [wide, tall] = STRAP.round;
+    for (const z of [STRAP.from + 2, STRAP.to - 2]) {
       const band = new Mesh(this.hoop, this.bands);
-      band.scale.set(wide / HOOP, tall / HOOP, 1);
-      band.position.z = z;
+      band.scale.set(wide / 1000 / HOOP, tall / 1000 / HOOP, 1);
+      band.position.z = z / 1000;
       this.root.add(band);
     }
   }

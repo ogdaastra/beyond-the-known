@@ -8,187 +8,202 @@ import {
   Vector3,
   type Material,
 } from 'three';
-import { Skin, suit, type Hold, type Ring } from './skin';
+import { apart, bump, Skin, suit, type Hold, type Panel, type Ring } from './skin';
+import { clamp } from './springs';
 
 /** Metres from the shoulder to the elbow, from there to the wrist, and on to the middle of the palm. */
-export const UPPER = 0.29;
-export const FORE = 0.231;
-export const PALM = 0.052;
+export const UPPER = 0.295;
+export const FORE = 0.25;
+export const PALM = 0.055;
 
-const { gasket, liner, weave, deep, enamel, lip, copper, orange } = suit;
+const { rubber, neoprene, panel, print, pipe } = suit;
 
 export const UPPER_ARM = 0;
+/** The forearm where it leaves the elbow. */
 export const FOREARM = 1;
 export const CUFF = 2;
 export const HAND = 3;
 /** The first of three joints of a finger, index first, and of the thumb. */
 export const FINGERS = [4, 7, 10, 13] as const;
 export const THUMB = 16;
-const JOINTS = 19;
+/** Halfway round the bend of the elbow, and halfway along the forearm, which has turned half as far. */
+export const ELBOW = 19;
+export const MIDDLE = 20;
+const JOINTS = 21;
 
 /** Where each finger starts from the middle of the palm, and the length of its three bones. */
 const digits = [
-  { at: [-6, 37, -44], long: [42, 27, 23], thick: 12.9 },
-  { at: [-8, 12.5, -48], long: [46, 30, 24], thick: 13.3 },
-  { at: [-7, -12, -45], long: [43, 28, 23], thick: 12.9 },
-  { at: [-4, -35, -39], long: [34, 22, 20], thick: 11.6 },
+  { at: [-4, 31, -42], long: [42, 26, 21], thick: 10.6 },
+  { at: [-6, 10.5, -45], long: [46, 29, 22], thick: 10.9 },
+  { at: [-5, -10, -42], long: [42, 27, 22], thick: 10.4 },
+  { at: [-2, -29, -36], long: [33, 21, 20], thick: 9.4 },
 ] as const;
-const thumb = { at: [9, 28, 12], long: [47, 35, 29], thick: 15.5 } as const;
+const thumb = { at: [8, 24, 14], long: [45, 33, 26], thick: 12.4 } as const;
 /** The way an open thumb points, and the way that it bends. */
 const thumbWay = new Vector3(0.36, 0.6, -0.71).normalize();
 const thumbBend = new Vector3(0.75, -0.62, -0.15);
 
 const here = new Matrix4();
+const { PI } = Math;
+/** Along the arm in millimetres from the middle of the palm. */
+const WRIST = PALM * 1000;
+const BEND = WRIST + FORE * 1000;
+const TOP = BEND + UPPER * 1000;
+/** Where the glove goes over the sleeve. */
+const GLOVE = WRIST + 72;
 
-function sleeve(skin: Skin): void {
-  const cuff: Hold = [[CUFF, 1]];
-  const hand: Hold = [[HAND, 1]];
-  const wrist = (share: number): Hold => [
-    [CUFF, 1 - share],
-    [HAND, share],
-  ];
-  /** The forearm turns along its own length, and not at the wrist. */
-  const along = (z: number): Hold => {
-    const share = Math.max(0, Math.min(1, (z - 150) / 105));
-    return [
-      [CUFF, 1 - share],
-      [FOREARM, share],
-    ];
-  };
+/** The strap that holds the bracelet, on the left: where it lies, and half of its width and height. */
+export const STRAP = { from: WRIST + 28, to: WRIST + 58, round: [29.6, 36] } as const;
+
+const both = (a: number, b: number, share: number): Hold =>
+  share <= 0
+    ? [[a, 1]]
+    : share >= 1
+      ? [[b, 1]]
+      : [
+          [a, 1 - share],
+          [b, share],
+        ];
+
+/** Which bones carry the skin at that point. */
+function carried(z: number): Hold {
+  if (z < WRIST + 26) return both(HAND, CUFF, (z - WRIST + 14) / 34);
+  // The forearm turns along its own length, and not at the wrist.
+  if (z < WRIST + 120) return both(CUFF, MIDDLE, (z - WRIST - 40) / 75);
+  if (z < BEND - 56) return both(MIDDLE, FOREARM, (z - WRIST - 122) / 68);
+  if (z < BEND) return both(FOREARM, ELBOW, (z - BEND + 44) / 40);
+  return both(ELBOW, UPPER_ARM, (z - BEND - 4) / 40);
+}
+
+/** What a real arm has under the skin. */
+function flesh(z: number, a: number): number {
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  let more = 0;
+  // The two bones of the wrist, and the one that points out of the elbow.
+  more += 3.2 * bump(z - WRIST - 12, 13) * bump(apart(a, -2.45), 0.55);
+  more += 1.6 * bump(z - WRIST - 6, 16) * bump(apart(a, 1.9), 0.6);
+  more += 7 * bump(z - BEND - 4, 22) * bump(apart(a, -PI / 2), 0.6);
+  // The muscle that lifts the hand, on the side of the thumb, and the one that closes it.
+  more += 4.5 * bump(z - BEND + 58, 52) * bump(apart(a, 2.2), 0.8);
+  more += 3.5 * bump(z - BEND + 72, 48) * bump(apart(a, -0.5), 0.9);
+  // One in front of the upper arm, one behind it, and the round of the shoulder.
+  more += 6 * bump(z - BEND - 132, 62) * bump(apart(a, PI / 2), 0.85);
+  more += 4 * bump(z - BEND - 165, 70) * bump(apart(a, -PI / 2), 0.8);
+  // It creases where it bends.
+  more += 1.1 * Math.sin((z - BEND) * 0.42) * bump(z - BEND, 34) * Math.max(0, s + 0.35);
+  // The ball of the thumb and the edge of the hand.
+  more += 8 * bump(z - 14, 27) * bump(apart(a, 0.85), 0.62);
+  more += 4.5 * bump(z - 6, 32) * bump(apart(a, -0.75), 0.6);
+  // A hollow in the middle of the palm, and four knuckles.
+  more -= 2.4 * bump(z + 14, 20) * bump(apart(a, 0), 0.4) * Math.max(0, c);
+  return more;
+}
+
+function sleeve(skin: Skin, strapped: boolean): void {
   const rings: Ring[] = [];
-  const ring = (z: number, rx: number, ry: number, tint: number, hold: Hold) => {
-    rings.push({ z, rx, ry, tint, hold });
+  const add = (z: number, rx: number, ry: number, tint: number = neoprene, x = 0, y = 0) => {
+    rings.push({ z, rx, ry, tint, x, y, hold: carried(z) });
   };
-  // From the elbow to the wrist.
-  const folds = [
-    [283, 60, 61, deep],
-    [270, 61, 62, weave],
-    [262, 58.5, 59.5, deep],
-    [252, 59.5, 60.5, weave],
-    [243, 57, 58, deep],
-    [233, 58, 59, weave],
-    [210, 57, 58, weave],
-    [190, 55.5, 56.5, weave],
-    [176, 54, 55, weave],
-    [170, 52, 53, deep],
-    [165, 53, 54, weave],
-    [152, 49, 50, weave],
-    [147, 46, 48, liner],
-    [143, 46, 48, gasket],
-  ] as const;
-  for (const [z, rx, ry, tint] of folds) ring(z, rx, ry, tint, along(z));
-  const bands = [
-    [142.5, 49, 51, gasket],
-    [140, 50, 52.5, orange],
-    [131, 50, 52.5, orange],
-    [130.6, 50.5, 53, lip],
-    [127, 50, 52.5, lip],
-    [126.6, 47.5, 50, enamel],
-    [92, 46, 49, enamel],
-    [91.6, 48, 50.5, lip],
-    [87, 47.5, 50, lip],
-    [86.6, 45.5, 48.5, orange],
-    [80, 44.5, 48, orange],
-    [79.6, 45, 48, enamel],
-    [71, 43, 46.5, enamel],
-    [67, 40, 44, lip],
-    [66.6, 36, 41, gasket],
-  ] as const;
-  for (const [z, rx, ry, tint] of bands) ring(z, rx, ry, tint, cuff);
-  // Bellows, which fold when the hand bends.
-  const bellows = [
-    [63, 33, 39, 0],
-    [60, 36, 42, 0.1],
-    [57, 32.5, 39, 0.22],
-    [54, 35, 41.5, 0.4],
-    [51, 31.5, 38.5, 0.58],
-    [48, 34, 41, 0.76],
-    [45, 30.5, 38, 0.9],
-    [42, 31.5, 40, 1],
-  ] as const;
-  for (const [i, [z, rx, ry, share]] of bellows.entries())
-    ring(z, rx, ry, i % 2 ? liner : gasket, wrist(share));
-  ring(39, 31, 40, lip, hand);
-  ring(35, 31, 40.5, lip, hand);
-  ring(34.6, 29, 39, weave, hand);
-  skin.loft(here, rings, 28, 2.15);
-
-  // Slots all the way round the cuff.
-  for (let i = 0; i < 22; i++) {
-    const a = ((i + 0.5) / 22) * Math.PI * 2;
-    const turn = new Matrix4().makeRotationZ(a + Math.PI);
-    const r = 47 + 2.6 * Math.sin(a) ** 2;
-    skin.plate(turn, [-r + 1.5, 0, 109], [2.6, 6, 25], i % 5 ? liner : orange, cuff, 0.8);
+  // From a round shoulder down over the elbow.
+  for (const [up, r] of [
+    [44, 1],
+    [42, 19],
+    [34, 36],
+    [20, 47],
+    [2, 52.5],
+    [-22, 53],
+    [-46, 50.5],
+  ] as const)
+    add(TOP + up, r * 0.97, r * 1.03);
+  for (const [up, rx, ry] of [
+    [222, 47.5, 49],
+    [192, 46, 47.5],
+    [162, 45, 46.5],
+    [132, 44, 45.5],
+    [104, 42.5, 44.5],
+    [80, 41, 43.5],
+    [58, 40, 43],
+    [44, 39.5, 42.5],
+    [33, 39.5, 42.5],
+    [24, 40, 42.5],
+    [16, 40.5, 42.5],
+    [8, 41, 42.5],
+    [0, 41.5, 42.5],
+    [-8, 41.5, 42.5],
+    [-16, 41.5, 42],
+    [-25, 41.5, 41.5],
+    [-36, 41, 41],
+    [-50, 40.5, 40.5],
+    [-68, 39.5, 40],
+    [-88, 37.5, 39],
+    [-108, 35, 37.5],
+    [-128, 32.5, 36],
+    [-150, 30, 34.5],
+    [-172, 28, 33],
+  ] as const)
+    add(BEND + up, rx, ry);
+  // The glove: a rolled edge, and then as close as a second skin.
+  add(GLOVE + 3, 27.6, 32.8);
+  add(GLOVE + 2.6, 30, 35.2, rubber);
+  add(GLOVE - 1, 30.8, 36, rubber);
+  add(GLOVE - 5, 30.4, 35.6, pipe);
+  add(GLOVE - 8, 29.4, 34.7);
+  if (strapped) {
+    // The strap of the bracelet.
+    const [wide, high] = STRAP.round;
+    add(STRAP.to + 0.5, wide - 3, high - 3);
+    add(STRAP.to, wide - 0.8, high - 0.8, rubber);
+    add(STRAP.to - 1.5, wide, high, rubber);
+    add(STRAP.from + 1.5, wide, high, rubber);
+    add(STRAP.from, wide - 0.8, high - 0.8, rubber);
+    add(STRAP.from - 0.5, wide - 4, high - 3.4);
+  } else {
+    add(WRIST + 52, 27.6, 33.4);
+    add(WRIST + 36, 26, 32.4);
   }
-  // A guard along the outside of the forearm.
-  skin.plate(here, [-50, 0, 197], [9, 46, 74], enamel, along(190), 3);
-  skin.plate(here, [-58, 0, 224], [3.4, 30, 8], orange, along(190), 1);
-  for (const y of [-13, 13]) skin.plate(here, [-58, y, 190], [3, 6, 44], lip, along(190), 1);
-}
+  for (const [up, rx, ry, x, y] of [
+    [20, 24.8, 31.8, 0, 0],
+    [10, 24, 31.6, 0, 0],
+    [0, 23.4, 32, 0, 0],
+    [-10, 22.8, 33.2, -0.5, 0],
+    [-22, 22, 36, -1, 0],
+    [-36, 21, 39, -1.5, 0.5],
+    [-52, 19.6, 41, -2, 1],
+    [-68, 18.2, 42.2, -3, 1],
+    [-82, 16.4, 42.2, -4, 1],
+    [-93, 13.6, 40.6, -4.4, 1],
+    [-101, 9.6, 37.5, -4.8, 1],
+    [-106, 4.6, 33, -5, 1],
+    [-107.5, 0.6, 28, -5, 1],
+  ] as const)
+    add(WRIST + up, rx, ry, neoprene, x, y);
 
-function upperArm(skin: Skin): void {
-  const place = new Matrix4().makeTranslation(0, 0, PALM + FORE);
-  const fore: Hold = [[FOREARM, 1]];
-  const upper: Hold = [[UPPER_ARM, 1]];
-  // The joint itself is a ball, so nothing opens however far it bends.
-  const ball: Ring[] = [];
-  for (let i = 0; i <= 12; i++) {
-    const a = (i / 12) * Math.PI;
-    ball.push({ z: 61 * Math.cos(a), rx: Math.max(0.5, 61 * Math.sin(a)), tint: deep, hold: fore });
-  }
-  skin.loft(place, ball, 24);
-  const long = UPPER * 1000;
-  const rings: Ring[] = (
-    [
-      [long, 82, weave],
-      [long - 60, 79, weave],
-      [170, 75, weave],
-      [166, 78, gasket],
-      [156, 78, gasket],
-      [152, 74, weave],
-      [120, 71, weave],
-      [108, 72.5, deep],
-      [96, 69, weave],
-      [70, 67, weave],
-      [58, 68.5, deep],
-      [46, 65, weave],
-      [22, 63.5, weave],
-      [18, 66.5, lip],
-      [8, 66.5, lip],
-      [5, 62, gasket],
-      [-12, 57, gasket],
-    ] as const
-  ).map(([z, rx, tint]) => ({ z, rx, tint, hold: upper }));
-  skin.loft(place, rings, 26);
-  // A pad over the point of the elbow, on the side away from the way that it bends.
-  const pad = new Matrix4().makeRotationZ(Math.PI / 2).premultiply(place);
-  skin.plate(pad, [-50, 0, 0], [18, 50, 56], enamel, fore, 7);
-  skin.plate(pad, [-66, 0, 0], [5, 20, 34], orange, fore, 2);
-}
-
-function palm(skin: Skin): void {
-  const hold: Hold = [[HAND, 1]];
-  const rings: Ring[] = (
-    [
-      [35, 29, 38, -1, 0, deep],
-      [24, 28, 41, -1, 0.5, weave],
-      [8, 26.5, 46.5, -1, 1, weave],
-      [-14, 24.5, 49.5, -2, 1, weave],
-      [-32, 22, 50, -4, 1, weave],
-      [-43, 18.5, 48, -5.5, 1, deep],
-      [-50, 11, 42, -6.5, 1, deep],
-      [-53, 1, 29, -7, 1, gasket],
-    ] as const
-  ).map(([z, rx, ry, x, y, tint]) => ({ z, rx, ry, x, y, tint, hold }));
-  skin.loft(here, rings, 22, 2.7);
-  // The back of the hand, under one large plate with rails either side.
-  skin.plate(here, [-22, 1, -5], [9.5, 72, 52], liner, hold, 3);
-  skin.plate(here, [-30, 3, -6], [6.5, 50, 38], enamel, hold, 2.4);
-  skin.plate(here, [-35.5, 13, -6], [2.6, 6, 27], copper, hold, 0.8);
-  for (const y of [-29, 33]) skin.plate(here, [-28, y, -6], [5, 5, 50], gasket, hold, 1);
-  // A soft pad in the palm.
-  const over = new Matrix4().makeRotationZ(Math.PI);
-  skin.plate(over, [-19.5, -1, -14], [7, 68, 46], gasket, hold, 3);
+  const inside = (z: number) =>
+    (z > GLOVE - 8 && z < GLOVE + 2.8) || (strapped && z > STRAP.from - 0.2 && z < STRAP.to + 0.2);
+  const panels: Panel[] = [
+    // One long panel down the outside of the arm, that narrows towards the glove.
+    {
+      sides: 6,
+      tint: panel,
+      pipe,
+      at: (z) =>
+        z > GLOVE
+          ? [
+              -PI + 0.1 + 0.35 * bump(z - BEND, 70),
+              0.42 + 0.55 * clamp((z - BEND + 90) / 330, 0, 1),
+            ]
+          : [-PI + 0.1, 0.42 + 0.34 * clamp((WRIST + 8 - z) / 50, 0, 1)],
+      under: inside,
+    },
+    // The inside of the hand is bare rubber, for its grip.
+    {
+      sides: 6,
+      tint: rubber,
+      at: (z) => [0.05, 1.12 * Math.sqrt(clamp((WRIST + 6 - z) / 45, 0, 1))],
+      under: inside,
+    },
+  ];
+  skin.loft(here, rings, { sides: 26, square: 2.1, panels, swell: flesh });
 }
 
 /** One finger or thumb, straight along its own -z, bending towards its +x. */
@@ -199,13 +214,14 @@ function digit(
   first: number,
   long: readonly [number, number, number],
   thick: number,
-  accent: number,
+  /** How much wider it starts, in the flesh of the hand. */
+  deep: number,
 ): void {
   const [a, b, c] = long;
   const ends = [0, a, a + b, a + b + c] as const;
   const at = (s: number): Hold => {
     // Each joint is shared over a few millimetres to either side of it.
-    const soft = 6;
+    const soft = 8;
     for (const i of [0, 1, 2] as const) {
       const away = s - ends[i];
       if (Math.abs(away) >= soft) continue;
@@ -220,39 +236,28 @@ function digit(
   const tip = ends[3];
   const rows = (
     [
-      [-9, 0.86, gasket],
-      [-5, 0.98, gasket],
-      [0, 1.04, liner],
-      [5, 1.0, gasket],
-      [8, 1.03, weave],
-      [a - 10, 0.96, weave],
-      [a - 7, 0.99, gasket],
-      [a, 1.0, liner],
-      [a + 5, 0.93, gasket],
-      [a + 7, 0.95, weave],
-      [a + b - 9, 0.89, weave],
-      [a + b - 6, 0.91, gasket],
-      [a + b, 0.92, liner],
-      [a + b + 4, 0.86, gasket],
-      [a + b + 5, 0.9, liner],
-      [tip - 9, 0.84, liner],
-      [tip - 4.5, 0.7, gasket],
-      [tip - 1.6, 0.46, gasket],
-      [tip, 0.05, gasket],
+      [-16, 0.5 + deep, neoprene],
+      [-9, 0.92 + deep, neoprene],
+      [-2, 1.05 + deep * 0.6, neoprene],
+      [6, 1.05 + deep * 0.3, neoprene],
+      [a * 0.5, 0.98, neoprene],
+      [a - 7, 1.01, print],
+      [a, 1.03, print],
+      [a + 6, 0.98, neoprene],
+      [a + b * 0.55, 0.92, neoprene],
+      [a + b - 5, 0.94, print],
+      [a + b, 0.95, print],
+      [a + b + 5, 0.91, neoprene],
+      [tip - 10, 0.87, rubber],
+      [tip - 5, 0.76, rubber],
+      [tip - 1.8, 0.5, rubber],
+      [tip, 0.04, rubber],
     ] as const
-  ).map(([s, r, tint]) => ({ z: -s, rx: thick * r * 0.96, ry: thick * r, tint, hold: at(s) }));
-  skin.loft(place, rows, 14);
-  // Plates over the first two bones.
-  const back = -thick * 0.72;
-  skin.plate(place, [back, 0, -a * 0.5], [5.4, thick * 1.3, a * 0.5], accent, [[first, 1]], 1.6);
-  skin.plate(
-    place,
-    [back * 0.92, 0, -a - b * 0.52],
-    [4.8, thick * 1.16, b * 0.44],
-    lip,
-    [[first + 1, 1]],
-    1.4,
-  );
+  ).map(([s, r, tint]) => ({ z: -s, rx: thick * r * 0.94, ry: thick * r, tint, hold: at(s) }));
+  skin.loft(place, rows, {
+    sides: 12,
+    panels: [{ sides: 5, tint: rubber, at: () => [0, 1.15] }],
+  });
 }
 
 function thumbFrame(): Quaternion {
@@ -278,9 +283,12 @@ export interface ArmModel {
   readonly cuff: Object3D;
 }
 
+/** The joints that hang on no other. */
+export const FREE = [UPPER_ARM, ELBOW, FOREARM, MIDDLE, CUFF, HAND] as const;
+
 /**
- * An arm of the suit, from the shoulder to the fingertips. The shoulder, the elbow, the cuff and the
- * hand each stand free, and are put where they belong by whoever poses them. The fingers hang on the
+ * An arm of the suit, from the shoulder to the fingertips. The joints as far as the hand each stand
+ * free, and are put where they belong by whoever poses them. The fingers hang on the
  * hand.
  */
 export function armModel(side: -1 | 1, material: Material): ArmModel {
@@ -292,14 +300,13 @@ export function armModel(side: -1 | 1, material: Material): ArmModel {
     return found;
   };
   const root = new Object3D();
-  root.add(bone(UPPER_ARM), bone(FOREARM), bone(CUFF), bone(HAND));
+  for (const i of FREE) root.add(bone(i));
   bone(UPPER_ARM).position.z = PALM + FORE + UPPER;
-  bone(FOREARM).position.z = PALM + FORE;
+  bone(FOREARM).position.z = bone(ELBOW).position.z = PALM + FORE;
+  bone(MIDDLE).position.z = PALM + FORE / 2;
   bone(CUFF).position.z = bone(HAND).position.z = PALM;
   const skin = new Skin(side);
-  sleeve(skin);
-  upperArm(skin);
-  palm(skin);
+  sleeve(skin, side < 0);
   const chain = (
     first: number,
     [px, py, pz]: readonly [number, number, number],
@@ -323,7 +330,7 @@ export function armModel(side: -1 | 1, material: Material): ArmModel {
   const straight = new Quaternion();
   for (const [i, { at, long, thick }] of digits.entries()) {
     const first = FINGERS[i] ?? 0;
-    digit(skin, chain(first, at, long, straight), HAND, first, long, thick, i ? enamel : orange);
+    digit(skin, chain(first, at, long, straight), HAND, first, long, thick, 0);
   }
   digit(
     skin,
@@ -332,7 +339,7 @@ export function armModel(side: -1 | 1, material: Material): ArmModel {
     THUMB,
     thumb.long,
     thumb.thick,
-    enamel,
+    0.3,
   );
 
   root.updateMatrixWorld(true);
