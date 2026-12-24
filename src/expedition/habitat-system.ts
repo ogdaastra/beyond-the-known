@@ -30,6 +30,7 @@ import { ModelShop } from './habitat-models';
 import { LADDER, spin, turnPoint } from './habitat-shapes';
 import { coverSolid, doorSolid, rampSolid, solidsOf, type Solid } from './habitat-solids';
 import { HabitatPaint, HomeView, type Glow } from './habitat-view';
+import type { Menagerie } from './home-figures';
 import { HomeLife, restMinutes } from './home-life';
 import { berthKey, HOME_LIMIT, type Home, type Piece, type Pose } from './habitats';
 import type { OpenBench } from './bench-menu';
@@ -163,6 +164,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       sit: (home, seconds) => {
         this.sleep(() => this.lit(home), 0, seconds);
       },
+      menagerie: () => this.paint.menagerie,
       startle: (home) => {
         this.standing.get(home)?.view.startle();
       },
@@ -237,6 +239,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
   /** Has it any power at all? */
   lit({ power }: Home): boolean {
     return power.charge > 0.01 || power.perSecond > 0;
+  }
+
+  /** Whoever knows every animal that was scanned. */
+  set menagerie(menagerie: Menagerie | null) {
+    this.paint.menagerie = menagerie;
   }
 
   /** The habitat the player is in, if any. */
@@ -843,9 +850,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
           glow: entry.glow,
           inside: this.inside === entry.home,
           still: this.still(),
+          eye,
           lock: (piece) => entry.locks.get(piece.id),
           growth: (piece) => this.growth(entry.home, piece),
         });
+      else entry.view.rest();
     }
     this.mark(services);
     this.relabelIn -= dt;

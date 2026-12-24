@@ -819,6 +819,37 @@
   },
   {
     "schemaVersion": 1,
+    "id": "hab_holo",
+    "name": "Hologram table",
+    "description": "Any animal that you have scanned comes up over it in light, and moves as it does out there.",
+    "group": "fittings",
+    "shape": "holo",
+    "icon": "holo_table",
+    "tint": "#7ff5e6",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      },
+      {
+        "item": "itm_spar_lens",
+        "count": 1
+      },
+      {
+        "item": "itm_signal_board",
+        "count": 1
+      },
+      {
+        "item": "itm_glow_gel",
+        "count": 3
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.006,
+    "comfort": 3
+  },
+  {
+    "schemaVersion": 1,
     "id": "hab_lamp",
     "name": "Floor lamp",
     "description": "A paper shade on a tall stem. It shines in four colours, or not at all.",

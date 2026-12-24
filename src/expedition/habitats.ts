@@ -70,6 +70,8 @@ export interface Piece {
   shows?: string | undefined;
   /** The experiment that a laboratory is working on, or has finished and not told anybody about. */
   trial?: string | undefined;
+  /** The animal over a hologram table. Left out, it is whatever was scanned last. */
+  figure?: string | undefined;
 }
 
 const pieceSchema = z.object({
@@ -85,6 +87,7 @@ const pieceSchema = z.object({
   style: z.number().int().min(0).max(15).optional(),
   shows: z.string().optional(),
   trial: z.string().optional(),
+  figure: z.string().optional(),
 });
 const slotSchema = z
   .object({ item: z.string(), count: z.number().int().min(1).max(999) })

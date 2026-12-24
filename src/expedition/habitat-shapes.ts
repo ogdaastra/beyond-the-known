@@ -246,6 +246,7 @@ const shapes: Readonly<Record<string, Shape>> = {
   vitrine: fitting,
   armchair: furniture(0.42, 0.44, 1),
   chart: furniture(0.4, 0.6, 0.9),
+  holo: furniture(0.48, 0.48, 1.4),
   lamp: furniture(0.2, 0.2, 1.7),
   pot: furniture(0.22, 0.22, 1.2),
   tape: furniture(0.24, 0.5, 0.7),

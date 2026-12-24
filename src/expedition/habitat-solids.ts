@@ -244,6 +244,11 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
     { ...box([-0.3, 0.6, 0], [0.13, 0.4, 0.4]), target: true },
   ],
   chart: () => [{ ...box([0, 0.4, 0], [0.4, 0.4, 0.6]), target: true }],
+  // What stands over it can be aimed at as well.
+  holo: () => [
+    { ...box([0, 0.39, 0], [0.42, 0.39, 0.42]), target: true },
+    { ...box([0, 1.08, 0], [0.3, 0.3, 0.3]), target: true },
+  ],
   lamp: () => [{ ...box([0, 0.84, 0], [0.13, 0.84, 0.13]), target: true }],
   pot: () => [{ ...box([0, 0.4, 0], [0.2, 0.4, 0.2]), target: true }],
   tape: () => [{ ...box([0, 0.32, 0], [0.24, 0.32, 0.5]), target: true }],

@@ -147,7 +147,9 @@ import {
   LivingLand,
   LivingSea,
   Veils,
+  drawable,
   drifters,
+  likeness,
   sampledHerds,
   type LandSenses,
   type Lamp,
@@ -1020,6 +1022,21 @@ async function boot(): Promise<void> {
       else menu?.open(bench, page);
     };
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
+    const animals = new Map(
+      content.bundle.creatures
+        .filter((one) => !one.deprecated && drawable(one))
+        .map((one) => [one.scanDiscovery ?? one.id, one]),
+    );
+    habitats.menagerie = {
+      known: () =>
+        discovery.recordedDiscoveries().flatMap((record) => {
+          const one = animals.get(record.discovery);
+          const note = content.discovery(record.discovery)?.observation ?? '';
+          return one ? [{ id: one.id, name: one.name, note }] : [];
+        }),
+      figure: (id) =>
+        likeness(content.bundle.creatures.find((one) => one.id === id) ?? { habit: undefined }),
+    };
     const away = () => chase?.away ?? 0;
     vehicles = new Vehicles(
       uiRoot,

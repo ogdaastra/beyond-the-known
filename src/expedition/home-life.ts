@@ -2,6 +2,7 @@ import type { ItemAmount, Vec3 } from '../contracts';
 import type { Bench, Expedition } from './expedition';
 import type { Home, Piece } from './habitats';
 import { CasePage, LabPage } from './home-benches';
+import { FigurePage, shownBy, type Menagerie } from './home-figures';
 import type { OpenBench } from './bench-menu';
 import { minutes } from './minutes';
 
@@ -37,6 +38,7 @@ export interface Household {
   lit(home: Home): boolean;
   wait(home: Home, piece: Piece, seconds: number): void;
   sit(home: Home, seconds: number): void;
+  menagerie(): Menagerie | null;
   startle(home: Home): void;
   /** Something looks different now. Draw it again, and write it down. */
   altered(home: Home): void;
@@ -70,6 +72,8 @@ export class HomeLife {
         return this.progress(home, piece) ?? 'Laboratory';
       case 'vitrine':
         return piece.shows ? `On show · ${kit.name(piece.shows)}` : 'Put something on show';
+      case 'holo':
+        return `${name} · ${shownBy(house.menagerie(), piece)?.name ?? 'scan an animal first'}`;
       case 'armchair':
         return 'Sit for a while';
       case 'chart':
@@ -89,7 +93,7 @@ export class HomeLife {
   /** Use it. False when it is none of these. */
   work(home: Home, piece: Piece, at: Vec3): boolean {
     const { house, kit } = this;
-    const { shape } = kit.habitats.module(piece.module);
+    const { shape, name } = kit.habitats.module(piece.module);
     switch (shape) {
       case 'tank':
         this.feed(home, piece, at);
@@ -105,6 +109,15 @@ export class HomeLife {
           house.altered(home);
         });
         house.open(this.bench(home, { name: 'Display case', verb: 'Show', page }), 'make');
+        return true;
+      }
+      case 'holo': {
+        const menagerie = house.menagerie();
+        if (!menagerie) return false;
+        const page = new FigurePage(kit, menagerie, piece, () => {
+          house.altered(home);
+        });
+        house.open(this.bench(home, { name, verb: 'Show', page }), 'make');
         return true;
       }
       case 'armchair':

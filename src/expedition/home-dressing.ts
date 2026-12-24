@@ -16,6 +16,7 @@ import {
   dishAt,
   greens,
   greensAt,
+  holoLight,
   houseplant,
   lampPool,
   lampShade,
@@ -103,6 +104,7 @@ export class Dressing {
   private beds: readonly { readonly piece: Piece; readonly base: Matrix4 }[] = [];
   private salad: InstancedMesh | null = null;
   private pools: InstancedMesh | null = null;
+  private lenses: InstancedMesh | null = null;
   private readonly shown: { readonly mesh: InstancedMesh; readonly base: Matrix4 }[] = [];
   private readonly trials: {
     readonly piece: Piece;
@@ -125,7 +127,7 @@ export class Dressing {
       this.root.remove(batch);
       batch.dispose();
     }
-    this.rotors = this.salad = this.pools = null;
+    this.rotors = this.salad = this.pools = this.lenses = null;
     this.shown.length = this.trials.length = 0;
   }
 
@@ -192,6 +194,14 @@ export class Dressing {
       lamps.filter((piece) => colour(piece) !== 0),
       (piece) => [colour(piece), 1],
       0.024,
+    );
+    this.lenses = this.settle(
+      'habitat-holo-light',
+      shapes.get('holo', holoLight),
+      paints.shine,
+      of('holo'),
+      () => [0x7ff5e6, 1],
+      0.765,
     );
     const pots = of('pot');
     this.settle(
@@ -358,6 +368,7 @@ export class Dressing {
   ): void {
     this.sprout((piece) => state.growth(piece));
     if (this.pools) this.pools.visible = state.glow !== 'out';
+    if (this.lenses) this.lenses.visible = state.glow === 'steady';
     this.brew(state.still ? 0 : dt, state.glow === 'steady', (piece) => state.growth(piece));
     if (state.still) return;
     this.spin(dt);

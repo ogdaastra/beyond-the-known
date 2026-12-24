@@ -59,7 +59,7 @@ function clump(): BufferGeometry {
   return flesh.knob([0, 0.02, 0], [0.16, 0.09, 0.16], 0x2f3f33, 0x55664a, 0, 8).build();
 }
 
-const look: Look = {
+export const veilLook: Look = {
   name: 'veil-weed',
   body: clump,
   hide: { name: 'veil', frame: bend, marks: 9, depth: 0.35, glow: 0xbfe07a },
@@ -137,7 +137,7 @@ export class Veils implements GameSystem {
       );
     }
     const total = this.stands.reduce((sum, { ground }) => sum + ground.count, 0);
-    if (total) this.herd = new Herd(render, look, total, this.time);
+    if (total) this.herd = new Herd(render, veilLook, total, this.time);
   }
 
   /** It takes root when the ground under all of it is there, and stays. */

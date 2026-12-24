@@ -191,16 +191,16 @@ export function lab(): Parts {
 export const dishAt = [0.08, 0.98, 0.4] as const;
 export const trialAt = [0.08, 1.2, 0.4] as const;
 
-/** Light that stands on a dish: brightest at its foot, and gone at the top. */
-export function shaft(): BufferGeometry {
+/** Light that stands up out of something: brightest at its foot, and gone at the top. */
+function pillar(foot: number, top: number, high: number, level: number): BufferGeometry {
   const positions: number[] = [];
   const colours: number[] = [];
-  const steps = 20;
-  const put = (step: number, high: boolean, inner: number) => {
+  const steps = 24;
+  const put = (step: number, up: boolean, inner: number) => {
     const angle = (step / steps) * Math.PI * 2;
-    const r = (high ? 0.12 : 0.07) * inner;
-    const l = high ? 0 : 0.13;
-    positions.push(Math.cos(angle) * r, high ? 0.46 : 0, Math.sin(angle) * r);
+    const r = (up ? top : foot) * inner;
+    const l = up ? 0 : level;
+    positions.push(Math.cos(angle) * r, up ? high : 0, Math.sin(angle) * r);
     colours.push(l, l, l);
   };
   for (const inner of [1, 0.55])
@@ -217,6 +217,10 @@ export function shaft(): BufferGeometry {
   geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
   return geometry;
 }
+/** Over the dish of a laboratory. */
+export const shaft = () => pillar(0.07, 0.12, 0.46, 0.13);
+/** Over a hologram table. */
+export const holoLight = () => pillar(0.06, 0.4, 0.5, 0.075);
 
 /** The middle of whatever is on show in a display case. */
 export const showAt = [-0.02, 1.32, 0] as const;
@@ -291,6 +295,42 @@ export function chartTable(): Parts {
   f.tube(0xd2a06e, 0.012, 0.012, 0.2, 6, { at: [0.3, 0.785, 0.44], turn: [1.4, 0, 0.6], grain: 0 });
   return {
     cabin: bakeOpen(f, { at: [0, 1, 0], colour: 0xaef0e0, power: 0.7, reach: 0.3 }),
+    glow: g.build(0.001),
+  };
+}
+
+/** A round table with a lens let into it. What it shows stands over it, in light. */
+export function holoTable(): Parts {
+  const f = new Forge();
+  const g = new Forge(0);
+  const flat = { turn: [Math.PI / 2, 0, 0] as const, grain: 0 };
+  f.tube(dark, 0.3, 0.36, 0.07, 28, { at: [0, 0.035, 0], grain: 0 });
+  f.tube(0x8f9793, 0.15, 0.24, 0.5, 20, { at: [0, 0.32, 0], tip: 0xcfd4cc, grain: 0 });
+  // Ribs that carry the ring.
+  for (let i = 0; i < 6; i++) {
+    const turn = (i / 6) * Math.PI * 2;
+    f.box(orange, [0.2, 0.035, 0.03], {
+      at: [Math.cos(turn) * 0.27, 0.59, -Math.sin(turn) * 0.27],
+      turn: [0, turn, 0.5],
+      grain: 0,
+    });
+  }
+  f.tube(0xcfd4cc, 0.46, 0.37, 0.11, 36, { at: [0, 0.68, 0], tip: 0xe6e9e0, grain: 0 });
+  f.tube(0x0c2028, 0.4, 0.4, 0.02, 36, { at: [0, 0.742, 0], tip: 0x15323c, grain: 0 });
+  f.hoop(0x9aa7a4, 0.43, 0.018, 40, { at: [0, 0.745, 0], ...flat });
+  g.hoop(0x7ff5e6, 0.385, 0.006, 40, { at: [0, 0.757, 0], ...flat });
+  g.hoop(0x3fb7b0, 0.24, 0.003, 36, { at: [0, 0.755, 0], ...flat });
+  g.tube(0xcffff6, 0.055, 0.055, 0.008, 20, { at: [0, 0.757, 0], grain: 0 });
+  for (let i = 0; i < 24; i++) {
+    const turn = (i / 24) * Math.PI * 2;
+    g.box(i % 6 ? 0x3fb7b0 : 0xffc27a, [i % 6 ? 0.022 : 0.04, 0.003, 0.004], {
+      at: [Math.cos(turn) * 0.33, 0.755, -Math.sin(turn) * 0.33],
+      turn: [0, turn, 0],
+      grain: 0,
+    });
+  }
+  return {
+    cabin: bakeOpen(f, { at: [0, 1.05, 0], colour: 0x7ff5e6, power: 0.9, reach: 0.4 }),
     glow: g.build(0.001),
   };
 }
