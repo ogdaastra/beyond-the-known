@@ -1,0 +1,24 @@
+import { expect, it } from 'vitest';
+import { sameLand } from './old-land';
+
+it('knows which land has sunk since a save was made', () => {
+  // The first region, the city and the lip of the cleft are as they were.
+  for (const at of [
+    [16, 8, 80],
+    [290, 20, 110],
+    [54, 46, 442],
+    [-100, 4.4, 458],
+  ] as const)
+    expect(sameLand(4, [...at]), at.join()).toBe(true);
+  // The islands and the arms are not, nor what stood close by them.
+  for (const at of [
+    [470, 14, 440],
+    [500, 12, -290],
+    [-120, 20, 600],
+    [-440, 8, 640],
+    [-604, 5, 468],
+    [262, -20, -300],
+  ] as const)
+    for (const land of [3, 4]) expect(sameLand(land, [...at]), at.join()).toBe(false);
+  expect(sameLand(1, [16, 8, 80])).toBe(false);
+});

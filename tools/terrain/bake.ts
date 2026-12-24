@@ -7,6 +7,7 @@
  *   … --rough                                stop before the finish, to look at the shapes alone
  *   … --quick                                finish only the tiles named, and leave the light as it is
  *                                            (the list of tiles is written anew all the same)
+ *   … --quick --light                        the same, and then the light of everything
  */
 import { fork } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -202,7 +203,7 @@ if (given) {
         ) + '\n',
       );
     };
-    if (quick) {
+    if (quick && !process.argv.includes('--light')) {
       const old = JSON.parse(readFileSync(join(out, 'world.json'), 'utf8')) as Record<
         'air' | 'airUnder',
         unknown

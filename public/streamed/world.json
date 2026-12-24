@@ -254,12 +254,14 @@
     {
       "x": 1,
       "z": -4,
-      "file": "land_e1_n4.bin"
+      "file": "land_e1_n4.bin",
+      "deep": true
     },
     {
       "x": 2,
       "z": -4,
-      "file": "land_e2_n4.bin"
+      "file": "land_e2_n4.bin",
+      "deep": true
     },
     {
       "x": 3,
@@ -749,7 +751,8 @@
     {
       "x": -6,
       "z": 3,
-      "file": "land_w6_s3.bin"
+      "file": "land_w6_s3.bin",
+      "deep": true
     },
     {
       "x": -5,
@@ -815,7 +818,8 @@
     {
       "x": -5,
       "z": 4,
-      "file": "land_w5_s4.bin"
+      "file": "land_w5_s4.bin",
+      "deep": true
     },
     {
       "x": -4,
@@ -850,7 +854,8 @@
     {
       "x": 2,
       "z": 4,
-      "file": "land_e2_s4.bin"
+      "file": "land_e2_s4.bin",
+      "deep": true
     },
     {
       "x": 3,
@@ -870,12 +875,14 @@
     {
       "x": -5,
       "z": 5,
-      "file": "land_w5_s5.bin"
+      "file": "land_w5_s5.bin",
+      "deep": true
     },
     {
       "x": -4,
       "z": 5,
-      "file": "land_w4_s5.bin"
+      "file": "land_w4_s5.bin",
+      "deep": true
     },
     {
       "x": -3,
@@ -900,7 +907,8 @@
     {
       "x": 1,
       "z": 5,
-      "file": "land_e1_s5.bin"
+      "file": "land_e1_s5.bin",
+      "deep": true
     },
     {
       "x": 2,
