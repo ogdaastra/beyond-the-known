@@ -35,16 +35,20 @@ jobs:
         run: npm run build
       - name: Browser tests
         # The runner's own Chrome. Downloading one took anything from ten seconds to fourteen minutes.
-        # The tests are dealt out one at a time, so the long ones in a file land on different runners.
+        # The tests are dealt out one at a time, each to the runner with the least to do, and a
+        # test with the tag @long counts as three.
         run: |
           export PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome)"
           test -x "$PLAYWRIGHT_CHROMIUM_PATH"
-          npx playwright test --list |
-            sed -nE 's/^.* › ([^ ]+:[0-9]+):[0-9]+ › .*$/tests\/e2e\/\1/p' |
-            awk -v shard=${{ matrix.shard }} -v shards=${{ strategy.job-total }} \
-              '!seen[$0]++ && n++ % shards == shard - 1' > shard.txt
+          npx playwright test --list | grep ' › ' |
+            awk -v mine=${{ matrix.shard }} -v shards=${{ strategy.job-total }} '{
+              least = 1
+              for (i = 2; i <= shards; i++) if (load[i] < load[least]) least = i
+              load[least] += /\[long\]/ ? 3 : 1
+              if (least == mine) print
+            }' > shard.txt
           test -s shard.txt
-          xargs -a shard.txt npm run test:e2e -- --workers=2
+          npm run test:e2e -- --workers=2 --test-list shard.txt
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
