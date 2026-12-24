@@ -16,6 +16,7 @@ import {
 } from 'three';
 import type { createRelief } from './coast-relief';
 import type { OpenSky } from './open-sky';
+import { roomShare } from './deep-rooms';
 import { createSeaLight } from './sea-light';
 import { seaHue, seaOptics, seaSight } from './sea-optics';
 import type { Medium, QualityPreset, SkyService } from '../contracts';
@@ -131,8 +132,9 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
   let motes: ReturnType<typeof createMotes> | undefined;
   /** The sea never goes quite black near the top. What is far down hardly notices the hour. */
   function gloaming() {
-    const below = Math.min(1, sea.uniforms.seaEyeDepth.value / 40);
-    return daylight.value + (1 - daylight.value) * 0.6 * below;
+    const depth = sea.uniforms.seaEyeDepth.value;
+    const least = Math.max(0.6 * Math.min(1, depth / 40), roomShare(depth));
+    return daylight.value + (1 - daylight.value) * least;
   }
   function fit() {
     hasPanorama.value = panorama.value !== null && preset !== 'low';

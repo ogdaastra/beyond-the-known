@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "sounding_skein",
+  "name": "Knot Skein",
+  "regions": ["the_sounding"],
+  "scanDiscovery": "sounding_skeins",
+  "habit": "threads_current",
+  "grounds": [
+    {
+      "at": [26, -386, -476],
+      "radius": 8,
+      "count": 26
+    },
+    {
+      "at": [134, -391, -553],
+      "radius": 11,
+      "count": 34
+    },
+    {
+      "at": [-2, -394, -569],
+      "radius": 7,
+      "count": 17
+    }
+  ],
+  "spoilerTier": 1
+}

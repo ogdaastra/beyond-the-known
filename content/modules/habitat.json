@@ -261,6 +261,47 @@
   },
   {
     "schemaVersion": 1,
+    "id": "hab_bell",
+    "name": "Sea bell",
+    "description": "A shelter for depths where a pod would fold. Water turns the wheel on its roof, and that is all the power it needs.",
+    "group": "rooms",
+    "shape": "bell",
+    "icon": "bell",
+    "tint": "#b8324c",
+    "ingredients": [
+      {
+        "item": "itm_winnowed_garnet",
+        "count": 4
+      },
+      {
+        "item": "itm_hangwood",
+        "count": 3
+      },
+      {
+        "item": "itm_bladder_skin",
+        "count": 3
+      },
+      {
+        "item": "itm_alloy_plate",
+        "count": 4
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      }
+    ],
+    "unlock": "materials",
+    "power": 0.06,
+    "cell": 80,
+    "spaces": 10,
+    "depth": 900
+  },
+  {
+    "schemaVersion": 1,
     "id": "hab_dock",
     "name": "Vehicle dock",
     "description": "A cradle outside and a hatch inside. It takes hold of a vehicle, charges it, mends its hull and lets the pilot walk in dry.",
@@ -374,7 +415,8 @@
       }
     ],
     "unlock": "materials",
-    "power": 0.1
+    "power": 0.1,
+    "depth": 900
   },
   {
     "schemaVersion": 1,
@@ -897,7 +939,8 @@
       }
     ],
     "unlock": "materials",
-    "power": -0.02
+    "power": -0.02,
+    "depth": 900
   },
   {
     "schemaVersion": 1,

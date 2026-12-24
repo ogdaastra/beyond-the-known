@@ -168,7 +168,7 @@ export function createWater(
             above = mix(above, texture2D(seaMirror, at).rgb, held);
           }
           float hour = seaSun;
-          vec3 body = seaHue(6.0 + 5.0 * smoothstep(1.0, 40.0, path)) * 0.9 * hour;
+          vec3 body = seaOpenHue(6.0 + 5.0 * smoothstep(1.0, 40.0, path)) * 0.9 * hour;
           vec3 through = body;
           float shore = 0.0, thin = 1.0;
           if (seaPasses > 0.5) {

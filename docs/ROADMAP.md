@@ -8,6 +8,9 @@ Last brought up to date on 24 December 2026.
 
 - **All six regions,** on land shaped from solid rock, with caves, arches, cliffs and running water,
   and plants and small life that belong to each part of it.
+- **A seventh region that is all under water,** deeper than any of the others, in four levels one under the
+  other. Each has its own rock, light, plants, animals, dangers, materials and finds. Depth, heat and air are
+  all that stops you there, and what you make on one level lets you live on the next.
 - **Getting about and finding out:** walking, climbing, diving, scanning, listening, and open questions that
   what you find answers, in any order.
 - **Making:** gathering, salvage, blueprints, equipment made at a fabricator whose menu hangs beside it as a
@@ -28,7 +31,7 @@ Last brought up to date on 24 December 2026.
 
 Decided on 24 December 2026.
 
-- **Any new region is completely under water.** None is planned yet.
+- **Any new region is completely under water.** The seventh was the first of these. No other is planned yet.
 - **Progress means going deeper.** What you find and make lets you go further down, and further down is where
   the next thing is.
 - **The story has no fixed order.** No chapters in a line. You find what you find, and it fits together.
@@ -36,33 +39,25 @@ Decided on 24 December 2026.
 
 ## What is still to come
 
-None of this is in the game yet. The first three parts, the new region, wildlife and danger, matter most.
-
-## A new region to go deeper into
-
-- **The next region,** with no name yet, completely under water and reached only by going deeper than any
-  region does today. Still to be planned.
-  - It comes in levels, one under the other. Each has its own light, plants, animals and dangers.
-  - What stops you is depth, heat and air, and never a locked door. What you find and make on one level lets
-    you live on the next, for you, for your home and for your vehicles.
-  - Homes on the sea bed are the camps on the way down.
-  - Its part of the story can be found in any order.
+None of this is in the game yet, apart from what the seventh region already has of it. The first two parts,
+wildlife and danger, matter most.
 
 ## Wildlife
 
-- **Living ecosystems in every region.** Microorganisms, schools, grazers, scavengers, territorial and
+- **Living ecosystems in every other region.** The seventh has one. Microorganisms, schools, grazers, scavengers, territorial and
   curious animals, predators, migrating species and giants. They feed, rest, hunt, flee, investigate,
   follow, school, migrate and keep day and night whether or not you are there.
-- **More giants.** Heard long before they are seen, shown by low sound, moving water, disturbed sediment,
+- **More giants,** after the one in the seventh region. Heard long before they are seen, shown by low sound, moving water, disturbed sediment,
   fleeing schools and passing shadows. At least one lives in more than one region. Many are harmless.
 - **Animals already promised.** Signs of one animal can be found, but not the animal itself.
 - **A final model for the Chime-Shell Grazer.** It still loads from the folder of temporary models.
 
 ## Danger
 
-- **Regional hazards.** Scalding vents, toxic brine, clouds that foul the water and hide the way, radiation
-  where it fits, currents that carry you off, falling rock and crushing depth, each belonging to a place. The
-  world, the instruments and the sound warn you early enough to choose.
+- **Hazards for the other regions.** The seventh has scalding water, brine that burns, currents that carry you
+  off, falling sand and crushing depth. Still to come are clouds that foul the water and hide the way,
+  radiation where it fits, and falling rock, each belonging to a place. The world, the instruments and the
+  sound warn you early enough to choose.
 - **Always recoverable.** No dead ends and no permanent loss of equipment, in every mode. A separate
   permanent-death option is chosen and confirmed when a new save starts.
 
@@ -92,9 +87,9 @@ And across all of them:
 
 - **More uses for what the last regions hold.** Five materials come from there. So far they go into two
   suits for deep water and a brighter lamp.
-- **Later equipment.** Suits against heat, toxins and more pressure, better air and batteries, portable power,
-  a repair tool that works under water, sonar and other sensors, research tools, an air shelter to set down on
-  the sea bed, heavy gear and experimental technology. Each piece lets you go deeper, or stay down longer.
+- **Later equipment.** Suits against heat and great pressure, a flask with more air and a shelter for the
+  deepest sea bed are there. Next come protection from toxins, better batteries, portable power, a repair tool
+  that works under water, sonar and other sensors, research tools, heavy gear and experimental technology. Each piece lets you go deeper, or stay down longer.
 - **Research and experiments.** A laboratory already teaches you to gather more of what you study. Next,
   testing unfamiliar materials leads to blueprints and at least one line of equipment of their own.
 
@@ -124,7 +119,7 @@ And across all of them:
   swim past, some are a small ruin or a wreck, and now and then one is large, with rooms and several finds
   inside. Nothing points at them: a shape that does not fit, a sound, a light in the dark or an animal gives
   each one away. The water between them is worth the dive by itself. The story needs what it needs and no
-  more, and there is no number to reach. All six regions hold theirs.
+  more, and there is no number to reach. All seven regions hold theirs.
 - **Threads across regions.** Something in one region changes what another one meant, and more than one
   order works.
 - **Optional mysteries.** Side routes, caves and small mysteries that nobody points out, in every region.

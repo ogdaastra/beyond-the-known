@@ -38,6 +38,7 @@ function water(bed = -20, at: Vec3 = [0, -10, 0]): Water {
     still: false,
     floor: () => bed,
     stir: () => undefined,
+    halo: () => undefined,
   };
 }
 

@@ -9,7 +9,8 @@ import { noise } from './field-sounds';
 import type { Passage, SoundLayer } from './layer';
 
 /** Where a sound is heard. `open` gives nothing back. */
-export type Place = 'open' | 'gully' | 'stone' | 'hall' | 'room' | 'cabin' | 'water' | 'flooded';
+export type Place =
+  'open' | 'gully' | 'stone' | 'hall' | 'room' | 'cabin' | 'water' | 'flooded' | 'deeps';
 
 interface Echo {
   /** How long it takes to die away. */
@@ -28,6 +29,7 @@ const echoes: Record<Exclude<Place, 'open'>, Echo> = {
   cabin: { seconds: 0.16, wall: 0.003, dull: 0.7, level: 0.55 },
   water: { seconds: 1.3, wall: 0.012, dull: 0.93, level: 0.5 },
   flooded: { seconds: 2.6, wall: 0.024, dull: 0.9, level: 0.85 },
+  deeps: { seconds: 5.4, wall: 0.13, dull: 0.9, level: 0.9 },
 };
 
 /** Two sides of one room, made from noise. Each ear gets its own, so it has some width. */
@@ -212,8 +214,8 @@ export class Space implements GameSystem, SoundLayer, Passage {
     this.room = this.enclosures.within(ear);
     if (this.room) return this.room === 'craft' ? 'cabin' : 'room';
     if (physics.raycast(ear, [0, 1, 0], ROOF, solid)) return this.wet ? 'flooded' : 'stone';
+    if (this.enclosures.vast?.(ear)) return this.wet ? 'deeps' : 'hall';
     if (this.wet) return 'water';
-    if (this.enclosures.vast?.(ear)) return 'hall';
     let walls = 0;
     for (const side of sides) if (physics.raycast(ear, side, SIDE, solid)) walls++;
     return walls > 2 ? 'gully' : 'open';

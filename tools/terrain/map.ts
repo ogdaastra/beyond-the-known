@@ -231,7 +231,11 @@ const first = (from: number) => Math.ceil(from / step) * step;
 
 if (cut !== undefined) {
   // The deepest ground there is, and a little rock under it.
-  const LOW = -336,
+  const here = plan.tiles.filter(
+    ({ x, z }) =>
+      (x + 1) * TILE > west && x * TILE < east && (z + 1) * TILE > cut && z * TILE <= cut,
+  );
+  const LOW = Math.min(-336, ...here.map(({ low }) => low)),
     HIGH = 128;
   const picture = new Picture(wide, Math.round((HIGH - LOW) * scale));
   const row = (y: number) => Math.round((HIGH - y) * scale);

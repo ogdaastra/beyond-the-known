@@ -28,6 +28,7 @@ function scene(still = false) {
     still,
     floor: () => bed,
     stir: () => undefined,
+    halo: () => undefined,
   };
   const pod = new Pod('test_pod', [0, -20, 0], 8);
   let now = 1;

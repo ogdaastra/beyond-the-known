@@ -483,6 +483,68 @@ it.each([false, true])('leaves time to act on the deep warning with reserve %s',
   expect(phases.has('ascending')).toBe(false);
 });
 
+it('leaves somebody who is out of air to steer where up is no way out', () => {
+  // A floor of a cave: the ground that is charted from above lies over their head.
+  const cave = (y: number) => {
+    const world = pool(210, y, null, -400);
+    const said: string[] = [];
+    world.bus.on('ui:notification', ({ text }) => said.push(text));
+    return { ...world, said };
+  };
+  const { held, advance, feet, bus, said } = cave(-300);
+  let last = 1;
+  bus.on('player:dive-changed', ({ breath }) => {
+    last = breath;
+  });
+  for (let i = 0; i < 40 && last > 0; i++) advance(60);
+  expect(last).toBe(0);
+  expect(said).toEqual(['Low breath. Find air.', 'Out of breath. Get to air now, any air.']);
+  const stop = feet[1];
+  advance(60);
+  expect(feet[1]).toBe(stop);
+  held.add('swim_down');
+  advance(60);
+  expect(feet[1]).toBeLessThan(stop - 1);
+  held.clear();
+  held.add('swim_up');
+  advance(120);
+  expect(feet[1]).toBeGreaterThan(stop);
+});
+
+it('breathes what is in the hand before what is in the lungs, and wastes none', () => {
+  const { advance, player, bus } = pool(210, -8);
+  let last = 1;
+  bus.on('player:dive-changed', ({ breath }) => {
+    last = breath;
+  });
+  expect(player.refillAir(2.5)).toBe(false);
+  advance(300);
+  const before = last;
+  expect(before).toBeLessThan(0.9);
+  expect(player.refillAir(2.5)).toBe(true);
+  // One lungful has been refilled, and there is more than another one still to come.
+  advance(900);
+  expect(last).toBe(1);
+  expect(player.refillAir(2.5)).toBe(false);
+  for (let i = 0; i < 80 && last === 1; i++) advance(60);
+  expect(last).toBeLessThan(1);
+});
+
+it('cannot hold against a current that goes down faster than anybody swims', () => {
+  const drop = (flow: number, up = false) => {
+    const { feet, held, advance } = pool(210, -20, [0, flow, 0], -100);
+    if (up) held.add('swim_up');
+    advance(60);
+    return feet[1] + 20 - LIFT;
+  };
+  expect(drop(-1.5)).toBeCloseTo(0);
+  expect(drop(-5)).toBeCloseTo(-3, 1);
+  expect(drop(4.4)).toBeCloseTo(2.4, 1);
+  // Swimming against it loses less than letting go does not.
+  expect(drop(-5, true)).toBeLessThan(0);
+  expect(drop(-5, true)).toBeGreaterThan(-3.2);
+});
+
 function towed(charge = 1) {
   const state = { charge, load: 0, spent: 0, fitted: true };
   const world = pool(210, -3, null, -10, undefined, false, undefined, undefined, () =>

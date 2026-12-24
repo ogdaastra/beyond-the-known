@@ -1,0 +1,120 @@
+import { Vector3 } from 'three';
+import {
+  audioCueId,
+  discoveryId,
+  entityId,
+  type CreatureDefinition,
+  type CreatureHabit,
+  type DiscoveryId,
+  type GameServices,
+  type Unsubscribe,
+  type Vec3,
+} from '../contracts';
+import { Herd, type Look } from './herd';
+import type { Senses } from './living-sea';
+import type { Point } from './round';
+import { Sighting } from './sighting';
+
+export type Part = readonly [along: number, up: number, girth: number];
+
+/**
+ * Who lives in one part of the world: a herd for each kind that is drawn, what the scanner finds of
+ * it, and what is heard of it.
+ */
+export class Cast<Habit extends CreatureHabit> {
+  readonly eye: Point = [0, 0, 0];
+  readonly gaze: Point = [0, 0, 1];
+  /** Seconds, for anything that sways. */
+  readonly time = { value: 0 };
+  private readonly herds = new Map<Habit, Herd>();
+  private readonly sightings = new Map<Habit, Sighting>();
+  private readonly found = new Map<Habit, DiscoveryId>();
+  private readonly off: Unsubscribe[] = [];
+  private readonly said = new Map<string, number>();
+  private readonly facing = new Vector3();
+  private readonly spot: Point = [0, 0, 0];
+
+  constructor(
+    private readonly services: GameServices,
+    private readonly senses: Pick<Senses, 'watch'>,
+    /** How far off each kind can be scanned, in metres. */
+    private readonly reach: Readonly<Record<Habit, number>>,
+  ) {}
+
+  /** Draw up to `most` of a kind. */
+  draw(habit: Habit, look: Look, most: number): Herd {
+    const herd = new Herd(this.services.render, look, most, this.time);
+    this.herds.set(habit, herd);
+    return herd;
+  }
+
+  /** Let the scanner find a kind that the content has a discovery for. */
+  offer(habit: Habit, { id, scanDiscovery }: CreatureDefinition): void {
+    if (!scanDiscovery) return;
+    const radius = this.reach[habit];
+    const sighting = new Sighting(this, radius);
+    const discovery = discoveryId(scanDiscovery);
+    this.sightings.set(habit, sighting);
+    this.found.set(habit, discovery);
+    const { position } = sighting;
+    this.off.push(
+      this.senses.watch(entityId(id), discovery, { position, radius, aim: 0, yields: true }),
+    );
+  }
+
+  herd(habit: Habit): Herd | undefined {
+    return this.herds.get(habit);
+  }
+
+  sighting(habit: Habit): Sighting | undefined {
+    return this.sightings.get(habit);
+  }
+
+  /**
+   * Somebody may look at any part of it, and not only at the middle. `parts` are balls that cover
+   * its body: how far along its nose each is, how far up, and how big.
+   */
+  trace(habit: Habit, at: Vec3, nose: Vec3, parts: readonly Part[], size = 1): void {
+    const sighting = this.sightings.get(habit);
+    if (!sighting) return;
+    const { spot } = this;
+    for (const [along, up, girth] of parts) {
+      for (const k of [0, 1, 2] as const) spot[k] = at[k] + nose[k] * along * size;
+      sighting.consider(spot, girth * size, up * size);
+    }
+  }
+
+  /** The start of a frame: where somebody looks from, and nothing in sight yet. */
+  begin(dt: number): void {
+    this.time.value = (this.time.value + dt) % 7200;
+    const { camera } = this.services.render;
+    camera.position.toArray(this.eye);
+    camera.getWorldDirection(this.facing).toArray(this.gaze);
+    for (const sighting of this.sightings.values()) sighting.reset();
+  }
+
+  /** The end of one. What is in the journal already has nothing more to ask of the scanner. */
+  end(): void {
+    for (const [habit, discovery] of this.found)
+      if (this.services.discovery.isRecorded(discovery)) this.sightings.get(habit)?.reset();
+  }
+
+  /** A call. Its caption comes back only after `again` seconds without one. */
+  sing(name: string, at: Vec3, again = 60): void {
+    const now = this.time.value;
+    const last = this.said.get(name);
+    const quiet = last !== undefined && now >= last && now - last < again;
+    if (!quiet) this.said.set(name, now);
+    this.cue(quiet ? `${name}_on` : name, at);
+  }
+
+  cue(name: string, [x, y, z]: Vec3): void {
+    this.services.bus.emit('audio:cue', { cue: audioCueId(name), position: [x, y, z] });
+  }
+
+  dispose(): void {
+    for (const off of this.off.splice(0)) off();
+    for (const herd of this.herds.values()) herd.dispose(this.services.render);
+    this.herds.clear();
+  }
+}

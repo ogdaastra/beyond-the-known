@@ -136,18 +136,16 @@ export const hollow = (band: boolean): Frame => ({
 export const JOINTS = 14;
 
 /**
- * A body that follows its own path. Its nose is at z = 0, and each `spacing` metres back is one
- * joint further along `skinSpine`.
+ * Finds the place of a point on a body that lies along `skinSpine`: the two joints it is between, how
+ * far it is from one to the next, where the path is there, and which way it goes.
  */
-export const trail = (spacing: number): Frame => ({
+export const follow = (spacing: number, joints: number) => ({
   head: /* glsl */ `
-    uniform vec3 skinSpine[${String(JOINTS)}];
-    uniform float skinBeat, skinNight, skinWave;
-    varying float skinDark;
+    uniform vec3 skinSpine[${String(joints)}];
     vec3 skinMid, skinSide, skinTop, skinFore;
-    vec3 skinJoint(int i) { return skinSpine[clamp(i, 0, ${String(JOINTS - 1)})]; }
+    vec3 skinJoint(int i) { return skinSpine[clamp(i, 0, ${String(joints - 1)})]; }
   `,
-  normal: /* glsl */ `
+  place: /* glsl */ `
     float skinS = max(0.0, -position.z / ${spacing.toFixed(3)});
     int skinI = int(floor(skinS));
     float skinT = skinS - floor(skinS);
@@ -156,6 +154,21 @@ export const trail = (spacing: number): Frame => ({
       + (3.0 * skinB - skinA - 3.0 * skinC + skinD) * skinT * skinT * skinT);
     skinFore = -normalize((skinC - skinA) + 2.0 * (2.0 * skinA - 5.0 * skinB + 4.0 * skinC - skinD) * skinT
       + 3.0 * (3.0 * skinB - skinA - 3.0 * skinC + skinD) * skinT * skinT);
+  `,
+});
+
+/**
+ * A body that follows its own path. Its nose is at z = 0, and each `spacing` metres back is one
+ * joint further along `skinSpine`.
+ */
+export const trail = (spacing: number): Frame => ({
+  head: /* glsl */ `
+    ${follow(spacing, JOINTS).head}
+    uniform float skinBeat, skinNight, skinWave;
+    varying float skinDark;
+  `,
+  normal: /* glsl */ `
+    ${follow(spacing, JOINTS).place}
     skinSide = normalize(cross(vec3(0.0, 1.0, 0.0), skinFore));
     skinTop = cross(skinFore, skinSide);
     objectNormal = skinSide * objectNormal.x + skinTop * objectNormal.y + skinFore * objectNormal.z;

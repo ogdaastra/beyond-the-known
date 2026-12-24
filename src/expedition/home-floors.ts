@@ -18,7 +18,7 @@ export const craftFloor: Floor = {
 };
 
 /** The best room to wake or arrive in comes first. Nobody is ever put down in an airlock. */
-const order = ['room', 'dome', 'pod', 'junction', 'corridor'];
+const order = ['room', 'dome', 'pod', 'bell', 'junction', 'corridor'];
 
 export function floorOf(habitats: Habitats, home: Home): Floor | null {
   const rank = (module: string) => order.indexOf(habitats.module(module).shape);

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "sounding_hangback",
+  "name": "Hangback",
+  "regions": ["the_sounding"],
+  "scanDiscovery": "sounding_hangbacks",
+  "habit": "browses_roof",
+  "grounds": [
+    {
+      "at": [-246, -490.5, -532],
+      "radius": 16,
+      "count": 12
+    },
+    {
+      "at": [-172, -490.5, -578],
+      "radius": 12,
+      "count": 5
+    }
+  ],
+  "spoilerTier": 1
+}

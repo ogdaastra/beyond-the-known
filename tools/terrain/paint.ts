@@ -2,20 +2,10 @@ import type { Kind } from '../../src/world/terrain/tile-file';
 import { clamp, mix, noise, rough, smooth } from './noise';
 import { beyond, coast, near } from './land/far';
 import { share } from './land/hollow';
+import { share as shareOfSounding } from './land/sounding';
+import { hex, lerp, paintOf, type Rgb } from './land/sounding-paint';
 import { SEA } from '../../src/world/hollow/plan';
 import type { Paint } from './shapes';
-
-type Rgb = readonly [number, number, number];
-const hex = (value: number): Rgb =>
-  [16, 8, 0].map((shift) => {
-    const s = ((value >> shift) & 255) / 255;
-    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  }) as unknown as Rgb;
-const lerp = (a: Rgb, b: Rgb, t: number): Rgb => [
-  mix(a[0], b[0], t),
-  mix(a[1], b[1], t),
-  mix(a[2], b[2], t),
-];
 
 const colours = {
   sand: hex(0xd8c39c),
@@ -96,7 +86,17 @@ export interface Spot {
 }
 
 /** What a place is made of, and its colour in linear light. */
-export function paintAt({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, Rgb] {
+export function paintAt(spot: Spot): [Kind, Rgb] {
+  const sounding = shareOfSounding(spot.x, spot.y, spot.z);
+  if (sounding >= 1) return paintOf(spot);
+  const [kind, tone] = paintOpen(spot);
+  if (sounding <= 0) return [kind, tone];
+  const [own, colour] = paintOf(spot);
+  return [sounding > 0.5 ? own : kind, lerp(tone, colour, sounding)];
+}
+
+/** The same for all but the rooms under the trench. */
+function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, Rgb] {
   const patch = rough(x / 23, 11, z / 23);
   const fleck = rough(x / 5.5, y / 5.5, z / 5.5);
   const rock = 1 - smooth(up + 0.07 * fleck, 0.6, 0.78);

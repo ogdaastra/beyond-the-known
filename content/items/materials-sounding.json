@@ -1,0 +1,101 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_leaning_spar",
+    "name": "Leaning spar",
+    "category": "crystal",
+    "description": "It grew in water that only ever pulled one way. Set one upright and it looks wrong. Lay it along a load and it will not bend.",
+    "stack": 20,
+    "icon": "leaning_spar",
+    "tint": "#9fd0e6",
+    "source": "Stands round the holes in the floor of the great trench, every piece of it leaning the same way."
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_sand_lace",
+    "name": "Sand lace",
+    "category": "organic",
+    "description": "Grains that something sticky caught as they ran past, built up into arches. It weighs nothing, and water goes straight through it.",
+    "stack": 20,
+    "icon": "sand_lace",
+    "tint": "#e6cf96",
+    "source": "Builds up on slopes of falling sand, under the floor of the great trench."
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_winnowed_garnet",
+    "name": "Winnowed garnet",
+    "category": "mineral",
+    "description": "The heaviest grains in the sea, sorted from all the rest by the same draught for ten thousand years.",
+    "stack": 20,
+    "icon": "garnet",
+    "tint": "#b8324c",
+    "source": "Settles in dark red ridges at the foot of falling sand, under the great trench."
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_bladder_skin",
+    "name": "Bladder skin",
+    "category": "organic",
+    "description": "Thinner than paper and tighter than any seal. It held on to its air for years before you came.",
+    "stack": 20,
+    "icon": "bladder",
+    "tint": "#a9d8be",
+    "source": "Comes down with old growth from the hanging wood, and lies where its ropes caught."
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_hangwood",
+    "name": "Hangwood",
+    "category": "organic",
+    "description": "Rope laid round rope, out of a limb that only ever hung. It cannot carry a weight. Pull on it, and it will outlast steel.",
+    "stack": 20,
+    "icon": "hangwood",
+    "tint": "#9a7a4c",
+    "source": "Falls to the floor under the hanging wood, once in a long while."
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_kiln_hair",
+    "name": "Kiln hair",
+    "category": "extreme",
+    "description": "Glass, drawn into threads by the force that threw it. A handful of it keeps out any heat there is.",
+    "stack": 20,
+    "icon": "kiln_hair",
+    "tint": "#e6a850",
+    "source": "Blows up from far below with the warm water, and snags on the way down out of the hanging wood."
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_peacock_ore",
+    "name": "Peacock ore",
+    "category": "extreme",
+    "description": "Another colour from every side. It formed in heat that would have boiled you, and nothing much can hurt it now.",
+    "stack": 20,
+    "icon": "peacock",
+    "tint": "#5fc4c0",
+    "source": "Crusts the rock round the feet of chimneys that nobody could stand beside for long."
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_brine_rose",
+    "name": "Brine rose",
+    "category": "extreme",
+    "description": "Salt in petals, as heavy as the water that it came out of. It keeps its shape under any weight at all.",
+    "stack": 20,
+    "icon": "brine_rose",
+    "tint": "#f0aea6",
+    "source": "Grows along the shores of still brine, a very long way down."
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_slow_pearl",
+    "name": "Slow pearl",
+    "category": "rare",
+    "description": "One drop on another, for longer than there has been anybody to count. It has a light of its own, and it is in no hurry.",
+    "stack": 20,
+    "icon": "slow_pearl",
+    "tint": "#d6e0fa",
+    "source": "Lies in bowls that it wore for itself, in the floor under everything else."
+  }
+]

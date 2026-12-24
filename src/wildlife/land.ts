@@ -73,11 +73,21 @@ export const OVERHEAD = 2.2;
 /** Ways round something, nearest to straight on first. */
 const WAYS = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.7, -2.7];
 
-export function standable(land: Land, x: number, z: number, from: number, far: number): boolean {
+/** All that a walker asks of the ground, on land or at the bottom of the sea. */
+export type Footing = Pick<Land, 'floor' | 'clear'>;
+
+export function standable(
+  land: Footing,
+  x: number,
+  z: number,
+  from: number,
+  far: number,
+  dry = DRY,
+): boolean {
   const y = land.floor(x, z, from + OVERHEAD);
   return (
     y !== null &&
-    y > DRY &&
+    y > dry &&
     Math.abs(y - from) <= STEEP * far + 0.06 &&
     land.clear(x, z, from + OVERHEAD)
   );
@@ -93,6 +103,9 @@ export class Walker {
   beat = 0;
   private side = 1;
 
+  /** The lowest that it goes. Those that live under water are given a depth instead. */
+  constructor(private readonly dry = DRY) {}
+
   place(at: Vec3, heading = this.heading): void {
     for (const k of [0, 1, 2] as const) this.position[k] = at[k];
     this.heading = heading;
@@ -106,18 +119,16 @@ export class Walker {
   }
 
   /** Go towards `goal`. False when there is no way on from here. */
-  walk(land: Land, dt: number, goal: Vec3, pace: number, turn = 9): boolean {
-    const { position: p } = this;
+  walk(land: Footing, dt: number, goal: Vec3, pace: number, turn = 9): boolean {
+    const { position: p, dry } = this;
     const far = flat(p, goal);
     const want = Math.atan2(goal[0] - p[0], goal[2] - p[2]);
     const look = Math.min(far + 0.05, 0.3 + 0.12 * pace);
     let way: number | null = null;
     for (const by of WAYS) {
       const course = want + by * this.side;
-      if (
-        !standable(land, p[0] + Math.sin(course) * look, p[2] + Math.cos(course) * look, p[1], look)
-      )
-        continue;
+      const [x, z] = [p[0] + Math.sin(course) * look, p[2] + Math.cos(course) * look];
+      if (!standable(land, x, z, p[1], look, dry)) continue;
       way = course;
       // Keep going round the same side of it.
       if (by < 0) this.side = -this.side;
@@ -135,7 +146,7 @@ export class Walker {
     const step = Math.min(this.speed * dt, far);
     const x = p[0] + Math.sin(this.heading) * step;
     const z = p[2] + Math.cos(this.heading) * step;
-    if (standable(land, x, z, p[1], step)) {
+    if (standable(land, x, z, p[1], step, dry)) {
       p[0] = x;
       p[2] = z;
     }
@@ -147,7 +158,7 @@ export class Walker {
   }
 
   /** Sit on the ground, pitched and leaning as it is. `rear` lifts the nose, in radians. */
-  lie(land: Land, half: number, rear = 0): void {
+  lie(land: Pick<Land, 'floor'>, half: number, rear = 0): void {
     const { position: p, nose, heading } = this;
     const sin = Math.sin(heading);
     const cos = Math.cos(heading);

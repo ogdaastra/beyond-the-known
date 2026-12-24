@@ -77,6 +77,21 @@ export interface RenderAssets {
   loadTexture(url: string): Promise<AssetLease<Texture>>;
 }
 
+/** Something that shines in deep water. It lights the water and the rock round it. */
+export interface SeaGlow {
+  readonly at: Vec3;
+  /** Linear colour times its strength. */
+  readonly colour: Vec3;
+  /** Metres at which half of its light is left. */
+  readonly reach: number;
+}
+/** What lives in the deep lights up in waves: where they start, and how far through its beat it is. */
+export interface SeaPulse {
+  readonly from: Vec3;
+  /** From 0 to 1. */
+  readonly part: number;
+}
+
 export interface SeaLamp {
   readonly position: Vec3;
   /** Unit vector. */
@@ -116,6 +131,8 @@ export interface RenderService {
   setSeaShade?(spine: readonly [Vec3, Vec3, Vec3] | null, half?: number, depth?: number): void;
   /** The beam that the player carries or drives. It lights up whatever drifts through it. */
   setSeaLamp?(lamp: SeaLamp | null): void;
+  /** Every light that hangs in the deep. Only those that matter from where the camera is count. */
+  setSeaGlows?(glows: readonly SeaGlow[], pulse: SeaPulse): void;
   /** Dry rooms that stand in the sea. Nothing drifts through them. */
   setSeaRooms?(rooms: readonly SeaRoom[]): void;
   /**

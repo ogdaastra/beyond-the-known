@@ -90,6 +90,8 @@ const STAND_DEPTH = 0.75;
 const DUCK_DEPTH = 0.4;
 const SWIM_SPEED = 2.4;
 const RISE_SPEED = 2.6;
+/** Nobody can tread water in a current that goes up or down faster than this. */
+const HOLD_SPEED = 2;
 /** How quickly somebody crouches or gets up, and how quickly they lie down in the water. */
 const STOOP = 15;
 const LIE = 5.5;
@@ -159,6 +161,14 @@ export class FirstPersonController implements GameSystem {
     return this.tow.load;
   }
   private forcedRise = false;
+  /** Air in the hand, in lungfuls. It is breathed before what is in the lungs. */
+  private spare = 0;
+  /** There is rock overhead, or more water than anybody could rise through. Up is no way out. */
+  private under = false;
+  /** The body takes itself up. It does so only where that would help. */
+  private get lifted(): boolean {
+    return this.forcedRise && !this.under;
+  }
   /** They fell in, and have not come up yet. */
   private dunked = false;
   private releaseDive = false;
@@ -241,7 +251,8 @@ export class FirstPersonController implements GameSystem {
     this.plunge = false;
     this.reaching = false;
     this.tow.stop();
-    this.forcedRise = false;
+    this.forcedRise = this.under = false;
+    this.spare = 0;
     this.releaseDive = false;
     this.lastPhase = 'ready';
     this.lastBand = 10;
@@ -568,11 +579,16 @@ export class FirstPersonController implements GameSystem {
       const rate = cost / capacity;
       // At depth the last quarter may not cover a normal ascent. Allow two
       // seconds to react and budget for the slower, unassisted route.
-      warning = Math.max(warning, (depth / RISE_SPEED + 2) * rate);
-      this.breath = Math.max(0, this.breath - dt * rate);
+      const ascent = (depth / RISE_SPEED + 2) * rate;
+      this.under = ascent > 1 || this.roofed(services);
+      if (!this.under) warning = Math.max(warning, ascent);
+      const drawn = Math.min(this.spare, dt * rate);
+      this.spare -= drawn;
+      this.breath = Math.max(0, this.breath + drawn - dt * rate);
       if (this.breath === 0) this.forcedRise = true;
     } else {
       this.breath = Math.min(1, this.breath + dt / (stale ? 40 : 4));
+      this.spare = 0;
       if (this.breath >= 0.5) this.forcedRise = false;
     }
     const phase =
@@ -590,7 +606,14 @@ export class FirstPersonController implements GameSystem {
     if (phase !== this.lastPhase && (phase === 'low' || phase === 'ascending')) {
       services.bus.emit('ui:notification', {
         kind: 'system',
-        text: phase === 'low' ? 'Low breath. Swim up for air.' : 'Out of breath. Rising for air.',
+        text:
+          phase === 'low'
+            ? this.under
+              ? 'Low breath. Find air.'
+              : 'Low breath. Swim up for air.'
+            : this.under
+              ? 'Out of breath. Get to air now, any air.'
+              : 'Out of breath. Rising for air.',
       });
     }
     this.lastPhase = phase;
@@ -602,9 +625,17 @@ export class FirstPersonController implements GameSystem {
     return this.options.suit?.();
   }
 
+  /** Whether the ground closes over them again somewhere above. */
+  private roofed({ world, render }: PlayerServices): boolean {
+    const { x, y, z } = render.camera.position;
+    const top = world.heightAt(x, z);
+    return top !== null && top > y + 0.3;
+  }
+
   /** Air from a flask. Refused when there is nothing to refill, so none is wasted. */
   refillAir(fraction: number): boolean {
-    if (this.lastPhase === 'ready' || this.breath > 0.95) return false;
+    if (this.lastPhase === 'ready' || this.breath > 0.95 || this.spare > 0) return false;
+    this.spare = Math.max(0, this.breath + fraction - 1);
     this.breath = Math.min(1, this.breath + fraction);
     if (this.breath >= 0.5) this.forcedRise = false;
     return true;
@@ -684,8 +715,8 @@ export class FirstPersonController implements GameSystem {
     } else if (swimming) {
       // A held descent must not start a second dive during recovery.
       const down = input.isDown('swim_down');
-      this.releaseDive = down && (this.forcedRise || this.releaseDive);
-      const inputY = this.forcedRise
+      this.releaseDive = down && (this.lifted || this.releaseDive);
+      const inputY = this.lifted
         ? 1
         : Number(input.isDown('swim_up')) - Number(down && !this.releaseDive);
       // Coast to a stop on release, and hold that depth. Only settle to the waterline with the eye
@@ -695,7 +726,8 @@ export class FirstPersonController implements GameSystem {
       const assisted = inputY > 0 && this.options.risingCurrent?.(body.position);
       // Streamline for shaft travel. Only an explicit descent at depth can engage the glide.
       const throttle = drive ? this.throttle(drive, forward, right, inputY, dt) : false;
-      this.plunge = !throttle && inputY < 0 && this.sprint && water.depth > this.eye;
+      this.plunge =
+        !throttle && inputY < 0 && this.sprint && !this.forcedRise && water.depth > this.eye;
       if (throttle) own.swim(dt, 0, 0, 0, speed, this.got);
       else own.swim(dt, wayX, inputY, wayZ, speed, this.got);
       const clearance = (deep - FLOAT_DEPTH) * 4;
@@ -742,7 +774,10 @@ export class FirstPersonController implements GameSystem {
       }
       if (water.current && !refuge) {
         this.delta[0] += water.current[0] * dt;
-        if (!hovering && !this.forcedRise) this.delta[1] += water.current[1] * dt;
+        const flow = water.current[1];
+        // Treading water holds against a slow one, and against that much of a fast one.
+        const held = hovering ? Math.max(-HOLD_SPEED, Math.min(HOLD_SPEED, flow)) : 0;
+        if (!this.lifted) this.delta[1] += (flow - held) * dt;
         this.delta[2] += water.current[2] * dt;
       }
     } else if (climbing) {
@@ -1130,7 +1165,8 @@ export class FirstPersonController implements GameSystem {
     this.breath = 1;
     this.plunge = false;
     this.reaching = false;
-    this.forcedRise = false;
+    this.forcedRise = this.under = false;
+    this.spare = 0;
     this.releaseDive = false;
     this.breathe(services, 0, 0);
     this.sampledFrame = services.clock.frame;

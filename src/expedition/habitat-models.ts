@@ -20,7 +20,7 @@ import {
   tapePlayer,
   vitrine,
 } from './habitat-furniture';
-import { mast, pod, turbine } from './habitat-outposts';
+import { bell, mast, pod, turbine } from './habitat-outposts';
 import { floorAt, HATCH, shapeOf, STOREY } from './habitat-shapes';
 
 type Triple = readonly [number, number, number];
@@ -1449,6 +1449,7 @@ const makers: Readonly<Record<string, () => Parts>> = {
   floodlight,
   // These borrow from this file, so they are only looked up when one is needed.
   pod: () => pod(),
+  bell: () => bell(),
   mast: () => mast(),
   turbine: () => turbine(),
   garden,

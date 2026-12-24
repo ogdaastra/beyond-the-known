@@ -11,6 +11,7 @@ import { mountExpanse } from '../../src/world/expanse';
 import { mountFracture } from '../../src/world/fracture';
 import { mountHollow } from '../../src/world/hollow';
 import { buildShelf } from '../../src/world/shelf';
+import { mountSoundingWorks } from '../../src/world/sounding/works-mount';
 import { mountWrecks } from '../../src/world/wrecks';
 import { readLand } from './scatter/survey';
 
@@ -38,6 +39,10 @@ const read = (folder: string) =>
       const text = readFileSync(join(folder, name), 'utf8').trim();
       return text ? (JSON.parse(text) as DiscoveryDefinition | DiscoveryDefinition[]) : [];
     });
+
+const finds = read('content/discoveries').filter(
+  ({ location, trigger, deprecated }) => location && !deprecated && scannable(trigger),
+);
 
 const extent = ({ shape, position }: ColliderDesc) => {
   const [low, high] = [
@@ -97,6 +102,9 @@ beforeAll(async () => {
   // Plants take root when somebody comes near.
   for (const x of [220, 300, 380])
     for (const z of [60, 140, 220]) city.update(1, 1, false, [x, 0, z]);
+  // These are put down when somebody comes near, too.
+  const works = mountSoundingWorks(services);
+  for (const { location } of finds) if (location) works.update(1, 1, true, location.position);
   for (const part of [
     mountBasin(services, new BoxGeometry(0.1, 0.1, 0.1)),
     city,
@@ -104,6 +112,7 @@ beforeAll(async () => {
     mountFracture(services),
     mountHollow(services),
     mountWrecks(services),
+    works,
   ])
     drop.push(() => {
       part.dispose();
@@ -113,10 +122,6 @@ beforeAll(async () => {
 afterAll(() => {
   vi.unstubAllGlobals();
 });
-
-const finds = read('content/discoveries').filter(
-  ({ location, trigger, deprecated }) => location && !deprecated && scannable(trigger),
-);
 
 it('gives everything that can be scanned a shape of its own to point at', () => {
   expect(finds.length).toBeGreaterThan(90);

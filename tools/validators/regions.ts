@@ -13,8 +13,9 @@ export function validateRegions(definitions: readonly RegionDefinition[]) {
   for (const { id, bounds, patches, spawn, adjacent } of active) {
     const { min, max } = bounds;
     for (const k of axes) {
-      const limit = k === 1 ? 512 : 768;
-      if (min[k] >= max[k] || min[k] < -limit || max[k] > limit)
+      // The rooms under the trench go down a long way. Nothing goes up as far.
+      const [low, high] = k === 1 ? [-1024, 512] : [-768, 768];
+      if (min[k] >= max[k] || min[k] < low || max[k] > high)
         throw new Error('Invalid grid bounds: ' + id);
       if (spawn && (spawn[k] < min[k] || spawn[k] >= max[k]))
         throw new Error('Spawn outside bounds: ' + id);

@@ -47,6 +47,8 @@ const roots: Readonly<Record<string, number>> = {
   drowned_expanse: 1,
   the_fracture: 2,
   the_hollow: 0,
+  // The low note that is called there.
+  the_sounding: 4,
 };
 export function rootOf(region: string | null): number {
   if (!region) return 0;

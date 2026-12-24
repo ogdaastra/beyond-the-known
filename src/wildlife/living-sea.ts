@@ -17,6 +17,7 @@ import { Bed } from './beds';
 import type { CityHabit } from './city-bodies';
 import { colossus, fan, glint, lancer, warden, wick } from './bodies';
 import { Colossus, SPACING } from './colossus';
+import type { DeepHabit } from './deep-bodies';
 import type { FarHabit } from './far-bodies';
 import { Herd, type Look } from './herd';
 import { hullLooks } from './hull-bodies';
@@ -76,8 +77,10 @@ const chance = (n: number) => (((Math.sin(n * 12.9898) * 43758.5453) % 1) + 1) %
 
 /** Shoals and beds further off than this are left alone. */
 const NEAR = 80;
+/** Metres down at which the floor of the deepest trench is overhead. */
+const UNDER = 335;
 
-type SeaHabit = Exclude<CreatureHabit, LandHabit | CityHabit | FarHabit | 'veils'>;
+type SeaHabit = Exclude<CreatureHabit, LandHabit | CityHabit | FarHabit | DeepHabit | 'veils'>;
 
 const skins: Readonly<Record<SeaHabit, Look>> = {
   shoals: {
@@ -215,7 +218,8 @@ export class LivingSea implements GameSystem {
   });
   /** What the one that keeps its ground is called. */
   private keeper = '';
-  private readonly sea: { -readonly [K in keyof Sea]: Sea[K] };
+  /** What every animal here knows. Those of the rooms under the trench go by it too. */
+  readonly sea: { -readonly [K in keyof Sea]: Sea[K] };
 
   private view: PodView | null = null;
 
@@ -233,6 +237,7 @@ export class LivingSea implements GameSystem {
       still: false,
       floor: (x, z, below) => this.services?.world.heightAt(x, z, below) ?? null,
       stir: (kind, at, push, size, life) => this.motes?.stir(kind, at, push, size, life),
+      halo: (at, size, strength, pale) => this.motes?.halo(at, size, strength, pale),
     };
   }
 
@@ -420,7 +425,8 @@ export class LivingSea implements GameSystem {
     const deep = Math.max(0, -eye[1]);
     motes.update(
       dt,
-      (0.12 + 0.88 * (1 - sea.dark)) * Math.exp(-0.045 * deep),
+      // Under the trench there is no day, and the rooms have a light of their own.
+      deep > UNDER ? 0.16 : (0.12 + 0.88 * (1 - sea.dark)) * Math.exp(-0.045 * deep),
       window.innerHeight * quality.resolutionScale,
     );
   }

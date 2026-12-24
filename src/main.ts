@@ -137,6 +137,7 @@ import { Vehicles } from './expedition/vehicles';
 import { Wildlife } from './gameplay/wildlife';
 import {
   CityLife,
+  DeepLife,
   FarLife,
   LivingLand,
   LivingSea,
@@ -159,17 +160,23 @@ import { controlsAt, mountBasin, openGround } from './world/basin';
 import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } from './world/city';
 import { cityControls } from './city-controls';
 import { farControls } from './far-controls';
+import { soundingDangers } from './sounding-dangers';
+import { soundingGrowth, soundingOpen } from './sounding-growth';
+import { soundingLife } from './sounding-life';
+import { soundingVoice } from './sounding-voice';
+import { soundingWorks } from './sounding-works';
 import { farPlaces } from './world/far-places';
 import { mountWrecks } from './world/wrecks';
 import { swellAt } from './world/glow';
 import { sameLand } from './world/old-land';
 import { heart, holdRealm, SEA, TOP, within as inHollow } from './world/hollow';
+import { mountSoundingScene, within as inSounding } from './world/sounding';
 import { SailGear } from './gameplay/sail';
 import { gapTo, regionOf } from './world/patches';
 import { hourAt, Sky } from './world/sky';
 
 /** Where the water goes far enough down for a lamp to matter. */
-const deepWater = new Set(['drowned_expanse', 'the_fracture', 'the_hollow']);
+const deepWater = new Set(['drowned_expanse', 'the_fracture', 'the_hollow', 'the_sounding']);
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
 interface BootStatus {
@@ -190,6 +197,7 @@ declare global {
       livingLand?: LivingLand;
       cityLife?: CityLife;
       farLife?: FarLife;
+      deepLife?: DeepLife;
       scenery?: Scenery;
     };
   }
@@ -424,8 +432,7 @@ async function boot(): Promise<void> {
             {
               ...habitatGround(services),
               landing: streamed.spawnPoint(),
-              // The second land was the third without what lies round it.
-              ...(saved.land === 2 && { kept: sameLand }),
+              kept: (at) => sameLand(saved.land, at),
               stand: (craft, x, z, heading) => cabs?.stand(craft, x, z, heading) ?? null,
               async load(at) {
                 await streamed.prepareGround(at);
@@ -641,15 +648,28 @@ async function boot(): Promise<void> {
         },
       )
     : undefined;
+  const deepest = streamed
+    ? (() => {
+        const old = { physics, bus, render: cullTerrain(render), world };
+        return {
+          scene: mountSoundingScene(old),
+          works: soundingWorks(old, content, orbitOnly ? undefined : interaction),
+        };
+      })()
+    : undefined;
   const wrecks = streamed
     ? mountWrecks({ physics, bus, render: cullTerrain(render), world })
     : undefined;
   let ending: { puzzle: PuzzleId; wait: number } | null = null;
   const mechanisms =
     streamed && !orbitOnly
-      ? [basinControl, shelfControl, ...(cityParts?.dials ?? []), ...(far?.dials ?? [])].filter(
-          (system) => system !== null,
-        )
+      ? [
+          basinControl,
+          shelfControl,
+          ...(cityParts?.dials ?? []),
+          ...(far?.dials ?? []),
+          ...(deepest?.works.dials ?? []),
+        ].filter((system) => system !== null)
       : [];
   const physical = mechanisms.map((system) => system.binding());
   if (physical.length) persistence.register(puzzleSave(physical));
@@ -773,6 +793,8 @@ async function boot(): Promise<void> {
           eye,
           sky?.daylight,
         );
+        for (const part of deepest ? [deepest.scene, deepest.works] : [])
+          part.update(clock.paused ? 0 : dt, clock.elapsed, settings.values.reducedMotion, eye);
         wrecks?.update(clock.elapsed, settings.values.reducedMotion, eye);
         if (far && realm) {
           const { held, freed } = far.under.state;
@@ -787,6 +809,8 @@ async function boot(): Promise<void> {
       },
       dispose() {
         removeScene?.();
+        deepest?.works.dispose();
+        deepest?.scene.dispose();
         far?.dispose();
         wrecks?.dispose();
         realm?.dispose();
@@ -865,7 +889,7 @@ async function boot(): Promise<void> {
     const space = new Space({
       within: (position) => enclosureAt(kit, position),
       aboard: () => !!vehicles?.piloted || !!cabs?.sheltered,
-      vast: (position) => inHollow([...position]),
+      vast: (position) => inHollow([...position]) || inSounding([...position]),
     });
     const machines = new MachineVoices(
       () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home)),
@@ -942,7 +966,7 @@ async function boot(): Promise<void> {
       });
     }
     audio.attach(machines);
-    systems.push(space, machines, own);
+    systems.push(space, machines, own, ...soundingVoice(audio, services, aboard));
   }
   // Carrying and making things. Every part reads the one expedition record.
   let deposits: Deposits | undefined;
@@ -1159,6 +1183,14 @@ async function boot(): Promise<void> {
       chase.home,
       builder,
       new HomeWatch(uiRoot, kit, habitats),
+      ...soundingDangers({
+        kit,
+        interaction,
+        sheltered: () => !!habitats?.here() || !!cabs?.sheltered,
+        piloting: () => !!vehicles?.piloted || !!cabs?.driven,
+        still,
+        breathe,
+      }),
       wayBack,
       menu,
       works,
@@ -1373,6 +1405,7 @@ async function boot(): Promise<void> {
       shore,
       townsfolk,
       new FarLife(senses, shore.land),
+      soundingLife(senses, sea.sea),
       new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),
     );
@@ -1395,11 +1428,13 @@ async function boot(): Promise<void> {
     );
     if (music && kit) {
       const sea = systems.find((system) => system instanceof LivingSea);
+      const deep = systems.find((system) => system instanceof DeepLife);
       const director = new MusicDirector(music, {
         scored: () => score.playing,
         fromHome: () => homeward(kit, render.camera.position),
-        threat: () => sea?.menace ?? 0,
-        giant: () => Math.min(Infinity, ...(sea?.giants ?? []).map(({ far }) => far)),
+        threat: () => Math.max(sea?.menace ?? 0, deep?.menace ?? 0),
+        giant: () =>
+          Math.min(deep?.great?.far ?? Infinity, ...(sea?.giants ?? []).map(({ far }) => far)),
         aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
       });
       audio.attach(music);
@@ -1412,7 +1447,7 @@ async function boot(): Promise<void> {
     const still = () => settings.values.reducedMotion;
     const surface = bundle.regions.filter(({ under }) => !under);
     const scenery = new Scenery({
-      open: [...keptOpen, ...cupPlaces.map((at) => ({ at, radius: 1.6 }))],
+      open: [...keptOpen, ...soundingOpen, ...cupPlaces.map((at) => ({ at, radius: 1.6 }))],
       built: () => [
         ...(habitats?.windows ?? []),
         // A hull has to be able to reach its clamps.
@@ -1426,15 +1461,22 @@ async function boot(): Promise<void> {
       },
       stone: (material) => finish?.(material, 'rock'),
       regionAt: (x, z) => regionOf(surface, x, 0, z)?.id,
-      hollow: {
-        id: 'the_hollow',
-        field: { minX: -400, maxX: 80, minZ: -176, maxZ: 320 },
-        sea: SEA,
-        top: TOP,
-        heart,
-        within: inHollow,
-        inside: () => realm?.inside ?? false,
-      },
+      hollows: [
+        {
+          id: 'the_hollow',
+          field: { minX: -400, maxX: 80, minZ: -176, maxZ: 320 },
+          sea: SEA,
+          top: TOP,
+          heart,
+          sun: 0.7,
+          within: inHollow,
+          inside: () => realm?.inside ?? false,
+        },
+        ...soundingGrowth(() => {
+          const { x, y, z } = render.camera.position;
+          return [x, y, z];
+        }),
+      ],
     });
     systems.push(
       scenery,
@@ -1487,6 +1529,7 @@ async function startScene(
     const livingLand = systems.find((system) => system instanceof LivingLand);
     const cityLife = systems.find((system) => system instanceof CityLife);
     const farLife = systems.find((system) => system instanceof FarLife);
+    const deepLife = systems.find((system) => system instanceof DeepLife);
     const scenery = systems.find((system) => system instanceof Scenery);
     const striders = systems.find((system) => system instanceof Striders);
     const atlases = systems.find((system) => system instanceof Atlases);
@@ -1498,6 +1541,7 @@ async function startScene(
       ...(livingLand && { livingLand }),
       ...(cityLife && { cityLife }),
       ...(farLife && { farLife }),
+      ...(deepLife && { deepLife }),
       ...(scenery && { scenery }),
       ...(striders && { striders }),
       ...(atlases && { atlases }),

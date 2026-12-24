@@ -2,6 +2,7 @@ import type { Vec2, Vec3 } from '../contracts';
 import { duct, pylons, splinters, vault } from './expanse/plan';
 import * as red from './fracture/plan';
 import * as under from './hollow/plan';
+import { LIP, mouth, outlet, post, rise, ways } from './sounding/plan';
 import { footprints } from './wrecks/plan';
 
 /** Somewhere that has to stay clear. Its level counts, because there is land under the land. */
@@ -85,5 +86,11 @@ export const farPlaces: readonly Clear[] = [
   ...along(under.descent, 2.4),
   ...under.causeways.flatMap((line) => along(line, 2.6)),
   ...Object.values(under.gallery).map(({ at }) => round(at, 3)),
+  // The two holes in the floor of the trench, and the ways between the rooms under it.
+  round([mouth.x, LIP, mouth.z], mouth.lip + 4),
+  round([outlet.x, LIP, outlet.z], outlet.r + 3),
+  ...ways.flatMap((way) => way.map(([x, y, z, half]) => round([x, y, z], half))),
+  ...rise.flatMap((pipe) => pipe.map(([x, y, z, r]) => round([x, y - r, z], r))),
+  round(post.at, 7),
   ...footprints,
 ];

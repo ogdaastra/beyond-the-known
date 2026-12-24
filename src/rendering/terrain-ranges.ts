@@ -16,7 +16,7 @@ import type { RenderService } from '../contracts';
 // contiguous ends, preserving the original index order and a single draw.
 const BLOCK = 128 * 3;
 type Ground = Mesh<BufferGeometry, Material>;
-type TerrainView = Pick<RenderService, 'quality' | 'add' | 'remove'>;
+type TerrainView = Pick<RenderService, 'quality' | 'add' | 'remove' | 'setSeaGlows'>;
 
 function prepare(mesh: Ground) {
   const geometry = mesh.geometry;
@@ -99,6 +99,9 @@ export function cullTerrain(view: TerrainView): TerrainView {
       release.get(object)?.();
       release.delete(object);
       view.remove(object);
+    },
+    setSeaGlows(glows, pulse) {
+      view.setSeaGlows?.(glows, pulse);
     },
   };
 }

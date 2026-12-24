@@ -21,6 +21,7 @@ import {
   type RegionId,
   type ContentService,
   type PlayOptions,
+  type Presence,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -224,6 +225,9 @@ export function regionAmbience(content: Pick<ContentService, 'region'>, id: Regi
   return cues.has(cue) ? cue : null;
 }
 
+/** Under a floor of rock, where the hum of the open sea does not come. */
+const apart: ReadonlySet<string> = new Set(['the_sounding']);
+
 const shores: ReadonlySet<string> = new Set([...beds.values()]);
 function coastal(cue: AudioCueId | null) {
   return cue !== null && shores.has(cue);
@@ -263,6 +267,10 @@ export class WebAudio implements AudioService, GameSystem {
   private readonly taken = new Map<AudioCueId, number>();
   private coast: Coast | undefined;
   private current: AudioHandle | null = null;
+  /** The region has a water of its own to be heard, and none of the open sea. */
+  private apart = false;
+  private places: (places: readonly Presence[], at: Vec3) => readonly Presence[] = (places) =>
+    places;
   private underwater = false;
   private readonly engines = new Map<keyof typeof voices, EngineVoice>();
   private readonly enginesHeard = new Set<string>();
@@ -297,6 +305,16 @@ export class WebAudio implements AudioService, GameSystem {
   attach(layer: SoundLayer, passage?: Passage) {
     this.layers.push(layer);
     if (passage) this.passage = passage;
+  }
+
+  /** Lets a place be several to the music, by where in it the explorer is. */
+  divide(places: (places: readonly Presence[], at: Vec3) => readonly Presence[]) {
+    this.places = places;
+  }
+
+  /** The music makes room, for so many seconds and down to so much of itself. */
+  duck(seconds: number, to: number) {
+    this.score?.makeRoom(seconds, to);
   }
 
   followSwimmers(members: readonly { readonly position: Vec3 }[]) {
@@ -361,6 +379,7 @@ export class WebAudio implements AudioService, GameSystem {
       }),
       bus.on('world:region-entered', ({ region }) => {
         this.setAmbience(regionAmbience(content, region));
+        this.shutOff(apart.has(region));
       }),
       bus.on('player:medium-changed', ({ medium, depth }) => {
         this.changeMedium(medium, depth);
@@ -540,7 +559,17 @@ export class WebAudio implements AudioService, GameSystem {
       this.ahead = this.ahead.slice(1);
   }
 
+  private shutOff(now: boolean): void {
+    if (now === this.apart) return;
+    this.apart = now;
+    if (now) {
+      this.current?.stop(3);
+      this.current = null;
+    } else if (this.underwater) this.startCurrent();
+  }
+
   private startCurrent(): void {
+    if (this.apart || this.current) return;
     const cue = audioCueId('water_current');
     this.current = this.start(cue, { loop: true }, this.ambience);
     const text = cues.get(cue)?.caption;
@@ -763,7 +792,9 @@ export class WebAudio implements AudioService, GameSystem {
       if (this.placeIn <= 0) {
         this.placeIn = 0.25;
         this.camera.position.toArray(this.position);
-        this.score.follow(this.services.world.presenceAt?.(this.position) ?? []);
+        this.score.follow(
+          this.places(this.services.world.presenceAt?.(this.position) ?? [], this.position),
+        );
       }
     }
     // The controller emits crossings only. Share a 4 Hz sample with the coastal mix.

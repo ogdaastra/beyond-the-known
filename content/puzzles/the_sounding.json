@@ -1,0 +1,10 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "puz_sounding_answer",
+    "region": "the_sounding",
+    "mechanism": "Four tuned bars hang out of order from a frame on the shelf over the second room, and sound once, twice, three and four times as high. Struck from the longest to the shortest they give the call that comes up out of the dark. A wrong one begins it again, and there is no hurry. The one that calls comes up to the shelf. No insight is checked.",
+    "explainedBy": ["ins_sounding_room_for_an_answer"],
+    "spoilerTier": 3
+  }
+]

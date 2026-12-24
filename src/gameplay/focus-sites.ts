@@ -49,6 +49,7 @@ const controls = new Map([
   [puzzleId('puz_fracture_seam_descent'), discoveryId('fracture_damper_descent_lock')],
   [puzzleId('puz_hollow_calibration_bridge'), discoveryId('hollow_calibration_bridge')],
   [puzzleId('puz_hollow_release_conduit'), discoveryId('hollow_release_conduit')],
+  [puzzleId('puz_sounding_answer'), discoveryId('sounding_answer_bars')],
 ]);
 /** The largest things of all are meant to be seen from the far end of the place they are in. */
 const sights = new Map<string, number>([
@@ -63,6 +64,7 @@ const open = new Set([
   'drowned_expanse',
   'the_fracture',
   'the_hollow',
+  'the_sounding',
 ]);
 
 /** Bind location data to focus without adding invisible walls or journal gates. */

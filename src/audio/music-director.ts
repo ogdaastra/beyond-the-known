@@ -56,6 +56,10 @@ const strains: Readonly<Record<Strain, number>> = {
 const save = z.object({ heard: z.array(z.string().max(60)).max(400) });
 type MusicSave = z.infer<typeof save>;
 
+/** Metres down at which each of the rooms under the trench begins, and the last of them. */
+const floors = [345, 452, 572] as const;
+const LAST = 680;
+
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
 /** How bad things are, from every sign of it at once. The worst one leads. */
@@ -263,6 +267,9 @@ export class MusicDirector implements GameSystem {
     if (far > 60) this.away += dt;
     if (situation.giant() < 42) this.see('giant');
     if (deep > 34) this.see('deep');
+    // Each great room under the sea floor, but for the last. Nothing is played there.
+    const floor = floors.findLast((level) => deep > level);
+    if (floor !== undefined && deep < LAST) this.see(`deep ${String(floor)}`);
     const open = !this.inside && !situation.aboard() && deep === 0;
     const clear = (sky?.cloud ?? 0) < 0.45 && (sky?.mist ?? 0) < 0.4 && !sky?.rain;
     // High up, in clear air, and stopped long enough to look.

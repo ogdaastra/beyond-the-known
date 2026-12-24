@@ -259,6 +259,22 @@ export const creatureHabitSchema = z.enum([
   'lofts',
   /** Very small, winged and lit. Comes to look at anybody who stands still. */
   'keeps_evening',
+  /** Swims nose to tail in one long string, and ties itself up while the water pulls. */
+  'threads_current',
+  /** Walks up falling sand, and holds on whenever that is drawn from under it. */
+  'climbs_sand',
+  /** Hangs under a forest in a herd, and pulls down the ends of it to eat. */
+  'browses_roof',
+  /** Buried under a lamp. Shuts on whoever stays beside it, once it has rattled at them. */
+  'lies_in_wait',
+  /** Armoured, and keeps to warm ground. Raises its plates, and only then runs at anybody. */
+  'guards_heat',
+  /** Stands on the skin of heavy water, and slides across it. */
+  'skates_brine',
+  /** Stands still on long legs, turned towards whatever is calling. */
+  'stands_in_ooze',
+  /** Enormous, the last of its kind, and calls on every beat of a long round. */
+  'calls_round',
 ]);
 export type CreatureHabit = z.infer<typeof creatureHabitSchema>;
 
@@ -506,7 +522,7 @@ export const itemEffectsSchema = z
     /** How slowly warmth is lost. 2 keeps it for twice as long. */
     insulation: factor,
     /** Metres of water added to what the suit is rated for. */
-    ratedMetres: z.number().positive().max(400),
+    ratedMetres: z.number().positive().max(1000),
     /** Turns aside this much of the harm from heat, fumes and pressure. */
     shielding: z.number().positive().max(1),
     /** How much of the wearer animals still hear and see. Lower is better. */
@@ -575,7 +591,8 @@ export const itemDefinitionSchema = z
     /** Used up from the pack. Each is a fraction of the full amount. */
     use: z
       .object({
-        breath: z.number().min(0).max(1),
+        /** What does not fit in the lungs at once is breathed after that, from what is in the hand. */
+        breath: z.number().min(0).max(4),
         charge: z.number().min(0).max(1),
         warmth: z.number().min(0).max(1),
         /** Condition of the explorer and the suit. */
@@ -727,6 +744,8 @@ export const moduleDefinitionSchema = z
     cell: z.number().min(0).max(500).default(0),
     /** Storage spaces it adds to its habitat. */
     spaces: z.number().int().min(0).max(40).default(0),
+    /** Metres of water that it can be set down in. */
+    depth: z.number().positive().max(1000).default(90),
     /** Works only this close to one kind of gathering site. */
     beside: z
       .object({ deposit: stableIdSchema, metres: z.number().positive().max(20) })

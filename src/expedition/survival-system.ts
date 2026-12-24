@@ -25,6 +25,8 @@ const DRY_SECONDS = 80;
 const VEIL_MS = 1300;
 const HELD_MS = 1500;
 const up: Vec3 = [0, 1, 0];
+/** Below this the only air is gas under a roof of rock, and the sea presses on it as hard as ever. */
+const PRESSED = -335;
 
 interface Registrar {
   register(
@@ -144,7 +146,8 @@ export class SurvivalSystem implements GameSystem {
     const sample = services.world.sampleWater(eye);
     const aboard = this.rescue.aboard();
     const inside = aboard || inCabin(eye) ? 'warm' : this.inside;
-    const depth = sample.submerged && !inside ? sample.depth : 0;
+    const pressed = y < PRESSED && sample.around;
+    const depth = inside ? 0 : pressed ? pressed : sample.submerged ? sample.depth : 0;
     this.wet = depth > 0 ? 1 : Math.max(0, this.wet - (dt / DRY_SECONDS) * (inside ? 6 : 1));
     this.roofIn -= dt;
     if (this.roofIn <= 0) {
@@ -159,6 +162,8 @@ export class SurvivalSystem implements GameSystem {
         const flat = Math.hypot(vx - x, vz - z);
         if (flat > reach) continue;
         const bed = services.world.heightAt(vx, vz);
+        // It warms the sea over it, and not whatever there is under that.
+        if (bed !== null && y < bed - 4) continue;
         // The plume rises, so being above it counts for less than being beside it.
         const metres = bed === null ? Infinity : Math.hypot(flat, Math.max(0, y - bed - 1) * 0.6);
         if (metres < vent) {
@@ -272,7 +277,15 @@ export class SurvivalSystem implements GameSystem {
     if (near || depth < rated - 8) this.warned.depth = near;
     if (strain !== this.last) {
       if (strain === 'pressure') this.say('Too deep. The suit is giving way.');
-      if (strain === 'heat') this.say('The water scalds. Back away from the vent.');
+      const { scald, brine } = survival.bath;
+      if (strain === 'heat')
+        this.say(
+          brine > scald
+            ? 'The brine burns through every seam. Get up out of it.'
+            : scald
+              ? 'The water scalds. Get out of it.'
+              : 'The water scalds. Back away from the vent.',
+        );
       this.last = strain;
     }
 
@@ -314,7 +327,8 @@ export class SurvivalSystem implements GameSystem {
         this.timer = window.setTimeout(done, ms);
       });
     veil.hidden = false;
-    veil.textContent = falls[strain];
+    const { scald, brine } = survival.bath;
+    veil.textContent = strain === 'heat' && brine > scald ? 'The brine has you.' : falls[strain];
     veil.dataset['still'] = String(rescue.still());
     requestAnimationFrame(() => veil.toggleAttribute('data-down', true));
     await wait(VEIL_MS);
