@@ -54,7 +54,24 @@ build from aboard: the shell, the works and the rooms, each with its own list of
 and S move a lever that stays where you leave it, and F keeps her on her course and at her depth while you
 get up and walk about. Her rooms have places that you can furnish yourself.
 
-Every key can be changed in the settings.
+An Xbox controller, or any other in the browser's standard layout, works for everything as well. Take it up
+and the words on the screen name its buttons. Touch the mouse and they name the keys again.
+
+| Controller | Does                         | Controller  | Does                       |
+| ---------- | ---------------------------- | ----------- | -------------------------- |
+| Left stick | Move, click it to run        | Right stick | Look, click it for outside |
+| A          | Jump, pull up, swim up       | B           | Crouch, dive               |
+| X          | Use, get in and out          | Y           | Lamp                       |
+| LT, held   | Scan                         | RT, held    | Use the receiver or tool   |
+| LB, held   | Check your bracelet          | RB, held    | Run motors quietly         |
+| D-pad up   | Use a supply                 | D-pad down  | Fit a power cell           |
+| D-pad left | Habitat builder              | D-pad right | Sound the horn             |
+| View       | Pack, Materials and Findings | Menu        | Pause and settings         |
+
+In a menu the D-pad moves about, A chooses, B goes back, LB and RB turn the pages of the wrist, and the
+right stick scrolls. Pressing A again on something that is chosen goes on to what can be done with it.
+
+Every key and button can be changed under Keybinds. Two buttons of a controller trade places.
 
 ## What it is roughly based on
 

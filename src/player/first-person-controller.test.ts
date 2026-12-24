@@ -59,7 +59,12 @@ function setup(options?: ControllerOptions, resize?: NonNullable<CharacterBody['
     },
     bus,
     physics: { createCharacter: () => body, raycast },
-    input: { isDown: (a) => held.has(a), wasPressed: (a) => pressed.has(a), lookDelta: () => look },
+    input: {
+      isDown: (a) => held.has(a),
+      amount: (a) => Number(held.has(a)),
+      wasPressed: (a) => pressed.has(a),
+      lookDelta: () => look,
+    },
   });
   function frame(steps = 1, alpha = 1) {
     for (let i = 0; i < steps; i++) controller.fixedUpdate(dt);

@@ -2,8 +2,10 @@ import { expect, it, vi } from 'vitest';
 import type { InputAction, InputService } from '../contracts';
 import { Settings } from './settings';
 
+const stick: [number, number] = [0, 0];
+
 function setup() {
-  const bindings = { move_forward: ['KeyW', 'ArrowUp'], pause: ['Escape'] } as Partial<
+  const bindings = { move_forward: ['KeyW', 'ArrowUp'], pause: ['Escape', 'PadMenu'] } as Partial<
     Record<InputAction, readonly string[]>
   >;
   const source: InputService = {
@@ -14,6 +16,9 @@ function setup() {
     isDown: () => false,
     wasPressed: () => false,
     lookDelta: () => [4, -2],
+    stickDelta: () => stick,
+    amount: () => 0,
+    device: 'keys',
     pointerLocked: false,
     requestPointerLock: vi.fn(),
   };
@@ -27,6 +32,24 @@ it('honours the OS preference and applies sensitivity and inversion to mouse loo
   settings.values.sensitivity = 1.5;
   settings.values.invertY = true;
   expect(settings.input.lookDelta()).toEqual([6, 3]);
+  stick.splice(0, 2, 10, 20);
+  settings.values.stickSpeed = 2;
+  expect(settings.input.lookDelta()).toEqual([26, -37]);
+  stick.fill(0);
+});
+
+it('gives the buttons of a controller to the keys of an older save', () => {
+  const settings = setup();
+  const provider = settings.provider(() => {});
+  const { bindings, ...rest } = provider.capture();
+  const [step] = provider.migrations.filter(({ from }) => from === 4);
+  const old = { ...rest, stickSpeed: undefined, bindings: { ...bindings, pause: ['KeyP'] } };
+  const now = provider.parse(step?.migrate(old));
+  expect(now.stickSpeed).toBe(1);
+  expect(now.bindings).toMatchObject({
+    pause: ['KeyP', 'PadMenu'],
+    move_forward: ['KeyW', 'ArrowUp'],
+  });
 });
 
 it('captures independent bindings and preferences and validates imports before applying', () => {

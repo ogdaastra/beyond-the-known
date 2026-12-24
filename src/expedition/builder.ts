@@ -23,6 +23,7 @@ import {
   type Vec3,
   type VehicleDefinition,
 } from '../contracts';
+import { keyName } from '../core';
 import { kneelingAtlas } from './atlas-view';
 import { Chips } from './chips';
 import { craftClass } from './crafts';
@@ -380,7 +381,7 @@ export class Builder implements GameSystem {
   }
 
   private key(action: 'interact' | 'scan' | 'build'): string {
-    return this.services?.input.bindings()[action][0]?.replace(/^Key(?=[A-Z]$)/, '') ?? '';
+    return this.services ? keyName(this.services.input, action) : '';
   }
 
   private say(line: string, note: string, keys: string, blocked: boolean): void {

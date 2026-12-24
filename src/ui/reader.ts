@@ -8,6 +8,7 @@ import {
   type Unsubscribe,
 } from '../contracts';
 import type { RevelationStaging } from '../contracts';
+import { codeName } from '../core';
 import './reader.css';
 
 type Kind = 'read' | 'listen' | 'witness';
@@ -105,6 +106,8 @@ export function storyReader(
       let byHand = false;
       const canRead = () =>
         !Object.values(input.bindings()).some((codes) => codes.includes('KeyR'));
+      /** A pad turns it with one of the shoulder buttons (src/ui/pad-menu.ts). */
+      const turnKey = () => (input.device === 'pad' ? codeName('PadRB') : 'R');
       // CSS flows a tall passage into columns at line boundaries. Only the
       // current column is in view. The footer and the motif stay in place.
       const columns = () => Math.max(1, Math.round(sheet.scrollWidth / (sheet.clientWidth || 1)));
@@ -116,7 +119,8 @@ export function storyReader(
         const more = column + 1 < count || page + 1 < pages.length;
         const position =
           count > 1 ? `Part ${column + 1}/${count}` : `${page + 1} / ${pages.length}`;
-        keys.textContent = position + (canRead() ? (more ? ' · R next' : ' · R close') : '');
+        keys.textContent =
+          position + (canRead() ? ` · ${turnKey()} ${more ? 'next' : 'close'}` : '');
       };
       const rest = () => {
         window.clearTimeout(timer);

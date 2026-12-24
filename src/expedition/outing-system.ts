@@ -5,6 +5,7 @@ import {
   type GameSystem,
   type Unsubscribe,
 } from '../contracts';
+import { keyName } from '../core';
 import { aimOf, nextStep, type Lead, type Sight } from './aims';
 import type { Expedition } from './expedition';
 import {
@@ -339,7 +340,7 @@ export class OutingSystem implements GameSystem {
     const aim = aimOf(outing.trip.aim);
     const { step, done } = nextStep(aim, sight);
     const key = `${aim.id}:${String(outing.trip.number)}:${step.title}:${String(outing.missing().length === 0)}`;
-    const [open = ''] = services.input.bindings().inventory;
+    const open = keyName(services.input, 'inventory');
     this.lead = step.lead?.(sight) ?? null;
     this.complete = done >= aim.steps.length - 1;
     // Enough has happened for one day, whether or not the way they follow is done with.
@@ -351,7 +352,7 @@ export class OutingSystem implements GameSystem {
         : '') +
         step.say(sight) +
         (outing.trip.number === 1 && done === 0 && !outing.started
-          ? ` Press ${open.replace(/^Key/, '')} for other ways to go about it.`
+          ? ` Press ${open} for other ways to go about it.`
           : ''),
     ];
     if (always || key !== this.shown) {

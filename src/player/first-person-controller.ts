@@ -18,7 +18,7 @@ import { Tow, type HandDrive } from './tow';
 
 interface PlayerServices {
   clock: Pick<GameServices['clock'], 'frame' | 'paused'>;
-  input: Pick<GameServices['input'], 'lookDelta' | 'isDown' | 'wasPressed'>;
+  input: Pick<GameServices['input'], 'lookDelta' | 'isDown' | 'amount' | 'wasPressed'>;
   world: Pick<GameServices['world'], 'spawnPoint' | 'setFocus' | 'heightAt' | 'sampleWater'>;
   physics: Pick<GameServices['physics'], 'createCharacter'> &
     Partial<Pick<GameServices['physics'], 'raycast'>>;
@@ -532,8 +532,8 @@ export class FirstPersonController implements GameSystem {
       if (body.trySetHeight?.(height) ?? true) this.crouch = this.wantsCrouch;
     }
     const { input } = services;
-    const forward = Number(input.isDown('move_forward')) - Number(input.isDown('move_back'));
-    const right = Number(input.isDown('move_right')) - Number(input.isDown('move_left'));
+    const forward = input.amount('move_forward') - input.amount('move_back');
+    const right = input.amount('move_right') - input.amount('move_left');
     const running = this.sprint && !this.crouch && (forward !== 0 || right !== 0);
     const speed = swimming
       ? SWIM_SPEED * (this.suit?.swimSpeed ?? 1)
@@ -542,7 +542,7 @@ export class FirstPersonController implements GameSystem {
         : running
           ? 6 * (this.suit?.runSpeed ?? 1)
           : 3.4;
-    const distance = (speed * dt) / (forward && right ? Math.SQRT2 : 1);
+    const distance = (speed * dt) / Math.max(1, Math.hypot(forward, right));
     const sin = Math.sin(this.yaw),
       cos = Math.cos(this.yaw);
     const reach = forward > 0 && !this.crouch && input.isDown('jump');
@@ -745,8 +745,8 @@ export class FirstPersonController implements GameSystem {
   private carry(services: PlayerServices, body: CharacterBody, ride: Ride, dt: number): void {
     const { input } = services;
     const stride = {
-      forward: Number(input.isDown('move_forward')) - Number(input.isDown('move_back')),
-      right: Number(input.isDown('move_right')) - Number(input.isDown('move_left')),
+      forward: input.amount('move_forward') - input.amount('move_back'),
+      right: input.amount('move_right') - input.amount('move_left'),
       jump: this.jumpBuffer > 0,
       crouch: this.wantsCrouch,
     };

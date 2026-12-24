@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { onPad } from '../core';
 import type {
   GameServices,
   InputAction,
@@ -9,6 +10,8 @@ import type {
 
 const preferences = z.object({
   sensitivity: z.number().min(0.1).max(3),
+  /** How fast the stick of a controller turns the view. */
+  stickSpeed: z.number().min(0.1).max(3).default(1),
   invertY: z.boolean(),
   preset: z.enum(['low', 'medium', 'high']).default('medium'),
   fov: z.number().int().min(50).max(100),
@@ -60,6 +63,7 @@ const makeRoom = (data: unknown) => {
 export function defaultPreferences(reducedMotion: boolean, diagnostics = false): Preferences {
   return {
     sensitivity: 1,
+    stickSpeed: 1,
     invertY: false,
     preset: 'medium',
     fov: 70,
@@ -96,6 +100,7 @@ export class Settings {
     this.values = { ...this.defaults };
     this.input = {
       isDown: (action) => input.isDown(action),
+      amount: (action) => input.amount(action),
       wasPressed: (action) => input.wasPressed(action),
       get pointerLocked() {
         return input.pointerLocked;
@@ -109,9 +114,15 @@ export class Settings {
       },
       lookDelta: (): Vec2 => {
         const delta = input.lookDelta();
-        const { sensitivity, invertY } = this.values;
-        if (sensitivity === 1 && !invertY) return delta;
-        return [delta[0] * sensitivity, delta[1] * sensitivity * (invertY ? -1 : 1)];
+        const stick = input.stickDelta();
+        const { sensitivity, stickSpeed, invertY } = this.values;
+        const x = delta[0] * sensitivity + stick[0] * stickSpeed;
+        const y = delta[1] * sensitivity + stick[1] * stickSpeed;
+        return [x, invertY ? -y : y];
+      },
+      stickDelta: () => input.stickDelta(),
+      get device() {
+        return input.device;
       },
     };
   }
@@ -120,14 +131,28 @@ export class Settings {
     for (const action of this.actions) this.input.rebind(action, this.initial[action]);
   }
 
+  /** Saves from before there were controllers have no buttons in them. */
+  private readonly addPad = (data: unknown) => {
+    const { bindings, ...rest } = data as { bindings?: Record<string, readonly string[]> };
+    if (!bindings) return data;
+    const next = { ...bindings };
+    for (const action of this.actions) {
+      const codes = next[action];
+      const pad = this.initial[action].filter(onPad);
+      if (codes && !codes.some(onPad)) next[action] = [...codes.slice(0, 8 - pad.length), ...pad];
+    }
+    return { ...rest, bindings: next };
+  };
+
   provider(onRestore: () => void): SaveSectionProvider<SettingsSave> {
     return {
       key: 'settings',
-      version: 4,
+      version: 5,
       migrations: [
         { from: 1, migrate: quieten },
         { from: 2, migrate: quieten },
         { from: 3, migrate: makeRoom },
+        { from: 4, migrate: this.addPad },
       ],
       capture: () => ({ ...this.values, bindings: structuredClone(this.input.bindings()) }),
       parse: (data) => section.parse(data),

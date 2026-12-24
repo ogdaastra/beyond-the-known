@@ -441,15 +441,27 @@ export type InputAction =
   | 'pause'
   | 'debug_menu';
 
+/** What the explorer has their hands on: the keyboard and mouse, or a controller. */
+export type InputDevice = 'keys' | 'pad';
+
 export interface InputService {
   isDown(action: InputAction): boolean;
+  /** How far it is pressed, from 0 to 1. A key is all or nothing. The stick of a pad is not. */
+  amount(action: InputAction): number;
   /** True only on the frame the action was pressed. */
   wasPressed(action: InputAction): boolean;
   /** Mouse look delta accumulated since the last frame, in pixels. */
   lookDelta(): Vec2;
+  /** The same from the stick of a pad. `lookDelta` of the game's own input already has it. */
+  stickDelta(): Vec2;
+  /** Whichever was used last. `keyName` in src/core says what to press on it. */
+  readonly device: InputDevice;
   readonly pointerLocked: boolean;
   requestPointerLock(): void;
-  /** Keyboard `KeyboardEvent.code` values bound to each action (rebindable for accessibility). */
+  /**
+   * Keyboard `KeyboardEvent.code` values bound to each action (rebindable for accessibility), and
+   * the buttons of a controller, which are codes such as `PadA`. The left stick always moves.
+   */
   bindings(): Readonly<Record<InputAction, readonly string[]>>;
   rebind(action: InputAction, codes: readonly string[]): void;
 }

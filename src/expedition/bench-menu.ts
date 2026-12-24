@@ -6,6 +6,7 @@ import {
   type RecipeDefinition,
   type Unsubscribe,
 } from '../contracts';
+import { keyName } from '../core';
 import { el } from './el';
 import type { Bench, Expedition } from './expedition';
 import { hologram } from './hologram';
@@ -425,10 +426,10 @@ export class BenchMenu implements GameSystem {
       // Nothing was held back while the machine ran, so a cancelled job costs nothing.
       const done = kit.fabricate(recipe, bench);
       const made = kit.items.get(recipe.result.item);
-      const [build] = services.input.bindings().build;
+      const build = keyName(services.input, 'build');
       const next =
         made?.equipment?.effects.buildMetres && build
-          ? ` Press ${build.replace(/^Key/, '')} anywhere to build with it.`
+          ? ` Press ${build} anywhere to build with it.`
           : '';
       this.say(
         done ? `${kit.name(recipe.result.item)} made.${next}` : 'The job could not finish.',
