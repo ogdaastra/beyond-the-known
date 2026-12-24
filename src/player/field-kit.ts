@@ -46,28 +46,6 @@ class Panels {
   }
 }
 
-function glove(grip: boolean, material: MeshLambertMaterial) {
-  const p = new Panels();
-  p.ring(cloth, 0.228, 0.062, 0.082, 0.104);
-  p.ring(shell, 0.145, 0.064, 0.072, 0.091);
-  p.ring(stripe, 0.156, 0.07, 0.072, 0.021);
-  p.ring(seal, 0.084, 0.059, 0.065, 0.033);
-  p.ring(light, 0.076, 0.062, 0.063, 0.005);
-  p.ring(seal, 0.047, 0.049, 0.052, 0.048);
-  p.panel(seal, 0, 0, 0, 0.074, 0.099, 0.096);
-  p.panel(cloth, 0.034, 0, 0, 0.019, 0.083, 0.076);
-  p.panel(shell, 0.044, 0.006, 0, 0.009, 0.049, 0.042);
-  for (let i = 0; i < 4; i++) {
-    const y = 0.034 - 0.022 * i;
-    const length = grip ? 0.043 : 0.072 - i * 0.006;
-    p.panel(cloth, 0.016, y, -0.037 - length / 2, 0.042, 0.021, length);
-    p.panel(seal, grip ? -0.011 : 0.002, y, -0.035 - length, grip ? 0.072 : 0.033, 0.02, 0.036);
-  }
-  p.panel(cloth, -0.036, 0.032, -0.019, 0.034, 0.038, 0.085, -0.45);
-  p.panel(seal, -0.045, 0.047, -0.055, 0.03, 0.032, 0.04);
-  return p.finish(grip ? 'grip' : 'open-glove', material);
-}
-
 function tool(receiver: boolean, material: MeshLambertMaterial) {
   const p = new Panels();
   p.panel(seal, 0, -0.069, -0.067, 0.052, 0.04, 0.058);
@@ -106,16 +84,11 @@ export function makeFieldKit() {
   });
   const root = new Group(),
     hands = new Group(),
-    right = new Group(),
     body = new Group();
   root.name = 'first-person-kit';
   root.add(hands, body);
-  const left = glove(false, material);
-  left.scale.x = -1;
   const scanner = tool(false, material),
     receiver = tool(true, material);
-  right.add(glove(true, material), scanner, receiver);
-  hands.add(left, right);
   const vest = new Panels();
   vest.panel(cloth, 0, -0.57, 0.249, 0.35, 0.54, 0.22);
   vest.panel(seal, 0, -0.39, 0.14, 0.32, 0.18, 0.05);
@@ -128,33 +101,18 @@ export function makeFieldKit() {
     vest.panel(cloth, side * 0.14, -0.71, 0.077, 0.107, 0.144, 0.078);
   }
   body.add(vest.finish('suit', material));
-  const leg = (side: number) => {
-    const p = new Panels();
-    p.panel(cloth, 0, -0.36, 0, 0.171, 0.72, 0.176);
-    p.panel(shell, 0, -0.415, -0.08, 0.151, 0.156, 0.056);
-    p.panel(seal, 0, -0.74, -0.049, 0.174, 0.181, 0.304);
-    p.panel(stripe, 0, -0.689, -0.137, 0.16, 0.024, 0.063);
-    const mesh = p.finish('leg', material);
-    mesh.position.set(side * 0.113, -0.785, 0.113);
-    body.add(mesh);
-    return mesh;
-  };
-  const leftLeg = leg(-1),
-    rightLeg = leg(1);
   return {
     root,
     hands,
-    left,
-    right,
     scanner,
     receiver,
     body,
-    leftLeg,
-    rightLeg,
+    material,
     dispose() {
-      root.traverse((child) => {
-        if (child instanceof Mesh) (child as Mesh).geometry.dispose();
-      });
+      for (const one of [root, scanner, receiver])
+        one.traverse((child) => {
+          if (child instanceof Mesh) (child as Mesh).geometry.dispose();
+        });
       material.dispose();
     },
   };

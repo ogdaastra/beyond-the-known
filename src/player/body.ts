@@ -1,0 +1,227 @@
+import { Vector3 } from 'three';
+import type { MovementMode, Vec2, Vec3 } from '../contracts';
+import { LAP, type PlayerMotion } from './momentum';
+import { Respiration, type Lungs } from './respiration';
+import { clamp, ease, Spring, turnTo } from './springs';
+import { kickOf, pullOf } from './strokes';
+
+/** What the body is doing. The hands, the legs, the eyes, the glass and the sounds all follow it. */
+export interface BodyMotion {
+  mode: MovementMode;
+  /** Steps in pairs: a right foot lands at every whole turn, and a left one halfway. */
+  gait: number;
+  /** How much of a step to show, and how much of that is running. From 0 to 1. */
+  pace: number;
+  run: number;
+  /** Feet that have come down, and strokes that have caught the water, since the start. */
+  steps: number;
+  pulls: number;
+  /** Metres a second, and the part of that which is upward. */
+  speed: number;
+  rise: number;
+  /** Fullness of the chest and air on its way out, from 0 to 1. */
+  fill: number;
+  out: number;
+  effort: number;
+  /** How much they are in the water, and how much of a stroke to show. */
+  wet: number;
+  stroke: number;
+  /** Strokes swum, and how hard the arms and the legs push at this moment. */
+  turn: number;
+  pull: number;
+  kick: number;
+  /** The way that they swim, as they see it: right, up and ahead. At most 1 long. */
+  readonly way: [number, number, number];
+  /** How fast they look round, in radians a second. */
+  spin: number;
+  nod: number;
+  climb: number;
+  /** Holds climbed, in pairs like the steps, and hands that have come down on one. */
+  grip: number;
+  holds: number;
+  /** Metres a second to the right, as they see it. */
+  aside: number;
+  /** Speed of the last landing, in metres a second, for the frame it happens in. */
+  landed: number;
+  /** A tool striking home, for the frame it happens in. */
+  struck: boolean;
+  /** How far a hand is stretched out to something, from 0 to 1. */
+  reach: number;
+  /** Where a glove is on the glass, in screen units from -1 to 1. */
+  wipe: Vec2 | null;
+  /** Set by the glass when it can no longer be seen through. */
+  fogged: boolean;
+}
+
+/** Metres from one foot to the next at this many metres a second. */
+export const stepAt = (speed: number): number => 0.62 + 0.2 * Math.min(speed, 7);
+
+export interface Moment {
+  readonly dt: number;
+  readonly still: boolean;
+  readonly mode: MovementMode;
+  /** Their eyes, in a room that carries them as if it stood still. */
+  readonly at: Vec3;
+  /** How far their feet are up in the world. */
+  readonly foot: number;
+  readonly yaw: number;
+  readonly pitch: number;
+  readonly labour: number;
+  /** Motors do the work of the arms. */
+  readonly towed: number;
+  readonly own: PlayerMotion | null;
+  readonly lungs: Lungs | null;
+}
+
+export class Body {
+  readonly motion: BodyMotion = {
+    mode: 'walking',
+    gait: 0.3,
+    pace: 0,
+    run: 0,
+    steps: 0,
+    pulls: 0,
+    speed: 0,
+    rise: 0,
+    fill: 0.5,
+    out: 0,
+    effort: 0,
+    wet: 0,
+    stroke: 0,
+    turn: 0.72,
+    pull: 0,
+    kick: 0,
+    way: [0, 0, 0],
+    spin: 0,
+    nod: 0,
+    climb: 0,
+    grip: 0,
+    holds: 0,
+    aside: 0,
+    landed: 0,
+    struck: false,
+    reach: 0,
+    wipe: null,
+    fogged: false,
+  };
+  private readonly breathing = new Respiration();
+  private readonly last: [number, number, number] = [0, 0, 0];
+  private yaw = 0;
+  private pitch = 0;
+  private known = false;
+  private readonly way = new Vector3();
+  private fall = 0;
+  private stood = 0;
+  private caught = 0;
+  private readonly spin = new Spring();
+  private readonly nod = new Spring();
+  /** Metres covered since the last frame, unless they were put down somewhere else. */
+  moved = 0;
+  /** The way that they go over the ground, in metres a second. */
+  readonly course = new Vector3();
+
+  /** Whatever comes next does not follow from what was. */
+  forget(): void {
+    this.known = false;
+    this.fall = 0;
+  }
+
+  update({ dt, still, mode, at, foot, yaw, pitch, labour, towed, own, lungs }: Moment): void {
+    const { motion, last } = this;
+    if (dt <= 0) return;
+    const [dx, dy, dz] = [at[0] - last[0], at[1] - last[1], at[2] - last[2]];
+    const far = Math.hypot(dx, dy, dz);
+    // Nobody moves a metre in a frame, except by being put down somewhere else.
+    const known = this.known && far < 1;
+    this.moved = known ? far : 0;
+    const flat = known ? Math.hypot(dx, dz) : 0;
+    const swims = mode === 'swimming' || mode === 'diving';
+    const climbs = mode === 'climbing';
+    const walks = mode === 'walking' || mode === 'running' || mode === 'crouching';
+    const rise = known ? dy / dt : 0;
+
+    motion.landed = 0;
+    if (motion.mode === 'airborne' && walks) motion.landed = -this.fall;
+    this.fall = mode === 'airborne' ? Math.min(this.fall, rise) : 0;
+    motion.mode = mode;
+    motion.speed = this.moved / dt;
+    motion.rise += (rise - motion.rise) * ease(dt, 16);
+    motion.spin = this.spin.step(dt, known ? turnTo(this.yaw, yaw) / dt : 0, 22);
+    motion.nod = this.nod.step(dt, known ? (pitch - this.pitch) / dt : 0, 22);
+
+    // Feet. A step gets longer with speed, so running is not only walking in a hurry.
+    const level = flat / dt;
+    if (known) this.course.lerp(this.way.set(dx / dt, 0, dz / dt), ease(dt, 14));
+    const going = walks && level > 0.12;
+    motion.pace += (Number(going && !still) - motion.pace) * (still ? 1 : ease(dt, 9));
+    const running = mode === 'running' ? 1 : clamp((level - 4) / 2, 0, 1);
+    motion.run += ((going ? running : 0) - motion.run) * ease(dt, 6);
+    if (going) {
+      // The first foot comes down soon after they set off.
+      if (this.stood > 0.25) motion.gait = Math.floor(motion.gait * 2) / 2 + 0.28;
+      this.stood = 0;
+      const before = Math.floor(motion.gait * 2);
+      motion.gait += flat / (2 * stepAt(level));
+      motion.steps += Math.floor(motion.gait * 2) - before;
+    } else this.stood += dt;
+
+    // Arms and legs in the water.
+    const wish = own?.wish ?? ([0, 0, 0] as const);
+    const hard = swims ? Math.min(1, Math.hypot(...wish)) * (1 - clamp(towed, 0, 1)) : 0;
+    motion.wet += (Number(swims) - motion.wet) * (still ? 1 : ease(dt, 5));
+    motion.stroke +=
+      (Number(hard > 0.02 && !still) - motion.stroke) *
+      (still ? 1 : ease(dt, hard > 0.02 ? 7 : 3.2));
+    motion.turn = own?.turn ?? motion.turn;
+    motion.pull = motion.stroke * pullOf(motion.turn);
+    motion.kick = motion.stroke * kickOf(motion.turn);
+    const caught = Math.floor(motion.turn - 0.4);
+    if (hard > 0.02 && caught > this.caught) motion.pulls++;
+    this.caught = caught;
+    if (hard > 0.02) {
+      const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
+      const k = ease(dt, 6);
+      const { way } = motion;
+      way[0] += (wish[0] * cos - wish[2] * sin - way[0]) * k;
+      way[1] += (wish[1] - way[1]) * k;
+      way[2] += (-wish[0] * sin - wish[2] * cos - way[2]) * k;
+    }
+    motion.aside = this.course.x * Math.cos(yaw) - this.course.z * Math.sin(yaw);
+    const held = Math.floor(motion.grip * 2);
+    motion.grip = foot / LAP;
+    if (climbs && known) motion.holds += Math.abs(Math.floor(motion.grip * 2) - held);
+    motion.climb += (Number(climbs && !still) - motion.climb) * (still ? 1 : ease(dt, 11));
+
+    const work =
+      mode === 'running'
+        ? 1
+        : climbs
+          ? 0.85
+          : swims
+            ? 0.7 * hard
+            : 0.55 * labour + (going ? 0.12 : 0);
+    this.breathing.advance(dt, work, lungs);
+    motion.fill = this.breathing.fill;
+    motion.out = this.breathing.out;
+    motion.effort = this.breathing.effort;
+
+    last[0] = at[0];
+    last[1] = at[1];
+    last[2] = at[2];
+    this.yaw = yaw;
+    this.pitch = pitch;
+    this.known = true;
+  }
+
+  /** Sat in a vehicle, which does all the moving. */
+  ride(): void {
+    const { motion } = this;
+    motion.mode = 'piloting';
+    motion.speed = motion.rise = motion.landed = motion.stroke = motion.pull = motion.kick = 0;
+    motion.pace = motion.climb = motion.spin = motion.nod = motion.reach = motion.wet = 0;
+    motion.aside = 0;
+    motion.struck = false;
+    motion.wipe = null;
+    this.forget();
+  }
+}

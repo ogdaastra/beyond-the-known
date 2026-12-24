@@ -3,6 +3,8 @@ import { expect, showPicture, test, type Page } from './play';
 import type { Vec3 } from '../../src/contracts';
 import { enter, face, outfit, pass, prompt, save, type Host } from './field';
 
+test.use({ picture: 'sometimes' });
+
 const notices = (page: Page) => page.locator('.hud-notifications');
 const sky = (page: Page) =>
   page.evaluate(() => {
@@ -86,47 +88,49 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
 });
 
-test('the sun goes down, the stars come out, and the hour is kept in the save', async ({
-  page,
-}) => {
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await enter(page);
-  expect(await sky(page)).toMatchObject({ phase: 'day', weather: 'clear', rain: 0 });
-  expect(await drawn(page, 'stars')).toBe(false);
-  await face(page, [16, 8.1, 80], [0, 18, 20]);
-  const day = await above(page);
+test(
+  'the sun goes down, the stars come out, and the hour is kept in the save',
+  { tag: '@long' },
+  async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await enter(page);
+    expect(await sky(page)).toMatchObject({ phase: 'day', weather: 'clear', rain: 0 });
+    expect(await drawn(page, 'stars')).toBe(false);
+    await face(page, [16, 8.1, 80], [0, 18, 20]);
+    const day = await above(page);
 
-  // A few seconds before the light starts to go, and then with the game's own clock.
-  await outfit(page, {}, 910);
-  const before = await sky(page);
-  await expect(notices(page)).toContainText('The light is going.', { timeout: 180000 });
-  const dusk = await sky(page);
-  expect(dusk.phase).toBe('dusk');
-  expect(dusk.height).toBeLessThan(before.height);
-  await face(page, [16, 8.1, 80], [0, 18, 20]);
-  const evening = await above(page);
-  // Warmer than the day, before it is any darker than it has to be.
-  expect(evening[0] / evening[2]).toBeGreaterThan(day[0] / day[2]);
+    // A few seconds before the light starts to go, and then with the game's own clock.
+    await outfit(page, {}, 910);
+    const before = await sky(page);
+    await expect(notices(page)).toContainText('The light is going.', { timeout: 180000 });
+    const dusk = await sky(page);
+    expect(dusk.phase).toBe('dusk');
+    expect(dusk.height).toBeLessThan(before.height);
+    await face(page, [16, 8.1, 80], [0, 18, 20]);
+    const evening = await above(page);
+    // Warmer than the day, before it is any darker than it has to be.
+    expect(evening[0] / evening[2]).toBeGreaterThan(day[0] / day[2]);
 
-  await outfit(page, {}, 1230);
-  await expect.poll(() => drawn(page, 'stars')).toBe(true);
-  expect(await sky(page)).toMatchObject({ phase: 'night', daylight: 0 });
-  await face(page, [16, 8.1, 80], [0, 18, 20]);
-  const night = await above(page);
-  expect(bright(night)).toBeLessThan(bright(day) * 0.6);
-  // Dark, and still possible to see by.
-  expect(bright(night)).toBeGreaterThan(18);
+    await outfit(page, {}, 1230);
+    await expect.poll(() => drawn(page, 'stars')).toBe(true);
+    expect(await sky(page)).toMatchObject({ phase: 'night', daylight: 0 });
+    await face(page, [16, 8.1, 80], [0, 18, 20]);
+    const night = await above(page);
+    expect(bright(night)).toBeLessThan(bright(day) * 0.6);
+    // Dark, and still possible to see by.
+    expect(bright(night)).toBeGreaterThan(18);
 
-  await save(page);
-  const left = (await sky(page)).seconds;
-  await enter(page);
-  const back = await sky(page);
-  expect(back.phase).toBe('night');
-  expect(back.seconds).toBeGreaterThan(left - 1);
-  expect(back.seconds).toBeLessThan(left + 30);
-  expect(errors).toEqual([]);
-});
+    await save(page);
+    const left = (await sky(page)).seconds;
+    await enter(page);
+    const back = await sky(page);
+    expect(back.phase).toBe('night');
+    expect(back.seconds).toBeGreaterThan(left - 1);
+    expect(back.seconds).toBeLessThan(left + 30);
+    expect(errors).toEqual([]);
+  },
+);
 
 test('rain is seen coming, falls, and stays outside', async ({ page }) => {
   const errors: string[] = [];

@@ -1,0 +1,269 @@
+import type { MeshLambertMaterial, Object3D } from 'three';
+import { Color } from 'three';
+import {
+  audioCueId,
+  type GameEventMap,
+  type GameServices,
+  type Strain,
+  type Unsubscribe,
+} from '../contracts';
+import { Bracelet, Fall, type BraceletView, type Picture } from './bracelet';
+import { housing } from './instruments';
+import { clamp } from './springs';
+import { degrees } from './tool-screens';
+
+export type WristServices = {
+  render: Pick<GameServices['render'], 'camera'>;
+  clock: Pick<GameServices['clock'], 'paused' | 'elapsed'>;
+  input: Pick<GameServices['input'], 'isDown'> & Partial<Pick<GameServices['input'], 'bindings'>>;
+} & Partial<Pick<GameServices, 'bus' | 'survival'>>;
+
+const strains: Record<Strain, string> = {
+  cold: 'TOO COLD',
+  heat: 'TOO HOT',
+  pressure: 'TOO DEEP',
+  air: 'NO AIR',
+  hunger: 'NO FOOD',
+  thirst: 'NO WATER',
+};
+/** Seconds that the wrist takes to come up, and that it stays up for by itself. */
+const TURN = 0.24;
+const LOOK = 2.4;
+/** Metres short of the suit's limit at which the depth reading starts to show it. */
+const LIMIT_SHOWN = 6;
+const fronts = { overcast: 'CLOUD', rain: 'RAIN', storm: 'STORM', mist: 'MIST', clear: 'CLEAR' };
+const points = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
+
+const WARNING = audioCueId('wrist_low');
+/** What the light of the picture does to the glove under it. */
+const GLOW = new Color(0x2fd9c8);
+
+/** What the bracelet knows, when it comes up to be read, and what it says then. */
+export class Wrist {
+  private readonly unit: Bracelet;
+  private readonly off: Unsubscribe[] = [];
+  private wet = false;
+  private depth = 0;
+  private air = 1;
+  private gasping = false;
+  private news: { text: string; until: number } | null = null;
+  private strain: Strain | null = null;
+  private vessel: GameEventMap['vehicle:instruments'] = null;
+  private motor: number | null = null;
+  /** How far the wrist is up, from 0 to 1, and how flat it lies there. */
+  raise = 0;
+  level = 0;
+  /** Seconds that the wrist still stays up by itself, and until when it may start to. */
+  private looking = 0;
+  private wanted = -Infinity;
+  private buzzing = false;
+  /** They have found the key for it. Until then it says which one that is. */
+  private practised = false;
+  private polled = -1;
+  private loaded = -Infinity;
+  private readonly falls = {
+    condition: new Fall([0.5, 0.25]),
+    warmth: new Fall([0.35]),
+    food: new Fall([0.2]),
+    water: new Fall([0.2]),
+    hull: new Fall([0.3]),
+    charge: new Fall([0.2]),
+  };
+
+  constructor(
+    cuff: Object3D,
+    private readonly services: WristServices,
+    private readonly picture: () => Picture | null,
+    private readonly clockFace: () => string | null,
+    /** What the unit is made of, and the arm that it is on. */
+    private readonly material: MeshLambertMaterial,
+    private readonly sleeve: MeshLambertMaterial,
+  ) {
+    this.unit = new Bracelet(housing(), material);
+    cuff.add(this.unit.root);
+    this.listen();
+  }
+
+  private listen(): void {
+    const { bus, clock } = this.services;
+    if (!bus) return;
+    this.off.push(
+      bus.on('player:medium-changed', ({ medium, depth, around }) => {
+        this.wet = medium === 'water' && around === undefined;
+        this.depth = this.wet ? depth : 0;
+      }),
+      bus.on('player:dive-changed', ({ depth, breath, phase }) => {
+        this.depth = depth;
+        this.air = breath;
+        const gasping = phase === 'low' || phase === 'ascending';
+        if (gasping && !this.gasping) this.warn();
+        this.gasping = gasping;
+      }),
+      bus.on('vehicle:instruments', (now) => {
+        // Getting into something that is worn already is no news.
+        const before = this.vessel;
+        this.vessel = now;
+        for (const kind of ['hull', 'charge'] as const) {
+          const level = now?.[kind] ?? 1;
+          if (!before || !now) this.falls[kind].settle(level);
+          else if (this.falls[kind].passed(level)) this.warn();
+        }
+      }),
+      bus.on('drive:changed', ({ charge, state }) => {
+        this.motor = state === 'stowed' ? null : charge;
+      }),
+      bus.on('survival:changed', (now) => {
+        let low = !!now.strain && now.strain !== this.strain;
+        this.strain = now.strain;
+        for (const kind of ['condition', 'warmth', 'food', 'water'] as const)
+          if (this.falls[kind].passed(now[kind])) low = true;
+        if (low) this.warn();
+      }),
+      bus.on('weather:changed', ({ weather, stage, from: [x, z] }) => {
+        if (stage === 'arrived') {
+          this.news = null;
+          return;
+        }
+        const turn = Math.round((Math.atan2(x, -z) / (2 * Math.PI)) * 8 + 8) % 8;
+        this.news = {
+          text: `${fronts[weather]} ${points[turn] ?? 'N'}`,
+          until: clock.elapsed + 160,
+        };
+        this.glance();
+      }),
+      bus.on('save:loaded', () => {
+        this.loaded = clock.elapsed;
+        this.news = null;
+        this.looking = this.raise = 0;
+        this.wanted = -Infinity;
+        this.buzzing = false;
+      }),
+    );
+  }
+
+  /** Bring the wrist up to be read for a moment, once the hand is free. */
+  glance(): void {
+    this.wanted = this.services.clock.elapsed + 6;
+  }
+  /** Something is running low. It buzzes, and it comes up by itself. */
+  private warn(): void {
+    // A save can be loaded with little left of everything, and that is no news.
+    if (this.services.clock.elapsed - this.loaded < 1.5) return;
+    this.buzzing = true;
+    this.glance();
+  }
+
+  /**
+   * Turn the wrist to the face, or lay it out under a picture. That can be up while the world stands
+   * still, so this runs on `real` seconds. `free` is for the times that it comes up by itself.
+   */
+  update(real: number, free: boolean, still: boolean): void {
+    const { bus, clock, input } = this.services;
+    if (this.buzzing) bus?.emit('audio:cue', { cue: WARNING, position: null });
+    this.buzzing = false;
+    const picture = this.picture();
+    const held = !clock.paused && input.isDown('glance');
+    if (held) this.practised = true;
+    if (!clock.paused) {
+      if (this.wanted > clock.elapsed && free) {
+        this.looking = LOOK;
+        this.wanted = -Infinity;
+      }
+      this.looking = Math.max(0, this.looking - real);
+    }
+    const up = !!picture || held || this.looking > 0;
+    const step = still ? 1 : real / TURN;
+    // It goes down the way that it is, and not by way of the other pose.
+    if (up) {
+      const flat = Number(!!picture);
+      if (this.raise === 0) this.level = flat;
+      else this.level += clamp(flat - this.level, -step, step);
+    }
+    this.raise = clamp(this.raise + (up ? step : -step), 0, 1);
+    this.unit.update(real, picture, still);
+    this.sleeve.emissive.copy(this.material.emissive).lerp(GLOW, 0.08 * this.unit.glow);
+
+    // Four pictures a second.
+    const now = clock.elapsed;
+    if (now < this.polled + 0.25 && this.polled <= now && this.polled >= 0) return;
+    this.polled = now;
+    if (this.news && now > this.news.until) this.news = null;
+    const { survival } = this.services;
+    this.unit.show(
+      this.reading(survival ? Math.round(survival.temperature) : null, this.clockFace()),
+    );
+  }
+
+  private get lesson(): string | null {
+    const [code] = (!this.practised && this.services.input.bindings?.().glance) || [];
+    return code ? `HOLD ${code.replace(/^Key/, '').toUpperCase()} TO LOOK` : null;
+  }
+
+  /** What the bracelet has to say. Aboard, the vessel comes before whoever is in it. */
+  private reading(temperature: number | null, hour: string | null): BraceletView {
+    const { strain, vessel, motor, news } = this;
+    const { survival, render } = this.services;
+    const { condition = 1, warmth = 1, food = 1, water = 1, rated = Infinity } = survival ?? {};
+    const percent = (level: number) => `${String(Math.ceil(level * 100))}%`;
+    const turn = Math.round((-render.camera.rotation.y * 4) / Math.PI) + 16;
+    const heading = points[turn % 8] ?? 'N';
+    const needs: readonly (readonly [string, number, number])[] = [
+      ['HEALTH', condition, 0.4],
+      ['COLD', warmth, 0.35],
+      ['WATER', water, 0.2],
+      ['FOOD', food, 0.2],
+    ];
+    const worst = needs
+      .filter(([, level, least]) => level <= least)
+      .sort((a, b) => a[1] - b[1])
+      .map(([name, level]) => `${name} ${percent(level)}`)[0];
+    const failing = strain ? strains[strain] : this.gasping ? 'LOW AIR' : worst;
+    const health = { name: 'HEALTH', level: condition, low: !!strain || condition <= 0.4 };
+    if (vessel) {
+      const { hull, charge, state, depth, speed } = vessel;
+      const body = vessel.body ?? (speed === undefined ? 'Hull' : 'Frame');
+      const strained = state === 'pressure' || state === 'disabled' || hull < 0.3;
+      const trouble =
+        state === 'pressure'
+          ? 'TOO DEEP'
+          : state === 'disabled'
+            ? `NO ${body.toUpperCase()}`
+            : null;
+      return {
+        dials: [
+          { name: body.toUpperCase(), level: hull, low: strained },
+          { name: 'CHARGE', level: charge, low: charge < 0.2 },
+        ],
+        foot: [
+          speed === undefined
+            ? `${String(depth)}/${String(vessel.rated)}m`
+            : `${String(speed)} m/s`,
+          heading,
+          `YOU ${percent(condition)}`,
+        ],
+        alert: trouble ?? failing ?? news?.text ?? null,
+        low: strained || charge < 0.2 || !!failing,
+      };
+    }
+    const deep = Math.max(0, Math.floor(this.depth));
+    return {
+      dials: [{ name: 'OXYGEN', level: this.air, low: this.gasping || strain === 'air' }, health],
+      foot: [
+        !this.wet
+          ? (hour ?? '')
+          : deep > rated - LIMIT_SHOWN
+            ? `${String(deep)}/${String(Math.round(rated))}m`
+            : `${String(deep)} m`,
+        motor === null ? heading : `DRIVE ${percent(motor)}`,
+        temperature === null ? '' : degrees(temperature),
+      ],
+      alert: failing ?? news?.text ?? this.lesson,
+      low: !!failing,
+    };
+  }
+
+  dispose(): void {
+    for (const stop of this.off.splice(0)) stop();
+    this.unit.dispose();
+  }
+}

@@ -34,8 +34,8 @@ test('the default kit draws each hand and the suit once with their own cameras',
         root.traverse((part) => {
           if (
             ![
-              'open-glove',
-              'grip',
+              'left-arm',
+              'right-arm',
               'held-scanner',
               'held-receiver',
               'suit',
@@ -64,7 +64,7 @@ test('the default kit draws each hand and the suit once with their own cameras',
         for (const reset of restore) reset();
       }
     });
-  const hands = ['view/grip', 'view/held-scanner', 'view/open-glove'];
+  const hands = ['view/held-scanner', 'view/left-arm', 'view/right-arm'];
   await expect.poll(draws, { timeout: 15_000 }).toEqual(hands);
   await page.keyboard.press('F3');
   const image = process.env['KIT_IMAGE'];

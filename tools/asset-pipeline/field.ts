@@ -1,7 +1,7 @@
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 import { encodeMesh } from './model';
 
-// Millimetres around the wrist, tool grip, eye and hip pivots. The camera faces −Z.
+// Millimetres around the tool grip and eye pivots. The camera faces −Z.
 type Point = [number, number, number];
 type Section = [depth: number, rx: number, ry: number, tint: number, dx?: number, dy?: number];
 const gasket = 0x192533,
@@ -103,99 +103,6 @@ class Part {
     geometry.computeVertexNormals();
     return { node, geometry, tint: '#ffffff' };
   }
-}
-
-function glove(grip: boolean) {
-  const p = new Part(true),
-    sign = grip ? 1 : -1;
-  p.shell(
-    [0, 0, 0],
-    [
-      [-50, 19, 39, liner, sign * 7],
-      [-36, 27, 47, weave, sign * 5],
-      [5, 23, 45, weave],
-      [35, 26, 36, liner],
-      [49, 33, 38, gasket],
-      [57, 37, 42, liner],
-      [63, 37, 42, gasket],
-      [68, 48, 50, lip],
-      [75, 50, 52, enamel],
-      [80, 50, 52, orange],
-      [85, 48, 50, gasket],
-      [92, 51, 53, lip],
-      [122, 54, 56, enamel],
-      [128, 53, 56, copper],
-      [136, 54, 57, orange],
-      [141, 51, 54, gasket],
-      [152, 48, 50, liner],
-      [164, 55, 57, weave],
-      [170, 54, 56, liner],
-      [180, 56, 58, weave],
-      [238, 62, 64, weave],
-      [290, 70, 72, liner],
-    ],
-    12,
-  );
-  // Four staggered fingers with separate rubber tips and contrasting knuckle pads.
-  for (const [i, length] of [76, 85, 78, 61].entries()) {
-    const y = 32 - 21 * i,
-      s = grip ? 0.73 : 1,
-      end = -38 - length * s;
-    const shift = grip ? 0 : (1.5 - i) * 11;
-    const curl = grip ? -15 : 6 + i * 5;
-    p.shell(
-      [0, y, 0],
-      [
-        [end, 6, 7, gasket, curl, y * 0.025 + shift],
-        [end + 7, 10, 9, liner, curl + sign * 8, shift],
-        [end + 18, 11, 10, gasket, grip ? 7 : i * 4 - 4, shift * 0.8],
-        [end + 24, 11, 10, lip, grip ? 18 : i * 4 - 9, shift * 0.6],
-        [-54, 12, 10, weave, sign * 20, shift * 0.2],
-        [-38, 13, 11, liner, sign * 17],
-        [-27, 11, 10, weave, sign * 16],
-      ],
-      6,
-    );
-    p.panel([sign * 29, y, -44], 7, 15, 20, i === 0 ? orange : lip);
-  }
-  // Thumb crosses the handle on the gripping hand, splays out on the free one.
-  p.shell(
-    [0, 0, 0],
-    [
-      [-77, 8, 9, gasket, grip ? -23 : 56, grip ? 25 : 47],
-      [-62, 12, 12, liner, grip ? -33 : 53, grip ? 32 : 48],
-      [-41, 14, 14, weave, grip ? -35 : 45, 39],
-      [-14, 16, 20, liner, -sign * 24, 23],
-      [16, 11, 14, gasket, -sign * 15, 18],
-    ],
-  );
-  p.panel([sign * 26, 0, -6], 9, 59, 43, liner);
-  p.panel([sign * 31, 4, -8], 5, 40, 30, enamel);
-  p.panel([sign * 34, 11, -8], 3, 5, 22, copper);
-  // Stitched rails along the glove back and segmented knuckle protectors.
-  for (const side of [-1, 1]) {
-    p.panel([sign * 32, side * 25, -6], 4, 4, 47, gasket);
-    for (let j = 0; j < 8; j++) p.panel([sign * 34, side * 25, -25 + j * 5.6], 1.8, 2, 3, lip);
-  }
-  for (let i = 0; i < 4; i++) {
-    const y = 32 - i * 21;
-    for (let k = 0; k < 3; k++)
-      p.panel([sign * 33, y, -49 + k * 5.5], 2.6, 11, 2.7, k === 2 ? copper : gasket);
-  }
-  for (let j = 0; j < 20; j++) {
-    const angle = (j * Math.PI) / 10;
-    p.shell(
-      [51 * Math.cos(angle), 54 * Math.sin(angle), 0],
-      [
-        [93, 2, 2, liner],
-        [99, 3.2, 3.2, lip],
-        [118, 3.2, 3.2, j % 5 === 0 ? orange : liner],
-        [123, 2, 2, liner],
-      ],
-      4,
-    );
-  }
-  return p.finish(grip ? 'grip' : 'open-glove');
 }
 
 function tool(receiver: boolean) {
@@ -426,46 +333,8 @@ function suit() {
   return p.finish('suit');
 }
 
-function leg() {
-  const p = new Part(true);
-  p.shell(
-    [0, 0, 0],
-    [
-      [-810, 83, 135, gasket, 0, 44],
-      [-774, 85, 146, liner, 0, 52],
-      [-735, 83, 143, gasket, 0, 50],
-      [-696, 79, 131, liner, 0, 42],
-      [-672, 72, 93, copper, 0, 20],
-      [-625, 72, 75, gasket],
-      [-493, 76, 81, weave],
-      [-454, 80, 83, liner],
-      [-352, 84, 84, gasket],
-      [-323, 89, 89, liner],
-      [-110, 97, 102, weave],
-      [0, 90, 90, liner],
-    ],
-    12,
-    true,
-    true,
-  );
-  p.panel([0, -396, -78], 129, 119, 49, lip);
-  p.panel([0, -393, -106], 107, 92, 17, enamel);
-  p.panel([0, -395, -117], 71, 8, 8, copper);
-  p.panel([0, -180, -98], 121, 57, 16, liner);
-  for (let i = 0; i < 5; i++) {
-    p.panel([0, -562 + i * 14, -78], 98, 9, 13, liner);
-    p.panel([0, -797 + i * 14, -186], 129, 8, 10, i === 3 ? copper : liner);
-  }
-  for (const side of [-1, 1]) for (const y of [-420, -365]) p.rivet(side * 39, y, -115, 5);
-  return p.finish('leg');
-}
-
 export function fieldKitModel() {
-  return encodeMesh(
-    'field-kit',
-    [glove(false), glove(true), tool(false), tool(true), suit(), leg()],
-    'joint',
-  );
+  return encodeMesh('field-kit', [tool(false), tool(true), suit()], 'joint');
 }
 
 // All three modules use the same grip coordinates as the base instrument.

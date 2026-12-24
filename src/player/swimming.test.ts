@@ -125,7 +125,8 @@ it.each([1, 2])('falls into buoyant surface travel at %i steps per frame', (step
   const { feet, held, camera, advance, emit, media } = pool();
   advance(180, steps);
   expect(camera.position.y).toBeCloseTo(0.22, 3);
-  expect(media()).toEqual([]);
+  // The head may go under for a moment, and comes up by itself.
+  expect(media().at(-1)?.medium ?? 'air').toBe('air');
   expect(emit).toHaveBeenCalledWith('player:movement-mode-changed', {
     previous: 'airborne',
     mode: 'swimming',
@@ -133,8 +134,60 @@ it.each([1, 2])('falls into buoyant surface travel at %i steps per frame', (step
   held.add('move_forward');
   held.add('move_right');
   held.add('sprint');
-  advance(60, steps);
-  expect(Math.hypot(feet[0] - 210, feet[2])).toBeCloseTo(2.4);
+  advance(120, steps);
+  const from = [feet[0], feet[2]] as const;
+  // Every stroke is a push and a glide, and twelve of them come to the pace of the suit.
+  advance(1020, steps);
+  const pace = Math.hypot(feet[0] - from[0], feet[2] - from[1]) / 17;
+  expect(pace).toBeGreaterThan(2.35);
+  expect(pace).toBeLessThan(2.45);
+});
+
+it('pushes with every stroke, glides after it, and coasts to a stop', () => {
+  const { feet, held, advance, player } = pool(210, -4);
+  held.add('move_forward');
+  const speed = () => {
+    const from = feet[2];
+    advance(1);
+    return (from - feet[2]) / dt;
+  };
+  expect(speed()).toBeLessThan(0.6);
+  advance(90);
+  const paces = Array.from({ length: 90 }, speed);
+  expect(Math.max(...paces)).toBeGreaterThan(2.6);
+  expect(Math.min(...paces)).toBeLessThan(2.2);
+  expect(Math.min(...paces)).toBeGreaterThan(1.6);
+  expect(player.motion.turn).toBeGreaterThan(1.7);
+  held.clear();
+  const from = feet[2];
+  const turn = player.motion.turn;
+  advance(90);
+  expect(from - feet[2]).toBeGreaterThan(0.3);
+  expect(from - feet[2]).toBeLessThan(0.9);
+  expect(player.motion.turn).toBeCloseTo(turn);
+  const still = feet[2];
+  advance(30);
+  expect(feet[2]).toBe(still);
+});
+
+it('goes under when it falls in, and comes up again by itself', () => {
+  const { camera, advance, media, held } = pool(210, 3);
+  advance(70);
+  expect(media().map((e) => e.medium)).toEqual(['water']);
+  advance(300);
+  expect(camera.position.y).toBeCloseTo(0.22, 2);
+  expect(media().map((e) => e.medium)).toEqual(['water', 'air']);
+  // Whoever dives on purpose stays down.
+  const other = pool(210, 3);
+  other.held.add('swim_down');
+  other.advance(120);
+  other.held.clear();
+  other.advance(100);
+  const deep = other.camera.position.y;
+  expect(deep).toBeLessThan(-1);
+  other.advance(120);
+  expect(other.camera.position.y).toBeCloseTo(deep, 3);
+  expect(held.size).toBe(0);
 });
 
 it('dives to the floor, respects pause, resurfaces and leaves without buffered land actions', () => {
@@ -161,7 +214,7 @@ it('dives to the floor, respects pause, resurfaces and leaves without buffered l
   expect(media()).toHaveLength(2);
   expect(media()[1]).toEqual({ medium: 'air', depth: 0 });
   held.add('move_left');
-  advance(90);
+  advance(120);
   expect(feet[0]).toBeLessThan(200);
   expect(feet[1]).toBe(0);
   expect(camera.position.y).toBeCloseTo(1.62);
@@ -194,18 +247,22 @@ it.each([1, 2])('holds on release in both directions until exhausted (%i steps)'
   const { held, advance, camera, media, player, bus } = pool(210, -1.4);
   held.add('swim_down');
   advance(120, steps);
+  held.clear();
+  const released = camera.position.y;
+  expect(released).toBeLessThan(-3);
+  advance(90, steps);
   const saved = player.saveProvider().capture();
   const deep = camera.position.y;
-  expect(deep).toBeLessThan(-3);
-  held.clear();
+  expect(released - deep).toBeLessThan(0.6);
   advance(180, steps);
   expect(camera.position.y).toBe(deep);
   held.add('swim_up');
-  advance(60, steps);
+  advance(50, steps);
+  held.clear();
+  advance(90, steps);
   const shallow = camera.position.y;
   expect(shallow).toBeGreaterThan(deep);
   expect(shallow).toBeLessThan(0);
-  held.clear();
   advance(180, steps);
   expect(camera.position.y).toBe(shallow);
   player.saveProvider().restore(saved);
@@ -258,7 +315,7 @@ it.each([1, 2])('warns, forces ascent and recovers with descent held (%i steps)'
   clock.paused = false;
   advance(1200, steps);
   expect(transitions).toEqual(['submerged', 'low', 'ascending']);
-  advance(204, steps);
+  advance(234, steps);
   expect(camera.position.y).toBeGreaterThan(0);
   // Keep holding down throughout recovery. Only a fresh press should dive.
   advance(270, steps);
@@ -340,8 +397,8 @@ it.each([1, 2])(
     expect(feet[2]).toBeCloseTo(-0.48);
     expect(player.bracing).toBe(true);
     held.add('move_back');
-    advance(30, steps);
-    expect(feet[2]).toBeCloseTo(0.72);
+    advance(60, steps);
+    expect(feet[2]).toBeGreaterThan(0.72);
     held.clear();
     advance(2, steps);
     expect(player.bracing).toBe(false);
@@ -355,10 +412,14 @@ it.each([1, 2])('glides on explicit descent and brakes at depth at %i steps per 
   expect(feet[1]).toBeCloseTo(-4 + LIFT);
   held.add('swim_down');
   advance(60, steps);
-  expect(feet[1]).toBeCloseTo(-8.107 + LIFT, 2);
+  const released = feet[1];
+  expect(released).toBeLessThan(-7.7 + LIFT);
+  expect(released).toBeGreaterThan(-8.2 + LIFT);
   expect(player.gliding).toBe(true);
-  const stop = feet[1];
   held.delete('swim_down');
+  advance(90, steps);
+  const stop = feet[1];
+  expect(released - stop).toBeLessThan(1);
   advance(60, steps);
   expect(feet[1]).toBe(stop);
   expect(player.gliding).toBe(false);
@@ -391,8 +452,9 @@ it('leaves depth under player control in the rising current', () => {
   expect(feet[1]).toBeCloseTo(-41 + LIFT);
   held.add('swim_up');
   advance(60);
-  expect(feet[1]).toBeGreaterThan(-37.1);
+  expect(feet[1]).toBeGreaterThan(-36.5);
   held.clear();
+  advance(90);
   const stop = feet[1];
   advance(30);
   expect(feet[1]).toBe(stop);

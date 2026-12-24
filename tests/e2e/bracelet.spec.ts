@@ -1,7 +1,7 @@
 import type { Mesh, Object3D, Scene } from 'three';
 import type { GameServices } from '../../src/contracts';
 import { expect, test, type Page } from './play';
-import { enter, menu, outfit } from './field';
+import { enter, menu, outfit, pass } from './field';
 
 type Host = Window & {
   __BTK__?: GameServices & { render: { view: { scene: Scene } } };
@@ -12,17 +12,20 @@ type Host = Window & {
 const wrist = (page: Page) =>
   page.evaluate(() => {
     const scene = (window as Host).__BTK__?.render.view.scene;
-    const glove = scene?.getObjectByName('open-glove');
+    const hand = scene?.getObjectByName('left-hand');
     const rays = scene?.getObjectByName('wrist-rays') as Mesh | undefined;
-    const grip = scene?.getObjectByName('grip')?.parent as Object3D | undefined;
-    if (!glove || !rays || !grip) throw new Error('No hands');
-    const { x, y } = glove.position;
+    if (!scene || !hand || !rays) throw new Error('No hands');
+    const { x, y } = hand.getWorldPosition(scene.position.clone());
+    // The other hand puts its tool away while the bracelet lies across the view.
+    let tool: Object3D | null = scene.getObjectByName('held-scanner') ?? null;
+    let right = !!tool;
+    for (; tool; tool = tool.parent) right &&= tool.visible;
     return {
       // Close to the middle of the view, or laid across the foot of it.
       up: y > -0.08 && x > 0.04,
       flat: y < -0.14 && x > 0.04,
       rays: rays.visible,
-      right: grip.visible,
+      right,
     };
   });
 const down = { up: false, flat: false, rays: false, right: true };
@@ -172,6 +175,8 @@ test('walking goes on under the hologram, and Escape has a menu of its own', asy
   await page.keyboard.down('w');
   await expect.poll(() => far(start)).toBeGreaterThan(1);
   await page.keyboard.up('w');
+  // They stand still again before the game is stopped, or the last step is only drawn after it.
+  await pass(page, 1);
   await page.keyboard.press('Escape');
   await expect(kit).toBeHidden();
   expect((await at()).paused).toBe(false);
