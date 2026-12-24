@@ -501,7 +501,7 @@ export function createPauseMenu(
         home.querySelector('h2')?.setAttribute('aria-label', live ? 'Menu' : 'Paused');
         look.textContent = live
           ? dialog.hasAttribute('data-walk')
-            ? 'You can still walk.'
+            ? 'You can still move.'
             : 'The game goes on.'
           : relock
             ? 'Resuming will return to mouse look.'

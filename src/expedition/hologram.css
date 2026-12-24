@@ -27,22 +27,15 @@
 /*
  * Whatever is under the pointer, or has the keyboard, comes up off the sheet and leaves its light
  * behind on it. The eye stands low in front of the middle of the sheet, and each part of it that
- * scrolls has to be told where that is, because it draws its own depth. The list of pages is told a
- * place nearer to it, or its words would slide off to the side.
+ * scrolls has to be told where that is, because it draws its own depth.
  */
 .kit-menu {
   --eye-x: 32em;
   --eye-y: 35em;
   --up: 0em;
 }
-.holo-rail,
 .kit-main {
   perspective: 41em;
-}
-.holo-rail {
-  perspective-origin: 9em calc(var(--eye-y) - 3.8em);
-}
-.kit-main {
   perspective-origin: calc(var(--eye-x) - 14.4em) calc(var(--eye-y) - 3.4em);
 }
 .kit-tabs,
@@ -77,7 +70,15 @@
 }
 /* A row is wide and low, and would soon lie over the one above it. */
 .kit-menu .kit-list button:is(:hover, :focus-visible) {
-  --up: 1em;
+  --up: 0.9em;
+}
+/* Words this close to each other come forward where they are. A ring round them stays round them. */
+.kit-menu :is(.kit-tabs button, .menu-action) > * {
+  transform: perspective(24em) translateY(calc(var(--up) * -0.12)) translateZ(var(--up));
+  transform-origin: 0 50%;
+}
+.kit-menu :is(.kit-tabs button, .menu-action):focus-visible:not(:hover) {
+  --up: 0em;
 }
 /* A thin pane that comes up with it. */
 .kit-menu :is(.kit-cell:not([data-empty]), .kit-list button)::after {

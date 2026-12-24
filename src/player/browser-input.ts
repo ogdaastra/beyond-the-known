@@ -105,7 +105,8 @@ export class BrowserInput implements InputService {
     doc.addEventListener(
       'mousemove',
       (event) => {
-        if (!this.pointerLocked) return;
+        // A dialog has the pointer from the moment it opens, which is a little before the lock ends.
+        if (!this.pointerLocked || doc.querySelector('dialog[open]')) return;
         if (this.firstMotion) {
           // Chromium can report a warp to (0, 0) when acquiring lock.
           this.firstMotion = false;
