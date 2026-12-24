@@ -82,21 +82,24 @@ function choose(
 const land = await readLand();
 const taken = reserved();
 const look = process.argv.includes('--look');
-let seed = 0;
-for (const file of list('deposits')) {
-  const deposits = read(`deposits/${file}`) as Deposit[];
-  for (const deposit of deposits) {
+const files = list('deposits').map((file) => ({
+  file,
+  deposits: read(`deposits/${file}`) as Deposit[],
+}));
+const everything = files.flatMap(({ deposits }) => deposits);
+const wanted = new Map(
+  everything.map(({ id, sites }) => [id, materials[id]?.city ?? sites.length]),
+);
+/** One round over every kind. What is further out comes last, so that it moves nothing nearer. */
+function settle(which: 'zones' | 'beyond'): void {
+  for (const [i, deposit] of everything.entries()) {
     const rule = materials[deposit.id];
-    seed += 17;
     if (!rule) continue;
-    const { zones, size = [0.85, 1.25], city } = rule;
-    const wanted = city ?? deposit.sites.length;
-    const planned = zones.reduce((sum, [, , , n]) => sum + n, 0);
-    if (planned < wanted) throw new Error(`${deposit.id}: ${planned} planned for ${wanted}`);
+    const { size = [0.85, 1.25], city } = rule;
     const sites: Site[] = [];
     const short: string[] = [];
-    for (const zone of zones) {
-      const spots = choose(land, rule, zone, taken, seed);
+    for (const zone of rule[which] ?? []) {
+      const spots = choose(land, rule, zone, taken, 17 * (i + 1));
       if (spots.length < zone[3]) short.push(`${spots.length}/${zone[3]} at ${zone[0]},${zone[1]}`);
       for (const { x, z, roofed, y } of spots) {
         const scale = round(size[0] + (size[1] - size[0]) * roll(x, z, 3), 100);
@@ -104,12 +107,19 @@ for (const file of list('deposits')) {
       }
     }
     if (short.length) console.log(`${deposit.id}: ${short.join(', ')}`);
-    if (sites.length < wanted) console.log(`  ${deposit.id} IS ${wanted - sites.length} SHORT`);
-    deposit.sites = [...sites, ...(city === undefined ? [] : deposit.sites.slice(city))];
+    if (which === 'beyond') deposit.sites = [...deposit.sites, ...sites];
+    else deposit.sites = [...sites, ...(city === undefined ? [] : deposit.sites.slice(city))];
   }
-  if (!look)
-    writeFileSync(join(content, 'deposits', file), `${JSON.stringify(deposits, null, 2)}\n`);
 }
+settle('zones');
+settle('beyond');
+for (const { id, sites } of everything) {
+  const less = (wanted.get(id) ?? 0) - sites.length;
+  if (materials[id] && less > 0) console.log(`  ${id} IS ${less} SHORT`);
+}
+if (!look)
+  for (const { file, deposits } of files)
+    writeFileSync(join(content, 'deposits', file), `${JSON.stringify(deposits, null, 2)}\n`);
 
 // ---------------------------------------------------------------------------------------- Animals
 type Point = [x: number, y: number, z: number];

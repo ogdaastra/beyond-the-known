@@ -11,7 +11,7 @@ const tiles = join(import.meta.dirname, '../../../public/streamed');
 export async function readLand(): Promise<Ground> {
   const ground = new Ground();
   for (const file of readdirSync(tiles)) {
-    const name = /^land_([ew])(\d+)_([ns])(\d+)\.bin$/.exec(file);
+    const name = /^(?:land|under)_([ew])(\d+)_([ns])(\d+)\.bin$/.exec(file);
     if (!name) continue;
     const [, west, x, north, z] = name;
     ground.add(

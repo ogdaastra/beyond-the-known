@@ -13,6 +13,8 @@ export interface Rule {
   readonly size?: readonly [least: number, most: number];
   /** Where to look, in the order that the sites are numbered. */
   readonly zones: readonly Zone[];
+  /** The same in the last three regions. A kind that the city has sites of cannot have any. */
+  readonly beyond?: readonly Zone[];
   /** Sites from this number on belong to the city, and stay where they are. */
   readonly city?: number;
 }
@@ -57,6 +59,12 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-300, 120, 24, 2],
       [-264, 334, 14, 1],
     ],
+    beyond: [
+      [-150, 470, 60, 3],
+      [80, 470, 50, 2],
+      [-420, 480, 50, 2],
+      [480, -260, 50, 2],
+    ],
   },
   dep_copper_bloom: {
     suits: (s) => within(s.y, 0.25, 3.4, 0.5) * stony(s) * over(s.up, 0.55, 0.75),
@@ -69,6 +77,13 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-128, -14, 22, 2],
       [-200, -24, 24, 3],
       [-342, 96, 26, 4],
+    ],
+    beyond: [
+      [-110, 640, 60, 2],
+      [110, 630, 40, 2],
+      [-430, 390, 40, 2],
+      [470, 440, 50, 2],
+      [430, -300, 50, 2],
     ],
   },
   dep_tide_salt: {
@@ -93,6 +108,10 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-136, 110, 34, 2],
       [-292, 220, 34, 2],
     ],
+    beyond: [
+      [-110, 590, 40, 2],
+      [560, -270, 60, 2],
+    ],
   },
   dep_amber_resin: {
     suits: (s) =>
@@ -105,6 +124,10 @@ export const materials: Readonly<Record<string, Rule>> = {
       [8, 256, 10, 2, 24],
       [-110, 306, 14, 1],
       [-148, 216, 14, 2],
+    ],
+    beyond: [
+      [-150, 500, 60, 2],
+      [530, 490, 50, 1],
     ],
   },
   dep_clear_spar: {
@@ -119,6 +142,12 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-320, 6, 44, 2],
       [-160, -66, 44, 2],
     ],
+    beyond: [
+      [-40, 410, 60, 2],
+      [-350, 440, 60, 2],
+      [520, -280, 60, 2],
+      [80, 440, 50, 1],
+    ],
   },
 
   // ---- Inland.
@@ -130,6 +159,10 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-120, 250, 44, 3],
       [-170, 300, 50, 2],
       [-206, 184, 40, 2],
+    ],
+    beyond: [
+      [-110, 590, 60, 2],
+      [100, 620, 50, 1],
     ],
   },
   dep_grey_basalt: {
@@ -158,6 +191,11 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-172, 152, 22, 1],
       [-338, 180, 26, 1],
     ],
+    beyond: [
+      [-300, 430, 60, 2],
+      [120, 500, 50, 2],
+      [-450, 540, 50, 1],
+    ],
   },
   dep_storm_glass: {
     suits: (s) =>
@@ -169,6 +207,12 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-324, -6, 34, 2],
       [-312, 292, 34, 1],
       [-176, -76, 34, 1],
+    ],
+    beyond: [
+      [-200, 410, 60, 2],
+      [50, 420, 60, 1],
+      [560, 490, 50, 1],
+      [500, -300, 50, 1],
     ],
   },
   dep_cloud_moss: {
@@ -230,6 +274,12 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-20, -186, 34, 3],
       [48, -196, 30, 2],
     ],
+    beyond: [
+      [-100, 470, 40, 2],
+      [60, 660, 60, 2],
+      [500, 560, 60, 2],
+      [430, -380, 60, 2],
+    ],
   },
   dep_glow_gel: {
     suits: (s) => within(s.y, -9.5, -2.8, 1) * over(s.up, 0.8, 0.92),
@@ -273,6 +323,13 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-60, -216, 40, 3],
       [20, -226, 40, 4],
     ],
+    beyond: [
+      [-40, 720, 60, 2],
+      [-560, 600, 70, 2],
+      [620, -320, 70, 2],
+      [-540, -160, 70, 2],
+      [300, -400, 70, 2],
+    ],
   },
   // Two fields of warm water, one in the bay and one out on the shelf, and a vent by itself.
   dep_vent_sulphur: {
@@ -283,6 +340,7 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-90, -196, 18, 4],
       [40, -224, 16, 2],
     ],
+    beyond: [[-560, 140, 50, 2]],
   },
   dep_weightstone: {
     suits: (s) => within(s.y, -56, -23, 2) * over(s.up, 0.8, 0.92),
@@ -292,6 +350,12 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-190, -226, 40, 4],
       [-30, -212, 16, 2],
       [-300, -200, 34, 2],
+    ],
+    beyond: [
+      [500, -520, 80, 3],
+      [-600, 650, 80, 2],
+      [-600, -500, 80, 3],
+      [720, 420, 70, 2],
     ],
   },
   dep_sponge_glass: {
@@ -305,6 +369,12 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-250, -160, 34, 2],
       [44, -206, 24, 3],
     ],
+    beyond: [
+      [110, 690, 60, 2],
+      [540, 520, 60, 2],
+      [600, -300, 70, 2],
+      [-480, -140, 60, 2],
+    ],
   },
   dep_tide_pearl: {
     suits: (s) => within(s.y, -14, -4.4, 1.5) * level(s, 0.9) * +(s.kind === 'sand'),
@@ -315,6 +385,10 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-250, -190, 16, 3],
       [-100, -24, 24, 2],
       [70, -160, 34, 4],
+    ],
+    beyond: [
+      [-230, 560, 50, 1],
+      [450, -340, 70, 2],
     ],
   },
   dep_ember_glass: {
@@ -354,6 +428,12 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-20, -296, 34, 2],
       [50, -296, 34, 2],
     ],
+    beyond: [
+      [180, -600, 70, 2],
+      [-280, -320, 50, 2],
+      [330, 470, 60, 2],
+      [-690, 210, 60, 2],
+    ],
   },
   dep_fire_ice: {
     suits: (s) => within(s.y, -96, -58, 4) * over(s.up, 0.74, 0.88) * (0.3 + over(s.wall, 1.5, 4)),
@@ -362,6 +442,11 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-104, -286, 34, 3],
       [-160, -300, 34, 2],
       [10, -290, 34, 2],
+    ],
+    beyond: [
+      [200, -620, 60, 2],
+      [-580, -250, 50, 2],
+      [-560, 300, 60, 2],
     ],
   },
   dep_abyss_floss: {
@@ -372,6 +457,12 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-60, -286, 30, 3],
       [40, -280, 34, 2],
     ],
+    beyond: [
+      [300, 470, 60, 2],
+      [180, -640, 70, 2],
+      [-620, 60, 60, 3],
+      [-460, -470, 60, 2],
+    ],
   },
   dep_citron_spar: {
     suits: (s) => within(s.y, -110, -66, 4) * over(s.up, 0.74, 0.88) * (0.3 + over(s.wall, 1, 4)),
@@ -380,6 +471,12 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-110, -312, 34, 3],
       [-20, -316, 34, 2],
       [60, -316, 34, 1],
+    ],
+    beyond: [
+      [-600, -250, 40, 1],
+      [-160, -640, 50, 1],
+      [210, -610, 50, 1],
+      [310, 640, 50, 1],
     ],
   },
 
@@ -410,6 +507,78 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-196, -362, 14, 1],
       [-20, -366, 14, 1],
       [62, -360, 14, 1],
+    ],
+  },
+
+  // ---- The red country, the great trench, and the land under the land.
+  dep_ember_ochre: {
+    suits: (s) =>
+      over(s.y, 3, 6) * over(s.wall, 1.4, 3.4) * over(s.up, 0.72, 0.86) * under(s.drop, 2, 4),
+    gap: 6,
+    zones: [],
+    beyond: [
+      [-130, 570, 40, 3],
+      [-250, 430, 46, 3],
+      [110, 540, 50, 3],
+      [-430, 540, 50, 3],
+      [530, 470, 50, 2],
+      [450, -250, 50, 2],
+      [-90, 660, 40, 1],
+    ],
+  },
+  dep_tether_snarl: {
+    suits: (s) => over(s.y, 8, 16) * level(s, 0.92) * over(s.open, 0.8, 0.94) * under(s.wall, 1, 3),
+    gap: 7,
+    zones: [],
+    beyond: [
+      [-80, 410, 50, 4],
+      [100, 440, 50, 3],
+      [-330, 460, 60, 3],
+      [130, 550, 46, 2],
+      [540, 480, 50, 2],
+      [500, -290, 60, 2],
+    ],
+  },
+  dep_lamp_tallow: {
+    suits: (s) => within(s.y, -330, -58, 6) * over(s.up, 0.8, 0.92),
+    gap: 7,
+    zones: [],
+    beyond: [
+      [-280, -312, 40, 3],
+      [-60, -300, 50, 3],
+      [170, -620, 60, 3],
+      [330, 460, 40, 2],
+      [-690, 220, 50, 2],
+      [-200, -330, 50, 3],
+      [70, -340, 50, 3],
+      [-90, -400, 60, 4],
+    ],
+  },
+  dep_fathom_stone: {
+    suits: (s) => within(s.y, -330, -106, 6) * level(s, 0.93) * under(s.wall, 2, 5),
+    gap: 9,
+    zones: [],
+    beyond: [
+      [-430, -400, 22, 2],
+      [-200, -620, 26, 2],
+      [210, -600, 40, 3],
+      [286, 610, 36, 2],
+      [-640, 56, 26, 2],
+      [-200, -320, 50, 2],
+      [60, -330, 50, 2],
+      [-120, -430, 70, 4],
+    ],
+  },
+  dep_heart_resin: {
+    suits: (s) => within(s.y, -236, -190, 2) * over(s.up, 0.7, 0.86) * +s.roofed,
+    gap: 9,
+    zones: [],
+    beyond: [
+      [-200, 200, 50, 4, -96],
+      [-60, 190, 50, 3, -96],
+      [-40, 60, 50, 3, -96],
+      [-240, 60, 50, 3, -96],
+      [-130, 0, 60, 3, -96],
     ],
   },
 };

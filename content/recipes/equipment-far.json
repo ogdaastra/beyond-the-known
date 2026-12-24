@@ -1,0 +1,88 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "rcp_trench_suit",
+    "result": {
+      "item": "itm_trench_suit",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_trench_iron",
+        "count": 4
+      },
+      {
+        "item": "itm_tether_silk",
+        "count": 4
+      },
+      {
+        "item": "itm_ember_ochre",
+        "count": 3
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 2
+      }
+    ],
+    "group": "equipment",
+    "seconds": 4.5,
+    "power": 12,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_fathom_suit",
+    "result": {
+      "item": "itm_fathom_suit",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_fathom_stone",
+        "count": 4
+      },
+      {
+        "item": "itm_lamp_tallow",
+        "count": 5
+      },
+      {
+        "item": "itm_tether_silk",
+        "count": 3
+      },
+      {
+        "item": "itm_citron_spar",
+        "count": 1
+      }
+    ],
+    "group": "equipment",
+    "seconds": 5.5,
+    "power": 16,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_evening_lamp",
+    "result": {
+      "item": "itm_evening_lamp",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_heart_resin",
+        "count": 3
+      },
+      {
+        "item": "itm_spar_lens",
+        "count": 1
+      },
+      {
+        "item": "itm_power_cell",
+        "count": 1
+      }
+    ],
+    "group": "equipment",
+    "seconds": 4,
+    "power": 8,
+    "unlock": "materials"
+  }
+]
