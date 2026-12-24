@@ -64,7 +64,7 @@ test('low preset at the playable spawn with the resident focus area', async ({ p
         });
       }
       return (
-        ['open-glove', 'grip', 'held-scanner', 'coast-grain', 'coast-rock', 'coast-vane'].every(
+        ['left-arm', 'right-arm', 'held-scanner', 'coast-grain', 'coast-rock', 'coast-vane'].every(
           (name) => uploaded.has(name),
         ) &&
         sites === 13 &&

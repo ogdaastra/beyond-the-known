@@ -266,6 +266,7 @@ export class Hands {
     if (this.tool !== tool) this.tool?.removeFromParent();
     this.tool = tool;
     if (!tool) return;
+    tool.visible = true;
     const { at, turn = [0, 0, 0] } = mounts[tool.name] ?? other;
     this.socket.position.fromArray(at);
     this.socket.rotation.set(...turn);

@@ -489,7 +489,7 @@ export function spanOf({ left, right }: Gesture): number {
 }
 
 /** A free hand that has nothing to do. */
-export const idle = pose([-0.265, -0.27, -0.45], [0.3, 0.14, -0.94], [0.5, -0.86, 0.05], rest, {
+export const idle = pose([-0.3, -0.264, -0.5], [0.3, 0.14, -0.94], [0.5, -0.86, 0.05], rest, {
   thumb: 0.25,
   elbow: 0.25,
 });
@@ -571,12 +571,12 @@ const firm = { thumb: 0.55 };
 /** What the right hand does with a tool in it, written for the left like everything else. */
 export const armed = {
   /** Low, and clear of the view. */
-  rest: pose([-0.335, -0.4, -0.53], [0.32, 0.42, -0.85], [1, -0.2, 0.28], holding, {
+  rest: pose([-0.53, -0.465, -0.84], [0.34, 0.42, -0.84], [0.94, -0.08, 0.34], holding, {
     ...firm,
     elbow: 0.35,
   }),
   /** Tipped up at something that can be read. */
-  ready: pose([-0.275, -0.315, -0.53], [0.27, 0.36, -0.89], [1, -0.15, 0.24], trigger, {
+  ready: pose([-0.43, -0.365, -0.75], [0.28, 0.37, -0.88], [1, -0.12, 0.28], trigger, {
     ...firm,
     elbow: 0.3,
   }),
@@ -584,11 +584,11 @@ export const armed = {
     ...firm,
     elbow: 0.25,
   }),
-  tucked: pose([-0.29, -0.39, -0.46], [0.36, 0.5, -0.8], [1, -0.2, 0.3], holding, {
+  tucked: pose([-0.47, -0.46, -0.76], [0.36, 0.34, -0.86], [0.96, -0.1, 0.34], holding, {
     ...firm,
     elbow: 0.45,
   }),
-  running: pose([-0.24, -0.35, -0.42], [0.62, 0.42, -0.66], [0.8, -0.3, 0.55], holding, {
+  running: pose([-0.4, -0.42, -0.68], [0.56, 0.46, -0.68], [0.82, -0.2, 0.5], holding, {
     ...firm,
     elbow: 0.5,
   }),

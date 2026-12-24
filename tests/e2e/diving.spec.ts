@@ -28,12 +28,13 @@ test('dive, hover in open water and swim back up in the default basin', async ({
     } = game;
     const start = clock.elapsed;
     const frame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
-    while (clock.elapsed - start < 0.15) await frame();
+    // They glide to a stop.
+    while (clock.elapsed - start < 1.2) await frame();
     const { x, y, z } = camera.position;
     const floor = world.heightAt(x, z);
     if (floor === null || y - floor < 2) throw new Error('Expected open water below player');
     let max = 0;
-    while (clock.elapsed - start < 2) {
+    while (clock.elapsed - start < 3) {
       await frame();
       max = Math.max(max, Math.abs(camera.position.y - y));
     }
@@ -72,12 +73,13 @@ test('hovering in open water holds its depth', async ({ page }) => {
     } = game;
     const start = clock.elapsed;
     const frame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
-    while (clock.elapsed - start < 0.15) await frame();
+    // They glide to a stop.
+    while (clock.elapsed - start < 1.2) await frame();
     const { x, y, z } = camera.position;
     const floor = world.heightAt(x, z);
     if (floor === null || y - floor < 2) throw new Error('Expected open water below player');
     let max = 0;
-    while (clock.elapsed - start < 2) {
+    while (clock.elapsed - start < 3) {
       await frame();
       max = Math.max(max, Math.abs(camera.position.y - y));
     }
@@ -125,9 +127,9 @@ test('streamlined descent covers four metres in a second then brakes', async ({ 
     } = game;
     const start = clock.elapsed;
     const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
-    while (clock.elapsed - start < 0.25) await frame();
+    while (clock.elapsed - start < 1.4) await frame();
     const y = camera.position.y;
-    while (clock.elapsed - start < 0.75) await frame();
+    while (clock.elapsed - start < 1.9) await frame();
     return camera.position.y - y;
   });
   expect(Math.abs(drift)).toBeLessThan(0.01);

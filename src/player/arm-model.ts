@@ -337,6 +337,7 @@ export function armModel(side: -1 | 1, material: Material): ArmModel {
 
   root.updateMatrixWorld(true);
   const mesh = new SkinnedMesh(skin.build(), material);
+  mesh.name = side < 0 ? 'left-arm' : 'right-arm';
   mesh.bind(new Skeleton(bones), new Matrix4());
   mesh.frustumCulled = false;
   const middle = new Object3D();

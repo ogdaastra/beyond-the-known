@@ -111,7 +111,7 @@ it('swings each arm with the other foot, and stops with the clock', () => {
     { left: 0, right: 0 },
     { left: -9, right: -9 },
   ];
-  let across = 0;
+  const swings: [number, number][] = [];
   run(2, () => {
     camera.position.z -= 3.4 * FRAME;
     const [left, right] = [at('left-hand').z, at('right-hand').z];
@@ -119,8 +119,13 @@ it('swings each arm with the other foot, and stops with the clock', () => {
     behind.left = Math.max(behind.left, left);
     ahead.right = Math.min(ahead.right, right);
     behind.right = Math.max(behind.right, right);
-    across += (left + 0.42) * (right + 0.5);
+    swings.push([left, right]);
   });
+  const [midLeft, midRight] = [0, 1].map(
+    (i) => swings.reduce((sum, one) => sum + (one[i] ?? 0), 0) / swings.length,
+  ) as [number, number];
+  // One is ahead while the other is behind.
+  const across = swings.reduce((sum, [l, r]) => sum + (l - midLeft) * (r - midRight), 0);
   expect(behind.left - ahead.left).toBeGreaterThan(0.06);
   expect(behind.right - ahead.right).toBeGreaterThan(0.02);
   expect(across).toBeLessThan(0);
