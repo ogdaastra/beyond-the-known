@@ -136,6 +136,22 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
     [80, -270, -416, 10, 16],
   ]);
 
+  // And from under the shelf, further west, a chimney down to where the rift is lowest.
+  list.push(
+    tube(
+      [
+        [-200, -76, -302, 5],
+        [-208, -104, -308, 4.4],
+        [-204, -138, -318, 5.2],
+        [-212, -176, -336, 4.6],
+        [-222, -216, -356, 5.6],
+        [-226, -262, -380, 5.2],
+        [-220, -300, -396, 7],
+      ],
+      { grain: beds, much: 0.7, k: 3 },
+    ),
+  );
+
   // Out of the drowned mountain, down into the halls and out on to its slopes.
   natural([
     [-48, -140, -506, 7, 11],
@@ -286,7 +302,7 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
   gallery([
     [-530, -81, -38, 8, 12],
     [-544, -112, -48, 5, 8],
-    [-552, -160, -56, 5, 8],
+    [-552, -160, -56, 6.5, 10],
     [-564, -200, -66, 6, 10],
   ]);
 
@@ -387,14 +403,14 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
     );
   // By the old works in the north-west, down to the crevasse along the slope.
   list.push(
-    cavern([[-340, -236, 14, -44, -34]], { ...soft, seed: 431 }),
+    cavern([[-340, -236, 17, -45, -32]], { ...soft, seed: 431 }),
     cavern([[-324, -294, 17, -68, -53]], { ...soft, seed: 436 }),
   );
   eye(-352, -222, 5, -41);
   burrow([
-    [-338, -44, -242, 5, 8],
-    [-340, -51, -258, 4, 6],
-    [-332, -62, -274, 4, 7],
+    [-338, -44, -242, 7, 9.5],
+    [-340, -51, -258, 5.5, 8.5],
+    [-332, -62, -274, 5, 8],
     [-326, -67, -286, 6, 10],
   ]);
   burrow([
@@ -462,9 +478,9 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
     [316, -73, -570, 6, 9],
     [286, -88, -584, 5, 8],
     [252, -112, -592, 5, 8],
-    [222, -150, -588, 6, 9],
-    [200, -200, -590, 5, 8],
-    [180, -254, -584, 6, 10],
+    [222, -150, -588, 6, 10],
+    [200, -200, -590, 6.5, 11],
+    [180, -254, -584, 6.5, 11],
     [160, -298, -574, 7, 11],
     [142, -315, -568, 9, 14],
   ]);
