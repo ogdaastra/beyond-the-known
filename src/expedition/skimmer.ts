@@ -9,6 +9,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { keyName } from '../core';
 import { Bubbles } from './bubbles';
 import type { Expedition } from './expedition';
 import type { Reserve } from './reserve';
@@ -149,7 +150,7 @@ export class Skimmer implements GameSystem {
       const spare = [...kit.items.values()].some(
         ({ id, use }) => use?.charge && kit.pack.count(id),
       );
-      const key = services.input.bindings().recharge[0]?.replace(/^Key/, '') ?? 'B';
+      const key = keyName(services.input, 'recharge');
       bus.emit('ui:notification', {
         kind: 'system',
         text: spare

@@ -6,8 +6,11 @@ export function createNullInput(): InputService {
   const bindings: Record<InputAction, readonly string[]> = { ...DEFAULT_BINDINGS };
   return {
     isDown: () => false,
+    amount: () => 0,
     wasPressed: () => false,
     lookDelta: (): Vec2 => [0, 0],
+    stickDelta: (): Vec2 => [0, 0],
+    device: 'keys',
     pointerLocked: false,
     requestPointerLock: () => undefined,
     bindings: () => bindings,

@@ -89,6 +89,7 @@ function pool(
     },
     input: {
       isDown: (a) => held.has(a),
+      amount: (a) => Number(held.has(a)),
       wasPressed: (a) => pressed.has(a),
       lookDelta: () => [0, 0],
     },

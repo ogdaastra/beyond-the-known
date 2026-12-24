@@ -21,6 +21,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { keyName } from '../core';
 import { afterMenu } from './after-menu';
 import { Airlock } from './airlock';
 import type { Expedition } from './expedition';
@@ -820,8 +821,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     this.shelter(services, room?.home ?? null, !lock?.flooded);
     if (room && !this.shown && kit.habitats.shape(room.piece).storey) {
       this.shown = true;
-      const [jump = ''] = services.input.bindings().jump;
-      this.notify(`Hold ${jump.replace(/^Key/, '')} and walk into the ladder to climb.`);
+      this.notify(`Hold ${keyName(services.input, 'jump')} and walk into the ladder to climb.`);
     }
     for (const entry of this.standing.values()) {
       this.supply(entry, dt);

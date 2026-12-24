@@ -1,4 +1,5 @@
 import type { GameEventMap, GameServices, InputAction, Unsubscribe } from '../contracts';
+import { keyName } from '../core';
 import { icon, type MenuIcon } from './menu-icons';
 import './notices.css';
 
@@ -102,8 +103,9 @@ export function createNotices(root: HTMLElement) {
     const way = document.createElement('span');
     way.className = 'notice-way';
     way.append(words('span', `PDA · ${page}`));
-    const [code] = input?.bindings()[key] ?? [];
-    if (code) way.append(words('kbd', code.replace(/^Key(?=[A-Z]$)|^Digit(?=\d$)/, '')));
+    // A pad has no button for some of the pages. They are beside the pack.
+    const press = input && (keyName(input, key) || keyName(input, 'inventory'));
+    if (press) way.append(words('kbd', press));
     item.append(disc, said, way);
     stack.append(item);
     shown++;

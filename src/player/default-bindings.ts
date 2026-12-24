@@ -1,29 +1,33 @@
 import type { InputAction } from '../contracts';
 
-/** `KeyboardEvent.code` values, so bindings follow physical key positions on any layout. */
+/**
+ * `KeyboardEvent.code` values, so bindings follow physical key positions on any layout, and the
+ * buttons of a controller (src/core/key-names.ts). All sixteen buttons have a use. An action that
+ * is only for one kind of place can share a button with one that is only for another.
+ */
 export const DEFAULT_BINDINGS: Readonly<Record<InputAction, readonly string[]>> = {
   move_forward: ['KeyW', 'ArrowUp'],
   move_back: ['KeyS', 'ArrowDown'],
   move_left: ['KeyA', 'ArrowLeft'],
   move_right: ['KeyD', 'ArrowRight'],
-  jump: ['Space'],
-  sprint: ['ShiftLeft'],
-  crouch: ['ControlLeft', 'KeyC'],
-  swim_up: ['Space'],
-  swim_down: ['ControlLeft', 'KeyC'],
-  interact: ['KeyE'],
-  scan: ['KeyQ'],
-  use_equipment: ['KeyF'],
+  jump: ['Space', 'PadA'],
+  sprint: ['ShiftLeft', 'PadLS'],
+  crouch: ['ControlLeft', 'KeyC', 'PadB'],
+  swim_up: ['Space', 'PadA'],
+  swim_down: ['ControlLeft', 'KeyC', 'PadB'],
+  interact: ['KeyE', 'PadX'],
+  scan: ['KeyQ', 'PadLT'],
+  use_equipment: ['KeyF', 'PadRT'],
   journal: ['KeyJ', 'Tab'],
-  inventory: ['KeyV', 'KeyI'],
-  lamp: ['KeyL'],
-  quick_use: ['KeyG'],
-  recharge: ['KeyB'],
-  build: ['KeyN'],
-  quiet: ['KeyX'],
-  outside_view: ['KeyT'],
-  horn: ['KeyH'],
-  glance: ['KeyZ'],
-  pause: ['Escape'],
+  inventory: ['KeyV', 'KeyI', 'PadView'],
+  lamp: ['KeyL', 'PadY'],
+  quick_use: ['KeyG', 'PadUp'],
+  recharge: ['KeyB', 'PadDown'],
+  build: ['KeyN', 'PadLeft'],
+  quiet: ['KeyX', 'PadRB'],
+  outside_view: ['KeyT', 'PadRS'],
+  horn: ['KeyH', 'PadRight'],
+  glance: ['KeyZ', 'PadLB'],
+  pause: ['Escape', 'PadMenu'],
   debug_menu: ['Backquote'],
 };

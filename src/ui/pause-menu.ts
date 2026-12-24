@@ -5,6 +5,7 @@ import {
   type GameSystem,
   type InputAction,
 } from '../contracts';
+import { codeName, onPad } from '../core';
 import { createControlHints } from './control-hints';
 import { difficultyField, type Difficulty } from './difficulty';
 import { Layers } from './layers';
@@ -106,12 +107,13 @@ export function createPauseMenu(
   instructions.setAttribute('role', 'status');
   const rows = document.createElement('div');
   const controls = new Map<InputAction, HTMLElement>();
-  let capture: { action: InputAction; index: number } | undefined;
+  let capture: { action: InputAction; index: number; pad: boolean } | undefined;
   let previouslyPaused = false;
   let relock = false;
   let saves: HTMLDetailsElement | null = null;
   const refreshers: (() => void)[] = [];
   let finish = () => {};
+  let stopDevice = () => {};
 
   return {
     id: 'pause-menu',
@@ -128,9 +130,13 @@ export function createPauseMenu(
             codes.forEach((_, index) => {
               const control = button('', () => {
                 cancelCapture();
-                capture = { action, index };
-                control.textContent = 'Press a key…';
-                instructions.textContent = `New key for ${labels[action]}. Escape cancels.`;
+                const pad = onPad(input.bindings()[action][index] ?? '');
+                capture = { action, index, pad };
+                dialog.toggleAttribute('data-capture', true);
+                control.textContent = pad ? 'Press a button…' : 'Press a key…';
+                instructions.textContent = pad
+                  ? `New controller button for ${labels[action]}. The two buttons trade places. Escape cancels.`
+                  : `New key for ${labels[action]}. Escape cancels.`;
               });
               row.append(control);
             });
@@ -141,8 +147,14 @@ export function createPauseMenu(
               .replace(/^Key(?=[A-Z]$)|^Digit(?=[0-9]$)/, '')
               .replace(/^(Shift|Control|Alt)(Left|Right)$/, '$2 $1')
               .replace(/^Arrow(Up|Down|Left|Right)$/, '$1');
-            control.title = code;
-            control.setAttribute('aria-label', `${labels[action]}: ${code}`);
+            const pad = onPad(code);
+            if (pad) control.textContent = codeName(code);
+            control.title = pad ? `Controller: ${codeName(code)}` : code;
+            control.toggleAttribute('data-pad', pad);
+            control.setAttribute(
+              'aria-label',
+              `${labels[action]}: ${pad ? `controller ${codeName(code)}` : code}`,
+            );
           });
         }
       };
@@ -199,7 +211,9 @@ export function createPauseMenu(
       };
       function cancelCapture() {
         capture = undefined;
-        instructions.textContent = 'Select an action, then press a key. Escape cancels.';
+        dialog.removeAttribute('data-capture');
+        instructions.textContent =
+          'Select an action, then press a key or a controller button. Escape cancels.';
         refresh();
       }
       function back() {
@@ -272,6 +286,7 @@ export function createPauseMenu(
       if (offerHints) field('notices', 'Notifications for what you find');
       field('commentary', 'Captions and notices during play');
       field('sensitivity', 'Mouse sensitivity', 0.1, 3, 0.1, '×');
+      field('stickSpeed', 'Controller look speed', 0.1, 3, 0.1, '×');
       field('invertY', 'Invert vertical look');
       currentGroup = group('Graphics');
       const graphics = document.createElement('label');
@@ -396,7 +411,7 @@ export function createPauseMenu(
         look.textContent = relock
           ? 'Resuming will return to mouse look.'
           : 'Click the view after resuming to look around.';
-        look.hidden = !offerHints;
+        hideLook();
         saves ??= root.querySelector<HTMLDetailsElement>(':scope > .save-controls');
         if (saves) {
           const words = files.querySelector('span');
@@ -435,12 +450,24 @@ export function createPauseMenu(
         else opener.focus();
       }
       let wasLocked = input.pointerLocked;
-      root.toggleAttribute('data-mouse-look', wasLocked);
+      // With a controller they look around whether or not the mouse has been taken in.
+      const hideLook = () => {
+        look.hidden = !offerHints || input.device === 'pad';
+      };
+      const showLook = () => {
+        root.toggleAttribute('data-mouse-look', input.pointerLocked || input.device === 'pad');
+      };
+      showLook();
+      stopDevice = bus.on('input:device-changed', () => {
+        showLook();
+        hideLook();
+        for (const update of refreshers) update();
+      });
       document.addEventListener(
         'pointerlockchange',
         () => {
           const locked = input.pointerLocked;
-          root.toggleAttribute('data-mouse-look', locked);
+          showLook();
           if (wasLocked && !locked && !dialog.open) {
             open(true);
           }
@@ -490,8 +517,9 @@ export function createPauseMenu(
               event.code === 'F3' ||
               (action === 'pause' &&
                 ['Enter', 'NumpadEnter', 'Tab', 'Space'].includes(event.code)) ||
-              (action !== 'pause' && pause) ||
+              (action !== 'pause' && pause && !onPad(event.code)) ||
               (action === 'pause' &&
+                !onPad(event.code) &&
                 settings.actions.some(
                   (a) => a !== 'pause' && input.bindings()[a].includes(event.code),
                 ))
@@ -501,6 +529,29 @@ export function createPauseMenu(
               return;
             }
             const codes = [...input.bindings()[action]];
+            const button = onPad(event.code);
+            if (button !== capture.pad) {
+              if (button) cancelCapture();
+              else
+                instructions.textContent =
+                  'That is a key. Press a button on the controller, or Escape.';
+              return;
+            }
+            if (button) {
+              const old = codes[index] ?? '';
+              // Every button has a use. One that is given a new one hands over its own.
+              for (const each of settings.actions) {
+                const now = input.bindings()[each];
+                if (!now.includes(old) && !now.includes(event.code)) continue;
+                input.rebind(
+                  each,
+                  now.map((code) => (code === old ? event.code : code === event.code ? old : code)),
+                );
+              }
+              cancelCapture();
+              changed();
+              return;
+            }
             if (codes.some((code, i) => i !== index && code === event.code)) {
               instructions.textContent =
                 'Already assigned to this action. Choose another key or press Escape.';
@@ -533,6 +584,7 @@ export function createPauseMenu(
     },
     dispose() {
       controller.abort();
+      stopDevice();
       root.removeAttribute('data-mouse-look');
       if (dialog.open) {
         dialog.close();
