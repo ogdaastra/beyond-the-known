@@ -1,6 +1,17 @@
 import { expect, test, type Page } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
-import { enter, face, menu, noticed, outfit, prompt, save, watchNotices, type Host } from './field';
+import {
+  enter,
+  face,
+  menu,
+  noticed,
+  outfit,
+  pass,
+  prompt,
+  save,
+  watchNotices,
+  type Host,
+} from './field';
 
 const builder = (page: Page) => page.locator('.build-prompt:not([hidden])');
 const helm = (page: Page) => page.locator('.helm-prompt:not([hidden])');
@@ -224,7 +235,10 @@ test('a rover on its roof gets up by itself, and does not wade out of its depth'
   await outfit(page, {
     fleet: [{ ...built, position: [24, 10.9, 78], tilt: [0, 2.6], heading: -1.4, piloted: true }],
   });
-  await page.keyboard.press('w');
+  // Held for a moment. A key that is let go of within one frame may never be seen to be down.
+  await page.keyboard.down('w');
+  await pass(page, 0.2);
+  await page.keyboard.up('w');
   await noticed(page, 'back on its wheels');
   await expect
     .poll(async () => (await rover(page)).position[1], { timeout: 30000 })
