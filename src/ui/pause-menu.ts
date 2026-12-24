@@ -48,8 +48,15 @@ export interface MenuFrame {
   readonly rail: HTMLElement;
   /** In view while one of the menu's pages is open. */
   readonly page: HTMLElement;
-  /** Open it and stop the game. False when it cannot. `released` is a pointer lost just before. */
-  pause(released: boolean): boolean;
+  /** Open, with the game going on behind it. */
+  readonly live: boolean;
+  /**
+   * Open it, and with `stop` stop the game. False when it cannot. `released` is a pointer lost just
+   * before.
+   */
+  call(released: boolean, stop: boolean): boolean;
+  /** Stop the game behind it. */
+  stop(): void;
   close(): void;
   watch(watcher: { opened(): void; closed(): void; turned(): void }): void;
 }
@@ -249,10 +256,16 @@ export function createPauseMenu(
         placeGoal();
         if (!dialog.open) finish();
       }
-      const resume = button('Resume', () => {
-        if (frame) frame.close();
+      const resume = button('', () => {
+        if (frame?.live) {
+          frame.stop();
+          dress();
+        } else if (frame) frame.close();
         else back();
       });
+      const verb = document.createElement('span');
+      verb.textContent = 'Resume';
+      resume.append(verb);
       resume.setAttribute('data-focus', '');
       const configure = button('Settings', () => {
         // The title screen or another save may have changed what this page shows.
@@ -482,11 +495,19 @@ export function createPauseMenu(
       if (!frame) root.append(dialog);
 
       function dress() {
-        look.textContent = relock
-          ? 'Resuming will return to mouse look.'
-          : 'Click the view after resuming to look around.';
+        const live = !!frame?.live;
+        verb.textContent = live ? 'Pause the game' : 'Resume';
+        resume.querySelector('.menu-icon')?.replaceWith(icon(live ? 'pause' : 'play'));
+        home.querySelector('h2')?.setAttribute('aria-label', live ? 'Menu' : 'Paused');
+        look.textContent = live
+          ? dialog.hasAttribute('data-walk')
+            ? 'You can still move.'
+            : 'The game goes on.'
+          : relock
+            ? 'Resuming will return to mouse look.'
+            : 'Click the view after resuming to look around.';
         look.hidden = !offerHints;
-        saves = root.querySelector<HTMLDetailsElement>(':scope > .save-controls');
+        saves ??= root.querySelector<HTMLDetailsElement>(':scope > .save-controls');
         if (saves) home.insertBefore(saves, context);
       }
       function undress() {
@@ -499,7 +520,10 @@ export function createPauseMenu(
         if (dialog.open || root.querySelector('dialog[open]')) return;
         relock = input.pointerLocked || releasedPointer;
         if (frame) {
-          if (!frame.pause(releasedPointer)) return;
+          // The journal is a page like the pack, and has a key like it. The game only waits for
+          // somebody who asks for that.
+          if (!frame.call(releasedPointer, !withJournal)) return;
+          dress();
           called = true;
           direct = withJournal;
           dialog.setAttribute('aria-labelledby', 'pause-title');

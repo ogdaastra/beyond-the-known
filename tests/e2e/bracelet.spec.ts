@@ -20,7 +20,7 @@ const wrist = (page: Page) =>
     return {
       // Close to the middle of the view, or laid across the foot of it.
       up: y > -0.08 && x > 0.04,
-      flat: y < -0.2 && x > 0.04,
+      flat: y < -0.14 && x > 0.04,
       rays: rays.visible,
       right: grip.visible,
     };
@@ -51,9 +51,7 @@ test('the wrist comes up to be read while its key is held, and by itself when ai
   await expect.poll(() => wrist(page), { timeout: 15000 }).toEqual(down);
 });
 
-test('the pack and the menu stand over a flat wrist, each with the use of the other panes', async ({
-  page,
-}) => {
+test('the pack and the menu hang over the wrist while the game goes on', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await enter(page);
   await outfit(page, { pack: [{ item: 'itm_air_flask', count: 3 }] });
@@ -61,16 +59,27 @@ test('the pack and the menu stand over a flat wrist, each with the use of the ot
   const kit = page.getByRole('dialog', { name: 'Field kit' });
   await expect(kit).toBeVisible();
   await expect.poll(() => wrist(page)).toEqual({ up: false, flat: true, rays: true, right: false });
-  expect(await page.evaluate(() => (window as Host).__BTK__?.clock.paused)).toBe(true);
+  const paused = () => page.evaluate(() => (window as Host).__BTK__?.clock.paused);
+  expect(await paused()).toBe(false);
   for (const name of ['Oxygen', 'Health', 'Warmth'])
     await expect(kit.getByRole('meter', { name })).toHaveAttribute('aria-valuenow', '100');
-  // All of it is in the view at once, clear of the wrist that it stands on.
-  for (const part of ['Resume', 'Journal', 'Settings', 'Key bindings', 'Close'])
+  // All of it is in the view at once, on a sheet that leans the way the bracelet does.
+  await expect(kit).toHaveAttribute('data-stood', '');
+  for (const part of ['Pause the game', 'Journal', 'Settings', 'Key bindings', 'Close'])
     await expect(kit.getByRole('button', { name: part, exact: true })).toBeInViewport({ ratio: 1 });
-  const strip = await kit.locator('.kit-vitals').boundingBox();
-  expect((strip?.y ?? 0) + (strip?.height ?? 0)).toBeLessThan(720 * 0.78);
+  const wide = async (part: string) => (await kit.locator(part).boundingBox())?.width ?? 0;
+  expect(await wide('footer')).toBeGreaterThan(1.1 * (await wide('header')));
 
-  await kit.getByRole('button', { name: 'Air flask, 3' }).click();
+  // What is under the pointer comes up off the sheet, and its place on the sheet stays put.
+  const flask = kit.getByRole('button', { name: 'Air flask, 3' });
+  const height = async () => (await flask.locator('svg').boundingBox())?.height ?? 0;
+  await kit.getByRole('tab', { name: 'Pack' }).hover();
+  const [place, low] = [await flask.boundingBox(), await height()];
+  await flask.hover();
+  await expect.poll(height).toBeGreaterThan(low * 1.03);
+  const now = await flask.boundingBox();
+  expect(Math.abs((now?.y ?? 0) - (place?.y ?? 0))).toBeLessThan(1);
+  await flask.click();
   await expect(kit.locator('.kit-detail')).toContainText('3 in the pack');
   // A page of the menu takes the place of the pack, and Escape or a tab brings that back.
   const settings = page.getByRole('dialog', { name: 'Settings' });
@@ -88,13 +97,51 @@ test('the pack and the menu stand over a flat wrist, each with the use of the ot
   await page.keyboard.press('Escape');
   await expect(menu(page)).toBeHidden();
   await expect.poll(() => wrist(page)).toEqual(down);
-  expect(await page.evaluate(() => (window as Host).__BTK__?.clock.paused)).toBe(false);
+  expect(await paused()).toBe(false);
 
   // The journal has a key of its own, and that shuts all of it again.
   await page.keyboard.press('j');
   await expect(page.getByRole('dialog', { name: 'Journal' })).toBeVisible();
+  expect(await paused()).toBe(false);
   await page.keyboard.press('j');
   await expect(menu(page)).toBeHidden();
+});
+
+test('walking goes on under the hologram, until somebody pauses the game from it', async ({
+  page,
+}) => {
+  await enter(page);
+  const at = () =>
+    page.evaluate(() => {
+      const game = (window as Host).__BTK__;
+      const { x = 0, z = 0 } = game?.render.camera.position ?? {};
+      return { x, z, paused: game?.clock.paused, time: game?.clock.elapsed ?? 0 };
+    });
+  const far = async (from: { x: number; z: number }) => {
+    const { x, z } = await at();
+    return Math.hypot(x - from.x, z - from.z);
+  };
+  await page.keyboard.press('i');
+  const kit = menu(page);
+  await expect(kit).toBeVisible();
+  const start = await at();
+  await page.keyboard.down('w');
+  await expect.poll(() => far(start)).toBeGreaterThan(1);
+  await page.keyboard.up('w');
+  await kit.getByRole('button', { name: 'Pause the game' }).click();
+  await expect(kit).toBeVisible();
+  await expect(kit.locator('.holo-state')).toHaveText('Paused');
+  const stopped = await at();
+  expect(stopped.paused).toBe(true);
+  await page.keyboard.press('w', { delay: 200 });
+  expect(await at()).toEqual(stopped);
+  await kit.getByRole('button', { name: 'Resume' }).click();
+  await expect(kit).toBeHidden();
+  expect((await at()).paused).toBe(false);
+  // Escape is still the way to stop it at once.
+  await page.keyboard.press('Escape');
+  await expect(kit.getByRole('button', { name: 'Resume' })).toBeFocused();
+  expect((await at()).paused).toBe(true);
 });
 
 test('in a small window the menu and the pack take turns', async ({ page }) => {
@@ -103,10 +150,10 @@ test('in a small window the menu and the pack take turns', async ({ page }) => {
   await page.keyboard.press('i');
   const kit = menu(page);
   await expect(kit.locator('.kit-main')).toBeVisible();
-  const resume = kit.getByRole('button', { name: 'Resume' });
-  await expect(resume).toBeHidden();
+  const pause = kit.getByRole('button', { name: 'Pause the game' });
+  await expect(pause).toBeHidden();
   await kit.getByRole('button', { name: 'Menu', exact: true }).click();
-  await expect(resume).toBeFocused();
+  await expect(pause).toBeFocused();
   await expect(kit.locator('.kit-main')).toBeHidden();
   await page.getByRole('tab', { name: 'Pack' }).click();
   await expect(kit.locator('.kit-main')).toBeVisible();

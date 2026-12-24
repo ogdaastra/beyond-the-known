@@ -16,11 +16,12 @@
   padding: 1.2em 0.9em;
   margin-bottom: 0.75em;
   border-radius: var(--round);
-  border: 1px solid var(--line);
+  border: 0;
+  background: var(--control);
 }
 .slot-dialog section[data-selected] {
-  border-color: #ffdca387;
-  background: #ffdca30a;
+  background: linear-gradient(90deg, #ffc27a33, #ffc27a0a);
+  box-shadow: inset 2px 0 var(--gold);
 }
 .slot-dialog section[data-selected] h3 {
   color: var(--gold);
@@ -51,13 +52,12 @@
   margin-bottom: 0.75em;
 }
 .slot-dialog section button:first-of-type {
-  color: #ffe3b4;
-  background-color: #f6c98714;
-  border-color: #f6c98759;
+  color: var(--gold);
+  background-color: #ffc27a24;
 }
 .slot-dialog section button:first-of-type:hover {
-  background-color: #ffdfab;
-  color: #0a1825;
+  background-color: var(--gold);
+  color: #0a222b;
 }
 @media (max-height: 500px) {
   .slot-dialog section {

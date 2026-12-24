@@ -4,10 +4,10 @@
 .journal-pages h3 {
   margin: 1.5em 0 0;
   padding-bottom: 0.45em;
-  color: var(--gold);
+  color: var(--lit);
   border-bottom: 1px solid var(--line);
   font-size: 1.1em;
-  font-weight: 600;
+  font-weight: 500;
 }
 .journal-pages ul {
   list-style: none;
@@ -25,7 +25,7 @@
   margin-top: 0.6em;
   border-left: 2px solid var(--gold);
   padding-left: 0.8em;
-  color: #d5e6eb;
+  color: var(--paper);
 }
 .journal-pages label {
   justify-content: flex-start;
@@ -42,7 +42,7 @@
   gap: 0.5em 1em;
   padding-block: 0.5em;
   font-size: 0.95em;
-  color: #d5e6eb;
+  color: var(--paper);
 }
 .journal-tools:empty,
 .journal-book:empty {
@@ -50,9 +50,9 @@
 }
 .journal-tools select {
   font: inherit;
-  color: #f0f1df;
-  background: #112631;
-  border: 1px solid var(--line);
+  color: inherit;
+  background: var(--control);
+  border: 1px solid transparent;
   padding: 0.45em;
   max-width: 100%;
 }
@@ -60,18 +60,18 @@
   margin-inline-start: auto;
 }
 .journal-tools button:disabled {
-  color: #a1b3bb;
+  color: var(--muted);
   cursor: default;
 }
 .journal-tools button:enabled {
   background: var(--gold);
-  color: #0a1c28;
+  color: #0a222b;
 }
 .journal-book {
   max-height: clamp(9rem, 92vh - 14em, 31em);
   padding: 0.45em 0.8em 0.45em 0.45em;
   overflow-y: auto;
-  scrollbar-color: var(--line) #0a1c28;
+  scrollbar-color: #7dfbe666 transparent;
   scroll-padding-block: 0.45em;
 }
 .journal-book h3:first-child {
@@ -83,7 +83,7 @@
 }
 .journal-book li:has(:checked) {
   border-color: var(--gold);
-  background: #19303c;
+  background: #ffc27a1f;
 }
 .journal-book h4 label {
   display: grid;
@@ -133,7 +133,7 @@
 .journal-tools button[aria-label] {
   margin: 0;
   background: transparent;
-  color: #d5e6eb;
+  color: var(--paper);
 }
 
 .journal-total {
@@ -149,18 +149,12 @@
 }
 .journal-log {
   padding: 1em 1.25em;
-  border-inline-start: 3px solid var(--gold);
-  border-radius: var(--round);
-  background: linear-gradient(115deg, #1b3240, #102331);
+  background: var(--control);
 }
 .journal-log h3 {
   border: 0;
-  color: var(--gold);
-  font:
-    600 0.85em/1.5 system-ui,
-    sans-serif;
-  letter-spacing: 0.17em;
-  text-transform: uppercase;
+  color: var(--lit);
+  font: 500 1em/1.5 var(--face);
 }
 .journal-log nav {
   display: grid;
@@ -170,21 +164,20 @@
 .journal-log select {
   min-width: 0;
   font: inherit;
-  color: #daf4ff;
+  color: inherit;
   padding: 0.55em;
-  background: #091c29;
-  border: 1px solid #537484;
+  background: #02161eb3;
+  border: 1px solid transparent;
 }
 .log-overview {
   margin-top: 0.8em;
   padding: 0.55em 0.9em;
-  background: #203944;
-  border-inline-start: 2px solid #a8dacf;
+  background: #02161e80;
 }
 .log-overview summary {
   cursor: pointer;
-  color: #bceede;
-  font-weight: 600;
+  color: var(--lit);
+  font-weight: 500;
 }
 .log-overview p {
   max-width: 64ch;
@@ -196,21 +189,19 @@
   margin-top: 1em;
 }
 .log-content h4 {
-  font:
-    400 1.5em/1.22 Georgia,
-    serif;
+  font: 450 1.5em/1.22 var(--face);
   margin: 0.3em 0;
 }
 .log-content small {
-  color: #9adce5;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 .log-content p {
-  color: #edf1e6;
+  color: inherit;
   line-height: 1.6;
 }
 .log-content .log-caption {
-  color: #b1dce5;
+  color: var(--muted);
   font-size: 0.91em;
   margin-top: 0.65em;
 }
@@ -237,12 +228,12 @@
 
 .sequence-record {
   border-inline-start: 3px solid var(--gold);
-  background: #152f41;
+  background: var(--control);
   padding: 0.5em 1em;
 }
 .sequence-record h4:not(:first-child) {
   margin-top: 1.25em;
-  border-top: 1px solid #486378;
+  border-top: 1px solid var(--line);
   padding-top: 0.7em;
 }
 .sequence-record p:last-child {
@@ -257,8 +248,8 @@
   margin: 0 0 1.2em;
   color: var(--paper);
   border-radius: var(--round);
-  background: linear-gradient(100deg, #d6ab6821, #f7d6a406);
-  border: 1px solid #ffd48945;
+  background: linear-gradient(90deg, #ffc27a2b, #ffc27a08);
+  border: 0;
   font: inherit;
   overflow-wrap: anywhere;
 }
@@ -268,8 +259,8 @@
 :is(.pause-menu, .holo-page) .route-goal strong {
   display: block;
   color: var(--gold);
-  font-size: 0.8em;
-  letter-spacing: 0.1em;
+  font-size: 0.9em;
+  font-weight: 500;
 }
 .journal-pages > p:first-of-type {
   padding: 0.8em 0;

@@ -11,6 +11,8 @@ const STRIPS = [
   [0.006, 0.018],
 ] as const;
 const RED = '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0';
+/** Two halves over each other let less through than the one picture did, and would leave a dark bar. */
+const THIN = '1.33 0 0 0 0  0 1.33 0 0 0  0 0 1.33 0 0  0 0 0 0.75 0';
 const REST = '0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0';
 
 function shape(name: string, attributes: Readonly<Record<string, string>>, ...inside: Element[]) {
@@ -40,9 +42,9 @@ export function hologram(dialog: HTMLElement) {
       in: `red${id}`,
       in2: `rest${id}`,
       mode: 'screen',
-      result: `strip${id}`,
     });
-    const all = [cut, red.move, red.keep, rest.move, rest.keep, join];
+    const thin = shape('feColorMatrix', { values: THIN, result: `strip${id}` });
+    const all = [cut, red.move, red.keep, rest.move, rest.keep, join, thin];
     return {
       all,
       slip: () => {

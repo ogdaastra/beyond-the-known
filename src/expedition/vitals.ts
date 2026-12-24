@@ -7,14 +7,14 @@ export interface Vital {
   readonly low: boolean;
 }
 
-/** A row of levels, each with its name, its number and a bar. */
+/** A row of levels, each a ring like those on the bracelet, with its number and its name. */
 export function vitals() {
   const root = el('div', 'kit-vitals');
   const rows = new Map<string, { row: HTMLElement; reading: HTMLElement; fill: HTMLElement }>();
   function make(name: string) {
     const reading = el('strong');
     const fill = el('i');
-    const row = el('div', '', el('span', '', name), reading, el('em', '', fill));
+    const row = el('div', '', fill, reading, el('span', '', name));
     row.setAttribute('role', 'meter');
     row.setAttribute('aria-label', name);
     row.setAttribute('aria-valuemin', '0');
@@ -26,17 +26,20 @@ export function vitals() {
   return {
     root,
     show(list: readonly Vital[]): void {
-      root.replaceChildren(
-        ...list.map(({ name, level, low }) => {
-          const { row, reading, fill } = rows.get(name) ?? make(name);
-          const percent = String(Math.ceil(Math.max(0, Math.min(1, level)) * 100));
-          reading.textContent = `${percent}%`;
+      const now = list.map(({ name, level, low }) => {
+        const { row, reading, fill } = rows.get(name) ?? make(name);
+        const share = Math.max(0, Math.min(1, level));
+        const percent = String(Math.ceil(share * 100));
+        if (reading.textContent !== percent) {
+          reading.textContent = percent;
           row.setAttribute('aria-valuenow', percent);
-          row.toggleAttribute('data-low', low);
-          fill.style.transform = `scaleX(${String(level)})`;
-          return row;
-        }),
-      );
+        }
+        row.toggleAttribute('data-low', low);
+        fill.style.setProperty('--level', share.toFixed(3));
+        return row;
+      });
+      if (now.some((row, i) => root.children[i] !== row) || root.children.length !== now.length)
+        root.replaceChildren(...now);
     },
   };
 }
