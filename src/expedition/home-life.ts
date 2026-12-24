@@ -20,11 +20,22 @@ const TAPE_SECONDS = 15;
 /** The colours a floor lamp can shine in. The last of them is off. */
 export const lampColours = [0xffc47a, 0xfff0dc, 0x8fe8dc, 0xff9a94, 0x000000] as const;
 const lampNames = ['Warm light', 'Clear light', 'Sea light', 'Dusk light', 'Off'] as const;
-const SIT_SECONDS = 180;
 
 /** Whole minutes that a sleep in a home this comfortable does somebody good. */
 export const restMinutes = (comfort: number): number =>
   comfort < 3 ? 0 : Math.min(30, 4 + comfort);
+
+/** Where the eyes of somebody who sits are, from the foot of what they sit on. It faces +X. */
+export interface Spot {
+  readonly eye: Vec3;
+  /** Metres from there to the far side of the glass in front of it, and to either end. */
+  readonly glass?: { readonly ahead: number; readonly aside: number };
+}
+/** Everything that somebody can sit down on. */
+const spots: Readonly<Record<string, Spot>> = {
+  armchair: { eye: [0, 1.14, 0] },
+  window: { eye: [0.44, 1.2, 0], glass: { ahead: 0.95, aside: 1.75 } },
+};
 
 /** What the habitat system lends to the things inside. */
 export interface Household {
@@ -37,7 +48,7 @@ export interface Household {
   /** Has it the power for more than its air? */
   lit(home: Home): boolean;
   wait(home: Home, piece: Piece, seconds: number): void;
-  sit(home: Home, seconds: number): void;
+  sit(home: Home, piece: Piece, spot: Spot): void;
   menagerie(): Menagerie | null;
   startle(home: Home): void;
   /** Something looks different now. Draw it again, and write it down. */
@@ -75,7 +86,9 @@ export class HomeLife {
       case 'holo':
         return `${name} · ${shownBy(house.menagerie(), piece)?.name ?? 'scan an animal first'}`;
       case 'armchair':
-        return 'Sit for a while';
+        return 'Sit down';
+      case 'window':
+        return 'Sit by the window';
       case 'chart':
         return 'Look at the chart';
       case 'lamp':
@@ -121,8 +134,11 @@ export class HomeLife {
         return true;
       }
       case 'armchair':
-        house.sit(home, SIT_SECONDS);
-        return true;
+      case 'window': {
+        const spot = spots[shape];
+        if (spot) house.sit(home, piece, spot);
+        return !!spot;
+      }
       case 'chart':
         house.cue('kit_move');
         house.open(home, 'homes');

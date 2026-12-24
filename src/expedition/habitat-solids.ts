@@ -215,7 +215,7 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
     box([-0.86, 2.3, 0], [0.1, 0.1, 0.8]),
     box([1.12, 1.4, 0], [0.06, 1.4, 0.75]),
     // The seat. Low enough to step up on.
-    box([0.66, 0.21, 0], [0.4, 0.21, 1.1]),
+    { ...box([0.66, 0.21, 0], [0.4, 0.21, 1.1]), target: true },
   ],
   solar: () => [
     { ...box([0, 0.75, 0], [0.22, 0.75, 0.22]), target: true },

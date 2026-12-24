@@ -328,6 +328,11 @@ export class Survival implements SurvivalService {
     this.condition = clamp(this.condition + 0.35);
     this.spend(seconds * 0.5);
   }
+  /** Every moment in a chair, at the pace of a short while in it. */
+  settle(dt: number, warm: boolean): void {
+    if (warm) this.warmth = clamp(this.warmth + dt / 90);
+    this.condition = clamp(this.condition + dt / 180);
+  }
   /** A long walk home that nobody had to watch. */
   walk(seconds: number): void {
     this.rested = Math.max(0, this.rested - seconds);

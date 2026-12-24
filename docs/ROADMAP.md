@@ -84,13 +84,15 @@ And across all of them:
 - **Later equipment.** Suits against heat and great pressure, a flask with more air and a shelter for the
   deepest sea bed are there. Next come protection from toxins, better batteries, portable power, a repair tool
   that works under water, sonar and other sensors, research tools, heavy gear and experimental technology. Each piece lets you go deeper, or stay down longer.
-- **Research and experiments.** A laboratory already teaches you to gather more of what you study. Next,
-  testing unfamiliar materials leads to blueprints and at least one line of equipment of their own.
+- **Research and experiments.** A laboratory teaches you to gather more of what you study, and runs experiments
+  while you are out. What you bring up from deeper water gives it more to try. Next, experiments that lead to
+  blueprints and at least one line of equipment of their own.
 
 ## Homes
 
 - **Rooms that feel lived in.** Warm light, familiar machine sounds, comfortable interiors and the alien
-  world outside the window. A small shelter is worth having. A large habitat is an achievement.
+  world outside the window. A small shelter is worth having. A large habitat is an achievement. You can sit
+  down and look out, and see any animal you have scanned over a hologram table.
 
 ## Look
 

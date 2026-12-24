@@ -114,6 +114,7 @@ import { HULL, type Vessel } from './expedition/fleet';
 import { OutingSystem } from './expedition/outing-system';
 import { BenchMenu, type OpenBench } from './expedition/bench-menu';
 import { KitMenu } from './expedition/kit-menu';
+import { Seat } from './expedition/seat';
 import { WallProjector } from './expedition/wall-projector';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { HandTools } from './expedition/hand-tools';
@@ -475,6 +476,9 @@ async function boot(): Promise<void> {
   let cabs: Cabs | undefined;
   let vessels: Horizons | undefined;
   let chase: ChaseView | undefined;
+  let seat: Seat | undefined;
+  /** The picture is taken from somewhere else than their own eyes. */
+  const elsewhere = () => (!!chase && chase.away > 0) || !!seat?.away;
   const keptOpen = streamed
     ? keepOpen(content.bundle, [
         {
@@ -540,8 +544,9 @@ async function boot(): Promise<void> {
   const orbit = createDebugOrbitCameraSystem();
   const interaction = new InteractionSystem(
     undefined,
-    () => (builder?.active ? true : vehicles?.active ? 'scan' : (cabs?.hands ?? false)),
-    () => cabs?.aim() ?? null,
+    () =>
+      builder?.active ? true : vehicles?.active || seat?.taken ? 'scan' : (cabs?.hands ?? false),
+    () => seat?.aim() ?? cabs?.aim() ?? null,
   );
   const shelfControl =
     streamed && !orbitOnly
@@ -554,7 +559,7 @@ async function boot(): Promise<void> {
     uiRoot,
     () => kit?.loadout.lampMetres ?? 0,
     () => vehicles?.beam() ?? cabs?.beam() ?? null,
-    () => !!chase && chase.away > 0 && !!hands?.glancing,
+    () => elsewhere() && !!hands?.glancing,
   );
   const skimmer: Skimmer | undefined =
     kit && !orbitOnly
@@ -1027,6 +1032,8 @@ async function boot(): Promise<void> {
         .filter((one) => !one.deprecated && drawable(one))
         .map((one) => [one.scanDiscovery ?? one.id, one]),
     );
+    seat = new Seat(uiRoot, player, still);
+    habitats.seat = seat;
     habitats.menagerie = {
       known: () =>
         discovery.recordedDiscoveries().flatMap((record) => {
@@ -1209,6 +1216,8 @@ async function boot(): Promise<void> {
       ...kinds,
       chase,
       chase.home,
+      seat,
+      seat.home,
       builder,
       new HomeWatch(uiRoot, kit, habitats),
       ...soundingDangers({
@@ -1306,7 +1315,7 @@ async function boot(): Promise<void> {
           return use ? (use.charge ? 'slot' : 'supply') : null;
         },
         picture: () => menu?.picture ?? atWork?.picture ?? null,
-        outside: () => (!!chase && chase.away > 0) || !!atWork?.onWall,
+        outside: () => elsewhere() || !!atWork?.onWall,
       },
       within: () => cabs?.within() ?? null,
       fins: () => (kit?.loadout.swimSpeed ?? 1) > 1,
@@ -1340,7 +1349,7 @@ async function boot(): Promise<void> {
         order: SYSTEM_ORDER.ui,
         // What there is to press can wait until the bracelet is down again.
         update: () => {
-          uiRoot.toggleAttribute('data-glancing', kitInHand.glancing && !chase?.away);
+          uiRoot.toggleAttribute('data-glancing', kitInHand.glancing && !elsewhere());
         },
       },
       new HeadMotion(() => kitInHand.motion, still),

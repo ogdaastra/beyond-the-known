@@ -12,6 +12,7 @@
   & > .helm-prompt[data-kind='leave'],
   & > .helm-prompt[data-blocked],
   & > .build-prompt small,
+  & > .helm-prompt[data-kind='chair'] small,
   & > .helm-prompt kbd + span,
   & > .interaction-prompt:not(:has(kbd)),
   & > .interaction-prompt :is(span, i) {
