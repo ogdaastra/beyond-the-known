@@ -159,6 +159,7 @@ import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } f
 import { cityControls } from './city-controls';
 import { farControls } from './far-controls';
 import { farPlaces } from './world/far-places';
+import { mountWrecks } from './world/wrecks';
 import { swellAt } from './world/glow';
 import { sameLand } from './world/old-land';
 import { heart, holdRealm, SEA, TOP, within as inHollow } from './world/hollow';
@@ -632,6 +633,9 @@ async function boot(): Promise<void> {
         },
       )
     : undefined;
+  const wrecks = streamed
+    ? mountWrecks({ physics, bus, render: cullTerrain(render), world })
+    : undefined;
   let ending: { puzzle: PuzzleId; wait: number } | null = null;
   const mechanisms =
     streamed && !orbitOnly
@@ -761,6 +765,7 @@ async function boot(): Promise<void> {
           eye,
           sky?.daylight,
         );
+        wrecks?.update(clock.elapsed, settings.values.reducedMotion, eye);
         if (far && realm) {
           const { held, freed } = far.under.state;
           // Held for good it is brighter and does not swell. Let go, it is dim and soft.
@@ -775,6 +780,7 @@ async function boot(): Promise<void> {
       dispose() {
         removeScene?.();
         far?.dispose();
+        wrecks?.dispose();
         realm?.dispose();
         city?.dispose();
         stones?.dispose();

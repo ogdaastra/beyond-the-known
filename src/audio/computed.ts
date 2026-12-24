@@ -17,6 +17,7 @@ import { stepSounds } from './step-sounds';
 import { toolSounds } from './tool-sounds';
 import { vehicleSounds } from './vehicle-sounds';
 import { weatherSounds } from './weather-sounds';
+import { wreckSounds } from './wreck-sounds';
 import { wildlifeSounds } from './wildlife-sounds';
 
 /** Every sound that is computed rather than recorded. */
@@ -27,6 +28,7 @@ export const computed: ReadonlyMap<AudioCueId, FieldSound> = new Map([
   ...homeSounds,
   ...vehicleSounds,
   ...weatherSounds,
+  ...wreckSounds,
   ...bodySounds,
   ...breathSounds,
   ...stepSounds,

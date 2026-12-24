@@ -2,6 +2,7 @@ import type { Vec2, Vec3 } from '../contracts';
 import { duct, pylons, splinters, vault } from './expanse/plan';
 import * as red from './fracture/plan';
 import * as under from './hollow/plan';
+import { footprints } from './wrecks/plan';
 
 /** Somewhere that has to stay clear. Its level counts, because there is land under the land. */
 interface Clear {
@@ -27,7 +28,7 @@ function along(line: readonly Vec3[], radius: number): Clear[] {
   });
 }
 
-/** What was built in the last three regions, and the ways that lead to it. */
+/** What was built in the last three regions, the ways that lead to it, and what was laid up at sea. */
 export const farPlaces: readonly Clear[] = [
   round(red.lip.at, 12.6),
   round(red.niche.at, 3.4),
@@ -84,4 +85,5 @@ export const farPlaces: readonly Clear[] = [
   ...along(under.descent, 2.4),
   ...under.causeways.flatMap((line) => along(line, 2.6)),
   ...Object.values(under.gallery).map(({ at }) => round(at, 3)),
+  ...footprints,
 ];

@@ -19,6 +19,8 @@ Last brought up to date on 24 December 2026.
 - **The bracelet:** oxygen and health at a glance on your wrist, with the pack, the materials and the
   findings as a sheet of light over it. The game goes on while you look at it. No gauges on the screen.
 - **What you find comes up at the top** in a pill of blue frosted glass. Escape has a menu of its own.
+- **Wrecks, and things to find that are not part of the story,** under water in all six regions. Nothing
+  points at them.
 - **A living world:** expeditions with a log of their own, day and night, weather, cold and pressure, three
   difficulty modes, and animals of the sea, the land and the air.
 
@@ -71,9 +73,8 @@ round it and under it, run into each other, and turn up again further out. The l
 plants, animals, light, sounds, materials, finds and story. They would still gain from:
 
 - **Weather of their own (left for later),** such as red dust over the broken highland and slow storms over the deep.
-- **Wrecks.** None of the salvage is out there yet.
-- **More to find that is not part of the story:** on the floor of the deep, on drowned slopes under the
-  islands, inside wrecks and in side caves off the way down.
+- **More to find that is not part of the story,** in side caves off the way down. The floor of the deep and
+  the drowned slopes have theirs.
 - **More animals.** Each has one kind that lives nowhere else, and a few from the first regions.
 
 And across all of them:
@@ -123,8 +124,7 @@ And across all of them:
   swim past, some are a small ruin or a wreck, and now and then one is large, with rooms and several finds
   inside. Nothing points at them: a shape that does not fit, a sound, a light in the dark or an animal gives
   each one away. The water between them is worth the dive by itself. The story needs what it needs and no
-  more, and there is no number to reach. The first three regions hold all of theirs, and the last three have
-  room for a few more.
+  more, and there is no number to reach. All six regions hold theirs.
 - **Threads across regions.** Something in one region changes what another one meant, and more than one
   order works.
 - **Optional mysteries.** Side routes, caves and small mysteries that nobody points out, in every region.
